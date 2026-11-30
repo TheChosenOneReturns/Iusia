@@ -1,0 +1,48 @@
+name: Tarea
+description: Una tarea para un solo agente (claude o antigravity) o para el humano.
+title: "T-XX · "
+labels: ["tarea"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Una tarea es un issue, una rama y un PR, de un solo agente. Agregá la etiqueta `agente:claude` o `agente:antigravity` según el dominio.
+  - type: dropdown
+    id: agente
+    attributes:
+      label: Agente responsable
+      options:
+        - claude (backend/)
+        - antigravity (frontend/)
+        - humano
+    validations:
+      required: true
+  - type: textarea
+    id: objetivo
+    attributes:
+      label: Qué hay que hacer
+      description: El resultado esperado, en una o dos frases.
+    validations:
+      required: true
+  - type: textarea
+    id: terminado
+    attributes:
+      label: Terminado cuando
+      description: Cómo se verifica (test, caso dorado del informe, pantalla).
+    validations:
+      required: true
+  - type: dropdown
+    id: contrato
+    attributes:
+      label: ¿Toca contracts/?
+      options:
+        - "No"
+        - "Sí: cambio aditivo dentro de v1"
+        - "Sí: cambio incompatible (v2)"
+    validations:
+      required: true
+  - type: textarea
+    id: depende
+    attributes:
+      label: Depende de
+      description: Issues o PR que tienen que estar mergeados antes (#N).
