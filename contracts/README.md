@@ -1,7 +1,47 @@
 # contracts/: interfaz entre frontend y backend
 
-Zona compartida. Acá viven los esquemas que ambos módulos respetan (JSON Schema u OpenAPI).
+Zona compartida. Acá vive el contrato que ambos módulos respetan: [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1) y sus ejemplos en [`ejemplos/`](ejemplos/).
 
-- Se cambian solo en un PR propio, con entrada en `MEMORY.md` y la tabla "Contratos vigentes" actualizada.
-- La otra parte revisa el PR antes del merge.
-- Un cambio incompatible crea una versión nueva (`v2/`) sin borrar la anterior hasta que ambos lados migren.
+## Reglas
+
+- Se cambia solo en un PR propio, con entrada en `MEMORY.md` y la tabla "Contratos vigentes" actualizada.
+- claude redacta; antigravity revisa el PR antes del merge.
+- Dentro de v1, solo cambios aditivos (campos nuevos opcionales, endpoints nuevos). Un cambio incompatible crea una versión nueva sin borrar la anterior hasta que ambos lados migren.
+
+## Convenciones de datos
+
+| Tipo | Formato | Ejemplo |
+| --- | --- | --- |
+| `Monto` | Texto decimal con dos decimales y punto | `"1253182.22"` |
+| `Porcentaje` | Texto decimal en puntos porcentuales | `"1.93"` = 1,93 % |
+| `Decimal` | Texto decimal exacto (coeficientes, índices) | `"1.0193"` |
+| `Periodo` | `AAAA-MM` | `"2026-11"` |
+| `Fecha` | `AAAA-MM-DD` | `"2026-10-31"` |
+
+Los montos viajan como texto para no perder exactitud en JSON. Todo cálculo devuelve `trazabilidad`: pasos con `paso`, `valor`, `unidad`, `formula`, `norma` y, si corresponde, `fuente` y `fuente_url`.
+
+## Ejemplos
+
+Cada archivo de `ejemplos/` es un Example Object de OpenAPI (`summary` + `value`). Prism los sirve como respuestas del mock y el backend los usa en sus tests de contrato.
+
+| Archivo | Tipo | Qué garantiza |
+| --- | --- | --- |
+| `haber-inicial.solicitud.json` / `.resultado.json` | Dorado | El backend debe devolver exactamente estos valores: el caso de la sección 3 del informe técnico ($ 1.253.182,22) |
+| `movilidad.solicitud.json` / `.resultado.json` | Dorado | Noviembre 2026: +1,93 % (Res. ANSES 304/2026) |
+| `montos-2026-11.json` | Dorado | Montos oficiales de noviembre 2026 |
+| `salud.json`, `error-*.json` | Forma | Estructura de la respuesta |
+| `indice-ripte.json`, `liquidacion.*.json` | Ilustrativo | Solo la forma; los números son de muestra hasta que existan las tablas del BCRA y las series completas |
+
+Los ejemplos usan datos ficticios: nunca datos personales reales.
+
+## Uso local
+
+```bash
+# Validar el contrato y que los ejemplos cumplan los esquemas
+npx --yes @redocly/cli@1 lint contracts/openapi.yaml --config contracts/redocly.yaml
+
+# Levantar el mock en http://localhost:4010 (desde frontend/: npm run mock:api)
+npx --yes @stoplight/prism-cli@5 mock contracts/openapi.yaml --port 4010 --cors
+```
+
+El workflow `contracts-ci` corre las dos cosas en cada PR que toca `contracts/` y prueba cada endpoint del mock con los ejemplos.

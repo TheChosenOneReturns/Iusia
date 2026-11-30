@@ -1,0 +1,17 @@
+{
+  "summary": "Dorado: montos oficiales de noviembre 2026 (Res. ANSES 304/2026)",
+  "value": {
+    "periodo": "2026-11",
+    "movilidad": "1.93",
+    "ipc_referencia": "2026-09",
+    "haber_minimo": "444158.46",
+    "haber_maximo": "2988765.82",
+    "pbu": "203182.22",
+    "puam": "355326.77",
+    "base_imponible_minima": "149592.45",
+    "base_imponible_maxima": "4861685.38",
+    "norma": "Res. ANSES 304/2026",
+    "fuente": "Boletín Oficial, 28/10/2026",
+    "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+  }
+}

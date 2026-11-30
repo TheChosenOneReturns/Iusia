@@ -1,0 +1,21 @@
+{
+  "summary": "Dorado: noviembre 2026 sube 1,93 % (IPC de septiembre, DNU 274/2024)",
+  "value": {
+    "periodo_base": "2026-10",
+    "haber_base": "1000000.00",
+    "periodo_final": "2026-11",
+    "haber_final": "1019300.00",
+    "variacion_acumulada": "1.93",
+    "meses": [
+      {
+        "periodo": "2026-11",
+        "formula": "dnu_274_2024",
+        "movilidad": "1.93",
+        "haber": "1019300.00",
+        "norma": "DNU 274/2024 · Res. ANSES 304/2026",
+        "fuente": "IPC INDEC, septiembre 2026"
+      }
+    ],
+    "version_datos": "2026-11"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "summary": "Servicio disponible con datos hasta noviembre de 2026",
+  "value": {
+    "estado": "ok",
+    "version_api": "1.0.0",
+    "version_datos": "2026-11"
+  }
+}

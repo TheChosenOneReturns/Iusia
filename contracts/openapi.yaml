@@ -1,0 +1,777 @@
+openapi: 3.1.0
+info:
+  title: Iusia API
+  version: 1.0.0
+  summary: "Cálculo previsional argentino: haber inicial, movilidad y liquidación de sentencias."
+  description: |
+    Contrato v1 entre `frontend/` (antigravity) y `backend/` (claude). Es la única dependencia entre ambos dominios.
+
+    Convenciones:
+
+    - **Montos** (`Monto`): texto decimal con dos decimales y punto, por ejemplo `"1253182.22"`. Nunca `number`, para no perder exactitud.
+    - **Porcentajes** (`Porcentaje`): texto decimal en puntos porcentuales, por ejemplo `"1.93"` = 1,93 %.
+    - **Coeficientes e índices** (`Decimal`): texto decimal sin límite de decimales.
+    - **Períodos**: `AAAA-MM`. **Fechas**: `AAAA-MM-DD`.
+    - Todo cálculo devuelve `trazabilidad`: la lista de pasos con fórmula, norma y fuente. La interfaz la muestra tal cual y no recalcula.
+    - Errores con el esquema `Error` y los códigos HTTP 404 (sin datos) y 422 (solicitud inválida o requisitos incumplidos).
+
+    Especificación funcional: `docs/informe-tecnico-haber-jubilatorio.md`.
+servers:
+  - url: http://localhost:8000
+    description: Backend local (FastAPI)
+  - url: http://localhost:4010
+    description: Mock local (Prism)
+tags:
+  - name: sistema
+    description: Estado del servicio.
+  - name: datos
+    description: Montos e índices oficiales vigentes por período.
+  - name: calculos
+    description: Haber inicial, movilidad y liquidación de sentencias.
+
+paths:
+  /v1/salud:
+    get:
+      operationId: obtenerSalud
+      tags: [sistema]
+      summary: Estado del servicio y versión de los datos
+      responses:
+        '200':
+          description: Servicio disponible.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Salud'
+              examples:
+                ok:
+                  $ref: './ejemplos/salud.json'
+
+  /v1/montos/{periodo}:
+    get:
+      operationId: obtenerMontos
+      tags: [datos]
+      summary: Montos oficiales de un período
+      description: Haber mínimo y máximo, PBU, PUAM, bases imponibles y movilidad aplicada en el período, según la resolución mensual de ANSES.
+      parameters:
+        - $ref: '#/components/parameters/PeriodoEnRuta'
+      responses:
+        '200':
+          description: Montos del período.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Montos'
+              examples:
+                noviembre_2026:
+                  $ref: './ejemplos/montos-2026-11.json'
+        '404':
+          $ref: '#/components/responses/SinDatos'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
+  /v1/indices/{serie}:
+    get:
+      operationId: obtenerIndice
+      tags: [datos]
+      summary: Serie de un índice oficial
+      parameters:
+        - name: serie
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/SerieIndice'
+        - name: desde
+          in: query
+          required: false
+          description: Primer período incluido. Si falta, desde el inicio de la serie.
+          schema:
+            $ref: '#/components/schemas/Periodo'
+        - name: hasta
+          in: query
+          required: false
+          description: Último período incluido. Si falta, hasta el último dato cargado.
+          schema:
+            $ref: '#/components/schemas/Periodo'
+      responses:
+        '200':
+          description: Puntos de la serie en el rango pedido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SerieDeIndice'
+              examples:
+                ripte:
+                  $ref: './ejemplos/indice-ripte.json'
+        '404':
+          $ref: '#/components/responses/SinDatos'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
+  /v1/haber-inicial:
+    post:
+      operationId: calcularHaberInicial
+      tags: [calculos]
+      summary: Calcula el primer haber jubilatorio
+      description: |
+        Régimen general (Ley 24.241): PBU + PC + PAP, acotado entre el haber mínimo y el máximo del período de alta.
+        Si llega `promedio_actualizado`, el cálculo usa ese promedio (modo simulación) y no recalcula desde `remuneraciones`.
+        Si no llega ninguno de los dos, responde 422.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HaberInicialSolicitud'
+            examples:
+              caso_dorado:
+                $ref: './ejemplos/haber-inicial.solicitud.json'
+      responses:
+        '200':
+          description: Haber inicial con su desglose y trazabilidad.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HaberInicialResultado'
+              examples:
+                caso_dorado:
+                  $ref: './ejemplos/haber-inicial.resultado.json'
+        '404':
+          $ref: '#/components/responses/SinDatos'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
+  /v1/movilidad:
+    post:
+      operationId: calcularMovilidad
+      tags: [calculos]
+      summary: Reajusta un haber entre dos períodos
+      description: |
+        Aplica mes a mes la movilidad de cada tramo normativo. Sin `tramos_sentencia`, usa la fórmula legal vigente en cada mes.
+        Con `tramos_sentencia`, reemplaza la fórmula en esos tramos (por ejemplo, Ley 27.426 entre 2021-01 y 2024-06, como en el caso Galleta).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MovilidadSolicitud'
+            examples:
+              noviembre_2026:
+                $ref: './ejemplos/movilidad.solicitud.json'
+      responses:
+        '200':
+          description: Evolución mensual del haber.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MovilidadResultado'
+              examples:
+                noviembre_2026:
+                  $ref: './ejemplos/movilidad.resultado.json'
+        '404':
+          $ref: '#/components/responses/SinDatos'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
+  /v1/liquidacion:
+    post:
+      operationId: liquidarSentencia
+      tags: [calculos]
+      summary: Liquida una sentencia de reajuste
+      description: |
+        Diferencias mensuales entre el haber reajustado y el cobrado (sin bonos), corte por prescripción bienal,
+        intereses a tasa pasiva del BCRA hasta `fecha_liquidacion` y evaluación del tope del haber máximo (umbral del 15 %).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LiquidacionSolicitud'
+            examples:
+              ilustrativo:
+                $ref: './ejemplos/liquidacion.solicitud.json'
+      responses:
+        '200':
+          description: Liquidación mes a mes y totales.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiquidacionResultado'
+              examples:
+                ilustrativo:
+                  $ref: './ejemplos/liquidacion.resultado.json'
+        '404':
+          $ref: '#/components/responses/SinDatos'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
+components:
+  parameters:
+    PeriodoEnRuta:
+      name: periodo
+      in: path
+      required: true
+      description: Período mensual `AAAA-MM`.
+      schema:
+        $ref: '#/components/schemas/Periodo'
+
+  responses:
+    SinDatos:
+      description: No hay datos cargados para el período o la serie pedidos.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            periodo_sin_datos:
+              $ref: './ejemplos/error-sin-datos.json'
+    SolicitudInvalida:
+      description: La solicitud no cumple el esquema o no cumple requisitos del cálculo.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            validacion:
+              $ref: './ejemplos/error-validacion.json'
+
+  schemas:
+    Monto:
+      type: string
+      pattern: '^-?\d+\.\d{2}$'
+      description: Importe en pesos como texto decimal con dos decimales.
+      examples: ['1253182.22']
+
+    Decimal:
+      type: string
+      pattern: '^-?\d+(\.\d+)?$'
+      description: Número decimal exacto como texto (coeficientes, índices).
+      examples: ['1.0193']
+
+    Porcentaje:
+      type: string
+      pattern: '^-?\d+(\.\d+)?$'
+      description: Porcentaje en puntos porcentuales como texto. "1.93" equivale a 1,93 %.
+      examples: ['1.93']
+
+    Periodo:
+      type: string
+      pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+      description: Período mensual AAAA-MM.
+      examples: ['2026-11']
+
+    Fecha:
+      type: string
+      format: date
+      description: Fecha AAAA-MM-DD.
+      examples: ['2026-10-31']
+
+    Paso:
+      type: object
+      description: Un paso del cálculo, para mostrar tal cual en la interfaz.
+      required: [paso, valor, unidad, formula, norma]
+      properties:
+        paso:
+          type: string
+          description: Nombre del paso.
+        valor:
+          type: string
+          description: Resultado del paso como texto. Su tipo lo indica `unidad`.
+        unidad:
+          type: string
+          enum: [pesos, anios, coeficiente, porcentaje, texto]
+          description: Cómo interpretar `valor`. `pesos` sigue el formato de `Monto`.
+        formula:
+          type: string
+          description: Fórmula aplicada, con los valores reemplazados.
+        norma:
+          type: string
+          description: Norma que la sostiene.
+        fuente:
+          type: string
+          description: Fuente del dato (organismo, publicación o dato de entrada).
+        fuente_url:
+          type: string
+          format: uri
+          description: Enlace a la fuente oficial, si existe.
+
+    Salud:
+      type: object
+      required: [estado, version_api, version_datos]
+      properties:
+        estado:
+          type: string
+          enum: [ok, degradado]
+        version_api:
+          type: string
+          description: Versión del contrato que implementa el servicio.
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+          description: Último período con montos oficiales cargados.
+
+    Montos:
+      type: object
+      required:
+        - periodo
+        - movilidad
+        - ipc_referencia
+        - haber_minimo
+        - haber_maximo
+        - pbu
+        - puam
+        - base_imponible_minima
+        - base_imponible_maxima
+        - norma
+        - fuente
+      properties:
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+        movilidad:
+          $ref: '#/components/schemas/Porcentaje'
+          description: Movilidad aplicada en el período.
+        ipc_referencia:
+          $ref: '#/components/schemas/Periodo'
+          description: Mes del IPC que dio la movilidad (t-2 según el DNU 274/2024).
+        haber_minimo:
+          $ref: '#/components/schemas/Monto'
+        haber_maximo:
+          $ref: '#/components/schemas/Monto'
+        pbu:
+          $ref: '#/components/schemas/Monto'
+        puam:
+          $ref: '#/components/schemas/Monto'
+        base_imponible_minima:
+          $ref: '#/components/schemas/Monto'
+        base_imponible_maxima:
+          $ref: '#/components/schemas/Monto'
+        norma:
+          type: string
+          description: Resolución que fija los montos.
+        fuente:
+          type: string
+        fuente_url:
+          type: string
+          format: uri
+
+    SerieIndice:
+      type: string
+      enum: [ipc, ripte, salarios_indec, isbic, tasa_pasiva_bcra]
+
+    SerieDeIndice:
+      type: object
+      required: [serie, descripcion, unidad, fuente, puntos]
+      properties:
+        serie:
+          $ref: '#/components/schemas/SerieIndice'
+        descripcion:
+          type: string
+        unidad:
+          type: string
+          description: Unidad de `valor` (por ejemplo "pesos" o "indice base 100").
+        fuente:
+          type: string
+        fuente_url:
+          type: string
+          format: uri
+        puntos:
+          type: array
+          items:
+            type: object
+            required: [periodo, valor]
+            properties:
+              periodo:
+                $ref: '#/components/schemas/Periodo'
+              valor:
+                $ref: '#/components/schemas/Decimal'
+              variacion_mensual:
+                $ref: '#/components/schemas/Porcentaje'
+
+    Afiliado:
+      type: object
+      additionalProperties: false
+      required: [sexo, fecha_nacimiento]
+      properties:
+        sexo:
+          type: string
+          enum: [mujer, varon]
+          description: Determina la edad requerida (60 o 65 años, Ley 24.241 art. 19).
+        fecha_nacimiento:
+          $ref: '#/components/schemas/Fecha'
+        hijos:
+          type: object
+          additionalProperties: false
+          description: Cómputo de años por hijos (Decreto 475/2021). Solo aplica a mujeres.
+          properties:
+            nacidos:
+              type: integer
+              minimum: 0
+            adoptados:
+              type: integer
+              minimum: 0
+            con_discapacidad:
+              type: integer
+              minimum: 0
+            con_auh:
+              type: integer
+              minimum: 0
+
+    Servicio:
+      type: object
+      additionalProperties: false
+      required: [desde, hasta, tipo]
+      properties:
+        desde:
+          $ref: '#/components/schemas/Fecha'
+        hasta:
+          $ref: '#/components/schemas/Fecha'
+        tipo:
+          type: string
+          enum: [dependencia, autonomo]
+        con_aportes:
+          type: boolean
+          default: true
+
+    Remuneracion:
+      type: object
+      additionalProperties: false
+      required: [periodo, monto]
+      properties:
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+        monto:
+          $ref: '#/components/schemas/Monto'
+          description: Remuneración sujeta a aportes sin SAC, o monto de la categoría en autónomos.
+        tipo:
+          type: string
+          enum: [dependencia, autonomo]
+          default: dependencia
+
+    Requisito:
+      type: object
+      required: [requisito, cumple, detalle]
+      properties:
+        requisito:
+          type: string
+        cumple:
+          type: boolean
+        detalle:
+          type: string
+
+    HaberInicialSolicitud:
+      type: object
+      additionalProperties: false
+      required: [periodo_alta, fecha_cese, prestacion, afiliado, servicios]
+      properties:
+        periodo_alta:
+          $ref: '#/components/schemas/Periodo'
+          description: "Período de alta: fija PBU, haber mínimo y máximo."
+        fecha_cese:
+          $ref: '#/components/schemas/Fecha'
+          description: "Fecha de cese: fija los coeficientes de actualización de remuneraciones."
+        prestacion:
+          type: string
+          enum: [jubilacion_ordinaria, edad_avanzada]
+        criterio_actualizacion:
+          type: string
+          enum: [oficial, judicial_isbic]
+          default: oficial
+          description: oficial = coeficientes de la SSSS; judicial_isbic = ISBIC hasta 02/2009 (Elliff, Blanco).
+        afiliado:
+          $ref: '#/components/schemas/Afiliado'
+        servicios:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Servicio'
+        remuneraciones:
+          type: array
+          description: Remuneraciones mensuales de los 10 años previos al cese.
+          items:
+            $ref: '#/components/schemas/Remuneracion'
+        promedio_actualizado:
+          $ref: '#/components/schemas/Monto'
+          description: Modo simulación. Promedio ya actualizado al cese; si llega, no se usan `remuneraciones`.
+
+    HaberInicialResultado:
+      type: object
+      required:
+        - periodo_alta
+        - haber_inicial
+        - haber_sin_topes
+        - tope_aplicado
+        - componentes
+        - anios_computados
+        - promedio_actualizado
+        - haber_minimo
+        - haber_maximo
+        - requisitos
+        - trazabilidad
+        - advertencias
+        - version_datos
+      properties:
+        periodo_alta:
+          $ref: '#/components/schemas/Periodo'
+        haber_inicial:
+          $ref: '#/components/schemas/Monto'
+          description: Haber final, ya acotado por los topes.
+        haber_sin_topes:
+          $ref: '#/components/schemas/Monto'
+          description: PBU + PC + PAP antes de aplicar mínimo y máximo.
+        tope_aplicado:
+          type: string
+          enum: [ninguno, minimo, maximo]
+        componentes:
+          type: object
+          required: [pbu, pc, pap]
+          properties:
+            pbu:
+              $ref: '#/components/schemas/Monto'
+            pc:
+              $ref: '#/components/schemas/Monto'
+            pap:
+              $ref: '#/components/schemas/Monto'
+        anios_computados:
+          type: object
+          required: [pc, pap, total]
+          properties:
+            pc:
+              type: integer
+              description: Años con aportes anteriores al 15/07/1994.
+            pap:
+              type: integer
+              description: Años con aportes desde el 15/07/1994.
+            total:
+              type: integer
+              maximum: 35
+        promedio_actualizado:
+          $ref: '#/components/schemas/Monto'
+        haber_minimo:
+          $ref: '#/components/schemas/Monto'
+        haber_maximo:
+          $ref: '#/components/schemas/Monto'
+        requisitos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Requisito'
+        trazabilidad:
+          type: array
+          items:
+            $ref: '#/components/schemas/Paso'
+        advertencias:
+          type: array
+          items:
+            type: string
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+
+    FormulaMovilidad:
+      type: string
+      enum: [legal, ley_26417, ley_27426, decretos_2020, ley_27609, dnu_274_2024]
+      description: legal = la fórmula vigente en cada mes según la ley.
+
+    TramoMovilidad:
+      type: object
+      additionalProperties: false
+      required: [desde, hasta, formula]
+      properties:
+        desde:
+          $ref: '#/components/schemas/Periodo'
+        hasta:
+          $ref: '#/components/schemas/Periodo'
+        formula:
+          $ref: '#/components/schemas/FormulaMovilidad'
+
+    MovilidadSolicitud:
+      type: object
+      additionalProperties: false
+      required: [haber, periodo_base, periodo_hasta]
+      properties:
+        haber:
+          $ref: '#/components/schemas/Monto'
+          description: Haber vigente en `periodo_base`.
+        periodo_base:
+          $ref: '#/components/schemas/Periodo'
+        periodo_hasta:
+          $ref: '#/components/schemas/Periodo'
+        tramos_sentencia:
+          type: array
+          description: Tramos donde una sentencia reemplaza la fórmula legal.
+          items:
+            $ref: '#/components/schemas/TramoMovilidad'
+
+    MesMovilidad:
+      type: object
+      required: [periodo, formula, movilidad, haber, norma, fuente]
+      properties:
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+        formula:
+          $ref: '#/components/schemas/FormulaMovilidad'
+        movilidad:
+          $ref: '#/components/schemas/Porcentaje'
+        haber:
+          $ref: '#/components/schemas/Monto'
+        norma:
+          type: string
+        fuente:
+          type: string
+
+    MovilidadResultado:
+      type: object
+      required: [periodo_base, haber_base, periodo_final, haber_final, variacion_acumulada, meses, version_datos]
+      properties:
+        periodo_base:
+          $ref: '#/components/schemas/Periodo'
+        haber_base:
+          $ref: '#/components/schemas/Monto'
+        periodo_final:
+          $ref: '#/components/schemas/Periodo'
+        haber_final:
+          $ref: '#/components/schemas/Monto'
+        variacion_acumulada:
+          $ref: '#/components/schemas/Porcentaje'
+        meses:
+          type: array
+          items:
+            $ref: '#/components/schemas/MesMovilidad'
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+
+    HaberCobrado:
+      type: object
+      additionalProperties: false
+      required: [periodo, monto]
+      properties:
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+        monto:
+          $ref: '#/components/schemas/Monto'
+          description: Haber percibido en el mes, sin bonos.
+
+    LiquidacionSolicitud:
+      type: object
+      additionalProperties: false
+      required: [periodo_alta, fecha_reclamo, fecha_liquidacion, haber_inicial_judicial, cobrado]
+      properties:
+        periodo_alta:
+          $ref: '#/components/schemas/Periodo'
+        fecha_reclamo:
+          $ref: '#/components/schemas/Fecha'
+          description: Fecha del reclamo administrativo; fija el corte de prescripción bienal.
+        fecha_liquidacion:
+          $ref: '#/components/schemas/Fecha'
+          description: Fecha hasta la que corren los intereses.
+        haber_inicial_judicial:
+          $ref: '#/components/schemas/Monto'
+          description: Haber inicial recalculado según la sentencia.
+        tramos_sentencia:
+          type: array
+          items:
+            $ref: '#/components/schemas/TramoMovilidad'
+        cobrado:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/HaberCobrado'
+        incluir_aguinaldo:
+          type: boolean
+          default: true
+        tope_declarado_inconstitucional:
+          type: boolean
+          default: false
+          description: true si la sentencia invalidó el tope del haber máximo para el caso.
+
+    MesLiquidacion:
+      type: object
+      required: [periodo, haber_reajustado, haber_cobrado, diferencia, prescripto, tope_aplicado, coeficiente_interes, interes, total]
+      properties:
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+        haber_reajustado:
+          $ref: '#/components/schemas/Monto'
+        haber_cobrado:
+          $ref: '#/components/schemas/Monto'
+        diferencia:
+          $ref: '#/components/schemas/Monto'
+          description: Incluye la diferencia de aguinaldo en junio y diciembre.
+        prescripto:
+          type: boolean
+        tope_aplicado:
+          type: boolean
+        coeficiente_interes:
+          $ref: '#/components/schemas/Decimal'
+          description: Índice BCRA a la fecha de liquidación dividido por el del mes.
+        interes:
+          $ref: '#/components/schemas/Monto'
+        total:
+          $ref: '#/components/schemas/Monto'
+
+    LiquidacionResultado:
+      type: object
+      required: [meses, totales, prescripcion, tope, trazabilidad, advertencias, version_datos]
+      properties:
+        meses:
+          type: array
+          items:
+            $ref: '#/components/schemas/MesLiquidacion'
+        totales:
+          type: object
+          required: [capital, intereses, total]
+          properties:
+            capital:
+              $ref: '#/components/schemas/Monto'
+            intereses:
+              $ref: '#/components/schemas/Monto'
+            total:
+              $ref: '#/components/schemas/Monto'
+        prescripcion:
+          type: object
+          required: [periodo_desde, criterio]
+          properties:
+            periodo_desde:
+              $ref: '#/components/schemas/Periodo'
+              description: Primer período no prescripto.
+            criterio:
+              type: string
+        tope:
+          type: object
+          required: [quita_maxima, supera_umbral, aplicado]
+          properties:
+            quita_maxima:
+              $ref: '#/components/schemas/Porcentaje'
+              description: Mayor quita mensual que produce el tope.
+            supera_umbral:
+              type: boolean
+              description: true si la quita llega al 15 % (criterio Rapisarda).
+            aplicado:
+              type: boolean
+        trazabilidad:
+          type: array
+          items:
+            $ref: '#/components/schemas/Paso'
+        advertencias:
+          type: array
+          items:
+            type: string
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+
+    Error:
+      type: object
+      required: [codigo, mensaje]
+      properties:
+        codigo:
+          type: string
+          description: Código estable para la interfaz, por ejemplo SIN_DATOS o SOLICITUD_INVALIDA.
+        mensaje:
+          type: string
+          description: Explicación para mostrar al usuario.
+        detalles:
+          type: array
+          items:
+            type: object
+            required: [campo, problema]
+            properties:
+              campo:
+                type: string
+              problema:
+                type: string

@@ -1,0 +1,10 @@
+# Reglas de validación del contrato (Redocly CLI). Las usa .github/workflows/contracts-ci.yml.
+extends:
+  - recommended
+rules:
+  info-license: off
+  security-defined: off
+  operation-4xx-response: warn
+  no-invalid-media-type-examples:
+    severity: error
+    allowAdditionalProperties: false

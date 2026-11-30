@@ -1,0 +1,14 @@
+{
+  "summary": "Ilustrativo: un mes de diferencias con alta en septiembre 2026",
+  "value": {
+    "periodo_alta": "2026-09",
+    "fecha_reclamo": "2026-08-15",
+    "fecha_liquidacion": "2026-11-30",
+    "haber_inicial_judicial": "1100000.00",
+    "cobrado": [
+      { "periodo": "2026-09", "monto": "1000000.00" }
+    ],
+    "incluir_aguinaldo": true,
+    "tope_declarado_inconstitucional": false
+  }
+}

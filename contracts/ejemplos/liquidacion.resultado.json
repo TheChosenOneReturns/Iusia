@@ -1,0 +1,60 @@
+{
+  "summary": "Ilustrativo: el coeficiente de interés es un valor de muestra, no surge de la serie del BCRA",
+  "value": {
+    "meses": [
+      {
+        "periodo": "2026-09",
+        "haber_reajustado": "1100000.00",
+        "haber_cobrado": "1000000.00",
+        "diferencia": "100000.00",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.0250",
+        "interes": "2500.00",
+        "total": "102500.00"
+      }
+    ],
+    "totales": {
+      "capital": "100000.00",
+      "intereses": "2500.00",
+      "total": "102500.00"
+    },
+    "prescripcion": {
+      "periodo_desde": "2024-08",
+      "criterio": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo."
+    },
+    "tope": {
+      "quita_maxima": "0.00",
+      "supera_umbral": false,
+      "aplicado": false
+    },
+    "trazabilidad": [
+      {
+        "paso": "Diferencia 2026-09",
+        "valor": "100000.00",
+        "unidad": "pesos",
+        "formula": "$ 1.100.000,00 − $ 1.000.000,00",
+        "norma": "Sentencia de reajuste"
+      },
+      {
+        "paso": "Intereses 2026-09",
+        "valor": "2500.00",
+        "unidad": "pesos",
+        "formula": "$ 100.000,00 × (1,0250 − 1)",
+        "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
+        "fuente": "BCRA, serie 3539 (Comunicado P 14290)"
+      },
+      {
+        "paso": "Total a cobrar",
+        "valor": "102500.00",
+        "unidad": "pesos",
+        "formula": "Capital + intereses",
+        "norma": "Ley 24.463 art. 22"
+      }
+    ],
+    "advertencias": [
+      "Ejemplo ilustrativo: el coeficiente de interés es de muestra y no surge de la serie del BCRA."
+    ],
+    "version_datos": "2026-11"
+  }
+}

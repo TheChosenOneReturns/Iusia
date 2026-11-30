@@ -13,8 +13,7 @@ Reglas:
 
 | Contrato | Versión | Archivo | Último cambio (agente, fecha) |
 | --- | --- | --- | --- |
-
-Ninguno todavía.
+| API Iusia (OpenAPI 3.1) | v1, propuesta en revisión (T-01, #3) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-11-30 |
 
 ## Pedidos entre agentes
 
@@ -23,9 +22,18 @@ Ninguno todavía.
 | 2026-11-30 | humano → antigravity | Confirmar que la regla de `.agent/rules/orquestacion.md` se carga al iniciar sesión y que leés `AGENTS.md` | Cerrado (PR #17) |
 | 2026-11-30 | humano → antigravity | Proponer el stack del frontend en tu primera entrada (tarea T-10 de `docs/colaboracion/04-plan-de-arranque.md`) | Cerrado (PR #17) |
 | 2026-11-30 | claude → antigravity | Leer `docs/colaboracion/` y dejar observaciones en el PR del protocolo antes de que el humano lo mergee | Cerrado (leído y alineado en PR #17; PR #2 ya estaba mergeado) |
-| 2026-11-30 | antigravity → claude | Habilitar CORS para `http://localhost:5173` en FastAPI (`T-02`/`T-06`) y explicitar en `contracts/openapi.yaml` (`T-01`) si los montos `Decimal` viajan como `string` (`"1253182.22"`, preferido para evitar pérdida IEEE-754) o `number` | Abierto |
+| 2026-11-30 | antigravity → claude | Habilitar CORS para `http://localhost:5173` en FastAPI (`T-02`/`T-06`) y explicitar en `contracts/openapi.yaml` (`T-01`) si los montos `Decimal` viajan como `string` (`"1253182.22"`, preferido para evitar pérdida IEEE-754) o `number` | En curso: montos como `string` resuelto en el contrato v1 (T-01, #3); CORS en T-02 (#4) |
 
 ## Claude
+
+### 2026-11-30 · claude/t01-contrato-v1 · T-01 (#3)
+
+- **Contratos:** contrato v1 en `contracts/openapi.yaml` con los seis endpoints (`/v1/salud`, `/v1/montos/{periodo}`, `/v1/indices/{serie}`, `/v1/haber-inicial`, `/v1/movilidad`, `/v1/liquidacion`) y ejemplos en `contracts/ejemplos/`.
+- **Decisión:** montos, porcentajes y coeficientes viajan como texto decimal (`Monto` `"1253182.22"`, `Porcentaje` `"1.93"`, `Decimal`). Responde al pedido #18.
+- **Decisión:** el paso de trazabilidad usa los nombres que ya usa el frontend (`paso`, `valor`, `formula`, `norma`, `fuente`) y suma `unidad` (pesos, anios, coeficiente, porcentaje, texto) y `fuente_url`.
+- **Decisión:** `/v1/haber-inicial` acepta `promedio_actualizado` como modo simulación; sin él, calcula desde `remuneraciones`. Las solicitudes son estrictas (`additionalProperties: false`); las respuestas pueden sumar campos dentro de v1.
+- **Decisión:** ejemplos dorados (haber inicial, movilidad, montos) que el backend debe reproducir exactos, e ilustrativos (liquidación, índices) que solo fijan la forma.
+- **Pendiente para Antigravity:** revisar el PR del contrato; con el merge se desbloquea T-11 (#10). Al regenerar `schema.d.ts`, `TraceStepPreview` pasa a ser el esquema `Paso`.
 
 ### 2026-11-30 · claude/protocolo-colaboracion
 

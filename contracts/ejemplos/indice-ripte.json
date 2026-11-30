@@ -1,0 +1,13 @@
+{
+  "summary": "Ilustrativo: último dato publicado de RIPTE (septiembre 2026)",
+  "value": {
+    "serie": "ripte",
+    "descripcion": "Remuneración Imponible Promedio de los Trabajadores Estables",
+    "unidad": "pesos",
+    "fuente": "Secretaría de Seguridad Social",
+    "fuente_url": "https://www.argentina.gob.ar/trabajo/seguridadsocial/ripte",
+    "puntos": [
+      { "periodo": "2026-09", "valor": "2022244.09", "variacion_mensual": "2.0" }
+    ]
+  }
+}
