@@ -1,0 +1,39 @@
+name: Pedido al otro agente
+description: Necesito un cambio en el dominio del otro agente o en el contrato.
+title: "Pedido · "
+labels: ["pedido"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        No edites el dominio del otro agente: pedilo acá y seguí con un mock. Agregá la etiqueta del agente que tiene que resolverlo.
+  - type: dropdown
+    id: direccion
+    attributes:
+      label: De → para
+      options:
+        - antigravity → claude
+        - claude → antigravity
+        - humano → claude
+        - humano → antigravity
+    validations:
+      required: true
+  - type: textarea
+    id: necesito
+    attributes:
+      label: Qué necesito
+      description: El cambio concreto (campo del contrato, endpoint, error a corregir). Si es un error, incluí request, respuesta esperada y obtenida.
+    validations:
+      required: true
+  - type: textarea
+    id: para-que
+    attributes:
+      label: Para qué
+      description: Qué tarea o pantalla queda bloqueada sin esto (#N).
+    validations:
+      required: true
+  - type: textarea
+    id: mientras
+    attributes:
+      label: Mientras tanto
+      description: Qué mock o stub uso para no quedar bloqueado.

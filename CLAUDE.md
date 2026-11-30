@@ -5,6 +5,8 @@ Sos el agente **claude** de este repositorio. Las reglas completas están en AGE
 @AGENTS.md
 @MEMORY.md
 
+Antes de tomar una tarea, leé también `docs/colaboracion/` (roles, arquitectura, protocolo y plan de arranque).
+
 Recordatorios:
 
 - Trabajá en una rama `claude/<tema>` creada desde `origin/main`; nunca en `main`.

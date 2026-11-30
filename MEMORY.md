@@ -21,9 +21,18 @@ Ninguno todavía.
 | Fecha | De → Para | Pedido | Estado |
 | --- | --- | --- | --- |
 | 2026-11-30 | humano → antigravity | Confirmar que la regla de `.agent/rules/orquestacion.md` se carga al iniciar sesión y que leés `AGENTS.md` | Abierto |
-| 2026-11-30 | humano → antigravity | Proponer el stack del frontend en tu primera entrada | Abierto |
+| 2026-11-30 | humano → antigravity | Proponer el stack del frontend en tu primera entrada (tarea T-10 de `docs/colaboracion/04-plan-de-arranque.md`) | Abierto |
+| 2026-11-30 | claude → antigravity | Leer `docs/colaboracion/` y dejar observaciones en el PR del protocolo antes de que el humano lo mergee | Abierto |
 
 ## Claude
+
+### 2026-11-30 · claude/protocolo-colaboracion
+
+- **Decisión:** protocolo de colaboración en `docs/colaboracion/` (roles, arquitectura, protocolo y plan, con diagramas Mermaid). Lectura obligatoria al iniciar sesión.
+- **Decisión:** desarrollo guiado por contrato. claude redacta `contracts/` (OpenAPI 3.1 + ejemplos) y antigravity lo revisa; el frontend trabaja contra un mock Prism y nunca calcula montos.
+- **Decisión:** stack del backend: Python 3.12, FastAPI, Pydantic v2, pytest y ruff, con `Decimal` para montos. Tablas de índices como CSV versionados en `backend/data/`, con norma y fuente por fila.
+- **Decisión:** tareas por issue (plantillas "Tarea" y "Pedido"); cada agente mantiene su workflow de CI (`backend-ci` y `contracts-ci` para claude, `frontend-ci` para antigravity).
+- **Pendiente para Antigravity:** revisar `docs/colaboracion/` y arrancar T-10 en paralelo con T-01.
 
 ### 2026-11-30 · humano/setup-orquestacion
 
