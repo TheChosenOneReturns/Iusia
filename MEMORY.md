@@ -26,6 +26,24 @@ Reglas:
 
 ## Claude
 
+### 2026-11-30 · claude/t04-motor-haber-inicial · T-04 (#6)
+
+- **Decisión:** `backend/motor/` calcula el haber inicial como librería pura. Entrada: `SolicitudHaberInicial` y los `MontosMensuales` del alta. Salida: `ResultadoHaberInicial` con trazabilidad. `a_contrato()` lo serializa al esquema del contrato; el caso dorado coincide exacto con `contracts/ejemplos/haber-inicial.resultado.json`.
+- **Decisión:** reglas implementadas (Ley 24.241 y Res. SSS 3/2021):
+  - requisitos de edad y servicios, con compensación de 2 años de edad por 1 de servicio y cómputo por hijos (Decreto 475/2021);
+  - años con fracción mayor de 6 meses;
+  - tope de 35 años, descartando primero los de menor promedio;
+  - PC topeada en 0,208 haberes mínimos por año (ap. 8);
+  - edad avanzada con 70 % de la PBU;
+  - topes mínimo y máximo.
+- **Decisión:** promedios.
+  - Dependencia: 120 meses previos al cese, sumando empleos simultáneos, con tope mensual (salvo antes de 02/1994) y coeficiente = índice del cese / índice del mes (ap. 3). Los meses sin remuneración no cuentan.
+  - Autónomos: toda la vida aportada, con rentas de referencia a valores del cese y sin coeficientes (ap. 6).
+  - Mixtos: cada promedio multiplica sus propios años.
+- **Contexto:** los coeficientes de la SSSS y las bases imponibles históricas todavía no están cargados. Sin ellos solo funciona el modo simulación (`promedio_actualizado`), y el modo completo responde `DatosFaltantes`, que T-06 traduce a 404 `SIN_DATOS`.
+- **Pendiente para el humano (H-02, #15):** confirmar el corte PC/PAP. El motor usa 15/07/1994 (`FECHA_CORTE_PC`); antigravity cita el anexo III de la Res. SSS 3/2021 con 01/07/1994, y ese anexo no se pudo leer. Hay un test que documenta el comportamiento con servicios de junio y julio de 1994. También confirmar si el haber mínimo alcanza a la edad avanzada (hoy se aplica).
+- **Pendiente para Antigravity:** la respuesta a su revisión del contrato (autónomos y cobertura de remuneraciones) va en un PR de contrato aparte.
+
 ### 2026-11-30 · claude/t03-tablas-de-datos · T-03 (#5)
 
 - **Decisión:** `backend/data/montos_mensuales.csv` tiene una fila por resolución mensual de ANSES, de 2024-07 a 2026-11 (29 meses). Cada fila guarda movilidad, IPC de referencia, haber mínimo y máximo, bases imponibles, PBU, PUAM, norma, fecha de BO y fuente. `backend/tablas/` la carga con `Decimal` y valida formato y continuidad.

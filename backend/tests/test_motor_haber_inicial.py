@@ -1,0 +1,252 @@
+from dataclasses import replace
+from datetime import date
+from decimal import Decimal
+
+import pytest
+
+from motor import (
+    Afiliado,
+    DatosFaltantes,
+    ErrorDeSolicitud,
+    Hijos,
+    Remuneracion,
+    Servicio,
+    SolicitudHaberInicial,
+    calcular_haber_inicial,
+)
+from motor.haber_inicial import AVISO_REQUISITOS, AVISO_TOPE_ANIOS
+from tablas import cargar_montos
+from tablas.periodos import sumar_meses
+from tests.contrato import ejemplo, errores_contra
+
+PC_10 = Servicio(date(1984, 7, 15), date(1994, 7, 14), "dependencia")
+PAP_25 = Servicio(date(2001, 11, 1), date(2026, 10, 31), "dependencia")
+PAP_20 = Servicio(date(2006, 11, 1), date(2026, 10, 31), "dependencia")
+
+
+@pytest.fixture(scope="module")
+def noviembre():
+    return cargar_montos().de("2026-11")
+
+
+def caso(**cambios) -> SolicitudHaberInicial:
+    """Caso dorado del informe técnico (sección 3), modificable por campo."""
+    base = SolicitudHaberInicial(
+        periodo_alta="2026-11",
+        fecha_cese=date(2026, 10, 31),
+        prestacion="jubilacion_ordinaria",
+        afiliado=Afiliado("varon", date(1961, 5, 20)),
+        servicios=(PC_10, PAP_25),
+        promedio_actualizado=Decimal("2000000.00"),
+    )
+    return replace(base, **cambios)
+
+
+class FuenteFija:
+    """Coeficientes y topes de prueba."""
+
+    def __init__(self, coeficiente: str, tope: str):
+        self._coeficiente = Decimal(coeficiente)
+        self._tope = Decimal(tope)
+
+    def coeficiente(self, periodo, fecha_cese, criterio):
+        return self._coeficiente
+
+    def base_imponible_maxima(self, periodo):
+        return self._tope
+
+
+def mensuales(desde: str, meses: int, monto: str, tipo="dependencia"):
+    return tuple(Remuneracion(sumar_meses(desde, i), Decimal(monto), tipo) for i in range(meses))
+
+
+# --- Caso dorado ------------------------------------------------------------------------------
+
+
+def test_caso_dorado_coincide_con_el_ejemplo_del_contrato(noviembre):
+    resultado = calcular_haber_inicial(caso(), noviembre).a_contrato()
+
+    assert resultado == ejemplo("haber-inicial.resultado.json")
+
+
+def test_caso_dorado_cumple_el_esquema_del_contrato(noviembre):
+    resultado = calcular_haber_inicial(caso(), noviembre).a_contrato()
+
+    assert errores_contra("HaberInicialResultado", resultado) == []
+
+
+def test_la_solicitud_de_prueba_es_la_del_ejemplo_del_contrato():
+    solicitud = ejemplo("haber-inicial.solicitud.json")
+    s = caso()
+
+    assert solicitud["periodo_alta"] == s.periodo_alta
+    assert solicitud["fecha_cese"] == s.fecha_cese.isoformat()
+    assert solicitud["promedio_actualizado"] == str(s.promedio_actualizado)
+    assert [(x["desde"], x["hasta"]) for x in solicitud["servicios"]] == [
+        (sv.desde.isoformat(), sv.hasta.isoformat()) for sv in s.servicios
+    ]
+
+
+# --- Topes ------------------------------------------------------------------------------------
+
+
+def test_haber_bajo_sube_al_minimo(noviembre):
+    r = calcular_haber_inicial(caso(promedio_actualizado=Decimal("100000.00")), noviembre)
+
+    assert r.haber_sin_topes == Decimal("203182.22") + Decimal("15000.00") + Decimal("37500.00")
+    assert r.haber_inicial == noviembre.haber_minimo
+    assert r.tope_aplicado == "minimo"
+
+
+def test_haber_alto_baja_al_maximo(noviembre):
+    r = calcular_haber_inicial(caso(promedio_actualizado=Decimal("5500000.00")), noviembre)
+
+    assert r.haber_sin_topes == Decimal("3090682.22")
+    assert r.haber_inicial == noviembre.haber_maximo
+    assert r.tope_aplicado == "maximo"
+
+
+def test_la_pc_no_supera_0_208_haberes_minimos_por_anio(noviembre):
+    r = calcular_haber_inicial(caso(promedio_actualizado=Decimal("7000000.00")), noviembre)
+
+    assert r.pc == Decimal("923849.60")  # 0,208 × 444.158,46 × 10, en vez de 1.050.000
+    paso_pc = next(p for p in r.trazabilidad if p.paso.startswith("Prestación Compensatoria"))
+    assert paso_pc.formula.startswith("mín(")
+    assert "Res. SSS 3/2021 ap. 8" in paso_pc.norma
+
+
+def test_mas_de_35_anios_se_recortan(noviembre):
+    servicios = (
+        Servicio(date(1979, 7, 15), date(1994, 7, 14), "dependencia"),  # 15 años PC
+        Servicio(date(1994, 7, 15), date(2026, 7, 14), "dependencia"),  # 32 años PAP
+    )
+    r = calcular_haber_inicial(caso(servicios=servicios), noviembre)
+
+    assert (r.anios_pc, r.anios_pap) == (3, 32)
+    assert AVISO_TOPE_ANIOS in r.advertencias
+
+
+# --- Requisitos -------------------------------------------------------------------------------
+
+
+def test_mujer_se_jubila_a_los_60(noviembre):
+    s = caso(afiliado=Afiliado("mujer", date(1966, 5, 20)), servicios=(PC_10, PAP_20))
+    r = calcular_haber_inicial(s, noviembre)
+
+    assert r.cumple_requisitos
+    assert r.requisitos[0].detalle == "60 años al cese; se exigen 60 (mujer)."
+
+
+def test_varon_de_63_no_cumple_la_edad(noviembre):
+    r = calcular_haber_inicial(caso(afiliado=Afiliado("varon", date(1963, 5, 20))), noviembre)
+
+    assert not r.requisitos[0].cumple
+    assert AVISO_REQUISITOS in r.advertencias
+
+
+def test_exceso_de_edad_compensa_servicios_faltantes(noviembre):
+    servicios = (Servicio(date(1998, 11, 1), date(2026, 10, 31), "dependencia"),)  # 28 años
+    s = caso(afiliado=Afiliado("varon", date(1957, 5, 20)), servicios=servicios)  # 69 años
+    r = calcular_haber_inicial(s, noviembre)
+
+    assert r.requisitos[1].cumple
+    assert r.requisitos[1].detalle == "28 años + 2 por exceso de edad; se exigen 30."
+
+
+def test_hijos_suman_anios_para_el_requisito_de_las_mujeres(noviembre):
+    servicios = (Servicio(date(1998, 11, 1), date(2026, 10, 31), "dependencia"),)  # 28 años
+    afiliada = Afiliado("mujer", date(1966, 5, 20), Hijos(nacidos=2))
+    r = calcular_haber_inicial(caso(afiliado=afiliada, servicios=servicios), noviembre)
+
+    assert r.requisitos[1].cumple
+    assert r.requisitos[1].detalle == "28 años + 2 por hijos; se exigen 30."
+
+
+def test_edad_avanzada_paga_el_70_por_ciento_de_la_pbu(noviembre):
+    servicios = (Servicio(date(2014, 11, 1), date(2026, 10, 31), "dependencia"),)  # 12 años
+    s = caso(
+        prestacion="edad_avanzada",
+        afiliado=Afiliado("varon", date(1956, 5, 20)),  # 70 años
+        servicios=servicios,
+        promedio_actualizado=Decimal("3000000.00"),
+    )
+    r = calcular_haber_inicial(s, noviembre)
+
+    assert r.cumple_requisitos
+    assert r.pbu == Decimal("142227.55")  # 0,70 × 203.182,22
+    assert r.pap == Decimal("540000.00")
+    assert r.haber_inicial == Decimal("682227.55")
+
+
+# --- Promedios desde la historia laboral ------------------------------------------------------
+
+
+def test_promedio_de_dependencia_actualiza_topea_y_usa_solo_120_meses(noviembre):
+    remuneraciones = (
+        *mensuales("2016-11", 120, "500000.00"),
+        Remuneracion("2016-10", Decimal("9999999.00")),  # fuera de los 120 meses
+        Remuneracion("2026-10", Decimal("800000.00")),  # empleo simultáneo: 1.300.000 > tope
+    )
+    s = caso(
+        servicios=(Servicio(date(1996, 11, 1), date(2026, 10, 31), "dependencia"),),
+        remuneraciones=remuneraciones,
+        promedio_actualizado=None,
+    )
+    r = calcular_haber_inicial(s, noviembre, FuenteFija(coeficiente="2", tope="1000000.00"))
+
+    # (119 × 500.000 + 1.000.000) × 2 / 120
+    assert r.promedio_actualizado == Decimal("1008333.33")
+    assert r.pap == Decimal("453750.00")
+    assert r.advertencias == ()
+
+
+def test_sin_coeficientes_cargados_pide_el_modo_simulacion(noviembre):
+    s = caso(remuneraciones=mensuales("2016-11", 120, "500000.00"), promedio_actualizado=None)
+
+    with pytest.raises(DatosFaltantes, match="modo simulación"):
+        calcular_haber_inicial(s, noviembre)
+
+
+def test_autonomos_promedian_toda_la_vida_a_valores_del_cese(noviembre):
+    s = caso(
+        servicios=(Servicio(date(1996, 11, 1), date(2026, 10, 31), "autonomo"),),
+        remuneraciones=mensuales("1996-11", 360, "400000.00", "autonomo"),
+        promedio_actualizado=None,
+    )
+    r = calcular_haber_inicial(s, noviembre)
+
+    assert r.pap == Decimal("180000.00")  # 0,015 × 30 × 400.000, sin coeficientes
+
+
+def test_servicios_mixtos_suman_cada_promedio_por_sus_anios(noviembre):
+    s = caso(
+        servicios=(
+            Servicio(date(1996, 11, 1), date(2016, 10, 31), "autonomo"),  # 20 años
+            Servicio(date(2016, 11, 1), date(2026, 10, 31), "dependencia"),  # 10 años
+        ),
+        remuneraciones=(
+            *mensuales("1996-11", 240, "400000.00", "autonomo"),
+            *mensuales("2016-11", 120, "1000000.00"),
+        ),
+        promedio_actualizado=None,
+    )
+    r = calcular_haber_inicial(s, noviembre, FuenteFija(coeficiente="1", tope="5000000.00"))
+
+    assert r.pap == Decimal("270000.00")  # 0,015 × (20 × 400.000 + 10 × 1.000.000)
+    paso_pap = next(p for p in r.trazabilidad if p.paso.startswith("Prestación Adicional"))
+    assert "+" in paso_pap.formula
+
+
+# --- Validaciones -----------------------------------------------------------------------------
+
+
+def test_los_montos_deben_ser_del_periodo_de_alta(noviembre):
+    with pytest.raises(ErrorDeSolicitud, match="alta"):
+        calcular_haber_inicial(caso(periodo_alta="2026-10"), noviembre)
+
+
+def test_dependencia_sin_remuneraciones_en_el_periodo(noviembre):
+    s = caso(remuneraciones=mensuales("2000-01", 12, "500000.00"), promedio_actualizado=None)
+
+    with pytest.raises(ErrorDeSolicitud, match="remuneraciones"):
+        calcular_haber_inicial(s, noviembre, FuenteFija(coeficiente="1", tope="5000000.00"))
