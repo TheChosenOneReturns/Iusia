@@ -1,0 +1,18 @@
+{
+  "summary": "Dorado (informe técnico, sección 3): varón de 65 años, 10 años de aportes antes de 07/1994 y 25 después, promedio actualizado de $2.000.000",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "prestacion": "jubilacion_ordinaria",
+    "criterio_actualizacion": "oficial",
+    "afiliado": {
+      "sexo": "varon",
+      "fecha_nacimiento": "1961-05-20"
+    },
+    "servicios": [
+      { "desde": "1984-07-15", "hasta": "1994-07-14", "tipo": "dependencia", "con_aportes": true },
+      { "desde": "2001-11-01", "hasta": "2026-10-31", "tipo": "dependencia", "con_aportes": true }
+    ],
+    "promedio_actualizado": "2000000.00"
+  }
+}

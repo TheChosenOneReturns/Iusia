@@ -1,0 +1,7 @@
+{
+  "summary": "Período sin datos cargados",
+  "value": {
+    "codigo": "SIN_DATOS",
+    "mensaje": "No hay montos oficiales cargados para el período 2030-01."
+  }
+}

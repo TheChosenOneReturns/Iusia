@@ -1,0 +1,10 @@
+{
+  "summary": "Solicitud que no cumple el contrato",
+  "value": {
+    "codigo": "SOLICITUD_INVALIDA",
+    "mensaje": "La solicitud no cumple el contrato.",
+    "detalles": [
+      { "campo": "periodo_alta", "problema": "Debe tener el formato AAAA-MM." }
+    ]
+  }
+}
