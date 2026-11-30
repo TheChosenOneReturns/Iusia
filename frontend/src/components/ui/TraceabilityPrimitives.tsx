@@ -17,13 +17,16 @@ export function MoneyDisplay({ amount, className = '' }: MoneyDisplayProps) {
 interface NormBadgeProps {
   norma: string
   fuente?: string
+  fuenteUrl?: string
 }
 
-export function NormBadge({ norma, fuente }: NormBadgeProps) {
+export function NormBadge({ norma, fuente, fuenteUrl }: NormBadgeProps) {
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5 rounded-md border border-teal-800/25 bg-teal-50 px-2.5 py-1 text-xs font-medium text-teal-950 min-h-6">
       <span>{norma}</span>
-      {fuente ? <span className="text-teal-800">· {fuente}</span> : null}
+      {fuenteUrl?.startsWith('https://') ? (
+        <a className="text-teal-900 underline" href={fuenteUrl}>{fuente ?? 'Consultar fuente'}</a>
+      ) : fuente && <span className="text-teal-800">· {fuente}</span>}
     </span>
   )
 }
@@ -56,7 +59,7 @@ export function StepTraceList({ steps }: StepTraceListProps) {
           <p className="mt-1.5 mb-2 font-mono text-xs text-slate-700 break-words">
             {step.formula}
           </p>
-          <NormBadge norma={step.norma} fuente={step.fuente} />
+          <NormBadge norma={step.norma} fuente={step.fuente} fuenteUrl={step.fuente_url} />
         </li>
       ))}
     </ol>

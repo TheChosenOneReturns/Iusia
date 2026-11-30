@@ -123,6 +123,12 @@ Reglas:
 
 ## Antigravity
 
+### 2026-11-30 · antigravity/t13-resultado-haber · T-13 (#12)
+
+- **Decisión:** el formulario envía la misma solicitud revisada y descargable a `POST /v1/haber-inicial`. Un rechazo conserva el formulario y muestra el mensaje y los campos recibidos. Un cálculo exitoso abre el resultado, que vive en memoria hasta recargar la aplicación.
+- **Contratos:** la vista presenta PBU, PC, PAP, años, topes, requisitos, advertencias y trazabilidad tal como los devuelve el motor. Si el paso trae un enlace HTTPS a la fuente, se puede abrir desde la norma. Prism queda identificado como demostración fija.
+- **Pendiente para la otra parte:** el cálculo mensual con remuneraciones conserva el error `SIN_DATOS` mientras falten los coeficientes y las bases históricas. La simulación con promedio actualizado ya está disponible.
+
 ### 2026-11-30 · antigravity/t12-carga-del-caso · T-12 (#11)
 
 - **Decisión:** el formulario valida cada paso y genera la solicitud `HaberInicialSolicitud` para revisión y descarga local. Los CSV de servicios y remuneraciones son independientes. Una fila inválida impide incorporar el archivo hasta que se corrija.
