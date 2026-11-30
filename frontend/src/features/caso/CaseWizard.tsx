@@ -1,0 +1,392 @@
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import type { ZodIssue } from 'zod'
+import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
+import {
+  benefits, criteria, detailsSchema, payDetailsSchema, prepareCase, serviceTypes,
+  servicesSchema, type CaseDetails, type CaseRequest, type PayInput, type ServiceInput,
+} from './caseDraft'
+import { CaseInput, CaseSelect, CsvInput, secondaryButton } from './CaseFields'
+import { importPayRows, importServiceRows } from './historyCsv'
+
+const steps = ['Datos del caso', 'Servicios', 'Remuneraciones', 'Revisión']
+const sexOptions = { mujer: 'Mujer', varon: 'Varón' }
+const careFields = {
+  nacidos: 'Hijos nacidos con vida',
+  adoptados: 'Hijos adoptados',
+  con_discapacidad: 'Hijos con discapacidad',
+  con_auh: 'Hijos con AUH',
+} as const
+
+const primaryButton = 'min-h-12 rounded-lg bg-teal-900 px-5 py-2 font-semibold text-white hover:bg-teal-800 disabled:opacity-60'
+const fieldGrid = 'grid min-w-0 gap-4 sm:grid-cols-2'
+const rowBox = 'grid min-w-0 gap-3 rounded-lg border border-slate-200 p-3 sm:p-4'
+
+type Row<T> = T & { id: number }
+type Errors = Record<string, string>
+
+function downloadRequest(request: CaseRequest) {
+  const url = URL.createObjectURL(new Blob(
+    [JSON.stringify(request, null, 2) + '\n'],
+    { type: 'application/json' },
+  ))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'iusia-solicitud-haber-inicial.json'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 0)
+}
+
+function CaseReview({ request }: { request: CaseRequest }) {
+  return (
+    <div className="grid gap-4">
+      <p className="m-0 text-sm text-slate-700">
+        Revisá la solicitud antes de descargarla. La descarga guarda los datos en tu equipo.
+      </p>
+      <dl className="m-0 grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
+        <div>
+          <dt className="text-sm text-slate-600">Prestación</dt>
+          <dd className="m-0 font-medium">{benefits[request.prestacion]}</dd>
+        </div>
+        <div>
+          <dt className="text-sm text-slate-600">Criterio de actualización</dt>
+          <dd className="m-0 font-medium">{criteria[request.criterio_actualizacion ?? 'oficial']}</dd>
+        </div>
+        <div>
+          <dt className="text-sm text-slate-600">Período de alta</dt>
+          <dd className="m-0 font-medium tabular-amount">{formatPeriodo(request.periodo_alta)}</dd>
+        </div>
+        <div>
+          <dt className="text-sm text-slate-600">Fecha de cese</dt>
+          <dd className="m-0 font-medium tabular-amount">{formatIsoDate(request.fecha_cese)}</dd>
+        </div>
+        <div>
+          <dt className="text-sm text-slate-600">Afiliado</dt>
+          <dd className="m-0 font-medium">{sexOptions[request.afiliado.sexo]} · {formatIsoDate(request.afiliado.fecha_nacimiento)}</dd>
+        </div>
+        <div>
+          <dt className="text-sm text-slate-600">Base para el haber</dt>
+          <dd className="m-0 font-medium">
+            {request.promedio_actualizado
+              ? 'Simulación · ' + formatPesos(request.promedio_actualizado)
+              : request.remuneraciones
+                ? request.remuneraciones.length + ' remuneraciones'
+                : 'Remuneraciones pendientes'}
+          </dd>
+        </div>
+      </dl>
+      {request.afiliado.hijos && (
+        <ul className="m-0 grid gap-1 ps-5 text-sm">
+          {(Object.keys(careFields) as (keyof typeof careFields)[]).map((key) => {
+            const count = request.afiliado.hijos?.[key]
+            return count !== undefined && <li key={key}>{careFields[key]} · {count}</li>
+          })}
+        </ul>
+      )}
+      <details>
+        <summary className="min-h-9 cursor-pointer font-medium">Revisar {request.servicios.length} períodos de servicios</summary>
+        <ul className="m-0 grid gap-2 ps-5 text-sm">
+          {request.servicios.map((service, index) => (
+            <li key={index}>
+              {formatIsoDate(service.desde)} al {formatIsoDate(service.hasta)} · {serviceTypes[service.tipo]} · {service.con_aportes ? 'Con aportes' : 'Sin aportes'}
+            </li>
+          ))}
+        </ul>
+      </details>
+      {request.remuneraciones && (
+        <details>
+          <summary className="min-h-9 cursor-pointer font-medium">Revisar {request.remuneraciones.length} remuneraciones</summary>
+          <ul className="m-0 grid gap-2 ps-5 text-sm">
+            {request.remuneraciones.map((pay, index) => (
+              <li key={index}>
+                {formatPeriodo(pay.periodo)} · {serviceTypes[pay.tipo ?? 'dependencia']} · {formatPesos(pay.monto)}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  )
+}
+
+export function CaseWizard() {
+  const [step, setStep] = useState(0)
+  const [caseDetails, setCaseDetails] = useState<CaseDetails>({
+    periodo_alta: '', fecha_cese: '', prestacion: 'jubilacion_ordinaria', criterio_actualizacion: 'oficial',
+    afiliado: { sexo: '', fecha_nacimiento: '' },
+  })
+  const [services, setServices] = useState<Row<ServiceInput>[]>([])
+  const [payRows, setPayRows] = useState<Row<PayInput>[]>([])
+  const [mode, setMode] = useState<'mensual' | 'simulacion'>('mensual')
+  const [average, setAverage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [errors, setErrors] = useState<Errors>({})
+  const [request, setRequest] = useState<CaseRequest>()
+  const nextId = useRef(0)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const errorSummary = useRef<HTMLParagraphElement>(null)
+  const focusOnUpdate = useRef<'step' | 'errors' | null>(null)
+  const showCare = caseDetails.afiliado.sexo === 'mujer' && caseDetails.prestacion === 'jubilacion_ordinaria'
+
+  useLayoutEffect(() => {
+    if (focusOnUpdate.current === 'step') heading.current?.focus()
+    if (focusOnUpdate.current === 'errors') errorSummary.current?.focus()
+    focusOnUpdate.current = null
+  }, [step, errors])
+
+  function changeStep(next: number) {
+    focusOnUpdate.current = 'step'
+    setErrors({})
+    setStep(next)
+  }
+
+  function showErrors(issues: ZodIssue[]) {
+    focusOnUpdate.current = 'errors'
+    setErrors(Object.fromEntries(issues.map(({ path, message }) => [path.join('.'), message])))
+  }
+
+  function clearErrors(...fields: string[]) {
+    setErrors((current) => {
+      const remaining = { ...current }
+      for (const field of fields) delete remaining[field]
+      return remaining
+    })
+  }
+
+  function changeDetails<K extends keyof CaseDetails>(key: K, value: CaseDetails[K]) {
+    setCaseDetails((current) => ({ ...current, [key]: value }))
+    clearErrors(key)
+  }
+
+  function changeAffiliate<K extends keyof CaseDetails['afiliado']>(key: K, value: CaseDetails['afiliado'][K]) {
+    setCaseDetails((current) => ({ ...current, afiliado: { ...current.afiliado, [key]: value } }))
+    clearErrors('afiliado.' + key, 'fecha_cese')
+  }
+
+  function addRows<T extends object>(rows: T[], setRows: (action: (previous: Row<T>[]) => Row<T>[]) => void) {
+    const additions = rows.map((row) => ({ ...row, id: nextId.current++ }))
+    setRows((previous) => [...previous, ...additions])
+    clearErrors('servicios')
+    return additions.length
+  }
+
+  function changeService(index: number, change: Partial<ServiceInput>) {
+    setServices((rows) => rows.map((row, i) => i === index ? { ...row, ...change } : row))
+    clearErrors(...Object.keys(change).map((key) => 'servicios.' + index + '.' + key), 'servicios.' + index + '.hasta')
+  }
+
+  function changePay(index: number, change: Partial<PayInput>) {
+    setPayRows((rows) => rows.map((row, i) => i === index ? { ...row, ...change } : row))
+    clearErrors(...Object.keys(change).map((key) => 'remuneraciones.' + index + '.' + key))
+  }
+
+  function advance(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy || step === 3) return
+    const details = detailsSchema.safeParse({
+      ...caseDetails,
+      afiliado: {
+        ...caseDetails.afiliado,
+        hijos: showCare ? caseDetails.afiliado.hijos : undefined,
+      },
+    })
+    if (!details.success) {
+      showErrors(details.error.issues)
+      return
+    }
+    if (step >= 1) {
+      const parsedServices = servicesSchema.safeParse({ servicios: services })
+      if (!parsedServices.success) {
+        showErrors(parsedServices.error.issues)
+        return
+      }
+      if (step === 2) {
+        const pay = payDetailsSchema.safeParse({ modo: mode, remuneraciones: payRows, promedio_actualizado: average })
+        if (!pay.success) {
+          showErrors(pay.error.issues)
+          return
+        }
+        setRequest(prepareCase(details.data, parsedServices.data, pay.data))
+      }
+    }
+    changeStep(step + 1)
+  }
+
+  return (
+    <form method="post" noValidate onSubmit={advance} aria-labelledby="case-step-heading"
+      className="grid min-w-0 gap-5 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-6"
+    >
+      <ol role="list" aria-label="Pasos de carga" className="m-0 grid list-none grid-cols-2 gap-2 p-0 text-sm sm:grid-cols-4">
+        {steps.map((label, index) => (
+          <li key={label} aria-current={index === step ? 'step' : undefined}
+            className={'rounded-md border px-2 py-1.5 ' + (index === step
+              ? 'border-teal-800 bg-teal-50 font-bold text-teal-950'
+              : 'border-slate-200 text-slate-600')}
+          >
+            {index + 1}. {label}
+          </li>
+        ))}
+      </ol>
+      <h2 id="case-step-heading" tabIndex={-1} ref={heading}
+        className="m-0 scroll-mt-20 text-xl font-semibold text-slate-950"
+      >
+        {steps[step]}
+      </h2>
+      {Object.keys(errors).length > 0 && (
+        <p tabIndex={-1} ref={errorSummary} className="m-0 scroll-mt-20 rounded-md bg-rose-50 p-3 text-sm font-semibold text-rose-900">
+          {errors.servicios ?? 'Revisá los campos marcados antes de seguir.'}
+        </p>
+      )}
+
+      {step === 0 && (
+        <>
+          <fieldset className="min-w-0">
+            <legend className="mb-3 text-sm font-bold text-slate-700">Prestación y fechas</legend>
+            <div className={fieldGrid}>
+              <CaseSelect id="prestacion" label="Prestación" options={benefits} required
+                value={caseDetails.prestacion} onChange={(value) => changeDetails('prestacion', value)} />
+              <CaseSelect id="criterio_actualizacion" label="Criterio de actualización" options={criteria} required
+                value={caseDetails.criterio_actualizacion} onChange={(value) => changeDetails('criterio_actualizacion', value)} />
+              <CaseInput id="periodo_alta" label="Período de alta" type="month" required hint="AAAA-MM, por ejemplo 2026-11."
+                value={caseDetails.periodo_alta} error={errors.periodo_alta} onChange={(value) => changeDetails('periodo_alta', value)} />
+              <CaseInput id="fecha_cese" label="Fecha de cese" type="date" required
+                value={caseDetails.fecha_cese} error={errors.fecha_cese} onChange={(value) => changeDetails('fecha_cese', value)} />
+            </div>
+          </fieldset>
+          <fieldset className="min-w-0">
+            <legend className="mb-3 text-sm font-bold text-slate-700">Datos del afiliado</legend>
+            <div className={fieldGrid}>
+              <CaseSelect id="sexo" label="Sexo a efectos del régimen" options={sexOptions} emptyLabel="Seleccioná una opción" required
+                value={caseDetails.afiliado.sexo} error={errors['afiliado.sexo']} onChange={(value) => changeAffiliate('sexo', value)} />
+              <CaseInput id="fecha_nacimiento" label="Fecha de nacimiento" type="date" required
+                value={caseDetails.afiliado.fecha_nacimiento} error={errors['afiliado.fecha_nacimiento']}
+                onChange={(value) => changeAffiliate('fecha_nacimiento', value)} />
+            </div>
+          </fieldset>
+          {showCare && (
+            <fieldset className="min-w-0">
+              <legend className="mb-1 text-sm font-bold text-slate-700">Tareas de cuidado</legend>
+              <p className="mb-3 mt-0 text-sm text-slate-600">Completá únicamente los datos documentados que correspondan al caso.</p>
+              <div className={fieldGrid}>
+                {(Object.keys(careFields) as (keyof typeof careFields)[]).map((key) => (
+                  <CaseInput key={key} id={key} label={careFields[key]} inputMode="numeric"
+                    value={caseDetails.afiliado.hijos?.[key] ?? ''} error={errors['afiliado.hijos.' + key]}
+                    onChange={(value) => {
+                      changeAffiliate('hijos', {
+                        nacidos: '', adoptados: '', con_discapacidad: '', con_auh: '',
+                        ...caseDetails.afiliado.hijos,
+                        [key]: value,
+                      })
+                      clearErrors('afiliado.hijos.' + key)
+                    }} />
+                ))}
+              </div>
+            </fieldset>
+          )}
+        </>
+      )}
+
+      {step === 1 && (
+        <>
+          <CsvInput id="csv-servicios" label="Importar servicios desde CSV"
+            columns="Columnas desde, hasta, tipo y con_aportes. Marcá los aportes con sí o no."
+            onBusy={setBusy} onImport={(text) => addRows(importServiceRows(text), setServices)} />
+          {services.map((service, index) => (
+            <fieldset key={service.id} className={rowBox}>
+              <legend className="px-1 text-sm font-bold text-slate-700">Servicio {index + 1}</legend>
+              <div className={fieldGrid}>
+                <CaseInput id={'servicio-desde-' + service.id} label="Servicio desde" type="date" required
+                  value={service.desde} error={errors['servicios.' + index + '.desde']} onChange={(desde) => changeService(index, { desde })} />
+                <CaseInput id={'servicio-hasta-' + service.id} label="Servicio hasta" type="date" required
+                  value={service.hasta} error={errors['servicios.' + index + '.hasta']} onChange={(hasta) => changeService(index, { hasta })} />
+                <CaseSelect id={'servicio-tipo-' + service.id} label="Tipo de servicio" options={serviceTypes} required
+                  value={service.tipo} onChange={(tipo) => changeService(index, { tipo })} />
+                <label className="flex min-h-12 items-center gap-2 self-end">
+                  <input name={'con-aportes-' + service.id} type="checkbox" checked={service.con_aportes}
+                    className="size-5 accent-teal-900"
+                    onChange={(event) => changeService(index, { con_aportes: event.target.checked })} />
+                  Con aportes
+                </label>
+              </div>
+              <button type="button" className={secondaryButton + ' justify-self-start'}
+                onClick={() => { setServices((rows) => rows.filter((row) => row.id !== service.id)); setErrors({}) }}
+              >
+                Quitar servicio {index + 1}
+              </button>
+            </fieldset>
+          ))}
+          <button type="button" className={secondaryButton + ' justify-self-start'}
+            onClick={() => addRows([{ desde: '', hasta: '', tipo: 'dependencia', con_aportes: false }], setServices)}
+          >
+            Agregar servicio
+          </button>
+        </>
+      )}
+
+      {step === 2 && (
+        <>
+          <fieldset className="min-w-0">
+            <legend className="text-sm font-bold text-slate-700">Origen de los importes</legend>
+            {([['mensual', 'Remuneraciones mensuales'], ['simulacion', 'Simular con promedio ya actualizado']] as const).map(([key, text]) => (
+              <label key={key} className="flex min-h-12 items-center gap-2 font-medium">
+                <input type="radio" name="modo" value={key} checked={mode === key} disabled={busy}
+                  className="size-5 accent-teal-900" onChange={() => { setMode(key); setErrors({}) }} />
+                {text}
+              </label>
+            ))}
+          </fieldset>
+          {mode === 'simulacion' ? (
+            <CaseInput id="promedio_actualizado" label="Promedio actualizado" inputMode="decimal" required
+              hint="Importe en pesos sin separador de miles. Admite coma o punto decimal."
+              value={average} error={errors.promedio_actualizado}
+              onChange={(value) => { setAverage(value); clearErrors('promedio_actualizado') }} />
+          ) : (
+            <>
+              <p className="m-0 text-sm text-slate-700">
+                Cargá remuneraciones sujetas a aportes sin aguinaldo para dependencia y rentas de referencia de las categorías al cese para autónomos. Si faltan los importes, podés revisar primero los servicios.
+              </p>
+              <CsvInput id="csv-remuneraciones" label="Importar remuneraciones desde CSV"
+                columns="Columnas periodo y monto. Tipo es opcional y, si se omite, se usa dependencia."
+                onBusy={setBusy} onImport={(text) => addRows(importPayRows(text), setPayRows)} />
+              {payRows.map((pay, index) => (
+                <fieldset key={pay.id} className={rowBox}>
+                  <legend className="px-1 text-sm font-bold text-slate-700">Remuneración {index + 1}</legend>
+                  <div className={fieldGrid}>
+                    <CaseInput id={'remuneracion-periodo-' + pay.id} label="Período devengado" type="month" required
+                      hint="AAAA-MM." value={pay.periodo} error={errors['remuneraciones.' + index + '.periodo']}
+                      onChange={(periodo) => changePay(index, { periodo })} />
+                    <CaseInput id={'remuneracion-monto-' + pay.id} label="Importe en pesos" inputMode="decimal" required
+                      hint="Sin separador de miles." value={pay.monto} error={errors['remuneraciones.' + index + '.monto']}
+                      onChange={(monto) => changePay(index, { monto })} />
+                    <CaseSelect id={'remuneracion-tipo-' + pay.id} label="Tipo de remuneración" options={serviceTypes} required
+                      value={pay.tipo} onChange={(tipo) => changePay(index, { tipo })} />
+                  </div>
+                  <button type="button" className={secondaryButton + ' justify-self-start'}
+                    onClick={() => { setPayRows((rows) => rows.filter((row) => row.id !== pay.id)); setErrors({}) }}
+                  >
+                    Quitar remuneración {index + 1}
+                  </button>
+                </fieldset>
+              ))}
+              <button type="button" className={secondaryButton + ' justify-self-start'}
+                onClick={() => addRows([{ periodo: '', monto: '', tipo: 'dependencia' }], setPayRows)}
+              >
+                Agregar remuneración
+              </button>
+            </>
+          )}
+        </>
+      )}
+
+      {step === 3 && request && <CaseReview request={request} />}
+      <div className="flex flex-wrap gap-3 border-t border-slate-200 pt-4">
+        {step > 0 && <button type="button" disabled={busy} className={secondaryButton} onClick={() => changeStep(step - 1)}>Atrás</button>}
+        {step < 3 && <button type="submit" disabled={busy} className={primaryButton}>{step === 2 ? 'Revisar solicitud' : 'Continuar'}</button>}
+        {step === 3 && request && (
+          <button type="button" className={primaryButton} onClick={() => downloadRequest(request)}>
+            Descargar solicitud JSON
+          </button>
+        )}
+      </div>
+    </form>
+  )
+}

@@ -87,6 +87,12 @@ Reglas:
 
 ## Antigravity
 
+### 2026-11-30 · antigravity/t12-carga-del-caso · T-12 (#11)
+
+- **Decisión:** el formulario valida cada paso y genera la solicitud `HaberInicialSolicitud` para revisión y descarga local. Los CSV de servicios y remuneraciones son independientes. Una fila inválida impide incorporar el archivo hasta que se corrija.
+- **Contratos:** preservamos los períodos de servicios simultáneos y los importes como texto decimal. La simulación envía el promedio informado y el modo mensual envía el detalle cargado.
+- **Pendiente para la otra parte:** la [revisión de T-03](https://github.com/TheChosenOneReturns/Iusia/pull/21#issuecomment-7272391036) documenta la fuente oficial para completar julio de 2024. La vista de resultado conectará la solicitud validada con el endpoint de haber.
+
 ### 2026-11-30 · antigravity/t11-cliente-y-mock · T-11 (#10)
 
 - **Decisión:** Carga del caso consulta el último período publicado en `/v1/salud` y luego muestra `/v1/montos/{periodo}`, con su resolución y fuente. Los mismos tipos generados se usan con Prism y FastAPI.
