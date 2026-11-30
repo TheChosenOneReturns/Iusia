@@ -1,4 +1,4 @@
-import type { TraceStepPreview } from '../../api/schema'
+import type { components } from '../../api/schema'
 import { formatPesos } from '../../lib/format'
 
 interface MoneyDisplayProps {
@@ -29,7 +29,7 @@ export function NormBadge({ norma, fuente }: NormBadgeProps) {
 }
 
 interface StepTraceListProps {
-  steps: readonly TraceStepPreview[]
+  steps: readonly components['schemas']['Paso'][]
 }
 
 export function StepTraceList({ steps }: StepTraceListProps) {
@@ -45,7 +45,13 @@ export function StepTraceList({ steps }: StepTraceListProps) {
               <span className="tabular-amount text-teal-800">{index + 1}.</span>{' '}
               {step.paso}
             </p>
-            <MoneyDisplay amount={step.valor} className="text-base" />
+            {step.unidad === 'pesos' ? (
+              <MoneyDisplay amount={step.valor} className="text-base" />
+            ) : (
+              <span className="tabular-amount font-semibold text-slate-900">
+                {step.valor}{step.unidad === 'porcentaje' ? ' %' : step.unidad === 'anios' ? ' años' : ''}
+              </span>
+            )}
           </div>
           <p className="mt-1.5 mb-2 font-mono text-xs text-slate-700 break-words">
             {step.formula}
