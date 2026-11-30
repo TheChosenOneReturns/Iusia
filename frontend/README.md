@@ -24,6 +24,26 @@ npm run mock:api
 
 En **Carga del caso**, la interfaz pide el último período disponible a `/v1/salud` y muestra los montos y su fuente desde `/v1/montos/{periodo}`. Con Prism se ve el ejemplo del contrato, correspondiente a noviembre de 2026.
 
+## Preparar un caso
+
+Completá el período de alta, el cese y los datos del afiliado. Cargá los servicios y las remuneraciones a mano o mediante dos CSV en UTF-8. Cada importación agrega filas editables al paso actual. La revisión permite descargar la solicitud JSON del contrato v1.
+
+CSV de servicios con separador de punto y coma.
+
+```csv
+desde;hasta;tipo;con_aportes
+2001-11-01;2026-10-31;dependencia;sí
+```
+
+CSV de remuneraciones con decimales escritos con coma.
+
+```csv
+periodo;monto;tipo
+2026-10;2000000,25;dependencia
+```
+
+Los valores de tipo son `dependencia` y `autonomo`. En remuneraciones, tipo se puede omitir y toma el valor `dependencia`. Escribí los importes sin separadores de miles. Para usar coma como separador de columnas, encerrá los importes con coma decimal entre comillas. También podés elegir la simulación con un promedio ya actualizado.
+
 ## Verificación
 
 ```bash

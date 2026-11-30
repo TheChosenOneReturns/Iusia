@@ -1,0 +1,127 @@
+import { useState, type ChangeEvent, type ComponentPropsWithoutRef } from 'react'
+
+const controlStyle = 'min-h-12 w-full min-w-0 rounded-lg border border-slate-500 bg-white px-3 py-2 text-base text-slate-950 aria-invalid:border-rose-800'
+export const secondaryButton = 'min-h-12 rounded-lg border border-slate-500 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50'
+
+interface FieldInfo {
+  id: string
+  label: string
+  error?: string
+  hint?: string
+  required?: boolean
+}
+
+function FieldLabel({ id, label, hint, required }: FieldInfo) {
+  return (
+    <>
+      <label htmlFor={id} className="font-medium">
+        {label}{required && <span aria-hidden="true"> *</span>}
+      </label>
+      {hint && <span id={id + '-hint'} className="text-sm text-slate-600">{hint}</span>}
+    </>
+  )
+}
+
+function FieldError({ id, error }: FieldInfo) {
+  return error && <p id={id + '-error'} className="m-0 text-sm font-medium text-rose-900">{error}</p>
+}
+
+function describedBy({ id, hint, error }: FieldInfo) {
+  return [hint && id + '-hint', error && id + '-error'].filter(Boolean).join(' ') || undefined
+}
+
+type InputProps = FieldInfo & Pick<ComponentPropsWithoutRef<'input'>, 'inputMode' | 'type' | 'min' | 'step'> & {
+  value: string
+  onChange: (value: string) => void
+}
+
+export function CaseInput({ value, onChange, type = 'text', inputMode, min, step, ...info }: InputProps) {
+  return (
+    <div className="grid min-w-0 content-start gap-1">
+      <FieldLabel {...info} />
+      <input
+        id={info.id} name={info.id} type={type} required={info.required}
+        inputMode={inputMode} min={min} step={step} autoComplete="off"
+        aria-invalid={Boolean(info.error)} aria-describedby={describedBy(info)}
+        value={value} onChange={(event) => onChange(event.target.value)}
+        className={controlStyle}
+      />
+      <FieldError {...info} />
+    </div>
+  )
+}
+
+type SelectProps<Key extends string> = FieldInfo & {
+  options: Record<Key, string>
+  value: string
+  onChange: (value: Key) => void
+  emptyLabel?: string
+}
+
+export function CaseSelect<Key extends string>({ options, value, onChange, emptyLabel, ...info }: SelectProps<Key>) {
+  return (
+    <div className="grid min-w-0 content-start gap-1">
+      <FieldLabel {...info} />
+      <select
+        id={info.id} name={info.id} required={info.required}
+        aria-invalid={Boolean(info.error)} aria-describedby={describedBy(info)}
+        value={value} onChange={(event) => onChange(event.target.value as Key)}
+        className={controlStyle}
+      >
+        {emptyLabel && <option value="">{emptyLabel}</option>}
+        {(Object.keys(options) as Key[]).map((key) => <option key={key} value={key}>{options[key]}</option>)}
+      </select>
+      <FieldError {...info} />
+    </div>
+  )
+}
+
+export function CsvInput({ id, label, columns, onImport, onBusy }: {
+  id: string
+  label: string
+  columns: string
+  onImport: (text: string) => number
+  onBusy: (busy: boolean) => void
+}) {
+  const [message, setMessage] = useState('')
+  const [failed, setFailed] = useState(false)
+  const [reading, setReading] = useState(false)
+
+  async function readFile(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    if (!file) return
+
+    onBusy(true)
+    setReading(true)
+    setMessage('Leyendo el archivo…')
+    setFailed(false)
+    try {
+      const text = await file.text()
+      const count = onImport(text)
+      setMessage(count === 1 ? 'Se agregó 1 fila. Revisala antes de seguir.' : 'Se agregaron ' + count + ' filas. Revisalas antes de seguir.')
+    } catch (error) {
+      setFailed(true)
+      setMessage(error instanceof Error ? error.message : 'No se pudo leer el archivo.')
+    } finally {
+      input.value = ''
+      setReading(false)
+      onBusy(false)
+    }
+  }
+
+  return (
+    <div className="grid min-w-0 gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:p-4">
+      <label htmlFor={id} className="font-semibold">{label}</label>
+      <p id={id + '-columns'} className="m-0 text-sm text-slate-700">
+        {columns} Usá coma o punto y coma como separador. Las filas se agregan a las que ya cargaste.
+      </p>
+      <input
+        id={id} name={id} type="file" accept=".csv,text/csv,text/plain" disabled={reading} onChange={readFile}
+        aria-describedby={id + '-columns'}
+        className="w-full min-w-0 text-sm file:me-3 file:min-h-12 file:rounded-md file:border file:border-slate-500 file:bg-white file:px-3 file:font-medium"
+      />
+      <p role="status" className={'m-0 text-sm ' + (failed ? 'font-medium text-rose-900' : 'text-slate-700')}>{message}</p>
+    </div>
+  )
+}

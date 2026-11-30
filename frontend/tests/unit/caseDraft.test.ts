@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest'
+import fixture from '../../../contracts/ejemplos/haber-inicial.solicitud.json'
+import { detailsSchema, payDetailsSchema, prepareCase, servicesSchema } from '../../src/features/caso/caseDraft'
+import { importPayRows, importServiceRows } from '../../src/features/caso/historyCsv'
+
+describe('Solicitud de haber inicial', () => {
+  const details = detailsSchema.parse(fixture.value)
+  const services = servicesSchema.parse(fixture.value)
+
+  it('conserva el caso dorado y emite los importes como texto decimal', () => {
+    const pay = payDetailsSchema.parse({ modo: 'simulacion', promedio_actualizado: '2000000,0' })
+    expect(prepareCase(details, services, pay)).toEqual(fixture.value)
+  })
+
+  it('conserva servicios sin aportes y omite montos ausentes', () => {
+    const withoutContributions = servicesSchema.parse({
+      servicios: [{ ...fixture.value.servicios[0], con_aportes: false }],
+    })
+    const pay = payDetailsSchema.parse({ modo: 'mensual', remuneraciones: [] })
+    expect(prepareCase(details, withoutContributions, pay)).toMatchObject({ servicios: [{ con_aportes: false }] })
+    expect(prepareCase(details, withoutContributions, pay)).not.toHaveProperty('remuneraciones')
+  })
+
+  it('rechaza fechas de calendario imposibles y períodos con fin anterior al inicio', () => {
+    expect(detailsSchema.safeParse({ ...fixture.value, fecha_cese: '2026-02-29' }).success).toBe(false)
+    expect(servicesSchema.safeParse({
+      servicios: [{ desde: '2026-12-01', hasta: '2026-11-01', tipo: 'autonomo', con_aportes: true }],
+    }).success).toBe(false)
+  })
+
+  it('preserva el importe exacto aunque sea superior al rango entero de JavaScript', () => {
+    const pay = payDetailsSchema.parse({
+      modo: 'mensual',
+      remuneraciones: [{ periodo: '2026-10', monto: '9007199254740993,21', tipo: 'dependencia' }],
+    })
+    expect(prepareCase(details, services, pay).remuneraciones?.[0].monto).toBe('9007199254740993.21')
+    expect(prepareCase(details, services, pay)).not.toHaveProperty('promedio_actualizado')
+  })
+})
+
+describe('Importación de historia laboral', () => {
+  it('acepta UTF-8 con BOM, separador regional y servicios simultáneos', () => {
+    expect(importServiceRows(
+      '\uFEFFdesde;hasta;tipo;con_aportes\r\n2026-10-01;2026-10-31;dependencia;sí\r\n2026-10-01;2026-10-31;autonomo;no\r\n',
+    )).toEqual([
+      { desde: '2026-10-01', hasta: '2026-10-31', tipo: 'dependencia', con_aportes: true },
+      { desde: '2026-10-01', hasta: '2026-10-31', tipo: 'autonomo', con_aportes: false },
+    ])
+  })
+
+  it('acepta un decimal entre comillas y aplica el tipo predeterminado del contrato', () => {
+    expect(importPayRows('periodo,monto\n2026-10,"105000,25"\n')).toEqual([
+      { periodo: '2026-10', monto: '105000.25', tipo: 'dependencia' },
+    ])
+  })
+
+  it('rechaza columnas ambiguas y devuelve la fila del primer importe inválido', () => {
+    expect(() => importPayRows('periodo,monto,monto\n2026-10,100,200\n')).toThrow('encabezados')
+    expect(() => importPayRows('periodo;monto\n2026-10;100,25\n2026-11;1.200,50\n')).toThrow('Fila de remuneraciones 2')
+  })
+})

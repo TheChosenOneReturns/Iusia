@@ -1,3 +1,4 @@
+import { CaseWizard } from './CaseWizard'
 import { PublishedAmounts } from './PublishedAmounts'
 
 export function CasoPage() {
@@ -12,10 +13,11 @@ export function CasoPage() {
           Carga del caso e historia laboral
         </h1>
         <p className="m-0 text-slate-700 prose-measure">
-          Consultá los valores del último período disponible para preparar el caso.
+          Cargá los datos del afiliado y revisá los períodos e importes antes de preparar la solicitud.
         </p>
       </div>
 
+      <CaseWizard />
       <PublishedAmounts />
     </div>
   )
