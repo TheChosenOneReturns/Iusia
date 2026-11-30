@@ -1,0 +1,38 @@
+name: agent-guard
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  scope:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Archivos dentro del dominio de la rama
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git diff --name-only --no-renames "origin/$BASE_REF...HEAD" > changed.txt
+          cat changed.txt
+          sh scripts/check-agent-scope.sh "$HEAD_REF" < changed.txt
+
+      - name: Cambios de contrato registrados en MEMORY.md
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git diff --name-only --no-renames "origin/$BASE_REF...HEAD" > changed.txt
+          if grep -q '^contracts/' changed.txt && ! grep -qx 'MEMORY.md' changed.txt; then
+            echo "::error::El PR cambia contracts/ sin una entrada en MEMORY.md."
+            exit 1
+          fi
+          if ! grep -qx 'MEMORY.md' changed.txt; then
+            echo "::warning::El PR no agrega una entrada en MEMORY.md. Si cierra una tarea, registrala."
+          fi
