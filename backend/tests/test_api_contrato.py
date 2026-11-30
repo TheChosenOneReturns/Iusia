@@ -130,8 +130,9 @@ def test_movilidad_reproduce_el_haber_minimo_oficial_de_2026(cliente):
     assert len(cuerpo["meses"]) == 11
 
 
-def test_movilidad_historica_desde_2018_cumple_el_contrato(cliente):
-    solicitud = {"haber": "7660.42", "periodo_base": "2018-03", "periodo_hasta": "2026-11"}
+@pytest.mark.parametrize(("haber", "base"), [("770.66", "2009-03"), ("7660.42", "2018-03")])
+def test_movilidad_historica_cumple_el_contrato(cliente, haber, base):
+    solicitud = {"haber": haber, "periodo_base": base, "periodo_hasta": "2026-11"}
 
     respuesta = cliente.post("/v1/movilidad", json=solicitud)
 
@@ -157,7 +158,7 @@ def test_tramo_de_sentencia_ley_27426_como_en_galleta(cliente):
 
 @pytest.mark.parametrize(
     ("base", "hasta", "estado"),
-    [("2026-11", "2026-10", 422), ("2017-06", "2018-03", 404), ("2026-10", "2027-03", 404)],
+    [("2026-11", "2026-10", 422), ("2008-06", "2009-03", 404), ("2026-10", "2027-03", 404)],
 )
 def test_movilidad_fuera_de_rango(cliente, base, hasta, estado):
     solicitud = {"haber": "1000000.00", "periodo_base": base, "periodo_hasta": hasta}

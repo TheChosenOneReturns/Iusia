@@ -1,8 +1,8 @@
-"""Movilidad oficial anterior al régimen mensual del DNU 274/2024 (marzo 2018 a junio 2024).
+"""Movilidad oficial anterior al régimen mensual del DNU 274/2024 (marzo 2009 a junio 2024).
 
-Una fila por mes con ajuste: Ley 27.426 (trimestral), decretos de 2020, Ley 27.609 (trimestral)
-y la transición de abril a junio de 2024. Los meses sin fila dentro de esos regímenes no tienen
-ajuste. Desde julio de 2024 la movilidad está en montos_mensuales.csv.
+Una fila por mes con ajuste: Ley 26.417 (semestral), Ley 27.426 (trimestral), decretos de 2020,
+Ley 27.609 (trimestral) y la transición de abril a junio de 2024. Los meses sin fila dentro de
+esos regímenes no tienen ajuste. Desde julio de 2024 la movilidad está en montos_mensuales.csv.
 """
 
 import csv
@@ -16,7 +16,7 @@ from tablas.periodos import es_periodo
 
 RUTA_POR_DEFECTO = Path(__file__).resolve().parents[1] / "data" / "movilidad_historica.csv"
 COLUMNAS = ("periodo", "formula", "movilidad", "suma_fija", "haber_minimo", "norma", "fuente_url")
-FORMULAS = ("ley_27426", "decretos_2020", "ley_27609", "dnu_274_2024")
+FORMULAS = ("ley_26417", "ley_27426", "decretos_2020", "ley_27609", "dnu_274_2024")
 PATRON_DECIMAL = re.compile(r"^\d+\.\d{2}$")
 
 
