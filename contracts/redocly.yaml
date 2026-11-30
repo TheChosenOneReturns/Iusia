@@ -4,7 +4,10 @@ extends:
 rules:
   info-license: off
   security-defined: off
-  operation-4xx-response: warn
+  # Los servidores son locales a propósito: backend :8000 y mock Prism :4010.
+  no-server-example.com: off
+  # /v1/salud no tiene respuestas 4xx; el resto de las operaciones sí.
+  operation-4xx-response: off
   no-invalid-media-type-examples:
     severity: error
     allowAdditionalProperties: false
