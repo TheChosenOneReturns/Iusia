@@ -34,8 +34,8 @@ Con el servidor levantado: `http://localhost:8000/v1/salud` y la documentación 
 | `GET /v1/salud` | Completo |
 | `GET /v1/montos/{periodo}` | Completo, de 2024-07 al último mes cargado |
 | `POST /v1/haber-inicial` | Modo simulación (`promedio_actualizado`). Con historia laboral responde 404 `SIN_DATOS` hasta cargar los coeficientes de la SSSS |
-| `POST /v1/movilidad` | Fórmula legal de cada período desde 2018-03 (Ley 27.426, decretos 2020, Ley 27.609, DNU 274/2024). Tramos de sentencia con fórmulas fuera de su vigencia: 404 hasta cargar IPC y RIPTE |
-| `GET /v1/indices/{serie}` | 404 `SIN_DATOS` hasta cargar las series |
+| `POST /v1/movilidad` | Fórmula legal de cada período desde 2018-03. Tramos de sentencia: `ley_27426` y `dnu_274_2024` se recalculan con IPC y RIPTE fuera de su vigencia; las fórmulas que dependen de la recaudación (26.417, 27.609, decretos 2020) responden 404 fuera de su vigencia |
+| `GET /v1/indices/{serie}` | `ipc` y `ripte` completos desde 2016-12, con `desde` y `hasta`; `salarios_indec`, `isbic` y `tasa_pasiva_bcra`: 404 hasta cargarlas |
 | `POST /v1/liquidacion` | Valida la solicitud y responde 404 `SIN_DATOS` hasta tener T-05 y la tasa pasiva del BCRA |
 
 Los errores siguen el esquema `Error` del contrato: 422 `SOLICITUD_INVALIDA` (esquema o datos incoherentes) y 404 `SIN_DATOS` (faltan tablas oficiales).

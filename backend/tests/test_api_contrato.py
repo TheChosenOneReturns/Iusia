@@ -140,18 +140,19 @@ def test_movilidad_historica_desde_2018_cumple_el_contrato(cliente):
     assert errores_contra("MovilidadResultado", respuesta.json()) == []
 
 
-def test_tramo_de_sentencia_fuera_de_vigencia_pide_series(cliente):
+def test_tramo_de_sentencia_ley_27426_como_en_galleta(cliente):
     solicitud = {
         "haber": "50000.00",
         "periodo_base": "2020-12",
-        "periodo_hasta": "2024-06",
+        "periodo_hasta": "2024-07",
         "tramos_sentencia": [{"desde": "2021-01", "hasta": "2024-06", "formula": "ley_27426"}],
     }
 
     respuesta = cliente.post("/v1/movilidad", json=solicitud)
 
-    assert respuesta.status_code == 404
-    assert "IPC y RIPTE" in respuesta.json()["mensaje"]
+    assert respuesta.status_code == 200
+    assert errores_contra("MovilidadResultado", respuesta.json()) == []
+    assert respuesta.json()["meses"][2]["formula"] == "ley_27426"
 
 
 @pytest.mark.parametrize(
@@ -184,11 +185,33 @@ def test_liquidacion_invalida(cliente):
     assert respuesta.status_code == 422
 
 
-def test_indices_responden_sin_datos_hasta_cargar_las_series(cliente):
-    respuesta = cliente.get("/v1/indices/ripte")
+def test_indice_ipc_con_rango(cliente):
+    respuesta = cliente.get("/v1/indices/ipc", params={"desde": "2026-08", "hasta": "2026-09"})
 
-    assert respuesta.status_code == 404
-    assert errores_contra("Error", respuesta.json()) == []
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert errores_contra("SerieDeIndice", cuerpo) == []
+    assert [p["periodo"] for p in cuerpo["puntos"]] == ["2026-08", "2026-09"]
+    assert cuerpo["puntos"][1]["variacion_mensual"] == "1.93"  # movilidad de noviembre 2026
+
+
+def test_indice_ripte_toma_septiembre_2026_de_la_sss(cliente):
+    cuerpo = cliente.get("/v1/indices/ripte", params={"desde": "2026-09"}).json()
+
+    assert cuerpo["puntos"] == [
+        {"periodo": "2026-09", "valor": "2022244.09", "variacion_mensual": "2.00"}
+    ]
+
+
+def test_indice_sin_datos_en_el_rango_o_no_cargado(cliente):
+    assert cliente.get("/v1/indices/ipc", params={"desde": "2030-01"}).status_code == 404
+    assert cliente.get("/v1/indices/tasa_pasiva_bcra").status_code == 404
+
+
+def test_indice_con_rango_invertido(cliente):
+    respuesta = cliente.get("/v1/indices/ipc", params={"desde": "2026-09", "hasta": "2026-01"})
+
+    assert respuesta.status_code == 422
 
 
 def test_indice_inexistente(cliente):

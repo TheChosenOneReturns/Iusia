@@ -6,9 +6,10 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Path, Query, Request
 
 from api.solicitudes import HaberInicialEntrada, LiquidacionEntrada, MovilidadEntrada
-from motor import DatosFaltantes, calcular_haber_inicial
+from motor import DatosFaltantes, ErrorDeSolicitud, calcular_haber_inicial
 from motor.movilidad import Tramo, calcular_movilidad
 from tablas import MontosMensuales, TablaMontos
+from tablas.periodos import sumar_meses
 
 PATRON_PERIODO = r"^\d{4}-(0[1-9]|1[0-2])$"
 SerieIndice = Literal["ipc", "ripte", "salarios_indec", "isbic", "tasa_pasiva_bcra"]
@@ -47,11 +48,41 @@ def obtener_montos(request: Request, periodo: Annotated[str, Path(pattern=PATRON
 
 @rutas.get("/indices/{serie}", tags=["datos"], operation_id="obtenerIndice")
 def obtener_indice(
+    request: Request,
     serie: SerieIndice,
     desde: Annotated[str | None, Query(pattern=PATRON_PERIODO)] = None,
     hasta: Annotated[str | None, Query(pattern=PATRON_PERIODO)] = None,
 ):
-    raise DatosFaltantes(f"La serie {serie} todavía no está cargada en el backend.")
+    cargada = request.app.state.series.get(serie)
+    if cargada is None:
+        raise DatosFaltantes(f"La serie {serie} todavía no está cargada en el backend.")
+    if desde and hasta and hasta < desde:
+        raise ErrorDeSolicitud(f"hasta ({hasta}) es anterior a desde ({desde}).")
+    periodos = [
+        p for p in cargada.valores if (not desde or p >= desde) and (not hasta or p <= hasta)
+    ]
+    if not periodos:
+        raise DatosFaltantes(
+            f"La serie {serie} no tiene datos en el rango pedido "
+            f"(cubre {cargada.primer_periodo} a {cargada.ultimo_periodo})."
+        )
+    puntos = []
+    for periodo in periodos:
+        punto = {"periodo": periodo, "valor": format(cargada.valores[periodo], "f")}
+        anterior = sumar_meses(periodo, -1)
+        if anterior in cargada.valores:
+            variacion = cargada.variacion(anterior, periodo) * 100
+            punto["variacion_mensual"] = f"{variacion:.2f}"
+        puntos.append(punto)
+    definicion = cargada.definicion
+    return {
+        "serie": serie,
+        "descripcion": definicion.descripcion,
+        "unidad": definicion.unidad,
+        "fuente": definicion.fuente,
+        "fuente_url": definicion.fuente_url,
+        "puntos": puntos,
+    }
 
 
 @rutas.post("/haber-inicial", tags=["calculos"], operation_id="calcularHaberInicial")
@@ -74,6 +105,7 @@ def calcular_movilidad_legal(request: Request, solicitud: MovilidadEntrada):
         _tabla(request),
         request.app.state.movilidad_historica,
         tuple(Tramo(t.desde, t.hasta, t.formula) for t in solicitud.tramos_sentencia),
+        request.app.state.series,
     )
     return resultado.a_contrato()
 

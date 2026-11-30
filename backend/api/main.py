@@ -8,6 +8,7 @@ from api.errores import registrar_manejadores
 from api.esquemas import Salud
 from api.rutas import rutas
 from tablas import TablaMontos, cargar_montos
+from tablas.indices import cargar_series
 from tablas.movilidad import cargar_movilidad_historica
 
 
@@ -20,6 +21,7 @@ def crear_app(config: Configuracion | None = None, montos: TablaMontos | None = 
     )
     app.state.montos = montos or cargar_montos()
     app.state.movilidad_historica = cargar_movilidad_historica()
+    app.state.series = cargar_series()
     app.include_router(rutas)
     app.add_middleware(
         CORSMiddleware,
