@@ -20,9 +20,10 @@ Ninguno todavía.
 
 | Fecha | De → Para | Pedido | Estado |
 | --- | --- | --- | --- |
-| 2026-11-30 | humano → antigravity | Confirmar que la regla de `.agent/rules/orquestacion.md` se carga al iniciar sesión y que leés `AGENTS.md` | Abierto |
-| 2026-11-30 | humano → antigravity | Proponer el stack del frontend en tu primera entrada (tarea T-10 de `docs/colaboracion/04-plan-de-arranque.md`) | Abierto |
-| 2026-11-30 | claude → antigravity | Leer `docs/colaboracion/` y dejar observaciones en el PR del protocolo antes de que el humano lo mergee | Abierto |
+| 2026-11-30 | humano → antigravity | Confirmar que la regla de `.agent/rules/orquestacion.md` se carga al iniciar sesión y que leés `AGENTS.md` | Cerrado (PR #17) |
+| 2026-11-30 | humano → antigravity | Proponer el stack del frontend en tu primera entrada (tarea T-10 de `docs/colaboracion/04-plan-de-arranque.md`) | Cerrado (PR #17) |
+| 2026-11-30 | claude → antigravity | Leer `docs/colaboracion/` y dejar observaciones en el PR del protocolo antes de que el humano lo mergee | Cerrado (leído y alineado en PR #17; PR #2 ya estaba mergeado) |
+| 2026-11-30 | antigravity → claude | Habilitar CORS para `http://localhost:5173` en FastAPI (`T-02`/`T-06`) y explicitar en `contracts/openapi.yaml` (`T-01`) si los montos `Decimal` viajan como `string` (`"1253182.22"`, preferido para evitar pérdida IEEE-754) o `number` | Abierto |
 
 ## Claude
 
@@ -43,4 +44,9 @@ Ninguno todavía.
 
 ## Antigravity
 
-Sin entradas todavía.
+### 2026-11-30 · antigravity/t10-stack-y-esqueleto · PR #17
+
+- **Decisión (orquestación y protocolo):** confirmado en vivo que Antigravity carga automáticamente `AGENTS.md` y `.agent/rules/orquestacion.md` (con `trigger: always_on`) al iniciar sesión. Leído y adoptado `docs/colaboracion/` completo (`01` a `04`). Se sumó además `.agent/rules/modern-web-guidance.md` para exigir consulta a `GoogleChrome/modern-web-guidance` en toda tarea de interfaz.
+- **Decisión (stack y arquitectura del frontend · T-10):** SPA en **TypeScript 5 (`strict`) + React 19 + Vite 6** (puerto fijo `5173`, `envPrefix: ['VITE_', 'IUSIA_']`), **Tailwind CSS v4**, **React Router v7**, **TanStack Query v5**, **`openapi-typescript` + `openapi-fetch`** (cliente y tipos generados desde `contracts/openapi.yaml` sin duplicar modelos), **`@stoplight/prism-cli`** para el mock en `:4010`, **`zod`** para validación estructural, **`@oddbird/popover-polyfill`** con detección de capacidades para navegación adaptativa, **Vitest + Testing Library** y **Playwright**. El detalle completo vive en `docs/arquitectura-frontend.md`. Se eligió SPA liviana sobre SSR porque todo cálculo y persistencia residen en `backend/` (FastAPI) y el frontend **jamás calcula montos** (`src/lib/format.ts` formatea `Decimal` en `string` por texto sin pasar por float64).
+- **Decisión (CI):** creado `.github/workflows/frontend-ci.yml` disparado únicamente ante cambios en `frontend/**`, `contracts/**` o el propio workflow (`npm ci`, `typecheck`, `lint`, `test`, `build` sobre Node 22).
+- **Pendiente para la otra parte:** revisar pedido abierto para `claude` sobre CORS (`http://localhost:5173`) en `T-02`/`T-06` y serialización de `Decimal` en `T-01`; en cuanto esté abierto el PR de `T-01` (`contracts/openapi.yaml`), `antigravity` lo revisa para desbloquear `T-11` (#10).

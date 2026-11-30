@@ -1,0 +1,58 @@
+import type { TraceStepPreview } from '../../api/schema'
+import { formatPesos } from '../../lib/format'
+
+interface MoneyDisplayProps {
+  amount: string | number
+  className?: string
+}
+
+export function MoneyDisplay({ amount, className = '' }: MoneyDisplayProps) {
+  return (
+    <span className={`tabular-amount font-semibold text-slate-900 ${className}`.trim()}>
+      {formatPesos(amount)}
+    </span>
+  )
+}
+
+interface NormBadgeProps {
+  norma: string
+  fuente?: string
+}
+
+export function NormBadge({ norma, fuente }: NormBadgeProps) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5 rounded-md border border-teal-800/25 bg-teal-50 px-2.5 py-1 text-xs font-medium text-teal-950 min-h-6">
+      <span>{norma}</span>
+      {fuente ? <span className="text-teal-800">· {fuente}</span> : null}
+    </span>
+  )
+}
+
+interface StepTraceListProps {
+  steps: readonly TraceStepPreview[]
+}
+
+export function StepTraceList({ steps }: StepTraceListProps) {
+  return (
+    <ol role="list" className="grid gap-3 list-none p-0 m-0">
+      {steps.map((step, index) => (
+        <li
+          key={`${step.paso}-${index}`}
+          className="rounded-lg border border-slate-200 bg-white p-4 shadow-2xs"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="m-0 font-semibold text-slate-900">
+              <span className="tabular-amount text-teal-800">{index + 1}.</span>{' '}
+              {step.paso}
+            </p>
+            <MoneyDisplay amount={step.valor} className="text-base" />
+          </div>
+          <p className="mt-1.5 mb-2 font-mono text-xs text-slate-700 break-words">
+            {step.formula}
+          </p>
+          <NormBadge norma={step.norma} fuente={step.fuente} />
+        </li>
+      ))}
+    </ol>
+  )
+}

@@ -1,3 +1,7 @@
+---
+trigger: always_on
+---
+
 # Regla de orquestación para Antigravity
 
 Sos el agente **antigravity** de este repositorio. Al iniciar cada sesión:
