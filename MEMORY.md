@@ -26,6 +26,14 @@ Reglas:
 
 ## Claude
 
+### 2026-11-30 · claude/t07-movilidad-ley-26417 · T-07 (#27), cierre
+
+- **Decisión:** la movilidad de la Ley 26.417 (18 ajustes semestrales, marzo 2009 a septiembre 2017) se carga en `backend/data/movilidad_historica.csv` con el porcentaje y el haber mínimo de cada resolución de ANSES, leídos en argentina.gob.ar o en el Boletín Oficial. La cadena de mínimos cierra al centavo de $ 770,66 (marzo 2009) a $ 444.158,46 (noviembre 2026).
+- **Decisión:** el régimen legal `ley_26417` rige de 2009-01 a 2017-12. `POST /v1/movilidad` acepta `periodo_base` desde 2008-12; antes responde 404 `SIN_DATOS` (faltan los aumentos por decreto 2002-2008 y el criterio Badaro).
+- **Hallazgo:** la serie de haber mínimo de datos.gob.ar (`58.1_MP_0_M_24`) tiene meses de 2009-2017 redondeados a pesos enteros y no coincide con las resoluciones. No usarla como fuente de ese período.
+- **Contratos:** sin cambios; `ley_26417` ya estaba en `FormulaMovilidad`.
+- **Pendiente para la otra parte:** nada obligatorio. Si la vista de movilidad limita el período base a 2018 o después, ya puede bajar a 2008-12.
+
 ### 2026-11-30 · claude/t07-formulas-de-sentencia · T-07 (#27), primera parte
 
 - **Decisión:** las series de IPC (INDEC) y RIPTE (SSS) se toman de la API oficial de Series de Tiempo (datos.gob.ar), desde 2016-12. Se guardan como CSV en `backend/data/` y se actualizan con `scripts/actualizar_series.py`. Las filas cargadas a mano tienen prioridad: el RIPTE de agosto 2026 de la API repetía junio, y se reemplazó con el de la página de la SSS.

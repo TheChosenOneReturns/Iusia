@@ -2,6 +2,7 @@
 
 | Período           | Fórmula legal     | Ajuste                                             |
 | ----------------- | ----------------- | -------------------------------------------------- |
+| 2009-01 a 2017-12 | Ley 26.417        | Semestral (marzo y septiembre)                      |
 | 2018-01 a 2019-12 | Ley 27.426        | Trimestral (marzo, junio, septiembre, diciembre)    |
 | 2020-01 a 2020-12 | Decretos de 2020  | Trimestral; marzo suma $ 1.500 (Decreto 163/2020)  |
 | 2021-01 a 2024-03 | Ley 27.609        | Trimestral desde marzo de 2021                      |
@@ -9,7 +10,7 @@
 | 2024-07 en más    | DNU 274/2024      | Mensual por IPC de t-2                             |
 
 Cada ajuste se aplica sobre el haber del mes anterior y se redondea al centavo, igual que ANSES:
-la cadena reproduce los haberes mínimos oficiales de marzo 2018 a noviembre 2026.
+la cadena reproduce los haberes mínimos oficiales de marzo 2009 a noviembre 2026.
 
 Una sentencia puede reemplazar la fórmula en tramos. Dentro de su vigencia, cada fórmula usa los
 valores oficiales. Fuera de su vigencia se recalcula con las series de IPC y RIPTE:
@@ -55,12 +56,14 @@ INICIO_DNU_274 = "2024-07"
 """Primera actualización mensual por IPC (DNU 274/2024, art. 2)."""
 
 REGIMENES = (
+    ("2009-01", "2017-12", "ley_26417"),
     ("2018-01", "2019-12", "ley_27426"),
     ("2020-01", "2020-12", "decretos_2020"),
     ("2021-01", "2024-03", "ley_27609"),
     ("2024-04", "9999-12", "dnu_274_2024"),
 )
 LEYES = {
+    "ley_26417": "Ley 26.417",
     "ley_27426": "Ley 27.426",
     "decretos_2020": "Ley 27.541 art. 55",
     "ley_27609": "Ley 27.609",
@@ -79,8 +82,8 @@ def formula_legal(periodo: str) -> str:
         if desde <= periodo <= hasta:
             return formula
     raise DatosFaltantes(
-        f"La movilidad anterior a 2018 (Ley 26.417) todavía no está cargada; {periodo} queda "
-        "fuera de las tablas."
+        f"La movilidad anterior a 2009 (aumentos por decreto y criterio Badaro) todavía no está "
+        f"cargada; {periodo} queda fuera de las tablas."
     )
 
 

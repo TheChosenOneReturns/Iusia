@@ -34,13 +34,21 @@ def mover(haber, base, hasta, montos, historica, tramos=()):
     return calcular_movilidad(Decimal(haber), base, hasta, montos, historica, tramos)
 
 
-def test_la_tabla_historica_cubre_marzo_2018_a_junio_2024(historica):
+def test_la_tabla_historica_cubre_marzo_2009_a_junio_2024(historica):
     periodos = [a.periodo for a in historica]
 
-    assert periodos[0] == "2018-03"
+    assert periodos[0] == "2009-03"
     assert periodos[-1] == "2024-06"
-    assert len(historica) == 28
+    assert len(historica) == 46
     assert [a.periodo for a in historica if a.suma_fija] == ["2020-03"]
+
+
+def test_la_ley_26417_ajusta_en_marzo_y_septiembre(historica):
+    ajustes = [a for a in historica if a.formula == "ley_26417"]
+
+    assert len(ajustes) == 18
+    assert {a.periodo[5:] for a in ajustes} == {"03", "09"}
+    assert all(a.haber_minimo for a in ajustes)  # cada resolución publica el mínimo
 
 
 def test_cada_haber_minimo_oficial_sale_de_encadenar_el_anterior(montos, historica):
@@ -60,6 +68,21 @@ def test_el_minimo_de_marzo_2018_llega_al_minimo_oficial_de_noviembre_2026(monto
     assert len(resultado.meses) == 104
 
 
+def test_el_minimo_de_marzo_2009_llega_al_minimo_oficial_de_noviembre_2026(montos, historica):
+    resultado = mover("770.66", "2009-03", "2026-11", montos, historica)  # Res. ANSES 135/2009
+
+    assert resultado.haber_final == Decimal("444158.46")
+    assert len(resultado.meses) == 212
+
+
+def test_ley_26417_un_semestre(montos, historica):
+    resultado = mover("100000.00", "2015-03", "2015-09", montos, historica)
+
+    assert [m.movilidad for m in resultado.meses] == [Decimal(0)] * 5 + [Decimal("12.49")]
+    assert resultado.haber_final == Decimal("112490.00")
+    assert resultado.meses[-1].norma == "Ley 26.417 · Res. ANSES 396/2015"
+
+
 def test_decreto_163_2020_suma_un_importe_fijo(montos, historica):
     resultado = mover("10000.00", "2020-02", "2020-03", montos, historica)
 
@@ -76,6 +99,8 @@ def test_los_meses_sin_ajuste_mantienen_el_haber(montos, historica):
 
 
 def test_regimen_legal_de_cada_periodo():
+    assert formula_legal("2009-01") == "ley_26417"
+    assert formula_legal("2017-12") == "ley_26417"
     assert formula_legal("2018-01") == "ley_27426"
     assert formula_legal("2020-03") == "decretos_2020"
     assert formula_legal("2021-01") == "ley_27609"
@@ -83,9 +108,9 @@ def test_regimen_legal_de_cada_periodo():
     assert formula_legal("2026-11") == "dnu_274_2024"
 
 
-def test_antes_de_2018_faltan_datos(montos, historica):
-    with pytest.raises(DatosFaltantes, match="26.417"):
-        mover("10000.00", "2017-11", "2018-03", montos, historica)
+def test_antes_de_2009_faltan_datos(montos, historica):
+    with pytest.raises(DatosFaltantes, match="anterior a 2009"):
+        mover("10000.00", "2008-11", "2009-03", montos, historica)
 
 
 def test_un_tramo_con_la_formula_legal_no_cambia_el_resultado(montos, historica):
@@ -125,7 +150,10 @@ def test_galleta_aplica_la_ley_27426_entre_2021_y_2024(montos, historica, series
     assert con_sentencia.haber_final != legal.haber_final
 
 
-def test_formulas_que_dependen_de_la_recaudacion_no_se_recalculan(montos, historica, series):
+@pytest.mark.parametrize("formula", ["ley_26417", "ley_27609"])
+def test_formulas_que_dependen_de_la_recaudacion_no_se_recalculan(
+    montos, historica, series, formula
+):
     with pytest.raises(DatosFaltantes, match="recaudación"):
         calcular_movilidad(
             Decimal("10000.00"),
@@ -133,7 +161,7 @@ def test_formulas_que_dependen_de_la_recaudacion_no_se_recalculan(montos, histor
             "2019-03",
             montos,
             historica,
-            (Tramo("2019-01", "2019-03", "ley_27609"),),
+            (Tramo("2019-01", "2019-03", formula),),
             series,
         )
 

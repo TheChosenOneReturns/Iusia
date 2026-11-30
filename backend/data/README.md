@@ -36,18 +36,21 @@ Los montos van con punto decimal y dos decimales, sin separador de miles.
 
 ## `movilidad_historica.csv`
 
-Una fila por mes con ajuste, de marzo 2018 a junio 2024 (28 ajustes). Desde julio 2024 la movilidad está en `montos_mensuales.csv`.
+Una fila por mes con ajuste, de marzo 2009 a junio 2024 (46 ajustes). Desde julio 2024 la movilidad está en `montos_mensuales.csv`.
 
 | Columna | Contenido |
 | --- | --- |
 | `periodo` | Mes del ajuste, `AAAA-MM` |
-| `formula` | `ley_27426`, `decretos_2020`, `ley_27609` o `dnu_274_2024` (transición de abril a junio 2024) |
+| `formula` | `ley_26417`, `ley_27426`, `decretos_2020`, `ley_27609` o `dnu_274_2024` (transición de abril a junio 2024) |
 | `movilidad` | Porcentaje oficial (`5.71` = 5,71 %) |
 | `suma_fija` | Importe fijo sumado al haber; solo en marzo 2020 (Decreto 163/2020: 2,3 % + $ 1.500) |
 | `haber_minimo` | Haber mínimo oficial del mes, cuando la norma lo publica; ancla para validar la cadena |
 | `norma`, `fuente_url` | Resolución o decreto que fija el porcentaje y dónde se leyó |
 
-Los meses sin fila dentro de cada régimen no tienen ajuste (los regímenes de 2018 a 2024 eran trimestrales). Los tests verifican que el haber mínimo de cada ancla, encadenado con estos porcentajes, da el ancla siguiente al centavo, y que el mínimo de marzo 2018 llega al mínimo oficial de noviembre 2026.
+Los meses sin fila dentro de cada régimen no tienen ajuste: la Ley 26.417 era semestral (marzo y septiembre) y los regímenes de 2018 a 2024, trimestrales. Los tests verifican que el haber mínimo de cada ancla, encadenado con estos porcentajes, da el ancla siguiente al centavo, y que el mínimo de marzo 2009 llega al mínimo oficial de noviembre 2026.
+
+- **Ley 26.417 (marzo 2009 a septiembre 2017):** los 18 porcentajes y haberes mínimos salen del texto de cada resolución de ANSES (arts. 4 y 5), leído en argentina.gob.ar o en el Boletín Oficial. En los años en que ANSES dictó dos resoluciones el mismo día, la de jubilaciones es la que fija el haber mínimo; la otra es de asignaciones familiares (por ejemplo, 298/2016 y 299/2016, o 34-E/2017 y 33-E/2017).
+- **No usar la serie de haber mínimo de datos.gob.ar (`58.1_MP_0_M_24`) para 2009-2017:** tiene meses redondeados a pesos enteros (770, 1.434, 2.477, 4.299) y valores derivados de ellos que no coinciden con las resoluciones. Los mínimos de las resoluciones, en cambio, cierran la cadena al centavo de $ 770,66 (marzo 2009) a $ 7.660,42 (marzo 2018).
 
 ## `ipc_nacional.csv` y `ripte.csv`
 
@@ -65,5 +68,5 @@ Series mensuales desde diciembre 2016, con columnas `periodo`, `valor` y `fuente
 ## Pendiente
 
 - Coeficientes de actualización de remuneraciones (disposiciones de la SSSS) y bases imponibles anteriores a 2024-07: sin ellos el haber inicial solo funciona en modo simulación.
-- Movilidad de la Ley 26.417 (marzo 2009 a septiembre 2017), en T-07 (#27).
+- Movilidad anterior a 2009: aumentos por decreto de 2002 a 2008 y el criterio Badaro (ISBIC) que aplican las sentencias.
 - Índice de salarios del INDEC, ISBIC y tasa pasiva del BCRA (para la liquidación de sentencias).
