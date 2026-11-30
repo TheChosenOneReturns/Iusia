@@ -45,7 +45,7 @@ describe('AppShell y navegación principal', () => {
     ).toBeInTheDocument()
   })
 
-  it('navega a Haber inicial, actualiza document.title y muestra pasos trazables sin recalcular', async () => {
+  it('navega a Haber inicial y ofrece cargar el caso si todavía no hay un resultado', async () => {
     const user = userEvent.setup()
 
     renderRoutes('/caso')
@@ -53,9 +53,7 @@ describe('AppShell y navegación principal', () => {
     await user.click(screen.getByRole('link', { name: 'Haber inicial' }))
 
     expect(document.title).toBe('Haber inicial | Iusia')
-    expect(screen.getByText('$ 1.253.182,22')).toBeInTheDocument()
-    expect(
-      screen.getByText(/Ley 24\.241 art\. 20 · Res\. ANSES 304\/2026 art\. 4/i),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ir a la carga del caso' })).toHaveAttribute('href', '/caso')
+    expect(screen.queryByRole('table', { name: 'Componentes y topes' })).not.toBeInTheDocument()
   })
 })

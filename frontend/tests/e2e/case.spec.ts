@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 
-test('carga servicios CSV y remuneración manual y exporta una solicitud que Prism acepta', async ({ page, request }) => {
+test('carga CSV y remuneración manual, conserva la solicitud tras un rechazo y muestra el resultado de Prism', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })
   await page.goto('/caso')
   await page.getByRole('button', { name: 'Continuar' }).click()
@@ -51,6 +51,36 @@ test('carga servicios CSV y remuneración manual y exporta una solicitud que Pri
   expect(payload.servicios).toEqual([{ desde: '2001-11-01', hasta: '2026-10-31', tipo: 'dependencia', con_aportes: true }])
   expect(payload).not.toHaveProperty('promedio_actualizado')
 
-  const response = await request.post('http://localhost:4010/v1/haber-inicial', { data: payload })
+  const calculationRoute = '**/v1/haber-inicial'
+  await page.route(calculationRoute, (route) => route.fulfill({
+    status: 422,
+    json: {
+      codigo: 'SOLICITUD_INVALIDA',
+      mensaje: 'Revisá la remuneración informada.',
+      detalles: [{ campo: 'remuneraciones.0.monto', problema: 'Importe fuera de rango.' }],
+    },
+  }), { times: 1 })
+  const calculate = page.getByRole('button', { name: 'Calcular haber inicial' })
+  await calculate.click()
+  await expect(page.getByText('Revisá la remuneración informada.')).toBeVisible()
+  await expect(page.getByText('remuneraciones.0.monto · Importe fuera de rango.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Revisión', exact: true })).toBeVisible()
+
+  const waitingForResult = page.waitForResponse((response) => new URL(response.url()).pathname === '/v1/haber-inicial')
+  await calculate.click()
+  const response = await waitingForResult
   expect(response.status()).toBe(200)
+  expect(response.request().postDataJSON()).toEqual(payload)
+  await expect(page).toHaveURL('/haber-inicial')
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toContainText('$ 1.253.182,22')
+  const breakdown = page.getByRole('table', { name: 'Componentes y topes' })
+  await expect(breakdown.getByRole('row', { name: /Prestación Compensatoria/ })).toContainText('$ 300.000,00')
+  const trace = page.getByRole('region', { name: 'Trazabilidad del cálculo' })
+  await expect(trace.getByRole('listitem')).toHaveCount(7)
+  await expect(trace.getByRole('link', { name: 'Boletín Oficial' }).first()).toHaveAttribute(
+    'href', 'https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto',
+  )
+  await expect(page.getByText(/Resultado de demostración/)).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 })

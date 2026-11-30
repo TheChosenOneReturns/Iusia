@@ -1,7 +1,10 @@
+import type { components } from '../../api/schema'
 import { CaseWizard } from './CaseWizard'
 import { PublishedAmounts } from './PublishedAmounts'
 
-export function CasoPage() {
+export function CasoPage({ onCalculated }: {
+  onCalculated: (result: components['schemas']['HaberInicialResultado']) => void
+}) {
   return (
     <div className="grid gap-6">
       <div className="grid gap-2">
@@ -17,7 +20,7 @@ export function CasoPage() {
         </p>
       </div>
 
-      <CaseWizard />
+      <CaseWizard onCalculated={onCalculated} />
       <PublishedAmounts />
     </div>
   )

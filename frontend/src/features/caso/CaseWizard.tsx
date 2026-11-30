@@ -1,5 +1,9 @@
+import { useMutation } from '@tanstack/react-query'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router'
 import type { ZodIssue } from 'zod'
+import { apiClient, apiEnv } from '../../api/client'
+import type { components } from '../../api/schema'
 import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import {
   benefits, criteria, detailsSchema, payDetailsSchema, prepareCase, serviceTypes,
@@ -40,7 +44,7 @@ function CaseReview({ request }: { request: CaseRequest }) {
   return (
     <div className="grid gap-4">
       <p className="m-0 text-sm text-slate-700">
-        Revisá la solicitud antes de descargarla. La descarga guarda los datos en tu equipo.
+        Revisá la solicitud antes de enviarla al motor. Podés guardar una copia en tu equipo.
       </p>
       <dl className="m-0 grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
         <div>
@@ -108,7 +112,10 @@ function CaseReview({ request }: { request: CaseRequest }) {
   )
 }
 
-export function CaseWizard() {
+export function CaseWizard({ onCalculated }: {
+  onCalculated: (result: components['schemas']['HaberInicialResultado']) => void
+}) {
+  const navigate = useNavigate()
   const [step, setStep] = useState(0)
   const [caseDetails, setCaseDetails] = useState<CaseDetails>({
     periodo_alta: '', fecha_cese: '', prestacion: 'jubilacion_ordinaria', criterio_actualizacion: 'oficial',
@@ -121,6 +128,14 @@ export function CaseWizard() {
   const [busy, setBusy] = useState(false)
   const [errors, setErrors] = useState<Errors>({})
   const [request, setRequest] = useState<CaseRequest>()
+  const calculation = useMutation({
+    mutationFn: (body: CaseRequest) => apiClient.POST('/v1/haber-inicial', { body }),
+    gcTime: 0,
+  })
+  const apiError = calculation.data?.error
+  const calculationError = apiError?.mensaje ?? (calculation.isError || (calculation.isSuccess && !calculation.data.data)
+    ? 'No pudimos obtener el resultado. Verificá la conexión al motor y volvé a calcular.'
+    : undefined)
   const nextId = useRef(0)
   const heading = useRef<HTMLHeadingElement>(null)
   const errorSummary = useRef<HTMLParagraphElement>(null)
@@ -134,6 +149,7 @@ export function CaseWizard() {
   }, [step, errors])
 
   function changeStep(next: number) {
+    calculation.reset()
     focusOnUpdate.current = 'step'
     setErrors({})
     setStep(next)
@@ -181,7 +197,20 @@ export function CaseWizard() {
 
   function advance(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy || step === 3) return
+    if (busy || calculation.isPending) return
+    if (step === 3) {
+      if (request) {
+        calculation.mutate(request, {
+          onSuccess: ({ data }) => {
+            if (data) {
+              onCalculated(data)
+              void navigate('/haber-inicial')
+            }
+          },
+        })
+      }
+      return
+    }
     const details = detailsSchema.safeParse({
       ...caseDetails,
       afiliado: {
@@ -377,14 +406,41 @@ export function CaseWizard() {
         </>
       )}
 
-      {step === 3 && request && <CaseReview request={request} />}
+      {step === 3 && request && (
+        <>
+          <CaseReview request={request} />
+          {apiEnv.mode === 'mock' && (
+            <p className="m-0 rounded-md bg-amber-50 p-3 text-sm text-amber-950">
+              El servidor de demostración devuelve un ejemplo fijo para cualquier solicitud válida. Usá datos ficticios.
+            </p>
+          )}
+          <div role="status" className={calculationError ? 'grid gap-2 rounded-md bg-rose-50 p-3 text-sm text-rose-900' : 'sr-only'}>
+            {calculationError && <p className="m-0 font-semibold">{calculationError}</p>}
+            {!!apiError?.detalles?.length && (
+              <ul className="m-0 grid gap-1 ps-5 break-words">
+                {apiError.detalles.map(({ campo, problema }, index) => (
+                  <li key={index}>{campo} · {problema}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {calculation.isPending && (
+            <progress aria-label="Calculando el haber inicial" className="w-full accent-teal-800" />
+          )}
+        </>
+      )}
       <div className="flex flex-wrap gap-3 border-t border-slate-200 pt-4">
-        {step > 0 && <button type="button" disabled={busy} className={secondaryButton} onClick={() => changeStep(step - 1)}>Atrás</button>}
+        {step > 0 && <button type="button" disabled={busy || calculation.isPending} className={secondaryButton} onClick={() => changeStep(step - 1)}>Atrás</button>}
         {step < 3 && <button type="submit" disabled={busy} className={primaryButton}>{step === 2 ? 'Revisar solicitud' : 'Continuar'}</button>}
         {step === 3 && request && (
-          <button type="button" className={primaryButton} onClick={() => downloadRequest(request)}>
-            Descargar solicitud JSON
-          </button>
+          <>
+            <button type="submit" aria-disabled={calculation.isPending} className={primaryButton + ' aria-disabled:opacity-60'}>
+              {calculation.isPending ? 'Calculando…' : 'Calcular haber inicial'}
+            </button>
+            <button type="button" className={secondaryButton} onClick={() => downloadRequest(request)}>
+              Descargar solicitud JSON
+            </button>
+          </>
         )}
       </div>
     </form>

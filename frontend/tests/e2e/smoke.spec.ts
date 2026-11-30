@@ -8,7 +8,7 @@ test('carga la interfaz inicial y permite navegar a Haber inicial', async ({ pag
 
   await page.getByRole('link', { name: 'Haber inicial' }).click()
   await expect(page).toHaveTitle('Haber inicial | Iusia')
-  await expect(page.getByText('$ 1.253.182,22')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Ir a la carga del caso' })).toBeVisible()
 })
 
 test('muestra los montos, el período y la fuente que devuelve Prism', async ({ page }) => {
