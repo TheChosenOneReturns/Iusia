@@ -34,7 +34,23 @@ Los montos van con punto decimal y dos decimales, sin separador de miles.
 2. Agregar la fila al final con los valores de los artículos 1 a 5 y la movilidad de los considerandos.
 3. Correr `pytest`: si la cadena no cierra, revisar el número transcripto antes de cambiar nada más.
 
+## `movilidad_historica.csv`
+
+Una fila por mes con ajuste, de marzo 2018 a junio 2024 (28 ajustes). Desde julio 2024 la movilidad está en `montos_mensuales.csv`.
+
+| Columna | Contenido |
+| --- | --- |
+| `periodo` | Mes del ajuste, `AAAA-MM` |
+| `formula` | `ley_27426`, `decretos_2020`, `ley_27609` o `dnu_274_2024` (transición de abril a junio 2024) |
+| `movilidad` | Porcentaje oficial (`5.71` = 5,71 %) |
+| `suma_fija` | Importe fijo sumado al haber; solo en marzo 2020 (Decreto 163/2020: 2,3 % + $ 1.500) |
+| `haber_minimo` | Haber mínimo oficial del mes, cuando la norma lo publica; ancla para validar la cadena |
+| `norma`, `fuente_url` | Resolución o decreto que fija el porcentaje y dónde se leyó |
+
+Los meses sin fila dentro de cada régimen no tienen ajuste (los regímenes de 2018 a 2024 eran trimestrales). Los tests verifican que el haber mínimo de cada ancla, encadenado con estos porcentajes, da el ancla siguiente al centavo, y que el mínimo de marzo 2018 llega al mínimo oficial de noviembre 2026.
+
 ## Pendiente
 
 - Coeficientes de actualización de remuneraciones (disposiciones de la SSSS) y bases imponibles anteriores a 2024-07: sin ellos el haber inicial solo funciona en modo simulación.
-- Series de índices (IPC, RIPTE, salarios, ISBIC, tasa pasiva del BCRA) para `/v1/indices` y la liquidación de sentencias.
+- Movilidad de la Ley 26.417 (marzo 2009 a septiembre 2017).
+- Series de índices (IPC, RIPTE, salarios, ISBIC, tasa pasiva del BCRA) para `/v1/indices`, para recalcular fórmulas fuera de su vigencia (sentencias como Galleta) y para la liquidación de sentencias.

@@ -7,7 +7,7 @@ from fastapi import APIRouter, Path, Query, Request
 
 from api.solicitudes import HaberInicialEntrada, LiquidacionEntrada, MovilidadEntrada
 from motor import DatosFaltantes, calcular_haber_inicial
-from motor.movilidad import calcular_movilidad
+from motor.movilidad import Tramo, calcular_movilidad
 from tablas import MontosMensuales, TablaMontos
 
 PATRON_PERIODO = r"^\d{4}-(0[1-9]|1[0-2])$"
@@ -72,7 +72,8 @@ def calcular_movilidad_legal(request: Request, solicitud: MovilidadEntrada):
         solicitud.periodo_base,
         solicitud.periodo_hasta,
         _tabla(request),
-        tuple(solicitud.tramos_sentencia),
+        request.app.state.movilidad_historica,
+        tuple(Tramo(t.desde, t.hasta, t.formula) for t in solicitud.tramos_sentencia),
     )
     return resultado.a_contrato()
 

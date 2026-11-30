@@ -34,7 +34,7 @@ Con el servidor levantado: `http://localhost:8000/v1/salud` y la documentación 
 | `GET /v1/salud` | Completo |
 | `GET /v1/montos/{periodo}` | Completo, de 2024-07 al último mes cargado |
 | `POST /v1/haber-inicial` | Modo simulación (`promedio_actualizado`). Con historia laboral responde 404 `SIN_DATOS` hasta cargar los coeficientes de la SSSS |
-| `POST /v1/movilidad` | Fórmula legal (DNU 274/2024) desde 2024-07. Tramos de sentencia y fórmulas anteriores: T-05 |
+| `POST /v1/movilidad` | Fórmula legal de cada período desde 2018-03 (Ley 27.426, decretos 2020, Ley 27.609, DNU 274/2024). Tramos de sentencia con fórmulas fuera de su vigencia: 404 hasta cargar IPC y RIPTE |
 | `GET /v1/indices/{serie}` | 404 `SIN_DATOS` hasta cargar las series |
 | `POST /v1/liquidacion` | Valida la solicitud y responde 404 `SIN_DATOS` hasta tener T-05 y la tasa pasiva del BCRA |
 

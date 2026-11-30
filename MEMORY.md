@@ -26,6 +26,16 @@ Reglas:
 
 ## Claude
 
+### 2026-11-30 · claude/t05-movilidad-por-tramos · T-05 (#7)
+
+- **Decisión:** `motor/movilidad.py` aplica la fórmula legal de cada período desde 2018-01: Ley 27.426 trimestral, decretos de 2020 (marzo con suma fija de $ 1.500), Ley 27.609 trimestral, transición del DNU 274/2024 (abril a junio 2024) y mensual por IPC desde 2024-07. Cada ajuste va sobre el haber del mes anterior, redondeado al centavo. Los meses sin ajuste aparecen con movilidad 0.
+- **Decisión:** `backend/data/movilidad_historica.csv` tiene los 28 ajustes oficiales de marzo 2018 a junio 2024, cada uno con su resolución o decreto.
+  - Encadenados desde los haberes mínimos que publican las propias normas, reproducen cada ancla al centavo.
+  - El mínimo de marzo 2018 ($ 7.660,42) llega al de noviembre 2026 ($ 444.158,46).
+  - Abril 2024 se registra como un único factor de 27,40 % (12,5 % extraordinario + adelanto), que es el que cierra la cadena.
+- **Contratos:** sin cambios. Los meses de transición de 2024 usan `formula: dnu_274_2024`.
+- **Decisión:** `tramos_sentencia` acepta tramos con la fórmula legal (o `legal`). Una fórmula fuera de su vigencia (por ejemplo, Ley 27.426 en 2021-2024, como en Galleta) responde 404 hasta cargar IPC y RIPTE. Queda en T-07 (#27), junto con la movilidad de la Ley 26.417 (2009-2017).
+
 ### 2026-11-30 · claude/t06-api-v1 · T-06 (#8)
 
 - **Contratos:** la API real implementa las seis operaciones del contrato v1. Un test compara el OpenAPI que genera FastAPI con `contracts/openapi.yaml`, y los ejemplos dorados de haber inicial, movilidad, montos y salud salen exactos del backend real.

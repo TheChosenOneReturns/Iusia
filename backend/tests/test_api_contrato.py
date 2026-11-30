@@ -130,20 +130,33 @@ def test_movilidad_reproduce_el_haber_minimo_oficial_de_2026(cliente):
     assert len(cuerpo["meses"]) == 11
 
 
-def test_movilidad_con_tramos_de_sentencia_todavia_no_disponible(cliente):
-    solicitud = ejemplo("movilidad.solicitud.json") | {
-        "tramos_sentencia": [{"desde": "2021-01", "hasta": "2024-06", "formula": "ley_27426"}]
+def test_movilidad_historica_desde_2018_cumple_el_contrato(cliente):
+    solicitud = {"haber": "7660.42", "periodo_base": "2018-03", "periodo_hasta": "2026-11"}
+
+    respuesta = cliente.post("/v1/movilidad", json=solicitud)
+
+    assert respuesta.status_code == 200
+    assert respuesta.json()["haber_final"] == "444158.46"
+    assert errores_contra("MovilidadResultado", respuesta.json()) == []
+
+
+def test_tramo_de_sentencia_fuera_de_vigencia_pide_series(cliente):
+    solicitud = {
+        "haber": "50000.00",
+        "periodo_base": "2020-12",
+        "periodo_hasta": "2024-06",
+        "tramos_sentencia": [{"desde": "2021-01", "hasta": "2024-06", "formula": "ley_27426"}],
     }
 
     respuesta = cliente.post("/v1/movilidad", json=solicitud)
 
     assert respuesta.status_code == 404
-    assert "T-05" in respuesta.json()["mensaje"]
+    assert "IPC y RIPTE" in respuesta.json()["mensaje"]
 
 
 @pytest.mark.parametrize(
     ("base", "hasta", "estado"),
-    [("2026-11", "2026-10", 422), ("2023-12", "2024-08", 404), ("2026-10", "2027-03", 404)],
+    [("2026-11", "2026-10", 422), ("2017-06", "2018-03", 404), ("2026-10", "2027-03", 404)],
 )
 def test_movilidad_fuera_de_rango(cliente, base, hasta, estado):
     solicitud = {"haber": "1000000.00", "periodo_base": base, "periodo_hasta": hasta}
