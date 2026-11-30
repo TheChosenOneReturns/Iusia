@@ -1,0 +1,61 @@
+/**
+ * Utilidades puras de presentación para montos en pesos, fechas ISO y períodos.
+ *
+ * REGLA DE DOMINIO (AGENTS.md):
+ * Este módulo NUNCA realiza cálculos previsionales ni aritmética sobre montos.
+ * Cuando recibe un Decimal serializado como string ("1253182.22"), formatea
+ * parte entera y centavos como texto para evitar imprecisiones IEEE-754.
+ */
+
+const DECIMAL_STRING_PATTERN = /^(-)?(\d+)(?:\.(\d+))?$/
+const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
+const PERIODO_PATTERN = /^(\d{4})-(\d{2})$/
+
+const numberFormatter = new Intl.NumberFormat('es-AR', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
+function groupThousands(digits: string): string {
+  const normalized = digits.replace(/^0+(?=\d)/, '')
+  return normalized.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+}
+
+export function formatPesos(amount: string | number): string {
+  if (typeof amount === 'string') {
+    const trimmed = amount.trim()
+    const match = DECIMAL_STRING_PATTERN.exec(trimmed)
+    if (match) {
+      const sign = match[1] ? '-' : ''
+      const integerPart = groupThousands(match[2])
+      const rawFraction = match[3] ?? ''
+      const fractionPart = (rawFraction + '00').slice(0, 2)
+      return `${sign}$ ${integerPart},${fractionPart}`
+    }
+  }
+
+  if (typeof amount === 'number' && Number.isFinite(amount)) {
+    const sign = amount < 0 ? '-' : ''
+    return `${sign}$ ${numberFormatter.format(Math.abs(amount))}`
+  }
+
+  return 'Indeterminado'
+}
+
+export function formatIsoDate(isoDate: string): string {
+  const match = ISO_DATE_PATTERN.exec(isoDate.trim())
+  if (!match) {
+    return isoDate
+  }
+  const [, year, month, day] = match
+  return `${day}/${month}/${year}`
+}
+
+export function formatPeriodo(periodo: string): string {
+  const match = PERIODO_PATTERN.exec(periodo.trim())
+  if (!match) {
+    return periodo
+  }
+  const [, year, month] = match
+  return `${month}/${year}`
+}
