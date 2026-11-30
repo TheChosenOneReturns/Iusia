@@ -4,13 +4,10 @@ export function LiquidacionPage() {
   return (
     <div className="grid gap-6">
       <div className="grid gap-2">
-        <p className="m-0 text-xs font-semibold uppercase tracking-wider text-teal-800">
-          Módulo F5 · POST /v1/liquidacion
-        </p>
         <h1
           id="main-heading"
           tabIndex={-1}
-          className="m-0 text-2xl sm:text-3xl font-bold text-slate-950 heading-balance"
+          className="display-heading"
         >
           Liquidación de sentencias de reajuste
         </h1>
@@ -19,12 +16,12 @@ export function LiquidacionPage() {
         </p>
       </div>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-2xs grid gap-4">
-        <h2 className="m-0 text-lg font-semibold text-slate-900">
-          Parámetros jurisdiccionales soportados por contrato
+      <section className="surface grid gap-4 p-4 sm:p-6">
+        <h2 className="surface-heading m-0">
+          Criterios previstos para la liquidación
         </h2>
         <p className="m-0 text-sm text-slate-700 prose-measure">
-          La interfaz enviará los parámetros del fallo al endpoint <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">POST /v1/liquidacion</code> y renderizará las diferencias mensuales, intereses devengados y totales calculados íntegramente por el backend.
+          La liquidación está en preparación. El cálculo usará los parámetros del fallo para determinar las diferencias mensuales y sus intereses.
         </p>
         <div className="flex flex-wrap gap-2">
           <NormBadge norma="Ley 23.982 / Ley 18.037 art. 82 (prescripción bienal)" />
