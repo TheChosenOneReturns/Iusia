@@ -3,31 +3,28 @@ import { formatPeriodo } from '../../lib/format'
 
 export function MovilidadPage() {
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 gap-6">
       <div className="grid gap-2">
-        <p className="m-0 text-xs font-semibold uppercase tracking-wider text-teal-800">
-          Módulo F4 · POST /v1/movilidad · GET /v1/indices/&#123;serie&#125;
-        </p>
         <h1
           id="main-heading"
           tabIndex={-1}
-          className="m-0 text-2xl sm:text-3xl font-bold text-slate-950 heading-balance"
+          className="display-heading"
         >
           Simulador de movilidad previsional
         </h1>
         <p className="m-0 text-slate-700 prose-measure">
-          Evolución mensual encadenada por tramos normativos (Ley 26.417, Ley 27.426, decretos 2020, Ley 27.609 y DNU 274/2024) y comparación contra criterios judiciales.
+          Evolución mensual del haber y comparación de criterios de movilidad.
         </p>
       </div>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-2xs grid gap-4">
-        <h2 className="m-0 text-lg font-semibold text-slate-900">
-          Estructura tabular accesible para series mensuales
+      <section className="surface grid min-w-0 gap-4 p-4 sm:p-6">
+        <h2 className="surface-heading m-0">
+          Ejemplo de evolución mensual
         </h2>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <caption className="text-start text-xs text-slate-600 pb-2">
-              Ejemplo estático de estructura de columnas del endpoint de movilidad (sin cálculo local)
+              Vista previa con un importe de ejemplo.
             </caption>
             <thead>
               <tr className="border-b border-slate-300 bg-slate-100 text-start">

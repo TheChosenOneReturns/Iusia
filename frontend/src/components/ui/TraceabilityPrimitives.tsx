@@ -41,11 +41,11 @@ export function StepTraceList({ steps }: StepTraceListProps) {
       {steps.map((step, index) => (
         <li
           key={`${step.paso}-${index}`}
-          className="rounded-lg border border-slate-200 bg-white p-4 shadow-2xs"
+          className="surface p-4 sm:p-5"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className="m-0 font-semibold text-slate-900">
-              <span className="tabular-amount text-teal-800">{index + 1}.</span>{' '}
+              <span className="me-2 inline-grid size-6 place-items-center rounded-full bg-teal-50 text-xs tabular-amount text-teal-950">{index + 1}</span>
               {step.paso}
             </p>
             {step.unidad === 'pesos' ? (

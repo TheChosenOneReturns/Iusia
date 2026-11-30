@@ -123,6 +123,12 @@ Reglas:
 
 ## Antigravity
 
+### 2026-11-30 · antigravity/diseno-visual
+
+- La navegación usa una sola lista de enlaces. En escritorio ocupa una barra lateral y en pantallas estrechas se dispone arriba. Esto reemplaza la medición y el popover anteriores.
+- En la carga, los montos publicados acompañan al formulario cuando hay espacio. El ancho disponible del formulario define si sus pasos se muestran en dos o cuatro columnas.
+- El haber devuelto por el motor encabeza el resultado. Los componentes, requisitos y pasos conservan sus fuentes y el formato de importes del contrato.
+
 ### 2026-11-30 · antigravity/t13-resultado-haber · T-13 (#12)
 
 - **Decisión:** el formulario envía la misma solicitud revisada y descargable a `POST /v1/haber-inicial`. Un rechazo conserva el formulario y muestra el mensaje y los campos recibidos. Un cálculo exitoso abre el resultado, que vive en memoria hasta recargar la aplicación.

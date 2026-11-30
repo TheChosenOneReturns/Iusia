@@ -1,7 +1,7 @@
 import { useState, type ChangeEvent, type ComponentPropsWithoutRef } from 'react'
 
-const controlStyle = 'min-h-12 w-full min-w-0 rounded-lg border border-slate-500 bg-white px-3 py-2 text-base text-slate-950 aria-invalid:border-rose-800'
-export const secondaryButton = 'min-h-12 rounded-lg border border-slate-500 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50'
+const controlStyle = 'wizard-control min-h-12 w-full min-w-0 rounded-lg border px-3 py-2 text-base text-slate-950'
+export const secondaryButton = 'min-h-12 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:border-slate-500 hover:bg-slate-50 disabled:opacity-60'
 
 interface FieldInfo {
   id: string
@@ -11,19 +11,21 @@ interface FieldInfo {
   required?: boolean
 }
 
-function FieldLabel({ id, label, hint, required }: FieldInfo) {
+function FieldLabel({ id, label, required }: FieldInfo) {
   return (
-    <>
-      <label htmlFor={id} className="font-medium">
-        {label}{required && <span aria-hidden="true"> *</span>}
-      </label>
-      {hint && <span id={id + '-hint'} className="text-sm text-slate-600">{hint}</span>}
-    </>
+    <label htmlFor={id} className="text-sm font-semibold text-slate-900">
+      {label}{required && <span aria-hidden="true" className="text-teal-800"> *</span>}
+    </label>
   )
 }
 
-function FieldError({ id, error }: FieldInfo) {
-  return error && <p id={id + '-error'} className="m-0 text-sm font-medium text-rose-900">{error}</p>
+function FieldMessages({ id, error, hint }: FieldInfo) {
+  return (
+    <>
+      {hint && <p id={id + '-hint'} className="m-0 text-sm text-slate-600">{hint}</p>}
+      {error && <p id={id + '-error'} className="m-0 text-sm font-medium text-rose-900">{error}</p>}
+    </>
+  )
 }
 
 function describedBy({ id, hint, error }: FieldInfo) {
@@ -46,7 +48,7 @@ export function CaseInput({ value, onChange, type = 'text', inputMode, min, step
         value={value} onChange={(event) => onChange(event.target.value)}
         className={controlStyle}
       />
-      <FieldError {...info} />
+      <FieldMessages {...info} />
     </div>
   )
 }
@@ -71,7 +73,7 @@ export function CaseSelect<Key extends string>({ options, value, onChange, empty
         {emptyLabel && <option value="">{emptyLabel}</option>}
         {(Object.keys(options) as Key[]).map((key) => <option key={key} value={key}>{options[key]}</option>)}
       </select>
-      <FieldError {...info} />
+      <FieldMessages {...info} />
     </div>
   )
 }

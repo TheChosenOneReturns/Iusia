@@ -1,3 +1,4 @@
+import { ArrowLeft, ListChecks, Route } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { apiEnv } from '../../api/client'
@@ -60,12 +61,12 @@ export function HaberInicialPage({ result }: { result?: HaberInicialResultado })
     <div className="grid min-w-0 gap-6">
       <div className="grid gap-2">
         <h1 id="main-heading" ref={heading} tabIndex={-1}
-          className="m-0 scroll-mt-20 text-2xl sm:text-3xl font-bold text-slate-950 heading-balance"
+          className="display-heading scroll-mt-5"
         >
           Resultado y trazabilidad del haber inicial
         </h1>
-        <Link to="/caso" className="justify-self-start font-medium text-teal-900 underline">
-          Ir a la carga del caso
+        <Link to="/caso" className="inline-flex items-center gap-2 justify-self-start py-1 text-sm font-semibold text-teal-900 underline">
+          <ArrowLeft aria-hidden="true" size={16} /> Ir a la carga del caso
         </Link>
       </div>
 
@@ -77,26 +78,33 @@ export function HaberInicialPage({ result }: { result?: HaberInicialResultado })
             </p>
           )}
           <section aria-labelledby="haber-total-heading"
-            className="grid min-w-0 gap-4 rounded-xl border border-teal-900/20 bg-white p-4 shadow-2xs sm:p-6"
+            className="surface grid min-w-0 overflow-hidden"
           >
-            <div className="grid gap-2 border-b border-slate-200 pb-4">
-              <h2 id="haber-total-heading" className="m-0 text-base font-semibold text-slate-800">
+            <div className="result-primary grid gap-2">
+              <h2 id="haber-total-heading" className="m-0 text-sm font-semibold text-inherit">
                 Haber inicial bruto informado
               </h2>
-              <MoneyDisplay amount={result.haber_inicial} className="text-2xl text-teal-950" />
-              <p className="m-0 text-sm text-slate-700">
+              <MoneyDisplay amount={result.haber_inicial} className="result-total" />
+              <p className="m-0 text-sm">
                 Alta en <time dateTime={result.periodo_alta}>{formatPeriodo(result.periodo_alta)}</time> · Datos de{' '}
                 <time dateTime={result.version_datos}>{formatPeriodo(result.version_datos)}</time>
               </p>
-              <p className="m-0 text-sm font-medium text-slate-800">{topeAplicado[result.tope_aplicado]}</p>
+              <p className="m-0 justify-self-start rounded-md border border-white/35 px-2 py-1 text-xs font-semibold">
+                {topeAplicado[result.tope_aplicado]}
+              </p>
             </div>
-            <HaberBreakdown result={result} />
+            <div className="p-4 sm:p-6">
+              <HaberBreakdown result={result} />
+            </div>
           </section>
 
           <section aria-labelledby="requisitos-heading"
-            className="grid min-w-0 gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-6"
+            className="surface grid min-w-0 gap-4 p-4 sm:p-6"
           >
-            <h2 id="requisitos-heading" className="m-0 text-lg font-semibold text-slate-900">Requisitos</h2>
+            <div className="flex items-center gap-3">
+              <span className="surface-icon"><ListChecks aria-hidden="true" size={19} strokeWidth={1.7} /></span>
+              <h2 id="requisitos-heading" className="surface-heading m-0">Requisitos</h2>
+            </div>
             <ul className="m-0 grid gap-3 ps-5 text-sm">
               {result.requisitos.map(({ requisito, cumple, detalle }, index) => (
                 <li key={index} className="text-slate-700">
@@ -119,14 +127,15 @@ export function HaberInicialPage({ result }: { result?: HaberInicialResultado })
           </section>
 
           <section aria-labelledby="trace-heading" className="grid min-w-0 gap-3">
-            <h2 id="trace-heading" className="m-0 text-lg font-semibold text-slate-900">
-              Trazabilidad del cálculo
-            </h2>
+            <div className="flex items-center gap-3">
+              <span className="surface-icon"><Route aria-hidden="true" size={19} strokeWidth={1.7} /></span>
+              <h2 id="trace-heading" className="surface-heading m-0">Trazabilidad del cálculo</h2>
+            </div>
             <StepTraceList steps={result.trazabilidad} />
           </section>
         </>
       ) : (
-        <p className="m-0 text-slate-700">Completá la carga del caso y calculá el haber para ver el resultado.</p>
+        <p className="surface m-0 p-5 text-slate-700">Completá la carga del caso y calculá el haber para ver el resultado.</p>
       )}
     </div>
   )

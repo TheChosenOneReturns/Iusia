@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
+import { ArrowLeft, ArrowRight, Check, Download } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import type { ZodIssue } from 'zod'
@@ -21,7 +22,7 @@ const careFields = {
   con_auh: 'Hijos con AUH',
 } as const
 
-const primaryButton = 'min-h-12 rounded-lg bg-teal-900 px-5 py-2 font-semibold text-white hover:bg-teal-800 disabled:opacity-60'
+const primaryButton = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-teal-900 px-5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-teal-800 disabled:opacity-60'
 const fieldGrid = 'grid min-w-0 gap-4 sm:grid-cols-2'
 const rowBox = 'grid min-w-0 gap-3 rounded-lg border border-slate-200 p-3 sm:p-4'
 
@@ -242,21 +243,22 @@ export function CaseWizard({ onCalculated }: {
 
   return (
     <form method="post" noValidate onSubmit={advance} aria-labelledby="case-step-heading"
-      className="grid min-w-0 gap-5 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-6"
+      className="surface case-wizard grid min-w-0 gap-5 p-4 sm:p-6"
     >
-      <ol role="list" aria-label="Pasos de carga" className="m-0 grid list-none grid-cols-2 gap-2 p-0 text-sm sm:grid-cols-4">
+      <ol role="list" aria-label="Pasos de carga" className="wizard-steps">
         {steps.map((label, index) => (
           <li key={label} aria-current={index === step ? 'step' : undefined}
-            className={'rounded-md border px-2 py-1.5 ' + (index === step
-              ? 'border-teal-800 bg-teal-50 font-bold text-teal-950'
-              : 'border-slate-200 text-slate-600')}
+            className={index < step ? 'wizard-step is-complete' : 'wizard-step'}
           >
-            {index + 1}. {label}
+            <span className="wizard-step-number" aria-hidden="true">
+              {index < step ? <Check size={14} strokeWidth={2.5} /> : index + 1}
+            </span>
+            <span>{label}{index < step && <span className="sr-only">, completo</span>}</span>
           </li>
         ))}
       </ol>
       <h2 id="case-step-heading" tabIndex={-1} ref={heading}
-        className="m-0 scroll-mt-20 text-xl font-semibold text-slate-950"
+        className="surface-heading m-0 scroll-mt-5 border-t border-slate-200 pt-4"
       >
         {steps[step]}
       </h2>
@@ -429,16 +431,25 @@ export function CaseWizard({ onCalculated }: {
           )}
         </>
       )}
-      <div className="flex flex-wrap gap-3 border-t border-slate-200 pt-4">
-        {step > 0 && <button type="button" disabled={busy || calculation.isPending} className={secondaryButton} onClick={() => changeStep(step - 1)}>Atrás</button>}
-        {step < 3 && <button type="submit" disabled={busy} className={primaryButton}>{step === 2 ? 'Revisar solicitud' : 'Continuar'}</button>}
+      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-4">
+        {step > 0 && (
+          <button type="button" disabled={busy || calculation.isPending}
+            className={secondaryButton + ' me-auto inline-flex items-center gap-2'} onClick={() => changeStep(step - 1)}>
+            <ArrowLeft aria-hidden="true" size={16} /> Atrás
+          </button>
+        )}
+        {step < 3 && (
+          <button type="submit" disabled={busy} className={primaryButton}>
+            {step === 2 ? 'Revisar solicitud' : 'Continuar'} <ArrowRight aria-hidden="true" size={16} />
+          </button>
+        )}
         {step === 3 && request && (
           <>
-            <button type="submit" aria-disabled={calculation.isPending} className={primaryButton + ' aria-disabled:opacity-60'}>
-              {calculation.isPending ? 'Calculando…' : 'Calcular haber inicial'}
+            <button type="button" className={secondaryButton + ' inline-flex items-center gap-2'} onClick={() => downloadRequest(request)}>
+              <Download aria-hidden="true" size={16} /> Descargar solicitud JSON
             </button>
-            <button type="button" className={secondaryButton} onClick={() => downloadRequest(request)}>
-              Descargar solicitud JSON
+            <button type="submit" aria-disabled={calculation.isPending} className={primaryButton + ' aria-disabled:opacity-60'}>
+              {calculation.isPending ? 'Calculando…' : 'Calcular haber inicial'} <ArrowRight aria-hidden="true" size={16} />
             </button>
           </>
         )}

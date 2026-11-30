@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { ExternalLink, Landmark } from 'lucide-react'
 import { apiEnv, getLatestPublishedAmounts } from '../../api/client'
 import type { components } from '../../api/schema'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
@@ -22,8 +23,11 @@ export function PublishedAmounts() {
   })
 
   return (
-    <section className="grid min-w-0 gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-6">
-      <h2 className="m-0 text-lg font-semibold text-slate-900">Montos publicados</h2>
+    <section aria-labelledby="published-amounts-heading" className="surface grid min-w-0 gap-4 p-4 sm:p-5">
+      <div className="flex items-center gap-3">
+        <span className="surface-icon"><Landmark aria-hidden="true" size={19} strokeWidth={1.65} /></span>
+        <h2 id="published-amounts-heading" className="surface-heading m-0">Montos publicados</h2>
+      </div>
       {isPending && (
         <progress aria-label="Consultando los montos publicados" className="w-full accent-teal-800" />
       )}
@@ -48,42 +52,46 @@ export function PublishedAmounts() {
       )}
       {data && (
         <>
-          <table className="w-full border-collapse text-sm">
+          <table className="w-full table-fixed border-collapse text-sm">
             <caption className="pb-3 text-start font-medium text-slate-700">
               Período <time dateTime={data.periodo}>{formatPeriodo(data.periodo)}</time>
             </caption>
             <thead className="border-b border-slate-300 text-slate-700">
               <tr>
-                <th scope="col" className="pb-2 text-start">Concepto</th>
-                <th scope="col" className="pb-2 text-end">Valor</th>
+                <th scope="col" className="pb-2 text-start font-semibold">Concepto</th>
+                <th scope="col" className="w-[43%] pb-2 text-end font-semibold">Valor</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
               {amountRows.map(([key, label]) => (
                 <tr key={key}>
                   <th scope="row" className="py-2 pe-2 text-start font-medium">{label}</th>
-                  <td className="py-2 text-end whitespace-nowrap">
+                  <td className="py-2 text-end">
                     <MoneyDisplay amount={data[key]} />
                   </td>
                 </tr>
               ))}
               <tr>
                 <th scope="row" className="py-2 pe-2 text-start font-medium">Movilidad</th>
-                <td className="py-2 text-end tabular-amount whitespace-nowrap">
+                <td className="py-2 text-end tabular-amount">
                   {data.movilidad.replace('.', ',')} %
                 </td>
               </tr>
             </tbody>
           </table>
-          <p className="m-0 text-sm text-slate-700">
-            IPC de referencia <time dateTime={data.ipc_referencia}>{formatPeriodo(data.ipc_referencia)}</time>.
-          </p>
-          <p className="m-0 text-sm text-slate-700">
-            {data.fuente_url?.startsWith('https://') ? (
-              <a className="font-medium text-teal-900 underline" href={data.fuente_url}>{data.norma}</a>
-            ) : data.norma}
-            {' · '}{data.fuente}
-          </p>
+          <div className="grid gap-1.5 rounded-lg bg-slate-50 p-3 text-xs text-slate-700">
+            <p className="m-0">
+              IPC de referencia <time dateTime={data.ipc_referencia}>{formatPeriodo(data.ipc_referencia)}</time>.
+            </p>
+            <p className="m-0">
+              {data.fuente_url?.startsWith('https://') ? (
+                <a className="inline-flex items-center gap-1.5 font-semibold text-teal-900 underline" href={data.fuente_url}>
+                  {data.norma} <ExternalLink aria-hidden="true" size={13} className="shrink-0" />
+                </a>
+              ) : data.norma}
+              {' · '}{data.fuente}
+            </p>
+          </div>
         </>
       )}
     </section>

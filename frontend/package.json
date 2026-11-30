@@ -16,7 +16,6 @@
     "mock:api": "npx --yes @stoplight/prism-cli@5 mock ../contracts/openapi.yaml --port 4010 --cors"
   },
   "dependencies": {
-    "@oddbird/popover-polyfill": "^0.6.0",
     "@tanstack/react-query": "^5.66.0",
     "lucide-react": "^0.475.0",
     "openapi-fetch": "^0.13.4",
