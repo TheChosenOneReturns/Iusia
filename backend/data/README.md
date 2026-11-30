@@ -36,5 +36,5 @@ Los montos van con punto decimal y dos decimales, sin separador de miles.
 
 ## Pendiente
 
-- Movilidad de julio 2024: la Res. ANSES 320/2024 no la menciona en su articulado. Esa fila queda sin movilidad hasta citar la norma que la fija.
-- Coeficientes de actualización de remuneraciones (disposiciones de la SSSS) y series históricas de índices: se suman cuando las necesite el motor (T-04 y T-05).
+- Coeficientes de actualización de remuneraciones (disposiciones de la SSSS) y bases imponibles anteriores a 2024-07: sin ellos el haber inicial solo funciona en modo simulación.
+- Series de índices (IPC, RIPTE, salarios, ISBIC, tasa pasiva del BCRA) para `/v1/indices` y la liquidación de sentencias.

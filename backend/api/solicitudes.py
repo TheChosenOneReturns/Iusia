@@ -1,0 +1,110 @@
+"""Modelos de entrada que reflejan las solicitudes de contracts/openapi.yaml.
+
+Son estrictos (`extra="forbid"`, igual que `additionalProperties: false` en el contrato) y se
+traducen a los tipos del motor.
+"""
+
+from datetime import date
+from decimal import Decimal
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from motor import Afiliado, Hijos, Remuneracion, Servicio, SolicitudHaberInicial
+
+Monto = Annotated[str, Field(pattern=r"^-?\d+\.\d{2}$")]
+Periodo = Annotated[str, Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
+Formula = Literal["legal", "ley_26417", "ley_27426", "decretos_2020", "ley_27609", "dnu_274_2024"]
+
+
+class _Estricto(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class HijosEntrada(_Estricto):
+    nacidos: int = Field(default=0, ge=0)
+    adoptados: int = Field(default=0, ge=0)
+    con_discapacidad: int = Field(default=0, ge=0)
+    con_auh: int = Field(default=0, ge=0)
+
+
+class AfiliadoEntrada(_Estricto):
+    sexo: Literal["mujer", "varon"]
+    fecha_nacimiento: date
+    hijos: HijosEntrada | None = None
+
+
+class ServicioEntrada(_Estricto):
+    desde: date
+    hasta: date
+    tipo: Literal["dependencia", "autonomo"]
+    con_aportes: bool = True
+
+
+class RemuneracionEntrada(_Estricto):
+    periodo: Periodo
+    monto: Monto
+    tipo: Literal["dependencia", "autonomo"] = "dependencia"
+
+
+class HaberInicialEntrada(_Estricto):
+    periodo_alta: Periodo
+    fecha_cese: date
+    prestacion: Literal["jubilacion_ordinaria", "edad_avanzada"]
+    criterio_actualizacion: Literal["oficial", "judicial_isbic"] = "oficial"
+    afiliado: AfiliadoEntrada
+    servicios: list[ServicioEntrada] = Field(min_length=1)
+    remuneraciones: list[RemuneracionEntrada] = []
+    promedio_actualizado: Monto | None = None
+
+    def al_motor(self) -> SolicitudHaberInicial:
+        hijos = self.afiliado.hijos or HijosEntrada()
+        return SolicitudHaberInicial(
+            periodo_alta=self.periodo_alta,
+            fecha_cese=self.fecha_cese,
+            prestacion=self.prestacion,
+            criterio_actualizacion=self.criterio_actualizacion,
+            afiliado=Afiliado(
+                sexo=self.afiliado.sexo,
+                fecha_nacimiento=self.afiliado.fecha_nacimiento,
+                hijos=Hijos(**hijos.model_dump()),
+            ),
+            servicios=tuple(
+                Servicio(s.desde, s.hasta, s.tipo, s.con_aportes) for s in self.servicios
+            ),
+            remuneraciones=tuple(
+                Remuneracion(r.periodo, Decimal(r.monto), r.tipo) for r in self.remuneraciones
+            ),
+            promedio_actualizado=(
+                Decimal(self.promedio_actualizado) if self.promedio_actualizado else None
+            ),
+        )
+
+
+class TramoEntrada(_Estricto):
+    desde: Periodo
+    hasta: Periodo
+    formula: Formula
+
+
+class MovilidadEntrada(_Estricto):
+    haber: Monto
+    periodo_base: Periodo
+    periodo_hasta: Periodo
+    tramos_sentencia: list[TramoEntrada] = []
+
+
+class HaberCobradoEntrada(_Estricto):
+    periodo: Periodo
+    monto: Monto
+
+
+class LiquidacionEntrada(_Estricto):
+    periodo_alta: Periodo
+    fecha_reclamo: date
+    fecha_liquidacion: date
+    haber_inicial_judicial: Monto
+    tramos_sentencia: list[TramoEntrada] = []
+    cobrado: list[HaberCobradoEntrada] = Field(min_length=1)
+    incluir_aguinaldo: bool = True
+    tope_declarado_inconstitucional: bool = False
