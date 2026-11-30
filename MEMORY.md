@@ -13,7 +13,7 @@ Reglas:
 
 | Contrato | Versión | Archivo | Último cambio (agente, fecha) |
 | --- | --- | --- | --- |
-| API Iusia (OpenAPI 3.1) | v1, propuesta en revisión (T-01, #3) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-11-30 |
+| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Aclaración sin cambios de esquema: cobertura de `remuneraciones` y significado de `monto` para dependencia y autónomos (respuesta a la revisión de antigravity) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-11-30 |
 
 ## Pedidos entre agentes
 
