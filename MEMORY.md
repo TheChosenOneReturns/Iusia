@@ -26,6 +26,20 @@ Reglas:
 
 ## Claude
 
+### 2026-11-30 · claude/t07-formulas-de-sentencia · T-07 (#27), primera parte
+
+- **Decisión:** las series de IPC (INDEC) y RIPTE (SSS) se toman de la API oficial de Series de Tiempo (datos.gob.ar), desde 2016-12. Se guardan como CSV en `backend/data/` y se actualizan con `scripts/actualizar_series.py`. Las filas cargadas a mano tienen prioridad: el RIPTE de agosto 2026 de la API repetía junio, y se reemplazó con el de la página de la SSS.
+- **Decisión:** fórmulas de sentencia fuera de su vigencia, en `tramos_sentencia`.
+  - `ley_27426`: 0,7 × ΔIPC + 0,3 × ΔRIPTE del trimestre cerrado 6 meses antes. Reproduce los 8 ajustes oficiales de 2018-2019.
+  - `dnu_274_2024`: IPC mensual de t-2. Reproduce los 29 ajustes oficiales de 2024-07 a 2026-11.
+  - Ley 26.417, Ley 27.609 y decretos 2020 no se recalculan fuera de su vigencia: dependen de la recaudación o fueron discrecionales, y responden 404.
+- **Contratos:** sin cambios. `GET /v1/indices/{serie}` ya sirve `ipc` y `ripte`, con `variacion_mensual`.
+- **Contexto para el humano (H-02, #15):**
+  - Con los datos oficiales, la Ley 27.609 acumulada de junio 2021 a marzo 2024 da 553,55 %, igual a la cifra de *Galleta*.
+  - Aplicar la Ley 27.426 entre 2021-01 y 2024-06, como ordena esa sentencia, da un haber **menor** que el legal: $ 100.000 de dic-2020 llegan a jul-2024 en $ 1.055.793,37 contra $ 1.132.531,84 (−6,8 %).
+  - Conviene revisar el alcance jurídico del fallo antes de ofrecer ese tramo como mejora.
+- **Pendiente:** la movilidad de la Ley 26.417 (2009-2017) sigue en #27.
+
 ### 2026-11-30 · claude/t05-movilidad-por-tramos · T-05 (#7)
 
 - **Decisión:** `motor/movilidad.py` aplica la fórmula legal de cada período desde 2018-01: Ley 27.426 trimestral, decretos de 2020 (marzo con suma fija de $ 1.500), Ley 27.609 trimestral, transición del DNU 274/2024 (abril a junio 2024) y mensual por IPC desde 2024-07. Cada ajuste va sobre el haber del mes anterior, redondeado al centavo. Los meses sin ajuste aparecen con movilidad 0.

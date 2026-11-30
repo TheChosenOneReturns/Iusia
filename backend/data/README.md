@@ -49,8 +49,21 @@ Una fila por mes con ajuste, de marzo 2018 a junio 2024 (28 ajustes). Desde juli
 
 Los meses sin fila dentro de cada régimen no tienen ajuste (los regímenes de 2018 a 2024 eran trimestrales). Los tests verifican que el haber mínimo de cada ancla, encadenado con estos porcentajes, da el ancla siguiente al centavo, y que el mínimo de marzo 2018 llega al mínimo oficial de noviembre 2026.
 
+## `ipc_nacional.csv` y `ripte.csv`
+
+Series mensuales desde diciembre 2016, con columnas `periodo`, `valor` y `fuente`.
+
+| Serie | Fuente | Unidad |
+| --- | --- | --- |
+| IPC nivel general nacional | INDEC, serie `148.3_INIVELNAL_DICI_M_26` de [Series de Tiempo](https://apis.datos.gob.ar/series/api/series/?ids=148.3_INIVELNAL_DICI_M_26&format=csv) | Índice dic-2016 = 100 |
+| RIPTE | Secretaría de Seguridad Social, serie `158.1_REPTE_0_0_5` de Series de Tiempo, más filas tomadas de la [página oficial del RIPTE](https://www.argentina.gob.ar/trabajo/seguridadsocial/ripte) | Pesos |
+
+- Se actualizan con `python scripts/actualizar_series.py` (desde `backend/`). Las filas cargadas a mano, con fuente que no empieza con `datos.gob.ar`, tienen prioridad sobre la API.
+- **RIPTE de agosto 2026:** datos.gob.ar repetía el valor de junio. Agosto y septiembre 2026 se toman de la página de la SSS, que coincide al centavo con la API de enero 2025 a julio 2026.
+- **Validación:** con estas series, la fórmula de la Ley 27.426 reproduce los 8 ajustes oficiales de 2018-2019 y la del DNU 274/2024 reproduce los 29 de julio 2024 a noviembre 2026. Además, la Ley 27.609 acumulada de junio 2021 a marzo 2024 da 553,55 %, la misma cifra que cita la sentencia *Galleta*.
+
 ## Pendiente
 
 - Coeficientes de actualización de remuneraciones (disposiciones de la SSSS) y bases imponibles anteriores a 2024-07: sin ellos el haber inicial solo funciona en modo simulación.
-- Movilidad de la Ley 26.417 (marzo 2009 a septiembre 2017).
-- Series de índices (IPC, RIPTE, salarios, ISBIC, tasa pasiva del BCRA) para `/v1/indices`, para recalcular fórmulas fuera de su vigencia (sentencias como Galleta) y para la liquidación de sentencias.
+- Movilidad de la Ley 26.417 (marzo 2009 a septiembre 2017), en T-07 (#27).
+- Índice de salarios del INDEC, ISBIC y tasa pasiva del BCRA (para la liquidación de sentencias).

@@ -3,9 +3,21 @@ from decimal import Decimal
 import pytest
 
 from motor import DatosFaltantes, ErrorDeSolicitud
-from motor.movilidad import Tramo, calcular_movilidad, formula_legal
+from motor.movilidad import (
+    Tramo,
+    calcular_movilidad,
+    formula_legal,
+    ipc_mensual_recalculado,
+    ley_27426_recalculada,
+)
 from tablas import cargar_montos
+from tablas.indices import cargar_series
 from tablas.movilidad import cargar_movilidad_historica
+
+
+@pytest.fixture(scope="module")
+def series():
+    return cargar_series()
 
 
 @pytest.fixture(scope="module")
@@ -85,11 +97,59 @@ def test_un_tramo_con_la_formula_legal_no_cambia_el_resultado(montos, historica)
     assert con_tramo.haber_final == sin_tramo.haber_final
 
 
-def test_formula_fuera_de_su_vigencia_pide_las_series_de_ipc_y_ripte(montos, historica):
+def test_ley_27426_recalculada_reproduce_la_movilidad_oficial_2018_2019(historica, series):
+    for ajuste in historica:
+        if ajuste.formula == "ley_27426":
+            assert ley_27426_recalculada(ajuste.periodo, series) == ajuste.movilidad, ajuste.periodo
+
+
+def test_ipc_mensual_recalculado_reproduce_la_movilidad_oficial_desde_2024_07(montos, series):
+    for fila in montos:
+        if fila.movilidad is not None:
+            assert ipc_mensual_recalculado(fila.periodo, series) == fila.movilidad, fila.periodo
+
+
+def test_galleta_aplica_la_ley_27426_entre_2021_y_2024(montos, historica, series):
     galleta = (Tramo("2021-01", "2024-06", "ley_27426"),)
 
-    with pytest.raises(DatosFaltantes, match="IPC y RIPTE"):
-        mover("50000.00", "2020-12", "2024-06", montos, historica, galleta)
+    con_sentencia = calcular_movilidad(
+        Decimal("50000.00"), "2020-12", "2024-07", montos, historica, galleta, series
+    )
+    legal = calcular_movilidad(Decimal("50000.00"), "2020-12", "2024-07", montos, historica)
+
+    ajustes = [m for m in con_sentencia.meses if m.movilidad]
+    assert [m.periodo for m in ajustes][:2] == ["2021-03", "2021-06"]
+    assert all(m.formula == "ley_27426" for m in ajustes if m.periodo <= "2024-06")
+    assert con_sentencia.meses[-1].formula == "dnu_274_2024"  # empalme en julio 2024
+    assert "0,7 × IPC + 0,3 × RIPTE de 2020-06 a 2020-09" in ajustes[0].norma
+    assert con_sentencia.haber_final != legal.haber_final
+
+
+def test_formulas_que_dependen_de_la_recaudacion_no_se_recalculan(montos, historica, series):
+    with pytest.raises(DatosFaltantes, match="recaudación"):
+        calcular_movilidad(
+            Decimal("10000.00"),
+            "2018-12",
+            "2019-03",
+            montos,
+            historica,
+            (Tramo("2019-01", "2019-03", "ley_27609"),),
+            series,
+        )
+
+
+def test_sin_ipc_para_el_periodo_faltan_datos(montos, historica, series):
+    # Junio 2027 necesita el IPC de diciembre 2026, que todavía no se publicó.
+    with pytest.raises(DatosFaltantes, match="ipc"):
+        calcular_movilidad(
+            Decimal("10000.00"),
+            "2026-11",
+            "2027-06",
+            montos,
+            historica,
+            (Tramo("2026-12", "2027-06", "ley_27426"),),
+            series,
+        )
 
 
 def test_tramos_superpuestos(montos, historica):

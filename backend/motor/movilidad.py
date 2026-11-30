@@ -11,20 +11,31 @@
 Cada ajuste se aplica sobre el haber del mes anterior y se redondea al centavo, igual que ANSES:
 la cadena reproduce los haberes mínimos oficiales de marzo 2018 a noviembre 2026.
 
-Una sentencia puede reemplazar la fórmula en tramos. Por ahora solo se aceptan fórmulas que
-tengan valores oficiales en esos meses; recalcular una fórmula fuera de su vigencia (por ejemplo
-la Ley 27.426 entre 2021 y 2024, como en Galleta) necesita las series de IPC y RIPTE.
+Una sentencia puede reemplazar la fórmula en tramos. Dentro de su vigencia, cada fórmula usa los
+valores oficiales. Fuera de su vigencia se recalcula con las series de IPC y RIPTE:
+
+- Ley 27.426 (como en Galleta, 2021-2024): 0,7 × variación del IPC + 0,3 × variación del RIPTE del
+  trimestre cerrado seis meses antes, en marzo, junio, septiembre y diciembre.
+- DNU 274/2024 (IPC mensual): variación del IPC del mes t-2.
+
+Las dos fórmulas reproducen al centavo la movilidad oficial donde rigieron (2018-2019 y desde
+2024-07). La Ley 26.417, la Ley 27.609 y los decretos de 2020 no se pueden recalcular fuera de su
+vigencia: dependen de la recaudación de ANSES o fueron decisiones discrecionales.
 """
 
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from motor import formato
 from motor.actualizacion import DatosFaltantes
 from motor.tipos import ErrorDeSolicitud, texto_monto
-from tablas import TablaMontos
+from tablas import SinDatos, TablaMontos
+from tablas.indices import Serie, cargar_series
 from tablas.movilidad import TablaMovilidadHistorica, cargar_movilidad_historica
 from tablas.periodos import sumar_meses
+
+FUENTE_SERIES = "IPC (INDEC) y RIPTE (SSS), vía datos.gob.ar"
+MESES_TRIMESTRALES = {"03", "06", "09", "12"}
 
 MESES = (
     "enero",
@@ -144,15 +155,16 @@ def _formula_del_mes(periodo: str, tramos: tuple[Tramo, ...]) -> str:
 
 
 def _ajuste(
-    periodo: str, formula: str, montos: TablaMontos, historica: TablaMovilidadHistorica
+    periodo: str,
+    formula: str,
+    montos: TablaMontos,
+    historica: TablaMovilidadHistorica,
+    series: dict[str, Serie],
 ) -> tuple[Decimal, Decimal, str, str]:
-    """(movilidad %, suma fija, norma, fuente) oficiales del mes para la fórmula indicada."""
+    """(movilidad %, suma fija, norma, fuente) del mes: oficiales o recalculados por sentencia."""
     legal = formula_legal(periodo)
     if formula != legal:
-        raise DatosFaltantes(
-            f"Aplicar {formula} en {periodo}, fuera de su vigencia, requiere recalcular la fórmula "
-            "con las series de IPC y RIPTE, que todavía no están cargadas."
-        )
+        return _ajuste_recalculado(periodo, formula, series)
     if periodo >= INICIO_DNU_274:
         fila = montos.de(periodo)
         if fila.movilidad is None:
@@ -176,6 +188,60 @@ def _ajuste(
     return ajuste.movilidad, ajuste.suma_fija, norma, "Boletín Oficial"
 
 
+def _porcentaje(fraccion: Decimal) -> Decimal:
+    """Movilidad en puntos porcentuales con dos decimales, como la publican las resoluciones."""
+    return (fraccion * 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def ley_27426_recalculada(periodo: str, series: dict[str, Serie]) -> Decimal:
+    """Ley 27.426, anexo: 0,7 × ΔIPC + 0,3 × ΔRIPTE del trimestre que cerró seis meses antes."""
+    fin, inicio = sumar_meses(periodo, -6), sumar_meses(periodo, -9)
+    return _porcentaje(
+        Decimal("0.7") * series["ipc"].variacion(inicio, fin)
+        + Decimal("0.3") * series["ripte"].variacion(inicio, fin)
+    )
+
+
+def ipc_mensual_recalculado(periodo: str, series: dict[str, Serie]) -> Decimal:
+    """DNU 274/2024, anexo: variación mensual del IPC del mes t-2."""
+    return _porcentaje(series["ipc"].variacion(sumar_meses(periodo, -3), sumar_meses(periodo, -2)))
+
+
+def _ajuste_recalculado(
+    periodo: str, formula: str, series: dict[str, Serie]
+) -> tuple[Decimal, Decimal, str, str]:
+    try:
+        if formula == "ley_27426":
+            if periodo[5:] not in MESES_TRIMESTRALES:
+                return (
+                    Decimal(0),
+                    Decimal(0),
+                    "Ley 27.426 por sentencia: sin ajuste en este mes",
+                    "Sin ajuste",
+                )
+            inicio, fin = sumar_meses(periodo, -9), sumar_meses(periodo, -6)
+            return (
+                ley_27426_recalculada(periodo, series),
+                Decimal(0),
+                f"Ley 27.426 por sentencia: 0,7 × IPC + 0,3 × RIPTE de {inicio} a {fin}",
+                FUENTE_SERIES,
+            )
+        if formula == "dnu_274_2024":
+            referencia = sumar_meses(periodo, -2)
+            return (
+                ipc_mensual_recalculado(periodo, series),
+                Decimal(0),
+                f"IPC mensual por sentencia (criterio DNU 274/2024): IPC de {referencia}",
+                FUENTE_SERIES,
+            )
+    except SinDatos as falta:
+        raise DatosFaltantes(str(falta)) from None
+    raise DatosFaltantes(
+        f"{LEYES[formula]} no se puede recalcular fuera de su vigencia ({periodo}): depende de la "
+        "recaudación de ANSES o de decisiones discrecionales. Usá ley_27426 o dnu_274_2024."
+    )
+
+
 def calcular_movilidad(
     haber: Decimal,
     periodo_base: str,
@@ -183,6 +249,7 @@ def calcular_movilidad(
     montos: TablaMontos,
     historica: TablaMovilidadHistorica | None = None,
     tramos_sentencia: tuple[Tramo, ...] = (),
+    series: dict[str, Serie] | None = None,
 ) -> ResultadoMovilidad:
     """Reajusta `haber`, vigente en `periodo_base`, mes a mes hasta `periodo_hasta`."""
     if periodo_hasta < periodo_base:
@@ -191,6 +258,7 @@ def calcular_movilidad(
         )
     _validar_tramos(tramos_sentencia)
     historica = historica or cargar_movilidad_historica()
+    series = series or cargar_series()
 
     actual = haber
     meses = []
@@ -198,7 +266,7 @@ def calcular_movilidad(
     while periodo < periodo_hasta:
         periodo = sumar_meses(periodo, 1)
         formula = _formula_del_mes(periodo, tramos_sentencia)
-        movilidad, suma_fija, norma, fuente = _ajuste(periodo, formula, montos, historica)
+        movilidad, suma_fija, norma, fuente = _ajuste(periodo, formula, montos, historica, series)
         # DNU 274/2024, art. 32: la movilidad nunca puede reducir el haber.
         movilidad = max(Decimal(0), movilidad)
         actual = formato.redondear(actual * (1 + movilidad / 100) + suma_fija)
