@@ -1,0 +1,361 @@
+"""Primer haber del régimen general (Ley 24.241): PBU + PC + PAP, acotado por los topes.
+
+Ver docs/informe-tecnico-haber-jubilatorio.md, secciones 3, 4 y 6.
+"""
+
+from dataclasses import dataclass
+from decimal import Decimal
+
+from motor import formato
+from motor.actualizacion import (
+    FuenteDeActualizacion,
+    SinCoeficientesCargados,
+    promedio_autonomo,
+    promedio_dependencia,
+)
+from motor.servicios import (
+    FECHA_CORTE_PC,
+    Computo,
+    computar,
+    edad_cumplida,
+    servicios_en_los_ultimos_anios,
+)
+from motor.tipos import (
+    ErrorDeSolicitud,
+    Paso,
+    Requisito,
+    ResultadoHaberInicial,
+    SolicitudHaberInicial,
+    TipoServicio,
+)
+from tablas import MontosMensuales
+
+TASA_POR_ANIO = Decimal("0.015")
+TOPE_ANIOS = 35
+TOPE_PC_EN_HABERES_MINIMOS_POR_ANIO = Decimal("0.208")
+"""Haber máximo de la PC por año de servicios con aportes (Res. SSS 3/2021, ap. 8)."""
+PROPORCION_PBU_EDAD_AVANZADA = Decimal("0.70")
+
+EDAD_JUBILACION = {"mujer": 60, "varon": 65}
+EDAD_AVANZADA = 70
+ANIOS_SERVICIO = 30
+ANIOS_SERVICIO_EDAD_AVANZADA = 10
+ANIOS_RECIENTES_EDAD_AVANZADA = 5
+VENTANA_EDAD_AVANZADA = 8
+
+FUENTE_BO = "Boletín Oficial"
+AVISO_SIMULACION = (
+    "Modo simulación: el promedio de remuneraciones fue informado por el usuario "
+    "y no se recalculó desde la historia laboral."
+)
+AVISO_TOPE_ANIOS = (
+    "Hay más de 35 años con aportes: se computan los 35 más favorables, descartando primero "
+    "los de menor promedio y, entre iguales, los anteriores al corte."
+)
+AVISO_REQUISITOS = "No se cumplen todos los requisitos: el haber se informa solo como referencia."
+
+
+@dataclass(frozen=True)
+class _Promedios:
+    por_tipo: dict[TipoServicio, Decimal]
+    pasos: tuple[Paso, ...]
+    advertencias: tuple[str, ...]
+
+    @property
+    def general(self) -> Decimal:
+        """Promedio que se informa: el de dependencia si existe, si no el de autónomos."""
+        return self.por_tipo.get("dependencia", self.por_tipo.get("autonomo", Decimal(0)))
+
+
+def _requisitos(s: SolicitudHaberInicial, computo: Computo) -> list[Requisito]:
+    edad = edad_cumplida(s.afiliado.fecha_nacimiento, s.fecha_cese)
+    genero = "varón" if s.afiliado.sexo == "varon" else "mujer"
+    anios = computo.anios_con_aportes
+
+    if s.prestacion == "edad_avanzada":
+        recientes = servicios_en_los_ultimos_anios(s.servicios, s.fecha_cese, VENTANA_EDAD_AVANZADA)
+        return [
+            Requisito(
+                "Edad",
+                edad >= EDAD_AVANZADA,
+                f"{edad} años al cese; se exigen {EDAD_AVANZADA} (edad avanzada).",
+            ),
+            Requisito(
+                "Servicios con aportes",
+                anios >= ANIOS_SERVICIO_EDAD_AVANZADA,
+                f"{anios} años; se exigen {ANIOS_SERVICIO_EDAD_AVANZADA}.",
+            ),
+            Requisito(
+                "Aportes recientes",
+                recientes >= ANIOS_RECIENTES_EDAD_AVANZADA,
+                f"{recientes} años con aportes en los {VENTANA_EDAD_AVANZADA} años previos al "
+                f"cese; se exigen {ANIOS_RECIENTES_EDAD_AVANZADA}.",
+            ),
+        ]
+
+    edad_exigida = EDAD_JUBILACION[s.afiliado.sexo]
+    faltan = max(0, ANIOS_SERVICIO - anios)
+
+    hijos = s.afiliado.hijos
+    anios_por_hijos = 0
+    if s.afiliado.sexo == "mujer":
+        # Decreto 475/2021: 1 año por hijo, 2 por adopción, +1 por discapacidad, +2 por AUH.
+        anios_por_hijos = (
+            hijos.nacidos + 2 * hijos.adoptados + hijos.con_discapacidad + 2 * hijos.con_auh
+        )
+    usados_por_hijos = min(anios_por_hijos, faltan)
+    faltan -= usados_por_hijos
+
+    # Ley 24.241 art. 19: 2 años de edad excedente compensan 1 año de servicio faltante.
+    compensacion = min(max(0, edad - edad_exigida) // 2, faltan)
+    faltan -= compensacion
+
+    partes = [f"{anios} años"]
+    if usados_por_hijos:
+        partes.append(f"{usados_por_hijos} por hijos")
+    if compensacion:
+        partes.append(f"{compensacion} por exceso de edad")
+    return [
+        Requisito(
+            "Edad",
+            edad >= edad_exigida,
+            f"{edad} años al cese; se exigen {edad_exigida} ({genero}).",
+        ),
+        Requisito(
+            "Servicios con aportes",
+            faltan == 0,
+            f"{' + '.join(partes)}; se exigen {ANIOS_SERVICIO}.",
+        ),
+    ]
+
+
+def _promedios(
+    s: SolicitudHaberInicial, computo: Computo, fuente: FuenteDeActualizacion
+) -> _Promedios:
+    tipos = {t for t, a in computo.pc.items() if a} | {t for t, a in computo.pap.items() if a}
+    if s.promedio_actualizado is not None:
+        paso = Paso(
+            paso="Promedio de remuneraciones actualizado",
+            valor=str(formato.redondear(s.promedio_actualizado)),
+            unidad="pesos",
+            formula="Informado por el usuario (modo simulación)",
+            norma="Ley 24.241 art. 24 inc. a)",
+            fuente="Dato de entrada",
+        )
+        por_tipo = {t: s.promedio_actualizado for t in tipos or {"dependencia"}}
+        return _Promedios(por_tipo, (paso,), (AVISO_SIMULACION,))
+
+    por_tipo: dict[TipoServicio, Decimal] = {}
+    pasos = []
+    if "dependencia" in tipos:
+        dep = promedio_dependencia(s.remuneraciones, s.fecha_cese, fuente, s.criterio_actualizacion)
+        por_tipo["dependencia"] = dep.valor
+        pasos.append(
+            Paso(
+                paso="Promedio de remuneraciones actualizado",
+                valor=str(formato.redondear(dep.valor)),
+                unidad="pesos",
+                formula=(
+                    f"Promedio de {dep.meses} remuneraciones de {dep.desde} a {dep.hasta}, "
+                    "con tope mensual y actualizadas al cese"
+                ),
+                norma="Ley 24.241 art. 24 inc. a) · Res. SSS 3/2021",
+                fuente="Coeficientes de la Subsecretaría de Seguridad Social",
+            )
+        )
+    if "autonomo" in tipos:
+        aut = promedio_autonomo(s.remuneraciones)
+        por_tipo["autonomo"] = aut.valor
+        pasos.append(
+            Paso(
+                paso="Promedio de rentas de referencia (autónomos)",
+                valor=str(formato.redondear(aut.valor)),
+                unidad="pesos",
+                formula=(
+                    f"Promedio de {aut.meses} meses de {aut.desde} a {aut.hasta}, "
+                    "con las categorías a valores del cese"
+                ),
+                norma="Ley 24.241 art. 24 inc. b) · Res. SSS 3/2021 ap. 6",
+                fuente="Dato de entrada",
+            )
+        )
+    if not por_tipo:
+        raise ErrorDeSolicitud("No hay servicios con aportes para calcular el haber.")
+    return _Promedios(por_tipo, tuple(pasos), ())
+
+
+def _aplicar_tope_de_anios(
+    computo: Computo, promedios: dict[TipoServicio, Decimal]
+) -> tuple[dict[TipoServicio, int], dict[TipoServicio, int], bool]:
+    pc, pap = dict(computo.pc), dict(computo.pap)
+    exceso = computo.total - TOPE_ANIOS
+    if exceso <= 0:
+        return pc, pap, False
+    # Se descartan primero los años de menor promedio; entre iguales, los anteriores al corte.
+    orden = sorted(
+        [("pc", t) for t in pc] + [("pap", t) for t in pap],
+        key=lambda b: (promedios.get(b[1], Decimal(0)), b[0] != "pc"),
+    )
+    tramos = {"pc": pc, "pap": pap}
+    for tramo, tipo in orden:
+        quita = min(exceso, tramos[tramo][tipo])
+        tramos[tramo][tipo] -= quita
+        exceso -= quita
+        if exceso == 0:
+            break
+    return pc, pap, True
+
+
+def _componente(
+    anios: dict[TipoServicio, int], promedios: dict[TipoServicio, Decimal]
+) -> tuple[Decimal, str]:
+    terminos = [(a, promedios[t]) for t, a in sorted(anios.items()) if a]
+    valor = formato.redondear(TASA_POR_ANIO * sum(a * p for a, p in terminos))
+    tasa = formato.decimal_coma(TASA_POR_ANIO)
+    if len(terminos) == 1:
+        a, p = terminos[0]
+        formula = f"{tasa} × {a} años × {formato.pesos(p)}"
+    elif terminos:
+        suma = " + ".join(f"{a} años × {formato.pesos(p)}" for a, p in terminos)
+        formula = f"{tasa} × ({suma})"
+    else:
+        formula = "Sin años computables en este tramo"
+    return valor, formula
+
+
+def calcular_haber_inicial(
+    s: SolicitudHaberInicial,
+    montos: MontosMensuales,
+    fuente: FuenteDeActualizacion | None = None,
+    version_datos: str | None = None,
+) -> ResultadoHaberInicial:
+    """Calcula el haber inicial con la trazabilidad de cada paso.
+
+    `montos` son los valores oficiales del período de alta. `fuente` provee coeficientes y
+    bases imponibles históricas; sin ella solo funciona el modo simulación. `version_datos`
+    es el último período de datos cargado (por defecto, el del alta).
+    """
+    if montos.periodo != s.periodo_alta:
+        raise ErrorDeSolicitud(
+            f"Los montos son de {montos.periodo} y el alta es en {s.periodo_alta}."
+        )
+    if not s.servicios:
+        raise ErrorDeSolicitud("La solicitud no tiene servicios.")
+
+    computo = computar(s.servicios)
+    requisitos = _requisitos(s, computo)
+    promedios = _promedios(s, computo, fuente or SinCoeficientesCargados())
+    anios_pc, anios_pap, recortado = _aplicar_tope_de_anios(computo, promedios.por_tipo)
+    total_pc, total_pap = sum(anios_pc.values()), sum(anios_pap.values())
+
+    pc, formula_pc = _componente(anios_pc, promedios.por_tipo)
+    tope_pc = formato.redondear(
+        TOPE_PC_EN_HABERES_MINIMOS_POR_ANIO * montos.haber_minimo * total_pc
+    )
+    norma_pc = "Ley 24.241 art. 24 inc. a)"
+    if pc > tope_pc:
+        formula_pc = (
+            f"mín({formula_pc}; 0,208 × {formato.pesos(montos.haber_minimo)} × {total_pc} años)"
+        )
+        norma_pc += " · Ley 24.241 art. 26 · Res. SSS 3/2021 ap. 8"
+        pc = tope_pc
+    pap, formula_pap = _componente(anios_pap, promedios.por_tipo)
+
+    norma_res = montos.norma.removeprefix("Res. ANSES ")
+    if s.prestacion == "edad_avanzada":
+        pbu = formato.redondear(PROPORCION_PBU_EDAD_AVANZADA * montos.pbu)
+        paso_pbu = Paso(
+            paso="Prestación Básica Universal (PBU) al 70 %",
+            valor=str(pbu),
+            unidad="pesos",
+            formula=f"0,70 × {formato.pesos(montos.pbu)} (edad avanzada, {montos.periodo})",
+            norma=f"Ley 24.241 arts. 20 y 34 bis · Res. ANSES {norma_res} art. 4",
+            fuente=FUENTE_BO,
+            fuente_url=montos.fuente_url,
+        )
+    else:
+        pbu = montos.pbu
+        paso_pbu = Paso(
+            paso="Prestación Básica Universal (PBU)",
+            valor=str(pbu),
+            unidad="pesos",
+            formula=f"Valor fijo mensual vigente en {montos.periodo}",
+            norma=f"Ley 24.241 art. 20 · Res. ANSES {norma_res} art. 4",
+            fuente=FUENTE_BO,
+            fuente_url=montos.fuente_url,
+        )
+
+    sin_topes = pbu + pc + pap
+    haber = min(montos.haber_maximo, max(montos.haber_minimo, sin_topes))
+    if sin_topes < montos.haber_minimo:
+        tope = "minimo"
+    elif sin_topes > montos.haber_maximo:
+        tope = "maximo"
+    else:
+        tope = "ninguno"
+
+    corte = formato.fecha(FECHA_CORTE_PC)
+    formula_anios = (
+        f"{total_pc} años antes del {corte} (PC) + {total_pap} años desde esa fecha (PAP), "
+        f"tope {TOPE_ANIOS}"
+    )
+    trazabilidad = (
+        *promedios.pasos,
+        Paso(
+            paso="Años computados",
+            valor=str(total_pc + total_pap),
+            unidad="anios",
+            formula=formula_anios,
+            norma="Ley 24.241 arts. 24 y 30",
+        ),
+        paso_pbu,
+        Paso("Prestación Compensatoria (PC)", str(pc), "pesos", formula_pc, norma_pc),
+        Paso(
+            "Prestación Adicional por Permanencia (PAP)",
+            str(pap),
+            "pesos",
+            formula_pap,
+            "Ley 24.241 art. 30",
+        ),
+        Paso("Haber sin topes", str(sin_topes), "pesos", "PBU + PC + PAP", "Ley 24.241 art. 17"),
+        Paso(
+            paso="Haber inicial",
+            valor=str(haber),
+            unidad="pesos",
+            formula=(
+                f"mín({formato.pesos(montos.haber_maximo)}; "
+                f"máx({formato.pesos(montos.haber_minimo)}; {formato.pesos(sin_topes)}))"
+            ),
+            norma=(
+                "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · "
+                f"Res. ANSES {norma_res} arts. 1 y 2"
+            ),
+            fuente=FUENTE_BO,
+            fuente_url=montos.fuente_url,
+        ),
+    )
+
+    advertencias = list(promedios.advertencias)
+    if recortado:
+        advertencias.append(AVISO_TOPE_ANIOS)
+    if not all(r.cumple for r in requisitos):
+        advertencias.append(AVISO_REQUISITOS)
+
+    return ResultadoHaberInicial(
+        periodo_alta=s.periodo_alta,
+        haber_inicial=haber,
+        haber_sin_topes=sin_topes,
+        tope_aplicado=tope,
+        pbu=pbu,
+        pc=pc,
+        pap=pap,
+        anios_pc=total_pc,
+        anios_pap=total_pap,
+        promedio_actualizado=formato.redondear(promedios.general),
+        haber_minimo=montos.haber_minimo,
+        haber_maximo=montos.haber_maximo,
+        requisitos=tuple(requisitos),
+        trazabilidad=trazabilidad,
+        advertencias=tuple(advertencias),
+        version_datos=version_datos or montos.periodo,
+    )
