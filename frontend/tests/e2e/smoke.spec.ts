@@ -10,3 +10,26 @@ test('carga la interfaz inicial y permite navegar a Haber inicial', async ({ pag
   await expect(page).toHaveTitle('Haber inicial | Iusia')
   await expect(page.getByText('$ 1.253.182,22')).toBeVisible()
 })
+
+test('muestra los montos, el período y la fuente que devuelve Prism', async ({ page }) => {
+  await page.goto('/caso')
+  const table = page.getByRole('table', { name: 'Período 11/2026' })
+  const minimum = table.getByRole('row', { name: /Haber mínimo/ })
+  await expect(minimum.getByRole('cell', { name: '$ 444.158,46' })).toBeVisible()
+  await expect(table.getByRole('cell', { name: '1,93 %' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Res. ANSES 304/2026' })).toHaveAttribute(
+    'href',
+    'https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto',
+  )
+})
+
+test('permite reintentar cuando los montos no están disponibles', async ({ page }) => {
+  const amountsRoute = '**/v1/montos/2026-11'
+  await page.route(amountsRoute, (route) => route.abort())
+  await page.goto('/caso')
+  await expect(page.getByRole('status')).toContainText('No pudimos leer la respuesta de la API')
+
+  await page.unroute(amountsRoute)
+  await page.getByRole('button', { name: 'Reintentar consulta' }).click()
+  await expect(page.getByRole('table', { name: 'Período 11/2026' })).toBeVisible()
+})

@@ -1,4 +1,4 @@
-import type { TraceStepPreview } from '../../api/schema'
+import type { components } from '../../api/schema'
 import {
   MoneyDisplay,
   StepTraceList,
@@ -10,10 +10,11 @@ import { ExportToolbar } from '../exportacion/ExportToolbar'
  * alta en noviembre 2026) únicamente como maqueta estructural hasta T-11/T-13.
  * Todos los valores son literales provistos: el frontend NO calcula ningún monto.
  */
-const DEMO_TRACE_STEPS: readonly TraceStepPreview[] = [
+const DEMO_TRACE_STEPS: readonly components['schemas']['Paso'][] = [
   {
     paso: 'Prestación Básica Universal (PBU)',
     valor: '203182.22',
+    unidad: 'pesos',
     formula: 'Valor fijo mensual publicado por ANSES para 2026-11',
     norma: 'Ley 24.241 art. 20 · Res. ANSES 304/2026 art. 4',
     fuente: 'Boletín Oficial',
@@ -21,6 +22,7 @@ const DEMO_TRACE_STEPS: readonly TraceStepPreview[] = [
   {
     paso: 'Prestación Compensatoria (PC)',
     valor: '300000.00',
+    unidad: 'pesos',
     formula: '1,5 % × 10 años pre-07/1994 × promedio actualizado ($ 2.000.000,00)',
     norma: 'Ley 24.241 art. 24 inc. a)',
     fuente: 'SSSS / RIPTE',
@@ -28,6 +30,7 @@ const DEMO_TRACE_STEPS: readonly TraceStepPreview[] = [
   {
     paso: 'Prestación Adicional por Permanencia (PAP)',
     valor: '750000.00',
+    unidad: 'pesos',
     formula: '1,5 % × 25 años post-07/1994 × promedio actualizado ($ 2.000.000,00)',
     norma: 'Ley 24.241 art. 30 · Ley 26.425 art. 16',
     fuente: 'InfoLEG',

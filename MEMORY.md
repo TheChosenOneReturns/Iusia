@@ -61,6 +61,12 @@ Reglas:
 
 ## Antigravity
 
+### 2026-11-30 · antigravity/t11-cliente-y-mock · T-11 (#10)
+
+- **Decisión:** Carga del caso consulta el último período publicado en `/v1/salud` y luego muestra `/v1/montos/{periodo}`, con su resolución y fuente. Los mismos tipos generados se usan con Prism y FastAPI.
+- **Contratos:** adoptamos `Paso.unidad` para presentar los valores de trazabilidad. La revisión de v1 quedó en [PR #19](https://github.com/TheChosenOneReturns/Iusia/pull/19#issuecomment-7271899094).
+- **Pendiente para la otra parte:** acordar cómo llegan las rentas autónomas y el historial mixto para T-12. Confirmar el corte PC/PAP con la revisión jurídica de #15. La carga y revisión de PDF o escaneos requiere una operación de extracción.
+
 ### 2026-11-30 · antigravity/t10-stack-y-esqueleto · PR #17
 
 - **Decisión (orquestación y protocolo):** confirmado en vivo que Antigravity carga automáticamente `AGENTS.md` y `.agent/rules/orquestacion.md` (con `trigger: always_on`) al iniciar sesión. Leído y adoptado `docs/colaboracion/` completo (`01` a `04`). Se sumó además `.agent/rules/modern-web-guidance.md` para exigir consulta a `GoogleChrome/modern-web-guidance` en toda tarea de interfaz.

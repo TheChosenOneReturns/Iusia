@@ -1,20 +1,35 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
 import { AppRoutes } from '../../src/App'
+import publishedAmounts from '../../../contracts/ejemplos/montos-2026-11.json'
+
+vi.mock('../../src/api/client', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../src/api/client')>(),
+  getLatestPublishedAmounts: vi.fn(async () => publishedAmounts.value),
+}))
+
+function renderRoutes(path: string) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[path]}>
+        <AppRoutes />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
 
 describe('AppShell y navegación principal', () => {
-  it('renderiza landmarks accesibles, skip-link y redirige a /caso con aria-current="page"', () => {
-    render(
-      <MemoryRouter initialEntries={['/']}>
-        <AppRoutes />
-      </MemoryRouter>,
-    )
+  it('renderiza landmarks accesibles, skip-link y redirige a /caso con aria-current="page"', async () => {
+    renderRoutes('/')
 
     expect(
       screen.getByRole('link', { name: /saltar al contenido principal/i }),
     ).toBeInTheDocument()
+    expect(await screen.findByRole('table', { name: 'Período 11/2026' })).toBeInTheDocument()
 
     const nav = screen.getByRole('navigation', { name: 'Principal' })
     expect(nav).toBeInTheDocument()
@@ -33,11 +48,7 @@ describe('AppShell y navegación principal', () => {
   it('navega a Haber inicial, actualiza document.title y muestra pasos trazables sin recalcular', async () => {
     const user = userEvent.setup()
 
-    render(
-      <MemoryRouter initialEntries={['/caso']}>
-        <AppRoutes />
-      </MemoryRouter>,
-    )
+    renderRoutes('/caso')
 
     await user.click(screen.getByRole('link', { name: 'Haber inicial' }))
 
