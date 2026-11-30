@@ -10,7 +10,8 @@ Motor de cálculo previsional y API. Implementa la lógica de [`docs/informe-tec
 | --- | --- |
 | `api/` | Capa HTTP: rutas, CORS y traducción de errores al esquema `Error` del contrato |
 | `motor/` | Librería de cálculo pura, sin HTTP (T-04 y T-05) |
-| `data/` | Tablas fechadas en CSV con norma y fuente (T-03) |
+| `data/` | Tablas fechadas en CSV con norma y fuente; ver `data/README.md` |
+| `tablas/` | Carga y validación de las tablas de `data/` |
 | `tests/` | Tests unitarios y de contrato; `tests/contrato.py` valida respuestas contra `contracts/openapi.yaml` |
 
 ## Desarrollo local
@@ -41,4 +42,4 @@ Lo mismo corre en GitHub Actions (`backend-ci`) en cada PR que toca `backend/` o
 | Variable | Por defecto | Uso |
 | --- | --- | --- |
 | `IUSIA_CORS_ORIGINS` | `http://localhost:5173` | Orígenes permitidos, separados por coma (frontend local de antigravity) |
-| `IUSIA_VERSION_DATOS` | `2026-11` | Último período de datos que informa `/v1/salud`, hasta que existan las tablas de T-03 |
+| `IUSIA_VERSION_DATOS` | Último período de `data/montos_mensuales.csv` | Fuerza el período de datos que informa `/v1/salud` |
