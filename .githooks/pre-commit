@@ -1,0 +1,12 @@
+#!/bin/sh
+# Bloquea commits en main y archivos fuera del dominio de la rama.
+# Activar una vez por PC:  git config core.hooksPath .githooks
+
+branch=$(git symbolic-ref --short -q HEAD)
+if [ -z "$branch" ]; then
+  # HEAD separado (rebase, bisect): no se valida acá; el check de CI lo cubre.
+  exit 0
+fi
+
+root=$(git rev-parse --show-toplevel)
+git diff --cached --name-only --no-renames | sh "$root/scripts/check-agent-scope.sh" "$branch"

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Bloquea pushes directos a main: todo entra por pull request.
+# Activar una vez por PC:  git config core.hooksPath .githooks
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "agent-guard: no se pushea a main. Subí tu rama y abrí un pull request."
+    exit 1
+  fi
+done
+exit 0
