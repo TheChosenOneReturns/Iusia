@@ -1,0 +1,35 @@
+"""Aplicación FastAPI de Iusia. Levantar con: uvicorn api.main:app --port 8000"""
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from api.config import Configuracion
+from api.errores import registrar_manejadores
+from api.esquemas import Salud
+
+
+def crear_app(config: Configuracion | None = None) -> FastAPI:
+    config = config or Configuracion()
+    app = FastAPI(
+        title="Iusia API",
+        version=config.version_api,
+        summary="Cálculo previsional argentino. El contrato vigente es contracts/openapi.yaml.",
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(config.origenes_cors),
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type", "Accept"],
+    )
+    registrar_manejadores(app)
+
+    @app.get("/v1/salud", response_model=Salud, tags=["sistema"], operation_id="obtenerSalud")
+    def obtener_salud() -> Salud:
+        return Salud(
+            estado="ok", version_api=config.version_api, version_datos=config.version_datos
+        )
+
+    return app
+
+
+app = crear_app()

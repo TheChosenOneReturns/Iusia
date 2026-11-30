@@ -1,0 +1,17 @@
+[project]
+name = "iusia-backend"
+version = "0.1.0"
+description = "Motor de cálculo previsional y API de Iusia"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
