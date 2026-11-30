@@ -434,12 +434,16 @@ components:
       type: object
       additionalProperties: false
       required: [periodo, monto]
+      description: |
+        Una fila por mes. Si hay dos empleos en relación de dependencia en el mismo mes, van en dos filas y la API las suma antes de aplicar el tope.
       properties:
         periodo:
           $ref: '#/components/schemas/Periodo'
         monto:
           $ref: '#/components/schemas/Monto'
-          description: Remuneración sujeta a aportes sin SAC, o monto de la categoría en autónomos.
+          description: |
+            `dependencia`: remuneración sujeta a aportes del mes, sin SAC, en su valor de origen; la API la topea y la actualiza al cese.
+            `autonomo`: renta de referencia de la categoría aportada en ese mes, a valores vigentes al cese (Res. SSS 3/2021, ap. 6); la API no la actualiza.
         tipo:
           type: string
           enum: [dependencia, autonomo]
@@ -484,7 +488,10 @@ components:
             $ref: '#/components/schemas/Servicio'
         remuneraciones:
           type: array
-          description: Remuneraciones mensuales de los 10 años previos al cese.
+          description: |
+            `dependencia`: los 120 meses previos al cese (Ley 24.241 art. 24 inc. a); las filas anteriores se ignoran.
+            `autonomo`: todos los meses aportados en la vida laboral (art. 24 inc. b, CSJN Makler).
+            Con servicios mixtos van las dos clases de filas; cada promedio se aplica a sus propios años.
           items:
             $ref: '#/components/schemas/Remuneracion'
         promedio_actualizado:
