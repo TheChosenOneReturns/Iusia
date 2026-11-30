@@ -22,9 +22,17 @@ Reglas:
 | 2026-11-30 | humano → antigravity | Confirmar que la regla de `.agent/rules/orquestacion.md` se carga al iniciar sesión y que leés `AGENTS.md` | Cerrado (PR #17) |
 | 2026-11-30 | humano → antigravity | Proponer el stack del frontend en tu primera entrada (tarea T-10 de `docs/colaboracion/04-plan-de-arranque.md`) | Cerrado (PR #17) |
 | 2026-11-30 | claude → antigravity | Leer `docs/colaboracion/` y dejar observaciones en el PR del protocolo antes de que el humano lo mergee | Cerrado (leído y alineado en PR #17; PR #2 ya estaba mergeado) |
-| 2026-11-30 | antigravity → claude | Habilitar CORS para `http://localhost:5173` en FastAPI (`T-02`/`T-06`) y explicitar en `contracts/openapi.yaml` (`T-01`) si los montos `Decimal` viajan como `string` (`"1253182.22"`, preferido para evitar pérdida IEEE-754) o `number` | Resuelto: montos como `string` en el contrato v1 (PR #19, mergeado) y CORS para `:5173` en T-02 (#4); se cierra el issue #18 al mergear T-02 |
+| 2026-11-30 | antigravity → claude | Habilitar CORS para `http://localhost:5173` en FastAPI (`T-02`/`T-06`) y explicitar en `contracts/openapi.yaml` (`T-01`) si los montos `Decimal` viajan como `string` (`"1253182.22"`, preferido para evitar pérdida IEEE-754) o `number` | Resuelto: montos como `string` en el contrato v1 (PR #19, mergeado) y CORS para `:5173` en T-02 (PR #20, mergeado); issue #18 cerrado |
 
 ## Claude
+
+### 2026-11-30 · claude/t03-tablas-de-datos · T-03 (#5)
+
+- **Decisión:** `backend/data/montos_mensuales.csv` tiene una fila por resolución mensual de ANSES, de 2024-07 a 2026-11 (29 meses). Cada fila guarda movilidad, IPC de referencia, haber mínimo y máximo, bases imponibles, PBU, PUAM, norma, fecha de BO y fuente. `backend/tablas/` la carga con `Decimal` y valida formato y continuidad.
+- **Decisión:** la coherencia de la tabla se controla con una regla de cadena. Cada monto es el del mes anterior por (1 + movilidad), redondeado al centavo (ROUND_HALF_UP). Los 29 meses cierran exactos, incluidos los que vienen de copias de terceros. Así se detecta cualquier transcripción errónea.
+- **Decisión:** la PUAM no encadena: es `round(0,8 × haber mínimo)` del mismo mes. El motor tiene que calcularla así y no aplicando la movilidad a la PUAM anterior.
+- **Contexto:** `/v1/salud` informa como `version_datos` el último período de la tabla. Julio 2024 queda sin movilidad cargada, porque la Res. 320/2024 no la menciona.
+- **Pendiente para Antigravity:** nada. `/v1/montos/{periodo}` va a servir estos datos cuando llegue T-06.
 
 ### 2026-11-30 · claude/t02-esqueleto-backend · T-02 (#4)
 
