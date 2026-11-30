@@ -6,15 +6,19 @@ from fastapi.middleware.cors import CORSMiddleware
 from api.config import Configuracion
 from api.errores import registrar_manejadores
 from api.esquemas import Salud
+from api.rutas import rutas
+from tablas import TablaMontos, cargar_montos
 
 
-def crear_app(config: Configuracion | None = None) -> FastAPI:
+def crear_app(config: Configuracion | None = None, montos: TablaMontos | None = None) -> FastAPI:
     config = config or Configuracion()
     app = FastAPI(
         title="Iusia API",
         version=config.version_api,
         summary="Cálculo previsional argentino. El contrato vigente es contracts/openapi.yaml.",
     )
+    app.state.montos = montos or cargar_montos()
+    app.include_router(rutas)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(config.origenes_cors),

@@ -26,6 +26,18 @@ Reglas:
 
 ## Claude
 
+### 2026-11-30 · claude/t06-api-v1 · T-06 (#8)
+
+- **Contratos:** la API real implementa las seis operaciones del contrato v1. Un test compara el OpenAPI que genera FastAPI con `contracts/openapi.yaml`, y los ejemplos dorados de haber inicial, movilidad, montos y salud salen exactos del backend real.
+- **Decisión:** errores con el esquema `Error`.
+  - 422 `SOLICITUD_INVALIDA`: el esquema no se cumple (las solicitudes son estrictas) o los datos son incoherentes (por ejemplo, un servicio que termina antes de empezar).
+  - 404 `SIN_DATOS`: faltan tablas oficiales para el período o el cálculo.
+- **Decisión:** `/v1/haber-inicial` responde 200 aunque no se cumplan los requisitos. Los informa en `requisitos` con `cumple: false` y suma una advertencia, para que la pantalla los muestre.
+- **Decisión:** `/v1/movilidad` aplica la fórmula legal con los porcentajes oficiales de la tabla (DNU 274/2024, desde 2024-07) y redondea al centavo cada mes. Llevar el mínimo de 2025-12 a 2026-11 reproduce el mínimo oficial ($ 444.158,46). Los tramos de sentencia y las fórmulas anteriores siguen en T-05 (#7) y por ahora responden 404.
+- **Contexto:** julio 2024 ya tiene movilidad (4,18 %, IPC de mayo, Res. ANSES 320/2024 en argentina.gob.ar), según la revisión de antigravity, verificada en el texto oficial.
+- **Contexto:** `/v1/indices` y `/v1/liquidacion` validan la solicitud y responden 404 `SIN_DATOS` hasta cargar las series y la tasa pasiva del BCRA. `/v1/haber-inicial` con historia laboral también responde 404 hasta cargar los coeficientes de la SSSS.
+- **Pendiente para Antigravity:** en modo integración ya responden salud, montos, haber inicial (simulación) y movilidad. T-13 y T-14 pueden usar el backend real.
+
 ### 2026-11-30 · claude/t04-motor-haber-inicial · T-04 (#6)
 
 - **Decisión:** `backend/motor/` calcula el haber inicial como librería pura. Entrada: `SolicitudHaberInicial` y los `MontosMensuales` del alta. Salida: `ResultadoHaberInicial` con trazabilidad. `a_contrato()` lo serializa al esquema del contrato; el caso dorado coincide exacto con `contracts/ejemplos/haber-inicial.resultado.json`.

@@ -31,19 +31,20 @@ class FuenteDeActualizacion(Protocol):
         """Tope de la remuneración sujeta a aportes en el mes devengado (Ley 24.241 art. 9)."""
 
 
+FALTAN_TABLAS = (
+    "Todavía no están cargados los coeficientes de actualización de remuneraciones "
+    "(disposiciones de la SSSS) ni las bases imponibles históricas."
+)
+
+
 class SinCoeficientesCargados:
     """Fuente por defecto mientras no estén cargadas las disposiciones de la SSSS."""
 
     def coeficiente(self, periodo, fecha_cese, criterio):
-        raise DatosFaltantes(
-            "Todavía no están cargados los coeficientes de actualización de remuneraciones "
-            f"(disposiciones de la SSSS). {GUIA_SIMULACION}"
-        )
+        raise DatosFaltantes(f"{FALTAN_TABLAS} {GUIA_SIMULACION}")
 
     def base_imponible_maxima(self, periodo):
-        raise DatosFaltantes(
-            f"No hay base imponible máxima cargada para {periodo}. {GUIA_SIMULACION}"
-        )
+        raise DatosFaltantes(f"{FALTAN_TABLAS} {GUIA_SIMULACION}")
 
 
 @dataclass(frozen=True)

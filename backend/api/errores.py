@@ -6,6 +6,8 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from api.esquemas import DetalleError, Error
+from motor import DatosFaltantes, ErrorDeSolicitud
+from tablas import SinDatos
 
 CODIGOS_POR_ESTADO = {404: "SIN_DATOS", 405: "METODO_NO_PERMITIDO"}
 
@@ -38,6 +40,19 @@ async def _http(_: Request, exc: StarletteHTTPException) -> JSONResponse:
     return _respuesta(exc.status_code, Error(codigo=codigo, mensaje=mensaje))
 
 
+async def _sin_datos(_: Request, exc: Exception) -> JSONResponse:
+    """Faltan tablas oficiales para el período o el cálculo pedido."""
+    return _respuesta(404, Error(codigo="SIN_DATOS", mensaje=str(exc)))
+
+
+async def _solicitud_incoherente(_: Request, exc: ErrorDeSolicitud) -> JSONResponse:
+    """La solicitud cumple el esquema pero no permite calcular."""
+    return _respuesta(422, Error(codigo="SOLICITUD_INVALIDA", mensaje=str(exc)))
+
+
 def registrar_manejadores(app: FastAPI) -> None:
     app.add_exception_handler(RequestValidationError, _validacion)
     app.add_exception_handler(StarletteHTTPException, _http)
+    app.add_exception_handler(SinDatos, _sin_datos)
+    app.add_exception_handler(DatosFaltantes, _sin_datos)
+    app.add_exception_handler(ErrorDeSolicitud, _solicitud_incoherente)
