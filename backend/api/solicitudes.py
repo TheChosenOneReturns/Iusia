@@ -11,6 +11,8 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from motor import Afiliado, Hijos, Remuneracion, Servicio, SolicitudHaberInicial
+from motor.liquidacion import SolicitudLiquidacion
+from motor.movilidad import Tramo
 
 Monto = Annotated[str, Field(pattern=r"^-?\d+\.\d{2}$")]
 Periodo = Annotated[str, Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
@@ -86,6 +88,9 @@ class TramoEntrada(_Estricto):
     hasta: Periodo
     formula: Formula
 
+    def al_motor(self) -> Tramo:
+        return Tramo(self.desde, self.hasta, self.formula)
+
 
 class MovilidadEntrada(_Estricto):
     haber: Monto
@@ -108,3 +113,15 @@ class LiquidacionEntrada(_Estricto):
     cobrado: list[HaberCobradoEntrada] = Field(min_length=1)
     incluir_aguinaldo: bool = True
     tope_declarado_inconstitucional: bool = False
+
+    def al_motor(self) -> SolicitudLiquidacion:
+        return SolicitudLiquidacion(
+            periodo_alta=self.periodo_alta,
+            fecha_reclamo=self.fecha_reclamo,
+            fecha_liquidacion=self.fecha_liquidacion,
+            haber_inicial_judicial=Decimal(self.haber_inicial_judicial),
+            cobrado=tuple((c.periodo, Decimal(c.monto)) for c in self.cobrado),
+            tramos_sentencia=tuple(t.al_motor() for t in self.tramos_sentencia),
+            incluir_aguinaldo=self.incluir_aguinaldo,
+            tope_declarado_inconstitucional=self.tope_declarado_inconstitucional,
+        )

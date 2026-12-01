@@ -9,7 +9,7 @@ Motor de cálculo previsional y API. Implementa la lógica de [`docs/informe-tec
 | Carpeta | Contenido |
 | --- | --- |
 | `api/` | Capa HTTP: rutas, CORS y traducción de errores al esquema `Error` del contrato |
-| `motor/` | Librería de cálculo pura, sin HTTP (T-04 y T-05) |
+| `motor/` | Librería de cálculo pura, sin HTTP: haber inicial, movilidad y liquidación de sentencias |
 | `data/` | Tablas fechadas en CSV con norma y fuente; ver `data/README.md` |
 | `tablas/` | Carga y validación de las tablas de `data/` |
 | `tests/` | Tests unitarios y de contrato; `tests/contrato.py` valida respuestas contra `contracts/openapi.yaml` |
@@ -35,8 +35,8 @@ Con el servidor levantado: `http://localhost:8000/v1/salud` y la documentación 
 | `GET /v1/montos/{periodo}` | Completo, de 2024-07 al último mes cargado |
 | `POST /v1/haber-inicial` | Modo simulación (`promedio_actualizado`). Con historia laboral responde 404 `SIN_DATOS` hasta cargar los coeficientes de la SSSS |
 | `POST /v1/movilidad` | Fórmula legal de cada período desde 2009-01 (Ley 26.417 en adelante). Tramos de sentencia: `ley_27426` y `dnu_274_2024` se recalculan con IPC y RIPTE fuera de su vigencia; las fórmulas que dependen de la recaudación (26.417, 27.609, decretos 2020) responden 404 fuera de su vigencia |
-| `GET /v1/indices/{serie}` | `ipc` y `ripte` completos desde 2016-12, con `desde` y `hasta`; `salarios_indec`, `isbic` y `tasa_pasiva_bcra`: 404 hasta cargarlas |
-| `POST /v1/liquidacion` | Valida la solicitud y responde 404 `SIN_DATOS` hasta tener T-05 y la tasa pasiva del BCRA |
+| `GET /v1/indices/{serie}` | `ipc` y `ripte` completos desde 2016-12; `tasa_pasiva_bcra` desde 2008-12, con el índice al último día de cada mes. Aceptan `desde` y `hasta`. `salarios_indec` e `isbic`: 404 hasta cargarlas |
+| `POST /v1/liquidacion` | Completo: diferencias mes a mes con la movilidad legal o la de la sentencia, aguinaldo, prescripción bienal, tope del haber máximo con el umbral del 15 % e intereses a tasa pasiva del BCRA. Meses cobrados desde 2009-03; `fecha_liquidacion` hasta el último día cargado de la tasa |
 
 Los errores siguen el esquema `Error` del contrato: 422 `SOLICITUD_INVALIDA` (esquema o datos incoherentes) y 404 `SIN_DATOS` (faltan tablas oficiales).
 

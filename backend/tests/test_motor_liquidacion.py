@@ -1,0 +1,251 @@
+"""Liquidación de sentencias con datos ficticios sobre las tablas oficiales."""
+
+from datetime import date
+from decimal import Decimal
+
+import pytest
+
+from motor import DatosFaltantes, ErrorDeSolicitud
+from motor.liquidacion import SolicitudLiquidacion, haberes_maximos, liquidar_sentencia
+from motor.movilidad import Tramo, calcular_movilidad
+from tablas import cargar_montos
+from tablas.indices import cargar_series
+from tablas.movilidad import cargar_movilidad_historica
+from tablas.tasa_pasiva import cargar_tasa_pasiva, ultimo_dia
+
+
+@pytest.fixture(scope="module")
+def montos():
+    return cargar_montos()
+
+
+@pytest.fixture(scope="module")
+def historica():
+    return cargar_movilidad_historica()
+
+
+@pytest.fixture(scope="module")
+def series():
+    return cargar_series()
+
+
+@pytest.fixture(scope="module")
+def tasa():
+    return cargar_tasa_pasiva()
+
+
+@pytest.fixture()
+def liquidar(montos, historica, series, tasa):
+    def _liquidar(**datos):
+        datos.setdefault("fecha_reclamo", date(2026, 8, 15))
+        datos.setdefault("fecha_liquidacion", date(2026, 11, 30))
+        return liquidar_sentencia(SolicitudLiquidacion(**datos), montos, tasa, historica, series)
+
+    return _liquidar
+
+
+def cobrado_legal(haber, alta, hasta, montos, historica):
+    """Lo que habría cobrado con la movilidad legal: (período, haber) desde el alta."""
+    resultado = calcular_movilidad(Decimal(haber), alta, hasta, montos, historica)
+    return ((alta, Decimal(haber)),) + tuple((m.periodo, m.haber) for m in resultado.meses)
+
+
+# --- Haber máximo ------------------------------------------------------------------------------
+
+
+def test_el_maximo_de_marzo_2009_reproduce_cada_maximo_oficial(montos, historica):
+    maximos = haberes_maximos("2009-03", "2026-11", montos, historica)
+
+    for ajuste in historica:
+        if ajuste.haber_maximo:
+            assert maximos[ajuste.periodo] == ajuste.haber_maximo, ajuste.periodo
+    assert maximos["2024-06"] == Decimal("1392450.38")
+    assert maximos["2026-11"] == Decimal("2988765.82")  # Res. ANSES 304/2026
+
+
+def test_la_cadena_del_maximo_empalma_con_julio_2024(montos, historica):
+    """El máximo encadenado hasta julio 2024 coincide con el de la resolución mensual."""
+    cadena = calcular_movilidad(Decimal("5646.07"), "2009-03", "2024-07", montos, historica)
+
+    assert cadena.haber_final == montos.de("2024-07").haber_maximo
+
+
+def test_maximo_antes_de_2009_falta(montos, historica):
+    with pytest.raises(DatosFaltantes, match="haber máximo"):
+        haberes_maximos("2009-02", "2009-06", montos, historica)
+
+
+# --- Liquidación -------------------------------------------------------------------------------
+
+
+def test_ejemplo_del_contrato(liquidar):
+    resultado = liquidar(
+        periodo_alta="2026-09",
+        haber_inicial_judicial=Decimal("1100000.00"),
+        cobrado=(("2026-09", Decimal("1000000.00")),),
+    )
+
+    mes = resultado.meses[0]
+    assert mes.diferencia == Decimal("100000.00")
+    assert mes.coeficiente_interes == Decimal("1.031071")  # 30/11/2026 sobre 30/09/2026
+    assert mes.interes == Decimal("3107.10")
+    assert resultado.total == Decimal("103107.10")
+
+
+def test_diferencias_con_la_movilidad_legal_y_aguinaldo(liquidar, montos, historica):
+    cobrado = cobrado_legal("1000000.00", "2025-05", "2026-10", montos, historica)
+    resultado = liquidar(
+        periodo_alta="2025-05",
+        haber_inicial_judicial=Decimal("1100000.00"),
+        cobrado=cobrado,
+    )
+    meses = {m.periodo: m for m in resultado.meses}
+
+    assert len(resultado.meses) == 18
+    mayo = meses["2025-05"]
+    assert mayo.diferencia == Decimal("100000.00")
+    junio = meses["2025-06"]
+    mensual_junio = junio.haber_reajustado - junio.haber_cobrado
+    assert junio.aguinaldo == (mensual_junio / 2 * 2 / 6).quantize(Decimal("0.01"))  # mayo y junio
+    diciembre = meses["2025-12"]
+    mensual_diciembre = diciembre.haber_reajustado - diciembre.haber_cobrado
+    assert diciembre.aguinaldo == mensual_diciembre / 2  # semestre completo
+    assert resultado.capital == sum(m.diferencia for m in resultado.meses)
+    assert resultado.total == resultado.capital + resultado.intereses
+
+
+def test_sin_aguinaldo(liquidar, montos, historica):
+    cobrado = cobrado_legal("1000000.00", "2025-05", "2025-12", montos, historica)
+    resultado = liquidar(
+        periodo_alta="2025-05",
+        haber_inicial_judicial=Decimal("1100000.00"),
+        cobrado=cobrado,
+        incluir_aguinaldo=False,
+    )
+
+    assert all(m.aguinaldo == 0 for m in resultado.meses)
+    assert all(p.paso != "Diferencias de aguinaldo" for p in resultado.trazabilidad)
+
+
+def test_intereses_desde_el_ultimo_dia_de_cada_mes(liquidar, tasa, montos, historica):
+    cobrado = cobrado_legal("500000.00", "2025-01", "2025-03", montos, historica)
+    resultado = liquidar(
+        periodo_alta="2025-01",
+        haber_inicial_judicial=Decimal("600000.00"),
+        cobrado=cobrado,
+    )
+
+    febrero = resultado.meses[1]
+    esperado = tasa.indice(date(2026, 11, 30)) / tasa.indice(ultimo_dia("2025-02"))
+    assert febrero.coeficiente_interes == esperado.quantize(Decimal("0.000001"))
+    assert febrero.interes == (febrero.diferencia * (febrero.coeficiente_interes - 1)).quantize(
+        Decimal("0.01")
+    )
+
+
+def test_prescripcion_bienal(liquidar, montos, historica):
+    cobrado = cobrado_legal("800000.00", "2024-01", "2025-06", montos, historica)
+    resultado = liquidar(
+        periodo_alta="2024-01",
+        fecha_reclamo=date(2025, 3, 10),
+        haber_inicial_judicial=Decimal("900000.00"),
+        cobrado=cobrado,
+    )
+
+    assert resultado.periodo_desde == "2024-01"  # el alta es posterior a reclamo − 24 meses
+    tardio = liquidar(
+        periodo_alta="2024-01",
+        fecha_reclamo=date(2026, 3, 10),
+        haber_inicial_judicial=Decimal("900000.00"),
+        cobrado=cobrado,
+    )
+    assert tardio.periodo_desde == "2024-03"
+    prescriptos = [m for m in tardio.meses if m.prescripto]
+    assert [m.periodo for m in prescriptos] == ["2024-01", "2024-02"]
+    assert all(m.total == 0 and m.interes == 0 for m in prescriptos)
+    assert tardio.capital == sum(m.diferencia for m in tardio.meses if not m.prescripto)
+    assert "18.037" in tardio.criterio_prescripcion
+
+
+def test_tope_con_quita_mayor_al_15_por_ciento(liquidar, montos):
+    maximo = montos.de("2025-01").haber_maximo
+    sentencia = (maximo * Decimal("1.2")).quantize(Decimal("0.01"))
+    datos = {
+        "periodo_alta": "2025-01",
+        "haber_inicial_judicial": sentencia,
+        "cobrado": (("2025-01", maximo - 100000),),
+    }
+
+    con_tope = liquidar(**datos)
+    assert con_tope.meses[0].tope_aplicado
+    assert con_tope.meses[0].haber_reajustado == maximo
+    assert con_tope.quita_maxima == Decimal("16.67")
+    assert con_tope.supera_umbral and con_tope.tope_aplicado
+    assert any("Rapisarda" in a for a in con_tope.advertencias)
+
+    sin_tope = liquidar(**datos, tope_declarado_inconstitucional=True)
+    assert not sin_tope.meses[0].tope_aplicado
+    assert sin_tope.meses[0].haber_reajustado == sentencia
+    assert sin_tope.supera_umbral and not sin_tope.tope_aplicado
+    assert not any("Rapisarda" in a for a in sin_tope.advertencias)
+
+
+def test_lo_cobrado_de_mas_no_resta(liquidar):
+    resultado = liquidar(
+        periodo_alta="2026-09",
+        haber_inicial_judicial=Decimal("900000.00"),
+        cobrado=(("2026-09", Decimal("1000000.00")),),
+    )
+
+    assert resultado.meses[0].diferencia == 0
+    assert resultado.total == 0
+    assert any("se toman como cero" in a for a in resultado.advertencias)
+
+
+def test_tramo_de_sentencia_cambia_el_haber_reajustado(liquidar, montos, historica):
+    cobrado = cobrado_legal("50000.00", "2020-12", "2024-07", montos, historica)
+    galleta = liquidar(
+        periodo_alta="2020-12",
+        fecha_reclamo=date(2024, 8, 1),
+        haber_inicial_judicial=Decimal("50000.00"),
+        cobrado=cobrado,
+        tramos_sentencia=(Tramo("2021-01", "2024-06", "ley_27426"),),
+    )
+
+    assert galleta.periodo_desde == "2022-08"
+    paso = next(p for p in galleta.trazabilidad if p.paso.startswith("Haber reajustado"))
+    assert "Ley 27.426 (por sentencia)" in paso.norma
+
+
+@pytest.mark.parametrize(
+    ("cambios", "mensaje"),
+    [
+        ({"cobrado": (("2026-08", Decimal("1.00")),)}, "anterior al alta"),
+        (
+            {"cobrado": (("2026-09", Decimal("1.00")), ("2026-11", Decimal("1.00")))},
+            "consecutivos",
+        ),
+        ({"cobrado": (("2026-12", Decimal("1.00")),)}, "posterior a la fecha de liquidación"),
+        ({"fecha_reclamo": date(2026, 12, 1)}, "posterior a fecha_liquidacion"),
+        ({"haber_inicial_judicial": Decimal("0.00")}, "mayor que cero"),
+    ],
+)
+def test_solicitudes_incoherentes(liquidar, cambios, mensaje):
+    datos = {
+        "periodo_alta": "2026-09",
+        "haber_inicial_judicial": Decimal("1100000.00"),
+        "cobrado": (("2026-09", Decimal("1000000.00")),),
+    } | cambios
+
+    with pytest.raises(ErrorDeSolicitud, match=mensaje):
+        liquidar(**datos)
+
+
+def test_fecha_de_liquidacion_sin_tasa_cargada(liquidar):
+    with pytest.raises(DatosFaltantes, match="tasa pasiva"):
+        liquidar(
+            periodo_alta="2026-09",
+            fecha_liquidacion=date(2027, 6, 30),
+            haber_inicial_judicial=Decimal("1100000.00"),
+            cobrado=(("2026-09", Decimal("1000000.00")),),
+        )

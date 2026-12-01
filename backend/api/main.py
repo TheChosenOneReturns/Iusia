@@ -10,6 +10,7 @@ from api.rutas import rutas
 from tablas import TablaMontos, cargar_montos
 from tablas.indices import cargar_series
 from tablas.movilidad import cargar_movilidad_historica
+from tablas.tasa_pasiva import cargar_tasa_pasiva
 
 
 def crear_app(config: Configuracion | None = None, montos: TablaMontos | None = None) -> FastAPI:
@@ -21,7 +22,10 @@ def crear_app(config: Configuracion | None = None, montos: TablaMontos | None = 
     )
     app.state.montos = montos or cargar_montos()
     app.state.movilidad_historica = cargar_movilidad_historica()
-    app.state.series = cargar_series()
+    app.state.tasa_pasiva = cargar_tasa_pasiva()
+    app.state.series = cargar_series() | {
+        "tasa_pasiva_bcra": app.state.tasa_pasiva.serie_mensual(),
+    }
     app.include_router(rutas)
     app.add_middleware(
         CORSMiddleware,

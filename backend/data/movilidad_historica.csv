@@ -1,47 +1,47 @@
-periodo,formula,movilidad,suma_fija,haber_minimo,norma,fuente_url
-2009-03,ley_26417,11.69,,770.66,Res. ANSES 135/2009,https://www.argentina.gob.ar/normativa/nacional/norma-151401/texto
-2009-09,ley_26417,7.34,,827.23,Res. ANSES 65/2009,https://www.argentina.gob.ar/normativa/nacional/norma-157167/texto
-2010-03,ley_26417,8.21,,895.15,Res. ANSES 130/2010,https://www.argentina.gob.ar/normativa/nacional/norma-164680/texto
-2010-09,ley_26417,16.90,,1046.43,Res. ANSES 651/2010,https://www.argentina.gob.ar/normativa/nacional/norma-170215/texto
-2011-03,ley_26417,17.33,,1227.78,Res. ANSES 58/2011,https://www.argentina.gob.ar/normativa/nacional/norma-179056/texto
-2011-09,ley_26417,16.82,,1434.29,Res. ANSES 448/2011,https://www.boletinoficial.gob.ar/detalleAviso/primera/53536/20110812
-2012-03,ley_26417,17.62,,1687.01,Res. ANSES 47/2012,https://www.argentina.gob.ar/normativa/nacional/norma-194277/texto
-2012-09,ley_26417,11.42,,1879.67,Res. ANSES 327/2012,https://www.argentina.gob.ar/normativa/nacional/norma-201160/texto
-2013-03,ley_26417,15.18,,2165.00,Res. ANSES 30/2013,https://www.boletinoficial.gob.ar/detalleAviso/primera/84710/20130311
-2013-09,ley_26417,14.41,,2476.98,Res. ANSES 266/2013,https://www.argentina.gob.ar/normativa/nacional/norma-219203/texto
-2014-03,ley_26417,11.31,,2757.13,Res. ANSES 27/2014,https://www.argentina.gob.ar/normativa/nacional/norma-226620/texto
-2014-09,ley_26417,17.21,,3231.63,Res. ANSES 449/2014,https://www.argentina.gob.ar/normativa/nacional/norma-234033/texto
-2015-03,ley_26417,18.26,,3821.73,Res. ANSES 44/2015,https://www.argentina.gob.ar/normativa/nacional/norma-242239/texto
-2015-09,ley_26417,12.49,,4299.06,Res. ANSES 396/2015,https://www.argentina.gob.ar/normativa/nacional/norma-250718/texto
-2016-03,ley_26417,15.35,,4958.97,Res. ANSES 28/2016,https://www.argentina.gob.ar/normativa/nacional/norma-258982/texto
-2016-09,ley_26417,14.16,,5661.16,Res. ANSES 298/2016,https://www.boletinoficial.gob.ar/detalleAviso/primera/150375/20160905
-2017-03,ley_26417,12.96,,6394.85,Res. ANSES 34-E/2017,https://www.boletinoficial.gob.ar/detalleAviso/primera/159895/20170310
-2017-09,ley_26417,13.32,,7246.64,Res. ANSES 176-E/2017,https://www.boletinoficial.gob.ar/detalleAviso/primera/170950/20170919
-2018-03,ley_27426,5.71,,7660.42,Res. SSS 2/2018 (citada en Res. ANSES 28/2018),https://www.boletinoficial.gob.ar/detalleAviso/primera/178952/20180219
-2018-06,ley_27426,5.69,,,Res. SSS 6/2018,https://www.argentina.gob.ar/normativa/nacional/norma-310396/texto
-2018-09,ley_27426,6.68,,,Res. SSS 10/2018,https://www.argentina.gob.ar/normativa/nacional/norma-313178/texto
-2018-12,ley_27426,7.78,,9309.10,Res. SSS (citada en Res. ANSES 242/2018),https://www.boletinoficial.gob.ar/detalleAviso/primera/197017/20181203
-2019-03,ley_27426,11.83,,,Res. SSS 4/2019,https://www.boletinoficial.gob.ar/detalleAviso/primera/202138/20190221
-2019-06,ley_27426,10.74,,,Res. SSS 8/2019,https://www.boletinoficial.gob.ar/detalleAviso/primera/207545/20190515
-2019-09,ley_27426,12.22,,,Res. SSS 12/2019,https://www.boletinoficial.gob.ar/detalleAviso/primera/213040/20190807
-2019-12,ley_27426,8.74,,,Res. SSS 27/2019,https://www.boletinoficial.gob.ar/detalleAviso/primera/220952/20191108
-2020-03,decretos_2020,2.30,1500.00,,Decreto 163/2020,https://www.argentina.gob.ar/normativa/nacional/norma-334583/texto
-2020-06,decretos_2020,6.12,,,Decreto 495/2020,https://www.argentina.gob.ar/normativa/nacional/decreto-495-2020-337985/texto
-2020-09,decretos_2020,7.50,,,Decreto 692/2020,https://biblioteca.afip.gob.ar/dcp/DEC_C_000692_2020_08_24
-2020-12,decretos_2020,5.00,,,Decreto 899/2020,https://www.boletinoficial.gob.ar/detalleAviso/primera/237636/20201125
-2021-03,ley_27609,8.07,,,Res. ANSES 48/2021,https://www.boletinoficial.gob.ar/detalleAviso/primera/241292/20210228
-2021-06,ley_27609,12.12,,,Res. ANSES 105/2021,https://www.boletinoficial.gob.ar/detalleAviso/primera/244569/20210519
-2021-09,ley_27609,12.39,,,Res. ANSES 171/2021,https://www.boletinoficial.gob.ar/detalleAviso/primera/248387/20210820
-2021-12,ley_27609,12.11,,,Res. ANSES 243/2021,https://www.boletinoficial.gob.ar/detalleAviso/primera/253212/20211123
-2022-03,ley_27609,12.28,,,Res. ANSES 26/2022,https://www.boletinoficial.gob.ar/detalleAviso/primera/257787/20220221
-2022-06,ley_27609,15.00,,37524.96,Res. ANSES 128/2022 (citada en Res. ANSES 133/2022),https://www.boletinoficial.gob.ar/detalleAviso/primera/263139/20220524
-2022-09,ley_27609,15.53,,,Res. ANSES 180/2022,https://www.boletinoficial.gob.ar/detalleAviso/primera/268846/20220818
-2022-12,ley_27609,15.62,,50124.26,Res. ANSES 256/2022 (citada en Res. ANSES 260/2022),https://www.boletinoficial.gob.ar/detalleAviso/primera/276217/20221122
-2023-03,ley_27609,17.04,,58665.43,Res. ANSES 27/2023 (citada en Res. ANSES 36/2023),https://www.boletinoficial.gob.ar/detalleAviso/primera/281860/20230301
-2023-06,ley_27609,20.92,,,Res. ANSES 109/2023,https://www.boletinoficial.gob.ar/detalleAviso/primera/286982/20230522
-2023-09,ley_27609,23.29,,,Res. ANSES 186/2023,https://www.argentina.gob.ar/normativa/nacional/norma-388520/texto
-2023-12,ley_27609,20.87,,105712.61,Res. ANSES 216/2023 (citada en Res. ANSES 220/2023),https://www.boletinoficial.gob.ar/detalleAviso/primera/298786/20231122
-2024-03,ley_27609,27.18,,,Res. ANSES 38/2024,https://www.boletinoficial.gob.ar/detalleAviso/primera/302876/20240221
-2024-04,dnu_274_2024,27.40,,171283.31,"DNU 274/2024 art. 4 (12,5 % extraordinario + adelanto; total según Res. ANSES 188/2024)",https://www.boletinoficial.gob.ar/detalleAviso/primera/305396/20240405
-2024-05,dnu_274_2024,11.01,,190141.60,DNU 274/2024 art. 4 · Res. ANSES 97/2024,https://www.argentina.gob.ar/normativa/nacional/norma-398124/texto
-2024-06,dnu_274_2024,8.83,,206931.10,DNU 274/2024 art. 4 · Res. ANSES 186/2024 y 188/2024,https://www.argentina.gob.ar/normativa/nacional/norma-399552/texto
+periodo,formula,movilidad,suma_fija,haber_minimo,haber_maximo,norma,fuente_url
+2009-03,ley_26417,11.69,,770.66,5646.07,Res. ANSES 135/2009,https://www.argentina.gob.ar/normativa/nacional/norma-151401/texto
+2009-09,ley_26417,7.34,,827.23,6060.49,Res. ANSES 65/2009,https://www.argentina.gob.ar/normativa/nacional/norma-157167/texto
+2010-03,ley_26417,8.21,,895.15,6558.06,Res. ANSES 130/2010,https://www.argentina.gob.ar/normativa/nacional/norma-164680/texto
+2010-09,ley_26417,16.90,,1046.43,7666.37,Res. ANSES 651/2010,https://www.argentina.gob.ar/normativa/nacional/norma-170215/texto
+2011-03,ley_26417,17.33,,1227.78,8994.95,Res. ANSES 58/2011,https://www.argentina.gob.ar/normativa/nacional/norma-179056/texto
+2011-09,ley_26417,16.82,,1434.29,10507.90,Res. ANSES 448/2011,https://www.boletinoficial.gob.ar/detalleAviso/primera/53536/20110812
+2012-03,ley_26417,17.62,,1687.01,12359.39,Res. ANSES 47/2012,https://www.argentina.gob.ar/normativa/nacional/norma-194277/texto
+2012-09,ley_26417,11.42,,1879.67,13770.83,Res. ANSES 327/2012,https://www.argentina.gob.ar/normativa/nacional/norma-201160/texto
+2013-03,ley_26417,15.18,,2165.00,15861.24,Res. ANSES 30/2013,https://www.boletinoficial.gob.ar/detalleAviso/primera/84710/20130311
+2013-09,ley_26417,14.41,,2476.98,18146.84,Res. ANSES 266/2013,https://www.argentina.gob.ar/normativa/nacional/norma-219203/texto
+2014-03,ley_26417,11.31,,2757.13,20199.25,Res. ANSES 27/2014,https://www.argentina.gob.ar/normativa/nacional/norma-226620/texto
+2014-09,ley_26417,17.21,,3231.63,23675.54,Res. ANSES 449/2014,https://www.argentina.gob.ar/normativa/nacional/norma-234033/texto
+2015-03,ley_26417,18.26,,3821.73,27998.69,Res. ANSES 44/2015,https://www.argentina.gob.ar/normativa/nacional/norma-242239/texto
+2015-09,ley_26417,12.49,,4299.06,31495.73,Res. ANSES 396/2015,https://www.argentina.gob.ar/normativa/nacional/norma-250718/texto
+2016-03,ley_26417,15.35,,4958.97,36330.32,Res. ANSES 28/2016,https://www.argentina.gob.ar/normativa/nacional/norma-258982/texto
+2016-09,ley_26417,14.16,,5661.16,41474.69,Res. ANSES 298/2016,https://www.boletinoficial.gob.ar/detalleAviso/primera/150375/20160905
+2017-03,ley_26417,12.96,,6394.85,46849.81,Res. ANSES 34-E/2017,https://www.boletinoficial.gob.ar/detalleAviso/primera/159895/20170310
+2017-09,ley_26417,13.32,,7246.64,53090.20,Res. ANSES 176-E/2017,https://www.boletinoficial.gob.ar/detalleAviso/primera/170950/20170919
+2018-03,ley_27426,5.71,,7660.42,,Res. SSS 2/2018 (citada en Res. ANSES 28/2018),https://www.boletinoficial.gob.ar/detalleAviso/primera/178952/20180219
+2018-06,ley_27426,5.69,,,,Res. SSS 6/2018,https://www.argentina.gob.ar/normativa/nacional/norma-310396/texto
+2018-09,ley_27426,6.68,,,,Res. SSS 10/2018,https://www.argentina.gob.ar/normativa/nacional/norma-313178/texto
+2018-12,ley_27426,7.78,,9309.10,,Res. SSS (citada en Res. ANSES 242/2018),https://www.boletinoficial.gob.ar/detalleAviso/primera/197017/20181203
+2019-03,ley_27426,11.83,,,,Res. SSS 4/2019,https://www.boletinoficial.gob.ar/detalleAviso/primera/202138/20190221
+2019-06,ley_27426,10.74,,,,Res. SSS 8/2019,https://www.boletinoficial.gob.ar/detalleAviso/primera/207545/20190515
+2019-09,ley_27426,12.22,,,,Res. SSS 12/2019,https://www.boletinoficial.gob.ar/detalleAviso/primera/213040/20190807
+2019-12,ley_27426,8.74,,,,Res. SSS 27/2019,https://www.boletinoficial.gob.ar/detalleAviso/primera/220952/20191108
+2020-03,decretos_2020,2.30,1500.00,,,Decreto 163/2020,https://www.argentina.gob.ar/normativa/nacional/norma-334583/texto
+2020-06,decretos_2020,6.12,,,,Decreto 495/2020,https://www.argentina.gob.ar/normativa/nacional/decreto-495-2020-337985/texto
+2020-09,decretos_2020,7.50,,,,Decreto 692/2020,https://biblioteca.afip.gob.ar/dcp/DEC_C_000692_2020_08_24
+2020-12,decretos_2020,5.00,,,,Decreto 899/2020,https://www.boletinoficial.gob.ar/detalleAviso/primera/237636/20201125
+2021-03,ley_27609,8.07,,,,Res. ANSES 48/2021,https://www.boletinoficial.gob.ar/detalleAviso/primera/241292/20210228
+2021-06,ley_27609,12.12,,,,Res. ANSES 105/2021,https://www.boletinoficial.gob.ar/detalleAviso/primera/244569/20210519
+2021-09,ley_27609,12.39,,,,Res. ANSES 171/2021,https://www.boletinoficial.gob.ar/detalleAviso/primera/248387/20210820
+2021-12,ley_27609,12.11,,,,Res. ANSES 243/2021,https://www.boletinoficial.gob.ar/detalleAviso/primera/253212/20211123
+2022-03,ley_27609,12.28,,,,Res. ANSES 26/2022,https://www.boletinoficial.gob.ar/detalleAviso/primera/257787/20220221
+2022-06,ley_27609,15.00,,37524.96,,Res. ANSES 128/2022 (citada en Res. ANSES 133/2022),https://www.boletinoficial.gob.ar/detalleAviso/primera/263139/20220524
+2022-09,ley_27609,15.53,,,,Res. ANSES 180/2022,https://www.boletinoficial.gob.ar/detalleAviso/primera/268846/20220818
+2022-12,ley_27609,15.62,,50124.26,,Res. ANSES 256/2022 (citada en Res. ANSES 260/2022),https://www.boletinoficial.gob.ar/detalleAviso/primera/276217/20221122
+2023-03,ley_27609,17.04,,58665.43,,Res. ANSES 27/2023 (citada en Res. ANSES 36/2023),https://www.boletinoficial.gob.ar/detalleAviso/primera/281860/20230301
+2023-06,ley_27609,20.92,,,,Res. ANSES 109/2023,https://www.boletinoficial.gob.ar/detalleAviso/primera/286982/20230522
+2023-09,ley_27609,23.29,,,,Res. ANSES 186/2023,https://www.argentina.gob.ar/normativa/nacional/norma-388520/texto
+2023-12,ley_27609,20.87,,105712.61,,Res. ANSES 216/2023 (citada en Res. ANSES 220/2023),https://www.boletinoficial.gob.ar/detalleAviso/primera/298786/20231122
+2024-03,ley_27609,27.18,,,,Res. ANSES 38/2024,https://www.boletinoficial.gob.ar/detalleAviso/primera/302876/20240221
+2024-04,dnu_274_2024,27.40,,171283.31,,"DNU 274/2024 art. 4 (12,5 % extraordinario + adelanto; total según Res. ANSES 188/2024)",https://www.boletinoficial.gob.ar/detalleAviso/primera/305396/20240405
+2024-05,dnu_274_2024,11.01,,190141.60,,DNU 274/2024 art. 4 · Res. ANSES 97/2024,https://www.argentina.gob.ar/normativa/nacional/norma-398124/texto
+2024-06,dnu_274_2024,8.83,,206931.10,,DNU 274/2024 art. 4 · Res. ANSES 186/2024 y 188/2024,https://www.argentina.gob.ar/normativa/nacional/norma-399552/texto
