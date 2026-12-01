@@ -57,6 +57,23 @@ New-Item -ItemType File -Force (Join-Path $Repo '.git\iusia-bot') | Out-Null
 git -C $Repo config core.hooksPath .githooks
 Write-Host "Clon del bot listo en $Repo."
 
+# Entornos para correr los tests. Git los ignora, así que sobreviven al reinicio del clon en cada corrida.
+$ErrorActionPreference = 'Continue'
+$venv = Join-Path $Repo 'backend\.venv'
+if (-not (Test-Path $venv)) {
+  $version = if ((& py -0 2>&1 | Out-String) -match '3\.12') { '-3.12' } else { '-3' }
+  & py $version -m venv $venv
+  & "$venv\Scripts\python.exe" -m pip install --quiet -r (Join-Path $Repo 'backend\requirements-dev.txt')
+  Write-Host "Entorno del backend listo en $venv."
+}
+if ($Agente -eq 'antigravity' -and -not (Test-Path (Join-Path $Repo 'frontend\node_modules'))) {
+  Push-Location (Join-Path $Repo 'frontend')
+  npm ci --no-audit --no-fund
+  Pop-Location
+  Write-Host 'Dependencias del frontend instaladas.'
+}
+$ErrorActionPreference = 'Stop'
+
 # Etiquetas del protocolo (idempotente).
 Push-Location $Repo
 $etiquetas = @(
