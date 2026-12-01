@@ -16,34 +16,47 @@ export type InitialCalculation = {
   comparison?: Comparison
 }
 
-export async function calculateInitial(body: Request, compare: boolean) {
-  const primary = await apiClient.POST('/v1/haber-inicial', { body })
-  if (!primary.data) return { error: primary.error }
+function requestInitial(body: Request) {
+  return apiClient.POST('/v1/haber-inicial', { body })
+}
 
+export async function calculateInitial(body: Request, compare: boolean) {
   const criterion = body.criterio_actualizacion ?? 'oficial'
-  const calculation: InitialCalculation = {
-    result: primary.data,
-    criterion: body.promedio_actualizado === undefined ? criterion : undefined,
+  if (!compare) {
+    const { data, error } = await requestInitial(body)
+    if (!data) return { error }
+    const calculation: InitialCalculation = {
+      result: data,
+      criterion: body.promedio_actualizado === undefined ? criterion : undefined,
+    }
+    return { calculation }
   }
-  if (!compare) return { calculation }
 
   const alternative = criterion === 'oficial' ? 'judicial_isbic' : 'oficial'
-  const fallback = 'El motor no devolvió el segundo cálculo.'
-  try {
-    const { data, error } = await apiClient.POST('/v1/haber-inicial', {
-      body: { ...body, criterio_actualizacion: alternative },
-    })
-    if (!data) {
-      calculation.comparison = { criterion: alternative, error: error?.mensaje ?? fallback }
-    } else if (data.version_datos !== primary.data.version_datos) {
-      calculation.comparison = { criterion: alternative, error: 'El motor usó versiones distintas de los datos.' }
-    } else {
-      calculation.comparison = { criterion: alternative, result: data }
+  const fallback = 'El motor no devolvió un resultado para este criterio.'
+  const [primary, alternate] = await Promise.all([
+    requestInitial(body).catch(() => undefined),
+    requestInitial({ ...body, criterio_actualizacion: alternative }).catch(() => undefined),
+  ])
+  if (!primary?.data) {
+    if (!alternate?.data) return { error: primary?.error ?? alternate?.error }
+    const calculation: InitialCalculation = {
+      result: alternate.data,
+      criterion: alternative,
+      comparison: { criterion, error: primary?.error?.mensaje ?? fallback },
     }
-  } catch {
-    calculation.comparison = { criterion: alternative, error: fallback }
+    return { calculation }
   }
-  return { calculation }
+
+  let comparison: Comparison
+  if (!alternate?.data) {
+    comparison = { criterion: alternative, error: alternate?.error?.mensaje ?? fallback }
+  } else if (alternate.data.version_datos !== primary.data.version_datos) {
+    comparison = { criterion: alternative, error: 'El motor usó versiones distintas de los datos.' }
+  } else {
+    comparison = { criterion: alternative, result: alternate.data }
+  }
+  return { calculation: { result: primary.data, criterion, comparison } }
 }
 
 export function comparisonAmounts(primary: Result, alternative: Result) {

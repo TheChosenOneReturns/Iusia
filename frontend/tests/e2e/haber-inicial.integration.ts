@@ -117,23 +117,28 @@ test('compara el cese de 2015 con los mismos datos y permite exportarlo', async 
   await page.pdf({ path: testInfo.outputPath('iusia-haber-inicial-2015-09.pdf'), preferCSSPageSize: true })
 })
 
-test('conserva el haber original cuando falla la comparación', async ({ page }) => {
-  await page.route(backend + '/v1/haber-inicial', async (route) => {
-    if (route.request().method() === 'POST' && route.request().postDataJSON().criterio_actualizacion === 'judicial_isbic') {
-      await route.fulfill({
-        status: 404,
-        json: { codigo: 'SIN_DATOS', mensaje: 'Serie de prueba no disponible.' },
-        headers: { 'access-control-allow-origin': 'http://localhost:5173' },
-      })
-    } else {
-      await route.continue()
-    }
+for (const scenario of [
+  { unavailable: 'judicial_isbic', label: 'Criterio judicial ISBIC', availableTotal: '$ 7.106,29' },
+  { unavailable: 'oficial', label: 'Coeficientes oficiales', availableTotal: '$ 7.854,64' },
+]) {
+  test(`conserva el haber disponible cuando falla ${scenario.unavailable}`, async ({ page }) => {
+    await page.route(backend + '/v1/haber-inicial', async (route) => {
+      if (route.request().method() === 'POST' && route.request().postDataJSON().criterio_actualizacion === scenario.unavailable) {
+        await route.fulfill({
+          status: 404,
+          json: { codigo: 'SIN_DATOS', mensaje: 'Serie de prueba no disponible.' },
+          headers: { 'access-control-allow-origin': 'http://localhost:5173' },
+        })
+      } else {
+        await route.continue()
+      }
+    })
+    await prepareHistoricalComparison(page)
+    await page.getByRole('button', { name: 'Calcular haber inicial' }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleDescription(
+      `Comparación incompleta · ${scenario.label}. Serie de prueba no disponible.`,
+    )
+    await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toContainText(scenario.availableTotal)
+    await expect(page.getByRole('heading', { name: 'Comparación de criterios' })).toHaveCount(0)
   })
-  await prepareHistoricalComparison(page)
-  await page.getByRole('button', { name: 'Calcular haber inicial' }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleDescription(
-    'Comparación incompleta · Criterio judicial ISBIC. Serie de prueba no disponible.',
-  )
-  await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toContainText('$ 7.106,29')
-  await expect(page.getByRole('heading', { name: 'Comparación de criterios' })).toHaveCount(0)
-})
+}
