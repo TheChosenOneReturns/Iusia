@@ -26,6 +26,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-01 · claude/t11-montos-historicos · montos del alta desde 2009
+
+- **Decisión:** `backend/data/montos_historicos.csv` reemplaza a `bases_imponibles.csv`. Trae una fila por resolución de ANSES de 2009-03 a 2024-06, con haber mínimo y máximo, bases imponibles y PBU, cada valor leído en el texto oficial.
+  - Mínimo y máximo salen al centavo de encadenar la movilidad.
+  - Bases y PBU suben con la movilidad, salvo dos excepciones documentadas: bases de 2020-03 (RIPTE) y PBU de 2021-03 (Decreto 104/2021).
+- **Decisión:** `POST /v1/haber-inicial` toma los montos del mes de alta de la tabla histórica antes de 2024-07 (`tablas/montos_historicos.py`, `montos_del_mes`).
+  - Habilita el modo simulación para altas desde 2009-03.
+  - Habilita el modo mensual para ceses del 28/02/2021 en adelante, con alta antes de 2024-07.
+- **Contratos:** sin cambios. `GET /v1/montos/{periodo}` sigue sirviendo solo desde 2024-07, porque su esquema exige la movilidad mensual del DNU 274/2024.
+- **Pendiente para la otra parte:** la carga del caso ya puede pedir altas desde marzo 2009. Antes recibía 404 para cualquier alta anterior a julio 2024.
+
 ### 2026-12-01 · claude/t10-isbic · ISBIC para el criterio judicial
 
 - **Decisión:** el ISBIC de personal no calificado se carga en `backend/data/isbic.csv`, de 1988-01 a 2016-09, desde la serie oficial de la Secretaría de Seguridad Social. Es la columna que usaron las resoluciones ANSES 63/94 y 140/95.

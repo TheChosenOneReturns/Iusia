@@ -15,9 +15,9 @@ from motor import (
 )
 from motor.actualizacion import FuenteOficial, promedio_dependencia
 from tablas import cargar_montos
+from tablas.montos_historicos import cargar_montos_historicos
 from tablas.periodos import sumar_meses
 from tablas.remuneraciones import (
-    cargar_bases_imponibles,
     cargar_indice_remuneraciones,
     cargar_isbic,
 )
@@ -33,7 +33,7 @@ def montos():
 @pytest.fixture(scope="module")
 def fuente(montos):
     return FuenteOficial(
-        cargar_indice_remuneraciones(), cargar_bases_imponibles(), montos, cargar_isbic()
+        cargar_indice_remuneraciones(), cargar_montos_historicos(), montos, cargar_isbic()
     )
 
 
@@ -104,7 +104,7 @@ def test_isbic_anterior_a_1988(fuente):
 
 
 def test_sin_isbic_cargado_el_criterio_judicial_falta(montos):
-    sin_isbic = FuenteOficial(cargar_indice_remuneraciones(), cargar_bases_imponibles(), montos)
+    sin_isbic = FuenteOficial(cargar_indice_remuneraciones(), cargar_montos_historicos(), montos)
 
     with pytest.raises(DatosFaltantes, match="ISBIC"):
         sin_isbic.coeficiente("2009-02", CESE, "judicial_isbic")

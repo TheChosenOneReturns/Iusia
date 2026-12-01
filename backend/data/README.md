@@ -96,22 +96,29 @@ Tasa pasiva promedio del BCRA para uso de la justicia (Comunicado P 14.290), un 
   - Desde junio 2021, cada salto trimestral es la variación del RIPTE del trimestre anterior (metodología del anexo I de la Res. SSS 3/2021).
 - **Importación:** `pdftotext -raw anexo.pdf anexo.txt` y después `python scripts/importar_indice_remuneraciones.py anexo.txt`. El PDF trae una segunda capa de texto sin período, que el script descarta. En enero 2019 pdftotext separa la etiqueta del valor, y el script la recupera.
 
-## `bases_imponibles.csv`
+## `montos_historicos.csv`
 
-Bases imponibles mínima y máxima (Ley 24.241 art. 9), una fila por cambio, de marzo 2009 a junio 2024. Desde julio 2024 están en `montos_mensuales.csv`.
+Montos de cada resolución de ANSES de marzo 2009 a junio 2024, una fila por resolución. Cada fila rige hasta la siguiente. Desde julio 2024 los montos están en `montos_mensuales.csv`. Es la fuente de los montos del mes de alta del haber inicial y de las bases imponibles máximas del promedio.
 
 | Columna | Contenido |
 | --- | --- |
-| `periodo` | Primer mes devengado en que rigen |
-| `base_imponible_minima`, `base_imponible_maxima` | Montos de la resolución |
-| `norma`, `fuente_url` | Resolución de ANSES y dónde se leyó |
+| `periodo` | Primer mes en que rige la resolución |
+| `haber_minimo`, `haber_maximo` | Ley 26.417 arts. 8 y 9 |
+| `base_imponible_minima`, `base_imponible_maxima` | Ley 24.241 art. 9 |
+| `pbu` | Prestación Básica Universal, Ley 24.241 art. 19 |
+| `norma`, `nota`, `fuente_url` | Resolución, aclaración si el texto tiene erratas, y dónde se leyó |
 
-- **Fuente:** texto de cada resolución en argentina.gob.ar o en el Boletín Oficial. Tres valores (108/2021, 32/2022 y 189/2023) se leyeron en las tablas oficiales de ARCA, porque el Boletín limitó los pedidos.
-- **Casos particulares:**
-  - La Res. 58/2011 enumera los montos en orden inverso ("mínima y máxima... $ 13.879,25 y $ 427,06 respectivamente").
-  - Diciembre 2020 sale del Decreto 899/2020 (art. 5: 5 % sobre la Res. 325/2020).
-- **Validación:** cada cambio coincide con la movilidad del mes, con menos de 0,001 puntos de diferencia. La excepción es marzo 2020: ese mes la base subió 9,38 % por RIPTE (Res. MTEySS 139/2020, citada en la Res. ANSES 76/2020). Junio 2024 × 1,0418 da la base de julio 2024 de `montos_mensuales.csv`.
-- **No se encadenan:** a diferencia de los haberes mínimo y máximo, las bases no salen de encadenar la movilidad redondeada. Por eso se cargan las 46 resoluciones.
+- **Fuente:** las 46 resoluciones, leídas en argentina.gob.ar o en el Boletín Oficial. Son las mismas que fijan la movilidad de 2009-2017 y, desde 2018, las resoluciones de montos que acompañan a cada movilidad.
+- **Validación:**
+  - Cada haber mínimo y máximo sale al centavo de encadenar el anterior con la movilidad, incluida la suma fija de marzo 2020.
+  - Bases y PBU: cada salto coincide con la movilidad del mes, con diferencias menores que el redondeo al centavo. Hay dos excepciones documentadas:
+    - marzo 2020: las bases subieron 9,38 % por RIPTE (Res. MTEySS 139/2020, citada en la Res. ANSES 76/2020);
+    - marzo 2021: el Decreto 104/2021 fijó la PBU al integrar la suma fija de $ 1.500 de 2020.
+  - Junio 2024 × 1,0418 da los montos de julio 2024 de `montos_mensuales.csv`.
+- **Erratas de los textos oficiales:**
+  - La Res. 135/2009 escribe la PBU como $ 364,10 en números y "con once centavos" en letras. Se toman los números, que son los que siguen la movilidad.
+  - La Res. 58/2011 enumera las bases mínima y máxima en orden inverso.
+- **No se encadenan:** las bases y la PBU no salen de encadenar la movilidad redondeada (en 2020-2021 se apartan). Por eso se cargan las 46 resoluciones.
 
 ## `isbic.csv`
 
@@ -135,5 +142,5 @@ Bases imponibles mínima y máxima (Ley 24.241 art. 9), una fila por cambio, de 
 - Índices de remuneraciones para ceses anteriores al 28/02/2021 (Leyes 26.417 y 27.426) y la disposición SSSS para ceses desde el 30/11/2026, que todavía no se publicó.
 - Movilidad anterior a 2009: aumentos por decreto de 2002 a 2008 y el criterio Badaro (índice de salarios del INDEC) que aplican las sentencias.
 - ISBIC anterior a 1988, para ceses de 1995 a 1997 (su promedio empieza antes de 1988).
-- Montos del mes de alta (PBU, haber mínimo y máximo) anteriores a 2024-07 y bases imponibles anteriores a 2009-03: sin ellos el haber inicial de ceses viejos, el caso típico de *Elliff* y *Blanco*, sigue sin poder calcularse.
+- Montos del mes de alta y bases imponibles anteriores a 2009-03: sin ellos el haber inicial de altas viejas, el caso típico de *Elliff* y *Blanco*, sigue sin poder calcularse.
 - Índice de salarios del INDEC, para la movilidad de 2002 a 2006 (*Badaro*).

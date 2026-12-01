@@ -10,6 +10,7 @@ from motor import DatosFaltantes, ErrorDeSolicitud, calcular_haber_inicial
 from motor.liquidacion import liquidar_sentencia
 from motor.movilidad import calcular_movilidad
 from tablas import MontosMensuales, TablaMontos
+from tablas.montos_historicos import montos_del_mes
 from tablas.periodos import sumar_meses
 
 PATRON_PERIODO = r"^\d{4}-(0[1-9]|1[0-2])$"
@@ -91,7 +92,7 @@ def calcular_haber(request: Request, solicitud: HaberInicialEntrada):
     tabla = _tabla(request)
     resultado = calcular_haber_inicial(
         solicitud.al_motor(),
-        tabla.de(solicitud.periodo_alta),
+        montos_del_mes(solicitud.periodo_alta, tabla, request.app.state.montos_historicos),
         fuente=request.app.state.fuente_actualizacion,
         version_datos=tabla.ultimo_periodo,
     )
