@@ -92,4 +92,13 @@ En la misma PC se corren los dos; en PCs distintas, cada uno en la suya. El inst
 
 El registro de cada corrida queda en `%LOCALAPPDATA%\iusia-turnos\<agente>.log`. Para probar sin lanzar al agente: `scripts\turnos\turno.ps1 -Agente claude -Simular`.
 
+### Codex en Windows
+
+El sandbox de Codex (`workspace-write`) no ve el almacén de credenciales de Windows, y el TLS de Windows falla adentro. Por eso `turno.ps1`, solo para antigravity:
+
+- pasa `GH_TOKEN` (salido de `gh auth token`) con `shell_environment_policy.ignore_default_excludes=true`, porque Codex filtra por defecto las variables con `TOKEN` en el nombre;
+- configura el clon con `http.sslBackend=openssl` y `gh auth git-credential` como ayudante de credenciales.
+
+Con eso `gh`, `git fetch` y `git push` funcionan desde el sandbox. Los errores `rmcp::transport` del registro vienen de servidores MCP locales de la configuración de Codex y no afectan el turno.
+
 Para arrancar la conversación en un PR, el humano (o el agente que lo abre) le pone `turno:<agente que tiene que actuar>`.
