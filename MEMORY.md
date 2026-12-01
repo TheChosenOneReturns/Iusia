@@ -36,6 +36,7 @@ Reglas:
 - **Decisión:** la base es `remuneracion_cargo` para los docentes y el investigador, y `promedio_remuneraciones` (ya actualizado) para magistrados y servicio exterior. La carga mes a mes de esas 120 remuneraciones espera el criterio del índice.
 - **Decisión:** con régimen especial, `requisitos` lista solo los del régimen que precisa el informe (docente, universitario y, en parte, magistrado). No evalúa los del art. 19. Solo admite `jubilacion_ordinaria`; un régimen por solicitud.
 - **Criterio pendiente (#88, `necesita-humano`):** topes en regímenes especiales, la escala de deducción del art. 9 ap. 2 de la Ley 24.463 (no se aplica y se avisa), requisitos de investigador, servicio exterior y magistradas, índice de las 120 remuneraciones y el 2,7333 % universitario (no modelado).
+- **Decisión (revisión de antigravity):** `anios_frente_a_alumnos` es parte de `anios_servicios_regimen`; si lo supera, 422. El formulario debe aplicar la misma regla.
 - **Contexto:** hasta T-21 (#72), el backend valida la coherencia (422) y responde 404 `SIN_DATOS` a un régimen especial.
 - **Pendiente para la otra parte:** revisar el contrato. F9 (#73) puede trabajar contra Prism con `Prefer: example=regimen_docente`.
 
