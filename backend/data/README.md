@@ -113,8 +113,27 @@ Bases imponibles mínima y máxima (Ley 24.241 art. 9), una fila por cambio, de 
 - **Validación:** cada cambio coincide con la movilidad del mes, con menos de 0,001 puntos de diferencia. La excepción es marzo 2020: ese mes la base subió 9,38 % por RIPTE (Res. MTEySS 139/2020, citada en la Res. ANSES 76/2020). Junio 2024 × 1,0418 da la base de julio 2024 de `montos_mensuales.csv`.
 - **No se encadenan:** a diferencia de los haberes mínimo y máximo, las bases no salen de encadenar la movilidad redondeada. Por eso se cargan las 46 resoluciones.
 
+## `isbic.csv`
+
+Índice de Salarios Básicos de la Industria y la Construcción, personal no calificado: el índice que fijaron *Elliff* (CSJN, 2009) y *Blanco* (CSJN, 2018) para actualizar las remuneraciones hasta febrero 2009.
+
+| Columna | Contenido |
+| --- | --- |
+| `periodo` | `AAAA-MM`, de 1988-01 a 2016-09 |
+| `indice` | Base 1988 = 100, como lo publica la Secretaría de Seguridad Social |
+| `provisorio` | `si` desde septiembre 2015 |
+
+- **Fuente:** [serie oficial](https://www.argentina.gob.ar/sites/default/files/indice_isbic.pdf) de la [página del ISBIC](https://www.argentina.gob.ar/trabajo/seguridadsocial/isbic), informe de septiembre 2016.
+- **Por qué la columna de personal no calificado:** es la que usaron las resoluciones ANSES 63/94 y 140/95, según el informe metodológico de la misma Secretaría.
+- **Importación:** `pdftotext -raw indice_isbic.pdf isbic.txt` y después `python scripts/importar_isbic.py isbic.txt`. El documento escribe "Setiembre" en 1993 y 1999, y el script lo acepta.
+- **Validación:** el script verifica que las variaciones mensuales publicadas coincidan con los índices. Todas coinciden de 1988 a 2009. Después, el documento publica 0,1 % en marzo 2015 cuando los índices suben 0,25 %; queda informado, y ese mes no lo usa el criterio judicial.
+- **Uso en el motor:** coeficiente = ISBIC del mes de cese (o de 02/2009, si el cese es posterior) / ISBIC del mes. Con cese posterior a 02/2009 se multiplica por índice oficial del cese / índice oficial de 02/2009.
+- **Magnitud:** hasta febrero 2009, el ISBIC multiplica un sueldo de enero 1995 por 5,37, y el índice oficial por 2,58. Para 2005 la relación es 2,99 contra 2,18.
+
 ## Pendiente
 
 - Índices de remuneraciones para ceses anteriores al 28/02/2021 (Leyes 26.417 y 27.426) y la disposición SSSS para ceses desde el 30/11/2026, que todavía no se publicó.
 - Movilidad anterior a 2009: aumentos por decreto de 2002 a 2008 y el criterio Badaro (índice de salarios del INDEC) que aplican las sentencias.
-- Índice de salarios del INDEC e ISBIC: actualización de remuneraciones con criterio judicial (*Elliff*, ISBIC) y movilidad de 2002 a 2006 (*Badaro*, índice de salarios).
+- ISBIC anterior a 1988, para ceses de 1995 a 1997 (su promedio empieza antes de 1988).
+- Montos del mes de alta (PBU, haber mínimo y máximo) anteriores a 2024-07 y bases imponibles anteriores a 2009-03: sin ellos el haber inicial de ceses viejos, el caso típico de *Elliff* y *Blanco*, sigue sin poder calcularse.
+- Índice de salarios del INDEC, para la movilidad de 2002 a 2006 (*Badaro*).

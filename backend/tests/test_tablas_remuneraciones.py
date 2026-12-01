@@ -10,6 +10,7 @@ from tablas.periodos import sumar_meses
 from tablas.remuneraciones import (
     cargar_bases_imponibles,
     cargar_indice_remuneraciones,
+    cargar_isbic,
     periodo_de_cese,
 )
 
@@ -141,3 +142,38 @@ def test_base_vigente_entre_dos_resoluciones(bases):
 def test_base_anterior_a_2009(bases):
     with pytest.raises(SinDatos, match="2009-03"):
         bases.vigente("2009-02")
+
+
+# --- ISBIC -------------------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def isbic():
+    return cargar_isbic()
+
+
+def test_isbic_mensual_de_1988_a_septiembre_2016(isbic):
+    meses = list(isbic.valores)
+    assert meses == [sumar_meses("1988-01", i) for i in range(len(meses))]
+    assert meses[-1] == "2016-09"
+    assert min(isbic.provisorios) == "2015-09"  # definitivos hasta agosto 2015
+    assert all(p > "2009-02" for p in isbic.provisorios)
+
+
+@pytest.mark.parametrize(
+    ("periodo", "valor"),
+    [
+        ("1988-01", "40.336"),
+        ("1991-04", "168879.5"),
+        ("1993-09", "209400.3"),  # el documento escribe "Setiembre"
+        ("2002-12", "226742.3"),
+        ("2009-02", "1213938.4"),
+    ],
+)
+def test_isbic_personal_no_calificado(isbic, periodo, valor):
+    assert isbic.valor(periodo) == Decimal(valor)
+
+
+def test_isbic_quieto_de_1997_a_2002(isbic):
+    """Los básicos de convenio no se movieron entre la convertibilidad y la salida de 2002."""
+    assert isbic.valor("1997-01") == isbic.valor("2002-12")
