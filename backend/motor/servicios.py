@@ -71,22 +71,55 @@ class Computo:
         return sum(self.pc.values()) + sum(self.pap.values())
 
 
+Periodo = tuple[date, date]
+
+
+def unir_periodos(periodos: list[Periodo]) -> list[Periodo]:
+    """Une los períodos que se superponen, para que cada día cuente una sola vez.
+
+    Decreto 679/95: el requisito de servicios (art. 19 ap. 2) y la PAP (art. 30) se cuentan en meses
+    con aportes, y las remuneraciones simultáneas se suman dentro de cada mes (art. 24 ap. 3), así
+    que un mismo período no suma dos veces. Los períodos solo contiguos no se unen: su cómputo no
+    cambia respecto de sumarlos por separado.
+    """
+    unidos: list[Periodo] = []
+    for desde, hasta in sorted(periodos):
+        if hasta < desde:
+            raise ErrorDeSolicitud(f"El servicio termina ({hasta}) antes de empezar ({desde}).")
+        if unidos and desde <= unidos[-1][1]:
+            unidos[-1] = (unidos[-1][0], max(unidos[-1][1], hasta))
+        else:
+            unidos.append((desde, hasta))
+    return unidos
+
+
+def sumar_periodos(periodos: list[Periodo]) -> Duracion:
+    total = Duracion()
+    for desde, hasta in periodos:
+        total = total + duracion(desde, hasta)
+    return total
+
+
 def computar(servicios: tuple[Servicio, ...], corte: date = FECHA_CORTE_PC) -> Computo:
+    """Años por tramo y tipo, con los servicios simultáneos del mismo tipo contados una vez.
+
+    El requisito de servicios usa todos los períodos con aportes unidos. Un período simultáneo en
+    dependencia y como autónomo sigue contando en cada clase para PC y PAP: el reparto entre clases
+    (Decreto 679/95 art. 24 ap. 5 y anexo I) queda para un criterio aparte.
+    """
+    con_aportes = [s for s in servicios if s.con_aportes]
     tramos: dict[str, dict[TipoServicio, Duracion]] = {
         "pc": defaultdict(Duracion),
         "pap": defaultdict(Duracion),
     }
-    total = Duracion()
-    for servicio in servicios:
-        if not servicio.con_aportes:
-            continue
-        total = total + duracion(servicio.desde, servicio.hasta)
-        if servicio.desde < corte:
-            fin_pc = min(servicio.hasta, corte - timedelta(days=1))
-            tramos["pc"][servicio.tipo] += duracion(servicio.desde, fin_pc)
-        if servicio.hasta >= corte:
-            inicio_pap = max(servicio.desde, corte)
-            tramos["pap"][servicio.tipo] += duracion(inicio_pap, servicio.hasta)
+    for tipo in sorted({s.tipo for s in con_aportes}):
+        periodos = [(s.desde, s.hasta) for s in con_aportes if s.tipo == tipo]
+        for desde, hasta in unir_periodos(periodos):
+            if desde < corte:
+                tramos["pc"][tipo] += duracion(desde, min(hasta, corte - timedelta(days=1)))
+            if hasta >= corte:
+                tramos["pap"][tipo] += duracion(max(desde, corte), hasta)
+    total = sumar_periodos(unir_periodos([(s.desde, s.hasta) for s in con_aportes]))
     return Computo(
         pc={t: d.anios_computables for t, d in tramos["pc"].items()},
         pap={t: d.anios_computables for t, d in tramos["pap"].items()},
@@ -97,9 +130,9 @@ def computar(servicios: tuple[Servicio, ...], corte: date = FECHA_CORTE_PC) -> C
 def servicios_en_los_ultimos_anios(servicios: tuple[Servicio, ...], cese: date, anios: int) -> int:
     """Años completos con aportes en los `anios` previos al cese (edad avanzada, art. 34 bis)."""
     inicio = date(cese.year - anios, cese.month, min(cese.day, 28)) + timedelta(days=1)
-    total = Duracion()
-    for servicio in servicios:
-        if not servicio.con_aportes or servicio.hasta < inicio or servicio.desde > cese:
-            continue
-        total = total + duracion(max(servicio.desde, inicio), min(servicio.hasta, cese))
-    return total.anios
+    periodos = [
+        (max(s.desde, inicio), min(s.hasta, cese))
+        for s in servicios
+        if s.con_aportes and s.hasta >= inicio and s.desde <= cese
+    ]
+    return sumar_periodos(unir_periodos(periodos)).anios

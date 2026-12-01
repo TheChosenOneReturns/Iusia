@@ -4,7 +4,13 @@ from decimal import Decimal
 import pytest
 
 from motor import formato
-from motor.servicios import Duracion, computar, duracion, edad_cumplida
+from motor.servicios import (
+    Duracion,
+    computar,
+    duracion,
+    edad_cumplida,
+    servicios_en_los_ultimos_anios,
+)
 from motor.tipos import ErrorDeSolicitud, Servicio
 
 
@@ -52,6 +58,62 @@ def test_servicios_sin_aportes_no_computan():
 
     assert computo.total == 0
     assert computo.anios_con_aportes == 0
+
+
+# --- Servicios simultáneos (#96, Decreto 679/95 arts. 19, 24 y 30) ----------------------------
+
+
+@pytest.mark.parametrize(
+    "servicios",
+    [
+        # Un segundo empleo durante 2020, dentro del primero.
+        ((date(2001, 11, 1), date(2026, 10, 31)), (date(2020, 1, 1), date(2020, 12, 31))),
+        # El mismo período cargado dos veces.
+        ((date(2001, 11, 1), date(2026, 10, 31)), (date(2001, 11, 1), date(2026, 10, 31))),
+        # Superposición parcial: 2001-2020 y 2015-2026.
+        ((date(2001, 11, 1), date(2020, 12, 31)), (date(2015, 1, 1), date(2026, 10, 31))),
+    ],
+)
+def test_servicios_simultaneos_del_mismo_tipo_cuentan_una_vez(servicios):
+    computo = computar(tuple(Servicio(d, h, "dependencia") for d, h in servicios))
+
+    assert computo.pap == {"dependencia": 25}
+    assert computo.anios_con_aportes == 25
+
+
+def test_servicios_contiguos_siguen_sumando_igual():
+    computo = computar(
+        (
+            Servicio(date(1999, 11, 1), date(2011, 10, 31), "dependencia"),
+            Servicio(date(2011, 11, 1), date(2026, 10, 31), "dependencia"),
+        )
+    )
+
+    assert computo.pap == {"dependencia": 27}
+    assert computo.anios_con_aportes == 27
+
+
+def test_simultaneo_en_dependencia_y_autonomo_cuenta_una_vez_para_el_requisito():
+    """El reparto entre clases para PC y PAP (art. 24 ap. 5, anexo I) queda pendiente: cada clase
+    conserva sus años, pero el requisito de servicios cuenta el período una sola vez."""
+    computo = computar(
+        (
+            Servicio(date(2001, 11, 1), date(2026, 10, 31), "dependencia"),
+            Servicio(date(2016, 11, 1), date(2026, 10, 31), "autonomo"),
+        )
+    )
+
+    assert computo.pap == {"autonomo": 10, "dependencia": 25}
+    assert computo.anios_con_aportes == 25
+
+
+def test_aportes_recientes_no_suman_servicios_simultaneos():
+    servicios = (
+        Servicio(date(2016, 11, 1), date(2026, 10, 31), "dependencia"),
+        Servicio(date(2018, 1, 1), date(2022, 12, 31), "dependencia"),
+    )
+
+    assert servicios_en_los_ultimos_anios(servicios, date(2026, 10, 31), 8) == 8
 
 
 @pytest.mark.parametrize(

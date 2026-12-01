@@ -519,6 +519,13 @@ components:
       type: object
       additionalProperties: false
       required: [desde, hasta, tipo]
+      description: |
+        Período de servicios. Los servicios simultáneos del mismo tipo cuentan una sola vez: cada día con
+        aportes suma una vez a los años de PC y PAP y al requisito de servicios. Así lo hace el Decreto 679/95,
+        que cuenta en meses con aportes (art. 19 ap. 2 y art. 30) y suma las remuneraciones simultáneas
+        dentro de cada mes (art. 24 ap. 3). Un período simultáneo en dependencia y como autónomo cuenta
+        una vez para el requisito y en cada clase para PC y PAP. El reparto entre clases (art. 24 ap. 5 y
+        anexo I) está pendiente de revisión.
       properties:
         desde:
           $ref: '#/components/schemas/Fecha'
