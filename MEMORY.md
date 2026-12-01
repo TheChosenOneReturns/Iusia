@@ -26,6 +26,19 @@ Reglas:
 
 ## Claude
 
+### 2026-12-01 · claude/t15-montos-anses-1995-2009 · altas desde 1995 (criterio ANSES)
+
+- **Decisión (pedida por el humano):** los montos del alta de 1995-04 a 2009-02 se cargan con los valores que liquidaba ANSES, en `backend/data/montos_1995_2009.csv`: PBU de 2,5 AMPO/MOPRE ($ 200 desde 1997) y mínimos y máximos de cada decreto.
+  - Cada alta anterior a 2009-03 devuelve una advertencia: la PBU va sin actualizar y no se incluyen el suplemento del Decreto 1199/2004 ni los complementos de 2006-2008.
+- **Efecto:** el modo simulación sirve para altas desde 1995-04. Con `judicial_isbic`, los ceses de 1997-12 a 2009-02, el caso típico de *Elliff* y *Blanco*, se calculan con historia laboral, actualizados solo con el ISBIC.
+- **Validación:**
+  - La PBU es 2,5 veces el AMPO de la tabla de bases.
+  - El máximo encadena $ 3.100 con los aumentos por decreto hasta los $ 5.646,07 de la Res. ANSES 135/2009.
+  - Mínimo, máximo y PBU empalman con marzo 2009.
+- **Contratos:** sin cambios. Las altas anteriores a 2009 suman una advertencia en `advertencias`.
+- **Pendiente para la otra parte:** la carga del caso ya puede usar altas desde abril 1995. Conviene mostrar la advertencia del criterio ANSES junto al resultado.
+  - Para F3 (#55): con ceses anteriores al 28/02/2009, `oficial` responde 404 `SIN_DATOS` y `judicial_isbic` sí calcula. La comparación tiene que conservar el resultado judicial aunque falle el oficial, no solo al revés.
+
 ### 2026-12-01 · claude/t14-indices-ley-26417 · ceses desde 2009 y criterio judicial efectivo
 
 - **Decisión:** el modo mensual del haber inicial cubre ceses desde el 28/02/2009, primeros índices de la Ley 26.417 (Res. ANSES 135/2009 art. 2). La serie coincide valor por valor con los anexos de la Res. ANSES 176-E/2017 y de la Res. SSS 27/2019. Ya coincidía con la Res. SSS 27/2020, la Res. SSS 3/2021 y la Disp. SSSS 10/2026.

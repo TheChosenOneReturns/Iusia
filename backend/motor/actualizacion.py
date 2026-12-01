@@ -156,6 +156,8 @@ class FuenteOficial:
             raise DatosFaltantes(str(falta)) from None
 
     def norma_indice(self, fecha_cese: date) -> str:
+        if fecha_cese < CESES_DESDE:
+            return "CSJN, Elliff (2009) y Blanco (2018): ISBIC hasta el cese"
         if fecha_cese < CESES_LEY_27426:
             return "Ley 26.417 art. 2 · Res. SSS 6/2009 (índices de ANSES, Res. 176-E/2017)"
         if fecha_cese < CESES_LEY_27609:
@@ -163,6 +165,12 @@ class FuenteOficial:
         return "Ley 27.609 art. 4 · Res. SSS 3/2021"
 
     def descripcion_coeficientes(self, fecha_cese: date, criterio: CriterioActualizacion) -> str:
+        mes_cese = f"{fecha_cese:%Y-%m}"
+        if criterio == "judicial_isbic" and mes_cese <= FIN_ISBIC:
+            return (
+                f"coeficiente = ISBIC de {mes_cese} / ISBIC del mes devengado, sin índice oficial "
+                f"({FUENTE_ISBIC})"
+            )
         periodo, indice = self._indice_del_cese(fecha_cese)
         texto = (
             f"coeficiente = índice de {periodo} ({format(indice, 'f').replace('.', ',')}) / "

@@ -163,7 +163,7 @@ def _promedios(
         norma_indice = getattr(fuente, "norma_indice", None)
         indice = norma_indice(s.fecha_cese) if norma_indice else "Res. SSS 3/2021"
         norma = f"Ley 24.241 art. 24 inc. a) y art. 9 · {indice}"
-        if s.criterio_actualizacion == "judicial_isbic":
+        if s.criterio_actualizacion == "judicial_isbic" and "ISBIC" not in indice:
             norma += " · ISBIC hasta 02/2009 (CSJN, Elliff y Blanco)"
         pasos.append(
             Paso(
@@ -277,8 +277,8 @@ def calcular_haber_inicial(
     pap, formula_pap = _componente(anios_pap, promedios.por_tipo)
 
     norma_res = montos.norma.removeprefix("Res. ANSES ")
-    articulo_pbu = getattr(montos, "articulo_pbu", "art. 4")
-    articulos_haberes = getattr(montos, "articulos_haberes", "arts. 1 y 2")
+    cita_pbu = getattr(montos, "cita_pbu", None) or f"Res. ANSES {norma_res} art. 4"
+    cita_haberes = getattr(montos, "cita_haberes", None) or f"Res. ANSES {norma_res} arts. 1 y 2"
     if s.prestacion == "edad_avanzada":
         pbu = formato.redondear(PROPORCION_PBU_EDAD_AVANZADA * montos.pbu)
         paso_pbu = Paso(
@@ -286,7 +286,7 @@ def calcular_haber_inicial(
             valor=str(pbu),
             unidad="pesos",
             formula=f"0,70 × {formato.pesos(montos.pbu)} (edad avanzada, {montos.periodo})",
-            norma=f"Ley 24.241 arts. 20 y 34 bis · Res. ANSES {norma_res} {articulo_pbu}",
+            norma=f"Ley 24.241 arts. 20 y 34 bis · {cita_pbu}",
             fuente=FUENTE_BO,
             fuente_url=montos.fuente_url,
         )
@@ -297,7 +297,7 @@ def calcular_haber_inicial(
             valor=str(pbu),
             unidad="pesos",
             formula=f"Valor fijo mensual vigente en {montos.periodo}",
-            norma=f"Ley 24.241 art. 20 · Res. ANSES {norma_res} {articulo_pbu}",
+            norma=f"Ley 24.241 art. 20 · {cita_pbu}",
             fuente=FUENTE_BO,
             fuente_url=montos.fuente_url,
         )
@@ -343,16 +343,15 @@ def calcular_haber_inicial(
                 f"mín({formato.pesos(montos.haber_maximo)}; "
                 f"máx({formato.pesos(montos.haber_minimo)}; {formato.pesos(sin_topes)}))"
             ),
-            norma=(
-                "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · "
-                f"Res. ANSES {norma_res} {articulos_haberes}"
-            ),
+            norma=f"Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · {cita_haberes}",
             fuente=FUENTE_BO,
             fuente_url=montos.fuente_url,
         ),
     )
 
     advertencias = list(promedios.advertencias)
+    if aviso := getattr(montos, "advertencia", ""):
+        advertencias.append(aviso)
     if recortado:
         advertencias.append(AVISO_TOPE_ANIOS)
     if not all(r.cumple for r in requisitos):

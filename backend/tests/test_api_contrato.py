@@ -140,6 +140,67 @@ def test_cese_de_2015_criterio_oficial_y_judicial(cliente):
     assert "ISBIC" in paso["norma"]
 
 
+def caso_elliff(criterio: str) -> dict:
+    """Cese en junio 2005 (afiliado ficticio): el caso típico de Elliff y Blanco."""
+    solicitud = ejemplo("haber-inicial.solicitud.json") | {
+        "periodo_alta": "2005-07",
+        "fecha_cese": "2005-06-30",
+        "criterio_actualizacion": criterio,
+        "afiliado": {"sexo": "varon", "fecha_nacimiento": "1940-03-15"},
+    }
+    solicitud["servicios"] = [
+        {"desde": "1970-01-01", "hasta": "1994-07-14", "tipo": "dependencia", "con_aportes": True},
+        {"desde": "1994-07-15", "hasta": "2005-06-30", "tipo": "dependencia", "con_aportes": True},
+    ]
+    del solicitud["promedio_actualizado"]
+    solicitud["remuneraciones"] = [
+        {"periodo": f"{anio}-{mes:02d}", "monto": "1500.00"}
+        for anio in range(1995, 2006)
+        for mes in range(1, 13)
+        if "1995-07" <= f"{anio}-{mes:02d}" <= "2005-06"
+    ]
+    return solicitud
+
+
+def test_caso_elliff_con_criterio_judicial(cliente):
+    respuesta = cliente.post("/v1/haber-inicial", json=caso_elliff("judicial_isbic"))
+
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert errores_contra("HaberInicialResultado", cuerpo) == []
+    assert cuerpo["componentes"]["pbu"] == "200.00"  # 2,5 MOPRE
+    assert cuerpo["haber_minimo"] == "350.00"  # Decreto 748/2005
+    assert any("liquidaba ANSES" in a for a in cuerpo["advertencias"])
+    paso = next(p for p in cuerpo["trazabilidad"] if p["paso"].startswith("Prestación Básica"))
+    assert "MOPRE" in paso["norma"]
+
+
+def test_caso_elliff_con_criterio_oficial_pide_los_coeficientes_de_1995(cliente):
+    respuesta = cliente.post("/v1/haber-inicial", json=caso_elliff("oficial"))
+
+    assert respuesta.status_code == 404
+    assert "140/95" in respuesta.json()["mensaje"]
+
+
+def test_haber_inicial_simulado_con_alta_de_2000(cliente):
+    solicitud = ejemplo("haber-inicial.solicitud.json") | {
+        "periodo_alta": "2000-06",
+        "fecha_cese": "2000-05-31",
+        "afiliado": {"sexo": "varon", "fecha_nacimiento": "1935-03-15"},
+        "promedio_actualizado": "1200.00",
+    }
+    solicitud["servicios"] = [
+        {"desde": "1965-06-01", "hasta": "2000-05-31", "tipo": "dependencia", "con_aportes": True},
+    ]
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert (cuerpo["componentes"]["pbu"], cuerpo["haber_minimo"]) == ("200.00", "150.00")
+    assert cuerpo["haber_maximo"] == "3100.00"  # Ley 24.463 art. 9 inc. 3
+
+
 def test_haber_inicial_con_cese_de_2018_y_sueldos_de_2008(cliente):
     solicitud = ejemplo("haber-inicial.solicitud.json") | {
         "periodo_alta": "2018-06",
@@ -198,7 +259,7 @@ def test_haber_inicial_rechaza_campos_que_no_estan_en_el_contrato(cliente):
     assert errores_contra("Error", respuesta.json()) == []
 
 
-@pytest.mark.parametrize("periodo_alta", ["2030-01", "2009-02"])
+@pytest.mark.parametrize("periodo_alta", ["2030-01", "1995-03"])
 def test_haber_inicial_sin_montos_del_periodo_de_alta(cliente, periodo_alta):
     solicitud = ejemplo("haber-inicial.solicitud.json") | {"periodo_alta": periodo_alta}
 

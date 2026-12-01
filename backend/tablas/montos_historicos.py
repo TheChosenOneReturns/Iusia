@@ -3,6 +3,9 @@
 - montos_historicos.csv: una fila por resolución de ANSES de marzo 2009 a junio 2024, con el primer
   mes en que rige: haber mínimo y máximo (Ley 26.417 arts. 8 y 9), bases imponibles (Ley 24.241
   art. 9) y PBU (Ley 24.241 art. 19). Desde julio 2024 los montos están en montos_mensuales.csv.
+- montos_1995_2009.csv: haber mínimo y máximo y PBU de abril 1995 (Ley 24.463) a febrero 2009, tal
+  como los liquidaba ANSES: PBU de 2,5 AMPO o MOPRE ($ 200 desde 1997) y mínimos y máximos de cada
+  decreto. Se combina con las bases imponibles de la tabla siguiente.
 - bases_imponibles_1994_2009.csv: bases imponibles de febrero 1994 (primer tope) a febrero 2009,
   primero en AMPO (60 de máximo, 3 de mínimo), desde 1997 en MOPRE de $ 80, desde abril 2007 con la
   Ley 26.222 y en 2007-2008 por decreto.
@@ -20,6 +23,24 @@ from tablas.periodos import es_periodo
 CARPETA_DATOS = Path(__file__).resolve().parents[1] / "data"
 ARCHIVO = "montos_historicos.csv"
 ARCHIVO_BASES_ANTERIORES = "bases_imponibles_1994_2009.csv"
+ARCHIVO_MONTOS_ANTERIORES = "montos_1995_2009.csv"
+COLUMNAS_MONTOS_ANTERIORES = (
+    "periodo",
+    "haber_minimo",
+    "haber_maximo",
+    "pbu",
+    "cita_haberes",
+    "cita_pbu",
+    "nota",
+    "fuente_url",
+)
+ADVERTENCIA_ANTES_DE_2009 = (
+    "Alta anterior a marzo 2009: los montos son los que liquidaba ANSES. La PBU es la de la Ley "
+    "24.241 sin actualizar (2,5 AMPO o MOPRE, $ 200 desde 1997), y el resultado no incluye el "
+    "suplemento por movilidad del Decreto 1199/2004 ni los aumentos de 2006 a 2008 que ANSES "
+    "pagaba como complemento del haber inicial (Decreto 1346/2007 art. 1). Criterio pendiente de "
+    "revisión jurídica."
+)
 COLUMNAS_BASES = (
     "periodo",
     "base_imponible_minima",
@@ -58,6 +79,18 @@ class MontosHistoricos:
     norma: str
     nota: str
     fuente_url: str
+    cita_haberes_texto: str = ""
+    """Norma del mínimo y el máximo, cuando no es una resolución de ANSES (antes de 2009)."""
+    cita_pbu_texto: str = ""
+    advertencia: str = ""
+
+    @property
+    def cita_haberes(self) -> str:
+        return self.cita_haberes_texto or f"{self.norma} {self.articulos_haberes}"
+
+    @property
+    def cita_pbu(self) -> str:
+        return self.cita_pbu_texto or f"{self.norma} {self.articulo_pbu}"
 
     @property
     def articulos_haberes(self) -> str:
@@ -187,10 +220,86 @@ def cargar_bases_anteriores(carpeta: Path = CARPETA_DATOS) -> TablaBasesAnterior
     return TablaBasesAnteriores(filas)
 
 
+class TablaMontosAnteriores:
+    """Montos de abril 1995 a febrero 2009, con las bases imponibles de la misma época."""
+
+    def __init__(self, filas: list[dict], bases: TablaBasesAnteriores):
+        self._filas = filas
+        self._bases = bases
+
+    @property
+    def primer_periodo(self) -> str:
+        return self._filas[0]["periodo"]
+
+    def vigente(self, periodo: str) -> MontosHistoricos:
+        anteriores = [f for f in self._filas if f["periodo"] <= periodo]
+        if not anteriores:
+            raise SinDatos(
+                f"Los montos del alta están cargados desde {self.primer_periodo} (Ley 24.463); "
+                f"falta {periodo}."
+            )
+        fila = anteriores[-1]
+        base = self._bases.vigente(periodo)
+        return MontosHistoricos(
+            periodo=periodo,
+            vigente_desde=fila["periodo"],
+            haber_minimo=Decimal(fila["haber_minimo"]),
+            haber_maximo=Decimal(fila["haber_maximo"]),
+            base_imponible_minima=base.base_imponible_minima or Decimal(0),
+            base_imponible_maxima=base.base_imponible_maxima,
+            pbu=Decimal(fila["pbu"]),
+            norma=fila["cita_haberes"],
+            nota=fila["nota"],
+            fuente_url=fila["fuente_url"],
+            cita_haberes_texto=fila["cita_haberes"],
+            cita_pbu_texto=fila["cita_pbu"],
+            advertencia=ADVERTENCIA_ANTES_DE_2009,
+        )
+
+    def __iter__(self):
+        return iter(self.vigente(f["periodo"]) for f in self._filas)
+
+    def __len__(self) -> int:
+        return len(self._filas)
+
+
+def cargar_montos_anteriores(
+    bases: TablaBasesAnteriores, carpeta: Path = CARPETA_DATOS
+) -> TablaMontosAnteriores:
+    filas = []
+    with open(carpeta / ARCHIVO_MONTOS_ANTERIORES, encoding="utf-8", newline="") as archivo:
+        lector = csv.DictReader(archivo)
+        if tuple(lector.fieldnames or ()) != COLUMNAS_MONTOS_ANTERIORES:
+            raise ErrorDeTabla(f"{ARCHIVO_MONTOS_ANTERIORES}: columnas inesperadas.")
+        for linea, fila in enumerate(lector, start=2):
+            montos = (fila["haber_minimo"], fila["haber_maximo"], fila["pbu"])
+            if not es_periodo(fila["periodo"]) or not all(PATRON_MONTO.match(x) for x in montos):
+                raise ErrorDeTabla(f"{ARCHIVO_MONTOS_ANTERIORES}, línea {linea}: período o montos.")
+            if Decimal(fila["haber_minimo"]) >= Decimal(fila["haber_maximo"]):
+                raise ErrorDeTabla(f"{ARCHIVO_MONTOS_ANTERIORES}, línea {linea}: mínimo > máximo.")
+            if not (fila["cita_haberes"].strip() and fila["cita_pbu"].strip()):
+                raise ErrorDeTabla(
+                    f"{ARCHIVO_MONTOS_ANTERIORES}, línea {linea}: faltan las normas."
+                )
+            if not fila["fuente_url"].startswith("https://"):
+                raise ErrorDeTabla(f"{ARCHIVO_MONTOS_ANTERIORES}, línea {linea}: falta el enlace.")
+            filas.append(fila)
+    periodos = [f["periodo"] for f in filas]
+    if not filas or periodos != sorted(set(periodos)):
+        raise ErrorDeTabla(f"{ARCHIVO_MONTOS_ANTERIORES}: períodos ordenados y sin repetir.")
+    return TablaMontosAnteriores(filas, bases)
+
+
 def montos_del_mes(
-    periodo: str, montos: TablaMontos, historicos: TablaMontosHistoricos
+    periodo: str,
+    montos: TablaMontos,
+    historicos: TablaMontosHistoricos,
+    anteriores: TablaMontosAnteriores | None = None,
 ) -> MontosMensuales | MontosHistoricos:
-    """Montos oficiales de un mes: la tabla mensual desde julio 2024, la histórica antes."""
+    """Montos oficiales de un mes: mensual desde julio 2024, por resolución desde marzo 2009 y,
+    antes, los de 1995 a 2009."""
     if periodo >= montos.primer_periodo:
         return montos.de(periodo)
-    return historicos.vigente(periodo)
+    if periodo >= historicos.primer_periodo or anteriores is None:
+        return historicos.vigente(periodo)
+    return anteriores.vigente(periodo)

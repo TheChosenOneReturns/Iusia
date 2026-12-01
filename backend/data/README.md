@@ -135,6 +135,32 @@ Montos de cada resolución de ANSES de marzo 2009 a junio 2024, una fila por res
   - La Res. 58/2011 enumera las bases mínima y máxima en orden inverso.
 - **No se encadenan:** las bases y la PBU no salen de encadenar la movilidad redondeada (en 2020-2021 se apartan). Por eso se cargan las 46 resoluciones.
 
+## `montos_1995_2009.csv`
+
+Haber mínimo, haber máximo y PBU del mes de alta de abril 1995 (Ley 24.463) a febrero 2009, **tal como los liquidaba ANSES**. Una fila por cambio; cada una rige hasta la siguiente. Las bases imponibles de la misma época salen de `bases_imponibles_1994_2009.csv`.
+
+| Columna | Contenido |
+| --- | --- |
+| `periodo` | Primer mes en que rige |
+| `haber_minimo`, `haber_maximo`, `pbu` | Montos |
+| `cita_haberes`, `cita_pbu` | Normas que se citan en la trazabilidad |
+| `nota`, `fuente_url` | Aclaración y enlace a la norma que cambió en esa fila |
+
+- **Normas leídas en su texto oficial:**
+  - mínimo de $ 150: Decreto 525/1995 art. 1;
+  - máximo de $ 3.100: Ley 24.463 art. 9 inc. 3;
+  - mínimos de 2003 a 2008: Decretos 391/2003, 1194/2003, 683/2004, 1199/2004 (art. 3, el suplemento integra el mínimo: $ 308), 748/2005, 764/2006, 1346/2007 y 279/2008, y Ley 26.198 art. 46;
+  - aumentos del máximo: Decreto 764/2006 (+11 %), Decreto 1346/2007 (+12,5 %) y Decreto 279/2008 (+7,5 % y +7,5 %).
+- **PBU:**
+  - Es 2,5 AMPO hasta 1997 (AMPO de cada semestre: base máxima de la época / 60) y 2,5 MOPRE de $ 80 = $ 200 después.
+  - La Ley 26.417 art. 4 la fija en $ 326, pero la Res. SSS 6/2009 art. 5 la hace efectiva recién en marzo 2009, con la movilidad. Por eso la Res. ANSES 135/2009 publica $ 364,10, que son los $ 326 × 1,1169 truncados al centavo.
+- **Valor derivado:** el máximo de enero 2007 ($ 3.888,33) aplica el 13 % de la Ley 26.198 art. 45, que el texto no enuncia para el máximo. Sin ese aumento, la cadena $ 3.100 → $ 5.646,07 (Res. ANSES 135/2009) no cierra; con él cierra al centavo.
+- **Criterio ANSES y advertencia:** cada alta anterior a marzo 2009 devuelve una advertencia, por tres motivos que quedan pendientes de revisión jurídica:
+  - la PBU va sin actualizar;
+  - el resultado no incluye el suplemento por movilidad del Decreto 1199/2004 (10 % del haber, hasta $ 1.000);
+  - no incluye los aumentos de 2006 a 2008 que ANSES pagaba como complemento del haber inicial (Decreto 1346/2007 art. 1).
+- **Mínimo de septiembre 2005 a mayo 2006:** el legal, $ 350. Los $ 390 de la serie de datos.gob.ar suman el subsidio de $ 40 del Decreto 1273/2005.
+
 ## `bases_imponibles_1994_2009.csv`
 
 Bases imponibles mínima y máxima (Ley 24.241 art. 9) de febrero 1994, cuando empezó el tope, a febrero 2009. Desde marzo 2009 están en `montos_historicos.csv`. Una fila por norma; cada una rige hasta la siguiente.
@@ -178,9 +204,5 @@ Bases imponibles mínima y máxima (Ley 24.241 art. 9) de febrero 1994, cuando e
 - Coeficientes para ceses anteriores al 28/02/2009 (Res. ANSES 140/95 y empalmes) y la disposición SSSS para ceses desde el 30/11/2026, que todavía no se publicó.
 - Movilidad anterior a 2009: aumentos por decreto de 2002 a 2008 y el criterio Badaro (índice de salarios del INDEC) que aplican las sentencias.
 - ISBIC anterior a 1988, para ceses de 1995 a 1997 (su promedio empieza antes de 1988).
-- Montos del mes de alta (PBU, haber mínimo y máximo) anteriores a 2009-03, para altas de 1995 a 2009. Tienen criterios jurídicos para decidir antes de cargarlos:
-  - PBU: 2,5 AMPO hasta 1997 y 2,5 MOPRE ($ 200) hasta que la Ley 26.417 art. 4 la fijó en $ 326. Hay que decidir si se usa el valor "congelado" que liquidaba ANSES o una PBU actualizada, como pidieron muchos juicios. Además, la vigencia de los $ 326 depende de la Res. SSS 6/2009.
-  - Haber mínimo de septiembre 2005 a mayo 2006: el legal es $ 350 (Decreto 748/2005); los $ 390 de la serie de datos.gob.ar incluyen el subsidio del Decreto 1273/2005.
-  - Altas de 2004 a 2008: los aumentos por decreto se pagaban como complemento del haber inicial (Decreto 1346/2007 art. 1) y existía el suplemento del Decreto 1199/2004.
-  - Haber mínimo de septiembre 2007: el Decreto 1346/2007 dice $ 596,20, y la serie de datos.gob.ar, $ 596,25.
+- Revisión jurídica de los montos de 1995 a 2009 (PBU actualizada o no, suplementos y complementos de 2004-2008) y montos de altas de julio 1994 a marzo 1995, antes de la Ley 24.463.
 - Índice de salarios del INDEC, para la movilidad de 2002 a 2006 (*Badaro*).
