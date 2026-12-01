@@ -80,8 +80,41 @@ Tasa pasiva promedio del BCRA para uso de la justicia (Comunicado P 14.290), un 
 - **Uso:** el coeficiente de capital más intereses entre dos fechas es (100 + valor final) / (100 + valor inicial). No se restan los porcentajes: el valor es acumulado desde 1991.
 - **Controles de carga:** días consecutivos y valores que nunca bajan.
 
+## `indice_remuneraciones.csv`
+
+Índice combinado para actualizar las remuneraciones del haber inicial (Ley 26.417 art. 2, texto de la Ley 27.609 art. 4), tal como lo publica la Subsecretaría de Seguridad Social.
+
+| Columna | Contenido |
+| --- | --- |
+| `periodo` | `AAAA` de 1950 a 1969 (valor anual) y `AAAA-MM` desde 1970-01 |
+| `indice` | Valor del anexo, con punto decimal y sin ceros finales |
+
+- **Fuente:** [anexo IF-2026-73017425-APN-DNPSS#MCH](https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf) de la Disposición SSSS 10/2026, ratificada por la Res. ANSES 304/2026 (art. 6). Llega hasta 2026-11.
+- **Coeficiente:** índice del mes que sigue al cese dividido por el índice del mes devengado. Un cese el 31/08 toma septiembre; uno el 29/11, noviembre; uno el 30/11 ya necesita la disposición siguiente.
+- **Validación:**
+  - La serie coincide en los 636 períodos comunes con la del anexo II de la Res. SSS 3/2021, así que los anexos no revisan valores anteriores.
+  - Desde junio 2021, cada salto trimestral es la variación del RIPTE del trimestre anterior (metodología del anexo I de la Res. SSS 3/2021).
+- **Importación:** `pdftotext -raw anexo.pdf anexo.txt` y después `python scripts/importar_indice_remuneraciones.py anexo.txt`. El PDF trae una segunda capa de texto sin período, que el script descarta. En enero 2019 pdftotext separa la etiqueta del valor, y el script la recupera.
+
+## `bases_imponibles.csv`
+
+Bases imponibles mínima y máxima (Ley 24.241 art. 9), una fila por cambio, de marzo 2009 a junio 2024. Desde julio 2024 están en `montos_mensuales.csv`.
+
+| Columna | Contenido |
+| --- | --- |
+| `periodo` | Primer mes devengado en que rigen |
+| `base_imponible_minima`, `base_imponible_maxima` | Montos de la resolución |
+| `norma`, `fuente_url` | Resolución de ANSES y dónde se leyó |
+
+- **Fuente:** texto de cada resolución en argentina.gob.ar o en el Boletín Oficial. Tres valores (108/2021, 32/2022 y 189/2023) se leyeron en las tablas oficiales de ARCA, porque el Boletín limitó los pedidos.
+- **Casos particulares:**
+  - La Res. 58/2011 enumera los montos en orden inverso ("mínima y máxima... $ 13.879,25 y $ 427,06 respectivamente").
+  - Diciembre 2020 sale del Decreto 899/2020 (art. 5: 5 % sobre la Res. 325/2020).
+- **Validación:** cada cambio coincide con la movilidad del mes, con menos de 0,001 puntos de diferencia. La excepción es marzo 2020: ese mes la base subió 9,38 % por RIPTE (Res. MTEySS 139/2020, citada en la Res. ANSES 76/2020). Junio 2024 × 1,0418 da la base de julio 2024 de `montos_mensuales.csv`.
+- **No se encadenan:** a diferencia de los haberes mínimo y máximo, las bases no salen de encadenar la movilidad redondeada. Por eso se cargan las 46 resoluciones.
+
 ## Pendiente
 
-- Coeficientes de actualización de remuneraciones (disposiciones de la SSSS) y bases imponibles anteriores a 2024-07: sin ellos el haber inicial solo funciona en modo simulación.
-- Movilidad anterior a 2009: aumentos por decreto de 2002 a 2008 y el criterio Badaro (ISBIC) que aplican las sentencias.
+- Índices de remuneraciones para ceses anteriores al 28/02/2021 (Leyes 26.417 y 27.426) y la disposición SSSS para ceses desde el 30/11/2026, que todavía no se publicó.
+- Movilidad anterior a 2009: aumentos por decreto de 2002 a 2008 y el criterio Badaro (índice de salarios del INDEC) que aplican las sentencias.
 - Índice de salarios del INDEC e ISBIC: actualización de remuneraciones con criterio judicial (*Elliff*, ISBIC) y movilidad de 2002 a 2006 (*Badaro*, índice de salarios).
