@@ -174,6 +174,11 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-01 · antigravity/f5-liquidacion · F5
+
+- **Decisión**. La vista de liquidación admite haberes percibidos manuales o CSV y comparte la carga de tramos con Movilidad. La tabla conserva importes, coeficientes, condiciones y trazabilidad de `POST /v1/liquidacion`.
+- **Contratos**. Prism presenta el ejemplo ilustrativo. En integración, el caso de referencia usa la tasa pasiva del BCRA y devuelve $ 103.107,10, con coeficiente 1,031071.
+
 ### 2026-11-30 · antigravity/f4-movilidad · F4
 
 - **Decisión**. Cada comparación pide al motor la movilidad legal y, si el profesional indica tramos, el escenario de la sentencia. Si el segundo no se puede calcular, se muestra la respuesta legal junto al error correspondiente.

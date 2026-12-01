@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+export const contractDate = z.string().date('Ingresá una fecha válida.')
+
 export const contractMonth = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Ingresá un período AAAA-MM válido.')
 
 export const contractMoney = z.string().trim()

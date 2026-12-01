@@ -44,6 +44,15 @@ periodo;monto;tipo
 
 Los valores de tipo son `dependencia` y `autonomo`. En remuneraciones, tipo se puede omitir y toma el valor `dependencia`. Escribí los importes sin separadores de miles. Para usar coma como separador de columnas, encerrá los importes con coma decimal entre comillas. También podés elegir la simulación con un promedio ya actualizado.
 
+## Liquidar una sentencia
+
+En **Liquidación de sentencias**, cargá el haber inicial judicial, el alta, las fechas y los haberes percibidos sin bonos. Podés agregar importes manualmente o importar un CSV en UTF-8 con un mes por fila. Si el fallo fija otra fórmula de movilidad, cargá sus tramos en el formulario.
+
+```csv
+periodo;monto
+2026-09;1000000,00
+```
+
 ## Verificación
 
 ```bash
@@ -57,6 +66,6 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Para probar el caso dorado contra FastAPI, iniciá el backend de `main` con las instrucciones de [backend](../backend/README.md) en el puerto 8000 y ejecutá `npm run test:e2e:integration` desde `frontend/`. Si ya hay una instancia de Vite en el puerto 5173, la prueba la reutiliza y verifica que esté en modo integración.
+Para probar el haber inicial y la liquidación contra FastAPI, iniciá el backend de `main` con las instrucciones de [backend](../backend/README.md) en el puerto 8000 y ejecutá `npm run test:e2e:integration` desde `frontend/`. Si ya hay una instancia de Vite en el puerto 5173, las pruebas la reutilizan y verifican que esté en modo integración.
 
 Podés usar un navegador instalado si la descarga de Chromium no está disponible. En PowerShell, configurá `$env:PLAYWRIGHT_CHANNEL = 'msedge'` antes de ejecutar Playwright.
