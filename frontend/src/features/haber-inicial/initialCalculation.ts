@@ -1,4 +1,4 @@
-import { apiClient } from '../../api/client'
+import { apiClient, apiEnv } from '../../api/client'
 import type { components } from '../../api/schema'
 
 type Request = components['schemas']['HaberInicialSolicitud']
@@ -17,7 +17,10 @@ export type InitialCalculation = {
 }
 
 function requestInitial(body: Request) {
-  return apiClient.POST('/v1/haber-inicial', { body })
+  const headers = apiEnv.mode === 'mock' && body.regimen_especial
+    ? { Prefer: 'example=regimen_docente' }
+    : undefined
+  return apiClient.POST('/v1/haber-inicial', { body, headers })
 }
 
 export async function calculateInitial(body: Request, compare: boolean) {
@@ -60,12 +63,18 @@ export async function calculateInitial(body: Request, compare: boolean) {
 }
 
 export function comparisonAmounts(primary: Result, alternative: Result) {
+  const primaryRegime = primary.regimen_especial
+  const alternateRegime = alternative.regimen_especial
   return [
     ['Haber inicial bruto', primary.haber_inicial, alternative.haber_inicial],
     ['Promedio actualizado', primary.promedio_actualizado, alternative.promedio_actualizado],
     ['PBU', primary.componentes.pbu, alternative.componentes.pbu],
     ['PC', primary.componentes.pc, alternative.componentes.pc],
     ['PAP', primary.componentes.pap, alternative.componentes.pap],
+    ...(primaryRegime && alternateRegime ? [
+      ['Haber del régimen general', primaryRegime.haber_general, alternateRegime.haber_general],
+      ['Suplemento del régimen especial', primaryRegime.suplemento, alternateRegime.suplemento],
+    ] as const : []),
     ['Haber sin topes', primary.haber_sin_topes, alternative.haber_sin_topes],
   ] as const
 }
