@@ -151,10 +151,12 @@ def _promedios(
     if "dependencia" in tipos:
         dep = promedio_dependencia(s.remuneraciones, s.fecha_cese, fuente, s.criterio_actualizacion)
         por_tipo["dependencia"] = dep.valor
+        topeados = (
+            "1 mes topeado" if dep.meses_con_tope == 1 else f"{dep.meses_con_tope} meses topeados"
+        )
         formula = (
             f"Promedio de {dep.meses} remuneraciones de {dep.desde} a {dep.hasta}, con tope "
-            f"mensual ({dep.meses_con_tope} meses topeados por la base imponible máxima) y "
-            "actualizadas al cese"
+            f"mensual ({topeados} por la base imponible máxima) y actualizadas al cese"
         )
         if describir := getattr(fuente, "descripcion_coeficientes", None):
             formula += f"; {describir(s.fecha_cese, s.criterio_actualizacion)}"

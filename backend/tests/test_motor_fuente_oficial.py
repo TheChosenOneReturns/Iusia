@@ -15,7 +15,7 @@ from motor import (
 )
 from motor.actualizacion import FuenteOficial, promedio_dependencia
 from tablas import cargar_montos
-from tablas.montos_historicos import cargar_montos_historicos
+from tablas.montos_historicos import cargar_bases_anteriores, cargar_montos_historicos
 from tablas.periodos import sumar_meses
 from tablas.remuneraciones import (
     cargar_indice_remuneraciones,
@@ -33,7 +33,11 @@ def montos():
 @pytest.fixture(scope="module")
 def fuente(montos):
     return FuenteOficial(
-        cargar_indice_remuneraciones(), cargar_montos_historicos(), montos, cargar_isbic()
+        cargar_indice_remuneraciones(),
+        cargar_montos_historicos(),
+        montos,
+        cargar_isbic(),
+        cargar_bases_anteriores(),
     )
 
 
@@ -71,12 +75,18 @@ def test_primer_cese_de_la_ley_27426(fuente):
     assert fuente.norma_indice(date(2021, 2, 28)) == "Ley 27.609 art. 4 · Res. SSS 3/2021"
 
 
-def test_cese_de_2018_necesita_bases_imponibles_anteriores_a_2009(fuente):
-    # Un cese en junio 2018 promedia desde julio 2008, antes de los montos históricos.
+def test_cese_de_2018_topea_los_meses_de_2008_con_el_decreto_279(fuente):
+    # Un cese en junio 2018 promedia desde julio 2008: esos meses topean en $ 7.800.
     remuneraciones = historia("2008-07", 120, "20000.00")
 
-    with pytest.raises(DatosFaltantes, match="2009-03"):
-        promedio_dependencia(remuneraciones, date(2018, 6, 30), fuente, "oficial")
+    promedio = promedio_dependencia(remuneraciones, date(2018, 6, 30), fuente, "oficial")
+
+    assert promedio.meses == 120
+    assert fuente.base_imponible_maxima("2008-07") == Decimal("7800.00")
+    # $ 20.000 nominales superan la base hasta mediados de 2013 (Res. ANSES 30/2013: $ 24.473,92).
+    assert promedio.meses_con_tope == sum(
+        1 for r in remuneraciones if r.monto > fuente.base_imponible_maxima(r.periodo)
+    )
 
 
 def test_criterio_isbic_solo_cambia_los_meses_hasta_febrero_2009(fuente):
@@ -131,8 +141,11 @@ def test_sin_isbic_cargado_el_criterio_judicial_falta(montos):
 def test_base_imponible_maxima_de_cada_tramo(fuente, montos):
     assert fuente.base_imponible_maxima("2016-11") == Decimal("63995.73")  # Res. 298/2016
     assert fuente.base_imponible_maxima("2026-10") == montos.de("2026-10").base_imponible_maxima
-    with pytest.raises(DatosFaltantes):
-        fuente.base_imponible_maxima("2009-01")
+    assert fuente.base_imponible_maxima("2009-01") == Decimal("7800.00")  # Decreto 279/2008
+    assert fuente.base_imponible_maxima("2003-05") == Decimal("4800.00")  # 60 MOPRE
+    assert fuente.base_imponible_maxima("1994-02") == Decimal("3660.00")  # primer tope
+    with pytest.raises(DatosFaltantes, match="1994-02"):
+        fuente.base_imponible_maxima("1994-01")
 
 
 def test_promedio_de_120_meses_con_tope_y_actualizacion(fuente):

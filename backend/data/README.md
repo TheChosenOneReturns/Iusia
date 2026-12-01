@@ -127,6 +127,27 @@ Montos de cada resolución de ANSES de marzo 2009 a junio 2024, una fila por res
   - La Res. 58/2011 enumera las bases mínima y máxima en orden inverso.
 - **No se encadenan:** las bases y la PBU no salen de encadenar la movilidad redondeada (en 2020-2021 se apartan). Por eso se cargan las 46 resoluciones.
 
+## `bases_imponibles_1994_2009.csv`
+
+Bases imponibles mínima y máxima (Ley 24.241 art. 9) de febrero 1994, cuando empezó el tope, a febrero 2009. Desde marzo 2009 están en `montos_historicos.csv`. Una fila por norma; cada una rige hasta la siguiente.
+
+| Columna | Contenido |
+| --- | --- |
+| `periodo` | Primer mes devengado en que rigen |
+| `base_imponible_minima` | Vacía en febrero y marzo 1994, antes de que existiera la base mínima |
+| `base_imponible_maxima`, `norma`, `fuente_url` | Tope, norma y dónde se leyó |
+
+- **Fuente:** la tabla de la Circular ANSES DPA 26/21, reproducida por [un sitio de terceros](https://ejbombellisuarez.com.ar/ok/index.php/es/normativa/240-circular-26-21-anses-dpa-sistema-integrado-previsional-argentino-sipa-base-imponible-relacion-de-dependencia-reemplaza-a-la-circular-dpa-n-07-21). Sus filas de 2009 a 2021 coinciden con las 46 resoluciones verificadas de `montos_historicos.csv`.
+- **Topes leídos en la norma oficial:**
+  - Ley 26.222 art. 9: 75 MOPRE desde abril 2007.
+  - Decreto 1346/2007 art. 5: 84,375 MOPRE desde septiembre 2007.
+  - Decreto 279/2008 art. 5: 90,70 y 97,50 MOPRE desde marzo y julio 2008.
+  - Las resoluciones SSS de 1995 se leyeron en su resumen de argentina.gob.ar. Los textos de los años 90 no están publicados ahí.
+- **Validación:**
+  - Hasta marzo 2007 el máximo es 60 AMPO (o MOPRE) y el mínimo 3, así que el máximo es siempre 20 veces el mínimo.
+  - Desde 1997 el MOPRE vale $ 80, y los topes de 2007-2008 son las veces de MOPRE de cada norma.
+  - Las bases de julio 2008, por 1,1169, dan las de la Res. ANSES 135/2009.
+
 ## `isbic.csv`
 
 Índice de Salarios Básicos de la Industria y la Construcción, personal no calificado: el índice que fijaron *Elliff* (CSJN, 2009) y *Blanco* (CSJN, 2018) para actualizar las remuneraciones hasta febrero 2009.
@@ -149,5 +170,5 @@ Montos de cada resolución de ANSES de marzo 2009 a junio 2024, una fila por res
 - Índices de remuneraciones para ceses anteriores al 28/02/2018 (Ley 26.417, Res. ANSES 176-E/2017 y anteriores) y la disposición SSSS para ceses desde el 30/11/2026, que todavía no se publicó.
 - Movilidad anterior a 2009: aumentos por decreto de 2002 a 2008 y el criterio Badaro (índice de salarios del INDEC) que aplican las sentencias.
 - ISBIC anterior a 1988, para ceses de 1995 a 1997 (su promedio empieza antes de 1988).
-- Montos del mes de alta y bases imponibles anteriores a 2009-03: sin ellos el haber inicial de altas viejas, el caso típico de *Elliff* y *Blanco*, sigue sin poder calcularse.
+- Montos del mes de alta (PBU, haber mínimo y máximo) anteriores a 2009-03: sin ellos el haber inicial de altas viejas, el caso típico de *Elliff* y *Blanco*, sigue sin poder calcularse. El Decreto 1346/2007 fija el mínimo de septiembre 2007 en $ 596,20, no en los $ 596,25 de la serie de datos.gob.ar.
 - Índice de salarios del INDEC, para la movilidad de 2002 a 2006 (*Badaro*).
