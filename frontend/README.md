@@ -4,6 +4,7 @@ Interfaz web de **Iusia** para estudios jurídicos y profesionales previsionales
 
 - **Arquitectura detallada:** [`docs/arquitectura-frontend.md`](../docs/arquitectura-frontend.md).
 - **Regla de oro:** el frontend **no calcula montos**; renderiza los importes y pasos normativos devueltos por la API según `contracts/openapi.yaml`.
+- **Turnos nocturnos:** ver [`docs/colaboracion/05-turnos-nocturnos.md`](../docs/colaboracion/05-turnos-nocturnos.md).
 - **Stack:** TypeScript 5, React 19, Vite 6, Tailwind CSS v4, TanStack Query v5, React Router v7, `openapi-typescript` + `openapi-fetch`, Vitest y Playwright.
 
 ## Desarrollo local

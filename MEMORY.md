@@ -225,6 +225,10 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-01 · antigravity/prueba-git-delegado · PR #62
+
+- **Decisión:** la documentación del frontend remite al protocolo central de turnos nocturnos para mantener una sola fuente de reglas. En esta prueba, los cambios y la respuesta a la revisión se entregan al script mediante `.turno/`, según la instrucción del humano.
+
 ### 2026-12-01 · antigravity/comparar-criterios-haber · F3 (#55)
 
 - **Decisión**. La revisión del caso ofrece comparar ambos criterios al cargar remuneraciones de dependencia contra FastAPI. Se envía la misma solicitud con cada criterio. Si falla uno, el informe conserva el disponible e indica el motivo. Si difiere la versión de datos, muestra el resultado del criterio elegido.
