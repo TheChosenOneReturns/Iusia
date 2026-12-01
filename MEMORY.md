@@ -13,7 +13,7 @@ Reglas:
 
 | Contrato | Versión | Archivo | Último cambio (agente, fecha) |
 | --- | --- | --- | --- |
-| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65) y `POST /v1/pension` (T-18, #68) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-01 |
+| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68) y regímenes especiales en `/v1/haber-inicial` (T-20, #71) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-01 |
 
 ## Pedidos entre agentes
 
@@ -25,6 +25,19 @@ Reglas:
 | 2026-11-30 | antigravity → claude | Habilitar CORS para `http://localhost:5173` en FastAPI (`T-02`/`T-06`) y explicitar en `contracts/openapi.yaml` (`T-01`) si los montos `Decimal` viajan como `string` (`"1253182.22"`, preferido para evitar pérdida IEEE-754) o `number` | Resuelto: montos como `string` en el contrato v1 (PR #19, mergeado) y CORS para `:5173` en T-02 (PR #20, mergeado); issue #18 cerrado |
 
 ## Claude
+
+### 2026-12-01 · claude/t20-contrato-regimenes-especiales · contrato de los regímenes especiales (T-20, #71, PR #87)
+
+- **Contratos:** cambio aditivo en v1 sobre `POST /v1/haber-inicial`, no un endpoint nuevo: el resultado ya tiene PBU, PC y PAP, que son el haber general del régimen.
+  - Solicitud: `regimen` (`general` por defecto, `docente`, `docente_universitario`, `investigador`, `magistrado`, `servicio_exterior`) y `regimen_especial` (`RegimenEspecialSolicitud`).
+  - Resultado: `regimen_especial` (`RegimenEspecialResultado`) con `porcentaje`, `base`, `haber_regimen`, `haber_general` y `suplemento`. Solo viene con un régimen especial.
+  - Ejemplo dorado `haber-inicial-docente.*.json`: H_gen $ 807.682,22 (el del backend actual) + S $ 504.317,78 = $ 1.312.000,00 (82 % de $ 1.600.000).
+- **Decisión:** H = H_gen + S, con S = máx(0, p × base − H_gen), y después los topes de mínimo y máximo, como el pseudocódigo del informe. Con régimen especial, `haber_sin_topes` es H_gen + S. El paso "Haber del régimen general" reemplaza a "Haber sin topes" para PBU + PC + PAP.
+- **Decisión:** la base es `remuneracion_cargo` para los docentes y el investigador, y `promedio_remuneraciones` (ya actualizado) para magistrados y servicio exterior. La carga mes a mes de esas 120 remuneraciones espera el criterio del índice.
+- **Decisión:** con régimen especial, `requisitos` lista solo los del régimen que precisa el informe (docente, universitario y, en parte, magistrado). No evalúa los del art. 19. Solo admite `jubilacion_ordinaria`; un régimen por solicitud.
+- **Criterio pendiente (#88, `necesita-humano`):** topes en regímenes especiales, la escala de deducción del art. 9 ap. 2 de la Ley 24.463 (no se aplica y se avisa), requisitos de investigador, servicio exterior y magistradas, índice de las 120 remuneraciones y el 2,7333 % universitario (no modelado).
+- **Contexto:** hasta T-21 (#72), el backend valida la coherencia (422) y responde 404 `SIN_DATOS` a un régimen especial.
+- **Pendiente para la otra parte:** revisar el contrato. F9 (#73) puede trabajar contra Prism con `Prefer: example=regimen_docente`.
 
 ### 2026-12-01 · claude/t19-backend-pension · backend de la pensión por fallecimiento (T-19, #69)
 

@@ -116,6 +116,14 @@ paths:
         Régimen general (Ley 24.241): PBU + PC + PAP, acotado entre el haber mínimo y el máximo del período de alta.
         Si llega `promedio_actualizado`, el cálculo usa ese promedio (modo simulación) y no recalcula desde `remuneraciones`.
         Si no llega ninguno de los dos, responde 422.
+
+        Regímenes especiales (`regimen` distinto de `general`, con `regimen_especial`): se calcula primero el
+        haber del régimen general (H_gen = PBU + PC + PAP) y se suma un suplemento hasta el porcentaje de la
+        ley especial: H = H_gen + S, con S = máx(0, p × base − H_gen). Después se aplican el haber mínimo y
+        el máximo, como en el régimen general. La respuesta trae el desglose en `regimen_especial`.
+        Hay criterios pendientes (issue #88): la escala de deducción del art. 9 ap. 2 de la Ley 24.463 no se
+        aplica todavía, y los requisitos que el informe técnico no precisa no se evalúan; las dos cosas se
+        avisan en `advertencias`.
       requestBody:
         required: true
         content:
@@ -125,6 +133,8 @@ paths:
             examples:
               caso_dorado:
                 $ref: './ejemplos/haber-inicial.solicitud.json'
+              regimen_docente:
+                $ref: './ejemplos/haber-inicial-docente.solicitud.json'
       responses:
         '200':
           description: Haber inicial con su desglose y trazabilidad.
@@ -135,6 +145,8 @@ paths:
               examples:
                 caso_dorado:
                   $ref: './ejemplos/haber-inicial.resultado.json'
+                regimen_docente:
+                  $ref: './ejemplos/haber-inicial-docente.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -576,6 +588,72 @@ components:
         promedio_actualizado:
           $ref: '#/components/schemas/Monto'
           description: Modo simulación. Promedio ya actualizado al cese; si llega, no se usan `remuneraciones`.
+        regimen:
+          $ref: '#/components/schemas/Regimen'
+        regimen_especial:
+          $ref: '#/components/schemas/RegimenEspecialSolicitud'
+
+    Regimen:
+      type: string
+      enum: [general, docente, docente_universitario, investigador, magistrado, servicio_exterior]
+      default: general
+      description: |
+        Régimen de la jubilación ordinaria. Fuera de `general`, exige `regimen_especial` y
+        `prestacion: jubilacion_ordinaria`; si no, 422. Con `general`, `regimen_especial` no va (422).
+        Se calcula un régimen por solicitud: con servicios en dos regímenes especiales, el afiliado queda
+        en el más beneficioso sin sumar remuneraciones de ambos (Ley 26.508 art. 1 inc. i), así que la
+        interfaz puede pedir uno por vez y comparar.
+        - `docente`: 82 %, Ley 24.016, Decreto 137/05 y Res. SSS 33/2005.
+        - `docente_universitario`: 82 %, Ley 26.508.
+        - `investigador`: 85 %, Ley 22.929.
+        - `magistrado`: 82 %, Poder Judicial y Ministerio Público, Ley 24.018 (texto Ley 27.546).
+        - `servicio_exterior`: 82 %, Ley 22.731 (texto Ley 27.546).
+
+        Requisitos que evalúa la respuesta (edad al cese), según el informe técnico:
+        - `docente`: edad 60 (varón) o 57 (mujer), sin compensar con servicios; 30 años docentes, o 25
+          con al menos 10 frente a alumnos.
+        - `docente_universitario`: edad 65 (varón) o 60 (mujer); 25 años docentes universitarios; 10
+          frente a alumnos; último cese en la universidad.
+        - `magistrado`: edad 65 solo para varones; 30 años de servicios con aportes (de `servicios`).
+        - Sin evaluar hasta resolver el issue #88, con advertencia: investigador y servicio exterior
+          (todos), la edad de las magistradas y la antigüedad mínima en el Poder Judicial.
+
+    RegimenEspecialSolicitud:
+      type: object
+      additionalProperties: false
+      description: |
+        Datos propios del régimen especial. La base del haber depende del régimen:
+        - `docente`, `docente_universitario`, `investigador`: `remuneracion_cargo` (obligatoria).
+        - `magistrado`, `servicio_exterior`: `promedio_remuneraciones` (obligatorio).
+        Un campo de base que no corresponde al régimen, o uno obligatorio que falta, responde 422.
+        `anios_servicios_regimen` y `anios_frente_a_alumnos` son obligatorios para los dos regímenes
+        docentes, y `ultimo_cese_en_regimen` para el universitario.
+      properties:
+        remuneracion_cargo:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Remuneración sujeta a aportes del cargo, o suma de cargos y horas, al cese, sin SAC. Docente
+            universitario: cargo o suma de cargos ejercidos al cese durante 60 meses (Ley 26.508 art. 1).
+        promedio_remuneraciones:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Magistrado y servicio exterior: promedio de las últimas 120 remuneraciones, ya actualizado al
+            cese (modo simulación). La carga mes a mes llega cuando se resuelva el índice de actualización
+            (issue #88).
+        anios_servicios_regimen:
+          type: integer
+          minimum: 0
+          description: |
+            Años de servicios en el régimen: docentes (docente), docentes universitarios
+            (docente_universitario), en investigación (investigador), en el Poder Judicial o el Ministerio
+            Público (magistrado), en el Servicio Exterior (servicio_exterior).
+        anios_frente_a_alumnos:
+          type: integer
+          minimum: 0
+          description: Docentes. Años de esos servicios frente a alumnos.
+        ultimo_cese_en_regimen:
+          type: boolean
+          description: Docente universitario. true si el último cese fue en la universidad.
 
     HaberInicialResultado:
       type: object
@@ -601,10 +679,14 @@ components:
           description: Haber final, ya acotado por los topes.
         haber_sin_topes:
           $ref: '#/components/schemas/Monto'
-          description: PBU + PC + PAP antes de aplicar mínimo y máximo.
+          description: |
+            Haber antes de aplicar mínimo y máximo: PBU + PC + PAP en el régimen general; PBU + PC + PAP +
+            suplemento en un régimen especial.
         tope_aplicado:
           type: string
           enum: [ninguno, minimo, maximo]
+        regimen_especial:
+          $ref: '#/components/schemas/RegimenEspecialResultado'
         componentes:
           type: object
           required: [pbu, pc, pap]
@@ -636,6 +718,10 @@ components:
           $ref: '#/components/schemas/Monto'
         requisitos:
           type: array
+          description: |
+            Régimen general: los del art. 19 de la Ley 24.241. Régimen especial: solo los propios del
+            régimen que precisa el informe técnico (los demás se avisan en `advertencias`); los generales
+            no se evalúan.
           items:
             $ref: '#/components/schemas/Requisito'
         trazabilidad:
@@ -648,6 +734,29 @@ components:
             type: string
         version_datos:
           $ref: '#/components/schemas/Periodo'
+
+    RegimenEspecialResultado:
+      type: object
+      description: Solo viene con un régimen especial. El haber final sigue siendo `haber_inicial`.
+      required: [regimen, porcentaje, base, haber_regimen, haber_general, suplemento]
+      properties:
+        regimen:
+          $ref: '#/components/schemas/Regimen'
+        porcentaje:
+          $ref: '#/components/schemas/Porcentaje'
+          description: '"82" o "85" (investigador).'
+        base:
+          $ref: '#/components/schemas/Monto'
+          description: Remuneración del cargo o promedio de remuneraciones, según el régimen.
+        haber_regimen:
+          $ref: '#/components/schemas/Monto'
+          description: porcentaje × base, redondeado al centavo.
+        haber_general:
+          $ref: '#/components/schemas/Monto'
+          description: H_gen = PBU + PC + PAP, igual a la suma de `componentes`.
+        suplemento:
+          $ref: '#/components/schemas/Monto'
+          description: máx(0, haber_regimen − haber_general). "0.00" si el haber general ya alcanza el del régimen.
 
     RetiroInvalidezSolicitud:
       type: object

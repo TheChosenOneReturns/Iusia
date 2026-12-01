@@ -97,6 +97,10 @@ def obtener_indice(
 
 @rutas.post("/haber-inicial", tags=["calculos"], operation_id="calcularHaberInicial")
 def calcular_haber(request: Request, solicitud: HaberInicialEntrada):
+    solicitud.verificar_regimen()
+    if solicitud.regimen != "general":
+        # Valida la solicitud según el contrato; el cálculo llega con T-21 (#72).
+        raise DatosFaltantes("El cálculo de los regímenes especiales todavía no está implementado.")
     tabla = _tabla(request)
     resultado = calcular_haber_inicial(
         solicitud.al_motor(),
