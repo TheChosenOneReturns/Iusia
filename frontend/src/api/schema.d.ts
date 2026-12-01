@@ -80,6 +80,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/retiro-invalidez": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Calcula el haber del retiro por invalidez
+         * @description Ley 24.241, arts. 48, 49 y 97. El haber es el 70 % del ingreso base (IB) para el aportante regular
+         *     o el 50 % para el irregular con derecho. El IB es el promedio mensual de las remuneraciones de los
+         *     60 meses previos a la invalidez, con el tope de la base imponible máxima de cada mes y actualizadas
+         *     con el mismo índice que el haber inicial, tomando la fecha de invalidez como fecha de cese.
+         *     Si llega `ingreso_base`, el cálculo usa ese valor (modo simulación) y no recalcula desde `remuneraciones`.
+         *     Si no llega ninguno de los dos, responde 422. Igual que el haber inicial, responde 200 aunque no se
+         *     cumplan los requisitos y los informa en `requisitos` con `cumple: false`.
+         *     El haber es el mismo para el retiro transitorio y el definitivo (art. 49).
+         */
+        post: operations["calcularRetiroInvalidez"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Calcula la pensión por fallecimiento y la parte de cada beneficiario
+         * @description Ley 24.241, arts. 53 y 98. El haber base es el haber del jubilado fallecido o, si estaba en
+         *     actividad, el retiro por invalidez que le habría correspondido (`/v1/retiro-invalidez`, con la
+         *     fecha de fallecimiento como fecha de invalidez).
+         *     Partes sobre el haber base: cónyuge o conviviente 70 % sin hijos con derecho o 50 % con hijos;
+         *     cada hijo con derecho 20 %. Sin cónyuge ni conviviente con derecho, el 50 % se reparte en partes
+         *     iguales entre los hijos. Si la suma supera el 100 %, todas las partes se reducen a prorrata.
+         *     Responde 200 aunque ningún beneficiario tenga derecho, y lo informa en cada beneficiario.
+         */
+        post: operations["calcularPension"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/movilidad": {
         parameters: {
             query?: never;
@@ -238,17 +291,21 @@ export interface components {
             /** @enum {string} */
             tipo: "dependencia" | "autonomo";
             /** @default true */
-            con_aportes: boolean;
+            con_aportes?: boolean;
         };
+        /** @description Una fila por mes. Si hay dos empleos en relación de dependencia en el mismo mes, van en dos filas y la API las suma antes de aplicar el tope. */
         Remuneracion: {
             periodo: components["schemas"]["Periodo"];
-            /** @description Remuneración sujeta a aportes sin SAC, o monto de la categoría en autónomos. */
+            /**
+             * @description `dependencia`: remuneración sujeta a aportes del mes, sin SAC, en su valor de origen; la API la topea y la actualiza al cese.
+             *     `autonomo`: renta de referencia de la categoría aportada en ese mes, a valores vigentes al cese (Res. SSS 3/2021, ap. 6); la API no la actualiza.
+             */
             monto: components["schemas"]["Monto"];
             /**
              * @default dependencia
              * @enum {string}
              */
-            tipo: "dependencia" | "autonomo";
+            tipo?: "dependencia" | "autonomo";
         };
         Requisito: {
             requisito: string;
@@ -267,10 +324,14 @@ export interface components {
              * @default oficial
              * @enum {string}
              */
-            criterio_actualizacion: "oficial" | "judicial_isbic";
+            criterio_actualizacion?: "oficial" | "judicial_isbic";
             afiliado: components["schemas"]["Afiliado"];
             servicios: components["schemas"]["Servicio"][];
-            /** @description Remuneraciones mensuales de los 10 años previos al cese. */
+            /**
+             * @description `dependencia`: los 120 meses previos al cese (Ley 24.241 art. 24 inc. a); las filas anteriores se ignoran.
+             *     `autonomo`: todos los meses aportados en la vida laboral (art. 24 inc. b, CSJN Makler).
+             *     Con servicios mixtos van las dos clases de filas; cada promedio se aplica a sus propios años.
+             */
             remuneraciones?: components["schemas"]["Remuneracion"][];
             /** @description Modo simulación. Promedio ya actualizado al cese; si llega, no se usan `remuneraciones`. */
             promedio_actualizado?: components["schemas"]["Monto"];
@@ -302,6 +363,181 @@ export interface components {
             trazabilidad: components["schemas"]["Paso"][];
             advertencias: string[];
             version_datos: components["schemas"]["Periodo"];
+        };
+        RetiroInvalidezSolicitud: {
+            /** @description Período de alta: fija el haber mínimo y el máximo que informa la respuesta. */
+            periodo_alta: components["schemas"]["Periodo"];
+            /**
+             * @description Fecha de la invalidez. Cumple el papel de la fecha de cese del haber inicial: fija los 60 meses
+             *     del ingreso base (el mes de la invalidez y los 59 anteriores) y el índice de actualización.
+             */
+            fecha_invalidez: components["schemas"]["Fecha"];
+            /**
+             * @description Condición del aportante al momento de la invalidez (Ley 24.241 art. 95). La declara el usuario;
+             *     la API no la deduce de los servicios. regular = 70 % del IB; irregular_con_derecho = 50 %.
+             * @enum {string}
+             */
+            condicion_aportante: "regular" | "irregular_con_derecho";
+            /**
+             * @description Incapacidad laboral dictaminada, entre 0 y 100 (fuera de ese rango, 422). Con menos de 66 %
+             *     el requisito se informa con `cumple: false` (art. 48 inc. a).
+             */
+            porcentaje_incapacidad: components["schemas"]["Porcentaje"];
+            /**
+             * @description Igual que en `/v1/haber-inicial`.
+             * @default oficial
+             * @enum {string}
+             */
+            criterio_actualizacion?: "oficial" | "judicial_isbic";
+            /** @description Sexo y fecha de nacimiento, para verificar que no haya alcanzado la edad de la jubilación ordinaria (art. 48 inc. b). */
+            afiliado: components["schemas"]["Afiliado"];
+            /**
+             * @description Los 60 meses previos a la invalidez, con el mismo significado de `monto` que en `Remuneracion`;
+             *     las filas anteriores se ignoran. Los meses sin remuneración no se computan: el IB divide por
+             *     los meses con remuneración (`meses_computados`).
+             */
+            remuneraciones?: components["schemas"]["Remuneracion"][];
+            /** @description Modo simulación. IB ya actualizado a la invalidez; si llega, no se usan `remuneraciones`. */
+            ingreso_base?: components["schemas"]["Monto"];
+        };
+        RetiroInvalidezResultado: {
+            periodo_alta: components["schemas"]["Periodo"];
+            fecha_invalidez: components["schemas"]["Fecha"];
+            /** @enum {string} */
+            condicion_aportante: "regular" | "irregular_con_derecho";
+            /** @description IB redondeado al centavo. El haber se calcula sobre este valor. */
+            ingreso_base: components["schemas"]["Monto"];
+            /** @description Meses con remuneración que entraron en el IB. No viene en modo simulación. */
+            meses_computados?: number;
+            /** @description "70" para el aportante regular, "50" para el irregular con derecho. */
+            porcentaje_aplicado: components["schemas"]["Porcentaje"];
+            /** @description Haber del retiro, después de los topes si corresponden (ver `tope_aplicado`). */
+            haber_inicial: components["schemas"]["Monto"];
+            /** @description porcentaje_aplicado × ingreso_base, redondeado al centavo. */
+            haber_sin_topes: components["schemas"]["Monto"];
+            /** @enum {string} */
+            tope_aplicado: "ninguno" | "minimo" | "maximo";
+            /** @description Haber mínimo del período de alta. */
+            haber_minimo: components["schemas"]["Monto"];
+            /** @description Haber máximo del período de alta. */
+            haber_maximo: components["schemas"]["Monto"];
+            requisitos: components["schemas"]["Requisito"][];
+            trazabilidad: components["schemas"]["Paso"][];
+            advertencias: string[];
+            version_datos: components["schemas"]["Periodo"];
+        };
+        PensionSolicitud: {
+            /** @description Período de alta de la pensión: fija el haber mínimo y el máximo que informa la respuesta. */
+            periodo_alta: components["schemas"]["Periodo"];
+            /**
+             * @description Fija la edad de cada hijo. Si el causante estaba en actividad, también fija los 60 meses del
+             *     ingreso base y el índice de actualización, igual que la fecha de invalidez.
+             */
+            fecha_fallecimiento: components["schemas"]["Fecha"];
+            causante: components["schemas"]["CausantePension"];
+            /**
+             * @description A lo sumo un cónyuge o un conviviente (si llegan dos, 422). La respuesta devuelve los
+             *     beneficiarios en el mismo orden, con su `indice`.
+             */
+            beneficiarios: components["schemas"]["BeneficiarioPensionSolicitud"][];
+        };
+        /**
+         * @description Con `situacion: jubilado` va solo `haber`. Con `en_actividad` van `condicion_aportante` y
+         *     `remuneraciones` o `ingreso_base` (modo simulación), con el mismo significado que en
+         *     `RetiroInvalidezSolicitud`. Un campo que no corresponde a la situación, o uno obligatorio que
+         *     falta, responde 422.
+         */
+        CausantePension: {
+            /** @enum {string} */
+            situacion: "jubilado" | "en_actividad";
+            /** @description Jubilado: haber que cobraba al fallecer. */
+            haber?: components["schemas"]["Monto"];
+            /**
+             * @description En actividad: condición del aportante, declarada por el usuario (Ley 24.241 art. 95).
+             * @enum {string}
+             */
+            condicion_aportante?: "regular" | "irregular_con_derecho";
+            /**
+             * @description En actividad: igual que en `/v1/haber-inicial`.
+             * @default oficial
+             * @enum {string}
+             */
+            criterio_actualizacion?: "oficial" | "judicial_isbic";
+            /** @description En actividad: los 60 meses previos al fallecimiento, como en `RetiroInvalidezSolicitud`. */
+            remuneraciones?: components["schemas"]["Remuneracion"][];
+            /** @description En actividad, modo simulación: IB ya actualizado al fallecimiento. */
+            ingreso_base?: components["schemas"]["Monto"];
+        };
+        BeneficiarioPensionSolicitud: {
+            /** @enum {string} */
+            tipo: "conyuge" | "conviviente" | "hijo";
+            /** @description Nombre corto para reconocerlo en la respuesta (por ejemplo, "Hijo 1"). La API lo devuelve sin cambios. */
+            etiqueta?: string;
+            /** @description Obligatoria para los hijos (fuera de eso, se ignora). */
+            fecha_nacimiento?: components["schemas"]["Fecha"];
+            /**
+             * @description Hijos: incapacitado para el trabajo a la fecha del fallecimiento. Tiene derecho sin límite de edad.
+             * @default false
+             */
+            incapacitado?: boolean;
+            /** @description Conviviente (obligatorio): años de convivencia inmediatamente anteriores al fallecimiento. */
+            anios_convivencia?: number;
+            /**
+             * @description Conviviente: si tuvo hijos reconocidos con el causante; baja el plazo de 5 a 2 años.
+             * @default false
+             */
+            hijos_en_comun?: boolean;
+        };
+        PensionResultado: {
+            periodo_alta: components["schemas"]["Periodo"];
+            fecha_fallecimiento: components["schemas"]["Fecha"];
+            /** @enum {string} */
+            situacion_causante: "jubilado" | "en_actividad";
+            /**
+             * @description Haber del causante (jubilado) o retiro por invalidez que le habría correspondido (en
+             *     actividad), redondeado al centavo. Las partes se calculan sobre este valor.
+             */
+            haber_base: components["schemas"]["Monto"];
+            /** @description Solo en actividad. IB redondeado al centavo. */
+            ingreso_base?: components["schemas"]["Monto"];
+            /** @description Solo en actividad con `remuneraciones` (no viene en modo simulación). */
+            meses_computados?: number;
+            beneficiarios: components["schemas"]["BeneficiarioPensionResultado"][];
+            /** @description Suma de los porcentajes legales de quienes tienen derecho, antes de la prorrata. */
+            porcentaje_legal_total: components["schemas"]["Porcentaje"];
+            /** @description true si `porcentaje_legal_total` superó 100 y las partes se redujeron a prorrata. */
+            prorrata_aplicada: boolean;
+            /** @description Suma de las partes. Con prorrata puede diferir del haber base en centavos, por el redondeo. */
+            total_pensiones: components["schemas"]["Monto"];
+            /** @description Haber mínimo del período de alta. */
+            haber_minimo: components["schemas"]["Monto"];
+            /** @description Haber máximo del período de alta. */
+            haber_maximo: components["schemas"]["Monto"];
+            trazabilidad: components["schemas"]["Paso"][];
+            advertencias: string[];
+            version_datos: components["schemas"]["Periodo"];
+        };
+        BeneficiarioPensionResultado: {
+            /** @description Posición del beneficiario en la solicitud. */
+            indice: number;
+            /** @enum {string} */
+            tipo: "conyuge" | "conviviente" | "hijo";
+            /** @description La de la solicitud, si llegó. */
+            etiqueta?: string;
+            tiene_derecho: boolean;
+            /** @description Por qué tiene o no derecho (edad, incapacidad, años de convivencia). */
+            detalle: string;
+            /**
+             * @description Antes de la prorrata: 70 o 50 para cónyuge o conviviente, 20 por hijo, o 20 + 50 / n por
+             *     hijo sin cónyuge con derecho. "0" sin derecho. Hasta 4 decimales.
+             */
+            porcentaje_legal: components["schemas"]["Porcentaje"];
+            /** @description Después de la prorrata, hasta 4 decimales. Igual al legal si no hubo prorrata. */
+            porcentaje_aplicado: components["schemas"]["Porcentaje"];
+            /** @description Parte exacta (sin redondear el porcentaje) × haber base, redondeada al centavo. "0.00" sin derecho. */
+            haber: components["schemas"]["Monto"];
+            /** @description Cómo se llegó al haber, en texto (por ejemplo, "50 % × 100 / 110 × $ 1.500.000,00"). */
+            formula: string;
         };
         /**
          * @description legal = la fórmula vigente en cada mes según la ley.
@@ -354,12 +590,12 @@ export interface components {
             tramos_sentencia?: components["schemas"]["TramoMovilidad"][];
             cobrado: components["schemas"]["HaberCobrado"][];
             /** @default true */
-            incluir_aguinaldo: boolean;
+            incluir_aguinaldo?: boolean;
             /**
              * @description true si la sentencia invalidó el tope del haber máximo para el caso.
              * @default false
              */
-            tope_declarado_inconstitucional: boolean;
+            tope_declarado_inconstitucional?: boolean;
         };
         MesLiquidacion: {
             periodo: components["schemas"]["Periodo"];
@@ -532,6 +768,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HaberInicialResultado"];
+                };
+            };
+            404: components["responses"]["SinDatos"];
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    calcularRetiroInvalidez: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetiroInvalidezSolicitud"];
+            };
+        };
+        responses: {
+            /** @description Haber del retiro con el ingreso base y su trazabilidad. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetiroInvalidezResultado"];
+                };
+            };
+            404: components["responses"]["SinDatos"];
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    calcularPension: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PensionSolicitud"];
+            };
+        };
+        responses: {
+            /** @description Haber base, parte de cada beneficiario y trazabilidad. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PensionResultado"];
                 };
             };
             404: components["responses"]["SinDatos"];

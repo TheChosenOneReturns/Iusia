@@ -269,6 +269,11 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-01 · antigravity/f7-retiro-invalidez · F7 (#67)
+
+- **Decisión**. El retiro tiene un formulario propio accesible desde Carga del caso. Reutiliza la importación CSV existente y permite informar el ingreso base para simulación. El resultado muestra requisitos, advertencias y pasos tal como vienen del motor.
+- **Contratos**. Se regeneró el cliente v1 con invalidez y pensión. Los valores predeterminados de OpenAPI conservan la opcionalidad en las solicitudes.
+
 ### 2026-12-01 · antigravity/prueba-git-delegado · PR #62
 
 - **Decisión:** la documentación del frontend remite al protocolo central de turnos nocturnos para mantener una sola fuente de reglas. En esta prueba, los cambios y la respuesta a la revisión se entregan al script mediante `.turno/`, según la instrucción del humano.
