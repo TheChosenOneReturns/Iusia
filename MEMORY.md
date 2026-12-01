@@ -315,6 +315,11 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-01 · antigravity/f10-limites-diferenciales · F10 (#97)
+
+- **Decisión**. El informe muestra por separado los límites generales y los propios del régimen, además de la edad exigida para el caso. La pantalla y Excel leen esos campos de la respuesta, incluso en construcción, donde pueden faltar los años equivalentes.
+- **Contratos**. Se regeneró el cliente desde el OpenAPI de `main` para incorporar la documentación de servicios simultáneos de #93.
+
 ### 2026-12-01 · antigravity/f10-regimenes-diferenciales · F10 (#76)
 
 - **Decisión**. Servicios admite un régimen diferencial por período, también desde CSV. Se conservan los períodos superpuestos y la API decide su cómputo. La revisión bloquea combinaciones que el contrato rechaza y pide requisitos declarados solo cuando corresponden.

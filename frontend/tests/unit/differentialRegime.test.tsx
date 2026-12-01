@@ -1,12 +1,14 @@
 import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, it } from 'vitest'
-import general from '../../../contracts/ejemplos/haber-inicial.resultado.json'
+import rural from '../../../contracts/ejemplos/haber-inicial-rural.resultado.json'
 import type { components } from '../../src/api/schema'
 import { servicesSchema } from '../../src/features/caso/caseDraft'
 import { importServiceRows } from '../../src/features/caso/historyCsv'
 import { initialReport } from '../../src/features/exportacion/reportData'
 import { HaberInicialPage } from '../../src/features/haber-inicial/HaberInicialPage'
+
+const ruralResult = rural.value as components['schemas']['HaberInicialResultado']
 
 const rows = importServiceRows([
   'desde;hasta;tipo;con_aportes;regimen_diferencial',
@@ -31,20 +33,33 @@ it('rechaza dos regímenes y valida los requisitos declarados según el contrato
 })
 
 it('muestra y exporta la edad y los años equivalentes del ejemplo rural de Prism', () => {
-  const result = {
-    ...general.value,
-    regimen_diferencial: {
-      regimen: 'rural', metodo: 'prorrateo', edad_general: 65, anios_generales: 30,
-      edad_regimen: 57, anios_regimen: 25, meses_comunes: 144, meses_en_regimen: 180,
-      anios_equivalentes: '30.00', edad_exigida: '60.20',
-    },
-  } as components['schemas']['HaberInicialResultado']
-  render(<MemoryRouter><HaberInicialPage calculation={{ result }} /></MemoryRouter>)
+  render(<MemoryRouter><HaberInicialPage calculation={{ result: ruralResult }} /></MemoryRouter>)
   const detail = within(screen.getByRole('region', { name: 'Régimen diferencial · Rural' }))
   expect(detail.getByText('Prorrateo')).toBeInTheDocument()
   expect(detail.getByText('60,20')).toBeInTheDocument()
   expect(detail.getByText('30,00')).toBeInTheDocument()
-  expect(initialReport({ result }, true).sheets[0].rows).toContainEqual([
+  expect(initialReport({ result: ruralResult }, true).sheets[0].rows).toContainEqual([
     'Años equivalentes', expect.objectContaining({ decimal: '30.00' }),
   ])
+})
+
+it('muestra los límites de construcción cuando la API omite años equivalentes', () => {
+  const result: components['schemas']['HaberInicialResultado'] = {
+    ...ruralResult,
+    regimen_diferencial: {
+      regimen: 'construccion', metodo: 'requisitos_propios', edad_general: 65, anios_generales: 30,
+      edad_regimen: 55, anios_regimen: 25, meses_comunes: 84, meses_en_regimen: 300, edad_exigida: '55.00',
+    },
+  }
+  render(<MemoryRouter><HaberInicialPage calculation={{ result }} /></MemoryRouter>)
+  const detail = within(screen.getByRole('region', { name: 'Régimen diferencial · Construcción' }))
+  expect(detail.getByText('Requisitos propios')).toBeInTheDocument()
+  expect(detail.getByText('Edad de referencia general (años)').nextElementSibling).toHaveTextContent(/^65$/)
+  expect(detail.getByText('Servicios exigidos en el régimen general (años)').nextElementSibling).toHaveTextContent(/^30$/)
+  expect(detail.getByText('Edad propia del régimen diferencial (años)').nextElementSibling).toHaveTextContent(/^55$/)
+  expect(detail.getByText('Servicios exigidos en el régimen diferencial (años)').nextElementSibling).toHaveTextContent(/^25$/)
+  expect(detail.queryByText('Años equivalentes')).not.toBeInTheDocument()
+  const entries = initialReport({ result }, true).sheets[0].rows
+  expect(entries).toContainEqual(['Edad propia del régimen diferencial (años)', 55])
+  expect(entries).toContainEqual(['Servicios exigidos en el régimen diferencial (años)', 25])
 })

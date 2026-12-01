@@ -48,6 +48,8 @@ test('conserva la carga y muestra el ejemplo rural del contrato en Prism', async
   expect(payload.servicios[1]).toHaveProperty('regimen_diferencial', 'rural')
   expect(payload).not.toHaveProperty('requisitos_diferenciales')
   const detail = page.getByRole('region', { name: 'Régimen diferencial · Rural' })
+  await expect(detail.getByText('Edad propia del régimen diferencial (años)')).toBeVisible()
+  await expect(detail.getByText('Servicios exigidos en el régimen diferencial (años)')).toBeVisible()
   await expect(detail).toContainText('30,00')
   await expect(detail).toContainText('60,20')
   await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toContainText('$ 608.182,22')
