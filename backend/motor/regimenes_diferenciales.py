@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import ROUND_DOWN, ROUND_UP, Decimal
 
-from motor.servicios import Periodo, sumar_periodos, unir_periodos
+from motor.servicios import Duracion, Periodo, duracion, sumar_periodos, unir_periodos
 from motor.tipos import (
     CENTAVO,
     ErrorDeSolicitud,
@@ -141,21 +141,38 @@ def _restar_meses(fecha: date, meses: int) -> date:
     return date(anio, mes + 1, min(fecha.day, ultimo_dia))
 
 
+def _dias(d: Duracion) -> int:
+    """Duración en días de la convención previsional: meses de 30 días y años de 12 meses."""
+    return (d.anios * 12 + d.meses) * 30 + d.dias
+
+
+def _inicio_para(desde: date, hasta: date, faltan: int) -> date:
+    """El inicio más tardío dentro de [desde, hasta] que junta `faltan` días de la convención."""
+    inicio = _restar_meses(hasta + timedelta(days=1), faltan // 30) - timedelta(days=faltan % 30)
+    inicio = min(max(inicio, desde), hasta)
+    while inicio > desde and _dias(duracion(inicio, hasta)) < faltan:
+        inicio -= timedelta(days=1)
+    while inicio < hasta and _dias(duracion(inicio + timedelta(days=1), hasta)) >= faltan:
+        inicio += timedelta(days=1)
+    return inicio
+
+
 def _ultimos_meses(periodos: list[Periodo], cantidad: int) -> list[Periodo]:
-    """Los últimos `cantidad` meses de servicios con aportes, contados hacia atrás desde el cese."""
+    """Los últimos `cantidad` meses de servicios con aportes, contados hacia atrás desde el cese.
+
+    Acumula días con la convención del cómputo total (`sumar_periodos`): los días sueltos de cada
+    fila se suman entre sí, así que partir un período en filas contiguas no mueve la ventana.
+    """
     ventana = []
-    faltan = cantidad
+    faltan = cantidad * 30
     for desde, hasta in reversed(periodos):
-        meses = _meses([(desde, hasta)])
-        if meses <= faltan:
+        dias = _dias(duracion(desde, hasta))
+        if dias < faltan:
             ventana.append((desde, hasta))
-            faltan -= meses
-        else:
-            inicio = _restar_meses(hasta + timedelta(days=1), faltan)
-            ventana.append((max(desde, inicio), hasta))
-            faltan = 0
-        if faltan <= 0:
-            break
+            faltan -= dias
+            continue
+        ventana.append((_inicio_para(desde, hasta, faltan), hasta))
+        break
     return sorted(ventana)
 
 

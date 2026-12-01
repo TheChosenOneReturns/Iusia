@@ -233,6 +233,34 @@ def test_construccion_exige_el_80_por_ciento_de_los_ultimos_180_meses(
     assert resultado.requisitos[2].detalle.startswith(f"{en_ventana} de los últimos 180 meses")
 
 
+# Revisión de antigravity en el PR #100: el mismo historial, con una fila común entera o partida.
+HISTORIAL_CONSTRUCCION = (
+    servicio((2001, 10, 1), (2011, 9, 30)),
+    servicio((2011, 10, 1), (2011, 10, 31), "construccion"),
+    servicio((2011, 11, 1), (2014, 11, 30)),
+    servicio((2014, 12, 1), (2026, 10, 31), "construccion"),
+)
+PARTIDO = (
+    servicio((2011, 11, 1), (2014, 10, 31)),
+    servicio((2014, 11, 1), (2014, 11, 15)),
+    servicio((2014, 11, 16), (2014, 11, 30)),
+)
+
+
+@pytest.mark.parametrize(
+    "servicios",
+    [HISTORIAL_CONSTRUCCION, HISTORIAL_CONSTRUCCION[:2] + PARTIDO + HISTORIAL_CONSTRUCCION[3:]],
+    ids=["fila_entera", "fila_partida"],
+)
+def test_la_ventana_de_construccion_no_depende_de_como_se_parten_las_filas(noviembre, servicios):
+    """143 + 37 meses llenan la ventana desde 2011-11; los dos períodos de 15 días suman un mes."""
+    resultado = calcular(noviembre, *servicios, afiliado=Afiliado("varon", date(1970, 4, 15)))
+
+    assert resultado.requisitos[1].detalle == "301 meses; se exigen 300."
+    assert resultado.requisitos[2].detalle.startswith("143 de los últimos 180 meses")
+    assert requisitos(resultado)["Servicios en la construcción"] is False
+
+
 def test_construccion_sin_300_meses_no_cumple(noviembre):
     resultado = calcular(
         noviembre,
