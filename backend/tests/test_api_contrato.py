@@ -461,8 +461,69 @@ def test_ejemplo_de_pension_en_actividad_usa_el_retiro_que_le_habria_correspondi
     assert resultado["haber_base"] == retiro["haber_inicial"]
 
 
-def test_pension_valida_la_solicitud_hasta_t19(cliente):
-    respuesta = cliente.post("/v1/pension", json=ejemplo("pension.solicitud.json"))
+@pytest.mark.parametrize("nombre", ["pension", "pension-en-actividad"])
+def test_pension_de_los_ejemplos_dorados(cliente, nombre):
+    respuesta = cliente.post("/v1/pension", json=ejemplo(f"{nombre}.solicitud.json"))
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == ejemplo(f"{nombre}.resultado.json")
+
+
+def test_pension_en_actividad_con_remuneraciones_usa_el_ib_del_retiro(cliente):
+    """Con las remuneraciones del ejemplo del retiro y la misma fecha, el IB es el mismo."""
+    retiro = ejemplo("retiro-invalidez.solicitud.json")
+    solicitud = ejemplo("pension-en-actividad.solicitud.json")
+    solicitud["causante"] = {
+        "situacion": "en_actividad",
+        "condicion_aportante": "regular",
+        "remuneraciones": retiro["remuneraciones"],
+    }
+
+    cuerpo = cliente.post("/v1/pension", json=solicitud).json()
+
+    assert cuerpo["ingreso_base"] == ejemplo("retiro-invalidez.resultado.json")["ingreso_base"]
+    assert cuerpo["meses_computados"] == 60
+    assert cuerpo["haber_base"] == "1598774.02"
+    assert "actualizadas al fallecimiento" in cuerpo["trazabilidad"][0]["formula"]
+
+
+@pytest.mark.parametrize(
+    "causante",
+    [
+        {"situacion": "jubilado"},
+        {"situacion": "jubilado", "haber": "1000.00", "ingreso_base": "1000.00"},
+        {"situacion": "en_actividad", "haber": "1000.00"},
+    ],
+)
+def test_pension_con_causante_incoherente(cliente, causante):
+    solicitud = ejemplo("pension.solicitud.json") | {"causante": causante}
+
+    respuesta = cliente.post("/v1/pension", json=solicitud)
+
+    assert respuesta.status_code == 422
+
+
+def test_pension_con_dos_parejas(cliente):
+    solicitud = ejemplo("pension.solicitud.json")
+    solicitud["beneficiarios"].append({"tipo": "conviviente", "anios_convivencia": 6})
+
+    respuesta = cliente.post("/v1/pension", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert "más de un cónyuge" in respuesta.json()["mensaje"]
+
+
+def test_pension_en_actividad_con_fallecimiento_posterior_al_indice(cliente):
+    solicitud = ejemplo("pension-en-actividad.solicitud.json") | {
+        "fecha_fallecimiento": "2027-06-30"
+    }
+    solicitud["causante"] = {
+        "situacion": "en_actividad",
+        "condicion_aportante": "regular",
+        "remuneraciones": [{"periodo": "2027-05", "monto": "1000000.00"}],
+    }
+
+    respuesta = cliente.post("/v1/pension", json=solicitud)
 
     assert respuesta.status_code == 404
     assert respuesta.json()["codigo"] == "SIN_DATOS"

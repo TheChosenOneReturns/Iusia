@@ -15,6 +15,7 @@ from api.solicitudes import (
 from motor import DatosFaltantes, ErrorDeSolicitud, calcular_haber_inicial
 from motor.liquidacion import liquidar_sentencia
 from motor.movilidad import calcular_movilidad
+from motor.pension import calcular_pension
 from motor.retiro_invalidez import calcular_retiro_invalidez
 from tablas import MontosMensuales, TablaMontos
 from tablas.montos_historicos import montos_del_mes
@@ -129,9 +130,20 @@ def calcular_retiro(request: Request, solicitud: RetiroInvalidezEntrada):
 
 
 @rutas.post("/pension", tags=["calculos"], operation_id="calcularPension")
-def calcular_pension(solicitud: PensionEntrada):
-    # Valida la solicitud según el contrato; el cálculo llega con T-19 (#69).
-    raise DatosFaltantes("El cálculo de la pensión por fallecimiento todavía no está implementado.")
+def calcular_pension_por_fallecimiento(request: Request, solicitud: PensionEntrada):
+    tabla = _tabla(request)
+    resultado = calcular_pension(
+        solicitud.al_motor(),
+        montos_del_mes(
+            solicitud.periodo_alta,
+            tabla,
+            request.app.state.montos_historicos,
+            request.app.state.montos_anteriores,
+        ),
+        fuente=request.app.state.fuente_actualizacion,
+        version_datos=tabla.ultimo_periodo,
+    )
+    return resultado.a_contrato()
 
 
 @rutas.post("/movilidad", tags=["calculos"], operation_id="calcularMovilidad")

@@ -188,11 +188,27 @@ def _requisitos(s: SolicitudRetiroInvalidez) -> list[Requisito]:
     ]
 
 
-def _paso_ingreso_base(
-    s: SolicitudRetiroInvalidez, fuente: FuenteDeActualizacion
+def _con(preposicion: str, momento: str) -> str:
+    """'a' + 'el fallecimiento' = 'al fallecimiento'; 'de' + 'la invalidez' = 'de la invalidez'."""
+    if momento.startswith("el "):
+        return {"a": "al", "de": "del"}[preposicion] + momento[2:]
+    return f"{preposicion} {momento}"
+
+
+def paso_ingreso_base(
+    remuneraciones: tuple[Remuneracion, ...],
+    informado: Decimal | None,
+    fecha: date,
+    criterio: CriterioActualizacion,
+    fuente: FuenteDeActualizacion,
+    momento: str = "la invalidez",
 ) -> tuple[Decimal, int | None, Paso]:
-    if s.ingreso_base is not None:
-        valor = formato.redondear(s.ingreso_base)
+    """IB redondeado, meses computados (None en modo simulación) y su paso de trazabilidad.
+
+    También lo usa la pensión de un afiliado en actividad, con la fecha de fallecimiento.
+    """
+    if informado is not None:
+        valor = formato.redondear(informado)
         return (
             valor,
             None,
@@ -206,23 +222,23 @@ def _paso_ingreso_base(
             ),
         )
 
-    ib = ingreso_base(s.remuneraciones, s.fecha_invalidez, fuente, s.criterio_actualizacion)
+    ib = ingreso_base(remuneraciones, fecha, fuente, criterio)
     topeados = "1 mes topeado" if ib.meses_con_tope == 1 else f"{ib.meses_con_tope} meses topeados"
     formula = (
         f"Promedio de {ib.meses} remuneraciones de {ib.desde} a {ib.hasta}, con tope mensual "
-        f"({topeados} por la base imponible máxima) y actualizadas a la invalidez"
+        f"({topeados} por la base imponible máxima) y actualizadas {_con('a', momento)}"
     )
     if ib.meses_autonomos:
         formula += (
-            f" ({ib.meses_autonomos} con rentas de referencia de autónomos, a valores de la "
-            "invalidez y sin actualizar)"
+            f" ({ib.meses_autonomos} con rentas de referencia de autónomos, a valores "
+            f"{_con('de', momento)} y sin actualizar)"
         )
     if describir := getattr(fuente, "descripcion_coeficientes", None):
-        formula += f"; {describir(s.fecha_invalidez, s.criterio_actualizacion)}"
+        formula += f"; {describir(fecha, criterio)}"
     norma_indice = getattr(fuente, "norma_indice", None)
-    indice = norma_indice(s.fecha_invalidez) if norma_indice else "Res. SSS 3/2021"
+    indice = norma_indice(fecha) if norma_indice else "Res. SSS 3/2021"
     norma = f"Ley 24.241 arts. 97 y 9 · {indice}"
-    if s.criterio_actualizacion == "judicial_isbic" and "ISBIC" not in indice:
+    if criterio == "judicial_isbic" and "ISBIC" not in indice:
         norma += " · ISBIC hasta 02/2009 (CSJN, Elliff y Blanco)"
     valor = formato.redondear(ib.valor)
     return (
@@ -265,7 +281,13 @@ def calcular_retiro_invalidez(
     if s.condicion_aportante not in PORCENTAJE_DEL_IB:
         raise ErrorDeSolicitud(f"Condición de aportante desconocida: {s.condicion_aportante}.")
 
-    ib, meses, paso_ib = _paso_ingreso_base(s, fuente or SinCoeficientesCargados())
+    ib, meses, paso_ib = paso_ingreso_base(
+        s.remuneraciones,
+        s.ingreso_base,
+        s.fecha_invalidez,
+        s.criterio_actualizacion,
+        fuente or SinCoeficientesCargados(),
+    )
     porcentaje = PORCENTAJE_DEL_IB[s.condicion_aportante]
     proporcion = porcentaje / 100
     haber = formato.redondear(proporcion * ib)
