@@ -58,8 +58,8 @@ def test_coeficiente_es_indice_del_cese_sobre_indice_del_mes(fuente):
 
 
 def test_ceses_cubiertos(fuente):
-    with pytest.raises(DatosFaltantes, match="28/02/2018"):
-        fuente.coeficiente("2017-01", date(2018, 2, 27), "oficial")
+    with pytest.raises(DatosFaltantes, match="28/02/2009"):
+        fuente.coeficiente("2008-01", date(2009, 2, 27), "oficial")
     with pytest.raises(DatosFaltantes, match="29/11/2026"):
         fuente.coeficiente("2026-10", date(2026, 11, 30), "oficial")
     assert fuente.coeficiente("2021-02", date(2021, 2, 28), "oficial") > 1
@@ -73,6 +73,29 @@ def test_primer_cese_de_la_ley_27426(fuente):
     assert fuente.coeficiente("2017-06", date(2018, 2, 28), "oficial") == esperado
     assert fuente.norma_indice(date(2018, 2, 28)) == "Ley 27.426 art. 3 · Res. SSS 2-E/2018"
     assert fuente.norma_indice(date(2021, 2, 28)) == "Ley 27.609 art. 4 · Res. SSS 3/2021"
+    assert fuente.norma_indice(date(2018, 2, 27)).startswith("Ley 26.417 art. 2")
+
+
+def test_primer_cese_de_la_ley_26417(fuente):
+    """Res. ANSES 135/2009 art. 2: ceses desde el 28/02/2009, con la movilidad de marzo 2009."""
+    indice = fuente.indice
+    coeficiente = fuente.coeficiente("2008-06", date(2009, 2, 28), "oficial")
+
+    assert coeficiente == indice.valor("2009-03") / indice.valor("2008-06")
+    salto = (indice.valor("2009-03") / indice.valor("2009-02") - 1) * 100
+    assert salto.quantize(Decimal("0.01")) == Decimal("11.69")  # movilidad de marzo 2009
+
+
+def test_cese_de_2015_con_criterio_judicial_usa_isbic_hasta_febrero_2009(fuente, isbic):
+    """CFSS: hasta 02/2009 ISBIC; desde ahí, los índices de la Ley 26.417 hasta el cese."""
+    cese, indice = date(2015, 8, 31), fuente.indice
+    judicial = fuente.coeficiente("2006-01", cese, "judicial_isbic")
+    oficial = fuente.coeficiente("2006-01", cese, "oficial")
+
+    tramo_isbic = isbic.valor("2009-02") / isbic.valor("2006-01")
+    assert judicial == tramo_isbic * indice.valor("2015-09") / indice.valor("2009-02")
+    assert oficial == indice.valor("2015-09") / indice.valor("2006-01")
+    assert judicial > oficial
 
 
 def test_cese_de_2018_topea_los_meses_de_2008_con_el_decreto_279(fuente):
@@ -122,7 +145,7 @@ def test_isbic_con_cese_anterior_a_2009_llega_hasta_el_mes_de_cese(fuente, isbic
     coeficiente = fuente.coeficiente("2000-01", cese, "judicial_isbic")
 
     assert coeficiente == isbic.valor("2006-06") / isbic.valor("2000-01")
-    with pytest.raises(DatosFaltantes, match="28/02/2018"):
+    with pytest.raises(DatosFaltantes, match="28/02/2009"):
         fuente.coeficiente("2000-01", cese, "oficial")
 
 

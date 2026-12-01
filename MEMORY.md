@@ -26,6 +26,14 @@ Reglas:
 
 ## Claude
 
+### 2026-12-01 · claude/t14-indices-ley-26417 · ceses desde 2009 y criterio judicial efectivo
+
+- **Decisión:** el modo mensual del haber inicial cubre ceses desde el 28/02/2009, primeros índices de la Ley 26.417 (Res. ANSES 135/2009 art. 2). La serie coincide valor por valor con los anexos de la Res. ANSES 176-E/2017 y de la Res. SSS 27/2019. Ya coincidía con la Res. SSS 27/2020, la Res. SSS 3/2021 y la Disp. SSSS 10/2026.
+- **Efecto:** `judicial_isbic` ya cambia resultados. Para ceses de 2009 a 2019, los sueldos hasta 02/2009 se actualizan con el ISBIC y desde ahí con los índices oficiales. Ejemplo ficticio con cese 08/2015: $ 11.740,59 oficial contra $ 12.606,91 judicial.
+- **No cargado, por criterio jurídico:** montos del alta anteriores a 2009-03. Las decisiones pendientes (PBU congelada o actualizada, mínimo legal o con subsidio en 2005-2006, complementos de 2004-2008) están en `backend/data/README.md`, sección "Pendiente".
+- **Contratos:** sin cambios.
+- **Pendiente para la otra parte:** nada.
+
 ### 2026-12-01 · claude/t13-bases-1994-2009 · bases imponibles desde 1994
 
 - **Decisión:** las bases imponibles de 1994-02 a 2009-02 se cargan en `backend/data/bases_imponibles_1994_2009.csv` (16 tramos). Con eso el promedio topea todos los meses desde el primer tope de 1994.
