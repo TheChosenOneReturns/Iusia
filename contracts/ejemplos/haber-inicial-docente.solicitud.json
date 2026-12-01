@@ -1,0 +1,23 @@
+{
+  "summary": "Dorado (datos ficticios): docente mujer de 58 años, 27 años docentes (18 frente a alumnos), promedio actualizado de $1.300.000 y cargos al cese por $1.600.000",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "prestacion": "jubilacion_ordinaria",
+    "criterio_actualizacion": "oficial",
+    "afiliado": {
+      "sexo": "mujer",
+      "fecha_nacimiento": "1968-03-12"
+    },
+    "servicios": [
+      { "desde": "1996-03-01", "hasta": "2026-10-31", "tipo": "dependencia", "con_aportes": true }
+    ],
+    "promedio_actualizado": "1300000.00",
+    "regimen": "docente",
+    "regimen_especial": {
+      "remuneracion_cargo": "1600000.00",
+      "anios_servicios_regimen": 27,
+      "anios_frente_a_alumnos": 18
+    }
+  }
+}
