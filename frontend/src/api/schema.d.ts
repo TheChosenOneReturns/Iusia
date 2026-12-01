@@ -325,6 +325,12 @@ export interface components {
          *     y edad exigida = E_gen − (E_gen − E_dif) × mín(1; años en el régimen / N_dif). Los años salen de los
          *     meses con aportes de cada clase de servicio. La fórmula de la edad está pendiente de revisión
          *     (issue #94).
+         *
+         *     Servicios simultáneos: cada día con aportes cuenta una sola vez, aunque haya varios servicios en el
+         *     mismo período. Si un período tiene a la vez un servicio común y uno diferencial, cuenta en el régimen
+         *     diferencial. Los meses salen de esos períodos con el cómputo de siempre (meses de 30 días). Así, un
+         *     servicio superpuesto a otro no suma meses. El criterio de atribución está pendiente de revisión
+         *     (issue #94).
          * @enum {string}
          */
         RegimenDiferencial: "tareas_penosas" | "construccion" | "rural" | "discapacidad" | "ceguera";
@@ -518,9 +524,12 @@ export interface components {
             edad_regimen: number;
             /** @description N_dif. 25 en construcción (300 meses) y en rural; en los demás, los declarados. */
             anios_regimen: number;
-            /** @description Meses con aportes en servicios sin régimen diferencial. */
+            /**
+             * @description Meses con aportes solo en servicios comunes. Los períodos simultáneos cuentan una vez y, si uno
+             *     de los servicios es diferencial, van a `meses_en_regimen`.
+             */
             meses_comunes: number;
-            /** @description Meses con aportes en servicios del régimen diferencial. */
+            /** @description Meses con aportes en servicios del régimen diferencial, sin contar dos veces los simultáneos. */
             meses_en_regimen: number;
             /**
              * @description Solo con `prorrateo`: (meses comunes + meses en el régimen × N_gen / N_dif) / 12, con dos

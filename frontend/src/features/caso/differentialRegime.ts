@@ -31,6 +31,10 @@ export function differentialDetails(result: components['schemas']['RegimenDifere
   return [
     ['Método', result.metodo === 'prorrateo' ? 'Prorrateo' : 'Requisitos propios'],
     ['Edad exigida (años)', result.edad_exigida],
+    ['Edad de referencia general (años)', result.edad_general],
+    ['Servicios exigidos en el régimen general (años)', result.anios_generales],
+    ['Edad propia del régimen diferencial (años)', result.edad_regimen],
+    ['Servicios exigidos en el régimen diferencial (años)', result.anios_regimen],
     ['Meses comunes', result.meses_comunes],
     ['Meses en el régimen diferencial', result.meses_en_regimen],
     ...(result.anios_equivalentes !== undefined ? [['Años equivalentes', result.anios_equivalentes]] as const : []),
