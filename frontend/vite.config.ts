@@ -5,6 +5,9 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   envPrefix: ['VITE_', 'IUSIA_'],
+  optimizeDeps: {
+    include: ['write-excel-file/browser'],
+  },
   server: {
     port: 5173,
     strictPort: true,

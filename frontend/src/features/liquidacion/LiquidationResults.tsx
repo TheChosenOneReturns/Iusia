@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 import { apiEnv } from '../../api/client'
 import { MoneyDisplay, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { formatPeriodo } from '../../lib/format'
+import { ExportToolbar } from '../exportacion/ExportToolbar'
+import { liquidationReport } from '../exportacion/reportData'
 import type { LiquidationResult } from './liquidationDraft'
 
 const columns = [
@@ -10,9 +12,9 @@ const columns = [
 
 function MonthlyDifferences({ months }: { months: LiquidationResult['meses'] }) {
   return (
-    <section aria-labelledby="liquidacion-detalle" className="surface grid min-w-0 gap-3 p-4 sm:p-6">
+    <section aria-labelledby="liquidacion-detalle" className="report-print surface grid min-w-0 gap-3 p-4 sm:p-6">
       <h3 id="liquidacion-detalle" className="surface-heading m-0">Detalle mensual de liquidación</h3>
-      <div role="region" aria-label="Tabla mensual desplazable" tabIndex={0} className="overflow-x-auto">
+      <div role="region" aria-label="Tabla mensual desplazable" tabIndex={0} className="print-scroll overflow-x-auto">
         <table className="w-full min-w-[45rem] border-collapse text-sm">
           <caption className="sr-only">Importes de la liquidación por mes</caption>
           <thead className="border-b border-slate-300 text-slate-700">
@@ -56,10 +58,11 @@ export function LiquidationResults({ result }: { result: LiquidationResult }) {
   }, [result])
 
   return (
-    <section aria-labelledby="liquidacion-resultado" className="grid min-w-0 gap-5">
+    <section aria-labelledby="liquidacion-resultado" className="report-print grid min-w-0 gap-5">
       <h2 id="liquidacion-resultado" ref={title} tabIndex={-1} className="surface-heading m-0 scroll-mt-6">
         Resultado de liquidación
       </h2>
+      <ExportToolbar buildReport={() => liquidationReport(result, apiEnv.mode === 'mock')} />
       {apiEnv.mode === 'mock' && (
         <p className="m-0 rounded-md bg-amber-50 p-3 text-sm text-amber-950">
           Resultado de demostración. Prism devuelve un ejemplo con un coeficiente de interés ilustrativo.

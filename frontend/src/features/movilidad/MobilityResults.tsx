@@ -3,6 +3,8 @@ import { apiEnv } from '../../api/client'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { formatPeriodo } from '../../lib/format'
 import { formulaNames } from '../../lib/courtIntervals'
+import { ExportToolbar } from '../exportacion/ExportToolbar'
+import { movementReport } from '../exportacion/reportData'
 import { MobilityChart } from './MobilityChart'
 import type { MovementResult } from './movementDraft'
 
@@ -16,7 +18,7 @@ function MovementTotal({ label, data }: { label: string; data: MovementResult })
       <MoneyDisplay amount={data.haber_final} className="break-words text-3xl text-teal-950" />
       <p className="m-0 text-sm text-slate-700">
         Haber al <time dateTime={data.periodo_final}>{formatPeriodo(data.periodo_final)}</time>
-        {' · '}Variación acumulada <span className="tabular-amount">{data.variacion_acumulada.replace('.', ',')} %</span>
+        {' · '}Variación acumulada <span className="whitespace-nowrap tabular-amount">{data.variacion_acumulada.replace('.', ',')} %</span>
       </p>
     </div>
   )
@@ -43,7 +45,7 @@ export function MobilityResults({ legal, judicial, focusResult }: {
   }, [focusResult, legal, judicial])
 
   return (
-    <section aria-labelledby="movilidad-resultados" className="grid min-w-0 gap-5">
+    <section aria-labelledby="movilidad-resultados" className="report-print grid min-w-0 gap-5">
       <div className="grid gap-2">
         <h2 ref={title} tabIndex={-1} id="movilidad-resultados" className="surface-heading m-0 scroll-mt-6">
           Resultado de movilidad
@@ -54,6 +56,7 @@ export function MobilityResults({ legal, judicial, focusResult }: {
           {' · '}Datos de <time dateTime={legal.version_datos}>{formatPeriodo(legal.version_datos)}</time>
         </p>
       </div>
+      <ExportToolbar buildReport={() => movementReport(legal, judicial, apiEnv.mode === 'mock')} />
       {apiEnv.mode === 'mock' && (
         <p className="m-0 rounded-md bg-amber-50 p-3 text-sm text-amber-950">
           Resultado de demostración. Prism devuelve el ejemplo fijo del contrato para cada escenario.
@@ -66,18 +69,18 @@ export function MobilityResults({ legal, judicial, focusResult }: {
       {rows.length > 0 ? (
         <>
           <MobilityChart legal={legal} judicial={judicial} />
-          <section className="surface grid min-w-0 gap-3 p-4 sm:p-6" aria-labelledby="movilidad-detalle">
+          <section className="report-print surface grid min-w-0 gap-3 p-4 sm:p-6" aria-labelledby="movilidad-detalle">
             <h3 id="movilidad-detalle" tabIndex={-1} className="surface-heading m-0 scroll-mt-6">
               Detalle mensual de movilidad
             </h3>
-            <div role="region" aria-label="Tabla mensual desplazable" tabIndex={0} className="overflow-x-auto">
+            <div role="region" aria-label="Tabla mensual desplazable" tabIndex={0} className="print-scroll overflow-x-auto">
               <table className="w-full min-w-[30rem] border-collapse text-sm">
                 <caption className="sr-only">Importes y fuentes por mes</caption>
                 <thead className="border-b border-slate-300 text-slate-700">
                   <tr>
                     <th scope="col" className="p-2 text-start">Período</th>
                     <th scope="col" className="p-2 text-start">Fórmula, norma y fuente</th>
-                    <th scope="col" className="p-2 text-end">Movilidad</th>
+                    <th scope="col" className="p-2 text-end whitespace-nowrap">Movilidad</th>
                     <th scope="col" className="p-2 text-end">Haber</th>
                   </tr>
                 </thead>

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import fixture from '../../../contracts/ejemplos/liquidacion.solicitud.json' with { type: 'json' }
 
@@ -30,4 +31,15 @@ test('liquida el caso de referencia con el coeficiente real del BCRA', async ({ 
   await expect(month).toContainText('$ 3.107,10')
   await expect(month).toContainText('1,031071')
   await expect(report.getByRole('region', { name: 'Trazabilidad de la liquidación' })).toContainText(/BCRA/)
+
+  const waitingForExcel = page.waitForEvent('download')
+  await report.getByRole('button', { name: 'Descargar Excel' }).click()
+  const excel = await waitingForExcel
+  expect(excel.suggestedFilename()).toBe('iusia-liquidacion.xlsx')
+  expect((await readFile(await excel.path())).subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 0x03, 0x04]))
+
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.getByRole('form', { name: 'Datos de la sentencia' })).toBeHidden()
+  await expect(report.getByRole('table', { name: 'Importes de la liquidación por mes' })).toBeVisible()
+  await expect(report.getByRole('button', { name: 'Imprimir / Guardar PDF' })).toBeHidden()
 })

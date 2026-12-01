@@ -53,6 +53,10 @@ periodo;monto
 2026-09;1000000,00
 ```
 
+## Exportar un resultado
+
+En los resultados de haber inicial, movilidad y liquidación, **Descargar Excel** genera un archivo `.xlsx` con el resumen, el detalle disponible y sus fuentes. **Imprimir / Guardar PDF** abre el diálogo de impresión del navegador con el informe preparado para papel. En Prism, las exportaciones identifican los cálculos como ejemplos de demostración.
+
 ## Verificación
 
 ```bash

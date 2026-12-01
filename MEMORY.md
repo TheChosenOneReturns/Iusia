@@ -195,6 +195,11 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-01 · antigravity/f6-exportacion · F6
+
+- **Decisión**. Haber inicial, movilidad y liquidación generan planillas XLSX a partir de las respuestas del motor. Para conservar la precisión, los decimales que exceden la capacidad numérica de Excel se guardan como texto.
+- **Decisión**. La opción PDF usa el diálogo de impresión del navegador. La vista impresa conserva las fuentes y adapta las tablas anchas, con página horizontal para liquidación.
+
 ### 2026-12-01 · antigravity/f5-liquidacion · F5
 
 - **Decisión**. La vista de liquidación admite haberes percibidos manuales o CSV y comparte la carga de tramos con Movilidad. La tabla conserva importes, coeficientes, condiciones y trazabilidad de `POST /v1/liquidacion`.
