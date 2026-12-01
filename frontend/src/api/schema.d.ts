@@ -158,8 +158,9 @@ export interface paths {
         put?: never;
         /**
          * Reajusta un haber entre dos períodos
-         * @description Aplica mes a mes la movilidad de cada tramo normativo. Sin `tramos_sentencia`, usa la fórmula legal vigente en cada mes.
-         *     Con `tramos_sentencia`, reemplaza la fórmula en esos tramos (por ejemplo, Ley 27.426 entre 2021-01 y 2024-06, como en el caso Galleta).
+         * @description Aplica mes a mes la movilidad de cada tramo normativo, desde abril 1995. Sin `tramos_sentencia`, usa la fórmula legal vigente en cada mes.
+         *     Con `tramos_sentencia`, reemplaza la fórmula en esos tramos (por ejemplo, Ley 27.426 entre 2021-01 y 2024-06, como en el caso Galleta, o Badaro entre 2002-01 y 2006-12).
+         *     Un tramo `badaro` fuera de 2002-01 a 2006-12 es una solicitud inválida (422).
          */
         post: operations["calcularMovilidad"];
         delete?: never;
@@ -299,6 +300,14 @@ export interface components {
                 con_auh?: number;
             };
         };
+        /**
+         * @description Período de servicios. Los servicios simultáneos del mismo tipo cuentan una sola vez: cada día con
+         *     aportes suma una vez a los años de PC y PAP y al requisito de servicios. Así lo hace el Decreto 679/95,
+         *     que cuenta en meses con aportes (art. 19 ap. 2 y art. 30) y suma las remuneraciones simultáneas
+         *     dentro de cada mes (art. 24 ap. 3). Un período simultáneo en dependencia y como autónomo cuenta
+         *     una vez para el requisito y en cada clase para PC y PAP. El reparto entre clases (art. 24 ap. 5 y
+         *     anexo I) está pendiente de revisión.
+         */
         Servicio: {
             desde: components["schemas"]["Fecha"];
             hasta: components["schemas"]["Fecha"];
@@ -719,9 +728,11 @@ export interface components {
         };
         /**
          * @description legal = la fórmula vigente en cada mes según la ley.
+         *     ley_24463 = abril 1995 a diciembre 2008 (Ley 24.463 art. 7 inc. 2): los aumentos generales por ley o decreto. Suplemento del 10 % que no lleva el haber por encima de $ 1.000 (Decreto 1199/2004), 11 % (Decreto 764/2006), 13 % (Ley 26.198), 12,5 % (Decreto 1346/2007) y 7,5 % + 7,5 % (Decreto 279/2008).
+         *     badaro = criterio de la CSJN en "Badaro" (2007), solo entre 2002-01 y 2006-12: variación anual del índice de salarios, nivel general (INDEC), aplicada en enero del año siguiente (pauta de ANSES). Reemplaza los aumentos oficiales del tramo. La variación de 2006 se aplica en enero 2007, junto con el 13 % de la Ley 26.198; ese mes figura con la fórmula legal.
          * @enum {string}
          */
-        FormulaMovilidad: "legal" | "ley_26417" | "ley_27426" | "decretos_2020" | "ley_27609" | "dnu_274_2024";
+        FormulaMovilidad: "legal" | "ley_24463" | "badaro" | "ley_26417" | "ley_27426" | "decretos_2020" | "ley_27609" | "dnu_274_2024";
         TramoMovilidad: {
             desde: components["schemas"]["Periodo"];
             hasta: components["schemas"]["Periodo"];

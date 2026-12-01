@@ -10,9 +10,14 @@ export const courtFormulas = {
   decretos_2020: 'Decretos de 2020',
   ley_27609: 'Ley 27.609',
   dnu_274_2024: 'DNU 274/2024',
-} satisfies Record<Exclude<Formula, 'legal'>, string>
+} satisfies Partial<Record<Formula, string>>
 
-export const formulaNames = { legal: 'Fórmula legal', ...courtFormulas }
+export const formulaNames = {
+  legal: 'Fórmula legal',
+  ley_24463: 'Ley 24.463',
+  badaro: 'Badaro',
+  ...courtFormulas,
+} satisfies Record<Formula, string>
 
 export const courtIntervalSchema = z.object({
   desde: contractMonth,
