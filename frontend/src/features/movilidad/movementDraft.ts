@@ -2,42 +2,18 @@ import { z } from 'zod'
 import { apiClient } from '../../api/client'
 import type { components } from '../../api/schema'
 import { contractMoney, contractMonth } from '../../lib/contractFields'
+import { courtIntervalSchema } from '../../lib/courtIntervals'
 
 type MovementRequest = components['schemas']['MovilidadSolicitud']
 export type MovementResult = components['schemas']['MovilidadResultado']
 type MovementResponse =
   | { data: MovementResult; error?: never }
   | { data?: never; error: components['schemas']['Error'] }
-type Formula = components['schemas']['FormulaMovilidad']
-
-export const courtFormulas = {
-  ley_26417: 'Ley 26.417',
-  ley_27426: 'Ley 27.426',
-  decretos_2020: 'Decretos de 2020',
-  ley_27609: 'Ley 27.609',
-  dnu_274_2024: 'DNU 274/2024',
-} satisfies Record<Exclude<Formula, 'legal'>, string>
-
-export const formulaNames = { legal: 'Fórmula legal', ...courtFormulas }
-
-const interval = z.object({
-  desde: contractMonth,
-  hasta: contractMonth,
-  formula: z.string().pipe(z.enum(['ley_26417', 'ley_27426', 'decretos_2020', 'ley_27609', 'dnu_274_2024'], {
-    message: 'Elegí la fórmula indicada en la sentencia.',
-  })),
-}).refine(({ desde, hasta }) => desde <= hasta, {
-  path: ['hasta'],
-  message: 'El final del tramo debe ser igual o posterior al comienzo.',
-})
-
-export type CourtInterval = z.input<typeof interval>
-
 export const movementSchema = z.object({
   haber: contractMoney,
   periodo_base: contractMonth,
   periodo_hasta: contractMonth,
-  tramos_sentencia: z.array(interval),
+  tramos_sentencia: z.array(courtIntervalSchema),
 }).refine(({ periodo_base, periodo_hasta }) => periodo_base <= periodo_hasta, {
   path: ['periodo_hasta'],
   message: 'El período final debe ser igual o posterior al período base.',

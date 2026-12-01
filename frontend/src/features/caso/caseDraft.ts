@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { components } from '../../api/schema'
-import { contractMoney as money, contractMonth as month } from '../../lib/contractFields'
+import { contractDate as date, contractMoney as money, contractMonth as month } from '../../lib/contractFields'
 
 export type CaseRequest = components['schemas']['HaberInicialSolicitud']
 export type ServiceInput = z.input<typeof serviceSchema>
@@ -22,7 +22,6 @@ export const criteria = {
   judicial_isbic: 'Criterio judicial ISBIC',
 } as const
 
-const date = z.string().date('Ingresá una fecha válida.')
 
 const serviceType = z.enum(['dependencia', 'autonomo'], {
   message: 'Elegí relación de dependencia o autónomo.',
