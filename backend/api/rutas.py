@@ -92,6 +92,7 @@ def calcular_haber(request: Request, solicitud: HaberInicialEntrada):
     resultado = calcular_haber_inicial(
         solicitud.al_motor(),
         tabla.de(solicitud.periodo_alta),
+        fuente=request.app.state.fuente_actualizacion,
         version_datos=tabla.ultimo_periodo,
     )
     return resultado.a_contrato()

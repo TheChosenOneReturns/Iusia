@@ -26,6 +26,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-01 · claude/t09-coeficientes-remuneraciones · haber inicial con historia laboral
+
+- **Decisión:** el modo mensual de `POST /v1/haber-inicial` usa el índice combinado de la SSSS: el anexo de la Disposición 10/2026, ratificado por la Res. ANSES 304/2026. Queda en `backend/data/indice_remuneraciones.csv`, con valores anuales desde 1950 y mensuales desde 1970 hasta 2026-11.
+  - El coeficiente es el índice del mes que sigue al cese dividido por el índice del mes devengado.
+  - Cubre ceses del 28/02/2021 al 29/11/2026; fuera de ese rango responde 404 `SIN_DATOS` y sugiere el modo simulación.
+  - La serie coincide con la de la Res. SSS 3/2021 en los 636 períodos comunes, y cada salto trimestral desde 2021 es la variación del RIPTE.
+- **Decisión:** las bases imponibles máximas de 2009-03 a 2024-06 se cargan de las 46 resoluciones de ANSES en `backend/data/bases_imponibles.csv`, porque no se pueden encadenar. Cada cambio coincide con la movilidad de su mes, salvo marzo 2020, que se ajustó por RIPTE.
+- **Decisión:** `judicial_isbic` da el mismo resultado que `oficial` para remuneraciones posteriores a 02/2009. Para meses anteriores responde 404 hasta que se cargue el ISBIC.
+- **Contratos:** sin cambios. El paso "Promedio de remuneraciones actualizado" ahora trae la disposición como `fuente` y su `fuente_url`, el índice del cese en la fórmula y cuántos meses topeó la base imponible máxima.
+- **Pendiente para la otra parte:** el modo mensual de la carga del caso ya recibe 200 con historia laboral de ceses desde 2021. El mensaje de 404 que conservaba la carga sigue apareciendo para ceses anteriores.
+
 ### 2026-11-30 · claude/t08-liquidacion-de-sentencias · liquidación de sentencias
 
 - **Decisión:** `POST /v1/liquidacion` sigue el método del informe técnico.

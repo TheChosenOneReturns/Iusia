@@ -150,17 +150,27 @@ def _promedios(
     if "dependencia" in tipos:
         dep = promedio_dependencia(s.remuneraciones, s.fecha_cese, fuente, s.criterio_actualizacion)
         por_tipo["dependencia"] = dep.valor
+        formula = (
+            f"Promedio de {dep.meses} remuneraciones de {dep.desde} a {dep.hasta}, con tope "
+            f"mensual ({dep.meses_con_tope} meses topeados por la base imponible máxima) y "
+            "actualizadas al cese"
+        )
+        if describir := getattr(fuente, "descripcion_coeficientes", None):
+            formula += f"; {describir(s.fecha_cese, s.criterio_actualizacion)}"
+        norma = "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021"
+        if s.criterio_actualizacion == "judicial_isbic":
+            norma += " · ISBIC hasta 02/2009 (CSJN, Elliff y Blanco)"
         pasos.append(
             Paso(
                 paso="Promedio de remuneraciones actualizado",
                 valor=str(formato.redondear(dep.valor)),
                 unidad="pesos",
-                formula=(
-                    f"Promedio de {dep.meses} remuneraciones de {dep.desde} a {dep.hasta}, "
-                    "con tope mensual y actualizadas al cese"
+                formula=formula,
+                norma=norma,
+                fuente=getattr(
+                    fuente, "fuente", "Coeficientes de la Subsecretaría de Seguridad Social"
                 ),
-                norma="Ley 24.241 art. 24 inc. a) · Res. SSS 3/2021",
-                fuente="Coeficientes de la Subsecretaría de Seguridad Social",
+                fuente_url=getattr(fuente, "fuente_url", None),
             )
         )
     if "autonomo" in tipos:

@@ -1,5 +1,7 @@
 """Tests de contrato: la API real contra contracts/openapi.yaml y contracts/ejemplos/."""
 
+from decimal import Decimal
+
 import pytest
 
 from tests.contrato import contrato, ejemplo, errores_contra
@@ -68,16 +70,37 @@ def test_haber_inicial_del_ejemplo_dorado(cliente):
     assert errores_contra("HaberInicialResultado", respuesta.json()) == []
 
 
-def test_haber_inicial_con_historia_laboral_avisa_que_faltan_coeficientes(cliente):
+def test_haber_inicial_con_historia_laboral_usa_los_coeficientes_oficiales(cliente):
     solicitud = ejemplo("haber-inicial.solicitud.json")
     del solicitud["promedio_actualizado"]
-    solicitud["remuneraciones"] = [{"periodo": "2026-10", "monto": "1500000.00"}]
+    solicitud["remuneraciones"] = [
+        {"periodo": "2026-06", "monto": "1800000.00"},
+        {"periodo": "2026-10", "monto": "2000000.00"},
+    ]
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert errores_contra("HaberInicialResultado", cuerpo) == []
+    # Junio se actualiza al índice de noviembre; octubre ya está en el trimestre del cese.
+    junio = Decimal("1800000.00") * Decimal("236370.027667255") / Decimal("219071.157285627")
+    promedio = ((junio + Decimal("2000000.00")) / 2).quantize(Decimal("0.01"))
+    assert cuerpo["promedio_actualizado"] == str(promedio)
+    paso = next(p for p in cuerpo["trazabilidad"] if p["paso"].startswith("Promedio"))
+    assert "Disposición SSSS 10/2026" in paso["fuente"]
+
+
+def test_haber_inicial_con_cese_anterior_a_2021_pide_el_modo_simulacion(cliente):
+    solicitud = ejemplo("haber-inicial.solicitud.json") | {"fecha_cese": "2020-12-31"}
+    del solicitud["promedio_actualizado"]
+    solicitud["remuneraciones"] = [{"periodo": "2020-12", "monto": "100000.00"}]
 
     respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
 
     assert respuesta.status_code == 404
     assert respuesta.json()["codigo"] == "SIN_DATOS"
-    assert "coeficientes" in respuesta.json()["mensaje"]
+    assert "promedio_actualizado" in respuesta.json()["mensaje"]
 
 
 def test_haber_inicial_rechaza_campos_que_no_estan_en_el_contrato(cliente):

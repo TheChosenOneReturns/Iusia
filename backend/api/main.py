@@ -7,9 +7,11 @@ from api.config import Configuracion
 from api.errores import registrar_manejadores
 from api.esquemas import Salud
 from api.rutas import rutas
+from motor.actualizacion import FuenteOficial
 from tablas import TablaMontos, cargar_montos
 from tablas.indices import cargar_series
 from tablas.movilidad import cargar_movilidad_historica
+from tablas.remuneraciones import cargar_bases_imponibles, cargar_indice_remuneraciones
 from tablas.tasa_pasiva import cargar_tasa_pasiva
 
 
@@ -22,6 +24,9 @@ def crear_app(config: Configuracion | None = None, montos: TablaMontos | None = 
     )
     app.state.montos = montos or cargar_montos()
     app.state.movilidad_historica = cargar_movilidad_historica()
+    app.state.fuente_actualizacion = FuenteOficial(
+        cargar_indice_remuneraciones(), cargar_bases_imponibles(), app.state.montos
+    )
     app.state.tasa_pasiva = cargar_tasa_pasiva()
     app.state.series = cargar_series() | {
         "tasa_pasiva_bcra": app.state.tasa_pasiva.serie_mensual(),

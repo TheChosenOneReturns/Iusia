@@ -1,0 +1,47 @@
+periodo,base_imponible_minima,base_imponible_maxima,norma,fuente_url
+2009-03,268.06,8711.82,Res. ANSES 135/2009 art. 7,https://www.argentina.gob.ar/normativa/nacional/norma-151401/texto
+2009-09,287.74,9351.30,Res. ANSES 65/2009 art. 7,https://www.argentina.gob.ar/normativa/nacional/norma-157167/texto
+2010-03,311.36,10119.08,Res. ANSES 130/2010 art. 7,https://www.argentina.gob.ar/normativa/nacional/norma-164680/texto
+2010-09,363.98,11829.21,Res. ANSES 651/2010 art. 7,https://www.argentina.gob.ar/normativa/nacional/norma-170215/texto
+2011-03,427.06,13879.25,Res. ANSES 58/2011 art. 7 (el texto enumera los montos en orden inverso),https://www.argentina.gob.ar/normativa/nacional/norma-179056/texto
+2011-09,498.89,16213.72,Res. ANSES 448/2011 art. 7,https://www.boletinoficial.gob.ar/detalleAviso/primera/53536/20110812
+2012-03,586.79,19070.55,Res. ANSES 47/2012 art. 7,https://www.argentina.gob.ar/normativa/nacional/norma-194277/texto
+2012-09,653.81,21248.45,Res. ANSES 327/2012 art. 7,https://www.argentina.gob.ar/normativa/nacional/norma-201160/texto
+2013-03,753.05,24473.92,Res. ANSES 30/2013 art. 7,https://www.boletinoficial.gob.ar/detalleAviso/primera/84710/20130311
+2013-09,861.57,28000.65,Res. ANSES 266/2013 art. 7,https://www.argentina.gob.ar/normativa/nacional/norma-219203/texto
+2014-03,959.01,31167.56,Res. ANSES 27/2014 art. 7,https://www.argentina.gob.ar/normativa/nacional/norma-226620/texto
+2014-09,1124.06,36531.48,Res. ANSES 449/2014 art. 7,https://www.argentina.gob.ar/normativa/nacional/norma-234033/texto
+2015-03,1329.31,43202.17,Res. ANSES 44/2015 art. 7,https://www.argentina.gob.ar/normativa/nacional/norma-242239/texto
+2015-09,1495.34,48598.08,Res. ANSES 396/2015 art. 7,https://www.argentina.gob.ar/normativa/nacional/norma-250718/texto
+2016-03,1724.88,56057.93,Res. ANSES 28/2016 art. 7,https://www.argentina.gob.ar/normativa/nacional/norma-258982/texto
+2016-09,1969.12,63995.73,Res. ANSES 298/2016 art. 7,https://www.boletinoficial.gob.ar/detalleAviso/primera/150375/20160905
+2017-03,2224.32,72289.62,Res. ANSES 34-E/2017 art. 7,https://www.boletinoficial.gob.ar/detalleAviso/primera/159895/20170310
+2017-09,2520.60,81918.55,Res. ANSES 176-E/2017 art. 7,https://www.boletinoficial.gob.ar/detalleAviso/primera/170950/20170919
+2018-03,2664.52,86596.10,Res. ANSES 28/2018 art. 3,https://www.boletinoficial.gob.ar/detalleAviso/primera/178952/20180219
+2018-06,2816.14,91523.41,Res. ANSES 88/2018 art. 3,https://www.boletinoficial.gob.ar/detalleAviso/primera/185150/20180604
+2018-09,3004.25,97637.14,Res. ANSES 128/2018 art. 3,https://www.boletinoficial.gob.ar/detalleAviso/primera/190552/20180829
+2018-12,3237.98,105233.32,Res. ANSES 242/2018 art. 3,https://www.boletinoficial.gob.ar/detalleAviso/primera/197017/20181203
+2019-03,3621.04,117682.47,Res. ANSES 74/2019 art. 3,https://www.boletinoficial.gob.ar/detalleAviso/primera/202745/20190306
+2019-06,4009.94,130321.52,Res. ANSES 139/2019 art. 3,https://www.boletinoficial.gob.ar/detalleAviso/primera/208340/20190528
+2019-09,4499.95,146246.86,Res. ANSES 200/2019 art. 3,https://www.boletinoficial.gob.ar/detalleAviso/primera/213036/20190807
+2019-12,4893.25,159028.80,Res. ANSES 279/2019 art. 3,https://www.argentina.gob.ar/normativa/nacional/norma-331966/texto
+2020-03,5352.24,173945.70,Res. ANSES 76/2020 art. 3,https://www.boletinoficial.gob.ar/detalleAviso/primera/226930/20200318
+2020-06,5679.80,184591.18,Res. ANSES 167/2020 art. 3,https://www.boletinoficial.gob.ar/detalleAviso/primera/230115/20200603
+2020-09,6105.79,198435.52,Res. ANSES 325/2020 art. 3,https://www.boletinoficial.gob.ar/detalleAviso/primera/234610/20200907
+2020-12,6411.08,208357.30,Decreto 899/2020 art. 5: 5 % sobre la Res. ANSES 325/2020 (montos fijados por la Res. ANSES 433/2020),https://www.argentina.gob.ar/normativa/nacional/norma-344491/texto
+2021-03,6928.46,225171.69,Res. ANSES 52/2021 art. 3,https://www.boletinoficial.gob.ar/detalleAviso/primera/241294/20210228
+2021-06,7768.19,252462.50,Res. ANSES 108/2021 (tabla de ARCA),https://www.afip.gob.ar/declaracionenlinea/actualizacion-versiones/version432.asp
+2021-09,8730.67,283742.60,Res. ANSES 178/2021 art. 3,https://www.argentina.gob.ar/normativa/nacional/norma-353435/texto
+2021-12,9787.95,318103.83,Res. ANSES 247/2021 art. 3,https://www.argentina.gob.ar/normativa/nacional/norma-357566/texto
+2022-03,10989.91,357166.98,Res. ANSES 32/2022 art. 3 (tabla de ARCA),https://www.afip.gob.ar/declaracionenlinea/actualizacion-versiones/version44-actualizacion.asp
+2022-06,12638.40,410742.03,Res. ANSES 133/2022,https://www.boletinoficial.gob.ar/detalleAviso/primera/263139/20220524
+2022-09,14601.14,474530.27,Res. ANSES 201/2022,https://www.argentina.gob.ar/normativa/nacional/norma-370332/texto
+2022-12,16881.84,548651.90,Res. ANSES 260/2022,https://www.boletinoficial.gob.ar/detalleAviso/primera/276217/20221122
+2023-03,19758.51,642142.18,Res. ANSES 36/2023,https://www.boletinoficial.gob.ar/detalleAviso/primera/281860/20230301
+2023-06,23891.99,776478.32,Res. ANSES 112/2023,https://www.argentina.gob.ar/normativa/nacional/norma-384574/texto
+2023-09,29456.43,957320.12,Res. ANSES 189/2023 (tabla de ARCA),https://www.afip.gob.ar/declaracionenlinea/actualizacion-versiones/version44-13.asp
+2023-12,35603.99,1157112.83,Res. ANSES 220/2023,https://www.boletinoficial.gob.ar/detalleAviso/primera/298786/20231122
+2024-03,45281.15,1471616.10,Res. ANSES 39/2024,https://www.argentina.gob.ar/normativa/nacional/norma-396964/texto
+2024-04,57688.19,1874838.91,Res. ANSES 62/2024,https://www.boletinoficial.gob.ar/detalleAviso/primera/305396/20240405
+2024-05,64039.66,2081258.67,Res. ANSES 97/2024,https://www.argentina.gob.ar/normativa/nacional/norma-398124/texto
+2024-06,69694.36,2265033.81,Res. ANSES 188/2024,https://www.argentina.gob.ar/normativa/nacional/norma-399552/texto

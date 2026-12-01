@@ -33,7 +33,7 @@ Con el servidor levantado: `http://localhost:8000/v1/salud` y la documentación 
 | --- | --- |
 | `GET /v1/salud` | Completo |
 | `GET /v1/montos/{periodo}` | Completo, de 2024-07 al último mes cargado |
-| `POST /v1/haber-inicial` | Modo simulación (`promedio_actualizado`). Con historia laboral responde 404 `SIN_DATOS` hasta cargar los coeficientes de la SSSS |
+| `POST /v1/haber-inicial` | Modo simulación (`promedio_actualizado`) y modo mensual con historia laboral, para ceses del 28/02/2021 al 29/11/2026: índice combinado de la SSSS (Disposición 10/2026) y bases imponibles desde 2009-03. Ceses anteriores, posteriores o con ISBIC en meses hasta 02/2009 responden 404 `SIN_DATOS` |
 | `POST /v1/movilidad` | Fórmula legal de cada período desde 2009-01 (Ley 26.417 en adelante). Tramos de sentencia: `ley_27426` y `dnu_274_2024` se recalculan con IPC y RIPTE fuera de su vigencia; las fórmulas que dependen de la recaudación (26.417, 27.609, decretos 2020) responden 404 fuera de su vigencia |
 | `GET /v1/indices/{serie}` | `ipc` y `ripte` completos desde 2016-12; `tasa_pasiva_bcra` desde 2008-12, con el índice al último día de cada mes. Aceptan `desde` y `hasta`. `salarios_indec` e `isbic`: 404 hasta cargarlas |
 | `POST /v1/liquidacion` | Completo: diferencias mes a mes con la movilidad legal o la de la sentencia, aguinaldo, prescripción bienal, tope del haber máximo con el umbral del 15 % e intereses a tasa pasiva del BCRA. Meses cobrados desde 2009-03; `fecha_liquidacion` hasta el último día cargado de la tasa |
