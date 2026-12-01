@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
+const channel = process.env.PLAYWRIGHT_CHANNEL
+
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
@@ -12,8 +14,8 @@ export default defineConfig({
   },
   projects: [
     {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      name: channel ?? 'chromium',
+      use: { ...devices['Desktop Chrome'], channel },
     },
   ],
   webServer: [

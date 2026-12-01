@@ -144,6 +144,10 @@ Reglas:
 
 ## Antigravity
 
+### 2026-11-30 · antigravity/t14-e2e-backend · T-14 (#13)
+
+- **Decisión**. La prueba `npm run test:e2e:integration` usa FastAPI de `main` en el puerto 8000 y verifica el flujo completo, desde la carga del caso dorado hasta el importe y sus fuentes. El modo de pruebas habitual sigue usando Prism.
+
 ### 2026-11-30 · antigravity/diseno-visual
 
 - La navegación usa una sola lista de enlaces. En escritorio ocupa una barra lateral y en pantallas estrechas se dispone arriba. Esto reemplaza la medición y el popover anteriores.
