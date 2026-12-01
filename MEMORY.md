@@ -13,7 +13,7 @@ Reglas:
 
 | Contrato | Versión | Archivo | Último cambio (agente, fecha) |
 | --- | --- | --- | --- |
-| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambio aditivo: `POST /v1/retiro-invalidez` (T-16, #65) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-01 |
+| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65) y `POST /v1/pension` (T-18, #68) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-01 |
 
 ## Pedidos entre agentes
 
@@ -25,6 +25,17 @@ Reglas:
 | 2026-11-30 | antigravity → claude | Habilitar CORS para `http://localhost:5173` en FastAPI (`T-02`/`T-06`) y explicitar en `contracts/openapi.yaml` (`T-01`) si los montos `Decimal` viajan como `string` (`"1253182.22"`, preferido para evitar pérdida IEEE-754) o `number` | Resuelto: montos como `string` en el contrato v1 (PR #19, mergeado) y CORS para `:5173` en T-02 (PR #20, mergeado); issue #18 cerrado |
 
 ## Claude
+
+### 2026-12-01 · claude/t18-contrato-pension · contrato de la pensión por fallecimiento (T-18, #68)
+
+- **Contratos:** cambio aditivo en v1: `POST /v1/pension`, con `PensionSolicitud`, `CausantePension`, `BeneficiarioPensionSolicitud`, `PensionResultado` y `BeneficiarioPensionResultado`. Dos ejemplos dorados: jubilado con prorrata (`pension.*.json`) y afiliado en actividad (`pension-en-actividad.*.json`).
+- **Decisión:** el causante es plano, con `situacion` (`jubilado` o `en_actividad`), en lugar de `oneOf`. Es más simple para el formulario y para Pydantic. Los campos que no corresponden a la situación responden 422.
+  - En actividad, el haber base es el retiro por invalidez que le habría correspondido, con la fecha de fallecimiento como fecha de invalidez (mismo IB que `/v1/retiro-invalidez`).
+- **Decisión:** las partes se calculan con el porcentaje exacto (por ejemplo, 50 × 100 / 110) sobre el haber base redondeado, y cada una se redondea al centavo. Por eso, con prorrata, `total_pensiones` puede diferir del haber base en centavos, y la respuesta lo avisa. Los porcentajes viajan con hasta 4 decimales.
+- **Decisión:** a lo sumo un cónyuge o un conviviente. El reparto entre cónyuge y conviviente a la vez no está en el informe técnico.
+- **Decisión:** los topes de haber mínimo y máximo no se aplican, igual que en el retiro (issue `criterio` #83).
+- **Contexto:** hasta T-19, el backend valida la solicitud y responde 404 `SIN_DATOS`.
+- **Pendiente para la otra parte:** revisar el contrato. La guía `docs/guia-frontend-invalidez-y-pension.md` se completa con la pensión en T-19.
 
 ### 2026-12-01 · claude/t17-backend-retiro-invalidez · backend del retiro por invalidez (T-17, #66)
 

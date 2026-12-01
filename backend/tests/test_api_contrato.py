@@ -426,6 +426,65 @@ def test_retiro_por_invalidez_sin_fecha_de_invalidez(cliente):
     assert any(d["campo"] == "fecha_invalidez" for d in respuesta.json()["detalles"])
 
 
+# --- Pensión por fallecimiento ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("nombre", ["pension", "pension-en-actividad"])
+def test_ejemplos_de_pension_cumplen_el_contrato(nombre):
+    solicitud = ejemplo(f"{nombre}.solicitud.json")
+    resultado = ejemplo(f"{nombre}.resultado.json")
+
+    assert errores_contra("PensionSolicitud", solicitud) == []
+    assert errores_contra("PensionResultado", resultado) == []
+    assert len(resultado["beneficiarios"]) == len(solicitud["beneficiarios"])
+    total = sum(Decimal(b["haber"]) for b in resultado["beneficiarios"])
+    assert resultado["total_pensiones"] == str(total)
+
+
+def test_ejemplo_de_pension_con_prorrata_es_coherente():
+    """Cada parte es su porcentaje legal × 100 / 110 × haber base, redondeada al centavo."""
+    resultado = ejemplo("pension.resultado.json")
+    base = Decimal(resultado["haber_base"])
+    total = Decimal(resultado["porcentaje_legal_total"])
+
+    assert resultado["prorrata_aplicada"] is True
+    for beneficiario in resultado["beneficiarios"]:
+        parte = base * Decimal(beneficiario["porcentaje_legal"]) / total
+        assert beneficiario["haber"] == str(parte.quantize(Decimal("0.01")))
+
+
+def test_ejemplo_de_pension_en_actividad_usa_el_retiro_que_le_habria_correspondido():
+    resultado = ejemplo("pension-en-actividad.resultado.json")
+    retiro = ejemplo("retiro-invalidez.resultado.json")
+
+    assert resultado["ingreso_base"] == retiro["ingreso_base"]
+    assert resultado["haber_base"] == retiro["haber_inicial"]
+
+
+def test_pension_valida_la_solicitud_hasta_t19(cliente):
+    respuesta = cliente.post("/v1/pension", json=ejemplo("pension.solicitud.json"))
+
+    assert respuesta.status_code == 404
+    assert respuesta.json()["codigo"] == "SIN_DATOS"
+
+
+@pytest.mark.parametrize(
+    "cambio",
+    [
+        {"beneficiarios": []},
+        {"causante": {"situacion": "fallecido"}},
+        {"beneficiarios": [{"tipo": "hijo", "edad": 10}]},
+    ],
+)
+def test_pension_rechaza_solicitudes_invalidas(cliente, cambio):
+    solicitud = ejemplo("pension.solicitud.json") | cambio
+
+    respuesta = cliente.post("/v1/pension", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert respuesta.json()["codigo"] == "SOLICITUD_INVALIDA"
+
+
 # --- Movilidad --------------------------------------------------------------------------------
 
 
