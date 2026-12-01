@@ -11,6 +11,9 @@ Prestacion = Literal["jubilacion_ordinaria", "edad_avanzada"]
 CriterioActualizacion = Literal["oficial", "judicial_isbic"]
 Unidad = Literal["pesos", "anios", "coeficiente", "porcentaje", "texto"]
 TopeAplicado = Literal["ninguno", "minimo", "maximo"]
+Regimen = Literal[
+    "general", "docente", "docente_universitario", "investigador", "magistrado", "servicio_exterior"
+]
 
 CENTAVO = Decimal("0.01")
 
@@ -55,6 +58,20 @@ class Remuneracion:
 
 
 @dataclass(frozen=True)
+class DatosRegimenEspecial:
+    """Datos propios de un régimen especial (esquema RegimenEspecialSolicitud).
+
+    `base` es la remuneración del cargo al cese (docentes e investigador) o el promedio de las
+    últimas 120 remuneraciones, ya actualizado (magistrado y servicio exterior).
+    """
+
+    base: Decimal
+    anios_servicios_regimen: int | None = None
+    anios_frente_a_alumnos: int | None = None
+    ultimo_cese_en_regimen: bool | None = None
+
+
+@dataclass(frozen=True)
 class SolicitudHaberInicial:
     periodo_alta: str
     fecha_cese: date
@@ -64,6 +81,8 @@ class SolicitudHaberInicial:
     remuneraciones: tuple[Remuneracion, ...] = ()
     promedio_actualizado: Decimal | None = None
     criterio_actualizacion: CriterioActualizacion = "oficial"
+    regimen: Regimen = "general"
+    regimen_especial: DatosRegimenEspecial | None = None
 
 
 @dataclass(frozen=True)
@@ -104,6 +123,28 @@ def texto_monto(valor: Decimal) -> str:
 
 
 @dataclass(frozen=True)
+class ResultadoRegimenEspecial:
+    """Desglose del régimen especial (esquema RegimenEspecialResultado)."""
+
+    regimen: Regimen
+    porcentaje: Decimal
+    base: Decimal
+    haber_regimen: Decimal
+    haber_general: Decimal
+    suplemento: Decimal
+
+    def a_contrato(self) -> dict:
+        return {
+            "regimen": self.regimen,
+            "porcentaje": format(self.porcentaje, "f"),
+            "base": texto_monto(self.base),
+            "haber_regimen": texto_monto(self.haber_regimen),
+            "haber_general": texto_monto(self.haber_general),
+            "suplemento": texto_monto(self.suplemento),
+        }
+
+
+@dataclass(frozen=True)
 class ResultadoHaberInicial:
     periodo_alta: str
     haber_inicial: Decimal
@@ -121,6 +162,7 @@ class ResultadoHaberInicial:
     trazabilidad: tuple[Paso, ...]
     advertencias: tuple[str, ...]
     version_datos: str
+    regimen_especial: ResultadoRegimenEspecial | None = None
 
     @property
     def cumple_requisitos(self) -> bool:
@@ -128,11 +170,15 @@ class ResultadoHaberInicial:
 
     def a_contrato(self) -> dict:
         """Esquema HaberInicialResultado de contracts/openapi.yaml."""
+        especial = {}
+        if self.regimen_especial is not None:
+            especial = {"regimen_especial": self.regimen_especial.a_contrato()}
         return {
             "periodo_alta": self.periodo_alta,
             "haber_inicial": texto_monto(self.haber_inicial),
             "haber_sin_topes": texto_monto(self.haber_sin_topes),
             "tope_aplicado": self.tope_aplicado,
+            **especial,
             "componentes": {
                 "pbu": texto_monto(self.pbu),
                 "pc": texto_monto(self.pc),

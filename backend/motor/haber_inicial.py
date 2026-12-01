@@ -1,6 +1,7 @@
 """Primer haber del régimen general (Ley 24.241): PBU + PC + PAP, acotado por los topes.
 
-Ver docs/informe-tecnico-haber-jubilatorio.md, secciones 3, 4 y 6.
+Con un régimen especial suma el suplemento hasta el 82 % u 85 % (motor/regimenes_especiales.py)
+antes de los topes. Ver docs/informe-tecnico-haber-jubilatorio.md, secciones 3, 4 y 6.
 """
 
 from dataclasses import dataclass
@@ -13,6 +14,7 @@ from motor.actualizacion import (
     promedio_autonomo,
     promedio_dependencia,
 )
+from motor.regimenes_especiales import aplicar_regimen_especial
 from motor.servicios import (
     FECHA_CORTE_PC,
     Computo,
@@ -258,7 +260,6 @@ def calcular_haber_inicial(
         raise ErrorDeSolicitud("La solicitud no tiene servicios.")
 
     computo = computar(s.servicios)
-    requisitos = _requisitos(s, computo)
     promedios = _promedios(s, computo, fuente or SinCoeficientesCargados())
     anios_pc, anios_pap, recortado = _aplicar_tope_de_anios(computo, promedios.por_tipo)
     total_pc, total_pap = sum(anios_pc.values()), sum(anios_pap.values())
@@ -302,7 +303,38 @@ def calcular_haber_inicial(
             fuente_url=montos.fuente_url,
         )
 
-    sin_topes = pbu + pc + pap
+    haber_general = pbu + pc + pap
+    if s.regimen == "general":
+        especial = None
+        requisitos = _requisitos(s, computo)
+        sin_topes = haber_general
+        pasos_haber = (
+            Paso(
+                "Haber sin topes", str(sin_topes), "pesos", "PBU + PC + PAP", "Ley 24.241 art. 17"
+            ),
+        )
+    else:
+        # Regímenes especiales: H = H_gen + S; los topes se aplican sobre H (informe técnico).
+        especial = aplicar_regimen_especial(s, computo, haber_general)
+        requisitos = list(especial.requisitos)
+        sin_topes = haber_general + especial.resultado.suplemento
+        pasos_haber = (
+            Paso(
+                "Haber del régimen general",
+                str(haber_general),
+                "pesos",
+                "PBU + PC + PAP",
+                "Ley 24.241 art. 17",
+            ),
+            *especial.pasos,
+            Paso(
+                "Haber sin topes",
+                str(sin_topes),
+                "pesos",
+                "Haber del régimen general + suplemento",
+                especial.norma_suplemento,
+            ),
+        )
     haber = min(montos.haber_maximo, max(montos.haber_minimo, sin_topes))
     if sin_topes < montos.haber_minimo:
         tope = "minimo"
@@ -334,7 +366,7 @@ def calcular_haber_inicial(
             formula_pap,
             "Ley 24.241 art. 30",
         ),
-        Paso("Haber sin topes", str(sin_topes), "pesos", "PBU + PC + PAP", "Ley 24.241 art. 17"),
+        *pasos_haber,
         Paso(
             paso="Haber inicial",
             valor=str(haber),
@@ -354,6 +386,8 @@ def calcular_haber_inicial(
         advertencias.append(aviso)
     if recortado:
         advertencias.append(AVISO_TOPE_ANIOS)
+    if especial is not None:
+        advertencias.extend(especial.advertencias)
     if not all(r.cumple for r in requisitos):
         advertencias.append(AVISO_REQUISITOS)
 
@@ -374,4 +408,5 @@ def calcular_haber_inicial(
         trazabilidad=trazabilidad,
         advertencias=tuple(advertencias),
         version_datos=version_datos or montos.periodo,
+        regimen_especial=especial.resultado if especial is not None else None,
     )

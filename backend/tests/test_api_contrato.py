@@ -369,11 +369,11 @@ def test_ejemplo_de_regimen_docente_parte_del_haber_general_real(cliente):
     assert cuerpo["anios_computados"] == resultado["anios_computados"]
 
 
-def test_regimen_especial_valida_la_solicitud_hasta_t21(cliente):
+def test_regimen_docente_reproduce_el_ejemplo_dorado(cliente):
     respuesta = cliente.post("/v1/haber-inicial", json=ejemplo(SOLICITUD_DOCENTE))
 
-    assert respuesta.status_code == 404
-    assert respuesta.json()["codigo"] == "SIN_DATOS"
+    assert respuesta.status_code == 200
+    assert respuesta.json() == ejemplo(RESULTADO_DOCENTE)
 
 
 def test_regimen_general_explicito_sigue_igual(cliente):
@@ -452,8 +452,16 @@ def test_otros_regimenes_cumplen_el_contrato(cliente, regimen, especial):
         "regimen_especial": especial,
     }
 
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
     assert errores_contra("HaberInicialSolicitud", solicitud) == []
-    assert cliente.post("/v1/haber-inicial", json=solicitud).status_code == 404
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert errores_contra("HaberInicialResultado", cuerpo) == []
+    assert cuerpo["regimen_especial"]["regimen"] == regimen
+    assert cuerpo["regimen_especial"]["porcentaje"] == ("85" if regimen == "investigador" else "82")
+    base = especial.get("remuneracion_cargo") or especial["promedio_remuneraciones"]
+    assert cuerpo["regimen_especial"]["base"] == base
 
 
 # --- Retiro por invalidez ---------------------------------------------------------------------

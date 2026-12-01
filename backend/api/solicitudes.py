@@ -22,6 +22,7 @@ from motor.liquidacion import SolicitudLiquidacion
 from motor.movilidad import Tramo
 from motor.pension import Beneficiario, Causante, SolicitudPension
 from motor.retiro_invalidez import SolicitudRetiroInvalidez
+from motor.tipos import DatosRegimenEspecial
 
 Monto = Annotated[str, Field(pattern=r"^-?\d+\.\d{2}$")]
 Periodo = Annotated[str, Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
@@ -143,6 +144,20 @@ class HaberInicialEntrada(_Estricto):
             promedio_actualizado=(
                 Decimal(self.promedio_actualizado) if self.promedio_actualizado else None
             ),
+            regimen=self.regimen,
+            regimen_especial=self._regimen_al_motor(),
+        )
+
+    def _regimen_al_motor(self) -> DatosRegimenEspecial | None:
+        especial = self.regimen_especial
+        if self.regimen == "general" or especial is None:
+            return None
+        base = especial.remuneracion_cargo or especial.promedio_remuneraciones
+        return DatosRegimenEspecial(
+            base=Decimal(base),
+            anios_servicios_regimen=especial.anios_servicios_regimen,
+            anios_frente_a_alumnos=especial.anios_frente_a_alumnos,
+            ultimo_cese_en_regimen=especial.ultimo_cese_en_regimen,
         )
 
 
