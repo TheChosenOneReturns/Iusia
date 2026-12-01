@@ -26,6 +26,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-01 · claude/fix-servicios-simultaneos · servicios simultáneos una sola vez (#96)
+
+- **Decisión:** `motor/servicios.py` une los períodos que se superponen antes de contar años (`unir_periodos`). Antes sumaba cada fila: un segundo empleo en 2020 pasaba de 27 a 28 años y de $ 608.182,22 a $ 623.182,22.
+  - Fuente: el Decreto 679/95 cuenta en meses con aportes (art. 19 ap. 2: 360 meses; art. 30: PAP) y suma las remuneraciones simultáneas dentro de cada mes (art. 24 ap. 3).
+  - Mismo tipo: cada día cuenta una vez para PC, PAP, el requisito de servicios y los aportes recientes de edad avanzada.
+  - Los períodos solo contiguos no se unen, así que los casos sin superposición dan lo mismo que antes. Los ejemplos dorados no cambian.
+- **Pendiente:** un período simultáneo en dependencia y como autónomo cuenta una vez para el requisito, pero en cada clase para PC y PAP. El reparto entre clases está en el art. 24 ap. 5 y el anexo I del Decreto 679/95, que no se leyó.
+- **Hallazgo para H-02 (#15):** el art. 30 del Decreto 679/95 cuenta la PAP "a partir del mes de julio de 1994 inclusive". Apoya el corte al 01/07/1994; el motor sigue en 15/07/1994 hasta que se decida.
+- **Contratos:** solo la descripción de `Servicio`, sin cambio de esquema.
+- **Pendiente para la otra parte:** nada. La carga del caso ya conserva los períodos superpuestos; ahora el backend los cuenta bien.
+
 ### 2026-12-01 · claude/t22-contrato-regimenes-diferenciales · contrato de los regímenes diferenciales (T-22, #74, PR #93)
 
 - **Contratos:** cambio aditivo en v1 sobre `POST /v1/haber-inicial`.

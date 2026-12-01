@@ -72,6 +72,21 @@ def test_haber_inicial_del_ejemplo_dorado(cliente):
     assert errores_contra("HaberInicialResultado", respuesta.json()) == []
 
 
+def test_un_servicio_simultaneo_no_suma_anios(cliente):
+    """#96, caso de la revisión del PR #93: un segundo empleo en 2020 no agrega años ni haber."""
+    solicitud = ejemplo("haber-inicial-rural.solicitud.json")
+    for servicio in solicitud["servicios"]:
+        servicio.pop("regimen_diferencial", None)
+    solicitud["servicios"].append(
+        {"desde": "2020-01-01", "hasta": "2020-12-31", "tipo": "dependencia", "con_aportes": True}
+    )
+
+    cuerpo = cliente.post("/v1/haber-inicial", json=solicitud).json()
+
+    assert cuerpo["anios_computados"]["total"] == 27
+    assert cuerpo["haber_inicial"] == "608182.22"
+
+
 def test_haber_inicial_con_historia_laboral_usa_los_coeficientes_oficiales(cliente):
     solicitud = ejemplo("haber-inicial.solicitud.json")
     del solicitud["promedio_actualizado"]
