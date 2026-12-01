@@ -315,6 +315,11 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-01 · antigravity/f10-regimenes-diferenciales · F10 (#76)
+
+- **Decisión**. Servicios admite un régimen diferencial por período, también desde CSV. Se conservan los períodos superpuestos y la API decide su cómputo. La revisión bloquea combinaciones que el contrato rechaza y pide requisitos declarados solo cuando corresponden.
+- **Contratos**. El cliente se generó desde T-22 (PR #93). La salida y los informes presentan los años equivalentes, meses y edad exigida informados por la API. Prism muestra el caso rural.
+
 ### 2026-12-01 · antigravity/f9-regimenes-especiales · F9 (#73)
 
 - **Decisión**. La jubilación ordinaria admite seleccionar un régimen especial y validar los campos propios antes de pasar a Servicios. La revisión separa la base especial del promedio del haber general. Con Prism, las solicitudes especiales muestran el ejemplo docente.

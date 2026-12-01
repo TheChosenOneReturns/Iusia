@@ -1,5 +1,6 @@
 import type { components } from '../../api/schema'
 import { criteria } from '../caso/caseDraft'
+import { differentialDetails, differentialLabels } from '../caso/differentialRegime'
 import { regimeAmounts, regimeLabels } from '../caso/specialRegime'
 import { comparisonAmounts, type InitialCalculation } from '../haber-inicial/initialCalculation'
 
@@ -69,6 +70,7 @@ function warningSheets(warnings: string[], name = 'Advertencias'): ReportSheet[]
 export function initialReport({ result, criterion, comparison }: InitialCalculation, mock: boolean): WorkbookReport {
   const sheets: ReportSheet[] = []
   const special = result.regimen_especial
+  const differential = result.regimen_diferencial
   if (criterion && comparison?.result) {
     const alternative = comparison.result
     sheets.push({
@@ -100,6 +102,12 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
           ['Régimen especial', regimeLabels[special.regimen]],
           ['Porcentaje del régimen', percentage(special.porcentaje)],
           ...regimeAmounts(special).map(([label, amount]) => [label, money(amount)]),
+        ] : []),
+        ...(differential ? [
+          ['Régimen diferencial', differentialLabels[differential.regimen]],
+          ...differentialDetails(differential).map(([label, value]) => [
+            label, typeof value === 'string' && label !== 'Método' ? decimalCell(value) : value,
+          ]),
         ] : []),
       ], mock),
       {

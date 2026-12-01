@@ -47,6 +47,10 @@ Los valores de tipo son `dependencia` y `autonomo`. En remuneraciones, tipo se p
 
 Con FastAPI y remuneraciones mensuales de dependencia, marcá **Comparar criterio oficial y judicial ISBIC con esta historia laboral** en el paso de revisión. El resultado presenta ambos importes, sus componentes y la trazabilidad de cada cálculo. La tabla también se incluye al exportar el informe.
 
+## Declarar servicios diferenciales
+
+En jubilación ordinaria con régimen general, elegí el régimen de cada período en **Servicios**. El CSV admite la columna opcional `regimen_diferencial` con los valores `rural`, `construccion`, `tareas_penosas`, `discapacidad` y `ceguera`. Una celda vacía identifica un servicio común. Para tareas penosas, discapacidad y ceguera, completá también los requisitos de la actividad. El resultado muestra el método, los meses, la edad exigida y los años equivalentes cuando el motor los informa.
+
 ## Calcular un régimen especial
 
 En **Carga del caso**, elegí **Jubilación ordinaria** y el régimen que corresponda. Completá la remuneración del cargo o el promedio de las últimas 120 remuneraciones ya actualizado, según el régimen. La revisión distingue ese importe de la base del haber general. El resultado y la exportación incluyen el suplemento y las advertencias del motor.

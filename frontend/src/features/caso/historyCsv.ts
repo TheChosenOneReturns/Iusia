@@ -6,12 +6,15 @@ const contribution = new Map([
 ])
 
 export function importServiceRows(text: string): ServiceInput[] {
-  return readCsvRows(text, ['desde', 'hasta', 'tipo', 'con_aportes']).map((row, index) => {
+  return readCsvRows(text, ['desde', 'hasta', 'tipo', 'con_aportes'], ['regimen_diferencial']).map((row, index) => {
     const con_aportes = contribution.get(row.con_aportes.toLowerCase())
     if (con_aportes === undefined) {
       throw new Error('Fila de servicios ' + (index + 1) + ': con_aportes debe ser sí o no.')
     }
-    const result = serviceSchema.safeParse({ ...row, con_aportes })
+    const { regimen_diferencial, ...columns } = row
+    const result = serviceSchema.safeParse({
+      ...columns, con_aportes, ...(regimen_diferencial ? { regimen_diferencial } : {}),
+    })
     if (!result.success) {
       throw new Error('Fila de servicios ' + (index + 1) + ': ' + result.error.issues[0].message)
     }

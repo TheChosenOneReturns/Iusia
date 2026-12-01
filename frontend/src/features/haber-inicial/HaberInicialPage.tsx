@@ -6,6 +6,7 @@ import type { components } from '../../api/schema'
 import { MoneyDisplay, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { formatPeriodo } from '../../lib/format'
 import { criteria } from '../caso/caseDraft'
+import { differentialDetails, differentialLabels } from '../caso/differentialRegime'
 import { regimeAmounts, regimeLabels } from '../caso/specialRegime'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { initialReport } from '../exportacion/reportData'
@@ -176,6 +177,22 @@ export function HaberInicialPage({ calculation }: { calculation?: InitialCalcula
               {result.regimen_especial.suplemento === '0.00' && (
                 <p className="m-0 text-sm text-slate-700">El haber general ya alcanza el importe del régimen especial.</p>
               )}
+            </section>
+          )}
+
+          {result.regimen_diferencial && (
+            <section className="surface print-keep grid min-w-0 gap-4 p-4 sm:p-6" aria-labelledby="haber-differential-heading">
+              <h2 id="haber-differential-heading" className="surface-heading m-0">
+                Régimen diferencial · {differentialLabels[result.regimen_diferencial.regimen]}
+              </h2>
+              <dl className="m-0 grid gap-4 text-sm sm:grid-cols-2">
+                {differentialDetails(result.regimen_diferencial).map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-slate-700">{label}</dt>
+                    <dd className="m-0 font-semibold tabular-amount">{String(value).replace('.', ',')}</dd>
+                  </div>
+                ))}
+              </dl>
             </section>
           )}
 
