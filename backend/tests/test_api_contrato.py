@@ -528,11 +528,11 @@ def test_ejemplo_rural_parte_del_haber_general_real(cliente):
         assert cuerpo[campo] == resultado[campo]
 
 
-def test_regimen_diferencial_valida_la_solicitud_hasta_t23(cliente):
+def test_regimen_rural_reproduce_el_ejemplo_dorado(cliente):
     respuesta = cliente.post("/v1/haber-inicial", json=ejemplo(SOLICITUD_RURAL))
 
-    assert respuesta.status_code == 404
-    assert respuesta.json()["codigo"] == "SIN_DATOS"
+    assert respuesta.status_code == 200
+    assert respuesta.json() == ejemplo(RESULTADO_RURAL)
 
 
 def _con_servicios(*regimenes, **cambios) -> dict:
@@ -593,8 +593,15 @@ def test_regimen_diferencial_rechaza_solicitudes_incoherentes(cliente, solicitud
     ],
 )
 def test_otros_diferenciales_cumplen_el_contrato(cliente, solicitud):
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
     assert errores_contra("HaberInicialSolicitud", solicitud) == []
-    assert cliente.post("/v1/haber-inicial", json=solicitud).status_code == 404
+    assert respuesta.status_code == 200
+    assert errores_contra("HaberInicialResultado", respuesta.json()) == []
+    regimen = next(
+        s["regimen_diferencial"] for s in solicitud["servicios"] if s.get("regimen_diferencial")
+    )
+    assert respuesta.json()["regimen_diferencial"]["regimen"] == regimen
 
 
 # --- Retiro por invalidez ---------------------------------------------------------------------

@@ -26,6 +26,16 @@ Reglas:
 
 ## Claude
 
+### 2026-12-01 · claude/t23-backend-regimenes-diferenciales · backend de los regímenes diferenciales (T-23, #75, PR #100)
+
+- **Decisión:** `POST /v1/haber-inicial` con servicios diferenciales calcula en `motor/regimenes_diferenciales.py`. Reproduce exacto el ejemplo rural: 30,00 años equivalentes, edad exigida de 60,20 y haber de $ 608.182,22. Ya no responde 404.
+  - Prorrateo: el requisito compara el valor exacto. `anios_equivalentes` se informa redondeado hacia abajo y `edad_exigida`, hacia arriba, para que lo mostrado nunca contradiga el `cumple`. La edad se compara en meses cumplidos.
+  - Construcción: 55 años, 300 meses y al menos 144 de los últimos 180 meses con aportes en la industria (Ley 26.494 art. 1). La ventana se cuenta hacia atrás sobre los períodos con aportes.
+  - Los meses comunes son los períodos con aportes menos los diferenciales. Lo simultáneo va al régimen y se avisa.
+- **Decisión (revisión de antigravity):** la ventana de 180 meses acumula días con la misma convención que el cómputo total (meses de 30 días). Antes restaba los meses enteros de cada fila y perdía los días sueltos: partir un período común en filas contiguas movía la ventana y cambiaba el cumplimiento (143 o 144 de 180 con el mismo historial).
+- **Contratos:** sin cambios.
+- **Pendiente para la otra parte:** F10 ya puede probar contra el backend real. La guía `docs/guia-frontend-regimenes-diferenciales.md` trae los casos verificados contra la API.
+
 ### 2026-12-01 · claude/t26-contrato-movilidad-anterior-2009 · fórmulas de movilidad anteriores a 2009 (T-26, #101)
 
 - **Contratos:** cambio aditivo en v1: `FormulaMovilidad` suma `ley_24463` y `badaro`. Vale en `tramos_sentencia` y en `MesMovilidad.formula`.
