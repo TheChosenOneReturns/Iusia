@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { components } from '../../api/schema'
+import { contractMoney as money, contractMonth as month } from '../../lib/contractFields'
 
 export type CaseRequest = components['schemas']['HaberInicialSolicitud']
 export type ServiceInput = z.input<typeof serviceSchema>
@@ -22,13 +23,6 @@ export const criteria = {
 } as const
 
 const date = z.string().date('Ingresá una fecha válida.')
-const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Ingresá un período AAAA-MM válido.')
-const money = z.string().trim()
-  .regex(/^-?\d+(?:[.,]\d{1,2})?$/, 'Ingresá un importe sin separador de miles y con hasta dos decimales.')
-  .transform((value) => {
-    const [integer, cents = ''] = value.split(/[.,]/)
-    return integer + '.' + cents.padEnd(2, '0')
-  })
 
 const serviceType = z.enum(['dependencia', 'autonomo'], {
   message: 'Elegí relación de dependencia o autónomo.',
