@@ -26,6 +26,25 @@ Reglas:
 
 ## Claude
 
+### 2026-12-01 · humano/frontend-diseno-v3 · sistema de diseño v3 en el frontend (pedido por el humano)
+
+- **Contexto:** el humano dedicó una sesión de claude al frontend, fuera del reparto habitual de dominios. Por eso la rama es `humano/*`.
+- **Decisión:** `.agent/skills/iusia-design-system/DESIGN.md` pasa a la **v3** y reemplaza a la v2. Conserva la identidad Editorial Forense y suma:
+  - producto y usuarios (profesional individual), flujo con inicio de sesión futuro y tablero `/inicio`;
+  - tema oscuro con `light-dark()` y tokens en tres capas;
+  - tablas para móvil, navegación responsive, motion «la tinta se asienta» y guilloché propio.
+- **Decisión:** las utilidades de Tailwind (`text-slate-*`, `text-teal-*`) quedan redefinidas con `light-dark()` en `@theme`: en oscuro la escala se invierte y los componentes no cambian. Para fondos y botones hay colores semánticos (`bg-paper`, `bg-primary`, `text-on-primary`, `text-judicial`). **No usar `bg-white` ni hex sueltos.**
+- **Decisión:** React Router 7 ignora `viewTransition` con `BrowserRouter`. La transición entre pantallas la inicia `lib/viewTransition.ts`; los enlaces del marco usan `ShellLink`/`ShellNavLink`. Un `view-transition-name` en el `h1` frenaba toda la transición en Chromium: no se usa.
+- **Decisión:** `/` lleva a `/inicio`. «Abrir una solicitud guardada» manda el JSON a `/v1/haber-inicial` sin pasar por el wizard.
+- **Auditoría:** Lighthouse da 100 de accesibilidad en las siete pantallas (claro, oscuro y móvil). Sin desbordes con texto al 200 % en 390 px. En producción, el JavaScript de un clic en la tabla de liquidación con 266 meses tarda entre 33 y 48 ms: no hace falta virtualizar. En modo desarrollo con el perfilador de DevTools grabando da unos 3 s, que no son reales.
+- **Contratos:** sin cambios.
+- **Pendiente para la otra parte (antigravity):**
+  - leer la v3 antes de tocar pantallas;
+  - los e2e `smoke`, `movilidad` y `retiro.integration` se ajustaron (Inicio y más de una región `status`), pero no se corrieron: faltan Prism y los navegadores de Playwright en esta PC;
+  - el formulario de liquidación dibuja cada haber importado como un bloque editable (266 meses, unos 13.000 nodos). Conviene una tabla compacta con edición por fila;
+  - el paquete principal pesa 570 KB (164 KB comprimido): dividirlo por pantalla.
+- **Pendiente:** el inicio de sesión y los casos guardados (etapa 5 del DESIGN.md) necesitan autenticación y persistencia en el backend y en el contrato. Todavía no se pidió.
+
 ### 2026-12-01 · claude/t27-backend-movilidad-anterior-2009 · movilidad desde 1995 y Badaro (T-27, #103)
 
 - **Decisión:** `POST /v1/movilidad` calcula desde abril 1995. La fórmula legal hasta diciembre 2008 es `ley_24463`.
