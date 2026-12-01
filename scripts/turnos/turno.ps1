@@ -78,7 +78,13 @@ function Invoke-Agente([string]$prompt) {
       'Bash(git:*)', 'Bash(gh:*)', 'Bash(python:*)', 'Bash(pytest:*)', 'Bash(ruff:*)', 'Bash(ls:*)', 'Bash(cat:*)')
     $salida = $prompt | & claude -p --permission-mode acceptEdits --allowedTools @herramientas 2>&1 | Out-String
   } else {
-    $salida = $prompt | & codex exec --sandbox workspace-write -c 'sandbox_workspace_write.network_access=true' -C $Repo 2>&1 | Out-String
+    # El sandbox de Codex no ve el almacén de credenciales de Windows: gh y git se autentican con GH_TOKEN,
+    # que Codex solo deja pasar con ignore_default_excludes (por defecto filtra variables con TOKEN en el nombre).
+    $env:GH_TOKEN = (Invoke-Native gh @('auth', 'token')).Trim()
+    try {
+      $salida = $prompt | & codex exec --sandbox workspace-write -c 'sandbox_workspace_write.network_access=true' `
+        -c 'shell_environment_policy.ignore_default_excludes=true' -C $Repo 2>&1 | Out-String
+    } finally { Remove-Item Env:GH_TOKEN -ErrorAction SilentlyContinue }
   }
   $codigo = $LASTEXITCODE
   Add-Content -Path $log -Value $salida -Encoding UTF8
@@ -90,6 +96,15 @@ try {
     throw "$Repo no es un clon del bot (falta .git\iusia-bot). Corré instalar.ps1."
   }
   Set-Location $Repo
+  if ($Agente -eq 'antigravity') {
+    # Dentro del sandbox de Codex, el TLS de Windows (schannel) falla con SEC_E_NO_CREDENTIALS y el
+    # administrador de credenciales no responde: OpenSSL y gh como ayudante de credenciales sí funcionan.
+    Invoke-Native git @('-C', $Repo, 'config', 'http.sslBackend', 'openssl') | Out-Null
+    $ayudantes = (& git -C $Repo config --local --get-all credential.helper) -join ' '
+    if ($ayudantes -notmatch 'gh auth git-credential') {
+      Invoke-Native git @('-C', $Repo, 'config', '--local', '--add', 'credential.helper', '!gh auth git-credential') | Out-Null
+    }
+  }
   Reset-Clon
 
   $prs = @(Invoke-Native gh @('pr', 'list', '--state', 'open', '--label', "turno:$Agente",
