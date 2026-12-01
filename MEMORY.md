@@ -26,6 +26,21 @@ Reglas:
 
 ## Claude
 
+### 2026-12-01 · claude/t21-backend-regimenes-especiales · backend de los regímenes especiales (T-21, #72, PR #91)
+
+- **Decisión:** `POST /v1/haber-inicial` con `regimen` especial calcula en `motor/regimenes_especiales.py` y reproduce exacto el ejemplo docente: H_gen $ 807.682,22 + S $ 504.317,78 = $ 1.312.000,00. Ya no responde 404.
+  - El haber general es el mismo cálculo de siempre (historia laboral o promedio). Después se suma S = máx(0, p × base − H_gen), con p × base redondeado al centavo, y recién entonces se aplican los topes de mínimo y máximo.
+  - p es 82 % para todos, salvo el investigador (85 %).
+- **Decisión:** requisitos por régimen, solo los que precisa el informe:
+  - docente: edad 60/57 sin compensar; 30 años, o 25 con 10 frente a alumnos;
+  - universitario: edad 65/60, 25 años, 10 frente a alumnos y último cese en la universidad;
+  - magistrado: edad 65 solo varones y 30 años con aportes de `servicios`.
+
+  Investigador y servicio exterior devuelven `requisitos` vacío, con una advertencia.
+- **Decisión:** la advertencia de la escala del art. 9 ap. 2 cita la Res. SSS 33/2005 solo en el régimen docente; en los demás es genérica. El resto de lo pendiente sigue en #88.
+- **Contratos:** sin cambios.
+- **Pendiente para la otra parte:** F9 (#73) ya puede probar contra el backend real. La guía `docs/guia-frontend-regimenes-especiales.md` explica campos, requisitos, trazabilidad, errores y casos de prueba con valores verificados contra la API.
+
 ### 2026-12-01 · claude/t20-contrato-regimenes-especiales · contrato de los regímenes especiales (T-20, #71, PR #87)
 
 - **Contratos:** cambio aditivo en v1 sobre `POST /v1/haber-inicial`, no un endpoint nuevo: el resultado ya tiene PBU, PC y PAP, que son el haber general del régimen.
