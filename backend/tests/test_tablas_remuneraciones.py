@@ -91,6 +91,21 @@ def test_coincide_con_el_indice_de_la_res_sss_27_2020(indice, periodo, valor):
     assert indice.valor(periodo) == Decimal(valor)
 
 
+@pytest.mark.parametrize(
+    ("periodo", "valor"),
+    [
+        ("2009-02", "275.711069245968"),
+        ("2009-03", "307.941693240822"),
+        ("2012-03", "674.092414728905"),
+        ("2017-08", "2555.2331727607"),
+        ("2018-02", "2895.59023137243"),
+    ],
+)
+def test_coincide_con_el_indice_de_la_res_anses_176_e_2017(indice, periodo, valor):
+    """Anexo IF-2017-17834112: ceses desde el 31/08/2017, igual en sus 597 períodos."""
+    assert indice.valor(periodo) == Decimal(valor)
+
+
 def test_el_valor_se_repite_los_dos_meses_siguientes(indice):
     periodo = "2021-03"
     while sumar_meses(periodo, 2) <= indice.ultimo_periodo:

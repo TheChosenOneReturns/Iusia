@@ -91,16 +91,53 @@ def test_haber_inicial_con_historia_laboral_usa_los_coeficientes_oficiales(clien
     assert "Disposición SSSS 10/2026" in paso["fuente"]
 
 
-def test_haber_inicial_con_cese_anterior_a_2018_pide_el_modo_simulacion(cliente):
-    solicitud = ejemplo("haber-inicial.solicitud.json") | {"fecha_cese": "2017-12-31"}
+def test_haber_inicial_con_cese_anterior_a_2009_pide_el_modo_simulacion(cliente):
+    solicitud = ejemplo("haber-inicial.solicitud.json") | {"fecha_cese": "2008-12-31"}
     del solicitud["promedio_actualizado"]
-    solicitud["remuneraciones"] = [{"periodo": "2017-12", "monto": "20000.00"}]
+    solicitud["remuneraciones"] = [{"periodo": "2008-12", "monto": "2000.00"}]
 
     respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
 
     assert respuesta.status_code == 404
     assert respuesta.json()["codigo"] == "SIN_DATOS"
     assert "promedio_actualizado" in respuesta.json()["mensaje"]
+
+
+def caso_cese_2015(criterio: str) -> dict:
+    solicitud = ejemplo("haber-inicial.solicitud.json") | {
+        "periodo_alta": "2015-09",
+        "fecha_cese": "2015-08-31",
+        "criterio_actualizacion": criterio,
+        "afiliado": {"sexo": "varon", "fecha_nacimiento": "1950-03-15"},
+    }
+    solicitud["servicios"] = [
+        {"desde": "1980-01-01", "hasta": "1994-07-14", "tipo": "dependencia", "con_aportes": True},
+        {"desde": "1994-07-15", "hasta": "2015-08-31", "tipo": "dependencia", "con_aportes": True},
+    ]
+    del solicitud["promedio_actualizado"]
+    solicitud["remuneraciones"] = [
+        {"periodo": f"{anio}-{mes:02d}", "monto": "2000.00"}
+        for anio in range(2005, 2016)
+        for mes in range(1, 13)
+        if "2005-09" <= f"{anio}-{mes:02d}" <= "2015-08"
+    ]
+    return solicitud
+
+
+def test_cese_de_2015_criterio_oficial_y_judicial(cliente):
+    oficial = cliente.post("/v1/haber-inicial", json=caso_cese_2015("oficial"))
+    judicial = cliente.post("/v1/haber-inicial", json=caso_cese_2015("judicial_isbic"))
+
+    assert oficial.status_code == judicial.status_code == 200
+    for cuerpo in (oficial.json(), judicial.json()):
+        assert errores_contra("HaberInicialResultado", cuerpo) == []
+    # El ISBIC actualiza más los sueldos de 2005 a 2009 que el índice oficial.
+    assert Decimal(judicial.json()["promedio_actualizado"]) > Decimal(
+        oficial.json()["promedio_actualizado"]
+    )
+    paso = next(p for p in judicial.json()["trazabilidad"] if p["paso"].startswith("Promedio"))
+    assert "Ley 26.417 art. 2" in paso["norma"]
+    assert "ISBIC" in paso["norma"]
 
 
 def test_haber_inicial_con_cese_de_2018_y_sueldos_de_2008(cliente):

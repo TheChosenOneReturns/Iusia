@@ -59,7 +59,9 @@ class SinCoeficientesCargados:
         raise DatosFaltantes(f"{FALTAN_TABLAS} {GUIA_SIMULACION}")
 
 
-CESES_DESDE = date(2018, 2, 28)
+CESES_DESDE = date(2009, 2, 28)
+"""Primer cese con los índices de la Ley 26.417 (Res. ANSES 135/2009 art. 2, Res. SSS 6/2009)."""
+CESES_LEY_27426 = date(2018, 2, 28)
 """Primer cese con el índice combinado de la Ley 27.426 (Res. SSS 2-E/2018, art. 2)."""
 CESES_LEY_27609 = date(2021, 2, 28)
 """Primer cese con el índice combinado de la Ley 27.609 (Res. SSS 3/2021)."""
@@ -73,7 +75,8 @@ class FuenteOficial:
     El coeficiente de cada mes es el índice del mes de adquisición del derecho (el que sigue al
     cese) dividido por el índice del mes devengado (Res. SSS 2-E/2018 art. 3 y Res. SSS 3/2021).
     La serie de la Disposición SSSS 10/2026 repite sin cambios los valores de las anteriores (Res.
-    SSS 27/2020 y 3/2021), así que sirve para todos los ceses desde el 28/02/2018:
+    ANSES 176-E/2017, Res. SSS 27/2019, 27/2020 y 3/2021), así que sirve para todos los ceses
+    desde el 28/02/2009:
 
     - hasta 2017 sube con la movilidad de la Ley 26.417 (marzo y septiembre);
     - de 2018 a 2020, por el RIPTE del trimestre cerrado seis meses antes (Ley 27.426);
@@ -105,8 +108,8 @@ class FuenteOficial:
     def _indice_del_cese(self, fecha_cese: date) -> tuple[str, Decimal]:
         if fecha_cese < CESES_DESDE:
             raise DatosFaltantes(
-                f"Para ceses anteriores al {formato_fecha(CESES_DESDE)} faltan los índices de la "
-                "Ley 26.417 (Res. ANSES 176-E/2017 y anteriores). " + GUIA_SIMULACION
+                f"Para ceses anteriores al {formato_fecha(CESES_DESDE)} faltan los coeficientes "
+                "de la Res. ANSES 140/95 y sus empalmes. " + GUIA_SIMULACION
             )
         periodo = periodo_de_cese(fecha_cese)
         try:
@@ -153,6 +156,8 @@ class FuenteOficial:
             raise DatosFaltantes(str(falta)) from None
 
     def norma_indice(self, fecha_cese: date) -> str:
+        if fecha_cese < CESES_LEY_27426:
+            return "Ley 26.417 art. 2 · Res. SSS 6/2009 (índices de ANSES, Res. 176-E/2017)"
         if fecha_cese < CESES_LEY_27609:
             return "Ley 27.426 art. 3 · Res. SSS 2-E/2018"
         return "Ley 27.609 art. 4 · Res. SSS 3/2021"

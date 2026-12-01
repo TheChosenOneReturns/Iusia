@@ -91,14 +91,22 @@ Tasa pasiva promedio del BCRA para uso de la justicia (Comunicado P 14.290), un 
 
 - **Fuente:** [anexo IF-2026-73017425-APN-DNPSS#MCH](https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf) de la Disposición SSSS 10/2026, ratificada por la Res. ANSES 304/2026 (art. 6). Llega hasta 2026-11.
 - **Coeficiente:** índice del mes de adquisición del derecho (el que sigue al cese) dividido por el índice del mes devengado (Res. SSS 2-E/2018 art. 3). Un cese el 31/08 toma septiembre; uno el 29/11, noviembre; uno el 30/11 ya necesita la disposición siguiente.
-- **Ceses cubiertos:** del 28/02/2018 (primer índice de la Ley 27.426, Res. SSS 2-E/2018 art. 2) al 29/11/2026. Los ceses anteriores usaban los índices de la Ley 26.417 aprobados por ANSES (Res. 176-E/2017 y anteriores), que todavía no se validaron.
+- **Ceses cubiertos:** del 28/02/2009 (primeros índices de la Ley 26.417, Res. ANSES 135/2009 art. 2) al 29/11/2026. Los ceses anteriores usaban los coeficientes de la Res. ANSES 140/95 y sus empalmes, que no están cargados.
 - **Tramos de la serie:**
   - 2009-03 a 2017-09: sube exactamente por los 18 porcentajes de movilidad de la Ley 26.417 y queda quieta entre ajustes.
   - 2018 a 2020: RIPTE del trimestre cerrado seis meses antes (anexo III de la Res. SSS 2-E/2018).
   - Marzo 2021: ajuste único por el RIPTE de junio a diciembre 2020.
   - Desde junio 2021: RIPTE del trimestre anterior.
 - **Validación:**
-  - La serie coincide en los 636 períodos comunes con la del anexo II de la Res. SSS 3/2021, y en los 634 del anexo de la Res. SSS 27/2020 (ceses desde el 30/11/2020). Los anexos no revisan valores anteriores.
+  - La serie coincide valor por valor con cinco anexos oficiales:
+    - Res. ANSES 176-E/2017 (ceses desde el 31/08/2017, 597 períodos);
+    - Res. SSS 27/2019 (622 períodos);
+    - Res. SSS 27/2020 (634 períodos);
+    - Res. SSS 3/2021 (636 períodos);
+    - Disp. SSSS 10/2026.
+
+    Los anexos no revisan valores anteriores.
+  - Los anexos de la Res. ANSES 135/2009 están escaneados y cifrados y no se pudieron leer. Los de 2010-2016 tampoco se contrastaron. Para esos ceses se apoya en el anexo de 2017 y en que la serie sube exactamente por la movilidad de la Ley 26.417.
   - De 2018 a 2020, cada salto trimestral es el RIPTE con seis meses de rezago. El anexo I de la Res. SSS 2-E/2018 no se leyó: solo está en la edición web del Boletín Oficial.
   - Desde junio 2021, cada salto trimestral es la variación del RIPTE del trimestre anterior (metodología del anexo I de la Res. SSS 3/2021).
 - **Importación:** `pdftotext -raw anexo.pdf anexo.txt` y después `python scripts/importar_indice_remuneraciones.py anexo.txt`. El PDF trae una segunda capa de texto sin período, que el script descarta. En enero 2019 pdftotext separa la etiqueta del valor, y el script la recupera.
@@ -167,8 +175,12 @@ Bases imponibles mínima y máxima (Ley 24.241 art. 9) de febrero 1994, cuando e
 
 ## Pendiente
 
-- Índices de remuneraciones para ceses anteriores al 28/02/2018 (Ley 26.417, Res. ANSES 176-E/2017 y anteriores) y la disposición SSSS para ceses desde el 30/11/2026, que todavía no se publicó.
+- Coeficientes para ceses anteriores al 28/02/2009 (Res. ANSES 140/95 y empalmes) y la disposición SSSS para ceses desde el 30/11/2026, que todavía no se publicó.
 - Movilidad anterior a 2009: aumentos por decreto de 2002 a 2008 y el criterio Badaro (índice de salarios del INDEC) que aplican las sentencias.
 - ISBIC anterior a 1988, para ceses de 1995 a 1997 (su promedio empieza antes de 1988).
-- Montos del mes de alta (PBU, haber mínimo y máximo) anteriores a 2009-03: sin ellos el haber inicial de altas viejas, el caso típico de *Elliff* y *Blanco*, sigue sin poder calcularse. El Decreto 1346/2007 fija el mínimo de septiembre 2007 en $ 596,20, no en los $ 596,25 de la serie de datos.gob.ar.
+- Montos del mes de alta (PBU, haber mínimo y máximo) anteriores a 2009-03, para altas de 1995 a 2009. Tienen criterios jurídicos para decidir antes de cargarlos:
+  - PBU: 2,5 AMPO hasta 1997 y 2,5 MOPRE ($ 200) hasta que la Ley 26.417 art. 4 la fijó en $ 326. Hay que decidir si se usa el valor "congelado" que liquidaba ANSES o una PBU actualizada, como pidieron muchos juicios. Además, la vigencia de los $ 326 depende de la Res. SSS 6/2009.
+  - Haber mínimo de septiembre 2005 a mayo 2006: el legal es $ 350 (Decreto 748/2005); los $ 390 de la serie de datos.gob.ar incluyen el subsidio del Decreto 1273/2005.
+  - Altas de 2004 a 2008: los aumentos por decreto se pagaban como complemento del haber inicial (Decreto 1346/2007 art. 1) y existía el suplemento del Decreto 1199/2004.
+  - Haber mínimo de septiembre 2007: el Decreto 1346/2007 dice $ 596,20, y la serie de datos.gob.ar, $ 596,25.
 - Índice de salarios del INDEC, para la movilidad de 2002 a 2006 (*Badaro*).
