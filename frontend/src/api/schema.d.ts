@@ -291,7 +291,7 @@ export interface components {
             /** @enum {string} */
             tipo: "dependencia" | "autonomo";
             /** @default true */
-            con_aportes: boolean;
+            con_aportes?: boolean;
         };
         /** @description Una fila por mes. Si hay dos empleos en relación de dependencia en el mismo mes, van en dos filas y la API las suma antes de aplicar el tope. */
         Remuneracion: {
@@ -305,7 +305,7 @@ export interface components {
              * @default dependencia
              * @enum {string}
              */
-            tipo: "dependencia" | "autonomo";
+            tipo?: "dependencia" | "autonomo";
         };
         Requisito: {
             requisito: string;
@@ -324,7 +324,7 @@ export interface components {
              * @default oficial
              * @enum {string}
              */
-            criterio_actualizacion: "oficial" | "judicial_isbic";
+            criterio_actualizacion?: "oficial" | "judicial_isbic";
             afiliado: components["schemas"]["Afiliado"];
             servicios: components["schemas"]["Servicio"][];
             /**
@@ -388,7 +388,7 @@ export interface components {
              * @default oficial
              * @enum {string}
              */
-            criterio_actualizacion: "oficial" | "judicial_isbic";
+            criterio_actualizacion?: "oficial" | "judicial_isbic";
             /** @description Sexo y fecha de nacimiento, para verificar que no haya alcanzado la edad de la jubilación ordinaria (art. 48 inc. b). */
             afiliado: components["schemas"]["Afiliado"];
             /**
@@ -462,7 +462,7 @@ export interface components {
              * @default oficial
              * @enum {string}
              */
-            criterio_actualizacion: "oficial" | "judicial_isbic";
+            criterio_actualizacion?: "oficial" | "judicial_isbic";
             /** @description En actividad: los 60 meses previos al fallecimiento, como en `RetiroInvalidezSolicitud`. */
             remuneraciones?: components["schemas"]["Remuneracion"][];
             /** @description En actividad, modo simulación: IB ya actualizado al fallecimiento. */
@@ -479,14 +479,14 @@ export interface components {
              * @description Hijos: incapacitado para el trabajo a la fecha del fallecimiento. Tiene derecho sin límite de edad.
              * @default false
              */
-            incapacitado: boolean;
+            incapacitado?: boolean;
             /** @description Conviviente (obligatorio): años de convivencia inmediatamente anteriores al fallecimiento. */
             anios_convivencia?: number;
             /**
              * @description Conviviente: si tuvo hijos reconocidos con el causante; baja el plazo de 5 a 2 años.
              * @default false
              */
-            hijos_en_comun: boolean;
+            hijos_en_comun?: boolean;
         };
         PensionResultado: {
             periodo_alta: components["schemas"]["Periodo"];
@@ -590,12 +590,12 @@ export interface components {
             tramos_sentencia?: components["schemas"]["TramoMovilidad"][];
             cobrado: components["schemas"]["HaberCobrado"][];
             /** @default true */
-            incluir_aguinaldo: boolean;
+            incluir_aguinaldo?: boolean;
             /**
              * @description true si la sentencia invalidó el tope del haber máximo para el caso.
              * @default false
              */
-            tope_declarado_inconstitucional: boolean;
+            tope_declarado_inconstitucional?: boolean;
         };
         MesLiquidacion: {
             periodo: components["schemas"]["Periodo"];

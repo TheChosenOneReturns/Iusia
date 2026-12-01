@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import { CaseWizard } from './CaseWizard'
 import { PublishedAmounts } from './PublishedAmounts'
@@ -18,6 +19,10 @@ export function CasoPage({ onCalculated }: {
           </p>
         </div>
       </section>
+
+      <Link to="/retiro-invalidez" className="justify-self-start font-semibold text-teal-900 underline">
+        Calcular retiro por invalidez
+      </Link>
 
       <div className="case-workspace">
         <CaseWizard onCalculated={onCalculated} />
