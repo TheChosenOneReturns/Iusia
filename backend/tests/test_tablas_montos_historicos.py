@@ -5,7 +5,9 @@ import pytest
 from motor.movilidad import calcular_movilidad
 from tablas import MontosMensuales, SinDatos, cargar_montos
 from tablas.montos_historicos import (
+    ADVERTENCIA_ANTES_DE_2009,
     cargar_bases_anteriores,
+    cargar_montos_anteriores,
     cargar_montos_historicos,
     montos_del_mes,
 )
@@ -171,3 +173,73 @@ def test_empalma_con_la_res_135_2009(anteriores, historicos):
 def test_sin_tope_antes_de_febrero_1994(anteriores):
     with pytest.raises(SinDatos, match="1994-02"):
         anteriores.vigente("1994-01")
+
+
+# --- Montos del alta de 1995 a 2009 (criterio ANSES) -------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def montos_anteriores(anteriores):
+    return cargar_montos_anteriores(anteriores)
+
+
+def test_montos_de_abril_1995_a_febrero_2009(montos_anteriores):
+    filas = list(montos_anteriores)
+    assert len(filas) == 14
+    assert (filas[0].vigente_desde, filas[-1].vigente_desde) == ("1995-04", "2008-07")
+    assert all(f.advertencia == ADVERTENCIA_ANTES_DE_2009 for f in filas)
+
+
+def test_la_pbu_es_2_5_ampo_hasta_1997_y_200_pesos_despues(montos_anteriores, anteriores):
+    """Ley 24.241 art. 20: PBU de 2,5 AMPO; el AMPO es la base máxima (60 AMPO) / 60."""
+    for fila in montos_anteriores:
+        ampo = anteriores.vigente(fila.vigente_desde).base_imponible_maxima / 60
+        if fila.vigente_desde < "1997-10":
+            assert fila.pbu == (ampo * Decimal("2.5")).quantize(Decimal("0.01")), fila.vigente_desde
+        else:
+            assert fila.pbu == Decimal("200.00")  # 2,5 MOPRE de $ 80
+
+
+def test_el_maximo_encadena_los_aumentos_por_decreto(montos_anteriores):
+    """$ 3.100 (Ley 24.463) con 11 %, 13 %, 12,5 %, 7,5 % y 7,5 % (2006 a 2008)."""
+    maximos = [f.haber_maximo for f in montos_anteriores]
+    cadena = [Decimal("3100.00")]
+    for aumento in ("1.11", "1.13", "1.125", "1.075", "1.075"):
+        cadena.append((cadena[-1] * Decimal(aumento)).quantize(Decimal("0.01")))
+    assert sorted(set(maximos)) == cadena
+
+
+def test_los_montos_empalman_con_la_res_135_2009(montos_anteriores, historicos):
+    """Marzo 2009: mínimo y máximo suben 11,69 %; la PBU pasa a $ 326 con esa movilidad."""
+    febrero, marzo = montos_anteriores.vigente("2009-02"), historicos.vigente("2009-03")
+    factor = Decimal("1.1169")
+    assert (febrero.haber_minimo * factor).quantize(Decimal("0.01")) == marzo.haber_minimo
+    assert (febrero.haber_maximo * factor).quantize(Decimal("0.01")) == marzo.haber_maximo
+    # Res. SSS 6/2009 art. 5: PBU de $ 326 (Ley 26.417 art. 4) con la movilidad de marzo 2009;
+    # la Res. ANSES 135/2009 la publica truncada al centavo.
+    assert (Decimal("326") * factor).quantize(Decimal("0.01"), rounding="ROUND_DOWN") == marzo.pbu
+
+
+def test_vigente_combina_montos_y_bases_de_la_epoca(montos_anteriores):
+    junio = montos_anteriores.vigente("2005-06")
+
+    assert junio.periodo == "2005-06"
+    assert (junio.haber_minimo, junio.haber_maximo, junio.pbu) == (
+        Decimal("308.00"),
+        Decimal("3100.00"),
+        Decimal("200.00"),
+    )
+    assert junio.base_imponible_maxima == Decimal("4800.00")
+    assert "Decreto 1199/2004" in junio.cita_haberes
+
+
+def test_antes_de_la_ley_24463_no_hay_montos(montos_anteriores):
+    with pytest.raises(SinDatos, match="1995-04"):
+        montos_anteriores.vigente("1995-03")
+
+
+def test_montos_del_mes_elige_la_tabla_de_cada_epoca(montos, historicos, montos_anteriores):
+    assert (
+        montos_del_mes("2008-12", montos, historicos, montos_anteriores).vigente_desde == "2008-07"
+    )
+    assert montos_del_mes("2009-03", montos, historicos, montos_anteriores).advertencia == ""

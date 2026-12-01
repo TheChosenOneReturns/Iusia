@@ -92,7 +92,12 @@ def calcular_haber(request: Request, solicitud: HaberInicialEntrada):
     tabla = _tabla(request)
     resultado = calcular_haber_inicial(
         solicitud.al_motor(),
-        montos_del_mes(solicitud.periodo_alta, tabla, request.app.state.montos_historicos),
+        montos_del_mes(
+            solicitud.periodo_alta,
+            tabla,
+            request.app.state.montos_historicos,
+            request.app.state.montos_anteriores,
+        ),
         fuente=request.app.state.fuente_actualizacion,
         version_datos=tabla.ultimo_periodo,
     )
