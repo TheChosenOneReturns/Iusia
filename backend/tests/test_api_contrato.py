@@ -867,7 +867,7 @@ def test_tramo_de_sentencia_ley_27426_como_en_galleta(cliente):
 
 @pytest.mark.parametrize(
     ("base", "hasta", "estado"),
-    [("2026-11", "2026-10", 422), ("2008-06", "2009-03", 404), ("2026-10", "2027-03", 404)],
+    [("2026-11", "2026-10", 422), ("1995-01", "1995-06", 404), ("2026-10", "2027-03", 404)],
 )
 def test_movilidad_fuera_de_rango(cliente, base, hasta, estado):
     solicitud = {"haber": "1000000.00", "periodo_base": base, "periodo_hasta": hasta}
@@ -906,11 +906,32 @@ def test_ejemplo_badaro_es_coherente():
     assert len(resultado["meses"]) == 13
 
 
-def test_movilidad_anterior_a_2009_responde_sin_datos_hasta_t27(cliente):
+def test_movilidad_badaro_del_ejemplo_dorado(cliente):
     respuesta = cliente.post("/v1/movilidad", json=ejemplo(SOLICITUD_BADARO))
 
-    assert respuesta.status_code == 404
-    assert respuesta.json()["codigo"] == "SIN_DATOS"
+    assert respuesta.status_code == 200
+    assert respuesta.json() == ejemplo(RESULTADO_BADARO)
+
+
+@pytest.mark.parametrize(("desde", "hasta"), [("2001-06", "2006-12"), ("2002-01", "2007-06")])
+def test_tramo_badaro_fuera_de_2002_2006_es_invalido(cliente, desde, hasta):
+    solicitud = ejemplo(SOLICITUD_BADARO)
+    solicitud["tramos_sentencia"] = [{"desde": desde, "hasta": hasta, "formula": "badaro"}]
+
+    respuesta = cliente.post("/v1/movilidad", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert errores_contra("Error", respuesta.json()) == []
+
+
+def test_movilidad_desde_abril_1995_cumple_el_contrato(cliente):
+    solicitud = {"haber": "3100.00", "periodo_base": "1995-04", "periodo_hasta": "2009-03"}
+
+    respuesta = cliente.post("/v1/movilidad", json=solicitud)
+
+    assert respuesta.status_code == 200
+    assert respuesta.json()["haber_final"] == "5646.07"  # máximo de la Res. ANSES 135/2009
+    assert errores_contra("MovilidadResultado", respuesta.json()) == []
 
 
 # --- Liquidación ------------------------------------------------------------------------------

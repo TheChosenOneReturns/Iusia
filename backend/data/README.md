@@ -36,23 +36,50 @@ Los montos van con punto decimal y dos decimales, sin separador de miles.
 
 ## `movilidad_historica.csv`
 
-Una fila por mes con ajuste, de marzo 2009 a junio 2024 (46 ajustes). Desde julio 2024 la movilidad está en `montos_mensuales.csv`.
+Una fila por mes con ajuste, de septiembre 2004 a junio 2024 (52 ajustes). De abril 1995 a agosto 2004 no hubo ninguno (Ley 24.463 art. 7 inc. 2). Desde julio 2024 la movilidad está en `montos_mensuales.csv`.
 
 | Columna | Contenido |
 | --- | --- |
 | `periodo` | Mes del ajuste, `AAAA-MM` |
-| `formula` | `ley_26417`, `ley_27426`, `decretos_2020`, `ley_27609` o `dnu_274_2024` (transición de abril a junio 2024) |
+| `formula` | `ley_24463`, `ley_26417`, `ley_27426`, `decretos_2020`, `ley_27609` o `dnu_274_2024` (transición de abril a junio 2024) |
 | `movilidad` | Porcentaje oficial (`5.71` = 5,71 %) |
 | `suma_fija` | Importe fijo sumado al haber; solo en marzo 2020 (Decreto 163/2020: 2,3 % + $ 1.500) |
-| `haber_minimo` | Haber mínimo oficial del mes, cuando la norma lo publica; ancla para validar la cadena |
-| `haber_maximo` | Haber máximo oficial del mes (Ley 26.417 art. 9), cuando la norma lo publica. Cargado para los 18 ajustes de la Ley 26.417 |
+| `tope_aumento` | El aumento no lleva el haber por encima de este monto, y quien ya lo supera no lo recibe. Solo en septiembre 2004 (Decreto 1199/2004 art. 2: $ 1.000) |
+| `haber_minimo` | Haber mínimo oficial del mes, cuando sale de la cadena (desde 2009); ancla para validarla |
+| `haber_maximo` | Haber máximo oficial del mes (Ley 24.463 art. 9 inc. 3 y Ley 26.417 art. 9). Cargado para los 6 aumentos de 2004 a 2008 y los 18 de la Ley 26.417 |
 | `norma`, `fuente_url` | Resolución o decreto que fija el porcentaje y dónde se leyó |
 
 Los meses sin fila dentro de cada régimen no tienen ajuste: la Ley 26.417 era semestral (marzo y septiembre) y los regímenes de 2018 a 2024, trimestrales. Los tests verifican que el haber mínimo de cada ancla, encadenado con estos porcentajes, da el ancla siguiente al centavo, y que el mínimo de marzo 2009 llega al mínimo oficial de noviembre 2026.
 
+- **Ley 24.463 (septiembre 2004 a julio 2008):** seis aumentos generales leídos en su texto oficial.
+  - Decreto 1199/2004 art. 2: suplemento del 10 % que no puede superar la diferencia entre $ 1.000 y el haber. Con $ 500 da $ 550, con $ 950 llega a $ 1.000 y con $ 1.200 no suma nada.
+  - Decreto 764/2006 art. 1: 11 %. Ley 26.198 art. 45: 13 %. Decreto 1346/2007 art. 1: 12,5 %. Decreto 279/2008 art. 1: 7,5 % en marzo y 7,5 % en julio 2008. Cada uno se aplica sobre el haber del mes anterior, con el suplemento incluido.
+  - Los aumentos del haber mínimo de 2003 a 2008 (Decretos 391/2003 a 279/2008) no son movilidad: fijan el mínimo, que está en `montos_1995_2009.csv`. Por eso `haber_minimo` va vacío en estas filas.
+  - **Haber máximo:** $ 3.100 (Ley 24.463 art. 9 inc. 3) encadenado con estos aumentos da $ 3.441,00, $ 3.888,33, $ 4.374,37, $ 4.702,45 y $ 5.055,13, y con el 11,69 % de marzo 2009, los $ 5.646,07 de la Res. ANSES 135/2009. La liquidación toma el máximo de cada mes desde septiembre 2004.
 - **Ley 26.417 (marzo 2009 a septiembre 2017):** los 18 porcentajes y haberes mínimos salen del texto de cada resolución de ANSES (arts. 4 y 5), leído en argentina.gob.ar o en el Boletín Oficial. En los años en que ANSES dictó dos resoluciones el mismo día, la de jubilaciones es la que fija el haber mínimo; la otra es de asignaciones familiares (por ejemplo, 298/2016 y 299/2016, o 34-E/2017 y 33-E/2017).
 - **Haber máximo:** el de marzo 2009 ($ 5.646,07, Res. 135/2009 art. 6), encadenado con la misma movilidad, reproduce al centavo los otros 17 máximos de la Ley 26.417 y el de julio 2024 ($ 1.450.654,81). La liquidación de sentencias toma así el máximo de cada mes de 2009 a junio 2024; desde julio 2024 lo lee de `montos_mensuales.csv`.
 - **No usar la serie de haber mínimo de datos.gob.ar (`58.1_MP_0_M_24`) para 2009-2017:** tiene meses redondeados a pesos enteros (770, 1.434, 2.477, 4.299) y valores derivados de ellos que no coinciden con las resoluciones. Los mínimos de las resoluciones, en cambio, cierran la cadena al centavo de $ 770,66 (marzo 2009) a $ 7.660,42 (marzo 2018).
+
+## `badaro.csv`
+
+Variaciones anuales del índice de salarios, nivel general (INDEC), para el criterio Badaro: una fila por año, de 2002 a 2006, en el mes en que se aplica.
+
+| Columna | Contenido |
+| --- | --- |
+| `periodo` | Enero del año siguiente al de la variación |
+| `anio` | Año de la variación |
+| `indice_inicial`, `indice_final` | Índice de diciembre del año anterior y del año, a un decimal (base IV trimestre 2001 = 100) |
+| `nota` | Aclaración |
+
+- **Fallo:** CSJN, "Badaro" (26/11/2007), parte resolutiva. El haber se ajusta "a partir del 1° de enero de 2002 y hasta el 31 de diciembre de 2006, según las variaciones anuales del índice de salarios, nivel general" del INDEC. Se autoriza a deducir lo pagado por el Decreto 764/06. El considerando 17 cita una variación salarial del 88,57 % en el período.
+- **Pauta de ANSES Prev-24-25/10** (vigente desde el 25/01/2010, leída en una copia pública):
+  - cada variación va en enero del año siguiente: 107,5 / 100 en 2003, 120,4 / 107,5 en 2004, 131,7 / 120,4 en 2005, 158,4 / 131,7 en 2006 y 188,3 / 158,4 en 2007;
+  - en enero 2007 suma además el 13 % de la Ley 26.198 "sobre el haber del 01/2007".
+  - El motor sigue esa pauta. Los aumentos oficiales del tramo (suplemento del Decreto 1199/2004 y 11 % del Decreto 764/2006) no se suman, y la norma de esos meses dice qué reemplaza.
+- **Contraste con el INDEC:**
+  - Los diciembres de 2004 a 2006 publicados con base IV trimestre 2001 = 100 (131,65, 158,39 y 188,32) dan los de la tabla redondeados a un decimal.
+  - Diciembre 2001 da 99,87: sale del promedio del IV trimestre 2001 = 100 y de las variaciones mensuales de la serie empalmada del INDEC ([`serie_is_2012.xls`](https://www.indec.gob.ar/ftp/cuadros/sociedad/serie_is_2012.xls)).
+  - De 99,87 a 188,32 hay 88,57 %, la cifra del fallo. La pauta de ANSES, que parte de 100 y usa un decimal, da 88,30 %.
 
 ## `ipc_nacional.csv` y `ripte.csv`
 
@@ -69,7 +96,7 @@ Series mensuales desde diciembre 2016, con columnas `periodo`, `valor` y `fuente
 
 ## `tasa_pasiva_bcra.csv`
 
-Tasa pasiva promedio del BCRA para uso de la justicia (Comunicado P 14.290), un valor por día desde el 01/12/2008. Es la tasa de *Spitale* (CSJN, 2004) para los intereses de las deudas previsionales.
+Tasa pasiva promedio del BCRA para uso de la justicia (Comunicado P 14.290), un valor por día desde el 01/04/1995 (primer mes con movilidad cargada). Es la tasa de *Spitale* (CSJN, 2004) para los intereses de las deudas previsionales.
 
 | Columna | Contenido |
 | --- | --- |
@@ -202,7 +229,9 @@ Bases imponibles mínima y máxima (Ley 24.241 art. 9) de febrero 1994, cuando e
 ## Pendiente
 
 - Coeficientes para ceses anteriores al 28/02/2009 (Res. ANSES 140/95 y empalmes) y la disposición SSSS para ceses desde el 30/11/2026, que todavía no se publicó.
-- Movilidad anterior a 2009: aumentos por decreto de 2002 a 2008 y el criterio Badaro (índice de salarios del INDEC) que aplican las sentencias.
+- Movilidad anterior a abril 1995 (Ley 18.037, Ley 24.241 y criterios Chocobar y Sánchez).
+- Criterio de la movilidad anterior a 2009 (#105): índice de Badaro de la pauta de ANSES o exacto del INDEC, mes de cada variación, suplemento del Decreto 1199/2004 dentro del tramo y haber mínimo garantizado.
+- Haber máximo de abril 1995 a agosto 2004 ($ 3.100) en la liquidación, que hoy empieza en septiembre 2004.
 - ISBIC anterior a 1988, para ceses de 1995 a 1997 (su promedio empieza antes de 1988).
 - Revisión jurídica de los montos de 1995 a 2009 (PBU actualizada o no, suplementos y complementos de 2004-2008) y montos de altas de julio 1994 a marzo 1995, antes de la Ley 24.463.
 - Índice de salarios del INDEC, para la movilidad de 2002 a 2006 (*Badaro*).

@@ -37,6 +37,7 @@ from motor.movilidad import (
 )
 from motor.tipos import ErrorDeSolicitud, Paso, texto_monto
 from tablas import SinDatos, TablaMontos
+from tablas.badaro import TablaBadaro
 from tablas.indices import Serie
 from tablas.movilidad import TablaMovilidadHistorica
 from tablas.periodos import sumar_meses
@@ -219,6 +220,7 @@ def liquidar_sentencia(
     tasa: TasaPasiva,
     historica: TablaMovilidadHistorica,
     series: dict[str, Serie],
+    badaro: TablaBadaro | None = None,
 ) -> ResultadoLiquidacion:
     cobrado = _validar(s)
     primero, ultimo = next(iter(cobrado)), next(reversed(cobrado))
@@ -231,6 +233,7 @@ def liquidar_sentencia(
         historica,
         s.tramos_sentencia,
         series,
+        badaro,
     )
     reajustado = {s.periodo_alta: s.haber_inicial_judicial} | {
         m.periodo: m.haber for m in movilidad.meses

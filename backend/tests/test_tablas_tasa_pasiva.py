@@ -12,8 +12,8 @@ def tasa():
     return cargar_tasa_pasiva()
 
 
-def test_cubre_desde_diciembre_2008_dia_por_dia(tasa):
-    assert tasa.primera_fecha == date(2008, 12, 1)
+def test_cubre_desde_abril_1995_dia_por_dia(tasa):
+    assert tasa.primera_fecha == date(1995, 4, 1)  # primer mes con movilidad (Ley 24.463)
     assert tasa.ultima_fecha >= date(2026, 11, 30)
     dias = (tasa.ultima_fecha - tasa.primera_fecha).days + 1
     assert len(tasa.acumulado) == dias
@@ -40,13 +40,13 @@ def test_el_coeficiente_nunca_baja(tasa):
 
 def test_fecha_sin_datos(tasa):
     with pytest.raises(SinDatos, match="tasa pasiva"):
-        tasa.indice(date(2008, 11, 30))
+        tasa.indice(date(1995, 3, 31))
 
 
 def test_serie_mensual_toma_el_ultimo_dia_de_cada_mes(tasa):
     serie = tasa.serie_mensual()
 
-    assert serie.primer_periodo == "2008-12"
+    assert serie.primer_periodo == "1995-04"
     assert serie.valores["2026-11"] == tasa.indice(date(2026, 11, 30))
     assert serie.valores["2024-02"] == tasa.indice(date(2024, 2, 29))
 
