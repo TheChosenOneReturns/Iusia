@@ -4,6 +4,7 @@ import { CornerDownLeft, Monitor, Moon, Printer, Search, Sun, type LucideIcon } 
 import { setThemePreference } from '../../lib/theme'
 import { navigateWithTransition } from '../../lib/viewTransition'
 import { allNavItems } from './navigation'
+import { useRestoreFocus } from '../../lib/useRestoreFocus'
 
 interface Command {
   id: string
@@ -27,6 +28,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const { pathname } = useLocation()
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
+  useRestoreFocus()
 
   const commands = useMemo<Command[]>(() => [
     ...allNavItems.map((item) => ({

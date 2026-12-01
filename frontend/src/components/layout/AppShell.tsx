@@ -20,6 +20,7 @@ import { Toaster } from '../ui/Toaster'
 import { CommandPalette } from './CommandPalette'
 import { allNavItems, navGroups } from './navigation'
 import { ShellLink, ShellNavLink } from './ShellLink'
+import { useRestoreFocus } from '../../lib/useRestoreFocus'
 
 /** Destinos de la barra inferior en móvil (DESIGN.md §7.2). El resto vive en «Más». */
 const bottomItems = ['/inicio', '/caso', '/liquidacion'] as const
@@ -91,6 +92,7 @@ function useRailSlider(pathname: string, collapsed: boolean) {
 
 function NavDrawer({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  useRestoreFocus()
 
   useEffect(() => {
     const element = dialog.current

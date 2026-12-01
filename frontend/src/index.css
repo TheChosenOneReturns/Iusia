@@ -2326,13 +2326,16 @@ body {
   z-index: 60;
   inset-inline-end: 1.25rem;
   inset-block-end: 1.25rem;
+  inline-size: min(24rem, calc(100vw - 2rem));
+  pointer-events: none;
+}
+
+.toaster-list {
   display: grid;
   gap: 0.5rem;
-  inline-size: min(24rem, calc(100vw - 2rem));
   margin: 0;
   padding: 0;
   list-style: none;
-  pointer-events: none;
 }
 
 .toast {
@@ -2906,6 +2909,38 @@ body {
   .inicio-continuar.is-empty::after {
     display: none;
   }
+}
+
+/* Reflow (WCAG 1.4.10): las grillas de una columna no crecen por el ancho
+   mínimo de su contenido; lo largo se acomoda o se desplaza adentro. */
+.app-content .grid:not([class*="grid-cols"]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.app-content :is(.flex, .grid) > * {
+  min-inline-size: 0;
+}
+
+.app-bottom-items > * {
+  min-inline-size: 0;
+}
+
+.wizard-step > span:last-child {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 39.99rem) {
+  .status-pill {
+    white-space: normal;
+  }
+}
+
+.app-bottom-link > span {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* ── Responsive Breakpoints & Container Queries ─────────────────── */

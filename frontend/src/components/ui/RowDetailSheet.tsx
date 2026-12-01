@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { ChevronRight, X } from 'lucide-react'
+import { useRestoreFocus } from '../../lib/useRestoreFocus'
 
 export interface RowDetailItem {
   label: string
@@ -24,6 +25,7 @@ interface RowDetailSheetProps {
  */
 export function RowDetailSheet({ title, subtitle, items, footer, onClose }: RowDetailSheetProps) {
   const dialog = useRef<HTMLDialogElement>(null)
+  useRestoreFocus()
 
   useEffect(() => {
     const element = dialog.current

@@ -42,8 +42,10 @@ function ToastItem({ toast }: { toast: Toast }) {
 export function Toaster() {
   const toasts = useToasts()
   return (
-    <ol role="status" aria-live="polite" aria-label="Avisos" className="toaster no-print">
-      {toasts.map((toast) => <ToastItem key={toast.id} toast={toast} />)}
-    </ol>
+    <div role="status" aria-live="polite" aria-label="Avisos" className="toaster no-print">
+      <ol className="toaster-list">
+        {toasts.map((toast) => <ToastItem key={toast.id} toast={toast} />)}
+      </ol>
+    </div>
   )
 }
