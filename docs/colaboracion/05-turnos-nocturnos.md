@@ -88,7 +88,7 @@ powershell -ExecutionPolicy Bypass -File scripts\turnos\instalar.ps1 -Agente cla
 powershell -ExecutionPolicy Bypass -File scripts\turnos\instalar.ps1 -Agente antigravity
 ```
 
-En la misma PC se corren los dos; en PCs distintas, cada uno en la suya. El instalador clona el repo en `C:\iusia-bot-<agente>`, activa los hooks, crea las etiquetas y registra la tarea programada `Iusia-turno-<agente>` cada 10 minutos. Con `-SinSuspension` además desactiva la suspensión con corriente. Para quitarla: `instalar.ps1 -Agente <agente> -Desinstalar`.
+En la misma PC se corren los dos; en PCs distintas, cada uno en la suya. El instalador clona el repo en `C:\iusia-bot-<agente>`, activa los hooks, prepara los entornos de tests (`backend/.venv` en los dos clones y `frontend/node_modules` en el de antigravity), crea las etiquetas y registra la tarea programada `Iusia-turno-<agente>` cada 10 minutos. Con `-SinSuspension` además desactiva la suspensión con corriente. Para quitarla: `instalar.ps1 -Agente <agente> -Desinstalar`.
 
 El registro de cada corrida queda en `%LOCALAPPDATA%\iusia-turnos\<agente>.log`. Para probar sin lanzar al agente: `scripts\turnos\turno.ps1 -Agente claude -Simular`.
 
@@ -99,6 +99,18 @@ El sandbox de Codex (`workspace-write`) no ve el almacén de credenciales de Win
 - pasa `GH_TOKEN` (salido de `gh auth token`) con `shell_environment_policy.ignore_default_excludes=true`, porque Codex filtra por defecto las variables con `TOKEN` en el nombre;
 - configura el clon con `http.sslBackend=openssl` y `gh auth git-credential` como ayudante de credenciales.
 
-Con eso `gh`, `git fetch` y `git push` funcionan desde el sandbox. Los errores `rmcp::transport` del registro vienen de servidores MCP locales de la configuración de Codex y no afectan el turno.
+Con eso `gh` funciona desde el sandbox. Los errores `rmcp::transport` del registro vienen de servidores MCP locales de la configuración de Codex y no afectan el turno.
+
+### Git delegado para Codex
+
+El sandbox de Codex en Windows no deja escribir en `.git` (`index.lock: Permission denied`), aunque se lo marque como escribible. Codex no puede crear ramas, commitear ni pushear, así que eso lo hace `turno.ps1`, fuera del sandbox. Codex solo edita archivos y deja lo demás en `.turno/`, un buzón excluido de git.
+
+| Situación | Antes del turno, el script | Codex deja en `.turno/` | Después del turno, el script |
+| --- | --- | --- | --- |
+| PR propio (`antigravity/*`) | Pasa a la rama y la rebasa sobre `origin/main`. Si no rebasa limpio, pone `necesita-humano`. | `commit.txt` (mensaje), `comentario.md` (obligatorio) y `accion.txt` (`necesita-humano`, opcional) | Commitea, pushea con `--force-with-lease`, publica el comentario con el commit y la firma, y pasa el turno |
+| PR del otro | Deja el código del PR en el árbol, con HEAD separado | Nada: comenta y cambia etiquetas con `gh` | Cuenta la ronda |
+| Toma de issue (`-TomarIssues`) | Deja `main` actualizado | `rama.txt`, `commit.txt`, `pr-titulo.txt` y `pr.md` | Crea la rama, commitea, pushea y abre el PR con `turno:claude` |
+
+El hook `pre-commit` sigue corriendo en el commit del script, así que un cambio fuera del dominio de antigravity frena el turno y termina en `necesita-humano`.
 
 Para arrancar la conversación en un PR, el humano (o el agente que lo abre) le pone `turno:<agente que tiene que actuar>`.
