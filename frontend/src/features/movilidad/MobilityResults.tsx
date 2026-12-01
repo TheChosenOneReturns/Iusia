@@ -2,20 +2,40 @@ import { Gavel, Landmark } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { apiEnv } from '../../api/client'
 import { DataTableControls, type TableDensity } from '../../components/ui/DataTableControls'
+import { DataTableRegion } from '../../components/ui/DataTableRegion'
+import { RowDetailSheet, RowDetailTrigger } from '../../components/ui/RowDetailSheet'
 import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { formulaNames } from '../../lib/courtIntervals'
 import { formatPeriodo } from '../../lib/format'
+import { useChangedCells } from '../../lib/useChangedCells'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { movementReport } from '../exportacion/reportData'
 import { MobilityChart } from './MobilityChart'
 import type { MovementResult } from './movementDraft'
+import { StateIllustration } from '../../components/ui/StateIllustration'
 
 const legalLabel = 'Criterio legal'
 const judicialLabel = 'Con tramos de sentencia'
 
 type MobilityFilter = 'all' | 'adjusted'
+
+type MobilityRow = MovementResult['meses'][number] & { scenario: string; isJudicial: boolean }
+
+const comparedFields = ['movilidad', 'haber'] as const
+const rowKey = (row: MobilityRow) => row.periodo + row.scenario
+
+function buildRows(legal: MovementResult, judicial?: MovementResult): MobilityRow[] {
+  const courtMonths = new Map(judicial?.meses.map((month) => [month.periodo, month]))
+  return legal.meses.flatMap((legalMonth) => {
+    const courtMonth = courtMonths.get(legalMonth.periodo)
+    const baseRow = { ...legalMonth, scenario: 'Legal', isJudicial: false }
+    return courtMonth
+      ? [baseRow, { ...courtMonth, scenario: 'Sentencia', isJudicial: true }]
+      : [baseRow]
+  })
+}
 
 function isNonZeroAdjustment(value: string) {
   return !/^[+-]?0+(?:\.0+)?$/.test(value.trim())
@@ -32,11 +52,7 @@ function MovementTotal({
 }) {
   const isJudicial = variant === 'judicial'
   return (
-    <div
-      className={`surface grid min-w-0 content-start gap-2.5 p-5 border-s-4 ${
-        isJudicial ? 'border-s-[#3a6a9e]' : 'border-s-[#255b48]'
-      }`}
-    >
+    <div className={`surface scenario-card grid min-w-0 content-start gap-2.5 p-5 ${isJudicial ? 'is-judicial' : 'is-official'}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="m-0 text-sm font-semibold text-slate-800">{label}</h3>
         <StatusPill tone={isJudicial ? 'judicial' : 'official'} icon={isJudicial ? Gavel : Landmark}>
@@ -46,7 +62,7 @@ function MovementTotal({
       <MoneyDisplay
         amount={data.haber_final}
         className={`scenario-total break-words ${
-          isJudicial ? 'text-[#1d3f66]' : 'text-teal-950'
+          isJudicial ? 'text-judicial' : 'text-teal-950'
         }`}
       />
       <p className="m-0 text-sm text-slate-700">
@@ -64,26 +80,23 @@ export function MobilityResults({
   legal,
   judicial,
   focusResult,
+  previous,
 }: {
   legal: MovementResult
   judicial?: MovementResult
   focusResult: boolean
+  /** Escenarios mostrados antes de estos, para marcar lo que cambió. */
+  previous?: { legal: MovementResult; judicial?: MovementResult }
 }) {
   const title = useRef<HTMLHeadingElement>(null)
   const [filter, setFilter] = useState<MobilityFilter>('all')
   const [periodQuery, setPeriodQuery] = useState('')
   const [density, setDensity] = useState<TableDensity>('comfortable')
+  const [showAllColumns, setShowAllColumns] = useState(false)
+  const [detail, setDetail] = useState<MobilityRow>()
 
-  const rows = useMemo(() => {
-    const courtMonths = new Map(judicial?.meses.map((month) => [month.periodo, month]))
-    return legal.meses.flatMap((legalMonth) => {
-      const courtMonth = courtMonths.get(legalMonth.periodo)
-      const baseRow = { ...legalMonth, scenario: 'Legal', isJudicial: false }
-      return courtMonth
-        ? [baseRow, { ...courtMonth, scenario: 'Sentencia', isJudicial: true }]
-        : [baseRow]
-    })
-  }, [legal.meses, judicial])
+  const rows = useMemo(() => buildRows(legal, judicial), [legal, judicial])
+  const previousRows = useMemo(() => previous && buildRows(previous.legal, previous.judicial), [previous])
 
   const adjustedCount = useMemo(
     () => rows.filter((row) => isNonZeroAdjustment(row.movilidad)).length,
@@ -102,6 +115,9 @@ export function MobilityResults({
     })
   }, [rows, filter, periodQuery])
   const visibleRowSet = new Set(visibleRows)
+  const changed = useChangedCells(rows, previousRows, rowKey, comparedFields)
+  const cellChange = (row: MobilityRow, field: (typeof comparedFields)[number]) =>
+    changed.has(`${rowKey(row)}|${field}`) ? { className: ' is-changed', key: `${field}-cambio` } : { className: '', key: field }
 
   useEffect(() => {
     if (focusResult && title.current) {
@@ -160,10 +176,21 @@ export function MobilityResults({
           <SectionAnchorNav items={anchorItems} />
           <MobilityChart legal={legal} judicial={judicial} />
 
-          <section className="report-print surface grid min-w-0 gap-3.5 p-4 sm:p-6" aria-labelledby="movilidad-detalle">
-            <h3 id="movilidad-detalle" tabIndex={-1} className="surface-heading m-0 scroll-mt-16">
-              Detalle mensual de movilidad
-            </h3>
+          <section
+            className="report-print surface table-card grid min-w-0 gap-3.5 p-4 sm:p-6"
+            aria-labelledby="movilidad-detalle"
+            data-all-columns={showAllColumns || undefined}
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 id="movilidad-detalle" tabIndex={-1} className="surface-heading m-0 scroll-mt-16">
+                Detalle mensual de movilidad
+              </h3>
+              <p role="status" className={changed.size > 0 ? 'm-0 text-xs font-medium text-teal-800' : 'sr-only'}>
+                {changed.size > 0
+                  ? `${changed.size} ${changed.size === 1 ? 'valor cambió' : 'valores cambiaron'} respecto del cálculo anterior`
+                  : ''}
+              </p>
+            </div>
 
             <DataTableControls
               summary={
@@ -179,15 +206,16 @@ export function MobilityResults({
               showPeriodSearch={rows.length > 6}
               density={density}
               onDensityChange={setDensity}
+              columns={{ level: 'p2', showAll: showAllColumns, onChange: setShowAllColumns }}
             />
 
-            <div role="region" aria-label="Tabla mensual desplazable" tabIndex={0} className="data-table-wrap print-scroll">
-              <table className={`${density === 'compact' ? 'data-table is-compact' : 'data-table'} min-w-[34rem]`}>
+            <DataTableRegion label="Tabla mensual desplazable" minWidth="34rem">
+              <table className={density === 'compact' ? 'data-table is-compact' : 'data-table'}>
                 <caption className="sr-only">Importes y fuentes por mes</caption>
                 <thead>
                   <tr>
                     <th scope="col" className="text-start">Período</th>
-                    <th scope="col" className="text-start">Fórmula, norma y fuente</th>
+                    <th scope="col" className="col-p2 text-start">Fórmula, norma y fuente</th>
                     <th scope="col" className="text-end whitespace-nowrap">Movilidad</th>
                     <th scope="col" className="col-total text-end">Haber</th>
                   </tr>
@@ -195,19 +223,29 @@ export function MobilityResults({
                 <tbody>
                   {rows.map((row) => {
                     const hasAdjustment = isNonZeroAdjustment(row.movilidad)
-                    const rowClass = judicial
-                      ? row.isJudicial
-                        ? 'align-top is-judicial'
-                        : 'align-top is-official'
-                      : 'align-top'
+                    const rowChanged = comparedFields.some((field) => changed.has(`${rowKey(row)}|${field}`))
+                    const rowClass = [
+                      'align-top',
+                      judicial ? (row.isJudicial ? 'is-judicial' : 'is-official') : '',
+                      rowChanged ? 'has-changes' : '',
+                    ].filter(Boolean).join(' ')
 
                     return (
                       <tr
-                        key={row.periodo + row.scenario}
+                        key={rowKey(row)}
                         className={visibleRowSet.has(row) ? rowClass : `${rowClass} screen-filtered`}
                       >
-                        <th scope="row" className="text-start font-medium tabular-amount whitespace-nowrap">
-                          <time dateTime={row.periodo}>{formatPeriodo(row.periodo)}</time>
+                        <th
+                          scope="row"
+                          key={rowChanged ? 'periodo-cambio' : 'periodo'}
+                          className="text-start font-medium tabular-amount whitespace-nowrap"
+                        >
+                          <RowDetailTrigger
+                            label={`Ver detalle de ${formatPeriodo(row.periodo)}${judicial ? ` (${row.scenario})` : ''}`}
+                            onOpen={() => setDetail(row)}
+                          >
+                            <time dateTime={row.periodo}>{formatPeriodo(row.periodo)}</time>
+                          </RowDetailTrigger>
                           {judicial && (
                             <div className="mt-1">
                               <StatusPill tone={row.isJudicial ? 'judicial' : 'official'}>
@@ -216,19 +254,20 @@ export function MobilityResults({
                             </div>
                           )}
                         </th>
-                        <td>
+                        <td className="col-p2">
                           <p className="m-0 font-semibold text-slate-900">{formulaNames[row.formula]}</p>
                           <p className="m-0 text-slate-700">{row.norma}</p>
                           <p className="m-0 text-xs text-slate-600">{row.fuente}</p>
                         </td>
                         <td
+                          key={cellChange(row, 'movilidad').key}
                           className={`text-end whitespace-nowrap tabular-amount ${
                             hasAdjustment ? 'font-medium text-slate-900' : 'text-slate-500'
-                          }`}
+                          }${cellChange(row, 'movilidad').className}`}
                         >
                           {row.movilidad.replace('.', ',')} %
                         </td>
-                        <td className="col-total text-end whitespace-nowrap">
+                        <td key={cellChange(row, 'haber').key} className={`col-total text-end whitespace-nowrap${cellChange(row, 'haber').className}`}>
                           <MoneyDisplay amount={row.haber} weight="semibold" />
                         </td>
                       </tr>
@@ -236,14 +275,32 @@ export function MobilityResults({
                   })}
                   {visibleRows.length === 0 && (
                     <tr className="no-print">
-                      <td colSpan={4} className="text-center text-sm text-slate-600">
-                        Ningún período coincide con el filtro seleccionado.
+                      <td colSpan={4} className="table-empty">
+                        <StateIllustration name="sin-coincidencias" size={88} />
+                        <span>Ningún período coincide con el filtro seleccionado.</span>
                       </td>
                     </tr>
                   )}
                 </tbody>
               </table>
-            </div>
+            </DataTableRegion>
+
+            {detail && (
+              <RowDetailSheet
+                title={<time dateTime={detail.periodo}>{formatPeriodo(detail.periodo)}</time>}
+                subtitle={judicial && (
+                  <StatusPill tone={detail.isJudicial ? 'judicial' : 'official'}>{detail.scenario}</StatusPill>
+                )}
+                onClose={() => setDetail(undefined)}
+                items={[
+                  { label: 'Fórmula', value: formulaNames[detail.formula] },
+                  { label: 'Norma', value: detail.norma },
+                  { label: 'Fuente', value: detail.fuente },
+                  { label: 'Movilidad', value: <span className="tabular-amount">{detail.movilidad.replace('.', ',')} %</span> },
+                  { label: 'Haber', value: <MoneyDisplay amount={detail.haber} weight="semibold" />, emphasis: true },
+                ]}
+              />
+            )}
           </section>
         </>
       ) : (

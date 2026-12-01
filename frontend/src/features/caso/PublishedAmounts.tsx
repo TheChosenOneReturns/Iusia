@@ -5,6 +5,7 @@ import type { components } from '../../api/schema'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { formatPeriodo } from '../../lib/format'
+import { CalculatingState, StateIllustration } from '../../components/ui/StateIllustration'
 
 type Amounts = components['schemas']['Montos']
 
@@ -38,9 +39,10 @@ export function PublishedAmounts() {
       </div>
 
       {isPending && (
-        <progress aria-label="Consultando los montos publicados" className="w-full accent-teal-800" />
+        <CalculatingState label="Consultando los montos publicados" />
       )}
 
+      {error && <StateIllustration name="sin-conexion" size={96} className="justify-self-center" />}
       <div role="status" className={error ? 'callout-banner is-danger text-xs' : 'sr-only'}>
         {error && (
           error instanceof TypeError || error instanceof SyntaxError
@@ -52,7 +54,7 @@ export function PublishedAmounts() {
       {error && (
         <button
           type="button"
-          className="inline-flex min-h-9 items-center gap-1.5 justify-self-start rounded-lg border border-teal-800 bg-white px-3 py-1.5 text-xs font-semibold text-teal-900 hover:bg-teal-50 cursor-pointer"
+          className="inline-flex min-h-9 items-center gap-1.5 justify-self-start rounded-lg border border-teal-800 bg-paper px-3 py-1.5 text-xs font-semibold text-teal-900 hover:bg-teal-50 cursor-pointer"
           aria-disabled={isFetching}
           onClick={() => {
             if (!isFetching) void refetch()

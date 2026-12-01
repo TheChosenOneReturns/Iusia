@@ -2,11 +2,13 @@ import { CheckCircle2, XCircle } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import type { components } from '../../api/schema'
 import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
+import { DataTableRegion } from '../../components/ui/DataTableRegion'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { formatIsoDate, formatPeriodo } from '../../lib/format'
 import { BenefitEvidence } from './BenefitMessages'
 import { beneficiaryLabels, situationLabels } from './pensionDraft'
+import { VerdictAmount } from '../../components/ui/VerdictAmount'
 
 function percentage(value: string) {
   return value.replace('.', ',') + ' %'
@@ -38,7 +40,7 @@ export function PensionResult({ result }: { result: components['schemas']['Pensi
               <StatusPill tone="ink">{result.prorrata_aplicada ? 'Con prorrata' : 'Sin prorrata'}</StatusPill>
             </div>
           </div>
-          <MoneyDisplay className="result-total" amount={result.total_pensiones} />
+          <VerdictAmount amount={result.total_pensiones} source={result} />
           <p className="m-0 text-sm text-white/85">
             Fallecimiento <time dateTime={result.fecha_fallecimiento} className="tabular-amount">{formatIsoDate(result.fecha_fallecimiento)}</time>
             {' · '}Alta <time dateTime={result.periodo_alta} className="tabular-amount">{formatPeriodo(result.periodo_alta)}</time>
@@ -88,9 +90,9 @@ export function PensionResult({ result }: { result: components['schemas']['Pensi
 
       <SectionAnchorNav items={anchorItems} />
 
-      <div id="pension-beneficiarios-sec" className="surface min-w-0 p-4 sm:p-6 scroll-mt-16">
-        <div role="region" aria-labelledby="pension-beneficiarios" tabIndex={0} className="data-table-wrap print-scroll">
-          <table className="data-table min-w-[44rem]">
+      <div id="pension-beneficiarios-sec" className="surface table-card min-w-0 p-4 sm:p-6 scroll-mt-16">
+        <DataTableRegion labelledBy="pension-beneficiarios" minWidth="44rem">
+          <table className="data-table is-stackable">
             <caption id="pension-beneficiarios" className="px-3 pt-3 pb-2.5 text-start text-sm font-semibold text-slate-900">
               Importe y derecho por beneficiario
             </caption>
@@ -113,7 +115,7 @@ export function PensionResult({ result }: { result: components['schemas']['Pensi
                       <span className="block text-xs font-normal text-slate-600">{beneficiaryLabels[person.tipo]}</span>
                     )}
                   </th>
-                  <td>
+                  <td data-label="Derecho y fundamento" data-stack="block">
                     <div className="mb-1">
                       <StatusPill
                         tone={person.tiene_derecho ? 'positive' : 'danger'}
@@ -124,21 +126,21 @@ export function PensionResult({ result }: { result: components['schemas']['Pensi
                     </div>
                     <p className="m-0 text-xs text-slate-700">{person.detalle}</p>
                   </td>
-                  <td className="text-end whitespace-nowrap tabular-amount text-slate-700">
+                  <td data-label="Parte legal" className="text-end whitespace-nowrap tabular-amount text-slate-700">
                     {percentage(person.porcentaje_legal)}
                   </td>
-                  <td className="text-end whitespace-nowrap font-medium tabular-amount text-slate-900">
+                  <td data-label="Parte aplicada" className="text-end whitespace-nowrap font-medium tabular-amount text-slate-900">
                     {percentage(person.porcentaje_aplicado)}
                   </td>
-                  <td className="col-total text-end whitespace-nowrap">
+                  <td data-label="Importe" className="col-total text-end whitespace-nowrap">
                     <MoneyDisplay amount={person.haber} weight={person.tiene_derecho ? 'semibold' : 'normal'} />
                   </td>
-                  <td className="font-mono text-xs text-slate-700">{person.formula}</td>
+                  <td data-label="Fórmula" data-stack="block" className="font-mono text-xs text-slate-700">{person.formula}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </DataTableRegion>
       </div>
 
       <BenefitEvidence result={result} />

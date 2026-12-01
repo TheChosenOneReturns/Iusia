@@ -8,7 +8,6 @@ import {
   ListChecks,
   Route,
   Scale,
-  WalletCards,
   XCircle,
 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
@@ -25,6 +24,8 @@ import { regimeAmounts, regimeLabels } from '../caso/specialRegime'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { initialReport } from '../exportacion/reportData'
 import { comparisonAmounts, type InitialCalculation } from './initialCalculation'
+import { VerdictAmount } from '../../components/ui/VerdictAmount'
+import { StateIllustration } from '../../components/ui/StateIllustration'
 
 type HaberInicialResultado = components['schemas']['HaberInicialResultado']
 
@@ -121,10 +122,10 @@ function InitialComparison({ calculation }: { calculation: InitialCalculation })
           <thead>
             <tr>
               <th scope="col" className="text-start">Concepto</th>
-              <th scope="col" className={`text-end ${primaryIsJudicial ? 'text-[#1d3f66]' : 'text-teal-950'}`}>
+              <th scope="col" className={`text-end ${primaryIsJudicial ? 'text-judicial' : 'text-teal-950'}`}>
                 {criteria[criterion]}
               </th>
-              <th scope="col" className={`text-end ${altIsJudicial ? 'text-[#1d3f66]' : 'text-teal-950'}`}>
+              <th scope="col" className={`text-end ${altIsJudicial ? 'text-judicial' : 'text-teal-950'}`}>
                 {criteria[comparison.criterion]}
               </th>
             </tr>
@@ -140,11 +141,11 @@ function InitialComparison({ calculation }: { calculation: InitialCalculation })
                   <td className={`text-end whitespace-nowrap ${isHeadline ? 'col-total' : ''}`}>
                     <MoneyDisplay amount={primary} weight={isHeadline ? 'semibold' : 'normal'} />
                   </td>
-                  <td className={`text-end whitespace-nowrap ${isHeadline ? 'bg-[#edf3fa]/60' : ''}`}>
+                  <td className={`text-end whitespace-nowrap ${isHeadline ? 'bg-judicial-bg/60' : ''}`}>
                     <MoneyDisplay
                       amount={alternative}
                       weight={isHeadline ? 'semibold' : 'normal'}
-                      className={isHeadline && altIsJudicial ? 'text-[#1d3f66]' : ''}
+                      className={isHeadline && altIsJudicial ? 'text-judicial' : ''}
                     />
                   </td>
                 </tr>
@@ -250,7 +251,7 @@ export function HaberInicialPage({ calculation }: { calculation?: InitialCalcula
                   )}
                 </div>
               </div>
-              <MoneyDisplay amount={result.haber_inicial} className="result-total" />
+              <VerdictAmount amount={result.haber_inicial} source={result} />
               <p className="m-0 text-sm text-white/85">
                 Alta en <time dateTime={result.periodo_alta} className="font-semibold tabular-amount">{formatPeriodo(result.periodo_alta)}</time>
                 {' · '}Datos de <time dateTime={result.version_datos} className="tabular-amount">{formatPeriodo(result.version_datos)}</time>
@@ -404,8 +405,8 @@ export function HaberInicialPage({ calculation }: { calculation?: InitialCalcula
           )}
         </>
       ) : (
-        <div className="surface grid justify-items-start gap-3 p-6">
-          <span className="surface-icon"><WalletCards aria-hidden="true" size={20} strokeWidth={1.75} /></span>
+        <div className="surface state-empty grid justify-items-start gap-3 p-6">
+          <StateIllustration name="expediente-vacio" size={112} />
           <div className="grid gap-1">
             <p className="m-0 font-semibold text-slate-900">Aún no hay un haber calculado en esta sesión</p>
             <p className="m-0 text-sm text-slate-700 prose-measure">
@@ -414,7 +415,7 @@ export function HaberInicialPage({ calculation }: { calculation?: InitialCalcula
           </div>
           <Link
             to="/caso"
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-teal-900 px-4 py-2 text-sm font-semibold text-white no-underline hover:bg-teal-800"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary no-underline hover:bg-primary-hover"
           >
             Comenzar carga del caso <ArrowRight aria-hidden="true" size={15} />
           </Link>

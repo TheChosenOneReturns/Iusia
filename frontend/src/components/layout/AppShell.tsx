@@ -1,51 +1,184 @@
-import { useEffect } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
-import { ChartNoAxesCombined, ChevronDown, ClipboardList, FileCheck2, FolderCheck, HeartPulse, Scale, Users, WalletCards } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { Outlet, useLocation } from 'react-router'
+import {
+  ChevronDown,
+  FolderCheck,
+  LayoutGrid,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Scale,
+  Search,
+  X,
+} from 'lucide-react'
 import { apiEnv } from '../../api/client'
 import { formatPeriodo } from '../../lib/format'
 import { criteria } from '../../features/caso/caseDraft'
 import type { InitialCalculation } from '../../features/haber-inicial/initialCalculation'
+import { ThemeSwitcher } from '../ui/ThemeSwitcher'
+import { Toaster } from '../ui/Toaster'
+import { CommandPalette } from './CommandPalette'
+import { allNavItems, navGroups } from './navigation'
+import { ShellLink, ShellNavLink } from './ShellLink'
 
-const navGroups = [
-  {
-    group: 'Caso',
-    items: [
-      { to: '/caso', label: 'Carga del caso', pageTitle: 'Carga del caso', icon: ClipboardList },
-    ],
-  },
-  {
-    group: 'Cálculo inicial',
-    items: [
-      { to: '/haber-inicial', label: 'Haber inicial', pageTitle: 'Haber inicial', icon: WalletCards },
-      { to: '/retiro-invalidez', label: 'Retiro por invalidez', pageTitle: 'Retiro por invalidez', icon: HeartPulse },
-      { to: '/pension', label: 'Pensión por fallecimiento', pageTitle: 'Pensión por fallecimiento', icon: Users },
-    ],
-  },
-  {
-    group: 'Reajuste y cobro',
-    items: [
-      { to: '/movilidad', label: 'Movilidad', pageTitle: 'Simulador de movilidad', icon: ChartNoAxesCombined },
-      { to: '/liquidacion', label: 'Liquidación de sentencias', pageTitle: 'Liquidación de sentencias', icon: FileCheck2 },
-    ],
-  },
-] as const
+/** Destinos de la barra inferior en móvil (DESIGN.md §7.2). El resto vive en «Más». */
+const bottomItems = ['/inicio', '/caso', '/liquidacion'] as const
 
-const allItems = navGroups.flatMap(({ group, items }) =>
-  items.map((item) => ({ ...item, group })),
-)
+const railStorageKey = 'iusia-rail'
+
+function readRailCollapsed() {
+  try {
+    return window.localStorage.getItem(railStorageKey) === 'colapsado'
+  } catch {
+    return false
+  }
+}
+
+function NavGroups({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <div className="app-nav-groups">
+      {navGroups.map(({ group, items }) => (
+        <div key={group} className="app-nav-group">
+          <p className="app-nav-group-label">{group}</p>
+          <ul role="list" className="app-nav-list">
+            {items.map(({ to, label, icon: Icon }) => (
+              <li key={to}>
+                <ShellNavLink to={to} className="app-nav-link" data-label={label} onClick={onNavigate}>
+                  <Icon aria-hidden="true" size={18} strokeWidth={1.75} />
+                  <span className="app-nav-text">{label}</span>
+                </ShellNavLink>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * Deslizador del ítem activo en el rail (DESIGN.md §9.3): un solo fondo que
+ * se mueve entre opciones, detrás del texto, en vez de aparecer y desaparecer.
+ */
+function useRailSlider(pathname: string, collapsed: boolean) {
+  const nav = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const element = nav.current
+    if (!element) return
+    const place = () => {
+      const active = element.querySelector<HTMLElement>('.app-nav-link[aria-current="page"]')
+      if (!active) {
+        element.style.removeProperty('--slider-h')
+        return
+      }
+      const navBox = element.getBoundingClientRect()
+      const box = active.getBoundingClientRect()
+      element.style.setProperty('--slider-y', `${box.top - navBox.top}px`)
+      element.style.setProperty('--slider-x', `${box.left - navBox.left}px`)
+      element.style.setProperty('--slider-w', `${box.width}px`)
+      element.style.setProperty('--slider-h', `${box.height}px`)
+    }
+    place()
+    const frame = requestAnimationFrame(() => element.setAttribute('data-slider-ready', ''))
+    window.addEventListener('resize', place)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('resize', place)
+    }
+  }, [pathname, collapsed])
+  return nav
+}
+
+function NavDrawer({ onClose }: { onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const element = dialog.current
+    if (!element) return
+    if (typeof element.showModal === 'function') {
+      if (!element.open) element.showModal()
+    } else {
+      element.setAttribute('open', '')
+    }
+  }, [])
+
+  return (
+    <dialog
+      ref={dialog}
+      className="nav-drawer"
+      aria-label="Menú de Iusia"
+      onClose={onClose}
+      onCancel={(event) => {
+        event.preventDefault()
+        onClose()
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+    >
+      <div className="nav-drawer-body">
+        <span aria-hidden="true" className="nav-drawer-handle" />
+        <div className="app-rail-header">
+          <ShellLink to="/inicio" className="app-brand" onClick={onClose}>
+            <span className="brand-mark"><Scale aria-hidden="true" size={20} strokeWidth={1.75} /></span>
+            <span>Iusia</span>
+          </ShellLink>
+          <button type="button" className="nav-drawer-close" onClick={onClose} aria-label="Cerrar menú">
+            <X aria-hidden="true" size={20} strokeWidth={1.9} />
+          </button>
+        </div>
+        <nav aria-label="Menú" className="app-navigation">
+          <NavGroups onNavigate={onClose} />
+        </nav>
+        <div className="nav-drawer-theme">
+          <span>Tema</span>
+          <ThemeSwitcher />
+        </div>
+      </div>
+    </dialog>
+  )
+}
 
 export function AppShell({ activeCalculation }: { activeCalculation?: InitialCalculation }) {
   const { pathname } = useLocation()
-  const active = allItems.find(({ to }) => pathname === to)
+  const active = allNavItems.find(({ to }) => pathname === to)
   const isMock = apiEnv.mode === 'mock'
   const activeResult = activeCalculation?.result
+  const [railCollapsed, setRailCollapsed] = useState(readRailCollapsed)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const railNav = useRailSlider(pathname, railCollapsed)
+  const bottomIndex = bottomItems.findIndex((to) => to === pathname)
 
   useEffect(() => {
     document.title = `${active?.pageTitle ?? 'Inicio'} | Iusia`
   }, [active])
 
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setPaletteOpen((open) => !open)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const toggleRail = () => {
+    setRailCollapsed((collapsed) => {
+      const next = !collapsed
+      try {
+        window.localStorage.setItem(railStorageKey, next ? 'colapsado' : 'expandido')
+      } catch {
+        // Sin almacenamiento: el estado vale para esta visita.
+      }
+      return next
+    })
+  }
+
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-rail={railCollapsed ? 'collapsed' : 'expanded'}>
       <a href="#main-heading" className="visually-hidden skip-link">
         Saltar al contenido principal
       </a>
@@ -53,31 +186,29 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
       <header className="app-rail">
         <div className="app-rail-inner">
           <div className="app-rail-header">
-            <Link to="/caso" className="app-brand">
+            <ShellLink to="/inicio" className="app-brand" aria-label="Iusia, ir al inicio">
               <span className="brand-mark"><Scale aria-hidden="true" size={20} strokeWidth={1.75} /></span>
-              <span>Iusia</span>
-            </Link>
+              <span className="app-brand-name">Iusia</span>
+            </ShellLink>
           </div>
 
-          <nav aria-label="Principal" className="app-navigation">
-            <div className="app-nav-groups">
-              {navGroups.map(({ group, items }) => (
-                <div key={group} className="app-nav-group">
-                  <p className="app-nav-group-label">{group}</p>
-                  <ul role="list" className="app-nav-list">
-                    {items.map(({ to, label, icon: Icon }) => (
-                      <li key={to}>
-                        <NavLink to={to} className="app-nav-link">
-                          <Icon aria-hidden="true" size={18} strokeWidth={1.75} />
-                          <span>{label}</span>
-                        </NavLink>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
+          <nav ref={railNav} aria-label="Principal" className="app-navigation">
+            <span aria-hidden="true" className="app-nav-slider" />
+            <NavGroups />
           </nav>
+
+          <button
+            type="button"
+            className="app-rail-toggle"
+            aria-pressed={railCollapsed}
+            onClick={toggleRail}
+            aria-label={railCollapsed ? 'Expandir menú lateral' : 'Colapsar menú lateral'}
+          >
+            {railCollapsed
+              ? <PanelLeftOpen aria-hidden="true" size={18} strokeWidth={1.75} />
+              : <PanelLeftClose aria-hidden="true" size={18} strokeWidth={1.75} />}
+            <span className="app-nav-text">Colapsar menú</span>
+          </button>
         </div>
       </header>
 
@@ -85,33 +216,53 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
         <div className="app-topbar no-print">
           <div className="app-frame app-topbar-inner">
             <div className="app-context">
+              <button type="button" className="app-menu-btn" onClick={() => setDrawerOpen(true)} aria-label="Abrir menú">
+                <Menu aria-hidden="true" size={20} strokeWidth={1.9} />
+              </button>
+              <ShellLink to="/inicio" className="app-topbar-brand" aria-label="Iusia, ir al inicio">
+                <span className="brand-mark"><Scale aria-hidden="true" size={17} strokeWidth={1.75} /></span>
+              </ShellLink>
               <span className="app-breadcrumb">
-                <span>{active?.group ?? 'Cálculo previsional'}</span>
-                <span aria-hidden="true">/</span>
+                {active?.group !== active?.label && (
+                  <>
+                    <span className="app-breadcrumb-group">{active?.group ?? 'Cálculo previsional'}</span>
+                    <span aria-hidden="true" className="app-breadcrumb-group">/</span>
+                  </>
+                )}
                 <strong>{active?.label ?? 'Inicio'}</strong>
               </span>
               {activeResult && pathname !== '/haber-inicial' && (
-                <Link to="/haber-inicial" className="app-case-chip tabular-amount">
+                <ShellLink to="/haber-inicial" className="app-case-chip tabular-amount">
                   <FolderCheck aria-hidden="true" size={13} strokeWidth={1.9} />
                   <span>
                     Alta {formatPeriodo(activeResult.periodo_alta)}
                     {activeCalculation?.criterion ? ` · ${criteria[activeCalculation.criterion]}` : ''}
                   </span>
-                </Link>
+                </ShellLink>
               )}
             </div>
 
-            <details className={isMock ? 'app-connection is-mock' : 'app-connection'}>
-              <summary>
-                <span aria-hidden="true" className={isMock ? 'app-status-dot is-mock' : 'app-status-dot'} />
-                {isMock ? 'Modo Mock (:4010)' : 'Modo Integración'}
-                <ChevronDown aria-hidden="true" className="app-connection-chevron" size={14} />
-              </summary>
-              <p className="app-connection-detail">
-                <strong>Servidor de cálculo</strong>
-                <span className="font-mono text-xs">{apiEnv.baseUrl}</span>
-              </p>
-            </details>
+            <div className="app-topbar-actions">
+              <button type="button" className="app-search-btn" onClick={() => setPaletteOpen(true)} aria-keyshortcuts="Control+K Meta+K">
+                <Search aria-hidden="true" size={15} strokeWidth={1.9} />
+                <span className="app-search-label">Buscar</span>
+                <kbd className="app-search-kbd">Ctrl K</kbd>
+              </button>
+              <div className="app-topbar-theme">
+                <ThemeSwitcher />
+              </div>
+              <details className={isMock ? 'app-connection is-mock' : 'app-connection'}>
+                <summary aria-label={isMock ? 'Modo Mock (:4010)' : 'Modo Integración'}>
+                  <span aria-hidden="true" className={isMock ? 'app-status-dot is-mock' : 'app-status-dot'} />
+                  <span className="app-connection-label">{isMock ? 'Modo Mock (:4010)' : 'Modo Integración'}</span>
+                  <ChevronDown aria-hidden="true" className="app-connection-chevron" size={14} />
+                </summary>
+                <p className="app-connection-detail">
+                  <strong>Servidor de cálculo</strong>
+                  <span className="font-mono text-xs">{apiEnv.baseUrl}</span>
+                </p>
+              </details>
+            </div>
           </div>
         </div>
 
@@ -119,6 +270,35 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
           <Outlet />
         </main>
       </div>
+
+      <nav
+        aria-label="Accesos rápidos"
+        className="app-bottom-bar no-print"
+        style={{ '--bottom-index': Math.max(bottomIndex, 0) } as CSSProperties}
+        data-has-active={bottomIndex >= 0 || undefined}
+      >
+        <span aria-hidden="true" className="app-bottom-slider" />
+        <div className="app-bottom-items">
+          {bottomItems.map((to) => {
+            const item = allNavItems.find((navItem) => navItem.to === to)!
+            const Icon = item.icon
+            return (
+              <ShellNavLink key={to} to={to} className="app-bottom-link">
+                <Icon aria-hidden="true" size={20} strokeWidth={1.75} />
+                <span>{item.short}</span>
+              </ShellNavLink>
+            )
+          })}
+          <button type="button" className="app-bottom-link" onClick={() => setDrawerOpen(true)} aria-haspopup="dialog">
+            <LayoutGrid aria-hidden="true" size={20} strokeWidth={1.75} />
+            <span>Más</span>
+          </button>
+        </div>
+      </nav>
+
+      {drawerOpen && <NavDrawer onClose={() => setDrawerOpen(false)} />}
+      {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
+      <Toaster />
     </div>
   )
 }

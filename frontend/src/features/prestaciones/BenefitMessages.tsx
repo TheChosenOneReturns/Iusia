@@ -4,7 +4,7 @@ import type { components } from '../../api/schema'
 import { StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 
 export const submitBenefit =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-teal-900 px-5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-teal-800 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors'
+  'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary shadow-xs hover:bg-primary-hover cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors'
 
 export function BenefitMessages({ error, failed }: { error?: components['schemas']['Error']; failed: boolean }) {
   if (!error && !failed) return null

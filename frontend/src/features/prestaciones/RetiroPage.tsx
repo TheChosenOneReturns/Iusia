@@ -12,6 +12,7 @@ import { BenefitEvidence, BenefitMessages, submitBenefit } from './BenefitMessag
 import { IncomeBaseFields } from './IncomeBaseFields'
 import { contributorLabels, emptyIncomeBase } from './incomeBase'
 import { retiroDraftSchema } from './retiroDraft'
+import { VerdictAmount } from '../../components/ui/VerdictAmount'
 
 type Request = components['schemas']['RetiroInvalidezSolicitud']
 
@@ -48,7 +49,7 @@ function RetiroResult({ result }: { result: components['schemas']['RetiroInvalid
               <StatusPill tone="ink">{topeLabels[result.tope_aplicado]}</StatusPill>
             </div>
           </div>
-          <MoneyDisplay className="result-total" amount={result.haber_inicial} />
+          <VerdictAmount amount={result.haber_inicial} source={result} />
           <p className="m-0 text-sm text-white/85">
             Invalidez <time dateTime={result.fecha_invalidez} className="tabular-amount">{formatIsoDate(result.fecha_invalidez)}</time>
             {' · '}Alta <time dateTime={result.periodo_alta} className="tabular-amount">{formatPeriodo(result.periodo_alta)}</time>

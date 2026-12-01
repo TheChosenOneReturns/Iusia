@@ -6,7 +6,9 @@ import type { CourtIntervalRow } from '../../lib/courtIntervals'
 import { CaseInput, CsvInput, secondaryButton } from '../caso/CaseFields'
 import { CourtIntervals } from '../movilidad/CourtIntervals'
 import { LiquidationResults } from './LiquidationResults'
+import { usePreviousResult } from '../../lib/useChangedCells'
 import { importPayments, liquidationSchema, type LiquidationRequest, type PaymentInput } from './liquidationDraft'
+import { CalculatingState } from '../../components/ui/StateIllustration'
 
 type PaymentRow = PaymentInput & { id: number }
 type Draft = Omit<LiquidationRequest, 'cobrado' | 'tramos_sentencia'> & {
@@ -31,6 +33,7 @@ export function LiquidacionPage() {
   })
   const apiError = calculation.data?.error
   const result = calculation.data?.data
+  const previousResult = usePreviousResult(result)
   const errorMessage = apiError?.mensaje ?? (calculation.isError || (calculation.isSuccess && !result)
     ? 'No pudimos obtener la liquidación. Verificá la conexión y volvé a intentar.'
     : undefined)
@@ -156,15 +159,15 @@ export function LiquidacionPage() {
             </ul>
           )}
         </div>
-        {calculation.isPending && <progress className="w-full accent-teal-800" aria-label="Calculando la liquidación" />}
+        {calculation.isPending && <CalculatingState label="Calculando la liquidación" />}
         <button type="submit" aria-disabled={calculation.isPending || reading}
-          className="inline-flex min-h-12 items-center gap-2 justify-self-end rounded-lg bg-teal-900 px-5 py-2 text-sm font-semibold text-white hover:bg-teal-800 aria-disabled:opacity-60"
+          className="inline-flex min-h-12 items-center gap-2 justify-self-end rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover aria-disabled:opacity-60"
         >
           {calculation.isPending ? 'Calculando…' : 'Calcular liquidación'} <ArrowRight aria-hidden="true" size={16} />
         </button>
       </form>
 
-      {result && <LiquidationResults result={result} />}
+      {result && <LiquidationResults result={result} previous={previousResult} />}
     </div>
   )
 }

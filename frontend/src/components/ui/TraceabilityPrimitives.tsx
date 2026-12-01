@@ -77,7 +77,7 @@ export function StepTraceList({ steps }: StepTraceListProps) {
             type="button"
             aria-expanded={allOpen}
             onClick={toggleAll}
-            className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-950 cursor-pointer"
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-paper px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-950 cursor-pointer"
           >
             {allOpen ? (
               <>

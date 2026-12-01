@@ -2,39 +2,74 @@ import { AlertTriangle, CheckCircle2, Clock } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { apiEnv } from '../../api/client'
 import { DataTableControls, type TableDensity } from '../../components/ui/DataTableControls'
+import { DataTableRegion } from '../../components/ui/DataTableRegion'
+import { RowDetailSheet, RowDetailTrigger } from '../../components/ui/RowDetailSheet'
 import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { formatPeriodo } from '../../lib/format'
+import { useChangedCells } from '../../lib/useChangedCells'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { liquidationReport } from '../exportacion/reportData'
 import type { LiquidationResult } from './liquidationDraft'
+import { VerdictAmount } from '../../components/ui/VerdictAmount'
+import { StateIllustration } from '../../components/ui/StateIllustration'
 
 type LiquidationFilter = 'all' | 'active' | 'topped' | 'prescribed'
 
+type Month = LiquidationResult['meses'][number]
+
+/** Prioridad de cada columna: p1 siempre, p2 desde 40rem, p3 desde 62rem (DESIGN.md §8.3). */
 const columns = [
-  'Período',
-  'Percibido',
-  'Reajustado',
-  'Diferencia',
-  'Coeficiente de interés',
-  'Intereses',
-  'Total',
-  'Condición',
+  { label: 'Período', priority: 'p1' },
+  { label: 'Percibido', priority: 'p3' },
+  { label: 'Reajustado', priority: 'p2' },
+  { label: 'Diferencia', priority: 'p1' },
+  { label: 'Coeficiente de interés', priority: 'p3' },
+  { label: 'Intereses', priority: 'p2' },
+  { label: 'Total', priority: 'p1' },
+  { label: 'Condición', priority: 'p2' },
 ] as const
+
+const priorityClass = (priority: string) => (priority === 'p1' ? '' : `col-${priority}`)
+
+const comparedFields = ['haber_cobrado', 'haber_reajustado', 'diferencia', 'coeficiente_interes', 'interes', 'total'] as const
+
+function MonthConditions({ month }: { month: Month }) {
+  return (
+    <div className="flex flex-wrap gap-1">
+      {month.prescripto && (
+        <StatusPill tone="prescribed" icon={Clock}>Prescripto</StatusPill>
+      )}
+      {month.tope_aplicado && (
+        <StatusPill tone="warning" icon={AlertTriangle}>Tope aplicado</StatusPill>
+      )}
+      {!month.prescripto && !month.tope_aplicado && (
+        <StatusPill tone="positive" icon={CheckCircle2}>Vigente</StatusPill>
+      )}
+    </div>
+  )
+}
 
 function MonthlyDifferences({
   months,
+  previousMonths,
   cutoffPeriod,
   totals,
 }: {
   months: LiquidationResult['meses']
+  previousMonths?: LiquidationResult['meses']
   cutoffPeriod: string
   totals: LiquidationResult['totales']
 }) {
   const [filter, setFilter] = useState<LiquidationFilter>('all')
   const [periodQuery, setPeriodQuery] = useState('')
   const [density, setDensity] = useState<TableDensity>('comfortable')
+  const [showAllColumns, setShowAllColumns] = useState(false)
+  const [detail, setDetail] = useState<Month>()
+  const changed = useChangedCells(months, previousMonths, (month) => month.periodo, comparedFields)
+  const cellChange = (month: Month, field: (typeof comparedFields)[number]) =>
+    changed.has(`${month.periodo}|${field}`) ? { className: ' is-changed', key: `${field}-cambio` } : { className: '', key: field }
 
   const counts = useMemo(() => {
     let active = 0
@@ -75,14 +110,20 @@ function MonthlyDifferences({
   const hasPrescribedBeforeCutoff = counts.prescribed > 0
 
   return (
-    <section aria-labelledby="liquidacion-detalle" className="report-print surface grid min-w-0 gap-3.5 p-4 sm:p-6">
+    <section
+      aria-labelledby="liquidacion-detalle"
+      className="report-print surface table-card grid min-w-0 gap-3.5 p-4 sm:p-6"
+      data-all-columns={showAllColumns || undefined}
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 id="liquidacion-detalle" className="surface-heading m-0 scroll-mt-16">
           Detalle mensual de liquidación
         </h3>
-          <span className="no-print text-xs text-slate-600">
-          Desplazá horizontalmente para inspeccionar todas las columnas; el período queda fijo.
-        </span>
+        <p role="status" className={changed.size > 0 ? 'm-0 text-xs font-medium text-teal-800' : 'sr-only'}>
+          {changed.size > 0
+            ? `${changed.size} ${changed.size === 1 ? 'valor cambió' : 'valores cambiaron'} respecto del cálculo anterior`
+            : ''}
+        </p>
       </div>
 
       <DataTableControls
@@ -99,24 +140,25 @@ function MonthlyDifferences({
         showPeriodSearch={months.length > 6}
         density={density}
         onDensityChange={setDensity}
+        columns={{ level: 'p3', showAll: showAllColumns, onChange: setShowAllColumns }}
       />
 
-      <div role="region" aria-label="Tabla mensual desplazable" tabIndex={0} className="data-table-wrap print-scroll">
-        <table className={`${density === 'compact' ? 'data-table is-compact' : 'data-table'} min-w-[48rem]`}>
+      <DataTableRegion label="Tabla mensual desplazable" minWidth="48rem">
+        <table className={density === 'compact' ? 'data-table is-compact' : 'data-table'}>
           <caption className="sr-only">Importes de la liquidación por mes</caption>
           <thead>
             <tr>
-              {columns.map((label, index) => (
+              {columns.map(({ label, priority }, index) => (
                 <th
                   key={label}
                   scope="col"
-                  className={
+                  className={`${
                     index === 0 || index === columns.length - 1
                       ? 'text-start'
                       : label === 'Total'
                         ? 'col-total text-end'
                         : 'text-end'
-                  }
+                  } ${priorityClass(priority)}`.trim()}
                 >
                   {label}
                 </th>
@@ -129,8 +171,10 @@ function MonthlyDifferences({
                 hasPrescribedBeforeCutoff &&
                 !month.prescripto &&
                 month.periodo === cutoffPeriod
+              const rowChanged = comparedFields.some((field) => changed.has(`${month.periodo}|${field}`))
               const rowClasses = [
                 'align-middle',
+                rowChanged ? 'has-changes' : '',
                 month.prescripto ? 'is-prescribed' : '',
                 month.tope_aplicado ? 'is-topped' : '',
                 isCutoffStart ? 'is-cutoff-start' : '',
@@ -141,52 +185,52 @@ function MonthlyDifferences({
 
               return (
                 <tr key={month.periodo} className={rowClasses}>
-                  <th scope="row" className="text-start font-medium tabular-amount text-slate-900 whitespace-nowrap">
-                    <time dateTime={month.periodo}>{formatPeriodo(month.periodo)}</time>
+                  <th
+                    scope="row"
+                    key={rowChanged ? 'periodo-cambio' : 'periodo'}
+                    className="text-start font-medium tabular-amount text-slate-900 whitespace-nowrap"
+                  >
+                    <RowDetailTrigger
+                      label={`Ver detalle de ${formatPeriodo(month.periodo)}`}
+                      onOpen={() => setDetail(month)}
+                    >
+                      <time dateTime={month.periodo}>{formatPeriodo(month.periodo)}</time>
+                    </RowDetailTrigger>
                     {isCutoffStart && (
                       <span className="block text-[0.6875rem] font-semibold text-teal-800">
                         Inicio vigente
                       </span>
                     )}
                   </th>
-                  <td className="text-end whitespace-nowrap">
+                  <td key={cellChange(month, 'haber_cobrado').key} className={`col-p3 text-end whitespace-nowrap${cellChange(month, 'haber_cobrado').className}`}>
                     <MoneyDisplay amount={month.haber_cobrado} weight="normal" />
                   </td>
-                  <td className="text-end whitespace-nowrap">
+                  <td key={cellChange(month, 'haber_reajustado').key} className={`col-p2 text-end whitespace-nowrap${cellChange(month, 'haber_reajustado').className}`}>
                     <MoneyDisplay amount={month.haber_reajustado} weight="normal" />
                   </td>
-                  <td className="text-end whitespace-nowrap">
+                  <td key={cellChange(month, 'diferencia').key} className={`text-end whitespace-nowrap${cellChange(month, 'diferencia').className}`}>
                     <MoneyDisplay amount={month.diferencia} weight="medium" />
                   </td>
-                  <td className="text-end whitespace-nowrap font-mono text-xs tabular-amount text-slate-700">
+                  <td key={cellChange(month, 'coeficiente_interes').key} className={`col-p3 text-end whitespace-nowrap font-mono text-xs tabular-amount text-slate-700${cellChange(month, 'coeficiente_interes').className}`}>
                     {month.coeficiente_interes.replace('.', ',')}
                   </td>
-                  <td className="text-end whitespace-nowrap">
+                  <td key={cellChange(month, 'interes').key} className={`col-p2 text-end whitespace-nowrap${cellChange(month, 'interes').className}`}>
                     <MoneyDisplay amount={month.interes} weight="medium" />
                   </td>
-                  <td className="col-total text-end whitespace-nowrap">
+                  <td key={cellChange(month, 'total').key} className={`col-total text-end whitespace-nowrap${cellChange(month, 'total').className}`}>
                     <MoneyDisplay amount={month.total} weight="semibold" />
                   </td>
-                  <td className="text-start">
-                    <div className="flex flex-wrap gap-1">
-                      {month.prescripto && (
-                        <StatusPill tone="prescribed" icon={Clock}>Prescripto</StatusPill>
-                      )}
-                      {month.tope_aplicado && (
-                        <StatusPill tone="warning" icon={AlertTriangle}>Tope aplicado</StatusPill>
-                      )}
-                      {!month.prescripto && !month.tope_aplicado && (
-                        <StatusPill tone="positive" icon={CheckCircle2}>Vigente</StatusPill>
-                      )}
-                    </div>
+                  <td className="col-p2 text-start">
+                    <MonthConditions month={month} />
                   </td>
                 </tr>
               )
             })}
             {visibleMonths.length === 0 && (
               <tr className={months.length > 0 ? 'no-print' : undefined}>
-                <td colSpan={columns.length} className="py-6 text-center text-sm text-slate-600">
-                  Ningún período coincide con el filtro seleccionado.
+                <td colSpan={columns.length} className="table-empty">
+                  <StateIllustration name="sin-coincidencias" size={88} />
+                  <span>Ningún período coincide con el filtro seleccionado.</span>
                 </td>
               </tr>
             )}
@@ -197,29 +241,55 @@ function MonthlyDifferences({
                 <th scope="row" className="text-start text-xs font-semibold text-slate-800">
                   Totales informados
                 </th>
-                <td className="text-end text-xs text-slate-500">—</td>
-                <td className="text-end text-xs text-slate-500">—</td>
+                <td className="col-p3 text-end text-xs text-slate-500">—</td>
+                <td className="col-p2 text-end text-xs text-slate-500">—</td>
                 <td className="text-end whitespace-nowrap">
                   <MoneyDisplay amount={totals.capital} weight="semibold" />
                 </td>
-                <td className="text-end text-xs text-slate-500">—</td>
-                <td className="text-end whitespace-nowrap">
+                <td className="col-p3 text-end text-xs text-slate-500">—</td>
+                <td className="col-p2 text-end whitespace-nowrap">
                   <MoneyDisplay amount={totals.intereses} weight="semibold" />
                 </td>
                 <td className="col-total text-end whitespace-nowrap">
                   <MoneyDisplay amount={totals.total} weight="semibold" />
                 </td>
-                <td />
+                <td className="col-p2" />
               </tr>
             </tfoot>
           )}
         </table>
-      </div>
+      </DataTableRegion>
+
+      {detail && (
+        <RowDetailSheet
+          title={<time dateTime={detail.periodo}>{formatPeriodo(detail.periodo)}</time>}
+          subtitle={<MonthConditions month={detail} />}
+          onClose={() => setDetail(undefined)}
+          items={[
+            { label: 'Percibido', value: <MoneyDisplay amount={detail.haber_cobrado} weight="normal" /> },
+            { label: 'Reajustado', value: <MoneyDisplay amount={detail.haber_reajustado} weight="normal" /> },
+            { label: 'Diferencia', value: <MoneyDisplay amount={detail.diferencia} weight="medium" /> },
+            {
+              label: 'Coeficiente de interés',
+              value: <span className="font-mono text-sm tabular-amount">{detail.coeficiente_interes.replace('.', ',')}</span>,
+            },
+            { label: 'Intereses', value: <MoneyDisplay amount={detail.interes} weight="medium" /> },
+            { label: 'Total', value: <MoneyDisplay amount={detail.total} weight="semibold" />, emphasis: true },
+          ]}
+        />
+      )}
     </section>
   )
 }
 
-export function LiquidationResults({ result }: { result: LiquidationResult }) {
+export function LiquidationResults({
+  result,
+  previous,
+}: {
+  result: LiquidationResult
+  /** Resultado mostrado antes de este, para marcar lo que cambió. */
+  previous?: LiquidationResult
+}) {
   const title = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     title.current?.focus({ preventScroll: true })
@@ -266,7 +336,7 @@ export function LiquidationResults({ result }: { result: LiquidationResult }) {
               </StatusPill>
             </div>
           </div>
-          <MoneyDisplay amount={result.totales.total} className="result-total" />
+          <VerdictAmount amount={result.totales.total} source={result} />
           <p className="m-0 text-sm text-white/85">
             Liquidación sobre {result.meses.length} {result.meses.length === 1 ? 'período mensual' : 'períodos mensuales'} · Vigente desde{' '}
             <time dateTime={result.prescripcion.periodo_desde} className="font-semibold tabular-amount">
@@ -301,7 +371,7 @@ export function LiquidationResults({ result }: { result: LiquidationResult }) {
               <span className="tabular-amount whitespace-nowrap">{result.tope.quita_maxima.replace('.', ',')} %</span>
             </dd>
             {result.tope.supera_umbral && (
-              <dd className="m-0 mt-0.5 text-xs font-semibold text-[#7a4109]">
+              <dd className="m-0 mt-0.5 text-xs font-semibold text-warning">
                 La quita alcanza el umbral informado por el motor.
               </dd>
             )}
@@ -326,6 +396,7 @@ export function LiquidationResults({ result }: { result: LiquidationResult }) {
       {/* Capa 2 · Tabla mensual inteligente */}
       <MonthlyDifferences
         months={result.meses}
+        previousMonths={previous?.meses}
         cutoffPeriod={result.prescripcion.periodo_desde}
         totals={result.totales}
       />

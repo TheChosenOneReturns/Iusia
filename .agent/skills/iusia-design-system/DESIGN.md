@@ -117,7 +117,7 @@ Escritorio: dos columnas y la tabla de casos debajo. Móvil: una columna, en est
 4. **Montos vigentes:** haber mínimo, máximo y PBU del último período publicado (`/v1/salud` + `/v1/montos/{periodo}`), con su resolución.
 5. **Casos recientes** (futuro): tabla de casos (§8.7).
 
-**Hasta que haya inicio de sesión:** el caso vive en memoria. El tablero muestra el caso en curso, si existe, y `Abrir desde archivo`. No se guardan datos personales en `localStorage`: el profesional puede estar en una computadora compartida.
+**Hasta que haya inicio de sesión:** el caso vive en memoria. El tablero muestra el último haber inicial calculado, si existe. `Abrir una solicitud guardada` lee el JSON que descarga la revisión del caso, lo manda a calcular y abre el resultado: no recarga el wizard. Importar CSV de servicios o remuneraciones lleva a la carga del caso, donde viven esos pasos. El cálculo rápido queda pendiente: el modo simulación vive dentro del wizard. No se guardan datos personales en `localStorage`: el profesional puede estar en una computadora compartida.
 
 ### 3.4 Acceso e inicio de sesión (futuro)
 
@@ -257,9 +257,9 @@ Se conservan los del código actual. Los componentes internos responden a su con
 | `lg`, `xl` | Rail lateral expandido (16rem) con grupos: **Caso** · **Cálculo inicial** · **Reajuste y cobro**. Abajo: cuenta y tema. |
 | `md` | Rail colapsable a íconos (4.5rem) con tooltips (API popover). El estado se recuerda. |
 | `sm` | Sin rail. Topbar con botón de menú que abre un panel lateral (`<dialog>` modal), con foco atrapado y cierre con Esc o deslizando. |
-| `xs` | Topbar compacta (marca, chip del caso, cuenta) y **barra inferior** de 4 destinos: `Inicio` · `Casos` · `Nuevo` (botón central) · `Herramientas` (hoja inferior con los cálculos). Respeta `env(safe-area-inset-bottom)`. |
+| `xs` | Topbar compacta (marca, pantalla actual, chip del caso e indicador del servidor) y **barra inferior** de 4 destinos. Hoy: `Inicio` · `Caso` · `Liquidación` · `Más` (hoja inferior con el menú completo y el selector de tema). Con `/casos` (etapa 5) pasa a `Inicio` · `Casos` · `Nuevo` · `Más`. Respeta `env(safe-area-inset-bottom)`. |
 
-**Topbar en todos los tamaños:** miga de pan, chip del caso activo, indicador del servidor (FastAPI o Mock), selector de tema y menú de cuenta (futuro). **Búsqueda rápida** con `Ctrl+K` / `⌘K` en escritorio: abre una paleta de comandos para saltar a casos, pantallas y acciones.
+**Topbar:** miga de pan, chip del caso activo, indicador del servidor (FastAPI o Mock), selector de tema y menú de cuenta (futuro). En `xs` el tema pasa a la hoja «Más». **Búsqueda rápida** con `Ctrl+K` / `⌘K` y con el botón `Buscar` desde `sm`: abre una paleta de comandos para saltar a pantallas y ejecutar acciones (tema, imprimir); con casos guardados, también a casos.
 
 ### 7.3 Reglas de layout
 
@@ -289,9 +289,10 @@ Aplica a toda tabla con más de 5 filas o más de 4 columnas.
 4. **Estados por fila:**
    - hover de fila completa (`--table-row-hover`);
    - prescripta: tono `prescribed` y pill `Prescripto`;
-   - con tope: pill ámbar `Tope aplicado` y borde izquierdo de 3 px;
+   - con tope: pill ámbar `Tope aplicado` y la celda del período tintada en ámbar;
    - corte de prescripción: fila divisoria `Inicio del período vigente`;
-   - sentencia frente a legal: borde índigo y pill `Sentencia`, frente a pill verde `Legal`.
+   - sentencia frente a legal: fila tintada en índigo y pill `Sentencia`, frente a pill verde `Legal`.
+   - **Sin bordes laterales de color** (una barra a un costado de la fila, la celda o la caja): el estado se marca con tinte, pill o ícono.
 5. **`<tfoot>`** con los totales que devuelve el motor, nunca sumados en el cliente.
 6. **Números:** `tabular-nums`, alineados a la derecha, siempre con dos decimales. Coeficientes con la precisión que trae la API (hasta 6 decimales), en mono. Los períodos `AAAA-MM` se muestran como `mar 2024` en pantalla y como `2024-03` en exportación.
 7. **Accesibilidad:** `<caption>` (puede ser visualmente oculto), `<th scope>`, región desplazable con `role="region"`, `aria-label` y `tabIndex={0}`. Los filtros anuncian el resultado en una región `aria-live="polite"` (`Mostrando 36 de 48 meses`).
@@ -304,16 +305,16 @@ Aplica a toda tabla con más de 5 filas o más de 4 columnas.
 | **Compacta** | 32 px | Peritos auditando más de 100 meses |
 | **Táctil** (automática en `xs` y con `pointer: coarse`) | 48 px | Móvil y tablet |
 
-La densidad elegida se recuerda por dispositivo.
+En `xs` el selector de densidad se esconde: rige la táctil. La densidad elegida en escritorio todavía no se recuerda entre visitas.
 
 ### 8.3 Interacción
 
 - **Ordenar** solo donde el orden no tiene significado jurídico: lista de casos, servicios. Las series mensuales siempre son cronológicas.
-- **Fila expandible** para el detalle: en escritorio se abre debajo de la fila; en móvil, una **hoja inferior** con todas las columnas del mes, sus condiciones y la traza.
+- **Detalle de la fila:** cuando la tarjeta de la tabla mide menos de 62rem (hay columnas escondidas), el período se vuelve un botón que abre el detalle con todas las columnas del mes y sus condiciones: **hoja inferior** en `xs` y **panel lateral** desde 40rem (`<dialog>` nativo, se cierra con Esc, con la X o tocando afuera). En escritorio, con todas las columnas a la vista, no aparece. Si la API llega a dar traza por mes, el detalle la suma.
 - **Prioridad de columnas:** cada columna declara `P1` (siempre visible), `P2` (desde `sm`) o `P3` (desde `lg`). El menú `Columnas` permite mostrar cualquiera.
 - **Copiar un valor:** al pasar el mouse sobre una celda numérica aparece un botón de copiar. Copia el texto exacto de la API y confirma con el ícono animado (§9.3).
-- **Recalcular:** las celdas cuyo valor cambió frente al cálculo anterior se marcan un instante (§9.3). Se comparan los textos de la respuesta, no se calcula nada.
-- **Muchas filas:** a partir de 240 filas se virtualiza (`@tanstack/react-virtual`). Al imprimir o exportar se renderizan todas: el evento `beforeprint` desactiva la virtualización.
+- **Recalcular:** las celdas cuyo valor cambió frente al resultado anterior se marcan un instante (§9.3) y un aviso dice cuántos valores cambiaron. La página recuerda el último resultado mostrado aunque lo haya ocultado mientras se editaba el formulario. Se comparan los textos de la respuesta, no se calcula nada.
+- **Muchas filas:** por ahora no se virtualiza: dos años de liquidación son 24 filas y treinta años, unas 360. Se suma `@tanstack/react-virtual` solo si la tabla de liquidación supera un INP de 200 ms. En ese caso, al imprimir o exportar se renderizan todas (el evento `beforeprint` desactiva la virtualización).
 
 ### 8.4 Indicadores de desplazamiento
 
@@ -387,10 +388,10 @@ Con movimiento reducido: todo aparece con un fundido de 160 ms.
 
 **Navegación y continuidad:**
 
-- **Entre pantallas:** View Transitions API (`document.startViewTransition`, integrada al router). Fundido cruzado con 8 px de desplazamiento (400 ms). El título y el chip del caso son elementos compartidos (`view-transition-name`) y se desplazan a su lugar. Sin soporte del navegador, el cambio es instantáneo.
+- **Entre pantallas («el expediente cambia de hoja»):** View Transitions API, iniciada por la propia app (`navigateWithTransition`), porque React Router 7 ignora `viewTransition` con `BrowserRouter`. La hoja vieja se aleja 2,5 rem desenfocándose (260 ms) y la nueva entra 3 rem desde el lado hacia el que se avanza en el menú, con desenfoque y recorte (560 ms). El deslizador del ítem activo viaja de una opción a la otra en el rail y en la barra inferior. Con movimiento reducido, solo fundido. Sin soporte del navegador, el cambio es instantáneo. **No** se le da `view-transition-name` al título: en Chromium frenaba la transición entera.
 - **Indicador del rail y del control segmentado:** una pastilla que se desliza entre opciones (220 ms, `--ease-in-out`).
-- **Pasos del wizard:** el paso nuevo entra desde el lado de la dirección (avanzar → derecha, volver → izquierda), 12 px y fundido. La línea de progreso se completa con `scaleX`.
-- **Hoja inferior y panel lateral:** entran deslizando (320 ms), salen en 220 ms, con fondo atenuado en fundido. La hoja inferior se puede arrastrar para cerrar.
+- **Pasos del wizard:** el paso nuevo entra desde el lado de la dirección (avanzar → derecha, volver → izquierda), 12 px y fundido. Los pasos completos cambian de color con transición.
+- **Hoja inferior y panel lateral:** entran deslizando (320 ms) con `@starting-style`, con fondo atenuado en fundido, y se cierran sin animación. Arrastrar para cerrar queda para cuando se sume `motion`.
 
 **Tablas:**
 
@@ -415,7 +416,7 @@ View Transition con un círculo que crece desde el botón del tema (`clip-path: 
 
 ### 9.5 Movimiento reducido
 
-`prefers-reduced-motion: reduce` quita desplazamientos, escalas, dibujos de trazo y escalonados. Se conservan los fundidos de 120 a 160 ms, los cambios de color de estado y la marca de recálculo (que se vuelve un borde fijo de 4 s). Los loops decorativos (guilloché, Rive) muestran un cuadro fijo.
+`prefers-reduced-motion: reduce` quita desplazamientos, escalas, dibujos de trazo y escalonados. Se conservan los fundidos de 120 a 160 ms, los cambios de color de estado y la marca de recálculo (que se vuelve un tinte fijo de 4 s, sin fundido). Los loops decorativos (guilloché, Rive) muestran un cuadro fijo.
 
 ### 9.6 Presupuesto de rendimiento
 
@@ -437,12 +438,12 @@ View Transition con un círculo que crece desde el botón del tema (`clip-path: 
 
 El guilloché (los trazos entrelazados de los billetes, títulos y documentos oficiales) es el motivo propio de Iusia: nace del mundo de los documentos que certifican valor.
 
-- **Asset:** SVG generado por código (`frontend/src/assets/guilloche/`), con curvas paramétricas y trazo de 0,75 px. Tres variantes: `banda` (horizontal), `roseta` (circular) y `campo` (relleno).
+- **Asset:** SVG generado por código con `frontend/scripts/generar-guilloche.mjs` en `frontend/src/assets/guilloche/`: epitrocoides para la `roseta`, ondas compuestas para la `banda` y una trama cruzada para el `campo`. Se usan como **máscara** (`mask-image`), así el color sale de los tokens del tema.
 - **Usos:**
   - fondo del veredicto, al 6 % en claro y al 8 % en oscuro;
   - pantalla de ingreso, en grande, con un desplazamiento lentísimo del trazo (60 s por ciclo);
   - estados vacíos;
-  - encabezado del PDF exportado, estático.
+  - encabezado del PDF exportado, estático (pendiente: hoy la impresión lo oculta).
 - **Nunca** detrás de una tabla o de un texto largo.
 
 ### 10.3 Ilustraciones de estado
@@ -480,7 +481,7 @@ Todo componente interactivo implementa: reposo, hover, foco visible, presionado,
 | **Pill de estado** (`StatusPill`) | Ícono más texto, en los seis tonos semánticos |
 | **NormBadge** | Norma compacta y enlace a la fuente oficial |
 | **Diálogo** | `<dialog>` nativo. Solo para confirmar acciones destructivas o reingresar la sesión. **No es la primera opción**: primero, inline o progresivo |
-| **Hoja inferior** (`xs`) | Detalle de fila, herramientas, columnas. Con asa de arrastre y cierre con Esc |
+| **Hoja inferior** (`xs`) | Detalle de fila y menú «Más». Con asa visual y cierre con Esc, con la X o tocando afuera |
 | **Panel lateral** (`sm`) | Navegación |
 | **Tooltip y popover** | API popover nativa con anclaje CSS (`anchor-name`) y respaldo con posicionamiento fijo. Nunca recortados por `overflow` |
 | **Toast** | Éxito, información y error. Con acción opcional (`Deshacer`). `role="status"` |
@@ -566,8 +567,8 @@ Qué herramienta se usa en cada etapa del trabajo de diseño. Las herramientas n
 
 | Paquete | Para qué | Cuándo |
 | --- | --- | --- |
-| `motion` (Motion para React) | `AnimatePresence` (salidas de toasts, hojas y pasos del wizard), arrastre de la hoja inferior y layout compartido donde la View Transition no alcance | Etapa 3 |
-| `@tanstack/react-virtual` | Tablas con más de 240 filas | Etapa 2 |
+| `motion` (Motion para React) | Arrastre de la hoja inferior, salidas animadas de hojas y layout compartido donde la View Transition no alcance. La etapa 3 no lo necesitó: CSS, `@starting-style`, View Transitions y la Web Animations API alcanzaron | Cuando haga falta |
+| `@tanstack/react-virtual` | Tablas largas, solo si la medición lo pide (§8.3) | Cuando haga falta |
 | `@rive-app/react-canvas` | Ilustraciones interactivas, carga diferida | Opcional, etapa 5 |
 
 **No se usan:**
@@ -584,8 +585,8 @@ Qué herramienta se usa en cada etapa del trabajo de diseño. Las herramientas n
 | Etapa | Alcance | Depende de |
 | --- | --- | --- |
 | **1 · Tokens y temas** | Tres capas de tokens en `index.css`, tema oscuro completo, selector de tema con transición, script anti-parpadeo y tokens de motion | Nada |
-| **2 · Tablas v3** | Densidad táctil, prioridad de columnas, hoja inferior por fila, indicadores de desplazamiento, marca de recálculo, virtualización y estrategias de móvil por tipo | Etapa 1 |
-| **3 · Navegación y motion** | Rail colapsable, barra inferior en `xs`, View Transitions entre rutas, veredicto que se asienta, wizard con dirección, toasts, paleta de comandos | Etapa 1 |
+| **2 · Tablas v3** | Densidad táctil, prioridad de columnas, detalle por fila, indicadores de desplazamiento, marca de recálculo, estrategias de móvil por tipo y estados sin bordes laterales | Etapa 1 |
+| **3 · Navegación y motion** | Rail colapsable con tooltips, panel lateral en `sm`, barra inferior en `xs`, View Transitions entre rutas, veredicto que se asienta, wizard con dirección, toasts y paleta de comandos | Etapa 1 |
 | **4 · Inicio y assets** | `/inicio` con caso en memoria y abrir desde archivo, guilloché, ilustraciones de estado y loader | Etapas 1 y 3 |
 | **5 · Cuenta y casos** (futuro) | Acceso, `/casos`, `/cuenta`, modo privado, sesión vencida sin pérdida y estado `Desactualizado` | **Backend y contrato:** autenticación, sesión y persistencia de casos por usuario. Se pide a claude con la plantilla "Pedido" |
 
@@ -600,6 +601,7 @@ Cada etapa se entrega con capturas en `xs` y `lg`, en claro y oscuro, y con movi
 - Abreviar montos.
 - Emojis, gradientes violetas, glassmorphism sobre datos y tarjetas idénticas repetidas sin jerarquía.
 - Todas las columnas en negrita.
+- Bordes laterales de color como marca de estado, en filas, celdas, avisos o tarjetas.
 - Modales como primera opción.
 - Secuencias de carga coreografiadas que hacen esperar.
 - Animar `width`, `height`, `top` o `left` en tablas.

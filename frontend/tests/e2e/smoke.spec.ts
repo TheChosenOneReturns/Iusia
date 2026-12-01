@@ -2,11 +2,10 @@ import { expect, test } from '@playwright/test'
 
 test('carga la interfaz inicial y permite navegar a Haber inicial', async ({ page }) => {
   await page.goto('/')
-  await expect(
-    page.getByRole('heading', { level: 1, name: /carga del caso e historia laboral/i }),
-  ).toBeVisible()
+  await expect(page).toHaveURL('/inicio')
+  await expect(page.getByRole('heading', { level: 1, name: '¿Qué caso trabajamos hoy?' })).toBeVisible()
 
-  await page.getByRole('link', { name: 'Haber inicial' }).click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Haber inicial', exact: true }).click()
   await expect(page).toHaveTitle('Haber inicial | Iusia')
   await expect(page.getByRole('link', { name: 'Ir a la carga del caso' })).toBeVisible()
 })
@@ -27,7 +26,7 @@ test('permite reintentar cuando los montos no están disponibles', async ({ page
   const amountsRoute = '**/v1/montos/2026-11'
   await page.route(amountsRoute, (route) => route.abort())
   await page.goto('/caso')
-  await expect(page.getByRole('status')).toContainText('No pudimos leer la respuesta de la API')
+  await expect(page.getByRole('status').filter({ hasText: 'No pudimos leer' })).toContainText('No pudimos leer la respuesta de la API')
 
   await page.unroute(amountsRoute)
   await page.getByRole('button', { name: 'Reintentar consulta' }).click()

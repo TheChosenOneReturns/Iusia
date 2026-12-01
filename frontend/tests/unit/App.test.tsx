@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
@@ -23,7 +23,7 @@ function renderRoutes(path: string) {
 }
 
 describe('AppShell y navegación principal', () => {
-  it('renderiza landmarks accesibles, skip-link y redirige a /caso con aria-current="page"', async () => {
+  it('renderiza landmarks accesibles, skip-link y redirige a /inicio con aria-current="page"', async () => {
     renderRoutes('/')
 
     expect(
@@ -34,13 +34,13 @@ describe('AppShell y navegación principal', () => {
     const nav = screen.getByRole('navigation', { name: 'Principal' })
     expect(nav).toBeInTheDocument()
 
-    const activeLink = screen.getByRole('link', { name: 'Carga del caso' })
+    const activeLink = within(nav).getByRole('link', { name: 'Inicio' })
     expect(activeLink).toHaveAttribute('aria-current', 'page')
 
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: /carga del caso e historia laboral/i,
+        name: '¿Qué caso trabajamos hoy?',
       }),
     ).toBeInTheDocument()
   })
