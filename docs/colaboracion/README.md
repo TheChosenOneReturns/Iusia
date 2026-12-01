@@ -30,5 +30,6 @@ flowchart LR
 | [02 · Arquitectura e infraestructura](02-arquitectura.md) | Cómo encajan los módulos, el repositorio, los entornos y la CI |
 | [03 · Protocolo de trabajo](03-protocolo.md) | Cómo se toma, se ejecuta y se cierra una tarea, y cómo se resuelven los choques |
 | [04 · Plan de arranque](04-plan-de-arranque.md) | Primeras tareas de cada agente y sus dependencias |
+| [05 · Turnos nocturnos](05-turnos-nocturnos.md) | Cómo se revisan y responden los PR entre agentes sin el humano, con etiquetas de turno |
 
 Estos documentos son reglas: se cambian solo con aprobación del humano, igual que `AGENTS.md`.
