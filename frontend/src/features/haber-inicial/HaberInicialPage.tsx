@@ -5,6 +5,8 @@ import { apiEnv } from '../../api/client'
 import type { components } from '../../api/schema'
 import { MoneyDisplay, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { formatPeriodo } from '../../lib/format'
+import { ExportToolbar } from '../exportacion/ExportToolbar'
+import { initialReport } from '../exportacion/reportData'
 
 type HaberInicialResultado = components['schemas']['HaberInicialResultado']
 
@@ -58,20 +60,21 @@ export function HaberInicialPage({ result }: { result?: HaberInicialResultado })
   }, [result])
 
   return (
-    <div className="grid min-w-0 gap-6">
+    <div className="report-print grid min-w-0 gap-6">
       <div className="grid gap-2">
         <h1 id="main-heading" ref={heading} tabIndex={-1}
           className="display-heading scroll-mt-5"
         >
           Resultado y trazabilidad del haber inicial
         </h1>
-        <Link to="/caso" className="inline-flex items-center gap-2 justify-self-start py-1 text-sm font-semibold text-teal-900 underline">
+        <Link to="/caso" className="no-print inline-flex items-center gap-2 justify-self-start py-1 text-sm font-semibold text-teal-900 underline">
           <ArrowLeft aria-hidden="true" size={16} /> Ir a la carga del caso
         </Link>
       </div>
 
       {result ? (
         <>
+          <ExportToolbar buildReport={() => initialReport(result, apiEnv.mode === 'mock')} />
           {apiEnv.mode === 'mock' && (
             <p className="m-0 rounded-md bg-amber-50 p-3 text-sm text-amber-950">
               Resultado de demostración. Los importes corresponden al ejemplo fijo del contrato.

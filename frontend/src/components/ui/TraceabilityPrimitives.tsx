@@ -41,7 +41,7 @@ export function StepTraceList({ steps }: StepTraceListProps) {
       {steps.map((step, index) => (
         <li
           key={`${step.paso}-${index}`}
-          className="surface p-4 sm:p-5"
+          className="surface print-keep p-4 sm:p-5"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className="m-0 font-semibold text-slate-900">

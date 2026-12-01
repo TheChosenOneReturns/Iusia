@@ -68,16 +68,16 @@ export function LiquidacionPage() {
   }
 
   return (
-    <div className="grid min-w-0 gap-6">
+    <div className="report-print report-wide grid min-w-0 gap-6">
       <div className="grid gap-2">
         <h1 id="main-heading" tabIndex={-1} className="display-heading">Liquidación de sentencias de reajuste</h1>
-        <p className="m-0 text-slate-700 prose-measure">
+        <p className="no-print m-0 text-slate-700 prose-measure">
           Cargá los datos del fallo y los haberes percibidos para obtener las diferencias e intereses por mes.
         </p>
       </div>
 
       <form method="post" onSubmit={submit} noValidate aria-labelledby="liquidacion-parametros"
-        className="surface grid min-w-0 gap-5 p-4 sm:p-6"
+        className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6"
       >
         <h2 id="liquidacion-parametros" className="surface-heading m-0">Datos de la sentencia</h2>
         {Object.keys(errors).length > 0 && (

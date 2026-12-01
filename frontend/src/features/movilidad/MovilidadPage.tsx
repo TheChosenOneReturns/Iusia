@@ -58,18 +58,18 @@ export function MovilidadPage() {
   }
 
   return (
-    <div className="grid min-w-0 gap-6">
+    <div className="report-print grid min-w-0 gap-6">
       <div className="grid gap-2">
         <h1 id="main-heading" tabIndex={-1} className="display-heading">
           Simulador de movilidad previsional
         </h1>
-        <p className="m-0 text-slate-700 prose-measure">
+        <p className="no-print m-0 text-slate-700 prose-measure">
           Proyectá un haber mes a mes y compará la movilidad legal con los tramos de una sentencia.
         </p>
       </div>
 
       <form method="post" onSubmit={calculate} noValidate aria-labelledby="movilidad-parametros"
-        className="surface grid min-w-0 gap-5 p-4 sm:p-6"
+        className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6"
       >
         <h2 id="movilidad-parametros" className="surface-heading m-0">Haber y período de análisis</h2>
         {Object.keys(errors).length > 0 && (

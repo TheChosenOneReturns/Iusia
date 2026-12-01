@@ -495,6 +495,16 @@ body {
 }
 
 @media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  @page iusia-wide {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+
   .app-shell {
     display: block;
   }
@@ -512,5 +522,48 @@ body {
   .result-primary,
   .result-primary .result-total {
     color: #000;
+  }
+
+  .app-content {
+    padding: 0;
+    max-inline-size: none;
+  }
+
+  .report-wide {
+    page: iusia-wide;
+  }
+
+  .report-print {
+    display: block;
+  }
+
+  .report-print > :not(.no-print) ~ :not(.no-print) {
+    margin-block-start: 0.875rem;
+  }
+
+  .surface {
+    box-shadow: none;
+  }
+
+  .print-scroll {
+    overflow: visible;
+  }
+
+  .print-scroll table {
+    min-inline-size: 0;
+  }
+
+  .print-scroll :is(th, td):not(.whitespace-nowrap) {
+    overflow-wrap: anywhere;
+  }
+
+  .print-keep,
+  figure,
+  tr {
+    break-inside: avoid;
+  }
+
+  :where(h1, h2, h3) {
+    break-after: avoid;
   }
 }
