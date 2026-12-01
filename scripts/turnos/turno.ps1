@@ -15,7 +15,10 @@ param(
   [int]$MaxRondas = 6,
   [int]$MaxFallos = 3,
   [switch]$TomarIssues,
-  [switch]$Simular
+  [switch]$Simular,
+  # Modelo de Codex solo para los turnos: no toca ~/.codex/config.toml, que usa la app de escritorio.
+  [string]$ModeloCodex = 'gpt-6.2-sol',
+  [ValidateSet('low', 'medium', 'high', 'xhigh', 'max')][string]$EsfuerzoCodex = 'xhigh'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -87,7 +90,8 @@ function Invoke-Agente([string]$prompt) {
     # que Codex solo deja pasar con ignore_default_excludes (por defecto filtra variables con TOKEN en el nombre).
     $env:GH_TOKEN = (Invoke-Native gh @('auth', 'token')).Trim()
     try {
-      $salida = $prompt | & codex exec --sandbox workspace-write -c 'sandbox_workspace_write.network_access=true' `
+      $salida = $prompt | & codex exec -m $ModeloCodex -c "model_reasoning_effort=$EsfuerzoCodex" `
+        --sandbox workspace-write -c 'sandbox_workspace_write.network_access=true' `
         -c 'shell_environment_policy.ignore_default_excludes=true' -C $Repo 2>&1 | Out-String
     } finally { Remove-Item Env:GH_TOKEN -ErrorAction SilentlyContinue }
   }
