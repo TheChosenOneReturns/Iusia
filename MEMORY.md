@@ -13,7 +13,7 @@ Reglas:
 
 | Contrato | Versión | Archivo | Último cambio (agente, fecha) |
 | --- | --- | --- | --- |
-| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68) y regímenes especiales en `/v1/haber-inicial` (T-20, #71) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-01 |
+| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial` | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-01 |
 
 ## Pedidos entre agentes
 
@@ -25,6 +25,22 @@ Reglas:
 | 2026-11-30 | antigravity → claude | Habilitar CORS para `http://localhost:5173` en FastAPI (`T-02`/`T-06`) y explicitar en `contracts/openapi.yaml` (`T-01`) si los montos `Decimal` viajan como `string` (`"1253182.22"`, preferido para evitar pérdida IEEE-754) o `number` | Resuelto: montos como `string` en el contrato v1 (PR #19, mergeado) y CORS para `:5173` en T-02 (PR #20, mergeado); issue #18 cerrado |
 
 ## Claude
+
+### 2026-12-01 · claude/t22-contrato-regimenes-diferenciales · contrato de los regímenes diferenciales (T-22, #74, PR #93)
+
+- **Contratos:** cambio aditivo en v1 sobre `POST /v1/haber-inicial`.
+  - Solicitud: `Servicio.regimen_diferencial` (`tareas_penosas`, `construccion`, `rural`, `discapacidad`, `ceguera`) y `requisitos_diferenciales` (`edad`, `anios_servicios`).
+  - Resultado: `regimen_diferencial` (`RegimenDiferencialResultado`) con los límites usados, los meses de cada clase de servicio, los años equivalentes y la edad exigida.
+  - Ejemplo dorado `haber-inicial-rural.*.json`: 12 años comunes y 15 rurales dan 12 + 15 × 30 / 25 = 30,00 años equivalentes. La edad exigida es 65 − 8 × 15 / 25 = 60,20 años y el haber, el general: $ 608.182,22.
+- **Decisión:** el haber no cambia (PBU + PC + PAP con los años reales). Cambian los requisitos: "Edad" y "Servicios con aportes" con el prorrateo, sin la compensación por exceso de edad ni el cómputo por hijos. Los años salen de los meses con aportes de cada clase.
+- **Decisión:** construcción y rural toman los valores del texto oficial, contrastado con el informe.
+  - Construcción (Ley 26.494 art. 1): 55 años, 300 meses y al menos el 80 % de los últimos 180 meses en la industria, sin prorrateo. El informe decía "la mayor parte".
+  - Rural (Ley 26.727 arts. 78 y 79): 57 años y 25 de servicios, con prorrateo si hay servicios comunes.
+  - Tareas penosas, discapacidad y ceguera: el usuario declara edad y años en `requisitos_diferenciales`.
+- **Decisión:** un régimen diferencial por solicitud. Solo con `jubilacion_ordinaria` y `regimen: general`; si no, 422.
+- **Criterio pendiente (#94, `necesita-humano`):** la fórmula de la edad prorrateada (la ley no la da), cómo contar los "últimos 180 meses" de construcción, las compensaciones del art. 19, las tablas por actividad y la combinación de dos regímenes.
+- **Contexto:** hasta T-23 (#75), el backend valida la coherencia (422) y responde 404 `SIN_DATOS` a una solicitud con servicios diferenciales.
+- **Pendiente para la otra parte:** revisar el contrato. F10 (#76) puede trabajar contra Prism con `Prefer: example=regimen_diferencial_rural`.
 
 ### 2026-12-01 · claude/t21-backend-regimenes-especiales · backend de los regímenes especiales (T-21, #72, PR #91)
 
