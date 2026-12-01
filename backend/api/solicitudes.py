@@ -83,6 +83,22 @@ class HaberInicialEntrada(_Estricto):
         )
 
 
+Porcentaje = Annotated[str, Field(pattern=r"^-?\d+(\.\d+)?$")]
+
+
+class RetiroInvalidezEntrada(_Estricto):
+    """Retiro por invalidez (Ley 24.241 arts. 48, 49 y 97). El cálculo llega con T-17 (#66)."""
+
+    periodo_alta: Periodo
+    fecha_invalidez: date
+    condicion_aportante: Literal["regular", "irregular_con_derecho"]
+    porcentaje_incapacidad: Porcentaje
+    criterio_actualizacion: Literal["oficial", "judicial_isbic"] = "oficial"
+    afiliado: AfiliadoEntrada
+    remuneraciones: list[RemuneracionEntrada] = []
+    ingreso_base: Monto | None = None
+
+
 class TramoEntrada(_Estricto):
     desde: Periodo
     hasta: Periodo
