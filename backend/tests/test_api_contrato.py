@@ -1,9 +1,11 @@
 """Tests de contrato: la API real contra contracts/openapi.yaml y contracts/ejemplos/."""
 
+from datetime import date
 from decimal import Decimal
 
 import pytest
 
+from motor.servicios import duracion
 from tests.contrato import contrato, ejemplo, errores_contra
 
 METODOS = {"get", "post", "put", "patch", "delete"}
@@ -462,6 +464,122 @@ def test_otros_regimenes_cumplen_el_contrato(cliente, regimen, especial):
     assert cuerpo["regimen_especial"]["porcentaje"] == ("85" if regimen == "investigador" else "82")
     base = especial.get("remuneracion_cargo") or especial["promedio_remuneraciones"]
     assert cuerpo["regimen_especial"]["base"] == base
+
+
+# --- Regímenes diferenciales ------------------------------------------------------------------
+
+
+SOLICITUD_RURAL = "haber-inicial-rural.solicitud.json"
+RESULTADO_RURAL = "haber-inicial-rural.resultado.json"
+
+
+def test_ejemplos_de_regimen_rural_cumplen_el_contrato():
+    assert errores_contra("HaberInicialSolicitud", ejemplo(SOLICITUD_RURAL)) == []
+    assert errores_contra("HaberInicialResultado", ejemplo(RESULTADO_RURAL)) == []
+
+
+def test_ejemplo_rural_es_coherente():
+    """Prorrateo del informe: cada año rural vale 30 / 25 = 1,2 años comunes; la edad baja igual."""
+    solicitud, resultado = ejemplo(SOLICITUD_RURAL), ejemplo(RESULTADO_RURAL)
+    diferencial = resultado["regimen_diferencial"]
+    meses = {"comun": 0, "rural": 0}
+    for s in solicitud["servicios"]:
+        d = duracion(date.fromisoformat(s["desde"]), date.fromisoformat(s["hasta"]))
+        meses[s.get("regimen_diferencial", "comun")] += d.anios * 12 + d.meses
+    n_gen, n_dif = diferencial["anios_generales"], diferencial["anios_regimen"]
+    e_gen, e_dif = diferencial["edad_general"], diferencial["edad_regimen"]
+    anios_en_regimen = Decimal(meses["rural"]) / 12
+
+    equivalentes = (meses["comun"] + Decimal(meses["rural"]) * n_gen / n_dif) / 12
+    edad = e_gen - (e_gen - e_dif) * min(Decimal(1), anios_en_regimen / n_dif)
+
+    assert (diferencial["meses_comunes"], diferencial["meses_en_regimen"]) == (144, 180)
+    assert (e_gen, n_gen, e_dif, n_dif) == (65, 30, 57, 25)  # varón; Ley 26.727 art. 78
+    assert diferencial["anios_equivalentes"] == f"{equivalentes:.2f}" == "30.00"
+    assert diferencial["edad_exigida"] == f"{edad:.2f}" == "60.20"
+    assert [r["cumple"] for r in resultado["requisitos"]] == [True, True]
+
+
+def test_ejemplo_rural_parte_del_haber_general_real(cliente):
+    """El haber sigue las reglas generales: es el que da hoy el backend sin marcar los servicios."""
+    solicitud = ejemplo(SOLICITUD_RURAL)
+    for servicio in solicitud["servicios"]:
+        servicio.pop("regimen_diferencial", None)
+    resultado = ejemplo(RESULTADO_RURAL)
+
+    cuerpo = cliente.post("/v1/haber-inicial", json=solicitud).json()
+
+    for campo in ("haber_inicial", "haber_sin_topes", "componentes", "anios_computados"):
+        assert cuerpo[campo] == resultado[campo]
+
+
+def test_regimen_diferencial_valida_la_solicitud_hasta_t23(cliente):
+    respuesta = cliente.post("/v1/haber-inicial", json=ejemplo(SOLICITUD_RURAL))
+
+    assert respuesta.status_code == 404
+    assert respuesta.json()["codigo"] == "SIN_DATOS"
+
+
+def _con_servicios(*regimenes, **cambios) -> dict:
+    solicitud = ejemplo(SOLICITUD_RURAL) | cambios
+    for servicio, regimen in zip(solicitud["servicios"], regimenes, strict=True):
+        servicio.pop("regimen_diferencial", None)
+        if regimen:
+            servicio["regimen_diferencial"] = regimen
+    return solicitud
+
+
+@pytest.mark.parametrize(
+    "solicitud",
+    [
+        _con_servicios("construccion", "rural"),
+        _con_servicios(None, "rural", prestacion="edad_avanzada"),
+        _con_servicios(
+            None,
+            "rural",
+            regimen="docente",
+            regimen_especial={
+                "remuneracion_cargo": "1600000.00",
+                "anios_servicios_regimen": 27,
+                "anios_frente_a_alumnos": 18,
+            },
+        ),
+        _con_servicios(None, "rural", requisitos_diferenciales={"edad": 55, "anios_servicios": 25}),
+        _con_servicios(None, "tareas_penosas"),
+        _con_servicios(None, None, requisitos_diferenciales={"edad": 55, "anios_servicios": 25}),
+        _con_servicios(
+            None, "ceguera", requisitos_diferenciales={"edad": 66, "anios_servicios": 20}
+        ),
+        _con_servicios(
+            None, "ceguera", requisitos_diferenciales={"edad": 45, "anios_servicios": 31}
+        ),
+        _con_servicios(None, "ceguera", requisitos_diferenciales={"edad": 45}),
+        _con_servicios(None, "minero"),
+    ],
+)
+def test_regimen_diferencial_rechaza_solicitudes_incoherentes(cliente, solicitud):
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert respuesta.json()["codigo"] == "SOLICITUD_INVALIDA"
+
+
+@pytest.mark.parametrize(
+    "solicitud",
+    [
+        _con_servicios("construccion", "construccion"),
+        _con_servicios(None, "rural"),
+        _con_servicios(
+            None, "tareas_penosas", requisitos_diferenciales={"edad": 55, "anios_servicios": 25}
+        ),
+        _con_servicios(
+            "discapacidad", None, requisitos_diferenciales={"edad": 45, "anios_servicios": 20}
+        ),
+    ],
+)
+def test_otros_diferenciales_cumplen_el_contrato(cliente, solicitud):
+    assert errores_contra("HaberInicialSolicitud", solicitud) == []
+    assert cliente.post("/v1/haber-inicial", json=solicitud).status_code == 404
 
 
 # --- Retiro por invalidez ---------------------------------------------------------------------

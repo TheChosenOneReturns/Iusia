@@ -46,11 +46,22 @@ class AfiliadoEntrada(_Estricto):
     hijos: HijosEntrada | None = None
 
 
+RegimenDiferencial = Literal["tareas_penosas", "construccion", "rural", "discapacidad", "ceguera"]
+DIFERENCIALES_CON_REQUISITOS_FIJOS = {"construccion", "rural"}
+EDAD_GENERAL = {"mujer": 60, "varon": 65}
+
+
 class ServicioEntrada(_Estricto):
     desde: date
     hasta: date
     tipo: Literal["dependencia", "autonomo"]
     con_aportes: bool = True
+    regimen_diferencial: RegimenDiferencial | None = None
+
+
+class RequisitosDiferencialesEntrada(_Estricto):
+    edad: int = Field(ge=1)
+    anios_servicios: int = Field(ge=1, le=30)
 
 
 class RemuneracionEntrada(_Estricto):
@@ -85,6 +96,49 @@ class HaberInicialEntrada(_Estricto):
     promedio_actualizado: Monto | None = None
     regimen: Regimen = "general"
     regimen_especial: RegimenEspecialEntrada | None = None
+    requisitos_diferenciales: RequisitosDiferencialesEntrada | None = None
+
+    @property
+    def regimen_diferencial(self) -> str | None:
+        """Régimen diferencial de los servicios marcados, o None si todos son comunes."""
+        marcados = {s.regimen_diferencial for s in self.servicios if s.regimen_diferencial}
+        if len(marcados) > 1:
+            raise ErrorDeSolicitud(
+                "Todos los servicios diferenciales tienen que ser del mismo régimen: "
+                f"llegaron {', '.join(sorted(marcados))}."
+            )
+        return marcados.pop() if marcados else None
+
+    def verificar_diferencial(self) -> None:
+        """Coherencia de los servicios diferenciales (ver RegimenDiferencial en el contrato)."""
+        diferencial = self.regimen_diferencial
+        requisitos = self.requisitos_diferenciales
+        if diferencial is None:
+            if requisitos is not None:
+                raise ErrorDeSolicitud(
+                    "requisitos_diferenciales solo va con servicios en régimen diferencial."
+                )
+            return
+        if self.prestacion != "jubilacion_ordinaria":
+            raise ErrorDeSolicitud("Un régimen diferencial exige prestacion jubilacion_ordinaria.")
+        if self.regimen != "general":
+            raise ErrorDeSolicitud(
+                "Los servicios diferenciales no se combinan con un régimen especial."
+            )
+        if diferencial in DIFERENCIALES_CON_REQUISITOS_FIJOS:
+            if requisitos is not None:
+                raise ErrorDeSolicitud(
+                    f"El régimen {diferencial} tiene requisitos fijos: "
+                    "requisitos_diferenciales no corresponde."
+                )
+            return
+        if requisitos is None:
+            raise ErrorDeSolicitud(f"El régimen {diferencial} exige requisitos_diferenciales.")
+        if requisitos.edad > EDAD_GENERAL[self.afiliado.sexo]:
+            raise ErrorDeSolicitud(
+                "La edad del régimen diferencial no puede superar la del régimen general "
+                f"({EDAD_GENERAL[self.afiliado.sexo]})."
+            )
 
     def verificar_regimen(self) -> None:
         """Coherencia entre `regimen` y `regimen_especial` (ver RegimenEspecialSolicitud)."""

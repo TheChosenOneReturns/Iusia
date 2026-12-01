@@ -45,6 +45,7 @@ jobs:
           post /v1/haber-inicial haber-inicial.solicitud.json | jq -e '.haber_inicial == "1253182.22"'
           # Prism valida la solicitud del régimen docente; con Prefer devuelve su ejemplo.
           jq -c .value contracts/ejemplos/haber-inicial-docente.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=regimen_docente' --data @- | jq -e '.regimen_especial.suplemento == "504317.78"'
+          jq -c .value contracts/ejemplos/haber-inicial-rural.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=regimen_diferencial_rural' --data @- | jq -e '.regimen_diferencial.anios_equivalentes == "30.00"'
           post /v1/movilidad movilidad.solicitud.json | jq -e '.haber_final == "1019300.00"'
           post /v1/liquidacion liquidacion.solicitud.json | jq -e '.totales.total == "102500.00"'
           post /v1/retiro-invalidez retiro-invalidez.solicitud.json | jq -e '.haber_inicial == "1598774.02"'

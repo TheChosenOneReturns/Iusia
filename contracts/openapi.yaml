@@ -124,6 +124,12 @@ paths:
         Hay criterios pendientes (issue #88): la escala de deducción del art. 9 ap. 2 de la Ley 24.463 no se
         aplica todavía, y los requisitos que el informe técnico no precisa no se evalúan; las dos cosas se
         avisan en `advertencias`.
+
+        Regímenes diferenciales (servicios con `regimen_diferencial`): el haber sigue las reglas generales, con
+        los años reales. Cambian los requisitos de edad y servicios: prorrateo entre servicios comunes y
+        diferenciales, o los requisitos propios de la construcción. La respuesta trae los límites usados en
+        `regimen_diferencial`. Solo con `prestacion: jubilacion_ordinaria` y `regimen: general` (si no, 422).
+        Criterios pendientes en el issue #94.
       requestBody:
         required: true
         content:
@@ -135,6 +141,8 @@ paths:
                 $ref: './ejemplos/haber-inicial.solicitud.json'
               regimen_docente:
                 $ref: './ejemplos/haber-inicial-docente.solicitud.json'
+              regimen_diferencial_rural:
+                $ref: './ejemplos/haber-inicial-rural.solicitud.json'
       responses:
         '200':
           description: Haber inicial con su desglose y trazabilidad.
@@ -147,6 +155,8 @@ paths:
                   $ref: './ejemplos/haber-inicial.resultado.json'
                 regimen_docente:
                   $ref: './ejemplos/haber-inicial-docente.resultado.json'
+                regimen_diferencial_rural:
+                  $ref: './ejemplos/haber-inicial-rural.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -520,6 +530,55 @@ components:
         con_aportes:
           type: boolean
           default: true
+        regimen_diferencial:
+          $ref: '#/components/schemas/RegimenDiferencial'
+
+    RegimenDiferencial:
+      type: string
+      enum: [tareas_penosas, construccion, rural, discapacidad, ceguera]
+      description: |
+        Régimen diferencial o de edad reducida del servicio. Sin este campo, el servicio es común. El haber
+        no cambia (PBU + PC + PAP con los años reales); cambian los requisitos de edad y servicios.
+        Todos los servicios marcados de una solicitud tienen que ser del mismo régimen (si no, 422).
+        - `construccion`: Ley 26.494 art. 1. 55 años sin distinción de sexo y 300 meses con aportes, con al
+          menos el 80 % de los últimos 180 meses en la construcción. Requisitos propios, sin prorrateo.
+        - `rural`: Ley 26.727 arts. 78 y 79. 57 años sin distinción de sexo y 25 años con aportes; con
+          servicios comunes, prorrateo.
+        - `tareas_penosas` (Decreto 4257/68 y regímenes sectoriales), `discapacidad` (Ley 20.475) y `ceguera`
+          (Ley 20.888): la edad y los años los declara el usuario en `requisitos_diferenciales`, porque
+          dependen de la actividad; con servicios comunes, prorrateo.
+
+        Prorrateo (informe técnico; Ley 26.727 art. 79), con N_gen = 30 y E_gen = 65 (varón) o 60 (mujer):
+        años equivalentes = años comunes + años en el régimen × N_gen / N_dif, que tienen que llegar a N_gen,
+        y edad exigida = E_gen − (E_gen − E_dif) × mín(1; años en el régimen / N_dif). Los años salen de los
+        meses con aportes de cada clase de servicio. La fórmula de la edad está pendiente de revisión
+        (issue #94).
+
+        Servicios simultáneos: cada día con aportes cuenta una sola vez, aunque haya varios servicios en el
+        mismo período. Si un período tiene a la vez un servicio común y uno diferencial, cuenta en el régimen
+        diferencial. Los meses salen de esos períodos con el cómputo de siempre (meses de 30 días). Así, un
+        servicio superpuesto a otro no suma meses. El criterio de atribución está pendiente de revisión
+        (issue #94).
+
+    RequisitosDiferencialesSolicitud:
+      type: object
+      additionalProperties: false
+      required: [edad, anios_servicios]
+      description: |
+        Edad y años de servicios que exige el régimen diferencial del caso, según la norma de la actividad.
+        Obligatorio con `tareas_penosas`, `discapacidad` y `ceguera`. Con `construccion`, `rural` o sin
+        servicios diferenciales, responde 422. La edad no puede superar la del régimen general del sexo
+        (60 o 65), y los años no pueden superar 30 (si no, 422).
+      properties:
+        edad:
+          type: integer
+          minimum: 1
+          description: Edad exigida por el régimen diferencial (E_dif).
+        anios_servicios:
+          type: integer
+          minimum: 1
+          maximum: 30
+          description: Años de servicios exigidos por el régimen diferencial (N_dif).
 
     Remuneracion:
       type: object
@@ -592,6 +651,8 @@ components:
           $ref: '#/components/schemas/Regimen'
         regimen_especial:
           $ref: '#/components/schemas/RegimenEspecialSolicitud'
+        requisitos_diferenciales:
+          $ref: '#/components/schemas/RequisitosDiferencialesSolicitud'
 
     Regimen:
       type: string
@@ -689,6 +750,8 @@ components:
           enum: [ninguno, minimo, maximo]
         regimen_especial:
           $ref: '#/components/schemas/RegimenEspecialResultado'
+        regimen_diferencial:
+          $ref: '#/components/schemas/RegimenDiferencialResultado'
         componentes:
           type: object
           required: [pbu, pc, pap]
@@ -723,7 +786,10 @@ components:
           description: |
             Régimen general: los del art. 19 de la Ley 24.241. Régimen especial: solo los propios del
             régimen que precisa el informe técnico (los demás se avisan en `advertencias`); los generales
-            no se evalúan.
+            no se evalúan. Con servicios diferenciales: "Edad" y "Servicios con aportes" con el prorrateo,
+            o, en construcción, "Edad", "Servicios con aportes" (300 meses) y "Servicios en la
+            construcción" (80 % de los últimos 180 meses). Sin la compensación por exceso de edad ni el
+            cómputo por hijos (issue #94).
           items:
             $ref: '#/components/schemas/Requisito'
         trazabilidad:
@@ -759,6 +825,59 @@ components:
         suplemento:
           $ref: '#/components/schemas/Monto'
           description: máx(0, haber_regimen − haber_general). "0.00" si el haber general ya alcanza el del régimen.
+
+    RegimenDiferencialResultado:
+      type: object
+      description: |
+        Solo viene con servicios en régimen diferencial. Resume los límites de edad y servicios que se usaron
+        para los `requisitos`; el haber no cambia.
+      required:
+        - regimen
+        - metodo
+        - edad_general
+        - anios_generales
+        - edad_regimen
+        - anios_regimen
+        - meses_comunes
+        - meses_en_regimen
+        - edad_exigida
+      properties:
+        regimen:
+          $ref: '#/components/schemas/RegimenDiferencial'
+        metodo:
+          type: string
+          enum: [prorrateo, requisitos_propios]
+          description: '`requisitos_propios` solo en construcción (Ley 26.494); los demás, `prorrateo`.'
+        edad_general:
+          type: integer
+          description: E_gen, la edad del régimen general según el sexo (65 o 60).
+        anios_generales:
+          type: integer
+          description: N_gen, los años del régimen general (30).
+        edad_regimen:
+          type: integer
+          description: E_dif. 55 en construcción, 57 en rural; en los demás, la declarada.
+        anios_regimen:
+          type: integer
+          description: N_dif. 25 en construcción (300 meses) y en rural; en los demás, los declarados.
+        meses_comunes:
+          type: integer
+          description: |
+            Meses con aportes solo en servicios comunes. Los períodos simultáneos cuentan una vez y, si uno
+            de los servicios es diferencial, van a `meses_en_regimen`.
+        meses_en_regimen:
+          type: integer
+          description: Meses con aportes en servicios del régimen diferencial, sin contar dos veces los simultáneos.
+        anios_equivalentes:
+          $ref: '#/components/schemas/Decimal'
+          description: |
+            Solo con `prorrateo`: (meses comunes + meses en el régimen × N_gen / N_dif) / 12, con dos
+            decimales. Tiene que llegar a `anios_generales`.
+        edad_exigida:
+          $ref: '#/components/schemas/Decimal'
+          description: |
+            Edad en años, con dos decimales. Con `prorrateo`: E_gen − (E_gen − E_dif) × mín(1; años en el
+            régimen / N_dif). Con `requisitos_propios`: E_dif.
 
     RetiroInvalidezSolicitud:
       type: object
