@@ -26,6 +26,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-01 · claude/t17-backend-retiro-invalidez · backend del retiro por invalidez (T-17, #66)
+
+- **Decisión:** `POST /v1/retiro-invalidez` calcula con `motor/retiro_invalidez.py`. Reproduce exacto el ejemplo del contrato: IB $ 2.283.962,89 y haber $ 1.598.774,02.
+  - IB: los 60 meses que terminan en el mes de la invalidez. Se suman los empleos del mismo mes, se topea con la base imponible máxima y se actualiza con el mismo índice que el haber inicial (coeficiente = índice del mes siguiente a la invalidez / índice del mes).
+  - Las rentas de autónomos del período entran sin actualizar, igual que en el haber inicial. El divisor son los meses con alguna remuneración.
+  - El haber se calcula sobre el IB redondeado al centavo.
+- **Decisión:** no se aplican los topes de haber mínimo y máximo, como fijó el contrato. La duda quedó en el issue `criterio` #83.
+- **Errores:** 422 sin `ingreso_base` ni `remuneraciones`, sin remuneraciones en los 60 meses o con incapacidad fuera de 0 a 100. 404 `SIN_DATOS` si la invalidez es posterior al índice cargado (hoy, después del 29/11/2026).
+- **Contratos:** sin cambios.
+- **Pendiente para la otra parte:** F7 (#67) ya puede probar contra el backend real. La guía para el frontend está en `docs/guia-frontend-invalidez-y-pension.md`.
+
 ### 2026-12-01 · claude/t16-contrato-retiro-invalidez · contrato del retiro por invalidez (T-16, #65)
 
 - **Contratos:** cambio aditivo en v1: `POST /v1/retiro-invalidez`, con `RetiroInvalidezSolicitud` y `RetiroInvalidezResultado`, y ejemplos `retiro-invalidez.*.json` con datos ficticios.

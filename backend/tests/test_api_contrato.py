@@ -341,14 +341,61 @@ def test_ejemplo_de_retiro_por_invalidez_es_coherente():
     assert resultado["haber_sin_topes"] == resultado["haber_inicial"] == str(haber)
 
 
-def test_retiro_por_invalidez_valida_la_solicitud_hasta_t17(cliente):
+def test_retiro_por_invalidez_del_ejemplo_dorado(cliente):
     solicitud = ejemplo("retiro-invalidez.solicitud.json")
+
+    respuesta = cliente.post("/v1/retiro-invalidez", json=solicitud)
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == ejemplo("retiro-invalidez.resultado.json")
+
+
+def test_retiro_por_invalidez_en_modo_simulacion(cliente):
+    solicitud = ejemplo("retiro-invalidez.solicitud.json") | {
+        "condicion_aportante": "irregular_con_derecho",
+        "ingreso_base": "1000000.00",
+    }
+    del solicitud["remuneraciones"]
+
+    respuesta = cliente.post("/v1/retiro-invalidez", json=solicitud)
+
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert errores_contra("RetiroInvalidezResultado", cuerpo) == []
+    assert (cuerpo["porcentaje_aplicado"], cuerpo["haber_inicial"]) == ("50", "500000.00")
+    assert "meses_computados" not in cuerpo
+
+
+def test_retiro_por_invalidez_con_criterio_judicial_y_sueldos_posteriores_a_2009(cliente):
+    """Con todos los meses después de 02/2009, el ISBIC no interviene y el IB es el mismo."""
+    solicitud = ejemplo("retiro-invalidez.solicitud.json") | {
+        "criterio_actualizacion": "judicial_isbic"
+    }
+
+    cuerpo = cliente.post("/v1/retiro-invalidez", json=solicitud).json()
+
+    assert cuerpo["ingreso_base"] == ejemplo("retiro-invalidez.resultado.json")["ingreso_base"]
+    assert "ISBIC" in cuerpo["trazabilidad"][0]["norma"]
+
+
+def test_retiro_por_invalidez_sin_remuneraciones_en_los_60_meses(cliente):
+    solicitud = ejemplo("retiro-invalidez.solicitud.json") | {
+        "remuneraciones": [{"periodo": "2015-01", "monto": "1000.00"}]
+    }
+
+    respuesta = cliente.post("/v1/retiro-invalidez", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert "2021-10 y 2026-09" in respuesta.json()["mensaje"]
+
+
+def test_retiro_por_invalidez_con_invalidez_posterior_al_indice_cargado(cliente):
+    solicitud = ejemplo("retiro-invalidez.solicitud.json") | {"fecha_invalidez": "2027-06-30"}
 
     respuesta = cliente.post("/v1/retiro-invalidez", json=solicitud)
 
     assert respuesta.status_code == 404
     assert respuesta.json()["codigo"] == "SIN_DATOS"
-    assert errores_contra("Error", respuesta.json()) == []
 
 
 @pytest.mark.parametrize(

@@ -1,0 +1,323 @@
+"""Retiro por invalidez (Ley 24.241, arts. 48, 49 y 97).
+
+El haber es el 70 % del ingreso base (IB) para el aportante regular y el 50 % para el irregular con
+derecho. El IB es el promedio mensual de las remuneraciones de los 60 meses previos a la invalidez
+(el mes de la invalidez y los 59 anteriores), con el tope de la base imponible máxima de cada mes y
+actualizadas con el mismo índice que el haber inicial, tomando la fecha de invalidez como cese.
+
+Ver docs/informe-tecnico-haber-jubilatorio.md, "Ingreso base para invalidez y pensión de afiliado
+activo (art. 97)". Contrato: POST /v1/retiro-invalidez (T-16, #65).
+"""
+
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+
+from motor import formato
+from motor.actualizacion import (
+    INICIO_TOPE_REMUNERACIONES,
+    FuenteDeActualizacion,
+    SinCoeficientesCargados,
+)
+from motor.haber_inicial import EDAD_JUBILACION
+from motor.servicios import edad_cumplida
+from motor.tipos import (
+    Afiliado,
+    CriterioActualizacion,
+    ErrorDeSolicitud,
+    Paso,
+    Remuneracion,
+    Requisito,
+    TopeAplicado,
+    texto_monto,
+)
+from tablas import MontosMensuales
+from tablas.montos_historicos import MontosHistoricos
+from tablas.periodos import sumar_meses
+
+MESES_INGRESO_BASE = 60
+INCAPACIDAD_MINIMA = Decimal(66)
+PORCENTAJE_DEL_IB = {"regular": Decimal(70), "irregular_con_derecho": Decimal(50)}
+NOMBRE_CONDICION = {"regular": "regular", "irregular_con_derecho": "irregular con derecho"}
+
+AVISO_CONDICION = (
+    "La condición de aportante {condicion} fue declarada por el usuario; la API no la verifica "
+    "con los servicios."
+)
+AVISO_TOPES = (
+    "No se aplicaron los topes de haber mínimo y máximo: el criterio para el retiro por "
+    "invalidez está pendiente de revisión."
+)
+AVISO_SIMULACION = (
+    "Modo simulación: el ingreso base fue informado por el usuario y no se recalculó desde las "
+    "remuneraciones."
+)
+AVISO_REQUISITOS = "No se cumplen todos los requisitos: el haber se informa solo como referencia."
+
+
+@dataclass(frozen=True)
+class SolicitudRetiroInvalidez:
+    periodo_alta: str
+    fecha_invalidez: date
+    condicion_aportante: str
+    porcentaje_incapacidad: Decimal
+    afiliado: Afiliado
+    remuneraciones: tuple[Remuneracion, ...] = ()
+    ingreso_base: Decimal | None = None
+    criterio_actualizacion: CriterioActualizacion = "oficial"
+
+
+@dataclass(frozen=True)
+class ResultadoRetiroInvalidez:
+    periodo_alta: str
+    fecha_invalidez: date
+    condicion_aportante: str
+    ingreso_base: Decimal
+    meses_computados: int | None
+    porcentaje_aplicado: Decimal
+    haber_inicial: Decimal
+    haber_sin_topes: Decimal
+    tope_aplicado: TopeAplicado
+    haber_minimo: Decimal
+    haber_maximo: Decimal
+    requisitos: tuple[Requisito, ...]
+    trazabilidad: tuple[Paso, ...]
+    advertencias: tuple[str, ...]
+    version_datos: str
+
+    def a_contrato(self) -> dict:
+        """Esquema RetiroInvalidezResultado de contracts/openapi.yaml."""
+        datos = {
+            "periodo_alta": self.periodo_alta,
+            "fecha_invalidez": self.fecha_invalidez.isoformat(),
+            "condicion_aportante": self.condicion_aportante,
+            "ingreso_base": texto_monto(self.ingreso_base),
+        }
+        if self.meses_computados is not None:
+            datos["meses_computados"] = self.meses_computados
+        datos |= {
+            "porcentaje_aplicado": _texto_porcentaje(self.porcentaje_aplicado),
+            "haber_inicial": texto_monto(self.haber_inicial),
+            "haber_sin_topes": texto_monto(self.haber_sin_topes),
+            "tope_aplicado": self.tope_aplicado,
+            "haber_minimo": texto_monto(self.haber_minimo),
+            "haber_maximo": texto_monto(self.haber_maximo),
+            "requisitos": [
+                {"requisito": r.requisito, "cumple": r.cumple, "detalle": r.detalle}
+                for r in self.requisitos
+            ],
+            "trazabilidad": [p.a_contrato() for p in self.trazabilidad],
+            "advertencias": list(self.advertencias),
+            "version_datos": self.version_datos,
+        }
+        return datos
+
+
+def _texto_porcentaje(valor: Decimal) -> str:
+    """Porcentaje del contrato sin ceros de más: "70", "66.5"."""
+    return format(valor.normalize(), "f")
+
+
+@dataclass(frozen=True)
+class IngresoBase:
+    valor: Decimal
+    meses: int
+    desde: str
+    hasta: str
+    meses_con_tope: int
+    meses_autonomos: int
+
+
+def ingreso_base(
+    remuneraciones: tuple[Remuneracion, ...],
+    fecha_invalidez: date,
+    fuente: FuenteDeActualizacion,
+    criterio: CriterioActualizacion,
+) -> IngresoBase:
+    """Promedio de los 60 meses previos a la invalidez (art. 97).
+
+    Dependencia: se suman los empleos del mismo mes, se topean con la base imponible máxima y se
+    actualizan a la invalidez. Autónomos: la renta de referencia ya está a valores de la invalidez
+    y no se actualiza (igual que en el haber inicial, Res. SSS 3/2021 ap. 6). Los meses sin
+    remuneración no entran en el divisor.
+    """
+    hasta = fecha_invalidez.strftime("%Y-%m")
+    desde = sumar_meses(hasta, -(MESES_INGRESO_BASE - 1))
+    dependencia: dict[str, Decimal] = {}
+    autonomo: dict[str, Decimal] = {}
+    for r in remuneraciones:
+        if desde <= r.periodo <= hasta:
+            destino = dependencia if r.tipo == "dependencia" else autonomo
+            destino[r.periodo] = destino.get(r.periodo, Decimal(0)) + r.monto
+    meses = sorted(set(dependencia) | set(autonomo))
+    if not meses:
+        raise ErrorDeSolicitud(f"No hay remuneraciones entre {desde} y {hasta}.")
+
+    suma = Decimal(0)
+    con_tope = 0
+    for periodo in meses:
+        if periodo in dependencia:
+            monto = dependencia[periodo]
+            if periodo >= INICIO_TOPE_REMUNERACIONES:
+                maxima = fuente.base_imponible_maxima(periodo)
+                if monto > maxima:
+                    monto, con_tope = maxima, con_tope + 1
+            suma += monto * fuente.coeficiente(periodo, fecha_invalidez, criterio)
+        suma += autonomo.get(periodo, Decimal(0))
+    return IngresoBase(suma / len(meses), len(meses), desde, hasta, con_tope, len(autonomo))
+
+
+def _requisitos(s: SolicitudRetiroInvalidez) -> list[Requisito]:
+    edad = edad_cumplida(s.afiliado.fecha_nacimiento, s.fecha_invalidez)
+    exigida = EDAD_JUBILACION[s.afiliado.sexo]
+    genero = "varón" if s.afiliado.sexo == "varon" else "mujer"
+    alcanzo = "ya alcanzó" if edad >= exigida else "no alcanzó"
+    incapacidad = formato.decimal_coma(s.porcentaje_incapacidad.normalize())
+    return [
+        Requisito(
+            "Incapacidad",
+            s.porcentaje_incapacidad >= INCAPACIDAD_MINIMA,
+            f"{incapacidad} % de incapacidad; se exige {INCAPACIDAD_MINIMA} % o más.",
+        ),
+        Requisito(
+            "Edad",
+            edad < exigida,
+            f"{edad} años a la invalidez; {alcanzo} los {exigida} de la jubilación ordinaria "
+            f"({genero}).",
+        ),
+    ]
+
+
+def _paso_ingreso_base(
+    s: SolicitudRetiroInvalidez, fuente: FuenteDeActualizacion
+) -> tuple[Decimal, int | None, Paso]:
+    if s.ingreso_base is not None:
+        valor = formato.redondear(s.ingreso_base)
+        return (
+            valor,
+            None,
+            Paso(
+                paso="Ingreso base (IB)",
+                valor=str(valor),
+                unidad="pesos",
+                formula="Informado por el usuario (modo simulación)",
+                norma="Ley 24.241 art. 97",
+                fuente="Dato de entrada",
+            ),
+        )
+
+    ib = ingreso_base(s.remuneraciones, s.fecha_invalidez, fuente, s.criterio_actualizacion)
+    topeados = "1 mes topeado" if ib.meses_con_tope == 1 else f"{ib.meses_con_tope} meses topeados"
+    formula = (
+        f"Promedio de {ib.meses} remuneraciones de {ib.desde} a {ib.hasta}, con tope mensual "
+        f"({topeados} por la base imponible máxima) y actualizadas a la invalidez"
+    )
+    if ib.meses_autonomos:
+        formula += (
+            f" ({ib.meses_autonomos} con rentas de referencia de autónomos, a valores de la "
+            "invalidez y sin actualizar)"
+        )
+    if describir := getattr(fuente, "descripcion_coeficientes", None):
+        formula += f"; {describir(s.fecha_invalidez, s.criterio_actualizacion)}"
+    norma_indice = getattr(fuente, "norma_indice", None)
+    indice = norma_indice(s.fecha_invalidez) if norma_indice else "Res. SSS 3/2021"
+    norma = f"Ley 24.241 arts. 97 y 9 · {indice}"
+    if s.criterio_actualizacion == "judicial_isbic" and "ISBIC" not in indice:
+        norma += " · ISBIC hasta 02/2009 (CSJN, Elliff y Blanco)"
+    valor = formato.redondear(ib.valor)
+    return (
+        valor,
+        ib.meses,
+        Paso(
+            paso="Ingreso base (IB)",
+            valor=str(valor),
+            unidad="pesos",
+            formula=formula,
+            norma=norma,
+            fuente=getattr(
+                fuente, "fuente", "Coeficientes de la Subsecretaría de Seguridad Social"
+            ),
+            fuente_url=getattr(fuente, "fuente_url", None),
+        ),
+    )
+
+
+def calcular_retiro_invalidez(
+    s: SolicitudRetiroInvalidez,
+    montos: MontosMensuales | MontosHistoricos,
+    fuente: FuenteDeActualizacion | None = None,
+    version_datos: str | None = None,
+) -> ResultadoRetiroInvalidez:
+    """Calcula el haber del retiro por invalidez con su trazabilidad.
+
+    `montos` son los valores oficiales del período de alta (haber mínimo y máximo que se informan).
+    Los topes del haber no se aplican: el criterio está pendiente de revisión jurídica y la
+    respuesta lo avisa.
+    """
+    if montos.periodo != s.periodo_alta:
+        raise ErrorDeSolicitud(
+            f"Los montos son de {montos.periodo} y el alta es en {s.periodo_alta}."
+        )
+    if not Decimal(0) <= s.porcentaje_incapacidad <= Decimal(100):
+        raise ErrorDeSolicitud("porcentaje_incapacidad tiene que estar entre 0 y 100.")
+    if s.ingreso_base is None and not s.remuneraciones:
+        raise ErrorDeSolicitud("Falta ingreso_base o remuneraciones.")
+    if s.condicion_aportante not in PORCENTAJE_DEL_IB:
+        raise ErrorDeSolicitud(f"Condición de aportante desconocida: {s.condicion_aportante}.")
+
+    ib, meses, paso_ib = _paso_ingreso_base(s, fuente or SinCoeficientesCargados())
+    porcentaje = PORCENTAJE_DEL_IB[s.condicion_aportante]
+    proporcion = porcentaje / 100
+    haber = formato.redondear(proporcion * ib)
+
+    if s.condicion_aportante == "regular":
+        formula_porcentaje = "Aportante regular: 70 % (irregular con derecho: 50 %)"
+    else:
+        formula_porcentaje = "Aportante irregular con derecho: 50 % (regular: 70 %)"
+    trazabilidad = (
+        paso_ib,
+        Paso(
+            paso="Porcentaje del ingreso base",
+            valor=_texto_porcentaje(porcentaje),
+            unidad="porcentaje",
+            formula=formula_porcentaje,
+            norma="Ley 24.241 art. 97",
+            fuente="Dato de entrada",
+        ),
+        Paso(
+            paso="Haber del retiro por invalidez",
+            valor=str(haber),
+            unidad="pesos",
+            formula=f"{formato.decimal_coma(proporcion.quantize(Decimal('0.01')))} × "
+            f"{formato.pesos(ib)}",
+            norma="Ley 24.241 arts. 48 y 97",
+        ),
+    )
+
+    requisitos = _requisitos(s)
+    advertencias = [AVISO_CONDICION.format(condicion=NOMBRE_CONDICION[s.condicion_aportante])]
+    if s.ingreso_base is not None:
+        advertencias.append(AVISO_SIMULACION)
+    if aviso := getattr(montos, "advertencia", ""):
+        advertencias.append(aviso)
+    advertencias.append(AVISO_TOPES)
+    if not all(r.cumple for r in requisitos):
+        advertencias.append(AVISO_REQUISITOS)
+
+    return ResultadoRetiroInvalidez(
+        periodo_alta=s.periodo_alta,
+        fecha_invalidez=s.fecha_invalidez,
+        condicion_aportante=s.condicion_aportante,
+        ingreso_base=ib,
+        meses_computados=meses,
+        porcentaje_aplicado=porcentaje,
+        haber_inicial=haber,
+        haber_sin_topes=haber,
+        tope_aplicado="ninguno",
+        haber_minimo=montos.haber_minimo,
+        haber_maximo=montos.haber_maximo,
+        requisitos=tuple(requisitos),
+        trazabilidad=trazabilidad,
+        advertencias=tuple(advertencias),
+        version_datos=version_datos or montos.periodo,
+    )
