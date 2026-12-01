@@ -1,8 +1,11 @@
-"""Montos de cada resolución de ANSES de marzo 2009 a junio 2024.
+"""Montos históricos: resoluciones de ANSES de 2009 a 2024 y bases imponibles desde 1994.
 
-Una fila por resolución, con el primer mes en que rige: haber mínimo y máximo (Ley 26.417 arts. 8
-y 9), bases imponibles (Ley 24.241 art. 9) y PBU (Ley 24.241 art. 19). Cada valor rige hasta la
-fila siguiente. Desde julio 2024 los montos son mensuales y están en montos_mensuales.csv.
+- montos_historicos.csv: una fila por resolución de ANSES de marzo 2009 a junio 2024, con el primer
+  mes en que rige: haber mínimo y máximo (Ley 26.417 arts. 8 y 9), bases imponibles (Ley 24.241
+  art. 9) y PBU (Ley 24.241 art. 19). Desde julio 2024 los montos están en montos_mensuales.csv.
+- bases_imponibles_1994_2009.csv: bases imponibles de febrero 1994 (primer tope) a febrero 2009,
+  primero en AMPO (60 de máximo, 3 de mínimo), desde 1997 en MOPRE de $ 80, desde abril 2007 con la
+  Ley 26.222 y en 2007-2008 por decreto.
 """
 
 import csv
@@ -16,6 +19,14 @@ from tablas.periodos import es_periodo
 
 CARPETA_DATOS = Path(__file__).resolve().parents[1] / "data"
 ARCHIVO = "montos_historicos.csv"
+ARCHIVO_BASES_ANTERIORES = "bases_imponibles_1994_2009.csv"
+COLUMNAS_BASES = (
+    "periodo",
+    "base_imponible_minima",
+    "base_imponible_maxima",
+    "norma",
+    "fuente_url",
+)
 COLUMNAS = (
     "periodo",
     "haber_minimo",
@@ -115,6 +126,65 @@ def cargar_montos_historicos(carpeta: Path = CARPETA_DATOS) -> TablaMontosHistor
     if not filas or periodos != sorted(set(periodos)):
         raise ErrorDeTabla(f"{ARCHIVO}: los períodos van ordenados y sin repetir.")
     return TablaMontosHistoricos(filas)
+
+
+@dataclass(frozen=True)
+class BaseImponibleAnterior:
+    vigente_desde: str
+    base_imponible_minima: Decimal | None
+    """None en febrero y marzo 1994, antes de que existiera la base mínima."""
+    base_imponible_maxima: Decimal
+    norma: str
+    fuente_url: str
+
+
+class TablaBasesAnteriores:
+    def __init__(self, filas: list[BaseImponibleAnterior]):
+        self._filas = filas
+
+    def vigente(self, periodo: str) -> BaseImponibleAnterior:
+        anteriores = [f for f in self._filas if f.vigente_desde <= periodo]
+        if not anteriores:
+            raise SinDatos(
+                f"No hay tope de remuneraciones antes de {self._filas[0].vigente_desde}; "
+                f"{periodo} no se topea."
+            )
+        return anteriores[-1]
+
+    def __iter__(self):
+        return iter(self._filas)
+
+    def __len__(self) -> int:
+        return len(self._filas)
+
+
+def cargar_bases_anteriores(carpeta: Path = CARPETA_DATOS) -> TablaBasesAnteriores:
+    filas = []
+    with open(carpeta / ARCHIVO_BASES_ANTERIORES, encoding="utf-8", newline="") as archivo:
+        lector = csv.DictReader(archivo)
+        if tuple(lector.fieldnames or ()) != COLUMNAS_BASES:
+            raise ErrorDeTabla(f"{ARCHIVO_BASES_ANTERIORES}: columnas {', '.join(COLUMNAS_BASES)}.")
+        for linea, fila in enumerate(lector, start=2):
+            minima, maxima = fila["base_imponible_minima"], fila["base_imponible_maxima"]
+            if not es_periodo(fila["periodo"]) or not PATRON_MONTO.match(maxima):
+                raise ErrorDeTabla(f"{ARCHIVO_BASES_ANTERIORES}, línea {linea}: período o máxima.")
+            if minima and not PATRON_MONTO.match(minima):
+                raise ErrorDeTabla(f"{ARCHIVO_BASES_ANTERIORES}, línea {linea}: base mínima.")
+            if not fila["norma"].strip() or not fila["fuente_url"].startswith("https://"):
+                raise ErrorDeTabla(f"{ARCHIVO_BASES_ANTERIORES}, línea {linea}: norma o enlace.")
+            filas.append(
+                BaseImponibleAnterior(
+                    vigente_desde=fila["periodo"],
+                    base_imponible_minima=Decimal(minima) if minima else None,
+                    base_imponible_maxima=Decimal(maxima),
+                    norma=fila["norma"].strip(),
+                    fuente_url=fila["fuente_url"],
+                )
+            )
+    periodos = [f.vigente_desde for f in filas]
+    if not filas or periodos != sorted(set(periodos)):
+        raise ErrorDeTabla(f"{ARCHIVO_BASES_ANTERIORES}: períodos ordenados y sin repetir.")
+    return TablaBasesAnteriores(filas)
 
 
 def montos_del_mes(

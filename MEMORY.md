@@ -26,6 +26,16 @@ Reglas:
 
 ## Claude
 
+### 2026-12-01 · claude/t13-bases-1994-2009 · bases imponibles desde 1994
+
+- **Decisión:** las bases imponibles de 1994-02 a 2009-02 se cargan en `backend/data/bases_imponibles_1994_2009.csv` (16 tramos). Con eso el promedio topea todos los meses desde el primer tope de 1994.
+  - Fuente: la Circular ANSES DPA 26/21 (copia de terceros), cuyas filas de 2009-2021 coinciden con las 46 resoluciones verificadas.
+  - Los topes de 2007-2008 se leyeron en la Ley 26.222 y los Decretos 1346/2007 y 279/2008.
+- **Efecto:** los ceses del 28/02/2018 en adelante ya se calculan con historia laboral completa. Antes, los anteriores a 2019-03 respondían 404 por los meses de 2008.
+- **Hallazgo para el próximo paso:** el Decreto 1346/2007 fija el haber mínimo de septiembre 2007 en $ 596,20; la serie de datos.gob.ar dice $ 596,25.
+- **Contratos:** sin cambios.
+- **Pendiente para la otra parte:** nada.
+
 ### 2026-12-01 · claude/t12-indices-2018-2021 · índices para ceses desde 2018
 
 - **Decisión:** el modo mensual del haber inicial cubre ceses desde el 28/02/2018, primer índice de la Ley 27.426 (Res. SSS 2-E/2018 art. 2). Antes cubría desde el 28/02/2021. Se usa la misma serie de la Disposición SSSS 10/2026.

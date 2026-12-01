@@ -10,7 +10,7 @@ from api.rutas import rutas
 from motor.actualizacion import FuenteOficial
 from tablas import TablaMontos, cargar_montos
 from tablas.indices import cargar_series
-from tablas.montos_historicos import cargar_montos_historicos
+from tablas.montos_historicos import cargar_bases_anteriores, cargar_montos_historicos
 from tablas.movilidad import cargar_movilidad_historica
 from tablas.remuneraciones import (
     cargar_indice_remuneraciones,
@@ -34,6 +34,7 @@ def crear_app(config: Configuracion | None = None, montos: TablaMontos | None = 
         app.state.montos_historicos,
         app.state.montos,
         cargar_isbic(),
+        cargar_bases_anteriores(),
     )
     app.state.tasa_pasiva = cargar_tasa_pasiva()
     app.state.series = cargar_series() | {

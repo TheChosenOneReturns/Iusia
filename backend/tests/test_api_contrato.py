@@ -103,6 +103,30 @@ def test_haber_inicial_con_cese_anterior_a_2018_pide_el_modo_simulacion(cliente)
     assert "promedio_actualizado" in respuesta.json()["mensaje"]
 
 
+def test_haber_inicial_con_cese_de_2018_y_sueldos_de_2008(cliente):
+    solicitud = ejemplo("haber-inicial.solicitud.json") | {
+        "periodo_alta": "2018-06",
+        "fecha_cese": "2018-05-31",
+        "afiliado": {"sexo": "varon", "fecha_nacimiento": "1953-03-15"},
+    }
+    solicitud["servicios"] = [
+        {"desde": "1984-07-15", "hasta": "1994-07-14", "tipo": "dependencia", "con_aportes": True},
+        {"desde": "1995-06-01", "hasta": "2018-05-31", "tipo": "dependencia", "con_aportes": True},
+    ]
+    del solicitud["promedio_actualizado"]
+    solicitud["remuneraciones"] = [
+        {"periodo": f"2008-{mes:02d}", "monto": "9000.00"} for mes in range(6, 13)
+    ]
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert errores_contra("HaberInicialResultado", cuerpo) == []
+    paso = next(p for p in cuerpo["trazabilidad"] if p["paso"].startswith("Promedio"))
+    assert "7 meses topeados" in paso["formula"]  # $ 9.000 > $ 7.256 y $ 7.800 (Decreto 279/2008)
+
+
 def test_haber_inicial_con_cese_de_2020_usa_el_indice_de_la_ley_27426(cliente):
     solicitud = ejemplo("haber-inicial.solicitud.json") | {
         "periodo_alta": "2020-06",

@@ -8,7 +8,7 @@ from typing import Protocol
 
 from motor.tipos import CriterioActualizacion, ErrorDeSolicitud, Remuneracion
 from tablas import SinDatos, TablaMontos
-from tablas.montos_historicos import TablaMontosHistoricos
+from tablas.montos_historicos import TablaBasesAnteriores, TablaMontosHistoricos
 from tablas.periodos import sumar_meses
 from tablas.remuneraciones import (
     ANEXO_INDICE,
@@ -92,11 +92,13 @@ class FuenteOficial:
         historicos: TablaMontosHistoricos,
         montos: TablaMontos,
         isbic: Isbic | None = None,
+        bases_anteriores: TablaBasesAnteriores | None = None,
     ):
         self.indice = indice
         self.historicos = historicos
         self.montos = montos
         self.isbic = isbic
+        self.bases_anteriores = bases_anteriores
         self.fuente = f"{DISPOSICION_INDICE}, anexo {ANEXO_INDICE}"
         self.fuente_url = FUENTE_URL_INDICE
 
@@ -144,7 +146,9 @@ class FuenteOficial:
         try:
             if periodo >= INICIO_MONTOS_MENSUALES:
                 return self.montos.de(periodo).base_imponible_maxima
-            return self.historicos.vigente(periodo).base_imponible_maxima
+            if periodo >= self.historicos.primer_periodo or self.bases_anteriores is None:
+                return self.historicos.vigente(periodo).base_imponible_maxima
+            return self.bases_anteriores.vigente(periodo).base_imponible_maxima
         except SinDatos as falta:
             raise DatosFaltantes(str(falta)) from None
 
