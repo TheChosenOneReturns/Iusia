@@ -37,6 +37,7 @@ Reglas:
   - Mínimo, máximo y PBU empalman con marzo 2009.
 - **Contratos:** sin cambios. Las altas anteriores a 2009 suman una advertencia en `advertencias`.
 - **Pendiente para la otra parte:** la carga del caso ya puede usar altas desde abril 1995. Conviene mostrar la advertencia del criterio ANSES junto al resultado.
+  - Para F3 (#55): con ceses anteriores al 28/02/2009, `oficial` responde 404 `SIN_DATOS` y `judicial_isbic` sí calcula. La comparación tiene que conservar el resultado judicial aunque falle el oficial, no solo al revés.
 
 ### 2026-12-01 · claude/t14-indices-ley-26417 · ceses desde 2009 y criterio judicial efectivo
 
