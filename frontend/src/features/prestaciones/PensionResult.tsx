@@ -1,5 +1,8 @@
+import { CheckCircle2, XCircle } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import type { components } from '../../api/schema'
+import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
+import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { formatIsoDate, formatPeriodo } from '../../lib/format'
 import { BenefitEvidence } from './BenefitMessages'
@@ -13,72 +16,131 @@ export function PensionResult({ result }: { result: components['schemas']['Pensi
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { heading.current?.focus() }, [result])
 
+  const anchorItems = [
+    { id: 'pension-veredicto', label: 'Veredicto' },
+    { id: 'pension-beneficiarios-sec', label: 'Beneficiarios', count: result.beneficiarios.length },
+    ...(result.advertencias.length > 0
+      ? [{ id: 'benefit-warnings', label: 'Advertencias', count: result.advertencias.length }]
+      : []),
+    { id: 'benefit-trace', label: 'Trazabilidad', count: result.trazabilidad.length },
+  ]
+
   return (
     <section className="grid min-w-0 gap-5" aria-labelledby="pension-result">
-      <div className="surface min-w-0 overflow-hidden">
-        <div className="result-primary grid gap-2">
-          <h2 id="pension-result" ref={heading} tabIndex={-1} className="m-0 scroll-mt-5 text-sm font-semibold text-inherit">
-            Total de pensiones
-          </h2>
+      <div id="pension-veredicto" className="surface min-w-0 overflow-hidden scroll-mt-16">
+        <div className="result-primary grid gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="pension-result" ref={heading} tabIndex={-1} className="m-0 scroll-mt-5 text-sm font-semibold text-white/90">
+              Total de pensiones
+            </h2>
+            <div className="flex flex-wrap gap-1.5">
+              <StatusPill tone="ink">Causante {situationLabels[result.situacion_causante].toLowerCase()}</StatusPill>
+              <StatusPill tone="ink">{result.prorrata_aplicada ? 'Con prorrata' : 'Sin prorrata'}</StatusPill>
+            </div>
+          </div>
           <MoneyDisplay className="result-total" amount={result.total_pensiones} />
-          <p className="m-0 text-sm">
-            Causante {situationLabels[result.situacion_causante].toLowerCase()} · Fallecimiento {formatIsoDate(result.fecha_fallecimiento)}
-            {' · '}Alta {formatPeriodo(result.periodo_alta)} · Datos {formatPeriodo(result.version_datos)}
+          <p className="m-0 text-sm text-white/85">
+            Fallecimiento <time dateTime={result.fecha_fallecimiento} className="tabular-amount">{formatIsoDate(result.fecha_fallecimiento)}</time>
+            {' · '}Alta <time dateTime={result.periodo_alta} className="tabular-amount">{formatPeriodo(result.periodo_alta)}</time>
+            {' · '}Datos <time dateTime={result.version_datos} className="tabular-amount">{formatPeriodo(result.version_datos)}</time>
           </p>
         </div>
-        <dl className="m-0 grid gap-4 p-4 sm:grid-cols-3 sm:p-6">
-          <div><dt>Haber base del causante</dt><dd className="m-0"><MoneyDisplay amount={result.haber_base} /></dd></div>
+
+        <dl className="verdict-kpis m-0 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="verdict-kpi is-official">
+            <dt className="text-xs font-medium text-slate-600">Haber base del causante</dt>
+            <dd className="m-0 text-lg"><MoneyDisplay amount={result.haber_base} /></dd>
+          </div>
           {result.ingreso_base !== undefined && (
-            <div><dt>Ingreso base</dt><dd className="m-0"><MoneyDisplay amount={result.ingreso_base} /></dd></div>
+            <div className="verdict-kpi is-official">
+              <dt className="text-xs font-medium text-slate-600">Ingreso base</dt>
+              <dd className="m-0 text-lg"><MoneyDisplay amount={result.ingreso_base} /></dd>
+            </div>
           )}
           {result.meses_computados !== undefined && (
-            <div><dt>Meses computados</dt><dd className="m-0 font-semibold">{result.meses_computados}</dd></div>
+            <div className="verdict-kpi">
+              <dt className="text-xs font-medium text-slate-600">Meses computados</dt>
+              <dd className="m-0 text-lg font-semibold tabular-amount text-slate-950">{result.meses_computados}</dd>
+            </div>
           )}
-          <div><dt>Suma de porcentajes legales</dt><dd className="m-0 font-semibold">{percentage(result.porcentaje_legal_total)}</dd></div>
-          <div><dt>Prorrata</dt><dd className="m-0 font-semibold">{result.prorrata_aplicada ? 'Aplicada' : 'Sin prorrata'}</dd></div>
-          <div><dt>Haber mínimo de referencia</dt><dd className="m-0"><MoneyDisplay amount={result.haber_minimo} /></dd></div>
-          <div><dt>Haber máximo de referencia</dt><dd className="m-0"><MoneyDisplay amount={result.haber_maximo} /></dd></div>
+          <div className="verdict-kpi">
+            <dt className="text-xs font-medium text-slate-600">Suma de porcentajes legales</dt>
+            <dd className="m-0 text-base font-semibold tabular-amount text-slate-950">
+              {percentage(result.porcentaje_legal_total)}
+            </dd>
+          </div>
+          <div className="verdict-kpi">
+            <dt className="text-xs font-medium text-slate-600">Prorrata</dt>
+            <dd className="m-0 text-base font-semibold text-slate-950">
+              {result.prorrata_aplicada ? 'Aplicada' : 'Sin prorrata'}
+            </dd>
+          </div>
+          <div className="verdict-kpi">
+            <dt className="text-xs font-medium text-slate-600">Topes de referencia (mín. / máx.)</dt>
+            <dd className="m-0 text-sm text-slate-700">
+              <MoneyDisplay amount={result.haber_minimo} weight="normal" />
+              {' / '}
+              <MoneyDisplay amount={result.haber_maximo} weight="normal" />
+            </dd>
+          </div>
         </dl>
       </div>
-      <div className="surface min-w-0 p-4 sm:p-6">
-        <div role="region" aria-labelledby="pension-beneficiarios" tabIndex={0} className="print-scroll overflow-auto">
-          <table className="w-full min-w-[41rem] border-collapse text-sm">
-            <caption id="pension-beneficiarios" className="pb-3 text-start font-semibold text-slate-900">
+
+      <SectionAnchorNav items={anchorItems} />
+
+      <div id="pension-beneficiarios-sec" className="surface min-w-0 p-4 sm:p-6 scroll-mt-16">
+        <div role="region" aria-labelledby="pension-beneficiarios" tabIndex={0} className="data-table-wrap print-scroll">
+          <table className="data-table min-w-[44rem]">
+            <caption id="pension-beneficiarios" className="px-3 pt-3 pb-2.5 text-start text-sm font-semibold text-slate-900">
               Importe y derecho por beneficiario
             </caption>
-            <thead className="border-b border-slate-300 text-slate-700">
+            <thead>
               <tr>
-                <th scope="col" className="p-2 text-start">Beneficiario</th>
-                <th scope="col" className="p-2 text-start">Derecho y fundamento</th>
-                <th scope="col" className="p-2 text-end">Parte legal</th>
-                <th scope="col" className="p-2 text-end">Parte aplicada</th>
-                <th scope="col" className="p-2 text-end">Importe</th>
-                <th scope="col" className="p-2 text-start">Fórmula</th>
+                <th scope="col" className="text-start">Beneficiario</th>
+                <th scope="col" className="text-start">Derecho y fundamento</th>
+                <th scope="col" className="text-end">Parte legal</th>
+                <th scope="col" className="text-end">Parte aplicada</th>
+                <th scope="col" className="col-total text-end">Importe</th>
+                <th scope="col" className="text-start">Fórmula</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody>
               {result.beneficiarios.map((person) => (
-                <tr key={person.indice} className="align-top">
-                  <th scope="row" className="p-2 text-start font-semibold break-words">
+                <tr key={person.indice} className={person.tiene_derecho ? 'align-top' : 'align-top is-prescribed'}>
+                  <th scope="row" className="text-start font-semibold break-words">
                     {person.etiqueta || beneficiaryLabels[person.tipo] + ' ' + (person.indice + 1)}
-                    {person.etiqueta && <span className="block font-normal text-slate-600">{beneficiaryLabels[person.tipo]}</span>}
+                    {person.etiqueta && (
+                      <span className="block text-xs font-normal text-slate-600">{beneficiaryLabels[person.tipo]}</span>
+                    )}
                   </th>
-                  <td className="p-2">
-                    <strong className={person.tiene_derecho ? 'text-teal-900' : 'text-rose-900'}>
-                      {person.tiene_derecho ? 'Con derecho' : 'Sin derecho'}
-                    </strong>
-                    <p className="m-0">{person.detalle}</p>
+                  <td>
+                    <div className="mb-1">
+                      <StatusPill
+                        tone={person.tiene_derecho ? 'positive' : 'danger'}
+                        icon={person.tiene_derecho ? CheckCircle2 : XCircle}
+                      >
+                        {person.tiene_derecho ? 'Con derecho' : 'Sin derecho'}
+                      </StatusPill>
+                    </div>
+                    <p className="m-0 text-xs text-slate-700">{person.detalle}</p>
                   </td>
-                  <td className="p-2 text-end whitespace-nowrap tabular-amount">{percentage(person.porcentaje_legal)}</td>
-                  <td className="p-2 text-end whitespace-nowrap tabular-amount">{percentage(person.porcentaje_aplicado)}</td>
-                  <td className="p-2 text-end whitespace-nowrap"><MoneyDisplay amount={person.haber} /></td>
-                  <td className="p-2">{person.formula}</td>
+                  <td className="text-end whitespace-nowrap tabular-amount text-slate-700">
+                    {percentage(person.porcentaje_legal)}
+                  </td>
+                  <td className="text-end whitespace-nowrap font-medium tabular-amount text-slate-900">
+                    {percentage(person.porcentaje_aplicado)}
+                  </td>
+                  <td className="col-total text-end whitespace-nowrap">
+                    <MoneyDisplay amount={person.haber} weight={person.tiene_derecho ? 'semibold' : 'normal'} />
+                  </td>
+                  <td className="font-mono text-xs text-slate-700">{person.formula}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </div>
+
       <BenefitEvidence result={result} />
     </section>
   )

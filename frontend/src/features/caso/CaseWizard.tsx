@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Check, Download } from 'lucide-react'
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import type { ZodIssue } from 'zod'
 import { apiEnv } from '../../api/client'
@@ -27,9 +27,19 @@ const careFields = {
   con_auh: 'Hijos con AUH',
 } as const
 
-const primaryButton = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-teal-900 px-5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-teal-800 disabled:opacity-60'
+const primaryButton = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-teal-900 px-5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-teal-800 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors'
 const fieldGrid = 'grid min-w-0 gap-4 sm:grid-cols-2'
-const rowBox = 'grid min-w-0 gap-3 rounded-lg border border-slate-200 p-3 sm:p-4'
+const rowBox = 'grid min-w-0 gap-3 rounded-lg border border-slate-200 bg-slate-50/45 p-3 sm:p-4'
+
+export interface CaseDraftSnapshot {
+  prestacion: CaseDetails['prestacion']
+  criterio: CaseDetails['criterio_actualizacion']
+  periodoAlta: string
+  regimen: RegimeDraft['regimen']
+  differential?: DifferentialRegime
+  servicesCount: number
+  paySummary: string
+}
 
 type Row<T> = T & { id: number }
 type Errors = Record<string, string>
@@ -155,8 +165,12 @@ function CaseReview({ request }: { request: CaseRequest }) {
   )
 }
 
-export function CaseWizard({ onCalculated }: {
+export function CaseWizard({
+  onCalculated,
+  onSnapshotChange,
+}: {
   onCalculated: (calculation: InitialCalculation) => void
+  onSnapshotChange?: (snapshot: CaseDraftSnapshot) => void
 }) {
   const navigate = useNavigate()
   const [step, setStep] = useState(0)
@@ -193,6 +207,40 @@ export function CaseWizard({ onCalculated }: {
   const thresholds = differentialRegime ? thresholdsByRegime[differentialRegime] ?? emptyThresholds : emptyThresholds
   const showThresholds = canUseDifferential && requiresDeclaredThresholds(differentialRegime)
   const showCare = canUseDifferential && !differentialRegime && caseDetails.afiliado.sexo === 'mujer'
+
+  useEffect(() => {
+    if (!onSnapshotChange) return
+    const paySummary =
+      mode === 'simulacion'
+        ? average.trim()
+          ? 'Simulación informada'
+          : 'Simulación pendiente'
+        : payRows.length > 0
+          ? `${payRows.length} ${payRows.length === 1 ? 'remuneración' : 'remuneraciones'}`
+          : 'Sin remuneraciones cargadas'
+    onSnapshotChange({
+      prestacion: caseDetails.prestacion,
+      criterio: caseDetails.criterio_actualizacion,
+      periodoAlta: caseDetails.periodo_alta,
+      regimen: showRegime ? regime.regimen : 'general',
+      differential: canUseDifferential ? differentialRegime : undefined,
+      servicesCount: services.length,
+      paySummary,
+    })
+  }, [
+    onSnapshotChange,
+    caseDetails.prestacion,
+    caseDetails.criterio_actualizacion,
+    caseDetails.periodo_alta,
+    showRegime,
+    regime.regimen,
+    canUseDifferential,
+    differentialRegime,
+    services.length,
+    mode,
+    average,
+    payRows.length,
+  ])
 
   useLayoutEffect(() => {
     if (focusOnUpdate.current === 'step') heading.current?.focus()
@@ -357,7 +405,7 @@ export function CaseWizard({ onCalculated }: {
         {steps[step]}
       </h2>
       {Object.keys(errors).length > 0 && (
-        <p tabIndex={-1} ref={errorSummary} className="m-0 scroll-mt-20 rounded-md bg-rose-50 p-3 text-sm font-semibold text-rose-900">
+        <p tabIndex={-1} ref={errorSummary} className="callout-banner is-danger m-0 scroll-mt-20 font-semibold">
           {errors.servicios ?? 'Revisá los campos marcados antes de seguir.'}
         </p>
       )}
@@ -532,13 +580,13 @@ export function CaseWizard({ onCalculated }: {
             </label>
           )}
           {apiEnv.mode === 'mock' && (
-            <p className="m-0 rounded-md bg-amber-50 p-3 text-sm text-amber-950">
+            <p className="callout-banner is-warning m-0">
               El servidor de demostración devuelve un ejemplo fijo para cualquier solicitud válida. Usá datos ficticios.
               {request.regimen_especial && ' Para regímenes especiales, muestra el ejemplo docente.'}
               {differentialRegime && ' Para regímenes diferenciales, muestra el ejemplo rural.'}
             </p>
           )}
-          <div role="status" className={calculationError ? 'grid gap-2 rounded-md bg-rose-50 p-3 text-sm text-rose-900' : 'sr-only'}>
+          <div role="status" className={calculationError ? 'callout-banner is-danger' : 'sr-only'}>
             {calculationError && <p className="m-0 font-semibold">{calculationError}</p>}
             {!!apiError?.detalles?.length && (
               <ul className="m-0 grid gap-1 ps-5 break-words">

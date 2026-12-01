@@ -59,7 +59,7 @@ export function PensionPage() {
         onSubmit={submit} aria-labelledby="pension-form">
         <h2 id="pension-form" className="surface-heading m-0">Datos de la pensión</h2>
         {Object.keys(errors).length > 0 && (
-          <p ref={validation} tabIndex={-1} className="m-0 rounded-md bg-rose-50 p-3 text-sm font-semibold text-rose-900">
+          <p ref={validation} tabIndex={-1} className="callout-banner is-danger m-0 font-semibold">
             Revisá los campos marcados antes de calcular.
           </p>
         )}
