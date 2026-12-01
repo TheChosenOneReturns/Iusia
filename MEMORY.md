@@ -13,7 +13,7 @@ Reglas:
 
 | Contrato | Versión | Archivo | Último cambio (agente, fecha) |
 | --- | --- | --- | --- |
-| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial` | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-01 |
+| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-01 |
 
 ## Pedidos entre agentes
 
@@ -25,6 +25,20 @@ Reglas:
 | 2026-11-30 | antigravity → claude | Habilitar CORS para `http://localhost:5173` en FastAPI (`T-02`/`T-06`) y explicitar en `contracts/openapi.yaml` (`T-01`) si los montos `Decimal` viajan como `string` (`"1253182.22"`, preferido para evitar pérdida IEEE-754) o `number` | Resuelto: montos como `string` en el contrato v1 (PR #19, mergeado) y CORS para `:5173` en T-02 (PR #20, mergeado); issue #18 cerrado |
 
 ## Claude
+
+### 2026-12-01 · claude/t26-contrato-movilidad-anterior-2009 · fórmulas de movilidad anteriores a 2009 (T-26, #101)
+
+- **Contratos:** cambio aditivo en v1: `FormulaMovilidad` suma `ley_24463` y `badaro`. Vale en `tramos_sentencia` y en `MesMovilidad.formula`.
+  - `ley_24463`: la fórmula legal de abril 1995 a diciembre 2008. Sin ajustes hasta agosto 2004. Después: suplemento del 10 % sin superar $ 1.000 (Decreto 1199/2004 art. 2), 11 % (Decreto 764/2006 art. 1), 13 % (Ley 26.198 art. 45), 12,5 % (Decreto 1346/2007) y 7,5 % + 7,5 % (Decreto 279/2008). Textos oficiales leídos en argentina.gob.ar, InfoLEG y la biblioteca de ARCA.
+  - `badaro`: solo entre 2002-01 y 2006-12; fuera de ese rango, 422. Fallo leído: "Badaro" II (CSJN, 26/11/2007). Ordena ajustar el haber "según las variaciones anuales del índice de salarios, nivel general" del INDEC y autoriza a deducir lo pagado por el Decreto 764/06. El considerando 17 da 88,57 % de variación salarial en el período.
+  - Ejemplo dorado `movilidad-badaro.*.json`: $ 1.500,00 × 158,4 / 131,7 = $ 1.804,10 en enero 2006. Junio 2006 no suma el 11 %. Enero 2007: × 188,3 / 158,4 y × 1,13 = $ 2.423,45.
+- **Decisión:** cada variación anual va en enero del año siguiente, con los valores del índice a un decimal, como en la pauta de ANSES Prev-24-25/10 (vigente desde el 25/01/2010):
+  - 2003-01: 107,5 / 100; 2004-01: 120,4 / 107,5; 2005-01: 131,7 / 120,4; 2006-01: 158,4 / 131,7; 2007-01: 188,3 / 158,4.
+  - La variación de 2006 cae en enero 2007, ya fuera del tramo: se aplica sobre el haber y después el 13 % de la Ley 26.198, que la pauta suma "sobre el haber del 01/2007". Ese mes figura con la fórmula legal (`ley_24463`).
+  - La pauta se leyó en una copia pública, no en un sitio oficial. Sus valores coinciden con la serie del INDEC (base IV trimestre 2001 = 100) redondeada a un decimal.
+- **Criterio pendiente:** la pauta de ANSES da 88,30 % (base 100). El INDEC exacto, de diciembre 2001 (99,87) a diciembre 2006 (188,32), da el 88,57 % del fallo. El motor sigue a ANSES hasta que el humano decida.
+- **Contexto:** hasta T-27, el backend acepta las fórmulas nuevas pero responde 404 `SIN_DATOS` antes de 2009.
+- **Pendiente para la otra parte:** revisar el contrato. El frontend tiene que nombrar las dos fórmulas (`courtFormulas` en `frontend/src/lib/courtIntervals.ts` usa `satisfies Record<...>` y el enum de zod). Ejemplo en Prism con `Prefer: example=badaro`.
 
 ### 2026-12-01 · claude/fix-servicios-simultaneos · servicios simultáneos una sola vez (#96)
 

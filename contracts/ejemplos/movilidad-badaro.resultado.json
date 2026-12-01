@@ -1,0 +1,117 @@
+{
+  "summary": "Badaro: +20,27 % en enero 2006, sin el 11 % de junio 2006 (Decreto 764/2006) y +34,33 % en enero 2007 (variación 2006 y 13 % de la Ley 26.198)",
+  "value": {
+    "periodo_base": "2005-12",
+    "haber_base": "1500.00",
+    "periodo_final": "2007-01",
+    "haber_final": "2423.45",
+    "variacion_acumulada": "61.56",
+    "meses": [
+      {
+        "periodo": "2006-01",
+        "formula": "badaro",
+        "movilidad": "20.27",
+        "haber": "1804.10",
+        "norma": "Badaro por sentencia (CSJN, 2007): índice de salarios diciembre 2005 / diciembre 2004 = 158,4 / 131,7",
+        "fuente": "INDEC, índice de salarios (Anexo I de la Prev-24-25/10 de ANSES)"
+      },
+      {
+        "periodo": "2006-02",
+        "formula": "badaro",
+        "movilidad": "0.00",
+        "haber": "1804.10",
+        "norma": "Badaro por sentencia (CSJN, 2007): sin ajuste en este mes",
+        "fuente": "Sin ajuste"
+      },
+      {
+        "periodo": "2006-03",
+        "formula": "badaro",
+        "movilidad": "0.00",
+        "haber": "1804.10",
+        "norma": "Badaro por sentencia (CSJN, 2007): sin ajuste en este mes",
+        "fuente": "Sin ajuste"
+      },
+      {
+        "periodo": "2006-04",
+        "formula": "badaro",
+        "movilidad": "0.00",
+        "haber": "1804.10",
+        "norma": "Badaro por sentencia (CSJN, 2007): sin ajuste en este mes",
+        "fuente": "Sin ajuste"
+      },
+      {
+        "periodo": "2006-05",
+        "formula": "badaro",
+        "movilidad": "0.00",
+        "haber": "1804.10",
+        "norma": "Badaro por sentencia (CSJN, 2007): sin ajuste en este mes",
+        "fuente": "Sin ajuste"
+      },
+      {
+        "periodo": "2006-06",
+        "formula": "badaro",
+        "movilidad": "0.00",
+        "haber": "1804.10",
+        "norma": "Badaro por sentencia (CSJN, 2007): sin ajuste en este mes; reemplaza Decreto 764/2006 art. 1 (11 %)",
+        "fuente": "Sin ajuste"
+      },
+      {
+        "periodo": "2006-07",
+        "formula": "badaro",
+        "movilidad": "0.00",
+        "haber": "1804.10",
+        "norma": "Badaro por sentencia (CSJN, 2007): sin ajuste en este mes",
+        "fuente": "Sin ajuste"
+      },
+      {
+        "periodo": "2006-08",
+        "formula": "badaro",
+        "movilidad": "0.00",
+        "haber": "1804.10",
+        "norma": "Badaro por sentencia (CSJN, 2007): sin ajuste en este mes",
+        "fuente": "Sin ajuste"
+      },
+      {
+        "periodo": "2006-09",
+        "formula": "badaro",
+        "movilidad": "0.00",
+        "haber": "1804.10",
+        "norma": "Badaro por sentencia (CSJN, 2007): sin ajuste en este mes",
+        "fuente": "Sin ajuste"
+      },
+      {
+        "periodo": "2006-10",
+        "formula": "badaro",
+        "movilidad": "0.00",
+        "haber": "1804.10",
+        "norma": "Badaro por sentencia (CSJN, 2007): sin ajuste en este mes",
+        "fuente": "Sin ajuste"
+      },
+      {
+        "periodo": "2006-11",
+        "formula": "badaro",
+        "movilidad": "0.00",
+        "haber": "1804.10",
+        "norma": "Badaro por sentencia (CSJN, 2007): sin ajuste en este mes",
+        "fuente": "Sin ajuste"
+      },
+      {
+        "periodo": "2006-12",
+        "formula": "badaro",
+        "movilidad": "0.00",
+        "haber": "1804.10",
+        "norma": "Badaro por sentencia (CSJN, 2007): sin ajuste en este mes",
+        "fuente": "Sin ajuste"
+      },
+      {
+        "periodo": "2007-01",
+        "formula": "ley_24463",
+        "movilidad": "34.33",
+        "haber": "2423.45",
+        "norma": "Ley 24.463 · Ley 26.198 art. 45 (13 %), sobre el haber con la variación 2006 de Badaro: índice de salarios diciembre 2006 / diciembre 2005 = 188,3 / 158,4",
+        "fuente": "Boletín Oficial e INDEC, índice de salarios (Anexo I de la Prev-24-25/10 de ANSES)"
+      }
+    ],
+    "version_datos": "2026-11"
+  }
+}

@@ -247,8 +247,9 @@ paths:
       tags: [calculos]
       summary: Reajusta un haber entre dos períodos
       description: |
-        Aplica mes a mes la movilidad de cada tramo normativo. Sin `tramos_sentencia`, usa la fórmula legal vigente en cada mes.
-        Con `tramos_sentencia`, reemplaza la fórmula en esos tramos (por ejemplo, Ley 27.426 entre 2021-01 y 2024-06, como en el caso Galleta).
+        Aplica mes a mes la movilidad de cada tramo normativo, desde abril 1995. Sin `tramos_sentencia`, usa la fórmula legal vigente en cada mes.
+        Con `tramos_sentencia`, reemplaza la fórmula en esos tramos (por ejemplo, Ley 27.426 entre 2021-01 y 2024-06, como en el caso Galleta, o Badaro entre 2002-01 y 2006-12).
+        Un tramo `badaro` fuera de 2002-01 a 2006-12 es una solicitud inválida (422).
       requestBody:
         required: true
         content:
@@ -258,6 +259,8 @@ paths:
             examples:
               noviembre_2026:
                 $ref: './ejemplos/movilidad.solicitud.json'
+              badaro:
+                $ref: './ejemplos/movilidad-badaro.solicitud.json'
       responses:
         '200':
           description: Evolución mensual del haber.
@@ -268,6 +271,8 @@ paths:
               examples:
                 noviembre_2026:
                   $ref: './ejemplos/movilidad.resultado.json'
+                badaro:
+                  $ref: './ejemplos/movilidad-badaro.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -1186,8 +1191,11 @@ components:
 
     FormulaMovilidad:
       type: string
-      enum: [legal, ley_26417, ley_27426, decretos_2020, ley_27609, dnu_274_2024]
-      description: legal = la fórmula vigente en cada mes según la ley.
+      enum: [legal, ley_24463, badaro, ley_26417, ley_27426, decretos_2020, ley_27609, dnu_274_2024]
+      description: |
+        legal = la fórmula vigente en cada mes según la ley.
+        ley_24463 = abril 1995 a diciembre 2008 (Ley 24.463 art. 7 inc. 2): los aumentos generales por ley o decreto. Suplemento del 10 % que no lleva el haber por encima de $ 1.000 (Decreto 1199/2004), 11 % (Decreto 764/2006), 13 % (Ley 26.198), 12,5 % (Decreto 1346/2007) y 7,5 % + 7,5 % (Decreto 279/2008).
+        badaro = criterio de la CSJN en "Badaro" (2007), solo entre 2002-01 y 2006-12: variación anual del índice de salarios, nivel general (INDEC), aplicada en enero del año siguiente (pauta de ANSES). Reemplaza los aumentos oficiales del tramo. La variación de 2006 se aplica en enero 2007, junto con el 13 % de la Ley 26.198; ese mes figura con la fórmula legal.
 
     TramoMovilidad:
       type: object
