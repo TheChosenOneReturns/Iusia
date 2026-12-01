@@ -26,6 +26,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-01 · claude/t12-indices-2018-2021 · índices para ceses desde 2018
+
+- **Decisión:** el modo mensual del haber inicial cubre ceses desde el 28/02/2018, primer índice de la Ley 27.426 (Res. SSS 2-E/2018 art. 2). Antes cubría desde el 28/02/2021. Se usa la misma serie de la Disposición SSSS 10/2026.
+  - Coincide en sus 634 períodos con el anexo de la Res. SSS 27/2020.
+  - De 2018 a 2020, cada salto es el RIPTE con seis meses de rezago (anexo III de la Res. 2-E/2018).
+- **Decisión:** el paso del promedio cita "Ley 27.426 art. 3 · Res. SSS 2-E/2018" para ceses anteriores al 28/02/2021, y "Ley 27.609 art. 4 · Res. SSS 3/2021" desde esa fecha.
+- **Hallazgo:** de 2009 a 2017 la serie sube exactamente por los 18 porcentajes de la Ley 26.417. Para habilitar esos ceses falta contrastarla con los índices que aprobaba ANSES (Res. 176-E/2017 y anteriores).
+- **Límite:** un cese anterior a 2019-03 promedia meses previos a 2009-03, que todavía no tienen base imponible, así que responde 404 hasta cargarlas.
+- **Contratos:** sin cambios.
+- **Pendiente para la otra parte:** nada.
+
 ### 2026-12-01 · claude/t11-montos-historicos · montos del alta desde 2009
 
 - **Decisión:** `backend/data/montos_historicos.csv` reemplaza a `bases_imponibles.csv`. Trae una fila por resolución de ANSES de 2009-03 a 2024-06, con haber mínimo y máximo, bases imponibles y PBU, cada valor leído en el texto oficial.

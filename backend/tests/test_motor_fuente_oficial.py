@@ -54,11 +54,29 @@ def test_coeficiente_es_indice_del_cese_sobre_indice_del_mes(fuente):
 
 
 def test_ceses_cubiertos(fuente):
-    with pytest.raises(DatosFaltantes, match="28/02/2021"):
-        fuente.coeficiente("2020-01", date(2021, 2, 27), "oficial")
+    with pytest.raises(DatosFaltantes, match="28/02/2018"):
+        fuente.coeficiente("2017-01", date(2018, 2, 27), "oficial")
     with pytest.raises(DatosFaltantes, match="29/11/2026"):
         fuente.coeficiente("2026-10", date(2026, 11, 30), "oficial")
     assert fuente.coeficiente("2021-02", date(2021, 2, 28), "oficial") > 1
+
+
+def test_primer_cese_de_la_ley_27426(fuente):
+    """Res. SSS 2-E/2018: cese desde el 28/02/2018, índice del mes de adquisición del derecho."""
+    indice = fuente.indice
+    esperado = indice.valor("2018-03") / indice.valor("2017-06")
+
+    assert fuente.coeficiente("2017-06", date(2018, 2, 28), "oficial") == esperado
+    assert fuente.norma_indice(date(2018, 2, 28)) == "Ley 27.426 art. 3 · Res. SSS 2-E/2018"
+    assert fuente.norma_indice(date(2021, 2, 28)) == "Ley 27.609 art. 4 · Res. SSS 3/2021"
+
+
+def test_cese_de_2018_necesita_bases_imponibles_anteriores_a_2009(fuente):
+    # Un cese en junio 2018 promedia desde julio 2008, antes de los montos históricos.
+    remuneraciones = historia("2008-07", 120, "20000.00")
+
+    with pytest.raises(DatosFaltantes, match="2009-03"):
+        promedio_dependencia(remuneraciones, date(2018, 6, 30), fuente, "oficial")
 
 
 def test_criterio_isbic_solo_cambia_los_meses_hasta_febrero_2009(fuente):
@@ -94,7 +112,7 @@ def test_isbic_con_cese_anterior_a_2009_llega_hasta_el_mes_de_cese(fuente, isbic
     coeficiente = fuente.coeficiente("2000-01", cese, "judicial_isbic")
 
     assert coeficiente == isbic.valor("2006-06") / isbic.valor("2000-01")
-    with pytest.raises(DatosFaltantes, match="28/02/2021"):
+    with pytest.raises(DatosFaltantes, match="28/02/2018"):
         fuente.coeficiente("2000-01", cese, "oficial")
 
 
