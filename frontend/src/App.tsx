@@ -8,6 +8,7 @@ import type { InitialCalculation } from './features/haber-inicial/initialCalcula
 import { MovilidadPage } from './features/movilidad/MovilidadPage'
 import { LiquidacionPage } from './features/liquidacion/LiquidacionPage'
 import { RetiroPage } from './features/prestaciones/RetiroPage'
+import { PensionPage } from './features/prestaciones/PensionPage'
 
 const defaultQueryClient = new QueryClient({
   defaultOptions: {
@@ -28,6 +29,7 @@ export function AppRoutes() {
         <Route path="/caso" element={<CasoPage onCalculated={setHaberInicial} />} />
         <Route path="/haber-inicial" element={<HaberInicialPage calculation={haberInicial} />} />
         <Route path="/retiro-invalidez" element={<RetiroPage />} />
+        <Route path="/pension" element={<PensionPage />} />
         <Route path="/movilidad" element={<MovilidadPage />} />
         <Route path="/liquidacion" element={<LiquidacionPage />} />
         <Route path="*" element={<Navigate to="/caso" replace />} />

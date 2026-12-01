@@ -47,6 +47,10 @@ Los valores de tipo son `dependencia` y `autonomo`. En remuneraciones, tipo se p
 
 Con FastAPI y remuneraciones mensuales de dependencia, marcá **Comparar criterio oficial y judicial ISBIC con esta historia laboral** en el paso de revisión. El resultado presenta ambos importes, sus componentes y la trazabilidad de cada cálculo. La tabla también se incluye al exportar el informe.
 
+## Calcular retiro o pensión
+
+Desde **Carga del caso**, elegí **Retiro por invalidez** o **Pensión por fallecimiento**. Para el retiro y la pensión de un causante en actividad, podés cargar remuneraciones mensuales con el mismo CSV o simular con un ingreso base informado. Para un causante jubilado, cargá el haber al fallecimiento. La pensión permite registrar hasta 20 beneficiarios y muestra el derecho, el fundamento y el importe informado para cada uno.
+
 ## Liquidar una sentencia
 
 En **Liquidación de sentencias**, cargá el haber inicial judicial, el alta, las fechas y los haberes percibidos sin bonos. Podés agregar importes manualmente o importar un CSV en UTF-8 con un mes por fila. Si el fallo fija otra fórmula de movilidad, cargá sus tramos en el formulario.
@@ -73,6 +77,6 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Para probar el haber inicial y la liquidación contra FastAPI, iniciá el backend de `main` con las instrucciones de [backend](../backend/README.md) en el puerto 8000 y ejecutá `npm run test:e2e:integration` desde `frontend/`. Si ya hay una instancia de Vite en el puerto 5173, las pruebas la reutilizan y verifican que esté en modo integración.
+Para probar el haber inicial, la liquidación, el retiro y la pensión contra FastAPI, iniciá el backend de `main` con las instrucciones de [backend](../backend/README.md) en el puerto 8000 y ejecutá `npm run test:e2e:integration` desde `frontend/`. Si ya hay una instancia de Vite en el puerto 5173, las pruebas la reutilizan y verifican que esté en modo integración.
 
 Podés usar un navegador instalado si la descarga de Chromium no está disponible. En PowerShell, configurá `$env:PLAYWRIGHT_CHANNEL = 'msedge'` antes de ejecutar Playwright.

@@ -20,9 +20,10 @@ export function CasoPage({ onCalculated }: {
         </div>
       </section>
 
-      <Link to="/retiro-invalidez" className="justify-self-start font-semibold text-teal-900 underline">
-        Calcular retiro por invalidez
-      </Link>
+      <nav aria-label="Otras prestaciones" className="flex flex-wrap gap-x-6 gap-y-2 font-semibold text-teal-900">
+        <Link to="/retiro-invalidez" className="underline">Calcular retiro por invalidez</Link>
+        <Link to="/pension" className="underline">Calcular pensión por fallecimiento</Link>
+      </nav>
 
       <div className="case-workspace">
         <CaseWizard onCalculated={onCalculated} />
