@@ -1,12 +1,13 @@
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
-import { ChartNoAxesCombined, ChevronDown, ClipboardList, FileCheck2, HeartPulse, Scale, WalletCards } from 'lucide-react'
+import { ChartNoAxesCombined, ChevronDown, ClipboardList, FileCheck2, HeartPulse, Scale, Users, WalletCards } from 'lucide-react'
 import { apiEnv } from '../../api/client'
 
 const navItems = [
   { to: '/caso', label: 'Carga del caso', pageTitle: 'Carga del caso', icon: ClipboardList },
   { to: '/haber-inicial', label: 'Haber inicial', pageTitle: 'Haber inicial', icon: WalletCards },
   { to: '/retiro-invalidez', label: 'Retiro por invalidez', pageTitle: 'Retiro por invalidez', icon: HeartPulse },
+  { to: '/pension', label: 'Pensión por fallecimiento', pageTitle: 'Pensión por fallecimiento', icon: Users },
   { to: '/movilidad', label: 'Movilidad', pageTitle: 'Simulador de movilidad', icon: ChartNoAxesCombined },
   { to: '/liquidacion', label: 'Liquidación de sentencias', pageTitle: 'Liquidación de sentencias', icon: FileCheck2 },
 ] as const

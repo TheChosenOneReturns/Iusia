@@ -269,6 +269,11 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-01 · antigravity/f8-pension · F8 (#70)
+
+- **Decisión**. Pensión reutiliza la carga del ingreso base del retiro. El formulario envía solo los campos que corresponden a la situación del causante y a cada vínculo.
+- **Contratos**. Se respeta el orden de los beneficiarios, la precisión de los porcentajes y el total informado por el motor. Se muestran el fundamento, la fórmula y la advertencia de redondeo cuando corresponda.
+
 ### 2026-12-01 · antigravity/f7-retiro-invalidez · F7 (#67)
 
 - **Decisión**. El retiro tiene un formulario propio accesible desde Carga del caso. Reutiliza la importación CSV existente y permite informar el ingreso base para simulación. El resultado muestra requisitos, advertencias y pasos tal como vienen del motor.
