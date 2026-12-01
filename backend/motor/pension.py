@@ -1,0 +1,467 @@
+"""Pensión por fallecimiento (Ley 24.241, arts. 53 y 98).
+
+El haber base es el haber del jubilado fallecido o, si estaba en actividad, el retiro por invalidez
+que le habría correspondido (70 % o 50 % del ingreso base, con la fecha de fallecimiento como fecha
+de invalidez). Partes sobre el haber base:
+
+- cónyuge o conviviente: 70 % sin hijos con derecho, 50 % con hijos;
+- cada hijo con derecho: 20 %; sin cónyuge ni conviviente con derecho, el 50 % se reparte en partes
+  iguales entre los hijos (20 % + 50 % / n cada uno);
+- si la suma supera el 100 %, todas las partes se reducen a prorrata.
+
+Ver docs/informe-tecnico-haber-jubilatorio.md, "Pensión (art. 98)". Contrato: POST /v1/pension
+(T-18, #68).
+"""
+
+from dataclasses import dataclass
+from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
+from typing import Literal
+
+from motor import formato
+from motor.actualizacion import FuenteDeActualizacion, SinCoeficientesCargados
+from motor.retiro_invalidez import (
+    AVISO_SIMULACION,
+    NOMBRE_CONDICION,
+    PORCENTAJE_DEL_IB,
+    paso_ingreso_base,
+)
+from motor.servicios import edad_cumplida
+from motor.tipos import (
+    CriterioActualizacion,
+    ErrorDeSolicitud,
+    Paso,
+    Remuneracion,
+    texto_monto,
+)
+from tablas import MontosMensuales
+from tablas.montos_historicos import MontosHistoricos
+
+Situacion = Literal["jubilado", "en_actividad"]
+TipoBeneficiario = Literal["conyuge", "conviviente", "hijo"]
+
+EDAD_LIMITE_HIJOS = 18
+ANIOS_CONVIVENCIA = 5
+ANIOS_CONVIVENCIA_CON_HIJOS = 2
+PARTE_PAREJA_SIN_HIJOS = Decimal(70)
+PARTE_PAREJA_CON_HIJOS = Decimal(50)
+PARTE_HIJO = Decimal(20)
+PARTE_REPARTIDA_SIN_PAREJA = Decimal(50)
+CIEN = Decimal(100)
+DECIMALES_PORCENTAJE = Decimal("0.0001")
+
+NOMBRE_TIPO = {"conyuge": "Cónyuge", "conviviente": "Conviviente", "hijo": "Hijo"}
+
+AVISO_CONDICION = (
+    "La condición de aportante {condicion} del causante fue declarada por el usuario; la API no "
+    "la verifica con los servicios."
+)
+AVISO_DECLARADOS = (
+    "La incapacidad de los hijos y la convivencia fueron declaradas por el usuario; la API no las "
+    "verifica."
+)
+AVISO_TOPES = (
+    "No se aplicaron los topes de haber mínimo y máximo: el criterio para la pensión está "
+    "pendiente de revisión."
+)
+AVISO_REDONDEO = (
+    "La suma de las partes ({total}) difiere del haber base en centavos por el redondeo de cada "
+    "parte."
+)
+AVISO_SIN_DERECHO = "Ningún beneficiario tiene derecho a pensión."
+
+
+@dataclass(frozen=True)
+class Causante:
+    situacion: Situacion
+    haber: Decimal | None = None
+    condicion_aportante: str | None = None
+    criterio_actualizacion: CriterioActualizacion = "oficial"
+    remuneraciones: tuple[Remuneracion, ...] = ()
+    ingreso_base: Decimal | None = None
+
+
+@dataclass(frozen=True)
+class Beneficiario:
+    tipo: TipoBeneficiario
+    etiqueta: str | None = None
+    fecha_nacimiento: date | None = None
+    incapacitado: bool = False
+    anios_convivencia: int | None = None
+    hijos_en_comun: bool = False
+
+
+@dataclass(frozen=True)
+class SolicitudPension:
+    periodo_alta: str
+    fecha_fallecimiento: date
+    causante: Causante
+    beneficiarios: tuple[Beneficiario, ...]
+
+
+@dataclass(frozen=True)
+class Parte:
+    indice: int
+    tipo: TipoBeneficiario
+    etiqueta: str | None
+    tiene_derecho: bool
+    detalle: str
+    porcentaje_legal: Decimal
+    porcentaje_aplicado: Decimal
+    haber: Decimal
+    formula: str
+
+    def a_contrato(self) -> dict:
+        datos: dict = {"indice": self.indice, "tipo": self.tipo}
+        if self.etiqueta is not None:
+            datos["etiqueta"] = self.etiqueta
+        return datos | {
+            "tiene_derecho": self.tiene_derecho,
+            "detalle": self.detalle,
+            "porcentaje_legal": texto_porcentaje(self.porcentaje_legal),
+            "porcentaje_aplicado": texto_porcentaje(self.porcentaje_aplicado),
+            "haber": texto_monto(self.haber),
+            "formula": self.formula,
+        }
+
+
+@dataclass(frozen=True)
+class ResultadoPension:
+    periodo_alta: str
+    fecha_fallecimiento: date
+    situacion_causante: Situacion
+    haber_base: Decimal
+    ingreso_base: Decimal | None
+    meses_computados: int | None
+    partes: tuple[Parte, ...]
+    porcentaje_legal_total: Decimal
+    prorrata_aplicada: bool
+    total_pensiones: Decimal
+    haber_minimo: Decimal
+    haber_maximo: Decimal
+    trazabilidad: tuple[Paso, ...]
+    advertencias: tuple[str, ...]
+    version_datos: str
+
+    def a_contrato(self) -> dict:
+        """Esquema PensionResultado de contracts/openapi.yaml."""
+        datos: dict = {
+            "periodo_alta": self.periodo_alta,
+            "fecha_fallecimiento": self.fecha_fallecimiento.isoformat(),
+            "situacion_causante": self.situacion_causante,
+            "haber_base": texto_monto(self.haber_base),
+        }
+        if self.ingreso_base is not None:
+            datos["ingreso_base"] = texto_monto(self.ingreso_base)
+        if self.meses_computados is not None:
+            datos["meses_computados"] = self.meses_computados
+        return datos | {
+            "beneficiarios": [p.a_contrato() for p in self.partes],
+            "porcentaje_legal_total": texto_porcentaje(self.porcentaje_legal_total),
+            "prorrata_aplicada": self.prorrata_aplicada,
+            "total_pensiones": texto_monto(self.total_pensiones),
+            "haber_minimo": texto_monto(self.haber_minimo),
+            "haber_maximo": texto_monto(self.haber_maximo),
+            "trazabilidad": [p.a_contrato() for p in self.trazabilidad],
+            "advertencias": list(self.advertencias),
+            "version_datos": self.version_datos,
+        }
+
+
+def _cuatro_decimales(valor: Decimal) -> Decimal:
+    return valor.quantize(DECIMALES_PORCENTAJE, rounding=ROUND_HALF_UP)
+
+
+def texto_porcentaje(valor: Decimal) -> str:
+    """Porcentaje del contrato con hasta 4 decimales y sin ceros de más: "50", "45.4545"."""
+    return format(_cuatro_decimales(valor).normalize(), "f")
+
+
+def _porcentaje_coma(valor: Decimal) -> str:
+    """Porcentaje para las fórmulas: "50", "36,6667"."""
+    return texto_porcentaje(valor).replace(".", ",")
+
+
+def _validar(s: SolicitudPension) -> None:
+    c = s.causante
+    if c.situacion == "jubilado":
+        if c.haber is None:
+            raise ErrorDeSolicitud("Con situacion jubilado, falta el haber del causante.")
+        sobrantes = [
+            nombre
+            for nombre, valor in (
+                ("condicion_aportante", c.condicion_aportante),
+                ("remuneraciones", c.remuneraciones),
+                ("ingreso_base", c.ingreso_base),
+            )
+            if valor
+        ]
+        if sobrantes:
+            raise ErrorDeSolicitud(
+                f"Con situacion jubilado no corresponde: {', '.join(sobrantes)}."
+            )
+        if c.haber <= 0:
+            raise ErrorDeSolicitud("El haber del causante tiene que ser mayor que cero.")
+    else:
+        if c.haber is not None:
+            raise ErrorDeSolicitud("Con situacion en_actividad no corresponde: haber.")
+        if c.condicion_aportante not in PORCENTAJE_DEL_IB:
+            raise ErrorDeSolicitud("Con situacion en_actividad, falta condicion_aportante.")
+        if c.ingreso_base is None and not c.remuneraciones:
+            raise ErrorDeSolicitud(
+                "Con situacion en_actividad, falta ingreso_base o remuneraciones."
+            )
+
+    if not s.beneficiarios:
+        raise ErrorDeSolicitud("La solicitud no tiene beneficiarios.")
+    parejas = [b for b in s.beneficiarios if b.tipo in ("conyuge", "conviviente")]
+    if len(parejas) > 1:
+        raise ErrorDeSolicitud(
+            "Hay más de un cónyuge o conviviente; el reparto entre ellos no está implementado."
+        )
+    for indice, b in enumerate(s.beneficiarios):
+        if b.tipo == "hijo" and b.fecha_nacimiento is None:
+            raise ErrorDeSolicitud(f"Al hijo de la posición {indice} le falta fecha_nacimiento.")
+        if b.tipo == "conviviente" and b.anios_convivencia is None:
+            raise ErrorDeSolicitud(
+                f"Al conviviente de la posición {indice} le falta anios_convivencia."
+            )
+
+
+def _derecho(b: Beneficiario, fallecimiento: date) -> tuple[bool, str]:
+    """Si el beneficiario tiene derecho a pensión (Ley 24.241 art. 53) y por qué."""
+    if b.tipo == "conyuge":
+        return True, "Cónyuge: tiene derecho a pensión."
+    if b.tipo == "conviviente":
+        anios = b.anios_convivencia or 0
+        exigidos = ANIOS_CONVIVENCIA_CON_HIJOS if b.hijos_en_comun else ANIOS_CONVIVENCIA
+        palabra = "año" if anios == 1 else "años"
+        return anios >= exigidos, (
+            f"{anios} {palabra} de convivencia; se exigen {ANIOS_CONVIVENCIA} "
+            f"(o {ANIOS_CONVIVENCIA_CON_HIJOS} con hijos en común)."
+        )
+    assert b.fecha_nacimiento is not None  # lo garantiza _validar
+    if b.fecha_nacimiento > fallecimiento:
+        return True, (
+            f"Nacido después del fallecimiento; el derecho llega hasta los {EDAD_LIMITE_HIJOS}."
+        )
+    edad = edad_cumplida(b.fecha_nacimiento, fallecimiento)
+    if edad < EDAD_LIMITE_HIJOS:
+        return (
+            True,
+            f"{edad} años al fallecimiento; el derecho llega hasta los {EDAD_LIMITE_HIJOS}.",
+        )
+    if b.incapacitado:
+        return True, (
+            f"{edad} años al fallecimiento, con incapacidad: tiene derecho sin límite de edad."
+        )
+    return False, (
+        f"{edad} años al fallecimiento, sin incapacidad; el derecho llega hasta los "
+        f"{EDAD_LIMITE_HIJOS}."
+    )
+
+
+def _haber_base(
+    s: SolicitudPension, fuente: FuenteDeActualizacion
+) -> tuple[Decimal, Decimal | None, int | None, list[Paso], list[str]]:
+    c = s.causante
+    if c.situacion == "jubilado":
+        assert c.haber is not None  # lo garantiza _validar
+        haber = formato.redondear(c.haber)
+        paso = Paso(
+            paso="Haber base",
+            valor=str(haber),
+            unidad="pesos",
+            formula="Haber del jubilado al fallecimiento",
+            norma="Ley 24.241 art. 98",
+            fuente="Dato de entrada",
+        )
+        return haber, None, None, [paso], []
+
+    assert c.condicion_aportante is not None  # lo garantiza _validar
+    ib, meses, paso_ib = paso_ingreso_base(
+        c.remuneraciones,
+        c.ingreso_base,
+        s.fecha_fallecimiento,
+        c.criterio_actualizacion,
+        fuente,
+        momento="el fallecimiento",
+    )
+    proporcion = PORCENTAJE_DEL_IB[c.condicion_aportante] / CIEN
+    haber = formato.redondear(proporcion * ib)
+    condicion = NOMBRE_CONDICION[c.condicion_aportante]
+    paso = Paso(
+        paso="Haber base",
+        valor=str(haber),
+        unidad="pesos",
+        formula=(
+            "Retiro por invalidez que le habría correspondido: "
+            f"{formato.decimal_coma(proporcion.quantize(Decimal('0.01')))} × "
+            f"{formato.pesos(ib)} (aportante {condicion})"
+        ),
+        norma="Ley 24.241 arts. 97 y 98",
+    )
+    advertencias = [AVISO_CONDICION.format(condicion=condicion)]
+    if c.ingreso_base is not None:
+        advertencias.append(AVISO_SIMULACION)
+    return haber, ib, meses, [paso_ib, paso], advertencias
+
+
+def _texto_hijos(n: int) -> str:
+    return "1 hijo" if n == 1 else f"{n} hijos"
+
+
+def _reparto(hijos: int) -> str:
+    """Parte de cada hijo sin cónyuge ni conviviente con derecho."""
+    return "20 % + 50 %" if hijos == 1 else f"20 % + 50 % repartido entre {hijos} hijos"
+
+
+def calcular_pension(
+    s: SolicitudPension,
+    montos: MontosMensuales | MontosHistoricos,
+    fuente: FuenteDeActualizacion | None = None,
+    version_datos: str | None = None,
+) -> ResultadoPension:
+    """Calcula la pensión por fallecimiento y la parte de cada beneficiario.
+
+    `montos` son los valores oficiales del período de alta (haber mínimo y máximo que se informan).
+    `fuente` provee el índice y las bases imponibles para el IB de un causante en actividad.
+    """
+    if montos.periodo != s.periodo_alta:
+        raise ErrorDeSolicitud(
+            f"Los montos son de {montos.periodo} y el alta es en {s.periodo_alta}."
+        )
+    _validar(s)
+    haber_base, ib, meses, pasos, advertencias = _haber_base(s, fuente or SinCoeficientesCargados())
+
+    derechos = [_derecho(b, s.fecha_fallecimiento) for b in s.beneficiarios]
+    pareja = next(
+        ((b, ok) for b, (ok, _) in zip(s.beneficiarios, derechos, strict=True) if b.tipo != "hijo"),
+        None,
+    )
+    pareja_con_derecho = pareja is not None and pareja[1]
+    hijos = sum(
+        1 for b, (ok, _) in zip(s.beneficiarios, derechos, strict=True) if b.tipo == "hijo" and ok
+    )
+
+    parte_pareja = PARTE_PAREJA_CON_HIJOS if hijos else PARTE_PAREJA_SIN_HIJOS
+    parte_hijo = (
+        PARTE_HIJO
+        if pareja_con_derecho
+        else PARTE_HIJO + (PARTE_REPARTIDA_SIN_PAREJA / hijos if hijos else 0)
+    )
+    legales = [
+        (parte_pareja if b.tipo != "hijo" else parte_hijo) if ok else Decimal(0)
+        for b, (ok, _) in zip(s.beneficiarios, derechos, strict=True)
+    ]
+    total_legal = sum(legales, Decimal(0))
+    prorrata = total_legal > CIEN
+    divisor = total_legal if prorrata else CIEN
+
+    partes = []
+    for indice, (b, (ok, detalle), legal) in enumerate(
+        zip(s.beneficiarios, derechos, legales, strict=True)
+    ):
+        if not ok:
+            partes.append(
+                Parte(
+                    indice,
+                    b.tipo,
+                    b.etiqueta,
+                    False,
+                    detalle,
+                    Decimal(0),
+                    Decimal(0),
+                    Decimal("0.00"),
+                    "Sin derecho",
+                )
+            )
+            continue
+        haber = formato.redondear(haber_base * legal / divisor)
+        aplicado = legal * CIEN / divisor
+        formula = f"{_porcentaje_coma(legal)} %"
+        if b.tipo == "hijo" and not pareja_con_derecho:
+            formula += f" ({_reparto(hijos)})"
+        if prorrata:
+            formula += f" × 100 / {_porcentaje_coma(total_legal)}"
+        formula += f" × {formato.pesos(haber_base)}"
+        partes.append(
+            Parte(indice, b.tipo, b.etiqueta, True, detalle, legal, aplicado, haber, formula)
+        )
+    total = sum((p.haber for p in partes), Decimal("0.00"))
+
+    # Trazabilidad de los porcentajes y del total.
+    componentes = []
+    if pareja_con_derecho:
+        con_hijos = "con hijos con derecho" if hijos else "sin hijos con derecho"
+        componentes.append(
+            f"{NOMBRE_TIPO[pareja[0].tipo]} {_porcentaje_coma(parte_pareja)} % ({con_hijos})"
+        )
+    if hijos:
+        if pareja_con_derecho:
+            componentes.append(f"{_texto_hijos(hijos)} × 20 %")
+        else:
+            componentes.append(
+                f"{_texto_hijos(hijos)} × {_porcentaje_coma(parte_hijo)} % ({_reparto(hijos)})"
+            )
+    pasos.append(
+        Paso(
+            paso="Porcentajes legales",
+            valor=texto_porcentaje(total_legal),
+            unidad="porcentaje",
+            formula=" + ".join(componentes) or "Ningún beneficiario tiene derecho",
+            norma="Ley 24.241 arts. 53 y 98",
+        )
+    )
+    if prorrata:
+        pasos.append(
+            Paso(
+                paso="Prorrata",
+                valor="100",
+                unidad="porcentaje",
+                formula=(
+                    f"La suma ({_porcentaje_coma(total_legal)} %) supera el 100 % del haber "
+                    f"base: cada parte × 100 / {_porcentaje_coma(total_legal)}"
+                ),
+                norma="Ley 24.241 art. 98",
+            )
+        )
+    con_derecho = sum(1 for p in partes if p.tiene_derecho)
+    if con_derecho == 0:
+        formula_total = "Ninguna parte con derecho"
+    elif con_derecho == 1:
+        formula_total = "Una parte con derecho, redondeada al centavo"
+    else:
+        formula_total = (
+            f"Suma de las {con_derecho} partes con derecho, cada una redondeada al centavo"
+        )
+    pasos.append(
+        Paso("Total de pensiones", str(total), "pesos", formula_total, "Ley 24.241 art. 98")
+    )
+
+    if aviso := getattr(montos, "advertencia", ""):
+        advertencias.append(aviso)
+    advertencias.append(AVISO_DECLARADOS)
+    advertencias.append(AVISO_TOPES)
+    if prorrata and total != haber_base:
+        advertencias.append(AVISO_REDONDEO.format(total=formato.pesos(total)))
+    if con_derecho == 0:
+        advertencias.append(AVISO_SIN_DERECHO)
+
+    return ResultadoPension(
+        periodo_alta=s.periodo_alta,
+        fecha_fallecimiento=s.fecha_fallecimiento,
+        situacion_causante=s.causante.situacion,
+        haber_base=haber_base,
+        ingreso_base=ib,
+        meses_computados=meses,
+        partes=tuple(partes),
+        porcentaje_legal_total=total_legal,
+        prorrata_aplicada=prorrata,
+        total_pensiones=total,
+        haber_minimo=montos.haber_minimo,
+        haber_maximo=montos.haber_maximo,
+        trazabilidad=tuple(pasos),
+        advertencias=tuple(advertencias),
+        version_datos=version_datos or montos.periodo,
+    )

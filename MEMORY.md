@@ -26,6 +26,16 @@ Reglas:
 
 ## Claude
 
+### 2026-12-01 · claude/t19-backend-pension · backend de la pensión por fallecimiento (T-19, #69)
+
+- **Decisión:** `POST /v1/pension` calcula con `motor/pension.py`. Reproduce exactos los dos ejemplos del contrato: jubilado con prorrata, total $ 1.499.999,99, y en actividad, $ 1.119.141,81.
+  - En actividad, el haber base reutiliza el IB del retiro (`paso_ingreso_base`, extraída de `motor/retiro_invalidez.py`) con la fecha de fallecimiento. La trazabilidad dice "actualizadas al fallecimiento".
+  - Derecho de los hijos: menores de 18 a la fecha del fallecimiento (el que cumple 18 ese día ya no tiene), incapacitados sin límite de edad, y nacidos después del fallecimiento. No se pide estado civil: el informe técnico no lo menciona.
+  - Sin cónyuge ni conviviente con derecho, cada hijo cobra 20 % + 50 % / n. Con tres o más hijos la suma supera el 100 % y va a prorrata.
+- **Decisión:** un conviviente sin el plazo de convivencia aparece en la respuesta, sin derecho, y los hijos reparten como si no hubiera pareja.
+- **Contratos:** sin cambios.
+- **Pendiente para la otra parte:** F8 (#70) ya puede probar contra el backend real. La guía `docs/guia-frontend-invalidez-y-pension.md` explica campos, errores y casos de prueba de los dos endpoints.
+
 ### 2026-12-01 · claude/t18-contrato-pension · contrato de la pensión por fallecimiento (T-18, #68)
 
 - **Contratos:** cambio aditivo en v1: `POST /v1/pension`, con `PensionSolicitud`, `CausantePension`, `BeneficiarioPensionSolicitud`, `PensionResultado` y `BeneficiarioPensionResultado`. Dos ejemplos dorados: jubilado con prorrata (`pension.*.json`) y afiliado en actividad (`pension-en-actividad.*.json`).

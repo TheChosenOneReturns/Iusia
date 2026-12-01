@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from motor import Afiliado, Hijos, Remuneracion, Servicio, SolicitudHaberInicial
 from motor.liquidacion import SolicitudLiquidacion
 from motor.movilidad import Tramo
+from motor.pension import Beneficiario, Causante, SolicitudPension
 from motor.retiro_invalidez import SolicitudRetiroInvalidez
 
 Monto = Annotated[str, Field(pattern=r"^-?\d+\.\d{2}$")]
@@ -141,6 +142,34 @@ class PensionEntrada(_Estricto):
     fecha_fallecimiento: date
     causante: CausantePensionEntrada
     beneficiarios: list[BeneficiarioPensionEntrada] = Field(min_length=1, max_length=20)
+
+    def al_motor(self) -> SolicitudPension:
+        c = self.causante
+        return SolicitudPension(
+            periodo_alta=self.periodo_alta,
+            fecha_fallecimiento=self.fecha_fallecimiento,
+            causante=Causante(
+                situacion=c.situacion,
+                haber=Decimal(c.haber) if c.haber is not None else None,
+                condicion_aportante=c.condicion_aportante,
+                criterio_actualizacion=c.criterio_actualizacion,
+                remuneraciones=tuple(
+                    Remuneracion(r.periodo, Decimal(r.monto), r.tipo) for r in c.remuneraciones
+                ),
+                ingreso_base=Decimal(c.ingreso_base) if c.ingreso_base is not None else None,
+            ),
+            beneficiarios=tuple(
+                Beneficiario(
+                    tipo=b.tipo,
+                    etiqueta=b.etiqueta,
+                    fecha_nacimiento=b.fecha_nacimiento,
+                    incapacitado=b.incapacitado,
+                    anios_convivencia=b.anios_convivencia,
+                    hijos_en_comun=b.hijos_en_comun,
+                )
+                for b in self.beneficiarios
+            ),
+        )
 
 
 class TramoEntrada(_Estricto):
