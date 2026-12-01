@@ -283,6 +283,11 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-01 · antigravity/f9-regimenes-especiales · F9 (#73)
+
+- **Decisión**. La jubilación ordinaria admite seleccionar un régimen especial y validar los campos propios antes de pasar a Servicios. La revisión separa la base especial del promedio del haber general. Con Prism, las solicitudes especiales muestran el ejemplo docente.
+- **Contratos**. La pantalla y la exportación usan el haber general, la base, el porcentaje y el suplemento del bloque devuelto por la API. Si el motor envía advertencias y ningún requisito evaluado, se muestran las advertencias.
+
 ### 2026-12-01 · antigravity/f8-pension · F8 (#70)
 
 - **Decisión**. Pensión reutiliza la carga del ingreso base del retiro. El formulario envía solo los campos que corresponden a la situación del causante y a cada vínculo.

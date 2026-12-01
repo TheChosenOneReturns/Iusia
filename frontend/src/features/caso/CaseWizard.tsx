@@ -12,6 +12,8 @@ import {
 } from './caseDraft'
 import { CaseInput, CaseSelect, CsvInput, secondaryButton } from './CaseFields'
 import { importPayRows, importServiceRows } from './historyCsv'
+import { SpecialRegimeFields } from './SpecialRegimeFields'
+import { initialRegimeDraft, regimeLabels, regimeSchema, type RegimeDraft } from './specialRegime'
 
 const steps = ['Datos del caso', 'Servicios', 'Remuneraciones', 'Revisión']
 const sexOptions = { mujer: 'Mujer', varon: 'Varón' }
@@ -42,6 +44,15 @@ function downloadRequest(request: CaseRequest) {
 }
 
 function CaseReview({ request }: { request: CaseRequest }) {
+  const special = request.regimen_especial
+  const regimeRows = special && request.regimen && [
+    ['Régimen', regimeLabels[request.regimen]],
+    ['Remuneración del cargo al cese', special.remuneracion_cargo && formatPesos(special.remuneracion_cargo)],
+    ['Promedio de las últimas 120 remuneraciones', special.promedio_remuneraciones && formatPesos(special.promedio_remuneraciones)],
+    ['Años de servicios en el régimen', special.anios_servicios_regimen],
+    ['Años frente a alumnos', special.anios_frente_a_alumnos],
+    ['Último cese en la universidad', special.ultimo_cese_en_regimen === undefined ? undefined : special.ultimo_cese_en_regimen ? 'Sí' : 'No'],
+  ] as const
   return (
     <div className="grid gap-4">
       <p className="m-0 text-sm text-slate-700">
@@ -69,7 +80,7 @@ function CaseReview({ request }: { request: CaseRequest }) {
           <dd className="m-0 font-medium">{sexOptions[request.afiliado.sexo]} · {formatIsoDate(request.afiliado.fecha_nacimiento)}</dd>
         </div>
         <div>
-          <dt className="text-sm text-slate-600">Base para el haber</dt>
+          <dt className="text-sm text-slate-600">{special ? 'Base para el haber general' : 'Base para el haber'}</dt>
           <dd className="m-0 font-medium">
             {request.promedio_actualizado
               ? 'Simulación · ' + formatPesos(request.promedio_actualizado)
@@ -79,6 +90,19 @@ function CaseReview({ request }: { request: CaseRequest }) {
           </dd>
         </div>
       </dl>
+      {regimeRows && (
+        <div className="grid gap-2">
+          <h3 className="m-0 text-sm font-semibold">Datos del régimen especial</h3>
+          <dl className="m-0 grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
+            {regimeRows.map(([label, value]) => value !== undefined && (
+              <div key={label}>
+                <dt className="text-sm text-slate-600">{label}</dt>
+                <dd className="m-0 font-medium">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
       {request.afiliado.hijos && (
         <ul className="m-0 grid gap-1 ps-5 text-sm">
           {(Object.keys(careFields) as (keyof typeof careFields)[]).map((key) => {
@@ -122,6 +146,7 @@ export function CaseWizard({ onCalculated }: {
     periodo_alta: '', fecha_cese: '', prestacion: 'jubilacion_ordinaria', criterio_actualizacion: 'oficial',
     afiliado: { sexo: '', fecha_nacimiento: '' },
   })
+  const [regime, setRegime] = useState(initialRegimeDraft)
   const [services, setServices] = useState<Row<ServiceInput>[]>([])
   const [payRows, setPayRows] = useState<Row<PayInput>[]>([])
   const [mode, setMode] = useState<'mensual' | 'simulacion'>('mensual')
@@ -143,7 +168,8 @@ export function CaseWizard({ onCalculated }: {
   const heading = useRef<HTMLHeadingElement>(null)
   const errorSummary = useRef<HTMLParagraphElement>(null)
   const focusOnUpdate = useRef<'step' | 'errors' | null>(null)
-  const showCare = caseDetails.afiliado.sexo === 'mujer' && caseDetails.prestacion === 'jubilacion_ordinaria'
+  const showRegime = caseDetails.prestacion === 'jubilacion_ordinaria'
+  const showCare = showRegime && regime.regimen === 'general' && caseDetails.afiliado.sexo === 'mujer'
 
   useLayoutEffect(() => {
     if (focusOnUpdate.current === 'step') heading.current?.focus()
@@ -174,6 +200,16 @@ export function CaseWizard({ onCalculated }: {
   function changeDetails<K extends keyof CaseDetails>(key: K, value: CaseDetails[K]) {
     setCaseDetails((current) => ({ ...current, [key]: value }))
     clearErrors(key)
+  }
+
+  function changeRegime<K extends keyof RegimeDraft>(key: K, value: RegimeDraft[K]) {
+    if (key === 'regimen') {
+      setRegime({ ...initialRegimeDraft, [key]: value })
+      clearErrors(...Object.keys(initialRegimeDraft))
+    } else {
+      setRegime((current) => ({ ...current, [key]: value }))
+      clearErrors(key, ...(key === 'anios_servicios_regimen' ? ['anios_frente_a_alumnos'] : []))
+    }
   }
 
   function changeAffiliate<K extends keyof CaseDetails['afiliado']>(key: K, value: CaseDetails['afiliado'][K]) {
@@ -221,8 +257,12 @@ export function CaseWizard({ onCalculated }: {
         hijos: showCare ? caseDetails.afiliado.hijos : undefined,
       },
     })
-    if (!details.success) {
-      showErrors(details.error.issues)
+    const validatedRegime = regimeSchema.safeParse(showRegime ? regime : { regimen: 'general' })
+    if (!details.success || !validatedRegime.success) {
+      showErrors([
+        ...(!details.success ? details.error.issues : []),
+        ...(!validatedRegime.success ? validatedRegime.error.issues : []),
+      ])
       return
     }
     if (step >= 1) {
@@ -237,7 +277,7 @@ export function CaseWizard({ onCalculated }: {
           showErrors(pay.error.issues)
           return
         }
-        setRequest(prepareCase(details.data, parsedServices.data, pay.data))
+        setRequest(prepareCase(details.data, parsedServices.data, pay.data, validatedRegime.data))
       }
     }
     changeStep(step + 1)
@@ -295,6 +335,7 @@ export function CaseWizard({ onCalculated }: {
                 onChange={(value) => changeAffiliate('fecha_nacimiento', value)} />
             </div>
           </fieldset>
+          {showRegime && <SpecialRegimeFields draft={regime} errors={errors} onChange={changeRegime} />}
           {showCare && (
             <fieldset className="min-w-0">
               <legend className="mb-1 text-sm font-bold text-slate-700">Tareas de cuidado</legend>
@@ -423,6 +464,7 @@ export function CaseWizard({ onCalculated }: {
           {apiEnv.mode === 'mock' && (
             <p className="m-0 rounded-md bg-amber-50 p-3 text-sm text-amber-950">
               El servidor de demostración devuelve un ejemplo fijo para cualquier solicitud válida. Usá datos ficticios.
+              {request.regimen_especial && ' Para regímenes especiales, muestra el ejemplo docente.'}
             </p>
           )}
           <div role="status" className={calculationError ? 'grid gap-2 rounded-md bg-rose-50 p-3 text-sm text-rose-900' : 'sr-only'}>

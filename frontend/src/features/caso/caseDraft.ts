@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { components } from '../../api/schema'
 import { contractDate as date, contractMoney as money, contractMonth as month } from '../../lib/contractFields'
+import type { ValidatedRegime } from './specialRegime'
 
 export type CaseRequest = components['schemas']['HaberInicialSolicitud']
 export type ServiceInput = z.input<typeof serviceSchema>
@@ -87,8 +88,10 @@ export function prepareCase(
   details: z.output<typeof detailsSchema>,
   services: z.output<typeof servicesSchema>,
   pay: z.output<typeof payDetailsSchema>,
+  specialRegime?: ValidatedRegime,
 ): CaseRequest {
   const { hijos, ...affiliate } = details.afiliado
+  const { regimen, ...special } = specialRegime ?? { regimen: 'general' as const }
   return {
     ...details,
     afiliado: affiliate.sexo === 'mujer' && hijos && Object.values(hijos).some((value) => value !== undefined)
@@ -97,5 +100,6 @@ export function prepareCase(
     servicios: services.servicios,
     ...(pay.modo === 'mensual' && pay.remuneraciones.length > 0 ? { remuneraciones: pay.remuneraciones } : {}),
     ...(pay.modo === 'simulacion' ? { promedio_actualizado: pay.promedio_actualizado } : {}),
+    ...(regimen !== 'general' ? { regimen, regimen_especial: special } : {}),
   }
 }

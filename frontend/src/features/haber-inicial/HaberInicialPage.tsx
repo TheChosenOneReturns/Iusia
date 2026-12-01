@@ -6,6 +6,7 @@ import type { components } from '../../api/schema'
 import { MoneyDisplay, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { formatPeriodo } from '../../lib/format'
 import { criteria } from '../caso/caseDraft'
+import { regimeAmounts, regimeLabels } from '../caso/specialRegime'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { initialReport } from '../exportacion/reportData'
 import { comparisonAmounts, type InitialCalculation } from './initialCalculation'
@@ -155,29 +156,58 @@ export function HaberInicialPage({ calculation }: { calculation?: InitialCalcula
             </div>
           </section>
 
+          {result.regimen_especial && (
+            <section className="surface print-keep grid min-w-0 gap-4 p-4 sm:p-6" aria-labelledby="haber-regime-heading">
+              <h2 id="haber-regime-heading" className="surface-heading m-0">
+                Régimen especial · {regimeLabels[result.regimen_especial.regimen]}
+              </h2>
+              <dl className="m-0 grid gap-4 text-sm sm:grid-cols-2">
+                <div>
+                  <dt className="text-slate-700">Porcentaje del régimen</dt>
+                  <dd className="m-0 font-semibold tabular-amount">{result.regimen_especial.porcentaje.replace('.', ',')} %</dd>
+                </div>
+                {regimeAmounts(result.regimen_especial).map(([label, amount]) => (
+                  <div key={label}>
+                    <dt className="text-slate-700">{label}</dt>
+                    <dd className="m-0"><MoneyDisplay amount={amount} /></dd>
+                  </div>
+                ))}
+              </dl>
+              {result.regimen_especial.suplemento === '0.00' && (
+                <p className="m-0 text-sm text-slate-700">El haber general ya alcanza el importe del régimen especial.</p>
+              )}
+            </section>
+          )}
+
           <InitialComparison calculation={calculation} />
 
-          <section aria-labelledby="requisitos-heading"
+          <section aria-labelledby={result.requisitos.length > 0 ? 'requisitos-heading' : 'advertencias-haber'}
             className="surface grid min-w-0 gap-4 p-4 sm:p-6"
           >
-            <div className="flex items-center gap-3">
-              <span className="surface-icon"><ListChecks aria-hidden="true" size={19} strokeWidth={1.7} /></span>
-              <h2 id="requisitos-heading" className="surface-heading m-0">Requisitos</h2>
-            </div>
-            <ul className="m-0 grid gap-3 ps-5 text-sm">
-              {result.requisitos.map(({ requisito, cumple, detalle }, index) => (
-                <li key={index} className="text-slate-700">
-                  <span className="font-semibold text-slate-900">{requisito} · </span>
-                  <span className={cumple ? 'font-medium text-teal-900' : 'font-medium text-rose-900'}>
-                    {cumple ? 'Cumple' : 'No cumple'}
-                  </span>
-                  <p className="m-0">{detalle}</p>
-                </li>
-              ))}
-            </ul>
+            {result.requisitos.length > 0 && (
+              <>
+                <div className="flex items-center gap-3">
+                  <span className="surface-icon"><ListChecks aria-hidden="true" size={19} strokeWidth={1.7} /></span>
+                  <h2 id="requisitos-heading" className="surface-heading m-0">Requisitos</h2>
+                </div>
+                <ul className="m-0 grid gap-3 ps-5 text-sm">
+                  {result.requisitos.map(({ requisito, cumple, detalle }, index) => (
+                    <li key={index} className="text-slate-700">
+                      <span className="font-semibold text-slate-900">{requisito} · </span>
+                      <span className={cumple ? 'font-medium text-teal-900' : 'font-medium text-rose-900'}>
+                        {cumple ? 'Cumple' : 'No cumple'}
+                      </span>
+                      <p className="m-0">{detalle}</p>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
             {result.advertencias.length > 0 && (
               <div className="grid gap-2 rounded-md bg-amber-50 p-3 text-sm text-amber-950">
-                <h3 className="m-0 font-semibold">Advertencias del cálculo</h3>
+                {result.requisitos.length > 0
+                  ? <h3 className="m-0 font-semibold">Advertencias del cálculo</h3>
+                  : <h2 id="advertencias-haber" className="m-0 font-semibold">Advertencias del cálculo</h2>}
                 <ul className="m-0 grid gap-1 ps-5">
                   {result.advertencias.map((advertencia, index) => <li key={index}>{advertencia}</li>)}
                 </ul>

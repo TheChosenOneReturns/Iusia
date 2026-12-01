@@ -1,5 +1,6 @@
 import type { components } from '../../api/schema'
 import { criteria } from '../caso/caseDraft'
+import { regimeAmounts, regimeLabels } from '../caso/specialRegime'
 import { comparisonAmounts, type InitialCalculation } from '../haber-inicial/initialCalculation'
 
 type DecimalCell = { decimal: string; format: string }
@@ -67,6 +68,7 @@ function warningSheets(warnings: string[], name = 'Advertencias'): ReportSheet[]
 
 export function initialReport({ result, criterion, comparison }: InitialCalculation, mock: boolean): WorkbookReport {
   const sheets: ReportSheet[] = []
+  const special = result.regimen_especial
   if (criterion && comparison?.result) {
     const alternative = comparison.result
     sheets.push({
@@ -94,6 +96,11 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
         ['Tope aplicado', topeNames[result.tope_aplicado]],
         ['Promedio actualizado', money(result.promedio_actualizado)],
         ['Años computados', result.anios_computados.total],
+        ...(special ? [
+          ['Régimen especial', regimeLabels[special.regimen]],
+          ['Porcentaje del régimen', percentage(special.porcentaje)],
+          ...regimeAmounts(special).map(([label, amount]) => [label, money(amount)]),
+        ] : []),
       ], mock),
       {
         name: 'Componentes', headers: ['Componente', 'Importe', 'Años computados'], widths: [36, 22, 22],
@@ -103,10 +110,10 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
           ['Prestación Adicional por Permanencia (PAP)', money(result.componentes.pap), result.anios_computados.pap],
         ],
       },
-      {
+      ...(result.requisitos.length > 0 ? [{
         name: 'Requisitos', headers: ['Requisito', 'Cumple', 'Detalle'], widths: [34, 14, 75],
         rows: result.requisitos.map(({ requisito, cumple, detalle }) => [requisito, yes(cumple), detalle]),
-      },
+      }] : []),
       traceSheet(result.trazabilidad),
       ...warningSheets(result.advertencias),
       ...sheets,
