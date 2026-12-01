@@ -17,9 +17,10 @@ export type InitialCalculation = {
 }
 
 function requestInitial(body: Request) {
-  const headers = apiEnv.mode === 'mock' && body.regimen_especial
-    ? { Prefer: 'example=regimen_docente' }
-    : undefined
+  const example = body.regimen_especial ? 'regimen_docente'
+    : body.servicios.some((service) => service.regimen_diferencial) ? 'regimen_diferencial_rural'
+      : undefined
+  const headers = apiEnv.mode === 'mock' && example ? { Prefer: 'example=' + example } : undefined
   return apiClient.POST('/v1/haber-inicial', { body, headers })
 }
 

@@ -11,12 +11,15 @@ import {
   servicesSchema, type CaseDetails, type CaseRequest, type PayInput, type ServiceInput,
 } from './caseDraft'
 import { CaseInput, CaseSelect, CsvInput, secondaryButton } from './CaseFields'
+import { differentialLabels, requiresDeclaredThresholds, type DifferentialRegime } from './differentialRegime'
 import { importPayRows, importServiceRows } from './historyCsv'
 import { SpecialRegimeFields } from './SpecialRegimeFields'
 import { initialRegimeDraft, regimeLabels, regimeSchema, type RegimeDraft } from './specialRegime'
 
 const steps = ['Datos del caso', 'Servicios', 'Remuneraciones', 'Revisión']
 const sexOptions = { mujer: 'Mujer', varon: 'Varón' }
+const serviceRegimeOptions = { '': 'Servicio común', ...differentialLabels }
+const emptyThresholds = { edad: '', anios_servicios: '' }
 const careFields = {
   nacidos: 'Hijos nacidos con vida',
   adoptados: 'Hijos adoptados',
@@ -45,6 +48,8 @@ function downloadRequest(request: CaseRequest) {
 
 function CaseReview({ request }: { request: CaseRequest }) {
   const special = request.regimen_especial
+  const differential = request.servicios.find((service) => service.regimen_diferencial)?.regimen_diferencial
+  const thresholds = request.requisitos_diferenciales
   const regimeRows = special && request.regimen && [
     ['Régimen', regimeLabels[request.regimen]],
     ['Remuneración del cargo al cese', special.remuneracion_cargo && formatPesos(special.remuneracion_cargo)],
@@ -89,6 +94,18 @@ function CaseReview({ request }: { request: CaseRequest }) {
                 : 'Remuneraciones pendientes'}
           </dd>
         </div>
+        {differential && (
+          <div>
+            <dt className="text-sm text-slate-600">Régimen diferencial</dt>
+            <dd className="m-0 font-medium">{differentialLabels[differential]}</dd>
+          </div>
+        )}
+        {thresholds && (
+          <div>
+            <dt className="text-sm text-slate-600">Requisitos declarados del régimen</dt>
+            <dd className="m-0 font-medium">Edad de {thresholds.edad} años · {thresholds.anios_servicios} años con aportes</dd>
+          </div>
+        )}
       </dl>
       {regimeRows && (
         <div className="grid gap-2">
@@ -117,6 +134,7 @@ function CaseReview({ request }: { request: CaseRequest }) {
           {request.servicios.map((service, index) => (
             <li key={index}>
               {formatIsoDate(service.desde)} al {formatIsoDate(service.hasta)} · {serviceTypes[service.tipo]} · {service.con_aportes ? 'Con aportes' : 'Sin aportes'}
+              {service.regimen_diferencial && ' · ' + differentialLabels[service.regimen_diferencial]}
             </li>
           ))}
         </ul>
@@ -148,6 +166,7 @@ export function CaseWizard({ onCalculated }: {
   })
   const [regime, setRegime] = useState(initialRegimeDraft)
   const [services, setServices] = useState<Row<ServiceInput>[]>([])
+  const [thresholdsByRegime, setThresholdsByRegime] = useState<Partial<Record<DifferentialRegime, typeof emptyThresholds>>>({})
   const [payRows, setPayRows] = useState<Row<PayInput>[]>([])
   const [mode, setMode] = useState<'mensual' | 'simulacion'>('mensual')
   const [average, setAverage] = useState('')
@@ -169,7 +188,11 @@ export function CaseWizard({ onCalculated }: {
   const errorSummary = useRef<HTMLParagraphElement>(null)
   const focusOnUpdate = useRef<'step' | 'errors' | null>(null)
   const showRegime = caseDetails.prestacion === 'jubilacion_ordinaria'
-  const showCare = showRegime && regime.regimen === 'general' && caseDetails.afiliado.sexo === 'mujer'
+  const canUseDifferential = showRegime && regime.regimen === 'general'
+  const differentialRegime = services.find((service) => service.regimen_diferencial)?.regimen_diferencial
+  const thresholds = differentialRegime ? thresholdsByRegime[differentialRegime] ?? emptyThresholds : emptyThresholds
+  const showThresholds = canUseDifferential && requiresDeclaredThresholds(differentialRegime)
+  const showCare = canUseDifferential && !differentialRegime && caseDetails.afiliado.sexo === 'mujer'
 
   useLayoutEffect(() => {
     if (focusOnUpdate.current === 'step') heading.current?.focus()
@@ -226,7 +249,18 @@ export function CaseWizard({ onCalculated }: {
 
   function changeService(index: number, change: Partial<ServiceInput>) {
     setServices((rows) => rows.map((row, i) => i === index ? { ...row, ...change } : row))
-    clearErrors(...Object.keys(change).map((key) => 'servicios.' + index + '.' + key), 'servicios.' + index + '.hasta')
+    clearErrors(
+      ...Object.keys(change).map((key) => 'servicios.' + index + '.' + key), 'servicios.' + index + '.hasta',
+      ...('regimen_diferencial' in change ? ['servicios', 'requisitos_diferenciales.edad', 'requisitos_diferenciales.anios_servicios'] : []),
+    )
+  }
+
+  function changeThreshold(field: keyof typeof emptyThresholds, value: string) {
+    if (!differentialRegime) return
+    setThresholdsByRegime((current) => ({
+      ...current, [differentialRegime]: { ...(current[differentialRegime] ?? emptyThresholds), [field]: value },
+    }))
+    clearErrors('requisitos_diferenciales.' + field)
   }
 
   function changePay(index: number, change: Partial<PayInput>) {
@@ -266,9 +300,27 @@ export function CaseWizard({ onCalculated }: {
       return
     }
     if (step >= 1) {
-      const parsedServices = servicesSchema.safeParse({ servicios: services })
+      if (differentialRegime && !canUseDifferential) {
+        showErrors([{
+          code: 'custom', path: ['servicios'],
+          message: 'Los servicios diferenciales requieren jubilación ordinaria y régimen general.',
+        }])
+        return
+      }
+      const parsedServices = servicesSchema.safeParse({
+        servicios: services, requisitos_diferenciales: showThresholds ? thresholds : undefined,
+      })
       if (!parsedServices.success) {
         showErrors(parsedServices.error.issues)
+        return
+      }
+      const declaredAge = parsedServices.data.requisitos_diferenciales?.edad
+      const generalAge = details.data.afiliado.sexo === 'mujer' ? 60 : 65
+      if (declaredAge !== undefined && declaredAge > generalAge) {
+        showErrors([{
+          code: 'custom', path: ['requisitos_diferenciales', 'edad'],
+          message: `La edad declarada debe ser como máximo de ${generalAge} años para este caso.`,
+        }])
         return
       }
       if (step === 2) {
@@ -362,7 +414,7 @@ export function CaseWizard({ onCalculated }: {
       {step === 1 && (
         <>
           <CsvInput id="csv-servicios" label="Importar servicios desde CSV"
-            columns="Columnas desde, hasta, tipo y con_aportes. Marcá los aportes con sí o no."
+            columns="Columnas desde, hasta, tipo y con_aportes. Marcá los aportes con sí o no. La columna regimen_diferencial es opcional."
             onBusy={setBusy} onImport={(text) => addRows(importServiceRows(text), setServices)} />
           {services.map((service, index) => (
             <fieldset key={service.id} className={rowBox}>
@@ -374,6 +426,10 @@ export function CaseWizard({ onCalculated }: {
                   value={service.hasta} error={errors['servicios.' + index + '.hasta']} onChange={(hasta) => changeService(index, { hasta })} />
                 <CaseSelect id={'servicio-tipo-' + service.id} label="Tipo de servicio" options={serviceTypes} required
                   value={service.tipo} onChange={(tipo) => changeService(index, { tipo })} />
+                {(canUseDifferential || service.regimen_diferencial) && (
+                  <CaseSelect<DifferentialRegime | ''> id={'servicio-regimen-' + service.id} label="Régimen del servicio" options={serviceRegimeOptions}
+                    value={service.regimen_diferencial ?? ''} onChange={(value) => changeService(index, { regimen_diferencial: value || undefined })} />
+                )}
                 <label className="flex min-h-12 items-center gap-2 self-end">
                   <input name={'con-aportes-' + service.id} type="checkbox" checked={service.con_aportes}
                     className="size-5 accent-teal-900"
@@ -393,6 +449,20 @@ export function CaseWizard({ onCalculated }: {
           >
             Agregar servicio
           </button>
+          {showThresholds && differentialRegime && (
+            <fieldset className="min-w-0">
+              <legend className="mb-2 text-sm font-bold text-slate-700">Requisitos declarados · {differentialLabels[differentialRegime]}</legend>
+              <p className="mb-3 mt-0 text-sm text-slate-700">Ingresá la edad y los años de servicios que exige la norma de la actividad.</p>
+              <div className={fieldGrid}>
+                <CaseInput id="diferencial-edad" label="Edad exigida por el régimen" inputMode="numeric" required
+                  value={thresholds.edad} error={errors['requisitos_diferenciales.edad']}
+                  onChange={(value) => changeThreshold('edad', value)} />
+                <CaseInput id="diferencial-anios" label="Años de servicios exigidos" inputMode="numeric" required
+                  value={thresholds.anios_servicios} error={errors['requisitos_diferenciales.anios_servicios']}
+                  onChange={(value) => changeThreshold('anios_servicios', value)} />
+              </div>
+            </fieldset>
+          )}
         </>
       )}
 
@@ -465,6 +535,7 @@ export function CaseWizard({ onCalculated }: {
             <p className="m-0 rounded-md bg-amber-50 p-3 text-sm text-amber-950">
               El servidor de demostración devuelve un ejemplo fijo para cualquier solicitud válida. Usá datos ficticios.
               {request.regimen_especial && ' Para regímenes especiales, muestra el ejemplo docente.'}
+              {differentialRegime && ' Para regímenes diferenciales, muestra el ejemplo rural.'}
             </p>
           )}
           <div role="status" className={calculationError ? 'grid gap-2 rounded-md bg-rose-50 p-3 text-sm text-rose-900' : 'sr-only'}>

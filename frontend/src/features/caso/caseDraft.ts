@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { components } from '../../api/schema'
 import { contractDate as date, contractMoney as money, contractMonth as month } from '../../lib/contractFields'
 import type { ValidatedRegime } from './specialRegime'
+import { differentialRegimeSchema, differentialThresholdSchema, requiresDeclaredThresholds } from './differentialRegime'
 
 export type CaseRequest = components['schemas']['HaberInicialSolicitud']
 export type ServiceInput = z.input<typeof serviceSchema>
@@ -58,6 +59,7 @@ export const serviceSchema = z.object({
   hasta: date,
   tipo: serviceType,
   con_aportes: z.boolean(),
+  regimen_diferencial: differentialRegimeSchema.optional(),
 }).refine(
   ({ desde, hasta }) => desde <= hasta,
   { path: ['hasta'], message: 'El fin debe ser igual o posterior al inicio.' },
@@ -71,6 +73,17 @@ export const paySchema = z.object({
 
 export const servicesSchema = z.object({
   servicios: z.array(serviceSchema).min(1, 'Agregá al menos un período de servicios.'),
+  requisitos_diferenciales: differentialThresholdSchema.optional(),
+}).superRefine(({ servicios, requisitos_diferenciales }, context) => {
+  const regimes = new Set(servicios.flatMap((row) => row.regimen_diferencial ? [row.regimen_diferencial] : []))
+  const [selected] = regimes
+  if (regimes.size > 1) {
+    context.addIssue({ code: 'custom', path: ['servicios'], message: 'Elegí un mismo régimen para todos los servicios diferenciales.' })
+    return
+  }
+  if (requiresDeclaredThresholds(selected) !== (requisitos_diferenciales !== undefined)) {
+    context.addIssue({ code: 'custom', path: ['servicios'], message: 'Revisá los requisitos declarados para el régimen diferencial.' })
+  }
 })
 
 export const payDetailsSchema = z.discriminatedUnion('modo', [
@@ -92,12 +105,14 @@ export function prepareCase(
 ): CaseRequest {
   const { hijos, ...affiliate } = details.afiliado
   const { regimen, ...special } = specialRegime ?? { regimen: 'general' as const }
+  const differential = services.servicios.some((row) => row.regimen_diferencial)
   return {
     ...details,
-    afiliado: affiliate.sexo === 'mujer' && hijos && Object.values(hijos).some((value) => value !== undefined)
+    afiliado: !differential && affiliate.sexo === 'mujer' && hijos && Object.values(hijos).some((value) => value !== undefined)
       ? { ...affiliate, hijos }
       : affiliate,
     servicios: services.servicios,
+    ...(services.requisitos_diferenciales ? { requisitos_diferenciales: services.requisitos_diferenciales } : {}),
     ...(pay.modo === 'mensual' && pay.remuneraciones.length > 0 ? { remuneraciones: pay.remuneraciones } : {}),
     ...(pay.modo === 'simulacion' ? { promedio_actualizado: pay.promedio_actualizado } : {}),
     ...(regimen !== 'general' ? { regimen, regimen_especial: special } : {}),
