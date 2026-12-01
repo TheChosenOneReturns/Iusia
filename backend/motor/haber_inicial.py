@@ -14,6 +14,7 @@ from motor.actualizacion import (
     promedio_autonomo,
     promedio_dependencia,
 )
+from motor.regimenes_diferenciales import aplicar_regimen_diferencial, regimen_de
 from motor.regimenes_especiales import aplicar_regimen_especial
 from motor.servicios import (
     FECHA_CORTE_PC,
@@ -260,6 +261,10 @@ def calcular_haber_inicial(
         raise ErrorDeSolicitud("La solicitud no tiene servicios.")
 
     computo = computar(s.servicios)
+    regimen_diferencial = regimen_de(s.servicios)
+    diferencial = (
+        aplicar_regimen_diferencial(s, regimen_diferencial) if regimen_diferencial else None
+    )
     promedios = _promedios(s, computo, fuente or SinCoeficientesCargados())
     anios_pc, anios_pap, recortado = _aplicar_tope_de_anios(computo, promedios.por_tipo)
     total_pc, total_pap = sum(anios_pc.values()), sum(anios_pap.values())
@@ -306,7 +311,8 @@ def calcular_haber_inicial(
     haber_general = pbu + pc + pap
     if s.regimen == "general":
         especial = None
-        requisitos = _requisitos(s, computo)
+        # Con servicios diferenciales cambian los requisitos; el haber sigue las reglas generales.
+        requisitos = list(diferencial.requisitos) if diferencial else _requisitos(s, computo)
         sin_topes = haber_general
         pasos_haber = (
             Paso(
@@ -357,6 +363,7 @@ def calcular_haber_inicial(
             formula=formula_anios,
             norma="Ley 24.241 arts. 24 y 30",
         ),
+        *(diferencial.pasos if diferencial else ()),
         paso_pbu,
         Paso("Prestación Compensatoria (PC)", str(pc), "pesos", formula_pc, norma_pc),
         Paso(
@@ -388,6 +395,8 @@ def calcular_haber_inicial(
         advertencias.append(AVISO_TOPE_ANIOS)
     if especial is not None:
         advertencias.extend(especial.advertencias)
+    if diferencial is not None:
+        advertencias.extend(diferencial.advertencias)
     if not all(r.cumple for r in requisitos):
         advertencias.append(AVISO_REQUISITOS)
 
@@ -409,4 +418,5 @@ def calcular_haber_inicial(
         advertencias=tuple(advertencias),
         version_datos=version_datos or montos.periodo,
         regimen_especial=especial.resultado if especial is not None else None,
+        regimen_diferencial=diferencial.resultado if diferencial is not None else None,
     )

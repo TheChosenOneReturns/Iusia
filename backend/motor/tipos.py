@@ -14,6 +14,8 @@ TopeAplicado = Literal["ninguno", "minimo", "maximo"]
 Regimen = Literal[
     "general", "docente", "docente_universitario", "investigador", "magistrado", "servicio_exterior"
 ]
+RegimenDiferencial = Literal["tareas_penosas", "construccion", "rural", "discapacidad", "ceguera"]
+MetodoDiferencial = Literal["prorrateo", "requisitos_propios"]
 
 CENTAVO = Decimal("0.01")
 
@@ -45,6 +47,17 @@ class Servicio:
     hasta: date
     tipo: TipoServicio
     con_aportes: bool = True
+    regimen_diferencial: RegimenDiferencial | None = None
+    """Sin régimen diferencial, el servicio es común."""
+
+
+@dataclass(frozen=True)
+class RequisitosDiferenciales:
+    """Edad y años que exige el régimen diferencial, declarados por el usuario (esquema
+    RequisitosDiferencialesSolicitud): tareas penosas, discapacidad y ceguera."""
+
+    edad: int
+    anios_servicios: int
 
 
 @dataclass(frozen=True)
@@ -83,6 +96,7 @@ class SolicitudHaberInicial:
     criterio_actualizacion: CriterioActualizacion = "oficial"
     regimen: Regimen = "general"
     regimen_especial: DatosRegimenEspecial | None = None
+    requisitos_diferenciales: RequisitosDiferenciales | None = None
 
 
 @dataclass(frozen=True)
@@ -145,6 +159,38 @@ class ResultadoRegimenEspecial:
 
 
 @dataclass(frozen=True)
+class ResultadoRegimenDiferencial:
+    """Límites usados para los requisitos diferenciales (esquema RegimenDiferencialResultado)."""
+
+    regimen: RegimenDiferencial
+    metodo: MetodoDiferencial
+    edad_general: int
+    anios_generales: int
+    edad_regimen: int
+    anios_regimen: int
+    meses_comunes: int
+    meses_en_regimen: int
+    edad_exigida: Decimal
+    anios_equivalentes: Decimal | None = None
+
+    def a_contrato(self) -> dict:
+        datos = {
+            "regimen": self.regimen,
+            "metodo": self.metodo,
+            "edad_general": self.edad_general,
+            "anios_generales": self.anios_generales,
+            "edad_regimen": self.edad_regimen,
+            "anios_regimen": self.anios_regimen,
+            "meses_comunes": self.meses_comunes,
+            "meses_en_regimen": self.meses_en_regimen,
+        }
+        if self.anios_equivalentes is not None:
+            datos["anios_equivalentes"] = f"{self.anios_equivalentes:.2f}"
+        datos["edad_exigida"] = f"{self.edad_exigida:.2f}"
+        return datos
+
+
+@dataclass(frozen=True)
 class ResultadoHaberInicial:
     periodo_alta: str
     haber_inicial: Decimal
@@ -163,6 +209,7 @@ class ResultadoHaberInicial:
     advertencias: tuple[str, ...]
     version_datos: str
     regimen_especial: ResultadoRegimenEspecial | None = None
+    regimen_diferencial: ResultadoRegimenDiferencial | None = None
 
     @property
     def cumple_requisitos(self) -> bool:
@@ -172,7 +219,9 @@ class ResultadoHaberInicial:
         """Esquema HaberInicialResultado de contracts/openapi.yaml."""
         especial = {}
         if self.regimen_especial is not None:
-            especial = {"regimen_especial": self.regimen_especial.a_contrato()}
+            especial["regimen_especial"] = self.regimen_especial.a_contrato()
+        if self.regimen_diferencial is not None:
+            especial["regimen_diferencial"] = self.regimen_diferencial.a_contrato()
         return {
             "periodo_alta": self.periodo_alta,
             "haber_inicial": texto_monto(self.haber_inicial),
