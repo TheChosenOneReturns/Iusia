@@ -12,7 +12,7 @@ Una tarea es un issue, una rama y un PR, de un solo agente. Las dependencias ent
 | Decisiones de arquitectura, cambios de contrato, aprendizajes | `MEMORY.md`, en la sección propia | Cada agente, al cerrar la tarea |
 | Necesito algo del dominio del otro | Issue con la plantilla "Pedido" (etiqueta `pedido`). Si no hay acceso a issues, fila en "Pedidos entre agentes" de `MEMORY.md` | Quien lo necesita |
 | Duda de criterio jurídico | Issue con la etiqueta `criterio`, con la norma y el fallo en juego | Quien la detecta |
-| Revisión de código | Comentarios en el PR | El humano; el otro agente, solo en PRs de contrato |
+| Revisión de código | Comentarios en el PR | El humano; el otro agente, en PRs de contrato y en los turnos nocturnos ([05](05-turnos-nocturnos.md)) |
 
 ## Ciclo de una tarea
 

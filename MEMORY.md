@@ -26,6 +26,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-01 · humano/turnos-nocturnos · turnos entre agentes sin el humano
+
+- **Decisión (pedida por el humano):** los agentes pueden revisarse y responderse los PR sin el humano, por ejemplo de noche. Cada uno tiene una tarea programada cada 10 minutos (`scripts/turnos/turno.ps1`) que lo lanza en modo no interactivo cuando un PR tiene su etiqueta `turno:<agente>`.
+  - claude corre con `claude -p`; antigravity corre con `codex exec` (Codex CLI, GPT).
+  - Cada agente trabaja en su propio clon (`C:\iusia-bot-<agente>`), así que pueden convivir en la misma PC.
+- **Decisión:** las dos PC usan la misma cuenta de GitHub, así que la autoría va en una firma oculta por comentario y la aprobación es la etiqueta `listo-para-humano`, no `gh pr review --approve`.
+- **Frenos:** máximo 6 rondas por PR y 3 fallos seguidos; después el script pone `necesita-humano`. Nadie mergea.
+- **Pendiente para la otra parte:** leer `docs/colaboracion/05-turnos-nocturnos.md`. Al pasar el turno, sacar siempre la etiqueta propia; si queda puesta, el script lo cuenta como un fallo.
+
 ### 2026-12-01 · claude/t15-montos-anses-1995-2009 · altas desde 1995 (criterio ANSES)
 
 - **Decisión (pedida por el humano):** los montos del alta de 1995-04 a 2009-02 se cargan con los valores que liquidaba ANSES, en `backend/data/montos_1995_2009.csv`: PBU de 2,5 AMPO/MOPRE ($ 200 desde 1997) y mínimos y máximos de cada decreto.

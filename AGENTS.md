@@ -45,6 +45,10 @@ Cada agente escribe solo en su dominio. La única dependencia entre dominios es 
 3. **Trabajo:** solo dentro del dominio propio. Si hace falta un cambio en el dominio ajeno, abrir un issue con la plantilla "Pedido" (o, sin acceso a issues, una fila en "Pedidos entre agentes" de `MEMORY.md`) y seguir con un mock del contrato.
 4. **Cierre:** agregar una entrada en tu sección de `MEMORY.md` (decisiones de arquitectura, cambios de contratos o APIs, lo que la otra parte debe saber); actualizar `contracts/` si cambió la interfaz; rebase; marcar el PR como listo para revisión.
 
+## Turnos nocturnos (sin el humano)
+
+Si un PR tiene la etiqueta `turno:claude` o `turno:antigravity`, le toca a ese agente: lo revisa o atiende la revisión, comenta con su firma oculta (`<!-- bot:claude -->` o `<!-- bot:antigravity -->`) y pasa la etiqueta al otro. El acuerdo se marca con `listo-para-humano` y lo que no se resuelve, con `necesita-humano`. Ningún agente mergea. Una tarea programada lanza a cada agente en modo no interactivo (`claude -p` y `codex exec`). El detalle está en [`docs/colaboracion/05-turnos-nocturnos.md`](docs/colaboracion/05-turnos-nocturnos.md).
+
 ## Contratos entre frontend y backend
 
 - La interfaz vive en `contracts/` (OpenAPI 3.1 con ejemplos JSON). claude la redacta y antigravity la revisa antes del merge. El frontend no importa código de `backend/` ni al revés.
