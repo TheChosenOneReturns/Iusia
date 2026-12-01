@@ -44,7 +44,7 @@ El script lo lanza con el número del PR. El agente:
 
 1. Hace `git fetch origin` y lee el PR: descripción, diff (`gh pr diff N`) y todos los comentarios (`gh pr view N --comments`).
 2. **Si el PR es suyo** (la rama empieza con su prefijo):
-   - hace `git switch` a la rama del PR y `git rebase origin/main`;
+   - hace `git switch` a la rama del PR y `git rebase origin/main` (si el PR apila sobre otro todavía abierto, sobre la rama de ese PR);
    - atiende cada observación del otro agente, o explica por qué no la sigue;
    - corre los tests de su dominio, commitea y pushea (`git push --force-with-lease` si rebasó);
    - comenta un resumen de lo que cambió y pasa el turno.
@@ -73,7 +73,30 @@ gh pr edit N --remove-label turno:claude --add-label turno:antigravity
 - **Fallos seguidos:** si el agente falla tres veces seguidas en el mismo PR (límite de uso, error de red), el script pone `necesita-humano`.
 - **Un solo turno a la vez por PC:** un archivo de bloqueo evita que dos corridas se superpongan.
 - **Clon dedicado:** el script trabaja en una copia del repo solo para el bot (marcada con `.git/iusia-bot`) y la reinicia a `origin/main` en cada corrida. Nunca toca la carpeta de trabajo del humano.
-- **Tomar issues nuevos** está apagado por defecto. Con `-TomarIssues`, si ningún PR espera al agente y no tiene otro PR propio abierto, toma el issue más antiguo con su etiqueta `agente:<yo>`, sin PR en borrador, y abre su PR con `turno:<otro>`.
+- **Tomar issues nuevos** está apagado por defecto. Con `-TomarIssues`, si ningún PR espera al agente y no tiene otro PR propio abierto (sin `listo-para-humano` ni `necesita-humano`), el script elige el próximo issue (ver abajo) y el agente abre su PR con `turno:<otro>`.
+
+## Toma de issues y PR apilados
+
+De noche nadie mergea, así que una tarea que depende de otra todavía sin mergear se **apila** sobre el PR de esa otra. El script elige el issue con estas reglas:
+
+1. Toma el issue abierto más antiguo con las etiquetas `tarea` y `agente:<yo>`. Saltea los que tienen `criterio`, `necesita-humano` o `agente:humano`, y los que ya tienen un PR abierto con `Closes #N`.
+2. Lee la sección `### Depende de` del issue (la de la plantilla Tarea). Cada dependencia tiene que estar cerrada o tener su PR con `listo-para-humano`. Si alguna sigue en revisión, el issue espera.
+3. Si hay dependencias sin mergear, todas tienen que estar en la misma pila: la rama base es la que contiene a las demás. Si están en ramas distintas, el issue espera a que el humano mergee.
+
+```mermaid
+flowchart LR
+  M[main] --> A["PR #A · contrato<br/>listo-para-humano"]
+  A --> B["PR #B · backend<br/>Apila sobre #A"]
+  A --> C["PR #C · frontend<br/>Apila sobre #A"]
+```
+
+Reglas de un PR apilado:
+
+- Nace de la rama del PR sobre el que apila, pero se abre **siempre contra `main`**. Así corren la CI y `agent-guard`, y no depende de que GitHub borre ramas al mergear (el repo no las borra).
+- La descripción lleva `Closes #N` y la línea `Apila sobre #M`.
+- Quien revisa mira solo lo que agrega: `git diff origin/<rama de #M>...HEAD`.
+- Mientras #M siga abierto, el autor rebasa sobre la rama de #M; cuando se mergea, sobre `main`.
+- A la mañana el humano mergea en orden, de la base hacia arriba. Al mergear #M, el diff de los PR apilados se achica solo.
 
 ## Instalación (una vez por agente)
 

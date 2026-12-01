@@ -154,9 +154,10 @@ function Complete-TurnoPropio([int]$n, [string]$rama) {
 }
 
 # Publica el trabajo de Codex sobre un issue: rama, commit, push y PR con turno para el otro agente.
-function Publish-Issue {
+# La rama nace del HEAD actual: main, o la rama del PR sobre el que apila.
+function Publish-Issue($issue) {
   $rama = Read-Turno 'rama.txt'
-  if (-not $rama) { Write-Log 'Codex no tomó ningún issue.'; return }
+  if (-not $rama) { Write-Log "Codex no publicó nada para el issue #$($issue.numero)."; return }
   if ($rama -notmatch "^$Agente/[a-z0-9][a-z0-9-]*$") { Write-Log "Rama inválida en .turno/rama.txt: $rama"; return }
   try {
     Invoke-Native git @('checkout', '--quiet', '-b', $rama) | Out-Null
@@ -164,7 +165,10 @@ function Publish-Issue {
     Invoke-Native git @('push', '--quiet', '--set-upstream', 'origin', $rama) | Out-Null
     $titulo = Read-Turno 'pr-titulo.txt'
     if (-not $titulo) { $titulo = $rama }
-    $cuerpo = Write-Temporal 'pr.md' (Complete-Comentario (Read-Turno 'pr.md') '')
+    $texto = Read-Turno 'pr.md'
+    if ($texto -notmatch "(?i)\b(closes|cierra)\s+#$($issue.numero)\b") { $texto += "`n`nCloses #$($issue.numero)" }
+    if ($issue.apila) { $texto += "`n`nApila sobre #$($issue.apila): revisá solo lo que agrega sobre ``$($issue.base)``." }
+    $cuerpo = Write-Temporal 'pr.md' (Complete-Comentario $texto '')
     $url = Invoke-Native gh @('pr', 'create', '--base', 'main', '--head', $rama, '--title', $titulo,
       '--body-file', $cuerpo, '--label', "turno:$otro")
     Write-Log "PR abierto: $($url.Trim())"
@@ -182,7 +186,69 @@ Reglas que no se negocian:
 - No toques las etiquetas ronda:N; las maneja el script.
 - No hagas preguntas: no hay nadie para responder. Si necesitás una decisión del humano, decilo y usá necesita-humano.
 - Tests: backend con backend/.venv/Scripts/python -m pytest y -m ruff (desde backend/); frontend con npm test (desde frontend/).
+- Si un PR dice "Apila sobre #M", revisá y discutí solo lo que agrega sobre la rama de #M (git diff origin/<rama de #M>...HEAD).
+- Si el issue o el PR exige un criterio jurídico que el informe técnico no resuelve, no lo inventes: abrí un issue con la etiqueta criterio y usá necesita-humano.
 "@
+
+# --- Selección de issues ---------------------------------------------------------------------------
+
+function Get-PrQueCierra([int]$numero, $prsAbiertos) {
+  return $prsAbiertos | Where-Object { [string]$_.body -match "(?i)\b(closes|cierra|resuelve|fixes)\s+#$numero\b" } | Select-Object -First 1
+}
+
+function Get-Dependencias([string]$cuerpo) {
+  # Sección "### Depende de" de la plantilla Tarea, hasta el próximo encabezado.
+  if ($cuerpo -notmatch '(?s)###\s*Depende de\s*(.*?)(\n###|\z)') { return @() }
+  return @([regex]::Matches($Matches[1], '#(\d+)') | ForEach-Object { [int]$_.Groups[1].Value } | Sort-Object -Unique)
+}
+
+# Elige el issue más antiguo con agente:<yo> que se pueda empezar. Una dependencia sirve si está cerrada o si su PR
+# está listo-para-humano; en ese caso se apila sobre la rama de ese PR. Con varias sin mergear, todas tienen que
+# estar en la misma pila (la base contiene a las demás).
+function Find-Issue {
+  $issues = @(Invoke-Native gh @('issue', 'list', '--state', 'open', '--label', "agente:$Agente", '--label', 'tarea',
+      '--json', 'number,title,body,labels', '--limit', '100') | ConvertFrom-Json | ForEach-Object { $_ } |
+    Sort-Object number)
+  $prsAbiertos = @(Invoke-Native gh @('pr', 'list', '--state', 'open', '--json', 'number,headRefName,labels,body',
+      '--limit', '100') | ConvertFrom-Json | ForEach-Object { $_ })
+  foreach ($i in $issues) {
+    $etiquetas = @($i.labels | ForEach-Object { $_.name })
+    if ($etiquetas | Where-Object { $_ -in @('criterio', 'necesita-humano', 'agente:humano') }) { continue }
+    if (Get-PrQueCierra $i.number $prsAbiertos) { continue }
+    $listo = $true
+    $pilas = @()
+    foreach ($d in (Get-Dependencias ([string]$i.body))) {
+      $estadoDep = (Invoke-Native gh @('issue', 'view', "$d", '--json', 'state') | ConvertFrom-Json).state
+      if ($estadoDep -eq 'CLOSED') { continue }
+      $pr = Get-PrQueCierra $d $prsAbiertos
+      if ($pr -and (@($pr.labels | ForEach-Object { $_.name }) -contains 'listo-para-humano')) { $pilas += $pr; continue }
+      $listo = $false
+      break
+    }
+    if (-not $listo) { continue }
+    if ($pilas.Count -eq 0) { return @{ numero = $i.number; titulo = $i.title; base = 'main'; apila = $null } }
+    foreach ($candidata in $pilas) {
+      $contiene = $true
+      foreach ($otra in $pilas) {
+        & git merge-base --is-ancestor "origin/$($otra.headRefName)" "origin/$($candidata.headRefName)" 2>$null
+        if ($LASTEXITCODE -ne 0) { $contiene = $false; break }
+      }
+      if ($contiene) {
+        return @{ numero = $i.number; titulo = $i.title; base = $candidata.headRefName; apila = $candidata.number }
+      }
+    }
+  }
+  return $null
+}
+
+# Rama sobre la que se rebasa un PR propio: la del PR sobre el que apila mientras siga abierto; si no, main.
+function Get-BaseRebase([string]$cuerpoPr) {
+  if ($cuerpoPr -match '(?i)Apila sobre #(\d+)') {
+    $base = Invoke-Native gh @('pr', 'view', $Matches[1], '--json', 'state,headRefName') | ConvertFrom-Json
+    if ($base.state -eq 'OPEN') { return "origin/$($base.headRefName)" }
+  }
+  return 'origin/main'
+}
 
 function Get-PromptTurno([int]$n, [string]$rama, [int]$ronda) {
   $base = @"
@@ -196,7 +262,7 @@ $reglas
   }
   if ($rama -like "$Agente/*") {
     return $base + @"
-Este PR es tuyo. El script ya te dejó en la rama $rama, rebasada sobre origin/main.
+Este PR es tuyo. El script ya te dejó en la rama $rama, rebasada sobre su base (main, o la rama sobre la que apila).
 Tu sandbox no permite escribir en .git: no corras git commit, switch, rebase, fetch ni push, y no cambies etiquetas ni comentes con gh. El script se encarga cuando terminás. Hacé esto:
 1. Leé el PR: gh pr view $n --comments y gh pr diff $n.
 2. Atendé cada observación de $otro editando archivos de tu dominio, y corré los tests.
@@ -213,23 +279,33 @@ Revisá, comentá con gh pr comment y, al terminar, el PR no puede seguir con la
 "@
 }
 
-function Get-PromptIssue {
+function Get-PromptIssue($issue) {
+  $numero = $issue.numero
+  $pila = if ($issue.apila) {
+    "Este issue depende de trabajo que todavía no está en main: apilás sobre el PR #$($issue.apila) (rama $($issue.base)), que ya está listo-para-humano."
+  } else { 'Sus dependencias, si las tiene, ya están en main.' }
   $base = @"
 Sos el agente $Agente del repositorio Iusia y corrés sin supervisión humana (turno nocturno). Ningún PR espera tu turno.
-Tomá el issue abierto más antiguo con la etiqueta agente:$Agente que no tenga un PR abierto (revisá gh issue list y gh pr list).
-Si no hay ninguno, o si el issue necesita una decisión del humano, no hagas nada más.
+Tu tarea es el issue #${numero}: $($issue.titulo). Leelo entero con gh issue view $numero, y también AGENTS.md, MEMORY.md, docs/colaboracion/ y la sección del informe técnico que cita.
+$pila
+Si el issue necesita una decisión del humano antes de empezar, comentá en el issue qué falta, con tu firma, y no hagas nada más.
 $reglas
 "@
   if (-not $delegado) {
-    return $base + "Seguí el ciclo de AGENTS.md: rama $Agente/<tema> desde origin/main, trabajo solo en tu dominio, tests en verde, entrada en tu sección de MEMORY.md, y PR listo para revisión con Closes #N y la etiqueta turno:$otro.`n"
+    $rama = if ($issue.apila) { "origin/$($issue.base)" } else { 'origin/main' }
+    $apilado = if ($issue.apila) { " y la línea `"Apila sobre #$($issue.apila)`"" } else { '' }
+    return $base + @"
+Seguí el ciclo de AGENTS.md: rama $Agente/<tema> creada desde $rama, trabajo solo en tu dominio, tests en verde, entrada en tu sección de MEMORY.md.
+Al final abrí el PR contra main (nunca contra otra rama), listo para revisión, con Closes #$numero$apilado en la descripción y la etiqueta turno:$otro.
+"@
   }
   return $base + @"
-Tu sandbox no permite escribir en .git: no corras git commit, switch, fetch ni push, y no abras el PR con gh. El script se encarga. Estás en main actualizado. Hacé esto:
+Tu sandbox no permite escribir en .git: no corras git commit, switch, fetch ni push, y no abras el PR con gh. El script se encarga. Ya estás parado en la base correcta ($($issue.base)). Hacé esto:
 1. Hacé el trabajo del issue solo en tu dominio, con su entrada en tu sección de MEMORY.md, y corré los tests.
 2. Escribí en .turno/rama.txt el nombre de la rama: $Agente/<tema>, en minúsculas y con guiones.
 3. Escribí el mensaje de commit en .turno/commit.txt (formato tipo(ámbito): descripción, en español).
-4. Escribí el título del PR en .turno/pr-titulo.txt y la descripción en .turno/pr.md, con Closes #N.
-El script commitea, pushea y abre el PR con la etiqueta turno:$otro.
+4. Escribí el título del PR en .turno/pr-titulo.txt y la descripción en .turno/pr.md. El script agrega Closes #$numero y, si corresponde, la línea de apilado.
+El script commitea, pushea y abre el PR contra main con la etiqueta turno:$otro.
 "@
 }
 
@@ -257,7 +333,7 @@ try {
   Reset-Clon
 
   $prs = @(Invoke-Native gh @('pr', 'list', '--state', 'open', '--label', "turno:$Agente",
-      '--json', 'number,headRefName,labels', '--limit', '50') | ConvertFrom-Json | ForEach-Object { $_ })
+      '--json', 'number,headRefName,labels,body', '--limit', '50') | ConvertFrom-Json | ForEach-Object { $_ })
   Write-Log "Corrida: $($prs.Count) PR con turno:$Agente."
 
   foreach ($pr in $prs) {
@@ -279,9 +355,10 @@ try {
       Initialize-Turno
       if ($propio) {
         Invoke-Native git @('checkout', '--quiet', '-B', $rama, "origin/$rama") | Out-Null
-        try { Invoke-Native git @('rebase', '--quiet', 'origin/main') | Out-Null } catch {
+        $baseRebase = Get-BaseRebase ([string]$pr.body)
+        try { Invoke-Native git @('rebase', '--quiet', $baseRebase) | Out-Null } catch {
           & git rebase --abort 2>$null
-          Set-Escalado $n "la rama $rama no rebasa limpio sobre main"
+          Set-Escalado $n "la rama $rama no rebasa limpio sobre $baseRebase"
           continue
         }
       } else {
@@ -319,12 +396,21 @@ try {
         -not (@($_.labels | ForEach-Object { $_.name }) | Where-Object { $_ -in @('listo-para-humano', 'necesita-humano') })
       })
     if ($mios.Count -eq 0) {
-      Write-Log 'Sin PR pendientes: busca un issue para tomar.'
       Reset-Clon
-      if ($delegado) { Initialize-Turno }
-      $codigo = Invoke-Agente (Get-PromptIssue)
-      if ($delegado -and -not $Simular) { Publish-Issue }
-      Write-Log "Toma de issue terminada (código $codigo)."
+      $issue = Find-Issue
+      if (-not $issue) {
+        Write-Log 'Sin PR pendientes y ningún issue disponible (todos tomados o con dependencias en curso).'
+      } else {
+        $pila = if ($issue.apila) { ", apila sobre #$($issue.apila) ($($issue.base))" } else { '' }
+        Write-Log "Toma el issue #$($issue.numero): $($issue.titulo)$pila."
+        if ($delegado) {
+          Initialize-Turno
+          if ($issue.apila) { Invoke-Native git @('checkout', '--quiet', '--detach', "origin/$($issue.base)") | Out-Null }
+        }
+        $codigo = Invoke-Agente (Get-PromptIssue $issue)
+        if ($delegado -and -not $Simular) { Publish-Issue $issue }
+        Write-Log "Issue #$($issue.numero) terminado (código $codigo)."
+      }
     }
   }
 } catch {
