@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from motor import Afiliado, Hijos, Remuneracion, Servicio, SolicitudHaberInicial
 from motor.liquidacion import SolicitudLiquidacion
 from motor.movilidad import Tramo
+from motor.retiro_invalidez import SolicitudRetiroInvalidez
 
 Monto = Annotated[str, Field(pattern=r"^-?\d+\.\d{2}$")]
 Periodo = Annotated[str, Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
@@ -87,7 +88,7 @@ Porcentaje = Annotated[str, Field(pattern=r"^-?\d+(\.\d+)?$")]
 
 
 class RetiroInvalidezEntrada(_Estricto):
-    """Retiro por invalidez (Ley 24.241 arts. 48, 49 y 97). El cálculo llega con T-17 (#66)."""
+    """Retiro por invalidez (Ley 24.241 arts. 48, 49 y 97)."""
 
     periodo_alta: Periodo
     fecha_invalidez: date
@@ -97,6 +98,22 @@ class RetiroInvalidezEntrada(_Estricto):
     afiliado: AfiliadoEntrada
     remuneraciones: list[RemuneracionEntrada] = []
     ingreso_base: Monto | None = None
+
+    def al_motor(self) -> SolicitudRetiroInvalidez:
+        return SolicitudRetiroInvalidez(
+            periodo_alta=self.periodo_alta,
+            fecha_invalidez=self.fecha_invalidez,
+            condicion_aportante=self.condicion_aportante,
+            porcentaje_incapacidad=Decimal(self.porcentaje_incapacidad),
+            afiliado=Afiliado(
+                sexo=self.afiliado.sexo, fecha_nacimiento=self.afiliado.fecha_nacimiento
+            ),
+            remuneraciones=tuple(
+                Remuneracion(r.periodo, Decimal(r.monto), r.tipo) for r in self.remuneraciones
+            ),
+            ingreso_base=Decimal(self.ingreso_base) if self.ingreso_base else None,
+            criterio_actualizacion=self.criterio_actualizacion,
+        )
 
 
 class TramoEntrada(_Estricto):

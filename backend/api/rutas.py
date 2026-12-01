@@ -14,6 +14,7 @@ from api.solicitudes import (
 from motor import DatosFaltantes, ErrorDeSolicitud, calcular_haber_inicial
 from motor.liquidacion import liquidar_sentencia
 from motor.movilidad import calcular_movilidad
+from motor.retiro_invalidez import calcular_retiro_invalidez
 from tablas import MontosMensuales, TablaMontos
 from tablas.montos_historicos import montos_del_mes
 from tablas.periodos import sumar_meses
@@ -110,13 +111,20 @@ def calcular_haber(request: Request, solicitud: HaberInicialEntrada):
 
 
 @rutas.post("/retiro-invalidez", tags=["calculos"], operation_id="calcularRetiroInvalidez")
-def calcular_retiro_invalidez(solicitud: RetiroInvalidezEntrada):
-    # Valida la solicitud según el contrato; el cálculo del ingreso base llega con T-17 (#66).
-    if solicitud.ingreso_base is None and not solicitud.remuneraciones:
-        raise ErrorDeSolicitud("Falta ingreso_base o remuneraciones.")
-    if not Decimal(0) <= Decimal(solicitud.porcentaje_incapacidad) <= Decimal(100):
-        raise ErrorDeSolicitud("porcentaje_incapacidad tiene que estar entre 0 y 100.")
-    raise DatosFaltantes("El cálculo del retiro por invalidez todavía no está implementado.")
+def calcular_retiro(request: Request, solicitud: RetiroInvalidezEntrada):
+    tabla = _tabla(request)
+    resultado = calcular_retiro_invalidez(
+        solicitud.al_motor(),
+        montos_del_mes(
+            solicitud.periodo_alta,
+            tabla,
+            request.app.state.montos_historicos,
+            request.app.state.montos_anteriores,
+        ),
+        fuente=request.app.state.fuente_actualizacion,
+        version_datos=tabla.ultimo_periodo,
+    )
+    return resultado.a_contrato()
 
 
 @rutas.post("/movilidad", tags=["calculos"], operation_id="calcularMovilidad")
