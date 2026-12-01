@@ -7,6 +7,9 @@
   (Res. SSS 3/2021).
 - bases_imponibles.csv: bases imponibles mínima y máxima (Ley 24.241 art. 9) de cada resolución,
   de marzo 2009 a junio 2024. Desde julio 2024 están en montos_mensuales.csv.
+- isbic.csv: Índice de Salarios Básicos de la Industria y la Construcción, personal no calificado
+  (Secretaría de Seguridad Social), de 1988 a 2016. Es el índice del criterio judicial de Elliff y
+  Blanco para las remuneraciones hasta febrero 2009.
 """
 
 import csv
@@ -22,6 +25,11 @@ from tablas.periodos import es_periodo
 CARPETA_DATOS = Path(__file__).resolve().parents[1] / "data"
 ARCHIVO_INDICE = "indice_remuneraciones.csv"
 ARCHIVO_BASES = "bases_imponibles.csv"
+ARCHIVO_ISBIC = "isbic.csv"
+FIN_TRAMO_ISBIC = "2009-02"
+"""Último mes que el criterio judicial actualiza con el ISBIC (Elliff, Blanco)."""
+FUENTE_ISBIC = "Secretaría de Seguridad Social, ISBIC personal no calificado (septiembre 2016)"
+FUENTE_URL_ISBIC = "https://www.argentina.gob.ar/sites/default/files/indice_isbic.pdf"
 
 DISPOSICION_INDICE = "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH)"
 ANEXO_INDICE = "IF-2026-73017425-APN-DNPSS#MCH"
@@ -84,6 +92,48 @@ class TablaBasesImponibles:
                 f"falta {periodo}."
             )
         return anteriores[-1]
+
+
+@dataclass(frozen=True)
+class Isbic:
+    valores: dict[str, Decimal] = field(repr=False)
+    provisorios: frozenset[str] = frozenset()
+    """Meses con datos provisorios (desde septiembre 2015)."""
+
+    @property
+    def primer_periodo(self) -> str:
+        return next(iter(self.valores))
+
+    def valor(self, periodo: str) -> Decimal:
+        if periodo not in self.valores:
+            raise SinDatos(
+                f"El ISBIC está cargado de {self.primer_periodo} a {next(reversed(self.valores))}; "
+                f"falta {periodo}."
+            )
+        return self.valores[periodo]
+
+
+def cargar_isbic(carpeta: Path = CARPETA_DATOS) -> Isbic:
+    valores: dict[str, Decimal] = {}
+    provisorios = set()
+    with open(carpeta / ARCHIVO_ISBIC, encoding="utf-8", newline="") as archivo:
+        lector = csv.DictReader(archivo)
+        if tuple(lector.fieldnames or ()) != ("periodo", "indice", "provisorio"):
+            raise ErrorDeTabla(
+                f"{ARCHIVO_ISBIC}: las columnas deben ser periodo, indice, provisorio."
+            )
+        for linea, fila in enumerate(lector, start=2):
+            if not es_periodo(fila["periodo"]) or not PATRON_INDICE.match(fila["indice"]):
+                raise ErrorDeTabla(f"{ARCHIVO_ISBIC}, línea {linea}: período o índice inválido.")
+            if fila["provisorio"] not in ("si", "no"):
+                raise ErrorDeTabla(f"{ARCHIVO_ISBIC}, línea {linea}: provisorio debe ser si o no.")
+            valores[fila["periodo"]] = Decimal(fila["indice"])
+            if fila["provisorio"] == "si":
+                provisorios.add(fila["periodo"])
+    periodos = list(valores)
+    if not periodos or periodos != sorted(set(periodos)):
+        raise ErrorDeTabla(f"{ARCHIVO_ISBIC}: períodos ordenados y sin repetir.")
+    return Isbic(valores, frozenset(provisorios))
 
 
 def cargar_indice_remuneraciones(carpeta: Path = CARPETA_DATOS) -> IndiceRemuneraciones:

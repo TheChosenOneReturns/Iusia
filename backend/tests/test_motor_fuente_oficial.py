@@ -16,7 +16,11 @@ from motor import (
 from motor.actualizacion import FuenteOficial, promedio_dependencia
 from tablas import cargar_montos
 from tablas.periodos import sumar_meses
-from tablas.remuneraciones import cargar_bases_imponibles, cargar_indice_remuneraciones
+from tablas.remuneraciones import (
+    cargar_bases_imponibles,
+    cargar_indice_remuneraciones,
+    cargar_isbic,
+)
 
 CESE = date(2026, 10, 31)
 
@@ -28,7 +32,14 @@ def montos():
 
 @pytest.fixture(scope="module")
 def fuente(montos):
-    return FuenteOficial(cargar_indice_remuneraciones(), cargar_bases_imponibles(), montos)
+    return FuenteOficial(
+        cargar_indice_remuneraciones(), cargar_bases_imponibles(), montos, cargar_isbic()
+    )
+
+
+@pytest.fixture(scope="module")
+def isbic():
+    return cargar_isbic()
 
 
 def historia(desde: str, meses: int, monto: str) -> tuple[Remuneracion, ...]:
@@ -54,8 +65,49 @@ def test_criterio_isbic_solo_cambia_los_meses_hasta_febrero_2009(fuente):
     assert fuente.coeficiente("2015-01", CESE, "judicial_isbic") == fuente.coeficiente(
         "2015-01", CESE, "oficial"
     )
+    # En 02/2009 el tramo ISBIC vale 1 y los dos criterios coinciden; antes, no.
+    assert fuente.coeficiente("2009-02", CESE, "judicial_isbic") == fuente.coeficiente(
+        "2009-02", CESE, "oficial"
+    )
+    assert fuente.coeficiente("2005-01", CESE, "judicial_isbic") != fuente.coeficiente(
+        "2005-01", CESE, "oficial"
+    )
+
+
+def test_isbic_con_cese_posterior_empalma_el_indice_oficial_desde_febrero_2009(fuente, isbic):
+    """Informe técnico: C = ISBIC(02/2009) / ISBIC(m) × índice(cese) / índice(02/2009)."""
+    indice = fuente.indice
+    esperado = (
+        isbic.valor("2009-02")
+        / isbic.valor("2005-01")
+        * indice.valor("2026-11")
+        / indice.valor("2009-02")
+    )
+
+    assert fuente.coeficiente("2005-01", CESE, "judicial_isbic") == esperado
+
+
+def test_isbic_con_cese_anterior_a_2009_llega_hasta_el_mes_de_cese(fuente, isbic):
+    # El tramo ISBIC no necesita el índice oficial del cese, que no cubre ceses de 2006.
+    cese = date(2006, 6, 30)
+
+    coeficiente = fuente.coeficiente("2000-01", cese, "judicial_isbic")
+
+    assert coeficiente == isbic.valor("2006-06") / isbic.valor("2000-01")
+    with pytest.raises(DatosFaltantes, match="28/02/2021"):
+        fuente.coeficiente("2000-01", cese, "oficial")
+
+
+def test_isbic_anterior_a_1988(fuente):
+    with pytest.raises(DatosFaltantes, match="1988-01"):
+        fuente.coeficiente("1987-12", CESE, "judicial_isbic")
+
+
+def test_sin_isbic_cargado_el_criterio_judicial_falta(montos):
+    sin_isbic = FuenteOficial(cargar_indice_remuneraciones(), cargar_bases_imponibles(), montos)
+
     with pytest.raises(DatosFaltantes, match="ISBIC"):
-        fuente.coeficiente("2009-02", CESE, "judicial_isbic")
+        sin_isbic.coeficiente("2009-02", CESE, "judicial_isbic")
 
 
 def test_base_imponible_maxima_de_cada_tramo(fuente, montos):

@@ -12,8 +12,11 @@ from tablas.periodos import sumar_meses
 from tablas.remuneraciones import (
     ANEXO_INDICE,
     DISPOSICION_INDICE,
+    FIN_TRAMO_ISBIC,
+    FUENTE_ISBIC,
     FUENTE_URL_INDICE,
     IndiceRemuneraciones,
+    Isbic,
     TablaBasesImponibles,
     periodo_de_cese,
 )
@@ -58,8 +61,7 @@ class SinCoeficientesCargados:
 
 CESES_DESDE = date(2021, 2, 28)
 """Primer cese con el índice combinado de la Ley 27.609 (Res. SSS 3/2021)."""
-FIN_ISBIC = "2009-02"
-"""Último mes que el criterio judicial actualiza con el ISBIC (Elliff, Blanco)."""
+FIN_ISBIC = FIN_TRAMO_ISBIC
 INICIO_MONTOS_MENSUALES = "2024-07"
 
 
@@ -69,6 +71,12 @@ class FuenteOficial:
     El coeficiente de cada mes es el índice del mes que sigue al cese dividido por el índice del
     mes devengado (Res. SSS 3/2021). La serie de la Disposición SSSS 10/2026 repite sin cambios
     los valores anteriores, así que sirve para todos los ceses desde el 28/02/2021.
+
+    Con el criterio judicial (Elliff, Blanco), las remuneraciones hasta febrero 2009 se actualizan
+    con el ISBIC hasta el mes de cese o hasta febrero 2009, lo que ocurra antes. Si el cese es
+    posterior, desde febrero 2009 se encadena el índice oficial:
+
+        C_m = ISBIC(02/2009) / ISBIC(m) × índice(cese) / índice(02/2009)
     """
 
     def __init__(
@@ -76,10 +84,12 @@ class FuenteOficial:
         indice: IndiceRemuneraciones,
         bases: TablaBasesImponibles,
         montos: TablaMontos,
+        isbic: Isbic | None = None,
     ):
         self.indice = indice
         self.bases = bases
         self.montos = montos
+        self.isbic = isbic
         self.fuente = f"{DISPOSICION_INDICE}, anexo {ANEXO_INDICE}"
         self.fuente_url = FUENTE_URL_INDICE
 
@@ -103,15 +113,25 @@ class FuenteOficial:
         self, periodo: str, fecha_cese: date, criterio: CriterioActualizacion
     ) -> Decimal:
         if criterio == "judicial_isbic" and periodo <= FIN_ISBIC:
-            raise DatosFaltantes(
-                f"El criterio judicial actualiza con el ISBIC las remuneraciones hasta {FIN_ISBIC} "
-                f"y {periodo} cae en ese tramo, pero el ISBIC todavía no está cargado."
-            )
+            return self._coeficiente_isbic(periodo, fecha_cese)
         _, indice_cese = self._indice_del_cese(fecha_cese)
         try:
             return indice_cese / self.indice.valor(periodo)
         except SinDatos as falta:
             raise DatosFaltantes(str(falta)) from None
+
+    def _coeficiente_isbic(self, periodo: str, fecha_cese: date) -> Decimal:
+        if self.isbic is None:
+            raise DatosFaltantes("El criterio judicial necesita el ISBIC, que no está cargado.")
+        mes_cese = f"{fecha_cese:%Y-%m}"
+        try:
+            tramo = self.isbic.valor(min(mes_cese, FIN_ISBIC)) / self.isbic.valor(periodo)
+        except SinDatos as falta:
+            raise DatosFaltantes(str(falta)) from None
+        if mes_cese <= FIN_ISBIC:
+            return tramo
+        _, indice_cese = self._indice_del_cese(fecha_cese)
+        return tramo * indice_cese / self.indice.valor(FIN_ISBIC)
 
     def base_imponible_maxima(self, periodo: str) -> Decimal:
         try:
@@ -128,7 +148,10 @@ class FuenteOficial:
             "índice del mes devengado"
         )
         if criterio == "judicial_isbic":
-            texto += f"; el ISBIC judicial solo cambia los meses hasta {FIN_ISBIC}"
+            texto += (
+                f"; hasta {FIN_ISBIC}: ISBIC(02/2009) / ISBIC del mes × índice de {periodo} / "
+                f"índice de 02/2009 ({FUENTE_ISBIC})"
+            )
         return texto
 
 

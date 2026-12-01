@@ -26,6 +26,14 @@ Reglas:
 
 ## Claude
 
+### 2026-12-01 · claude/t10-isbic · ISBIC para el criterio judicial
+
+- **Decisión:** el ISBIC de personal no calificado se carga en `backend/data/isbic.csv`, de 1988-01 a 2016-09, desde la serie oficial de la Secretaría de Seguridad Social. Es la columna que usaron las resoluciones ANSES 63/94 y 140/95.
+- **Decisión:** con `criterio_actualizacion: judicial_isbic`, los meses hasta 02/2009 se actualizan con el ISBIC hasta el mes de cese, o hasta 02/2009 si el cese es posterior. En ese caso se encadena el índice oficial desde 02/2009 (fórmula del informe técnico).
+- **Alcance real:** con la cobertura actual (ceses desde 28/02/2021) el ISBIC no cambia ningún resultado, porque los 120 meses empiezan en 2011. Para que sirva en casos *Elliff*/*Blanco* faltan los montos del alta anteriores a 2024-07, las bases imponibles anteriores a 2009 y los índices de ceses 2009-2021.
+- **Contratos:** sin cambios.
+- **Pendiente para la otra parte:** nada.
+
 ### 2026-12-01 · claude/t09-coeficientes-remuneraciones · haber inicial con historia laboral
 
 - **Decisión:** el modo mensual de `POST /v1/haber-inicial` usa el índice combinado de la SSSS: el anexo de la Disposición 10/2026, ratificado por la Res. ANSES 304/2026. Queda en `backend/data/indice_remuneraciones.csv`, con valores anuales desde 1950 y mensuales desde 1970 hasta 2026-11.
