@@ -216,6 +216,11 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-01 · antigravity/comparar-criterios-haber · F3 (#55)
+
+- **Decisión**. La revisión del caso ofrece comparar ambos criterios al cargar remuneraciones de dependencia contra FastAPI. Se envía la misma solicitud con cada criterio. Si falla uno, el informe conserva el disponible e indica el motivo. Si difiere la versión de datos, muestra el resultado del criterio elegido.
+- **Verificación**. El caso de prueba de Claude con cese en agosto de 2015 y 120 remuneraciones de $ 2.000 devuelve $ 7.106,29 con coeficientes oficiales y $ 7.854,64 con ISBIC. El informe conserva la trazabilidad individual de cada criterio.
+
 ### 2026-12-01 · antigravity/f6-exportacion · F6
 
 - **Decisión**. Haber inicial, movilidad y liquidación generan planillas XLSX a partir de las respuestas del motor. Para conservar la precisión, los decimales que exceden la capacidad numérica de Excel se guardan como texto.

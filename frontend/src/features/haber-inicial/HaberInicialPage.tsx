@@ -5,8 +5,10 @@ import { apiEnv } from '../../api/client'
 import type { components } from '../../api/schema'
 import { MoneyDisplay, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { formatPeriodo } from '../../lib/format'
+import { criteria } from '../caso/caseDraft'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { initialReport } from '../exportacion/reportData'
+import { comparisonAmounts, type InitialCalculation } from './initialCalculation'
 
 type HaberInicialResultado = components['schemas']['HaberInicialResultado']
 
@@ -52,7 +54,52 @@ function HaberBreakdown({ result }: { result: HaberInicialResultado }) {
   )
 }
 
-export function HaberInicialPage({ result }: { result?: HaberInicialResultado }) {
+function InitialComparison({ calculation }: { calculation: InitialCalculation }) {
+  const { result, criterion, comparison } = calculation
+  if (!criterion || !comparison?.result) return null
+  const alternate = comparison.result
+
+  return (
+    <section className="surface grid min-w-0 gap-4 p-4 sm:p-6" aria-labelledby="comparacion-haber">
+      <h2 id="comparacion-haber" className="surface-heading m-0">Comparación de criterios</h2>
+      <div role="region" aria-labelledby="comparacion-haber-tabla" tabIndex={0}
+        className="print-scroll min-w-0 overflow-auto"
+      >
+        <table className="w-full min-w-[20rem] border-collapse text-sm">
+          <caption id="comparacion-haber-tabla" className="pb-3 text-start text-slate-700">
+            Importes para la misma historia laboral
+          </caption>
+          <thead className="border-b border-slate-300 text-slate-700">
+            <tr>
+              <th scope="col" className="p-2 text-start">Concepto</th>
+              <th scope="col" className="p-2 text-end">{criteria[criterion]}</th>
+              <th scope="col" className="p-2 text-end">{criteria[comparison.criterion]}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-200">
+            {comparisonAmounts(result, alternate).map(([label, primary, alternative]) => (
+              <tr key={label} className={label === 'Haber inicial bruto' ? 'bg-teal-50 font-semibold' : undefined}>
+                <th scope="row" className="p-2 text-start">{label}</th>
+                <td className="p-2 text-end whitespace-nowrap"><MoneyDisplay amount={primary} /></td>
+                <td className="p-2 text-end whitespace-nowrap"><MoneyDisplay amount={alternative} /></td>
+              </tr>
+            ))}
+            <tr>
+              <th scope="row" className="p-2 text-start">Tope aplicado</th>
+              <td className="p-2 text-end">{topeAplicado[result.tope_aplicado]}</td>
+              <td className="p-2 text-end">{topeAplicado[alternate.tope_aplicado]}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}
+
+export function HaberInicialPage({ calculation }: { calculation?: InitialCalculation }) {
+  const result = calculation?.result
+  const criterion = calculation?.criterion
+  const comparison = calculation?.comparison
   const heading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
@@ -63,6 +110,7 @@ export function HaberInicialPage({ result }: { result?: HaberInicialResultado })
     <div className="report-print grid min-w-0 gap-6">
       <div className="grid gap-2">
         <h1 id="main-heading" ref={heading} tabIndex={-1}
+          aria-describedby={comparison?.error ? 'comparison-error' : undefined}
           className="display-heading scroll-mt-5"
         >
           Resultado y trazabilidad del haber inicial
@@ -72,12 +120,17 @@ export function HaberInicialPage({ result }: { result?: HaberInicialResultado })
         </Link>
       </div>
 
-      {result ? (
+      {calculation && result ? (
         <>
-          <ExportToolbar buildReport={() => initialReport(result, apiEnv.mode === 'mock')} />
+          <ExportToolbar buildReport={() => initialReport(calculation, apiEnv.mode === 'mock')} />
           {apiEnv.mode === 'mock' && (
             <p className="m-0 rounded-md bg-amber-50 p-3 text-sm text-amber-950">
               Resultado de demostración. Los importes corresponden al ejemplo fijo del contrato.
+            </p>
+          )}
+          {comparison?.error && (
+            <p id="comparison-error" className="m-0 rounded-md bg-amber-50 p-3 text-sm text-amber-950">
+              Comparación incompleta · {criteria[comparison.criterion]}. {comparison.error}
             </p>
           )}
           <section aria-labelledby="haber-total-heading"
@@ -91,6 +144,7 @@ export function HaberInicialPage({ result }: { result?: HaberInicialResultado })
               <p className="m-0 text-sm">
                 Alta en <time dateTime={result.periodo_alta}>{formatPeriodo(result.periodo_alta)}</time> · Datos de{' '}
                 <time dateTime={result.version_datos}>{formatPeriodo(result.version_datos)}</time>
+                {criterion && apiEnv.mode === 'backend' && ' · ' + criteria[criterion]}
               </p>
               <p className="m-0 justify-self-start rounded-md border border-white/35 px-2 py-1 text-xs font-semibold">
                 {topeAplicado[result.tope_aplicado]}
@@ -100,6 +154,8 @@ export function HaberInicialPage({ result }: { result?: HaberInicialResultado })
               <HaberBreakdown result={result} />
             </div>
           </section>
+
+          <InitialComparison calculation={calculation} />
 
           <section aria-labelledby="requisitos-heading"
             className="surface grid min-w-0 gap-4 p-4 sm:p-6"
@@ -136,6 +192,19 @@ export function HaberInicialPage({ result }: { result?: HaberInicialResultado })
             </div>
             <StepTraceList steps={result.trazabilidad} />
           </section>
+          {comparison?.result && (
+            <section aria-labelledby="comparison-trace-heading" className="grid min-w-0 gap-3">
+              <h2 id="comparison-trace-heading" className="surface-heading m-0">
+                Trazabilidad · {criteria[comparison.criterion]}
+              </h2>
+              {comparison.result.advertencias.length > 0 && (
+                <ul className="m-0 grid gap-1 rounded-md bg-amber-50 p-3 ps-8 text-sm text-amber-950">
+                  {comparison.result.advertencias.map((warning, index) => <li key={index}>{warning}</li>)}
+                </ul>
+              )}
+              <StepTraceList steps={comparison.result.trazabilidad} />
+            </section>
+          )}
         </>
       ) : (
         <p className="surface m-0 p-5 text-slate-700">Completá la carga del caso y calculá el haber para ver el resultado.</p>

@@ -3,9 +3,9 @@ import { ArrowLeft, ArrowRight, Check, Download } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import type { ZodIssue } from 'zod'
-import { apiClient, apiEnv } from '../../api/client'
-import type { components } from '../../api/schema'
+import { apiEnv } from '../../api/client'
 import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
+import { calculateInitial, type InitialCalculation } from '../haber-inicial/initialCalculation'
 import {
   benefits, criteria, detailsSchema, payDetailsSchema, prepareCase, serviceTypes,
   servicesSchema, type CaseDetails, type CaseRequest, type PayInput, type ServiceInput,
@@ -114,7 +114,7 @@ function CaseReview({ request }: { request: CaseRequest }) {
 }
 
 export function CaseWizard({ onCalculated }: {
-  onCalculated: (result: components['schemas']['HaberInicialResultado']) => void
+  onCalculated: (calculation: InitialCalculation) => void
 }) {
   const navigate = useNavigate()
   const [step, setStep] = useState(0)
@@ -129,12 +129,14 @@ export function CaseWizard({ onCalculated }: {
   const [busy, setBusy] = useState(false)
   const [errors, setErrors] = useState<Errors>({})
   const [request, setRequest] = useState<CaseRequest>()
+  const [compare, setCompare] = useState(false)
   const calculation = useMutation({
-    mutationFn: (body: CaseRequest) => apiClient.POST('/v1/haber-inicial', { body }),
+    mutationFn: ({ body, compare }: { body: CaseRequest; compare: boolean }) => calculateInitial(body, compare),
     gcTime: 0,
   })
+  const canCompare = apiEnv.mode === 'backend' && request?.remuneraciones?.some((pay) => pay.tipo !== 'autonomo')
   const apiError = calculation.data?.error
-  const calculationError = apiError?.mensaje ?? (calculation.isError || (calculation.isSuccess && !calculation.data.data)
+  const calculationError = apiError?.mensaje ?? (calculation.isError || (calculation.isSuccess && !calculation.data.calculation)
     ? 'No pudimos obtener el resultado. Verificá la conexión al motor y volvé a calcular.'
     : undefined)
   const nextId = useRef(0)
@@ -201,10 +203,10 @@ export function CaseWizard({ onCalculated }: {
     if (busy || calculation.isPending) return
     if (step === 3) {
       if (request) {
-        calculation.mutate(request, {
-          onSuccess: ({ data }) => {
-            if (data) {
-              onCalculated(data)
+        calculation.mutate({ body: request, compare: !!canCompare && compare }, {
+          onSuccess: ({ calculation }) => {
+            if (calculation) {
+              onCalculated(calculation)
               void navigate('/haber-inicial')
             }
           },
@@ -411,6 +413,13 @@ export function CaseWizard({ onCalculated }: {
       {step === 3 && request && (
         <>
           <CaseReview request={request} />
+          {canCompare && (
+            <label className="flex min-h-12 items-center gap-3 rounded-md border border-slate-200 p-3 text-sm font-medium">
+              <input type="checkbox" checked={compare} disabled={calculation.isPending}
+                className="size-5 shrink-0 accent-teal-900" onChange={(event) => setCompare(event.target.checked)} />
+              Comparar criterio oficial y judicial ISBIC con esta historia laboral
+            </label>
+          )}
           {apiEnv.mode === 'mock' && (
             <p className="m-0 rounded-md bg-amber-50 p-3 text-sm text-amber-950">
               El servidor de demostración devuelve un ejemplo fijo para cualquier solicitud válida. Usá datos ficticios.

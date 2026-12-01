@@ -1,9 +1,10 @@
 import type { components } from '../../api/schema'
+import { criteria } from '../caso/caseDraft'
+import { comparisonAmounts, type InitialCalculation } from '../haber-inicial/initialCalculation'
 
 type DecimalCell = { decimal: string; format: string }
 type Cell = string | number | DecimalCell
 type Trace = components['schemas']['Paso']
-type InitialResult = components['schemas']['HaberInicialResultado']
 type MovementResult = components['schemas']['MovilidadResultado']
 type LiquidationResult = components['schemas']['LiquidacionResultado']
 
@@ -27,6 +28,7 @@ const decimalCell = (decimal: string): DecimalCell => ({
 })
 
 const yes = (condition: boolean) => condition ? 'Sí' : 'No'
+const topeNames = { ninguno: 'Ninguno', minimo: 'Mínimo', maximo: 'Máximo' }
 
 function summary(title: string, version: string, rows: Cell[][], mock: boolean): ReportSheet {
   return {
@@ -40,9 +42,9 @@ function summary(title: string, version: string, rows: Cell[][], mock: boolean):
   }
 }
 
-function traceSheet(steps: Trace[]): ReportSheet {
+function traceSheet(steps: Trace[], name = 'Trazabilidad'): ReportSheet {
   return {
-    name: 'Trazabilidad',
+    name,
     headers: ['Paso', 'Valor', 'Unidad', 'Fórmula', 'Norma', 'Fuente', 'URL de la fuente'],
     widths: [36, 22, 16, 62, 52, 35, 62],
     rows: steps.map((step) => [
@@ -57,23 +59,39 @@ function traceSheet(steps: Trace[]): ReportSheet {
   }
 }
 
-function warningSheets(warnings: string[]): ReportSheet[] {
+function warningSheets(warnings: string[], name = 'Advertencias'): ReportSheet[] {
   return warnings.length > 0 ? [{
-    name: 'Advertencias', headers: ['Advertencia del motor'], widths: [100], rows: warnings.map((warning) => [warning]),
+    name, headers: ['Advertencia del motor'], widths: [100], rows: warnings.map((warning) => [warning]),
   }] : []
 }
 
-export function initialReport(result: InitialResult, mock: boolean): WorkbookReport {
+export function initialReport({ result, criterion, comparison }: InitialCalculation, mock: boolean): WorkbookReport {
+  const sheets: ReportSheet[] = []
+  if (criterion && comparison?.result) {
+    const alternative = comparison.result
+    sheets.push({
+      name: 'Comparación', headers: ['Concepto', criteria[criterion], criteria[comparison.criterion]], widths: [30, 26, 26],
+      rows: [
+        ...comparisonAmounts(result, alternative).map(([label, primaryAmount, alternateAmount]) => [
+          label, money(primaryAmount), money(alternateAmount),
+        ]),
+        ['Tope aplicado', topeNames[result.tope_aplicado], topeNames[alternative.tope_aplicado]],
+      ],
+    }, traceSheet(alternative.trazabilidad, 'Trazabilidad alternativa'),
+    ...warningSheets(alternative.advertencias, 'Advertencias alternativa'))
+  }
   return {
     filename: `iusia-haber-inicial-${result.periodo_alta}.xlsx`,
     sheets: [
       summary('Haber inicial', result.version_datos, [
         ['Período de alta', result.periodo_alta],
+        ...(!mock && criterion ? [['Criterio de actualización', criteria[criterion]]] : []),
+        ...(comparison?.error ? [['Comparación incompleta', criteria[comparison.criterion] + ' · ' + comparison.error]] : []),
         ['Haber inicial bruto', money(result.haber_inicial)],
         ['Haber sin topes', money(result.haber_sin_topes)],
         ['Haber mínimo', money(result.haber_minimo)],
         ['Haber máximo', money(result.haber_maximo)],
-        ['Tope aplicado', { ninguno: 'Ninguno', minimo: 'Mínimo', maximo: 'Máximo' }[result.tope_aplicado]],
+        ['Tope aplicado', topeNames[result.tope_aplicado]],
         ['Promedio actualizado', money(result.promedio_actualizado)],
         ['Años computados', result.anios_computados.total],
       ], mock),
@@ -91,6 +109,7 @@ export function initialReport(result: InitialResult, mock: boolean): WorkbookRep
       },
       traceSheet(result.trazabilidad),
       ...warningSheets(result.advertencias),
+      ...sheets,
     ],
   }
 }

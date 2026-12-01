@@ -1,0 +1,71 @@
+import { apiClient } from '../../api/client'
+import type { components } from '../../api/schema'
+
+type Request = components['schemas']['HaberInicialSolicitud']
+type Result = components['schemas']['HaberInicialResultado']
+type Criterion = NonNullable<Request['criterio_actualizacion']>
+
+type Comparison = { criterion: Criterion } & (
+  | { result: Result; error?: never }
+  | { error: string; result?: never }
+)
+
+export type InitialCalculation = {
+  result: Result
+  criterion?: Criterion
+  comparison?: Comparison
+}
+
+function requestInitial(body: Request) {
+  return apiClient.POST('/v1/haber-inicial', { body })
+}
+
+export async function calculateInitial(body: Request, compare: boolean) {
+  const criterion = body.criterio_actualizacion ?? 'oficial'
+  if (!compare) {
+    const { data, error } = await requestInitial(body)
+    if (!data) return { error }
+    const calculation: InitialCalculation = {
+      result: data,
+      criterion: body.promedio_actualizado === undefined ? criterion : undefined,
+    }
+    return { calculation }
+  }
+
+  const alternative = criterion === 'oficial' ? 'judicial_isbic' : 'oficial'
+  const fallback = 'El motor no devolvió un resultado para este criterio.'
+  const [primary, alternate] = await Promise.all([
+    requestInitial(body).catch(() => undefined),
+    requestInitial({ ...body, criterio_actualizacion: alternative }).catch(() => undefined),
+  ])
+  if (!primary?.data) {
+    if (!alternate?.data) return { error: primary?.error ?? alternate?.error }
+    const calculation: InitialCalculation = {
+      result: alternate.data,
+      criterion: alternative,
+      comparison: { criterion, error: primary?.error?.mensaje ?? fallback },
+    }
+    return { calculation }
+  }
+
+  let comparison: Comparison
+  if (!alternate?.data) {
+    comparison = { criterion: alternative, error: alternate?.error?.mensaje ?? fallback }
+  } else if (alternate.data.version_datos !== primary.data.version_datos) {
+    comparison = { criterion: alternative, error: 'El motor usó versiones distintas de los datos.' }
+  } else {
+    comparison = { criterion: alternative, result: alternate.data }
+  }
+  return { calculation: { result: primary.data, criterion, comparison } }
+}
+
+export function comparisonAmounts(primary: Result, alternative: Result) {
+  return [
+    ['Haber inicial bruto', primary.haber_inicial, alternative.haber_inicial],
+    ['Promedio actualizado', primary.promedio_actualizado, alternative.promedio_actualizado],
+    ['PBU', primary.componentes.pbu, alternative.componentes.pbu],
+    ['PC', primary.componentes.pc, alternative.componentes.pc],
+    ['PAP', primary.componentes.pap, alternative.componentes.pap],
+    ['Haber sin topes', primary.haber_sin_topes, alternative.haber_sin_topes],
+  ] as const
+}

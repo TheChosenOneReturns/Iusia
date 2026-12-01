@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
-import type { components } from './api/schema'
 import { AppShell } from './components/layout/AppShell'
 import { CasoPage } from './features/caso/CasoPage'
 import { HaberInicialPage } from './features/haber-inicial/HaberInicialPage'
+import type { InitialCalculation } from './features/haber-inicial/initialCalculation'
 import { MovilidadPage } from './features/movilidad/MovilidadPage'
 import { LiquidacionPage } from './features/liquidacion/LiquidacionPage'
 
@@ -18,14 +18,14 @@ const defaultQueryClient = new QueryClient({
 })
 
 export function AppRoutes() {
-  const [haberInicial, setHaberInicial] = useState<components['schemas']['HaberInicialResultado']>()
+  const [haberInicial, setHaberInicial] = useState<InitialCalculation>()
 
   return (
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<Navigate to="/caso" replace />} />
         <Route path="/caso" element={<CasoPage onCalculated={setHaberInicial} />} />
-        <Route path="/haber-inicial" element={<HaberInicialPage result={haberInicial} />} />
+        <Route path="/haber-inicial" element={<HaberInicialPage calculation={haberInicial} />} />
         <Route path="/movilidad" element={<MovilidadPage />} />
         <Route path="/liquidacion" element={<LiquidacionPage />} />
         <Route path="*" element={<Navigate to="/caso" replace />} />
