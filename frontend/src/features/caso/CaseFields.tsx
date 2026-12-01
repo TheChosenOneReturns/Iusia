@@ -1,7 +1,7 @@
 import { useState, type ChangeEvent, type ComponentPropsWithoutRef } from 'react'
 
 const controlStyle = 'wizard-control min-h-12 w-full min-w-0 rounded-lg border px-3 py-2 text-base text-slate-950'
-export const secondaryButton = 'min-h-12 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:border-slate-500 hover:bg-slate-50 disabled:opacity-60'
+export const secondaryButton = 'min-h-12 rounded-lg border border-slate-300 bg-paper px-4 py-2 text-sm font-semibold text-slate-800 hover:border-slate-500 hover:bg-slate-50 disabled:opacity-60'
 
 interface FieldInfo {
   id: string
@@ -121,7 +121,7 @@ export function CsvInput({ id, label, columns, onImport, onBusy }: {
       <input
         id={id} name={id} type="file" accept=".csv,text/csv,text/plain" disabled={reading} onChange={readFile}
         aria-describedby={id + '-columns'}
-        className="w-full min-w-0 text-sm file:me-3 file:min-h-12 file:rounded-md file:border file:border-slate-500 file:bg-white file:px-3 file:font-medium"
+        className="w-full min-w-0 text-sm file:me-3 file:min-h-12 file:rounded-md file:border file:border-slate-500 file:bg-paper file:px-3 file:font-medium"
       />
       <p role="status" className={'m-0 text-sm ' + (failed ? 'font-medium text-rose-900' : 'text-slate-700')}>{message}</p>
     </div>

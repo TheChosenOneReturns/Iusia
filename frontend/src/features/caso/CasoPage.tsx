@@ -41,7 +41,7 @@ export function CasoPage({ onCalculated }: {
         className="surface grid gap-2.5 p-3 sm:grid-cols-3 sm:p-3.5"
       >
         <div className="flex items-center gap-2.5 rounded-lg border border-teal-800/25 bg-teal-50/80 px-3 py-2.5">
-          <span className="surface-icon size-8 rounded-md bg-white">
+          <span className="surface-icon size-8 rounded-md bg-paper">
             <WalletCards aria-hidden="true" size={16} strokeWidth={1.8} />
           </span>
           <div className="min-w-0">

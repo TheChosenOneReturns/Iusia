@@ -1,4 +1,4 @@
-import { Rows3, Rows4, Search } from 'lucide-react'
+import { Columns3, Rows3, Rows4, Search } from 'lucide-react'
 
 export type TableDensity = 'comfortable' | 'compact'
 
@@ -18,6 +18,11 @@ interface DataTableControlsProps {
   showPeriodSearch?: boolean
   density: TableDensity
   onDensityChange: (density: TableDensity) => void
+  /**
+   * Interruptor para mostrar las columnas que la tabla esconde en pantallas
+   * angostas. `level` indica desde qué prioridad se esconden (DESIGN.md §8.3).
+   */
+  columns?: { level: 'p2' | 'p3'; showAll: boolean; onChange: (showAll: boolean) => void }
 }
 
 export function DataTableControls({
@@ -30,6 +35,7 @@ export function DataTableControls({
   showPeriodSearch = false,
   density,
   onDensityChange,
+  columns,
 }: DataTableControlsProps) {
   return (
     <div className="table-toolbar no-print">
@@ -57,7 +63,7 @@ export function DataTableControls({
 
       <div className="flex flex-wrap items-center gap-2.5">
         {showPeriodSearch && onPeriodQueryChange && (
-          <label className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-700 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-teal-800">
+          <label className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-paper px-2.5 py-1 text-xs text-slate-700 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-teal-800">
             <Search aria-hidden="true" size={13} className="shrink-0 text-slate-500" />
             <span className="sr-only">Filtrar por período</span>
             <input
@@ -70,7 +76,20 @@ export function DataTableControls({
           </label>
         )}
 
-        <div role="group" aria-label="Densidad de tabla" className="segmented-group">
+        {columns && (
+          <button
+            type="button"
+            aria-pressed={columns.showAll}
+            onClick={() => columns.onChange(!columns.showAll)}
+            className="columns-toggle segmented-btn"
+            data-level={columns.level}
+          >
+            <Columns3 aria-hidden="true" size={13} />
+            <span>Todas las columnas</span>
+          </button>
+        )}
+
+        <div role="group" aria-label="Densidad de tabla" className="segmented-group density-group">
           <button
             type="button"
             aria-pressed={density === 'comfortable'}

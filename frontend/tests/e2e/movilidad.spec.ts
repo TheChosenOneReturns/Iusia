@@ -54,7 +54,7 @@ test('conserva el resultado legal cuando el motor informa que faltan datos para 
   await interval.getByLabel(/^Fórmula indicada/).selectOption('ley_27426')
   await page.getByRole('button', { name: 'Calcular movilidad' }).click()
 
-  await expect(page.getByRole('form', { name: 'Haber y período de análisis' }).getByRole('status'))
+  await expect(page.getByRole('form', { name: 'Haber y período de análisis' }).getByRole('status').filter({ hasText: 'Faltan índices' }))
     .toContainText('Con tramos de sentencia · Faltan índices para el tramo indicado.')
   await expect(page.getByRole('heading', { name: 'Criterio legal' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Con tramos de sentencia' })).toHaveCount(0)

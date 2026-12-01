@@ -15,6 +15,7 @@ import { differentialLabels, requiresDeclaredThresholds, type DifferentialRegime
 import { importPayRows, importServiceRows } from './historyCsv'
 import { SpecialRegimeFields } from './SpecialRegimeFields'
 import { initialRegimeDraft, regimeLabels, regimeSchema, type RegimeDraft } from './specialRegime'
+import { CalculatingState } from '../../components/ui/StateIllustration'
 
 const steps = ['Datos del caso', 'Servicios', 'Remuneraciones', 'Revisión']
 const sexOptions = { mujer: 'Mujer', varon: 'Varón' }
@@ -27,7 +28,7 @@ const careFields = {
   con_auh: 'Hijos con AUH',
 } as const
 
-const primaryButton = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-teal-900 px-5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-teal-800 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors'
+const primaryButton = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary shadow-xs hover:bg-primary-hover cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors'
 const fieldGrid = 'grid min-w-0 gap-4 sm:grid-cols-2'
 const rowBox = 'grid min-w-0 gap-3 rounded-lg border border-slate-200 bg-slate-50/45 p-3 sm:p-4'
 
@@ -174,6 +175,7 @@ export function CaseWizard({
 }) {
   const navigate = useNavigate()
   const [step, setStep] = useState(0)
+  const [direction, setDirection] = useState<'forward' | 'back'>()
   const [caseDetails, setCaseDetails] = useState<CaseDetails>({
     periodo_alta: '', fecha_cese: '', prestacion: 'jubilacion_ordinaria', criterio_actualizacion: 'oficial',
     afiliado: { sexo: '', fecha_nacimiento: '' },
@@ -252,6 +254,7 @@ export function CaseWizard({
     calculation.reset()
     focusOnUpdate.current = 'step'
     setErrors({})
+    setDirection(next > step ? 'forward' : 'back')
     setStep(next)
   }
 
@@ -386,6 +389,7 @@ export function CaseWizard({
   return (
     <form method="post" noValidate onSubmit={advance} aria-labelledby="case-step-heading"
       className="surface case-wizard grid min-w-0 gap-5 p-4 sm:p-6"
+      data-direction={direction}
     >
       <ol role="list" aria-label="Pasos de carga" className="wizard-steps">
         {steps.map((label, index) => (
@@ -597,11 +601,11 @@ export function CaseWizard({
             )}
           </div>
           {calculation.isPending && (
-            <progress aria-label="Calculando el haber inicial" className="w-full accent-teal-800" />
+            <CalculatingState label="Calculando el haber inicial" />
           )}
         </>
       )}
-      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-4">
+      <div className="wizard-actions flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-4">
         {step > 0 && (
           <button type="button" disabled={busy || calculation.isPending}
             className={secondaryButton + ' me-auto inline-flex items-center gap-2'} onClick={() => changeStep(step - 1)}>

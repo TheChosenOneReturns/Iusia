@@ -1,12 +1,14 @@
 import { useMutation } from '@tanstack/react-query'
 import { ArrowRight } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { components } from '../../api/schema'
 import type { CourtIntervalRow } from '../../lib/courtIntervals'
 import { CaseInput } from '../caso/CaseFields'
 import { CourtIntervals } from './CourtIntervals'
 import { MobilityResults } from './MobilityResults'
+import { usePreviousResult } from '../../lib/useChangedCells'
 import { compareMovement, movementSchema } from './movementDraft'
+import { CalculatingState } from '../../components/ui/StateIllustration'
 
 type ContractError = components['schemas']['Error']
 type Draft = { haber: string; periodo_base: string; periodo_hasta: string; tramos_sentencia: CourtIntervalRow[] }
@@ -35,6 +37,8 @@ export function MovilidadPage() {
   const courtError = calculation.data?.judicial?.error
   const legal = calculation.data?.legal.data
   const judicial = calculation.data?.judicial?.data
+  const scenarios = useMemo(() => (legal ? { legal, judicial } : undefined), [legal, judicial])
+  const previousScenarios = usePreviousResult(scenarios)
 
   useEffect(() => {
     if (Object.keys(errors).length > 0) validation.current?.focus()
@@ -95,15 +99,15 @@ export function MovilidadPage() {
           {legalError && <CalculationError label="Criterio legal" error={legalError} />}
           {courtError && <CalculationError label="Con tramos de sentencia" error={courtError} />}
         </div>
-        {calculation.isPending && <progress className="w-full accent-teal-800" aria-label="Calculando la movilidad" />}
+        {calculation.isPending && <CalculatingState label="Calculando la movilidad" />}
         <button type="submit" aria-disabled={calculation.isPending}
-          className="inline-flex min-h-12 items-center gap-2 justify-self-end rounded-lg bg-teal-900 px-5 py-2 text-sm font-semibold text-white hover:bg-teal-800 aria-disabled:opacity-60"
+          className="inline-flex min-h-12 items-center gap-2 justify-self-end rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover aria-disabled:opacity-60"
         >
           {calculation.isPending ? 'Calculando…' : 'Calcular movilidad'} <ArrowRight aria-hidden="true" size={16} />
         </button>
       </form>
 
-      {legal && <MobilityResults legal={legal} judicial={judicial} focusResult={!courtError} />}
+      {legal && <MobilityResults legal={legal} judicial={judicial} focusResult={!courtError} previous={previousScenarios} />}
     </div>
   )
 }

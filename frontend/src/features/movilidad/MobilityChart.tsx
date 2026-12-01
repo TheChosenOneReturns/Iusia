@@ -1,14 +1,21 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { formatPeriodo } from '../../lib/format'
+import { useResolvedTheme } from '../../lib/theme'
 import type { MovementResult } from './movementDraft'
 
 const chartWidth = 960
 const chartHeight = 208
 const padding = 10
 
-const legalColor = '#184838'
-const judicialColor = '#274c77'
+/** Resuelve un token de color del tema (light-dark) al valor que pinta el canvas. */
+function resolveColor(element: HTMLElement, token: string) {
+  const previous = element.style.color
+  element.style.color = `var(${token})`
+  const color = getComputedStyle(element).color
+  element.style.color = previous
+  return color
+}
 
 function plotSeries(result: MovementResult) {
   return [result.haber_base, ...result.meses.map(({ haber }) => haber)]
@@ -17,6 +24,7 @@ function plotSeries(result: MovementResult) {
 
 export function MobilityChart({ legal, judicial }: { legal: MovementResult; judicial?: MovementResult }) {
   const canvas = useRef<HTMLCanvasElement>(null)
+  const theme = useResolvedTheme()
   const plot = useMemo(() => {
     const legalPoints = plotSeries(legal)
     const courtPoints = judicial ? plotSeries(judicial) : []
@@ -28,13 +36,16 @@ export function MobilityChart({ legal, judicial }: { legal: MovementResult; judi
   }, [legal, judicial])
 
   useEffect(() => {
-    const context = canvas.current?.getContext('2d')
-    if (!context || !plot) return
+    const element = canvas.current
+    const context = element?.getContext('2d')
+    if (!element || !context || !plot) return
+    const legalColor = resolveColor(element, '--chart-legal')
+    const judicialColor = resolveColor(element, '--chart-judicial')
     const height = chartHeight - padding * 2
     const width = chartWidth - padding * 2
     const range = plot.max.position - plot.min.position
     context.clearRect(0, 0, chartWidth, chartHeight)
-    context.strokeStyle = '#d7e0d7'
+    context.strokeStyle = resolveColor(element, '--chart-grid')
     context.lineWidth = 1
     context.beginPath()
     for (const offset of [0, height / 2, height]) {
@@ -70,7 +81,7 @@ export function MobilityChart({ legal, judicial }: { legal: MovementResult; judi
 
     draw(plot.legalPoints, legalColor, false)
     draw(plot.courtPoints, judicialColor, true)
-  }, [plot])
+  }, [plot, theme])
 
   if (!plot) return null
 
@@ -104,12 +115,12 @@ export function MobilityChart({ legal, judicial }: { legal: MovementResult; judi
 
       <ul role="list" className="m-0 flex flex-wrap gap-x-6 gap-y-2 p-0 text-sm font-medium text-slate-800">
         <li className="inline-flex items-center gap-2">
-          <span aria-hidden="true" className="w-5 border-t-[3px] border-[#184838]" />
+          <span aria-hidden="true" className="w-5 border-t-[3px] border-official-line" />
           <span>Criterio legal</span>
         </li>
         {judicial && (
-          <li className="inline-flex items-center gap-2 text-[#1d3f66]">
-            <span aria-hidden="true" className="w-5 border-t-[3px] border-dashed border-[#274c77]" />
+          <li className="inline-flex items-center gap-2 text-judicial">
+            <span aria-hidden="true" className="w-5 border-t-[3px] border-dashed border-judicial-line" />
             <span>Con tramos de sentencia</span>
           </li>
         )}
