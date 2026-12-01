@@ -47,6 +47,7 @@ jobs:
           jq -c .value contracts/ejemplos/haber-inicial-docente.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=regimen_docente' --data @- | jq -e '.regimen_especial.suplemento == "504317.78"'
           jq -c .value contracts/ejemplos/haber-inicial-rural.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=regimen_diferencial_rural' --data @- | jq -e '.regimen_diferencial.anios_equivalentes == "30.00"'
           post /v1/movilidad movilidad.solicitud.json | jq -e '.haber_final == "1019300.00"'
+          jq -c .value contracts/ejemplos/movilidad-badaro.solicitud.json | curl -sf -X POST "$base/v1/movilidad" -H 'Content-Type: application/json' -H 'Prefer: example=badaro' --data @- | jq -e '.haber_final == "2423.45"'
           post /v1/liquidacion liquidacion.solicitud.json | jq -e '.totales.total == "102500.00"'
           post /v1/retiro-invalidez retiro-invalidez.solicitud.json | jq -e '.haber_inicial == "1598774.02"'
           post /v1/pension pension.solicitud.json | jq -e '.total_pensiones == "1499999.99"'

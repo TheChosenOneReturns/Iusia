@@ -30,6 +30,7 @@ Cada archivo de `ejemplos/` es un Example Object de OpenAPI (`summary` + `value`
 | `haber-inicial-docente.solicitud.json` / `.resultado.json` | Dorado | Régimen docente: haber general $ 807.682,22 (el del backend actual) más suplemento $ 504.317,78 hasta el 82 % del cargo, $ 1.312.000,00 |
 | `haber-inicial-rural.solicitud.json` / `.resultado.json` | Dorado | Régimen rural con servicios comunes: 12 + 15 × 30 / 25 = 30 años equivalentes y edad exigida de 60,20 años; el haber sigue las reglas generales, $ 608.182,22 |
 | `movilidad.solicitud.json` / `.resultado.json` | Dorado | Noviembre 2026: +1,93 % (Res. ANSES 304/2026) |
+| `movilidad-badaro.solicitud.json` / `.resultado.json` | Dorado | Tramo Badaro: $ 1.500,00 × 158,4 / 131,7 = $ 1.804,10 en enero 2006, sin el 11 % de junio 2006, y × 188,3 / 158,4 × 1,13 = $ 2.423,45 en enero 2007 |
 | `montos-2026-11.json` | Dorado | Montos oficiales de noviembre 2026 |
 | `retiro-invalidez.solicitud.json` / `.resultado.json` | Dorado | Retiro por invalidez con historia laboral real: IB $ 2.283.962,89 y haber $ 1.598.774,02 |
 | `pension.solicitud.json` / `.resultado.json` | Dorado | Pensión de un jubilado con prorrata (110 %): total $ 1.499.999,99 |

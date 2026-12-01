@@ -878,6 +878,41 @@ def test_movilidad_fuera_de_rango(cliente, base, hasta, estado):
     assert errores_contra("Error", respuesta.json()) == []
 
 
+SOLICITUD_BADARO = "movilidad-badaro.solicitud.json"
+RESULTADO_BADARO = "movilidad-badaro.resultado.json"
+
+
+def test_ejemplos_de_badaro_cumplen_el_contrato():
+    assert errores_contra("MovilidadSolicitud", ejemplo(SOLICITUD_BADARO)) == []
+    assert errores_contra("MovilidadResultado", ejemplo(RESULTADO_BADARO)) == []
+
+
+def test_ejemplo_badaro_es_coherente():
+    """Pauta de ANSES (Prev-24-25/10): la variación anual del índice de salarios va en enero."""
+    resultado = ejemplo(RESULTADO_BADARO)
+    meses = {m["periodo"]: m for m in resultado["meses"]}
+    redondear = lambda monto: monto.quantize(Decimal("0.01"))  # noqa: E731
+    base = Decimal(resultado["haber_base"])
+
+    enero_2006 = redondear(base * Decimal("158.4") / Decimal("131.7"))
+    con_badaro_2006 = redondear(enero_2006 * Decimal("188.3") / Decimal("158.4"))
+    enero_2007 = redondear(con_badaro_2006 * Decimal("1.13"))  # Ley 26.198 art. 45
+
+    assert meses["2006-01"]["haber"] == f"{enero_2006}" == "1804.10"
+    assert {m["haber"] for p, m in meses.items() if "2006-02" <= p <= "2006-12"} == {"1804.10"}
+    assert "Decreto 764/2006" in meses["2006-06"]["norma"]  # el 11 % no se suma
+    assert meses["2007-01"]["formula"] == "ley_24463"  # el tramo termina en 2006-12
+    assert meses["2007-01"]["haber"] == resultado["haber_final"] == f"{enero_2007}" == "2423.45"
+    assert len(resultado["meses"]) == 13
+
+
+def test_movilidad_anterior_a_2009_responde_sin_datos_hasta_t27(cliente):
+    respuesta = cliente.post("/v1/movilidad", json=ejemplo(SOLICITUD_BADARO))
+
+    assert respuesta.status_code == 404
+    assert respuesta.json()["codigo"] == "SIN_DATOS"
+
+
 # --- Liquidación ------------------------------------------------------------------------------
 
 

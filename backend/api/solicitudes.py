@@ -26,7 +26,16 @@ from motor.tipos import DatosRegimenEspecial
 
 Monto = Annotated[str, Field(pattern=r"^-?\d+\.\d{2}$")]
 Periodo = Annotated[str, Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
-Formula = Literal["legal", "ley_26417", "ley_27426", "decretos_2020", "ley_27609", "dnu_274_2024"]
+Formula = Literal[
+    "legal",
+    "ley_24463",
+    "badaro",
+    "ley_26417",
+    "ley_27426",
+    "decretos_2020",
+    "ley_27609",
+    "dnu_274_2024",
+]
 
 
 class _Estricto(BaseModel):
