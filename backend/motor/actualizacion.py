@@ -8,6 +8,7 @@ from typing import Protocol
 
 from motor.tipos import CriterioActualizacion, ErrorDeSolicitud, Remuneracion
 from tablas import SinDatos, TablaMontos
+from tablas.montos_historicos import TablaMontosHistoricos
 from tablas.periodos import sumar_meses
 from tablas.remuneraciones import (
     ANEXO_INDICE,
@@ -17,7 +18,6 @@ from tablas.remuneraciones import (
     FUENTE_URL_INDICE,
     IndiceRemuneraciones,
     Isbic,
-    TablaBasesImponibles,
     periodo_de_cese,
 )
 
@@ -66,7 +66,7 @@ INICIO_MONTOS_MENSUALES = "2024-07"
 
 
 class FuenteOficial:
-    """Índice combinado de la SSSS y bases imponibles de las resoluciones de ANSES.
+    """Índice combinado de la SSSS y bases imponibles máximas de las resoluciones de ANSES.
 
     El coeficiente de cada mes es el índice del mes que sigue al cese dividido por el índice del
     mes devengado (Res. SSS 3/2021). La serie de la Disposición SSSS 10/2026 repite sin cambios
@@ -82,12 +82,12 @@ class FuenteOficial:
     def __init__(
         self,
         indice: IndiceRemuneraciones,
-        bases: TablaBasesImponibles,
+        historicos: TablaMontosHistoricos,
         montos: TablaMontos,
         isbic: Isbic | None = None,
     ):
         self.indice = indice
-        self.bases = bases
+        self.historicos = historicos
         self.montos = montos
         self.isbic = isbic
         self.fuente = f"{DISPOSICION_INDICE}, anexo {ANEXO_INDICE}"
@@ -137,7 +137,7 @@ class FuenteOficial:
         try:
             if periodo >= INICIO_MONTOS_MENSUALES:
                 return self.montos.de(periodo).base_imponible_maxima
-            return self.bases.vigente(periodo).maxima
+            return self.historicos.vigente(periodo).base_imponible_maxima
         except SinDatos as falta:
             raise DatosFaltantes(str(falta)) from None
 

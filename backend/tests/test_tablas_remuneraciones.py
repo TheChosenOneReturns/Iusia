@@ -3,12 +3,10 @@ from decimal import Decimal
 
 import pytest
 
-from tablas import SinDatos, cargar_montos
+from tablas import SinDatos
 from tablas.indices import cargar_serie
-from tablas.movilidad import cargar_movilidad_historica
 from tablas.periodos import sumar_meses
 from tablas.remuneraciones import (
-    cargar_bases_imponibles,
     cargar_indice_remuneraciones,
     cargar_isbic,
     periodo_de_cese,
@@ -18,11 +16,6 @@ from tablas.remuneraciones import (
 @pytest.fixture(scope="module")
 def indice():
     return cargar_indice_remuneraciones()
-
-
-@pytest.fixture(scope="module")
-def bases():
-    return cargar_bases_imponibles()
 
 
 # --- Índice de remuneraciones ------------------------------------------------------------------
@@ -99,49 +92,6 @@ def test_indice_posterior_al_ultimo_cargado(indice):
 )
 def test_el_cese_toma_el_indice_del_dia_siguiente(cese, periodo):
     assert periodo_de_cese(cese) == periodo
-
-
-# --- Bases imponibles --------------------------------------------------------------------------
-
-
-def test_cada_cambio_de_base_imponible_es_la_movilidad_del_mes(bases):
-    """Control de transcripción: las 46 bases suben con la movilidad oficial de su mes."""
-    historica = cargar_movilidad_historica()
-    for anterior, fila in zip(bases.filas, bases.filas[1:], strict=False):
-        for campo in ("minima", "maxima"):
-            previo = getattr(anterior, campo)
-            salto = (getattr(fila, campo) / previo - 1) * 100
-            # El redondeo al centavo pesa más en las bases chicas de 2009 (1 centavo / $ 268).
-            tolerancia = Decimal("0.0005") + 1 / previo
-            if fila.periodo == "2020-03":
-                # Res. ANSES 76/2020: 9,38 % por RIPTE (Res. MTEySS 139/2020), no la movilidad.
-                esperado = Decimal("9.38")
-            else:
-                esperado = historica.de(fila.periodo).movilidad
-            assert abs(salto - esperado) < tolerancia, (fila.periodo, campo)
-
-
-def test_empalma_con_la_tabla_mensual_en_julio_2024(bases):
-    julio = cargar_montos().de("2024-07")
-    junio = bases.vigente("2024-06")
-
-    assert (junio.maxima * Decimal("1.0418")).quantize(
-        Decimal("0.01")
-    ) == julio.base_imponible_maxima
-    assert (junio.minima * Decimal("1.0418")).quantize(
-        Decimal("0.01")
-    ) == julio.base_imponible_minima
-
-
-def test_base_vigente_entre_dos_resoluciones(bases):
-    assert bases.vigente("2011-05").maxima == Decimal("13879.25")  # Res. ANSES 58/2011
-    assert bases.vigente("2024-02").maxima == Decimal("1157112.83")  # Res. ANSES 220/2023
-    assert bases.vigente("2024-06").norma == "Res. ANSES 188/2024"
-
-
-def test_base_anterior_a_2009(bases):
-    with pytest.raises(SinDatos, match="2009-03"):
-        bases.vigente("2009-02")
 
 
 # --- ISBIC -------------------------------------------------------------------------------------

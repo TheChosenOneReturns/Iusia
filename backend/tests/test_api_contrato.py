@@ -112,13 +112,61 @@ def test_haber_inicial_rechaza_campos_que_no_estan_en_el_contrato(cliente):
     assert errores_contra("Error", respuesta.json()) == []
 
 
-def test_haber_inicial_sin_montos_del_periodo_de_alta(cliente):
-    solicitud = ejemplo("haber-inicial.solicitud.json") | {"periodo_alta": "2030-01"}
+@pytest.mark.parametrize("periodo_alta", ["2030-01", "2009-02"])
+def test_haber_inicial_sin_montos_del_periodo_de_alta(cliente, periodo_alta):
+    solicitud = ejemplo("haber-inicial.solicitud.json") | {"periodo_alta": periodo_alta}
 
     respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
 
     assert respuesta.status_code == 404
     assert respuesta.json()["codigo"] == "SIN_DATOS"
+
+
+def alta_de_agosto_2022(**cambios) -> dict:
+    """El caso del ejemplo dorado, con cese el 31/07/2022 (afiliado ficticio nacido en 1957)."""
+    solicitud = ejemplo("haber-inicial.solicitud.json") | {
+        "periodo_alta": "2022-08",
+        "fecha_cese": "2022-07-31",
+        "afiliado": {"sexo": "varon", "fecha_nacimiento": "1957-03-15"},
+    }
+    solicitud["servicios"] = [
+        {"desde": "1984-07-15", "hasta": "1994-07-14", "tipo": "dependencia", "con_aportes": True},
+        {"desde": "1997-08-01", "hasta": "2022-07-31", "tipo": "dependencia", "con_aportes": True},
+    ]
+    return solicitud | cambios
+
+
+def test_haber_inicial_simulado_con_alta_de_2022_usa_los_montos_historicos(cliente):
+    respuesta = cliente.post(
+        "/v1/haber-inicial", json=alta_de_agosto_2022(promedio_actualizado="300000.00")
+    )
+
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert errores_contra("HaberInicialResultado", cuerpo) == []
+    assert cuerpo["componentes"]["pbu"] == "17165.96"  # Res. ANSES 133/2022, desde junio 2022
+    assert cuerpo["haber_minimo"] == "37524.96"
+    paso = next(p for p in cuerpo["trazabilidad"] if p["paso"].startswith("Prestación Básica"))
+    assert (
+        paso["fuente_url"]
+        == "https://www.boletinoficial.gob.ar/detalleAviso/primera/263139/20220524"
+    )
+
+
+def test_haber_inicial_con_historia_laboral_y_alta_de_2022(cliente):
+    solicitud = alta_de_agosto_2022()
+    del solicitud["promedio_actualizado"]
+    solicitud["remuneraciones"] = [
+        {"periodo": f"2022-0{mes}", "monto": "250000.00"} for mes in range(1, 8)
+    ]
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert errores_contra("HaberInicialResultado", cuerpo) == []
+    paso = next(p for p in cuerpo["trazabilidad"] if p["paso"].startswith("Promedio"))
+    assert "índice de 2022-08" in paso["formula"]
 
 
 def test_haber_inicial_con_servicio_incoherente(cliente):

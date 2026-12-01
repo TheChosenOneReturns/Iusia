@@ -29,6 +29,7 @@ from motor.tipos import (
     TipoServicio,
 )
 from tablas import MontosMensuales
+from tablas.montos_historicos import MontosHistoricos
 
 TASA_POR_ANIO = Decimal("0.015")
 TOPE_ANIOS = 35
@@ -235,7 +236,7 @@ def _componente(
 
 def calcular_haber_inicial(
     s: SolicitudHaberInicial,
-    montos: MontosMensuales,
+    montos: MontosMensuales | MontosHistoricos,
     fuente: FuenteDeActualizacion | None = None,
     version_datos: str | None = None,
 ) -> ResultadoHaberInicial:
@@ -272,6 +273,8 @@ def calcular_haber_inicial(
     pap, formula_pap = _componente(anios_pap, promedios.por_tipo)
 
     norma_res = montos.norma.removeprefix("Res. ANSES ")
+    articulo_pbu = getattr(montos, "articulo_pbu", "art. 4")
+    articulos_haberes = getattr(montos, "articulos_haberes", "arts. 1 y 2")
     if s.prestacion == "edad_avanzada":
         pbu = formato.redondear(PROPORCION_PBU_EDAD_AVANZADA * montos.pbu)
         paso_pbu = Paso(
@@ -279,7 +282,7 @@ def calcular_haber_inicial(
             valor=str(pbu),
             unidad="pesos",
             formula=f"0,70 × {formato.pesos(montos.pbu)} (edad avanzada, {montos.periodo})",
-            norma=f"Ley 24.241 arts. 20 y 34 bis · Res. ANSES {norma_res} art. 4",
+            norma=f"Ley 24.241 arts. 20 y 34 bis · Res. ANSES {norma_res} {articulo_pbu}",
             fuente=FUENTE_BO,
             fuente_url=montos.fuente_url,
         )
@@ -290,7 +293,7 @@ def calcular_haber_inicial(
             valor=str(pbu),
             unidad="pesos",
             formula=f"Valor fijo mensual vigente en {montos.periodo}",
-            norma=f"Ley 24.241 art. 20 · Res. ANSES {norma_res} art. 4",
+            norma=f"Ley 24.241 art. 20 · Res. ANSES {norma_res} {articulo_pbu}",
             fuente=FUENTE_BO,
             fuente_url=montos.fuente_url,
         )
@@ -338,7 +341,7 @@ def calcular_haber_inicial(
             ),
             norma=(
                 "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · "
-                f"Res. ANSES {norma_res} arts. 1 y 2"
+                f"Res. ANSES {norma_res} {articulos_haberes}"
             ),
             fuente=FUENTE_BO,
             fuente_url=montos.fuente_url,
