@@ -82,7 +82,7 @@ Tasa pasiva promedio del BCRA para uso de la justicia (Comunicado P 14.290), un 
 
 ## `indice_remuneraciones.csv`
 
-Índice combinado para actualizar las remuneraciones del haber inicial (Ley 26.417 art. 2, texto de la Ley 27.609 art. 4), tal como lo publica la Subsecretaría de Seguridad Social.
+Índice combinado para actualizar las remuneraciones del haber inicial (Ley 26.417 art. 2, en los textos de la Ley 27.426 art. 3 y de la Ley 27.609 art. 4), tal como lo publica la Subsecretaría de Seguridad Social.
 
 | Columna | Contenido |
 | --- | --- |
@@ -90,9 +90,16 @@ Tasa pasiva promedio del BCRA para uso de la justicia (Comunicado P 14.290), un 
 | `indice` | Valor del anexo, con punto decimal y sin ceros finales |
 
 - **Fuente:** [anexo IF-2026-73017425-APN-DNPSS#MCH](https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf) de la Disposición SSSS 10/2026, ratificada por la Res. ANSES 304/2026 (art. 6). Llega hasta 2026-11.
-- **Coeficiente:** índice del mes que sigue al cese dividido por el índice del mes devengado. Un cese el 31/08 toma septiembre; uno el 29/11, noviembre; uno el 30/11 ya necesita la disposición siguiente.
+- **Coeficiente:** índice del mes de adquisición del derecho (el que sigue al cese) dividido por el índice del mes devengado (Res. SSS 2-E/2018 art. 3). Un cese el 31/08 toma septiembre; uno el 29/11, noviembre; uno el 30/11 ya necesita la disposición siguiente.
+- **Ceses cubiertos:** del 28/02/2018 (primer índice de la Ley 27.426, Res. SSS 2-E/2018 art. 2) al 29/11/2026. Los ceses anteriores usaban los índices de la Ley 26.417 aprobados por ANSES (Res. 176-E/2017 y anteriores), que todavía no se validaron.
+- **Tramos de la serie:**
+  - 2009-03 a 2017-09: sube exactamente por los 18 porcentajes de movilidad de la Ley 26.417 y queda quieta entre ajustes.
+  - 2018 a 2020: RIPTE del trimestre cerrado seis meses antes (anexo III de la Res. SSS 2-E/2018).
+  - Marzo 2021: ajuste único por el RIPTE de junio a diciembre 2020.
+  - Desde junio 2021: RIPTE del trimestre anterior.
 - **Validación:**
-  - La serie coincide en los 636 períodos comunes con la del anexo II de la Res. SSS 3/2021, así que los anexos no revisan valores anteriores.
+  - La serie coincide en los 636 períodos comunes con la del anexo II de la Res. SSS 3/2021, y en los 634 del anexo de la Res. SSS 27/2020 (ceses desde el 30/11/2020). Los anexos no revisan valores anteriores.
+  - De 2018 a 2020, cada salto trimestral es el RIPTE con seis meses de rezago. El anexo I de la Res. SSS 2-E/2018 no se leyó: solo está en la edición web del Boletín Oficial.
   - Desde junio 2021, cada salto trimestral es la variación del RIPTE del trimestre anterior (metodología del anexo I de la Res. SSS 3/2021).
 - **Importación:** `pdftotext -raw anexo.pdf anexo.txt` y después `python scripts/importar_indice_remuneraciones.py anexo.txt`. El PDF trae una segunda capa de texto sin período, que el script descarta. En enero 2019 pdftotext separa la etiqueta del valor, y el script la recupera.
 
@@ -139,7 +146,7 @@ Montos de cada resolución de ANSES de marzo 2009 a junio 2024, una fila por res
 
 ## Pendiente
 
-- Índices de remuneraciones para ceses anteriores al 28/02/2021 (Leyes 26.417 y 27.426) y la disposición SSSS para ceses desde el 30/11/2026, que todavía no se publicó.
+- Índices de remuneraciones para ceses anteriores al 28/02/2018 (Ley 26.417, Res. ANSES 176-E/2017 y anteriores) y la disposición SSSS para ceses desde el 30/11/2026, que todavía no se publicó.
 - Movilidad anterior a 2009: aumentos por decreto de 2002 a 2008 y el criterio Badaro (índice de salarios del INDEC) que aplican las sentencias.
 - ISBIC anterior a 1988, para ceses de 1995 a 1997 (su promedio empieza antes de 1988).
 - Montos del mes de alta y bases imponibles anteriores a 2009-03: sin ellos el haber inicial de altas viejas, el caso típico de *Elliff* y *Blanco*, sigue sin poder calcularse.

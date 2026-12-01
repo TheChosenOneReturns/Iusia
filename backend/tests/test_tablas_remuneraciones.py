@@ -5,6 +5,7 @@ import pytest
 
 from tablas import SinDatos
 from tablas.indices import cargar_serie
+from tablas.movilidad import cargar_movilidad_historica
 from tablas.periodos import sumar_meses
 from tablas.remuneraciones import (
     cargar_indice_remuneraciones,
@@ -55,6 +56,39 @@ def test_cada_salto_trimestral_es_la_variacion_del_ripte(indice):
         variacion = ripte.valor(sumar_meses(periodo, -3)) / ripte.valor(sumar_meses(periodo, -6))
         assert abs(salto - variacion) < Decimal("0.0000005"), periodo
         periodo = sumar_meses(periodo, 3)
+
+
+def test_de_2018_a_2020_cada_salto_es_el_ripte_seis_meses_antes(indice):
+    """Res. SSS 2-E/2018, anexo III (Ley 27.426): RIPTE del trimestre cerrado seis meses antes."""
+    ripte = cargar_serie("ripte")
+    periodo = "2018-03"
+    while periodo <= "2020-12":
+        salto = indice.valor(periodo) / indice.valor(sumar_meses(periodo, -3))
+        variacion = ripte.valor(sumar_meses(periodo, -6)) / ripte.valor(sumar_meses(periodo, -9))
+        assert abs(salto - variacion) < Decimal("0.0000005"), periodo
+        periodo = sumar_meses(periodo, 3)
+
+
+def test_de_2009_a_2017_sube_con_la_movilidad_de_la_ley_26417(indice):
+    """Ley 26.417 art. 2 (texto original): las remuneraciones se actualizan por la movilidad."""
+    for ajuste in cargar_movilidad_historica():
+        if ajuste.formula == "ley_26417":
+            salto = indice.valor(ajuste.periodo) / indice.valor(sumar_meses(ajuste.periodo, -1))
+            assert ((salto - 1) * 100).quantize(Decimal("0.01")) == ajuste.movilidad
+
+
+@pytest.mark.parametrize(
+    ("periodo", "valor"),
+    [
+        ("2018-03", "3101.17731299125"),
+        ("2019-06", "4236.62224105598"),
+        ("2020-03", "5611.70429884168"),
+        ("2021-02", "7200.35698334816"),
+    ],
+)
+def test_coincide_con_el_indice_de_la_res_sss_27_2020(indice, periodo, valor):
+    """Anexo IF-2020-71548865-APN-DPE#MT: ceses desde el 30/11/2020, igual en sus 634 períodos."""
+    assert indice.valor(periodo) == Decimal(valor)
 
 
 def test_el_valor_se_repite_los_dos_meses_siguientes(indice):

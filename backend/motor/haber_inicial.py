@@ -158,7 +158,9 @@ def _promedios(
         )
         if describir := getattr(fuente, "descripcion_coeficientes", None):
             formula += f"; {describir(s.fecha_cese, s.criterio_actualizacion)}"
-        norma = "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021"
+        norma_indice = getattr(fuente, "norma_indice", None)
+        indice = norma_indice(s.fecha_cese) if norma_indice else "Res. SSS 3/2021"
+        norma = f"Ley 24.241 art. 24 inc. a) y art. 9 · {indice}"
         if s.criterio_actualizacion == "judicial_isbic":
             norma += " · ISBIC hasta 02/2009 (CSJN, Elliff y Blanco)"
         pasos.append(

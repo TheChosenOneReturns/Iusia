@@ -91,16 +91,41 @@ def test_haber_inicial_con_historia_laboral_usa_los_coeficientes_oficiales(clien
     assert "Disposición SSSS 10/2026" in paso["fuente"]
 
 
-def test_haber_inicial_con_cese_anterior_a_2021_pide_el_modo_simulacion(cliente):
-    solicitud = ejemplo("haber-inicial.solicitud.json") | {"fecha_cese": "2020-12-31"}
+def test_haber_inicial_con_cese_anterior_a_2018_pide_el_modo_simulacion(cliente):
+    solicitud = ejemplo("haber-inicial.solicitud.json") | {"fecha_cese": "2017-12-31"}
     del solicitud["promedio_actualizado"]
-    solicitud["remuneraciones"] = [{"periodo": "2020-12", "monto": "100000.00"}]
+    solicitud["remuneraciones"] = [{"periodo": "2017-12", "monto": "20000.00"}]
 
     respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
 
     assert respuesta.status_code == 404
     assert respuesta.json()["codigo"] == "SIN_DATOS"
     assert "promedio_actualizado" in respuesta.json()["mensaje"]
+
+
+def test_haber_inicial_con_cese_de_2020_usa_el_indice_de_la_ley_27426(cliente):
+    solicitud = ejemplo("haber-inicial.solicitud.json") | {
+        "periodo_alta": "2020-06",
+        "fecha_cese": "2020-05-31",
+        "afiliado": {"sexo": "varon", "fecha_nacimiento": "1955-03-15"},
+    }
+    solicitud["servicios"] = [
+        {"desde": "1984-07-15", "hasta": "1994-07-14", "tipo": "dependencia", "con_aportes": True},
+        {"desde": "1995-06-01", "hasta": "2020-05-31", "tipo": "dependencia", "con_aportes": True},
+    ]
+    del solicitud["promedio_actualizado"]
+    solicitud["remuneraciones"] = [
+        {"periodo": f"2019-{mes:02d}", "monto": "60000.00"} for mes in range(6, 13)
+    ]
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert errores_contra("HaberInicialResultado", cuerpo) == []
+    paso = next(p for p in cuerpo["trazabilidad"] if p["paso"].startswith("Promedio"))
+    assert "Res. SSS 2-E/2018" in paso["norma"]
+    assert "índice de 2020-06" in paso["formula"]
 
 
 def test_haber_inicial_rechaza_campos_que_no_estan_en_el_contrato(cliente):
