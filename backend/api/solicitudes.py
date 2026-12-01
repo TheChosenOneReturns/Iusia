@@ -22,7 +22,7 @@ from motor.liquidacion import SolicitudLiquidacion
 from motor.movilidad import Tramo
 from motor.pension import Beneficiario, Causante, SolicitudPension
 from motor.retiro_invalidez import SolicitudRetiroInvalidez
-from motor.tipos import DatosRegimenEspecial
+from motor.tipos import DatosRegimenEspecial, RequisitosDiferenciales
 
 Monto = Annotated[str, Field(pattern=r"^-?\d+\.\d{2}$")]
 Periodo = Annotated[str, Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
@@ -199,7 +199,8 @@ class HaberInicialEntrada(_Estricto):
                 hijos=Hijos(**hijos.model_dump()),
             ),
             servicios=tuple(
-                Servicio(s.desde, s.hasta, s.tipo, s.con_aportes) for s in self.servicios
+                Servicio(s.desde, s.hasta, s.tipo, s.con_aportes, s.regimen_diferencial)
+                for s in self.servicios
             ),
             remuneraciones=tuple(
                 Remuneracion(r.periodo, Decimal(r.monto), r.tipo) for r in self.remuneraciones
@@ -209,6 +210,11 @@ class HaberInicialEntrada(_Estricto):
             ),
             regimen=self.regimen,
             regimen_especial=self._regimen_al_motor(),
+            requisitos_diferenciales=(
+                RequisitosDiferenciales(**self.requisitos_diferenciales.model_dump())
+                if self.requisitos_diferenciales
+                else None
+            ),
         )
 
     def _regimen_al_motor(self) -> DatosRegimenEspecial | None:
