@@ -326,6 +326,129 @@ def test_haber_inicial_con_servicio_incoherente(cliente):
     assert respuesta.json()["codigo"] == "SOLICITUD_INVALIDA"
 
 
+# --- Regímenes especiales ---------------------------------------------------------------------
+
+
+SOLICITUD_DOCENTE = "haber-inicial-docente.solicitud.json"
+RESULTADO_DOCENTE = "haber-inicial-docente.resultado.json"
+
+
+def test_ejemplos_de_regimen_docente_cumplen_el_contrato():
+    assert errores_contra("HaberInicialSolicitud", ejemplo(SOLICITUD_DOCENTE)) == []
+    assert errores_contra("HaberInicialResultado", ejemplo(RESULTADO_DOCENTE)) == []
+
+
+def test_ejemplo_de_regimen_docente_es_coherente():
+    """H = H_gen + S, con S = máx(0, 0,82 × cargo − H_gen), y el haber general es PBU + PC + PAP."""
+    resultado = ejemplo("haber-inicial-docente.resultado.json")
+    regimen = resultado["regimen_especial"]
+    componentes = sum(Decimal(v) for v in resultado["componentes"].values())
+    haber_regimen = (Decimal(regimen["porcentaje"]) / 100 * Decimal(regimen["base"])).quantize(
+        Decimal("0.01")
+    )
+    haber_general = Decimal(regimen["haber_general"])
+    suplemento = max(Decimal("0.00"), haber_regimen - haber_general)
+
+    assert regimen["haber_general"] == str(componentes)
+    assert regimen["haber_regimen"] == str(haber_regimen)
+    assert regimen["suplemento"] == str(suplemento)
+    assert resultado["haber_sin_topes"] == str(haber_general + suplemento)
+    assert resultado["haber_inicial"] == resultado["haber_sin_topes"]
+
+
+def test_ejemplo_de_regimen_docente_parte_del_haber_general_real(cliente):
+    """El haber general del ejemplo es el que da hoy el backend para la solicitud sin régimen."""
+    solicitud = ejemplo("haber-inicial-docente.solicitud.json")
+    del solicitud["regimen"], solicitud["regimen_especial"]
+    resultado = ejemplo("haber-inicial-docente.resultado.json")
+
+    cuerpo = cliente.post("/v1/haber-inicial", json=solicitud).json()
+
+    assert cuerpo["haber_sin_topes"] == resultado["regimen_especial"]["haber_general"]
+    assert cuerpo["componentes"] == resultado["componentes"]
+    assert cuerpo["anios_computados"] == resultado["anios_computados"]
+
+
+def test_regimen_especial_valida_la_solicitud_hasta_t21(cliente):
+    respuesta = cliente.post("/v1/haber-inicial", json=ejemplo(SOLICITUD_DOCENTE))
+
+    assert respuesta.status_code == 404
+    assert respuesta.json()["codigo"] == "SIN_DATOS"
+
+
+def test_regimen_general_explicito_sigue_igual(cliente):
+    solicitud = ejemplo("haber-inicial.solicitud.json") | {"regimen": "general"}
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == ejemplo("haber-inicial.resultado.json")
+
+
+@pytest.mark.parametrize(
+    "cambio",
+    [
+        {"regimen": "notario"},
+        {"regimen": "general"},
+        {"regimen_especial": None, "regimen": "docente"},
+        {"prestacion": "edad_avanzada"},
+        {"regimen": "magistrado"},
+        {"regimen_especial": {"remuneracion_cargo": "1600000.00", "anios_servicios_regimen": 27}},
+        {"regimen_especial": {"remuneracion_cargo": "1600000.00", "otro": 1}},
+        {
+            "regimen": "docente_universitario",
+            "regimen_especial": {
+                "remuneracion_cargo": "1600000.00",
+                "anios_servicios_regimen": 27,
+                "anios_frente_a_alumnos": 18,
+            },
+        },
+        {
+            "regimen": "investigador",
+            "regimen_especial": {
+                "remuneracion_cargo": "1600000.00",
+                "promedio_remuneraciones": "1600000.00",
+            },
+        },
+    ],
+)
+def test_regimen_especial_rechaza_solicitudes_incoherentes(cliente, cambio):
+    solicitud = ejemplo("haber-inicial-docente.solicitud.json") | cambio
+    solicitud = {k: v for k, v in solicitud.items() if v is not None}
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert respuesta.json()["codigo"] == "SOLICITUD_INVALIDA"
+
+
+@pytest.mark.parametrize(
+    ("regimen", "especial"),
+    [
+        ("investigador", {"remuneracion_cargo": "2000000.00"}),
+        ("magistrado", {"promedio_remuneraciones": "5000000.00", "anios_servicios_regimen": 15}),
+        ("servicio_exterior", {"promedio_remuneraciones": "4000000.00"}),
+        (
+            "docente_universitario",
+            {
+                "remuneracion_cargo": "1800000.00",
+                "anios_servicios_regimen": 25,
+                "anios_frente_a_alumnos": 12,
+                "ultimo_cese_en_regimen": True,
+            },
+        ),
+    ],
+)
+def test_otros_regimenes_cumplen_el_contrato(cliente, regimen, especial):
+    solicitud = ejemplo("haber-inicial-docente.solicitud.json") | {
+        "regimen": regimen,
+        "regimen_especial": especial,
+    }
+
+    assert errores_contra("HaberInicialSolicitud", solicitud) == []
+    assert cliente.post("/v1/haber-inicial", json=solicitud).status_code == 404
+
+
 # --- Retiro por invalidez ---------------------------------------------------------------------
 
 

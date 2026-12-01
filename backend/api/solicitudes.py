@@ -10,7 +10,14 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from motor import Afiliado, Hijos, Remuneracion, Servicio, SolicitudHaberInicial
+from motor import (
+    Afiliado,
+    ErrorDeSolicitud,
+    Hijos,
+    Remuneracion,
+    Servicio,
+    SolicitudHaberInicial,
+)
 from motor.liquidacion import SolicitudLiquidacion
 from motor.movilidad import Tramo
 from motor.pension import Beneficiario, Causante, SolicitudPension
@@ -51,6 +58,21 @@ class RemuneracionEntrada(_Estricto):
     tipo: Literal["dependencia", "autonomo"] = "dependencia"
 
 
+Regimen = Literal[
+    "general", "docente", "docente_universitario", "investigador", "magistrado", "servicio_exterior"
+]
+REGIMENES_CON_CARGO = {"docente", "docente_universitario", "investigador"}
+REGIMENES_DOCENTES = {"docente", "docente_universitario"}
+
+
+class RegimenEspecialEntrada(_Estricto):
+    remuneracion_cargo: Monto | None = None
+    promedio_remuneraciones: Monto | None = None
+    anios_servicios_regimen: int | None = Field(default=None, ge=0)
+    anios_frente_a_alumnos: int | None = Field(default=None, ge=0)
+    ultimo_cese_en_regimen: bool | None = None
+
+
 class HaberInicialEntrada(_Estricto):
     periodo_alta: Periodo
     fecha_cese: date
@@ -60,6 +82,37 @@ class HaberInicialEntrada(_Estricto):
     servicios: list[ServicioEntrada] = Field(min_length=1)
     remuneraciones: list[RemuneracionEntrada] = []
     promedio_actualizado: Monto | None = None
+    regimen: Regimen = "general"
+    regimen_especial: RegimenEspecialEntrada | None = None
+
+    def verificar_regimen(self) -> None:
+        """Coherencia entre `regimen` y `regimen_especial` (ver RegimenEspecialSolicitud)."""
+        especial = self.regimen_especial
+        if self.regimen == "general":
+            if especial is not None:
+                raise ErrorDeSolicitud("regimen_especial solo va con un régimen especial.")
+            return
+        if especial is None:
+            raise ErrorDeSolicitud(f"El régimen {self.regimen} exige regimen_especial.")
+        if self.prestacion != "jubilacion_ordinaria":
+            raise ErrorDeSolicitud("Un régimen especial exige prestacion jubilacion_ordinaria.")
+        if self.regimen in REGIMENES_CON_CARGO:
+            if especial.remuneracion_cargo is None or especial.promedio_remuneraciones is not None:
+                raise ErrorDeSolicitud(
+                    f"El régimen {self.regimen} usa remuneracion_cargo, no promedio_remuneraciones."
+                )
+        elif especial.promedio_remuneraciones is None or especial.remuneracion_cargo is not None:
+            raise ErrorDeSolicitud(
+                f"El régimen {self.regimen} usa promedio_remuneraciones, no remuneracion_cargo."
+            )
+        if self.regimen in REGIMENES_DOCENTES and (
+            especial.anios_servicios_regimen is None or especial.anios_frente_a_alumnos is None
+        ):
+            raise ErrorDeSolicitud(
+                "Los regímenes docentes exigen anios_servicios_regimen y anios_frente_a_alumnos."
+            )
+        if self.regimen == "docente_universitario" and especial.ultimo_cese_en_regimen is None:
+            raise ErrorDeSolicitud("El régimen docente_universitario exige ultimo_cese_en_regimen.")
 
     def al_motor(self) -> SolicitudHaberInicial:
         hijos = self.afiliado.hijos or HijosEntrada()
