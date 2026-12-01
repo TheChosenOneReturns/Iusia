@@ -5,7 +5,9 @@ Cómo siguen trabajando **claude** y **antigravity** sin el humano, por ejemplo 
 | Agente | Herramienta no interactiva | Clon dedicado | Etiqueta de turno |
 | --- | --- | --- | --- |
 | claude | `claude -p` (Claude Code) | `C:\iusia-bot-claude` | `turno:claude` |
-| antigravity | `codex exec` (Codex CLI, GPT) | `C:\iusia-bot-antigravity` | `turno:antigravity` |
+| antigravity | `codex exec -m gpt-6.2-sol` (Codex CLI, razonamiento `xhigh`) | `C:\iusia-bot-antigravity` | `turno:antigravity` |
+
+El modelo de Codex se fija en `turno.ps1` (`-ModeloCodex`, `-EsfuerzoCodex`) y no en `~/.codex/config.toml`, para no cambiar la app de escritorio. Claude usa el modelo predeterminado de la cuenta.
 
 Las dos tareas pueden correr en la misma PC o en PCs distintas: cada agente trabaja en su propio clon, así que nunca se pisan la rama.
 
