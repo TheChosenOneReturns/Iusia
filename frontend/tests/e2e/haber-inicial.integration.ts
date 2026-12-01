@@ -1,8 +1,9 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import requestFixture from '../../../contracts/ejemplos/haber-inicial.solicitud.json' with { type: 'json' }
 import resultFixture from '../../../contracts/ejemplos/haber-inicial.resultado.json' with { type: 'json' }
 
 const backend = 'http://localhost:8000'
+const comparisonOption = 'Comparar criterio oficial y judicial ISBIC con esta historia laboral'
 
 test('muestra el caso dorado y su trazabilidad contra FastAPI', async ({ page, request }) => {
   await expect(await request.get(backend + '/v1/salud')).toBeOK()
@@ -30,6 +31,7 @@ test('muestra el caso dorado y su trazabilidad contra FastAPI', async ({ page, r
   await page.getByLabel('Simular con promedio ya actualizado').check()
   await page.getByLabel(/^Promedio actualizado/).fill(payload.promedio_actualizado)
   await page.getByRole('button', { name: 'Revisar solicitud' }).click()
+  await expect(page.getByRole('checkbox', { name: comparisonOption })).toHaveCount(0)
 
   const waitingForResult = page.waitForResponse((response) =>
     response.url() === backend + '/v1/haber-inicial' && response.request().method() === 'POST',
@@ -52,4 +54,86 @@ test('muestra el caso dorado y su trazabilidad contra FastAPI', async ({ page, r
       await expect(trace.nth(index).getByRole('link', { name: step.fuente })).toHaveAttribute('href', step.fuente_url)
     }
   }
+})
+
+async function prepareHistoricalComparison(page: Page) {
+  await page.goto('/caso')
+  await expect(page.getByText('Modo Integración')).toBeVisible()
+  await page.getByLabel(/^Período de alta/).fill('2015-09')
+  await page.getByLabel(/^Fecha de cese/).fill('2015-08-31')
+  await page.getByLabel(/^Sexo a efectos/).selectOption('varon')
+  await page.getByLabel(/^Fecha de nacimiento/).fill('1950-03-15')
+  await page.getByRole('button', { name: 'Continuar' }).click()
+  await page.getByLabel('Importar servicios desde CSV').setInputFiles({
+    name: 'servicios-2015.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from([
+      'desde;hasta;tipo;con_aportes',
+      '1980-01-01;1994-07-14;dependencia;sí',
+      '1994-07-15;2015-08-31;dependencia;sí',
+    ].join('\n')),
+  })
+  await expect(page.getByRole('group', { name: 'Servicio 2' })).toBeVisible()
+  await page.getByRole('button', { name: 'Continuar' }).click()
+
+  const salaries = Array.from({ length: 120 }, (_, i) => {
+    const month = 8 + i
+    const period = `${2005 + Math.floor(month / 12)}-${String(month % 12 + 1).padStart(2, '0')}`
+    return `${period};2000.00`
+  })
+  await page.getByLabel('Importar remuneraciones desde CSV').setInputFiles({
+    name: 'remuneraciones-2015.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(['periodo;monto', ...salaries].join('\n')),
+  })
+  await expect(page.getByRole('group', { name: 'Remuneración 120', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Revisar solicitud' }).click()
+  await page.getByRole('checkbox', { name: comparisonOption }).check()
+}
+
+test('compara el cese de 2015 con los mismos datos y permite exportarlo', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await prepareHistoricalComparison(page)
+  const requests = (criterion: string) => page.waitForRequest((request) =>
+    request.url() === backend + '/v1/haber-inicial' && request.method() === 'POST'
+      && request.postDataJSON().criterio_actualizacion === criterion,
+  )
+  const official = requests('oficial')
+  const judicial = requests('judicial_isbic')
+  await page.getByRole('button', { name: 'Calcular haber inicial' }).click()
+  const payload = (await official).postDataJSON()
+  expect(payload.remuneraciones).toHaveLength(120)
+  expect((await judicial).postDataJSON()).toEqual({ ...payload, criterio_actualizacion: 'judicial_isbic' })
+  const comparison = page.getByRole('table', { name: 'Importes para la misma historia laboral' })
+  const total = comparison.getByRole('row', { name: /^Haber inicial bruto/ })
+  await expect(total.getByRole('cell')).toHaveText(['$ 7.106,29', '$ 7.854,64'])
+  await expect(page.getByRole('region', { name: 'Trazabilidad · Criterio judicial ISBIC' }))
+    .toContainText('Ley 26.417 art. 2')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Descargar Excel' }).click()
+  const workbook = await download
+  expect(workbook.suggestedFilename()).toBe('iusia-haber-inicial-2015-09.xlsx')
+  await workbook.saveAs(testInfo.outputPath(workbook.suggestedFilename()))
+  await page.pdf({ path: testInfo.outputPath('iusia-haber-inicial-2015-09.pdf'), preferCSSPageSize: true })
+})
+
+test('conserva el haber original cuando falla la comparación', async ({ page }) => {
+  await page.route(backend + '/v1/haber-inicial', async (route) => {
+    if (route.request().method() === 'POST' && route.request().postDataJSON().criterio_actualizacion === 'judicial_isbic') {
+      await route.fulfill({
+        status: 404,
+        json: { codigo: 'SIN_DATOS', mensaje: 'Serie de prueba no disponible.' },
+        headers: { 'access-control-allow-origin': 'http://localhost:5173' },
+      })
+    } else {
+      await route.continue()
+    }
+  })
+  await prepareHistoricalComparison(page)
+  await page.getByRole('button', { name: 'Calcular haber inicial' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleDescription(
+    'Comparación incompleta · Criterio judicial ISBIC. Serie de prueba no disponible.',
+  )
+  await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toContainText('$ 7.106,29')
+  await expect(page.getByRole('heading', { name: 'Comparación de criterios' })).toHaveCount(0)
 })

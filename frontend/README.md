@@ -44,6 +44,8 @@ periodo;monto;tipo
 
 Los valores de tipo son `dependencia` y `autonomo`. En remuneraciones, tipo se puede omitir y toma el valor `dependencia`. Escribí los importes sin separadores de miles. Para usar coma como separador de columnas, encerrá los importes con coma decimal entre comillas. También podés elegir la simulación con un promedio ya actualizado.
 
+Con FastAPI y remuneraciones mensuales de dependencia, marcá **Comparar criterio oficial y judicial ISBIC con esta historia laboral** en el paso de revisión. El resultado presenta ambos importes, sus componentes y la trazabilidad de cada cálculo. La tabla también se incluye al exportar el informe.
+
 ## Liquidar una sentencia
 
 En **Liquidación de sentencias**, cargá el haber inicial judicial, el alta, las fechas y los haberes percibidos sin bonos. Podés agregar importes manualmente o importar un CSV en UTF-8 con un mes por fila. Si el fallo fija otra fórmula de movilidad, cargá sus tramos en el formulario.

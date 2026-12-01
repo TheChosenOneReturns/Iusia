@@ -1,9 +1,9 @@
-import type { components } from '../../api/schema'
+import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import { CaseWizard } from './CaseWizard'
 import { PublishedAmounts } from './PublishedAmounts'
 
 export function CasoPage({ onCalculated }: {
-  onCalculated: (result: components['schemas']['HaberInicialResultado']) => void
+  onCalculated: (calculation: InitialCalculation) => void
 }) {
   return (
     <div className="grid min-w-0 gap-6">
