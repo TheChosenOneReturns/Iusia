@@ -144,6 +144,10 @@ Reglas:
 
 ## Antigravity
 
+### 2026-11-30 · antigravity/f4-movilidad · F4
+
+- **Decisión**. Cada comparación pide al motor la movilidad legal y, si el profesional indica tramos, el escenario de la sentencia. Si el segundo no se puede calcular, se muestra la respuesta legal junto al error correspondiente.
+- **Contratos**. La tabla conserva los decimales, fórmulas, normas y fuentes de `MovilidadResultado`. El gráfico coloca esos mismos importes en coordenadas visuales. Los totales y las variaciones se toman del servidor.
 ### 2026-11-30 · antigravity/t14-e2e-backend · T-14 (#13)
 
 - **Decisión**. La prueba `npm run test:e2e:integration` usa FastAPI de `main` en el puerto 8000 y verifica el flujo completo, desde la carga del caso dorado hasta el importe y sus fuentes. El modo de pruebas habitual sigue usando Prism.
