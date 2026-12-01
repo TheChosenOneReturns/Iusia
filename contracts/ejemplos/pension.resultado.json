@@ -1,0 +1,108 @@
+{
+  "summary": "Ficticio: la suma legal da 110 % y las partes se reducen a prorrata",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_fallecimiento": "2026-10-15",
+    "situacion_causante": "jubilado",
+    "haber_base": "1500000.00",
+    "beneficiarios": [
+      {
+        "indice": 0,
+        "tipo": "conyuge",
+        "etiqueta": "Cónyuge",
+        "tiene_derecho": true,
+        "detalle": "Cónyuge: tiene derecho a pensión.",
+        "porcentaje_legal": "50",
+        "porcentaje_aplicado": "45.4545",
+        "haber": "681818.18",
+        "formula": "50 % × 100 / 110 × $ 1.500.000,00"
+      },
+      {
+        "indice": 1,
+        "tipo": "hijo",
+        "etiqueta": "Hijo 1",
+        "tiene_derecho": true,
+        "detalle": "14 años al fallecimiento; el derecho llega hasta los 18.",
+        "porcentaje_legal": "20",
+        "porcentaje_aplicado": "18.1818",
+        "haber": "272727.27",
+        "formula": "20 % × 100 / 110 × $ 1.500.000,00"
+      },
+      {
+        "indice": 2,
+        "tipo": "hijo",
+        "etiqueta": "Hijo 2",
+        "tiene_derecho": true,
+        "detalle": "10 años al fallecimiento; el derecho llega hasta los 18.",
+        "porcentaje_legal": "20",
+        "porcentaje_aplicado": "18.1818",
+        "haber": "272727.27",
+        "formula": "20 % × 100 / 110 × $ 1.500.000,00"
+      },
+      {
+        "indice": 3,
+        "tipo": "hijo",
+        "etiqueta": "Hijo 3",
+        "tiene_derecho": true,
+        "detalle": "26 años al fallecimiento, con incapacidad: tiene derecho sin límite de edad.",
+        "porcentaje_legal": "20",
+        "porcentaje_aplicado": "18.1818",
+        "haber": "272727.27",
+        "formula": "20 % × 100 / 110 × $ 1.500.000,00"
+      },
+      {
+        "indice": 4,
+        "tipo": "hijo",
+        "etiqueta": "Hijo 4",
+        "tiene_derecho": false,
+        "detalle": "22 años al fallecimiento, sin incapacidad; el derecho llega hasta los 18.",
+        "porcentaje_legal": "0",
+        "porcentaje_aplicado": "0",
+        "haber": "0.00",
+        "formula": "Sin derecho"
+      }
+    ],
+    "porcentaje_legal_total": "110",
+    "prorrata_aplicada": true,
+    "total_pensiones": "1499999.99",
+    "haber_minimo": "444158.46",
+    "haber_maximo": "2988765.82",
+    "trazabilidad": [
+      {
+        "paso": "Haber base",
+        "valor": "1500000.00",
+        "unidad": "pesos",
+        "formula": "Haber del jubilado al fallecimiento",
+        "norma": "Ley 24.241 art. 98",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Porcentajes legales",
+        "valor": "110",
+        "unidad": "porcentaje",
+        "formula": "Cónyuge 50 % (con hijos con derecho) + 3 hijos × 20 %",
+        "norma": "Ley 24.241 arts. 53 y 98"
+      },
+      {
+        "paso": "Prorrata",
+        "valor": "100",
+        "unidad": "porcentaje",
+        "formula": "La suma (110 %) supera el 100 % del haber base: cada parte × 100 / 110",
+        "norma": "Ley 24.241 art. 98"
+      },
+      {
+        "paso": "Total de pensiones",
+        "valor": "1499999.99",
+        "unidad": "pesos",
+        "formula": "Suma de las 4 partes con derecho, cada una redondeada al centavo",
+        "norma": "Ley 24.241 art. 98"
+      }
+    ],
+    "advertencias": [
+      "La incapacidad de los hijos y la convivencia fueron declaradas por el usuario; la API no las verifica.",
+      "No se aplicaron los topes de haber mínimo y máximo: el criterio para la pensión está pendiente de revisión.",
+      "La suma de las partes ($ 1.499.999,99) difiere del haber base en centavos por el redondeo de cada parte."
+    ],
+    "version_datos": "2026-11"
+  }
+}

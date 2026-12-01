@@ -178,6 +178,47 @@ paths:
         '422':
           $ref: '#/components/responses/SolicitudInvalida'
 
+  /v1/pension:
+    post:
+      operationId: calcularPension
+      tags: [calculos]
+      summary: Calcula la pensión por fallecimiento y la parte de cada beneficiario
+      description: |
+        Ley 24.241, arts. 53 y 98. El haber base es el haber del jubilado fallecido o, si estaba en
+        actividad, el retiro por invalidez que le habría correspondido (`/v1/retiro-invalidez`, con la
+        fecha de fallecimiento como fecha de invalidez).
+        Partes sobre el haber base: cónyuge o conviviente 70 % sin hijos con derecho o 50 % con hijos;
+        cada hijo con derecho 20 %. Sin cónyuge ni conviviente con derecho, el 50 % se reparte en partes
+        iguales entre los hijos. Si la suma supera el 100 %, todas las partes se reducen a prorrata.
+        Responde 200 aunque ningún beneficiario tenga derecho, y lo informa en cada beneficiario.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PensionSolicitud'
+            examples:
+              jubilado_con_prorrata:
+                $ref: './ejemplos/pension.solicitud.json'
+              en_actividad:
+                $ref: './ejemplos/pension-en-actividad.solicitud.json'
+      responses:
+        '200':
+          description: Haber base, parte de cada beneficiario y trazabilidad.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PensionResultado'
+              examples:
+                jubilado_con_prorrata:
+                  $ref: './ejemplos/pension.resultado.json'
+                en_actividad:
+                  $ref: './ejemplos/pension-en-actividad.resultado.json'
+        '404':
+          $ref: '#/components/responses/SinDatos'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
   /v1/movilidad:
     post:
       operationId: calcularMovilidad
@@ -717,6 +758,194 @@ components:
             type: string
         version_datos:
           $ref: '#/components/schemas/Periodo'
+
+    PensionSolicitud:
+      type: object
+      additionalProperties: false
+      required: [periodo_alta, fecha_fallecimiento, causante, beneficiarios]
+      properties:
+        periodo_alta:
+          $ref: '#/components/schemas/Periodo'
+          description: "Período de alta de la pensión: fija el haber mínimo y el máximo que informa la respuesta."
+        fecha_fallecimiento:
+          $ref: '#/components/schemas/Fecha'
+          description: |
+            Fija la edad de cada hijo. Si el causante estaba en actividad, también fija los 60 meses del
+            ingreso base y el índice de actualización, igual que la fecha de invalidez.
+        causante:
+          $ref: '#/components/schemas/CausantePension'
+        beneficiarios:
+          type: array
+          minItems: 1
+          maxItems: 20
+          description: |
+            A lo sumo un cónyuge o un conviviente (si llegan dos, 422). La respuesta devuelve los
+            beneficiarios en el mismo orden, con su `indice`.
+          items:
+            $ref: '#/components/schemas/BeneficiarioPensionSolicitud'
+
+    CausantePension:
+      type: object
+      additionalProperties: false
+      required: [situacion]
+      description: |
+        Con `situacion: jubilado` va solo `haber`. Con `en_actividad` van `condicion_aportante` y
+        `remuneraciones` o `ingreso_base` (modo simulación), con el mismo significado que en
+        `RetiroInvalidezSolicitud`. Un campo que no corresponde a la situación, o uno obligatorio que
+        falta, responde 422.
+      properties:
+        situacion:
+          type: string
+          enum: [jubilado, en_actividad]
+        haber:
+          $ref: '#/components/schemas/Monto'
+          description: "Jubilado: haber que cobraba al fallecer."
+        condicion_aportante:
+          type: string
+          enum: [regular, irregular_con_derecho]
+          description: "En actividad: condición del aportante, declarada por el usuario (Ley 24.241 art. 95)."
+        criterio_actualizacion:
+          type: string
+          enum: [oficial, judicial_isbic]
+          default: oficial
+          description: "En actividad: igual que en `/v1/haber-inicial`."
+        remuneraciones:
+          type: array
+          description: "En actividad: los 60 meses previos al fallecimiento, como en `RetiroInvalidezSolicitud`."
+          items:
+            $ref: '#/components/schemas/Remuneracion'
+        ingreso_base:
+          $ref: '#/components/schemas/Monto'
+          description: "En actividad, modo simulación: IB ya actualizado al fallecimiento."
+
+    BeneficiarioPensionSolicitud:
+      type: object
+      additionalProperties: false
+      required: [tipo]
+      properties:
+        tipo:
+          type: string
+          enum: [conyuge, conviviente, hijo]
+        etiqueta:
+          type: string
+          maxLength: 60
+          description: Nombre corto para reconocerlo en la respuesta (por ejemplo, "Hijo 1"). La API lo devuelve sin cambios.
+        fecha_nacimiento:
+          $ref: '#/components/schemas/Fecha'
+          description: Obligatoria para los hijos (fuera de eso, se ignora).
+        incapacitado:
+          type: boolean
+          default: false
+          description: "Hijos: incapacitado para el trabajo a la fecha del fallecimiento. Tiene derecho sin límite de edad."
+        anios_convivencia:
+          type: integer
+          minimum: 0
+          description: "Conviviente (obligatorio): años de convivencia inmediatamente anteriores al fallecimiento."
+        hijos_en_comun:
+          type: boolean
+          default: false
+          description: "Conviviente: si tuvo hijos reconocidos con el causante; baja el plazo de 5 a 2 años."
+
+    PensionResultado:
+      type: object
+      required:
+        - periodo_alta
+        - fecha_fallecimiento
+        - situacion_causante
+        - haber_base
+        - beneficiarios
+        - porcentaje_legal_total
+        - prorrata_aplicada
+        - total_pensiones
+        - haber_minimo
+        - haber_maximo
+        - trazabilidad
+        - advertencias
+        - version_datos
+      properties:
+        periodo_alta:
+          $ref: '#/components/schemas/Periodo'
+        fecha_fallecimiento:
+          $ref: '#/components/schemas/Fecha'
+        situacion_causante:
+          type: string
+          enum: [jubilado, en_actividad]
+        haber_base:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Haber del causante (jubilado) o retiro por invalidez que le habría correspondido (en
+            actividad), redondeado al centavo. Las partes se calculan sobre este valor.
+        ingreso_base:
+          $ref: '#/components/schemas/Monto'
+          description: Solo en actividad. IB redondeado al centavo.
+        meses_computados:
+          type: integer
+          minimum: 1
+          maximum: 60
+          description: Solo en actividad con `remuneraciones` (no viene en modo simulación).
+        beneficiarios:
+          type: array
+          items:
+            $ref: '#/components/schemas/BeneficiarioPensionResultado'
+        porcentaje_legal_total:
+          $ref: '#/components/schemas/Porcentaje'
+          description: Suma de los porcentajes legales de quienes tienen derecho, antes de la prorrata.
+        prorrata_aplicada:
+          type: boolean
+          description: true si `porcentaje_legal_total` superó 100 y las partes se redujeron a prorrata.
+        total_pensiones:
+          $ref: '#/components/schemas/Monto'
+          description: Suma de las partes. Con prorrata puede diferir del haber base en centavos, por el redondeo.
+        haber_minimo:
+          $ref: '#/components/schemas/Monto'
+          description: Haber mínimo del período de alta.
+        haber_maximo:
+          $ref: '#/components/schemas/Monto'
+          description: Haber máximo del período de alta.
+        trazabilidad:
+          type: array
+          items:
+            $ref: '#/components/schemas/Paso'
+        advertencias:
+          type: array
+          items:
+            type: string
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+
+    BeneficiarioPensionResultado:
+      type: object
+      required: [indice, tipo, tiene_derecho, detalle, porcentaje_legal, porcentaje_aplicado, haber, formula]
+      properties:
+        indice:
+          type: integer
+          minimum: 0
+          description: Posición del beneficiario en la solicitud.
+        tipo:
+          type: string
+          enum: [conyuge, conviviente, hijo]
+        etiqueta:
+          type: string
+          description: La de la solicitud, si llegó.
+        tiene_derecho:
+          type: boolean
+        detalle:
+          type: string
+          description: Por qué tiene o no derecho (edad, incapacidad, años de convivencia).
+        porcentaje_legal:
+          $ref: '#/components/schemas/Porcentaje'
+          description: |
+            Antes de la prorrata: 70 o 50 para cónyuge o conviviente, 20 por hijo, o 20 + 50 / n por
+            hijo sin cónyuge con derecho. "0" sin derecho. Hasta 4 decimales.
+        porcentaje_aplicado:
+          $ref: '#/components/schemas/Porcentaje'
+          description: Después de la prorrata, hasta 4 decimales. Igual al legal si no hubo prorrata.
+        haber:
+          $ref: '#/components/schemas/Monto'
+          description: Parte exacta (sin redondear el porcentaje) × haber base, redondeada al centavo. "0.00" sin derecho.
+        formula:
+          type: string
+          description: Cómo se llegó al haber, en texto (por ejemplo, "50 % × 100 / 110 × $ 1.500.000,00").
 
     FormulaMovilidad:
       type: string

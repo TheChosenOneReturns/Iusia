@@ -9,6 +9,7 @@ from api.solicitudes import (
     HaberInicialEntrada,
     LiquidacionEntrada,
     MovilidadEntrada,
+    PensionEntrada,
     RetiroInvalidezEntrada,
 )
 from motor import DatosFaltantes, ErrorDeSolicitud, calcular_haber_inicial
@@ -125,6 +126,12 @@ def calcular_retiro(request: Request, solicitud: RetiroInvalidezEntrada):
         version_datos=tabla.ultimo_periodo,
     )
     return resultado.a_contrato()
+
+
+@rutas.post("/pension", tags=["calculos"], operation_id="calcularPension")
+def calcular_pension(solicitud: PensionEntrada):
+    # Valida la solicitud según el contrato; el cálculo llega con T-19 (#69).
+    raise DatosFaltantes("El cálculo de la pensión por fallecimiento todavía no está implementado.")
 
 
 @rutas.post("/movilidad", tags=["calculos"], operation_id="calcularMovilidad")

@@ -29,6 +29,9 @@ Cada archivo de `ejemplos/` es un Example Object de OpenAPI (`summary` + `value`
 | `haber-inicial.solicitud.json` / `.resultado.json` | Dorado | El backend debe devolver exactamente estos valores: el caso de la sección 3 del informe técnico ($ 1.253.182,22) |
 | `movilidad.solicitud.json` / `.resultado.json` | Dorado | Noviembre 2026: +1,93 % (Res. ANSES 304/2026) |
 | `montos-2026-11.json` | Dorado | Montos oficiales de noviembre 2026 |
+| `retiro-invalidez.solicitud.json` / `.resultado.json` | Dorado | Retiro por invalidez con historia laboral real: IB $ 2.283.962,89 y haber $ 1.598.774,02 |
+| `pension.solicitud.json` / `.resultado.json` | Dorado | Pensión de un jubilado con prorrata (110 %): total $ 1.499.999,99 |
+| `pension-en-actividad.solicitud.json` / `.resultado.json` | Dorado | Pensión de un afiliado en actividad sobre el retiro que le habría correspondido: $ 1.119.141,81 |
 | `salud.json`, `error-*.json` | Forma | Estructura de la respuesta |
 | `indice-ripte.json`, `liquidacion.*.json` | Ilustrativo | Solo la forma; los números son de muestra hasta que existan las tablas del BCRA y las series completas |
 

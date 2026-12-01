@@ -1,0 +1,15 @@
+{
+  "summary": "Ficticio: afiliado en actividad, aportante regular, con IB informado (modo simulación) y conviviente de 6 años",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_fallecimiento": "2026-09-30",
+    "causante": {
+      "situacion": "en_actividad",
+      "condicion_aportante": "regular",
+      "ingreso_base": "2283962.89"
+    },
+    "beneficiarios": [
+      { "tipo": "conviviente", "etiqueta": "Conviviente", "anios_convivencia": 6 }
+    ]
+  }
+}

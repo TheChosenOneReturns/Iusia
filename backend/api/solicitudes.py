@@ -116,6 +116,33 @@ class RetiroInvalidezEntrada(_Estricto):
         )
 
 
+class CausantePensionEntrada(_Estricto):
+    situacion: Literal["jubilado", "en_actividad"]
+    haber: Monto | None = None
+    condicion_aportante: Literal["regular", "irregular_con_derecho"] | None = None
+    criterio_actualizacion: Literal["oficial", "judicial_isbic"] = "oficial"
+    remuneraciones: list[RemuneracionEntrada] = []
+    ingreso_base: Monto | None = None
+
+
+class BeneficiarioPensionEntrada(_Estricto):
+    tipo: Literal["conyuge", "conviviente", "hijo"]
+    etiqueta: str | None = Field(default=None, max_length=60)
+    fecha_nacimiento: date | None = None
+    incapacitado: bool = False
+    anios_convivencia: int | None = Field(default=None, ge=0)
+    hijos_en_comun: bool = False
+
+
+class PensionEntrada(_Estricto):
+    """Pensión por fallecimiento (Ley 24.241 arts. 53 y 98)."""
+
+    periodo_alta: Periodo
+    fecha_fallecimiento: date
+    causante: CausantePensionEntrada
+    beneficiarios: list[BeneficiarioPensionEntrada] = Field(min_length=1, max_length=20)
+
+
 class TramoEntrada(_Estricto):
     desde: Periodo
     hasta: Periodo
