@@ -38,7 +38,8 @@ Reglas:
   - Rural (Ley 26.727 arts. 78 y 79): 57 años y 25 de servicios, con prorrateo si hay servicios comunes.
   - Tareas penosas, discapacidad y ceguera: el usuario declara edad y años en `requisitos_diferenciales`.
 - **Decisión:** un régimen diferencial por solicitud. Solo con `jubilacion_ordinaria` y `regimen: general`; si no, 422.
-- **Criterio pendiente (#94, `necesita-humano`):** la fórmula de la edad prorrateada (la ley no la da), cómo contar los "últimos 180 meses" de construcción, las compensaciones del art. 19, las tablas por actividad y la combinación de dos regímenes.
+- **Decisión (revisión de antigravity):** con servicios simultáneos, cada día con aportes cuenta una sola vez. Un período con un servicio común y uno diferencial cuenta en el régimen. Así, un servicio superpuesto no suma meses al prorrateo.
+- **Criterio pendiente (#94, `necesita-humano`):** la fórmula de la edad prorrateada (la ley no la da), cómo contar los "últimos 180 meses" de construcción, las compensaciones del art. 19, las tablas por actividad, la combinación de dos regímenes y la atribución de los períodos simultáneos.
 - **Contexto:** hasta T-23 (#75), el backend valida la coherencia (422) y responde 404 `SIN_DATOS` a una solicitud con servicios diferenciales.
 - **Pendiente para la otra parte:** revisar el contrato. F10 (#76) puede trabajar contra Prism con `Prefer: example=regimen_diferencial_rural`.
 
