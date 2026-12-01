@@ -20,5 +20,11 @@ def test_salud_informa_la_version_del_contrato(cliente):
     assert cuerpo["version_api"] == contrato()["info"]["version"]
 
 
+def test_salud_informa_la_version_de_datos_del_ultimo_periodo_de_la_tabla(cliente, config):
+    cuerpo = cliente.get("/v1/salud").json()
+
+    assert cuerpo["version_datos"] == config.version_datos
+
+
 def test_salud_coincide_con_el_ejemplo_del_contrato(cliente):
     assert cliente.get("/v1/salud").json() == ejemplo("salud.json")
