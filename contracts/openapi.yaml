@@ -650,7 +650,9 @@ components:
         anios_frente_a_alumnos:
           type: integer
           minimum: 0
-          description: Docentes. Años de esos servicios frente a alumnos.
+          description: |
+            Docentes. Años de esos servicios frente a alumnos. Son parte de `anios_servicios_regimen`:
+            si lo superan, responde 422.
         ultimo_cese_en_regimen:
           type: boolean
           description: Docente universitario. true si el último cese fue en la universidad.

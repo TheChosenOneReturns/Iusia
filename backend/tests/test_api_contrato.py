@@ -410,6 +410,13 @@ def test_regimen_general_explicito_sigue_igual(cliente):
                 "promedio_remuneraciones": "1600000.00",
             },
         },
+        {
+            "regimen_especial": {
+                "remuneracion_cargo": "1600000.00",
+                "anios_servicios_regimen": 25,
+                "anios_frente_a_alumnos": 26,
+            },
+        },
     ],
 )
 def test_regimen_especial_rechaza_solicitudes_incoherentes(cliente, cambio):
