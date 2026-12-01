@@ -24,7 +24,7 @@ export function AppRoutes() {
 
   return (
     <Routes>
-      <Route element={<AppShell />}>
+      <Route element={<AppShell activeCalculation={haberInicial} />}>
         <Route index element={<Navigate to="/caso" replace />} />
         <Route path="/caso" element={<CasoPage onCalculated={setHaberInicial} />} />
         <Route path="/haber-inicial" element={<HaberInicialPage calculation={haberInicial} />} />

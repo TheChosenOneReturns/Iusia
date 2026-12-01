@@ -1,14 +1,25 @@
+import { ChevronDown, ChevronsDownUp, ChevronsUpDown, ExternalLink } from 'lucide-react'
+import { useState } from 'react'
 import type { components } from '../../api/schema'
 import { formatPesos } from '../../lib/format'
 
+export type MoneyWeight = 'normal' | 'medium' | 'semibold'
+
 interface MoneyDisplayProps {
   amount: string | number
+  weight?: MoneyWeight
   className?: string
 }
 
-export function MoneyDisplay({ amount, className = '' }: MoneyDisplayProps) {
+const weightClasses: Record<MoneyWeight, string> = {
+  normal: 'font-normal text-slate-700',
+  medium: 'font-medium text-slate-900',
+  semibold: 'font-semibold text-slate-950',
+}
+
+export function MoneyDisplay({ amount, weight = 'semibold', className = '' }: MoneyDisplayProps) {
   return (
-    <span className={`tabular-amount font-semibold text-slate-900 ${className}`.trim()}>
+    <span className={`tabular-amount ${weightClasses[weight]} ${className}`.trim()}>
       {formatPesos(amount)}
     </span>
   )
@@ -23,9 +34,15 @@ interface NormBadgeProps {
 export function NormBadge({ norma, fuente, fuenteUrl }: NormBadgeProps) {
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5 rounded-md border border-teal-800/25 bg-teal-50 px-2.5 py-1 text-xs font-medium text-teal-950 min-h-6">
-      <span>{norma}</span>
+      <span className="font-semibold">{norma}</span>
       {fuenteUrl?.startsWith('https://') ? (
-        <a className="text-teal-900 underline" href={fuenteUrl}>{fuente ?? 'Consultar fuente'}</a>
+        <>
+          <span aria-hidden="true" className="text-teal-800/70">·</span>
+          <a className="inline-flex items-center gap-1 text-teal-900 underline hover:text-teal-950" href={fuenteUrl}>
+            {fuente ?? 'Consultar fuente'}
+            <ExternalLink aria-hidden="true" size={11} className="shrink-0" />
+          </a>
+        </>
       ) : fuente && <span className="text-teal-800">· {fuente}</span>}
     </span>
   )
@@ -36,32 +53,83 @@ interface StepTraceListProps {
 }
 
 export function StepTraceList({ steps }: StepTraceListProps) {
+  const [openSteps, setOpenSteps] = useState<boolean[]>(() => steps.map(() => true))
+  const normalizedOpen = steps.map((_, index) => openSteps[index] ?? true)
+  const allOpen = normalizedOpen.every(Boolean)
+
+  function toggleAll() {
+    const next = !allOpen
+    setOpenSteps(steps.map(() => next))
+  }
+
+  function setStepOpen(index: number, isOpen: boolean) {
+    setOpenSteps((previous) => steps.map((_, idx) => (idx === index ? isOpen : previous[idx] ?? true)))
+  }
+
   return (
-    <ol role="list" className="grid gap-3 list-none p-0 m-0">
-      {steps.map((step, index) => (
-        <li
-          key={`${step.paso}-${index}`}
-          className="surface print-keep p-4 sm:p-5"
-        >
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="m-0 font-semibold text-slate-900">
-              <span className="me-2 inline-grid size-6 place-items-center rounded-full bg-teal-50 text-xs tabular-amount text-teal-950">{index + 1}</span>
-              {step.paso}
-            </p>
-            {step.unidad === 'pesos' ? (
-              <MoneyDisplay amount={step.valor} className="text-base" />
+    <div className="grid min-w-0 gap-2.5">
+      {steps.length > 1 && (
+        <div className="no-print flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-medium text-slate-600 tabular-amount">
+            {steps.length} pasos normativos verificables
+          </span>
+          <button
+            type="button"
+            aria-expanded={allOpen}
+            onClick={toggleAll}
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-950 cursor-pointer"
+          >
+            {allOpen ? (
+              <>
+                <ChevronsDownUp aria-hidden="true" size={13} />
+                <span>Contraer fórmulas</span>
+              </>
             ) : (
-              <span className="tabular-amount font-semibold text-slate-900">
-                {step.valor}{step.unidad === 'porcentaje' ? ' %' : step.unidad === 'anios' ? ' años' : ''}
-              </span>
+              <>
+                <ChevronsUpDown aria-hidden="true" size={13} />
+                <span>Expandir fórmulas</span>
+              </>
             )}
-          </div>
-          <p className="mt-1.5 mb-2 font-mono text-xs text-slate-700 break-words">
-            {step.formula}
-          </p>
-          <NormBadge norma={step.norma} fuente={step.fuente} fuenteUrl={step.fuente_url} />
-        </li>
-      ))}
-    </ol>
+          </button>
+        </div>
+      )}
+
+      <ol role="list" className="grid gap-2.5 list-none p-0 m-0">
+        {steps.map((step, index) => (
+          <li key={`${step.paso}-${index}`} className="min-w-0">
+            <details
+              open={normalizedOpen[index]}
+              onToggle={(event) => setStepOpen(index, event.currentTarget.open)}
+              className="trace-details print-keep"
+            >
+              <summary className="trace-summary">
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <ChevronDown aria-hidden="true" size={15} className="trace-chevron" />
+                  <span className="inline-grid size-6 shrink-0 place-items-center rounded-full bg-teal-50 text-xs font-semibold tabular-amount text-teal-950 border border-teal-800/20">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <span className="font-semibold text-slate-900">{step.paso}</span>
+                </span>
+                {step.unidad === 'pesos' ? (
+                  <MoneyDisplay amount={step.valor} className="text-base" />
+                ) : (
+                  <span className="tabular-amount font-semibold text-slate-950">
+                    {step.valor}{step.unidad === 'porcentaje' ? ' %' : step.unidad === 'anios' ? ' años' : ''}
+                  </span>
+                )}
+              </summary>
+              <div className="trace-body">
+                <p className="m-0 font-mono text-xs text-slate-800 break-words">
+                  {step.formula}
+                </p>
+                <div className="justify-self-start">
+                  <NormBadge norma={step.norma} fuente={step.fuente} fuenteUrl={step.fuente_url} />
+                </div>
+              </div>
+            </details>
+          </li>
+        ))}
+      </ol>
+    </div>
   )
 }

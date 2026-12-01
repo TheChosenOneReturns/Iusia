@@ -1,20 +1,21 @@
 import { useQuery } from '@tanstack/react-query'
-import { ExternalLink, Landmark } from 'lucide-react'
+import { ExternalLink, Landmark, RefreshCw } from 'lucide-react'
 import { apiEnv, getLatestPublishedAmounts } from '../../api/client'
 import type { components } from '../../api/schema'
+import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { formatPeriodo } from '../../lib/format'
 
 type Amounts = components['schemas']['Montos']
 
 const amountRows = [
-  ['haber_minimo', 'Haber mínimo'],
-  ['haber_maximo', 'Haber máximo'],
-  ['pbu', 'Prestación Básica Universal (PBU)'],
-  ['puam', 'Pensión Universal para el Adulto Mayor (PUAM)'],
-  ['base_imponible_minima', 'Base imponible mínima'],
-  ['base_imponible_maxima', 'Base imponible máxima'],
-] as const satisfies ReadonlyArray<readonly [keyof Amounts, string]>
+  ['haber_minimo', 'Haber mínimo', 'semibold'],
+  ['haber_maximo', 'Haber máximo', 'medium'],
+  ['pbu', 'Prestación Básica Universal (PBU)', 'medium'],
+  ['puam', 'Pensión Universal para el Adulto Mayor (PUAM)', 'normal'],
+  ['base_imponible_minima', 'Base imponible mínima', 'normal'],
+  ['base_imponible_maxima', 'Base imponible máxima', 'normal'],
+] as const satisfies ReadonlyArray<readonly [keyof Amounts, string, 'normal' | 'medium' | 'semibold']>
 
 export function PublishedAmounts() {
   const { data, error, isFetching, isPending, refetch } = useQuery({
@@ -23,70 +24,88 @@ export function PublishedAmounts() {
   })
 
   return (
-    <section aria-labelledby="published-amounts-heading" className="surface grid min-w-0 gap-4 p-4 sm:p-5">
-      <div className="flex items-center gap-3">
-        <span className="surface-icon"><Landmark aria-hidden="true" size={19} strokeWidth={1.65} /></span>
-        <h2 id="published-amounts-heading" className="surface-heading m-0">Montos publicados</h2>
+    <section aria-labelledby="published-amounts-heading" className="surface grid min-w-0 gap-3.5 p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <span className="surface-icon"><Landmark aria-hidden="true" size={18} strokeWidth={1.75} /></span>
+          <h2 id="published-amounts-heading" className="surface-heading m-0">Montos publicados</h2>
+        </div>
+        {data && (
+          <StatusPill tone="official" className="tabular-amount">
+            {formatPeriodo(data.periodo)}
+          </StatusPill>
+        )}
       </div>
+
       {isPending && (
         <progress aria-label="Consultando los montos publicados" className="w-full accent-teal-800" />
       )}
-      <div role="status" className={error ? 'text-sm text-rose-900' : 'sr-only'}>
+
+      <div role="status" className={error ? 'callout-banner is-danger text-xs' : 'sr-only'}>
         {error && (
           error instanceof TypeError || error instanceof SyntaxError
             ? 'No pudimos leer la respuesta de la API. Verificá que el servicio esté en ejecución.'
             : error.message
         )}
       </div>
+
       {error && (
         <button
           type="button"
-          className="min-h-9 justify-self-start rounded-lg border border-teal-800 px-3 py-1 text-sm font-medium text-teal-900"
+          className="inline-flex min-h-9 items-center gap-1.5 justify-self-start rounded-lg border border-teal-800 bg-white px-3 py-1.5 text-xs font-semibold text-teal-900 hover:bg-teal-50 cursor-pointer"
           aria-disabled={isFetching}
           onClick={() => {
             if (!isFetching) void refetch()
           }}
         >
+          <RefreshCw aria-hidden="true" size={13} />
           {isFetching ? 'Consultando…' : 'Reintentar consulta'}
         </button>
       )}
+
       {data && (
         <>
-          <table className="w-full table-fixed border-collapse text-sm">
-            <caption className="pb-3 text-start font-medium text-slate-700">
-              Período <time dateTime={data.periodo}>{formatPeriodo(data.periodo)}</time>
-            </caption>
-            <thead className="border-b border-slate-300 text-slate-700">
-              <tr>
-                <th scope="col" className="pb-2 text-start font-semibold">Concepto</th>
-                <th scope="col" className="w-[43%] pb-2 text-end font-semibold">Valor</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200">
-              {amountRows.map(([key, label]) => (
-                <tr key={key}>
-                  <th scope="row" className="py-2 pe-2 text-start font-medium">{label}</th>
-                  <td className="py-2 text-end">
-                    <MoneyDisplay amount={data[key]} />
+          <div className="data-table-wrap">
+            <table className="data-table is-compact table-fixed">
+              <caption className="sr-only">
+                Período <time dateTime={data.periodo}>{formatPeriodo(data.periodo)}</time>
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" className="text-start">Concepto</th>
+                  <th scope="col" className="w-[44%] text-end">Valor</th>
+                </tr>
+              </thead>
+              <tbody>
+                {amountRows.map(([key, label, weight]) => (
+                  <tr key={key}>
+                    <th scope="row" className="text-start font-medium text-slate-800 whitespace-normal">
+                      {label}
+                    </th>
+                    <td className="text-end whitespace-nowrap">
+                      <MoneyDisplay amount={data[key]} weight={weight} />
+                    </td>
+                  </tr>
+                ))}
+                <tr>
+                  <th scope="row" className="text-start font-medium text-slate-800">Movilidad</th>
+                  <td className="text-end font-semibold tabular-amount text-teal-900 whitespace-nowrap">
+                    {data.movilidad.replace('.', ',')} %
                   </td>
                 </tr>
-              ))}
-              <tr>
-                <th scope="row" className="py-2 pe-2 text-start font-medium">Movilidad</th>
-                <td className="py-2 text-end tabular-amount">
-                  {data.movilidad.replace('.', ',')} %
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <div className="grid gap-1.5 rounded-lg bg-slate-50 p-3 text-xs text-slate-700">
+              </tbody>
+            </table>
+          </div>
+
+          <div className="surface-recessed grid gap-1 p-3 text-xs text-slate-700">
             <p className="m-0">
-              IPC de referencia <time dateTime={data.ipc_referencia}>{formatPeriodo(data.ipc_referencia)}</time>.
+              IPC de referencia <time dateTime={data.ipc_referencia} className="font-semibold tabular-amount">{formatPeriodo(data.ipc_referencia)}</time>.
             </p>
             <p className="m-0">
               {data.fuente_url?.startsWith('https://') ? (
-                <a className="inline-flex items-center gap-1.5 font-semibold text-teal-900 underline" href={data.fuente_url}>
-                  {data.norma} <ExternalLink aria-hidden="true" size={13} className="shrink-0" />
+                <a className="inline-flex items-center gap-1 font-semibold text-teal-900 underline" href={data.fuente_url}>
+                  {data.norma}
+                  <ExternalLink aria-hidden="true" size={12} className="shrink-0" />
                 </a>
               ) : data.norma}
               {' · '}{data.fuente}

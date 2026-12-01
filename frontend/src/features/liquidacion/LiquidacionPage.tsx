@@ -81,7 +81,7 @@ export function LiquidacionPage() {
       >
         <h2 id="liquidacion-parametros" className="surface-heading m-0">Datos de la sentencia</h2>
         {Object.keys(errors).length > 0 && (
-          <p ref={validation} tabIndex={-1} className="m-0 rounded-md bg-rose-50 p-3 text-sm font-semibold text-rose-900">
+          <p ref={validation} tabIndex={-1} className="callout-banner is-danger m-0 font-semibold">
             {errors.cobrado ?? 'Revisá los campos marcados antes de liquidar.'}
           </p>
         )}
@@ -146,7 +146,7 @@ export function LiquidacionPage() {
           description="Agregá estos tramos si el fallo indica una fórmula de movilidad distinta para algún período."
           onChange={(tramos_sentencia) => edit({ tramos_sentencia })} />
 
-        <div role="status" className={errorMessage ? 'grid gap-2 rounded-md bg-rose-50 p-3 text-sm text-rose-900' : 'sr-only'}>
+        <div role="status" className={errorMessage ? 'callout-banner is-danger' : 'sr-only'}>
           {errorMessage && <p className="m-0 font-semibold">{errorMessage}</p>}
           {!!apiError?.detalles?.length && (
             <ul className="m-0 grid gap-1 ps-5">

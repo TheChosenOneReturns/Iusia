@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import fixture from '../../../contracts/ejemplos/liquidacion.solicitud.json' with { type: 'json' }
+import resultFixture from '../../../contracts/ejemplos/liquidacion.resultado.json' with { type: 'json' }
 
 test('importa haberes, conserva la carga tras un rechazo y presenta la liquidación de demostración', async ({ page }) => {
   const body = fixture.value
@@ -49,4 +50,46 @@ test('importa haberes, conserva la carga tras un rechazo y presenta la liquidaci
   await expect(table.getByRole('row', { name: /09\/2026/ })).toContainText('$ 102.500,00')
   await expect(page.getByRole('region', { name: 'Trazabilidad de la liquidación' }).getByRole('listitem')).toHaveCount(3)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+})
+
+test('imprime todos los períodos, totales y fórmulas aunque se filtre el informe en pantalla', async ({ page }) => {
+  const body = fixture.value
+  const result = resultFixture.value
+  const prescribed = { ...result.meses[0], periodo: '2024-08', prescripto: true, total: '0.00' }
+  await page.route('**/v1/liquidacion', (route) => route.fulfill({
+    json: { ...result, meses: [prescribed, ...result.meses] },
+  }))
+  await page.goto('/liquidacion')
+  await page.getByLabel(/^Período de alta/).fill(body.periodo_alta)
+  await page.getByLabel(/^Fecha del reclamo/).fill(body.fecha_reclamo)
+  await page.getByLabel(/^Fecha de liquidación/).fill(body.fecha_liquidacion)
+  await page.getByLabel(/^Haber inicial judicial/).fill(body.haber_inicial_judicial)
+  await page.getByLabel('Importar haberes desde CSV').setInputFiles({
+    name: 'haberes.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('periodo;monto\n2026-09;1000000,00'),
+  })
+  await page.getByRole('button', { name: 'Calcular liquidación' }).click()
+
+  const table = page.getByRole('table', { name: 'Importes de la liquidación por mes' })
+  const hiddenPeriod = table.locator('tbody tr').filter({ hasText: '08/2024' })
+  const totals = table.locator('tfoot')
+  const firstFormula = page.getByRole('region', { name: 'Trazabilidad de la liquidación' })
+    .getByText(result.trazabilidad[0].formula, { exact: true })
+
+  await page.getByRole('button', { name: /^Vigentes/ }).click()
+  await page.getByRole('button', { name: 'Contraer fórmulas' }).click()
+  await expect(hiddenPeriod).toBeHidden()
+  await expect(totals).toBeHidden()
+  await expect(firstFormula).toBeHidden()
+
+  await page.emulateMedia({ media: 'print' })
+  await expect(hiddenPeriod).toBeVisible()
+  await expect(totals).toContainText('$ 102.500,00')
+  await expect(totals).toBeVisible()
+  await expect(firstFormula).toBeVisible()
+
+  await page.emulateMedia({ media: 'screen' })
+  await expect(hiddenPeriod).toBeHidden()
+  await expect(firstFormula).toBeHidden()
 })

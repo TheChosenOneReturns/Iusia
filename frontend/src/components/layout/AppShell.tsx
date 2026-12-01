@@ -1,21 +1,44 @@
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
-import { ChartNoAxesCombined, ChevronDown, ClipboardList, FileCheck2, HeartPulse, Scale, Users, WalletCards } from 'lucide-react'
+import { ChartNoAxesCombined, ChevronDown, ClipboardList, FileCheck2, FolderCheck, HeartPulse, Scale, Users, WalletCards } from 'lucide-react'
 import { apiEnv } from '../../api/client'
+import { formatPeriodo } from '../../lib/format'
+import { criteria } from '../../features/caso/caseDraft'
+import type { InitialCalculation } from '../../features/haber-inicial/initialCalculation'
 
-const navItems = [
-  { to: '/caso', label: 'Carga del caso', pageTitle: 'Carga del caso', icon: ClipboardList },
-  { to: '/haber-inicial', label: 'Haber inicial', pageTitle: 'Haber inicial', icon: WalletCards },
-  { to: '/retiro-invalidez', label: 'Retiro por invalidez', pageTitle: 'Retiro por invalidez', icon: HeartPulse },
-  { to: '/pension', label: 'Pensión por fallecimiento', pageTitle: 'Pensión por fallecimiento', icon: Users },
-  { to: '/movilidad', label: 'Movilidad', pageTitle: 'Simulador de movilidad', icon: ChartNoAxesCombined },
-  { to: '/liquidacion', label: 'Liquidación de sentencias', pageTitle: 'Liquidación de sentencias', icon: FileCheck2 },
+const navGroups = [
+  {
+    group: 'Caso',
+    items: [
+      { to: '/caso', label: 'Carga del caso', pageTitle: 'Carga del caso', icon: ClipboardList },
+    ],
+  },
+  {
+    group: 'Cálculo inicial',
+    items: [
+      { to: '/haber-inicial', label: 'Haber inicial', pageTitle: 'Haber inicial', icon: WalletCards },
+      { to: '/retiro-invalidez', label: 'Retiro por invalidez', pageTitle: 'Retiro por invalidez', icon: HeartPulse },
+      { to: '/pension', label: 'Pensión por fallecimiento', pageTitle: 'Pensión por fallecimiento', icon: Users },
+    ],
+  },
+  {
+    group: 'Reajuste y cobro',
+    items: [
+      { to: '/movilidad', label: 'Movilidad', pageTitle: 'Simulador de movilidad', icon: ChartNoAxesCombined },
+      { to: '/liquidacion', label: 'Liquidación de sentencias', pageTitle: 'Liquidación de sentencias', icon: FileCheck2 },
+    ],
+  },
 ] as const
 
-export function AppShell() {
+const allItems = navGroups.flatMap(({ group, items }) =>
+  items.map((item) => ({ ...item, group })),
+)
+
+export function AppShell({ activeCalculation }: { activeCalculation?: InitialCalculation }) {
   const { pathname } = useLocation()
-  const active = navItems.find(({ to }) => pathname === to)
+  const active = allItems.find(({ to }) => pathname === to)
   const isMock = apiEnv.mode === 'mock'
+  const activeResult = activeCalculation?.result
 
   useEffect(() => {
     document.title = `${active?.pageTitle ?? 'Inicio'} | Iusia`
@@ -28,30 +51,57 @@ export function AppShell() {
       </a>
 
       <header className="app-rail">
-        <Link to="/caso" className="app-brand">
-          <span className="brand-mark"><Scale aria-hidden="true" size={21} strokeWidth={1.7} /></span>
-          <span>Iusia</span>
-        </Link>
+        <div className="app-rail-inner">
+          <div className="app-rail-header">
+            <Link to="/caso" className="app-brand">
+              <span className="brand-mark"><Scale aria-hidden="true" size={20} strokeWidth={1.75} /></span>
+              <span>Iusia</span>
+            </Link>
+          </div>
 
-        <nav aria-label="Principal" className="app-navigation">
-          <ul role="list" className="app-nav-list">
-            {navItems.map(({ to, label, icon: Icon }) => (
-              <li key={to}>
-                <NavLink to={to} className="app-nav-link">
-                  <Icon aria-hidden="true" size={19} strokeWidth={1.7} />
-                  <span>{label}</span>
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
+          <nav aria-label="Principal" className="app-navigation">
+            <div className="app-nav-groups">
+              {navGroups.map(({ group, items }) => (
+                <div key={group} className="app-nav-group">
+                  <p className="app-nav-group-label">{group}</p>
+                  <ul role="list" className="app-nav-list">
+                    {items.map(({ to, label, icon: Icon }) => (
+                      <li key={to}>
+                        <NavLink to={to} className="app-nav-link">
+                          <Icon aria-hidden="true" size={18} strokeWidth={1.75} />
+                          <span>{label}</span>
+                        </NavLink>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </nav>
+        </div>
       </header>
 
       <div className="app-workspace">
         <div className="app-topbar no-print">
           <div className="app-frame app-topbar-inner">
-            <span className="app-product">Cálculo previsional</span>
-            <details className="app-connection">
+            <div className="app-context">
+              <span className="app-breadcrumb">
+                <span>{active?.group ?? 'Cálculo previsional'}</span>
+                <span aria-hidden="true">/</span>
+                <strong>{active?.label ?? 'Inicio'}</strong>
+              </span>
+              {activeResult && pathname !== '/haber-inicial' && (
+                <Link to="/haber-inicial" className="app-case-chip tabular-amount">
+                  <FolderCheck aria-hidden="true" size={13} strokeWidth={1.9} />
+                  <span>
+                    Alta {formatPeriodo(activeResult.periodo_alta)}
+                    {activeCalculation?.criterion ? ` · ${criteria[activeCalculation.criterion]}` : ''}
+                  </span>
+                </Link>
+              )}
+            </div>
+
+            <details className={isMock ? 'app-connection is-mock' : 'app-connection'}>
               <summary>
                 <span aria-hidden="true" className={isMock ? 'app-status-dot is-mock' : 'app-status-dot'} />
                 {isMock ? 'Modo Mock (:4010)' : 'Modo Integración'}
@@ -59,7 +109,7 @@ export function AppShell() {
               </summary>
               <p className="app-connection-detail">
                 <strong>Servidor de cálculo</strong>
-                <span>{apiEnv.baseUrl}</span>
+                <span className="font-mono text-xs">{apiEnv.baseUrl}</span>
               </p>
             </details>
           </div>

@@ -1,7 +1,10 @@
 import { useMutation } from '@tanstack/react-query'
+import { CheckCircle2, ListChecks, XCircle } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { apiClient } from '../../api/client'
 import type { components } from '../../api/schema'
+import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
+import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { formatIsoDate, formatPeriodo } from '../../lib/format'
 import { CaseInput, CaseSelect } from '../caso/CaseFields'
@@ -23,42 +26,90 @@ function RetiroResult({ result }: { result: components['schemas']['RetiroInvalid
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { heading.current?.focus() }, [result])
 
+  const anchorItems = [
+    { id: 'retiro-veredicto', label: 'Veredicto' },
+    { id: 'retiro-requirements', label: 'Requisitos', count: result.requisitos.length },
+    ...(result.advertencias.length > 0
+      ? [{ id: 'benefit-warnings', label: 'Advertencias', count: result.advertencias.length }]
+      : []),
+    { id: 'benefit-trace', label: 'Trazabilidad', count: result.trazabilidad.length },
+  ]
+
   return (
     <section className="grid min-w-0 gap-5" aria-labelledby="retiro-result">
-      <div className="surface min-w-0 overflow-hidden">
-        <div className="result-primary grid gap-2">
-          <h2 id="retiro-result" ref={heading} tabIndex={-1} className="m-0 scroll-mt-5 text-sm font-semibold text-inherit">
-            Haber del retiro por invalidez
-          </h2>
+      <div id="retiro-veredicto" className="surface min-w-0 overflow-hidden scroll-mt-16">
+        <div className="result-primary grid gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="retiro-result" ref={heading} tabIndex={-1} className="m-0 scroll-mt-5 text-sm font-semibold text-white/90">
+              Haber del retiro por invalidez
+            </h2>
+            <div className="flex flex-wrap gap-1.5">
+              <StatusPill tone="ink">{contributorLabels[result.condicion_aportante]}</StatusPill>
+              <StatusPill tone="ink">{topeLabels[result.tope_aplicado]}</StatusPill>
+            </div>
+          </div>
           <MoneyDisplay className="result-total" amount={result.haber_inicial} />
-          <p className="m-0 text-sm">
-            {contributorLabels[result.condicion_aportante]} · Invalidez {formatIsoDate(result.fecha_invalidez)}
-            {' · '}Alta {formatPeriodo(result.periodo_alta)} · Datos {formatPeriodo(result.version_datos)}
+          <p className="m-0 text-sm text-white/85">
+            Invalidez <time dateTime={result.fecha_invalidez} className="tabular-amount">{formatIsoDate(result.fecha_invalidez)}</time>
+            {' · '}Alta <time dateTime={result.periodo_alta} className="tabular-amount">{formatPeriodo(result.periodo_alta)}</time>
+            {' · '}Datos <time dateTime={result.version_datos} className="tabular-amount">{formatPeriodo(result.version_datos)}</time>
           </p>
         </div>
-        <dl className="m-0 grid gap-4 p-4 sm:grid-cols-3 sm:p-6">
-          <div><dt>Ingreso base</dt><dd className="m-0"><MoneyDisplay amount={result.ingreso_base} /></dd></div>
-          <div><dt>Porcentaje aplicado</dt><dd className="m-0 font-semibold">{result.porcentaje_aplicado.replace('.', ',')} %</dd></div>
+
+        <dl className="verdict-kpis m-0 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="verdict-kpi is-official">
+            <dt className="text-xs font-medium text-slate-600">Ingreso base</dt>
+            <dd className="m-0 text-lg"><MoneyDisplay amount={result.ingreso_base} /></dd>
+          </div>
+          <div className="verdict-kpi is-official">
+            <dt className="text-xs font-medium text-slate-600">Porcentaje aplicado</dt>
+            <dd className="m-0 text-lg font-semibold tabular-amount text-slate-950">
+              {result.porcentaje_aplicado.replace('.', ',')} %
+            </dd>
+          </div>
           {result.meses_computados !== undefined && (
-            <div><dt>Meses computados</dt><dd className="m-0 font-semibold">{result.meses_computados}</dd></div>
+            <div className="verdict-kpi">
+              <dt className="text-xs font-medium text-slate-600">Meses computados</dt>
+              <dd className="m-0 text-lg font-semibold tabular-amount text-slate-950">{result.meses_computados}</dd>
+            </div>
           )}
-          <div><dt>Haber sin topes</dt><dd className="m-0"><MoneyDisplay amount={result.haber_sin_topes} /></dd></div>
-          <div><dt>Haber mínimo de referencia</dt><dd className="m-0"><MoneyDisplay amount={result.haber_minimo} /></dd></div>
-          <div><dt>Haber máximo de referencia</dt><dd className="m-0"><MoneyDisplay amount={result.haber_maximo} /></dd></div>
-          <div className="sm:col-span-3"><dt>Tope aplicado</dt><dd className="m-0 font-semibold">{topeLabels[result.tope_aplicado]}</dd></div>
+          <div className="verdict-kpi">
+            <dt className="text-xs font-medium text-slate-600">Haber sin topes</dt>
+            <dd className="m-0 text-base"><MoneyDisplay amount={result.haber_sin_topes} weight="medium" /></dd>
+          </div>
+          <div className="verdict-kpi">
+            <dt className="text-xs font-medium text-slate-600">Haber mínimo de referencia</dt>
+            <dd className="m-0 text-base"><MoneyDisplay amount={result.haber_minimo} weight="normal" /></dd>
+          </div>
+          <div className="verdict-kpi">
+            <dt className="text-xs font-medium text-slate-600">Haber máximo de referencia</dt>
+            <dd className="m-0 text-base"><MoneyDisplay amount={result.haber_maximo} weight="normal" /></dd>
+          </div>
         </dl>
       </div>
-      <section className="surface grid gap-3 p-4 sm:p-6" aria-labelledby="retiro-requirements">
-        <h3 id="retiro-requirements" className="surface-heading m-0">Requisitos</h3>
-        <ul className="m-0 grid gap-2 ps-5 text-sm">
+
+      <SectionAnchorNav items={anchorItems} />
+
+      <section className="surface grid gap-3.5 p-4 sm:p-6 scroll-mt-16" aria-labelledby="retiro-requirements">
+        <div className="flex items-center gap-2.5">
+          <span className="surface-icon"><ListChecks aria-hidden="true" size={18} strokeWidth={1.75} /></span>
+          <h3 id="retiro-requirements" className="surface-heading m-0">Requisitos</h3>
+        </div>
+        <ul className="m-0 grid gap-2.5 list-none p-0 text-sm">
           {result.requisitos.map(({ requisito, cumple, detalle }, index) => (
-            <li key={index}>
-              <strong>{requisito} · {cumple ? 'Cumple' : 'No cumple'}</strong>
-              <p className="m-0">{detalle}</p>
+            <li key={index} className="grid gap-1 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong className="font-semibold text-slate-900">{requisito}</strong>
+                <StatusPill tone={cumple ? 'positive' : 'danger'} icon={cumple ? CheckCircle2 : XCircle}>
+                  {cumple ? 'Cumple' : 'No cumple'}
+                </StatusPill>
+              </div>
+              <p className="m-0 text-slate-700">{detalle}</p>
             </li>
           ))}
         </ul>
       </section>
+
       <BenefitEvidence result={result} />
     </section>
   )
@@ -101,12 +152,23 @@ export function RetiroPage() {
 
   return (
     <div className="report-print grid min-w-0 gap-6">
-      <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">Retiro por invalidez</h1>
-      <form className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6" method="post" noValidate
-        onSubmit={submit} aria-labelledby="retiro-form">
+      <div className="grid gap-1.5">
+        <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">Retiro por invalidez</h1>
+        <p className="no-print m-0 text-sm text-slate-700 prose-measure">
+          Determiná el ingreso base de los últimos 60 meses y el haber según condición de aportante (art. 97 Ley 24.241).
+        </p>
+      </div>
+
+      <form
+        className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6"
+        method="post"
+        noValidate
+        onSubmit={submit}
+        aria-labelledby="retiro-form"
+      >
         <h2 id="retiro-form" className="surface-heading m-0">Datos del retiro</h2>
         {Object.keys(errors).length > 0 && (
-          <p ref={validation} tabIndex={-1} className="m-0 rounded-md bg-rose-50 p-3 text-sm font-semibold text-rose-900">
+          <p ref={validation} tabIndex={-1} className="callout-banner is-danger m-0 font-semibold">
             Revisá los campos marcados antes de calcular.
           </p>
         )}

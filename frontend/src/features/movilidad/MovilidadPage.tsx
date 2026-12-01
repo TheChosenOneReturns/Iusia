@@ -73,7 +73,7 @@ export function MovilidadPage() {
       >
         <h2 id="movilidad-parametros" className="surface-heading m-0">Haber y período de análisis</h2>
         {Object.keys(errors).length > 0 && (
-          <p ref={validation} tabIndex={-1} className="m-0 rounded-md bg-rose-50 p-3 text-sm font-semibold text-rose-900">
+          <p ref={validation} tabIndex={-1} className="callout-banner is-danger m-0 font-semibold">
             Revisá los campos marcados antes de calcular.
           </p>
         )}
@@ -91,7 +91,7 @@ export function MovilidadPage() {
           description="Si tenés una sentencia, agregá los períodos y fórmulas que indica para compararlos con el criterio legal."
           onChange={(tramos_sentencia) => edit({ tramos_sentencia })} />
 
-        <div role="status" className={legalError || courtError ? 'grid gap-2 rounded-md bg-rose-50 p-3 text-sm text-rose-900' : 'sr-only'}>
+        <div role="status" className={legalError || courtError ? 'callout-banner is-danger' : 'sr-only'}>
           {legalError && <CalculationError label="Criterio legal" error={legalError} />}
           {courtError && <CalculationError label="Con tramos de sentencia" error={courtError} />}
         </div>

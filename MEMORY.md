@@ -367,6 +367,14 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-01 · antigravity/iusia-design-system · sistema de diseño v2 ("Editorial Forense") y remodelación integral del frontend
+
+- **Decisión:** se incorporó `.agent/skills/iusia-design-system/` (`SKILL.md` + `DESIGN.md` v2) y se ejecutaron sus 4 etapas en `frontend/`:
+  - **Fundaciones y Shell:** fuentes empaquetadas vía Fontsource (`Newsreader Variable` + `IBM Plex Sans` + `IBM Plex Mono`, subsets `latin`/`latin-ext`), 4 niveles de superficie (`#F4F2EB`, `#FFFFFF`, `#EEF2EC`, `#0F2920`), semántica Oficial (bosque) vs Judicial (índigo pizarra `#1D3F66`), rail agrupado por etapa de trabajo y topbar con miga de pan y chip del caso activo.
+  - **Tablas financieras e informes (`3·30·300s`):** componentes reutilizables `StatusPill`, `SectionAnchorNav`, `DataTableControls` (filtros de vista sin recalcular en cliente, buscador de período y densidad `Cómoda/Compacta`), encabezados y primera columna `sticky`, jerarquía de peso tipográfico por columna, `<tfoot>` con totales informados por la API y trazabilidad normativa desplegable (`StepTraceList` con expandir/contraer todo). El PDF incluye todas las filas, los totales y las fórmulas con cualquier filtro o estado de trazabilidad.
+  - **Carga del caso:** selector estructurado de trámites y panel lateral `sticky` con ficha viva del borrador junto a los montos publicados.
+- **Contratos:** se regeneraron los tipos desde `main` para mostrar Ley 24.463 y Badaro cuando la API los devuelve en la evolución mensual. La selección de estos tramos en el formulario sigue en F12 (#104).
+
 ### 2026-12-01 · antigravity/f10-limites-diferenciales · F10 (#97)
 
 - **Decisión**. El informe muestra por separado los límites generales y los propios del régimen, además de la edad exigida para el caso. La pantalla y Excel leen esos campos de la respuesta, incluso en construcción, donde pueden faltar los años equivalentes.
