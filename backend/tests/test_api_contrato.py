@@ -326,6 +326,59 @@ def test_haber_inicial_con_servicio_incoherente(cliente):
     assert respuesta.json()["codigo"] == "SOLICITUD_INVALIDA"
 
 
+# --- Retiro por invalidez ---------------------------------------------------------------------
+
+
+def test_ejemplo_de_retiro_por_invalidez_es_coherente():
+    """El ejemplo cumple el esquema y su haber es el 70 % del IB, redondeado al centavo."""
+    solicitud = ejemplo("retiro-invalidez.solicitud.json")
+    resultado = ejemplo("retiro-invalidez.resultado.json")
+
+    assert errores_contra("RetiroInvalidezSolicitud", solicitud) == []
+    assert errores_contra("RetiroInvalidezResultado", resultado) == []
+    assert len(solicitud["remuneraciones"]) == resultado["meses_computados"] == 60
+    haber = (Decimal(resultado["ingreso_base"]) * Decimal("0.70")).quantize(Decimal("0.01"))
+    assert resultado["haber_sin_topes"] == resultado["haber_inicial"] == str(haber)
+
+
+def test_retiro_por_invalidez_valida_la_solicitud_hasta_t17(cliente):
+    solicitud = ejemplo("retiro-invalidez.solicitud.json")
+
+    respuesta = cliente.post("/v1/retiro-invalidez", json=solicitud)
+
+    assert respuesta.status_code == 404
+    assert respuesta.json()["codigo"] == "SIN_DATOS"
+    assert errores_contra("Error", respuesta.json()) == []
+
+
+@pytest.mark.parametrize(
+    "cambio",
+    [
+        {"remuneraciones": []},
+        {"porcentaje_incapacidad": "120"},
+        {"condicion_aportante": "irregular"},
+        {"prestacion": "retiro_invalidez"},
+    ],
+)
+def test_retiro_por_invalidez_rechaza_solicitudes_invalidas(cliente, cambio):
+    solicitud = ejemplo("retiro-invalidez.solicitud.json") | cambio
+
+    respuesta = cliente.post("/v1/retiro-invalidez", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert respuesta.json()["codigo"] == "SOLICITUD_INVALIDA"
+
+
+def test_retiro_por_invalidez_sin_fecha_de_invalidez(cliente):
+    solicitud = ejemplo("retiro-invalidez.solicitud.json")
+    del solicitud["fecha_invalidez"]
+
+    respuesta = cliente.post("/v1/retiro-invalidez", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert any(d["campo"] == "fecha_invalidez" for d in respuesta.json()["detalles"])
+
+
 # --- Movilidad --------------------------------------------------------------------------------
 
 

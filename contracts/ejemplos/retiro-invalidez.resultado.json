@@ -1,0 +1,59 @@
+{
+  "summary": "Ficticio: retiro por invalidez de $ 1.598.774,02 (70 % del IB)",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_invalidez": "2026-09-30",
+    "condicion_aportante": "regular",
+    "ingreso_base": "2283962.89",
+    "meses_computados": 60,
+    "porcentaje_aplicado": "70",
+    "haber_inicial": "1598774.02",
+    "haber_sin_topes": "1598774.02",
+    "tope_aplicado": "ninguno",
+    "haber_minimo": "444158.46",
+    "haber_maximo": "2988765.82",
+    "requisitos": [
+      {
+        "requisito": "Incapacidad",
+        "cumple": true,
+        "detalle": "70 % de incapacidad; se exige 66 % o más."
+      },
+      {
+        "requisito": "Edad",
+        "cumple": true,
+        "detalle": "51 años a la invalidez; no alcanzó los 65 de la jubilación ordinaria (varón)."
+      }
+    ],
+    "trazabilidad": [
+      {
+        "paso": "Ingreso base (IB)",
+        "valor": "2283962.89",
+        "unidad": "pesos",
+        "formula": "Promedio de 60 remuneraciones de 2021-10 a 2026-09, con tope mensual (1 mes topeado por la base imponible máxima) y actualizadas a la invalidez; coeficiente = índice de 2026-10 (236370,027667255) / índice del mes devengado",
+        "norma": "Ley 24.241 arts. 97 y 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
+        "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+      },
+      {
+        "paso": "Porcentaje del ingreso base",
+        "valor": "70",
+        "unidad": "porcentaje",
+        "formula": "Aportante regular: 70 % (irregular con derecho: 50 %)",
+        "norma": "Ley 24.241 art. 97",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Haber del retiro por invalidez",
+        "valor": "1598774.02",
+        "unidad": "pesos",
+        "formula": "0,70 × $ 2.283.962,89",
+        "norma": "Ley 24.241 arts. 48 y 97"
+      }
+    ],
+    "advertencias": [
+      "La condición de aportante regular fue declarada por el usuario; la API no la verifica con los servicios.",
+      "No se aplicaron los topes de haber mínimo y máximo: el criterio para el retiro por invalidez está pendiente de revisión."
+    ],
+    "version_datos": "2026-11"
+  }
+}

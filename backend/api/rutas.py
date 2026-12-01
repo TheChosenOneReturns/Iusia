@@ -5,7 +5,12 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Path, Query, Request
 
-from api.solicitudes import HaberInicialEntrada, LiquidacionEntrada, MovilidadEntrada
+from api.solicitudes import (
+    HaberInicialEntrada,
+    LiquidacionEntrada,
+    MovilidadEntrada,
+    RetiroInvalidezEntrada,
+)
 from motor import DatosFaltantes, ErrorDeSolicitud, calcular_haber_inicial
 from motor.liquidacion import liquidar_sentencia
 from motor.movilidad import calcular_movilidad
@@ -102,6 +107,16 @@ def calcular_haber(request: Request, solicitud: HaberInicialEntrada):
         version_datos=tabla.ultimo_periodo,
     )
     return resultado.a_contrato()
+
+
+@rutas.post("/retiro-invalidez", tags=["calculos"], operation_id="calcularRetiroInvalidez")
+def calcular_retiro_invalidez(solicitud: RetiroInvalidezEntrada):
+    # Valida la solicitud según el contrato; el cálculo del ingreso base llega con T-17 (#66).
+    if solicitud.ingreso_base is None and not solicitud.remuneraciones:
+        raise ErrorDeSolicitud("Falta ingreso_base o remuneraciones.")
+    if not Decimal(0) <= Decimal(solicitud.porcentaje_incapacidad) <= Decimal(100):
+        raise ErrorDeSolicitud("porcentaje_incapacidad tiene que estar entre 0 y 100.")
+    raise DatosFaltantes("El cálculo del retiro por invalidez todavía no está implementado.")
 
 
 @rutas.post("/movilidad", tags=["calculos"], operation_id="calcularMovilidad")

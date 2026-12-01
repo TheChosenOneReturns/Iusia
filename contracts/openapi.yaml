@@ -140,6 +140,44 @@ paths:
         '422':
           $ref: '#/components/responses/SolicitudInvalida'
 
+  /v1/retiro-invalidez:
+    post:
+      operationId: calcularRetiroInvalidez
+      tags: [calculos]
+      summary: Calcula el haber del retiro por invalidez
+      description: |
+        Ley 24.241, arts. 48, 49 y 97. El haber es el 70 % del ingreso base (IB) para el aportante regular
+        o el 50 % para el irregular con derecho. El IB es el promedio mensual de las remuneraciones de los
+        60 meses previos a la invalidez, con el tope de la base imponible máxima de cada mes y actualizadas
+        con el mismo índice que el haber inicial, tomando la fecha de invalidez como fecha de cese.
+        Si llega `ingreso_base`, el cálculo usa ese valor (modo simulación) y no recalcula desde `remuneraciones`.
+        Si no llega ninguno de los dos, responde 422. Igual que el haber inicial, responde 200 aunque no se
+        cumplan los requisitos y los informa en `requisitos` con `cumple: false`.
+        El haber es el mismo para el retiro transitorio y el definitivo (art. 49).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetiroInvalidezSolicitud'
+            examples:
+              aportante_regular:
+                $ref: './ejemplos/retiro-invalidez.solicitud.json'
+      responses:
+        '200':
+          description: Haber del retiro con el ingreso base y su trazabilidad.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RetiroInvalidezResultado'
+              examples:
+                aportante_regular:
+                  $ref: './ejemplos/retiro-invalidez.resultado.json'
+        '404':
+          $ref: '#/components/responses/SinDatos'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
   /v1/movilidad:
     post:
       operationId: calcularMovilidad
@@ -555,6 +593,116 @@ components:
           $ref: '#/components/schemas/Monto'
         haber_maximo:
           $ref: '#/components/schemas/Monto'
+        requisitos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Requisito'
+        trazabilidad:
+          type: array
+          items:
+            $ref: '#/components/schemas/Paso'
+        advertencias:
+          type: array
+          items:
+            type: string
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+
+    RetiroInvalidezSolicitud:
+      type: object
+      additionalProperties: false
+      required: [periodo_alta, fecha_invalidez, condicion_aportante, porcentaje_incapacidad, afiliado]
+      properties:
+        periodo_alta:
+          $ref: '#/components/schemas/Periodo'
+          description: "Período de alta: fija el haber mínimo y el máximo que informa la respuesta."
+        fecha_invalidez:
+          $ref: '#/components/schemas/Fecha'
+          description: |
+            Fecha de la invalidez. Cumple el papel de la fecha de cese del haber inicial: fija los 60 meses
+            del ingreso base (el mes de la invalidez y los 59 anteriores) y el índice de actualización.
+        condicion_aportante:
+          type: string
+          enum: [regular, irregular_con_derecho]
+          description: |
+            Condición del aportante al momento de la invalidez (Ley 24.241 art. 95). La declara el usuario;
+            la API no la deduce de los servicios. regular = 70 % del IB; irregular_con_derecho = 50 %.
+        porcentaje_incapacidad:
+          $ref: '#/components/schemas/Porcentaje'
+          description: |
+            Incapacidad laboral dictaminada, entre 0 y 100 (fuera de ese rango, 422). Con menos de 66 %
+            el requisito se informa con `cumple: false` (art. 48 inc. a).
+        criterio_actualizacion:
+          type: string
+          enum: [oficial, judicial_isbic]
+          default: oficial
+          description: Igual que en `/v1/haber-inicial`.
+        afiliado:
+          $ref: '#/components/schemas/Afiliado'
+          description: Sexo y fecha de nacimiento, para verificar que no haya alcanzado la edad de la jubilación ordinaria (art. 48 inc. b).
+        remuneraciones:
+          type: array
+          description: |
+            Los 60 meses previos a la invalidez, con el mismo significado de `monto` que en `Remuneracion`;
+            las filas anteriores se ignoran. Los meses sin remuneración no se computan: el IB divide por
+            los meses con remuneración (`meses_computados`).
+          items:
+            $ref: '#/components/schemas/Remuneracion'
+        ingreso_base:
+          $ref: '#/components/schemas/Monto'
+          description: Modo simulación. IB ya actualizado a la invalidez; si llega, no se usan `remuneraciones`.
+
+    RetiroInvalidezResultado:
+      type: object
+      required:
+        - periodo_alta
+        - fecha_invalidez
+        - condicion_aportante
+        - ingreso_base
+        - porcentaje_aplicado
+        - haber_inicial
+        - haber_sin_topes
+        - tope_aplicado
+        - haber_minimo
+        - haber_maximo
+        - requisitos
+        - trazabilidad
+        - advertencias
+        - version_datos
+      properties:
+        periodo_alta:
+          $ref: '#/components/schemas/Periodo'
+        fecha_invalidez:
+          $ref: '#/components/schemas/Fecha'
+        condicion_aportante:
+          type: string
+          enum: [regular, irregular_con_derecho]
+        ingreso_base:
+          $ref: '#/components/schemas/Monto'
+          description: IB redondeado al centavo. El haber se calcula sobre este valor.
+        meses_computados:
+          type: integer
+          minimum: 1
+          maximum: 60
+          description: Meses con remuneración que entraron en el IB. No viene en modo simulación.
+        porcentaje_aplicado:
+          $ref: '#/components/schemas/Porcentaje'
+          description: '"70" para el aportante regular, "50" para el irregular con derecho.'
+        haber_inicial:
+          $ref: '#/components/schemas/Monto'
+          description: Haber del retiro, después de los topes si corresponden (ver `tope_aplicado`).
+        haber_sin_topes:
+          $ref: '#/components/schemas/Monto'
+          description: porcentaje_aplicado × ingreso_base, redondeado al centavo.
+        tope_aplicado:
+          type: string
+          enum: [ninguno, minimo, maximo]
+        haber_minimo:
+          $ref: '#/components/schemas/Monto'
+          description: Haber mínimo del período de alta.
+        haber_maximo:
+          $ref: '#/components/schemas/Monto'
+          description: Haber máximo del período de alta.
         requisitos:
           type: array
           items:
