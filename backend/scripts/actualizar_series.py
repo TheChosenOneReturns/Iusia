@@ -1,12 +1,20 @@
-"""Actualiza backend/data/ipc_nacional.csv y ripte.csv desde Series de Tiempo (datos.gob.ar).
+"""Actualiza las series oficiales de backend/data/.
+
+- ipc_nacional.csv y ripte.csv, desde Series de Tiempo (datos.gob.ar).
+- tasa_pasiva_bcra.csv, desde la API de estadísticas del BCRA (variable 43, Comunicado P 14.290).
 
 Uso, desde backend/:  python scripts/actualizar_series.py
+
+IPC y RIPTE:
 
 - Descarga cada serie desde diciembre 2016 (inicio del IPC nacional con base dic-2016 = 100).
 - Conserva las filas cargadas a mano (fuente que no empieza con "datos.gob.ar"): tienen prioridad,
   porque corrigen o adelantan datos de la API con la publicación oficial del organismo.
 - Descarta el último dato de la API si repite exactamente un valor anterior (pasó con el RIPTE de
   agosto 2026, que repetía junio).
+Tasa pasiva: se descarga entera, día por día, desde diciembre 2008 (primer mes con movilidad
+cargada). La API pagina de a 3.000 registros.
+
 Después de actualizar, correr pytest: los tests validan las fórmulas contra la movilidad oficial.
 """
 
@@ -19,16 +27,22 @@ from urllib.request import Request, urlopen
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from tablas.indices import CARPETA_DATOS, SERIES  # noqa: E402
+from tablas.tasa_pasiva import API_BCRA, ARCHIVO, VARIABLE_BCRA  # noqa: E402
 
 DESDE = "2016-12-01"
 API = "https://apis.datos.gob.ar/series/api/series/?ids={id}&start_date={desde}&limit=5000&format=json"
+DESDE_TASA = "2008-12-01"
+PAGINA_BCRA = 3000
+
+
+def _json(url: str) -> dict:
+    # Las dos APIs rechazan el user-agent por defecto de urllib.
+    with urlopen(Request(url, headers={"User-Agent": "iusia/1.0"}), timeout=60) as respuesta:
+        return json.load(respuesta)
 
 
 def descargar(id_serie: str) -> dict[str, str]:
-    # La API rechaza el user-agent por defecto de urllib.
-    pedido = Request(API.format(id=id_serie, desde=DESDE), headers={"User-Agent": "iusia/1.0"})
-    with urlopen(pedido, timeout=60) as respuesta:
-        datos = json.load(respuesta)
+    datos = _json(API.format(id=id_serie, desde=DESDE))
     valores = {fila[0][:7]: str(fila[1]) for fila in datos["data"] if fila[1] is not None}
     ordenados = list(valores.items())
     if len(ordenados) > 1 and ordenados[-1][1] in {v for _, v in ordenados[:-1]}:
@@ -60,6 +74,26 @@ def actualizar(nombre: str) -> None:
     print(f"{definicion.archivo}: {len(filas)} meses, hasta {max(filas)}")
 
 
+def actualizar_tasa_pasiva() -> None:
+    base = API_BCRA.format(variable=VARIABLE_BCRA)
+    valores: dict[str, float] = {}
+    offset = 0
+    while True:
+        datos = _json(f"{base}?desde={DESDE_TASA}&limit={PAGINA_BCRA}&offset={offset}")
+        detalle = datos["results"][0]["detalle"] if datos["results"] else []
+        valores.update({fila["fecha"]: fila["valor"] for fila in detalle})
+        offset += PAGINA_BCRA
+        if not detalle or offset >= datos["metadata"]["resultset"]["count"]:
+            break
+    with open(CARPETA_DATOS / ARCHIVO, "w", encoding="utf-8", newline="") as archivo:
+        escritor = csv.writer(archivo, lineterminator="\n")
+        escritor.writerow(["fecha", "valor"])
+        for fecha in sorted(valores):
+            escritor.writerow([fecha, f"{valores[fecha]:.4f}"])
+    print(f"{ARCHIVO}: {len(valores)} días, hasta {max(valores)}")
+
+
 if __name__ == "__main__":
     for nombre in SERIES:
         actualizar(nombre)
+    actualizar_tasa_pasiva()

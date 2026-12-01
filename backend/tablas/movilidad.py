@@ -15,7 +15,16 @@ from tablas.montos import ErrorDeTabla
 from tablas.periodos import es_periodo
 
 RUTA_POR_DEFECTO = Path(__file__).resolve().parents[1] / "data" / "movilidad_historica.csv"
-COLUMNAS = ("periodo", "formula", "movilidad", "suma_fija", "haber_minimo", "norma", "fuente_url")
+COLUMNAS = (
+    "periodo",
+    "formula",
+    "movilidad",
+    "suma_fija",
+    "haber_minimo",
+    "haber_maximo",
+    "norma",
+    "fuente_url",
+)
 FORMULAS = ("ley_26417", "ley_27426", "decretos_2020", "ley_27609", "dnu_274_2024")
 PATRON_DECIMAL = re.compile(r"^\d+\.\d{2}$")
 
@@ -30,6 +39,8 @@ class AjusteHistorico:
     """Importe fijo sumado al haber (Decreto 163/2020); 0 si no hay."""
     haber_minimo: Decimal | None
     """Haber mínimo oficial del mes, cuando la norma lo publica; sirve para validar la cadena."""
+    haber_maximo: Decimal | None
+    """Haber máximo oficial del mes (Ley 26.417 art. 9), cuando la norma lo publica."""
     norma: str
     fuente_url: str
 
@@ -78,6 +89,7 @@ def cargar_movilidad_historica(ruta: Path = RUTA_POR_DEFECTO) -> TablaMovilidadH
                     movilidad=_decimal(datos["movilidad"], "movilidad", linea),
                     suma_fija=_decimal(datos["suma_fija"], "suma_fija", linea, True) or Decimal(0),
                     haber_minimo=_decimal(datos["haber_minimo"], "haber_minimo", linea, True),
+                    haber_maximo=_decimal(datos["haber_maximo"], "haber_maximo", linea, True),
                     norma=datos["norma"].strip(),
                     fuente_url=datos["fuente_url"],
                 )

@@ -169,11 +169,50 @@ def test_movilidad_fuera_de_rango(cliente, base, hasta, estado):
     assert errores_contra("Error", respuesta.json()) == []
 
 
-# --- Endpoints pendientes de datos ------------------------------------------------------------
+# --- Liquidación ------------------------------------------------------------------------------
 
 
-def test_liquidacion_valida_la_solicitud_y_avisa_que_falta_implementar(cliente):
+def test_liquidacion_del_ejemplo_cumple_el_contrato(cliente):
     respuesta = cliente.post("/v1/liquidacion", json=ejemplo("liquidacion.solicitud.json"))
+
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert errores_contra("LiquidacionResultado", cuerpo) == []
+    # El ejemplo del contrato es ilustrativo; con la tasa pasiva real del BCRA:
+    assert cuerpo["meses"][0]["coeficiente_interes"] == "1.031071"
+    assert cuerpo["totales"] == {
+        "capital": "100000.00",
+        "intereses": "3107.10",
+        "total": "103107.10",
+    }
+
+
+def test_liquidacion_con_tramo_de_sentencia_y_tope(cliente):
+    solicitud = {
+        "periodo_alta": "2024-06",
+        "fecha_reclamo": "2025-02-01",
+        "fecha_liquidacion": "2026-11-30",
+        "haber_inicial_judicial": "1700000.00",
+        "tramos_sentencia": [{"desde": "2024-07", "hasta": "2024-12", "formula": "dnu_274_2024"}],
+        "cobrado": [
+            {"periodo": "2024-06", "monto": "1300000.00"},
+            {"periodo": "2024-07", "monto": "1350000.00"},
+        ],
+    }
+
+    respuesta = cliente.post("/v1/liquidacion", json=solicitud)
+
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert errores_contra("LiquidacionResultado", cuerpo) == []
+    assert [m["tope_aplicado"] for m in cuerpo["meses"]] == [True, True]
+    assert cuerpo["tope"]["aplicado"] is True
+
+
+def test_liquidacion_sin_tasa_para_la_fecha(cliente):
+    solicitud = ejemplo("liquidacion.solicitud.json") | {"fecha_liquidacion": "2030-01-31"}
+
+    respuesta = cliente.post("/v1/liquidacion", json=solicitud)
 
     assert respuesta.status_code == 404
     assert respuesta.json()["codigo"] == "SIN_DATOS"
@@ -204,9 +243,18 @@ def test_indice_ripte_toma_septiembre_2026_de_la_sss(cliente):
     ]
 
 
+def test_indice_tasa_pasiva_mensual(cliente):
+    cuerpo = cliente.get("/v1/indices/tasa_pasiva_bcra", params={"desde": "2026-11"}).json()
+
+    assert errores_contra("SerieDeIndice", cuerpo) == []
+    assert cuerpo["puntos"][0]["periodo"] == "2026-11"
+    assert cuerpo["puntos"][0]["valor"] == "28194.8218"  # 100 + acumulado al 30/11/2026
+    assert "14.290" in cuerpo["fuente"]
+
+
 def test_indice_sin_datos_en_el_rango_o_no_cargado(cliente):
     assert cliente.get("/v1/indices/ipc", params={"desde": "2030-01"}).status_code == 404
-    assert cliente.get("/v1/indices/tasa_pasiva_bcra").status_code == 404
+    assert cliente.get("/v1/indices/isbic").status_code == 404
 
 
 def test_indice_con_rango_invertido(cliente):

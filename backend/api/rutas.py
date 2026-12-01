@@ -7,7 +7,8 @@ from fastapi import APIRouter, Path, Query, Request
 
 from api.solicitudes import HaberInicialEntrada, LiquidacionEntrada, MovilidadEntrada
 from motor import DatosFaltantes, ErrorDeSolicitud, calcular_haber_inicial
-from motor.movilidad import Tramo, calcular_movilidad
+from motor.liquidacion import liquidar_sentencia
+from motor.movilidad import calcular_movilidad
 from tablas import MontosMensuales, TablaMontos
 from tablas.periodos import sumar_meses
 
@@ -104,15 +105,19 @@ def calcular_movilidad_legal(request: Request, solicitud: MovilidadEntrada):
         solicitud.periodo_hasta,
         _tabla(request),
         request.app.state.movilidad_historica,
-        tuple(Tramo(t.desde, t.hasta, t.formula) for t in solicitud.tramos_sentencia),
+        tuple(t.al_motor() for t in solicitud.tramos_sentencia),
         request.app.state.series,
     )
     return resultado.a_contrato()
 
 
 @rutas.post("/liquidacion", tags=["calculos"], operation_id="liquidarSentencia")
-def liquidar_sentencia(solicitud: LiquidacionEntrada):
-    raise DatosFaltantes(
-        "La liquidación de sentencias todavía no está disponible: necesita las fórmulas de "
-        "movilidad históricas (T-05) y la serie de tasa pasiva del BCRA."
+def liquidar(request: Request, solicitud: LiquidacionEntrada):
+    resultado = liquidar_sentencia(
+        solicitud.al_motor(),
+        _tabla(request),
+        request.app.state.tasa_pasiva,
+        request.app.state.movilidad_historica,
+        request.app.state.series,
     )
+    return resultado.a_contrato()

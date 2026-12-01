@@ -26,6 +26,19 @@ Reglas:
 
 ## Claude
 
+### 2026-11-30 · claude/t08-liquidacion-de-sentencias · liquidación de sentencias
+
+- **Decisión:** `POST /v1/liquidacion` sigue el método del informe técnico.
+  - El haber de la sentencia se mueve con la movilidad legal o la de los tramos.
+  - El tope del haber máximo se aplica salvo `tope_declarado_inconstitucional`.
+  - La diferencia contra lo cobrado nunca es negativa. Junio y diciembre suman el 50 % de aguinaldo, proporcional a los meses del semestre desde el alta.
+  - La prescripción es bienal: desde max(alta, reclamo − 24 meses).
+  - Los intereses son a tasa pasiva del BCRA desde el último día de cada mes hasta `fecha_liquidacion`.
+- **Decisión:** la tasa pasiva (Comunicado P 14.290) se toma de la API del BCRA (variable 43), diaria desde 2008-12, en `backend/data/tasa_pasiva_bcra.csv`. Es un porcentaje acumulado desde 1991, así que el coeficiente es (100 + I_final) / (100 + I_inicial).
+- **Decisión:** el haber máximo de cada mes se encadena desde el de marzo 2009 (Res. ANSES 135/2009) con la movilidad oficial. Reproduce al centavo los 18 máximos de la Ley 26.417, verificados en su texto oficial, y el de julio 2024.
+- **Contratos:** sin cambios de esquema. En `MesLiquidacion`, `haber_reajustado` es el haber a pagar, ya con el tope si corresponde, y `coeficiente_interes` lleva 6 decimales. `GET /v1/indices/tasa_pasiva_bcra` ya responde, con el índice base 100 al último día de cada mes. El ejemplo `liquidacion.resultado.json` sigue siendo ilustrativo; la misma solicitud da con datos reales un coeficiente de 1,031071 y un total de $ 103.107,10.
+- **Pendiente para la otra parte:** la vista de liquidación ya puede llamar al backend real. Las advertencias traen el umbral de *Rapisarda* cuando la quita del tope llega al 15 %, y avisan que no se descuentan pagos a cuenta ni Ganancias.
+
 ### 2026-11-30 · claude/t07-movilidad-ley-26417 · T-07 (#27), cierre
 
 - **Decisión:** la movilidad de la Ley 26.417 (18 ajustes semestrales, marzo 2009 a septiembre 2017) se carga en `backend/data/movilidad_historica.csv` con el porcentaje y el haber mínimo de cada resolución de ANSES, leídos en argentina.gob.ar o en el Boletín Oficial. La cadena de mínimos cierra al centavo de $ 770,66 (marzo 2009) a $ 444.158,46 (noviembre 2026).
