@@ -9,6 +9,7 @@ from api.esquemas import Salud
 from api.rutas import rutas
 from motor.actualizacion import FuenteOficial
 from tablas import TablaMontos, cargar_montos
+from tablas.badaro import cargar_badaro
 from tablas.indices import cargar_series
 from tablas.montos_historicos import (
     cargar_bases_anteriores,
@@ -32,6 +33,7 @@ def crear_app(config: Configuracion | None = None, montos: TablaMontos | None = 
     )
     app.state.montos = montos or cargar_montos()
     app.state.movilidad_historica = cargar_movilidad_historica()
+    app.state.badaro = cargar_badaro()
     app.state.montos_historicos = cargar_montos_historicos()
     bases_anteriores = cargar_bases_anteriores()
     app.state.montos_anteriores = cargar_montos_anteriores(bases_anteriores)

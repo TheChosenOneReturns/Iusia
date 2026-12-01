@@ -34,13 +34,16 @@ def mover(haber, base, hasta, montos, historica, tramos=()):
     return calcular_movilidad(Decimal(haber), base, hasta, montos, historica, tramos)
 
 
-def test_la_tabla_historica_cubre_marzo_2009_a_junio_2024(historica):
+def test_la_tabla_historica_cubre_septiembre_2004_a_junio_2024(historica):
     periodos = [a.periodo for a in historica]
 
-    assert periodos[0] == "2009-03"
+    assert periodos[0] == "2004-09"
     assert periodos[-1] == "2024-06"
-    assert len(historica) == 46
+    assert len(historica) == 52
     assert [a.periodo for a in historica if a.suma_fija] == ["2020-03"]
+    assert [(a.periodo, a.tope_aumento) for a in historica if a.tope_aumento] == [
+        ("2004-09", Decimal("1000.00"))
+    ]
 
 
 def test_la_ley_26417_ajusta_en_marzo_y_septiembre(historica):
@@ -99,6 +102,8 @@ def test_los_meses_sin_ajuste_mantienen_el_haber(montos, historica):
 
 
 def test_regimen_legal_de_cada_periodo():
+    assert formula_legal("1995-04") == "ley_24463"
+    assert formula_legal("2008-12") == "ley_24463"
     assert formula_legal("2009-01") == "ley_26417"
     assert formula_legal("2017-12") == "ley_26417"
     assert formula_legal("2018-01") == "ley_27426"
@@ -108,9 +113,9 @@ def test_regimen_legal_de_cada_periodo():
     assert formula_legal("2026-11") == "dnu_274_2024"
 
 
-def test_antes_de_2009_faltan_datos(montos, historica):
-    with pytest.raises(DatosFaltantes, match="anterior a 2009"):
-        mover("10000.00", "2008-11", "2009-03", montos, historica)
+def test_antes_de_abril_1995_faltan_datos(montos, historica):
+    with pytest.raises(DatosFaltantes, match="anterior a abril 1995"):
+        mover("1000.00", "1995-01", "1995-06", montos, historica)
 
 
 def test_un_tramo_con_la_formula_legal_no_cambia_el_resultado(montos, historica):
@@ -185,3 +190,127 @@ def test_tramos_superpuestos(montos, historica):
 
     with pytest.raises(ErrorDeSolicitud, match="superponen"):
         mover("50000.00", "2020-12", "2023-03", montos, historica, tramos)
+
+
+# --- Ley 24.463 (1995-2008) --------------------------------------------------------------------
+
+
+def test_cada_haber_maximo_oficial_sale_de_encadenar_el_anterior(montos, historica):
+    """$ 3.100 (Ley 24.463 art. 9 inc. 3) llega al centavo a cada máximo publicado."""
+    anclas = [(a.periodo, a.haber_maximo) for a in historica if a.haber_maximo]
+
+    assert anclas[0] == ("2004-09", Decimal("3100.00"))
+    for (base, maximo_base), (hasta, maximo_oficial) in zip(anclas, anclas[1:], strict=False):
+        resultado = mover(maximo_base, base, hasta, montos, historica)
+        assert resultado.haber_final == maximo_oficial, f"{base} -> {hasta}"
+    assert dict(anclas)["2009-03"] == Decimal("5646.07")  # Res. ANSES 135/2009
+
+
+def test_ley_24463_sin_ajustes_hasta_agosto_2004(montos, historica):
+    resultado = mover("1500.00", "1995-04", "2004-08", montos, historica)
+
+    assert resultado.haber_final == Decimal("1500.00")
+    assert {m.formula for m in resultado.meses} == {"ley_24463"}
+    assert resultado.meses[0].norma == "Ley 24.463: sin ajuste en este mes"
+
+
+@pytest.mark.parametrize(
+    ("haber", "movilidad", "final", "detalle"),
+    [
+        ("500.00", "10.00", "550.00", ")"),
+        ("950.00", "5.26", "1000.00", ": llega al tope de $ 1.000,00"),
+        ("1200.00", "0.00", "1200.00", ": ya supera $ 1.000,00"),
+    ],
+)
+def test_suplemento_del_decreto_1199_2004(montos, historica, haber, movilidad, final, detalle):
+    """Art. 2: el 10 % del haber, sin superar la diferencia entre $ 1.000 y el haber."""
+    mes = mover(haber, "2004-08", "2004-09", montos, historica).meses[0]
+
+    assert (mes.movilidad, mes.haber) == (Decimal(movilidad), Decimal(final))
+    assert mes.norma.startswith("Ley 24.463 · Decreto 1199/2004 art. 2")
+    assert mes.norma.endswith(detalle)
+
+
+def test_aumentos_generales_de_2006_a_2008(montos, historica):
+    resultado = mover("2000.00", "2006-05", "2008-07", montos, historica)
+    ajustes = [(m.periodo, m.movilidad, m.haber) for m in resultado.meses if m.movilidad]
+
+    assert ajustes == [
+        ("2006-06", Decimal("11.00"), Decimal("2220.00")),  # Decreto 764/2006
+        ("2007-01", Decimal("13.00"), Decimal("2508.60")),  # Ley 26.198 art. 45
+        ("2007-09", Decimal("12.50"), Decimal("2822.18")),  # Decreto 1346/2007
+        ("2008-03", Decimal("7.50"), Decimal("3033.84")),  # Decreto 279/2008
+        ("2008-07", Decimal("7.50"), Decimal("3261.38")),
+    ]
+
+
+def test_ley_24463_no_se_recalcula_fuera_de_su_vigencia(montos, historica):
+    tramo = (Tramo("2010-01", "2010-12", "ley_24463"),)
+
+    with pytest.raises(DatosFaltantes, match="no se puede recalcular"):
+        mover("1000.00", "2009-12", "2010-12", montos, historica, tramo)
+
+
+# --- Badaro (CSJN, 2007) -----------------------------------------------------------------------
+
+BADARO = (Tramo("2002-01", "2006-12", "badaro"),)
+
+
+def test_badaro_completo_aplica_cada_variacion_en_enero(montos, historica):
+    """Pauta de ANSES: 107,5/100, 120,4/107,5, 131,7/120,4, 158,4/131,7 y 188,3/158,4."""
+    resultado = mover("1000.00", "2001-12", "2007-01", montos, historica, BADARO)
+    ajustes = [(m.periodo, m.haber) for m in resultado.meses if m.movilidad]
+
+    assert ajustes == [
+        ("2003-01", Decimal("1075.00")),
+        ("2004-01", Decimal("1204.00")),
+        ("2005-01", Decimal("1317.00")),
+        ("2006-01", Decimal("1584.00")),
+        ("2007-01", Decimal("2127.79")),  # 1.000 × 188,3 / 100 = 1.883,00, más el 13 %
+    ]
+    assert resultado.meses[12].norma == (
+        "Badaro por sentencia (CSJN, 2007): índice de salarios diciembre 2002 / base "
+        "(IV trimestre 2001) = 107,5 / 100,0"
+    )
+
+
+def test_badaro_reemplaza_los_aumentos_oficiales_del_tramo(montos, historica):
+    resultado = mover("800.00", "2004-08", "2006-12", montos, historica, BADARO)
+    meses = {m.periodo: m for m in resultado.meses}
+
+    assert meses["2004-09"].movilidad == 0  # sin el suplemento del Decreto 1199/2004
+    assert meses["2004-09"].norma.endswith(
+        "; reemplaza " + ("Decreto 1199/2004 art. 2 (suplemento del 10 %, sin superar $ 1.000)")
+    )
+    assert meses["2006-06"].movilidad == 0  # sin el 11 % del Decreto 764/2006
+    assert {m.formula for m in resultado.meses} == {"badaro"}
+
+
+def test_la_variacion_del_ultimo_anio_va_en_el_enero_siguiente(montos, historica):
+    """Un tramo que termina en 2004-12 aplica la variación de 2004 en enero 2005, ya legal."""
+    tramo = (Tramo("2002-01", "2004-12", "badaro"),)
+
+    enero = mover("1000.00", "2004-12", "2005-01", montos, historica, tramo).meses[0]
+
+    assert enero.formula == "ley_24463"
+    assert enero.haber == Decimal("1093.85")  # × 131,7 / 120,4
+    assert enero.movilidad == Decimal("9.39")
+    assert enero.norma == (
+        "Ley 24.463: sin ajuste en este mes; se aplica la variación 2004 de Badaro: índice de "
+        "salarios diciembre 2004 / diciembre 2003 = 131,7 / 120,4"
+    )
+
+
+def test_un_tramo_que_empieza_en_enero_no_toma_la_variacion_anterior(montos, historica):
+    tramo = (Tramo("2004-01", "2006-12", "badaro"),)
+
+    resultado = mover("1000.00", "2003-12", "2005-01", montos, historica, tramo)
+
+    assert resultado.meses[0].movilidad == 0  # diciembre 2003 está fuera del tramo
+    assert resultado.haber_final == Decimal("1093.85")
+
+
+@pytest.mark.parametrize(("desde", "hasta"), [("2001-06", "2006-12"), ("2002-01", "2007-06")])
+def test_badaro_fuera_de_2002_2006_es_invalido(montos, historica, desde, hasta):
+    with pytest.raises(ErrorDeSolicitud, match="Badaro rige de 2002-01 a 2006-12"):
+        mover("1000.00", "2001-12", "2007-12", montos, historica, (Tramo(desde, hasta, "badaro"),))

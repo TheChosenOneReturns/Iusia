@@ -26,6 +26,23 @@ Reglas:
 
 ## Claude
 
+### 2026-12-01 · claude/t27-backend-movilidad-anterior-2009 · movilidad desde 1995 y Badaro (T-27, #103)
+
+- **Decisión:** `POST /v1/movilidad` calcula desde abril 1995. La fórmula legal hasta diciembre 2008 es `ley_24463`.
+  - Sin ajustes de 1995-04 a 2004-08. Después, seis filas nuevas en `movilidad_historica.csv` (2004-09 a 2008-07), leídas en el texto oficial de cada norma.
+  - El suplemento del Decreto 1199/2004 tiene tope: columna nueva `tope_aumento` ($ 1.000). Con $ 950 el haber llega a $ 1.000 y con $ 1.200 no cambia. El mes informa la movilidad efectiva (5,26 % o 0 %) y la norma dice por qué.
+  - Los aumentos del haber mínimo de 2003 a 2008 no son movilidad (solo fijan el mínimo): quedan en `montos_1995_2009.csv`.
+- **Validación:** $ 3.100 encadenado con los seis aumentos reproduce cada máximo de los decretos y llega a los $ 5.646,07 de la Res. ANSES 135/2009. Por eso `haberes_maximos` de la liquidación arranca ahora en 2004-09.
+- **Decisión:** `badaro` por sentencia, con la tabla nueva `badaro.csv` (pauta de ANSES Prev-24-25/10).
+  - Cada enero de 2003 a 2007 aplica la variación del año anterior si su diciembre estaba en el tramo. Los demás meses del tramo quedan sin ajuste y su norma dice qué aumento oficial reemplazan (suplemento de 2004 y 11 % de 2006).
+  - La variación del último año del tramo va en el enero siguiente: se redondea y después se aplica el ajuste legal de ese mes. En enero 2007, × 188,3 / 158,4 y luego el 13 %.
+  - $ 1.000 de diciembre 2001 dan $ 1.883,00 en el índice y $ 2.127,79 en enero 2007. El ejemplo dorado del contrato sale exacto.
+- **Decisión:** la tasa pasiva del BCRA se descarga desde el 01/04/1995 (`DESDE_TASA` en `scripts/actualizar_series.py`). La API la tiene desde 1991; solo se sumaron filas, sin tocar las existentes. Hace falta para los intereses de las sentencias Badaro.
+- **Pendiente:**
+  - criterio #105 (valores de Badaro, suplemento dentro del tramo, haber mínimo garantizado);
+  - haber máximo de 1995-04 a 2004-08 en la liquidación;
+  - movilidad anterior a abril 1995 (Chocobar, Sánchez).
+- **Pendiente para la otra parte:** nada nuevo en el contrato. F12 (#104) puede probar contra el backend real: un tramo `badaro` fuera de 2002-01 a 2006-12 vuelve con 422.
 ### 2026-12-01 · claude/t23-backend-regimenes-diferenciales · backend de los regímenes diferenciales (T-23, #75, PR #100)
 
 - **Decisión:** `POST /v1/haber-inicial` con servicios diferenciales calcula en `motor/regimenes_diferenciales.py`. Reproduce exacto el ejemplo rural: 30,00 años equivalentes, edad exigida de 60,20 y haber de $ 608.182,22. Ya no responde 404.

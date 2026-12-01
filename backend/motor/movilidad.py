@@ -2,6 +2,7 @@
 
 | Período           | Fórmula legal     | Ajuste                                             |
 | ----------------- | ----------------- | -------------------------------------------------- |
+| 1995-04 a 2008-12 | Ley 24.463        | Ninguno hasta 2004-08; de 2004 a 2008, por ley o decreto |
 | 2009-01 a 2017-12 | Ley 26.417        | Semestral (marzo y septiembre)                      |
 | 2018-01 a 2019-12 | Ley 27.426        | Trimestral (marzo, junio, septiembre, diciembre)    |
 | 2020-01 a 2020-12 | Decretos de 2020  | Trimestral; marzo suma $ 1.500 (Decreto 163/2020)  |
@@ -10,7 +11,8 @@
 | 2024-07 en más    | DNU 274/2024      | Mensual por IPC de t-2                             |
 
 Cada ajuste se aplica sobre el haber del mes anterior y se redondea al centavo, igual que ANSES:
-la cadena reproduce los haberes mínimos oficiales de marzo 2009 a noviembre 2026.
+la cadena reproduce los haberes mínimos oficiales de marzo 2009 a noviembre 2026 y los máximos desde
+septiembre 2004. El suplemento del Decreto 1199/2004 (10 %) no lleva el haber por encima de $ 1.000.
 
 Una sentencia puede reemplazar la fórmula en tramos. Dentro de su vigencia, cada fórmula usa los
 valores oficiales. Fuera de su vigencia se recalcula con las series de IPC y RIPTE:
@@ -20,8 +22,13 @@ valores oficiales. Fuera de su vigencia se recalcula con las series de IPC y RIP
 - DNU 274/2024 (IPC mensual): variación del IPC del mes t-2.
 
 Las dos fórmulas reproducen al centavo la movilidad oficial donde rigieron (2018-2019 y desde
-2024-07). La Ley 26.417, la Ley 27.609 y los decretos de 2020 no se pueden recalcular fuera de su
-vigencia: dependen de la recaudación de ANSES o fueron decisiones discrecionales.
+2024-07). La Ley 24.463, la Ley 26.417, la Ley 27.609 y los decretos de 2020 no se pueden recalcular
+fuera de su vigencia: dependen de la recaudación de ANSES o fueron decisiones discrecionales.
+
+Badaro (CSJN, 2007) solo vale por sentencia entre 2002-01 y 2006-12: la variación anual del índice
+de salarios del INDEC va en enero del año siguiente, como en la pauta de ANSES Prev-24-25/10, y
+reemplaza los aumentos oficiales del tramo. La del último año del tramo se aplica en el enero
+siguiente, antes del ajuste legal de ese mes (en enero 2007, el 13 % de la Ley 26.198).
 """
 
 from dataclasses import dataclass
@@ -31,11 +38,15 @@ from motor import formato
 from motor.actualizacion import DatosFaltantes
 from motor.tipos import ErrorDeSolicitud, texto_monto
 from tablas import SinDatos, TablaMontos
+from tablas.badaro import FUENTE as FUENTE_BADARO
+from tablas.badaro import INICIO as INICIO_BADARO
+from tablas.badaro import TablaBadaro, VariacionBadaro, cargar_badaro
 from tablas.indices import Serie, cargar_series
 from tablas.movilidad import TablaMovilidadHistorica, cargar_movilidad_historica
 from tablas.periodos import sumar_meses
 
 FUENTE_SERIES = "IPC (INDEC) y RIPTE (SSS), vía datos.gob.ar"
+SIN_AJUSTE = "Sin ajuste"
 MESES_TRIMESTRALES = {"03", "06", "09", "12"}
 
 MESES = (
@@ -56,6 +67,7 @@ INICIO_DNU_274 = "2024-07"
 """Primera actualización mensual por IPC (DNU 274/2024, art. 2)."""
 
 REGIMENES = (
+    ("1995-04", "2008-12", "ley_24463"),
     ("2009-01", "2017-12", "ley_26417"),
     ("2018-01", "2019-12", "ley_27426"),
     ("2020-01", "2020-12", "decretos_2020"),
@@ -63,12 +75,17 @@ REGIMENES = (
     ("2024-04", "9999-12", "dnu_274_2024"),
 )
 LEYES = {
+    "ley_24463": "Ley 24.463",
+    "badaro": "CSJN, Badaro",
     "ley_26417": "Ley 26.417",
     "ley_27426": "Ley 27.426",
     "decretos_2020": "Ley 27.541 art. 55",
     "ley_27609": "Ley 27.609",
     "dnu_274_2024": "DNU 274/2024",
 }
+NORMA_BADARO = "Badaro por sentencia (CSJN, 2007)"
+FIN_BADARO = "2006-12"
+"""El ajuste del fallo rige del 1/1/2002 al 31/12/2006."""
 
 
 def nombre_de_periodo(periodo: str) -> str:
@@ -82,8 +99,8 @@ def formula_legal(periodo: str) -> str:
         if desde <= periodo <= hasta:
             return formula
     raise DatosFaltantes(
-        f"La movilidad anterior a 2009 (aumentos por decreto y criterio Badaro) todavía no está "
-        f"cargada; {periodo} queda fuera de las tablas."
+        f"La movilidad anterior a abril 1995 (Ley 18.037, Ley 24.241 y criterios Chocobar y "
+        f"Sánchez) todavía no está cargada; {periodo} queda fuera de las tablas."
     )
 
 
@@ -92,6 +109,20 @@ class Tramo:
     desde: str
     hasta: str
     formula: str
+
+
+@dataclass(frozen=True)
+class Ajuste:
+    """Ajuste de un mes, tal como se informa (movilidad en puntos porcentuales) y se aplica."""
+
+    movilidad: Decimal
+    norma: str
+    fuente: str
+    suma_fija: Decimal = Decimal(0)
+    tope: Decimal | None = None
+    """El aumento no lleva el haber por encima de este monto (Decreto 1199/2004 art. 2)."""
+    factor: Decimal | None = None
+    """Multiplicador exacto, cuando no es 1 + movilidad / 100 (Badaro: índice final / inicial)."""
 
 
 @dataclass(frozen=True)
@@ -142,6 +173,14 @@ def _validar_tramos(tramos: tuple[Tramo, ...]) -> None:
     for tramo in ordenados:
         if tramo.hasta < tramo.desde:
             raise ErrorDeSolicitud(f"El tramo {tramo.desde} a {tramo.hasta} está invertido.")
+        if (
+            tramo.formula == "badaro"
+            and not INICIO_BADARO <= tramo.desde <= tramo.hasta <= FIN_BADARO
+        ):
+            raise ErrorDeSolicitud(
+                f"Badaro rige de {INICIO_BADARO} a {FIN_BADARO}; el tramo {tramo.desde} a "
+                f"{tramo.hasta} queda afuera."
+            )
     for anterior, siguiente in zip(ordenados, ordenados[1:], strict=False):
         if siguiente.desde <= anterior.hasta:
             raise ErrorDeSolicitud(
@@ -163,8 +202,8 @@ def _ajuste(
     montos: TablaMontos,
     historica: TablaMovilidadHistorica,
     series: dict[str, Serie],
-) -> tuple[Decimal, Decimal, str, str]:
-    """(movilidad %, suma fija, norma, fuente) del mes: oficiales o recalculados por sentencia."""
+) -> Ajuste:
+    """Ajuste del mes: oficial o recalculado por sentencia."""
     legal = formula_legal(periodo)
     if formula != legal:
         return _ajuste_recalculado(periodo, formula, series)
@@ -172,15 +211,14 @@ def _ajuste(
         fila = montos.de(periodo)
         if fila.movilidad is None:
             raise DatosFaltantes(f"Falta la movilidad oficial de {periodo}.")
-        return (
+        return Ajuste(
             fila.movilidad,
-            Decimal(0),
             f"DNU 274/2024 · {fila.norma}",
             f"IPC INDEC, {nombre_de_periodo(fila.ipc_referencia)}",
         )
     ajuste = historica.de(periodo)
     if ajuste is None:
-        return Decimal(0), Decimal(0), f"{LEYES[legal]}: sin ajuste en este mes", "Sin ajuste"
+        return Ajuste(Decimal(0), f"{LEYES[legal]}: sin ajuste en este mes", SIN_AJUSTE)
     norma = ajuste.norma
     if not norma.startswith(LEYES[legal]):
         norma = f"{LEYES[legal]} · {norma}"
@@ -188,7 +226,55 @@ def _ajuste(
         norma += (
             f" ({formato.decimal_coma(ajuste.movilidad)} % + {formato.pesos(ajuste.suma_fija)})"
         )
-    return ajuste.movilidad, ajuste.suma_fija, norma, "Boletín Oficial"
+    return Ajuste(ajuste.movilidad, norma, "Boletín Oficial", ajuste.suma_fija, ajuste.tope_aumento)
+
+
+def _en_tramo_badaro(periodo: str, tramos: tuple[Tramo, ...]) -> bool:
+    return any(t.formula == "badaro" and t.desde <= periodo <= t.hasta for t in tramos)
+
+
+def _texto_badaro(variacion: VariacionBadaro) -> str:
+    return (
+        f"índice de salarios diciembre {variacion.anio} / {variacion.desde} = "
+        f"{formato.decimal_coma(variacion.indice_final)} / "
+        f"{formato.decimal_coma(variacion.indice_inicial)}"
+    )
+
+
+def _ajuste_badaro(
+    periodo: str,
+    tramos: tuple[Tramo, ...],
+    badaro: TablaBadaro,
+    historica: TablaMovilidadHistorica,
+) -> Ajuste:
+    """Mes dentro de un tramo Badaro: en enero, la variación del año anterior si estaba en el tramo.
+
+    Los aumentos oficiales del tramo no se suman (el fallo autoriza deducir el del Decreto 764/06).
+    """
+    variacion = badaro.de(periodo)
+    if variacion is not None and _en_tramo_badaro(sumar_meses(periodo, -1), tramos):
+        return Ajuste(
+            _porcentaje(variacion.factor - 1),
+            f"{NORMA_BADARO}: {_texto_badaro(variacion)}",
+            FUENTE_BADARO,
+            factor=variacion.factor,
+        )
+    norma = f"{NORMA_BADARO}: sin ajuste en este mes"
+    oficial = historica.de(periodo)
+    if oficial is not None:
+        norma += f"; reemplaza {oficial.norma}"
+    return Ajuste(Decimal(0), norma, SIN_AJUSTE)
+
+
+def _badaro_diferida(
+    periodo: str, tramos: tuple[Tramo, ...], badaro: TablaBadaro
+) -> VariacionBadaro | None:
+    """Variación del último año de un tramo Badaro: va en el enero siguiente, ya fuera del tramo."""
+    if periodo[5:] != "01" or _en_tramo_badaro(periodo, tramos):
+        return None
+    if not _en_tramo_badaro(sumar_meses(periodo, -1), tramos):
+        return None
+    return badaro.de(periodo)
 
 
 def _porcentaje(fraccion: Decimal) -> Decimal:
@@ -210,30 +296,23 @@ def ipc_mensual_recalculado(periodo: str, series: dict[str, Serie]) -> Decimal:
     return _porcentaje(series["ipc"].variacion(sumar_meses(periodo, -3), sumar_meses(periodo, -2)))
 
 
-def _ajuste_recalculado(
-    periodo: str, formula: str, series: dict[str, Serie]
-) -> tuple[Decimal, Decimal, str, str]:
+def _ajuste_recalculado(periodo: str, formula: str, series: dict[str, Serie]) -> Ajuste:
     try:
         if formula == "ley_27426":
             if periodo[5:] not in MESES_TRIMESTRALES:
-                return (
-                    Decimal(0),
-                    Decimal(0),
-                    "Ley 27.426 por sentencia: sin ajuste en este mes",
-                    "Sin ajuste",
+                return Ajuste(
+                    Decimal(0), "Ley 27.426 por sentencia: sin ajuste en este mes", SIN_AJUSTE
                 )
             inicio, fin = sumar_meses(periodo, -9), sumar_meses(periodo, -6)
-            return (
+            return Ajuste(
                 ley_27426_recalculada(periodo, series),
-                Decimal(0),
                 f"Ley 27.426 por sentencia: 0,7 × IPC + 0,3 × RIPTE de {inicio} a {fin}",
                 FUENTE_SERIES,
             )
         if formula == "dnu_274_2024":
             referencia = sumar_meses(periodo, -2)
-            return (
+            return Ajuste(
                 ipc_mensual_recalculado(periodo, series),
-                Decimal(0),
                 f"IPC mensual por sentencia (criterio DNU 274/2024): IPC de {referencia}",
                 FUENTE_SERIES,
             )
@@ -253,6 +332,7 @@ def calcular_movilidad(
     historica: TablaMovilidadHistorica | None = None,
     tramos_sentencia: tuple[Tramo, ...] = (),
     series: dict[str, Serie] | None = None,
+    badaro: TablaBadaro | None = None,
 ) -> ResultadoMovilidad:
     """Reajusta `haber`, vigente en `periodo_base`, mes a mes hasta `periodo_hasta`."""
     if periodo_hasta < periodo_base:
@@ -262,6 +342,8 @@ def calcular_movilidad(
     _validar_tramos(tramos_sentencia)
     historica = historica or cargar_movilidad_historica()
     series = series or cargar_series()
+    if badaro is None:
+        badaro = cargar_badaro()
 
     actual = haber
     meses = []
@@ -269,10 +351,32 @@ def calcular_movilidad(
     while periodo < periodo_hasta:
         periodo = sumar_meses(periodo, 1)
         formula = _formula_del_mes(periodo, tramos_sentencia)
-        movilidad, suma_fija, norma, fuente = _ajuste(periodo, formula, montos, historica, series)
+        diferida = None
+        if formula == "badaro":
+            ajuste = _ajuste_badaro(periodo, tramos_sentencia, badaro, historica)
+        else:
+            ajuste = _ajuste(periodo, formula, montos, historica, series)
+            diferida = _badaro_diferida(periodo, tramos_sentencia, badaro)
+        base = actual if diferida is None else formato.redondear(actual * diferida.factor)
         # DNU 274/2024, art. 32: la movilidad nunca puede reducir el haber.
-        movilidad = max(Decimal(0), movilidad)
-        actual = formato.redondear(actual * (1 + movilidad / 100) + suma_fija)
+        movilidad = max(Decimal(0), ajuste.movilidad)
+        factor = ajuste.factor if ajuste.factor is not None else 1 + movilidad / 100
+        nuevo = formato.redondear(base * factor + ajuste.suma_fija)
+        norma, fuente = ajuste.norma, ajuste.fuente
+        if ajuste.tope is not None and nuevo > max(base, ajuste.tope):
+            nuevo = max(base, ajuste.tope)
+            movilidad = _porcentaje(nuevo / base - 1)
+            tope = formato.pesos(ajuste.tope)
+            norma += f": llega al tope de {tope}" if nuevo > base else f": ya supera {tope}"
+        if diferida is not None:
+            movilidad = _porcentaje(diferida.factor * (1 + movilidad / 100) - 1)
+            texto = f"variación {diferida.anio} de Badaro: {_texto_badaro(diferida)}"
+            if fuente == SIN_AJUSTE:
+                norma, fuente = f"{norma}; se aplica la {texto}", FUENTE_BADARO
+            else:
+                norma = f"{norma}, sobre el haber con la {texto}"
+                fuente = f"{fuente} e {FUENTE_BADARO}"
+        actual = nuevo
         meses.append(MesMovilidad(periodo, formula, movilidad, actual, norma, fuente))
 
     variacion = formato.redondear((actual / haber - 1) * 100) if haber else Decimal(0)

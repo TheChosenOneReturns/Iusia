@@ -53,8 +53,8 @@ def cobrado_legal(haber, alta, hasta, montos, historica):
 # --- Haber máximo ------------------------------------------------------------------------------
 
 
-def test_el_maximo_de_marzo_2009_reproduce_cada_maximo_oficial(montos, historica):
-    maximos = haberes_maximos("2009-03", "2026-11", montos, historica)
+def test_el_maximo_de_septiembre_2004_reproduce_cada_maximo_oficial(montos, historica):
+    maximos = haberes_maximos("2004-09", "2026-11", montos, historica)
 
     for ajuste in historica:
         if ajuste.haber_maximo:
@@ -70,9 +70,9 @@ def test_la_cadena_del_maximo_empalma_con_julio_2024(montos, historica):
     assert cadena.haber_final == montos.de("2024-07").haber_maximo
 
 
-def test_maximo_antes_de_2009_falta(montos, historica):
-    with pytest.raises(DatosFaltantes, match="haber máximo"):
-        haberes_maximos("2009-02", "2009-06", montos, historica)
+def test_maximo_antes_de_septiembre_2004_falta(montos, historica):
+    with pytest.raises(DatosFaltantes, match="haber máximo está cargado desde 2004-09"):
+        haberes_maximos("2004-08", "2004-12", montos, historica)
 
 
 # --- Liquidación -------------------------------------------------------------------------------
@@ -249,3 +249,26 @@ def test_fecha_de_liquidacion_sin_tasa_cargada(liquidar):
             haber_inicial_judicial=Decimal("1100000.00"),
             cobrado=(("2026-09", Decimal("1000000.00")),),
         )
+
+
+def test_sentencia_badaro_contra_lo_cobrado_con_la_ley_24463(liquidar, montos, historica):
+    """Alta 2001-12 de $ 1.000: ANSES pagó el 11 % de 2006 y el 13 % de 2007; Badaro, el índice."""
+    cobrado = cobrado_legal("1000.00", "2001-12", "2007-03", montos, historica)
+    resultado = liquidar(
+        periodo_alta="2001-12",
+        haber_inicial_judicial=Decimal("1000.00"),
+        cobrado=tuple((p, h) for p, h in cobrado if p >= "2005-01"),
+        tramos_sentencia=(Tramo("2002-01", "2006-12", "badaro"),),
+        fecha_reclamo=date(2007, 2, 15),
+        fecha_liquidacion=date(2008, 6, 30),
+        incluir_aguinaldo=False,
+    )
+    meses = {m.periodo: m for m in resultado.meses}
+
+    assert (meses["2005-03"].haber_reajustado, meses["2005-03"].haber_cobrado) == (
+        Decimal("1317.00"),
+        Decimal("1000.00"),  # $ 1.000: sin suplemento del Decreto 1199/2004
+    )
+    assert meses["2006-06"].diferencia == Decimal("1584.00") - Decimal("1110.00")
+    assert meses["2007-01"].diferencia == Decimal("2127.79") - Decimal("1254.30")
+    assert meses["2005-01"].prescripto and not meses["2005-03"].prescripto  # reclamo 02/2007

@@ -158,6 +158,7 @@ def calcular_movilidad_legal(request: Request, solicitud: MovilidadEntrada):
         request.app.state.movilidad_historica,
         tuple(t.al_motor() for t in solicitud.tramos_sentencia),
         request.app.state.series,
+        request.app.state.badaro,
     )
     return resultado.a_contrato()
 
@@ -170,5 +171,6 @@ def liquidar(request: Request, solicitud: LiquidacionEntrada):
         request.app.state.tasa_pasiva,
         request.app.state.movilidad_historica,
         request.app.state.series,
+        request.app.state.badaro,
     )
     return resultado.a_contrato()

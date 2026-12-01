@@ -1,8 +1,9 @@
-"""Movilidad oficial anterior al régimen mensual del DNU 274/2024 (marzo 2009 a junio 2024).
+"""Movilidad oficial anterior al régimen mensual del DNU 274/2024 (abril 1995 a junio 2024).
 
-Una fila por mes con ajuste: Ley 26.417 (semestral), Ley 27.426 (trimestral), decretos de 2020,
-Ley 27.609 (trimestral) y la transición de abril a junio de 2024. Los meses sin fila dentro de
-esos regímenes no tienen ajuste. Desde julio de 2024 la movilidad está en montos_mensuales.csv.
+Una fila por mes con ajuste: los aumentos de 2004 a 2008 bajo la Ley 24.463, Ley 26.417
+(semestral), Ley 27.426 (trimestral), decretos de 2020, Ley 27.609 (trimestral) y la transición de
+abril a junio de 2024. Los meses sin fila dentro de esos regímenes no tienen ajuste (de abril 1995
+a agosto 2004 no hubo ninguno). Desde julio de 2024 la movilidad está en montos_mensuales.csv.
 """
 
 import csv
@@ -20,12 +21,13 @@ COLUMNAS = (
     "formula",
     "movilidad",
     "suma_fija",
+    "tope_aumento",
     "haber_minimo",
     "haber_maximo",
     "norma",
     "fuente_url",
 )
-FORMULAS = ("ley_26417", "ley_27426", "decretos_2020", "ley_27609", "dnu_274_2024")
+FORMULAS = ("ley_24463", "ley_26417", "ley_27426", "decretos_2020", "ley_27609", "dnu_274_2024")
 PATRON_DECIMAL = re.compile(r"^\d+\.\d{2}$")
 
 
@@ -37,10 +39,13 @@ class AjusteHistorico:
     """Puntos porcentuales ("5.71" = 5,71 %)."""
     suma_fija: Decimal
     """Importe fijo sumado al haber (Decreto 163/2020); 0 si no hay."""
+    tope_aumento: Decimal | None
+    """El aumento no lleva el haber por encima de este monto, y quien ya lo supera no lo recibe
+    (Decreto 1199/2004 art. 2: suplemento del 10 % hasta $ 1.000). None si no hay tope."""
     haber_minimo: Decimal | None
-    """Haber mínimo oficial del mes, cuando la norma lo publica; sirve para validar la cadena."""
+    """Haber mínimo oficial del mes, cuando sale de la cadena (desde 2009); sirve para validarla."""
     haber_maximo: Decimal | None
-    """Haber máximo oficial del mes (Ley 26.417 art. 9), cuando la norma lo publica."""
+    """Haber máximo oficial del mes (Ley 24.463 art. 9 inc. 3 y Ley 26.417 art. 9)."""
     norma: str
     fuente_url: str
 
@@ -88,6 +93,7 @@ def cargar_movilidad_historica(ruta: Path = RUTA_POR_DEFECTO) -> TablaMovilidadH
                     formula=datos["formula"],
                     movilidad=_decimal(datos["movilidad"], "movilidad", linea),
                     suma_fija=_decimal(datos["suma_fija"], "suma_fija", linea, True) or Decimal(0),
+                    tope_aumento=_decimal(datos["tope_aumento"], "tope_aumento", linea, True),
                     haber_minimo=_decimal(datos["haber_minimo"], "haber_minimo", linea, True),
                     haber_maximo=_decimal(datos["haber_maximo"], "haber_maximo", linea, True),
                     norma=datos["norma"].strip(),

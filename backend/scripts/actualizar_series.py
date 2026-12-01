@@ -12,7 +12,7 @@ IPC y RIPTE:
   porque corrigen o adelantan datos de la API con la publicación oficial del organismo.
 - Descarta el último dato de la API si repite exactamente un valor anterior (pasó con el RIPTE de
   agosto 2026, que repetía junio).
-Tasa pasiva: se descarga entera, día por día, desde diciembre 2008 (primer mes con movilidad
+Tasa pasiva: se descarga entera, día por día, desde abril 1995 (primer mes con movilidad
 cargada). La API pagina de a 3.000 registros.
 
 Después de actualizar, correr pytest: los tests validan las fórmulas contra la movilidad oficial.
@@ -31,7 +31,7 @@ from tablas.tasa_pasiva import API_BCRA, ARCHIVO, VARIABLE_BCRA  # noqa: E402
 
 DESDE = "2016-12-01"
 API = "https://apis.datos.gob.ar/series/api/series/?ids={id}&start_date={desde}&limit=5000&format=json"
-DESDE_TASA = "2008-12-01"
+DESDE_TASA = "1995-04-01"
 PAGINA_BCRA = 3000
 
 
