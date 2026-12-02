@@ -92,12 +92,39 @@ def test_movilidad_del_minimo_en_2024_con_suplemento_y_bono():
     assert resultado.haber_final == Decimal("215580.82")  # la cadena no cambia
 
 
-def test_sin_treinta_anios_no_informa_suplemento_y_los_bonos_escalonados_no_estan():
-    resultado = calcular_movilidad(Decimal("100000.00"), "2023-06", "2023-10", cargar_montos())
+def test_sin_treinta_anios_no_informa_suplemento_y_sin_decreto_no_hay_bono():
+    resultado = calcular_movilidad(Decimal("100000.00"), "2022-05", "2022-09", cargar_montos())
 
     assert all(m.suplemento_smvm is None for m in resultado.meses)
-    # Julio y agosto 2023 tuvieron un refuerzo escalonado, fuera de la fórmula del contrato.
-    assert [m.bono_previsional is not None for m in resultado.meses] == [False, False, True, True]
+    # Junio a agosto 2022 no tuvieron bono previsional.
+    assert [m.bono_previsional is not None for m in resultado.meses] == [False, False, False, True]
+
+
+@pytest.mark.parametrize(
+    ("haber", "bono"),
+    [
+        ("43352.59", "7000.00"),  # hasta el mínimo: tramo 1 completo (art. 3 a)
+        ("45000.00", "5352.59"),  # franja de compensación hasta $ 50.352,59 (art. 4)
+        ("60000.00", "4000.00"),  # hasta dos mínimos: tramo 2 (art. 3 b)
+        ("88000.00", "2705.18"),  # franja de compensación hasta $ 90.705,18 (art. 5)
+        ("95000.00", "0.00"),
+    ],
+)
+def test_refuerzo_en_dos_tramos_del_decreto_532_2022(bonos, haber, bono):
+    resultado = bono_previsional(Decimal(haber), Decimal("43352.59"), bonos.de("2022-09"))
+
+    assert resultado.monto == Decimal(bono)
+    assert resultado.formula.count("mín(") == 2
+
+
+def test_subsidio_de_agosto_2021_con_umbral_de_dos_minimos(bonos):
+    """Decreto 481/2021: $ 5.000 hasta $ 46.129,40 (dos mínimos) y hasta $ 51.129,40 después."""
+    minimo = Decimal("23064.70")
+
+    assert bono_previsional(Decimal("40000.00"), minimo, bonos.de("2021-08")).monto == 5000
+    assert bono_previsional(Decimal("48000.00"), minimo, bonos.de("2021-08")).monto == Decimal(
+        "3129.40"
+    )
 
 
 @pytest.mark.parametrize(

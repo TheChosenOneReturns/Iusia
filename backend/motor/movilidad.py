@@ -36,7 +36,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from motor import formato
 from motor.actualizacion import DatosFaltantes
-from motor.garantias import monto_bono, monto_suplemento
+from motor.garantias import monto_por_tramos, monto_suplemento
 from motor.tipos import ErrorDeSolicitud, texto_monto
 from tablas import SinDatos, TablaMontos
 from tablas.badaro import FUENTE as FUENTE_BADARO
@@ -353,10 +353,10 @@ def _garantias_del_mes(
     if bono is None:
         return suplemento, None
     try:
-        umbral = bono.umbral if bono.umbral is not None else montos.de(periodo).haber_minimo
+        minimo = montos.de(periodo).haber_minimo if bono.umbral is None else bono.umbral
     except SinDatos as falta:
         raise DatosFaltantes(str(falta)) from None
-    return suplemento, monto_bono(haber + (suplemento or 0), umbral, bono.maximo)
+    return suplemento, monto_por_tramos(haber + (suplemento or 0), bono.tramos(minimo))
 
 
 def calcular_movilidad(

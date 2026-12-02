@@ -3,8 +3,9 @@
 - Suplemento: quien cobra la PBU y acredita 30 años o más de servicios con aportes efectivos recibe
   lo que le falte para llegar al 82 % del SMVM del mes. Los servicios por moratoria no son aportes
   efectivos (el art. 125 bis excluye las Leyes 24.476, 25.994 art. 6 y 26.970).
-- Bono: máx(0; mín(B; H_min + B − H)), con H el haber más el suplemento (art. 3 y 4 de cada
-  decreto). No integra el haber ni se computa para ningún otro concepto (art. 7).
+- Bono: cada tramo da máx(0; mín(B; U + B − H)), con H el haber más el suplemento, y el bono es el
+  mayor de los tramos (casi siempre uno, con U el haber mínimo). No integra el haber ni se computa
+  para ningún otro concepto.
 """
 
 from collections.abc import Iterable
@@ -105,17 +106,23 @@ def suplemento_smvm(haber: Decimal, meses: int, smvm: SmvmMes) -> SuplementoSmvm
     )
 
 
+def monto_por_tramos(haber: Decimal, tramos: list[tuple[Decimal, Decimal]]) -> Decimal:
+    """El mayor de máx(0; mín(B; U + B − H)) entre los tramos (monto B, umbral U)."""
+    return max(Decimal(0), *(min(monto, umbral + monto - haber) for monto, umbral in tramos))
+
+
 def monto_bono(haber: Decimal, haber_minimo: Decimal, maximo: Decimal) -> Decimal:
-    """máx(0; mín(B; H_min + B − H)), con H el haber previsional total del mes."""
-    return max(Decimal(0), min(maximo, haber_minimo + maximo - haber))
+    """Un solo tramo: máx(0; mín(B; H_min + B − H)), con H el haber previsional total del mes."""
+    return monto_por_tramos(haber, [(maximo, haber_minimo)])
 
 
 def bono_previsional(haber: Decimal, haber_minimo: Decimal, bono: BonoMes) -> BonoPrevisional:
     """Bono del mes para `haber` (con el suplemento incluido)."""
-    umbral = bono.umbral if bono.umbral is not None else haber_minimo
-    monto = monto_bono(haber, umbral, bono.maximo)
-    formula = (
-        f"máx(0; mín({formato.pesos(bono.maximo)}; {formato.pesos(umbral)} + "
-        f"{formato.pesos(bono.maximo)} − {formato.pesos(haber)})) = {formato.pesos(monto)}"
+    tramos = bono.tramos(haber_minimo)
+    monto = monto_por_tramos(haber, tramos)
+    terminos = "; ".join(
+        f"mín({formato.pesos(b)}; {formato.pesos(u)} + {formato.pesos(b)} − {formato.pesos(haber)})"
+        for b, u in tramos
     )
+    formula = f"máx(0; {terminos}) = {formato.pesos(monto)}"
     return BonoPrevisional(monto, bono.maximo, formula, bono.norma, bono.fuente_url)

@@ -26,6 +26,14 @@ Reglas:
 
 ## Claude
 
+### 2026-12-02 · claude/t31-backend-bonos-2021-2023 · bonos de 2021 a 2023 (T-31, #118)
+
+- **Decisión:** `bono_previsional.csv` cubre todos los bonos desde abril 2020, con columnas nuevas `maximo_2` y `umbral_2`.
+  - Se suman 2021 (Decretos 218/2021 y 481/2021, umbral de 1,5 y 2 mínimos), abril y mayo 2022 (180/2022 y 215/2022) y los de dos tramos de septiembre 2022 a agosto 2023 (532/2022, 788/2022, 105/2023 y 282/2023). Todos leídos en el Boletín Oficial.
+  - El bono es el mayor de los tramos (contrato de T-30) y la fórmula muestra un mín(...) por tramo. Con un tramo, el texto queda igual que antes.
+- **Validación:** un test comprueba cada umbral contra el haber mínimo del mes (o 1,5 o 2 mínimos) y cada segundo umbral contra dos mínimos. Otro reproduce las cinco franjas del Decreto 532/2022.
+- **Pendiente para la otra parte:** nada; sin cambios de contrato además de T-30.
+
 ### 2026-12-02 · claude/t30-contrato-bonos-escalonados · bonos con umbral propio y en dos tramos (T-30, #117)
 
 - **Contratos:** solo descripciones de `BonoPrevisional`, `maximo`, `formula` y `MesMovilidad.bono_previsional`; el esquema no cambia.
