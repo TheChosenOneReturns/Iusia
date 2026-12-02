@@ -67,7 +67,7 @@ class ServicioEntrada(_Estricto):
     con_aportes: bool = True
     regimen_diferencial: RegimenDiferencial | None = None
     moratoria: bool = False
-    """Solo cuenta para el suplemento del art. 125 bis, que llega con T-25 (#78)."""
+    """No es aporte efectivo para el suplemento del art. 125 bis."""
 
 
 class RequisitosDiferencialesEntrada(_Estricto):
@@ -201,7 +201,9 @@ class HaberInicialEntrada(_Estricto):
                 hijos=Hijos(**hijos.model_dump()),
             ),
             servicios=tuple(
-                Servicio(s.desde, s.hasta, s.tipo, s.con_aportes, s.regimen_diferencial)
+                Servicio(
+                    s.desde, s.hasta, s.tipo, s.con_aportes, s.regimen_diferencial, s.moratoria
+                )
                 for s in self.servicios
             ),
             remuneraciones=tuple(
@@ -334,7 +336,7 @@ class MovilidadEntrada(_Estricto):
     periodo_hasta: Periodo
     tramos_sentencia: list[TramoEntrada] = []
     treinta_anios_efectivos: bool = False
-    """Suplemento del art. 125 bis en cada mes; llega con T-25 (#78)."""
+    """Con `true`, cada mes informa el suplemento del art. 125 bis."""
 
 
 class HaberCobradoEntrada(_Estricto):

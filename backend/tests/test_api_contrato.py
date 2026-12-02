@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 
 from motor.servicios import duracion
-from tests.contrato import contrato, ejemplo, errores_contra, sin_campos_t25
+from tests.contrato import contrato, ejemplo, errores_contra
 
 METODOS = {"get", "post", "put", "patch", "delete"}
 
@@ -34,7 +34,7 @@ def test_montos_de_noviembre_2026_coinciden_con_el_ejemplo(cliente):
     respuesta = cliente.get("/v1/montos/2026-11")
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == sin_campos_t25(ejemplo("montos-2026-11.json"))
+    assert respuesta.json() == ejemplo("montos-2026-11.json")
     assert errores_contra("Montos", respuesta.json()) == []
 
 
@@ -43,6 +43,8 @@ def test_montos_de_julio_2024_ya_tienen_movilidad(cliente):
 
     assert cuerpo["movilidad"] == "4.18"
     assert cuerpo["ipc_referencia"] == "2024-05"
+    assert cuerpo["bono_previsional"]["norma"] == "Decreto 552/2024 art. 1"
+    assert cuerpo["smvm"]["monto"] == "254231.91"  # Res. CNEPYSMVM 13/2024
     assert errores_contra("Montos", cuerpo) == []
 
 
@@ -68,7 +70,7 @@ def test_haber_inicial_del_ejemplo_dorado(cliente):
     respuesta = cliente.post("/v1/haber-inicial", json=ejemplo("haber-inicial.solicitud.json"))
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == sin_campos_t25(ejemplo("haber-inicial.resultado.json"))
+    assert respuesta.json() == ejemplo("haber-inicial.resultado.json")
     assert errores_contra("HaberInicialResultado", respuesta.json()) == []
 
 
@@ -390,7 +392,7 @@ def test_regimen_docente_reproduce_el_ejemplo_dorado(cliente):
     respuesta = cliente.post("/v1/haber-inicial", json=ejemplo(SOLICITUD_DOCENTE))
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == sin_campos_t25(ejemplo(RESULTADO_DOCENTE))
+    assert respuesta.json() == ejemplo(RESULTADO_DOCENTE)
 
 
 def test_regimen_general_explicito_sigue_igual(cliente):
@@ -399,7 +401,7 @@ def test_regimen_general_explicito_sigue_igual(cliente):
     respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == sin_campos_t25(ejemplo("haber-inicial.resultado.json"))
+    assert respuesta.json() == ejemplo("haber-inicial.resultado.json")
 
 
 @pytest.mark.parametrize(
@@ -532,7 +534,7 @@ def test_regimen_rural_reproduce_el_ejemplo_dorado(cliente):
     respuesta = cliente.post("/v1/haber-inicial", json=ejemplo(SOLICITUD_RURAL))
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == sin_campos_t25(ejemplo(RESULTADO_RURAL))
+    assert respuesta.json() == ejemplo(RESULTADO_RURAL)
 
 
 def _con_servicios(*regimenes, **cambios) -> dict:
@@ -831,7 +833,7 @@ def test_movilidad_del_ejemplo_dorado(cliente):
     respuesta = cliente.post("/v1/movilidad", json=ejemplo("movilidad.solicitud.json"))
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == sin_campos_t25(ejemplo("movilidad.resultado.json"))
+    assert respuesta.json() == ejemplo("movilidad.resultado.json")
     assert errores_contra("MovilidadResultado", respuesta.json()) == []
 
 
@@ -995,11 +997,11 @@ def test_el_haber_minimo_cobra_el_bono_completo():
     assert mes["suplemento_smvm"] == "0.00"  # 82 % del SMVM ($ 327.016,00) < mínimo
 
 
-def test_la_movilidad_del_haber_minimo_sale_igual_sin_los_campos_de_t25(cliente):
+def test_movilidad_del_haber_minimo_con_bono_del_ejemplo_dorado(cliente):
     respuesta = cliente.post("/v1/movilidad", json=ejemplo(SOLICITUD_MINIMO))
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == sin_campos_t25(ejemplo(RESULTADO_MINIMO))
+    assert respuesta.json() == ejemplo(RESULTADO_MINIMO)
 
 
 def test_el_backend_acepta_servicios_por_moratoria(cliente):
@@ -1009,7 +1011,14 @@ def test_el_backend_acepta_servicios_por_moratoria(cliente):
     respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == sin_campos_t25(ejemplo("haber-inicial.resultado.json"))
+    cuerpo, dorado = respuesta.json(), ejemplo("haber-inicial.resultado.json")
+    # Los 10 años por moratoria cuentan para el haber, pero no como aportes efectivos.
+    assert cuerpo["haber_inicial"] == dorado["haber_inicial"]
+    assert cuerpo["suplemento_smvm"]["meses_aportes_efectivos"] == 300
+    assert cuerpo["suplemento_smvm"]["aplica"] is False
+    assert cuerpo["suplemento_smvm"]["formula"] == (
+        "300 meses con aportes efectivos; el art. 125 bis exige 360"
+    )
 
 
 # --- Liquidación ------------------------------------------------------------------------------

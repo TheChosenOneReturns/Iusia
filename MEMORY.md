@@ -26,6 +26,23 @@ Reglas:
 
 ## Claude
 
+### 2026-12-02 · claude/t25-backend-bono-y-82-smvm · bono previsional y suplemento del 82 % del SMVM (T-25, #78)
+
+- **Decisión:** el backend implementa el contrato de T-24. Los ejemplos dorados salen exactos y `sin_campos_t25` ya no existe.
+  - `GET /v1/montos/{periodo}` trae el bono y el SMVM.
+  - El haber inicial suma `suplemento_smvm`, `bono_previsional` y `total_mensual`.
+  - La movilidad informa el bono por mes y, con `treinta_anios_efectivos`, el suplemento.
+- **Datos:**
+  - `bono_previsional.csv`: 33 decretos, de marzo 2024 a noviembre 2026, todos de $ 70.000. Los números y enlaces salen de los informes mensuales de la SSS; cada decreto se leyó en el Boletín Oficial.
+  - `smvm.csv`: 35 cambios, de febrero 2024 a abril 2027, de siete resoluciones del Consejo del Salario.
+  - Hasta junio 2024 los decretos fijaban el umbral en pesos; coincide con el haber mínimo del mes.
+- **Decisión:** el bono se calcula sobre el haber más el suplemento, porque el decreto mira el haber total. En abril 2024 el 82 % del SMVM ($ 181.262,64) superaba al mínimo ($ 171.283,31): el mínimo con 30 años efectivos cobraba $ 9.979,33 de suplemento y el bono bajaba a $ 60.020,67.
+- **Decisión:** los meses efectivos son los servicios con aportes sin `moratoria`, unidos para que cada día cuente una vez. Se exigen 360.
+- **Pendiente:**
+  - bonos anteriores a marzo 2024 y SMVM anterior a febrero 2024: hasta cargarlos, esos meses no informan bono ni suplemento;
+  - bono en retiro y pensión, y el resto del criterio #110.
+- **Pendiente para la otra parte:** F11 (#79) puede probar contra el backend real.
+
 ### 2026-12-01 · claude/t24-contrato-bono-y-82-smvm · contrato del bono y el suplemento del 82 % del SMVM (T-24, #77)
 
 - **Contratos:** cambio aditivo en v1. Todos los campos nuevos son opcionales.

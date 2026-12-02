@@ -81,6 +81,42 @@ Variaciones anuales del índice de salarios, nivel general (INDEC), para el crit
   - Diciembre 2001 da 99,87: sale del promedio del IV trimestre 2001 = 100 y de las variaciones mensuales de la serie empalmada del INDEC ([`serie_is_2012.xls`](https://www.indec.gob.ar/ftp/cuadros/sociedad/serie_is_2012.xls)).
   - De 99,87 a 188,32 hay 88,57 %, la cifra del fallo. La pauta de ANSES, que parte de 100 y usa un decimal, da 88,30 %.
 
+## `bono_previsional.csv`
+
+Un decreto por mes desde marzo 2024. De marzo a junio 2024 se llamaba "ayuda económica previsional".
+
+| Columna | Contenido |
+| --- | --- |
+| `periodo` | Mes en que se paga |
+| `maximo` | Monto máximo (art. 1): $ 70.000 en todos los meses cargados |
+| `umbral` | Umbral en pesos de los arts. 3 y 4, solo de marzo a junio 2024; después el decreto remite al haber mínimo del art. 125 de la Ley 24.241 |
+| `decreto`, `modificado_por` | Número del decreto y, si corresponde, el que cambió sus arts. 3 y 4 (abril 2024: Decreto 282/2024) |
+| `fuente_url`, `nota` | Texto oficial y aclaración |
+
+- **Fórmula:** bono = máx(0; mín(B; H_min + B − H)), con H el haber más el suplemento del art. 125 bis (art. 3: completo hasta el mínimo; art. 4: por encima, hasta mínimo + B). No integra el haber ni se computa para ningún otro concepto (art. 7).
+- **Cómo se armó:**
+  - Los informes mensuales de [Indicadores Monetarios de la Seguridad Social](https://www.argentina.gob.ar/trabajo/seguridadsocial/imss) (SSS) dan el número de cada decreto y el enlace al Boletín Oficial.
+  - Cada decreto se leyó después en su texto oficial, para confirmar el máximo de $ 70.000, el mes de pago y la regla del tope.
+  - El informe de febrero 2026 enlaza otro aviso; el Decreto 65/2026 está en el Boletín Oficial del 29/01/2026.
+- **Validación:** los umbrales de marzo a junio 2024 ($ 134.445,30, $ 171.283,31, $ 190.141,60 y $ 206.931,10) son el haber mínimo de cada mes.
+- **Pendiente:** bonos anteriores a marzo 2024, con otros montos y topes.
+
+## `smvm.csv`
+
+Salario mínimo, vital y móvil mensual (jornada completa, Ley 24.013 art. 140), una fila por cambio. Cada fila rige hasta la siguiente. Lo usa el suplemento del art. 125 bis de la Ley 24.241.
+
+| Columna | Contenido |
+| --- | --- |
+| `periodo` | Primer mes en que rige |
+| `smvm` | Monto mensual |
+| `norma`, `fuente_url`, `nota` | Resolución del Consejo Nacional del Empleo, la Productividad y el Salario Mínimo, Vital y Móvil, con el inciso del art. 1 |
+
+- **Resoluciones leídas en su texto oficial:** 4/2024, 9/2024, 13/2024, 17/2024, 5/2025, 9/2025 y 4/2026, de febrero 2024 a abril 2027. Son las que citan los informes de la SSS en cada mes.
+- **Meses sin resolución nueva:** junio 2024, noviembre 2024, y septiembre y octubre 2025 siguen con el valor anterior.
+- **Res. 4/2024 inc. b:** el texto dice "marzo de 2023"; es marzo 2024, porque la resolución es de febrero 2024 y la SSS lo aplica en marzo 2024.
+- **Res. 9/2025:** rige desde noviembre 2025, aunque se publicó el 3/12/2025.
+- **Pendiente:** el SMVM de diciembre 2017 (vigencia del art. 125 bis) a enero 2024.
+
 ## `ipc_nacional.csv` y `ripte.csv`
 
 Series mensuales desde diciembre 2016, con columnas `periodo`, `valor` y `fuente`.

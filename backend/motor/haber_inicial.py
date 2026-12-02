@@ -14,6 +14,7 @@ from motor.actualizacion import (
     promedio_autonomo,
     promedio_dependencia,
 )
+from motor.garantias import bono_previsional, meses_aportes_efectivos, suplemento_smvm
 from motor.regimenes_diferenciales import aplicar_regimen_diferencial, regimen_de
 from motor.regimenes_especiales import aplicar_regimen_especial
 from motor.servicios import (
@@ -32,6 +33,7 @@ from motor.tipos import (
     TipoServicio,
 )
 from tablas import MontosMensuales
+from tablas.garantias import BonoMes, SmvmMes
 from tablas.montos_historicos import MontosHistoricos
 
 TASA_POR_ANIO = Decimal("0.015")
@@ -246,12 +248,15 @@ def calcular_haber_inicial(
     montos: MontosMensuales | MontosHistoricos,
     fuente: FuenteDeActualizacion | None = None,
     version_datos: str | None = None,
+    smvm: SmvmMes | None = None,
+    bono: BonoMes | None = None,
 ) -> ResultadoHaberInicial:
     """Calcula el haber inicial con la trazabilidad de cada paso.
 
     `montos` son los valores oficiales del período de alta. `fuente` provee coeficientes y
     bases imponibles históricas; sin ella solo funciona el modo simulación. `version_datos`
-    es el último período de datos cargado (por defecto, el del alta).
+    es el último período de datos cargado (por defecto, el del alta). Con el `smvm` y el
+    `bono` del mes de alta, el resultado suma el suplemento del art. 125 bis y el bono.
     """
     if montos.periodo != s.periodo_alta:
         raise ErrorDeSolicitud(
@@ -400,7 +405,15 @@ def calcular_haber_inicial(
     if not all(r.cumple for r in requisitos):
         advertencias.append(AVISO_REQUISITOS)
 
+    suplemento = None
+    if smvm is not None:
+        suplemento = suplemento_smvm(haber, meses_aportes_efectivos(s.servicios), smvm)
+    con_suplemento = haber + (suplemento.monto if suplemento is not None else 0)
     return ResultadoHaberInicial(
+        suplemento_smvm=suplemento,
+        bono_previsional=(
+            bono_previsional(con_suplemento, montos.haber_minimo, bono) if bono else None
+        ),
         periodo_alta=s.periodo_alta,
         haber_inicial=haber,
         haber_sin_topes=sin_topes,
