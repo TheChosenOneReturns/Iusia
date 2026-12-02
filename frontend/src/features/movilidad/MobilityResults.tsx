@@ -83,12 +83,15 @@ export function MobilityResults({
   focusResult,
   previous,
   next,
+  anchorPeriod,
 }: {
   legal: MovementResult
   judicial?: MovementResult
   focusResult: boolean
   /** Siguiente paso del recorrido, debajo de los totales (DESIGN.md §3.6). */
   next?: ReactNode
+  /** Período que llega desde otra etapa: la tabla lo muestra y lo marca 4 s (DESIGN.md §8). */
+  anchorPeriod?: string
   /** Escenarios mostrados antes de estos, para marcar lo que cambió. */
   previous?: { legal: MovementResult; judicial?: MovementResult }
 }) {
@@ -104,6 +107,17 @@ export function MobilityResults({
   const hasBonus = rows.some((row) => row.bono_previsional !== undefined)
   const extraColumns = Number(hasSupplement) + Number(hasBonus)
   const previousRows = useMemo(() => previous && buildRows(previous.legal, previous.judicial), [previous])
+  const [anchored, setAnchored] = useState<string>()
+
+  useEffect(() => {
+    if (!anchorPeriod) return
+    const row = document.getElementById(`movilidad-mes-${anchorPeriod}`)
+    if (!row) return
+    row.scrollIntoView?.({ block: 'center' })
+    setAnchored(anchorPeriod)
+    const timer = window.setTimeout(() => setAnchored(undefined), 4000)
+    return () => window.clearTimeout(timer)
+  }, [anchorPeriod])
 
   const adjustedCount = useMemo(
     () => rows.filter((row) => isNonZeroAdjustment(row.movilidad)).length,
@@ -244,6 +258,8 @@ export function MobilityResults({
                     return (
                       <tr
                         key={rowKey(row)}
+                        id={row.isJudicial ? undefined : `movilidad-mes-${row.periodo}`}
+                        data-anchored={anchored === row.periodo || undefined}
                         className={visibleRowSet.has(row) ? rowClass : `${rowClass} screen-filtered`}
                       >
                         <th

@@ -10,7 +10,7 @@ import {
   Scale,
   XCircle,
 } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { apiEnv } from '../../api/client'
 import type { components } from '../../api/schema'
@@ -23,11 +23,14 @@ import { differentialDetails, differentialLabels } from '../caso/differentialReg
 import { regimeAmounts, regimeLabels } from '../caso/specialRegime'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { initialReport } from '../exportacion/reportData'
-import { comparisonAmounts, hasMonthlyPayment, type InitialCalculation } from './initialCalculation'
+import { calculateInitial, comparisonAmounts, hasMonthlyPayment, type InitialCalculation } from './initialCalculation'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { StateIllustration } from '../../components/ui/StateIllustration'
 import { ShellLink } from '../../components/layout/ShellLink'
 import { MonthlyPayment } from './MonthlyPayment'
+import { ComparisonSteps } from './ComparisonSteps'
+import { useCaseField } from '../../lib/caso/caseStore'
+import type { CaseRequest } from '../caso/caseDraft'
 
 type HaberInicialResultado = components['schemas']['HaberInicialResultado']
 
@@ -161,19 +164,51 @@ function InitialComparison({ calculation }: { calculation: InitialCalculation })
           </tbody>
         </table>
       </div>
+
+      <ComparisonSteps primary={result} alternate={alternate} primaryCriterion={criterion} alternateCriterion={comparison.criterion} />
     </section>
   )
 }
 
-export function HaberInicialPage({ calculation }: { calculation?: InitialCalculation }) {
+export function HaberInicialPage({ calculation, onCalculated, embedded = false }: {
+  calculation?: InitialCalculation
+  /** Para pedir la comparación de criterios desde el resultado (DESIGN.md §3.6). */
+  onCalculated?: (calculation: InitialCalculation) => void
+  /** Dentro del expediente para imprimir: sin encabezado de pantalla, foco ni siguiente paso. */
+  embedded?: boolean
+}) {
   const result = calculation?.result
   const criterion = calculation?.criterion
   const comparison = calculation?.comparison
   const heading = useRef<HTMLHeadingElement>(null)
+  const [request] = useCaseField<CaseRequest | undefined>('carga.solicitud', undefined)
+  const [comparing, setComparing] = useState(false)
+  const [compareError, setCompareError] = useState('')
+  const otherCriterion = criterion === 'oficial' ? 'judicial_isbic' : 'oficial'
+  // La comparación solo cambia algo con remuneraciones en relación de dependencia (ISBIC hasta 02/2009).
+  const canCompare = Boolean(
+    onCalculated && criterion && !comparison?.result && apiEnv.mode === 'backend'
+    && request?.criterio_actualizacion === criterion && request.remuneraciones?.some((pay) => pay.tipo !== 'autonomo'),
+  )
 
   useEffect(() => {
-    if (result) heading.current?.focus()
-  }, [result])
+    if (result && !embedded) heading.current?.focus()
+  }, [result, embedded])
+
+  async function compare() {
+    if (!request || comparing) return
+    setComparing(true)
+    setCompareError('')
+    try {
+      const response = await calculateInitial(request, true)
+      if ('calculation' in response && response.calculation) onCalculated?.(response.calculation)
+      else setCompareError(('error' in response && response.error?.mensaje) || 'El motor no pudo calcular el otro criterio.')
+    } catch {
+      setCompareError('No pudimos comunicarnos con el servidor de cálculo.')
+    } finally {
+      setComparing(false)
+    }
+  }
 
   const anchorItems = result
     ? [
@@ -191,7 +226,7 @@ export function HaberInicialPage({ calculation }: { calculation?: InitialCalcula
 
   return (
     <div className="report-print grid min-w-0 gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      {!embedded && <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="grid gap-1.5">
           <h1
             id="main-heading"
@@ -212,7 +247,7 @@ export function HaberInicialPage({ calculation }: { calculation?: InitialCalcula
         {calculation && result && (
           <ExportToolbar buildReport={() => initialReport(calculation, apiEnv.mode === 'mock')} />
         )}
-      </div>
+      </div>}
 
       {calculation && result ? (
         <>
@@ -266,12 +301,18 @@ export function HaberInicialPage({ calculation }: { calculation?: InitialCalcula
                   <a href="#cobro-mensual-section" className="font-semibold tabular-amount whitespace-nowrap text-white">{formatPesos(result.total_mensual)}</a>
                 </p>
               )}
-              <div className="verdict-next no-print">
+              {!embedded && <div className="verdict-next no-print">
                 <ShellLink to="/movilidad" state={{ haber: result.haber_inicial, periodo_base: result.periodo_alta, treinta_anios_efectivos: result.suplemento_smvm?.aplica ?? false }} className="verdict-next-link">
                   Proyectar con movilidad <ArrowRight aria-hidden="true" size={15} />
                 </ShellLink>
                 <span className="text-xs text-white/75">Siguiente paso: actualizar este haber hasta hoy o hasta la fecha de una sentencia.</span>
-              </div>
+                {canCompare && (
+                  <button type="button" className="verdict-next-link" onClick={() => void compare()} aria-disabled={comparing}>
+                    <Scale aria-hidden="true" size={15} /> {comparing ? 'Calculando…' : `Comparar con ${criteria[otherCriterion]}`}
+                  </button>
+                )}
+                {compareError && <p role="alert" className="m-0 text-xs text-white">{compareError}</p>}
+              </div>}
             </div>
 
             <div className="p-4 sm:p-6">
@@ -279,7 +320,7 @@ export function HaberInicialPage({ calculation }: { calculation?: InitialCalcula
             </div>
           </section>
 
-          <SectionAnchorNav items={anchorItems} />
+          {!embedded && <SectionAnchorNav items={anchorItems} />}
 
           <MonthlyPayment result={result} />
 

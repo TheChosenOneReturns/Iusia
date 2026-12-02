@@ -16,6 +16,7 @@ const loaders = {
   '/ingresar': () => import('./features/acceso/AccesoPages'),
   '/casos': () => import('./features/casos/CasosPages'),
   '/cuenta': () => import('./features/cuenta/CuentaPage'),
+  '/entrega': () => import('./features/exportacion/EntregaPage'),
 } as const
 
 export const CasoPage = lazy(() => loaders['/caso']().then((m) => ({ default: m.CasoPage })))
@@ -32,6 +33,7 @@ export const RecuperarPage = lazy(() => loaders['/ingresar']().then((m) => ({ de
 export const CasosPage = lazy(() => loaders['/casos']().then((m) => ({ default: m.CasosPage })))
 export const CasoPortadaPage = lazy(() => loaders['/casos']().then((m) => ({ default: m.CasoPortadaPage })))
 export const CuentaPage = lazy(() => loaders['/cuenta']().then((m) => ({ default: m.CuentaPage })))
+export const EntregaPage = lazy(() => loaders['/entrega']().then((m) => ({ default: m.EntregaPage })))
 export const LiquidacionPage = lazy(() => loaders['/liquidacion']().then((m) => ({ default: m.LiquidacionPage })))
 
 /** Carga el chunk de una ruta antes de navegar, para que la transición no muestre la espera. */

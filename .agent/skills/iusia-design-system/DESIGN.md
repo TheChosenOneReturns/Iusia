@@ -728,7 +728,7 @@ Todo componente interactivo implementa: reposo, hover, foco visible, presionado,
 | **Sello de la versión** (v4) | Roseta con «Datos de {version_datos}». Sin montos (momento B) |
 | **Panel de entrega** (v4) | Panel lateral en escritorio y hoja en `xs`: formato (PDF o XLSX), alcance (resultado actual o expediente completo) y vista previa de la portada |
 | **Cálculo rápido** (v4) | Formulario corto del modo simulación, en Inicio y en `/calculo-rapido` (§3.8) |
-| **Comparación de criterios** (v4) | Oficial en bosque e índigo para lo judicial, con los pasos alineados por fila. Muestra las dos cifras sin restarlas, salvo que la API informe la diferencia. En `xs`, un control segmentado alterna los criterios |
+| **Comparación de criterios** (v4) | Oficial en bosque e índigo para lo judicial, con los pasos alineados por fila y la marca «Cambia» cuando los textos difieren. Muestra las dos cifras sin restarlas, salvo que la API informe la diferencia. En `xs`, un control segmentado alterna los criterios. Si el haber se calculó sin comparar y tiene remuneraciones en relación de dependencia, el veredicto ofrece «Comparar con…» |
 | **`AnimatedAsset`** (v4) | Adaptador de los assets animados, SVG o Rive (§10.5) |
 
 ### 11.2 Modo privado
@@ -791,6 +791,11 @@ Interruptor en el menú de cuenta (y en la paleta de comandos) para **compartir 
   - cada resultado con su trazabilidad abierta y el encabezado de guilloché estático en cada hoja.
 
   Es lo que entrega un perito al juzgado: tiene que leerse completo sin la pantalla.
+- **Cómo está hecho (V4.4):**
+  - `/entrega` arma el expediente con los mismos componentes de cada pantalla (el haber con `embedded`) y con la portada, el índice y una sección por resultado.
+  - El encabezado de cada hoja usa `position: fixed` en impresión, que Chromium repite en cada página.
+  - La liquidación va en `page: iusia-wide` (A4 apaisada) también dentro del expediente.
+  - Los botones rápidos «Imprimir / Guardar PDF» y «Descargar Excel» siguen en cada resultado, para ese resultado solo. «Entregar el expediente» abre el panel.
 - **XLSX:** los montos que exceden la precisión de Excel viajan como texto (como hoy).
 
 ---

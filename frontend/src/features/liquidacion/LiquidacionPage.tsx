@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { ArrowRight, Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation } from 'react-router'
+import { ShellLink } from '../../components/layout/ShellLink'
 import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
 import { formatPeriodo, formatPesos } from '../../lib/format'
 import type { CourtInterval } from '../../lib/courtIntervals'
@@ -124,7 +125,8 @@ export function LiquidacionPage() {
             Usamos la movilidad calculada: haber de <strong className="tabular-amount">{formatPesos(handoff.haber_inicial_judicial)}</strong> con alta en{' '}
             <strong className="tabular-amount">{formatPeriodo(handoff.periodo_alta)}</strong>
             {handoff.tramos_sentencia?.length ? ` y ${handoff.tramos_sentencia.length === 1 ? 'el tramo' : `los ${handoff.tramos_sentencia.length} tramos`} de la sentencia` : ''}.
-            {' '}Completá las fechas y los haberes percibidos.
+            {' '}Completá las fechas y los haberes percibidos.{' '}
+            <ShellLink to="/movilidad" state={{ anclar: handoff.periodo_alta }} className="font-semibold underline">Ver ese mes en Movilidad</ShellLink>
           </p>
         )}
         {Object.keys(errors).length > 0 && (

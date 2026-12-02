@@ -26,6 +26,20 @@ Reglas:
 
 ## Claude
 
+### 2026-12-02 · humano/frontend-v4-entrega · V4.4 del rediseño: comparación y entrega (pedido por el humano)
+
+- **Decisión:** la comparación de criterios suma el paso a paso (`ComparisonSteps`), con los pasos alineados por nombre y la marca «Cambia» cuando los textos difieren. No resta montos.
+  - Si el haber se calculó sin comparar y la solicitud del wizard tiene remuneraciones en relación de dependencia, el veredicto ofrece «Comparar con…» (`HaberInicialPage` recibe `onCalculated`).
+- **Decisión:** la fila anclada. Movilidad recibe `state.anclar` con un período y lo marca 4 s; la nota de Liquidación enlaza «Ver ese mes en Movilidad».
+- **Decisión:** la entrega.
+  - Cada resultado conserva «Imprimir / Guardar PDF» y «Descargar Excel» para sí mismo, y suma «Entregar el expediente».
+  - Ese botón abre un panel con formato, alcance y vista previa de la portada; al descargar, el momento G.
+  - El expediente en PDF es `/entrega`: portada con la banda de guilloché, índice y cada resultado con su trazabilidad, encabezado repetido por hoja y la liquidación en A4 apaisada.
+  - El libro de Excel une las planillas con hojas «Haber ·», «Movilidad ·» y «Liquidación ·».
+- **Decisión (tests):** `asyncUtilTimeout` de Testing Library pasa a 3 s en `tests/setup.ts`, y los recorridos largos de cuenta tienen 15 s: con la suite en paralelo fallaban de a ratos.
+- **Contratos:** sin cambios.
+- **Pendiente para la otra parte (antigravity):** `RetiroResult` se exporta y, como `PensionResult`, acepta `focusResult`.
+
 ### 2026-12-02 · humano/frontend-v4-casos · V4.3 del rediseño: acceso y casos guardados contra un mock (pedido por el humano)
 
 - **Decisión:** `src/lib/casos/` sigue la forma de `docs/propuesta-contrato-casos-v1.md` (pedido #129).

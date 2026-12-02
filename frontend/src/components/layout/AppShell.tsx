@@ -152,7 +152,15 @@ function NavDrawer({ onClose }: { onClose: () => void }) {
 
 export function AppShell({ activeCalculation }: { activeCalculation?: InitialCalculation }) {
   const { pathname } = useLocation()
+  // Pantallas fuera del menú: la miga de pan dice dónde se está, no «Inicio».
+  const extraPages: Record<string, { group: string; label: string; pageTitle: string }> = {
+    '/entrega': { group: 'Caso', label: 'Entrega del expediente', pageTitle: 'Entrega del expediente' },
+    '/cuenta': { group: 'Cuenta', label: 'Cuenta', pageTitle: 'Cuenta' },
+  }
   const active = allNavItems.find(({ to }) => pathname === to)
+    ?? extraPages[pathname]
+    ?? (pathname.startsWith('/casos/') ? { group: 'Caso', label: 'Portada del caso', pageTitle: 'Portada del caso' } : undefined)
+  const pageTitle = active?.pageTitle ?? 'Inicio'
   const isMock = apiEnv.mode === 'mock'
   const activeResult = activeCalculation?.result
   const session = useSession()
@@ -164,8 +172,8 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
   const bottomIndex = bottomItems.findIndex((to) => to === pathname)
 
   useEffect(() => {
-    document.title = `${active?.pageTitle ?? 'Inicio'} | Iusia`
-  }, [active])
+    document.title = `${pageTitle} | Iusia`
+  }, [pageTitle])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

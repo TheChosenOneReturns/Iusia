@@ -1,0 +1,73 @@
+import type { components } from '../../api/schema'
+import type { CaseStore } from '../../lib/caso/caseStore'
+import type { InitialCalculation } from '../haber-inicial/initialCalculation'
+import type { MovementResult } from '../movilidad/movementDraft'
+import type { LiquidationResult } from '../liquidacion/liquidationDraft'
+import { initialReport, liquidationReport, movementReport, type WorkbookReport } from './reportData'
+
+type Retiro = components['schemas']['RetiroInvalidezResultado']
+type Pension = components['schemas']['PensionResultado']
+
+/** Lo que el caso tiene calculado, en el orden del expediente (DESIGN.md §14). */
+export interface CaseFile {
+  haber?: InitialCalculation
+  retiro?: Retiro
+  pension?: Pension
+  movilidad?: { legal: MovementResult; judicial?: MovementResult }
+  liquidacion?: LiquidationResult
+}
+
+export function readCaseFile(store: CaseStore | null): CaseFile {
+  const get = <T,>(key: string) => (store?.has(key) ? store.get<T>(key) : undefined)
+  return {
+    haber: get<InitialCalculation>('haber.calculo'),
+    retiro: get<Retiro>('retiro.resultado'),
+    pension: get<Pension>('pension.resultado'),
+    movilidad: get<CaseFile['movilidad']>('movilidad.resultado'),
+    liquidacion: get<LiquidationResult>('liquidacion.resultado'),
+  }
+}
+
+export const sectionTitles = {
+  haber: 'Haber inicial',
+  retiro: 'Retiro por invalidez',
+  pension: 'Pensión por fallecimiento',
+  movilidad: 'Movilidad',
+  liquidacion: 'Liquidación de sentencia',
+} as const
+
+export type SectionKey = keyof typeof sectionTitles
+
+export function sectionsOf(file: CaseFile): SectionKey[] {
+  return (Object.keys(sectionTitles) as SectionKey[]).filter((key) => file[key])
+}
+
+/** Versión de datos más reciente entre los resultados (texto `AAAA-MM`). */
+export function dataVersionOf(file: CaseFile) {
+  const versions = [
+    file.haber?.result.version_datos, file.retiro?.version_datos, file.pension?.version_datos,
+    file.movilidad?.legal.version_datos, file.liquidacion?.version_datos,
+  ].filter((version): version is string => Boolean(version))
+  return versions.sort().at(-1)
+}
+
+const prefixes = { haber: 'Haber', movilidad: 'Movilidad', liquidacion: 'Liquidación' } as const
+
+/**
+ * Un solo libro con las planillas de cada resultado. Excel admite nombres de hoja de hasta 31 caracteres y únicos:
+ * cada hoja lleva el prefijo de su resultado. Retiro y pensión todavía no tienen planilla propia.
+ */
+export function caseFileWorkbook(file: CaseFile, mock: boolean, filename: string): WorkbookReport {
+  const parts: [keyof typeof prefixes, WorkbookReport][] = []
+  if (file.haber) parts.push(['haber', initialReport(file.haber, mock)])
+  if (file.movilidad) parts.push(['movilidad', movementReport(file.movilidad.legal, file.movilidad.judicial, mock)])
+  if (file.liquidacion) parts.push(['liquidacion', liquidationReport(file.liquidacion, mock)])
+  const used = new Set<string>()
+  const sheets = parts.flatMap(([key, report]) => report.sheets.map((sheet) => {
+    let name = `${prefixes[key]} · ${sheet.name}`.slice(0, 31)
+    for (let index = 2; used.has(name); index++) name = `${name.slice(0, 28)} ${index}`
+    used.add(name)
+    return { ...sheet, name }
+  }))
+  return { filename, sheets }
+}

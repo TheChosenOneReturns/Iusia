@@ -43,7 +43,7 @@ function CalculationError({ label, error }: { label: string; error: ContractErro
 }
 
 type SavedMovement = { legal: MovementResult; judicial?: MovementResult }
-type Handoff = { haber?: string; periodo_base?: string; treinta_anios_efectivos?: boolean; origen?: string }
+type Handoff = { haber?: string; periodo_base?: string; treinta_anios_efectivos?: boolean; origen?: string; anclar?: string }
 
 export function MovilidadPage() {
   const { state, key: locationKey } = useLocation()
@@ -190,6 +190,7 @@ export function MovilidadPage() {
 
       {legal && (
         <MobilityResults legal={legal} judicial={judicial} focusResult={!courtError && !calculation.isIdle} previous={previousScenarios}
+          anchorPeriod={handoff?.anclar}
           next={(
             <NextStep to="/liquidacion" label="Liquidar la sentencia"
               state={{

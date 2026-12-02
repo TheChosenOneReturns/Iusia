@@ -107,7 +107,7 @@ describe('Cuenta y casos guardados', () => {
     const stored = Object.keys(window.localStorage).filter((key) => !['iusia-tema', 'iusia-densidad', 'iusia-rail', 'iusia-pista-columnas'].includes(key))
     expect(stored).toEqual([])
     expect(JSON.stringify(window.localStorage)).not.toContain('ficticio')
-  })
+  }, 15000)
 
   it('abrir un caso guardado restaura su resultado y lo nombra en la topbar', async () => {
     const user = userEvent.setup()
@@ -147,7 +147,7 @@ describe('Cuenta y casos guardados', () => {
     await user.click(within(reauth).getByRole('button', { name: 'Volver a ingresar' }))
     expect(await screen.findByText('Caso guardado: Caso vencido ficticio')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Cobro del mes de alta' })).toBeInTheDocument()
-  })
+  }, 15000)
 
   it('el modo privado desenfoca los nombres de los otros casos', async () => {
     const user = userEvent.setup()
