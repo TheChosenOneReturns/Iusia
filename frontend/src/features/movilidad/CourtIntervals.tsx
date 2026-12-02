@@ -1,6 +1,6 @@
 import { Plus, Scale, X } from 'lucide-react'
 import { useId, useRef } from 'react'
-import { courtFormulas, type CourtInterval, type CourtIntervalRow } from '../../lib/courtIntervals'
+import { courtFormulaHints, courtFormulas, type CourtInterval, type CourtIntervalRow } from '../../lib/courtIntervals'
 import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
 
 export function CourtIntervals({ intervals, errors, disabled, description, onChange }: {
@@ -35,6 +35,7 @@ export function CourtIntervals({ intervals, errors, disabled, description, onCha
               error={errors[`tramos_sentencia.${index}.hasta`]} onChange={(hasta) => edit(interval.id, { hasta })} />
             <CaseSelect id={prefix + '-formula-' + interval.id} label="Fórmula indicada" required value={interval.formula}
               options={courtFormulas} emptyLabel="Elegí una fórmula" error={errors[`tramos_sentencia.${index}.formula`]}
+              hint={courtFormulaHints[interval.formula as keyof typeof courtFormulaHints]}
               onChange={(formula) => edit(interval.id, { formula })} />
           </div>
           <button type="button" className="inline-flex min-h-9 items-center gap-2 justify-self-start rounded-md px-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
