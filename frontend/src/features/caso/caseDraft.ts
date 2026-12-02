@@ -59,6 +59,8 @@ export const serviceSchema = z.object({
   hasta: date,
   tipo: serviceType,
   con_aportes: z.boolean(),
+  /** Solo viaja si es `true`: así la solicitud de siempre no cambia (contrato T-24). */
+  moratoria: z.literal(true).optional(),
   regimen_diferencial: differentialRegimeSchema.optional(),
 }).refine(
   ({ desde, hasta }) => desde <= hasta,

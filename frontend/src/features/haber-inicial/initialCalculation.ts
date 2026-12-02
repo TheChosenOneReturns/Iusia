@@ -79,3 +79,8 @@ export function comparisonAmounts(primary: Result, alternative: Result) {
     ['Haber sin topes', primary.haber_sin_topes, alternative.haber_sin_topes],
   ] as const
 }
+
+/** ¿La respuesta trae algo del cobro del mes, además del haber? (contrato T-24: los tres campos son opcionales). */
+export function hasMonthlyPayment(result: components['schemas']['HaberInicialResultado']) {
+  return Boolean(result.suplemento_smvm || result.bono_previsional || result.total_mensual)
+}

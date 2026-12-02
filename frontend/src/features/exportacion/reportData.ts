@@ -92,6 +92,7 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
         ...(!mock && criterion ? [['Criterio de actualización', criteria[criterion]]] : []),
         ...(comparison?.error ? [['Comparación incompleta', criteria[comparison.criterion] + ' · ' + comparison.error]] : []),
         ['Haber inicial bruto', money(result.haber_inicial)],
+        ...(result.total_mensual ? [['Cobro del mes de alta, con suplemento y bono', money(result.total_mensual)]] : []),
         ['Haber sin topes', money(result.haber_sin_topes)],
         ['Haber mínimo', money(result.haber_minimo)],
         ['Haber máximo', money(result.haber_maximo)],
@@ -118,6 +119,21 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
           ['Prestación Adicional por Permanencia (PAP)', money(result.componentes.pap), result.anios_computados.pap],
         ],
       },
+      ...(result.suplemento_smvm || result.bono_previsional || result.total_mensual ? [{
+        name: 'Cobro del mes', headers: ['Concepto', 'Importe', 'Fórmula', 'Norma', 'URL de la fuente'], widths: [34, 20, 72, 52, 62],
+        rows: [
+          ['Haber inicial', money(result.haber_inicial), '', '', ''],
+          ...(result.suplemento_smvm ? [[
+            `Suplemento del 82 % del SMVM (${result.suplemento_smvm.aplica ? 'aplica' : 'no aplica'}; ${result.suplemento_smvm.meses_aportes_efectivos} meses con aportes efectivos)`,
+            money(result.suplemento_smvm.monto), result.suplemento_smvm.formula, result.suplemento_smvm.norma, result.suplemento_smvm.fuente_url,
+          ]] : []),
+          ...(result.bono_previsional ? [[
+            'Bono previsional', money(result.bono_previsional.monto), result.bono_previsional.formula,
+            result.bono_previsional.norma, result.bono_previsional.fuente_url,
+          ]] : []),
+          ...(result.total_mensual ? [['Total del mes', money(result.total_mensual), '', '', '']] : []),
+        ] as Cell[][],
+      }] : []),
       ...(result.requisitos.length > 0 ? [{
         name: 'Requisitos', headers: ['Requisito', 'Cumple', 'Detalle'], widths: [34, 14, 75],
         rows: result.requisitos.map(({ requisito, cumple, detalle }) => [requisito, yes(cumple), detalle]),
@@ -147,10 +163,13 @@ export function movementReport(legal: MovementResult, judicial: MovementResult |
       ], mock),
       {
         name: 'Detalle mensual',
-        headers: ['Escenario', 'Período', 'Fórmula', 'Movilidad', 'Haber', 'Norma', 'Fuente'],
-        widths: [28, 15, 20, 15, 22, 56, 44],
+        headers: ['Escenario', 'Período', 'Fórmula', 'Movilidad', 'Haber', 'Suplemento 82 % SMVM', 'Bono previsional', 'Norma', 'Fuente'],
+        widths: [28, 15, 20, 15, 22, 22, 20, 56, 44],
         rows: scenarios.flatMap(([name, result]) => result.meses.map((month) => [
-          name, month.periodo, month.formula, percentage(month.movilidad), money(month.haber), month.norma, month.fuente,
+          name, month.periodo, month.formula, percentage(month.movilidad), money(month.haber),
+          month.suplemento_smvm ? money(month.suplemento_smvm) : '',
+          month.bono_previsional ? money(month.bono_previsional) : '',
+          month.norma, month.fuente,
         ])),
       },
     ],

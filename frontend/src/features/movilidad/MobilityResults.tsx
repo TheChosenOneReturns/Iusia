@@ -97,6 +97,9 @@ export function MobilityResults({
   const [detail, setDetail] = useState<MobilityRow>()
 
   const rows = useMemo(() => buildRows(legal, judicial), [legal, judicial])
+  const hasSupplement = rows.some((row) => row.suplemento_smvm !== undefined)
+  const hasBonus = rows.some((row) => row.bono_previsional !== undefined)
+  const extraColumns = Number(hasSupplement) + Number(hasBonus)
   const previousRows = useMemo(() => previous && buildRows(previous.legal, previous.judicial), [previous])
 
   const adjustedCount = useMemo(
@@ -210,7 +213,7 @@ export function MobilityResults({
               columns={{ level: 'p2', showAll: showAllColumns, onChange: setShowAllColumns }}
             />
 
-            <DataTableRegion label="Tabla mensual desplazable" minWidth="34rem">
+            <DataTableRegion label="Tabla mensual desplazable" minWidth={extraColumns > 0 ? `${34 + extraColumns * 8}rem` : '34rem'}>
               <table className={density === 'compact' ? 'data-table is-compact' : 'data-table'}>
                 <caption className="sr-only">Importes y fuentes por mes</caption>
                 <thead>
@@ -219,6 +222,8 @@ export function MobilityResults({
                     <th scope="col" className="col-p2 text-start">Fórmula, norma y fuente</th>
                     <th scope="col" className="text-end whitespace-nowrap">Movilidad</th>
                     <th scope="col" className="col-total text-end">Haber</th>
+                    {hasSupplement && <th scope="col" className="col-p2 text-end">Suplemento 82 % SMVM</th>}
+                    {hasBonus && <th scope="col" className="col-p2 text-end">Bono previsional</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -271,12 +276,22 @@ export function MobilityResults({
                         <td key={cellChange(row, 'haber').key} className={`col-total text-end whitespace-nowrap${cellChange(row, 'haber').className}`}>
                           <MoneyDisplay amount={row.haber} weight="semibold" />
                         </td>
+                        {hasSupplement && (
+                          <td className="col-p2 text-end whitespace-nowrap">
+                            {row.suplemento_smvm ? <MoneyDisplay amount={row.suplemento_smvm} weight="normal" /> : <span className="text-slate-500">—</span>}
+                          </td>
+                        )}
+                        {hasBonus && (
+                          <td className="col-p2 text-end whitespace-nowrap">
+                            {row.bono_previsional ? <MoneyDisplay amount={row.bono_previsional} weight="normal" /> : <span className="text-slate-500">—</span>}
+                          </td>
+                        )}
                       </tr>
                     )
                   })}
                   {visibleRows.length === 0 && (
                     <tr className="no-print">
-                      <td colSpan={4} className="table-empty">
+                      <td colSpan={4 + extraColumns} className="table-empty">
                         <StateIllustration name="sin-coincidencias" size={88} />
                         <span>Ningún período coincide con el filtro seleccionado.</span>
                       </td>
@@ -299,6 +314,12 @@ export function MobilityResults({
                   { label: 'Fuente', value: detail.fuente },
                   { label: 'Movilidad', value: <span className="tabular-amount">{detail.movilidad.replace('.', ',')} %</span> },
                   { label: 'Haber', value: <MoneyDisplay amount={detail.haber} weight="semibold" />, emphasis: true },
+                  ...(detail.suplemento_smvm
+                    ? [{ label: 'Suplemento 82 % SMVM', value: <MoneyDisplay amount={detail.suplemento_smvm} weight="medium" /> }]
+                    : []),
+                  ...(detail.bono_previsional
+                    ? [{ label: 'Bono previsional', value: <MoneyDisplay amount={detail.bono_previsional} weight="medium" /> }]
+                    : []),
                 ]}
               />
             )}
