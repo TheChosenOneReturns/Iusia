@@ -174,7 +174,7 @@ Una franja compacta debajo de la topbar en escritorio, y un chip desplegable en 
 - Las etapas hechas son enlaces. La siguiente natural se destaca como acción secundaria.
 - **No es un stepper obligatorio:** se puede ir a Movilidad sin haber inicial. La etapa queda pendiente y Movilidad pide el haber a mano, como hoy.
 - Al pasar de un cálculo al siguiente, el trazo que une las etapas se dibuja (momento C, §9.7).
-- Es un `nav` con `aria-label="Etapas del caso"`. En `xs`, el chip dice `Haber inicial · 2 de 6` y abre una hoja inferior.
+- Es un `nav` con `aria-label="Etapas del caso"`. En `xs`, el chip dice `Haber inicial · 2 de 6` y despliega la lista debajo (botón con `aria-expanded`). Va entre la topbar y el contenido, fuera de la View Transition de la hoja.
 - Sin sesión, el hilo refleja el caso en memoria.
 
 ### 3.6 Siguiente paso, en todas partes
