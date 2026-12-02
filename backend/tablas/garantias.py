@@ -1,10 +1,11 @@
 """Bono extraordinario previsional y salario mínimo, vital y móvil (SMVM).
 
-- bono_previsional.csv: una fila por mes con decreto de bono de un solo tramo (completo hasta el
-  haber mínimo y, por encima, hasta mínimo + máximo): abril 2020, diciembre 2021 y desde septiembre
-  2023. Cada decreto fija el monto máximo (art. 1). Hasta junio 2024 la tabla guarda el umbral en
-  pesos, que es el haber mínimo del mes; desde julio 2024 el decreto remite al haber mínimo del
-  art. 125 de la Ley 24.241, que sale de montos_mensuales.csv.
+- bono_previsional.csv: una fila por mes con decreto de bono, desde abril 2020. Cada tramo da
+  máx(0; mín(B; U + B − H)) y el bono es el mayor de los tramos. Casi siempre hay un tramo, con U el
+  haber mínimo del mes (en 2021 y mayo 2022, a veces 1,5 o 2 mínimos); de septiembre 2022 a agosto
+  2023 hubo dos (el segundo hasta dos mínimos). Hasta junio 2024 la tabla guarda U en pesos; desde
+  julio 2024 el decreto remite al haber mínimo del art. 125 de la Ley 24.241, que sale de
+  montos_mensuales.csv.
 - smvm.csv: una fila por cambio del SMVM mensual (jornada completa), según las resoluciones del
   Consejo Nacional del Empleo, la Productividad y el Salario Mínimo, Vital y Móvil. Cada fila rige
   hasta la siguiente.
@@ -24,6 +25,8 @@ COLUMNAS_BONO = (
     "periodo",
     "maximo",
     "umbral",
+    "maximo_2",
+    "umbral_2",
     "decreto",
     "articulos",
     "modificado_por",
@@ -42,12 +45,23 @@ class BonoMes:
     maximo: Decimal
     umbral: Decimal | None
     """Umbral en pesos (hasta junio 2024); después, el haber mínimo del mes."""
+    maximo_2: Decimal | None
+    """Monto del segundo tramo (septiembre 2022 a agosto 2023)."""
+    umbral_2: Decimal | None
+    """Umbral del segundo tramo: dos haberes mínimos."""
     decreto: str
     articulos: str
     """Artículos que fijan el monto y el tope: "1, 3 y 4", "1 y 3" o "1 y 2"."""
     modificado_por: str
     fuente_url: str
     nota: str
+
+    def tramos(self, haber_minimo: Decimal) -> list[tuple[Decimal, Decimal]]:
+        """(monto, umbral) de cada tramo; sin umbral cargado, el tramo 1 usa `haber_minimo`."""
+        tramos = [(self.maximo, self.umbral if self.umbral is not None else haber_minimo)]
+        if self.maximo_2 is not None and self.umbral_2 is not None:
+            tramos.append((self.maximo_2, self.umbral_2))
+        return tramos
 
     @property
     def norma_maximo(self) -> str:
@@ -139,11 +153,15 @@ def cargar_bonos(ruta: Path = CARPETA_DATOS / "bono_previsional.csv") -> TablaBo
             raise ErrorDeTabla(f"Línea {linea}: decreto inválido {d['decreto']!r}.")
         if d["periodo"] < INICIO_UMBRAL_POR_MONTOS and not d["umbral"]:
             raise ErrorDeTabla(f"Línea {linea}: antes de 2024-07 hace falta el umbral en pesos.")
+        if bool(d["maximo_2"]) != bool(d["umbral_2"]):
+            raise ErrorDeTabla(f"Línea {linea}: el segundo tramo necesita monto y umbral.")
         filas.append(
             BonoMes(
                 periodo=d["periodo"],
                 maximo=_monto(d["maximo"], "maximo", linea),
                 umbral=_monto(d["umbral"], "umbral", linea, True),
+                maximo_2=_monto(d["maximo_2"], "maximo_2", linea, True),
+                umbral_2=_monto(d["umbral_2"], "umbral_2", linea, True),
                 decreto=d["decreto"],
                 articulos=d["articulos"],
                 modificado_por=d["modificado_por"],

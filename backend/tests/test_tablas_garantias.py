@@ -19,26 +19,37 @@ def smvm():
     return cargar_smvm()
 
 
-def test_bonos_de_un_solo_tramo_desde_2020(bonos):
+def test_bonos_desde_abril_2020(bonos):
     periodos = [b.periodo for b in bonos]
-    desde_2023 = periodos[2:]
+    desde_2022 = periodos[periodos.index("2022-09") :]
 
-    assert periodos[:3] == ["2020-04", "2021-12", "2023-09"] and periodos[-1] == "2026-11"
-    assert all(sumar_meses(a, 1) == b for a, b in zip(desde_2023, desde_2023[1:], strict=False))
+    assert periodos[:6] == ["2020-04", "2021-04", "2021-05", "2021-08", "2021-12", "2022-04"]
+    assert periodos[6] == "2022-05" and periodos[-1] == "2026-11"
+    assert all(sumar_meses(a, 1) == b for a, b in zip(desde_2022, desde_2022[1:], strict=False))
     maximos = {b.periodo: b.maximo for b in bonos}  # art. 1 de cada decreto
     assert (maximos["2020-04"], maximos["2021-12"]) == (Decimal("3000.00"), Decimal("8000.00"))
     assert maximos["2023-11"] == Decimal("37000.00") and maximos["2024-02"] == Decimal("55000.00")
     assert {m for p, m in maximos.items() if p >= "2024-03"} == {Decimal("70000.00")}
+    dos_tramos = [b.periodo for b in bonos if b.maximo_2 is not None]
+    assert (dos_tramos[0], dos_tramos[-1], len(dos_tramos)) == ("2022-09", "2023-08", 12)
 
 
-def test_el_umbral_es_el_haber_minimo_del_mes(bonos):
-    """Hasta junio 2024 la tabla guarda el umbral en pesos: es el haber mínimo de cada mes."""
+# Umbral de cada decreto en haberes mínimos: 1 casi siempre; 1,5 o 2 en algunos de 2021-2022.
+UMBRAL_EN_MINIMOS = {"2021-04": "1.5", "2021-05": "1.5", "2021-08": "2", "2022-05": "2"}
+
+
+def test_cada_umbral_sale_del_haber_minimo_del_mes(bonos):
+    """Hasta junio 2024 la tabla guarda los umbrales en pesos; salen del haber mínimo del mes."""
     montos, historicos = cargar_montos(), cargar_montos_historicos()
     con_umbral = [b for b in bonos if b.umbral is not None]
 
     assert {b.periodo for b in con_umbral} == {b.periodo for b in bonos if b.periodo < "2024-07"}
     for bono in con_umbral:
-        assert bono.umbral == montos_del_mes(bono.periodo, montos, historicos).haber_minimo
+        minimo = montos_del_mes(bono.periodo, montos, historicos).haber_minimo
+        veces = Decimal(UMBRAL_EN_MINIMOS.get(bono.periodo, "1"))
+        assert bono.umbral == (minimo * veces).quantize(Decimal("0.01")), bono.periodo
+        if bono.umbral_2 is not None:
+            assert bono.umbral_2 == 2 * minimo, bono.periodo  # segundo tramo: dos mínimos
 
 
 def test_normas_del_bono(bonos):
@@ -47,7 +58,7 @@ def test_normas_del_bono(bonos):
     assert bonos.de("2024-04").norma.endswith("(arts. 3 y 4 según el Decreto 282/2024)")
     assert bonos.de("2023-10").norma == "Decreto 442/2023 arts. 1 y 3"
     assert bonos.de("2020-04").norma == "Decreto 309/2020 arts. 1 y 2"
-    assert bonos.de("2023-08") is None  # bono escalonado: fuera de la fórmula del contrato
+    assert bonos.de("2023-08").norma == "Decreto 282/2023 arts. 1, 9, 10 y 11"  # agosto
 
 
 def test_smvm_vigente_en_cada_mes(smvm):
@@ -68,20 +79,28 @@ def test_el_smvm_nunca_baja(smvm):
     assert len(smvm) == 74  # de julio 2017 a abril 2027
 
 
+CABECERA_BONO = (
+    "periodo,maximo,umbral,maximo_2,umbral_2,decreto,articulos,modificado_por,fuente_url,nota\n"
+)
+
+
 @pytest.mark.parametrize(
     ("archivo", "contenido", "mensaje"),
     [
         (
             "bono_previsional.csv",
-            "periodo,maximo,umbral,decreto,articulos,modificado_por,fuente_url,nota\n"
-            '2024-07,70000.00,,177,"1, 3 y 4",,https://x.gob.ar,\n',
+            CABECERA_BONO + '2024-07,70000.00,,,,177,"1, 3 y 4",,https://x.gob.ar,\n',
             "decreto inválido",
         ),
         (
             "bono_previsional.csv",
-            "periodo,maximo,umbral,decreto,articulos,modificado_por,fuente_url,nota\n"
-            '2024-03,70000.00,,177/2024,"1, 3 y 4",,https://x.gob.ar,\n',
+            CABECERA_BONO + '2024-03,70000.00,,,,177/2024,"1, 3 y 4",,https://x.gob.ar,\n',
             "hace falta el umbral",
+        ),
+        (
+            "bono_previsional.csv",
+            CABECERA_BONO + '2023-03,15000.00,58665.43,5000.00,,105/2023,"1",,https://x.gob.ar,\n',
+            "segundo tramo necesita",
         ),
         (
             "smvm.csv",

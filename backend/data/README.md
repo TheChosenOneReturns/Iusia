@@ -83,26 +83,29 @@ Variaciones anuales del índice de salarios, nivel general (INDEC), para el crit
 
 ## `bono_previsional.csv`
 
-Un decreto por mes con bono de un solo tramo: completo hasta el haber mínimo y, por encima, hasta mínimo + máximo. Están abril 2020, diciembre 2021 y todos los meses desde septiembre 2023. Tuvo varios nombres: "subsidio extraordinario" (2020-2021), "refuerzo de ingreso previsional" (2023), "ayuda económica previsional" (enero a junio 2024) y "bono extraordinario previsional" (desde julio 2024).
+Un decreto por mes con bono previsional, desde abril 2020. Tuvo varios nombres: "subsidio extraordinario" (2020-2022), "refuerzo de ingreso previsional" (2022-2023), "ayuda económica previsional" (enero a junio 2024) y "bono extraordinario previsional" (desde julio 2024).
 
 | Columna | Contenido |
 | --- | --- |
 | `periodo` | Mes en que se paga |
-| `maximo` | Monto máximo (art. 1): $ 3.000 (2020), $ 8.000 (2021), $ 37.000 (septiembre a noviembre 2023), $ 55.000 (diciembre 2023 a febrero 2024) y $ 70.000 desde marzo 2024 |
-| `umbral` | Umbral en pesos, obligatorio hasta junio 2024: es el haber mínimo del mes. Desde julio 2024 el decreto remite al haber mínimo del art. 125 de la Ley 24.241, que sale de `montos_mensuales.csv` |
-| `decreto`, `articulos`, `modificado_por` | Número del decreto, artículos que fijan el monto y el tope ("1, 3 y 4", "1 y 3" o "1 y 2") y, si corresponde, el decreto que cambió los arts. 3 y 4 (abril 2024: Decreto 282/2024) |
+| `maximo`, `umbral` | Monto máximo del decreto (art. 1) y umbral del primer tramo. El umbral es obligatorio hasta junio 2024; desde julio 2024 el decreto remite al haber mínimo del art. 125 de la Ley 24.241, que sale de `montos_mensuales.csv` |
+| `maximo_2`, `umbral_2` | Segundo tramo, solo de septiembre 2022 a agosto 2023: monto menor hasta dos haberes mínimos |
+| `decreto`, `articulos`, `modificado_por` | Número del decreto, artículos que fijan los montos y los topes, y el decreto que cambió los arts. 3 y 4 (abril 2024: Decreto 282/2024) |
 | `fuente_url`, `nota` | Texto oficial y aclaración |
 
-- **Fórmula:** bono = máx(0; mín(B; H_min + B − H)), con H el haber más el suplemento del art. 125 bis (art. 3: completo hasta el mínimo; art. 4: por encima, hasta mínimo + B). No integra el haber ni se computa para ningún otro concepto (art. 7).
-- **Cómo se armó:**
-  - Los informes mensuales de [Indicadores Monetarios de la Seguridad Social](https://www.argentina.gob.ar/trabajo/seguridadsocial/imss) (SSS) dan el número de cada decreto y el enlace al Boletín Oficial.
-  - Cada decreto se leyó después en su texto oficial, para confirmar el máximo de $ 70.000, el mes de pago y la regla del tope.
-  - El informe de febrero 2026 enlaza otro aviso; el Decreto 65/2026 está en el Boletín Oficial del 29/01/2026.
-- **Anteriores a marzo 2024, leídos en su texto oficial:** Decretos 309/2020, 855/2021, 442/2023, 626/2023, 116/2023 y 81/2024. El de abril 2020 era solo para quien cobraba un único beneficio (art. 2).
-- **Validación:** todos los umbrales hasta junio 2024 son el haber mínimo de cada mes (test).
-- **Fuera de la tabla:** los bonos que no siguen la fórmula del contrato. Para cargarlos hay que aclarar el contrato.
-  - Abril y mayo 2021 (Decreto 218/2021, umbral de 1,5 haberes mínimos) y agosto 2021 (Decreto 481/2021, 2 haberes mínimos).
-  - Los escalonados de septiembre 2022 a agosto 2023 (Decreto 532/2022, Decreto 788/2022 y siguientes): un monto hasta el mínimo y otro hasta dos mínimos, con franjas de compensación.
+- **Fórmula:** cada tramo da máx(0; mín(B; U + B − H)), con H el haber más el suplemento del art. 125 bis, y el bono es el mayor de los tramos.
+  - Con un tramo: completo hasta U y, por encima, hasta U + B.
+  - Con dos tramos se reproduce exacto cada decreto: monto pleno, franja de compensación, segundo monto y segunda franja.
+  - No integra el haber ni se computa para ningún otro concepto.
+- **Decretos leídos en su texto oficial:**
+  - 309/2020, 218/2021, 481/2021, 855/2021, 180/2022 y 215/2022;
+  - los de dos tramos, 532/2022, 788/2022, 105/2023 y 282/2023;
+  - 442/2023, 626/2023, 116/2023, 81/2024 y los 33 de marzo 2024 a noviembre 2026, cuyos números y enlaces salen de los informes mensuales de [Indicadores Monetarios de la Seguridad Social](https://www.argentina.gob.ar/trabajo/seguridadsocial/imss) (SSS). El informe de febrero 2026 enlaza otro aviso: el Decreto 65/2026 está en el Boletín Oficial del 29/01/2026.
+- **Validación (test):**
+  - cada umbral es el haber mínimo del mes, salvo abril y mayo 2021 (1,5 mínimos) y agosto 2021 y mayo 2022 (2 mínimos);
+  - cada umbral del segundo tramo es dos mínimos.
+- **Abril 2020:** era solo para quien cobraba un único beneficio (art. 2 del Decreto 309/2020).
+- **Cobertura:** son todos los decretos de bono previsional que se encontraron desde abril 2020, en el Boletín Oficial y en los informes de la SSS. Si aparece otro, se suma con su texto oficial.
 
 ## `smvm.csv`
 
