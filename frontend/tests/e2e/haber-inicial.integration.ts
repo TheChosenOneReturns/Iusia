@@ -86,7 +86,7 @@ async function prepareHistoricalComparison(page: Page) {
     mimeType: 'text/csv',
     buffer: Buffer.from(['periodo;monto', ...salaries].join('\n')),
   })
-  await expect(page.getByText('120 remuneraciones')).toBeVisible()
+  await expect(page.getByRole('form', { name: 'Remuneraciones' }).getByText('120 remuneraciones')).toBeVisible()
   await page.getByRole('button', { name: 'Mostrar las 108 remuneraciones restantes' }).click()
   await expect(page.getByRole('group', { name: 'Remuneración 120', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Revisar solicitud' }).click()

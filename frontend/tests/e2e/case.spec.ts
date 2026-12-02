@@ -16,7 +16,7 @@ test('carga CSV y remuneración manual, conserva la solicitud tras un rechazo y 
   await expect(page.getByRole('heading', { name: 'Servicios' })).toBeFocused()
 
   await page.getByRole('button', { name: 'Continuar' }).click()
-  await expect(page.getByText('Agregá al menos un período de servicios.')).toBeFocused()
+  await expect(page.getByRole('group', { name: 'Agregá al menos un período de servicios.' })).toBeFocused()
   const serviceFile = page.getByLabel('Importar servicios desde CSV')
   const headers = 'desde;hasta;tipo;con_aportes\n'
   const service = '2001-11-01;2026-10-31;dependencia;sí\n'
