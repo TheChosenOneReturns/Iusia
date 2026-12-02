@@ -33,7 +33,9 @@ async function requestMovement(body: MovementRequest): Promise<MovementResponse>
   }
 }
 
-export async function compareMovement({ tramos_sentencia, ...base }: z.output<typeof movementSchema>) {
+export async function compareMovement({ tramos_sentencia, treinta_anios_efectivos, ...fields }: z.output<typeof movementSchema>) {
+  // Solo viaja si es `true`: la solicitud de siempre no cambia (contrato T-24).
+  const base: MovementRequest = treinta_anios_efectivos ? { ...fields, treinta_anios_efectivos } : fields
   const [legal, judicial] = await Promise.all([
     requestMovement(base),
     tramos_sentencia.length > 0 ? requestMovement({ ...base, tramos_sentencia }) : undefined,
