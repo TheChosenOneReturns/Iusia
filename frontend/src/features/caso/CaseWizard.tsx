@@ -22,6 +22,7 @@ import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { MonthlyLedger } from '../../components/ui/MonthlyLedger'
 import { remunerationText } from '../../components/ui/ledgerTexts'
 import { useCaseField } from '../../lib/caso/caseStore'
+import { AnimatedAsset } from '../../components/motion/AnimatedAsset'
 
 const steps = ['Datos del caso', 'Servicios', 'Remuneraciones', 'Revisión']
 const sexOptions = { mujer: 'Mujer', varon: 'Varón' }
@@ -414,11 +415,14 @@ export function CaseWizard({
           </li>
         ))}
       </ol>
-      <h2 id="case-step-heading" tabIndex={-1} ref={heading}
-        className="surface-heading m-0 scroll-mt-5 border-t border-slate-200 pt-4"
-      >
-        {steps[step]}
-      </h2>
+      <div className="wizard-heading border-t border-slate-200 pt-4">
+        <h2 id="case-step-heading" tabIndex={-1} ref={heading} className="surface-heading m-0 scroll-mt-5">
+          {steps[step]}
+        </h2>
+        {/* Momento A: una hoja por paso completo; al calcular, el legajo se cierra (DESIGN.md §9.7). */}
+        <AnimatedAsset name="expediente" state={calculation.isPending || calculation.isSuccess ? 'cerrado' : `paso-${step}`}
+          inputs={{ hojas: calculation.isPending || calculation.isSuccess ? 4 : step, error: Object.keys(errors).length > 0 }} />
+      </div>
       {Object.keys(errors).length > 0 && (
         <ErrorSummary ref={errorSummary} errors={errors} title={errors.servicios ?? 'Revisá estos campos antes de seguir'} />
       )}

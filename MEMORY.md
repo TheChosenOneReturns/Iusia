@@ -26,6 +26,19 @@ Reglas:
 
 ## Claude
 
+### 2026-12-02 · humano/frontend-v4-motion · V4.2 del rediseño: motion y assets (pedido por el humano)
+
+- **Decisión:** los assets animados pasan por `components/motion/AnimatedAsset.tsx`. El SVG está en `svgAssets.tsx` y Rive queda escrito y apagado en `riveRuntime.ts`.
+  - Rive se activa registrando un runtime con `registerRiveRuntime`. La dependencia `@rive-app/react-canvas` no se instala hasta que exista el primer `.riv`, porque Vite no resuelve un `import()` de un paquete ausente.
+- **Decisión:** tres momentos de DESIGN.md §9.7.
+  - **A · Expediente vivo:** junto al título del paso del wizard, suma una hoja por paso y se cierra al calcular.
+  - **B · Sello:** `VerdictAmount` recibe `seal` con «Datos de {version_datos}», sin montos, en haber inicial, retiro y pensión.
+  - **C · Hilo:** la etapa que se completa dibuja su trazo una sola vez; al montar, no.
+  - Todo con estado final visible y transiciones solo con movimiento permitido.
+- **Decisión:** `criteria`, `benefits` y `serviceTypes` pasan a `features/caso/caseLabels.ts`, sin zod; `caseDraft.ts` los reexporta. Así el marco e Inicio no cargan zod, y el cálculo rápido de Inicio va diferido (`routes.ts`). Paquete principal: de 426 a 374 KB.
+- **Medición en producción:** CLS 0 en el recorrido de Inicio a Movilidad; interacciones de 16 ms como máximo.
+- **Pendiente para la otra parte (antigravity):** importar las etiquetas desde `caseLabels.ts` en el código nuevo del marco, para no volver a traer zod al paquete principal.
+
 ### 2026-12-02 · humano/frontend-v4-recorrido · V4.0 (PR #130) y V4.1 del rediseño, pedidos por el humano
 
 - **Contexto (V4.0):** la V4.0 dejó documentos en el PR #130.

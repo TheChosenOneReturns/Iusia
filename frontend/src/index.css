@@ -997,6 +997,31 @@ a.case-thread-link:hover {
   color: var(--tone-official-text);
 }
 
+/* Momento C: la etapa recién hecha marca su check y dibuja el trazo hacia la siguiente. */
+@media (prefers-reduced-motion: no-preference) {
+  .case-thread-item[data-arrive] .case-thread-mark {
+    animation: hilo-marca var(--dur-fast) var(--ease-out) both;
+  }
+
+  .case-thread-item[data-arrive] + .case-thread-item::before {
+    transform-origin: left center;
+    animation: hilo-traza 400ms var(--ease-in-out) 120ms both;
+  }
+}
+
+@keyframes hilo-marca {
+  from {
+    transform: scale(0.6);
+    opacity: 0.4;
+  }
+}
+
+@keyframes hilo-traza {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 /* En móvil, un chip que despliega la lista (DESIGN.md §3.5). */
 @media (width < 40rem) {
   .case-thread-toggle {
@@ -1599,6 +1624,18 @@ a.case-thread-link:hover {
 
 .case-wizard {
   container: case-wizard / inline-size;
+}
+
+.wizard-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.wizard-heading .animated-asset svg {
+  inline-size: 4.5rem;
+  block-size: auto;
 }
 
 .wizard-steps {
@@ -2401,6 +2438,26 @@ a.case-thread-link:hover {
   max-inline-size: 100%;
 }
 
+/* Con sello (momento B): la cifra y la rúbrica a la izquierda, el sello a la derecha. */
+.verdict-amount:has(.verdict-seal) {
+  grid-template-columns: minmax(0, auto) auto;
+  justify-content: start;
+  align-items: center;
+  column-gap: clamp(0.75rem, 2vw, 1.5rem);
+}
+
+.verdict-amount .verdict-seal {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+@media (width < 30rem) {
+  .verdict-amount .verdict-seal svg {
+    inline-size: 3.75rem;
+    block-size: 3.75rem;
+  }
+}
+
 .verdict-rubrica {
   inline-size: min(100%, 15rem);
   block-size: 0.75rem;
@@ -2482,11 +2539,11 @@ a.case-thread-link:hover {
 
 /* Wizard: el paso nuevo entra desde el lado hacia el que se avanza. */
 @media (prefers-reduced-motion: no-preference) {
-  .case-wizard[data-direction] > :not(.wizard-steps, h2, .wizard-actions, .callout-banner) {
+  .case-wizard[data-direction] > :not(.wizard-steps, .wizard-heading, .wizard-actions, .callout-banner) {
     animation: paso-entra var(--dur-base) var(--ease-out) both;
   }
 
-  .case-wizard[data-direction="back"] > :not(.wizard-steps, h2, .wizard-actions, .callout-banner) {
+  .case-wizard[data-direction="back"] > :not(.wizard-steps, .wizard-heading, .wizard-actions, .callout-banner) {
     animation-name: paso-vuelve;
   }
 
@@ -2842,6 +2899,116 @@ a.case-thread-link:hover {
 }
 
 /* Ilustraciones de estado. */
+/* ── Assets animados de la v4 (DESIGN.md §9.7 y §10.5) ───────────────
+   El estado final se ve siempre; las transiciones solo con movimiento permitido. */
+
+.animated-asset {
+  display: inline-flex;
+  flex: none;
+  color: var(--tone-official-accent);
+}
+
+.asset-svg {
+  overflow: visible;
+}
+
+.asset-expediente .exp-fondo {
+  fill: var(--surface-recessed);
+}
+
+.asset-expediente .exp-papel {
+  fill: var(--surface-paper);
+}
+
+.asset-expediente .exp-tapa {
+  fill: var(--tone-official-bg);
+}
+
+.exp-hoja {
+  opacity: 0;
+  translate: 0 -14px;
+}
+
+.exp-hoja[data-visible] {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.exp-hoja[data-error] .exp-papel {
+  stroke: var(--tone-danger-accent);
+  stroke-width: 2;
+}
+
+/* Al calcular, las hojas se alinean sobre la primera y la tapa sube. */
+.asset-expediente[data-cerrado] .exp-hoja[data-index="1"] { translate: -6px -3px; }
+.asset-expediente[data-cerrado] .exp-hoja[data-index="2"] { translate: -12px -6px; }
+.asset-expediente[data-cerrado] .exp-hoja[data-index="3"] { translate: -18px -9px; }
+
+.asset-expediente[data-cerrado] .exp-frente {
+  translate: 0 -8px;
+}
+
+.asset-sello {
+  color: var(--text-on-ink-accent);
+}
+
+.asset-sello .sello-borde {
+  stroke: currentColor;
+  stroke-width: 1;
+  opacity: 0.55;
+}
+
+.asset-sello .sello-roseta {
+  fill: currentColor;
+  opacity: 0.55;
+}
+
+.asset-sello .sello-texto {
+  fill: currentColor;
+  font-family: var(--font-sans, inherit);
+  font-size: 7.4px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .exp-hoja {
+    transition: opacity 320ms var(--ease-out), translate 320ms var(--ease-out);
+  }
+
+  .exp-hoja .exp-papel {
+    transition: stroke var(--dur-fast) var(--ease-out);
+  }
+
+  .exp-frente {
+    transition: translate 500ms var(--ease-in-out);
+  }
+
+  .asset-expediente[data-cerrado] .exp-hoja {
+    transition-duration: 500ms;
+    transition-timing-function: var(--ease-in-out);
+  }
+
+  /* Momento B: el sello se imprime cuando termina la rúbrica (560 ms). */
+  .verdict-amount[data-arrive] .asset-sello {
+    animation: sello-imprime 260ms var(--ease-out) 560ms both;
+    transform-origin: center;
+  }
+}
+
+@keyframes sello-imprime {
+  from {
+    opacity: 0;
+    transform: scale(1.04) rotate(-6deg);
+  }
+}
+
+@media (forced-colors: active) {
+  .animated-asset[aria-hidden="true"] {
+    display: none;
+  }
+}
+
 .state-art {
   flex: none;
   overflow: visible;

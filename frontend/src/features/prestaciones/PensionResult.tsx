@@ -40,7 +40,7 @@ export function PensionResult({ result, focusResult = true }: { result: componen
               <StatusPill tone="ink">{result.prorrata_aplicada ? 'Con prorrata' : 'Sin prorrata'}</StatusPill>
             </div>
           </div>
-          <VerdictAmount amount={result.total_pensiones} source={result} />
+          <VerdictAmount amount={result.total_pensiones} source={result} seal={`Datos de ${formatPeriodo(result.version_datos)}`} />
           <p className="m-0 text-sm text-white/85">
             Fallecimiento <time dateTime={result.fecha_fallecimiento} className="tabular-amount">{formatIsoDate(result.fecha_fallecimiento)}</time>
             {' · '}Alta <time dateTime={result.periodo_alta} className="tabular-amount">{formatPeriodo(result.periodo_alta)}</time>
