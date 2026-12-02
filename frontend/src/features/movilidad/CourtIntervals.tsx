@@ -11,7 +11,8 @@ export function CourtIntervals({ intervals, errors, disabled, description, onCha
   onChange: (intervals: CourtIntervalRow[]) => void
 }) {
   const prefix = useId()
-  const nextId = useRef(0)
+  // Los tramos pueden llegar del caso o de otra pantalla: los ids nuevos siguen después de los que ya hay.
+  const nextId = useRef(Math.max(-1, ...intervals.map(({ id }) => id)) + 1)
 
   function edit(id: number, change: Partial<CourtInterval>) {
     onChange(intervals.map((interval) => interval.id === id ? { ...interval, ...change } : interval))

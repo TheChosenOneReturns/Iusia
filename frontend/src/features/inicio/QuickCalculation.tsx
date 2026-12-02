@@ -1,0 +1,211 @@
+import { ArrowRight, Plus, X, Zap } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router'
+import { ShellLink } from '../../components/layout/ShellLink'
+import { ErrorSummary } from '../../components/ui/ErrorSummary'
+import { CalculatingState } from '../../components/ui/StateIllustration'
+import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
+import { useCaseField, useCaseStore } from '../../lib/caso/caseStore'
+import { formatPeriodo } from '../../lib/format'
+import { navigateWithTransition } from '../../lib/viewTransition'
+import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
+import { detailsSchema, payDetailsSchema, prepareCase, servicesSchema } from '../caso/caseDraft'
+import { calculateInitial, type InitialCalculation } from '../haber-inicial/initialCalculation'
+import { loadIntoWizard } from './quickCase'
+
+const sexOptions = { mujer: 'Mujer', varon: 'Varón' }
+
+type Period = { id: number; desde: string; hasta: string }
+type QuickDraft = {
+  sexo: string
+  fecha_nacimiento: string
+  fecha_cese: string
+  periodo_alta: string
+  promedio: string
+  periodos: Period[]
+}
+
+const emptyDraft: QuickDraft = {
+  sexo: '', fecha_nacimiento: '', fecha_cese: '', periodo_alta: '', promedio: '',
+  periodos: [{ id: 0, desde: '', hasta: '' }],
+}
+
+/**
+ * Cálculo rápido (DESIGN.md §3.8): el modo simulación de `/v1/haber-inicial` en un formulario corto. El contrato
+ * exige servicios para contar los años de PC y PAP: el primer período termina en el cese salvo que se cambie, y
+ * el profesional escribe cuándo empezó. Valida con las mismas reglas que el wizard.
+ */
+export function QuickCalculation({
+  idPrefix = 'rapido',
+  onCalculated,
+}: {
+  idPrefix?: string
+  onCalculated: (calculation: InitialCalculation) => void
+}) {
+  const navigate = useNavigate()
+  const store = useCaseStore()
+  const [draft, setDraft] = useCaseField<QuickDraft>('rapido.borrador', emptyDraft)
+  const [result, setResult] = useCaseField<InitialCalculation | undefined>('rapido.resultado', undefined)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [busy, setBusy] = useState(false)
+  const [apiError, setApiError] = useState('')
+  const id = (name: string) => `${idPrefix}-${name}`
+
+  function edit(change: Partial<QuickDraft>) {
+    setDraft((current) => ({ ...current, ...change }))
+    setErrors({})
+    setApiError('')
+    setResult(undefined)
+  }
+
+  function editPeriod(periodId: number, change: Partial<Omit<Period, 'id'>>) {
+    edit({ periodos: draft.periodos.map((period) => period.id === periodId ? { ...period, ...change } : period) })
+  }
+
+  function buildRequest() {
+    const details = detailsSchema.safeParse({
+      periodo_alta: draft.periodo_alta,
+      fecha_cese: draft.fecha_cese,
+      prestacion: 'jubilacion_ordinaria',
+      criterio_actualizacion: 'oficial',
+      afiliado: { sexo: draft.sexo, fecha_nacimiento: draft.fecha_nacimiento },
+    })
+    const services = servicesSchema.safeParse({
+      // Sin «hasta», el período termina en el cese: es lo que el formulario muestra como ayuda.
+      servicios: draft.periodos.map(({ desde, hasta }) => ({
+        desde, hasta: hasta || draft.fecha_cese, tipo: 'dependencia', con_aportes: true,
+      })),
+    })
+    const pay = payDetailsSchema.safeParse({ modo: 'simulacion', promedio_actualizado: draft.promedio })
+    const issues = [
+      ...(details.error?.issues ?? []),
+      ...(services.error?.issues ?? []).map((issue) => ({ ...issue, path: ['periodos', ...issue.path.slice(1)] })),
+      ...(pay.error?.issues ?? []).map((issue) => ({ ...issue, path: ['promedio'] })),
+    ]
+    if (issues.length > 0 || !details.success || !services.success || !pay.success) {
+      setErrors(Object.fromEntries(issues.map(({ path, message }) => [path.join('.'), message])))
+      return undefined
+    }
+    return prepareCase(details.data, services.data, pay.data)
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy) return
+    const request = buildRequest()
+    if (!request) return
+    setBusy(true)
+    setApiError('')
+    try {
+      const response = await calculateInitial(request, false)
+      if ('calculation' in response && response.calculation) {
+        setResult(response.calculation)
+        onCalculated(response.calculation)
+      } else {
+        setApiError(('error' in response && response.error?.mensaje) || 'El motor no pudo calcular esta simulación.')
+      }
+    } catch {
+      setApiError('No pudimos comunicarnos con el servidor de cálculo.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function completeCase() {
+    const request = buildRequest()
+    if (!request) return
+    loadIntoWizard(store, request)
+    navigateWithTransition((to) => void navigate(to), window.location.pathname, '/caso')
+  }
+
+  const fieldError = (path: string) => errors[path]
+
+  return (
+    <div className="grid min-w-0 gap-4">
+      <form method="post" noValidate onSubmit={(event) => void submit(event)} aria-labelledby={id('titulo')} className="grid min-w-0 gap-4">
+        <div className="flex items-center gap-2.5">
+          <span className="surface-icon"><Zap aria-hidden="true" size={18} strokeWidth={1.75} /></span>
+          <h2 id={id('titulo')} className="surface-heading m-0">Cálculo rápido</h2>
+        </div>
+        <p className="m-0 text-sm text-slate-700 prose-measure">
+          Simulá el haber inicial con el promedio de remuneraciones ya actualizado. Después podés completar la carga sin volver a tipear.
+        </p>
+        {Object.keys(errors).length > 0 && <ErrorSummary errors={errors} title="Revisá estos campos antes de simular" />}
+        <fieldset disabled={busy} className="grid min-w-0 gap-3 sm:grid-cols-2">
+          <legend className="sr-only">Afiliado, cese y promedio</legend>
+          <CaseSelect id={id('sexo')} label="Sexo a efectos del régimen" options={sexOptions} emptyLabel="Seleccioná una opción" required
+            value={draft.sexo} error={fieldError('afiliado.sexo')} onChange={(sexo) => edit({ sexo })} />
+          <CaseInput id={id('nacimiento')} label="Fecha de nacimiento" type="date" required value={draft.fecha_nacimiento}
+            error={fieldError('afiliado.fecha_nacimiento')} onChange={(fecha_nacimiento) => edit({ fecha_nacimiento })} />
+          <CaseInput id={id('cese')} label="Fecha de cese" type="date" required value={draft.fecha_cese}
+            error={fieldError('fecha_cese')} onChange={(fecha_cese) => edit({ fecha_cese })} />
+          <CaseInput id={id('alta')} label="Período de alta" type="month" required value={draft.periodo_alta}
+            error={fieldError('periodo_alta')} onChange={(periodo_alta) => edit({ periodo_alta })} />
+          <CaseInput id={id('promedio')} label="Promedio actualizado" inputMode="decimal" required value={draft.promedio}
+            hint="Importe en pesos, sin separador de miles." error={fieldError('promedio')} onChange={(promedio) => edit({ promedio })} />
+        </fieldset>
+        <fieldset disabled={busy} className="grid min-w-0 gap-3 rounded-lg border border-slate-200 p-3">
+          <legend className="px-1 text-sm font-semibold text-slate-800">Períodos con aportes</legend>
+          {draft.periodos.map((period, index) => (
+            <div key={period.id} role="group" aria-label={`Período ${index + 1}`} className="grid min-w-0 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+              <CaseInput id={id(`desde-${period.id}`)} label={`Desde (período ${index + 1})`} type="date" required value={period.desde}
+                error={fieldError(`periodos.${index}.desde`)} onChange={(desde) => editPeriod(period.id, { desde })} />
+              <CaseInput id={id(`hasta-${period.id}`)} label={`Hasta (período ${index + 1})`} type="date" value={period.hasta}
+                hint={index === 0 && !period.hasta ? 'Si lo dejás vacío, termina en el cese.' : undefined}
+                error={fieldError(`periodos.${index}.hasta`)} onChange={(hasta) => editPeriod(period.id, { hasta })} />
+              {draft.periodos.length > 1 && (
+                <button type="button" className="inline-flex min-h-11 items-center gap-1.5 justify-self-start rounded-md px-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+                  onClick={() => edit({ periodos: draft.periodos.filter(({ id: other }) => other !== period.id) })}>
+                  <X aria-hidden="true" size={15} /> Quitar período {index + 1}
+                </button>
+              )}
+            </div>
+          ))}
+          <button type="button" className={secondaryButton + ' inline-flex items-center gap-2 justify-self-start'}
+            onClick={() => edit({ periodos: [...draft.periodos, { id: Math.max(...draft.periodos.map(({ id: other }) => other)) + 1, desde: '', hasta: '' }] })}>
+            <Plus aria-hidden="true" size={16} /> Agregar período
+          </button>
+        </fieldset>
+        {apiError && <p role="alert" className="callout-banner is-danger m-0">{apiError}</p>}
+        {busy && <CalculatingState label="Calculando la simulación" />}
+        <button type="submit" aria-disabled={busy}
+          className="inline-flex min-h-12 items-center gap-2 justify-self-end rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover aria-disabled:opacity-60">
+          {busy ? 'Calculando…' : 'Simular haber'} <ArrowRight aria-hidden="true" size={16} />
+        </button>
+      </form>
+
+      {result && (
+        <section aria-labelledby={id('resultado')} className="quick-result" role="status">
+          <div className="grid gap-0.5">
+            <h3 id={id('resultado')} className="m-0 text-xs font-semibold text-slate-600">Haber inicial simulado</h3>
+            <MoneyDisplay amount={result.result.haber_inicial} className="text-2xl" />
+            <p className="m-0 text-xs text-slate-600">
+              Alta {formatPeriodo(result.result.periodo_alta)} · datos de {formatPeriodo(result.result.version_datos)}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <ShellLink to="/haber-inicial" className="next-step-link">
+              Ver el resultado completo <ArrowRight aria-hidden="true" size={15} />
+            </ShellLink>
+            <button type="button" className={secondaryButton} onClick={completeCase}>Completar la carga</button>
+          </div>
+        </section>
+      )}
+    </div>
+  )
+}
+
+/** Pantalla propia del cálculo rápido (`/calculo-rapido`). */
+export function QuickCalculationPage({ onCalculated }: { onCalculated: (calculation: InitialCalculation) => void }) {
+  return (
+    <div className="grid min-w-0 gap-6">
+      <header className="grid gap-1.5">
+        <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">Cálculo rápido</h1>
+        <p className="m-0 text-slate-700 prose-measure">Una simulación de un minuto con el promedio actualizado.</p>
+      </header>
+      <section className="surface p-4 sm:p-6">
+        <QuickCalculation idPrefix="calculo-rapido" onCalculated={onCalculated} />
+      </section>
+    </div>
+  )
+}

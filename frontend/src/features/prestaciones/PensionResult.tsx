@@ -14,9 +14,9 @@ function percentage(value: string) {
   return value.replace('.', ',') + ' %'
 }
 
-export function PensionResult({ result }: { result: components['schemas']['PensionResultado'] }) {
+export function PensionResult({ result, focusResult = true }: { result: components['schemas']['PensionResultado']; focusResult?: boolean }) {
   const heading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => { heading.current?.focus() }, [result])
+  useEffect(() => { if (focusResult) heading.current?.focus() }, [result, focusResult])
 
   const anchorItems = [
     { id: 'pension-veredicto', label: 'Veredicto' },

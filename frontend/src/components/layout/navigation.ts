@@ -1,4 +1,4 @@
-import { ChartNoAxesCombined, ClipboardList, FileCheck2, HeartPulse, House, Users, WalletCards } from 'lucide-react'
+import { ChartNoAxesCombined, ClipboardList, FileCheck2, HeartPulse, House, Users, WalletCards, Zap } from 'lucide-react'
 
 /** Pantallas de Iusia agrupadas por etapa del trabajo (DESIGN.md §7.2). */
 export const navGroups = [
@@ -17,6 +17,7 @@ export const navGroups = [
   {
     group: 'Cálculo inicial',
     items: [
+      { to: '/calculo-rapido', label: 'Cálculo rápido', short: 'Rápido', pageTitle: 'Cálculo rápido', icon: Zap },
       { to: '/haber-inicial', label: 'Haber inicial', short: 'Haber', pageTitle: 'Haber inicial', icon: WalletCards },
       { to: '/retiro-invalidez', label: 'Retiro por invalidez', short: 'Retiro', pageTitle: 'Retiro por invalidez', icon: HeartPulse },
       { to: '/pension', label: 'Pensión por fallecimiento', short: 'Pensión', pageTitle: 'Pensión por fallecimiento', icon: Users },
