@@ -9,6 +9,8 @@ import { MobilityResults } from './MobilityResults'
 import { usePreviousResult } from '../../lib/useChangedCells'
 import { compareMovement, movementSchema } from './movementDraft'
 import { CalculatingState } from '../../components/ui/StateIllustration'
+import { NoDataNotice } from '../../components/ui/NoDataNotice'
+import { isNoData } from '../../lib/apiErrors'
 
 type ContractError = components['schemas']['Error']
 type Draft = { haber: string; periodo_base: string; periodo_hasta: string; tramos_sentencia: CourtIntervalRow[] }
@@ -95,9 +97,18 @@ export function MovilidadPage() {
           description="Si tenés una sentencia, agregá los períodos y fórmulas que indica para compararlos con el criterio legal."
           onChange={(tramos_sentencia) => edit({ tramos_sentencia })} />
 
-        <div role="status" className={legalError || courtError ? 'callout-banner is-danger' : 'sr-only'}>
-          {legalError && <CalculationError label="Criterio legal" error={legalError} />}
-          {courtError && <CalculationError label="Con tramos de sentencia" error={courtError} />}
+        <div role="status" className={!(legalError || courtError) ? 'sr-only' : isNoData(legalError, courtError) ? 'no-data-region' : 'callout-banner is-danger'}>
+          {isNoData(legalError, courtError) ? (
+            <NoDataNotice suggestion="Revisá el período base y el final, o los tramos y fórmulas de la sentencia.">
+              {legalError && <CalculationError label="Criterio legal" error={legalError} />}
+              {courtError && <CalculationError label="Con tramos de sentencia" error={courtError} />}
+            </NoDataNotice>
+          ) : (
+            <>
+              {legalError && <CalculationError label="Criterio legal" error={legalError} />}
+              {courtError && <CalculationError label="Con tramos de sentencia" error={courtError} />}
+            </>
+          )}
         </div>
         {calculation.isPending && <CalculatingState label="Calculando la movilidad" />}
         <button type="submit" aria-disabled={calculation.isPending}

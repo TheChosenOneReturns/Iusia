@@ -16,6 +16,8 @@ import { importPayRows, importServiceRows } from './historyCsv'
 import { SpecialRegimeFields } from './SpecialRegimeFields'
 import { initialRegimeDraft, regimeLabels, regimeSchema, type RegimeDraft } from './specialRegime'
 import { CalculatingState } from '../../components/ui/StateIllustration'
+import { NoDataNotice } from '../../components/ui/NoDataNotice'
+import { isNoData } from '../../lib/apiErrors'
 
 const steps = ['Datos del caso', 'Servicios', 'Remuneraciones', 'Revisión']
 const sexOptions = { mujer: 'Mujer', varon: 'Varón' }
@@ -590,8 +592,13 @@ export function CaseWizard({
               {differentialRegime && ' Para regímenes diferenciales, muestra el ejemplo rural.'}
             </p>
           )}
-          <div role="status" className={calculationError ? 'callout-banner is-danger' : 'sr-only'}>
-            {calculationError && <p className="m-0 font-semibold">{calculationError}</p>}
+          <div role="status" className={!calculationError ? 'sr-only' : isNoData(apiError) ? 'no-data-region' : 'callout-banner is-danger'}>
+            {calculationError && isNoData(apiError) && (
+              <NoDataNotice suggestion="Probá el modo simulación con el promedio actualizado, o revisá la fecha de cese y los períodos cargados.">
+                <p className="m-0">{calculationError}</p>
+              </NoDataNotice>
+            )}
+            {calculationError && !isNoData(apiError) && <p className="m-0 font-semibold">{calculationError}</p>}
             {!!apiError?.detalles?.length && (
               <ul className="m-0 grid gap-1 ps-5 break-words">
                 {apiError.detalles.map(({ campo, problema }, index) => (

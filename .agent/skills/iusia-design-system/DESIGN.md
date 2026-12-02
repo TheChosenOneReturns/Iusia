@@ -305,7 +305,7 @@ Aplica a toda tabla con más de 5 filas o más de 4 columnas.
 | **Compacta** | 32 px | Peritos auditando más de 100 meses |
 | **Táctil** (automática en `xs` y con `pointer: coarse`) | 48 px | Móvil y tablet |
 
-En `xs` el selector de densidad se esconde: rige la táctil. La densidad elegida en escritorio todavía no se recuerda entre visitas.
+En `xs` el selector de densidad se esconde: rige la táctil. La densidad elegida se recuerda en el dispositivo (una sola preferencia para todas las tablas).
 
 ### 8.3 Interacción
 
@@ -336,7 +336,7 @@ Sombras internas en los bordes del área desplazable, con `animation-timeline: s
 | **Serie mensual** | Liquidación, movilidad | Se mantiene la tabla. Período fijo, columnas `P1` (período, total, diferencia), desplazamiento horizontal para el resto, hoja inferior por fila y `tfoot` fijo |
 | **Clave–valor** | Componentes PBU/PC/PAP, requisitos, beneficiarios | Lista de definiciones apilada: etiqueta arriba y valor grande a la derecha |
 | **Registros** | Lista de casos, servicios | Tarjetas: título, dos datos clave y un menú de acciones |
-| **Importación** | Vista previa de CSV | Tabla con filtro `Solo filas con error` activado por defecto si hay errores, y cada error explicado en la fila |
+| **Importación** | Haberes percibidos de la liquidación, vista previa de CSV | Libro compacto: una fila por mes con período, importe y quitar, y un resumen arriba (cantidad y rango de períodos, sin sumar importes). Con más de 12 filas muestra las primeras y el resto a pedido; si hay errores, todo queda a la vista y cada error se asocia a su campo. «Quitar todos» pide confirmación en la misma fila |
 
 ### 8.7 Lista de casos (futura)
 
@@ -408,7 +408,7 @@ Con movimiento reducido: todo aparece con un fundido de 160 ms.
 - Copiar: el ícono `Copy` se transforma en `Check` con un trazo dibujado (160 ms) y vuelve a los 1,5 s.
 - Toasts: entran desde abajo (`xs`) o desde la esquina inferior derecha (escritorio), se apilan y se pausan con hover o foco.
 - Validación: el campo con error recibe un borde `danger` y el mensaje aparece con fundido y 4 px de desplazamiento. **Sin sacudidas.**
-- Gráfico de movilidad: la línea legal se dibuja con `stroke-dashoffset` (600 ms) en la primera carga; la de sentencia la sigue 120 ms después. Con un filtro o un cambio de datos no se vuelve a dibujar: se interpola.
+- **Gráfico de movilidad:** el canvas toma su tamaño real por la densidad de píxeles. Con cada resultado nuevo, la línea legal se dibuja en 900 ms con un área tenue debajo; la de sentencia arranca un poco después. Al pasar el mouse, tocar o usar las flechas aparecen una guía vertical, los puntos del mes y una lectura con el mes, los montos de la API y la movilidad de ese mes. En pantallas angostas, la lectura va en una franja debajo. Un texto oculto la anuncia a los lectores de pantalla.
 
 ### 9.4 Cambio de tema
 
@@ -454,7 +454,7 @@ Ilustraciones de línea (trazo de 1,5 px, verde bosque e índigo sobre papel, si
 | --- | --- | --- |
 | `expediente-vacio` | Inicio sin casos, lista vacía | Las hojas se asientan una vez (600 ms) |
 | `sin-coincidencias` | Filtro sin resultados | Ninguna |
-| `sin-datos-periodo` | 404 `SIN_DATOS` | La lupa recorre el calendario una vez |
+| `sin-datos-periodo` | 404 `SIN_DATOS` en carga del caso, movilidad, liquidación, retiro y pensión: aviso en tono de advertencia con el mensaje del motor y qué hacer en esa pantalla | La lupa recorre el calendario una vez |
 | `sin-conexion` | Backend caído | Pulso suave del enchufe, se detiene a los 3 ciclos |
 | `loader-expediente` | Calculando | Tres hojas que se apilan en loop, se pausa al terminar |
 | `exportado` | Confirmación de exportación | Trazo de check sobre el documento |

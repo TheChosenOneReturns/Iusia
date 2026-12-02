@@ -1,7 +1,8 @@
 import { AlertTriangle, CheckCircle2, Clock } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { apiEnv } from '../../api/client'
-import { DataTableControls, type TableDensity } from '../../components/ui/DataTableControls'
+import { DataTableControls } from '../../components/ui/DataTableControls'
+import { usePersistentDensity } from '../../lib/usePersistentDensity'
 import { DataTableRegion } from '../../components/ui/DataTableRegion'
 import { RowDetailSheet, RowDetailTrigger } from '../../components/ui/RowDetailSheet'
 import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
@@ -64,7 +65,7 @@ function MonthlyDifferences({
 }) {
   const [filter, setFilter] = useState<LiquidationFilter>('all')
   const [periodQuery, setPeriodQuery] = useState('')
-  const [density, setDensity] = useState<TableDensity>('comfortable')
+  const [density, setDensity] = usePersistentDensity()
   const [showAllColumns, setShowAllColumns] = useState(false)
   const [detail, setDetail] = useState<Month>()
   const changed = useChangedCells(months, previousMonths, (month) => month.periodo, comparedFields)

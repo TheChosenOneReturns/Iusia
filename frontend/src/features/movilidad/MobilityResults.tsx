@@ -1,7 +1,8 @@
 import { Gavel, Landmark } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { apiEnv } from '../../api/client'
-import { DataTableControls, type TableDensity } from '../../components/ui/DataTableControls'
+import { DataTableControls } from '../../components/ui/DataTableControls'
+import { usePersistentDensity } from '../../lib/usePersistentDensity'
 import { DataTableRegion } from '../../components/ui/DataTableRegion'
 import { RowDetailSheet, RowDetailTrigger } from '../../components/ui/RowDetailSheet'
 import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
@@ -91,7 +92,7 @@ export function MobilityResults({
   const title = useRef<HTMLHeadingElement>(null)
   const [filter, setFilter] = useState<MobilityFilter>('all')
   const [periodQuery, setPeriodQuery] = useState('')
-  const [density, setDensity] = useState<TableDensity>('comfortable')
+  const [density, setDensity] = usePersistentDensity()
   const [showAllColumns, setShowAllColumns] = useState(false)
   const [detail, setDetail] = useState<MobilityRow>()
 

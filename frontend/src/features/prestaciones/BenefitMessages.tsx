@@ -2,12 +2,23 @@ import { AlertCircle, AlertTriangle, Route } from 'lucide-react'
 import { apiEnv } from '../../api/client'
 import type { components } from '../../api/schema'
 import { StepTraceList } from '../../components/ui/TraceabilityPrimitives'
+import { NoDataNotice } from '../../components/ui/NoDataNotice'
+import { isNoData } from '../../lib/apiErrors'
 
 export const submitBenefit =
   'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary shadow-xs hover:bg-primary-hover cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors'
 
 export function BenefitMessages({ error, failed }: { error?: components['schemas']['Error']; failed: boolean }) {
   if (!error && !failed) return null
+  if (isNoData(error)) {
+    return (
+      <div role="alert" className="no-data-region">
+        <NoDataNotice suggestion="Revisá la fecha, o informá el ingreso base para calcular en modo simulación.">
+          <p className="m-0">{error?.mensaje}</p>
+        </NoDataNotice>
+      </div>
+    )
+  }
   return (
     <div role="alert" className="callout-banner is-danger">
       <div className="flex items-center gap-2">
