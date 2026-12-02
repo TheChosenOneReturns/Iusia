@@ -23,6 +23,9 @@ import { navigateWithTransition } from '../../lib/viewTransition'
 import { criteria } from '../caso/caseDraft'
 import { PublishedAmounts } from '../caso/PublishedAmounts'
 import { calculateInitial, type InitialCalculation } from '../haber-inicial/initialCalculation'
+import { useCaseStore } from '../../lib/caso/caseStore'
+import { QuickCalculation } from './QuickCalculation'
+import { exampleRequest, loadIntoWizard } from './quickCase'
 
 type Request = components['schemas']['HaberInicialSolicitud']
 
@@ -50,7 +53,45 @@ function looksLikeRequest(value: unknown): value is Request {
   return typeof request.prestacion === 'string' && Array.isArray(request.servicios) && typeof request.afiliado === 'object'
 }
 
-function ContinueCase({ calculation }: { calculation?: InitialCalculation }) {
+/** Primer uso: recorre el expediente con el caso ficticio del contrato (DESIGN.md §3.8). */
+function TryExample({ onCalculated }: { onCalculated: (calculation: InitialCalculation) => void }) {
+  const navigate = useNavigate()
+  const store = useCaseStore()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function tryExample() {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      const response = await calculateInitial(exampleRequest, false)
+      if (!('calculation' in response) || !response.calculation) {
+        setError(('error' in response && response.error?.mensaje) || 'El motor no pudo calcular el caso de ejemplo.')
+        return
+      }
+      loadIntoWizard(store, exampleRequest)
+      onCalculated(response.calculation)
+      showToast('Caso de ejemplo ficticio: los datos no son de una persona real.')
+      navigateWithTransition((to) => void navigate(to), '/inicio', '/haber-inicial')
+    } catch {
+      setError('No pudimos comunicarnos con el servidor de cálculo.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <button type="button" className="inicio-secundario" onClick={() => void tryExample()} aria-disabled={busy}>
+        {busy ? 'Calculando el ejemplo…' : 'Probar con un caso de ejemplo'}
+      </button>
+      {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
+    </>
+  )
+}
+
+function ContinueCase({ calculation, onCalculated }: { calculation?: InitialCalculation; onCalculated: (calculation: InitialCalculation) => void }) {
   if (!calculation) {
     return (
       <section aria-labelledby="inicio-continuar" className="surface inicio-continuar is-empty">
@@ -61,9 +102,12 @@ function ContinueCase({ calculation }: { calculation?: InitialCalculation }) {
             Cargá los datos del afiliado, sus servicios y remuneraciones, o abrí una solicitud que guardaste antes.
           </p>
         </div>
-        <ShellLink to="/caso" className="inicio-primario">
-          Cargar un caso <ArrowRight aria-hidden="true" size={16} />
-        </ShellLink>
+        <div className="inicio-continuar-acciones flex flex-wrap items-center gap-2">
+          <ShellLink to="/caso" className="inicio-primario">
+            Cargar un caso <ArrowRight aria-hidden="true" size={16} />
+          </ShellLink>
+          <TryExample onCalculated={onCalculated} />
+        </div>
       </section>
     )
   }
@@ -167,7 +211,11 @@ export function InicioPage({
 
       <div className="inicio-grid">
         <div className="grid min-w-0 content-start gap-6">
-          <ContinueCase calculation={calculation} />
+          <ContinueCase calculation={calculation} onCalculated={onCalculated} />
+
+          <section className="surface p-4 sm:p-6">
+            <QuickCalculation onCalculated={onCalculated} />
+          </section>
 
           <section aria-labelledby="inicio-empezar" className="surface grid gap-3 p-4 sm:p-6">
             <h2 id="inicio-empezar" className="surface-heading m-0">Empezar un trámite</h2>

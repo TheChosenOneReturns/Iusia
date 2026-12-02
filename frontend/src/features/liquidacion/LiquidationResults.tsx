@@ -286,16 +286,20 @@ function MonthlyDifferences({
 export function LiquidationResults({
   result,
   previous,
+  focusResult = true,
 }: {
   result: LiquidationResult
   /** Resultado mostrado antes de este, para marcar lo que cambió. */
   previous?: LiquidationResult
+  /** Falso al volver a la pantalla con un resultado guardado: no se mueve el foco. */
+  focusResult?: boolean
 }) {
   const title = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
+    if (!focusResult) return
     title.current?.focus({ preventScroll: true })
     title.current?.scrollIntoView?.({ block: 'start' })
-  }, [result])
+  }, [result, focusResult])
 
   const anchorItems = [
     { id: 'liquidacion-veredicto', label: 'Veredicto' },

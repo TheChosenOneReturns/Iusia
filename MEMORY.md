@@ -26,6 +26,25 @@ Reglas:
 
 ## Claude
 
+### 2026-12-02 · humano/frontend-v4-recorrido · V4.0 (PR #130) y V4.1 del rediseño, pedidos por el humano
+
+- **Contexto (V4.0):** la V4.0 dejó documentos en el PR #130.
+  - `PRODUCT.md` en la raíz.
+  - `DESIGN.md` v4, «del cálculo al expediente», en `.agent/skills/iusia-design-system/`.
+  - La propuesta de contrato de sesión, estudios y casos, `docs/propuesta-contrato-casos-v1.md`, pedida al backend en #129.
+- **Decisión:** el caso vive en memoria en `src/lib/caso/caseStore.ts` (`useSyncExternalStore`).
+  - `useCaseField(clave, inicial)` reemplaza a `useState` en los borradores y resultados del wizard, Movilidad, Liquidación, Retiro, Pensión y Cálculo rápido. Volver a una pantalla la encuentra como quedó.
+  - Sin proveedor (tests de una pantalla aislada) se comporta como `useState`.
+  - Nada va a `localStorage`.
+- **Decisión:** el hilo del caso (`components/layout/CaseThread.tsx`) va entre la topbar y el contenido, fuera de la View Transition. Etapas: carga, haber, comparación, movilidad, liquidación y entrega. Las marca cada cálculo con `useMarkStage`; la entrega, al exportar o imprimir. En móvil es un chip que despliega la lista.
+- **Decisión:** el siguiente paso (`components/ui/NextStep.tsx`) lleva valores de la API por el `state` de la navegación, sin transformarlos:
+  - Movilidad → Liquidación lleva haber, alta y tramos;
+  - Retiro y Pensión → Movilidad;
+  - el destino avisa qué recibió.
+- **Decisión:** cálculo rápido en Inicio y en `/calculo-rapido`, con las mismas reglas del wizard. «Completar la carga» lleva la solicitud al wizard.
+  - El caso de ejemplo del primer uso es la solicitud dorada del contrato; un test controla que no se separen.
+- **Pendiente para la otra parte (antigravity):** los tests que renderizan Retiro solo necesitan un router (`NextStep` enlaza). Los e2e nuevos son `recorrido.spec.ts` (Prism) y `recorrido.integration.ts` (FastAPI).
+
 ### 2026-12-02 · humano/f11-bono-y-suplemento · F11 (#79), F12 (#104) y e2e (#123), pedidos por el humano
 
 - **Contexto:** el humano le pidió a la sesión de frontend de claude que tomara las tres tareas abiertas de Antigravity. Van en tres PR: `humano/f11-bono-y-suplemento`, `humano/f12-formulas-anteriores-2009` y `humano/e2e-remuneraciones-duplicadas`.

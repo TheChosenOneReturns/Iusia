@@ -1,0 +1,28 @@
+import { expect, test } from '@playwright/test'
+
+// DESIGN.md §3.6: del haber inicial a la liquidación sin volver a tipear un monto (Prism devuelve los ejemplos fijos).
+test('recorre el caso de ejemplo hasta la liquidación sin tipear montos', async ({ page }) => {
+  await page.goto('/inicio')
+  await page.getByRole('button', { name: 'Probar con un caso de ejemplo' }).click()
+  await expect(page.getByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' })).toBeVisible()
+  const thread = page.getByRole('navigation', { name: 'Etapas del caso' })
+  await expect(thread).toBeVisible()
+  await expect(thread.getByRole('link', { name: /^Movilidad/ })).toContainText('Siguiente')
+
+  await page.getByRole('link', { name: 'Proyectar con movilidad' }).click()
+  await expect(page.getByLabel(/^Haber de partida/)).toHaveValue('1253182.22')
+  await expect(page.getByLabel(/^Período base/)).toHaveValue('2026-11')
+  await page.getByLabel(/^Período final/).fill('2026-12')
+  await page.getByRole('button', { name: 'Calcular movilidad' }).click()
+  await expect(page.getByRole('heading', { name: 'Resultado de movilidad' })).toBeVisible()
+
+  await page.getByRole('link', { name: 'Liquidar la sentencia' }).click()
+  await expect(page.getByText(/Usamos la movilidad calculada/)).toBeVisible()
+  // Prism responde siempre el ejemplo de movilidad: haber de $ 1.000.000,00 con base en 2026-10.
+  await expect(page.getByLabel(/^Haber inicial judicial/)).toHaveValue('1000000.00')
+  await expect(page.getByLabel(/^Período de alta/)).toHaveValue('2026-10')
+
+  // Volver a Movilidad encuentra el resultado como quedó (DESIGN.md §3.2).
+  await thread.getByRole('link', { name: /^Movilidad/ }).click()
+  await expect(page.getByRole('heading', { name: 'Resultado de movilidad' })).toBeVisible()
+})

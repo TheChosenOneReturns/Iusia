@@ -14,6 +14,8 @@ import { contributorLabels, emptyIncomeBase } from './incomeBase'
 import { retiroDraftSchema } from './retiroDraft'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
+import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
+import { NextStep } from '../../components/ui/NextStep'
 
 type Request = components['schemas']['RetiroInvalidezSolicitud']
 
@@ -24,9 +26,9 @@ const topeLabels = {
   maximo: 'Se aplicó el haber máximo',
 }
 
-function RetiroResult({ result }: { result: components['schemas']['RetiroInvalidezResultado'] }) {
+function RetiroResult({ result, focusResult }: { result: components['schemas']['RetiroInvalidezResultado']; focusResult: boolean }) {
   const heading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => { heading.current?.focus() }, [result])
+  useEffect(() => { if (focusResult) heading.current?.focus() }, [result, focusResult])
 
   const anchorItems = [
     { id: 'retiro-veredicto', label: 'Veredicto' },
@@ -117,18 +119,28 @@ function RetiroResult({ result }: { result: components['schemas']['RetiroInvalid
   )
 }
 
+type RetiroResultado = components['schemas']['RetiroInvalidezResultado']
+
 export function RetiroPage() {
-  const [details, setDetails] = useState({
+  // Borrador y resultado viven en el caso (DESIGN.md §3.2).
+  const [details, setDetails] = useCaseField('retiro.datos', {
     periodo_alta: '', fecha_invalidez: '', porcentaje_incapacidad: '', afiliado: { sexo: '', fecha_nacimiento: '' },
   })
-  const [income, setIncome] = useState(emptyIncomeBase)
+  const [income, setIncome] = useCaseField('retiro.ingreso', emptyIncomeBase)
+  const [saved, setSaved] = useCaseField<RetiroResultado | undefined>('retiro.resultado', undefined)
+  const markStage = useMarkStage()
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const validation = useRef<HTMLDivElement>(null)
   const calculation = useMutation({
     mutationFn: (body: Request) => apiClient.POST('/v1/retiro-invalidez', { body }), gcTime: 0,
+    onSuccess: ({ data }) => {
+      if (!data) return
+      setSaved(data)
+      markStage('haber', '/retiro-invalidez', data.version_datos)
+    },
   })
-  const result = calculation.data?.data
+  const result = calculation.data?.data ?? (calculation.isIdle ? saved : undefined)
 
   function updateDetails(key: 'periodo_alta' | 'fecha_invalidez' | 'porcentaje_incapacidad', value: string) {
     setDetails((current) => ({ ...current, [key]: value }))
@@ -198,7 +210,14 @@ export function RetiroPage() {
           {calculation.isPending ? 'Calculando…' : 'Calcular retiro'}
         </button>
       </form>
-      {result && <RetiroResult result={result} />}
+      {result && (
+        <>
+          <NextStep to="/movilidad" label="Proyectar con movilidad"
+            state={{ haber: result.haber_inicial, periodo_base: result.periodo_alta, origen: 'haber del retiro' }}
+            hint="Siguiente paso: actualizar este haber hasta hoy o hasta la fecha de una sentencia." />
+          <RetiroResult result={result} focusResult={!calculation.isIdle} />
+        </>
+      )}
     </div>
   )
 }

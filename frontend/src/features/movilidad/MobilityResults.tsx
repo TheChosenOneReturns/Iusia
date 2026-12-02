@@ -1,5 +1,5 @@
 import { Gavel, Landmark } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { apiEnv } from '../../api/client'
 import { DataTableControls } from '../../components/ui/DataTableControls'
 import { usePersistentDensity } from '../../lib/usePersistentDensity'
@@ -82,10 +82,13 @@ export function MobilityResults({
   judicial,
   focusResult,
   previous,
+  next,
 }: {
   legal: MovementResult
   judicial?: MovementResult
   focusResult: boolean
+  /** Siguiente paso del recorrido, debajo de los totales (DESIGN.md §3.6). */
+  next?: ReactNode
   /** Escenarios mostrados antes de estos, para marcar lo que cambió. */
   previous?: { legal: MovementResult; judicial?: MovementResult }
 }) {
@@ -174,6 +177,8 @@ export function MobilityResults({
         <MovementTotal label={legalLabel} data={legal} variant="official" />
         {judicial && <MovementTotal label={judicialLabel} data={judicial} variant="judicial" />}
       </div>
+
+      {next}
 
       {rows.length > 0 ? (
         <>

@@ -1,6 +1,9 @@
 import { useMutation } from '@tanstack/react-query'
 import { ArrowRight } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
+import { NextStep } from '../../components/ui/NextStep'
+import type { MovementResult } from './movementDraft'
 import type { components } from '../../api/schema'
 import type { CourtIntervalRow } from '../../lib/courtIntervals'
 import { CaseInput } from '../caso/CaseFields'
@@ -39,23 +42,54 @@ function CalculationError({ label, error }: { label: string; error: ContractErro
   )
 }
 
+type SavedMovement = { legal: MovementResult; judicial?: MovementResult }
+type Handoff = { haber?: string; periodo_base?: string; treinta_anios_efectivos?: boolean; origen?: string }
+
 export function MovilidadPage() {
-  const { state } = useLocation()
-  const handoff = state as { haber?: string; periodo_base?: string; treinta_anios_efectivos?: boolean } | null
-  const [draft, setDraft] = useState<Draft>({
+  const { state, key: locationKey } = useLocation()
+  const handoff = state as Handoff | null
+  // Borrador y resultado viven en el caso: volver a Movilidad los encuentra como quedaron (DESIGN.md §3.2).
+  const [draft, setDraft] = useCaseField<Draft>('movilidad.borrador', () => ({
     haber: handoff?.haber ?? '',
     periodo_base: handoff?.periodo_base ?? '',
     periodo_hasta: '',
     tramos_sentencia: [],
     treinta_anios_efectivos: handoff?.treinta_anios_efectivos ?? false,
-  })
+  }))
+  const [saved, setSaved] = useCaseField<SavedMovement | undefined>('movilidad.resultado', undefined)
+  const markStage = useMarkStage()
+  const appliedHandoff = useRef<string | null>(null)
+
+  // Un traspaso nuevo (desde el haber, el retiro o la pensión) reemplaza el haber y el período del borrador.
+  useEffect(() => {
+    if (!handoff?.haber || appliedHandoff.current === locationKey) return
+    appliedHandoff.current = locationKey
+    setDraft((current) => (
+      current.haber === handoff.haber && current.periodo_base === (handoff.periodo_base ?? current.periodo_base)
+        ? current
+        : {
+            ...current,
+            haber: handoff.haber ?? current.haber,
+            periodo_base: handoff.periodo_base ?? current.periodo_base,
+            treinta_anios_efectivos: handoff.treinta_anios_efectivos ?? current.treinta_anios_efectivos,
+          }
+    ))
+  }, [handoff, locationKey, setDraft])
   const [errors, setErrors] = useState<Record<string, string>>({})
   const validation = useRef<HTMLDivElement>(null)
-  const calculation = useMutation({ mutationFn: compareMovement, gcTime: 0 })
+  const calculation = useMutation({
+    mutationFn: compareMovement,
+    gcTime: 0,
+    onSuccess: ({ legal, judicial }) => {
+      if (!legal.data) return
+      setSaved({ legal: legal.data, judicial: judicial?.data })
+      markStage('movilidad', '/movilidad', legal.data.version_datos)
+    },
+  })
   const legalError = calculation.data?.legal.error
   const courtError = calculation.data?.judicial?.error
-  const legal = calculation.data?.legal.data
-  const judicial = calculation.data?.judicial?.data
+  const legal = calculation.data?.legal.data ?? (calculation.isIdle ? saved?.legal : undefined)
+  const judicial = calculation.data?.judicial?.data ?? (calculation.isIdle ? saved?.judicial : undefined)
   const scenarios = useMemo(() => (legal ? { legal, judicial } : undefined), [legal, judicial])
   const previousScenarios = usePreviousResult(scenarios)
 
@@ -67,6 +101,7 @@ export function MovilidadPage() {
     setDraft((previous) => ({ ...previous, ...change }))
     setErrors({})
     calculation.reset()
+    setSaved(undefined)
   }
 
   function calculate(event: FormEvent<HTMLFormElement>) {
@@ -97,7 +132,7 @@ export function MovilidadPage() {
         <h2 id="movilidad-parametros" className="surface-heading m-0">Haber y período de análisis</h2>
         {handoff?.haber && handoff.periodo_base && (
           <p className="handoff-note m-0">
-            Cargamos el haber inicial de <strong className="tabular-amount">{formatPesos(handoff.haber)}</strong> con alta en{' '}
+            Cargamos el {handoff.origen ?? 'haber inicial'} de <strong className="tabular-amount">{formatPesos(handoff.haber)}</strong> con alta en{' '}
             <strong className="tabular-amount">{formatPeriodo(handoff.periodo_base)}</strong>
             {handoff.treinta_anios_efectivos && ', con 30 años de aportes efectivos'}. Elegí hasta qué período proyectarlo.
           </p>
@@ -153,7 +188,18 @@ export function MovilidadPage() {
         </button>
       </form>
 
-      {legal && <MobilityResults legal={legal} judicial={judicial} focusResult={!courtError} previous={previousScenarios} />}
+      {legal && (
+        <MobilityResults legal={legal} judicial={judicial} focusResult={!courtError && !calculation.isIdle} previous={previousScenarios}
+          next={(
+            <NextStep to="/liquidacion" label="Liquidar la sentencia"
+              state={{
+                haber_inicial_judicial: legal.haber_base,
+                periodo_alta: legal.periodo_base,
+                tramos_sentencia: draft.tramos_sentencia.map(({ desde, hasta, formula }) => ({ desde, hasta, formula })),
+              }}
+              hint="Siguiente paso: liquidar las diferencias con este haber y los tramos de la sentencia." />
+          )} />
+      )}
     </div>
   )
 }

@@ -1,0 +1,70 @@
+import { Check, ChevronDown } from 'lucide-react'
+import { useId, useState } from 'react'
+import { caseStages, useCaseStages, type StageRecord } from '../../lib/caso/caseStore'
+import { mainPath, stageInfo } from '../../lib/caso/caseThreadRoutes'
+import { formatPeriodo } from '../../lib/format'
+import { ShellLink } from './ShellLink'
+
+const timeFormat = new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+
+function doneDetail(record: StageRecord) {
+  const when = timeFormat.format(new Date(record.at))
+  return record.versionDatos ? `${when} · datos de ${formatPeriodo(record.versionDatos)}` : when
+}
+
+/**
+ * Hilo del caso (DESIGN.md §3.5): qué etapas del expediente están hechas, dónde estoy y qué sigue. No obliga a un
+ * orden: cada etapa hecha es un enlace y la siguiente natural se destaca. En móvil se despliega desde un chip.
+ */
+export function CaseThread({ pathname }: { pathname: string }) {
+  const stages = useCaseStages()
+  const [open, setOpen] = useState(false)
+  const listId = useId()
+  const current = caseStages.find((stage) => stageInfo[stage].routes.includes(pathname))
+  const next = mainPath.find((stage) => !stages[stage] && stage !== current)
+  const position = current ? caseStages.indexOf(current) + 1 : 0
+  const doneCount = caseStages.filter((stage) => stages[stage]).length
+
+  return (
+    <nav aria-label="Etapas del caso" className="case-thread no-print" data-open={open || undefined}>
+      <button type="button" className="case-thread-toggle" aria-expanded={open} aria-controls={listId}
+        onClick={() => setOpen(!open)}>
+        <span className="case-thread-toggle-label">
+          {current ? `${stageInfo[current].label} · ${position} de ${caseStages.length}` : `${doneCount} de ${caseStages.length} etapas`}
+        </span>
+        <ChevronDown aria-hidden="true" size={15} className="case-thread-chevron" />
+      </button>
+      <ol id={listId} className="case-thread-list">
+        {caseStages.map((stage) => {
+          const record = stages[stage]
+          const info = stageInfo[stage]
+          const isCurrent = stage === current
+          const state = record ? 'done' : isCurrent ? 'current' : 'pending'
+          const target = record?.path ?? (stage === next ? info.path : undefined)
+          const content = (
+            <>
+              <span className="case-thread-mark" aria-hidden="true">
+                {record && <Check size={12} strokeWidth={2.5} />}
+              </span>
+              <span className="case-thread-label">{info.label}</span>
+              {stage === next && <span className="case-thread-next">Siguiente</span>}
+              <span className="sr-only">
+                {record ? ` (hecha el ${doneDetail(record)})` : isCurrent ? ' (en curso)' : ' (pendiente)'}
+              </span>
+            </>
+          )
+          return (
+            <li key={stage} className="case-thread-item" data-state={state} data-next={stage === next || undefined}
+              title={record ? `Hecha el ${doneDetail(record)}` : undefined}>
+              {target && !isCurrent ? (
+                <ShellLink to={target} className="case-thread-link" onClick={() => setOpen(false)}>{content}</ShellLink>
+              ) : (
+                <span className="case-thread-link" aria-current={isCurrent ? 'step' : undefined}>{content}</span>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+    </nav>
+  )
+}

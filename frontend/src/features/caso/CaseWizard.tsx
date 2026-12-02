@@ -21,6 +21,7 @@ import { isNoData } from '../../lib/apiErrors'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { MonthlyLedger } from '../../components/ui/MonthlyLedger'
 import { remunerationText } from '../../components/ui/ledgerTexts'
+import { useCaseField } from '../../lib/caso/caseStore'
 
 const steps = ['Datos del caso', 'Servicios', 'Remuneraciones', 'Revisión']
 const sexOptions = { mujer: 'Mujer', varon: 'Varón' }
@@ -172,6 +173,11 @@ function CaseReview({ request }: { request: CaseRequest }) {
   )
 }
 
+const emptyCaseDetails: CaseDetails = {
+  periodo_alta: '', fecha_cese: '', prestacion: 'jubilacion_ordinaria', criterio_actualizacion: 'oficial',
+  afiliado: { sexo: '', fecha_nacimiento: '' },
+}
+
 export function CaseWizard({
   onCalculated,
   onSnapshotChange,
@@ -180,22 +186,20 @@ export function CaseWizard({
   onSnapshotChange?: (snapshot: CaseDraftSnapshot) => void
 }) {
   const navigate = useNavigate()
-  const [step, setStep] = useState(0)
+  // El borrador vive en el caso (lib/caso): volver a la carga desde un resultado no borra nada (DESIGN.md §3.2).
+  const [step, setStep] = useCaseField('carga.paso', 0)
   const [direction, setDirection] = useState<'forward' | 'back'>()
-  const [caseDetails, setCaseDetails] = useState<CaseDetails>({
-    periodo_alta: '', fecha_cese: '', prestacion: 'jubilacion_ordinaria', criterio_actualizacion: 'oficial',
-    afiliado: { sexo: '', fecha_nacimiento: '' },
-  })
-  const [regime, setRegime] = useState(initialRegimeDraft)
-  const [services, setServices] = useState<Row<ServiceInput>[]>([])
-  const [thresholdsByRegime, setThresholdsByRegime] = useState<Partial<Record<DifferentialRegime, typeof emptyThresholds>>>({})
-  const [payRows, setPayRows] = useState<Row<PayInput>[]>([])
-  const [mode, setMode] = useState<'mensual' | 'simulacion'>('mensual')
-  const [average, setAverage] = useState('')
+  const [caseDetails, setCaseDetails] = useCaseField<CaseDetails>('carga.datos', emptyCaseDetails)
+  const [regime, setRegime] = useCaseField('carga.regimen', initialRegimeDraft)
+  const [services, setServices] = useCaseField<Row<ServiceInput>[]>('carga.servicios', [])
+  const [thresholdsByRegime, setThresholdsByRegime] = useCaseField<Partial<Record<DifferentialRegime, typeof emptyThresholds>>>('carga.requisitos', {})
+  const [payRows, setPayRows] = useCaseField<Row<PayInput>[]>('carga.remuneraciones', [])
+  const [mode, setMode] = useCaseField<'mensual' | 'simulacion'>('carga.modo', 'mensual')
+  const [average, setAverage] = useCaseField('carga.promedio', '')
   const [busy, setBusy] = useState(false)
   const [errors, setErrors] = useState<Errors>({})
-  const [request, setRequest] = useState<CaseRequest>()
-  const [compare, setCompare] = useState(false)
+  const [request, setRequest] = useCaseField<CaseRequest | undefined>('carga.solicitud', undefined)
+  const [compare, setCompare] = useCaseField('carga.comparar', false)
   const calculation = useMutation({
     mutationFn: ({ body, compare }: { body: CaseRequest; compare: boolean }) => calculateInitial(body, compare),
     gcTime: 0,
@@ -205,7 +209,8 @@ export function CaseWizard({
   const calculationError = apiError?.mensaje ?? (calculation.isError || (calculation.isSuccess && !calculation.data.calculation)
     ? 'No pudimos obtener el resultado. Verificá la conexión al motor y volvé a calcular.'
     : undefined)
-  const nextId = useRef(0)
+  // Los ids siguen después de los que ya hay en el caso, así no se repiten al volver a la pantalla.
+  const nextId = useRef(Math.max(-1, ...services.map(({ id }) => id), ...payRows.map(({ id }) => id)) + 1)
   const heading = useRef<HTMLHeadingElement>(null)
   const errorSummary = useRef<HTMLDivElement>(null)
   const focusOnUpdate = useRef<'step' | 'errors' | null>(null)

@@ -1,5 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useRef, useState, type FormEvent } from 'react'
+import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
+import { NextStep } from '../../components/ui/NextStep'
 import { apiClient } from '../../api/client'
 import type { components } from '../../api/schema'
 import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
@@ -12,20 +14,30 @@ import { ErrorSummary } from '../../components/ui/ErrorSummary'
 
 type Request = components['schemas']['PensionSolicitud']
 
+type PensionResultado = components['schemas']['PensionResultado']
+
 export function PensionPage() {
-  const [dates, setDates] = useState({ periodo_alta: '', fecha_fallecimiento: '' })
-  const [situacion, setSituacion] = useState<keyof typeof situationLabels>('jubilado')
-  const [haber, setHaber] = useState('')
-  const [income, setIncome] = useState(emptyIncomeBase)
-  const [beneficiarios, setBeneficiarios] = useState<BeneficiaryDraft[]>([{ ...emptyBeneficiary, id: 0 }])
+  // Borrador y resultado viven en el caso (DESIGN.md §3.2).
+  const [dates, setDates] = useCaseField('pension.fechas', { periodo_alta: '', fecha_fallecimiento: '' })
+  const [situacion, setSituacion] = useCaseField<keyof typeof situationLabels>('pension.situacion', 'jubilado')
+  const [haber, setHaber] = useCaseField('pension.haber', '')
+  const [income, setIncome] = useCaseField('pension.ingreso', emptyIncomeBase)
+  const [beneficiarios, setBeneficiarios] = useCaseField<BeneficiaryDraft[]>('pension.beneficiarios', [{ ...emptyBeneficiary, id: 0 }])
+  const [saved, setSaved] = useCaseField<PensionResultado | undefined>('pension.resultado', undefined)
+  const markStage = useMarkStage()
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
-  const nextId = useRef(1)
+  const nextId = useRef(Math.max(0, ...beneficiarios.map(({ id }) => id)) + 1)
   const validation = useRef<HTMLDivElement>(null)
   const calculation = useMutation({
     mutationFn: (body: Request) => apiClient.POST('/v1/pension', { body }), gcTime: 0,
+    onSuccess: ({ data }) => {
+      if (!data) return
+      setSaved(data)
+      markStage('haber', '/pension', data.version_datos)
+    },
   })
-  const result = calculation.data?.data
+  const result = calculation.data?.data ?? (calculation.isIdle ? saved : undefined)
   const incomeErrors = Object.fromEntries(Object.entries(errors)
     .filter(([key]) => key.startsWith('causante.income.'))
     .map(([key, message]) => [key.slice('causante.income.'.length), message]))
@@ -135,7 +147,14 @@ export function PensionPage() {
           {calculation.isPending ? 'Calculando…' : 'Calcular pensión'}
         </button>
       </form>
-      {result && <PensionResult result={result} />}
+      {result && (
+        <>
+          <NextStep to="/movilidad" label="Proyectar con movilidad"
+            state={{ haber: result.haber_base, periodo_base: result.periodo_alta, origen: 'haber base de la pensión' }}
+            hint="Siguiente paso: actualizar el haber base, del que salen las partes de cada beneficiario." />
+          <PensionResult result={result} focusResult={!calculation.isIdle} />
+        </>
+      )}
     </div>
   )
 }

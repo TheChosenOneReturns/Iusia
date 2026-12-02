@@ -1,6 +1,10 @@
 import { useMutation } from '@tanstack/react-query'
 import { ArrowRight, Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useLocation } from 'react-router'
+import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
+import { formatPeriodo, formatPesos } from '../../lib/format'
+import type { CourtInterval } from '../../lib/courtIntervals'
 import { apiClient } from '../../api/client'
 import type { CourtIntervalRow } from '../../lib/courtIntervals'
 import { CaseInput, CsvInput, secondaryButton } from '../caso/CaseFields'
@@ -8,7 +12,7 @@ import { CourtIntervals } from '../movilidad/CourtIntervals'
 import { LiquidationResults } from './LiquidationResults'
 import { PaymentLedger } from './PaymentLedger'
 import { usePreviousResult } from '../../lib/useChangedCells'
-import { importPayments, liquidationSchema, type LiquidationRequest, type PaymentInput } from './liquidationDraft'
+import { importPayments, liquidationSchema, type LiquidationRequest, type LiquidationResult, type PaymentInput } from './liquidationDraft'
 import { CalculatingState } from '../../components/ui/StateIllustration'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
 import { isNoData } from '../../lib/apiErrors'
@@ -25,18 +29,45 @@ const initialDraft: Draft = {
   cobrado: [], tramos_sentencia: [], incluir_aguinaldo: true, tope_declarado_inconstitucional: false,
 }
 
+type Handoff = { haber_inicial_judicial?: string; periodo_alta?: string; tramos_sentencia?: CourtInterval[] }
+
 export function LiquidacionPage() {
-  const [draft, setDraft] = useState(initialDraft)
+  const { state, key: locationKey } = useLocation()
+  const handoff = state as Handoff | null
+  // Borrador y resultado viven en el caso (DESIGN.md §3.2).
+  const [draft, setDraft] = useCaseField<Draft>('liquidacion.borrador', initialDraft)
+  const [saved, setSaved] = useCaseField<LiquidationResult | undefined>('liquidacion.resultado', undefined)
+  const markStage = useMarkStage()
   const [reading, setReading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const validation = useRef<HTMLDivElement>(null)
-  const nextId = useRef(0)
+  const nextId = useRef(Math.max(-1, ...draft.cobrado.map(({ id }) => id)) + 1)
+  const appliedHandoff = useRef<string | null>(null)
   const calculation = useMutation({
     mutationFn: (body: LiquidationRequest) => apiClient.POST('/v1/liquidacion', { body }),
     gcTime: 0,
+    onSuccess: ({ data }) => {
+      if (!data) return
+      setSaved(data)
+      markStage('liquidacion', '/liquidacion', data.version_datos)
+    },
   })
   const apiError = calculation.data?.error
-  const result = calculation.data?.data
+  const result = calculation.data?.data ?? (calculation.isIdle ? saved : undefined)
+
+  // Desde Movilidad llegan el haber de la sentencia, el período de alta y los tramos (DESIGN.md §3.6).
+  useEffect(() => {
+    if (!handoff?.haber_inicial_judicial || appliedHandoff.current === locationKey) return
+    appliedHandoff.current = locationKey
+    setDraft((current) => ({
+      ...current,
+      haber_inicial_judicial: handoff.haber_inicial_judicial ?? current.haber_inicial_judicial,
+      periodo_alta: handoff.periodo_alta ?? current.periodo_alta,
+      tramos_sentencia: handoff.tramos_sentencia
+        ? handoff.tramos_sentencia.map((interval, index) => ({ ...interval, id: index }))
+        : current.tramos_sentencia,
+    }))
+  }, [handoff, locationKey, setDraft])
   const previousResult = usePreviousResult(result)
   const errorMessage = apiError?.mensaje ?? (calculation.isError || (calculation.isSuccess && !result)
     ? 'No pudimos obtener la liquidación. Verificá la conexión y volvé a intentar.'
@@ -50,6 +81,7 @@ export function LiquidacionPage() {
     setDraft((previous) => ({ ...previous, ...change }))
     setErrors({})
     calculation.reset()
+    setSaved(undefined)
   }
 
   function addPayments(payments: PaymentInput[]) {
@@ -87,6 +119,14 @@ export function LiquidacionPage() {
         className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6"
       >
         <h2 id="liquidacion-parametros" className="surface-heading m-0">Datos de la sentencia</h2>
+        {handoff?.haber_inicial_judicial && handoff.periodo_alta && (
+          <p className="handoff-note m-0">
+            Usamos la movilidad calculada: haber de <strong className="tabular-amount">{formatPesos(handoff.haber_inicial_judicial)}</strong> con alta en{' '}
+            <strong className="tabular-amount">{formatPeriodo(handoff.periodo_alta)}</strong>
+            {handoff.tramos_sentencia?.length ? ` y ${handoff.tramos_sentencia.length === 1 ? 'el tramo' : `los ${handoff.tramos_sentencia.length} tramos`} de la sentencia` : ''}.
+            {' '}Completá las fechas y los haberes percibidos.
+          </p>
+        )}
         {Object.keys(errors).length > 0 && (
           <ErrorSummary ref={validation} errors={errors} title={errors.cobrado ?? 'Revisá estos campos antes de liquidar'} />
         )}
@@ -163,7 +203,7 @@ export function LiquidacionPage() {
         </button>
       </form>
 
-      {result && <LiquidationResults result={result} previous={previousResult} />}
+      {result && <LiquidationResults result={result} previous={previousResult} focusResult={!calculation.isIdle} />}
     </div>
   )
 }

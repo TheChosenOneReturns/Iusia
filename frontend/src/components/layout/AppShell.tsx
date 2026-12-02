@@ -20,6 +20,8 @@ import { Toaster } from '../ui/Toaster'
 import { CommandPalette } from './CommandPalette'
 import { allNavItems, navGroups } from './navigation'
 import { ShellLink, ShellNavLink } from './ShellLink'
+import { CaseThread } from './CaseThread'
+import { caseThreadRoutes } from '../../lib/caso/caseThreadRoutes'
 import { useRestoreFocus } from '../../lib/useRestoreFocus'
 import { useDialogExit } from '../../lib/useDialogExit'
 import { CalculatingState } from '../ui/StateIllustration'
@@ -272,6 +274,8 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
             </div>
           </div>
         </div>
+
+        {caseThreadRoutes.has(pathname) && <CaseThread pathname={pathname} />}
 
         <main className="app-frame app-content">
           <Suspense fallback={<CalculatingState label="Cargando la pantalla…" />}>
