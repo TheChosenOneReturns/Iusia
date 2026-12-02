@@ -127,6 +127,6 @@
       "Régimen diferencial: el régimen de cada servicio fue declarado por el usuario; la API no verifica la actividad.",
       "La edad exigida se prorrateó con la misma proporción que los servicios: la fórmula está pendiente de revisión (issue #94)."
     ],
-    "version_datos": "2026-11"
+    "version_datos": "2026-12"
   }
 }

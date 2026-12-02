@@ -14,10 +14,20 @@ def tabla():
     return cargar_montos()
 
 
-def test_cubre_de_julio_2024_a_noviembre_2026_sin_huecos(tabla):
+def test_cubre_de_julio_2024_a_diciembre_2026_sin_huecos(tabla):
     assert tabla.primer_periodo == "2024-07"
-    assert tabla.ultimo_periodo == "2026-11"
-    assert len(tabla) == 29
+    assert tabla.ultimo_periodo == "2026-12"
+    assert len(tabla) == 30
+
+
+def test_diciembre_2026_coincide_con_la_resolucion_327_2026(tabla):
+    diciembre = tabla.de("2026-12")
+
+    assert diciembre.movilidad == Decimal("2.17")  # IPC de octubre 2026
+    assert diciembre.haber_minimo == Decimal("453796.70")
+    assert diciembre.haber_maximo == Decimal("3053622.04")
+    assert diciembre.pbu == Decimal("207591.27")
+    assert diciembre.puam == Decimal("363037.36")
 
 
 def test_noviembre_2026_coincide_con_la_resolucion_304_2026(tabla):

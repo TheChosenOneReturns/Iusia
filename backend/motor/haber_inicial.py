@@ -170,6 +170,15 @@ def _promedios(
         norma = f"Ley 24.241 art. 24 inc. a) y art. 9 · {indice}"
         if s.criterio_actualizacion == "judicial_isbic" and "ISBIC" not in indice:
             norma += " · ISBIC hasta 02/2009 (CSJN, Elliff y Blanco)"
+        cita = getattr(fuente, "cita_indice", None)
+        texto_fuente, fuente_url = (
+            cita(s.fecha_cese)
+            if cita
+            else (
+                getattr(fuente, "fuente", "Coeficientes de la Subsecretaría de Seguridad Social"),
+                getattr(fuente, "fuente_url", None),
+            )
+        )
         pasos.append(
             Paso(
                 paso="Promedio de remuneraciones actualizado",
@@ -177,10 +186,8 @@ def _promedios(
                 unidad="pesos",
                 formula=formula,
                 norma=norma,
-                fuente=getattr(
-                    fuente, "fuente", "Coeficientes de la Subsecretaría de Seguridad Social"
-                ),
-                fuente_url=getattr(fuente, "fuente_url", None),
+                fuente=texto_fuente,
+                fuente_url=fuente_url,
             )
         )
     if "autonomo" in tipos:

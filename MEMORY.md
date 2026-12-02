@@ -26,6 +26,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-02 · claude/t32-datos-diciembre-2026 · datos de diciembre 2026 (T-32, #124)
+
+- **Datos, leídos en el texto oficial:**
+  - `montos_mensuales.csv` 2026-12, de la Res. ANSES 327/2026: 2,17 % (IPC de octubre), mínimo $ 453.796,70, máximo $ 3.053.622,04, PBU $ 207.591,27, PUAM $ 363.037,36. Todo cierra la cadena desde noviembre.
+  - Bono de diciembre: Decreto 1432/2026, $ 70.000.
+  - Índice de remuneraciones: anexo de la Disposición SSSS 15/2026, hasta 2027-02. Repite exacta la serie de la 10/2026, y el salto de diciembre es la variación del RIPTE (test existente).
+- **Decisión:** cada alta cita la disposición que rige para su mes de adquisición (`DISPOSICIONES_INDICE` y `cita_indice`): las altas hasta noviembre siguen citando la 10/2026 y las de diciembre en adelante, la 15/2026.
+- **Decisión:** el importador corrige un año corrido en uno cuando el mes es el esperado, y lo avisa. El anexo de la 15/2026 dice "dic-2027" entre nov-2026 y ene-2027.
+- **Contratos:** solo `version_datos` de los ejemplos, de "2026-11" a "2026-12". Los ejemplos dorados lo incluyen, así que cada actualización mensual de datos lo cambia.
+- **Pendiente:** IPC de noviembre y RIPTE de octubre, que la API todavía no publica. Hacen falta para la movilidad de enero 2027.
+- **Pendiente para la otra parte:** nada; Prism devuelve los mismos ejemplos con la versión nueva.
+
 ### 2026-12-02 · humano/frontend-vida · pulido del frontend (pedido por el humano)
 
 - **Decisión:** los haberes percibidos de la liquidación y las remuneraciones del wizard, del retiro y de la pensión usan un libro mensual común, `components/ui/MonthlyLedger.tsx`.
