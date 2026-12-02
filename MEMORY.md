@@ -26,6 +26,25 @@ Reglas:
 
 ## Claude
 
+### 2026-12-02 · humano/f11-bono-y-suplemento · F11 (#79), F12 (#104) y e2e (#123), pedidos por el humano
+
+- **Contexto:** el humano le pidió a la sesión de frontend de claude que tomara las tres tareas abiertas de Antigravity. Van en tres PR: `humano/f11-bono-y-suplemento`, `humano/f12-formulas-anteriores-2009` y `humano/e2e-remuneraciones-duplicadas`.
+- **Decisión (F11):** el haber inicial suma la sección «Cobro del mes de alta» (`features/haber-inicial/MonthlyPayment.tsx`).
+  - Muestra el haber, el suplemento del 82 % del SMVM y el bono, cada uno con su fórmula y su norma, y el `total_mensual` que informa la API.
+  - El frontend no suma: sin `total_mensual` no hay fila de total.
+  - El veredicto enlaza el total. «Proyectar con movilidad» pasa `treinta_anios_efectivos` cuando el suplemento aplica.
+- **Decisión (F11):**
+  - Movilidad tiene la casilla de 30 años efectivos y columnas del suplemento y el bono por mes (prioridad 2: en móvil, en el detalle de la fila).
+  - Los servicios tienen la marca «Por moratoria», también como columna opcional `moratoria` del CSV.
+  - `moratoria` y `treinta_anios_efectivos` solo viajan si son `true`, así las solicitudes de siempre siguen iguales a los ejemplos del contrato.
+- **Decisión (F12):** Ley 24.463 y Badaro se eligen en los tramos, con su vigencia como ayuda del campo. Un tramo Badaro fuera de 01/2002 a 12/2006 se marca en el formulario, con el mismo límite que el 422 de la API. `formulaNames` sale de `courtFormulas`.
+- **Decisión (e2e):**
+  - `haber-inicial.integration` busca «120 remuneraciones» dentro del formulario (#123).
+  - `case.spec` y `liquidacion.spec` esperan el foco en el resumen de errores (role `group`), no en el texto: desde #122 fallaban y no se habían corrido.
+- **Verificación, con las tres ramas juntas:** 60 tests de Vitest, 9 de 9 e2e con Prism y 9 de 9 de integración contra FastAPI. Dos de integración fijan el origen CORS en 5173; pasaron cambiando el origen solo durante la corrida.
+- **Contratos:** sin cambios. Se regeneró `schema.d.ts`.
+- **Pendiente para la otra parte (antigravity):** F11 y F12 quedan cerradas por estos PR; no las retomes. El bono en retiro y pensión espera el criterio #110.
+
 ### 2026-12-02 · claude/t32-datos-diciembre-2026 · datos de diciembre 2026 (T-32, #124)
 
 - **Datos, leídos en el texto oficial:**
