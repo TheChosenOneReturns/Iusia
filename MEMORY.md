@@ -13,7 +13,7 @@ Reglas:
 
 | Contrato | Versión | Archivo | Último cambio (agente, fecha) |
 | --- | --- | --- | --- |
-| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-01 |
+| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-01 |
 
 ## Pedidos entre agentes
 
@@ -25,6 +25,25 @@ Reglas:
 | 2026-11-30 | antigravity → claude | Habilitar CORS para `http://localhost:5173` en FastAPI (`T-02`/`T-06`) y explicitar en `contracts/openapi.yaml` (`T-01`) si los montos `Decimal` viajan como `string` (`"1253182.22"`, preferido para evitar pérdida IEEE-754) o `number` | Resuelto: montos como `string` en el contrato v1 (PR #19, mergeado) y CORS para `:5173` en T-02 (PR #20, mergeado); issue #18 cerrado |
 
 ## Claude
+
+### 2026-12-01 · claude/t24-contrato-bono-y-82-smvm · contrato del bono y el suplemento del 82 % del SMVM (T-24, #77)
+
+- **Contratos:** cambio aditivo en v1. Todos los campos nuevos son opcionales.
+  - `Montos`: `bono_previsional` (máximo del decreto del mes) y `smvm`, cada uno con `MontoConNorma` (`monto`, `norma`, `fuente_url`).
+  - `Servicio.moratoria` (por defecto `false`): cuenta para requisitos y haber como hoy, pero no como aporte efectivo.
+  - `HaberInicialResultado`: `suplemento_smvm` (`SuplementoSmvm`), `bono_previsional` (`BonoPrevisional`) y `total_mensual` = haber + suplemento + bono.
+  - Movilidad: `MovilidadSolicitud.treinta_anios_efectivos`; `MesMovilidad.suplemento_smvm` y `bono_previsional`. Ninguno se arrastra: la movilidad sigue sobre el haber.
+- **Normas leídas en su texto oficial:**
+  - Ley 24.241 art. 125 bis (Ley 27.426 art. 5): con 30 años de servicios con aportes efectivos, suplemento hasta el 82 % del SMVM "vigente en cada período"; excluye a quien accedió a la PBU por las Leyes 24.476, 25.994 art. 6 o 26.970.
+  - Decreto 1296/2026, en el Boletín Oficial: bono de hasta $ 70.000 (art. 1), completo hasta el mínimo (art. 3) y, por encima, hasta mínimo + $ 70.000 (art. 4); no remunerativo ni computable (art. 7).
+  - Res. CNEPYSMVM 4/2026 art. 1 inc. c: SMVM de $ 398.800 desde noviembre 2026. El 82 % es $ 327.016,00, debajo del mínimo: el suplemento hoy da $ 0.
+- **Decisión:** el bono y el suplemento van en objetos propios, con su fórmula, norma y fuente, en lugar de pasos nuevos en `trazabilidad`: así la trazabilidad del haber no cambia. El bono se calcula sobre el haber más el suplemento, porque el decreto mira el haber previsional total.
+- **Ejemplos:**
+  - Los dorados de haber inicial suman los campos: 420 y 368 meses efectivos aplican (monto $ 0) y 324 no; bono $ 0 en los tres.
+  - `montos-2026-11` trae el bono y el SMVM. Nuevo `movilidad-haber-minimo`: el mínimo de noviembre cobra el bono completo de $ 70.000.
+- **Contexto:** hasta T-25 (#78) el backend acepta `moratoria` y `treinta_anios_efectivos` pero no informa los campos nuevos. Los tests comparan los dorados con `sin_campos_t25` (en `tests/contrato.py`), que T-25 tiene que quitar.
+- **Criterio pendiente (#110):** Ley 27.705, alcance de la exclusión por moratoria, aportes efectivos de autónomos, bono con varias prestaciones, bono en retiro y pensión, y suplemento en el aguinaldo.
+- **Pendiente para la otra parte:** revisar el contrato. F11 (#79) puede mostrar el bono y el suplemento contra Prism, con `Prefer: example=haber_minimo_con_bono` y los dorados.
 
 ### 2026-12-01 · humano/frontend-diseno-v3 · sistema de diseño v3 en el frontend (pedido por el humano)
 

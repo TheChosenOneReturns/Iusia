@@ -261,6 +261,8 @@ paths:
                 $ref: './ejemplos/movilidad.solicitud.json'
               badaro:
                 $ref: './ejemplos/movilidad-badaro.solicitud.json'
+              haber_minimo_con_bono:
+                $ref: './ejemplos/movilidad-haber-minimo.solicitud.json'
       responses:
         '200':
           description: Evolución mensual del haber.
@@ -273,6 +275,8 @@ paths:
                   $ref: './ejemplos/movilidad.resultado.json'
                 badaro:
                   $ref: './ejemplos/movilidad-badaro.resultado.json'
+                haber_minimo_con_bono:
+                  $ref: './ejemplos/movilidad-haber-minimo.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -457,6 +461,90 @@ components:
         fuente_url:
           type: string
           format: uri
+        bono_previsional:
+          $ref: '#/components/schemas/MontoConNorma'
+          description: |
+            Monto máximo del bono extraordinario previsional del mes (art. 1 del decreto mensual). Falta en los
+            meses sin decreto de bono cargado.
+        smvm:
+          $ref: '#/components/schemas/MontoConNorma'
+          description: |
+            Salario mínimo, vital y móvil mensual (jornada completa) vigente en el mes. Lo usa el suplemento del
+            art. 125 bis de la Ley 24.241. Falta si no está cargado.
+
+    MontoConNorma:
+      type: object
+      additionalProperties: false
+      required: [monto, norma, fuente_url]
+      properties:
+        monto:
+          $ref: '#/components/schemas/Monto'
+        norma:
+          type: string
+        fuente_url:
+          type: string
+          format: uri
+
+    BonoPrevisional:
+      type: object
+      additionalProperties: false
+      required: [monto, maximo, formula, norma, fuente_url]
+      description: |
+        Bono extraordinario previsional del mes, que fija un decreto por mes. Bono = máx(0; mín(B; H_min + B − H)),
+        con B el máximo del decreto (art. 1), H_min el haber mínimo del mes y H el haber con el suplemento del
+        art. 125 bis: completo hasta el mínimo (art. 3) y, por encima, hasta mínimo + B (art. 4).
+        No integra el haber, no es remunerativo y no se computa para ningún otro concepto (art. 7): no entra en
+        la movilidad, el aguinaldo ni la liquidación de sentencias. El decreto mira la suma de todas las
+        prestaciones del titular; la API ve solo la que calcula.
+      properties:
+        monto:
+          $ref: '#/components/schemas/Monto'
+          description: Lo que corresponde con este haber.
+        maximo:
+          $ref: '#/components/schemas/Monto'
+          description: B, el monto máximo del decreto.
+        formula:
+          type: string
+          description: Cuenta con los montos, por ejemplo "máx(0; mín($ 70.000,00; $ 444.158,46 + $ 70.000,00 − $ 1.253.182,22)) = $ 0,00".
+        norma:
+          type: string
+        fuente_url:
+          type: string
+          format: uri
+
+    SuplementoSmvm:
+      type: object
+      additionalProperties: false
+      required: [aplica, meses_aportes_efectivos, smvm, piso, monto, formula, norma, fuente_url]
+      description: |
+        Suplemento del art. 125 bis de la Ley 24.241 (incorporado por la Ley 27.426 art. 5). Quien cobra la PBU
+        y acredita 30 años o más de servicios con aportes efectivos recibe lo que le falte para llegar al 82 %
+        del SMVM del mes: suplemento = máx(0; 0,82 × SMVM − H) si aplica, y 0 si no.
+        La garantía no alcanza a quien accedió a la PBU por las Leyes 24.476, 25.994 (art. 6) o 26.970: los
+        servicios con `moratoria` no cuentan como aportes efectivos.
+      properties:
+        aplica:
+          type: boolean
+          description: 360 meses o más con aportes efectivos.
+        meses_aportes_efectivos:
+          type: integer
+          minimum: 0
+          description: Meses con aportes, sin los servicios por moratoria; cada día cuenta una vez.
+        smvm:
+          $ref: '#/components/schemas/Monto'
+        piso:
+          $ref: '#/components/schemas/Monto'
+          description: 82 % del SMVM, redondeado al centavo.
+        monto:
+          $ref: '#/components/schemas/Monto'
+        formula:
+          type: string
+          description: Cuenta con los montos, o por qué no aplica.
+        norma:
+          type: string
+        fuente_url:
+          type: string
+          format: uri
 
     SerieIndice:
       type: string
@@ -544,6 +632,13 @@ components:
           default: true
         regimen_diferencial:
           $ref: '#/components/schemas/RegimenDiferencial'
+        moratoria:
+          type: boolean
+          default: false
+          description: |
+            Servicio regularizado por moratoria (Ley 24.476, art. 6 de la Ley 25.994, Ley 26.970 o Ley 27.705).
+            Cuenta para los requisitos y el haber como cualquier servicio con aportes, pero no como aporte
+            efectivo para el suplemento del art. 125 bis.
 
     RegimenDiferencial:
       type: string
@@ -793,6 +888,15 @@ components:
           $ref: '#/components/schemas/Monto'
         haber_maximo:
           $ref: '#/components/schemas/Monto'
+        suplemento_smvm:
+          $ref: '#/components/schemas/SuplementoSmvm'
+          description: Falta si el SMVM del mes de alta no está cargado.
+        bono_previsional:
+          $ref: '#/components/schemas/BonoPrevisional'
+          description: Falta si el mes de alta no tiene decreto de bono cargado.
+        total_mensual:
+          $ref: '#/components/schemas/Monto'
+          description: Lo que se cobra en el mes de alta. Es el haber inicial más el suplemento del art. 125 bis y el bono, que no integra el haber.
         requisitos:
           type: array
           description: |
@@ -1226,6 +1330,12 @@ components:
           description: Tramos donde una sentencia reemplaza la fórmula legal.
           items:
             $ref: '#/components/schemas/TramoMovilidad'
+        treinta_anios_efectivos:
+          type: boolean
+          default: false
+          description: |
+            El beneficiario acredita 30 años o más de servicios con aportes efectivos, sin moratoria (Ley 24.241
+            art. 125 bis). Con `true`, cada mes con SMVM cargado informa `suplemento_smvm`.
 
     MesMovilidad:
       type: object
@@ -1243,6 +1353,16 @@ components:
           type: string
         fuente:
           type: string
+        suplemento_smvm:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Con `treinta_anios_efectivos`, máx(0; 0,82 × SMVM del mes − haber). Se informa aparte y no se arrastra
+            al mes siguiente: la movilidad se aplica sobre el haber.
+        bono_previsional:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Bono del mes, máx(0; mín(B; H_min + B − H)), con H el haber más el suplemento. Solo en los meses con
+            decreto de bono cargado. No integra el haber ni se arrastra.
 
     MovilidadResultado:
       type: object
