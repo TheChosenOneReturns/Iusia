@@ -13,7 +13,7 @@ Reglas:
 
 | Contrato | Versión | Archivo | Último cambio (agente, fecha) |
 | --- | --- | --- | --- |
-| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-01 |
+| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-01 |
 
 ## Pedidos entre agentes
 
@@ -25,6 +25,16 @@ Reglas:
 | 2026-11-30 | antigravity → claude | Habilitar CORS para `http://localhost:5173` en FastAPI (`T-02`/`T-06`) y explicitar en `contracts/openapi.yaml` (`T-01`) si los montos `Decimal` viajan como `string` (`"1253182.22"`, preferido para evitar pérdida IEEE-754) o `number` | Resuelto: montos como `string` en el contrato v1 (PR #19, mergeado) y CORS para `:5173` en T-02 (PR #20, mergeado); issue #18 cerrado |
 
 ## Claude
+
+### 2026-12-02 · claude/t30-contrato-bonos-escalonados · bonos con umbral propio y en dos tramos (T-30, #117)
+
+- **Contratos:** solo descripciones de `BonoPrevisional`, `maximo`, `formula` y `MesMovilidad.bono_previsional`; el esquema no cambia.
+  - Cada tramo i da f_i = máx(0; mín(B_i; U_i + B_i − H)), y el bono es el mayor de los tramos.
+  - Con un tramo, U es el haber mínimo del mes, salvo abril, mayo y agosto 2021 y mayo 2022, cuando el decreto lo fijó en 1,5 o 2 mínimos.
+  - De septiembre 2022 a agosto 2023 hubo dos tramos.
+- **Decisión:** el máximo de los tramos reproduce exacto los decretos de dos tramos: monto pleno, franja de compensación, segundo monto y segunda franja. Ejemplo con el Decreto 532/2022: $ 7.000 hasta $ 43.352,59, compensación hasta $ 50.352,59, $ 4.000 hasta $ 86.705,18 y compensación hasta $ 90.705,18.
+- **Normas leídas:** Decretos 218/2021, 481/2021, 215/2022, 532/2022, 788/2022, 105/2023 y 282/2023, en el Boletín Oficial.
+- **Pendiente para la otra parte:** revisar el texto. El frontend muestra `formula` como texto y no cambia nada.
 
 ### 2026-12-02 · claude/t29-bonos-anteriores-2024 · bonos anteriores a marzo 2024 (T-29, #115)
 

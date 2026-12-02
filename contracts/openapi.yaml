@@ -490,9 +490,15 @@ components:
       additionalProperties: false
       required: [monto, maximo, formula, norma, fuente_url]
       description: |
-        Bono extraordinario previsional del mes, que fija un decreto por mes. Bono = máx(0; mín(B; H_min + B − H)),
-        con B el máximo del decreto (art. 1), H_min el haber mínimo del mes y H el haber con el suplemento del
-        art. 125 bis: completo hasta el mínimo (art. 3) y, por encima, hasta mínimo + B (art. 4).
+        Bono extraordinario previsional del mes, que fija un decreto por mes (antes de julio 2024 se llamó subsidio
+        extraordinario, refuerzo de ingreso previsional o ayuda económica previsional). Cada tramo i del decreto da
+        f_i = máx(0; mín(B_i; U_i + B_i − H)), y el bono es el mayor de los tramos. H es el haber con el suplemento
+        del art. 125 bis.
+        - Un tramo, lo habitual: B es el máximo del decreto (art. 1) y U el haber mínimo del mes. El bono es completo
+          hasta el mínimo y, por encima, llega hasta mínimo + B. En abril, mayo y agosto 2021 y en mayo 2022, el
+          decreto fijó U en 1,5 o 2 haberes mínimos.
+        - Dos tramos, de septiembre 2022 a agosto 2023: el primero hasta el haber mínimo y el segundo, con un monto
+          menor, hasta dos haberes mínimos, cada uno con su franja de compensación.
         No integra el haber, no es remunerativo y no se computa para ningún otro concepto (art. 7): no entra en
         la movilidad, el aguinaldo ni la liquidación de sentencias. El decreto mira la suma de todas las
         prestaciones del titular; la API ve solo la que calcula.
@@ -502,10 +508,12 @@ components:
           description: Lo que corresponde con este haber.
         maximo:
           $ref: '#/components/schemas/Monto'
-          description: B, el monto máximo del decreto.
+          description: B, el monto máximo del decreto (el del primer tramo).
         formula:
           type: string
-          description: Cuenta con los montos, por ejemplo "máx(0; mín($ 70.000,00; $ 444.158,46 + $ 70.000,00 − $ 1.253.182,22)) = $ 0,00".
+          description: |
+            Cuenta con los montos, por ejemplo "máx(0; mín($ 70.000,00; $ 444.158,46 + $ 70.000,00 − $ 1.253.182,22)) = $ 0,00".
+            Con dos tramos, un mín(...) por tramo dentro del máx.
         norma:
           type: string
         fuente_url:
@@ -1361,8 +1369,8 @@ components:
         bono_previsional:
           $ref: '#/components/schemas/Monto'
           description: |
-            Bono del mes, máx(0; mín(B; H_min + B − H)), con H el haber más el suplemento. Solo en los meses con
-            decreto de bono cargado. No integra el haber ni se arrastra.
+            Bono del mes según los tramos del decreto (ver `BonoPrevisional`), con H el haber más el suplemento. Solo
+            en los meses con decreto de bono cargado. No integra el haber ni se arrastra.
 
     MovilidadResultado:
       type: object
