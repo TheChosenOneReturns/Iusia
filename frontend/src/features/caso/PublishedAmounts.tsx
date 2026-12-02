@@ -18,6 +18,12 @@ const amountRows = [
   ['base_imponible_maxima', 'Base imponible máxima', 'normal'],
 ] as const satisfies ReadonlyArray<readonly [keyof Amounts, string, 'normal' | 'medium' | 'semibold']>
 
+/** Montos que llegan con su propia norma: no integran el haber y se muestran aparte. */
+const normedRows = [
+  ['bono_previsional', 'Bono previsional (máximo del mes)'],
+  ['smvm', 'Salario mínimo, vital y móvil'],
+] as const satisfies ReadonlyArray<readonly [keyof Amounts, string]>
+
 export function PublishedAmounts() {
   const { data, error, isFetching, isPending, refetch } = useQuery({
     queryKey: ['montos-publicados', apiEnv.baseUrl],
@@ -89,6 +95,28 @@ export function PublishedAmounts() {
                     </td>
                   </tr>
                 ))}
+                {normedRows.map(([key, label]) => {
+                  const item = data[key]
+                  if (!item) return null
+                  return (
+                    <tr key={key}>
+                      <th scope="row" className="text-start font-medium text-slate-800 whitespace-normal">
+                        {label}
+                        <span className="block text-xs font-normal text-slate-600">
+                          {item.fuente_url.startsWith('https://') ? (
+                            <a className="inline-flex items-center gap-1 underline" href={item.fuente_url}>
+                              {item.norma}
+                              <ExternalLink aria-hidden="true" size={11} className="shrink-0" />
+                            </a>
+                          ) : item.norma}
+                        </span>
+                      </th>
+                      <td className="text-end whitespace-nowrap align-top">
+                        <MoneyDisplay amount={item.monto} weight="normal" />
+                      </td>
+                    </tr>
+                  )
+                })}
                 <tr>
                   <th scope="row" className="text-start font-medium text-slate-800">Movilidad</th>
                   <td className="text-end font-semibold tabular-amount text-teal-900 whitespace-nowrap">

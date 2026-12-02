@@ -882,7 +882,7 @@ body {
   background: var(--surface-paper);
   box-shadow: var(--panel-shadow);
   color: var(--color-slate-800);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .app-content {
@@ -1339,6 +1339,30 @@ body {
   inset-inline-start: 0;
   z-index: 3;
   box-shadow: inset -1px 0 0 var(--color-slate-300);
+}
+
+/* Cobro del mes de alta: fórmula y norma debajo de cada concepto (F11). */
+.monthly-payment tbody th[scope="row"] {
+  position: static;
+  white-space: normal;
+}
+
+.monthly-payment-detail {
+  display: grid;
+  justify-items: start;
+  gap: 0.375rem;
+  margin-block-start: 0.375rem;
+  max-inline-size: 64ch;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--color-slate-600);
+}
+
+.monthly-payment-formula {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-slate-800);
+  overflow-wrap: break-word;
 }
 
 /* ── Progressive Traceability Accordion (Layer 3 · 300s) ────────── */

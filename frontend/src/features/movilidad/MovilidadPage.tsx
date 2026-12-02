@@ -16,7 +16,13 @@ import { useLocation } from 'react-router'
 import { formatPeriodo, formatPesos } from '../../lib/format'
 
 type ContractError = components['schemas']['Error']
-type Draft = { haber: string; periodo_base: string; periodo_hasta: string; tramos_sentencia: CourtIntervalRow[] }
+type Draft = {
+  haber: string
+  periodo_base: string
+  periodo_hasta: string
+  tramos_sentencia: CourtIntervalRow[]
+  treinta_anios_efectivos: boolean
+}
 
 function CalculationError({ label, error }: { label: string; error: ContractError }) {
   return (
@@ -35,12 +41,13 @@ function CalculationError({ label, error }: { label: string; error: ContractErro
 
 export function MovilidadPage() {
   const { state } = useLocation()
-  const handoff = state as { haber?: string; periodo_base?: string } | null
+  const handoff = state as { haber?: string; periodo_base?: string; treinta_anios_efectivos?: boolean } | null
   const [draft, setDraft] = useState<Draft>({
     haber: handoff?.haber ?? '',
     periodo_base: handoff?.periodo_base ?? '',
     periodo_hasta: '',
     tramos_sentencia: [],
+    treinta_anios_efectivos: handoff?.treinta_anios_efectivos ?? false,
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const validation = useRef<HTMLDivElement>(null)
@@ -91,7 +98,8 @@ export function MovilidadPage() {
         {handoff?.haber && handoff.periodo_base && (
           <p className="handoff-note m-0">
             Cargamos el haber inicial de <strong className="tabular-amount">{formatPesos(handoff.haber)}</strong> con alta en{' '}
-            <strong className="tabular-amount">{formatPeriodo(handoff.periodo_base)}</strong>. Elegí hasta qué período proyectarlo.
+            <strong className="tabular-amount">{formatPeriodo(handoff.periodo_base)}</strong>
+            {handoff.treinta_anios_efectivos && ', con 30 años de aportes efectivos'}. Elegí hasta qué período proyectarlo.
           </p>
         )}
         {Object.keys(errors).length > 0 && (
@@ -106,6 +114,19 @@ export function MovilidadPage() {
           <CaseInput id="movilidad-hasta" label="Período final" type="month" required value={draft.periodo_hasta}
             error={errors.periodo_hasta} onChange={(periodo_hasta) => edit({ periodo_hasta })} />
         </fieldset>
+
+        <label className="flex min-h-11 items-start gap-3 text-sm">
+          <input type="checkbox" checked={draft.treinta_anios_efectivos} disabled={calculation.isPending}
+            aria-describedby="movilidad-efectivos-ayuda"
+            className="mt-0.5 size-5 shrink-0 accent-teal-900"
+            onChange={(event) => edit({ treinta_anios_efectivos: event.target.checked })} />
+          <span className="grid gap-0.5">
+            <span className="font-medium text-slate-900">Acredita 30 años o más de aportes efectivos</span>
+            <span id="movilidad-efectivos-ayuda" className="text-xs text-slate-600">
+              Sin servicios por moratoria. Informa cada mes el suplemento hasta el 82 % del SMVM (Ley 24.241 art. 125 bis).
+            </span>
+          </span>
+        </label>
 
         <CourtIntervals intervals={draft.tramos_sentencia} errors={errors} disabled={calculation.isPending}
           description="Si tenés una sentencia, agregá los períodos y fórmulas que indica para compararlos con el criterio legal."

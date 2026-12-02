@@ -14,6 +14,7 @@ export const movementSchema = z.object({
   periodo_base: contractMonth,
   periodo_hasta: contractMonth,
   tramos_sentencia: z.array(courtIntervalSchema),
+  treinta_anios_efectivos: z.boolean(),
 }).refine(({ periodo_base, periodo_hasta }) => periodo_base <= periodo_hasta, {
   path: ['periodo_hasta'],
   message: 'El período final debe ser igual o posterior al período base.',

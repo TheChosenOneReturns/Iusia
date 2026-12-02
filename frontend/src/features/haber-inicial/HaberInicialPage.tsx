@@ -17,16 +17,17 @@ import type { components } from '../../api/schema'
 import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
-import { formatPeriodo } from '../../lib/format'
+import { formatPeriodo, formatPesos } from '../../lib/format'
 import { criteria } from '../caso/caseDraft'
 import { differentialDetails, differentialLabels } from '../caso/differentialRegime'
 import { regimeAmounts, regimeLabels } from '../caso/specialRegime'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { initialReport } from '../exportacion/reportData'
-import { comparisonAmounts, type InitialCalculation } from './initialCalculation'
+import { comparisonAmounts, hasMonthlyPayment, type InitialCalculation } from './initialCalculation'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { StateIllustration } from '../../components/ui/StateIllustration'
 import { ShellLink } from '../../components/layout/ShellLink'
+import { MonthlyPayment } from './MonthlyPayment'
 
 type HaberInicialResultado = components['schemas']['HaberInicialResultado']
 
@@ -177,6 +178,7 @@ export function HaberInicialPage({ calculation }: { calculation?: InitialCalcula
   const anchorItems = result
     ? [
         { id: 'haber-veredicto', label: 'Veredicto y componentes' },
+        ...(hasMonthlyPayment(result) ? [{ id: 'cobro-mensual-section', label: 'Cobro del mes' }] : []),
         ...(result.regimen_especial ? [{ id: 'haber-regime-sec', label: 'Régimen especial' }] : []),
         ...(result.regimen_diferencial ? [{ id: 'haber-differential-sec', label: 'Régimen diferencial' }] : []),
         ...(criterion && comparison?.result ? [{ id: 'comparacion-section', label: 'Comparativa' }] : []),
@@ -258,8 +260,14 @@ export function HaberInicialPage({ calculation }: { calculation?: InitialCalcula
                 {' · '}Datos de <time dateTime={result.version_datos} className="tabular-amount">{formatPeriodo(result.version_datos)}</time>
                 {' · '}Años computados <span className="font-semibold tabular-amount">{result.anios_computados.total}</span>
               </p>
+              {result.total_mensual && (
+                <p className="verdict-total m-0 text-sm text-white/85">
+                  Cobro del mes de alta, con suplemento y bono:{' '}
+                  <a href="#cobro-mensual-section" className="font-semibold tabular-amount whitespace-nowrap text-white">{formatPesos(result.total_mensual)}</a>
+                </p>
+              )}
               <div className="verdict-next no-print">
-                <ShellLink to="/movilidad" state={{ haber: result.haber_inicial, periodo_base: result.periodo_alta }} className="verdict-next-link">
+                <ShellLink to="/movilidad" state={{ haber: result.haber_inicial, periodo_base: result.periodo_alta, treinta_anios_efectivos: result.suplemento_smvm?.aplica ?? false }} className="verdict-next-link">
                   Proyectar con movilidad <ArrowRight aria-hidden="true" size={15} />
                 </ShellLink>
                 <span className="text-xs text-white/75">Siguiente paso: actualizar este haber hasta hoy o hasta la fecha de una sentencia.</span>
@@ -272,6 +280,8 @@ export function HaberInicialPage({ calculation }: { calculation?: InitialCalcula
           </section>
 
           <SectionAnchorNav items={anchorItems} />
+
+          <MonthlyPayment result={result} />
 
           {result.regimen_especial && (
             <section

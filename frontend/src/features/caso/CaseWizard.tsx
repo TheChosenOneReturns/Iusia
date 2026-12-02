@@ -150,6 +150,7 @@ function CaseReview({ request }: { request: CaseRequest }) {
           {request.servicios.map((service, index) => (
             <li key={index}>
               {formatIsoDate(service.desde)} al {formatIsoDate(service.hasta)} · {serviceTypes[service.tipo]} · {service.con_aportes ? 'Con aportes' : 'Sin aportes'}
+              {service.moratoria && ' · Por moratoria'}
               {service.regimen_diferencial && ' · ' + differentialLabels[service.regimen_diferencial]}
             </li>
           ))}
@@ -469,7 +470,7 @@ export function CaseWizard({
       {step === 1 && (
         <>
           <CsvInput id="csv-servicios" label="Importar servicios desde CSV"
-            columns="Columnas desde, hasta, tipo y con_aportes. Marcá los aportes con sí o no. La columna regimen_diferencial es opcional."
+            columns="Columnas desde, hasta, tipo y con_aportes. Marcá los aportes con sí o no. Las columnas regimen_diferencial y moratoria (sí o no) son opcionales."
             onBusy={setBusy} onImport={(text) => addRows(importServiceRows(text), setServices)} />
           {services.map((service, index) => (
             <fieldset key={service.id} className={rowBox}>
@@ -490,6 +491,12 @@ export function CaseWizard({
                     className="size-5 accent-teal-900"
                     onChange={(event) => changeService(index, { con_aportes: event.target.checked })} />
                   Con aportes
+                </label>
+                <label className="flex min-h-12 items-center gap-2 self-end">
+                  <input name={'moratoria-' + service.id} type="checkbox" checked={service.moratoria ?? false}
+                    className="size-5 accent-teal-900"
+                    onChange={(event) => changeService(index, { moratoria: event.target.checked || undefined })} />
+                  Por moratoria
                 </label>
               </div>
               <button type="button" className={secondaryButton + ' justify-self-start'}
