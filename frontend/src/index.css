@@ -4449,16 +4449,14 @@ a.case-thread-link:hover {
   color: var(--text-muted);
 }
 
-.acceso-requisitos li::before {
-  content: "○ ";
+.acceso-requisitos li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
 }
 
 .acceso-requisitos li[data-ok] {
   color: var(--tone-positive-text);
-}
-
-.acceso-requisitos li[data-ok]::before {
-  content: "● ";
 }
 
 @media (width < 48rem) {
@@ -4772,4 +4770,197 @@ a.case-thread-link:hover {
    (sin eso, el hilo del caso pasaba a dos líneas al aparecer la barra: CLS). */
 html {
   scrollbar-gutter: stable;
+}
+
+/* ── Elenco de Iusia (DESIGN.md §10.6) ─────────────────────────────────
+   Personajes propios para los momentos y estados. El estado final se ve siempre; el movimiento, solo si se
+   permite. Los loops se pausan fuera de pantalla ([data-quieto]). Nunca junto a tablas ni montos. */
+
+.personaje,
+.elenco {
+  flex: none;
+  overflow: visible;
+  color: var(--text-primary);
+}
+
+.personaje .brazo,
+.personaje .cabeza,
+.personaje .ojos,
+.personaje .torso,
+.personaje .calculadora {
+  transform-box: fill-box;
+}
+
+.personaje .brazo {
+  transform-origin: 50% 4%;
+}
+
+/* Zapatos: casi negros de día, un gris verdoso de noche para que no se pierdan contra el fondo. */
+.personaje .zapato {
+  fill: light-dark(#1b2620, #4a5a52);
+}
+
+.personaje .cabeza {
+  transform-origin: 50% 100%;
+}
+
+.personaje .ojos {
+  transform-origin: 50% 50%;
+}
+
+/* Ánimos (estado final, sin animación): festejar levanta los brazos; pensar inclina la cabeza. */
+.personaje[data-animo="festejando"] .brazo-izq {
+  rotate: 140deg;
+}
+
+.personaje[data-animo="festejando"] .brazo-der {
+  rotate: -140deg;
+}
+
+.personaje[data-animo="pensando"] .cabeza {
+  rotate: -6deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .personaje .brazo,
+  .personaje .cabeza {
+    transition: rotate 320ms var(--ease-out);
+  }
+
+  /* Parpadeo: cada personaje a su ritmo. */
+  .personaje .ojos {
+    animation: elenco-parpadeo 5.2s infinite;
+  }
+
+  .personaje[data-quien="bruno"] .ojos { animation-delay: 1.3s; }
+  .personaje[data-quien="elsa"] .ojos { animation-delay: 2.1s; }
+  .personaje[data-quien="ramiro"] .ojos { animation-delay: 0.7s; }
+  .personaje[data-quien="folio"] .ojos { animation-delay: 3s; }
+
+  /* Respiración: el torso sube un poco; los pies quedan en el piso. */
+  .personaje .torso {
+    animation: elenco-respira 3.6s var(--ease-in-out) infinite alternate;
+  }
+
+  /* Festejo: un rebote suave, una vez (el único lugar donde se permite pasar de largo, §9.2). */
+  .personaje[data-animo="festejando"] .torso {
+    animation:
+      elenco-festeja 640ms cubic-bezier(0.34, 1.45, 0.64, 1) both,
+      elenco-respira 3.6s var(--ease-in-out) 640ms infinite alternate;
+  }
+
+  .personaje[data-gesto="saluda"] .brazo-der {
+    animation: elenco-saluda 1.4s var(--ease-in-out) 3 both;
+  }
+
+  .personaje[data-gesto="calcula"] .calculadora {
+    animation: elenco-calcula 0.9s var(--ease-in-out) infinite;
+  }
+
+  /* El grupo entra de a uno, una sola vez. */
+  .elenco .personaje {
+    animation: elenco-entra 520ms var(--ease-out) calc(var(--orden, 0) * 70ms) both;
+  }
+
+  /* Doble atributo: le gana a los atajos `animation` de los ánimos y gestos, que reponen el `running`. */
+  :is(.personaje, .elenco)[data-quieto][data-quieto] *,
+  .elenco[data-quieto][data-quieto] .personaje {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes elenco-parpadeo {
+  0%, 94%, 100% { scale: 1 1; }
+  97% { scale: 1 0.1; }
+}
+
+@keyframes elenco-respira {
+  to { translate: 0 -1.5px; }
+}
+
+@keyframes elenco-festeja {
+  0% { translate: 0 0; }
+  40% { translate: 0 -10px; }
+  100% { translate: 0 0; }
+}
+
+@keyframes elenco-saluda {
+  0%, 100% { rotate: -150deg; }
+  50% { rotate: -115deg; }
+}
+
+@keyframes elenco-calcula {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 1.5px; }
+}
+
+@keyframes elenco-entra {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+@media (forced-colors: active) {
+  .personaje,
+  .elenco {
+    display: none;
+  }
+}
+
+/* El dibujo de línea solo se ve con colores forzados, cuando el elenco se oculta. */
+.state-art-linea {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  .state-art-linea {
+    display: block;
+  }
+}
+
+/* Portada de Inicio: el elenco a la derecha del título (desde tablet). */
+.inicio-hero {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+}
+
+.inicio-hero-texto {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.inicio-elenco {
+  display: none;
+}
+
+@media (width >= 48rem) {
+  .inicio-hero {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block-end: clamp(1.25rem, 3vw, 1.75rem);
+  }
+
+  .inicio-elenco {
+    display: block;
+    margin-block-end: -0.5rem;
+  }
+}
+
+/* Acceso: el elenco debajo del lema, en la tinta. */
+.acceso-elenco {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+@media (width < 48rem) {
+  .acceso-elenco {
+    display: none;
+  }
+}
+
+/* Folio festeja junto al siguiente paso del veredicto. */
+.verdict-folio {
+  position: relative;
+  z-index: 1;
+  margin-block: -1.25rem -1.5rem;
 }

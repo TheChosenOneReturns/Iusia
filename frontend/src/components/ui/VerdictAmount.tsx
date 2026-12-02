@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react'
 import { MoneyDisplay } from './TraceabilityPrimitives'
 import { AnimatedAsset } from '../motion/AnimatedAsset'
 
-/** Resultados que ya se presentaron: volver a la pantalla no repite la animación. */
-const presented = new WeakSet<object>()
+import { presented } from '../../lib/presented'
 
 /**
  * Cifra protagonista del veredicto (DESIGN.md §9.3, «la tinta se asienta»).

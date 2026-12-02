@@ -26,6 +26,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-02 · humano/frontend-v4-elenco · el elenco de Iusia (pedido por el humano)
+
+- **Decisión (humano):** un estilo ilustrado, plano y simpático, con personajes propios, **solo en los momentos y estados**; tablas, montos y trazabilidad siguen sobrios. Celebraciones simpáticas pero sobrias, sin confeti ni sonidos.
+- **Decisión:** el elenco va en `components/elenco/Elenco.tsx`, en SVG por código con la paleta de Iusia. Son Inés (abogada), Bruno (perito), Elsa (jubilada), Ramiro (cliente) y Folio (el expediente), con cinco ánimos y los gestos `saluda` y `calcula`. Galería en `/dev/elenco`, solo en desarrollo.
+- **Decisión:** `StateIllustration` conserva su API y ahora dibuja al personaje de cada estado. El dibujo de línea queda para colores forzados.
+  - El grupo va en la portada de Inicio y en el acceso.
+  - Folio festeja el haber calculado solo con un cálculo nuevo (`lib/presented.ts`, compartido con `VerdictAmount`).
+- **Decisión (DESIGN.md §10.6, §9.2 y §17):** el elenco puede rebotar suave al festejar; datos y controles, nunca. Los loops se pausan fuera de pantalla; la regla de pausa lleva doble atributo porque el atajo `animation` reponía el `running`.
+- **Otros cambios:** los requisitos de contraseña usan íconos de lucide en lugar de caracteres.
+- **Pendiente para la otra parte (antigravity):** usar `StateIllustration` o `Personaje` para estados nuevos, nunca al lado de datos.
+
 ### 2026-12-02 · humano/frontend-v4-pulido · V4.5 del rediseño: pulido y auditoría (pedido por el humano)
 
 - **Auditoría:**

@@ -449,7 +449,7 @@ Búsqueda por nombre y filtro por trámite, estado y responsable. **Archivar en 
 | `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Movimientos de ida y vuelta, indicadores |
 | `--ease-exit` | `cubic-bezier(0.4, 0, 1, 1)` | Salidas: siempre un 30 % más rápidas que la entrada |
 
-Sin rebotes ni curvas elásticas. Solo se animan `transform`, `opacity`, `clip-path`, `background-color`, `border-color` y `stroke-dashoffset`; la altura, solo con `interpolate-size` o `grid-template-rows`.
+Sin rebotes ni curvas elásticas, con una sola excepción: el festejo del elenco (§10.6) puede pasar de largo, `cubic-bezier(0.34, 1.45, 0.64, 1)`, una vez. Solo se animan `transform`, `opacity`, `clip-path`, `background-color`, `border-color` y `stroke-dashoffset`; la altura, solo con `interpolate-size` o `grid-template-rows`.
 
 ### 9.3 Catálogo
 
@@ -564,7 +564,7 @@ El guilloché (los trazos entrelazados de los billetes, títulos y documentos of
 
 ### 10.3 Ilustraciones de estado
 
-Ilustraciones de línea (trazo de 1,5 px, verde bosque e índigo sobre papel, sin personas ni caras), en SVG en línea para que hereden el tema:
+Desde la v4.6 cada estado tiene **su personaje del elenco** (§10.6). El dibujo de línea anterior (trazo de 1,5 px, sin personas) queda como respaldo con colores forzados, donde el elenco se oculta:
 
 | Asset | Dónde | Animación |
 | --- | --- | --- |
@@ -576,6 +576,51 @@ Ilustraciones de línea (trazo de 1,5 px, verde bosque e índigo sobre papel, si
 | `exportado` | Confirmación de exportación | Trazo de check sobre el documento |
 
 Se hacen en **SVG con CSS**, sin dependencias nuevas. Las que ganen interacción pasan por `AnimatedAsset` y pueden tener su `.riv` (§10.5). **No se usa Lottie.**
+
+### 10.6 El elenco de Iusia (v4.6)
+
+Personajes propios, planos y geométricos, con caras y colores vivos de la paleta de Iusia. **No copian a ninguna marca** (ni personajes, ni mascota, ni colores de otra app). Dan calidez a los momentos y estados; nunca acompañan tablas, montos ni trazabilidad, que siguen sobrios.
+
+| Personaje | Quién es | Rasgos |
+| --- | --- | --- |
+| **Inés** | Abogada previsionalista | Rodete oscuro, saco verde bosque, carpeta |
+| **Bruno** | Perito contable | Barba, anteojos, pulóver índigo, calculadora |
+| **Elsa** | Jubilada | Pelo blanco, saquito ámbar, pollera índigo |
+| **Ramiro** | Cliente | Joven, remera salvia |
+| **Folio** | La mascota: el expediente | Carpeta con hojas, cara al frente, piernas cortas |
+
+- **Ánimos** (los cinco comparten el mismo rostro): `neutral`, `feliz`, `pensando` (mira arriba e inclina la cabeza), `festejando` (ojos contentos y brazos arriba) y `preocupado` (cejas en ángulo).
+- **Gestos con loop:** `saluda` (Folio, 3 veces) y `calcula` (Bruno, mientras espera).
+- **Movimiento:**
+  - parpadeo y respiración suaves;
+  - festejo con un rebote suave, una sola vez;
+  - la cabeza inclinada al pensar;
+  - el grupo entra de a uno.
+
+  Los loops se pausan fuera de pantalla y con la pestaña oculta. Con movimiento reducido no hay animaciones: queda el ánimo como pose fija. Con colores forzados el elenco se oculta.
+- **Dónde va:**
+
+  | Lugar | Personaje |
+  | --- | --- |
+  | Portada de Inicio y acceso | El grupo |
+  | Primer uso | Folio saluda |
+  | Esperas | Bruno calcula |
+  | Sin coincidencias | Bruno piensa |
+  | Faltan datos oficiales | Elsa preocupada |
+  | Sin conexión | Folio preocupado |
+  | Haber calculado | Folio festeja junto al siguiente paso, solo con un cálculo nuevo |
+  | Entrega (momento G) | Inés festeja |
+
+  **No va** en tablas, filas, veredictos numéricos ni formularios.
+- **Código:** `src/components/elenco/Elenco.tsx` (`Personaje` y `Elenco`). La galería de todos los ánimos está en `/dev/elenco`, que solo existe en desarrollo.
+- **Rive (preparado):** `elenco.riv`, con un artboard por personaje (`Ines`, `Bruno`, `Elsa`, `Ramiro`, `Folio`, 120 × 172) y la máquina `Animo`.
+  - Entradas:
+    - `animo`, número de 0 a 4, en el orden de los ánimos;
+    - `festejar`, disparador;
+    - `saluda` y `calcula`, booleanos;
+    - `reducido`, booleano;
+    - `tema`, booleano.
+  - Reglas: cada estado emite `settled`; las poses finales coinciden con el SVG, y se comparan con una captura.
 
 ### 10.4 Fotografía
 
@@ -869,7 +914,8 @@ Cada etapa se entrega con capturas en `xs` y `lg`, en claro y oscuro, y con movi
 - Modales como primera opción.
 - Secuencias de carga coreografiadas que hacen esperar.
 - Animar `width`, `height`, `top` o `left` en tablas.
-- Rebotes y sacudidas.
+- Rebotes y sacudidas en datos, tablas o controles (el elenco puede festejar con un rebote suave, §10.6). Sacudidas, nunca.
+- El elenco junto a tablas, montos o trazabilidad, y confeti o sonidos de juego.
 - Desplazamiento horizontal de la página.
 - Placeholders como única etiqueta.
 - Quitar el foco visible.
