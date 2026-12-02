@@ -1,5 +1,6 @@
 import { flushSync } from 'react-dom'
 import { allNavItems } from '../components/layout/navigation'
+import { preloadRoute } from '../routes'
 
 /**
  * Navegación con View Transition (DESIGN.md §9.3).
@@ -25,8 +26,12 @@ export function navigateWithTransition(navigate: (to: string) => void, from: str
     return
   }
 
-  const transition = document.startViewTransition(() => flushSync(update))
-  transition.finished.finally(() => {
-    delete root.dataset.navDirection
+  // El chunk de la pantalla se carga antes de la transición: si no, la captura
+  // nueva mostraría el estado de carga en vez de la pantalla.
+  void preloadRoute(to).then(() => {
+    const transition = document.startViewTransition(() => flushSync(update))
+    transition.finished.finally(() => {
+      delete root.dataset.navDirection
+    })
   })
 }

@@ -391,7 +391,7 @@ Con movimiento reducido: todo aparece con un fundido de 160 ms.
 - **Entre pantallas («el expediente cambia de hoja»):** View Transitions API, iniciada por la propia app (`navigateWithTransition`), porque React Router 7 ignora `viewTransition` con `BrowserRouter`. La hoja vieja se aleja 2,5 rem desenfocándose (260 ms) y la nueva entra 3 rem desde el lado hacia el que se avanza en el menú, con desenfoque y recorte (560 ms). El deslizador del ítem activo viaja de una opción a la otra en el rail y en la barra inferior. Con movimiento reducido, solo fundido. Sin soporte del navegador, el cambio es instantáneo. **No** se le da `view-transition-name` al título: en Chromium frenaba la transición entera.
 - **Indicador del rail y del control segmentado:** una pastilla que se desliza entre opciones (220 ms, `--ease-in-out`).
 - **Pasos del wizard:** el paso nuevo entra desde el lado de la dirección (avanzar → derecha, volver → izquierda), 12 px y fundido. Los pasos completos cambian de color con transición.
-- **Hoja inferior y panel lateral:** entran deslizando (320 ms) con `@starting-style`, con fondo atenuado en fundido, y se cierran sin animación. Arrastrar para cerrar queda para cuando se sume `motion`.
+- **Hoja inferior, panel lateral y paleta:** entran deslizando (320 ms) con `@starting-style` y fondo atenuado en fundido. Salen en 220 ms con la curva de salida: el diálogo se marca `data-closing`, corre la transición y recién después se desmonta (`useDialogExit`). Con movimiento reducido cierran al instante. Arrastrar para cerrar queda para cuando se sume `motion`.
 
 **Tablas:**
 
@@ -423,6 +423,7 @@ View Transition con un círculo que crece desde el botón del tema (`clip-path: 
 - 60 fps en una laptop media y en un móvil de gama media con la tabla de liquidación (300 filas).
 - Nunca más de una animación costosa a la vez (blur, clip-path grande o canvas).
 - Los loops se pausan fuera de la pantalla (`IntersectionObserver`) o con la pestaña oculta (`visibilitychange`).
+- Cada pantalla, salvo Inicio, va en su propio chunk. Se precargan todas cuando el navegador queda libre y, además, la de destino antes de cada transición, así la captura nueva nunca muestra la espera.
 - `will-change` solo durante la animación. INP < 200 ms y CLS < 0,1: las animaciones no desplazan contenido ya pintado.
 
 ---
@@ -480,6 +481,7 @@ Todo componente interactivo implementa: reposo, hover, foco visible, presionado,
 | **Control segmentado** | Filtros de vista y densidad, con indicador deslizante |
 | **Pill de estado** (`StatusPill`) | Ícono más texto, en los seis tonos semánticos |
 | **NormBadge** | Norma compacta y enlace a la fuente oficial |
+| **Resumen de errores** | Al validar recibe el foco y lista los campos con problema por su nombre; cada uno es un enlace que lleva al campo. El mensaje queda junto al campo, sin repetirse. En móvil, `scroll-padding` evita que lo tapen las barras fijas |
 | **Diálogo** | `<dialog>` nativo. Solo para confirmar acciones destructivas o reingresar la sesión. **No es la primera opción**: primero, inline o progresivo |
 | **Hoja inferior** (`xs`) | Detalle de fila y menú «Más». Con asa visual y cierre con Esc, con la X o tocando afuera |
 | **Panel lateral** (`sm`) | Navegación |

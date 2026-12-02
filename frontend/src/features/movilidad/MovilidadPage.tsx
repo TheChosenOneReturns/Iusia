@@ -11,6 +11,7 @@ import { compareMovement, movementSchema } from './movementDraft'
 import { CalculatingState } from '../../components/ui/StateIllustration'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
 import { isNoData } from '../../lib/apiErrors'
+import { ErrorSummary } from '../../components/ui/ErrorSummary'
 
 type ContractError = components['schemas']['Error']
 type Draft = { haber: string; periodo_base: string; periodo_hasta: string; tramos_sentencia: CourtIntervalRow[] }
@@ -33,7 +34,7 @@ function CalculationError({ label, error }: { label: string; error: ContractErro
 export function MovilidadPage() {
   const [draft, setDraft] = useState<Draft>({ haber: '', periodo_base: '', periodo_hasta: '', tramos_sentencia: [] })
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const validation = useRef<HTMLParagraphElement>(null)
+  const validation = useRef<HTMLDivElement>(null)
   const calculation = useMutation({ mutationFn: compareMovement, gcTime: 0 })
   const legalError = calculation.data?.legal.error
   const courtError = calculation.data?.judicial?.error
@@ -79,9 +80,7 @@ export function MovilidadPage() {
       >
         <h2 id="movilidad-parametros" className="surface-heading m-0">Haber y período de análisis</h2>
         {Object.keys(errors).length > 0 && (
-          <p ref={validation} tabIndex={-1} className="callout-banner is-danger m-0 font-semibold">
-            Revisá los campos marcados antes de calcular.
-          </p>
+          <ErrorSummary ref={validation} errors={errors} title={'Revisá estos campos antes de calcular'} />
         )}
         <fieldset disabled={calculation.isPending} className="grid min-w-0 gap-4 sm:grid-cols-3">
           <CaseInput id="movilidad-haber" label="Haber de partida" inputMode="decimal" required value={draft.haber}

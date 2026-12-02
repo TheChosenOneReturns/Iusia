@@ -1,0 +1,33 @@
+import { lazy } from 'react'
+
+/**
+ * Pantallas en chunks propios (Inicio va en el paquete principal). Cada
+ * cargador es una promesa que el navegador guarda: precargar dos veces no
+ * baja nada de nuevo.
+ */
+const loaders = {
+  '/caso': () => import('./features/caso/CasoPage'),
+  '/haber-inicial': () => import('./features/haber-inicial/HaberInicialPage'),
+  '/retiro-invalidez': () => import('./features/prestaciones/RetiroPage'),
+  '/pension': () => import('./features/prestaciones/PensionPage'),
+  '/movilidad': () => import('./features/movilidad/MovilidadPage'),
+  '/liquidacion': () => import('./features/liquidacion/LiquidacionPage'),
+} as const
+
+export const CasoPage = lazy(() => loaders['/caso']().then((m) => ({ default: m.CasoPage })))
+export const HaberInicialPage = lazy(() => loaders['/haber-inicial']().then((m) => ({ default: m.HaberInicialPage })))
+export const RetiroPage = lazy(() => loaders['/retiro-invalidez']().then((m) => ({ default: m.RetiroPage })))
+export const PensionPage = lazy(() => loaders['/pension']().then((m) => ({ default: m.PensionPage })))
+export const MovilidadPage = lazy(() => loaders['/movilidad']().then((m) => ({ default: m.MovilidadPage })))
+export const LiquidacionPage = lazy(() => loaders['/liquidacion']().then((m) => ({ default: m.LiquidacionPage })))
+
+/** Carga el chunk de una ruta antes de navegar, para que la transición no muestre la espera. */
+export function preloadRoute(path: string) {
+  const loader = loaders[path as keyof typeof loaders]
+  return loader ? loader().then(() => undefined, () => undefined) : Promise.resolve()
+}
+
+/** Precarga todas las pantallas cuando el navegador queda libre. */
+export function preloadAllRoutes() {
+  Object.values(loaders).forEach((loader) => void loader().catch(() => undefined))
+}

@@ -8,6 +8,7 @@ import { IncomeBaseFields } from './IncomeBaseFields'
 import { emptyIncomeBase } from './incomeBase'
 import { beneficiaryLabels, emptyBeneficiary, pensionDraftSchema, situationLabels, type BeneficiaryDraft } from './pensionDraft'
 import { PensionResult } from './PensionResult'
+import { ErrorSummary } from '../../components/ui/ErrorSummary'
 
 type Request = components['schemas']['PensionSolicitud']
 
@@ -20,7 +21,7 @@ export function PensionPage() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const nextId = useRef(1)
-  const validation = useRef<HTMLParagraphElement>(null)
+  const validation = useRef<HTMLDivElement>(null)
   const calculation = useMutation({
     mutationFn: (body: Request) => apiClient.POST('/v1/pension', { body }), gcTime: 0,
   })
@@ -59,9 +60,7 @@ export function PensionPage() {
         onSubmit={submit} aria-labelledby="pension-form">
         <h2 id="pension-form" className="surface-heading m-0">Datos de la pensión</h2>
         {Object.keys(errors).length > 0 && (
-          <p ref={validation} tabIndex={-1} className="callout-banner is-danger m-0 font-semibold">
-            Revisá los campos marcados antes de calcular.
-          </p>
+          <ErrorSummary ref={validation} errors={errors} title={'Revisá estos campos antes de calcular'} />
         )}
         <fieldset disabled={calculation.isPending || busy} className="grid min-w-0 gap-4">
           <legend className="mb-3 text-sm font-bold text-slate-700">Causante y fechas</legend>

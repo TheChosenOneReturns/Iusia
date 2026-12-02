@@ -12,7 +12,7 @@ test('consulta la movilidad y presenta la fuente del mes en una pantalla estrech
   await page.goto('/movilidad')
   const calculate = page.getByRole('button', { name: 'Calcular movilidad' })
   await calculate.click()
-  await expect(page.getByText('Revisá los campos marcados antes de calcular.')).toBeFocused()
+  await expect(page.getByRole('group', { name: /^Revisá estos campos antes de calcular/ })).toBeFocused()
 
   await fillBase(page)
   const waitingForResult = page.waitForResponse((response) =>

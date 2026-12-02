@@ -5,6 +5,7 @@ import { setThemePreference } from '../../lib/theme'
 import { navigateWithTransition } from '../../lib/viewTransition'
 import { allNavItems } from './navigation'
 import { useRestoreFocus } from '../../lib/useRestoreFocus'
+import { useDialogExit } from '../../lib/useDialogExit'
 
 interface Command {
   id: string
@@ -29,6 +30,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   useRestoreFocus()
+  const { closing, requestClose } = useDialogExit(dialog, onClose)
 
   const commands = useMemo<Command[]>(() => [
     ...allNavItems.map((item) => ({
@@ -92,13 +94,13 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
       ref={dialog}
       className="command-palette"
       aria-label="Buscar pantallas y acciones"
-      onClose={onClose}
+      data-closing={closing || undefined}
       onCancel={(event) => {
         event.preventDefault()
-        onClose()
+        requestClose()
       }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose()
+        if (event.target === event.currentTarget) requestClose()
       }}
     >
       <div className="command-palette-body">

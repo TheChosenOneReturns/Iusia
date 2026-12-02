@@ -12,6 +12,7 @@ import { importPayments, liquidationSchema, type LiquidationRequest, type Paymen
 import { CalculatingState } from '../../components/ui/StateIllustration'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
 import { isNoData } from '../../lib/apiErrors'
+import { ErrorSummary } from '../../components/ui/ErrorSummary'
 
 type PaymentRow = PaymentInput & { id: number }
 type Draft = Omit<LiquidationRequest, 'cobrado' | 'tramos_sentencia'> & {
@@ -28,7 +29,7 @@ export function LiquidacionPage() {
   const [draft, setDraft] = useState(initialDraft)
   const [reading, setReading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const validation = useRef<HTMLParagraphElement>(null)
+  const validation = useRef<HTMLDivElement>(null)
   const nextId = useRef(0)
   const calculation = useMutation({
     mutationFn: (body: LiquidationRequest) => apiClient.POST('/v1/liquidacion', { body }),
@@ -87,9 +88,7 @@ export function LiquidacionPage() {
       >
         <h2 id="liquidacion-parametros" className="surface-heading m-0">Datos de la sentencia</h2>
         {Object.keys(errors).length > 0 && (
-          <p ref={validation} tabIndex={-1} className="callout-banner is-danger m-0 font-semibold">
-            {errors.cobrado ?? 'Revisá los campos marcados antes de liquidar.'}
-          </p>
+          <ErrorSummary ref={validation} errors={errors} title={errors.cobrado ?? 'Revisá estos campos antes de liquidar'} />
         )}
         <fieldset disabled={calculation.isPending} className="grid min-w-0 gap-4 sm:grid-cols-2">
           <CaseInput id="liquidacion-alta" label="Período de alta" type="month" required value={draft.periodo_alta}

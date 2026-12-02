@@ -3179,6 +3179,86 @@ body {
   }
 }
 
+/* Salidas de hojas, menú y paleta: más rápidas que la entrada. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.row-sheet, .nav-drawer, .command-palette)[data-closing] {
+    transition-duration: var(--dur-base);
+    transition-timing-function: var(--ease-exit);
+  }
+
+  :is(.row-sheet, .nav-drawer, .command-palette)[data-closing]::backdrop {
+    opacity: 0;
+    transition: opacity var(--dur-base) var(--ease-exit);
+  }
+
+  .row-sheet[data-closing] {
+    translate: 0 100%;
+  }
+
+  .nav-drawer[data-closing] {
+    translate: -100% 0;
+  }
+
+  .command-palette[data-closing] {
+    opacity: 0;
+    scale: 0.98;
+  }
+
+  @media (min-width: 40rem) {
+    .row-sheet[data-closing] {
+      translate: 100% 0;
+    }
+  }
+
+  @media (max-width: 39.99rem) {
+    .nav-drawer[data-closing] {
+      translate: 0 100%;
+    }
+  }
+}
+
+/* Wizard en móvil: acciones siempre a mano y héroe compacto (DESIGN.md §7.3). */
+@media (max-width: 39.99rem) {
+  /* Las barras fijas de abajo no tapan lo que recibe el foco. */
+  html {
+    scroll-padding-block-end: calc(9rem + env(safe-area-inset-bottom));
+  }
+
+  .case-wizard .wizard-actions {
+    position: sticky;
+    z-index: 6;
+    inset-block-end: calc(3.5rem + 1px + env(safe-area-inset-bottom));
+    margin-inline: -1rem;
+    margin-block-end: -1rem;
+    padding: 0.75rem 1rem;
+    border-block-start: 1px solid var(--border-subtle);
+    border-end-start-radius: 0.875rem;
+    border-end-end-radius: 0.875rem;
+    background: var(--surface-topbar-translucent);
+    backdrop-filter: blur(12px);
+  }
+
+  .case-hero {
+    min-block-size: auto;
+    padding: 1.25rem 1.125rem;
+  }
+
+  .case-hero-copy {
+    font-size: 0.875rem;
+  }
+}
+
+/* Resumen de errores: cada campo es un enlace que lleva a él. */
+.error-summary a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.error-summary a:hover {
+  text-decoration-thickness: 2px;
+}
+
 /* Reflow (WCAG 1.4.10): las grillas de una columna no crecen por el ancho
    mínimo de su contenido; lo largo se acomoda o se desplaza adentro. */
 .app-content .grid:not([class*="grid-cols"]) {

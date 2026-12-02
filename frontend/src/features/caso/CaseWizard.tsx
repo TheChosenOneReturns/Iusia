@@ -18,6 +18,7 @@ import { initialRegimeDraft, regimeLabels, regimeSchema, type RegimeDraft } from
 import { CalculatingState } from '../../components/ui/StateIllustration'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
 import { isNoData } from '../../lib/apiErrors'
+import { ErrorSummary } from '../../components/ui/ErrorSummary'
 
 const steps = ['Datos del caso', 'Servicios', 'Remuneraciones', 'Revisión']
 const sexOptions = { mujer: 'Mujer', varon: 'Varón' }
@@ -203,7 +204,7 @@ export function CaseWizard({
     : undefined)
   const nextId = useRef(0)
   const heading = useRef<HTMLHeadingElement>(null)
-  const errorSummary = useRef<HTMLParagraphElement>(null)
+  const errorSummary = useRef<HTMLDivElement>(null)
   const focusOnUpdate = useRef<'step' | 'errors' | null>(null)
   const showRegime = caseDetails.prestacion === 'jubilacion_ordinaria'
   const canUseDifferential = showRegime && regime.regimen === 'general'
@@ -411,9 +412,7 @@ export function CaseWizard({
         {steps[step]}
       </h2>
       {Object.keys(errors).length > 0 && (
-        <p tabIndex={-1} ref={errorSummary} className="callout-banner is-danger m-0 scroll-mt-20 font-semibold">
-          {errors.servicios ?? 'Revisá los campos marcados antes de seguir.'}
-        </p>
+        <ErrorSummary ref={errorSummary} errors={errors} title={errors.servicios ?? 'Revisá estos campos antes de seguir'} />
       )}
 
       {step === 0 && (

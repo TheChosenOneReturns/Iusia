@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitForElementToBeRemoved, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import liquidacionFixture from '../../../contracts/ejemplos/liquidacion.resultado.json'
@@ -28,7 +28,8 @@ describe('Tablas v3 (DESIGN.md §8)', () => {
     expect(within(sheet).getByText('$ 2.345,67')).toBeInTheDocument()
 
     await user.click(within(sheet).getByRole('button', { name: 'Cerrar detalle' }))
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(sheet).toHaveAttribute('data-closing')
+    await waitForElementToBeRemoved(() => screen.queryByRole('dialog'))
   })
 
   it('marca solo las celdas que cambiaron respecto del cálculo anterior', () => {
