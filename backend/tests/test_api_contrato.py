@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 
 from motor.servicios import duracion
-from tests.contrato import contrato, ejemplo, errores_contra
+from tests.contrato import contrato, ejemplo, errores_contra, sin_campos_t25
 
 METODOS = {"get", "post", "put", "patch", "delete"}
 
@@ -34,7 +34,7 @@ def test_montos_de_noviembre_2026_coinciden_con_el_ejemplo(cliente):
     respuesta = cliente.get("/v1/montos/2026-11")
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == ejemplo("montos-2026-11.json")
+    assert respuesta.json() == sin_campos_t25(ejemplo("montos-2026-11.json"))
     assert errores_contra("Montos", respuesta.json()) == []
 
 
@@ -68,7 +68,7 @@ def test_haber_inicial_del_ejemplo_dorado(cliente):
     respuesta = cliente.post("/v1/haber-inicial", json=ejemplo("haber-inicial.solicitud.json"))
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == ejemplo("haber-inicial.resultado.json")
+    assert respuesta.json() == sin_campos_t25(ejemplo("haber-inicial.resultado.json"))
     assert errores_contra("HaberInicialResultado", respuesta.json()) == []
 
 
@@ -390,7 +390,7 @@ def test_regimen_docente_reproduce_el_ejemplo_dorado(cliente):
     respuesta = cliente.post("/v1/haber-inicial", json=ejemplo(SOLICITUD_DOCENTE))
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == ejemplo(RESULTADO_DOCENTE)
+    assert respuesta.json() == sin_campos_t25(ejemplo(RESULTADO_DOCENTE))
 
 
 def test_regimen_general_explicito_sigue_igual(cliente):
@@ -399,7 +399,7 @@ def test_regimen_general_explicito_sigue_igual(cliente):
     respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == ejemplo("haber-inicial.resultado.json")
+    assert respuesta.json() == sin_campos_t25(ejemplo("haber-inicial.resultado.json"))
 
 
 @pytest.mark.parametrize(
@@ -532,7 +532,7 @@ def test_regimen_rural_reproduce_el_ejemplo_dorado(cliente):
     respuesta = cliente.post("/v1/haber-inicial", json=ejemplo(SOLICITUD_RURAL))
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == ejemplo(RESULTADO_RURAL)
+    assert respuesta.json() == sin_campos_t25(ejemplo(RESULTADO_RURAL))
 
 
 def _con_servicios(*regimenes, **cambios) -> dict:
@@ -831,7 +831,7 @@ def test_movilidad_del_ejemplo_dorado(cliente):
     respuesta = cliente.post("/v1/movilidad", json=ejemplo("movilidad.solicitud.json"))
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == ejemplo("movilidad.resultado.json")
+    assert respuesta.json() == sin_campos_t25(ejemplo("movilidad.resultado.json"))
     assert errores_contra("MovilidadResultado", respuesta.json()) == []
 
 
@@ -939,6 +939,77 @@ def test_movilidad_desde_abril_1995_cumple_el_contrato(cliente):
     assert respuesta.status_code == 200
     assert respuesta.json()["haber_final"] == "5646.07"  # máximo de la Res. ANSES 135/2009
     assert errores_contra("MovilidadResultado", respuesta.json()) == []
+
+
+# --- Bono previsional y suplemento del 82 % del SMVM (T-24) -----------------------------------
+
+BONO, MINIMO, SMVM = Decimal("70000.00"), Decimal("444158.46"), Decimal("398800.00")
+SOLICITUD_MINIMO = "movilidad-haber-minimo.solicitud.json"
+RESULTADO_MINIMO = "movilidad-haber-minimo.resultado.json"
+
+
+def test_ejemplos_con_bono_cumplen_el_contrato():
+    assert errores_contra("Montos", ejemplo("montos-2026-11.json")) == []
+    assert errores_contra("MovilidadSolicitud", ejemplo(SOLICITUD_MINIMO)) == []
+    assert errores_contra("MovilidadResultado", ejemplo(RESULTADO_MINIMO)) == []
+    for nombre in ("haber-inicial", "haber-inicial-docente", "haber-inicial-rural"):
+        assert errores_contra("HaberInicialResultado", ejemplo(f"{nombre}.resultado.json")) == []
+
+
+def test_montos_de_noviembre_2026_traen_bono_y_smvm():
+    montos = ejemplo("montos-2026-11.json")
+
+    assert montos["bono_previsional"]["monto"] == f"{BONO}"  # Decreto 1296/2026 art. 1
+    assert montos["smvm"]["monto"] == f"{SMVM}"  # Res. CNEPYSMVM 4/2026 art. 1 inc. c
+    assert montos["haber_minimo"] == f"{MINIMO}"
+
+
+@pytest.mark.parametrize(
+    ("nombre", "meses", "aplica"),
+    [
+        ("haber-inicial", 420, True),
+        ("haber-inicial-docente", 368, True),
+        ("haber-inicial-rural", 324, False),
+    ],
+)
+def test_bono_y_suplemento_de_los_haberes_iniciales_son_coherentes(nombre, meses, aplica):
+    resultado = ejemplo(f"{nombre}.resultado.json")
+    haber = Decimal(resultado["haber_inicial"])
+    suplemento, bono = resultado["suplemento_smvm"], resultado["bono_previsional"]
+    piso = (SMVM * Decimal("0.82")).quantize(Decimal("0.01"))
+
+    assert (suplemento["meses_aportes_efectivos"], suplemento["aplica"]) == (meses, aplica)
+    assert suplemento["piso"] == f"{piso}" == "327016.00"
+    assert Decimal(suplemento["monto"]) == (max(Decimal(0), piso - haber) if aplica else 0)
+    con_suplemento = haber + Decimal(suplemento["monto"])
+    assert Decimal(bono["monto"]) == max(Decimal(0), min(BONO, MINIMO + BONO - con_suplemento))
+    total = con_suplemento + Decimal(bono["monto"])
+    assert resultado["total_mensual"] == f"{total}"
+
+
+def test_el_haber_minimo_cobra_el_bono_completo():
+    mes = ejemplo(RESULTADO_MINIMO)["meses"][0]
+
+    assert mes["haber"] == f"{MINIMO}"
+    assert mes["bono_previsional"] == f"{BONO}"  # Decreto 1296/2026 art. 3
+    assert mes["suplemento_smvm"] == "0.00"  # 82 % del SMVM ($ 327.016,00) < mínimo
+
+
+def test_la_movilidad_del_haber_minimo_sale_igual_sin_los_campos_de_t25(cliente):
+    respuesta = cliente.post("/v1/movilidad", json=ejemplo(SOLICITUD_MINIMO))
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == sin_campos_t25(ejemplo(RESULTADO_MINIMO))
+
+
+def test_el_backend_acepta_servicios_por_moratoria(cliente):
+    solicitud = ejemplo("haber-inicial.solicitud.json")
+    solicitud["servicios"][0]["moratoria"] = True
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == sin_campos_t25(ejemplo("haber-inicial.resultado.json"))
 
 
 # --- Liquidación ------------------------------------------------------------------------------

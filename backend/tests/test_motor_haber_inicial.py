@@ -17,7 +17,7 @@ from motor import (
 from motor.haber_inicial import AVISO_REQUISITOS, AVISO_TOPE_ANIOS
 from tablas import cargar_montos
 from tablas.periodos import sumar_meses
-from tests.contrato import ejemplo, errores_contra
+from tests.contrato import ejemplo, errores_contra, sin_campos_t25
 
 PC_10 = Servicio(date(1984, 7, 15), date(1994, 7, 14), "dependencia")
 PAP_25 = Servicio(date(2001, 11, 1), date(2026, 10, 31), "dependencia")
@@ -66,7 +66,7 @@ def mensuales(desde: str, meses: int, monto: str, tipo="dependencia"):
 def test_caso_dorado_coincide_con_el_ejemplo_del_contrato(noviembre):
     resultado = calcular_haber_inicial(caso(), noviembre).a_contrato()
 
-    assert resultado == ejemplo("haber-inicial.resultado.json")
+    assert resultado == sin_campos_t25(ejemplo("haber-inicial.resultado.json"))
 
 
 def test_caso_dorado_cumple_el_esquema_del_contrato(noviembre):

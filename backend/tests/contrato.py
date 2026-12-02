@@ -46,3 +46,16 @@ def ejemplo(nombre: str) -> object:
     """Valor (`value`) de un ejemplo de contracts/ejemplos/."""
     with open(RAIZ_CONTRATOS / "ejemplos" / nombre, encoding="utf-8") as archivo:
         return json.load(archivo)["value"]
+
+
+# Hasta T-25 (#78) el backend no informa el bono previsional, el SMVM ni el suplemento del 82 %.
+CAMPOS_T25 = {"bono_previsional", "smvm", "suplemento_smvm", "total_mensual"}
+
+
+def sin_campos_t25(valor: object) -> object:
+    """El ejemplo sin los campos que llegan con T-25, para compararlo con el backend actual."""
+    if isinstance(valor, dict):
+        return {k: sin_campos_t25(v) for k, v in valor.items() if k not in CAMPOS_T25}
+    if isinstance(valor, list):
+        return [sin_campos_t25(v) for v in valor]
+    return valor

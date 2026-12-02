@@ -1,0 +1,9 @@
+{
+  "summary": "Haber mínimo de octubre 2026 a noviembre 2026, con 30 años de aportes efectivos",
+  "value": {
+    "haber": "435748.51",
+    "periodo_base": "2026-10",
+    "periodo_hasta": "2026-11",
+    "treinta_anios_efectivos": true
+  }
+}

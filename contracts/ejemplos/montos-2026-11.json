@@ -1,5 +1,5 @@
 {
-  "summary": "Dorado: montos oficiales de noviembre 2026 (Res. ANSES 304/2026)",
+  "summary": "Dorado: montos oficiales de noviembre 2026 (Res. ANSES 304/2026), con el bono del Decreto 1296/2026 y el SMVM de la Res. CNEPYSMVM 4/2026",
   "value": {
     "periodo": "2026-11",
     "movilidad": "1.93",
@@ -12,6 +12,16 @@
     "base_imponible_maxima": "4861685.38",
     "norma": "Res. ANSES 304/2026",
     "fuente": "Boletín Oficial, 28/10/2026",
-    "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+    "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+    "bono_previsional": {
+      "monto": "70000.00",
+      "norma": "Decreto 1296/2026 art. 1",
+      "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/349760/20261029"
+    },
+    "smvm": {
+      "monto": "398800.00",
+      "norma": "Res. CNEPYSMVM 4/2026 art. 1 inc. c",
+      "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-429565/texto"
+    }
   }
 }

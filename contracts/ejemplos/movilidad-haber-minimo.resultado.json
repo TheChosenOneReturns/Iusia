@@ -1,0 +1,23 @@
+{
+  "summary": "Dorado: el mínimo llega a $ 444.158,46 y cobra el bono completo de $ 70.000 (Decreto 1296/2026); el 82 % del SMVM ($ 327.016,00) queda por debajo y el suplemento es $ 0",
+  "value": {
+    "periodo_base": "2026-10",
+    "haber_base": "435748.51",
+    "periodo_final": "2026-11",
+    "haber_final": "444158.46",
+    "variacion_acumulada": "1.93",
+    "meses": [
+      {
+        "periodo": "2026-11",
+        "formula": "dnu_274_2024",
+        "movilidad": "1.93",
+        "haber": "444158.46",
+        "norma": "DNU 274/2024 · Res. ANSES 304/2026",
+        "fuente": "IPC INDEC, septiembre 2026",
+        "suplemento_smvm": "0.00",
+        "bono_previsional": "70000.00"
+      }
+    ],
+    "version_datos": "2026-11"
+  }
+}

@@ -13,7 +13,8 @@
         "movilidad": "1.93",
         "haber": "1019300.00",
         "norma": "DNU 274/2024 · Res. ANSES 304/2026",
-        "fuente": "IPC INDEC, septiembre 2026"
+        "fuente": "IPC INDEC, septiembre 2026",
+        "bono_previsional": "0.00"
       }
     ],
     "version_datos": "2026-11"

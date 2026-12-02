@@ -66,6 +66,8 @@ class ServicioEntrada(_Estricto):
     tipo: Literal["dependencia", "autonomo"]
     con_aportes: bool = True
     regimen_diferencial: RegimenDiferencial | None = None
+    moratoria: bool = False
+    """Solo cuenta para el suplemento del art. 125 bis, que llega con T-25 (#78)."""
 
 
 class RequisitosDiferencialesEntrada(_Estricto):
@@ -331,6 +333,8 @@ class MovilidadEntrada(_Estricto):
     periodo_base: Periodo
     periodo_hasta: Periodo
     tramos_sentencia: list[TramoEntrada] = []
+    treinta_anios_efectivos: bool = False
+    """Suplemento del art. 125 bis en cada mes; llega con T-25 (#78)."""
 
 
 class HaberCobradoEntrada(_Estricto):
