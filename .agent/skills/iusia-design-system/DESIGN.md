@@ -1,8 +1,17 @@
-# DESIGN.md: sistema de diseño de Iusia (v3 · Editorial Forense, día y noche)
+# DESIGN.md: sistema de diseño de Iusia (v4 · Del cálculo al expediente)
 
-> **Fuente de verdad visual y de experiencia de `frontend/`.** La leen Antigravity, Claude y cualquier herramienta de diseño antes de tocar una pantalla. Reemplaza a la v2 (queda en el historial de git) y conserva su identidad: papel, tinta, verde bosque para lo oficial e índigo para lo judicial.
+> **Fuente de verdad visual y de experiencia de `frontend/`.** La leen Antigravity, Claude y cualquier herramienta de diseño antes de tocar una pantalla. La verdad de producto (usuarios, propósito, posicionamiento y modelo) está en [`PRODUCT.md`](../../../PRODUCT.md), en la raíz del repositorio.
 >
-> **Qué suma la v3:** producto y usuarios, flujo completo con inicio de sesión futuro, tema oscuro de primera clase, sistema de motion con assets propios, tablas para móvil y escritorio, navegación responsive y el flujo de herramientas y plugins.
+> **Qué conserva:** la identidad Editorial Forense de la v2 y todo lo que entregó la v3. Eso incluye papel y tinta, verde bosque para lo oficial e índigo para lo judicial, tema claro y oscuro, tablas densas, navegación con View Transitions, el veredicto que se asienta y el guilloché. Las versiones anteriores quedan en el historial de git.
+>
+> **Qué suma la v4:** el recorrido del usuario como eje.
+>
+> - El caso como hilo conductor (§3.5).
+> - El siguiente paso en cada resultado (§3.6).
+> - Inicio como centro de mando y cálculo rápido (§3.3 y §3.8).
+> - Casos guardados y estudios, construidos contra un mock (§3.7).
+> - Nueve momentos animados en SVG, preparados para Rive (§9.7 y §10.5).
+> - La entrega del expediente en PDF (§14).
 
 ---
 
@@ -10,11 +19,13 @@
 
 | Si vas a… | Leé |
 | --- | --- |
+| Empezar cualquier tarea | `PRODUCT.md` y §1 a §3 |
 | Diseñar o cambiar una pantalla | §1 a §4, y después la sección del componente |
+| Llevar datos de un resultado a otro | §3.5 y §3.6 |
 | Tocar una tabla | §8 completo (es la pieza central) |
-| Agregar una animación | §9: cada animación tiene que estar en el catálogo o justificar su función |
+| Agregar una animación | §9: cada animación tiene que estar en el catálogo o justificar su función. Para un asset animado, §10.5 |
 | Trabajar en móvil | §7 y §8.6 |
-| Implementar el inicio de sesión | §3.4 y §11 |
+| Implementar el inicio de sesión o los casos guardados | §3.4, §3.7 y §11.3 |
 | Elegir una herramienta o dependencia | §15 |
 
 Las cifras de este documento (colores, duraciones, tamaños) son tokens: se implementan como variables CSS en `frontend/src/index.css` y no se escriben a mano en los componentes.
@@ -25,7 +36,11 @@ Las cifras de este documento (colores, duraciones, tamaños) son tokens: se impl
 
 ### 1.1 Quién usa Iusia
 
-**Profesional individual del derecho previsional argentino:** abogado previsionalista o perito contable. Cada cuenta es de una sola persona, tiene sus propios casos y no comparte con otros usuarios. No hay roles ni equipos.
+Tres usuarios, en orden de prioridad (detalle en `PRODUCT.md`):
+
+1. **Profesional independiente:** abogado previsionalista o gestor que trabaja solo. Es el usuario principal y el que define las decisiones de diseño.
+2. **Estudios con varios usuarios:** varios profesionales que comparten casos. Cada caso tiene un responsable (§3.7).
+3. **Peritos contables:** liquidan sentencias para un juzgado y necesitan cada paso documentado y presentable.
 
 | Situación | Dispositivo | Qué hace |
 | --- | --- | --- |
@@ -33,10 +48,17 @@ Las cifras de este documento (colores, duraciones, tamaños) son tokens: se impl
 | Auditando una liquidación o una pericia | Escritorio ancho o dos monitores | Recorre 100 o más meses, filtra, lee fórmulas y normas, imprime en A4 |
 | Con el cliente, en una reunión | Laptop o tablet, a veces compartiendo pantalla | Muestra el veredicto y la comparación; no quiere exponer datos de otros casos |
 | En tribunales, ANSES o en viaje | Móvil (390 px) | Consulta un caso guardado, revisa un mes puntual o un monto vigente y hace un cálculo rápido en modo simulación |
+| Peritando para un juzgado | Escritorio | Liquida la sentencia, revisa cada mes y entrega el PDF con la trazabilidad completa |
+| Retomando un caso otro día | Escritorio o móvil | Abre el caso, ve si los datos oficiales cambiaron, recalcula y sigue desde la última etapa |
 
 ### 1.2 Qué hace posible
 
-Calcula haber inicial, retiro por invalidez, pensión, movilidad y liquidación de sentencias con **trazabilidad completa**: cada paso trae fórmula, norma y fuente oficial. Ese es el diferencial: el profesional puede defender cada cifra ante un juez.
+Calcula haber inicial, retiro por invalidez, pensión, movilidad, liquidación de sentencias, bono previsional y suplemento del 82 % del SMVM. Cuatro diferenciales, que el diseño tiene que hacer visibles:
+
+- **Trazabilidad completa:** cada paso trae fórmula, norma y fuente oficial, y el profesional puede defender cada cifra ante un juez.
+- **Criterio oficial y judicial** sobre la misma historia.
+- **Todo el ciclo del caso** en un lugar.
+- **Datos oficiales al día**, con la versión de datos en cada resultado.
 
 ### 1.3 Invariantes del dominio (no se negocian)
 
@@ -55,71 +77,69 @@ Calcula haber inicial, retiro por invalidez, pensión, movilidad y liquidación 
 3. **El motion explica, no decora.** Cada animación confirma una acción, muestra un cambio de estado o mantiene la continuidad. Hay un solo momento de autor por pantalla (§9).
 4. **Calma para jornadas largas.** Fondos cálidos de poca fatiga, contraste alto solo donde importa y un tema oscuro pensado para leer, no para lucirse.
 5. **Lo conocido gana.** Iusia es una herramienta (modo *Operate*): tablas, formularios y navegación se comportan como el profesional espera. La marca vive en los detalles: la tipografía, la tinta y el guilloché.
+6. **Siempre sé dónde estoy y qué sigue.** El caso, lo hecho y el próximo paso están a la vista en cada pantalla (§3.5).
+7. **El movimiento celebra hechos.** Calculado, guardado, exportado: un momento por pantalla, y solo cuando algo pasó. Nunca adorna la espera (§9.7).
 
 ---
 
-## 3. Flujo de usuario y arquitectura de información
+## 3. Recorrido del usuario y arquitectura de información
+
+**La tesis de la v4: del cálculo al expediente.** El caso es el producto. Todo lo que hace el profesional queda colgado de un expediente: el haber inicial, la comparación de criterios, la movilidad, la liquidación y las entregas. Navegar es recorrer el expediente, no saltar entre calculadoras.
 
 ### 3.1 Mapa de rutas
 
-Las rutas actuales se conservan. Las marcadas como **futuras** dependen del inicio de sesión y de la persistencia de casos, que requieren cambios en el backend y en el contrato (§16).
+| Ruta | Pantalla | Datos | Estado |
+| --- | --- | --- | --- |
+| `/ingresar`, `/crear-cuenta`, `/recuperar` | Acceso | Sesión (mock hasta que exista en el backend) | V4.3 |
+| `/inicio` | Centro de mando: continuar, cálculo rápido, empezar, casos recientes, montos vigentes | Casos (mock) + API real | Actual; se amplía en V4.1 |
+| `/calculo-rapido` | Simulación de un minuto | API real | V4.1 |
+| `/casos` | Lista de casos del profesional o del estudio | Casos (mock) | V4.3 |
+| `/casos/:id` | Portada del expediente: ficha, hilo del caso y resultados guardados | Casos (mock) | V4.3 |
+| `/casos/:id/carga` | Wizard de carga | Borrador en memoria + casos | V4.3 |
+| `/casos/:id/haber-inicial`, `/retiro-invalidez`, `/pension`, `/movilidad`, `/liquidacion` | Resultados del caso | API real de cálculo | V4.3 |
+| `/cuenta` | Perfil, preferencias, sesión y estudio | Sesión (mock) | V4.3 |
+| `/caso`, `/haber-inicial`, `/retiro-invalidez`, `/pension`, `/movilidad`, `/liquidacion` | Las pantallas actuales | API real | Se conservan |
 
-| Ruta | Pantalla | Estado |
-| --- | --- | --- |
-| `/ingresar`, `/crear-cuenta`, `/recuperar` | Acceso | Futura |
-| `/inicio` | Tablero: continuar, empezar caso, casos recientes | Nueva (sin login: caso en memoria y abrir desde archivo) |
-| `/casos` | Lista completa de casos guardados | Futura |
-| `/caso` | Carga del caso (wizard) | Actual |
-| `/haber-inicial` | Resultado del haber inicial | Actual |
-| `/retiro-invalidez`, `/pension` | Prestaciones | Actual |
-| `/movilidad`, `/liquidacion` | Reajuste y cobro | Actual |
-| `/cuenta` | Perfil, preferencias (tema, densidad, privacidad) y sesión | Futura |
-
-Cuando existan los casos guardados, las rutas de cálculo pasan a colgar del caso (`/casos/:id/haber-inicial`, etc.). Las rutas actuales redirigen al caso abierto.
+**Las rutas actuales siguen funcionando.** Sin sesión, se comportan como en la v3, con un «caso sin guardar» en memoria. Con sesión, llevan al caso abierto (`/casos/:id/…`). Ningún enlace guardado ni e2e de la v3 se rompe.
 
 ### 3.2 Flujo principal
 
 ```mermaid
 flowchart TD
-    A[Ingresar] -->|sesión válida| B[Inicio]
-    B --> C{¿Qué quiere hacer?}
-    C -->|Continuar donde dejó| D[Último caso, en su último paso]
-    C -->|Nuevo caso| E[Elegir trámite]
-    C -->|Importar datos| F[CSV de servicios o remuneraciones · JSON de solicitud]
-    C -->|Cálculo rápido| G[Modo simulación con promedio informado]
-    E --> H[Carga del caso: afiliado → servicios → remuneraciones → revisión]
-    F --> H
-    H --> I[Calcular]
-    G --> I
-    I --> J[Resultado: veredicto · análisis · trazabilidad]
-    J --> K{Siguiente paso}
-    K -->|Comparar criterios| L[Oficial vs judicial]
-    K -->|Reajustar| M[Movilidad]
-    M --> N[Liquidación de sentencia]
-    K -->|Exportar| O[XLSX · PDF A4]
-    J -->|Editar caso| H
+    A[Ingresar] --> B[Inicio · centro de mando]
+    B -->|Continuar| C[Caso abierto, en su último paso]
+    B -->|Cálculo rápido| Q[Fecha de cese + promedio → veredicto] -->|Guardar como caso| D
+    B -->|Nuevo caso| D[Portada del expediente]
+    B -->|Abrir JSON o CSV| D
+    D --> E[Carga: afiliado → servicios → remuneraciones → revisión]
+    E -->|Calcular| F[Haber inicial: veredicto, sello y cobro del mes]
+    F -->|Comparar criterios| G[Oficial vs judicial]
+    F -->|Proyectar con movilidad| H[Movilidad con el haber cargado]
+    H -->|Liquidar la sentencia| I[Liquidación con el haber y los tramos]
+    F & H & I -->|Entregar| J[PDF con portada · XLSX]
+    D -.->|datos oficiales nuevos| K[Desactualizado: Recalcular, nunca solo]
 ```
 
-**Reglas del flujo:**
+**Reglas del recorrido:**
 
-- **Un caso es el hilo conductor.** El chip del caso activo (topbar) siempre dice qué expediente se está mirando, y lleva a su resultado.
-- **Volver nunca borra.** Editar el caso desde el resultado vuelve al wizard con todo cargado. Un error del motor conserva el formulario.
-- **Cada resultado ofrece el siguiente paso natural** (haber inicial → movilidad → liquidación) con un botón secundario al pie del veredicto, no con un modal. Hoy: «Proyectar con movilidad» lleva el haber inicial y el período de alta a Movilidad, que avisa qué recibió.
-- **Cálculo rápido** es de primera clase en el inicio: muchos usos en móvil son simulaciones de un minuto.
+1. **Siempre sé dónde estoy y qué sigue.** Cada pantalla responde, sin un clic, de qué caso es, qué ya está hecho y cuál es el siguiente paso natural (§3.5 y §3.6).
+2. **Volver nunca borra.** El borrador sobrevive a la navegación, a un error del motor y a una sesión vencida. Editar desde un resultado vuelve al wizard con todo cargado.
+3. **Se tipea una sola vez.** Un monto que ya devolvió la API viaja al paso siguiente; el profesional no lo copia a mano.
+4. **El primer uso enseña sin tutoriales.** Nada de tours ni *coach marks*: estados vacíos que explican y un caso de ejemplo ficticio cargable con un clic (§3.8).
 
-### 3.3 Tablero de inicio (`/inicio`)
+### 3.3 Centro de mando (`/inicio`)
 
-Escritorio: dos columnas y la tabla de casos debajo. Móvil: una columna, en este orden:
+Escritorio: dos columnas, con la tabla de casos recientes debajo. Móvil: una columna, en este orden:
 
-1. **Continuar donde dejaste:** nombre del caso, trámite, último paso y fecha. Botón primario `Continuar`. Si no hay ninguno, este bloque cede su lugar a `Nuevo caso`.
-2. **Empezar:** `Nuevo caso` (elige trámite: haber inicial, retiro, pensión, movilidad o liquidación) y, debajo, `Empezar con datos que ya tenés`: importar servicios (CSV), importar remuneraciones (CSV) y abrir una solicitud guardada (JSON).
-3. **Cálculo rápido:** acceso directo al modo simulación.
-4. **Montos vigentes:** haber mínimo, máximo y PBU del último período publicado (`/v1/salud` + `/v1/montos/{periodo}`), con su resolución.
-5. **Casos recientes** (futuro): tabla de casos (§8.7).
+1. **Continuar donde dejaste:** caso, trámite, última etapa del hilo y hace cuánto. Primario `Continuar`. Sin casos, cede el lugar a `Nuevo caso`.
+2. **Cálculo rápido en línea:** fecha de cese y promedio actualizado, sin salir de Inicio. El veredicto aparece debajo y ofrece `Guardar como caso`.
+3. **Empezar:** `Nuevo caso` (elige trámite) y `Empezar con datos que ya tenés` (CSV de servicios o remuneraciones, solicitud JSON).
+4. **Casos recientes:** tabla compacta (§8.7), con estado y aviso de desactualizado.
+5. **Montos vigentes:** haber mínimo, máximo, PBU, bono y SMVM del último período, con su norma (ya existe).
 
-**Hasta que haya inicio de sesión:** el caso vive en memoria. El tablero muestra el último haber inicial calculado, si existe. `Abrir una solicitud guardada` lee el JSON que descarga la revisión del caso, lo manda a calcular y abre el resultado: no recarga el wizard. Importar CSV de servicios o remuneraciones lleva a la carga del caso, donde viven esos pasos. El cálculo rápido queda pendiente: el modo simulación vive dentro del wizard. No se guardan datos personales en `localStorage`: el profesional puede estar en una computadora compartida.
+**Sin sesión:** el caso vive en memoria y Inicio muestra el último resultado calculado. No se guardan datos personales en `localStorage`.
 
-### 3.4 Acceso e inicio de sesión (futuro)
+### 3.4 Acceso e inicio de sesión
 
 ```mermaid
 flowchart LR
@@ -131,9 +151,58 @@ flowchart LR
     C -.->|sesión vencida| J[Diálogo: volver a ingresar, sin perder el borrador]
 ```
 
-- Las rutas de la aplicación quedan protegidas; una ruta pedida sin sesión vuelve a ella después de ingresar (`?volver=/liquidacion`).
-- **Sesión vencida con un formulario abierto:** se abre un `<dialog>` para reingresar encima de la pantalla y el borrador queda intacto. Nunca se redirige perdiendo lo cargado.
-- El diseño de las pantallas está en §11. El proveedor de identidad y el modelo de sesión los decide el backend (§16).
+- Las rutas de la aplicación quedan protegidas. Una ruta pedida sin sesión vuelve a ella después de ingresar (`?volver=/liquidacion`).
+- **Sesión vencida con un formulario abierto:** un `<dialog>` para reingresar encima de la pantalla. El borrador queda intacto y, al reingresar, se reintenta la acción que falló.
+- **Seguridad (para el contrato):** cookie `HttpOnly`, `Secure` y `SameSite=Lax`, con protección CSRF. Ningún token en `localStorage`. Lugar reservado para passkeys. El proveedor de identidad lo deciden el humano y el backend.
+- **Iusia es un producto con suscripción** (PRODUCT.md). El estado de la suscripción vive en `/cuenta`. Los precios y planes no están definidos: ninguna pantalla los inventa.
+- El diseño de las pantallas está en §11.3.
+
+### 3.5 El hilo del caso
+
+Una franja compacta debajo de la topbar en escritorio, y un chip desplegable en móvil, con las etapas del expediente:
+
+`Carga · Haber inicial · Comparación · Movilidad · Liquidación · Entrega`
+
+| Estado de la etapa | Señal |
+| --- | --- |
+| Pendiente | Punto hueco y texto `--text-muted` |
+| Actual | Punto lleno en `official`, texto `--text-primary` y `aria-current="step"` |
+| Hecha | Check, con la fecha del cálculo y su `version_datos` en el tooltip |
+| Con error | `AlertCircle` en `danger` |
+| Desactualizada | Pill `Desactualizado` (§3.7) |
+
+- Las etapas hechas son enlaces. La siguiente natural se destaca como acción secundaria.
+- **No es un stepper obligatorio:** se puede ir a Movilidad sin haber inicial. La etapa queda pendiente y Movilidad pide el haber a mano, como hoy.
+- Al pasar de un cálculo al siguiente, el trazo que une las etapas se dibuja (momento C, §9.7).
+- Es un `nav` con `aria-label="Etapas del caso"`. En `xs`, el chip dice `Haber inicial · 2 de 6` y abre una hoja inferior.
+- Sin sesión, el hilo refleja el caso en memoria.
+
+### 3.6 Siguiente paso, en todas partes
+
+Generaliza «Proyectar con movilidad» (`.verdict-next` + `.handoff-note`):
+
+| Desde | Acción | Qué lleva | El destino avisa |
+| --- | --- | --- | --- |
+| Haber inicial | Proyectar con movilidad | `haber`, `periodo_base` y, si el suplemento aplica, `treinta_anios_efectivos` | «Cargamos el haber inicial de $ …» (ya existe) |
+| Haber inicial | Comparar criterios | La misma solicitud | Vista de comparación |
+| Movilidad | Liquidar la sentencia | Haber de sentencia, tramos y período de alta | «Usamos la movilidad calculada el …» |
+| Retiro o pensión | Proyectar con movilidad | El haber resultante | Igual que arriba |
+| Cualquier resultado | Entregar | El resultado en memoria o guardado | Panel de entrega (§11.1) |
+
+**Reglas:** el traspaso nunca recalcula ni transforma montos: solo lleva valores de la API a campos del destino. El destino siempre dice qué recibió y deja cambiarlo. Es un botón secundario al pie del veredicto, nunca un modal.
+
+### 3.7 Casos guardados y estudios
+
+- **Hasta que el backend los tenga, se construyen contra un mock** en el cliente (`src/lib/casos/`), con una interfaz y dos implementaciones: `mock` (en memoria, con casos ficticios y latencia simulada de 150 a 400 ms) y `api` (vacía, lista para el contrato). Se elige con `IUSIA_CASOS=mock|api`. **Nada del mock va a `localStorage`.** Solo el id del caso abierto puede ir a `sessionStorage`.
+- El contrato se propone en `docs/propuesta-contrato-casos-v1.md` y se pide a la sesión de backend con la plantilla «Pedido». El frontend no edita `contracts/`.
+- **Estudios con varios usuarios** (PRODUCT.md): un caso pertenece a un estudio y tiene un responsable. La lista de casos filtra por responsable, y la portada del caso dice quién lo tiene. Compartir, asignar e invitar se diseñan en la propuesta de contrato, pero sus pantallas esperan el backend.
+- **Desactualizado:** cada resultado guardado conserva su `version_datos`. Si `/v1/salud` informa una versión más nueva, la etapa del hilo y la fila del caso muestran `Desactualizado` con la acción `Recalcular`. **Nunca se recalcula solo.** Al recalcular, la marca de recálculo (§9.3) muestra qué cambió.
+- **Archivar antes que borrar** (§8.7).
+
+### 3.8 Cálculo rápido y primer uso
+
+- **Cálculo rápido:** el modo simulación de `/v1/haber-inicial` (`promedio_actualizado`) en un formulario corto: sexo, fecha de nacimiento, fecha de cese, promedio actualizado y los períodos de servicio. El contrato exige servicios para contar los años de PC y PAP; el primer período termina en el cese por defecto, y el profesional escribe cuándo empezó. El frontend no inventa períodos. Vive en Inicio, en `/calculo-rapido` y en la paleta de comandos. El resultado ofrece `Guardar como caso` y `Completar la carga`.
+- **Primer uso (sin casos):** la ilustración `expediente-vacio` se asienta una vez, con dos salidas: `Nuevo caso` y `Probar con un caso de ejemplo`. El ejemplo se arma con los ejemplos dorados de `contracts/ejemplos/` y permite recorrer el expediente completo en 30 segundos. Siempre dice que es un ejemplo ficticio.
 
 ---
 
@@ -257,9 +326,9 @@ Se conservan los del código actual. Los componentes internos responden a su con
 | `lg`, `xl` | Rail lateral expandido (16rem) con grupos: **Caso** · **Cálculo inicial** · **Reajuste y cobro**. Abajo: cuenta y tema. |
 | `md` | Rail colapsable a íconos (4.5rem) con tooltips (API popover). El estado se recuerda. |
 | `sm` | Sin rail. Topbar con botón de menú que abre un panel lateral (`<dialog>` modal), con foco atrapado y cierre con Esc o deslizando. |
-| `xs` | Topbar compacta (marca, pantalla actual, chip del caso e indicador del servidor: un punto de color; en modo Mock suma el texto «Mock», porque el color solo no alcanza para avisar que los resultados son de demostración) y **barra inferior** de 4 destinos. Hoy: `Inicio` · `Caso` · `Liquidación` · `Más` (hoja inferior con el menú completo y el selector de tema). Con `/casos` (etapa 5) pasa a `Inicio` · `Casos` · `Nuevo` · `Más`. Respeta `env(safe-area-inset-bottom)`. |
+| `xs` | Topbar compacta (marca, pantalla actual, chip del caso e indicador del servidor: un punto de color; en modo Mock suma el texto «Mock», porque el color solo no alcanza para avisar que los resultados son de demostración) y **barra inferior** de 4 destinos. Hoy: `Inicio` · `Caso` · `Liquidación` · `Más` (hoja inferior con el menú completo y el selector de tema). Con `/casos` (V4.3) pasa a `Inicio` · `Casos` · `Nuevo` · `Más`. Respeta `env(safe-area-inset-bottom)`. |
 
-**Topbar:** miga de pan, chip del caso activo, indicador del servidor (FastAPI o Mock), selector de tema y menú de cuenta (futuro). En `xs` el tema pasa a la hoja «Más». **Búsqueda rápida** con `Ctrl+K` / `⌘K` y con el botón `Buscar` desde `sm`: abre una paleta de comandos para saltar a pantallas y ejecutar acciones (tema, imprimir); con casos guardados, también a casos.
+**Topbar:** miga de pan, chip del caso activo, indicador del servidor (FastAPI o Mock), selector de tema y menú de cuenta (V4.3). Debajo, el **hilo del caso** (§3.5). En `xs` el tema pasa a la hoja «Más». **Búsqueda rápida** con `Ctrl+K` / `⌘K` y con el botón `Buscar` desde `sm`: abre una paleta de comandos para saltar a pantallas y ejecutar acciones (tema, imprimir); con casos guardados, también a casos.
 
 ### 7.3 Reglas de layout
 
@@ -338,16 +407,18 @@ Sombras internas en los bordes del área desplazable, con `animation-timeline: s
 | **Registros** | Lista de casos, servicios | Tarjetas: título, dos datos clave y un menú de acciones |
 | **Importación** | Haberes percibidos de la liquidación; remuneraciones del wizard, del retiro y de la pensión (con columna de tipo, que en móvil baja a un segundo renglón) | Libro compacto: una fila por mes con período, importe y quitar, y un resumen arriba (cantidad y rango de períodos, sin sumar importes). Con más de 12 filas muestra las primeras y el resto a pedido; si hay errores, todo queda a la vista y cada error se asocia a su campo. «Quitar todos» pide confirmación en la misma fila |
 
-### 8.7 Lista de casos (futura)
+### 8.7 Lista de casos (V4.3, contra el mock)
 
 Columnas:
 
 - `Caso` (nombre o cliente, con el trámite debajo);
+- `Etapa`: la última etapa hecha del hilo (§3.5);
 - `Estado`: `Borrador` · `Calculado` · `Desactualizado` (calculado con una `version_datos` anterior a la vigente, con el botón `Recalcular`);
+- `Responsable`, solo en un estudio con más de un usuario;
 - `Modificado` (fecha relativa, con la absoluta en un tooltip);
 - `Acciones`: abrir, duplicar, exportar, archivar.
 
-Búsqueda por nombre y filtro por trámite y estado. **Archivar en lugar de borrar**, con un toast `Caso archivado · Deshacer` de 6 segundos. El borrado definitivo vive en `/cuenta` y pide confirmación escrita.
+Búsqueda por nombre y filtro por trámite, estado y responsable. **Archivar en lugar de borrar**, con un toast `Caso archivado · Deshacer` de 6 segundos. El borrado definitivo vive en `/cuenta` y pide confirmación escrita.
 
 ---
 
@@ -426,6 +497,26 @@ View Transition con un círculo que crece desde el botón del tema (`clip-path: 
 - Cada pantalla, salvo Inicio, va en su propio chunk. Se precargan todas cuando el navegador queda libre y, además, la de destino antes de cada transición, así la captura nueva nunca muestra la espera.
 - `will-change` solo durante la animación. INP < 200 ms y CLS < 0,1: las animaciones no desplazan contenido ya pintado.
 
+### 9.7 Momentos de la v4
+
+Cada momento celebra un hecho del recorrido. Todos usan los tokens de §9.2, solo animan las propiedades permitidas y tienen un **cuadro final estático** que comunica lo mismo con movimiento reducido, en impresión y sin JavaScript. **Ninguno hace esperar:** el contenido está interactivo desde el primer cuadro.
+
+| # | Momento | Dónde | Qué pasa | Disparador | Asset (§10.5) |
+| --- | --- | --- | --- | --- | --- |
+| A | **Expediente vivo** | Cabecera del wizard y portada del caso | El legajo suma una hoja por paso completo (320 ms cada una). Una hoja con error lleva un trazo en `danger`, sin sacudida. Al calcular, las hojas se alinean y la tapa se cierra (500 ms). El stepper accesible sigue debajo | Validar un paso o calcular | `expediente` |
+| B | **Sello de la versión** | Veredicto, después de la rúbrica | Un sello circular con la roseta de guilloché y el texto «Datos de {version_datos}» (de la API) se imprime: escala de 1,04 a 1, opacidad y un leve corrimiento de tinta (260 ms). **No lleva montos** | Cálculo nuevo, no al volver a la pantalla | `sello` |
+| C | **Hilo del caso** | Franja del hilo (§3.5) | El trazo entre etapas avanza de la actual a la nueva (`stroke-dashoffset`, 400 ms), dentro de la View Transition | Pasar de un cálculo al siguiente | `hilo` |
+| D | **Loader del expediente** | `CalculatingState` | Tres hojas que se apilan en loop. Al llegar la respuesta se detienen en el cuadro apilado. Solo aparece si el cálculo tarda más de 400 ms | Esperar al motor | `loader` |
+| E | **Marca al ingresar** | Acceso (§11.3) | La marca se dibuja una vez (600 ms). La roseta del fondo deriva lentísimo (60 s por ciclo) y se pausa fuera de pantalla | Entrar a `/ingresar` | `marca` |
+| F | **Guardado** | Topbar y fila del caso | El ícono pasa de nube a check con un trazo (160 ms) y vuelve a los 1,5 s. `role="status"`: «Caso guardado» | Guardar | `guardado` |
+| G | **Exportado** | Panel de entrega | Trazo de check sobre el documento (§10.3) | Generar el PDF o el XLSX | `exportado` |
+| H | **Desactualizado** | Pill y etapa del hilo | Aparece sin animación. Al recalcular, la marca de recálculo de las tablas (§9.3) | Versión nueva de datos | — |
+| I | **Estados vacíos y sin datos** | Los de §10.3 | Se conservan, con el mismo trazo de 1,5 px | Ya existen | Los de §10.3 |
+
+**Coreografía del veredicto con la v4:** fondo (0 ms) → cifra (80 ms) → rúbrica (360 ms) → **sello (560 ms)** → KPIs (420 ms en adelante, escalonados). El sello entra cuando termina la rúbrica, no antes, y sigue siendo un solo momento de autor.
+
+**Cómo se coreografía:** CSS con `@starting-style` para entradas simples y la Web Animations API (`element.animate`, `animation.finished`) para secuencias de varias piezas SVG. No se suman librerías de timeline.
+
 ---
 
 ## 10. Assets: íconos, ilustraciones y animaciones
@@ -444,7 +535,11 @@ El guilloché (los trazos entrelazados de los billetes, títulos y documentos of
   - fondo del veredicto, al 6 % en claro y al 8 % en oscuro;
   - pantalla de ingreso, en grande, con un desplazamiento lentísimo del trazo (60 s por ciclo);
   - estados vacíos;
-  - encabezado del PDF exportado, estático (pendiente: hoy la impresión lo oculta).
+  - encabezado del PDF exportado, estático, al 6 % y siempre en claro (V4.4);
+  - **sello** (v4): roseta con un anillo de texto, para el momento B;
+  - **banda de portada** (v4): para la portada del PDF.
+
+  El sello y la banda los suma el mismo generador, con semilla fija, para que el asset sea reproducible.
 - **Nunca** detrás de una tabla o de un texto largo.
 
 ### 10.3 Ilustraciones de estado
@@ -460,11 +555,130 @@ Ilustraciones de línea (trazo de 1,5 px, verde bosque e índigo sobre papel, si
 | `loader-expediente` | Calculando | Tres hojas que se apilan en loop, se pausa al terminar |
 | `exportado` | Confirmación de exportación | Trazo de check sobre el documento |
 
-**Primera etapa: SVG con CSS** (sin dependencias nuevas). **Segunda etapa (opcional): Rive** (`@rive-app/react-canvas`, cargado de forma diferida) solo para las ilustraciones que ganen interacción (que reaccionen al hover o al estado). Requiere quien las diseñe en el editor de Rive. Cada `.riv` tiene un SVG estático de respaldo para movimiento reducido, impresión y fallas de carga. **No se usa Lottie.**
+Se hacen en **SVG con CSS**, sin dependencias nuevas. Las que ganen interacción pasan por `AnimatedAsset` y pueden tener su `.riv` (§10.5). **No se usa Lottie.**
 
 ### 10.4 Fotografía
 
 `archivo-previsional.webp` (local) en el héroe de carga, oculta con `forced-colors`. No se usan fotos de bancos de imágenes en pantallas de la aplicación.
+
+### 10.5 Assets animados: SVG por código, Rive preparado
+
+**Regla:** todo asset animado se construye primero en **SVG por código**, que hereda los tokens del tema. Cada uno tiene además una **especificación de Rive**, para que un diseñador haga el `.riv` cuando haya quien lo haga. El SVG queda siempre como respaldo.
+
+#### `AnimatedAsset`
+
+Componente único (`src/components/motion/AnimatedAsset.tsx`). La pantalla le pasa un estado del dominio, y no sabe si corre SVG o Rive.
+
+```ts
+interface AnimatedAssetProps<S extends string> {
+  name: AssetName                              // 'expediente' | 'sello' | 'hilo' | 'loader' | 'marca' | 'guardado' | 'exportado'
+  state: S                                     // estado del dominio: 'paso-2', 'calculado', 'error'…
+  inputs?: Record<string, number | boolean>    // entradas numéricas o booleanas
+  onSettled?: () => void                       // terminó la animación del estado actual
+  label?: string                               // si comunica algo; si no, aria-hidden
+}
+```
+
+- **Implementación SVG** (la única activa en la v4): cada asset es un componente con su SVG en línea, de 8 KB como máximo. Traduce `state` e `inputs` a animaciones WAAPI y respeta el movimiento reducido.
+- **Implementación Rive** (escrita y apagada): `import()` diferido de `@rive-app/react-canvas`. Corre solo si existe `public/rive/<name>.riv`, no hay movimiento reducido, el asset está en pantalla y hay canvas. Si algo falla, cae al SVG sin parpadeo.
+- **La dependencia de Rive no se instala hasta que exista el primer `.riv`.** Mientras tanto, la rama Rive se prueba con un módulo simulado. Al instalarla se fija la versión exacta y se anota en §15.
+
+#### Reglas para todo `.riv`
+
+- **Colores:** los tokens en claro y oscuro, con una entrada booleana `tema` o dos artboards.
+- **Sin cifras dentro del archivo.** El texto del sello lo pone el DOM.
+- **Peso:** 40 KB como máximo por archivo.
+- **Evento `settled`:** cada estado lo emite al terminar.
+- **Entrada `reducido`:** booleana; salta al estado final sin transición.
+- **Respaldo:** el cuadro final de cada estado coincide con el SVG, y se compara con una captura.
+
+#### Especificaciones
+
+**`expediente.riv`** · artboard `Expediente` · 160 × 120 · máquina `Legajo`
+
+| Entrada | Tipo | Valores |
+| --- | --- | --- |
+| `hojas` | número | 0 a 4: pasos completos |
+| `error` | booleano | La hoja actual tiene error |
+| `calcular` | disparador | Alinear y cerrar la tapa |
+
+| Estado | Entra con | Duración | Notas |
+| --- | --- | --- | --- |
+| `vacio` | inicio | — | Tapa abierta, sin hojas |
+| `hoja_n` | cambia `hojas` | 320 ms | La hoja entra desde arriba con `--ease-out` |
+| `error` | `error = true` | 160 ms | Trazo en `danger`, sin sacudida |
+| `cerrado` | `calcular` | 500 ms | Hojas alineadas y tapa cerrada; emite `settled` |
+
+**`sello.riv`** · artboard `Sello` · 96 × 96 · máquina `Sello`
+
+| Entrada | Tipo | Valores |
+| --- | --- | --- |
+| `sellar` | disparador | Imprimir el sello |
+
+| Estado | Entra con | Duración | Notas |
+| --- | --- | --- | --- |
+| `oculto` | inicio | — | Sin sello |
+| `impreso` | `sellar` | 260 ms | Escala de 1,04 a 1, opacidad y corrimiento de tinta; el anillo de texto queda vacío para el DOM; emite `settled` |
+
+**`hilo.riv`** · artboard `Hilo` · ancho fluido × 24 · máquina `Etapas`
+
+| Entrada | Tipo | Valores |
+| --- | --- | --- |
+| `desde` | número | Etapa actual, de 0 a 5 |
+| `hasta` | número | Etapa nueva, de 0 a 5 |
+| `avanzar` | disparador | Dibujar el trazo de `desde` a `hasta` |
+
+| Estado | Entra con | Duración | Notas |
+| --- | --- | --- | --- |
+| `quieto` | inicio | — | Trazo hasta la etapa actual |
+| `avanzando` | `avanzar` | 400 ms | `--ease-in-out`; emite `settled` |
+
+El ancho fluido complica Rive. Si el `.riv` no acompaña bien el ancho, el hilo se queda en SVG.
+
+**`loader.riv`** · artboard `Loader` · 64 × 64 · máquina `Calculo`
+
+| Entrada | Tipo | Valores |
+| --- | --- | --- |
+| `listo` | booleano | Llegó la respuesta |
+
+| Estado | Entra con | Duración | Notas |
+| --- | --- | --- | --- |
+| `apilando` | inicio | loop de 1,2 s | Tres hojas que se apilan |
+| `apilado` | `listo = true` | 200 ms | Termina el ciclo en curso y se detiene; emite `settled` |
+
+**`marca.riv`** · artboard `Marca` · 160 × 48 · máquina `Ingreso`
+
+| Entrada | Tipo | Valores |
+| --- | --- | --- |
+| `dibujar` | disparador | Trazar la marca |
+
+| Estado | Entra con | Duración | Notas |
+| --- | --- | --- | --- |
+| `dibujada` | `dibujar` | 600 ms | Trazo de la marca; emite `settled` |
+
+La roseta del fondo **no** va en Rive: es el guilloché por máscara (§10.2).
+
+**`guardado.riv`** · artboard `Guardado` · 20 × 20 · máquina `Guardado`
+
+| Entrada | Tipo | Valores |
+| --- | --- | --- |
+| `guardar` | disparador | Confirmar |
+
+| Estado | Entra con | Duración | Notas |
+| --- | --- | --- | --- |
+| `nube` | inicio | — | Ícono de reposo |
+| `check` | `guardar` | 160 ms | Vuelve a `nube` a los 1,5 s; emite `settled` |
+
+**`exportado.riv`** · artboard `Exportado` · 96 × 96 · máquina `Exportado`
+
+| Entrada | Tipo | Valores |
+| --- | --- | --- |
+| `exportar` | disparador | Confirmar la entrega |
+
+| Estado | Entra con | Duración | Notas |
+| --- | --- | --- | --- |
+| `documento` | inicio | — | Documento sin marca |
+| `entregado` | `exportar` | 320 ms | Trazo de check sobre el documento; emite `settled` |
 
 ---
 
@@ -489,15 +703,23 @@ Todo componente interactivo implementa: reposo, hover, foco visible, presionado,
 | **Toast** | Éxito, información y error. Con acción opcional (`Deshacer`). `role="status"` |
 | **Paleta de comandos** | `Ctrl+K` / `⌘K`: casos, pantallas y acciones (`Nuevo caso`, `Cambiar tema`). Navegable con teclado |
 | **Selector de tema** | Sistema / Claro / Oscuro |
-| **Menú de cuenta** (futuro) | Nombre, `/cuenta`, `Modo privado` y `Salir` |
+| **Menú de cuenta** (V4.3) | Nombre, `/cuenta`, `Modo privado` y `Salir` |
 | **Indicador de servidor** | FastAPI (positivo) o Mock (advertencia), con detalle desplegable |
-| **Stepper del wizard** | Pasos con estado (pendiente, actual, completo, con error) y línea de progreso |
+| **Stepper del wizard** | Pasos con estado (pendiente, actual, completo, con error) y línea de progreso. En la v4 lo acompaña el expediente vivo (momento A) |
+| **Hilo del caso** (v4) | Etapas del expediente con estado, enlaces a las hechas y el siguiente paso (§3.5) |
+| **Siguiente paso** (v4) | Botón secundario al pie del veredicto (`.verdict-next`) y aviso en el destino (`.handoff-note`) (§3.6) |
+| **Cobro del mes** | Haber, suplemento del 82 % del SMVM, bono y total del mes, cada uno con fórmula y norma. El total viene de la API; sin `total_mensual` no hay fila de total |
+| **Sello de la versión** (v4) | Roseta con «Datos de {version_datos}». Sin montos (momento B) |
+| **Panel de entrega** (v4) | Panel lateral en escritorio y hoja en `xs`: formato (PDF o XLSX), alcance (resultado actual o expediente completo) y vista previa de la portada |
+| **Cálculo rápido** (v4) | Formulario corto del modo simulación, en Inicio y en `/calculo-rapido` (§3.8) |
+| **Comparación de criterios** (v4) | Oficial en bosque e índigo para lo judicial, con los pasos alineados por fila. Muestra las dos cifras sin restarlas, salvo que la API informe la diferencia. En `xs`, un control segmentado alterna los criterios |
+| **`AnimatedAsset`** (v4) | Adaptador de los assets animados, SVG o Rive (§10.5) |
 
 ### 11.2 Modo privado
 
 Interruptor en el menú de cuenta (y en la paleta de comandos) para **compartir pantalla con un cliente**: desenfoca nombres, CUIL y montos de los **otros** casos (lista de casos, chip del caso, paleta de comandos). El caso abierto se ve normal. Se indica con un pill `Modo privado` en la topbar.
 
-### 11.3 Pantallas de acceso (futuro)
+### 11.3 Pantallas de acceso (V4.3, contra el mock)
 
 - **Composición:** en escritorio, dos mitades. A la izquierda, superficie de tinta con el guilloché en roseta animado lentamente, la marca y una frase sobre la trazabilidad. A la derecha, el formulario sobre papel. En móvil solo el formulario, con una banda de guilloché arriba.
 - **Formulario:** correo (`autocomplete="email"`, `inputmode="email"`) y contraseña (`autocomplete="current-password"`), con botón para mostrarla. `Ingresar` como primario y `¿Olvidaste tu contraseña?` como enlace.
@@ -505,7 +727,9 @@ Interruptor en el menú de cuenta (y en la paleta de comandos) para **compartir 
   - Bloqueo de envío mientras se procesa, con el botón en estado cargando.
 - **Crear cuenta:** nombre, correo y contraseña (`autocomplete="new-password"`) con indicador de requisitos en vivo, que no bloquea mientras se escribe. Aceptación de términos con casilla explícita.
 - **Preparado para passkeys:** el diseño deja lugar para `Ingresar con passkey` cuando el backend lo soporte.
-- **Al ingresar:** la marca se dibuja una vez (trazo, 600 ms) y la transición a `/inicio` usa el veredicto como elemento compartido si había una ruta pedida.
+- **Al ingresar:** la marca se dibuja una vez (momento E, §9.7) y la transición lleva a la ruta pedida o a `/inicio`.
+- **Suscripción:** `/cuenta` muestra el estado de la cuenta y del estudio. Precios y planes no están definidos: no se inventan.
+- **Estudio:** `/cuenta` lista a los integrantes del estudio. Las pantallas para invitar y asignar esperan el backend (§3.7).
 
 ---
 
@@ -545,6 +769,12 @@ Interruptor en el menú de cuenta (y en la paleta de comandos) para **compartir 
 - **Lectores de pantalla:** regiones con `aria-label`, anuncios en vivo de los resultados (`Haber inicial calculado: $ 608.182,22`) y de los filtros.
 - **`forced-colors`:** bordes y estados con `Highlight` y `CanvasText`. Se ocultan el guilloché y las fotos.
 - **Impresión A4:** tema claro forzado, `@page` A4 (y A4 apaisada para liquidación), sin rail, topbar ni controles, tablas completas sin `sticky` ni virtualización, `thead` repetido en cada hoja y trazabilidad abierta.
+- **PDF del expediente (V4.4):** desde el panel de entrega. Lleva:
+  - una portada con la banda de guilloché, el caso, la fecha y la `version_datos`;
+  - un índice;
+  - cada resultado con su trazabilidad abierta y el encabezado de guilloché estático en cada hoja.
+
+  Es lo que entrega un perito al juzgado: tiene que leerse completo sin la pantalla.
 - **XLSX:** los montos que exceden la precisión de Excel viajan como texto (como hoy).
 
 ---
@@ -555,6 +785,7 @@ Qué herramienta se usa en cada etapa del trabajo de diseño. Las herramientas n
 
 | Etapa | Herramienta | Para qué |
 | --- | --- | --- |
+| Saber para quién se diseña | `PRODUCT.md` (Impeccable `init`) | Usuarios, propósito, posicionamiento y modelo |
 | Planificar una pantalla nueva | **Impeccable** `shape` y **frontend-design** | Brief, flujo y estados antes del código |
 | Consultar patrones o accesibilidad | **ui-ux-pro-max** | Guías de UX, patrones de tablas y formularios, revisión de contraste |
 | Documentación al día | **Context7** | Tailwind v4, React 19, React Router 7, View Transitions, Motion, Rive |
@@ -563,7 +794,7 @@ Qué herramienta se usa en cada etapa del trabajo de diseño. Las herramientas n
 | Revisar antes de entregar | Impeccable `critique`, `audit` y `polish` | Jerarquía, accesibilidad, responsive y terminación |
 | Adaptar a móvil | Impeccable `adapt` | Revisión puntual de §7 y §8.6 |
 | Desde un diseño en Figma (si existe) | **Figma** | Leer tokens y medidas exactas |
-| Página pública futura (modo Persuade) | **Taste Skill** | Solo para la landing, nunca en pantallas de la aplicación |
+| Página pública futura (modo Persuade) | **Taste Skill** e Impeccable | Solo para la landing, nunca en pantallas de la aplicación. Arranca con una imagen de referencia antes del código (`.impeccable/config.json`, `buildPath: comp`) |
 
 **Dependencias aprobadas** (se fija la versión exacta al instalarlas):
 
@@ -571,7 +802,7 @@ Qué herramienta se usa en cada etapa del trabajo de diseño. Las herramientas n
 | --- | --- | --- |
 | `motion` (Motion para React) | Arrastre de la hoja inferior, salidas animadas de hojas y layout compartido donde la View Transition no alcance. La etapa 3 no lo necesitó: CSS, `@starting-style`, View Transitions y la Web Animations API alcanzaron | Cuando haga falta |
 | `@tanstack/react-virtual` | Tablas largas, solo si la medición lo pide (§8.3) | Cuando haga falta |
-| `@rive-app/react-canvas` | Ilustraciones interactivas, carga diferida | Opcional, etapa 5 |
+| `@rive-app/react-canvas` | Assets animados por `AnimatedAsset` (§10.5), carga diferida | Recién cuando exista el primer `.riv` |
 
 **No se usan:**
 
@@ -584,15 +815,19 @@ Qué herramienta se usa en cada etapa del trabajo de diseño. Las herramientas n
 
 ## 16. Hoja de ruta
 
-| Etapa | Alcance | Depende de |
-| --- | --- | --- |
-| **1 · Tokens y temas** | Tres capas de tokens en `index.css`, tema oscuro completo, selector de tema con transición, script anti-parpadeo y tokens de motion | Nada |
-| **2 · Tablas v3** | Densidad táctil, prioridad de columnas, detalle por fila, indicadores de desplazamiento, marca de recálculo, estrategias de móvil por tipo y estados sin bordes laterales | Etapa 1 |
-| **3 · Navegación y motion** | Rail colapsable con tooltips, panel lateral en `sm`, barra inferior en `xs`, View Transitions entre rutas, veredicto que se asienta, wizard con dirección, toasts y paleta de comandos | Etapa 1 |
-| **4 · Inicio y assets** | `/inicio` con caso en memoria y abrir desde archivo, guilloché, ilustraciones de estado y loader | Etapas 1 y 3 |
-| **5 · Cuenta y casos** (futuro) | Acceso, `/casos`, `/cuenta`, modo privado, sesión vencida sin pérdida y estado `Desactualizado` | **Backend y contrato:** autenticación, sesión y persistencia de casos por usuario. Se pide a claude con la plantilla "Pedido" |
+**La v3 está entregada:** tokens y temas, tablas v3, navegación y motion, Inicio y assets (PR #108, #121 y #122). F11 y F12 (bono, suplemento, total del mes y fórmulas anteriores a 2009) están en los PR #127 y #128.
 
-Cada etapa se entrega con capturas en `xs` y `lg`, en claro y oscuro, y con movimiento reducido.
+| Etapa v4 | Alcance | Terminado cuando | Depende de |
+| --- | --- | --- | --- |
+| **4.0 · Brief y documento** | `PRODUCT.md`, este DESIGN.md v4 y la propuesta de contrato de casos y sesión, con su «Pedido» | El humano aprueba este documento | Nada |
+| **4.1 · Recorrido** | Hilo del caso (sin animar), siguiente paso en todos los resultados, cálculo rápido, caso de ejemplo y centro de mando con el caso en memoria | Un e2e recorre carga → haber inicial → movilidad → liquidación sin tipear dos veces un monto, contra Prism y contra FastAPI | 4.0 |
+| **4.2 · Motion y assets** | `AnimatedAsset` con SVG y la rama Rive apagada, momentos A, B, C, D y F, y sello y banda en el generador | Screencast sin saltos, versión reducida equivalente, sin correcciones materiales del revisor de motion, INP < 200 ms y CLS = 0 en producción | 4.1 |
+| **4.3 · Acceso y casos (mock)** | `src/lib/casos/`, acceso, `/cuenta`, `/casos`, `/casos/:id`, sesión vencida sin pérdida, Desactualizado, modo privado y momento E | Los e2e de la v3 siguen verdes sin sesión; un e2e ingresa, crea un caso, calcula, sale, vuelve y lo retoma; el mock no escribe en `localStorage` | 4.0 (contrato propuesto) |
+| **4.4 · Resultados y entrega** | Comparación de criterios, fila anclada al hilo, panel de entrega, PDF del expediente y momento G | El PDF completo se imprime en A4 sin cortes, con `thead` repetido y la trazabilidad legible | 4.1 |
+| **4.5 · Pulido y auditoría** | Impeccable `critique`, `audit`, `polish` y `detect`, Lighthouse, reflow, `forced-colors`, teclado, chunks y suites e2e completas | Se cumple §18 y el informe queda en el PR | 4.1 a 4.4 |
+| **Backend** | Autenticación, sesión, casos por estudio y suscripción | Lo implementa la sesión de backend según el contrato que acuerden | El «Pedido» de 4.0 |
+
+Cada etapa se entrega con capturas en `xs` y `lg`, en claro y oscuro, y con movimiento reducido. **Vara de calidad:** Lighthouse 100 de accesibilidad en todas las pantallas, INP < 200 ms y CLS < 0,1 en el build de producción, y chunk principal ≤ 425 KB, sin regresión.
 
 ---
 
@@ -613,6 +848,13 @@ Cada etapa se entrega con capturas en `xs` y `lg`, en claro y oscuro, y con movi
 - Quitar el foco visible.
 - Guardar datos personales del caso en `localStorage`.
 - Fuentes display en etiquetas, botones o tablas.
+- Tours en modales, *coach marks* que tapan la pantalla o confeti.
+- Recalcular en silencio un caso desactualizado.
+- Guardar el caso, la sesión o un token en `localStorage`.
+- Cifras dentro de un asset animado, salvo texto que venga de la API (como `version_datos`).
+- Instalar `@rive-app/react-canvas` antes de que exista el primer `.riv`.
+- Inventar precios, planes, clientes o testimonios.
+- Llevar a otra pantalla un monto transformado: el siguiente paso lleva valores de la API tal como llegaron.
 
 ---
 
@@ -626,4 +868,7 @@ Cada etapa se entrega con capturas en `xs` y `lg`, en claro y oscuro, y con movi
 - [ ] Ninguna cifra calculada en el cliente; ninguna cifra inventada durante una animación.
 - [ ] Impresión A4 completa y legible.
 - [ ] Sin emojis; íconos `lucide-react`.
+- [ ] El hilo del caso dice dónde estoy y qué sigue; el siguiente paso no obliga a tipear de nuevo un monto.
+- [ ] Cada momento animado tiene su cuadro final estático y no demora la interacción.
+- [ ] INP < 200 ms y CLS < 0,1 medidos en el build de producción.
 - [ ] Lighthouse: accesibilidad ≥ 95; INP < 200 ms y CLS < 0,1 en la tabla de liquidación.
