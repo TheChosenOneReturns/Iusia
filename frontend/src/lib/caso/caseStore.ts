@@ -62,6 +62,19 @@ export class CaseStore {
     this.emit()
   }
 
+  /** Lo que se guarda de un caso: los campos de cada pantalla y las etapas, como copia. */
+  snapshot() {
+    return structuredClone({ fields: Object.fromEntries(this.fields), stages: this.stages })
+  }
+
+  /** Abre un caso guardado (o vacía el caso con `{ fields: {}, stages: {} }`): reemplaza todo lo que había. */
+  restore(snapshot: { fields: Record<string, unknown>; stages: CaseStages }) {
+    const copy = structuredClone(snapshot)
+    this.fields = new Map(Object.entries(copy.fields))
+    this.stages = copy.stages
+    this.emit()
+  }
+
   markStage(stage: CaseStage, record: StageRecord) {
     this.stages = { ...this.stages, [stage]: record }
     this.emit()

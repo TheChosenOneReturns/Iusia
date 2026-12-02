@@ -100,6 +100,8 @@ Calcula haber inicial, retiro por invalidez, pensión, movilidad, liquidación d
 | `/cuenta` | Perfil, preferencias, sesión y estudio | Sesión (mock) | V4.3 |
 | `/caso`, `/haber-inicial`, `/retiro-invalidez`, `/pension`, `/movilidad`, `/liquidacion` | Las pantallas actuales | API real | Se conservan |
 
+**Cómo quedó en la V4.3:** las pantallas de cálculo siguen planas (`/caso`, `/haber-inicial`…) y trabajan sobre el **caso abierto**, que nombra el chip de la topbar. Las rutas anidadas `/casos/:id/…` esperan el backend real. Las pantallas de acceso van fuera del marco (sin rail ni topbar).
+
 **Las rutas actuales siguen funcionando.** Sin sesión, se comportan como en la v3, con un «caso sin guardar» en memoria. Con sesión, llevan al caso abierto (`/casos/:id/…`). Ningún enlace guardado ni e2e de la v3 se rompe.
 
 ### 3.2 Flujo principal
@@ -198,6 +200,11 @@ Generaliza «Proyectar con movilidad» (`.verdict-next` + `.handoff-note`):
 - **Estudios con varios usuarios** (PRODUCT.md): un caso pertenece a un estudio y tiene un responsable. La lista de casos filtra por responsable, y la portada del caso dice quién lo tiene. Compartir, asignar e invitar se diseñan en la propuesta de contrato, pero sus pantallas esperan el backend.
 - **Desactualizado:** cada resultado guardado conserva su `version_datos`. Si `/v1/salud` informa una versión más nueva, la etapa del hilo y la fila del caso muestran `Desactualizado` con la acción `Recalcular`. **Nunca se recalcula solo.** Al recalcular, la marca de recálculo (§9.3) muestra qué cambió.
 - **Archivar antes que borrar** (§8.7).
+- **Cómo está hecho (V4.3):**
+  - `src/lib/casos/` tiene los tipos, el mock en su propio chunk, la variante `api` y `SessionProvider`, que es la sesión con el reingreso y el modo privado.
+  - El caso en memoria se guarda con `CaseStore.snapshot()` y se abre con `restore()`. El haber inicial vive en el store (`haber.calculo`).
+  - Guardar vive en la barra del hilo (`SaveCase`); sin sesión, invita a ingresar volviendo a la misma pantalla.
+  - Con el mock, el estado del caso sale de comparar textos de `version_datos` (`caseState`). Con la API lo informará el servidor.
 
 ### 3.8 Cálculo rápido y primer uso
 

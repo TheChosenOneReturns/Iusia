@@ -1,0 +1,163 @@
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router'
+import publishedAmounts from '../../../contracts/ejemplos/montos-2026-11.json'
+import haberResult from '../../../contracts/ejemplos/haber-inicial.resultado.json'
+import { AppRoutes } from '../../src/App'
+import { createMockRepositorio, MOCK_CUENTA } from '../../src/lib/casos/mock'
+import { caseState, CasosError } from '../../src/lib/casos/types'
+import { preloadRoute } from '../../src/routes'
+
+vi.mock('../../src/api/client', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../../src/api/client')>()
+  return {
+    ...original,
+    getLatestPublishedAmounts: vi.fn(async () => publishedAmounts.value),
+    apiClient: { ...original.apiClient, GET: vi.fn(async () => ({ data: { version_datos: '2026-12' } })) },
+  }
+})
+
+const calculateInitial = vi.fn()
+vi.mock('../../src/features/haber-inicial/initialCalculation', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../src/features/haber-inicial/initialCalculation')>(),
+  calculateInitial: (...args: unknown[]) => calculateInitial(...args),
+}))
+
+const fast = () => createMockRepositorio({ latencia: [0, 0] })
+
+function renderApp(path: string, repositorio = fast()) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[path]}>
+        <AppRoutes repositorio={repositorio} />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+  return repositorio
+}
+
+async function signIn(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(await screen.findByLabelText('Correo'), MOCK_CUENTA.correo)
+  await user.type(screen.getByLabelText('Contraseña', { exact: true }), MOCK_CUENTA.contrasena)
+  await user.click(screen.getByRole('button', { name: 'Ingresar' }))
+}
+
+beforeAll(async () => {
+  await Promise.all(['/caso', '/haber-inicial', '/ingresar', '/casos', '/cuenta', '/calculo-rapido'].map(preloadRoute))
+})
+
+beforeEach(() => {
+  calculateInitial.mockReset()
+  calculateInitial.mockResolvedValue({ calculation: { result: haberResult.value } })
+  window.localStorage.clear()
+})
+
+describe('Repositorio en memoria (DESIGN.md §3.7)', () => {
+  it('ingresa con la cuenta de prueba y responde un error genérico si no coincide', async () => {
+    const repo = fast()
+    await expect(repo.sesion.ingresar(MOCK_CUENTA.correo, 'otra')).rejects.toThrow('El correo o la contraseña no coinciden.')
+    await expect(repo.sesion.ingresar('nadie@ejemplo.test', 'x')).rejects.toThrow('El correo o la contraseña no coinciden.')
+    const sesion = await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
+    expect(sesion.estudio.nombre).toBe('Estudio Ficticio')
+  })
+
+  it('pide sesión, detecta conflictos y avisa cuando la sesión vence', async () => {
+    const repo = fast()
+    await expect(repo.casos.listar()).rejects.toMatchObject({ codigo: 'SIN_SESION' })
+    await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
+    const [primero] = await repo.casos.listar()
+    await repo.casos.guardar(primero.id, { snapshot: primero.snapshot, version: primero.version })
+    await expect(repo.casos.guardar(primero.id, { snapshot: primero.snapshot, version: primero.version })).rejects.toMatchObject({ codigo: 'CONFLICTO' })
+    repo.sesion.vencer?.()
+    await expect(repo.casos.listar()).rejects.toBeInstanceOf(CasosError)
+    await expect(repo.casos.listar()).rejects.toMatchObject({ codigo: 'SESION_VENCIDA' })
+  })
+
+  it('el estado sale de comparar la versión de datos de cada resultado con la vigente', () => {
+    expect(caseState({ versiones: [] }, '2026-12')).toBe('borrador')
+    expect(caseState({ versiones: ['2026-12'] }, '2026-12')).toBe('calculado')
+    expect(caseState({ versiones: ['2026-10'] }, '2026-12')).toBe('desactualizado')
+  })
+})
+
+describe('Cuenta y casos guardados', () => {
+  it('ingresa, guarda el caso del ejemplo, lo encuentra en la lista y nada queda en localStorage', async () => {
+    const user = userEvent.setup()
+    renderApp('/ingresar?volver=%2Finicio')
+    await signIn(user)
+    expect(await screen.findByRole('link', { name: /Cuenta de Laura Ficticia/ })).toBeInTheDocument()
+
+    await user.click(await screen.findByRole('button', { name: 'Probar con un caso de ejemplo' }))
+    await screen.findByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' }, { timeout: 5000 })
+    await user.click(screen.getByRole('button', { name: 'Guardar caso' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Guardar el caso' })
+    await user.type(within(dialog).getByLabelText('Nombre del caso'), 'Caso de prueba ficticio')
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+    expect(await screen.findByText('Caso guardado: Caso de prueba ficticio')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Caso de prueba ficticio' })).toHaveAttribute('href', expect.stringMatching(/^\/casos\//))
+
+    await user.click(screen.getAllByRole('link', { name: /Casos guardados/ })[0])
+    const table = await screen.findByRole('table', { name: 'Casos del estudio' })
+    expect(within(table).getByRole('link', { name: 'Caso de prueba ficticio' })).toBeInTheDocument()
+    expect(within(table).getByRole('row', { name: /Rodríguez Ficticio, Marta/ })).toHaveTextContent('Desactualizado')
+
+    const stored = Object.keys(window.localStorage).filter((key) => !['iusia-tema', 'iusia-densidad', 'iusia-rail', 'iusia-pista-columnas'].includes(key))
+    expect(stored).toEqual([])
+    expect(JSON.stringify(window.localStorage)).not.toContain('ficticio')
+  })
+
+  it('abrir un caso guardado restaura su resultado y lo nombra en la topbar', async () => {
+    const user = userEvent.setup()
+    const repo = fast()
+    await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
+    renderApp('/casos', repo)
+    await user.click(await screen.findByRole('button', { name: 'Abrir Pérez Ficticio, Juan' }))
+    expect(await screen.findByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' }, { timeout: 5000 })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Pérez Ficticio, Juan' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Cobro del mes de alta' })).toHaveTextContent('$ 1.253.182,22')
+  })
+
+  it('sin sesión, Casos lleva a ingresar y vuelve', async () => {
+    const user = userEvent.setup()
+    renderApp('/casos')
+    expect(await screen.findByRole('heading', { name: 'Ingresar' })).toBeInTheDocument()
+    await signIn(user)
+    expect(await screen.findByRole('table', { name: 'Casos del estudio' })).toBeInTheDocument()
+  })
+
+  it('con la sesión vencida, guardar pide reingresar y reintenta sin perder nada', async () => {
+    const user = userEvent.setup()
+    const repo = fast()
+    await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
+    renderApp('/inicio', repo)
+    await user.click(await screen.findByRole('button', { name: 'Probar con un caso de ejemplo' }))
+    await screen.findByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' }, { timeout: 5000 })
+    repo.sesion.vencer?.()
+
+    await user.click(await screen.findByRole('button', { name: 'Guardar caso' }))
+    const naming = await screen.findByRole('dialog', { name: 'Guardar el caso' })
+    await user.type(within(naming).getByLabelText('Nombre del caso'), 'Caso vencido ficticio')
+    await user.click(within(naming).getByRole('button', { name: 'Guardar' }))
+
+    const reauth = await screen.findByRole('dialog', { name: 'Tu sesión venció' })
+    await user.type(within(reauth).getByLabelText('Contraseña'), MOCK_CUENTA.contrasena)
+    await user.click(within(reauth).getByRole('button', { name: 'Volver a ingresar' }))
+    expect(await screen.findByText('Caso guardado: Caso vencido ficticio')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Cobro del mes de alta' })).toBeInTheDocument()
+  })
+
+  it('el modo privado desenfoca los nombres de los otros casos', async () => {
+    const user = userEvent.setup()
+    const repo = fast()
+    await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
+    renderApp('/cuenta', repo)
+    await user.click(await screen.findByRole('checkbox', { name: /Modo privado/ }))
+    expect(screen.getByText('Modo privado', { selector: '.status-pill' })).toBeInTheDocument()
+    await user.click(screen.getAllByRole('link', { name: /Casos guardados/ })[0])
+    const table = await screen.findByRole('table', { name: 'Casos del estudio' })
+    expect(within(table).getByRole('link', { name: 'Pérez Ficticio, Juan' })).toHaveClass('is-private')
+  })
+})

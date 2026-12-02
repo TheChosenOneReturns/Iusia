@@ -891,12 +891,34 @@ body {
 
 /* ── Hilo del caso (DESIGN.md §3.5) ──────────────────────────────── */
 
-.case-thread {
+.case-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
   inline-size: 100%;
   max-inline-size: 90rem;
   margin-inline: auto;
   padding-inline: clamp(0.875rem, 3vw, 2.75rem);
   padding-block-start: 0.75rem;
+}
+
+.case-thread {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+@media (width >= 40rem) {
+  .case-bar {
+    flex-wrap: nowrap;
+  }
+}
+
+.case-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .case-thread-toggle {
@@ -921,7 +943,7 @@ body {
 /* El trazo que une las etapas: hecho hasta donde llega la tinta, punteado lo que falta. */
 .case-thread-item + .case-thread-item::before {
   content: "";
-  inline-size: 1.25rem;
+  inline-size: 0.875rem;
   margin-inline-end: 0.25rem;
   border-block-start: 1.5px dashed var(--border-strong);
 }
@@ -1074,7 +1096,7 @@ a.case-thread-link:hover {
 }
 
 @media print {
-  .case-thread {
+  .case-bar {
     display: none;
   }
 }
@@ -4102,5 +4124,395 @@ a.case-thread-link:hover {
 
   :where(h1, h2, h3) {
     break-after: avoid;
+  }
+}
+
+/* ── V4.3 · Cuenta, casos guardados y acceso (DESIGN.md §3.4, §3.7 y §11.3) ── */
+
+.case-thread-outdated {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.0625rem 0.4375rem;
+  border: 1px solid var(--tone-warning-border);
+  border-radius: 9999px;
+  background: var(--tone-warning-bg);
+  color: var(--tone-warning-text);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.case-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  min-block-size: 2.5rem;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--tone-official-accent);
+  border-radius: 9999px;
+  background: var(--surface-paper);
+  color: var(--tone-official-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.case-save:hover {
+  background: var(--tone-official-bg);
+}
+
+.case-save.is-link {
+  border-style: dashed;
+  text-decoration: none;
+}
+
+.asset-guardado .guardado-check {
+  opacity: 0;
+  stroke-dasharray: 1;
+}
+
+.asset-guardado[data-check] .guardado-nube {
+  opacity: 0;
+}
+
+.asset-guardado[data-check] .guardado-check {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .asset-guardado path {
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+
+  /* Momento F: el check se traza en 160 ms. */
+  .asset-guardado[data-check] .guardado-check {
+    animation: guardado-traza var(--dur-fast) var(--ease-out) both;
+  }
+}
+
+@keyframes guardado-traza {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.app-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-block-size: 2.5rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 9999px;
+  background: var(--surface-paper);
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (width < 40rem) {
+  .app-account-name {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.toast-action {
+  flex: none;
+  align-self: center;
+  min-block-size: 2rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--tone-official-accent);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--tone-official-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reauth-dialog {
+  inline-size: min(28rem, calc(100% - 2rem));
+  padding: clamp(1.25rem, 3vw, 1.75rem);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+  background: var(--surface-overlay);
+  color: var(--text-primary);
+  box-shadow: 0 16px 48px light-dark(rgb(15 41 32 / 0.18), rgb(0 0 0 / 0.6));
+}
+
+.reauth-dialog::backdrop {
+  background: rgb(12 23 19 / 0.45);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reauth-dialog[open] {
+    transition: opacity var(--dur-slow) var(--ease-out), translate var(--dur-slow) var(--ease-out);
+  }
+
+  @starting-style {
+    .reauth-dialog[open] {
+      opacity: 0;
+      translate: 0 0.75rem;
+    }
+  }
+
+  .reauth-dialog[data-closing] {
+    opacity: 0;
+    translate: 0 0.5rem;
+    transition: opacity var(--dur-base) var(--ease-exit), translate var(--dur-base) var(--ease-exit);
+  }
+}
+
+.casos-controles {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  gap: 0.75rem;
+}
+
+@media (width < 40rem) {
+  .casos-controles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.casos-accion {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  min-block-size: 2.25rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.5rem;
+  background: var(--surface-paper);
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.casos-accion:hover {
+  background: var(--surface-recessed);
+}
+
+/* Registros en móvil (DESIGN.md §8.6): cada caso es una tarjeta. */
+@media (width < 40rem) {
+  .casos-tabla thead {
+    display: none;
+  }
+
+  .casos-tabla tbody tr {
+    display: grid;
+    gap: 0.375rem;
+    padding: 0.75rem 0.25rem;
+    border-block-end: 1px solid var(--border-subtle);
+  }
+
+  .casos-tabla tbody :is(th, td) {
+    position: static;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+}
+
+/* Modo privado: los nombres de los otros casos no se leen al compartir pantalla. */
+.is-private {
+  filter: blur(5px);
+  user-select: none;
+}
+
+.portada-etapas {
+  display: grid;
+  gap: 0.5rem;
+  list-style: none;
+}
+
+.portada-etapas li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.625rem;
+  color: var(--text-muted);
+}
+
+.portada-etapas li[data-done] {
+  background: var(--tone-official-bg);
+  border-color: var(--tone-official-border);
+}
+
+.cuenta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1.25rem;
+}
+
+/* Acceso: tinta con la roseta a la izquierda y el formulario sobre papel (DESIGN.md §11.3). */
+.acceso {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-block-size: 100dvh;
+  background: var(--surface-canvas);
+}
+
+.acceso-tinta {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--surface-ink);
+  color: var(--text-on-ink-accent);
+}
+
+.acceso-roseta {
+  position: absolute;
+  z-index: -1;
+  inline-size: min(56rem, 140%);
+  aspect-ratio: 1;
+  background: currentColor;
+  opacity: 0.12;
+  mask: url("./assets/guilloche/roseta.svg") center / contain no-repeat;
+}
+
+.acceso-tinta-contenido {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  padding: 2rem;
+  text-align: center;
+}
+
+.acceso-lema {
+  max-inline-size: 22ch;
+  margin: 0;
+  color: var(--text-on-ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1rem + 1.6vw, 2.25rem);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.acceso-papel {
+  display: grid;
+  place-items: center;
+  padding: clamp(1.5rem, 4vw, 3rem);
+}
+
+.acceso-formulario {
+  display: grid;
+  gap: 1rem;
+  inline-size: min(100%, 26rem);
+}
+
+.acceso-nombre {
+  justify-self: start;
+  color: var(--tone-official-text);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  text-decoration: none;
+}
+
+.acceso-campo {
+  position: relative;
+  display: flex;
+}
+
+.acceso-ver {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0.25rem;
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.acceso-requisitos {
+  display: grid;
+  gap: 0.25rem;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.acceso-requisitos li::before {
+  content: "○ ";
+}
+
+.acceso-requisitos li[data-ok] {
+  color: var(--tone-positive-text);
+}
+
+.acceso-requisitos li[data-ok]::before {
+  content: "● ";
+}
+
+@media (width < 48rem) {
+  .acceso {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .acceso-tinta {
+    min-block-size: 8rem;
+  }
+
+  .acceso-papel {
+    place-items: start center;
+  }
+
+  .acceso-lema {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Momento E: la marca se traza una vez (600 ms) y la roseta deriva lentísimo (60 s por vuelta). */
+  .acceso-marca path {
+    stroke-dasharray: 1;
+    animation: marca-traza 600ms var(--ease-out) both;
+  }
+
+  .acceso-marca path:nth-child(2) { animation-delay: 120ms; }
+  .acceso-marca path:nth-child(3) { animation-delay: 180ms; }
+
+  .acceso-roseta {
+    animation: roseta-deriva 60s linear infinite;
+  }
+
+  .acceso-tinta[data-paused] .acceso-roseta {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes marca-traza {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes roseta-deriva {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (forced-colors: active) {
+  .acceso-roseta {
+    display: none;
   }
 }

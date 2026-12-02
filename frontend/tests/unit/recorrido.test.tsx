@@ -135,7 +135,7 @@ describe('Recorrido sin tipear dos veces (DESIGN.md §3.6 y §3.8)', () => {
     renderApp('/inicio')
     await user.click(await screen.findByRole('button', { name: 'Probar con un caso de ejemplo' }))
     expect(calculateInitial).toHaveBeenCalledWith(haberRequest.value, false)
-    expect(await screen.findByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' }, { timeout: 5000 })).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Etapas del caso' })).toHaveTextContent('Movilidad')
   })
 

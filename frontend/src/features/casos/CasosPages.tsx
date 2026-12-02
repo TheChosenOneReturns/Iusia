@@ -1,0 +1,252 @@
+import { Archive, ArrowRight, FolderOpen, RotateCcw } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, Navigate, useParams } from 'react-router'
+import { useDataVersion } from '../../api/useDataVersion'
+import { StatusPill } from '../../components/ui/StatusPill'
+import { CalculatingState, StateIllustration } from '../../components/ui/StateIllustration'
+import { caseStages } from '../../lib/caso/caseStore'
+import { stageInfo } from '../../lib/caso/caseThreadRoutes'
+import { useSession } from '../../lib/casos/session'
+import { caseState, type Caso } from '../../lib/casos/types'
+import { formatPeriodo } from '../../lib/format'
+import { showToast } from '../../lib/toast'
+import { lastStage, tramiteLabels, useOpenCase } from './caseActions'
+
+const stateLabels = { borrador: 'Borrador', calculado: 'Calculado', desactualizado: 'Desactualizado' } as const
+const stateTones = { borrador: 'prescribed', calculado: 'official', desactualizado: 'warning' } as const
+
+const absolute = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short' })
+const relative = new Intl.RelativeTimeFormat('es-AR', { numeric: 'auto' })
+
+function whenModified(iso: string) {
+  const minutes = Math.round((new Date(iso).getTime() - Date.now()) / 60000)
+  const text = Math.abs(minutes) < 60 ? relative.format(minutes, 'minute')
+    : Math.abs(minutes) < 60 * 24 ? relative.format(Math.round(minutes / 60), 'hour')
+      : relative.format(Math.round(minutes / 1440), 'day')
+  return <time dateTime={iso} title={absolute.format(new Date(iso))}>{text}</time>
+}
+
+/** Las pantallas de casos piden sesión; sin ella, llevan a ingresar y vuelven acá. */
+function useRequireSession(path: string) {
+  const session = useSession()
+  if (session.estado === 'cargando') return { ready: false, redirect: null }
+  if (session.estado === 'sin-sesion') return { ready: false, redirect: <Navigate to={`/ingresar?volver=${encodeURIComponent(path)}`} replace /> }
+  return { ready: true, redirect: null }
+}
+
+/** Lista de casos (DESIGN.md §8.7): buscar, filtrar, abrir y archivar con «Deshacer». */
+export function CasosPage() {
+  const session = useSession()
+  const gate = useRequireSession('/casos')
+  const vigente = useDataVersion()
+  const openCase = useOpenCase()
+  const [casos, setCasos] = useState<Caso[]>()
+  const [error, setError] = useState('')
+  const [query, setQuery] = useState('')
+  const [filtro, setFiltro] = useState<'todos' | keyof typeof stateLabels>('todos')
+  const conSesion = session.conSesion
+
+  const load = useCallback(() => {
+    conSesion((repo) => repo.casos.listar()).then(setCasos).catch((problem: unknown) => {
+      setError(problem instanceof Error ? problem.message : 'No pudimos traer los casos.')
+    })
+  }, [conSesion])
+
+  useEffect(() => {
+    if (gate.ready) load()
+  }, [gate.ready, load])
+
+  const visibles = useMemo(() => (casos ?? []).filter((caso) => {
+    if (query.trim() && !caso.nombre.toLowerCase().includes(query.trim().toLowerCase())) return false
+    return filtro === 'todos' || caseState(caso, vigente) === filtro
+  }), [casos, query, filtro, vigente])
+
+  if (gate.redirect) return gate.redirect
+
+  async function archive(caso: Caso) {
+    try {
+      await conSesion((repo) => repo.casos.archivar(caso.id, true))
+      load()
+      showToast(`Caso archivado: ${caso.nombre}`, 'info', {
+        label: 'Deshacer',
+        onClick: () => void conSesion((repo) => repo.casos.archivar(caso.id, false)).then(load),
+      })
+    } catch (problem) {
+      showToast(problem instanceof Error ? problem.message : 'No pudimos archivar el caso.', 'error')
+    }
+  }
+
+  const showResponsable = (session.sesion?.estudio.integrantes ?? 1) > 1
+
+  return (
+    <div className="grid min-w-0 gap-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="grid gap-1.5">
+          <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">Casos</h1>
+          <p className="m-0 text-slate-700">{session.sesion?.estudio.nombre}</p>
+        </div>
+        <Link to="/caso" className="inicio-primario">Nuevo caso <ArrowRight aria-hidden="true" size={16} /></Link>
+      </header>
+
+      <section aria-labelledby="casos-lista" className="surface table-card grid min-w-0 gap-3.5 p-4 sm:p-6">
+        <h2 id="casos-lista" className="sr-only">Lista de casos</h2>
+        <div className="casos-controles">
+          <label className="grid gap-1 text-sm font-semibold text-slate-800" htmlFor="casos-buscar">
+            Buscar por nombre
+            <input id="casos-buscar" type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+              className="wizard-control min-h-11 rounded-md border px-3 py-2 text-sm font-normal text-slate-950" />
+          </label>
+          <label className="grid gap-1 text-sm font-semibold text-slate-800" htmlFor="casos-estado">
+            Estado
+            <select id="casos-estado" value={filtro} onChange={(event) => setFiltro(event.target.value as typeof filtro)}
+              className="wizard-control min-h-11 rounded-md border px-3 py-2 text-sm font-normal text-slate-950">
+              <option value="todos">Todos</option>
+              {Object.entries(stateLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </select>
+          </label>
+          <p role="status" className="m-0 self-end text-xs text-slate-600">
+            {casos ? `${visibles.length} de ${casos.length} casos` : ''}
+          </p>
+        </div>
+
+        {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
+        {!casos && !error && <CalculatingState label="Trayendo los casos" />}
+        {casos && casos.length === 0 && (
+          <div className="state-empty grid justify-items-start gap-3 p-4">
+            <StateIllustration name="expediente-vacio" size={112} />
+            <p className="m-0 font-semibold text-slate-900">Todavía no guardaste casos</p>
+            <Link to="/caso" className="inicio-primario">Cargar el primero</Link>
+          </div>
+        )}
+        {casos && casos.length > 0 && (
+          <div className="data-table-wrap">
+            <table className="data-table casos-tabla">
+              <caption className="sr-only">Casos del estudio</caption>
+              <thead>
+                <tr>
+                  <th scope="col" className="text-start">Caso</th>
+                  <th scope="col" className="text-start">Etapa</th>
+                  <th scope="col" className="text-start">Estado</th>
+                  {showResponsable && <th scope="col" className="text-start">Responsable</th>}
+                  <th scope="col" className="text-start">Modificado</th>
+                  <th scope="col" className="text-end">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibles.map((caso) => {
+                  const estado = caseState(caso, vigente)
+                  const etapa = lastStage(caso)
+                  // Modo privado: los otros casos se ven desenfocados al compartir pantalla (DESIGN.md §11.2).
+                  const ajeno = session.privado && session.casoAbierto?.id !== caso.id
+                  return (
+                    <tr key={caso.id}>
+                      <th scope="row" className="text-start">
+                        <Link to={`/casos/${caso.id}`} className={`font-semibold text-teal-950 underline ${ajeno ? 'is-private' : ''}`}>{caso.nombre}</Link>
+                        <span className="block text-xs font-normal text-slate-600">{tramiteLabels[caso.tramite]}</span>
+                      </th>
+                      <td>{etapa ? stageInfo[etapa].label : 'Sin calcular'}</td>
+                      <td><StatusPill tone={stateTones[estado]}>{stateLabels[estado]}</StatusPill></td>
+                      {showResponsable && <td className={ajeno ? 'is-private' : undefined}>{caso.responsable.nombre}</td>}
+                      <td className="text-sm text-slate-700">{whenModified(caso.modificado)}</td>
+                      <td>
+                        <span className="flex flex-wrap justify-end gap-1.5">
+                          <button type="button" className="casos-accion" onClick={() => openCase(caso)} aria-label={`Abrir ${caso.nombre}`}>
+                            <FolderOpen aria-hidden="true" size={15} /> Abrir
+                          </button>
+                          <button type="button" className="casos-accion" onClick={() => void archive(caso)} aria-label={`Archivar ${caso.nombre}`}>
+                            <Archive aria-hidden="true" size={15} /> Archivar
+                          </button>
+                        </span>
+                      </td>
+                    </tr>
+                  )
+                })}
+                {visibles.length === 0 && (
+                  <tr><td colSpan={showResponsable ? 6 : 5} className="table-empty">
+                    <StateIllustration name="sin-coincidencias" size={88} />
+                    <span>Ningún caso coincide con la búsqueda.</span>
+                  </td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}
+
+/** Portada del expediente (DESIGN.md §3.1): ficha, etapas hechas y cómo seguir. Recalcular nunca es automático. */
+export function CasoPortadaPage() {
+  const { id = '' } = useParams()
+  const session = useSession()
+  const gate = useRequireSession(`/casos/${id}`)
+  const vigente = useDataVersion()
+  const openCase = useOpenCase()
+  const [caso, setCaso] = useState<Caso>()
+  const [error, setError] = useState('')
+  const conSesion = session.conSesion
+
+  useEffect(() => {
+    if (!gate.ready) return
+    conSesion((repo) => repo.casos.obtener(id)).then(setCaso).catch((problem: unknown) => {
+      setError(problem instanceof Error ? problem.message : 'No pudimos abrir el caso.')
+    })
+  }, [gate.ready, conSesion, id])
+
+  if (gate.redirect) return gate.redirect
+  if (error) return <p role="alert" className="callout-banner is-danger m-0">{error}</p>
+  if (!caso) return <CalculatingState label="Abriendo el caso" />
+
+  const estado = caseState(caso, vigente)
+  return (
+    <div className="grid min-w-0 gap-6">
+      <header className="grid gap-2">
+        <Link to="/casos" className="text-sm font-semibold text-teal-900 underline">Volver a los casos</Link>
+        <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">{caso.nombre}</h1>
+        <p className="m-0 flex flex-wrap items-center gap-2 text-slate-700">
+          {tramiteLabels[caso.tramite]} · {caso.responsable.nombre} · modificado {whenModified(caso.modificado)}
+          <StatusPill tone={stateTones[estado]}>{stateLabels[estado]}</StatusPill>
+        </p>
+      </header>
+
+      {estado === 'desactualizado' && vigente && (
+        <div className="callout-banner is-warning m-0 grid gap-2">
+          <p className="m-0 font-medium">
+            Este caso se calculó con datos anteriores a los vigentes ({formatPeriodo(vigente)}). Iusia no lo recalcula solo: revisá la carga y volvé a calcular.
+          </p>
+          <button type="button" className="inicio-primario justify-self-start" onClick={() => openCase(caso, '/caso', { 'carga.paso': 3 })}>
+            <RotateCcw aria-hidden="true" size={16} /> Recalcular desde la revisión
+          </button>
+        </div>
+      )}
+
+      <section aria-labelledby="portada-etapas" className="surface grid gap-4 p-4 sm:p-6">
+        <h2 id="portada-etapas" className="surface-heading m-0">Etapas del expediente</h2>
+        <ol className="portada-etapas m-0 p-0">
+          {caseStages.map((stage) => {
+            const record = caso.snapshot.stages[stage]
+            const outdated = record?.versionDatos && vigente && record.versionDatos < vigente
+            return (
+              <li key={stage} data-done={record ? '' : undefined}>
+                <span className="font-semibold text-slate-900">{stageInfo[stage].label}</span>
+                <span className="text-sm text-slate-700">
+                  {record
+                    ? <>Hecha {whenModified(record.at)}{record.versionDatos && <> · datos de {formatPeriodo(record.versionDatos)}</>}</>
+                    : 'Pendiente'}
+                </span>
+                {outdated && <StatusPill tone="warning">Desactualizado</StatusPill>}
+              </li>
+            )
+          })}
+        </ol>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="inicio-primario" onClick={() => openCase(caso)}>
+            Abrir y continuar <ArrowRight aria-hidden="true" size={16} />
+          </button>
+          <button type="button" className="inicio-secundario" onClick={() => openCase(caso, '/caso')}>Ir a la carga</button>
+        </div>
+      </section>
+    </div>
+  )
+}

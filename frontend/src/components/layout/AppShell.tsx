@@ -9,6 +9,7 @@ import {
   PanelLeftOpen,
   Scale,
   Search,
+  UserRound,
   X,
 } from 'lucide-react'
 import { apiEnv } from '../../api/client'
@@ -25,6 +26,9 @@ import { caseThreadRoutes } from '../../lib/caso/caseThreadRoutes'
 import { useRestoreFocus } from '../../lib/useRestoreFocus'
 import { useDialogExit } from '../../lib/useDialogExit'
 import { CalculatingState } from '../ui/StateIllustration'
+import { useSession } from '../../lib/casos/session'
+import { useDataVersion } from '../../api/useDataVersion'
+import { SaveCase } from '../../features/casos/SaveCase'
 
 /** Destinos de la barra inferior en móvil (DESIGN.md §7.2). El resto vive en «Más». */
 const bottomItems = ['/inicio', '/caso', '/liquidacion'] as const
@@ -151,6 +155,8 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
   const active = allNavItems.find(({ to }) => pathname === to)
   const isMock = apiEnv.mode === 'mock'
   const activeResult = activeCalculation?.result
+  const session = useSession()
+  const vigente = useDataVersion()
   const [railCollapsed, setRailCollapsed] = useState(readRailCollapsed)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -238,7 +244,14 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
                 )}
                 <strong>{active?.label ?? 'Inicio'}</strong>
               </span>
-              {activeResult && pathname !== '/haber-inicial' && (
+              {session.casoAbierto && (
+                <ShellLink to={`/casos/${session.casoAbierto.id}`} className="app-case-chip">
+                  <FolderCheck aria-hidden="true" size={13} strokeWidth={1.9} />
+                  <span>{session.casoAbierto.nombre}</span>
+                </ShellLink>
+              )}
+              {session.privado && <span className="status-pill tone-warning">Modo privado</span>}
+              {!session.casoAbierto && activeResult && pathname !== '/haber-inicial' && (
                 <ShellLink to="/haber-inicial" className="app-case-chip tabular-amount">
                   <FolderCheck aria-hidden="true" size={13} strokeWidth={1.9} />
                   <span>
@@ -255,6 +268,17 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
                 <span className="app-search-label">Buscar</span>
                 <kbd className="app-search-kbd">Ctrl K</kbd>
               </button>
+              {session.estado === 'activa' && session.sesion ? (
+                <ShellLink to="/cuenta" className="app-account" aria-label={`Cuenta de ${session.sesion.usuario.nombre}`}>
+                  <UserRound aria-hidden="true" size={16} strokeWidth={1.9} />
+                  <span className="app-account-name">{session.sesion.usuario.nombre}</span>
+                </ShellLink>
+              ) : session.estado === 'sin-sesion' && (
+                <ShellLink to={`/ingresar?volver=${encodeURIComponent(pathname)}`} className="app-account">
+                  <UserRound aria-hidden="true" size={16} strokeWidth={1.9} />
+                  <span>Ingresar</span>
+                </ShellLink>
+              )}
               <div className="app-topbar-theme">
                 <ThemeSwitcher />
               </div>
@@ -275,7 +299,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
           </div>
         </div>
 
-        {caseThreadRoutes.has(pathname) && <CaseThread pathname={pathname} />}
+        {caseThreadRoutes.has(pathname) && <CaseThread pathname={pathname} vigente={vigente} actions={<SaveCase />} />}
 
         <main className="app-frame app-content">
           <Suspense fallback={<CalculatingState label="Cargando la pantalla…" />}>

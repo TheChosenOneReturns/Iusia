@@ -1,7 +1,7 @@
 import { useEffect, useState, type ComponentType } from 'react'
 import { StateIllustration } from '../ui/StateIllustration'
 import { getRiveRuntime, riveFileExists, riveSpecs, type AssetName, type RiveAssetProps } from './riveRuntime'
-import { ExpedienteSvg, SelloSvg } from './svgAssets'
+import { ExpedienteSvg, GuardadoSvg, SelloSvg } from './svgAssets'
 
 export interface AnimatedAssetProps {
   name: AssetName
@@ -32,6 +32,7 @@ const svgAssets: Record<AssetName, ComponentType<SvgAssetProps>> = {
   expediente: ExpedienteSvg,
   sello: SelloSvg,
   loader: () => <StateIllustration name="loader-expediente" size={64} />,
+  guardado: GuardadoSvg,
 }
 
 /**
