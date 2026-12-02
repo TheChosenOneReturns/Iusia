@@ -3085,6 +3085,32 @@ body {
   }
 }
 
+/* Libro con columna de tipo (remuneraciones). */
+.payment-ledger[data-with-type] :is(.payment-ledger-head, .payment-ledger-row) {
+  grid-template-columns: 2.25rem minmax(0, 1fr) minmax(0, 1fr) minmax(0, 10rem) 2.75rem;
+}
+
+@media (max-width: 39.99rem) {
+  .payment-ledger[data-with-type] :is(.payment-ledger-head, .payment-ledger-row) {
+    grid-template-columns: 1.5rem minmax(0, 1fr) minmax(0, 1fr) 2.75rem;
+  }
+
+  .payment-ledger[data-with-type] .payment-ledger-head span:nth-child(4) {
+    display: none;
+  }
+
+  .payment-ledger[data-with-type] .payment-ledger-type {
+    grid-column: 2 / 4;
+    grid-row: 2;
+  }
+
+  .payment-ledger[data-with-type] .payment-ledger-row {
+    padding-block: 0.5rem;
+    border-block-end: 1px solid var(--border-subtle);
+    border-radius: 0;
+  }
+}
+
 /* Gráfico de movilidad: lectura al pasar el mouse, tocar o usar las flechas. */
 .mobility-chart {
   position: relative;
@@ -3214,6 +3240,69 @@ body {
     .nav-drawer[data-closing] {
       translate: 0 100%;
     }
+  }
+}
+
+/* Siguiente paso del veredicto (DESIGN.md §3.2). */
+.verdict-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-block-start: 0.5rem;
+  padding-block-start: 0.875rem;
+  border-block-start: 1px solid rgb(255 255 255 / 0.14);
+}
+
+.verdict-next-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid rgb(203 224 174 / 0.55);
+  border-radius: 0.5rem;
+  color: var(--text-on-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.verdict-next-link:hover {
+  border-color: var(--text-on-ink-accent);
+  background: rgb(203 224 174 / 0.12);
+}
+
+.verdict-next-link svg {
+  transition: translate var(--dur-fast) var(--ease-out);
+}
+
+.verdict-next-link:hover svg {
+  translate: 0.1875rem 0;
+}
+
+.verdict-next-link:focus-visible {
+  outline-color: var(--focus-ring-on-ink);
+}
+
+.handoff-note {
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--tone-official-border);
+  border-radius: 0.625rem;
+  background: var(--tone-official-bg);
+  color: var(--tone-official-text);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 39.99rem) {
+  .result-primary::after {
+    inline-size: 12rem;
+    inset-block-end: -5rem;
+    inset-inline-end: -4.5rem;
+    opacity: light-dark(0.05, 0.06);
   }
 }
 

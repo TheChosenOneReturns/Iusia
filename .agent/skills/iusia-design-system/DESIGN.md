@@ -104,7 +104,7 @@ flowchart TD
 
 - **Un caso es el hilo conductor.** El chip del caso activo (topbar) siempre dice qué expediente se está mirando, y lleva a su resultado.
 - **Volver nunca borra.** Editar el caso desde el resultado vuelve al wizard con todo cargado. Un error del motor conserva el formulario.
-- **Cada resultado ofrece el siguiente paso natural** (haber inicial → movilidad → liquidación) con un botón secundario al pie del veredicto, no con un modal.
+- **Cada resultado ofrece el siguiente paso natural** (haber inicial → movilidad → liquidación) con un botón secundario al pie del veredicto, no con un modal. Hoy: «Proyectar con movilidad» lleva el haber inicial y el período de alta a Movilidad, que avisa qué recibió.
 - **Cálculo rápido** es de primera clase en el inicio: muchos usos en móvil son simulaciones de un minuto.
 
 ### 3.3 Tablero de inicio (`/inicio`)
@@ -336,7 +336,7 @@ Sombras internas en los bordes del área desplazable, con `animation-timeline: s
 | **Serie mensual** | Liquidación, movilidad | Se mantiene la tabla. Período fijo, columnas `P1` (período, total, diferencia), desplazamiento horizontal para el resto, hoja inferior por fila y `tfoot` fijo |
 | **Clave–valor** | Componentes PBU/PC/PAP, requisitos, beneficiarios | Lista de definiciones apilada: etiqueta arriba y valor grande a la derecha |
 | **Registros** | Lista de casos, servicios | Tarjetas: título, dos datos clave y un menú de acciones |
-| **Importación** | Haberes percibidos de la liquidación, vista previa de CSV | Libro compacto: una fila por mes con período, importe y quitar, y un resumen arriba (cantidad y rango de períodos, sin sumar importes). Con más de 12 filas muestra las primeras y el resto a pedido; si hay errores, todo queda a la vista y cada error se asocia a su campo. «Quitar todos» pide confirmación en la misma fila |
+| **Importación** | Haberes percibidos de la liquidación; remuneraciones del wizard, del retiro y de la pensión (con columna de tipo, que en móvil baja a un segundo renglón) | Libro compacto: una fila por mes con período, importe y quitar, y un resumen arriba (cantidad y rango de períodos, sin sumar importes). Con más de 12 filas muestra las primeras y el resto a pedido; si hay errores, todo queda a la vista y cada error se asocia a su campo. «Quitar todos» pide confirmación en la misma fila |
 
 ### 8.7 Lista de casos (futura)
 

@@ -3,6 +3,8 @@ import { CaseInput, CaseSelect, CsvInput, secondaryButton } from '../caso/CaseFi
 import { criteria, serviceTypes, type PayInput } from '../caso/caseDraft'
 import { importPayRows } from '../caso/historyCsv'
 import { contributorLabels, type IncomeBaseDraft } from './incomeBase'
+import { MonthlyLedger } from '../../components/ui/MonthlyLedger'
+import { remunerationText } from '../../components/ui/ledgerTexts'
 
 export function IncomeBaseFields({ value, onChange, onBusy, errors }: {
   value: IncomeBaseDraft
@@ -50,25 +52,18 @@ export function IncomeBaseFields({ value, onChange, onBusy, errors }: {
             columns="Columnas periodo y monto. Tipo es opcional. Cargá los importes de la ventana de 60 meses."
             onBusy={onBusy} onImport={(text) => add(importPayRows(text))} />
           {errors.remuneraciones && <p className="m-0 text-sm font-medium text-rose-900">{errors.remuneraciones}</p>}
-          {value.remuneraciones.map((row, index) => {
-            const path = 'remuneraciones.' + index + '.'
-            return (
-              <fieldset key={row.id} className="grid min-w-0 gap-3 rounded-lg border border-slate-200 p-3">
-                <legend className="px-1 text-sm font-bold text-slate-700">Remuneración {index + 1}</legend>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <CaseInput id={'income-periodo-' + row.id} label="Período devengado" type="month" required
-                    value={row.periodo} error={errors[path + 'periodo']} onChange={(periodo) => edit(row.id, { periodo })} />
-                  <CaseInput id={'income-monto-' + row.id} label="Importe en pesos" inputMode="decimal" required
-                    value={row.monto} error={errors[path + 'monto']} onChange={(monto) => edit(row.id, { monto })} />
-                  <CaseSelect id={'income-tipo-' + row.id} label="Tipo de remuneración" options={serviceTypes} required
-                    value={row.tipo} onChange={(tipo) => edit(row.id, { tipo })} />
-                </div>
-                <button type="button" className={secondaryButton + ' justify-self-start'}
-                  onClick={() => onChange({ remuneraciones: value.remuneraciones.filter(({ id }) => id !== row.id) })}
-                >Quitar remuneración {index + 1}</button>
-              </fieldset>
-            )
-          })}
+          <MonthlyLedger
+            rows={value.remuneraciones}
+            errors={errors}
+            errorPath="remuneraciones"
+            idPrefix="income"
+            text={remunerationText}
+            hint="Importes en pesos, sin separador de miles."
+            typeOptions={serviceTypes}
+            onEdit={(id, change) => edit(id, change as Parameters<typeof edit>[1])}
+            onRemove={(id) => onChange({ remuneraciones: value.remuneraciones.filter((row) => row.id !== id) })}
+            onRemoveAll={() => onChange({ remuneraciones: [] })}
+          />
           <button type="button" className={secondaryButton + ' justify-self-start'}
             onClick={() => add([{ periodo: '', monto: '', tipo: 'dependencia' }])}
           >Agregar remuneración</button>

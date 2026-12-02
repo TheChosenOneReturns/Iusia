@@ -1,11 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router'
+import { MovilidadPage } from '../../src/features/movilidad/MovilidadPage'
 import userEvent from '@testing-library/user-event'
 import liquidacionFixture from '../../../contracts/ejemplos/liquidacion.resultado.json'
 import movilidadFixture from '../../../contracts/ejemplos/movilidad.resultado.json'
 import { LiquidationResults } from '../../src/features/liquidacion/LiquidationResults'
 import type { LiquidationResult } from '../../src/features/liquidacion/liquidationDraft'
 import { PaymentLedger } from '../../src/features/liquidacion/PaymentLedger'
+import { MonthlyLedger } from '../../src/components/ui/MonthlyLedger'
+import { remunerationText } from '../../src/components/ui/ledgerTexts'
 import { MobilityChart } from '../../src/features/movilidad/MobilityChart'
 import type { MovementResult } from '../../src/features/movilidad/movementDraft'
 import { BenefitMessages } from '../../src/features/prestaciones/BenefitMessages'
@@ -40,7 +45,7 @@ describe('Haberes percibidos como libro compacto', () => {
     expect(screen.getAllByRole('group', { name: /^Haber percibido/ })).toHaveLength(20)
     const amount = screen.getByRole('textbox', { name: 'Importe percibido 16' })
     expect(amount).toHaveAttribute('aria-invalid', 'true')
-    expect(amount).toHaveAccessibleDescription('Ingresá un importe válido.')
+    expect(amount).toHaveAccessibleDescription('Ingresá un importe válido. Importes en pesos, sin separador de miles.')
     expect(screen.queryByRole('button', { name: /haberes restantes/ })).not.toBeInTheDocument()
   })
 
@@ -54,6 +59,23 @@ describe('Haberes percibidos como libro compacto', () => {
     expect(onRemoveAll).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Quitar todos' }))
     expect(onRemoveAll).toHaveBeenCalledOnce()
+  })
+})
+
+describe('Remuneraciones como libro compacto', () => {
+  it('nombra cada campo con su número y deja elegir el tipo', async () => {
+    const user = userEvent.setup()
+    const onEdit = vi.fn()
+    const rows = Array.from({ length: 14 }, (_, index) => ({ id: index, periodo: '2024-01', monto: '2000.00', tipo: 'dependencia' }))
+    render(
+      <MonthlyLedger rows={rows} errors={{}} errorPath="remuneraciones" idPrefix="r" text={remunerationText}
+        typeOptions={{ dependencia: 'Relación de dependencia', autonomo: 'Autónomo' }}
+        onEdit={onEdit} onRemove={vi.fn()} onRemoveAll={vi.fn()} />,
+    )
+    expect(screen.getByText('14 remuneraciones')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Mostrar las 2 remuneraciones restantes' })).toBeInTheDocument()
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Tipo de remuneración 3' }), 'autonomo')
+    expect(onEdit).toHaveBeenCalledWith(2, { tipo: 'autonomo' })
   })
 })
 
@@ -97,5 +119,20 @@ describe('Densidad de las tablas', () => {
 
     render(<LiquidationResults result={result} />)
     expect(screen.getByRole('table', { name: 'Importes de la liquidación por mes' }).className).toContain('is-compact')
+  })
+})
+
+describe('Siguiente paso: del haber inicial a la movilidad', () => {
+  it('Movilidad arranca con el haber y el período de alta que recibe', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={[{ pathname: '/movilidad', state: { haber: '1253182.22', periodo_base: '2026-11' } }]}>
+          <MovilidadPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    expect(screen.getByLabelText(/^Haber de partida/)).toHaveValue('1253182.22')
+    expect(screen.getByLabelText(/^Período base/)).toHaveValue('2026-11')
+    expect(screen.getByText(/Cargamos el haber inicial de/)).toHaveTextContent('$ 1.253.182,22')
   })
 })

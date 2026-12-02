@@ -19,6 +19,8 @@ import { CalculatingState } from '../../components/ui/StateIllustration'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
 import { isNoData } from '../../lib/apiErrors'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
+import { MonthlyLedger } from '../../components/ui/MonthlyLedger'
+import { remunerationText } from '../../components/ui/ledgerTexts'
 
 const steps = ['Datos del caso', 'Servicios', 'Remuneraciones', 'Revisión']
 const sexOptions = { mujer: 'Mujer', varon: 'Varón' }
@@ -544,26 +546,18 @@ export function CaseWizard({
               <CsvInput id="csv-remuneraciones" label="Importar remuneraciones desde CSV"
                 columns="Columnas periodo y monto. Tipo es opcional y, si se omite, se usa dependencia."
                 onBusy={setBusy} onImport={(text) => addRows(importPayRows(text), setPayRows)} />
-              {payRows.map((pay, index) => (
-                <fieldset key={pay.id} className={rowBox}>
-                  <legend className="px-1 text-sm font-bold text-slate-700">Remuneración {index + 1}</legend>
-                  <div className={fieldGrid}>
-                    <CaseInput id={'remuneracion-periodo-' + pay.id} label="Período devengado" type="month" required
-                      hint="AAAA-MM." value={pay.periodo} error={errors['remuneraciones.' + index + '.periodo']}
-                      onChange={(periodo) => changePay(index, { periodo })} />
-                    <CaseInput id={'remuneracion-monto-' + pay.id} label="Importe en pesos" inputMode="decimal" required
-                      hint="Sin separador de miles." value={pay.monto} error={errors['remuneraciones.' + index + '.monto']}
-                      onChange={(monto) => changePay(index, { monto })} />
-                    <CaseSelect id={'remuneracion-tipo-' + pay.id} label="Tipo de remuneración" options={serviceTypes} required
-                      value={pay.tipo} onChange={(tipo) => changePay(index, { tipo })} />
-                  </div>
-                  <button type="button" className={secondaryButton + ' justify-self-start'}
-                    onClick={() => { setPayRows((rows) => rows.filter((row) => row.id !== pay.id)); setErrors({}) }}
-                  >
-                    Quitar remuneración {index + 1}
-                  </button>
-                </fieldset>
-              ))}
+              <MonthlyLedger
+                rows={payRows}
+                errors={errors}
+                errorPath="remuneraciones"
+                idPrefix="remuneracion"
+                text={remunerationText}
+                hint="Importes en pesos, sin separador de miles."
+                typeOptions={serviceTypes}
+                onEdit={(id, change) => changePay(payRows.findIndex((row) => row.id === id), change as Parameters<typeof changePay>[1])}
+                onRemove={(id) => { setPayRows((rows) => rows.filter((row) => row.id !== id)); setErrors({}) }}
+                onRemoveAll={() => { setPayRows([]); setErrors({}) }}
+              />
               <button type="button" className={secondaryButton + ' justify-self-start'}
                 onClick={() => addRows([{ periodo: '', monto: '', tipo: 'dependencia' }], setPayRows)}
               >

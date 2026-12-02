@@ -26,6 +26,7 @@ import { initialReport } from '../exportacion/reportData'
 import { comparisonAmounts, type InitialCalculation } from './initialCalculation'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { StateIllustration } from '../../components/ui/StateIllustration'
+import { ShellLink } from '../../components/layout/ShellLink'
 
 type HaberInicialResultado = components['schemas']['HaberInicialResultado']
 
@@ -257,6 +258,12 @@ export function HaberInicialPage({ calculation }: { calculation?: InitialCalcula
                 {' · '}Datos de <time dateTime={result.version_datos} className="tabular-amount">{formatPeriodo(result.version_datos)}</time>
                 {' · '}Años computados <span className="font-semibold tabular-amount">{result.anios_computados.total}</span>
               </p>
+              <div className="verdict-next no-print">
+                <ShellLink to="/movilidad" state={{ haber: result.haber_inicial, periodo_base: result.periodo_alta }} className="verdict-next-link">
+                  Proyectar con movilidad <ArrowRight aria-hidden="true" size={15} />
+                </ShellLink>
+                <span className="text-xs text-white/75">Siguiente paso: actualizar este haber hasta hoy o hasta la fecha de una sentencia.</span>
+              </div>
             </div>
 
             <div className="p-4 sm:p-6">
