@@ -34,7 +34,7 @@ Reglas:
   - Índice de remuneraciones: anexo de la Disposición SSSS 15/2026, hasta 2027-02. Repite exacta la serie de la 10/2026, y el salto de diciembre es la variación del RIPTE (test existente).
 - **Decisión:** cada alta cita la disposición que rige para su mes de adquisición (`DISPOSICIONES_INDICE` y `cita_indice`): las altas hasta noviembre siguen citando la 10/2026 y las de diciembre en adelante, la 15/2026.
 - **Decisión:** el importador corrige un año corrido en uno cuando el mes es el esperado, y lo avisa. El anexo de la 15/2026 dice "dic-2027" entre nov-2026 y ene-2027.
-- **Contratos:** solo `version_datos` de los ejemplos, de "2026-11" a "2026-12". Los ejemplos dorados lo incluyen, así que cada actualización mensual de datos lo cambia.
+- **Contratos:** solo `version_datos` de los 10 ejemplos dorados de resultados, de "2026-11" a "2026-12"; los dorados lo incluyen, así que cada actualización mensual de datos lo cambia. `salud.json` es de forma y queda en "2026-11": el e2e `smoke.spec` del frontend intercepta `/v1/montos/2026-11` a partir de esa versión.
 - **Pendiente:** IPC de noviembre y RIPTE de octubre, que la API todavía no publica. Hacen falta para la movilidad de enero 2027.
 - **Pendiente para la otra parte:** nada; Prism devuelve los mismos ejemplos con la versión nueva.
 
