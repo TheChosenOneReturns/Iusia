@@ -83,14 +83,14 @@ Variaciones anuales del índice de salarios, nivel general (INDEC), para el crit
 
 ## `bono_previsional.csv`
 
-Un decreto por mes desde marzo 2024. De marzo a junio 2024 se llamaba "ayuda económica previsional".
+Un decreto por mes con bono de un solo tramo: completo hasta el haber mínimo y, por encima, hasta mínimo + máximo. Están abril 2020, diciembre 2021 y todos los meses desde septiembre 2023. Tuvo varios nombres: "subsidio extraordinario" (2020-2021), "refuerzo de ingreso previsional" (2023), "ayuda económica previsional" (enero a junio 2024) y "bono extraordinario previsional" (desde julio 2024).
 
 | Columna | Contenido |
 | --- | --- |
 | `periodo` | Mes en que se paga |
-| `maximo` | Monto máximo (art. 1): $ 70.000 en todos los meses cargados |
-| `umbral` | Umbral en pesos de los arts. 3 y 4, solo de marzo a junio 2024; después el decreto remite al haber mínimo del art. 125 de la Ley 24.241 |
-| `decreto`, `modificado_por` | Número del decreto y, si corresponde, el que cambió sus arts. 3 y 4 (abril 2024: Decreto 282/2024) |
+| `maximo` | Monto máximo (art. 1): $ 3.000 (2020), $ 8.000 (2021), $ 37.000 (septiembre a noviembre 2023), $ 55.000 (diciembre 2023 a febrero 2024) y $ 70.000 desde marzo 2024 |
+| `umbral` | Umbral en pesos, obligatorio hasta junio 2024: es el haber mínimo del mes. Desde julio 2024 el decreto remite al haber mínimo del art. 125 de la Ley 24.241, que sale de `montos_mensuales.csv` |
+| `decreto`, `articulos`, `modificado_por` | Número del decreto, artículos que fijan el monto y el tope ("1, 3 y 4", "1 y 3" o "1 y 2") y, si corresponde, el decreto que cambió los arts. 3 y 4 (abril 2024: Decreto 282/2024) |
 | `fuente_url`, `nota` | Texto oficial y aclaración |
 
 - **Fórmula:** bono = máx(0; mín(B; H_min + B − H)), con H el haber más el suplemento del art. 125 bis (art. 3: completo hasta el mínimo; art. 4: por encima, hasta mínimo + B). No integra el haber ni se computa para ningún otro concepto (art. 7).
@@ -98,8 +98,11 @@ Un decreto por mes desde marzo 2024. De marzo a junio 2024 se llamaba "ayuda eco
   - Los informes mensuales de [Indicadores Monetarios de la Seguridad Social](https://www.argentina.gob.ar/trabajo/seguridadsocial/imss) (SSS) dan el número de cada decreto y el enlace al Boletín Oficial.
   - Cada decreto se leyó después en su texto oficial, para confirmar el máximo de $ 70.000, el mes de pago y la regla del tope.
   - El informe de febrero 2026 enlaza otro aviso; el Decreto 65/2026 está en el Boletín Oficial del 29/01/2026.
-- **Validación:** los umbrales de marzo a junio 2024 ($ 134.445,30, $ 171.283,31, $ 190.141,60 y $ 206.931,10) son el haber mínimo de cada mes.
-- **Pendiente:** bonos anteriores a marzo 2024, con otros montos y topes.
+- **Anteriores a marzo 2024, leídos en su texto oficial:** Decretos 309/2020, 855/2021, 442/2023, 626/2023, 116/2023 y 81/2024. El de abril 2020 era solo para quien cobraba un único beneficio (art. 2).
+- **Validación:** todos los umbrales hasta junio 2024 son el haber mínimo de cada mes (test).
+- **Fuera de la tabla:** los bonos que no siguen la fórmula del contrato. Para cargarlos hay que aclarar el contrato.
+  - Abril y mayo 2021 (Decreto 218/2021, umbral de 1,5 haberes mínimos) y agosto 2021 (Decreto 481/2021, 2 haberes mínimos).
+  - Los escalonados de septiembre 2022 a agosto 2023 (Decreto 532/2022, Decreto 788/2022 y siguientes): un monto hasta el mínimo y otro hasta dos mínimos, con franjas de compensación.
 
 ## `smvm.csv`
 
@@ -111,11 +114,16 @@ Salario mínimo, vital y móvil mensual (jornada completa, Ley 24.013 art. 140),
 | `smvm` | Monto mensual |
 | `norma`, `fuente_url`, `nota` | Resolución del Consejo Nacional del Empleo, la Productividad y el Salario Mínimo, Vital y Móvil, con el inciso del art. 1 |
 
-- **Resoluciones leídas en su texto oficial:** 4/2024, 9/2024, 13/2024, 17/2024, 5/2025, 9/2025 y 4/2026, de febrero 2024 a abril 2027. Son las que citan los informes de la SSS en cada mes.
+- **Desde julio 2017:** el valor de diciembre 2017, cuando entró en vigor el art. 125 bis (29/12/2017), y cada cambio hasta abril 2027. Son 74 filas.
+- **Resoluciones leídas en su texto oficial:**
+  - de 2017 a 2023: 3-E/2017, 3/2018, 1/2019, 6/2019, 4/2020, 4/2021 (texto según las Res. 5/2021 y 6/2021), 11/2021, 4/2022 (incisos b y c según la Res. 6/2022), 11/2022, 15/2022, 5/2023, 10/2023 y 15/2023;
+  - desde 2024: 4/2024, 9/2024, 13/2024, 17/2024, 5/2025, 9/2025 y 4/2026, las que citan los informes de la SSS en cada mes.
+- **Contraste:** los 118 meses de julio 2017 a abril 2027 coinciden con la serie de la Secretaría de Trabajo en datos.gob.ar (`57.1_SMVMM_0_M_34`).
+- **Citas:** las filas anteriores a 2024 citan el art. 1, sin el inciso cuando no se verificó.
+- **Res. 1/2019:** adelantó a marzo 2019 los $ 12.500 que la Res. 3/2018 fijaba para junio, en lugar de los $ 11.900 de marzo.
 - **Meses sin resolución nueva:** junio 2024, noviembre 2024, y septiembre y octubre 2025 siguen con el valor anterior.
 - **Res. 4/2024 inc. b:** el texto dice "marzo de 2023"; es marzo 2024, porque la resolución es de febrero 2024 y la SSS lo aplica en marzo 2024.
 - **Res. 9/2025:** rige desde noviembre 2025, aunque se publicó el 3/12/2025.
-- **Pendiente:** el SMVM de diciembre 2017 (vigencia del art. 125 bis) a enero 2024.
 
 ## `ipc_nacional.csv` y `ripte.csv`
 
