@@ -26,6 +26,14 @@ Reglas:
 
 ## Claude
 
+### 2026-12-02 · claude/t29-bonos-anteriores-2024 · bonos anteriores a marzo 2024 (T-29, #115)
+
+- **Decisión:** `bono_previsional.csv` suma los bonos de un solo tramo anteriores a marzo 2024, leídos en su texto oficial: abril 2020 ($ 3.000), diciembre 2021 ($ 8.000), septiembre a noviembre 2023 ($ 37.000) y diciembre 2023 a febrero 2024 ($ 55.000).
+- **Columna nueva `articulos`:** no todos los decretos usan los arts. 3 y 4 (442/2023 y 626/2023: arts. 1 y 3; 309/2020 y 855/2021: arts. 1 y 2).
+- **Umbral:** hasta junio 2024 es obligatorio y coincide con el haber mínimo del mes, porque `montos_mensuales.csv` empieza en julio 2024.
+- **Pendiente:** los bonos de 2021 con umbral de 1,5 o 2 haberes mínimos y los escalonados de septiembre 2022 a agosto 2023. El contrato define el umbral como el haber mínimo del mes y no prevé tramos; hay que aclararlo antes de cargarlos.
+- **Pendiente para la otra parte:** nada; sin cambios de contrato.
+
 ### 2026-12-02 · claude/t28-smvm-desde-2017 · SMVM desde 2017 (T-28, #113)
 
 - **Decisión:** `smvm.csv` empieza en julio 2017, con el valor vigente al entrar en vigor el art. 125 bis (29/12/2017). Así el suplemento del 82 % se calcula en todos los meses de la garantía, no solo desde 2024. Son 39 cambios más, de 13 resoluciones del Consejo del Salario leídas en el Boletín Oficial o InfoLEG.

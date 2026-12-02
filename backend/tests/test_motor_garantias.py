@@ -92,11 +92,23 @@ def test_movilidad_del_minimo_en_2024_con_suplemento_y_bono():
     assert resultado.haber_final == Decimal("215580.82")  # la cadena no cambia
 
 
-def test_sin_treinta_anios_no_informa_suplemento_y_antes_de_2024_no_hay_bono():
-    resultado = calcular_movilidad(Decimal("100000.00"), "2023-12", "2024-03", cargar_montos())
+def test_sin_treinta_anios_no_informa_suplemento_y_los_bonos_escalonados_no_estan():
+    resultado = calcular_movilidad(Decimal("100000.00"), "2023-06", "2023-10", cargar_montos())
 
     assert all(m.suplemento_smvm is None for m in resultado.meses)
-    assert [m.bono_previsional is not None for m in resultado.meses] == [False, False, True]
+    # Julio y agosto 2023 tuvieron un refuerzo escalonado, fuera de la fórmula del contrato.
+    assert [m.bono_previsional is not None for m in resultado.meses] == [False, False, True, True]
+
+
+@pytest.mark.parametrize(
+    ("haber", "bono"),
+    [("105712.61", "55000.00"), ("140000.00", "20712.61"), ("170000.00", "0.00")],
+)
+def test_ayuda_de_enero_2024(haber, bono):
+    """Decreto 116/2023: $ 55.000 hasta $ 105.712,61 y, por encima, hasta $ 160.712,61."""
+    resultado = calcular_movilidad(Decimal(haber), "2023-12", "2024-01", cargar_montos())
+
+    assert resultado.meses[0].bono_previsional == Decimal(bono)
 
 
 def test_suplemento_del_minimo_en_2018():

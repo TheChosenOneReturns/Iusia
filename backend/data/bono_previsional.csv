@@ -1,34 +1,42 @@
-periodo,maximo,umbral,decreto,modificado_por,fuente_url,nota
-2024-03,70000.00,134445.30,177/2024,,https://servicios.infoleg.gob.ar/infolegInternet/anexos/395000-399999/396821/norma.htm,Ayuda económica previsional: el decreto fija el umbral en pesos (el haber mínimo del mes)
-2024-04,70000.00,171283.31,268/2024,282/2024,https://www.boletinoficial.gob.ar/detalleAviso/primera/304987/20240321,Ayuda económica previsional: el decreto fija el umbral en pesos (el haber mínimo del mes); arts. 3 y 4 según el Decreto 282/2024
-2024-05,70000.00,190141.60,340/2024,,https://www.boletinoficial.gob.ar/detalleAviso/primera/306097/20240422,Ayuda económica previsional: el decreto fija el umbral en pesos (el haber mínimo del mes)
-2024-06,70000.00,206931.10,440/2024,,https://www.boletinoficial.gob.ar/detalleAviso/primera/307947/20240522,Ayuda económica previsional: el decreto fija el umbral en pesos (el haber mínimo del mes)
-2024-07,70000.00,,552/2024,,https://www.boletinoficial.gob.ar/detalleAviso/primera/309808/20240701,
-2024-08,70000.00,,667/2024,,https://www.boletinoficial.gob.ar/detalleAviso/primera/311251/20240725,
-2024-09,70000.00,,783/2024,,https://www.boletinoficial.gob.ar/detalleAviso/primera/313137/20240902,
-2024-10,70000.00,,861/2024,,https://www.boletinoficial.gob.ar/detalleAviso/primera/314802/20240930,
-2024-11,70000.00,,965/2024,,https://www.boletinoficial.gob.ar/detalleAviso/primera/316279/20241031,
-2024-12,70000.00,,1050/2024,,https://www.boletinoficial.gob.ar/detalleAviso/primera/317500/20241129,
-2025-01,70000.00,,1133/2024,,https://www.boletinoficial.gob.ar/detalleAviso/primera/318934/20241230,
-2025-02,70000.00,,47/2025,,https://www.boletinoficial.gob.ar/detalleAviso/primera/320364/20250131,
-2025-03,70000.00,,145/2025,,https://www.boletinoficial.gob.ar/detalleAviso/primera/322098/20250305,
-2025-04,70000.00,,231/2025,,https://www.boletinoficial.gob.ar/detalleAviso/primera/322943/20250326,
-2025-05,70000.00,,298/2025,,https://www.boletinoficial.gob.ar/detalleAviso/primera/324731/20250505,
-2025-06,70000.00,,367/2025,,https://www.boletinoficial.gob.ar/detalleAviso/primera/326186/20250530,
-2025-07,70000.00,,444/2025,,https://www.boletinoficial.gob.ar/detalleAviso/primera/327656/20250701,
-2025-08,70000.00,,523/2025,,https://www.boletinoficial.gob.ar/detalleAviso/primera/329062/20250731,
-2025-09,70000.00,,613/2025,,https://www.boletinoficial.gob.ar/detalleAviso/primera/330456/20250828,
-2025-10,70000.00,,700/2025,,https://www.boletinoficial.gob.ar/detalleAviso/primera/332122/20251001,
-2025-11,70000.00,,771/2025,,https://www.boletinoficial.gob.ar/detalleAviso/primera/333487/20251028,
-2025-12,70000.00,,848/2025,,https://www.boletinoficial.gob.ar/detalleAviso/primera/335297/20251201,
-2026-01,70000.00,,918/2025,,https://www.boletinoficial.gob.ar/detalleAviso/primera/336691/20251224,
-2026-02,70000.00,,65/2026,,https://www.boletinoficial.gob.ar/detalleAviso/primera/337899/20260129,
-2026-03,70000.00,,109/2026,,https://www.boletinoficial.gob.ar/detalleAviso/primera/338748/20260226,
-2026-04,70000.00,,213/2026,,https://www.boletinoficial.gob.ar/detalleAviso/primera/340059/20260330,
-2026-05,70000.00,,292/2026,,https://www.boletinoficial.gob.ar/detalleAviso/primera/341273/20260429,
-2026-06,70000.00,,399/2026,,https://www.boletinoficial.gob.ar/detalleAviso/primera/342525/20260529,
-2026-07,70000.00,,532/2026,,https://www.boletinoficial.gob.ar/detalleAviso/primera/343508/20260625,
-2026-08,70000.00,,686/2026,,https://www.boletinoficial.gob.ar/detalleAviso/primera/345137/20260730,
-2026-09,70000.00,,824/2026,,https://www.boletinoficial.gob.ar/detalleAviso/primera/346555/20260831,
-2026-10,70000.00,,1108/2026,,https://www.boletinoficial.gob.ar/detalleAviso/primera/348024/20260928,
-2026-11,70000.00,,1296/2026,,https://www.boletinoficial.gob.ar/detalleAviso/primera/349760/20261029,
+periodo,maximo,umbral,decreto,articulos,modificado_por,fuente_url,nota
+2020-04,3000.00,15891.49,309/2020,1 y 2,,https://www.boletinoficial.gob.ar/detalleAviso/primera/227114/20200324,"Subsidio extraordinario, solo para quien cobra un único beneficio (art. 2). El decreto remite al haber mínimo del art. 125 y fija el tope en $ 18.891,49"
+2021-12,8000.00,29061.63,855/2021,1 y 2,,https://www.boletinoficial.gob.ar/detalleAviso/primera/254604/20211217,Subsidio extraordinario
+2023-09,37000.00,87459.76,442/2023,1 y 3,,https://servicios.infoleg.gob.ar/infolegInternet/anexos/385000-389999/389128/norma.htm,Refuerzo de ingreso previsional de septiembre a noviembre 2023
+2023-10,37000.00,87459.76,442/2023,1 y 3,,https://servicios.infoleg.gob.ar/infolegInternet/anexos/385000-389999/389128/norma.htm,Refuerzo de ingreso previsional de septiembre a noviembre 2023
+2023-11,37000.00,87459.76,442/2023,1 y 3,,https://servicios.infoleg.gob.ar/infolegInternet/anexos/385000-389999/389128/norma.htm,Refuerzo de ingreso previsional de septiembre a noviembre 2023
+2023-12,55000.00,105712.61,626/2023,1 y 3,,https://www.boletinoficial.gob.ar/detalleAviso/primera/299186/20231128,Refuerzo de ingreso previsional
+2024-01,55000.00,105712.61,116/2023,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/301486/20240102,Ayuda económica previsional
+2024-02,55000.00,105712.61,81/2024,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/302056/20240124,Ayuda económica previsional
+2024-03,70000.00,134445.30,177/2024,"1, 3 y 4",,https://servicios.infoleg.gob.ar/infolegInternet/anexos/395000-399999/396821/norma.htm,Ayuda económica previsional: el decreto fija el umbral en pesos (el haber mínimo del mes)
+2024-04,70000.00,171283.31,268/2024,"1, 3 y 4",282/2024,https://www.boletinoficial.gob.ar/detalleAviso/primera/304987/20240321,Ayuda económica previsional: el decreto fija el umbral en pesos (el haber mínimo del mes); arts. 3 y 4 según el Decreto 282/2024
+2024-05,70000.00,190141.60,340/2024,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/306097/20240422,Ayuda económica previsional: el decreto fija el umbral en pesos (el haber mínimo del mes)
+2024-06,70000.00,206931.10,440/2024,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/307947/20240522,Ayuda económica previsional: el decreto fija el umbral en pesos (el haber mínimo del mes)
+2024-07,70000.00,,552/2024,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/309808/20240701,
+2024-08,70000.00,,667/2024,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/311251/20240725,
+2024-09,70000.00,,783/2024,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/313137/20240902,
+2024-10,70000.00,,861/2024,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/314802/20240930,
+2024-11,70000.00,,965/2024,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/316279/20241031,
+2024-12,70000.00,,1050/2024,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/317500/20241129,
+2025-01,70000.00,,1133/2024,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/318934/20241230,
+2025-02,70000.00,,47/2025,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/320364/20250131,
+2025-03,70000.00,,145/2025,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/322098/20250305,
+2025-04,70000.00,,231/2025,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/322943/20250326,
+2025-05,70000.00,,298/2025,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/324731/20250505,
+2025-06,70000.00,,367/2025,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/326186/20250530,
+2025-07,70000.00,,444/2025,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/327656/20250701,
+2025-08,70000.00,,523/2025,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/329062/20250731,
+2025-09,70000.00,,613/2025,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/330456/20250828,
+2025-10,70000.00,,700/2025,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/332122/20251001,
+2025-11,70000.00,,771/2025,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/333487/20251028,
+2025-12,70000.00,,848/2025,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/335297/20251201,
+2026-01,70000.00,,918/2025,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/336691/20251224,
+2026-02,70000.00,,65/2026,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/337899/20260129,
+2026-03,70000.00,,109/2026,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/338748/20260226,
+2026-04,70000.00,,213/2026,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/340059/20260330,
+2026-05,70000.00,,292/2026,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/341273/20260429,
+2026-06,70000.00,,399/2026,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/342525/20260529,
+2026-07,70000.00,,532/2026,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/343508/20260625,
+2026-08,70000.00,,686/2026,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/345137/20260730,
+2026-09,70000.00,,824/2026,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/346555/20260831,
+2026-10,70000.00,,1108/2026,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/348024/20260928,
+2026-11,70000.00,,1296/2026,"1, 3 y 4",,https://www.boletinoficial.gob.ar/detalleAviso/primera/349760/20261029,
