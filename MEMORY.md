@@ -26,6 +26,14 @@ Reglas:
 
 ## Claude
 
+### 2026-12-02 · claude/t28-smvm-desde-2017 · SMVM desde 2017 (T-28, #113)
+
+- **Decisión:** `smvm.csv` empieza en julio 2017, con el valor vigente al entrar en vigor el art. 125 bis (29/12/2017). Así el suplemento del 82 % se calcula en todos los meses de la garantía, no solo desde 2024. Son 39 cambios más, de 13 resoluciones del Consejo del Salario leídas en el Boletín Oficial o InfoLEG.
+- **Validación:** los 118 meses de 2017-07 a 2027-04 coinciden con la serie oficial de datos.gob.ar (`57.1_SMVMM_0_M_34`).
+- **Hallazgo:** en 2018 y 2019 el 82 % del SMVM superaba al haber mínimo. El mínimo de abril 2018 ($ 7.660,42) con 30 años efectivos tenía $ 129,58 de suplemento.
+- **Pendiente:** bonos anteriores a marzo 2024, que tenían otros montos y tramos.
+- **Pendiente para la otra parte:** nada; sin cambios de contrato.
+
 ### 2026-12-02 · claude/t25-backend-bono-y-82-smvm · bono previsional y suplemento del 82 % del SMVM (T-25, #78)
 
 - **Decisión:** el backend implementa el contrato de T-24. Los ejemplos dorados salen exactos y `sin_campos_t25` ya no existe.

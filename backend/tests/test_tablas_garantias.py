@@ -49,14 +49,17 @@ def test_smvm_vigente_en_cada_mes(smvm):
     assert smvm.vigente("2026-11").norma == "Res. CNEPYSMVM 4/2026 art. 1 inc. c"
     assert smvm.vigente("2024-06").monto == Decimal("234315.12")  # sigue el de mayo
     assert smvm.vigente("2025-10").monto == Decimal("322000.00")  # sigue el de agosto
-    assert smvm.vigente("2024-01") is None
+    assert smvm.vigente("2024-01").monto == Decimal("156000.00")  # sigue el de diciembre 2023
+    assert smvm.vigente("2019-03").norma == "Res. CNEPYSMVM 1/2019 art. 1"
+    assert smvm.vigente("2017-12").monto == Decimal("8860.00")  # vigencia del art. 125 bis
+    assert smvm.vigente("2017-06") is None
 
 
 def test_el_smvm_nunca_baja(smvm):
     montos = [f.monto for f in smvm]
 
     assert montos == sorted(montos)
-    assert len(smvm) == 35
+    assert len(smvm) == 74  # de julio 2017 a abril 2027
 
 
 @pytest.mark.parametrize(

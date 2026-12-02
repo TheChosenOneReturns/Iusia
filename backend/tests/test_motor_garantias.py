@@ -97,3 +97,15 @@ def test_sin_treinta_anios_no_informa_suplemento_y_antes_de_2024_no_hay_bono():
 
     assert all(m.suplemento_smvm is None for m in resultado.meses)
     assert [m.bono_previsional is not None for m in resultado.meses] == [False, False, True]
+
+
+def test_suplemento_del_minimo_en_2018():
+    """82 % de $ 9.500 (Res. 3-E/2017) = $ 7.790,00; el mínimo de marzo 2018 es $ 7.660,42."""
+    resultado = calcular_movilidad(
+        Decimal("7660.42"), "2018-03", "2018-04", cargar_montos(), treinta_anios_efectivos=True
+    )
+    abril = resultado.meses[-1]
+
+    assert abril.haber == Decimal("7660.42")  # la Ley 27.426 no ajusta en abril
+    assert abril.suplemento_smvm == Decimal("129.58")
+    assert abril.bono_previsional is None  # no hay bono cargado antes de marzo 2024

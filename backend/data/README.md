@@ -111,11 +111,16 @@ Salario mínimo, vital y móvil mensual (jornada completa, Ley 24.013 art. 140),
 | `smvm` | Monto mensual |
 | `norma`, `fuente_url`, `nota` | Resolución del Consejo Nacional del Empleo, la Productividad y el Salario Mínimo, Vital y Móvil, con el inciso del art. 1 |
 
-- **Resoluciones leídas en su texto oficial:** 4/2024, 9/2024, 13/2024, 17/2024, 5/2025, 9/2025 y 4/2026, de febrero 2024 a abril 2027. Son las que citan los informes de la SSS en cada mes.
+- **Desde julio 2017:** el valor de diciembre 2017, cuando entró en vigor el art. 125 bis (29/12/2017), y cada cambio hasta abril 2027. Son 74 filas.
+- **Resoluciones leídas en su texto oficial:**
+  - de 2017 a 2023: 3-E/2017, 3/2018, 1/2019, 6/2019, 4/2020, 4/2021 (texto según las Res. 5/2021 y 6/2021), 11/2021, 4/2022 (incisos b y c según la Res. 6/2022), 11/2022, 15/2022, 5/2023, 10/2023 y 15/2023;
+  - desde 2024: 4/2024, 9/2024, 13/2024, 17/2024, 5/2025, 9/2025 y 4/2026, las que citan los informes de la SSS en cada mes.
+- **Contraste:** los 118 meses de julio 2017 a abril 2027 coinciden con la serie de la Secretaría de Trabajo en datos.gob.ar (`57.1_SMVMM_0_M_34`).
+- **Citas:** las filas anteriores a 2024 citan el art. 1, sin el inciso cuando no se verificó.
+- **Res. 1/2019:** adelantó a marzo 2019 los $ 12.500 que la Res. 3/2018 fijaba para junio, en lugar de los $ 11.900 de marzo.
 - **Meses sin resolución nueva:** junio 2024, noviembre 2024, y septiembre y octubre 2025 siguen con el valor anterior.
 - **Res. 4/2024 inc. b:** el texto dice "marzo de 2023"; es marzo 2024, porque la resolución es de febrero 2024 y la SSS lo aplica en marzo 2024.
 - **Res. 9/2025:** rige desde noviembre 2025, aunque se publicó el 3/12/2025.
-- **Pendiente:** el SMVM de diciembre 2017 (vigencia del art. 125 bis) a enero 2024.
 
 ## `ipc_nacional.csv` y `ripte.csv`
 
