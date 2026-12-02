@@ -2,7 +2,7 @@ import type { MouseEvent, ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate, type LinkProps, type NavLinkProps } from 'react-router'
 import { navigateWithTransition } from '../../lib/viewTransition'
 
-function useTransitionClick(to: string, onClick?: (event: MouseEvent<HTMLAnchorElement>) => void) {
+function useTransitionClick(to: string, onClick?: (event: MouseEvent<HTMLAnchorElement>) => void, state?: unknown) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   return (event: MouseEvent<HTMLAnchorElement>) => {
@@ -10,7 +10,7 @@ function useTransitionClick(to: string, onClick?: (event: MouseEvent<HTMLAnchorE
     const plainClick = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
     if (event.defaultPrevented || !plainClick) return
     event.preventDefault()
-    navigateWithTransition(navigate, pathname, to)
+    navigateWithTransition(navigate, pathname, to, state)
   }
 }
 
@@ -26,7 +26,7 @@ export function ShellNavLink({
 }
 
 /** Link del marco que navega con View Transition. */
-export function ShellLink({ to, onClick, children, ...props }: Omit<LinkProps, 'to'> & { to: string; children: ReactNode }) {
-  const handleClick = useTransitionClick(to, onClick)
-  return <Link to={to} onClick={handleClick} {...props}>{children}</Link>
+export function ShellLink({ to, onClick, children, state, ...props }: Omit<LinkProps, 'to'> & { to: string; children: ReactNode }) {
+  const handleClick = useTransitionClick(to, onClick, state)
+  return <Link to={to} state={state} onClick={handleClick} {...props}>{children}</Link>
 }

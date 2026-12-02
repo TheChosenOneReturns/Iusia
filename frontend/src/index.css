@@ -2915,6 +2915,439 @@ body {
   }
 }
 
+/* Haberes percibidos como libro compacto. */
+.payment-ledger {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.payment-ledger-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.625rem;
+  background: var(--surface-recessed);
+}
+
+.payment-ledger-head,
+.payment-ledger-row {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) minmax(0, 1fr) 2.75rem;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.payment-ledger-head {
+  padding-inline: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.payment-ledger-head span:nth-child(1),
+.payment-ledger-head span:nth-child(3) {
+  text-align: end;
+}
+
+.payment-ledger-rows {
+  display: grid;
+  gap: 0.125rem;
+  max-block-size: min(34rem, 65vh);
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+}
+
+.payment-ledger-row {
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.payment-ledger-row:hover {
+  background: var(--table-row-hover);
+}
+
+.payment-ledger-row[data-invalid] {
+  background: var(--tone-danger-bg);
+}
+
+.payment-ledger-index {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  text-align: end;
+}
+
+.payment-ledger-remove {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.payment-ledger-remove:hover {
+  background: var(--tone-danger-bg);
+  color: var(--tone-danger-text);
+}
+
+.payment-ledger-error {
+  grid-column: 2 / -1;
+  margin: 0;
+  color: var(--tone-danger-text);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.payment-ledger-ghost,
+.payment-ledger-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-block-size: 2.25rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.5rem;
+  background: var(--surface-paper);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.payment-ledger-ghost:hover {
+  border-color: var(--border-default);
+  color: var(--text-primary);
+}
+
+.payment-ledger-danger {
+  border-color: var(--tone-danger-border);
+  background: var(--tone-danger-bg);
+  color: var(--tone-danger-text);
+}
+
+.payment-ledger-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.375rem;
+  min-block-size: 2.5rem;
+  padding-inline: 0.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--tone-official-accent);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.payment-ledger-toggle svg {
+  transition: rotate var(--dur-base) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .payment-ledger-row {
+    animation: fila-entra var(--dur-base) var(--ease-out) both;
+  }
+}
+
+@keyframes fila-entra {
+  from {
+    opacity: 0;
+    translate: 0 0.25rem;
+  }
+}
+
+@media (max-width: 39.99rem) {
+  .payment-ledger-head,
+  .payment-ledger-row {
+    grid-template-columns: 1.5rem minmax(0, 1fr) minmax(0, 1fr) 2.75rem;
+    gap: 0.375rem;
+  }
+
+  .payment-ledger-row {
+    padding-inline: 0.25rem;
+  }
+}
+
+/* Libro con columna de tipo (remuneraciones). */
+.payment-ledger[data-with-type] :is(.payment-ledger-head, .payment-ledger-row) {
+  grid-template-columns: 2.25rem minmax(0, 1fr) minmax(0, 1fr) minmax(0, 10rem) 2.75rem;
+}
+
+@media (max-width: 39.99rem) {
+  .payment-ledger[data-with-type] :is(.payment-ledger-head, .payment-ledger-row) {
+    grid-template-columns: 1.5rem minmax(0, 1fr) minmax(0, 1fr) 2.75rem;
+  }
+
+  .payment-ledger[data-with-type] .payment-ledger-head span:nth-child(4) {
+    display: none;
+  }
+
+  .payment-ledger[data-with-type] .payment-ledger-type {
+    grid-column: 2 / 4;
+    grid-row: 2;
+  }
+
+  .payment-ledger[data-with-type] .payment-ledger-row {
+    padding-block: 0.5rem;
+    border-block-end: 1px solid var(--border-subtle);
+    border-radius: 0;
+  }
+}
+
+/* Gráfico de movilidad: lectura al pasar el mouse, tocar o usar las flechas. */
+.mobility-chart {
+  position: relative;
+  min-inline-size: 0;
+  border-radius: 0.375rem;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.mobility-chart:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.mobility-tooltip {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  gap: 0.25rem;
+  min-inline-size: 11rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.625rem;
+  background: var(--surface-overlay);
+  box-shadow: 0 8px 24px light-dark(rgb(15 41 32 / 0.14), rgb(0 0 0 / 0.5));
+  font-size: 0.8125rem;
+  pointer-events: none;
+  translate: 0.75rem -50%;
+}
+
+.mobility-tooltip[data-side="left"] {
+  translate: calc(-100% - 0.75rem) -50%;
+}
+
+/* En pantallas angostas, la lectura va en una franja debajo del gráfico. */
+.mobility-tooltip[data-mode="bar"] {
+  position: static;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.75rem;
+  margin-block-start: 0.5rem;
+  translate: none;
+}
+
+.mobility-tooltip[data-mode="bar"] > :is(time, span:last-child:not(.mobility-tooltip-row)) {
+  grid-column: 1 / -1;
+}
+
+.mobility-tooltip-row {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--text-secondary);
+}
+
+.mobility-tooltip-row > :last-child {
+  justify-self: end;
+  color: var(--text-primary);
+}
+
+.mobility-swatch {
+  inline-size: 0.875rem;
+  border-block-start: 3px solid var(--chart-legal);
+}
+
+.mobility-swatch.is-judicial {
+  border-block-start-style: dashed;
+  border-color: var(--chart-judicial);
+}
+
+/* Faltan datos oficiales: advertencia, no error del profesional. */
+.no-data-region {
+  display: grid;
+}
+
+.no-data-notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--tone-warning-border);
+  border-radius: 0.75rem;
+  background: var(--tone-warning-bg);
+  color: var(--text-secondary);
+}
+
+@media (max-width: 39.99rem) {
+  .no-data-notice {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+}
+
+/* Salidas de hojas, menú y paleta: más rápidas que la entrada. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.row-sheet, .nav-drawer, .command-palette)[data-closing] {
+    transition-duration: var(--dur-base);
+    transition-timing-function: var(--ease-exit);
+  }
+
+  :is(.row-sheet, .nav-drawer, .command-palette)[data-closing]::backdrop {
+    opacity: 0;
+    transition: opacity var(--dur-base) var(--ease-exit);
+  }
+
+  .row-sheet[data-closing] {
+    translate: 0 100%;
+  }
+
+  .nav-drawer[data-closing] {
+    translate: -100% 0;
+  }
+
+  .command-palette[data-closing] {
+    opacity: 0;
+    scale: 0.98;
+  }
+
+  @media (min-width: 40rem) {
+    .row-sheet[data-closing] {
+      translate: 100% 0;
+    }
+  }
+
+  @media (max-width: 39.99rem) {
+    .nav-drawer[data-closing] {
+      translate: 0 100%;
+    }
+  }
+}
+
+/* Siguiente paso del veredicto (DESIGN.md §3.2). */
+.verdict-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-block-start: 0.5rem;
+  padding-block-start: 0.875rem;
+  border-block-start: 1px solid rgb(255 255 255 / 0.14);
+}
+
+.verdict-next-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid rgb(203 224 174 / 0.55);
+  border-radius: 0.5rem;
+  color: var(--text-on-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.verdict-next-link:hover {
+  border-color: var(--text-on-ink-accent);
+  background: rgb(203 224 174 / 0.12);
+}
+
+.verdict-next-link svg {
+  transition: translate var(--dur-fast) var(--ease-out);
+}
+
+.verdict-next-link:hover svg {
+  translate: 0.1875rem 0;
+}
+
+.verdict-next-link:focus-visible {
+  outline-color: var(--focus-ring-on-ink);
+}
+
+.handoff-note {
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--tone-official-border);
+  border-radius: 0.625rem;
+  background: var(--tone-official-bg);
+  color: var(--tone-official-text);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 39.99rem) {
+  .result-primary::after {
+    inline-size: 12rem;
+    inset-block-end: -5rem;
+    inset-inline-end: -4.5rem;
+    opacity: light-dark(0.05, 0.06);
+  }
+}
+
+/* Wizard en móvil: acciones siempre a mano y héroe compacto (DESIGN.md §7.3). */
+@media (max-width: 39.99rem) {
+  /* Las barras fijas de abajo no tapan lo que recibe el foco. */
+  html {
+    scroll-padding-block-end: calc(9rem + env(safe-area-inset-bottom));
+  }
+
+  .case-wizard .wizard-actions {
+    position: sticky;
+    z-index: 6;
+    inset-block-end: calc(3.5rem + 1px + env(safe-area-inset-bottom));
+    margin-inline: -1rem;
+    margin-block-end: -1rem;
+    padding: 0.75rem 1rem;
+    border-block-start: 1px solid var(--border-subtle);
+    border-end-start-radius: 0.875rem;
+    border-end-end-radius: 0.875rem;
+    background: var(--surface-topbar-translucent);
+    backdrop-filter: blur(12px);
+  }
+
+  .case-hero {
+    min-block-size: auto;
+    padding: 1.25rem 1.125rem;
+  }
+
+  .case-hero-copy {
+    font-size: 0.875rem;
+  }
+}
+
+/* Resumen de errores: cada campo es un enlace que lleva a él. */
+.error-summary a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.error-summary a:hover {
+  text-decoration-thickness: 2px;
+}
+
 /* Reflow (WCAG 1.4.10): las grillas de una columna no crecen por el ancho
    mínimo de su contenido; lo largo se acomoda o se desplaza adentro. */
 .app-content .grid:not([class*="grid-cols"]) {

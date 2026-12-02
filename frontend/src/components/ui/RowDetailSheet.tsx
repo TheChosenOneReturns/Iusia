@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { ChevronRight, X } from 'lucide-react'
 import { useRestoreFocus } from '../../lib/useRestoreFocus'
+import { useDialogExit } from '../../lib/useDialogExit'
 
 export interface RowDetailItem {
   label: string
@@ -26,6 +27,7 @@ interface RowDetailSheetProps {
 export function RowDetailSheet({ title, subtitle, items, footer, onClose }: RowDetailSheetProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   useRestoreFocus()
+  const { closing, requestClose } = useDialogExit(dialog, onClose)
 
   useEffect(() => {
     const element = dialog.current
@@ -42,13 +44,13 @@ export function RowDetailSheet({ title, subtitle, items, footer, onClose }: RowD
       ref={dialog}
       className="row-sheet"
       aria-labelledby="row-sheet-title"
-      onClose={onClose}
+      data-closing={closing || undefined}
       onCancel={(event) => {
         event.preventDefault()
-        onClose()
+        requestClose()
       }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose()
+        if (event.target === event.currentTarget) requestClose()
       }}
     >
       <div className="row-sheet-body">
@@ -58,7 +60,7 @@ export function RowDetailSheet({ title, subtitle, items, footer, onClose }: RowD
             <h2 id="row-sheet-title" className="m-0 text-lg font-semibold text-slate-950">{title}</h2>
             {subtitle && <div className="text-sm text-slate-600">{subtitle}</div>}
           </div>
-          <button type="button" className="row-sheet-close" onClick={onClose} aria-label="Cerrar detalle">
+          <button type="button" className="row-sheet-close" onClick={requestClose} aria-label="Cerrar detalle">
             <X aria-hidden="true" size={18} strokeWidth={1.9} />
           </button>
         </header>

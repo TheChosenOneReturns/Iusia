@@ -1,0 +1,173 @@
+import { useId, useState } from 'react'
+import { ChevronDown, Trash2, X } from 'lucide-react'
+import { formatPeriodo } from '../../lib/format'
+
+export interface LedgerRow {
+  id: number
+  periodo: string
+  monto: string
+  tipo?: string
+}
+
+/** Textos de un libro: cada uso nombra sus filas (y su género) a su manera. */
+export interface LedgerText {
+  group: string
+  period: string
+  amount: string
+  type?: string
+  remove: string
+  count: (n: number) => string
+  rest: (n: number) => string
+  first: string
+  clear: string
+  confirm: (n: number) => string
+}
+
+const visibleByDefault = 12
+const control = 'wizard-control min-h-11 w-full min-w-0 rounded-md border px-2.5 py-1.5 text-sm text-slate-950'
+
+/**
+ * Libro mensual compacto (DESIGN.md §8.6, importación): una fila por mes con
+ * período, importe, tipo opcional y quitar. Con muchos meses muestra los
+ * primeros y el resto a pedido; si hay errores, todo queda a la vista. Solo
+ * cuenta filas y ordena textos de período: no suma importes.
+ */
+export function MonthlyLedger({
+  rows,
+  errors,
+  errorPath,
+  idPrefix,
+  text,
+  hint,
+  typeOptions,
+  onEdit,
+  onRemove,
+  onRemoveAll,
+}: {
+  rows: readonly LedgerRow[]
+  errors: Record<string, string>
+  /** Prefijo de las claves de error: `${errorPath}.${índice}.periodo`. */
+  errorPath: string
+  idPrefix: string
+  text: LedgerText
+  hint?: string
+  typeOptions?: Record<string, string>
+  onEdit: (id: number, change: Partial<Omit<LedgerRow, 'id'>>) => void
+  onRemove: (id: number) => void
+  onRemoveAll: () => void
+}) {
+  const [expanded, setExpanded] = useState(false)
+  const [confirmClear, setConfirmClear] = useState(false)
+  const hintId = useId()
+
+  if (rows.length === 0) return null
+
+  const errorOf = (index: number, field: string) => errors[`${errorPath}.${index}.${field}`]
+  const hasErrors = rows.some((_, index) => errorOf(index, 'periodo') || errorOf(index, 'monto') || errorOf(index, 'tipo'))
+  const collapsed = !expanded && !hasErrors && rows.length > visibleByDefault
+  const shown = collapsed ? rows.slice(0, visibleByDefault) : rows
+  const periods = rows.map(({ periodo }) => periodo).filter(Boolean).sort()
+
+  return (
+    <div className="payment-ledger" data-with-type={typeOptions ? '' : undefined}>
+      <div className="payment-ledger-summary">
+        <p className="m-0 text-sm text-slate-700" aria-live="polite">
+          <strong className="font-semibold text-slate-900 tabular-amount">{text.count(rows.length)}</strong>
+          {periods.length > 1 && (
+            <> · de <span className="tabular-amount">{formatPeriodo(periods[0])}</span> a <span className="tabular-amount">{formatPeriodo(periods[periods.length - 1])}</span></>
+          )}
+        </p>
+        {confirmClear ? (
+          <span className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-slate-700">{text.confirm(rows.length)}</span>
+            <button type="button" className="payment-ledger-danger" onClick={() => { onRemoveAll(); setConfirmClear(false) }}>
+              {text.clear}
+            </button>
+            <button type="button" className="payment-ledger-ghost" onClick={() => setConfirmClear(false)}>Cancelar</button>
+          </span>
+        ) : (
+          rows.length > 1 && (
+            <button type="button" className="payment-ledger-ghost" onClick={() => setConfirmClear(true)}>
+              <Trash2 aria-hidden="true" size={14} /> {text.clear}
+            </button>
+          )
+        )}
+      </div>
+      {hint && <p id={hintId} className="m-0 text-xs text-slate-600">{hint}</p>}
+
+      <div className="payment-ledger-head" aria-hidden="true">
+        <span>#</span>
+        <span>Período</span>
+        <span>Importe</span>
+        {typeOptions && <span>Tipo</span>}
+        <span />
+      </div>
+
+      <ol className="payment-ledger-rows">
+        {shown.map((row, index) => {
+          const n = index + 1
+          const periodError = errorOf(index, 'periodo')
+          const amountError = errorOf(index, 'monto')
+          const typeError = errorOf(index, 'tipo')
+          const errorId = `${idPrefix}-fila-${row.id}-error`
+          const message = [periodError, amountError, typeError].filter(Boolean).join(' ')
+          return (
+            <li key={row.id}>
+              <div role="group" aria-label={`${text.group} ${n}`} className="payment-ledger-row" data-invalid={message ? '' : undefined}>
+                <span className="payment-ledger-index tabular-amount" aria-hidden="true">{n}</span>
+                <input
+                  id={`${idPrefix}-periodo-${row.id}`}
+                  type="month"
+                  required
+                  aria-label={`${text.period} ${n}`}
+                  aria-invalid={Boolean(periodError)}
+                  aria-describedby={periodError ? errorId : undefined}
+                  value={row.periodo}
+                  onChange={(event) => onEdit(row.id, { periodo: event.target.value })}
+                  className={`${control} tabular-amount`}
+                />
+                <input
+                  id={`${idPrefix}-monto-${row.id}`}
+                  inputMode="decimal"
+                  required
+                  autoComplete="off"
+                  aria-label={`${text.amount} ${n}`}
+                  aria-invalid={Boolean(amountError)}
+                  aria-describedby={[amountError && errorId, hint && hintId].filter(Boolean).join(' ') || undefined}
+                  value={row.monto}
+                  onChange={(event) => onEdit(row.id, { monto: event.target.value })}
+                  className={`${control} tabular-amount text-end`}
+                />
+                {typeOptions && (
+                  <select
+                    id={`${idPrefix}-tipo-${row.id}`}
+                    required
+                    aria-label={`${text.type ?? 'Tipo'} ${n}`}
+                    aria-invalid={Boolean(typeError)}
+                    aria-describedby={typeError ? errorId : undefined}
+                    value={row.tipo ?? ''}
+                    onChange={(event) => onEdit(row.id, { tipo: event.target.value })}
+                    className={`${control} payment-ledger-type`}
+                  >
+                    {Object.entries(typeOptions).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                  </select>
+                )}
+                <button type="button" className="payment-ledger-remove" aria-label={`${text.remove} ${n}`} title="Quitar" onClick={() => onRemove(row.id)}>
+                  <X aria-hidden="true" size={16} />
+                </button>
+                {message && <p id={errorId} className="payment-ledger-error">{message}</p>}
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+
+      {rows.length > visibleByDefault && !hasErrors && (
+        <button type="button" className="payment-ledger-toggle" aria-expanded={!collapsed} onClick={() => setExpanded(!expanded)}>
+          <ChevronDown aria-hidden="true" size={15} className={collapsed ? '' : 'rotate-180'} />
+          {collapsed ? text.rest(rows.length - visibleByDefault) : text.first}
+        </button>
+      )}
+    </div>
+  )
+}

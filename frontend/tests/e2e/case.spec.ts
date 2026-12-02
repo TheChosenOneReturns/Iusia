@@ -5,7 +5,7 @@ test('carga CSV y remuneración manual, conserva la solicitud tras un rechazo y 
   await page.setViewportSize({ width: 360, height: 800 })
   await page.goto('/caso')
   await page.getByRole('button', { name: 'Continuar' }).click()
-  await expect(page.getByText('Revisá los campos marcados antes de seguir.')).toBeFocused()
+  await expect(page.getByRole('group', { name: /^Revisá estos campos antes de seguir/ })).toBeFocused()
   await expect(page.getByLabel(/^Fecha de cese/)).toHaveAttribute('aria-invalid', 'true')
 
   await page.getByLabel(/^Período de alta/).fill('2026-11')

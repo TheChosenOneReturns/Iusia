@@ -9,6 +9,11 @@ import { MobilityResults } from './MobilityResults'
 import { usePreviousResult } from '../../lib/useChangedCells'
 import { compareMovement, movementSchema } from './movementDraft'
 import { CalculatingState } from '../../components/ui/StateIllustration'
+import { NoDataNotice } from '../../components/ui/NoDataNotice'
+import { isNoData } from '../../lib/apiErrors'
+import { ErrorSummary } from '../../components/ui/ErrorSummary'
+import { useLocation } from 'react-router'
+import { formatPeriodo, formatPesos } from '../../lib/format'
 
 type ContractError = components['schemas']['Error']
 type Draft = { haber: string; periodo_base: string; periodo_hasta: string; tramos_sentencia: CourtIntervalRow[] }
@@ -29,9 +34,16 @@ function CalculationError({ label, error }: { label: string; error: ContractErro
 }
 
 export function MovilidadPage() {
-  const [draft, setDraft] = useState<Draft>({ haber: '', periodo_base: '', periodo_hasta: '', tramos_sentencia: [] })
+  const { state } = useLocation()
+  const handoff = state as { haber?: string; periodo_base?: string } | null
+  const [draft, setDraft] = useState<Draft>({
+    haber: handoff?.haber ?? '',
+    periodo_base: handoff?.periodo_base ?? '',
+    periodo_hasta: '',
+    tramos_sentencia: [],
+  })
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const validation = useRef<HTMLParagraphElement>(null)
+  const validation = useRef<HTMLDivElement>(null)
   const calculation = useMutation({ mutationFn: compareMovement, gcTime: 0 })
   const legalError = calculation.data?.legal.error
   const courtError = calculation.data?.judicial?.error
@@ -76,10 +88,14 @@ export function MovilidadPage() {
         className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6"
       >
         <h2 id="movilidad-parametros" className="surface-heading m-0">Haber y período de análisis</h2>
-        {Object.keys(errors).length > 0 && (
-          <p ref={validation} tabIndex={-1} className="callout-banner is-danger m-0 font-semibold">
-            Revisá los campos marcados antes de calcular.
+        {handoff?.haber && handoff.periodo_base && (
+          <p className="handoff-note m-0">
+            Cargamos el haber inicial de <strong className="tabular-amount">{formatPesos(handoff.haber)}</strong> con alta en{' '}
+            <strong className="tabular-amount">{formatPeriodo(handoff.periodo_base)}</strong>. Elegí hasta qué período proyectarlo.
           </p>
+        )}
+        {Object.keys(errors).length > 0 && (
+          <ErrorSummary ref={validation} errors={errors} title={'Revisá estos campos antes de calcular'} />
         )}
         <fieldset disabled={calculation.isPending} className="grid min-w-0 gap-4 sm:grid-cols-3">
           <CaseInput id="movilidad-haber" label="Haber de partida" inputMode="decimal" required value={draft.haber}
@@ -95,9 +111,18 @@ export function MovilidadPage() {
           description="Si tenés una sentencia, agregá los períodos y fórmulas que indica para compararlos con el criterio legal."
           onChange={(tramos_sentencia) => edit({ tramos_sentencia })} />
 
-        <div role="status" className={legalError || courtError ? 'callout-banner is-danger' : 'sr-only'}>
-          {legalError && <CalculationError label="Criterio legal" error={legalError} />}
-          {courtError && <CalculationError label="Con tramos de sentencia" error={courtError} />}
+        <div role="status" className={!(legalError || courtError) ? 'sr-only' : isNoData(legalError, courtError) ? 'no-data-region' : 'callout-banner is-danger'}>
+          {isNoData(legalError, courtError) ? (
+            <NoDataNotice suggestion="Revisá el período base y el final, o los tramos y fórmulas de la sentencia.">
+              {legalError && <CalculationError label="Criterio legal" error={legalError} />}
+              {courtError && <CalculationError label="Con tramos de sentencia" error={courtError} />}
+            </NoDataNotice>
+          ) : (
+            <>
+              {legalError && <CalculationError label="Criterio legal" error={legalError} />}
+              {courtError && <CalculationError label="Con tramos de sentencia" error={courtError} />}
+            </>
+          )}
         </div>
         {calculation.isPending && <CalculatingState label="Calculando la movilidad" />}
         <button type="submit" aria-disabled={calculation.isPending}

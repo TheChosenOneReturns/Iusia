@@ -26,6 +26,28 @@ Reglas:
 
 ## Claude
 
+### 2026-12-02 · humano/frontend-vida · pulido del frontend (pedido por el humano)
+
+- **Decisión:** los haberes percibidos de la liquidación y las remuneraciones del wizard, del retiro y de la pensión usan un libro mensual común, `components/ui/MonthlyLedger.tsx`.
+  - Muestra 12 filas y el resto a pedido; si hay errores, todo queda a la vista.
+  - Cada fila conserva los nombres accesibles de antes («Remuneración N», «Período devengado N», etc.).
+  - Con 266 haberes, la página baja de unos 13.000 a 401 nodos.
+- **Decisión:** cada pantalla, salvo Inicio, va en su propio chunk (`src/routes.ts`). Se precargan cuando el navegador queda libre y, además, la de destino antes de cada transición. El paquete principal baja de 570 a 425 KB.
+  - Los tests que navegan entre pantallas las precargan en un `beforeAll`: sin eso fallaban de forma intermitente con la suite completa.
+- **Decisión:** un resumen de errores común (`ErrorSummary`) en los cinco formularios. Recibe el foco y lista los campos con problema por su nombre, con un enlace a cada uno. **No repite el mensaje** del campo: si lo repite, `getByText` y `getByLabel` encuentran dos elementos.
+- **Decisión:** los errores `SIN_DATOS` muestran `NoDataNotice`, en tono de advertencia, con el mensaje del motor y qué hacer en esa pantalla.
+- **Decisión:** el haber inicial ofrece «Proyectar con movilidad». Pasa `haber` y `periodo_base` por el `state` de la navegación (`ShellLink` acepta `state`).
+- **Otros cambios:**
+  - gráfico de movilidad nítido, con dibujo de línea y lectura del mes con mouse, toque o flechas;
+  - salidas animadas de la hoja de detalle, el menú y la paleta (`useDialogExit`);
+  - barra de acción fija del wizard en móvil;
+  - densidad de tablas recordada.
+- **Contratos:** sin cambios.
+- **Pendiente para la otra parte (antigravity):**
+  - los e2e `case.spec` y `movilidad.spec` esperan ahora el resumen por su nombre accesible;
+  - `haber-inicial.integration` despliega las 120 remuneraciones antes de buscar la última;
+  - los e2e con Prism no se corrieron acá; los de integración dan 9 de 9.
+
 ### 2026-12-02 · claude/t31-backend-bonos-2021-2023 · bonos de 2021 a 2023 (T-31, #118)
 
 - **Decisión:** `bono_previsional.csv` cubre todos los bonos desde abril 2020, con columnas nuevas `maximo_2` y `umbral_2`.

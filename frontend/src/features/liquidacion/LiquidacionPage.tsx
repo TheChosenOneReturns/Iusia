@@ -1,14 +1,18 @@
 import { useMutation } from '@tanstack/react-query'
-import { ArrowRight, Plus, X } from 'lucide-react'
+import { ArrowRight, Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { apiClient } from '../../api/client'
 import type { CourtIntervalRow } from '../../lib/courtIntervals'
 import { CaseInput, CsvInput, secondaryButton } from '../caso/CaseFields'
 import { CourtIntervals } from '../movilidad/CourtIntervals'
 import { LiquidationResults } from './LiquidationResults'
+import { PaymentLedger } from './PaymentLedger'
 import { usePreviousResult } from '../../lib/useChangedCells'
 import { importPayments, liquidationSchema, type LiquidationRequest, type PaymentInput } from './liquidationDraft'
 import { CalculatingState } from '../../components/ui/StateIllustration'
+import { NoDataNotice } from '../../components/ui/NoDataNotice'
+import { isNoData } from '../../lib/apiErrors'
+import { ErrorSummary } from '../../components/ui/ErrorSummary'
 
 type PaymentRow = PaymentInput & { id: number }
 type Draft = Omit<LiquidationRequest, 'cobrado' | 'tramos_sentencia'> & {
@@ -25,7 +29,7 @@ export function LiquidacionPage() {
   const [draft, setDraft] = useState(initialDraft)
   const [reading, setReading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const validation = useRef<HTMLParagraphElement>(null)
+  const validation = useRef<HTMLDivElement>(null)
   const nextId = useRef(0)
   const calculation = useMutation({
     mutationFn: (body: LiquidationRequest) => apiClient.POST('/v1/liquidacion', { body }),
@@ -84,9 +88,7 @@ export function LiquidacionPage() {
       >
         <h2 id="liquidacion-parametros" className="surface-heading m-0">Datos de la sentencia</h2>
         {Object.keys(errors).length > 0 && (
-          <p ref={validation} tabIndex={-1} className="callout-banner is-danger m-0 font-semibold">
-            {errors.cobrado ?? 'Revisá los campos marcados antes de liquidar.'}
-          </p>
+          <ErrorSummary ref={validation} errors={errors} title={errors.cobrado ?? 'Revisá estos campos antes de liquidar'} />
         )}
         <fieldset disabled={calculation.isPending} className="grid min-w-0 gap-4 sm:grid-cols-2">
           <CaseInput id="liquidacion-alta" label="Período de alta" type="month" required value={draft.periodo_alta}
@@ -120,24 +122,13 @@ export function LiquidacionPage() {
           </p>
           <CsvInput id="liquidacion-csv" label="Importar haberes desde CSV" columns="Columnas periodo y monto."
             onBusy={setReading} onImport={(text) => addPayments(importPayments(text))} />
-          {draft.cobrado.map((row, index) => (
-            <fieldset key={row.id} className="grid min-w-0 gap-3 rounded-lg border border-slate-200 p-3">
-              <legend className="px-1 text-sm font-semibold">Haber percibido {index + 1}</legend>
-              <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-                <CaseInput id={'liquidacion-periodo-' + row.id} label="Período percibido" type="month" required
-                  value={row.periodo} error={errors[`cobrado.${index}.periodo`]}
-                  onChange={(periodo) => editPayment(row.id, { periodo })} />
-                <CaseInput id={'liquidacion-importe-' + row.id} label="Importe percibido" inputMode="decimal" required
-                  value={row.monto} error={errors[`cobrado.${index}.monto`]}
-                  onChange={(monto) => editPayment(row.id, { monto })} />
-              </div>
-              <button type="button" className="inline-flex min-h-9 items-center gap-2 justify-self-start rounded-md px-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
-                onClick={() => edit({ cobrado: draft.cobrado.filter(({ id }) => id !== row.id) })}
-              >
-                <X aria-hidden="true" size={15} /> Quitar haber percibido {index + 1}
-              </button>
-            </fieldset>
-          ))}
+          <PaymentLedger
+            rows={draft.cobrado}
+            errors={errors}
+            onEdit={editPayment}
+            onRemove={(id) => edit({ cobrado: draft.cobrado.filter((row) => row.id !== id) })}
+            onRemoveAll={() => edit({ cobrado: [] })}
+          />
           <button type="button" className={secondaryButton + ' inline-flex items-center gap-2 justify-self-start'}
             onClick={() => addPayments([{ periodo: '', monto: '' }])}
           >
@@ -149,8 +140,13 @@ export function LiquidacionPage() {
           description="Agregá estos tramos si el fallo indica una fórmula de movilidad distinta para algún período."
           onChange={(tramos_sentencia) => edit({ tramos_sentencia })} />
 
-        <div role="status" className={errorMessage ? 'callout-banner is-danger' : 'sr-only'}>
-          {errorMessage && <p className="m-0 font-semibold">{errorMessage}</p>}
+        <div role="status" className={!errorMessage ? 'sr-only' : isNoData(apiError) ? 'no-data-region' : 'callout-banner is-danger'}>
+          {errorMessage && isNoData(apiError) && (
+            <NoDataNotice suggestion="Revisá el período de alta y las fechas del reclamo y de la liquidación.">
+              <p className="m-0">{errorMessage}</p>
+            </NoDataNotice>
+          )}
+          {errorMessage && !isNoData(apiError) && <p className="m-0 font-semibold">{errorMessage}</p>}
           {!!apiError?.detalles?.length && (
             <ul className="m-0 grid gap-1 ps-5">
               {apiError.detalles.map(({ campo, problema }, index) => (

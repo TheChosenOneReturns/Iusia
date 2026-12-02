@@ -104,7 +104,7 @@ flowchart TD
 
 - **Un caso es el hilo conductor.** El chip del caso activo (topbar) siempre dice qué expediente se está mirando, y lleva a su resultado.
 - **Volver nunca borra.** Editar el caso desde el resultado vuelve al wizard con todo cargado. Un error del motor conserva el formulario.
-- **Cada resultado ofrece el siguiente paso natural** (haber inicial → movilidad → liquidación) con un botón secundario al pie del veredicto, no con un modal.
+- **Cada resultado ofrece el siguiente paso natural** (haber inicial → movilidad → liquidación) con un botón secundario al pie del veredicto, no con un modal. Hoy: «Proyectar con movilidad» lleva el haber inicial y el período de alta a Movilidad, que avisa qué recibió.
 - **Cálculo rápido** es de primera clase en el inicio: muchos usos en móvil son simulaciones de un minuto.
 
 ### 3.3 Tablero de inicio (`/inicio`)
@@ -305,7 +305,7 @@ Aplica a toda tabla con más de 5 filas o más de 4 columnas.
 | **Compacta** | 32 px | Peritos auditando más de 100 meses |
 | **Táctil** (automática en `xs` y con `pointer: coarse`) | 48 px | Móvil y tablet |
 
-En `xs` el selector de densidad se esconde: rige la táctil. La densidad elegida en escritorio todavía no se recuerda entre visitas.
+En `xs` el selector de densidad se esconde: rige la táctil. La densidad elegida se recuerda en el dispositivo (una sola preferencia para todas las tablas).
 
 ### 8.3 Interacción
 
@@ -336,7 +336,7 @@ Sombras internas en los bordes del área desplazable, con `animation-timeline: s
 | **Serie mensual** | Liquidación, movilidad | Se mantiene la tabla. Período fijo, columnas `P1` (período, total, diferencia), desplazamiento horizontal para el resto, hoja inferior por fila y `tfoot` fijo |
 | **Clave–valor** | Componentes PBU/PC/PAP, requisitos, beneficiarios | Lista de definiciones apilada: etiqueta arriba y valor grande a la derecha |
 | **Registros** | Lista de casos, servicios | Tarjetas: título, dos datos clave y un menú de acciones |
-| **Importación** | Vista previa de CSV | Tabla con filtro `Solo filas con error` activado por defecto si hay errores, y cada error explicado en la fila |
+| **Importación** | Haberes percibidos de la liquidación; remuneraciones del wizard, del retiro y de la pensión (con columna de tipo, que en móvil baja a un segundo renglón) | Libro compacto: una fila por mes con período, importe y quitar, y un resumen arriba (cantidad y rango de períodos, sin sumar importes). Con más de 12 filas muestra las primeras y el resto a pedido; si hay errores, todo queda a la vista y cada error se asocia a su campo. «Quitar todos» pide confirmación en la misma fila |
 
 ### 8.7 Lista de casos (futura)
 
@@ -391,7 +391,7 @@ Con movimiento reducido: todo aparece con un fundido de 160 ms.
 - **Entre pantallas («el expediente cambia de hoja»):** View Transitions API, iniciada por la propia app (`navigateWithTransition`), porque React Router 7 ignora `viewTransition` con `BrowserRouter`. La hoja vieja se aleja 2,5 rem desenfocándose (260 ms) y la nueva entra 3 rem desde el lado hacia el que se avanza en el menú, con desenfoque y recorte (560 ms). El deslizador del ítem activo viaja de una opción a la otra en el rail y en la barra inferior. Con movimiento reducido, solo fundido. Sin soporte del navegador, el cambio es instantáneo. **No** se le da `view-transition-name` al título: en Chromium frenaba la transición entera.
 - **Indicador del rail y del control segmentado:** una pastilla que se desliza entre opciones (220 ms, `--ease-in-out`).
 - **Pasos del wizard:** el paso nuevo entra desde el lado de la dirección (avanzar → derecha, volver → izquierda), 12 px y fundido. Los pasos completos cambian de color con transición.
-- **Hoja inferior y panel lateral:** entran deslizando (320 ms) con `@starting-style`, con fondo atenuado en fundido, y se cierran sin animación. Arrastrar para cerrar queda para cuando se sume `motion`.
+- **Hoja inferior, panel lateral y paleta:** entran deslizando (320 ms) con `@starting-style` y fondo atenuado en fundido. Salen en 220 ms con la curva de salida: el diálogo se marca `data-closing`, corre la transición y recién después se desmonta (`useDialogExit`). Con movimiento reducido cierran al instante. Arrastrar para cerrar queda para cuando se sume `motion`.
 
 **Tablas:**
 
@@ -408,7 +408,7 @@ Con movimiento reducido: todo aparece con un fundido de 160 ms.
 - Copiar: el ícono `Copy` se transforma en `Check` con un trazo dibujado (160 ms) y vuelve a los 1,5 s.
 - Toasts: entran desde abajo (`xs`) o desde la esquina inferior derecha (escritorio), se apilan y se pausan con hover o foco.
 - Validación: el campo con error recibe un borde `danger` y el mensaje aparece con fundido y 4 px de desplazamiento. **Sin sacudidas.**
-- Gráfico de movilidad: la línea legal se dibuja con `stroke-dashoffset` (600 ms) en la primera carga; la de sentencia la sigue 120 ms después. Con un filtro o un cambio de datos no se vuelve a dibujar: se interpola.
+- **Gráfico de movilidad:** el canvas toma su tamaño real por la densidad de píxeles. Con cada resultado nuevo, la línea legal se dibuja en 900 ms con un área tenue debajo; la de sentencia arranca un poco después. Al pasar el mouse, tocar o usar las flechas aparecen una guía vertical, los puntos del mes y una lectura con el mes, los montos de la API y la movilidad de ese mes. En pantallas angostas, la lectura va en una franja debajo. Un texto oculto la anuncia a los lectores de pantalla.
 
 ### 9.4 Cambio de tema
 
@@ -423,6 +423,7 @@ View Transition con un círculo que crece desde el botón del tema (`clip-path: 
 - 60 fps en una laptop media y en un móvil de gama media con la tabla de liquidación (300 filas).
 - Nunca más de una animación costosa a la vez (blur, clip-path grande o canvas).
 - Los loops se pausan fuera de la pantalla (`IntersectionObserver`) o con la pestaña oculta (`visibilitychange`).
+- Cada pantalla, salvo Inicio, va en su propio chunk. Se precargan todas cuando el navegador queda libre y, además, la de destino antes de cada transición, así la captura nueva nunca muestra la espera.
 - `will-change` solo durante la animación. INP < 200 ms y CLS < 0,1: las animaciones no desplazan contenido ya pintado.
 
 ---
@@ -454,7 +455,7 @@ Ilustraciones de línea (trazo de 1,5 px, verde bosque e índigo sobre papel, si
 | --- | --- | --- |
 | `expediente-vacio` | Inicio sin casos, lista vacía | Las hojas se asientan una vez (600 ms) |
 | `sin-coincidencias` | Filtro sin resultados | Ninguna |
-| `sin-datos-periodo` | 404 `SIN_DATOS` | La lupa recorre el calendario una vez |
+| `sin-datos-periodo` | 404 `SIN_DATOS` en carga del caso, movilidad, liquidación, retiro y pensión: aviso en tono de advertencia con el mensaje del motor y qué hacer en esa pantalla | La lupa recorre el calendario una vez |
 | `sin-conexion` | Backend caído | Pulso suave del enchufe, se detiene a los 3 ciclos |
 | `loader-expediente` | Calculando | Tres hojas que se apilan en loop, se pausa al terminar |
 | `exportado` | Confirmación de exportación | Trazo de check sobre el documento |
@@ -480,6 +481,7 @@ Todo componente interactivo implementa: reposo, hover, foco visible, presionado,
 | **Control segmentado** | Filtros de vista y densidad, con indicador deslizante |
 | **Pill de estado** (`StatusPill`) | Ícono más texto, en los seis tonos semánticos |
 | **NormBadge** | Norma compacta y enlace a la fuente oficial |
+| **Resumen de errores** | Al validar recibe el foco y lista los campos con problema por su nombre; cada uno es un enlace que lleva al campo. El mensaje queda junto al campo, sin repetirse. En móvil, `scroll-padding` evita que lo tapen las barras fijas |
 | **Diálogo** | `<dialog>` nativo. Solo para confirmar acciones destructivas o reingresar la sesión. **No es la primera opción**: primero, inline o progresivo |
 | **Hoja inferior** (`xs`) | Detalle de fila y menú «Más». Con asa visual y cierre con Esc, con la X o tocando afuera |
 | **Panel lateral** (`sm`) | Navegación |

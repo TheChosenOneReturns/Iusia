@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import {
   ChevronDown,
@@ -21,6 +21,8 @@ import { CommandPalette } from './CommandPalette'
 import { allNavItems, navGroups } from './navigation'
 import { ShellLink, ShellNavLink } from './ShellLink'
 import { useRestoreFocus } from '../../lib/useRestoreFocus'
+import { useDialogExit } from '../../lib/useDialogExit'
+import { CalculatingState } from '../ui/StateIllustration'
 
 /** Destinos de la barra inferior en móvil (DESIGN.md §7.2). El resto vive en «Más». */
 const bottomItems = ['/inicio', '/caso', '/liquidacion'] as const
@@ -93,6 +95,7 @@ function useRailSlider(pathname: string, collapsed: boolean) {
 function NavDrawer({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   useRestoreFocus()
+  const { closing, requestClose } = useDialogExit(dialog, onClose)
 
   useEffect(() => {
     const element = dialog.current
@@ -109,13 +112,13 @@ function NavDrawer({ onClose }: { onClose: () => void }) {
       ref={dialog}
       className="nav-drawer"
       aria-label="Menú de Iusia"
-      onClose={onClose}
+      data-closing={closing || undefined}
       onCancel={(event) => {
         event.preventDefault()
-        onClose()
+        requestClose()
       }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose()
+        if (event.target === event.currentTarget) requestClose()
       }}
     >
       <div className="nav-drawer-body">
@@ -125,7 +128,7 @@ function NavDrawer({ onClose }: { onClose: () => void }) {
             <span className="brand-mark"><Scale aria-hidden="true" size={20} strokeWidth={1.75} /></span>
             <span>Iusia</span>
           </ShellLink>
-          <button type="button" className="nav-drawer-close" onClick={onClose} aria-label="Cerrar menú">
+          <button type="button" className="nav-drawer-close" onClick={requestClose} aria-label="Cerrar menú">
             <X aria-hidden="true" size={20} strokeWidth={1.9} />
           </button>
         </div>
@@ -271,7 +274,9 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
         </div>
 
         <main className="app-frame app-content">
-          <Outlet />
+          <Suspense fallback={<CalculatingState label="Cargando la pantalla…" />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
 

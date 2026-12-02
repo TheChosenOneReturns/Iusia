@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -8,6 +8,7 @@ import { Toaster } from '../../src/components/ui/Toaster'
 import { VerdictAmount } from '../../src/components/ui/VerdictAmount'
 import { showToast } from '../../src/lib/toast'
 import publishedAmounts from '../../../contracts/ejemplos/montos-2026-11.json'
+import { preloadRoute } from '../../src/routes'
 
 vi.mock('../../src/api/client', async (importOriginal) => ({
   ...await importOriginal<typeof import('../../src/api/client')>(),
@@ -24,6 +25,12 @@ function renderRoutes(path: string) {
     </QueryClientProvider>,
   )
 }
+
+// Las pantallas se cargan de forma diferida: se precargan antes de las pruebas,
+// como hace la app al quedar libre el navegador, para no depender de tiempos.
+beforeAll(async () => {
+  await Promise.all(['/caso', '/haber-inicial', '/retiro-invalidez', '/pension', '/movilidad', '/liquidacion'].map(preloadRoute))
+})
 
 describe('Navegación y motion (DESIGN.md §7.2 y §9)', () => {
   it('abre la paleta con Ctrl+K, filtra sin acentos y navega con Enter', async () => {
@@ -56,7 +63,7 @@ describe('Navegación y motion (DESIGN.md §7.2 y §9)', () => {
     const menu = screen.getByRole('dialog', { name: 'Menú de Iusia' })
     await user.click(within(menu).getByRole('link', { name: 'Pensión por fallecimiento' }))
 
-    expect(document.title).toBe('Pensión por fallecimiento | Iusia')
+    await vi.waitFor(() => expect(document.title).toBe('Pensión por fallecimiento | Iusia'))
     expect(screen.queryByRole('dialog', { name: 'Menú de Iusia' })).not.toBeInTheDocument()
   })
 

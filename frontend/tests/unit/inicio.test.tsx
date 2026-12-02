@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -7,6 +7,7 @@ import { AppRoutes } from '../../src/App'
 import publishedAmounts from '../../../contracts/ejemplos/montos-2026-11.json'
 import haberRequest from '../../../contracts/ejemplos/haber-inicial.solicitud.json'
 import haberResult from '../../../contracts/ejemplos/haber-inicial.resultado.json'
+import { preloadRoute } from '../../src/routes'
 
 vi.mock('../../src/api/client', async (importOriginal) => ({
   ...await importOriginal<typeof import('../../src/api/client')>(),
@@ -31,6 +32,12 @@ function renderAt(path: string) {
 }
 
 const jsonFile = (name: string, content: string) => new File([content], name, { type: 'application/json' })
+
+// Las pantallas se cargan de forma diferida: se precargan antes de las pruebas,
+// como hace la app al quedar libre el navegador, para no depender de tiempos.
+beforeAll(async () => {
+  await Promise.all(['/caso', '/haber-inicial', '/retiro-invalidez', '/pension', '/movilidad', '/liquidacion'].map(preloadRoute))
+})
 
 describe('Inicio (DESIGN.md §3.3)', () => {
   it('sin caso calculado invita a cargar uno y ofrece los trámites', () => {

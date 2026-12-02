@@ -1,15 +1,18 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AppShell } from './components/layout/AppShell'
-import { CasoPage } from './features/caso/CasoPage'
-import { HaberInicialPage } from './features/haber-inicial/HaberInicialPage'
 import { InicioPage } from './features/inicio/InicioPage'
 import type { InitialCalculation } from './features/haber-inicial/initialCalculation'
-import { MovilidadPage } from './features/movilidad/MovilidadPage'
-import { LiquidacionPage } from './features/liquidacion/LiquidacionPage'
-import { RetiroPage } from './features/prestaciones/RetiroPage'
-import { PensionPage } from './features/prestaciones/PensionPage'
+import {
+  CasoPage,
+  HaberInicialPage,
+  LiquidacionPage,
+  MovilidadPage,
+  PensionPage,
+  preloadAllRoutes,
+  RetiroPage,
+} from './routes'
 
 const defaultQueryClient = new QueryClient({
   defaultOptions: {
@@ -22,6 +25,11 @@ const defaultQueryClient = new QueryClient({
 
 export function AppRoutes() {
   const [haberInicial, setHaberInicial] = useState<InitialCalculation>()
+
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((callback: () => void) => window.setTimeout(callback, 1200))
+    idle(() => preloadAllRoutes())
+  }, [])
 
   return (
     <Routes>

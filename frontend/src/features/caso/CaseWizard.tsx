@@ -16,6 +16,11 @@ import { importPayRows, importServiceRows } from './historyCsv'
 import { SpecialRegimeFields } from './SpecialRegimeFields'
 import { initialRegimeDraft, regimeLabels, regimeSchema, type RegimeDraft } from './specialRegime'
 import { CalculatingState } from '../../components/ui/StateIllustration'
+import { NoDataNotice } from '../../components/ui/NoDataNotice'
+import { isNoData } from '../../lib/apiErrors'
+import { ErrorSummary } from '../../components/ui/ErrorSummary'
+import { MonthlyLedger } from '../../components/ui/MonthlyLedger'
+import { remunerationText } from '../../components/ui/ledgerTexts'
 
 const steps = ['Datos del caso', 'Servicios', 'Remuneraciones', 'Revisión']
 const sexOptions = { mujer: 'Mujer', varon: 'Varón' }
@@ -201,7 +206,7 @@ export function CaseWizard({
     : undefined)
   const nextId = useRef(0)
   const heading = useRef<HTMLHeadingElement>(null)
-  const errorSummary = useRef<HTMLParagraphElement>(null)
+  const errorSummary = useRef<HTMLDivElement>(null)
   const focusOnUpdate = useRef<'step' | 'errors' | null>(null)
   const showRegime = caseDetails.prestacion === 'jubilacion_ordinaria'
   const canUseDifferential = showRegime && regime.regimen === 'general'
@@ -409,9 +414,7 @@ export function CaseWizard({
         {steps[step]}
       </h2>
       {Object.keys(errors).length > 0 && (
-        <p tabIndex={-1} ref={errorSummary} className="callout-banner is-danger m-0 scroll-mt-20 font-semibold">
-          {errors.servicios ?? 'Revisá los campos marcados antes de seguir.'}
-        </p>
+        <ErrorSummary ref={errorSummary} errors={errors} title={errors.servicios ?? 'Revisá estos campos antes de seguir'} />
       )}
 
       {step === 0 && (
@@ -543,26 +546,18 @@ export function CaseWizard({
               <CsvInput id="csv-remuneraciones" label="Importar remuneraciones desde CSV"
                 columns="Columnas periodo y monto. Tipo es opcional y, si se omite, se usa dependencia."
                 onBusy={setBusy} onImport={(text) => addRows(importPayRows(text), setPayRows)} />
-              {payRows.map((pay, index) => (
-                <fieldset key={pay.id} className={rowBox}>
-                  <legend className="px-1 text-sm font-bold text-slate-700">Remuneración {index + 1}</legend>
-                  <div className={fieldGrid}>
-                    <CaseInput id={'remuneracion-periodo-' + pay.id} label="Período devengado" type="month" required
-                      hint="AAAA-MM." value={pay.periodo} error={errors['remuneraciones.' + index + '.periodo']}
-                      onChange={(periodo) => changePay(index, { periodo })} />
-                    <CaseInput id={'remuneracion-monto-' + pay.id} label="Importe en pesos" inputMode="decimal" required
-                      hint="Sin separador de miles." value={pay.monto} error={errors['remuneraciones.' + index + '.monto']}
-                      onChange={(monto) => changePay(index, { monto })} />
-                    <CaseSelect id={'remuneracion-tipo-' + pay.id} label="Tipo de remuneración" options={serviceTypes} required
-                      value={pay.tipo} onChange={(tipo) => changePay(index, { tipo })} />
-                  </div>
-                  <button type="button" className={secondaryButton + ' justify-self-start'}
-                    onClick={() => { setPayRows((rows) => rows.filter((row) => row.id !== pay.id)); setErrors({}) }}
-                  >
-                    Quitar remuneración {index + 1}
-                  </button>
-                </fieldset>
-              ))}
+              <MonthlyLedger
+                rows={payRows}
+                errors={errors}
+                errorPath="remuneraciones"
+                idPrefix="remuneracion"
+                text={remunerationText}
+                hint="Importes en pesos, sin separador de miles."
+                typeOptions={serviceTypes}
+                onEdit={(id, change) => changePay(payRows.findIndex((row) => row.id === id), change as Parameters<typeof changePay>[1])}
+                onRemove={(id) => { setPayRows((rows) => rows.filter((row) => row.id !== id)); setErrors({}) }}
+                onRemoveAll={() => { setPayRows([]); setErrors({}) }}
+              />
               <button type="button" className={secondaryButton + ' justify-self-start'}
                 onClick={() => addRows([{ periodo: '', monto: '', tipo: 'dependencia' }], setPayRows)}
               >
@@ -590,8 +585,13 @@ export function CaseWizard({
               {differentialRegime && ' Para regímenes diferenciales, muestra el ejemplo rural.'}
             </p>
           )}
-          <div role="status" className={calculationError ? 'callout-banner is-danger' : 'sr-only'}>
-            {calculationError && <p className="m-0 font-semibold">{calculationError}</p>}
+          <div role="status" className={!calculationError ? 'sr-only' : isNoData(apiError) ? 'no-data-region' : 'callout-banner is-danger'}>
+            {calculationError && isNoData(apiError) && (
+              <NoDataNotice suggestion="Probá el modo simulación con el promedio actualizado, o revisá la fecha de cese y los períodos cargados.">
+                <p className="m-0">{calculationError}</p>
+              </NoDataNotice>
+            )}
+            {calculationError && !isNoData(apiError) && <p className="m-0 font-semibold">{calculationError}</p>}
             {!!apiError?.detalles?.length && (
               <ul className="m-0 grid gap-1 ps-5 break-words">
                 {apiError.detalles.map(({ campo, problema }, index) => (
