@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from 'react'
+import { Suspense, useRef, useState, type ChangeEvent } from 'react'
 import { useNavigate } from 'react-router'
 import {
   ArrowRight,
@@ -20,12 +20,11 @@ import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { formatPeriodo } from '../../lib/format'
 import { showToast } from '../../lib/toast'
 import { navigateWithTransition } from '../../lib/viewTransition'
-import { criteria } from '../caso/caseDraft'
+import { criteria } from '../caso/caseLabels'
 import { PublishedAmounts } from '../caso/PublishedAmounts'
 import { calculateInitial, type InitialCalculation } from '../haber-inicial/initialCalculation'
 import { useCaseStore } from '../../lib/caso/caseStore'
-import { QuickCalculation } from './QuickCalculation'
-import { exampleRequest, loadIntoWizard } from './quickCase'
+import { QuickCalculation } from '../../routes'
 
 type Request = components['schemas']['HaberInicialSolicitud']
 
@@ -65,6 +64,8 @@ function TryExample({ onCalculated }: { onCalculated: (calculation: InitialCalcu
     setBusy(true)
     setError('')
     try {
+      // El ejemplo y la carga del wizard viajan en el chunk del cálculo rápido, no en el paquete principal.
+      const { exampleRequest, loadIntoWizard } = await import('./quickCase')
       const response = await calculateInitial(exampleRequest, false)
       if (!('calculation' in response) || !response.calculation) {
         setError(('error' in response && response.error?.mensaje) || 'El motor no pudo calcular el caso de ejemplo.')
@@ -214,7 +215,9 @@ export function InicioPage({
           <ContinueCase calculation={calculation} onCalculated={onCalculated} />
 
           <section className="surface p-4 sm:p-6">
-            <QuickCalculation onCalculated={onCalculated} />
+            <Suspense fallback={<CalculatingState label="Cargando el cálculo rápido…" />}>
+              <QuickCalculation onCalculated={onCalculated} />
+            </Suspense>
           </section>
 
           <section aria-labelledby="inicio-empezar" className="surface grid gap-3 p-4 sm:p-6">

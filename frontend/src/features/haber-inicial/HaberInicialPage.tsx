@@ -254,7 +254,7 @@ export function HaberInicialPage({ calculation }: { calculation?: InitialCalcula
                   )}
                 </div>
               </div>
-              <VerdictAmount amount={result.haber_inicial} source={result} />
+              <VerdictAmount amount={result.haber_inicial} source={result} seal={`Datos de ${formatPeriodo(result.version_datos)}`} />
               <p className="m-0 text-sm text-white/85">
                 Alta en <time dateTime={result.periodo_alta} className="font-semibold tabular-amount">{formatPeriodo(result.periodo_alta)}</time>
                 {' · '}Datos de <time dateTime={result.version_datos} className="tabular-amount">{formatPeriodo(result.version_datos)}</time>

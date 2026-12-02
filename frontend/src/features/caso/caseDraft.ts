@@ -9,21 +9,8 @@ export type ServiceInput = z.input<typeof serviceSchema>
 export type PayInput = z.input<typeof paySchema>
 export type CaseDetails = z.input<typeof detailsSchema>
 
-export const serviceTypes = {
-  dependencia: 'Relación de dependencia',
-  autonomo: 'Autónomo',
-} as const
-
-export const benefits = {
-  jubilacion_ordinaria: 'Jubilación ordinaria',
-  edad_avanzada: 'Prestación por edad avanzada',
-} as const
-
-export const criteria = {
-  oficial: 'Coeficientes oficiales',
-  judicial_isbic: 'Criterio judicial ISBIC',
-} as const
-
+// Las etiquetas viven aparte, sin zod, para que el marco y el inicio no carguen las reglas del formulario.
+export { benefits, criteria, serviceTypes } from './caseLabels'
 
 const serviceType = z.enum(['dependencia', 'autonomo'], {
   message: 'Elegí relación de dependencia o autónomo.',

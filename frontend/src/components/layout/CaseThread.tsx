@@ -1,6 +1,6 @@
 import { Check, ChevronDown } from 'lucide-react'
 import { useId, useState } from 'react'
-import { caseStages, useCaseStages, type StageRecord } from '../../lib/caso/caseStore'
+import { caseStages, useCaseStages, type CaseStage, type StageRecord } from '../../lib/caso/caseStore'
 import { mainPath, stageInfo } from '../../lib/caso/caseThreadRoutes'
 import { formatPeriodo } from '../../lib/format'
 import { ShellLink } from './ShellLink'
@@ -19,6 +19,15 @@ function doneDetail(record: StageRecord) {
 export function CaseThread({ pathname }: { pathname: string }) {
   const stages = useCaseStages()
   const [open, setOpen] = useState(false)
+  // Momento C (DESIGN.md §9.7): las etapas que se completaron desde el render anterior dibujan su trazo una vez.
+  // Al montar no hay llegadas: volver a una pantalla no repite la animación.
+  const [tracked, setTracked] = useState<{ stages: typeof stages; arrived: CaseStage[] }>({ stages, arrived: [] })
+  if (tracked.stages !== stages) {
+    setTracked({
+      stages,
+      arrived: caseStages.filter((stage) => stages[stage] && tracked.stages[stage]?.at !== stages[stage]?.at),
+    })
+  }
   const listId = useId()
   const current = caseStages.find((stage) => stageInfo[stage].routes.includes(pathname))
   const next = mainPath.find((stage) => !stages[stage] && stage !== current)
@@ -55,6 +64,7 @@ export function CaseThread({ pathname }: { pathname: string }) {
           )
           return (
             <li key={stage} className="case-thread-item" data-state={state} data-next={stage === next || undefined}
+              data-arrive={tracked.arrived.includes(stage) || undefined}
               title={record ? `Hecha el ${doneDetail(record)}` : undefined}>
               {target && !isCurrent ? (
                 <ShellLink to={target} className="case-thread-link" onClick={() => setOpen(false)}>{content}</ShellLink>

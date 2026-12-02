@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { apiEnv } from '../../api/client'
 import { formatPeriodo } from '../../lib/format'
-import { criteria } from '../../features/caso/caseDraft'
+import { criteria } from '../../features/caso/caseLabels'
 import type { InitialCalculation } from '../../features/haber-inicial/initialCalculation'
 import { ThemeSwitcher } from '../ui/ThemeSwitcher'
 import { Toaster } from '../ui/Toaster'

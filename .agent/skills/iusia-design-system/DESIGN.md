@@ -494,6 +494,7 @@ View Transition con un círculo que crece desde el botón del tema (`clip-path: 
 - 60 fps en una laptop media y en un móvil de gama media con la tabla de liquidación (300 filas).
 - Nunca más de una animación costosa a la vez (blur, clip-path grande o canvas).
 - Los loops se pausan fuera de la pantalla (`IntersectionObserver`) o con la pestaña oculta (`visibilitychange`).
+- El paquete principal no importa zod: las etiquetas del caso viven en `caseLabels.ts`, y el cálculo rápido de Inicio va diferido. En la V4.2 bajó de 426 a 374 KB.
 - Cada pantalla, salvo Inicio, va en su propio chunk. Se precargan todas cuando el navegador queda libre y, además, la de destino antes de cada transición, así la captura nueva nunca muestra la espera.
 - `will-change` solo durante la animación. INP < 200 ms y CLS < 0,1: las animaciones no desplazan contenido ya pintado.
 
@@ -512,6 +513,14 @@ Cada momento celebra un hecho del recorrido. Todos usan los tokens de §9.2, sol
 | G | **Exportado** | Panel de entrega | Trazo de check sobre el documento (§10.3) | Generar el PDF o el XLSX | `exportado` |
 | H | **Desactualizado** | Pill y etapa del hilo | Aparece sin animación. Al recalcular, la marca de recálculo de las tablas (§9.3) | Versión nueva de datos | — |
 | I | **Estados vacíos y sin datos** | Los de §10.3 | Se conservan, con el mismo trazo de 1,5 px | Ya existen | Los de §10.3 |
+
+**Dónde vive cada momento (V4.2):**
+
+- **A:** junto al título del paso del wizard (`.wizard-heading`).
+- **B:** dentro de `VerdictAmount`, con `seal`, en haber inicial, retiro y pensión. Usa la roseta como máscara alfa: el guilloché tiene trazos negros.
+- **C:** en `CaseThread`, cuando una etapa se completa con la pantalla abierta (al montar no hay llegadas).
+- **D:** sigue siendo `CalculatingState`.
+- **F (guardado) y E (marca):** llegan con la V4.3.
 
 **Coreografía del veredicto con la v4:** fondo (0 ms) → cifra (80 ms) → rúbrica (360 ms) → **sello (560 ms)** → KPIs (420 ms en adelante, escalonados). El sello entra cuando termina la rúbrica, no antes, y sigue siendo un solo momento de autor.
 
@@ -580,8 +589,8 @@ interface AnimatedAssetProps<S extends string> {
 ```
 
 - **Implementación SVG** (la única activa en la v4): cada asset es un componente con su SVG en línea, de 8 KB como máximo. Traduce `state` e `inputs` a animaciones WAAPI y respeta el movimiento reducido.
-- **Implementación Rive** (escrita y apagada): `import()` diferido de `@rive-app/react-canvas`. Corre solo si existe `public/rive/<name>.riv`, no hay movimiento reducido, el asset está en pantalla y hay canvas. Si algo falla, cae al SVG sin parpadeo.
-- **La dependencia de Rive no se instala hasta que exista el primer `.riv`.** Mientras tanto, la rama Rive se prueba con un módulo simulado. Al instalarla se fija la versión exacta y se anota en §15.
+- **Implementación Rive** (escrita y apagada, `src/components/motion/riveRuntime.ts`): `AnimatedAsset` usa Rive solo si hay un runtime registrado con `registerRiveRuntime`, existe `public/rive/<name>.riv` (se consulta con un `HEAD`, una vez por archivo), no hay movimiento reducido y el archivo carga. Si algo falla, cae al SVG sin parpadeo. Sin runtime registrado no se consulta nada.
+- **La dependencia de Rive no se instala hasta que exista el primer `.riv`**, porque Vite no puede resolver un `import()` de un paquete ausente. Ese día se escribe `riveCanvas.tsx` con `useRive` y `useStateMachineInput` y las props de `RiveAssetProps`, y se registra con `registerRiveRuntime(() => import('./riveCanvas'))`. Se fija la versión exacta y se anota en §15. Hasta entonces, la rama Rive se prueba con un runtime simulado.
 
 #### Reglas para todo `.riv`
 

@@ -12,6 +12,7 @@ const loaders = {
   '/pension': () => import('./features/prestaciones/PensionPage'),
   '/movilidad': () => import('./features/movilidad/MovilidadPage'),
   '/liquidacion': () => import('./features/liquidacion/LiquidacionPage'),
+  '/calculo-rapido': () => import('./features/inicio/QuickCalculation'),
 } as const
 
 export const CasoPage = lazy(() => loaders['/caso']().then((m) => ({ default: m.CasoPage })))
@@ -19,6 +20,9 @@ export const HaberInicialPage = lazy(() => loaders['/haber-inicial']().then((m) 
 export const RetiroPage = lazy(() => loaders['/retiro-invalidez']().then((m) => ({ default: m.RetiroPage })))
 export const PensionPage = lazy(() => loaders['/pension']().then((m) => ({ default: m.PensionPage })))
 export const MovilidadPage = lazy(() => loaders['/movilidad']().then((m) => ({ default: m.MovilidadPage })))
+export const QuickCalculationPage = lazy(() => loaders['/calculo-rapido']().then((m) => ({ default: m.QuickCalculationPage })))
+/** El formulario del cálculo rápido también va diferido en Inicio: arrastra las reglas del wizard. */
+export const QuickCalculation = lazy(() => loaders['/calculo-rapido']().then((m) => ({ default: m.QuickCalculation })))
 export const LiquidacionPage = lazy(() => loaders['/liquidacion']().then((m) => ({ default: m.LiquidacionPage })))
 
 /** Carga el chunk de una ruta antes de navegar, para que la transición no muestre la espera. */

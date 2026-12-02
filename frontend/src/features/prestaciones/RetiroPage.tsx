@@ -52,7 +52,7 @@ function RetiroResult({ result, focusResult }: { result: components['schemas']['
               <StatusPill tone="ink">{topeLabels[result.tope_aplicado]}</StatusPill>
             </div>
           </div>
-          <VerdictAmount amount={result.haber_inicial} source={result} />
+          <VerdictAmount amount={result.haber_inicial} source={result} seal={`Datos de ${formatPeriodo(result.version_datos)}`} />
           <p className="m-0 text-sm text-white/85">
             Invalidez <time dateTime={result.fecha_invalidez} className="tabular-amount">{formatIsoDate(result.fecha_invalidez)}</time>
             {' · '}Alta <time dateTime={result.periodo_alta} className="tabular-amount">{formatPeriodo(result.periodo_alta)}</time>

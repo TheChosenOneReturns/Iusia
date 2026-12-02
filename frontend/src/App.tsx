@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AppShell } from './components/layout/AppShell'
 import { InicioPage } from './features/inicio/InicioPage'
-import { QuickCalculationPage } from './features/inicio/QuickCalculation'
 import type { InitialCalculation } from './features/haber-inicial/initialCalculation'
 import { CaseStore, CaseStoreContext } from './lib/caso/caseStore'
 import {
@@ -13,6 +12,7 @@ import {
   MovilidadPage,
   PensionPage,
   preloadAllRoutes,
+  QuickCalculationPage,
   RetiroPage,
 } from './routes'
 
