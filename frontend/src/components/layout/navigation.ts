@@ -1,4 +1,4 @@
-import { ChartNoAxesCombined, ClipboardList, FileCheck2, HeartPulse, House, Users, WalletCards, Zap } from 'lucide-react'
+import { ChartNoAxesCombined, ClipboardList, FileCheck2, HeartPulse, FolderOpen, House, Users, WalletCards, Zap } from 'lucide-react'
 
 /** Pantallas de Iusia agrupadas por etapa del trabajo (DESIGN.md §7.2). */
 export const navGroups = [
@@ -11,6 +11,7 @@ export const navGroups = [
   {
     group: 'Caso',
     items: [
+      { to: '/casos', label: 'Casos guardados', short: 'Casos', pageTitle: 'Casos', icon: FolderOpen },
       { to: '/caso', label: 'Carga del caso', short: 'Caso', pageTitle: 'Carga del caso', icon: ClipboardList },
     ],
   },

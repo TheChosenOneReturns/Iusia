@@ -1,12 +1,20 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useCallback, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AppShell } from './components/layout/AppShell'
 import { InicioPage } from './features/inicio/InicioPage'
 import type { InitialCalculation } from './features/haber-inicial/initialCalculation'
-import { CaseStore, CaseStoreContext } from './lib/caso/caseStore'
+import { CaseStore, CaseStoreContext, useCaseField } from './lib/caso/caseStore'
+import { SessionProvider } from './lib/casos/SessionProvider'
+import type { Repositorio } from './lib/casos/types'
 import {
   CasoPage,
+  CasoPortadaPage,
+  CasosPage,
+  CrearCuentaPage,
+  CuentaPage,
+  IngresarPage,
+  RecuperarPage,
   HaberInicialPage,
   LiquidacionPage,
   MovilidadPage,
@@ -25,9 +33,26 @@ const defaultQueryClient = new QueryClient({
   },
 })
 
-export function AppRoutes() {
-  const [haberInicial, setHaberInicial] = useState<InitialCalculation>()
+export function AppRoutes({ repositorio }: { repositorio?: Repositorio } = {}) {
   const [store] = useState(() => new CaseStore())
+
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((callback: () => void) => window.setTimeout(callback, 1200))
+    idle(() => preloadAllRoutes())
+  }, [])
+
+  return (
+    <CaseStoreContext value={store}>
+      <SessionProvider repositorio={repositorio}>
+        <CaseRoutes store={store} />
+      </SessionProvider>
+    </CaseStoreContext>
+  )
+}
+
+function CaseRoutes({ store }: { store: CaseStore }) {
+  // El haber inicial vive en el caso, como el resto: abrir un caso guardado lo restaura (DESIGN.md §3.7).
+  const [haberInicial, setHaberInicial] = useCaseField<InitialCalculation | undefined>('haber.calculo', undefined)
 
   /** Cada haber calculado completa la carga y la etapa del haber del hilo; la comparación, si vino. */
   const onCalculated = useCallback((calculation: InitialCalculation) => {
@@ -41,16 +66,15 @@ export function AppRoutes() {
     } else {
       store.clearStages('comparacion')
     }
-  }, [store])
+  }, [store, setHaberInicial])
 
-  useEffect(() => {
-    const idle = window.requestIdleCallback ?? ((callback: () => void) => window.setTimeout(callback, 1200))
-    idle(() => preloadAllRoutes())
-  }, [])
+  const bare = (element: ReactNode) => <Suspense fallback={null}>{element}</Suspense>
 
   return (
-    <CaseStoreContext value={store}>
     <Routes>
+      <Route path="/ingresar" element={bare(<IngresarPage />)} />
+      <Route path="/crear-cuenta" element={bare(<CrearCuentaPage />)} />
+      <Route path="/recuperar" element={bare(<RecuperarPage />)} />
       <Route element={<AppShell activeCalculation={haberInicial} />}>
         <Route index element={<Navigate to="/inicio" replace />} />
         <Route path="/inicio" element={<InicioPage calculation={haberInicial} onCalculated={onCalculated} />} />
@@ -61,10 +85,12 @@ export function AppRoutes() {
         <Route path="/pension" element={<PensionPage />} />
         <Route path="/movilidad" element={<MovilidadPage />} />
         <Route path="/liquidacion" element={<LiquidacionPage />} />
+        <Route path="/casos" element={<CasosPage />} />
+        <Route path="/casos/:id" element={<CasoPortadaPage />} />
+        <Route path="/cuenta" element={<CuentaPage />} />
         <Route path="*" element={<Navigate to="/inicio" replace />} />
       </Route>
     </Routes>
-    </CaseStoreContext>
   )
 }
 

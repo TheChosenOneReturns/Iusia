@@ -13,6 +13,9 @@ const loaders = {
   '/movilidad': () => import('./features/movilidad/MovilidadPage'),
   '/liquidacion': () => import('./features/liquidacion/LiquidacionPage'),
   '/calculo-rapido': () => import('./features/inicio/QuickCalculation'),
+  '/ingresar': () => import('./features/acceso/AccesoPages'),
+  '/casos': () => import('./features/casos/CasosPages'),
+  '/cuenta': () => import('./features/cuenta/CuentaPage'),
 } as const
 
 export const CasoPage = lazy(() => loaders['/caso']().then((m) => ({ default: m.CasoPage })))
@@ -23,6 +26,12 @@ export const MovilidadPage = lazy(() => loaders['/movilidad']().then((m) => ({ d
 export const QuickCalculationPage = lazy(() => loaders['/calculo-rapido']().then((m) => ({ default: m.QuickCalculationPage })))
 /** El formulario del cálculo rápido también va diferido en Inicio: arrastra las reglas del wizard. */
 export const QuickCalculation = lazy(() => loaders['/calculo-rapido']().then((m) => ({ default: m.QuickCalculation })))
+export const IngresarPage = lazy(() => loaders['/ingresar']().then((m) => ({ default: m.IngresarPage })))
+export const CrearCuentaPage = lazy(() => loaders['/ingresar']().then((m) => ({ default: m.CrearCuentaPage })))
+export const RecuperarPage = lazy(() => loaders['/ingresar']().then((m) => ({ default: m.RecuperarPage })))
+export const CasosPage = lazy(() => loaders['/casos']().then((m) => ({ default: m.CasosPage })))
+export const CasoPortadaPage = lazy(() => loaders['/casos']().then((m) => ({ default: m.CasoPortadaPage })))
+export const CuentaPage = lazy(() => loaders['/cuenta']().then((m) => ({ default: m.CuentaPage })))
 export const LiquidacionPage = lazy(() => loaders['/liquidacion']().then((m) => ({ default: m.LiquidacionPage })))
 
 /** Carga el chunk de una ruta antes de navegar, para que la transición no muestre la espera. */

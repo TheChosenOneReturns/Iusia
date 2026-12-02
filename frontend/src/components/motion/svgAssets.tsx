@@ -78,3 +78,20 @@ export function SelloSvg({ state, text = '', reduced, onSettled }: SvgAssetProps
     </svg>
   )
 }
+
+/**
+ * Momento F · Guardado (DESIGN.md §9.7). La nube pasa a un check trazado y, a los 1,5 s, vuelve (el que llama
+ * cambia el estado). Mismos estados que `guardado.riv`: `nube` y `check`.
+ */
+export function GuardadoSvg({ state, reduced, onSettled }: SvgAssetProps) {
+  useSettleWhenReduced(reduced, state, onSettled)
+  const check = state === 'check'
+  return (
+    <svg className="asset-svg asset-guardado" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+      strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" focusable="false" data-check={check || undefined}>
+      <path className="guardado-nube" d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+      <path className="guardado-check" pathLength={1} d="m5 12.5 4.5 4.5L19 7.5"
+        onAnimationEnd={(event) => { if (event.target === event.currentTarget) onSettled?.() }} />
+    </svg>
+  )
+}

@@ -6,6 +6,8 @@ export interface Toast {
   message: string
   tone: 'success' | 'info' | 'error'
   leaving?: boolean
+  /** Acción opcional, por ejemplo «Deshacer» al archivar (DESIGN.md §8.7 y §11.1). */
+  action?: { label: string; onClick: () => void }
 }
 
 const exitMs = 220
@@ -18,8 +20,8 @@ function emit(next: Toast[]) {
   listeners.forEach((listener) => listener())
 }
 
-export function showToast(message: string, tone: Toast['tone'] = 'success') {
-  const toast = { id: nextId++, message, tone }
+export function showToast(message: string, tone: Toast['tone'] = 'success', action?: Toast['action']) {
+  const toast = { id: nextId++, message, tone, action }
   emit([...toasts.slice(-2), toast])
   return toast.id
 }

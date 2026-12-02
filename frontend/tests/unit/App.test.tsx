@@ -59,7 +59,7 @@ describe('AppShell y navegación principal', () => {
 
     await user.click(screen.getByRole('link', { name: 'Haber inicial' }))
 
-    expect(document.title).toBe('Haber inicial | Iusia')
+    await vi.waitFor(() => expect(document.title).toBe('Haber inicial | Iusia'))
     expect(await screen.findByRole('link', { name: 'Ir a la carga del caso' })).toHaveAttribute('href', '/caso')
     expect(screen.queryByRole('table', { name: 'Componentes y topes' })).not.toBeInTheDocument()
   })

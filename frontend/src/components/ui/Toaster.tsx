@@ -31,6 +31,11 @@ function ToastItem({ toast }: { toast: Toast }) {
     >
       <Icon aria-hidden="true" size={18} strokeWidth={1.9} className="toast-icon" />
       <p className="m-0">{toast.message}</p>
+      {toast.action && (
+        <button type="button" className="toast-action" onClick={() => { toast.action?.onClick(); dismissToast(toast.id) }}>
+          {toast.action.label}
+        </button>
+      )}
       <button type="button" className="toast-close" onClick={() => dismissToast(toast.id)} aria-label="Cerrar aviso">
         <X aria-hidden="true" size={16} strokeWidth={1.9} />
       </button>

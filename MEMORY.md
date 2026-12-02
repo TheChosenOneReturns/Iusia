@@ -26,6 +26,27 @@ Reglas:
 
 ## Claude
 
+### 2026-12-02 · humano/frontend-v4-casos · V4.3 del rediseño: acceso y casos guardados contra un mock (pedido por el humano)
+
+- **Decisión:** `src/lib/casos/` sigue la forma de `docs/propuesta-contrato-casos-v1.md` (pedido #129).
+  - `IUSIA_CASOS=mock` (por defecto) usa un repositorio en memoria, en su propio chunk, con tres casos ficticios: borrador, calculado y desactualizado.
+  - La cuenta de prueba está en `mock.ts` (`MOCK_CUENTA`).
+  - `api` responde «no disponible» hasta que exista el contrato.
+  - Nada va a `localStorage` ni a `sessionStorage`. Al recargar, el mock se vacía.
+- **Decisión:** `SessionProvider` concentra la sesión, el caso abierto y el modo privado.
+  - `conSesion(acción)` reintenta después del diálogo de reingreso cuando la sesión vence; el borrador no se toca.
+  - Sin proveedor (tests aislados), la app funciona sin sesión, como en la v3.
+- **Decisión:** el caso en memoria se guarda con `CaseStore.snapshot()` y se abre con `restore()`. El haber inicial pasó al store (`haber.calculo`), así un caso abierto restaura su resultado.
+  - Las pantallas de cálculo siguen planas y trabajan sobre el caso abierto. `/casos/:id/…` espera el backend.
+- **Pantallas nuevas:**
+  - `/ingresar`, `/crear-cuenta` y `/recuperar`, fuera del marco, con el momento E: la marca se traza y la roseta deriva;
+  - `/casos`, con buscar, filtrar, abrir y archivar con «Deshacer»;
+  - `/casos/:id`, la portada con las etapas y «Recalcular desde la revisión»;
+  - `/cuenta`, con estudio, suscripción sin precios, tema, modo privado, salir y «Vencer la sesión», solo con el mock.
+  - El hilo marca «Desactualizado» y suma «Guardar caso» (momento F).
+- **Contratos:** sin cambios.
+- **Pendiente para la otra parte (antigravity):** los toasts aceptan una acción (`showToast(mensaje, tono, { label, onClick })`).
+
 ### 2026-12-02 · humano/frontend-v4-motion · V4.2 del rediseño: motion y assets (pedido por el humano)
 
 - **Decisión:** los assets animados pasan por `components/motion/AnimatedAsset.tsx`. El SVG está en `svgAssets.tsx` y Rive queda escrito y apagado en `riveRuntime.ts`.

@@ -1,5 +1,5 @@
-import { Check, ChevronDown } from 'lucide-react'
-import { useId, useState } from 'react'
+import { AlertTriangle, Check, ChevronDown } from 'lucide-react'
+import { useId, useState, type ReactNode } from 'react'
 import { caseStages, useCaseStages, type CaseStage, type StageRecord } from '../../lib/caso/caseStore'
 import { mainPath, stageInfo } from '../../lib/caso/caseThreadRoutes'
 import { formatPeriodo } from '../../lib/format'
@@ -16,7 +16,13 @@ function doneDetail(record: StageRecord) {
  * Hilo del caso (DESIGN.md §3.5): qué etapas del expediente están hechas, dónde estoy y qué sigue. No obliga a un
  * orden: cada etapa hecha es un enlace y la siguiente natural se destaca. En móvil se despliega desde un chip.
  */
-export function CaseThread({ pathname }: { pathname: string }) {
+export function CaseThread({ pathname, vigente, actions }: {
+  pathname: string
+  /** `version_datos` vigente de /v1/salud: una etapa hecha con datos anteriores queda desactualizada (§3.7). */
+  vigente?: string
+  /** Acciones del caso junto al hilo, como guardar. */
+  actions?: ReactNode
+}) {
   const stages = useCaseStages()
   const [open, setOpen] = useState(false)
   // Momento C (DESIGN.md §9.7): las etapas que se completaron desde el render anterior dibujan su trazo una vez.
@@ -35,7 +41,8 @@ export function CaseThread({ pathname }: { pathname: string }) {
   const doneCount = caseStages.filter((stage) => stages[stage]).length
 
   return (
-    <nav aria-label="Etapas del caso" className="case-thread no-print" data-open={open || undefined}>
+    <div className="case-bar no-print">
+    <nav aria-label="Etapas del caso" className="case-thread" data-open={open || undefined}>
       <button type="button" className="case-thread-toggle" aria-expanded={open} aria-controls={listId}
         onClick={() => setOpen(!open)}>
         <span className="case-thread-toggle-label">
@@ -50,6 +57,7 @@ export function CaseThread({ pathname }: { pathname: string }) {
           const isCurrent = stage === current
           const state = record ? 'done' : isCurrent ? 'current' : 'pending'
           const target = record?.path ?? (stage === next ? info.path : undefined)
+          const outdated = Boolean(record?.versionDatos && vigente && record.versionDatos < vigente)
           const content = (
             <>
               <span className="case-thread-mark" aria-hidden="true">
@@ -57,13 +65,17 @@ export function CaseThread({ pathname }: { pathname: string }) {
               </span>
               <span className="case-thread-label">{info.label}</span>
               {stage === next && <span className="case-thread-next">Siguiente</span>}
+              {outdated && (
+                <span className="case-thread-outdated"><AlertTriangle aria-hidden="true" size={11} /> Desactualizado</span>
+              )}
               <span className="sr-only">
-                {record ? ` (hecha el ${doneDetail(record)})` : isCurrent ? ' (en curso)' : ' (pendiente)'}
+                {record ? ` (hecha el ${doneDetail(record)}${outdated ? '; los datos oficiales cambiaron, conviene recalcular' : ''})` : isCurrent ? ' (en curso)' : ' (pendiente)'}
               </span>
             </>
           )
           return (
             <li key={stage} className="case-thread-item" data-state={state} data-next={stage === next || undefined}
+              data-outdated={outdated || undefined}
               data-arrive={tracked.arrived.includes(stage) || undefined}
               title={record ? `Hecha el ${doneDetail(record)}` : undefined}>
               {target && !isCurrent ? (
@@ -76,5 +88,7 @@ export function CaseThread({ pathname }: { pathname: string }) {
         })}
       </ol>
     </nav>
+    {actions && <div className="case-bar-actions">{actions}</div>}
+    </div>
   )
 }
