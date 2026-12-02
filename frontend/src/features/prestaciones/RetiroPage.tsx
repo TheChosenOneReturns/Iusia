@@ -26,7 +26,7 @@ const topeLabels = {
   maximo: 'Se aplicó el haber máximo',
 }
 
-function RetiroResult({ result, focusResult }: { result: components['schemas']['RetiroInvalidezResultado']; focusResult: boolean }) {
+export function RetiroResult({ result, focusResult }: { result: components['schemas']['RetiroInvalidezResultado']; focusResult: boolean }) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { if (focusResult) heading.current?.focus() }, [result, focusResult])
 

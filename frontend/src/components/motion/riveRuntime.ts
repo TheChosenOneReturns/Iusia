@@ -10,7 +10,7 @@ import type { ComponentType } from 'react'
  * Hasta entonces `AnimatedAsset` usa siempre el SVG.
  */
 
-export type AssetName = 'expediente' | 'sello' | 'loader' | 'guardado'
+export type AssetName = 'expediente' | 'sello' | 'loader' | 'guardado' | 'exportado'
 
 export interface RiveAssetProps {
   src: string
@@ -35,6 +35,7 @@ export const riveSpecs: Record<AssetName, { artboard: string; stateMachine: stri
   sello: { artboard: 'Sello', stateMachine: 'Sello' },
   loader: { artboard: 'Loader', stateMachine: 'Calculo' },
   guardado: { artboard: 'Guardado', stateMachine: 'Guardado' },
+  exportado: { artboard: 'Exportado', stateMachine: 'Exportado' },
 }
 
 let loader: (() => Promise<RiveRuntimeModule>) | undefined

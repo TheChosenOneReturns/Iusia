@@ -4516,3 +4516,250 @@ a.case-thread-link:hover {
     display: none;
   }
 }
+
+/* Fila anclada (DESIGN.md §8): el mes que llega desde otra etapa se marca 4 s. */
+.data-table tbody tr[data-anchored] > :is(th, td) {
+  background: var(--tone-official-bg);
+  box-shadow: inset 0 1px 0 var(--tone-official-accent), inset 0 -1px 0 var(--tone-official-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .data-table tbody tr[data-anchored] > :is(th, td) {
+    animation: fila-anclada 4s var(--ease-out) both;
+  }
+}
+
+@keyframes fila-anclada {
+  0%, 70% {
+    background: var(--tone-official-bg);
+  }
+  100% {
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+/* Comparación paso a paso: en móvil se ve un criterio por vez (DESIGN.md §11.1). */
+.comparison-switch {
+  display: none;
+}
+
+.comparison-steps tr[data-changes] .col-alternate {
+  font-weight: 600;
+}
+
+@media (width < 40rem) {
+  .comparison-switch {
+    display: inline-flex;
+  }
+
+  .comparison-steps[data-view="primary"] .col-alternate,
+  .comparison-steps[data-view="alternate"] .col-primary {
+    display: none;
+  }
+}
+
+@media print {
+  .comparison-steps .col-primary,
+  .comparison-steps .col-alternate {
+    display: table-cell;
+  }
+}
+
+/* ── V4.4 · Entrega del expediente (DESIGN.md §14) ─────────────────── */
+
+.delivery-choice {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.delivery-choice legend {
+  margin-block-end: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.delivery-choice label {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-block-size: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.625rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.delivery-choice label:has(input:checked) {
+  border-color: var(--tone-official-accent);
+  background: var(--tone-official-bg);
+}
+
+.delivery-choice label:has(input:disabled) {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.delivery-choice input {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  accent-color: var(--tone-official-accent);
+}
+
+/* Vista previa de la portada: la misma composición que la hoja impresa, en chico. */
+.delivery-cover {
+  position: relative;
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 2.25rem 1rem 1rem;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #12231c;
+  box-shadow: 0 6px 18px light-dark(rgb(15 41 32 / 0.1), rgb(0 0 0 / 0.45));
+}
+
+.delivery-cover-band,
+.entrega-banda {
+  position: absolute;
+  inset: 0 0 auto;
+  block-size: 1.5rem;
+  background: #255b48;
+  opacity: 0.18;
+  mask: url("./assets/guilloche/banda.svg") center / cover no-repeat;
+}
+
+.delivery-cover-brand {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #3e5248;
+}
+
+.delivery-cover-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+
+.delivery-cover-meta {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #3e5248;
+}
+
+.delivery-cover-index {
+  margin: 0.5rem 0 0;
+  padding-inline-start: 1.25rem;
+  font-size: 0.75rem;
+}
+
+.entrega-encabezado {
+  display: none;
+}
+
+.entrega-portada {
+  position: relative;
+  display: grid;
+  gap: 0.875rem;
+  padding: 3.5rem clamp(1rem, 4vw, 2.5rem) 2rem;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+  background: var(--surface-paper);
+}
+
+.entrega-portada .entrega-banda {
+  block-size: 2.5rem;
+  background: var(--tone-official-accent);
+  opacity: 0.16;
+}
+
+.entrega-marca {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.entrega-indice {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entrega-indice a {
+  color: var(--tone-official-text);
+  font-weight: 600;
+}
+
+.entrega-seccion {
+  display: grid;
+  gap: 1rem;
+  scroll-margin-block-start: 5rem;
+}
+
+.entrega-seccion-titulo {
+  margin: 0;
+  padding-block-start: 1rem;
+  border-block-start: 2px solid var(--tone-official-accent);
+  font-family: var(--font-display);
+  font-size: 1.728rem;
+  font-weight: 450;
+}
+
+@media print {
+  .entrega-encabezado {
+    position: fixed;
+    inset: 0 0 auto;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 0 0.25rem;
+    border-block-end: 1px solid #cdd6ce;
+    background: #fff;
+    color: #3e5248;
+    font-size: 8pt;
+  }
+
+  .entrega {
+    padding-block-start: 1.25rem;
+  }
+
+  .entrega-portada {
+    min-block-size: 24cm;
+    align-content: center;
+    border: 0;
+    break-after: page;
+  }
+
+  .entrega-portada .entrega-banda {
+    opacity: 0.06;
+    background: #255b48;
+  }
+
+  .entrega-seccion {
+    break-before: page;
+  }
+
+  /* La liquidación es ancha: va en A4 apaisada también dentro del expediente (DESIGN.md §14). */
+  .entrega-seccion[data-seccion="liquidacion"] {
+    page: iusia-wide;
+  }
+
+  /* En papel el veredicto es claro: el total del mes no puede quedar en blanco. */
+  .verdict-total a {
+    color: inherit !important;
+  }
+}
+

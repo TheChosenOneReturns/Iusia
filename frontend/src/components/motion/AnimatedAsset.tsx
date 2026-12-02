@@ -33,6 +33,7 @@ const svgAssets: Record<AssetName, ComponentType<SvgAssetProps>> = {
   sello: SelloSvg,
   loader: () => <StateIllustration name="loader-expediente" size={64} />,
   guardado: GuardadoSvg,
+  exportado: () => <StateIllustration name="exportado" size={96} />,
 }
 
 /**

@@ -13,6 +13,7 @@ import {
   CasosPage,
   CrearCuentaPage,
   CuentaPage,
+  EntregaPage,
   IngresarPage,
   RecuperarPage,
   HaberInicialPage,
@@ -80,7 +81,7 @@ function CaseRoutes({ store }: { store: CaseStore }) {
         <Route path="/inicio" element={<InicioPage calculation={haberInicial} onCalculated={onCalculated} />} />
         <Route path="/calculo-rapido" element={<QuickCalculationPage onCalculated={onCalculated} />} />
         <Route path="/caso" element={<CasoPage onCalculated={onCalculated} />} />
-        <Route path="/haber-inicial" element={<HaberInicialPage calculation={haberInicial} />} />
+        <Route path="/haber-inicial" element={<HaberInicialPage calculation={haberInicial} onCalculated={onCalculated} />} />
         <Route path="/retiro-invalidez" element={<RetiroPage />} />
         <Route path="/pension" element={<PensionPage />} />
         <Route path="/movilidad" element={<MovilidadPage />} />
@@ -88,6 +89,7 @@ function CaseRoutes({ store }: { store: CaseStore }) {
         <Route path="/casos" element={<CasosPage />} />
         <Route path="/casos/:id" element={<CasoPortadaPage />} />
         <Route path="/cuenta" element={<CuentaPage />} />
+        <Route path="/entrega" element={<EntregaPage />} />
         <Route path="*" element={<Navigate to="/inicio" replace />} />
       </Route>
     </Routes>
