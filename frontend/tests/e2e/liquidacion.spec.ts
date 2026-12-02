@@ -7,7 +7,7 @@ test('importa haberes, conserva la carga tras un rechazo y presenta la liquidaci
   await page.setViewportSize({ width: 360, height: 800 })
   await page.goto('/liquidacion')
   await page.getByRole('button', { name: 'Calcular liquidación' }).click()
-  await expect(page.getByText('Agregá al menos un haber percibido.')).toBeFocused()
+  await expect(page.getByRole('group', { name: 'Agregá al menos un haber percibido.' })).toBeFocused()
   await page.getByLabel(/^Período de alta/).fill(body.periodo_alta)
   await page.getByLabel(/^Fecha del reclamo/).fill(body.fecha_reclamo)
   await page.getByLabel(/^Fecha de liquidación/).fill(body.fecha_liquidacion)
