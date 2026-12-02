@@ -5,7 +5,7 @@ import fixture from '../../../contracts/ejemplos/liquidacion.solicitud.json' wit
 test('liquida el caso de referencia con el coeficiente real del BCRA', async ({ page }) => {
   const body = fixture.value
   await page.goto('/liquidacion')
-  await expect(page.getByText('Modo Integración')).toBeVisible()
+  await expect(page.getByLabel('Modo Integración', { exact: true })).toBeVisible()
   await page.getByLabel(/^Período de alta/).fill(body.periodo_alta)
   await page.getByLabel(/^Fecha del reclamo/).fill(body.fecha_reclamo)
   await page.getByLabel(/^Fecha de liquidación/).fill(body.fecha_liquidacion)

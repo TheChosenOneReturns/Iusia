@@ -6,7 +6,7 @@ test('valida los años docentes y calcula el suplemento con FastAPI', async ({ p
   const input = fixture.value
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/caso')
-  await expect(page.getByText('Modo Integración')).toBeVisible()
+  await expect(page.getByLabel('Modo Integración', { exact: true })).toBeVisible()
   await page.getByLabel(/^Período de alta/).fill(input.periodo_alta)
   await page.getByLabel(/^Fecha de cese/).fill(input.fecha_cese)
   await page.getByRole('combobox', { name: 'Régimen', exact: true }).selectOption(input.regimen)

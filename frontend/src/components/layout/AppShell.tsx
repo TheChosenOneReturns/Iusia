@@ -257,6 +257,8 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
                 <summary aria-label={isMock ? 'Modo Mock (:4010)' : 'Modo Integración'}>
                   <span aria-hidden="true" className={isMock ? 'app-status-dot is-mock' : 'app-status-dot'} />
                   <span className="app-connection-label">{isMock ? 'Modo Mock (:4010)' : 'Modo Integración'}</span>
+                  {/* En móvil el color no alcanza como única señal: el modo de demostración se nombra. */}
+                  {isMock && <span aria-hidden="true" className="app-connection-short">Mock</span>}
                   <ChevronDown aria-hidden="true" className="app-connection-chevron" size={14} />
                 </summary>
                 <p className="app-connection-detail">

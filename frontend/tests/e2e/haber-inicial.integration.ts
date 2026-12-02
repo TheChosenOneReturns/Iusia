@@ -10,7 +10,7 @@ test('muestra el caso dorado y su trazabilidad contra FastAPI', async ({ page, r
   const payload = requestFixture.value
 
   await page.goto('/caso')
-  await expect(page.getByText('Modo Integración')).toBeVisible()
+  await expect(page.getByLabel('Modo Integración', { exact: true })).toBeVisible()
   await page.getByLabel(/^Período de alta/).fill(payload.periodo_alta)
   await page.getByLabel(/^Fecha de cese/).fill(payload.fecha_cese)
   await page.getByLabel(/^Sexo a efectos/).selectOption(payload.afiliado.sexo)
@@ -58,7 +58,7 @@ test('muestra el caso dorado y su trazabilidad contra FastAPI', async ({ page, r
 
 async function prepareHistoricalComparison(page: Page) {
   await page.goto('/caso')
-  await expect(page.getByText('Modo Integración')).toBeVisible()
+  await expect(page.getByLabel('Modo Integración', { exact: true })).toBeVisible()
   await page.getByLabel(/^Período de alta/).fill('2015-09')
   await page.getByLabel(/^Fecha de cese/).fill('2015-08-31')
   await page.getByLabel(/^Sexo a efectos/).selectOption('varon')

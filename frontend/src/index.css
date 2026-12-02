@@ -860,6 +860,10 @@ body {
   background: var(--tone-positive-accent);
 }
 
+.app-connection-short {
+  display: none;
+}
+
 .app-status-dot.is-mock {
   background: var(--tone-warning-accent);
 }
@@ -2980,6 +2984,11 @@ body {
   .app-search-btn,
   .app-topbar-theme {
     display: none;
+  }
+
+  .app-connection-short {
+    display: inline;
+    font-size: 0.75rem;
   }
 
   .app-connection summary {
