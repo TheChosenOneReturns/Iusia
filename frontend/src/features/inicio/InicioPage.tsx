@@ -1,4 +1,4 @@
-import { Suspense, useRef, useState, type ChangeEvent } from 'react'
+import { useRef, useState, type ChangeEvent } from 'react'
 import { useNavigate } from 'react-router'
 import {
   ArrowRight,
@@ -24,7 +24,7 @@ import { criteria } from '../caso/caseLabels'
 import { PublishedAmounts } from '../caso/PublishedAmounts'
 import { calculateInitial, type InitialCalculation } from '../haber-inicial/initialCalculation'
 import { useCaseStore } from '../../lib/caso/caseStore'
-import { QuickCalculation } from '../../routes'
+import { QuickCalculation } from './QuickCalculation'
 
 type Request = components['schemas']['HaberInicialSolicitud']
 
@@ -215,9 +215,7 @@ export function InicioPage({
           <ContinueCase calculation={calculation} onCalculated={onCalculated} />
 
           <section className="surface p-4 sm:p-6">
-            <Suspense fallback={<CalculatingState label="Cargando el cálculo rápido…" />}>
-              <QuickCalculation onCalculated={onCalculated} />
-            </Suspense>
+            <QuickCalculation onCalculated={onCalculated} />
           </section>
 
           <section aria-labelledby="inicio-empezar" className="surface grid gap-3 p-4 sm:p-6">

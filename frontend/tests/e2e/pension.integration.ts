@@ -39,7 +39,7 @@ test('muestra la prorrata de la pensión de un jubilado contra FastAPI', async (
   const table = page.getByRole('table', { name: 'Importe y derecho por beneficiario' })
   await expect(table.getByRole('row', { name: /^Hijo 4/ })).toContainText('Sin derecho')
   await expect(table.getByRole('row', { name: /^Cónyuge/ })).toContainText('45,4545 %')
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
 
 test('calcula la pensión en actividad con ingreso base y convivencia', async ({ page }) => {

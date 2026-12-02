@@ -9,9 +9,7 @@ import { useCaseField, useCaseStore } from '../../lib/caso/caseStore'
 import { formatPeriodo } from '../../lib/format'
 import { navigateWithTransition } from '../../lib/viewTransition'
 import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
-import { detailsSchema, payDetailsSchema, prepareCase, servicesSchema } from '../caso/caseDraft'
 import { calculateInitial, type InitialCalculation } from '../haber-inicial/initialCalculation'
-import { loadIntoWizard } from './quickCase'
 
 const sexOptions = { mujer: 'Mujer', varon: 'Varón' }
 
@@ -62,7 +60,10 @@ export function QuickCalculation({
     edit({ periodos: draft.periodos.map((period) => period.id === periodId ? { ...period, ...change } : period) })
   }
 
-  function buildRequest() {
+  // Las reglas del wizard (zod) se cargan recién al enviar: el formulario va en el paquete de Inicio sin ellas,
+  // así no hay un reemplazo que corra el contenido al cargar (CLS).
+  async function buildRequest() {
+    const { detailsSchema, payDetailsSchema, prepareCase, servicesSchema } = await import('../caso/caseDraft')
     const details = detailsSchema.safeParse({
       periodo_alta: draft.periodo_alta,
       fecha_cese: draft.fecha_cese,
@@ -92,7 +93,7 @@ export function QuickCalculation({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
-    const request = buildRequest()
+    const request = await buildRequest()
     if (!request) return
     setBusy(true)
     setApiError('')
@@ -111,9 +112,10 @@ export function QuickCalculation({
     }
   }
 
-  function completeCase() {
-    const request = buildRequest()
+  async function completeCase() {
+    const request = await buildRequest()
     if (!request) return
+    const { loadIntoWizard } = await import('./quickCase')
     loadIntoWizard(store, request)
     navigateWithTransition((to) => void navigate(to), window.location.pathname, '/caso')
   }
@@ -187,7 +189,7 @@ export function QuickCalculation({
             <ShellLink to="/haber-inicial" className="next-step-link">
               Ver el resultado completo <ArrowRight aria-hidden="true" size={15} />
             </ShellLink>
-            <button type="button" className={secondaryButton} onClick={completeCase}>Completar la carga</button>
+            <button type="button" className={secondaryButton} onClick={() => void completeCase()}>Completar la carga</button>
           </div>
         </section>
       )}

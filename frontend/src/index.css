@@ -4763,3 +4763,13 @@ a.case-thread-link:hover {
   }
 }
 
+/* Lugares reservados mientras carga la sesión: ocupan el espacio y no se ven. */
+.is-placeholder {
+  visibility: hidden;
+}
+
+/* La barra de desplazamiento ocupa su lugar desde el principio: cuando el contenido crece, nada cambia de ancho
+   (sin eso, el hilo del caso pasaba a dos líneas al aparecer la barra: CLS). */
+html {
+  scrollbar-gutter: stable;
+}

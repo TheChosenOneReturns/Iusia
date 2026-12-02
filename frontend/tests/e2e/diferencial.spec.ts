@@ -53,5 +53,5 @@ test('conserva la carga y muestra el ejemplo rural del contrato en Prism', async
   await expect(detail).toContainText('30,00')
   await expect(detail).toContainText('60,20')
   await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toContainText('$ 608.182,22')
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
