@@ -18,6 +18,7 @@ from motor.movilidad import calcular_movilidad
 from motor.pension import calcular_pension
 from motor.retiro_invalidez import calcular_retiro_invalidez
 from tablas import MontosMensuales, TablaMontos
+from tablas.garantias import TablaBonos, TablaSmvm
 from tablas.montos_historicos import montos_del_mes
 from tablas.periodos import sumar_meses
 
@@ -31,10 +32,27 @@ def _tabla(request: Request) -> TablaMontos:
     return request.app.state.montos
 
 
-def montos_a_contrato(fila: MontosMensuales) -> dict:
+def montos_a_contrato(
+    fila: MontosMensuales, bonos: TablaBonos | None = None, smvm: TablaSmvm | None = None
+) -> dict:
     """Esquema Montos del contrato."""
     if fila.movilidad is None or fila.ipc_referencia is None:
         raise DatosFaltantes(f"Falta la movilidad oficial de {fila.periodo}.")
+    extra = {}
+    bono = bonos.de(fila.periodo) if bonos is not None else None
+    if bono is not None:
+        extra["bono_previsional"] = {
+            "monto": str(bono.maximo),
+            "norma": bono.norma_maximo,
+            "fuente_url": bono.fuente_url,
+        }
+    vigente = smvm.vigente(fila.periodo) if smvm is not None else None
+    if vigente is not None:
+        extra["smvm"] = {
+            "monto": str(vigente.monto),
+            "norma": vigente.norma,
+            "fuente_url": vigente.fuente_url,
+        }
     return {
         "periodo": fila.periodo,
         "movilidad": f"{fila.movilidad:.2f}",
@@ -48,12 +66,14 @@ def montos_a_contrato(fila: MontosMensuales) -> dict:
         "norma": fila.norma,
         "fuente": f"Boletín Oficial, {fila.publicacion_bo:%d/%m/%Y}",
         "fuente_url": fila.fuente_url,
+        **extra,
     }
 
 
 @rutas.get("/montos/{periodo}", tags=["datos"], operation_id="obtenerMontos")
 def obtener_montos(request: Request, periodo: Annotated[str, Path(pattern=PATRON_PERIODO)]):
-    return montos_a_contrato(_tabla(request).de(periodo))
+    estado = request.app.state
+    return montos_a_contrato(_tabla(request).de(periodo), estado.bonos, estado.smvm)
 
 
 @rutas.get("/indices/{serie}", tags=["datos"], operation_id="obtenerIndice")
@@ -110,6 +130,8 @@ def calcular_haber(request: Request, solicitud: HaberInicialEntrada):
         ),
         fuente=request.app.state.fuente_actualizacion,
         version_datos=tabla.ultimo_periodo,
+        smvm=request.app.state.smvm.vigente(solicitud.periodo_alta),
+        bono=request.app.state.bonos.de(solicitud.periodo_alta),
     )
     return resultado.a_contrato()
 
@@ -159,6 +181,9 @@ def calcular_movilidad_legal(request: Request, solicitud: MovilidadEntrada):
         tuple(t.al_motor() for t in solicitud.tramos_sentencia),
         request.app.state.series,
         request.app.state.badaro,
+        bonos=request.app.state.bonos,
+        smvm=request.app.state.smvm,
+        treinta_anios_efectivos=solicitud.treinta_anios_efectivos,
     )
     return resultado.a_contrato()
 

@@ -36,11 +36,13 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from motor import formato
 from motor.actualizacion import DatosFaltantes
+from motor.garantias import monto_bono, monto_suplemento
 from motor.tipos import ErrorDeSolicitud, texto_monto
 from tablas import SinDatos, TablaMontos
 from tablas.badaro import FUENTE as FUENTE_BADARO
 from tablas.badaro import INICIO as INICIO_BADARO
 from tablas.badaro import TablaBadaro, VariacionBadaro, cargar_badaro
+from tablas.garantias import TablaBonos, TablaSmvm, cargar_bonos, cargar_smvm
 from tablas.indices import Serie, cargar_series
 from tablas.movilidad import TablaMovilidadHistorica, cargar_movilidad_historica
 from tablas.periodos import sumar_meses
@@ -133,6 +135,26 @@ class MesMovilidad:
     haber: Decimal
     norma: str
     fuente: str
+    suplemento_smvm: Decimal | None = None
+    """Art. 125 bis, con `treinta_anios_efectivos`; no se arrastra al mes siguiente."""
+    bono_previsional: Decimal | None = None
+    """Bono del mes sobre el haber más el suplemento; no integra el haber."""
+
+    def a_contrato(self) -> dict:
+        """Esquema MesMovilidad del contrato."""
+        mes = {
+            "periodo": self.periodo,
+            "formula": self.formula,
+            "movilidad": f"{self.movilidad:.2f}",
+            "haber": texto_monto(self.haber),
+            "norma": self.norma,
+            "fuente": self.fuente,
+        }
+        if self.suplemento_smvm is not None:
+            mes["suplemento_smvm"] = texto_monto(self.suplemento_smvm)
+        if self.bono_previsional is not None:
+            mes["bono_previsional"] = texto_monto(self.bono_previsional)
+        return mes
 
 
 @dataclass(frozen=True)
@@ -153,17 +175,7 @@ class ResultadoMovilidad:
             "periodo_final": self.periodo_final,
             "haber_final": texto_monto(self.haber_final),
             "variacion_acumulada": f"{self.variacion_acumulada:.2f}",
-            "meses": [
-                {
-                    "periodo": m.periodo,
-                    "formula": m.formula,
-                    "movilidad": f"{m.movilidad:.2f}",
-                    "haber": texto_monto(m.haber),
-                    "norma": m.norma,
-                    "fuente": m.fuente,
-                }
-                for m in self.meses
-            ],
+            "meses": [m.a_contrato() for m in self.meses],
             "version_datos": self.version_datos,
         }
 
@@ -324,6 +336,29 @@ def _ajuste_recalculado(periodo: str, formula: str, series: dict[str, Serie]) ->
     )
 
 
+def _garantias_del_mes(
+    periodo: str,
+    haber: Decimal,
+    montos: TablaMontos,
+    bonos: TablaBonos,
+    smvm: TablaSmvm,
+    treinta_anios_efectivos: bool,
+) -> tuple[Decimal | None, Decimal | None]:
+    """(suplemento del art. 125 bis, bono) del mes; None si no corresponde informarlos."""
+    suplemento = None
+    vigente = smvm.vigente(periodo) if treinta_anios_efectivos else None
+    if vigente is not None:
+        suplemento = monto_suplemento(haber, vigente.monto)
+    bono = bonos.de(periodo)
+    if bono is None:
+        return suplemento, None
+    try:
+        umbral = bono.umbral if bono.umbral is not None else montos.de(periodo).haber_minimo
+    except SinDatos as falta:
+        raise DatosFaltantes(str(falta)) from None
+    return suplemento, monto_bono(haber + (suplemento or 0), umbral, bono.maximo)
+
+
 def calcular_movilidad(
     haber: Decimal,
     periodo_base: str,
@@ -333,8 +368,15 @@ def calcular_movilidad(
     tramos_sentencia: tuple[Tramo, ...] = (),
     series: dict[str, Serie] | None = None,
     badaro: TablaBadaro | None = None,
+    bonos: TablaBonos | None = None,
+    smvm: TablaSmvm | None = None,
+    treinta_anios_efectivos: bool = False,
 ) -> ResultadoMovilidad:
-    """Reajusta `haber`, vigente en `periodo_base`, mes a mes hasta `periodo_hasta`."""
+    """Reajusta `haber`, vigente en `periodo_base`, mes a mes hasta `periodo_hasta`.
+
+    Cada mes con decreto de bono informa el bono, y con `treinta_anios_efectivos`, el suplemento
+    del art. 125 bis. Ninguno de los dos entra en la cadena: la movilidad sigue sobre el haber.
+    """
     if periodo_hasta < periodo_base:
         raise ErrorDeSolicitud(
             f"periodo_hasta ({periodo_hasta}) es anterior a periodo_base ({periodo_base})."
@@ -344,6 +386,8 @@ def calcular_movilidad(
     series = series or cargar_series()
     if badaro is None:
         badaro = cargar_badaro()
+    bonos = bonos if bonos is not None else cargar_bonos()
+    smvm = smvm if smvm is not None else cargar_smvm()
 
     actual = haber
     meses = []
@@ -377,7 +421,12 @@ def calcular_movilidad(
                 norma = f"{norma}, sobre el haber con la {texto}"
                 fuente = f"{fuente} e {FUENTE_BADARO}"
         actual = nuevo
-        meses.append(MesMovilidad(periodo, formula, movilidad, actual, norma, fuente))
+        suplemento, bono = _garantias_del_mes(
+            periodo, actual, montos, bonos, smvm, treinta_anios_efectivos
+        )
+        meses.append(
+            MesMovilidad(periodo, formula, movilidad, actual, norma, fuente, suplemento, bono)
+        )
 
     variacion = formato.redondear((actual / haber - 1) * 100) if haber else Decimal(0)
     return ResultadoMovilidad(

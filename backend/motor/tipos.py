@@ -3,7 +3,10 @@
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
+
+if TYPE_CHECKING:
+    from motor.garantias import BonoPrevisional, SuplementoSmvm
 
 Sexo = Literal["mujer", "varon"]
 TipoServicio = Literal["dependencia", "autonomo"]
@@ -49,6 +52,8 @@ class Servicio:
     con_aportes: bool = True
     regimen_diferencial: RegimenDiferencial | None = None
     """Sin régimen diferencial, el servicio es común."""
+    moratoria: bool = False
+    """Regularizado por moratoria: no es aporte efectivo para el art. 125 bis."""
 
 
 @dataclass(frozen=True)
@@ -210,10 +215,22 @@ class ResultadoHaberInicial:
     version_datos: str
     regimen_especial: ResultadoRegimenEspecial | None = None
     regimen_diferencial: ResultadoRegimenDiferencial | None = None
+    suplemento_smvm: "SuplementoSmvm | None" = None
+    bono_previsional: "BonoPrevisional | None" = None
 
     @property
     def cumple_requisitos(self) -> bool:
         return all(r.cumple for r in self.requisitos)
+
+    @property
+    def total_mensual(self) -> Decimal:
+        """Haber inicial + suplemento del art. 125 bis + bono (que no integra el haber)."""
+        total = self.haber_inicial
+        if self.suplemento_smvm is not None:
+            total += self.suplemento_smvm.monto
+        if self.bono_previsional is not None:
+            total += self.bono_previsional.monto
+        return total
 
     def a_contrato(self) -> dict:
         """Esquema HaberInicialResultado de contracts/openapi.yaml."""
@@ -222,6 +239,11 @@ class ResultadoHaberInicial:
             especial["regimen_especial"] = self.regimen_especial.a_contrato()
         if self.regimen_diferencial is not None:
             especial["regimen_diferencial"] = self.regimen_diferencial.a_contrato()
+        garantias = {}
+        if self.suplemento_smvm is not None:
+            garantias["suplemento_smvm"] = self.suplemento_smvm.a_contrato()
+        if self.bono_previsional is not None:
+            garantias["bono_previsional"] = self.bono_previsional.a_contrato()
         return {
             "periodo_alta": self.periodo_alta,
             "haber_inicial": texto_monto(self.haber_inicial),
@@ -241,6 +263,8 @@ class ResultadoHaberInicial:
             "promedio_actualizado": texto_monto(self.promedio_actualizado),
             "haber_minimo": texto_monto(self.haber_minimo),
             "haber_maximo": texto_monto(self.haber_maximo),
+            **garantias,
+            "total_mensual": texto_monto(self.total_mensual),
             "requisitos": [
                 {"requisito": r.requisito, "cumple": r.cumple, "detalle": r.detalle}
                 for r in self.requisitos
