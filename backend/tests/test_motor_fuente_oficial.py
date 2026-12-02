@@ -60,9 +60,19 @@ def test_coeficiente_es_indice_del_cese_sobre_indice_del_mes(fuente):
 def test_ceses_cubiertos(fuente):
     with pytest.raises(DatosFaltantes, match="28/02/2009"):
         fuente.coeficiente("2008-01", date(2009, 2, 27), "oficial")
-    with pytest.raises(DatosFaltantes, match="29/11/2026"):
-        fuente.coeficiente("2026-10", date(2026, 11, 30), "oficial")
+    with pytest.raises(DatosFaltantes, match="27/02/2027"):
+        fuente.coeficiente("2027-01", date(2027, 2, 28), "oficial")
     assert fuente.coeficiente("2021-02", date(2021, 2, 28), "oficial") > 1
+    assert fuente.coeficiente("2026-10", date(2026, 11, 30), "oficial") > 1
+
+
+def test_cada_cese_cita_la_disposicion_que_rige_para_su_alta(fuente):
+    """La Res. ANSES 327/2026 manda usar la Disposición SSSS 15/2026 para ceses desde el 30/11."""
+    nov, nov_url = fuente.cita_indice(date(2026, 11, 29))  # alta en noviembre
+    dic, dic_url = fuente.cita_indice(date(2026, 11, 30))  # alta en diciembre
+
+    assert nov.startswith("Disposición SSSS 10/2026") and nov_url.endswith("disp10ss.pdf")
+    assert dic.startswith("Disposición SSSS 15/2026") and dic_url.endswith("disp15-1.pdf")
 
 
 def test_primer_cese_de_la_ley_27426(fuente):

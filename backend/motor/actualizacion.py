@@ -18,6 +18,7 @@ from tablas.remuneraciones import (
     FUENTE_URL_INDICE,
     IndiceRemuneraciones,
     Isbic,
+    disposicion_del_periodo,
     periodo_de_cese,
 )
 
@@ -104,6 +105,11 @@ class FuenteOficial:
         self.bases_anteriores = bases_anteriores
         self.fuente = f"{DISPOSICION_INDICE}, anexo {ANEXO_INDICE}"
         self.fuente_url = FUENTE_URL_INDICE
+
+    def cita_indice(self, fecha_cese: date) -> tuple[str, str]:
+        """(fuente, enlace) de la disposición que rige para el cese."""
+        disposicion = disposicion_del_periodo(periodo_de_cese(fecha_cese))
+        return disposicion.fuente, disposicion.fuente_url
 
     def _indice_del_cese(self, fecha_cese: date) -> tuple[str, Decimal]:
         if fecha_cese < CESES_DESDE:

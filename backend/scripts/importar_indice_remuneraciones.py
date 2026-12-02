@@ -14,6 +14,8 @@ Detalles de la extracción que el script resuelve y controla:
   tabla visible. Se toman solo las líneas con período.
 - En enero 2019 pdftotext separa la etiqueta de su valor. Se toma el primer número que sigue.
 - Se verifica que los meses sean consecutivos desde enero 1970 y que no haya repetidos.
+- Si una etiqueta tiene el mes esperado pero el año corrido en uno, se corrige y se avisa: el anexo
+  de la Disposición SSSS 15/2026 dice "dic-2027" entre nov-2026 y ene-2027.
 
 Después de importar, correr pytest: los tests comparan cada salto trimestral desde 2021 con la
 variación del RIPTE (Res. SSS 3/2021) y la serie con la publicada en la Res. SSS 3/2021.
@@ -45,6 +47,21 @@ def _periodo(mes: str, anio: str) -> str:
     return f"{anio}-{MESES.index(mes) + 1:02d}"
 
 
+def _corregir_errata(clave: str, anterior: str | None) -> str:
+    """Corrige un año corrido en uno cuando el mes es el esperado (dic-2027 por dic-2026)."""
+    if anterior is None or len(anterior) != 7:
+        return clave
+    esperado = sumar_meses(anterior, 1)
+    if (
+        clave != esperado
+        and clave[5:] == esperado[5:]
+        and abs(int(clave[:4]) - int(esperado[:4])) == 1
+    ):
+        print(f"Errata del anexo: {clave} después de {anterior}; se toma {esperado}.")
+        return esperado
+    return clave
+
+
 def leer_anexo(ruta: Path) -> dict[str, str]:
     valores: dict[str, str] = {}
     pendiente: str | None = None
@@ -56,12 +73,14 @@ def leer_anexo(ruta: Path) -> dict[str, str]:
             continue
         if fila := FILA.match(linea):
             anual, mes, anio, valor = fila.groups()
-            clave = anual or _periodo(mes, anio)
+            clave = anual or _corregir_errata(_periodo(mes, anio), next(reversed(valores), None))
             if clave in valores:
                 raise SystemExit(f"Período repetido en el anexo: {clave}")
             valores[clave] = _numero(valor)
         elif etiqueta := SOLO_ETIQUETA.match(linea):
-            pendiente = _periodo(*etiqueta.groups())
+            pendiente = _corregir_errata(
+                _periodo(*etiqueta.groups()), next(reversed(valores), None)
+            )
     return valores
 
 

@@ -30,11 +30,51 @@ FIN_TRAMO_ISBIC = "2009-02"
 FUENTE_ISBIC = "Secretaría de Seguridad Social, ISBIC personal no calificado (septiembre 2016)"
 FUENTE_URL_ISBIC = "https://www.argentina.gob.ar/sites/default/files/indice_isbic.pdf"
 
-DISPOSICION_INDICE = "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH)"
-ANEXO_INDICE = "IF-2026-73017425-APN-DNPSS#MCH"
-FUENTE_URL_INDICE = (
-    "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+
+@dataclass(frozen=True)
+class DisposicionIndice:
+    """Disposición SSSS cuyo anexo trae la serie del índice combinado."""
+
+    desde: str
+    """Primer mes de adquisición del derecho (el del día siguiente al cese) que cubre."""
+    nombre: str
+    anexo: str
+    fuente_url: str
+
+    @property
+    def fuente(self) -> str:
+        return f"{self.nombre}, anexo {self.anexo}"
+
+
+DISPOSICIONES_INDICE = (
+    DisposicionIndice(
+        "",
+        "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH)",
+        "IF-2026-73017425-APN-DNPSS#MCH",
+        "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+    ),
+    DisposicionIndice(
+        "2026-12",
+        "Disposición SSSS 15/2026 (DI-2026-15-APN-SSSS#MCH)",
+        "IF-2026-104938317-APN-DNPSS#MCH",
+        "https://servicios.infoleg.gob.ar/infolegInternet/anexos/430000-434999/431952/disp15-1.pdf",
+    ),
 )
+"""Cada una repite la serie entera; la que se cita es la que rige para el mes de adquisición."""
+DISPOSICION_INDICE = DISPOSICIONES_INDICE[-1].nombre
+ANEXO_INDICE = DISPOSICIONES_INDICE[-1].anexo
+FUENTE_URL_INDICE = DISPOSICIONES_INDICE[-1].fuente_url
+
+
+def disposicion_del_periodo(periodo: str) -> DisposicionIndice:
+    """Disposición que rige para un mes de adquisición del derecho."""
+    vigente = DISPOSICIONES_INDICE[0]
+    for disposicion in DISPOSICIONES_INDICE:
+        if disposicion.desde <= periodo:
+            vigente = disposicion
+    return vigente
+
+
 PATRON_INDICE = re.compile(r"^\d+(\.\d+)?$")
 
 

@@ -241,6 +241,15 @@ def paso_ingreso_base(
     if criterio == "judicial_isbic" and "ISBIC" not in indice:
         norma += " · ISBIC hasta 02/2009 (CSJN, Elliff y Blanco)"
     valor = formato.redondear(ib.valor)
+    cita = getattr(fuente, "cita_indice", None)
+    texto_fuente, fuente_url = (
+        cita(fecha)
+        if cita
+        else (
+            getattr(fuente, "fuente", "Coeficientes de la Subsecretaría de Seguridad Social"),
+            getattr(fuente, "fuente_url", None),
+        )
+    )
     return (
         valor,
         ib.meses,
@@ -250,10 +259,8 @@ def paso_ingreso_base(
             unidad="pesos",
             formula=formula,
             norma=norma,
-            fuente=getattr(
-                fuente, "fuente", "Coeficientes de la Subsecretaría de Seguridad Social"
-            ),
-            fuente_url=getattr(fuente, "fuente_url", None),
+            fuente=texto_fuente,
+            fuente_url=fuente_url,
         ),
     )
 

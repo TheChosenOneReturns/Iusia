@@ -24,7 +24,7 @@ def test_bonos_desde_abril_2020(bonos):
     desde_2022 = periodos[periodos.index("2022-09") :]
 
     assert periodos[:6] == ["2020-04", "2021-04", "2021-05", "2021-08", "2021-12", "2022-04"]
-    assert periodos[6] == "2022-05" and periodos[-1] == "2026-11"
+    assert periodos[6] == "2022-05" and periodos[-1] == "2026-12"
     assert all(sumar_meses(a, 1) == b for a, b in zip(desde_2022, desde_2022[1:], strict=False))
     maximos = {b.periodo: b.maximo for b in bonos}  # art. 1 de cada decreto
     assert (maximos["2020-04"], maximos["2021-12"]) == (Decimal("3000.00"), Decimal("8000.00"))

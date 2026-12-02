@@ -27,6 +27,7 @@ Los montos van con punto decimal y dos decimales, sin separador de miles.
 - Cada monto, salvo la PUAM, es el del mes anterior multiplicado por (1 + movilidad) y redondeado al centavo. Así se detecta cualquier número mal transcripto.
 - La PUAM es el 80 % del haber mínimo del mismo mes, redondeado al centavo. ANSES la calcula así cada mes y no por cadena.
 - Noviembre 2026 coincide con la Res. ANSES 304/2026 y con el ejemplo dorado `contracts/ejemplos/montos-2026-11.json`.
+- Diciembre 2026 coincide con la Res. ANSES 327/2026 (B.O. 01/12/2026): movilidad de 2,17 % (IPC de octubre).
 
 ## Cómo agregar un mes
 
@@ -100,7 +101,7 @@ Un decreto por mes con bono previsional, desde abril 2020. Tuvo varios nombres: 
 - **Decretos leídos en su texto oficial:**
   - 309/2020, 218/2021, 481/2021, 855/2021, 180/2022 y 215/2022;
   - los de dos tramos, 532/2022, 788/2022, 105/2023 y 282/2023;
-  - 442/2023, 626/2023, 116/2023, 81/2024 y los 33 de marzo 2024 a noviembre 2026, cuyos números y enlaces salen de los informes mensuales de [Indicadores Monetarios de la Seguridad Social](https://www.argentina.gob.ar/trabajo/seguridadsocial/imss) (SSS). El informe de febrero 2026 enlaza otro aviso: el Decreto 65/2026 está en el Boletín Oficial del 29/01/2026.
+  - 442/2023, 626/2023, 116/2023, 81/2024 y los 34 de marzo 2024 a diciembre 2026, cuyos números y enlaces salen de los informes mensuales de [Indicadores Monetarios de la Seguridad Social](https://www.argentina.gob.ar/trabajo/seguridadsocial/imss) (SSS). El informe de febrero 2026 enlaza otro aviso: el Decreto 65/2026 está en el Boletín Oficial del 29/01/2026.
 - **Validación (test):**
   - cada umbral es el haber mínimo del mes, salvo abril y mayo 2021 (1,5 mínimos) y agosto 2021 y mayo 2022 (2 mínimos);
   - cada umbral del segundo tramo es dos mínimos.
@@ -139,7 +140,7 @@ Series mensuales desde diciembre 2016, con columnas `periodo`, `valor` y `fuente
 
 - Se actualizan con `python scripts/actualizar_series.py` (desde `backend/`). Las filas cargadas a mano, con fuente que no empieza con `datos.gob.ar`, tienen prioridad sobre la API.
 - **RIPTE de agosto 2026:** datos.gob.ar repetía el valor de junio. Agosto y septiembre 2026 se toman de la página de la SSS, que coincide al centavo con la API de enero 2025 a julio 2026.
-- **Validación:** con estas series, la fórmula de la Ley 27.426 reproduce los 8 ajustes oficiales de 2018-2019 y la del DNU 274/2024 reproduce los 29 de julio 2024 a noviembre 2026. Además, la Ley 27.609 acumulada de junio 2021 a marzo 2024 da 553,55 %, la misma cifra que cita la sentencia *Galleta*.
+- **Validación:** con estas series, la fórmula de la Ley 27.426 reproduce los 8 ajustes oficiales de 2018-2019 y la del DNU 274/2024 reproduce los 30 de julio 2024 a diciembre 2026. Además, la Ley 27.609 acumulada de junio 2021 a marzo 2024 da 553,55 %, la misma cifra que cita la sentencia *Galleta*.
 
 ## `tasa_pasiva_bcra.csv`
 
@@ -163,9 +164,12 @@ Tasa pasiva promedio del BCRA para uso de la justicia (Comunicado P 14.290), un 
 | `periodo` | `AAAA` de 1950 a 1969 (valor anual) y `AAAA-MM` desde 1970-01 |
 | `indice` | Valor del anexo, con punto decimal y sin ceros finales |
 
-- **Fuente:** [anexo IF-2026-73017425-APN-DNPSS#MCH](https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf) de la Disposición SSSS 10/2026, ratificada por la Res. ANSES 304/2026 (art. 6). Llega hasta 2026-11.
-- **Coeficiente:** índice del mes de adquisición del derecho (el que sigue al cese) dividido por el índice del mes devengado (Res. SSS 2-E/2018 art. 3). Un cese el 31/08 toma septiembre; uno el 29/11, noviembre; uno el 30/11 ya necesita la disposición siguiente.
-- **Ceses cubiertos:** del 28/02/2009 (primeros índices de la Ley 26.417, Res. ANSES 135/2009 art. 2) al 29/11/2026. Los ceses anteriores usaban los coeficientes de la Res. ANSES 140/95 y sus empalmes, que no están cargados.
+- **Fuente:** [anexo IF-2026-104938317-APN-DNPSS#MCH](https://servicios.infoleg.gob.ar/infolegInternet/anexos/430000-434999/431952/disp15-1.pdf) de la Disposición SSSS 15/2026, para altas desde diciembre 2026 (Res. ANSES 327/2026 art. 6). Llega hasta 2027-02.
+  - Repite, valor por valor, la serie del [anexo de la Disposición SSSS 10/2026](https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf) (Res. ANSES 304/2026 art. 6) y suma diciembre 2026 a febrero 2027.
+  - Cada alta cita la disposición que rige para su mes: hasta noviembre 2026, la 10/2026; desde diciembre, la 15/2026 (`DISPOSICIONES_INDICE` en `tablas/remuneraciones.py`).
+  - Errata: el anexo de la 15/2026 dice "dic-2027" entre nov-2026 y ene-2027. El importador la corrige y lo avisa.
+- **Coeficiente:** índice del mes de adquisición del derecho (el que sigue al cese) dividido por el índice del mes devengado (Res. SSS 2-E/2018 art. 3). Un cese el 31/08 toma septiembre; uno el 29/11, noviembre; uno el 30/11, diciembre.
+- **Ceses cubiertos:** del 28/02/2009 (primeros índices de la Ley 26.417, Res. ANSES 135/2009 art. 2) al 27/02/2027. Los ceses anteriores usaban los coeficientes de la Res. ANSES 140/95 y sus empalmes, que no están cargados.
 - **Tramos de la serie:**
   - 2009-03 a 2017-09: sube exactamente por los 18 porcentajes de movilidad de la Ley 26.417 y queda quieta entre ajustes.
   - 2018 a 2020: RIPTE del trimestre cerrado seis meses antes (anexo III de la Res. SSS 2-E/2018).

@@ -66,7 +66,10 @@ def mensuales(desde: str, meses: int, monto: str, tipo="dependencia"):
 
 def test_caso_dorado_coincide_con_el_ejemplo_del_contrato(noviembre):
     smvm, bono = cargar_smvm().vigente("2026-11"), cargar_bonos().de("2026-11")
-    resultado = calcular_haber_inicial(caso(), noviembre, smvm=smvm, bono=bono).a_contrato()
+    version = cargar_montos().ultimo_periodo
+    resultado = calcular_haber_inicial(
+        caso(), noviembre, version_datos=version, smvm=smvm, bono=bono
+    ).a_contrato()
 
     assert resultado == ejemplo("haber-inicial.resultado.json")
 

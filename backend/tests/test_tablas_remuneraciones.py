@@ -26,7 +26,7 @@ def test_indice_anual_hasta_1969_y_mensual_desde_1970(indice):
     assert list(indice.anuales) == [str(a) for a in range(1950, 1970)]
     meses = list(indice.mensuales)
     assert meses == [sumar_meses("1970-01", i) for i in range(len(meses))]
-    assert indice.ultimo_periodo == "2026-11"
+    assert indice.ultimo_periodo == "2027-02"  # Disposición SSSS 15/2026
 
 
 @pytest.mark.parametrize(
@@ -125,8 +125,8 @@ def test_los_anios_anteriores_a_1970_valen_para_cada_mes(indice):
 
 
 def test_indice_posterior_al_ultimo_cargado(indice):
-    with pytest.raises(SinDatos, match="2026-11"):
-        indice.valor("2026-12")
+    with pytest.raises(SinDatos, match="2027-02"):
+        indice.valor("2027-03")
 
 
 @pytest.mark.parametrize(
