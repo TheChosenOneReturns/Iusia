@@ -108,12 +108,14 @@ def computar(servicios: tuple[Servicio, ...], corte: date = FECHA_CORTE_PC) -> C
     (Decreto 679/95 art. 24 ap. 5 y anexo I) queda para un criterio aparte.
     """
     con_aportes = [s for s in servicios if s.con_aportes]
+    # Los meses de una moratoria con régimen cuentan para el requisito, no para PC ni PAP (T-39).
+    computables = [s for s in con_aportes if s.regimen_moratoria is None]
     tramos: dict[str, dict[TipoServicio, Duracion]] = {
         "pc": defaultdict(Duracion),
         "pap": defaultdict(Duracion),
     }
-    for tipo in sorted({s.tipo for s in con_aportes}):
-        periodos = [(s.desde, s.hasta) for s in con_aportes if s.tipo == tipo]
+    for tipo in sorted({s.tipo for s in computables}):
+        periodos = [(s.desde, s.hasta) for s in computables if s.tipo == tipo]
         for desde, hasta in unir_periodos(periodos):
             if desde < corte:
                 tramos["pc"][tipo] += duracion(desde, min(hasta, corte - timedelta(days=1)))

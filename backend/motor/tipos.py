@@ -54,6 +54,10 @@ class Servicio:
     """Sin régimen diferencial, el servicio es común."""
     moratoria: bool = False
     """Regularizado por moratoria: no es aporte efectivo para el art. 125 bis."""
+    regimen_moratoria: Literal["ley_24476", "ley_27705"] | None = None
+    """Con régimen, los meses cuentan solo para el requisito de servicios, no para PC ni PAP
+    (Ley 27.705 arts. 7 y 17). Para la Ley 24.476 es un criterio provisorio, hasta cargar la renta
+    de la categoría mínima de autónomos."""
 
 
 @dataclass(frozen=True)
