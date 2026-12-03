@@ -1,0 +1,120 @@
+import { createEvent, fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { HistoryDocumentInput } from '../../src/features/caso/HistoryDocumentInput'
+import { historiaFicticia } from './historiaFicticia'
+
+const lectura = vi.hoisted(() => ({ fn: vi.fn() }))
+
+vi.mock('../../src/features/caso/readHistoryDocument', () => {
+  class ReadingError extends Error {
+    override name = 'ReadingError'
+  }
+  return { ReadingError, readHistoryDocument: (...args: unknown[]) => lectura.fn(...args) }
+})
+
+const pdf = () => new File(['%PDF-1.7 ficticio'], 'historia-ficticia.pdf', { type: 'application/pdf' })
+const vacio = { services: [], payments: [] }
+
+beforeEach(() => {
+  lectura.fn.mockReset()
+  lectura.fn.mockResolvedValue({ lines: historiaFicticia(), problems: [] })
+})
+
+describe('Importar la Historia Laboral', () => {
+  it('lee el PDF elegido, explica lo reconocido y agrega solo lo que está listo', async () => {
+    const user = userEvent.setup()
+    const onAdd = vi.fn()
+    render(<HistoryDocumentInput existing={vacio} onAdd={onAdd} />)
+
+    await user.upload(screen.getByLabelText('Elegir el archivo'), pdf())
+
+    expect(await screen.findByRole('heading', { name: 'Historia Laboral de ANSES' })).toHaveFocus()
+    expect(screen.getByText('Emitida el 15/11/2026 · 3 páginas · texto digital')).toBeVisible()
+    expect(screen.getByText('servicios listos').previousSibling).toHaveTextContent('4')
+    expect(screen.getByText('remuneraciones listas').previousSibling).toHaveTextContent('10')
+    expect(screen.getByText('para revisar').previousSibling).toHaveTextContent('5')
+    const empleos = screen.getByRole('region', { name: 'Empleos y actividades' })
+    expect(within(empleos).getByRole('rowheader', { name: /EMPRESA DOS FICTICIA SRL/ })).toBeVisible()
+    expect(screen.getByText(/1 mes de junio o diciembre parece incluir el aguinaldo sin separar/)).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'Agregar al caso' }))
+
+    const [servicios, pagos, afiliado] = onAdd.mock.calls[0]
+    expect(servicios).toHaveLength(4)
+    expect(pagos).toHaveLength(10)
+    expect(pagos).toContainEqual({ periodo: '2026-06', monto: '1500000.00', tipo: 'dependencia', sac: '500000.00' })
+    expect(afiliado).toEqual({ sexo: 'mujer' })
+    expect(screen.getByRole('status')).toHaveTextContent('Se agregaron 4 servicios y 10 remuneraciones al caso.')
+  })
+
+  it('acepta un archivo arrastrado y soltado', async () => {
+    render(<HistoryDocumentInput existing={vacio} onAdd={vi.fn()} />)
+    const zona = screen.getByText('Importar la Historia Laboral').closest('.historia-drop')!
+    const dataTransfer = { files: [pdf()], types: ['Files'], dropEffect: 'none' }
+
+    fireEvent(zona, Object.assign(createEvent.dragEnter(zona), { dataTransfer }))
+    expect(zona).toHaveAttribute('data-activo')
+    expect(screen.getByText('Soltá el archivo para leerlo.')).toBeVisible()
+    fireEvent(zona, Object.assign(createEvent.drop(zona), { dataTransfer }))
+
+    expect(await screen.findByRole('heading', { name: 'Historia Laboral de ANSES' })).toBeVisible()
+    expect(zona).not.toHaveAttribute('data-activo')
+    expect(lectura.fn).toHaveBeenCalledOnce()
+  })
+
+  it('lo que el caso ya tiene queda para revisar y se puede ver solo lo pendiente', async () => {
+    const user = userEvent.setup()
+    const existing = { services: [], payments: [{ periodo: '2026-03', monto: '1000000.00', tipo: 'dependencia' as const }] }
+    render(<HistoryDocumentInput existing={existing} onAdd={vi.fn()} />)
+
+    await user.upload(screen.getByLabelText('Elegir el archivo'), pdf())
+    await user.click(await screen.findByRole('checkbox', { name: 'Mostrar solo lo que hay que revisar' }))
+
+    const pagos = screen.getByRole('region', { name: 'Remuneraciones reconocidas' })
+    expect(within(pagos).getByText('Ya está en el borrador del caso.')).toBeVisible()
+    expect(within(pagos).queryByRole('rowheader', { name: /07\/2026/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: /Elegir 03\/2026/ })).not.toBeChecked()
+  })
+
+  it('muestra el error de lectura tal cual y deja elegir otro archivo', async () => {
+    const user = userEvent.setup()
+    const { ReadingError } = await import('../../src/features/caso/readHistoryDocument')
+    lectura.fn.mockRejectedValueOnce(new ReadingError('El PDF está protegido con contraseña. Descargalo de nuevo desde Mi ANSES o guardá una copia sin contraseña.'))
+    render(<HistoryDocumentInput existing={vacio} onAdd={vi.fn()} />)
+
+    await user.upload(screen.getByLabelText('Elegir el archivo'), pdf())
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('El PDF está protegido con contraseña.')
+    expect(screen.getByLabelText('Elegir el archivo')).toBeEnabled()
+  })
+
+  it('un error interno no se muestra crudo', async () => {
+    const user = userEvent.setup()
+    lectura.fn.mockRejectedValueOnce(new TypeError('Cannot read properties of undefined'))
+    render(<HistoryDocumentInput existing={vacio} onAdd={vi.fn()} />)
+
+    await user.upload(screen.getByLabelText('Elegir el archivo'), pdf())
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos leer este archivo.')
+    expect(screen.getByRole('alert')).not.toHaveTextContent('undefined')
+  })
+
+  it('con varios archivos, uno que falla no tira los demás', async () => {
+    const user = userEvent.setup()
+    const { ReadingError } = await import('../../src/features/caso/readHistoryDocument')
+    lectura.fn
+      .mockResolvedValueOnce({ lines: historiaFicticia(), problems: ['No se pudo leer la página 2: revisala a mano en el original.'] })
+      .mockRejectedValueOnce(new ReadingError('«foto-2.jpg» no es un PDF ni una imagen JPG, PNG o WebP.'))
+    render(<HistoryDocumentInput existing={vacio} onAdd={vi.fn()} />)
+
+    await user.upload(screen.getByLabelText('Elegir el archivo'), [
+      new File(['x'], 'foto-1.jpg', { type: 'image/jpeg' }),
+      new File(['y'], 'foto-2.jpg', { type: 'image/jpeg' }),
+    ])
+
+    const avisos = await screen.findByRole('list', { name: 'Avisos de la lectura' })
+    expect(within(avisos).getByText(/«foto-1.jpg»: No se pudo leer la página 2/)).toBeVisible()
+    expect(within(avisos).getByText(/«foto-2.jpg» no es un PDF/)).toBeVisible()
+  })
+})

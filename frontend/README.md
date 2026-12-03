@@ -30,6 +30,18 @@ Con `IUSIA_CASOS=api`, crear la cuenta manda el enlace de verificación por corr
 
 En **Carga del caso**, la interfaz pide el último período disponible a `/v1/salud` y muestra los montos y su fuente desde `/v1/montos/{periodo}`. Con Prism se ve el ejemplo del contrato, correspondiente a noviembre de 2026.
 
+## Importar una Historia Laboral de ANSES
+
+En **Carga del caso**, arrastrá el PDF de Mi ANSES a la zona «Importar la Historia Laboral» o elegilo; también sirven fotos JPG, PNG o WebP de sus páginas (numeradas, si son varias). Todo se lee en el navegador: el archivo no sale del equipo. Un PDF con texto se lee con PDF.js, respetando las páginas rotadas; una página escaneada, o con una capa de texto ilegible, se lee con OCR en español.
+
+La revisión muestra el documento (emisión, páginas, si hubo OCR), los empleos con sus meses con aportes y cada fila con su estado:
+
+- **Lista**: tiene evidencia de aportes en el documento y entra elegida.
+- **Revisar**: no entra sola; la nota dice por qué (aguinaldo sin separar en junio o diciembre, código distinto de «C», servicio del resumen sin aportes detallados, autónomo sin categoría, fila que ya está en el caso).
+- **No se incorpora**: renglones informativos o meses sin remuneración imponible, con el motivo.
+
+Los servicios salen de los meses con aportes (detalle desde 07/1994, tabla anterior, pagos de casas particulares y de autónomos), con las fechas exactas de la relación laboral cuando están. Las remuneraciones son REM. IMP. SS tal cual; si el mes trae la columna S.A.C., va aparte y la API la descuenta del promedio (contrato T-37). El sexo del afiliado se sugiere por el prefijo del CUIL. Otros formatos (certificaciones, planillas) se leen como genéricos y todo queda para revisar.
+
 ## Preparar un caso
 
 Completá el período de alta, el cese y los datos del afiliado. Cargá los servicios y las remuneraciones a mano o mediante dos CSV en UTF-8. Cada importación agrega filas editables al paso actual. La revisión permite descargar la solicitud JSON del contrato v1.

@@ -8,6 +8,16 @@ export default defineConfig({
   optimizeDeps: {
     include: ['write-excel-file/browser'],
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // Tesseract agrega el nombre fijo del modelo al directorio de idioma.
+        assetFileNames: ({ names }) => names.includes('spa.traineddata.gz')
+          ? 'assets/ocr-[hash]/spa.traineddata.gz'
+          : 'assets/[name]-[hash][extname]',
+      },
+    },
+  },
   server: {
     port: 5173,
     strictPort: true,

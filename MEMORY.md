@@ -42,6 +42,17 @@ Reglas:
 - **Criterio pendiente:** «mayor de 50 años» se toma como 50 cumplidos. El inicio a los 18 años vale también para la Unidad de Pago, que la ley no fija. Los meses de la Ley 24.476 cuentan solo para el requisito hasta cargar la renta de la categoría mínima; según el art. 5 son aportes y deberían sumar a la PC.
 - **Contexto:** hasta T-40 (#154), `/v1/moratoria` responde 404 `SIN_DATOS` (`backend/api/pendientes.py`).
 - **Pendiente para la otra parte:** revisar el contrato. El frontend puede ofrecer «Ver la moratoria» cuando el requisito de servicios no se cumple y sumar `servicios_propuestos` a la carga.
+### 2026-12-03 · humano/importacion-historia-laboral · importar la Historia Laboral desde PDF (pedido por el humano)
+
+- **Contexto:** el humano hizo una primera versión con Codex en `antigravity/importacion-documentos`, sin commitear. Se trajo tal cual como primer commit de esta rama y después se rehízo el motor, a pedido del humano, con una Historia Laboral real que no entra al repositorio (los tests usan `tests/unit/historiaFicticia.ts`, con la misma estructura y datos inventados). Rama `humano/` porque toca `frontend/`; apilada sobre T-38 (#151).
+- **Decisión:** los servicios salen de la evidencia de aportes del documento y no del resumen: meses con REM. IMP. SS mayor que cero (agrupados en tramos, con la fecha de alta de la relación laboral), años de la tabla anterior a 07/1994 con sus días, y meses con pago en casas particulares y autónomos. Lo que el resumen informa sin evidencia queda como servicio sin aportes, para revisar.
+  - Con la versión de Codex, la Historia de prueba daba 8 servicios del resumen, todos con aportes «a confirmar» y casas particulares y autónomos como dependencia. Ahora da 7 servicios listos y 5 para revisar, cada uno con su motivo.
+- **Decisión:** el frontend no resta montos. REM. IMP. SS va en `monto` y la columna S.A.C. en `sac` (T-37); antes esas filas se descartaban. Junio o diciembre con S.A.C. en cero y REM. IMP. SS entre 1,4 y 1,6 veces la mediana de los meses vecinos queda para revisar (aguinaldo sin separar).
+- **Decisión:** estados `lista` (entra elegida), `revisar` (no entra sola) y omitidas (con motivo). Un código distinto de «C» en P/T.R., un régimen especial, un período posterior a la emisión o una fila que ya está en el caso quedan para revisar. Las filas repetidas se descartan.
+- **Decisión:** el lector respeta la rotación de la página (matriz del viewport), ignora textos verticales o en diagonal (marcas de agua) y pasa a OCR una página con capa de texto ilegible. Una página que falla se informa y la lectura sigue; con varios archivos, uno que falla no tira los demás. Los errores de PDF.js (contraseña, PDF dañado) y del OCR tienen mensajes propios; un error interno nunca se muestra crudo.
+- **Decisión:** el sexo del afiliado se sugiere por el prefijo del CUIL (27 mujer, 20 varón) y se aplica solo si la persona lo deja marcado. El nombre, el DNI y el CUIL no se guardan.
+- **Verificación:** 138 tests unitarios (16 nuevos), tipos, lint y build. En el navegador, con el PDF real soltado en la zona: 7 servicios listos, 53 remuneraciones listas, 12 para revisar y 4 afuera. Después, el haber inicial contra el backend local: el paso del promedio dice «sin el SAC informado en 3 meses».
+- **Pendiente para la otra parte:** revisar el PR. El significado del código «E» en T.R. no se confirmó en una fuente de ANSES.
 
 ### 2026-12-03 · claude/t38-backend-sac · restar el SAC informado (T-38, #149)
 
