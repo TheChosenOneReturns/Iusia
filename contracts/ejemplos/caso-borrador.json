@@ -1,0 +1,28 @@
+{
+  "summary": "Caso recién creado, sin resultados",
+  "value": {
+    "id": "caso_1d8e5b6c22",
+    "nombre": "Gómez Ficticia, Ana",
+    "tramite": "jubilacion_ordinaria",
+    "responsable": {
+      "id": "usr_4f8k2m9q",
+      "nombre": "Laura Ficticia"
+    },
+    "estado": "borrador",
+    "archivado": false,
+    "etapas": [],
+    "version": 1,
+    "creado": "2026-12-03T09:12:00-03:00",
+    "modificado": "2026-12-03T09:12:00-03:00",
+    "borrador": {
+      "carga": {
+        "paso": 1,
+        "datos": {
+          "periodo_alta": "2026-11",
+          "prestacion": "jubilacion_ordinaria"
+        }
+      }
+    },
+    "resultados": {}
+  }
+}

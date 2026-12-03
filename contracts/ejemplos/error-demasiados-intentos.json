@@ -1,0 +1,7 @@
+{
+  "summary": "Demasiados intentos seguidos",
+  "value": {
+    "codigo": "DEMASIADOS_INTENTOS",
+    "mensaje": "Demasiados intentos seguidos. Esperá unos minutos y volvé a probar."
+  }
+}

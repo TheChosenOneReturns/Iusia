@@ -1,0 +1,7 @@
+{
+  "summary": "Falta If-Match",
+  "value": {
+    "codigo": "PRECONDICION_REQUERIDA",
+    "mensaje": "Falta el encabezado If-Match con la versión del caso."
+  }
+}

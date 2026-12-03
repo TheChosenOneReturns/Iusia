@@ -1,0 +1,7 @@
+{
+  "summary": "Ingreso con la cuenta ficticia del titular",
+  "value": {
+    "correo": "laura@ejemplo.test",
+    "contrasena": "contrasena-ficticia-2026"
+  }
+}

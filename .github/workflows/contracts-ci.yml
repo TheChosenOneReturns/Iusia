@@ -53,6 +53,23 @@ jobs:
           post /v1/retiro-invalidez retiro-invalidez.solicitud.json | jq -e '.haber_inicial == "1598774.02"'
           post /v1/pension pension.solicitud.json | jq -e '.total_pensiones == "1499999.99"'
 
+          # Sesión, estudio y casos (T-33): la cookie y el token CSRF son ficticios; Prism solo exige que lleguen.
+          C='Cookie: iusia_sesion=ficticia'; X='X-CSRF-Token: ficticio'
+          sesion() { jq -c .value "contracts/ejemplos/$3" | curl -sf -X "$1" "$base$2" -H 'Content-Type: application/json' -H "$C" -H "$X" "${@:4}" --data @-; }
+          post /v1/sesion sesion.ingreso.json | jq -e '.rol == "titular" and (.csrf | length > 0)'
+          post /v1/cuentas cuenta.solicitud.json | jq -e '.mensaje | length > 0'
+          curl -sf "$base/v1/sesion" -H "$C" | jq -e '.suscripcion.estado == "prueba"'
+          curl -sf "$base/v1/estudio/integrantes" -H "$C" | jq -e '.integrantes[0].rol == "titular"'
+          curl -sf "$base/v1/casos" -H "$C" | jq -e '[.casos[].estado] == ["borrador", "calculado", "desactualizado"]'
+          curl -sf "$base/v1/casos/caso_7f3a9c2e41" -H "$C" | jq -e '.resultados.haber_inicial.resultado.haber_inicial == "1253182.22"'
+          sesion POST /v1/casos caso.creacion.json | jq -e '.estado == "borrador" and .version == 1'
+          sesion PATCH /v1/casos/caso_7f3a9c2e41 caso.modificacion.json -H 'If-Match: "4"' | jq -e '.estado == "calculado"'
+          sesion PUT /v1/casos/caso_7f3a9c2e41/resultados/haber_inicial caso-resultado.solicitud.json | jq -e '.etapas == ["haber_inicial"]'
+
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$base/v1/casos")
+          echo "Casos sin cookie -> HTTP $code"
+          test "$code" = "401"
+
           # Una solicitud inválida debe ser rechazada por el contrato.
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' --data '{"periodo_alta":"2026-13"}')
           echo "Solicitud inválida -> HTTP $code"

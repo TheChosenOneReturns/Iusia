@@ -1,0 +1,7 @@
+{
+  "summary": "If-Match con una versión vieja",
+  "value": {
+    "codigo": "CONFLICTO",
+    "mensaje": "Otra persona del estudio cambió este caso. Abrilo de nuevo antes de guardar."
+  }
+}

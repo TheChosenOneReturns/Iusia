@@ -1,0 +1,6 @@
+{
+  "summary": "Misma respuesta exista o no la cuenta",
+  "value": {
+    "mensaje": "Si hay una cuenta con ese correo, te enviamos un enlace. Revisá tu bandeja de entrada."
+  }
+}

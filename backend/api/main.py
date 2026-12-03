@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from api.config import Configuracion
 from api.errores import registrar_manejadores
 from api.esquemas import Salud
+from api.pendientes import pendientes
 from api.rutas import rutas
 from motor.actualizacion import FuenteOficial
 from tablas import TablaMontos, cargar_montos
@@ -52,6 +53,7 @@ def crear_app(config: Configuracion | None = None, montos: TablaMontos | None = 
         "tasa_pasiva_bcra": app.state.tasa_pasiva.serie_mensual(),
     }
     app.include_router(rutas)
+    app.include_router(pendientes)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(config.origenes_cors),

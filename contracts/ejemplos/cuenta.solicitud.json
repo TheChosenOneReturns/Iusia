@@ -1,0 +1,10 @@
+{
+  "summary": "Cuenta nueva que abre su propio estudio",
+  "value": {
+    "nombre": "Laura Ficticia",
+    "correo": "laura@ejemplo.test",
+    "contrasena": "contrasena-ficticia-2026",
+    "acepta_terminos": true,
+    "nombre_estudio": "Estudio Ficticio"
+  }
+}
