@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 // DESIGN.md §3.6 contra FastAPI: carga → haber inicial → movilidad → liquidación sin tipear dos veces un monto.
 test('lleva el haber del caso de ejemplo hasta la liquidación con el backend real', async ({ page }) => {

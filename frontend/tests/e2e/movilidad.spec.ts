@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './fixtures'
 import solicitud from '../../../contracts/ejemplos/movilidad.solicitud.json' with { type: 'json' }
 
 async function fillBase(page: Page) {

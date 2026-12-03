@@ -10,6 +10,8 @@ export interface CasoAbierto {
 export interface SessionValue {
   estado: 'cargando' | 'sin-sesion' | 'activa'
   sesion: Sesion | null
+  /** La sesión terminó porque la persona salió: el acceso se muestra sin `?volver=`. */
+  salio: boolean
   ingresar(correo: string, contrasena: string): Promise<void>
   salir(): Promise<void>
   /**
@@ -28,6 +30,7 @@ export interface SessionValue {
 const sinProveedor: SessionValue = {
   estado: 'sin-sesion',
   sesion: null,
+  salio: false,
   ingresar: () => Promise.reject(new Error('Sin proveedor de sesión.')),
   salir: async () => undefined,
   conSesion: () => Promise.reject(new Error('Sin proveedor de sesión.')),
@@ -39,7 +42,7 @@ const sinProveedor: SessionValue = {
 
 export const SessionContext = createContext<SessionValue>(sinProveedor)
 
-/** Sesión de Iusia. Sin proveedor (tests de una pantalla aislada), la app se comporta como sin sesión. */
+/** Sesión de Iusia. Sin proveedor (tests de una pantalla aislada), cada pantalla se comporta como sin sesión. */
 export function useSession() {
   return useContext(SessionContext)
 }

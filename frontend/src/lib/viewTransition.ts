@@ -3,6 +3,32 @@ import { allNavItems } from '../components/layout/navigation'
 import { preloadRoute } from '../routes'
 
 /**
+ * Con la raíz ya marcada, la barra de desplazamiento queda fija (index.css). Leer el ancho fuerza el layout
+ * antes de capturar la pantalla vieja: si la barra apareciera después, Chromium cortaría la transición.
+ */
+function fijarAncho(root: HTMLElement) {
+  void root.clientWidth
+}
+
+/**
+ * Espera a que la pantalla nueva esté montada. React Router aplica la navegación dentro de una transición de
+ * React, y la primera vez que se monta el marco algo suspende: sin esperar, la captura nueva sería la vieja.
+ * Mientras tanto la transición muestra congelada la pantalla anterior; a los 2 s sigue igual.
+ */
+function esperarPantalla(selector: string, limite = 2000) {
+  return new Promise<void>((resolve) => {
+    const inicio = performance.now()
+    // Con temporizadores: mientras corre la actualización de una View Transition el navegador no pinta, y
+    // requestAnimationFrame no avanza.
+    const mirar = () => {
+      if (document.querySelector(selector) || performance.now() - inicio > limite) resolve()
+      else window.setTimeout(mirar, 16)
+    }
+    mirar()
+  })
+}
+
+/**
  * Navegación con View Transition (DESIGN.md §9.3).
  *
  * React Router 7 ignora `viewTransition` en modo declarativo (BrowserRouter),
@@ -15,6 +41,7 @@ export function navigateWithTransition(
   from: string,
   to: string,
   state?: unknown,
+  { tipo }: { tipo?: 'acceso' } = {},
 ) {
   const root = document.documentElement
   const fromIndex = allNavItems.findIndex((item) => item.to === from)
@@ -28,15 +55,51 @@ export function navigateWithTransition(
 
   if (from === to || typeof document.startViewTransition !== 'function') {
     update()
+    // Sin View Transitions, la pantalla nueva entra con la animación propia del marco (AppShell).
+    delete root.dataset.navDirection
     return
   }
 
   // El chunk de la pantalla se carga antes de la transición: si no, la captura
   // nueva mostraría el estado de carga en vez de la pantalla.
-  void preloadRoute(to).then(() => {
-    const transition = document.startViewTransition(() => flushSync(update))
+  if (tipo) root.dataset.transicion = tipo
+  void preloadRoute(to.split('?')[0]).then(() => {
+    fijarAncho(root)
+    // Al entrar se monta el marco entero: se espera a que exista antes de capturar.
+    const transition = document.startViewTransition(tipo === 'acceso'
+      ? async () => { flushSync(update); await esperarPantalla('.app-content') }
+      : () => flushSync(update))
     transition.finished.finally(() => {
       delete root.dataset.navDirection
+      delete root.dataset.transicion
+    })
+  })
+}
+
+/**
+ * Salir (DESIGN.md §9.3): la sesión se cierra dentro de la transición, así la captura nueva ya es el acceso y el
+ * riel vuelve a abrirse en el panel de tinta. Sin View Transitions, sale sin animación.
+ */
+export function salirConTransicion(salir: () => Promise<void>, irAlAcceso: () => void) {
+  const root = document.documentElement
+  const update = async () => {
+    await salir()
+    flushSync(irAlAcceso)
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    await esperarPantalla('.acceso')
+  }
+  if (typeof document.startViewTransition !== 'function') {
+    void update()
+    return
+  }
+  root.dataset.transicion = 'acceso'
+  root.dataset.navDirection = 'up'
+  void preloadRoute('/ingresar').then(() => {
+    fijarAncho(root)
+    const transition = document.startViewTransition(update)
+    transition.finished.finally(() => {
+      delete root.dataset.navDirection
+      delete root.dataset.transicion
     })
   })
 }

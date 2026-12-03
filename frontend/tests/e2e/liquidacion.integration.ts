@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import fixture from '../../../contracts/ejemplos/liquidacion.solicitud.json' with { type: 'json' }
 
 test('liquida el caso de referencia con el coeficiente real del BCRA', async ({ page }) => {

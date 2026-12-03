@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router'
 import publishedAmounts from '../../../contracts/ejemplos/montos-2026-11.json'
 import haberResult from '../../../contracts/ejemplos/haber-inicial.resultado.json'
 import { AppRoutes } from '../../src/App'
-import { createMockRepositorio, MOCK_CUENTA } from '../../src/lib/casos/mock'
+import { CLAVE_SESION_DEMO, createMockRepositorio, ID_CUENTA_DEMO, MOCK_CUENTA } from '../../src/lib/casos/mock'
 import { caseState, CasosError } from '../../src/lib/casos/types'
 import { preloadRoute } from '../../src/routes'
 
@@ -46,7 +46,7 @@ async function signIn(user: ReturnType<typeof userEvent.setup>) {
 }
 
 beforeAll(async () => {
-  await Promise.all(['/caso', '/haber-inicial', '/ingresar', '/casos', '/cuenta', '/calculo-rapido'].map(preloadRoute))
+  await Promise.all(['/caso', '/haber-inicial', '/ingresar', '/casos', '/cuenta', '/calculo-rapido', '/movilidad'].map(preloadRoute))
 })
 
 beforeEach(() => {
@@ -65,6 +65,7 @@ describe('Repositorio en memoria (DESIGN.md §3.7)', () => {
   })
 
   it('pide sesión, detecta conflictos y avisa cuando la sesión vence', async () => {
+    window.sessionStorage.clear()
     const repo = fast()
     await expect(repo.casos.listar()).rejects.toMatchObject({ codigo: 'SIN_SESION' })
     await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
@@ -76,6 +77,19 @@ describe('Repositorio en memoria (DESIGN.md §3.7)', () => {
     await expect(repo.casos.listar()).rejects.toMatchObject({ codigo: 'SESION_VENCIDA' })
   })
 
+  it('recuerda la sesión en la pestaña, sin datos de casos, y salir la borra', async () => {
+    window.sessionStorage.clear()
+    await fast().sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
+    expect({ ...window.sessionStorage }).toEqual({ [CLAVE_SESION_DEMO]: ID_CUENTA_DEMO })
+
+    // Una recarga crea otro repositorio: la sesión sigue.
+    const recargado = fast()
+    expect(await recargado.sesion.actual()).toMatchObject({ usuario: { correo: MOCK_CUENTA.correo } })
+    await recargado.sesion.salir()
+    expect(window.sessionStorage.getItem(CLAVE_SESION_DEMO)).toBeNull()
+    expect(await fast().sesion.actual()).toBeNull()
+  })
+
   it('el estado sale de comparar la versión de datos de cada resultado con la vigente', () => {
     expect(caseState({ versiones: [] }, '2026-12')).toBe('borrador')
     expect(caseState({ versiones: ['2026-12'] }, '2026-12')).toBe('calculado')
@@ -83,8 +97,32 @@ describe('Repositorio en memoria (DESIGN.md §3.7)', () => {
   })
 })
 
+describe('Acceso obligatorio (DESIGN.md §3.7)', () => {
+  it('sin cuenta no se entra: cualquier pantalla lleva al acceso y, al ingresar, vuelve a donde se iba', async () => {
+    window.sessionStorage.clear()
+    const user = userEvent.setup()
+    renderApp('/movilidad')
+    expect(await screen.findByRole('heading', { name: 'Ingresar' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Seguir sin cuenta' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Principal' })).not.toBeInTheDocument()
+    await signIn(user)
+    expect(await screen.findByRole('heading', { name: 'Simulador de movilidad previsional' })).toBeInTheDocument()
+  })
+
+  it('salir lleva al acceso sin «volver» y lo avisa', async () => {
+    const user = userEvent.setup()
+    renderApp('/cuenta')
+    await user.click(await screen.findByRole('button', { name: 'Salir' }))
+    expect(await screen.findByRole('heading', { name: 'Ingresar' })).toBeInTheDocument()
+    expect(await screen.findByText('Saliste de tu cuenta.')).toBeInTheDocument()
+    expect(window.sessionStorage.getItem(CLAVE_SESION_DEMO)).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Principal' })).not.toBeInTheDocument()
+  })
+})
+
 describe('Cuenta y casos guardados', () => {
   it('ingresa, guarda el caso del ejemplo, lo encuentra en la lista y nada queda en localStorage', async () => {
+    window.sessionStorage.clear()
     const user = userEvent.setup()
     renderApp('/ingresar?volver=%2Finicio')
     await signIn(user)
@@ -107,6 +145,9 @@ describe('Cuenta y casos guardados', () => {
     const stored = Object.keys(window.localStorage).filter((key) => !['iusia-tema', 'iusia-densidad', 'iusia-rail', 'iusia-pista-columnas'].includes(key))
     expect(stored).toEqual([])
     expect(JSON.stringify(window.localStorage)).not.toContain('ficticio')
+    // En la pestaña solo queda el id de la sesión, nunca datos del caso.
+    expect(Object.keys(window.sessionStorage)).toEqual([CLAVE_SESION_DEMO])
+    expect(JSON.stringify(window.sessionStorage)).not.toContain('ficticio')
   }, 15000)
 
   it('abrir un caso guardado restaura su resultado y lo nombra en la topbar', async () => {
@@ -121,6 +162,7 @@ describe('Cuenta y casos guardados', () => {
   })
 
   it('sin sesión, Casos lleva a ingresar y vuelve', async () => {
+    window.sessionStorage.clear()
     const user = userEvent.setup()
     renderApp('/casos')
     expect(await screen.findByRole('heading', { name: 'Ingresar' })).toBeInTheDocument()

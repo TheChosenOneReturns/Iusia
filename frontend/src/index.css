@@ -2310,6 +2310,108 @@ a.case-thread-link:hover {
   animation-duration: var(--dur-base);
 }
 
+/* Acceso ⇄ plataforma (DESIGN.md §9.3). Al ingresar, el panel de tinta del acceso se encoge hasta volverse el
+   riel y la balanza viaja al logo; al salir, el riel se abre de nuevo en el panel. Los nombres solo existen
+   durante esta transición ([data-transicion="acceso"]), así no tocan las navegaciones de todos los días. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-transicion="acceso"] :is(.acceso-tinta, .app-rail) {
+    view-transition-name: tinta;
+  }
+
+  :root[data-transicion="acceso"] :is(.acceso-marca, .app-rail .brand-mark) {
+    view-transition-name: marca;
+  }
+
+  /* El menú viaja dentro del riel: sin capas propias, aparece con él. */
+  :root[data-transicion="acceso"] .app-rail :is(.app-nav-slider, .app-nav-groups) {
+    view-transition-name: none;
+  }
+
+  :root[data-transicion="acceso"]::view-transition-group(tinta) {
+    overflow: clip;
+    background: var(--surface-ink);
+    animation-duration: 720ms;
+    animation-timing-function: var(--ease-in-out);
+  }
+
+  /* Cada captura a su tamaño, pegada arriba a la izquierda: el panel se recorta al encogerse, no se deforma. */
+  :root[data-transicion="acceso"]::view-transition-old(tinta),
+  :root[data-transicion="acceso"]::view-transition-new(tinta) {
+    block-size: 100%;
+    inline-size: auto;
+    object-fit: none;
+    object-position: left top;
+  }
+
+  :root[data-transicion="acceso"]::view-transition-old(tinta) {
+    animation: acceso-sale 260ms var(--ease-exit) both;
+  }
+
+  :root[data-transicion="acceso"]::view-transition-new(tinta) {
+    animation: acceso-entra 380ms var(--ease-out) 340ms both;
+  }
+
+  :root[data-transicion="acceso"]::view-transition-group(marca) {
+    animation-duration: 720ms;
+    animation-timing-function: var(--ease-in-out);
+  }
+
+  :root[data-transicion="acceso"]::view-transition-new(contenido) {
+    animation-delay: 260ms;
+  }
+
+  :root[data-transicion="acceso"]::view-transition-old(root),
+  :root[data-transicion="acceso"]::view-transition-new(root) {
+    animation-duration: 360ms;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (max-width: 61.99rem) {
+  /* Sin riel, la balanza viaja al logo de la barra superior. */
+  :root[data-transicion="acceso"] .app-topbar-brand .brand-mark {
+    view-transition-name: marca;
+  }
+}
+
+@keyframes acceso-sale {
+  to { opacity: 0; }
+}
+
+@keyframes acceso-entra {
+  from { opacity: 0; }
+}
+
+/* Navegaciones sin View Transition (atrás y adelante del navegador, enlaces dentro de una pantalla, navegadores
+   sin la API): la pantalla nueva entra igual, más corto que la transición completa. */
+.pantalla {
+  min-inline-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pantalla[data-entra] {
+    animation: pantalla-entra 420ms var(--ease-out) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pantalla[data-entra] {
+    animation: hoja-fundido-entra 240ms ease both;
+  }
+}
+
+@keyframes pantalla-entra {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+
+/* Mientras se consulta la sesión no se muestra nada de la plataforma (RequireSession). */
+.sesion-espera {
+  min-block-size: 100dvh;
+  background: var(--surface-canvas);
+}
+
 @keyframes hoja-sale {
   to {
     opacity: 0;
@@ -4770,6 +4872,13 @@ a.case-thread-link:hover {
    (sin eso, el hilo del caso pasaba a dos líneas al aparecer la barra: CLS). */
 html {
   scrollbar-gutter: stable;
+}
+
+/* Durante una transición entre pantallas el ancho no puede cambiar: si aparece la barra a mitad de camino (la
+   pantalla nueva carga contenido), Chromium corta la transición. Donde el gutter ya reserva el lugar, no cambia
+   nada; donde no (algunos modos de emulación), la barra queda fija mientras dura. */
+:root:is([data-nav-direction], [data-transicion]) {
+  overflow-y: scroll;
 }
 
 /* ── Elenco de Iusia (DESIGN.md §10.6) ─────────────────────────────────

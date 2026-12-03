@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 test('carga CSV y remuneración manual, conserva la solicitud tras un rechazo y muestra el resultado de Prism', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })

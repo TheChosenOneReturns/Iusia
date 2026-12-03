@@ -20,15 +20,18 @@ vi.mock('../../src/features/haber-inicial/initialCalculation', async (importOrig
   calculateInitial: (...args: unknown[]) => calculateInitial(...args),
 }))
 
-function renderAt(path: string) {
+async function renderAt(path: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(
+  const utils = render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
         <AppRoutes />
       </MemoryRouter>
     </QueryClientProvider>,
   )
+  // La plataforma consulta la sesión antes de mostrarse (RequireSession).
+  await screen.findByRole('navigation', { name: 'Principal' })
+  return utils
 }
 
 const jsonFile = (name: string, content: string) => new File([content], name, { type: 'application/json' })
@@ -40,8 +43,8 @@ beforeAll(async () => {
 })
 
 describe('Inicio (DESIGN.md §3.3)', () => {
-  it('sin caso calculado invita a cargar uno y ofrece los trámites', () => {
-    renderAt('/inicio')
+  it('sin caso calculado invita a cargar uno y ofrece los trámites', async () => {
+    await renderAt('/inicio')
     expect(screen.getByRole('heading', { name: 'Todavía no calculaste un caso en esta sesión' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Cargar un caso' })).toHaveAttribute('href', '/caso')
     const procedures = screen.getByRole('region', { name: 'Empezar un trámite' })
@@ -50,7 +53,7 @@ describe('Inicio (DESIGN.md §3.3)', () => {
 
   it('rechaza un archivo que no es una solicitud de haber inicial', async () => {
     const user = userEvent.setup({ applyAccept: false })
-    const { container } = renderAt('/inicio')
+    const { container } = await renderAt('/inicio')
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
 
     await user.upload(input, jsonFile('notas.json', '{"hola": 1}'))
@@ -61,7 +64,7 @@ describe('Inicio (DESIGN.md §3.3)', () => {
   it('abre una solicitud guardada, la calcula y muestra el resultado', async () => {
     const user = userEvent.setup()
     calculateInitial.mockResolvedValueOnce({ calculation: { result: haberResult.value, criterion: 'oficial' } })
-    const { container } = renderAt('/inicio')
+    const { container } = await renderAt('/inicio')
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
 
     await user.upload(input, jsonFile('caso.json', JSON.stringify(haberRequest.value)))

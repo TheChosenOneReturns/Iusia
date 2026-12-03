@@ -1,7 +1,10 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './fixtures'
 
 // Cuenta de prueba del repositorio en memoria (src/lib/casos/mock.ts, MOCK_CUENTA). Datos ficticios.
 const cuenta = { correo: 'laura@ejemplo.test', contrasena: 'iusia-demo-2026' }
+
+// Estas pruebas recorren el acceso: arrancan sin sesión.
+test.use({ conSesion: false })
 
 async function ingresar(page: Page) {
   await page.getByLabel('Correo').fill(cuenta.correo)
@@ -25,9 +28,10 @@ test('guarda un caso con cuenta, sale y lo retoma', async ({ page }) => {
 
   await page.getByRole('link', { name: /Cuenta de Laura Ficticia/ }).click()
   await page.getByRole('button', { name: 'Salir' }).click()
-  await expect(page.getByRole('link', { name: 'Ingresar', exact: true })).toBeVisible()
+  // Salir lleva al acceso limpio: la plataforma no se ve sin cuenta.
+  await expect(page.getByRole('heading', { name: 'Ingresar' })).toBeVisible()
+  await expect(page).toHaveURL(/\/ingresar$/)
 
-  await page.getByRole('link', { name: 'Ingresar', exact: true }).click()
   await ingresar(page)
   await page.getByRole('link', { name: /Casos guardados/ }).first().click()
   const table = page.getByRole('table', { name: 'Casos del estudio' })
@@ -35,4 +39,18 @@ test('guarda un caso con cuenta, sale y lo retoma', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Caso e2e ficticio' })).toBeVisible()
   expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => !key.startsWith('iusia-')))).toEqual([])
+})
+
+// DESIGN.md §3.7: sin cuenta no se entra a ninguna pantalla; al ingresar se vuelve a la que se pidió.
+test('sin cuenta lleva al acceso y vuelve a la pantalla pedida', async ({ page }) => {
+  await page.goto('/movilidad')
+  await expect(page).toHaveURL(/\/ingresar\?volver=%2Fmovilidad$/)
+  await expect(page.getByRole('link', { name: 'Seguir sin cuenta' })).toHaveCount(0)
+  await ingresar(page)
+  await expect(page.getByRole('heading', { name: 'Simulador de movilidad previsional' })).toBeVisible()
+  await expect(page).toHaveURL(/\/movilidad$/)
+
+  // La sesión se recuerda en la pestaña: una recarga no pide ingresar de nuevo.
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Simulador de movilidad previsional' })).toBeVisible()
 })
