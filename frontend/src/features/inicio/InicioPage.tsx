@@ -25,7 +25,7 @@ import { PublishedAmounts } from '../caso/PublishedAmounts'
 import { calculateInitial, type InitialCalculation } from '../haber-inicial/initialCalculation'
 import { useCaseStore } from '../../lib/caso/caseStore'
 import { QuickCalculation } from './QuickCalculation'
-import { Elenco } from '../../components/elenco/Elenco'
+import { Elenco } from '../../components/elenco/ElencoDiferido'
 
 type Request = components['schemas']['HaberInicialSolicitud']
 

@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useSession } from '../../lib/casos/session'
 import { navigateWithTransition } from '../../lib/viewTransition'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
-import { Elenco } from '../../components/elenco/Elenco'
+import { Elenco } from '../../components/elenco/ElencoDiferido'
 
 /** Solo rutas internas: `?volver=` nunca lleva a otro sitio. */
 function safeReturn(value: string | null) {

@@ -26,13 +26,23 @@ Reglas:
 
 ## Claude
 
+### 2026-12-02 · humano/frontend-v4-elenco · elenco pulido, sin mascota (pedido por el humano)
+
+- **Decisión (humano):** sin la mascota carpeta (Folio). Quedan cuatro personas. Sus momentos pasan a Inés (primer uso), Ramiro (sin conexión) y Elsa (festejo del haber calculado).
+- **Decisión:** dibujo nuevo, sin contornos y con un solo tono de sombra por superficie. Todos comparten un esqueleto, así los orígenes de las animaciones van en el CSS (DESIGN.md §10.6).
+- **Decisión:** cada estado tiene su escena: el arco del estudio, teñido con `currentColor` para que sirva en papel, advertencia y oscuro, más un objeto. Debajo de 80 px de alto queda solo el personaje.
+- **Decisión:** la entrada (el arco sube, el personaje sube al estrado recortado bajo el piso) se ve una vez por sesión (`elenco/entradas.ts`). El festejo tiene anticipación y aterrizaje. En el grupo, los ojos siguen al puntero solo con mouse.
+- **Decisión:** el elenco viaja en su propio chunk (`ElencoDiferido.tsx`, 19 KB), con una reserva del mismo tamaño. El chunk principal bajó de 416 KB a 406 KB y el CLS sigue en 0.
+- **Arreglo:** con colores forzados, la portada seguía mostrando el grupo porque `.inicio-elenco { display: block }` le ganaba a la regla que lo oculta.
+- **Pendiente para la otra parte (antigravity):** importar `Personaje` y `Elenco` desde `ElencoDiferido`, no desde `Elenco`, para no sumarlos al chunk principal.
+
 ### 2026-12-02 · humano/frontend-v4-elenco · el elenco de Iusia (pedido por el humano)
 
 - **Decisión (humano):** un estilo ilustrado, plano y simpático, con personajes propios, **solo en los momentos y estados**; tablas, montos y trazabilidad siguen sobrios. Celebraciones simpáticas pero sobrias, sin confeti ni sonidos.
-- **Decisión:** el elenco va en `components/elenco/Elenco.tsx`, en SVG por código con la paleta de Iusia. Son Inés (abogada), Bruno (perito), Elsa (jubilada), Ramiro (cliente) y Folio (el expediente), con cinco ánimos y los gestos `saluda` y `calcula`. Galería en `/dev/elenco`, solo en desarrollo.
+- **Decisión:** el elenco va en `components/elenco/Elenco.tsx`, en SVG por código con la paleta de Iusia. Son Inés (abogada), Bruno (perito), Elsa (jubilada) y Ramiro (cliente), con cinco ánimos y los gestos `saluda` y `calcula`. Galería en `/dev/elenco`, solo en desarrollo.
 - **Decisión:** `StateIllustration` conserva su API y ahora dibuja al personaje de cada estado. El dibujo de línea queda para colores forzados.
   - El grupo va en la portada de Inicio y en el acceso.
-  - Folio festeja el haber calculado solo con un cálculo nuevo (`lib/presented.ts`, compartido con `VerdictAmount`).
+  - El haber calculado se festeja solo con un cálculo nuevo (`lib/presented.ts`, compartido con `VerdictAmount`).
 - **Decisión (DESIGN.md §10.6, §9.2 y §17):** el elenco puede rebotar suave al festejar; datos y controles, nunca. Los loops se pausan fuera de pantalla; la regla de pausa lleva doble atributo porque el atajo `animation` reponía el `running`.
 - **Otros cambios:** los requisitos de contraseña usan íconos de lucide en lugar de caracteres.
 - **Pendiente para la otra parte (antigravity):** usar `StateIllustration` o `Personaje` para estados nuevos, nunca al lado de datos.

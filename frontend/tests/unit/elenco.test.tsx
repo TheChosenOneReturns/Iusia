@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { render } from '@testing-library/react'
+import { render, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import haberResult from '../../../contracts/ejemplos/haber-inicial.resultado.json'
 import type { components } from '../../src/api/schema'
@@ -22,27 +22,46 @@ describe('Elenco de Iusia (DESIGN.md §10.6)', () => {
     expect(container.querySelector('.ojos')).toBeNull()
   })
 
-  it('el grupo tiene a los cinco y no se anuncia', () => {
+  it('el grupo tiene a los cuatro y no se anuncia', () => {
     const { container } = render(<Elenco />)
     const elenco = container.querySelector('svg.elenco')!
     expect(elenco).toHaveAttribute('aria-hidden', 'true')
     expect([...elenco.querySelectorAll('.personaje')].map((g) => g.getAttribute('data-quien')).sort())
-      .toEqual(['bruno', 'elsa', 'folio', 'ines', 'ramiro'])
+      .toEqual(['bruno', 'elsa', 'ines', 'ramiro'])
   })
 
-  it('los estados usan su personaje y conservan el dibujo de línea para colores forzados', () => {
-    const { container } = render(<StateIllustration name="expediente-vacio" size={100} />)
-    expect(container.querySelector('.personaje')).toHaveAttribute('data-quien', 'folio')
-    expect(container.querySelector('.personaje')).toHaveAttribute('data-gesto', 'saluda')
+  it('los estados usan su personaje y su escena, y conservan el dibujo de línea para colores forzados', async () => {
+    const { container, rerender } = render(<StateIllustration name="expediente-vacio" size={100} />)
+    // Mientras llega el chunk del elenco, la reserva ya tiene el tamaño y los datos del personaje.
+    const personaje = container.querySelector('.personaje')!
+    expect(personaje).toHaveAttribute('data-quien', 'ines')
+    expect(personaje).toHaveAttribute('data-gesto', 'saluda')
+    expect(personaje).toHaveAttribute('data-escena', 'bienvenida')
+    expect(personaje).toHaveAttribute('width', String(Math.round(100 * 160 / 172)))
+    await waitFor(() => expect(container.querySelector('.personaje .esc-arco')).toBeInTheDocument())
     expect(container.querySelector('.state-art-linea')).toBeInTheDocument()
+
+    // En la espera chica no hay escena: solo Bruno con su calculadora.
+    rerender(<StateIllustration name="loader-expediente" size={56} />)
+    expect(container.querySelector('.personaje')).not.toHaveAttribute('data-escena')
+    expect(container.querySelector('.esc-arco')).toBeNull()
   })
 
-  it('Folio festeja un cálculo nuevo y, al volver, queda contento sin festejo', () => {
+  it('la entrada de una escena se ve una vez: al volver, el personaje ya está', () => {
+    const first = render(<Personaje quien="ramiro" animo="preocupado" escena="conexion" />)
+    expect(first.container.querySelector('.personaje')).not.toHaveAttribute('data-entrada')
+    first.unmount()
+    const again = render(<Personaje quien="ramiro" animo="preocupado" escena="conexion" />)
+    expect(again.container.querySelector('.personaje')).toHaveAttribute('data-entrada', 'no')
+  })
+
+  it('Elsa festeja un cálculo nuevo y, al volver, queda contenta sin festejo', () => {
     const result = { ...(haberResult.value as components['schemas']['HaberInicialResultado']) }
     const first = render(<MemoryRouter><HaberInicialPage calculation={{ result }} /></MemoryRouter>)
-    expect(first.container.querySelector('.verdict-folio')).toHaveAttribute('data-animo', 'festejando')
+    expect(first.container.querySelector('.verdict-elenco')).toHaveAttribute('data-animo', 'festejando')
+    expect(first.container.querySelector('.verdict-elenco')).toHaveAttribute('data-quien', 'elsa')
     first.unmount()
     const again = render(<MemoryRouter><HaberInicialPage calculation={{ result }} /></MemoryRouter>)
-    expect(again.container.querySelector('.verdict-folio')).toHaveAttribute('data-animo', 'feliz')
+    expect(again.container.querySelector('.verdict-elenco')).toHaveAttribute('data-animo', 'feliz')
   })
 })

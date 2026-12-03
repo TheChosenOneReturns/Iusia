@@ -564,56 +564,62 @@ El guilloché (los trazos entrelazados de los billetes, títulos y documentos of
 
 ### 10.3 Ilustraciones de estado
 
-Desde la v4.6 cada estado tiene **su personaje del elenco** (§10.6). El dibujo de línea anterior (trazo de 1,5 px, sin personas) queda como respaldo con colores forzados, donde el elenco se oculta:
+Desde la v4.6 cada estado tiene **su personaje del elenco, en su escena** (§10.6). Debajo de 80 px de alto la escena no se lee y queda solo el personaje. El dibujo de línea anterior (trazo de 1,5 px, sin personas) queda como respaldo con colores forzados, donde el elenco se oculta:
 
-| Asset | Dónde | Animación |
+| Asset | Dónde | Personaje y escena |
 | --- | --- | --- |
-| `expediente-vacio` | Inicio sin casos, lista vacía | Las hojas se asientan una vez (600 ms) |
-| `sin-coincidencias` | Filtro sin resultados | Ninguna |
-| `sin-datos-periodo` | 404 `SIN_DATOS` en carga del caso, movilidad, liquidación, retiro y pensión: aviso en tono de advertencia con el mensaje del motor y qué hacer en esa pantalla | La lupa recorre el calendario una vez |
-| `sin-conexion` | Backend caído | Pulso suave del enchufe, se detiene a los 3 ciclos |
-| `loader-expediente` | Calculando | Tres hojas que se apilan en loop, se pausa al terminar |
-| `exportado` | Confirmación de exportación | Trazo de check sobre el documento |
+| `expediente-vacio` | Inicio sin casos, lista vacía | Inés saluda; planta y diploma (`bienvenida`) |
+| `sin-coincidencias` | Filtro sin resultados | Bruno piensa; lupa sobre papeles (`busqueda`) |
+| `sin-datos-periodo` | 404 `SIN_DATOS` en carga del caso, movilidad, liquidación, retiro y pensión: aviso en tono de advertencia con el mensaje del motor y qué hacer en esa pantalla | Elsa preocupada; calendario con el día que falta (`calendario`) |
+| `sin-conexion` | Backend caído | Ramiro preocupado; enchufe desconectado con chispa (`conexion`) |
+| `loader-expediente` | Calculando | Bruno teclea la calculadora, sin escena |
+| `exportado` | Confirmación de exportación | Inés festeja; documento con sello (`entrega`) |
 
 Se hacen en **SVG con CSS**, sin dependencias nuevas. Las que ganen interacción pasan por `AnimatedAsset` y pueden tener su `.riv` (§10.5). **No se usa Lottie.**
 
 ### 10.6 El elenco de Iusia (v4.6)
 
-Personajes propios, planos y geométricos, con caras y colores vivos de la paleta de Iusia. **No copian a ninguna marca** (ni personajes, ni mascota, ni colores de otra app). Dan calidez a los momentos y estados; nunca acompañan tablas, montos ni trazabilidad, que siguen sobrios.
+Cuatro personas propias, planas y redondeadas, con la paleta de Iusia. **No copian a ninguna marca** (ni personajes, ni mascota, ni colores de otra app), y **no hay mascota**. Dan calidez a los momentos y estados; nunca acompañan tablas, montos ni trazabilidad, que siguen sobrios.
 
 | Personaje | Quién es | Rasgos |
 | --- | --- | --- |
-| **Inés** | Abogada previsionalista | Rodete oscuro, saco verde bosque, carpeta |
-| **Bruno** | Perito contable | Barba, anteojos, pulóver índigo, calculadora |
-| **Elsa** | Jubilada | Pelo blanco, saquito ámbar, pollera índigo |
-| **Ramiro** | Cliente | Joven, remera salvia |
-| **Folio** | La mascota: el expediente | Carpeta con hojas, cara al frente, piernas cortas |
+| **Inés** | Abogada previsionalista | Rodete con gomita dorada, aros, saco verde bosque con pañuelo, carpeta |
+| **Bruno** | Perito contable | Pelado con barba y bigote, anteojos redondos, pulóver índigo, calculadora |
+| **Elsa** | Jubilada | Rulos blancos, collar de perlas, saquito ámbar, pollera índigo |
+| **Ramiro** | Cliente | Pelo corto, chomba salvia de manga corta, jean, zapatillas |
 
-- **Ánimos** (los cinco comparten el mismo rostro): `neutral`, `feliz`, `pensando` (mira arriba e inclina la cabeza), `festejando` (ojos contentos y brazos arriba) y `preocupado` (cejas en ángulo).
-- **Gestos con loop:** `saluda` (Folio, 3 veces) y `calcula` (Bruno, mientras espera).
+- **Dibujo:** sin contornos; cada superficie lleva su color y un solo tono de sombra (mangas, solapas, cuello). Ojos ovalados con brillo, rubor y nariz en el tono de la piel. Todos comparten el esqueleto del viewBox 120 × 172 (piso en y = 168), así las animaciones tienen los mismos orígenes: hombros (41,5 · 84) y (78,5 · 84), cuello (60 · 78), ojos y = 56,5.
+- **Ánimos:** `neutral`, `feliz`, `pensando` (mira arriba, inclina la cabeza y aparecen tres puntos), `festejando` (ojos contentos, brazos arriba y cuatro destellos que se van) y `preocupado` (cejas en ángulo y una gota).
+- **Gestos:** `saluda` (levanta la mano libre, saluda tres veces y la baja; una vez) y `calcula` (la mano libre teclea en loop).
+- **Escenas** (fondo de cada estado): el arco del estudio, teñido con el color del texto (sirve en papel, en advertencia y en oscuro), con un filete fino, el piso y un objeto del lado libre. En la foto de grupo, un arco más ancho detrás de los cuatro. Sobre la tinta (portada, acceso, veredicto) el arco se aclara.
 - **Movimiento:**
-  - parpadeo y respiración suaves;
-  - festejo con un rebote suave, una sola vez;
-  - la cabeza inclinada al pensar;
-  - el grupo entra de a uno.
+  - **Entrada, una vez por sesión** (el momento propio del elenco): el arco sube del piso (780 ms), el filete se dibuja desde las dos bases hasta la clave y el personaje sube al estrado desde debajo del piso, recortado (720 ms). En el grupo suben de a uno, con 90 ms entre cada uno. Después aparecen los objetos. Al volver en la misma sesión, el personaje ya está.
+  - **Festejo, una vez:** se agacha, salta con los brazos arriba, aterriza y se asienta (940 ms); la sombra se achica en el aire. Es la única excepción a la regla sin rebotes (§9.2).
+  - **Vida:** parpadeo (cada uno con su ritmo, para que nunca parpadeen juntos), respiración con la cabeza un instante después del torso, la planta que se mece, el día que falta que titila y la chispa del enchufe.
+  - **Mirada:** en la foto de grupo los ojos siguen apenas al puntero, solo con mouse.
 
-  Los loops se pausan fuera de pantalla y con la pestaña oculta. Con movimiento reducido no hay animaciones: queda el ánimo como pose fija. Con colores forzados el elenco se oculta.
+  Los loops se pausan fuera de pantalla y con la pestaña oculta. Con movimiento reducido no hay desplazamientos: el grupo y las escenas aparecen con un fundido de 320 ms y quedan las poses finales; los destellos no se muestran. Con colores forzados el elenco se oculta. Al imprimir, sin animaciones.
 - **Dónde va:**
 
   | Lugar | Personaje |
   | --- | --- |
-  | Portada de Inicio y acceso | El grupo |
-  | Primer uso | Folio saluda |
+  | Portada de Inicio (desde tablet) y acceso | El grupo, delante del arco |
+  | Primer uso, listas vacías | Inés saluda (`bienvenida`) |
   | Esperas | Bruno calcula |
-  | Sin coincidencias | Bruno piensa |
-  | Faltan datos oficiales | Elsa preocupada |
-  | Sin conexión | Folio preocupado |
-  | Haber calculado | Folio festeja junto al siguiente paso, solo con un cálculo nuevo |
-  | Entrega (momento G) | Inés festeja |
+  | Sin coincidencias | Bruno piensa (`busqueda`) |
+  | Faltan datos oficiales | Elsa preocupada (`calendario`) |
+  | Sin conexión | Ramiro preocupado (`conexion`) |
+  | Haber calculado | Elsa festeja junto al siguiente paso, solo con un cálculo nuevo |
+  | Entrega (momento G) | Inés festeja (`entrega`) |
 
   **No va** en tablas, filas, veredictos numéricos ni formularios.
-- **Código:** `src/components/elenco/Elenco.tsx` (`Personaje` y `Elenco`). La galería de todos los ánimos está en `/dev/elenco`, que solo existe en desarrollo.
-- **Rive (preparado):** `elenco.riv`, con un artboard por personaje (`Ines`, `Bruno`, `Elsa`, `Ramiro`, `Folio`, 120 × 172) y la máquina `Animo`.
+- **Código:**
+  - `src/components/elenco/Elenco.tsx` (`Personaje`, con `escena`, y `Elenco`);
+  - las pantallas usan `ElencoDiferido.tsx`, que lo carga en su propio chunk (19 KB) con una reserva del mismo tamaño, sin CLS;
+  - `entradas.ts` recuerda qué entradas ya se vieron en la sesión.
+
+  La galería de todos los ánimos y escenas está en `/dev/elenco` (solo en desarrollo), con un botón para repetir las entradas.
+- **Rive (preparado):** `elenco.riv`, con un artboard por personaje (`Ines`, `Bruno`, `Elsa`, `Ramiro`, 120 × 172) y la máquina `Animo`.
   - Entradas:
     - `animo`, número de 0 a 4, en el orden de los ánimos;
     - `festejar`, disparador;

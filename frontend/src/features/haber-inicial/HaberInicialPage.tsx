@@ -28,7 +28,7 @@ import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { StateIllustration } from '../../components/ui/StateIllustration'
 import { ShellLink } from '../../components/layout/ShellLink'
 import { MonthlyPayment } from './MonthlyPayment'
-import { Personaje } from '../../components/elenco/Elenco'
+import { Personaje } from '../../components/elenco/ElencoDiferido'
 import { presented } from '../../lib/presented'
 import { ComparisonSteps } from './ComparisonSteps'
 import { useCaseField } from '../../lib/caso/caseStore'
@@ -185,7 +185,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
   const heading = useRef<HTMLHeadingElement>(null)
   const [request] = useCaseField<CaseRequest | undefined>('carga.solicitud', undefined)
   const [comparing, setComparing] = useState(false)
-  // Folio festeja solo un cálculo nuevo; al volver a la pantalla queda contento, sin festejo.
+  // Elsa festeja solo un cálculo nuevo; al volver a la pantalla queda contenta, sin festejo.
   const [fresh] = useState(() => Boolean(result && !presented.has(result)))
   const [compareError, setCompareError] = useState('')
   const otherCriterion = criterion === 'oficial' ? 'judicial_isbic' : 'oficial'
@@ -310,7 +310,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                   Proyectar con movilidad <ArrowRight aria-hidden="true" size={15} />
                 </ShellLink>
                 <span className="text-xs text-white/75">Siguiente paso: actualizar este haber hasta hoy o hasta la fecha de una sentencia.</span>
-                <Personaje quien="folio" animo={fresh ? 'festejando' : 'feliz'} alto={84} className="verdict-folio" />
+                <Personaje quien="elsa" animo={fresh ? 'festejando' : 'feliz'} alto={84} className="verdict-elenco" />
                 {canCompare && (
                   <button type="button" className="verdict-next-link" onClick={() => void compare()} aria-disabled={comparing}>
                     <Scale aria-hidden="true" size={15} /> {comparing ? 'Calculando…' : `Comparar con ${criteria[otherCriterion]}`}
