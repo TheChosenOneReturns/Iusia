@@ -26,6 +26,14 @@ Reglas:
 
 ## Claude
 
+### 2026-12-03 · claude/t38-backend-sac · restar el SAC informado (T-38, #149)
+
+- **Decisión:** `motor.tipos.Remuneracion` suma `sac` y `computable` (monto − sac). Los promedios del haber inicial, el retiro y la pensión en actividad suman `computable` antes del tope, así que informar el SAC aparte da exactamente lo mismo que mandar el monto ya sin SAC.
+  - La fórmula del paso del promedio suma «sin el SAC informado en N meses» solo si hubo SAC; los dorados no cambian.
+  - Validación en `RemuneracionEntrada`: `sac` solo con `dependencia` y entre 0 y `monto`; si no, 422.
+- **Contratos:** sin cambios respecto de T-37.
+- **Pendiente para la otra parte:** la importación de la Historia Laboral puede mandar REM. IMP. SS en `monto` y la columna S.A.C. en `sac`.
+
 ### 2026-12-03 · claude/t37-contrato-sac · SAC aparte en las remuneraciones (T-37, #148)
 
 - **Contratos:** cambio aditivo en v1: `Remuneracion.sac`, opcional, en el haber inicial, el retiro y la pensión. Es la parte de `monto` que es SAC, tal como figura en el documento (columna S.A.C. de la Historia Laboral de ANSES). La API la resta antes de topear y promediar. Solo con `dependencia` y entre 0 y `monto`.

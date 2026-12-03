@@ -13,6 +13,7 @@ from motor.actualizacion import (
     SinCoeficientesCargados,
     promedio_autonomo,
     promedio_dependencia,
+    texto_sin_sac,
 )
 from motor.garantias import bono_previsional, meses_aportes_efectivos, suplemento_smvm
 from motor.regimenes_diferenciales import aplicar_regimen_diferencial, regimen_de
@@ -162,6 +163,7 @@ def _promedios(
         formula = (
             f"Promedio de {dep.meses} remuneraciones de {dep.desde} a {dep.hasta}, con tope "
             f"mensual ({topeados} por la base imponible máxima) y actualizadas al cese"
+            f"{texto_sin_sac(dep.meses_con_sac)}"
         )
         if describir := getattr(fuente, "descripcion_coeficientes", None):
             formula += f"; {describir(s.fecha_cese, s.criterio_actualizacion)}"

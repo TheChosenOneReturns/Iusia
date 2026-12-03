@@ -18,6 +18,7 @@ from motor.actualizacion import (
     INICIO_TOPE_REMUNERACIONES,
     FuenteDeActualizacion,
     SinCoeficientesCargados,
+    texto_sin_sac,
 )
 from motor.haber_inicial import EDAD_JUBILACION
 from motor.servicios import edad_cumplida
@@ -126,6 +127,7 @@ class IngresoBase:
     hasta: str
     meses_con_tope: int
     meses_autonomos: int
+    meses_con_sac: int = 0
 
 
 def ingreso_base(
@@ -148,7 +150,7 @@ def ingreso_base(
     for r in remuneraciones:
         if desde <= r.periodo <= hasta:
             destino = dependencia if r.tipo == "dependencia" else autonomo
-            destino[r.periodo] = destino.get(r.periodo, Decimal(0)) + r.monto
+            destino[r.periodo] = destino.get(r.periodo, Decimal(0)) + r.computable
     meses = sorted(set(dependencia) | set(autonomo))
     if not meses:
         raise ErrorDeSolicitud(f"No hay remuneraciones entre {desde} y {hasta}.")
@@ -164,7 +166,10 @@ def ingreso_base(
                     monto, con_tope = maxima, con_tope + 1
             suma += monto * fuente.coeficiente(periodo, fecha_invalidez, criterio)
         suma += autonomo.get(periodo, Decimal(0))
-    return IngresoBase(suma / len(meses), len(meses), desde, hasta, con_tope, len(autonomo))
+    con_sac = len({r.periodo for r in remuneraciones if r.sac and desde <= r.periodo <= hasta})
+    return IngresoBase(
+        suma / len(meses), len(meses), desde, hasta, con_tope, len(autonomo), con_sac
+    )
 
 
 def _requisitos(s: SolicitudRetiroInvalidez) -> list[Requisito]:
@@ -227,6 +232,7 @@ def paso_ingreso_base(
     formula = (
         f"Promedio de {ib.meses} remuneraciones de {ib.desde} a {ib.hasta}, con tope mensual "
         f"({topeados} por la base imponible máxima) y actualizadas {_con('a', momento)}"
+        f"{texto_sin_sac(ib.meses_con_sac)}"
     )
     if ib.meses_autonomos:
         formula += (

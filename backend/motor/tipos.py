@@ -67,12 +67,21 @@ class RequisitosDiferenciales:
 
 @dataclass(frozen=True)
 class Remuneracion:
-    """Dependencia: remuneración del mes sin SAC. Autónomo: renta de referencia de la categoría
-    vigente al cese (Res. SSS 3/2021, ap. 6)."""
+    """Dependencia: remuneración sujeta a aportes del mes. Autónomo: renta de referencia de la
+    categoría vigente al cese (Res. SSS 3/2021, ap. 6).
+
+    `sac` es la parte de `monto` que es SAC (T-37): no se computa en los promedios.
+    """
 
     periodo: str
     monto: Decimal
     tipo: TipoServicio = "dependencia"
+    sac: Decimal = Decimal(0)
+
+    @property
+    def computable(self) -> Decimal:
+        """Lo que entra al promedio: el monto sin el SAC (Ley 24.241 art. 24 inc. a)."""
+        return self.monto - self.sac
 
 
 @dataclass(frozen=True)

@@ -208,13 +208,14 @@ class Promedio:
     desde: str
     hasta: str
     meses_con_tope: int = 0
+    meses_con_sac: int = 0
 
 
 def _sumar_por_periodo(remuneraciones: list[Remuneracion]) -> dict[str, Decimal]:
     # Servicios simultáneos: se suman las remuneraciones del mismo mes antes de aplicar el tope.
     por_periodo: dict[str, Decimal] = defaultdict(Decimal)
     for remuneracion in remuneraciones:
-        por_periodo[remuneracion.periodo] += remuneracion.monto
+        por_periodo[remuneracion.periodo] += remuneracion.computable
     return dict(sorted(por_periodo.items()))
 
 
@@ -244,7 +245,8 @@ def promedio_dependencia(
             if monto > maxima:
                 monto, con_tope = maxima, con_tope + 1
         suma += monto * fuente.coeficiente(periodo, fecha_cese, criterio)
-    return Promedio(suma / len(por_periodo), len(por_periodo), desde, hasta, con_tope)
+    con_sac = len({r.periodo for r in en_periodo if r.sac})
+    return Promedio(suma / len(por_periodo), len(por_periodo), desde, hasta, con_tope, con_sac)
 
 
 def promedio_autonomo(remuneraciones: tuple[Remuneracion, ...]) -> Promedio:
@@ -257,3 +259,10 @@ def promedio_autonomo(remuneraciones: tuple[Remuneracion, ...]) -> Promedio:
     return Promedio(
         sum(por_periodo.values()) / len(por_periodo), len(por_periodo), periodos[0], periodos[-1]
     )
+
+
+def texto_sin_sac(meses: int) -> str:
+    """Parte de la fórmula del promedio que dice en cuántos meses se restó el SAC informado."""
+    if not meses:
+        return ""
+    return f"; sin el SAC informado en {'1 mes' if meses == 1 else f'{meses} meses'}"
