@@ -58,6 +58,8 @@ export const paySchema = z.object({
   periodo: month,
   monto: money,
   tipo: serviceType,
+  /** Parte de `monto` que es aguinaldo, como la informa el documento: la API la descuenta (contrato T-37). */
+  sac: money.optional(),
 })
 
 export const servicesSchema = z.object({

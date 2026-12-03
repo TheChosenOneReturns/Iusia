@@ -902,10 +902,15 @@ export interface components {
         Remuneracion: {
             periodo: components["schemas"]["Periodo"];
             /**
-             * @description `dependencia`: remuneración sujeta a aportes del mes, sin SAC, en su valor de origen; la API la topea y la actualiza al cese.
+             * @description `dependencia`: remuneración sujeta a aportes del mes, en su valor de origen; la API la topea y la actualiza al cese. Si incluye el SAC, informalo en `sac`.
              *     `autonomo`: renta de referencia de la categoría aportada en ese mes, a valores vigentes al cese (Res. SSS 3/2021, ap. 6); la API no la actualiza.
              */
             monto: components["schemas"]["Monto"];
+            /**
+             * @description Parte de `monto` que es SAC (aguinaldo), tal como figura en el documento; por ejemplo, la columna S.A.C. de la Historia Laboral de ANSES cuando REM. IMP. SS la incluye. La API la resta antes de topear y promediar, porque el promedio no computa el SAC (Ley 24.241 art. 24 inc. a), y lo informa en la trazabilidad.
+             *     Solo con `tipo: dependencia` y entre 0 y `monto`; si no, 422. Sin `sac`, `monto` se toma completo, como hasta ahora.
+             */
+            sac?: components["schemas"]["Monto"];
             /**
              * @default dependencia
              * @enum {string}

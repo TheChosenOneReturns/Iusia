@@ -1,12 +1,14 @@
 import { useId, useState } from 'react'
 import { ChevronDown, Trash2, X } from 'lucide-react'
-import { formatPeriodo } from '../../lib/format'
+import { formatPeriodo, formatPesos } from '../../lib/format'
 
 export interface LedgerRow {
   id: number
   periodo: string
   monto: string
   tipo?: string
+  /** Aguinaldo incluido en `monto`, tal como lo informa el documento importado. */
+  sac?: string
 }
 
 /** Textos de un libro: cada uso nombra sus filas (y su género) a su manera. */
@@ -155,6 +157,14 @@ export function MonthlyLedger({
                 <button type="button" className="payment-ledger-remove" aria-label={`${text.remove} ${n}`} title="Quitar" onClick={() => onRemove(row.id)}>
                   <X aria-hidden="true" size={16} />
                 </button>
+                {row.sac && (
+                  <p className="payment-ledger-note">
+                    Incluye {formatPesos(row.sac)} de aguinaldo, que no entra en el promedio.{' '}
+                    <button type="button" className="payment-ledger-ghost" onClick={() => onEdit(row.id, { sac: undefined })}>
+                      No es aguinaldo
+                    </button>
+                  </p>
+                )}
                 {message && <p id={errorId} className="payment-ledger-error">{message}</p>}
               </div>
             </li>

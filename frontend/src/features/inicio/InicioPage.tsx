@@ -252,8 +252,8 @@ export function InicioPage({
             <ShellLink to="/caso" className="inicio-opcion">
               <span className="surface-icon"><FileSpreadsheet aria-hidden="true" size={18} strokeWidth={1.75} /></span>
               <span className="grid gap-0.5">
-                <span className="font-semibold text-slate-900">Importar servicios o remuneraciones</span>
-                <span className="text-xs text-slate-600">Desde un CSV, en los pasos Servicios y Remuneraciones de la carga del caso.</span>
+                <span className="font-semibold text-slate-900">Importar Historia Laboral</span>
+                <span className="text-xs text-slate-600">Desde un PDF o fotos de ANSES. También podés cargar tus CSV de servicios y remuneraciones.</span>
               </span>
               <ChevronRight aria-hidden="true" size={16} className="ms-auto shrink-0 text-slate-500" />
             </ShellLink>
