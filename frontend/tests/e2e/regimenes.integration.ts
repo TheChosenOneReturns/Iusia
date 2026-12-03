@@ -45,7 +45,7 @@ test('valida los años docentes y calcula el suplemento con FastAPI', async ({ p
   await expect(special).toContainText('$ 807.682,22')
   await expect(special).toContainText('$ 504.317,78')
   await expect(page.getByRole('region', { name: 'Requisitos' })).toContainText('Servicios docentes')
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 
   const pendingDownload = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Descargar Excel' }).click()

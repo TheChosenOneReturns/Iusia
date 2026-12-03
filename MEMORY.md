@@ -26,6 +26,24 @@ Reglas:
 
 ## Claude
 
+### 2026-12-02 · humano/frontend-v4-pulido · V4.5 del rediseño: pulido y auditoría (pedido por el humano)
+
+- **Auditoría:**
+  - El detector de Impeccable no da hallazgos, ni en el código ni en las páginas renderizadas.
+  - Lighthouse da 100 de accesibilidad y de buenas prácticas en las doce pantallas, en escritorio y en móvil, y también con datos: resultado y panel de entrega en oscuro, casos con sesión.
+  - Sin desborde con 320 px, con texto al 200 % en 640 px, ni en 390, 768 y 1440 px.
+  - Todo elemento con foco muestra su indicador, y con colores forzados se lee bien.
+- **Decisión:** el CLS en frío bajó de 0,33–0,38 a 0,0002 en las pantallas del caso y a 0 en Inicio de escritorio, con tres cambios:
+  - `html { scrollbar-gutter: stable }`, porque la barra de desplazamiento hacía pasar el hilo a dos líneas;
+  - lugares reservados (`.is-placeholder`) para lo que depende de la sesión;
+  - el cálculo rápido vuelve al paquete de Inicio e importa zod al enviar.
+
+  Inicio en móvil queda en 0,033 por el reflujo de la fuente display. Paquete principal: 405 KB.
+- **Decisión:** los e2e que exigían `scrollWidth` exactamente igual al ancho pasan a «menor o igual»: el lugar de la barra de desplazamiento ocupa 15 px en el Chrome de escritorio.
+- **Otros cambios:** las pantallas de acceso ponen su propio título de pestaña, e «Ingresá para guardar» es más corto para que el hilo entre en una línea.
+- **Pendiente (humano):** `robots.txt` y `llms.txt`. Hoy responden la página de la SPA y Lighthouse los marca.
+- **Pendiente para la otra parte (antigravity):** si un componente aparece después de cargar algo, reservar su lugar para no correr el contenido.
+
 ### 2026-12-02 · humano/frontend-v4-entrega · V4.4 del rediseño: comparación y entrega (pedido por el humano)
 
 - **Decisión:** la comparación de criterios suma el paso a paso (`ComparisonSteps`), con los pasos alineados por nombre y la marca «Cambia» cuando los textos difieren. No resta montos.

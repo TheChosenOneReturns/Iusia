@@ -25,8 +25,6 @@ export const RetiroPage = lazy(() => loaders['/retiro-invalidez']().then((m) => 
 export const PensionPage = lazy(() => loaders['/pension']().then((m) => ({ default: m.PensionPage })))
 export const MovilidadPage = lazy(() => loaders['/movilidad']().then((m) => ({ default: m.MovilidadPage })))
 export const QuickCalculationPage = lazy(() => loaders['/calculo-rapido']().then((m) => ({ default: m.QuickCalculationPage })))
-/** El formulario del cálculo rápido también va diferido en Inicio: arrastra las reglas del wizard. */
-export const QuickCalculation = lazy(() => loaders['/calculo-rapido']().then((m) => ({ default: m.QuickCalculation })))
 export const IngresarPage = lazy(() => loaders['/ingresar']().then((m) => ({ default: m.IngresarPage })))
 export const CrearCuentaPage = lazy(() => loaders['/ingresar']().then((m) => ({ default: m.CrearCuentaPage })))
 export const RecuperarPage = lazy(() => loaders['/ingresar']().then((m) => ({ default: m.RecuperarPage })))

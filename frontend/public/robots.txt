@@ -1,0 +1,4 @@
+# Iusia, aplicación. No se indexa: tiene cuentas y casos de clientes.
+# La futura página pública tendrá sus propias reglas (y su llms.txt).
+User-agent: *
+Disallow: /

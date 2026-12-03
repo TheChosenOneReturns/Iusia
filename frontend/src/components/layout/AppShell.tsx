@@ -281,11 +281,17 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
                   <UserRound aria-hidden="true" size={16} strokeWidth={1.9} />
                   <span className="app-account-name">{session.sesion.usuario.nombre}</span>
                 </ShellLink>
-              ) : session.estado === 'sin-sesion' && (
+              ) : session.estado === 'sin-sesion' ? (
                 <ShellLink to={`/ingresar?volver=${encodeURIComponent(pathname)}`} className="app-account">
                   <UserRound aria-hidden="true" size={16} strokeWidth={1.9} />
                   <span>Ingresar</span>
                 </ShellLink>
+              ) : (
+                // Mientras carga la sesión se reserva el lugar: la topbar no cambia de alto (CLS).
+                <span className="app-account is-placeholder" aria-hidden="true">
+                  <UserRound size={16} strokeWidth={1.9} />
+                  <span>Ingresar</span>
+                </span>
               )}
               <div className="app-topbar-theme">
                 <ThemeSwitcher />

@@ -83,11 +83,13 @@ export function SaveCase() {
     return () => window.clearTimeout(timer)
   }, [saved])
 
-  if (session.estado === 'cargando' || !store) return null
+  if (!store) return null
+  // Mientras carga la sesión se reserva el lugar, así el hilo no se reacomoda (CLS).
+  if (session.estado === 'cargando') return <span className="case-save is-placeholder" aria-hidden="true">Ingresá para guardar</span>
   if (session.estado === 'sin-sesion') {
     return (
       <Link to={`/ingresar?volver=${encodeURIComponent(pathname)}`} className="case-save is-link">
-        Ingresá para guardar el caso
+        Ingresá para guardar
       </Link>
     )
   }

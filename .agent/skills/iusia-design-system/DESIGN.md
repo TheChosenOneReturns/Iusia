@@ -504,6 +504,10 @@ View Transition con un círculo que crece desde el botón del tema (`clip-path: 
 - El paquete principal no importa zod: las etiquetas del caso viven en `caseLabels.ts`, y el cálculo rápido de Inicio va diferido. En la V4.2 bajó de 426 a 374 KB.
 - Cada pantalla, salvo Inicio, va en su propio chunk. Se precargan todas cuando el navegador queda libre y, además, la de destino antes de cada transición, así la captura nueva nunca muestra la espera.
 - `will-change` solo durante la animación. INP < 200 ms y CLS < 0,1: las animaciones no desplazan contenido ya pintado.
+- **Lo que no corre el contenido (V4.5):**
+  - `html { scrollbar-gutter: stable }` reserva la barra de desplazamiento desde el principio; sin eso, el hilo pasaba a dos líneas cuando aparecía.
+  - Lo que depende de la sesión («Ingresar» en la topbar, «Ingresá para guardar» en el hilo) reserva su lugar con `.is-placeholder` mientras carga.
+  - Un formulario que se ve en la primera carga no va diferido: si necesita reglas pesadas (zod), las importa al enviar.
 
 ### 9.7 Momentos de la v4
 
@@ -848,7 +852,9 @@ Qué herramienta se usa en cada etapa del trabajo de diseño. Las herramientas n
 | **4.5 · Pulido y auditoría** | Impeccable `critique`, `audit`, `polish` y `detect`, Lighthouse, reflow, `forced-colors`, teclado, chunks y suites e2e completas | Se cumple §18 y el informe queda en el PR | 4.1 a 4.4 |
 | **Backend** | Autenticación, sesión, casos por estudio y suscripción | Lo implementa la sesión de backend según el contrato que acuerden | El «Pedido» de 4.0 |
 
-Cada etapa se entrega con capturas en `xs` y `lg`, en claro y oscuro, y con movimiento reducido. **Vara de calidad:** Lighthouse 100 de accesibilidad en todas las pantallas, INP < 200 ms y CLS < 0,1 en el build de producción, y chunk principal ≤ 425 KB, sin regresión.
+Cada etapa se entrega con capturas en `xs` y `lg`, en claro y oscuro, y con movimiento reducido. **Estado:** la v4 quedó completa con la V4.5 (auditoría en el PR correspondiente). Queda decidir `robots.txt` y `llms.txt`, que hoy responden la página de la SPA.
+
+**Vara de calidad:** Lighthouse 100 de accesibilidad en todas las pantallas, INP < 200 ms y CLS < 0,1 en el build de producción, y chunk principal ≤ 425 KB, sin regresión.
 
 ---
 

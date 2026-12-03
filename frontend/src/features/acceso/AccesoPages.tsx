@@ -25,6 +25,10 @@ function BrandDraw() {
 /** Dos mitades en escritorio: tinta con la roseta y el formulario sobre papel (DESIGN.md §11.3). */
 function AccessLayout({ title, intro, children }: { title: string; intro: ReactNode; children: ReactNode }) {
   const [hidden, setHidden] = useState(false)
+  // Fuera del marco nadie pone el título de la pestaña: lo pone cada pantalla de acceso.
+  useEffect(() => {
+    document.title = `${title} | Iusia`
+  }, [title])
   useEffect(() => {
     const update = () => setHidden(document.visibilityState === 'hidden')
     document.addEventListener('visibilitychange', update)
