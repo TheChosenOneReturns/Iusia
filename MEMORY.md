@@ -34,7 +34,7 @@ Reglas:
 - **Decisión:** la entrada (el arco sube, el personaje sube al estrado recortado bajo el piso) se ve una vez por sesión (`elenco/entradas.ts`). El festejo tiene anticipación y aterrizaje.
 - **Decisión:** el elenco viaja en su propio chunk (`ElencoDiferido.tsx`, 19 KB), con una reserva del mismo tamaño. El chunk principal bajó de 416 KB a 406 KB y el CLS sigue en 0.
 - **Decisión (humano):** brazos con codo y sin ojos que sigan al puntero. Cada brazo tiene dos tramos y la pose son dos ángulos registrados con `@property` (`--hombro`, `--codo`), que interpolan en transiciones y keyframes. Cada ánimo tiene su pose (mano al mentón al pensar, manos juntas al preocuparse).
-- **Decisión:** sombreado derivado de cada color (volumen y cilindro con `color-mix`) contra los tonos de luz y sombra del tema. Las sombras del mentón y las axilas se mueven con la pose.
+- **Decisión (humano):** sin sombreado de volumen; se probó y no gustó. Quedan los colores planos. Para dar vida se suman el vaivén de las manos (`--vaiven`, sumado al codo), el balanceo del peso desde los pies y el parpadeo doble.
 - **Arreglo:** con colores forzados, la portada seguía mostrando el grupo porque `.inicio-elenco { display: block }` le ganaba a la regla que lo oculta.
 - **Pendiente para la otra parte (antigravity):** importar `Personaje` y `Elenco` desde `ElencoDiferido`, no desde `Elenco`, para no sumarlos al chunk principal.
 

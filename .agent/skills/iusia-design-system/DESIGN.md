@@ -449,7 +449,7 @@ Búsqueda por nombre y filtro por trámite, estado y responsable. **Archivar en 
 | `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Movimientos de ida y vuelta, indicadores |
 | `--ease-exit` | `cubic-bezier(0.4, 0, 1, 1)` | Salidas: siempre un 30 % más rápidas que la entrada |
 
-Sin rebotes ni curvas elásticas, con una sola excepción: el festejo del elenco (§10.6) puede pasar de largo, `cubic-bezier(0.34, 1.45, 0.64, 1)`, una vez. Solo se animan `transform`, `opacity`, `clip-path`, `background-color`, `border-color` y `stroke-dashoffset`, más las variables de pose del elenco (`--hombro`, `--codo` e `--inclina`, que terminan en `rotate`); la altura, solo con `interpolate-size` o `grid-template-rows`.
+Sin rebotes ni curvas elásticas, con una sola excepción: el festejo del elenco (§10.6) puede pasar de largo, `cubic-bezier(0.34, 1.45, 0.64, 1)`, una vez. Solo se animan `transform`, `opacity`, `clip-path`, `background-color`, `border-color` y `stroke-dashoffset`, más las variables de pose del elenco (`--hombro`, `--codo`, `--vaiven` e `--inclina`, que terminan en `rotate`); la altura, solo con `interpolate-size` o `grid-template-rows`.
 
 ### 9.3 Catálogo
 
@@ -590,10 +590,7 @@ Cuatro personas propias, planas y redondeadas, con la paleta de Iusia. **No copi
 
 - **Dibujo:** sin contornos. Ojos ovalados con brillo, rubor y nariz en el tono de la piel. Todos comparten el esqueleto del viewBox 120 × 172 (piso en y = 168), así las animaciones tienen los mismos orígenes: hombros (41,5 · 84) y (78,5 · 84), codos 17 más abajo, manos 18 más abajo del codo, cuello (60 · 78), ojos y = 56,5.
 - **Brazos con codo:** dos tramos con extremos redondeados del mismo ancho, que se superponen en el codo y no se cortan al doblarse. La pose son dos ángulos registrados con `@property` (`--hombro` y `--codo`), así se interpolan en transiciones y keyframes; el objeto de la mano gira al revés y queda derecho.
-- **Sombreado:** cada material tiene dos degradés que salen de su color: volumen (luz arriba a la izquierda) para torso, cabeza y pelo, y cilindro para brazos y piernas. Se mezcla con `--elenco-luz-tono` y `--elenco-sombra-tono`: de día, luz cálida y sombra azulada; de noche y sobre la tinta, luz fría y sombra más honda. Además, la pose mueve tres sombras:
-  - la del mentón, que se corre al inclinar la cabeza;
-  - las de las axilas, que se iluminan cuando el brazo sube;
-  - la del piso, que se achica en el salto.
+- **Colores planos**, sin degradés ni sombras de volumen (se probaron y se descartaron, decisión del humano): cada superficie lleva su color y, donde hace falta separar, un tono más oscuro (mangas, solapas, cuello). La única sombra es la del piso, que se achica en el salto.
 - **Ánimos** (cada uno con su pose):
   - `neutral`: codos apenas doblados;
   - `feliz`: brazos un poco abiertos;
@@ -606,7 +603,7 @@ Cuatro personas propias, planas y redondeadas, con la paleta de Iusia. **No copi
   - **Entrada, una vez por sesión** (el momento propio del elenco): el arco sube del piso (780 ms), el filete se dibuja desde las dos bases hasta la clave y el personaje sube al estrado desde debajo del piso, recortado (720 ms). En el grupo suben de a uno, con 90 ms entre cada uno. Después aparecen los objetos. Al volver en la misma sesión, el personaje ya está.
   - **Festejo, una vez:** se agacha con los codos doblados, salta estirando los brazos de más, aterriza y se asienta (940 ms). La sombra del piso se achica en el aire y el rodete llega tarde a cada cambio. Es la única excepción a la regla sin rebotes (§9.2).
   - **Cambio de ánimo:** los brazos se doblan hacia la pose nueva con un leve rebote (560 ms) y la cabeza se inclina (520 ms).
-  - **Vida:** parpadeo (cada uno con su ritmo, para que nunca parpadeen juntos), respiración con la cabeza un instante después del torso y meciéndose un grado, la planta que se mece, el día que falta que titila y la chispa del enchufe.
+  - **Vida:** parpadeo (cada uno con su ritmo; Elsa y Ramiro a veces dos veces seguidas), respiración con la cabeza un instante después del torso y meciéndose un grado, las manos con un vaivén desde el codo (`--vaiven`, que se suma a la pose), el peso que se mece desde los pies cada uno en su fase, la planta, el día que falta que titila y la chispa del enchufe.
   - **Sin seguimiento del puntero:** se probó y no quedaba lindo (decisión del humano).
 
   Los loops se pausan fuera de pantalla y con la pestaña oculta. Con movimiento reducido no hay desplazamientos: el grupo y las escenas aparecen con un fundido de 320 ms y quedan las poses finales; los destellos no se muestran. Con colores forzados el elenco se oculta. Al imprimir, sin animaciones.
