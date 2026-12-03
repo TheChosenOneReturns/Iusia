@@ -36,7 +36,8 @@ Reglas:
 - **Decisión:** límites de intentos en memoria del proceso: 5 ingresos fallidos por correo en 15 minutos, 3 altas, recuperaciones o reenvíos por correo por hora y 20 invitaciones por estudio por día. Con más de un proceso hará falta un almacén compartido.
 - **Decisión:** los correos se envían por SMTP con STARTTLS si hay `IUSIA_SMTP_HOST`; si no, se imprimen en la consola. En producción, SMTP es obligatorio. El proveedor de correo lo elige el humano.
 - **Decisión:** la suscripción no tiene cobro: la cambia una persona con `python -m scripts.suscripcion <correo> <estado> [vence]`. La prueba dura 30 días.
-- **Contratos:** sin cambios respecto de T-33.
+- **Decisión (revisión de antigravity):** `leerInvitacion` devuelve como `invita` al titular del estudio, porque solo el titular invita; no hace falta guardar quién mandó cada invitación. `CSRF_INVALIDO` ya no manda a recargar: dice que la sesión cambió en otra pestaña.
+- **Contratos:** sin cambios respecto de T-33, que suma `leerInvitacion` tras la revisión.
 - **Pendiente:**
   - sumar a un estudio una cuenta que ya existe (hoy la invitación solo crea cuentas nuevas);
   - cambiar la contraseña o el nombre desde `/cuenta`, y borrar la cuenta;

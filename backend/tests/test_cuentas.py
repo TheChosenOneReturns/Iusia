@@ -243,6 +243,26 @@ def test_csrf_en_los_metodos_que_escriben(app, correo):
     assert frontend.status_code == 201
 
 
+def test_reingreso_en_otra_pestana_y_reintento_con_el_csrf_nuevo(app, correo):
+    """Las pestañas comparten la cookie; la que quedó con el csrf viejo lo renueva y reintenta."""
+    pestana, sesion = crear_titular(app, correo)
+    caso = {"nombre": "Pérez Ficticio, Juan", "tramite": "jubilacion_ordinaria"}
+    otra = pestana.post("/v1/sesion", json=INGRESO)  # mismo navegador, otra pestaña
+    assert otra.status_code == 200
+
+    viejo = pestana.post("/v1/casos", json=caso, headers={"X-CSRF-Token": sesion["csrf"]})
+    assert viejo.status_code == 403
+    assert viejo.json() == {
+        "codigo": "CSRF_INVALIDO",
+        "mensaje": "La sesión cambió en otra pestaña. Volvé a intentar.",
+    }
+
+    renovada = pestana.get("/v1/sesion").json()
+    assert renovada["csrf"] == otra.json()["csrf"]
+    reintento = pestana.post("/v1/casos", json=caso, headers={"X-CSRF-Token": renovada["csrf"]})
+    assert reintento.status_code == 201
+
+
 def test_cors_permite_la_cookie_desde_el_frontend(cliente):
     respuesta = cliente.options(
         "/v1/casos",

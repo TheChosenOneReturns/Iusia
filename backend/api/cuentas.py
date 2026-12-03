@@ -203,12 +203,8 @@ def crear_cuenta(request: Request, datos: CuentaEntrada):
         existente = _usuario_por_correo(con, datos.correo)
         invitacion = None
         if datos.invitacion:
-            invitacion = con.execute(
-                "SELECT * FROM invitaciones WHERE hash_token = ? AND estado = 'pendiente' "
-                "AND vence > ?",
-                (hash_token(datos.invitacion), ahora.isoformat()),
-            ).fetchone()
-            if invitacion is None or invitacion["correo"] != datos.correo:
+            invitacion = _invitacion_vigente(con, datos.invitacion, ahora)
+            if invitacion["correo"] != datos.correo:
                 raise ErrorApi(410, "ENLACE_VENCIDO", ENLACE_VENCIDO)
         if existente is not None:
             mensajes.append(
@@ -258,6 +254,35 @@ def crear_cuenta(request: Request, datos: CuentaEntrada):
     for mensaje in mensajes:
         srv.correo.enviar(mensaje)
     return _aviso(AVISO_CUENTA)
+
+
+def _invitacion_vigente(con: sqlite3.Connection, token: str, ahora: datetime) -> sqlite3.Row:
+    """La invitación pendiente y sin vencer de ese token, con el estudio y su titular, o 410."""
+    fila = con.execute(
+        "SELECT i.*, e.nombre AS estudio, u.nombre AS invita FROM invitaciones i "
+        "JOIN estudios e ON e.id = i.estudio_id "
+        "JOIN usuarios u ON u.estudio_id = i.estudio_id AND u.rol = 'titular' "
+        "WHERE i.hash_token = ? AND i.estado = 'pendiente' AND i.vence > ?",
+        (hash_token(token), ahora.isoformat()),
+    ).fetchone()
+    if fila is None:
+        raise ErrorApi(410, "ENLACE_VENCIDO", ENLACE_VENCIDO)
+    return fila
+
+
+@cuentas.post("/cuentas/invitacion", operation_id="leerInvitacion")
+def leer_invitacion(request: Request, datos: TokenEntrada):
+    """Solo el titular invita, así que `invita` es el titular del estudio."""
+    limitar(request, (f"invitacion-ip:{ip(request)}", 30, HORA))
+    srv = servicios(request)
+    with srv.almacen.transaccion() as con:
+        fila = _invitacion_vigente(con, datos.token, srv.ahora())
+    return {
+        "correo": fila["correo"],
+        "estudio": fila["estudio"],
+        "invita": fila["invita"],
+        "vence": fila["vence"],
+    }
 
 
 @cuentas.post("/cuentas/verificacion", operation_id="reenviarVerificacion", status_code=202)

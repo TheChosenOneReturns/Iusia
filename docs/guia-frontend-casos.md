@@ -19,7 +19,8 @@
 | `/verificar#token=…` | `POST /v1/cuentas/verificacion/confirmacion` con `{ token }` | 200: la cuenta queda verificada y con la sesión abierta. 410: enlace vencido o usado |
 | Recuperar | `POST /v1/cuentas/recuperacion` | Siempre 202 |
 | `/recuperar#token=…` | `POST /v1/cuentas/recuperacion/confirmacion` con `{ token, contrasena }` | 204: llevar a `/ingresar`. Cierra todas las sesiones de la cuenta. 410: enlace vencido (dura una hora) |
-| `/invitacion#token=…` | `POST /v1/cuentas` con `invitacion: token` y el correo invitado | 202: la cuenta ya puede ingresar, sin verificar aparte. 410: enlace vencido, usado o con otro correo |
+| `/invitacion#token=…`, al abrir | `POST /v1/cuentas/invitacion` con `{ token }` | 200 `{ correo, estudio, invita, vence }`: mostrar «Laura Ficticia te invitó a Estudio Ficticio» y dejar el correo fijo. No usa el token. 410: vencida, usada o cancelada |
+| `/invitacion#token=…`, al crear la cuenta | `POST /v1/cuentas` con `invitacion: token` y ese correo | 202: la cuenta ya puede ingresar, sin verificar aparte. 410: enlace vencido o usado mientras tanto |
 | Salir | `DELETE /v1/sesion` | 204 siempre |
 
 - Las tres rutas de los enlaces (`/verificar`, `/recuperar` e `/invitacion`) son del frontend y leen el token del fragmento (`location.hash`). El fragmento no llega a ningún servidor; después de usarlo, conviene borrarlo de la barra con `history.replaceState`.
@@ -28,7 +29,11 @@
 
 ### Sesión vencida sin perder el borrador
 
-Cualquier operación con sesión puede responder 401 `SESION_VENCIDA`. `conSesion` abre el diálogo de reingreso, llama a `POST /v1/sesion`, reemplaza el `csrf` en memoria y reintenta la acción una vez. El borrador en memoria no se toca.
+Cualquier operación con sesión puede responder 401 `SESION_VENCIDA`. También `SIN_SESION`: salir en otra pestaña borra la cookie, que es del navegador y no de la pestaña. Si la pestaña tenía una sesión, los dos códigos se atienden igual: `conSesion` abre el diálogo de reingreso, llama a `POST /v1/sesion`, reemplaza el `csrf` en memoria y reintenta la acción una vez. El borrador en memoria no se toca.
+
+### Reingreso en otra pestaña
+
+Si la persona vuelve a ingresar en otra pestaña, la cookie cambia y el `csrf` que esta pestaña tenía en memoria deja de servir: su próxima escritura recibe 403 `CSRF_INVALIDO`. `conSesion` pide `GET /v1/sesion`, reemplaza el `csrf` y reintenta una vez, sin recargar. El `mensaje` («La sesión cambió en otra pestaña. Volvé a intentar.») es para el caso raro de que el reintento también falle.
 
 ## 3. Casos
 
@@ -44,7 +49,7 @@ Cualquier operación con sesión puede responder 401 `SESION_VENCIDA`. `conSesio
 | Borrar | `DELETE /v1/casos/{id}` | Solo el titular y solo archivados: 403 o 409 si no. No se puede deshacer |
 
 - `etapa`: `haber_inicial`, `comparacion`, `retiro_invalidez`, `pension`, `movilidad` o `liquidacion`. `comparacion` guarda los dos criterios en una sola respuesta, con la forma que elija el frontend, por ejemplo `{ oficial, judicial }` como `resultado`, y la `version_datos` del cálculo.
-- `borrador` es un objeto JSON libre de hasta 512 KiB: el `CaseSnapshot` actual (`fields` y `stages`) entra tal cual. Un resultado guardado (solicitud y respuesta) puede llegar a 2 MiB.
+- `borrador` es un objeto JSON libre de hasta 512 KiB, para lo cargado. Las respuestas de los cálculos no van ahí: van a `PUT …/resultados/{etapa}`, con su solicitud. Del `CaseSnapshot` actual, el adaptador saca de `fields` `haber.calculo`, `movilidad.resultado`, `liquidacion.resultado`, `retiro.resultado` y `pension.resultado`; si no, se guardan dos veces y una movilidad desde 1995 con una liquidación larga se acerca al tope. Un resultado guardado (solicitud y respuesta) puede llegar a 2 MiB.
 - `estado` lo informa el backend en cada lectura: `borrador` sin resultados, `desactualizado` si algún resultado tiene una `version_datos` menor que la de `/v1/salud` y, si no, `calculado`. Cada resultado trae además su propio `desactualizado`. El frontend ya no compara versiones: `caseState` y `snapshotVersions` quedan solo para el mock.
 - Todos los integrantes ven todos los casos del estudio; `responsable` es una etiqueta.
 
@@ -75,7 +80,7 @@ Todos con el esquema `Error`; el `mensaje` se puede mostrar tal cual.
 | --- | --- |
 | 401 | `SIN_SESION`, `SESION_VENCIDA`, `CREDENCIALES_INVALIDAS` |
 | 402 | `SUSCRIPCION_VENCIDA` |
-| 403 | `SIN_PERMISO`, `CSRF_INVALIDO`, `CUENTA_SIN_VERIFICAR` |
+| 403 | `SIN_PERMISO`, `CSRF_INVALIDO` (renovar el `csrf` y reintentar), `CUENTA_SIN_VERIFICAR` |
 | 404 | `NO_ENCONTRADO` (no existe o es de otro estudio) |
 | 409 | `CONFLICTO` |
 | 410 | `ENLACE_VENCIDO` |

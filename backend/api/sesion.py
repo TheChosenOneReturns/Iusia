@@ -27,7 +27,7 @@ MENSAJES = {
     "SESION_VENCIDA": (
         "Tu sesión venció. Volvé a ingresar para seguir; lo que cargaste queda como está."
     ),
-    "CSRF_INVALIDO": "La solicitud no trae un token de seguridad válido. Recargá la página.",
+    "CSRF_INVALIDO": "La sesión cambió en otra pestaña. Volvé a intentar.",
     "SIN_PERMISO": "Solo el titular del estudio puede hacer esto.",
     "SUSCRIPCION_VENCIDA": (
         "La suscripción del estudio está vencida: podés ver los casos, pero no guardar cambios."

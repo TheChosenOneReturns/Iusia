@@ -63,6 +63,51 @@ def test_invitacion_suma_una_cuenta_nueva_como_integrante(app, correo):
     assert otra.status_code == 410
 
 
+def test_leer_la_invitacion_antes_de_crear_la_cuenta(app, correo):
+    titular, _ = crear_titular(app, correo)
+    invitacion = titular.post("/v1/estudio/invitaciones", json={"correo": SOFIA}).json()
+    token = token_del_ultimo_correo(correo, SOFIA)
+    anonimo = nuevo_cliente(app)
+
+    leida = anonimo.post("/v1/cuentas/invitacion", json={"token": token})
+
+    assert leida.status_code == 200
+    assert errores_contra("InvitacionRecibida", leida.json()) == []
+    assert leida.json() == {
+        "correo": SOFIA,
+        "estudio": "Estudio Ficticio",
+        "invita": "Laura Ficticia",
+        "vence": invitacion["vence"],
+    }
+    # Leerla no la usa: la cuenta se crea igual, y después ya no se puede leer.
+    datos = {"nombre": "Sofía Ficticia", "correo": SOFIA, "contrasena": CONTRASENA}
+    datos |= {"acepta_terminos": True, "invitacion": token}
+    assert anonimo.post("/v1/cuentas", json=datos).status_code == 202
+    usada = anonimo.post("/v1/cuentas/invitacion", json={"token": token})
+    assert usada.status_code == 410
+    assert usada.json()["codigo"] == "ENLACE_VENCIDO"
+
+
+def test_leer_una_invitacion_vencida_cancelada_o_inexistente(app, correo):
+    reloj = Reloj()
+    app.state.servicios.reloj = reloj
+    titular, _ = crear_titular(app, correo)
+    vencida = titular.post("/v1/estudio/invitaciones", json={"correo": SOFIA}).json()
+    token_vencida = token_del_ultimo_correo(correo, SOFIA)
+    cancelada = titular.post("/v1/estudio/invitaciones", json={"correo": "x@ejemplo.test"}).json()
+    token_cancelada = token_del_ultimo_correo(correo, "x@ejemplo.test")
+    assert titular.delete(f"/v1/estudio/invitaciones/{cancelada['id']}").status_code == 204
+    anonimo = nuevo_cliente(app)
+
+    assert anonimo.post("/v1/cuentas/invitacion", json={"token": token_vencida}).status_code == 200
+    reloj.adelantar(days=7)
+
+    for token in (token_vencida, token_cancelada, "token-inventado-de-veinte"):
+        respuesta = anonimo.post("/v1/cuentas/invitacion", json={"token": token})
+        assert respuesta.status_code == 410, token
+    assert vencida["vence"] == reloj().isoformat()
+
+
 def test_invitacion_con_otro_correo_o_cancelada(app, correo):
     titular, _ = crear_titular(app, correo)
     invitacion = titular.post("/v1/estudio/invitaciones", json={"correo": SOFIA}).json()
