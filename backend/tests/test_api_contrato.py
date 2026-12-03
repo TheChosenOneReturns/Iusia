@@ -1160,6 +1160,14 @@ def test_ejemplos_de_la_cuenta_cumplen_el_contrato(nombre, esquema):
     assert errores_contra(esquema, ejemplo(nombre)) == []
 
 
+def test_remuneracion_con_sac_cumple_el_contrato():
+    """T-37: la columna S.A.C. de la Historia Laboral viaja aparte de REM. IMP. SS."""
+    con_sac = {"periodo": "2024-06", "monto": "671715.37", "sac": "186591.75"}
+
+    assert errores_contra("Remuneracion", con_sac) == []
+    assert errores_contra("Remuneracion", {**con_sac, "sac": "186591.7"}) != []
+
+
 def test_ejemplo_de_caso_guarda_el_dorado_tal_cual():
     guardado = ejemplo("caso.json")["resultados"]["haber_inicial"]
 
