@@ -1,0 +1,7 @@
+{
+  "summary": "Titular con otros integrantes",
+  "value": {
+    "codigo": "CONFLICTO",
+    "mensaje": "El estudio tiene otros integrantes. Quitalos antes de dar de baja la cuenta del titular."
+  }
+}

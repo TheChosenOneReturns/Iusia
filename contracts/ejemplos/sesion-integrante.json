@@ -1,0 +1,22 @@
+{
+  "summary": "Cuenta existente que aceptó la invitación",
+  "value": {
+    "usuario": {
+      "id": "usr_6r2y8u4a",
+      "nombre": "Sofía Ficticia",
+      "correo": "sofia@ejemplo.test"
+    },
+    "estudio": {
+      "id": "est_2b6h8n4r",
+      "nombre": "Estudio Ficticio",
+      "integrantes": 3
+    },
+    "rol": "integrante",
+    "suscripcion": {
+      "estado": "prueba",
+      "vence": "2027-01-02"
+    },
+    "vence": "2026-12-03T23:40:00-03:00",
+    "csrf": "csrf-ficticio-8LwQ2nR5yP"
+  }
+}

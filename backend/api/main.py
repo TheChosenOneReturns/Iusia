@@ -11,6 +11,7 @@ from api.cuentas import cuentas
 from api.errores import registrar_manejadores
 from api.esquemas import Salud
 from api.estudio import estudio
+from api.pendientes import pendientes
 from api.rutas import rutas
 from api.sesion import Servicios
 from motor.actualizacion import FuenteOficial
@@ -76,6 +77,7 @@ def crear_app(
     app.include_router(cuentas)
     app.include_router(estudio)
     app.include_router(casos)
+    app.include_router(pendientes)
 
     @app.middleware("http")
     async def limitar_cuerpo(request: Request, siguiente):

@@ -1143,6 +1143,23 @@ def test_ejemplo_de_invitacion_recibida_cumple_el_contrato():
     assert recibida["correo"] == ejemplo("invitacion.json")["correo"]
 
 
+@pytest.mark.parametrize(
+    ("nombre", "esquema"),
+    [
+        ("usuario.json", "Usuario"),
+        ("cuenta.modificacion.json", "CuentaModificacion"),
+        ("cambio-contrasena.solicitud.json", "CambioContrasenaSolicitud"),
+        ("baja.solicitud.json", "ContrasenaSolicitud"),
+        ("sesion-integrante.json", "Sesion"),
+        ("error-contrasena-incorrecta.json", "Error"),
+        ("error-conflicto-baja.json", "Error"),
+        ("error-conflicto-union.json", "Error"),
+    ],
+)
+def test_ejemplos_de_la_cuenta_cumplen_el_contrato(nombre, esquema):
+    assert errores_contra(esquema, ejemplo(nombre)) == []
+
+
 def test_ejemplo_de_caso_guarda_el_dorado_tal_cual():
     guardado = ejemplo("caso.json")["resultados"]["haber_inicial"]
 
