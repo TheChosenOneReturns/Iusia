@@ -1,21 +1,21 @@
 import { LogOut, ShieldAlert, UserRound, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Navigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { ThemeSwitcher } from '../../components/ui/ThemeSwitcher'
 import { useSession } from '../../lib/casos/session'
 import type { Rol, Usuario } from '../../lib/casos/types'
 import { formatIsoDate } from '../../lib/format'
 import { showToast } from '../../lib/toast'
+import { salirConTransicion } from '../../lib/viewTransition'
 
 const suscripcionLabels = { prueba: 'Período de prueba', activa: 'Activa', vencida: 'Vencida', cancelada: 'Cancelada' } as const
 
 /** Cuenta (DESIGN.md §11.3): perfil, estudio, suscripción, preferencias y sesión. Sin precios ni planes. */
 export function CuentaPage() {
   const session = useSession()
+  const navigate = useNavigate()
   const [integrantes, setIntegrantes] = useState<(Usuario & { rol: Rol })[]>()
-  // Al salir no se redirige a ingresar: se vuelve al inicio.
-  const [leaving, setLeaving] = useState(false)
   const { estado, sesion, conSesion } = session
 
   useEffect(() => {
@@ -23,9 +23,8 @@ export function CuentaPage() {
     conSesion((repo) => repo.casos.integrantes()).then(setIntegrantes).catch(() => setIntegrantes([]))
   }, [estado, conSesion])
 
-  if (estado === 'cargando') return null
-  if (leaving) return <Navigate to="/inicio" replace />
-  if (estado === 'sin-sesion' || !sesion) return <Navigate to="/ingresar?volver=%2Fcuenta" replace />
+  // La plataforma exige cuenta: sin sesión, RequireSession ya llevó al acceso.
+  if (!sesion) return null
 
   return (
     <div className="grid min-w-0 gap-6">
@@ -81,7 +80,10 @@ export function CuentaPage() {
         <section aria-labelledby="cuenta-sesion" className="surface grid content-start gap-3 p-4 sm:p-6">
           <h2 id="cuenta-sesion" className="surface-heading m-0">Sesión</h2>
           <button type="button" className="inicio-secundario justify-self-start"
-            onClick={() => { setLeaving(true); void session.salir().then(() => showToast('Saliste de tu cuenta.', 'info')) }}>
+            onClick={() => salirConTransicion(
+              () => session.salir().then(() => { showToast('Saliste de tu cuenta.', 'info') }),
+              () => void navigate('/ingresar', { replace: true }),
+            )}>
             <LogOut aria-hidden="true" size={16} /> Salir
           </button>
           {session.vencer && (

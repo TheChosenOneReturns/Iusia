@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 // DESIGN.md §3.6: del haber inicial a la liquidación sin volver a tipear un monto (Prism devuelve los ejemplos fijos).
 test('recorre el caso de ejemplo hasta la liquidación sin tipear montos', async ({ page }) => {

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './fixtures'
 import requestFixture from '../../../contracts/ejemplos/haber-inicial.solicitud.json' with { type: 'json' }
 import resultFixture from '../../../contracts/ejemplos/haber-inicial.resultado.json' with { type: 'json' }
 

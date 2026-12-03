@@ -66,8 +66,8 @@ function ReauthDialog({ correo, onSubmit, onCancel }: {
 }
 
 /**
- * Sesión, estudio y caso abierto (DESIGN.md §3.4 y §3.7). El repositorio se carga recién al montar; sin sesión,
- * la app funciona igual que en la v3, con el caso en memoria.
+ * Sesión, estudio y caso abierto (DESIGN.md §3.4 y §3.7). El repositorio se carga recién al montar. La plataforma
+ * exige cuenta: sin sesión, `RequireSession` lleva al acceso.
  */
 export function SessionProvider({ children, repositorio }: { children: ReactNode; repositorio?: Repositorio }) {
   const [repo, setRepo] = useState<Repositorio | null>(repositorio ?? null)
@@ -75,6 +75,7 @@ export function SessionProvider({ children, repositorio }: { children: ReactNode
   const [sesion, setSesion] = useState<Sesion | null>(null)
   const [casoAbierto, setCasoAbierto] = useState<CasoAbierto | null>(null)
   const [privado, setPrivado] = useState(false)
+  const [salio, setSalio] = useState(false)
   const [pendiente, setPendiente] = useState<Pendiente | null>(null)
   const repoPromise = useRef<Promise<Repositorio> | null>(null)
 
@@ -105,6 +106,7 @@ export function SessionProvider({ children, repositorio }: { children: ReactNode
     const created = await obtenerRepo()
     const nueva = await created.sesion.ingresar(correo, contrasena)
     setSesion(nueva)
+    setSalio(false)
     setEstado('activa')
   }, [obtenerRepo])
 
@@ -113,6 +115,7 @@ export function SessionProvider({ children, repositorio }: { children: ReactNode
     await created.sesion.salir()
     setSesion(null)
     setCasoAbierto(null)
+    setSalio(true)
     setEstado('sin-sesion')
   }, [obtenerRepo])
 
@@ -128,9 +131,9 @@ export function SessionProvider({ children, repositorio }: { children: ReactNode
   }, [obtenerRepo])
 
   const value = useMemo<SessionValue>(() => ({
-    estado, sesion, ingresar, salir, conSesion, casoAbierto, setCasoAbierto, privado, setPrivado,
+    estado, sesion, salio, ingresar, salir, conSesion, casoAbierto, setCasoAbierto, privado, setPrivado,
     vencer: casosModo === 'mock' || repositorio ? () => repo?.sesion.vencer?.() : undefined,
-  }), [estado, sesion, ingresar, salir, conSesion, casoAbierto, privado, repo, repositorio])
+  }), [estado, sesion, salio, ingresar, salir, conSesion, casoAbierto, privado, repo, repositorio])
 
   return (
     <SessionContext value={value}>

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './fixtures'
 import pension from '../../../contracts/ejemplos/pension.solicitud.json' with { type: 'json' }
 import pensionResult from '../../../contracts/ejemplos/pension.resultado.json' with { type: 'json' }
 import activity from '../../../contracts/ejemplos/pension-en-actividad.solicitud.json' with { type: 'json' }

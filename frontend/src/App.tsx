@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AppShell } from './components/layout/AppShell'
+import { RequireSession } from './components/layout/RequireSession'
+import { Toaster } from './components/ui/Toaster'
 import { InicioPage } from './features/inicio/InicioPage'
 import type { InitialCalculation } from './features/haber-inicial/initialCalculation'
 import { CaseStore, CaseStoreContext, useCaseField } from './lib/caso/caseStore'
@@ -51,6 +53,8 @@ export function AppRoutes({ repositorio }: { repositorio?: Repositorio } = {}) {
     <CaseStoreContext value={store}>
       <SessionProvider repositorio={repositorio}>
         <CaseRoutes store={store} />
+        {/* Fuera del marco: el aviso de «Saliste de tu cuenta» se ve ya en el acceso. */}
+        <Toaster />
       </SessionProvider>
     </CaseStoreContext>
   )
@@ -81,22 +85,25 @@ function CaseRoutes({ store }: { store: CaseStore }) {
       <Route path="/ingresar" element={bare(<IngresarPage />)} />
       <Route path="/crear-cuenta" element={bare(<CrearCuentaPage />)} />
       <Route path="/recuperar" element={bare(<RecuperarPage />)} />
-      <Route element={<AppShell activeCalculation={haberInicial} />}>
-        <Route index element={<Navigate to="/inicio" replace />} />
-        <Route path="/inicio" element={<InicioPage calculation={haberInicial} onCalculated={onCalculated} />} />
-        <Route path="/calculo-rapido" element={<QuickCalculationPage onCalculated={onCalculated} />} />
-        <Route path="/caso" element={<CasoPage onCalculated={onCalculated} />} />
-        <Route path="/haber-inicial" element={<HaberInicialPage calculation={haberInicial} onCalculated={onCalculated} />} />
-        <Route path="/retiro-invalidez" element={<RetiroPage />} />
-        <Route path="/pension" element={<PensionPage />} />
-        <Route path="/movilidad" element={<MovilidadPage />} />
-        <Route path="/liquidacion" element={<LiquidacionPage />} />
-        <Route path="/casos" element={<CasosPage />} />
-        <Route path="/casos/:id" element={<CasoPortadaPage />} />
-        <Route path="/cuenta" element={<CuentaPage />} />
-        <Route path="/entrega" element={<EntregaPage />} />
-        {ElencoGaleria && <Route path="/dev/elenco" element={<ElencoGaleria />} />}
-        <Route path="*" element={<Navigate to="/inicio" replace />} />
+      {/* Todo lo demás exige cuenta. La landing pública vendrá aparte; por ahora la raíz lleva al acceso. */}
+      <Route element={<RequireSession />}>
+        <Route element={<AppShell activeCalculation={haberInicial} />}>
+          <Route index element={<Navigate to="/inicio" replace />} />
+          <Route path="/inicio" element={<InicioPage calculation={haberInicial} onCalculated={onCalculated} />} />
+          <Route path="/calculo-rapido" element={<QuickCalculationPage onCalculated={onCalculated} />} />
+          <Route path="/caso" element={<CasoPage onCalculated={onCalculated} />} />
+          <Route path="/haber-inicial" element={<HaberInicialPage calculation={haberInicial} onCalculated={onCalculated} />} />
+          <Route path="/retiro-invalidez" element={<RetiroPage />} />
+          <Route path="/pension" element={<PensionPage />} />
+          <Route path="/movilidad" element={<MovilidadPage />} />
+          <Route path="/liquidacion" element={<LiquidacionPage />} />
+          <Route path="/casos" element={<CasosPage />} />
+          <Route path="/casos/:id" element={<CasoPortadaPage />} />
+          <Route path="/cuenta" element={<CuentaPage />} />
+          <Route path="/entrega" element={<EntregaPage />} />
+          {ElencoGaleria && <Route path="/dev/elenco" element={<ElencoGaleria />} />}
+          <Route path="*" element={<Navigate to="/inicio" replace />} />
+        </Route>
       </Route>
     </Routes>
   )

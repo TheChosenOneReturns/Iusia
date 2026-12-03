@@ -17,7 +17,6 @@ import { formatPeriodo } from '../../lib/format'
 import { criteria } from '../../features/caso/caseLabels'
 import type { InitialCalculation } from '../../features/haber-inicial/initialCalculation'
 import { ThemeSwitcher } from '../ui/ThemeSwitcher'
-import { Toaster } from '../ui/Toaster'
 import { CommandPalette } from './CommandPalette'
 import { allNavItems, navGroups } from './navigation'
 import { ShellLink, ShellNavLink } from './ShellLink'
@@ -169,6 +168,12 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const railNav = useRailSlider(pathname, railCollapsed)
+  // Las navegaciones sin View Transition (atrás y adelante del navegador, enlaces dentro de una pantalla) igual
+  // cambian de hoja: la pantalla nueva entra con una animación propia. La primera carga no se anima.
+  const [pantalla, setPantalla] = useState({ path: pathname, entra: false })
+  if (pantalla.path !== pathname) {
+    setPantalla({ path: pathname, entra: !('navDirection' in document.documentElement.dataset) })
+  }
   const bottomIndex = bottomItems.findIndex((to) => to === pathname)
 
   useEffect(() => {
@@ -317,7 +322,9 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
 
         <main className="app-frame app-content">
           <Suspense fallback={<CalculatingState label="Cargando la pantalla…" />}>
-            <Outlet />
+            <div key={pathname} className="pantalla" data-entra={pantalla.entra || undefined}>
+              <Outlet />
+            </div>
           </Suspense>
         </main>
       </div>
@@ -349,7 +356,6 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
 
       {drawerOpen && <NavDrawer onClose={() => setDrawerOpen(false)} />}
       {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
-      <Toaster />
     </div>
   )
 }

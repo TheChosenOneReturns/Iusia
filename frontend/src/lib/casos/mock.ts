@@ -3,11 +3,44 @@ import { CasosError, snapshotVersions, type Caso, type Repositorio, type Rol, ty
 
 /**
  * Repositorio en memoria (DESIGN.md §3.7): cuentas y casos ficticios, con una latencia simulada para ver los
- * estados de carga. Nada va a `localStorage` ni a `sessionStorage`. Las credenciales de prueba son las de
- * `MOCK_CUENTA`, también en el e2e del recorrido con cuenta.
+ * estados de carga. Los casos viven solo en memoria. Las credenciales de prueba son las de `MOCK_CUENTA`,
+ * también en el e2e del recorrido con cuenta.
  */
 
 export const MOCK_CUENTA = { correo: 'laura@ejemplo.test', contrasena: 'iusia-demo-2026' }
+/** Id de la cuenta de prueba: los tests arrancan con la sesión recordada de esta cuenta. */
+export const ID_CUENTA_DEMO = 'usr-01'
+
+/**
+ * La sesión se recuerda en esta pestaña, como lo hará la cookie del servidor: solo el id de la cuenta ficticia,
+ * nunca datos de casos. Se borra al salir o al cerrar la pestaña. Sin esto, cada recarga pediría ingresar de
+ * nuevo, ahora que la plataforma exige cuenta.
+ */
+export const CLAVE_SESION_DEMO = 'iusia-sesion-demo'
+
+const recordada = {
+  leer(): string | null {
+    try {
+      return window.sessionStorage.getItem(CLAVE_SESION_DEMO)
+    } catch {
+      return null
+    }
+  },
+  guardar(id: string) {
+    try {
+      window.sessionStorage.setItem(CLAVE_SESION_DEMO, id)
+    } catch {
+      // Sin almacenamiento: la sesión dura hasta recargar.
+    }
+  },
+  borrar() {
+    try {
+      window.sessionStorage.removeItem(CLAVE_SESION_DEMO)
+    } catch {
+      // Nada que borrar.
+    }
+  },
+}
 
 type Cuenta = Usuario & { contrasena: string; rol: Rol }
 
@@ -68,10 +101,10 @@ function seed(responsable: Usuario): Caso[] {
 }
 
 export function createMockRepositorio({ latencia = [150, 400] as [number, number] } = {}): Repositorio {
-  const titular: Cuenta = { id: 'usr-01', nombre: 'Laura Ficticia', ...MOCK_CUENTA, rol: 'titular' }
+  const titular: Cuenta = { id: ID_CUENTA_DEMO, nombre: 'Laura Ficticia', ...MOCK_CUENTA, rol: 'titular' }
   const cuentas: Cuenta[] = [titular, { id: 'usr-02', nombre: 'Tomás Ficticio', correo: 'tomas@ejemplo.test', contrasena: 'x', rol: 'integrante' }]
   let casos = seed(titular)
-  let actual: Cuenta | null = null
+  let actual: Cuenta | null = cuentas.find((cuenta) => cuenta.id === recordada.leer()) ?? null
   let vencida = false
   let siguiente = 1
 
@@ -107,16 +140,18 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         if (!cuenta) throw new CasosError('CREDENCIALES_INVALIDAS', 'El correo o la contraseña no coinciden.')
         actual = cuenta
         vencida = false
+        recordada.guardar(cuenta.id)
         return aSesion(cuenta)
       },
+      // Sin latencia simulada: la plataforma espera esta respuesta antes de mostrarse.
       async actual() {
-        await espera()
         return actual && !vencida ? aSesion(actual) : null
       },
       async salir() {
         await espera()
         actual = null
         vencida = false
+        recordada.borrar()
       },
       async crearCuenta({ nombre, correo, contrasena }) {
         await espera()

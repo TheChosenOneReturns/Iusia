@@ -15,15 +15,18 @@ vi.mock('../../src/api/client', async (importOriginal) => ({
   getLatestPublishedAmounts: vi.fn(async () => publishedAmounts.value),
 }))
 
-function renderRoutes(path: string) {
+async function renderRoutes(path: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(
+  const utils = render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
         <AppRoutes />
       </MemoryRouter>
     </QueryClientProvider>,
   )
+  // La plataforma consulta la sesión antes de mostrarse (RequireSession).
+  await screen.findByRole('navigation', { name: 'Principal' })
+  return utils
 }
 
 // Las pantallas se cargan de forma diferida: se precargan antes de las pruebas,
@@ -35,7 +38,7 @@ beforeAll(async () => {
 describe('Navegación y motion (DESIGN.md §7.2 y §9)', () => {
   it('abre la paleta con Ctrl+K, filtra sin acentos y navega con Enter', async () => {
     const user = userEvent.setup()
-    renderRoutes('/caso')
+    await renderRoutes('/caso')
 
     await user.keyboard('{Control>}k{/Control}')
     const palette = screen.getByRole('dialog', { name: 'Buscar pantallas y acciones' })
@@ -54,7 +57,7 @@ describe('Navegación y motion (DESIGN.md §7.2 y §9)', () => {
 
   it('el botón «Más» abre el menú completo y se cierra al navegar', async () => {
     const user = userEvent.setup()
-    renderRoutes('/caso')
+    await renderRoutes('/caso')
 
     const quick = screen.getByRole('navigation', { name: 'Accesos rápidos' })
     expect(within(quick).getByRole('link', { name: 'Caso' })).toHaveAttribute('aria-current', 'page')

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 test('carga la interfaz inicial y permite navegar a Haber inicial', async ({ page }) => {
   await page.goto('/')

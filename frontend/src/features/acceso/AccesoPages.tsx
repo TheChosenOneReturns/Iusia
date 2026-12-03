@@ -48,7 +48,8 @@ function AccessLayout({ title, intro, children }: { title: string; intro: ReactN
       </aside>
       <main className="acceso-papel">
         <div className="acceso-formulario">
-          <Link to="/inicio" className="acceso-nombre">Iusia</Link>
+          {/* Sin landing todavía: la marca no lleva a ningún lado. */}
+          <p className="acceso-nombre m-0">Iusia</p>
           <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">{title}</h1>
           <p className="m-0 text-slate-700">{intro}</p>
           {children}
@@ -105,6 +106,8 @@ export function IngresarPage() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
+  // Mientras entra, el formulario queda tal cual: la transición captura esta pantalla, no la de «Ya ingresaste».
+  const [entrando, setEntrando] = useState(false)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -116,10 +119,13 @@ export function IngresarPage() {
     setProblem('')
     if (Object.keys(next).length > 0) return
     setBusy(true)
+    setEntrando(true)
     try {
       await session.ingresar(correo, contrasena)
-      navigateWithTransition((to) => void navigate(to), '/ingresar', volver)
+      // El panel de tinta se vuelve el riel y la balanza viaja al logo (DESIGN.md §9.3).
+      navigateWithTransition((to) => void navigate(to), '/ingresar', volver, undefined, { tipo: 'acceso' })
     } catch (error) {
+      setEntrando(false)
       // Error genérico: nunca se dice si la cuenta existe (DESIGN.md §11.3).
       setProblem(error instanceof Error && error.message ? error.message : 'El correo o la contraseña no coinciden.')
     } finally {
@@ -127,7 +133,7 @@ export function IngresarPage() {
     }
   }
 
-  if (session.estado === 'activa' && session.sesion) {
+  if (session.estado === 'activa' && session.sesion && !entrando) {
     return (
       <AccessLayout title="Ya ingresaste" intro={<>Estás con la cuenta de {session.sesion.usuario.nombre}.</>}>
         <Link to={volver} className="inicio-primario">Seguir</Link>
@@ -136,7 +142,7 @@ export function IngresarPage() {
   }
 
   return (
-    <AccessLayout title="Ingresar" intro="Entrá para guardar casos y retomarlos otro día. Sin cuenta, Iusia calcula igual.">
+    <AccessLayout title="Ingresar" intro="Iusia se usa con una cuenta: ingresá para calcular, guardar y entregar los casos de tu estudio.">
       <form method="post" noValidate onSubmit={(event) => void submit(event)} className="grid gap-4" aria-label="Ingresar">
         {Object.keys(errors).length > 0 && <ErrorSummary errors={errors} title="Revisá estos campos" />}
         <Field id="correo" label="Correo" type="email" autoComplete="email" inputMode="email" value={correo}
@@ -153,7 +159,6 @@ export function IngresarPage() {
           <Link to="/recuperar" className="font-semibold text-teal-900 underline">¿Olvidaste tu contraseña?</Link>
           <Link to="/crear-cuenta" className="font-semibold text-teal-900 underline">Crear una cuenta</Link>
         </div>
-        <Link to="/inicio" className="text-sm text-slate-700 underline">Seguir sin cuenta</Link>
       </form>
     </AccessLayout>
   )
@@ -207,7 +212,7 @@ export function CrearCuentaPage() {
   }
 
   return (
-    <AccessLayout title="Crear una cuenta" intro="Una cuenta guarda tus casos y los de tu estudio.">
+    <AccessLayout title="Crear una cuenta" intro="Con tu cuenta usás Iusia y guardás tus casos y los de tu estudio.">
       <form method="post" noValidate onSubmit={(event) => void submit(event)} className="grid gap-4" aria-label="Crear una cuenta">
         {Object.keys(errors).length > 0 && <ErrorSummary errors={errors} title="Revisá estos campos" />}
         <Field id="nombre" label="Nombre y apellido" autoComplete="name" value={datos.nombre} onChange={(nombre) => edit({ nombre })} error={errors.nombre} />

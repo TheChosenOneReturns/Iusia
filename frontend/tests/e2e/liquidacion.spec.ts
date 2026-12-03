@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import fixture from '../../../contracts/ejemplos/liquidacion.solicitud.json' with { type: 'json' }
 import resultFixture from '../../../contracts/ejemplos/liquidacion.resultado.json' with { type: 'json' }
 

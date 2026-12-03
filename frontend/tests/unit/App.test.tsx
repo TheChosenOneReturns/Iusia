@@ -12,15 +12,18 @@ vi.mock('../../src/api/client', async (importOriginal) => ({
   getLatestPublishedAmounts: vi.fn(async () => publishedAmounts.value),
 }))
 
-function renderRoutes(path: string) {
+async function renderRoutes(path: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(
+  const utils = render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
         <AppRoutes />
       </MemoryRouter>
     </QueryClientProvider>,
   )
+  // La plataforma consulta la sesión antes de mostrarse (RequireSession).
+  await screen.findByRole('navigation', { name: 'Principal' })
+  return utils
 }
 
 // Las pantallas se cargan de forma diferida: se precargan antes de las pruebas,
@@ -31,7 +34,7 @@ beforeAll(async () => {
 
 describe('AppShell y navegación principal', () => {
   it('renderiza landmarks accesibles, skip-link y redirige a /inicio con aria-current="page"', async () => {
-    renderRoutes('/')
+    await renderRoutes('/')
 
     expect(
       screen.getByRole('link', { name: /saltar al contenido principal/i }),
@@ -55,7 +58,7 @@ describe('AppShell y navegación principal', () => {
   it('navega a Haber inicial y ofrece cargar el caso si todavía no hay un resultado', async () => {
     const user = userEvent.setup()
 
-    renderRoutes('/caso')
+    await renderRoutes('/caso')
 
     await user.click(screen.getByRole('link', { name: 'Haber inicial' }))
 

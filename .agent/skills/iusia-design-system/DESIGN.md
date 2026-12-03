@@ -153,7 +153,8 @@ flowchart LR
     C -.->|sesión vencida| J[Diálogo: volver a ingresar, sin perder el borrador]
 ```
 
-- Las rutas de la aplicación quedan protegidas. Una ruta pedida sin sesión vuelve a ella después de ingresar (`?volver=/liquidacion`).
+- **Iusia exige cuenta (v4.7, decisión del humano):** ninguna pantalla de la plataforma se ve sin sesión, ni siquiera el cálculo rápido. `RequireSession` envuelve el marco entero: mientras consulta la sesión no muestra nada de la plataforma; sin sesión, lleva a `/ingresar?volver=…` y, al ingresar, vuelve a la pantalla pedida. Si la persona salió, el acceso se muestra sin `?volver=`. La raíz `/` lleva al acceso: **la landing pública vendrá aparte**, con sus propias reglas, y por ahora no existe.
+- **El guardián es del frontend:** protege la interfaz, no los datos. Los endpoints de cálculo hoy no piden sesión; protegerlos es parte del contrato de sesión (#129).
 - **Sesión vencida con un formulario abierto:** un `<dialog>` para reingresar encima de la pantalla. El borrador queda intacto y, al reingresar, se reintenta la acción que falló.
 - **Seguridad (para el contrato):** cookie `HttpOnly`, `Secure` y `SameSite=Lax`, con protección CSRF. Ningún token en `localStorage`. Lugar reservado para passkeys. El proveedor de identidad lo deciden el humano y el backend.
 - **Iusia es un producto con suscripción** (PRODUCT.md). El estado de la suscripción vive en `/cuenta`. Los precios y planes no están definidos: ninguna pantalla los inventa.
@@ -177,7 +178,6 @@ Una franja compacta debajo de la topbar en escritorio, y un chip desplegable en 
 - **No es un stepper obligatorio:** se puede ir a Movilidad sin haber inicial. La etapa queda pendiente y Movilidad pide el haber a mano, como hoy.
 - Al pasar de un cálculo al siguiente, el trazo que une las etapas se dibuja (momento C, §9.7).
 - Es un `nav` con `aria-label="Etapas del caso"`. En `xs`, el chip dice `Haber inicial · 2 de 6` y despliega la lista debajo (botón con `aria-expanded`). Va entre la topbar y el contenido, fuera de la View Transition de la hoja.
-- Sin sesión, el hilo refleja el caso en memoria.
 
 ### 3.6 Siguiente paso, en todas partes
 
@@ -195,7 +195,7 @@ Generaliza «Proyectar con movilidad» (`.verdict-next` + `.handoff-note`):
 
 ### 3.7 Casos guardados y estudios
 
-- **Hasta que el backend los tenga, se construyen contra un mock** en el cliente (`src/lib/casos/`), con una interfaz y dos implementaciones: `mock` (en memoria, con casos ficticios y latencia simulada de 150 a 400 ms) y `api` (vacía, lista para el contrato). Se elige con `IUSIA_CASOS=mock|api`. **Nada del mock va a `localStorage`.** Solo el id del caso abierto puede ir a `sessionStorage`.
+- **Hasta que el backend los tenga, se construyen contra un mock** en el cliente (`src/lib/casos/`), con una interfaz y dos implementaciones: `mock` (en memoria, con casos ficticios y latencia simulada de 150 a 400 ms) y `api` (vacía, lista para el contrato). Se elige con `IUSIA_CASOS=mock|api`. **Nada del mock va a `localStorage`.** En `sessionStorage` solo va el id de la cuenta ficticia con sesión (`iusia-sesion-demo`), como lo hará la cookie del servidor: una recarga no pide ingresar de nuevo y cerrar la pestaña o salir la borra. Nunca datos de casos.
 - El contrato se propone en `docs/propuesta-contrato-casos-v1.md` y se pide a la sesión de backend con la plantilla «Pedido». El frontend no edita `contracts/`.
 - **Estudios con varios usuarios** (PRODUCT.md): un caso pertenece a un estudio y tiene un responsable. La lista de casos filtra por responsable, y la portada del caso dice quién lo tiene. Compartir, asignar e invitar se diseñan en la propuesta de contrato, pero sus pantallas esperan el backend.
 - **Desactualizado:** cada resultado guardado conserva su `version_datos`. Si `/v1/salud` informa una versión más nueva, la etapa del hilo y la fila del caso muestran `Desactualizado` con la acción `Recalcular`. **Nunca se recalcula solo.** Al recalcular, la marca de recálculo (§9.3) muestra qué cambió.
@@ -203,7 +203,7 @@ Generaliza «Proyectar con movilidad» (`.verdict-next` + `.handoff-note`):
 - **Cómo está hecho (V4.3):**
   - `src/lib/casos/` tiene los tipos, el mock en su propio chunk, la variante `api` y `SessionProvider`, que es la sesión con el reingreso y el modo privado.
   - El caso en memoria se guarda con `CaseStore.snapshot()` y se abre con `restore()`. El haber inicial vive en el store (`haber.calculo`).
-  - Guardar vive en la barra del hilo (`SaveCase`); sin sesión, invita a ingresar volviendo a la misma pantalla.
+  - Guardar vive en la barra del hilo (`SaveCase`). Con la sesión vencida, el diálogo de reingreso reintenta el guardado.
   - Con el mock, el estado del caso sale de comparar textos de `version_datos` (`caseState`). Con la API lo informará el servidor.
 
 ### 3.8 Cálculo rápido y primer uso
@@ -467,6 +467,11 @@ Con movimiento reducido: todo aparece con un fundido de 160 ms.
 **Navegación y continuidad:**
 
 - **Entre pantallas («el expediente cambia de hoja»):** View Transitions API, iniciada por la propia app (`navigateWithTransition`), porque React Router 7 ignora `viewTransition` con `BrowserRouter`. La hoja vieja se aleja 2,5 rem desenfocándose (260 ms) y la nueva entra 3 rem desde el lado hacia el que se avanza en el menú, con desenfoque y recorte (560 ms). El deslizador del ítem activo viaja de una opción a la otra en el rail y en la barra inferior. Con movimiento reducido, solo fundido. Sin soporte del navegador, el cambio es instantáneo. **No** se le da `view-transition-name` al título: en Chromium frenaba la transición entera.
+- **Navegaciones sin View Transition** (atrás y adelante del navegador, enlaces dentro de una pantalla, navegadores sin la API): la pantalla nueva entra igual, con un fundido y 0,75 rem de subida (420 ms). El marco lo decide en el render (`.pantalla[data-entra]`): si hay una View Transition en curso (`data-nav-direction`), no anima, para no duplicar. La primera carga no se anima.
+- **Acceso ⇄ plataforma (v4.7):** al ingresar, el panel de tinta del acceso se encoge hasta volverse el riel (720 ms, `--ease-in-out`): el contenido del panel se va en 260 ms, el del riel aparece desde los 340 ms y la hoja de la pantalla entra con 260 ms de demora. La balanza viaja al logo del riel o, sin riel, al de la barra superior. Al salir, el recorrido inverso. Los nombres `tinta` y `marca` solo existen durante esta transición (`[data-transicion="acceso"]`).
+  - **La transición espera a la pantalla nueva:** React Router navega dentro de una transición de React y el marco suspende la primera vez. La actualización espera a que exista `.app-content` (o `.acceso` al salir), con temporizadores, porque `requestAnimationFrame` no avanza mientras corre la actualización.
+  - **El ancho no puede cambiar a mitad de camino:** si aparece la barra de desplazamiento, Chromium corta la transición. Mientras dura, la raíz fija la barra (`overflow-y: scroll`) y se fuerza el layout antes de capturar la pantalla vieja.
+  - Los avisos viven fuera del marco: «Saliste de tu cuenta» se ve ya en el acceso.
 - **Indicador del rail y del control segmentado:** una pastilla que se desliza entre opciones (220 ms, `--ease-in-out`).
 - **Pasos del wizard:** el paso nuevo entra desde el lado de la dirección (avanzar → derecha, volver → izquierda), 12 px y fundido. Los pasos completos cambian de color con transición.
 - **Hoja inferior, panel lateral y paleta:** entran deslizando (320 ms) con `@starting-style` y fondo atenuado en fundido. Salen en 220 ms con la curva de salida: el diálogo se marca `data-closing`, corre la transición y recién después se desmonta (`useDialogExit`). Con movimiento reducido cierran al instante. Arrastrar para cerrar queda para cuando se sume `motion`.
@@ -801,12 +806,12 @@ Interruptor en el menú de cuenta (y en la paleta de comandos) para **compartir 
 ### 11.3 Pantallas de acceso (V4.3, contra el mock)
 
 - **Composición:** en escritorio, dos mitades. A la izquierda, superficie de tinta con el guilloché en roseta animado lentamente, la marca y una frase sobre la trazabilidad. A la derecha, el formulario sobre papel. En móvil solo el formulario, con una banda de guilloché arriba.
-- **Formulario:** correo (`autocomplete="email"`, `inputmode="email"`) y contraseña (`autocomplete="current-password"`), con botón para mostrarla. `Ingresar` como primario y `¿Olvidaste tu contraseña?` como enlace.
+- **Formulario:** correo (`autocomplete="email"`, `inputmode="email"`) y contraseña (`autocomplete="current-password"`), con botón para mostrarla. `Ingresar` como primario y `¿Olvidaste tu contraseña?` y `Crear una cuenta` como enlaces. **No hay «Seguir sin cuenta»:** la plataforma exige cuenta (§3.4). El nombre «Iusia» arriba del formulario es texto: sin landing, no lleva a ningún lado.
   - Errores genéricos: *"El correo o la contraseña no coinciden."* Nunca se dice si la cuenta existe.
   - Bloqueo de envío mientras se procesa, con el botón en estado cargando.
 - **Crear cuenta:** nombre, correo y contraseña (`autocomplete="new-password"`) con indicador de requisitos en vivo, que no bloquea mientras se escribe. Aceptación de términos con casilla explícita.
 - **Preparado para passkeys:** el diseño deja lugar para `Ingresar con passkey` cuando el backend lo soporte.
-- **Al ingresar:** la marca se dibuja una vez (momento E, §9.7) y la transición lleva a la ruta pedida o a `/inicio`.
+- **Al ingresar:** la marca se dibuja una vez (momento E, §9.7) y la transición del acceso (§9.3) lleva a la ruta pedida o a `/inicio`. Mientras entra, el formulario queda como está: la transición nunca captura un «Ya ingresaste» intermedio.
 - **Suscripción:** `/cuenta` muestra el estado de la cuenta y del estudio. Precios y planes no están definidos: no se inventan.
 - **Estudio:** `/cuenta` lista a los integrantes del estudio. Las pantallas para invitar y asignar esperan el backend (§3.7).
 
@@ -909,9 +914,11 @@ Qué herramienta se usa en cada etapa del trabajo de diseño. Las herramientas n
 | **4.3 · Acceso y casos (mock)** | `src/lib/casos/`, acceso, `/cuenta`, `/casos`, `/casos/:id`, sesión vencida sin pérdida, Desactualizado, modo privado y momento E | Los e2e de la v3 siguen verdes sin sesión; un e2e ingresa, crea un caso, calcula, sale, vuelve y lo retoma; el mock no escribe en `localStorage` | 4.0 (contrato propuesto) |
 | **4.4 · Resultados y entrega** | Comparación de criterios, fila anclada al hilo, panel de entrega, PDF del expediente y momento G | El PDF completo se imprime en A4 sin cortes, con `thead` repetido y la trazabilidad legible | 4.1 |
 | **4.5 · Pulido y auditoría** | Impeccable `critique`, `audit`, `polish` y `detect`, Lighthouse, reflow, `forced-colors`, teclado, chunks y suites e2e completas | Se cumple §18 y el informe queda en el PR | 4.1 a 4.4 |
+| **4.7 · Acceso obligatorio** | `RequireSession`, sesión del mock recordada en la pestaña, transición acceso ⇄ plataforma, animación propia para las navegaciones sin View Transition | Ninguna pantalla se ve sin sesión; un e2e entra a una pantalla sin cuenta, ingresa y vuelve a ella; los e2e arrancan con la sesión del mock | 4.3 |
+| **Landing pública** | Presentación del producto, con sus propias reglas de indexación y su `llms.txt` | Pendiente: la pide el humano | 4.7 |
 | **Backend** | Autenticación, sesión, casos por estudio y suscripción | Lo implementa la sesión de backend según el contrato que acuerden | El «Pedido» de 4.0 |
 
-Cada etapa se entrega con capturas en `xs` y `lg`, en claro y oscuro, y con movimiento reducido. **Estado:** la v4 quedó completa con la V4.5 (auditoría en el PR correspondiente). Queda decidir `robots.txt` y `llms.txt`, que hoy responden la página de la SPA.
+Cada etapa se entrega con capturas en `xs` y `lg`, en claro y oscuro, y con movimiento reducido. **Estado:** la v4 quedó completa con la V4.5 (auditoría en el PR correspondiente). `robots.txt` no deja indexar la aplicación; `llms.txt` irá con la landing.
 
 **Vara de calidad:** Lighthouse 100 de accesibilidad en todas las pantallas, INP < 200 ms y CLS < 0,1 en el build de producción, y chunk principal ≤ 425 KB, sin regresión.
 

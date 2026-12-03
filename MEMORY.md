@@ -26,6 +26,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-02 · humano/frontend-v4-acceso · la plataforma exige cuenta (pedido por el humano)
+
+- **Decisión (humano):** para usar Iusia hace falta una cuenta. `RequireSession` envuelve el marco y, sin sesión, lleva a `/ingresar?volver=…`. Sale «Seguir sin cuenta». La raíz va al acceso: la landing pública vendrá aparte y por ahora no existe.
+- **Decisión:** el mock recuerda en `sessionStorage` solo el id de la cuenta ficticia (`iusia-sesion-demo`), como lo hará la cookie del servidor, para que recargar no pida ingresar. Los datos de casos siguen en memoria y nada va a `localStorage`.
+- **Decisión:** al ingresar, el panel de tinta se encoge hasta volverse el riel y la balanza viaja al logo; al salir, el recorrido inverso. Las navegaciones sin View Transition (atrás y adelante, enlaces internos) tienen su propia entrada (`.pantalla[data-entra]`).
+- **Hallazgos (Chromium):** la View Transition se corta si cambia el ancho a mitad de camino, por ejemplo cuando aparece la barra de desplazamiento. Por eso, mientras dura, se fija la barra.
+  - Al entrar, React Router navega dentro de una transición de React y el marco suspende: hay que esperar a que exista antes de capturar.
+  - Durante la actualización, `requestAnimationFrame` no avanza; se espera con temporizadores.
+- **Tests:** los unitarios y los e2e arrancan con la sesión del mock (`tests/setup.ts`, `tests/e2e/fixtures.ts`). Las pruebas del acceso la apagan (`test.use({ conSesion: false })`).
+- **Pendiente para la otra parte (backend, #129):** el guardián protege la interfaz, no los datos. Los endpoints de cálculo hoy no piden sesión; protegerlos va en el contrato de sesión.
+
 ### 2026-12-02 · humano/frontend-v4-elenco · elenco pulido, sin mascota (pedido por el humano)
 
 - **Decisión (humano):** sin la mascota carpeta (Folio). Quedan cuatro personas. Sus momentos pasan a Inés (primer uso), Ramiro (sin conexión) y Elsa (festejo del haber calculado).
