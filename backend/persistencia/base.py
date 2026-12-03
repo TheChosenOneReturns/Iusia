@@ -1,0 +1,154 @@
+"""Base SQLite: conexión por transacción y esquema versionado con `PRAGMA user_version`."""
+
+import sqlite3
+import threading
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+ZONA_ARGENTINA = timezone(timedelta(hours=-3), "ART")
+"""Argentina no tiene horario de verano desde 2009: un desplazamiento fijo alcanza."""
+
+
+def ahora() -> datetime:
+    return datetime.now(ZONA_ARGENTINA).replace(microsecond=0)
+
+
+def hoy(reloj: Callable[[], datetime] = ahora) -> date:
+    return reloj().astimezone(ZONA_ARGENTINA).date()
+
+
+def instante(valor: datetime) -> str:
+    """Instante del contrato: ISO 8601 con zona, en hora argentina y al segundo."""
+    return valor.astimezone(ZONA_ARGENTINA).replace(microsecond=0).isoformat()
+
+
+MIGRACIONES: tuple[str, ...] = (
+    """
+    CREATE TABLE estudios (
+        id TEXT PRIMARY KEY,
+        nombre TEXT NOT NULL,
+        suscripcion_estado TEXT NOT NULL
+            CHECK (suscripcion_estado IN ('prueba', 'activa', 'vencida', 'cancelada')),
+        suscripcion_vence TEXT NOT NULL,
+        creado TEXT NOT NULL
+    );
+    CREATE TABLE usuarios (
+        id TEXT PRIMARY KEY,
+        estudio_id TEXT NOT NULL REFERENCES estudios(id),
+        nombre TEXT NOT NULL,
+        correo TEXT NOT NULL UNIQUE,
+        hash_contrasena TEXT NOT NULL,
+        rol TEXT NOT NULL CHECK (rol IN ('titular', 'integrante')),
+        verificado INTEGER NOT NULL DEFAULT 0,
+        creado TEXT NOT NULL,
+        desde TEXT NOT NULL
+    );
+    CREATE INDEX usuarios_estudio ON usuarios(estudio_id);
+    CREATE TABLE sesiones (
+        hash_token TEXT PRIMARY KEY,
+        usuario_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+        csrf TEXT NOT NULL,
+        creada TEXT NOT NULL,
+        vence TEXT NOT NULL
+    );
+    CREATE INDEX sesiones_usuario ON sesiones(usuario_id);
+    CREATE TABLE enlaces (
+        hash_token TEXT PRIMARY KEY,
+        tipo TEXT NOT NULL CHECK (tipo IN ('verificacion', 'recuperacion')),
+        usuario_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+        vence TEXT NOT NULL,
+        usado INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX enlaces_usuario ON enlaces(usuario_id, tipo);
+    CREATE TABLE invitaciones (
+        id TEXT PRIMARY KEY,
+        estudio_id TEXT NOT NULL REFERENCES estudios(id) ON DELETE CASCADE,
+        correo TEXT NOT NULL,
+        hash_token TEXT NOT NULL UNIQUE,
+        creada TEXT NOT NULL,
+        vence TEXT NOT NULL,
+        estado TEXT NOT NULL CHECK (estado IN ('pendiente', 'usada', 'cancelada'))
+    );
+    CREATE INDEX invitaciones_estudio ON invitaciones(estudio_id, estado);
+    CREATE TABLE casos (
+        id TEXT PRIMARY KEY,
+        estudio_id TEXT NOT NULL REFERENCES estudios(id),
+        nombre TEXT NOT NULL,
+        nombre_busqueda TEXT NOT NULL,
+        tramite TEXT NOT NULL,
+        responsable_id TEXT NOT NULL REFERENCES usuarios(id),
+        archivado INTEGER NOT NULL DEFAULT 0,
+        version INTEGER NOT NULL,
+        creado TEXT NOT NULL,
+        modificado TEXT NOT NULL,
+        borrador BLOB
+    );
+    CREATE INDEX casos_lista ON casos(estudio_id, archivado, modificado DESC, id DESC);
+    CREATE TABLE resultados (
+        caso_id TEXT NOT NULL REFERENCES casos(id) ON DELETE CASCADE,
+        etapa TEXT NOT NULL,
+        contenido BLOB NOT NULL,
+        version_datos TEXT NOT NULL,
+        calculado TEXT NOT NULL,
+        guardado_por TEXT NOT NULL REFERENCES usuarios(id),
+        PRIMARY KEY (caso_id, etapa)
+    );
+    """,
+)
+"""Cada elemento lleva el esquema de una versión a la siguiente. Solo se agregan al final."""
+
+
+class Almacen:
+    """Abre la base la primera vez que se usa, así importar la app no crea archivos."""
+
+    def __init__(self, ruta: Path | str):
+        self.ruta = Path(ruta)
+        self._lista = False
+        self._candado = threading.Lock()
+
+    def _conectar(self) -> sqlite3.Connection:
+        conexion = sqlite3.connect(self.ruta, timeout=10, isolation_level=None)
+        conexion.row_factory = sqlite3.Row
+        conexion.execute("PRAGMA foreign_keys = ON")
+        return conexion
+
+    def _preparar(self) -> None:
+        with self._candado:
+            if self._lista:
+                return
+            self.ruta.parent.mkdir(parents=True, exist_ok=True)
+            conexion = self._conectar()
+            try:
+                conexion.execute("PRAGMA journal_mode = WAL")
+                version = conexion.execute("PRAGMA user_version").fetchone()[0]
+                for numero, migracion in enumerate(MIGRACIONES[version:], start=version + 1):
+                    # Sentencia por sentencia: executescript confirmaría a mitad de la migración.
+                    conexion.execute("BEGIN IMMEDIATE")
+                    for sentencia in _sentencias(migracion):
+                        conexion.execute(sentencia)
+                    conexion.execute(f"PRAGMA user_version = {numero}")
+                    conexion.execute("COMMIT")
+            finally:
+                conexion.close()
+            self._lista = True
+
+    @contextmanager
+    def transaccion(self) -> Iterator[sqlite3.Connection]:
+        """Transacción de escritura (`BEGIN IMMEDIATE`): confirma al salir o deshace si falla."""
+        self._preparar()
+        conexion = self._conectar()
+        try:
+            conexion.execute("BEGIN IMMEDIATE")
+            yield conexion
+            conexion.execute("COMMIT")
+        except BaseException:
+            conexion.execute("ROLLBACK")
+            raise
+        finally:
+            conexion.close()
+
+
+def _sentencias(script: str) -> list[str]:
+    return [s.strip() for s in script.split(";") if s.strip()]

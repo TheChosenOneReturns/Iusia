@@ -1,0 +1,319 @@
+"""Sesión, alta de cuenta, verificación del correo y recuperación de la contraseña (T-34, #139)."""
+
+import sqlite3
+from datetime import datetime, timedelta
+from functools import cache
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Request, Response
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from api import correo
+from api.errores import ErrorApi
+from api.sesion import (
+    COOKIE,
+    abrir_sesion,
+    autenticar,
+    borrar_cookie,
+    ip,
+    limitar,
+    servicios,
+    sesion_a_contrato,
+)
+from persistencia.secretos import (
+    hash_token,
+    hashear_contrasena,
+    nuevo_id,
+    nuevo_token,
+    verificar_contrasena,
+)
+
+PATRON_CORREO = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+Correo = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, to_lower=True, max_length=254, pattern=PATRON_CORREO),
+]
+Contrasena = Annotated[str, Field(min_length=10, max_length=128)]
+Token = Annotated[str, Field(min_length=20, max_length=200)]
+Nombre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+
+AVISO_CUENTA = (
+    "Si el correo es correcto, te enviamos un enlace para seguir. Revisá tu bandeja de entrada."
+)
+AVISO_CORREO = (
+    "Si hay una cuenta con ese correo, te enviamos un enlace. Revisá tu bandeja de entrada."
+)
+CREDENCIALES_INVALIDAS = "El correo o la contraseña no coinciden."
+CUENTA_SIN_VERIFICAR = (
+    "Todavía no verificaste tu correo. Buscá el enlace que te enviamos o pedí uno nuevo."
+)
+ENLACE_VENCIDO = "El enlace venció o ya se usó. Pedí uno nuevo."
+
+HORAS_VERIFICACION = 48
+HORAS_RECUPERACION = 1
+MINUTOS = 60
+HORA = 3600
+
+cuentas = APIRouter(prefix="/v1", tags=["cuentas"])
+
+
+class _Estricto(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class IngresoEntrada(_Estricto):
+    correo: Correo
+    contrasena: Annotated[str, Field(min_length=1, max_length=128)]
+
+
+class CuentaEntrada(_Estricto):
+    nombre: Nombre
+    correo: Correo
+    contrasena: Contrasena
+    acepta_terminos: Literal[True]
+    nombre_estudio: Nombre | None = None
+    invitacion: Token | None = None
+
+
+class CorreoEntrada(_Estricto):
+    correo: Correo
+
+
+class TokenEntrada(_Estricto):
+    token: Token
+
+
+class NuevaContrasenaEntrada(_Estricto):
+    token: Token
+    contrasena: Contrasena
+
+
+@cache
+def _hash_de_relleno(costo: int) -> str:
+    """Se verifica contra este hash cuando el correo no existe, para que tarde lo mismo."""
+    return hashear_contrasena("relleno-sin-cuenta", costo)
+
+
+def _aviso(mensaje: str) -> JSONResponse:
+    return JSONResponse({"mensaje": mensaje}, status_code=202)
+
+
+def _usuario_por_correo(con: sqlite3.Connection, correo_: str) -> sqlite3.Row | None:
+    return con.execute("SELECT * FROM usuarios WHERE correo = ?", (correo_,)).fetchone()
+
+
+def crear_estudio(
+    con: sqlite3.Connection, nombre: str, estado: str, vence: str, creado: datetime
+) -> str:
+    estudio_id = nuevo_id("est")
+    con.execute(
+        "INSERT INTO estudios (id, nombre, suscripcion_estado, suscripcion_vence, creado) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (estudio_id, nombre, estado, vence, creado.isoformat()),
+    )
+    return estudio_id
+
+
+def _crear_enlace(con: sqlite3.Connection, tipo: str, usuario_id: str, vence: datetime) -> str:
+    """Invalida los enlaces anteriores del mismo tipo: solo vale el último que se envió."""
+    con.execute(
+        "UPDATE enlaces SET usado = 1 WHERE usuario_id = ? AND tipo = ?", (usuario_id, tipo)
+    )
+    token = nuevo_token()
+    con.execute(
+        "INSERT INTO enlaces (hash_token, tipo, usuario_id, vence) VALUES (?, ?, ?, ?)",
+        (hash_token(token), tipo, usuario_id, vence.isoformat()),
+    )
+    return token
+
+
+def _usar_enlace(request: Request, con: sqlite3.Connection, tipo: str, token: str) -> sqlite3.Row:
+    fila = con.execute(
+        "SELECT * FROM enlaces WHERE hash_token = ? AND tipo = ? AND usado = 0 AND vence > ?",
+        (hash_token(token), tipo, servicios(request).ahora().isoformat()),
+    ).fetchone()
+    if fila is None:
+        raise ErrorApi(410, "ENLACE_VENCIDO", ENLACE_VENCIDO)
+    con.execute(
+        "UPDATE enlaces SET usado = 1 WHERE usuario_id = ? AND tipo = ?", (fila["usuario_id"], tipo)
+    )
+    return fila
+
+
+# --- Sesión -----------------------------------------------------------------------------------
+
+
+@cuentas.post("/sesion", operation_id="ingresar")
+def ingresar(request: Request, response: Response, datos: IngresoEntrada):
+    srv = servicios(request)
+    por_correo = (f"ingreso:{datos.correo}", 5, 15 * MINUTOS)
+    por_ip = (f"ingreso-ip:{ip(request)}", 30, 15 * MINUTOS)
+    limitar(request, por_correo, por_ip, registrar=False)
+    with srv.almacen.transaccion() as con:
+        usuario = _usuario_por_correo(con, datos.correo)
+        guardado = (
+            usuario["hash_contrasena"] if usuario else _hash_de_relleno(srv.config.costo_scrypt)
+        )
+        if not verificar_contrasena(datos.contrasena, guardado) or usuario is None:
+            srv.limitador.registrar(por_correo[0])
+            srv.limitador.registrar(por_ip[0])
+            raise ErrorApi(401, "CREDENCIALES_INVALIDAS", CREDENCIALES_INVALIDAS)
+        if not usuario["verificado"]:
+            raise ErrorApi(403, "CUENTA_SIN_VERIFICAR", CUENTA_SIN_VERIFICAR)
+        srv.limitador.olvidar(por_correo[0])
+        return abrir_sesion(request, response, con, usuario["id"])
+
+
+@cuentas.get("/sesion", operation_id="obtenerSesion")
+def obtener_sesion(request: Request):
+    with servicios(request).almacen.transaccion() as con:
+        return sesion_a_contrato(request, con, autenticar(request, con))
+
+
+@cuentas.delete("/sesion", operation_id="salir", status_code=204)
+def salir(request: Request):
+    token = request.cookies.get(COOKIE)
+    if token:
+        with servicios(request).almacen.transaccion() as con:
+            con.execute("DELETE FROM sesiones WHERE hash_token = ?", (hash_token(token),))
+    respuesta = Response(status_code=204)
+    borrar_cookie(respuesta)
+    return respuesta
+
+
+# --- Cuentas ----------------------------------------------------------------------------------
+
+
+@cuentas.post("/cuentas", operation_id="crearCuenta", status_code=202)
+def crear_cuenta(request: Request, datos: CuentaEntrada):
+    if datos.invitacion and datos.nombre_estudio:
+        raise ErrorApi(
+            422, "SOLICITUD_INVALIDA", "Con una invitación, la cuenta se suma a ese estudio."
+        )
+    limitar(
+        request,
+        (f"alta-ip:{ip(request)}", 10, HORA),
+        (f"alta:{datos.correo}", 3, HORA),
+    )
+    srv = servicios(request)
+    ahora = srv.ahora()
+    mensajes: list[correo.Mensaje] = []
+    with srv.almacen.transaccion() as con:
+        existente = _usuario_por_correo(con, datos.correo)
+        invitacion = None
+        if datos.invitacion:
+            invitacion = con.execute(
+                "SELECT * FROM invitaciones WHERE hash_token = ? AND estado = 'pendiente' "
+                "AND vence > ?",
+                (hash_token(datos.invitacion), ahora.isoformat()),
+            ).fetchone()
+            if invitacion is None or invitacion["correo"] != datos.correo:
+                raise ErrorApi(410, "ENLACE_VENCIDO", ENLACE_VENCIDO)
+        if existente is not None:
+            mensajes.append(
+                correo.cuenta_existente(
+                    datos.correo, existente["nombre"], f"{srv.config.url_frontend}/ingresar"
+                )
+            )
+        else:
+            usuario_id = nuevo_id("usr")
+            if invitacion is not None:
+                estudio_id, rol, verificado = invitacion["estudio_id"], "integrante", 1
+                con.execute(
+                    "UPDATE invitaciones SET estado = 'usada' WHERE id = ?", (invitacion["id"],)
+                )
+            else:
+                vence_prueba = (ahora + timedelta(days=srv.config.dias_prueba)).date()
+                estudio_id = crear_estudio(
+                    con,
+                    datos.nombre_estudio or f"Estudio de {datos.nombre}",
+                    "prueba",
+                    vence_prueba.isoformat(),
+                    ahora,
+                )
+                rol, verificado = "titular", 0
+            con.execute(
+                "INSERT INTO usuarios (id, estudio_id, nombre, correo, hash_contrasena, rol, "
+                "verificado, creado, desde) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    usuario_id,
+                    estudio_id,
+                    datos.nombre,
+                    datos.correo,
+                    hashear_contrasena(datos.contrasena, srv.config.costo_scrypt),
+                    rol,
+                    verificado,
+                    ahora.isoformat(),
+                    ahora.isoformat(),
+                ),
+            )
+            if not verificado:
+                token = _crear_enlace(
+                    con, "verificacion", usuario_id, ahora + timedelta(hours=HORAS_VERIFICACION)
+                )
+                mensajes.append(
+                    correo.verificacion(datos.correo, datos.nombre, srv.enlace("verificar", token))
+                )
+    for mensaje in mensajes:
+        srv.correo.enviar(mensaje)
+    return _aviso(AVISO_CUENTA)
+
+
+@cuentas.post("/cuentas/verificacion", operation_id="reenviarVerificacion", status_code=202)
+def reenviar_verificacion(request: Request, datos: CorreoEntrada):
+    limitar(request, (f"correo-ip:{ip(request)}", 10, HORA), (f"verif:{datos.correo}", 3, HORA))
+    srv = servicios(request)
+    mensaje = None
+    with srv.almacen.transaccion() as con:
+        usuario = _usuario_por_correo(con, datos.correo)
+        if usuario is not None and not usuario["verificado"]:
+            vence = srv.ahora() + timedelta(hours=HORAS_VERIFICACION)
+            token = _crear_enlace(con, "verificacion", usuario["id"], vence)
+            mensaje = correo.verificacion(
+                usuario["correo"], usuario["nombre"], srv.enlace("verificar", token)
+            )
+    if mensaje:
+        srv.correo.enviar(mensaje)
+    return _aviso(AVISO_CORREO)
+
+
+@cuentas.post("/cuentas/verificacion/confirmacion", operation_id="verificarCuenta")
+def verificar_cuenta(request: Request, response: Response, datos: TokenEntrada):
+    with servicios(request).almacen.transaccion() as con:
+        enlace = _usar_enlace(request, con, "verificacion", datos.token)
+        con.execute("UPDATE usuarios SET verificado = 1 WHERE id = ?", (enlace["usuario_id"],))
+        return abrir_sesion(request, response, con, enlace["usuario_id"])
+
+
+@cuentas.post("/cuentas/recuperacion", operation_id="pedirRecuperacion", status_code=202)
+def pedir_recuperacion(request: Request, datos: CorreoEntrada):
+    limitar(request, (f"correo-ip:{ip(request)}", 10, HORA), (f"recup:{datos.correo}", 3, HORA))
+    srv = servicios(request)
+    mensaje = None
+    with srv.almacen.transaccion() as con:
+        usuario = _usuario_por_correo(con, datos.correo)
+        if usuario is not None:
+            vence = srv.ahora() + timedelta(hours=HORAS_RECUPERACION)
+            token = _crear_enlace(con, "recuperacion", usuario["id"], vence)
+            mensaje = correo.recuperacion(
+                usuario["correo"], usuario["nombre"], srv.enlace("recuperar", token)
+            )
+    if mensaje:
+        srv.correo.enviar(mensaje)
+    return _aviso(AVISO_CORREO)
+
+
+@cuentas.post(
+    "/cuentas/recuperacion/confirmacion", operation_id="restablecerContrasena", status_code=204
+)
+def restablecer_contrasena(request: Request, datos: NuevaContrasenaEntrada):
+    srv = servicios(request)
+    with srv.almacen.transaccion() as con:
+        enlace = _usar_enlace(request, con, "recuperacion", datos.token)
+        con.execute(
+            "UPDATE usuarios SET hash_contrasena = ?, verificado = 1 WHERE id = ?",
+            (hashear_contrasena(datos.contrasena, srv.config.costo_scrypt), enlace["usuario_id"]),
+        )
+        con.execute("DELETE FROM sesiones WHERE usuario_id = ?", (enlace["usuario_id"],))
+    return Response(status_code=204)

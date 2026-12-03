@@ -1,0 +1,462 @@
+"""Casos guardados del estudio (T-34, #139).
+
+Cada caso guarda el borrador del formulario y, por etapa, la solicitud y la respuesta de un
+cálculo tal como llegaron: el backend no recalcula. El contenido se cifra en reposo; el nombre
+queda en claro para buscar. El `estado` se calcula en cada lectura contra la `version_datos` de
+`/v1/salud`.
+"""
+
+import base64
+import binascii
+import json
+import sqlite3
+import unicodedata
+from datetime import datetime
+from typing import Annotated, Any, Literal
+
+from fastapi import APIRouter, Header, Path, Query, Request, Response
+from fastapi.responses import JSONResponse
+from pydantic import Field, StringConstraints
+
+from api.cuentas import _Estricto
+from api.errores import ErrorApi
+from api.estudio import PATRON_ID
+from api.sesion import (
+    Contexto,
+    Servicios,
+    autenticar,
+    exigir_suscripcion,
+    exigir_titular,
+    servicios,
+)
+from persistencia.base import instante
+from persistencia.secretos import nuevo_id
+
+Tramite = Literal["jubilacion_ordinaria", "retiro_invalidez", "pension", "movilidad", "liquidacion"]
+Etapa = Literal[
+    "haber_inicial", "comparacion", "retiro_invalidez", "pension", "movilidad", "liquidacion"
+]
+ETAPAS: tuple[str, ...] = Etapa.__args__
+EstadoFiltro = Literal["borrador", "calculado", "desactualizado", "archivado"]
+NombreCaso = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+IdEntrada = Annotated[str, Field(pattern=PATRON_ID)]
+Periodo = Annotated[str, Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
+IdCaso = Annotated[str, Path(pattern=PATRON_ID)]
+
+MAX_BORRADOR = 512 * 1024
+MAX_RESULTADO = 2 * 1024 * 1024
+
+NO_ENCONTRADO = "No encontramos ese caso."
+CONFLICTO = "Otra persona del estudio cambió este caso. Abrilo de nuevo antes de guardar."
+
+casos = APIRouter(prefix="/v1", tags=["casos"])
+
+
+class CasoCreacionEntrada(_Estricto):
+    nombre: NombreCaso
+    tramite: Tramite
+    responsable_id: IdEntrada | None = None
+    borrador: dict[str, Any] | None = None
+
+
+class CasoModificacionEntrada(_Estricto):
+    nombre: NombreCaso | None = None
+    responsable_id: IdEntrada | None = None
+    borrador: dict[str, Any] | None = None
+
+
+class ResultadoEntrada(_Estricto):
+    solicitud: dict[str, Any]
+    resultado: dict[str, Any]
+    version_datos: Periodo
+
+
+def _invalida(mensaje: str) -> ErrorApi:
+    return ErrorApi(422, "SOLICITUD_INVALIDA", mensaje)
+
+
+def _tamano(valor: object) -> int:
+    return len(json.dumps(valor, ensure_ascii=False, separators=(",", ":")).encode())
+
+
+def normalizar(texto: str) -> str:
+    """Para buscar sin distinguir mayúsculas ni acentos."""
+    descompuesto = unicodedata.normalize("NFKD", texto)
+    return "".join(c for c in descompuesto if not unicodedata.combining(c)).casefold()
+
+
+def _iso(valor: str) -> str:
+    return instante(datetime.fromisoformat(valor))
+
+
+# --- Lectura ----------------------------------------------------------------------------------
+
+SELECT_CASO = """
+    SELECT c.*, u.nombre AS responsable_nombre,
+        (SELECT group_concat(r.etapa) FROM resultados r WHERE r.caso_id = c.id) AS etapas_guardadas,
+        (SELECT min(r.version_datos) FROM resultados r WHERE r.caso_id = c.id) AS version_minima
+    FROM casos c JOIN usuarios u ON u.id = c.responsable_id
+"""
+
+
+def _resumen(fila: sqlite3.Row, vigente: str) -> dict:
+    guardadas = set((fila["etapas_guardadas"] or "").split(",")) - {""}
+    if not guardadas:
+        estado = "borrador"
+    elif fila["version_minima"] < vigente:
+        estado = "desactualizado"
+    else:
+        estado = "calculado"
+    return {
+        "id": fila["id"],
+        "nombre": fila["nombre"],
+        "tramite": fila["tramite"],
+        "responsable": {"id": fila["responsable_id"], "nombre": fila["responsable_nombre"]},
+        "estado": estado,
+        "archivado": bool(fila["archivado"]),
+        "etapas": [e for e in ETAPAS if e in guardadas],
+        "version": fila["version"],
+        "creado": _iso(fila["creado"]),
+        "modificado": _iso(fila["modificado"]),
+    }
+
+
+def _buscar(con: sqlite3.Connection, ctx: Contexto, caso_id: str) -> sqlite3.Row:
+    fila = con.execute(
+        SELECT_CASO + " WHERE c.id = ? AND c.estudio_id = ?", (caso_id, ctx.estudio["id"])
+    ).fetchone()
+    if fila is None:
+        raise ErrorApi(404, "NO_ENCONTRADO", NO_ENCONTRADO)
+    return fila
+
+
+def _completo(srv: Servicios, con: sqlite3.Connection, fila: sqlite3.Row) -> dict:
+    vigente = srv.config.version_datos
+    caso_id = fila["id"]
+    borrador = (
+        srv.cifrador.descifrar(fila["borrador"], f"{caso_id}:borrador")
+        if fila["borrador"] is not None
+        else None
+    )
+    resultados = {}
+    filas = con.execute(
+        "SELECT r.*, u.nombre AS guardado_por_nombre FROM resultados r "
+        "JOIN usuarios u ON u.id = r.guardado_por WHERE r.caso_id = ?",
+        (caso_id,),
+    ).fetchall()
+    for r in sorted(filas, key=lambda r: ETAPAS.index(r["etapa"])):
+        contenido = srv.cifrador.descifrar(r["contenido"], f"{caso_id}:resultado:{r['etapa']}")
+        resultados[r["etapa"]] = {
+            "solicitud": contenido["solicitud"],
+            "resultado": contenido["resultado"],
+            "version_datos": r["version_datos"],
+            "calculado": _iso(r["calculado"]),
+            "desactualizado": r["version_datos"] < vigente,
+            "guardado_por": {"id": r["guardado_por"], "nombre": r["guardado_por_nombre"]},
+        }
+    return {**_resumen(fila, vigente), "borrador": borrador, "resultados": resultados}
+
+
+def _respuesta(
+    srv: Servicios, con: sqlite3.Connection, ctx: Contexto, caso_id: str, estado: int = 200
+) -> JSONResponse:
+    caso = _completo(srv, con, _buscar(con, ctx, caso_id))
+    encabezados = {"ETag": f'"{caso["version"]}"'}
+    if estado == 201:
+        encabezados["Location"] = f"/v1/casos/{caso_id}"
+    return JSONResponse(caso, status_code=estado, headers=encabezados)
+
+
+# --- Escritura --------------------------------------------------------------------------------
+
+
+def _version_pedida(if_match: str | None) -> int | None:
+    if if_match is None:
+        return None
+    valor = if_match.strip().removeprefix("W/").strip('"')
+    if not valor.isdigit():
+        raise _invalida('If-Match tiene que ser la versión del caso entre comillas, como "4".')
+    return int(valor)
+
+
+def _tocar(srv: Servicios, con: sqlite3.Connection, fila: sqlite3.Row, version: int | None) -> None:
+    """Sube la versión. Si llegó `If-Match` y otra persona cambió el caso, 409 sin tocar nada."""
+    if version is not None and version != fila["version"]:
+        raise ErrorApi(409, "CONFLICTO", CONFLICTO)
+    cambiadas = con.execute(
+        "UPDATE casos SET version = version + 1, modificado = ? WHERE id = ? AND version = ?",
+        (srv.ahora().isoformat(), fila["id"], fila["version"]),
+    ).rowcount
+    if not cambiadas:
+        raise ErrorApi(409, "CONFLICTO", CONFLICTO)
+
+
+def _verificar_responsable(con: sqlite3.Connection, ctx: Contexto, usuario_id: str) -> None:
+    integrante = con.execute(
+        "SELECT 1 FROM usuarios WHERE id = ? AND estudio_id = ?", (usuario_id, ctx.estudio["id"])
+    ).fetchone()
+    if integrante is None:
+        raise _invalida("El responsable tiene que ser integrante del estudio.")
+
+
+def _verificar_borrador(borrador: dict | None) -> None:
+    if borrador is not None and _tamano(borrador) > MAX_BORRADOR:
+        raise _invalida("El borrador supera los 512 KiB.")
+
+
+# --- Rutas ------------------------------------------------------------------------------------
+
+
+@casos.get("/casos", operation_id="listarCasos")
+def listar_casos(
+    request: Request,
+    estado: EstadoFiltro | None = None,
+    tramite: Tramite | None = None,
+    responsable: Annotated[str | None, Query(pattern=PATRON_ID)] = None,
+    q: Annotated[str | None, Query(min_length=1, max_length=100)] = None,
+    cursor: Annotated[str | None, Query(max_length=200)] = None,
+    limite: Annotated[int, Query(ge=1, le=100)] = 50,
+):
+    srv = servicios(request)
+    vigente = srv.config.version_datos
+    with srv.almacen.transaccion() as con:
+        ctx = autenticar(request, con)
+        condiciones = ["c.estudio_id = ?", "c.archivado = ?"]
+        valores: list[object] = [ctx.estudio["id"], int(estado == "archivado")]
+        hay = "EXISTS (SELECT 1 FROM resultados r WHERE r.caso_id = c.id)"
+        vieja = "EXISTS (SELECT 1 FROM resultados r WHERE r.caso_id = c.id AND r.version_datos < ?)"
+        if estado == "borrador":
+            condiciones.append(f"NOT {hay}")
+        elif estado == "calculado":
+            condiciones += [hay, f"NOT {vieja}"]
+            valores.append(vigente)
+        elif estado == "desactualizado":
+            condiciones.append(vieja)
+            valores.append(vigente)
+        if tramite:
+            condiciones.append("c.tramite = ?")
+            valores.append(tramite)
+        if responsable:
+            condiciones.append("c.responsable_id = ?")
+            valores.append(responsable)
+        if q:
+            patron = normalizar(q).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            condiciones.append("c.nombre_busqueda LIKE ? ESCAPE '\\'")
+            valores.append(f"%{patron}%")
+        if cursor:
+            modificado, ultimo_id = _leer_cursor(cursor)
+            condiciones.append("(c.modificado < ? OR (c.modificado = ? AND c.id < ?))")
+            valores += [modificado, modificado, ultimo_id]
+        filas = con.execute(
+            SELECT_CASO
+            + " WHERE "
+            + " AND ".join(condiciones)
+            + " ORDER BY c.modificado DESC, c.id DESC LIMIT ?",
+            (*valores, limite + 1),
+        ).fetchall()
+    pagina = filas[:limite]
+    siguiente = _cursor(pagina[-1]) if len(filas) > limite else None
+    return {"casos": [_resumen(f, vigente) for f in pagina], "siguiente": siguiente}
+
+
+def _cursor(fila: sqlite3.Row) -> str:
+    crudo = json.dumps([fila["modificado"], fila["id"]], separators=(",", ":")).encode()
+    return base64.urlsafe_b64encode(crudo).decode().rstrip("=")
+
+
+def _leer_cursor(cursor: str) -> tuple[str, str]:
+    try:
+        crudo = base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4))
+        modificado, ultimo_id = json.loads(crudo)
+        if isinstance(modificado, str) and isinstance(ultimo_id, str):
+            return modificado, ultimo_id
+    except (binascii.Error, ValueError, TypeError):
+        pass
+    raise _invalida("El cursor no es válido. Pedí la lista desde el principio.")
+
+
+@casos.post("/casos", operation_id="crearCaso", status_code=201)
+def crear_caso(request: Request, datos: CasoCreacionEntrada):
+    if "borrador" in datos.model_fields_set and datos.borrador is None:
+        raise _invalida("borrador tiene que ser un objeto; para no enviarlo, omitilo.")
+    _verificar_borrador(datos.borrador)
+    srv = servicios(request)
+    with srv.almacen.transaccion() as con:
+        ctx = autenticar(request, con)
+        exigir_suscripcion(request, ctx)
+        responsable = datos.responsable_id or ctx.usuario["id"]
+        _verificar_responsable(con, ctx, responsable)
+        caso_id = nuevo_id("caso")
+        ahora = srv.ahora().isoformat()
+        borrador = (
+            srv.cifrador.cifrar(datos.borrador, f"{caso_id}:borrador")
+            if datos.borrador is not None
+            else None
+        )
+        con.execute(
+            "INSERT INTO casos (id, estudio_id, nombre, nombre_busqueda, tramite, responsable_id, "
+            "version, creado, modificado, borrador) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?)",
+            (
+                caso_id,
+                ctx.estudio["id"],
+                datos.nombre,
+                normalizar(datos.nombre),
+                datos.tramite,
+                responsable,
+                ahora,
+                ahora,
+                borrador,
+            ),
+        )
+        return _respuesta(srv, con, ctx, caso_id, estado=201)
+
+
+@casos.get("/casos/{caso_id}", operation_id="obtenerCaso")
+def obtener_caso(request: Request, caso_id: IdCaso):
+    srv = servicios(request)
+    with srv.almacen.transaccion() as con:
+        ctx = autenticar(request, con)
+        return _respuesta(srv, con, ctx, caso_id)
+
+
+@casos.patch("/casos/{caso_id}", operation_id="modificarCaso")
+def modificar_caso(
+    request: Request,
+    caso_id: IdCaso,
+    datos: CasoModificacionEntrada,
+    if_match: Annotated[str | None, Header(alias="If-Match")] = None,
+):
+    campos = datos.model_fields_set
+    if not campos:
+        raise _invalida("No llegó ningún campo para cambiar.")
+    for campo in ("nombre", "responsable_id"):
+        if campo in campos and getattr(datos, campo) is None:
+            raise _invalida(f"{campo} no puede ser null.")
+    _verificar_borrador(datos.borrador)
+    srv = servicios(request)
+    with srv.almacen.transaccion() as con:
+        ctx = autenticar(request, con)
+        exigir_suscripcion(request, ctx)
+        fila = _buscar(con, ctx, caso_id)
+        if if_match is None:
+            raise ErrorApi(
+                428,
+                "PRECONDICION_REQUERIDA",
+                "Falta el encabezado If-Match con la versión del caso.",
+            )
+        _tocar(srv, con, fila, _version_pedida(if_match))
+        if "nombre" in campos:
+            con.execute(
+                "UPDATE casos SET nombre = ?, nombre_busqueda = ? WHERE id = ?",
+                (datos.nombre, normalizar(datos.nombre), caso_id),
+            )
+        if "responsable_id" in campos:
+            _verificar_responsable(con, ctx, datos.responsable_id)
+            con.execute(
+                "UPDATE casos SET responsable_id = ? WHERE id = ?", (datos.responsable_id, caso_id)
+            )
+        if "borrador" in campos:
+            borrador = (
+                srv.cifrador.cifrar(datos.borrador, f"{caso_id}:borrador")
+                if datos.borrador is not None
+                else None
+            )
+            con.execute("UPDATE casos SET borrador = ? WHERE id = ?", (borrador, caso_id))
+        return _respuesta(srv, con, ctx, caso_id)
+
+
+@casos.delete("/casos/{caso_id}", operation_id="borrarCaso", status_code=204)
+def borrar_caso(request: Request, caso_id: IdCaso):
+    with servicios(request).almacen.transaccion() as con:
+        ctx = autenticar(request, con)
+        fila = _buscar(con, ctx, caso_id)
+        exigir_titular(ctx)
+        if not fila["archivado"]:
+            raise ErrorApi(409, "CONFLICTO", "Archivá el caso antes de borrarlo.")
+        con.execute("DELETE FROM casos WHERE id = ?", (caso_id,))
+    return Response(status_code=204)
+
+
+@casos.put("/casos/{caso_id}/resultados/{etapa}", operation_id="guardarResultado")
+def guardar_resultado(
+    request: Request,
+    caso_id: IdCaso,
+    etapa: Etapa,
+    datos: ResultadoEntrada,
+    if_match: Annotated[str | None, Header(alias="If-Match")] = None,
+):
+    declarada = datos.resultado.get("version_datos")
+    if isinstance(declarada, str) and declarada != datos.version_datos:
+        raise _invalida(
+            f"version_datos ({datos.version_datos}) no coincide con la del resultado ({declarada})."
+        )
+    contenido = {"solicitud": datos.solicitud, "resultado": datos.resultado}
+    if _tamano(contenido) > MAX_RESULTADO:
+        raise _invalida("La solicitud y el resultado superan los 2 MiB.")
+    srv = servicios(request)
+    with srv.almacen.transaccion() as con:
+        ctx = autenticar(request, con)
+        exigir_suscripcion(request, ctx)
+        fila = _buscar(con, ctx, caso_id)
+        _tocar(srv, con, fila, _version_pedida(if_match))
+        con.execute(
+            "INSERT INTO resultados (caso_id, etapa, contenido, version_datos, calculado, "
+            "guardado_por) VALUES (?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT (caso_id, etapa) DO UPDATE SET contenido = excluded.contenido, "
+            "version_datos = excluded.version_datos, calculado = excluded.calculado, "
+            "guardado_por = excluded.guardado_por",
+            (
+                caso_id,
+                etapa,
+                srv.cifrador.cifrar(contenido, f"{caso_id}:resultado:{etapa}"),
+                datos.version_datos,
+                srv.ahora().isoformat(),
+                ctx.usuario["id"],
+            ),
+        )
+        return _respuesta(srv, con, ctx, caso_id)
+
+
+@casos.delete("/casos/{caso_id}/resultados/{etapa}", operation_id="borrarResultado")
+def borrar_resultado(
+    request: Request,
+    caso_id: IdCaso,
+    etapa: Etapa,
+    if_match: Annotated[str | None, Header(alias="If-Match")] = None,
+):
+    srv = servicios(request)
+    with srv.almacen.transaccion() as con:
+        ctx = autenticar(request, con)
+        exigir_suscripcion(request, ctx)
+        fila = _buscar(con, ctx, caso_id)
+        existe = con.execute(
+            "SELECT 1 FROM resultados WHERE caso_id = ? AND etapa = ?", (caso_id, etapa)
+        ).fetchone()
+        if existe:
+            _tocar(srv, con, fila, _version_pedida(if_match))
+            con.execute("DELETE FROM resultados WHERE caso_id = ? AND etapa = ?", (caso_id, etapa))
+        elif _version_pedida(if_match) not in (None, fila["version"]):
+            raise ErrorApi(409, "CONFLICTO", CONFLICTO)
+        return _respuesta(srv, con, ctx, caso_id)
+
+
+def _archivar(request: Request, caso_id: str, archivado: bool) -> JSONResponse:
+    """Se puede con la suscripción vencida. Si ya estaba así, no cambia nada."""
+    srv = servicios(request)
+    with srv.almacen.transaccion() as con:
+        ctx = autenticar(request, con)
+        fila = _buscar(con, ctx, caso_id)
+        if bool(fila["archivado"]) != archivado:
+            _tocar(srv, con, fila, None)
+            con.execute("UPDATE casos SET archivado = ? WHERE id = ?", (int(archivado), caso_id))
+        return _respuesta(srv, con, ctx, caso_id)
+
+
+@casos.post("/casos/{caso_id}/archivo", operation_id="archivarCaso")
+def archivar_caso(request: Request, caso_id: IdCaso):
+    return _archivar(request, caso_id, True)
+
+
+@casos.delete("/casos/{caso_id}/archivo", operation_id="restaurarCaso")
+def restaurar_caso(request: Request, caso_id: IdCaso):
+    return _archivar(request, caso_id, False)

@@ -1,0 +1,92 @@
+# Guía para el frontend: sesión, estudio y casos guardados
+
+> Para la variante `api` de `src/lib/casos/` (pedido #129). El contrato es `contracts/openapi.yaml` (T-33, #138) y el backend, T-34 (#139). Si esta guía y el contrato difieren, gana el contrato. Todos los datos de los ejemplos son ficticios.
+
+## 1. Llamadas
+
+- Todas las llamadas a `/v1/sesion`, `/v1/cuentas…`, `/v1/estudio…` y `/v1/casos…` van con `credentials: 'include'`. La cookie `iusia_sesion` es `HttpOnly`: el cliente no la ve ni la guarda.
+- La `Sesion` trae `csrf`. Guardalo en memoria (el estado del proveedor de sesión, nunca `localStorage`) y mandalo en `X-CSRF-Token` en cada POST, PUT, PATCH y DELETE con sesión. Al recargar, `GET /v1/sesion` lo devuelve otra vez.
+- Los cálculos (`/v1/haber-inicial`, `/v1/movilidad`…) siguen públicos: no necesitan cookie ni token.
+- En desarrollo, el backend acepta `http://localhost:5173` con credenciales. Chrome y Firefox mandan la cookie `Secure` a `http://localhost:8000` porque `localhost` cuenta como contexto seguro.
+
+## 2. Sesión y cuentas
+
+| Pantalla | Llamada | Qué hacer con la respuesta |
+| --- | --- | --- |
+| Arranque | `GET /v1/sesion` | 200: sesión activa. 401 `SIN_SESION` o `SESION_VENCIDA`: sin sesión |
+| `/ingresar` | `POST /v1/sesion` | 200: sesión. 401 `CREDENCIALES_INVALIDAS`: mostrar el mensaje tal cual. 403 `CUENTA_SIN_VERIFICAR`: ofrecer «Reenviar el enlace» (`POST /v1/cuentas/verificacion`). 429: esperar `Retry-After` segundos |
+| Crear cuenta | `POST /v1/cuentas` | Siempre 202 con `mensaje`: mostrar «revisá tu correo». **No hay `CUENTA_EXISTENTE`**: si el correo ya tenía cuenta, le llega un aviso por correo |
+| `/verificar#token=…` | `POST /v1/cuentas/verificacion/confirmacion` con `{ token }` | 200: la cuenta queda verificada y con la sesión abierta. 410: enlace vencido o usado |
+| Recuperar | `POST /v1/cuentas/recuperacion` | Siempre 202 |
+| `/recuperar#token=…` | `POST /v1/cuentas/recuperacion/confirmacion` con `{ token, contrasena }` | 204: llevar a `/ingresar`. Cierra todas las sesiones de la cuenta. 410: enlace vencido (dura una hora) |
+| `/invitacion#token=…` | `POST /v1/cuentas` con `invitacion: token` y el correo invitado | 202: la cuenta ya puede ingresar, sin verificar aparte. 410: enlace vencido, usado o con otro correo |
+| Salir | `DELETE /v1/sesion` | 204 siempre |
+
+- Las tres rutas de los enlaces (`/verificar`, `/recuperar` e `/invitacion`) son del frontend y leen el token del fragmento (`location.hash`). El fragmento no llega a ningún servidor; después de usarlo, conviene borrarlo de la barra con `history.replaceState`.
+- La sesión dura 12 horas desde el ingreso y no se extiende con el uso. `Sesion.vence` dice hasta cuándo.
+- Contraseña: entre 10 y 128 caracteres.
+
+### Sesión vencida sin perder el borrador
+
+Cualquier operación con sesión puede responder 401 `SESION_VENCIDA`. `conSesion` abre el diálogo de reingreso, llama a `POST /v1/sesion`, reemplaza el `csrf` en memoria y reintenta la acción una vez. El borrador en memoria no se toca.
+
+## 3. Casos
+
+| Acción | Llamada | Notas |
+| --- | --- | --- |
+| Lista | `GET /v1/casos?estado=&tramite=&responsable=&q=&cursor=&limite=` | Los no archivados, el más reciente primero. `estado=archivado` lista los archivados. `q` no distingue mayúsculas ni acentos. Si `siguiente` no es `null`, la página siguiente se pide con `cursor=siguiente` |
+| Crear | `POST /v1/casos` con `{ nombre, tramite, borrador? }` | 201 con el `Caso` y `ETag: "1"` |
+| Abrir | `GET /v1/casos/{id}` | `Caso` con `borrador` y `resultados` |
+| Guardar el borrador | `PATCH /v1/casos/{id}` con `{ borrador }` e `If-Match` | Ver «Concurrencia» |
+| Guardar un cálculo | `PUT /v1/casos/{id}/resultados/{etapa}` con `{ solicitud, resultado, version_datos }` | `version_datos` es la de la respuesta del cálculo. Reemplaza el resultado anterior de esa etapa |
+| Quitar un cálculo | `DELETE /v1/casos/{id}/resultados/{etapa}` | Por ejemplo, si cambiaron los datos de carga |
+| Archivar o restaurar | `POST` o `DELETE /v1/casos/{id}/archivo` | Cualquier integrante; se puede con la suscripción vencida |
+| Borrar | `DELETE /v1/casos/{id}` | Solo el titular y solo archivados: 403 o 409 si no. No se puede deshacer |
+
+- `etapa`: `haber_inicial`, `comparacion`, `retiro_invalidez`, `pension`, `movilidad` o `liquidacion`. `comparacion` guarda los dos criterios en una sola respuesta, con la forma que elija el frontend, por ejemplo `{ oficial, judicial }` como `resultado`, y la `version_datos` del cálculo.
+- `borrador` es un objeto JSON libre de hasta 512 KiB: el `CaseSnapshot` actual (`fields` y `stages`) entra tal cual. Un resultado guardado (solicitud y respuesta) puede llegar a 2 MiB.
+- `estado` lo informa el backend en cada lectura: `borrador` sin resultados, `desactualizado` si algún resultado tiene una `version_datos` menor que la de `/v1/salud` y, si no, `calculado`. Cada resultado trae además su propio `desactualizado`. El frontend ya no compara versiones: `caseState` y `snapshotVersions` quedan solo para el mock.
+- Todos los integrantes ven todos los casos del estudio; `responsable` es una etiqueta.
+
+### Concurrencia
+
+Cada respuesta de un caso trae `version` y el encabezado `ETag` (`"4"`). `PATCH` exige `If-Match: "4"`:
+
+- 409 `CONFLICTO`: otra persona lo cambió. Mostrar el mensaje y ofrecer volver a abrirlo; el cambio no se guardó.
+- 428 `PRECONDICION_REQUERIDA`: faltó el encabezado (un error del cliente).
+
+En `PUT` y `DELETE` de resultados, `If-Match` es opcional: mandarlo evita pisar un cálculo que otra persona guardó mientras tanto.
+
+## 4. Estudio
+
+- `GET /v1/estudio` y `GET /v1/estudio/integrantes`: para `/cuenta`. El titular aparece primero.
+- Solo el titular: `PATCH /v1/estudio` (nombre), `POST`, `GET` y `DELETE` de `/v1/estudio/invitaciones` y `DELETE /v1/estudio/integrantes/{id}`. A un integrante, 403 `SIN_PERMISO`: conviene no mostrarle esas acciones (`Sesion.rol`).
+- Una invitación dura 7 días y solo suma cuentas nuevas en v1. Quitar a un integrante le pasa sus casos al titular y le cierra la sesión.
+
+## 5. Suscripción
+
+`Sesion.suscripcion.estado` es `prueba` (30 días desde el alta), `activa`, `vencida` o `cancelada`. Con `vencida` o `cancelada`, crear casos, guardar borradores o resultados e invitar responden 402 `SUSCRIPCION_VENCIDA`; leer, archivar, restaurar y borrar siguen andando. Conviene avisar antes de que la persona intente guardar.
+
+## 6. Errores
+
+Todos con el esquema `Error`; el `mensaje` se puede mostrar tal cual.
+
+| HTTP | `codigo` |
+| --- | --- |
+| 401 | `SIN_SESION`, `SESION_VENCIDA`, `CREDENCIALES_INVALIDAS` |
+| 402 | `SUSCRIPCION_VENCIDA` |
+| 403 | `SIN_PERMISO`, `CSRF_INVALIDO`, `CUENTA_SIN_VERIFICAR` |
+| 404 | `NO_ENCONTRADO` (no existe o es de otro estudio) |
+| 409 | `CONFLICTO` |
+| 410 | `ENLACE_VENCIDO` |
+| 422 | `SOLICITUD_INVALIDA` |
+| 428 | `PRECONDICION_REQUERIDA` |
+| 429 | `DEMASIADOS_INTENTOS`, con `Retry-After` |
+
+## 7. Probar contra el backend local
+
+1. `cd backend` y `.venv\Scripts\python -m uvicorn api.main:app --reload --port 8000`. La base queda en `backend/var/` y no se versiona.
+2. Crear la cuenta desde la interfaz. Sin SMTP, el correo se imprime en la consola de uvicorn: copiar el enlace `http://localhost:5173/verificar#token=…` y abrirlo.
+3. Para probar la suscripción vencida: `.venv\Scripts\python -m scripts.suscripcion laura@ejemplo.test vencida`.
+
+Contra Prism (`npm run mock:api`), el mock exige la cookie y `X-CSRF-Token`, pero no los verifica, y devuelve siempre los ejemplos del contrato.

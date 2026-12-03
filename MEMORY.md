@@ -26,6 +26,24 @@ Reglas:
 
 ## Claude
 
+### 2026-12-03 · claude/t34-backend-casos · backend de sesión, estudio y casos guardados (T-34, #139, pedido #129)
+
+- **Decisión:** persistencia en SQLite con la biblioteca estándar (`backend/persistencia/`), un archivo por instancia (`IUSIA_BASE_DATOS`, por defecto `backend/var/`, sin versionar). El esquema sube con `PRAGMA user_version`; las migraciones nuevas se agregan al final de `MIGRACIONES`. El motor sigue sin base de datos.
+- **Decisión:** el borrador y cada resultado (solicitud y respuesta) se cifran con AES-256-GCM (`cryptography`, dependencia nueva). La clave es `IUSIA_CLAVE_DATOS` y cada valor queda atado a su caso y etapa con datos asociados. El nombre del caso queda en claro para buscar.
+  - En producción, la clave es obligatoria. En desarrollo se genera `var/clave-datos.dev` la primera vez.
+  - Sin la clave, los casos no se pueden leer. Rotarla todavía no está resuelto (el formato lleva un byte de versión para eso).
+- **Decisión:** contraseñas con scrypt (stdlib, n = 2¹⁵, parámetros guardados con el hash). Sesiones y enlaces con tokens de 256 bits, guardados como SHA-256. El ingreso con un correo inexistente verifica contra un hash de relleno para tardar lo mismo.
+- **Decisión:** límites de intentos en memoria del proceso: 5 ingresos fallidos por correo en 15 minutos, 3 altas, recuperaciones o reenvíos por correo por hora y 20 invitaciones por estudio por día. Con más de un proceso hará falta un almacén compartido.
+- **Decisión:** los correos se envían por SMTP con STARTTLS si hay `IUSIA_SMTP_HOST`; si no, se imprimen en la consola. En producción, SMTP es obligatorio. El proveedor de correo lo elige el humano.
+- **Decisión:** la suscripción no tiene cobro: la cambia una persona con `python -m scripts.suscripcion <correo> <estado> [vence]`. La prueba dura 30 días.
+- **Contratos:** sin cambios respecto de T-33.
+- **Pendiente:**
+  - sumar a un estudio una cuenta que ya existe (hoy la invitación solo crea cuentas nuevas);
+  - cambiar la contraseña o el nombre desde `/cuenta`, y borrar la cuenta;
+  - rotar la clave de datos, hacer copias de seguridad de la base y definir dónde se despliega;
+  - un cuerpo JSON mal formado responde 400 `ERROR` (comportamiento previo del manejador, fuera del contrato).
+- **Pendiente para la otra parte:** la guía `docs/guia-frontend-casos.md` explica cada flujo para la variante `api`: credenciales, `csrf` en memoria, `If-Match`, sesión vencida, los tres enlaces y cómo probar contra el backend local.
+
 ### 2026-12-03 · claude/t33-contrato-casos · contrato de sesión, estudio y casos guardados (T-33, #138, pedido #129)
 
 - **Decisiones del humano (2026-12-03):**

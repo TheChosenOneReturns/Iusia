@@ -1149,10 +1149,3 @@ def test_ejemplo_de_caso_guarda_el_dorado_tal_cual():
     assert guardado["solicitud"] == ejemplo("haber-inicial.solicitud.json")
     assert guardado["resultado"] == ejemplo("haber-inicial.resultado.json")
     assert guardado["version_datos"] == guardado["resultado"]["version_datos"]
-
-
-def test_sesion_y_casos_responden_sin_datos_hasta_t34(cliente):
-    respuesta = cliente.get("/v1/casos")
-
-    assert respuesta.status_code == 404
-    assert respuesta.json()["codigo"] == "SIN_DATOS"

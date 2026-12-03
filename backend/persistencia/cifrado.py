@@ -1,0 +1,51 @@
+"""Cifrado en reposo del contenido de los casos (decisión del humano, 2026-12-03).
+
+AES-256-GCM con la clave de `IUSIA_CLAVE_DATOS` (32 bytes en base64). Cada valor lleva su
+propio nonce y queda atado a su lugar con datos asociados (`caso_id:campo`): un valor copiado a
+otro caso o a otra etapa no se descifra.
+"""
+
+import base64
+import binascii
+import json
+import os
+
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+FORMATO = b"\x01"
+"""Primer byte de cada valor cifrado. Permite cambiar de algoritmo o de clave sin ambigüedad."""
+
+
+class ClaveInvalida(ValueError):
+    pass
+
+
+def generar_clave() -> str:
+    return base64.urlsafe_b64encode(AESGCM.generate_key(bit_length=256)).decode()
+
+
+class Cifrador:
+    def __init__(self, clave_base64: str):
+        try:
+            clave = base64.urlsafe_b64decode(clave_base64.strip() + "=" * (-len(clave_base64) % 4))
+        except (binascii.Error, ValueError) as error:
+            raise ClaveInvalida("IUSIA_CLAVE_DATOS no es base64 válido.") from error
+        if len(clave) != 32:
+            raise ClaveInvalida("IUSIA_CLAVE_DATOS tiene que tener 32 bytes (AES-256).")
+        self._aes = AESGCM(clave)
+
+    def cifrar(self, valor: object, lugar: str) -> bytes:
+        nonce = os.urandom(12)
+        texto = json.dumps(valor, ensure_ascii=False, separators=(",", ":")).encode()
+        return FORMATO + nonce + self._aes.encrypt(nonce, texto, lugar.encode())
+
+    def descifrar(self, cifrado: bytes, lugar: str) -> object:
+        if cifrado[:1] != FORMATO:
+            raise ValueError("Formato de cifrado desconocido.")
+        nonce, datos = cifrado[1:13], cifrado[13:]
+        try:
+            texto = self._aes.decrypt(nonce, datos, lugar.encode())
+        except InvalidTag as error:
+            raise ValueError(f"No se pudo descifrar {lugar}: clave o lugar incorrectos.") from error
+        return json.loads(texto)

@@ -1,0 +1,113 @@
+"""Envío de correos: verificación, recuperación, invitaciones y avisos.
+
+En desarrollo, los correos van al registro (`logging`) y quedan en `enviados`, así los tests
+leen los enlaces. Con `IUSIA_SMTP_HOST` se envían por SMTP con STARTTLS.
+"""
+
+import logging
+import os
+import smtplib
+from dataclasses import dataclass, field
+from email.message import EmailMessage
+from typing import Protocol
+
+registro = logging.getLogger("iusia.correo")
+
+
+@dataclass(frozen=True)
+class Mensaje:
+    para: str
+    asunto: str
+    texto: str
+
+
+class Correo(Protocol):
+    def enviar(self, mensaje: Mensaje) -> None: ...
+
+
+@dataclass
+class CorreoEnRegistro:
+    enviados: list[Mensaje] = field(default_factory=list)
+
+    def enviar(self, mensaje: Mensaje) -> None:
+        self.enviados.append(mensaje)
+        registro.info("Correo para %s: %s\n%s", mensaje.para, mensaje.asunto, mensaje.texto)
+
+
+@dataclass(frozen=True)
+class CorreoSmtp:
+    host: str
+    puerto: int
+    usuario: str | None
+    contrasena: str | None
+    remitente: str
+
+    def enviar(self, mensaje: Mensaje) -> None:
+        correo = EmailMessage()
+        correo["From"] = self.remitente
+        correo["To"] = mensaje.para
+        correo["Subject"] = mensaje.asunto
+        correo.set_content(mensaje.texto)
+        with smtplib.SMTP(self.host, self.puerto, timeout=15) as smtp:
+            smtp.starttls()
+            if self.usuario:
+                smtp.login(self.usuario, self.contrasena or "")
+            smtp.send_message(correo)
+
+
+def correo_desde_entorno(entorno: str) -> Correo:
+    host = os.environ.get("IUSIA_SMTP_HOST")
+    if not host:
+        if entorno == "produccion":
+            raise RuntimeError("En producción hace falta IUSIA_SMTP_HOST para enviar los correos.")
+        # uvicorn no muestra INFO de otros registros: sin esto, en desarrollo no se ven los enlaces.
+        if not registro.handlers:
+            registro.addHandler(logging.StreamHandler())
+            registro.setLevel(logging.INFO)
+        return CorreoEnRegistro()
+    return CorreoSmtp(
+        host=host,
+        puerto=int(os.environ.get("IUSIA_SMTP_PUERTO", "587")),
+        usuario=os.environ.get("IUSIA_SMTP_USUARIO"),
+        contrasena=os.environ.get("IUSIA_SMTP_CONTRASENA"),
+        remitente=os.environ.get("IUSIA_SMTP_REMITENTE", "Iusia <no-responder@iusia.test>"),
+    )
+
+
+FIRMA = "\n\nSi no fuiste vos, ignorá este correo.\n— Iusia"
+
+
+def verificacion(para: str, nombre: str, enlace: str) -> Mensaje:
+    return Mensaje(
+        para,
+        "Confirmá tu correo en Iusia",
+        f"Hola, {nombre}.\n\nPara activar tu cuenta, abrí este enlace dentro de las próximas "
+        f"48 horas:\n\n{enlace}{FIRMA}",
+    )
+
+
+def recuperacion(para: str, nombre: str, enlace: str) -> Mensaje:
+    return Mensaje(
+        para,
+        "Elegí una contraseña nueva en Iusia",
+        f"Hola, {nombre}.\n\nPara elegir una contraseña nueva, abrí este enlace dentro de la "
+        f"próxima hora:\n\n{enlace}{FIRMA}",
+    )
+
+
+def cuenta_existente(para: str, nombre: str, enlace_ingreso: str) -> Mensaje:
+    return Mensaje(
+        para,
+        "Ya tenés una cuenta en Iusia",
+        f"Hola, {nombre}.\n\nAlguien intentó crear una cuenta con este correo, pero ya tenés una. "
+        f"Podés ingresar o recuperar tu contraseña desde:\n\n{enlace_ingreso}{FIRMA}",
+    )
+
+
+def invitacion(para: str, estudio: str, quien: str, enlace: str) -> Mensaje:
+    return Mensaje(
+        para,
+        f"{quien} te invitó a {estudio} en Iusia",
+        f"Hola.\n\n{quien} te invitó a sumarte a {estudio} en Iusia. Para crear tu cuenta, abrí "
+        f"este enlace dentro de los próximos 7 días:\n\n{enlace}{FIRMA}",
+    )

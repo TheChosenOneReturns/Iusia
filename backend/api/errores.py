@@ -12,6 +12,17 @@ from tablas import SinDatos
 CODIGOS_POR_ESTADO = {404: "SIN_DATOS", 405: "METODO_NO_PERMITIDO"}
 
 
+class ErrorApi(Exception):
+    """Error de sesión, estudio o casos con su código del contrato (401, 402, 403, 404, 409...)."""
+
+    def __init__(self, estado: int, codigo: str, mensaje: str, encabezados: dict | None = None):
+        super().__init__(mensaje)
+        self.estado = estado
+        self.codigo = codigo
+        self.mensaje = mensaje
+        self.encabezados = encabezados or {}
+
+
 def _respuesta(estado: int, error: Error) -> JSONResponse:
     return JSONResponse(status_code=estado, content=error.model_dump(exclude_none=True))
 
@@ -50,7 +61,14 @@ async def _solicitud_incoherente(_: Request, exc: ErrorDeSolicitud) -> JSONRespo
     return _respuesta(422, Error(codigo="SOLICITUD_INVALIDA", mensaje=str(exc)))
 
 
+async def _error_api(_: Request, exc: ErrorApi) -> JSONResponse:
+    respuesta = _respuesta(exc.estado, Error(codigo=exc.codigo, mensaje=exc.mensaje))
+    respuesta.headers.update(exc.encabezados)
+    return respuesta
+
+
 def registrar_manejadores(app: FastAPI) -> None:
+    app.add_exception_handler(ErrorApi, _error_api)
     app.add_exception_handler(RequestValidationError, _validacion)
     app.add_exception_handler(StarletteHTTPException, _http)
     app.add_exception_handler(SinDatos, _sin_datos)
