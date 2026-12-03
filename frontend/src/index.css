@@ -3535,6 +3535,85 @@ a.case-thread-link:hover {
   font-weight: 500;
 }
 
+.payment-ledger-note {
+  grid-column: 2 / -1;
+  margin: 0;
+  color: var(--color-slate-700);
+  font-size: 0.8125rem;
+}
+
+/* Importar la Historia Laboral: zona para soltar el archivo y contadores de la lectura. */
+.historia-drop {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 1rem;
+  border: 2px dashed var(--color-slate-300);
+  border-radius: 0.75rem;
+  background: var(--color-slate-50);
+}
+
+.historia-drop > :last-child {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 40rem) {
+  .historia-drop {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .historia-drop > :last-child {
+    grid-column: auto;
+  }
+}
+
+.historia-drop[data-activo] {
+  border-color: var(--color-teal-800);
+  background: var(--color-teal-50);
+}
+
+.historia-drop[data-leyendo] {
+  border-style: solid;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .historia-drop {
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+}
+
+.historia-contadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.5rem;
+}
+
+.historia-contador {
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--color-slate-200);
+  border-radius: 0.5rem;
+}
+
+.historia-contador strong {
+  color: var(--color-slate-900);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.historia-contador span {
+  color: var(--color-slate-700);
+  font-size: 0.8125rem;
+}
+
+.historia-contador[data-tono='warning'] {
+  border-color: var(--tone-warning-border);
+  background: var(--tone-warning-bg);
+}
+
 .payment-ledger-ghost,
 .payment-ledger-danger {
   display: inline-flex;

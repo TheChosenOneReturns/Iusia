@@ -429,13 +429,14 @@ export function CaseWizard({
       )}
 
       <HistoryDocumentInput
-        hasRows={services.length > 0 || payRows.length > 0}
-        onAdd={(importedServices, importedPayments) => {
+        existing={{ services, payments: payRows }}
+        onAdd={(importedServices, importedPayments, { sexo }) => {
           if (importedServices.length > 0) addRows(importedServices, setServices)
           if (importedPayments.length > 0) {
             addRows(importedPayments, setPayRows)
             setMode('mensual')
           }
+          if (sexo) setCaseDetails((current) => ({ ...current, afiliado: { ...current.afiliado, sexo } }))
           setRequest(undefined)
           if (step === 3) changeStep(importedServices.length > 0 ? 1 : 2)
         }}
