@@ -1,0 +1,263 @@
+import { useMutation } from '@tanstack/react-query'
+import { AlertTriangle, CalendarClock, CheckCircle2, ExternalLink, XCircle } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
+import { apiClient } from '../../api/client'
+import type { components } from '../../api/schema'
+import { StatusPill } from '../../components/ui/StatusPill'
+import { StepTraceList } from '../../components/ui/TraceabilityPrimitives'
+import { useCaseField } from '../../lib/caso/caseStore'
+import { formatPeriodo, formatPesos } from '../../lib/format'
+import { showToast } from '../../lib/toast'
+import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
+import type { CaseDetails, ServiceInput } from '../caso/caseDraft'
+import type { InitialCalculation } from '../haber-inicial/initialCalculation'
+
+type Solicitud = components['schemas']['MoratoriaSolicitud']
+type Resultado = components['schemas']['MoratoriaResultado']
+type Opcion = components['schemas']['OpcionMoratoria']
+type Row<T> = T & { id: number }
+
+const nombres: Record<Opcion['regimen'], { titulo: string; subtitulo: string }> = {
+  ley_24476: { titulo: 'Ley 24.476', subtitulo: 'Meses hasta septiembre de 1993 · vigente' },
+  ley_27705_unidad_pago: { titulo: 'Unidad de Pago de Deuda Previsional', subtitulo: 'Ley 27.705, cap. II · meses hasta 2008' },
+  ley_27705_ucap: { titulo: 'UCAP', subtitulo: 'Ley 27.705, cap. III · en actividad, meses hasta marzo de 2012' },
+}
+const sexos = { mujer: 'Mujer', varon: 'Varón' }
+
+const hoy = () => new Date().toISOString().slice(0, 10)
+const meses = (n: number) => `${n} ${n === 1 ? 'mes' : 'meses'}`
+
+function Tramos({ tramos }: { tramos: Opcion['tramos'] }) {
+  if (!tramos.length) return null
+  return (
+    <ul className="m-0 flex flex-wrap gap-1.5 p-0 text-xs" aria-label="Meses propuestos">
+      {tramos.map(({ desde, hasta, meses: cantidad }) => (
+        <li key={desde} className="list-none rounded-md border border-slate-200 px-2 py-1 tabular-amount">
+          {desde === hasta ? formatPeriodo(desde) : `${formatPeriodo(desde)} a ${formatPeriodo(hasta)}`} · {meses(cantidad)}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function OpcionCard({ opcion }: { opcion: Opcion }) {
+  const { titulo, subtitulo } = nombres[opcion.regimen]
+  return (
+    <article className="surface grid content-start gap-3 p-4" aria-labelledby={`moratoria-${opcion.regimen}`} data-disponible={opcion.disponible || undefined}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="grid gap-0.5">
+          <h3 id={`moratoria-${opcion.regimen}`} className="m-0 text-base font-semibold text-slate-900">{titulo}</h3>
+          <span className="text-xs text-slate-600">{subtitulo}</span>
+        </div>
+        <StatusPill tone={opcion.disponible ? 'positive' : 'prescribed'} icon={opcion.disponible ? CheckCircle2 : XCircle}>
+          {opcion.disponible ? 'Disponible' : 'No disponible'}
+        </StatusPill>
+      </div>
+      <p className="m-0 text-sm text-slate-700">{opcion.motivo}</p>
+      <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+        <div><dt className="text-xs text-slate-600">Meses que se pueden regularizar</dt><dd className="m-0 font-semibold tabular-amount">{opcion.meses_disponibles}</dd></div>
+        <div><dt className="text-xs text-slate-600">En el plan</dt><dd className="m-0 font-semibold tabular-amount">{opcion.meses_a_regularizar}</dd></div>
+        {opcion.valor_unidad && <div><dt className="text-xs text-slate-600">Valor de cada mes</dt><dd className="m-0 font-semibold tabular-amount">{formatPesos(opcion.valor_unidad)}</dd></div>}
+        {opcion.deuda && <div><dt className="text-xs text-slate-600">Deuda</dt><dd className="m-0 font-semibold tabular-amount">{formatPesos(opcion.deuda)}</dd></div>}
+        {opcion.cuota && opcion.cuotas && (
+          <div className="col-span-2">
+            <dt className="text-xs text-slate-600">Cuotas</dt>
+            <dd className="m-0 font-semibold tabular-amount">
+              {opcion.cuotas} de {formatPesos(opcion.cuota)}
+              {opcion.cuota_sobre_haber && <span className="font-normal text-slate-700"> · {opcion.cuota_sobre_haber.replace('.', ',')} % del haber</span>}
+            </dd>
+          </div>
+        )}
+      </dl>
+      {opcion.regimen === 'ley_24476' && opcion.meses_a_regularizar > 0 && (
+        <p className="m-0 text-xs text-slate-700">La deuda la determina ARCA con la categoría mínima de autónomos a junio de 1994; Iusia todavía no tiene esos valores cargados.</p>
+      )}
+      <Tramos tramos={opcion.tramos} />
+      {opcion.requisitos_no_evaluados.length > 0 && (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-slate-800">Lo que exige y Iusia no puede comprobar ({opcion.requisitos_no_evaluados.length})</summary>
+          <ul className="mt-1.5 grid gap-1 ps-5 text-slate-700">
+            {opcion.requisitos_no_evaluados.map((requisito) => <li key={requisito}>{requisito}</li>)}
+          </ul>
+        </details>
+      )}
+      <p className="m-0 text-xs text-slate-600">
+        {opcion.norma}
+        {opcion.fuente_url && (
+          <> · <a href={opcion.fuente_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">Texto oficial <ExternalLink aria-hidden="true" size={12} /></a></>
+        )}
+      </p>
+    </article>
+  )
+}
+
+export function MoratoriaResult({ resultado, onSumar }: { resultado: Resultado; onSumar?: () => void }) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => heading.current?.focus(), [resultado])
+  const cubiertos = resultado.meses_faltantes - resultado.meses_faltantes_tras_el_plan
+  const porcentaje = Math.min(100, Math.round((resultado.meses_con_aportes / resultado.meses_exigidos) * 100))
+  const conPlan = Math.min(100, Math.round(((resultado.meses_con_aportes + cubiertos) / resultado.meses_exigidos) * 100))
+
+  return (
+    <div className="grid min-w-0 gap-5">
+      <section aria-labelledby="moratoria-resumen" className="surface grid gap-3 p-4 sm:p-6">
+        <h2 ref={heading} tabIndex={-1} id="moratoria-resumen" className="surface-heading m-0">
+          {resultado.meses_faltantes === 0
+            ? 'Los servicios ya alcanzan los 30 años'
+            : `Faltan ${meses(resultado.meses_faltantes)} con aportes`}
+        </h2>
+        <p className="m-0 text-sm text-slate-700">
+          {resultado.meses_con_aportes} de {resultado.meses_exigidos} meses con aportes · {resultado.edad_al_solicitar} años al pedirla (se exigen {resultado.edad_exigida}).
+        </p>
+        <div className="moratoria-barra" role="img" aria-label={`${porcentaje} % con aportes; con el plan, ${conPlan} %`}>
+          <span className="moratoria-barra-aportes" style={{ width: `${porcentaje}%` }} />
+          <span className="moratoria-barra-plan" style={{ width: `${conPlan - porcentaje}%` }} />
+        </div>
+        {resultado.meses_faltantes > 0 && (
+          <p className="m-0 text-sm font-medium text-slate-900">
+            {resultado.meses_faltantes_tras_el_plan === 0
+              ? `Con el plan se completan los ${meses(resultado.meses_faltantes)}.`
+              : `Con los regímenes disponibles se cubren ${meses(cubiertos)}; siguen faltando ${meses(resultado.meses_faltantes_tras_el_plan)}.`}
+          </p>
+        )}
+      </section>
+
+      <section aria-labelledby="moratoria-opciones" className="grid gap-3">
+        <h2 id="moratoria-opciones" className="surface-heading m-0">Regímenes</h2>
+        <div className="moratoria-opciones">
+          {resultado.opciones.map((opcion) => <OpcionCard key={opcion.regimen} opcion={opcion} />)}
+        </div>
+      </section>
+
+      {resultado.advertencias.length > 0 && (
+        <div className="callout-banner is-warning grid gap-1.5" role="note">
+          <span className="flex items-center gap-2 font-semibold"><AlertTriangle aria-hidden="true" size={16} /> A tener en cuenta</span>
+          <ul className="m-0 grid gap-1 ps-5 text-sm">
+            {resultado.advertencias.map((aviso) => <li key={aviso}>{aviso}</li>)}
+          </ul>
+        </div>
+      )}
+
+      {resultado.servicios_propuestos.length > 0 && onSumar && (
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" className="inicio-primario" onClick={onSumar}>Sumar los meses del plan al caso</button>
+          <span className="text-sm text-slate-700">Se agregan como servicios por moratoria y después recalculás el haber.</span>
+        </div>
+      )}
+
+      <section aria-labelledby="moratoria-trazabilidad" className="surface grid gap-3 p-4 sm:p-6">
+        <h2 id="moratoria-trazabilidad" className="surface-heading m-0">Trazabilidad</h2>
+        <StepTraceList steps={resultado.trazabilidad} />
+      </section>
+    </div>
+  )
+}
+
+/** Planificador de moratoria (contrato T-39): parte de los datos y servicios del caso en memoria. */
+export function MoratoriaPage() {
+  const [details] = useCaseField<CaseDetails | undefined>('carga.datos', undefined)
+  const [services, setServices] = useCaseField<Row<ServiceInput>[]>('carga.servicios', [])
+  const [calculo] = useCaseField<InitialCalculation | undefined>('haber.calculo', undefined)
+  const [, setSolicitudCaso] = useCaseField<unknown>('carga.solicitud', undefined)
+  const [, setPasoCaso] = useCaseField('carga.paso', 0)
+  const [fecha, setFecha] = useState(hoy)
+  const [sexo, setSexo] = useState<string>(details?.afiliado.sexo ?? '')
+  const [nacimiento, setNacimiento] = useState(details?.afiliado.fecha_nacimiento ?? '')
+  const [cuotas, setCuotas] = useState('120')
+  const [errores, setErrores] = useState<Record<string, string>>({})
+  const [resultado, setResultado] = useState<Resultado>()
+
+  const servicios = services
+    .filter((row) => row.desde && row.hasta)
+    .map((row): ServiceInput => {
+      const servicio: ServiceInput & { id?: number } = { ...row, con_aportes: row.con_aportes ?? true }
+      delete servicio.id
+      return servicio
+    })
+
+  const plan = useMutation({
+    mutationFn: (body: Solicitud) => apiClient.POST('/v1/moratoria', { body }),
+    gcTime: 0,
+    onSuccess: ({ data }) => {
+      if (data) setResultado(data)
+    },
+  })
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const next: Record<string, string> = {}
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) next.fecha = 'Ingresá la fecha de la solicitud.'
+    if (sexo !== 'mujer' && sexo !== 'varon') next.sexo = 'Elegí el sexo a efectos del régimen.'
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(nacimiento)) next.nacimiento = 'Ingresá la fecha de nacimiento.'
+    if (!/^\d+$/.test(cuotas) || Number(cuotas) < 1 || Number(cuotas) > 120) next.cuotas = 'Entre 1 y 120 cuotas.'
+    setErrores(next)
+    if (Object.keys(next).length) return
+    plan.mutate({
+      fecha_solicitud: fecha,
+      afiliado: { sexo: sexo as 'mujer' | 'varon', fecha_nacimiento: nacimiento },
+      servicios: servicios as Solicitud['servicios'],
+      cuotas: Number(cuotas),
+      ...(calculo?.result.haber_inicial ? { haber_estimado: calculo.result.haber_inicial } : {}),
+    })
+  }
+
+  function sumar() {
+    if (!resultado) return
+    let siguiente = Math.max(-1, ...services.map(({ id }) => id)) + 1
+    const nuevos = resultado.servicios_propuestos.map((servicio) => ({
+      ...servicio,
+      con_aportes: true,
+      moratoria: true as const,
+      id: siguiente++,
+    })) as Row<ServiceInput>[]
+    setServices((rows) => [...rows, ...nuevos])
+    // La solicitud armada antes ya no vale: la carga vuelve a Servicios para revisarla y recalcular.
+    setSolicitudCaso(undefined)
+    setPasoCaso(1)
+    showToast(`Se sumaron ${nuevos.length} ${nuevos.length === 1 ? 'servicio' : 'servicios'} por moratoria al caso.`)
+  }
+
+  const errorApi = plan.data?.error
+
+  return (
+    <div className="grid min-w-0 gap-6">
+      <header className="grid gap-1.5">
+        <span className="inline-flex items-center gap-2 text-sm font-semibold text-teal-900"><CalendarClock aria-hidden="true" size={16} /> Moratoria</span>
+        <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">Planificador de moratoria</h1>
+        <p className="m-0 max-w-prose text-slate-700">
+          Cuántos meses con aportes faltan para los 30 años y cuáles se pueden regularizar con cada régimen, con la deuda y la cuota cuando la ley las define.
+        </p>
+      </header>
+
+      <form noValidate onSubmit={submit} className="surface grid gap-4 p-4 sm:p-6" aria-label="Datos para la moratoria">
+        <p className="m-0 text-sm text-slate-700">
+          {servicios.length
+            ? servicios.length === 1 ? 'Usa el servicio de la carga del caso.' : `Usa los ${servicios.length} servicios de la carga del caso.`
+            : 'La carga del caso no tiene servicios: se calcula como si no hubiera aportes.'}{' '}
+          <Link to="/caso" className="font-semibold text-teal-900 underline">Revisar la carga</Link>
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <CaseInput id="moratoria-fecha" label="Fecha de la solicitud" type="date" required value={fecha}
+            error={errores.fecha} onChange={setFecha} />
+          <CaseInput id="moratoria-nacimiento" label="Fecha de nacimiento" type="date" required value={nacimiento}
+            error={errores.nacimiento} onChange={setNacimiento} />
+          <CaseSelect id="moratoria-sexo" label="Sexo a efectos del régimen" required value={sexo} options={sexos}
+            emptyLabel="Elegí una opción" error={errores.sexo} onChange={setSexo} />
+          <CaseInput id="moratoria-cuotas" label="Cuotas de la Unidad de Pago" inputMode="numeric" value={cuotas}
+            hint="Hasta 120; ANSES fija cuántas según la evaluación." error={errores.cuotas} onChange={setCuotas} />
+        </div>
+        {calculo?.result.haber_inicial && (
+          <p className="m-0 text-xs text-slate-600">La cuota se compara con el haber calculado del caso ({formatPesos(calculo.result.haber_inicial)}).</p>
+        )}
+        {errorApi && <p role="alert" className="callout-banner is-danger m-0">{errorApi.mensaje}</p>}
+        <button type="submit" className="inicio-primario justify-self-start" aria-disabled={plan.isPending}>
+          {plan.isPending ? 'Calculando…' : 'Ver la moratoria'}
+        </button>
+      </form>
+
+      {resultado && <MoratoriaResult resultado={resultado} onSumar={sumar} />}
+      {resultado && <Link to="/caso" className={secondaryButton + ' justify-self-start'}>Ir a la carga del caso</Link>}
+    </div>
+  )
+}

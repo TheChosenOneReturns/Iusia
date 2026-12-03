@@ -121,6 +121,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/moratoria": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Planifica la moratoria para completar los servicios
+         * @description Con los servicios del caso, cuenta los meses con aportes que faltan para los 30 años (Ley 24.241 art. 19
+         *     inc. c) y, para cada régimen de moratoria, qué meses se pueden regularizar, cuántas unidades hacen falta,
+         *     la deuda y la cuota. No decide por la persona: las evaluaciones socioeconómicas y patrimoniales que
+         *     exigen los regímenes se informan como requisitos no evaluados.
+         *
+         *     - `ley_24476`: vigente. Meses hasta el 30/09/1993 (art. 5). La deuda se valúa con el aporte de la
+         *       categoría mínima de autónomos a junio de 1994, actualizado (art. 5, texto del Decreto 1454/2005);
+         *       hasta cargar esos valores oficiales, la API informa los meses y no la deuda.
+         *     - `ley_27705_unidad_pago`: Unidad de Pago de Deuda Previsional (Ley 27.705 cap. II). Para solicitudes del
+         *       23/03/2023 al 23/03/2025, con la edad cumplida (art. 6); la prórroga (Ley 27.792) fue vetada (Decreto
+         *       534/2025). Meses hasta 12/2008 (art. 3). Cada unidad vale el 29 % de la base imponible mínima del mes de
+         *       la solicitud (art. 8) y se paga en hasta 120 cuotas descontadas del haber (arts. 9 y 10). Sirve para
+         *       revisar beneficios ya otorgados.
+         *     - `ley_27705_ucap`: Unidad de Cancelación de Aportes Previsionales (cap. III). Vigente, sin plazo, para
+         *       mujeres de más de 50 y menos de 60 años y varones de más de 55 y menos de 65 (art. 16). Meses desde los
+         *       18 años hasta el 31/03/2012 (arts. 3 y 16). Cada unidad vale el 29 % de la base imponible mínima del mes
+         *       en que se paga (arts. 17 y 18), al contado.
+         *
+         *     Un mes se puede regularizar solo si no tiene servicios registrados de ningún tipo (Ley 27.705 art. 3). Los
+         *     meses de la Ley 27.705 cuentan solo para el mínimo de servicios de la PBU (arts. 7 y 17): en
+         *     `servicios_propuestos` van con `regimen_moratoria: ley_27705`, y el haber inicial no los suma a PC ni PAP.
+         */
+        post: operations["planificarMoratoria"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/pension": {
         parameters: {
             query?: never;
@@ -855,10 +895,18 @@ export interface components {
             /**
              * @description Servicio regularizado por moratoria (Ley 24.476, art. 6 de la Ley 25.994, Ley 26.970 o Ley 27.705).
              *     Cuenta para los requisitos y el haber como cualquier servicio con aportes, pero no como aporte
-             *     efectivo para el suplemento del art. 125 bis.
+             *     efectivo para el suplemento del art. 125 bis. Con `regimen_moratoria: ley_27705`, solo cuenta para el
+             *     requisito de servicios.
              * @default false
              */
             moratoria?: boolean;
+            /**
+             * @description Régimen de la moratoria; solo con `moratoria: true` (si no, 422). Con `ley_27705`, los meses cuentan solo
+             *     para el mínimo de servicios de la PBU (Ley 27.705 arts. 7 y 17): no suman años a PC ni a PAP. Sin el
+             *     campo, la moratoria cuenta como hasta ahora.
+             * @enum {string}
+             */
+            regimen_moratoria?: "ley_24476" | "ley_27705";
         };
         /**
          * @description Régimen diferencial o de edad reducida del servicio. Sin este campo, el servicio es común. El haber
@@ -916,6 +964,70 @@ export interface components {
              * @enum {string}
              */
             tipo?: "dependencia" | "autonomo";
+        };
+        MoratoriaSolicitud: {
+            /** @description Fecha en que se pide la moratoria o la prestación. Fija qué régimen está abierto y la base imponible mínima. */
+            fecha_solicitud: components["schemas"]["Fecha"];
+            afiliado: components["schemas"]["Afiliado"];
+            /** @description Los servicios del caso, como en `/v1/haber-inicial`. Ningún mes con servicios registrados se ofrece para regularizar. */
+            servicios: components["schemas"]["Servicio"][];
+            /**
+             * @description Cuotas del plan de la Unidad de Pago de Deuda Previsional (art. 9). ANSES fija cuántas según la evaluación; sin el dato, el máximo.
+             * @default 120
+             */
+            cuotas?: number;
+            /** @description Haber esperado, para informar qué parte se lleva la cuota. Opcional. */
+            haber_estimado?: components["schemas"]["Monto"];
+        };
+        /** @enum {string} */
+        RegimenMoratoria: "ley_24476" | "ley_27705_unidad_pago" | "ley_27705_ucap";
+        TramoMoratoria: {
+            desde: components["schemas"]["Periodo"];
+            hasta: components["schemas"]["Periodo"];
+            meses: number;
+        };
+        OpcionMoratoria: {
+            regimen: components["schemas"]["RegimenMoratoria"];
+            /** @description Si el régimen se puede usar con estos datos y esta fecha. */
+            disponible: boolean;
+            /** @description Por qué está o no disponible. */
+            motivo: string;
+            /** @description Meses sin servicios registrados dentro del rango del régimen. */
+            meses_disponibles: number;
+            /** @description Los que hacen falta, sin pasar de los disponibles. En el plan, cada régimen toma lo que dejó el anterior. */
+            meses_a_regularizar: number;
+            /** @description Meses propuestos, del más reciente hacia atrás. */
+            tramos: components["schemas"]["TramoMoratoria"][];
+            /** @description Valor de un mes regularizado. Falta si el régimen no tiene valores cargados (`ley_24476`). */
+            valor_unidad?: components["schemas"]["Monto"];
+            deuda?: components["schemas"]["Monto"];
+            cuotas?: number;
+            /** @description Cuota inicial; después sigue la movilidad (Ley 27.705 art. 10). */
+            cuota?: components["schemas"]["Monto"];
+            /** @description Solo con `haber_estimado`. */
+            cuota_sobre_haber?: components["schemas"]["Porcentaje"];
+            norma: string;
+            /** Format: uri */
+            fuente_url?: string;
+            /** @description Condiciones que el régimen exige y la API no puede comprobar (evaluación socioeconómica, residencia, ingresos). */
+            requisitos_no_evaluados: string[];
+        };
+        MoratoriaResultado: {
+            /** @description Meses con aportes de los servicios, cada mes una vez (también los ya regularizados por moratoria). */
+            meses_con_aportes: number;
+            /** @description 360 (Ley 24.241 art. 19 inc. c). */
+            meses_exigidos: number;
+            meses_faltantes: number;
+            edad_al_solicitar: number;
+            edad_exigida: number;
+            /** @description Un elemento por régimen, en el orden del plan (Ley 24.476, Unidad de Pago, UCAP). */
+            opciones: components["schemas"]["OpcionMoratoria"][];
+            /** @description Lo que sigue faltando después de usar, en orden, los regímenes disponibles. */
+            meses_faltantes_tras_el_plan: number;
+            /** @description Los meses del plan como servicios con `moratoria`, listos para sumarlos a la carga y recalcular el haber. */
+            servicios_propuestos: components["schemas"]["Servicio"][];
+            trazabilidad: components["schemas"]["Paso"][];
+            advertencias: string[];
         };
         Requisito: {
             requisito: string;
@@ -1895,6 +2007,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RetiroInvalidezResultado"];
+                };
+            };
+            404: components["responses"]["SinDatos"];
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    planificarMoratoria: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoratoriaSolicitud"];
+            };
+        };
+        responses: {
+            /** @description Plan de moratoria con la trazabilidad de cada régimen. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoratoriaResultado"];
                 };
             };
             404: components["responses"]["SinDatos"];

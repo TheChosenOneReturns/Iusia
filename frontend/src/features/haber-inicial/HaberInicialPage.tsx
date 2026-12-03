@@ -415,6 +415,11 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                           </StatusPill>
                         </div>
                         <p className="m-0 text-slate-700">{detalle}</p>
+                        {!cumple && requisito === 'Servicios con aportes' && (
+                          <Link to="/moratoria" className="justify-self-start text-sm font-semibold text-teal-900 underline">
+                            Ver qué meses se pueden regularizar con moratoria
+                          </Link>
+                        )}
                       </li>
                     ))}
                   </ul>

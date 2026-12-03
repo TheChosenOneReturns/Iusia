@@ -26,6 +26,19 @@ Reglas:
 
 ## Claude
 
+### 2026-12-03 · humano/moratoria · pantalla del planificador de moratoria (pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-40 (#156).
+- **Decisión:** `/moratoria` (en el riel, dentro de «Cálculo inicial») toma de la carga del caso la fecha de nacimiento, el sexo y los servicios, y del haber calculado el monto para comparar la cuota. Llama a `POST /v1/moratoria` y muestra:
+  - los meses que faltan, en una barra con lo que tiene y lo que cubre el plan;
+  - una tarjeta por régimen, con disponibilidad y motivo, meses, valor, deuda, cuotas, lo que Iusia no puede comprobar y el enlace al texto oficial;
+  - los avisos y la trazabilidad.
+- **Decisión:** el resultado del haber ofrece «Ver qué meses se pueden regularizar con moratoria» cuando no se cumple «Servicios con aportes». «Sumar los meses del plan al caso» agrega `servicios_propuestos` a la carga, borra la solicitud armada y vuelve al paso Servicios. Sin eso, el wizard recalculaba con la solicitud vieja (se vio en la prueba real).
+- **Decisión:** `serviceSchema` acepta `regimen_moratoria`, así el wizard lo manda en la solicitud.
+- **Verificación:** 124 tests unitarios, tipos, lint y build. Recorrido real contra el backend local con el caso de ejemplo sin su servicio anterior a 1994: el requisito no se cumple (25 años); la moratoria propone 60 meses de la Ley 24.476 (10/1988 a 09/1993) y la Unidad de Pago figura vencida; al sumarlos y recalcular, el requisito se cumple (30 años) y PC y PAP no cambian.
+- **No verificado:** dos avisos de View Transition por tiempo agotado en la consola de desarrollo al abrir la pantalla nueva; no se probó con el build de producción.
+- **Pendiente para la otra parte:** revisar el PR.
+
 ### 2026-12-03 · claude/t40-backend-moratoria · planificador de moratoria (T-40, #154)
 
 - **Decisión:** `motor/moratoria.py` implementa T-39 y reproduce exacto el ejemplo dorado. Los meses se cuentan como meses calendario con algún día de servicio. Cada régimen disponible toma, del más reciente hacia atrás, los meses libres que dejó el anterior, en orden: Ley 24.476, Unidad de Pago y UCAP.
