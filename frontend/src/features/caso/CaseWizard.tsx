@@ -13,6 +13,7 @@ import {
 import { CaseInput, CaseSelect, CsvInput, secondaryButton } from './CaseFields'
 import { differentialLabels, requiresDeclaredThresholds, type DifferentialRegime } from './differentialRegime'
 import { importPayRows, importServiceRows } from './historyCsv'
+import { HistoryDocumentInput } from './HistoryDocumentInput'
 import { SpecialRegimeFields } from './SpecialRegimeFields'
 import { initialRegimeDraft, regimeLabels, regimeSchema, type RegimeDraft } from './specialRegime'
 import { CalculatingState } from '../../components/ui/StateIllustration'
@@ -426,6 +427,19 @@ export function CaseWizard({
       {Object.keys(errors).length > 0 && (
         <ErrorSummary ref={errorSummary} errors={errors} title={errors.servicios ?? 'Revisá estos campos antes de seguir'} />
       )}
+
+      <HistoryDocumentInput
+        hasRows={services.length > 0 || payRows.length > 0}
+        onAdd={(importedServices, importedPayments) => {
+          if (importedServices.length > 0) addRows(importedServices, setServices)
+          if (importedPayments.length > 0) {
+            addRows(importedPayments, setPayRows)
+            setMode('mensual')
+          }
+          setRequest(undefined)
+          if (step === 3) changeStep(importedServices.length > 0 ? 1 : 2)
+        }}
+      />
 
       {step === 0 && (
         <>

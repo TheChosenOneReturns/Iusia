@@ -30,6 +30,13 @@ Con `IUSIA_CASOS=api`, crear la cuenta manda el enlace de verificación por corr
 
 En **Carga del caso**, la interfaz pide el último período disponible a `/v1/salud` y muestra los montos y su fuente desde `/v1/montos/{periodo}`. Con Prism se ve el ejemplo del contrato, correspondiente a noviembre de 2026.
 
+## Importar una Historia Laboral de ANSES
+
+En **Inicio → Importar Historia Laboral**, elegí el PDF de mi ANSES o fotos JPG, PNG o WebP de sus páginas. Si son varias fotos, numeralas en orden. Iusia lee el texto del PDF y aplica OCR en español si la página es una imagen. El archivo original se procesa en el navegador.
+
+La vista previa separa servicios y remuneraciones, con la página de origen de cada fila. Seleccioná los datos que quieras incorporar al borrador o descargalos como CSV. Los datos confirmados siguen siendo editables. Revisá los días estimados y si corresponde computar aportes en cada servicio.
+
+El adaptador reconoce este formato de ANSES. Lee la columna **REM. IMP. SS** y deja aparte las filas con SAC que requieren confirmar la base. Los pagos de autónomos y monotributo no se tratan como remuneraciones. Los CSV de carga manual siguen disponibles.
 ## Preparar un caso
 
 Completá el período de alta, el cese y los datos del afiliado. Cargá los servicios y las remuneraciones a mano o mediante dos CSV en UTF-8. Cada importación agrega filas editables al paso actual. La revisión permite descargar la solicitud JSON del contrato v1.
