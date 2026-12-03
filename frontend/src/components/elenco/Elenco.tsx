@@ -1,14 +1,19 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { usePrimeraVez } from './entradas'
 
 /**
  * El elenco de Iusia (DESIGN.md §10.6): cuatro personas propias, planas y redondeadas, para los momentos y
- * estados (primer uso, vacíos, esperas, éxitos). Nunca acompañan tablas, montos ni trazabilidad. Dibujadas en
- * SVG por código: cada superficie lleva su color y un solo tono de sombra, sin contornos.
+ * estados (primer uso, vacíos, esperas, éxitos). Nunca acompañan tablas, montos ni trazabilidad.
  *
- * Todas comparten el mismo esqueleto (viewBox 120 × 172, piso en y = 168), así los orígenes de las
- * animaciones viven en el CSS y valen para cualquiera: hombros en (41,5 · 84) y (78,5 · 84), cuello en
- * (60 · 78), ojos en y = 56,5.
+ * - **Esqueleto común** (viewBox 120 × 172, piso en y = 168): hombros en (41,5 · 84) y (78,5 · 84), codos
+ *   17 más abajo, manos 18 más abajo del codo, cuello en (60 · 78), ojos en y = 56,5. Los orígenes de las
+ *   animaciones viven en el CSS y valen para cualquiera.
+ * - **Pose por variables:** cada brazo gira con `--hombro` y su antebrazo con `--codo` (propiedades
+ *   registradas en el CSS). El ánimo y el gesto solo cambian esas variables; el objeto de la mano gira al
+ *   revés para quedar derecho.
+ * - **Tintas con volumen:** cada material tiene un degradé que sale de su color mezclado con el tono de luz y
+ *   el de sombra del tema (`--elenco-luz-tono`, `--elenco-sombra-tono`). Cambia solo entre claro, oscuro y
+ *   tinta, sin tocar el dibujo.
  */
 
 export type Quien = 'ines' | 'bruno' | 'elsa' | 'ramiro'
@@ -25,6 +30,58 @@ const LENGUA = '#E7837A'
 const CABEZA = 'M60 28C73.2 28 82 37.4 82 50.5V55C82 67.6 72.4 76.5 60 76.5S38 67.6 38 55V50.5C38 37.4 46.8 28 60 28Z'
 const TORSO = 'M46 79H74C77.5 79 80 81.5 80.3 85L82.5 131C82.7 134.8 80 137.5 76.5 137.5H43.5C40 137.5 37.3 134.8 37.5 131L39.7 85C40 81.5 42.5 79 46 79Z'
 const ESTRELLA = 'M0-5C.6-1 1-.6 5 0C1 .6.6 1 0 5C-.6 1-1 .6-5 0C-1-.6-.6-1 0-5Z'
+
+/* ── Tintas ─────────────────────────────────────────────────────────── */
+
+const luz = (color: string, k = 1) => `color-mix(in oklab, ${color}, var(--elenco-luz-tono) calc(var(--elenco-luz) * ${k}))`
+const sombra = (color: string, k = 1) => `color-mix(in oklab, ${color}, var(--elenco-sombra-tono) calc(var(--elenco-osc) * ${k}))`
+
+type Paleta = Record<string, string>
+/** `t('saco')` es el volumen (luz arriba a la izquierda); `t('saco', true)`, el cilindro de brazos y piernas. */
+type Tinta = (material: string, cilindro?: boolean) => string
+
+function tintas(id: string, paleta: Paleta): [ReactNode, Tinta] {
+  const defs = (
+    <defs>
+      {Object.entries(paleta).map(([material, color]) => (
+        <Fragment key={material}>
+          <linearGradient id={`${id}-${material}`} x1="0.15" y1="0" x2="0.85" y2="1">
+            <stop offset="0" style={{ stopColor: luz(color) }} />
+            <stop offset="0.48" style={{ stopColor: color }} />
+            <stop offset="1" style={{ stopColor: sombra(color) }} />
+          </linearGradient>
+          <linearGradient id={`${id}-${material}-c`} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" style={{ stopColor: sombra(color, 0.7) }} />
+            <stop offset="0.36" style={{ stopColor: luz(color, 0.8) }} />
+            <stop offset="0.62" style={{ stopColor: color }} />
+            <stop offset="1" style={{ stopColor: sombra(color, 1.1) }} />
+          </linearGradient>
+        </Fragment>
+      ))}
+      {/* Oclusión al costado del torso, debajo de cada brazo: se va cuando el brazo sube. */}
+      {(['izq', 'der'] as const).map((lado) => (
+        <linearGradient key={lado} id={`${id}-axila-${lado}`} x1={lado === 'izq' ? 0 : 1} y1="0" x2={lado === 'izq' ? 1 : 0} y2="0">
+          <stop offset="0" className="oclusion-tono" style={{ stopOpacity: 0.34 }} />
+          <stop offset="1" className="oclusion-tono" style={{ stopOpacity: 0 }} />
+        </linearGradient>
+      ))}
+    </defs>
+  )
+  return [defs, (material, cilindro = false) => `url(#${id}-${material}${cilindro ? '-c' : ''})`]
+}
+
+/** Sombras que dependen de la pose: la del mentón (se corre al inclinar la cabeza) y las de las axilas. */
+function Oclusiones({ id }: { id: string }) {
+  return (
+    <>
+      <path className="sombra-axila izq" d="M39.9 86H46.4L45 127H38Z" fill={`url(#${id}-axila-izq)`} />
+      <path className="sombra-axila der" d="M80.1 86H73.6L75 127H82Z" fill={`url(#${id}-axila-der)`} />
+      <ellipse className="sombra-menton oclusion" cx="60" cy="80.6" rx="11" ry="4.6" />
+    </>
+  )
+}
+
+/* ── Rostro ─────────────────────────────────────────────────────────── */
 
 const cejas: Record<Animo, [string, string]> = {
   neutral: ['M47.5 49.2Q51 47.4 54.5 49', 'M65.5 49Q69 47.4 72.5 49.2'],
@@ -59,28 +116,25 @@ function Boca({ animo, y }: { animo: Animo; y: number }) {
   return <path d={d} fill="none" stroke={TINTA} strokeWidth="1.8" strokeLinecap="round" />
 }
 
-/** Rostro común. Los ojos van dentro de `.mira`, que sigue al puntero en la foto de grupo. */
 function Rostro({ animo, ceja, bocaY }: { animo: Animo; ceja: string; bocaY: number }) {
   const [dx, dy] = animo === 'pensando' ? [-1.3, -1.7] : [0, 0]
   return (
     <g className="rostro">
-      <g className="mira">
-        {animo === 'festejando' ? (
-          <g fill="none" stroke={TINTA} strokeWidth="2.1" strokeLinecap="round">
-            <path d="M47.6 57.8Q51 53.6 54.4 57.8" />
-            <path d="M65.6 57.8Q69 53.6 72.4 57.8" />
-          </g>
-        ) : (
-          <g className="ojos">
-            {[51, 69].map((x) => (
-              <g key={x}>
-                <ellipse cx={x + dx} cy={56.5 + dy} rx="2.7" ry="3.4" fill={TINTA} />
-                <circle cx={x + dx + 0.9} cy={55.3 + dy} r="0.95" fill="#fff" />
-              </g>
-            ))}
-          </g>
-        )}
-      </g>
+      {animo === 'festejando' ? (
+        <g fill="none" stroke={TINTA} strokeWidth="2.1" strokeLinecap="round">
+          <path d="M47.6 57.8Q51 53.6 54.4 57.8" />
+          <path d="M65.6 57.8Q69 53.6 72.4 57.8" />
+        </g>
+      ) : (
+        <g className="ojos">
+          {[51, 69].map((x) => (
+            <g key={x}>
+              <ellipse cx={x + dx} cy={56.5 + dy} rx="2.7" ry="3.4" fill={TINTA} />
+              <circle cx={x + dx + 0.9} cy={55.3 + dy} r="0.95" fill="#fff" />
+            </g>
+          ))}
+        </g>
+      )}
       <g fill="none" stroke={ceja} strokeWidth="2.1" strokeLinecap="round">
         <path d={cejas[animo][0]} />
         <path d={cejas[animo][1]} />
@@ -90,9 +144,9 @@ function Rostro({ animo, ceja, bocaY }: { animo: Animo; ceja: string; bocaY: num
   )
 }
 
-function Cabeza({ piel, sombra, ceja, animo, bocaY = 66, rubor = 0.28, detras, peinado, delante }: {
+function Cabeza({ t, piel, ceja, animo, bocaY = 66, rubor = 0.28, detras, peinado, delante }: {
+  t: Tinta
   piel: string
-  sombra: string
   ceja: string
   animo: Animo
   bocaY?: number
@@ -104,15 +158,15 @@ function Cabeza({ piel, sombra, ceja, animo, bocaY = 66, rubor = 0.28, detras, p
   return (
     <g className="cabeza">
       {detras}
-      <circle cx="38.6" cy="57" r="4.2" fill={piel} />
-      <circle cx="81.4" cy="57" r="4.2" fill={piel} />
-      <path d={CABEZA} fill={piel} />
+      <circle cx="38.6" cy="57" r="4.2" style={{ fill: sombra(piel, 0.45) }} />
+      <circle cx="81.4" cy="57" r="4.2" style={{ fill: sombra(piel, 0.7) }} />
+      <path d={CABEZA} fill={t('piel')} />
       {peinado}
       <g fill="#E46F62" opacity={rubor}>
         <ellipse cx="45.4" cy="63.8" rx="3.4" ry="2.1" />
         <ellipse cx="74.6" cy="63.8" rx="3.4" ry="2.1" />
       </g>
-      <path d="M59 60.6Q60.2 62.8 61.4 60.9" fill="none" stroke={sombra} strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M59 60.6Q60.2 62.8 61.4 60.9" fill="none" strokeWidth="1.4" strokeLinecap="round" style={{ stroke: sombra(piel, 1.4) }} />
       <Rostro animo={animo} ceja={ceja} bocaY={bocaY} />
       {delante}
       {animo === 'preocupado' && (
@@ -122,21 +176,37 @@ function Cabeza({ piel, sombra, ceja, animo, bocaY = 66, rubor = 0.28, detras, p
   )
 }
 
-/** Brazo que cuelga del hombro; el objeto queda entre la manga y la mano, que lo sostiene. */
-function Brazo({ lado, manga, piel, corta = false, children }: {
+/* ── Cuerpo ─────────────────────────────────────────────────────────── */
+
+/**
+ * Brazo en dos tramos: el brazo gira en el hombro y el antebrazo en el codo. Los extremos redondeados del
+ * mismo ancho se superponen en el codo, así la articulación no se corta al doblarse. El objeto queda entre el
+ * antebrazo y la mano, y gira al revés de la pose para quedar derecho.
+ */
+function Brazo({ lado, t, corta = false, children }: {
   lado: 'izq' | 'der'
-  manga: string
-  piel: string
+  t: Tinta
   corta?: boolean
   children?: ReactNode
 }) {
   const x = lado === 'izq' ? 41.5 : 78.5
   return (
     <g className={`brazo brazo-${lado}`}>
-      {corta && <rect x={x - 3.7} y="92" width="7.4" height="25" rx="3.7" fill={piel} />}
-      <rect x={x - 4.3} y="81" width="8.6" height={corta ? 18 : 36} rx="4.3" fill={manga} />
-      {children}
-      <circle cx={x} cy="118.6" r="4.6" fill={piel} />
+      {corta ? (
+        <>
+          <rect x={x - 4.3} y="81" width="8.6" height="24" rx="4.3" fill={t('piel', true)} />
+          <path d={`M${x - 4.7} 96V85.4A4.7 4.7 0 0 1 ${x + 4.7} 85.4V96Z`} fill={t('manga', true)} />
+          <rect x={x - 4.7} y="94.4" width="9.4" height="1.6" className="oclusion" />
+        </>
+      ) : (
+        <rect x={x - 4.3} y="81" width="8.6" height="24" rx="4.3" fill={t('manga', true)} />
+      )}
+      <g className="antebrazo">
+        <rect x={x - 4} y="97" width="8" height="22" rx="4" fill={corta ? t('piel', true) : t('manga', true)} />
+        {!corta && <rect x={x - 4} y="111.2" width="8" height="3" rx="1.2" className="oclusion puno" />}
+        {children && <g className="objeto">{children}</g>}
+        <circle cx={x} cy="119" r="4.5" fill={t('piel')} />
+      </g>
     </g>
   )
 }
@@ -148,50 +218,63 @@ function Zapatos({ color }: { color?: string }) {
     <>
       <path {...props} d="M57.5 168H44.2C41.6 168 40.8 165.6 42.4 164C44 162.4 46.4 161.6 49 161.6H57.5Z" />
       <path {...props} d="M62.5 168H75.8C78.4 168 79.2 165.6 77.6 164C76 162.4 73.6 161.6 71 161.6H62.5Z" />
+      <path className="zapato-brillo" d="M45 163.6Q47.4 162.6 50 162.6M75 163.6Q72.6 162.6 70 162.6" />
     </>
   )
 }
 
-function Piernas({ color, children }: { color: string; children?: ReactNode }) {
+function Piernas({ t, children }: { t: Tinta; children?: ReactNode }) {
   return (
     <g className="piernas">
-      <rect x="47.5" y="130" width="10" height="33" rx="3.5" fill={color} />
-      <rect x="62.5" y="130" width="10" height="33" rx="3.5" fill={color} />
+      <rect x="47.5" y="130" width="10" height="33" rx="3.5" fill={t('pantalon', true)} />
+      <rect x="62.5" y="130" width="10" height="33" rx="3.5" fill={t('pantalon', true)} />
+      <g className="oclusion" opacity="0.5">
+        <rect x="47.5" y="136.6" width="10" height="5" />
+        <rect x="62.5" y="136.6" width="10" height="5" />
+      </g>
       {children ?? <Zapatos />}
     </g>
   )
 }
 
-const cuello = (color: string) => <rect x="55" y="70" width="10" height="12" rx="2" fill={color} />
+const cuello = (piel: string) => <rect x="55" y="70" width="10" height="12" rx="2" style={{ fill: sombra(piel, 1.25) }} />
 
-function Ines({ animo }: { animo: Animo }) {
+type CuerpoProps = { animo: Animo; id: string }
+
+function Ines({ animo, id }: CuerpoProps) {
   const piel = '#B97A56'
-  const sombra = '#9C6142'
   const pelo = '#2B211C'
   const brillo = '#4D3B33'
-  const saco = '#255B48'
   const solapa = '#1C4739'
+  const [defs, t] = tintas(id, { piel, pelo, saco: '#255B48', manga: '#21523F', pantalon: '#1F3552', carpeta: '#EAD49A' })
   return (
     <g className="cuerpo">
-      <Piernas color="#1F3552" />
+      {defs}
+      <Piernas t={t} />
       <g className="torso">
-        {cuello(sombra)}
-        <path d={TORSO} fill={saco} />
+        {cuello(piel)}
+        <path d={TORSO} fill={t('saco')} />
         <path d="M53 79H67L60 97Z" fill="#F5F2E9" />
         <path d="M52.6 79L46.8 80L56 101.6L60 97ZM67.4 79L73.2 80L64 101.6L60 97Z" fill={solapa} />
         <path d="M45 95.6L47.9 92.2L50.8 95.6Z" fill="#8FCDAE" />
         <path d="M43.8 95.8H51.2" stroke={solapa} strokeWidth="1.5" strokeLinecap="round" />
         <circle cx="60" cy="110" r="1.7" fill={solapa} />
+        <Oclusiones id={id} />
         <Cabeza
+          t={t}
           piel={piel}
-          sombra={sombra}
           ceja={pelo}
           animo={animo}
-          detras={<circle cx="60" cy="22.4" r="8.6" fill={pelo} />}
+          detras={
+            <g className="rodete">
+              <circle cx="60" cy="22.4" r="8.6" fill={t('pelo')} />
+              <path d="M55.2 18.6Q60 15.6 64.8 18.6" fill="none" stroke={brillo} strokeWidth="1.7" strokeLinecap="round" />
+            </g>
+          }
           peinado={
             <>
-              <path d="M37.6 54C36.6 37.6 46.6 28 60 28S83.4 37.6 82.4 54C81.6 50 80 46.6 77.6 44.2C72.8 47.2 66 47.4 60.6 44.6C56 42.2 51.4 41.8 47 43.8C43 45.6 40 49.6 37.6 54Z" fill={pelo} />
-              <path d="M55.2 18.6Q60 15.6 64.8 18.6M47.6 34.4Q53.4 30.8 59.4 30.8" fill="none" stroke={brillo} strokeWidth="1.7" strokeLinecap="round" />
+              <path d="M37.6 54C36.6 37.6 46.6 28 60 28S83.4 37.6 82.4 54C81.6 50 80 46.6 77.6 44.2C72.8 47.2 66 47.4 60.6 44.6C56 42.2 51.4 41.8 47 43.8C43 45.6 40 49.6 37.6 54Z" fill={t('pelo')} />
+              <path d="M47.6 34.4Q53.4 30.8 59.4 30.8" fill="none" stroke={brillo} strokeWidth="1.7" strokeLinecap="round" />
               <rect x="54.6" y="27.4" width="10.8" height="2.8" rx="1.4" fill="#D9A441" />
             </>
           }
@@ -202,9 +285,9 @@ function Ines({ animo }: { animo: Animo }) {
             </g>
           }
         />
-        <Brazo lado="izq" manga="#21523F" piel={piel} />
-        <Brazo lado="der" manga="#21523F" piel={piel}>
-          <path d="M76 112H92.6A2.4 2.4 0 0 1 95 114.4V136.6A2.4 2.4 0 0 1 92.6 139H76Z" fill="#EAD49A" />
+        <Brazo lado="izq" t={t} />
+        <Brazo lado="der" t={t}>
+          <path d="M76 112H92.6A2.4 2.4 0 0 1 95 114.4V136.6A2.4 2.4 0 0 1 92.6 139H76Z" fill={t('carpeta')} />
           <path d="M76 112H81.4V139H76Z" fill="#D6BB76" />
           <rect x="76" y="129" width="19" height="2.4" fill="#2F5E4A" />
         </Brazo>
@@ -213,19 +296,18 @@ function Ines({ animo }: { animo: Animo }) {
   )
 }
 
-function Bruno({ animo }: { animo: Animo }) {
+function Bruno({ animo, id }: CuerpoProps) {
   const piel = '#EDBE9C'
-  const sombra = '#D49E7A'
   const pelo = '#6E4A33'
-  const pulover = '#3A6A9E'
-  const manga = '#33608F'
   const borde = '#2B527D'
+  const [defs, t] = tintas(id, { piel, pelo, barba: '#7C5339', pulover: '#3A6A9E', manga: '#33608F', pantalon: '#3D4A44', calculadora: '#E3E8E1' })
   return (
     <g className="cuerpo">
-      <Piernas color="#3D4A44" />
+      {defs}
+      <Piernas t={t} />
       <g className="torso">
-        {cuello(sombra)}
-        <path d={TORSO} fill={pulover} />
+        {cuello(piel)}
+        <path d={TORSO} fill={t('pulover')} />
         <path d="M37.7 130.6H82.3" stroke={borde} strokeWidth="1.6" />
         <path d="M53 79H67L60 90Z" fill="#F5F2E9" />
         <path d="M53.6 79L59.6 84L55.4 86.8ZM66.4 79L60.4 84L64.6 86.8Z" fill="#fff" />
@@ -233,18 +315,19 @@ function Bruno({ animo }: { animo: Animo }) {
         <g fill={borde} opacity="0.55">
           <path d="M47 101l3 3.6-3 3.6-3-3.6ZM60 107l3 3.6-3 3.6-3-3.6ZM73 101l3 3.6-3 3.6-3-3.6Z" />
         </g>
+        <Oclusiones id={id} />
         <Cabeza
+          t={t}
           piel={piel}
-          sombra={sombra}
           ceja={pelo}
           animo={animo}
           bocaY={67.6}
           peinado={
             <>
-              <rect x="36.6" y="40.6" width="6.2" height="15" rx="3.1" fill={pelo} />
-              <rect x="77.2" y="40.6" width="6.2" height="15" rx="3.1" fill={pelo} />
+              <rect x="36.6" y="40.6" width="6.2" height="15" rx="3.1" fill={t('pelo')} />
+              <rect x="77.2" y="40.6" width="6.2" height="15" rx="3.1" fill={t('pelo')} />
               <ellipse cx="50.6" cy="35" rx="4.8" ry="2.1" fill="#fff" opacity="0.38" transform="rotate(-24 50.6 35)" />
-              <path d="M38.5 55C38.5 71 48 79.5 60 79.5S81.5 71 81.5 55C80 62 77 67 72 69.5C68 71.5 64 71.8 60 71.8S52 71.5 48 69.5C43 67 40 62 38.5 55Z" fill="#7C5339" />
+              <path d="M38.5 55C38.5 71 48 79.5 60 79.5S81.5 71 81.5 55C80 62 77 67 72 69.5C68 71.5 64 71.8 60 71.8S52 71.5 48 69.5C43 67 40 62 38.5 55Z" fill={t('barba')} />
               <path d="M52.4 65.2C54.4 62 57.6 62 60 63.6C62.4 62 65.6 62 67.6 65.2C65 66 62.4 65.6 60 64.6C57.6 65.6 55 66 52.4 65.2Z" fill="#5E3E2A" />
             </>
           }
@@ -262,17 +345,17 @@ function Bruno({ animo }: { animo: Animo }) {
             </>
           }
         />
-        {/* La mano libre va adelante: es la que teclea la calculadora. */}
-        <Brazo lado="der" manga={manga} piel={piel}>
+        {/* La mano libre va adelante: es la que teclea la calculadora o sostiene el mentón. */}
+        <Brazo lado="der" t={t}>
           <g className="calculadora">
-            <rect x="67" y="98" width="16.4" height="21.6" rx="2.6" fill="#E3E8E1" />
+            <rect x="67" y="98" width="16.4" height="21.6" rx="2.6" fill={t('calculadora')} />
             <rect className="pantalla" x="69.6" y="100.6" width="11.2" height="5" rx="1" fill="#A6DABD" />
             <g fill="#52665C">
               {[109, 112.4, 115.8].flatMap((cy) => [71.6, 75.2, 78.8].map((cx) => <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="0.95" />))}
             </g>
           </g>
         </Brazo>
-        <Brazo lado="izq" manga={manga} piel={piel} />
+        <Brazo lado="izq" t={t} />
       </g>
     </g>
   )
@@ -281,23 +364,28 @@ function Bruno({ animo }: { animo: Animo }) {
 const rizos: [number, number, number][] = [[44, 41, 8], [51.6, 34, 9], [60.4, 31, 9.6], [69.4, 34, 9], [76, 41, 8], [80.4, 50, 5.6], [39.6, 50, 5.6]]
 const perlas: [number, number][] = [[53.6, 81], [55.4, 83.6], [57.6, 85.2], [60, 85.8], [62.4, 85.2], [64.6, 83.6], [66.4, 81]]
 
-function Elsa({ animo }: { animo: Animo }) {
+function Elsa({ animo, id }: CuerpoProps) {
   const piel = '#F4D2BA'
-  const sombra = '#DFB194'
-  const saquito = '#D99B38'
   const borde = '#B57A22'
+  const [defs, t] = tintas(id, { piel, pelo: '#EEF1F2', saco: '#D99B38', manga: '#CC8E2E', pollera: '#3F6E9E' })
   return (
     <g className="cuerpo">
+      {defs}
       <g className="piernas">
-        <rect x="49" y="146" width="8" height="18" rx="3" fill={piel} />
-        <rect x="63" y="146" width="8" height="18" rx="3" fill={piel} />
+        <rect x="49" y="146" width="8" height="18" rx="3" fill={t('piel', true)} />
+        <rect x="63" y="146" width="8" height="18" rx="3" fill={t('piel', true)} />
+        <g className="oclusion" opacity="0.6">
+          <rect x="49" y="152.6" width="8" height="3.4" />
+          <rect x="63" y="152.6" width="8" height="3.4" />
+        </g>
         <Zapatos />
       </g>
       <g className="torso">
-        <path d="M40.6 124H79.4L85 149.4C85.4 151.4 84 153 82 153H38C36 153 34.6 151.4 35 149.4Z" fill="#3F6E9E" />
+        <path d="M40.6 124H79.4L85 149.4C85.4 151.4 84 153 82 153H38C36 153 34.6 151.4 35 149.4Z" fill={t('pollera')} />
         <path d="M48 138L46.8 152.4M72 138L73.2 152.4" stroke="#36608B" strokeWidth="1.3" strokeLinecap="round" />
-        {cuello(sombra)}
-        <path d={TORSO} fill={saquito} />
+        <rect x="38.4" y="137" width="43.4" height="4.4" className="oclusion" opacity="0.55" />
+        {cuello(piel)}
+        <path d={TORSO} fill={t('saco')} />
         <path d="M53.4 79.6H66.6L60 99Z" fill="#F7F3EA" />
         <path d="M60 99V137M37.7 131H82.3" stroke={borde} strokeWidth="1.4" />
         <g fill="#8A5A12">
@@ -305,39 +393,39 @@ function Elsa({ animo }: { animo: Animo }) {
           <circle cx="62.6" cy="114.4" r="1.5" />
           <circle cx="62.6" cy="122.8" r="1.5" />
         </g>
+        <Oclusiones id={id} />
         <g fill="#FBF8F1" stroke="#E3D9C5" strokeWidth="0.5">
           {perlas.map(([cx, cy]) => <circle key={cx} cx={cx} cy={cy} r="1.45" />)}
         </g>
         <Cabeza
+          t={t}
           piel={piel}
-          sombra={sombra}
           ceja="#B4BCC0"
           animo={animo}
           rubor={0.34}
           peinado={
             <>
-              <g fill="#C8D0D5">{rizos.map(([cx, cy, r]) => <circle key={cx} cx={cx} cy={cy + 1.8} r={r} />)}</g>
-              <g fill="#E6EAEC">{rizos.map(([cx, cy, r]) => <circle key={cx} cx={cx} cy={cy} r={r} />)}</g>
+              <g style={{ fill: sombra('#EEF1F2', 0.9) }}>{rizos.map(([cx, cy, r]) => <circle key={cx} cx={cx} cy={cy + 1.8} r={r} />)}</g>
+              <g fill={t('pelo')}>{rizos.map(([cx, cy, r]) => <circle key={cx} cx={cx} cy={cy} r={r} />)}</g>
               <path d="M53.6 27.6Q58 24.6 62.6 25.4M70.6 30.8Q74 31.6 76 34.6" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />
             </>
           }
         />
-        <Brazo lado="izq" manga="#CC8E2E" piel={piel} />
-        <Brazo lado="der" manga="#CC8E2E" piel={piel} />
+        <Brazo lado="izq" t={t} />
+        <Brazo lado="der" t={t} />
       </g>
     </g>
   )
 }
 
-function Ramiro({ animo }: { animo: Animo }) {
+function Ramiro({ animo, id }: CuerpoProps) {
   const piel = '#8E5B3D'
-  const sombra = '#74472E'
-  const pelo = '#221B17'
-  const polo = '#86C7A5'
   const cuelloPolo = '#5E9E7E'
+  const [defs, t] = tintas(id, { piel, pelo: '#221B17', polo: '#86C7A5', manga: '#79BC99', pantalon: '#2E5078' })
   return (
     <g className="cuerpo">
-      <Piernas color="#2E5078">
+      {defs}
+      <Piernas t={t}>
         <g stroke="#B9C4BC" strokeWidth="0.8">
           <Zapatos color="#F2F4F0" />
         </g>
@@ -345,35 +433,36 @@ function Ramiro({ animo }: { animo: Animo }) {
         <path d="M49 164.2L53.4 162.4M71 164.2L66.6 162.4" stroke={cuelloPolo} strokeWidth="1.3" strokeLinecap="round" />
       </Piernas>
       <g className="torso">
-        {cuello(sombra)}
-        <path d={TORSO} fill={polo} />
+        {cuello(piel)}
+        <path d={TORSO} fill={t('polo')} />
         <path d="M60 83V96M37.7 131H82.3" stroke={cuelloPolo} strokeWidth="1.3" />
         <g fill="#EAF4EE">
           <circle cx="60" cy="88" r="1.1" />
           <circle cx="60" cy="92.6" r="1.1" />
         </g>
+        <Oclusiones id={id} />
         <path d="M51.8 78.6L60 83L55.4 88.4L49.4 81.2ZM68.2 78.6L60 83L64.6 88.4L70.6 81.2Z" fill={cuelloPolo} />
         <Cabeza
+          t={t}
           piel={piel}
-          sombra={sombra}
-          ceja={pelo}
+          ceja="#221B17"
           animo={animo}
           rubor={0.22}
           peinado={
             <>
-              <path d="M38.6 52.4C37.4 36.8 46.8 26.4 60.4 26.4C73.4 26.4 82.4 35.4 81.8 50.6C80.4 46.6 78.4 44.2 75.6 43.2C74.2 39.4 70.6 38 66.6 39.4C61.6 41.2 55.4 41.2 50.6 39.6C46.6 38.4 43 40.6 41.6 44.6C40.4 47 39.2 49.6 38.6 52.4Z" fill={pelo} />
+              <path d="M38.6 52.4C37.4 36.8 46.8 26.4 60.4 26.4C73.4 26.4 82.4 35.4 81.8 50.6C80.4 46.6 78.4 44.2 75.6 43.2C74.2 39.4 70.6 38 66.6 39.4C61.6 41.2 55.4 41.2 50.6 39.6C46.6 38.4 43 40.6 41.6 44.6C40.4 47 39.2 49.6 38.6 52.4Z" fill={t('pelo')} />
               <path d="M48.4 33.2Q54.6 29.4 62 29.8" fill="none" stroke="#3D312A" strokeWidth="1.8" strokeLinecap="round" />
             </>
           }
         />
-        <Brazo lado="izq" manga="#79BC99" piel={piel} corta />
-        <Brazo lado="der" manga="#79BC99" piel={piel} corta />
+        <Brazo lado="izq" t={t} corta />
+        <Brazo lado="der" t={t} corta />
       </g>
     </g>
   )
 }
 
-const cuerpos: Record<Quien, (props: { animo: Animo }) => ReactNode> = {
+const cuerpos: Record<Quien, (props: CuerpoProps) => ReactNode> = {
   ines: Ines, bruno: Bruno, elsa: Elsa, ramiro: Ramiro,
 }
 
@@ -508,39 +597,6 @@ function useEnPantalla<T extends Element>() {
   return [ref, visible] as const
 }
 
-/** En la foto de grupo los ojos siguen al puntero, apenas. Solo con mouse y con movimiento permitido. */
-function useMirada(ref: RefObject<SVGSVGElement | null>, activa: boolean) {
-  useEffect(() => {
-    const svg = ref.current
-    if (!svg || !activa || typeof window.matchMedia !== 'function') return
-    if (!window.matchMedia('(pointer: fine)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    let frame = 0
-    const limite = (valor: number) => Math.max(-1, Math.min(1, valor))
-    const mirar = (event: PointerEvent) => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        const caja = svg.getBoundingClientRect()
-        const dx = limite((event.clientX - (caja.left + caja.width / 2)) / 360)
-        const dy = limite((event.clientY - (caja.top + caja.height * 0.32)) / 360)
-        svg.style.setProperty('--mira-x', `${(dx * 1.6).toFixed(2)}px`)
-        svg.style.setProperty('--mira-y', `${(dy * 1.1).toFixed(2)}px`)
-      })
-    }
-    const soltar = () => {
-      svg.style.removeProperty('--mira-x')
-      svg.style.removeProperty('--mira-y')
-    }
-    window.addEventListener('pointermove', mirar, { passive: true })
-    document.documentElement.addEventListener('pointerleave', soltar)
-    return () => {
-      cancelAnimationFrame(frame)
-      window.removeEventListener('pointermove', mirar)
-      document.documentElement.removeEventListener('pointerleave', soltar)
-      soltar()
-    }
-  }, [ref, activa])
-}
-
 const idSeguro = (id: string) => id.replace(/[^\w-]/g, '')
 
 /** Un personaje solo, con su ánimo, su gesto y, si tiene, su escena. Decorativo salvo que reciba `label`. */
@@ -555,7 +611,7 @@ export function Personaje({ quien, animo = 'neutral', gesto = 'ninguno', escena,
   className?: string
 }) {
   const [ref, visible] = useEnPantalla<SVGSVGElement>()
-  const clip = idSeguro(useId())
+  const id = idSeguro(useId())
   const entra = usePrimeraVez(escena && `${quien}:${escena}`)
   const Cuerpo = cuerpos[quien]
   const ancho = escena ? 160 : 120
@@ -569,13 +625,13 @@ export function Personaje({ quien, animo = 'neutral', gesto = 'ninguno', escena,
       {escena && <Fondo escena={escena} />}
       <ellipse className="sombra" cx="60" cy="168.4" rx="27" ry="3.1" />
       {/* El recorte queda fijo debajo del piso y el personaje sube adentro: al entrar, sube al estrado. */}
-      <g clipPath={escena ? `url(#${clip})` : undefined}>
+      <g clipPath={escena ? `url(#${id}-clip)` : undefined}>
         <g className="escenario">
-          <Cuerpo animo={animo} />
+          <Cuerpo animo={animo} id={id} />
           <Extras animo={animo} />
         </g>
       </g>
-      {escena && <clipPath id={clip}><rect x="-20" y="-60" width="160" height="229" /></clipPath>}
+      {escena && <clipPath id={`${id}-clip`}><rect x="-20" y="-60" width="160" height="229" /></clipPath>}
     </svg>
   )
 }
@@ -590,8 +646,7 @@ const lugares: { quien: Quien; centro: number; s: number; gesto: Gesto }[] = [
 /** El elenco junto, delante del arco del estudio (portada de Inicio, acceso). */
 export function Elenco({ alto = 180, animo = 'feliz', className = '' }: { alto?: number; animo?: Animo; className?: string }) {
   const [ref, visible] = useEnPantalla<SVGSVGElement>()
-  useMirada(ref, visible)
-  const clip = idSeguro(useId())
+  const id = idSeguro(useId())
   const entra = usePrimeraVez('elenco')
   return (
     <svg ref={ref} className={`elenco ${className}`.trim()} viewBox="0 0 342 180" height={alto} width={Math.round(alto * 342 / 180)}
@@ -605,19 +660,19 @@ export function Elenco({ alto = 180, animo = 'feliz', className = '' }: { alto?:
       {lugares.map(({ quien, centro, s }, orden) => (
         <ellipse key={quien} className="sombra" cx={centro} cy="176" rx={27 * s} ry="3.1" style={{ '--orden': orden } as CSSProperties} />
       ))}
-      <g clipPath={`url(#${clip})`}>
+      <g clipPath={`url(#${id}-clip)`}>
         {lugares.map(({ quien, centro, s, gesto }, orden) => {
           const Cuerpo = cuerpos[quien]
           return (
             <g key={quien} className="personaje" data-quien={quien} data-animo={animo} data-gesto={entra ? gesto : 'ninguno'}
               style={{ '--orden': orden, '--retraso': `${1000 + orden * 80}ms` } as CSSProperties}
               transform={`translate(${centro - 60 * s} ${176 - 168 * s}) scale(${s})`}>
-              <Cuerpo animo={animo} />
+              <Cuerpo animo={animo} id={`${id}-${quien}`} />
             </g>
           )
         })}
       </g>
-      <clipPath id={clip}><rect x="-40" y="-90" width="422" height="267" /></clipPath>
+      <clipPath id={`${id}-clip`}><rect x="-40" y="-90" width="422" height="267" /></clipPath>
     </svg>
   )
 }

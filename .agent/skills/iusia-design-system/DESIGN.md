@@ -588,15 +588,26 @@ Cuatro personas propias, planas y redondeadas, con la paleta de Iusia. **No copi
 | **Elsa** | Jubilada | Rulos blancos, collar de perlas, saquito ámbar, pollera índigo |
 | **Ramiro** | Cliente | Pelo corto, chomba salvia de manga corta, jean, zapatillas |
 
-- **Dibujo:** sin contornos; cada superficie lleva su color y un solo tono de sombra (mangas, solapas, cuello). Ojos ovalados con brillo, rubor y nariz en el tono de la piel. Todos comparten el esqueleto del viewBox 120 × 172 (piso en y = 168), así las animaciones tienen los mismos orígenes: hombros (41,5 · 84) y (78,5 · 84), cuello (60 · 78), ojos y = 56,5.
-- **Ánimos:** `neutral`, `feliz`, `pensando` (mira arriba, inclina la cabeza y aparecen tres puntos), `festejando` (ojos contentos, brazos arriba y cuatro destellos que se van) y `preocupado` (cejas en ángulo y una gota).
-- **Gestos:** `saluda` (levanta la mano libre, saluda tres veces y la baja; una vez) y `calcula` (la mano libre teclea en loop).
+- **Dibujo:** sin contornos. Ojos ovalados con brillo, rubor y nariz en el tono de la piel. Todos comparten el esqueleto del viewBox 120 × 172 (piso en y = 168), así las animaciones tienen los mismos orígenes: hombros (41,5 · 84) y (78,5 · 84), codos 17 más abajo, manos 18 más abajo del codo, cuello (60 · 78), ojos y = 56,5.
+- **Brazos con codo:** dos tramos con extremos redondeados del mismo ancho, que se superponen en el codo y no se cortan al doblarse. La pose son dos ángulos registrados con `@property` (`--hombro` y `--codo`), así se interpolan en transiciones y keyframes; el objeto de la mano gira al revés y queda derecho.
+- **Sombreado:** cada material tiene dos degradés que salen de su color: volumen (luz arriba a la izquierda) para torso, cabeza y pelo, y cilindro para brazos y piernas. Se mezcla con `--elenco-luz-tono` y `--elenco-sombra-tono`: de día, luz cálida y sombra azulada; de noche y sobre la tinta, luz fría y sombra más honda. Además, la pose mueve tres sombras:
+  - la del mentón, que se corre al inclinar la cabeza;
+  - las de las axilas, que se iluminan cuando el brazo sube;
+  - la del piso, que se achica en el salto.
+- **Ánimos** (cada uno con su pose):
+  - `neutral`: codos apenas doblados;
+  - `feliz`: brazos un poco abiertos;
+  - `pensando`: la mano libre en el mentón, la cabeza inclinada y tres puntos;
+  - `festejando`: ojos contentos, brazos arriba con los codos sueltos y cuatro destellos que se van;
+  - `preocupado`: manos juntas adelante, la cabeza ladeada, cejas en ángulo y una gota.
+- **Gestos:** `saluda` (levanta el brazo, dobla el codo y saluda tres veces con el antebrazo; una vez) y `calcula` (una mano sostiene la calculadora adelante y la otra teclea desde el codo, en loop).
 - **Escenas** (fondo de cada estado): el arco del estudio, teñido con el color del texto (sirve en papel, en advertencia y en oscuro), con un filete fino, el piso y un objeto del lado libre. En la foto de grupo, un arco más ancho detrás de los cuatro. Sobre la tinta (portada, acceso, veredicto) el arco se aclara.
 - **Movimiento:**
   - **Entrada, una vez por sesión** (el momento propio del elenco): el arco sube del piso (780 ms), el filete se dibuja desde las dos bases hasta la clave y el personaje sube al estrado desde debajo del piso, recortado (720 ms). En el grupo suben de a uno, con 90 ms entre cada uno. Después aparecen los objetos. Al volver en la misma sesión, el personaje ya está.
-  - **Festejo, una vez:** se agacha, salta con los brazos arriba, aterriza y se asienta (940 ms); la sombra se achica en el aire. Es la única excepción a la regla sin rebotes (§9.2).
-  - **Vida:** parpadeo (cada uno con su ritmo, para que nunca parpadeen juntos), respiración con la cabeza un instante después del torso, la planta que se mece, el día que falta que titila y la chispa del enchufe.
-  - **Mirada:** en la foto de grupo los ojos siguen apenas al puntero, solo con mouse.
+  - **Festejo, una vez:** se agacha con los codos doblados, salta estirando los brazos de más, aterriza y se asienta (940 ms). La sombra del piso se achica en el aire y el rodete llega tarde a cada cambio. Es la única excepción a la regla sin rebotes (§9.2).
+  - **Cambio de ánimo:** los brazos se doblan hacia la pose nueva con un leve rebote (560 ms) y la cabeza se inclina (520 ms).
+  - **Vida:** parpadeo (cada uno con su ritmo, para que nunca parpadeen juntos), respiración con la cabeza un instante después del torso y meciéndose un grado, la planta que se mece, el día que falta que titila y la chispa del enchufe.
+  - **Sin seguimiento del puntero:** se probó y no quedaba lindo (decisión del humano).
 
   Los loops se pausan fuera de pantalla y con la pestaña oculta. Con movimiento reducido no hay desplazamientos: el grupo y las escenas aparecen con un fundido de 320 ms y quedan las poses finales; los destellos no se muestran. Con colores forzados el elenco se oculta. Al imprimir, sin animaciones.
 - **Dónde va:**

@@ -31,8 +31,10 @@ Reglas:
 - **Decisión (humano):** sin la mascota carpeta (Folio). Quedan cuatro personas. Sus momentos pasan a Inés (primer uso), Ramiro (sin conexión) y Elsa (festejo del haber calculado).
 - **Decisión:** dibujo nuevo, sin contornos y con un solo tono de sombra por superficie. Todos comparten un esqueleto, así los orígenes de las animaciones van en el CSS (DESIGN.md §10.6).
 - **Decisión:** cada estado tiene su escena: el arco del estudio, teñido con `currentColor` para que sirva en papel, advertencia y oscuro, más un objeto. Debajo de 80 px de alto queda solo el personaje.
-- **Decisión:** la entrada (el arco sube, el personaje sube al estrado recortado bajo el piso) se ve una vez por sesión (`elenco/entradas.ts`). El festejo tiene anticipación y aterrizaje. En el grupo, los ojos siguen al puntero solo con mouse.
+- **Decisión:** la entrada (el arco sube, el personaje sube al estrado recortado bajo el piso) se ve una vez por sesión (`elenco/entradas.ts`). El festejo tiene anticipación y aterrizaje.
 - **Decisión:** el elenco viaja en su propio chunk (`ElencoDiferido.tsx`, 19 KB), con una reserva del mismo tamaño. El chunk principal bajó de 416 KB a 406 KB y el CLS sigue en 0.
+- **Decisión (humano):** brazos con codo y sin ojos que sigan al puntero. Cada brazo tiene dos tramos y la pose son dos ángulos registrados con `@property` (`--hombro`, `--codo`), que interpolan en transiciones y keyframes. Cada ánimo tiene su pose (mano al mentón al pensar, manos juntas al preocuparse).
+- **Decisión:** sombreado derivado de cada color (volumen y cilindro con `color-mix`) contra los tonos de luz y sombra del tema. Las sombras del mentón y las axilas se mueven con la pose.
 - **Arreglo:** con colores forzados, la portada seguía mostrando el grupo porque `.inicio-elenco { display: block }` le ganaba a la regla que lo oculta.
 - **Pendiente para la otra parte (antigravity):** importar `Personaje` y `Elenco` desde `ElencoDiferido`, no desde `Elenco`, para no sumarlos al chunk principal.
 

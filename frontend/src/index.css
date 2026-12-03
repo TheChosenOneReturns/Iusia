@@ -4788,6 +4788,13 @@ html {
   --elenco-trazo: light-dark(#a3b3a9, #74887e);
   --elenco-vidrio: light-dark(rgb(214 236 238 / 0.7), rgb(160 200 205 / 0.35));
   --elenco-metal: light-dark(#52665c, #94a69c);
+  /* Luz y sombra de los personajes: cada tinta mezcla su color con estos tonos. De día, luz cálida y sombra
+     azulada; de noche, luz fría y apagada y sombra más honda, para que no encandilen sobre el fondo oscuro. */
+  --elenco-luz-tono: light-dark(#fff6e2, #cfe4d8);
+  --elenco-luz: 20%;
+  --elenco-sombra-tono: light-dark(#14324a, #020a07);
+  --elenco-osc: 24%;
+  --elenco-zapato-brillo: light-dark(rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.14));
   flex: none;
   overflow: visible;
   color: var(--text-primary);
@@ -4802,6 +4809,8 @@ html {
   --elenco-sombra: rgb(0 0 0 / 0.34);
   --elenco-zapato: #3f544a;
   --elenco-trazo: rgb(203 224 174 / 0.55);
+  --elenco-luz-tono: #d8eedf;
+  --elenco-sombra-tono: #020a07;
   color: var(--text-on-ink-accent);
 }
 
@@ -4838,27 +4847,72 @@ html {
   stroke-width: 1.1;
 }
 
-/* Orígenes, en unidades del esqueleto: pies, cuello, ojos y hombros. */
-:is(.personaje, .elenco) :is(.cuerpo, .cabeza, .ojos, .brazo, .esc-hojas) {
+/* Pose por variables registradas: se pueden interpolar en transiciones y en keyframes. Heredan, así el
+   antebrazo y el objeto de la mano leen la pose del brazo. */
+@property --hombro {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
+@property --codo {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
+@property --inclina {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
+/* Sombreado: oclusiones con el tono de sombra del tema; el puño y el brillo del zapato. */
+.personaje .oclusion { fill: var(--elenco-sombra-tono); opacity: 0.2; }
+.personaje .oclusion-tono { stop-color: var(--elenco-sombra-tono); }
+.personaje .puno { opacity: 0.3; }
+
+.personaje .zapato-brillo {
+  fill: none;
+  stroke: var(--elenco-zapato-brillo);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+/* Orígenes, en unidades del esqueleto: pies, cuello, ojos, hombros, codos y manos. */
+:is(.personaje, .elenco) :is(.cuerpo, .cabeza, .ojos, .brazo, .antebrazo, .objeto, .sombra-menton, .esc-hojas) {
   transform-box: view-box;
 }
 
 .personaje .cuerpo { transform-origin: 60px 168px; }
-.personaje .cabeza { transform-origin: 60px 78px; }
+.personaje .cabeza { transform-origin: 60px 78px; rotate: var(--inclina); }
+.personaje .sombra-menton { transform-origin: 60px 52px; rotate: calc(var(--inclina) * 0.5); }
 .personaje .ojos { transform-origin: 60px 56.5px; }
 .esc-hojas { transform-origin: 1px 148px; }
 
+/* Brazos: el brazo gira en el hombro, el antebrazo en el codo y el objeto vuelve a quedar derecho. */
+.personaje .brazo { rotate: var(--hombro); }
+.personaje .antebrazo { rotate: var(--codo); }
+.personaje .objeto { rotate: calc(-1 * (var(--hombro) + var(--codo))); }
+
 .personaje .brazo-izq {
   --lado: 1;
+  --hombro: 7deg;
+  --codo: -8deg;
   transform-origin: 41.5px 84px;
-  rotate: 7deg;
 }
 
 .personaje .brazo-der {
   --lado: -1;
+  --hombro: -7deg;
+  --codo: 8deg;
   transform-origin: 78.5px 84px;
-  rotate: -7deg;
 }
+
+.personaje .brazo-izq .antebrazo { transform-origin: 41.5px 101px; }
+.personaje .brazo-der .antebrazo { transform-origin: 78.5px 101px; }
+.personaje .brazo-izq .objeto { transform-origin: 41.5px 119px; }
+.personaje .brazo-der .objeto { transform-origin: 78.5px 119px; }
 
 :is(.personaje, .elenco) :is(.sombra, .destello, .piensa circle, .esc-piso) {
   transform-box: fill-box;
@@ -4866,25 +4920,33 @@ html {
 }
 
 /* Ánimos: la pose final, que es lo que queda con movimiento reducido. */
-.personaje[data-animo="festejando"] .brazo { rotate: calc(var(--lado) * 150deg); }
-.personaje[data-animo="pensando"] .cabeza { rotate: -6deg; }
-.personaje[data-gesto="calcula"] .brazo-izq { rotate: -58deg; }
+.personaje[data-animo="feliz"] .brazo-izq { --hombro: 11deg; --codo: 4deg; }
+.personaje[data-animo="feliz"] .brazo-der { --hombro: -11deg; --codo: -4deg; }
+.personaje[data-animo="festejando"] .brazo { --hombro: calc(var(--lado) * 150deg); --codo: calc(var(--lado) * -12deg); }
+.personaje[data-animo="festejando"] .sombra-axila { opacity: 0; }
+/* Pensar: la mano libre sostiene el mentón y la cabeza se inclina. */
+.personaje[data-animo="pensando"] .torso { --inclina: -6deg; }
+.personaje[data-animo="pensando"] .brazo-izq { --hombro: -50deg; --codo: -125deg; }
+.personaje[data-animo="pensando"] .sombra-axila.izq { opacity: 0.4; }
+/* Preocupación: las manos se juntan adelante y la cabeza se ladea apenas. */
+.personaje[data-animo="preocupado"] .torso { --inclina: 3deg; }
+.personaje[data-animo="preocupado"] .brazo-izq { --hombro: -15deg; --codo: -34deg; }
+.personaje[data-animo="preocupado"] .brazo-der { --hombro: 15deg; --codo: 34deg; }
+/* Calcular (gana sobre el ánimo): una mano sostiene la calculadora adelante y la otra teclea. */
+.personaje[data-gesto="calcula"] .brazo-izq { --hombro: 10deg; --codo: -119deg; }
+.personaje[data-gesto="calcula"] .brazo-der { --hombro: 12deg; --codo: 70deg; }
 .personaje .destello { scale: 0; }
 
-/* La mirada que sigue al puntero (solo en la foto de grupo; la pone useMirada). */
-.personaje .mira {
-  translate: var(--mira-x, 0px) var(--mira-y, 0px);
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .personaje .mira {
-    transition: translate 280ms var(--ease-out);
+  /* Cambio de ánimo: los brazos se doblan con un leve rebote; la cabeza y las sombras acompañan. */
+  .personaje .brazo {
+    transition:
+      --hombro 560ms cubic-bezier(0.34, 1.3, 0.64, 1),
+      --codo 560ms cubic-bezier(0.34, 1.3, 0.64, 1) 40ms;
   }
 
-  .personaje .brazo,
-  .personaje .cabeza {
-    transition: rotate 460ms cubic-bezier(0.34, 1.36, 0.64, 1);
-  }
+  .personaje .torso { transition: --inclina 520ms var(--ease-out); }
+  .personaje .sombra-axila { transition: opacity 420ms var(--ease-out); }
 
   /* Parpadeo: cada uno a su ritmo, para que nunca parpadeen juntos. */
   .personaje .ojos { animation: elenco-parpadeo 5.4s infinite; }
@@ -4892,14 +4954,17 @@ html {
   .personaje[data-quien="elsa"] .ojos { animation-duration: 4.9s; animation-delay: 2.4s; }
   .personaje[data-quien="ramiro"] .ojos { animation-duration: 5.8s; animation-delay: 0.6s; }
 
-  /* Respiración: el torso sube apenas y la cabeza lo sigue un instante después. */
+  /* Respiración: el torso sube apenas; la cabeza lo sigue un instante después y se mece un grado. */
   .personaje .torso { animation: elenco-respira 3.4s var(--ease-in-out) infinite alternate; }
   .personaje .cabeza { animation: elenco-respira-cabeza 3.4s var(--ease-in-out) 0.24s infinite alternate; }
 
-  /* Festejo, una vez: se agacha, salta con los brazos arriba, aterriza y se asienta (§9.2: la única excepción
-     donde se pasa de largo). La sombra se achica en el aire y aparecen cuatro destellos que se van solos. */
+  /* Festejo, una vez: se agacha con los codos doblados, salta estirando los brazos, aterriza y se asienta
+     (§9.2: la única excepción donde se pasa de largo). La sombra se achica en el aire, las axilas se
+     iluminan, el rodete llega tarde a cada cambio y aparecen cuatro destellos que se van solos. */
   .personaje[data-animo="festejando"] .cuerpo { animation: elenco-salto 940ms var(--retraso, 0ms) both; }
   .personaje[data-animo="festejando"] .brazo { animation: elenco-brazos 940ms var(--retraso, 0ms) both; }
+  .personaje[data-animo="festejando"] .sombra-axila { animation: elenco-axila 940ms var(--retraso, 0ms) both; }
+  .personaje[data-animo="festejando"] .rodete { animation: elenco-rodete 940ms var(--retraso, 0ms) both; }
   .personaje[data-animo="festejando"] > .sombra { animation: elenco-sombra-salto 940ms var(--retraso, 0ms) both; }
   .personaje[data-animo="festejando"] .destello {
     animation: elenco-destello 1100ms var(--ease-out) calc(var(--retraso, 0ms) + 300ms + var(--i, 0) * 90ms) both;
@@ -4911,13 +4976,17 @@ html {
   /* Preocupación: la gota aparece una vez y queda. */
   .personaje .gota { animation: elenco-gota 700ms var(--ease-out) calc(var(--retraso, 0ms) + 260ms) both; }
 
-  /* Saludo: levanta la mano libre, saluda tres veces y la baja. */
+  /* Saludo: levanta el brazo, dobla el codo y saluda con el antebrazo tres veces; después lo baja. */
   .personaje[data-gesto="saluda"] .brazo-izq {
-    animation: elenco-saluda 2.6s var(--ease-in-out) calc(var(--retraso, 0ms) + 380ms) both;
+    animation: elenco-saluda 2.8s var(--ease-in-out) calc(var(--retraso, 0ms) + 380ms) both;
   }
 
-  /* Espera: la mano libre teclea y la pantalla titila. */
-  .personaje[data-gesto="calcula"] .brazo-izq { animation: elenco-teclea 0.36s var(--ease-in-out) infinite alternate; }
+  .personaje[data-gesto="saluda"] .sombra-axila.izq {
+    animation: elenco-axila-saluda 2.8s var(--ease-in-out) calc(var(--retraso, 0ms) + 380ms) both;
+  }
+
+  /* Espera: la mano libre teclea desde el codo y la pantalla titila. */
+  .personaje[data-gesto="calcula"] .brazo-izq { animation: elenco-teclea 0.34s var(--ease-in-out) infinite alternate; }
   .personaje[data-gesto="calcula"] .pantalla { animation: elenco-pantalla 1.2s steps(1) infinite; }
 
   /* Entrada (una vez por sesión): el arco sube del piso, el filete se dibuja desde las dos bases hasta la clave
@@ -4965,7 +5034,8 @@ html {
 }
 
 @keyframes elenco-respira-cabeza {
-  to { translate: 0 -0.6px; }
+  from { translate: 0 0; rotate: calc(var(--inclina) - 0.7deg); }
+  to { translate: 0 -0.6px; rotate: calc(var(--inclina) + 0.7deg); }
 }
 
 @keyframes elenco-salto {
@@ -4977,12 +5047,28 @@ html {
   100% { translate: 0 0; scale: 1 1; }
 }
 
+/* Brazos del festejo: en la anticipación los codos se doblan; en el salto se estiran de más y vuelven. */
 @keyframes elenco-brazos {
-  0% { rotate: calc(var(--lado) * 7deg); animation-timing-function: ease-in; }
-  15% { rotate: calc(var(--lado) * -4deg); animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
-  44% { rotate: calc(var(--lado) * 166deg); animation-timing-function: var(--ease-in-out); }
-  66% { rotate: calc(var(--lado) * 144deg); animation-timing-function: var(--ease-in-out); }
-  100% { rotate: calc(var(--lado) * 150deg); }
+  0% { --hombro: calc(var(--lado) * 7deg); --codo: calc(var(--lado) * -8deg); animation-timing-function: ease-in; }
+  15% { --hombro: calc(var(--lado) * -6deg); --codo: calc(var(--lado) * -52deg); animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
+  44% { --hombro: calc(var(--lado) * 166deg); --codo: calc(var(--lado) * 10deg); animation-timing-function: var(--ease-in-out); }
+  66% { --hombro: calc(var(--lado) * 144deg); --codo: calc(var(--lado) * -22deg); animation-timing-function: var(--ease-in-out); }
+  100% { --hombro: calc(var(--lado) * 150deg); --codo: calc(var(--lado) * -12deg); }
+}
+
+@keyframes elenco-axila {
+  0%, 15% { opacity: 1; }
+  44%, 100% { opacity: 0; }
+}
+
+/* El rodete llega tarde: abajo al subir, arriba en el punto alto, abajo al aterrizar. */
+@keyframes elenco-rodete {
+  0% { translate: 0 0; }
+  32% { translate: 0 2.2px; }
+  48% { translate: 0 -1.8px; }
+  64% { translate: 0 2px; }
+  80% { translate: 0 -0.7px; }
+  100% { translate: 0 0; }
 }
 
 @keyframes elenco-sombra-salto {
@@ -5005,20 +5091,26 @@ html {
   from { opacity: 0; translate: 0 -4px; }
 }
 
+/* Saludo: el brazo sube al costado, el antebrazo queda vertical y va y viene desde el codo. */
 @keyframes elenco-saluda {
-  0% { rotate: 7deg; }
-  16% { rotate: 152deg; }
-  28% { rotate: 128deg; }
-  40% { rotate: 152deg; }
-  52% { rotate: 128deg; }
-  64% { rotate: 150deg; }
-  82% { rotate: 140deg; }
-  100% { rotate: 7deg; }
+  0% { --hombro: 7deg; --codo: -8deg; }
+  14% { --hombro: 128deg; --codo: 46deg; }
+  22% { --hombro: 120deg; --codo: 80deg; }
+  34% { --codo: 40deg; }
+  46% { --codo: 80deg; }
+  58% { --codo: 40deg; }
+  70% { --hombro: 120deg; --codo: 64deg; }
+  100% { --hombro: 7deg; --codo: -8deg; }
+}
+
+@keyframes elenco-axila-saluda {
+  0%, 100% { opacity: 1; }
+  14%, 70% { opacity: 0; }
 }
 
 @keyframes elenco-teclea {
-  from { rotate: -54deg; }
-  to { rotate: -61deg; }
+  from { --codo: -113deg; }
+  to { --codo: -122deg; }
 }
 
 @keyframes elenco-pantalla {
