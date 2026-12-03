@@ -26,6 +26,14 @@ Reglas:
 
 ## Claude
 
+### 2026-12-03 · claude/t40-backend-moratoria · planificador de moratoria (T-40, #154)
+
+- **Decisión:** `motor/moratoria.py` implementa T-39 y reproduce exacto el ejemplo dorado. Los meses se cuentan como meses calendario con algún día de servicio. Cada régimen disponible toma, del más reciente hacia atrás, los meses libres que dejó el anterior, en orden: Ley 24.476, Unidad de Pago y UCAP.
+- **Decisión:** `motor.servicios.computar` saca de PC y PAP los servicios con `regimen_moratoria` y los deja en el requisito. Así los servicios propuestos se pueden sumar como autónomos sin pedir rentas de referencia. Sin el campo, todo cuenta como antes: los dorados no cambian.
+- **Decisión:** la base imponible mínima sale de las tablas de montos (`montos_del_mes`); fuera de su cobertura, 404 `SIN_DATOS`.
+- **Contratos:** sin cambios respecto de T-39.
+- **Pendiente para la otra parte:** la pantalla de moratoria puede llamar al backend real.
+
 ### 2026-12-03 · claude/t39-contrato-moratoria · planificador de moratoria (T-39, #153, pedido por el humano)
 
 - **Contratos:** cambio aditivo en v1.

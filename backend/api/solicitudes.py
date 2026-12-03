@@ -19,6 +19,7 @@ from motor import (
     SolicitudHaberInicial,
 )
 from motor.liquidacion import SolicitudLiquidacion
+from motor.moratoria import SolicitudMoratoria
 from motor.movilidad import Tramo
 from motor.pension import Beneficiario, Causante, SolicitudPension
 from motor.retiro_invalidez import SolicitudRetiroInvalidez
@@ -68,6 +69,24 @@ class ServicioEntrada(_Estricto):
     regimen_diferencial: RegimenDiferencial | None = None
     moratoria: bool = False
     """No es aporte efectivo para el suplemento del art. 125 bis."""
+    regimen_moratoria: Literal["ley_24476", "ley_27705"] | None = None
+
+    @model_validator(mode="after")
+    def _regimen_con_moratoria(self):
+        if self.regimen_moratoria and not self.moratoria:
+            raise ValueError("regimen_moratoria solo vale con moratoria: true.")
+        return self
+
+    def a_motor(self) -> Servicio:
+        return Servicio(
+            self.desde,
+            self.hasta,
+            self.tipo,
+            self.con_aportes,
+            self.regimen_diferencial,
+            self.moratoria,
+            self.regimen_moratoria,
+        )
 
 
 class RequisitosDiferencialesEntrada(_Estricto):
@@ -214,12 +233,7 @@ class HaberInicialEntrada(_Estricto):
                 fecha_nacimiento=self.afiliado.fecha_nacimiento,
                 hijos=Hijos(**hijos.model_dump()),
             ),
-            servicios=tuple(
-                Servicio(
-                    s.desde, s.hasta, s.tipo, s.con_aportes, s.regimen_diferencial, s.moratoria
-                )
-                for s in self.servicios
-            ),
+            servicios=tuple(s.a_motor() for s in self.servicios),
             remuneraciones=tuple(r.a_motor() for r in self.remuneraciones),
             promedio_actualizado=(
                 Decimal(self.promedio_actualizado) if self.promedio_actualizado else None
@@ -372,4 +386,27 @@ class LiquidacionEntrada(_Estricto):
             tramos_sentencia=tuple(t.al_motor() for t in self.tramos_sentencia),
             incluir_aguinaldo=self.incluir_aguinaldo,
             tope_declarado_inconstitucional=self.tope_declarado_inconstitucional,
+        )
+
+
+class MoratoriaEntrada(_Estricto):
+    fecha_solicitud: date
+    afiliado: AfiliadoEntrada
+    servicios: list[ServicioEntrada]
+    cuotas: int = Field(default=120, ge=1, le=120)
+    haber_estimado: Monto | None = None
+
+    def al_motor(self) -> SolicitudMoratoria:
+        if self.afiliado.fecha_nacimiento >= self.fecha_solicitud:
+            raise ErrorDeSolicitud("La fecha de solicitud tiene que ser posterior al nacimiento.")
+        if self.haber_estimado is not None and Decimal(self.haber_estimado) <= 0:
+            raise ErrorDeSolicitud("haber_estimado tiene que ser mayor que cero.")
+        return SolicitudMoratoria(
+            fecha_solicitud=self.fecha_solicitud,
+            afiliado=Afiliado(
+                sexo=self.afiliado.sexo, fecha_nacimiento=self.afiliado.fecha_nacimiento
+            ),
+            servicios=tuple(s.a_motor() for s in self.servicios),
+            cuotas=self.cuotas,
+            haber_estimado=Decimal(self.haber_estimado) if self.haber_estimado else None,
         )

@@ -8,12 +8,14 @@ from fastapi import APIRouter, Path, Query, Request
 from api.solicitudes import (
     HaberInicialEntrada,
     LiquidacionEntrada,
+    MoratoriaEntrada,
     MovilidadEntrada,
     PensionEntrada,
     RetiroInvalidezEntrada,
 )
 from motor import DatosFaltantes, ErrorDeSolicitud, calcular_haber_inicial
 from motor.liquidacion import liquidar_sentencia
+from motor.moratoria import planificar_moratoria
 from motor.movilidad import calcular_movilidad
 from motor.pension import calcular_pension
 from motor.retiro_invalidez import calcular_retiro_invalidez
@@ -151,6 +153,21 @@ def calcular_retiro(request: Request, solicitud: RetiroInvalidezEntrada):
         version_datos=tabla.ultimo_periodo,
     )
     return resultado.a_contrato()
+
+
+@rutas.post("/moratoria", tags=["calculos"], operation_id="planificarMoratoria")
+def planificar(request: Request, solicitud: MoratoriaEntrada):
+    tabla = _tabla(request)
+
+    def base_minima(periodo: str) -> Decimal:
+        montos = montos_del_mes(
+            periodo, tabla, request.app.state.montos_historicos, request.app.state.montos_anteriores
+        )
+        if montos.base_imponible_minima is None:
+            raise DatosFaltantes(f"No está cargada la base imponible mínima de {periodo}.")
+        return montos.base_imponible_minima
+
+    return planificar_moratoria(solicitud.al_motor(), base_minima).a_contrato()
 
 
 @rutas.post("/pension", tags=["calculos"], operation_id="calcularPension")
