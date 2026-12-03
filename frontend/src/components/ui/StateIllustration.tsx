@@ -1,3 +1,5 @@
+import type { Animo, Escena, Gesto, Quien } from '../elenco/Elenco'
+import { Personaje } from '../elenco/ElencoDiferido'
 /**
  * Ilustraciones de estado de Iusia (DESIGN.md §10.3): trazo de línea en verde
  * bosque e índigo, sin personas, en SVG en línea para heredar el tema. Cada
@@ -97,6 +99,22 @@ function Artwork({ name }: { name: IllustrationName }) {
   }
 }
 
+/**
+ * Cada estado tiene su personaje del elenco (DESIGN.md §10.3 y §10.6). El nombre del estado se conserva para
+ * no tocar a quienes la usan; el dibujo de línea anterior queda como respaldo con colores forzados (§14).
+ */
+const elencoPorEstado: Record<IllustrationName, { quien: Quien; animo: Animo; gesto?: Gesto; escena?: Escena }> = {
+  'expediente-vacio': { quien: 'ines', animo: 'feliz', gesto: 'saluda', escena: 'bienvenida' },
+  'sin-coincidencias': { quien: 'bruno', animo: 'pensando', escena: 'busqueda' },
+  'sin-datos-periodo': { quien: 'elsa', animo: 'preocupado', escena: 'calendario' },
+  'sin-conexion': { quien: 'ramiro', animo: 'preocupado', escena: 'conexion' },
+  'loader-expediente': { quien: 'bruno', animo: 'pensando', gesto: 'calcula' },
+  exportado: { quien: 'ines', animo: 'festejando', escena: 'entrega' },
+}
+
+/** Debajo de este alto la escena no se lee: queda solo el personaje (por ejemplo, en la espera de un cálculo). */
+const ALTO_CON_ESCENA = 80
+
 export function StateIllustration({
   name,
   size = 120,
@@ -106,22 +124,27 @@ export function StateIllustration({
   size?: number
   className?: string
 }) {
+  const { quien, animo, gesto, escena } = elencoPorEstado[name]
   return (
-    <svg
-      className={`state-art state-art-${name} ${className}`.trim()}
-      width={size}
-      height={size * 0.8}
-      viewBox="0 0 120 96"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <Artwork name={name} />
-    </svg>
+    <>
+      <Personaje quien={quien} animo={animo} gesto={gesto} escena={size >= ALTO_CON_ESCENA ? escena : undefined} alto={size} className={`state-art state-art-${name} ${className}`.trim()} />
+      {/* Con colores forzados el elenco se oculta y queda el dibujo de línea, que hereda los colores del sistema. */}
+      <svg
+        className={`state-art state-art-linea state-art-${name} ${className}`.trim()}
+        width={size}
+        height={size * 0.8}
+        viewBox="0 0 120 96"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <Artwork name={name} />
+      </svg>
+    </>
   )
 }
 

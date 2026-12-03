@@ -449,7 +449,7 @@ Búsqueda por nombre y filtro por trámite, estado y responsable. **Archivar en 
 | `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Movimientos de ida y vuelta, indicadores |
 | `--ease-exit` | `cubic-bezier(0.4, 0, 1, 1)` | Salidas: siempre un 30 % más rápidas que la entrada |
 
-Sin rebotes ni curvas elásticas. Solo se animan `transform`, `opacity`, `clip-path`, `background-color`, `border-color` y `stroke-dashoffset`; la altura, solo con `interpolate-size` o `grid-template-rows`.
+Sin rebotes ni curvas elásticas, con una sola excepción: el festejo del elenco (§10.6) puede pasar de largo, `cubic-bezier(0.34, 1.45, 0.64, 1)`, una vez. Solo se animan `transform`, `opacity`, `clip-path`, `background-color`, `border-color` y `stroke-dashoffset`, más las variables de pose del elenco (`--hombro`, `--codo`, `--vaiven` e `--inclina`, que terminan en `rotate`); la altura, solo con `interpolate-size` o `grid-template-rows`.
 
 ### 9.3 Catálogo
 
@@ -564,18 +564,77 @@ El guilloché (los trazos entrelazados de los billetes, títulos y documentos of
 
 ### 10.3 Ilustraciones de estado
 
-Ilustraciones de línea (trazo de 1,5 px, verde bosque e índigo sobre papel, sin personas ni caras), en SVG en línea para que hereden el tema:
+Desde la v4.6 cada estado tiene **su personaje del elenco, en su escena** (§10.6). Debajo de 80 px de alto la escena no se lee y queda solo el personaje. El dibujo de línea anterior (trazo de 1,5 px, sin personas) queda como respaldo con colores forzados, donde el elenco se oculta:
 
-| Asset | Dónde | Animación |
+| Asset | Dónde | Personaje y escena |
 | --- | --- | --- |
-| `expediente-vacio` | Inicio sin casos, lista vacía | Las hojas se asientan una vez (600 ms) |
-| `sin-coincidencias` | Filtro sin resultados | Ninguna |
-| `sin-datos-periodo` | 404 `SIN_DATOS` en carga del caso, movilidad, liquidación, retiro y pensión: aviso en tono de advertencia con el mensaje del motor y qué hacer en esa pantalla | La lupa recorre el calendario una vez |
-| `sin-conexion` | Backend caído | Pulso suave del enchufe, se detiene a los 3 ciclos |
-| `loader-expediente` | Calculando | Tres hojas que se apilan en loop, se pausa al terminar |
-| `exportado` | Confirmación de exportación | Trazo de check sobre el documento |
+| `expediente-vacio` | Inicio sin casos, lista vacía | Inés saluda; planta y diploma (`bienvenida`) |
+| `sin-coincidencias` | Filtro sin resultados | Bruno piensa; lupa sobre papeles (`busqueda`) |
+| `sin-datos-periodo` | 404 `SIN_DATOS` en carga del caso, movilidad, liquidación, retiro y pensión: aviso en tono de advertencia con el mensaje del motor y qué hacer en esa pantalla | Elsa preocupada; calendario con el día que falta (`calendario`) |
+| `sin-conexion` | Backend caído | Ramiro preocupado; enchufe desconectado con chispa (`conexion`) |
+| `loader-expediente` | Calculando | Bruno teclea la calculadora, sin escena |
+| `exportado` | Confirmación de exportación | Inés festeja; documento con sello (`entrega`) |
 
 Se hacen en **SVG con CSS**, sin dependencias nuevas. Las que ganen interacción pasan por `AnimatedAsset` y pueden tener su `.riv` (§10.5). **No se usa Lottie.**
+
+### 10.6 El elenco de Iusia (v4.6)
+
+Cuatro personas propias, planas y redondeadas, con la paleta de Iusia. **No copian a ninguna marca** (ni personajes, ni mascota, ni colores de otra app), y **no hay mascota**. Dan calidez a los momentos y estados; nunca acompañan tablas, montos ni trazabilidad, que siguen sobrios.
+
+| Personaje | Quién es | Rasgos |
+| --- | --- | --- |
+| **Inés** | Abogada previsionalista | Rodete con gomita dorada, aros, saco verde bosque con pañuelo, carpeta |
+| **Bruno** | Perito contable | Pelado con barba y bigote, anteojos redondos, pulóver índigo, calculadora |
+| **Elsa** | Jubilada | Rulos blancos, collar de perlas, saquito ámbar, pollera índigo |
+| **Ramiro** | Cliente | Pelo corto, chomba salvia de manga corta, jean, zapatillas |
+
+- **Dibujo:** sin contornos. Ojos ovalados con brillo, rubor y nariz en el tono de la piel. Todos comparten el esqueleto del viewBox 120 × 172 (piso en y = 168), así las animaciones tienen los mismos orígenes: hombros (41,5 · 84) y (78,5 · 84), codos 17 más abajo, manos 18 más abajo del codo, cuello (60 · 78), ojos y = 56,5.
+- **Brazos con codo:** dos tramos con extremos redondeados del mismo ancho, que se superponen en el codo y no se cortan al doblarse. La pose son dos ángulos registrados con `@property` (`--hombro` y `--codo`), así se interpolan en transiciones y keyframes; el objeto de la mano gira al revés y queda derecho.
+- **Colores planos**, sin degradés ni sombras de volumen (se probaron y se descartaron, decisión del humano): cada superficie lleva su color y, donde hace falta separar, un tono más oscuro (mangas, solapas, cuello). La única sombra es la del piso, que se achica en el salto.
+- **Ánimos** (cada uno con su pose):
+  - `neutral`: codos apenas doblados;
+  - `feliz`: brazos un poco abiertos;
+  - `pensando`: la mano libre en el mentón, la cabeza inclinada y tres puntos;
+  - `festejando`: ojos contentos, brazos arriba con los codos sueltos y cuatro destellos que se van;
+  - `preocupado`: manos juntas adelante, la cabeza ladeada, cejas en ángulo y una gota.
+- **Gestos:** `saluda` (levanta el brazo, dobla el codo y saluda tres veces con el antebrazo; una vez) y `calcula` (una mano sostiene la calculadora adelante y la otra teclea desde el codo, en loop).
+- **Escenas** (fondo de cada estado): el arco del estudio, teñido con el color del texto (sirve en papel, en advertencia y en oscuro), con un filete fino, el piso y un objeto del lado libre. En la foto de grupo, un arco más ancho detrás de los cuatro. Sobre la tinta (portada, acceso, veredicto) el arco se aclara.
+- **Movimiento:**
+  - **Entrada, una vez por sesión** (el momento propio del elenco): el arco sube del piso (780 ms), el filete se dibuja desde las dos bases hasta la clave y el personaje sube al estrado desde debajo del piso, recortado (720 ms). En el grupo suben de a uno, con 90 ms entre cada uno. Después aparecen los objetos. Al volver en la misma sesión, el personaje ya está.
+  - **Festejo, una vez:** se agacha con los codos doblados, salta estirando los brazos de más, aterriza y se asienta (940 ms). La sombra del piso se achica en el aire y el rodete llega tarde a cada cambio. Es la única excepción a la regla sin rebotes (§9.2).
+  - **Cambio de ánimo:** los brazos se doblan hacia la pose nueva con un leve rebote (560 ms) y la cabeza se inclina (520 ms).
+  - **Vida:** parpadeo (cada uno con su ritmo; Elsa y Ramiro a veces dos veces seguidas), respiración con la cabeza un instante después del torso y meciéndose un grado, las manos con un vaivén desde el codo (`--vaiven`, que se suma a la pose), el peso que se mece desde los pies cada uno en su fase, la planta, el día que falta que titila y la chispa del enchufe.
+  - **Sin seguimiento del puntero:** se probó y no quedaba lindo (decisión del humano).
+
+  Los loops se pausan fuera de pantalla y con la pestaña oculta. Con movimiento reducido no hay desplazamientos: el grupo y las escenas aparecen con un fundido de 320 ms y quedan las poses finales; los destellos no se muestran. Con colores forzados el elenco se oculta. Al imprimir, sin animaciones.
+- **Dónde va:**
+
+  | Lugar | Personaje |
+  | --- | --- |
+  | Portada de Inicio (desde tablet) y acceso | El grupo, delante del arco |
+  | Primer uso, listas vacías | Inés saluda (`bienvenida`) |
+  | Esperas | Bruno calcula |
+  | Sin coincidencias | Bruno piensa (`busqueda`) |
+  | Faltan datos oficiales | Elsa preocupada (`calendario`) |
+  | Sin conexión | Ramiro preocupado (`conexion`) |
+  | Haber calculado | Elsa festeja junto al siguiente paso, solo con un cálculo nuevo |
+  | Entrega (momento G) | Inés festeja (`entrega`) |
+
+  **No va** en tablas, filas, veredictos numéricos ni formularios.
+- **Código:**
+  - `src/components/elenco/Elenco.tsx` (`Personaje`, con `escena`, y `Elenco`);
+  - las pantallas usan `ElencoDiferido.tsx`, que lo carga en su propio chunk (19 KB) con una reserva del mismo tamaño, sin CLS;
+  - `entradas.ts` recuerda qué entradas ya se vieron en la sesión.
+
+  La galería de todos los ánimos y escenas está en `/dev/elenco` (solo en desarrollo), con un botón para repetir las entradas.
+- **Rive (preparado):** `elenco.riv`, con un artboard por personaje (`Ines`, `Bruno`, `Elsa`, `Ramiro`, 120 × 172) y la máquina `Animo`.
+  - Entradas:
+    - `animo`, número de 0 a 4, en el orden de los ánimos;
+    - `festejar`, disparador;
+    - `saluda` y `calcula`, booleanos;
+    - `reducido`, booleano;
+    - `tema`, booleano.
+  - Reglas: cada estado emite `settled`; las poses finales coinciden con el SVG, y se comparan con una captura.
 
 ### 10.4 Fotografía
 
@@ -869,7 +928,8 @@ Cada etapa se entrega con capturas en `xs` y `lg`, en claro y oscuro, y con movi
 - Modales como primera opción.
 - Secuencias de carga coreografiadas que hacen esperar.
 - Animar `width`, `height`, `top` o `left` en tablas.
-- Rebotes y sacudidas.
+- Rebotes y sacudidas en datos, tablas o controles (el elenco puede festejar con un rebote suave, §10.6). Sacudidas, nunca.
+- El elenco junto a tablas, montos o trazabilidad, y confeti o sonidos de juego.
 - Desplazamiento horizontal de la página.
 - Placeholders como única etiqueta.
 - Quitar el foco visible.

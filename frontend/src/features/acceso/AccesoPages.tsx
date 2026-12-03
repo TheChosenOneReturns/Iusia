@@ -1,9 +1,10 @@
-import { Eye, EyeOff } from 'lucide-react'
+import { CheckCircle2, Circle, Eye, EyeOff } from 'lucide-react'
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useSession } from '../../lib/casos/session'
 import { navigateWithTransition } from '../../lib/viewTransition'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
+import { Elenco } from '../../components/elenco/ElencoDiferido'
 
 /** Solo rutas internas: `?volver=` nunca lleva a otro sitio. */
 function safeReturn(value: string | null) {
@@ -42,6 +43,7 @@ function AccessLayout({ title, intro, children }: { title: string; intro: ReactN
         <div className="acceso-tinta-contenido">
           <BrandDraw />
           <p className="acceso-lema">Cada monto, con su fórmula, su norma y su fuente.</p>
+          <Elenco alto={190} className="acceso-elenco" />
         </div>
       </aside>
       <main className="acceso-papel">
@@ -219,6 +221,9 @@ export function CrearCuentaPage() {
         <ul id={requirementsId} className="acceso-requisitos m-0 p-0">
           {requirements.map(({ id, label, test }) => (
             <li key={id} data-ok={test(datos.contrasena) || undefined}>
+              {test(datos.contrasena)
+                ? <CheckCircle2 aria-hidden="true" size={14} strokeWidth={2} />
+                : <Circle aria-hidden="true" size={14} strokeWidth={2} />}
               {label}<span className="sr-only">{test(datos.contrasena) ? ': cumple' : ': falta'}</span>
             </li>
           ))}

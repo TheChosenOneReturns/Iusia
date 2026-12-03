@@ -25,6 +25,7 @@ import { PublishedAmounts } from '../caso/PublishedAmounts'
 import { calculateInitial, type InitialCalculation } from '../haber-inicial/initialCalculation'
 import { useCaseStore } from '../../lib/caso/caseStore'
 import { QuickCalculation } from './QuickCalculation'
+import { Elenco } from '../../components/elenco/ElencoDiferido'
 
 type Request = components['schemas']['HaberInicialSolicitud']
 
@@ -87,6 +88,7 @@ function TryExample({ onCalculated }: { onCalculated: (calculation: InitialCalcu
       <button type="button" className="inicio-secundario" onClick={() => void tryExample()} aria-disabled={busy}>
         {busy ? 'Calculando el ejemplo…' : 'Probar con un caso de ejemplo'}
       </button>
+      {busy && <CalculatingState label="Calculando el caso de ejemplo" />}
       {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
     </>
   )
@@ -204,10 +206,13 @@ export function InicioPage({
   return (
     <div className="grid min-w-0 gap-6">
       <header className="inicio-hero">
-        <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">¿Qué caso trabajamos hoy?</h1>
-        <p className="m-0 prose-measure">
-          Retomá el último cálculo, empezá un trámite nuevo o abrí una solicitud que ya tenías.
-        </p>
+        <div className="inicio-hero-texto">
+          <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">¿Qué caso trabajamos hoy?</h1>
+          <p className="m-0 prose-measure">
+            Retomá el último cálculo, empezá un trámite nuevo o abrí una solicitud que ya tenías.
+          </p>
+        </div>
+        <Elenco alto={176} className="inicio-elenco" />
       </header>
 
       <div className="inicio-grid">
