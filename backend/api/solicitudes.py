@@ -8,7 +8,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from motor import (
     Afiliado,
@@ -79,6 +79,20 @@ class RemuneracionEntrada(_Estricto):
     periodo: Periodo
     monto: Monto
     tipo: Literal["dependencia", "autonomo"] = "dependencia"
+    sac: Monto | None = None
+
+    @model_validator(mode="after")
+    def _sac_dentro_del_monto(self):
+        """T-37: el SAC es parte del monto de una remuneración en relación de dependencia."""
+        if self.sac is not None:
+            if self.tipo != "dependencia":
+                raise ValueError("sac solo vale con tipo dependencia.")
+            if not Decimal(0) <= Decimal(self.sac) <= Decimal(self.monto):
+                raise ValueError("sac tiene que estar entre 0 y monto.")
+        return self
+
+    def a_motor(self) -> Remuneracion:
+        return Remuneracion(self.periodo, Decimal(self.monto), self.tipo, Decimal(self.sac or 0))
 
 
 Regimen = Literal[
@@ -206,9 +220,7 @@ class HaberInicialEntrada(_Estricto):
                 )
                 for s in self.servicios
             ),
-            remuneraciones=tuple(
-                Remuneracion(r.periodo, Decimal(r.monto), r.tipo) for r in self.remuneraciones
-            ),
+            remuneraciones=tuple(r.a_motor() for r in self.remuneraciones),
             promedio_actualizado=(
                 Decimal(self.promedio_actualizado) if self.promedio_actualizado else None
             ),
@@ -258,9 +270,7 @@ class RetiroInvalidezEntrada(_Estricto):
             afiliado=Afiliado(
                 sexo=self.afiliado.sexo, fecha_nacimiento=self.afiliado.fecha_nacimiento
             ),
-            remuneraciones=tuple(
-                Remuneracion(r.periodo, Decimal(r.monto), r.tipo) for r in self.remuneraciones
-            ),
+            remuneraciones=tuple(r.a_motor() for r in self.remuneraciones),
             ingreso_base=Decimal(self.ingreso_base) if self.ingreso_base else None,
             criterio_actualizacion=self.criterio_actualizacion,
         )
@@ -302,9 +312,7 @@ class PensionEntrada(_Estricto):
                 haber=Decimal(c.haber) if c.haber is not None else None,
                 condicion_aportante=c.condicion_aportante,
                 criterio_actualizacion=c.criterio_actualizacion,
-                remuneraciones=tuple(
-                    Remuneracion(r.periodo, Decimal(r.monto), r.tipo) for r in c.remuneraciones
-                ),
+                remuneraciones=tuple(r.a_motor() for r in c.remuneraciones),
                 ingreso_base=Decimal(c.ingreso_base) if c.ingreso_base is not None else None,
             ),
             beneficiarios=tuple(
