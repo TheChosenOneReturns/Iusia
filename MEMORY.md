@@ -13,7 +13,7 @@ Reglas:
 
 | Contrato | Versión | Archivo | Último cambio (agente, fecha) |
 | --- | --- | --- | --- |
-| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-03 |
+| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-03 |
 
 ## Pedidos entre agentes
 
@@ -25,6 +25,14 @@ Reglas:
 | 2026-11-30 | antigravity → claude | Habilitar CORS para `http://localhost:5173` en FastAPI (`T-02`/`T-06`) y explicitar en `contracts/openapi.yaml` (`T-01`) si los montos `Decimal` viajan como `string` (`"1253182.22"`, preferido para evitar pérdida IEEE-754) o `number` | Resuelto: montos como `string` en el contrato v1 (PR #19, mergeado) y CORS para `:5173` en T-02 (PR #20, mergeado); issue #18 cerrado |
 
 ## Claude
+
+### 2026-12-03 · claude/t37-contrato-sac · SAC aparte en las remuneraciones (T-37, #148)
+
+- **Contratos:** cambio aditivo en v1: `Remuneracion.sac`, opcional, en el haber inicial, el retiro y la pensión. Es la parte de `monto` que es SAC, tal como figura en el documento (columna S.A.C. de la Historia Laboral de ANSES). La API la resta antes de topear y promediar. Solo con `dependencia` y entre 0 y `monto`.
+- **Decisión:** el frontend no resta montos. Transcribe REM. IMP. SS y S.A.C. como están, y el backend aplica la regla con su trazabilidad.
+  - En la Historia Laboral, desde 2024 la columna S.A.C. viene separada; en filas viejas el aguinaldo está dentro de REM. IMP. SS con S.A.C. en cero (junio y diciembre, 1,5 veces el mes). Ese caso no se puede separar con datos del documento: la importación lo marca para revisar.
+- **Criterio pendiente:** el informe técnico cita el art. 24 inc. a de la Ley 24.241 para el promedio sin SAC; no se leyó en el texto oficial la norma que excluye el SAC del promedio.
+- **Pendiente para la otra parte:** revisar el contrato. La importación de la Historia Laboral lo usa para las filas con S.A.C.
 
 ### 2026-12-03 · humano/frontend-casos-api · frontend de cuentas y casos guardados contra el backend (pedido #129)
 
