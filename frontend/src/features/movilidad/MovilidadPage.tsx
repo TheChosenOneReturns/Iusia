@@ -57,6 +57,8 @@ export function MovilidadPage() {
     treinta_anios_efectivos: handoff?.treinta_anios_efectivos ?? false,
   }))
   const [saved, setSaved] = useCaseField<SavedMovement | undefined>('movilidad.resultado', undefined)
+  // La solicitud va con el resultado: el caso guardado conserva las dos, tal como se enviaron y llegaron.
+  const [, setSolicitud] = useCaseField<Parameters<typeof compareMovement>[0] | undefined>('movilidad.solicitud', undefined)
   const markStage = useMarkStage()
   const appliedHandoff = useRef<string | null>(null)
 
@@ -80,9 +82,10 @@ export function MovilidadPage() {
   const calculation = useMutation({
     mutationFn: compareMovement,
     gcTime: 0,
-    onSuccess: ({ legal, judicial }) => {
+    onSuccess: ({ legal, judicial }, body) => {
       if (!legal.data) return
       setSaved({ legal: legal.data, judicial: judicial?.data })
+      setSolicitud(body)
       markStage('movilidad', '/movilidad', legal.data.version_datos)
     },
   })

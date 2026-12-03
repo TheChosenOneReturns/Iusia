@@ -17,7 +17,9 @@ import {
   CuentaPage,
   EntregaPage,
   IngresarPage,
+  InvitacionPage,
   RecuperarPage,
+  VerificarPage,
   HaberInicialPage,
   LiquidacionPage,
   MovilidadPage,
@@ -85,6 +87,9 @@ function CaseRoutes({ store }: { store: CaseStore }) {
       <Route path="/ingresar" element={bare(<IngresarPage />)} />
       <Route path="/crear-cuenta" element={bare(<CrearCuentaPage />)} />
       <Route path="/recuperar" element={bare(<RecuperarPage />)} />
+      {/* Los enlaces de los correos: andan con o sin sesión (el token viene en el fragmento). */}
+      <Route path="/verificar" element={bare(<VerificarPage />)} />
+      <Route path="/invitacion" element={bare(<InvitacionPage />)} />
       {/* Todo lo demás exige cuenta. La landing pública vendrá aparte; por ahora la raíz lleva al acceso. */}
       <Route element={<RequireSession />}>
         <Route element={<AppShell activeCalculation={haberInicial} />}>

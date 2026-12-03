@@ -21,7 +21,12 @@ npm run mock:api
 
 # Apuntar al backend FastAPI real en puerto 8000:
 # PowerShell: $env:IUSIA_API_URL="http://localhost:8000"; npm run dev
+
+# Cuentas y casos guardados en el backend real (por defecto, un mock en memoria):
+# PowerShell: $env:IUSIA_API_URL="http://localhost:8000"; $env:IUSIA_CASOS="api"; npm run dev
 ```
+
+Con `IUSIA_CASOS=api`, crear la cuenta manda el enlace de verificación por correo; sin SMTP, el backend lo imprime en su consola (`http://localhost:5173/verificar#token=…`). Los enlaces de recuperación e invitación llegan igual. El detalle de cada llamada está en `docs/guia-frontend-casos.md`.
 
 En **Carga del caso**, la interfaz pide el último período disponible a `/v1/salud` y muestra los montos y su fuente desde `/v1/montos/{periodo}`. Con Prism se ve el ejemplo del contrato, correspondiente a noviembre de 2026.
 

@@ -88,52 +88,82 @@ export function SessionProvider({ children, repositorio }: { children: ReactNode
     return repoPromise.current
   }, [repo])
 
+  /**
+   * Sube con cada cambio de sesión hecho acá (ingresar, verificar, aceptar una invitación, salir). La consulta del
+   * arranque se descarta si llega después de uno: al abrir `/verificar#token=…` con otra cookie, la verificación
+   * puede responder antes que esa consulta, que traería la sesión anterior.
+   */
+  const generacion = useRef(0)
+
   useEffect(() => {
     let active = true
+    const inicio = generacion.current
     void obtenerRepo().then((created) => created.sesion.actual()).then((actual) => {
-      if (!active) return
+      if (!active || generacion.current !== inicio) return
       setSesion(actual)
       setEstado(actual ? 'activa' : 'sin-sesion')
     }).catch(() => {
-      if (active) setEstado('sin-sesion')
+      if (active && generacion.current === inicio) setEstado('sin-sesion')
     })
     return () => {
       active = false
     }
   }, [obtenerRepo])
 
-  const ingresar = useCallback(async (correo: string, contrasena: string) => {
-    const created = await obtenerRepo()
-    const nueva = await created.sesion.ingresar(correo, contrasena)
+  const establecer = useCallback((nueva: Sesion) => {
+    generacion.current += 1
     setSesion(nueva)
     setSalio(false)
     setEstado('activa')
-  }, [obtenerRepo])
+  }, [])
 
-  const salir = useCallback(async () => {
+  const ingresar = useCallback(async (correo: string, contrasena: string) => {
     const created = await obtenerRepo()
-    await created.sesion.salir()
+    establecer(await created.sesion.ingresar(correo, contrasena))
+  }, [obtenerRepo, establecer])
+
+  const terminar = useCallback(() => {
+    generacion.current += 1
     setSesion(null)
     setCasoAbierto(null)
     setSalio(true)
     setEstado('sin-sesion')
-  }, [obtenerRepo])
+  }, [])
 
+  const salir = useCallback(async () => {
+    const created = await obtenerRepo()
+    await created.sesion.salir()
+    terminar()
+  }, [obtenerRepo, terminar])
+
+  const refrescar = useCallback(async () => {
+    const created = await obtenerRepo()
+    const actual = await created.sesion.actual()
+    if (actual) establecer(actual)
+  }, [obtenerRepo, establecer])
+
+  // Con una sesión en curso, `SIN_SESION` también es reingresar: salir en otra pestaña borra la cookie.
+  const tenia = useRef(false)
+  useEffect(() => {
+    tenia.current = sesion !== null
+  }, [sesion])
   const conSesion = useCallback(async <T,>(accion: (repo: Repositorio) => Promise<T>): Promise<T> => {
     const created = await obtenerRepo()
     try {
       return await accion(created)
     } catch (error) {
-      if (!(error instanceof CasosError) || error.codigo !== 'SESION_VENCIDA') throw error
+      const reingresar = error instanceof CasosError
+        && (error.codigo === 'SESION_VENCIDA' || (error.codigo === 'SIN_SESION' && tenia.current))
+      if (!reingresar) throw error
       await new Promise<void>((resolve, reject) => setPendiente({ resolve, reject }))
       return accion(created)
     }
   }, [obtenerRepo])
 
   const value = useMemo<SessionValue>(() => ({
-    estado, sesion, salio, ingresar, salir, conSesion, casoAbierto, setCasoAbierto, privado, setPrivado,
+    estado, sesion, salio, ingresar, salir, establecer, refrescar, terminar, conSesion, casoAbierto, setCasoAbierto, privado, setPrivado,
     vencer: casosModo === 'mock' || repositorio ? () => repo?.sesion.vencer?.() : undefined,
-  }), [estado, sesion, salio, ingresar, salir, conSesion, casoAbierto, privado, repo, repositorio])
+  }), [estado, sesion, salio, ingresar, salir, establecer, refrescar, terminar, conSesion, casoAbierto, privado, repo, repositorio])
 
   return (
     <SessionContext value={value}>

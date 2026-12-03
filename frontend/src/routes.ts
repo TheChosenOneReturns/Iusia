@@ -28,6 +28,8 @@ export const QuickCalculationPage = lazy(() => loaders['/calculo-rapido']().then
 export const IngresarPage = lazy(() => loaders['/ingresar']().then((m) => ({ default: m.IngresarPage })))
 export const CrearCuentaPage = lazy(() => loaders['/ingresar']().then((m) => ({ default: m.CrearCuentaPage })))
 export const RecuperarPage = lazy(() => loaders['/ingresar']().then((m) => ({ default: m.RecuperarPage })))
+export const VerificarPage = lazy(() => loaders['/ingresar']().then((m) => ({ default: m.VerificarPage })))
+export const InvitacionPage = lazy(() => loaders['/ingresar']().then((m) => ({ default: m.InvitacionPage })))
 export const CasosPage = lazy(() => loaders['/casos']().then((m) => ({ default: m.CasosPage })))
 export const CasoPortadaPage = lazy(() => loaders['/casos']().then((m) => ({ default: m.CasoPortadaPage })))
 export const CuentaPage = lazy(() => loaders['/cuenta']().then((m) => ({ default: m.CuentaPage })))

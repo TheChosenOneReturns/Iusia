@@ -26,6 +26,27 @@ Reglas:
 
 ## Claude
 
+### 2026-12-03 · humano/frontend-casos-api · frontend de cuentas y casos guardados contra el backend (pedido #129)
+
+- **Contexto:** lo hizo claude a pedido del humano («encargate de todo, desde el backend hasta el frontend»), en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-35 (#145) y T-36 (#146).
+- **Decisión:** `src/lib/casos/api.ts` es la variante `api` (`IUSIA_CASOS=api`). El mock sigue por defecto, también en los e2e de integración, que arrancan con la sesión ficticia recordada.
+  - La cookie viaja con `credentials: 'include'`. El `csrf` vive solo en el módulo y, ante `CSRF_INVALIDO`, se renueva con `GET /v1/sesion` y se reintenta una vez.
+  - `PATCH` y los resultados llevan `If-Match` encadenado: cada escritura devuelve la versión siguiente.
+  - Una consulta de sesión que llega después de un ingreso o una verificación no pisa ni la sesión ni el `csrf` (contador de generación en el proveedor y en el adaptador).
+- **Decisión:** `src/lib/casos/resultados.ts` reparte el caso en memoria. Las respuestas van a `PUT …/resultados/{etapa}` con su solicitud, y en el borrador queda una marca (`$resultado`).
+  - Campos: `haber.calculo` (con `carga.solicitud`) va a `haber_inicial`, y su `comparison` a `comparacion`. `retiro.resultado`, `pension.resultado`, `movilidad.resultado` (`{ legal, judicial }`) y `liquidacion.resultado` van a su etapa, con `*.solicitud`.
+  - Las cuatro pantallas guardan ahora la solicitud de cada cálculo en `*.solicitud`.
+  - Al guardar se envían solo los resultados que cambiaron (firma JSON) y se quitan los que ya no están. La lista pide los casos de a 100 páginas por cursor; el filtro y la búsqueda siguen en la pantalla.
+- **Decisión:** pantallas nuevas `/verificar` e `/invitacion`, y `/recuperar#token=…` para elegir la contraseña nueva.
+  - El token del fragmento queda solo en memoria (`src/lib/casos/enlace.ts`) y se borra de la barra. Así sobrevive a «ingresá y volvé» sin pasar por `?volver=`.
+  - La verificación se pide una sola vez por token, aunque StrictMode monte el efecto dos veces (en desarrollo gastaba el token).
+- **Decisión:** `/cuenta` suma nombre, contraseña, nombre del estudio, invitar, cancelar, quitar integrantes y la baja (con contraseña y confirmación). Con la suscripción vencida, «Guardar» avisa antes de intentar y `/casos` lo dice arriba.
+- **Verificación:** 122 tests unitarios, tipos, lint y build. Recorrido real contra el backend local:
+  - alta, ingreso sin verificar (403 y reenvío) y verificación por enlace;
+  - guardar el caso de ejemplo (`POST` y `PUT haber_inicial`), reabrirlo con $ 1.253.182,22 y volver a guardar (solo `PATCH`);
+  - invitar dos correos: una cuenta nueva por invitación, y una existente que ingresa, vuelve a `/invitacion` y se suma.
+- **Pendiente para la otra parte:** antigravity puede revisar el PR. Los e2e de Playwright no corrieron localmente (faltan los navegadores de esta versión) y el CI no los corre.
+
 ### 2026-12-03 · claude/t36-backend-cuenta · backend de la cuenta, respaldo y rotación de la clave (T-36, #144, pedido #129)
 
 - **Decisión:** las cuatro operaciones de T-35 están en `api/cuenta.py` (nombre, contraseña y baja) y `api/cuentas.py` (`aceptarInvitacion`), con los criterios de T-35.

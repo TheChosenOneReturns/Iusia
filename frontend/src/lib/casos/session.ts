@@ -14,9 +14,15 @@ export interface SessionValue {
   salio: boolean
   ingresar(correo: string, contrasena: string): Promise<void>
   salir(): Promise<void>
+  /** Toma una sesión que ya abrió el servidor: al verificar el correo o al aceptar una invitación. */
+  establecer(sesion: Sesion): void
+  /** Vuelve a pedir la sesión, por ejemplo después de cambiar el nombre de la cuenta o del estudio. */
+  refrescar(): Promise<void>
+  /** La cuenta se dio de baja: queda sin sesión, como al salir. */
+  terminar(): void
   /**
-   * Corre una acción que necesita sesión. Si la sesión venció, abre el diálogo de reingreso encima de la
-   * pantalla, espera y reintenta una vez: el borrador en memoria no se toca (DESIGN.md §3.4).
+   * Corre una acción que necesita sesión. Si la sesión venció o se cerró en otra pestaña, abre el diálogo de
+   * reingreso encima de la pantalla, espera y reintenta una vez: el borrador en memoria no se toca (DESIGN.md §3.4).
    */
   conSesion<T>(accion: (repo: Repositorio) => Promise<T>): Promise<T>
   casoAbierto: CasoAbierto | null
@@ -33,6 +39,9 @@ const sinProveedor: SessionValue = {
   salio: false,
   ingresar: () => Promise.reject(new Error('Sin proveedor de sesión.')),
   salir: async () => undefined,
+  establecer: () => undefined,
+  refrescar: async () => undefined,
+  terminar: () => undefined,
   conSesion: () => Promise.reject(new Error('Sin proveedor de sesión.')),
   casoAbierto: null,
   setCasoAbierto: () => undefined,

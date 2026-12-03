@@ -1,8 +1,9 @@
 import type { CaseStages } from '../caso/caseStore'
 
 /**
- * Sesión, estudios y casos guardados con la forma de `docs/propuesta-contrato-casos-v1.md`. No es el contrato:
- * cuando la sesión de backend lo publique en `contracts/`, gana el contrato y se corrige esto (DESIGN.md §3.7).
+ * Sesión, estudios y casos guardados con los nombres de `contracts/openapi.yaml` (T-33 y T-35). La variante `api`
+ * habla con el backend; el `mock` imita el contrato en memoria. Si algo de acá difiere del contrato, gana el
+ * contrato (DESIGN.md §3.7).
  */
 
 export type Rol = 'titular' | 'integrante'
@@ -13,12 +14,19 @@ export interface Usuario {
   correo: string
 }
 
+export type EstadoSuscripcion = 'prueba' | 'activa' | 'vencida' | 'cancelada'
+
 export interface Sesion {
   usuario: Usuario
   estudio: { id: string; nombre: string; integrantes: number }
   rol: Rol
-  suscripcion: { estado: 'prueba' | 'activa' | 'vencida' | 'cancelada'; vence: string }
+  suscripcion: { estado: EstadoSuscripcion; vence: string }
   vence: string
+}
+
+/** Con la suscripción vencida o cancelada se lee, pero no se guarda (decisión del humano, 2026-12-03). */
+export function puedeGuardar(sesion: Sesion | null) {
+  return !sesion || (sesion.suscripcion.estado !== 'vencida' && sesion.suscripcion.estado !== 'cancelada')
 }
 
 export type Tramite = 'jubilacion_ordinaria' | 'retiro_invalidez' | 'pension' | 'movilidad' | 'liquidacion'
@@ -29,33 +37,66 @@ export interface CaseSnapshot {
   stages: CaseStages
 }
 
+export type EstadoCaso = 'borrador' | 'calculado' | 'desactualizado'
+
 export interface CasoResumen {
   id: string
   nombre: string
   tramite: Tramite
   responsable: { id: string; nombre: string }
-  /** Versión de datos de cada resultado guardado. El estado «desactualizado» sale de compararlas con /v1/salud. */
+  /** Lo informa la API en cada lectura. El mock no lo trae y se calcula con `caseState`. */
+  estado?: EstadoCaso
+  /** Versión de datos de cada resultado guardado. */
   versiones: string[]
   archivado: boolean
   version: number
   creado: string
   modificado: string
+  /** En la lista de la API solo trae las etapas; el caso completo se pide con `casos.obtener`. */
   snapshot: CaseSnapshot
 }
 
 export type Caso = CasoResumen
 
+export interface Integrante extends Usuario {
+  rol: Rol
+  desde?: string
+}
+
+export interface Invitacion {
+  id: string
+  correo: string
+  creada: string
+  vence: string
+}
+
+export interface InvitacionRecibida {
+  correo: string
+  estudio: string
+  invita: string
+  vence: string
+}
+
 export type CasosErrorCode =
   | 'SIN_SESION'
   | 'SESION_VENCIDA'
   | 'CREDENCIALES_INVALIDAS'
-  | 'CUENTA_EXISTENTE'
+  | 'CUENTA_SIN_VERIFICAR'
+  | 'CONTRASENA_INCORRECTA'
+  | 'CSRF_INVALIDO'
+  | 'SIN_PERMISO'
+  | 'SUSCRIPCION_VENCIDA'
   | 'NO_ENCONTRADO'
   | 'CONFLICTO'
+  | 'ENLACE_VENCIDO'
+  | 'PRECONDICION_REQUERIDA'
+  | 'DEMASIADOS_INTENTOS'
+  | 'SOLICITUD_INVALIDA'
+  | 'SIN_CONEXION'
   | 'NO_DISPONIBLE'
 
 export class CasosError extends Error {
-  constructor(readonly codigo: CasosErrorCode, mensaje: string) {
+  constructor(readonly codigo: CasosErrorCode | (string & {}), mensaje: string, readonly reintentarEn?: number) {
     super(mensaje)
   }
 }
@@ -65,10 +106,31 @@ export interface Repositorio {
     ingresar(correo: string, contrasena: string): Promise<Sesion>
     actual(): Promise<Sesion | null>
     salir(): Promise<void>
-    crearCuenta(datos: { nombre: string; correo: string; contrasena: string }): Promise<void>
+    /** Responde siempre con el mismo aviso, exista o no la cuenta: el resto sigue por correo. */
+    crearCuenta(datos: { nombre: string; correo: string; contrasena: string; invitacion?: string }): Promise<string>
     recuperar(correo: string): Promise<void>
+    reenviarVerificacion(correo: string): Promise<void>
+    /** Verifica el correo con el token del enlace y abre la sesión. */
+    verificar(token: string): Promise<Sesion>
+    restablecer(token: string, contrasena: string): Promise<void>
+    leerInvitacion(token: string): Promise<InvitacionRecibida>
+    /** Una cuenta que ya existe se suma al estudio que la invitó. */
+    aceptarInvitacion(token: string): Promise<Sesion>
     /** Solo el mock: vence la sesión para probar el reingreso sin pérdida. */
     vencer?(): void
+  }
+  cuenta: {
+    modificar(nombre: string): Promise<Usuario>
+    cambiarContrasena(actual: string, nueva: string): Promise<void>
+    darDeBaja(contrasena: string): Promise<void>
+  }
+  estudio: {
+    renombrar(nombre: string): Promise<string>
+    integrantes(): Promise<Integrante[]>
+    quitar(usuarioId: string): Promise<void>
+    invitaciones(): Promise<Invitacion[]>
+    invitar(correo: string): Promise<Invitacion>
+    cancelarInvitacion(id: string): Promise<void>
   }
   casos: {
     listar(): Promise<CasoResumen[]>
@@ -76,7 +138,6 @@ export interface Repositorio {
     crear(datos: { nombre: string; tramite: Tramite; snapshot: CaseSnapshot }): Promise<Caso>
     guardar(id: string, datos: { snapshot: CaseSnapshot; version: number }): Promise<Caso>
     archivar(id: string, archivado: boolean): Promise<void>
-    integrantes(): Promise<(Usuario & { rol: Rol })[]>
   }
 }
 
@@ -89,7 +150,8 @@ export function snapshotVersions(snapshot: CaseSnapshot) {
  * Estado del caso para la lista y la portada. Con el backend real lo informa la API; con el mock se compara la
  * versión de cada resultado con la de /v1/salud. Es una comparación de texto (`AAAA-MM`), no un cálculo.
  */
-export function caseState(caso: Pick<CasoResumen, 'versiones'>, vigente?: string) {
+export function caseState(caso: Pick<CasoResumen, 'versiones' | 'estado'>, vigente?: string) {
+  if (caso.estado) return caso.estado
   if (caso.versiones.length === 0) return 'borrador' as const
   if (vigente && caso.versiones.some((version) => version < vigente)) return 'desactualizado' as const
   return 'calculado' as const
