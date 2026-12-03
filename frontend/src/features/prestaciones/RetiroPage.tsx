@@ -128,15 +128,18 @@ export function RetiroPage() {
   })
   const [income, setIncome] = useCaseField('retiro.ingreso', emptyIncomeBase)
   const [saved, setSaved] = useCaseField<RetiroResultado | undefined>('retiro.resultado', undefined)
+  // La solicitud va con el resultado: el caso guardado conserva las dos, tal como se enviaron y llegaron.
+  const [, setSolicitud] = useCaseField<Request | undefined>('retiro.solicitud', undefined)
   const markStage = useMarkStage()
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const validation = useRef<HTMLDivElement>(null)
   const calculation = useMutation({
     mutationFn: (body: Request) => apiClient.POST('/v1/retiro-invalidez', { body }), gcTime: 0,
-    onSuccess: ({ data }) => {
+    onSuccess: ({ data }, body) => {
       if (!data) return
       setSaved(data)
+      setSolicitud(body)
       markStage('haber', '/retiro-invalidez', data.version_datos)
     },
   })

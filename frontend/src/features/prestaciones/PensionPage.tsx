@@ -24,6 +24,8 @@ export function PensionPage() {
   const [income, setIncome] = useCaseField('pension.ingreso', emptyIncomeBase)
   const [beneficiarios, setBeneficiarios] = useCaseField<BeneficiaryDraft[]>('pension.beneficiarios', [{ ...emptyBeneficiary, id: 0 }])
   const [saved, setSaved] = useCaseField<PensionResultado | undefined>('pension.resultado', undefined)
+  // La solicitud va con el resultado: el caso guardado conserva las dos, tal como se enviaron y llegaron.
+  const [, setSolicitud] = useCaseField<Request | undefined>('pension.solicitud', undefined)
   const markStage = useMarkStage()
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
@@ -31,9 +33,10 @@ export function PensionPage() {
   const validation = useRef<HTMLDivElement>(null)
   const calculation = useMutation({
     mutationFn: (body: Request) => apiClient.POST('/v1/pension', { body }), gcTime: 0,
-    onSuccess: ({ data }) => {
+    onSuccess: ({ data }, body) => {
       if (!data) return
       setSaved(data)
+      setSolicitud(body)
       markStage('haber', '/pension', data.version_datos)
     },
   })

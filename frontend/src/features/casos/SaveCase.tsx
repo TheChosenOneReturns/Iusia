@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router'
 import { AnimatedAsset } from '../../components/motion/AnimatedAsset'
 import { useCaseStore } from '../../lib/caso/caseStore'
 import { useSession } from '../../lib/casos/session'
+import { puedeGuardar } from '../../lib/casos/types'
 import { useDialogExit } from '../../lib/useDialogExit'
 import { showToast } from '../../lib/toast'
 import { tramiteFor } from './caseActions'
@@ -106,6 +107,11 @@ export function SaveCase() {
   }
 
   async function save() {
+    // Se avisa antes de intentar: con la suscripción vencida el servidor no guarda (402).
+    if (!puedeGuardar(session.sesion)) {
+      showToast('La suscripción del estudio está vencida: podés ver los casos, pero no guardar cambios.', 'error')
+      return
+    }
     const abierto = session.casoAbierto
     if (!abierto) {
       setNaming(true)
@@ -124,7 +130,8 @@ export function SaveCase() {
 
   return (
     <>
-      <button type="button" className="case-save" onClick={() => void save()} aria-disabled={busy}>
+      <button type="button" className="case-save" onClick={() => void save()} aria-disabled={busy || !puedeGuardar(session.sesion)}
+        title={puedeGuardar(session.sesion) ? undefined : 'Con la suscripción vencida no se guardan cambios.'}>
         <AnimatedAsset name="guardado" state={saved ? 'check' : 'nube'} />
         {busy ? 'Guardando…' : session.casoAbierto ? 'Guardar' : 'Guardar caso'}
       </button>

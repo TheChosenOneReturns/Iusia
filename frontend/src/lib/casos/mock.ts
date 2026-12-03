@@ -1,15 +1,25 @@
 import haberEjemplo from './haberEjemplo.json'
-import { CasosError, snapshotVersions, type Caso, type Repositorio, type Rol, type Sesion, type Usuario } from './types'
+import {
+  CasosError, puedeGuardar, snapshotVersions,
+  type Caso, type Integrante, type Invitacion, type Repositorio, type Rol, type Sesion, type Usuario,
+} from './types'
 
 /**
  * Repositorio en memoria (DESIGN.md §3.7): cuentas y casos ficticios, con una latencia simulada para ver los
- * estados de carga. Los casos viven solo en memoria. Las credenciales de prueba son las de `MOCK_CUENTA`,
- * también en el e2e del recorrido con cuenta.
+ * estados de carga. Imita el contrato (T-33 y T-35) sin servidor: los casos viven solo en memoria. Las
+ * credenciales de prueba son las de `MOCK_CUENTA`, también en el e2e del recorrido con cuenta.
  */
 
 export const MOCK_CUENTA = { correo: 'laura@ejemplo.test', contrasena: 'iusia-demo-2026' }
 /** Id de la cuenta de prueba: los tests arrancan con la sesión recordada de esta cuenta. */
 export const ID_CUENTA_DEMO = 'usr-01'
+/**
+ * El único token de enlace que el mock acepta (verificar, recuperar e invitación), para probar esas pantallas
+ * sin correo: `/verificar#token=…`, `/recuperar#token=…` e `/invitacion#token=…`.
+ */
+export const MOCK_TOKEN = 'token-demo-iusia-2026-ficticio'
+
+const AVISO_CUENTA = 'Si el correo es correcto, te enviamos un enlace para seguir. Revisá tu bandeja de entrada.'
 
 /**
  * La sesión se recuerda en esta pestaña, como lo hará la cookie del servidor: solo el id de la cuenta ficticia,
@@ -42,7 +52,7 @@ const recordada = {
   },
 }
 
-type Cuenta = Usuario & { contrasena: string; rol: Rol }
+type Cuenta = Usuario & { contrasena: string; rol: Rol; desde: string }
 
 const solicitudEjemplo = {
   periodo_alta: '2026-11', fecha_cese: '2026-10-31', prestacion: 'jubilacion_ordinaria', criterio_actualizacion: 'oficial',
@@ -101,8 +111,13 @@ function seed(responsable: Usuario): Caso[] {
 }
 
 export function createMockRepositorio({ latencia = [150, 400] as [number, number] } = {}): Repositorio {
-  const titular: Cuenta = { id: ID_CUENTA_DEMO, nombre: 'Laura Ficticia', ...MOCK_CUENTA, rol: 'titular' }
-  const cuentas: Cuenta[] = [titular, { id: 'usr-02', nombre: 'Tomás Ficticio', correo: 'tomas@ejemplo.test', contrasena: 'x', rol: 'integrante' }]
+  const titular: Cuenta = { id: ID_CUENTA_DEMO, nombre: 'Laura Ficticia', ...MOCK_CUENTA, rol: 'titular', desde: '2026-11-01T09:00:00-03:00' }
+  let cuentas: Cuenta[] = [
+    titular,
+    { id: 'usr-02', nombre: 'Tomás Ficticio', correo: 'tomas@ejemplo.test', contrasena: 'x', rol: 'integrante', desde: '2026-11-15T10:00:00-03:00' },
+  ]
+  let estudio = { id: 'est-01', nombre: 'Estudio Ficticio' }
+  let invitaciones: Invitacion[] = []
   let casos = seed(titular)
   let actual: Cuenta | null = cuentas.find((cuenta) => cuenta.id === recordada.leer()) ?? null
   let vencida = false
@@ -120,14 +135,43 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
     return actual
   }
 
+  async function requerirTitular() {
+    const cuenta = await requerirSesion()
+    if (cuenta.rol !== 'titular') throw new CasosError('SIN_PERMISO', 'Solo el titular del estudio puede hacer esto.')
+    return cuenta
+  }
+
+  async function requerirGuardar() {
+    const cuenta = await requerirSesion()
+    if (!puedeGuardar(aSesion(cuenta))) {
+      throw new CasosError('SUSCRIPCION_VENCIDA', 'La suscripción del estudio está vencida: podés ver los casos, pero no guardar cambios.')
+    }
+    return cuenta
+  }
+
+  function confirmarContrasena(cuenta: Cuenta, contrasena: string) {
+    if (cuenta.contrasena !== contrasena) throw new CasosError('CONTRASENA_INCORRECTA', 'La contraseña no coincide con la de tu cuenta.')
+  }
+
+  function token(valor: string) {
+    if (valor !== MOCK_TOKEN) throw new CasosError('ENLACE_VENCIDO', 'El enlace venció o ya se usó. Pedí uno nuevo.')
+  }
+
   function aSesion(cuenta: Cuenta): Sesion {
     return {
       usuario: { id: cuenta.id, nombre: cuenta.nombre, correo: cuenta.correo },
-      estudio: { id: 'est-01', nombre: 'Estudio Ficticio', integrantes: cuentas.length },
+      estudio: { ...estudio, integrantes: cuentas.length },
       rol: cuenta.rol,
       suscripcion: { estado: 'prueba', vence: '2027-01-31' },
-      vence: new Date(Date.now() + 8 * 3600_000).toISOString(),
+      vence: new Date(Date.now() + 12 * 3600_000).toISOString(),
     }
+  }
+
+  function abrir(cuenta: Cuenta) {
+    actual = cuenta
+    vencida = false
+    recordada.guardar(cuenta.id)
+    return aSesion(cuenta)
   }
 
   const copia = <T>(value: T): T => structuredClone(value)
@@ -138,10 +182,7 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         await espera()
         const cuenta = cuentas.find((item) => item.correo === correo.trim().toLowerCase() && item.contrasena === contrasena)
         if (!cuenta) throw new CasosError('CREDENCIALES_INVALIDAS', 'El correo o la contraseña no coinciden.')
-        actual = cuenta
-        vencida = false
-        recordada.guardar(cuenta.id)
-        return aSesion(cuenta)
+        return abrir(cuenta)
       },
       // Sin latencia simulada: la plataforma espera esta respuesta antes de mostrarse.
       async actual() {
@@ -153,18 +194,97 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         vencida = false
         recordada.borrar()
       },
+      // Como el backend: el mismo aviso exista o no la cuenta. En el mock la cuenta nueva ya puede ingresar.
       async crearCuenta({ nombre, correo, contrasena }) {
         await espera()
-        if (cuentas.some((item) => item.correo === correo.trim().toLowerCase())) {
-          throw new CasosError('CUENTA_EXISTENTE', 'No pudimos crear la cuenta con ese correo. Probá ingresar o recuperar la contraseña.')
+        const normalizado = correo.trim().toLowerCase()
+        if (!cuentas.some((item) => item.correo === normalizado)) {
+          cuentas.push({ id: `usr-${cuentas.length + 1}`, nombre, correo: normalizado, contrasena, rol: 'integrante', desde: new Date().toISOString() })
         }
-        cuentas.push({ id: `usr-${cuentas.length + 1}`, nombre, correo: correo.trim().toLowerCase(), contrasena, rol: 'integrante' })
+        return AVISO_CUENTA
       },
       async recuperar() {
         await espera()
       },
+      async reenviarVerificacion() {
+        await espera()
+      },
+      async verificar(valor) {
+        await espera()
+        token(valor)
+        return abrir(titular)
+      },
+      async restablecer(valor) {
+        await espera()
+        token(valor)
+      },
+      async leerInvitacion(valor) {
+        await espera()
+        token(valor)
+        return { correo: 'sofia@ejemplo.test', estudio: estudio.nombre, invita: titular.nombre, vence: '2026-12-10T11:30:00-03:00' }
+      },
+      async aceptarInvitacion(valor) {
+        const cuenta = await requerirSesion()
+        token(valor)
+        return aSesion(cuenta)
+      },
       vencer() {
         if (actual) vencida = true
+      },
+    },
+    cuenta: {
+      async modificar(nombre) {
+        const cuenta = await requerirSesion()
+        cuenta.nombre = nombre.trim()
+        return { id: cuenta.id, nombre: cuenta.nombre, correo: cuenta.correo }
+      },
+      async cambiarContrasena(anterior, nueva) {
+        const cuenta = await requerirSesion()
+        confirmarContrasena(cuenta, anterior)
+        cuenta.contrasena = nueva
+      },
+      async darDeBaja(contrasena) {
+        const cuenta = await requerirSesion()
+        confirmarContrasena(cuenta, contrasena)
+        if (cuenta.rol === 'titular' && cuentas.length > 1) {
+          throw new CasosError('CONFLICTO', 'El estudio tiene otros integrantes. Quitalos antes de dar de baja la cuenta del titular.')
+        }
+        cuentas = cuentas.filter((item) => item.id !== cuenta.id)
+        actual = null
+        recordada.borrar()
+      },
+    },
+    estudio: {
+      async renombrar(nombre) {
+        await requerirTitular()
+        estudio = { ...estudio, nombre: nombre.trim() }
+        return estudio.nombre
+      },
+      async integrantes() {
+        await requerirSesion()
+        return cuentas.map(({ id, nombre, correo, rol, desde }): Integrante => ({ id, nombre, correo, rol, desde }))
+      },
+      async quitar(usuarioId) {
+        const yo = await requerirTitular()
+        if (usuarioId === yo.id || !cuentas.some((item) => item.id === usuarioId)) throw new CasosError('NO_ENCONTRADO', 'No encontramos a esa persona en el estudio.')
+        cuentas = cuentas.filter((item) => item.id !== usuarioId)
+        casos = casos.map((caso) => caso.responsable.id === usuarioId ? { ...caso, responsable: { id: yo.id, nombre: yo.nombre } } : caso)
+      },
+      async invitaciones() {
+        await requerirTitular()
+        return copia(invitaciones)
+      },
+      async invitar(correo) {
+        await requerirTitular()
+        const normalizado = correo.trim().toLowerCase()
+        const creada = new Date()
+        const invitacion = { id: `inv-${siguiente++}`, correo: normalizado, creada: creada.toISOString(), vence: new Date(creada.getTime() + 7 * 86400_000).toISOString() }
+        invitaciones = [invitacion, ...invitaciones.filter((item) => item.correo !== normalizado)]
+        return copia(invitacion)
+      },
+      async cancelarInvitacion(id) {
+        await requerirTitular()
+        invitaciones = invitaciones.filter((item) => item.id !== id)
       },
     },
     casos: {
@@ -179,7 +299,7 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         return copia(caso)
       },
       async crear({ nombre, tramite, snapshot }) {
-        const usuario = await requerirSesion()
+        const usuario = await requerirGuardar()
         const ahora = new Date().toISOString()
         const caso: Caso = {
           id: `caso-nuevo-${siguiente++}`, nombre, tramite, responsable: { id: usuario.id, nombre: usuario.nombre },
@@ -189,7 +309,7 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         return copia(caso)
       },
       async guardar(id, { snapshot, version }) {
-        await requerirSesion()
+        await requerirGuardar()
         const caso = casos.find((item) => item.id === id)
         if (!caso) throw new CasosError('NO_ENCONTRADO', 'No encontramos ese caso.')
         if (caso.version !== version) throw new CasosError('CONFLICTO', 'Otra persona del estudio cambió este caso. Abrilo de nuevo antes de guardar.')
@@ -202,10 +322,6 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
       async archivar(id, archivado) {
         await requerirSesion()
         casos = casos.map((item) => item.id === id ? { ...item, archivado } : item)
-      },
-      async integrantes() {
-        await requerirSesion()
-        return cuentas.map(({ id, nombre, correo, rol }) => ({ id, nombre, correo, rol }))
       },
     },
   }

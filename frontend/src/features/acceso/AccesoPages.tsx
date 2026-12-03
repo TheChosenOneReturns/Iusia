@@ -1,7 +1,11 @@
 import { CheckCircle2, Circle, Eye, EyeOff } from 'lucide-react'
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { olvidarToken, tokenDelEnlace, type RutaDeEnlace } from '../../lib/casos/enlace'
 import { useSession } from '../../lib/casos/session'
+import { CasosError, type InvitacionRecibida, type Sesion } from '../../lib/casos/types'
+import { formatIsoDate } from '../../lib/format'
+import { passwordOk, requirements } from './password'
 import { navigateWithTransition } from '../../lib/viewTransition'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { Elenco } from '../../components/elenco/ElencoDiferido'
@@ -108,6 +112,14 @@ export function IngresarPage() {
   const [busy, setBusy] = useState(false)
   // Mientras entra, el formulario queda tal cual: la transición captura esta pantalla, no la de «Ya ingresaste».
   const [entrando, setEntrando] = useState(false)
+  // La cuenta existe pero falta verificar el correo: se ofrece reenviar el enlace.
+  const [sinVerificar, setSinVerificar] = useState(false)
+  const [reenviado, setReenviado] = useState(false)
+
+  async function reenviar() {
+    await session.conSesion((repo) => repo.sesion.reenviarVerificacion(correo)).catch(() => undefined)
+    setReenviado(true)
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -126,6 +138,8 @@ export function IngresarPage() {
       navigateWithTransition((to) => void navigate(to), '/ingresar', volver, undefined, { tipo: 'acceso' })
     } catch (error) {
       setEntrando(false)
+      setSinVerificar(error instanceof CasosError && error.codigo === 'CUENTA_SIN_VERIFICAR')
+      setReenviado(false)
       // Error genérico: nunca se dice si la cuenta existe (DESIGN.md §11.3).
       setProblem(error instanceof Error && error.message ? error.message : 'El correo o la contraseña no coinciden.')
     } finally {
@@ -152,6 +166,9 @@ export function IngresarPage() {
           <PasswordToggle visible={visible} onToggle={() => setVisible(!visible)} />
         </Field>
         {problem && <p role="alert" className="callout-banner is-danger m-0">{problem}</p>}
+        {sinVerificar && (reenviado
+          ? <p role="status" className="callout-banner m-0">Si la cuenta está sin verificar, te enviamos un enlace nuevo a {correo.trim()}.</p>
+          : <button type="button" className="inicio-secundario justify-self-start" onClick={() => void reenviar()}>Reenviar el enlace</button>)}
         <button type="submit" className="inicio-primario justify-self-stretch justify-center" aria-disabled={busy}>
           {busy ? 'Ingresando…' : 'Ingresar'}
         </button>
@@ -164,20 +181,44 @@ export function IngresarPage() {
   )
 }
 
-const requirements = [
-  { id: 'largo', label: 'Al menos 10 caracteres', test: (value: string) => value.length >= 10 },
-  { id: 'letras', label: 'Letras y números', test: (value: string) => /[a-zñ]/i.test(value) && /\d/.test(value) },
-]
+
+/** Contraseña nueva con sus requisitos en vivo, que no bloquean mientras se escribe (DESIGN.md §11.3). */
+export function NewPassword({ id = 'contrasena', label = 'Contraseña', value, onChange, error }: {
+  id?: string
+  label?: string
+  value: string
+  onChange: (value: string) => void
+  error?: string
+}) {
+  const requirementsId = useId()
+  const [visible, setVisible] = useState(false)
+  return (
+    <>
+      <Field id={id} label={label} type={visible ? 'text' : 'password'} autoComplete="new-password"
+        value={value} onChange={onChange} error={error} describedBy={requirementsId}>
+        <PasswordToggle visible={visible} onToggle={() => setVisible(!visible)} />
+      </Field>
+      <ul id={requirementsId} className="acceso-requisitos m-0 p-0">
+        {requirements.map((requirement) => (
+          <li key={requirement.id} data-ok={requirement.test(value) || undefined}>
+            {requirement.test(value)
+              ? <CheckCircle2 aria-hidden="true" size={14} strokeWidth={2} />
+              : <Circle aria-hidden="true" size={14} strokeWidth={2} />}
+            {requirement.label}<span className="sr-only">{requirement.test(value) ? ': cumple' : ': falta'}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
 
 export function CrearCuentaPage() {
   const session = useSession()
-  const requirementsId = useId()
   const [datos, setDatos] = useState({ nombre: '', correo: '', contrasena: '' })
   const [terminos, setTerminos] = useState(false)
-  const [visible, setVisible] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [problem, setProblem] = useState('')
-  const [done, setDone] = useState(false)
+  const [aviso, setAviso] = useState('')
   const [busy, setBusy] = useState(false)
   const edit = (change: Partial<typeof datos>) => { setDatos({ ...datos, ...change }); setErrors({}) }
 
@@ -187,15 +228,14 @@ export function CrearCuentaPage() {
     const next: Record<string, string> = {}
     if (!datos.nombre.trim()) next.nombre = 'Ingresá tu nombre.'
     if (!/^\S+@\S+\.\S+$/.test(datos.correo.trim())) next.correo = 'Ingresá un correo válido.'
-    if (!requirements.every(({ test }) => test(datos.contrasena))) next.contrasena = 'La contraseña no cumple los requisitos.'
+    if (!passwordOk(datos.contrasena)) next.contrasena = 'La contraseña no cumple los requisitos.'
     if (!terminos) next.terminos = 'Aceptá los términos para crear la cuenta.'
     setErrors(next)
     setProblem('')
     if (Object.keys(next).length > 0) return
     setBusy(true)
     try {
-      await session.conSesion((repo) => repo.sesion.crearCuenta(datos))
-      setDone(true)
+      setAviso(await session.conSesion((repo) => repo.sesion.crearCuenta(datos)))
     } catch (error) {
       setProblem(error instanceof Error ? error.message : 'No pudimos crear la cuenta.')
     } finally {
@@ -203,9 +243,11 @@ export function CrearCuentaPage() {
     }
   }
 
-  if (done) {
+  // El mismo aviso exista o no una cuenta con ese correo: nunca se revela (DESIGN.md §11.3).
+  if (aviso) {
     return (
-      <AccessLayout title="Revisá tu correo" intro={<>Te enviamos un enlace a <strong>{datos.correo}</strong> para verificar la cuenta.</>}>
+      <AccessLayout title="Revisá tu correo" intro={<>{aviso} Lo enviamos a <strong>{datos.correo.trim()}</strong>.</>}>
+        <p className="m-0 text-sm text-slate-700">Abrí el enlace para verificar la cuenta. Vence a las 48 horas.</p>
         <Link to="/ingresar" className="inicio-primario">Ir a ingresar</Link>
       </AccessLayout>
     )
@@ -218,21 +260,7 @@ export function CrearCuentaPage() {
         <Field id="nombre" label="Nombre y apellido" autoComplete="name" value={datos.nombre} onChange={(nombre) => edit({ nombre })} error={errors.nombre} />
         <Field id="correo" label="Correo" type="email" autoComplete="email" inputMode="email" value={datos.correo}
           onChange={(correo) => edit({ correo })} error={errors.correo} />
-        <Field id="contrasena" label="Contraseña" type={visible ? 'text' : 'password'} autoComplete="new-password"
-          value={datos.contrasena} onChange={(contrasena) => edit({ contrasena })} error={errors.contrasena} describedBy={requirementsId}>
-          <PasswordToggle visible={visible} onToggle={() => setVisible(!visible)} />
-        </Field>
-        {/* Los requisitos se ven en vivo y no bloquean mientras se escribe (DESIGN.md §11.3). */}
-        <ul id={requirementsId} className="acceso-requisitos m-0 p-0">
-          {requirements.map(({ id, label, test }) => (
-            <li key={id} data-ok={test(datos.contrasena) || undefined}>
-              {test(datos.contrasena)
-                ? <CheckCircle2 aria-hidden="true" size={14} strokeWidth={2} />
-                : <Circle aria-hidden="true" size={14} strokeWidth={2} />}
-              {label}<span className="sr-only">{test(datos.contrasena) ? ': cumple' : ': falta'}</span>
-            </li>
-          ))}
-        </ul>
+        <NewPassword value={datos.contrasena} onChange={(contrasena) => edit({ contrasena })} error={errors.contrasena} />
         <label className="flex min-h-11 items-start gap-3 text-sm">
           <input id="terminos" type="checkbox" checked={terminos} aria-invalid={Boolean(errors.terminos)}
             onChange={(event) => { setTerminos(event.target.checked); setErrors({}) }} className="mt-0.5 size-5 shrink-0 accent-teal-900" />
@@ -248,8 +276,8 @@ export function CrearCuentaPage() {
   )
 }
 
-export function RecuperarPage() {
-  const session = useSession()
+/** Pide un enlace por correo: recuperar la contraseña o reenviar la verificación. Responde igual exista o no. */
+function PedirEnlace({ label, accion }: { label: string; accion: (correo: string) => Promise<void> }) {
   const [correo, setCorreo] = useState('')
   const [error, setError] = useState('')
   const [sent, setSent] = useState(false)
@@ -260,23 +288,289 @@ export function RecuperarPage() {
       setError('Ingresá un correo válido.')
       return
     }
-    await session.conSesion((repo) => repo.sesion.recuperar(correo)).catch(() => undefined)
+    await accion(correo).catch(() => undefined)
     setSent(true)
+  }
+
+  // El mismo mensaje exista o no la cuenta.
+  if (sent) return <p role="status" className="callout-banner m-0">Si hay una cuenta con ese correo, te enviamos un enlace. Revisá también la carpeta de correo no deseado.</p>
+  return (
+    <form method="post" noValidate onSubmit={(event) => void submit(event)} className="grid gap-4" aria-label={label}>
+      <Field id="correo" label="Correo" type="email" autoComplete="email" inputMode="email" value={correo}
+        onChange={(value) => { setCorreo(value); setError('') }} error={error} />
+      <button type="submit" className="inicio-primario justify-self-stretch justify-center">Enviar el enlace</button>
+    </form>
+  )
+}
+
+/** El token del enlace: se lee una vez del fragmento y se saca de la barra (y del historial). */
+function useTokenDelEnlace(ruta: RutaDeEnlace) {
+  const { pathname, search, hash } = useLocation()
+  const navigate = useNavigate()
+  const [token] = useState(() => tokenDelEnlace(ruta, hash))
+  useEffect(() => {
+    if (hash.includes('token=')) void navigate({ pathname, search }, { replace: true })
+  }, [hash, pathname, search, navigate])
+  return token
+}
+
+/** `/recuperar` pide el enlace; `/recuperar#token=…` (el enlace del correo) elige la contraseña nueva. */
+export function RecuperarPage() {
+  const session = useSession()
+  const token = useTokenDelEnlace('recuperar')
+  const [contrasena, setContrasena] = useState('')
+  const [error, setError] = useState('')
+  const [problem, setProblem] = useState('')
+  const [vencido, setVencido] = useState(false)
+  const [done, setDone] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy || !token) return
+    if (!passwordOk(contrasena)) {
+      setError('La contraseña no cumple los requisitos.')
+      return
+    }
+    setBusy(true)
+    setProblem('')
+    try {
+      await session.conSesion((repo) => repo.sesion.restablecer(token, contrasena))
+      olvidarToken('recuperar')
+      setDone(true)
+    } catch (problema) {
+      setVencido(problema instanceof CasosError && problema.codigo === 'ENLACE_VENCIDO')
+      setProblem(problema instanceof Error ? problema.message : 'No pudimos cambiar la contraseña.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (done) {
+    return (
+      <AccessLayout title="Contraseña nueva lista" intro="Cerramos las sesiones abiertas con la contraseña anterior. Ingresá con la nueva.">
+        <Link to="/ingresar" className="inicio-primario">Ir a ingresar</Link>
+      </AccessLayout>
+    )
+  }
+
+  if (token && !vencido) {
+    return (
+      <AccessLayout title="Elegí una contraseña nueva" intro="El enlace dura una hora y sirve una sola vez.">
+        <form method="post" noValidate onSubmit={(event) => void submit(event)} className="grid gap-4" aria-label="Elegir una contraseña nueva">
+          <NewPassword label="Contraseña nueva" value={contrasena} onChange={(value) => { setContrasena(value); setError('') }} error={error} />
+          {problem && <p role="alert" className="callout-banner is-danger m-0">{problem}</p>}
+          <button type="submit" className="inicio-primario justify-self-stretch justify-center" aria-disabled={busy}>
+            {busy ? 'Guardando…' : 'Guardar la contraseña'}
+          </button>
+        </form>
+      </AccessLayout>
+    )
   }
 
   return (
     <AccessLayout title="Recuperar la contraseña" intro="Te mandamos un enlace para elegir una contraseña nueva.">
-      {sent ? (
-        // El mismo mensaje exista o no la cuenta.
-        <p role="status" className="callout-banner m-0">Si hay una cuenta con ese correo, te enviamos un enlace. Revisá también la carpeta de correo no deseado.</p>
-      ) : (
-        <form method="post" noValidate onSubmit={(event) => void submit(event)} className="grid gap-4" aria-label="Recuperar la contraseña">
-          <Field id="correo" label="Correo" type="email" autoComplete="email" inputMode="email" value={correo}
-            onChange={(value) => { setCorreo(value); setError('') }} error={error} />
-          <button type="submit" className="inicio-primario justify-self-stretch justify-center">Enviar el enlace</button>
-        </form>
-      )}
+      {vencido && <p role="alert" className="callout-banner is-danger m-0">{problem} Pedí uno nuevo acá.</p>}
+      <PedirEnlace label="Recuperar la contraseña" accion={(correo) => session.conSesion((repo) => repo.sesion.recuperar(correo))} />
       <Link to="/ingresar" className="text-sm font-semibold text-teal-900 underline">Volver a ingresar</Link>
+    </AccessLayout>
+  )
+}
+
+/**
+ * Una sola verificación por token: el token sirve una vez, y React puede montar el efecto dos veces (StrictMode,
+ * en desarrollo). La segunda vez espera la misma respuesta en lugar de gastar el token de nuevo.
+ */
+const verificaciones = new Map<string, Promise<Sesion>>()
+
+/** `/verificar#token=…`: el enlace del correo verifica la cuenta y abre la sesión, sin pedir la contraseña. */
+export function VerificarPage() {
+  const session = useSession()
+  const navigate = useNavigate()
+  const token = useTokenDelEnlace('verificar')
+  const [problem, setProblem] = useState(token ? '' : 'Este enlace no trae el código de verificación.')
+  const { conSesion, establecer } = session
+
+  useEffect(() => {
+    if (!token) return
+    let active = true
+    const pedido = verificaciones.get(token) ?? conSesion((repo) => repo.sesion.verificar(token))
+    verificaciones.set(token, pedido)
+    pedido.then((nueva) => {
+      if (!active) return
+      olvidarToken('verificar')
+      establecer(nueva)
+      void navigate('/inicio', { replace: true })
+    }).catch((problema: unknown) => {
+      if (active) setProblem(problema instanceof Error ? problema.message : 'No pudimos verificar la cuenta.')
+    })
+    return () => {
+      active = false
+    }
+  }, [token, conSesion, establecer, navigate])
+
+  if (!problem) {
+    return (
+      <AccessLayout title="Verificando tu correo" intro="Un momento: estamos abriendo tu cuenta.">
+        <div className="sesion-espera" aria-busy="true" />
+      </AccessLayout>
+    )
+  }
+  return (
+    <AccessLayout title="No pudimos verificar la cuenta" intro={problem}>
+      <p className="m-0 text-sm text-slate-700">Pedí un enlace nuevo con el correo de la cuenta. Dura 48 horas.</p>
+      <PedirEnlace label="Reenviar el enlace de verificación" accion={(correo) => session.conSesion((repo) => repo.sesion.reenviarVerificacion(correo))} />
+      <Link to="/ingresar" className="text-sm font-semibold text-teal-900 underline">Volver a ingresar</Link>
+    </AccessLayout>
+  )
+}
+
+/**
+ * `/invitacion#token=…`: muestra quién invita y a qué estudio. Sin sesión, crea la cuenta con el correo invitado
+ * o lleva a ingresar a quien ya tiene una; con sesión, la suma al estudio. El token queda en memoria mientras tanto.
+ */
+export function InvitacionPage() {
+  const session = useSession()
+  const navigate = useNavigate()
+  const token = useTokenDelEnlace('invitacion')
+  const [invitacion, setInvitacion] = useState<InvitacionRecibida>()
+  const [problem, setProblem] = useState(token ? '' : 'Este enlace no trae el código de la invitación.')
+  const [datos, setDatos] = useState({ nombre: '', contrasena: '' })
+  const [terminos, setTerminos] = useState(false)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [accionProblem, setAccionProblem] = useState('')
+  const [creada, setCreada] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const { conSesion, establecer } = session
+
+  useEffect(() => {
+    if (!token) return
+    let active = true
+    conSesion((repo) => repo.sesion.leerInvitacion(token)).then((leida) => {
+      if (active) setInvitacion(leida)
+    }).catch((problema: unknown) => {
+      if (active) setProblem(problema instanceof Error ? problema.message : 'No pudimos abrir la invitación.')
+    })
+    return () => {
+      active = false
+    }
+  }, [token, conSesion])
+
+  async function crear(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy || !token || !invitacion) return
+    const next: Record<string, string> = {}
+    if (!datos.nombre.trim()) next.nombre = 'Ingresá tu nombre.'
+    if (!passwordOk(datos.contrasena)) next.contrasena = 'La contraseña no cumple los requisitos.'
+    if (!terminos) next.terminos = 'Aceptá los términos para crear la cuenta.'
+    setErrors(next)
+    setAccionProblem('')
+    if (Object.keys(next).length > 0) return
+    setBusy(true)
+    try {
+      await conSesion((repo) => repo.sesion.crearCuenta({ ...datos, correo: invitacion.correo, invitacion: token }))
+      olvidarToken('invitacion')
+      setCreada(true)
+    } catch (problema) {
+      setAccionProblem(problema instanceof Error ? problema.message : 'No pudimos crear la cuenta.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function aceptar() {
+    if (busy || !token) return
+    setBusy(true)
+    setAccionProblem('')
+    try {
+      const nueva = await conSesion((repo) => repo.sesion.aceptarInvitacion(token))
+      olvidarToken('invitacion')
+      establecer(nueva)
+      void navigate('/casos', { replace: true })
+    } catch (problema) {
+      setAccionProblem(problema instanceof Error ? problema.message : 'No pudimos sumarte al estudio.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (problem) {
+    return (
+      <AccessLayout title="La invitación no está disponible" intro={problem}>
+        <p className="m-0 text-sm text-slate-700">Pedile a quien te invitó que te mande una nueva. Las invitaciones duran 7 días.</p>
+        <Link to="/ingresar" className="inicio-primario">Ir a ingresar</Link>
+      </AccessLayout>
+    )
+  }
+  if (!invitacion) {
+    return (
+      <AccessLayout title="Abriendo la invitación" intro="Un momento.">
+        <div className="sesion-espera" aria-busy="true" />
+      </AccessLayout>
+    )
+  }
+
+  const titulo = `${invitacion.invita} te invitó a ${invitacion.estudio}`
+  const vence = `La invitación es para ${invitacion.correo} y vence el ${formatIsoDate(invitacion.vence.slice(0, 10))}.`
+
+  if (creada) {
+    return (
+      <AccessLayout title="Listo" intro={`Ingresá con ${invitacion.correo} y la contraseña que elegiste: ya sos parte de ${invitacion.estudio}.`}>
+        {/* El servidor responde igual si el correo ya tenía cuenta (nunca lo revela): en ese caso avisa por correo. */}
+        <p className="m-0 text-sm text-slate-700">Si ese correo ya tenía una cuenta, te enviamos un correo para sumarte con ella.</p>
+        <Link to="/ingresar" className="inicio-primario">Ir a ingresar</Link>
+      </AccessLayout>
+    )
+  }
+
+  if (session.estado === 'activa' && session.sesion) {
+    const propia = session.sesion.usuario.correo === invitacion.correo
+    return (
+      <AccessLayout title={titulo} intro={vence}>
+        {propia ? (
+          <>
+            <p className="m-0 text-sm text-slate-700">
+              Tu cuenta pasa a {invitacion.estudio} como integrante. Solo se puede si tu estudio actual no tiene otros integrantes ni casos.
+            </p>
+            {accionProblem && <p role="alert" className="callout-banner is-danger m-0">{accionProblem}</p>}
+            <button type="button" className="inicio-primario justify-self-stretch justify-center" aria-disabled={busy} onClick={() => void aceptar()}>
+              {busy ? 'Sumándote…' : `Sumarme a ${invitacion.estudio}`}
+            </button>
+          </>
+        ) : (
+          <p role="alert" className="callout-banner is-warning m-0">
+            Ingresaste como {session.sesion.usuario.correo}. Para aceptarla, salí e ingresá con {invitacion.correo}.
+          </p>
+        )}
+        <Link to="/inicio" className="text-sm font-semibold text-teal-900 underline">Seguir sin aceptar</Link>
+      </AccessLayout>
+    )
+  }
+
+  return (
+    <AccessLayout title={titulo} intro={vence}>
+      <form method="post" noValidate onSubmit={(event) => void crear(event)} className="grid gap-4" aria-label="Crear la cuenta con la invitación">
+        {Object.keys(errors).length > 0 && <ErrorSummary errors={errors} title="Revisá estos campos" />}
+        <div className="grid gap-1">
+          <span className="text-sm font-semibold text-slate-800">Correo</span>
+          <span className="text-base text-slate-950">{invitacion.correo}</span>
+        </div>
+        <Field id="nombre" label="Nombre y apellido" autoComplete="name" value={datos.nombre}
+          onChange={(nombre) => { setDatos({ ...datos, nombre }); setErrors({}) }} error={errors.nombre} />
+        <NewPassword value={datos.contrasena} onChange={(contrasena) => { setDatos({ ...datos, contrasena }); setErrors({}) }} error={errors.contrasena} />
+        <label className="flex min-h-11 items-start gap-3 text-sm">
+          <input id="terminos" type="checkbox" checked={terminos} aria-invalid={Boolean(errors.terminos)}
+            onChange={(event) => { setTerminos(event.target.checked); setErrors({}) }} className="mt-0.5 size-5 shrink-0 accent-teal-900" />
+          <span>Acepto los términos de uso y la política de privacidad.</span>
+        </label>
+        {accionProblem && <p role="alert" className="callout-banner is-danger m-0">{accionProblem}</p>}
+        <button type="submit" className="inicio-primario justify-self-stretch justify-center" aria-disabled={busy}>
+          {busy ? 'Creando la cuenta…' : 'Crear la cuenta y sumarme'}
+        </button>
+        <p className="m-0 text-sm text-slate-700">
+          ¿Ya tenés cuenta con ese correo? <Link to="/ingresar?volver=/invitacion" className="font-semibold text-teal-900 underline">Ingresá</Link> y aceptá la invitación.
+        </p>
+      </form>
     </AccessLayout>
   )
 }

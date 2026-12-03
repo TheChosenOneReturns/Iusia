@@ -190,6 +190,476 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sesion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sesión actual
+         * @description Lo que la interfaz necesita al arrancar. Sin cookie, 401 `SIN_SESION`; con la sesión vencida o cerrada, 401 `SESION_VENCIDA`.
+         */
+        get: operations["obtenerSesion"];
+        put?: never;
+        /**
+         * Ingresa con correo y contraseña
+         * @description Abre una sesión y la devuelve en la cookie `iusia_sesion` (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/v1`).
+         *     El cuerpo trae `csrf`, el token que el cliente manda en `X-CSRF-Token` en cada método que escribe.
+         *     Si el correo o la contraseña no coinciden, 401 `CREDENCIALES_INVALIDAS` con un mensaje que no revela si la
+         *     cuenta existe. Con la contraseña correcta y la cuenta sin verificar, 403 `CUENTA_SIN_VERIFICAR`.
+         */
+        post: operations["ingresar"];
+        /**
+         * Cierra la sesión
+         * @description Invalida la sesión en el servidor y borra la cookie. Responde 204 aunque la sesión ya estuviera vencida.
+         */
+        delete: operations["salir"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cuentas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Crea una cuenta
+         * @description Responde siempre 202 con el mismo mensaje, exista o no una cuenta con ese correo, para no revelarlo. Si la
+         *     cuenta es nueva, envía el enlace de verificación; si ya existía, envía un aviso a ese correo.
+         *
+         *     - Sin `invitacion`: la cuenta abre su propio estudio, con la persona como `titular` y la suscripción en
+         *       `prueba`. `nombre_estudio` es opcional.
+         *     - Con `invitacion` (el token del enlace que recibió por correo): la cuenta se suma como `integrante` al estudio
+         *       que invitó y queda verificada, porque el enlace ya probó el correo. El correo tiene que ser el invitado;
+         *       si no coincide, o el enlace venció o se usó, 410 `ENLACE_VENCIDO`. La interfaz lee antes la invitación con
+         *       `leerInvitacion` y deja fijo ese correo.
+         */
+        post: operations["crearCuenta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cuentas/invitacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lee una invitación con el token del enlace
+         * @description Para la pantalla `/invitacion#token=…`, antes de crear la cuenta: quién invita, a qué estudio y con qué
+         *     correo. No usa el token ni abre sesión. El token va en el cuerpo, como en las confirmaciones, para que no
+         *     quede en ninguna URL. Si venció, se usó, se canceló o no existe, 410 `ENLACE_VENCIDO`.
+         */
+        post: operations["leerInvitacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cuentas/invitacion/aceptacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suma al estudio que invita una cuenta que ya existe
+         * @description Para quien ya tiene cuenta: ingresa y acepta con el token del enlace. La cuenta pasa al estudio que invita
+         *     como `integrante` y la respuesta es la `Sesion` con el estudio nuevo; la cookie no cambia.
+         *
+         *     Solo si el correo de la cuenta es el invitado y su estudio actual no tiene otros integrantes ni casos
+         *     (tampoco archivados): así no se mueve ni se pierde nada. Ese estudio, que queda vacío, se borra. Si no se
+         *     cumple, 409 `CONFLICTO` con el motivo. Si la invitación venció, se usó o se canceló, 410 `ENLACE_VENCIDO`.
+         */
+        post: operations["aceptarInvitacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cuentas/verificacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reenvía el enlace de verificación
+         * @description Responde siempre 202. Solo envía el correo si existe una cuenta sin verificar con ese correo.
+         */
+        post: operations["reenviarVerificacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cuentas/verificacion/confirmacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verifica el correo con el token del enlace
+         * @description El enlace del correo lleva el token en el fragmento (`/verificar#token=…`), así no queda en los registros de
+         *     ningún servidor; la interfaz lo manda en el cuerpo. Verifica la cuenta y abre la sesión, como `ingresar`.
+         *     El token sirve una vez y vence a las 48 horas: después, 410 `ENLACE_VENCIDO`.
+         */
+        post: operations["verificarCuenta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cuentas/recuperacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pide un enlace para elegir una contraseña nueva
+         * @description Responde siempre 202, exista o no la cuenta. El enlace (`/recuperar#token=…`) vence a la hora y sirve una vez.
+         */
+        post: operations["pedirRecuperacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cuentas/recuperacion/confirmacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Elige una contraseña nueva con el token del enlace
+         * @description Cambia la contraseña, verifica la cuenta si no lo estaba y cierra todas sus sesiones abiertas. No abre una
+         *     sesión: la persona ingresa con la contraseña nueva. Token vencido o usado: 410 `ENLACE_VENCIDO`.
+         */
+        post: operations["restablecerContrasena"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cuenta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Cambia el nombre de la cuenta
+         * @description El correo no se cambia en v1.
+         */
+        patch: operations["modificarCuenta"];
+        trace?: never;
+    };
+    "/v1/cuenta/contrasena": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cambia la contraseña con la actual
+         * @description Cierra las otras sesiones de la cuenta; la de esta pestaña sigue abierta. Si `actual` no coincide, 403
+         *     `CONTRASENA_INCORRECTA`; los intentos fallidos cuentan para 429.
+         */
+        post: operations["cambiarContrasena"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cuenta/baja": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Da de baja la cuenta
+         * @description Pide la contraseña. Borra la cuenta y sus sesiones, y la cookie. No se puede deshacer.
+         *
+         *     - Un `integrante` deja sus casos al titular, como cuando el titular lo quita.
+         *     - Un `titular` solo puede si está solo en el estudio: se borran el estudio, sus casos (también los
+         *       archivados) y sus invitaciones. Si hay otros integrantes, 409 `CONFLICTO`: primero los quita.
+         *
+         *     Se puede con la suscripción vencida.
+         */
+        post: operations["darDeBaja"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/estudio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estudio de la sesión */
+        get: operations["obtenerEstudio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Cambia el nombre del estudio
+         * @description Solo el titular.
+         */
+        patch: operations["modificarEstudio"];
+        trace?: never;
+    };
+    "/v1/estudio/integrantes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Integrantes del estudio
+         * @description El titular primero; después, los integrantes por fecha de ingreso.
+         */
+        get: operations["listarIntegrantes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/estudio/integrantes/{usuario_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Quita a un integrante del estudio
+         * @description Solo el titular, y no a sí mismo (409 `CONFLICTO`). Los casos de los que era responsable pasan al titular y
+         *     sus sesiones se cierran. La persona conserva su cuenta, en un estudio propio, sin casos y con la suscripción
+         *     `vencida`.
+         */
+        delete: operations["quitarIntegrante"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/estudio/invitaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Invitaciones pendientes
+         * @description Solo el titular. Las vencidas, usadas o canceladas no aparecen.
+         */
+        get: operations["listarInvitaciones"];
+        put?: never;
+        /**
+         * Invita a una persona al estudio
+         * @description Solo el titular y con la suscripción vigente (si no, 402 `SUSCRIPCION_VENCIDA`). Envía un enlace
+         *     (`/invitacion#token=…`) que vence a los 7 días; la persona crea su cuenta con ese token. Invitar de nuevo al
+         *     mismo correo reemplaza la invitación anterior. En v1, solo se puede sumar una cuenta nueva: quien ya tiene
+         *     cuenta recibe el aviso de `crearCuenta`.
+         */
+        post: operations["invitarIntegrante"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/estudio/invitaciones/{invitacion_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancela una invitación pendiente
+         * @description Solo el titular. El enlace deja de servir.
+         */
+        delete: operations["cancelarInvitacion"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/casos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Casos del estudio
+         * @description Todos los integrantes ven todos los casos del estudio; `responsable` es una etiqueta de trabajo, no un
+         *     permiso. Orden: el modificado más recientemente primero. Sin `estado`, devuelve los no archivados.
+         *     Paginado por cursor: si `siguiente` no es `null`, se pide la página que sigue con `cursor=siguiente`.
+         */
+        get: operations["listarCasos"];
+        put?: never;
+        /**
+         * Crea un caso
+         * @description El responsable es quien lo crea, salvo que llegue `responsable_id`. Con la suscripción vencida, 402.
+         */
+        post: operations["crearCaso"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/casos/{caso_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un caso, con su borrador y sus resultados */
+        get: operations["obtenerCaso"];
+        put?: never;
+        post?: never;
+        /**
+         * Borra un caso archivado
+         * @description Solo el titular (si no, 403) y solo un caso archivado (si no, 409). No se puede deshacer.
+         */
+        delete: operations["borrarCaso"];
+        options?: never;
+        head?: never;
+        /**
+         * Cambia el nombre, el responsable o el borrador
+         * @description Exige `If-Match` con la `version` que el cliente leyó (el `ETag` de la última respuesta). Si otra persona lo
+         *     cambió después, 409 `CONFLICTO` y el caso no se toca; sin `If-Match`, 428 `PRECONDICION_REQUERIDA`.
+         *     `borrador: null` lo vacía. Con la suscripción vencida, 402.
+         */
+        patch: operations["modificarCaso"];
+        trace?: never;
+    };
+    "/v1/casos/{caso_id}/resultados/{etapa}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Guarda el resultado de una etapa
+         * @description Guarda la solicitud y la respuesta de un cálculo tal como llegaron, y reemplaza el resultado anterior de esa
+         *     etapa. El backend no recalcula. `version_datos` es la de la respuesta del cálculo: si la respuesta trae
+         *     `version_datos` y no coincide, 422. `If-Match` es opcional: si llega y no coincide, 409. Con la suscripción
+         *     vencida, 402.
+         */
+        put: operations["guardarResultado"];
+        post?: never;
+        /**
+         * Quita el resultado de una etapa
+         * @description Por ejemplo, cuando el profesional cambió los datos y el cálculo guardado ya no corresponde. Con la suscripción vencida, 402.
+         */
+        delete: operations["borrarResultado"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/casos/{caso_id}/archivo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archiva un caso
+         * @description Lo saca de la lista principal sin borrar nada. Se puede con la suscripción vencida. Archivar uno ya archivado no cambia nada.
+         */
+        post: operations["archivarCaso"];
+        /**
+         * Restaura un caso archivado
+         * @description Lo devuelve a la lista principal. Se puede con la suscripción vencida.
+         */
+        delete: operations["restaurarCaso"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -927,6 +1397,243 @@ export interface components {
                 problema: string;
             }[];
         };
+        /**
+         * @description Identificador opaco con prefijo por tipo (`usr_`, `est_`, `inv_`, `caso_`).
+         * @example caso_7f3a9c2e41
+         */
+        Identificador: string;
+        /**
+         * Format: date-time
+         * @description Fecha y hora ISO 8601 con zona horaria.
+         * @example 2026-12-01T18:40:00-03:00
+         */
+        Instante: string;
+        /**
+         * Format: email
+         * @description Se compara sin distinguir mayúsculas y sin espacios alrededor.
+         * @example laura@ejemplo.test
+         */
+        Correo: string;
+        /** @description Entre 10 y 128 caracteres. */
+        Contrasena: string;
+        Aviso: {
+            /** @description Texto para mostrar tal cual. */
+            mensaje: string;
+        };
+        IngresoSolicitud: {
+            correo: components["schemas"]["Correo"];
+            contrasena: string;
+        };
+        CuentaSolicitud: {
+            /** @description Nombre y apellido de la persona. */
+            nombre: string;
+            correo: components["schemas"]["Correo"];
+            contrasena: components["schemas"]["Contrasena"];
+            /** @constant */
+            acepta_terminos: true;
+            /** @description Solo sin `invitacion`. Si falta, «Estudio de» y el nombre de la persona. */
+            nombre_estudio?: string;
+            /** @description Token del enlace de invitación (`/invitacion#token=…`). */
+            invitacion?: string;
+        };
+        CorreoSolicitud: {
+            correo: components["schemas"]["Correo"];
+        };
+        TokenSolicitud: {
+            token: string;
+        };
+        NuevaContrasenaSolicitud: {
+            token: string;
+            contrasena: components["schemas"]["Contrasena"];
+        };
+        /**
+         * @description El titular administra el estudio, invita, quita integrantes y borra casos. Un estudio tiene un solo titular.
+         * @enum {string}
+         */
+        Rol: "titular" | "integrante";
+        Usuario: {
+            id: components["schemas"]["Identificador"];
+            nombre: string;
+            correo: components["schemas"]["Correo"];
+        };
+        EstudioResumen: {
+            id: components["schemas"]["Identificador"];
+            nombre: string;
+            /** @description Cantidad de personas, titular incluido. */
+            integrantes: number;
+        };
+        /** @description Solo el estado; precios y planes no son parte del contrato. */
+        Suscripcion: {
+            /**
+             * @description Con `vencida` o `cancelada` se lee pero no se guarda (402 `SUSCRIPCION_VENCIDA`).
+             * @enum {string}
+             */
+            estado: "prueba" | "activa" | "vencida" | "cancelada";
+            /** @description Último día incluido. Pasada esa fecha, `prueba` y `activa` se informan como `vencida`. */
+            vence: components["schemas"]["Fecha"];
+        };
+        Sesion: {
+            usuario: components["schemas"]["Usuario"];
+            estudio: components["schemas"]["EstudioResumen"];
+            rol: components["schemas"]["Rol"];
+            suscripcion: components["schemas"]["Suscripcion"];
+            /** @description Hasta cuándo vale la sesión (12 horas desde el ingreso). No se extiende con el uso. */
+            vence: components["schemas"]["Instante"];
+            /** @description Token para el encabezado `X-CSRF-Token`. Vive en memoria del cliente, nunca en `localStorage`. */
+            csrf: string;
+        };
+        Estudio: {
+            id: components["schemas"]["Identificador"];
+            nombre: string;
+            integrantes: number;
+            suscripcion: components["schemas"]["Suscripcion"];
+            creado: components["schemas"]["Instante"];
+        };
+        CuentaModificacion: {
+            /** @description Nombre y apellido de la persona. */
+            nombre: string;
+        };
+        CambioContrasenaSolicitud: {
+            actual: string;
+            nueva: components["schemas"]["Contrasena"];
+        };
+        ContrasenaSolicitud: {
+            contrasena: string;
+        };
+        EstudioModificacion: {
+            nombre: string;
+        };
+        Integrante: {
+            id: components["schemas"]["Identificador"];
+            nombre: string;
+            correo: components["schemas"]["Correo"];
+            rol: components["schemas"]["Rol"];
+            /** @description Ingreso al estudio. */
+            desde: components["schemas"]["Instante"];
+        };
+        ListaIntegrantes: {
+            integrantes: components["schemas"]["Integrante"][];
+        };
+        Invitacion: {
+            id: components["schemas"]["Identificador"];
+            correo: components["schemas"]["Correo"];
+            creada: components["schemas"]["Instante"];
+            vence: components["schemas"]["Instante"];
+        };
+        InvitacionRecibida: {
+            correo: components["schemas"]["Correo"];
+            /** @description Nombre del estudio que invita. */
+            estudio: string;
+            /** @description Nombre de quien mandó la invitación. */
+            invita: string;
+            vence: components["schemas"]["Instante"];
+        };
+        ListaInvitaciones: {
+            invitaciones: components["schemas"]["Invitacion"][];
+        };
+        /**
+         * @description Trámite principal del caso. Organiza la lista; no limita qué etapas se pueden guardar.
+         * @enum {string}
+         */
+        Tramite: "jubilacion_ordinaria" | "retiro_invalidez" | "pension" | "movilidad" | "liquidacion";
+        /**
+         * @description Etapa con resultado guardado. `comparacion` guarda los dos criterios del haber inicial (oficial y judicial)
+         *     en una sola respuesta, con la forma que arme la interfaz. La entrega (PDF o planilla) no se guarda: la
+         *     genera el cliente.
+         * @enum {string}
+         */
+        Etapa: "haber_inicial" | "comparacion" | "retiro_invalidez" | "pension" | "movilidad" | "liquidacion";
+        /**
+         * @description Lo calcula el backend en cada lectura: `borrador` sin resultados; `desactualizado` si algún resultado tiene
+         *     una `version_datos` menor que la de `/v1/salud`; si no, `calculado`. Se compara texto `AAAA-MM`, no montos.
+         * @enum {string}
+         */
+        EstadoCaso: "borrador" | "calculado" | "desactualizado";
+        /** @description Objeto JSON que el backend guarda y devuelve tal cual. */
+        ObjetoLibre: {
+            [key: string]: unknown;
+        };
+        ResponsableCaso: {
+            id: components["schemas"]["Identificador"];
+            nombre: string;
+        };
+        CasoResumen: {
+            id: components["schemas"]["Identificador"];
+            /** @description Nombre para reconocer el caso, por ejemplo el del cliente. Es lo único que se guarda sin cifrar. */
+            nombre: string;
+            tramite: components["schemas"]["Tramite"];
+            responsable: components["schemas"]["ResponsableCaso"];
+            estado: components["schemas"]["EstadoCaso"];
+            archivado: boolean;
+            /** @description Etapas con resultado guardado, en el orden del enum `Etapa`. */
+            etapas: components["schemas"]["Etapa"][];
+            /** @description Sube con cada cambio. Es la que va en `If-Match`. */
+            version: number;
+            creado: components["schemas"]["Instante"];
+            modificado: components["schemas"]["Instante"];
+        };
+        ResultadoGuardado: {
+            /** @description La solicitud del cálculo, tal como se envió. */
+            solicitud: components["schemas"]["ObjetoLibre"];
+            /** @description La respuesta del cálculo, tal como llegó. */
+            resultado: components["schemas"]["ObjetoLibre"];
+            version_datos: components["schemas"]["Periodo"];
+            /** @description Cuándo se guardó. */
+            calculado: components["schemas"]["Instante"];
+            /** @description `version_datos` es menor que la de `/v1/salud`. */
+            desactualizado: boolean;
+            guardado_por: components["schemas"]["ResponsableCaso"];
+        };
+        /** @description Un resultado por etapa; las etapas sin resultado no aparecen. */
+        ResultadosCaso: {
+            haber_inicial?: components["schemas"]["ResultadoGuardado"];
+            comparacion?: components["schemas"]["ResultadoGuardado"];
+            retiro_invalidez?: components["schemas"]["ResultadoGuardado"];
+            pension?: components["schemas"]["ResultadoGuardado"];
+            movilidad?: components["schemas"]["ResultadoGuardado"];
+            liquidacion?: components["schemas"]["ResultadoGuardado"];
+        };
+        Caso: {
+            id: components["schemas"]["Identificador"];
+            nombre: string;
+            tramite: components["schemas"]["Tramite"];
+            responsable: components["schemas"]["ResponsableCaso"];
+            estado: components["schemas"]["EstadoCaso"];
+            archivado: boolean;
+            etapas: components["schemas"]["Etapa"][];
+            version: number;
+            creado: components["schemas"]["Instante"];
+            modificado: components["schemas"]["Instante"];
+            /**
+             * @description El formulario a medio cargar, con la forma que arme la interfaz. El backend no lo valida contra ningún
+             *     esquema de cálculo; solo exige un objeto JSON de hasta 512 KiB.
+             */
+            borrador: components["schemas"]["ObjetoLibre"] | null;
+            resultados: components["schemas"]["ResultadosCaso"];
+        };
+        ListaCasos: {
+            casos: components["schemas"]["CasoResumen"][];
+            /** @description Cursor de la página siguiente, o `null` si no hay más. */
+            siguiente: string | null;
+        };
+        CasoCreacion: {
+            nombre: string;
+            tramite: components["schemas"]["Tramite"];
+            /** @description Un integrante del estudio. Si falta, quien crea el caso. */
+            responsable_id?: components["schemas"]["Identificador"];
+            borrador?: components["schemas"]["ObjetoLibre"];
+        };
+        CasoModificacion: {
+            nombre?: string;
+            responsable_id?: components["schemas"]["Identificador"];
+            borrador?: components["schemas"]["ObjetoLibre"] | null;
+        };
+        /** @description Hasta 2 MiB entre solicitud y resultado. */
+        ResultadoEntrada: {
+            solicitud: components["schemas"]["ObjetoLibre"];
+            resultado: components["schemas"]["ObjetoLibre"];
+            version_datos: components["schemas"]["Periodo"];
+        };
     };
     responses: {
         /** @description No hay datos cargados para el período o la serie pedidos. */
@@ -947,13 +1654,118 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /**
+         * @description Sin sesión: `SIN_SESION` si no llegó la cookie y `SESION_VENCIDA` si llegó pero venció o se cerró. Salir
+         *     en otra pestaña borra la cookie, así que una pestaña que tenía sesión puede recibir cualquiera de los dos.
+         *     En los dos casos, si la interfaz tenía una sesión, pide reingresar sin perder lo que estaba cargando y
+         *     reintenta.
+         */
+        SinSesion: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /**
+         * @description `SUSCRIPCION_VENCIDA`: con la suscripción `vencida` o `cancelada`, el estudio ve, archiva, restaura y borra
+         *     sus casos, pero no crea casos, no guarda borradores ni resultados y no invita.
+         */
+        SuscripcionVencida: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description `SIN_PERMISO` (por ejemplo, un integrante que intenta borrar un caso) o `CSRF_INVALIDO`. */
+        SinPermiso: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description `NO_ENCONTRADO`: no existe o es de otro estudio; las dos cosas se responden igual. */
+        NoEncontrado: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description `CONFLICTO`: el caso cambió desde la versión que se leyó, o la operación no corresponde a su estado. */
+        Conflicto: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description `PRECONDICION_REQUERIDA`: falta `If-Match`. */
+        PrecondicionRequerida: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description `CONTRASENA_INCORRECTA`: la contraseña no coincide con la de la cuenta. También `CSRF_INVALIDO`. */
+        ContrasenaIncorrecta: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description `ENLACE_VENCIDO`: el token venció, ya se usó o no existe. */
+        EnlaceVencido: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description `DEMASIADOS_INTENTOS`: demasiados intentos seguidos con el mismo correo o desde la misma dirección. */
+        DemasiadosIntentos: {
+            headers: {
+                "Retry-After": components["headers"]["RetryAfter"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
     };
     parameters: {
         /** @description Período mensual `AAAA-MM`. */
         PeriodoEnRuta: components["schemas"]["Periodo"];
+        CasoEnRuta: components["schemas"]["Identificador"];
+        EtapaEnRuta: components["schemas"]["Etapa"];
+        /** @description El `ETag` de la última respuesta del caso, por ejemplo `"4"`. */
+        IfMatch: string;
+        /** @description El `ETag` de la última respuesta del caso, por ejemplo `"4"`. Si llega y no coincide, 409. */
+        IfMatchOpcional: string;
     };
     requestBodies: never;
-    headers: never;
+    headers: {
+        /** @description `iusia_sesion=<token>; HttpOnly; Secure; SameSite=Lax; Path=/v1; Max-Age=<segundos hasta vence>` */
+        CookieSesion: string;
+        /** @description `iusia_sesion=; HttpOnly; Secure; SameSite=Lax; Path=/v1; Max-Age=0` */
+        CookieSesionBorrada: string;
+        /** @description La `version` del caso entre comillas, por ejemplo `"4"`. Es el valor que va en `If-Match`. */
+        ETag: string;
+        /** @description Segundos que hay que esperar antes de volver a intentar. */
+        RetryAfter: number;
+    };
     pathItems: never;
 }
 export type $defs = Record<string, never>;
@@ -1160,6 +1972,811 @@ export interface operations {
             };
             404: components["responses"]["SinDatos"];
             422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    obtenerSesion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sesión vigente. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sesion"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+        };
+    };
+    ingresar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IngresoSolicitud"];
+            };
+        };
+        responses: {
+            /** @description Sesión abierta. */
+            200: {
+                headers: {
+                    "Set-Cookie": components["headers"]["CookieSesion"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sesion"];
+                };
+            };
+            /** @description El correo o la contraseña no coinciden. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description La contraseña es correcta, pero la cuenta todavía no verificó su correo. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["SolicitudInvalida"];
+            429: components["responses"]["DemasiadosIntentos"];
+        };
+    };
+    salir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sesión cerrada. */
+            204: {
+                headers: {
+                    "Set-Cookie": components["headers"]["CookieSesionBorrada"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    crearCuenta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CuentaSolicitud"];
+            };
+        };
+        responses: {
+            /** @description Solicitud recibida; el resto sigue por correo. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Aviso"];
+                };
+            };
+            410: components["responses"]["EnlaceVencido"];
+            422: components["responses"]["SolicitudInvalida"];
+            429: components["responses"]["DemasiadosIntentos"];
+        };
+    };
+    leerInvitacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenSolicitud"];
+            };
+        };
+        responses: {
+            /** @description Invitación vigente. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitacionRecibida"];
+                };
+            };
+            410: components["responses"]["EnlaceVencido"];
+            422: components["responses"]["SolicitudInvalida"];
+            429: components["responses"]["DemasiadosIntentos"];
+        };
+    };
+    aceptarInvitacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenSolicitud"];
+            };
+        };
+        responses: {
+            /** @description La cuenta ya es parte del estudio que invitó. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sesion"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            403: components["responses"]["SinPermiso"];
+            /** @description `CONFLICTO`: la invitación es para otro correo, o el estudio actual tiene otros integrantes o casos. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            410: components["responses"]["EnlaceVencido"];
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    reenviarVerificacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorreoSolicitud"];
+            };
+        };
+        responses: {
+            /** @description Solicitud recibida. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Aviso"];
+                };
+            };
+            422: components["responses"]["SolicitudInvalida"];
+            429: components["responses"]["DemasiadosIntentos"];
+        };
+    };
+    verificarCuenta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenSolicitud"];
+            };
+        };
+        responses: {
+            /** @description Cuenta verificada y sesión abierta. */
+            200: {
+                headers: {
+                    "Set-Cookie": components["headers"]["CookieSesion"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sesion"];
+                };
+            };
+            410: components["responses"]["EnlaceVencido"];
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    pedirRecuperacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorreoSolicitud"];
+            };
+        };
+        responses: {
+            /** @description Solicitud recibida. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Aviso"];
+                };
+            };
+            422: components["responses"]["SolicitudInvalida"];
+            429: components["responses"]["DemasiadosIntentos"];
+        };
+    };
+    restablecerContrasena: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NuevaContrasenaSolicitud"];
+            };
+        };
+        responses: {
+            /** @description Contraseña cambiada. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            410: components["responses"]["EnlaceVencido"];
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    modificarCuenta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CuentaModificacion"];
+            };
+        };
+        responses: {
+            /** @description Cuenta modificada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Usuario"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            403: components["responses"]["SinPermiso"];
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    cambiarContrasena: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CambioContrasenaSolicitud"];
+            };
+        };
+        responses: {
+            /** @description Contraseña cambiada. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["SinSesion"];
+            403: components["responses"]["ContrasenaIncorrecta"];
+            422: components["responses"]["SolicitudInvalida"];
+            429: components["responses"]["DemasiadosIntentos"];
+        };
+    };
+    darDeBaja: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContrasenaSolicitud"];
+            };
+        };
+        responses: {
+            /** @description Cuenta dada de baja. */
+            204: {
+                headers: {
+                    "Set-Cookie": components["headers"]["CookieSesionBorrada"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["SinSesion"];
+            403: components["responses"]["ContrasenaIncorrecta"];
+            /** @description `CONFLICTO`: un titular con otros integrantes en el estudio. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["SolicitudInvalida"];
+            429: components["responses"]["DemasiadosIntentos"];
+        };
+    };
+    obtenerEstudio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Datos del estudio y su suscripción. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Estudio"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+        };
+    };
+    modificarEstudio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EstudioModificacion"];
+            };
+        };
+        responses: {
+            /** @description Estudio modificado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Estudio"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            403: components["responses"]["SinPermiso"];
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    listarIntegrantes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Integrantes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaIntegrantes"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+        };
+    };
+    quitarIntegrante: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                usuario_id: components["schemas"]["Identificador"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Integrante quitado. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["SinSesion"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+        };
+    };
+    listarInvitaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invitaciones pendientes, la más reciente primero. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaInvitaciones"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            403: components["responses"]["SinPermiso"];
+        };
+    };
+    invitarIntegrante: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorreoSolicitud"];
+            };
+        };
+        responses: {
+            /** @description Invitación enviada. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invitacion"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            402: components["responses"]["SuscripcionVencida"];
+            403: components["responses"]["SinPermiso"];
+            422: components["responses"]["SolicitudInvalida"];
+            429: components["responses"]["DemasiadosIntentos"];
+        };
+    };
+    cancelarInvitacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitacion_id: components["schemas"]["Identificador"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invitación cancelada. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["SinSesion"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+        };
+    };
+    listarCasos: {
+        parameters: {
+            query?: {
+                /** @description `archivado` lista solo los archivados; los otros valores, los no archivados en ese estado. */
+                estado?: "borrador" | "calculado" | "desactualizado" | "archivado";
+                tramite?: components["schemas"]["Tramite"];
+                /** @description Id del integrante responsable. */
+                responsable?: components["schemas"]["Identificador"];
+                /** @description Texto que se busca en el nombre del caso, sin distinguir mayúsculas ni acentos. */
+                q?: string;
+                cursor?: string;
+                limite?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Una página de casos. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaCasos"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    crearCaso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CasoCreacion"];
+            };
+        };
+        responses: {
+            /** @description Caso creado. */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    /** @description Ruta del caso creado, por ejemplo `/v1/casos/caso_7f3a9c2e41`. */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Caso"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            402: components["responses"]["SuscripcionVencida"];
+            403: components["responses"]["SinPermiso"];
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    obtenerCaso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caso_id: components["parameters"]["CasoEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Caso. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Caso"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            404: components["responses"]["NoEncontrado"];
+        };
+    };
+    borrarCaso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caso_id: components["parameters"]["CasoEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Caso borrado. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["SinSesion"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+        };
+    };
+    modificarCaso: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description El `ETag` de la última respuesta del caso, por ejemplo `"4"`. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                caso_id: components["parameters"]["CasoEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CasoModificacion"];
+            };
+        };
+        responses: {
+            /** @description Caso modificado, con la versión nueva. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Caso"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            402: components["responses"]["SuscripcionVencida"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            422: components["responses"]["SolicitudInvalida"];
+            428: components["responses"]["PrecondicionRequerida"];
+        };
+    };
+    guardarResultado: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description El `ETag` de la última respuesta del caso, por ejemplo `"4"`. Si llega y no coincide, 409. */
+                "If-Match"?: components["parameters"]["IfMatchOpcional"];
+            };
+            path: {
+                caso_id: components["parameters"]["CasoEnRuta"];
+                etapa: components["parameters"]["EtapaEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResultadoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Caso con el resultado guardado. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Caso"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            402: components["responses"]["SuscripcionVencida"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    borrarResultado: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description El `ETag` de la última respuesta del caso, por ejemplo `"4"`. Si llega y no coincide, 409. */
+                "If-Match"?: components["parameters"]["IfMatchOpcional"];
+            };
+            path: {
+                caso_id: components["parameters"]["CasoEnRuta"];
+                etapa: components["parameters"]["EtapaEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Caso sin el resultado de esa etapa. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Caso"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            402: components["responses"]["SuscripcionVencida"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+            409: components["responses"]["Conflicto"];
+        };
+    };
+    archivarCaso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caso_id: components["parameters"]["CasoEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Caso archivado. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Caso"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
+        };
+    };
+    restaurarCaso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caso_id: components["parameters"]["CasoEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Caso restaurado. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Caso"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            403: components["responses"]["SinPermiso"];
+            404: components["responses"]["NoEncontrado"];
         };
     };
 }

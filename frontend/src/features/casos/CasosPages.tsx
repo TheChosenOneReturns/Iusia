@@ -7,7 +7,7 @@ import { CalculatingState, StateIllustration } from '../../components/ui/StateIl
 import { caseStages } from '../../lib/caso/caseStore'
 import { stageInfo } from '../../lib/caso/caseThreadRoutes'
 import { useSession } from '../../lib/casos/session'
-import { caseState, type Caso } from '../../lib/casos/types'
+import { caseState, puedeGuardar, type Caso } from '../../lib/casos/types'
 import { formatPeriodo } from '../../lib/format'
 import { showToast } from '../../lib/toast'
 import { lastStage, tramiteLabels, useOpenCase } from './caseActions'
@@ -63,6 +63,15 @@ export function CasosPage() {
 
   if (gate.redirect) return gate.redirect
 
+  /** La lista trae solo el resumen: el caso completo (borrador y resultados) se pide al abrirlo. */
+  async function open(caso: Caso) {
+    try {
+      openCase(await conSesion((repo) => repo.casos.obtener(caso.id)))
+    } catch (problem) {
+      showToast(problem instanceof Error ? problem.message : 'No pudimos abrir el caso.', 'error')
+    }
+  }
+
   async function archive(caso: Caso) {
     try {
       await conSesion((repo) => repo.casos.archivar(caso.id, true))
@@ -87,6 +96,11 @@ export function CasosPage() {
         </div>
         <Link to="/caso" className="inicio-primario">Nuevo caso <ArrowRight aria-hidden="true" size={16} /></Link>
       </header>
+      {!puedeGuardar(session.sesion) && (
+        <p className="callout-banner is-warning m-0">
+          La suscripción del estudio está vencida: podés ver, archivar y borrar los casos, pero no crear ni guardar cambios.
+        </p>
+      )}
 
       <section aria-labelledby="casos-lista" className="surface table-card grid min-w-0 gap-3.5 p-4 sm:p-6">
         <h2 id="casos-lista" className="sr-only">Lista de casos</h2>
@@ -150,7 +164,7 @@ export function CasosPage() {
                       <td className="text-sm text-slate-700">{whenModified(caso.modificado)}</td>
                       <td>
                         <span className="flex flex-wrap justify-end gap-1.5">
-                          <button type="button" className="casos-accion" onClick={() => openCase(caso)} aria-label={`Abrir ${caso.nombre}`}>
+                          <button type="button" className="casos-accion" onClick={() => void open(caso)} aria-label={`Abrir ${caso.nombre}`}>
                             <FolderOpen aria-hidden="true" size={15} /> Abrir
                           </button>
                           <button type="button" className="casos-accion" onClick={() => void archive(caso)} aria-label={`Archivar ${caso.nombre}`}>

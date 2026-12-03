@@ -38,6 +38,8 @@ export function LiquidacionPage() {
   // Borrador y resultado viven en el caso (DESIGN.md §3.2).
   const [draft, setDraft] = useCaseField<Draft>('liquidacion.borrador', initialDraft)
   const [saved, setSaved] = useCaseField<LiquidationResult | undefined>('liquidacion.resultado', undefined)
+  // La solicitud va con el resultado: el caso guardado conserva las dos, tal como se enviaron y llegaron.
+  const [, setSolicitud] = useCaseField<LiquidationRequest | undefined>('liquidacion.solicitud', undefined)
   const markStage = useMarkStage()
   const [reading, setReading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -47,9 +49,10 @@ export function LiquidacionPage() {
   const calculation = useMutation({
     mutationFn: (body: LiquidationRequest) => apiClient.POST('/v1/liquidacion', { body }),
     gcTime: 0,
-    onSuccess: ({ data }) => {
+    onSuccess: ({ data }, body) => {
       if (!data) return
       setSaved(data)
+      setSolicitud(body)
       markStage('liquidacion', '/liquidacion', data.version_datos)
     },
   })
