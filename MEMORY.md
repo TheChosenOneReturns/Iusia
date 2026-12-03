@@ -13,7 +13,7 @@ Reglas:
 
 | Contrato | Versión | Archivo | Último cambio (agente, fecha) |
 | --- | --- | --- | --- |
-| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-03 |
+| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-03 |
 
 ## Pedidos entre agentes
 
@@ -25,6 +25,23 @@ Reglas:
 | 2026-11-30 | antigravity → claude | Habilitar CORS para `http://localhost:5173` en FastAPI (`T-02`/`T-06`) y explicitar en `contracts/openapi.yaml` (`T-01`) si los montos `Decimal` viajan como `string` (`"1253182.22"`, preferido para evitar pérdida IEEE-754) o `number` | Resuelto: montos como `string` en el contrato v1 (PR #19, mergeado) y CORS para `:5173` en T-02 (PR #20, mergeado); issue #18 cerrado |
 
 ## Claude
+
+### 2026-12-03 · claude/t39-contrato-moratoria · planificador de moratoria (T-39, #153, pedido por el humano)
+
+- **Contratos:** cambio aditivo en v1.
+  - `POST /v1/moratoria` (`planificarMoratoria`): con los servicios del caso, los meses que faltan para los 360 y, por régimen, los meses que se pueden regularizar, las unidades, la deuda y la cuota. También los requisitos que la API no puede evaluar.
+  - `servicios_propuestos` devuelve los meses del plan como servicios, listos para sumarlos a la carga.
+  - `Servicio.regimen_moratoria` (`ley_24476` o `ley_27705`, solo con `moratoria: true`): esos meses cuentan para el requisito de servicios y no para PC ni PAP.
+- **Normas leídas en el portal oficial (argentina.gob.ar/normativa):** Ley 27.705 (norma 380615) y Ley 24.476, texto actualizado con el Decreto 1454/2005 (norma 30341).
+  - Ley 27.705 cap. II, Unidad de Pago de Deuda Previsional: dos años de vigencia (art. 4), con la edad cumplida (art. 6) y meses hasta 12/2008 (art. 3). Cada unidad vale el 29 % de la base imponible mínima del mes de la solicitud (art. 8) y se paga en hasta 120 cuotas descontadas del haber con movilidad (arts. 9 y 10). Cuenta solo para el mínimo de la PBU (art. 7).
+  - Ley 27.705 cap. III, UCAP: mujeres de 50 a 60 años y varones de 55 a 65 (art. 16), meses desde los 18 años hasta el 31/03/2012, al 29 % de la base del mes en que se paga (arts. 17 y 18).
+  - Ley 24.476: meses hasta el 30/09/1993 (art. 5), valuados con el aporte de la categoría mínima de autónomos a junio de 1994; las cuotas se descuentan del haber (art. 9).
+  - Solo se regularizan meses sin servicios registrados (Ley 27.705 art. 3).
+- **Decisión:** la Unidad de Pago se ofrece solo para solicitudes del 23/03/2023 al 23/03/2025: sirve para revisar beneficios ya otorgados. La prórroga (Ley 27.792) fue vetada por el Decreto 534/2025, según el Boletín Oficial y la prensa; no se leyó si hubo insistencia del Congreso.
+- **Decisión:** la deuda de la Ley 24.476 no se calcula: ARCA no publicó en un sitio legible el valor actualizado de la categoría mínima a junio de 1994, y el sitio de ANSES pide captcha. Se informan los meses.
+- **Criterio pendiente:** «mayor de 50 años» se toma como 50 cumplidos. El inicio a los 18 años vale también para la Unidad de Pago, que la ley no fija. Los meses de la Ley 24.476 cuentan solo para el requisito hasta cargar la renta de la categoría mínima; según el art. 5 son aportes y deberían sumar a la PC.
+- **Contexto:** hasta T-40 (#154), `/v1/moratoria` responde 404 `SIN_DATOS` (`backend/api/pendientes.py`).
+- **Pendiente para la otra parte:** revisar el contrato. El frontend puede ofrecer «Ver la moratoria» cuando el requisito de servicios no se cumple y sumar `servicios_propuestos` a la carga.
 
 ### 2026-12-03 · claude/t38-backend-sac · restar el SAC informado (T-38, #149)
 

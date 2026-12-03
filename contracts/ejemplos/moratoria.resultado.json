@@ -1,0 +1,126 @@
+{
+  "summary": "Ley 24.476 para los 90 meses hasta 09/1993 y 87 Unidades de Pago de 2001-10 a 2008-12: $ 1.758.388,32 en 120 cuotas de $ 14.653,24",
+  "value": {
+    "meses_con_aportes": 183,
+    "meses_exigidos": 360,
+    "meses_faltantes": 177,
+    "edad_al_solicitar": 62,
+    "edad_exigida": 60,
+    "opciones": [
+      {
+        "regimen": "ley_24476",
+        "disponible": true,
+        "motivo": "Vigente: se usa al pedir la jubilación, con la edad cumplida (art. 8).",
+        "meses_disponibles": 90,
+        "meses_a_regularizar": 90,
+        "tramos": [
+          {
+            "desde": "1991-01",
+            "hasta": "1993-09",
+            "meses": 33
+          },
+          {
+            "desde": "1980-06",
+            "hasta": "1985-02",
+            "meses": 57
+          }
+        ],
+        "norma": "Ley 24.476 arts. 5, 6, 8 y 9 (texto según el Decreto 1454/2005)",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-30341/actualizacion",
+        "requisitos_no_evaluados": [
+          "Evaluación patrimonial o socioeconómica que ANSES aplica para acceder.",
+          "La deuda la determina ARCA con la categoría mínima de autónomos (art. 5)."
+        ]
+      },
+      {
+        "regimen": "ley_27705_unidad_pago",
+        "disponible": true,
+        "motivo": "Abierta en la fecha de la solicitud, con la edad cumplida (arts. 4 y 6).",
+        "meses_disponibles": 273,
+        "meses_a_regularizar": 87,
+        "tramos": [
+          {
+            "desde": "2001-10",
+            "hasta": "2008-12",
+            "meses": 87
+          }
+        ],
+        "norma": "Ley 27.705 arts. 3, 4, 6, 7, 8, 9 y 10",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-380615/texto",
+        "requisitos_no_evaluados": [
+          "Evaluación patrimonial o socioeconómica de ANSES para pagar en cuotas (art. 9).",
+          "Residencia en el país y sin actividad registrada en los meses que se regularizan (art. 6 inc. b).",
+          "Incompatible con otra prestación, salvo una contributiva de hasta un haber mínimo (art. 12)."
+        ],
+        "valor_unidad": "20211.36",
+        "deuda": "1758388.32",
+        "cuota": "14653.24",
+        "cuotas": 120,
+        "cuota_sobre_haber": "7.10"
+      },
+      {
+        "regimen": "ley_27705_ucap",
+        "disponible": false,
+        "motivo": "Solo entre los 50 y los 60 años (art. 16 inc. a): al pedirla, la persona tiene 62.",
+        "meses_disponibles": 312,
+        "meses_a_regularizar": 0,
+        "tramos": [],
+        "norma": "Ley 27.705 arts. 3, 15, 16, 17 y 18",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-380615/texto",
+        "requisitos_no_evaluados": [
+          "Ingresos que justifiquen el pago de las unidades (art. 16 inc. b).",
+          "Residencia en el país y sin actividad registrada en los meses que se regularizan (art. 16 inc. c)."
+        ]
+      }
+    ],
+    "meses_faltantes_tras_el_plan": 0,
+    "servicios_propuestos": [
+      {
+        "desde": "1991-01-01",
+        "hasta": "1993-09-30",
+        "tipo": "autonomo",
+        "con_aportes": true,
+        "moratoria": true,
+        "regimen_moratoria": "ley_24476"
+      },
+      {
+        "desde": "1980-06-01",
+        "hasta": "1985-02-28",
+        "tipo": "autonomo",
+        "con_aportes": true,
+        "moratoria": true,
+        "regimen_moratoria": "ley_24476"
+      },
+      {
+        "desde": "2001-10-01",
+        "hasta": "2008-12-31",
+        "tipo": "autonomo",
+        "con_aportes": true,
+        "moratoria": true,
+        "regimen_moratoria": "ley_27705"
+      }
+    ],
+    "trazabilidad": [
+      {
+        "paso": "Meses con aportes",
+        "valor": "183",
+        "unidad": "texto",
+        "formula": "Meses calendario con algún día de servicio con aportes; faltan 177 para 360",
+        "norma": "Ley 24.241 art. 19 inc. c"
+      },
+      {
+        "paso": "Deuda · Unidad de Pago de Deuda Previsional (Ley 27.705)",
+        "valor": "1758388.32",
+        "unidad": "pesos",
+        "formula": "29 % × base imponible mínima de 2024-06 ($ 69.694,36) = $ 20.211,36 por mes; × 87 meses = $ 1.758.388,32; en 120 cuotas de $ 14.653,24",
+        "norma": "Ley 27.705 arts. 8, 9 y 10",
+        "fuente": "Ley 27.705",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-380615/texto"
+      }
+    ],
+    "advertencias": [
+      "La deuda de la Ley 24.476 no se calcula todavía: se valúa con el aporte de la categoría mínima de autónomos a junio de 1994, actualizado, y esos valores no están cargados. Los meses sí.",
+      "Los meses regularizados cuentan solo para el requisito de servicios: no suman a la PC ni a la PAP (Ley 27.705 arts. 7 y 17). Para la Ley 24.476 es un criterio provisorio, hasta cargar la renta de la categoría mínima de autónomos."
+    ]
+  }
+}

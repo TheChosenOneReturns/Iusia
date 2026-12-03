@@ -1,0 +1,25 @@
+{
+  "summary": "Ficticio: mujer de 62 años con 183 meses con aportes, solicitud de junio 2024 (Unidad de Pago abierta)",
+  "value": {
+    "fecha_solicitud": "2024-06-15",
+    "afiliado": {
+      "sexo": "mujer",
+      "fecha_nacimiento": "1962-05-10"
+    },
+    "servicios": [
+      {
+        "desde": "1985-03-01",
+        "hasta": "1990-12-31",
+        "tipo": "dependencia",
+        "con_aportes": true
+      },
+      {
+        "desde": "2015-01-01",
+        "hasta": "2024-05-31",
+        "tipo": "dependencia",
+        "con_aportes": true
+      }
+    ],
+    "haber_estimado": "206332.27"
+  }
+}
