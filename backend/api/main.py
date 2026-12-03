@@ -1,13 +1,20 @@
 """Aplicación FastAPI de Iusia. Levantar con: uvicorn api.main:app --port 8000"""
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
+from api.casos import casos
 from api.config import Configuracion
+from api.correo import Correo, correo_desde_entorno
+from api.cuentas import cuentas
 from api.errores import registrar_manejadores
 from api.esquemas import Salud
+from api.estudio import estudio
 from api.rutas import rutas
+from api.sesion import Servicios
 from motor.actualizacion import FuenteOficial
+from persistencia import Almacen
 from tablas import TablaMontos, cargar_montos
 from tablas.badaro import cargar_badaro
 from tablas.garantias import cargar_bonos, cargar_smvm
@@ -24,9 +31,18 @@ from tablas.remuneraciones import (
 )
 from tablas.tasa_pasiva import cargar_tasa_pasiva
 
+MAX_CUERPO = 4 * 1024 * 1024
+"""Tope del cuerpo de una solicitud: un resultado guardado puede llegar a 2 MiB."""
 
-def crear_app(config: Configuracion | None = None, montos: TablaMontos | None = None) -> FastAPI:
+
+def crear_app(
+    config: Configuracion | None = None,
+    montos: TablaMontos | None = None,
+    correo: Correo | None = None,
+) -> FastAPI:
     config = config or Configuracion()
+    if config.entorno == "produccion" and not config.clave_datos:
+        raise RuntimeError("En producción hace falta IUSIA_CLAVE_DATOS para cifrar los casos.")
     app = FastAPI(
         title="Iusia API",
         version=config.version_api,
@@ -51,12 +67,34 @@ def crear_app(config: Configuracion | None = None, montos: TablaMontos | None = 
     app.state.series = cargar_series() | {
         "tasa_pasiva_bcra": app.state.tasa_pasiva.serie_mensual(),
     }
+    app.state.servicios = Servicios(
+        config=config,
+        almacen=Almacen(config.ruta_base_datos),
+        correo=correo or correo_desde_entorno(config.entorno),
+    )
     app.include_router(rutas)
+    app.include_router(cuentas)
+    app.include_router(estudio)
+    app.include_router(casos)
+
+    @app.middleware("http")
+    async def limitar_cuerpo(request: Request, siguiente):
+        largo = request.headers.get("content-length")
+        if largo and largo.isdigit() and int(largo) > MAX_CUERPO:
+            return JSONResponse(
+                {"codigo": "SOLICITUD_INVALIDA", "mensaje": "La solicitud supera los 4 MiB."},
+                status_code=422,
+            )
+        return await siguiente(request)
+
+    # La cookie de sesión exige credenciales en CORS; con credenciales, los orígenes son explícitos.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(config.origenes_cors),
-        allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type", "Accept"],
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Content-Type", "Accept", "If-Match", "X-CSRF-Token"],
+        expose_headers=["ETag", "Location", "Retry-After"],
     )
     registrar_manejadores(app)
 

@@ -20,6 +20,8 @@ Zona compartida. Acá vive el contrato que ambos módulos respetan: [`openapi.ya
 
 Los montos viajan como texto para no perder exactitud en JSON. Todo cálculo devuelve `trazabilidad`: pasos con `paso`, `valor`, `unidad`, `formula`, `norma` y, si corresponde, `fuente` y `fuente_url`.
 
+Los cálculos son públicos. Las cuentas, el estudio y los casos usan la cookie de sesión `iusia_sesion` y, en los métodos que escriben, el encabezado `X-CSRF-Token` con el `csrf` de la sesión. El cliente llama con `credentials: 'include'` y no guarda nada en `localStorage`.
+
 ## Ejemplos
 
 Cada archivo de `ejemplos/` es un Example Object de OpenAPI (`summary` + `value`). Prism los sirve como respuestas del mock y el backend los usa en sus tests de contrato.
@@ -37,6 +39,9 @@ Cada archivo de `ejemplos/` es un Example Object de OpenAPI (`summary` + `value`
 | `pension.solicitud.json` / `.resultado.json` | Dorado | Pensión de un jubilado con prorrata (110 %): total $ 1.499.999,99 |
 | `pension-en-actividad.solicitud.json` / `.resultado.json` | Dorado | Pensión de un afiliado en actividad sobre el retiro que le habría correspondido: $ 1.119.141,81 |
 | `salud.json`, `error-*.json` | Forma | Estructura de la respuesta |
+| `sesion*.json`, `cuenta.solicitud.json`, `aviso-*.json`, `correo.solicitud.json`, `token.solicitud.json`, `nueva-contrasena.solicitud.json` | Forma | Sesión, alta de cuenta, verificación y recuperación, con credenciales y tokens ficticios |
+| `estudio*.json`, `invitacion*.json` | Forma | Estudio de dos personas, sus integrantes y una invitación pendiente, también leída con su token |
+| `casos.json`, `caso*.json` | Forma | Un caso en cada estado. `caso.json` y `caso-resultado.solicitud.json` guardan la solicitud y la respuesta del caso dorado de haber inicial tal cual |
 | `indice-ripte.json`, `liquidacion.*.json` | Ilustrativo | Solo la forma; los números son de muestra hasta que existan las tablas del BCRA y las series completas |
 
 Los ejemplos usan datos ficticios: nunca datos personales reales.

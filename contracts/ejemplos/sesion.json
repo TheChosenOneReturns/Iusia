@@ -1,0 +1,22 @@
+{
+  "summary": "Titular de un estudio de dos personas, en el período de prueba",
+  "value": {
+    "usuario": {
+      "id": "usr_4f8k2m9q",
+      "nombre": "Laura Ficticia",
+      "correo": "laura@ejemplo.test"
+    },
+    "estudio": {
+      "id": "est_2b6h8n4r",
+      "nombre": "Estudio Ficticio",
+      "integrantes": 2
+    },
+    "rol": "titular",
+    "suscripcion": {
+      "estado": "prueba",
+      "vence": "2027-01-02"
+    },
+    "vence": "2026-12-03T22:15:00-03:00",
+    "csrf": "csrf-ficticio-3QmZ8vK1xT"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "summary": "Caso nuevo con el formulario a medio cargar",
+  "value": {
+    "nombre": "Gómez Ficticia, Ana",
+    "tramite": "jubilacion_ordinaria",
+    "borrador": {
+      "carga": {
+        "paso": 1,
+        "datos": {
+          "periodo_alta": "2026-11",
+          "prestacion": "jubilacion_ordinaria"
+        }
+      }
+    }
+  }
+}

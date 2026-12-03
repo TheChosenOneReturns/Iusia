@@ -1,0 +1,7 @@
+{
+  "summary": "Token vencido, usado o inexistente",
+  "value": {
+    "codigo": "ENLACE_VENCIDO",
+    "mensaje": "El enlace venció o ya se usó. Pedí uno nuevo."
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "summary": "Guardado del borrador",
+  "value": {
+    "borrador": {
+      "carga": {
+        "paso": 3,
+        "datos": {
+          "periodo_alta": "2026-11",
+          "prestacion": "jubilacion_ordinaria"
+        },
+        "modo": "simulacion"
+      }
+    }
+  }
+}

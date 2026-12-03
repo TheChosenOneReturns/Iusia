@@ -1,0 +1,7 @@
+{
+  "summary": "Suscripción vencida: se lee pero no se guarda",
+  "value": {
+    "codigo": "SUSCRIPCION_VENCIDA",
+    "mensaje": "La suscripción del estudio está vencida: podés ver los casos, pero no guardar cambios."
+  }
+}

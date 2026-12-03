@@ -13,7 +13,7 @@ Reglas:
 
 | Contrato | Versión | Archivo | Último cambio (agente, fecha) |
 | --- | --- | --- | --- |
-| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-01 |
+| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-03 |
 
 ## Pedidos entre agentes
 
@@ -25,6 +25,51 @@ Reglas:
 | 2026-11-30 | antigravity → claude | Habilitar CORS para `http://localhost:5173` en FastAPI (`T-02`/`T-06`) y explicitar en `contracts/openapi.yaml` (`T-01`) si los montos `Decimal` viajan como `string` (`"1253182.22"`, preferido para evitar pérdida IEEE-754) o `number` | Resuelto: montos como `string` en el contrato v1 (PR #19, mergeado) y CORS para `:5173` en T-02 (PR #20, mergeado); issue #18 cerrado |
 
 ## Claude
+
+### 2026-12-03 · claude/t34-backend-casos · backend de sesión, estudio y casos guardados (T-34, #139, pedido #129)
+
+- **Decisión:** persistencia en SQLite con la biblioteca estándar (`backend/persistencia/`), un archivo por instancia (`IUSIA_BASE_DATOS`, por defecto `backend/var/`, sin versionar). El esquema sube con `PRAGMA user_version`; las migraciones nuevas se agregan al final de `MIGRACIONES`. El motor sigue sin base de datos.
+- **Decisión:** el borrador y cada resultado (solicitud y respuesta) se cifran con AES-256-GCM (`cryptography`, dependencia nueva). La clave es `IUSIA_CLAVE_DATOS` y cada valor queda atado a su caso y etapa con datos asociados. El nombre del caso queda en claro para buscar.
+  - En producción, la clave es obligatoria. En desarrollo se genera `var/clave-datos.dev` la primera vez.
+  - Sin la clave, los casos no se pueden leer. Rotarla todavía no está resuelto (el formato lleva un byte de versión para eso).
+- **Decisión:** contraseñas con scrypt (stdlib, n = 2¹⁵, parámetros guardados con el hash). Sesiones y enlaces con tokens de 256 bits, guardados como SHA-256. El ingreso con un correo inexistente verifica contra un hash de relleno para tardar lo mismo.
+- **Decisión:** límites de intentos en memoria del proceso: 5 ingresos fallidos por correo en 15 minutos, 3 altas, recuperaciones o reenvíos por correo por hora y 20 invitaciones por estudio por día. Con más de un proceso hará falta un almacén compartido.
+- **Decisión:** los correos se envían por SMTP con STARTTLS si hay `IUSIA_SMTP_HOST`; si no, se imprimen en la consola. En producción, SMTP es obligatorio. El proveedor de correo lo elige el humano.
+- **Decisión:** la suscripción no tiene cobro: la cambia una persona con `python -m scripts.suscripcion <correo> <estado> [vence]`. La prueba dura 30 días.
+- **Decisión (revisión de antigravity):** `leerInvitacion` devuelve como `invita` al titular del estudio, porque solo el titular invita; no hace falta guardar quién mandó cada invitación. `CSRF_INVALIDO` ya no manda a recargar: dice que la sesión cambió en otra pestaña.
+- **Contratos:** sin cambios respecto de T-33, que suma `leerInvitacion` tras la revisión.
+- **Pendiente:**
+  - sumar a un estudio una cuenta que ya existe (hoy la invitación solo crea cuentas nuevas);
+  - cambiar la contraseña o el nombre desde `/cuenta`, y borrar la cuenta;
+  - rotar la clave de datos, hacer copias de seguridad de la base y definir dónde se despliega;
+  - un cuerpo JSON mal formado responde 400 `ERROR` (comportamiento previo del manejador, fuera del contrato).
+- **Pendiente para la otra parte:** la guía `docs/guia-frontend-casos.md` explica cada flujo para la variante `api`: credenciales, `csrf` en memoria, `If-Match`, sesión vencida, los tres enlaces y cómo probar contra el backend local.
+
+### 2026-12-03 · claude/t33-contrato-casos · contrato de sesión, estudio y casos guardados (T-33, #138, pedido #129)
+
+- **Decisiones del humano (2026-12-03):**
+  - con la suscripción `vencida` o `cancelada` se lee y se archiva, pero no se crean casos, no se guardan borradores ni resultados y no se invita: 402 `SUSCRIPCION_VENCIDA`;
+  - el contenido del caso (borrador, solicitudes y resultados) se cifra en reposo; el nombre del caso queda en claro para buscar;
+  - los casos se guardan hasta que el titular los borre, sin purga automática;
+  - todos los integrantes ven todos los casos; `responsable` es una etiqueta, no un permiso.
+- **Contratos:** cambio aditivo en v1, con tres etiquetas nuevas (`cuentas`, `estudio`, `casos`) y 23 operaciones (24 tras la revisión). Los cálculos siguen públicos y sin sesión.
+  - Sesión por cookie `iusia_sesion` (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/v1`), de 12 horas sin extensión. `Sesion.csrf` va en `X-CSRF-Token` en cada método que escribe; si falta, 403 `CSRF_INVALIDO`.
+  - 401 `SIN_SESION` sin cookie y `SESION_VENCIDA` con la sesión vencida o cerrada.
+  - Casos: `PATCH` exige `If-Match` con el `ETag` (`"4"`): 409 `CONFLICTO` si cambió y 428 `PRECONDICION_REQUERIDA` si falta. En `PUT` y `DELETE` de resultados es opcional.
+  - Cada resultado guarda `solicitud`, `resultado` y `version_datos` tal como llegaron, más `calculado`, `desactualizado` y `guardado_por`. El `estado` del caso sale de comparar esas versiones con la de `/v1/salud`.
+- **Decisión (diferencias con la propuesta del frontend):**
+  - `POST /v1/cuentas` responde siempre 202 con el mismo mensaje y sigue por correo, para no revelar si la cuenta existe. No hay `CUENTA_EXISTENTE`.
+  - La cuenta nueva verifica el correo antes de ingresar (`verificarCuenta` abre la sesión); con la contraseña correcta y sin verificar, 403 `CUENTA_SIN_VERIFICAR`.
+  - Los tokens de verificación, recuperación e invitación viajan en el cuerpo, no en la ruta. Los enlaces los llevan en el fragmento: `/verificar#token=…`, `/recuperar#token=…` y `/invitacion#token=…`.
+  - Suman `borrarResultado`, `modificarEstudio`, `reenviarVerificacion`, `listarInvitaciones`, `cancelarInvitacion` y 429 `DEMASIADOS_INTENTOS`.
+  - `borrador` es un objeto JSON libre de hasta 512 KiB; el backend no lo valida contra ningún esquema de cálculo.
+  - En v1, una invitación solo suma cuentas nuevas. Quitar a un integrante le deja la cuenta en un estudio propio, sin casos y con la suscripción `vencida`.
+- **Decisión (revisión de antigravity):**
+  - `POST /v1/cuentas/invitacion` (`leerInvitacion`), sin sesión, devuelve el correo, el estudio, quién invita y el vencimiento, para que `/invitacion` deje fijo el correo. Son 24 operaciones.
+  - Ante `CSRF_INVALIDO` (otra pestaña volvió a ingresar), la interfaz pide `GET /v1/sesion`, reemplaza el `csrf` y reintenta una vez, sin recargar.
+  - Salir en otra pestaña borra la cookie: una pestaña con sesión puede recibir `SIN_SESION` o `SESION_VENCIDA`, y las dos abren el reingreso.
+- **Contexto:** hasta T-34 (#139), las operaciones nuevas responden 404 `SIN_DATOS` (`backend/api/pendientes.py`).
+- **Pendiente para la otra parte:** revisar el contrato. La variante `api` de `src/lib/casos/` llama con `credentials: 'include'`, guarda `csrf` en memoria y manda `If-Match`. El mock Prism exige la cookie y el encabezado, pero no los verifica. El frontend tiene que tener las tres rutas de los enlaces.
 
 ### 2026-12-02 · humano/frontend-v4-acceso · la plataforma exige cuenta (pedido por el humano)
 

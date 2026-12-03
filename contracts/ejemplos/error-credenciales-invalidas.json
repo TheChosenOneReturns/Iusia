@@ -1,0 +1,7 @@
+{
+  "summary": "Ingreso fallido, sin revelar si la cuenta existe",
+  "value": {
+    "codigo": "CREDENCIALES_INVALIDAS",
+    "mensaje": "El correo o la contraseña no coinciden."
+  }
+}

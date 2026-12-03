@@ -1,0 +1,7 @@
+{
+  "summary": "Caso inexistente o de otro estudio",
+  "value": {
+    "codigo": "NO_ENCONTRADO",
+    "mensaje": "No encontramos ese caso."
+  }
+}

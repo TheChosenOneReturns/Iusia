@@ -14,6 +14,8 @@ info:
     - **Períodos**: `AAAA-MM`. **Fechas**: `AAAA-MM-DD`.
     - Todo cálculo devuelve `trazabilidad`: la lista de pasos con fórmula, norma y fuente. La interfaz la muestra tal cual y no recalcula.
     - Errores con el esquema `Error` y los códigos HTTP 404 (sin datos) y 422 (solicitud inválida o requisitos incumplidos).
+    - Los cálculos son públicos y no usan sesión. Las cuentas, el estudio y los casos guardados (etiquetas `cuentas`, `estudio` y `casos`) usan la cookie de sesión `iusia_sesion` y, en los métodos que escriben, el encabezado `X-CSRF-Token`. Sus errores suman 401 (sin sesión), 402 (suscripción vencida), 403 (sin permiso), 404 `NO_ENCONTRADO`, 409 (conflicto de versión), 410 (enlace vencido), 428 (falta `If-Match`) y 429 (demasiados intentos).
+    - **Instantes**: ISO 8601 con zona horaria, por ejemplo `2026-12-01T18:40:00-03:00`.
 
     Especificación funcional: `docs/informe-tecnico-haber-jubilatorio.md`.
 servers:
@@ -28,6 +30,12 @@ tags:
     description: Montos e índices oficiales vigentes por período.
   - name: calculos
     description: Haber inicial, movilidad y liquidación de sentencias.
+  - name: cuentas
+    description: Sesión, alta de cuenta, verificación del correo y recuperación de la contraseña.
+  - name: estudio
+    description: El estudio de la sesión, sus integrantes e invitaciones. Un profesional independiente es un estudio de una persona.
+  - name: casos
+    description: Casos guardados del estudio, con su borrador y los resultados de cada etapa tal como los devolvió la API.
 
 paths:
   /v1/salud:
@@ -314,7 +322,878 @@ paths:
         '422':
           $ref: '#/components/responses/SolicitudInvalida'
 
+
+  /v1/sesion:
+    post:
+      operationId: ingresar
+      tags: [cuentas]
+      summary: Ingresa con correo y contraseña
+      description: |
+        Abre una sesión y la devuelve en la cookie `iusia_sesion` (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/v1`).
+        El cuerpo trae `csrf`, el token que el cliente manda en `X-CSRF-Token` en cada método que escribe.
+        Si el correo o la contraseña no coinciden, 401 `CREDENCIALES_INVALIDAS` con un mensaje que no revela si la
+        cuenta existe. Con la contraseña correcta y la cuenta sin verificar, 403 `CUENTA_SIN_VERIFICAR`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IngresoSolicitud'
+            examples:
+              ingreso:
+                $ref: './ejemplos/sesion.ingreso.json'
+      responses:
+        '200':
+          description: Sesión abierta.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/CookieSesion'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sesion'
+              examples:
+                titular:
+                  $ref: './ejemplos/sesion.json'
+        '401':
+          description: El correo o la contraseña no coinciden.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                credenciales:
+                  $ref: './ejemplos/error-credenciales-invalidas.json'
+        '403':
+          description: La contraseña es correcta, pero la cuenta todavía no verificó su correo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                sin_verificar:
+                  $ref: './ejemplos/error-cuenta-sin-verificar.json'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '429':
+          $ref: '#/components/responses/DemasiadosIntentos'
+    get:
+      operationId: obtenerSesion
+      tags: [cuentas]
+      summary: Sesión actual
+      description: Lo que la interfaz necesita al arrancar. Sin cookie, 401 `SIN_SESION`; con la sesión vencida o cerrada, 401 `SESION_VENCIDA`.
+      security:
+        - sesion: []
+      responses:
+        '200':
+          description: Sesión vigente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sesion'
+              examples:
+                titular:
+                  $ref: './ejemplos/sesion.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+    delete:
+      operationId: salir
+      tags: [cuentas]
+      summary: Cierra la sesión
+      description: Invalida la sesión en el servidor y borra la cookie. Responde 204 aunque la sesión ya estuviera vencida.
+      responses:
+        '204':
+          description: Sesión cerrada.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/CookieSesionBorrada'
+
+  /v1/cuentas:
+    post:
+      operationId: crearCuenta
+      tags: [cuentas]
+      summary: Crea una cuenta
+      description: |
+        Responde siempre 202 con el mismo mensaje, exista o no una cuenta con ese correo, para no revelarlo. Si la
+        cuenta es nueva, envía el enlace de verificación; si ya existía, envía un aviso a ese correo.
+
+        - Sin `invitacion`: la cuenta abre su propio estudio, con la persona como `titular` y la suscripción en
+          `prueba`. `nombre_estudio` es opcional.
+        - Con `invitacion` (el token del enlace que recibió por correo): la cuenta se suma como `integrante` al estudio
+          que invitó y queda verificada, porque el enlace ya probó el correo. El correo tiene que ser el invitado;
+          si no coincide, o el enlace venció o se usó, 410 `ENLACE_VENCIDO`. La interfaz lee antes la invitación con
+          `leerInvitacion` y deja fijo ese correo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CuentaSolicitud'
+            examples:
+              nueva:
+                $ref: './ejemplos/cuenta.solicitud.json'
+      responses:
+        '202':
+          description: Solicitud recibida; el resto sigue por correo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Aviso'
+              examples:
+                revisar_correo:
+                  $ref: './ejemplos/aviso-cuenta.json'
+        '410':
+          $ref: '#/components/responses/EnlaceVencido'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '429':
+          $ref: '#/components/responses/DemasiadosIntentos'
+
+  /v1/cuentas/invitacion:
+    post:
+      operationId: leerInvitacion
+      tags: [cuentas]
+      summary: Lee una invitación con el token del enlace
+      description: |
+        Para la pantalla `/invitacion#token=…`, antes de crear la cuenta: quién invita, a qué estudio y con qué
+        correo. No usa el token ni abre sesión. El token va en el cuerpo, como en las confirmaciones, para que no
+        quede en ninguna URL. Si venció, se usó, se canceló o no existe, 410 `ENLACE_VENCIDO`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenSolicitud'
+            examples:
+              token:
+                $ref: './ejemplos/token.solicitud.json'
+      responses:
+        '200':
+          description: Invitación vigente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitacionRecibida'
+              examples:
+                vigente:
+                  $ref: './ejemplos/invitacion-recibida.json'
+        '410':
+          $ref: '#/components/responses/EnlaceVencido'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '429':
+          $ref: '#/components/responses/DemasiadosIntentos'
+
+  /v1/cuentas/verificacion:
+    post:
+      operationId: reenviarVerificacion
+      tags: [cuentas]
+      summary: Reenvía el enlace de verificación
+      description: Responde siempre 202. Solo envía el correo si existe una cuenta sin verificar con ese correo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CorreoSolicitud'
+            examples:
+              correo:
+                $ref: './ejemplos/correo.solicitud.json'
+      responses:
+        '202':
+          description: Solicitud recibida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Aviso'
+              examples:
+                revisar_correo:
+                  $ref: './ejemplos/aviso-correo.json'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '429':
+          $ref: '#/components/responses/DemasiadosIntentos'
+
+  /v1/cuentas/verificacion/confirmacion:
+    post:
+      operationId: verificarCuenta
+      tags: [cuentas]
+      summary: Verifica el correo con el token del enlace
+      description: |
+        El enlace del correo lleva el token en el fragmento (`/verificar#token=…`), así no queda en los registros de
+        ningún servidor; la interfaz lo manda en el cuerpo. Verifica la cuenta y abre la sesión, como `ingresar`.
+        El token sirve una vez y vence a las 48 horas: después, 410 `ENLACE_VENCIDO`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenSolicitud'
+            examples:
+              token:
+                $ref: './ejemplos/token.solicitud.json'
+      responses:
+        '200':
+          description: Cuenta verificada y sesión abierta.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/CookieSesion'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sesion'
+              examples:
+                titular:
+                  $ref: './ejemplos/sesion.json'
+        '410':
+          $ref: '#/components/responses/EnlaceVencido'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
+  /v1/cuentas/recuperacion:
+    post:
+      operationId: pedirRecuperacion
+      tags: [cuentas]
+      summary: Pide un enlace para elegir una contraseña nueva
+      description: Responde siempre 202, exista o no la cuenta. El enlace (`/recuperar#token=…`) vence a la hora y sirve una vez.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CorreoSolicitud'
+            examples:
+              correo:
+                $ref: './ejemplos/correo.solicitud.json'
+      responses:
+        '202':
+          description: Solicitud recibida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Aviso'
+              examples:
+                revisar_correo:
+                  $ref: './ejemplos/aviso-correo.json'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '429':
+          $ref: '#/components/responses/DemasiadosIntentos'
+
+  /v1/cuentas/recuperacion/confirmacion:
+    post:
+      operationId: restablecerContrasena
+      tags: [cuentas]
+      summary: Elige una contraseña nueva con el token del enlace
+      description: |
+        Cambia la contraseña, verifica la cuenta si no lo estaba y cierra todas sus sesiones abiertas. No abre una
+        sesión: la persona ingresa con la contraseña nueva. Token vencido o usado: 410 `ENLACE_VENCIDO`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevaContrasenaSolicitud'
+            examples:
+              nueva:
+                $ref: './ejemplos/nueva-contrasena.solicitud.json'
+      responses:
+        '204':
+          description: Contraseña cambiada.
+        '410':
+          $ref: '#/components/responses/EnlaceVencido'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
+  /v1/estudio:
+    get:
+      operationId: obtenerEstudio
+      tags: [estudio]
+      summary: Estudio de la sesión
+      security:
+        - sesion: []
+      responses:
+        '200':
+          description: Datos del estudio y su suscripción.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Estudio'
+              examples:
+                estudio:
+                  $ref: './ejemplos/estudio.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+    patch:
+      operationId: modificarEstudio
+      tags: [estudio]
+      summary: Cambia el nombre del estudio
+      description: Solo el titular.
+      security:
+        - sesion: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstudioModificacion'
+            examples:
+              nombre:
+                $ref: './ejemplos/estudio.modificacion.json'
+      responses:
+        '200':
+          description: Estudio modificado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Estudio'
+              examples:
+                estudio:
+                  $ref: './ejemplos/estudio.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
+  /v1/estudio/integrantes:
+    get:
+      operationId: listarIntegrantes
+      tags: [estudio]
+      summary: Integrantes del estudio
+      description: El titular primero; después, los integrantes por fecha de ingreso.
+      security:
+        - sesion: []
+      responses:
+        '200':
+          description: Integrantes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaIntegrantes'
+              examples:
+                dos_personas:
+                  $ref: './ejemplos/estudio.integrantes.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+
+  /v1/estudio/integrantes/{usuario_id}:
+    delete:
+      operationId: quitarIntegrante
+      tags: [estudio]
+      summary: Quita a un integrante del estudio
+      description: |
+        Solo el titular, y no a sí mismo (409 `CONFLICTO`). Los casos de los que era responsable pasan al titular y
+        sus sesiones se cierran. La persona conserva su cuenta, en un estudio propio, sin casos y con la suscripción
+        `vencida`.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - name: usuario_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Identificador'
+      responses:
+        '204':
+          description: Integrante quitado.
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+
+  /v1/estudio/invitaciones:
+    get:
+      operationId: listarInvitaciones
+      tags: [estudio]
+      summary: Invitaciones pendientes
+      description: Solo el titular. Las vencidas, usadas o canceladas no aparecen.
+      security:
+        - sesion: []
+      responses:
+        '200':
+          description: Invitaciones pendientes, la más reciente primero.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaInvitaciones'
+              examples:
+                una:
+                  $ref: './ejemplos/estudio.invitaciones.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+    post:
+      operationId: invitarIntegrante
+      tags: [estudio]
+      summary: Invita a una persona al estudio
+      description: |
+        Solo el titular y con la suscripción vigente (si no, 402 `SUSCRIPCION_VENCIDA`). Envía un enlace
+        (`/invitacion#token=…`) que vence a los 7 días; la persona crea su cuenta con ese token. Invitar de nuevo al
+        mismo correo reemplaza la invitación anterior. En v1, solo se puede sumar una cuenta nueva: quien ya tiene
+        cuenta recibe el aviso de `crearCuenta`.
+      security:
+        - sesion: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CorreoSolicitud'
+            examples:
+              correo:
+                $ref: './ejemplos/invitacion.solicitud.json'
+      responses:
+        '201':
+          description: Invitación enviada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invitacion'
+              examples:
+                enviada:
+                  $ref: './ejemplos/invitacion.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '402':
+          $ref: '#/components/responses/SuscripcionVencida'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '429':
+          $ref: '#/components/responses/DemasiadosIntentos'
+
+  /v1/estudio/invitaciones/{invitacion_id}:
+    delete:
+      operationId: cancelarInvitacion
+      tags: [estudio]
+      summary: Cancela una invitación pendiente
+      description: Solo el titular. El enlace deja de servir.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - name: invitacion_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Identificador'
+      responses:
+        '204':
+          description: Invitación cancelada.
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /v1/casos:
+    get:
+      operationId: listarCasos
+      tags: [casos]
+      summary: Casos del estudio
+      description: |
+        Todos los integrantes ven todos los casos del estudio; `responsable` es una etiqueta de trabajo, no un
+        permiso. Orden: el modificado más recientemente primero. Sin `estado`, devuelve los no archivados.
+        Paginado por cursor: si `siguiente` no es `null`, se pide la página que sigue con `cursor=siguiente`.
+      security:
+        - sesion: []
+      parameters:
+        - name: estado
+          in: query
+          required: false
+          description: '`archivado` lista solo los archivados; los otros valores, los no archivados en ese estado.'
+          schema:
+            type: string
+            enum: [borrador, calculado, desactualizado, archivado]
+        - name: tramite
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Tramite'
+        - name: responsable
+          in: query
+          required: false
+          description: Id del integrante responsable.
+          schema:
+            $ref: '#/components/schemas/Identificador'
+        - name: q
+          in: query
+          required: false
+          description: Texto que se busca en el nombre del caso, sin distinguir mayúsculas ni acentos.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: Una página de casos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaCasos'
+              examples:
+                tres_estados:
+                  $ref: './ejemplos/casos.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+    post:
+      operationId: crearCaso
+      tags: [casos]
+      summary: Crea un caso
+      description: El responsable es quien lo crea, salvo que llegue `responsable_id`. Con la suscripción vencida, 402.
+      security:
+        - sesion: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CasoCreacion'
+            examples:
+              nuevo:
+                $ref: './ejemplos/caso.creacion.json'
+      responses:
+        '201':
+          description: Caso creado.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Location:
+              description: Ruta del caso creado, por ejemplo `/v1/casos/caso_7f3a9c2e41`.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Caso'
+              examples:
+                borrador:
+                  $ref: './ejemplos/caso-borrador.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '402':
+          $ref: '#/components/responses/SuscripcionVencida'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
+  /v1/casos/{caso_id}:
+    get:
+      operationId: obtenerCaso
+      tags: [casos]
+      summary: Un caso, con su borrador y sus resultados
+      security:
+        - sesion: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+      responses:
+        '200':
+          description: Caso.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Caso'
+              examples:
+                calculado:
+                  $ref: './ejemplos/caso.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+    patch:
+      operationId: modificarCaso
+      tags: [casos]
+      summary: Cambia el nombre, el responsable o el borrador
+      description: |
+        Exige `If-Match` con la `version` que el cliente leyó (el `ETag` de la última respuesta). Si otra persona lo
+        cambió después, 409 `CONFLICTO` y el caso no se toca; sin `If-Match`, 428 `PRECONDICION_REQUERIDA`.
+        `borrador: null` lo vacía. Con la suscripción vencida, 402.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CasoModificacion'
+            examples:
+              borrador:
+                $ref: './ejemplos/caso.modificacion.json'
+      responses:
+        '200':
+          description: Caso modificado, con la versión nueva.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Caso'
+              examples:
+                calculado:
+                  $ref: './ejemplos/caso.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '402':
+          $ref: '#/components/responses/SuscripcionVencida'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '428':
+          $ref: '#/components/responses/PrecondicionRequerida'
+    delete:
+      operationId: borrarCaso
+      tags: [casos]
+      summary: Borra un caso archivado
+      description: Solo el titular (si no, 403) y solo un caso archivado (si no, 409). No se puede deshacer.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+      responses:
+        '204':
+          description: Caso borrado.
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+
+  /v1/casos/{caso_id}/resultados/{etapa}:
+    put:
+      operationId: guardarResultado
+      tags: [casos]
+      summary: Guarda el resultado de una etapa
+      description: |
+        Guarda la solicitud y la respuesta de un cálculo tal como llegaron, y reemplaza el resultado anterior de esa
+        etapa. El backend no recalcula. `version_datos` es la de la respuesta del cálculo: si la respuesta trae
+        `version_datos` y no coincide, 422. `If-Match` es opcional: si llega y no coincide, 409. Con la suscripción
+        vencida, 402.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+        - $ref: '#/components/parameters/EtapaEnRuta'
+        - $ref: '#/components/parameters/IfMatchOpcional'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResultadoEntrada'
+            examples:
+              haber_inicial:
+                $ref: './ejemplos/caso-resultado.solicitud.json'
+      responses:
+        '200':
+          description: Caso con el resultado guardado.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Caso'
+              examples:
+                calculado:
+                  $ref: './ejemplos/caso.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '402':
+          $ref: '#/components/responses/SuscripcionVencida'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+    delete:
+      operationId: borrarResultado
+      tags: [casos]
+      summary: Quita el resultado de una etapa
+      description: Por ejemplo, cuando el profesional cambió los datos y el cálculo guardado ya no corresponde. Con la suscripción vencida, 402.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+        - $ref: '#/components/parameters/EtapaEnRuta'
+        - $ref: '#/components/parameters/IfMatchOpcional'
+      responses:
+        '200':
+          description: Caso sin el resultado de esa etapa.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Caso'
+              examples:
+                borrador:
+                  $ref: './ejemplos/caso-borrador.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '402':
+          $ref: '#/components/responses/SuscripcionVencida'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+
+  /v1/casos/{caso_id}/archivo:
+    post:
+      operationId: archivarCaso
+      tags: [casos]
+      summary: Archiva un caso
+      description: Lo saca de la lista principal sin borrar nada. Se puede con la suscripción vencida. Archivar uno ya archivado no cambia nada.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+      responses:
+        '200':
+          description: Caso archivado.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Caso'
+              examples:
+                archivado:
+                  $ref: './ejemplos/caso-archivado.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+    delete:
+      operationId: restaurarCaso
+      tags: [casos]
+      summary: Restaura un caso archivado
+      description: Lo devuelve a la lista principal. Se puede con la suscripción vencida.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+      responses:
+        '200':
+          description: Caso restaurado.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Caso'
+              examples:
+                calculado:
+                  $ref: './ejemplos/caso.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
 components:
+  securitySchemes:
+    sesion:
+      type: apiKey
+      in: cookie
+      name: iusia_sesion
+      description: |
+        Cookie de sesión `HttpOnly`, `Secure`, `SameSite=Lax` y `Path=/v1`, que fijan `ingresar` y `verificarCuenta`.
+        El navegador la manda solo: el cliente usa `credentials: 'include'` y nunca la lee ni la guarda.
+    csrf:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: |
+        El campo `csrf` de la `Sesion`, en cada método que escribe (POST, PATCH, PUT y DELETE) de una operación con
+        sesión. Si falta o no coincide, 403 `CSRF_INVALIDO`. El backend también rechaza un `Origin` que no esté
+        entre los orígenes permitidos.
+
+        El token es de la sesión, no de la pestaña. Si la persona vuelve a ingresar en otra pestaña, la cookie
+        cambia y el `csrf` que esta pestaña tenía en memoria deja de servir. Ante `CSRF_INVALIDO`, la interfaz pide
+        `GET /v1/sesion`, reemplaza el `csrf` y reintenta una vez, sin recargar ni perder lo cargado.
+
+  headers:
+    CookieSesion:
+      description: '`iusia_sesion=<token>; HttpOnly; Secure; SameSite=Lax; Path=/v1; Max-Age=<segundos hasta vence>`'
+      schema:
+        type: string
+    CookieSesionBorrada:
+      description: '`iusia_sesion=; HttpOnly; Secure; SameSite=Lax; Path=/v1; Max-Age=0`'
+      schema:
+        type: string
+    ETag:
+      description: La `version` del caso entre comillas, por ejemplo `"4"`. Es el valor que va en `If-Match`.
+      schema:
+        type: string
+        pattern: '^"\d+"$'
+    RetryAfter:
+      description: Segundos que hay que esperar antes de volver a intentar.
+      schema:
+        type: integer
+        minimum: 1
+
   parameters:
     PeriodoEnRuta:
       name: periodo
@@ -323,6 +1202,35 @@ components:
       description: Período mensual `AAAA-MM`.
       schema:
         $ref: '#/components/schemas/Periodo'
+
+    CasoEnRuta:
+      name: caso_id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Identificador'
+    EtapaEnRuta:
+      name: etapa
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Etapa'
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: El `ETag` de la última respuesta del caso, por ejemplo `"4"`.
+      schema:
+        type: string
+        pattern: '^"\d+"$'
+    IfMatchOpcional:
+      name: If-Match
+      in: header
+      required: false
+      description: El `ETag` de la última respuesta del caso, por ejemplo `"4"`. Si llega y no coincide, 409.
+      schema:
+        type: string
+        pattern: '^"\d+"$'
 
   responses:
     SinDatos:
@@ -343,6 +1251,88 @@ components:
           examples:
             validacion:
               $ref: './ejemplos/error-validacion.json'
+
+    SinSesion:
+      description: |
+        Sin sesión: `SIN_SESION` si no llegó la cookie y `SESION_VENCIDA` si llegó pero venció o se cerró. Salir
+        en otra pestaña borra la cookie, así que una pestaña que tenía sesión puede recibir cualquiera de los dos.
+        En los dos casos, si la interfaz tenía una sesión, pide reingresar sin perder lo que estaba cargando y
+        reintenta.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            sesion_vencida:
+              $ref: './ejemplos/error-sesion-vencida.json'
+    SuscripcionVencida:
+      description: |
+        `SUSCRIPCION_VENCIDA`: con la suscripción `vencida` o `cancelada`, el estudio ve, archiva, restaura y borra
+        sus casos, pero no crea casos, no guarda borradores ni resultados y no invita.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            vencida:
+              $ref: './ejemplos/error-suscripcion-vencida.json'
+    SinPermiso:
+      description: '`SIN_PERMISO` (por ejemplo, un integrante que intenta borrar un caso) o `CSRF_INVALIDO`.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            sin_permiso:
+              $ref: './ejemplos/error-sin-permiso.json'
+    NoEncontrado:
+      description: '`NO_ENCONTRADO`: no existe o es de otro estudio; las dos cosas se responden igual.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            no_encontrado:
+              $ref: './ejemplos/error-no-encontrado.json'
+    Conflicto:
+      description: '`CONFLICTO`: el caso cambió desde la versión que se leyó, o la operación no corresponde a su estado.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            version_vieja:
+              $ref: './ejemplos/error-conflicto.json'
+    PrecondicionRequerida:
+      description: '`PRECONDICION_REQUERIDA`: falta `If-Match`.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            sin_if_match:
+              $ref: './ejemplos/error-precondicion-requerida.json'
+    EnlaceVencido:
+      description: '`ENLACE_VENCIDO`: el token venció, ya se usó o no existe.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            vencido:
+              $ref: './ejemplos/error-enlace-vencido.json'
+    DemasiadosIntentos:
+      description: '`DEMASIADOS_INTENTOS`: demasiados intentos seguidos con el mismo correo o desde la misma dirección.'
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            demasiados:
+              $ref: './ejemplos/error-demasiados-intentos.json'
 
   schemas:
     Monto:
@@ -1532,3 +2522,458 @@ components:
                 type: string
               problema:
                 type: string
+
+    Identificador:
+      type: string
+      pattern: '^[a-z]+_[A-Za-z0-9]{6,40}$'
+      description: Identificador opaco con prefijo por tipo (`usr_`, `est_`, `inv_`, `caso_`).
+      examples: ['caso_7f3a9c2e41']
+
+    Instante:
+      type: string
+      format: date-time
+      description: Fecha y hora ISO 8601 con zona horaria.
+      examples: ['2026-12-01T18:40:00-03:00']
+
+    Correo:
+      type: string
+      format: email
+      maxLength: 254
+      description: Se compara sin distinguir mayúsculas y sin espacios alrededor.
+      examples: ['laura@ejemplo.test']
+
+    Contrasena:
+      type: string
+      minLength: 10
+      maxLength: 128
+      writeOnly: true
+      description: Entre 10 y 128 caracteres.
+
+    Aviso:
+      type: object
+      required: [mensaje]
+      properties:
+        mensaje:
+          type: string
+          description: Texto para mostrar tal cual.
+
+    IngresoSolicitud:
+      type: object
+      additionalProperties: false
+      required: [correo, contrasena]
+      properties:
+        correo:
+          $ref: '#/components/schemas/Correo'
+        contrasena:
+          type: string
+          minLength: 1
+          maxLength: 128
+          writeOnly: true
+
+    CuentaSolicitud:
+      type: object
+      additionalProperties: false
+      required: [nombre, correo, contrasena, acepta_terminos]
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Nombre y apellido de la persona.
+        correo:
+          $ref: '#/components/schemas/Correo'
+        contrasena:
+          $ref: '#/components/schemas/Contrasena'
+        acepta_terminos:
+          type: boolean
+          const: true
+        nombre_estudio:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Solo sin `invitacion`. Si falta, «Estudio de» y el nombre de la persona.
+        invitacion:
+          type: string
+          minLength: 20
+          maxLength: 200
+          description: Token del enlace de invitación (`/invitacion#token=…`).
+
+    CorreoSolicitud:
+      type: object
+      additionalProperties: false
+      required: [correo]
+      properties:
+        correo:
+          $ref: '#/components/schemas/Correo'
+
+    TokenSolicitud:
+      type: object
+      additionalProperties: false
+      required: [token]
+      properties:
+        token:
+          type: string
+          minLength: 20
+          maxLength: 200
+
+    NuevaContrasenaSolicitud:
+      type: object
+      additionalProperties: false
+      required: [token, contrasena]
+      properties:
+        token:
+          type: string
+          minLength: 20
+          maxLength: 200
+        contrasena:
+          $ref: '#/components/schemas/Contrasena'
+
+    Rol:
+      type: string
+      enum: [titular, integrante]
+      description: El titular administra el estudio, invita, quita integrantes y borra casos. Un estudio tiene un solo titular.
+
+    Usuario:
+      type: object
+      required: [id, nombre, correo]
+      properties:
+        id:
+          $ref: '#/components/schemas/Identificador'
+        nombre:
+          type: string
+        correo:
+          $ref: '#/components/schemas/Correo'
+
+    EstudioResumen:
+      type: object
+      required: [id, nombre, integrantes]
+      properties:
+        id:
+          $ref: '#/components/schemas/Identificador'
+        nombre:
+          type: string
+        integrantes:
+          type: integer
+          minimum: 1
+          description: Cantidad de personas, titular incluido.
+
+    Suscripcion:
+      type: object
+      required: [estado, vence]
+      description: Solo el estado; precios y planes no son parte del contrato.
+      properties:
+        estado:
+          type: string
+          enum: [prueba, activa, vencida, cancelada]
+          description: Con `vencida` o `cancelada` se lee pero no se guarda (402 `SUSCRIPCION_VENCIDA`).
+        vence:
+          $ref: '#/components/schemas/Fecha'
+          description: Último día incluido. Pasada esa fecha, `prueba` y `activa` se informan como `vencida`.
+
+    Sesion:
+      type: object
+      required: [usuario, estudio, rol, suscripcion, vence, csrf]
+      properties:
+        usuario:
+          $ref: '#/components/schemas/Usuario'
+        estudio:
+          $ref: '#/components/schemas/EstudioResumen'
+        rol:
+          $ref: '#/components/schemas/Rol'
+        suscripcion:
+          $ref: '#/components/schemas/Suscripcion'
+        vence:
+          $ref: '#/components/schemas/Instante'
+          description: Hasta cuándo vale la sesión (12 horas desde el ingreso). No se extiende con el uso.
+        csrf:
+          type: string
+          description: Token para el encabezado `X-CSRF-Token`. Vive en memoria del cliente, nunca en `localStorage`.
+
+    Estudio:
+      type: object
+      required: [id, nombre, integrantes, suscripcion, creado]
+      properties:
+        id:
+          $ref: '#/components/schemas/Identificador'
+        nombre:
+          type: string
+        integrantes:
+          type: integer
+          minimum: 1
+        suscripcion:
+          $ref: '#/components/schemas/Suscripcion'
+        creado:
+          $ref: '#/components/schemas/Instante'
+
+    EstudioModificacion:
+      type: object
+      additionalProperties: false
+      required: [nombre]
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+
+    Integrante:
+      type: object
+      required: [id, nombre, correo, rol, desde]
+      properties:
+        id:
+          $ref: '#/components/schemas/Identificador'
+        nombre:
+          type: string
+        correo:
+          $ref: '#/components/schemas/Correo'
+        rol:
+          $ref: '#/components/schemas/Rol'
+        desde:
+          $ref: '#/components/schemas/Instante'
+          description: Ingreso al estudio.
+
+    ListaIntegrantes:
+      type: object
+      required: [integrantes]
+      properties:
+        integrantes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Integrante'
+
+    Invitacion:
+      type: object
+      required: [id, correo, creada, vence]
+      properties:
+        id:
+          $ref: '#/components/schemas/Identificador'
+        correo:
+          $ref: '#/components/schemas/Correo'
+        creada:
+          $ref: '#/components/schemas/Instante'
+        vence:
+          $ref: '#/components/schemas/Instante'
+
+    InvitacionRecibida:
+      type: object
+      required: [correo, estudio, invita, vence]
+      properties:
+        correo:
+          $ref: '#/components/schemas/Correo'
+        estudio:
+          type: string
+          description: Nombre del estudio que invita.
+        invita:
+          type: string
+          description: Nombre de quien mandó la invitación.
+        vence:
+          $ref: '#/components/schemas/Instante'
+
+    ListaInvitaciones:
+      type: object
+      required: [invitaciones]
+      properties:
+        invitaciones:
+          type: array
+          items:
+            $ref: '#/components/schemas/Invitacion'
+
+    Tramite:
+      type: string
+      enum: [jubilacion_ordinaria, retiro_invalidez, pension, movilidad, liquidacion]
+      description: Trámite principal del caso. Organiza la lista; no limita qué etapas se pueden guardar.
+
+    Etapa:
+      type: string
+      enum: [haber_inicial, comparacion, retiro_invalidez, pension, movilidad, liquidacion]
+      description: |
+        Etapa con resultado guardado. `comparacion` guarda los dos criterios del haber inicial (oficial y judicial)
+        en una sola respuesta, con la forma que arme la interfaz. La entrega (PDF o planilla) no se guarda: la
+        genera el cliente.
+
+    EstadoCaso:
+      type: string
+      enum: [borrador, calculado, desactualizado]
+      description: |
+        Lo calcula el backend en cada lectura: `borrador` sin resultados; `desactualizado` si algún resultado tiene
+        una `version_datos` menor que la de `/v1/salud`; si no, `calculado`. Se compara texto `AAAA-MM`, no montos.
+
+    ObjetoLibre:
+      type: object
+      additionalProperties: true
+      description: Objeto JSON que el backend guarda y devuelve tal cual.
+
+    ResponsableCaso:
+      type: object
+      required: [id, nombre]
+      properties:
+        id:
+          $ref: '#/components/schemas/Identificador'
+        nombre:
+          type: string
+
+    CasoResumen:
+      type: object
+      required: [id, nombre, tramite, responsable, estado, archivado, etapas, version, creado, modificado]
+      properties:
+        id:
+          $ref: '#/components/schemas/Identificador'
+        nombre:
+          type: string
+          description: Nombre para reconocer el caso, por ejemplo el del cliente. Es lo único que se guarda sin cifrar.
+        tramite:
+          $ref: '#/components/schemas/Tramite'
+        responsable:
+          $ref: '#/components/schemas/ResponsableCaso'
+        estado:
+          $ref: '#/components/schemas/EstadoCaso'
+        archivado:
+          type: boolean
+        etapas:
+          type: array
+          description: Etapas con resultado guardado, en el orden del enum `Etapa`.
+          items:
+            $ref: '#/components/schemas/Etapa'
+        version:
+          type: integer
+          minimum: 1
+          description: Sube con cada cambio. Es la que va en `If-Match`.
+        creado:
+          $ref: '#/components/schemas/Instante'
+        modificado:
+          $ref: '#/components/schemas/Instante'
+
+    ResultadoGuardado:
+      type: object
+      required: [solicitud, resultado, version_datos, calculado, desactualizado, guardado_por]
+      properties:
+        solicitud:
+          $ref: '#/components/schemas/ObjetoLibre'
+          description: La solicitud del cálculo, tal como se envió.
+        resultado:
+          $ref: '#/components/schemas/ObjetoLibre'
+          description: La respuesta del cálculo, tal como llegó.
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+        calculado:
+          $ref: '#/components/schemas/Instante'
+          description: Cuándo se guardó.
+        desactualizado:
+          type: boolean
+          description: '`version_datos` es menor que la de `/v1/salud`.'
+        guardado_por:
+          $ref: '#/components/schemas/ResponsableCaso'
+
+    ResultadosCaso:
+      type: object
+      additionalProperties: false
+      description: Un resultado por etapa; las etapas sin resultado no aparecen.
+      properties:
+        haber_inicial:
+          $ref: '#/components/schemas/ResultadoGuardado'
+        comparacion:
+          $ref: '#/components/schemas/ResultadoGuardado'
+        retiro_invalidez:
+          $ref: '#/components/schemas/ResultadoGuardado'
+        pension:
+          $ref: '#/components/schemas/ResultadoGuardado'
+        movilidad:
+          $ref: '#/components/schemas/ResultadoGuardado'
+        liquidacion:
+          $ref: '#/components/schemas/ResultadoGuardado'
+
+    Caso:
+      type: object
+      required: [id, nombre, tramite, responsable, estado, archivado, etapas, version, creado, modificado, borrador, resultados]
+      properties:
+        id:
+          $ref: '#/components/schemas/Identificador'
+        nombre:
+          type: string
+        tramite:
+          $ref: '#/components/schemas/Tramite'
+        responsable:
+          $ref: '#/components/schemas/ResponsableCaso'
+        estado:
+          $ref: '#/components/schemas/EstadoCaso'
+        archivado:
+          type: boolean
+        etapas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Etapa'
+        version:
+          type: integer
+          minimum: 1
+        creado:
+          $ref: '#/components/schemas/Instante'
+        modificado:
+          $ref: '#/components/schemas/Instante'
+        borrador:
+          description: |
+            El formulario a medio cargar, con la forma que arme la interfaz. El backend no lo valida contra ningún
+            esquema de cálculo; solo exige un objeto JSON de hasta 512 KiB.
+          oneOf:
+            - $ref: '#/components/schemas/ObjetoLibre'
+            - type: 'null'
+        resultados:
+          $ref: '#/components/schemas/ResultadosCaso'
+
+    ListaCasos:
+      type: object
+      required: [casos, siguiente]
+      properties:
+        casos:
+          type: array
+          items:
+            $ref: '#/components/schemas/CasoResumen'
+        siguiente:
+          description: Cursor de la página siguiente, o `null` si no hay más.
+          oneOf:
+            - type: string
+            - type: 'null'
+
+    CasoCreacion:
+      type: object
+      additionalProperties: false
+      required: [nombre, tramite]
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 200
+        tramite:
+          $ref: '#/components/schemas/Tramite'
+        responsable_id:
+          $ref: '#/components/schemas/Identificador'
+          description: Un integrante del estudio. Si falta, quien crea el caso.
+        borrador:
+          $ref: '#/components/schemas/ObjetoLibre'
+
+    CasoModificacion:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 200
+        responsable_id:
+          $ref: '#/components/schemas/Identificador'
+        borrador:
+          oneOf:
+            - $ref: '#/components/schemas/ObjetoLibre'
+            - type: 'null'
+
+    ResultadoEntrada:
+      type: object
+      additionalProperties: false
+      required: [solicitud, resultado, version_datos]
+      description: Hasta 2 MiB entre solicitud y resultado.
+      properties:
+        solicitud:
+          $ref: '#/components/schemas/ObjetoLibre'
+        resultado:
+          $ref: '#/components/schemas/ObjetoLibre'
+        version_datos:
+          $ref: '#/components/schemas/Periodo'

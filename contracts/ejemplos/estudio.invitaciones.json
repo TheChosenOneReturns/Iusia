@@ -1,0 +1,13 @@
+{
+  "summary": "Una invitación pendiente",
+  "value": {
+    "invitaciones": [
+      {
+        "id": "inv_5j1x7v3d",
+        "correo": "sofia@ejemplo.test",
+        "creada": "2026-12-03T11:30:00-03:00",
+        "vence": "2026-12-10T11:30:00-03:00"
+      }
+    ]
+  }
+}

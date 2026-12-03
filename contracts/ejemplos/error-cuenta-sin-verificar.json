@@ -1,0 +1,7 @@
+{
+  "summary": "Contraseña correcta con el correo sin verificar",
+  "value": {
+    "codigo": "CUENTA_SIN_VERIFICAR",
+    "mensaje": "Todavía no verificaste tu correo. Buscá el enlace que te enviamos o pedí uno nuevo."
+  }
+}

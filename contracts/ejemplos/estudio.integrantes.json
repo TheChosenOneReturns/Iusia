@@ -1,0 +1,21 @@
+{
+  "summary": "Titular e integrante",
+  "value": {
+    "integrantes": [
+      {
+        "id": "usr_4f8k2m9q",
+        "nombre": "Laura Ficticia",
+        "correo": "laura@ejemplo.test",
+        "rol": "titular",
+        "desde": "2026-12-03T10:15:00-03:00"
+      },
+      {
+        "id": "usr_9c3t7w1p",
+        "nombre": "Tomás Ficticio",
+        "correo": "tomas@ejemplo.test",
+        "rol": "integrante",
+        "desde": "2026-12-03T11:02:00-03:00"
+      }
+    ]
+  }
+}

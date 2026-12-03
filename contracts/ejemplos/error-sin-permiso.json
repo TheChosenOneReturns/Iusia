@@ -1,0 +1,7 @@
+{
+  "summary": "Un integrante intenta algo reservado al titular",
+  "value": {
+    "codigo": "SIN_PERMISO",
+    "mensaje": "Solo el titular del estudio puede hacer esto."
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "summary": "La sesión venció o se cerró",
+  "value": {
+    "codigo": "SESION_VENCIDA",
+    "mensaje": "Tu sesión venció. Volvé a ingresar para seguir; lo que cargaste queda como está."
+  }
+}

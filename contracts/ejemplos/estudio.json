@@ -1,0 +1,13 @@
+{
+  "summary": "Estudio de dos personas en el período de prueba",
+  "value": {
+    "id": "est_2b6h8n4r",
+    "nombre": "Estudio Ficticio",
+    "integrantes": 2,
+    "suscripcion": {
+      "estado": "prueba",
+      "vence": "2027-01-02"
+    },
+    "creado": "2026-12-03T10:15:00-03:00"
+  }
+}
