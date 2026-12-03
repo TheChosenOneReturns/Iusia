@@ -1,4 +1,4 @@
-import { ChartNoAxesCombined, ClipboardList, FileCheck2, HeartPulse, FolderOpen, House, Users, WalletCards, Zap } from 'lucide-react'
+import { CalendarClock, ChartNoAxesCombined, ClipboardList, FileCheck2, HeartPulse, FolderOpen, House, Users, WalletCards, Zap } from 'lucide-react'
 
 /** Pantallas de Iusia agrupadas por etapa del trabajo (DESIGN.md §7.2). */
 export const navGroups = [
@@ -22,6 +22,7 @@ export const navGroups = [
       { to: '/haber-inicial', label: 'Haber inicial', short: 'Haber', pageTitle: 'Haber inicial', icon: WalletCards },
       { to: '/retiro-invalidez', label: 'Retiro por invalidez', short: 'Retiro', pageTitle: 'Retiro por invalidez', icon: HeartPulse },
       { to: '/pension', label: 'Pensión por fallecimiento', short: 'Pensión', pageTitle: 'Pensión por fallecimiento', icon: Users },
+      { to: '/moratoria', label: 'Moratoria', short: 'Moratoria', pageTitle: 'Planificador de moratoria', icon: CalendarClock },
     ],
   },
   {

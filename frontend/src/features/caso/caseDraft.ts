@@ -48,6 +48,8 @@ export const serviceSchema = z.object({
   con_aportes: z.boolean(),
   /** Solo viaja si es `true`: así la solicitud de siempre no cambia (contrato T-24). */
   moratoria: z.literal(true).optional(),
+  /** Con régimen, los meses cuentan solo para el requisito de servicios (contrato T-39). */
+  regimen_moratoria: z.enum(['ley_24476', 'ley_27705']).optional(),
   regimen_diferencial: differentialRegimeSchema.optional(),
 }).refine(
   ({ desde, hasta }) => desde <= hasta,

@@ -11,6 +11,7 @@ const loaders = {
   '/retiro-invalidez': () => import('./features/prestaciones/RetiroPage'),
   '/pension': () => import('./features/prestaciones/PensionPage'),
   '/movilidad': () => import('./features/movilidad/MovilidadPage'),
+  '/moratoria': () => import('./features/moratoria/MoratoriaPage'),
   '/liquidacion': () => import('./features/liquidacion/LiquidacionPage'),
   '/calculo-rapido': () => import('./features/inicio/QuickCalculation'),
   '/ingresar': () => import('./features/acceso/AccesoPages'),
@@ -24,6 +25,7 @@ export const HaberInicialPage = lazy(() => loaders['/haber-inicial']().then((m) 
 export const RetiroPage = lazy(() => loaders['/retiro-invalidez']().then((m) => ({ default: m.RetiroPage })))
 export const PensionPage = lazy(() => loaders['/pension']().then((m) => ({ default: m.PensionPage })))
 export const MovilidadPage = lazy(() => loaders['/movilidad']().then((m) => ({ default: m.MovilidadPage })))
+export const MoratoriaPage = lazy(() => loaders['/moratoria']().then((m) => ({ default: m.MoratoriaPage })))
 export const QuickCalculationPage = lazy(() => loaders['/calculo-rapido']().then((m) => ({ default: m.QuickCalculationPage })))
 export const IngresarPage = lazy(() => loaders['/ingresar']().then((m) => ({ default: m.IngresarPage })))
 export const CrearCuentaPage = lazy(() => loaders['/ingresar']().then((m) => ({ default: m.CrearCuentaPage })))

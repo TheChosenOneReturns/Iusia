@@ -3614,6 +3614,33 @@ a.case-thread-link:hover {
   background: var(--tone-warning-bg);
 }
 
+/* Planificador de moratoria: barra de meses con aportes y tarjetas por régimen. */
+.moratoria-barra {
+  display: flex;
+  height: 0.625rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-slate-200);
+}
+
+.moratoria-barra-aportes {
+  background: var(--color-teal-800);
+}
+
+.moratoria-barra-plan {
+  background: var(--tone-warning-accent);
+}
+
+.moratoria-opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 0.75rem;
+}
+
+.moratoria-opciones > article:not([data-disponible]) {
+  opacity: 0.8;
+}
+
 .payment-ledger-ghost,
 .payment-ledger-danger {
   display: inline-flex;
