@@ -1,10 +1,14 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
+import haberSolicitudEjemplo from '../../../contracts/ejemplos/haber-inicial.solicitud.json'
+import haberResultadoEjemplo from '../../../contracts/ejemplos/haber-inicial.resultado.json'
 import resultadoEjemplo from '../../../contracts/ejemplos/moratoria.resultado.json'
 import solicitudEjemplo from '../../../contracts/ejemplos/moratoria.solicitud.json'
+import { CaseWizard } from '../../src/features/caso/CaseWizard'
+import type { CaseRequest, ServiceInput } from '../../src/features/caso/caseDraft'
 import { MoratoriaPage } from '../../src/features/moratoria/MoratoriaPage'
 import { CaseStore, CaseStoreContext } from '../../src/lib/caso/caseStore'
 
@@ -14,28 +18,41 @@ vi.mock('../../src/api/client', async (importOriginal) => {
   return { ...original, apiClient: { ...original.apiClient, POST: post } }
 })
 
-function renderPage(store: CaseStore) {
+function renderPage(store: CaseStore, path = '/moratoria') {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <CaseStoreContext value={store}>
-        <MemoryRouter><MoratoriaPage /></MemoryRouter>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route path="/moratoria" element={<MoratoriaPage />} />
+            <Route path="/caso" element={<CaseWizard onCalculated={vi.fn()} />} />
+            <Route path="/haber-inicial" element={<h1>Haber inicial calculado</h1>} />
+          </Routes>
+        </MemoryRouter>
       </CaseStoreContext>
     </QueryClientProvider>,
   )
 }
 
 describe('Planificador de moratoria', () => {
-  it('usa los datos del caso, muestra cada régimen y suma el plan a la carga', async () => {
+  it('conserva el régimen de cada fila del plan hasta que se desmarca la moratoria', async () => {
     const user = userEvent.setup()
-    post.mockResolvedValue({ data: resultadoEjemplo.value })
+    post.mockReset()
+    post.mockResolvedValueOnce({ data: resultadoEjemplo.value })
+    post.mockResolvedValueOnce({ data: haberResultadoEjemplo.value })
     const { afiliado, servicios, fecha_solicitud } = solicitudEjemplo.value
     const store = new CaseStore()
     store.load({
-      'carga.datos': { afiliado },
-      'carga.servicios': servicios.map((servicio, id) => ({ ...servicio, id })),
+      'carga.datos': { ...haberSolicitudEjemplo.value, afiliado },
+      'carga.servicios': servicios.map((servicio, id) => ({
+        ...servicio, id,
+        ...(id === 0 ? { regimen_moratoria: 'ley_24476' } : {}),
+      })),
       'haber.calculo': { result: { haber_inicial: '206332.27' } },
       'carga.solicitud': { periodo_alta: '2024-07' },
       'carga.paso': 3,
+      'carga.modo': 'simulacion',
+      'carga.promedio': '2000000',
     })
     renderPage(store)
 
@@ -46,7 +63,7 @@ describe('Planificador de moratoria', () => {
 
     expect(post).toHaveBeenCalledWith('/v1/moratoria', { body: expect.objectContaining({
       fecha_solicitud, afiliado, cuotas: 120, haber_estimado: '206332.27',
-      servicios: servicios.map((servicio) => expect.objectContaining({ desde: servicio.desde, hasta: servicio.hasta })),
+      servicios,
     }) })
     expect(await screen.findByRole('heading', { name: 'Faltan 177 meses con aportes' })).toHaveFocus()
     expect(screen.getByText('Con el plan se completan los 177 meses.')).toBeVisible()
@@ -71,6 +88,53 @@ describe('Planificador de moratoria', () => {
     // La solicitud anterior ya no vale: la carga vuelve a Servicios.
     expect(store.get('carga.solicitud')).toBeUndefined()
     expect(store.get('carga.paso')).toBe(1)
+
+    await user.click(screen.getByRole('link', { name: 'Revisar la carga' }))
+    const service = within(screen.getByRole('group', { name: 'Servicio 5' }))
+    const moratoria = service.getByRole('checkbox', { name: 'Por moratoria' })
+    expect(moratoria).toBeChecked()
+    await user.click(moratoria)
+
+    const edited = store.get<ServiceInput[]>('carga.servicios').find(({ desde }) => desde === '2001-10-01')
+    expect(edited).toBeDefined()
+    expect(edited?.moratoria).toBeUndefined()
+    expect(edited?.regimen_moratoria).toBeUndefined()
+
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+    await user.click(screen.getByRole('button', { name: 'Revisar solicitud' }))
+    await user.click(screen.getByRole('button', { name: 'Calcular haber inicial' }))
+    expect(await screen.findByRole('heading', { name: 'Haber inicial calculado' })).toBeVisible()
+
+    const [endpoint, options] = post.mock.calls[1]
+    expect(endpoint).toBe('/v1/haber-inicial')
+    const { servicios: submitted } = JSON.parse(JSON.stringify(options.body)) as CaseRequest
+    expect(submitted.find(({ desde }) => desde === '2001-10-01')).toStrictEqual({
+      desde: '2001-10-01', hasta: '2008-12-31', tipo: 'autonomo', con_aportes: true,
+    })
+    expect(submitted.find(({ desde }) => desde === '1991-01-01')).toMatchObject({
+      moratoria: true, regimen_moratoria: 'ley_24476',
+    })
+  })
+
+  it('permite recalcular una solicitud guardada con régimen en una fila desmarcada', async () => {
+    const user = userEvent.setup()
+    post.mockReset()
+    post.mockResolvedValueOnce({ data: haberResultadoEjemplo.value })
+    const request = haberSolicitudEjemplo.value
+    const store = new CaseStore()
+    store.load({
+      'carga.datos': request,
+      'carga.paso': 3,
+      'carga.solicitud': {
+        ...request,
+        servicios: request.servicios.map((row) => ({ ...row, regimen_moratoria: 'ley_24476' })),
+      },
+    })
+    renderPage(store, '/caso')
+
+    await user.click(screen.getByRole('button', { name: 'Calcular haber inicial' }))
+    expect(await screen.findByRole('heading', { name: 'Haber inicial calculado' })).toBeVisible()
+    expect(post).toHaveBeenCalledWith('/v1/haber-inicial', expect.objectContaining({ body: request }))
   })
 
   it('pide los datos que faltan antes de calcular', async () => {
