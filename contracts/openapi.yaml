@@ -421,7 +421,8 @@ paths:
           `prueba`. `nombre_estudio` es opcional.
         - Con `invitacion` (el token del enlace que recibió por correo): la cuenta se suma como `integrante` al estudio
           que invitó y queda verificada, porque el enlace ya probó el correo. El correo tiene que ser el invitado;
-          si no coincide, o el enlace venció o se usó, 410 `ENLACE_VENCIDO`.
+          si no coincide, o el enlace venció o se usó, 410 `ENLACE_VENCIDO`. La interfaz lee antes la invitación con
+          `leerInvitacion` y deja fijo ese correo.
       requestBody:
         required: true
         content:
@@ -441,6 +442,41 @@ paths:
               examples:
                 revisar_correo:
                   $ref: './ejemplos/aviso-cuenta.json'
+        '410':
+          $ref: '#/components/responses/EnlaceVencido'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '429':
+          $ref: '#/components/responses/DemasiadosIntentos'
+
+  /v1/cuentas/invitacion:
+    post:
+      operationId: leerInvitacion
+      tags: [cuentas]
+      summary: Lee una invitación con el token del enlace
+      description: |
+        Para la pantalla `/invitacion#token=…`, antes de crear la cuenta: quién invita, a qué estudio y con qué
+        correo. No usa el token ni abre sesión. El token va en el cuerpo, como en las confirmaciones, para que no
+        quede en ninguna URL. Si venció, se usó, se canceló o no existe, 410 `ENLACE_VENCIDO`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenSolicitud'
+            examples:
+              token:
+                $ref: './ejemplos/token.solicitud.json'
+      responses:
+        '200':
+          description: Invitación vigente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitacionRecibida'
+              examples:
+                vigente:
+                  $ref: './ejemplos/invitacion-recibida.json'
         '410':
           $ref: '#/components/responses/EnlaceVencido'
         '422':
@@ -1134,6 +1170,10 @@ components:
         sesión. Si falta o no coincide, 403 `CSRF_INVALIDO`. El backend también rechaza un `Origin` que no esté
         entre los orígenes permitidos.
 
+        El token es de la sesión, no de la pestaña. Si la persona vuelve a ingresar en otra pestaña, la cookie
+        cambia y el `csrf` que esta pestaña tenía en memoria deja de servir. Ante `CSRF_INVALIDO`, la interfaz pide
+        `GET /v1/sesion`, reemplaza el `csrf` y reintenta una vez, sin recargar ni perder lo cargado.
+
   headers:
     CookieSesion:
       description: '`iusia_sesion=<token>; HttpOnly; Secure; SameSite=Lax; Path=/v1; Max-Age=<segundos hasta vence>`'
@@ -1214,8 +1254,10 @@ components:
 
     SinSesion:
       description: |
-        Sin sesión: `SIN_SESION` si no llegó la cookie y `SESION_VENCIDA` si venció o se cerró. Con
-        `SESION_VENCIDA`, la interfaz pide reingresar sin perder lo que estaba cargando y reintenta.
+        Sin sesión: `SIN_SESION` si no llegó la cookie y `SESION_VENCIDA` si llegó pero venció o se cerró. Salir
+        en otra pestaña borra la cookie, así que una pestaña que tenía sesión puede recibir cualquiera de los dos.
+        En los dos casos, si la interfaz tenía una sesión, pide reingresar sin perder lo que estaba cargando y
+        reintenta.
       content:
         application/json:
           schema:
@@ -2708,6 +2750,21 @@ components:
           $ref: '#/components/schemas/Correo'
         creada:
           $ref: '#/components/schemas/Instante'
+        vence:
+          $ref: '#/components/schemas/Instante'
+
+    InvitacionRecibida:
+      type: object
+      required: [correo, estudio, invita, vence]
+      properties:
+        correo:
+          $ref: '#/components/schemas/Correo'
+        estudio:
+          type: string
+          description: Nombre del estudio que invita.
+        invita:
+          type: string
+          description: Nombre de quien mandó la invitación.
         vence:
           $ref: '#/components/schemas/Instante'
 

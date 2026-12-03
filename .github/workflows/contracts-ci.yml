@@ -58,6 +58,7 @@ jobs:
           sesion() { jq -c .value "contracts/ejemplos/$3" | curl -sf -X "$1" "$base$2" -H 'Content-Type: application/json' -H "$C" -H "$X" "${@:4}" --data @-; }
           post /v1/sesion sesion.ingreso.json | jq -e '.rol == "titular" and (.csrf | length > 0)'
           post /v1/cuentas cuenta.solicitud.json | jq -e '.mensaje | length > 0'
+          post /v1/cuentas/invitacion token.solicitud.json | jq -e '.estudio == "Estudio Ficticio"'
           curl -sf "$base/v1/sesion" -H "$C" | jq -e '.suscripcion.estado == "prueba"'
           curl -sf "$base/v1/estudio/integrantes" -H "$C" | jq -e '.integrantes[0].rol == "titular"'
           curl -sf "$base/v1/casos" -H "$C" | jq -e '[.casos[].estado] == ["borrador", "calculado", "desactualizado"]'

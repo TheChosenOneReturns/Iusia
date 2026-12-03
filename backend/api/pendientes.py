@@ -12,6 +12,7 @@ OPERACIONES = [
     ("GET", "/sesion", "obtenerSesion"),
     ("DELETE", "/sesion", "salir"),
     ("POST", "/cuentas", "crearCuenta"),
+    ("POST", "/cuentas/invitacion", "leerInvitacion"),
     ("POST", "/cuentas/verificacion", "reenviarVerificacion"),
     ("POST", "/cuentas/verificacion/confirmacion", "verificarCuenta"),
     ("POST", "/cuentas/recuperacion", "pedirRecuperacion"),

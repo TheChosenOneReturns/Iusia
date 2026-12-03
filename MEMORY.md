@@ -33,7 +33,7 @@ Reglas:
   - el contenido del caso (borrador, solicitudes y resultados) se cifra en reposo; el nombre del caso queda en claro para buscar;
   - los casos se guardan hasta que el titular los borre, sin purga automática;
   - todos los integrantes ven todos los casos; `responsable` es una etiqueta, no un permiso.
-- **Contratos:** cambio aditivo en v1, con tres etiquetas nuevas (`cuentas`, `estudio`, `casos`) y 23 operaciones. Los cálculos siguen públicos y sin sesión.
+- **Contratos:** cambio aditivo en v1, con tres etiquetas nuevas (`cuentas`, `estudio`, `casos`) y 23 operaciones (24 tras la revisión). Los cálculos siguen públicos y sin sesión.
   - Sesión por cookie `iusia_sesion` (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/v1`), de 12 horas sin extensión. `Sesion.csrf` va en `X-CSRF-Token` en cada método que escribe; si falta, 403 `CSRF_INVALIDO`.
   - 401 `SIN_SESION` sin cookie y `SESION_VENCIDA` con la sesión vencida o cerrada.
   - Casos: `PATCH` exige `If-Match` con el `ETag` (`"4"`): 409 `CONFLICTO` si cambió y 428 `PRECONDICION_REQUERIDA` si falta. En `PUT` y `DELETE` de resultados es opcional.
@@ -45,6 +45,10 @@ Reglas:
   - Suman `borrarResultado`, `modificarEstudio`, `reenviarVerificacion`, `listarInvitaciones`, `cancelarInvitacion` y 429 `DEMASIADOS_INTENTOS`.
   - `borrador` es un objeto JSON libre de hasta 512 KiB; el backend no lo valida contra ningún esquema de cálculo.
   - En v1, una invitación solo suma cuentas nuevas. Quitar a un integrante le deja la cuenta en un estudio propio, sin casos y con la suscripción `vencida`.
+- **Decisión (revisión de antigravity):**
+  - `POST /v1/cuentas/invitacion` (`leerInvitacion`), sin sesión, devuelve el correo, el estudio, quién invita y el vencimiento, para que `/invitacion` deje fijo el correo. Son 24 operaciones.
+  - Ante `CSRF_INVALIDO` (otra pestaña volvió a ingresar), la interfaz pide `GET /v1/sesion`, reemplaza el `csrf` y reintenta una vez, sin recargar.
+  - Salir en otra pestaña borra la cookie: una pestaña con sesión puede recibir `SIN_SESION` o `SESION_VENCIDA`, y las dos abren el reingreso.
 - **Contexto:** hasta T-34 (#139), las operaciones nuevas responden 404 `SIN_DATOS` (`backend/api/pendientes.py`).
 - **Pendiente para la otra parte:** revisar el contrato. La variante `api` de `src/lib/casos/` llama con `credentials: 'include'`, guarda `csrf` en memoria y manda `If-Match`. El mock Prism exige la cookie y el encabezado, pero no los verifica. El frontend tiene que tener las tres rutas de los enlaces.
 

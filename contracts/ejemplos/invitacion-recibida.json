@@ -1,0 +1,9 @@
+{
+  "summary": "Invitación vigente, leída antes de crear la cuenta",
+  "value": {
+    "correo": "sofia@ejemplo.test",
+    "estudio": "Estudio Ficticio",
+    "invita": "Laura Ficticia",
+    "vence": "2026-12-10T11:30:00-03:00"
+  }
+}

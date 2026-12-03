@@ -1136,6 +1136,13 @@ def test_ejemplos_de_casos_cumplen_el_contrato(nombre):
     assert errores_contra(esquema, ejemplo(nombre)) == []
 
 
+def test_ejemplo_de_invitacion_recibida_cumple_el_contrato():
+    recibida = ejemplo("invitacion-recibida.json")
+
+    assert errores_contra("InvitacionRecibida", recibida) == []
+    assert recibida["correo"] == ejemplo("invitacion.json")["correo"]
+
+
 def test_ejemplo_de_caso_guarda_el_dorado_tal_cual():
     guardado = ejemplo("caso.json")["resultados"]["haber_inicial"]
 
