@@ -21,8 +21,10 @@
 | `/recuperar#token=…` | `POST /v1/cuentas/recuperacion/confirmacion` con `{ token, contrasena }` | 204: llevar a `/ingresar`. Cierra todas las sesiones de la cuenta. 410: enlace vencido (dura una hora) |
 | `/invitacion#token=…`, al abrir | `POST /v1/cuentas/invitacion` con `{ token }` | 200 `{ correo, estudio, invita, vence }`: mostrar «Laura Ficticia te invitó a Estudio Ficticio» y dejar el correo fijo. No usa el token. 410: vencida, usada o cancelada |
 | `/invitacion#token=…`, al crear la cuenta | `POST /v1/cuentas` con `invitacion: token` y ese correo | 202: la cuenta ya puede ingresar, sin verificar aparte. 410: enlace vencido o usado mientras tanto |
+| `/invitacion#token=…`, con sesión | `POST /v1/cuentas/invitacion/aceptacion` con `{ token }` | 200 `Sesion`: la cuenta ya es del estudio que invitó; reemplazar la sesión en memoria. 409 `CONFLICTO`: mostrar el `mensaje` (otro correo, otros integrantes o casos propios). 410: vencida |
 | Salir | `DELETE /v1/sesion` | 204 siempre |
 
+- Quien ya tiene cuenta abre la invitación, ingresa y vuelve a `/invitacion` con el token en memoria (no en `?volver=`, que llegaría al servidor de archivos al recargar).
 - Las tres rutas de los enlaces (`/verificar`, `/recuperar` e `/invitacion`) son del frontend y leen el token del fragmento (`location.hash`). El fragmento no llega a ningún servidor; después de usarlo, conviene borrarlo de la barra con `history.replaceState`.
 - La sesión dura 12 horas desde el ingreso y no se extiende con el uso. `Sesion.vence` dice hasta cuándo.
 - Contraseña: entre 10 y 128 caracteres.
@@ -34,6 +36,14 @@ Cualquier operación con sesión puede responder 401 `SESION_VENCIDA`. También 
 ### Reingreso en otra pestaña
 
 Si la persona vuelve a ingresar en otra pestaña, la cookie cambia y el `csrf` que esta pestaña tenía en memoria deja de servir: su próxima escritura recibe 403 `CSRF_INVALIDO`. `conSesion` pide `GET /v1/sesion`, reemplaza el `csrf` y reintenta una vez, sin recargar. El `mensaje` («La sesión cambió en otra pestaña. Volvé a intentar.») es para el caso raro de que el reintento también falle.
+
+### La cuenta (`/cuenta`)
+
+| Acción | Llamada | Notas |
+| --- | --- | --- |
+| Cambiar el nombre | `PATCH /v1/cuenta` con `{ nombre }` | 200 `Usuario`. El correo no se cambia en v1 |
+| Cambiar la contraseña | `POST /v1/cuenta/contrasena` con `{ actual, nueva }` | 204. Las otras sesiones se cierran; esta sigue. 403 `CONTRASENA_INCORRECTA`. 429 tras 5 intentos |
+| Dar de baja | `POST /v1/cuenta/baja` con `{ contrasena }` | 204 y la cookie borrada. Integrante: sus casos pasan al titular. Titular: solo si está solo, y se borran el estudio y sus casos; con integrantes, 409. No se puede deshacer: pedir confirmación antes |
 
 ## 3. Casos
 
@@ -80,7 +90,7 @@ Todos con el esquema `Error`; el `mensaje` se puede mostrar tal cual.
 | --- | --- |
 | 401 | `SIN_SESION`, `SESION_VENCIDA`, `CREDENCIALES_INVALIDAS` |
 | 402 | `SUSCRIPCION_VENCIDA` |
-| 403 | `SIN_PERMISO`, `CSRF_INVALIDO` (renovar el `csrf` y reintentar), `CUENTA_SIN_VERIFICAR` |
+| 403 | `SIN_PERMISO`, `CSRF_INVALIDO` (renovar el `csrf` y reintentar), `CUENTA_SIN_VERIFICAR`, `CONTRASENA_INCORRECTA` |
 | 404 | `NO_ENCONTRADO` (no existe o es de otro estudio) |
 | 409 | `CONFLICTO` |
 | 410 | `ENLACE_VENCIDO` |

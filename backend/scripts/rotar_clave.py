@@ -1,0 +1,69 @@
+"""Vuelve a cifrar el contenido de los casos con una clave nueva.
+
+Uso (desde backend/, con el servicio detenido y un respaldo hecho):
+    python -m scripts.rotar_clave                 # genera la clave nueva y la muestra
+    python -m scripts.rotar_clave --nueva <clave> # usa una clave nueva ya generada
+
+La clave actual es IUSIA_CLAVE_DATOS (en desarrollo, var/clave-datos.dev). Todo se vuelve a
+cifrar en una sola transacción: si un valor no se descifra, no cambia nada. Después hay que poner
+la clave nueva en IUSIA_CLAVE_DATOS antes de levantar el servicio; en desarrollo, el script la
+escribe en var/clave-datos.dev.
+"""
+
+import argparse
+from pathlib import Path
+
+from api.config import Configuracion
+from api.sesion import clave_de_datos, ruta_clave_de_desarrollo
+from persistencia import Almacen, Cifrador
+from persistencia.cifrado import generar_clave
+
+
+def rotar(almacen: Almacen, actual: Cifrador, nuevo: Cifrador) -> tuple[int, int]:
+    """Devuelve cuántos borradores y resultados se volvieron a cifrar."""
+    with almacen.transaccion() as con:
+        borradores = con.execute(
+            "SELECT id, borrador FROM casos WHERE borrador IS NOT NULL"
+        ).fetchall()
+        for fila in borradores:
+            lugar = f"{fila['id']}:borrador"
+            valor = actual.descifrar(fila["borrador"], lugar)
+            con.execute(
+                "UPDATE casos SET borrador = ? WHERE id = ?",
+                (nuevo.cifrar(valor, lugar), fila["id"]),
+            )
+        resultados = con.execute("SELECT caso_id, etapa, contenido FROM resultados").fetchall()
+        for fila in resultados:
+            lugar = f"{fila['caso_id']}:resultado:{fila['etapa']}"
+            valor = actual.descifrar(fila["contenido"], lugar)
+            con.execute(
+                "UPDATE resultados SET contenido = ? WHERE caso_id = ? AND etapa = ?",
+                (nuevo.cifrar(valor, lugar), fila["caso_id"], fila["etapa"]),
+            )
+    return len(borradores), len(resultados)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--nueva", help="clave nueva en base64 (32 bytes)")
+    args = parser.parse_args()
+
+    config = Configuracion()
+    clave_nueva = args.nueva or generar_clave()
+    nuevo = Cifrador(clave_nueva)
+    borradores, resultados = rotar(
+        Almacen(config.ruta_base_datos), Cifrador(clave_de_datos(config)), nuevo
+    )
+    print(f"Se volvieron a cifrar {borradores} borradores y {resultados} resultados.")
+    if config.clave_datos:
+        if not args.nueva:
+            print(f"Clave nueva: {clave_nueva}")
+        print("Poné la clave nueva en IUSIA_CLAVE_DATOS antes de levantar el servicio.")
+    else:
+        ruta: Path = ruta_clave_de_desarrollo(config)
+        ruta.write_text(clave_nueva, encoding="utf-8")
+        print(f"Clave de desarrollo nueva en {ruta}.")
+
+
+if __name__ == "__main__":
+    main()
