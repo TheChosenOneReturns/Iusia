@@ -449,7 +449,7 @@ Búsqueda por nombre y filtro por trámite, estado y responsable. **Archivar en 
 | `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Movimientos de ida y vuelta, indicadores |
 | `--ease-exit` | `cubic-bezier(0.4, 0, 1, 1)` | Salidas: siempre un 30 % más rápidas que la entrada |
 
-Sin rebotes ni curvas elásticas, con una sola excepción: el festejo del elenco (§10.6) puede pasar de largo, `cubic-bezier(0.34, 1.45, 0.64, 1)`, una vez. Solo se animan `transform`, `opacity`, `clip-path`, `background-color`, `border-color` y `stroke-dashoffset`; la altura, solo con `interpolate-size` o `grid-template-rows`.
+Sin rebotes ni curvas elásticas, con una sola excepción: el festejo del elenco (§10.6) puede pasar de largo, `cubic-bezier(0.34, 1.45, 0.64, 1)`, una vez. Solo se animan `transform`, `opacity`, `clip-path`, `background-color`, `border-color` y `stroke-dashoffset`, más las variables de pose del elenco (`--hombro`, `--codo` e `--inclina`, que terminan en `rotate`); la altura, solo con `interpolate-size` o `grid-template-rows`.
 
 ### 9.3 Catálogo
 
