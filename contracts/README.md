@@ -38,6 +38,7 @@ Cada archivo de `ejemplos/` es un Example Object de OpenAPI (`summary` + `value`
 | `retiro-invalidez.solicitud.json` / `.resultado.json` | Dorado | Retiro por invalidez con historia laboral real: IB $ 2.283.962,89 y haber $ 1.598.774,02 |
 | `pension.solicitud.json` / `.resultado.json` | Dorado | Pensión de un jubilado con prorrata (110 %): total $ 1.499.999,99 |
 | `pension-en-actividad.solicitud.json` / `.resultado.json` | Dorado | Pensión de un afiliado en actividad sobre el retiro que le habría correspondido: $ 1.119.141,81 |
+| `moratoria.solicitud.json` / `.resultado.json` | Dorado | Mujer de 62 años con 183 meses con aportes en junio 2024: 90 meses de la Ley 24.476 y 87 Unidades de Pago a 29 % de la base imponible mínima ($ 20.211,36), $ 1.758.388,32 en 120 cuotas de $ 14.653,24 |
 | `salud.json`, `error-*.json` | Forma | Estructura de la respuesta |
 | `sesion*.json`, `cuenta.solicitud.json`, `aviso-*.json`, `correo.solicitud.json`, `token.solicitud.json`, `nueva-contrasena.solicitud.json` | Forma | Sesión, alta de cuenta, verificación y recuperación, con credenciales y tokens ficticios |
 | `usuario.json`, `cuenta.modificacion.json`, `cambio-contrasena.solicitud.json`, `baja.solicitud.json` | Forma | Nombre, contraseña y baja de la cuenta (T-35) |

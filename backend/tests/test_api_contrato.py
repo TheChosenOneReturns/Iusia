@@ -1168,6 +1168,11 @@ def test_remuneracion_con_sac_cumple_el_contrato():
     assert errores_contra("Remuneracion", {**con_sac, "sac": "186591.7"}) != []
 
 
+def test_ejemplos_de_moratoria_cumplen_el_contrato():
+    assert errores_contra("MoratoriaSolicitud", ejemplo("moratoria.solicitud.json")) == []
+    assert errores_contra("MoratoriaResultado", ejemplo("moratoria.resultado.json")) == []
+
+
 def test_ejemplo_de_caso_guarda_el_dorado_tal_cual():
     guardado = ejemplo("caso.json")["resultados"]["haber_inicial"]
 
