@@ -39,7 +39,7 @@ Con el servidor levantado: `http://localhost:8000/v1/salud` y la documentación 
 | `GET /v1/indices/{serie}` | `ipc` y `ripte` completos desde 2016-12; `tasa_pasiva_bcra` desde 2008-12, con el índice al último día de cada mes. Aceptan `desde` y `hasta`. `salarios_indec` e `isbic`: 404 hasta cargarlas |
 | `POST /v1/liquidacion` | Completo: diferencias mes a mes con la movilidad legal o la de la sentencia, aguinaldo, prescripción bienal, tope del haber máximo con el umbral del 15 % e intereses a tasa pasiva del BCRA. Meses cobrados desde 2004-09 (primer haber máximo de la cadena); `fecha_liquidacion` hasta el último día cargado de la tasa, que empieza en abril 1995 |
 
-| Sesión, cuentas, estudio y casos (`/v1/sesion`, `/v1/cuentas…`, `/v1/estudio…`, `/v1/casos…`) | Completos (T-34): cookie `iusia_sesion` con CSRF, verificación del correo, recuperación, invitaciones, casos con `If-Match` y resultados por etapa cifrados en reposo. La suscripción la cambia una persona con `python -m scripts.suscripcion` |
+| Sesión, cuentas, estudio y casos (`/v1/sesion`, `/v1/cuentas…`, `/v1/estudio…`, `/v1/casos…`) | Completos (T-34): cookie `iusia_sesion` con CSRF, verificación del correo, recuperación, invitaciones, casos con `If-Match` y resultados por etapa cifrados en reposo. Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-36). La suscripción la cambia una persona con `python -m scripts.suscripcion` |
 
 Los errores siguen el esquema `Error` del contrato: 422 `SOLICITUD_INVALIDA` (esquema o datos incoherentes) y 404 `SIN_DATOS` (faltan tablas oficiales).
 
@@ -61,6 +61,6 @@ Lo mismo corre en GitHub Actions (`backend-ci`) en cada PR que toca `backend/` o
 | `IUSIA_VERSION_DATOS` | Último período de `data/montos_mensuales.csv` | Fuerza el período de datos que informa `/v1/salud` |
 | `IUSIA_ENTORNO` | `desarrollo` | Con `produccion`, exige `IUSIA_CLAVE_DATOS` e `IUSIA_SMTP_HOST` al arrancar |
 | `IUSIA_BASE_DATOS` | `backend/var/iusia.sqlite3` | Archivo SQLite de cuentas y casos (`var/` no se versiona) |
-| `IUSIA_CLAVE_DATOS` | En desarrollo, `var/clave-datos.dev`, generada la primera vez | Clave AES-256 en base64 que cifra el contenido de los casos. Sin ella no se pueden leer: guardarla aparte de la base. Para generar una: `python -c "from persistencia.cifrado import generar_clave; print(generar_clave())"` |
+| `IUSIA_CLAVE_DATOS` | En desarrollo, `var/clave-datos.dev`, generada la primera vez | Clave AES-256 en base64 que cifra el contenido de los casos. Sin ella no se pueden leer: guardarla aparte de la base. Para generar una: `python -c "from persistencia.cifrado import generar_clave; print(generar_clave())"`. Para cambiarla: `python -m scripts.rotar_clave`, con el servicio detenido y un respaldo hecho. Respaldo: `python -m scripts.respaldo [destino]`, en caliente; la copia sigue cifrada |
 | `IUSIA_URL_FRONTEND` | El primer origen de CORS | Base de los enlaces de los correos (`/verificar`, `/recuperar`, `/invitacion`) |
 | `IUSIA_SMTP_HOST`, `IUSIA_SMTP_PUERTO`, `IUSIA_SMTP_USUARIO`, `IUSIA_SMTP_CONTRASENA`, `IUSIA_SMTP_REMITENTE` | Sin SMTP: los correos van al registro | Envío por SMTP con STARTTLS (puerto 587 por defecto) |

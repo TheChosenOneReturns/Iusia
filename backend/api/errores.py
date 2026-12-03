@@ -44,6 +44,11 @@ async def _validacion(_: Request, exc: RequestValidationError) -> JSONResponse:
 
 
 async def _http(_: Request, exc: StarletteHTTPException) -> JSONResponse:
+    if exc.status_code == 400:
+        # El cuerpo no se pudo leer (JSON mal formado o mal codificado): para el contrato es una
+        # solicitud inválida, como cualquier otra.
+        error = Error(codigo="SOLICITUD_INVALIDA", mensaje="El cuerpo no es JSON válido en UTF-8.")
+        return _respuesta(422, error)
     codigo = CODIGOS_POR_ESTADO.get(exc.status_code, "ERROR")
     mensaje = exc.detail if isinstance(exc.detail, str) else "Error en la solicitud."
     if exc.status_code == 404 and mensaje == "Not Found":

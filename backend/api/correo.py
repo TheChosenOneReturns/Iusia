@@ -95,19 +95,26 @@ def recuperacion(para: str, nombre: str, enlace: str) -> Mensaje:
     )
 
 
-def cuenta_existente(para: str, nombre: str, enlace_ingreso: str) -> Mensaje:
-    return Mensaje(
-        para,
-        "Ya tenés una cuenta en Iusia",
+def cuenta_existente(
+    para: str, nombre: str, enlace_ingreso: str, enlace_invitacion: str | None = None
+) -> Mensaje:
+    texto = (
         f"Hola, {nombre}.\n\nAlguien intentó crear una cuenta con este correo, pero ya tenés una. "
-        f"Podés ingresar o recuperar tu contraseña desde:\n\n{enlace_ingreso}{FIRMA}",
+        f"Podés ingresar o recuperar tu contraseña desde:\n\n{enlace_ingreso}"
     )
+    if enlace_invitacion:
+        texto += (
+            "\n\nSi querés sumarte al estudio que te invitó, ingresá y abrí de nuevo la "
+            f"invitación:\n\n{enlace_invitacion}"
+        )
+    return Mensaje(para, "Ya tenés una cuenta en Iusia", texto + FIRMA)
 
 
 def invitacion(para: str, estudio: str, quien: str, enlace: str) -> Mensaje:
     return Mensaje(
         para,
         f"{quien} te invitó a {estudio} en Iusia",
-        f"Hola.\n\n{quien} te invitó a sumarte a {estudio} en Iusia. Para crear tu cuenta, abrí "
-        f"este enlace dentro de los próximos 7 días:\n\n{enlace}{FIRMA}",
+        f"Hola.\n\n{quien} te invitó a sumarte a {estudio} en Iusia. Para crear tu cuenta, o "
+        "sumarte con la que ya tenés, abrí este enlace dentro de los próximos 7 días:"
+        f"\n\n{enlace}{FIRMA}",
     )

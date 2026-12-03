@@ -10,12 +10,15 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from api import correo
+from api.cuenta import borrar_estudio_vacio
 from api.errores import ErrorApi
 from api.sesion import (
     COOKIE,
+    Contexto,
     abrir_sesion,
     autenticar,
     borrar_cookie,
+    integrantes,
     ip,
     limitar,
     servicios,
@@ -49,6 +52,14 @@ CUENTA_SIN_VERIFICAR = (
     "Todavía no verificaste tu correo. Buscá el enlace que te enviamos o pedí uno nuevo."
 )
 ENLACE_VENCIDO = "El enlace venció o ya se usó. Pedí uno nuevo."
+INVITACION_DE_OTRO_CORREO = (
+    "La invitación es para otro correo. Ingresá con esa cuenta para aceptarla."
+)
+ESTUDIO_CON_INTEGRANTES = (
+    "Tu estudio actual tiene otros integrantes. Quitalos antes de sumarte a otro."
+)
+EN_OTRO_ESTUDIO = "Ya sos parte de otro estudio. Pedile a su titular que te quite antes de sumarte."
+ESTUDIO_CON_CASOS = "Tu estudio actual tiene casos. Borralos o pedí la invitación con otro correo."
 
 HORAS_VERIFICACION = 48
 HORAS_RECUPERACION = 1
@@ -209,7 +220,10 @@ def crear_cuenta(request: Request, datos: CuentaEntrada):
         if existente is not None:
             mensajes.append(
                 correo.cuenta_existente(
-                    datos.correo, existente["nombre"], f"{srv.config.url_frontend}/ingresar"
+                    datos.correo,
+                    existente["nombre"],
+                    f"{srv.config.url_frontend}/ingresar",
+                    srv.enlace("invitacion", datos.invitacion) if invitacion else None,
                 )
             )
         else:
@@ -283,6 +297,39 @@ def leer_invitacion(request: Request, datos: TokenEntrada):
         "invita": fila["invita"],
         "vence": fila["vence"],
     }
+
+
+@cuentas.post("/cuentas/invitacion/aceptacion", operation_id="aceptarInvitacion")
+def aceptar_invitacion(request: Request, datos: TokenEntrada):
+    """Criterio conservador (T-35): solo pasa una cuenta sin casos ni otros integrantes."""
+    srv = servicios(request)
+    with srv.almacen.transaccion() as con:
+        ctx = autenticar(request, con)
+        invitacion = _invitacion_vigente(con, datos.token, srv.ahora())
+        anterior = ctx.estudio["id"]
+        if invitacion["correo"] != ctx.usuario["correo"]:
+            raise ErrorApi(409, "CONFLICTO", INVITACION_DE_OTRO_CORREO)
+        if invitacion["estudio_id"] == anterior:
+            raise ErrorApi(409, "CONFLICTO", "Ya sos parte de ese estudio.")
+        if integrantes(con, anterior) > 1:
+            mensaje = ESTUDIO_CON_INTEGRANTES if ctx.es_titular else EN_OTRO_ESTUDIO
+            raise ErrorApi(409, "CONFLICTO", mensaje)
+        if con.execute("SELECT 1 FROM casos WHERE estudio_id = ?", (anterior,)).fetchone():
+            raise ErrorApi(409, "CONFLICTO", ESTUDIO_CON_CASOS)
+        con.execute(
+            "UPDATE usuarios SET estudio_id = ?, rol = 'integrante', desde = ?, verificado = 1 "
+            "WHERE id = ?",
+            (invitacion["estudio_id"], srv.ahora().isoformat(), ctx.usuario["id"]),
+        )
+        con.execute("UPDATE invitaciones SET estado = 'usada' WHERE id = ?", (invitacion["id"],))
+        borrar_estudio_vacio(con, anterior)
+        usuario = con.execute(
+            "SELECT * FROM usuarios WHERE id = ?", (ctx.usuario["id"],)
+        ).fetchone()
+        estudio = con.execute(
+            "SELECT * FROM estudios WHERE id = ?", (invitacion["estudio_id"],)
+        ).fetchone()
+        return sesion_a_contrato(request, con, Contexto(usuario, estudio, ctx.sesion))
 
 
 @cuentas.post("/cuentas/verificacion", operation_id="reenviarVerificacion", status_code=202)

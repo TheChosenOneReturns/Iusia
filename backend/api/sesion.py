@@ -52,7 +52,7 @@ class Servicios:
     @property
     def cifrador(self) -> Cifrador:
         if self._cifrador is None:
-            self._cifrador = Cifrador(self.config.clave_datos or _clave_de_desarrollo(self.config))
+            self._cifrador = Cifrador(clave_de_datos(self.config))
         return self._cifrador
 
     def ahora(self) -> datetime:
@@ -66,11 +66,17 @@ class Servicios:
         return f"{self.config.url_frontend}/{ruta}#token={token}"
 
 
-def _clave_de_desarrollo(config: Configuracion) -> str:
-    """Solo en desarrollo: una clave junto a la base, para no perder los casos al reiniciar."""
+def ruta_clave_de_desarrollo(config: Configuracion) -> Path:
+    return Path(config.ruta_base_datos).with_name("clave-datos.dev")
+
+
+def clave_de_datos(config: Configuracion) -> str:
+    """`IUSIA_CLAVE_DATOS`; solo en desarrollo, una clave junto a la base para no perder casos."""
+    if config.clave_datos:
+        return config.clave_datos
     if config.entorno == "produccion":
         raise RuntimeError("En producción hace falta IUSIA_CLAVE_DATOS.")
-    ruta = Path(config.ruta_base_datos).with_name("clave-datos.dev")
+    ruta = ruta_clave_de_desarrollo(config)
     if not ruta.exists():
         ruta.parent.mkdir(parents=True, exist_ok=True)
         ruta.write_text(generar_clave(), encoding="utf-8")

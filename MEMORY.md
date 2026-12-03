@@ -26,6 +26,21 @@ Reglas:
 
 ## Claude
 
+### 2026-12-03 · claude/t36-backend-cuenta · backend de la cuenta, respaldo y rotación de la clave (T-36, #144, pedido #129)
+
+- **Decisión:** las cuatro operaciones de T-35 están en `api/cuenta.py` (nombre, contraseña y baja) y `api/cuentas.py` (`aceptarInvitacion`), con los criterios de T-35.
+  - Cambiar la contraseña también invalida los enlaces de recuperación pendientes. Los fallos de contraseña cuentan como los del ingreso: 5 en 15 minutos y 429.
+  - En la baja, los casos y los resultados que la persona guardó pasan al titular del estudio de cada caso, en todos los estudios: quien fue quitado de un estudio pudo guardar ahí. `guardado_por` deja de nombrar a quien se fue; guardarlo aparte pediría una migración.
+  - Si alguien con cuenta intenta crearla desde una invitación, el aviso de «ya tenés una cuenta» trae el enlace de la invitación para aceptarla después de ingresar.
+- **Decisión:** un cuerpo que no es JSON válido en UTF-8 responde 422 `SOLICITUD_INVALIDA` (antes, 400 `ERROR`, fuera del contrato).
+- **Decisión:** `python -m scripts.respaldo [destino]` copia la base en caliente con la API de SQLite y controla la integridad; la copia sigue cifrada. `python -m scripts.rotar_clave [--nueva <clave>]` vuelve a cifrar borradores y resultados en una transacción: si un valor no se descifra, no cambia nada. En desarrollo actualiza `var/clave-datos.dev`.
+- **Contratos:** sin cambios respecto de T-35.
+- **Pendiente:**
+  - dónde se despliega, el proveedor de correo y cada cuánto se respalda (decisiones del humano);
+  - cambiar el correo de una cuenta;
+  - con más de un proceso, los límites de intentos necesitan un almacén compartido.
+- **Pendiente para la otra parte:** la guía `docs/guia-frontend-casos.md` suma la cuenta y la invitación con sesión.
+
 ### 2026-12-03 · claude/t35-contrato-cuenta · contrato de la cuenta y de unirse con una cuenta existente (T-35, #143, pedido #129)
 
 - **Contratos:** cambio aditivo en v1, cuatro operaciones con sesión y CSRF:
