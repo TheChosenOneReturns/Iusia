@@ -1,0 +1,7 @@
+{
+  "summary": "La contraseña no coincide",
+  "value": {
+    "codigo": "CONTRASENA_INCORRECTA",
+    "mensaje": "La contraseña no coincide con la de tu cuenta."
+  }
+}

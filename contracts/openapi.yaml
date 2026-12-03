@@ -14,7 +14,7 @@ info:
     - **Períodos**: `AAAA-MM`. **Fechas**: `AAAA-MM-DD`.
     - Todo cálculo devuelve `trazabilidad`: la lista de pasos con fórmula, norma y fuente. La interfaz la muestra tal cual y no recalcula.
     - Errores con el esquema `Error` y los códigos HTTP 404 (sin datos) y 422 (solicitud inválida o requisitos incumplidos).
-    - Los cálculos son públicos y no usan sesión. Las cuentas, el estudio y los casos guardados (etiquetas `cuentas`, `estudio` y `casos`) usan la cookie de sesión `iusia_sesion` y, en los métodos que escriben, el encabezado `X-CSRF-Token`. Sus errores suman 401 (sin sesión), 402 (suscripción vencida), 403 (sin permiso), 404 `NO_ENCONTRADO`, 409 (conflicto de versión), 410 (enlace vencido), 428 (falta `If-Match`) y 429 (demasiados intentos).
+    - Los cálculos son públicos y no usan sesión. Las cuentas, el estudio y los casos guardados (etiquetas `cuentas`, `estudio` y `casos`) usan la cookie de sesión `iusia_sesion` y, en los métodos que escriben, el encabezado `X-CSRF-Token`. Sus errores suman 401 (sin sesión), 402 (suscripción vencida), 403 (sin permiso o contraseña incorrecta), 404 `NO_ENCONTRADO`, 409 (conflicto de versión o de estado), 410 (enlace vencido), 428 (falta `If-Match`) y 429 (demasiados intentos).
     - **Instantes**: ISO 8601 con zona horaria, por ejemplo `2026-12-01T18:40:00-03:00`.
 
     Especificación funcional: `docs/informe-tecnico-haber-jubilatorio.md`.
@@ -31,7 +31,7 @@ tags:
   - name: calculos
     description: Haber inicial, movilidad y liquidación de sentencias.
   - name: cuentas
-    description: Sesión, alta de cuenta, verificación del correo y recuperación de la contraseña.
+    description: Sesión, alta y baja de la cuenta, verificación del correo, contraseña e invitaciones recibidas.
   - name: estudio
     description: El estudio de la sesión, sus integrantes e invitaciones. Un profesional independiente es un estudio de una persona.
   - name: casos
@@ -484,6 +484,58 @@ paths:
         '429':
           $ref: '#/components/responses/DemasiadosIntentos'
 
+  /v1/cuentas/invitacion/aceptacion:
+    post:
+      operationId: aceptarInvitacion
+      tags: [cuentas]
+      summary: Suma al estudio que invita una cuenta que ya existe
+      description: |
+        Para quien ya tiene cuenta: ingresa y acepta con el token del enlace. La cuenta pasa al estudio que invita
+        como `integrante` y la respuesta es la `Sesion` con el estudio nuevo; la cookie no cambia.
+
+        Solo si el correo de la cuenta es el invitado y su estudio actual no tiene otros integrantes ni casos
+        (tampoco archivados): así no se mueve ni se pierde nada. Ese estudio, que queda vacío, se borra. Si no se
+        cumple, 409 `CONFLICTO` con el motivo. Si la invitación venció, se usó o se canceló, 410 `ENLACE_VENCIDO`.
+      security:
+        - sesion: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenSolicitud'
+            examples:
+              token:
+                $ref: './ejemplos/token.solicitud.json'
+      responses:
+        '200':
+          description: La cuenta ya es parte del estudio que invitó.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sesion'
+              examples:
+                integrante:
+                  $ref: './ejemplos/sesion-integrante.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '409':
+          description: '`CONFLICTO`: la invitación es para otro correo, o el estudio actual tiene otros integrantes o casos.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                con_casos:
+                  $ref: './ejemplos/error-conflicto-union.json'
+        '410':
+          $ref: '#/components/responses/EnlaceVencido'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
   /v1/cuentas/verificacion:
     post:
       operationId: reenviarVerificacion
@@ -604,6 +656,122 @@ paths:
           $ref: '#/components/responses/EnlaceVencido'
         '422':
           $ref: '#/components/responses/SolicitudInvalida'
+
+  /v1/cuenta:
+    patch:
+      operationId: modificarCuenta
+      tags: [cuentas]
+      summary: Cambia el nombre de la cuenta
+      description: El correo no se cambia en v1.
+      security:
+        - sesion: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CuentaModificacion'
+            examples:
+              nombre:
+                $ref: './ejemplos/cuenta.modificacion.json'
+      responses:
+        '200':
+          description: Cuenta modificada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+              examples:
+                usuario:
+                  $ref: './ejemplos/usuario.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
+  /v1/cuenta/contrasena:
+    post:
+      operationId: cambiarContrasena
+      tags: [cuentas]
+      summary: Cambia la contraseña con la actual
+      description: |
+        Cierra las otras sesiones de la cuenta; la de esta pestaña sigue abierta. Si `actual` no coincide, 403
+        `CONTRASENA_INCORRECTA`; los intentos fallidos cuentan para 429.
+      security:
+        - sesion: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambioContrasenaSolicitud'
+            examples:
+              cambio:
+                $ref: './ejemplos/cambio-contrasena.solicitud.json'
+      responses:
+        '204':
+          description: Contraseña cambiada.
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/ContrasenaIncorrecta'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '429':
+          $ref: '#/components/responses/DemasiadosIntentos'
+
+  /v1/cuenta/baja:
+    post:
+      operationId: darDeBaja
+      tags: [cuentas]
+      summary: Da de baja la cuenta
+      description: |
+        Pide la contraseña. Borra la cuenta y sus sesiones, y la cookie. No se puede deshacer.
+
+        - Un `integrante` deja sus casos al titular, como cuando el titular lo quita.
+        - Un `titular` solo puede si está solo en el estudio: se borran el estudio, sus casos (también los
+          archivados) y sus invitaciones. Si hay otros integrantes, 409 `CONFLICTO`: primero los quita.
+
+        Se puede con la suscripción vencida.
+      security:
+        - sesion: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContrasenaSolicitud'
+            examples:
+              baja:
+                $ref: './ejemplos/baja.solicitud.json'
+      responses:
+        '204':
+          description: Cuenta dada de baja.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/CookieSesionBorrada'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/ContrasenaIncorrecta'
+        '409':
+          description: '`CONFLICTO`: un titular con otros integrantes en el estudio.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                con_integrantes:
+                  $ref: './ejemplos/error-conflicto-baja.json'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '429':
+          $ref: '#/components/responses/DemasiadosIntentos'
 
   /v1/estudio:
     get:
@@ -1312,6 +1480,15 @@ components:
           examples:
             sin_if_match:
               $ref: './ejemplos/error-precondicion-requerida.json'
+    ContrasenaIncorrecta:
+      description: '`CONTRASENA_INCORRECTA`: la contraseña no coincide con la de la cuenta. También `CSRF_INVALIDO`.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            incorrecta:
+              $ref: './ejemplos/error-contrasena-incorrecta.json'
     EnlaceVencido:
       description: '`ENLACE_VENCIDO`: el token venció, ya se usó o no existe.'
       content:
@@ -2704,6 +2881,41 @@ components:
           $ref: '#/components/schemas/Suscripcion'
         creado:
           $ref: '#/components/schemas/Instante'
+
+    CuentaModificacion:
+      type: object
+      additionalProperties: false
+      required: [nombre]
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Nombre y apellido de la persona.
+
+    CambioContrasenaSolicitud:
+      type: object
+      additionalProperties: false
+      required: [actual, nueva]
+      properties:
+        actual:
+          type: string
+          minLength: 1
+          maxLength: 128
+          writeOnly: true
+        nueva:
+          $ref: '#/components/schemas/Contrasena'
+
+    ContrasenaSolicitud:
+      type: object
+      additionalProperties: false
+      required: [contrasena]
+      properties:
+        contrasena:
+          type: string
+          minLength: 1
+          maxLength: 128
+          writeOnly: true
 
     EstudioModificacion:
       type: object
