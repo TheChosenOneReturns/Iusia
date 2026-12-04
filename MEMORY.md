@@ -44,6 +44,7 @@ Reglas:
 - **Contexto:** hasta T-47 el backend rechaza los campos nuevos con 422 (modelos estrictos). Los tests de este PR validan los ejemplos contra el contrato y rehacen su aritmética.
 - **No modelado:** el haber mínimo garantizado de cada mes (#105, punto 4) y la imputación de un pago a la fecha en que se hizo: los intereses no se recalculan.
 - **Pendiente para la otra parte:** revisar el contrato. El frontend puede mostrar `haber_judicial`, `piso_legal`, los descuentos de cada mes y los pasos nuevos de la traza contra Prism (`Prefer: example=badaro_indec`, `galleta_piso_legal` y `regla_del_titulo`). Regenerar `schema.d.ts`.
+- **Corrección tras la revisión de antigravity (2026-12-04):** `HaberCobrado.subsidios` usa `MontoNoNegativo` (de T-44): un importe negativo no cumple el contrato, y el backend de T-47 ya responde 422.
 
 ### 2026-12-03 · claude/t45-backend-bono-suplemento · bono y suplemento por prestación (T-45, #110, pedido #159)
 

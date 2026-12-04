@@ -2999,10 +2999,11 @@ components:
             Haber percibido en el mes, sin bonos. Ver en `/v1/liquidacion` la conciliación y la limitación del
             suplemento del art. 125 bis cobrado.
         subsidios:
-          $ref: '#/components/schemas/Monto'
+          $ref: '#/components/schemas/MontoNoNegativo'
           description: |
             Subsidios y bonos cobrados en el mes, aparte del haber (subsidio extraordinario, refuerzo de ingreso,
-            ayuda económica o bono extraordinario previsional). Se descuentan solo con `fallo_abarca_subsidios`.
+            ayuda económica o bono extraordinario previsional). Cero o más; un importe negativo responde 422. Se
+            descuentan solo con `fallo_abarca_subsidios`.
 
     PagoReconocido:
       type: object

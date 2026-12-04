@@ -1351,6 +1351,14 @@ def test_ejemplos_de_la_liquidacion_judicial_cumplen_el_contrato(nombre, esquema
     assert errores_contra(esquema, ejemplo(nombre)) == []
 
 
+@pytest.mark.parametrize(("subsidios", "valido"), [("0.00", True), ("-1.00", False)])
+def test_los_subsidios_cobrados_no_admiten_importes_negativos(subsidios, valido):
+    solicitud = ejemplo("liquidacion-galleta.solicitud.json")
+    solicitud["cobrado"][0] = solicitud["cobrado"][0] | {"subsidios": subsidios}
+
+    assert (errores_contra("LiquidacionSolicitud", solicitud) == []) is valido
+
+
 def _centavos(monto: Decimal) -> Decimal:
     return monto.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
