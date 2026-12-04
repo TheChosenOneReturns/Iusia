@@ -20,6 +20,9 @@ from motor.regimenes_diferenciales import aplicar_regimen_diferencial, regimen_d
 from motor.regimenes_especiales import aplicar_regimen_especial
 from motor.servicios import (
     FECHA_CORTE_PC,
+    FUENTE_CORTE_PC,
+    FUENTE_URL_CORTE_PC,
+    NORMA_CORTE_PC,
     Computo,
     computar,
     edad_cumplida,
@@ -375,7 +378,9 @@ def calcular_haber_inicial(
             valor=str(total_pc + total_pap),
             unidad="anios",
             formula=formula_anios,
-            norma="Ley 24.241 arts. 24 y 30",
+            norma=f"Ley 24.241 arts. 24 y 30 · {NORMA_CORTE_PC}",
+            fuente=FUENTE_CORTE_PC,
+            fuente_url=FUENTE_URL_CORTE_PC,
         ),
         *(diferencial.pasos if diferencial else ()),
         paso_pbu,

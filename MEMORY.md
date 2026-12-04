@@ -26,6 +26,19 @@ Reglas:
 
 ## Claude
 
+### 2026-12-03 · claude/t42-corte-pc-pap · corte PC/PAP al 01/07/1994 (T-42, #15, pedido #159)
+
+- **Decisión:** `FECHA_CORTE_PC` pasa del 15/07/1994 al 01/07/1994: julio de 1994 entero va a la PAP. El Libro I rige desde el 15/07/1994 (Decreto 56/94), pero los aportes son mensuales.
+  - Decreto 679/95 art. 30: la PAP se cuenta "a partir del mes de julio de 1994 inclusive".
+  - Anexo III de la Res. SSS 3/2021 (IF-2021-13792765-APN-DNCRSS#MT), leído en el PDF oficial de argentina.gob.ar: N son los años de aportes "anteriores al 1º de julio de 1994".
+- **Decisión:** el paso «Años computados» cita las dos normas y suma `fuente` y `fuente_url` (aviso de la Res. SSS 3/2021 en el Boletín Oficial).
+- **Impacto:** solo cambian los casos con servicios entre el 01/07 y el 14/07/1994; ningún importe dorado cambia.
+  - Ejemplo dorado: la PC de 1984-07-15 a 1994-07-14 baja a 9 años, 11 meses y 16 días y sigue computando 10.
+  - Caso de cese en 2015 (servicios hasta el 14/07/1994 y desde el 15/07): pasaba de 15 + 21 años, recortados a 35 con aviso, a 14 + 21 sin aviso. El haber sigue en $ 7.106,29 oficial y $ 7.854,64 judicial, así que el e2e del frontend no cambia.
+- **Regresión (pedido #159):** test del haber mínimo en la edad avanzada: haber sin topes de $ 157.227,55 → mínimo de $ 444.158,46.
+- **Contratos:** solo texto, sin cambio de esquema: las descripciones de `anios_computados.pc` y `.pap`, y el paso «Años computados» de los 6 ejemplos que lo traen (fórmula, norma y fuente).
+- **Pendiente para la otra parte:** revisar el texto y regenerar `schema.d.ts` (cambian dos descripciones). El informe técnico de `docs/` sigue diciendo 15/07/1994; corregirlo lo decide el humano.
+
 ### 2026-12-03 · humano/moratoria · pantalla del planificador de moratoria (pedido por el humano)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-40 (#156).
