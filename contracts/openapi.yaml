@@ -184,6 +184,9 @@ paths:
         Si no llega ninguno de los dos, responde 422. Igual que el haber inicial, responde 200 aunque no se
         cumplan los requisitos y los informa en `requisitos` con `cumple: false`.
         El haber es el mismo para el retiro transitorio y el definitivo (art. 49).
+        Como el haber inicial, se acota con el haber mínimo (Ley 24.241 art. 125) y el máximo (Ley 24.463
+        art. 9 inc. 3) del período de alta: `haber_sin_topes`, `tope_aplicado` y el último paso de la
+        trazabilidad muestran el ajuste.
       requestBody:
         required: true
         content:
@@ -271,6 +274,11 @@ paths:
         Partes sobre el haber base: cónyuge o conviviente 70 % sin hijos con derecho o 50 % con hijos;
         cada hijo con derecho 20 %. Sin cónyuge ni conviviente con derecho, el 50 % se reparte en partes
         iguales entre los hijos. Si la suma supera el 100 %, todas las partes se reducen a prorrata.
+        Topes: la pensión del grupo (la suma de los porcentajes, hasta el 100 %, sobre el haber base) se
+        acota con el haber mínimo (Ley 24.241 art. 125) y el máximo (Ley 24.463 art. 9 inc. 3) del período
+        de alta antes del reparto. Si se acota, cada parte es su porcentaje legal sobre la suma de los
+        porcentajes legales, por la pensión del grupo con tope. Lo informan el paso «Pensión del grupo con
+        topes» de la trazabilidad y una advertencia. En actividad, el haber base es el retiro con sus topes.
         Responde 200 aunque ningún beneficiario tenga derecho, y lo informa en cada beneficiario.
       requestBody:
         required: true
@@ -2591,7 +2599,8 @@ components:
           $ref: '#/components/schemas/Monto'
           description: |
             Haber del causante (jubilado) o retiro por invalidez que le habría correspondido (en
-            actividad), redondeado al centavo. Las partes se calculan sobre este valor.
+            actividad, con los topes del retiro), redondeado al centavo. Las partes se calculan sobre
+            este valor, salvo que la pensión del grupo se acote con el haber mínimo o el máximo.
         ingreso_base:
           $ref: '#/components/schemas/Monto'
           description: Solo en actividad. IB redondeado al centavo.
@@ -2612,7 +2621,9 @@ components:
           description: true si `porcentaje_legal_total` superó 100 y las partes se redujeron a prorrata.
         total_pensiones:
           $ref: '#/components/schemas/Monto'
-          description: Suma de las partes. Con prorrata puede diferir del haber base en centavos, por el redondeo.
+          description: >-
+            Suma de las partes. Con prorrata puede diferir del haber base en centavos, por el redondeo; con la
+            pensión del grupo acotada, puede diferir de ella en centavos.
         haber_minimo:
           $ref: '#/components/schemas/Monto'
           description: Haber mínimo del período de alta.
@@ -2659,7 +2670,10 @@ components:
           description: Después de la prorrata, hasta 4 decimales. Igual al legal si no hubo prorrata.
         haber:
           $ref: '#/components/schemas/Monto'
-          description: Parte exacta (sin redondear el porcentaje) × haber base, redondeada al centavo. "0.00" sin derecho.
+          description: >-
+            Parte exacta (sin redondear el porcentaje) × haber base, redondeada al centavo. Si la pensión del
+            grupo se acotó con el haber mínimo o el máximo, porcentaje_legal / porcentaje_legal_total × pensión
+            del grupo con tope. "0.00" sin derecho.
         formula:
           type: string
           description: Cómo se llegó al haber, en texto (por ejemplo, "50 % × 100 / 110 × $ 1.500.000,00").

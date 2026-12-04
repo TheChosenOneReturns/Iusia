@@ -26,6 +26,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-03 · claude/t43-topes-invalidez-pension · topes en el retiro por invalidez y la pensión (T-43, #83, pedido #159)
+
+- **Decisión:** el haber mínimo (Ley 24.241 art. 125) y el máximo (Ley 24.463 art. 9 inc. 3) del alta se aplican también al retiro y a la pensión. `motor/topes.py` (`aplicar_topes`) arma el ajuste y su paso de trazabilidad; el haber inicial lo usa sin cambiar su texto.
+  - Retiro: `haber_inicial` = mín(máximo; máx(mínimo; `haber_sin_topes`)), con `tope_aplicado`, y un último paso «Haber inicial».
+  - Pensión: se acota la pensión del grupo (porcentajes hasta el 100 % sobre el haber base) antes del reparto, no cada parte. Si se acota, cada parte es su porcentaje legal / la suma de los porcentajes × la pensión del grupo con tope. El paso «Pensión del grupo con topes» va siempre que alguien tiene derecho; la advertencia, solo si hubo tope.
+  - En actividad, el haber base es el retiro que le habría correspondido, con sus topes (paso «Haber base con topes» si hubo ajuste). Importa con el máximo: la cónyuge cobra el 70 % del máximo, no el máximo.
+- **Ejemplos verificados:** con el mínimo de noviembre 2026 ($ 444.158,46), la cónyuge de un jubilado con el mínimo cobra el mínimo, no $ 310.910,92. Con un hijo, el mínimo se reparte 50/70 y 20/70 ($ 317.256,04 y $ 126.902,42). Con $ 5.000.000 de haber base, cónyuge y dos hijos reparten el máximo ($ 1.660.425,46 y $ 664.170,18 cada hijo).
+- **Contratos:** sin cambio de esquema. Se actualizan las descripciones de `/v1/retiro-invalidez`, `/v1/pension`, `haber_base`, `total_pensiones` y `BeneficiarioPensionResultado.haber`. En los 3 ejemplos dorados se suma el paso de topes y se quita el aviso de criterio pendiente; los importes no cambian.
+- **No modelado:** el prorrateo de servicios entre cajas (reciprocidad) que menciona el pedido.
+- **Pendiente para la otra parte:** el e2e `retiro.integration.ts` espera «pendiente de revisión» en las advertencias del retiro, y ese aviso ya no existe: hay que cambiar esa línea (el CI no corre los e2e de integración). Regenerar `schema.d.ts`.
+
 ### 2026-12-03 · humano/moratoria · pantalla del planificador de moratoria (pedido por el humano)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-40 (#156).
