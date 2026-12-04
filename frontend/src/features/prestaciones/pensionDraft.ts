@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { contractDate, contractMoney, contractMonth } from '../../lib/contractFields'
+import { contractDate, contractMoney, contractMonth, optionalNonNegativeMoney } from '../../lib/contractFields'
 import { incomeBaseSchema } from './incomeBase'
 
 export const situationLabels = { jubilado: 'Jubilado', en_actividad: 'En actividad' } as const
@@ -26,13 +26,21 @@ export const pensionDraftSchema = z.object({
   periodo_alta: contractMonth,
   fecha_fallecimiento: contractDate,
   causante: z.discriminatedUnion('situacion', [
-    z.object({ situacion: z.literal('jubilado'), haber: contractMoney }),
+    z.object({
+      situacion: z.literal('jubilado'), haber: contractMoney,
+      /** Solo viaja si es `true` (contrato T-44); en actividad la API lo rechaza, así que ahí no existe. */
+      accedio_sin_moratoria: z.boolean().optional().transform((value) => value || undefined),
+    }),
     z.object({ situacion: z.literal('en_actividad'), income: incomeBaseSchema }),
-  ]).transform((value) => value.situacion === 'jubilado' ? value : { situacion: value.situacion, ...value.income }),
+  ]).transform((value) => value.situacion === 'jubilado'
+    ? { situacion: value.situacion, haber: value.haber, ...(value.accedio_sin_moratoria ? { accedio_sin_moratoria: true } : {}) }
+    : { situacion: value.situacion, ...value.income }),
   beneficiarios: z.array(beneficiary).min(1, 'Agregá al menos un beneficiario.')
     .max(20, 'Podés cargar hasta 20 beneficiarios.')
     .refine((rows) => rows.filter(({ tipo }) => tipo !== 'hijo').length <= 1, 'Cargá un solo cónyuge o conviviente.'),
-})
+  /** Del único beneficiario con derecho (contrato T-44). Con dos o más con derecho, la API responde 422. */
+  otras_prestaciones: optionalNonNegativeMoney,
+}).transform(({ otras_prestaciones, ...request }) => otras_prestaciones === undefined ? request : { ...request, otras_prestaciones })
 
 export type BeneficiaryDraft = {
   id: number

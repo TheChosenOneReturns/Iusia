@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { components } from '../../api/schema'
-import { contractDate as date, contractMoney as money, contractMonth as month } from '../../lib/contractFields'
+import { contractDate as date, contractMoney as money, contractMonth as month, optionalNonNegativeMoney } from '../../lib/contractFields'
 import type { ValidatedRegime } from './specialRegime'
 import { differentialRegimeSchema, differentialThresholdSchema, requiresDeclaredThresholds } from './differentialRegime'
 
@@ -36,6 +36,8 @@ export const detailsSchema = z.object({
       con_auh: childCount,
     }).optional(),
   }),
+  /** Concurrencia de haberes (contrato T-44): va en la raíz y solo entra en el H del bono. Vacío no viaja. */
+  otras_prestaciones: optionalNonNegativeMoney,
 }).refine(
   ({ afiliado, fecha_cese }) => afiliado.fecha_nacimiento <= fecha_cese,
   { path: ['fecha_cese'], message: 'El cese debe ser igual o posterior al nacimiento.' },
@@ -105,11 +107,12 @@ export function prepareCase(
   pay: z.output<typeof payDetailsSchema>,
   specialRegime?: ValidatedRegime,
 ): CaseRequest {
+  const { otras_prestaciones: otherBenefits, ...caseDetails } = details
   const { hijos, ...affiliate } = details.afiliado
   const { regimen, ...special } = specialRegime ?? { regimen: 'general' as const }
   const differential = services.servicios.some((row) => row.regimen_diferencial)
   return {
-    ...details,
+    ...caseDetails,
     afiliado: !differential && affiliate.sexo === 'mujer' && hijos && Object.values(hijos).some((value) => value !== undefined)
       ? { ...affiliate, hijos }
       : affiliate,
@@ -118,5 +121,6 @@ export function prepareCase(
     ...(pay.modo === 'mensual' && pay.remuneraciones.length > 0 ? { remuneraciones: pay.remuneraciones } : {}),
     ...(pay.modo === 'simulacion' ? { promedio_actualizado: pay.promedio_actualizado } : {}),
     ...(regimen !== 'general' ? { regimen, regimen_especial: special } : {}),
+    ...(otherBenefits !== undefined ? { otras_prestaciones: otherBenefits } : {}),
   }
 }

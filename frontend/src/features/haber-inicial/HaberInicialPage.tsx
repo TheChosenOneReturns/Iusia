@@ -23,11 +23,12 @@ import { differentialDetails, differentialLabels } from '../caso/differentialReg
 import { regimeAmounts, regimeLabels } from '../caso/specialRegime'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { initialReport } from '../exportacion/reportData'
-import { calculateInitial, comparisonAmounts, hasMonthlyPayment, type InitialCalculation } from './initialCalculation'
+import { calculateInitial, comparisonAmounts, type InitialCalculation } from './initialCalculation'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { StateIllustration } from '../../components/ui/StateIllustration'
 import { ShellLink } from '../../components/layout/ShellLink'
-import { MonthlyPayment } from './MonthlyPayment'
+import { hasMonthlyPayment } from '../garantias/guarantees'
+import { MonthlyPayment } from '../garantias/MonthlyPayment'
 import { Personaje } from '../../components/elenco/ElencoDiferido'
 import { presented } from '../../lib/presented'
 import { ComparisonSteps } from './ComparisonSteps'
@@ -327,7 +328,9 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
 
           {!embedded && <SectionAnchorNav items={anchorItems} />}
 
-          <MonthlyPayment result={result} />
+          <MonthlyPayment id="cobro-mensual" periodo={result.periodo_alta} guarantees={result}
+            base={{ label: 'Haber inicial', amount: result.haber_inicial }}
+            caption="Haber, suplemento del 82 % del SMVM y bono previsional del mes de alta" />
 
           {result.regimen_especial && (
             <section

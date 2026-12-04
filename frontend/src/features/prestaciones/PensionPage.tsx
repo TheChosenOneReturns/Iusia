@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useRef, useState, type FormEvent } from 'react'
 import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
 import { NextStep } from '../../components/ui/NextStep'
-import { apiClient } from '../../api/client'
+import { apiClient, apiEnv } from '../../api/client'
 import type { components } from '../../api/schema'
 import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
 import { BenefitMessages, submitBenefit } from './BenefitMessages'
@@ -11,6 +11,7 @@ import { emptyIncomeBase } from './incomeBase'
 import { beneficiaryLabels, emptyBeneficiary, pensionDraftSchema, situationLabels, type BeneficiaryDraft } from './pensionDraft'
 import { PensionResult } from './PensionResult'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
+import { OtherBenefitsField } from '../garantias/OtherBenefitsField'
 
 type Request = components['schemas']['PensionSolicitud']
 
@@ -21,6 +22,8 @@ export function PensionPage() {
   const [dates, setDates] = useCaseField('pension.fechas', { periodo_alta: '', fecha_fallecimiento: '' })
   const [situacion, setSituacion] = useCaseField<keyof typeof situationLabels>('pension.situacion', 'jubilado')
   const [haber, setHaber] = useCaseField('pension.haber', '')
+  const [sinMoratoria, setSinMoratoria] = useCaseField('pension.sin_moratoria', false)
+  const [otrasPrestaciones, setOtrasPrestaciones] = useCaseField('pension.otras_prestaciones', '')
   const [income, setIncome] = useCaseField('pension.ingreso', emptyIncomeBase)
   const [beneficiarios, setBeneficiarios] = useCaseField<BeneficiaryDraft[]>('pension.beneficiarios', [{ ...emptyBeneficiary, id: 0 }])
   const [saved, setSaved] = useCaseField<PensionResultado | undefined>('pension.resultado', undefined)
@@ -32,7 +35,10 @@ export function PensionPage() {
   const nextId = useRef(Math.max(0, ...beneficiarios.map(({ id }) => id)) + 1)
   const validation = useRef<HTMLDivElement>(null)
   const calculation = useMutation({
-    mutationFn: (body: Request) => apiClient.POST('/v1/pension', { body }), gcTime: 0,
+    // Con Prism, un causante que accedió sin moratoria muestra el ejemplo del contrato con el bono repartido.
+    mutationFn: (body: Request) => apiClient.POST('/v1/pension', {
+      body, ...(apiEnv.mode === 'mock' && body.causante.accedio_sin_moratoria ? { headers: { Prefer: 'example=con_bono' } } : {}),
+    }), gcTime: 0,
     onSuccess: ({ data }, body) => {
       if (!data) return
       setSaved(data)
@@ -57,7 +63,10 @@ export function PensionPage() {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy || calculation.isPending) return
-    const parsed = pensionDraftSchema.safeParse({ ...dates, causante: { situacion, haber, income }, beneficiarios })
+    const parsed = pensionDraftSchema.safeParse({
+      ...dates, causante: { situacion, haber, income, accedio_sin_moratoria: sinMoratoria }, beneficiarios,
+      otras_prestaciones: otrasPrestaciones,
+    })
     if (!parsed.success) {
       calculation.reset()
       setErrors(Object.fromEntries(parsed.error.issues.map(({ path, message }) => [path.join('.'), message])))
@@ -87,8 +96,20 @@ export function PensionPage() {
             <CaseSelect<keyof typeof situationLabels> id="situacion" label="Situación del causante" required options={situationLabels} value={situacion}
               onChange={setSituacion} />
             {situacion === 'jubilado' && (
-              <CaseInput id="haber" label="Haber al fallecimiento" inputMode="decimal" required
-                value={haber} error={errors['causante.haber']} onChange={setHaber} />
+              <>
+                <CaseInput id="haber" label="Haber al fallecimiento" inputMode="decimal" required
+                  value={haber} error={errors['causante.haber']} onChange={setHaber} />
+                <div className="grid min-w-0 content-start gap-1 sm:col-span-2">
+                  <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
+                    <input type="checkbox" className="size-5 shrink-0 accent-teal-900" checked={sinMoratoria}
+                      aria-describedby="sin-moratoria-hint" onChange={(event) => setSinMoratoria(event.target.checked)} />
+                    Accedió a la jubilación sin moratoria
+                  </label>
+                  <p id="sin-moratoria-hint" className="m-0 text-sm text-slate-600">
+                    Sin las Leyes 24.476, 25.994, 26.970 ni 27.705. Así tenía el suplemento del 82 % del SMVM, que la pensión conserva.
+                  </p>
+                </div>
+              </>
             )}
           </div>
           {situacion === 'en_actividad' && (
@@ -145,6 +166,10 @@ export function PensionPage() {
             onClick={addBeneficiary}>Agregar beneficiario</button>
           {beneficiarios.length >= 20 && <p className="m-0 text-sm text-slate-700">Alcanzaste el máximo de 20 beneficiarios.</p>}
         </fieldset>
+        <OtherBenefitsField disabled={calculation.isPending || busy} value={otrasPrestaciones}
+          error={errors.otras_prestaciones} onChange={setOtrasPrestaciones}
+          label="Otras prestaciones del beneficiario con derecho (opcional)"
+          hint="Solo si un único beneficiario tiene derecho: por ejemplo, su jubilación propia. Cuenta solo para el bono previsional. Con dos o más beneficiarios con derecho, la API no la admite." />
         <BenefitMessages error={calculation.data?.error} failed={calculation.isError || (calculation.isSuccess && !result)} />
         <button type="submit" className={submitBenefit + ' justify-self-end'} disabled={busy || calculation.isPending}>
           {calculation.isPending ? 'Calculando…' : 'Calcular pensión'}

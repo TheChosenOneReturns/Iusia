@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { contractDate, contractMonth } from '../../lib/contractFields'
+import { contractDate, contractMonth, optionalNonNegativeMoney } from '../../lib/contractFields'
 import { incomeBaseSchema } from './incomeBase'
 
 export const retiroDetailsSchema = z.object({
@@ -13,9 +13,11 @@ export const retiroDetailsSchema = z.object({
     sexo: z.enum(['mujer', 'varon'], { message: 'Seleccioná el sexo informado para el cálculo.' }),
     fecha_nacimiento: contractDate,
   }),
+  /** Concurrencia de haberes (contrato T-44): solo entra en el H del bono. Vacío no viaja. */
+  otras_prestaciones: optionalNonNegativeMoney,
 }).refine(({ fecha_invalidez, afiliado }) => fecha_invalidez >= afiliado.fecha_nacimiento, {
   path: ['fecha_invalidez'], message: 'La fecha de invalidez debe ser igual o posterior al nacimiento.',
-})
+}).transform(({ otras_prestaciones, ...details }) => otras_prestaciones === undefined ? details : { ...details, otras_prestaciones })
 
 export const retiroDraftSchema = z.object({ details: retiroDetailsSchema, income: incomeBaseSchema })
   .transform(({ details, income }) => ({ ...details, ...income }))

@@ -13,3 +13,11 @@ export const criteria = {
   oficial: 'Coeficientes oficiales',
   judicial_isbic: 'Criterio judicial ISBIC',
 } as const
+
+/** Vía de acceso al suplemento del art. 125 bis, tal como la informa la API (`SuplementoSmvm.via_acceso`). */
+export const accessRoutes = {
+  aportes: 'requisitos cumplidos con aportes',
+  computo_por_hijos: 'requisitos cumplidos solo con los años por hijos',
+  moratoria: 'requisitos cumplidos solo con moratoria',
+  sin_requisitos: 'requisitos no cumplidos',
+} as const
