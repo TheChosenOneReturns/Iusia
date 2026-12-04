@@ -18,7 +18,7 @@ from motor import (
     Servicio,
     SolicitudHaberInicial,
 )
-from motor.liquidacion import SolicitudLiquidacion
+from motor.liquidacion import PagoReconocido, SolicitudLiquidacion
 from motor.moratoria import SolicitudMoratoria
 from motor.movilidad import Tramo
 from motor.pension import Beneficiario, Causante, SolicitudPension
@@ -38,6 +38,7 @@ Formula = Literal[
     "decretos_2020",
     "ley_27609",
     "dnu_274_2024",
+    "titulo",
 ]
 
 
@@ -368,13 +369,30 @@ class PensionEntrada(_Estricto):
         )
 
 
+class AjusteTituloEntrada(_Estricto):
+    periodo: Periodo
+    porcentaje: Porcentaje
+
+
 class TramoEntrada(_Estricto):
     desde: Periodo
     hasta: Periodo
     formula: Formula
+    indice_badaro: Literal["pauta_anses", "indec"] | None = None
+    ajustes: list[AjusteTituloEntrada] | None = None
+    norma: str | None = None
+    fuente: str | None = None
 
     def al_motor(self) -> Tramo:
-        return Tramo(self.desde, self.hasta, self.formula)
+        return Tramo(
+            self.desde,
+            self.hasta,
+            self.formula,
+            indice_badaro=self.indice_badaro or "",
+            ajustes=tuple((a.periodo, Decimal(a.porcentaje)) for a in self.ajustes or ()),
+            norma=self.norma or "",
+            fuente=self.fuente or "",
+        )
 
 
 class MovilidadEntrada(_Estricto):
@@ -389,6 +407,16 @@ class MovilidadEntrada(_Estricto):
 class HaberCobradoEntrada(_Estricto):
     periodo: Periodo
     monto: Monto
+    """Haber ordinario percibido, sin el suplemento del art. 125 bis ni bonos."""
+    suplemento: MontoNoNegativo | None = None
+    """Suplemento del art. 125 bis cobrado: se descuenta del mes, no del aguinaldo."""
+    subsidios: Monto | None = None
+
+
+class PagoReconocidoEntrada(_Estricto):
+    periodo: Periodo
+    monto: Monto
+    concepto: str = Field(min_length=1)
 
 
 class LiquidacionEntrada(_Estricto):
@@ -400,6 +428,8 @@ class LiquidacionEntrada(_Estricto):
     cobrado: list[HaberCobradoEntrada] = Field(min_length=1)
     incluir_aguinaldo: bool = True
     tope_declarado_inconstitucional: bool = False
+    fallo_abarca_subsidios: bool = False
+    pagos_reconocidos: list[PagoReconocidoEntrada] = []
 
     def al_motor(self) -> SolicitudLiquidacion:
         return SolicitudLiquidacion(
@@ -411,6 +441,17 @@ class LiquidacionEntrada(_Estricto):
             tramos_sentencia=tuple(t.al_motor() for t in self.tramos_sentencia),
             incluir_aguinaldo=self.incluir_aguinaldo,
             tope_declarado_inconstitucional=self.tope_declarado_inconstitucional,
+            subsidios=tuple(
+                (c.periodo, Decimal(c.subsidios)) for c in self.cobrado if c.subsidios is not None
+            ),
+            fallo_abarca_subsidios=self.fallo_abarca_subsidios,
+            suplementos=tuple(
+                (c.periodo, Decimal(c.suplemento)) for c in self.cobrado if c.suplemento is not None
+            ),
+            pagos_reconocidos=tuple(
+                PagoReconocido(p.periodo, Decimal(p.monto), p.concepto)
+                for p in self.pagos_reconocidos
+            ),
         )
 
 

@@ -26,6 +26,21 @@ Reglas:
 
 ## Claude
 
+### 2026-12-04 · claude/t47-backend-liquidacion-judicial · movilidad y liquidación judicial en el backend (T-47, #105, pedido #159)
+
+- **Decisión:** el backend implementa el contrato de T-46. Sin tramos de sentencia ni campos nuevos, la movilidad y la liquidación dan lo mismo que antes; solo cambia el texto de la última advertencia. Con tramos, cada mes suma `haber_judicial`. Con un tramo recalculado (como Galleta), rige el piso legal y la liquidación puede subir: es el cambio de criterio que pide #105.
+  - `tablas/badaro.py`: `badaro.csv` suma `indec_inicial` e `indec_final` (dos decimales). Los tests controlan los valores publicados por el INDEC, que la pauta sea ese índice redondeado y que la cadena exacta dé 1,8857.
+  - `motor/movilidad.py`: `Tramo` suma `indice_badaro`, `ajustes`, `norma` y `fuente`. `Tramo.recalculado` marca los tramos que se comparan con el piso legal (Ley 27.426 o IPC mensual fuera de su vigencia). La variación diferida de enero usa el índice de su tramo.
+  - `motor/liquidacion.py`: piso legal desde el primer tramo recalculado, encadenado con la movilidad legal sobre el haber de la sentencia del mes anterior. Primero se descuentan los subsidios (si el fallo los abarca) y después el pago reconocido, sin pasar de cero. Pasos nuevos: «Variación de Badaro», «Aumentos generales que reemplaza la sentencia», «Meses en que rige el piso legal», «Subsidios y bonos cobrados» y «Pagos ya reconocidos». Hay advertencias para el excedente de un pago o de los subsidios.
+  - Haber máximo desde abril 1995: $ 3.100 hasta agosto 2004, igual que `montos_1995_2009.csv`. Una liquidación Badaro con `cobrado` desde 2003 ya no da 404.
+- **Tests:** los tres casos del pedido (abril 2024 por debajo del piso legal, marzo 2024 por encima y julio 2024 con un pago reconocido), Badaro con los dos índices (88,57 % y 88,30 %), los aumentos descontados una sola vez, la regla del título antes de 1995 en la movilidad y la liquidación, y los tres ejemplos dorados reproducidos por la API. Las solicitudes incoherentes dan 422.
+- **Pendiente para la otra parte:** mostrar los campos y pasos nuevos (ver T-46) y permitir cargar el tramo `titulo`, el índice de Badaro, el suplemento cobrado, los subsidios y los pagos reconocidos.
+- **Corrección tras la segunda revisión de antigravity (2026-12-04, #167):**
+  - `SolicitudLiquidacion.suplementos`: el aguinaldo se calcula sobre la diferencia ordinaria (haber a pagar − haber ordinario cobrado) y el suplemento se descuenta solo del mes, sin pasar de cero; el excedente se advierte. Paso nuevo «Suplemento del art. 125 bis cobrado».
+  - `SolicitudLiquidacion.en_la_sentencia`: los subsidios se descuentan solo en los meses de los tramos. «Subsidios y bonos cobrados» lo dice y una advertencia nombra los meses de afuera.
+  - Regresión de Galleta con el tramo del título (2021-01): marzo 2024 paga el piso legal de $ 220.405,22, no la curva de $ 216.787,81. Los tests del tramo desde 2020 quedan como caso sintético (`DESDE_2020`).
+  - Las advertencias de varios meses dicen «En 2024-02» con un solo mes y «En 3 meses (el primero, …)» con varios.
+
 ### 2026-12-03 · claude/t46-contrato-liquidacion-judicial · contrato de la movilidad y la liquidación judicial (T-46, #105, pedido #159)
 
 - **Fuente leída:** informe de prensa del INDEC «Índice de salarios y coeficiente de variación salarial» del 07/02/2005 ([salarios_02_05.pdf](https://biblioteca.indec.gob.ar/bases/minde/salarios_02_05.pdf)). Nivel general, valores al último día de cada mes, base IV trimestre 2001 = 100: diciembre 2001 = 99,87, 2002 = 107,45, 2003 = 120,42 y 2004 = 131,65. Con 158,39 y 188,32 (de `serie_is_2012.xls`, ya en `backend/data/README.md`), el índice exacto da 188,32 / 99,87 = 88,57 %, la cifra del considerando 17 de Badaro. La pauta de ANSES usa los mismos valores redondeados a un decimal.
