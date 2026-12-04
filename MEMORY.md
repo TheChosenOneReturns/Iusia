@@ -26,6 +26,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-04 · humano/test-pension-reparto · tests de frontend tras T-43 (pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-43 (#162) y se mergea justo después.
+- **Cambio:** con el reparto al centavo de T-43, el dorado `pension` suma la pensión del grupo, $ 1.500.000,00, y no $ 1.499.999,99.
+  - Se actualizan `tests/unit/pension.test.tsx`, que hacía fallar `frontend-ci` en #162–#171, y `tests/e2e/pension.integration.ts`.
+  - `tests/e2e/retiro.integration.ts` esperaba el aviso «pendiente de revisión», que T-43 quitó. Ahora espera el aviso de aportante regular declarado.
+- **Verificación:** 141 tests unitarios y eslint. Los E2E de integración no se corrieron: necesitan el backend levantado y el CI no los corre.
+- **Para antigravity:** cubre la parte de los E2E de retiro y pensión de #172. Queda regenerar `schema.d.ts`.
+
 ### 2026-12-03 · claude/t43-topes-invalidez-pension · topes en el retiro por invalidez y la pensión (T-43, #83, pedido #159)
 
 - **Decisión:** el haber mínimo (Ley 24.241 art. 125) y el máximo (Ley 24.463 art. 9 inc. 3) del alta se aplican también al retiro y a la pensión. `motor/topes.py` (`aplicar_topes`) arma el ajuste y su paso de trazabilidad; el haber inicial lo usa sin cambiar su texto.

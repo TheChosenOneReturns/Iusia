@@ -42,7 +42,7 @@ it('marca la carga de más de un cónyuge o conviviente', () => {
 
 it('presenta la prorrata y conserva en el desglose al hijo sin derecho del ejemplo', () => {
   render(<PensionResult result={pensionResult.value as components['schemas']['PensionResultado']} />)
-  expect(screen.getByRole('region', { name: 'Total de pensiones' })).toHaveTextContent('$ 1.499.999,99')
+  expect(screen.getByRole('region', { name: 'Total de pensiones' })).toHaveTextContent('$ 1.500.000,00')
   const table = screen.getByRole('table', { name: 'Importe y derecho por beneficiario' })
   expect(within(table).getByRole('row', { name: /^Cónyuge/ })).toHaveTextContent('45,4545 %')
   expect(within(table).getByRole('row', { name: /^Hijo 4/ })).toHaveTextContent('Sin derecho')

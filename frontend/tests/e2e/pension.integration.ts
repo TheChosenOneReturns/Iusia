@@ -35,7 +35,7 @@ test('muestra la prorrata de la pensión de un jubilado contra FastAPI', async (
   const response = await pending
   expect(response.request().postDataJSON()).toEqual(input)
   expect(await response.json()).toEqual(pensionResult.value)
-  await expect(page.getByRole('region', { name: 'Total de pensiones' })).toContainText('$ 1.499.999,99')
+  await expect(page.getByRole('region', { name: 'Total de pensiones' })).toContainText('$ 1.500.000,00')
   const table = page.getByRole('table', { name: 'Importe y derecho por beneficiario' })
   await expect(table.getByRole('row', { name: /^Hijo 4/ })).toContainText('Sin derecho')
   await expect(table.getByRole('row', { name: /^Cónyuge/ })).toContainText('45,4545 %')
