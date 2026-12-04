@@ -344,6 +344,8 @@ paths:
         Aplica mes a mes la movilidad de cada tramo normativo, desde abril 1995. Sin `tramos_sentencia`, usa la fórmula legal vigente en cada mes.
         Con `tramos_sentencia`, reemplaza la fórmula en esos tramos (por ejemplo, Ley 27.426 entre 2021-01 y 2024-06, como en el caso Galleta, o Badaro entre 2002-01 y 2006-12).
         Un tramo `badaro` fuera de 2002-01 a 2006-12 es una solicitud inválida (422).
+        Antes de abril 1995 no hay tablas cargadas (Ley 18.037, Chocobar, Sánchez): esos meses necesitan un tramo `titulo` con la regla
+        de la sentencia, su norma y su fuente. Sin ese tramo, la respuesta es 404.
       requestBody:
         required: true
         content:
@@ -357,6 +359,8 @@ paths:
                 $ref: './ejemplos/movilidad-badaro.solicitud.json'
               haber_minimo_con_bono:
                 $ref: './ejemplos/movilidad-haber-minimo.solicitud.json'
+              regla_del_titulo:
+                $ref: './ejemplos/movilidad-titulo.solicitud.json'
       responses:
         '200':
           description: Evolución mensual del haber.
@@ -371,6 +375,8 @@ paths:
                   $ref: './ejemplos/movilidad-badaro.resultado.json'
                 haber_minimo_con_bono:
                   $ref: './ejemplos/movilidad-haber-minimo.resultado.json'
+                regla_del_titulo:
+                  $ref: './ejemplos/movilidad-titulo.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -384,12 +390,34 @@ paths:
       description: |
         Diferencias mensuales entre el haber reajustado y el cobrado (sin bonos), corte por prescripción bienal,
         intereses a tasa pasiva del BCRA hasta `fecha_liquidacion` y evaluación del tope del haber máximo (umbral del 15 %).
-        Conciliación de las garantías: `cobrado` no lleva el bono, que no se computa para ningún otro concepto
-        (art. 7 de cada decreto), así que no entra en la diferencia del mes ni en la del aguinaldo. El haber
-        reajustado absorbe el suplemento del art. 125 bis cobrado (Res. SSS 25-E/2017, anexo, punto 4), pero el
-        suplemento no integra la base del aguinaldo. Limitación: `cobrado` no lo recibe aparte. Sumado a
-        `monto`, se descuenta bien de la diferencia del mes, pero también reduce la del aguinaldo, que se
-        calcula sobre esa diferencia.
+        Conciliación de las garantías: `cobrado[].monto` es el haber ordinario, sin el suplemento ni el bono.
+        - El bono no se computa para ningún otro concepto (art. 7 de cada decreto), así que no entra en la
+          diferencia del mes ni en la del aguinaldo. Si se cobró, va en `subsidios`.
+        - El suplemento del art. 125 bis cobrado va en `cobrado[].suplemento`. El haber reajustado lo absorbe
+          (Res. SSS 25-E/2017, anexo, punto 4), así que se descuenta de la diferencia del mes, pero no integra
+          la base del aguinaldo: la diferencia de aguinaldo se calcula sobre la diferencia ordinaria. Ejemplo:
+          debido $ 120, cobrado $ 90 y suplemento $ 10 dan $ 20 en el mes y $ 15 de aguinaldo.
+
+        Liquidación judicial (#105):
+        - Aumentos ya reconocidos: los aumentos generales que un tramo de la sentencia reemplaza (en Badaro, el
+          suplemento del Decreto 1199/2004 y el 11 % del Decreto 764/2006) no se suman a la curva de la sentencia.
+          Están en `cobrado`, así que la diferencia los descuenta una sola vez. La traza los lista.
+        - Piso legal: desde el primer tramo recalculado (la Ley 27.426 o el IPC mensual por sentencia fuera de su
+          vigencia, como en Galleta), cada mes se paga el mayor entre la curva de la sentencia (`haber_judicial`) y
+          la movilidad legal aplicada al haber de la sentencia del mes anterior al tramo (`piso_legal`).
+        - Subsidios: `cobrado[].subsidios` se informa siempre y se descuenta solo con `fallo_abarca_subsidios`, y
+          solo en los meses de `tramos_sentencia`: el fallo concilia los pagos del lapso que manda recalcular
+          (en Galleta, enero 2021 a junio 2024). Fuera de los tramos se informa, no se descuenta y la respuesta
+          lo advierte. Sin tramos, todos los meses son de la sentencia.
+        - Pagos ya reconocidos: `pagos_reconocidos` se descuenta una sola vez, de la diferencia de su mes.
+          Este descuento y el de los subsidios no dejan la diferencia del mes por debajo de cero; el excedente
+          no pasa a otro mes y se avisa en `advertencias`.
+        - Haber máximo: desde abril 1995. De abril 1995 a agosto 2004 no hubo movilidad y rige el mismo
+          $ 3.100 (Ley 24.463 art. 9 inc. 3); un mes de `cobrado` anterior es 404.
+        - Inconstitucionalidad del tope: `tope_declarado_inconstitucional` es lo que resolvió la sentencia, para
+          todos los meses. La API no la condiciona a la quita. Limitación: una sentencia que invalida el tope
+          solo si la quita llega al 15 % (como Galleta) no se reproduce sola. `tope.quita_maxima` y las
+          advertencias muestran la quita, y la persona decide el valor del campo según el título.
       requestBody:
         required: true
         content:
@@ -399,6 +427,12 @@ paths:
             examples:
               ilustrativo:
                 $ref: './ejemplos/liquidacion.solicitud.json'
+              badaro_indec:
+                $ref: './ejemplos/liquidacion-badaro.solicitud.json'
+              galleta:
+                $ref: './ejemplos/liquidacion-galleta.solicitud.json'
+              ley_27426_curva_judicial:
+                $ref: './ejemplos/liquidacion-ley-27426.solicitud.json'
       responses:
         '200':
           description: Liquidación mes a mes y totales.
@@ -409,6 +443,12 @@ paths:
               examples:
                 ilustrativo:
                   $ref: './ejemplos/liquidacion.resultado.json'
+                badaro_indec:
+                  $ref: './ejemplos/liquidacion-badaro.resultado.json'
+                galleta:
+                  $ref: './ejemplos/liquidacion-galleta.resultado.json'
+                ley_27426_curva_judicial:
+                  $ref: './ejemplos/liquidacion-ley-27426.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -2822,16 +2862,21 @@ components:
 
     FormulaMovilidad:
       type: string
-      enum: [legal, ley_24463, badaro, ley_26417, ley_27426, decretos_2020, ley_27609, dnu_274_2024]
+      enum: [legal, ley_24463, badaro, ley_26417, ley_27426, decretos_2020, ley_27609, dnu_274_2024, titulo]
       description: |
         legal = la fórmula vigente en cada mes según la ley.
         ley_24463 = abril 1995 a diciembre 2008 (Ley 24.463 art. 7 inc. 2): los aumentos generales por ley o decreto. Suplemento del 10 % que no lleva el haber por encima de $ 1.000 (Decreto 1199/2004), 11 % (Decreto 764/2006), 13 % (Ley 26.198), 12,5 % (Decreto 1346/2007) y 7,5 % + 7,5 % (Decreto 279/2008).
-        badaro = criterio de la CSJN en "Badaro" (2007), solo entre 2002-01 y 2006-12: variación anual del índice de salarios, nivel general (INDEC), aplicada en enero del año siguiente (pauta de ANSES). Reemplaza los aumentos oficiales del tramo. La variación de 2006 se aplica en enero 2007, junto con el 13 % de la Ley 26.198; ese mes figura con la fórmula legal.
+        badaro = criterio de la CSJN en "Badaro" (2007), solo entre 2002-01 y 2006-12: variación anual del índice de salarios, nivel general (INDEC), aplicada en enero del año siguiente (pauta de ANSES). Reemplaza los aumentos oficiales del tramo. La variación de 2006 se aplica en enero 2007, junto con el 13 % de la Ley 26.198; ese mes figura con la fórmula legal. El índice lo elige `TramoMovilidad.indice_badaro`.
+        titulo = la regla que fija la sentencia (el título) para el tramo: sus `ajustes`, con su `norma` y su `fuente`. Vale en cualquier período y es la vía para los meses anteriores a abril 1995, que no tienen tablas cargadas.
 
     TramoMovilidad:
       type: object
       additionalProperties: false
       required: [desde, hasta, formula]
+      description: |
+        Los campos `indice_badaro` (solo con `badaro`) y `ajustes`, `norma` y `fuente` (solo con `titulo`) con
+        otra fórmula son una solicitud inválida (422). Un tramo `titulo` sin `norma` o sin `fuente`, con un ajuste
+        fuera del tramo, repetido o negativo, también.
       properties:
         desde:
           $ref: '#/components/schemas/Periodo'
@@ -2839,6 +2884,43 @@ components:
           $ref: '#/components/schemas/Periodo'
         formula:
           $ref: '#/components/schemas/FormulaMovilidad'
+        indice_badaro:
+          type: string
+          enum: [pauta_anses, indec]
+          default: pauta_anses
+          description: |
+            Perfil del índice de salarios para un tramo `badaro`. Las dos opciones aplican cada variación en el mismo
+            mes (enero del año siguiente).
+            pauta_anses = el índice a un decimal desde la base 100 (IV trimestre 2001), como el anexo I de la pauta de
+            ANSES Prev-24-25/10: 88,30 % en el período.
+            indec = el índice exacto del INDEC a dos decimales, desde diciembre 2001 (99,87) hasta diciembre 2006
+            (188,32): el 88,57 % del considerando 17 del fallo.
+        ajustes:
+          type: array
+          description: |
+            Solo con `titulo`: los porcentajes que fija la sentencia, cada uno en su mes. Los meses del tramo sin
+            ajuste quedan igual. Puede faltar si la regla no da ningún ajuste en el tramo.
+          items:
+            $ref: '#/components/schemas/AjusteTitulo'
+        norma:
+          type: string
+          minLength: 1
+          description: 'Solo con `titulo` (obligatoria): la regla del título, como se muestra en cada mes.'
+        fuente:
+          type: string
+          minLength: 1
+          description: 'Solo con `titulo` (obligatoria): de dónde sale la regla (sentencia, fecha, considerando).'
+
+    AjusteTitulo:
+      type: object
+      additionalProperties: false
+      required: [periodo, porcentaje]
+      properties:
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+        porcentaje:
+          $ref: '#/components/schemas/Porcentaje'
+          description: Ajuste del mes en puntos porcentuales, no negativo.
 
     MovilidadSolicitud:
       type: object
@@ -2927,8 +3009,39 @@ components:
         monto:
           $ref: '#/components/schemas/Monto'
           description: |
-            Haber percibido en el mes, sin bonos. Ver en `/v1/liquidacion` la conciliación y la limitación del
-            suplemento del art. 125 bis cobrado.
+            Haber ordinario percibido en el mes: sin el suplemento del art. 125 bis (va en `suplemento`) ni los
+            bonos y subsidios (van en `subsidios`). Es la base de la diferencia del mes y de la del aguinaldo.
+        suplemento:
+          $ref: '#/components/schemas/MontoNoNegativo'
+          description: |
+            Suplemento del art. 125 bis cobrado en el mes. Se descuenta de la diferencia del mes, sin pasar de cero,
+            y no de la del aguinaldo, porque no integra su base. Cero o más; un importe negativo responde 422.
+        subsidios:
+          $ref: '#/components/schemas/MontoNoNegativo'
+          description: |
+            Subsidios y bonos cobrados en el mes, aparte del haber (subsidio extraordinario, refuerzo de ingreso,
+            ayuda económica o bono extraordinario previsional). Cero o más; un importe negativo responde 422. Se
+            descuentan solo con `fallo_abarca_subsidios` y en los meses de `tramos_sentencia`.
+
+    PagoReconocido:
+      type: object
+      additionalProperties: false
+      required: [periodo, monto, concepto]
+      description: |
+        Importe que ANSES ya pagó o reconoció a cuenta de la diferencia de un mes (reajuste administrativo, pago
+        parcial de una liquidación anterior, acuerdo por los mismos meses). Se descuenta de la diferencia de su mes,
+        sin pasar de cero, y los intereses no se recalculan a la fecha del pago. No va acá un aumento general
+        (Decreto 1199/2004, 764/2006 u otro): ya está en `cobrado`.
+      properties:
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+          description: Un mes de `cobrado`. Un período repetido es 422.
+        monto:
+          $ref: '#/components/schemas/Monto'
+          description: Mayor que cero.
+        concepto:
+          type: string
+          minLength: 1
 
     LiquidacionSolicitud:
       type: object
@@ -2948,6 +3061,9 @@ components:
           description: Haber inicial recalculado según la sentencia.
         tramos_sentencia:
           type: array
+          description: |
+            Tramos donde la sentencia reemplaza la fórmula legal. Desde el primer tramo recalculado (como Galleta)
+            rige el piso legal.
           items:
             $ref: '#/components/schemas/TramoMovilidad'
         cobrado:
@@ -2961,7 +3077,20 @@ components:
         tope_declarado_inconstitucional:
           type: boolean
           default: false
-          description: true si la sentencia invalidó el tope del haber máximo para el caso.
+          description: |
+            true si la sentencia invalidó el tope del haber máximo para el caso. Vale para todos los meses: la API no
+            lo condiciona a la quita del 15 % (ver la limitación en `/v1/liquidacion`).
+        fallo_abarca_subsidios:
+          type: boolean
+          default: false
+          description: |
+            true si la sentencia computa los subsidios y bonos cobrados como pago a cuenta: `cobrado[].subsidios` se
+            descuenta de la diferencia de su mes, solo en los meses de `tramos_sentencia` (sin tramos, en todos).
+            Con false solo se informan, porque el bono no se computa para ningún otro concepto (#110).
+        pagos_reconocidos:
+          type: array
+          items:
+            $ref: '#/components/schemas/PagoReconocido'
 
     MesLiquidacion:
       type: object
@@ -2969,15 +3098,45 @@ components:
       properties:
         periodo:
           $ref: '#/components/schemas/Periodo'
+        haber_judicial:
+          $ref: '#/components/schemas/Monto'
+          description: Curva de la sentencia, antes del piso legal y del tope. Solo si hay `tramos_sentencia`.
+        piso_legal:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Movilidad legal sobre el haber de la sentencia del mes anterior al primer tramo recalculado. Desde ese
+            tramo hasta el último mes.
         haber_reajustado:
           $ref: '#/components/schemas/Monto'
+          description: Haber a pagar, máx(`haber_judicial`; `piso_legal`), después del tope si corresponde.
         haber_cobrado:
           $ref: '#/components/schemas/Monto'
+          description: El `monto` de `cobrado` del mes, el haber ordinario.
+        suplemento:
+          $ref: '#/components/schemas/Monto'
+          description: El `suplemento` de `cobrado` del mes, si se informó.
+        descuento_suplemento:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Parte del suplemento que se descuenta de la diferencia del mes: mín(`suplemento`; máx(0; `haber_reajustado`
+            − `haber_cobrado`)). Solo si se informó `suplemento`.
+        subsidios:
+          $ref: '#/components/schemas/Monto'
+          description: Los `subsidios` de `cobrado` del mes, si se informaron.
+        descuento_subsidios:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Parte de los subsidios que se descuenta. Solo con `fallo_abarca_subsidios`; fuera de los meses de
+            `tramos_sentencia` es cero.
+        pago_reconocido:
+          $ref: '#/components/schemas/Monto'
+          description: Parte del pago reconocido del mes que se descuenta.
         diferencia:
           $ref: '#/components/schemas/Monto'
           description: |
-            Incluye la diferencia de aguinaldo en junio y diciembre, sobre la diferencia del mes: el bono no
-            entra en la base del aguinaldo.
+            máx(0; `haber_reajustado` − `haber_cobrado`) − `descuento_suplemento`, más la diferencia de aguinaldo en
+            junio y diciembre (50 % de máx(0; `haber_reajustado` − `haber_cobrado`), proporcional al semestre; ni el
+            suplemento ni el bono entran en su base), menos `descuento_subsidios` y `pago_reconocido`. Nunca negativa.
         prescripto:
           type: boolean
         tope_aplicado:
@@ -3031,6 +3190,10 @@ components:
               type: boolean
         trazabilidad:
           type: array
+          description: |
+            Haber inicial, curva de la sentencia y, si corresponden, "Variación de Badaro" (con el índice usado),
+            "Aumentos generales que reemplaza la sentencia" y "Meses en que rige el piso legal". Después, tope,
+            prescripción, aguinaldo, "Subsidios y bonos cobrados", "Pagos ya reconocidos", capital, intereses y total.
           items:
             $ref: '#/components/schemas/Paso'
         advertencias:

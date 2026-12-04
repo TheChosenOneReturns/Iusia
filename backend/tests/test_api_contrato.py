@@ -1,7 +1,7 @@
 """Tests de contrato: la API real contra contracts/openapi.yaml y contracts/ejemplos/."""
 
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 import pytest
 
@@ -1346,6 +1346,183 @@ def test_liquidacion_invalida(cliente):
     respuesta = cliente.post("/v1/liquidacion", json={"periodo_alta": "2026-09"})
 
     assert respuesta.status_code == 422
+
+
+# --- Movilidad y liquidación judicial (#105, T-46) ----------------------------------------------
+
+EJEMPLOS_LIQUIDACION_JUDICIAL = [
+    ("liquidacion-badaro.solicitud.json", "LiquidacionSolicitud"),
+    ("liquidacion-badaro.resultado.json", "LiquidacionResultado"),
+    ("liquidacion-galleta.solicitud.json", "LiquidacionSolicitud"),
+    ("liquidacion-galleta.resultado.json", "LiquidacionResultado"),
+    ("liquidacion-ley-27426.solicitud.json", "LiquidacionSolicitud"),
+    ("liquidacion-ley-27426.resultado.json", "LiquidacionResultado"),
+    ("movilidad-titulo.solicitud.json", "MovilidadSolicitud"),
+    ("movilidad-titulo.resultado.json", "MovilidadResultado"),
+]
+
+
+@pytest.mark.parametrize(("nombre", "esquema"), EJEMPLOS_LIQUIDACION_JUDICIAL)
+def test_ejemplos_de_la_liquidacion_judicial_cumplen_el_contrato(nombre, esquema):
+    assert errores_contra(esquema, ejemplo(nombre)) == []
+
+
+@pytest.mark.parametrize(("subsidios", "valido"), [("0.00", True), ("-1.00", False)])
+def test_los_subsidios_cobrados_no_admiten_importes_negativos(subsidios, valido):
+    solicitud = ejemplo("liquidacion-galleta.solicitud.json")
+    solicitud["cobrado"][0] = solicitud["cobrado"][0] | {"subsidios": subsidios}
+
+    assert (errores_contra("LiquidacionSolicitud", solicitud) == []) is valido
+
+
+def _centavos(monto: Decimal) -> Decimal:
+    return monto.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def _pasos(resultado: dict) -> dict:
+    return {p["paso"]: p for p in resultado["trazabilidad"]}
+
+
+def test_ejemplo_de_badaro_con_el_indice_del_indec_es_coherente():
+    """88,57 %: índice exacto del INDEC de diciembre 2001 (99,87) a diciembre 2006 (188,32)."""
+    solicitud = ejemplo("liquidacion-badaro.solicitud.json")
+    resultado = ejemplo("liquidacion-badaro.resultado.json")
+    meses = {m["periodo"]: m for m in resultado["meses"]}
+    indec = [Decimal(v) for v in ("99.87", "107.45", "120.42", "131.65", "158.39", "188.32")]
+
+    haber = Decimal(solicitud["haber_inicial_judicial"])
+    for inicial, final in zip(indec[:4], indec[1:5], strict=True):  # eneros 2003 a 2006
+        haber = _centavos(haber * final / inicial)
+    assert meses["2006-01"]["haber_judicial"] == f"{haber}" == "1268.78"
+    enero_2007 = _centavos(_centavos(haber * indec[5] / indec[4]) * Decimal("1.13"))  # Ley 26.198
+    assert meses["2007-01"]["haber_judicial"] == f"{enero_2007}" == "1704.64"
+
+    # Lo cobrado lleva los aumentos generales; la curva de la sentencia no los suma.
+    cobrado = {c["periodo"]: Decimal(c["monto"]) for c in solicitud["cobrado"]}
+    assert cobrado["2006-01"] == Decimal("880.00")  # $ 800 + 10 % del Decreto 1199/2004
+    assert cobrado["2006-06"] == _centavos(Decimal("880.00") * Decimal("1.11"))  # Decreto 764/2006
+    aumentos = _pasos(resultado)["Aumentos generales que reemplaza la sentencia"]
+    assert "Decreto 1199/2004" in aumentos["formula"]
+    assert "Decreto 764/2006" in aumentos["formula"]
+
+    # Junio y diciembre: diferencia del mes + 50 % de aguinaldo; en diciembre, menos el pago.
+    mensual = Decimal("1268.78") - Decimal("976.80")
+    con_aguinaldo = mensual + _centavos(mensual / 2)
+    pago = solicitud["pagos_reconocidos"][0]
+    assert meses["2006-06"]["diferencia"] == f"{con_aguinaldo}"
+    assert "pago_reconocido" not in meses["2006-06"]
+    assert meses["2006-12"]["pago_reconocido"] == pago["monto"] == "150.00"
+    assert meses["2006-12"]["diferencia"] == f"{con_aguinaldo - Decimal(pago['monto'])}" == "287.97"
+    assert _pasos(resultado)["Pagos ya reconocidos"]["valor"] == "150.00"
+
+    assert _pasos(resultado)["Variación de Badaro"]["valor"] == "88.57"
+    assert f"{(indec[5] / indec[0] - 1) * 100:.2f}" == "88.57"
+    capital = sum(Decimal(m["diferencia"]) for m in resultado["meses"])
+    assert resultado["totales"]["capital"] == f"{capital}"
+
+
+def _diferencia_esperada(mes: dict, cobrado: dict, periodo: str, abarcado: bool) -> Decimal:
+    """Rehace la diferencia del mes: ordinaria − suplemento + aguinaldo − subsidios (#105, #110)."""
+    ordinaria = max(Decimal(0), Decimal(mes["haber_reajustado"]) - Decimal(cobrado["monto"]))
+    aguinaldo = _centavos(ordinaria / 2) if periodo[5:] in ("06", "12") else Decimal(0)
+    diferencia = ordinaria - min(Decimal(cobrado.get("suplemento", "0")), ordinaria) + aguinaldo
+    if abarcado:
+        diferencia -= min(Decimal(cobrado.get("subsidios", "0")), diferencia)
+    return diferencia
+
+
+def test_ejemplo_galleta_con_el_alcance_del_titulo_es_coherente():
+    """Ley 27.426 de enero 2021 a junio 2024: la curva queda debajo del piso legal en cada mes."""
+    solicitud = ejemplo("liquidacion-galleta.solicitud.json")
+    resultado = ejemplo("liquidacion-galleta.resultado.json")
+    meses = {m["periodo"]: m for m in resultado["meses"]}
+    cobrado = {c["periodo"]: c for c in solicitud["cobrado"]}
+
+    assert solicitud["tramos_sentencia"] == [
+        {"desde": "2021-01", "hasta": "2024-06", "formula": "ley_27426"}
+    ]
+    # Marzo 2024 con el inicio del título: $ 216.787,81 contra un piso de $ 220.405,22.
+    assert (meses["2024-03"]["haber_judicial"], meses["2024-03"]["piso_legal"]) == (
+        "216787.81",
+        "220405.22",
+    )
+    for periodo, mes in meses.items():
+        assert Decimal(mes["haber_judicial"]) < Decimal(mes["piso_legal"]), periodo
+        assert mes["haber_reajustado"] == mes["piso_legal"], periodo
+        en_tramo = periodo <= "2024-06"
+        assert (
+            mes["diferencia"] == f"{_diferencia_esperada(mes, cobrado[periodo], periodo, en_tramo)}"
+        )
+
+    # Febrero: el suplemento cobrado (82 % del SMVM de $ 180.000 − el haber) se descuenta del mes.
+    assert cobrado["2024-02"]["suplemento"] == f"{Decimal('147600.00') - Decimal('132470.97')}"
+    assert meses["2024-02"]["descuento_suplemento"] == "15129.03"
+    # Julio está fuera del tramo: el subsidio se informa y no se descuenta.
+    assert meses["2024-07"]["subsidios"] == "15431.40"
+    assert meses["2024-07"]["descuento_subsidios"] == "0.00"
+    assert any("fuera de los tramos de la sentencia" in a for a in resultado["advertencias"])
+    assert _pasos(resultado)["Meses en que rige el piso legal"]["valor"] == (
+        "2024-02, 2024-03, 2024-04, 2024-05, 2024-06, 2024-07"
+    )
+    capital = sum(Decimal(m["diferencia"]) for m in resultado["meses"] if not m["prescripto"])
+    assert resultado["totales"]["capital"] == f"{capital}"
+
+
+def test_ejemplo_sintetico_con_la_curva_judicial_es_coherente():
+    """Tramo desde 2020-01 (no es Galleta): la curva gobierna salvo en abril y mayo 2024."""
+    solicitud = ejemplo("liquidacion-ley-27426.solicitud.json")
+    resultado = ejemplo("liquidacion-ley-27426.resultado.json")
+    meses = {m["periodo"]: m for m in resultado["meses"]}
+    cobrado = {c["periodo"]: c for c in solicitud["cobrado"]}
+
+    debajo = [
+        p for p, m in meses.items() if Decimal(m["haber_judicial"]) < Decimal(m["piso_legal"])
+    ]
+    assert debajo == ["2024-04", "2024-05"]
+    assert _pasos(resultado)["Meses en que rige el piso legal"]["valor"] == "2024-04, 2024-05"
+    # Abril 2024: la Ley 27.426 no ajusta; la legal suma el 27,40 % del DNU 274/2024 (art. 4).
+    assert meses["2024-04"]["haber_judicial"] == meses["2024-03"]["haber_judicial"]
+    piso_abril = _centavos(Decimal(meses["2024-03"]["piso_legal"]) * Decimal("1.2740"))
+    assert meses["2024-04"]["piso_legal"] == f"{piso_abril}"
+
+    for periodo, mes in meses.items():
+        a_pagar = max(Decimal(mes["haber_judicial"]), Decimal(mes["piso_legal"]))
+        assert mes["haber_reajustado"] == f"{a_pagar}", periodo
+        en_tramo = periodo <= solicitud["tramos_sentencia"][0]["hasta"]
+        assert mes["descuento_subsidios"] == (cobrado[periodo]["subsidios"] if en_tramo else "0.00")
+        assert (
+            mes["diferencia"] == f"{_diferencia_esperada(mes, cobrado[periodo], periodo, en_tramo)}"
+        )
+
+    # Sin el piso, abril 2024 habría pagado la curva judicial menos lo cobrado.
+    sin_piso = Decimal(meses["2024-04"]["haber_judicial"]) - Decimal(cobrado["2024-04"]["monto"])
+    con_piso = Decimal(meses["2024-04"]["haber_reajustado"]) - Decimal(cobrado["2024-04"]["monto"])
+    assert con_piso > sin_piso
+
+
+@pytest.mark.parametrize(("suplemento", "valido"), [("0.00", True), ("-1.00", False)])
+def test_el_suplemento_cobrado_va_aparte_y_sin_negativos(suplemento, valido):
+    solicitud = ejemplo("liquidacion-galleta.solicitud.json")
+    solicitud["cobrado"][0] = solicitud["cobrado"][0] | {"suplemento": suplemento}
+
+    assert (errores_contra("LiquidacionSolicitud", solicitud) == []) is valido
+
+
+def test_ejemplo_de_la_regla_del_titulo_es_coherente():
+    """Antes de abril 1995, la regla de la sentencia con su norma y su fuente."""
+    solicitud = ejemplo("movilidad-titulo.solicitud.json")
+    resultado = ejemplo("movilidad-titulo.resultado.json")
+    tramo = solicitud["tramos_sentencia"][0]
+    meses = {m["periodo"]: m for m in resultado["meses"]}
+
+    ajuste = 1 + Decimal(tramo["ajustes"][0]["porcentaje"]) / 100
+    abril = _centavos(Decimal(solicitud["haber"]) * ajuste)
+    assert meses["1994-04"]["haber"] == f"{abril}" == resultado["haber_final"] == "464.76"
+    del_titulo = [m for p, m in meses.items() if p < "1995-04"]
+    assert {m["formula"] for m in del_titulo} == {"titulo"}
+    assert all(tramo["norma"] in m["norma"] and m["fuente"] == tramo["fuente"] for m in del_titulo)
+    assert {m["formula"] for p, m in meses.items() if p >= "1995-04"} == {"ley_24463"}
+    assert len(resultado["meses"]) == 18
 
 
 def test_indice_ipc_con_rango(cliente):
