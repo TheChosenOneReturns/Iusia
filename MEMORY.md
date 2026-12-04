@@ -41,6 +41,7 @@ Reglas:
   - `RegimenEspecialResultado`: campos opcionales `haber_general_otorgado` (si difiere), `limite`, `deduccion` con `escala_deduccion`, `metodo` (solo `simultaneidad`), `simultaneidad` (`SimultaneidadResultado`) y `titulo_ejecucion`.
   - Se reescriben las descripciones de `Regimen`, `haber_sin_topes`, `tope_aplicado` y `requisitos`.
 - **Ejemplos:** nuevos `haber-inicial-docente-deduccion`, `haber-inicial-docente-titulo`, `haber-inicial-magistrado` y `haber-inicial-universitaria-simultanea`, dorados.
+- **Corrección tras la revisión de antigravity (2026-12-04):** `remuneracion_cargo` es mayor que cero en todos los regímenes, también como límite de magistrado y servicio exterior (si no, 422).
 - **Contexto:** hasta T-51 el backend responde como antes (sin deducción y con los topes sobre el haber total) y rechaza los campos nuevos con 422. El ejemplo `haber-inicial-docente` se actualiza en T-51 (deducción "0.00", pasos nuevos y sin la advertencia de #88). Los tests de este PR validan los ejemplos contra el contrato y rehacen su aritmética.
 - **Criterios abiertos (issue #88):**
   - La lectura de «2,7333 del 82 %» como 82 / 30 puntos por año.

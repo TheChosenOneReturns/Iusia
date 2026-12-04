@@ -2546,7 +2546,7 @@ components:
             universitario: cargo o suma de cargos ejercidos al cese durante 60 meses (Res. SSS 33/2009 anexo art. 1
             inc. b). Investigador: cargo al cese desempeñado 24 meses consecutivos (Ley 22.929 art. 5). Magistrado y
             servicio exterior, junto con `promedio_remuneraciones`: la del cargo al cese, que fija el límite del
-            haber; sin ella el límite no se aplica y se avisa.
+            haber; sin ella el límite no se aplica y se avisa. En todos los regímenes, mayor que cero (si no, 422).
         promedio_remuneraciones:
           $ref: '#/components/schemas/Monto'
           description: |
