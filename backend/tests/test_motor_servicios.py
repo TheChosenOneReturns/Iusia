@@ -5,6 +5,7 @@ import pytest
 
 from motor import formato
 from motor.servicios import (
+    FECHA_CORTE_PC,
     Duracion,
     computar,
     duracion,
@@ -38,9 +39,9 @@ def test_edad_cumplida():
     assert edad_cumplida(date(1961, 5, 20), date(2026, 5, 20)) == 65
 
 
-def test_corte_pc_pap_en_15_07_1994_pendiente_de_h02():
-    """Documenta el criterio vigente en el motor. Si H-02 (#15) fija el corte al 01/07/1994,
-    los 14 días de julio de 1994 pasan a la PAP y este test cambia."""
+def test_corte_pc_pap_el_01_07_1994():
+    """Decreto 679/95 art. 30 y Res. SSS 3/2021 anexo III: julio de 1994 va entero a la PAP."""
+    assert date(1994, 7, 1) == FECHA_CORTE_PC
     computo = computar(
         (
             Servicio(date(1984, 7, 1), date(1994, 6, 30), "dependencia"),
@@ -48,9 +49,49 @@ def test_corte_pc_pap_en_15_07_1994_pendiente_de_h02():
         )
     )
 
-    assert computo.pc == {"dependencia": 10}  # 10 años + 14 días de julio 1994
-    assert computo.pap == {"dependencia": 10}  # 9 años, 11 meses y 16 días
+    assert computo.pc == {"dependencia": 10}  # 10 años justos
+    assert computo.pap == {"dependencia": 10}  # 10 años justos
     assert computo.anios_con_aportes == 20
+
+
+def test_un_servicio_que_cruza_junio_y_julio_de_1994_se_parte_el_01_07():
+    """1990-01-01 a 1999-12-31: 4 años y 6 meses justos para cada tramo.
+
+    Con el corte anterior (15/07/1994) la PC tenía 14 días más (fracción mayor de 6 meses, 5 años).
+    """
+    servicio = (Servicio(date(1990, 1, 1), date(1999, 12, 31), "dependencia"),)
+    computo = computar(servicio)
+
+    assert duracion(date(1990, 1, 1), date(1994, 6, 30)) == Duracion(4, 6, 0)
+    assert duracion(date(1994, 7, 1), date(1999, 12, 31)) == Duracion(5, 6, 0)
+    assert computo.pc == {"dependencia": 4}
+    assert computo.pap == {"dependencia": 5}
+    assert computar(servicio, corte=date(1994, 7, 15)).pc == {"dependencia": 5}
+
+
+def test_los_primeros_14_dias_de_julio_de_1994_computan_para_la_pap():
+    computo = computar((Servicio(date(1994, 7, 1), date(1994, 7, 14), "dependencia"),))
+
+    assert computo.pc == {}
+    assert computo.pap == {"dependencia": 0}  # 14 días: no llegan a una fracción computable
+
+
+def test_historia_contigua_partida_el_14_07_1994_ya_no_supera_los_35_anios():
+    """Servicios de 1980-01-01 a 1994-07-14 y de 1994-07-15 a 2015-08-31 (caso de cese en 2015).
+
+    PC: 14 años y 6 meses justos (antes, con 14 días más, 15). PAP: 14 días + 21 años, 1 mes y 17
+    días = 21 años. Suman 35 y ya no hace falta el tope de años.
+    """
+    computo = computar(
+        (
+            Servicio(date(1980, 1, 1), date(1994, 7, 14), "dependencia"),
+            Servicio(date(1994, 7, 15), date(2015, 8, 31), "dependencia"),
+        )
+    )
+
+    assert computo.pc == {"dependencia": 14}
+    assert computo.pap == {"dependencia": 21}
+    assert computo.total == 35
 
 
 def test_servicios_sin_aportes_no_computan():

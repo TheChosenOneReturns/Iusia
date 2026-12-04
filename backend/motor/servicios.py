@@ -6,10 +6,16 @@ from datetime import date, timedelta
 
 from motor.tipos import ErrorDeSolicitud, Servicio, TipoServicio
 
-FECHA_CORTE_PC = date(1994, 7, 15)
-"""Inicio del Libro I de la Ley 24.241 (SIJP). Los servicios anteriores computan para la PC
-(art. 23 inc. b) y los posteriores para la PAP (art. 30). Criterio a validar en H-02 (#15):
-la revisión de antigravity cita el anexo III de la Res. SSS 3/2021 con corte al 01/07/1994."""
+FECHA_CORTE_PC = date(1994, 7, 1)
+"""Primer día del tramo PAP. Los servicios anteriores computan para la PC (Ley 24.241 arts. 23 y 24)
+y los posteriores para la PAP (art. 30). El Libro I rige desde el 15/07/1994 (Decreto 56/94), pero
+los aportes son mensuales: el Decreto 679/95 (art. 30) cuenta la PAP "a partir del mes de julio de
+1994 inclusive" y el anexo III de la Res. SSS 3/2021 cuenta la PC por los "períodos anteriores al
+1º de julio de 1994". Julio de 1994 entero va a la PAP (criterio de #15, pedido #159)."""
+
+NORMA_CORTE_PC = "Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III"
+FUENTE_CORTE_PC = "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)"
+FUENTE_URL_CORTE_PC = "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"
 
 
 @dataclass(frozen=True)

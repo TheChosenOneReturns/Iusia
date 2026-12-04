@@ -56,6 +56,15 @@ export const serviceSchema = z.object({
   { path: ['hasta'], message: 'El fin debe ser igual o posterior al inicio.' },
 )
 
+/** Repara borradores que guardaron el régimen después de desmarcar el período. */
+export function normalizeServiceMoratoria<T extends { moratoria?: boolean; regimen_moratoria?: unknown }>(service: T): T {
+  if (service.moratoria || service.regimen_moratoria === undefined) return service
+
+  const normalized = { ...service }
+  delete normalized.regimen_moratoria
+  return normalized
+}
+
 export const paySchema = z.object({
   periodo: month,
   monto: money,
@@ -104,7 +113,7 @@ export function prepareCase(
     afiliado: !differential && affiliate.sexo === 'mujer' && hijos && Object.values(hijos).some((value) => value !== undefined)
       ? { ...affiliate, hijos }
       : affiliate,
-    servicios: services.servicios,
+    servicios: services.servicios.map(normalizeServiceMoratoria),
     ...(services.requisitos_diferenciales ? { requisitos_diferenciales: services.requisitos_diferenciales } : {}),
     ...(pay.modo === 'mensual' && pay.remuneraciones.length > 0 ? { remuneraciones: pay.remuneraciones } : {}),
     ...(pay.modo === 'simulacion' ? { promedio_actualizado: pay.promedio_actualizado } : {}),

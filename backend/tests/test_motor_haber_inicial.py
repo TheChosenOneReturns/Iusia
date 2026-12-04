@@ -183,6 +183,37 @@ def test_edad_avanzada_paga_el_70_por_ciento_de_la_pbu(noviembre):
     assert r.haber_inicial == Decimal("682227.55")
 
 
+def test_edad_avanzada_debajo_del_minimo_cobra_el_haber_minimo(noviembre):
+    """Regresión (#15): el haber mínimo (art. 125) alcanza también a la edad avanzada."""
+    servicios = (Servicio(date(2016, 11, 1), date(2026, 10, 31), "dependencia"),)  # 10 años
+    s = caso(
+        prestacion="edad_avanzada",
+        afiliado=Afiliado("mujer", date(1955, 3, 10)),  # 71 años
+        servicios=servicios,
+        promedio_actualizado=Decimal("100000.00"),
+    )
+    r = calcular_haber_inicial(s, noviembre)
+
+    assert r.cumple_requisitos
+    assert r.haber_sin_topes == Decimal("157227.55")  # 142.227,55 de PBU + 15.000 de PAP
+    assert (r.haber_inicial, r.tope_aplicado) == (Decimal("444158.46"), "minimo")
+    assert r.trazabilidad[-1].formula == "mín($ 2.988.765,82; máx($ 444.158,46; $ 157.227,55))"
+
+
+def test_anios_computados_citan_el_corte_del_01_07_1994(noviembre):
+    paso = next(
+        p
+        for p in calcular_haber_inicial(caso(), noviembre).trazabilidad
+        if p.paso == "Años computados"
+    )
+
+    assert paso.formula == (
+        "10 años antes del 01/07/1994 (PC) + 25 años desde esa fecha (PAP), tope 35"
+    )
+    assert "Decreto 679/95 art. 30" in paso.norma and "Res. SSS 3/2021 anexo III" in paso.norma
+    assert paso.fuente_url.startswith("https://www.boletinoficial.gob.ar/")
+
+
 # --- Promedios desde la historia laboral ------------------------------------------------------
 
 
