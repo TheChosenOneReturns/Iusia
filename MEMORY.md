@@ -26,6 +26,23 @@ Reglas:
 
 ## Claude
 
+### 2026-12-04 · claude/t49-backend-diferenciales · regímenes diferenciales por actividad en el backend (T-49, #94, pedido #159)
+
+- **Decisión:** el backend implementa el contrato de T-48 y quita `api/pendientes.py`.
+  - `motor/regimenes_diferenciales.py`: `CATALOGO` con las 13 actividades y sus reglas (norma y fuente de cada una), servido por `GET /v1/regimenes-diferenciales`. Construcción cuenta los 144 meses sobre los 180 meses calendario previos al cese (`inicio_de_ventana`), con la escala de edad de la Ley 26.494 art. 3 (`edad_construccion`). Sin los 144 meses aplica el prorrateo subsidiario de la Res. SSS 18/2009. Las Leyes 20.475 y 20.888 usan requisitos propios sobre todos los servicios, y la 20.475 revisa los 120 meses previos al cese.
+  - `con_regimen_general`: si no se cumplen los requisitos del régimen, `motor/haber_inicial.py` toma los del régimen general (art. 19, con la compensación 2 × 1 y los años por hijos) y agrega el paso «Requisitos del régimen general». La vía de acceso al suplemento usa la misma regla sin los meses de moratoria.
+  - Se quitan las advertencias de la ventana sobre servicios y de «sin compensaciones», que quedan resueltas.
+- **Cambio de resultados:** rural y los regímenes declarados dan lo mismo que antes; solo cambia el texto de la advertencia de requisitos declarados. En construcción, una historia con meses vacíos dentro de los últimos 15 años puede pasar de cumplir a la regla subsidiaria. Un caso que no cumplía el régimen diferencial puede cumplir ahora por el régimen general.
+- **Tests:** ventana con meses vacíos (168 y 143 de 180) y regla subsidiaria (108 de 180, que cumple por prorrateo). Escala de edad y cese anterior a la Ley 26.494 (422). Catálogo del Decreto 4257/68 para varón y mujer; Ley 20.475 con y sin hueco en los 10 años, y como autónomo; Ley 20.888. Régimen general con compensación por edad y con años por hijos. La API reproduce los tres ejemplos dorados, y las solicitudes incoherentes dan 422.
+- **Pendiente para la otra parte:** elegir la actividad con el catálogo y mostrar los campos nuevos (ver T-48).
+- **Corrección tras la segunda revisión de antigravity (2026-12-04, #169 y #94):**
+  - Ceguera: el requisito «Edad o servicios» se cumple con 45 años de edad o 20 de servicios, y «Servicios con aportes» pide más de cero meses. Con 45 años y 19 de servicios, o con 44 y 20, cumple; con 44 y 19, no.
+  - Modalidad: `_validar_modalidad` compara `Servicio.tipo` de los servicios marcados con la de la actividad. 20 años autónomos con `ley_20475_dependencia` dan 422 y el mensaje propone `ley_20475_autonomo`. Las dos modalidades a la vez también dan 422. Construcción, rural y tareas penosas como autónomo dan 422: esos servicios son comunes.
+  - Moratoria: un servicio con `moratoria` y `regimen_diferencial` da 422 (Ley 27.705 arts. 7 y 17, criterio). Así, 15 años de moratoria marcados rurales ya no multiplican por 1,2.
+  - Ventana (`_Caso.ventana`): construcción y Ley 20.475 revisan los meses previos al cese y, si llega `fecha_solicitud`, los previos a la solicitud. Gana la que tiene más meses en el régimen; con empate, el cese. El texto de la Ley 20.475 art. 2 dice «al cese o a la solicitud de beneficio» (leído en argentina.gob.ar).
+  - Rural: el exceso sobre la edad exigida, también la prorrateada, compensa 1 año de servicios por cada 2 de edad, hasta los que faltan. Con 63 años y 6 meses, 11 comunes y 15 rurales (29 equivalentes), compensa 1 y cumple. Con 62 años y 2 meses no compensa; con 62 y 3, sí. Hay un paso nuevo, «Compensación por exceso de edad», y un aviso de que el instructivo PREV-11-32 no se leyó en su texto oficial.
+  - `fecha_solicitud` anterior o igual al nacimiento da 422.
+
 ### 2026-12-04 · claude/t48-contrato-diferenciales · contrato de los regímenes diferenciales (T-48, #94, pedido #159)
 
 - **Fuentes leídas** (argentina.gob.ar e Infoleg): Ley 26.494 arts. 1 a 4; Res. SSS 18/2009 y su anexo, con el ap. 4 sustituido por la Res. SSS 37/2009; Decreto 4257/68 (texto actualizado, art. 2 inc. a sustituido por el Decreto 2338/69); Ley 20.475 arts. 1 a 7; Ley 20.888 arts. 1 a 7; Ley 26.727 arts. 78 a 83; Ley 24.241 arts. 19, 156 y 157. El pedido cita el «Decreto 76/2010» como reglamentación de la Ley 26.494: con ese número no encontramos una norma previsional. La reglamentación previsional es la Res. SSS 18/2009, y ese es el texto que se usa.

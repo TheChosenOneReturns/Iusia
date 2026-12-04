@@ -16,7 +16,12 @@ from motor.actualizacion import (
     texto_sin_sac,
 )
 from motor.garantias import MOTIVO_VIA, ViaAcceso, garantias_del_alta, meses_aportes_efectivos
-from motor.regimenes_diferenciales import aplicar_regimen_diferencial, regimen_de
+from motor.regimenes_diferenciales import (
+    DiferencialAplicado,
+    aplicar_regimen_diferencial,
+    con_regimen_general,
+    regimen_de,
+)
 from motor.regimenes_especiales import aplicar_regimen_especial
 from motor.servicios import (
     FECHA_CORTE_PC,
@@ -260,6 +265,15 @@ def _componente(
     return valor, formula
 
 
+def _requisitos_diferenciales(
+    s: SolicitudHaberInicial, computo: Computo, regimen: str
+) -> tuple[list[Requisito], DiferencialAplicado]:
+    """Los del régimen diferencial o, si no se cumplen, los del régimen general (art. 19)."""
+    aplicado = aplicar_regimen_diferencial(s, regimen)
+    requisitos, aplicado = con_regimen_general(aplicado, _requisitos(s, computo))
+    return list(requisitos), aplicado
+
+
 def _requisitos_sin_moratoria(
     s: SolicitudHaberInicial, haber_general: Decimal, con_hijos: bool = True
 ) -> tuple[Requisito, ...]:
@@ -274,7 +288,7 @@ def _requisitos_sin_moratoria(
         return aplicar_regimen_especial(sin_moratoria, computo, haber_general).requisitos
     regimen = regimen_de(servicios)
     if regimen is not None:
-        return aplicar_regimen_diferencial(sin_moratoria, regimen).requisitos
+        return tuple(_requisitos_diferenciales(sin_moratoria, computo, regimen)[0])
     return tuple(_requisitos(sin_moratoria, computo))
 
 
@@ -328,11 +342,15 @@ def calcular_haber_inicial(
         raise ErrorDeSolicitud("La solicitud no tiene servicios.")
     if s.otras_prestaciones < 0:
         raise ErrorDeSolicitud("otras_prestaciones no puede ser negativo.")
+    if s.fecha_solicitud is not None and s.fecha_solicitud <= s.afiliado.fecha_nacimiento:
+        raise ErrorDeSolicitud("fecha_solicitud tiene que ser posterior a la fecha de nacimiento.")
 
     computo = computar(s.servicios)
     regimen_diferencial = regimen_de(s.servicios)
-    diferencial = (
-        aplicar_regimen_diferencial(s, regimen_diferencial) if regimen_diferencial else None
+    requisitos_diferenciales, diferencial = (
+        _requisitos_diferenciales(s, computo, regimen_diferencial)
+        if regimen_diferencial
+        else ([], None)
     )
     promedios = _promedios(s, computo, fuente or SinCoeficientesCargados())
     anios_pc, anios_pap, recortado = _aplicar_tope_de_anios(computo, promedios.por_tipo)
@@ -380,7 +398,7 @@ def calcular_haber_inicial(
     if s.regimen == "general":
         especial = None
         # Con servicios diferenciales cambian los requisitos; el haber sigue las reglas generales.
-        requisitos = list(diferencial.requisitos) if diferencial else _requisitos(s, computo)
+        requisitos = requisitos_diferenciales if diferencial else _requisitos(s, computo)
         sin_topes = haber_general
         pasos_haber = (
             Paso(

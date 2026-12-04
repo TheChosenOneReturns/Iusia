@@ -18,7 +18,25 @@ Regimen = Literal[
     "general", "docente", "docente_universitario", "investigador", "magistrado", "servicio_exterior"
 ]
 RegimenDiferencial = Literal["tareas_penosas", "construccion", "rural", "discapacidad", "ceguera"]
-MetodoDiferencial = Literal["prorrateo", "requisitos_propios"]
+MetodoDiferencial = Literal["prorrateo", "requisitos_propios", "prorrateo_subsidiario"]
+ModalidadDiferencial = Literal["dependencia", "autonomo", "cualquiera"]
+ActividadDiferencial = Literal[
+    "ley_26494",
+    "ley_26727",
+    "decreto_4257_art1_a",
+    "decreto_4257_art1_b",
+    "decreto_4257_art1_c",
+    "decreto_4257_art1_d",
+    "decreto_4257_art1_e",
+    "decreto_4257_art1_f",
+    "decreto_4257_art2_a",
+    "decreto_4257_art2_b",
+    "ley_20475_dependencia",
+    "ley_20475_autonomo",
+    "ley_20888",
+]
+"""Actividades del catálogo de regímenes diferenciales (motor/regimenes_diferenciales.py)."""
+RequisitosAplicados = Literal["regimen_diferencial", "regimen_general"]
 
 CENTAVO = Decimal("0.01")
 
@@ -63,7 +81,8 @@ class Servicio:
 @dataclass(frozen=True)
 class RequisitosDiferenciales:
     """Edad y años que exige el régimen diferencial, declarados por el usuario (esquema
-    RequisitosDiferencialesSolicitud): tareas penosas, discapacidad y ceguera."""
+    RequisitosDiferencialesSolicitud): tareas penosas, discapacidad y ceguera sin una actividad del
+    catálogo."""
 
     edad: int
     anios_servicios: int
@@ -115,6 +134,10 @@ class SolicitudHaberInicial:
     regimen: Regimen = "general"
     regimen_especial: DatosRegimenEspecial | None = None
     requisitos_diferenciales: RequisitosDiferenciales | None = None
+    actividad_diferencial: ActividadDiferencial | None = None
+    """Actividad del catálogo: fija la edad y los años del régimen diferencial (#94)."""
+    fecha_solicitud: date | None = None
+    """Solo la usa la ventana de la construcción (Res. SSS 18/2009: cese o solicitud)."""
     otras_prestaciones: Decimal = Decimal(0)
     """Concurrencia de haberes: solo entra en el H del bono (T-45)."""
 
@@ -192,11 +215,25 @@ class ResultadoRegimenDiferencial:
     meses_en_regimen: int
     edad_exigida: Decimal
     anios_equivalentes: Decimal | None = None
+    actividad: ActividadDiferencial | None = None
+    """Solo si llegó en la solicitud (`actividad_diferencial`)."""
+    requisitos_aplicados: RequisitosAplicados = "regimen_diferencial"
+    meses_ventana: int | None = None
+    """Meses calendario que se revisan: 180 (construcción) o 120 (Ley 20.475)."""
+    meses_en_ventana: int | None = None
+    fin_ventana: date | None = None
+    """Último día de la ventana: el cese o, en construcción, la solicitud si da más meses."""
+    anios_compensados: int | None = None
+    """Años de servicios que compensa el exceso de edad en el prorrateo rural (2 × 1)."""
 
     def a_contrato(self) -> dict:
-        datos = {
-            "regimen": self.regimen,
-            "metodo": self.metodo,
+        datos: dict = {"regimen": self.regimen}
+        if self.actividad is not None:
+            datos["actividad"] = self.actividad
+        datos["metodo"] = self.metodo
+        if self.requisitos_aplicados != "regimen_diferencial":
+            datos["requisitos_aplicados"] = self.requisitos_aplicados
+        datos |= {
             "edad_general": self.edad_general,
             "anios_generales": self.anios_generales,
             "edad_regimen": self.edad_regimen,
@@ -204,8 +241,15 @@ class ResultadoRegimenDiferencial:
             "meses_comunes": self.meses_comunes,
             "meses_en_regimen": self.meses_en_regimen,
         }
+        if self.meses_ventana is not None:
+            datos["meses_ventana"] = self.meses_ventana
+            datos["meses_en_ventana"] = self.meses_en_ventana
+            if self.fin_ventana is not None:
+                datos["fin_ventana"] = self.fin_ventana.isoformat()
         if self.anios_equivalentes is not None:
             datos["anios_equivalentes"] = f"{self.anios_equivalentes:.2f}"
+        if self.anios_compensados is not None:
+            datos["anios_compensados"] = self.anios_compensados
         datos["edad_exigida"] = f"{self.edad_exigida:.2f}"
         return datos
 
