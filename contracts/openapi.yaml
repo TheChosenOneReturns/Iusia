@@ -2257,13 +2257,14 @@ components:
           properties:
             pc:
               type: integer
-              description: Años con aportes anteriores al 01/07/1994 (Decreto 679/95 art. 30 y Res. SSS 3/2021 anexo III; julio de 1994 entero va a la PAP).
+              maximum: 35
+              description: Años con aportes anteriores al 01/07/1994 (Decreto 679/95 art. 30 y Res. SSS 3/2021 anexo III; julio de 1994 entero va a la PAP) que usa la PC. Llega hasta 35; si hay más, se descartan primero los de menor promedio (Ley 24.241 art. 24 · Decreto 679/95 art. 24 ap. 5 d).
             pap:
               type: integer
-              description: Años con aportes desde el 01/07/1994.
+              description: Años con aportes desde el 01/07/1994, todos. La PAP no tiene tope de años (Decreto 679/95, considerandos y reglamentación del art. 30).
             total:
               type: integer
-              maximum: 35
+              description: pc + pap. Puede pasar de 35, porque solo la PC tiene tope. No es el cómputo del art. 19, que está en `requisitos`.
         promedio_actualizado:
           $ref: '#/components/schemas/Monto'
         haber_minimo:

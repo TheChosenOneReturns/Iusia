@@ -23,6 +23,7 @@ from tests.contrato import ejemplo, errores_contra
 PC_10 = Servicio(date(1984, 7, 15), date(1994, 7, 14), "dependencia")
 PAP_25 = Servicio(date(2001, 11, 1), date(2026, 10, 31), "dependencia")
 PAP_20 = Servicio(date(2006, 11, 1), date(2026, 10, 31), "dependencia")
+PAP_30 = Servicio(date(1996, 11, 1), date(2026, 10, 31), "dependencia")
 
 
 @pytest.fixture(scope="module")
@@ -120,15 +121,84 @@ def test_la_pc_no_supera_0_208_haberes_minimos_por_anio(noviembre):
     assert "Res. SSS 3/2021 ap. 8" in paso_pc.norma
 
 
-def test_mas_de_35_anios_se_recortan(noviembre):
+def test_la_pap_no_tiene_tope_de_anios(noviembre):
+    """#179: el tope de 35 años es de la PC; la PAP computa todos sus años (Decreto 679/95)."""
     servicios = (
         Servicio(date(1979, 7, 15), date(1994, 7, 14), "dependencia"),  # 15 años PC
         Servicio(date(1994, 7, 15), date(2026, 7, 14), "dependencia"),  # 32 años PAP
     )
     r = calcular_haber_inicial(caso(servicios=servicios), noviembre)
 
-    assert (r.anios_pc, r.anios_pap) == (3, 32)
+    assert (r.anios_pc, r.anios_pap) == (15, 32)
+    assert AVISO_TOPE_ANIOS not in r.advertencias
+
+
+def test_10_anios_de_pc_y_30_de_pap_suman_40_antes_del_tope_del_haber(noviembre):
+    """#179: antes se recortaban 5 años; ahora la PC usa sus 10 y la PAP sus 30."""
+    r = calcular_haber_inicial(caso(servicios=(PC_10, PAP_30)), noviembre)
+
+    assert (r.anios_pc, r.anios_pap) == (10, 30)
+    assert r.pc == Decimal("300000.00")  # 0,015 × 10 × 2.000.000
+    assert r.pap == Decimal("900000.00")  # 0,015 × 30 × 2.000.000
+    assert r.haber_sin_topes == noviembre.pbu + Decimal("1200000.00")
+    assert r.haber_sin_topes < noviembre.haber_maximo
+    assert r.tope_aplicado == "ninguno"
+    assert AVISO_TOPE_ANIOS not in r.advertencias
+    assert r.a_contrato()["anios_computados"] == {"pc": 10, "pap": 30, "total": 40}
+    assert errores_contra("HaberInicialResultado", r.a_contrato()) == []
+    paso = next(p for p in r.trazabilidad if p.paso == "Años computados")
+    assert paso.valor == "40"
+    assert paso.formula == (
+        "10 años antes del 01/07/1994 (PC, hasta 35) + 30 años desde esa fecha (PAP, sin tope)"
+    )
+
+
+def test_mas_de_35_anios_de_pc_se_recortan_a_los_35_y_la_pap_queda_entera(noviembre):
+    servicios = (
+        Servicio(date(1956, 7, 1), date(1994, 6, 30), "dependencia"),  # 38 años PC
+        Servicio(date(1994, 7, 1), date(2001, 6, 30), "dependencia"),  # 7 años PAP
+    )
+    s = caso(afiliado=Afiliado("varon", date(1938, 5, 20)), servicios=servicios)
+    r = calcular_haber_inicial(s, noviembre)
+
+    assert (r.anios_pc, r.anios_pap) == (35, 7)
+    assert r.pc == Decimal("1050000.00")  # 0,015 × 35 × 2.000.000
+    assert r.pap == Decimal("210000.00")  # 0,015 × 7 × 2.000.000
     assert AVISO_TOPE_ANIOS in r.advertencias
+    assert r.requisitos[1].detalle == "45 años; se exigen 30."  # el art. 19 cuenta los 45
+    paso = next(p for p in r.trazabilidad if p.paso == "Años computados")
+    assert paso.valor == "42"
+    assert paso.formula == (
+        "35 de los 38 años antes del 01/07/1994 (PC, los más favorables) "
+        "+ 7 años desde esa fecha (PAP, sin tope)"
+    )
+    assert paso.norma.endswith("Decreto 679/95 art. 24 ap. 5 d)")
+    paso_pc = next(p for p in r.trazabilidad if p.paso.startswith("Prestación Compensatoria"))
+    assert paso_pc.formula == "0,015 × 35 años × $ 2.000.000,00"
+
+
+def test_con_servicios_mixtos_la_pc_descarta_primero_los_de_menor_promedio(noviembre):
+    s = caso(
+        afiliado=Afiliado("varon", date(1938, 5, 20)),
+        fecha_cese=date(2004, 6, 30),
+        servicios=(
+            Servicio(date(1956, 7, 1), date(1974, 6, 30), "autonomo"),  # 18 años PC
+            Servicio(date(1974, 7, 1), date(1994, 6, 30), "dependencia"),  # 20 años PC
+            Servicio(date(1994, 7, 1), date(2004, 6, 30), "dependencia"),  # 10 años PAP
+        ),
+        remuneraciones=(
+            *mensuales("1956-07", 216, "400000.00", "autonomo"),
+            *mensuales("1994-07", 120, "1000000.00"),
+        ),
+        promedio_actualizado=None,
+    )
+    r = calcular_haber_inicial(s, noviembre, FuenteFija(coeficiente="1", tope="5000000.00"))
+
+    assert (r.anios_pc, r.anios_pap) == (35, 10)
+    paso_pc = next(p for p in r.trazabilidad if p.paso.startswith("Prestación Compensatoria"))
+    assert paso_pc.formula == "0,015 × (15 años × $ 400.000,00 + 20 años × $ 1.000.000,00)"
+    assert r.pc == Decimal("390000.00")
+    assert r.pap == Decimal("150000.00")  # 0,015 × 10 × 1.000.000
 
 
 # --- Requisitos -------------------------------------------------------------------------------
@@ -208,7 +278,7 @@ def test_anios_computados_citan_el_corte_del_01_07_1994(noviembre):
     )
 
     assert paso.formula == (
-        "10 años antes del 01/07/1994 (PC) + 25 años desde esa fecha (PAP), tope 35"
+        "10 años antes del 01/07/1994 (PC, hasta 35) + 25 años desde esa fecha (PAP, sin tope)"
     )
     assert "Decreto 679/95 art. 30" in paso.norma and "Res. SSS 3/2021 anexo III" in paso.norma
     assert paso.fuente_url.startswith("https://www.boletinoficial.gob.ar/")

@@ -26,6 +26,26 @@ Reglas:
 
 ## Claude
 
+### 2026-12-04 · claude/t57-tope-anios-pc · tope de 35 años solo en la PC (T-57, pedido #179)
+
+- **Contexto:** sale de T-42 (#161, ya en `main`), porque las dos cambian el paso «Años computados» de los mismos ejemplos. Los ejemplos de T-48 y T-50 (#168, #170) también traen «tope 35»: el que entre segundo regenera ese paso.
+- **Decisión:** el tope de 35 años se aplica solo a la PC; la PAP computa todos sus años. Antes `_aplicar_tope_de_anios` recortaba PC + PAP y, entre promedios iguales, descartaba primero años de la PC.
+  - Ley 24.241 art. 24: la PC llega "hasta un máximo de 35 años"; si el período computado es mayor, se toman los 35 más favorables.
+  - Decreto 679/95, reglamentación del art. 24, ap. 5 d): la suma no excede 420 meses, y los que sobran se toman "de los meses menos favorables". Con servicios mixtos se descartan primero los años del tipo de menor promedio.
+  - Decreto 679/95, reglamentación del art. 30: la PAP toma "el total de meses con aportes computados a partir del mes de julio de 1994". Los considerandos lo aclaran "sin limitación en cuanto al tiempo a tomar en cuenta". El art. 30 de la ley no fija límite; solo remite a la "forma y metodología" de la PC.
+- **Decisión:** el paso «Años computados» separa el tope de cada componente:
+  - sin recorte: «10 años antes del 01/07/1994 (PC, hasta 35) + 25 años desde esa fecha (PAP, sin tope)»;
+  - con recorte: «35 de los 38 años antes del 01/07/1994 (PC, los más favorables) + 7 años desde esa fecha (PAP, sin tope)», y la norma suma «Decreto 679/95 art. 24 ap. 5 d)».
+  - El aviso `AVISO_TOPE_ANIOS` dice que el recorte es de la PC y que la PAP no tiene tope.
+  - Hay tres conceptos distintos: los años del art. 19 (requisito «Servicios con aportes», que cuenta todos), los años de cada componente (`anios_computados`) y el tope del haber (PC ≤ 0,208 haberes mínimos por año, y haber máximo). Siguen en pasos separados.
+- **Casos (tests):**
+  - 10 + 30: PC $ 300.000, PAP $ 900.000, total 40 años, sin tope del haber. Antes quedaba en 5 + 30.
+  - 38 años de PC + 7 de PAP: 35 + 7, con aviso; el art. 19 cuenta 45.
+  - PC mixta (18 autónomo a $ 400.000 + 20 dependencia a $ 1.000.000): descarta 3 años de autónomo.
+  - API: 10 + 30 responde 200 y cumple el esquema.
+  - El dorado 10 + 25 no cambia de importes.
+- **Contratos:** `anios_computados.total` pierde `maximum: 35`, que pasa a `anios_computados.pc`. Cambian las descripciones de `pc`, `pap` y `total`, y la fórmula del paso «Años computados» en los 6 ejemplos que lo traen. Ningún importe dorado cambia.
+- **Pendiente para la otra parte:** revisar el contrato; regenerar `schema.d.ts`; actualizar la fórmula en `frontend/src/lib/casos/haberEjemplo.json` y cualquier texto que diga "tope 35" sobre el total (#172 lo contempla).
 ### 2026-12-03 · claude/t43-topes-invalidez-pension · topes en el retiro por invalidez y la pensión (T-43, #83, pedido #159)
 
 - **Decisión:** el haber mínimo (Ley 24.241 art. 125) y el máximo (Ley 24.463 art. 9 inc. 3) del alta se aplican también al retiro y a la pensión. `motor/topes.py` (`aplicar_topes`) arma el ajuste y su paso de trazabilidad; el haber inicial lo usa sin cambiar su texto.
