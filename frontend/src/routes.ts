@@ -38,9 +38,20 @@ export const CuentaPage = lazy(() => loaders['/cuenta']().then((m) => ({ default
 export const EntregaPage = lazy(() => loaders['/entrega']().then((m) => ({ default: m.EntregaPage })))
 export const LiquidacionPage = lazy(() => loaders['/liquidacion']().then((m) => ({ default: m.LiquidacionPage })))
 
+const routeAliases: Record<string, keyof typeof loaders> = {
+  '/crear-cuenta': '/ingresar',
+  '/recuperar': '/ingresar',
+  '/verificar': '/ingresar',
+  '/invitacion': '/ingresar',
+}
+
 /** Carga el chunk de una ruta antes de navegar, para que la transición no muestre la espera. */
 export function preloadRoute(path: string) {
-  const loader = loaders[path as keyof typeof loaders]
+  const clean = path.split(/[?#]/)[0]
+  const key = clean.startsWith('/casos/')
+    ? '/casos'
+    : (routeAliases[clean] ?? (clean as keyof typeof loaders))
+  const loader = loaders[key as keyof typeof loaders]
   return loader ? loader().then(() => undefined, () => undefined) : Promise.resolve()
 }
 
