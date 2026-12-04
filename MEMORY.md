@@ -28,7 +28,7 @@ Reglas:
 
 ### 2026-12-04 · claude/t57-tope-anios-pc · tope de 35 años solo en la PC (T-57, pedido #179)
 
-- **Contexto:** apilada sobre T-42 (#161), porque las dos cambian el paso «Años computados» de los mismos ejemplos. Se rebasa cuando #161 entre en `main`.
+- **Contexto:** sale de T-42 (#161, ya en `main`), porque las dos cambian el paso «Años computados» de los mismos ejemplos. Los ejemplos de T-48 y T-50 (#168, #170) también traen «tope 35»: el que entre segundo regenera ese paso.
 - **Decisión:** el tope de 35 años se aplica solo a la PC; la PAP computa todos sus años. Antes `_aplicar_tope_de_anios` recortaba PC + PAP y, entre promedios iguales, descartaba primero años de la PC.
   - Ley 24.241 art. 24: la PC llega "hasta un máximo de 35 años"; si el período computado es mayor, se toman los 35 más favorables.
   - Decreto 679/95, reglamentación del art. 24, ap. 5 d): la suma no excede 420 meses, y los que sobran se toman "de los meses menos favorables". Con servicios mixtos se descartan primero los años del tipo de menor promedio.
