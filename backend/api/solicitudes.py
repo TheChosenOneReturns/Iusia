@@ -24,7 +24,14 @@ from motor.movilidad import Tramo
 from motor.pension import Beneficiario, Causante, SolicitudPension
 from motor.regimenes_diferenciales import CATALOGO
 from motor.retiro_invalidez import SolicitudRetiroInvalidez
-from motor.tipos import ActividadDiferencial, DatosRegimenEspecial, RequisitosDiferenciales
+from motor.tipos import (
+    ActividadDiferencial,
+    CargoEspecial,
+    DatosRegimenEspecial,
+    RequisitosDiferenciales,
+    Simultaneidad,
+    TituloEjecucion,
+)
 
 Monto = Annotated[str, Field(pattern=r"^-?\d+\.\d{2}$")]
 MontoNoNegativo = Annotated[str, Field(pattern=r"^\d+\.\d{2}$")]
@@ -125,12 +132,47 @@ REGIMENES_CON_CARGO = {"docente", "docente_universitario", "investigador"}
 REGIMENES_DOCENTES = {"docente", "docente_universitario"}
 
 
+class CargoEntrada(_Estricto):
+    cargo: str = Field(min_length=1)
+    desde: date
+    hasta: date
+    remuneracion: Monto
+
+    def a_motor(self) -> CargoEspecial:
+        return CargoEspecial(self.cargo, self.desde, self.hasta, Decimal(self.remuneracion))
+
+
+class PeriodoEntrada(_Estricto):
+    desde: date
+    hasta: date
+
+
+class SimultaneidadEntrada(_Estricto):
+    mejor_cargo: CargoEntrada
+    horas_semanales: int = Field(ge=1)
+    periodos: list[PeriodoEntrada] = Field(min_length=1)
+
+
+class TituloEjecucionEntrada(_Estricto):
+    tribunal: str = Field(min_length=1)
+    autos: str = Field(min_length=1)
+    fecha_sentencia: date
+    fecha_firmeza: date
+    alcance: list[Literal["sin_deduccion", "sin_tope_maximo"]] = Field(min_length=1)
+    fuente: str = Field(min_length=1)
+
+
 class RegimenEspecialEntrada(_Estricto):
     remuneracion_cargo: Monto | None = None
     promedio_remuneraciones: Monto | None = None
+    cargos: list[CargoEntrada] | None = Field(default=None, min_length=1)
     anios_servicios_regimen: int | None = Field(default=None, ge=0)
+    anios_continuos_regimen: int | None = Field(default=None, ge=0)
     anios_frente_a_alumnos: int | None = Field(default=None, ge=0)
     ultimo_cese_en_regimen: bool | None = None
+    ultimos_cinco_anios_en_el_pais: bool | None = None
+    simultaneidad: SimultaneidadEntrada | None = None
+    titulo_ejecucion: TituloEjecucionEntrada | None = None
 
 
 class HaberInicialEntrada(_Estricto):
@@ -221,14 +263,24 @@ class HaberInicialEntrada(_Estricto):
             raise ErrorDeSolicitud(f"El régimen {self.regimen} exige regimen_especial.")
         if self.prestacion != "jubilacion_ordinaria":
             raise ErrorDeSolicitud("Un régimen especial exige prestacion jubilacion_ordinaria.")
+        cargos, simultaneidad = especial.cargos is not None, especial.simultaneidad is not None
         if self.regimen in REGIMENES_CON_CARGO:
-            if especial.remuneracion_cargo is None or especial.promedio_remuneraciones is not None:
+            if especial.promedio_remuneraciones is not None:
                 raise ErrorDeSolicitud(
-                    f"El régimen {self.regimen} usa remuneracion_cargo, no promedio_remuneraciones."
+                    f"El régimen {self.regimen} usa remuneracion_cargo o cargos, no "
+                    "promedio_remuneraciones."
                 )
-        elif especial.promedio_remuneraciones is None or especial.remuneracion_cargo is not None:
+            if (especial.remuneracion_cargo is not None) + cargos + simultaneidad != 1:
+                raise ErrorDeSolicitud(
+                    f"El régimen {self.regimen} lleva una sola base: remuneracion_cargo, cargos o "
+                    "simultaneidad (docente universitario)."
+                )
+        elif (especial.promedio_remuneraciones is not None) + cargos != 1 or (
+            cargos and especial.remuneracion_cargo is not None
+        ):
             raise ErrorDeSolicitud(
-                f"El régimen {self.regimen} usa promedio_remuneraciones, no remuneracion_cargo."
+                f"El régimen {self.regimen} lleva promedio_remuneraciones (con remuneracion_cargo "
+                "opcional, la del cargo al cese) o cargos."
             )
         if self.regimen in REGIMENES_DOCENTES and (
             especial.anios_servicios_regimen is None or especial.anios_frente_a_alumnos is None
@@ -280,12 +332,41 @@ class HaberInicialEntrada(_Estricto):
         especial = self.regimen_especial
         if self.regimen == "general" or especial is None:
             return None
-        base = especial.remuneracion_cargo or especial.promedio_remuneraciones
+        con_promedio = self.regimen not in REGIMENES_CON_CARGO
+        base = especial.promedio_remuneraciones if con_promedio else especial.remuneracion_cargo
+        cese = especial.remuneracion_cargo if con_promedio else None
+        simultaneidad = especial.simultaneidad
+        titulo = especial.titulo_ejecucion
         return DatosRegimenEspecial(
-            base=Decimal(base),
+            base=Decimal(base) if base is not None else None,
             anios_servicios_regimen=especial.anios_servicios_regimen,
             anios_frente_a_alumnos=especial.anios_frente_a_alumnos,
             ultimo_cese_en_regimen=especial.ultimo_cese_en_regimen,
+            remuneracion_cargo_cese=Decimal(cese) if cese is not None else None,
+            cargos=tuple(c.a_motor() for c in especial.cargos or ()),
+            anios_continuos_regimen=especial.anios_continuos_regimen,
+            ultimos_cinco_anios_en_el_pais=especial.ultimos_cinco_anios_en_el_pais,
+            simultaneidad=(
+                Simultaneidad(
+                    mejor_cargo=simultaneidad.mejor_cargo.a_motor(),
+                    horas_semanales=simultaneidad.horas_semanales,
+                    periodos=tuple((p.desde, p.hasta) for p in simultaneidad.periodos),
+                )
+                if simultaneidad is not None
+                else None
+            ),
+            titulo=(
+                TituloEjecucion(
+                    tribunal=titulo.tribunal,
+                    autos=titulo.autos,
+                    fecha_sentencia=titulo.fecha_sentencia,
+                    fecha_firmeza=titulo.fecha_firmeza,
+                    alcance=tuple(titulo.alcance),
+                    fuente=titulo.fuente,
+                )
+                if titulo is not None
+                else None
+            ),
         )
 
 

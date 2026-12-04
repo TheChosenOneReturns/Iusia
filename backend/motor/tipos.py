@@ -37,6 +37,10 @@ ActividadDiferencial = Literal[
 ]
 """Actividades del catálogo de regímenes diferenciales (motor/regimenes_diferenciales.py)."""
 RequisitosAplicados = Literal["regimen_diferencial", "regimen_general"]
+AlcanceTitulo = Literal["sin_deduccion", "sin_tope_maximo"]
+"""Efectos de un título de ejecución sobre el haber de un régimen especial (#88)."""
+EscalaDeduccion = Literal["res_sss_6_2009", "ley_25239"]
+MetodoEspecial = Literal["suplemento", "simultaneidad"]
 
 CENTAVO = Decimal("0.01")
 
@@ -108,17 +112,57 @@ class Remuneracion:
 
 
 @dataclass(frozen=True)
+class CargoEspecial:
+    """Un cargo del régimen especial en un período (esquema CargoRegimenEspecial)."""
+
+    cargo: str
+    desde: date
+    hasta: date
+    remuneracion: Decimal
+    """Remuneración del cargo sujeta a aportes, al valor vigente al cese."""
+
+
+@dataclass(frozen=True)
+class Simultaneidad:
+    """Docente universitario con servicios simultáneos (esquema SimultaneidadUniversitaria)."""
+
+    mejor_cargo: CargoEspecial
+    horas_semanales: int
+    periodos: tuple[tuple[date, date], ...]
+
+
+@dataclass(frozen=True)
+class TituloEjecucion:
+    """Sentencia firme que gobierna el haber (esquema TituloEjecucionEspecial)."""
+
+    tribunal: str
+    autos: str
+    fecha_sentencia: date
+    fecha_firmeza: date
+    alcance: tuple[AlcanceTitulo, ...]
+    fuente: str
+
+
+@dataclass(frozen=True)
 class DatosRegimenEspecial:
     """Datos propios de un régimen especial (esquema RegimenEspecialSolicitud).
 
-    `base` es la remuneración del cargo al cese (docentes e investigador) o el promedio de las
-    últimas 120 remuneraciones, ya actualizado (magistrado y servicio exterior).
+    La base llega como `base` (la remuneración del cargo al cese en docentes e investigador, o el
+    promedio de las últimas 120 remuneraciones, ya actualizado, en magistrado y servicio exterior),
+    como `cargos` o, en el docente universitario con servicios simultáneos, en `simultaneidad`.
     """
 
-    base: Decimal
+    base: Decimal | None = None
     anios_servicios_regimen: int | None = None
     anios_frente_a_alumnos: int | None = None
     ultimo_cese_en_regimen: bool | None = None
+    remuneracion_cargo_cese: Decimal | None = None
+    """Magistrado y servicio exterior con `base`: la remuneración del cargo al cese (límite)."""
+    cargos: tuple[CargoEspecial, ...] = ()
+    anios_continuos_regimen: int | None = None
+    ultimos_cinco_anios_en_el_pais: bool | None = None
+    simultaneidad: Simultaneidad | None = None
+    titulo: TituloEjecucion | None = None
 
 
 @dataclass(frozen=True)
@@ -189,15 +233,56 @@ class ResultadoRegimenEspecial:
     haber_regimen: Decimal
     haber_general: Decimal
     suplemento: Decimal
+    haber_general_otorgado: Decimal | None = None
+    """H_gen acotado por el mínimo y el máximo; solo sale si difiere de `haber_general`."""
+    limite: Decimal | None = None
+    deduccion: Decimal | None = None
+    escala_deduccion: EscalaDeduccion | None = None
+    metodo: MetodoEspecial = "suplemento"
+    simultaneidad: "ResultadoSimultaneidad | None" = None
+    titulo_ejecucion: tuple[AlcanceTitulo, ...] = ()
 
     def a_contrato(self) -> dict:
-        return {
+        datos = {
             "regimen": self.regimen,
             "porcentaje": format(self.porcentaje, "f"),
             "base": texto_monto(self.base),
             "haber_regimen": texto_monto(self.haber_regimen),
             "haber_general": texto_monto(self.haber_general),
             "suplemento": texto_monto(self.suplemento),
+        }
+        if self.metodo != "suplemento":
+            datos["metodo"] = self.metodo
+        otorgado = self.haber_general_otorgado
+        if otorgado is not None and otorgado != self.haber_general:
+            datos["haber_general_otorgado"] = texto_monto(otorgado)
+        if self.limite is not None:
+            datos["limite"] = texto_monto(self.limite)
+        if self.deduccion is not None:
+            datos["deduccion"] = texto_monto(self.deduccion)
+            datos["escala_deduccion"] = self.escala_deduccion
+        if self.simultaneidad is not None:
+            datos["simultaneidad"] = self.simultaneidad.a_contrato()
+        if self.titulo_ejecucion:
+            datos["titulo_ejecucion"] = list(self.titulo_ejecucion)
+        return datos
+
+
+@dataclass(frozen=True)
+class ResultadoSimultaneidad:
+    """Adicional por servicios universitarios simultáneos (esquema SimultaneidadResultado)."""
+
+    anios: int
+    porcentaje: Decimal
+    remuneracion_mejor_cargo: Decimal
+    adicional: Decimal
+
+    def a_contrato(self) -> dict:
+        return {
+            "anios": self.anios,
+            "porcentaje": format(self.porcentaje, "f"),
+            "remuneracion_mejor_cargo": texto_monto(self.remuneracion_mejor_cargo),
+            "adicional": texto_monto(self.adicional),
         }
 
 

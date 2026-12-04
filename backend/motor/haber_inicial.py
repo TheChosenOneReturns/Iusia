@@ -22,7 +22,7 @@ from motor.regimenes_diferenciales import (
     con_regimen_general,
     regimen_de,
 )
-from motor.regimenes_especiales import aplicar_regimen_especial
+from motor.regimenes_especiales import aplicar_regimen_especial, requisitos_regimen_especial
 from motor.servicios import (
     FECHA_CORTE_PC,
     FUENTE_CORTE_PC,
@@ -281,7 +281,7 @@ def _requisitos_sin_moratoria(
         sin_moratoria = replace(sin_moratoria, afiliado=replace(s.afiliado, hijos=Hijos()))
     computo = computar(servicios)
     if s.regimen != "general":
-        return aplicar_regimen_especial(sin_moratoria, computo, haber_general).requisitos
+        return tuple(requisitos_regimen_especial(sin_moratoria, computo)[0])
     regimen = regimen_de(servicios)
     if regimen is not None:
         return tuple(_requisitos_diferenciales(sin_moratoria, computo, regimen)[0])
@@ -402,10 +402,11 @@ def calcular_haber_inicial(
             ),
         )
     else:
-        # Regímenes especiales: H = H_gen + S; los topes se aplican sobre H (informe técnico).
-        especial = aplicar_regimen_especial(s, computo, haber_general)
+        # Regímenes especiales (#88): suplemento sobre el haber general otorgado y, según el
+        # régimen, deducción del art. 9 ap. 2 de la Ley 24.463 o límite del cargo.
+        especial = aplicar_regimen_especial(s, computo, haber_general, montos)
         requisitos = list(especial.requisitos)
-        sin_topes = haber_general + especial.resultado.suplemento
+        sin_topes = especial.haber_sin_topes
         pasos_haber = (
             Paso(
                 "Haber del régimen general",
@@ -415,16 +416,12 @@ def calcular_haber_inicial(
                 "Ley 24.241 art. 17",
             ),
             *especial.pasos,
-            Paso(
-                "Haber sin topes",
-                str(sin_topes),
-                "pesos",
-                "Haber del régimen general + suplemento",
-                especial.norma_suplemento,
-            ),
         )
-    topes = aplicar_topes(sin_topes, montos, "Haber inicial")
-    haber, tope = topes.haber, topes.tope
+    if especial is None:
+        topes = aplicar_topes(sin_topes, montos, "Haber inicial")
+        haber, tope, paso_final = topes.haber, topes.tope, (topes.paso,)
+    else:
+        haber, tope, paso_final = especial.haber, especial.tope, ()
 
     corte = formato.fecha(FECHA_CORTE_PC)
     formula_anios = (
@@ -453,7 +450,7 @@ def calcular_haber_inicial(
             "Ley 24.241 art. 30",
         ),
         *pasos_haber,
-        topes.paso,
+        *paso_final,
     )
 
     advertencias = list(promedios.advertencias)
