@@ -2512,7 +2512,12 @@ components:
           docentes, o 25 con al menos 10 frente a alumnos.
         - `docente_universitario` (Res. SSS 33/2009 anexo art. 1 inc. a): edad 65 (varón) o 60 (mujer); 25
           años docentes universitarios; 10 frente a alumnos; último cese en la universidad. Con
-          `simultaneidad`, además, dedicación de hasta 20 horas semanales y mejor cargo con 60 meses continuos.
+          `simultaneidad`, el adicional va con la jubilación ordinaria del régimen general (anexo art. 1 inc. b,
+          párrafo segundo): primero los requisitos del art. 19 de la Ley 24.241 ("Edad" y "Servicios con
+          aportes", con la compensación por exceso de edad y los años por hijos), después los 25 años docentes
+          universitarios con 10 frente a alumnos (Ley 26.508 art. 1 inc. a ap. 1), la dedicación de hasta 20 horas
+          semanales y el mejor cargo con 60 meses continuos. No se evalúan la edad del régimen ni el último cese
+          en la universidad.
         - `investigador` (Ley 22.929 arts. 3 y 4, Res. SSS 41/2005 art. 2): edad 65 (varón) o 60 (mujer); 30
           años de servicios con aportes; 15 años continuos o 20 discontinuos en investigación; los 5 años
           previos al cese en el país; cese en la investigación.
@@ -2524,7 +2529,8 @@ components:
           aportes; 15 años continuos o 20 discontinuos como funcionario del Servicio Exterior. Con `cargos`,
           además, designación anterior al 07/04/2020 (Ley 27.546 art. 13); sin ellos se supone y se avisa.
         Si falta un dato de `regimen_especial` para un requisito, ese requisito viene con `cumple: false` y el
-        dato que falta en el `detalle`. Los requisitos del art. 19 de la Ley 24.241 no se evalúan.
+        dato que falta en el `detalle`. Salvo con `simultaneidad`, los requisitos del art. 19 de la Ley 24.241 no
+        se evalúan.
 
     RegimenEspecialSolicitud:
       type: object
@@ -2537,7 +2543,7 @@ components:
         - `magistrado`, `servicio_exterior`: `promedio_remuneraciones` (con `remuneracion_cargo` opcional, la del
           cargo al cese, para el límite) o `cargos`.
         `anios_servicios_regimen` y `anios_frente_a_alumnos` son obligatorios en los dos regímenes docentes, y
-        `ultimo_cese_en_regimen`, en el universitario.
+        `ultimo_cese_en_regimen`, en el universitario sin `simultaneidad`.
       properties:
         remuneracion_cargo:
           $ref: '#/components/schemas/Monto'
@@ -2562,10 +2568,11 @@ components:
             de la regla del régimen, y cada cargo usado queda en la trazabilidad:
             - `docente`: suma de los cargos y horas asignados al cese, es decir, de las filas cuyo `hasta` cae en el
               mes de `fecha_cese` (Res. SSS 33/2005 art. 7).
-            - `docente_universitario`: suma de los cargos al cese si cada uno suma 60 meses, continuos o
-              discontinuos, entre todas sus filas. Si no, promedio de los últimos 60 meses con cargo, cada mes con la
-              suma de sus cargos (Res. SSS 33/2009 anexo art. 1 inc. b). Dividir por los meses con cargo, y no por 60
-              fijos, es un criterio.
+            - `docente_universitario`: suma de los cargos al cese que suman 60 meses, continuos o discontinuos, entre
+              todas sus filas. Un cargo al cese con menos meses no entra en la base, aunque otro sí llegue (Circular GP
+              11/11 de ANSES, leída en una copia pública), y la respuesta lo advierte. Si ninguno llega, promedio de
+              los últimos 60 meses con cargo, cada mes con la suma de sus cargos (Res. SSS 33/2009 anexo art. 1 inc.
+              b). Dividir por los meses con cargo, y no por 60 fijos, es un criterio.
             - `investigador`: un solo cargo al cese. Si lo ejerció 24 meses consecutivos hasta el cese, su
               remuneración; si no, la del cargo anterior más reciente con 24 meses consecutivos (Ley 22.929 art. 5).
               Sin ninguno, 422.
@@ -2600,7 +2607,8 @@ components:
         ultimo_cese_en_regimen:
           type: boolean
           description: |
-            true si el último cese fue en el régimen: en la universidad (docente universitario, obligatorio), en la
+            true si el último cese fue en el régimen: en la universidad (docente universitario, obligatorio sin
+            `simultaneidad`, que no lo evalúa), en la
             investigación (investigador, Res. SSS 41/2005 art. 2) o en los cargos del Anexo I (magistrado, Res. SSS
             10/2020 anexo I pt. 2). En docente y servicio exterior, 422.
         ultimos_cinco_anios_en_el_pais:
@@ -2643,10 +2651,16 @@ components:
         Docente universitario con dedicación de hasta 20 horas semanales y servicios simultáneos (Res. SSS 33/2009
         anexo art. 1 inc. b, párrafo segundo). En lugar del suplemento hasta el 82 % del cargo, el haber general
         otorgado suma un adicional por cada año de servicios simultáneos: mín(años × 2,7333 %; 82 %) × remuneración
-        del mejor cargo. Criterio: "2,7333 del 82 %" se lee como 2,7333 puntos de ese 82 % por año (82 / 30), así
-        que el tope llega a los 30 años (81,9990 %). Los años son los completos de los `periodos` unidos, que son la
-        evidencia del cómputo. La prestación compensatoria y la adicional por permanencia no incluyen la
-        remuneración del cargo simultáneo: `remuneraciones` o `promedio_actualizado` llegan sin ella.
+        del mejor cargo. Criterio: la Res. SSS 33/2009 dice "2,7333 del 82 %" y se lee como 2,7333 puntos de ese
+        82 % por año (82 / 30), así que el tope llega a los 30 años (81,9990 %). La Ley 26.508 art. 1 inc. b y la
+        Circular GP 11/11 escriben "2,7333 % del 82 %": con esa lectura literal, cada año suma 2,7333 % × 82 % =
+        2,241306 % del cargo. Mientras el criterio no se valide (issue #88), `advertencias` trae el porcentaje y
+        el adicional de la lectura literal; con $ 1.000.000 y 10 años, $ 273.330,00 contra $ 224.130,60. Los años
+        son los completos de los `periodos` unidos, que son la evidencia del cómputo. La prestación compensatoria
+        y la adicional por permanencia no incluyen la remuneración del cargo simultáneo: `remuneraciones` o
+        `promedio_actualizado` llegan sin ella. Requisitos: los del régimen general y los propios (ver `Regimen`).
+        Si los servicios simultáneos son de otro régimen especial no hay adicional (Ley 26.508 art. 1 inc. b): la
+        API no lo verifica y lo advierte.
       properties:
         mejor_cargo:
           $ref: '#/components/schemas/CargoRegimenEspecial'

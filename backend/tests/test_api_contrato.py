@@ -601,6 +601,20 @@ def test_ejemplo_universitaria_simultanea_suma_el_adicional():
     assert especial["haber_general"] == f"{componentes}"
     assert resultado["haber_inicial"] == f"{componentes + adicional}" == "1507275.92"
     assert especial["deduccion"] == "0.00"
+    # Revisión de antigravity en #170: el adicional va con la jubilación ordinaria del régimen
+    # general, y la respuesta advierte el importe de la lectura literal (2,7333 % del 82 %).
+    assert [r["requisito"] for r in resultado["requisitos"]] == [
+        "Edad",
+        "Servicios con aportes",
+        "Servicios docentes universitarios",
+        "Servicios frente a alumnos",
+        "Dedicación simultánea de hasta 20 horas",
+        "Mejor cargo con 60 meses continuos",
+    ]
+    literal = Decimal("2.7333") * Decimal("0.82") * anios
+    remuneracion = Decimal(entrada["mejor_cargo"]["remuneracion"])
+    assert _redondear(literal / 100 * remuneracion) == Decimal("423606.83")
+    assert any("adicional de $ 423.606,83" in a for a in resultado["advertencias"])
 
 
 # --- Regímenes diferenciales ------------------------------------------------------------------

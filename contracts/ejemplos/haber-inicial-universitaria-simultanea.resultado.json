@@ -62,6 +62,11 @@
         "detalle": "62 años al cese; se exigen 60 (mujer)."
       },
       {
+        "requisito": "Servicios con aportes",
+        "cumple": true,
+        "detalle": "36 años; se exigen 30."
+      },
+      {
         "requisito": "Servicios docentes universitarios",
         "cumple": true,
         "detalle": "27 años; se exigen 25."
@@ -70,11 +75,6 @@
         "requisito": "Servicios frente a alumnos",
         "cumple": true,
         "detalle": "27 años; se exigen 10."
-      },
-      {
-        "requisito": "Último cese en la universidad",
-        "cumple": true,
-        "detalle": "El último cese fue en la universidad."
       },
       {
         "requisito": "Dedicación simultánea de hasta 20 horas",
@@ -191,7 +191,8 @@
     "advertencias": [
       "Modo simulación: el promedio de remuneraciones fue informado por el usuario y no se recalculó desde la historia laboral.",
       "Hay más de 35 años con aportes: se computan los 35 más favorables, descartando primero los de menor promedio y, entre iguales, los anteriores al corte.",
-      "Servicios simultáneos: la PC y la PAP no incluyen la remuneración del cargo simultáneo (Res. SSS 33/2009 anexo art. 1 inc. b); se calcularon con las remuneraciones o el promedio informados."
+      "Servicios simultáneos: la PC y la PAP no incluyen la remuneración del cargo simultáneo (Res. SSS 33/2009 anexo art. 1 inc. b); se calcularon con las remuneraciones o el promedio informados. La API no verifica que los servicios simultáneos no sean de otro régimen especial: en ese caso no hay adicional (Ley 26.508 art. 1 inc. b).",
+      "Simultaneidad: «2,7333 del 82 %» se lee como 2,7333 puntos de ese 82 % por año (82 / 30, así que 30 años llegan al tope; Res. SSS 33/2009 anexo art. 1 inc. b). Con la lectura literal de la Ley 26.508 art. 1 inc. b, 2,7333 % del 82 % por año, 27 años darían 60,515262 % y un adicional de $ 423.606,83. Criterio a validar (issue #88)."
     ],
     "version_datos": "2026-12"
   }
