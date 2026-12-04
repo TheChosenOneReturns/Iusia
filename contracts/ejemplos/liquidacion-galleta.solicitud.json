@@ -1,5 +1,5 @@
 {
-  "summary": "Ley 27.426 por sentencia de 2020-01 a 2024-06 sobre un haber judicial de $ 24.000,00 (diciembre 2019), contra lo cobrado sobre $ 18.000,00, con los subsidios cobrados y un fallo que los abarca (datos ficticios)",
+  "summary": "Galleta: Ley 27.426 por sentencia de enero 2021 a junio 2024 sobre un haber judicial de $ 24.000,00 (diciembre 2019), contra el haber ordinario cobrado sobre $ 18.000,00. Febrero 2024 suma el suplemento del art. 125 bis cobrado (82 % de $ 180.000 − $ 132.470,97) y el fallo abarca los subsidios del lapso (datos ficticios)",
   "value": {
     "periodo_alta": "2019-12",
     "fecha_reclamo": "2024-03-01",
@@ -7,7 +7,7 @@
     "haber_inicial_judicial": "24000.00",
     "tramos_sentencia": [
       {
-        "desde": "2020-01",
+        "desde": "2021-01",
         "hasta": "2024-06",
         "formula": "ley_27426"
       }
@@ -16,6 +16,7 @@
       {
         "periodo": "2024-02",
         "monto": "132470.97",
+        "suplemento": "15129.03",
         "subsidios": "28241.64"
       },
       {

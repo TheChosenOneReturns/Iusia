@@ -1341,6 +1341,8 @@ EJEMPLOS_LIQUIDACION_JUDICIAL = [
     ("liquidacion-badaro.resultado.json", "LiquidacionResultado"),
     ("liquidacion-galleta.solicitud.json", "LiquidacionSolicitud"),
     ("liquidacion-galleta.resultado.json", "LiquidacionResultado"),
+    ("liquidacion-ley-27426.solicitud.json", "LiquidacionSolicitud"),
+    ("liquidacion-ley-27426.resultado.json", "LiquidacionResultado"),
     ("movilidad-titulo.solicitud.json", "MovilidadSolicitud"),
     ("movilidad-titulo.resultado.json", "MovilidadResultado"),
 ]
@@ -1405,10 +1407,57 @@ def test_ejemplo_de_badaro_con_el_indice_del_indec_es_coherente():
     assert resultado["totales"]["capital"] == f"{capital}"
 
 
-def test_ejemplo_galleta_con_el_piso_legal_es_coherente():
-    """La pauta judicial queda por debajo de la legal en abril y mayo 2024 y por encima el resto."""
+def _diferencia_esperada(mes: dict, cobrado: dict, periodo: str, abarcado: bool) -> Decimal:
+    """Rehace la diferencia del mes: ordinaria − suplemento + aguinaldo − subsidios (#105, #110)."""
+    ordinaria = max(Decimal(0), Decimal(mes["haber_reajustado"]) - Decimal(cobrado["monto"]))
+    aguinaldo = _centavos(ordinaria / 2) if periodo[5:] in ("06", "12") else Decimal(0)
+    diferencia = ordinaria - min(Decimal(cobrado.get("suplemento", "0")), ordinaria) + aguinaldo
+    if abarcado:
+        diferencia -= min(Decimal(cobrado.get("subsidios", "0")), diferencia)
+    return diferencia
+
+
+def test_ejemplo_galleta_con_el_alcance_del_titulo_es_coherente():
+    """Ley 27.426 de enero 2021 a junio 2024: la curva queda debajo del piso legal en cada mes."""
     solicitud = ejemplo("liquidacion-galleta.solicitud.json")
     resultado = ejemplo("liquidacion-galleta.resultado.json")
+    meses = {m["periodo"]: m for m in resultado["meses"]}
+    cobrado = {c["periodo"]: c for c in solicitud["cobrado"]}
+
+    assert solicitud["tramos_sentencia"] == [
+        {"desde": "2021-01", "hasta": "2024-06", "formula": "ley_27426"}
+    ]
+    # Marzo 2024 con el inicio del título: $ 216.787,81 contra un piso de $ 220.405,22.
+    assert (meses["2024-03"]["haber_judicial"], meses["2024-03"]["piso_legal"]) == (
+        "216787.81",
+        "220405.22",
+    )
+    for periodo, mes in meses.items():
+        assert Decimal(mes["haber_judicial"]) < Decimal(mes["piso_legal"]), periodo
+        assert mes["haber_reajustado"] == mes["piso_legal"], periodo
+        en_tramo = periodo <= "2024-06"
+        assert (
+            mes["diferencia"] == f"{_diferencia_esperada(mes, cobrado[periodo], periodo, en_tramo)}"
+        )
+
+    # Febrero: el suplemento cobrado (82 % del SMVM de $ 180.000 − el haber) se descuenta del mes.
+    assert cobrado["2024-02"]["suplemento"] == f"{Decimal('147600.00') - Decimal('132470.97')}"
+    assert meses["2024-02"]["descuento_suplemento"] == "15129.03"
+    # Julio está fuera del tramo: el subsidio se informa y no se descuenta.
+    assert meses["2024-07"]["subsidios"] == "15431.40"
+    assert meses["2024-07"]["descuento_subsidios"] == "0.00"
+    assert any("fuera de los tramos de la sentencia" in a for a in resultado["advertencias"])
+    assert _pasos(resultado)["Meses en que rige el piso legal"]["valor"] == (
+        "2024-02, 2024-03, 2024-04, 2024-05, 2024-06, 2024-07"
+    )
+    capital = sum(Decimal(m["diferencia"]) for m in resultado["meses"] if not m["prescripto"])
+    assert resultado["totales"]["capital"] == f"{capital}"
+
+
+def test_ejemplo_sintetico_con_la_curva_judicial_es_coherente():
+    """Tramo desde 2020-01 (no es Galleta): la curva gobierna salvo en abril y mayo 2024."""
+    solicitud = ejemplo("liquidacion-ley-27426.solicitud.json")
+    resultado = ejemplo("liquidacion-ley-27426.resultado.json")
     meses = {m["periodo"]: m for m in resultado["meses"]}
     cobrado = {c["periodo"]: c for c in solicitud["cobrado"]}
 
@@ -1425,17 +1474,24 @@ def test_ejemplo_galleta_con_el_piso_legal_es_coherente():
     for periodo, mes in meses.items():
         a_pagar = max(Decimal(mes["haber_judicial"]), Decimal(mes["piso_legal"]))
         assert mes["haber_reajustado"] == f"{a_pagar}", periodo
-        diferencia = a_pagar - Decimal(cobrado[periodo]["monto"])
-        if periodo == "2024-06":
-            diferencia += _centavos(diferencia / 2)  # aguinaldo del semestre completo
-        # El fallo abarca los subsidios: se descuentan del mes, una sola vez.
-        assert mes["subsidios"] == mes["descuento_subsidios"] == cobrado[periodo]["subsidios"]
-        assert mes["diferencia"] == f"{diferencia - Decimal(mes['subsidios'])}", periodo
+        en_tramo = periodo <= solicitud["tramos_sentencia"][0]["hasta"]
+        assert mes["descuento_subsidios"] == (cobrado[periodo]["subsidios"] if en_tramo else "0.00")
+        assert (
+            mes["diferencia"] == f"{_diferencia_esperada(mes, cobrado[periodo], periodo, en_tramo)}"
+        )
 
     # Sin el piso, abril 2024 habría pagado la curva judicial menos lo cobrado.
     sin_piso = Decimal(meses["2024-04"]["haber_judicial"]) - Decimal(cobrado["2024-04"]["monto"])
     con_piso = Decimal(meses["2024-04"]["haber_reajustado"]) - Decimal(cobrado["2024-04"]["monto"])
     assert con_piso > sin_piso
+
+
+@pytest.mark.parametrize(("suplemento", "valido"), [("0.00", True), ("-1.00", False)])
+def test_el_suplemento_cobrado_va_aparte_y_sin_negativos(suplemento, valido):
+    solicitud = ejemplo("liquidacion-galleta.solicitud.json")
+    solicitud["cobrado"][0] = solicitud["cobrado"][0] | {"suplemento": suplemento}
+
+    assert (errores_contra("LiquidacionSolicitud", solicitud) == []) is valido
 
 
 def test_ejemplo_de_la_regla_del_titulo_es_coherente():
