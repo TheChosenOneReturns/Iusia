@@ -63,8 +63,10 @@
         "paso": "Años computados",
         "valor": "31",
         "unidad": "anios",
-        "formula": "0 años antes del 15/07/1994 (PC) + 31 años desde esa fecha (PAP), tope 35",
-        "norma": "Ley 24.241 arts. 24 y 30"
+        "formula": "0 años antes del 01/07/1994 (PC) + 31 años desde esa fecha (PAP), tope 35",
+        "norma": "Ley 24.241 arts. 24 y 30 · Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+        "fuente": "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"
       },
       {
         "paso": "Prestación Básica Universal (PBU)",
