@@ -2,3 +2,6 @@ fastapi>=0.115,<1
 pydantic>=2.9,<3
 uvicorn[standard]>=0.32,<1
 cryptography>=44,<47
+# FastAPI 0.165 llama a opentelemetry._logs.get_logger con argumentos posicionales;
+# opentelemetry-api 1.46.0 los volvió keyword-only y todas las requests fallan (TypeError).
+opentelemetry-api<1.46
