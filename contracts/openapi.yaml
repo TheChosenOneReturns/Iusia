@@ -151,6 +151,8 @@ paths:
                 $ref: './ejemplos/haber-inicial-docente.solicitud.json'
               regimen_diferencial_rural:
                 $ref: './ejemplos/haber-inicial-rural.solicitud.json'
+              con_otra_prestacion:
+                $ref: './ejemplos/haber-inicial-otra-prestacion.solicitud.json'
       responses:
         '200':
           description: Haber inicial con su desglose y trazabilidad.
@@ -165,6 +167,8 @@ paths:
                   $ref: './ejemplos/haber-inicial-docente.resultado.json'
                 regimen_diferencial_rural:
                   $ref: './ejemplos/haber-inicial-rural.resultado.json'
+                con_otra_prestacion:
+                  $ref: './ejemplos/haber-inicial-otra-prestacion.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -187,6 +191,9 @@ paths:
         Como el haber inicial, se acota con el haber mínimo (Ley 24.241 art. 125) y el máximo (Ley 24.463
         art. 9 inc. 3) del período de alta: `haber_sin_topes`, `tope_aplicado` y el último paso de la
         trazabilidad muestran el ajuste.
+        Garantías del mes de alta: el suplemento del art. 125 bis de la Ley 24.241, que cubre el retiro con
+        aportes regulares (Res. SSS 25-E/2017 art. 2 inc. b), y el bono extraordinario previsional, que suma
+        `otras_prestaciones` si llegan. `total_mensual` es el haber más los dos.
       requestBody:
         required: true
         content:
@@ -196,6 +203,8 @@ paths:
             examples:
               aportante_regular:
                 $ref: './ejemplos/retiro-invalidez.solicitud.json'
+              con_otra_prestacion:
+                $ref: './ejemplos/retiro-invalidez-bono.solicitud.json'
       responses:
         '200':
           description: Haber del retiro con el ingreso base y su trazabilidad.
@@ -206,6 +215,8 @@ paths:
               examples:
                 aportante_regular:
                   $ref: './ejemplos/retiro-invalidez.resultado.json'
+                con_otra_prestacion:
+                  $ref: './ejemplos/retiro-invalidez-bono.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -283,6 +294,15 @@ paths:
         centavo: los centavos del redondeo van a las partes con mayor resto, así la suma de las partes es
         siempre la pensión del grupo.
         Responde 200 aunque ningún beneficiario tenga derecho, y lo informa en cada beneficiario.
+        Garantías: la pensión del grupo es un solo beneficio. Tiene el suplemento del art. 125 bis si el
+        causante jubilado accedió sin moratoria (`accedio_sin_moratoria`) o, en actividad, era aportante
+        regular (Res. SSS 25-E/2017 art. 2 inc. g). Para el bono, los copartícipes son un único titular (art. 6
+        del Decreto 1432/2026). Los dos se reparten entre los beneficiarios en proporción a su parte, al
+        centavo y sin perder centavos: las partes suman el suplemento y el bono del grupo.
+        Concurrencia: con un solo beneficiario con derecho, `otras_prestaciones` suma sus otras prestaciones
+        (por ejemplo, su jubilación propia) al H del bono. Con varios, la API no puede representarla: no sabe
+        cómo imputa ANSES las otras prestaciones de cada copartícipe al grupo. Entonces `otras_prestaciones`
+        responde 422, y la respuesta advierte que el bono se calculó solo con la pensión del grupo.
       requestBody:
         required: true
         content:
@@ -294,6 +314,8 @@ paths:
                 $ref: './ejemplos/pension.solicitud.json'
               en_actividad:
                 $ref: './ejemplos/pension-en-actividad.solicitud.json'
+              con_bono:
+                $ref: './ejemplos/pension-bono.solicitud.json'
       responses:
         '200':
           description: Haber base, parte de cada beneficiario y trazabilidad.
@@ -306,6 +328,8 @@ paths:
                   $ref: './ejemplos/pension.resultado.json'
                 en_actividad:
                   $ref: './ejemplos/pension-en-actividad.resultado.json'
+                con_bono:
+                  $ref: './ejemplos/pension-bono.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -360,6 +384,12 @@ paths:
       description: |
         Diferencias mensuales entre el haber reajustado y el cobrado (sin bonos), corte por prescripción bienal,
         intereses a tasa pasiva del BCRA hasta `fecha_liquidacion` y evaluación del tope del haber máximo (umbral del 15 %).
+        Conciliación de las garantías: `cobrado` no lleva el bono, que no se computa para ningún otro concepto
+        (art. 7 de cada decreto), así que no entra en la diferencia del mes ni en la del aguinaldo. El haber
+        reajustado absorbe el suplemento del art. 125 bis cobrado (Res. SSS 25-E/2017, anexo, punto 4), pero el
+        suplemento no integra la base del aguinaldo. Limitación: `cobrado` no lo recibe aparte. Sumado a
+        `monto`, se descuenta bien de la diferencia del mes, pero también reduce la del aguinaldo, que se
+        calcula sobre esa diferencia.
       requestBody:
         required: true
         content:
@@ -1580,6 +1610,12 @@ components:
       description: Importe en pesos como texto decimal con dos decimales.
       examples: ['1253182.22']
 
+    MontoNoNegativo:
+      type: string
+      pattern: '^\d+\.\d{2}$'
+      description: Importe en pesos como `Monto`, sin signo negativo (cero o más).
+      examples: ['317256.04']
+
     Decimal:
       type: string
       pattern: '^-?\d+(\.\d+)?$'
@@ -1721,20 +1757,27 @@ components:
       description: |
         Bono extraordinario previsional del mes, que fija un decreto por mes (antes de julio 2024 se llamó subsidio
         extraordinario, refuerzo de ingreso previsional o ayuda económica previsional). Cada tramo i del decreto da
-        f_i = máx(0; mín(B_i; U_i + B_i − H)), y el bono es el mayor de los tramos. H es el haber con el suplemento
-        del art. 125 bis.
+        f_i = máx(0; mín(B_i; U_i + B_i − H)), y el bono es el mayor de los tramos. H (`haber_considerado`) es la
+        suma de los haberes de todas las prestaciones del titular (arts. 3 y 4 del decreto): el haber calculado, el
+        suplemento del art. 125 bis y `otras_prestaciones` si la solicitud las informa. En una pensión, los
+        copartícipes son un único titular y H es la pensión del grupo con su suplemento (más
+        `otras_prestaciones` si hay un solo beneficiario con derecho).
         - Un tramo, lo habitual: B es el máximo del decreto (art. 1) y U el haber mínimo del mes. El bono es completo
           hasta el mínimo y, por encima, llega hasta mínimo + B. En abril, mayo y agosto 2021 y en mayo 2022, el
           decreto fijó U en 1,5 o 2 haberes mínimos.
         - Dos tramos, de septiembre 2022 a agosto 2023: el primero hasta el haber mínimo y el segundo, con un monto
           menor, hasta dos haberes mínimos, cada uno con su franja de compensación.
         No integra el haber, no es remunerativo y no se computa para ningún otro concepto (art. 7): no entra en
-        la movilidad, el aguinaldo ni la liquidación de sentencias. El decreto mira la suma de todas las
-        prestaciones del titular; la API ve solo la que calcula.
+        la movilidad, la base del aguinaldo ni la liquidación de sentencias. Se liquida por titular (art. 2), una
+        sola vez aunque cobre varias prestaciones. Sin `otras_prestaciones`, la API supone que el titular cobra
+        solo la prestación que calcula; `/v1/movilidad` no las admite.
       properties:
         monto:
           $ref: '#/components/schemas/Monto'
-          description: Lo que corresponde con este haber.
+          description: Lo que corresponde con `haber_considerado`.
+        haber_considerado:
+          $ref: '#/components/schemas/Monto'
+          description: H, la suma de prestaciones que mira el decreto.
         maximo:
           $ref: '#/components/schemas/Monto'
           description: B, el monto máximo del decreto (el del primer tramo).
@@ -1752,21 +1795,50 @@ components:
     SuplementoSmvm:
       type: object
       additionalProperties: false
-      required: [aplica, meses_aportes_efectivos, smvm, piso, monto, formula, norma, fuente_url]
+      required: [aplica, smvm, piso, monto, formula, norma, fuente_url]
       description: |
-        Suplemento del art. 125 bis de la Ley 24.241 (incorporado por la Ley 27.426 art. 5). Quien cobra la PBU
-        y acredita 30 años o más de servicios con aportes efectivos recibe lo que le falte para llegar al 82 %
-        del SMVM del mes: suplemento = máx(0; 0,82 × SMVM − H) si aplica, y 0 si no.
-        La garantía no alcanza a quien accedió a la PBU por las Leyes 24.476, 25.994 (art. 6) o 26.970: los
-        servicios con `moratoria` no cuentan como aportes efectivos.
+        Suplemento del art. 125 bis de la Ley 24.241 (incorporado por la Ley 27.426 art. 5), reglamentado por la
+        Res. SSS 25-E/2017 desde el 01/01/2018 (art. 1). Quien tiene derecho recibe lo que le falte para llegar al
+        82 % del SMVM del mes: suplemento = máx(0; 0,82 × SMVM − haber) si aplica, y 0 si no.
+        - Derecho (art. 2 de la resolución): los beneficios otorgados con los requisitos de edad y servicios
+          cumplidos, aunque su norma exija menos de 30 años. El anexo admite la compensación por exceso de edad
+          del art. 19 y la declaración del art. 38 (anexo, puntos 1 y 2); esos servicios se cargan como servicios
+          con aportes. Entran los regímenes diferenciales, el retiro por invalidez con aportes regulares y las
+          pensiones directas o derivadas de esos beneficios.
+        - Exclusión: quien accedió por las Leyes 24.476, 25.994 (art. 6) o 26.970. La API trata igual las
+          unidades compradas por la Ley 27.705 (criterio: sus arts. 7 y 17 las asignan al mínimo de servicios de
+          la PBU, y pagarlas no las vuelve aportes efectivos), así que ningún servicio con `moratoria` cuenta.
+          Los servicios como autónomo o monotributista cuentan si tienen aportes (`con_aportes`), y cada mes
+          simultáneo cuenta una vez.
+        - Años por hijos (Ley 24.241 art. 22 bis, DNU 475/2021): la Res. SSS 17/2021 los trata como un cómputo
+          ficto para acceder a la PBU. La API no los cuenta como aportes efectivos para el suplemento (criterio):
+          29 años con aportes más uno por hijos no son 30 años efectivos (`via_acceso: computo_por_hijos`).
+        - Se paga por beneficio (anexo, punto 3), así que `otras_prestaciones` no lo cambia. Queda fuera de la
+          movilidad y la movilidad puede absorberlo (punto 4). La API no calcula el adicional por zona austral
+          (punto 5).
       properties:
         aplica:
           type: boolean
-          description: 360 meses o más con aportes efectivos.
+          description: |
+            El beneficio tiene derecho al suplemento: en `/v1/haber-inicial`, cuando `via_acceso` es `aportes`; en
+            el retiro por invalidez, con aportante regular; en la pensión, si lo tenía el beneficio de origen.
+        via_acceso:
+          type: string
+          enum: [aportes, computo_por_hijos, moratoria, sin_requisitos]
+          description: |
+            Solo en `/v1/haber-inicial`. Se recalculan los requisitos de la prestación sin los meses de moratoria
+            y sin los años por hijos, con la compensación por exceso de edad del art. 19.
+            - aportes: los cumple así, y tiene el suplemento.
+            - computo_por_hijos: sin moratoria los cumple, pero solo con los años por hijos.
+            - moratoria: los cumple solo con los meses de moratoria.
+            - sin_requisitos: no los cumple ni con todo.
         meses_aportes_efectivos:
           type: integer
           minimum: 0
-          description: Meses con aportes, sin los servicios por moratoria; cada día cuenta una vez.
+          description: |
+            Solo en `/v1/haber-inicial`. Meses con aportes sin los servicios por moratoria; cada día cuenta una
+            vez. Es informativo: el derecho lo decide `via_acceso`, porque la resolución también cubre regímenes
+            que exigen menos de 30 años.
         smvm:
           $ref: '#/components/schemas/Monto'
         piso:
@@ -2142,6 +2214,13 @@ components:
           $ref: '#/components/schemas/RegimenEspecialSolicitud'
         requisitos_diferenciales:
           $ref: '#/components/schemas/RequisitosDiferencialesSolicitud'
+        otras_prestaciones:
+          $ref: '#/components/schemas/MontoNoNegativo'
+          description: |
+            Concurrencia de haberes: suma de los haberes de las otras prestaciones que cobra el titular en el mes
+            de alta (por ejemplo, una pensión). Cero o más; un importe negativo responde 422. Solo entra en el H
+            del bono (`haber_considerado`); no cambia el haber ni el suplemento del art. 125 bis, que se paga por
+            beneficio.
 
     Regimen:
       type: string
@@ -2273,7 +2352,7 @@ components:
           $ref: '#/components/schemas/Monto'
         suplemento_smvm:
           $ref: '#/components/schemas/SuplementoSmvm'
-          description: Falta si el SMVM del mes de alta no está cargado.
+          description: Falta si el SMVM del mes de alta no está cargado o si el alta es anterior a enero 2018 (Res. SSS 25-E/2017 art. 1).
         bono_previsional:
           $ref: '#/components/schemas/BonoPrevisional'
           description: Falta si el mes de alta no tiene decreto de bono cargado.
@@ -2421,6 +2500,11 @@ components:
         ingreso_base:
           $ref: '#/components/schemas/Monto'
           description: Modo simulación. IB ya actualizado a la invalidez; si llega, no se usan `remuneraciones`.
+        otras_prestaciones:
+          $ref: '#/components/schemas/MontoNoNegativo'
+          description: |
+            Concurrencia de haberes, igual que en `/v1/haber-inicial`: cero o más (negativo, 422). Solo entra en
+            el H del bono.
 
     RetiroInvalidezResultado:
       type: object
@@ -2473,6 +2557,17 @@ components:
         haber_maximo:
           $ref: '#/components/schemas/Monto'
           description: Haber máximo del período de alta.
+        suplemento_smvm:
+          $ref: '#/components/schemas/SuplementoSmvm'
+          description: |
+            Aplica con aportante regular (Res. SSS 25-E/2017 art. 2 inc. b). Falta si el SMVM del mes de alta no
+            está cargado o si el alta es anterior a enero 2018.
+        bono_previsional:
+          $ref: '#/components/schemas/BonoPrevisional'
+          description: Falta si el mes de alta no tiene decreto de bono cargado.
+        total_mensual:
+          $ref: '#/components/schemas/Monto'
+          description: Lo que se cobra en el mes de alta. Es el haber del retiro más el suplemento del art. 125 bis y el bono, que no integra el haber.
         requisitos:
           type: array
           items:
@@ -2512,13 +2607,20 @@ components:
             beneficiarios en el mismo orden, con su `indice`.
           items:
             $ref: '#/components/schemas/BeneficiarioPensionSolicitud'
+        otras_prestaciones:
+          $ref: '#/components/schemas/MontoNoNegativo'
+          description: |
+            Concurrencia de haberes del único beneficiario con derecho: la suma de sus otras prestaciones en el mes
+            de alta (por ejemplo, su jubilación propia). Solo entra en el H del bono, como en `/v1/haber-inicial`.
+            Cero o más (negativo, 422). Si tienen derecho dos beneficiarios o más, 422: la API no sabe cómo se
+            imputan al grupo las otras prestaciones de cada copartícipe.
 
     CausantePension:
       type: object
       additionalProperties: false
       required: [situacion]
       description: |
-        Con `situacion: jubilado` va solo `haber`. Con `en_actividad` van `condicion_aportante` y
+        Con `situacion: jubilado` van `haber` y, si corresponde, `accedio_sin_moratoria`. Con `en_actividad` van `condicion_aportante` y
         `remuneraciones` o `ingreso_base` (modo simulación), con el mismo significado que en
         `RetiroInvalidezSolicitud`. Un campo que no corresponde a la situación, o uno obligatorio que
         falta, responde 422.
@@ -2528,7 +2630,14 @@ components:
           enum: [jubilado, en_actividad]
         haber:
           $ref: '#/components/schemas/Monto'
-          description: "Jubilado: haber que cobraba al fallecer."
+          description: "Jubilado: haber que cobraba al fallecer, sin el suplemento del art. 125 bis ni el bono."
+        accedio_sin_moratoria:
+          type: boolean
+          default: false
+          description: |
+            Jubilado: accedió a la jubilación sin moratoria (Leyes 24.476, 25.994 art. 6, 26.970 o 27.705), así que
+            tenía derecho al suplemento del art. 125 bis. La pensión derivada lo conserva (Res. SSS 25-E/2017 art. 2
+            inc. g). En actividad no corresponde: decide `condicion_aportante`.
         condicion_aportante:
           type: string
           enum: [regular, irregular_con_derecho]
@@ -2628,6 +2737,23 @@ components:
           description: >-
             Suma de las partes: es la pensión del grupo, con prorrata o con tope, sin diferencias de
             centavos.
+        suplemento_smvm:
+          $ref: '#/components/schemas/SuplementoSmvm'
+          description: |
+            Suplemento del art. 125 bis de la pensión del grupo, que es un solo beneficio: su haber es
+            `total_pensiones`. Aplica si el causante jubilado accedió sin moratoria o, en actividad, era aportante
+            regular (Res. SSS 25-E/2017 art. 2 inc. g). Falta si ningún beneficiario tiene derecho, si el SMVM no
+            está cargado o si el alta es anterior a enero 2018.
+        bono_previsional:
+          $ref: '#/components/schemas/BonoPrevisional'
+          description: |
+            Bono de la pensión: los copartícipes son un único titular, así que H es `total_pensiones` más el
+            suplemento, y más `otras_prestaciones` si hay un solo beneficiario con derecho. Con varios, no suma otras
+            prestaciones de los copartícipes, y la respuesta lo advierte. Falta si ningún beneficiario tiene
+            derecho o si el mes de alta no tiene decreto de bono cargado.
+        total_mensual:
+          $ref: '#/components/schemas/Monto'
+          description: Lo que cobra el grupo en el mes de alta. Es `total_pensiones` más el suplemento y el bono.
         haber_minimo:
           $ref: '#/components/schemas/Monto'
           description: Haber mínimo del período de alta.
@@ -2681,6 +2807,18 @@ components:
         formula:
           type: string
           description: Cómo se llegó al haber, en texto (por ejemplo, "50 % × 100 / 110 × $ 1.500.000,00").
+        suplemento_smvm:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Parte del suplemento del grupo en proporción a `haber`, al centavo. Los centavos del redondeo van a las
+            partes con mayor resto, así las partes suman el suplemento del grupo. Falta si la respuesta no trae
+            `suplemento_smvm`.
+        bono_previsional:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Parte del bono del grupo en proporción a `haber`, al centavo y sin perder centavos, como el suplemento.
+            El decreto trata al grupo como un titular y no fija el reparto; la proporción es un criterio. Falta si
+            la respuesta no trae `bono_previsional`.
 
     FormulaMovilidad:
       type: string
@@ -2723,8 +2861,11 @@ components:
           type: boolean
           default: false
           description: |
-            El beneficiario acredita 30 años o más de servicios con aportes efectivos, sin moratoria (Ley 24.241
-            art. 125 bis). Con `true`, cada mes con SMVM cargado informa `suplemento_smvm`.
+            El beneficio tiene derecho al suplemento del art. 125 bis de la Ley 24.241: se otorgó con los requisitos
+            cumplidos sin moratoria (Res. SSS 25-E/2017 art. 2; ver `SuplementoSmvm`). El nombre viene de los 30 años
+            con aportes efectivos, pero vale también para un régimen que exige menos años, el retiro por invalidez
+            con aportes regulares o la pensión de esos beneficios. Con `true`, cada mes desde enero 2018 con SMVM
+            cargado informa `suplemento_smvm`.
 
     MesMovilidad:
       type: object
@@ -2745,13 +2886,15 @@ components:
         suplemento_smvm:
           $ref: '#/components/schemas/Monto'
           description: |
-            Con `treinta_anios_efectivos`, máx(0; 0,82 × SMVM del mes − haber). Se informa aparte y no se arrastra
-            al mes siguiente: la movilidad se aplica sobre el haber.
+            Con `treinta_anios_efectivos`, desde enero 2018 (Res. SSS 25-E/2017 art. 1): máx(0; 0,82 × SMVM del mes −
+            haber). Se informa aparte y no se arrastra al mes siguiente: la movilidad se aplica sobre el haber y puede
+            absorberlo (anexo, punto 4).
         bono_previsional:
           $ref: '#/components/schemas/Monto'
           description: |
             Bono del mes según los tramos del decreto (ver `BonoPrevisional`), con H el haber más el suplemento. Solo
-            en los meses con decreto de bono cargado. No integra el haber ni se arrastra.
+            en los meses con decreto de bono cargado. No integra el haber ni se arrastra. No suma otras prestaciones
+            del titular.
 
     MovilidadResultado:
       type: object
@@ -2783,7 +2926,9 @@ components:
           $ref: '#/components/schemas/Periodo'
         monto:
           $ref: '#/components/schemas/Monto'
-          description: Haber percibido en el mes, sin bonos.
+          description: |
+            Haber percibido en el mes, sin bonos. Ver en `/v1/liquidacion` la conciliación y la limitación del
+            suplemento del art. 125 bis cobrado.
 
     LiquidacionSolicitud:
       type: object
@@ -2830,7 +2975,9 @@ components:
           $ref: '#/components/schemas/Monto'
         diferencia:
           $ref: '#/components/schemas/Monto'
-          description: Incluye la diferencia de aguinaldo en junio y diciembre.
+          description: |
+            Incluye la diferencia de aguinaldo en junio y diciembre, sobre la diferencia del mes: el bono no
+            entra en la base del aguinaldo.
         prescripto:
           type: boolean
         tope_aplicado:

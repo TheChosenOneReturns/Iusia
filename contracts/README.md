@@ -31,6 +31,7 @@ Cada archivo de `ejemplos/` es un Example Object de OpenAPI (`summary` + `value`
 | `haber-inicial.solicitud.json` / `.resultado.json` | Dorado | El backend debe devolver exactamente estos valores: el caso de la sección 3 del informe técnico ($ 1.253.182,22) |
 | `haber-inicial-docente.solicitud.json` / `.resultado.json` | Dorado | Régimen docente: haber general $ 807.682,22 (el del backend actual) más suplemento $ 504.317,78 hasta el 82 % del cargo, $ 1.312.000,00 |
 | `haber-inicial-rural.solicitud.json` / `.resultado.json` | Dorado | Régimen rural con servicios comunes: 12 + 15 × 30 / 25 = 30 años equivalentes y edad exigida de 60,20 años; el haber sigue las reglas generales, $ 608.182,22 |
+| `haber-inicial-otra-prestacion.solicitud.json` / `.resultado.json` | Dorado | Concurrencia de haberes: haber elevado al mínimo ($ 444.158,46) más una pensión de $ 30.000,00. H = $ 474.158,46 y el bono es $ 70.000 + $ 444.158,46 − H = $ 40.000,00 |
 | `movilidad.solicitud.json` / `.resultado.json` | Dorado | Noviembre 2026: +1,93 % (Res. ANSES 304/2026) |
 | `movilidad-haber-minimo.solicitud.json` / `.resultado.json` | Dorado | El mínimo de octubre 2026 llega a $ 444.158,46 en noviembre y cobra el bono completo de $ 70.000; con 30 años efectivos, el 82 % del SMVM ($ 327.016,00) queda por debajo y el suplemento es $ 0 |
 | `movilidad-badaro.solicitud.json` / `.resultado.json` | Dorado | Tramo Badaro: $ 1.500,00 × 158,4 / 131,7 = $ 1.804,10 en enero 2006, sin el 11 % de junio 2006, y × 188,3 / 158,4 × 1,13 = $ 2.423,45 en enero 2007 |
@@ -38,6 +39,8 @@ Cada archivo de `ejemplos/` es un Example Object de OpenAPI (`summary` + `value`
 | `retiro-invalidez.solicitud.json` / `.resultado.json` | Dorado | Retiro por invalidez con historia laboral real: IB $ 2.283.962,89 y haber $ 1.598.774,02 |
 | `pension.solicitud.json` / `.resultado.json` | Dorado | Pensión de un jubilado con prorrata (110 %): total $ 1.499.999,99 |
 | `pension-en-actividad.solicitud.json` / `.resultado.json` | Dorado | Pensión de un afiliado en actividad sobre el retiro que le habría correspondido: $ 1.119.141,81 |
+| `retiro-invalidez-bono.solicitud.json` / `.resultado.json` | Dorado (T-45) | Concurrencia: el retiro sube al mínimo ($ 444.158,46) y, con una pensión de $ 317.256,04, H = $ 761.414,50 deja el bono en $ 0 |
+| `pension-bono.solicitud.json` / `.resultado.json` | Dorado (T-45) | El grupo de la pensión ($ 490.000,00) es un único titular para el bono: $ 24.158,46, repartidos $ 17.256,04 y $ 6.902,42 |
 | `moratoria.solicitud.json` / `.resultado.json` | Dorado | Mujer de 62 años con 183 meses con aportes en junio 2024: 90 meses de la Ley 24.476 y 87 Unidades de Pago a 29 % de la base imponible mínima ($ 20.211,36), $ 1.758.388,32 en 120 cuotas de $ 14.653,24 |
 | `salud.json`, `error-*.json` | Forma | Estructura de la respuesta |
 | `sesion*.json`, `cuenta.solicitud.json`, `aviso-*.json`, `correo.solicitud.json`, `token.solicitud.json`, `nueva-contrasena.solicitud.json` | Forma | Sesión, alta de cuenta, verificación y recuperación, con credenciales y tokens ficticios |

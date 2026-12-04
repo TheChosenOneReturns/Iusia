@@ -13,7 +13,7 @@ Reglas:
 
 | Contrato | Versión | Archivo | Último cambio (agente, fecha) |
 | --- | --- | --- | --- |
-| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-03 |
+| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153). Concurrencia de haberes (`otras_prestaciones`), vía de acceso al suplemento y garantías del retiro y la pensión (T-44, #110) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-03 |
 
 ## Pedidos entre agentes
 
@@ -26,26 +26,29 @@ Reglas:
 
 ## Claude
 
-### 2026-12-04 · claude/t57-tope-anios-pc · tope de 35 años solo en la PC (T-57, pedido #179)
+### 2026-12-03 · claude/t44-contrato-bono-suplemento · contrato del bono y el suplemento por prestación (T-44, #110, pedido #159)
 
-- **Contexto:** sale de T-42 (#161, ya en `main`), porque las dos cambian el paso «Años computados» de los mismos ejemplos. Los ejemplos de T-48 y T-50 (#168, #170) también traen «tope 35»: el que entre segundo regenera ese paso.
-- **Decisión:** el tope de 35 años se aplica solo a la PC; la PAP computa todos sus años. Antes `_aplicar_tope_de_anios` recortaba PC + PAP y, entre promedios iguales, descartaba primero años de la PC.
-  - Ley 24.241 art. 24: la PC llega "hasta un máximo de 35 años"; si el período computado es mayor, se toman los 35 más favorables.
-  - Decreto 679/95, reglamentación del art. 24, ap. 5 d): la suma no excede 420 meses, y los que sobran se toman "de los meses menos favorables". Con servicios mixtos se descartan primero los años del tipo de menor promedio.
-  - Decreto 679/95, reglamentación del art. 30: la PAP toma "el total de meses con aportes computados a partir del mes de julio de 1994". Los considerandos lo aclaran "sin limitación en cuanto al tiempo a tomar en cuenta". El art. 30 de la ley no fija límite; solo remite a la "forma y metodología" de la PC.
-- **Decisión:** el paso «Años computados» separa el tope de cada componente:
-  - sin recorte: «10 años antes del 01/07/1994 (PC, hasta 35) + 25 años desde esa fecha (PAP, sin tope)»;
-  - con recorte: «35 de los 38 años antes del 01/07/1994 (PC, los más favorables) + 7 años desde esa fecha (PAP, sin tope)», y la norma suma «Decreto 679/95 art. 24 ap. 5 d)».
-  - El aviso `AVISO_TOPE_ANIOS` dice que el recorte es de la PC y que la PAP no tiene tope.
-  - Hay tres conceptos distintos: los años del art. 19 (requisito «Servicios con aportes», que cuenta todos), los años de cada componente (`anios_computados`) y el tope del haber (PC ≤ 0,208 haberes mínimos por año, y haber máximo). Siguen en pasos separados.
-- **Casos (tests):**
-  - 10 + 30: PC $ 300.000, PAP $ 900.000, total 40 años, sin tope del haber. Antes quedaba en 5 + 30.
-  - 38 años de PC + 7 de PAP: 35 + 7, con aviso; el art. 19 cuenta 45.
-  - PC mixta (18 autónomo a $ 400.000 + 20 dependencia a $ 1.000.000): descarta 3 años de autónomo.
-  - API: 10 + 30 responde 200 y cumple el esquema.
-  - El dorado 10 + 25 no cambia de importes.
-- **Contratos:** `anios_computados.total` pierde `maximum: 35`, que pasa a `anios_computados.pc`. Cambian las descripciones de `pc`, `pap` y `total`, y la fórmula del paso «Años computados» en los 6 ejemplos que lo traen. Ningún importe dorado cambia.
-- **Pendiente para la otra parte:** revisar el contrato; regenerar `schema.d.ts`; actualizar la fórmula en `frontend/src/lib/casos/haberEjemplo.json` y cualquier texto que diga "tope 35" sobre el total (#172 lo contempla).
+- **Normas leídas en su texto oficial:**
+  - Res. SSS 25-E/2017 (BO 11/01/2018), que reglamenta el art. 125 bis: rige desde el 01/01/2018 (art. 1). El art. 2 cubre los beneficios otorgados con los requisitos de edad y servicios cumplidos aunque su norma exija menos de 30 años: regímenes diferenciales, retiro por invalidez con aportes regulares (inc. b) y pensiones directas o derivadas de esos beneficios (inc. g). El anexo admite el art. 19 (punto 1), paga el suplemento por beneficio (punto 3) y lo deja fuera de la movilidad, que puede absorberlo (punto 4). El texto del anexo (IF-2017-35731236-APN-SECSS#MT) se leyó en una reproducción: el PDF oficial de argentina.gob.ar se descarga y no se abrió.
+  - Decreto 1432/2026, en el Boletín Oficial: bono por titular (art. 2) sobre la suma de todas sus prestaciones (arts. 3 y 4); en la pensión, los copartícipes son un único titular (art. 6), sin regla de reparto.
+- **Decisión:** el derecho al suplemento deja de ser «360 meses efectivos». En el haber inicial lo decide la vía de acceso: `aportes` si cumple los requisitos de la prestación sin los meses de moratoria. El rural de 27 años pasa a tener derecho en T-45 (art. 2 inc. c). El retiro lo tiene con aportante regular y la pensión si el causante jubilado accedió sin moratoria o, en actividad, era aportante regular.
+- **Criterios propios, a validar:** las unidades de la Ley 27.705 no son aportes efectivos (la ley es posterior a la lista del art. 125 bis); los años por hijos (Decreto 475/2021) no son aportes efectivos para el suplemento; el bono y el suplemento de la pensión se reparten en proporción a cada parte.
+- **Contratos:** cambio aditivo en v1; todo lo nuevo es opcional.
+  - Solicitudes: `otras_prestaciones` en el haber inicial y el retiro (solo entra en el H del bono) y `CausantePension.accedio_sin_moratoria` (solo jubilado; en actividad, 422).
+  - `BonoPrevisional.haber_considerado`. `SuplementoSmvm.via_acceso` (`aportes`, `moratoria`, `sin_requisitos`), y `meses_aportes_efectivos` deja de ser obligatorio: solo lo trae el haber inicial.
+  - Retiro y pensión: `suplemento_smvm`, `bono_previsional` y `total_mensual`; cada beneficiario, su parte de los dos.
+  - Descripciones: suplemento desde enero 2018 en la movilidad y el haber inicial; `treinta_anios_efectivos` vale para cualquier beneficio con derecho; conciliación en la liquidación (`cobrado` con el suplemento cobrado y sin el bono, que tampoco entra en el aguinaldo).
+- **Ejemplos:** nuevos `retiro-invalidez-bono` (con la pensión de $ 317.256,04, H = $ 761.414,50 y bono $ 0) y `pension-bono` (bono del grupo $ 24.158,46, repartido $ 17.256,04 y $ 6.902,42). Los dorados existentes suman los campos sin cambiar importes.
+- **Contexto:** hasta T-45 el backend acepta los campos nuevos pero no los informa. Los tests comparan con `sin_campos_t45` (en `tests/contrato.py`), que T-45 tiene que quitar.
+- **No modelado:** el adicional por zona austral (anexo, punto 5), otras prestaciones en `/v1/movilidad` y de cada copartícipe de la pensión. El suplemento de las prestaciones anticipadas (PAC) va como criterio aparte.
+- **Pendiente para la otra parte:** revisar el contrato. El frontend puede mostrar `haber_considerado` y las garantías del retiro y la pensión contra Prism (`Prefer: example=con_otra_prestacion` y `con_bono`). Regenerar `schema.d.ts`.
+- **Corrección tras la revisión de antigravity (2026-12-04):** `otras_prestaciones` había quedado anidado en `RegimenEspecialSolicitud` y pasa a `HaberInicialSolicitud`, donde lo lee el backend. En las dos solicitudes usa el esquema nuevo `MontoNoNegativo` (sin signo; un negativo es 422). Nuevo ejemplo dorado `haber-inicial-otra-prestacion` (`Prefer: example=con_otra_prestacion`): haber al mínimo más una pensión de $ 30.000, H = $ 474.158,46 y bono $ 40.000,00.
+- **Segunda revisión de antigravity (2026-12-04, #110):**
+  - Años por hijos: la Res. SSS 17/2021 los trata como un cómputo ficto para acceder a la PBU, así que no cuentan como aportes efectivos para el suplemento. `via_acceso` suma `computo_por_hijos`: sin moratoria se cumplen los requisitos, pero solo con esos años, y no hay suplemento. 29 años con aportes más uno por hijos no son 30 efectivos. La compensación por exceso de edad del art. 19 y la declaración del art. 38 siguen admitidas (anexo, puntos 1 y 2).
+  - Concurrencia en la pensión: `PensionSolicitud.otras_prestaciones` suma al H del bono las otras prestaciones del único beneficiario con derecho (por ejemplo, su jubilación propia). Con dos beneficiarios con derecho o más, responde 422 y la respuesta advierte que el bono se calculó solo con la pensión del grupo. Los dorados `pension` y `pension-bono` suman esa advertencia (`AVISOS_T45` la quita hasta T-45).
+  - El suplemento y el bono de la pensión se reparten al centavo sin perder centavos, igual que las partes (T-43).
+  - Liquidación: la conciliación ya no pide sumar el suplemento cobrado a `cobrado.monto`. Queda explícita la limitación (sumado, también reduce la diferencia del aguinaldo) hasta que T-46 lo reciba aparte.
+
 ### 2026-12-03 · claude/t43-topes-invalidez-pension · topes en el retiro por invalidez y la pensión (T-43, #83, pedido #159)
 
 - **Decisión:** el haber mínimo (Ley 24.241 art. 125) y el máximo (Ley 24.463 art. 9 inc. 3) del alta se aplican también al retiro y a la pensión. `motor/topes.py` (`aplicar_topes`) arma el ajuste y su paso de trazabilidad; el haber inicial lo usa sin cambiar su texto.

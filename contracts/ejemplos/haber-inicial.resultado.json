@@ -16,6 +16,7 @@
     "haber_maximo": "2988765.82",
     "suplemento_smvm": {
       "aplica": true,
+      "via_acceso": "aportes",
       "meses_aportes_efectivos": 420,
       "smvm": "398800.00",
       "piso": "327016.00",
@@ -26,6 +27,7 @@
     },
     "bono_previsional": {
       "monto": "0.00",
+      "haber_considerado": "1253182.22",
       "maximo": "70000.00",
       "formula": "máx(0; mín($ 70.000,00; $ 444.158,46 + $ 70.000,00 − $ 1.253.182,22)) = $ 0,00",
       "norma": "Decreto 1296/2026 arts. 1, 3 y 4",

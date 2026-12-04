@@ -18,7 +18,7 @@ from motor.haber_inicial import AVISO_REQUISITOS, AVISO_TOPE_ANIOS
 from tablas import cargar_montos
 from tablas.garantias import cargar_bonos, cargar_smvm
 from tablas.periodos import sumar_meses
-from tests.contrato import ejemplo, errores_contra
+from tests.contrato import ejemplo, errores_contra, sin_campos_t45
 
 PC_10 = Servicio(date(1984, 7, 15), date(1994, 7, 14), "dependencia")
 PAP_25 = Servicio(date(2001, 11, 1), date(2026, 10, 31), "dependencia")
@@ -72,7 +72,7 @@ def test_caso_dorado_coincide_con_el_ejemplo_del_contrato(noviembre):
         caso(), noviembre, version_datos=version, smvm=smvm, bono=bono
     ).a_contrato()
 
-    assert resultado == ejemplo("haber-inicial.resultado.json")
+    assert resultado == sin_campos_t45(ejemplo("haber-inicial.resultado.json"))
 
 
 def test_caso_dorado_cumple_el_esquema_del_contrato(noviembre):
