@@ -30,5 +30,5 @@ test('calcula el retiro con las 60 remuneraciones del ejemplo de FastAPI', async
   const result = page.getByRole('region', { name: 'Haber del retiro por invalidez' })
   await expect(result).toContainText('$ 1.598.774,02')
   await expect(result).toContainText('Meses computados')
-  await expect(result.getByRole('region', { name: 'Advertencias del cálculo' })).toContainText('pendiente de revisión')
+  await expect(result.getByRole('region', { name: 'Advertencias del cálculo' })).toContainText('la API no la verifica con los servicios')
 })
