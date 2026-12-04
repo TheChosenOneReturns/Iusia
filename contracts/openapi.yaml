@@ -146,12 +146,13 @@ paths:
         Si no llega ninguno de los dos, responde 422.
 
         Regímenes especiales (`regimen` distinto de `general`, con `regimen_especial`): se calcula primero el
-        haber del régimen general (H_gen = PBU + PC + PAP) y se suma un suplemento hasta el porcentaje de la
-        ley especial: H = H_gen + S, con S = máx(0, p × base − H_gen). Después se aplican el haber mínimo y
-        el máximo, como en el régimen general. La respuesta trae el desglose en `regimen_especial`.
-        Hay criterios pendientes (issue #88): la escala de deducción del art. 9 ap. 2 de la Ley 24.463 no se
-        aplica todavía, y los requisitos que el informe técnico no precisa no se evalúan; las dos cosas se
-        avisan en `advertencias`.
+        haber del régimen general (H_gen = PBU + PC + PAP), se lo acota por el mínimo y el máximo del alta y se
+        suma un suplemento hasta el porcentaje de la ley especial: S = máx(0, haber del régimen − H_gen
+        otorgado). Después, según el régimen, la deducción del art. 9 ap. 2 de la Ley 24.463 (docente, docente
+        universitario e investigador) o el límite de la remuneración del cargo (magistrado y servicio exterior).
+        El orden, los requisitos y las normas de cada régimen están en el esquema `Regimen`; la respuesta trae
+        el desglose en `regimen_especial`. La base puede llegar ya calculada o como `cargos`, y una sentencia
+        firme que gobierna el caso, como `titulo_ejecucion` (#88).
 
         Regímenes diferenciales (servicios con `regimen_diferencial`): el haber sigue las reglas generales, con
         los años reales. Cambian los requisitos de edad y servicios, según la actividad del catálogo
@@ -179,6 +180,14 @@ paths:
                 $ref: './ejemplos/haber-inicial-construccion.solicitud.json'
               tareas_penosas_regimen_general:
                 $ref: './ejemplos/haber-inicial-tareas-penosas.solicitud.json'
+              docente_con_deduccion:
+                $ref: './ejemplos/haber-inicial-docente-deduccion.solicitud.json'
+              docente_con_titulo:
+                $ref: './ejemplos/haber-inicial-docente-titulo.solicitud.json'
+              magistrado_por_cargos:
+                $ref: './ejemplos/haber-inicial-magistrado.solicitud.json'
+              universitaria_simultanea:
+                $ref: './ejemplos/haber-inicial-universitaria-simultanea.solicitud.json'
       responses:
         '200':
           description: Haber inicial con su desglose y trazabilidad.
@@ -199,6 +208,14 @@ paths:
                   $ref: './ejemplos/haber-inicial-construccion.resultado.json'
                 tareas_penosas_regimen_general:
                   $ref: './ejemplos/haber-inicial-tareas-penosas.resultado.json'
+                docente_con_deduccion:
+                  $ref: './ejemplos/haber-inicial-docente-deduccion.resultado.json'
+                docente_con_titulo:
+                  $ref: './ejemplos/haber-inicial-docente-titulo.resultado.json'
+                magistrado_por_cargos:
+                  $ref: './ejemplos/haber-inicial-magistrado.resultado.json'
+                universitaria_simultanea:
+                  $ref: './ejemplos/haber-inicial-universitaria-simultanea.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -2455,50 +2472,132 @@ components:
         Se calcula un régimen por solicitud: con servicios en dos regímenes especiales, el afiliado queda
         en el más beneficioso sin sumar remuneraciones de ambos (Ley 26.508 art. 1 inc. i), así que la
         interfaz puede pedir uno por vez y comparar.
-        - `docente`: 82 %, Ley 24.016, Decreto 137/05 y Res. SSS 33/2005.
-        - `docente_universitario`: 82 %, Ley 26.508.
-        - `investigador`: 85 %, Ley 22.929.
-        - `magistrado`: 82 %, Poder Judicial y Ministerio Público, Ley 24.018 (texto Ley 27.546).
-        - `servicio_exterior`: 82 %, Ley 22.731 (texto Ley 27.546).
+        - `docente`: 82 %, Ley 24.016, Decreto 137/05 y Res. SSS 33/2005. Altas desde 2005-05 (Decreto 137/05
+          art. 6).
+        - `docente_universitario`: 82 %, Ley 26.508 y Res. SSS 33/2009. Altas desde 2009-10 (Res. SSS 33/2009
+          art. 8).
+        - `investigador`: 85 %, Ley 22.929, Decreto 160/05 y Res. SSS 41/2005. Altas desde 2005-06 (Decreto
+          160/05 art. 6).
+        - `magistrado`: 82 %, Poder Judicial y Ministerio Público, Ley 24.018 (texto Ley 27.546) y Res. SSS
+          10/2020 anexo I.
+        - `servicio_exterior`: 82 %, Ley 22.731 (texto Ley 27.546) y Res. SSS 10/2020 anexo II.
+        Magistrado y servicio exterior se calculan con la Ley 27.546, vigente desde el 07/04/2020: con un cese
+        anterior rige el régimen previo, que no se modela. Un alta o un cese fuera de estas fechas responde 422.
 
-        Requisitos que evalúa la respuesta (edad al cese), según el informe técnico:
-        - `docente`: edad 60 (varón) o 57 (mujer), sin compensar con servicios; 30 años docentes, o 25
-          con al menos 10 frente a alumnos.
-        - `docente_universitario`: edad 65 (varón) o 60 (mujer); 25 años docentes universitarios; 10
-          frente a alumnos; último cese en la universidad.
-        - `magistrado`: edad 65 solo para varones; 30 años de servicios con aportes (de `servicios`).
-        - Sin evaluar hasta resolver el issue #88, con advertencia: investigador y servicio exterior
-          (todos), la edad de las magistradas y la antigüedad mínima en el Poder Judicial.
+        Orden del cálculo (H_gen = PBU + PC + PAP):
+        1. Haber general otorgado: H_gen acotado por el mínimo y el máximo del alta (Ley 24.241 art. 125, Ley
+           24.463 art. 9 inc. 3). Es el "haber otorgado en el marco de la Ley 24.241" contra el que se paga el
+           suplemento (Decreto 137/05 art. 2, Decreto 160/05 art. 2).
+        2. Haber del régimen: porcentaje × base. En magistrado y servicio exterior, nunca más que la
+           remuneración del cargo al cese neta del aporte personal (Ley 24.018 art. 10, Ley 22.731 art. 4, Res.
+           SSS 10/2020 anexo I pt. 3.c). Ese aporte es el 11 % del art. 11 de la Ley 24.241 más 7 puntos (Ley
+           24.018 art. 31, Ley 22.731 art. 7 bis): el límite es el 82 % de la remuneración del cargo.
+        3. Suplemento: máx(0, haber del régimen − haber general otorgado). Con `simultaneidad`, el adicional se
+           suma entero.
+        4. Deducción del art. 9 ap. 2 de la Ley 24.463 sobre el haber total (general otorgado + suplemento), solo
+           con suplemento, en docente (Res. SSS 33/2005 art. 8), docente universitario (Res. SSS 33/2009 art. 3)
+           e investigador (Res. SSS 41/2005 art. 5):
+           - Alta desde 2009-03: 15 % del excedente sobre el haber máximo del alta (Res. SSS 6/2009 art. 9).
+           - Alta anterior: la escala de la Ley 25.239 art. 25, en pesos de 1999: 20 % del excedente de
+             $ 3.100 hasta $ 5.000; $ 380 + 35 % del excedente de $ 5.000 hasta $ 7.000; $ 1.080 + 50 % del
+             excedente de $ 7.000 hasta $ 9.000; $ 2.080 + 70 % del excedente de $ 9.000.
+           Magistrado y servicio exterior no tienen deducción ni haber máximo: su límite es el del paso 2.
+        5. Haber inicial = haber total − deducción. El haber máximo no vuelve a acotar el haber total. Un título
+           de ejecución puede excluir la deducción o el máximo del paso 1 (`titulo_ejecucion`).
+        Sin suplemento, el haber es el general otorgado, como en el régimen general.
+
+        Requisitos que evalúa la respuesta (edad al cese; servicios con aportes, de `servicios`; años en el
+        régimen y cese, de `regimen_especial`):
+        - `docente` (Ley 24.016 art. 3, Res. SSS 33/2005 art. 4): edad 60 (varón) o 57 (mujer); 30 años
+          docentes, o 25 con al menos 10 frente a alumnos.
+        - `docente_universitario` (Res. SSS 33/2009 anexo art. 1 inc. a): edad 65 (varón) o 60 (mujer); 25
+          años docentes universitarios; 10 frente a alumnos; último cese en la universidad. Con
+          `simultaneidad`, el adicional va con la jubilación ordinaria del régimen general (anexo art. 1 inc. b,
+          párrafo segundo): primero los requisitos del art. 19 de la Ley 24.241 ("Edad" y "Servicios con
+          aportes", con la compensación por exceso de edad y los años por hijos), después los 25 años docentes
+          universitarios con 10 frente a alumnos (Ley 26.508 art. 1 inc. a ap. 1), la dedicación de hasta 20 horas
+          semanales y el mejor cargo con 60 meses continuos. No se evalúan la edad del régimen ni el último cese
+          en la universidad.
+        - `investigador` (Ley 22.929 arts. 3 y 4, Res. SSS 41/2005 art. 2): edad 65 (varón) o 60 (mujer); 30
+          años de servicios con aportes; 15 años continuos o 20 discontinuos en investigación; los 5 años
+          previos al cese en el país; cese en la investigación.
+        - `magistrado` (Ley 24.018 art. 9, Res. SSS 10/2020 anexo I pt. 2): edad 60 (mujer) o 65 (varón), con la
+          escala de la Ley 27.546 art. 15 para los varones según el año del cese (60 en 2020, 61 en 2021, 62 en
+          2022, 63 en 2023 y 64 en 2024); 30 años de servicios con aportes; 10 años continuos o 15 discontinuos
+          en cargos del Anexo I; último cese en esos cargos.
+        - `servicio_exterior` (Ley 22.731 art. 3): edad 65 sin distinción de sexo; 30 años de servicios con
+          aportes; 15 años continuos o 20 discontinuos como funcionario del Servicio Exterior. Con `cargos`,
+          además, designación anterior al 07/04/2020 (Ley 27.546 art. 13); sin ellos se supone y se avisa.
+        Si falta un dato de `regimen_especial` para un requisito, ese requisito viene con `cumple: false` y el
+        dato que falta en el `detalle`. Salvo con `simultaneidad`, los requisitos del art. 19 de la Ley 24.241 no
+        se evalúan.
 
     RegimenEspecialSolicitud:
       type: object
       additionalProperties: false
       description: |
-        Datos propios del régimen especial. La base del haber depende del régimen:
-        - `docente`, `docente_universitario`, `investigador`: `remuneracion_cargo` (obligatoria).
-        - `magistrado`, `servicio_exterior`: `promedio_remuneraciones` (obligatorio).
-        Un campo de base que no corresponde al régimen, o uno obligatorio que falta, responde 422.
-        `anios_servicios_regimen` y `anios_frente_a_alumnos` son obligatorios para los dos regímenes
-        docentes, y `ultimo_cese_en_regimen` para el universitario.
+        Datos propios del régimen especial. La base del haber llega de una sola forma; otra combinación, o un
+        campo que no corresponde al régimen, responde 422:
+        - `docente`, `docente_universitario`, `investigador`: `remuneracion_cargo` o `cargos`. Con
+          `simultaneidad` (solo docente universitario), ninguno de los dos.
+        - `magistrado`, `servicio_exterior`: `promedio_remuneraciones` (con `remuneracion_cargo` opcional, la del
+          cargo al cese, para el límite) o `cargos`.
+        `anios_servicios_regimen` y `anios_frente_a_alumnos` son obligatorios en los dos regímenes docentes, y
+        `ultimo_cese_en_regimen`, en el universitario sin `simultaneidad`.
       properties:
         remuneracion_cargo:
           $ref: '#/components/schemas/Monto'
           description: |
             Remuneración sujeta a aportes del cargo, o suma de cargos y horas, al cese, sin SAC. Docente
-            universitario: cargo o suma de cargos ejercidos al cese durante 60 meses (Ley 26.508 art. 1).
+            universitario: cargo o suma de cargos ejercidos al cese durante 60 meses (Res. SSS 33/2009 anexo art. 1
+            inc. b). Investigador: cargo al cese desempeñado 24 meses consecutivos (Ley 22.929 art. 5). Magistrado y
+            servicio exterior, junto con `promedio_remuneraciones`: la del cargo al cese, que fija el límite del
+            haber; sin ella el límite no se aplica y se avisa. En todos los regímenes, mayor que cero (si no, 422).
         promedio_remuneraciones:
           $ref: '#/components/schemas/Monto'
           description: |
-            Magistrado y servicio exterior: promedio de las últimas 120 remuneraciones, ya actualizado al
-            cese (modo simulación). La carga mes a mes llega cuando se resuelva el índice de actualización
-            (issue #88).
+            Magistrado y servicio exterior: promedio de las últimas 120 remuneraciones, ya actualizado al cese
+            (modo simulación). Con `cargos`, el promedio se calcula mes a mes.
+        cargos:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/CargoRegimenEspecial'
+          description: |
+            Cargos del régimen con sus períodos y la remuneración de cada uno al valor vigente al cese. La base sale
+            de la regla del régimen, y cada cargo usado queda en la trazabilidad:
+            - `docente`: suma de los cargos y horas asignados al cese, es decir, de las filas cuyo `hasta` cae en el
+              mes de `fecha_cese` (Res. SSS 33/2005 art. 7).
+            - `docente_universitario`: suma de los cargos al cese que suman 60 meses, continuos o discontinuos, entre
+              todas sus filas. Un cargo al cese con menos meses no entra en la base, aunque otro sí llegue (Circular GP
+              11/11 de ANSES, leída en una copia pública), y la respuesta lo advierte. Si ninguno llega, promedio de
+              los últimos 60 meses con cargo, cada mes con la suma de sus cargos (Res. SSS 33/2009 anexo art. 1 inc.
+              b). Dividir por los meses con cargo, y no por 60 fijos, es un criterio.
+            - `investigador`: un solo cargo al cese. Si lo ejerció 24 meses consecutivos hasta el cese, su
+              remuneración; si no, la del cargo anterior más reciente con 24 meses consecutivos (Ley 22.929 art. 5).
+              Sin ninguno, 422.
+            - `magistrado`, `servicio_exterior`: promedio de los últimos 120 meses con cargo, continuos o
+              discontinuos, desde el cese hacia atrás. Cada mes vale la suma de los cargos de ese mes, al salario de
+              cada cargo vigente al cese (Ley 27.546 art. 17 inc. b, Res. SSS 10/2020 anexo I pt. 3.b y anexo II
+              pt. 1.b). Con menos de 120 meses se promedian los que hay y se avisa. El límite sale de la suma de los
+              cargos al cese.
+            Los meses son los meses calendario que toca cada fila. Un cargo (mismo `cargo`) con filas que comparten
+            meses, una fila que termina antes de empezar o después de `fecha_cese`, o ningún cargo al cese responden
+            422.
         anios_servicios_regimen:
           type: integer
           minimum: 0
           description: |
             Años de servicios en el régimen: docentes (docente), docentes universitarios
-            (docente_universitario), en investigación (investigador), en el Poder Judicial o el Ministerio
-            Público (magistrado), en el Servicio Exterior (servicio_exterior).
+            (docente_universitario), en investigación (investigador), en cargos del Anexo I de la Ley 24.018
+            (magistrado), en el Servicio Exterior (servicio_exterior).
+        anios_continuos_regimen:
+          type: integer
+          minimum: 0
+          description: |
+            Investigador, magistrado y servicio exterior: el tramo continuo más largo de `anios_servicios_regimen`,
+            en años. Con ese campo decide el requisito de años en el régimen: 15 continuos o 20 discontinuos (10 o 15
+            en magistrado). No puede superarlo (422). En los regímenes docentes, 422.
         anios_frente_a_alumnos:
           type: integer
           minimum: 0
@@ -2507,7 +2606,122 @@ components:
             si lo superan, responde 422.
         ultimo_cese_en_regimen:
           type: boolean
-          description: Docente universitario. true si el último cese fue en la universidad.
+          description: |
+            true si el último cese fue en el régimen: en la universidad (docente universitario, obligatorio sin
+            `simultaneidad`, que no lo evalúa), en la
+            investigación (investigador, Res. SSS 41/2005 art. 2) o en los cargos del Anexo I (magistrado, Res. SSS
+            10/2020 anexo I pt. 2). En docente y servicio exterior, 422.
+        ultimos_cinco_anios_en_el_pais:
+          type: boolean
+          description: |
+            Investigador. true si las actividades de los 5 años previos al cese se prestaron en el país (Ley 22.929
+            art. 3). En los demás regímenes, 422.
+        simultaneidad:
+          $ref: '#/components/schemas/SimultaneidadUniversitaria'
+        titulo_ejecucion:
+          $ref: '#/components/schemas/TituloEjecucionEspecial'
+
+    CargoRegimenEspecial:
+      type: object
+      additionalProperties: false
+      required: [cargo, desde, hasta, remuneracion]
+      properties:
+        cargo:
+          type: string
+          minLength: 1
+          description: |
+            Denominación del cargo o de las horas. Varias filas con el mismo `cargo` son el mismo cargo en distintos
+            períodos.
+        desde:
+          $ref: '#/components/schemas/Fecha'
+        hasta:
+          $ref: '#/components/schemas/Fecha'
+        remuneracion:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Remuneración total del cargo sujeta a aportes, sin SAC, al valor vigente al cese: la "remuneración actual"
+            de la Res. SSS 33/2009, la "actualizada" de la Ley 22.929 art. 5 y el "valor del salario vigente al
+            momento del cese" de la Ley 27.546 art. 17 inc. b. Mayor que cero (si no, 422).
+
+    SimultaneidadUniversitaria:
+      type: object
+      additionalProperties: false
+      required: [mejor_cargo, horas_semanales, periodos]
+      description: |
+        Docente universitario con dedicación de hasta 20 horas semanales y servicios simultáneos (Res. SSS 33/2009
+        anexo art. 1 inc. b, párrafo segundo). En lugar del suplemento hasta el 82 % del cargo, el haber general
+        otorgado suma un adicional por cada año de servicios simultáneos: mín(años × 2,7333 %; 82 %) × remuneración
+        del mejor cargo. Criterio: la Res. SSS 33/2009 dice "2,7333 del 82 %" y se lee como 2,7333 puntos de ese
+        82 % por año (82 / 30), así que el tope llega a los 30 años (81,9990 %). La Ley 26.508 art. 1 inc. b y la
+        Circular GP 11/11 escriben "2,7333 % del 82 %": con esa lectura literal, cada año suma 2,7333 % × 82 % =
+        2,241306 % del cargo. Mientras el criterio no se valide (issue #88), `advertencias` trae el porcentaje y
+        el adicional de la lectura literal; con $ 1.000.000 y 10 años, $ 273.330,00 contra $ 224.130,60. Los años
+        son los completos de los `periodos` unidos, que son la evidencia del cómputo. La prestación compensatoria
+        y la adicional por permanencia no incluyen la remuneración del cargo simultáneo: `remuneraciones` o
+        `promedio_actualizado` llegan sin ella. Requisitos: los del régimen general y los propios (ver `Regimen`).
+        Si los servicios simultáneos son de otro régimen especial no hay adicional (Ley 26.508 art. 1 inc. b): la
+        API no lo verifica y lo advierte.
+      properties:
+        mejor_cargo:
+          $ref: '#/components/schemas/CargoRegimenEspecial'
+          description: |
+            El mejor cargo de la carrera universitaria desempeñado 60 meses continuos, con su remuneración actual. Con
+            menos de 60 meses entre `desde` y `hasta`, el requisito no se cumple.
+        horas_semanales:
+          type: integer
+          minimum: 1
+          description: Dedicación del cargo simultáneo. Con más de 20, el requisito no se cumple.
+        periodos:
+          type: array
+          minItems: 1
+          description: Servicios docentes universitarios simultáneos. Un período después de `fecha_cese` responde 422.
+          items:
+            type: object
+            additionalProperties: false
+            required: [desde, hasta]
+            properties:
+              desde:
+                $ref: '#/components/schemas/Fecha'
+              hasta:
+                $ref: '#/components/schemas/Fecha'
+
+    TituloEjecucionEspecial:
+      type: object
+      additionalProperties: false
+      required: [tribunal, autos, fecha_sentencia, fecha_firmeza, alcance, fuente]
+      description: |
+        Sentencia firme que gobierna el haber del régimen especial (título de ejecución). Sin la fecha en que quedó
+        firme no es título, así que los seis campos son obligatorios. `fecha_firmeza` anterior a `fecha_sentencia`
+        responde 422. Se aplica solo el `alcance`; el resto del cálculo sigue la ley. La trazabilidad empieza con el
+        paso "Título de ejecución", con estos datos, y `advertencias` lo avisa.
+      properties:
+        tribunal:
+          type: string
+          minLength: 1
+        autos:
+          type: string
+          minLength: 1
+          description: Carátula y número de expediente.
+        fecha_sentencia:
+          $ref: '#/components/schemas/Fecha'
+        fecha_firmeza:
+          $ref: '#/components/schemas/Fecha'
+        alcance:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            enum: [sin_deduccion, sin_tope_maximo]
+          description: |
+            sin_deduccion = la sentencia declara inaplicable la deducción del art. 9 ap. 2 de la Ley 24.463. Solo en
+            docente, docente universitario e investigador (en los demás, 422).
+            sin_tope_maximo = la sentencia declara inaplicable el haber máximo: el haber general otorgado no se acota
+            por arriba (paso 1 de `Regimen`).
+        fuente:
+          type: string
+          minLength: 1
+          description: Dónde lo dispone la sentencia (considerando o punto resolutivo).
 
     HaberInicialResultado:
       type: object
@@ -2534,11 +2748,15 @@ components:
         haber_sin_topes:
           $ref: '#/components/schemas/Monto'
           description: |
-            Haber antes de aplicar mínimo y máximo: PBU + PC + PAP en el régimen general; PBU + PC + PAP +
-            suplemento en un régimen especial.
+            Haber antes de aplicar mínimo y máximo: PBU + PC + PAP en el régimen general. En un régimen especial con
+            suplemento, el haber total antes de la deducción: haber general otorgado + suplemento; sin suplemento,
+            PBU + PC + PAP.
         tope_aplicado:
           type: string
           enum: [ninguno, minimo, maximo]
+          description: |
+            En un régimen especial con suplemento, `ninguno`: los topes acotan el haber general otorgado, no el
+            haber final (la deducción y el límite del cargo vienen en `regimen_especial`).
         regimen_especial:
           $ref: '#/components/schemas/RegimenEspecialResultado'
         regimen_diferencial:
@@ -2585,12 +2803,10 @@ components:
         requisitos:
           type: array
           description: |
-            Régimen general: los del art. 19 de la Ley 24.241. Régimen especial: solo los propios del
-            régimen que precisa el informe técnico (los demás se avisan en `advertencias`); los generales
-            no se evalúan. Con servicios diferenciales: "Edad" y "Servicios con aportes" con el prorrateo,
-            o, en construcción, "Edad", "Servicios con aportes" (300 meses) y "Servicios en la
-            construcción" (80 % de los últimos 180 meses). Sin la compensación por exceso de edad ni el
-            cómputo por hijos (issue #94).
+            Régimen general: los del art. 19 de la Ley 24.241. Régimen especial: los propios del régimen
+            (esquema `Regimen`); los generales no se evalúan. Con servicios diferenciales: los del régimen
+            diferencial o, si no se cumplen y sí los del art. 19, los del régimen general
+            (`regimen_diferencial.requisitos_aplicados`).
           items:
             $ref: '#/components/schemas/Requisito'
         trazabilidad:
@@ -2606,7 +2822,9 @@ components:
 
     RegimenEspecialResultado:
       type: object
-      description: Solo viene con un régimen especial. El haber final sigue siendo `haber_inicial`.
+      description: |
+        Solo viene con un régimen especial. El haber final sigue siendo `haber_inicial`. El orden del cálculo está en
+        el esquema `Regimen`.
       required: [regimen, porcentaje, base, haber_regimen, haber_general, suplemento]
       properties:
         regimen:
@@ -2616,16 +2834,74 @@ components:
           description: '"82" o "85" (investigador).'
         base:
           $ref: '#/components/schemas/Monto'
-          description: Remuneración del cargo o promedio de remuneraciones, según el régimen.
+          description: |
+            Remuneración del cargo o promedio de remuneraciones, según el régimen; con `simultaneidad`, la
+            remuneración del mejor cargo.
         haber_regimen:
           $ref: '#/components/schemas/Monto'
-          description: porcentaje × base, redondeado al centavo.
+          description: |
+            porcentaje × base, redondeado al centavo; en magistrado y servicio exterior, nunca más que `limite`. Con
+            `simultaneidad`, el adicional.
         haber_general:
           $ref: '#/components/schemas/Monto'
           description: H_gen = PBU + PC + PAP, igual a la suma de `componentes`.
+        haber_general_otorgado:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Solo viene si difiere de `haber_general`: H_gen acotado por el mínimo y el máximo del alta (paso 1 de
+            `Regimen`). Si falta, es igual a `haber_general`.
         suplemento:
           $ref: '#/components/schemas/Monto'
-          description: máx(0, haber_regimen − haber_general). "0.00" si el haber general ya alcanza el del régimen.
+          description: |
+            máx(0, haber_regimen − haber general otorgado). "0.00" si el haber general otorgado ya alcanza el del
+            régimen. Con `simultaneidad`, el adicional entero.
+        metodo:
+          type: string
+          enum: [suplemento, simultaneidad]
+          default: suplemento
+          description: Solo viene con `simultaneidad`. Si falta, el suplemento es el del paso 3 de `Regimen`.
+        limite:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Magistrado y servicio exterior, si se conoce la remuneración del cargo al cese: esa remuneración menos el
+            18 % de aporte personal (paso 2 de `Regimen`). Falta si no se conoce; `advertencias` lo avisa.
+        deduccion:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Docente, docente universitario e investigador: deducción del art. 9 ap. 2 de la Ley 24.463 sobre
+            `haber_sin_topes` (paso 4 de `Regimen`). "0.00" sin suplemento, si el haber total no supera el umbral o si
+            un título de ejecución la excluye. Falta en magistrado y servicio exterior.
+        escala_deduccion:
+          type: string
+          enum: [res_sss_6_2009, ley_25239]
+          description: |
+            Viene con `deduccion`: la escala del período del alta. res_sss_6_2009 = altas desde 2009-03; ley_25239 =
+            las anteriores.
+        simultaneidad:
+          $ref: '#/components/schemas/SimultaneidadResultado'
+        titulo_ejecucion:
+          type: array
+          description: 'Solo con `titulo_ejecucion` en la solicitud: el alcance aplicado.'
+          items:
+            type: string
+            enum: [sin_deduccion, sin_tope_maximo]
+
+    SimultaneidadResultado:
+      type: object
+      description: Solo con `simultaneidad` en la solicitud (Res. SSS 33/2009 anexo art. 1 inc. b).
+      required: [anios, porcentaje, remuneracion_mejor_cargo, adicional]
+      properties:
+        anios:
+          type: integer
+          description: Años completos de servicios simultáneos, sobre los períodos unidos.
+        porcentaje:
+          $ref: '#/components/schemas/Porcentaje'
+          description: mín(anios × 2,7333; 82).
+        remuneracion_mejor_cargo:
+          $ref: '#/components/schemas/Monto'
+        adicional:
+          $ref: '#/components/schemas/Monto'
+          description: porcentaje × remuneracion_mejor_cargo, redondeado al centavo.
 
     RegimenDiferencialResultado:
       type: object

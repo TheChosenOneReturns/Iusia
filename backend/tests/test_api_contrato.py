@@ -498,6 +498,139 @@ def test_otros_regimenes_cumplen_el_contrato(cliente, regimen, especial):
     assert cuerpo["regimen_especial"]["base"] == base
 
 
+# --- Regímenes especiales: deducción, límite, cargos, simultaneidad y título (T-50, #88) --------
+
+CENTAVO = Decimal("0.01")
+EJEMPLOS_ESPECIALES = (
+    "haber-inicial-docente-deduccion",
+    "haber-inicial-docente-titulo",
+    "haber-inicial-magistrado",
+    "haber-inicial-universitaria-simultanea",
+)
+
+
+def _redondear(valor: Decimal) -> Decimal:
+    return valor.quantize(CENTAVO, rounding=ROUND_HALF_UP)
+
+
+def _meses_del_cargo(cargo: dict) -> list[int]:
+    desde, hasta = date.fromisoformat(cargo["desde"]), date.fromisoformat(cargo["hasta"])
+    return list(range(desde.year * 12 + desde.month - 1, hasta.year * 12 + hasta.month))
+
+
+@pytest.mark.parametrize("nombre", EJEMPLOS_ESPECIALES)
+def test_ejemplos_de_regimenes_especiales_cumplen_el_contrato(nombre):
+    assert errores_contra("HaberInicialSolicitud", ejemplo(f"{nombre}.solicitud.json")) == []
+    assert errores_contra("HaberInicialResultado", ejemplo(f"{nombre}.resultado.json")) == []
+
+
+def test_ejemplo_docente_con_deduccion_es_coherente():
+    """Suma de cargos al cese, 82 %, y 15 % del excedente sobre el máximo (Res. SSS 6/2009)."""
+    solicitud = ejemplo("haber-inicial-docente-deduccion.solicitud.json")
+    resultado = ejemplo("haber-inicial-docente-deduccion.resultado.json")
+    especial = resultado["regimen_especial"]
+    cargos = solicitud["regimen_especial"]["cargos"]
+    base = sum(Decimal(c["remuneracion"]) for c in cargos if c["hasta"] == solicitud["fecha_cese"])
+    haber_regimen = _redondear(Decimal("0.82") * base)
+    total = Decimal(especial["haber_general"]) + Decimal(especial["suplemento"])
+    deduccion = _redondear(Decimal("0.15") * (total - Decimal(resultado["haber_maximo"])))
+
+    assert especial["base"] == f"{base:.2f}" == "4000000.00"
+    assert especial["haber_regimen"] == f"{haber_regimen}" == "3280000.00"
+    assert resultado["haber_sin_topes"] == f"{total}" == especial["haber_regimen"]
+    assert especial["deduccion"] == f"{deduccion}" == "43685.13"
+    assert especial["escala_deduccion"] == "res_sss_6_2009"
+    assert resultado["haber_inicial"] == f"{total - deduccion}" == "3236314.87"
+    assert resultado["tope_aplicado"] == "ninguno"
+    assert Decimal(resultado["haber_inicial"]) > Decimal(resultado["haber_maximo"])
+
+
+def test_ejemplo_docente_con_titulo_excluye_la_deduccion():
+    solicitud = ejemplo("haber-inicial-docente-titulo.solicitud.json")
+    resultado = ejemplo("haber-inicial-docente-titulo.resultado.json")
+    sin_titulo = ejemplo("haber-inicial-docente-deduccion.resultado.json")
+    titulo = solicitud["regimen_especial"]["titulo_ejecucion"]
+    pasos = {p["paso"]: p for p in resultado["trazabilidad"]}
+
+    assert date.fromisoformat(titulo["fecha_firmeza"]) >= date.fromisoformat(
+        titulo["fecha_sentencia"]
+    )
+    assert resultado["regimen_especial"]["titulo_ejecucion"] == titulo["alcance"]
+    assert resultado["regimen_especial"]["deduccion"] == "0.00"
+    assert resultado["haber_inicial"] == resultado["haber_sin_topes"] == "3280000.00"
+    assert resultado["haber_sin_topes"] == sin_titulo["haber_sin_topes"]
+    assert pasos["Título de ejecución"]["norma"] == f"{titulo['tribunal']} · {titulo['autos']}"
+    assert pasos["Título de ejecución"]["fuente"] == titulo["fuente"]
+    assert pasos["Deducción del art. 9 ap. 2 de la Ley 24.463"]["valor"] == "0.00"
+
+
+def test_ejemplo_magistrado_promedia_120_meses_por_cargo():
+    """Cada mes vale el salario de su cargo al cese (Ley 27.546 art. 17 inc. b); límite al 82 %."""
+    solicitud = ejemplo("haber-inicial-magistrado.solicitud.json")
+    resultado = ejemplo("haber-inicial-magistrado.resultado.json")
+    especial = resultado["regimen_especial"]
+    cargos = solicitud["regimen_especial"]["cargos"]
+    por_mes = {m: Decimal(c["remuneracion"]) for c in cargos for m in _meses_del_cargo(c)}
+    ultimos = sorted(por_mes, reverse=True)[:120]
+    base = _redondear(sum(por_mes[m] for m in ultimos) / len(ultimos))
+    al_cese = sum(
+        Decimal(c["remuneracion"]) for c in cargos if c["hasta"] == solicitud["fecha_cese"]
+    )
+    limite = _redondear(al_cese * Decimal("0.82"))
+    haber_regimen = min(_redondear(Decimal("0.82") * base), limite)
+
+    assert len(ultimos) == 120
+    assert especial["base"] == f"{base}" == "10200000.00"
+    assert especial["limite"] == f"{limite}" == "9020000.00"
+    assert especial["haber_regimen"] == f"{haber_regimen}" == "8364000.00"
+    assert "deduccion" not in especial
+    assert resultado["haber_inicial"] == especial["haber_regimen"]
+    assert Decimal(resultado["haber_inicial"]) > Decimal(resultado["haber_maximo"])
+    assert [r["cumple"] for r in resultado["requisitos"]] == [True] * 4
+
+
+def test_ejemplo_universitaria_simultanea_suma_el_adicional():
+    """mín(años × 2,7333 %; 82 %) del mejor cargo, sumado al haber general (Res. SSS 33/2009)."""
+    solicitud = ejemplo("haber-inicial-universitaria-simultanea.solicitud.json")
+    resultado = ejemplo("haber-inicial-universitaria-simultanea.resultado.json")
+    especial = resultado["regimen_especial"]
+    entrada = solicitud["regimen_especial"]["simultaneidad"]
+    (periodo,) = entrada["periodos"]
+    anios = duracion(
+        date.fromisoformat(periodo["desde"]), date.fromisoformat(periodo["hasta"])
+    ).anios
+    porcentaje = min(Decimal("2.7333") * anios, Decimal(82))
+    adicional = _redondear(porcentaje / 100 * Decimal(entrada["mejor_cargo"]["remuneracion"]))
+    componentes = sum(Decimal(v) for v in resultado["componentes"].values())
+
+    assert especial["metodo"] == "simultaneidad"
+    assert especial["simultaneidad"] == {
+        "anios": anios,
+        "porcentaje": f"{porcentaje}",
+        "remuneracion_mejor_cargo": entrada["mejor_cargo"]["remuneracion"],
+        "adicional": f"{adicional}",
+    }
+    assert (anios, f"{adicional}") == (27, "516593.70")
+    assert especial["suplemento"] == especial["haber_regimen"] == f"{adicional}"
+    assert especial["haber_general"] == f"{componentes}"
+    assert resultado["haber_inicial"] == f"{componentes + adicional}" == "1507275.92"
+    assert especial["deduccion"] == "0.00"
+    # Revisión de antigravity en #170: el adicional va con la jubilación ordinaria del régimen
+    # general, y la respuesta advierte el importe de la lectura literal (2,7333 % del 82 %).
+    assert [r["requisito"] for r in resultado["requisitos"]] == [
+        "Edad",
+        "Servicios con aportes",
+        "Servicios docentes universitarios",
+        "Servicios frente a alumnos",
+        "Dedicación simultánea de hasta 20 horas",
+        "Mejor cargo con 60 meses continuos",
+    ]
+    literal = Decimal("2.7333") * Decimal("0.82") * anios
+    remuneracion = Decimal(entrada["mejor_cargo"]["remuneracion"])
+    assert _redondear(literal / 100 * remuneracion) == Decimal("423606.83")
+    assert any("adicional de $ 423.606,83" in a for a in resultado["advertencias"])
+
+
 # --- Regímenes diferenciales ------------------------------------------------------------------
 
 
