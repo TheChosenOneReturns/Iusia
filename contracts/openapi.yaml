@@ -2246,10 +2246,10 @@ components:
           properties:
             pc:
               type: integer
-              description: Años con aportes anteriores al 15/07/1994.
+              description: Años con aportes anteriores al 01/07/1994 (Decreto 679/95 art. 30 y Res. SSS 3/2021 anexo III; julio de 1994 entero va a la PAP).
             pap:
               type: integer
-              description: Años con aportes desde el 15/07/1994.
+              description: Años con aportes desde el 01/07/1994.
             total:
               type: integer
               maximum: 35
