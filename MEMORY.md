@@ -26,6 +26,31 @@ Reglas:
 
 ## Claude
 
+### 2026-12-04 · claude/t51-backend-especiales · backend de los regímenes especiales (T-51, #88, pedido #159)
+
+- **Implementa el contrato de T-50** (este PR apila sobre T-50):
+  - `motor/regimenes_especiales.py` reescrito con el orden del esquema `Regimen`. Funciones nuevas: `requisitos_regimen_especial`, la base por `cargos` (docente, universitario con 60 meses, investigador con 24 meses consecutivos, magistrado y servicio exterior con 120 meses), el límite del cargo, `deduccion_art9` por período, `edad_magistrado`, la simultaneidad y el título de ejecución.
+  - `motor/tipos.py`: `CargoEspecial`, `Simultaneidad`, `TituloEjecucion` y `ResultadoSimultaneidad`, más campos nuevos en `DatosRegimenEspecial` y `ResultadoRegimenEspecial`.
+  - `motor/haber_inicial.py`: en los regímenes especiales el haber inicial lo fija el régimen. Los topes del régimen general se aplican al haber general antes del suplemento y ya no sobre el total.
+  - `api/solicitudes.py`: acepta `cargos`, `simultaneidad`, `titulo_ejecucion`, `anios_continuos_regimen` y `ultimos_cinco_anios_en_el_pais`. Magistrado y servicio exterior aceptan `remuneracion_cargo` para el límite.
+- **Cambios de comportamiento:**
+  - Un haber del régimen sobre el máximo ya no se acota al máximo: paga la deducción. Con un haber general bajo el mínimo, el suplemento se mide contra el mínimo.
+  - Investigador, magistrado y servicio exterior evalúan todos sus requisitos (antes eran avisos).
+  - El ejemplo `haber-inicial-docente` suma `deduccion` "0.00" con su escala, el paso de la deducción y "Haber total" en lugar de "Haber sin topes"; sale la advertencia de #88.
+- **Tests:** `test_motor_regimenes_especiales.py` reescrito (168 casos). Cubre:
+  - la deducción en el máximo, un centavo arriba, los tramos de la Ley 25.239 y un alta de 2008;
+  - las vigencias, la escala de edad de los magistrados (2020 a 2025) y los umbrales 10/15 y 15/20;
+  - los cargos de cada régimen y el límite;
+  - el tope de la simultaneidad (30 años 81,999 %, 31 años 82 %), el título y las validaciones.
+  En la API, reproduce los cuatro ejemplos de T-50 y el docente, y prueba los 422 de los campos nuevos.
+- **Pendiente para la otra parte:** nada más que lo de T-50. Con este PR la API responde lo que describe el contrato.
+- **Corrección tras la revisión de antigravity (2026-12-04):** con `remuneracion_cargo` cero o negativo, magistrado y servicio exterior responden 422. Antes calculaban un límite de $ 0 o negativo.
+- **Corrección tras la segunda revisión de antigravity (2026-12-04, #171 y #88):**
+  - Simultaneidad: `haber_inicial._con_generales` antepone los requisitos del art. 19 de la Ley 24.241 (también en la vía de acceso sin moratoria). El régimen suma los 25 años docentes universitarios con 10 frente a alumnos, las 20 horas y el mejor cargo. Ya no evalúa la edad del régimen ni el último cese, y `ultimo_cese_en_regimen` deja de ser obligatorio.
+  - Lectura del 2,7333: se mantiene la de puntos, pero `aviso_lectura_literal` da el porcentaje y el adicional de la lectura literal. Con $ 1.000.000 y 10 años, $ 273.330,00 y el aviso dice $ 224.130,60.
+  - `_base_universitario`: suma solo los cargos al cese con 60 meses y, si alguno queda afuera, lo muestra en la traza y lo advierte (Circular GP 11/11). Promedia solo si ninguno llega. Con un adjunto de 140 meses y un titular de 36 al cese, la base es la del adjunto: $ 1.000.000, no el promedio.
+  - `AVISO_SIMULTANEIDAD` suma que la API no verifica que los servicios simultáneos no sean de otro régimen especial (Ley 26.508 art. 1 inc. b).
+
 ### 2026-12-04 · claude/t50-contrato-especiales · contrato de los regímenes especiales (T-50, #88, pedido #159)
 
 - **Fuentes leídas** (argentina.gob.ar e Infoleg): Ley 24.463 art. 9 (texto actualizado; inc. 2 según la Ley 25.239 art. 25) y Ley 25.239; Res. SSS 6/2009; Ley 24.016 y Decreto 2601/91; Decreto 137/05 y Res. SSS 33/2005 (texto actualizado); Res. SSS 33/2009 (texto actualizado, Ley 26.508); Ley 22.929 (texto actualizado), Decreto 160/05 y Res. SSS 41/2005; Ley 24.018 (texto actualizado), Ley 27.546 y Res. SSS 10/2020 (texto actualizado, con la Res. SSS 30/2023); Ley 22.731 (texto actualizado).

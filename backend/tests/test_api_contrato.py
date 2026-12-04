@@ -631,6 +631,136 @@ def test_ejemplo_universitaria_simultanea_suma_el_adicional():
     assert any("adicional de $ 423.606,83" in a for a in resultado["advertencias"])
 
 
+@pytest.mark.parametrize("nombre", EJEMPLOS_ESPECIALES)
+def test_regimenes_especiales_reproducen_el_ejemplo_dorado(cliente, nombre):
+    respuesta = cliente.post("/v1/haber-inicial", json=ejemplo(f"{nombre}.solicitud.json"))
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == ejemplo(f"{nombre}.resultado.json")
+
+
+def test_magistrado_con_promedio_y_remuneracion_del_cargo_aplica_el_limite(cliente):
+    solicitud = ejemplo(SOLICITUD_DOCENTE) | {
+        "regimen": "magistrado",
+        "regimen_especial": {
+            "promedio_remuneraciones": "1600000.00",
+            "remuneracion_cargo": "1500000.00",
+            "anios_servicios_regimen": 15,
+            "ultimo_cese_en_regimen": True,
+        },
+    }
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert errores_contra("HaberInicialSolicitud", solicitud) == []
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert errores_contra("HaberInicialResultado", cuerpo) == []
+    especial = cuerpo["regimen_especial"]
+    assert (especial["base"], especial["limite"]) == ("1600000.00", "1230000.00")
+    assert especial["haber_regimen"] == cuerpo["haber_inicial"] == "1230000.00"
+    assert "deduccion" not in especial
+
+
+def test_investigador_con_los_datos_de_sus_requisitos(cliente):
+    solicitud = ejemplo(SOLICITUD_DOCENTE) | {
+        "regimen": "investigador",
+        "regimen_especial": {
+            "remuneracion_cargo": "2000000.00",
+            "anios_servicios_regimen": 19,
+            "anios_continuos_regimen": 16,
+            "ultimos_cinco_anios_en_el_pais": True,
+            "ultimo_cese_en_regimen": True,
+        },
+    }
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert errores_contra("HaberInicialSolicitud", solicitud) == []
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert errores_contra("HaberInicialResultado", cuerpo) == []
+    assert [r["requisito"] for r in cuerpo["requisitos"]] == [
+        "Edad",
+        "Servicios con aportes",
+        "Servicios en investigación",
+        "Últimos 5 años en el país",
+        "Cese en la investigación",
+    ]
+    assert cuerpo["regimen_especial"]["escala_deduccion"] == "res_sss_6_2009"
+
+
+def _con(**cambios):
+    """Cambia campos de un objeto anidado del régimen especial del ejemplo."""
+    return lambda previo: previo | cambios
+
+
+@pytest.mark.parametrize(
+    ("nombre", "cambios"),
+    [
+        ("haber-inicial-magistrado", {"promedio_remuneraciones": "10200000.00"}),
+        ("haber-inicial-docente-deduccion", {"remuneracion_cargo": "4000000.00"}),
+        ("haber-inicial-docente-deduccion", {"promedio_remuneraciones": "4000000.00"}),
+        ("haber-inicial-docente-deduccion", {"cargos": []}),
+        ("haber-inicial-docente-deduccion", {"anios_continuos_regimen": 10}),
+        ("haber-inicial-magistrado", {"ultimos_cinco_anios_en_el_pais": True}),
+        ("haber-inicial-magistrado", {"anios_continuos_regimen": 13}),
+        ("haber-inicial-docente-titulo", {"titulo_ejecucion": _con(alcance=[])}),
+        (
+            "haber-inicial-docente-titulo",
+            {"titulo_ejecucion": _con(fecha_firmeza="2026-05-14")},
+        ),
+        ("haber-inicial-docente-titulo", {"titulo_ejecucion": _con(alcance=["otro"])}),
+        (
+            "haber-inicial-universitaria-simultanea",
+            {"simultaneidad": _con(horas_semanales=0)},
+        ),
+        ("haber-inicial-universitaria-simultanea", {"simultaneidad": _con(periodos=[])}),
+        ("haber-inicial-universitaria-simultanea", {"remuneracion_cargo": "700000.00"}),
+    ],
+)
+def test_regimen_especial_con_campos_nuevos_incoherentes_es_422(cliente, nombre, cambios):
+    solicitud = ejemplo(f"{nombre}.solicitud.json")
+    especial = solicitud["regimen_especial"]
+    for campo, valor in cambios.items():
+        especial[campo] = valor(especial[campo]) if callable(valor) else valor
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert respuesta.json()["codigo"] == "SOLICITUD_INVALIDA"
+
+
+@pytest.mark.parametrize("regimen", ["magistrado", "servicio_exterior"])
+@pytest.mark.parametrize("remuneracion", ["0.00", "-1.00"])
+def test_limite_con_remuneracion_del_cargo_que_no_supera_cero_es_422(
+    cliente, regimen, remuneracion
+):
+    solicitud = ejemplo(SOLICITUD_DOCENTE) | {
+        "regimen": regimen,
+        "regimen_especial": {
+            "promedio_remuneraciones": "1600000.00",
+            "remuneracion_cargo": remuneracion,
+        },
+    }
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert "cargo al cese debe ser mayor que cero" in respuesta.text
+
+
+def test_titulo_sin_deduccion_en_magistrado_es_422(cliente):
+    solicitud = ejemplo("haber-inicial-magistrado.solicitud.json")
+    titulo = ejemplo("haber-inicial-docente-titulo.solicitud.json")["regimen_especial"]
+    solicitud["regimen_especial"]["titulo_ejecucion"] = titulo["titulo_ejecucion"]
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert "no tiene deducción" in respuesta.text
+
+
 # --- Regímenes diferenciales ------------------------------------------------------------------
 
 

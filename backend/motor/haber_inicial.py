@@ -22,7 +22,7 @@ from motor.regimenes_diferenciales import (
     con_regimen_general,
     regimen_de,
 )
-from motor.regimenes_especiales import aplicar_regimen_especial
+from motor.regimenes_especiales import aplicar_regimen_especial, requisitos_regimen_especial
 from motor.servicios import (
     FECHA_CORTE_PC,
     FUENTE_CORTE_PC,
@@ -265,6 +265,18 @@ def _componente(
     return valor, formula
 
 
+def _con_generales(
+    s: SolicitudHaberInicial, computo: Computo, propios: tuple[Requisito, ...] | list[Requisito]
+) -> list[Requisito]:
+    """Con simultaneidad universitaria, el adicional va con la jubilación ordinaria del régimen
+    general (Res. SSS 33/2009 anexo art. 1 inc. b): primero sus requisitos (art. 19), después los
+    propios."""
+    datos = s.regimen_especial
+    if datos is not None and datos.simultaneidad is not None:
+        return [*_requisitos(s, computo), *propios]
+    return list(propios)
+
+
 def _requisitos_diferenciales(
     s: SolicitudHaberInicial, computo: Computo, regimen: str
 ) -> tuple[list[Requisito], DiferencialAplicado]:
@@ -285,7 +297,8 @@ def _requisitos_sin_moratoria(
         sin_moratoria = replace(sin_moratoria, afiliado=replace(s.afiliado, hijos=Hijos()))
     computo = computar(servicios)
     if s.regimen != "general":
-        return aplicar_regimen_especial(sin_moratoria, computo, haber_general).requisitos
+        propios = requisitos_regimen_especial(sin_moratoria, computo)[0]
+        return tuple(_con_generales(sin_moratoria, computo, propios))
     regimen = regimen_de(servicios)
     if regimen is not None:
         return tuple(_requisitos_diferenciales(sin_moratoria, computo, regimen)[0])
@@ -406,10 +419,11 @@ def calcular_haber_inicial(
             ),
         )
     else:
-        # Regímenes especiales: H = H_gen + S; los topes se aplican sobre H (informe técnico).
-        especial = aplicar_regimen_especial(s, computo, haber_general)
-        requisitos = list(especial.requisitos)
-        sin_topes = haber_general + especial.resultado.suplemento
+        # Regímenes especiales (#88): suplemento sobre el haber general otorgado y, según el
+        # régimen, deducción del art. 9 ap. 2 de la Ley 24.463 o límite del cargo.
+        especial = aplicar_regimen_especial(s, computo, haber_general, montos)
+        requisitos = _con_generales(s, computo, especial.requisitos)
+        sin_topes = especial.haber_sin_topes
         pasos_haber = (
             Paso(
                 "Haber del régimen general",
@@ -419,16 +433,12 @@ def calcular_haber_inicial(
                 "Ley 24.241 art. 17",
             ),
             *especial.pasos,
-            Paso(
-                "Haber sin topes",
-                str(sin_topes),
-                "pesos",
-                "Haber del régimen general + suplemento",
-                especial.norma_suplemento,
-            ),
         )
-    topes = aplicar_topes(sin_topes, montos, "Haber inicial")
-    haber, tope = topes.haber, topes.tope
+    if especial is None:
+        topes = aplicar_topes(sin_topes, montos, "Haber inicial")
+        haber, tope, paso_final = topes.haber, topes.tope, (topes.paso,)
+    else:
+        haber, tope, paso_final = especial.haber, especial.tope, ()
 
     corte = formato.fecha(FECHA_CORTE_PC)
     norma_anios = f"Ley 24.241 arts. 24 y 30 · {NORMA_CORTE_PC}"
@@ -461,7 +471,7 @@ def calcular_haber_inicial(
             "Ley 24.241 art. 30",
         ),
         *pasos_haber,
-        topes.paso,
+        *paso_final,
     )
 
     advertencias = list(promedios.advertencias)
