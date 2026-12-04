@@ -85,12 +85,13 @@
         "paso": "Total de pensiones",
         "valor": "490000.00",
         "unidad": "pesos",
-        "formula": "Suma de las 2 partes con derecho, cada una redondeada al centavo",
+        "formula": "Suma de las 2 partes con derecho: la pensión del grupo repartida al centavo; los centavos del redondeo van a las partes con mayor resto",
         "norma": "Ley 24.241 art. 98"
       }
     ],
     "advertencias": [
-      "La incapacidad de los hijos y la convivencia fueron declaradas por el usuario; la API no las verifica."
+      "La incapacidad de los hijos y la convivencia fueron declaradas por el usuario; la API no las verifica.",
+      "Con varios beneficiarios con derecho, el bono se calculó solo con la pensión del grupo: la API no suma otras prestaciones de los copartícipes."
     ],
     "version_datos": "2026-12"
   }

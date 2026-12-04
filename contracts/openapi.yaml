@@ -297,7 +297,12 @@ paths:
         Garantías: la pensión del grupo es un solo beneficio. Tiene el suplemento del art. 125 bis si el
         causante jubilado accedió sin moratoria (`accedio_sin_moratoria`) o, en actividad, era aportante
         regular (Res. SSS 25-E/2017 art. 2 inc. g). Para el bono, los copartícipes son un único titular (art. 6
-        del Decreto 1432/2026). Los dos se reparten entre los beneficiarios en proporción a su parte.
+        del Decreto 1432/2026). Los dos se reparten entre los beneficiarios en proporción a su parte, al
+        centavo y sin perder centavos: las partes suman el suplemento y el bono del grupo.
+        Concurrencia: con un solo beneficiario con derecho, `otras_prestaciones` suma sus otras prestaciones
+        (por ejemplo, su jubilación propia) al H del bono. Con varios, la API no puede representarla: no sabe
+        cómo imputa ANSES las otras prestaciones de cada copartícipe al grupo. Entonces `otras_prestaciones`
+        responde 422, y la respuesta advierte que el bono se calculó solo con la pensión del grupo.
       requestBody:
         required: true
         content:
@@ -379,10 +384,12 @@ paths:
       description: |
         Diferencias mensuales entre el haber reajustado y el cobrado (sin bonos), corte por prescripción bienal,
         intereses a tasa pasiva del BCRA hasta `fecha_liquidacion` y evaluación del tope del haber máximo (umbral del 15 %).
-        Conciliación de las garantías: `cobrado` lleva el suplemento del art. 125 bis si se cobró, porque el haber
-        reajustado lo absorbe (Res. SSS 25-E/2017, anexo, punto 4), y no lleva el bono, que no se computa para
-        ningún otro concepto (art. 7 de cada decreto). Así el bono no entra en la diferencia del mes ni en la del
-        aguinaldo, y el suplemento cobrado se descuenta del haber reajustado.
+        Conciliación de las garantías: `cobrado` no lleva el bono, que no se computa para ningún otro concepto
+        (art. 7 de cada decreto), así que no entra en la diferencia del mes ni en la del aguinaldo. El haber
+        reajustado absorbe el suplemento del art. 125 bis cobrado (Res. SSS 25-E/2017, anexo, punto 4), pero el
+        suplemento no integra la base del aguinaldo. Limitación: `cobrado` no lo recibe aparte. Sumado a
+        `monto`, se descuenta bien de la diferencia del mes, pero también reduce la del aguinaldo, que se
+        calcula sobre esa diferencia.
       requestBody:
         required: true
         content:
@@ -1753,7 +1760,8 @@ components:
         f_i = máx(0; mín(B_i; U_i + B_i − H)), y el bono es el mayor de los tramos. H (`haber_considerado`) es la
         suma de los haberes de todas las prestaciones del titular (arts. 3 y 4 del decreto): el haber calculado, el
         suplemento del art. 125 bis y `otras_prestaciones` si la solicitud las informa. En una pensión, los
-        copartícipes son un único titular y H es la pensión del grupo con su suplemento.
+        copartícipes son un único titular y H es la pensión del grupo con su suplemento (más
+        `otras_prestaciones` si hay un solo beneficiario con derecho).
         - Un tramo, lo habitual: B es el máximo del decreto (art. 1) y U el haber mínimo del mes. El bono es completo
           hasta el mínimo y, por encima, llega hasta mínimo + B. En abril, mayo y agosto 2021 y en mayo 2022, el
           decreto fijó U en 1,5 o 2 haberes mínimos.
@@ -1793,13 +1801,18 @@ components:
         Res. SSS 25-E/2017 desde el 01/01/2018 (art. 1). Quien tiene derecho recibe lo que le falte para llegar al
         82 % del SMVM del mes: suplemento = máx(0; 0,82 × SMVM − haber) si aplica, y 0 si no.
         - Derecho (art. 2 de la resolución): los beneficios otorgados con los requisitos de edad y servicios
-          cumplidos, aunque su norma exija menos de 30 años. Los 30 años admiten la compensación por exceso de
-          edad del art. 19 (anexo, punto 1). Entran los regímenes diferenciales, el retiro por invalidez con
-          aportes regulares y las pensiones directas o derivadas de esos beneficios.
+          cumplidos, aunque su norma exija menos de 30 años. El anexo admite la compensación por exceso de edad
+          del art. 19 y la declaración del art. 38 (anexo, puntos 1 y 2); esos servicios se cargan como servicios
+          con aportes. Entran los regímenes diferenciales, el retiro por invalidez con aportes regulares y las
+          pensiones directas o derivadas de esos beneficios.
         - Exclusión: quien accedió por las Leyes 24.476, 25.994 (art. 6) o 26.970. La API trata igual las
-          unidades compradas por la Ley 27.705 (criterio: no son aportes efectivos documentados), así que ningún
-          servicio con `moratoria` cuenta. Los servicios como autónomo con aportes cuentan igual que los de
-          dependencia; los años por hijos (Decreto 475/2021) no son moratoria y también cuentan (criterio).
+          unidades compradas por la Ley 27.705 (criterio: sus arts. 7 y 17 las asignan al mínimo de servicios de
+          la PBU, y pagarlas no las vuelve aportes efectivos), así que ningún servicio con `moratoria` cuenta.
+          Los servicios como autónomo o monotributista cuentan si tienen aportes (`con_aportes`), y cada mes
+          simultáneo cuenta una vez.
+        - Años por hijos (Ley 24.241 art. 22 bis, DNU 475/2021): la Res. SSS 17/2021 los trata como un cómputo
+          ficto para acceder a la PBU. La API no los cuenta como aportes efectivos para el suplemento (criterio):
+          29 años con aportes más uno por hijos no son 30 años efectivos (`via_acceso: computo_por_hijos`).
         - Se paga por beneficio (anexo, punto 3), así que `otras_prestaciones` no lo cambia. Queda fuera de la
           movilidad y la movilidad puede absorberlo (punto 4). La API no calcula el adicional por zona austral
           (punto 5).
@@ -1811,11 +1824,14 @@ components:
             el retiro por invalidez, con aportante regular; en la pensión, si lo tenía el beneficio de origen.
         via_acceso:
           type: string
-          enum: [aportes, moratoria, sin_requisitos]
+          enum: [aportes, computo_por_hijos, moratoria, sin_requisitos]
           description: |
-            Solo en `/v1/haber-inicial`. aportes = cumple los requisitos de la prestación sin los meses de
-            moratoria (con el art. 19 y los años por hijos); moratoria = los cumple solo con esos meses;
-            sin_requisitos = no los cumple ni con ellos.
+            Solo en `/v1/haber-inicial`. Se recalculan los requisitos de la prestación sin los meses de moratoria
+            y sin los años por hijos, con la compensación por exceso de edad del art. 19.
+            - aportes: los cumple así, y tiene el suplemento.
+            - computo_por_hijos: sin moratoria los cumple, pero solo con los años por hijos.
+            - moratoria: los cumple solo con los meses de moratoria.
+            - sin_requisitos: no los cumple ni con todo.
         meses_aportes_efectivos:
           type: integer
           minimum: 0
@@ -2590,6 +2606,13 @@ components:
             beneficiarios en el mismo orden, con su `indice`.
           items:
             $ref: '#/components/schemas/BeneficiarioPensionSolicitud'
+        otras_prestaciones:
+          $ref: '#/components/schemas/MontoNoNegativo'
+          description: |
+            Concurrencia de haberes del único beneficiario con derecho: la suma de sus otras prestaciones en el mes
+            de alta (por ejemplo, su jubilación propia). Solo entra en el H del bono, como en `/v1/haber-inicial`.
+            Cero o más (negativo, 422). Si tienen derecho dos beneficiarios o más, 422: la API no sabe cómo se
+            imputan al grupo las otras prestaciones de cada copartícipe.
 
     CausantePension:
       type: object
@@ -2724,8 +2747,9 @@ components:
           $ref: '#/components/schemas/BonoPrevisional'
           description: |
             Bono de la pensión: los copartícipes son un único titular, así que H es `total_pensiones` más el
-            suplemento. No suma otras prestaciones de cada copartícipe. Falta si ningún beneficiario tiene derecho
-            o si el mes de alta no tiene decreto de bono cargado.
+            suplemento, y más `otras_prestaciones` si hay un solo beneficiario con derecho. Con varios, no suma otras
+            prestaciones de los copartícipes, y la respuesta lo advierte. Falta si ningún beneficiario tiene
+            derecho o si el mes de alta no tiene decreto de bono cargado.
         total_mensual:
           $ref: '#/components/schemas/Monto'
           description: Lo que cobra el grupo en el mes de alta. Es `total_pensiones` más el suplemento y el bono.
@@ -2785,14 +2809,15 @@ components:
         suplemento_smvm:
           $ref: '#/components/schemas/Monto'
           description: |
-            Parte del suplemento del grupo: `haber` / `total_pensiones` × suplemento, redondeada al centavo. Falta
-            si la respuesta no trae `suplemento_smvm`.
+            Parte del suplemento del grupo en proporción a `haber`, al centavo. Los centavos del redondeo van a las
+            partes con mayor resto, así las partes suman el suplemento del grupo. Falta si la respuesta no trae
+            `suplemento_smvm`.
         bono_previsional:
           $ref: '#/components/schemas/Monto'
           description: |
-            Parte del bono del grupo: `haber` / `total_pensiones` × bono, redondeada al centavo. El decreto trata
-            al grupo como un titular y no fija el reparto; la proporción es un criterio. Falta si la respuesta no
-            trae `bono_previsional`.
+            Parte del bono del grupo en proporción a `haber`, al centavo y sin perder centavos, como el suplemento.
+            El decreto trata al grupo como un titular y no fija el reparto; la proporción es un criterio. Falta si
+            la respuesta no trae `bono_previsional`.
 
     FormulaMovilidad:
       type: string
@@ -2901,8 +2926,8 @@ components:
         monto:
           $ref: '#/components/schemas/Monto'
           description: |
-            Haber percibido en el mes, con el suplemento del art. 125 bis si se cobró y sin bonos (ver la
-            conciliación de `/v1/liquidacion`).
+            Haber percibido en el mes, sin bonos. Ver en `/v1/liquidacion` la conciliación y la limitación del
+            suplemento del art. 125 bis cobrado.
 
     LiquidacionSolicitud:
       type: object

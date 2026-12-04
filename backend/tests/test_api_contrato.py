@@ -7,6 +7,7 @@ import pytest
 
 from motor.servicios import duracion
 from tests.contrato import (
+    AVISOS_T45,
     CAMPOS_T45,
     GARANTIAS_T45,
     contrato,
@@ -837,11 +838,38 @@ def test_ejemplo_de_pension_con_bono_es_coherente():
         Decimal(resultado["haber_minimo"]) + Decimal(bono["maximo"]) - total
     )
     partes = [Decimal(b["bono_previsional"]) for b in resultado["beneficiarios"]]
-    assert sum(partes) == Decimal(bono["monto"])
+    assert sum(partes) == Decimal(bono["monto"])  # el reparto no pierde centavos
     for beneficiario, parte in zip(resultado["beneficiarios"], partes, strict=True):
         proporcion = Decimal(bono["monto"]) * Decimal(beneficiario["haber"]) / total
-        assert parte == proporcion.quantize(Decimal("0.01"))
+        assert abs(parte - proporcion) < Decimal("0.01")
     assert resultado["total_mensual"] == str(total + Decimal(bono["monto"]))
+
+
+@pytest.mark.parametrize("nombre", ["pension", "pension-bono"])
+def test_pension_con_varios_beneficiarios_advierte_la_concurrencia(nombre):
+    """El bono va sobre la pensión del grupo: no suma otras prestaciones de cada uno (#110)."""
+    resultado = ejemplo(f"{nombre}.resultado.json")
+
+    assert sum(b["tiene_derecho"] for b in resultado["beneficiarios"]) >= 2
+    assert set(resultado["advertencias"]) & AVISOS_T45
+
+
+def test_pension_admite_otras_prestaciones_no_negativas():
+    """Concurrencia del único beneficiario con derecho, por ejemplo su jubilación propia."""
+    solicitud = ejemplo("pension-en-actividad.solicitud.json")
+
+    assert errores_contra("PensionSolicitud", solicitud | {"otras_prestaciones": "250000.00"}) == []
+    assert errores_contra("PensionSolicitud", solicitud | {"otras_prestaciones": "-1.00"}) != []
+
+
+def test_via_de_acceso_distingue_el_computo_por_hijos():
+    """29 años con aportes más uno por hijos no son 30 años efectivos (#110)."""
+    ejemplo_haber = ejemplo("haber-inicial.resultado.json")["suplemento_smvm"]
+
+    for via in ("aportes", "computo_por_hijos", "moratoria", "sin_requisitos"):
+        suplemento = ejemplo_haber | {"via_acceso": via}
+        assert errores_contra("SuplementoSmvm", suplemento) == []
+    assert errores_contra("SuplementoSmvm", ejemplo_haber | {"via_acceso": "hijos"}) != []
 
 
 def test_pension_rechaza_accedio_sin_moratoria_en_actividad(cliente):
