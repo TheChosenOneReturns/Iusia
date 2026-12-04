@@ -26,6 +26,8 @@ from motor.retiro_invalidez import SolicitudRetiroInvalidez
 from motor.tipos import DatosRegimenEspecial, RequisitosDiferenciales
 
 Monto = Annotated[str, Field(pattern=r"^-?\d+\.\d{2}$")]
+MontoNoNegativo = Annotated[str, Field(pattern=r"^\d+\.\d{2}$")]
+"""Esquema MontoNoNegativo del contrato: cero o más."""
 Periodo = Annotated[str, Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
 Formula = Literal[
     "legal",
@@ -141,7 +143,7 @@ class HaberInicialEntrada(_Estricto):
     regimen: Regimen = "general"
     regimen_especial: RegimenEspecialEntrada | None = None
     requisitos_diferenciales: RequisitosDiferencialesEntrada | None = None
-    otras_prestaciones: Monto | None = None
+    otras_prestaciones: MontoNoNegativo | None = None
     """Concurrencia de haberes: solo entra en el H del bono."""
 
     @property
@@ -277,7 +279,7 @@ class RetiroInvalidezEntrada(_Estricto):
     afiliado: AfiliadoEntrada
     remuneraciones: list[RemuneracionEntrada] = []
     ingreso_base: Monto | None = None
-    otras_prestaciones: Monto | None = None
+    otras_prestaciones: MontoNoNegativo | None = None
     """Concurrencia de haberes: solo entra en el H del bono."""
 
     def al_motor(self) -> SolicitudRetiroInvalidez:

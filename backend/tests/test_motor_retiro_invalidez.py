@@ -251,6 +251,11 @@ def test_la_otra_prestacion_entra_en_el_bono_del_retiro(noviembre):
     assert r.total_mensual == noviembre.haber_minimo
 
 
+def test_otras_prestaciones_negativas_son_un_error_en_el_retiro(noviembre):
+    with pytest.raises(ErrorDeSolicitud, match="otras_prestaciones no puede ser negativo"):
+        calcular_retiro_invalidez(caso(otras_prestaciones=Decimal("-0.01")), noviembre)
+
+
 def test_sin_smvm_ni_bono_solo_informa_el_total(noviembre):
     datos = calcular_retiro_invalidez(caso(), noviembre).a_contrato()
 

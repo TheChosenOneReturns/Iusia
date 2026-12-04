@@ -372,3 +372,8 @@ def test_las_otras_prestaciones_solo_bajan_el_bono(noviembre, garantias_noviembr
     assert r.bono_previsional.monto == Decimal("34158.46")
     assert r.total_mensual == Decimal("478316.92")
     assert errores_contra("HaberInicialResultado", r.a_contrato()) == []
+
+
+def test_otras_prestaciones_negativas_son_un_error(noviembre):
+    with pytest.raises(ErrorDeSolicitud, match="otras_prestaciones no puede ser negativo"):
+        calcular_haber_inicial(caso(otras_prestaciones=Decimal("-0.01")), noviembre)

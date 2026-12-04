@@ -312,6 +312,8 @@ def calcular_haber_inicial(
         )
     if not s.servicios:
         raise ErrorDeSolicitud("La solicitud no tiene servicios.")
+    if s.otras_prestaciones < 0:
+        raise ErrorDeSolicitud("otras_prestaciones no puede ser negativo.")
 
     computo = computar(s.servicios)
     regimen_diferencial = regimen_de(s.servicios)

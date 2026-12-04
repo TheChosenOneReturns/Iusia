@@ -309,6 +309,8 @@ def calcular_retiro_invalidez(
         raise ErrorDeSolicitud("Falta ingreso_base o remuneraciones.")
     if s.condicion_aportante not in PORCENTAJE_DEL_IB:
         raise ErrorDeSolicitud(f"Condición de aportante desconocida: {s.condicion_aportante}.")
+    if s.otras_prestaciones < 0:
+        raise ErrorDeSolicitud("otras_prestaciones no puede ser negativo.")
 
     ib, meses, paso_ib = paso_ingreso_base(
         s.remuneraciones,

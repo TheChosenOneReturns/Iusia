@@ -41,6 +41,7 @@ Reglas:
 - **Ejemplos:** la norma del suplemento cita la Res. SSS 25-E/2017 en los dorados de haber inicial y en los casos guardados. El rural (27 años, régimen diferencial) pasa a `aplica: true`, con monto $ 0. Se quita `sin_campos_t45`.
 - **Verificado:** un alta de enero 2018 con el mínimo ($ 7.246,64) cobra $ 543,36 de suplemento (82 % de $ 9.500); la de diciembre 2017 no lo trae.
 - **Pendiente para la otra parte:** regenerar `schema.d.ts`. El frontend puede mostrar las garantías del retiro y la pensión (antes no venían) y `via_acceso`.
+- **Corrección tras la revisión de antigravity (2026-12-04):** `otras_prestaciones` negativo responde 422 en el haber inicial y el retiro. La API usa `MontoNoNegativo`, como el contrato, y el motor lo rechaza con `ErrorDeSolicitud`. La API reproduce el ejemplo `haber-inicial-otra-prestacion` de T-44.
 
 ### 2026-12-03 · claude/t44-contrato-bono-suplemento · contrato del bono y el suplemento por prestación (T-44, #110, pedido #159)
 

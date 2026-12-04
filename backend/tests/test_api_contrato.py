@@ -737,6 +737,33 @@ def test_retiro_con_otra_prestacion_reproduce_el_ejemplo(cliente):
     assert respuesta.json() == ejemplo("retiro-invalidez-bono.resultado.json")
 
 
+def test_haber_inicial_con_otra_prestacion_reproduce_el_ejemplo(cliente):
+    respuesta = cliente.post(
+        "/v1/haber-inicial", json=ejemplo("haber-inicial-otra-prestacion.solicitud.json")
+    )
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == ejemplo("haber-inicial-otra-prestacion.resultado.json")
+
+
+@pytest.mark.parametrize(
+    ("ruta", "nombre"),
+    [
+        ("/v1/haber-inicial", "haber-inicial-otra-prestacion.solicitud.json"),
+        ("/v1/retiro-invalidez", "retiro-invalidez-bono.solicitud.json"),
+    ],
+)
+def test_otras_prestaciones_negativas_son_422(cliente, ruta, nombre):
+    solicitud = ejemplo(nombre) | {"otras_prestaciones": "-1.00"}
+
+    respuesta = cliente.post(ruta, json=solicitud)
+
+    assert respuesta.status_code == 422
+    cuerpo = respuesta.json()
+    assert cuerpo["codigo"] == "SOLICITUD_INVALIDA"
+    assert any(d["campo"] == "otras_prestaciones" for d in cuerpo["detalles"])
+
+
 def test_ejemplo_de_haber_inicial_con_otra_prestacion_es_coherente():
     """Concurrencia (T-44): el haber al mínimo más la pensión reducen el bono a $ 40.000."""
     solicitud = ejemplo("haber-inicial-otra-prestacion.solicitud.json")
