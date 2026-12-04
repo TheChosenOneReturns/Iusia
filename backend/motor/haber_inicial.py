@@ -261,6 +261,18 @@ def _componente(
     return valor, formula
 
 
+def _con_generales(
+    s: SolicitudHaberInicial, computo: Computo, propios: tuple[Requisito, ...] | list[Requisito]
+) -> list[Requisito]:
+    """Con simultaneidad universitaria, el adicional va con la jubilación ordinaria del régimen
+    general (Res. SSS 33/2009 anexo art. 1 inc. b): primero sus requisitos (art. 19), después los
+    propios."""
+    datos = s.regimen_especial
+    if datos is not None and datos.simultaneidad is not None:
+        return [*_requisitos(s, computo), *propios]
+    return list(propios)
+
+
 def _requisitos_diferenciales(
     s: SolicitudHaberInicial, computo: Computo, regimen: str
 ) -> tuple[list[Requisito], DiferencialAplicado]:
@@ -281,7 +293,8 @@ def _requisitos_sin_moratoria(
         sin_moratoria = replace(sin_moratoria, afiliado=replace(s.afiliado, hijos=Hijos()))
     computo = computar(servicios)
     if s.regimen != "general":
-        return tuple(requisitos_regimen_especial(sin_moratoria, computo)[0])
+        propios = requisitos_regimen_especial(sin_moratoria, computo)[0]
+        return tuple(_con_generales(sin_moratoria, computo, propios))
     regimen = regimen_de(servicios)
     if regimen is not None:
         return tuple(_requisitos_diferenciales(sin_moratoria, computo, regimen)[0])
@@ -405,7 +418,7 @@ def calcular_haber_inicial(
         # Regímenes especiales (#88): suplemento sobre el haber general otorgado y, según el
         # régimen, deducción del art. 9 ap. 2 de la Ley 24.463 o límite del cargo.
         especial = aplicar_regimen_especial(s, computo, haber_general, montos)
-        requisitos = list(especial.requisitos)
+        requisitos = _con_generales(s, computo, especial.requisitos)
         sin_topes = especial.haber_sin_topes
         pasos_haber = (
             Paso(

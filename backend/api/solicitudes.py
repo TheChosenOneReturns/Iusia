@@ -296,7 +296,11 @@ class HaberInicialEntrada(_Estricto):
             raise ErrorDeSolicitud(
                 "anios_frente_a_alumnos no puede superar a anios_servicios_regimen."
             )
-        if self.regimen == "docente_universitario" and especial.ultimo_cese_en_regimen is None:
+        if (
+            self.regimen == "docente_universitario"
+            and especial.simultaneidad is None
+            and especial.ultimo_cese_en_regimen is None
+        ):
             raise ErrorDeSolicitud("El régimen docente_universitario exige ultimo_cese_en_regimen.")
 
     def al_motor(self) -> SolicitudHaberInicial:

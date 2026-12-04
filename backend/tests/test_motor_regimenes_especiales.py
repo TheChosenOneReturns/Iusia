@@ -18,11 +18,13 @@ from motor.haber_inicial import AVISO_REQUISITOS
 from motor.regimenes_especiales import (
     AVISO_CARGO,
     AVISO_CARGOS,
+    AVISO_CARGOS_SIN_60,
     AVISO_DESIGNACION,
     AVISO_ESCALA_LEY_25239,
     AVISO_PROMEDIO,
     AVISO_SIMULTANEIDAD,
     AVISO_SIN_LIMITE,
+    aviso_lectura_literal,
     aviso_menos_de_120,
     aviso_titulo,
     deduccion_art9,
@@ -584,9 +586,28 @@ def test_universitario_promedio_detalla_los_meses_de_cada_cargo(noviembre):
 
     assert paso(resultado, "Cargo: Profesor adjunto").formula == "24 meses de los últimos 60"
     assert paso(resultado, "Promedio de los cargos de los últimos 60 meses").formula == (
-        "(24 × $ 1.000.000,00 + 36 × $ 1.500.000,00) / 60 meses con cargo: un cargo al cese no "
+        "(24 × $ 1.000.000,00 + 36 × $ 1.500.000,00) / 60 meses con cargo: ningún cargo al cese "
         "llega a 60 meses"
     )
+
+
+def test_universitario_con_un_solo_cargo_de_60_meses_al_cese_usa_ese_cargo(noviembre):
+    """Revisión de antigravity en #171: con dos cargos al cese y uno solo con 60 meses, la
+    Circular GP 11/11 toma ese cargo; el promedio queda para cuando ninguno llega."""
+    cargos = (
+        cargo("Profesor adjunto", "2015-03-01", "2026-10-31", "1000000.00"),
+        cargo("Profesor titular", "2023-11-01", "2026-10-31", "1500000.00"),
+    )
+    datos = replace(UNIVERSITARIO, base=None, cargos=cargos)
+
+    resultado = calcular_haber_inicial(solicitud("docente_universitario", datos), noviembre)
+
+    assert resultado.regimen_especial.base == Decimal("1000000.00")
+    assert paso(resultado, "Cargo: Profesor titular").formula == (
+        "36 meses en el cargo, al cese: no llega a 60 y no entra en la base (Circular GP 11/11)"
+    )
+    assert paso(resultado, "Remuneración del cargo al cese").norma.endswith("Circular GP 11/11")
+    assert AVISO_CARGOS_SIN_60 in resultado.advertencias
 
 
 def test_universitario_suma_varios_cargos_al_cese_con_60_meses(noviembre):
@@ -739,6 +760,62 @@ def test_simultaneidad_suma_el_adicional_al_haber_general(noviembre):
     )
     assert requisitos(resultado)["Dedicación simultánea de hasta 20 horas"] is True
     assert requisitos(resultado)["Mejor cargo con 60 meses continuos"] is True
+
+
+def test_simultaneidad_exige_la_jubilacion_ordinaria_del_regimen_general(noviembre):
+    """Revisión de antigravity en #171: el adicional va con la jubilación ordinaria del régimen
+    general (Res. SSS 33/2009 anexo art. 1 inc. b); se suman los servicios del art. 1 inc. a ap. 1
+    de la Ley 26.508, sin la edad del régimen ni el último cese en la universidad."""
+    datos = replace(con_simultaneidad(), ultimo_cese_en_regimen=None)
+
+    joven = calcular_haber_inicial(solicitud("docente_universitario", datos), noviembre)
+    con_60 = calcular_haber_inicial(
+        solicitud("docente_universitario", datos, nacimiento=date(1966, 3, 12)), noviembre
+    )
+
+    assert list(requisitos(joven)) == [
+        "Edad",
+        "Servicios con aportes",
+        "Servicios docentes universitarios",
+        "Servicios frente a alumnos",
+        "Dedicación simultánea de hasta 20 horas",
+        "Mejor cargo con 60 meses continuos",
+    ]
+    assert detalles(joven)["Edad"] == "58 años al cese; se exigen 60 (mujer)."
+    assert requisitos(joven)["Edad"] is False
+    assert AVISO_REQUISITOS in joven.advertencias
+    assert all(requisitos(con_60).values())
+    assert AVISO_REQUISITOS not in con_60.advertencias
+
+
+def test_simultaneidad_sin_los_25_anios_universitarios_no_cumple(noviembre):
+    datos = replace(con_simultaneidad(), anios_servicios_regimen=24, anios_frente_a_alumnos=12)
+
+    resultado = calcular_haber_inicial(
+        solicitud("docente_universitario", datos, nacimiento=date(1966, 3, 12)), noviembre
+    )
+
+    assert requisitos(resultado)["Servicios docentes universitarios"] is False
+    assert requisitos(resultado)["Edad"] is True
+
+
+def test_simultaneidad_advierte_el_importe_de_la_lectura_literal(noviembre):
+    """Ejemplo de antigravity en #88: $ 1.000.000 y 10 años dan $ 273.330,00 con 2,7333 puntos
+    por año y $ 224.130,60 con 2,7333 % del 82 %."""
+    datos = replace(
+        con_simultaneidad(desde="2016-03-01"),
+        simultaneidad=replace(
+            simultaneidad(desde="2016-03-01"),
+            mejor_cargo=cargo("Titular", "2006-03-01", "2026-10-31", "1000000.00"),
+        ),
+    )
+
+    resultado = calcular_haber_inicial(solicitud("docente_universitario", datos), noviembre)
+
+    assert resultado.regimen_especial.simultaneidad.adicional == Decimal("273330.00")
+    aviso = aviso_lectura_literal(10, Decimal("22.41306"), Decimal("224130.60"))
+    assert aviso in resultado.advertencias
+    assert "$ 224.130,60" in aviso
 
 
 @pytest.mark.parametrize(

@@ -45,6 +45,11 @@ Reglas:
   En la API, reproduce los cuatro ejemplos de T-50 y el docente, y prueba los 422 de los campos nuevos.
 - **Pendiente para la otra parte:** nada más que lo de T-50. Con este PR la API responde lo que describe el contrato.
 - **Corrección tras la revisión de antigravity (2026-12-04):** con `remuneracion_cargo` cero o negativo, magistrado y servicio exterior responden 422. Antes calculaban un límite de $ 0 o negativo.
+- **Corrección tras la segunda revisión de antigravity (2026-12-04, #171 y #88):**
+  - Simultaneidad: `haber_inicial._con_generales` antepone los requisitos del art. 19 de la Ley 24.241 (también en la vía de acceso sin moratoria). El régimen suma los 25 años docentes universitarios con 10 frente a alumnos, las 20 horas y el mejor cargo. Ya no evalúa la edad del régimen ni el último cese, y `ultimo_cese_en_regimen` deja de ser obligatorio.
+  - Lectura del 2,7333: se mantiene la de puntos, pero `aviso_lectura_literal` da el porcentaje y el adicional de la lectura literal. Con $ 1.000.000 y 10 años, $ 273.330,00 y el aviso dice $ 224.130,60.
+  - `_base_universitario`: suma solo los cargos al cese con 60 meses y, si alguno queda afuera, lo muestra en la traza y lo advierte (Circular GP 11/11). Promedia solo si ninguno llega. Con un adjunto de 140 meses y un titular de 36 al cese, la base es la del adjunto: $ 1.000.000, no el promedio.
+  - `AVISO_SIMULTANEIDAD` suma que la API no verifica que los servicios simultáneos no sean de otro régimen especial (Ley 26.508 art. 1 inc. b).
 
 ### 2026-12-04 · claude/t50-contrato-especiales · contrato de los regímenes especiales (T-50, #88, pedido #159)
 
