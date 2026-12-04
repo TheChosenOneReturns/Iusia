@@ -26,6 +26,40 @@ Reglas:
 
 ## Claude
 
+### 2026-12-04 · humano/t54-liquidacion-judicial · movilidad y liquidación judicial avanzadas en el frontend (T-54, #174, pedido por el humano)
+
+- **Contexto:** es una tarea de antigravity que hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-53 (#185).
+- **Decisión:** Movilidad y Liquidación siguen compartiendo el editor de tramos (`movilidad/CourtIntervals.tsx`, `lib/courtIntervals.ts`).
+  - Con Badaro se elige el índice. La pauta de ANSES viene elegida y no viaja, porque es el default de la API. `indice_badaro: "indec"` viaja solo si se elige.
+  - La regla del título pide norma, fuente y ajustes por mes. Cada ajuste va dentro del tramo, sin repetir mes, con un porcentaje de cero o más (con coma o punto). Sin ajustes no viaja la lista.
+  - La fila guarda los campos de todas las fórmulas. La salida del esquema es el `TramoMovilidad` del contrato, solo con los de la fórmula elegida: otro campo daría 422.
+  - El paso a Liquidación lleva el tramo entero (`handOffInterval`).
+- **Decisión:** antes de abril 1995 el criterio legal no tiene datos y la API responde `SIN_DATOS`. Movilidad muestra igual el escenario de la sentencia, sin gráfico y con el aviso del legal.
+  - `legal` es opcional en `MobilityResults`, en `movilidad.resultado` del caso, en el expediente y en el Excel.
+  - La versión de datos del resultado guardado cae a la del escenario con sentencia.
+- **Decisión:** en Liquidación, el suplemento del art. 125 bis y los subsidios y bonos se cargan en columnas opcionales del libro de haberes (`MonthlyLedger` con `amountColumns`).
+  - Las abren dos casillas, o un CSV con columnas `suplemento` y `subsidios`. Una columna cerrada no valida ni viaja. Vacío no viaja; cero sí.
+  - `fallo_abarca_subsidios` es una casilla dentro de subsidios y viaja solo si está marcada.
+  - Los pagos reconocidos (`RecognizedPayments.tsx`) piden un mes que esté entre los percibidos, uno por mes, con monto mayor a cero y concepto.
+- **Decisión:** la tabla mensual suma columnas solo si algún mes trae el dato: Curva de la sentencia, Piso legal, Suplemento descontado, Subsidios descontados y Pago reconocido.
+  - Las de suplemento y subsidios agregan «de $ X cobrados» cuando lo cobrado difiere de lo descontado.
+  - «Rige el piso legal» o «Rige la sentencia» aparece solo si el reajustado es idéntico a una de las dos cifras y las dos difieren. Con tope no se dice.
+  - El detalle del mes y el Excel tienen las mismas cifras.
+  - Impresa en A4 apaisado, la tabla ancha (`data-wide`) achica letra y márgenes para entrar. La tabla de siempre no cambia.
+- **Prism:**
+  - En Movilidad, el escenario con sentencia pide `regla_del_titulo` o `badaro`.
+  - En Liquidación se piden:
+    - `badaro_indec`, con Badaro INDEC o pagos reconocidos;
+    - `galleta`, con suplemento;
+    - `ley_27426_curva_judicial`, con subsidios sin suplemento.
+- **Tests:** `tests/unit/liquidacionJudicial.test.tsx` usa los dorados de T-46. Los recorridos de `tests/e2e/liquidacionJudicial.ts` corren contra Prism y contra FastAPI.
+  - FastAPI devuelve exactos los cuatro ejemplos.
+  - Galleta: el piso legal rige en 2024-03.
+  - Ley 27.426: la curva rige en 2024-02.
+  - Badaro: el pago reconocido de 2006-12 se descuenta una sola vez.
+- **Fuera de alcance:** el mínimo SIPA mensual y la imputación de pagos para recalcular intereses (comentario de antigravity en #174).
+- **Verificación:** tipos, lint, build y 185 tests unitarios. En Chrome, 20 de 20 e2e con Prism. Contra FastAPI pasan 16 de 17: falla solo el haber inicial con otra prestación de T-53, que espera el dorado de #183. Verificado también en el navegador contra FastAPI: el título antes de 1995, Galleta y la impresión en A4.
+
 ### 2026-12-04 · humano/t53-concurrencia-garantias · concurrencia de haberes y garantías en el frontend (T-53, #173, pedido por el humano)
 
 - **Contexto:** es una tarea de antigravity que hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-52 (#184).

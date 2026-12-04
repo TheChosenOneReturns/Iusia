@@ -3740,6 +3740,66 @@ a.case-thread-link:hover {
   }
 }
 
+/* Libro con importes aparte del haber (liquidación: suplemento y subsidios, contrato T-46). */
+.payment-ledger[data-amount-columns="1"] :is(.payment-ledger-head, .payment-ledger-row) {
+  grid-template-columns: 2.25rem repeat(3, minmax(0, 1fr)) 2.75rem;
+}
+
+.payment-ledger[data-amount-columns="2"] :is(.payment-ledger-head, .payment-ledger-row) {
+  grid-template-columns: 2.25rem repeat(4, minmax(0, 1fr)) 2.75rem;
+}
+
+.payment-ledger-head .payment-ledger-head-amount {
+  text-align: end;
+}
+
+.payment-ledger-extra {
+  display: grid;
+  min-inline-size: 0;
+  gap: 0.125rem;
+}
+
+.payment-ledger-extra-label {
+  display: none;
+}
+
+@media (max-width: 39.99rem) {
+  .payment-ledger[data-amount-columns] :is(.payment-ledger-head, .payment-ledger-row) {
+    grid-template-columns: 1.5rem minmax(0, 1fr) minmax(0, 1fr) 2.75rem;
+  }
+
+  .payment-ledger[data-amount-columns] .payment-ledger-head-amount {
+    display: none;
+  }
+
+  .payment-ledger[data-amount-columns] .payment-ledger-extra {
+    grid-row: 2;
+    grid-column: 2 / 4;
+  }
+
+  .payment-ledger[data-amount-columns="2"] .payment-ledger-extra[data-column="0"] {
+    grid-column: 2;
+  }
+
+  .payment-ledger[data-amount-columns="2"] .payment-ledger-extra[data-column="1"] {
+    grid-column: 3;
+  }
+
+  .payment-ledger[data-amount-columns] .payment-ledger-extra-label {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: end;
+  }
+
+  .payment-ledger[data-amount-columns] .payment-ledger-row {
+    padding-block: 0.5rem;
+    border-block-end: 1px solid var(--border-subtle);
+    border-radius: 0;
+  }
+}
+
 /* Gráfico de movilidad: lectura al pasar el mouse, tocar o usar las flechas. */
 .mobility-chart {
   position: relative;
@@ -4313,6 +4373,35 @@ a.case-thread-link:hover {
   .print-scroll :is(th, td):not(.whitespace-nowrap),
   .data-table :is(th, td):not(.whitespace-nowrap) {
     overflow-wrap: anywhere;
+  }
+
+  /* Liquidación judicial (T-54): con la curva, el piso legal y los descuentos son hasta 13 columnas, que entran
+     en A4 apaisado con letra y márgenes más chicos y encabezados en dos líneas. */
+  .data-table[data-wide] :is(th, td) {
+    padding: 0.25rem 0.375rem;
+    font-size: 0.6875rem;
+  }
+
+  .data-table[data-wide] thead th {
+    font-size: 0.625rem;
+    white-space: normal;
+    vertical-align: bottom;
+  }
+
+  .data-table[data-wide] .deduction-received {
+    font-size: 0.625rem;
+    white-space: normal;
+  }
+
+  .data-table[data-wide] :is(thead th, tfoot th) {
+    overflow-wrap: normal;
+  }
+
+  .data-table[data-wide] .status-pill {
+    padding-inline: 0.375rem;
+    font-size: 0.625rem;
+    white-space: nowrap;
+    overflow-wrap: normal;
   }
 
   .trace-details::details-content {

@@ -6,28 +6,36 @@ import { ShellLink } from '../../components/layout/ShellLink'
 import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
 import { formatPeriodo, formatPesos } from '../../lib/format'
 import type { CourtInterval } from '../../lib/courtIntervals'
-import { apiClient } from '../../api/client'
-import type { CourtIntervalRow } from '../../lib/courtIntervals'
+import { apiClient, apiEnv } from '../../api/client'
 import { CaseInput, CsvInput, secondaryButton } from '../caso/CaseFields'
 import { CourtIntervals } from '../movilidad/CourtIntervals'
 import { LiquidationResults } from './LiquidationResults'
 import { PaymentLedger } from './PaymentLedger'
+import { RecognizedPayments } from './RecognizedPayments'
 import { usePreviousResult } from '../../lib/useChangedCells'
-import { importPayments, liquidationSchema, type LiquidationRequest, type LiquidationResult, type PaymentInput } from './liquidationDraft'
+import {
+  importPayments, liquidationExample, parseLiquidation, separateAmounts,
+  type LiquidationDraft, type LiquidationRequest, type LiquidationResult, type PaymentInput, type SeparateAmount,
+} from './liquidationDraft'
 import { CalculatingState } from '../../components/ui/StateIllustration'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
 import { isNoData } from '../../lib/apiErrors'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 
-type PaymentRow = PaymentInput & { id: number }
-type Draft = Omit<LiquidationRequest, 'cobrado' | 'tramos_sentencia'> & {
-  cobrado: PaymentRow[]
-  tramos_sentencia: CourtIntervalRow[]
-}
+type Draft = LiquidationDraft
 
 const initialDraft: Draft = {
   periodo_alta: '', fecha_reclamo: '', fecha_liquidacion: '', haber_inicial_judicial: '',
   cobrado: [], tramos_sentencia: [], incluir_aguinaldo: true, tope_declarado_inconstitucional: false,
+  registrar: {}, fallo_abarca_subsidios: false, pagos_reconocidos: [],
+}
+
+const checkbox = 'mt-0.5 size-5 shrink-0 accent-teal-900'
+
+function sendLiquidation(body: LiquidationRequest) {
+  // En la demostración, Prism elige el ejemplo del contrato que se parece a lo cargado (T-46).
+  const example = apiEnv.mode === 'mock' ? liquidationExample(body) : undefined
+  return apiClient.POST('/v1/liquidacion', { body, ...(example ? { headers: { Prefer: 'example=' + example } } : {}) })
 }
 
 type Handoff = { haber_inicial_judicial?: string; periodo_alta?: string; tramos_sentencia?: CourtInterval[] }
@@ -47,7 +55,7 @@ export function LiquidacionPage() {
   const nextId = useRef(Math.max(-1, ...draft.cobrado.map(({ id }) => id)) + 1)
   const appliedHandoff = useRef<string | null>(null)
   const calculation = useMutation({
-    mutationFn: (body: LiquidationRequest) => apiClient.POST('/v1/liquidacion', { body }),
+    mutationFn: sendLiquidation,
     gcTime: 0,
     onSuccess: ({ data }, body) => {
       if (!data) return
@@ -90,7 +98,12 @@ export function LiquidacionPage() {
 
   function addPayments(payments: PaymentInput[]) {
     const rows = payments.map((payment) => ({ ...payment, id: nextId.current++ }))
-    edit({ cobrado: [...draft.cobrado, ...rows] })
+    // Un CSV con suplemento o subsidios abre su columna: lo importado queda a la vista y viaja.
+    const imported = separateAmounts.filter((key) => rows.some((row) => row[key] !== undefined))
+    edit({
+      cobrado: [...draft.cobrado, ...rows],
+      ...(imported.length > 0 ? { registrar: { ...registrar, ...Object.fromEntries(imported.map((key) => [key, true])) } } : {}),
+    })
     return rows.length
   }
 
@@ -101,14 +114,17 @@ export function LiquidacionPage() {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (reading || calculation.isPending) return
-    const parsed = liquidationSchema.safeParse(draft)
+    const parsed = parseLiquidation(draft)
     if (!parsed.success) {
       setErrors(Object.fromEntries(parsed.error.issues.map(({ path, message }) => [path.join('.'), message])))
       return
     }
-    const { tramos_sentencia, ...body } = parsed.data
-    calculation.mutate(tramos_sentencia.length ? { ...body, tramos_sentencia } : body)
+    calculation.mutate(parsed.data)
   }
+
+  const registrar = draft.registrar ?? {}
+  const separate = separateAmounts.filter((key) => registrar[key])
+  const toggleSeparate = (key: SeparateAmount, checked: boolean) => edit({ registrar: { ...registrar, [key]: checked } })
 
   return (
     <div className="report-print report-wide grid min-w-0 gap-6">
@@ -163,13 +179,53 @@ export function LiquidacionPage() {
         >
           <legend className="px-1 text-sm font-bold text-slate-800">Haberes percibidos</legend>
           <p className="m-0 text-sm text-slate-700">
-            Informá un importe por mes, sin bonos. Los meses del período que querés liquidar deben ser consecutivos.
+            Informá el haber ordinario de cada mes, sin el suplemento ni los bonos. Los meses del período que querés liquidar deben ser consecutivos.
           </p>
-          <CsvInput id="liquidacion-csv" label="Importar haberes desde CSV" columns="Columnas periodo y monto."
+          <fieldset className="grid min-w-0 gap-2">
+            <legend className="mb-1 text-sm font-semibold text-slate-900">Además del haber, en esos meses cobró</legend>
+            <label className="flex min-h-11 items-start gap-3 text-sm">
+              <input type="checkbox" checked={Boolean(registrar.suplemento)} className={checkbox}
+                aria-describedby="liquidacion-suplemento-ayuda"
+                onChange={(event) => toggleSeparate('suplemento', event.target.checked)} />
+              <span className="grid gap-0.5">
+                <span className="font-medium text-slate-900">El suplemento del art. 125 bis</span>
+                <span id="liquidacion-suplemento-ayuda" className="text-xs text-slate-600">
+                  Hasta el 82 % del SMVM. Se descuenta de la diferencia de su mes, no de la del aguinaldo.
+                </span>
+              </span>
+            </label>
+            <label className="flex min-h-11 items-start gap-3 text-sm">
+              <input type="checkbox" checked={Boolean(registrar.subsidios)} className={checkbox}
+                aria-describedby="liquidacion-subsidios-ayuda"
+                onChange={(event) => toggleSeparate('subsidios', event.target.checked)} />
+              <span className="grid gap-0.5">
+                <span className="font-medium text-slate-900">Subsidios o bonos</span>
+                <span id="liquidacion-subsidios-ayuda" className="text-xs text-slate-600">
+                  Subsidio extraordinario, refuerzo de ingreso, ayuda económica o bono extraordinario previsional.
+                </span>
+              </span>
+            </label>
+            {registrar.subsidios && (
+              <label className="ms-8 flex min-h-11 items-start gap-3 text-sm">
+                <input type="checkbox" checked={Boolean(draft.fallo_abarca_subsidios)} className={checkbox}
+                  aria-describedby="liquidacion-fallo-subsidios-ayuda"
+                  onChange={(event) => edit({ fallo_abarca_subsidios: event.target.checked })} />
+                <span className="grid gap-0.5">
+                  <span className="font-medium text-slate-900">El fallo computa los subsidios y bonos como pago a cuenta</span>
+                  <span id="liquidacion-fallo-subsidios-ayuda" className="text-xs text-slate-600">
+                    Se descuentan de la diferencia de cada mes de los tramos de sentencia (sin tramos, de todos). Si no lo marcás, solo se informan.
+                  </span>
+                </span>
+              </label>
+            )}
+          </fieldset>
+          <CsvInput id="liquidacion-csv" label="Importar haberes desde CSV"
+            columns="Columnas periodo y monto; si los cobró aparte, también suplemento y subsidios."
             onBusy={setReading} onImport={(text) => addPayments(importPayments(text))} />
           <PaymentLedger
             rows={draft.cobrado}
             errors={errors}
+            separate={separate}
             onEdit={editPayment}
             onRemove={(id) => edit({ cobrado: draft.cobrado.filter((row) => row.id !== id) })}
             onRemoveAll={() => edit({ cobrado: [] })}
@@ -184,6 +240,9 @@ export function LiquidacionPage() {
         <CourtIntervals intervals={draft.tramos_sentencia} errors={errors} disabled={calculation.isPending}
           description="Agregá estos tramos si el fallo indica una fórmula de movilidad distinta para algún período."
           onChange={(tramos_sentencia) => edit({ tramos_sentencia })} />
+
+        <RecognizedPayments rows={draft.pagos_reconocidos ?? []} errors={errors} disabled={calculation.isPending}
+          onChange={(pagos_reconocidos) => edit({ pagos_reconocidos })} />
 
         <div role="status" className={!errorMessage ? 'sr-only' : isNoData(apiError) ? 'no-data-region' : 'callout-banner is-danger'}>
           {errorMessage && isNoData(apiError) && (

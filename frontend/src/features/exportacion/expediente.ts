@@ -13,7 +13,8 @@ export interface CaseFile {
   haber?: InitialCalculation
   retiro?: Retiro
   pension?: Pension
-  movilidad?: { legal: MovementResult; judicial?: MovementResult }
+  /** Antes de abril 1995 solo hay escenario con sentencia (regla del título, T-46). */
+  movilidad?: { legal?: MovementResult; judicial?: MovementResult }
   liquidacion?: LiquidationResult
 }
 
@@ -46,7 +47,7 @@ export function sectionsOf(file: CaseFile): SectionKey[] {
 export function dataVersionOf(file: CaseFile) {
   const versions = [
     file.haber?.result.version_datos, file.retiro?.version_datos, file.pension?.version_datos,
-    file.movilidad?.legal.version_datos, file.liquidacion?.version_datos,
+    (file.movilidad?.legal ?? file.movilidad?.judicial)?.version_datos, file.liquidacion?.version_datos,
   ].filter((version): version is string => Boolean(version))
   return versions.sort().at(-1)
 }

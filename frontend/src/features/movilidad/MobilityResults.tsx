@@ -27,15 +27,25 @@ type MobilityRow = MovementResult['meses'][number] & { scenario: string; isJudic
 const comparedFields = ['movilidad', 'haber'] as const
 const rowKey = (row: MobilityRow) => row.periodo + row.scenario
 
-function buildRows(legal: MovementResult, judicial?: MovementResult): MobilityRow[] {
+/**
+ * Cada mes del criterio legal seguido del mismo mes con sentencia. Un mes que solo trae la sentencia se muestra
+ * igual, en su lugar: antes de abril 1995 no hay movilidad legal cargada y solo calcula la regla del título (T-46),
+ * y en la demostración Prism devuelve ejemplos de períodos distintos.
+ */
+function buildRows(legal: MovementResult | undefined, judicial?: MovementResult): MobilityRow[] {
   const courtMonths = new Map(judicial?.meses.map((month) => [month.periodo, month]))
-  return legal.meses.flatMap((legalMonth) => {
+  const legalPeriods = new Set(legal?.meses.map(({ periodo }) => periodo))
+  const rows = (legal?.meses ?? []).flatMap((legalMonth) => {
     const courtMonth = courtMonths.get(legalMonth.periodo)
     const baseRow = { ...legalMonth, scenario: 'Legal', isJudicial: false }
     return courtMonth
       ? [baseRow, { ...courtMonth, scenario: 'Sentencia', isJudicial: true }]
       : [baseRow]
   })
+  const onlyCourt = (judicial?.meses ?? []).filter(({ periodo }) => !legalPeriods.has(periodo))
+  if (onlyCourt.length === 0) return rows
+  return [...rows, ...onlyCourt.map((month) => ({ ...month, scenario: 'Sentencia', isJudicial: true }))]
+    .sort((a, b) => a.periodo.localeCompare(b.periodo))
 }
 
 function isNonZeroAdjustment(value: string) {
@@ -85,7 +95,8 @@ export function MobilityResults({
   next,
   anchorPeriod,
 }: {
-  legal: MovementResult
+  /** Falta si el criterio legal no tiene datos para el período (antes de abril 1995) y sí los tiene la sentencia. */
+  legal?: MovementResult
   judicial?: MovementResult
   focusResult: boolean
   /** Siguiente paso del recorrido, debajo de los totales (DESIGN.md §3.6). */
@@ -93,8 +104,12 @@ export function MobilityResults({
   /** Período que llega desde otra etapa: la tabla lo muestra y lo marca 4 s (DESIGN.md §8). */
   anchorPeriod?: string
   /** Escenarios mostrados antes de estos, para marcar lo que cambió. */
-  previous?: { legal: MovementResult; judicial?: MovementResult }
+  previous?: { legal?: MovementResult; judicial?: MovementResult }
 }) {
+  // Siempre llega al menos un escenario: el de la sentencia cuando el legal no tiene datos.
+  const base = (legal ?? judicial) as MovementResult
+  // El gráfico recorre los meses del criterio legal: solo se dibuja si los dos escenarios cubren el mismo período.
+  const showChart = Boolean(legal) && (!judicial || (judicial.periodo_base === legal?.periodo_base && judicial.periodo_final === legal?.periodo_final))
   const title = useRef<HTMLHeadingElement>(null)
   const [filter, setFilter] = useState<MobilityFilter>('all')
   const [periodQuery, setPeriodQuery] = useState('')
@@ -157,8 +172,8 @@ export function MobilityResults({
 
   const anchorItems = rows.length > 0
     ? [
-        { id: 'movilidad-veredicto', label: 'Comparativa' },
-        { id: 'movilidad-grafico', label: 'Gráfico' },
+        { id: 'movilidad-veredicto', label: legal && judicial ? 'Comparativa' : 'Resultado' },
+        ...(showChart ? [{ id: 'movilidad-grafico', label: 'Gráfico' }] : []),
         { id: 'movilidad-detalle', label: 'Detalle mensual', count: rows.length },
       ]
     : []
@@ -171,9 +186,9 @@ export function MobilityResults({
             Resultado de movilidad
           </h2>
           <p className="m-0 text-sm text-slate-700">
-            Haber de partida <MoneyDisplay amount={legal.haber_base} weight="medium" /> en{' '}
-            <time dateTime={legal.periodo_base} className="tabular-amount">{formatPeriodo(legal.periodo_base)}</time>
-            {' · '}Datos de <time dateTime={legal.version_datos} className="tabular-amount">{formatPeriodo(legal.version_datos)}</time>
+            Haber de partida <MoneyDisplay amount={base.haber_base} weight="medium" /> en{' '}
+            <time dateTime={base.periodo_base} className="tabular-amount">{formatPeriodo(base.periodo_base)}</time>
+            {' · '}Datos de <time dateTime={base.version_datos} className="tabular-amount">{formatPeriodo(base.version_datos)}</time>
           </p>
         </div>
         <ExportToolbar buildReport={() => movementReport(legal, judicial, apiEnv.mode === 'mock')} />
@@ -187,8 +202,8 @@ export function MobilityResults({
         </div>
       )}
 
-      <div id="movilidad-veredicto" className={judicial ? 'grid min-w-0 gap-4 sm:grid-cols-2 scroll-mt-16' : 'grid min-w-0 scroll-mt-16'}>
-        <MovementTotal label={legalLabel} data={legal} variant="official" />
+      <div id="movilidad-veredicto" className={legal && judicial ? 'grid min-w-0 gap-4 sm:grid-cols-2 scroll-mt-16' : 'grid min-w-0 scroll-mt-16'}>
+        {legal && <MovementTotal label={legalLabel} data={legal} variant="official" />}
         {judicial && <MovementTotal label={judicialLabel} data={judicial} variant="judicial" />}
       </div>
 
@@ -197,7 +212,7 @@ export function MobilityResults({
       {rows.length > 0 ? (
         <>
           <SectionAnchorNav items={anchorItems} />
-          <MobilityChart legal={legal} judicial={judicial} />
+          {showChart && legal && <MobilityChart legal={legal} judicial={judicial} />}
 
           <section
             className="report-print surface table-card grid min-w-0 gap-3.5 p-4 sm:p-6"

@@ -28,8 +28,9 @@ const version = (valor: unknown) => esObjeto(valor) && typeof valor.version_dato
 const SIMPLES: { etapa: Etapa; campo: string; solicitud: string; version: (resultado: Objeto) => string | undefined }[] = [
   { etapa: 'retiro_invalidez', campo: 'retiro.resultado', solicitud: 'retiro.solicitud', version },
   { etapa: 'pension', campo: 'pension.resultado', solicitud: 'pension.solicitud', version },
-  // La movilidad guarda los dos escenarios juntos; la versión es la del cálculo legal.
-  { etapa: 'movilidad', campo: 'movilidad.resultado', solicitud: 'movilidad.solicitud', version: (r) => version(r.legal) },
+  // La movilidad guarda los dos escenarios juntos; la versión es la del cálculo legal, o la de la sentencia si el
+  // legal no tiene datos (antes de abril 1995, T-46).
+  { etapa: 'movilidad', campo: 'movilidad.resultado', solicitud: 'movilidad.solicitud', version: (r) => version(r.legal) ?? version(r.judicial) },
   { etapa: 'liquidacion', campo: 'liquidacion.resultado', solicitud: 'liquidacion.solicitud', version },
 ]
 

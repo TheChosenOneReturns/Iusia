@@ -9,6 +9,16 @@ export interface LedgerRow {
   tipo?: string
   /** Aguinaldo incluido en `monto`, tal como lo informa el documento importado. */
   sac?: string
+  /** Montos cobrados aparte del haber, cada uno en su columna opcional (liquidación, contrato T-46). */
+  suplemento?: string
+  subsidios?: string
+}
+
+/** Columna opcional de importe: `head` encabeza la columna y `label` nombra el campo de cada fila. */
+export interface LedgerAmountColumn {
+  key: 'suplemento' | 'subsidios'
+  head: string
+  label: string
 }
 
 /** Textos de un libro: cada uso nombra sus filas (y su género) a su manera. */
@@ -30,7 +40,7 @@ const control = 'wizard-control min-h-11 w-full min-w-0 rounded-md border px-2.5
 
 /**
  * Libro mensual compacto (DESIGN.md §8.6, importación): una fila por mes con
- * período, importe, tipo opcional y quitar. Con muchos meses muestra los
+ * período, importe, tipo opcional, importes aparte opcionales y quitar. Con muchos meses muestra los
  * primeros y el resto a pedido; si hay errores, todo queda a la vista. Solo
  * cuenta filas y ordena textos de período: no suma importes.
  */
@@ -42,6 +52,7 @@ export function MonthlyLedger({
   text,
   hint,
   typeOptions,
+  amountColumns = [],
   onEdit,
   onRemove,
   onRemoveAll,
@@ -54,6 +65,8 @@ export function MonthlyLedger({
   text: LedgerText
   hint?: string
   typeOptions?: Record<string, string>
+  /** Importes opcionales de cada mes, aparte de `monto`: vacíos significan que no se cobró nada aparte. */
+  amountColumns?: readonly LedgerAmountColumn[]
   onEdit: (id: number, change: Partial<Omit<LedgerRow, 'id'>>) => void
   onRemove: (id: number) => void
   onRemoveAll: () => void
@@ -65,13 +78,16 @@ export function MonthlyLedger({
   if (rows.length === 0) return null
 
   const errorOf = (index: number, field: string) => errors[`${errorPath}.${index}.${field}`]
-  const hasErrors = rows.some((_, index) => errorOf(index, 'periodo') || errorOf(index, 'monto') || errorOf(index, 'tipo'))
+  const fields = ['periodo', 'monto', 'tipo', ...amountColumns.map(({ key }) => key)]
+  const hasErrors = rows.some((_, index) => fields.some((field) => errorOf(index, field)))
   const collapsed = !expanded && !hasErrors && rows.length > visibleByDefault
   const shown = collapsed ? rows.slice(0, visibleByDefault) : rows
   const periods = rows.map(({ periodo }) => periodo).filter(Boolean).sort()
 
   return (
-    <div className="payment-ledger" data-with-type={typeOptions ? '' : undefined}>
+    <div className="payment-ledger" data-with-type={typeOptions ? '' : undefined}
+      data-amount-columns={amountColumns.length || undefined}
+    >
       <div className="payment-ledger-summary">
         <p className="m-0 text-sm text-slate-700" aria-live="polite">
           <strong className="font-semibold text-slate-900 tabular-amount">{text.count(rows.length)}</strong>
@@ -102,6 +118,7 @@ export function MonthlyLedger({
         <span>Período</span>
         <span>Importe</span>
         {typeOptions && <span>Tipo</span>}
+        {amountColumns.map(({ key, head }) => <span key={key} className="payment-ledger-head-amount">{head}</span>)}
         <span />
       </div>
 
@@ -112,7 +129,8 @@ export function MonthlyLedger({
           const amountError = errorOf(index, 'monto')
           const typeError = errorOf(index, 'tipo')
           const errorId = `${idPrefix}-fila-${row.id}-error`
-          const message = [periodError, amountError, typeError].filter(Boolean).join(' ')
+          const extraErrors = amountColumns.map(({ key }) => errorOf(index, key))
+          const message = [periodError, amountError, typeError, ...extraErrors].filter(Boolean).join(' ')
           return (
             <li key={row.id}>
               <div role="group" aria-label={`${text.group} ${n}`} className="payment-ledger-row" data-invalid={message ? '' : undefined}>
@@ -154,6 +172,22 @@ export function MonthlyLedger({
                     {Object.entries(typeOptions).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
                   </select>
                 )}
+                {amountColumns.map(({ key, head, label }, column) => (
+                  <div key={key} className="payment-ledger-extra" data-column={column}>
+                    <span className="payment-ledger-extra-label" aria-hidden="true">{head}</span>
+                    <input
+                      id={`${idPrefix}-${key}-${row.id}`}
+                      inputMode="decimal"
+                      autoComplete="off"
+                      aria-label={`${label} ${n}`}
+                      aria-invalid={Boolean(extraErrors[column])}
+                      aria-describedby={extraErrors[column] ? errorId : undefined}
+                      value={row[key] ?? ''}
+                      onChange={(event) => onEdit(row.id, { [key]: event.target.value })}
+                      className={`${control} tabular-amount text-end`}
+                    />
+                  </div>
+                ))}
                 <button type="button" className="payment-ledger-remove" aria-label={`${text.remove} ${n}`} title="Quitar" onClick={() => onRemove(row.id)}>
                   <X aria-hidden="true" size={16} />
                 </button>
