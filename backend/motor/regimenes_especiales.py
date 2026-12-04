@@ -357,6 +357,8 @@ def _validar(s: SolicitudHaberInicial) -> DatosRegimenEspecial:
         )
     if datos.base is not None and datos.base <= 0:
         raise ErrorDeSolicitud("La base del régimen especial debe ser mayor que cero.")
+    if datos.remuneracion_cargo_cese is not None and datos.remuneracion_cargo_cese <= 0:
+        raise ErrorDeSolicitud("La remuneración del cargo al cese debe ser mayor que cero.")
     if datos.simultaneidad is not None and s.regimen != "docente_universitario":
         raise ErrorDeSolicitud("simultaneidad solo va con el régimen docente_universitario.")
     if datos.remuneracion_cargo_cese is not None and (

@@ -44,6 +44,7 @@ Reglas:
   - el tope de la simultaneidad (30 años 81,999 %, 31 años 82 %), el título y las validaciones.
   En la API, reproduce los cuatro ejemplos de T-50 y el docente, y prueba los 422 de los campos nuevos.
 - **Pendiente para la otra parte:** nada más que lo de T-50. Con este PR la API responde lo que describe el contrato.
+- **Corrección tras la revisión de antigravity (2026-12-04):** con `remuneracion_cargo` cero o negativo, magistrado y servicio exterior responden 422. Antes calculaban un límite de $ 0 o negativo.
 
 ### 2026-12-04 · claude/t50-contrato-especiales · contrato de los regímenes especiales (T-50, #88, pedido #159)
 

@@ -1394,3 +1394,13 @@ def test_cargos_incoherentes(noviembre, regimen, cargos, mensaje):
 def test_datos_que_no_van_con_el_regimen(noviembre, regimen, datos, mensaje):
     with pytest.raises(ErrorDeSolicitud, match=mensaje):
         calcular_haber_inicial(solicitud(regimen, datos), noviembre)
+
+
+@pytest.mark.parametrize("regimen", CON_LIMITE)
+@pytest.mark.parametrize("remuneracion", ["0.00", "-1500000.00"])
+def test_remuneracion_del_cargo_para_el_limite_mayor_que_cero(noviembre, regimen, remuneracion):
+    """Sin esta validación el límite saldría en cero o negativo (revisión de antigravity, #171)."""
+    datos = replace(CARGO, remuneracion_cargo_cese=Decimal(remuneracion))
+
+    with pytest.raises(ErrorDeSolicitud, match="cargo al cese debe ser mayor que cero"):
+        calcular_haber_inicial(solicitud(regimen, datos), noviembre)

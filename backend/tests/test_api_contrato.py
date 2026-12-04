@@ -717,6 +717,25 @@ def test_regimen_especial_con_campos_nuevos_incoherentes_es_422(cliente, nombre,
     assert respuesta.json()["codigo"] == "SOLICITUD_INVALIDA"
 
 
+@pytest.mark.parametrize("regimen", ["magistrado", "servicio_exterior"])
+@pytest.mark.parametrize("remuneracion", ["0.00", "-1.00"])
+def test_limite_con_remuneracion_del_cargo_que_no_supera_cero_es_422(
+    cliente, regimen, remuneracion
+):
+    solicitud = ejemplo(SOLICITUD_DOCENTE) | {
+        "regimen": regimen,
+        "regimen_especial": {
+            "promedio_remuneraciones": "1600000.00",
+            "remuneracion_cargo": remuneracion,
+        },
+    }
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert "cargo al cese debe ser mayor que cero" in respuesta.text
+
+
 def test_titulo_sin_deduccion_en_magistrado_es_422(cliente):
     solicitud = ejemplo("haber-inicial-magistrado.solicitud.json")
     titulo = ejemplo("haber-inicial-docente-titulo.solicitud.json")["regimen_especial"]
