@@ -22,8 +22,9 @@ from motor.liquidacion import PagoReconocido, SolicitudLiquidacion
 from motor.moratoria import SolicitudMoratoria
 from motor.movilidad import Tramo
 from motor.pension import Beneficiario, Causante, SolicitudPension
+from motor.regimenes_diferenciales import CATALOGO
 from motor.retiro_invalidez import SolicitudRetiroInvalidez
-from motor.tipos import DatosRegimenEspecial, RequisitosDiferenciales
+from motor.tipos import ActividadDiferencial, DatosRegimenEspecial, RequisitosDiferenciales
 
 Monto = Annotated[str, Field(pattern=r"^-?\d+\.\d{2}$")]
 MontoNoNegativo = Annotated[str, Field(pattern=r"^\d+\.\d{2}$")]
@@ -144,6 +145,7 @@ class HaberInicialEntrada(_Estricto):
     regimen: Regimen = "general"
     regimen_especial: RegimenEspecialEntrada | None = None
     requisitos_diferenciales: RequisitosDiferencialesEntrada | None = None
+    actividad_diferencial: ActividadDiferencial | None = None
     otras_prestaciones: MontoNoNegativo | None = None
     """Concurrencia de haberes: solo entra en el H del bono."""
 
@@ -162,11 +164,14 @@ class HaberInicialEntrada(_Estricto):
         """Coherencia de los servicios diferenciales (ver RegimenDiferencial en el contrato)."""
         diferencial = self.regimen_diferencial
         requisitos = self.requisitos_diferenciales
+        actividad = self.actividad_diferencial
         if diferencial is None:
-            if requisitos is not None:
-                raise ErrorDeSolicitud(
-                    "requisitos_diferenciales solo va con servicios en régimen diferencial."
-                )
+            for campo, valor in (
+                ("requisitos_diferenciales", requisitos),
+                ("actividad_diferencial", actividad),
+            ):
+                if valor is not None:
+                    raise ErrorDeSolicitud(f"{campo} solo va con servicios en régimen diferencial.")
             return
         if self.prestacion != "jubilacion_ordinaria":
             raise ErrorDeSolicitud("Un régimen diferencial exige prestacion jubilacion_ordinaria.")
@@ -174,6 +179,18 @@ class HaberInicialEntrada(_Estricto):
             raise ErrorDeSolicitud(
                 "Los servicios diferenciales no se combinan con un régimen especial."
             )
+        if actividad is not None:
+            if CATALOGO[actividad].regimen != diferencial:
+                raise ErrorDeSolicitud(
+                    f"La actividad {actividad} es del régimen {CATALOGO[actividad].regimen} y los "
+                    f"servicios son del régimen {diferencial}."
+                )
+            if requisitos is not None:
+                raise ErrorDeSolicitud(
+                    "Con actividad_diferencial, la edad y los años salen del catálogo: "
+                    "requisitos_diferenciales no corresponde."
+                )
+            return
         if diferencial in DIFERENCIALES_CON_REQUISITOS_FIJOS:
             if requisitos is not None:
                 raise ErrorDeSolicitud(
@@ -182,7 +199,9 @@ class HaberInicialEntrada(_Estricto):
                 )
             return
         if requisitos is None:
-            raise ErrorDeSolicitud(f"El régimen {diferencial} exige requisitos_diferenciales.")
+            raise ErrorDeSolicitud(
+                f"El régimen {diferencial} exige actividad_diferencial o requisitos_diferenciales."
+            )
         if requisitos.edad > EDAD_GENERAL[self.afiliado.sexo]:
             raise ErrorDeSolicitud(
                 "La edad del régimen diferencial no puede superar la del régimen general "
@@ -250,6 +269,7 @@ class HaberInicialEntrada(_Estricto):
                 if self.requisitos_diferenciales
                 else None
             ),
+            actividad_diferencial=self.actividad_diferencial,
             otras_prestaciones=Decimal(self.otras_prestaciones or 0),
         )
 

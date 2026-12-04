@@ -745,6 +745,75 @@ def test_fecha_solicitud_y_compensacion_rural_cumplen_el_contrato():
     assert errores_contra("HaberInicialResultado", negativo)
 
 
+def test_catalogo_de_diferenciales_reproduce_el_ejemplo(cliente):
+    respuesta = cliente.get("/v1/regimenes-diferenciales")
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == ejemplo(CATALOGO_DIFERENCIALES)
+
+
+@pytest.mark.parametrize("nombre", ["haber-inicial-construccion", "haber-inicial-tareas-penosas"])
+def test_diferenciales_del_catalogo_reproducen_el_ejemplo_dorado(cliente, nombre):
+    respuesta = cliente.post("/v1/haber-inicial", json=ejemplo(f"{nombre}.solicitud.json"))
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == ejemplo(f"{nombre}.resultado.json")
+
+
+@pytest.mark.parametrize(
+    "solicitud",
+    [
+        _con_servicios(None, "tareas_penosas", actividad_diferencial="decreto_4257_art1_c"),
+        _con_servicios(
+            "discapacidad", "discapacidad", actividad_diferencial="ley_20475_dependencia"
+        ),
+        _con_servicios(None, "ceguera", actividad_diferencial="ley_20888"),
+        _con_servicios("construccion", "construccion", actividad_diferencial="ley_26494"),
+    ],
+)
+def test_actividades_del_catalogo_cumplen_el_contrato(cliente, solicitud):
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert errores_contra("HaberInicialSolicitud", solicitud) == []
+    assert respuesta.status_code == 200
+    diferencial = respuesta.json()["regimen_diferencial"]
+    assert diferencial["actividad"] == solicitud["actividad_diferencial"]
+    assert errores_contra("HaberInicialResultado", respuesta.json()) == []
+
+
+@pytest.mark.parametrize(
+    ("solicitud", "mensaje"),
+    [
+        (_con_servicios(None, None, actividad_diferencial="ley_20888"), "solo va con servicios"),
+        (
+            _con_servicios(None, "rural", actividad_diferencial="ley_20888"),
+            "es del régimen ceguera",
+        ),
+        (
+            _con_servicios(
+                None,
+                "ceguera",
+                actividad_diferencial="ley_20888",
+                requisitos_diferenciales={"edad": 45, "anios_servicios": 20},
+            ),
+            "salen del catálogo",
+        ),
+        (_con_servicios(None, "tareas_penosas"), "exige actividad_diferencial"),
+    ],
+)
+def test_actividad_diferencial_incoherente_es_422(cliente, solicitud, mensaje):
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert mensaje in respuesta.json()["mensaje"]
+
+
+def test_actividad_que_no_esta_en_el_catalogo_es_422(cliente):
+    solicitud = _con_servicios(None, "tareas_penosas", actividad_diferencial="decreto_4257_art3")
+
+    assert cliente.post("/v1/haber-inicial", json=solicitud).status_code == 422
+
+
 # --- Retiro por invalidez ---------------------------------------------------------------------
 
 

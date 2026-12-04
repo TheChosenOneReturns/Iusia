@@ -18,6 +18,7 @@ from motor.liquidacion import liquidar_sentencia
 from motor.moratoria import planificar_moratoria
 from motor.movilidad import calcular_movilidad
 from motor.pension import calcular_pension
+from motor.regimenes_diferenciales import CATALOGO
 from motor.retiro_invalidez import calcular_retiro_invalidez
 from tablas import MontosMensuales, TablaMontos
 from tablas.garantias import TablaBonos, TablaSmvm
@@ -115,6 +116,11 @@ def obtener_indice(
         "fuente_url": definicion.fuente_url,
         "puntos": puntos,
     }
+
+
+@rutas.get("/regimenes-diferenciales", tags=["datos"], operation_id="listarRegimenesDiferenciales")
+def listar_regimenes_diferenciales():
+    return {"actividades": [actividad.a_contrato() for actividad in CATALOGO.values()]}
 
 
 @rutas.post("/haber-inicial", tags=["calculos"], operation_id="calcularHaberInicial")

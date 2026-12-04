@@ -1,31 +1,44 @@
-"""Regímenes diferenciales y de edad reducida (informe técnico, "Regímenes diferenciales").
+"""Regímenes diferenciales y de edad reducida (issue `criterio` #94, pedido #159).
 
-El haber sigue las reglas generales; cambian los requisitos de edad y servicios:
+El haber sigue las reglas generales; cambian los requisitos de edad y servicios. Cada actividad del
+catálogo (`CATALOGO`) cita la norma de cada una de sus reglas:
 
-- Prorrateo entre servicios comunes y diferenciales (informe técnico; Ley 26.727 art. 79):
-  n_equiv = n_com + n_dif × N_gen / N_dif, que tiene que llegar a N_gen, y
-  E = E_gen − (E_gen − E_dif) × mín(1; n_dif / N_dif).
-- Construcción (Ley 26.494 art. 1): 55 años, 300 meses con aportes y al menos el 80 % de los últimos
-  180 meses en la industria, sin prorrateo.
+- Construcción (Ley 26.494 arts. 1 y 3; Res. SSS 18/2009): 55 años, con la escala transitoria de los
+  varones; 300 meses con aportes y 144 meses en la construcción dentro de los 180 meses calendario
+  previos al cese. Sin esos 144 meses, prorrateo con los demás servicios (Res. SSS 18/2009 anexo
+  ap. 4, sustituido por la Res. SSS 37/2009).
+- Rural (Ley 26.727 arts. 78 y 79) y tareas penosas (Decreto 4257/68 arts. 1, 2 y 7): prorrateo
+  entre servicios comunes y diferenciales, n_equiv = n_com + n_dif × N_gen / N_dif, que tiene que
+  llegar a N_gen, y E = E_gen − (E_gen − E_dif) × mín(1; n_dif / N_dif).
+- Discapacidad (Ley 20.475 art. 2) y ceguera (Ley 20.888 art. 1): requisitos propios sobre todos
+  los servicios con aportes.
+
+Ninguna de esas normas compensa el exceso de edad con la falta de servicios. Si no se cumplen los
+requisitos del régimen, `con_regimen_general` toma los del régimen general (Ley 24.241 art. 19),
+que sí compensan 2 años de edad excedente por 1 de servicios faltantes.
 
 Cada día con aportes cuenta una sola vez, y un período común y diferencial simultáneo cuenta en el
-régimen. Lo que la ley no resuelve está en el issue `criterio` #94 y se avisa en `advertencias`.
+régimen. Sin una actividad del catálogo, tareas penosas, discapacidad y ceguera usan la edad y los
+años que declara el usuario, con prorrateo.
 """
 
 import calendar
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import ROUND_DOWN, ROUND_UP, Decimal
 
-from motor.servicios import Duracion, Periodo, duracion, sumar_periodos, unir_periodos
+from motor import formato
+from motor.servicios import Periodo, sumar_periodos, unir_periodos
 from motor.tipos import (
     CENTAVO,
+    ActividadDiferencial,
     ErrorDeSolicitud,
+    MetodoDiferencial,
     Paso,
     RegimenDiferencial,
     Requisito,
     ResultadoRegimenDiferencial,
-    Servicio,
+    Sexo,
     SolicitudHaberInicial,
 )
 
@@ -35,6 +48,32 @@ MESES_CONSTRUCCION = 300
 VENTANA_CONSTRUCCION = 180
 MINIMO_EN_VENTANA = 144
 """El 80 % de los últimos 180 meses (Ley 26.494 art. 1)."""
+VENTANA_DISCAPACIDAD = 120
+"""Los 10 años inmediatamente anteriores al cese (Ley 20.475 art. 2)."""
+INICIO_LEY_26494 = date(2009, 5, 1)
+ESCALA_CONSTRUCCION = (
+    (date(2010, 5, 1), 60),
+    (date(2011, 5, 1), 57),
+    (date(2012, 5, 1), 56),
+)
+"""Ley 26.494 art. 3: edad de los varones para ceses anteriores a cada fecha; después, 55."""
+
+FUENTE_BO = "Boletín Oficial"
+URL_LEY_24241 = "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
+URL_LEY_26494 = "https://www.argentina.gob.ar/normativa/nacional/ley-26494-152510/texto"
+URL_RES_18_2009 = (
+    "https://servicios.infoleg.gob.ar/infolegInternet/anexos/150000-154999/154622/texact.htm"
+)
+URL_RES_37_2009 = "https://www.argentina.gob.ar/normativa/nacional/norma-160545/texto"
+URL_LEY_26727 = "https://www.argentina.gob.ar/normativa/nacional/192152/texto"
+URL_DECRETO_4257 = (
+    "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+)
+URL_LEY_20475 = "https://www.argentina.gob.ar/normativa/nacional/norma-42429/texto"
+URL_LEY_20888 = "https://www.argentina.gob.ar/normativa/nacional/ley-20888-109620/texto"
+
+NORMA_SUBSIDIARIA = "Res. SSS 18/2009 anexo ap. 4, sustituido por la Res. SSS 37/2009"
+NORMA_VENTANA = "Ley 26.494 art. 1 · Res. SSS 18/2009 anexo ap. 4"
 
 AVISO_DECLARADO = (
     "Régimen diferencial: el régimen de cada servicio fue declarado por el usuario; "
@@ -45,48 +84,294 @@ AVISO_EDAD_PRORRATEADA = (
     "pendiente de revisión (issue #94)."
 )
 AVISO_REQUISITOS_DECLARADOS = (
-    "La edad y los años del régimen diferencial fueron declarados por el usuario: dependen de la "
-    "norma de la actividad (issue #94)."
+    "La edad y los años del régimen diferencial fueron declarados por el usuario, sin una "
+    "actividad del catálogo (GET /v1/regimenes-diferenciales)."
 )
 AVISO_SIMULTANEOS = (
     "Hay períodos simultáneos en servicios comunes y diferenciales: se contaron en el régimen "
     "diferencial (issue #94)."
 )
-AVISO_VENTANA_CONSTRUCCION = (
-    "Construcción: los últimos 180 meses se cuentan sobre los servicios con aportes, no sobre "
-    "meses calendario (issue #94)."
+AVISO_SUBSIDIARIA = (
+    "Construcción: no hay 144 meses en la construcción dentro de los 180 meses calendario previos "
+    f"al cese, así que se prorratea con los demás servicios ({NORMA_SUBSIDIARIA})."
 )
-AVISO_SIN_COMPENSACIONES = (
-    "Con servicios diferenciales no se aplican la compensación por exceso de edad ni el cómputo "
-    "por hijos (issue #94)."
+AVISO_DISCAPACIDAD = (
+    "Ley 20.475: la disminución de más del 33 % no se verifica. Los 10 años previos al cese se "
+    "toman de los servicios marcados en el régimen y tienen que cubrirlos enteros (issue #94)."
 )
+AVISO_CEGUERA = (
+    "Ley 20.888: la ceguera y la fecha en que se adquirió no se verifican. La ley dice «45 años de "
+    "edad y/o 20 años de servicio»: se exigen las dos condiciones (issue #94)."
+)
+AVISO_POR_REGIMEN_GENERAL = (
+    "No se cumplen los requisitos del régimen diferencial, pero sí los del régimen general "
+    "(Ley 24.241 art. 19), con los servicios diferenciales como comunes."
+)
+AVISO_NI_REGIMEN_GENERAL = (
+    "Tampoco se cumplen los requisitos del régimen general (Ley 24.241 art. 19), ni con la "
+    "compensación por exceso de edad."
+)
+
+
+# --- Catálogo ---------------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
-class _Definicion:
+class Regla:
+    regla: str
     norma: str
-    edad: int | None
-    """Edad del régimen; None si la declara el usuario."""
-    anios: int | None
-    fuente_url: str | None = None
+    fuente_url: str
+
+    def a_contrato(self) -> dict:
+        return {"regla": self.regla, "norma": self.norma, "fuente_url": self.fuente_url}
 
 
-DEFINICIONES: dict[str, _Definicion] = {
-    "construccion": _Definicion(
-        "Ley 26.494 art. 1",
-        55,
-        25,
-        "https://www.argentina.gob.ar/normativa/nacional/ley-26494-152510/texto",
+@dataclass(frozen=True)
+class Actividad:
+    """Una actividad del catálogo (esquema ActividadDiferencialDetalle)."""
+
+    codigo: ActividadDiferencial
+    regimen: RegimenDiferencial
+    actividad: str
+    edad_varon: int
+    edad_mujer: int
+    anios: int
+    metodo: MetodoDiferencial
+    norma: str
+    fuente_url: str
+    reglas: tuple[Regla, ...]
+
+    def edad(self, sexo: Sexo) -> int:
+        return self.edad_varon if sexo == "varon" else self.edad_mujer
+
+    def a_contrato(self) -> dict:
+        return {
+            "codigo": self.codigo,
+            "regimen": self.regimen,
+            "actividad": self.actividad,
+            "edad_varon": self.edad_varon,
+            "edad_mujer": self.edad_mujer,
+            "anios_servicios": self.anios,
+            "metodo": self.metodo,
+            "norma": self.norma,
+            "fuente_url": self.fuente_url,
+            "reglas": [r.a_contrato() for r in self.reglas],
+        }
+
+
+def _compensacion(norma: str = "Ley 24.241 art. 19") -> Regla:
+    return Regla(
+        "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se "
+        "cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 "
+        "de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
+        norma,
+        URL_LEY_24241,
+    )
+
+
+def _tareas_penosas(
+    codigo: ActividadDiferencial, articulo: int, inciso: str, actividad: str, extra: str = ""
+) -> Actividad:
+    edad_varon, edad_mujer, anios = (55, 52, 30) if articulo == 1 else (50, 50, 25)
+    norma = f"Decreto 4257/68 art. {articulo} inc. {inciso}){extra}"
+    edades = (
+        f"{edad_varon} años (varón) o {edad_mujer} (mujer)"
+        if edad_varon != edad_mujer
+        else f"{edad_varon} años"
+    )
+    return Actividad(
+        codigo=codigo,
+        regimen="tareas_penosas",
+        actividad=actividad,
+        edad_varon=edad_varon,
+        edad_mujer=edad_mujer,
+        anios=anios,
+        metodo="prorrateo",
+        norma=norma,
+        fuente_url=URL_DECRETO_4257,
+        reglas=(
+            Regla(
+                f"{edades} y {anios} de servicios, en tareas habituales", norma, URL_DECRETO_4257
+            ),
+            Regla(
+                "Con tareas de otra naturaleza, prorrateo de la edad y los servicios",
+                "Decreto 4257/68 art. 7",
+                URL_DECRETO_4257,
+            ),
+            _compensacion(),
+        ),
+    )
+
+
+def _ley_20475(codigo: ActividadDiferencial, edad: int, como: str) -> Actividad:
+    return Actividad(
+        codigo=codigo,
+        regimen="discapacidad",
+        actividad=f"Persona con una disminución de más del 33 % de su capacidad, {como}",
+        edad_varon=edad,
+        edad_mujer=edad,
+        anios=20,
+        metodo="requisitos_propios",
+        norma="Ley 20.475 art. 2",
+        fuente_url=URL_LEY_20475,
+        reglas=(
+            Regla(
+                f"{edad} años de edad y 20 de servicios, {como}", "Ley 20.475 art. 2", URL_LEY_20475
+            ),
+            Regla(
+                "Servicios en estado de disminución durante los 10 años inmediatamente anteriores "
+                "al cese",
+                "Ley 20.475 arts. 1 y 2",
+                URL_LEY_20475,
+            ),
+            _compensacion(),
+        ),
+    )
+
+
+_CATALOGO = (
+    Actividad(
+        codigo="ley_26494",
+        regimen="construccion",
+        actividad="Trabajador de la industria de la construcción (Ley 22.250 art. 1 inc. c)",
+        edad_varon=55,
+        edad_mujer=55,
+        anios=25,
+        metodo="requisitos_propios",
+        norma="Ley 26.494 art. 1",
+        fuente_url=URL_LEY_26494,
+        reglas=(
+            Regla(
+                "55 años sin distinción de sexo y 300 meses con aportes, con el 80 % de los "
+                "últimos 180 meses en la construcción",
+                "Ley 26.494 art. 1",
+                URL_LEY_26494,
+            ),
+            Regla(
+                "Varones: 60 años para ceses del 01/05/2009 al 30/04/2010, 57 hasta el "
+                "30/04/2011, 56 hasta el 30/04/2012 y 55 desde el 01/05/2012",
+                "Ley 26.494 art. 3",
+                URL_LEY_26494,
+            ),
+            Regla(
+                "Los 180 meses son los meses calendario previos al cese: hacen falta 144 con "
+                "servicios en la construcción, y los meses sin servicios cuentan como faltantes",
+                f"{NORMA_VENTANA} («12 años dentro de los últimos 15»)",
+                URL_RES_18_2009,
+            ),
+            Regla(
+                "Sin esos 144 meses, o con la construcción en períodos anteriores, prorrateo con "
+                "los demás servicios: 55 años y 25 de servicios para la construcción",
+                NORMA_SUBSIDIARIA,
+                URL_RES_37_2009,
+            ),
+            _compensacion(),
+        ),
     ),
-    "rural": _Definicion(
-        "Ley 26.727 arts. 78 y 79",
-        57,
-        25,
-        "https://www.argentina.gob.ar/normativa/nacional/192152/texto",
+    Actividad(
+        codigo="ley_26727",
+        regimen="rural",
+        actividad="Trabajador agrario (Ley 26.727)",
+        edad_varon=57,
+        edad_mujer=57,
+        anios=25,
+        metodo="prorrateo",
+        norma="Ley 26.727 arts. 78 y 79",
+        fuente_url=URL_LEY_26727,
+        reglas=(
+            Regla(
+                "57 años sin distinción de sexo y 25 de servicios con aportes",
+                "Ley 26.727 art. 78",
+                URL_LEY_26727,
+            ),
+            Regla(
+                "Con actividades de otra naturaleza, prorrateo en función de los límites de edad y "
+                "de servicios de cada clase",
+                "Ley 26.727 art. 79",
+                URL_LEY_26727,
+            ),
+            _compensacion("Ley 26.727 art. 82 · Ley 24.241 art. 19"),
+        ),
     ),
-    "tareas_penosas": _Definicion("Decreto 4257/68", None, None),
-    "discapacidad": _Definicion("Ley 20.475", None, None),
-    "ceguera": _Definicion("Ley 20.888", None, None),
+    _tareas_penosas(
+        "decreto_4257_art1_a",
+        1,
+        "a",
+        "Contacto directo con enfermos en leprosarios, salas de infecciosos o establecimientos "
+        "psiquiátricos",
+    ),
+    _tareas_penosas(
+        "decreto_4257_art1_b", 1, "b", "Cámaras frías, en tareas declaradas insalubres"
+    ),
+    _tareas_penosas(
+        "decreto_4257_art1_c",
+        1,
+        "c",
+        "Personal ferroviario de conducción: maquinista, foguista, cambista, capataz de cambista o "
+        "aspirante",
+    ),
+    _tareas_penosas(
+        "decreto_4257_art1_d",
+        1,
+        "d",
+        "Conductor de transporte colectivo de pasajeros en líneas regulares",
+    ),
+    _tareas_penosas(
+        "decreto_4257_art1_e",
+        1,
+        "e",
+        "Minería a cielo abierto, con extracción directa de productos mineros",
+    ),
+    _tareas_penosas(
+        "decreto_4257_art1_f",
+        1,
+        "f",
+        "Lugares o ambientes declarados insalubres por la autoridad nacional",
+    ),
+    _tareas_penosas(
+        "decreto_4257_art2_a",
+        2,
+        "a",
+        "Laminación, acería y fundición manual o semimanual, en ambientes de alta temperatura",
+        ", sustituido por el Decreto 2338/69",
+    ),
+    _tareas_penosas("decreto_4257_art2_b", 2, "b", "Minas subterráneas"),
+    _ley_20475("ley_20475_dependencia", 45, "en relación de dependencia"),
+    _ley_20475("ley_20475_autonomo", 50, "como trabajador autónomo"),
+    Actividad(
+        codigo="ley_20888",
+        regimen="ceguera",
+        actividad="Persona con ceguera",
+        edad_varon=45,
+        edad_mujer=45,
+        anios=20,
+        metodo="requisitos_propios",
+        norma="Ley 20.888 art. 1",
+        fuente_url=URL_LEY_20888,
+        reglas=(
+            Regla(
+                "45 años de edad y 20 de servicios (la ley dice «y/o»: se exigen los dos)",
+                "Ley 20.888 art. 1",
+                URL_LEY_20888,
+            ),
+            Regla(
+                "Ceguera congénita, adquirida 5 años antes de cumplir esos límites, o posterior y "
+                "durante 2 años continuos",
+                "Ley 20.888 arts. 1 a 3",
+                URL_LEY_20888,
+            ),
+            _compensacion(),
+        ),
+    ),
+)
+CATALOGO: dict[str, Actividad] = {a.codigo: a for a in _CATALOGO}
+POR_DEFECTO: dict[str, ActividadDiferencial] = {"construccion": "ley_26494", "rural": "ley_26727"}
+"""Regímenes con requisitos fijos: la actividad del catálogo se usa aunque no llegue."""
+
+NORMA_DECLARADA = {
+    "tareas_penosas": "Decreto 4257/68",
+    "discapacidad": "Ley 20.475",
+    "ceguera": "Ley 20.888",
 }
 
 
@@ -141,39 +426,9 @@ def _restar_meses(fecha: date, meses: int) -> date:
     return date(anio, mes + 1, min(fecha.day, ultimo_dia))
 
 
-def _dias(d: Duracion) -> int:
-    """Duración en días de la convención previsional: meses de 30 días y años de 12 meses."""
-    return (d.anios * 12 + d.meses) * 30 + d.dias
-
-
-def _inicio_para(desde: date, hasta: date, faltan: int) -> date:
-    """El inicio más tardío dentro de [desde, hasta] que junta `faltan` días de la convención."""
-    inicio = _restar_meses(hasta + timedelta(days=1), faltan // 30) - timedelta(days=faltan % 30)
-    inicio = min(max(inicio, desde), hasta)
-    while inicio > desde and _dias(duracion(inicio, hasta)) < faltan:
-        inicio -= timedelta(days=1)
-    while inicio < hasta and _dias(duracion(inicio + timedelta(days=1), hasta)) >= faltan:
-        inicio += timedelta(days=1)
-    return inicio
-
-
-def _ultimos_meses(periodos: list[Periodo], cantidad: int) -> list[Periodo]:
-    """Los últimos `cantidad` meses de servicios con aportes, contados hacia atrás desde el cese.
-
-    Acumula días con la convención del cómputo total (`sumar_periodos`): los días sueltos de cada
-    fila se suman entre sí, así que partir un período en filas contiguas no mueve la ventana.
-    """
-    ventana = []
-    faltan = cantidad * 30
-    for desde, hasta in reversed(periodos):
-        dias = _dias(duracion(desde, hasta))
-        if dias < faltan:
-            ventana.append((desde, hasta))
-            faltan -= dias
-            continue
-        ventana.append((_inicio_para(desde, hasta, faltan), hasta))
-        break
-    return sorted(ventana)
+def inicio_de_ventana(cese: date, meses: int) -> date:
+    """Primer día de los `meses` meses calendario que terminan el día del cese."""
+    return _restar_meses(cese + timedelta(days=1), meses)
 
 
 # --- Textos -----------------------------------------------------------------------------------
@@ -201,10 +456,10 @@ def edad_en_meses(nacimiento: date, al: date) -> int:
     return meses - 1 if al.day < nacimiento.day else meses
 
 
-# --- Cálculo ----------------------------------------------------------------------------------
+# --- Límites ----------------------------------------------------------------------------------
 
 
-def regimen_de(servicios: tuple[Servicio, ...]) -> RegimenDiferencial | None:
+def regimen_de(servicios) -> RegimenDiferencial | None:
     """Régimen diferencial de los servicios marcados, o None si todos son comunes."""
     marcados = {s.regimen_diferencial for s in servicios if s.regimen_diferencial}
     if len(marcados) > 1:
@@ -215,25 +470,85 @@ def regimen_de(servicios: tuple[Servicio, ...]) -> RegimenDiferencial | None:
     return next(iter(marcados), None)
 
 
-def _limites(s: SolicitudHaberInicial, regimen: str) -> tuple[int, int]:
-    """(E_dif, N_dif) del régimen, validando la solicitud."""
+def edad_construccion(sexo: Sexo, cese: date) -> int:
+    """Edad de la Ley 26.494 para un cese: 55, con la escala del art. 3 para los varones."""
+    if cese < INICIO_LEY_26494:
+        raise ErrorDeSolicitud(
+            "La Ley 26.494 rige para ceses desde el 01/05/2009: antes, los servicios en la "
+            "construcción son comunes (sin regimen_diferencial)."
+        )
+    if sexo == "varon":
+        for hasta, edad in ESCALA_CONSTRUCCION:
+            if cese < hasta:
+                return edad
+    return 55
+
+
+def _detalle_edad_construccion(sexo: Sexo, cese: date, edad: int) -> str:
+    if cese >= ESCALA_CONSTRUCCION[-1][0]:
+        return f"se exigen {edad}, sin distinción de sexo"
+    if sexo == "mujer":
+        return f"se exigen {edad} (Ley 26.494 art. 3, mujeres desde el 01/05/2009)"
+    desde = INICIO_LEY_26494
+    for hasta, _ in ESCALA_CONSTRUCCION:
+        if cese < hasta:
+            break
+        desde = hasta
+    return (
+        f"se exigen {edad} (Ley 26.494 art. 3, ceses de varones del {formato.fecha(desde)} al "
+        f"{formato.fecha(hasta - timedelta(days=1))})"
+    )
+
+
+@dataclass(frozen=True)
+class _Limites:
+    actividad: Actividad | None
+    edad: int
+    anios: int
+    norma: str
+    fuente: str
+    fuente_url: str | None
+
+
+def _limites(s: SolicitudHaberInicial, regimen: RegimenDiferencial) -> _Limites:
+    """Edad y años del régimen (E_dif, N_dif), validando la solicitud."""
     if s.prestacion != "jubilacion_ordinaria":
         raise ErrorDeSolicitud("Un régimen diferencial exige prestacion jubilacion_ordinaria.")
     if s.regimen != "general":
         raise ErrorDeSolicitud(
             "Los servicios diferenciales no se combinan con un régimen especial."
         )
-    definicion = DEFINICIONES[regimen]
     declarados = s.requisitos_diferenciales
-    if definicion.edad is not None:
-        if declarados is not None:
+    codigo = s.actividad_diferencial or POR_DEFECTO.get(regimen)
+    if codigo is not None:
+        actividad = CATALOGO[codigo]
+        if actividad.regimen != regimen:
             raise ErrorDeSolicitud(
-                f"El régimen {regimen} tiene requisitos fijos: "
+                f"La actividad {codigo} es del régimen {actividad.regimen} y los servicios son "
+                f"del régimen {regimen}."
+            )
+        if declarados is not None:
+            if s.actividad_diferencial is None:
+                raise ErrorDeSolicitud(
+                    f"El régimen {regimen} tiene requisitos fijos: "
+                    "requisitos_diferenciales no corresponde."
+                )
+            raise ErrorDeSolicitud(
+                "Con actividad_diferencial, la edad y los años salen del catálogo: "
                 "requisitos_diferenciales no corresponde."
             )
-        return definicion.edad, definicion.anios
+        edad = (
+            edad_construccion(s.afiliado.sexo, s.fecha_cese)
+            if regimen == "construccion"
+            else actividad.edad(s.afiliado.sexo)
+        )
+        return _Limites(
+            actividad, edad, actividad.anios, actividad.norma, FUENTE_BO, actividad.fuente_url
+        )
     if declarados is None:
-        raise ErrorDeSolicitud(f"El régimen {regimen} exige requisitos_diferenciales.")
+        raise ErrorDeSolicitud(
+            f"El régimen {regimen} exige actividad_diferencial o requisitos_diferenciales."
+        )
     edad_general = EDAD_GENERAL[s.afiliado.sexo]
     if not 1 <= declarados.edad <= edad_general:
         raise ErrorDeSolicitud(
@@ -243,17 +558,62 @@ def _limites(s: SolicitudHaberInicial, regimen: str) -> tuple[int, int]:
         raise ErrorDeSolicitud(
             f"Los años del régimen diferencial tienen que estar entre 1 y {ANIOS_GENERALES}."
         )
-    return declarados.edad, declarados.anios_servicios
+    return _Limites(
+        None,
+        declarados.edad,
+        declarados.anios_servicios,
+        NORMA_DECLARADA[regimen],
+        "Dato de entrada",
+        None,
+    )
+
+
+# --- Cálculo ----------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class _Caso:
+    """Lo que comparten los métodos: períodos, meses, edad y advertencias."""
+
+    regimen: RegimenDiferencial
+    limites: _Limites
+    sexo: Sexo
+    cese: date
+    e_gen: int
+    todos: list[Periodo]
+    en_regimen: list[Periodo]
+    m_com: int
+    m_dif: int
+    edad_meses: int
+    avisos: list[str]
+    actividad_pedida: ActividadDiferencial | None
+
+    def resultado(self, metodo: MetodoDiferencial, edad_exigida: Decimal, **extra):
+        return ResultadoRegimenDiferencial(
+            regimen=self.regimen,
+            actividad=self.actividad_pedida,
+            metodo=metodo,
+            edad_general=self.e_gen,
+            anios_generales=ANIOS_GENERALES,
+            edad_regimen=self.limites.edad,
+            anios_regimen=self.limites.anios,
+            meses_comunes=self.m_com,
+            meses_en_regimen=self.m_dif,
+            edad_exigida=edad_exigida,
+            **extra,
+        )
+
+    def ventana(self, meses: int) -> tuple[date, int]:
+        """Inicio de los `meses` meses calendario previos al cese y meses en el régimen dentro."""
+        desde = inicio_de_ventana(self.cese, meses)
+        return desde, _meses(_intersecar([(desde, self.cese)], self.en_regimen))
 
 
 def aplicar_regimen_diferencial(
     s: SolicitudHaberInicial, regimen: RegimenDiferencial
 ) -> DiferencialAplicado:
     """Requisitos de edad y servicios con servicios diferenciales, y su trazabilidad."""
-    e_dif, n_dif = _limites(s, regimen)
-    definicion = DEFINICIONES[regimen]
-    e_gen = EDAD_GENERAL[s.afiliado.sexo]
-
+    limites = _limites(s, regimen)
     con_aportes = [x for x in s.servicios if x.con_aportes]
     todos = unir_periodos([(x.desde, x.hasta) for x in con_aportes])
     en_regimen = unir_periodos([(x.desde, x.hasta) for x in con_aportes if x.regimen_diferencial])
@@ -261,22 +621,48 @@ def aplicar_regimen_diferencial(
         [(x.desde, x.hasta) for x in con_aportes if not x.regimen_diferencial]
     )
     comunes = _restar(todos, en_regimen)
-    m_dif, m_com = _meses(en_regimen), _meses(comunes)
-    edad_meses = edad_en_meses(s.afiliado.fecha_nacimiento, s.fecha_cese)
 
     avisos = [AVISO_DECLARADO]
     if _intersecar(solo_comunes, en_regimen):
         avisos.append(AVISO_SIMULTANEOS)
-    if definicion.edad is None:
+    if limites.actividad is None:
         avisos.append(AVISO_REQUISITOS_DECLARADOS)
-    norma = f"Ley 24.241 art. 19 · {definicion.norma}"
-    fuente = "Boletín Oficial" if definicion.fuente_url else "Dato de entrada"
-
+    caso = _Caso(
+        regimen=regimen,
+        limites=limites,
+        sexo=s.afiliado.sexo,
+        cese=s.fecha_cese,
+        e_gen=EDAD_GENERAL[s.afiliado.sexo],
+        todos=todos,
+        en_regimen=en_regimen,
+        m_com=_meses(comunes),
+        m_dif=_meses(en_regimen),
+        edad_meses=edad_en_meses(s.afiliado.fecha_nacimiento, s.fecha_cese),
+        avisos=avisos,
+        actividad_pedida=s.actividad_diferencial,
+    )
     if regimen == "construccion":
-        return _construccion(
-            regimen, e_gen, e_dif, n_dif, todos, en_regimen, m_com, m_dif, edad_meses, avisos
-        )
+        return _construccion(caso)
+    if limites.actividad is not None and limites.actividad.metodo == "requisitos_propios":
+        return _requisitos_propios(caso)
+    norma = f"Ley 24.241 art. 19 · {limites.norma}"
+    if limites.actividad is not None and regimen == "tareas_penosas":
+        norma += " y art. 7"
+    return _prorrateo(caso, norma, "prorrateo")
 
+
+def _prorrateo(
+    caso: _Caso,
+    norma: str,
+    metodo: MetodoDiferencial,
+    pasos_previos: tuple[Paso, ...] = (),
+    fuente_url: str | None = None,
+    **extra,
+) -> DiferencialAplicado:
+    """Prorrateo entre servicios comunes y del régimen (informe técnico; Ley 26.727 art. 79)."""
+    e_gen, e_dif, n_dif = caso.e_gen, caso.limites.edad, caso.limites.anios
+    m_com, m_dif, edad_meses = caso.m_com, caso.m_dif, caso.edad_meses
+    fuente_url = fuente_url or caso.limites.fuente_url
     anios_dif = Decimal(m_dif) / 12
     proporcion = min(Decimal(1), anios_dif / n_dif)
     edad_exacta = e_gen - (e_gen - e_dif) * proporcion
@@ -297,7 +683,7 @@ def aplicar_regimen_diferencial(
             f"{formula_edad}."
         )
         if proporcion > 0:
-            avisos.append(AVISO_EDAD_PRORRATEADA)
+            caso.avisos.append(AVISO_EDAD_PRORRATEADA)
     else:
         formula_edad = f"{e_dif}: {_anios(m_dif)} años en el régimen cubren los {n_dif} exigidos"
         detalle_edad = (
@@ -314,7 +700,9 @@ def aplicar_regimen_diferencial(
             f"se exigen {ANIOS_GENERALES}.",
         ),
     )
+    fuente = caso.limites.fuente
     pasos = (
+        *pasos_previos,
         Paso(
             "Años equivalentes (prorrateo)",
             f"{anios_equivalentes:.2f}",
@@ -322,7 +710,7 @@ def aplicar_regimen_diferencial(
             formula_servicios,
             norma,
             fuente,
-            definicion.fuente_url,
+            fuente_url,
         ),
         Paso(
             "Edad exigida (prorrateo)",
@@ -331,55 +719,53 @@ def aplicar_regimen_diferencial(
             formula_edad,
             norma,
             fuente,
-            definicion.fuente_url,
+            fuente_url,
         ),
     )
-    if not all(r.cumple for r in requisitos):
-        avisos.append(AVISO_SIN_COMPENSACIONES)
     return DiferencialAplicado(
-        resultado=ResultadoRegimenDiferencial(
-            regimen=regimen,
-            metodo="prorrateo",
-            edad_general=e_gen,
-            anios_generales=ANIOS_GENERALES,
-            edad_regimen=e_dif,
-            anios_regimen=n_dif,
-            meses_comunes=m_com,
-            meses_en_regimen=m_dif,
-            edad_exigida=edad_exigida,
-            anios_equivalentes=anios_equivalentes,
+        resultado=caso.resultado(
+            metodo, edad_exigida, anios_equivalentes=anios_equivalentes, **extra
         ),
         requisitos=requisitos,
         pasos=pasos,
-        advertencias=tuple(avisos),
+        advertencias=tuple(caso.avisos),
     )
 
 
-def _construccion(
-    regimen: RegimenDiferencial,
-    e_gen: int,
-    e_dif: int,
-    n_dif: int,
-    todos: list[Periodo],
-    en_regimen: list[Periodo],
-    m_com: int,
-    m_dif: int,
-    edad_meses: int,
-    avisos: list[str],
-) -> DiferencialAplicado:
-    """Requisitos propios de la Ley 26.494 art. 1, sin prorrateo."""
-    definicion = DEFINICIONES[regimen]
-    m_total = _meses(todos)
-    ventana = _ultimos_meses(todos, VENTANA_CONSTRUCCION)
-    largo_ventana = min(VENTANA_CONSTRUCCION, m_total)
-    en_ventana = _meses(_intersecar(ventana, en_regimen))
-    avisos.append(AVISO_VENTANA_CONSTRUCCION)
+def _construccion(caso: _Caso) -> DiferencialAplicado:
+    """Ley 26.494 art. 1; sin los 144 meses, la regla subsidiaria de la Res. SSS 18/2009."""
+    e_dif = caso.limites.edad
+    m_total = _meses(caso.todos)
+    desde, en_ventana = caso.ventana(VENTANA_CONSTRUCCION)
+    periodo = f"del {formato.fecha(desde)} al {formato.fecha(caso.cese)}"
+    paso_ventana = Paso(
+        "Servicios en la construcción",
+        f"{en_ventana} de {VENTANA_CONSTRUCCION} meses",
+        "texto",
+        f"Meses con servicios en la construcción {periodo}, los {VENTANA_CONSTRUCCION} meses "
+        f"calendario previos al cese; se exigen {MINIMO_EN_VENTANA} (80 %)",
+        NORMA_VENTANA,
+        FUENTE_BO,
+        URL_RES_18_2009,
+    )
+    ventana = {"meses_ventana": VENTANA_CONSTRUCCION, "meses_en_ventana": en_ventana}
+    if en_ventana < MINIMO_EN_VENTANA:
+        caso.avisos.append(AVISO_SUBSIDIARIA)
+        return _prorrateo(
+            caso,
+            f"Ley 24.241 art. 19 · {NORMA_SUBSIDIARIA}",
+            "prorrateo_subsidiario",
+            (paso_ventana,),
+            URL_RES_37_2009,
+            **ventana,
+        )
 
     requisitos = (
         Requisito(
             "Edad",
-            edad_meses >= e_dif * 12,
-            f"{_edad(edad_meses)} al cese; se exigen {e_dif}, sin distinción de sexo.",
+            caso.edad_meses >= e_dif * 12,
+            f"{_edad(caso.edad_meses)} al cese; "
+            f"{_detalle_edad_construccion(caso.sexo, caso.cese, e_dif)}.",
         ),
         Requisito(
             "Servicios con aportes",
@@ -388,38 +774,114 @@ def _construccion(
         ),
         Requisito(
             "Servicios en la construcción",
-            en_ventana >= MINIMO_EN_VENTANA,
-            f"{en_ventana} de los últimos {largo_ventana} meses con aportes; se exigen "
-            f"{MINIMO_EN_VENTANA} (80 % de {VENTANA_CONSTRUCCION}).",
+            True,
+            f"{en_ventana} de los {VENTANA_CONSTRUCCION} meses calendario previos al cese "
+            f"({periodo}); se exigen {MINIMO_EN_VENTANA} (80 %).",
         ),
     )
-    pasos = (
-        Paso(
-            "Servicios en la construcción",
-            f"{en_ventana} de {largo_ventana} meses",
-            "texto",
-            f"Meses en la construcción dentro de los últimos {VENTANA_CONSTRUCCION} meses con "
-            f"aportes; se exige el 80 % ({MINIMO_EN_VENTANA})",
-            definicion.norma,
-            "Boletín Oficial",
-            definicion.fuente_url,
-        ),
-    )
-    if not all(r.cumple for r in requisitos):
-        avisos.append(AVISO_SIN_COMPENSACIONES)
     return DiferencialAplicado(
-        resultado=ResultadoRegimenDiferencial(
-            regimen=regimen,
-            metodo="requisitos_propios",
-            edad_general=e_gen,
-            anios_generales=ANIOS_GENERALES,
-            edad_regimen=e_dif,
-            anios_regimen=n_dif,
-            meses_comunes=m_com,
-            meses_en_regimen=m_dif,
-            edad_exigida=Decimal(e_dif),
-        ),
+        resultado=caso.resultado("requisitos_propios", Decimal(e_dif), **ventana),
         requisitos=requisitos,
+        pasos=(paso_ventana,),
+        advertencias=tuple(caso.avisos),
+    )
+
+
+def _requisitos_propios(caso: _Caso) -> DiferencialAplicado:
+    """Ley 20.475 art. 2 y Ley 20.888 art. 1: edad y servicios totales, sin prorrateo."""
+    actividad = caso.limites.actividad
+    e_dif, n_dif = caso.limites.edad, caso.limites.anios
+    m_total = _meses(caso.todos)
+    requisitos = [
+        Requisito(
+            "Edad",
+            caso.edad_meses >= e_dif * 12,
+            f"{_edad(caso.edad_meses)} al cese; se exigen {e_dif} ({actividad.norma}).",
+        ),
+        Requisito(
+            "Servicios con aportes",
+            m_total >= n_dif * 12,
+            f"{m_total} meses; se exigen {n_dif * 12} ({n_dif} años).",
+        ),
+    ]
+    pasos = [
+        Paso(
+            "Límites del régimen",
+            f"{e_dif} años de edad y {n_dif} de servicios",
+            "texto",
+            f"{actividad.actividad}: requisitos propios, sin prorrateo",
+            actividad.norma,
+            FUENTE_BO,
+            actividad.fuente_url,
+        )
+    ]
+    extra = {}
+    if caso.regimen == "discapacidad":
+        desde, en_ventana = caso.ventana(VENTANA_DISCAPACIDAD)
+        periodo = f"del {formato.fecha(desde)} al {formato.fecha(caso.cese)}"
+        requisitos.append(
+            Requisito(
+                "Servicios en estado de disminución",
+                en_ventana >= VENTANA_DISCAPACIDAD,
+                f"{en_ventana} de los {VENTANA_DISCAPACIDAD} meses calendario previos al cese "
+                f"({periodo}) en el régimen; se exigen los {VENTANA_DISCAPACIDAD}.",
+            )
+        )
+        pasos.append(
+            Paso(
+                "Servicios en estado de disminución",
+                f"{en_ventana} de {VENTANA_DISCAPACIDAD} meses",
+                "texto",
+                f"Meses con servicios en el régimen {periodo}, los 10 años inmediatamente "
+                "anteriores al cese",
+                "Ley 20.475 arts. 1 y 2",
+                FUENTE_BO,
+                URL_LEY_20475,
+            )
+        )
+        extra = {"meses_ventana": VENTANA_DISCAPACIDAD, "meses_en_ventana": en_ventana}
+        caso.avisos.append(AVISO_DISCAPACIDAD)
+    else:
+        caso.avisos.append(AVISO_CEGUERA)
+    return DiferencialAplicado(
+        resultado=caso.resultado("requisitos_propios", Decimal(e_dif), **extra),
+        requisitos=tuple(requisitos),
+        pasos=tuple(pasos),
+        advertencias=tuple(caso.avisos),
+    )
+
+
+def con_regimen_general(
+    aplicado: DiferencialAplicado, generales: list[Requisito]
+) -> tuple[tuple[Requisito, ...], DiferencialAplicado]:
+    """Si no se cumplen los requisitos del régimen, los del régimen general (Ley 24.241 art. 19).
+
+    Cualquier afiliado puede jubilarse con los requisitos generales, que compensan 2 años de edad
+    excedente por 1 de servicios faltantes; los servicios diferenciales cuentan como comunes.
+    """
+    if all(r.cumple for r in aplicado.requisitos):
+        return aplicado.requisitos, aplicado
+    cumple = all(r.cumple for r in generales)
+    paso = Paso(
+        "Requisitos del régimen general",
+        "cumple" if cumple else "no cumple",
+        "texto",
+        "Con los servicios diferenciales como comunes. "
+        + " ".join(f"{r.requisito}: {r.detalle}" for r in generales),
+        "Ley 24.241 art. 19",
+        FUENTE_BO,
+        URL_LEY_24241,
+    )
+    pasos = (*aplicado.pasos, paso)
+    if not cumple:
+        return aplicado.requisitos, replace(
+            aplicado,
+            pasos=pasos,
+            advertencias=(*aplicado.advertencias, AVISO_NI_REGIMEN_GENERAL),
+        )
+    return tuple(generales), replace(
+        aplicado,
+        resultado=replace(aplicado.resultado, requisitos_aplicados="regimen_general"),
         pasos=pasos,
-        advertencias=tuple(avisos),
+        advertencias=(*aplicado.advertencias, AVISO_POR_REGIMEN_GENERAL),
     )
