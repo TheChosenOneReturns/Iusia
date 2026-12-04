@@ -1,0 +1,37 @@
+{
+  "summary": "Dorado (datos ficticios): juez de 66 años, 36 años con aportes, 6 años como juez de primera instancia y 6 en cámara, promedio actualizado de $ 3.000.000 para el régimen general",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "prestacion": "jubilacion_ordinaria",
+    "criterio_actualizacion": "oficial",
+    "afiliado": {
+      "sexo": "varon",
+      "fecha_nacimiento": "1960-05-20"
+    },
+    "servicios": [
+      { "desde": "1990-11-01", "hasta": "2026-10-31", "tipo": "dependencia", "con_aportes": true }
+    ],
+    "promedio_actualizado": "3000000.00",
+    "regimen": "magistrado",
+    "regimen_especial": {
+      "cargos": [
+        {
+          "cargo": "Juez de Primera Instancia",
+          "desde": "2014-11-01",
+          "hasta": "2020-10-31",
+          "remuneracion": "9000000.00"
+        },
+        {
+          "cargo": "Juez de Cámara",
+          "desde": "2020-11-01",
+          "hasta": "2026-10-31",
+          "remuneracion": "11000000.00"
+        }
+      ],
+      "anios_servicios_regimen": 12,
+      "anios_continuos_regimen": 12,
+      "ultimo_cese_en_regimen": true
+    }
+  }
+}
