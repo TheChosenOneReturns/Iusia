@@ -787,6 +787,13 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-04 · antigravity/fix-view-transition-y-e2e · endurecimiento de View Transitions, fix de `CaseStore` y verificación E2E
+
+- **Decisión:** en `main` (`2d03a20`), abrir `/moratoria` antes de `/caso` disparaba `useCaseField('carga.datos', undefined)` en `MoratoriaPage` y guardaba `'carga.datos'` como `undefined` en `CaseStore`; al navegar luego a `/caso`, `CaseWizard` recibía `undefined` en lugar de `emptyCaseDetails` y fallaba en render (`caseDetails.prestacion`). Se corrigió `CaseStore.ensure`, `CaseStore.set` (elimina la clave al asignar `undefined`) y `useCaseField` en `frontend/src/lib/caso/caseStore.ts`.
+- **Decisión:** en `frontend/src/lib/viewTransition.ts` y `frontend/src/lib/theme.ts` se sumó un contador de generación compartido (`transicionActiva`) y manejo explícito de rechazos en `transition.ready` y `transition.finished` (más guarda defensiva en `esperarPantalla`), evitando que navegaciones superpuestas o transiciones abortadas dejen atributos `data-nav-direction` / `data-transicion` huérfanos o rechazos sin capturar. En `frontend/src/routes.ts`, `preloadRoute` resuelve también `/crear-cuenta`, `/recuperar`, `/verificar`, `/invitacion` y `/casos/:id`, ignorando query y hash.
+- **Decisión:** `frontend/playwright.config.ts` admite `PLAYWRIGHT_PORT` opcional (por defecto `5173`) y fija `IUSIA_CASOS: 'mock'` en el `webServer` de desarrollo para poder correr los E2E aislados cuando el puerto `5173` está ocupado por otro servidor local.
+- **Verificación:** `typecheck`, `lint`, 147 tests unitarios (28 archivos, con `caseStore.test.ts` y `viewTransition.test.ts`), build (`index` 410,52 kB), 13/13 E2E en Chrome contra Prism (`moratoria.spec.ts` más los 12 existentes) y verificación en navegador sobre `vite dev` y `vite preview` sin errores ni avisos de View Transition al abrir `/moratoria`.
+
 ### 2026-12-01 · antigravity/iusia-design-system · sistema de diseño v2 ("Editorial Forense") y remodelación integral del frontend
 
 - **Decisión:** se incorporó `.agent/skills/iusia-design-system/` (`SKILL.md` + `DESIGN.md` v2) y se ejecutaron sus 4 etapas en `frontend/`:

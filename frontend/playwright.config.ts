@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
 const channel = process.env.PLAYWRIGHT_CHANNEL
+const port = Number(process.env.PLAYWRIGHT_PORT || 5173)
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -9,7 +10,7 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: 'list',
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: `http://localhost:${port}`,
     trace: 'on-first-retry',
   },
   projects: [
@@ -25,10 +26,10 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
     {
-      command: 'npm run dev',
-      env: { IUSIA_API_URL: 'http://localhost:4010' },
-      url: 'http://localhost:5173',
-      reuseExistingServer: !process.env.CI,
+      command: port === 5173 ? 'npm run dev' : `npx vite --port ${port} --strictPort`,
+      env: { IUSIA_API_URL: 'http://localhost:4010', IUSIA_CASOS: 'mock' },
+      url: `http://localhost:${port}`,
+      reuseExistingServer: !process.env.CI && !process.env.PLAYWRIGHT_PORT,
     },
   ],
 })
