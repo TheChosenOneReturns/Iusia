@@ -5,8 +5,8 @@ import pytest
 
 from motor import ErrorDeSolicitud
 from motor.pension import (
-    AVISO_REDONDEO,
     AVISO_SIN_DERECHO,
+    AVISO_TOPE_GRUPO,
     Beneficiario,
     Causante,
     SolicitudPension,
@@ -89,15 +89,23 @@ def test_tres_hijos_sin_conyuge_superan_el_100_y_van_a_prorrata(noviembre):
     # Cada uno: 20 + 50 / 3 = 36,6667 %; suma 110 % → prorrata a 33,3333 %.
     assert resultado.prorrata_aplicada
     assert resultado.a_contrato()["porcentaje_legal_total"] == "110"
-    assert partes(resultado) == [("36.6667", "33.3333", "333333.33")] * 3
-    assert AVISO_REDONDEO.format(total="$ 999.999,99") in resultado.advertencias
+    # El 100 % del haber base se reparte sin perder el centavo: va a la primera parte (igual resto).
+    assert partes(resultado) == [
+        ("36.6667", "33.3333", "333333.34"),
+        ("36.6667", "33.3333", "333333.33"),
+        ("36.6667", "33.3333", "333333.33"),
+    ]
+    assert resultado.total_pensiones == Decimal("1000000.00")
+    assert not any(a.startswith("La suma de las partes") for a in resultado.advertencias)
 
 
 def test_conyuge_con_tres_hijos_supera_el_100(noviembre):
     resultado = calcular(noviembre, CONYUGE, MENOR, MENOR, MENOR)
 
-    assert partes(resultado)[0] == ("50", "45.4545", "454545.45")
+    # 454.545,4545 y 181.818,1818: el centavo que falta va a la cónyuge, de mayor resto.
+    assert partes(resultado)[0] == ("50", "45.4545", "454545.46")
     assert partes(resultado)[1] == ("20", "18.1818", "181818.18")
+    assert resultado.total_pensiones == Decimal("1000000.00")
 
 
 # --- Derecho de cada beneficiario -------------------------------------------------------------
@@ -180,18 +188,144 @@ def test_la_etiqueta_vuelve_sin_cambios(noviembre):
 
 
 @pytest.mark.parametrize(
-    ("condicion", "base"), [("regular", "700.01"), ("irregular_con_derecho", "500.01")]
+    ("condicion", "base"), [("regular", "700000.01"), ("irregular_con_derecho", "500000.01")]
 )
 def test_en_actividad_el_haber_base_es_el_retiro(noviembre, condicion, base):
     causante = Causante(
-        "en_actividad", condicion_aportante=condicion, ingreso_base=Decimal("1000.01")
+        "en_actividad", condicion_aportante=condicion, ingreso_base=Decimal("1000000.01")
     )
 
     resultado = calcular(noviembre, CONYUGE, causante=causante)
 
     assert resultado.haber_base == Decimal(base)
-    assert resultado.ingreso_base == Decimal("1000.01")
+    assert resultado.ingreso_base == Decimal("1000000.01")
     assert resultado.meses_computados is None
+    assert not any(p.paso == "Haber base con topes" for p in resultado.trazabilidad)
+
+
+# --- Topes del haber (#83, pedido #159) -------------------------------------------------------
+
+MINIMO = Decimal("444158.46")  # noviembre 2026
+MAXIMO = Decimal("2988765.82")
+JUBILADO_MINIMO = Causante("jubilado", haber=MINIMO)
+JUBILADO_ALTO = Causante("jubilado", haber=Decimal("5000000.00"))
+
+
+def paso_grupo(resultado):
+    return next(p for p in resultado.trazabilidad if p.paso == "Pensión del grupo con topes")
+
+
+def test_entre_los_topes_el_reparto_no_cambia_y_se_ve_el_control(noviembre):
+    resultado = calcular(noviembre, CONYUGE)
+
+    assert partes(resultado) == [("70", "70", "700000.00")]
+    paso = paso_grupo(resultado)
+    assert paso.valor == "700000.00"
+    assert paso.formula == (
+        "70 % × $ 1.000.000,00 = $ 700.000,00; mín($ 2.988.765,82; máx($ 444.158,46; $ 700.000,00))"
+    )
+    assert paso.norma.startswith("Ley 24.241 art. 98 · Ley 24.241 art. 125 · Ley 24.463 art. 9")
+    assert not any("pendiente de revisión" in a for a in resultado.advertencias)
+
+
+def test_debajo_del_piso_sin_coparticipes_cobra_el_minimo(noviembre):
+    """70 % del haber mínimo del causante ($ 310.910,92) sube al mínimo."""
+    resultado = calcular(noviembre, CONYUGE, causante=JUBILADO_MINIMO)
+
+    assert partes(resultado) == [("70", "70", "444158.46")]
+    assert resultado.total_pensiones == MINIMO
+    assert paso_grupo(resultado).valor == "444158.46"
+    assert resultado.a_contrato()["beneficiarios"][0]["formula"] == (
+        "70 % / 70 % × $ 444.158,46 (pensión del grupo con el haber mínimo)"
+    )
+    aviso = AVISO_TOPE_GRUPO["minimo"].format(sin_topes="$ 310.910,92", con_tope="$ 444.158,46")
+    assert aviso in resultado.advertencias
+    assert errores_contra("PensionResultado", resultado.a_contrato()) == []
+
+
+def test_debajo_del_piso_con_coparticipes_se_reparte_el_minimo(noviembre):
+    """Cónyuge 50 % e hijo 20 %: se reparte el mínimo (50/70 y 20/70), no se topea cada parte."""
+    resultado = calcular(noviembre, CONYUGE, MENOR, causante=JUBILADO_MINIMO)
+
+    assert partes(resultado) == [("50", "50", "317256.04"), ("20", "20", "126902.42")]
+    assert resultado.total_pensiones == MINIMO
+    assert not any(a.startswith("La suma de las partes") for a in resultado.advertencias)
+
+
+def test_sobre_el_techo_sin_coparticipes_cobra_el_maximo(noviembre):
+    """70 % de $ 5.000.000 ($ 3.500.000) supera el máximo."""
+    resultado = calcular(noviembre, CONYUGE, causante=JUBILADO_ALTO)
+
+    assert partes(resultado) == [("70", "70", "2988765.82")]
+    aviso = AVISO_TOPE_GRUPO["maximo"].format(sin_topes="$ 3.500.000,00", con_tope="$ 2.988.765,82")
+    assert aviso in resultado.advertencias
+
+
+def test_sobre_el_techo_con_coparticipes_se_reparte_el_maximo(noviembre):
+    resultado = calcular(noviembre, CONYUGE, MENOR, MENOR, causante=JUBILADO_ALTO)
+
+    assert partes(resultado) == [
+        ("50", "50", "1660425.46"),
+        ("20", "20", "664170.18"),
+        ("20", "20", "664170.18"),
+    ]
+    assert resultado.total_pensiones == MAXIMO
+
+
+def test_tope_con_prorrata_reparte_el_maximo_sin_pasarlo(noviembre):
+    """Cónyuge y tres hijos: 110 %, prorrata; el 100 % de $ 5.000.000 se topea al máximo.
+
+    Redondeada cada parte, la suma daba $ 2.988.765,83, un centavo sobre el máximo. Truncadas, las
+    partes suman $ 2.988.765,79: los 3 centavos van a la cónyuge (resto 0,82) y a los dos primeros
+    hijos (0,73, a igual resto, por orden).
+    """
+    resultado = calcular(noviembre, CONYUGE, MENOR, MENOR, MENOR, causante=JUBILADO_ALTO)
+
+    assert resultado.prorrata_aplicada
+    assert [p[2] for p in partes(resultado)] == [
+        "1358529.92",
+        "543411.97",
+        "543411.97",
+        "543411.96",
+    ]
+    assert resultado.total_pensiones == MAXIMO
+    assert not any(a.startswith("La suma de las partes") for a in resultado.advertencias)
+
+
+def test_en_actividad_los_porcentajes_van_sobre_la_prestacion_de_referencia_sin_topes(noviembre):
+    """Art. 98 ap. 2: 0,70 × $ 9.000.000 = $ 6.300.000 es la referencia, sin topes.
+
+    La cónyuge sola tiene el 70 %: $ 4.410.000, que se acota al máximo ($ 2.988.765,82). Acotar
+    antes la referencia daba $ 2.092.136,07 (#83).
+    """
+    causante = Causante(
+        "en_actividad", condicion_aportante="regular", ingreso_base=Decimal("9000000")
+    )
+    resultado = calcular(noviembre, CONYUGE, causante=causante)
+
+    assert resultado.haber_base == Decimal("6300000.00")
+    base = next(p for p in resultado.trazabilidad if p.paso == "Haber base")
+    assert base.formula == (
+        "Prestación de referencia del causante, sin topes: 0,70 × $ 9.000.000,00 "
+        "(aportante regular)"
+    )
+    assert base.norma == "Ley 24.241 arts. 97 y 98 ap. 2"
+    assert not any(p.paso == "Haber base con topes" for p in resultado.trazabilidad)
+    assert paso_grupo(resultado).formula == (
+        "70 % × $ 6.300.000,00 = $ 4.410.000,00; mín($ 2.988.765,82; máx($ 444.158,46; "
+        "$ 4.410.000,00))"
+    )
+    assert partes(resultado) == [("70", "70", "2988765.82")]
+
+
+def test_en_actividad_debajo_del_piso_cobra_el_minimo(noviembre):
+    causante = Causante(
+        "en_actividad", condicion_aportante="regular", ingreso_base=Decimal("100000")
+    )
+    resultado = calcular(noviembre, CONYUGE, causante=causante)
+
+    assert resultado.haber_base == Decimal("70000.00")  # la referencia, sin el mínimo
+    assert partes(resultado) == [("70", "70", "444158.46")]  # la pensión del grupo sube al mínimo
 
 
 # --- Solicitudes incoherentes -----------------------------------------------------------------

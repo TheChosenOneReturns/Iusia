@@ -36,6 +36,7 @@ from motor.tipos import (
     SolicitudHaberInicial,
     TipoServicio,
 )
+from motor.topes import FUENTE_BO, aplicar_topes
 from tablas import MontosMensuales
 from tablas.garantias import BonoMes, SmvmMes
 from tablas.montos_historicos import MontosHistoricos
@@ -54,7 +55,6 @@ ANIOS_SERVICIO_EDAD_AVANZADA = 10
 ANIOS_RECIENTES_EDAD_AVANZADA = 5
 VENTANA_EDAD_AVANZADA = 8
 
-FUENTE_BO = "Boletín Oficial"
 AVISO_SIMULACION = (
     "Modo simulación: el promedio de remuneraciones fue informado por el usuario "
     "y no se recalculó desde la historia laboral."
@@ -305,7 +305,6 @@ def calcular_haber_inicial(
 
     norma_res = montos.norma.removeprefix("Res. ANSES ")
     cita_pbu = getattr(montos, "cita_pbu", None) or f"Res. ANSES {norma_res} art. 4"
-    cita_haberes = getattr(montos, "cita_haberes", None) or f"Res. ANSES {norma_res} arts. 1 y 2"
     if s.prestacion == "edad_avanzada":
         pbu = formato.redondear(PROPORCION_PBU_EDAD_AVANZADA * montos.pbu)
         paso_pbu = Paso(
@@ -362,13 +361,8 @@ def calcular_haber_inicial(
                 especial.norma_suplemento,
             ),
         )
-    haber = min(montos.haber_maximo, max(montos.haber_minimo, sin_topes))
-    if sin_topes < montos.haber_minimo:
-        tope = "minimo"
-    elif sin_topes > montos.haber_maximo:
-        tope = "maximo"
-    else:
-        tope = "ninguno"
+    topes = aplicar_topes(sin_topes, montos, "Haber inicial")
+    haber, tope = topes.haber, topes.tope
 
     corte = formato.fecha(FECHA_CORTE_PC)
     norma_anios = f"Ley 24.241 arts. 24 y 30 · {NORMA_CORTE_PC}"
@@ -401,18 +395,7 @@ def calcular_haber_inicial(
             "Ley 24.241 art. 30",
         ),
         *pasos_haber,
-        Paso(
-            paso="Haber inicial",
-            valor=str(haber),
-            unidad="pesos",
-            formula=(
-                f"mín({formato.pesos(montos.haber_maximo)}; "
-                f"máx({formato.pesos(montos.haber_minimo)}; {formato.pesos(sin_topes)}))"
-            ),
-            norma=f"Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · {cita_haberes}",
-            fuente=FUENTE_BO,
-            fuente_url=montos.fuente_url,
-        ),
+        topes.paso,
     )
 
     advertencias = list(promedios.advertencias)

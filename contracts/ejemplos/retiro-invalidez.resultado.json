@@ -48,11 +48,19 @@
         "unidad": "pesos",
         "formula": "0,70 × $ 2.283.962,89",
         "norma": "Ley 24.241 arts. 48 y 97"
+      },
+      {
+        "paso": "Haber inicial",
+        "valor": "1598774.02",
+        "unidad": "pesos",
+        "formula": "mín($ 2.988.765,82; máx($ 444.158,46; $ 1.598.774,02))",
+        "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 304/2026 arts. 1 y 2",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
       }
     ],
     "advertencias": [
-      "La condición de aportante regular fue declarada por el usuario; la API no la verifica con los servicios.",
-      "No se aplicaron los topes de haber mínimo y máximo: el criterio para el retiro por invalidez está pendiente de revisión."
+      "La condición de aportante regular fue declarada por el usuario; la API no la verifica con los servicios."
     ],
     "version_datos": "2026-12"
   }

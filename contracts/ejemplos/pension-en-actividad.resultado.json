@@ -37,8 +37,8 @@
         "paso": "Haber base",
         "valor": "1598774.02",
         "unidad": "pesos",
-        "formula": "Retiro por invalidez que le habría correspondido: 0,70 × $ 2.283.962,89 (aportante regular)",
-        "norma": "Ley 24.241 arts. 97 y 98"
+        "formula": "Prestación de referencia del causante, sin topes: 0,70 × $ 2.283.962,89 (aportante regular)",
+        "norma": "Ley 24.241 arts. 97 y 98 ap. 2"
       },
       {
         "paso": "Porcentajes legales",
@@ -48,18 +48,26 @@
         "norma": "Ley 24.241 arts. 53 y 98"
       },
       {
+        "paso": "Pensión del grupo con topes",
+        "valor": "1119141.81",
+        "unidad": "pesos",
+        "formula": "70 % × $ 1.598.774,02 = $ 1.119.141,81; mín($ 2.988.765,82; máx($ 444.158,46; $ 1.119.141,81))",
+        "norma": "Ley 24.241 art. 98 · Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 304/2026 arts. 1 y 2",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+      },
+      {
         "paso": "Total de pensiones",
         "valor": "1119141.81",
         "unidad": "pesos",
-        "formula": "Una parte con derecho, redondeada al centavo",
+        "formula": "Una parte con derecho: la pensión del grupo",
         "norma": "Ley 24.241 art. 98"
       }
     ],
     "advertencias": [
       "La condición de aportante regular del causante fue declarada por el usuario; la API no la verifica con los servicios.",
       "Modo simulación: el ingreso base fue informado por el usuario y no se recalculó desde las remuneraciones.",
-      "La incapacidad de los hijos y la convivencia fueron declaradas por el usuario; la API no las verifica.",
-      "No se aplicaron los topes de haber mínimo y máximo: el criterio para la pensión está pendiente de revisión."
+      "La incapacidad de los hijos y la convivencia fueron declaradas por el usuario; la API no las verifica."
     ],
     "version_datos": "2026-12"
   }

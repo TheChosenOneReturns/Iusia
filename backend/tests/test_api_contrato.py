@@ -736,7 +736,11 @@ def test_ejemplos_de_pension_cumplen_el_contrato(nombre):
 
 
 def test_ejemplo_de_pension_con_prorrata_es_coherente():
-    """Cada parte es su porcentaje legal × 100 / 110 × haber base, redondeada al centavo."""
+    """Cada parte es su porcentaje legal × 100 / 110 × haber base, a menos de un centavo.
+
+    Las partes suman exactamente el haber base (el 100 %): el centavo que deja el redondeo va a la
+    parte con mayor resto (#162).
+    """
     resultado = ejemplo("pension.resultado.json")
     base = Decimal(resultado["haber_base"])
     total = Decimal(resultado["porcentaje_legal_total"])
@@ -744,15 +748,18 @@ def test_ejemplo_de_pension_con_prorrata_es_coherente():
     assert resultado["prorrata_aplicada"] is True
     for beneficiario in resultado["beneficiarios"]:
         parte = base * Decimal(beneficiario["porcentaje_legal"]) / total
-        assert beneficiario["haber"] == str(parte.quantize(Decimal("0.01")))
+        assert abs(Decimal(beneficiario["haber"]) - parte) < Decimal("0.01")
+    suma = sum(Decimal(b["haber"]) for b in resultado["beneficiarios"])
+    assert suma == base == Decimal(resultado["total_pensiones"])
 
 
-def test_ejemplo_de_pension_en_actividad_usa_el_retiro_que_le_habria_correspondido():
+def test_ejemplo_de_pension_en_actividad_usa_la_prestacion_de_referencia():
+    """Art. 98 ap. 2: el 70 % del mismo IB del retiro, sin topes."""
     resultado = ejemplo("pension-en-actividad.resultado.json")
     retiro = ejemplo("retiro-invalidez.resultado.json")
 
     assert resultado["ingreso_base"] == retiro["ingreso_base"]
-    assert resultado["haber_base"] == retiro["haber_inicial"]
+    assert resultado["haber_base"] == retiro["haber_sin_topes"]
 
 
 @pytest.mark.parametrize("nombre", ["pension", "pension-en-actividad"])

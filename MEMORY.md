@@ -46,6 +46,24 @@ Reglas:
   - El dorado 10 + 25 no cambia de importes.
 - **Contratos:** `anios_computados.total` pierde `maximum: 35`, que pasa a `anios_computados.pc`. Cambian las descripciones de `pc`, `pap` y `total`, y la fórmula del paso «Años computados» en los 6 ejemplos que lo traen. Ningún importe dorado cambia.
 - **Pendiente para la otra parte:** revisar el contrato; regenerar `schema.d.ts`; actualizar la fórmula en `frontend/src/lib/casos/haberEjemplo.json` y cualquier texto que diga "tope 35" sobre el total (#172 lo contempla).
+### 2026-12-03 · claude/t43-topes-invalidez-pension · topes en el retiro por invalidez y la pensión (T-43, #83, pedido #159)
+
+- **Decisión:** el haber mínimo (Ley 24.241 art. 125) y el máximo (Ley 24.463 art. 9 inc. 3) del alta se aplican también al retiro y a la pensión. `motor/topes.py` (`aplicar_topes`) arma el ajuste y su paso de trazabilidad; el haber inicial lo usa sin cambiar su texto.
+  - Retiro: `haber_inicial` = mín(máximo; máx(mínimo; `haber_sin_topes`)), con `tope_aplicado`, y un último paso «Haber inicial».
+  - Pensión: se acota la pensión del grupo (porcentajes hasta el 100 % sobre el haber base) antes del reparto, no cada parte. Si se acota, cada parte es su porcentaje legal / la suma de los porcentajes × la pensión del grupo con tope. El paso «Pensión del grupo con topes» va siempre que alguien tiene derecho; la advertencia, solo si hubo tope.
+  - En actividad, el haber base es la prestación de referencia del art. 97 (70 % o 50 % del IB), sin topes: el art. 98 ap. 2 aplica los porcentajes sobre ella, y los topes van sobre la pensión del grupo.
+  - Reparto al centavo (`formato.repartir`): la pensión del grupo, con o sin tope, se reparte por los porcentajes legales y los centavos sobrantes van a las partes con mayor resto. La suma de las partes es siempre la pensión del grupo.
+- **Ejemplos verificados:** con el mínimo de noviembre 2026 ($ 444.158,46), la cónyuge de un jubilado con el mínimo cobra el mínimo, no $ 310.910,92. Con un hijo, el mínimo se reparte 50/70 y 20/70 ($ 317.256,04 y $ 126.902,42). Con $ 5.000.000 de haber base, cónyuge y dos hijos reparten el máximo ($ 1.660.425,46 y $ 664.170,18 cada hijo).
+- **Contratos:** sin cambio de esquema. Se actualizan las descripciones de `/v1/retiro-invalidez`, `/v1/pension`, `haber_base`, `total_pensiones` y `BeneficiarioPensionResultado.haber`. En los 3 ejemplos dorados se suma el paso de topes y se quita el aviso de criterio pendiente. En `pension`, el total pasa de $ 1.499.999,99 a $ 1.500.000,00 (el centavo va al primer hijo, de mayor resto) y sale el aviso de redondeo.
+- **No modelado:** el prorrateo de servicios entre cajas (reciprocidad) que menciona el pedido.
+- **Corrección tras la revisión de antigravity (2026-12-04):** antes, en actividad, se acotaba el retiro de referencia y después se aplicaban los porcentajes. El art. 98 ap. 2 no prevé ese tope intermedio. Con un IB de $ 9.000.000 y la cónyuge sola, la pensión es el máximo ($ 2.988.765,82) y no $ 2.092.136,07. El reparto exacto reemplaza las partes redondeadas una por una, que podían sumar un centavo más que el máximo.
+- **Pendiente para la otra parte:** el e2e `retiro.integration.ts` espera «pendiente de revisión» en las advertencias del retiro, y ese aviso ya no existe: hay que cambiar esa línea (el CI no corre los e2e de integración). Regenerar `schema.d.ts`.
+
+### 2026-12-04 · claude/fijar-opentelemetry · tope de `opentelemetry-api` por la rotura de FastAPI
+
+- **Contexto:** el 2026-12-04 salió `opentelemetry-api` 1.46.0, que vuelve keyword-only los argumentos de `opentelemetry._logs.get_logger`. FastAPI 0.165.x (telemetría nativa) los pasa por posición, y cada request fallaba con `TypeError: get_logger() takes 1 positional argument…`. En `backend-ci` fallaron 171 tests y hubo 22 errores (#180).
+- **Decisión:** `backend/requirements.txt` suma `opentelemetry-api<1.46`. Con una instalación limpia quedan FastAPI 0.165.1 y `opentelemetry-api` 1.45.3, y pasan los 574 tests. El tope se saca cuando FastAPI use la firma nueva.
+- **Pendiente:** al mergear, volver a correr `backend-ci` en los PR abiertos.
 
 ### 2026-12-03 · claude/t42-corte-pc-pap · corte PC/PAP al 01/07/1994 (T-42, #15, pedido #159)
 
@@ -820,6 +838,10 @@ Reglas:
 - **Pendiente para Antigravity:** los dos pedidos abiertos de la tabla.
 
 ## Antigravity
+
+### 2026-12-03 · antigravity/t41-editar-servicio-moratoria · T-41 (#158)
+
+- Al desmarcar un servicio por moratoria se borra su régimen del borrador. La carga y el planificador corrigen también las solicitudes que conservaban un régimen en una fila desmarcada. Se mantiene el contrato T-39.
 
 ### 2026-12-01 · antigravity/iusia-design-system · sistema de diseño v2 ("Editorial Forense") y remodelación integral del frontend
 

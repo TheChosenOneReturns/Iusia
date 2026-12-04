@@ -1,19 +1,26 @@
 """Pensión por fallecimiento (Ley 24.241, arts. 53 y 98).
 
-El haber base es el haber del jubilado fallecido o, si estaba en actividad, el retiro por invalidez
-que le habría correspondido (70 % o 50 % del ingreso base, con la fecha de fallecimiento como fecha
-de invalidez). Partes sobre el haber base:
+El haber base es el haber del jubilado fallecido o, si estaba en actividad, la prestación de
+referencia del causante (art. 97: 70 % o 50 % del ingreso base, con la fecha de fallecimiento como
+fecha de invalidez), sin topes: el art. 98 ap. 2 aplica los porcentajes sobre esa prestación. Partes
+sobre el haber base:
 
 - cónyuge o conviviente: 70 % sin hijos con derecho, 50 % con hijos;
 - cada hijo con derecho: 20 %; sin cónyuge ni conviviente con derecho, el 50 % se reparte en partes
   iguales entre los hijos (20 % + 50 % / n cada uno);
 - si la suma supera el 100 %, todas las partes se reducen a prorrata.
 
+Topes (#83, pedido #159): la pensión del grupo (los porcentajes, hasta el 100 %, sobre el haber
+base) se acota con el haber mínimo y el máximo del alta antes del reparto (Ley 24.241 art. 125;
+Ley 24.463 art. 9 inc. 3). La pensión del grupo, con o sin tope, se reparte en proporción a los
+porcentajes legales y al centavo, sin perder ni sumar centavos (`formato.repartir`): el total de las
+partes es siempre la pensión del grupo.
+
 Ver docs/informe-tecnico-haber-jubilatorio.md, "Pensión (art. 98)". Contrato: POST /v1/pension
 (T-18, #68).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
@@ -34,6 +41,7 @@ from motor.tipos import (
     Remuneracion,
     texto_monto,
 )
+from motor.topes import aplicar_topes
 from tablas import MontosMensuales
 from tablas.montos_historicos import MontosHistoricos
 
@@ -51,6 +59,7 @@ CIEN = Decimal(100)
 DECIMALES_PORCENTAJE = Decimal("0.0001")
 
 NOMBRE_TIPO = {"conyuge": "Cónyuge", "conviviente": "Conviviente", "hijo": "Hijo"}
+NOMBRE_TOPE = {"minimo": "mínimo", "maximo": "máximo"}
 
 AVISO_CONDICION = (
     "La condición de aportante {condicion} del causante fue declarada por el usuario; la API no "
@@ -60,14 +69,16 @@ AVISO_DECLARADOS = (
     "La incapacidad de los hijos y la convivencia fueron declaradas por el usuario; la API no las "
     "verifica."
 )
-AVISO_TOPES = (
-    "No se aplicaron los topes de haber mínimo y máximo: el criterio para la pensión está "
-    "pendiente de revisión."
-)
-AVISO_REDONDEO = (
-    "La suma de las partes ({total}) difiere del haber base en centavos por el redondeo de cada "
-    "parte."
-)
+AVISO_TOPE_GRUPO = {
+    "minimo": (
+        "La pensión del grupo ({sin_topes}) queda debajo del haber mínimo: se reparte el mínimo "
+        "de {con_tope} en proporción a los porcentajes legales."
+    ),
+    "maximo": (
+        "La pensión del grupo ({sin_topes}) supera el haber máximo: se reparte el máximo de "
+        "{con_tope} en proporción a los porcentajes legales."
+    ),
+}
 AVISO_SIN_DERECHO = "Ningún beneficiario tiene derecho a pensión."
 
 
@@ -262,7 +273,9 @@ def _derecho(b: Beneficiario, fallecimiento: date) -> tuple[bool, str]:
 
 
 def _haber_base(
-    s: SolicitudPension, fuente: FuenteDeActualizacion
+    s: SolicitudPension,
+    fuente: FuenteDeActualizacion,
+    montos: MontosMensuales | MontosHistoricos,
 ) -> tuple[Decimal, Decimal | None, int | None, list[Paso], list[str]]:
     c = s.causante
     if c.situacion == "jubilado":
@@ -290,21 +303,24 @@ def _haber_base(
     proporcion = PORCENTAJE_DEL_IB[c.condicion_aportante] / CIEN
     haber = formato.redondear(proporcion * ib)
     condicion = NOMBRE_CONDICION[c.condicion_aportante]
+    # Art. 98 ap. 2: los porcentajes van sobre la prestación de referencia del art. 97, sin topes;
+    # el mínimo y el máximo se aplican después, a la pensión del grupo.
     paso = Paso(
         paso="Haber base",
         valor=str(haber),
         unidad="pesos",
         formula=(
-            "Retiro por invalidez que le habría correspondido: "
+            "Prestación de referencia del causante, sin topes: "
             f"{formato.decimal_coma(proporcion.quantize(Decimal('0.01')))} × "
             f"{formato.pesos(ib)} (aportante {condicion})"
         ),
-        norma="Ley 24.241 arts. 97 y 98",
+        norma="Ley 24.241 arts. 97 y 98 ap. 2",
     )
+    pasos = [paso_ib, paso]
     advertencias = [AVISO_CONDICION.format(condicion=condicion)]
     if c.ingreso_base is not None:
         advertencias.append(AVISO_SIMULACION)
-    return haber, ib, meses, [paso_ib, paso], advertencias
+    return haber, ib, meses, pasos, advertencias
 
 
 def _texto_hijos(n: int) -> str:
@@ -324,15 +340,18 @@ def calcular_pension(
 ) -> ResultadoPension:
     """Calcula la pensión por fallecimiento y la parte de cada beneficiario.
 
-    `montos` son los valores oficiales del período de alta (haber mínimo y máximo que se informan).
-    `fuente` provee el índice y las bases imponibles para el IB de un causante en actividad.
+    `montos` son los valores oficiales del período de alta: su haber mínimo y su máximo acotan la
+    pensión del grupo antes del reparto, que conserva el total al centavo. `fuente` provee el índice
+    y las bases imponibles para el IB de un causante en actividad.
     """
     if montos.periodo != s.periodo_alta:
         raise ErrorDeSolicitud(
             f"Los montos son de {montos.periodo} y el alta es en {s.periodo_alta}."
         )
     _validar(s)
-    haber_base, ib, meses, pasos, advertencias = _haber_base(s, fuente or SinCoeficientesCargados())
+    haber_base, ib, meses, pasos, advertencias = _haber_base(
+        s, fuente or SinCoeficientesCargados(), montos
+    )
 
     derechos = [_derecho(b, s.fecha_fallecimiento) for b in s.beneficiarios]
     pareja = next(
@@ -357,6 +376,10 @@ def calcular_pension(
     total_legal = sum(legales, Decimal(0))
     prorrata = total_legal > CIEN
     divisor = total_legal if prorrata else CIEN
+    porcentaje_grupo = min(total_legal, CIEN)
+    grupo = aplicar_topes(formato.redondear(haber_base * porcentaje_grupo / CIEN), montos, "")
+    con_tope = total_legal > 0 and grupo.tope != "ninguno"
+    importes = formato.repartir(grupo.haber, legales)
 
     partes = []
     for indice, (b, (ok, detalle), legal) in enumerate(
@@ -377,14 +400,18 @@ def calcular_pension(
                 )
             )
             continue
-        haber = formato.redondear(haber_base * legal / divisor)
         aplicado = legal * CIEN / divisor
         formula = f"{_porcentaje_coma(legal)} %"
         if b.tipo == "hijo" and not pareja_con_derecho:
             formula += f" ({_reparto(hijos)})"
-        if prorrata:
-            formula += f" × 100 / {_porcentaje_coma(total_legal)}"
-        formula += f" × {formato.pesos(haber_base)}"
+        haber = importes[indice]
+        if con_tope:
+            formula += f" / {_porcentaje_coma(total_legal)} % × {formato.pesos(grupo.haber)}"
+            formula += f" (pensión del grupo con el haber {NOMBRE_TOPE[grupo.tope]})"
+        else:
+            if prorrata:
+                formula += f" × 100 / {_porcentaje_coma(total_legal)}"
+            formula += f" × {formato.pesos(haber_base)}"
         partes.append(
             Parte(indice, b.tipo, b.etiqueta, True, detalle, legal, aplicado, haber, formula)
         )
@@ -426,14 +453,27 @@ def calcular_pension(
                 norma="Ley 24.241 art. 98",
             )
         )
+    if total_legal > 0:
+        pasos.append(
+            replace(
+                grupo.paso,
+                paso="Pensión del grupo con topes",
+                formula=(
+                    f"{_porcentaje_coma(porcentaje_grupo)} % × {formato.pesos(haber_base)} = "
+                    f"{formato.pesos(grupo.sin_topes)}; {grupo.paso.formula}"
+                ),
+                norma=f"Ley 24.241 art. 98 · {grupo.paso.norma}",
+            )
+        )
     con_derecho = sum(1 for p in partes if p.tiene_derecho)
     if con_derecho == 0:
         formula_total = "Ninguna parte con derecho"
     elif con_derecho == 1:
-        formula_total = "Una parte con derecho, redondeada al centavo"
+        formula_total = "Una parte con derecho: la pensión del grupo"
     else:
         formula_total = (
-            f"Suma de las {con_derecho} partes con derecho, cada una redondeada al centavo"
+            f"Suma de las {con_derecho} partes con derecho: la pensión del grupo repartida al "
+            "centavo; los centavos del redondeo van a las partes con mayor resto"
         )
     pasos.append(
         Paso("Total de pensiones", str(total), "pesos", formula_total, "Ley 24.241 art. 98")
@@ -442,9 +482,12 @@ def calcular_pension(
     if aviso := getattr(montos, "advertencia", ""):
         advertencias.append(aviso)
     advertencias.append(AVISO_DECLARADOS)
-    advertencias.append(AVISO_TOPES)
-    if prorrata and total != haber_base:
-        advertencias.append(AVISO_REDONDEO.format(total=formato.pesos(total)))
+    if con_tope:
+        advertencias.append(
+            AVISO_TOPE_GRUPO[grupo.tope].format(
+                sin_topes=formato.pesos(grupo.sin_topes), con_tope=formato.pesos(grupo.haber)
+            )
+        )
     if con_derecho == 0:
         advertencias.append(AVISO_SIN_DERECHO)
 
