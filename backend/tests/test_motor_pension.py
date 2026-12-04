@@ -5,14 +5,17 @@ import pytest
 
 from motor import ErrorDeSolicitud
 from motor.pension import (
+    AVISO_CONCURRENCIA,
     AVISO_SIN_DERECHO,
     AVISO_TOPE_GRUPO,
+    SIN_SUPLEMENTO,
     Beneficiario,
     Causante,
     SolicitudPension,
     calcular_pension,
 )
 from tablas import cargar_montos
+from tablas.garantias import cargar_bonos, cargar_smvm
 from tests.contrato import errores_contra
 
 FALLECIMIENTO = date(2026, 10, 15)
@@ -359,3 +362,110 @@ def test_causante_incoherente(noviembre, causante, mensaje):
 def test_beneficiarios_incoherentes(noviembre, beneficiarios, mensaje):
     with pytest.raises(ErrorDeSolicitud, match=mensaje):
         calcular(noviembre, *beneficiarios)
+
+
+# --- Suplemento del art. 125 bis y bono (T-45, #110) ------------------------------------------
+
+
+def con_garantias(noviembre, *beneficiarios, causante=JUBILADO, otras_prestaciones=None):
+    smvm, bono = cargar_smvm().vigente("2026-11"), cargar_bonos().de("2026-11")
+    solicitud = SolicitudPension(
+        "2026-11", FALLECIMIENTO, causante, tuple(beneficiarios), otras_prestaciones
+    )
+    return calcular_pension(solicitud, noviembre, smvm=smvm, bono=bono)
+
+
+def test_el_grupo_es_un_unico_titular_para_el_bono(noviembre):
+    """Mínimo repartido entre cónyuge e hijo: el grupo cobra el bono completo, no cada uno."""
+    r = con_garantias(noviembre, CONYUGE, MENOR, causante=JUBILADO_MINIMO)
+    datos = r.a_contrato()
+
+    assert r.garantias.bono.haber_considerado == MINIMO
+    assert r.garantias.bono.monto == Decimal("70000.00")
+    assert [b["bono_previsional"] for b in datos["beneficiarios"]] == ["50000.00", "20000.00"]
+    assert datos["total_mensual"] == "514158.46"
+    assert errores_contra("PensionResultado", datos) == []
+
+
+def test_la_pension_de_un_jubilado_sin_moratoria_tiene_el_suplemento(noviembre):
+    causante = Causante("jubilado", haber=Decimal("700000.00"), accedio_sin_moratoria=True)
+    r = con_garantias(noviembre, CONYUGE, causante=causante)
+
+    assert r.garantias.suplemento.aplica
+    assert r.garantias.suplemento.monto == 0  # el 82 % del SMVM queda debajo del mínimo
+
+
+def test_sin_accedio_sin_moratoria_la_pension_no_tiene_el_suplemento(noviembre):
+    r = con_garantias(noviembre, CONYUGE)
+
+    assert not r.garantias.suplemento.aplica
+    assert r.garantias.suplemento.formula == SIN_SUPLEMENTO["jubilado"]
+
+
+@pytest.mark.parametrize(
+    ("condicion", "aplica"), [("regular", True), ("irregular_con_derecho", False)]
+)
+def test_en_actividad_el_suplemento_sigue_la_condicion_de_aportante(noviembre, condicion, aplica):
+    causante = Causante("en_actividad", condicion_aportante=condicion, ingreso_base=Decimal("1e6"))
+    r = con_garantias(noviembre, CONYUGE, causante=causante)
+
+    assert r.garantias.suplemento.aplica is aplica
+
+
+def test_sin_beneficiarios_con_derecho_no_hay_garantias(noviembre):
+    datos = con_garantias(noviembre, MAYOR).a_contrato()
+
+    assert "suplemento_smvm" not in datos and "bono_previsional" not in datos
+    assert datos["total_mensual"] == "0.00"
+    assert "bono_previsional" not in datos["beneficiarios"][0]
+
+
+def test_el_bono_se_reparte_al_centavo_sin_perder_centavos(noviembre):
+    """El mínimo entre tres hijos: $ 70.000 / 3 no es exacto y las partes suman el bono."""
+    r = con_garantias(noviembre, MENOR, MENOR, MENOR, causante=JUBILADO_MINIMO)
+    bonos = [b["bono_previsional"] for b in r.a_contrato()["beneficiarios"]]
+
+    assert r.garantias.bono.monto == Decimal("70000.00")
+    assert bonos == ["23333.34", "23333.33", "23333.33"]  # el centavo va a la primera parte
+    assert sum(map(Decimal, bonos)) == r.garantias.bono.monto
+
+
+def test_el_suplemento_se_reparte_al_centavo_sin_perder_centavos(noviembre):
+    """Un haber debajo del 82 % del SMVM (criterio de reparto proporcional, #110)."""
+    causante = Causante("jubilado", haber=Decimal("100000.00"), accedio_sin_moratoria=True)
+    r = con_garantias(noviembre, MENOR, MENOR, MENOR, causante=causante)
+    suplementos = [Decimal(b["suplemento_smvm"]) for b in r.a_contrato()["beneficiarios"]]
+
+    assert sum(suplementos) == r.garantias.suplemento.monto
+
+
+def test_otras_prestaciones_del_unico_beneficiario_entran_en_el_h_del_bono(noviembre):
+    """Concurrencia: la cónyuge cobra el mínimo de pensión y $ 30.000 de jubilación propia."""
+    r = con_garantias(
+        noviembre, CONYUGE, MAYOR, causante=JUBILADO_MINIMO, otras_prestaciones=Decimal("30000")
+    )
+
+    assert r.garantias.bono.haber_considerado == MINIMO + 30000
+    assert r.garantias.bono.monto == Decimal("40000.00")
+    assert "(otras prestaciones)" in r.garantias.bono.formula
+    assert AVISO_CONCURRENCIA not in r.advertencias  # el hijo mayor no tiene derecho
+
+
+def test_otras_prestaciones_con_varios_beneficiarios_con_derecho_es_un_error(noviembre):
+    with pytest.raises(ErrorDeSolicitud, match="un beneficiario con derecho y hay 2"):
+        con_garantias(
+            noviembre, CONYUGE, MENOR, causante=JUBILADO_MINIMO, otras_prestaciones=Decimal(0)
+        )
+
+
+def test_otras_prestaciones_negativas_en_la_pension_son_un_error(noviembre):
+    with pytest.raises(ErrorDeSolicitud, match="otras_prestaciones no puede ser negativo"):
+        con_garantias(noviembre, CONYUGE, otras_prestaciones=Decimal("-0.01"))
+
+
+def test_con_varios_beneficiarios_con_derecho_advierte_la_concurrencia(noviembre):
+    varios = con_garantias(noviembre, CONYUGE, MENOR, causante=JUBILADO_MINIMO)
+    sin_bono = calcular(noviembre, CONYUGE, MENOR, causante=JUBILADO_MINIMO)
+
+    assert varios.advertencias[-1] == AVISO_CONCURRENCIA
+    assert AVISO_CONCURRENCIA not in sin_bono.advertencias  # sin bono informado no hay aviso

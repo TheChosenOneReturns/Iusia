@@ -115,6 +115,8 @@ class SolicitudHaberInicial:
     regimen: Regimen = "general"
     regimen_especial: DatosRegimenEspecial | None = None
     requisitos_diferenciales: RequisitosDiferenciales | None = None
+    otras_prestaciones: Decimal = Decimal(0)
+    """Concurrencia de haberes: solo entra en el H del bono (T-45)."""
 
 
 @dataclass(frozen=True)

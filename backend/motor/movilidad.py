@@ -36,7 +36,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from motor import formato
 from motor.actualizacion import DatosFaltantes
-from motor.garantias import monto_por_tramos, monto_suplemento
+from motor.garantias import monto_por_tramos, monto_suplemento, rige_suplemento
 from motor.tipos import ErrorDeSolicitud, texto_monto
 from tablas import SinDatos, TablaMontos
 from tablas.badaro import FUENTE as FUENTE_BADARO
@@ -344,9 +344,14 @@ def _garantias_del_mes(
     smvm: TablaSmvm,
     treinta_anios_efectivos: bool,
 ) -> tuple[Decimal | None, Decimal | None]:
-    """(suplemento del art. 125 bis, bono) del mes; None si no corresponde informarlos."""
+    """(suplemento del art. 125 bis, bono) del mes; None si no corresponde informarlos.
+
+    El suplemento rige desde enero 2018 (Res. SSS 25-E/2017 art. 1), aunque el SMVM esté cargado
+    desde julio 2017.
+    """
     suplemento = None
-    vigente = smvm.vigente(periodo) if treinta_anios_efectivos else None
+    con_suplemento = treinta_anios_efectivos and rige_suplemento(periodo)
+    vigente = smvm.vigente(periodo) if con_suplemento else None
     if vigente is not None:
         suplemento = monto_suplemento(haber, vigente.monto)
     bono = bonos.de(periodo)

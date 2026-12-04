@@ -4,7 +4,7 @@ Con un régimen especial suma el suplemento hasta el 82 % u 85 % (motor/regimene
 antes de los topes. Ver docs/informe-tecnico-haber-jubilatorio.md, secciones 3, 4 y 6.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 
 from motor import formato
@@ -15,7 +15,7 @@ from motor.actualizacion import (
     promedio_dependencia,
     texto_sin_sac,
 )
-from motor.garantias import bono_previsional, meses_aportes_efectivos, suplemento_smvm
+from motor.garantias import MOTIVO_VIA, ViaAcceso, garantias_del_alta, meses_aportes_efectivos
 from motor.regimenes_diferenciales import aplicar_regimen_diferencial, regimen_de
 from motor.regimenes_especiales import aplicar_regimen_especial
 from motor.servicios import (
@@ -30,6 +30,7 @@ from motor.servicios import (
 )
 from motor.tipos import (
     ErrorDeSolicitud,
+    Hijos,
     Paso,
     Requisito,
     ResultadoHaberInicial,
@@ -259,6 +260,50 @@ def _componente(
     return valor, formula
 
 
+def _requisitos_sin_moratoria(
+    s: SolicitudHaberInicial, haber_general: Decimal, con_hijos: bool = True
+) -> tuple[Requisito, ...]:
+    """Los requisitos de la prestación sin los meses de moratoria (incluida la Ley 27.705) y, con
+    `con_hijos` en falso, también sin los años por hijos."""
+    servicios = tuple(sv for sv in s.servicios if not sv.moratoria)
+    sin_moratoria = replace(s, servicios=servicios)
+    if not con_hijos:
+        sin_moratoria = replace(sin_moratoria, afiliado=replace(s.afiliado, hijos=Hijos()))
+    computo = computar(servicios)
+    if s.regimen != "general":
+        return aplicar_regimen_especial(sin_moratoria, computo, haber_general).requisitos
+    regimen = regimen_de(servicios)
+    if regimen is not None:
+        return aplicar_regimen_diferencial(sin_moratoria, regimen).requisitos
+    return tuple(_requisitos(sin_moratoria, computo))
+
+
+def _via_acceso(
+    s: SolicitudHaberInicial, requisitos: list[Requisito], haber_general: Decimal
+) -> ViaAcceso:
+    """Vía de acceso al beneficio, que decide el suplemento del art. 125 bis.
+
+    Res. SSS 25-E/2017 art. 2: tiene derecho quien cumple los requisitos de edad y servicios de su
+    prestación sin moratoria, aunque exija menos de 30 años; el anexo (punto 1) admite la
+    compensación por exceso de edad del art. 19. Criterio propio: los años por hijos (Decreto
+    475/2021) no son moratoria, pero tampoco aportes efectivos (la Res. SSS 17/2021 los trata como
+    un cómputo ficto). Orden: `aportes` (sin moratoria ni años por hijos), `computo_por_hijos` (sin
+    moratoria, solo con los años por hijos), `moratoria` y `sin_requisitos`.
+    """
+    if not all(r.cumple for r in requisitos):
+        return "sin_requisitos"
+    if not any(sv.moratoria for sv in s.servicios) and s.afiliado.hijos == Hijos():
+        return "aportes"
+    for con_hijos, via in ((False, "aportes"), (True, "computo_por_hijos")):
+        try:
+            sin_moratoria = _requisitos_sin_moratoria(s, haber_general, con_hijos)
+        except ErrorDeSolicitud:
+            return "moratoria"
+        if all(r.cumple for r in sin_moratoria):
+            return via
+    return "moratoria"
+
+
 def calcular_haber_inicial(
     s: SolicitudHaberInicial,
     montos: MontosMensuales | MontosHistoricos,
@@ -272,7 +317,8 @@ def calcular_haber_inicial(
     `montos` son los valores oficiales del período de alta. `fuente` provee coeficientes y
     bases imponibles históricas; sin ella solo funciona el modo simulación. `version_datos`
     es el último período de datos cargado (por defecto, el del alta). Con el `smvm` y el
-    `bono` del mes de alta, el resultado suma el suplemento del art. 125 bis y el bono.
+    `bono` del mes de alta, el resultado suma el suplemento del art. 125 bis (desde enero 2018,
+    según la vía de acceso) y el bono, cuyo H suma `otras_prestaciones`.
     """
     if montos.periodo != s.periodo_alta:
         raise ErrorDeSolicitud(
@@ -280,6 +326,8 @@ def calcular_haber_inicial(
         )
     if not s.servicios:
         raise ErrorDeSolicitud("La solicitud no tiene servicios.")
+    if s.otras_prestaciones < 0:
+        raise ErrorDeSolicitud("otras_prestaciones no puede ser negativo.")
 
     computo = computar(s.servicios)
     regimen_diferencial = regimen_de(s.servicios)
@@ -410,15 +458,22 @@ def calcular_haber_inicial(
     if not all(r.cumple for r in requisitos):
         advertencias.append(AVISO_REQUISITOS)
 
-    suplemento = None
-    if smvm is not None:
-        suplemento = suplemento_smvm(haber, meses_aportes_efectivos(s.servicios), smvm)
-    con_suplemento = haber + (suplemento.monto if suplemento is not None else 0)
+    via = _via_acceso(s, requisitos, haber_general)
+    garantias = garantias_del_alta(
+        haber,
+        s.periodo_alta,
+        montos.haber_minimo,
+        smvm,
+        bono,
+        aplica=via == "aportes",
+        motivo=MOTIVO_VIA.get(via, ""),
+        otras_prestaciones=s.otras_prestaciones,
+        via_acceso=via,
+        meses=meses_aportes_efectivos(s.servicios),
+    )
     return ResultadoHaberInicial(
-        suplemento_smvm=suplemento,
-        bono_previsional=(
-            bono_previsional(con_suplemento, montos.haber_minimo, bono) if bono else None
-        ),
+        suplemento_smvm=garantias.suplemento,
+        bono_previsional=garantias.bono,
         periodo_alta=s.periodo_alta,
         haber_inicial=haber,
         haber_sin_topes=sin_topes,

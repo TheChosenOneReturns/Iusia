@@ -10,7 +10,9 @@ Ganancias"):
    inconstitucionalidad.
 3. Diferencia mensual: haber a pagar menos lo cobrado sin bonos, nunca negativa. En junio y
    diciembre se suma la diferencia de aguinaldo: 50 % de la diferencia del mes, proporcional a los
-   meses del semestre desde el alta.
+   meses del semestre desde el alta. Lo cobrado lleva el suplemento del art. 125 bis si se cobró:
+   el haber reajustado lo absorbe (Res. SSS 25-E/2017, anexo, punto 4). El bono no entra en la
+   diferencia ni en el aguinaldo porque no se computa para ningún otro concepto (#110).
 4. Prescripción bienal (Ley 18.037, art. 82): se pagan los meses desde max(alta, reclamo − 24).
 5. Intereses a tasa pasiva del BCRA (Spitale): cada diferencia se multiplica por el índice a la
    fecha de liquidación dividido por el índice al último día de su mes.

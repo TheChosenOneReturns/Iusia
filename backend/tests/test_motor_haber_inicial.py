@@ -14,11 +14,12 @@ from motor import (
     SolicitudHaberInicial,
     calcular_haber_inicial,
 )
+from motor.garantias import MOTIVO_VIA
 from motor.haber_inicial import AVISO_REQUISITOS, AVISO_TOPE_ANIOS
 from tablas import cargar_montos
 from tablas.garantias import cargar_bonos, cargar_smvm
 from tablas.periodos import sumar_meses
-from tests.contrato import ejemplo, errores_contra, sin_campos_t45
+from tests.contrato import ejemplo, errores_contra
 
 PC_10 = Servicio(date(1984, 7, 15), date(1994, 7, 14), "dependencia")
 PAP_25 = Servicio(date(2001, 11, 1), date(2026, 10, 31), "dependencia")
@@ -72,7 +73,7 @@ def test_caso_dorado_coincide_con_el_ejemplo_del_contrato(noviembre):
         caso(), noviembre, version_datos=version, smvm=smvm, bono=bono
     ).a_contrato()
 
-    assert resultado == sin_campos_t45(ejemplo("haber-inicial.resultado.json"))
+    assert resultado == ejemplo("haber-inicial.resultado.json")
 
 
 def test_caso_dorado_cumple_el_esquema_del_contrato(noviembre):
@@ -356,3 +357,134 @@ def test_dependencia_sin_remuneraciones_en_el_periodo(noviembre):
 
     with pytest.raises(ErrorDeSolicitud, match="remuneraciones"):
         calcular_haber_inicial(s, noviembre, FuenteFija(coeficiente="1", tope="5000000.00"))
+
+
+# --- Suplemento del art. 125 bis y bono (T-45, #110) ------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def garantias_noviembre():
+    return cargar_smvm().vigente("2026-11"), cargar_bonos().de("2026-11")
+
+
+def con_garantias(s, montos, garantias):
+    smvm, bono = garantias
+    return calcular_haber_inicial(s, montos, smvm=smvm, bono=bono)
+
+
+def test_accede_por_moratoria_si_sin_ella_no_cumple_los_servicios(noviembre, garantias_noviembre):
+    """Res. SSS 25-E/2017: sin los 10 años de moratoria quedan 25; no tiene el suplemento."""
+    s = caso(servicios=(replace(PC_10, moratoria=True), PAP_25))
+    r = con_garantias(s, noviembre, garantias_noviembre)
+
+    assert r.cumple_requisitos
+    suplemento = r.suplemento_smvm
+    assert (suplemento.via_acceso, suplemento.aplica) == ("moratoria", False)
+    assert suplemento.meses_aportes_efectivos == 300
+    assert suplemento.formula == MOTIVO_VIA["moratoria"]
+
+
+def test_la_moratoria_que_no_hace_falta_no_quita_el_suplemento(noviembre, garantias_noviembre):
+    moratoria = Servicio(date(1979, 7, 15), date(1984, 7, 14), "dependencia", moratoria=True)
+    r = con_garantias(caso(servicios=(moratoria, PC_10, PAP_25)), noviembre, garantias_noviembre)
+
+    assert (r.suplemento_smvm.via_acceso, r.suplemento_smvm.aplica) == ("aportes", True)
+    assert r.suplemento_smvm.meses_aportes_efectivos == 420
+
+
+def test_las_unidades_de_la_ley_27705_no_son_aportes_efectivos(noviembre, garantias_noviembre):
+    """Criterio: los meses de la Ley 27.705 cuentan para el requisito, no como aportes."""
+    unidades = replace(PC_10, moratoria=True, regimen_moratoria="ley_27705")
+    r = con_garantias(caso(servicios=(unidades, PAP_25)), noviembre, garantias_noviembre)
+
+    assert r.cumple_requisitos
+    assert r.suplemento_smvm.meses_aportes_efectivos == 300
+    assert r.suplemento_smvm.via_acceso == "moratoria"
+
+
+def test_el_exceso_de_edad_da_el_suplemento_con_menos_de_360_meses(noviembre, garantias_noviembre):
+    """Anexo, punto 1: los 30 años admiten la compensación del art. 19."""
+    servicios = (Servicio(date(1998, 11, 1), date(2026, 10, 31), "dependencia"),)  # 28 años
+    s = caso(afiliado=Afiliado("varon", date(1957, 5, 20)), servicios=servicios)  # 69 años
+    r = con_garantias(s, noviembre, garantias_noviembre)
+
+    assert r.suplemento_smvm.meses_aportes_efectivos == 336
+    assert (r.suplemento_smvm.via_acceso, r.suplemento_smvm.aplica) == ("aportes", True)
+
+
+VEINTINUEVE = (Servicio(date(1997, 11, 1), date(2026, 10, 31), "dependencia"),)  # 29 años
+
+
+def test_los_anios_por_hijos_no_son_aportes_efectivos(noviembre, garantias_noviembre):
+    """29 años con aportes más uno por hijos cumplen el requisito, pero no son 30 efectivos."""
+    afiliada = Afiliado("mujer", date(1966, 5, 20), Hijos(nacidos=1))  # 60 años al cese
+    r = con_garantias(
+        caso(afiliado=afiliada, servicios=VEINTINUEVE), noviembre, garantias_noviembre
+    )
+
+    assert all(req.cumple for req in r.requisitos)
+    assert r.suplemento_smvm.meses_aportes_efectivos == 348
+    assert (r.suplemento_smvm.via_acceso, r.suplemento_smvm.aplica) == ("computo_por_hijos", False)
+    assert r.suplemento_smvm.formula == MOTIVO_VIA["computo_por_hijos"]
+    assert r.suplemento_smvm.monto == 0
+
+
+def test_la_compensacion_por_edad_da_el_suplemento_aunque_haya_hijos(
+    noviembre, garantias_noviembre
+):
+    """Anexo, punto 1: con 62 años, el exceso de edad cubre el año que faltaba sin los hijos."""
+    afiliada = Afiliado("mujer", date(1964, 5, 20), Hijos(nacidos=1))
+    r = con_garantias(
+        caso(afiliado=afiliada, servicios=VEINTINUEVE), noviembre, garantias_noviembre
+    )
+
+    assert (r.suplemento_smvm.via_acceso, r.suplemento_smvm.aplica) == ("aportes", True)
+
+
+def test_con_moratoria_y_sin_hijos_suficientes_accede_por_moratoria(noviembre, garantias_noviembre):
+    """25 años con aportes, 4 de moratoria y uno por hijos: sin moratoria no llega ni con hijos."""
+    afiliada = Afiliado("mujer", date(1966, 5, 20), Hijos(nacidos=1))
+    servicios = (
+        Servicio(date(1997, 11, 1), date(2001, 10, 31), "dependencia", moratoria=True),
+        PAP_25,
+    )
+    r = con_garantias(caso(afiliado=afiliada, servicios=servicios), noviembre, garantias_noviembre)
+
+    assert (r.suplemento_smvm.via_acceso, r.suplemento_smvm.aplica) == ("moratoria", False)
+
+
+def test_sin_requisitos_no_hay_suplemento(noviembre, garantias_noviembre):
+    s = caso(afiliado=Afiliado("varon", date(1963, 5, 20)))  # 63 años
+    r = con_garantias(s, noviembre, garantias_noviembre)
+
+    assert (r.suplemento_smvm.via_acceso, r.suplemento_smvm.aplica) == ("sin_requisitos", False)
+    assert r.suplemento_smvm.formula == MOTIVO_VIA["sin_requisitos"]
+
+
+def test_los_autonomos_con_aportes_son_aportes_efectivos(noviembre, garantias_noviembre):
+    servicios = (
+        Servicio(date(1990, 1, 1), date(1996, 10, 31), "autonomo", con_aportes=False),
+        Servicio(date(1996, 11, 1), date(2026, 10, 31), "autonomo"),
+    )
+    r = con_garantias(caso(servicios=servicios), noviembre, garantias_noviembre)
+
+    assert r.suplemento_smvm.meses_aportes_efectivos == 360  # la deuda de 1990-1996 no cuenta
+    assert r.suplemento_smvm.aplica
+
+
+def test_las_otras_prestaciones_solo_bajan_el_bono(noviembre, garantias_noviembre):
+    """Concurrencia: el decreto mira la suma de prestaciones; el suplemento es por beneficio."""
+    s = caso(promedio_actualizado=Decimal("100000.00"), otras_prestaciones=Decimal("35841.54"))
+    r = con_garantias(s, noviembre, garantias_noviembre)
+
+    assert r.haber_inicial == noviembre.haber_minimo
+    assert r.suplemento_smvm.monto == 0
+    assert r.bono_previsional.haber_considerado == Decimal("480000.00")
+    assert r.bono_previsional.monto == Decimal("34158.46")
+    assert r.total_mensual == Decimal("478316.92")
+    assert errores_contra("HaberInicialResultado", r.a_contrato()) == []
+
+
+def test_otras_prestaciones_negativas_son_un_error(noviembre):
+    with pytest.raises(ErrorDeSolicitud, match="otras_prestaciones no puede ser negativo"):
+        calcular_haber_inicial(caso(otras_prestaciones=Decimal("-0.01")), noviembre)

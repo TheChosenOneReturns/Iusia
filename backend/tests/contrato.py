@@ -46,34 +46,3 @@ def ejemplo(nombre: str) -> object:
     """Valor (`value`) de un ejemplo de contracts/ejemplos/."""
     with open(RAIZ_CONTRATOS / "ejemplos" / nombre, encoding="utf-8") as archivo:
         return json.load(archivo)["value"]
-
-
-# Hasta T-45 (#110) el backend no informa H en el bono, la vía de acceso al suplemento ni las
-# garantías del retiro por invalidez y de la pensión.
-CAMPOS_T45 = frozenset({"haber_considerado", "via_acceso"})
-GARANTIAS_T45 = frozenset({"suplemento_smvm", "bono_previsional", "total_mensual"})
-AVISOS_T45 = frozenset(
-    {
-        "Con varios beneficiarios con derecho, el bono se calculó solo con la pensión del grupo: "
-        "la API no suma otras prestaciones de los copartícipes."
-    }
-)
-
-
-def sin_campos_t45(valor: object, campos: frozenset[str] = CAMPOS_T45) -> object:
-    """El ejemplo sin los campos que llegan con T-45, para compararlo con el backend actual.
-
-    Para el retiro y la pensión, `campos=CAMPOS_T45 | GARANTIAS_T45` quita también las garantías.
-    Quita además de `advertencias` los avisos que suma T-45 (`AVISOS_T45`).
-    """
-    if isinstance(valor, dict):
-        return {
-            k: [a for a in v if a not in AVISOS_T45]
-            if k == "advertencias"
-            else sin_campos_t45(v, campos)
-            for k, v in valor.items()
-            if k not in campos
-        }
-    if isinstance(valor, list):
-        return [sin_campos_t45(v, campos) for v in valor]
-    return valor

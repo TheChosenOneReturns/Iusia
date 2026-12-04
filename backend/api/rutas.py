@@ -151,6 +151,8 @@ def calcular_retiro(request: Request, solicitud: RetiroInvalidezEntrada):
         ),
         fuente=request.app.state.fuente_actualizacion,
         version_datos=tabla.ultimo_periodo,
+        smvm=request.app.state.smvm.vigente(solicitud.periodo_alta),
+        bono=request.app.state.bonos.de(solicitud.periodo_alta),
     )
     return resultado.a_contrato()
 
@@ -183,6 +185,8 @@ def calcular_pension_por_fallecimiento(request: Request, solicitud: PensionEntra
         ),
         fuente=request.app.state.fuente_actualizacion,
         version_datos=tabla.ultimo_periodo,
+        smvm=request.app.state.smvm.vigente(solicitud.periodo_alta),
+        bono=request.app.state.bonos.de(solicitud.periodo_alta),
     )
     return resultado.a_contrato()
 
