@@ -32,6 +32,7 @@ from motor.tipos import (
     TopeAplicado,
     texto_monto,
 )
+from motor.topes import aplicar_topes
 from tablas import MontosMensuales
 from tablas.montos_historicos import MontosHistoricos
 from tablas.periodos import sumar_meses
@@ -44,10 +45,6 @@ NOMBRE_CONDICION = {"regular": "regular", "irregular_con_derecho": "irregular co
 AVISO_CONDICION = (
     "La condición de aportante {condicion} fue declarada por el usuario; la API no la verifica "
     "con los servicios."
-)
-AVISO_TOPES = (
-    "No se aplicaron los topes de haber mínimo y máximo: el criterio para el retiro por "
-    "invalidez está pendiente de revisión."
 )
 AVISO_SIMULACION = (
     "Modo simulación: el ingreso base fue informado por el usuario y no se recalculó desde las "
@@ -279,9 +276,8 @@ def calcular_retiro_invalidez(
 ) -> ResultadoRetiroInvalidez:
     """Calcula el haber del retiro por invalidez con su trazabilidad.
 
-    `montos` son los valores oficiales del período de alta (haber mínimo y máximo que se informan).
-    Los topes del haber no se aplican: el criterio está pendiente de revisión jurídica y la
-    respuesta lo avisa.
+    `montos` son los valores oficiales del período de alta. El haber se acota con su haber mínimo
+    (Ley 24.241 art. 125) y su haber máximo (Ley 24.463 art. 9 inc. 3), como la jubilación (#83).
     """
     if montos.periodo != s.periodo_alta:
         raise ErrorDeSolicitud(
@@ -304,6 +300,7 @@ def calcular_retiro_invalidez(
     porcentaje = PORCENTAJE_DEL_IB[s.condicion_aportante]
     proporcion = porcentaje / 100
     haber = formato.redondear(proporcion * ib)
+    topes = aplicar_topes(haber, montos, "Haber inicial")
 
     if s.condicion_aportante == "regular":
         formula_porcentaje = "Aportante regular: 70 % (irregular con derecho: 50 %)"
@@ -327,6 +324,7 @@ def calcular_retiro_invalidez(
             f"{formato.pesos(ib)}",
             norma="Ley 24.241 arts. 48 y 97",
         ),
+        topes.paso,
     )
 
     requisitos = _requisitos(s)
@@ -335,7 +333,6 @@ def calcular_retiro_invalidez(
         advertencias.append(AVISO_SIMULACION)
     if aviso := getattr(montos, "advertencia", ""):
         advertencias.append(aviso)
-    advertencias.append(AVISO_TOPES)
     if not all(r.cumple for r in requisitos):
         advertencias.append(AVISO_REQUISITOS)
 
@@ -346,9 +343,9 @@ def calcular_retiro_invalidez(
         ingreso_base=ib,
         meses_computados=meses,
         porcentaje_aplicado=porcentaje,
-        haber_inicial=haber,
+        haber_inicial=topes.haber,
         haber_sin_topes=haber,
-        tope_aplicado="ninguno",
+        tope_aplicado=topes.tope,
         haber_minimo=montos.haber_minimo,
         haber_maximo=montos.haber_maximo,
         requisitos=tuple(requisitos),
