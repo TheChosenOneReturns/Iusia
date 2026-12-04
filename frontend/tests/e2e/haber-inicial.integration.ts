@@ -103,14 +103,23 @@ test('compara el cese de 2015 con los mismos datos y permite exportarlo', async 
   const official = requests('oficial')
   const judicial = requests('judicial_isbic')
   await page.getByRole('button', { name: 'Calcular haber inicial' }).click()
-  const payload = (await official).postDataJSON()
+  const officialRequest = await official
+  const payload = officialRequest.postDataJSON()
   expect(payload.remuneraciones).toHaveLength(120)
   expect((await judicial).postDataJSON()).toEqual({ ...payload, criterio_actualizacion: 'judicial_isbic' })
+  // T-42 (#161): el corte PC/PAP es el 01/07/1994. Los servicios siguen partidos al 14/07/1994, así que
+  // la primera quincena de julio va a la PAP: 14 + 21 años, sin el recorte a 35 de antes. El haber no cambia.
+  const officialResponse = await officialRequest.response()
+  expect(officialResponse).not.toBeNull()
+  const officialResult = await officialResponse?.json()
+  expect(officialResult.anios_computados).toEqual({ pc: 14, pap: 21, total: 35 })
+  expect(officialResult.advertencias.join(' ')).not.toContain('más de 35 años')
   const comparison = page.getByRole('table', { name: 'Importes para la misma historia laboral' })
   const total = comparison.getByRole('row', { name: /^Haber inicial bruto/ })
   await expect(total.getByRole('cell')).toHaveText(['$ 7.106,29', '$ 7.854,64'])
-  await expect(page.getByRole('region', { name: 'Trazabilidad · Criterio judicial ISBIC' }))
-    .toContainText('Ley 26.417 art. 2')
+  const judicialTrace = page.getByRole('region', { name: 'Trazabilidad · Criterio judicial ISBIC' })
+  await expect(judicialTrace).toContainText('Ley 26.417 art. 2')
+  await expect(judicialTrace).toContainText('14 años antes del 01/07/1994 (PC, hasta 35) + 21 años desde esa fecha (PAP, sin tope)')
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Descargar Excel' }).click()
   const workbook = await download

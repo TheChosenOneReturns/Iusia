@@ -58,6 +58,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/regimenes-diferenciales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Catálogo de actividades de los regímenes diferenciales
+         * @description Cada actividad trae la edad y los años que exige, el método (prorrateo o requisitos propios) y sus
+         *     reglas, cada una con su norma y su fuente oficial. El `codigo` es el valor de `actividad_diferencial`
+         *     en `POST /v1/haber-inicial`. Las actividades de construcción y rural se aplican aunque no lleguen.
+         */
+        get: operations["listarRegimenesDiferenciales"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/haber-inicial": {
         parameters: {
             query?: never;
@@ -74,18 +96,21 @@ export interface paths {
          *     Si no llega ninguno de los dos, responde 422.
          *
          *     Regímenes especiales (`regimen` distinto de `general`, con `regimen_especial`): se calcula primero el
-         *     haber del régimen general (H_gen = PBU + PC + PAP) y se suma un suplemento hasta el porcentaje de la
-         *     ley especial: H = H_gen + S, con S = máx(0, p × base − H_gen). Después se aplican el haber mínimo y
-         *     el máximo, como en el régimen general. La respuesta trae el desglose en `regimen_especial`.
-         *     Hay criterios pendientes (issue #88): la escala de deducción del art. 9 ap. 2 de la Ley 24.463 no se
-         *     aplica todavía, y los requisitos que el informe técnico no precisa no se evalúan; las dos cosas se
-         *     avisan en `advertencias`.
+         *     haber del régimen general (H_gen = PBU + PC + PAP), se lo acota por el mínimo y el máximo del alta y se
+         *     suma un suplemento hasta el porcentaje de la ley especial: S = máx(0, haber del régimen − H_gen
+         *     otorgado). Después, según el régimen, la deducción del art. 9 ap. 2 de la Ley 24.463 (docente, docente
+         *     universitario e investigador) o el límite de la remuneración del cargo (magistrado y servicio exterior).
+         *     El orden, los requisitos y las normas de cada régimen están en el esquema `Regimen`; la respuesta trae
+         *     el desglose en `regimen_especial`. La base puede llegar ya calculada o como `cargos`, y una sentencia
+         *     firme que gobierna el caso, como `titulo_ejecucion` (#88).
          *
          *     Regímenes diferenciales (servicios con `regimen_diferencial`): el haber sigue las reglas generales, con
-         *     los años reales. Cambian los requisitos de edad y servicios: prorrateo entre servicios comunes y
-         *     diferenciales, o los requisitos propios de la construcción. La respuesta trae los límites usados en
-         *     `regimen_diferencial`. Solo con `prestacion: jubilacion_ordinaria` y `regimen: general` (si no, 422).
-         *     Criterios pendientes en el issue #94.
+         *     los años reales. Cambian los requisitos de edad y servicios, según la actividad del catálogo
+         *     (`GET /v1/regimenes-diferenciales`): prorrateo entre servicios comunes y diferenciales, o requisitos
+         *     propios. Si no se cumplen, se evalúan los del régimen general (Ley 24.241 art. 19), con la
+         *     compensación de 2 años de edad excedente por 1 de servicios faltantes. La respuesta trae los límites
+         *     usados en `regimen_diferencial`. Solo con `prestacion: jubilacion_ordinaria` y `regimen: general`
+         *     (si no, 422). Criterios pendientes en el issue #94.
          */
         post: operations["calcularHaberInicial"];
         delete?: never;
@@ -113,6 +138,12 @@ export interface paths {
          *     Si no llega ninguno de los dos, responde 422. Igual que el haber inicial, responde 200 aunque no se
          *     cumplan los requisitos y los informa en `requisitos` con `cumple: false`.
          *     El haber es el mismo para el retiro transitorio y el definitivo (art. 49).
+         *     Como el haber inicial, se acota con el haber mínimo (Ley 24.241 art. 125) y el máximo (Ley 24.463
+         *     art. 9 inc. 3) del período de alta: `haber_sin_topes`, `tope_aplicado` y el último paso de la
+         *     trazabilidad muestran el ajuste.
+         *     Garantías del mes de alta: el suplemento del art. 125 bis de la Ley 24.241, que cubre el retiro con
+         *     aportes regulares (Res. SSS 25-E/2017 art. 2 inc. b), y el bono extraordinario previsional, que suma
+         *     `otras_prestaciones` si llegan. `total_mensual` es el haber más los dos.
          */
         post: operations["calcularRetiroInvalidez"];
         delete?: never;
@@ -173,12 +204,29 @@ export interface paths {
         /**
          * Calcula la pensión por fallecimiento y la parte de cada beneficiario
          * @description Ley 24.241, arts. 53 y 98. El haber base es el haber del jubilado fallecido o, si estaba en
-         *     actividad, el retiro por invalidez que le habría correspondido (`/v1/retiro-invalidez`, con la
-         *     fecha de fallecimiento como fecha de invalidez).
+         *     actividad, la prestación de referencia del art. 97: el 70 % o el 50 % del ingreso base, como en
+         *     `/v1/retiro-invalidez` con la fecha de fallecimiento como fecha de invalidez, pero sin topes. El
+         *     art. 98 ap. 2 aplica los porcentajes sobre esa prestación.
          *     Partes sobre el haber base: cónyuge o conviviente 70 % sin hijos con derecho o 50 % con hijos;
          *     cada hijo con derecho 20 %. Sin cónyuge ni conviviente con derecho, el 50 % se reparte en partes
          *     iguales entre los hijos. Si la suma supera el 100 %, todas las partes se reducen a prorrata.
+         *     Topes: la pensión del grupo (la suma de los porcentajes, hasta el 100 %, sobre el haber base) se
+         *     acota con el haber mínimo (Ley 24.241 art. 125) y el máximo (Ley 24.463 art. 9 inc. 3) del período
+         *     de alta antes del reparto. Si se acota, cada parte es su porcentaje legal sobre la suma de los
+         *     porcentajes legales, por la pensión del grupo con tope. Lo informan el paso «Pensión del grupo con
+         *     topes» de la trazabilidad y una advertencia. La pensión del grupo, con o sin tope, se reparte al
+         *     centavo: los centavos del redondeo van a las partes con mayor resto, así la suma de las partes es
+         *     siempre la pensión del grupo.
          *     Responde 200 aunque ningún beneficiario tenga derecho, y lo informa en cada beneficiario.
+         *     Garantías: la pensión del grupo es un solo beneficio. Tiene el suplemento del art. 125 bis si el
+         *     causante jubilado accedió sin moratoria (`accedio_sin_moratoria`) o, en actividad, era aportante
+         *     regular (Res. SSS 25-E/2017 art. 2 inc. g). Para el bono, los copartícipes son un único titular (art. 6
+         *     del Decreto 1432/2026). Los dos se reparten entre los beneficiarios en proporción a su parte, al
+         *     centavo y sin perder centavos: las partes suman el suplemento y el bono del grupo.
+         *     Concurrencia: con un solo beneficiario con derecho, `otras_prestaciones` suma sus otras prestaciones
+         *     (por ejemplo, su jubilación propia) al H del bono. Con varios, la API no puede representarla: no sabe
+         *     cómo imputa ANSES las otras prestaciones de cada copartícipe al grupo. Entonces `otras_prestaciones`
+         *     responde 422, y la respuesta advierte que el bono se calculó solo con la pensión del grupo.
          */
         post: operations["calcularPension"];
         delete?: never;
@@ -201,6 +249,8 @@ export interface paths {
          * @description Aplica mes a mes la movilidad de cada tramo normativo, desde abril 1995. Sin `tramos_sentencia`, usa la fórmula legal vigente en cada mes.
          *     Con `tramos_sentencia`, reemplaza la fórmula en esos tramos (por ejemplo, Ley 27.426 entre 2021-01 y 2024-06, como en el caso Galleta, o Badaro entre 2002-01 y 2006-12).
          *     Un tramo `badaro` fuera de 2002-01 a 2006-12 es una solicitud inválida (422).
+         *     Antes de abril 1995 no hay tablas cargadas (Ley 18.037, Chocobar, Sánchez): esos meses necesitan un tramo `titulo` con la regla
+         *     de la sentencia, su norma y su fuente. Sin ese tramo, la respuesta es 404.
          */
         post: operations["calcularMovilidad"];
         delete?: never;
@@ -222,6 +272,34 @@ export interface paths {
          * Liquida una sentencia de reajuste
          * @description Diferencias mensuales entre el haber reajustado y el cobrado (sin bonos), corte por prescripción bienal,
          *     intereses a tasa pasiva del BCRA hasta `fecha_liquidacion` y evaluación del tope del haber máximo (umbral del 15 %).
+         *     Conciliación de las garantías: `cobrado[].monto` es el haber ordinario, sin el suplemento ni el bono.
+         *     - El bono no se computa para ningún otro concepto (art. 7 de cada decreto), así que no entra en la
+         *       diferencia del mes ni en la del aguinaldo. Si se cobró, va en `subsidios`.
+         *     - El suplemento del art. 125 bis cobrado va en `cobrado[].suplemento`. El haber reajustado lo absorbe
+         *       (Res. SSS 25-E/2017, anexo, punto 4), así que se descuenta de la diferencia del mes, pero no integra
+         *       la base del aguinaldo: la diferencia de aguinaldo se calcula sobre la diferencia ordinaria. Ejemplo:
+         *       debido $ 120, cobrado $ 90 y suplemento $ 10 dan $ 20 en el mes y $ 15 de aguinaldo.
+         *
+         *     Liquidación judicial (#105):
+         *     - Aumentos ya reconocidos: los aumentos generales que un tramo de la sentencia reemplaza (en Badaro, el
+         *       suplemento del Decreto 1199/2004 y el 11 % del Decreto 764/2006) no se suman a la curva de la sentencia.
+         *       Están en `cobrado`, así que la diferencia los descuenta una sola vez. La traza los lista.
+         *     - Piso legal: desde el primer tramo recalculado (la Ley 27.426 o el IPC mensual por sentencia fuera de su
+         *       vigencia, como en Galleta), cada mes se paga el mayor entre la curva de la sentencia (`haber_judicial`) y
+         *       la movilidad legal aplicada al haber de la sentencia del mes anterior al tramo (`piso_legal`).
+         *     - Subsidios: `cobrado[].subsidios` se informa siempre y se descuenta solo con `fallo_abarca_subsidios`, y
+         *       solo en los meses de `tramos_sentencia`: el fallo concilia los pagos del lapso que manda recalcular
+         *       (en Galleta, enero 2021 a junio 2024). Fuera de los tramos se informa, no se descuenta y la respuesta
+         *       lo advierte. Sin tramos, todos los meses son de la sentencia.
+         *     - Pagos ya reconocidos: `pagos_reconocidos` se descuenta una sola vez, de la diferencia de su mes.
+         *       Este descuento y el de los subsidios no dejan la diferencia del mes por debajo de cero; el excedente
+         *       no pasa a otro mes y se avisa en `advertencias`.
+         *     - Haber máximo: desde abril 1995. De abril 1995 a agosto 2004 no hubo movilidad y rige el mismo
+         *       $ 3.100 (Ley 24.463 art. 9 inc. 3); un mes de `cobrado` anterior es 404.
+         *     - Inconstitucionalidad del tope: `tope_declarado_inconstitucional` es lo que resolvió la sentencia, para
+         *       todos los meses. La API no la condiciona a la quita. Limitación: una sentencia que invalida el tope
+         *       solo si la quita llega al 15 % (como Galleta) no se reproduce sola. `tope.quita_maxima` y las
+         *       advertencias muestran la quita, y la persona decide el valor del campo según el título.
          */
         post: operations["liquidarSentencia"];
         delete?: never;
@@ -710,6 +788,11 @@ export interface components {
          */
         Monto: string;
         /**
+         * @description Importe en pesos como `Monto`, sin signo negativo (cero o más).
+         * @example 317256.04
+         */
+        MontoNoNegativo: string;
+        /**
          * @description Número decimal exacto como texto (coeficientes, índices).
          * @example 1.0193
          */
@@ -798,20 +881,26 @@ export interface components {
         /**
          * @description Bono extraordinario previsional del mes, que fija un decreto por mes (antes de julio 2024 se llamó subsidio
          *     extraordinario, refuerzo de ingreso previsional o ayuda económica previsional). Cada tramo i del decreto da
-         *     f_i = máx(0; mín(B_i; U_i + B_i − H)), y el bono es el mayor de los tramos. H es el haber con el suplemento
-         *     del art. 125 bis.
+         *     f_i = máx(0; mín(B_i; U_i + B_i − H)), y el bono es el mayor de los tramos. H (`haber_considerado`) es la
+         *     suma de los haberes de todas las prestaciones del titular (arts. 3 y 4 del decreto): el haber calculado, el
+         *     suplemento del art. 125 bis y `otras_prestaciones` si la solicitud las informa. En una pensión, los
+         *     copartícipes son un único titular y H es la pensión del grupo con su suplemento (más
+         *     `otras_prestaciones` si hay un solo beneficiario con derecho).
          *     - Un tramo, lo habitual: B es el máximo del decreto (art. 1) y U el haber mínimo del mes. El bono es completo
          *       hasta el mínimo y, por encima, llega hasta mínimo + B. En abril, mayo y agosto 2021 y en mayo 2022, el
          *       decreto fijó U en 1,5 o 2 haberes mínimos.
          *     - Dos tramos, de septiembre 2022 a agosto 2023: el primero hasta el haber mínimo y el segundo, con un monto
          *       menor, hasta dos haberes mínimos, cada uno con su franja de compensación.
          *     No integra el haber, no es remunerativo y no se computa para ningún otro concepto (art. 7): no entra en
-         *     la movilidad, el aguinaldo ni la liquidación de sentencias. El decreto mira la suma de todas las
-         *     prestaciones del titular; la API ve solo la que calcula.
+         *     la movilidad, la base del aguinaldo ni la liquidación de sentencias. Se liquida por titular (art. 2), una
+         *     sola vez aunque cobre varias prestaciones. Sin `otras_prestaciones`, la API supone que el titular cobra
+         *     solo la prestación que calcula; `/v1/movilidad` no las admite.
          */
         BonoPrevisional: {
-            /** @description Lo que corresponde con este haber. */
+            /** @description Lo que corresponde con `haber_considerado`. */
             monto: components["schemas"]["Monto"];
+            /** @description H, la suma de prestaciones que mira el decreto. */
+            haber_considerado?: components["schemas"]["Monto"];
             /** @description B, el monto máximo del decreto (el del primer tramo). */
             maximo: components["schemas"]["Monto"];
             /**
@@ -824,17 +913,48 @@ export interface components {
             fuente_url: string;
         };
         /**
-         * @description Suplemento del art. 125 bis de la Ley 24.241 (incorporado por la Ley 27.426 art. 5). Quien cobra la PBU
-         *     y acredita 30 años o más de servicios con aportes efectivos recibe lo que le falte para llegar al 82 %
-         *     del SMVM del mes: suplemento = máx(0; 0,82 × SMVM − H) si aplica, y 0 si no.
-         *     La garantía no alcanza a quien accedió a la PBU por las Leyes 24.476, 25.994 (art. 6) o 26.970: los
-         *     servicios con `moratoria` no cuentan como aportes efectivos.
+         * @description Suplemento del art. 125 bis de la Ley 24.241 (incorporado por la Ley 27.426 art. 5), reglamentado por la
+         *     Res. SSS 25-E/2017 desde el 01/01/2018 (art. 1). Quien tiene derecho recibe lo que le falte para llegar al
+         *     82 % del SMVM del mes: suplemento = máx(0; 0,82 × SMVM − haber) si aplica, y 0 si no.
+         *     - Derecho (art. 2 de la resolución): los beneficios otorgados con los requisitos de edad y servicios
+         *       cumplidos, aunque su norma exija menos de 30 años. El anexo admite la compensación por exceso de edad
+         *       del art. 19 y la declaración del art. 38 (anexo, puntos 1 y 2); esos servicios se cargan como servicios
+         *       con aportes. Entran los regímenes diferenciales, el retiro por invalidez con aportes regulares y las
+         *       pensiones directas o derivadas de esos beneficios.
+         *     - Exclusión: quien accedió por las Leyes 24.476, 25.994 (art. 6) o 26.970. La API trata igual las
+         *       unidades compradas por la Ley 27.705 (criterio: sus arts. 7 y 17 las asignan al mínimo de servicios de
+         *       la PBU, y pagarlas no las vuelve aportes efectivos), así que ningún servicio con `moratoria` cuenta.
+         *       Los servicios como autónomo o monotributista cuentan si tienen aportes (`con_aportes`), y cada mes
+         *       simultáneo cuenta una vez.
+         *     - Años por hijos (Ley 24.241 art. 22 bis, DNU 475/2021): la Res. SSS 17/2021 los trata como un cómputo
+         *       ficto para acceder a la PBU. La API no los cuenta como aportes efectivos para el suplemento (criterio):
+         *       29 años con aportes más uno por hijos no son 30 años efectivos (`via_acceso: computo_por_hijos`).
+         *     - Se paga por beneficio (anexo, punto 3), así que `otras_prestaciones` no lo cambia. Queda fuera de la
+         *       movilidad y la movilidad puede absorberlo (punto 4). La API no calcula el adicional por zona austral
+         *       (punto 5).
          */
         SuplementoSmvm: {
-            /** @description 360 meses o más con aportes efectivos. */
+            /**
+             * @description El beneficio tiene derecho al suplemento: en `/v1/haber-inicial`, cuando `via_acceso` es `aportes`; en
+             *     el retiro por invalidez, con aportante regular; en la pensión, si lo tenía el beneficio de origen.
+             */
             aplica: boolean;
-            /** @description Meses con aportes, sin los servicios por moratoria; cada día cuenta una vez. */
-            meses_aportes_efectivos: number;
+            /**
+             * @description Solo en `/v1/haber-inicial`. Se recalculan los requisitos de la prestación sin los meses de moratoria
+             *     y sin los años por hijos, con la compensación por exceso de edad del art. 19.
+             *     - aportes: los cumple así, y tiene el suplemento.
+             *     - computo_por_hijos: sin moratoria los cumple, pero solo con los años por hijos.
+             *     - moratoria: los cumple solo con los meses de moratoria.
+             *     - sin_requisitos: no los cumple ni con todo.
+             * @enum {string}
+             */
+            via_acceso?: "aportes" | "computo_por_hijos" | "moratoria" | "sin_requisitos";
+            /**
+             * @description Solo en `/v1/haber-inicial`. Meses con aportes sin los servicios por moratoria; cada día cuenta una
+             *     vez. Es informativo: el derecho lo decide `via_acceso`, porque la resolución también cubre regímenes
+             *     que exigen menos de 30 años.
+             */
+            meses_aportes_efectivos?: number;
             smvm: components["schemas"]["Monto"];
             /** @description 82 % del SMVM, redondeado al centavo. */
             piso: components["schemas"]["Monto"];
@@ -896,7 +1016,8 @@ export interface components {
              * @description Servicio regularizado por moratoria (Ley 24.476, art. 6 de la Ley 25.994, Ley 26.970 o Ley 27.705).
              *     Cuenta para los requisitos y el haber como cualquier servicio con aportes, pero no como aporte
              *     efectivo para el suplemento del art. 125 bis. Con `regimen_moratoria: ley_27705`, solo cuenta para el
-             *     requisito de servicios.
+             *     requisito de servicios. Con `regimen_diferencial` responde 422: los meses regularizados no acreditan
+             *     tareas en un régimen diferencial (Ley 27.705 arts. 7 y 17; criterio, issue #94).
              * @default false
              */
             moratoria?: boolean;
@@ -911,20 +1032,50 @@ export interface components {
         /**
          * @description Régimen diferencial o de edad reducida del servicio. Sin este campo, el servicio es común. El haber
          *     no cambia (PBU + PC + PAP con los años reales); cambian los requisitos de edad y servicios.
-         *     Todos los servicios marcados de una solicitud tienen que ser del mismo régimen (si no, 422).
-         *     - `construccion`: Ley 26.494 art. 1. 55 años sin distinción de sexo y 300 meses con aportes, con al
-         *       menos el 80 % de los últimos 180 meses en la construcción. Requisitos propios, sin prorrateo.
-         *     - `rural`: Ley 26.727 arts. 78 y 79. 57 años sin distinción de sexo y 25 años con aportes; con
-         *       servicios comunes, prorrateo.
-         *     - `tareas_penosas` (Decreto 4257/68 y regímenes sectoriales), `discapacidad` (Ley 20.475) y `ceguera`
-         *       (Ley 20.888): la edad y los años los declara el usuario en `requisitos_diferenciales`, porque
-         *       dependen de la actividad; con servicios comunes, prorrateo.
+         *     Todos los servicios marcados de una solicitud tienen que ser del mismo régimen (si no, 422). Las
+         *     reglas de cada actividad, con su norma y su fuente, están en `GET /v1/regimenes-diferenciales`.
+         *     - `construccion` (Ley 26.494 arts. 1 y 3; Res. SSS 18/2009): 55 años sin distinción de sexo y 300
+         *       meses con aportes, con 144 meses en la construcción dentro de los 180 meses calendario previos al
+         *       cese o a la solicitud (`fecha_solicitud`), la ventana que da más meses; los meses sin servicios
+         *       cuentan como faltantes. Solo en relación de dependencia. Los varones tienen una escala transitoria
+         *       (60, 57 y 56 años para ceses del 01/05/2009 al 30/04/2012), y los ceses anteriores al 01/05/2009
+         *       responden 422. Sin los 144 meses rige la regla subsidiaria: prorrateo con los demás servicios, con
+         *       55 años y 25 de servicios para la construcción (Res. SSS 18/2009 anexo ap. 4, sustituido por la
+         *       Res. SSS 37/2009).
+         *     - `rural` (Ley 26.727 arts. 78 y 79): 57 años sin distinción de sexo y 25 años con aportes, en relación
+         *       de dependencia; con servicios comunes, prorrateo. El exceso de edad sobre la edad exigida, también
+         *       la prorrateada, compensa 2 años de edad por 1 de los años equivalentes que faltan (Ley 26.727 art. 82
+         *       y Ley 24.241 art. 19). Es un criterio del instructivo PREV-11-32 de ANSES, que no se leyó en su texto
+         *       oficial.
+         *     - `tareas_penosas` (Decreto 4257/68): la actividad del catálogo fija la edad y los años según el
+         *       artículo y el inciso; con servicios comunes, prorrateo (art. 7). Los servicios del régimen son en
+         *       relación de dependencia (criterio).
+         *     - `discapacidad` (Ley 20.475 art. 2): 45 años en relación de dependencia o 50 como autónomo, 20 años
+         *       de servicios con aportes y los 120 meses calendario previos al cese o a la solicitud (la ventana que
+         *       da más meses) en servicios del régimen. Requisitos propios sobre todos los servicios, sin prorrateo.
+         *     - `ceguera` (Ley 20.888 art. 1): 45 años de edad o 20 de servicios (la ley dice «y/o»), con servicios
+         *       con aportes, en relación de dependencia o como autónomo. Sobre todos los servicios y sin prorrateo.
+         *
+         *     Modalidad: cada actividad del catálogo dice en `modalidad` de qué tipo (`Servicio.tipo`) tienen que ser
+         *     los servicios marcados. Un servicio marcado de otra modalidad responde 422, y con servicios del régimen
+         *     en las dos modalidades la API no decide qué edad rige (422). También responde 422 un servicio con
+         *     `moratoria` y régimen diferencial: los meses regularizados no acreditan tareas del régimen.
+         *
+         *     Con `tareas_penosas`, `discapacidad` o `ceguera`, la solicitud trae `actividad_diferencial` o, para una
+         *     actividad que no está en el catálogo, `requisitos_diferenciales` (con prorrateo).
          *
          *     Prorrateo (informe técnico; Ley 26.727 art. 79), con N_gen = 30 y E_gen = 65 (varón) o 60 (mujer):
          *     años equivalentes = años comunes + años en el régimen × N_gen / N_dif, que tienen que llegar a N_gen,
          *     y edad exigida = E_gen − (E_gen − E_dif) × mín(1; años en el régimen / N_dif). Los años salen de los
          *     meses con aportes de cada clase de servicio. La fórmula de la edad está pendiente de revisión
          *     (issue #94).
+         *
+         *     Régimen general: salvo rural, esas normas no compensan el exceso de edad con la falta de servicios.
+         *     Si no se cumplen los requisitos del régimen (en rural, ni con la compensación), se evalúan los del
+         *     régimen general con los servicios diferenciales como comunes: 65 años (varón) o 60 (mujer) y 30 de
+         *     servicios, con 2 años de edad
+         *     excedente por cada año de servicios faltante y los años por hijos (Ley 24.241 art. 19; Decreto
+         *     475/2021). Si se cumplen, `requisitos` trae los del régimen general.
          *
          *     Servicios simultáneos: cada día con aportes cuenta una sola vez, aunque haya varios servicios en el
          *     mismo período. Si un período tiene a la vez un servicio común y uno diferencial, cuenta en el régimen
@@ -935,16 +1086,78 @@ export interface components {
          */
         RegimenDiferencial: "tareas_penosas" | "construccion" | "rural" | "discapacidad" | "ceguera";
         /**
-         * @description Edad y años de servicios que exige el régimen diferencial del caso, según la norma de la actividad.
-         *     Obligatorio con `tareas_penosas`, `discapacidad` y `ceguera`. Con `construccion`, `rural` o sin
-         *     servicios diferenciales, responde 422. La edad no puede superar la del régimen general del sexo
-         *     (60 o 65), y los años no pueden superar 30 (si no, 422).
+         * @description Edad y años de servicios que exige el régimen diferencial del caso, según la norma de la actividad,
+         *     para una actividad que no está en el catálogo. Con `tareas_penosas`, `discapacidad` y `ceguera`, la
+         *     solicitud trae este campo o `actividad_diferencial`, no los dos (si no, 422). Con `construccion`,
+         *     `rural` o sin servicios diferenciales, responde 422. La edad no puede superar la del régimen general
+         *     del sexo (60 o 65), y los años no pueden superar 30 (si no, 422). Se aplica con prorrateo.
          */
         RequisitosDiferencialesSolicitud: {
             /** @description Edad exigida por el régimen diferencial (E_dif). */
             edad: number;
             /** @description Años de servicios exigidos por el régimen diferencial (N_dif). */
             anios_servicios: number;
+        };
+        /**
+         * @description Actividad del catálogo (`GET /v1/regimenes-diferenciales`). Fija la edad y los años del régimen
+         *     diferencial; tiene que ser del régimen de los servicios marcados (si no, 422) y no va con
+         *     `requisitos_diferenciales` (422). Sin servicios diferenciales, 422.
+         *     - `ley_26494`: construcción. `ley_26727`: rural. Las dos se aplican aunque no lleguen.
+         *     - `decreto_4257_art1_a` a `decreto_4257_art1_f`: 55 años (varón) o 52 (mujer) y 30 de servicios.
+         *       a) contacto directo con enfermos en leprosarios, salas de infecciosos o establecimientos
+         *       psiquiátricos; b) cámaras frías; c) personal ferroviario de conducción; d) conductores de transporte
+         *       colectivo de pasajeros; e) minería a cielo abierto; f) lugares declarados insalubres.
+         *     - `decreto_4257_art2_a` (laminación, acería y fundición; Decreto 2338/69) y `decreto_4257_art2_b`
+         *       (minas subterráneas): 50 años y 25 de servicios.
+         *     - `ley_20475_dependencia` (45 años, servicios del régimen en relación de dependencia) y
+         *       `ley_20475_autonomo` (50 años, como autónomo): 20 años de servicios.
+         *     - `ley_20888`: 45 años de edad o 20 de servicios, con servicios con aportes, en cualquier modalidad.
+         * @enum {string}
+         */
+        ActividadDiferencial: "ley_26494" | "ley_26727" | "decreto_4257_art1_a" | "decreto_4257_art1_b" | "decreto_4257_art1_c" | "decreto_4257_art1_d" | "decreto_4257_art1_e" | "decreto_4257_art1_f" | "decreto_4257_art2_a" | "decreto_4257_art2_b" | "ley_20475_dependencia" | "ley_20475_autonomo" | "ley_20888";
+        ReglaDiferencial: {
+            regla: string;
+            /** @example Ley 26.494 art. 3 */
+            norma: string;
+            /** Format: uri */
+            fuente_url: string;
+        };
+        ActividadDiferencialDetalle: {
+            codigo: components["schemas"]["ActividadDiferencial"];
+            regimen: components["schemas"]["RegimenDiferencial"];
+            /** @description Descripción de la actividad, para mostrar. */
+            actividad: string;
+            /** @description E_dif del varón. En construcción, la edad desde el 01/05/2012; la escala está en `reglas`. */
+            edad_varon: number;
+            edad_mujer: number;
+            /** @description N_dif. En construcción, 25 (300 meses). */
+            anios_servicios: number;
+            /**
+             * @description Método con servicios comunes. Construcción usa `requisitos_propios` y, sin los 144 meses, la regla
+             *     subsidiaria (`prorrateo_subsidiario` en la respuesta del haber inicial).
+             * @enum {string}
+             */
+            metodo: "prorrateo" | "requisitos_propios";
+            /**
+             * @description Tipo que tienen que tener los servicios marcados en el régimen (`Servicio.tipo`); con otro, la
+             *     solicitud responde 422. `cualquiera`: dependencia o autónomo (ceguera). En tareas penosas,
+             *     `dependencia` es un criterio (issue #94).
+             * @enum {string}
+             */
+            modalidad: "dependencia" | "autonomo" | "cualquiera";
+            /** @description Norma principal de la actividad. */
+            norma: string;
+            /** Format: uri */
+            fuente_url: string;
+            /**
+             * @description Cada regla de la actividad con su norma y su fuente: requisitos, ventana, modalidad, prorrateo, regla
+             *     subsidiaria, moratoria y, al final, la compensación por exceso de edad (en rural, la del prorrateo;
+             *     en las demás, la del régimen general).
+             */
+            reglas: components["schemas"]["ReglaDiferencial"][];
+        };
+        CatalogoRegimenesDiferenciales: {
+            actividades: components["schemas"]["ActividadDiferencialDetalle"][];
         };
         /** @description Una fila por mes. Si hay dos empleos en relación de dependencia en el mismo mes, van en dos filas y la API las suma antes de aplicar el tope. */
         Remuneracion: {
@@ -1060,6 +1273,21 @@ export interface components {
             regimen?: components["schemas"]["Regimen"];
             regimen_especial?: components["schemas"]["RegimenEspecialSolicitud"];
             requisitos_diferenciales?: components["schemas"]["RequisitosDiferencialesSolicitud"];
+            /**
+             * @description Concurrencia de haberes: suma de los haberes de las otras prestaciones que cobra el titular en el mes
+             *     de alta (por ejemplo, una pensión). Cero o más; un importe negativo responde 422. Solo entra en el H
+             *     del bono (`haber_considerado`); no cambia el haber ni el suplemento del art. 125 bis, que se paga por
+             *     beneficio.
+             */
+            otras_prestaciones?: components["schemas"]["MontoNoNegativo"];
+            actividad_diferencial?: components["schemas"]["ActividadDiferencial"];
+            /**
+             * @description Fecha de la solicitud del beneficio. Solo la usan las ventanas de construcción (180 meses) y de la
+             *     Ley 20.475 (120 meses), que terminan en el cese o en la solicitud, la que da más meses en el régimen
+             *     (Res. SSS 18/2009; Ley 20.475 art. 2). Sin el campo, el cese. Tiene que ser posterior a la fecha de
+             *     nacimiento (si no, 422).
+             */
+            fecha_solicitud?: components["schemas"]["Fecha"];
         };
         /**
          * @description Régimen de la jubilación ordinaria. Fuera de `general`, exige `regimen_especial` y
@@ -1067,68 +1295,229 @@ export interface components {
          *     Se calcula un régimen por solicitud: con servicios en dos regímenes especiales, el afiliado queda
          *     en el más beneficioso sin sumar remuneraciones de ambos (Ley 26.508 art. 1 inc. i), así que la
          *     interfaz puede pedir uno por vez y comparar.
-         *     - `docente`: 82 %, Ley 24.016, Decreto 137/05 y Res. SSS 33/2005.
-         *     - `docente_universitario`: 82 %, Ley 26.508.
-         *     - `investigador`: 85 %, Ley 22.929.
-         *     - `magistrado`: 82 %, Poder Judicial y Ministerio Público, Ley 24.018 (texto Ley 27.546).
-         *     - `servicio_exterior`: 82 %, Ley 22.731 (texto Ley 27.546).
+         *     - `docente`: 82 %, Ley 24.016, Decreto 137/05 y Res. SSS 33/2005. Altas desde 2005-05 (Decreto 137/05
+         *       art. 6).
+         *     - `docente_universitario`: 82 %, Ley 26.508 y Res. SSS 33/2009. Altas desde 2009-10 (Res. SSS 33/2009
+         *       art. 8).
+         *     - `investigador`: 85 %, Ley 22.929, Decreto 160/05 y Res. SSS 41/2005. Altas desde 2005-06 (Decreto
+         *       160/05 art. 6).
+         *     - `magistrado`: 82 %, Poder Judicial y Ministerio Público, Ley 24.018 (texto Ley 27.546) y Res. SSS
+         *       10/2020 anexo I.
+         *     - `servicio_exterior`: 82 %, Ley 22.731 (texto Ley 27.546) y Res. SSS 10/2020 anexo II.
+         *     Magistrado y servicio exterior se calculan con la Ley 27.546, vigente desde el 07/04/2020: con un cese
+         *     anterior rige el régimen previo, que no se modela. Un alta o un cese fuera de estas fechas responde 422.
          *
-         *     Requisitos que evalúa la respuesta (edad al cese), según el informe técnico:
-         *     - `docente`: edad 60 (varón) o 57 (mujer), sin compensar con servicios; 30 años docentes, o 25
-         *       con al menos 10 frente a alumnos.
-         *     - `docente_universitario`: edad 65 (varón) o 60 (mujer); 25 años docentes universitarios; 10
-         *       frente a alumnos; último cese en la universidad.
-         *     - `magistrado`: edad 65 solo para varones; 30 años de servicios con aportes (de `servicios`).
-         *     - Sin evaluar hasta resolver el issue #88, con advertencia: investigador y servicio exterior
-         *       (todos), la edad de las magistradas y la antigüedad mínima en el Poder Judicial.
+         *     Orden del cálculo (H_gen = PBU + PC + PAP):
+         *     1. Haber general otorgado: H_gen acotado por el mínimo y el máximo del alta (Ley 24.241 art. 125, Ley
+         *        24.463 art. 9 inc. 3). Es el "haber otorgado en el marco de la Ley 24.241" contra el que se paga el
+         *        suplemento (Decreto 137/05 art. 2, Decreto 160/05 art. 2).
+         *     2. Haber del régimen: porcentaje × base. En magistrado y servicio exterior, nunca más que la
+         *        remuneración del cargo al cese neta del aporte personal (Ley 24.018 art. 10, Ley 22.731 art. 4, Res.
+         *        SSS 10/2020 anexo I pt. 3.c). Ese aporte es el 11 % del art. 11 de la Ley 24.241 más 7 puntos (Ley
+         *        24.018 art. 31, Ley 22.731 art. 7 bis): el límite es el 82 % de la remuneración del cargo.
+         *     3. Suplemento: máx(0, haber del régimen − haber general otorgado). Con `simultaneidad`, el adicional se
+         *        suma entero.
+         *     4. Deducción del art. 9 ap. 2 de la Ley 24.463 sobre el haber total (general otorgado + suplemento), solo
+         *        con suplemento, en docente (Res. SSS 33/2005 art. 8), docente universitario (Res. SSS 33/2009 art. 3)
+         *        e investigador (Res. SSS 41/2005 art. 5):
+         *        - Alta desde 2009-03: 15 % del excedente sobre el haber máximo del alta (Res. SSS 6/2009 art. 9).
+         *        - Alta anterior: la escala de la Ley 25.239 art. 25, en pesos de 1999: 20 % del excedente de
+         *          $ 3.100 hasta $ 5.000; $ 380 + 35 % del excedente de $ 5.000 hasta $ 7.000; $ 1.080 + 50 % del
+         *          excedente de $ 7.000 hasta $ 9.000; $ 2.080 + 70 % del excedente de $ 9.000.
+         *        Magistrado y servicio exterior no tienen deducción ni haber máximo: su límite es el del paso 2.
+         *     5. Haber inicial = haber total − deducción. El haber máximo no vuelve a acotar el haber total. Un título
+         *        de ejecución puede excluir la deducción o el máximo del paso 1 (`titulo_ejecucion`).
+         *     Sin suplemento, el haber es el general otorgado, como en el régimen general.
+         *
+         *     Requisitos que evalúa la respuesta (edad al cese; servicios con aportes, de `servicios`; años en el
+         *     régimen y cese, de `regimen_especial`):
+         *     - `docente` (Ley 24.016 art. 3, Res. SSS 33/2005 art. 4): edad 60 (varón) o 57 (mujer); 30 años
+         *       docentes, o 25 con al menos 10 frente a alumnos.
+         *     - `docente_universitario` (Res. SSS 33/2009 anexo art. 1 inc. a): edad 65 (varón) o 60 (mujer); 25
+         *       años docentes universitarios; 10 frente a alumnos; último cese en la universidad. Con
+         *       `simultaneidad`, el adicional va con la jubilación ordinaria del régimen general (anexo art. 1 inc. b,
+         *       párrafo segundo): primero los requisitos del art. 19 de la Ley 24.241 ("Edad" y "Servicios con
+         *       aportes", con la compensación por exceso de edad y los años por hijos), después los 25 años docentes
+         *       universitarios con 10 frente a alumnos (Ley 26.508 art. 1 inc. a ap. 1), la dedicación de hasta 20 horas
+         *       semanales y el mejor cargo con 60 meses continuos. No se evalúan la edad del régimen ni el último cese
+         *       en la universidad.
+         *     - `investigador` (Ley 22.929 arts. 3 y 4, Res. SSS 41/2005 art. 2): edad 65 (varón) o 60 (mujer); 30
+         *       años de servicios con aportes; 15 años continuos o 20 discontinuos en investigación; los 5 años
+         *       previos al cese en el país; cese en la investigación.
+         *     - `magistrado` (Ley 24.018 art. 9, Res. SSS 10/2020 anexo I pt. 2): edad 60 (mujer) o 65 (varón), con la
+         *       escala de la Ley 27.546 art. 15 para los varones según el año del cese (60 en 2020, 61 en 2021, 62 en
+         *       2022, 63 en 2023 y 64 en 2024); 30 años de servicios con aportes; 10 años continuos o 15 discontinuos
+         *       en cargos del Anexo I; último cese en esos cargos.
+         *     - `servicio_exterior` (Ley 22.731 art. 3): edad 65 sin distinción de sexo; 30 años de servicios con
+         *       aportes; 15 años continuos o 20 discontinuos como funcionario del Servicio Exterior. Con `cargos`,
+         *       además, designación anterior al 07/04/2020 (Ley 27.546 art. 13); sin ellos se supone y se avisa.
+         *     Si falta un dato de `regimen_especial` para un requisito, ese requisito viene con `cumple: false` y el
+         *     dato que falta en el `detalle`. Salvo con `simultaneidad`, los requisitos del art. 19 de la Ley 24.241 no
+         *     se evalúan.
          * @default general
          * @enum {string}
          */
         Regimen: "general" | "docente" | "docente_universitario" | "investigador" | "magistrado" | "servicio_exterior";
         /**
-         * @description Datos propios del régimen especial. La base del haber depende del régimen:
-         *     - `docente`, `docente_universitario`, `investigador`: `remuneracion_cargo` (obligatoria).
-         *     - `magistrado`, `servicio_exterior`: `promedio_remuneraciones` (obligatorio).
-         *     Un campo de base que no corresponde al régimen, o uno obligatorio que falta, responde 422.
-         *     `anios_servicios_regimen` y `anios_frente_a_alumnos` son obligatorios para los dos regímenes
-         *     docentes, y `ultimo_cese_en_regimen` para el universitario.
+         * @description Datos propios del régimen especial. La base del haber llega de una sola forma; otra combinación, o un
+         *     campo que no corresponde al régimen, responde 422:
+         *     - `docente`, `docente_universitario`, `investigador`: `remuneracion_cargo` o `cargos`. Con
+         *       `simultaneidad` (solo docente universitario), ninguno de los dos.
+         *     - `magistrado`, `servicio_exterior`: `promedio_remuneraciones` (con `remuneracion_cargo` opcional, la del
+         *       cargo al cese, para el límite) o `cargos`.
+         *     `anios_servicios_regimen` y `anios_frente_a_alumnos` son obligatorios en los dos regímenes docentes, y
+         *     `ultimo_cese_en_regimen`, en el universitario sin `simultaneidad`.
          */
         RegimenEspecialSolicitud: {
             /**
              * @description Remuneración sujeta a aportes del cargo, o suma de cargos y horas, al cese, sin SAC. Docente
-             *     universitario: cargo o suma de cargos ejercidos al cese durante 60 meses (Ley 26.508 art. 1).
+             *     universitario: cargo o suma de cargos ejercidos al cese durante 60 meses (Res. SSS 33/2009 anexo art. 1
+             *     inc. b). Investigador: cargo al cese desempeñado 24 meses consecutivos (Ley 22.929 art. 5). Magistrado y
+             *     servicio exterior, junto con `promedio_remuneraciones`: la del cargo al cese, que fija el límite del
+             *     haber; sin ella el límite no se aplica y se avisa. En todos los regímenes, mayor que cero (si no, 422).
              */
             remuneracion_cargo?: components["schemas"]["Monto"];
             /**
-             * @description Magistrado y servicio exterior: promedio de las últimas 120 remuneraciones, ya actualizado al
-             *     cese (modo simulación). La carga mes a mes llega cuando se resuelva el índice de actualización
-             *     (issue #88).
+             * @description Magistrado y servicio exterior: promedio de las últimas 120 remuneraciones, ya actualizado al cese
+             *     (modo simulación). Con `cargos`, el promedio se calcula mes a mes.
              */
             promedio_remuneraciones?: components["schemas"]["Monto"];
             /**
+             * @description Cargos del régimen con sus períodos y la remuneración de cada uno al valor vigente al cese. La base sale
+             *     de la regla del régimen, y cada cargo usado queda en la trazabilidad:
+             *     - `docente`: suma de los cargos y horas asignados al cese, es decir, de las filas cuyo `hasta` cae en el
+             *       mes de `fecha_cese` (Res. SSS 33/2005 art. 7).
+             *     - `docente_universitario`: suma de los cargos al cese que suman 60 meses, continuos o discontinuos, entre
+             *       todas sus filas. Un cargo al cese con menos meses no entra en la base, aunque otro sí llegue (Circular GP
+             *       11/11 de ANSES, leída en una copia pública), y la respuesta lo advierte. Si ninguno llega, promedio de
+             *       los últimos 60 meses con cargo, cada mes con la suma de sus cargos (Res. SSS 33/2009 anexo art. 1 inc.
+             *       b). Dividir por los meses con cargo, y no por 60 fijos, es un criterio.
+             *     - `investigador`: un solo cargo al cese. Si lo ejerció 24 meses consecutivos hasta el cese, su
+             *       remuneración; si no, la del cargo anterior más reciente con 24 meses consecutivos (Ley 22.929 art. 5).
+             *       Sin ninguno, 422.
+             *     - `magistrado`, `servicio_exterior`: promedio de los últimos 120 meses con cargo, continuos o
+             *       discontinuos, desde el cese hacia atrás. Cada mes vale la suma de los cargos de ese mes, al salario de
+             *       cada cargo vigente al cese (Ley 27.546 art. 17 inc. b, Res. SSS 10/2020 anexo I pt. 3.b y anexo II
+             *       pt. 1.b). Con menos de 120 meses se promedian los que hay y se avisa. El límite sale de la suma de los
+             *       cargos al cese.
+             *     Los meses son los meses calendario que toca cada fila. Un cargo (mismo `cargo`) con filas que comparten
+             *     meses, una fila que termina antes de empezar o después de `fecha_cese`, o ningún cargo al cese responden
+             *     422.
+             */
+            cargos?: components["schemas"]["CargoRegimenEspecial"][];
+            /**
              * @description Años de servicios en el régimen: docentes (docente), docentes universitarios
-             *     (docente_universitario), en investigación (investigador), en el Poder Judicial o el Ministerio
-             *     Público (magistrado), en el Servicio Exterior (servicio_exterior).
+             *     (docente_universitario), en investigación (investigador), en cargos del Anexo I de la Ley 24.018
+             *     (magistrado), en el Servicio Exterior (servicio_exterior).
              */
             anios_servicios_regimen?: number;
+            /**
+             * @description Investigador, magistrado y servicio exterior: el tramo continuo más largo de `anios_servicios_regimen`,
+             *     en años. Con ese campo decide el requisito de años en el régimen: 15 continuos o 20 discontinuos (10 o 15
+             *     en magistrado). No puede superarlo (422). En los regímenes docentes, 422.
+             */
+            anios_continuos_regimen?: number;
             /**
              * @description Docentes. Años de esos servicios frente a alumnos. Son parte de `anios_servicios_regimen`:
              *     si lo superan, responde 422.
              */
             anios_frente_a_alumnos?: number;
-            /** @description Docente universitario. true si el último cese fue en la universidad. */
+            /**
+             * @description true si el último cese fue en el régimen: en la universidad (docente universitario, obligatorio sin
+             *     `simultaneidad`, que no lo evalúa), en la
+             *     investigación (investigador, Res. SSS 41/2005 art. 2) o en los cargos del Anexo I (magistrado, Res. SSS
+             *     10/2020 anexo I pt. 2). En docente y servicio exterior, 422.
+             */
             ultimo_cese_en_regimen?: boolean;
+            /**
+             * @description Investigador. true si las actividades de los 5 años previos al cese se prestaron en el país (Ley 22.929
+             *     art. 3). En los demás regímenes, 422.
+             */
+            ultimos_cinco_anios_en_el_pais?: boolean;
+            simultaneidad?: components["schemas"]["SimultaneidadUniversitaria"];
+            titulo_ejecucion?: components["schemas"]["TituloEjecucionEspecial"];
+        };
+        CargoRegimenEspecial: {
+            /**
+             * @description Denominación del cargo o de las horas. Varias filas con el mismo `cargo` son el mismo cargo en distintos
+             *     períodos.
+             */
+            cargo: string;
+            desde: components["schemas"]["Fecha"];
+            hasta: components["schemas"]["Fecha"];
+            /**
+             * @description Remuneración total del cargo sujeta a aportes, sin SAC, al valor vigente al cese: la "remuneración actual"
+             *     de la Res. SSS 33/2009, la "actualizada" de la Ley 22.929 art. 5 y el "valor del salario vigente al
+             *     momento del cese" de la Ley 27.546 art. 17 inc. b. Mayor que cero (si no, 422).
+             */
+            remuneracion: components["schemas"]["Monto"];
+        };
+        /**
+         * @description Docente universitario con dedicación de hasta 20 horas semanales y servicios simultáneos (Res. SSS 33/2009
+         *     anexo art. 1 inc. b, párrafo segundo). En lugar del suplemento hasta el 82 % del cargo, el haber general
+         *     otorgado suma un adicional por cada año de servicios simultáneos: mín(años × 2,7333 %; 82 %) × remuneración
+         *     del mejor cargo. Criterio: la Res. SSS 33/2009 dice "2,7333 del 82 %" y se lee como 2,7333 puntos de ese
+         *     82 % por año (82 / 30), así que el tope llega a los 30 años (81,9990 %). La Ley 26.508 art. 1 inc. b y la
+         *     Circular GP 11/11 escriben "2,7333 % del 82 %": con esa lectura literal, cada año suma 2,7333 % × 82 % =
+         *     2,241306 % del cargo. Mientras el criterio no se valide (issue #88), `advertencias` trae el porcentaje y
+         *     el adicional de la lectura literal; con $ 1.000.000 y 10 años, $ 273.330,00 contra $ 224.130,60. Los años
+         *     son los completos de los `periodos` unidos, que son la evidencia del cómputo. La prestación compensatoria
+         *     y la adicional por permanencia no incluyen la remuneración del cargo simultáneo: `remuneraciones` o
+         *     `promedio_actualizado` llegan sin ella. Requisitos: los del régimen general y los propios (ver `Regimen`).
+         *     Si los servicios simultáneos son de otro régimen especial no hay adicional (Ley 26.508 art. 1 inc. b): la
+         *     API no lo verifica y lo advierte.
+         */
+        SimultaneidadUniversitaria: {
+            /**
+             * @description El mejor cargo de la carrera universitaria desempeñado 60 meses continuos, con su remuneración actual. Con
+             *     menos de 60 meses entre `desde` y `hasta`, el requisito no se cumple.
+             */
+            mejor_cargo: components["schemas"]["CargoRegimenEspecial"];
+            /** @description Dedicación del cargo simultáneo. Con más de 20, el requisito no se cumple. */
+            horas_semanales: number;
+            /** @description Servicios docentes universitarios simultáneos. Un período después de `fecha_cese` responde 422. */
+            periodos: {
+                desde: components["schemas"]["Fecha"];
+                hasta: components["schemas"]["Fecha"];
+            }[];
+        };
+        /**
+         * @description Sentencia firme que gobierna el haber del régimen especial (título de ejecución). Sin la fecha en que quedó
+         *     firme no es título, así que los seis campos son obligatorios. `fecha_firmeza` anterior a `fecha_sentencia`
+         *     responde 422. Se aplica solo el `alcance`; el resto del cálculo sigue la ley. La trazabilidad empieza con el
+         *     paso "Título de ejecución", con estos datos, y `advertencias` lo avisa.
+         */
+        TituloEjecucionEspecial: {
+            tribunal: string;
+            /** @description Carátula y número de expediente. */
+            autos: string;
+            fecha_sentencia: components["schemas"]["Fecha"];
+            fecha_firmeza: components["schemas"]["Fecha"];
+            /**
+             * @description sin_deduccion = la sentencia declara inaplicable la deducción del art. 9 ap. 2 de la Ley 24.463. Solo en
+             *     docente, docente universitario e investigador (en los demás, 422).
+             *     sin_tope_maximo = la sentencia declara inaplicable el haber máximo: el haber general otorgado no se acota
+             *     por arriba (paso 1 de `Regimen`).
+             */
+            alcance: ("sin_deduccion" | "sin_tope_maximo")[];
+            /** @description Dónde lo dispone la sentencia (considerando o punto resolutivo). */
+            fuente: string;
         };
         HaberInicialResultado: {
             periodo_alta: components["schemas"]["Periodo"];
             /** @description Haber final, ya acotado por los topes. */
             haber_inicial: components["schemas"]["Monto"];
             /**
-             * @description Haber antes de aplicar mínimo y máximo: PBU + PC + PAP en el régimen general; PBU + PC + PAP +
-             *     suplemento en un régimen especial.
+             * @description Haber antes de aplicar mínimo y máximo: PBU + PC + PAP en el régimen general. En un régimen especial con
+             *     suplemento, el haber total antes de la deducción: haber general otorgado + suplemento; sin suplemento,
+             *     PBU + PC + PAP.
              */
             haber_sin_topes: components["schemas"]["Monto"];
-            /** @enum {string} */
+            /**
+             * @description En un régimen especial con suplemento, `ninguno`: los topes acotan el haber general otorgado, no el
+             *     haber final (la deducción y el límite del cargo vienen en `regimen_especial`).
+             * @enum {string}
+             */
             tope_aplicado: "ninguno" | "minimo" | "maximo";
             regimen_especial?: components["schemas"]["RegimenEspecialResultado"];
             regimen_diferencial?: components["schemas"]["RegimenDiferencialResultado"];
@@ -1138,47 +1527,99 @@ export interface components {
                 pap: components["schemas"]["Monto"];
             };
             anios_computados: {
-                /** @description Años con aportes anteriores al 15/07/1994. */
+                /** @description Años con aportes anteriores al 01/07/1994 (Decreto 679/95 art. 30 y Res. SSS 3/2021 anexo III; julio de 1994 entero va a la PAP) que usa la PC. Llega hasta 35; si hay más, se descartan primero los de menor promedio (Ley 24.241 art. 24 · Decreto 679/95 art. 24 ap. 5 d). */
                 pc: number;
-                /** @description Años con aportes desde el 15/07/1994. */
+                /** @description Años con aportes desde el 01/07/1994, todos. La PAP no tiene tope de años (Decreto 679/95, considerandos y reglamentación del art. 30). */
                 pap: number;
+                /** @description pc + pap. Puede pasar de 35, porque solo la PC tiene tope. No es el cómputo del art. 19, que está en `requisitos`. */
                 total: number;
             };
             promedio_actualizado: components["schemas"]["Monto"];
             haber_minimo: components["schemas"]["Monto"];
             haber_maximo: components["schemas"]["Monto"];
-            /** @description Falta si el SMVM del mes de alta no está cargado. */
+            /** @description Falta si el SMVM del mes de alta no está cargado o si el alta es anterior a enero 2018 (Res. SSS 25-E/2017 art. 1). */
             suplemento_smvm?: components["schemas"]["SuplementoSmvm"];
             /** @description Falta si el mes de alta no tiene decreto de bono cargado. */
             bono_previsional?: components["schemas"]["BonoPrevisional"];
             /** @description Lo que se cobra en el mes de alta. Es el haber inicial más el suplemento del art. 125 bis y el bono, que no integra el haber. */
             total_mensual?: components["schemas"]["Monto"];
             /**
-             * @description Régimen general: los del art. 19 de la Ley 24.241. Régimen especial: solo los propios del
-             *     régimen que precisa el informe técnico (los demás se avisan en `advertencias`); los generales
-             *     no se evalúan. Con servicios diferenciales: "Edad" y "Servicios con aportes" con el prorrateo,
-             *     o, en construcción, "Edad", "Servicios con aportes" (300 meses) y "Servicios en la
-             *     construcción" (80 % de los últimos 180 meses). Sin la compensación por exceso de edad ni el
-             *     cómputo por hijos (issue #94).
+             * @description Régimen general: los del art. 19 de la Ley 24.241. Régimen especial: los propios del régimen
+             *     (esquema `Regimen`); los generales no se evalúan. Con servicios diferenciales: los del régimen
+             *     diferencial o, si no se cumplen y sí los del art. 19, los del régimen general
+             *     (`regimen_diferencial.requisitos_aplicados`).
              */
             requisitos: components["schemas"]["Requisito"][];
             trazabilidad: components["schemas"]["Paso"][];
             advertencias: string[];
             version_datos: components["schemas"]["Periodo"];
         };
-        /** @description Solo viene con un régimen especial. El haber final sigue siendo `haber_inicial`. */
+        /**
+         * @description Solo viene con un régimen especial. El haber final sigue siendo `haber_inicial`. El orden del cálculo está en
+         *     el esquema `Regimen`.
+         */
         RegimenEspecialResultado: {
             regimen: components["schemas"]["Regimen"];
             /** @description "82" o "85" (investigador). */
             porcentaje: components["schemas"]["Porcentaje"];
-            /** @description Remuneración del cargo o promedio de remuneraciones, según el régimen. */
+            /**
+             * @description Remuneración del cargo o promedio de remuneraciones, según el régimen; con `simultaneidad`, la
+             *     remuneración del mejor cargo.
+             */
             base: components["schemas"]["Monto"];
-            /** @description porcentaje × base, redondeado al centavo. */
+            /**
+             * @description porcentaje × base, redondeado al centavo; en magistrado y servicio exterior, nunca más que `limite`. Con
+             *     `simultaneidad`, el adicional.
+             */
             haber_regimen: components["schemas"]["Monto"];
             /** @description H_gen = PBU + PC + PAP, igual a la suma de `componentes`. */
             haber_general: components["schemas"]["Monto"];
-            /** @description máx(0, haber_regimen − haber_general). "0.00" si el haber general ya alcanza el del régimen. */
+            /**
+             * @description Solo viene si difiere de `haber_general`: H_gen acotado por el mínimo y el máximo del alta (paso 1 de
+             *     `Regimen`). Si falta, es igual a `haber_general`.
+             */
+            haber_general_otorgado?: components["schemas"]["Monto"];
+            /**
+             * @description máx(0, haber_regimen − haber general otorgado). "0.00" si el haber general otorgado ya alcanza el del
+             *     régimen. Con `simultaneidad`, el adicional entero.
+             */
             suplemento: components["schemas"]["Monto"];
+            /**
+             * @description Solo viene con `simultaneidad`. Si falta, el suplemento es el del paso 3 de `Regimen`.
+             * @default suplemento
+             * @enum {string}
+             */
+            metodo?: "suplemento" | "simultaneidad";
+            /**
+             * @description Magistrado y servicio exterior, si se conoce la remuneración del cargo al cese: esa remuneración menos el
+             *     18 % de aporte personal (paso 2 de `Regimen`). Falta si no se conoce; `advertencias` lo avisa.
+             */
+            limite?: components["schemas"]["Monto"];
+            /**
+             * @description Docente, docente universitario e investigador: deducción del art. 9 ap. 2 de la Ley 24.463 sobre
+             *     `haber_sin_topes` (paso 4 de `Regimen`). "0.00" sin suplemento, si el haber total no supera el umbral o si
+             *     un título de ejecución la excluye. Falta en magistrado y servicio exterior.
+             */
+            deduccion?: components["schemas"]["Monto"];
+            /**
+             * @description Viene con `deduccion`: la escala del período del alta. res_sss_6_2009 = altas desde 2009-03; ley_25239 =
+             *     las anteriores.
+             * @enum {string}
+             */
+            escala_deduccion?: "res_sss_6_2009" | "ley_25239";
+            simultaneidad?: components["schemas"]["SimultaneidadResultado"];
+            /** @description Solo con `titulo_ejecucion` en la solicitud: el alcance aplicado. */
+            titulo_ejecucion?: ("sin_deduccion" | "sin_tope_maximo")[];
+        };
+        /** @description Solo con `simultaneidad` en la solicitud (Res. SSS 33/2009 anexo art. 1 inc. b). */
+        SimultaneidadResultado: {
+            /** @description Años completos de servicios simultáneos, sobre los períodos unidos. */
+            anios: number;
+            /** @description mín(anios × 2,7333; 82). */
+            porcentaje: components["schemas"]["Porcentaje"];
+            remuneracion_mejor_cargo: components["schemas"]["Monto"];
+            /** @description porcentaje × remuneracion_mejor_cargo, redondeado al centavo. */
+            adicional: components["schemas"]["Monto"];
         };
         /**
          * @description Solo viene con servicios en régimen diferencial. Resume los límites de edad y servicios que se usaron
@@ -1187,17 +1628,35 @@ export interface components {
         RegimenDiferencialResultado: {
             regimen: components["schemas"]["RegimenDiferencial"];
             /**
-             * @description `requisitos_propios` solo en construcción (Ley 26.494); los demás, `prorrateo`.
+             * @description La actividad del catálogo que llegó en `actividad_diferencial`. Falta si no llegó, aunque
+             *     construcción y rural usen siempre la suya.
+             */
+            actividad?: components["schemas"]["ActividadDiferencial"];
+            /**
+             * @description `requisitos_propios`: construcción con los 144 meses, discapacidad y ceguera del catálogo.
+             *     `prorrateo_subsidiario`: construcción sin los 144 meses (Res. SSS 18/2009 anexo ap. 4). Los demás,
+             *     `prorrateo`.
              * @enum {string}
              */
-            metodo: "prorrateo" | "requisitos_propios";
+            metodo: "prorrateo" | "requisitos_propios" | "prorrateo_subsidiario";
+            /**
+             * @description De qué régimen son los `requisitos` de la respuesta. Solo viene con `regimen_general`: no se
+             *     cumplían los del régimen diferencial y sí los del art. 19 de la Ley 24.241, con los servicios
+             *     diferenciales como comunes. Si falta, son los del régimen diferencial, se cumplan o no.
+             * @default regimen_diferencial
+             * @enum {string}
+             */
+            requisitos_aplicados?: "regimen_diferencial" | "regimen_general";
             /** @description E_gen, la edad del régimen general según el sexo (65 o 60). */
             edad_general: number;
             /** @description N_gen, los años del régimen general (30). */
             anios_generales: number;
-            /** @description E_dif. 55 en construcción, 57 en rural; en los demás, la declarada. */
+            /**
+             * @description E_dif: la de la actividad del catálogo o la declarada. En construcción, la de la escala de la
+             *     Ley 26.494 art. 3 para el cese.
+             */
             edad_regimen: number;
-            /** @description N_dif. 25 en construcción (300 meses) y en rural; en los demás, los declarados. */
+            /** @description N_dif. 25 en construcción (300 meses) y en rural; en los demás, los de la actividad o los declarados. */
             anios_regimen: number;
             /**
              * @description Meses con aportes solo en servicios comunes. Los períodos simultáneos cuentan una vez y, si uno
@@ -1207,13 +1666,37 @@ export interface components {
             /** @description Meses con aportes en servicios del régimen diferencial, sin contar dos veces los simultáneos. */
             meses_en_regimen: number;
             /**
-             * @description Solo con `prorrateo`: (meses comunes + meses en el régimen × N_gen / N_dif) / 12, con dos
-             *     decimales. Tiene que llegar a `anios_generales`.
+             * @description Solo en construcción (180) y en discapacidad del catálogo (120): meses calendario que se revisan,
+             *     contados hasta `fin_ventana`.
+             */
+            meses_ventana?: number;
+            /**
+             * @description Con `meses_ventana`: meses con servicios en el régimen dentro de esos meses calendario. Los meses
+             *     sin servicios cuentan como faltantes. Construcción exige 144; discapacidad, los 120.
+             */
+            meses_en_ventana?: number;
+            /**
+             * @description Con `meses_ventana`: último día de la ventana. Es el cese o, si llegó `fecha_solicitud` y su ventana
+             *     tiene más meses en el régimen, la solicitud. Con empate, el cese.
+             */
+            fin_ventana?: components["schemas"]["Fecha"];
+            /**
+             * @description Solo con `prorrateo` o `prorrateo_subsidiario`: (meses comunes + meses en el régimen × N_gen /
+             *     N_dif) / 12, con dos decimales. Tiene que llegar a `anios_generales`; en rural, sumando
+             *     `anios_compensados`.
              */
             anios_equivalentes?: components["schemas"]["Decimal"];
             /**
-             * @description Edad en años, con dos decimales. Con `prorrateo`: E_gen − (E_gen − E_dif) × mín(1; años en el
-             *     régimen / N_dif). Con `requisitos_propios`: E_dif.
+             * @description Solo en rural, cuando los años equivalentes no llegan a `anios_generales` y la edad cumple la edad
+             *     exigida: años de servicios que compensa el exceso de edad sobre `edad_exigida`, 1 por cada 2 años
+             *     enteros de exceso, hasta los que faltan (Ley 26.727 art. 82 y Ley 24.241 art. 19; criterio, #94).
+             *     El paso «Compensación por exceso de edad» muestra la cuenta.
+             */
+            anios_compensados?: number;
+            /**
+             * @description Edad en años, con dos decimales. Con `prorrateo` o `prorrateo_subsidiario`: E_gen − (E_gen − E_dif)
+             *     × mín(1; años en el régimen / N_dif). Con `requisitos_propios`: E_dif; en ceguera alcanza también
+             *     con los 20 años de servicios (requisito «Edad o servicios»).
              */
             edad_exigida: components["schemas"]["Decimal"];
         };
@@ -1252,6 +1735,11 @@ export interface components {
             remuneraciones?: components["schemas"]["Remuneracion"][];
             /** @description Modo simulación. IB ya actualizado a la invalidez; si llega, no se usan `remuneraciones`. */
             ingreso_base?: components["schemas"]["Monto"];
+            /**
+             * @description Concurrencia de haberes, igual que en `/v1/haber-inicial`: cero o más (negativo, 422). Solo entra en
+             *     el H del bono.
+             */
+            otras_prestaciones?: components["schemas"]["MontoNoNegativo"];
         };
         RetiroInvalidezResultado: {
             periodo_alta: components["schemas"]["Periodo"];
@@ -1274,6 +1762,15 @@ export interface components {
             haber_minimo: components["schemas"]["Monto"];
             /** @description Haber máximo del período de alta. */
             haber_maximo: components["schemas"]["Monto"];
+            /**
+             * @description Aplica con aportante regular (Res. SSS 25-E/2017 art. 2 inc. b). Falta si el SMVM del mes de alta no
+             *     está cargado o si el alta es anterior a enero 2018.
+             */
+            suplemento_smvm?: components["schemas"]["SuplementoSmvm"];
+            /** @description Falta si el mes de alta no tiene decreto de bono cargado. */
+            bono_previsional?: components["schemas"]["BonoPrevisional"];
+            /** @description Lo que se cobra en el mes de alta. Es el haber del retiro más el suplemento del art. 125 bis y el bono, que no integra el haber. */
+            total_mensual?: components["schemas"]["Monto"];
             requisitos: components["schemas"]["Requisito"][];
             trazabilidad: components["schemas"]["Paso"][];
             advertencias: string[];
@@ -1293,9 +1790,16 @@ export interface components {
              *     beneficiarios en el mismo orden, con su `indice`.
              */
             beneficiarios: components["schemas"]["BeneficiarioPensionSolicitud"][];
+            /**
+             * @description Concurrencia de haberes del único beneficiario con derecho: la suma de sus otras prestaciones en el mes
+             *     de alta (por ejemplo, su jubilación propia). Solo entra en el H del bono, como en `/v1/haber-inicial`.
+             *     Cero o más (negativo, 422). Si tienen derecho dos beneficiarios o más, 422: la API no sabe cómo se
+             *     imputan al grupo las otras prestaciones de cada copartícipe.
+             */
+            otras_prestaciones?: components["schemas"]["MontoNoNegativo"];
         };
         /**
-         * @description Con `situacion: jubilado` va solo `haber`. Con `en_actividad` van `condicion_aportante` y
+         * @description Con `situacion: jubilado` van `haber` y, si corresponde, `accedio_sin_moratoria`. Con `en_actividad` van `condicion_aportante` y
          *     `remuneraciones` o `ingreso_base` (modo simulación), con el mismo significado que en
          *     `RetiroInvalidezSolicitud`. Un campo que no corresponde a la situación, o uno obligatorio que
          *     falta, responde 422.
@@ -1303,8 +1807,15 @@ export interface components {
         CausantePension: {
             /** @enum {string} */
             situacion: "jubilado" | "en_actividad";
-            /** @description Jubilado: haber que cobraba al fallecer. */
+            /** @description Jubilado: haber que cobraba al fallecer, sin el suplemento del art. 125 bis ni el bono. */
             haber?: components["schemas"]["Monto"];
+            /**
+             * @description Jubilado: accedió a la jubilación sin moratoria (Leyes 24.476, 25.994 art. 6, 26.970 o 27.705), así que
+             *     tenía derecho al suplemento del art. 125 bis. La pensión derivada lo conserva (Res. SSS 25-E/2017 art. 2
+             *     inc. g). En actividad no corresponde: decide `condicion_aportante`.
+             * @default false
+             */
+            accedio_sin_moratoria?: boolean;
             /**
              * @description En actividad: condición del aportante, declarada por el usuario (Ley 24.241 art. 95).
              * @enum {string}
@@ -1347,8 +1858,9 @@ export interface components {
             /** @enum {string} */
             situacion_causante: "jubilado" | "en_actividad";
             /**
-             * @description Haber del causante (jubilado) o retiro por invalidez que le habría correspondido (en
-             *     actividad), redondeado al centavo. Las partes se calculan sobre este valor.
+             * @description Haber del causante (jubilado) o prestación de referencia del art. 97 (en actividad, sin
+             *     topes), redondeado al centavo. La pensión del grupo es la suma de los porcentajes, hasta el
+             *     100 %, sobre este valor, acotada con el haber mínimo y el máximo.
              */
             haber_base: components["schemas"]["Monto"];
             /** @description Solo en actividad. IB redondeado al centavo. */
@@ -1360,8 +1872,24 @@ export interface components {
             porcentaje_legal_total: components["schemas"]["Porcentaje"];
             /** @description true si `porcentaje_legal_total` superó 100 y las partes se redujeron a prorrata. */
             prorrata_aplicada: boolean;
-            /** @description Suma de las partes. Con prorrata puede diferir del haber base en centavos, por el redondeo. */
+            /** @description Suma de las partes: es la pensión del grupo, con prorrata o con tope, sin diferencias de centavos. */
             total_pensiones: components["schemas"]["Monto"];
+            /**
+             * @description Suplemento del art. 125 bis de la pensión del grupo, que es un solo beneficio: su haber es
+             *     `total_pensiones`. Aplica si el causante jubilado accedió sin moratoria o, en actividad, era aportante
+             *     regular (Res. SSS 25-E/2017 art. 2 inc. g). Falta si ningún beneficiario tiene derecho, si el SMVM no
+             *     está cargado o si el alta es anterior a enero 2018.
+             */
+            suplemento_smvm?: components["schemas"]["SuplementoSmvm"];
+            /**
+             * @description Bono de la pensión: los copartícipes son un único titular, así que H es `total_pensiones` más el
+             *     suplemento, y más `otras_prestaciones` si hay un solo beneficiario con derecho. Con varios, no suma otras
+             *     prestaciones de los copartícipes, y la respuesta lo advierte. Falta si ningún beneficiario tiene
+             *     derecho o si el mes de alta no tiene decreto de bono cargado.
+             */
+            bono_previsional?: components["schemas"]["BonoPrevisional"];
+            /** @description Lo que cobra el grupo en el mes de alta. Es `total_pensiones` más el suplemento y el bono. */
+            total_mensual?: components["schemas"]["Monto"];
             /** @description Haber mínimo del período de alta. */
             haber_minimo: components["schemas"]["Monto"];
             /** @description Haber máximo del período de alta. */
@@ -1387,22 +1915,65 @@ export interface components {
             porcentaje_legal: components["schemas"]["Porcentaje"];
             /** @description Después de la prorrata, hasta 4 decimales. Igual al legal si no hubo prorrata. */
             porcentaje_aplicado: components["schemas"]["Porcentaje"];
-            /** @description Parte exacta (sin redondear el porcentaje) × haber base, redondeada al centavo. "0.00" sin derecho. */
+            /** @description Parte de la pensión del grupo en proporción a `porcentaje_legal` (sin redondear el porcentaje), al centavo. Los centavos del redondeo van a las partes con mayor resto, así las partes suman la pensión del grupo. "0.00" sin derecho. */
             haber: components["schemas"]["Monto"];
             /** @description Cómo se llegó al haber, en texto (por ejemplo, "50 % × 100 / 110 × $ 1.500.000,00"). */
             formula: string;
+            /**
+             * @description Parte del suplemento del grupo en proporción a `haber`, al centavo. Los centavos del redondeo van a las
+             *     partes con mayor resto, así las partes suman el suplemento del grupo. Falta si la respuesta no trae
+             *     `suplemento_smvm`.
+             */
+            suplemento_smvm?: components["schemas"]["Monto"];
+            /**
+             * @description Parte del bono del grupo en proporción a `haber`, al centavo y sin perder centavos, como el suplemento.
+             *     El decreto trata al grupo como un titular y no fija el reparto; la proporción es un criterio. Falta si
+             *     la respuesta no trae `bono_previsional`.
+             */
+            bono_previsional?: components["schemas"]["Monto"];
         };
         /**
          * @description legal = la fórmula vigente en cada mes según la ley.
          *     ley_24463 = abril 1995 a diciembre 2008 (Ley 24.463 art. 7 inc. 2): los aumentos generales por ley o decreto. Suplemento del 10 % que no lleva el haber por encima de $ 1.000 (Decreto 1199/2004), 11 % (Decreto 764/2006), 13 % (Ley 26.198), 12,5 % (Decreto 1346/2007) y 7,5 % + 7,5 % (Decreto 279/2008).
-         *     badaro = criterio de la CSJN en "Badaro" (2007), solo entre 2002-01 y 2006-12: variación anual del índice de salarios, nivel general (INDEC), aplicada en enero del año siguiente (pauta de ANSES). Reemplaza los aumentos oficiales del tramo. La variación de 2006 se aplica en enero 2007, junto con el 13 % de la Ley 26.198; ese mes figura con la fórmula legal.
+         *     badaro = criterio de la CSJN en "Badaro" (2007), solo entre 2002-01 y 2006-12: variación anual del índice de salarios, nivel general (INDEC), aplicada en enero del año siguiente (pauta de ANSES). Reemplaza los aumentos oficiales del tramo. La variación de 2006 se aplica en enero 2007, junto con el 13 % de la Ley 26.198; ese mes figura con la fórmula legal. El índice lo elige `TramoMovilidad.indice_badaro`.
+         *     titulo = la regla que fija la sentencia (el título) para el tramo: sus `ajustes`, con su `norma` y su `fuente`. Vale en cualquier período y es la vía para los meses anteriores a abril 1995, que no tienen tablas cargadas.
          * @enum {string}
          */
-        FormulaMovilidad: "legal" | "ley_24463" | "badaro" | "ley_26417" | "ley_27426" | "decretos_2020" | "ley_27609" | "dnu_274_2024";
+        FormulaMovilidad: "legal" | "ley_24463" | "badaro" | "ley_26417" | "ley_27426" | "decretos_2020" | "ley_27609" | "dnu_274_2024" | "titulo";
+        /**
+         * @description Los campos `indice_badaro` (solo con `badaro`) y `ajustes`, `norma` y `fuente` (solo con `titulo`) con
+         *     otra fórmula son una solicitud inválida (422). Un tramo `titulo` sin `norma` o sin `fuente`, con un ajuste
+         *     fuera del tramo, repetido o negativo, también.
+         */
         TramoMovilidad: {
             desde: components["schemas"]["Periodo"];
             hasta: components["schemas"]["Periodo"];
             formula: components["schemas"]["FormulaMovilidad"];
+            /**
+             * @description Perfil del índice de salarios para un tramo `badaro`. Las dos opciones aplican cada variación en el mismo
+             *     mes (enero del año siguiente).
+             *     pauta_anses = el índice a un decimal desde la base 100 (IV trimestre 2001), como el anexo I de la pauta de
+             *     ANSES Prev-24-25/10: 88,30 % en el período.
+             *     indec = el índice exacto del INDEC a dos decimales, desde diciembre 2001 (99,87) hasta diciembre 2006
+             *     (188,32): el 88,57 % del considerando 17 del fallo.
+             * @default pauta_anses
+             * @enum {string}
+             */
+            indice_badaro?: "pauta_anses" | "indec";
+            /**
+             * @description Solo con `titulo`: los porcentajes que fija la sentencia, cada uno en su mes. Los meses del tramo sin
+             *     ajuste quedan igual. Puede faltar si la regla no da ningún ajuste en el tramo.
+             */
+            ajustes?: components["schemas"]["AjusteTitulo"][];
+            /** @description Solo con `titulo` (obligatoria): la regla del título, como se muestra en cada mes. */
+            norma?: string;
+            /** @description Solo con `titulo` (obligatoria): de dónde sale la regla (sentencia, fecha, considerando). */
+            fuente?: string;
+        };
+        AjusteTitulo: {
+            periodo: components["schemas"]["Periodo"];
+            /** @description Ajuste del mes en puntos porcentuales, no negativo. */
+            porcentaje: components["schemas"]["Porcentaje"];
         };
         MovilidadSolicitud: {
             /** @description Haber vigente en `periodo_base`. */
@@ -1412,8 +1983,11 @@ export interface components {
             /** @description Tramos donde una sentencia reemplaza la fórmula legal. */
             tramos_sentencia?: components["schemas"]["TramoMovilidad"][];
             /**
-             * @description El beneficiario acredita 30 años o más de servicios con aportes efectivos, sin moratoria (Ley 24.241
-             *     art. 125 bis). Con `true`, cada mes con SMVM cargado informa `suplemento_smvm`.
+             * @description El beneficio tiene derecho al suplemento del art. 125 bis de la Ley 24.241: se otorgó con los requisitos
+             *     cumplidos sin moratoria (Res. SSS 25-E/2017 art. 2; ver `SuplementoSmvm`). El nombre viene de los 30 años
+             *     con aportes efectivos, pero vale también para un régimen que exige menos años, el retiro por invalidez
+             *     con aportes regulares o la pensión de esos beneficios. Con `true`, cada mes desde enero 2018 con SMVM
+             *     cargado informa `suplemento_smvm`.
              * @default false
              */
             treinta_anios_efectivos?: boolean;
@@ -1426,13 +2000,15 @@ export interface components {
             norma: string;
             fuente: string;
             /**
-             * @description Con `treinta_anios_efectivos`, máx(0; 0,82 × SMVM del mes − haber). Se informa aparte y no se arrastra
-             *     al mes siguiente: la movilidad se aplica sobre el haber.
+             * @description Con `treinta_anios_efectivos`, desde enero 2018 (Res. SSS 25-E/2017 art. 1): máx(0; 0,82 × SMVM del mes −
+             *     haber). Se informa aparte y no se arrastra al mes siguiente: la movilidad se aplica sobre el haber y puede
+             *     absorberlo (anexo, punto 4).
              */
             suplemento_smvm?: components["schemas"]["Monto"];
             /**
              * @description Bono del mes según los tramos del decreto (ver `BonoPrevisional`), con H el haber más el suplemento. Solo
-             *     en los meses con decreto de bono cargado. No integra el haber ni se arrastra.
+             *     en los meses con decreto de bono cargado. No integra el haber ni se arrastra. No suma otras prestaciones
+             *     del titular.
              */
             bono_previsional?: components["schemas"]["Monto"];
         };
@@ -1447,8 +2023,35 @@ export interface components {
         };
         HaberCobrado: {
             periodo: components["schemas"]["Periodo"];
-            /** @description Haber percibido en el mes, sin bonos. */
+            /**
+             * @description Haber ordinario percibido en el mes: sin el suplemento del art. 125 bis (va en `suplemento`) ni los
+             *     bonos y subsidios (van en `subsidios`). Es la base de la diferencia del mes y de la del aguinaldo.
+             */
             monto: components["schemas"]["Monto"];
+            /**
+             * @description Suplemento del art. 125 bis cobrado en el mes. Se descuenta de la diferencia del mes, sin pasar de cero,
+             *     y no de la del aguinaldo, porque no integra su base. Cero o más; un importe negativo responde 422.
+             */
+            suplemento?: components["schemas"]["MontoNoNegativo"];
+            /**
+             * @description Subsidios y bonos cobrados en el mes, aparte del haber (subsidio extraordinario, refuerzo de ingreso,
+             *     ayuda económica o bono extraordinario previsional). Cero o más; un importe negativo responde 422. Se
+             *     descuentan solo con `fallo_abarca_subsidios` y en los meses de `tramos_sentencia`.
+             */
+            subsidios?: components["schemas"]["MontoNoNegativo"];
+        };
+        /**
+         * @description Importe que ANSES ya pagó o reconoció a cuenta de la diferencia de un mes (reajuste administrativo, pago
+         *     parcial de una liquidación anterior, acuerdo por los mismos meses). Se descuenta de la diferencia de su mes,
+         *     sin pasar de cero, y los intereses no se recalculan a la fecha del pago. No va acá un aumento general
+         *     (Decreto 1199/2004, 764/2006 u otro): ya está en `cobrado`.
+         */
+        PagoReconocido: {
+            /** @description Un mes de `cobrado`. Un período repetido es 422. */
+            periodo: components["schemas"]["Periodo"];
+            /** @description Mayor que cero. */
+            monto: components["schemas"]["Monto"];
+            concepto: string;
         };
         LiquidacionSolicitud: {
             periodo_alta: components["schemas"]["Periodo"];
@@ -1458,21 +2061,63 @@ export interface components {
             fecha_liquidacion: components["schemas"]["Fecha"];
             /** @description Haber inicial recalculado según la sentencia. */
             haber_inicial_judicial: components["schemas"]["Monto"];
+            /**
+             * @description Tramos donde la sentencia reemplaza la fórmula legal. Desde el primer tramo recalculado (como Galleta)
+             *     rige el piso legal.
+             */
             tramos_sentencia?: components["schemas"]["TramoMovilidad"][];
             cobrado: components["schemas"]["HaberCobrado"][];
             /** @default true */
             incluir_aguinaldo?: boolean;
             /**
-             * @description true si la sentencia invalidó el tope del haber máximo para el caso.
+             * @description true si la sentencia invalidó el tope del haber máximo para el caso. Vale para todos los meses: la API no
+             *     lo condiciona a la quita del 15 % (ver la limitación en `/v1/liquidacion`).
              * @default false
              */
             tope_declarado_inconstitucional?: boolean;
+            /**
+             * @description true si la sentencia computa los subsidios y bonos cobrados como pago a cuenta: `cobrado[].subsidios` se
+             *     descuenta de la diferencia de su mes, solo en los meses de `tramos_sentencia` (sin tramos, en todos).
+             *     Con false solo se informan, porque el bono no se computa para ningún otro concepto (#110).
+             * @default false
+             */
+            fallo_abarca_subsidios?: boolean;
+            pagos_reconocidos?: components["schemas"]["PagoReconocido"][];
         };
         MesLiquidacion: {
             periodo: components["schemas"]["Periodo"];
+            /** @description Curva de la sentencia, antes del piso legal y del tope. Solo si hay `tramos_sentencia`. */
+            haber_judicial?: components["schemas"]["Monto"];
+            /**
+             * @description Movilidad legal sobre el haber de la sentencia del mes anterior al primer tramo recalculado. Desde ese
+             *     tramo hasta el último mes.
+             */
+            piso_legal?: components["schemas"]["Monto"];
+            /** @description Haber a pagar, máx(`haber_judicial`; `piso_legal`), después del tope si corresponde. */
             haber_reajustado: components["schemas"]["Monto"];
+            /** @description El `monto` de `cobrado` del mes, el haber ordinario. */
             haber_cobrado: components["schemas"]["Monto"];
-            /** @description Incluye la diferencia de aguinaldo en junio y diciembre. */
+            /** @description El `suplemento` de `cobrado` del mes, si se informó. */
+            suplemento?: components["schemas"]["Monto"];
+            /**
+             * @description Parte del suplemento que se descuenta de la diferencia del mes: mín(`suplemento`; máx(0; `haber_reajustado`
+             *     − `haber_cobrado`)). Solo si se informó `suplemento`.
+             */
+            descuento_suplemento?: components["schemas"]["Monto"];
+            /** @description Los `subsidios` de `cobrado` del mes, si se informaron. */
+            subsidios?: components["schemas"]["Monto"];
+            /**
+             * @description Parte de los subsidios que se descuenta. Solo con `fallo_abarca_subsidios`; fuera de los meses de
+             *     `tramos_sentencia` es cero.
+             */
+            descuento_subsidios?: components["schemas"]["Monto"];
+            /** @description Parte del pago reconocido del mes que se descuenta. */
+            pago_reconocido?: components["schemas"]["Monto"];
+            /**
+             * @description máx(0; `haber_reajustado` − `haber_cobrado`) − `descuento_suplemento`, más la diferencia de aguinaldo en
+             *     junio y diciembre (50 % de máx(0; `haber_reajustado` − `haber_cobrado`), proporcional al semestre; ni el
+             *     suplemento ni el bono entran en su base), menos `descuento_subsidios` y `pago_reconocido`. Nunca negativa.
+             */
             diferencia: components["schemas"]["Monto"];
             prescripto: boolean;
             tope_aplicado: boolean;
@@ -1500,6 +2145,11 @@ export interface components {
                 supera_umbral: boolean;
                 aplicado: boolean;
             };
+            /**
+             * @description Haber inicial, curva de la sentencia y, si corresponden, "Variación de Badaro" (con el índice usado),
+             *     "Aumentos generales que reemplaza la sentencia" y "Meses en que rige el piso legal". Después, tope,
+             *     prescripción, aguinaldo, "Subsidios y bonos cobrados", "Pagos ya reconocidos", capital, intereses y total.
+             */
             trazabilidad: components["schemas"]["Paso"][];
             advertencias: string[];
             version_datos: components["schemas"]["Periodo"];
@@ -1959,6 +2609,26 @@ export interface operations {
             };
             404: components["responses"]["SinDatos"];
             422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    listarRegimenesDiferenciales: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Catálogo vigente. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogoRegimenesDiferenciales"];
+                };
+            };
         };
     };
     calcularHaberInicial: {

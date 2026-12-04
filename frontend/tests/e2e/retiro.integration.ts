@@ -30,5 +30,11 @@ test('calcula el retiro con las 60 remuneraciones del ejemplo de FastAPI', async
   const result = page.getByRole('region', { name: 'Haber del retiro por invalidez' })
   await expect(result).toContainText('$ 1.598.774,02')
   await expect(result).toContainText('Meses computados')
-  await expect(result.getByRole('region', { name: 'Advertencias del cálculo' })).toContainText('la API no la verifica con los servicios')
+  const warnings = result.getByRole('region', { name: 'Advertencias del cálculo' })
+  await expect(warnings).toContainText('la API no la verifica con los servicios')
+  // T-43 (#162) aplica los topes del alta al retiro: sale el aviso provisional y llega su paso.
+  await expect(warnings).not.toContainText('pendiente de revisión')
+  const trace = result.getByRole('region', { name: 'Trazabilidad del cálculo' })
+  await expect(trace).toContainText('Haber inicial')
+  await expect(trace).toContainText('mín($ 2.988.765,82; máx($ 444.158,46; $ 1.598.774,02))')
 })

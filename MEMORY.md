@@ -26,6 +26,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-04 · humano/t52-tipos-retiro · tipos y e2e tras T-42 y T-43 (T-52, #172, pedido por el humano)
+
+- **Contexto:** es una tarea de antigravity que hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. #182 ya había cambiado el aviso que espera el e2e del retiro y el total de la pensión.
+- **Decisión:** `schema.d.ts` se regenera desde `main`; trae también los esquemas de T-44 a T-50, que las pantallas todavía no usan (T-53 a T-56). `formulaNames` suma `titulo` («Regla del título») para nombrar los meses que la API devuelve con esa fórmula. Cargar un tramo `titulo`, con `ajustes`, `norma` y `fuente`, queda para T-54 (#174).
+- **Decisión:** `haberEjemplo.json`, el caso calculado del mock, vuelve a ser la respuesta dorada del contrato: tenía el corte del 15/07/1994 y le faltaban `via_acceso` y `haber_considerado`. Un test controla que no se separen.
+- **Tests:** el e2e del retiro controla que no esté el aviso provisional y que la traza muestre el paso «Haber inicial» con los topes. El del cese de 2015 conserva los servicios partidos al 14/07/1994 y controla 14 + 21 años, sin el aviso de más de 35, y la fórmula nueva; el haber sigue en $ 7.106,29 y $ 7.854,64.
+- **Verificación:** tipos, lint, 149 tests unitarios y build. En Chrome, 10 de 10 e2e de integración contra FastAPI y 13 de 13 con Prism.
+- **Pendiente para la otra parte:** T-52 queda cerrada por este PR; no la retomes.
+
 ### 2026-12-04 · humano/test-pension-reparto · tests de frontend tras T-43 (pedido por el humano)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-43 (#162) y se mergea justo después.
