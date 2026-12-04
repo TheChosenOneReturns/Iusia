@@ -6,10 +6,16 @@ from decimal import Decimal
 import pytest
 
 from motor import DatosFaltantes, ErrorDeSolicitud
-from motor.liquidacion import SolicitudLiquidacion, haberes_maximos, liquidar_sentencia
+from motor.liquidacion import (
+    PagoReconocido,
+    SolicitudLiquidacion,
+    haberes_maximos,
+    liquidar_sentencia,
+)
 from motor.movilidad import Tramo, calcular_movilidad
 from tablas import cargar_montos
 from tablas.indices import cargar_series
+from tablas.montos_historicos import cargar_bases_anteriores, cargar_montos_anteriores
 from tablas.movilidad import cargar_movilidad_historica
 from tablas.tasa_pasiva import cargar_tasa_pasiva, ultimo_dia
 
@@ -70,9 +76,19 @@ def test_la_cadena_del_maximo_empalma_con_julio_2024(montos, historica):
     assert cadena.haber_final == montos.de("2024-07").haber_maximo
 
 
-def test_maximo_antes_de_septiembre_2004_falta(montos, historica):
-    with pytest.raises(DatosFaltantes, match="haber máximo está cargado desde 2004-09"):
-        haberes_maximos("2004-08", "2004-12", montos, historica)
+def test_de_abril_1995_a_agosto_2004_el_maximo_es_el_de_la_ley_24463(montos, historica):
+    """Sin movilidad en ese lapso, el máximo sigue en $ 3.100, igual que en montos_1995_2009.csv."""
+    maximos = haberes_maximos("1995-04", "2004-09", montos, historica)
+    anteriores = cargar_montos_anteriores(cargar_bases_anteriores())
+
+    assert len(maximos) == 114
+    assert set(maximos.values()) == {Decimal("3100.00")}
+    assert all(anteriores.vigente(p).haber_maximo == maximo for p, maximo in maximos.items())
+
+
+def test_maximo_antes_de_abril_1995_falta(montos, historica):
+    with pytest.raises(DatosFaltantes, match="haber máximo está cargado desde 1995-04"):
+        haberes_maximos("1995-03", "1995-06", montos, historica)
 
 
 # --- Liquidación -------------------------------------------------------------------------------
@@ -272,3 +288,170 @@ def test_sentencia_badaro_contra_lo_cobrado_con_la_ley_24463(liquidar, montos, h
     assert meses["2006-06"].diferencia == Decimal("1584.00") - Decimal("1110.00")
     assert meses["2007-01"].diferencia == Decimal("2127.79") - Decimal("1254.30")
     assert meses["2005-01"].prescripto and not meses["2005-03"].prescripto  # reclamo 02/2007
+
+
+# --- Liquidación judicial (#105) ---------------------------------------------------------------
+
+GALLETA = (Tramo("2020-01", "2024-06", "ley_27426"),)
+
+
+def _galleta(liquidar, montos, historica, **cambios):
+    """Haber judicial de $ 24.000 en diciembre 2019 contra lo cobrado sobre $ 18.000."""
+    cobrado = cobrado_legal("18000.00", "2019-12", "2024-07", montos, historica)
+    datos = {
+        "periodo_alta": "2019-12",
+        "fecha_reclamo": date(2024, 3, 1),
+        "haber_inicial_judicial": Decimal("24000.00"),
+        "cobrado": tuple((p, h) for p, h in cobrado if p >= "2024-02"),
+        "tramos_sentencia": GALLETA,
+    }
+    return liquidar(**(datos | cambios))
+
+
+def test_pauta_judicial_debajo_y_encima_de_la_legal_y_pago_reconocido(liquidar, montos, historica):
+    """Pedido #159: un mes con la pauta judicial por debajo de la legal, uno por encima y uno con un
+    pago ya reconocido."""
+    pago = PagoReconocido("2024-07", Decimal("10000.00"), "Pago a cuenta (ficticio)")
+    resultado = _galleta(liquidar, montos, historica, pagos_reconocidos=(pago,))
+    meses = {m.periodo: m for m in resultado.meses}
+    debajo, encima, con_pago = meses["2024-04"], meses["2024-03"], meses["2024-07"]
+
+    # Abril 2024: la Ley 27.426 no ajusta y la legal suma el 27,40 %; rige el piso legal.
+    assert debajo.haber_judicial == Decimal("236969.71") < debajo.piso_legal
+    assert debajo.haber_reajustado == debajo.piso_legal == Decimal("280796.25")
+    assert debajo.diferencia == Decimal("280796.25") - Decimal("214639.16")
+    # Marzo 2024: la curva de la sentencia supera el piso legal.
+    assert encima.haber_reajustado == encima.haber_judicial == Decimal("236969.71")
+    assert encima.piso_legal == Decimal("220405.22")
+    assert encima.diferencia == Decimal("236969.71") - Decimal("168476.58")
+    # Julio 2024: el pago se descuenta una sola vez, de su mes.
+    assert con_pago.pago_reconocido == Decimal("10000.00")
+    assert con_pago.diferencia == Decimal("360141.31") - Decimal("270149.42") - Decimal("10000")
+    assert [m.periodo for m in resultado.meses if m.pago_reconocido] == ["2024-07"]
+
+    pasos = {p.paso: p for p in resultado.trazabilidad}
+    assert pasos["Meses en que rige el piso legal"].valor == "2024-04, 2024-05"
+    assert pasos["Pagos ya reconocidos"].valor == "10000.00"
+    assert "pagos reconocidos ya descontados" in pasos["Capital"].formula
+
+
+def test_sin_tramo_recalculado_no_hay_piso_legal(liquidar, montos, historica):
+    resultado = _galleta(liquidar, montos, historica, tramos_sentencia=())
+
+    assert all(m.piso_legal is None and m.haber_judicial is None for m in resultado.meses)
+    assert not any(p.paso == "Meses en que rige el piso legal" for p in resultado.trazabilidad)
+
+
+def test_los_subsidios_se_descuentan_solo_si_el_fallo_los_abarca(liquidar, montos, historica):
+    subsidios = (("2024-03", Decimal("35968.72")),)
+    informados = _galleta(liquidar, montos, historica, subsidios=subsidios)
+    abarcados = _galleta(
+        liquidar, montos, historica, subsidios=subsidios, fallo_abarca_subsidios=True
+    )
+    marzo_informado = next(m for m in informados.meses if m.periodo == "2024-03")
+    marzo_abarcado = next(m for m in abarcados.meses if m.periodo == "2024-03")
+    diferencia = Decimal("236969.71") - Decimal("168476.58")
+
+    assert marzo_informado.subsidios == Decimal("35968.72")
+    assert marzo_informado.descuento_subsidios is None
+    assert marzo_informado.diferencia == diferencia
+    assert marzo_abarcado.descuento_subsidios == Decimal("35968.72")
+    assert marzo_abarcado.diferencia == diferencia - Decimal("35968.72")
+    paso = next(p for p in informados.trazabilidad if p.paso == "Subsidios y bonos cobrados")
+    assert paso.formula == "Se informan y no se descuentan de la diferencia"
+
+
+def test_un_pago_mayor_que_la_diferencia_no_pasa_a_otro_mes(liquidar):
+    resultado = liquidar(
+        periodo_alta="2026-09",
+        haber_inicial_judicial=Decimal("1100000.00"),
+        cobrado=(("2026-09", Decimal("1000000.00")),),
+        pagos_reconocidos=(PagoReconocido("2026-09", Decimal("150000.00"), "Acuerdo (ficticio)"),),
+    )
+
+    mes = resultado.meses[0]
+    assert (mes.pago_reconocido, mes.diferencia, resultado.total) == (
+        Decimal("100000.00"),
+        Decimal(0),
+        Decimal(0),
+    )
+    assert any("el excedente no se traslada" in a for a in resultado.advertencias)
+
+
+def _pago(periodo, monto="1.00", concepto="Pago (ficticio)"):
+    return PagoReconocido(periodo, Decimal(monto), concepto)
+
+
+@pytest.mark.parametrize(
+    ("cambios", "mensaje"),
+    [
+        ({"pagos_reconocidos": (_pago("2026-09"), _pago("2026-09"))}, "repite 2026-09"),
+        ({"pagos_reconocidos": (_pago("2026-08"),)}, "fuera de los meses de cobrado"),
+        ({"pagos_reconocidos": (_pago("2026-09", "0.00"),)}, "mayor que cero"),
+        ({"pagos_reconocidos": (_pago("2026-09", concepto=" "),)}, "necesita su concepto"),
+        ({"subsidios": (("2026-08", Decimal(1)),)}, "fuera de los meses de cobrado"),
+        ({"subsidios": (("2026-09", Decimal(-1)),)}, "no pueden ser negativos"),
+    ],
+)
+def test_pagos_y_subsidios_incoherentes(liquidar, cambios, mensaje):
+    datos = {
+        "periodo_alta": "2026-08",
+        "haber_inicial_judicial": Decimal("1100000.00"),
+        "cobrado": (("2026-09", Decimal("1000000.00")),),
+    } | cambios
+
+    with pytest.raises(ErrorDeSolicitud, match=mensaje):
+        liquidar(**datos)
+
+
+@pytest.mark.parametrize(("indice", "variacion"), [("indec", "88.57"), ("pauta_anses", "88.30")])
+def test_badaro_descuenta_una_sola_vez_los_aumentos_que_reemplaza(
+    liquidar, montos, historica, indice, variacion
+):
+    """El suplemento del Decreto 1199/2004 está en lo cobrado y no en la curva de la sentencia."""
+    cobrado = cobrado_legal("800.00", "2001-12", "2007-03", montos, historica)
+    resultado = liquidar(
+        periodo_alta="2001-12",
+        haber_inicial_judicial=Decimal("800.00"),
+        cobrado=tuple((p, h) for p, h in cobrado if p >= "2003-01"),
+        tramos_sentencia=(Tramo("2002-01", "2006-12", "badaro", indice_badaro=indice),),
+        fecha_reclamo=date(2005, 1, 15),
+        fecha_liquidacion=date(2008, 6, 30),
+        incluir_aguinaldo=False,
+    )
+    meses = {m.periodo: m for m in resultado.meses}
+    pasos = {p.paso: p for p in resultado.trazabilidad}
+
+    assert pasos["Variación de Badaro"].valor == variacion
+    aumentos = pasos["Aumentos generales que reemplaza la sentencia"]
+    assert aumentos.valor == "2"
+    assert "Decreto 1199/2004" in aumentos.formula and "Decreto 764/2006" in aumentos.formula
+    assert meses["2004-08"].haber_cobrado == Decimal("800.00")
+    assert meses["2004-09"].haber_cobrado == Decimal("880.00")  # + 10 % del Decreto 1199/2004
+    assert meses["2004-09"].haber_judicial == meses["2004-08"].haber_judicial  # no lo suma
+    assert meses["2004-09"].diferencia == meses["2004-09"].haber_judicial - Decimal("880.00")
+    assert meses["2003-01"].prescripto is False  # reclamo 01/2005: desde 2003-01
+
+
+def test_liquidacion_con_alta_anterior_a_abril_1995_y_regla_del_titulo(liquidar):
+    tramo = Tramo(
+        "1994-01",
+        "1995-03",
+        "titulo",
+        ajustes=(("1994-04", Decimal("3.28")),),
+        norma="3,28 % en abril de cada año (criterio Chocobar)",
+        fuente="Sentencia ficticia, considerando 6",
+    )
+    resultado = liquidar(
+        periodo_alta="1993-12",
+        haber_inicial_judicial=Decimal("450.00"),
+        cobrado=tuple((p, Decimal("450.00")) for p in ("1995-04", "1995-05", "1995-06")),
+        tramos_sentencia=(tramo,),
+        fecha_reclamo=date(1996, 1, 10),
+        fecha_liquidacion=date(1997, 12, 31),
+        incluir_aguinaldo=False,
+    )
+
+    assert [m.diferencia for m in resultado.meses] == [Decimal("14.76")] * 3  # 464,76 − 450,00
+    paso = next(p for p in resultado.trazabilidad if p.paso.startswith("Haber reajustado"))
+    assert "Regla del título" in paso.norma

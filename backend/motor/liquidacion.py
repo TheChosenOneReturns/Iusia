@@ -4,7 +4,12 @@ Sigue el orden del informe técnico (sección "Retroactivos, intereses, topes, p
 Ganancias"):
 
 1. Haber reajustado: el haber inicial de la sentencia, movido con la movilidad de cada mes (la legal
-   o la de los tramos que ordene la sentencia).
+   o la de los tramos que ordene la sentencia). Los aumentos generales que un tramo reemplaza (como
+   el suplemento del Decreto 1199/2004 y el 11 % del Decreto 764/2006 en Badaro) no se suman: están
+   en lo cobrado, así que la diferencia los descuenta una sola vez.
+   Piso legal: desde el primer tramo recalculado (la Ley 27.426 por sentencia, como en Galleta),
+   cada mes se paga el mayor entre la curva de la sentencia y la movilidad legal aplicada al haber
+   de la sentencia del mes anterior al tramo.
 2. Tope del haber máximo (Ley 24.463, art. 9 inc. 3), salvo que la sentencia lo haya invalidado. Se
    informa la mayor quita: si llega al 15 % (umbral de Rapisarda) se puede plantear su
    inconstitucionalidad.
@@ -13,14 +18,17 @@ Ganancias"):
    meses del semestre desde el alta. Lo cobrado lleva el suplemento del art. 125 bis si se cobró:
    el haber reajustado lo absorbe (Res. SSS 25-E/2017, anexo, punto 4). El bono no entra en la
    diferencia ni en el aguinaldo porque no se computa para ningún otro concepto (#110).
+   Del resultado se restan, una sola vez y sin pasar de cero, los subsidios y bonos cobrados si el
+   fallo los abarca y los pagos que ANSES ya reconoció por ese mes.
 4. Prescripción bienal (Ley 18.037, art. 82): se pagan los meses desde max(alta, reclamo − 24).
 5. Intereses a tasa pasiva del BCRA (Spitale): cada diferencia se multiplica por el índice a la
    fecha de liquidación dividido por el índice al último día de su mes.
 
-El haber máximo de cada mes se encadena desde el de marzo 2009 (Res. ANSES 135/2009) con la
-movilidad oficial, igual que lo hace ANSES; desde julio 2024 se toma de montos_mensuales.csv. La
-cadena reproduce al centavo los máximos que publicaron las resoluciones de 2009 a 2017 y el de
-julio 2024.
+El haber máximo de cada mes se encadena desde el de septiembre 2004 con la movilidad oficial,
+igual que lo hace ANSES; desde julio 2024 se toma de montos_mensuales.csv. La cadena reproduce al
+centavo los máximos que publicaron los decretos de 2006 a 2008, las resoluciones de 2009 a 2017 y el
+de julio 2024. De abril 1995 a agosto 2004 no hubo movilidad: rige el mismo máximo de $ 3.100 (Ley
+24.463 art. 9 inc. 3).
 """
 
 from dataclasses import dataclass
@@ -35,11 +43,14 @@ from motor.movilidad import (
     ResultadoMovilidad,
     Tramo,
     calcular_movilidad,
+    formula_legal,
     nombre_de_periodo,
 )
 from motor.tipos import ErrorDeSolicitud, Paso, texto_monto
 from tablas import SinDatos, TablaMontos
-from tablas.badaro import TablaBadaro
+from tablas.badaro import FUENTE as FUENTE_PAUTA
+from tablas.badaro import FUENTE_INDEC, TablaBadaro, cargar_badaro
+from tablas.badaro import FUENTE_URL as FUENTE_URL_BADARO
 from tablas.indices import Serie
 from tablas.movilidad import TablaMovilidadHistorica
 from tablas.periodos import sumar_meses
@@ -49,6 +60,17 @@ UMBRAL_RAPISARDA = Decimal(15)
 MESES_PRESCRIPCION = 24
 DIGITOS_COEFICIENTE = Decimal("0.000001")
 MESES_AGUINALDO = {"06", "12"}
+INICIO_LEY_24463 = "1995-04"
+"""Desde abril 1995 rige el haber máximo de la Ley 24.463 (art. 9 inc. 3)."""
+
+
+@dataclass(frozen=True)
+class PagoReconocido:
+    """Importe que ANSES ya pagó o reconoció a cuenta de la diferencia de un mes."""
+
+    periodo: str
+    monto: Decimal
+    concepto: str
 
 
 @dataclass(frozen=True)
@@ -62,6 +84,11 @@ class SolicitudLiquidacion:
     tramos_sentencia: tuple[Tramo, ...] = ()
     incluir_aguinaldo: bool = True
     tope_declarado_inconstitucional: bool = False
+    subsidios: tuple[tuple[str, Decimal], ...] = ()
+    """(período, subsidios y bonos cobrados aparte del haber)."""
+    fallo_abarca_subsidios: bool = False
+    """La sentencia computa los subsidios cobrados como pago a cuenta."""
+    pagos_reconocidos: tuple[PagoReconocido, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -80,6 +107,40 @@ class MesLiquidacion:
     coeficiente_interes: Decimal
     interes: Decimal
     total: Decimal
+    haber_judicial: Decimal | None = None
+    """Curva de la sentencia, antes del piso legal y del tope; solo si hay tramos."""
+    piso_legal: Decimal | None = None
+    """Movilidad legal sobre el haber de la sentencia; desde el primer tramo recalculado."""
+    subsidios: Decimal | None = None
+    """Subsidios y bonos cobrados en el mes, si se informaron."""
+    descuento_subsidios: Decimal | None = None
+    """Parte de los subsidios que se descuenta; solo si el fallo los abarca."""
+    pago_reconocido: Decimal | None = None
+    """Parte del pago reconocido que se descuenta en el mes."""
+
+    def a_contrato(self) -> dict:
+        """Esquema MesLiquidacion del contrato."""
+        mes: dict = {"periodo": self.periodo}
+        if self.haber_judicial is not None:
+            mes["haber_judicial"] = texto_monto(self.haber_judicial)
+        if self.piso_legal is not None:
+            mes["piso_legal"] = texto_monto(self.piso_legal)
+        mes |= {
+            "haber_reajustado": texto_monto(self.haber_reajustado),
+            "haber_cobrado": texto_monto(self.haber_cobrado),
+        }
+        for campo in ("subsidios", "descuento_subsidios", "pago_reconocido"):
+            valor = getattr(self, campo)
+            if valor is not None:
+                mes[campo] = texto_monto(valor)
+        return mes | {
+            "diferencia": texto_monto(self.diferencia),
+            "prescripto": self.prescripto,
+            "tope_aplicado": self.tope_aplicado,
+            "coeficiente_interes": format(self.coeficiente_interes, "f"),
+            "interes": texto_monto(self.interes),
+            "total": texto_monto(self.total),
+        }
 
 
 @dataclass(frozen=True)
@@ -100,20 +161,7 @@ class ResultadoLiquidacion:
     def a_contrato(self) -> dict:
         """Esquema LiquidacionResultado de contracts/openapi.yaml."""
         return {
-            "meses": [
-                {
-                    "periodo": m.periodo,
-                    "haber_reajustado": texto_monto(m.haber_reajustado),
-                    "haber_cobrado": texto_monto(m.haber_cobrado),
-                    "diferencia": texto_monto(m.diferencia),
-                    "prescripto": m.prescripto,
-                    "tope_aplicado": m.tope_aplicado,
-                    "coeficiente_interes": format(m.coeficiente_interes, "f"),
-                    "interes": texto_monto(m.interes),
-                    "total": texto_monto(m.total),
-                }
-                for m in self.meses
-            ],
+            "meses": [m.a_contrato() for m in self.meses],
             "totales": {
                 "capital": texto_monto(self.capital),
                 "intereses": texto_monto(self.intereses),
@@ -139,13 +187,21 @@ def haberes_maximos(
 ) -> dict[str, Decimal]:
     """Haber máximo de cada mes entre `desde` y `hasta` (Ley 26.417, art. 9)."""
     anclas = [a for a in historica if a.haber_maximo]
-    if not anclas or desde < anclas[0].periodo:
-        inicio = anclas[0].periodo if anclas else INICIO_DNU_274
+    if not anclas or desde < INICIO_LEY_24463:
+        inicio = INICIO_LEY_24463 if anclas else INICIO_DNU_274
         raise DatosFaltantes(
             f"El haber máximo está cargado desde {inicio}; {desde} queda fuera de las tablas."
         )
     ancla = anclas[0]
     maximos: dict[str, Decimal] = {}
+    # De abril 1995 al primer ajuste (septiembre 2004) no hubo movilidad: el máximo no cambió.
+    periodo = desde
+    while periodo < ancla.periodo and periodo <= hasta:
+        maximos[periodo] = ancla.haber_maximo
+        periodo = sumar_meses(periodo, 1)
+    desde = max(desde, ancla.periodo)
+    if desde > hasta:
+        return maximos
     if desde < INICIO_DNU_274:
         fin = min(hasta, sumar_meses(INICIO_DNU_274, -1))
         cadena = calcular_movilidad(ancla.haber_maximo, ancla.periodo, fin, montos, historica)
@@ -195,6 +251,29 @@ def _validar(s: SolicitudLiquidacion) -> dict[str, Decimal]:
                 f"Los meses de cobrado deben ser consecutivos: falta "
                 f"{sumar_meses(periodos[0], indice)}."
             )
+    for periodo, monto in s.subsidios:
+        if periodo not in cobrado:
+            raise ErrorDeSolicitud(f"Hay subsidios en {periodo}, fuera de los meses de cobrado.")
+        if monto < 0:
+            raise ErrorDeSolicitud(f"Los subsidios de {periodo} no pueden ser negativos.")
+    if len({p for p, _ in s.subsidios}) != len(s.subsidios):
+        raise ErrorDeSolicitud("subsidios repite un período.")
+    vistos = set()
+    for pago in s.pagos_reconocidos:
+        if pago.periodo not in cobrado:
+            raise ErrorDeSolicitud(
+                f"El pago reconocido de {pago.periodo} está fuera de los meses de cobrado."
+            )
+        if pago.periodo in vistos:
+            raise ErrorDeSolicitud(
+                f"pagos_reconocidos repite {pago.periodo}: sumá los importes del mes en uno solo, "
+                "para descontarlo una sola vez."
+            )
+        if pago.monto <= 0:
+            raise ErrorDeSolicitud(f"El pago reconocido de {pago.periodo} debe ser mayor que cero.")
+        if not pago.concepto.strip():
+            raise ErrorDeSolicitud(f"El pago reconocido de {pago.periodo} necesita su concepto.")
+        vistos.add(pago.periodo)
     return cobrado
 
 
@@ -203,6 +282,57 @@ def _meses_del_semestre(periodo: str, periodo_alta: str) -> int:
     inicio = sumar_meses(periodo, -5)
     desde = max(inicio, periodo_alta)
     return 0 if desde > periodo else int(periodo[5:]) - int(desde[5:]) + 1
+
+
+@dataclass(frozen=True)
+class PisoLegal:
+    """Movilidad legal desde el mes anterior al primer tramo recalculado (como Galleta)."""
+
+    inicio: str
+    """Primer mes del primer tramo recalculado."""
+    periodo_base: str
+    haber_base: Decimal
+    haberes: dict[str, Decimal]
+
+
+def _piso_legal(
+    s: SolicitudLiquidacion,
+    reajustado: dict[str, Decimal],
+    ultimo: str,
+    montos: TablaMontos,
+    historica: TablaMovilidadHistorica,
+    series: dict[str, Serie],
+) -> PisoLegal | None:
+    recalculados = [t for t in s.tramos_sentencia if t.recalculado]
+    if not recalculados:
+        return None
+    inicio = max(min(t.desde for t in recalculados), sumar_meses(s.periodo_alta, 1))
+    base = sumar_meses(inicio, -1)
+    if base >= ultimo:
+        return None
+    legal = calcular_movilidad(reajustado[base], base, ultimo, montos, historica, (), series)
+    return PisoLegal(inicio, base, reajustado[base], {m.periodo: m.haber for m in legal.meses})
+
+
+def _aumentos_reemplazados(
+    movilidad: ResultadoMovilidad, montos: TablaMontos, historica: TablaMovilidadHistorica
+) -> list[tuple[str, str, str]]:
+    """(período, fórmula legal, norma) de los ajustes oficiales que reemplaza un tramo."""
+    aumentos = []
+    for mes in movilidad.meses:
+        try:
+            legal = formula_legal(mes.periodo)
+        except DatosFaltantes:
+            continue
+        if mes.formula == legal:
+            continue
+        if mes.periodo >= INICIO_DNU_274:
+            fila = montos.de(mes.periodo)
+            if fila.movilidad:
+                aumentos.append((mes.periodo, legal, fila.norma))
+        elif (ajuste := historica.de(mes.periodo)) is not None:
+            aumentos.append((mes.periodo, legal, ajuste.norma))
+    return aumentos
 
 
 def _norma_movilidad(movilidad: ResultadoMovilidad) -> str:
@@ -226,6 +356,8 @@ def liquidar_sentencia(
 ) -> ResultadoLiquidacion:
     cobrado = _validar(s)
     primero, ultimo = next(iter(cobrado)), next(reversed(cobrado))
+    if badaro is None:
+        badaro = cargar_badaro()
 
     movilidad = calcular_movilidad(
         s.haber_inicial_judicial,
@@ -240,6 +372,10 @@ def liquidar_sentencia(
     reajustado = {s.periodo_alta: s.haber_inicial_judicial} | {
         m.periodo: m.haber for m in movilidad.meses
     }
+    piso = _piso_legal(s, reajustado, ultimo, montos, historica, series)
+    pisos = piso.haberes if piso is not None else {}
+    subsidios = dict(s.subsidios)
+    pagos = {p.periodo: p for p in s.pagos_reconocidos}
     maximos = haberes_maximos(primero, ultimo, montos, historica)
     desde = max(s.periodo_alta, sumar_meses(_periodo(s.fecha_reclamo), -MESES_PRESCRIPCION))
     try:
@@ -249,7 +385,8 @@ def liquidar_sentencia(
 
     meses = []
     for periodo, haber_cobrado in cobrado.items():
-        sentencia, maximo = reajustado[periodo], maximos[periodo]
+        judicial, maximo = reajustado[periodo], maximos[periodo]
+        sentencia = max(judicial, pisos[periodo]) if periodo in pisos else judicial
         quita = (sentencia - maximo) / sentencia * 100 if sentencia > maximo else Decimal(0)
         tope = sentencia > maximo and not s.tope_declarado_inconstitucional
         a_pagar = maximo if tope else sentencia
@@ -259,6 +396,15 @@ def liquidar_sentencia(
             proporcion = Decimal(_meses_del_semestre(periodo, s.periodo_alta)) / 6
             aguinaldo = formato.redondear(mensual / 2 * proporcion)
         diferencia = mensual + aguinaldo
+        # Subsidios (si el fallo los abarca) y pagos reconocidos: una sola vez, sin pasar de cero.
+        descuento_subsidios = None
+        if s.fallo_abarca_subsidios and periodo in subsidios:
+            descuento_subsidios = min(subsidios[periodo], diferencia)
+            diferencia -= descuento_subsidios
+        pago_reconocido = None
+        if periodo in pagos:
+            pago_reconocido = min(pagos[periodo].monto, diferencia)
+            diferencia -= pago_reconocido
         prescripto = periodo < desde
         fecha_mes = min(ultimo_dia(periodo), s.fecha_liquidacion)
         coeficiente = (indice_final / tasa.indice(fecha_mes)).quantize(
@@ -278,6 +424,11 @@ def liquidar_sentencia(
                 coeficiente_interes=coeficiente,
                 interes=interes,
                 total=Decimal(0) if prescripto else diferencia + interes,
+                haber_judicial=judicial if s.tramos_sentencia else None,
+                piso_legal=pisos.get(periodo),
+                subsidios=subsidios.get(periodo),
+                descuento_subsidios=descuento_subsidios,
+                pago_reconocido=pago_reconocido,
             )
         )
 
@@ -312,7 +463,12 @@ def liquidar_sentencia(
         mayor_quita,
         quita_maxima,
     )
-    advertencias = _advertencias(s, meses, vigentes, mayor_quita, quita_maxima, supera_umbral)
+    pasos[2:2] = _pasos_de_la_sentencia(s, movilidad, piso, montos, historica, vigentes, badaro)
+    indice_capital = next(i for i, p in enumerate(pasos) if p.paso == "Capital")
+    pasos[indice_capital:indice_capital] = _pasos_de_lo_pagado(s, vigentes)
+    advertencias = _advertencias(
+        s, meses, vigentes, mayor_quita, quita_maxima, supera_umbral, subsidios, pagos
+    )
 
     return ResultadoLiquidacion(
         meses=tuple(meses),
@@ -328,6 +484,180 @@ def liquidar_sentencia(
         advertencias=tuple(advertencias),
         version_datos=montos.ultimo_periodo,
     )
+
+
+def _lista(aumentos: list[tuple[str, str, str]]) -> str:
+    """Los ajustes uno por uno si son pocos; si no, agrupados por régimen."""
+    if len(aumentos) <= 4:
+        return "; ".join(f"{norma} en {periodo}" for periodo, _, norma in aumentos)
+    grupos: dict[str, list[str]] = {}
+    for periodo, legal, _ in aumentos:
+        grupos.setdefault(legal, []).append(periodo)
+    return "; ".join(
+        f"{len(periodos)} ajustes de {LEYES[legal]} ({periodos[0]} a {periodos[-1]})"
+        for legal, periodos in grupos.items()
+    )
+
+
+def _pasos_de_la_sentencia(
+    s: SolicitudLiquidacion,
+    movilidad: ResultadoMovilidad,
+    piso: PisoLegal | None,
+    montos: TablaMontos,
+    historica: TablaMovilidadHistorica,
+    vigentes: list[MesLiquidacion],
+    badaro: TablaBadaro,
+) -> list[Paso]:
+    """Variación de Badaro, aumentos que reemplazan los tramos y piso legal."""
+    pasos = _pasos_badaro(s, movilidad, badaro)
+    aumentos = _aumentos_reemplazados(movilidad, montos, historica)
+    if aumentos:
+        badaro = all(movilidad_de(movilidad, p) == "badaro" for p, _, _ in aumentos)
+        pasos.append(
+            Paso(
+                paso="Aumentos generales que reemplaza la sentencia",
+                valor=str(len(aumentos)),
+                unidad="texto",
+                formula=(
+                    "La curva de la sentencia no los suma y lo cobrado sí los incluye: la "
+                    f"diferencia los descuenta una sola vez. {_lista(aumentos)}"
+                ),
+                norma=(
+                    "CSJN, Badaro (2007): autoriza a deducir el aumento del Decreto 764/2006; el "
+                    "suplemento del Decreto 1199/2004 se descuenta igual"
+                    if badaro
+                    else "La movilidad de la sentencia reemplaza la legal en sus tramos"
+                ),
+                fuente="Boletín Oficial",
+            )
+        )
+    if piso is not None:
+        debajo = [m for m in vigentes if m.piso_legal and m.piso_legal > m.haber_judicial]
+        ejemplo = debajo[0] if debajo else (vigentes[-1] if vigentes else None)
+        formula = (
+            "Haber a pagar = máx(curva de la sentencia; piso legal). Piso: "
+            f"{formato.pesos(piso.haber_base)} de {nombre_de_periodo(piso.periodo_base)} con la "
+            f"movilidad legal de cada mes desde {piso.inicio}"
+        )
+        if ejemplo is not None and ejemplo.piso_legal is not None:
+            formula += (
+                f". En {ejemplo.periodo}: máx({formato.pesos(ejemplo.haber_judicial)}; "
+                f"{formato.pesos(ejemplo.piso_legal)})"
+            )
+        pasos.append(
+            Paso(
+                paso="Meses en que rige el piso legal",
+                valor=", ".join(m.periodo for m in debajo) or "Ninguno",
+                unidad="texto",
+                formula=formula,
+                norma=(
+                    "La sentencia que ordena otra movilidad no deja el haber por debajo del que da "
+                    "la movilidad legal de cada período"
+                ),
+                fuente="Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)",
+            )
+        )
+    return pasos
+
+
+def _pasos_badaro(
+    s: SolicitudLiquidacion, movilidad: ResultadoMovilidad, badaro: TablaBadaro
+) -> list[Paso]:
+    """Variación del índice de salarios que aplica cada tramo Badaro (la de cada enero aplicado)."""
+    aplicados = {m.periodo for m in movilidad.meses}
+    pasos = []
+    for tramo in (t for t in s.tramos_sentencia if t.formula == "badaro"):
+        variaciones = [
+            v
+            for v in badaro
+            if v.periodo in aplicados and tramo.desde <= sumar_meses(v.periodo, -1) <= tramo.hasta
+        ]
+        if not variaciones:
+            continue
+        indice = tramo.indice
+        inicial, final = variaciones[0].indices(indice)[0], variaciones[-1].indices(indice)[1]
+        factor = Decimal(1)
+        for variacion in variaciones:
+            factor *= variacion.factor_de(indice)
+        exacto = indice == "indec"
+        pasos.append(
+            Paso(
+                paso="Variación de Badaro",
+                valor=f"{(factor - 1) * 100:.2f}",
+                unidad="porcentaje",
+                formula=(
+                    f"Índice de diciembre {variaciones[-1].anio} / "
+                    f"{variaciones[0].desde_de(indice)} = {formato.decimal_coma(final)} / "
+                    f"{formato.decimal_coma(inicial)}, en "
+                    f"{len(variaciones)} variaciones anuales aplicadas cada enero "
+                    f"({variaciones[0].periodo} a {variaciones[-1].periodo})"
+                ),
+                norma=(
+                    "CSJN, Badaro (2007): índice de salarios, nivel general, del 1/1/2002 al "
+                    "31/12/2006; "
+                    + (
+                        "índice exacto, el 88,57 % del considerando 17"
+                        if exacto
+                        else "pauta de ANSES Prev-24-25/10 (un decimal, desde la base 100)"
+                    )
+                ),
+                fuente=FUENTE_INDEC if exacto else FUENTE_PAUTA,
+                fuente_url=FUENTE_URL_BADARO,
+            )
+        )
+    return pasos
+
+
+def movilidad_de(movilidad: ResultadoMovilidad, periodo: str) -> str:
+    return next(m.formula for m in movilidad.meses if m.periodo == periodo)
+
+
+def _pasos_de_lo_pagado(s: SolicitudLiquidacion, vigentes: list[MesLiquidacion]) -> list[Paso]:
+    """Subsidios cobrados y pagos ya reconocidos de los meses que se pagan."""
+    pasos = []
+    if s.subsidios:
+        cobrados = sum((m.subsidios or Decimal(0) for m in vigentes), Decimal(0))
+        descontados = sum((m.descuento_subsidios or Decimal(0) for m in vigentes), Decimal(0))
+        if s.fallo_abarca_subsidios:
+            formula = (
+                f"Se descuentan de la diferencia de cada mes, sin pasar de cero: "
+                f"{formato.pesos(descontados)} de {formato.pesos(cobrados)}"
+            )
+            norma = "La sentencia computa los subsidios cobrados como pago a cuenta"
+        else:
+            formula = "Se informan y no se descuentan de la diferencia"
+            norma = (
+                "Cada decreto de bono: no integra el haber ni se computa para ningún otro concepto"
+            )
+        pasos.append(
+            Paso(
+                paso="Subsidios y bonos cobrados",
+                valor=texto_monto(cobrados),
+                unidad="pesos",
+                formula=formula,
+                norma=norma,
+                fuente="Dato de entrada",
+            )
+        )
+    if s.pagos_reconocidos:
+        descontados = sum((m.pago_reconocido or Decimal(0) for m in vigentes), Decimal(0))
+        detalle = "; ".join(
+            f"{p.concepto} ({p.periodo}): {formato.pesos(p.monto)}" for p in s.pagos_reconocidos
+        )
+        pasos.append(
+            Paso(
+                paso="Pagos ya reconocidos",
+                valor=texto_monto(descontados),
+                unidad="pesos",
+                formula=(
+                    "Se descuentan una sola vez, de la diferencia de su mes y sin pasar de cero: "
+                    f"{detalle}"
+                ),
+                norma="Importes que ANSES ya pagó o reconoció por los mismos meses",
+                fuente="Dato de entrada",
+            )
+        )
+    return pasos
 
 
 def _trazabilidad(
@@ -348,6 +678,7 @@ def _trazabilidad(
 ) -> list[Paso]:
     ultimo = meses[-1].periodo
     ancla = next(a for a in historica if a.haber_maximo)
+    piso_legal = any(m.piso_legal is not None for m in meses)
     pasos = [
         Paso(
             paso="Haber inicial de la sentencia",
@@ -364,7 +695,8 @@ def _trazabilidad(
             formula=(
                 f"{formato.pesos(s.haber_inicial_judicial)} × movilidad de "
                 f"{sumar_meses(s.periodo_alta, 1)} a {ultimo} "
-                f"(+{formato.decimal_coma(movilidad.variacion_acumulada)} %), antes del tope"
+                f"(+{formato.decimal_coma(movilidad.variacion_acumulada)} %), "
+                f"{'antes del piso legal y del tope' if piso_legal else 'antes del tope'}"
                 if movilidad.meses
                 else "Sin meses de movilidad: el alta es el último mes liquidado"
             ),
@@ -426,7 +758,7 @@ def _trazabilidad(
             paso="Capital",
             valor=texto_monto(capital),
             unidad="pesos",
-            formula=f"Suma de las diferencias de {desde} a {ultimo}",
+            formula=f"Suma de las diferencias de {desde} a {ultimo}" + _descontado(vigentes),
             norma="Sentencia de reajuste",
         ),
         Paso(
@@ -453,7 +785,18 @@ def _trazabilidad(
     return pasos
 
 
-def _advertencias(s, meses, vigentes, mayor_quita, quita_maxima, supera_umbral) -> list[str]:
+def _descontado(vigentes: list[MesLiquidacion]) -> str:
+    partes = []
+    if any(m.descuento_subsidios for m in vigentes):
+        partes.append("los subsidios")
+    if any(m.pago_reconocido for m in vigentes):
+        partes.append("los pagos reconocidos")
+    return f", con {' y '.join(partes)} ya descontados" if partes else ""
+
+
+def _advertencias(
+    s, meses, vigentes, mayor_quita, quita_maxima, supera_umbral, subsidios, pagos
+) -> list[str]:
     advertencias = []
     if not vigentes:
         advertencias.append(
@@ -476,8 +819,34 @@ def _advertencias(s, meses, vigentes, mayor_quita, quita_maxima, supera_umbral) 
             f"En {len(negativos)} meses lo cobrado supera el haber de la sentencia (el primero, "
             f"{negativos[0]}); esas diferencias se toman como cero."
         )
+    sin_descontar = [
+        m.periodo
+        for m in meses
+        if m.periodo in pagos and m.pago_reconocido < pagos[m.periodo].monto
+    ]
+    if sin_descontar:
+        advertencias.append(
+            f"En {len(sin_descontar)} meses el pago reconocido supera la diferencia (el primero, "
+            f"{sin_descontar[0]}): el excedente no se traslada a otros meses."
+        )
+    if s.fallo_abarca_subsidios:
+        excedidos = [
+            m.periodo
+            for m in meses
+            if m.periodo in subsidios and m.descuento_subsidios < subsidios[m.periodo]
+        ]
+        if excedidos:
+            advertencias.append(
+                f"En {len(excedidos)} meses los subsidios superan la diferencia (el primero, "
+                f"{excedidos[0]}): el excedente no se traslada a otros meses."
+            )
+    if any(m.pago_reconocido for m in vigentes):
+        advertencias.append(
+            "Los pagos reconocidos se descuentan del capital de su mes: los intereses no se "
+            "recalculan a la fecha en que se pagaron."
+        )
     advertencias.append(
-        "No descuenta pagos a cuenta (Reparación Histórica u otros acuerdos por los mismos "
-        "períodos) ni retenciones de Ganancias."
+        "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en "
+        "pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
     )
     return advertencias

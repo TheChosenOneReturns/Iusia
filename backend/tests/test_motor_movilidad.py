@@ -114,7 +114,7 @@ def test_regimen_legal_de_cada_periodo():
 
 
 def test_antes_de_abril_1995_faltan_datos(montos, historica):
-    with pytest.raises(DatosFaltantes, match="anterior a abril 1995"):
+    with pytest.raises(DatosFaltantes, match="anterior a abril 1995.*tramo titulo"):
         mover("1000.00", "1995-01", "1995-06", montos, historica)
 
 
@@ -314,3 +314,122 @@ def test_un_tramo_que_empieza_en_enero_no_toma_la_variacion_anterior(montos, his
 def test_badaro_fuera_de_2002_2006_es_invalido(montos, historica, desde, hasta):
     with pytest.raises(ErrorDeSolicitud, match="Badaro rige de 2002-01 a 2006-12"):
         mover("1000.00", "2001-12", "2007-12", montos, historica, (Tramo(desde, hasta, "badaro"),))
+
+
+# --- Badaro con el índice exacto del INDEC (#105) ------------------------------------------------
+
+BADARO_INDEC = (Tramo("2002-01", "2006-12", "badaro", indice_badaro="indec"),)
+
+
+def test_badaro_con_el_indice_del_indec_da_el_88_57_por_ciento(montos, historica):
+    """Informe del INDEC del 07/02/2005 y serie_is_2012: 99,87 en diciembre 2001, 188,32 en 2006."""
+    resultado = mover("1000.00", "2001-12", "2007-01", montos, historica, BADARO_INDEC)
+    ajustes = [(m.periodo, m.haber) for m in resultado.meses if m.movilidad]
+
+    assert ajustes == [
+        ("2003-01", Decimal("1075.90")),  # 1.000 × 107,45 / 99,87
+        ("2004-01", Decimal("1205.77")),
+        ("2005-01", Decimal("1318.22")),
+        ("2006-01", Decimal("1585.97")),
+        ("2007-01", Decimal("2130.80")),  # × 188,32 / 158,39 = 1.885,66, más el 13 %
+    ]
+    # 88,57 % del fallo, salvo el redondeo de cada enero (188,32 / 99,87 = 1,885651...).
+    assert Decimal("1885.66") * Decimal("1.13") == Decimal("2130.7958")
+    assert resultado.meses[12].norma == (
+        "Badaro por sentencia (CSJN, 2007), índice exacto del INDEC: índice de salarios "
+        "diciembre 2002 / diciembre 2001 = 107,45 / 99,87"
+    )
+    assert resultado.meses[12].fuente.startswith("INDEC, índice de salarios, nivel general")
+
+
+def test_la_pauta_de_anses_sigue_siendo_el_perfil_por_defecto(montos, historica):
+    con_pauta = mover("1000.00", "2001-12", "2007-01", montos, historica, BADARO)
+    explicita = (Tramo("2002-01", "2006-12", "badaro", indice_badaro="pauta_anses"),)
+
+    assert mover("1000.00", "2001-12", "2007-01", montos, historica, explicita) == con_pauta
+    assert con_pauta.haber_final == Decimal("2127.79")
+
+
+def test_la_variacion_diferida_usa_el_indice_del_tramo(montos, historica):
+    tramo = (Tramo("2002-01", "2004-12", "badaro", indice_badaro="indec"),)
+
+    enero = mover("1000.00", "2004-12", "2005-01", montos, historica, tramo).meses[0]
+
+    assert enero.formula == "ley_24463"
+    assert enero.haber == Decimal("1093.26")  # × 131,65 / 120,42
+    assert enero.norma.endswith("diciembre 2004 / diciembre 2003 = 131,65 / 120,42")
+
+
+def test_indice_badaro_solo_va_con_badaro(montos, historica):
+    tramo = (Tramo("2021-01", "2024-06", "ley_27426", indice_badaro="indec"),)
+
+    with pytest.raises(ErrorDeSolicitud, match="indice_badaro va solo en un tramo badaro"):
+        mover("50000.00", "2020-12", "2021-03", montos, historica, tramo)
+
+
+# --- Regla del título antes de abril 1995 (#105) -------------------------------------------------
+
+CHOCOBAR = dict(
+    norma="3,28 % en abril de cada año (criterio Chocobar)",
+    fuente="Sentencia ficticia, considerando 6",
+)
+
+
+def test_regla_del_titulo_antes_de_abril_1995(montos, historica):
+    tramo = (Tramo("1992-01", "1995-03", "titulo", ajustes=_abriles(), **CHOCOBAR),)
+
+    resultado = mover("300.00", "1991-12", "1995-06", montos, historica, tramo)
+    meses = {m.periodo: m for m in resultado.meses}
+
+    assert [meses[p].haber for p in ("1992-04", "1993-04", "1994-04")] == [
+        Decimal("309.84"),  # 300 × 1,0328
+        Decimal("320.00"),
+        Decimal("330.50"),
+    ]
+    assert meses["1994-04"].norma == f"Regla del título: {CHOCOBAR['norma']}"
+    assert meses["1994-05"].norma.endswith("; sin ajuste en este mes")
+    assert meses["1994-05"].fuente == CHOCOBAR["fuente"]
+    assert meses["1995-04"].formula == "ley_24463"
+    assert resultado.haber_final == Decimal("330.50")
+
+
+def _abriles():
+    return tuple((f"{anio}-04", Decimal("3.28")) for anio in (1992, 1993, 1994))
+
+
+@pytest.mark.parametrize(
+    ("tramo", "mensaje"),
+    [
+        (Tramo("1994-01", "1995-03", "titulo", fuente="Sentencia"), "necesita la norma"),
+        (Tramo("1994-01", "1995-03", "titulo", norma="Regla"), "necesita la norma"),
+        (
+            Tramo("1994-01", "1995-03", "titulo", ajustes=(("1995-04", Decimal(1)),), **CHOCOBAR),
+            "fuera del tramo",
+        ),
+        (
+            Tramo(
+                "1994-01",
+                "1995-03",
+                "titulo",
+                ajustes=(("1994-04", Decimal(1)), ("1994-04", Decimal(2))),
+                **CHOCOBAR,
+            ),
+            "repite el ajuste de 1994-04",
+        ),
+        (
+            Tramo("1994-01", "1995-03", "titulo", ajustes=(("1994-04", Decimal(-1)),), **CHOCOBAR),
+            "no puede ser negativo",
+        ),
+        (Tramo("2021-01", "2024-06", "ley_27426", norma="Regla"), "van solo en un tramo titulo"),
+    ],
+)
+def test_tramos_titulo_invalidos(montos, historica, tramo, mensaje):
+    with pytest.raises(ErrorDeSolicitud, match=mensaje):
+        mover("300.00", "1993-12", "1995-06", montos, historica, (tramo,))
+
+
+def test_tramos_recalculados_como_galleta():
+    assert Tramo("2020-01", "2024-06", "ley_27426").recalculado
+    assert Tramo("2024-01", "2024-06", "dnu_274_2024").recalculado  # IPC mensual antes de julio
+    assert not Tramo("2018-01", "2019-12", "ley_27426").recalculado  # su propia vigencia
+    assert not Tramo("2002-01", "2006-12", "badaro").recalculado

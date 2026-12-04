@@ -1,6 +1,6 @@
-periodo,anio,indice_inicial,indice_final,nota
-2003-01,2002,100.0,107.5,"El índice inicial es la base de la serie (IV trimestre 2001 = 100), no diciembre 2001 (99,9)"
-2004-01,2003,107.5,120.4,
-2005-01,2004,120.4,131.7,
-2006-01,2005,131.7,158.4,
-2007-01,2006,158.4,188.3,"Va en enero 2007, fuera del período del fallo, antes del 13 % de la Ley 26.198"
+periodo,anio,indice_inicial,indice_final,indec_inicial,indec_final,nota
+2003-01,2002,100.0,107.5,99.87,107.45,"La pauta parte de la base de la serie (IV trimestre 2001 = 100); el INDEC exacto, de diciembre 2001 (99,87)"
+2004-01,2003,107.5,120.4,107.45,120.42,
+2005-01,2004,120.4,131.7,120.42,131.65,
+2006-01,2005,131.7,158.4,131.65,158.39,
+2007-01,2006,158.4,188.3,158.39,188.32,"Va en enero 2007, fuera del período del fallo, antes del 13 % de la Ley 26.198"

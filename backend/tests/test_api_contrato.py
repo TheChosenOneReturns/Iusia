@@ -1511,6 +1511,94 @@ def test_ejemplo_de_la_regla_del_titulo_es_coherente():
     assert len(resultado["meses"]) == 18
 
 
+@pytest.mark.parametrize(
+    ("ruta", "nombre", "esquema"),
+    [
+        ("/v1/liquidacion", "liquidacion-badaro", "LiquidacionResultado"),
+        ("/v1/liquidacion", "liquidacion-galleta", "LiquidacionResultado"),
+        ("/v1/movilidad", "movilidad-titulo", "MovilidadResultado"),
+    ],
+)
+def test_la_liquidacion_judicial_reproduce_el_ejemplo_dorado(cliente, ruta, nombre, esquema):
+    respuesta = cliente.post(ruta, json=ejemplo(f"{nombre}.solicitud.json"))
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == ejemplo(f"{nombre}.resultado.json")
+    assert errores_contra(esquema, respuesta.json()) == []
+
+
+def test_movilidad_antes_de_abril_1995_sin_tramo_titulo(cliente):
+    solicitud = ejemplo("movilidad-titulo.solicitud.json") | {"tramos_sentencia": []}
+
+    respuesta = cliente.post("/v1/movilidad", json=solicitud)
+
+    assert respuesta.status_code == 404
+    assert "tramo titulo" in respuesta.json()["mensaje"]
+    assert errores_contra("Error", respuesta.json()) == []
+
+
+def _tramo_titulo(**cambios) -> dict:
+    return ejemplo("movilidad-titulo.solicitud.json")["tramos_sentencia"][0] | cambios
+
+
+@pytest.mark.parametrize(
+    "tramo",
+    [
+        _tramo_titulo(fuente=None),
+        _tramo_titulo(ajustes=[{"periodo": "1995-04", "porcentaje": "3.28"}]),
+        _tramo_titulo(ajustes=[{"periodo": "1994-04", "porcentaje": "-1"}]),
+        {"desde": "2021-01", "hasta": "2024-06", "formula": "ley_27426", "indice_badaro": "indec"},
+        {"desde": "2021-01", "hasta": "2024-06", "formula": "ley_27426", "norma": "Regla"},
+        {"desde": "2002-01", "hasta": "2006-12", "formula": "badaro", "indice_badaro": "exacto"},
+    ],
+)
+def test_tramos_de_la_sentencia_invalidos(cliente, tramo):
+    tramo = {k: v for k, v in tramo.items() if v is not None}
+    solicitud = ejemplo("movilidad-titulo.solicitud.json") | {"tramos_sentencia": [tramo]}
+
+    respuesta = cliente.post("/v1/movilidad", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert errores_contra("Error", respuesta.json()) == []
+
+
+@pytest.mark.parametrize(
+    "cambios",
+    [
+        {
+            "pagos_reconocidos": [
+                {"periodo": "2006-12", "monto": "1.00", "concepto": "Uno"},
+                {"periodo": "2006-12", "monto": "2.00", "concepto": "Otro"},
+            ]
+        },
+        {"pagos_reconocidos": [{"periodo": "2008-01", "monto": "1.00", "concepto": "Fuera"}]},
+        {"pagos_reconocidos": [{"periodo": "2006-12", "monto": "1.00", "concepto": ""}]},
+    ],
+)
+def test_pagos_reconocidos_invalidos(cliente, cambios):
+    solicitud = ejemplo("liquidacion-badaro.solicitud.json") | cambios
+
+    respuesta = cliente.post("/v1/liquidacion", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert errores_contra("Error", respuesta.json()) == []
+
+
+def test_liquidacion_con_cobrado_desde_2003_toma_el_maximo_de_la_ley_24463(cliente):
+    solicitud = ejemplo("liquidacion-badaro.solicitud.json")
+    solicitud["fecha_reclamo"] = "2005-01-15"
+    solicitud["cobrado"] = [
+        {"periodo": f"2003-{mes:02d}", "monto": "800.00"} for mes in range(1, 13)
+    ]
+    solicitud["pagos_reconocidos"] = []
+
+    respuesta = cliente.post("/v1/liquidacion", json=solicitud)
+
+    assert respuesta.status_code == 200
+    assert respuesta.json()["tope"]["aplicado"] is False
+    assert errores_contra("LiquidacionResultado", respuesta.json()) == []
+
+
 def test_indice_ipc_con_rango(cliente):
     respuesta = cliente.get("/v1/indices/ipc", params={"desde": "2026-08", "hasta": "2026-09"})
 
