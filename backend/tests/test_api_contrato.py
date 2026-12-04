@@ -1,6 +1,6 @@
 """Tests de contrato: la API real contra contracts/openapi.yaml y contracts/ejemplos/."""
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 import pytest
@@ -619,6 +619,144 @@ def test_otros_diferenciales_cumplen_el_contrato(cliente, solicitud):
         s["regimen_diferencial"] for s in solicitud["servicios"] if s.get("regimen_diferencial")
     )
     assert respuesta.json()["regimen_diferencial"]["regimen"] == regimen
+
+
+# --- Catálogo de regímenes diferenciales (#94) ------------------------------------------------
+
+SOLICITUD_CONSTRUCCION = "haber-inicial-construccion.solicitud.json"
+RESULTADO_CONSTRUCCION = "haber-inicial-construccion.resultado.json"
+SOLICITUD_TAREAS_PENOSAS = "haber-inicial-tareas-penosas.solicitud.json"
+RESULTADO_TAREAS_PENOSAS = "haber-inicial-tareas-penosas.resultado.json"
+CATALOGO_DIFERENCIALES = "regimenes-diferenciales.json"
+
+
+@pytest.mark.parametrize("nombre", ["haber-inicial-construccion", "haber-inicial-tareas-penosas"])
+def test_ejemplos_de_diferenciales_del_catalogo_cumplen_el_contrato(nombre):
+    assert errores_contra("HaberInicialSolicitud", ejemplo(f"{nombre}.solicitud.json")) == []
+    assert errores_contra("HaberInicialResultado", ejemplo(f"{nombre}.resultado.json")) == []
+
+
+def _meses_por_clase(solicitud: dict, desde_ventana: date) -> tuple[dict[str, int], int]:
+    """Meses de cada clase de servicio y meses diferenciales desde el inicio de la ventana."""
+    meses: dict[str, int] = {}
+    en_ventana = 0
+    for s in solicitud["servicios"]:
+        desde, hasta = date.fromisoformat(s["desde"]), date.fromisoformat(s["hasta"])
+        clase = s.get("regimen_diferencial", "comun")
+        d = duracion(desde, hasta)
+        meses[clase] = meses.get(clase, 0) + d.anios * 12 + d.meses
+        if clase != "comun" and hasta >= desde_ventana:
+            d = duracion(max(desde, desde_ventana), hasta)
+            en_ventana += d.anios * 12 + d.meses
+    return meses, en_ventana
+
+
+def test_ejemplo_de_construccion_es_coherente():
+    """Ley 26.494 art. 1: 144 de los 180 meses calendario previos al cese. Sin ellos, la regla
+    subsidiaria de la Res. SSS 18/2009 (ap. 4, Res. SSS 37/2009): prorrateo con 55 años y 25."""
+    solicitud, resultado = ejemplo(SOLICITUD_CONSTRUCCION), ejemplo(RESULTADO_CONSTRUCCION)
+    diferencial = resultado["regimen_diferencial"]
+    cese = date.fromisoformat(solicitud["fecha_cese"])
+    desde_ventana = date(cese.year - 15, cese.month, cese.day) + timedelta(days=1)
+    meses, en_ventana = _meses_por_clase(solicitud, desde_ventana)
+    construccion = Decimal(meses["construccion"])
+    equivalentes = (meses["comun"] + construccion * 30 / 25) / 12
+    edad = 65 - (65 - 55) * min(Decimal(1), construccion / 12 / 25)
+
+    assert desde_ventana == date(2011, 11, 1)
+    assert (diferencial["meses_ventana"], diferencial["meses_en_ventana"]) == (180, en_ventana)
+    assert diferencial["fin_ventana"] == solicitud["fecha_cese"]  # sin fecha_solicitud
+    assert en_ventana == 108 < 144
+    assert diferencial["metodo"] == "prorrateo_subsidiario"
+    assert (diferencial["meses_comunes"], diferencial["meses_en_regimen"]) == (216, 144)
+    assert diferencial["anios_equivalentes"] == f"{equivalentes:.2f}" == "32.40"
+    assert diferencial["edad_exigida"] == f"{edad:.2f}" == "60.20"
+    assert [r["cumple"] for r in resultado["requisitos"]] == [True, True]
+    pasos = {p["paso"]: p for p in resultado["trazabilidad"]}
+    assert pasos["Servicios en la construcción"]["valor"] == "108 de 180 meses"
+    assert pasos["Edad exigida (prorrateo)"]["norma"].endswith("sustituido por la Res. SSS 37/2009")
+    # El haber sigue las reglas generales: 30 años de PAP al 1,5 % de $ 1.000.000.
+    assert resultado["componentes"]["pap"] == "450000.00"
+    assert resultado["haber_inicial"] == "653182.22"
+
+
+def test_ejemplo_de_tareas_penosas_es_coherente():
+    """Decreto 4257/68 art. 2 inc. b): 50 años y 25 de servicios, con prorrateo (art. 7). Sin el
+    prorrateo, el régimen general: 2 años de edad excedente por 1 de servicios (art. 19)."""
+    solicitud, resultado = ejemplo(SOLICITUD_TAREAS_PENOSAS), ejemplo(RESULTADO_TAREAS_PENOSAS)
+    diferencial = resultado["regimen_diferencial"]
+    cese = date.fromisoformat(solicitud["fecha_cese"])
+    nacimiento = date.fromisoformat(solicitud["afiliado"]["fecha_nacimiento"])
+    meses, _ = _meses_por_clase(solicitud, cese)
+    equivalentes = (meses["comun"] + Decimal(meses["tareas_penosas"]) * 30 / 25) / 12
+    anios = (meses["comun"] + meses["tareas_penosas"]) // 12
+    edad = (
+        cese.year - nacimiento.year - ((cese.month, cese.day) < (nacimiento.month, nacimiento.day))
+    )
+    compensacion = min((edad - 65) // 2, 30 - anios)
+
+    assert diferencial["actividad"] == solicitud["actividad_diferencial"] == "decreto_4257_art2_b"
+    assert (diferencial["edad_regimen"], diferencial["anios_regimen"]) == (50, 25)
+    assert diferencial["anios_equivalentes"] == f"{equivalentes:.2f}" == "29.40"
+    assert diferencial["requisitos_aplicados"] == "regimen_general"
+    assert (edad, anios, compensacion) == (71, 27, 3)
+    assert [(r["requisito"], r["cumple"], r["detalle"]) for r in resultado["requisitos"]] == [
+        ("Edad", True, f"{edad} años al cese; se exigen 65 (varón)."),
+        (
+            "Servicios con aportes",
+            True,
+            f"{anios} años + {compensacion} por exceso de edad; se exigen 30.",
+        ),
+    ]
+    pasos = {p["paso"]: p for p in resultado["trazabilidad"]}
+    assert pasos["Requisitos del régimen general"]["norma"] == "Ley 24.241 art. 19"
+    assert resultado["haber_inicial"] == "608182.22"
+
+
+def test_catalogo_de_diferenciales_es_coherente():
+    catalogo = ejemplo(CATALOGO_DIFERENCIALES)
+    actividades = {a["codigo"]: a for a in catalogo["actividades"]}
+    limites = {
+        codigo: (a["edad_varon"], a["edad_mujer"], a["anios_servicios"])
+        for codigo, a in actividades.items()
+    }
+
+    assert errores_contra("CatalogoRegimenesDiferenciales", catalogo) == []
+    assert list(actividades) == contrato()["components"]["schemas"]["ActividadDiferencial"]["enum"]
+    for actividad in catalogo["actividades"]:
+        assert actividad["fuente_url"].startswith("https://www.argentina.gob.ar/normativa/")
+        assert "Ley 24.241 art. 19" in actividad["reglas"][-1]["norma"]
+        assert any(r["norma"].startswith("Ley 27.705 arts. 7 y 17") for r in actividad["reglas"])
+    modalidades = {codigo: a["modalidad"] for codigo, a in actividades.items()}
+    assert modalidades.pop("ley_20475_autonomo") == "autonomo"
+    assert modalidades.pop("ley_20888") == "cualquiera"  # trámite de ANSES
+    assert set(modalidades.values()) == {"dependencia"}
+    assert "art. 82" in actividades["ley_26727"]["reglas"][-1]["norma"]
+    assert limites["ley_26494"] == (55, 55, 25)  # Ley 26.494 art. 1: 300 meses
+    assert limites["ley_26727"] == (57, 57, 25)  # Ley 26.727 art. 78
+    assert {limites[f"decreto_4257_art1_{i}"] for i in "abcdef"} == {(55, 52, 30)}
+    assert {limites[f"decreto_4257_art2_{i}"] for i in "ab"} == {(50, 50, 25)}
+    assert limites["ley_20475_dependencia"] == (45, 45, 20)  # Ley 20.475 art. 2
+    assert limites["ley_20475_autonomo"] == (50, 50, 20)
+    assert limites["ley_20888"] == (45, 45, 20)  # Ley 20.888 art. 1
+    normas = [r["norma"] for r in actividades["ley_26494"]["reglas"]]
+    assert "Ley 26.494 art. 3" in normas
+    assert "Res. SSS 18/2009 anexo ap. 4, sustituido por la Res. SSS 37/2009" in normas
+
+
+def test_fecha_solicitud_y_compensacion_rural_cumplen_el_contrato():
+    """Segunda revisión de antigravity (#168): la ventana puede terminar en la solicitud y el
+    prorrateo rural informa los años que compensa el exceso de edad."""
+    solicitud = ejemplo(SOLICITUD_CONSTRUCCION) | {"fecha_solicitud": "2021-10-31"}
+    resultado = ejemplo(RESULTADO_RURAL)
+    resultado["regimen_diferencial"] |= {"anios_equivalentes": "29.00", "anios_compensados": 1}
+    negativo = ejemplo(RESULTADO_RURAL)
+    negativo["regimen_diferencial"]["anios_compensados"] = -1
+
+    assert errores_contra("HaberInicialSolicitud", solicitud) == []
+    assert errores_contra("HaberInicialSolicitud", solicitud | {"fecha_solicitud": "2021-10"})
+    assert errores_contra("HaberInicialResultado", resultado) == []
+    assert errores_contra("HaberInicialResultado", negativo)
 
 
 # --- Retiro por invalidez ---------------------------------------------------------------------
