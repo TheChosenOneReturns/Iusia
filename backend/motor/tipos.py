@@ -19,6 +19,7 @@ Regimen = Literal[
 ]
 RegimenDiferencial = Literal["tareas_penosas", "construccion", "rural", "discapacidad", "ceguera"]
 MetodoDiferencial = Literal["prorrateo", "requisitos_propios", "prorrateo_subsidiario"]
+ModalidadDiferencial = Literal["dependencia", "autonomo", "cualquiera"]
 ActividadDiferencial = Literal[
     "ley_26494",
     "ley_26727",
@@ -135,6 +136,8 @@ class SolicitudHaberInicial:
     requisitos_diferenciales: RequisitosDiferenciales | None = None
     actividad_diferencial: ActividadDiferencial | None = None
     """Actividad del catálogo: fija la edad y los años del régimen diferencial (#94)."""
+    fecha_solicitud: date | None = None
+    """Solo la usa la ventana de la construcción (Res. SSS 18/2009: cese o solicitud)."""
     otras_prestaciones: Decimal = Decimal(0)
     """Concurrencia de haberes: solo entra en el H del bono (T-45)."""
 
@@ -216,8 +219,12 @@ class ResultadoRegimenDiferencial:
     """Solo si llegó en la solicitud (`actividad_diferencial`)."""
     requisitos_aplicados: RequisitosAplicados = "regimen_diferencial"
     meses_ventana: int | None = None
-    """Meses calendario previos al cese que se revisan: 180 (construcción) o 120 (Ley 20.475)."""
+    """Meses calendario que se revisan: 180 (construcción) o 120 (Ley 20.475)."""
     meses_en_ventana: int | None = None
+    fin_ventana: date | None = None
+    """Último día de la ventana: el cese o, en construcción, la solicitud si da más meses."""
+    anios_compensados: int | None = None
+    """Años de servicios que compensa el exceso de edad en el prorrateo rural (2 × 1)."""
 
     def a_contrato(self) -> dict:
         datos: dict = {"regimen": self.regimen}
@@ -237,8 +244,12 @@ class ResultadoRegimenDiferencial:
         if self.meses_ventana is not None:
             datos["meses_ventana"] = self.meses_ventana
             datos["meses_en_ventana"] = self.meses_en_ventana
+            if self.fin_ventana is not None:
+                datos["fin_ventana"] = self.fin_ventana.isoformat()
         if self.anios_equivalentes is not None:
             datos["anios_equivalentes"] = f"{self.anios_equivalentes:.2f}"
+        if self.anios_compensados is not None:
+            datos["anios_compensados"] = self.anios_compensados
         datos["edad_exigida"] = f"{self.edad_exigida:.2f}"
         return datos
 

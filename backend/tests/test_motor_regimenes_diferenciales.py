@@ -15,6 +15,7 @@ from motor import (
 from motor.haber_inicial import AVISO_REQUISITOS
 from motor.regimenes_diferenciales import (
     AVISO_CEGUERA,
+    AVISO_COMPENSACION_RURAL,
     AVISO_DECLARADO,
     AVISO_DISCAPACIDAD,
     AVISO_EDAD_PRORRATEADA,
@@ -24,6 +25,7 @@ from motor.regimenes_diferenciales import (
     AVISO_SIMULTANEOS,
     AVISO_SUBSIDIARIA,
     CATALOGO,
+    NORMA_MORATORIA,
     URL_DECRETO_4257,
     URL_RES_37_2009,
     aplicar_regimen_diferencial,
@@ -148,6 +150,69 @@ def test_la_edad_prorrateada_se_compara_en_meses(noviembre, nacimiento, cumple):
     resultado = calcular(noviembre, COMUN_12, RURAL_15, afiliado=Afiliado("varon", nacimiento))
 
     assert requisitos(resultado)["Edad"] is cumple
+
+
+COMUN_11 = servicio((2000, 11, 1), (2011, 10, 31))
+
+
+def test_el_exceso_sobre_la_edad_prorrateada_compensa_los_anios_rurales(noviembre):
+    """Revisión de antigravity en #169: 11 comunes y 15 rurales son 29 años equivalentes; con 63
+    años y 6 meses, 3,30 de exceso sobre los 60,20 exigidos compensan el año que falta (2 × 1)."""
+    resultado = calcular(
+        noviembre, COMUN_11, RURAL_15, afiliado=Afiliado("varon", date(1963, 4, 15))
+    )
+
+    assert diferencial(resultado)["anios_equivalentes"] == "29.00"
+    assert diferencial(resultado)["edad_exigida"] == "60.20"
+    assert diferencial(resultado)["anios_compensados"] == 1
+    assert "requisitos_aplicados" not in diferencial(resultado)
+    assert requisitos(resultado) == {"Edad": True, "Servicios con aportes": True}
+    assert resultado.requisitos[1].detalle == (
+        "11 años comunes + 15 años en el régimen × 30 / 25 = 29,00 años equivalentes, más 1 por "
+        "exceso de edad; se exigen 30."
+    )
+    paso = next(p for p in resultado.trazabilidad if p.paso == "Compensación por exceso de edad")
+    assert paso.valor == "1.00"
+    assert paso.formula == (
+        "3,30 años de edad sobre los 60,20 exigidos: 1 año de servicios por cada 2 de edad, hasta "
+        "el año que falta"
+    )
+    assert paso.norma == "Ley 26.727 art. 82 · Ley 24.241 art. 19"
+    assert AVISO_COMPENSACION_RURAL.format(anios="1 año") in resultado.advertencias
+    assert errores_contra("HaberInicialResultado", resultado.a_contrato()) == []
+
+
+@pytest.mark.parametrize(
+    ("nacimiento", "compensados"),
+    [
+        (date(1964, 8, 31), 0),  # 746 meses: 23,6 de exceso sobre 722,4
+        (date(1964, 7, 31), 1),  # 747 meses: 24,6
+    ],
+)
+def test_la_compensacion_rural_se_mide_desde_la_edad_prorrateada(
+    noviembre, nacimiento, compensados
+):
+    """Con 62 años no hay exceso sobre los 65 del régimen general: lo hay sobre los 60,20."""
+    resultado = calcular(noviembre, COMUN_11, RURAL_15, afiliado=Afiliado("varon", nacimiento))
+
+    assert diferencial(resultado)["anios_compensados"] == compensados
+    assert requisitos(resultado) == {"Edad": True, "Servicios con aportes": compensados == 1}
+
+
+def test_sin_la_edad_exigida_no_hay_compensacion_rural(noviembre):
+    resultado = calcular(
+        noviembre, COMUN_11, RURAL_15, afiliado=Afiliado("varon", date(1966, 8, 15))
+    )
+
+    assert "anios_compensados" not in diferencial(resultado)
+    pasos = [p.paso for p in resultado.trazabilidad]
+    assert "Compensación por exceso de edad" not in pasos
+
+
+def test_con_30_anios_equivalentes_no_hace_falta_compensar(noviembre):
+    resultado = calcular(noviembre, COMUN_12, RURAL_15)
+
+    assert "anios_compensados" not in diferencial(resultado)
 
 
 def test_mujer_rural_prorratea_desde_los_60(noviembre):
@@ -289,6 +354,7 @@ def test_sin_los_144_meses_rige_el_prorrateo_subsidiario(noviembre):
         "meses_en_regimen": 144,
         "meses_ventana": 180,
         "meses_en_ventana": 108,
+        "fin_ventana": "2026-10-31",
         "anios_equivalentes": "32.40",  # 18 + 12 × 30 / 25
         "edad_exigida": "60.20",  # 65 − 10 × 12 / 25
     }
@@ -329,6 +395,51 @@ def test_la_ventana_de_construccion_no_depende_de_como_se_parten_las_filas(novie
     assert diferencial(resultado)["metodo"] == "prorrateo_subsidiario"
     assert diferencial(resultado)["meses_comunes"] == 157
     assert diferencial(resultado)["meses_en_regimen"] == 144
+
+
+CONSTRUCCION_HASTA_2020 = (
+    servicio((1996, 11, 1), (2006, 10, 31)),
+    servicio((2006, 11, 1), (2020, 10, 31), "construccion"),
+    servicio((2020, 11, 1), (2026, 10, 31)),
+)
+
+
+def test_la_ventana_de_construccion_puede_terminar_en_la_solicitud(noviembre):
+    """Res. SSS 18/2009: 12 años dentro de los 15 previos al cese o a la solicitud. Con la
+    solicitud de octubre 2021, los 180 meses previos tienen 168 en la construcción."""
+    resultado = calcular(
+        noviembre,
+        *CONSTRUCCION_HASTA_2020,
+        afiliado=Afiliado("varon", date(1965, 4, 15)),
+        fecha_solicitud=date(2021, 10, 31),
+    )
+
+    assert diferencial(resultado)["metodo"] == "requisitos_propios"
+    assert diferencial(resultado)["meses_en_ventana"] == 168
+    assert diferencial(resultado)["fin_ventana"] == "2021-10-31"
+    assert resultado.requisitos[2].detalle == (
+        "168 de los 180 meses calendario previos a la solicitud (previos al cese: 108) "
+        "(del 01/11/2006 al 31/10/2021); se exigen 144 (80 %)."
+    )
+    assert errores_contra("HaberInicialResultado", resultado.a_contrato()) == []
+
+
+def test_con_la_solicitud_despues_del_cese_la_ventana_sigue_en_el_cese(noviembre):
+    sin_solicitud = calcular(
+        noviembre, *CONSTRUCCION_HASTA_2020, afiliado=Afiliado("varon", date(1965, 4, 15))
+    )
+    resultado = calcular(
+        noviembre,
+        *CONSTRUCCION_HASTA_2020,
+        afiliado=Afiliado("varon", date(1965, 4, 15)),
+        fecha_solicitud=date(2026, 12, 1),
+    )
+
+    assert diferencial(resultado) == diferencial(sin_solicitud)
+    assert diferencial(resultado)["metodo"] == "prorrateo_subsidiario"
+    assert diferencial(resultado)["fin_ventana"] == "2026-10-31"
+    paso = next(p for p in resultado.trazabilidad if p.paso == "Servicios en la construcción")
+    assert "previos al cese (previos a la solicitud: 106)" in paso.formula
 
 
 def test_construccion_sin_300_meses_no_cumple(noviembre):
@@ -398,11 +509,16 @@ def test_cada_actividad_cita_su_norma_y_su_fuente():
     assert len(CATALOGO) == 13
     for actividad in CATALOGO.values():
         assert actividad.fuente_url.startswith("https://")
-        assert actividad.reglas[-1].norma.endswith("Ley 24.241 art. 19")
+        assert "Ley 24.241 art. 19" in actividad.reglas[-1].norma
+        assert any(r.norma == NORMA_MORATORIA for r in actividad.reglas)
         assert all(r.fuente_url.startswith("https://") for r in actividad.reglas)
         assert errores_contra("ActividadDiferencialDetalle", actividad.a_contrato()) == []
     assert CATALOGO["decreto_4257_art1_a"].edad("mujer") == 52
     assert CATALOGO["decreto_4257_art2_b"].edad("mujer") == 50
+    modalidades = {codigo: a.modalidad for codigo, a in CATALOGO.items()}
+    assert modalidades.pop("ley_20475_autonomo") == "autonomo"
+    assert modalidades.pop("ley_20888") == "cualquiera"
+    assert set(modalidades.values()) == {"dependencia"}
 
 
 def test_actividad_del_catalogo_fija_los_limites_del_prorrateo(noviembre):
@@ -449,6 +565,7 @@ def test_ley_20475_con_los_10_anios_previos_en_el_regimen(noviembre):
     assert diferencial(resultado)["metodo"] == "requisitos_propios"
     assert diferencial(resultado)["edad_exigida"] == "45.00"
     assert diferencial(resultado)["meses_en_ventana"] == 120
+    assert diferencial(resultado)["fin_ventana"] == "2026-10-31"
     assert requisitos(resultado) == {
         "Edad": True,
         "Servicios con aportes": True,
@@ -495,11 +612,13 @@ def test_ley_20475_autonomo_exige_50_anios(noviembre):
     ("nacimiento", "desde", "cumple"),
     [
         (date(1981, 4, 15), date(2006, 11, 1), True),  # 45 años y 20 de servicios
-        (date(1982, 4, 15), date(2006, 11, 1), False),  # 44 años
-        (date(1981, 4, 15), date(2007, 11, 1), False),  # 19 años de servicios
+        (date(1982, 4, 15), date(2006, 11, 1), True),  # 44 años y 20 de servicios
+        (date(1981, 4, 15), date(2007, 11, 1), True),  # 45 años y 19 de servicios
+        (date(1982, 4, 15), date(2007, 11, 1), False),  # 44 años y 19 de servicios
     ],
 )
-def test_ley_20888_exige_45_anios_y_20_de_servicios(noviembre, nacimiento, desde, cumple):
+def test_ley_20888_exige_45_anios_o_20_de_servicios(noviembre, nacimiento, desde, cumple):
+    """Revisión de antigravity en #169: la ley dice «y/o»; alcanza con la edad o los servicios."""
     resultado = calcular(
         noviembre,
         Servicio(desde, CESE, "dependencia", True, "ceguera"),
@@ -507,10 +626,52 @@ def test_ley_20888_exige_45_anios_y_20_de_servicios(noviembre, nacimiento, desde
         actividad_diferencial="ley_20888",
     )
 
-    assert all(requisitos(resultado).values()) is cumple
+    assert requisitos(resultado) == {"Edad o servicios": cumple, "Servicios con aportes": True}
     assert AVISO_CEGUERA in resultado.advertencias
-    pasos = [p.paso for p in resultado.trazabilidad]
-    assert "Límites del régimen" in pasos
+    paso = next(p for p in resultado.trazabilidad if p.paso == "Límites del régimen")
+    assert paso.valor == "45 años de edad o 20 de servicios"
+
+
+def test_ley_20888_con_la_edad_y_sin_servicios_con_aportes_no_cumple(noviembre):
+    resultado = calcular(
+        noviembre,
+        servicio((2001, 11, 1), (2026, 10, 31), "ceguera"),
+        Servicio(date(1999, 1, 1), date(1999, 12, 31), "autonomo", False, "ceguera"),
+        afiliado=Afiliado("varon", date(1975, 4, 15)),
+        actividad_diferencial="ley_20888",
+    )
+    sin_aportes = aplicar_regimen_diferencial(
+        SolicitudHaberInicial(
+            periodo_alta="2026-11",
+            fecha_cese=CESE,
+            prestacion="jubilacion_ordinaria",
+            afiliado=Afiliado("varon", date(1975, 4, 15)),
+            servicios=(Servicio(date(2001, 11, 1), CESE, "dependencia", False, "ceguera"),),
+            actividad_diferencial="ley_20888",
+        ),
+        "ceguera",
+    )
+
+    assert requisitos(resultado) == {"Edad o servicios": True, "Servicios con aportes": True}
+    assert {r.requisito: r.cumple for r in sin_aportes.requisitos} == {
+        "Edad o servicios": True,
+        "Servicios con aportes": False,
+    }
+    assert sin_aportes.requisitos[1].detalle == (
+        "0 meses; con la edad no hace falta completar los 20 años, pero sí tener servicios con "
+        "aportes (trámite de ANSES)."
+    )
+
+
+def test_ley_20888_vale_en_dependencia_y_como_autonomo(noviembre):
+    resultado = calcular(
+        noviembre,
+        servicio((2001, 11, 1), (2016, 10, 31), "ceguera"),
+        servicio((2016, 11, 1), (2026, 10, 31), "ceguera", "autonomo"),
+        actividad_diferencial="ley_20888",
+    )
+
+    assert all(requisitos(resultado).values())
 
 
 # --- Régimen general (Ley 24.241 art. 19) -----------------------------------------------------
@@ -596,6 +757,53 @@ DECLARADOS = RequisitosDiferenciales(edad=45, anios_servicios=20)
             {"requisitos_diferenciales": RequisitosDiferenciales(edad=66, anios_servicios=20)},
             "entre 1 y 65",
         ),
+        # Revisión de antigravity en #169: 15 años de moratoria marcados rurales y 12 comunes.
+        (
+            (COMUN_12, replace(RURAL_15, moratoria=True, regimen_moratoria="ley_27705")),
+            {},
+            "moratoria no acredita tareas en un régimen diferencial",
+        ),
+        (
+            (COMUN_12, replace(RURAL_15, moratoria=True)),
+            {},
+            "moratoria no acredita tareas en un régimen diferencial",
+        ),
+        # 45 años y 20 como autónomo con el código de dependencia.
+        (
+            (servicio((2006, 11, 1), (2026, 10, 31), "discapacidad", "autonomo"),),
+            {"actividad_diferencial": "ley_20475_dependencia"},
+            "es para servicios en relación de dependencia y hay servicios del régimen como "
+            "autónomo: corresponde ley_20475_autonomo",
+        ),
+        (
+            (servicio((2006, 11, 1), (2026, 10, 31), "discapacidad"),),
+            {"actividad_diferencial": "ley_20475_autonomo"},
+            "corresponde ley_20475_dependencia",
+        ),
+        (
+            (
+                servicio((2006, 11, 1), (2016, 10, 31), "discapacidad", "autonomo"),
+                servicio((2016, 11, 1), (2026, 10, 31), "discapacidad"),
+            ),
+            {"actividad_diferencial": "ley_20475_dependencia"},
+            "en las dos modalidades, la API no decide",
+        ),
+        (
+            (COMUN_12, replace(RURAL_15, tipo="autonomo")),
+            {},
+            "esos servicios son comunes",
+        ),
+        (
+            (servicio((2001, 11, 1), (2026, 10, 31), "construccion", "autonomo"),),
+            {},
+            "ley_26494 es para servicios en relación de dependencia",
+        ),
+        (
+            (COMUN_12, replace(RURAL_15, regimen_diferencial="tareas_penosas", tipo="autonomo")),
+            {"actividad_diferencial": "decreto_4257_art2_b"},
+            "esos servicios son comunes",
+        ),
+        ((COMUN_12, RURAL_15), {"fecha_solicitud": date(1960, 1, 1)}, "posterior a la fecha"),
     ],
 )
 def test_solicitud_incoherente(noviembre, servicios, otros, mensaje):

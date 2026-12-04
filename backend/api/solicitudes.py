@@ -148,6 +148,8 @@ class HaberInicialEntrada(_Estricto):
     actividad_diferencial: ActividadDiferencial | None = None
     otras_prestaciones: MontoNoNegativo | None = None
     """Concurrencia de haberes: solo entra en el H del bono."""
+    fecha_solicitud: date | None = None
+    """Solo la usa la ventana de la construcción (cese o solicitud, la que da más meses)."""
 
     @property
     def regimen_diferencial(self) -> str | None:
@@ -271,6 +273,7 @@ class HaberInicialEntrada(_Estricto):
             ),
             actividad_diferencial=self.actividad_diferencial,
             otras_prestaciones=Decimal(self.otras_prestaciones or 0),
+            fecha_solicitud=self.fecha_solicitud,
         )
 
     def _regimen_al_motor(self) -> DatosRegimenEspecial | None:

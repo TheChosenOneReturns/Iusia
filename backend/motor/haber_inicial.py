@@ -338,6 +338,8 @@ def calcular_haber_inicial(
         raise ErrorDeSolicitud("La solicitud no tiene servicios.")
     if s.otras_prestaciones < 0:
         raise ErrorDeSolicitud("otras_prestaciones no puede ser negativo.")
+    if s.fecha_solicitud is not None and s.fecha_solicitud <= s.afiliado.fecha_nacimiento:
+        raise ErrorDeSolicitud("fecha_solicitud tiene que ser posterior a la fecha de nacimiento.")
 
     computo = computar(s.servicios)
     regimen_diferencial = regimen_de(s.servicios)

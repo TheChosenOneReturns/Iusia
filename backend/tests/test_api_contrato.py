@@ -538,12 +538,14 @@ def test_regimen_rural_reproduce_el_ejemplo_dorado(cliente):
     assert respuesta.json() == ejemplo(RESULTADO_RURAL)
 
 
-def _con_servicios(*regimenes, **cambios) -> dict:
+def _con_servicios(*regimenes, servicios_extra: dict | None = None, **cambios) -> dict:
+    """El ejemplo rural con el régimen de cada servicio; `servicios_extra` va en los marcados."""
     solicitud = ejemplo(SOLICITUD_RURAL) | cambios
     for servicio, regimen in zip(solicitud["servicios"], regimenes, strict=True):
         servicio.pop("regimen_diferencial", None)
         if regimen:
             servicio["regimen_diferencial"] = regimen
+            servicio |= servicios_extra or {}
     return solicitud
 
 
@@ -573,6 +575,21 @@ def _con_servicios(*regimenes, **cambios) -> dict:
         ),
         _con_servicios(None, "ceguera", requisitos_diferenciales={"edad": 45}),
         _con_servicios(None, "minero"),
+        # Revisión de antigravity en #169: moratoria marcada rural y servicios de otra modalidad.
+        _con_servicios(None, "rural", servicios_extra={"moratoria": True}),
+        _con_servicios(
+            None,
+            "rural",
+            servicios_extra={"moratoria": True, "regimen_moratoria": "ley_27705"},
+        ),
+        _con_servicios(None, "rural", servicios_extra={"tipo": "autonomo"}),
+        _con_servicios(
+            "discapacidad",
+            "discapacidad",
+            actividad_diferencial="ley_20475_dependencia",
+            servicios_extra={"tipo": "autonomo"},
+        ),
+        _con_servicios(None, "rural", fecha_solicitud="1960-01-01"),
     ],
 )
 def test_regimen_diferencial_rechaza_solicitudes_incoherentes(cliente, solicitud):
@@ -758,6 +775,23 @@ def test_diferenciales_del_catalogo_reproducen_el_ejemplo_dorado(cliente, nombre
 
     assert respuesta.status_code == 200
     assert respuesta.json() == ejemplo(f"{nombre}.resultado.json")
+
+
+def test_la_api_compensa_los_anios_rurales_y_usa_la_ventana_de_la_solicitud(cliente):
+    rural = _con_servicios(None, "rural")
+    rural["servicios"][0]["desde"] = "2000-11-01"  # 11 años comunes: 29 equivalentes
+    rural["afiliado"]["fecha_nacimiento"] = "1963-04-15"
+    construccion = ejemplo(SOLICITUD_CONSTRUCCION) | {"fecha_solicitud": "2021-10-31"}
+
+    con_compensacion = cliente.post("/v1/haber-inicial", json=rural).json()
+    con_solicitud = cliente.post("/v1/haber-inicial", json=construccion).json()
+
+    assert con_compensacion["regimen_diferencial"]["anios_compensados"] == 1
+    assert [r["cumple"] for r in con_compensacion["requisitos"]] == [True, True]
+    assert errores_contra("HaberInicialResultado", con_compensacion) == []
+    assert con_solicitud["regimen_diferencial"]["fin_ventana"] == "2021-10-31"
+    assert con_solicitud["regimen_diferencial"]["metodo"] == "requisitos_propios"
+    assert errores_contra("HaberInicialResultado", con_solicitud) == []
 
 
 @pytest.mark.parametrize(
