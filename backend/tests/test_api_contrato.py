@@ -97,6 +97,20 @@ def test_un_servicio_simultaneo_no_suma_anios(cliente):
     assert cuerpo["haber_inicial"] == "608182.22"
 
 
+def test_la_pap_conserva_todos_sus_anios_aunque_el_total_pase_de_35(cliente):
+    """#179: 10 años de PC y 30 de PAP; el tope de 35 años es solo de la PC."""
+    solicitud = ejemplo("haber-inicial.solicitud.json")
+    solicitud["servicios"][1]["desde"] = "1996-11-01"  # 30 años desde el corte
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert cuerpo["anios_computados"] == {"pc": 10, "pap": 30, "total": 40}
+    assert cuerpo["componentes"]["pap"] == "900000.00"
+    assert errores_contra("HaberInicialResultado", cuerpo) == []
+
+
 def test_haber_inicial_con_historia_laboral_usa_los_coeficientes_oficiales(cliente):
     solicitud = ejemplo("haber-inicial.solicitud.json")
     del solicitud["promedio_actualizado"]

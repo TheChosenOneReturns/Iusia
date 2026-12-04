@@ -43,6 +43,7 @@ from tablas.montos_historicos import MontosHistoricos
 
 TASA_POR_ANIO = Decimal("0.015")
 TOPE_ANIOS = 35
+"""Años de la PC (Ley 24.241 art. 24); la PAP no tiene tope de años (Decreto 679/95 art. 30)."""
 TOPE_PC_EN_HABERES_MINIMOS_POR_ANIO = Decimal("0.208")
 """Haber máximo de la PC por año de servicios con aportes (Res. SSS 3/2021, ap. 8)."""
 PROPORCION_PBU_EDAD_AVANZADA = Decimal("0.70")
@@ -59,8 +60,9 @@ AVISO_SIMULACION = (
     "y no se recalculó desde la historia laboral."
 )
 AVISO_TOPE_ANIOS = (
-    "Hay más de 35 años con aportes: se computan los 35 más favorables, descartando primero "
-    "los de menor promedio y, entre iguales, los anteriores al corte."
+    "Hay más de 35 años con aportes antes del 01/07/1994: la PC computa los 35 más favorables, "
+    "descartando primero los de menor promedio (Ley 24.241 art. 24 · Decreto 679/95 art. 24 "
+    "ap. 5 d). La PAP computa todos los años desde esa fecha, sin tope (Decreto 679/95 art. 30)."
 )
 AVISO_REQUISITOS = "No se cumplen todos los requisitos: el haber se informa solo como referencia."
 
@@ -219,19 +221,21 @@ def _promedios(
 def _aplicar_tope_de_anios(
     computo: Computo, promedios: dict[TipoServicio, Decimal]
 ) -> tuple[dict[TipoServicio, int], dict[TipoServicio, int], bool]:
+    """Limita la PC a sus 35 años más favorables; la PAP conserva todos los suyos.
+
+    La PC llega hasta 35 años (Ley 24.241 art. 24) y, si hay más, se eliminan los meses menos
+    favorables para el cálculo (Decreto 679/95, reglamentación del art. 24, ap. 5 d): primero
+    los del tipo de servicio de menor promedio. La PAP computa el total de meses con aportes desde
+    julio de 1994, "sin limitación en cuanto al tiempo" (Decreto 679/95, considerandos y
+    reglamentación del art. 30).
+    """
     pc, pap = dict(computo.pc), dict(computo.pap)
-    exceso = computo.total - TOPE_ANIOS
+    exceso = sum(pc.values()) - TOPE_ANIOS
     if exceso <= 0:
         return pc, pap, False
-    # Se descartan primero los años de menor promedio; entre iguales, los anteriores al corte.
-    orden = sorted(
-        [("pc", t) for t in pc] + [("pap", t) for t in pap],
-        key=lambda b: (promedios.get(b[1], Decimal(0)), b[0] != "pc"),
-    )
-    tramos = {"pc": pc, "pap": pap}
-    for tramo, tipo in orden:
-        quita = min(exceso, tramos[tramo][tipo])
-        tramos[tramo][tipo] -= quita
+    for tipo in sorted(pc, key=lambda t: promedios.get(t, Decimal(0))):
+        quita = min(exceso, pc[tipo])
+        pc[tipo] -= quita
         exceso -= quita
         if exceso == 0:
             break
@@ -361,10 +365,14 @@ def calcular_haber_inicial(
     haber, tope = topes.haber, topes.tope
 
     corte = formato.fecha(FECHA_CORTE_PC)
-    formula_anios = (
-        f"{total_pc} años antes del {corte} (PC) + {total_pap} años desde esa fecha (PAP), "
-        f"tope {TOPE_ANIOS}"
-    )
+    norma_anios = f"Ley 24.241 arts. 24 y 30 · {NORMA_CORTE_PC}"
+    if recortado:
+        pc_antes = f"{total_pc} de los {sum(computo.pc.values())} años antes del {corte}"
+        formula_anios = f"{pc_antes} (PC, los más favorables)"
+        norma_anios += " · Decreto 679/95 art. 24 ap. 5 d)"
+    else:
+        formula_anios = f"{total_pc} años antes del {corte} (PC, hasta {TOPE_ANIOS})"
+    formula_anios += f" + {total_pap} años desde esa fecha (PAP, sin tope)"
     trazabilidad = (
         *promedios.pasos,
         Paso(
@@ -372,7 +380,7 @@ def calcular_haber_inicial(
             valor=str(total_pc + total_pap),
             unidad="anios",
             formula=formula_anios,
-            norma=f"Ley 24.241 arts. 24 y 30 · {NORMA_CORTE_PC}",
+            norma=norma_anios,
             fuente=FUENTE_CORTE_PC,
             fuente_url=FUENTE_URL_CORTE_PC,
         ),
