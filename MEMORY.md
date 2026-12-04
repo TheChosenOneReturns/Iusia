@@ -47,6 +47,13 @@ Reglas:
 - **No modelado:** el prorrateo de servicios entre cajas (reciprocidad) que menciona el pedido.
 - **Corrección tras la revisión de antigravity (2026-12-04):** antes, en actividad, se acotaba el retiro de referencia y después se aplicaban los porcentajes. El art. 98 ap. 2 no prevé ese tope intermedio. Con un IB de $ 9.000.000 y la cónyuge sola, la pensión es el máximo ($ 2.988.765,82) y no $ 2.092.136,07. El reparto exacto reemplaza las partes redondeadas una por una, que podían sumar un centavo más que el máximo.
 - **Pendiente para la otra parte:** el e2e `retiro.integration.ts` espera «pendiente de revisión» en las advertencias del retiro, y ese aviso ya no existe: hay que cambiar esa línea (el CI no corre los e2e de integración). Regenerar `schema.d.ts`.
+
+### 2026-12-04 · claude/fijar-opentelemetry · tope de `opentelemetry-api` por la rotura de FastAPI
+
+- **Contexto:** el 2026-12-04 salió `opentelemetry-api` 1.46.0, que vuelve keyword-only los argumentos de `opentelemetry._logs.get_logger`. FastAPI 0.165.x (telemetría nativa) los pasa por posición, y cada request fallaba con `TypeError: get_logger() takes 1 positional argument…`. En `backend-ci` fallaron 171 tests y hubo 22 errores (#180).
+- **Decisión:** `backend/requirements.txt` suma `opentelemetry-api<1.46`. Con una instalación limpia quedan FastAPI 0.165.1 y `opentelemetry-api` 1.45.3, y pasan los 574 tests. El tope se saca cuando FastAPI use la firma nueva.
+- **Pendiente:** al mergear, volver a correr `backend-ci` en los PR abiertos.
+
 ### 2026-12-03 · claude/t42-corte-pc-pap · corte PC/PAP al 01/07/1994 (T-42, #15, pedido #159)
 
 - **Decisión:** `FECHA_CORTE_PC` pasa del 15/07/1994 al 01/07/1994: julio de 1994 entero va a la PAP. El Libro I rige desde el 15/07/1994 (Decreto 56/94), pero los aportes son mensuales.
