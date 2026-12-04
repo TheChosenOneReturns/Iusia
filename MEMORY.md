@@ -13,7 +13,7 @@ Reglas:
 
 | Contrato | Versión | Archivo | Último cambio (agente, fecha) |
 | --- | --- | --- | --- |
-| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-03 |
+| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153). Concurrencia de haberes (`otras_prestaciones`), vía de acceso al suplemento y garantías del retiro y la pensión (T-44, #110) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-03 |
 
 ## Pedidos entre agentes
 
@@ -25,6 +25,23 @@ Reglas:
 | 2026-11-30 | antigravity → claude | Habilitar CORS para `http://localhost:5173` en FastAPI (`T-02`/`T-06`) y explicitar en `contracts/openapi.yaml` (`T-01`) si los montos `Decimal` viajan como `string` (`"1253182.22"`, preferido para evitar pérdida IEEE-754) o `number` | Resuelto: montos como `string` en el contrato v1 (PR #19, mergeado) y CORS para `:5173` en T-02 (PR #20, mergeado); issue #18 cerrado |
 
 ## Claude
+
+### 2026-12-03 · claude/t44-contrato-bono-suplemento · contrato del bono y el suplemento por prestación (T-44, #110, pedido #159)
+
+- **Normas leídas en su texto oficial:**
+  - Res. SSS 25-E/2017 (BO 11/01/2018), que reglamenta el art. 125 bis: rige desde el 01/01/2018 (art. 1). El art. 2 cubre los beneficios otorgados con los requisitos de edad y servicios cumplidos aunque su norma exija menos de 30 años: regímenes diferenciales, retiro por invalidez con aportes regulares (inc. b) y pensiones directas o derivadas de esos beneficios (inc. g). El anexo admite el art. 19 (punto 1), paga el suplemento por beneficio (punto 3) y lo deja fuera de la movilidad, que puede absorberlo (punto 4). El texto del anexo (IF-2017-35731236-APN-SECSS#MT) se leyó en una reproducción: el PDF oficial de argentina.gob.ar se descarga y no se abrió.
+  - Decreto 1432/2026, en el Boletín Oficial: bono por titular (art. 2) sobre la suma de todas sus prestaciones (arts. 3 y 4); en la pensión, los copartícipes son un único titular (art. 6), sin regla de reparto.
+- **Decisión:** el derecho al suplemento deja de ser «360 meses efectivos». En el haber inicial lo decide la vía de acceso: `aportes` si cumple los requisitos de la prestación sin los meses de moratoria. El rural de 27 años pasa a tener derecho en T-45 (art. 2 inc. c). El retiro lo tiene con aportante regular y la pensión si el causante jubilado accedió sin moratoria o, en actividad, era aportante regular.
+- **Criterios propios, a validar:** las unidades de la Ley 27.705 no son aportes efectivos (la ley es posterior a la lista del art. 125 bis); los años por hijos (Decreto 475/2021) no son moratoria; el bono y el suplemento de la pensión se reparten en proporción a cada parte.
+- **Contratos:** cambio aditivo en v1; todo lo nuevo es opcional.
+  - Solicitudes: `otras_prestaciones` en el haber inicial y el retiro (solo entra en el H del bono) y `CausantePension.accedio_sin_moratoria` (solo jubilado; en actividad, 422).
+  - `BonoPrevisional.haber_considerado`. `SuplementoSmvm.via_acceso` (`aportes`, `moratoria`, `sin_requisitos`), y `meses_aportes_efectivos` deja de ser obligatorio: solo lo trae el haber inicial.
+  - Retiro y pensión: `suplemento_smvm`, `bono_previsional` y `total_mensual`; cada beneficiario, su parte de los dos.
+  - Descripciones: suplemento desde enero 2018 en la movilidad y el haber inicial; `treinta_anios_efectivos` vale para cualquier beneficio con derecho; conciliación en la liquidación (`cobrado` con el suplemento cobrado y sin el bono, que tampoco entra en el aguinaldo).
+- **Ejemplos:** nuevos `retiro-invalidez-bono` (con la pensión de $ 317.256,04, H = $ 761.414,50 y bono $ 0) y `pension-bono` (bono del grupo $ 24.158,46, repartido $ 17.256,04 y $ 6.902,42). Los dorados existentes suman los campos sin cambiar importes.
+- **Contexto:** hasta T-45 el backend acepta los campos nuevos pero no los informa. Los tests comparan con `sin_campos_t45` (en `tests/contrato.py`), que T-45 tiene que quitar.
+- **No modelado:** el adicional por zona austral (anexo, punto 5), otras prestaciones en `/v1/movilidad` y de cada copartícipe de la pensión. El suplemento de las prestaciones anticipadas (PAC) va como criterio aparte.
+- **Pendiente para la otra parte:** revisar el contrato. El frontend puede mostrar `haber_considerado` y las garantías del retiro y la pensión contra Prism (`Prefer: example=con_otra_prestacion` y `con_bono`). Regenerar `schema.d.ts`.
 
 ### 2026-12-03 · claude/t43-topes-invalidez-pension · topes en el retiro por invalidez y la pensión (T-43, #83, pedido #159)
 

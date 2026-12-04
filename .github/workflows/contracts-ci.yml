@@ -52,6 +52,8 @@ jobs:
           post /v1/liquidacion liquidacion.solicitud.json | jq -e '.totales.total == "102500.00"'
           post /v1/retiro-invalidez retiro-invalidez.solicitud.json | jq -e '.haber_inicial == "1598774.02"'
           post /v1/pension pension.solicitud.json | jq -e '.total_pensiones == "1500000.00"'
+          jq -c .value contracts/ejemplos/retiro-invalidez-bono.solicitud.json | curl -sf -X POST "$base/v1/retiro-invalidez" -H 'Content-Type: application/json' -H 'Prefer: example=con_otra_prestacion' --data @- | jq -e '.bono_previsional.haber_considerado == "761414.50"'
+          jq -c .value contracts/ejemplos/pension-bono.solicitud.json | curl -sf -X POST "$base/v1/pension" -H 'Content-Type: application/json' -H 'Prefer: example=con_bono' --data @- | jq -e '.bono_previsional.monto == "24158.46"'
 
           # Sesión, estudio y casos (T-33): la cookie y el token CSRF son ficticios; Prism solo exige que lleguen.
           C='Cookie: iusia_sesion=ficticia'; X='X-CSRF-Token: ficticio'

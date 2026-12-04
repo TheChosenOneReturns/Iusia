@@ -141,6 +141,8 @@ class HaberInicialEntrada(_Estricto):
     regimen: Regimen = "general"
     regimen_especial: RegimenEspecialEntrada | None = None
     requisitos_diferenciales: RequisitosDiferencialesEntrada | None = None
+    otras_prestaciones: Monto | None = None
+    """Concurrencia de haberes: solo entra en el H del bono (T-44; el cálculo llega con T-45)."""
 
     @property
     def regimen_diferencial(self) -> str | None:
@@ -274,6 +276,8 @@ class RetiroInvalidezEntrada(_Estricto):
     afiliado: AfiliadoEntrada
     remuneraciones: list[RemuneracionEntrada] = []
     ingreso_base: Monto | None = None
+    otras_prestaciones: Monto | None = None
+    """Concurrencia de haberes: solo entra en el H del bono (T-44; el cálculo llega con T-45)."""
 
     def al_motor(self) -> SolicitudRetiroInvalidez:
         return SolicitudRetiroInvalidez(
@@ -297,6 +301,17 @@ class CausantePensionEntrada(_Estricto):
     criterio_actualizacion: Literal["oficial", "judicial_isbic"] = "oficial"
     remuneraciones: list[RemuneracionEntrada] = []
     ingreso_base: Monto | None = None
+    accedio_sin_moratoria: bool = False
+    """Jubilado: derecho al suplemento del art. 125 bis (T-44; el cálculo llega con T-45)."""
+
+    @model_validator(mode="after")
+    def _sin_moratoria_solo_jubilado(self):
+        if self.accedio_sin_moratoria and self.situacion != "jubilado":
+            raise ValueError(
+                "accedio_sin_moratoria va solo con situacion jubilado; en actividad decide "
+                "condicion_aportante."
+            )
+        return self
 
 
 class BeneficiarioPensionEntrada(_Estricto):

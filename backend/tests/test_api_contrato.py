@@ -6,7 +6,14 @@ from decimal import Decimal
 import pytest
 
 from motor.servicios import duracion
-from tests.contrato import contrato, ejemplo, errores_contra
+from tests.contrato import (
+    CAMPOS_T45,
+    GARANTIAS_T45,
+    contrato,
+    ejemplo,
+    errores_contra,
+    sin_campos_t45,
+)
 
 METODOS = {"get", "post", "put", "patch", "delete"}
 
@@ -70,7 +77,7 @@ def test_haber_inicial_del_ejemplo_dorado(cliente):
     respuesta = cliente.post("/v1/haber-inicial", json=ejemplo("haber-inicial.solicitud.json"))
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == ejemplo("haber-inicial.resultado.json")
+    assert respuesta.json() == sin_campos_t45(ejemplo("haber-inicial.resultado.json"))
     assert errores_contra("HaberInicialResultado", respuesta.json()) == []
 
 
@@ -392,7 +399,7 @@ def test_regimen_docente_reproduce_el_ejemplo_dorado(cliente):
     respuesta = cliente.post("/v1/haber-inicial", json=ejemplo(SOLICITUD_DOCENTE))
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == ejemplo(RESULTADO_DOCENTE)
+    assert respuesta.json() == sin_campos_t45(ejemplo(RESULTADO_DOCENTE))
 
 
 def test_regimen_general_explicito_sigue_igual(cliente):
@@ -401,7 +408,7 @@ def test_regimen_general_explicito_sigue_igual(cliente):
     respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == ejemplo("haber-inicial.resultado.json")
+    assert respuesta.json() == sin_campos_t45(ejemplo("haber-inicial.resultado.json"))
 
 
 @pytest.mark.parametrize(
@@ -534,7 +541,7 @@ def test_regimen_rural_reproduce_el_ejemplo_dorado(cliente):
     respuesta = cliente.post("/v1/haber-inicial", json=ejemplo(SOLICITUD_RURAL))
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == ejemplo(RESULTADO_RURAL)
+    assert respuesta.json() == sin_campos_t45(ejemplo(RESULTADO_RURAL))
 
 
 def _con_servicios(*regimenes, **cambios) -> dict:
@@ -627,7 +634,9 @@ def test_retiro_por_invalidez_del_ejemplo_dorado(cliente):
     respuesta = cliente.post("/v1/retiro-invalidez", json=solicitud)
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == ejemplo("retiro-invalidez.resultado.json")
+    assert respuesta.json() == sin_campos_t45(
+        ejemplo("retiro-invalidez.resultado.json"), CAMPOS_T45 | GARANTIAS_T45
+    )
 
 
 def test_retiro_por_invalidez_en_modo_simulacion(cliente):
@@ -706,10 +715,42 @@ def test_retiro_por_invalidez_sin_fecha_de_invalidez(cliente):
     assert any(d["campo"] == "fecha_invalidez" for d in respuesta.json()["detalles"])
 
 
+def test_ejemplo_de_retiro_con_otra_prestacion_es_coherente():
+    """Concurrencia (T-44): el bono suma la otra prestación y queda en cero."""
+    solicitud = ejemplo("retiro-invalidez-bono.solicitud.json")
+    resultado = ejemplo("retiro-invalidez-bono.resultado.json")
+
+    assert errores_contra("RetiroInvalidezSolicitud", solicitud) == []
+    assert errores_contra("RetiroInvalidezResultado", resultado) == []
+    bono, suplemento = resultado["bono_previsional"], resultado["suplemento_smvm"]
+    h = (
+        Decimal(resultado["haber_inicial"])
+        + Decimal(suplemento["monto"])
+        + Decimal(solicitud["otras_prestaciones"])
+    )
+    assert bono["haber_considerado"] == str(h) == "761414.50"
+    minimo, maximo = Decimal(resultado["haber_minimo"]), Decimal(bono["maximo"])
+    assert bono["monto"] == str(
+        max(Decimal(0), min(maximo, minimo + maximo - h)).quantize(Decimal("0.01"))
+    )
+    assert resultado["total_mensual"] == resultado["haber_inicial"]
+
+
+def test_retiro_con_otra_prestacion_reproduce_el_ejemplo_sin_las_garantias(cliente):
+    respuesta = cliente.post(
+        "/v1/retiro-invalidez", json=ejemplo("retiro-invalidez-bono.solicitud.json")
+    )
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == sin_campos_t45(
+        ejemplo("retiro-invalidez-bono.resultado.json"), CAMPOS_T45 | GARANTIAS_T45
+    )
+
+
 # --- Pensión por fallecimiento ----------------------------------------------------------------
 
 
-@pytest.mark.parametrize("nombre", ["pension", "pension-en-actividad"])
+@pytest.mark.parametrize("nombre", ["pension", "pension-en-actividad", "pension-bono"])
 def test_ejemplos_de_pension_cumplen_el_contrato(nombre):
     solicitud = ejemplo(f"{nombre}.solicitud.json")
     resultado = ejemplo(f"{nombre}.resultado.json")
@@ -739,6 +780,32 @@ def test_ejemplo_de_pension_con_prorrata_es_coherente():
     assert suma == base == Decimal(resultado["total_pensiones"])
 
 
+def test_ejemplo_de_pension_con_bono_es_coherente():
+    """El grupo es un único titular para el bono (T-44); cada parte lleva su proporción."""
+    resultado = ejemplo("pension-bono.resultado.json")
+    total, bono = Decimal(resultado["total_pensiones"]), resultado["bono_previsional"]
+
+    assert bono["haber_considerado"] == str(total)
+    assert bono["monto"] == str(
+        Decimal(resultado["haber_minimo"]) + Decimal(bono["maximo"]) - total
+    )
+    partes = [Decimal(b["bono_previsional"]) for b in resultado["beneficiarios"]]
+    assert sum(partes) == Decimal(bono["monto"])
+    for beneficiario, parte in zip(resultado["beneficiarios"], partes, strict=True):
+        proporcion = Decimal(bono["monto"]) * Decimal(beneficiario["haber"]) / total
+        assert parte == proporcion.quantize(Decimal("0.01"))
+    assert resultado["total_mensual"] == str(total + Decimal(bono["monto"]))
+
+
+def test_pension_rechaza_accedio_sin_moratoria_en_actividad(cliente):
+    solicitud = ejemplo("pension-en-actividad.solicitud.json")
+    solicitud["causante"]["accedio_sin_moratoria"] = True
+
+    respuesta = cliente.post("/v1/pension", json=solicitud)
+
+    assert respuesta.status_code == 422
+
+
 def test_ejemplo_de_pension_en_actividad_usa_la_prestacion_de_referencia():
     """Art. 98 ap. 2: el 70 % del mismo IB del retiro, sin topes."""
     resultado = ejemplo("pension-en-actividad.resultado.json")
@@ -748,12 +815,14 @@ def test_ejemplo_de_pension_en_actividad_usa_la_prestacion_de_referencia():
     assert resultado["haber_base"] == retiro["haber_sin_topes"]
 
 
-@pytest.mark.parametrize("nombre", ["pension", "pension-en-actividad"])
+@pytest.mark.parametrize("nombre", ["pension", "pension-en-actividad", "pension-bono"])
 def test_pension_de_los_ejemplos_dorados(cliente, nombre):
     respuesta = cliente.post("/v1/pension", json=ejemplo(f"{nombre}.solicitud.json"))
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == ejemplo(f"{nombre}.resultado.json")
+    assert respuesta.json() == sin_campos_t45(
+        ejemplo(f"{nombre}.resultado.json"), CAMPOS_T45 | GARANTIAS_T45
+    )
 
 
 def test_pension_en_actividad_con_remuneraciones_usa_el_ib_del_retiro(cliente):
