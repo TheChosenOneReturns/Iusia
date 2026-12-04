@@ -292,18 +292,22 @@ def test_sentencia_badaro_contra_lo_cobrado_con_la_ley_24463(liquidar, montos, h
 
 # --- Liquidación judicial (#105) ---------------------------------------------------------------
 
-GALLETA = (Tramo("2020-01", "2024-06", "ley_27426"),)
+DESDE_2020 = (Tramo("2020-01", "2024-06", "ley_27426"),)
+"""Sintético: la Ley 27.426 desde enero 2020 hace que la curva supere el piso en varios meses."""
+GALLETA = (Tramo("2021-01", "2024-06", "ley_27426"),)
+"""El alcance del título en Galleta: enero 2021 a junio 2024."""
 
 
 def _galleta(liquidar, montos, historica, **cambios):
-    """Haber judicial de $ 24.000 en diciembre 2019 contra lo cobrado sobre $ 18.000."""
+    """Haber judicial de $ 24.000 en diciembre 2019 contra lo cobrado sobre $ 18.000 (con el tramo
+    sintético desde 2020; `tramos_sentencia=GALLETA` usa el del título)."""
     cobrado = cobrado_legal("18000.00", "2019-12", "2024-07", montos, historica)
     datos = {
         "periodo_alta": "2019-12",
         "fecha_reclamo": date(2024, 3, 1),
         "haber_inicial_judicial": Decimal("24000.00"),
         "cobrado": tuple((p, h) for p, h in cobrado if p >= "2024-02"),
-        "tramos_sentencia": GALLETA,
+        "tramos_sentencia": DESDE_2020,
     }
     return liquidar(**(datos | cambios))
 
@@ -455,3 +459,110 @@ def test_liquidacion_con_alta_anterior_a_abril_1995_y_regla_del_titulo(liquidar)
     assert [m.diferencia for m in resultado.meses] == [Decimal("14.76")] * 3  # 464,76 − 450,00
     paso = next(p for p in resultado.trazabilidad if p.paso.startswith("Haber reajustado"))
     assert "Regla del título" in paso.norma
+
+
+def test_galleta_con_el_alcance_del_titulo_queda_en_el_piso_legal(liquidar, montos, historica):
+    """Regresión de #167: con enero 2021, marzo 2024 deja de usar la curva judicial."""
+    resultado = _galleta(liquidar, montos, historica, tramos_sentencia=GALLETA)
+    marzo = next(m for m in resultado.meses if m.periodo == "2024-03")
+
+    assert marzo.haber_judicial == Decimal("216787.81")
+    assert marzo.piso_legal == marzo.haber_reajustado == Decimal("220405.22")
+    assert all(m.haber_reajustado == m.piso_legal for m in resultado.meses)
+
+
+def test_los_subsidios_fuera_de_los_tramos_no_se_descuentan(liquidar, montos, historica):
+    """El fallo concilia los pagos del lapso que manda recalcular: julio 2024 queda afuera."""
+    subsidios = (("2024-06", Decimal("17620.85")), ("2024-07", Decimal("15431.40")))
+    resultado = _galleta(
+        liquidar,
+        montos,
+        historica,
+        tramos_sentencia=GALLETA,
+        subsidios=subsidios,
+        fallo_abarca_subsidios=True,
+    )
+    meses = {m.periodo: m for m in resultado.meses}
+
+    assert meses["2024-06"].descuento_subsidios == Decimal("17620.85")
+    assert meses["2024-07"].subsidios == Decimal("15431.40")
+    assert meses["2024-07"].descuento_subsidios == Decimal(0)
+    assert meses["2024-07"].diferencia == (
+        meses["2024-07"].haber_reajustado - meses["2024-07"].haber_cobrado
+    )
+    assert any(
+        a.startswith("En 2024-07, fuera de los tramos de la sentencia")
+        for a in resultado.advertencias
+    )
+
+
+def test_sin_tramos_los_subsidios_se_descuentan_en_todos_los_meses(liquidar, montos, historica):
+    subsidios = (("2024-07", Decimal("15431.40")),)
+    resultado = _galleta(
+        liquidar,
+        montos,
+        historica,
+        tramos_sentencia=(),
+        subsidios=subsidios,
+        fallo_abarca_subsidios=True,
+    )
+
+    julio = next(m for m in resultado.meses if m.periodo == "2024-07")
+    assert julio.descuento_subsidios == Decimal("15431.40")
+
+
+def _junio_2026(liquidar, cobrado, suplemento=None):
+    datos = {
+        "periodo_alta": "2025-12",
+        "haber_inicial_judicial": Decimal("1200000.00"),
+        "cobrado": (("2026-06", cobrado),),
+    }
+    if suplemento is not None:
+        datos["suplementos"] = (("2026-06", suplemento),)
+    return liquidar(**datos)
+
+
+def test_el_suplemento_cobrado_no_reduce_la_diferencia_de_aguinaldo(liquidar):
+    """#110: debido 120, cobrado 90 y suplemento 10 dan 20 en el mes y 15 de aguinaldo."""
+    debido = _junio_2026(liquidar, Decimal("0.00")).meses[0].haber_reajustado
+    cobrado = debido - Decimal("300000.00")  # 120 − 90 = 30, a escala de $ 100.000
+    resultado = _junio_2026(liquidar, cobrado, Decimal("100000.00"))
+    junio = resultado.meses[0]
+
+    assert junio.descuento_suplemento == Decimal("100000.00")
+    assert junio.aguinaldo == Decimal("150000.00")  # 50 % de la diferencia ordinaria
+    assert junio.diferencia == Decimal("200000.00") + Decimal("150000.00")
+    pasos = {p.paso: p for p in resultado.trazabilidad}
+    assert pasos["Suplemento del art. 125 bis cobrado"].valor == "100000.00"
+    assert "el suplemento cobrado no la reduce" in pasos["Diferencias de aguinaldo"].formula
+    assert "el suplemento cobrado" in pasos["Capital"].formula
+    # Sumado al haber cobrado, el suplemento habría bajado también el aguinaldo a $ 100.000.
+    sumado = _junio_2026(liquidar, cobrado + Decimal("100000.00")).meses[0]
+    assert sumado.diferencia == Decimal("200000.00") + Decimal("100000.00")
+
+
+def test_el_suplemento_mayor_que_la_diferencia_no_pasa_al_aguinaldo(liquidar):
+    debido = _junio_2026(liquidar, Decimal("0.00")).meses[0].haber_reajustado
+    resultado = _junio_2026(liquidar, debido - Decimal("30000.00"), Decimal("50000.00"))
+    junio = resultado.meses[0]
+
+    assert junio.descuento_suplemento == Decimal("30000.00")
+    assert junio.diferencia == junio.aguinaldo == Decimal("15000.00")
+    assert any(a.startswith("En 2026-06 el suplemento cobrado") for a in resultado.advertencias)
+
+
+@pytest.mark.parametrize(
+    ("suplementos", "mensaje"),
+    [
+        ((("2026-05", Decimal(1)),), "fuera de los meses de cobrado"),
+        ((("2026-06", Decimal(-1)),), "no puede ser negativo"),
+    ],
+)
+def test_suplemento_cobrado_incoherente(liquidar, suplementos, mensaje):
+    with pytest.raises(ErrorDeSolicitud, match=mensaje):
+        liquidar(
+            periodo_alta="2025-12",
+            haber_inicial_judicial=Decimal("1200000.00"),
+            cobrado=(("2026-06", Decimal("900000.00")),),
+            suplementos=suplementos,
+        )

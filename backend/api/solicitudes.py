@@ -407,6 +407,9 @@ class MovilidadEntrada(_Estricto):
 class HaberCobradoEntrada(_Estricto):
     periodo: Periodo
     monto: Monto
+    """Haber ordinario percibido, sin el suplemento del art. 125 bis ni bonos."""
+    suplemento: MontoNoNegativo | None = None
+    """Suplemento del art. 125 bis cobrado: se descuenta del mes, no del aguinaldo."""
     subsidios: Monto | None = None
 
 
@@ -442,6 +445,9 @@ class LiquidacionEntrada(_Estricto):
                 (c.periodo, Decimal(c.subsidios)) for c in self.cobrado if c.subsidios is not None
             ),
             fallo_abarca_subsidios=self.fallo_abarca_subsidios,
+            suplementos=tuple(
+                (c.periodo, Decimal(c.suplemento)) for c in self.cobrado if c.suplemento is not None
+            ),
             pagos_reconocidos=tuple(
                 PagoReconocido(p.periodo, Decimal(p.monto), p.concepto)
                 for p in self.pagos_reconocidos

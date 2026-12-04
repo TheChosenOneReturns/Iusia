@@ -13,13 +13,17 @@ Ganancias"):
 2. Tope del haber máximo (Ley 24.463, art. 9 inc. 3), salvo que la sentencia lo haya invalidado. Se
    informa la mayor quita: si llega al 15 % (umbral de Rapisarda) se puede plantear su
    inconstitucionalidad.
-3. Diferencia mensual: haber a pagar menos lo cobrado sin bonos, nunca negativa. En junio y
-   diciembre se suma la diferencia de aguinaldo: 50 % de la diferencia del mes, proporcional a los
-   meses del semestre desde el alta. Lo cobrado lleva el suplemento del art. 125 bis si se cobró:
-   el haber reajustado lo absorbe (Res. SSS 25-E/2017, anexo, punto 4). El bono no entra en la
-   diferencia ni en el aguinaldo porque no se computa para ningún otro concepto (#110).
+3. Diferencia mensual: haber a pagar menos el haber ordinario cobrado (sin el suplemento ni los
+   bonos), nunca negativa. En junio y diciembre se suma la diferencia de aguinaldo: 50 % de esa
+   diferencia ordinaria, proporcional a los meses del semestre desde el alta. El suplemento del
+   art. 125 bis cobrado se descuenta de la diferencia del mes, porque el haber reajustado lo
+   absorbe (Res. SSS 25-E/2017, anexo, punto 4), pero no del aguinaldo: no integra su base. El
+   bono no entra en la diferencia ni en el aguinaldo porque no se computa para ningún otro
+   concepto (#110). Ejemplo: debido 120, cobrado 90 y suplemento 10 dan 20 en el mes y 15 de
+   aguinaldo.
    Del resultado se restan, una sola vez y sin pasar de cero, los subsidios y bonos cobrados si el
-   fallo los abarca y los pagos que ANSES ya reconoció por ese mes.
+   fallo los abarca (solo en los meses de sus tramos, el lapso que manda recalcular y conciliar) y
+   los pagos que ANSES ya reconoció por ese mes.
 4. Prescripción bienal (Ley 18.037, art. 82): se pagan los meses desde max(alta, reclamo − 24).
 5. Intereses a tasa pasiva del BCRA (Spitale): cada diferencia se multiplica por el índice a la
    fecha de liquidación dividido por el índice al último día de su mes.
@@ -80,7 +84,7 @@ class SolicitudLiquidacion:
     fecha_liquidacion: date
     haber_inicial_judicial: Decimal
     cobrado: tuple[tuple[str, Decimal], ...]
-    """(período, haber percibido sin bonos)."""
+    """(período, haber ordinario percibido, sin el suplemento del art. 125 bis ni bonos)."""
     tramos_sentencia: tuple[Tramo, ...] = ()
     incluir_aguinaldo: bool = True
     tope_declarado_inconstitucional: bool = False
@@ -89,6 +93,14 @@ class SolicitudLiquidacion:
     fallo_abarca_subsidios: bool = False
     """La sentencia computa los subsidios cobrados como pago a cuenta."""
     pagos_reconocidos: tuple[PagoReconocido, ...] = ()
+    suplementos: tuple[tuple[str, Decimal], ...] = ()
+    """(período, suplemento del art. 125 bis cobrado aparte del haber)."""
+
+    def en_la_sentencia(self, periodo: str) -> bool:
+        """El mes está en un tramo de la sentencia; sin tramos, todos los meses lo están."""
+        return not self.tramos_sentencia or any(
+            t.desde <= periodo <= t.hasta for t in self.tramos_sentencia
+        )
 
 
 @dataclass(frozen=True)
@@ -111,10 +123,15 @@ class MesLiquidacion:
     """Curva de la sentencia, antes del piso legal y del tope; solo si hay tramos."""
     piso_legal: Decimal | None = None
     """Movilidad legal sobre el haber de la sentencia; desde el primer tramo recalculado."""
+    suplemento: Decimal | None = None
+    """Suplemento del art. 125 bis cobrado en el mes, si se informó."""
+    descuento_suplemento: Decimal | None = None
+    """Parte del suplemento que se descuenta de la diferencia del mes (no del aguinaldo)."""
     subsidios: Decimal | None = None
     """Subsidios y bonos cobrados en el mes, si se informaron."""
     descuento_subsidios: Decimal | None = None
-    """Parte de los subsidios que se descuenta; solo si el fallo los abarca."""
+    """Parte de los subsidios que se descuenta; solo si el fallo los abarca (cero fuera de sus
+    tramos)."""
     pago_reconocido: Decimal | None = None
     """Parte del pago reconocido que se descuenta en el mes."""
 
@@ -129,7 +146,13 @@ class MesLiquidacion:
             "haber_reajustado": texto_monto(self.haber_reajustado),
             "haber_cobrado": texto_monto(self.haber_cobrado),
         }
-        for campo in ("subsidios", "descuento_subsidios", "pago_reconocido"):
+        for campo in (
+            "suplemento",
+            "descuento_suplemento",
+            "subsidios",
+            "descuento_subsidios",
+            "pago_reconocido",
+        ):
             valor = getattr(self, campo)
             if valor is not None:
                 mes[campo] = texto_monto(valor)
@@ -258,6 +281,15 @@ def _validar(s: SolicitudLiquidacion) -> dict[str, Decimal]:
             raise ErrorDeSolicitud(f"Los subsidios de {periodo} no pueden ser negativos.")
     if len({p for p, _ in s.subsidios}) != len(s.subsidios):
         raise ErrorDeSolicitud("subsidios repite un período.")
+    for periodo, monto in s.suplementos:
+        if periodo not in cobrado:
+            raise ErrorDeSolicitud(
+                f"Hay suplemento cobrado en {periodo}, fuera de los meses de cobrado."
+            )
+        if monto < 0:
+            raise ErrorDeSolicitud(f"El suplemento cobrado de {periodo} no puede ser negativo.")
+    if len({p for p, _ in s.suplementos}) != len(s.suplementos):
+        raise ErrorDeSolicitud("suplementos repite un período.")
     vistos = set()
     for pago in s.pagos_reconocidos:
         if pago.periodo not in cobrado:
@@ -375,6 +407,7 @@ def liquidar_sentencia(
     piso = _piso_legal(s, reajustado, ultimo, montos, historica, series)
     pisos = piso.haberes if piso is not None else {}
     subsidios = dict(s.subsidios)
+    suplementos = dict(s.suplementos)
     pagos = {p.periodo: p for p in s.pagos_reconocidos}
     maximos = haberes_maximos(primero, ultimo, montos, historica)
     desde = max(s.periodo_alta, sumar_meses(_periodo(s.fecha_reclamo), -MESES_PRESCRIPCION))
@@ -390,16 +423,24 @@ def liquidar_sentencia(
         quita = (sentencia - maximo) / sentencia * 100 if sentencia > maximo else Decimal(0)
         tope = sentencia > maximo and not s.tope_declarado_inconstitucional
         a_pagar = maximo if tope else sentencia
-        mensual = max(Decimal(0), a_pagar - haber_cobrado)
+        ordinaria = max(Decimal(0), a_pagar - haber_cobrado)
         aguinaldo = Decimal(0)
         if s.incluir_aguinaldo and periodo[5:] in MESES_AGUINALDO:
             proporcion = Decimal(_meses_del_semestre(periodo, s.periodo_alta)) / 6
-            aguinaldo = formato.redondear(mensual / 2 * proporcion)
+            aguinaldo = formato.redondear(ordinaria / 2 * proporcion)
+        # El suplemento cobrado lo absorbe el haber del mes, no el aguinaldo (no integra su base).
+        mensual, descuento_suplemento = ordinaria, None
+        if periodo in suplementos:
+            descuento_suplemento = min(suplementos[periodo], ordinaria)
+            mensual -= descuento_suplemento
         diferencia = mensual + aguinaldo
-        # Subsidios (si el fallo los abarca) y pagos reconocidos: una sola vez, sin pasar de cero.
+        # Subsidios (si el fallo los abarca, en los meses de sus tramos) y pagos reconocidos: una
+        # sola vez, sin pasar de cero.
         descuento_subsidios = None
         if s.fallo_abarca_subsidios and periodo in subsidios:
-            descuento_subsidios = min(subsidios[periodo], diferencia)
+            descuento_subsidios = (
+                min(subsidios[periodo], diferencia) if s.en_la_sentencia(periodo) else Decimal(0)
+            )
             diferencia -= descuento_subsidios
         pago_reconocido = None
         if periodo in pagos:
@@ -426,6 +467,8 @@ def liquidar_sentencia(
                 total=Decimal(0) if prescripto else diferencia + interes,
                 haber_judicial=judicial if s.tramos_sentencia else None,
                 piso_legal=pisos.get(periodo),
+                suplemento=suplementos.get(periodo),
+                descuento_suplemento=descuento_suplemento,
                 subsidios=subsidios.get(periodo),
                 descuento_subsidios=descuento_subsidios,
                 pago_reconocido=pago_reconocido,
@@ -467,7 +510,7 @@ def liquidar_sentencia(
     indice_capital = next(i for i, p in enumerate(pasos) if p.paso == "Capital")
     pasos[indice_capital:indice_capital] = _pasos_de_lo_pagado(s, vigentes)
     advertencias = _advertencias(
-        s, meses, vigentes, mayor_quita, quita_maxima, supera_umbral, subsidios, pagos
+        s, meses, vigentes, mayor_quita, quita_maxima, supera_umbral, subsidios, pagos, suplementos
     )
 
     return ResultadoLiquidacion(
@@ -615,14 +658,39 @@ def movilidad_de(movilidad: ResultadoMovilidad, periodo: str) -> str:
 def _pasos_de_lo_pagado(s: SolicitudLiquidacion, vigentes: list[MesLiquidacion]) -> list[Paso]:
     """Subsidios cobrados y pagos ya reconocidos de los meses que se pagan."""
     pasos = []
+    if s.suplementos:
+        cobrados = sum((m.suplemento or Decimal(0) for m in vigentes), Decimal(0))
+        descontados = sum((m.descuento_suplemento or Decimal(0) for m in vigentes), Decimal(0))
+        pasos.append(
+            Paso(
+                paso="Suplemento del art. 125 bis cobrado",
+                valor=texto_monto(cobrados),
+                unidad="pesos",
+                formula=(
+                    "Se descuenta de la diferencia del mes, sin pasar de cero, y no de la del "
+                    "aguinaldo, que se calcula sobre el haber ordinario: "
+                    f"{formato.pesos(descontados)} de {formato.pesos(cobrados)}"
+                ),
+                norma=(
+                    "Ley 24.241 art. 125 bis · Res. SSS 25-E/2017, anexo, punto 4: el aumento del "
+                    "haber absorbe el suplemento"
+                ),
+                fuente="Dato de entrada",
+            )
+        )
     if s.subsidios:
         cobrados = sum((m.subsidios or Decimal(0) for m in vigentes), Decimal(0))
         descontados = sum((m.descuento_subsidios or Decimal(0) for m in vigentes), Decimal(0))
         if s.fallo_abarca_subsidios:
+            donde = (
+                "de cada mes de los tramos de la sentencia" if s.tramos_sentencia else "de cada mes"
+            )
             formula = (
-                f"Se descuentan de la diferencia de cada mes, sin pasar de cero: "
+                f"Se descuentan de la diferencia {donde}, sin pasar de cero: "
                 f"{formato.pesos(descontados)} de {formato.pesos(cobrados)}"
             )
+            if any(not s.en_la_sentencia(m.periodo) and m.subsidios for m in vigentes):
+                formula += "; fuera de los tramos no se descuentan"
             norma = "La sentencia computa los subsidios cobrados como pago a cuenta"
         else:
             formula = "Se informan y no se descuentan de la diferencia"
@@ -749,6 +817,11 @@ def _trazabilidad(
                 formula=(
                     "50 % de la diferencia de junio y de diciembre, proporcional a los meses del "
                     "semestre desde el alta"
+                    + (
+                        ", sobre el haber ordinario: el suplemento cobrado no la reduce"
+                        if s.suplementos
+                        else ""
+                    )
                 ),
                 norma="Sueldo anual complementario: 50 % del mayor haber del semestre",
             )
@@ -787,6 +860,8 @@ def _trazabilidad(
 
 def _descontado(vigentes: list[MesLiquidacion]) -> str:
     partes = []
+    if any(m.descuento_suplemento for m in vigentes):
+        partes.append("el suplemento cobrado")
     if any(m.descuento_subsidios for m in vigentes):
         partes.append("los subsidios")
     if any(m.pago_reconocido for m in vigentes):
@@ -794,8 +869,15 @@ def _descontado(vigentes: list[MesLiquidacion]) -> str:
     return f", con {' y '.join(partes)} ya descontados" if partes else ""
 
 
+def _en_meses(periodos: list[str]) -> str:
+    """«En 2024-02» o «En 3 meses (el primero, 2024-02)»."""
+    if len(periodos) == 1:
+        return f"En {periodos[0]}"
+    return f"En {len(periodos)} meses (el primero, {periodos[0]})"
+
+
 def _advertencias(
-    s, meses, vigentes, mayor_quita, quita_maxima, supera_umbral, subsidios, pagos
+    s, meses, vigentes, mayor_quita, quita_maxima, supera_umbral, subsidios, pagos, suplementos
 ) -> list[str]:
     advertencias = []
     if not vigentes:
@@ -816,8 +898,8 @@ def _advertencias(
     negativos = [m.periodo for m in vigentes if m.haber_cobrado > m.haber_reajustado]
     if negativos:
         advertencias.append(
-            f"En {len(negativos)} meses lo cobrado supera el haber de la sentencia (el primero, "
-            f"{negativos[0]}); esas diferencias se toman como cero."
+            f"{_en_meses(negativos)} lo cobrado supera el haber de la sentencia; esas diferencias "
+            "se toman como cero."
         )
     sin_descontar = [
         m.periodo
@@ -826,19 +908,42 @@ def _advertencias(
     ]
     if sin_descontar:
         advertencias.append(
-            f"En {len(sin_descontar)} meses el pago reconocido supera la diferencia (el primero, "
-            f"{sin_descontar[0]}): el excedente no se traslada a otros meses."
+            f"{_en_meses(sin_descontar)} el pago reconocido supera la diferencia: el excedente no "
+            "se traslada a otros meses."
+        )
+    excedidos = [
+        m.periodo
+        for m in meses
+        if m.periodo in suplementos and m.descuento_suplemento < suplementos[m.periodo]
+    ]
+    if excedidos:
+        advertencias.append(
+            f"{_en_meses(excedidos)} el suplemento cobrado supera la diferencia del mes: el "
+            "excedente no se traslada a otros meses ni al aguinaldo."
         )
     if s.fallo_abarca_subsidios:
         excedidos = [
             m.periodo
             for m in meses
-            if m.periodo in subsidios and m.descuento_subsidios < subsidios[m.periodo]
+            if m.periodo in subsidios
+            and s.en_la_sentencia(m.periodo)
+            and m.descuento_subsidios < subsidios[m.periodo]
         ]
         if excedidos:
             advertencias.append(
-                f"En {len(excedidos)} meses los subsidios superan la diferencia (el primero, "
-                f"{excedidos[0]}): el excedente no se traslada a otros meses."
+                f"{_en_meses(excedidos)} los subsidios superan la diferencia: el excedente no se "
+                "traslada a otros meses."
+            )
+        fuera = [
+            m.periodo
+            for m in meses
+            if subsidios.get(m.periodo) and not s.en_la_sentencia(m.periodo)
+        ]
+        if fuera:
+            advertencias.append(
+                f"{_en_meses(fuera)}, fuera de los tramos de la sentencia, los subsidios se "
+                "informan y no se descuentan: el fallo concilia los pagos del lapso que manda "
+                "recalcular."
             )
     if any(m.pago_reconocido for m in vigentes):
         advertencias.append(

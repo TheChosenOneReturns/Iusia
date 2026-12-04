@@ -1516,6 +1516,7 @@ def test_ejemplo_de_la_regla_del_titulo_es_coherente():
     [
         ("/v1/liquidacion", "liquidacion-badaro", "LiquidacionResultado"),
         ("/v1/liquidacion", "liquidacion-galleta", "LiquidacionResultado"),
+        ("/v1/liquidacion", "liquidacion-ley-27426", "LiquidacionResultado"),
         ("/v1/movilidad", "movilidad-titulo", "MovilidadResultado"),
     ],
 )
@@ -1525,6 +1526,16 @@ def test_la_liquidacion_judicial_reproduce_el_ejemplo_dorado(cliente, ruta, nomb
     assert respuesta.status_code == 200
     assert respuesta.json() == ejemplo(f"{nombre}.resultado.json")
     assert errores_contra(esquema, respuesta.json()) == []
+
+
+def test_liquidacion_con_suplemento_negativo_responde_422(cliente):
+    solicitud = ejemplo("liquidacion-galleta.solicitud.json")
+    solicitud["cobrado"][0]["suplemento"] = "-1.00"
+
+    respuesta = cliente.post("/v1/liquidacion", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert any(d["campo"].endswith("suplemento") for d in respuesta.json()["detalles"])
 
 
 def test_movilidad_antes_de_abril_1995_sin_tramo_titulo(cliente):

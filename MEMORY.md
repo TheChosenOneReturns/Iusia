@@ -34,7 +34,12 @@ Reglas:
   - `motor/liquidacion.py`: piso legal desde el primer tramo recalculado, encadenado con la movilidad legal sobre el haber de la sentencia del mes anterior. Primero se descuentan los subsidios (si el fallo los abarca) y después el pago reconocido, sin pasar de cero. Pasos nuevos: «Variación de Badaro», «Aumentos generales que reemplaza la sentencia», «Meses en que rige el piso legal», «Subsidios y bonos cobrados» y «Pagos ya reconocidos». Hay advertencias para el excedente de un pago o de los subsidios.
   - Haber máximo desde abril 1995: $ 3.100 hasta agosto 2004, igual que `montos_1995_2009.csv`. Una liquidación Badaro con `cobrado` desde 2003 ya no da 404.
 - **Tests:** los tres casos del pedido (abril 2024 por debajo del piso legal, marzo 2024 por encima y julio 2024 con un pago reconocido), Badaro con los dos índices (88,57 % y 88,30 %), los aumentos descontados una sola vez, la regla del título antes de 1995 en la movilidad y la liquidación, y los tres ejemplos dorados reproducidos por la API. Las solicitudes incoherentes dan 422.
-- **Pendiente para la otra parte:** mostrar los campos y pasos nuevos (ver T-46) y permitir cargar el tramo `titulo`, el índice de Badaro, los subsidios y los pagos reconocidos.
+- **Pendiente para la otra parte:** mostrar los campos y pasos nuevos (ver T-46) y permitir cargar el tramo `titulo`, el índice de Badaro, el suplemento cobrado, los subsidios y los pagos reconocidos.
+- **Corrección tras la segunda revisión de antigravity (2026-12-04, #167):**
+  - `SolicitudLiquidacion.suplementos`: el aguinaldo se calcula sobre la diferencia ordinaria (haber a pagar − haber ordinario cobrado) y el suplemento se descuenta solo del mes, sin pasar de cero; el excedente se advierte. Paso nuevo «Suplemento del art. 125 bis cobrado».
+  - `SolicitudLiquidacion.en_la_sentencia`: los subsidios se descuentan solo en los meses de los tramos. «Subsidios y bonos cobrados» lo dice y una advertencia nombra los meses de afuera.
+  - Regresión de Galleta con el tramo del título (2021-01): marzo 2024 paga el piso legal de $ 220.405,22, no la curva de $ 216.787,81. Los tests del tramo desde 2020 quedan como caso sintético (`DESDE_2020`).
+  - Las advertencias de varios meses dicen «En 2024-02» con un solo mes y «En 3 meses (el primero, …)» con varios.
 
 ### 2026-12-03 · claude/t46-contrato-liquidacion-judicial · contrato de la movilidad y la liquidación judicial (T-46, #105, pedido #159)
 
