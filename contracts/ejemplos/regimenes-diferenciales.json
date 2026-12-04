@@ -1,0 +1,381 @@
+{
+  "summary": "Catálogo de actividades de los regímenes diferenciales, con la norma y la fuente de cada regla",
+  "value": {
+    "actividades": [
+      {
+        "codigo": "ley_26494",
+        "regimen": "construccion",
+        "actividad": "Trabajador de la industria de la construcción (Ley 22.250 art. 1 inc. c)",
+        "edad_varon": 55,
+        "edad_mujer": 55,
+        "anios_servicios": 25,
+        "metodo": "requisitos_propios",
+        "norma": "Ley 26.494 art. 1",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-26494-152510/texto",
+        "reglas": [
+          {
+            "regla": "55 años sin distinción de sexo y 300 meses con aportes, con el 80 % de los últimos 180 meses en la construcción",
+            "norma": "Ley 26.494 art. 1",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-26494-152510/texto"
+          },
+          {
+            "regla": "Varones: 60 años para ceses del 01/05/2009 al 30/04/2010, 57 hasta el 30/04/2011, 56 hasta el 30/04/2012 y 55 desde el 01/05/2012",
+            "norma": "Ley 26.494 art. 3",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-26494-152510/texto"
+          },
+          {
+            "regla": "Los 180 meses son los meses calendario previos al cese: hacen falta 144 con servicios en la construcción, y los meses sin servicios cuentan como faltantes",
+            "norma": "Ley 26.494 art. 1 · Res. SSS 18/2009 anexo ap. 4 («12 años dentro de los últimos 15»)",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/150000-154999/154622/texact.htm"
+          },
+          {
+            "regla": "Sin esos 144 meses, o con la construcción en períodos anteriores, prorrateo con los demás servicios: 55 años y 25 de servicios para la construcción",
+            "norma": "Res. SSS 18/2009 anexo ap. 4, sustituido por la Res. SSS 37/2009",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-160545/texto"
+          },
+          {
+            "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
+            "norma": "Ley 24.241 art. 19",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
+          }
+        ]
+      },
+      {
+        "codigo": "ley_26727",
+        "regimen": "rural",
+        "actividad": "Trabajador agrario (Ley 26.727)",
+        "edad_varon": 57,
+        "edad_mujer": 57,
+        "anios_servicios": 25,
+        "metodo": "prorrateo",
+        "norma": "Ley 26.727 arts. 78 y 79",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/192152/texto",
+        "reglas": [
+          {
+            "regla": "57 años sin distinción de sexo y 25 de servicios con aportes",
+            "norma": "Ley 26.727 art. 78",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/192152/texto"
+          },
+          {
+            "regla": "Con actividades de otra naturaleza, prorrateo en función de los límites de edad y de servicios de cada clase",
+            "norma": "Ley 26.727 art. 79",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/192152/texto"
+          },
+          {
+            "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
+            "norma": "Ley 26.727 art. 82 · Ley 24.241 art. 19",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
+          }
+        ]
+      },
+      {
+        "codigo": "decreto_4257_art1_a",
+        "regimen": "tareas_penosas",
+        "actividad": "Contacto directo con enfermos en leprosarios, salas de infecciosos o establecimientos psiquiátricos",
+        "edad_varon": 55,
+        "edad_mujer": 52,
+        "anios_servicios": 30,
+        "metodo": "prorrateo",
+        "norma": "Decreto 4257/68 art. 1 inc. a)",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion",
+        "reglas": [
+          {
+            "regla": "55 años (varón) o 52 (mujer) y 30 de servicios, en tareas habituales",
+            "norma": "Decreto 4257/68 art. 1 inc. a)",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Con tareas de otra naturaleza, prorrateo de la edad y los servicios",
+            "norma": "Decreto 4257/68 art. 7",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
+            "norma": "Ley 24.241 art. 19",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
+          }
+        ]
+      },
+      {
+        "codigo": "decreto_4257_art1_b",
+        "regimen": "tareas_penosas",
+        "actividad": "Cámaras frías, en tareas declaradas insalubres",
+        "edad_varon": 55,
+        "edad_mujer": 52,
+        "anios_servicios": 30,
+        "metodo": "prorrateo",
+        "norma": "Decreto 4257/68 art. 1 inc. b)",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion",
+        "reglas": [
+          {
+            "regla": "55 años (varón) o 52 (mujer) y 30 de servicios, en tareas habituales",
+            "norma": "Decreto 4257/68 art. 1 inc. b)",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Con tareas de otra naturaleza, prorrateo de la edad y los servicios",
+            "norma": "Decreto 4257/68 art. 7",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
+            "norma": "Ley 24.241 art. 19",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
+          }
+        ]
+      },
+      {
+        "codigo": "decreto_4257_art1_c",
+        "regimen": "tareas_penosas",
+        "actividad": "Personal ferroviario de conducción: maquinista, foguista, cambista, capataz de cambista o aspirante",
+        "edad_varon": 55,
+        "edad_mujer": 52,
+        "anios_servicios": 30,
+        "metodo": "prorrateo",
+        "norma": "Decreto 4257/68 art. 1 inc. c)",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion",
+        "reglas": [
+          {
+            "regla": "55 años (varón) o 52 (mujer) y 30 de servicios, en tareas habituales",
+            "norma": "Decreto 4257/68 art. 1 inc. c)",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Con tareas de otra naturaleza, prorrateo de la edad y los servicios",
+            "norma": "Decreto 4257/68 art. 7",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
+            "norma": "Ley 24.241 art. 19",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
+          }
+        ]
+      },
+      {
+        "codigo": "decreto_4257_art1_d",
+        "regimen": "tareas_penosas",
+        "actividad": "Conductor de transporte colectivo de pasajeros en líneas regulares",
+        "edad_varon": 55,
+        "edad_mujer": 52,
+        "anios_servicios": 30,
+        "metodo": "prorrateo",
+        "norma": "Decreto 4257/68 art. 1 inc. d)",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion",
+        "reglas": [
+          {
+            "regla": "55 años (varón) o 52 (mujer) y 30 de servicios, en tareas habituales",
+            "norma": "Decreto 4257/68 art. 1 inc. d)",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Con tareas de otra naturaleza, prorrateo de la edad y los servicios",
+            "norma": "Decreto 4257/68 art. 7",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
+            "norma": "Ley 24.241 art. 19",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
+          }
+        ]
+      },
+      {
+        "codigo": "decreto_4257_art1_e",
+        "regimen": "tareas_penosas",
+        "actividad": "Minería a cielo abierto, con extracción directa de productos mineros",
+        "edad_varon": 55,
+        "edad_mujer": 52,
+        "anios_servicios": 30,
+        "metodo": "prorrateo",
+        "norma": "Decreto 4257/68 art. 1 inc. e)",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion",
+        "reglas": [
+          {
+            "regla": "55 años (varón) o 52 (mujer) y 30 de servicios, en tareas habituales",
+            "norma": "Decreto 4257/68 art. 1 inc. e)",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Con tareas de otra naturaleza, prorrateo de la edad y los servicios",
+            "norma": "Decreto 4257/68 art. 7",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
+            "norma": "Ley 24.241 art. 19",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
+          }
+        ]
+      },
+      {
+        "codigo": "decreto_4257_art1_f",
+        "regimen": "tareas_penosas",
+        "actividad": "Lugares o ambientes declarados insalubres por la autoridad nacional",
+        "edad_varon": 55,
+        "edad_mujer": 52,
+        "anios_servicios": 30,
+        "metodo": "prorrateo",
+        "norma": "Decreto 4257/68 art. 1 inc. f)",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion",
+        "reglas": [
+          {
+            "regla": "55 años (varón) o 52 (mujer) y 30 de servicios, en tareas habituales",
+            "norma": "Decreto 4257/68 art. 1 inc. f)",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Con tareas de otra naturaleza, prorrateo de la edad y los servicios",
+            "norma": "Decreto 4257/68 art. 7",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
+            "norma": "Ley 24.241 art. 19",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
+          }
+        ]
+      },
+      {
+        "codigo": "decreto_4257_art2_a",
+        "regimen": "tareas_penosas",
+        "actividad": "Laminación, acería y fundición manual o semimanual, en ambientes de alta temperatura",
+        "edad_varon": 50,
+        "edad_mujer": 50,
+        "anios_servicios": 25,
+        "metodo": "prorrateo",
+        "norma": "Decreto 4257/68 art. 2 inc. a), sustituido por el Decreto 2338/69",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion",
+        "reglas": [
+          {
+            "regla": "50 años y 25 de servicios, en tareas habituales",
+            "norma": "Decreto 4257/68 art. 2 inc. a), sustituido por el Decreto 2338/69",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Con tareas de otra naturaleza, prorrateo de la edad y los servicios",
+            "norma": "Decreto 4257/68 art. 7",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
+            "norma": "Ley 24.241 art. 19",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
+          }
+        ]
+      },
+      {
+        "codigo": "decreto_4257_art2_b",
+        "regimen": "tareas_penosas",
+        "actividad": "Minas subterráneas",
+        "edad_varon": 50,
+        "edad_mujer": 50,
+        "anios_servicios": 25,
+        "metodo": "prorrateo",
+        "norma": "Decreto 4257/68 art. 2 inc. b)",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion",
+        "reglas": [
+          {
+            "regla": "50 años y 25 de servicios, en tareas habituales",
+            "norma": "Decreto 4257/68 art. 2 inc. b)",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Con tareas de otra naturaleza, prorrateo de la edad y los servicios",
+            "norma": "Decreto 4257/68 art. 7",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
+            "norma": "Ley 24.241 art. 19",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
+          }
+        ]
+      },
+      {
+        "codigo": "ley_20475_dependencia",
+        "regimen": "discapacidad",
+        "actividad": "Persona con una disminución de más del 33 % de su capacidad, en relación de dependencia",
+        "edad_varon": 45,
+        "edad_mujer": 45,
+        "anios_servicios": 20,
+        "metodo": "requisitos_propios",
+        "norma": "Ley 20.475 art. 2",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-42429/texto",
+        "reglas": [
+          {
+            "regla": "45 años de edad y 20 de servicios, en relación de dependencia",
+            "norma": "Ley 20.475 art. 2",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-42429/texto"
+          },
+          {
+            "regla": "Servicios en estado de disminución durante los 10 años inmediatamente anteriores al cese",
+            "norma": "Ley 20.475 arts. 1 y 2",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-42429/texto"
+          },
+          {
+            "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
+            "norma": "Ley 24.241 art. 19",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
+          }
+        ]
+      },
+      {
+        "codigo": "ley_20475_autonomo",
+        "regimen": "discapacidad",
+        "actividad": "Persona con una disminución de más del 33 % de su capacidad, como trabajador autónomo",
+        "edad_varon": 50,
+        "edad_mujer": 50,
+        "anios_servicios": 20,
+        "metodo": "requisitos_propios",
+        "norma": "Ley 20.475 art. 2",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-42429/texto",
+        "reglas": [
+          {
+            "regla": "50 años de edad y 20 de servicios, como trabajador autónomo",
+            "norma": "Ley 20.475 art. 2",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-42429/texto"
+          },
+          {
+            "regla": "Servicios en estado de disminución durante los 10 años inmediatamente anteriores al cese",
+            "norma": "Ley 20.475 arts. 1 y 2",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-42429/texto"
+          },
+          {
+            "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
+            "norma": "Ley 24.241 art. 19",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
+          }
+        ]
+      },
+      {
+        "codigo": "ley_20888",
+        "regimen": "ceguera",
+        "actividad": "Persona con ceguera",
+        "edad_varon": 45,
+        "edad_mujer": 45,
+        "anios_servicios": 20,
+        "metodo": "requisitos_propios",
+        "norma": "Ley 20.888 art. 1",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-20888-109620/texto",
+        "reglas": [
+          {
+            "regla": "45 años de edad y 20 de servicios (la ley dice «y/o»: se exigen los dos)",
+            "norma": "Ley 20.888 art. 1",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-20888-109620/texto"
+          },
+          {
+            "regla": "Ceguera congénita, adquirida 5 años antes de cumplir esos límites, o posterior y durante 2 años continuos",
+            "norma": "Ley 20.888 arts. 1 a 3",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-20888-109620/texto"
+          },
+          {
+            "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
+            "norma": "Ley 24.241 art. 19",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
+          }
+        ]
+      }
+    ]
+  }
+}
