@@ -46,13 +46,16 @@ export class CaseStore {
 
   /** Guarda el valor inicial sin avisar: es la primera lectura de un campo, no un cambio. */
   ensure<T>(key: string, initial: T) {
-    if (!this.fields.has(key)) this.fields.set(key, initial)
-    return this.fields.get(key) as T
+    if (this.fields.get(key) === undefined && initial !== undefined) {
+      this.fields.set(key, initial)
+    }
+    return (this.fields.has(key) ? this.fields.get(key) : initial) as T
   }
 
   set(key: string, value: unknown) {
     if (Object.is(this.fields.get(key), value)) return
-    this.fields.set(key, value)
+    if (value === undefined) this.fields.delete(key)
+    else this.fields.set(key, value)
     this.emit()
   }
 
@@ -116,7 +119,9 @@ export function useCaseField<T>(key: string, initial: T | (() => T)): [T, (next:
   const store = useCaseStore()
   const [local, setLocal] = useState(initial)
   useSyncExternalStore(store?.subscribe ?? noStore, store?.getVersion ?? zero, store?.getVersion ?? zero)
-  const value = store ? (store.has(key) ? store.get<T>(key) : store.ensure(key, resolve(initial))) : local
+  const value = store
+    ? (store.get<T>(key) !== undefined ? store.get<T>(key) : store.ensure(key, resolve(initial)))
+    : local
 
   const set = useCallback((next: SetStateAction<T>) => {
     if (!store) {

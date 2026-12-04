@@ -18,6 +18,7 @@ from motor.liquidacion import liquidar_sentencia
 from motor.moratoria import planificar_moratoria
 from motor.movilidad import calcular_movilidad
 from motor.pension import calcular_pension
+from motor.regimenes_diferenciales import CATALOGO
 from motor.retiro_invalidez import calcular_retiro_invalidez
 from tablas import MontosMensuales, TablaMontos
 from tablas.garantias import TablaBonos, TablaSmvm
@@ -117,6 +118,11 @@ def obtener_indice(
     }
 
 
+@rutas.get("/regimenes-diferenciales", tags=["datos"], operation_id="listarRegimenesDiferenciales")
+def listar_regimenes_diferenciales():
+    return {"actividades": [actividad.a_contrato() for actividad in CATALOGO.values()]}
+
+
 @rutas.post("/haber-inicial", tags=["calculos"], operation_id="calcularHaberInicial")
 def calcular_haber(request: Request, solicitud: HaberInicialEntrada):
     solicitud.verificar_regimen()
@@ -151,6 +157,8 @@ def calcular_retiro(request: Request, solicitud: RetiroInvalidezEntrada):
         ),
         fuente=request.app.state.fuente_actualizacion,
         version_datos=tabla.ultimo_periodo,
+        smvm=request.app.state.smvm.vigente(solicitud.periodo_alta),
+        bono=request.app.state.bonos.de(solicitud.periodo_alta),
     )
     return resultado.a_contrato()
 
@@ -183,6 +191,8 @@ def calcular_pension_por_fallecimiento(request: Request, solicitud: PensionEntra
         ),
         fuente=request.app.state.fuente_actualizacion,
         version_datos=tabla.ultimo_periodo,
+        smvm=request.app.state.smvm.vigente(solicitud.periodo_alta),
+        bono=request.app.state.bonos.de(solicitud.periodo_alta),
     )
     return resultado.a_contrato()
 

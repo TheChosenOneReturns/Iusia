@@ -1,0 +1,296 @@
+{
+  "summary": "Badaro con el índice exacto del INDEC: diferencias de enero 2006 a marzo 2007, con el pago reconocido de diciembre 2006 descontado (datos ficticios; tasa pasiva real del BCRA)",
+  "value": {
+    "meses": [
+      {
+        "periodo": "2006-01",
+        "haber_judicial": "1268.78",
+        "haber_reajustado": "1268.78",
+        "haber_cobrado": "880.00",
+        "diferencia": "388.78",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.146552",
+        "interes": "56.98",
+        "total": "445.76"
+      },
+      {
+        "periodo": "2006-02",
+        "haber_judicial": "1268.78",
+        "haber_reajustado": "1268.78",
+        "haber_cobrado": "880.00",
+        "diferencia": "388.78",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.143062",
+        "interes": "55.62",
+        "total": "444.40"
+      },
+      {
+        "periodo": "2006-03",
+        "haber_judicial": "1268.78",
+        "haber_reajustado": "1268.78",
+        "haber_cobrado": "880.00",
+        "diferencia": "388.78",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.139089",
+        "interes": "54.08",
+        "total": "442.86"
+      },
+      {
+        "periodo": "2006-04",
+        "haber_judicial": "1268.78",
+        "haber_reajustado": "1268.78",
+        "haber_cobrado": "880.00",
+        "diferencia": "388.78",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.134792",
+        "interes": "52.40",
+        "total": "441.18"
+      },
+      {
+        "periodo": "2006-05",
+        "haber_judicial": "1268.78",
+        "haber_reajustado": "1268.78",
+        "haber_cobrado": "880.00",
+        "diferencia": "388.78",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.130352",
+        "interes": "50.68",
+        "total": "439.46"
+      },
+      {
+        "periodo": "2006-06",
+        "haber_judicial": "1268.78",
+        "haber_reajustado": "1268.78",
+        "haber_cobrado": "976.80",
+        "diferencia": "437.97",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.125976",
+        "interes": "55.17",
+        "total": "493.14"
+      },
+      {
+        "periodo": "2006-07",
+        "haber_judicial": "1268.78",
+        "haber_reajustado": "1268.78",
+        "haber_cobrado": "976.80",
+        "diferencia": "291.98",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.121095",
+        "interes": "35.36",
+        "total": "327.34"
+      },
+      {
+        "periodo": "2006-08",
+        "haber_judicial": "1268.78",
+        "haber_reajustado": "1268.78",
+        "haber_cobrado": "976.80",
+        "diferencia": "291.98",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.116081",
+        "interes": "33.89",
+        "total": "325.87"
+      },
+      {
+        "periodo": "2006-09",
+        "haber_judicial": "1268.78",
+        "haber_reajustado": "1268.78",
+        "haber_cobrado": "976.80",
+        "diferencia": "291.98",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.111379",
+        "interes": "32.52",
+        "total": "324.50"
+      },
+      {
+        "periodo": "2006-10",
+        "haber_judicial": "1268.78",
+        "haber_reajustado": "1268.78",
+        "haber_cobrado": "976.80",
+        "diferencia": "291.98",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.106621",
+        "interes": "31.13",
+        "total": "323.11"
+      },
+      {
+        "periodo": "2006-11",
+        "haber_judicial": "1268.78",
+        "haber_reajustado": "1268.78",
+        "haber_cobrado": "976.80",
+        "diferencia": "291.98",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.101924",
+        "interes": "29.76",
+        "total": "321.74"
+      },
+      {
+        "periodo": "2006-12",
+        "haber_judicial": "1268.78",
+        "haber_reajustado": "1268.78",
+        "haber_cobrado": "976.80",
+        "pago_reconocido": "150.00",
+        "diferencia": "287.97",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.096816",
+        "interes": "27.88",
+        "total": "315.85"
+      },
+      {
+        "periodo": "2007-01",
+        "haber_judicial": "1704.64",
+        "haber_reajustado": "1704.64",
+        "haber_cobrado": "1103.78",
+        "diferencia": "600.86",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.091822",
+        "interes": "55.17",
+        "total": "656.03"
+      },
+      {
+        "periodo": "2007-02",
+        "haber_judicial": "1704.64",
+        "haber_reajustado": "1704.64",
+        "haber_cobrado": "1103.78",
+        "diferencia": "600.86",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.087512",
+        "interes": "52.58",
+        "total": "653.44"
+      },
+      {
+        "periodo": "2007-03",
+        "haber_judicial": "1704.64",
+        "haber_reajustado": "1704.64",
+        "haber_cobrado": "1103.78",
+        "diferencia": "600.86",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.082708",
+        "interes": "49.70",
+        "total": "650.56"
+      }
+    ],
+    "totales": {
+      "capital": "5932.32",
+      "intereses": "672.92",
+      "total": "6605.24"
+    },
+    "prescripcion": {
+      "periodo_desde": "2005-02",
+      "criterio": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo (15/02/2007), desde febrero 2005."
+    },
+    "tope": {
+      "quita_maxima": "0.00",
+      "supera_umbral": false,
+      "aplicado": false
+    },
+    "trazabilidad": [
+      {
+        "paso": "Haber inicial de la sentencia",
+        "valor": "800.00",
+        "unidad": "pesos",
+        "formula": "Fijado por la sentencia para diciembre 2001",
+        "norma": "Sentencia de reajuste",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Haber reajustado a marzo 2007",
+        "valor": "1704.64",
+        "unidad": "pesos",
+        "formula": "$ 800,00 × movilidad de 2002-01 a 2007-03 (+113,08 %), antes del tope",
+        "norma": "CSJN, Badaro (por sentencia), Ley 24.463",
+        "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+      },
+      {
+        "paso": "Variación de Badaro",
+        "valor": "88.57",
+        "unidad": "porcentaje",
+        "formula": "Índice de diciembre 2006 / diciembre 2001 = 188,32 / 99,87, en 5 variaciones anuales aplicadas cada enero (2003-01 a 2007-01)",
+        "norma": "CSJN, Badaro (2007): índice de salarios, nivel general, del 1/1/2002 al 31/12/2006; índice exacto, el 88,57 % del considerando 17",
+        "fuente": "INDEC, índice de salarios, nivel general (base IV trimestre 2001 = 100)",
+        "fuente_url": "https://www.indec.gob.ar/ftp/cuadros/sociedad/serie_is_2012.xls"
+      },
+      {
+        "paso": "Aumentos generales que reemplaza la sentencia",
+        "valor": "2",
+        "unidad": "texto",
+        "formula": "La curva de la sentencia no los suma y lo cobrado sí los incluye: la diferencia los descuenta una sola vez. Decreto 1199/2004 art. 2 (suplemento del 10 %, sin superar $ 1.000) en 2004-09; Decreto 764/2006 art. 1 (11 %) en 2006-06",
+        "norma": "CSJN, Badaro (2007): autoriza a deducir el aumento del Decreto 764/2006; el suplemento del Decreto 1199/2004 se descuenta igual",
+        "fuente": "Boletín Oficial"
+      },
+      {
+        "paso": "Mayor quita del tope del haber máximo",
+        "valor": "0.00",
+        "unidad": "porcentaje",
+        "formula": "El haber de la sentencia no supera el haber máximo en los meses que se pagan",
+        "norma": "Ley 24.463 art. 9 inc. 3; umbral del 15 % (CSJN, Rapisarda)",
+        "fuente": "Haber máximo encadenado desde Decreto 1199/2004 art. 2 (suplemento del 10 %, sin superar $ 1.000) con la movilidad oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-98600/texto"
+      },
+      {
+        "paso": "Primer período no prescripto",
+        "valor": "2005-02",
+        "unidad": "texto",
+        "formula": "max(alta 2001-12; reclamo 15/02/2007 − 24 meses = 2005-02)",
+        "norma": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo (15/02/2007), desde febrero 2005."
+      },
+      {
+        "paso": "Diferencias de aguinaldo",
+        "valor": "291.98",
+        "unidad": "pesos",
+        "formula": "50 % de la diferencia de junio y de diciembre, proporcional a los meses del semestre desde el alta",
+        "norma": "Sueldo anual complementario: 50 % del mayor haber del semestre"
+      },
+      {
+        "paso": "Pagos ya reconocidos",
+        "valor": "150.00",
+        "unidad": "pesos",
+        "formula": "Se descuentan una sola vez, de la diferencia de su mes y sin pasar de cero: Reajuste pagado por ANSES en un acuerdo previo (ficticio) (2006-12): $ 150,00",
+        "norma": "Importes que ANSES ya pagó o reconoció por los mismos meses",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Capital",
+        "valor": "5932.32",
+        "unidad": "pesos",
+        "formula": "Suma de las diferencias de 2005-02 a 2007-03, con los pagos reconocidos ya descontados",
+        "norma": "Sentencia de reajuste"
+      },
+      {
+        "paso": "Intereses a tasa pasiva",
+        "valor": "672.92",
+        "unidad": "pesos",
+        "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/06/2008 (427,0011) / índice al último día de cada mes",
+        "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
+        "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
+        "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+      },
+      {
+        "paso": "Total a cobrar",
+        "valor": "6605.24",
+        "unidad": "pesos",
+        "formula": "$ 5.932,32 + $ 672,92",
+        "norma": "Ley 24.463 art. 22: pago dentro de los 120 días hábiles de firme la sentencia"
+      }
+    ],
+    "advertencias": [
+      "Los pagos reconocidos se descuentan del capital de su mes: los intereses no se recalculan a la fecha en que se pagaron.",
+      "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
+    ],
+    "version_datos": "2026-12"
+  }
+}

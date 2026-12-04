@@ -1,0 +1,36 @@
+{
+  "summary": "Dorado (datos ficticios): docente mujer de 60 años, 32 años docentes, dirección de escuela y 12 horas cátedra al cese por $ 4.000.000, promedio actualizado de $ 2.000.000",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "prestacion": "jubilacion_ordinaria",
+    "criterio_actualizacion": "oficial",
+    "afiliado": {
+      "sexo": "mujer",
+      "fecha_nacimiento": "1966-06-10"
+    },
+    "servicios": [
+      { "desde": "1994-03-01", "hasta": "2026-10-31", "tipo": "dependencia", "con_aportes": true }
+    ],
+    "promedio_actualizado": "2000000.00",
+    "regimen": "docente",
+    "regimen_especial": {
+      "cargos": [
+        {
+          "cargo": "Directora de escuela secundaria",
+          "desde": "2016-03-01",
+          "hasta": "2026-10-31",
+          "remuneracion": "3100000.00"
+        },
+        {
+          "cargo": "Horas cátedra (12 horas semanales)",
+          "desde": "2020-03-01",
+          "hasta": "2026-10-31",
+          "remuneracion": "900000.00"
+        }
+      ],
+      "anios_servicios_regimen": 32,
+      "anios_frente_a_alumnos": 20
+    }
+  }
+}

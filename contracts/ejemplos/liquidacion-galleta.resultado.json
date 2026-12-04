@@ -1,0 +1,215 @@
+{
+  "summary": "Galleta con el alcance del título: la curva de la sentencia queda debajo de la movilidad legal y rige el piso legal; el suplemento de febrero se descuenta de su mes y los subsidios, solo de enero 2021 a junio 2024 (julio se informa y no se descuenta). Datos ficticios; tasa pasiva real del BCRA",
+  "value": {
+    "meses": [
+      {
+        "periodo": "2024-02",
+        "haber_judicial": "164582.30",
+        "piso_legal": "173301.79",
+        "haber_reajustado": "173301.79",
+        "haber_cobrado": "132470.97",
+        "suplemento": "15129.03",
+        "descuento_suplemento": "15129.03",
+        "subsidios": "28241.64",
+        "descuento_subsidios": "25701.79",
+        "diferencia": "0.00",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "2.084719",
+        "interes": "0.00",
+        "total": "0.00"
+      },
+      {
+        "periodo": "2024-03",
+        "haber_judicial": "216787.81",
+        "piso_legal": "220405.22",
+        "haber_reajustado": "220405.22",
+        "haber_cobrado": "168476.58",
+        "subsidios": "35968.72",
+        "descuento_subsidios": "35968.72",
+        "diferencia": "15959.92",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.970911",
+        "interes": "15495.66",
+        "total": "31455.58"
+      },
+      {
+        "periodo": "2024-04",
+        "haber_judicial": "216787.81",
+        "piso_legal": "280796.25",
+        "haber_reajustado": "280796.25",
+        "haber_cobrado": "214639.16",
+        "subsidios": "26644.15",
+        "descuento_subsidios": "26644.15",
+        "diferencia": "39512.94",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.888875",
+        "interes": "35122.06",
+        "total": "74635.00"
+      },
+      {
+        "periodo": "2024-05",
+        "haber_judicial": "216787.81",
+        "piso_legal": "311711.92",
+        "haber_reajustado": "311711.92",
+        "haber_cobrado": "238270.93",
+        "subsidios": "21870.67",
+        "descuento_subsidios": "21870.67",
+        "diferencia": "51570.32",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.843251",
+        "interes": "43486.72",
+        "total": "95057.04"
+      },
+      {
+        "periodo": "2024-06",
+        "haber_judicial": "316250.06",
+        "piso_legal": "339236.08",
+        "haber_reajustado": "339236.08",
+        "haber_cobrado": "259310.25",
+        "subsidios": "17620.85",
+        "descuento_subsidios": "17620.85",
+        "diferencia": "102267.90",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.805747",
+        "interes": "82402.05",
+        "total": "184669.95"
+      },
+      {
+        "periodo": "2024-07",
+        "haber_judicial": "329469.31",
+        "piso_legal": "353416.15",
+        "haber_reajustado": "353416.15",
+        "haber_cobrado": "270149.42",
+        "subsidios": "15431.40",
+        "descuento_subsidios": "0.00",
+        "diferencia": "83266.73",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.764614",
+        "interes": "63666.91",
+        "total": "146933.64"
+      }
+    ],
+    "totales": {
+      "capital": "292577.81",
+      "intereses": "240173.40",
+      "total": "532751.21"
+    },
+    "prescripcion": {
+      "periodo_desde": "2022-03",
+      "criterio": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo (01/03/2024), desde marzo 2022."
+    },
+    "tope": {
+      "quita_maxima": "0.00",
+      "supera_umbral": false,
+      "aplicado": false
+    },
+    "trazabilidad": [
+      {
+        "paso": "Haber inicial de la sentencia",
+        "valor": "24000.00",
+        "unidad": "pesos",
+        "formula": "Fijado por la sentencia para diciembre 2019",
+        "norma": "Sentencia de reajuste",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Haber reajustado a julio 2024",
+        "valor": "329469.31",
+        "unidad": "pesos",
+        "formula": "$ 24.000,00 × movilidad de 2020-01 a 2024-07 (+1272,79 %), antes del piso legal y del tope",
+        "norma": "Ley 27.541 art. 55, Ley 27.426 (por sentencia), DNU 274/2024",
+        "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+      },
+      {
+        "paso": "Aumentos generales que reemplaza la sentencia",
+        "valor": "16",
+        "unidad": "texto",
+        "formula": "La curva de la sentencia no los suma y lo cobrado sí los incluye: la diferencia los descuenta una sola vez. 13 ajustes de Ley 27.609 (2021-03 a 2024-03); 3 ajustes de DNU 274/2024 (2024-04 a 2024-06)",
+        "norma": "La movilidad de la sentencia reemplaza la legal en sus tramos",
+        "fuente": "Boletín Oficial"
+      },
+      {
+        "paso": "Meses en que rige el piso legal",
+        "valor": "2024-02, 2024-03, 2024-04, 2024-05, 2024-06, 2024-07",
+        "unidad": "texto",
+        "formula": "Haber a pagar = máx(curva de la sentencia; piso legal). Piso: $ 31.205,85 de diciembre 2020 con la movilidad legal de cada mes desde 2021-01. En 2024-02: máx($ 164.582,30; $ 173.301,79)",
+        "norma": "La sentencia que ordena otra movilidad no deja el haber por debajo del que da la movilidad legal de cada período",
+        "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+      },
+      {
+        "paso": "Mayor quita del tope del haber máximo",
+        "valor": "0.00",
+        "unidad": "porcentaje",
+        "formula": "El haber de la sentencia no supera el haber máximo en los meses que se pagan",
+        "norma": "Ley 24.463 art. 9 inc. 3; umbral del 15 % (CSJN, Rapisarda)",
+        "fuente": "Haber máximo encadenado desde Decreto 1199/2004 art. 2 (suplemento del 10 %, sin superar $ 1.000) con la movilidad oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-98600/texto"
+      },
+      {
+        "paso": "Primer período no prescripto",
+        "valor": "2022-03",
+        "unidad": "texto",
+        "formula": "max(alta 2019-12; reclamo 01/03/2024 − 24 meses = 2022-03)",
+        "norma": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo (01/03/2024), desde marzo 2022."
+      },
+      {
+        "paso": "Diferencias de aguinaldo",
+        "valor": "39962.92",
+        "unidad": "pesos",
+        "formula": "50 % de la diferencia de junio y de diciembre, proporcional a los meses del semestre desde el alta, sobre el haber ordinario: el suplemento cobrado no la reduce",
+        "norma": "Sueldo anual complementario: 50 % del mayor haber del semestre"
+      },
+      {
+        "paso": "Suplemento del art. 125 bis cobrado",
+        "valor": "15129.03",
+        "unidad": "pesos",
+        "formula": "Se descuenta de la diferencia del mes, sin pasar de cero, y no de la del aguinaldo, que se calcula sobre el haber ordinario: $ 15.129,03 de $ 15.129,03",
+        "norma": "Ley 24.241 art. 125 bis · Res. SSS 25-E/2017, anexo, punto 4: el aumento del haber absorbe el suplemento",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Subsidios y bonos cobrados",
+        "valor": "145777.43",
+        "unidad": "pesos",
+        "formula": "Se descuentan de la diferencia de cada mes de los tramos de la sentencia, sin pasar de cero: $ 127.806,18 de $ 145.777,43; fuera de los tramos no se descuentan",
+        "norma": "La sentencia computa los subsidios cobrados como pago a cuenta",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Capital",
+        "valor": "292577.81",
+        "unidad": "pesos",
+        "formula": "Suma de las diferencias de 2022-03 a 2024-07, con el suplemento cobrado y los subsidios ya descontados",
+        "norma": "Sentencia de reajuste"
+      },
+      {
+        "paso": "Intereses a tasa pasiva",
+        "valor": "240173.40",
+        "unidad": "pesos",
+        "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/11/2026 (28194,8218) / índice al último día de cada mes",
+        "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
+        "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
+        "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+      },
+      {
+        "paso": "Total a cobrar",
+        "valor": "532751.21",
+        "unidad": "pesos",
+        "formula": "$ 292.577,81 + $ 240.173,40",
+        "norma": "Ley 24.463 art. 22: pago dentro de los 120 días hábiles de firme la sentencia"
+      }
+    ],
+    "advertencias": [
+      "En 2024-02 los subsidios superan la diferencia: el excedente no se traslada a otros meses.",
+      "En 2024-07, fuera de los tramos de la sentencia, los subsidios se informan y no se descuentan: el fallo concilia los pagos del lapso que manda recalcular.",
+      "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
+    ],
+    "version_datos": "2026-12"
+  }
+}

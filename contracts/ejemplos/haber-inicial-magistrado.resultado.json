@@ -1,0 +1,189 @@
+{
+  "summary": "Dorado: magistrado. Promedio de 120 meses (48 × $ 9.000.000 + 72 × $ 11.000.000) / 120 = $ 10.200.000; 82 % = $ 8.364.000, debajo del límite de $ 9.020.000 (82 % del cargo al cese)",
+  "value": {
+    "periodo_alta": "2026-11",
+    "haber_inicial": "8364000.00",
+    "haber_sin_topes": "8364000.00",
+    "tope_aplicado": "ninguno",
+    "regimen_especial": {
+      "regimen": "magistrado",
+      "porcentaje": "82",
+      "base": "10200000.00",
+      "haber_regimen": "8364000.00",
+      "haber_general": "1778182.22",
+      "suplemento": "6585817.78",
+      "limite": "9020000.00"
+    },
+    "componentes": {
+      "pbu": "203182.22",
+      "pc": "135000.00",
+      "pap": "1440000.00"
+    },
+    "anios_computados": {
+      "pc": 3,
+      "pap": 32,
+      "total": 35
+    },
+    "promedio_actualizado": "3000000.00",
+    "haber_minimo": "444158.46",
+    "haber_maximo": "2988765.82",
+    "suplemento_smvm": {
+      "aplica": true,
+      "via_acceso": "aportes",
+      "meses_aportes_efectivos": 432,
+      "smvm": "398800.00",
+      "piso": "327016.00",
+      "monto": "0.00",
+      "formula": "máx(0; 82 % × $ 398.800,00 − $ 8.364.000,00) = $ 0,00",
+      "norma": "Ley 24.241 art. 125 bis · Res. SSS 25-E/2017 · Res. CNEPYSMVM 4/2026 art. 1 inc. c",
+      "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm"
+    },
+    "bono_previsional": {
+      "monto": "0.00",
+      "haber_considerado": "8364000.00",
+      "maximo": "70000.00",
+      "formula": "máx(0; mín($ 70.000,00; $ 444.158,46 + $ 70.000,00 − $ 8.364.000,00)) = $ 0,00",
+      "norma": "Decreto 1296/2026 arts. 1, 3 y 4",
+      "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/349760/20261029"
+    },
+    "total_mensual": "8364000.00",
+    "requisitos": [
+      {
+        "requisito": "Edad",
+        "cumple": true,
+        "detalle": "66 años al cese; se exigen 65 (varón)."
+      },
+      {
+        "requisito": "Servicios con aportes",
+        "cumple": true,
+        "detalle": "36 años; se exigen 30."
+      },
+      {
+        "requisito": "Servicios en cargos del régimen",
+        "cumple": true,
+        "detalle": "12 años, 12 continuos; se exigen 10 continuos o 15 discontinuos."
+      },
+      {
+        "requisito": "Último cese en los cargos del régimen",
+        "cumple": true,
+        "detalle": "El último cese fue en un cargo del Anexo I."
+      }
+    ],
+    "trazabilidad": [
+      {
+        "paso": "Promedio de remuneraciones actualizado",
+        "valor": "3000000.00",
+        "unidad": "pesos",
+        "formula": "Informado por el usuario (modo simulación)",
+        "norma": "Ley 24.241 art. 24 inc. a)",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Años computados",
+        "valor": "35",
+        "unidad": "anios",
+        "formula": "3 años antes del 01/07/1994 (PC) + 32 años desde esa fecha (PAP), tope 35",
+        "norma": "Ley 24.241 arts. 24 y 30 · Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+        "fuente": "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"
+      },
+      {
+        "paso": "Prestación Básica Universal (PBU)",
+        "valor": "203182.22",
+        "unidad": "pesos",
+        "formula": "Valor fijo mensual vigente en 2026-11",
+        "norma": "Ley 24.241 art. 20 · Res. ANSES 304/2026 art. 4",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+      },
+      {
+        "paso": "Prestación Compensatoria (PC)",
+        "valor": "135000.00",
+        "unidad": "pesos",
+        "formula": "0,015 × 3 años × $ 3.000.000,00",
+        "norma": "Ley 24.241 art. 24 inc. a)"
+      },
+      {
+        "paso": "Prestación Adicional por Permanencia (PAP)",
+        "valor": "1440000.00",
+        "unidad": "pesos",
+        "formula": "0,015 × 32 años × $ 3.000.000,00",
+        "norma": "Ley 24.241 art. 30"
+      },
+      {
+        "paso": "Haber del régimen general",
+        "valor": "1778182.22",
+        "unidad": "pesos",
+        "formula": "PBU + PC + PAP",
+        "norma": "Ley 24.241 art. 17"
+      },
+      {
+        "paso": "Cargo: Juez de Primera Instancia",
+        "valor": "9000000.00",
+        "unidad": "pesos",
+        "formula": "48 meses entre 2016-11 y 2020-10, al salario del cargo vigente al cese",
+        "norma": "Ley 24.018 art. 10 · Res. SSS 10/2020 anexo I pt. 3",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Cargo: Juez de Cámara",
+        "valor": "11000000.00",
+        "unidad": "pesos",
+        "formula": "72 meses entre 2020-11 y 2026-10, al salario del cargo vigente al cese",
+        "norma": "Ley 24.018 art. 10 · Res. SSS 10/2020 anexo I pt. 3",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Promedio de las últimas 120 remuneraciones",
+        "valor": "10200000.00",
+        "unidad": "pesos",
+        "formula": "(48 × $ 9.000.000,00 + 72 × $ 11.000.000,00) / 120",
+        "norma": "Ley 27.546 art. 17 inc. b · Res. SSS 10/2020 anexo I pt. 3.b",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/335000-339999/337512/texact.htm"
+      },
+      {
+        "paso": "Límite del haber del régimen",
+        "valor": "9020000.00",
+        "unidad": "pesos",
+        "formula": "$ 11.000.000,00 del cargo al cese − 18 % de aporte personal",
+        "norma": "Ley 24.018 arts. 10 y 31 · Res. SSS 10/2020 anexo I pt. 3.c",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/335000-339999/337512/texact.htm"
+      },
+      {
+        "paso": "Haber del régimen especial",
+        "valor": "8364000.00",
+        "unidad": "pesos",
+        "formula": "mín(82 % × $ 10.200.000,00; $ 9.020.000,00)",
+        "norma": "Ley 24.018 art. 10 · Res. SSS 10/2020 anexo I pt. 3",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/417/texact.htm"
+      },
+      {
+        "paso": "Suplemento del régimen especial",
+        "valor": "6585817.78",
+        "unidad": "pesos",
+        "formula": "máx(0; $ 8.364.000,00 − $ 1.778.182,22)",
+        "norma": "Ley 24.018 art. 10"
+      },
+      {
+        "paso": "Haber total",
+        "valor": "8364000.00",
+        "unidad": "pesos",
+        "formula": "Haber del régimen general + suplemento",
+        "norma": "Ley 24.018 art. 10"
+      },
+      {
+        "paso": "Haber inicial",
+        "valor": "8364000.00",
+        "unidad": "pesos",
+        "formula": "Haber total, sin haber máximo ni deducción: el límite es el del cargo",
+        "norma": "Ley 24.018 arts. 10 y 31 · Res. SSS 10/2020 anexo I pt. 3.c"
+      }
+    ],
+    "advertencias": [
+      "Modo simulación: el promedio de remuneraciones fue informado por el usuario y no se recalculó desde la historia laboral.",
+      "Hay más de 35 años con aportes: se computan los 35 más favorables, descartando primero los de menor promedio y, entre iguales, los anteriores al corte.",
+      "Régimen especial: las remuneraciones de los cargos fueron informadas por el usuario, al valor vigente al cese."
+    ],
+    "version_datos": "2026-12"
+  }
+}

@@ -1,0 +1,160 @@
+{
+  "summary": "Dorado: minas subterráneas con 15 + 12 × 30 / 25 = 29,40 años equivalentes, que no llegan a 30; cumple el régimen general con 27 años y 3 por exceso de edad (Ley 24.241 art. 19)",
+  "value": {
+    "periodo_alta": "2026-11",
+    "haber_inicial": "608182.22",
+    "haber_sin_topes": "608182.22",
+    "tope_aplicado": "ninguno",
+    "regimen_diferencial": {
+      "regimen": "tareas_penosas",
+      "actividad": "decreto_4257_art2_b",
+      "metodo": "prorrateo",
+      "requisitos_aplicados": "regimen_general",
+      "edad_general": 65,
+      "anios_generales": 30,
+      "edad_regimen": 50,
+      "anios_regimen": 25,
+      "meses_comunes": 180,
+      "meses_en_regimen": 144,
+      "anios_equivalentes": "29.40",
+      "edad_exigida": "57.80"
+    },
+    "componentes": {
+      "pbu": "203182.22",
+      "pc": "0.00",
+      "pap": "405000.00"
+    },
+    "anios_computados": {
+      "pc": 0,
+      "pap": 27,
+      "total": 27
+    },
+    "promedio_actualizado": "1000000.00",
+    "haber_minimo": "444158.46",
+    "haber_maximo": "2988765.82",
+    "suplemento_smvm": {
+      "aplica": true,
+      "via_acceso": "aportes",
+      "meses_aportes_efectivos": 324,
+      "smvm": "398800.00",
+      "piso": "327016.00",
+      "monto": "0.00",
+      "formula": "máx(0; 82 % × $ 398.800,00 − $ 608.182,22) = $ 0,00",
+      "norma": "Ley 24.241 art. 125 bis · Res. SSS 25-E/2017 · Res. CNEPYSMVM 4/2026 art. 1 inc. c",
+      "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm"
+    },
+    "bono_previsional": {
+      "monto": "0.00",
+      "haber_considerado": "608182.22",
+      "maximo": "70000.00",
+      "formula": "máx(0; mín($ 70.000,00; $ 444.158,46 + $ 70.000,00 − $ 608.182,22)) = $ 0,00",
+      "norma": "Decreto 1296/2026 arts. 1, 3 y 4",
+      "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/349760/20261029"
+    },
+    "total_mensual": "608182.22",
+    "requisitos": [
+      {
+        "requisito": "Edad",
+        "cumple": true,
+        "detalle": "71 años al cese; se exigen 65 (varón)."
+      },
+      {
+        "requisito": "Servicios con aportes",
+        "cumple": true,
+        "detalle": "27 años + 3 por exceso de edad; se exigen 30."
+      }
+    ],
+    "trazabilidad": [
+      {
+        "paso": "Promedio de remuneraciones actualizado",
+        "valor": "1000000.00",
+        "unidad": "pesos",
+        "formula": "Informado por el usuario (modo simulación)",
+        "norma": "Ley 24.241 art. 24 inc. a)",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Años computados",
+        "valor": "27",
+        "unidad": "anios",
+        "formula": "0 años antes del 01/07/1994 (PC) + 27 años desde esa fecha (PAP), tope 35",
+        "norma": "Ley 24.241 arts. 24 y 30 · Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+        "fuente": "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"
+      },
+      {
+        "paso": "Años equivalentes (prorrateo)",
+        "valor": "29.40",
+        "unidad": "anios",
+        "formula": "15 años comunes + 12 años en el régimen × 30 / 25",
+        "norma": "Ley 24.241 art. 19 · Decreto 4257/68 art. 2 inc. b) y art. 7",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+      },
+      {
+        "paso": "Edad exigida (prorrateo)",
+        "valor": "57.80",
+        "unidad": "anios",
+        "formula": "65 − (65 − 50) × 12 / 25",
+        "norma": "Ley 24.241 art. 19 · Decreto 4257/68 art. 2 inc. b) y art. 7",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+      },
+      {
+        "paso": "Requisitos del régimen general",
+        "valor": "cumple",
+        "unidad": "texto",
+        "formula": "Con los servicios diferenciales como comunes. Edad: 71 años al cese; se exigen 65 (varón). Servicios con aportes: 27 años + 3 por exceso de edad; se exigen 30.",
+        "norma": "Ley 24.241 art. 19",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
+      },
+      {
+        "paso": "Prestación Básica Universal (PBU)",
+        "valor": "203182.22",
+        "unidad": "pesos",
+        "formula": "Valor fijo mensual vigente en 2026-11",
+        "norma": "Ley 24.241 art. 20 · Res. ANSES 304/2026 art. 4",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+      },
+      {
+        "paso": "Prestación Compensatoria (PC)",
+        "valor": "0.00",
+        "unidad": "pesos",
+        "formula": "Sin años computables en este tramo",
+        "norma": "Ley 24.241 art. 24 inc. a)"
+      },
+      {
+        "paso": "Prestación Adicional por Permanencia (PAP)",
+        "valor": "405000.00",
+        "unidad": "pesos",
+        "formula": "0,015 × 27 años × $ 1.000.000,00",
+        "norma": "Ley 24.241 art. 30"
+      },
+      {
+        "paso": "Haber sin topes",
+        "valor": "608182.22",
+        "unidad": "pesos",
+        "formula": "PBU + PC + PAP",
+        "norma": "Ley 24.241 art. 17"
+      },
+      {
+        "paso": "Haber inicial",
+        "valor": "608182.22",
+        "unidad": "pesos",
+        "formula": "mín($ 2.988.765,82; máx($ 444.158,46; $ 608.182,22))",
+        "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 304/2026 arts. 1 y 2",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+      }
+    ],
+    "advertencias": [
+      "Modo simulación: el promedio de remuneraciones fue informado por el usuario y no se recalculó desde la historia laboral.",
+      "Régimen diferencial: el régimen de cada servicio fue declarado por el usuario; la API no verifica la actividad.",
+      "La edad exigida se prorrateó con la misma proporción que los servicios: la fórmula está pendiente de revisión (issue #94).",
+      "No se cumplen los requisitos del régimen diferencial, pero sí los del régimen general (Ley 24.241 art. 19), con los servicios diferenciales como comunes."
+    ],
+    "version_datos": "2026-12"
+  }
+}

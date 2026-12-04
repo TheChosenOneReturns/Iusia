@@ -16,16 +16,18 @@
     "haber_maximo": "2988765.82",
     "suplemento_smvm": {
       "aplica": true,
+      "via_acceso": "aportes",
       "meses_aportes_efectivos": 420,
       "smvm": "398800.00",
       "piso": "327016.00",
       "monto": "0.00",
       "formula": "máx(0; 82 % × $ 398.800,00 − $ 1.253.182,22) = $ 0,00",
-      "norma": "Ley 24.241 art. 125 bis · Res. CNEPYSMVM 4/2026 art. 1 inc. c",
+      "norma": "Ley 24.241 art. 125 bis · Res. SSS 25-E/2017 · Res. CNEPYSMVM 4/2026 art. 1 inc. c",
       "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm"
     },
     "bono_previsional": {
       "monto": "0.00",
+      "haber_considerado": "1253182.22",
       "maximo": "70000.00",
       "formula": "máx(0; mín($ 70.000,00; $ 444.158,46 + $ 70.000,00 − $ 1.253.182,22)) = $ 0,00",
       "norma": "Decreto 1296/2026 arts. 1, 3 y 4",
@@ -49,7 +51,7 @@
         "paso": "Años computados",
         "valor": "35",
         "unidad": "anios",
-        "formula": "10 años antes del 01/07/1994 (PC) + 25 años desde esa fecha (PAP), tope 35",
+        "formula": "10 años antes del 01/07/1994 (PC, hasta 35) + 25 años desde esa fecha (PAP, sin tope)",
         "norma": "Ley 24.241 arts. 24 y 30 · Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
         "fuente": "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)",
         "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"

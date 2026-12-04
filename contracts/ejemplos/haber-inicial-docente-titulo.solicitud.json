@@ -1,0 +1,46 @@
+{
+  "summary": "Dorado (datos ficticios): el caso docente con deducción, con una sentencia firme que la declara inaplicable",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "prestacion": "jubilacion_ordinaria",
+    "criterio_actualizacion": "oficial",
+    "afiliado": {
+      "sexo": "mujer",
+      "fecha_nacimiento": "1966-06-10"
+    },
+    "servicios": [
+      { "desde": "1994-03-01", "hasta": "2026-10-31", "tipo": "dependencia", "con_aportes": true }
+    ],
+    "promedio_actualizado": "2000000.00",
+    "regimen": "docente",
+    "regimen_especial": {
+      "cargos": [
+        {
+          "cargo": "Directora de escuela secundaria",
+          "desde": "2016-03-01",
+          "hasta": "2026-10-31",
+          "remuneracion": "3100000.00"
+        },
+        {
+          "cargo": "Horas cátedra (12 horas semanales)",
+          "desde": "2020-03-01",
+          "hasta": "2026-10-31",
+          "remuneracion": "900000.00"
+        }
+      ],
+      "anios_servicios_regimen": 32,
+      "anios_frente_a_alumnos": 20,
+      "titulo_ejecucion": {
+        "tribunal": "Juzgado Federal de la Seguridad Social N.º 99 (ficticio)",
+        "autos": "Afiliada Dorado c/ ANSES s/ reajustes varios, expte. 00000/2025 (ficticio)",
+        "fecha_sentencia": "2026-05-15",
+        "fecha_firmeza": "2026-08-03",
+        "alcance": [
+          "sin_deduccion"
+        ],
+        "fuente": "Punto resolutivo 2 de la sentencia (ficticia)"
+      }
+    }
+  }
+}

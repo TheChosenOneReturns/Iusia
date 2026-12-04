@@ -4,7 +4,7 @@ Con un régimen especial suma el suplemento hasta el 82 % u 85 % (motor/regimene
 antes de los topes. Ver docs/informe-tecnico-haber-jubilatorio.md, secciones 3, 4 y 6.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 
 from motor import formato
@@ -15,9 +15,14 @@ from motor.actualizacion import (
     promedio_dependencia,
     texto_sin_sac,
 )
-from motor.garantias import bono_previsional, meses_aportes_efectivos, suplemento_smvm
-from motor.regimenes_diferenciales import aplicar_regimen_diferencial, regimen_de
-from motor.regimenes_especiales import aplicar_regimen_especial
+from motor.garantias import MOTIVO_VIA, ViaAcceso, garantias_del_alta, meses_aportes_efectivos
+from motor.regimenes_diferenciales import (
+    DiferencialAplicado,
+    aplicar_regimen_diferencial,
+    con_regimen_general,
+    regimen_de,
+)
+from motor.regimenes_especiales import aplicar_regimen_especial, requisitos_regimen_especial
 from motor.servicios import (
     FECHA_CORTE_PC,
     FUENTE_CORTE_PC,
@@ -30,6 +35,7 @@ from motor.servicios import (
 )
 from motor.tipos import (
     ErrorDeSolicitud,
+    Hijos,
     Paso,
     Requisito,
     ResultadoHaberInicial,
@@ -43,6 +49,7 @@ from tablas.montos_historicos import MontosHistoricos
 
 TASA_POR_ANIO = Decimal("0.015")
 TOPE_ANIOS = 35
+"""Años de la PC (Ley 24.241 art. 24); la PAP no tiene tope de años (Decreto 679/95 art. 30)."""
 TOPE_PC_EN_HABERES_MINIMOS_POR_ANIO = Decimal("0.208")
 """Haber máximo de la PC por año de servicios con aportes (Res. SSS 3/2021, ap. 8)."""
 PROPORCION_PBU_EDAD_AVANZADA = Decimal("0.70")
@@ -59,8 +66,9 @@ AVISO_SIMULACION = (
     "y no se recalculó desde la historia laboral."
 )
 AVISO_TOPE_ANIOS = (
-    "Hay más de 35 años con aportes: se computan los 35 más favorables, descartando primero "
-    "los de menor promedio y, entre iguales, los anteriores al corte."
+    "Hay más de 35 años con aportes antes del 01/07/1994: la PC computa los 35 más favorables, "
+    "descartando primero los de menor promedio (Ley 24.241 art. 24 · Decreto 679/95 art. 24 "
+    "ap. 5 d). La PAP computa todos los años desde esa fecha, sin tope (Decreto 679/95 art. 30)."
 )
 AVISO_REQUISITOS = "No se cumplen todos los requisitos: el haber se informa solo como referencia."
 
@@ -219,19 +227,21 @@ def _promedios(
 def _aplicar_tope_de_anios(
     computo: Computo, promedios: dict[TipoServicio, Decimal]
 ) -> tuple[dict[TipoServicio, int], dict[TipoServicio, int], bool]:
+    """Limita la PC a sus 35 años más favorables; la PAP conserva todos los suyos.
+
+    La PC llega hasta 35 años (Ley 24.241 art. 24) y, si hay más, se eliminan los meses menos
+    favorables para el cálculo (Decreto 679/95, reglamentación del art. 24, ap. 5 d): primero
+    los del tipo de servicio de menor promedio. La PAP computa el total de meses con aportes desde
+    julio de 1994, "sin limitación en cuanto al tiempo" (Decreto 679/95, considerandos y
+    reglamentación del art. 30).
+    """
     pc, pap = dict(computo.pc), dict(computo.pap)
-    exceso = computo.total - TOPE_ANIOS
+    exceso = sum(pc.values()) - TOPE_ANIOS
     if exceso <= 0:
         return pc, pap, False
-    # Se descartan primero los años de menor promedio; entre iguales, los anteriores al corte.
-    orden = sorted(
-        [("pc", t) for t in pc] + [("pap", t) for t in pap],
-        key=lambda b: (promedios.get(b[1], Decimal(0)), b[0] != "pc"),
-    )
-    tramos = {"pc": pc, "pap": pap}
-    for tramo, tipo in orden:
-        quita = min(exceso, tramos[tramo][tipo])
-        tramos[tramo][tipo] -= quita
+    for tipo in sorted(pc, key=lambda t: promedios.get(t, Decimal(0))):
+        quita = min(exceso, pc[tipo])
+        pc[tipo] -= quita
         exceso -= quita
         if exceso == 0:
             break
@@ -255,6 +265,72 @@ def _componente(
     return valor, formula
 
 
+def _con_generales(
+    s: SolicitudHaberInicial, computo: Computo, propios: tuple[Requisito, ...] | list[Requisito]
+) -> list[Requisito]:
+    """Con simultaneidad universitaria, el adicional va con la jubilación ordinaria del régimen
+    general (Res. SSS 33/2009 anexo art. 1 inc. b): primero sus requisitos (art. 19), después los
+    propios."""
+    datos = s.regimen_especial
+    if datos is not None and datos.simultaneidad is not None:
+        return [*_requisitos(s, computo), *propios]
+    return list(propios)
+
+
+def _requisitos_diferenciales(
+    s: SolicitudHaberInicial, computo: Computo, regimen: str
+) -> tuple[list[Requisito], DiferencialAplicado]:
+    """Los del régimen diferencial o, si no se cumplen, los del régimen general (art. 19)."""
+    aplicado = aplicar_regimen_diferencial(s, regimen)
+    requisitos, aplicado = con_regimen_general(aplicado, _requisitos(s, computo))
+    return list(requisitos), aplicado
+
+
+def _requisitos_sin_moratoria(
+    s: SolicitudHaberInicial, haber_general: Decimal, con_hijos: bool = True
+) -> tuple[Requisito, ...]:
+    """Los requisitos de la prestación sin los meses de moratoria (incluida la Ley 27.705) y, con
+    `con_hijos` en falso, también sin los años por hijos."""
+    servicios = tuple(sv for sv in s.servicios if not sv.moratoria)
+    sin_moratoria = replace(s, servicios=servicios)
+    if not con_hijos:
+        sin_moratoria = replace(sin_moratoria, afiliado=replace(s.afiliado, hijos=Hijos()))
+    computo = computar(servicios)
+    if s.regimen != "general":
+        propios = requisitos_regimen_especial(sin_moratoria, computo)[0]
+        return tuple(_con_generales(sin_moratoria, computo, propios))
+    regimen = regimen_de(servicios)
+    if regimen is not None:
+        return tuple(_requisitos_diferenciales(sin_moratoria, computo, regimen)[0])
+    return tuple(_requisitos(sin_moratoria, computo))
+
+
+def _via_acceso(
+    s: SolicitudHaberInicial, requisitos: list[Requisito], haber_general: Decimal
+) -> ViaAcceso:
+    """Vía de acceso al beneficio, que decide el suplemento del art. 125 bis.
+
+    Res. SSS 25-E/2017 art. 2: tiene derecho quien cumple los requisitos de edad y servicios de su
+    prestación sin moratoria, aunque exija menos de 30 años; el anexo (punto 1) admite la
+    compensación por exceso de edad del art. 19. Criterio propio: los años por hijos (Decreto
+    475/2021) no son moratoria, pero tampoco aportes efectivos (la Res. SSS 17/2021 los trata como
+    un cómputo ficto). Orden: `aportes` (sin moratoria ni años por hijos), `computo_por_hijos` (sin
+    moratoria, solo con los años por hijos), `moratoria` y `sin_requisitos`.
+    """
+    if not all(r.cumple for r in requisitos):
+        return "sin_requisitos"
+    if not any(sv.moratoria for sv in s.servicios) and s.afiliado.hijos == Hijos():
+        return "aportes"
+    for con_hijos, via in ((False, "aportes"), (True, "computo_por_hijos")):
+        try:
+            sin_moratoria = _requisitos_sin_moratoria(s, haber_general, con_hijos)
+        except ErrorDeSolicitud:
+            return "moratoria"
+        if all(r.cumple for r in sin_moratoria):
+            return via
+    return "moratoria"
+
+
 def calcular_haber_inicial(
     s: SolicitudHaberInicial,
     montos: MontosMensuales | MontosHistoricos,
@@ -268,7 +344,8 @@ def calcular_haber_inicial(
     `montos` son los valores oficiales del período de alta. `fuente` provee coeficientes y
     bases imponibles históricas; sin ella solo funciona el modo simulación. `version_datos`
     es el último período de datos cargado (por defecto, el del alta). Con el `smvm` y el
-    `bono` del mes de alta, el resultado suma el suplemento del art. 125 bis y el bono.
+    `bono` del mes de alta, el resultado suma el suplemento del art. 125 bis (desde enero 2018,
+    según la vía de acceso) y el bono, cuyo H suma `otras_prestaciones`.
     """
     if montos.periodo != s.periodo_alta:
         raise ErrorDeSolicitud(
@@ -276,11 +353,17 @@ def calcular_haber_inicial(
         )
     if not s.servicios:
         raise ErrorDeSolicitud("La solicitud no tiene servicios.")
+    if s.otras_prestaciones < 0:
+        raise ErrorDeSolicitud("otras_prestaciones no puede ser negativo.")
+    if s.fecha_solicitud is not None and s.fecha_solicitud <= s.afiliado.fecha_nacimiento:
+        raise ErrorDeSolicitud("fecha_solicitud tiene que ser posterior a la fecha de nacimiento.")
 
     computo = computar(s.servicios)
     regimen_diferencial = regimen_de(s.servicios)
-    diferencial = (
-        aplicar_regimen_diferencial(s, regimen_diferencial) if regimen_diferencial else None
+    requisitos_diferenciales, diferencial = (
+        _requisitos_diferenciales(s, computo, regimen_diferencial)
+        if regimen_diferencial
+        else ([], None)
     )
     promedios = _promedios(s, computo, fuente or SinCoeficientesCargados())
     anios_pc, anios_pap, recortado = _aplicar_tope_de_anios(computo, promedios.por_tipo)
@@ -328,7 +411,7 @@ def calcular_haber_inicial(
     if s.regimen == "general":
         especial = None
         # Con servicios diferenciales cambian los requisitos; el haber sigue las reglas generales.
-        requisitos = list(diferencial.requisitos) if diferencial else _requisitos(s, computo)
+        requisitos = requisitos_diferenciales if diferencial else _requisitos(s, computo)
         sin_topes = haber_general
         pasos_haber = (
             Paso(
@@ -336,10 +419,11 @@ def calcular_haber_inicial(
             ),
         )
     else:
-        # Regímenes especiales: H = H_gen + S; los topes se aplican sobre H (informe técnico).
-        especial = aplicar_regimen_especial(s, computo, haber_general)
-        requisitos = list(especial.requisitos)
-        sin_topes = haber_general + especial.resultado.suplemento
+        # Regímenes especiales (#88): suplemento sobre el haber general otorgado y, según el
+        # régimen, deducción del art. 9 ap. 2 de la Ley 24.463 o límite del cargo.
+        especial = aplicar_regimen_especial(s, computo, haber_general, montos)
+        requisitos = _con_generales(s, computo, especial.requisitos)
+        sin_topes = especial.haber_sin_topes
         pasos_haber = (
             Paso(
                 "Haber del régimen general",
@@ -349,22 +433,22 @@ def calcular_haber_inicial(
                 "Ley 24.241 art. 17",
             ),
             *especial.pasos,
-            Paso(
-                "Haber sin topes",
-                str(sin_topes),
-                "pesos",
-                "Haber del régimen general + suplemento",
-                especial.norma_suplemento,
-            ),
         )
-    topes = aplicar_topes(sin_topes, montos, "Haber inicial")
-    haber, tope = topes.haber, topes.tope
+    if especial is None:
+        topes = aplicar_topes(sin_topes, montos, "Haber inicial")
+        haber, tope, paso_final = topes.haber, topes.tope, (topes.paso,)
+    else:
+        haber, tope, paso_final = especial.haber, especial.tope, ()
 
     corte = formato.fecha(FECHA_CORTE_PC)
-    formula_anios = (
-        f"{total_pc} años antes del {corte} (PC) + {total_pap} años desde esa fecha (PAP), "
-        f"tope {TOPE_ANIOS}"
-    )
+    norma_anios = f"Ley 24.241 arts. 24 y 30 · {NORMA_CORTE_PC}"
+    if recortado:
+        pc_antes = f"{total_pc} de los {sum(computo.pc.values())} años antes del {corte}"
+        formula_anios = f"{pc_antes} (PC, los más favorables)"
+        norma_anios += " · Decreto 679/95 art. 24 ap. 5 d)"
+    else:
+        formula_anios = f"{total_pc} años antes del {corte} (PC, hasta {TOPE_ANIOS})"
+    formula_anios += f" + {total_pap} años desde esa fecha (PAP, sin tope)"
     trazabilidad = (
         *promedios.pasos,
         Paso(
@@ -372,7 +456,7 @@ def calcular_haber_inicial(
             valor=str(total_pc + total_pap),
             unidad="anios",
             formula=formula_anios,
-            norma=f"Ley 24.241 arts. 24 y 30 · {NORMA_CORTE_PC}",
+            norma=norma_anios,
             fuente=FUENTE_CORTE_PC,
             fuente_url=FUENTE_URL_CORTE_PC,
         ),
@@ -387,7 +471,7 @@ def calcular_haber_inicial(
             "Ley 24.241 art. 30",
         ),
         *pasos_haber,
-        topes.paso,
+        *paso_final,
     )
 
     advertencias = list(promedios.advertencias)
@@ -402,15 +486,22 @@ def calcular_haber_inicial(
     if not all(r.cumple for r in requisitos):
         advertencias.append(AVISO_REQUISITOS)
 
-    suplemento = None
-    if smvm is not None:
-        suplemento = suplemento_smvm(haber, meses_aportes_efectivos(s.servicios), smvm)
-    con_suplemento = haber + (suplemento.monto if suplemento is not None else 0)
+    via = _via_acceso(s, requisitos, haber_general)
+    garantias = garantias_del_alta(
+        haber,
+        s.periodo_alta,
+        montos.haber_minimo,
+        smvm,
+        bono,
+        aplica=via == "aportes",
+        motivo=MOTIVO_VIA.get(via, ""),
+        otras_prestaciones=s.otras_prestaciones,
+        via_acceso=via,
+        meses=meses_aportes_efectivos(s.servicios),
+    )
     return ResultadoHaberInicial(
-        suplemento_smvm=suplemento,
-        bono_previsional=(
-            bono_previsional(con_suplemento, montos.haber_minimo, bono) if bono else None
-        ),
+        suplemento_smvm=garantias.suplemento,
+        bono_previsional=garantias.bono,
         periodo_alta=s.periodo_alta,
         haber_inicial=haber,
         haber_sin_topes=sin_topes,

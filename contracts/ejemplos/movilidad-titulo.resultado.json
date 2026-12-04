@@ -1,0 +1,157 @@
+{
+  "summary": "Regla del título: $ 450,00 × 1,0328 = $ 464,76 en abril 1994, sin ajustes hasta junio 1995",
+  "value": {
+    "periodo_base": "1993-12",
+    "haber_base": "450.00",
+    "periodo_final": "1995-06",
+    "haber_final": "464.76",
+    "variacion_acumulada": "3.28",
+    "meses": [
+      {
+        "periodo": "1994-01",
+        "formula": "titulo",
+        "movilidad": "0.00",
+        "haber": "450.00",
+        "norma": "Regla del título: 3,28 % en abril de cada año (criterio Chocobar); sin ajuste en este mes",
+        "fuente": "Sentencia ficticia del ejemplo, considerando 6"
+      },
+      {
+        "periodo": "1994-02",
+        "formula": "titulo",
+        "movilidad": "0.00",
+        "haber": "450.00",
+        "norma": "Regla del título: 3,28 % en abril de cada año (criterio Chocobar); sin ajuste en este mes",
+        "fuente": "Sentencia ficticia del ejemplo, considerando 6"
+      },
+      {
+        "periodo": "1994-03",
+        "formula": "titulo",
+        "movilidad": "0.00",
+        "haber": "450.00",
+        "norma": "Regla del título: 3,28 % en abril de cada año (criterio Chocobar); sin ajuste en este mes",
+        "fuente": "Sentencia ficticia del ejemplo, considerando 6"
+      },
+      {
+        "periodo": "1994-04",
+        "formula": "titulo",
+        "movilidad": "3.28",
+        "haber": "464.76",
+        "norma": "Regla del título: 3,28 % en abril de cada año (criterio Chocobar)",
+        "fuente": "Sentencia ficticia del ejemplo, considerando 6"
+      },
+      {
+        "periodo": "1994-05",
+        "formula": "titulo",
+        "movilidad": "0.00",
+        "haber": "464.76",
+        "norma": "Regla del título: 3,28 % en abril de cada año (criterio Chocobar); sin ajuste en este mes",
+        "fuente": "Sentencia ficticia del ejemplo, considerando 6"
+      },
+      {
+        "periodo": "1994-06",
+        "formula": "titulo",
+        "movilidad": "0.00",
+        "haber": "464.76",
+        "norma": "Regla del título: 3,28 % en abril de cada año (criterio Chocobar); sin ajuste en este mes",
+        "fuente": "Sentencia ficticia del ejemplo, considerando 6"
+      },
+      {
+        "periodo": "1994-07",
+        "formula": "titulo",
+        "movilidad": "0.00",
+        "haber": "464.76",
+        "norma": "Regla del título: 3,28 % en abril de cada año (criterio Chocobar); sin ajuste en este mes",
+        "fuente": "Sentencia ficticia del ejemplo, considerando 6"
+      },
+      {
+        "periodo": "1994-08",
+        "formula": "titulo",
+        "movilidad": "0.00",
+        "haber": "464.76",
+        "norma": "Regla del título: 3,28 % en abril de cada año (criterio Chocobar); sin ajuste en este mes",
+        "fuente": "Sentencia ficticia del ejemplo, considerando 6"
+      },
+      {
+        "periodo": "1994-09",
+        "formula": "titulo",
+        "movilidad": "0.00",
+        "haber": "464.76",
+        "norma": "Regla del título: 3,28 % en abril de cada año (criterio Chocobar); sin ajuste en este mes",
+        "fuente": "Sentencia ficticia del ejemplo, considerando 6"
+      },
+      {
+        "periodo": "1994-10",
+        "formula": "titulo",
+        "movilidad": "0.00",
+        "haber": "464.76",
+        "norma": "Regla del título: 3,28 % en abril de cada año (criterio Chocobar); sin ajuste en este mes",
+        "fuente": "Sentencia ficticia del ejemplo, considerando 6"
+      },
+      {
+        "periodo": "1994-11",
+        "formula": "titulo",
+        "movilidad": "0.00",
+        "haber": "464.76",
+        "norma": "Regla del título: 3,28 % en abril de cada año (criterio Chocobar); sin ajuste en este mes",
+        "fuente": "Sentencia ficticia del ejemplo, considerando 6"
+      },
+      {
+        "periodo": "1994-12",
+        "formula": "titulo",
+        "movilidad": "0.00",
+        "haber": "464.76",
+        "norma": "Regla del título: 3,28 % en abril de cada año (criterio Chocobar); sin ajuste en este mes",
+        "fuente": "Sentencia ficticia del ejemplo, considerando 6"
+      },
+      {
+        "periodo": "1995-01",
+        "formula": "titulo",
+        "movilidad": "0.00",
+        "haber": "464.76",
+        "norma": "Regla del título: 3,28 % en abril de cada año (criterio Chocobar); sin ajuste en este mes",
+        "fuente": "Sentencia ficticia del ejemplo, considerando 6"
+      },
+      {
+        "periodo": "1995-02",
+        "formula": "titulo",
+        "movilidad": "0.00",
+        "haber": "464.76",
+        "norma": "Regla del título: 3,28 % en abril de cada año (criterio Chocobar); sin ajuste en este mes",
+        "fuente": "Sentencia ficticia del ejemplo, considerando 6"
+      },
+      {
+        "periodo": "1995-03",
+        "formula": "titulo",
+        "movilidad": "0.00",
+        "haber": "464.76",
+        "norma": "Regla del título: 3,28 % en abril de cada año (criterio Chocobar); sin ajuste en este mes",
+        "fuente": "Sentencia ficticia del ejemplo, considerando 6"
+      },
+      {
+        "periodo": "1995-04",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "464.76",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste"
+      },
+      {
+        "periodo": "1995-05",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "464.76",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste"
+      },
+      {
+        "periodo": "1995-06",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "464.76",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste"
+      }
+    ],
+    "version_datos": "2026-12"
+  }
+}

@@ -1,0 +1,192 @@
+{
+  "summary": "Dorado: el título de ejecución excluye la deducción; haber $ 3.280.000,00",
+  "value": {
+    "periodo_alta": "2026-11",
+    "haber_inicial": "3280000.00",
+    "haber_sin_topes": "3280000.00",
+    "tope_aplicado": "ninguno",
+    "regimen_especial": {
+      "regimen": "docente",
+      "porcentaje": "82",
+      "base": "4000000.00",
+      "haber_regimen": "3280000.00",
+      "haber_general": "1163182.22",
+      "suplemento": "2116817.78",
+      "deduccion": "0.00",
+      "escala_deduccion": "res_sss_6_2009",
+      "titulo_ejecucion": [
+        "sin_deduccion"
+      ]
+    },
+    "componentes": {
+      "pbu": "203182.22",
+      "pc": "0.00",
+      "pap": "960000.00"
+    },
+    "anios_computados": {
+      "pc": 0,
+      "pap": 32,
+      "total": 32
+    },
+    "promedio_actualizado": "2000000.00",
+    "haber_minimo": "444158.46",
+    "haber_maximo": "2988765.82",
+    "suplemento_smvm": {
+      "aplica": true,
+      "via_acceso": "aportes",
+      "meses_aportes_efectivos": 392,
+      "smvm": "398800.00",
+      "piso": "327016.00",
+      "monto": "0.00",
+      "formula": "máx(0; 82 % × $ 398.800,00 − $ 3.280.000,00) = $ 0,00",
+      "norma": "Ley 24.241 art. 125 bis · Res. SSS 25-E/2017 · Res. CNEPYSMVM 4/2026 art. 1 inc. c",
+      "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm"
+    },
+    "bono_previsional": {
+      "monto": "0.00",
+      "haber_considerado": "3280000.00",
+      "maximo": "70000.00",
+      "formula": "máx(0; mín($ 70.000,00; $ 444.158,46 + $ 70.000,00 − $ 3.280.000,00)) = $ 0,00",
+      "norma": "Decreto 1296/2026 arts. 1, 3 y 4",
+      "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/349760/20261029"
+    },
+    "total_mensual": "3280000.00",
+    "requisitos": [
+      {
+        "requisito": "Edad",
+        "cumple": true,
+        "detalle": "60 años al cese; se exigen 57 (mujer), sin compensar con servicios."
+      },
+      {
+        "requisito": "Servicios docentes",
+        "cumple": true,
+        "detalle": "32 años, 20 frente a alumnos; se exigen 30, o 25 con al menos 10 frente a alumnos."
+      }
+    ],
+    "trazabilidad": [
+      {
+        "paso": "Promedio de remuneraciones actualizado",
+        "valor": "2000000.00",
+        "unidad": "pesos",
+        "formula": "Informado por el usuario (modo simulación)",
+        "norma": "Ley 24.241 art. 24 inc. a)",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Años computados",
+        "valor": "32",
+        "unidad": "anios",
+        "formula": "0 años antes del 01/07/1994 (PC) + 32 años desde esa fecha (PAP), tope 35",
+        "norma": "Ley 24.241 arts. 24 y 30 · Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+        "fuente": "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"
+      },
+      {
+        "paso": "Prestación Básica Universal (PBU)",
+        "valor": "203182.22",
+        "unidad": "pesos",
+        "formula": "Valor fijo mensual vigente en 2026-11",
+        "norma": "Ley 24.241 art. 20 · Res. ANSES 304/2026 art. 4",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+      },
+      {
+        "paso": "Prestación Compensatoria (PC)",
+        "valor": "0.00",
+        "unidad": "pesos",
+        "formula": "Sin años computables en este tramo",
+        "norma": "Ley 24.241 art. 24 inc. a)"
+      },
+      {
+        "paso": "Prestación Adicional por Permanencia (PAP)",
+        "valor": "960000.00",
+        "unidad": "pesos",
+        "formula": "0,015 × 32 años × $ 2.000.000,00",
+        "norma": "Ley 24.241 art. 30"
+      },
+      {
+        "paso": "Haber del régimen general",
+        "valor": "1163182.22",
+        "unidad": "pesos",
+        "formula": "PBU + PC + PAP",
+        "norma": "Ley 24.241 art. 17"
+      },
+      {
+        "paso": "Título de ejecución",
+        "valor": "sin_deduccion",
+        "unidad": "texto",
+        "formula": "Sentencia del 15/05/2026, firme desde el 03/08/2026: sin la deducción del art. 9 ap. 2 de la Ley 24.463",
+        "norma": "Juzgado Federal de la Seguridad Social N.º 99 (ficticio) · Afiliada Dorado c/ ANSES s/ reajustes varios, expte. 00000/2025 (ficticio)",
+        "fuente": "Punto resolutivo 2 de la sentencia (ficticia)"
+      },
+      {
+        "paso": "Cargo: Directora de escuela secundaria",
+        "valor": "3100000.00",
+        "unidad": "pesos",
+        "formula": "Asignado al cese desde el 01/03/2016",
+        "norma": "Ley 24.016 art. 4 · Res. SSS 33/2005 art. 7",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Cargo: Horas cátedra (12 horas semanales)",
+        "valor": "900000.00",
+        "unidad": "pesos",
+        "formula": "Asignado al cese desde el 01/03/2020",
+        "norma": "Ley 24.016 art. 4 · Res. SSS 33/2005 art. 7",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Remuneración del cargo al cese",
+        "valor": "4000000.00",
+        "unidad": "pesos",
+        "formula": "$ 3.100.000,00 + $ 900.000,00",
+        "norma": "Ley 24.016 art. 4 · Res. SSS 33/2005 art. 7",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-105932/actualizacion"
+      },
+      {
+        "paso": "Haber del régimen especial",
+        "valor": "3280000.00",
+        "unidad": "pesos",
+        "formula": "82 % × $ 4.000.000,00",
+        "norma": "Ley 24.016 art. 4 · Res. SSS 33/2005 art. 7",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-415/texto"
+      },
+      {
+        "paso": "Suplemento del régimen especial",
+        "valor": "2116817.78",
+        "unidad": "pesos",
+        "formula": "máx(0; $ 3.280.000,00 − $ 1.163.182,22)",
+        "norma": "Decreto 137/05 art. 2"
+      },
+      {
+        "paso": "Haber total",
+        "valor": "3280000.00",
+        "unidad": "pesos",
+        "formula": "Haber del régimen general + suplemento",
+        "norma": "Decreto 137/05 art. 2"
+      },
+      {
+        "paso": "Deducción del art. 9 ap. 2 de la Ley 24.463",
+        "valor": "0.00",
+        "unidad": "pesos",
+        "formula": "Excluida por el título de ejecución",
+        "norma": "Ley 24.463 art. 9 ap. 2 · Res. SSS 6/2009 art. 9 · Res. SSS 33/2005 art. 8",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/150000-154999/150950/texact.htm"
+      },
+      {
+        "paso": "Haber inicial",
+        "valor": "3280000.00",
+        "unidad": "pesos",
+        "formula": "$ 3.280.000,00 − $ 0,00",
+        "norma": "Ley 24.463 art. 9 ap. 2 · Res. SSS 33/2005 art. 8"
+      }
+    ],
+    "advertencias": [
+      "Modo simulación: el promedio de remuneraciones fue informado por el usuario y no se recalculó desde la historia laboral.",
+      "Rige un título de ejecución (sin la deducción del art. 9 ap. 2 de la Ley 24.463); el resto del cálculo sigue la ley.",
+      "Régimen especial: las remuneraciones de los cargos fueron informadas por el usuario, al valor vigente al cese."
+    ],
+    "version_datos": "2026-12"
+  }
+}

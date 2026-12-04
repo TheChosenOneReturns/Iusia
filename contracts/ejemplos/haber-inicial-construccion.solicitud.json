@@ -1,0 +1,19 @@
+{
+  "summary": "Dorado (datos ficticios): varón de 61 años y 6 meses, 12 años en la construcción hasta 2020 y 18 comunes, promedio actualizado de $1.000.000",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "prestacion": "jubilacion_ordinaria",
+    "criterio_actualizacion": "oficial",
+    "afiliado": {
+      "sexo": "varon",
+      "fecha_nacimiento": "1965-04-15"
+    },
+    "servicios": [
+      { "desde": "1996-11-01", "hasta": "2008-10-31", "tipo": "dependencia", "con_aportes": true },
+      { "desde": "2008-11-01", "hasta": "2020-10-31", "tipo": "dependencia", "con_aportes": true, "regimen_diferencial": "construccion" },
+      { "desde": "2020-11-01", "hasta": "2026-10-31", "tipo": "dependencia", "con_aportes": true }
+    ],
+    "promedio_actualizado": "1000000.00"
+  }
+}

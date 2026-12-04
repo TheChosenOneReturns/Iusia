@@ -5,6 +5,9 @@ derecho. El IB es el promedio mensual de las remuneraciones de los 60 meses prev
 (el mes de la invalidez y los 59 anteriores), con el tope de la base imponible máxima de cada mes y
 actualizadas con el mismo índice que el haber inicial, tomando la fecha de invalidez como cese.
 
+Garantías del alta (T-45, #110): el suplemento del art. 125 bis cubre el retiro con aportes
+regulares (Res. SSS 25-E/2017 art. 2 inc. b) y el bono suma las otras prestaciones del titular.
+
 Ver docs/informe-tecnico-haber-jubilatorio.md, "Ingreso base para invalidez y pensión de afiliado
 activo (art. 97)". Contrato: POST /v1/retiro-invalidez (T-16, #65).
 """
@@ -20,6 +23,7 @@ from motor.actualizacion import (
     SinCoeficientesCargados,
     texto_sin_sac,
 )
+from motor.garantias import Garantias, garantias_del_alta
 from motor.haber_inicial import EDAD_JUBILACION
 from motor.servicios import edad_cumplida
 from motor.tipos import (
@@ -34,6 +38,7 @@ from motor.tipos import (
 )
 from motor.topes import aplicar_topes
 from tablas import MontosMensuales
+from tablas.garantias import BonoMes, SmvmMes
 from tablas.montos_historicos import MontosHistoricos
 from tablas.periodos import sumar_meses
 
@@ -51,6 +56,10 @@ AVISO_SIMULACION = (
     "remuneraciones."
 )
 AVISO_REQUISITOS = "No se cumplen todos los requisitos: el haber se informa solo como referencia."
+SIN_SUPLEMENTO_IRREGULAR = (
+    "Aportante irregular con derecho: la Res. SSS 25-E/2017 art. 2 inc. b) cubre el retiro con "
+    "aportes regulares"
+)
 
 
 @dataclass(frozen=True)
@@ -63,6 +72,8 @@ class SolicitudRetiroInvalidez:
     remuneraciones: tuple[Remuneracion, ...] = ()
     ingreso_base: Decimal | None = None
     criterio_actualizacion: CriterioActualizacion = "oficial"
+    otras_prestaciones: Decimal = Decimal(0)
+    """Concurrencia de haberes: solo entra en el H del bono."""
 
 
 @dataclass(frozen=True)
@@ -82,6 +93,11 @@ class ResultadoRetiroInvalidez:
     trazabilidad: tuple[Paso, ...]
     advertencias: tuple[str, ...]
     version_datos: str
+    garantias: Garantias = Garantias(None, None)
+
+    @property
+    def total_mensual(self) -> Decimal:
+        return self.garantias.total(self.haber_inicial)
 
     def a_contrato(self) -> dict:
         """Esquema RetiroInvalidezResultado de contracts/openapi.yaml."""
@@ -100,6 +116,7 @@ class ResultadoRetiroInvalidez:
             "tope_aplicado": self.tope_aplicado,
             "haber_minimo": texto_monto(self.haber_minimo),
             "haber_maximo": texto_monto(self.haber_maximo),
+            **self.garantias.a_contrato(self.haber_inicial),
             "requisitos": [
                 {"requisito": r.requisito, "cumple": r.cumple, "detalle": r.detalle}
                 for r in self.requisitos
@@ -273,11 +290,14 @@ def calcular_retiro_invalidez(
     montos: MontosMensuales | MontosHistoricos,
     fuente: FuenteDeActualizacion | None = None,
     version_datos: str | None = None,
+    smvm: SmvmMes | None = None,
+    bono: BonoMes | None = None,
 ) -> ResultadoRetiroInvalidez:
     """Calcula el haber del retiro por invalidez con su trazabilidad.
 
     `montos` son los valores oficiales del período de alta. El haber se acota con su haber mínimo
     (Ley 24.241 art. 125) y su haber máximo (Ley 24.463 art. 9 inc. 3), como la jubilación (#83).
+    Con el `smvm` y el `bono` del alta suma el suplemento del art. 125 bis y el bono (#110).
     """
     if montos.periodo != s.periodo_alta:
         raise ErrorDeSolicitud(
@@ -289,6 +309,8 @@ def calcular_retiro_invalidez(
         raise ErrorDeSolicitud("Falta ingreso_base o remuneraciones.")
     if s.condicion_aportante not in PORCENTAJE_DEL_IB:
         raise ErrorDeSolicitud(f"Condición de aportante desconocida: {s.condicion_aportante}.")
+    if s.otras_prestaciones < 0:
+        raise ErrorDeSolicitud("otras_prestaciones no puede ser negativo.")
 
     ib, meses, paso_ib = paso_ingreso_base(
         s.remuneraciones,
@@ -352,4 +374,14 @@ def calcular_retiro_invalidez(
         trazabilidad=trazabilidad,
         advertencias=tuple(advertencias),
         version_datos=version_datos or montos.periodo,
+        garantias=garantias_del_alta(
+            topes.haber,
+            s.periodo_alta,
+            montos.haber_minimo,
+            smvm,
+            bono,
+            aplica=s.condicion_aportante == "regular",
+            motivo=SIN_SUPLEMENTO_IRREGULAR,
+            otras_prestaciones=s.otras_prestaciones,
+        ),
     )

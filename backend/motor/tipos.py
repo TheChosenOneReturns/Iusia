@@ -18,7 +18,29 @@ Regimen = Literal[
     "general", "docente", "docente_universitario", "investigador", "magistrado", "servicio_exterior"
 ]
 RegimenDiferencial = Literal["tareas_penosas", "construccion", "rural", "discapacidad", "ceguera"]
-MetodoDiferencial = Literal["prorrateo", "requisitos_propios"]
+MetodoDiferencial = Literal["prorrateo", "requisitos_propios", "prorrateo_subsidiario"]
+ModalidadDiferencial = Literal["dependencia", "autonomo", "cualquiera"]
+ActividadDiferencial = Literal[
+    "ley_26494",
+    "ley_26727",
+    "decreto_4257_art1_a",
+    "decreto_4257_art1_b",
+    "decreto_4257_art1_c",
+    "decreto_4257_art1_d",
+    "decreto_4257_art1_e",
+    "decreto_4257_art1_f",
+    "decreto_4257_art2_a",
+    "decreto_4257_art2_b",
+    "ley_20475_dependencia",
+    "ley_20475_autonomo",
+    "ley_20888",
+]
+"""Actividades del catálogo de regímenes diferenciales (motor/regimenes_diferenciales.py)."""
+RequisitosAplicados = Literal["regimen_diferencial", "regimen_general"]
+AlcanceTitulo = Literal["sin_deduccion", "sin_tope_maximo"]
+"""Efectos de un título de ejecución sobre el haber de un régimen especial (#88)."""
+EscalaDeduccion = Literal["res_sss_6_2009", "ley_25239"]
+MetodoEspecial = Literal["suplemento", "simultaneidad"]
 
 CENTAVO = Decimal("0.01")
 
@@ -63,7 +85,8 @@ class Servicio:
 @dataclass(frozen=True)
 class RequisitosDiferenciales:
     """Edad y años que exige el régimen diferencial, declarados por el usuario (esquema
-    RequisitosDiferencialesSolicitud): tareas penosas, discapacidad y ceguera."""
+    RequisitosDiferencialesSolicitud): tareas penosas, discapacidad y ceguera sin una actividad del
+    catálogo."""
 
     edad: int
     anios_servicios: int
@@ -89,17 +112,57 @@ class Remuneracion:
 
 
 @dataclass(frozen=True)
+class CargoEspecial:
+    """Un cargo del régimen especial en un período (esquema CargoRegimenEspecial)."""
+
+    cargo: str
+    desde: date
+    hasta: date
+    remuneracion: Decimal
+    """Remuneración del cargo sujeta a aportes, al valor vigente al cese."""
+
+
+@dataclass(frozen=True)
+class Simultaneidad:
+    """Docente universitario con servicios simultáneos (esquema SimultaneidadUniversitaria)."""
+
+    mejor_cargo: CargoEspecial
+    horas_semanales: int
+    periodos: tuple[tuple[date, date], ...]
+
+
+@dataclass(frozen=True)
+class TituloEjecucion:
+    """Sentencia firme que gobierna el haber (esquema TituloEjecucionEspecial)."""
+
+    tribunal: str
+    autos: str
+    fecha_sentencia: date
+    fecha_firmeza: date
+    alcance: tuple[AlcanceTitulo, ...]
+    fuente: str
+
+
+@dataclass(frozen=True)
 class DatosRegimenEspecial:
     """Datos propios de un régimen especial (esquema RegimenEspecialSolicitud).
 
-    `base` es la remuneración del cargo al cese (docentes e investigador) o el promedio de las
-    últimas 120 remuneraciones, ya actualizado (magistrado y servicio exterior).
+    La base llega como `base` (la remuneración del cargo al cese en docentes e investigador, o el
+    promedio de las últimas 120 remuneraciones, ya actualizado, en magistrado y servicio exterior),
+    como `cargos` o, en el docente universitario con servicios simultáneos, en `simultaneidad`.
     """
 
-    base: Decimal
+    base: Decimal | None = None
     anios_servicios_regimen: int | None = None
     anios_frente_a_alumnos: int | None = None
     ultimo_cese_en_regimen: bool | None = None
+    remuneracion_cargo_cese: Decimal | None = None
+    """Magistrado y servicio exterior con `base`: la remuneración del cargo al cese (límite)."""
+    cargos: tuple[CargoEspecial, ...] = ()
+    anios_continuos_regimen: int | None = None
+    ultimos_cinco_anios_en_el_pais: bool | None = None
+    simultaneidad: Simultaneidad | None = None
+    titulo: TituloEjecucion | None = None
 
 
 @dataclass(frozen=True)
@@ -115,6 +178,12 @@ class SolicitudHaberInicial:
     regimen: Regimen = "general"
     regimen_especial: DatosRegimenEspecial | None = None
     requisitos_diferenciales: RequisitosDiferenciales | None = None
+    actividad_diferencial: ActividadDiferencial | None = None
+    """Actividad del catálogo: fija la edad y los años del régimen diferencial (#94)."""
+    fecha_solicitud: date | None = None
+    """Solo la usa la ventana de la construcción (Res. SSS 18/2009: cese o solicitud)."""
+    otras_prestaciones: Decimal = Decimal(0)
+    """Concurrencia de haberes: solo entra en el H del bono (T-45)."""
 
 
 @dataclass(frozen=True)
@@ -164,15 +233,56 @@ class ResultadoRegimenEspecial:
     haber_regimen: Decimal
     haber_general: Decimal
     suplemento: Decimal
+    haber_general_otorgado: Decimal | None = None
+    """H_gen acotado por el mínimo y el máximo; solo sale si difiere de `haber_general`."""
+    limite: Decimal | None = None
+    deduccion: Decimal | None = None
+    escala_deduccion: EscalaDeduccion | None = None
+    metodo: MetodoEspecial = "suplemento"
+    simultaneidad: "ResultadoSimultaneidad | None" = None
+    titulo_ejecucion: tuple[AlcanceTitulo, ...] = ()
 
     def a_contrato(self) -> dict:
-        return {
+        datos = {
             "regimen": self.regimen,
             "porcentaje": format(self.porcentaje, "f"),
             "base": texto_monto(self.base),
             "haber_regimen": texto_monto(self.haber_regimen),
             "haber_general": texto_monto(self.haber_general),
             "suplemento": texto_monto(self.suplemento),
+        }
+        if self.metodo != "suplemento":
+            datos["metodo"] = self.metodo
+        otorgado = self.haber_general_otorgado
+        if otorgado is not None and otorgado != self.haber_general:
+            datos["haber_general_otorgado"] = texto_monto(otorgado)
+        if self.limite is not None:
+            datos["limite"] = texto_monto(self.limite)
+        if self.deduccion is not None:
+            datos["deduccion"] = texto_monto(self.deduccion)
+            datos["escala_deduccion"] = self.escala_deduccion
+        if self.simultaneidad is not None:
+            datos["simultaneidad"] = self.simultaneidad.a_contrato()
+        if self.titulo_ejecucion:
+            datos["titulo_ejecucion"] = list(self.titulo_ejecucion)
+        return datos
+
+
+@dataclass(frozen=True)
+class ResultadoSimultaneidad:
+    """Adicional por servicios universitarios simultáneos (esquema SimultaneidadResultado)."""
+
+    anios: int
+    porcentaje: Decimal
+    remuneracion_mejor_cargo: Decimal
+    adicional: Decimal
+
+    def a_contrato(self) -> dict:
+        return {
+            "anios": self.anios,
+            "porcentaje": format(self.porcentaje, "f"),
+            "remuneracion_mejor_cargo": texto_monto(self.remuneracion_mejor_cargo),
+            "adicional": texto_monto(self.adicional),
         }
 
 
@@ -190,11 +300,25 @@ class ResultadoRegimenDiferencial:
     meses_en_regimen: int
     edad_exigida: Decimal
     anios_equivalentes: Decimal | None = None
+    actividad: ActividadDiferencial | None = None
+    """Solo si llegó en la solicitud (`actividad_diferencial`)."""
+    requisitos_aplicados: RequisitosAplicados = "regimen_diferencial"
+    meses_ventana: int | None = None
+    """Meses calendario que se revisan: 180 (construcción) o 120 (Ley 20.475)."""
+    meses_en_ventana: int | None = None
+    fin_ventana: date | None = None
+    """Último día de la ventana: el cese o, en construcción, la solicitud si da más meses."""
+    anios_compensados: int | None = None
+    """Años de servicios que compensa el exceso de edad en el prorrateo rural (2 × 1)."""
 
     def a_contrato(self) -> dict:
-        datos = {
-            "regimen": self.regimen,
-            "metodo": self.metodo,
+        datos: dict = {"regimen": self.regimen}
+        if self.actividad is not None:
+            datos["actividad"] = self.actividad
+        datos["metodo"] = self.metodo
+        if self.requisitos_aplicados != "regimen_diferencial":
+            datos["requisitos_aplicados"] = self.requisitos_aplicados
+        datos |= {
             "edad_general": self.edad_general,
             "anios_generales": self.anios_generales,
             "edad_regimen": self.edad_regimen,
@@ -202,8 +326,15 @@ class ResultadoRegimenDiferencial:
             "meses_comunes": self.meses_comunes,
             "meses_en_regimen": self.meses_en_regimen,
         }
+        if self.meses_ventana is not None:
+            datos["meses_ventana"] = self.meses_ventana
+            datos["meses_en_ventana"] = self.meses_en_ventana
+            if self.fin_ventana is not None:
+                datos["fin_ventana"] = self.fin_ventana.isoformat()
         if self.anios_equivalentes is not None:
             datos["anios_equivalentes"] = f"{self.anios_equivalentes:.2f}"
+        if self.anios_compensados is not None:
+            datos["anios_compensados"] = self.anios_compensados
         datos["edad_exigida"] = f"{self.edad_exigida:.2f}"
         return datos
 

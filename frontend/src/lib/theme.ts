@@ -131,7 +131,7 @@ export function setThemePreference(next: ThemePreference, origin?: { x: number; 
     })
     .catch(() => undefined)
 
-  transition.finished.finally(() => {
+  void transition.finished.catch(() => undefined).finally(() => {
     delete root.dataset.themeTransition
   })
 }

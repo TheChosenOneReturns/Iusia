@@ -1,0 +1,201 @@
+{
+  "summary": "Dorado: simultaneidad universitaria. 27 × 2,7333 % = 73,7991 % de $ 700.000 = $ 516.593,70, que se suman al haber general de $ 990.682,22; haber $ 1.507.275,92",
+  "value": {
+    "periodo_alta": "2026-11",
+    "haber_inicial": "1507275.92",
+    "haber_sin_topes": "1507275.92",
+    "tope_aplicado": "ninguno",
+    "regimen_especial": {
+      "regimen": "docente_universitario",
+      "porcentaje": "82",
+      "base": "700000.00",
+      "haber_regimen": "516593.70",
+      "haber_general": "990682.22",
+      "suplemento": "516593.70",
+      "metodo": "simultaneidad",
+      "deduccion": "0.00",
+      "escala_deduccion": "res_sss_6_2009",
+      "simultaneidad": {
+        "anios": 27,
+        "porcentaje": "73.7991",
+        "remuneracion_mejor_cargo": "700000.00",
+        "adicional": "516593.70"
+      }
+    },
+    "componentes": {
+      "pbu": "203182.22",
+      "pc": "67500.00",
+      "pap": "720000.00"
+    },
+    "anios_computados": {
+      "pc": 3,
+      "pap": 32,
+      "total": 35
+    },
+    "promedio_actualizado": "1500000.00",
+    "haber_minimo": "444158.46",
+    "haber_maximo": "2988765.82",
+    "suplemento_smvm": {
+      "aplica": true,
+      "via_acceso": "aportes",
+      "meses_aportes_efectivos": 440,
+      "smvm": "398800.00",
+      "piso": "327016.00",
+      "monto": "0.00",
+      "formula": "máx(0; 82 % × $ 398.800,00 − $ 1.507.275,92) = $ 0,00",
+      "norma": "Ley 24.241 art. 125 bis · Res. SSS 25-E/2017 · Res. CNEPYSMVM 4/2026 art. 1 inc. c",
+      "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm"
+    },
+    "bono_previsional": {
+      "monto": "0.00",
+      "haber_considerado": "1507275.92",
+      "maximo": "70000.00",
+      "formula": "máx(0; mín($ 70.000,00; $ 444.158,46 + $ 70.000,00 − $ 1.507.275,92)) = $ 0,00",
+      "norma": "Decreto 1296/2026 arts. 1, 3 y 4",
+      "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/349760/20261029"
+    },
+    "total_mensual": "1507275.92",
+    "requisitos": [
+      {
+        "requisito": "Edad",
+        "cumple": true,
+        "detalle": "62 años al cese; se exigen 60 (mujer)."
+      },
+      {
+        "requisito": "Servicios con aportes",
+        "cumple": true,
+        "detalle": "36 años; se exigen 30."
+      },
+      {
+        "requisito": "Servicios docentes universitarios",
+        "cumple": true,
+        "detalle": "27 años; se exigen 25."
+      },
+      {
+        "requisito": "Servicios frente a alumnos",
+        "cumple": true,
+        "detalle": "27 años; se exigen 10."
+      },
+      {
+        "requisito": "Dedicación simultánea de hasta 20 horas",
+        "cumple": true,
+        "detalle": "10 horas semanales; se admiten hasta 20."
+      },
+      {
+        "requisito": "Mejor cargo con 60 meses continuos",
+        "cumple": true,
+        "detalle": "248 meses continuos; se exigen 60."
+      }
+    ],
+    "trazabilidad": [
+      {
+        "paso": "Promedio de remuneraciones actualizado",
+        "valor": "1500000.00",
+        "unidad": "pesos",
+        "formula": "Informado por el usuario (modo simulación)",
+        "norma": "Ley 24.241 art. 24 inc. a)",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Años computados",
+        "valor": "35",
+        "unidad": "anios",
+        "formula": "3 años antes del 01/07/1994 (PC) + 32 años desde esa fecha (PAP), tope 35",
+        "norma": "Ley 24.241 arts. 24 y 30 · Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+        "fuente": "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"
+      },
+      {
+        "paso": "Prestación Básica Universal (PBU)",
+        "valor": "203182.22",
+        "unidad": "pesos",
+        "formula": "Valor fijo mensual vigente en 2026-11",
+        "norma": "Ley 24.241 art. 20 · Res. ANSES 304/2026 art. 4",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+      },
+      {
+        "paso": "Prestación Compensatoria (PC)",
+        "valor": "67500.00",
+        "unidad": "pesos",
+        "formula": "0,015 × 3 años × $ 1.500.000,00",
+        "norma": "Ley 24.241 art. 24 inc. a)"
+      },
+      {
+        "paso": "Prestación Adicional por Permanencia (PAP)",
+        "valor": "720000.00",
+        "unidad": "pesos",
+        "formula": "0,015 × 32 años × $ 1.500.000,00",
+        "norma": "Ley 24.241 art. 30"
+      },
+      {
+        "paso": "Haber del régimen general",
+        "valor": "990682.22",
+        "unidad": "pesos",
+        "formula": "PBU + PC + PAP",
+        "norma": "Ley 24.241 art. 17"
+      },
+      {
+        "paso": "Cargo: Profesora adjunta, dedicación simple",
+        "valor": "700000.00",
+        "unidad": "pesos",
+        "formula": "Mejor cargo de la carrera, 248 meses continuos desde el 01/03/2006",
+        "norma": "Res. SSS 33/2009 anexo art. 1 inc. b",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Años de servicios simultáneos",
+        "valor": "27",
+        "unidad": "anios",
+        "formula": "27 años completos en 1 período sin superposición",
+        "norma": "Res. SSS 33/2009 anexo art. 1 inc. b"
+      },
+      {
+        "paso": "Adicional por servicios simultáneos",
+        "valor": "516593.70",
+        "unidad": "pesos",
+        "formula": "mín(27 × 2,7333 %; 82 %) = 73,7991 % × $ 700.000,00",
+        "norma": "Res. SSS 33/2009 anexo art. 1 inc. b",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-33-2009-160604/actualizacion"
+      },
+      {
+        "paso": "Suplemento del régimen especial",
+        "valor": "516593.70",
+        "unidad": "pesos",
+        "formula": "El adicional se suma entero al haber del régimen general",
+        "norma": "Res. SSS 33/2009 anexo art. 1 inc. b",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-33-2009-160604/actualizacion"
+      },
+      {
+        "paso": "Haber total",
+        "valor": "1507275.92",
+        "unidad": "pesos",
+        "formula": "Haber del régimen general + suplemento",
+        "norma": "Ley 26.508 art. 1"
+      },
+      {
+        "paso": "Deducción del art. 9 ap. 2 de la Ley 24.463",
+        "valor": "0.00",
+        "unidad": "pesos",
+        "formula": "15 % × máx(0; $ 1.507.275,92 − $ 2.988.765,82)",
+        "norma": "Ley 24.463 art. 9 ap. 2 · Res. SSS 6/2009 art. 9 · Res. SSS 33/2009 art. 3",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/150000-154999/150950/texact.htm"
+      },
+      {
+        "paso": "Haber inicial",
+        "valor": "1507275.92",
+        "unidad": "pesos",
+        "formula": "$ 1.507.275,92 − $ 0,00",
+        "norma": "Ley 24.463 art. 9 ap. 2 · Res. SSS 33/2009 art. 3"
+      }
+    ],
+    "advertencias": [
+      "Modo simulación: el promedio de remuneraciones fue informado por el usuario y no se recalculó desde la historia laboral.",
+      "Hay más de 35 años con aportes: se computan los 35 más favorables, descartando primero los de menor promedio y, entre iguales, los anteriores al corte.",
+      "Servicios simultáneos: la PC y la PAP no incluyen la remuneración del cargo simultáneo (Res. SSS 33/2009 anexo art. 1 inc. b); se calcularon con las remuneraciones o el promedio informados. La API no verifica que los servicios simultáneos no sean de otro régimen especial: en ese caso no hay adicional (Ley 26.508 art. 1 inc. b).",
+      "Simultaneidad: «2,7333 del 82 %» se lee como 2,7333 puntos de ese 82 % por año (82 / 30, así que 30 años llegan al tope; Res. SSS 33/2009 anexo art. 1 inc. b). Con la lectura literal de la Ley 26.508 art. 1 inc. b, 2,7333 % del 82 % por año, 27 años darían 60,515262 % y un adicional de $ 423.606,83. Criterio a validar (issue #88)."
+    ],
+    "version_datos": "2026-12"
+  }
+}

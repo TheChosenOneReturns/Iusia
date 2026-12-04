@@ -1,0 +1,19 @@
+{
+  "summary": "Dorado (datos ficticios): varón de 71 años, 15 años comunes y 12 en minas subterráneas (Decreto 4257/68 art. 2 inc. b), promedio actualizado de $1.000.000",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "prestacion": "jubilacion_ordinaria",
+    "criterio_actualizacion": "oficial",
+    "afiliado": {
+      "sexo": "varon",
+      "fecha_nacimiento": "1955-04-15"
+    },
+    "servicios": [
+      { "desde": "1999-11-01", "hasta": "2014-10-31", "tipo": "dependencia", "con_aportes": true },
+      { "desde": "2014-11-01", "hasta": "2026-10-31", "tipo": "dependencia", "con_aportes": true, "regimen_diferencial": "tareas_penosas" }
+    ],
+    "promedio_actualizado": "1000000.00",
+    "actividad_diferencial": "decreto_4257_art2_b"
+  }
+}

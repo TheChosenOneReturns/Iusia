@@ -56,7 +56,7 @@ Los meses sin fila dentro de cada régimen no tienen ajuste: la Ley 26.417 era s
   - Decreto 1199/2004 art. 2: suplemento del 10 % que no puede superar la diferencia entre $ 1.000 y el haber. Con $ 500 da $ 550, con $ 950 llega a $ 1.000 y con $ 1.200 no suma nada.
   - Decreto 764/2006 art. 1: 11 %. Ley 26.198 art. 45: 13 %. Decreto 1346/2007 art. 1: 12,5 %. Decreto 279/2008 art. 1: 7,5 % en marzo y 7,5 % en julio 2008. Cada uno se aplica sobre el haber del mes anterior, con el suplemento incluido.
   - Los aumentos del haber mínimo de 2003 a 2008 (Decretos 391/2003 a 279/2008) no son movilidad: fijan el mínimo, que está en `montos_1995_2009.csv`. Por eso `haber_minimo` va vacío en estas filas.
-  - **Haber máximo:** $ 3.100 (Ley 24.463 art. 9 inc. 3) encadenado con estos aumentos da $ 3.441,00, $ 3.888,33, $ 4.374,37, $ 4.702,45 y $ 5.055,13, y con el 11,69 % de marzo 2009, los $ 5.646,07 de la Res. ANSES 135/2009. La liquidación toma el máximo de cada mes desde septiembre 2004.
+  - **Haber máximo:** $ 3.100 (Ley 24.463 art. 9 inc. 3) encadenado con estos aumentos da $ 3.441,00, $ 3.888,33, $ 4.374,37, $ 4.702,45 y $ 5.055,13, y con el 11,69 % de marzo 2009, los $ 5.646,07 de la Res. ANSES 135/2009. La liquidación toma el máximo de cada mes desde septiembre 2004; de abril 1995 a agosto 2004, sin movilidad, usa los mismos $ 3.100.
 - **Ley 26.417 (marzo 2009 a septiembre 2017):** los 18 porcentajes y haberes mínimos salen del texto de cada resolución de ANSES (arts. 4 y 5), leído en argentina.gob.ar o en el Boletín Oficial. En los años en que ANSES dictó dos resoluciones el mismo día, la de jubilaciones es la que fija el haber mínimo; la otra es de asignaciones familiares (por ejemplo, 298/2016 y 299/2016, o 34-E/2017 y 33-E/2017).
 - **Haber máximo:** el de marzo 2009 ($ 5.646,07, Res. 135/2009 art. 6), encadenado con la misma movilidad, reproduce al centavo los otros 17 máximos de la Ley 26.417 y el de julio 2024 ($ 1.450.654,81). La liquidación de sentencias toma así el máximo de cada mes de 2009 a junio 2024; desde julio 2024 lo lee de `montos_mensuales.csv`.
 - **No usar la serie de haber mínimo de datos.gob.ar (`58.1_MP_0_M_24`) para 2009-2017:** tiene meses redondeados a pesos enteros (770, 1.434, 2.477, 4.299) y valores derivados de ellos que no coinciden con las resoluciones. Los mínimos de las resoluciones, en cambio, cierran la cadena al centavo de $ 770,66 (marzo 2009) a $ 7.660,42 (marzo 2018).
@@ -69,8 +69,11 @@ Variaciones anuales del índice de salarios, nivel general (INDEC), para el crit
 | --- | --- |
 | `periodo` | Enero del año siguiente al de la variación |
 | `anio` | Año de la variación |
-| `indice_inicial`, `indice_final` | Índice de diciembre del año anterior y del año, a un decimal (base IV trimestre 2001 = 100) |
+| `indice_inicial`, `indice_final` | Índice de diciembre del año anterior y del año, a un decimal (base IV trimestre 2001 = 100), como en la pauta de ANSES. Para 2002 parte de la base 100 |
+| `indec_inicial`, `indec_final` | El mismo índice exacto del INDEC, a dos decimales. Para 2002 parte de diciembre 2001 (99,87) |
 | `nota` | Aclaración |
+
+Un tramo Badaro usa la pauta por defecto (`indice_badaro: pauta_anses`) o el índice exacto (`indec`). Los dos aplican cada variación en el mismo mes.
 
 - **Fallo:** CSJN, "Badaro" (26/11/2007), parte resolutiva. El haber se ajusta "a partir del 1° de enero de 2002 y hasta el 31 de diciembre de 2006, según las variaciones anuales del índice de salarios, nivel general" del INDEC. Se autoriza a deducir lo pagado por el Decreto 764/06. El considerando 17 cita una variación salarial del 88,57 % en el período.
 - **Pauta de ANSES Prev-24-25/10** (vigente desde el 25/01/2010, leída en una copia pública):
@@ -78,8 +81,8 @@ Variaciones anuales del índice de salarios, nivel general (INDEC), para el crit
   - en enero 2007 suma además el 13 % de la Ley 26.198 "sobre el haber del 01/2007".
   - El motor sigue esa pauta. Los aumentos oficiales del tramo (suplemento del Decreto 1199/2004 y 11 % del Decreto 764/2006) no se suman, y la norma de esos meses dice qué reemplaza.
 - **Contraste con el INDEC:**
-  - Los diciembres de 2004 a 2006 publicados con base IV trimestre 2001 = 100 (131,65, 158,39 y 188,32) dan los de la tabla redondeados a un decimal.
-  - Diciembre 2001 da 99,87: sale del promedio del IV trimestre 2001 = 100 y de las variaciones mensuales de la serie empalmada del INDEC ([`serie_is_2012.xls`](https://www.indec.gob.ar/ftp/cuadros/sociedad/serie_is_2012.xls)).
+  - El informe de prensa del INDEC del 07/02/2005 ([`salarios_02_05.pdf`](https://biblioteca.indec.gob.ar/bases/minde/salarios_02_05.pdf)) publica el nivel general al último día de cada mes, con base IV trimestre 2001 = 100: diciembre 2001 = 99,87, 2002 = 107,45, 2003 = 120,42 y 2004 = 131,65. Diciembre 2005 (158,39) y 2006 (188,32) salen de la serie empalmada ([`serie_is_2012.xls`](https://www.indec.gob.ar/ftp/cuadros/sociedad/serie_is_2012.xls)).
+  - Redondeados a un decimal, los diciembres de 2002 a 2006 dan los de la pauta. Los tests lo controlan.
   - De 99,87 a 188,32 hay 88,57 %, la cifra del fallo. La pauta de ANSES, que parte de 100 y usa un decimal, da 88,30 %.
 
 ## `bono_previsional.csv`
