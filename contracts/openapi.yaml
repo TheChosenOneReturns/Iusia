@@ -269,8 +269,9 @@ paths:
       summary: Calcula la pensión por fallecimiento y la parte de cada beneficiario
       description: |
         Ley 24.241, arts. 53 y 98. El haber base es el haber del jubilado fallecido o, si estaba en
-        actividad, el retiro por invalidez que le habría correspondido (`/v1/retiro-invalidez`, con la
-        fecha de fallecimiento como fecha de invalidez).
+        actividad, la prestación de referencia del art. 97: el 70 % o el 50 % del ingreso base, como en
+        `/v1/retiro-invalidez` con la fecha de fallecimiento como fecha de invalidez, pero sin topes. El
+        art. 98 ap. 2 aplica los porcentajes sobre esa prestación.
         Partes sobre el haber base: cónyuge o conviviente 70 % sin hijos con derecho o 50 % con hijos;
         cada hijo con derecho 20 %. Sin cónyuge ni conviviente con derecho, el 50 % se reparte en partes
         iguales entre los hijos. Si la suma supera el 100 %, todas las partes se reducen a prorrata.
@@ -278,7 +279,9 @@ paths:
         acota con el haber mínimo (Ley 24.241 art. 125) y el máximo (Ley 24.463 art. 9 inc. 3) del período
         de alta antes del reparto. Si se acota, cada parte es su porcentaje legal sobre la suma de los
         porcentajes legales, por la pensión del grupo con tope. Lo informan el paso «Pensión del grupo con
-        topes» de la trazabilidad y una advertencia. En actividad, el haber base es el retiro con sus topes.
+        topes» de la trazabilidad y una advertencia. La pensión del grupo, con o sin tope, se reparte al
+        centavo: los centavos del redondeo van a las partes con mayor resto, así la suma de las partes es
+        siempre la pensión del grupo.
         Responde 200 aunque ningún beneficiario tenga derecho, y lo informa en cada beneficiario.
       requestBody:
         required: true
@@ -2598,9 +2601,9 @@ components:
         haber_base:
           $ref: '#/components/schemas/Monto'
           description: |
-            Haber del causante (jubilado) o retiro por invalidez que le habría correspondido (en
-            actividad, con los topes del retiro), redondeado al centavo. Las partes se calculan sobre
-            este valor, salvo que la pensión del grupo se acote con el haber mínimo o el máximo.
+            Haber del causante (jubilado) o prestación de referencia del art. 97 (en actividad, sin
+            topes), redondeado al centavo. La pensión del grupo es la suma de los porcentajes, hasta el
+            100 %, sobre este valor, acotada con el haber mínimo y el máximo.
         ingreso_base:
           $ref: '#/components/schemas/Monto'
           description: Solo en actividad. IB redondeado al centavo.
@@ -2622,8 +2625,8 @@ components:
         total_pensiones:
           $ref: '#/components/schemas/Monto'
           description: >-
-            Suma de las partes. Con prorrata puede diferir del haber base en centavos, por el redondeo; con la
-            pensión del grupo acotada, puede diferir de ella en centavos.
+            Suma de las partes: es la pensión del grupo, con prorrata o con tope, sin diferencias de
+            centavos.
         haber_minimo:
           $ref: '#/components/schemas/Monto'
           description: Haber mínimo del período de alta.
@@ -2671,9 +2674,9 @@ components:
         haber:
           $ref: '#/components/schemas/Monto'
           description: >-
-            Parte exacta (sin redondear el porcentaje) × haber base, redondeada al centavo. Si la pensión del
-            grupo se acotó con el haber mínimo o el máximo, porcentaje_legal / porcentaje_legal_total × pensión
-            del grupo con tope. "0.00" sin derecho.
+            Parte de la pensión del grupo en proporción a `porcentaje_legal` (sin redondear el porcentaje),
+            al centavo. Los centavos del redondeo van a las partes con mayor resto, así las partes suman la
+            pensión del grupo. "0.00" sin derecho.
         formula:
           type: string
           description: Cómo se llegó al haber, en texto (por ejemplo, "50 % × 100 / 110 × $ 1.500.000,00").

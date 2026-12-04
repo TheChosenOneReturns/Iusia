@@ -11,6 +11,26 @@ def redondear(valor: Decimal) -> Decimal:
     return valor.quantize(CENTAVO, rounding=ROUND_HALF_UP)
 
 
+def repartir(total: Decimal, pesos: list[Decimal]) -> list[Decimal]:
+    """Reparte `total` (al centavo) en proporción a `pesos`, sin perder ni sumar centavos.
+
+    Cada parte toma su proporción truncada al centavo; los centavos que quedan van, de a uno, a las
+    partes con mayor resto (a igual resto, a la primera). Así la suma de las partes es exactamente
+    `total`. Un peso cero recibe cero.
+    """
+    suma = sum(pesos, Decimal(0))
+    if suma <= 0:
+        return [Decimal("0.00") for _ in pesos]
+    centavos = int(redondear(total) / CENTAVO)
+    exactas = [Decimal(centavos) * p / suma for p in pesos]
+    partes = [int(e) for e in exactas]
+    sobrantes = centavos - sum(partes)
+    orden = sorted(range(len(pesos)), key=lambda i: (-(exactas[i] - partes[i]), i))
+    for i in orden[:sobrantes]:
+        partes[i] += 1
+    return [Decimal(p) * CENTAVO for p in partes]
+
+
 def pesos(valor: Decimal) -> str:
     """$ 2.000.000,00"""
     entero, decimales = f"{redondear(valor):.2f}".split(".")

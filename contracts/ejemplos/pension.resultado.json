@@ -25,7 +25,7 @@
         "detalle": "14 años al fallecimiento; el derecho llega hasta los 18.",
         "porcentaje_legal": "20",
         "porcentaje_aplicado": "18.1818",
-        "haber": "272727.27",
+        "haber": "272727.28",
         "formula": "20 % × 100 / 110 × $ 1.500.000,00"
       },
       {
@@ -64,7 +64,7 @@
     ],
     "porcentaje_legal_total": "110",
     "prorrata_aplicada": true,
-    "total_pensiones": "1499999.99",
+    "total_pensiones": "1500000.00",
     "haber_minimo": "444158.46",
     "haber_maximo": "2988765.82",
     "trazabilidad": [
@@ -101,15 +101,14 @@
       },
       {
         "paso": "Total de pensiones",
-        "valor": "1499999.99",
+        "valor": "1500000.00",
         "unidad": "pesos",
-        "formula": "Suma de las 4 partes con derecho, cada una redondeada al centavo",
+        "formula": "Suma de las 4 partes con derecho: la pensión del grupo repartida al centavo; los centavos del redondeo van a las partes con mayor resto",
         "norma": "Ley 24.241 art. 98"
       }
     ],
     "advertencias": [
-      "La incapacidad de los hijos y la convivencia fueron declaradas por el usuario; la API no las verifica.",
-      "La suma de las partes ($ 1.499.999,99) difiere del haber base en centavos por el redondeo de cada parte."
+      "La incapacidad de los hijos y la convivencia fueron declaradas por el usuario; la API no las verifica."
     ],
     "version_datos": "2026-12"
   }

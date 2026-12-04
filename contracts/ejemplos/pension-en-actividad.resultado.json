@@ -37,8 +37,8 @@
         "paso": "Haber base",
         "valor": "1598774.02",
         "unidad": "pesos",
-        "formula": "Retiro por invalidez que le habría correspondido: 0,70 × $ 2.283.962,89 (aportante regular)",
-        "norma": "Ley 24.241 arts. 97 y 98"
+        "formula": "Prestación de referencia del causante, sin topes: 0,70 × $ 2.283.962,89 (aportante regular)",
+        "norma": "Ley 24.241 arts. 97 y 98 ap. 2"
       },
       {
         "paso": "Porcentajes legales",
@@ -60,7 +60,7 @@
         "paso": "Total de pensiones",
         "valor": "1119141.81",
         "unidad": "pesos",
-        "formula": "Una parte con derecho, redondeada al centavo",
+        "formula": "Una parte con derecho: la pensión del grupo",
         "norma": "Ley 24.241 art. 98"
       }
     ],
