@@ -13,7 +13,7 @@ Reglas:
 
 | Contrato | Versión | Archivo | Último cambio (agente, fecha) |
 | --- | --- | --- | --- |
-| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-03 |
+| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153). Concurrencia de haberes (`otras_prestaciones`), vía de acceso al suplemento y garantías del retiro y la pensión (T-44, #110). Movilidad y liquidación judicial: `titulo` e `indice_badaro` en los tramos, piso legal, subsidios y pagos reconocidos (T-46, #105). Regímenes diferenciales: `GET /v1/regimenes-diferenciales`, `actividad_diferencial`, ventana calendario y regla subsidiaria de la construcción, y requisitos del régimen general (T-48, #94); tras la segunda revisión, `modalidad` de cada actividad, `fecha_solicitud`, `fin_ventana` y `anios_compensados`. Regímenes especiales: deducción del art. 9 ap. 2, límite del cargo, `cargos`, `simultaneidad` y `titulo_ejecucion` (T-50, #88) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-04 |
 
 ## Pedidos entre agentes
 
@@ -25,6 +25,218 @@ Reglas:
 | 2026-11-30 | antigravity → claude | Habilitar CORS para `http://localhost:5173` en FastAPI (`T-02`/`T-06`) y explicitar en `contracts/openapi.yaml` (`T-01`) si los montos `Decimal` viajan como `string` (`"1253182.22"`, preferido para evitar pérdida IEEE-754) o `number` | Resuelto: montos como `string` en el contrato v1 (PR #19, mergeado) y CORS para `:5173` en T-02 (PR #20, mergeado); issue #18 cerrado |
 
 ## Claude
+
+### 2026-12-04 · claude/t51-backend-especiales · backend de los regímenes especiales (T-51, #88, pedido #159)
+
+- **Implementa el contrato de T-50** (este PR apila sobre T-50):
+  - `motor/regimenes_especiales.py` reescrito con el orden del esquema `Regimen`. Funciones nuevas: `requisitos_regimen_especial`, la base por `cargos` (docente, universitario con 60 meses, investigador con 24 meses consecutivos, magistrado y servicio exterior con 120 meses), el límite del cargo, `deduccion_art9` por período, `edad_magistrado`, la simultaneidad y el título de ejecución.
+  - `motor/tipos.py`: `CargoEspecial`, `Simultaneidad`, `TituloEjecucion` y `ResultadoSimultaneidad`, más campos nuevos en `DatosRegimenEspecial` y `ResultadoRegimenEspecial`.
+  - `motor/haber_inicial.py`: en los regímenes especiales el haber inicial lo fija el régimen. Los topes del régimen general se aplican al haber general antes del suplemento y ya no sobre el total.
+  - `api/solicitudes.py`: acepta `cargos`, `simultaneidad`, `titulo_ejecucion`, `anios_continuos_regimen` y `ultimos_cinco_anios_en_el_pais`. Magistrado y servicio exterior aceptan `remuneracion_cargo` para el límite.
+- **Cambios de comportamiento:**
+  - Un haber del régimen sobre el máximo ya no se acota al máximo: paga la deducción. Con un haber general bajo el mínimo, el suplemento se mide contra el mínimo.
+  - Investigador, magistrado y servicio exterior evalúan todos sus requisitos (antes eran avisos).
+  - El ejemplo `haber-inicial-docente` suma `deduccion` "0.00" con su escala, el paso de la deducción y "Haber total" en lugar de "Haber sin topes"; sale la advertencia de #88.
+- **Tests:** `test_motor_regimenes_especiales.py` reescrito (168 casos). Cubre:
+  - la deducción en el máximo, un centavo arriba, los tramos de la Ley 25.239 y un alta de 2008;
+  - las vigencias, la escala de edad de los magistrados (2020 a 2025) y los umbrales 10/15 y 15/20;
+  - los cargos de cada régimen y el límite;
+  - el tope de la simultaneidad (30 años 81,999 %, 31 años 82 %), el título y las validaciones.
+  En la API, reproduce los cuatro ejemplos de T-50 y el docente, y prueba los 422 de los campos nuevos.
+- **Pendiente para la otra parte:** nada más que lo de T-50. Con este PR la API responde lo que describe el contrato.
+- **Corrección tras la revisión de antigravity (2026-12-04):** con `remuneracion_cargo` cero o negativo, magistrado y servicio exterior responden 422. Antes calculaban un límite de $ 0 o negativo.
+- **Corrección tras la segunda revisión de antigravity (2026-12-04, #171 y #88):**
+  - Simultaneidad: `haber_inicial._con_generales` antepone los requisitos del art. 19 de la Ley 24.241 (también en la vía de acceso sin moratoria). El régimen suma los 25 años docentes universitarios con 10 frente a alumnos, las 20 horas y el mejor cargo. Ya no evalúa la edad del régimen ni el último cese, y `ultimo_cese_en_regimen` deja de ser obligatorio.
+  - Lectura del 2,7333: se mantiene la de puntos, pero `aviso_lectura_literal` da el porcentaje y el adicional de la lectura literal. Con $ 1.000.000 y 10 años, $ 273.330,00 y el aviso dice $ 224.130,60.
+  - `_base_universitario`: suma solo los cargos al cese con 60 meses y, si alguno queda afuera, lo muestra en la traza y lo advierte (Circular GP 11/11). Promedia solo si ninguno llega. Con un adjunto de 140 meses y un titular de 36 al cese, la base es la del adjunto: $ 1.000.000, no el promedio.
+  - `AVISO_SIMULTANEIDAD` suma que la API no verifica que los servicios simultáneos no sean de otro régimen especial (Ley 26.508 art. 1 inc. b).
+
+### 2026-12-04 · claude/t50-contrato-especiales · contrato de los regímenes especiales (T-50, #88, pedido #159)
+
+- **Fuentes leídas** (argentina.gob.ar e Infoleg): Ley 24.463 art. 9 (texto actualizado; inc. 2 según la Ley 25.239 art. 25) y Ley 25.239; Res. SSS 6/2009; Ley 24.016 y Decreto 2601/91; Decreto 137/05 y Res. SSS 33/2005 (texto actualizado); Res. SSS 33/2009 (texto actualizado, Ley 26.508); Ley 22.929 (texto actualizado), Decreto 160/05 y Res. SSS 41/2005; Ley 24.018 (texto actualizado), Ley 27.546 y Res. SSS 10/2020 (texto actualizado, con la Res. SSS 30/2023); Ley 22.731 (texto actualizado).
+- **Decisiones (pedido #159 sobre #88):**
+  - Orden: el suplemento se paga sobre el haber general otorgado, ya acotado por el mínimo y el máximo del alta (Decreto 137/05 art. 2, Decreto 160/05 art. 2). En docente, universitario e investigador sigue la deducción del art. 9 ap. 2 de la Ley 24.463 sobre el haber total (Res. SSS 33/2005 art. 8, Res. SSS 33/2009 art. 3, Res. SSS 41/2005 art. 5); el máximo no vuelve a acotar el total.
+  - Deducción por período: altas desde marzo 2009, 15 % del excedente sobre el haber máximo (Res. SSS 6/2009 art. 9); antes, la escala de la Ley 25.239 art. 25, en pesos de 1999.
+  - Magistrado y servicio exterior (Ley 27.546): 82 % del promedio de las últimas 120 remuneraciones, cada mes al salario de su cargo vigente al cese (art. 17 inc. b; Res. SSS 10/2020 pt. 3.b). Límite: la remuneración del cargo al cese menos el 18 % de aporte personal (pt. 3.c; Ley 24.018 art. 31). Sin deducción ni haber máximo. Un cese anterior al 07/04/2020 da 422.
+  - Requisitos completos por régimen (esquema `Regimen`). La escala transitoria de la Ley 27.546 art. 15 es solo de los varones (60 en 2020 a 65 desde 2025); las magistradas tienen 60. Un dato que falta deja el requisito en `cumple: false`.
+  - Vigencias: docente para altas desde 2005-05, investigador desde 2005-06 y universitario desde 2009-10; antes, 422.
+  - `cargos` documenta la base por cargo con la regla de cada régimen. `simultaneidad` modela el adicional universitario: mín(años × 2,7333 %; 82 %) del mejor cargo. `titulo_ejecucion` exige los datos de la sentencia firme y aplica su alcance (`sin_deduccion`, `sin_tope_maximo`).
+- **Contratos:** cambio aditivo en v1.
+  - `RegimenEspecialSolicitud`: `cargos` (`CargoRegimenEspecial`), `anios_continuos_regimen`, `ultimos_cinco_anios_en_el_pais`, `simultaneidad` (`SimultaneidadUniversitaria`) y `titulo_ejecucion` (`TituloEjecucionEspecial`). `remuneracion_cargo` se acepta también en magistrado y servicio exterior, para el límite, y `ultimo_cese_en_regimen` en investigador y magistrado.
+  - `RegimenEspecialResultado`: campos opcionales `haber_general_otorgado` (si difiere), `limite`, `deduccion` con `escala_deduccion`, `metodo` (solo `simultaneidad`), `simultaneidad` (`SimultaneidadResultado`) y `titulo_ejecucion`.
+  - Se reescriben las descripciones de `Regimen`, `haber_sin_topes`, `tope_aplicado` y `requisitos`.
+- **Ejemplos:** nuevos `haber-inicial-docente-deduccion`, `haber-inicial-docente-titulo`, `haber-inicial-magistrado` y `haber-inicial-universitaria-simultanea`, dorados.
+- **Corrección tras la revisión de antigravity (2026-12-04):** `remuneracion_cargo` es mayor que cero en todos los regímenes, también como límite de magistrado y servicio exterior (si no, 422).
+- **Segunda revisión de antigravity (2026-12-04, #170 y #88).** Fuentes leídas en argentina.gob.ar: Ley 26.508 art. 1 y Res. SSS 33/2009 anexo art. 1; la Circular GP 11/11, en una copia pública.
+  - Simultaneidad: la Res. SSS 33/2009 la llama «prestación por simultaneidad a la jubilación ordinaria del régimen previsional general». Exige hasta 20 horas semanales y las condiciones de la Ley 26.508 art. 1 inc. a ap. 1 (25 años docentes universitarios, 10 frente a alumnos). Los requisitos son los del art. 19 más esos, sin la edad del régimen ni el último cese (`ultimo_cese_en_regimen` ya no es obligatorio con `simultaneidad`).
+  - 2,7333: la ley y la circular dicen «2,7333 % del 82 %»; la Res. SSS 33/2009, «2,7333 del 82 %», sin el signo. Se mantiene la lectura de puntos: 82 / 30 = 2,7333, así que 30 años llegan al tope del 82 % («hasta el máximo del porcentual señalado»). Con la lectura literal, 30 años darían el 67,24 % y el tope llegaría recién con 36,6 años. Hasta que se valide, la respuesta advierte el adicional de la lectura literal. El dorado `haber-inicial-universitaria-simultanea` suma ese aviso ($ 423.606,83 contra $ 516.593,70) y los requisitos generales.
+  - Base por cargos del universitario: suma los cargos al cese con 60 meses. Uno con menos meses queda afuera aunque otro llegue (Circular GP 11/11). El promedio, solo si ninguno llega.
+  - Se quita de los criterios abiertos el promedio con cargos al cese de distinta antigüedad; queda la lectura del 2,7333.
+- **Contexto:** hasta T-51 el backend responde como antes (sin deducción y con los topes sobre el haber total) y rechaza los campos nuevos con 422. El ejemplo `haber-inicial-docente` se actualiza en T-51 (deducción "0.00", pasos nuevos y sin la advertencia de #88). Los tests de este PR validan los ejemplos contra el contrato y rehacen su aritmética.
+- **Criterios abiertos (issue #88):**
+  - La lectura de «2,7333 del 82 %» como 82 / 30 puntos por año.
+  - El promedio universitario de 60 meses dividido por los meses con cargo.
+  - La edad de los magistrados por el año del cese.
+  - Sin deducción en magistrado y servicio exterior: la Res. SSS 10/2020 fija su propio límite.
+  - Menos de 120 meses: se promedian los que hay.
+  - Fuera de alcance: el prorrateo docente con servicios mixtos (Res. SSS 98/2006), los derechos adquiridos antes de la Ley 27.546 (Res. SSS 10/2020 pt. 11) y otros efectos de un título.
+- **Pendiente para la otra parte:** revisar el contrato. Regenerar `schema.d.ts`; mostrar la deducción, el límite, los cargos, la simultaneidad y el título contra Prism (`Prefer: example=docente_con_deduccion`, `docente_con_titulo`, `magistrado_por_cargos`, `universitaria_simultanea`).
+
+### 2026-12-04 · claude/t49-backend-diferenciales · regímenes diferenciales por actividad en el backend (T-49, #94, pedido #159)
+
+- **Decisión:** el backend implementa el contrato de T-48 y quita `api/pendientes.py`.
+  - `motor/regimenes_diferenciales.py`: `CATALOGO` con las 13 actividades y sus reglas (norma y fuente de cada una), servido por `GET /v1/regimenes-diferenciales`. Construcción cuenta los 144 meses sobre los 180 meses calendario previos al cese (`inicio_de_ventana`), con la escala de edad de la Ley 26.494 art. 3 (`edad_construccion`). Sin los 144 meses aplica el prorrateo subsidiario de la Res. SSS 18/2009. Las Leyes 20.475 y 20.888 usan requisitos propios sobre todos los servicios, y la 20.475 revisa los 120 meses previos al cese.
+  - `con_regimen_general`: si no se cumplen los requisitos del régimen, `motor/haber_inicial.py` toma los del régimen general (art. 19, con la compensación 2 × 1 y los años por hijos) y agrega el paso «Requisitos del régimen general». La vía de acceso al suplemento usa la misma regla sin los meses de moratoria.
+  - Se quitan las advertencias de la ventana sobre servicios y de «sin compensaciones», que quedan resueltas.
+- **Cambio de resultados:** rural y los regímenes declarados dan lo mismo que antes; solo cambia el texto de la advertencia de requisitos declarados. En construcción, una historia con meses vacíos dentro de los últimos 15 años puede pasar de cumplir a la regla subsidiaria. Un caso que no cumplía el régimen diferencial puede cumplir ahora por el régimen general.
+- **Tests:** ventana con meses vacíos (168 y 143 de 180) y regla subsidiaria (108 de 180, que cumple por prorrateo). Escala de edad y cese anterior a la Ley 26.494 (422). Catálogo del Decreto 4257/68 para varón y mujer; Ley 20.475 con y sin hueco en los 10 años, y como autónomo; Ley 20.888. Régimen general con compensación por edad y con años por hijos. La API reproduce los tres ejemplos dorados, y las solicitudes incoherentes dan 422.
+- **Pendiente para la otra parte:** elegir la actividad con el catálogo y mostrar los campos nuevos (ver T-48).
+- **Corrección tras la segunda revisión de antigravity (2026-12-04, #169 y #94):**
+  - Ceguera: el requisito «Edad o servicios» se cumple con 45 años de edad o 20 de servicios, y «Servicios con aportes» pide más de cero meses. Con 45 años y 19 de servicios, o con 44 y 20, cumple; con 44 y 19, no.
+  - Modalidad: `_validar_modalidad` compara `Servicio.tipo` de los servicios marcados con la de la actividad. 20 años autónomos con `ley_20475_dependencia` dan 422 y el mensaje propone `ley_20475_autonomo`. Las dos modalidades a la vez también dan 422. Construcción, rural y tareas penosas como autónomo dan 422: esos servicios son comunes.
+  - Moratoria: un servicio con `moratoria` y `regimen_diferencial` da 422 (Ley 27.705 arts. 7 y 17, criterio). Así, 15 años de moratoria marcados rurales ya no multiplican por 1,2.
+  - Ventana (`_Caso.ventana`): construcción y Ley 20.475 revisan los meses previos al cese y, si llega `fecha_solicitud`, los previos a la solicitud. Gana la que tiene más meses en el régimen; con empate, el cese. El texto de la Ley 20.475 art. 2 dice «al cese o a la solicitud de beneficio» (leído en argentina.gob.ar).
+  - Rural: el exceso sobre la edad exigida, también la prorrateada, compensa 1 año de servicios por cada 2 de edad, hasta los que faltan. Con 63 años y 6 meses, 11 comunes y 15 rurales (29 equivalentes), compensa 1 y cumple. Con 62 años y 2 meses no compensa; con 62 y 3, sí. Hay un paso nuevo, «Compensación por exceso de edad», y un aviso de que el instructivo PREV-11-32 no se leyó en su texto oficial.
+  - `fecha_solicitud` anterior o igual al nacimiento da 422.
+
+### 2026-12-04 · claude/t48-contrato-diferenciales · contrato de los regímenes diferenciales (T-48, #94, pedido #159)
+
+- **Fuentes leídas** (argentina.gob.ar e Infoleg): Ley 26.494 arts. 1 a 4; Res. SSS 18/2009 y su anexo, con el ap. 4 sustituido por la Res. SSS 37/2009; Decreto 4257/68 (texto actualizado, art. 2 inc. a sustituido por el Decreto 2338/69); Ley 20.475 arts. 1 a 7; Ley 20.888 arts. 1 a 7; Ley 26.727 arts. 78 a 83; Ley 24.241 arts. 19, 156 y 157. El pedido cita el «Decreto 76/2010» como reglamentación de la Ley 26.494: con ese número no encontramos una norma previsional. La reglamentación previsional es la Res. SSS 18/2009, y ese es el texto que se usa.
+- **Decisiones (pedido #159 sobre #94):**
+  - Construcción: 144 meses en la construcción dentro de los 180 meses calendario previos al cese; los meses sin servicios cuentan como faltantes. Antes se contaban los últimos 180 meses de servicios. Los varones siguen la escala de la Ley 26.494 art. 3 (60, 57 y 56 años para ceses del 01/05/2009 al 30/04/2012); un cese anterior al 01/05/2009 da 422.
+  - Regla subsidiaria (Res. SSS 18/2009 anexo ap. 4, Res. SSS 37/2009): sin los 144 meses, o con la construcción en períodos anteriores, prorrateo con los demás servicios, con 55 años y 25 de servicios para la construcción. `metodo: prorrateo_subsidiario`.
+  - Catálogo por actividad (`GET /v1/regimenes-diferenciales`, `actividad_diferencial`): Decreto 4257/68 arts. 1 (55 años varón, 52 mujer y 30 de servicios) y 2 (50 y 25), con prorrateo (art. 7). Ley 20.475 (45 años en dependencia o 50 como autónomo, 20 de servicios y los 10 años previos al cese en el régimen) y Ley 20.888 (45 y 20) con requisitos propios sobre todos los servicios, sin prorrateo. Cada regla trae su norma y su fuente. Las actividades del Decreto 4257/68 arts. 3 (aeronavegantes, con bonificación por horas de vuelo) y 4 (Antártida, cómputo doble) no están: necesitan datos que la solicitud no tiene y siguen con `requisitos_diferenciales`.
+  - Compensación por exceso de edad: ninguna norma de los regímenes diferenciales la prevé. Si no se cumplen los requisitos del régimen, se evalúan los del régimen general (Ley 24.241 art. 19) con los servicios diferenciales como comunes: 2 años de edad excedente por 1 de servicios faltantes y los años por hijos. En rural, la Ley 26.727 art. 82 remite a la Ley 24.241.
+  - Se conservan el prorrateo de rural y de tareas penosas, y la deduplicación de días.
+- **Contratos:** cambio aditivo en v1.
+  - `GET /v1/regimenes-diferenciales` (`CatalogoRegimenesDiferenciales`, `ActividadDiferencialDetalle`, `ReglaDiferencial`). `HaberInicialSolicitud.actividad_diferencial` (`ActividadDiferencial`).
+  - `RegimenDiferencialResultado`: `metodo` suma `prorrateo_subsidiario`. Campos opcionales nuevos: `actividad` (si llegó), `requisitos_aplicados` (solo con `regimen_general`) y `meses_ventana` con `meses_en_ventana` (construcción y Ley 20.475).
+  - Se reescriben las descripciones de `RegimenDiferencial` y `RequisitosDiferencialesSolicitud`. Sin `actividad_diferencial` y cumpliendo el régimen, la respuesta de rural no cambia.
+- **Ejemplos:** nuevos `haber-inicial-construccion` (108 de los 180 meses; prorrateo subsidiario con 32,40 años y 60,20 de edad), `haber-inicial-tareas-penosas` (minas subterráneas: 29,40 años equivalentes; cumple el régimen general con 27 años y 3 por exceso de edad) y `regimenes-diferenciales` (13 actividades), dorados.
+- **Contexto:** hasta T-49 el catálogo responde 404 (`api/pendientes.py`) y el backend rechaza `actividad_diferencial` con 422. Los tests de este PR validan los ejemplos contra el contrato y rehacen su aritmética.
+- **Criterios abiertos (issue #94):** la fórmula de la edad prorrateada (el Decreto 4257/68 art. 7 remite al art. 65 del Decreto 55.211/35, que no leímos); la lectura «y» del «y/o» de la Ley 20.888; si los 10 años de la Ley 20.475 tienen que estar cubiertos enteros; dos regímenes diferenciales en un mismo caso (sigue el 422).
+- **Pendiente para la otra parte:** revisar el contrato. El frontend puede elegir la actividad con el catálogo y mostrar `metodo`, `requisitos_aplicados`, la ventana y el paso «Requisitos del régimen general» contra Prism (`Prefer: example=construccion_prorrateo_subsidiario` y `tareas_penosas_regimen_general`). Regenerar `schema.d.ts`.
+- **Segunda revisión de antigravity (2026-12-04, #168 y #94):**
+  - Ley 20.888: 45 años de edad **o** 20 de servicios, con servicios con aportes (trámite de ANSES). Se cierra el criterio abierto de la lectura «y». La ceguera adquirida (arts. 2 y 3) la declara la persona; la API no la verifica.
+  - `ActividadDiferencialDetalle.modalidad` (obligatorio): `dependencia`, `autonomo` o `cualquiera`. Ceguera vale en las dos; la Ley 20.475 tiene un código por modalidad; construcción, rural y tareas penosas, `dependencia` (en tareas penosas, criterio). Un servicio marcado de otra modalidad, o del régimen en las dos modalidades, da 422.
+  - `Servicio.moratoria` con `regimen_diferencial` da 422. Cada actividad suma esa regla (Ley 27.705 arts. 7 y 17, criterio).
+  - `HaberInicialSolicitud.fecha_solicitud` y `RegimenDiferencialResultado.fin_ventana`: las ventanas terminan en el cese o en la solicitud, la que da más meses en el régimen.
+  - `RegimenDiferencialResultado.anios_compensados`: en rural, el exceso sobre la edad exigida compensa 2 × 1 los años equivalentes que faltan (Ley 26.727 art. 82 y Ley 24.241 art. 19), como en el ejemplo del instructivo PREV-11-32 de ANSES. Ese instructivo no se leyó en su texto oficial.
+  - Ejemplos regenerados: el catálogo suma `modalidad` y las reglas nuevas, y `haber-inicial-construccion` suma `fin_ventana`. No hay ejemplo de la compensación rural; los tests la validan contra el esquema.
+
+### 2026-12-04 · claude/t47-backend-liquidacion-judicial · movilidad y liquidación judicial en el backend (T-47, #105, pedido #159)
+
+- **Decisión:** el backend implementa el contrato de T-46. Sin tramos de sentencia ni campos nuevos, la movilidad y la liquidación dan lo mismo que antes; solo cambia el texto de la última advertencia. Con tramos, cada mes suma `haber_judicial`. Con un tramo recalculado (como Galleta), rige el piso legal y la liquidación puede subir: es el cambio de criterio que pide #105.
+  - `tablas/badaro.py`: `badaro.csv` suma `indec_inicial` e `indec_final` (dos decimales). Los tests controlan los valores publicados por el INDEC, que la pauta sea ese índice redondeado y que la cadena exacta dé 1,8857.
+  - `motor/movilidad.py`: `Tramo` suma `indice_badaro`, `ajustes`, `norma` y `fuente`. `Tramo.recalculado` marca los tramos que se comparan con el piso legal (Ley 27.426 o IPC mensual fuera de su vigencia). La variación diferida de enero usa el índice de su tramo.
+  - `motor/liquidacion.py`: piso legal desde el primer tramo recalculado, encadenado con la movilidad legal sobre el haber de la sentencia del mes anterior. Primero se descuentan los subsidios (si el fallo los abarca) y después el pago reconocido, sin pasar de cero. Pasos nuevos: «Variación de Badaro», «Aumentos generales que reemplaza la sentencia», «Meses en que rige el piso legal», «Subsidios y bonos cobrados» y «Pagos ya reconocidos». Hay advertencias para el excedente de un pago o de los subsidios.
+  - Haber máximo desde abril 1995: $ 3.100 hasta agosto 2004, igual que `montos_1995_2009.csv`. Una liquidación Badaro con `cobrado` desde 2003 ya no da 404.
+- **Tests:** los tres casos del pedido (abril 2024 por debajo del piso legal, marzo 2024 por encima y julio 2024 con un pago reconocido), Badaro con los dos índices (88,57 % y 88,30 %), los aumentos descontados una sola vez, la regla del título antes de 1995 en la movilidad y la liquidación, y los tres ejemplos dorados reproducidos por la API. Las solicitudes incoherentes dan 422.
+- **Pendiente para la otra parte:** mostrar los campos y pasos nuevos (ver T-46) y permitir cargar el tramo `titulo`, el índice de Badaro, el suplemento cobrado, los subsidios y los pagos reconocidos.
+- **Corrección tras la segunda revisión de antigravity (2026-12-04, #167):**
+  - `SolicitudLiquidacion.suplementos`: el aguinaldo se calcula sobre la diferencia ordinaria (haber a pagar − haber ordinario cobrado) y el suplemento se descuenta solo del mes, sin pasar de cero; el excedente se advierte. Paso nuevo «Suplemento del art. 125 bis cobrado».
+  - `SolicitudLiquidacion.en_la_sentencia`: los subsidios se descuentan solo en los meses de los tramos. «Subsidios y bonos cobrados» lo dice y una advertencia nombra los meses de afuera.
+  - Regresión de Galleta con el tramo del título (2021-01): marzo 2024 paga el piso legal de $ 220.405,22, no la curva de $ 216.787,81. Los tests del tramo desde 2020 quedan como caso sintético (`DESDE_2020`).
+  - Las advertencias de varios meses dicen «En 2024-02» con un solo mes y «En 3 meses (el primero, …)» con varios.
+
+### 2026-12-03 · claude/t46-contrato-liquidacion-judicial · contrato de la movilidad y la liquidación judicial (T-46, #105, pedido #159)
+
+- **Fuente leída:** informe de prensa del INDEC «Índice de salarios y coeficiente de variación salarial» del 07/02/2005 ([salarios_02_05.pdf](https://biblioteca.indec.gob.ar/bases/minde/salarios_02_05.pdf)). Nivel general, valores al último día de cada mes, base IV trimestre 2001 = 100: diciembre 2001 = 99,87, 2002 = 107,45, 2003 = 120,42 y 2004 = 131,65. Con 158,39 y 188,32 (de `serie_is_2012.xls`, ya en `backend/data/README.md`), el índice exacto da 188,32 / 99,87 = 88,57 %, la cifra del considerando 17 de Badaro. La pauta de ANSES usa los mismos valores redondeados a un decimal.
+- **Decisiones (pedido #159 sobre #105):**
+  - Badaro: `TramoMovilidad.indice_badaro` elige `pauta_anses` (por defecto: el perfil vigente del motor, 88,30 %) o `indec` (88,57 %). Las dos aplican cada variación en enero del año siguiente.
+  - Aumentos ya reconocidos: la curva de la sentencia no suma los aumentos generales del tramo y `cobrado` sí, así que la diferencia los descuenta una sola vez. En Badaro, el suplemento del Decreto 1199/2004 recibe el mismo trato que el 11 % del Decreto 764/2006. La traza los lista.
+  - Piso legal: desde el primer tramo recalculado (Ley 27.426 o IPC mensual fuera de su vigencia, como en Galleta), cada mes se paga máx(curva de la sentencia; movilidad legal sobre el haber de la sentencia del mes anterior al tramo).
+  - Subsidios: `cobrado[].subsidios` se descuenta solo con `fallo_abarca_subsidios`. Pagos ya reconocidos: `pagos_reconocidos`, uno por mes, contra la diferencia de su mes. Ningún descuento deja el mes por debajo de cero ni pasa a otro mes.
+  - Antes de abril 1995: fórmula `titulo`, con los `ajustes`, la `norma` y la `fuente` de la sentencia. El motor no carga Ley 18.037, Chocobar ni Sánchez.
+  - La liquidación toma el haber máximo desde abril 1995 ($ 3.100 hasta agosto 2004, sin movilidad en ese lapso).
+- **Contratos:** cambio aditivo en v1; todo lo nuevo es opcional.
+  - `FormulaMovilidad` suma `titulo`. `TramoMovilidad` suma `indice_badaro`, `ajustes` (`AjusteTitulo`), `norma` y `fuente`.
+  - `HaberCobrado.subsidios`. `LiquidacionSolicitud.fallo_abarca_subsidios` y `pagos_reconocidos` (`PagoReconocido`).
+  - `MesLiquidacion` suma `haber_judicial`, `piso_legal`, `subsidios`, `descuento_subsidios` y `pago_reconocido`. Se amplían las descripciones de los dos endpoints y de la traza.
+- **Ejemplos:** nuevos `liquidacion-badaro`, `liquidacion-galleta` y `movilidad-titulo`, dorados; los de liquidación usan la tasa pasiva real. Cubren los tres meses que pide el pedido: abril 2024 con la pauta judicial por debajo de la legal, marzo 2024 por encima y diciembre 2006 con un pago ya reconocido.
+- **Contexto:** hasta T-47 el backend rechaza los campos nuevos con 422 (modelos estrictos). Los tests de este PR validan los ejemplos contra el contrato y rehacen su aritmética.
+- **No modelado:** el haber mínimo garantizado de cada mes (#105, punto 4) y la imputación de un pago a la fecha en que se hizo: los intereses no se recalculan.
+- **Pendiente para la otra parte:** revisar el contrato. El frontend puede mostrar `haber_judicial`, `piso_legal`, los descuentos de cada mes y los pasos nuevos de la traza contra Prism (`Prefer: example=badaro_indec`, `galleta`, `ley_27426_curva_judicial` y `regla_del_titulo`). La carga de lo cobrado separa el haber ordinario (`monto`), el suplemento y los subsidios. Regenerar `schema.d.ts`.
+- **Corrección tras la revisión de antigravity (2026-12-04):** `HaberCobrado.subsidios` usa `MontoNoNegativo` (de T-44): un importe negativo no cumple el contrato, y el backend de T-47 ya responde 422.
+- **Segunda revisión de antigravity (2026-12-04, #166 y #167):**
+  - `cobrado[].monto` es el haber ordinario. `HaberCobrado.suplemento` (`MontoNoNegativo`) recibe aparte el suplemento del art. 125 bis cobrado: se descuenta de la diferencia del mes y no de la del aguinaldo, que va sobre la diferencia ordinaria. Con debido $ 120, cobrado $ 90 y suplemento $ 10: $ 20 en el mes y $ 15 de aguinaldo (ejemplo de #110). `MesLiquidacion` suma `suplemento` y `descuento_suplemento`.
+  - Subsidios: con `fallo_abarca_subsidios`, se descuentan solo en los meses de `tramos_sentencia` (sin tramos, en todos). Fuera de los tramos, `descuento_subsidios` es cero y la respuesta lo advierte.
+  - `liquidacion-galleta` toma el alcance del título: Ley 27.426 de 2021-01 a 2024-06. La curva queda debajo del piso legal en todos los meses (marzo 2024: $ 216.787,81 contra $ 220.405,22), el subsidio de julio 2024 no se descuenta y febrero suma un suplemento cobrado realista (82 % de $ 180.000 − $ 132.470,97 = $ 15.129,03). El ejemplo anterior queda como sintético, `liquidacion-ley-27426` (`Prefer: example=ley_27426_curva_judicial`), donde gobierna la curva en marzo, junio y julio.
+  - Limitación explícita: `tope_declarado_inconstitucional` vale para todos los meses y la API no lo condiciona a la quita del 15 % que exige Galleta. Lo decide la persona con `tope.quita_maxima` y las advertencias.
+
+### 2026-12-03 · claude/t45-backend-bono-suplemento · bono y suplemento por prestación (T-45, #110, pedido #159)
+
+- **Decisión:** `motor/garantias.py` arma las garantías del alta para los tres cálculos (`garantias_del_alta`):
+  - el suplemento solo desde enero 2018, aunque el SMVM esté cargado desde julio 2017;
+  - el bono con H = haber + suplemento + `otras_prestaciones`, y su fórmula muestra la suma cuando H no es el haber.
+  - La movilidad deja de informar el suplemento antes de 2018-01.
+- **Vía de acceso:** en el haber inicial se recalculan los requisitos de la prestación sin los meses de moratoria y sin los años por hijos, sea general, diferencial o especial, con la compensación por exceso de edad del art. 19. `aportes` si igual se cumplen; `computo_por_hijos` si sin moratoria solo se cumplen con los años por hijos; `moratoria` si solo se cumplen con ella, y `sin_requisitos` si no se cumplen ni con todo. Solo `aportes` tiene el suplemento. `meses_aportes_efectivos` queda informativo.
+- **Retiro y pensión:**
+  - el retiro tiene el suplemento con aportante regular;
+  - la pensión del grupo lo tiene con `accedio_sin_moratoria` (jubilado) o aportante regular (en actividad);
+  - el bono y el suplemento del grupo se reparten en proporción a cada `haber`, al centavo y sin perder centavos (`formato.repartir`, como las partes en T-43);
+  - concurrencia: `otras_prestaciones` del único beneficiario con derecho suma al H del bono; con dos con derecho o más, 422. Si hay bono y dos con derecho o más, la última advertencia es `AVISO_CONCURRENCIA`;
+  - sin beneficiarios con derecho no hay garantías y `total_mensual` es $ 0.
+- **Ejemplos:** la norma del suplemento cita la Res. SSS 25-E/2017 en los dorados de haber inicial y en los casos guardados. El rural (27 años, régimen diferencial) pasa a `aplica: true`, con monto $ 0. Se quitan `sin_campos_t45` y `AVISOS_T45`.
+- **Corrección tras la segunda revisión de antigravity (2026-12-04, #110):** una mujer de 60 años con 29 años de aportes y un hijo cumple los requisitos, pero la vía es `computo_por_hijos` y no tiene suplemento. Con 62 años, el exceso de edad cubre ese año y la vía es `aportes`. El mínimo de noviembre entre tres hijos reparte el bono en $ 23.333,34, $ 23.333,33 y $ 23.333,33; antes cada parte se redondeaba sola y sumaban $ 69.999,99.
+- **Verificado:** un alta de enero 2018 con el mínimo ($ 7.246,64) cobra $ 543,36 de suplemento (82 % de $ 9.500); la de diciembre 2017 no lo trae.
+- **Pendiente para la otra parte:** regenerar `schema.d.ts`. El frontend puede mostrar las garantías del retiro y la pensión (antes no venían) y `via_acceso`.
+- **Corrección tras la revisión de antigravity (2026-12-04):** `otras_prestaciones` negativo responde 422 en el haber inicial y el retiro. La API usa `MontoNoNegativo`, como el contrato, y el motor lo rechaza con `ErrorDeSolicitud`. La API reproduce el ejemplo `haber-inicial-otra-prestacion` de T-44.
+
+### 2026-12-03 · claude/t44-contrato-bono-suplemento · contrato del bono y el suplemento por prestación (T-44, #110, pedido #159)
+
+- **Normas leídas en su texto oficial:**
+  - Res. SSS 25-E/2017 (BO 11/01/2018), que reglamenta el art. 125 bis: rige desde el 01/01/2018 (art. 1). El art. 2 cubre los beneficios otorgados con los requisitos de edad y servicios cumplidos aunque su norma exija menos de 30 años: regímenes diferenciales, retiro por invalidez con aportes regulares (inc. b) y pensiones directas o derivadas de esos beneficios (inc. g). El anexo admite el art. 19 (punto 1), paga el suplemento por beneficio (punto 3) y lo deja fuera de la movilidad, que puede absorberlo (punto 4). El texto del anexo (IF-2017-35731236-APN-SECSS#MT) se leyó en una reproducción: el PDF oficial de argentina.gob.ar se descarga y no se abrió.
+  - Decreto 1432/2026, en el Boletín Oficial: bono por titular (art. 2) sobre la suma de todas sus prestaciones (arts. 3 y 4); en la pensión, los copartícipes son un único titular (art. 6), sin regla de reparto.
+- **Decisión:** el derecho al suplemento deja de ser «360 meses efectivos». En el haber inicial lo decide la vía de acceso: `aportes` si cumple los requisitos de la prestación sin los meses de moratoria. El rural de 27 años pasa a tener derecho en T-45 (art. 2 inc. c). El retiro lo tiene con aportante regular y la pensión si el causante jubilado accedió sin moratoria o, en actividad, era aportante regular.
+- **Criterios propios, a validar:** las unidades de la Ley 27.705 no son aportes efectivos (la ley es posterior a la lista del art. 125 bis); los años por hijos (Decreto 475/2021) no son aportes efectivos para el suplemento; el bono y el suplemento de la pensión se reparten en proporción a cada parte.
+- **Contratos:** cambio aditivo en v1; todo lo nuevo es opcional.
+  - Solicitudes: `otras_prestaciones` en el haber inicial y el retiro (solo entra en el H del bono) y `CausantePension.accedio_sin_moratoria` (solo jubilado; en actividad, 422).
+  - `BonoPrevisional.haber_considerado`. `SuplementoSmvm.via_acceso` (`aportes`, `moratoria`, `sin_requisitos`), y `meses_aportes_efectivos` deja de ser obligatorio: solo lo trae el haber inicial.
+  - Retiro y pensión: `suplemento_smvm`, `bono_previsional` y `total_mensual`; cada beneficiario, su parte de los dos.
+  - Descripciones: suplemento desde enero 2018 en la movilidad y el haber inicial; `treinta_anios_efectivos` vale para cualquier beneficio con derecho; conciliación en la liquidación (`cobrado` con el suplemento cobrado y sin el bono, que tampoco entra en el aguinaldo).
+- **Ejemplos:** nuevos `retiro-invalidez-bono` (con la pensión de $ 317.256,04, H = $ 761.414,50 y bono $ 0) y `pension-bono` (bono del grupo $ 24.158,46, repartido $ 17.256,04 y $ 6.902,42). Los dorados existentes suman los campos sin cambiar importes.
+- **Contexto:** hasta T-45 el backend acepta los campos nuevos pero no los informa. Los tests comparan con `sin_campos_t45` (en `tests/contrato.py`), que T-45 tiene que quitar.
+- **No modelado:** el adicional por zona austral (anexo, punto 5), otras prestaciones en `/v1/movilidad` y de cada copartícipe de la pensión. El suplemento de las prestaciones anticipadas (PAC) va como criterio aparte.
+- **Pendiente para la otra parte:** revisar el contrato. El frontend puede mostrar `haber_considerado` y las garantías del retiro y la pensión contra Prism (`Prefer: example=con_otra_prestacion` y `con_bono`). Regenerar `schema.d.ts`.
+- **Corrección tras la revisión de antigravity (2026-12-04):** `otras_prestaciones` había quedado anidado en `RegimenEspecialSolicitud` y pasa a `HaberInicialSolicitud`, donde lo lee el backend. En las dos solicitudes usa el esquema nuevo `MontoNoNegativo` (sin signo; un negativo es 422). Nuevo ejemplo dorado `haber-inicial-otra-prestacion` (`Prefer: example=con_otra_prestacion`): haber al mínimo más una pensión de $ 30.000, H = $ 474.158,46 y bono $ 40.000,00.
+- **Segunda revisión de antigravity (2026-12-04, #110):**
+  - Años por hijos: la Res. SSS 17/2021 los trata como un cómputo ficto para acceder a la PBU, así que no cuentan como aportes efectivos para el suplemento. `via_acceso` suma `computo_por_hijos`: sin moratoria se cumplen los requisitos, pero solo con esos años, y no hay suplemento. 29 años con aportes más uno por hijos no son 30 efectivos. La compensación por exceso de edad del art. 19 y la declaración del art. 38 siguen admitidas (anexo, puntos 1 y 2).
+  - Concurrencia en la pensión: `PensionSolicitud.otras_prestaciones` suma al H del bono las otras prestaciones del único beneficiario con derecho (por ejemplo, su jubilación propia). Con dos beneficiarios con derecho o más, responde 422 y la respuesta advierte que el bono se calculó solo con la pensión del grupo. Los dorados `pension` y `pension-bono` suman esa advertencia (`AVISOS_T45` la quita hasta T-45).
+  - El suplemento y el bono de la pensión se reparten al centavo sin perder centavos, igual que las partes (T-43).
+  - Liquidación: la conciliación ya no pide sumar el suplemento cobrado a `cobrado.monto`. Queda explícita la limitación (sumado, también reduce la diferencia del aguinaldo) hasta que T-46 lo reciba aparte.
+
+### 2026-12-03 · claude/t43-topes-invalidez-pension · topes en el retiro por invalidez y la pensión (T-43, #83, pedido #159)
+
+- **Decisión:** el haber mínimo (Ley 24.241 art. 125) y el máximo (Ley 24.463 art. 9 inc. 3) del alta se aplican también al retiro y a la pensión. `motor/topes.py` (`aplicar_topes`) arma el ajuste y su paso de trazabilidad; el haber inicial lo usa sin cambiar su texto.
+  - Retiro: `haber_inicial` = mín(máximo; máx(mínimo; `haber_sin_topes`)), con `tope_aplicado`, y un último paso «Haber inicial».
+  - Pensión: se acota la pensión del grupo (porcentajes hasta el 100 % sobre el haber base) antes del reparto, no cada parte. Si se acota, cada parte es su porcentaje legal / la suma de los porcentajes × la pensión del grupo con tope. El paso «Pensión del grupo con topes» va siempre que alguien tiene derecho; la advertencia, solo si hubo tope.
+  - En actividad, el haber base es la prestación de referencia del art. 97 (70 % o 50 % del IB), sin topes: el art. 98 ap. 2 aplica los porcentajes sobre ella, y los topes van sobre la pensión del grupo.
+  - Reparto al centavo (`formato.repartir`): la pensión del grupo, con o sin tope, se reparte por los porcentajes legales y los centavos sobrantes van a las partes con mayor resto. La suma de las partes es siempre la pensión del grupo.
+- **Ejemplos verificados:** con el mínimo de noviembre 2026 ($ 444.158,46), la cónyuge de un jubilado con el mínimo cobra el mínimo, no $ 310.910,92. Con un hijo, el mínimo se reparte 50/70 y 20/70 ($ 317.256,04 y $ 126.902,42). Con $ 5.000.000 de haber base, cónyuge y dos hijos reparten el máximo ($ 1.660.425,46 y $ 664.170,18 cada hijo).
+- **Contratos:** sin cambio de esquema. Se actualizan las descripciones de `/v1/retiro-invalidez`, `/v1/pension`, `haber_base`, `total_pensiones` y `BeneficiarioPensionResultado.haber`. En los 3 ejemplos dorados se suma el paso de topes y se quita el aviso de criterio pendiente. En `pension`, el total pasa de $ 1.499.999,99 a $ 1.500.000,00 (el centavo va al primer hijo, de mayor resto) y sale el aviso de redondeo.
+- **No modelado:** el prorrateo de servicios entre cajas (reciprocidad) que menciona el pedido.
+- **Corrección tras la revisión de antigravity (2026-12-04):** antes, en actividad, se acotaba el retiro de referencia y después se aplicaban los porcentajes. El art. 98 ap. 2 no prevé ese tope intermedio. Con un IB de $ 9.000.000 y la cónyuge sola, la pensión es el máximo ($ 2.988.765,82) y no $ 2.092.136,07. El reparto exacto reemplaza las partes redondeadas una por una, que podían sumar un centavo más que el máximo.
+- **Pendiente para la otra parte:** el e2e `retiro.integration.ts` espera «pendiente de revisión» en las advertencias del retiro, y ese aviso ya no existe: hay que cambiar esa línea (el CI no corre los e2e de integración). Regenerar `schema.d.ts`.
+
+### 2026-12-04 · claude/fijar-opentelemetry · tope de `opentelemetry-api` por la rotura de FastAPI
+
+- **Contexto:** el 2026-12-04 salió `opentelemetry-api` 1.46.0, que vuelve keyword-only los argumentos de `opentelemetry._logs.get_logger`. FastAPI 0.165.x (telemetría nativa) los pasa por posición, y cada request fallaba con `TypeError: get_logger() takes 1 positional argument…`. En `backend-ci` fallaron 171 tests y hubo 22 errores (#180).
+- **Decisión:** `backend/requirements.txt` suma `opentelemetry-api<1.46`. Con una instalación limpia quedan FastAPI 0.165.1 y `opentelemetry-api` 1.45.3, y pasan los 574 tests. El tope se saca cuando FastAPI use la firma nueva.
+- **Pendiente:** al mergear, volver a correr `backend-ci` en los PR abiertos.
+
+### 2026-12-03 · claude/t42-corte-pc-pap · corte PC/PAP al 01/07/1994 (T-42, #15, pedido #159)
+
+- **Decisión:** `FECHA_CORTE_PC` pasa del 15/07/1994 al 01/07/1994: julio de 1994 entero va a la PAP. El Libro I rige desde el 15/07/1994 (Decreto 56/94), pero los aportes son mensuales.
+  - Decreto 679/95 art. 30: la PAP se cuenta "a partir del mes de julio de 1994 inclusive".
+  - Anexo III de la Res. SSS 3/2021 (IF-2021-13792765-APN-DNCRSS#MT), leído en el PDF oficial de argentina.gob.ar: N son los años de aportes "anteriores al 1º de julio de 1994".
+- **Decisión:** el paso «Años computados» cita las dos normas y suma `fuente` y `fuente_url` (aviso de la Res. SSS 3/2021 en el Boletín Oficial).
+- **Impacto:** solo cambian los casos con servicios entre el 01/07 y el 14/07/1994; ningún importe dorado cambia.
+  - Ejemplo dorado: la PC de 1984-07-15 a 1994-07-14 baja a 9 años, 11 meses y 16 días y sigue computando 10.
+  - Caso de cese en 2015 (servicios hasta el 14/07/1994 y desde el 15/07): pasaba de 15 + 21 años, recortados a 35 con aviso, a 14 + 21 sin aviso. El haber sigue en $ 7.106,29 oficial y $ 7.854,64 judicial, así que el e2e del frontend no cambia.
+- **Regresión (pedido #159):** test del haber mínimo en la edad avanzada: haber sin topes de $ 157.227,55 → mínimo de $ 444.158,46.
+- **Contratos:** solo texto, sin cambio de esquema: las descripciones de `anios_computados.pc` y `.pap`, y el paso «Años computados» de los 6 ejemplos que lo traen (fórmula, norma y fuente).
+- **Pendiente para la otra parte:** revisar el texto y regenerar `schema.d.ts` (cambian dos descripciones). El informe técnico de `docs/` sigue diciendo 15/07/1994; corregirlo lo decide el humano.
 
 ### 2026-12-03 · humano/moratoria · pantalla del planificador de moratoria (pedido por el humano)
 
@@ -793,6 +1005,9 @@ Reglas:
 - **Decisión:** en `frontend/src/lib/viewTransition.ts` y `frontend/src/lib/theme.ts` se sumó un contador de generación compartido (`transicionActiva`) y manejo explícito de rechazos en `transition.ready` y `transition.finished` (más guarda defensiva en `esperarPantalla`), evitando que navegaciones superpuestas o transiciones abortadas dejen atributos `data-nav-direction` / `data-transicion` huérfanos o rechazos sin capturar. En `frontend/src/routes.ts`, `preloadRoute` resuelve también `/crear-cuenta`, `/recuperar`, `/verificar`, `/invitacion` y `/casos/:id`, ignorando query y hash.
 - **Decisión:** `frontend/playwright.config.ts` admite `PLAYWRIGHT_PORT` opcional (por defecto `5173`) y fija `IUSIA_CASOS: 'mock'` en el `webServer` de desarrollo para poder correr los E2E aislados cuando el puerto `5173` está ocupado por otro servidor local.
 - **Verificación:** `typecheck`, `lint`, 147 tests unitarios (28 archivos, con `caseStore.test.ts` y `viewTransition.test.ts`), build (`index` 410,52 kB), 13/13 E2E en Chrome contra Prism (`moratoria.spec.ts` más los 12 existentes) y verificación en navegador sobre `vite dev` y `vite preview` sin errores ni avisos de View Transition al abrir `/moratoria`.
+### 2026-12-03 · antigravity/t41-editar-servicio-moratoria · T-41 (#158)
+
+- Al desmarcar un servicio por moratoria se borra su régimen del borrador. La carga y el planificador corrigen también las solicitudes que conservaban un régimen en una fila desmarcada. Se mantiene el contrato T-39.
 
 ### 2026-12-01 · antigravity/iusia-design-system · sistema de diseño v2 ("Editorial Forense") y remodelación integral del frontend
 

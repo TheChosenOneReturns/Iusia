@@ -1,0 +1,38 @@
+{
+  "summary": "Dorado (datos ficticios): docente universitaria de 62 años con dedicación simple de 10 horas simultánea con otra actividad, 27 años simultáneos y mejor cargo de $ 700.000",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "prestacion": "jubilacion_ordinaria",
+    "criterio_actualizacion": "oficial",
+    "afiliado": {
+      "sexo": "mujer",
+      "fecha_nacimiento": "1964-08-20"
+    },
+    "servicios": [
+      { "desde": "1990-03-01", "hasta": "2026-10-31", "tipo": "dependencia", "con_aportes": true }
+    ],
+    "promedio_actualizado": "1500000.00",
+    "regimen": "docente_universitario",
+    "regimen_especial": {
+      "anios_servicios_regimen": 27,
+      "anios_frente_a_alumnos": 27,
+      "ultimo_cese_en_regimen": true,
+      "simultaneidad": {
+        "mejor_cargo": {
+          "cargo": "Profesora adjunta, dedicación simple",
+          "desde": "2006-03-01",
+          "hasta": "2026-10-31",
+          "remuneracion": "700000.00"
+        },
+        "horas_semanales": 10,
+        "periodos": [
+          {
+            "desde": "1999-03-01",
+            "hasta": "2026-10-31"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,10 +1,11 @@
 """Tests de contrato: la API real contra contracts/openapi.yaml y contracts/ejemplos/."""
 
-from datetime import date
-from decimal import Decimal
+from datetime import date, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 
 import pytest
 
+from motor.pension import AVISO_CONCURRENCIA
 from motor.servicios import duracion
 from tests.contrato import contrato, ejemplo, errores_contra
 
@@ -87,6 +88,20 @@ def test_un_servicio_simultaneo_no_suma_anios(cliente):
 
     assert cuerpo["anios_computados"]["total"] == 27
     assert cuerpo["haber_inicial"] == "608182.22"
+
+
+def test_la_pap_conserva_todos_sus_anios_aunque_el_total_pase_de_35(cliente):
+    """#179: 10 años de PC y 30 de PAP; el tope de 35 años es solo de la PC."""
+    solicitud = ejemplo("haber-inicial.solicitud.json")
+    solicitud["servicios"][1]["desde"] = "1996-11-01"  # 30 años desde el corte
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert cuerpo["anios_computados"] == {"pc": 10, "pap": 30, "total": 40}
+    assert cuerpo["componentes"]["pap"] == "900000.00"
+    assert errores_contra("HaberInicialResultado", cuerpo) == []
 
 
 def test_haber_inicial_con_historia_laboral_usa_los_coeficientes_oficiales(cliente):
@@ -483,6 +498,269 @@ def test_otros_regimenes_cumplen_el_contrato(cliente, regimen, especial):
     assert cuerpo["regimen_especial"]["base"] == base
 
 
+# --- Regímenes especiales: deducción, límite, cargos, simultaneidad y título (T-50, #88) --------
+
+CENTAVO = Decimal("0.01")
+EJEMPLOS_ESPECIALES = (
+    "haber-inicial-docente-deduccion",
+    "haber-inicial-docente-titulo",
+    "haber-inicial-magistrado",
+    "haber-inicial-universitaria-simultanea",
+)
+
+
+def _redondear(valor: Decimal) -> Decimal:
+    return valor.quantize(CENTAVO, rounding=ROUND_HALF_UP)
+
+
+def _meses_del_cargo(cargo: dict) -> list[int]:
+    desde, hasta = date.fromisoformat(cargo["desde"]), date.fromisoformat(cargo["hasta"])
+    return list(range(desde.year * 12 + desde.month - 1, hasta.year * 12 + hasta.month))
+
+
+@pytest.mark.parametrize("nombre", EJEMPLOS_ESPECIALES)
+def test_ejemplos_de_regimenes_especiales_cumplen_el_contrato(nombre):
+    assert errores_contra("HaberInicialSolicitud", ejemplo(f"{nombre}.solicitud.json")) == []
+    assert errores_contra("HaberInicialResultado", ejemplo(f"{nombre}.resultado.json")) == []
+
+
+def test_ejemplo_docente_con_deduccion_es_coherente():
+    """Suma de cargos al cese, 82 %, y 15 % del excedente sobre el máximo (Res. SSS 6/2009)."""
+    solicitud = ejemplo("haber-inicial-docente-deduccion.solicitud.json")
+    resultado = ejemplo("haber-inicial-docente-deduccion.resultado.json")
+    especial = resultado["regimen_especial"]
+    cargos = solicitud["regimen_especial"]["cargos"]
+    base = sum(Decimal(c["remuneracion"]) for c in cargos if c["hasta"] == solicitud["fecha_cese"])
+    haber_regimen = _redondear(Decimal("0.82") * base)
+    total = Decimal(especial["haber_general"]) + Decimal(especial["suplemento"])
+    deduccion = _redondear(Decimal("0.15") * (total - Decimal(resultado["haber_maximo"])))
+
+    assert especial["base"] == f"{base:.2f}" == "4000000.00"
+    assert especial["haber_regimen"] == f"{haber_regimen}" == "3280000.00"
+    assert resultado["haber_sin_topes"] == f"{total}" == especial["haber_regimen"]
+    assert especial["deduccion"] == f"{deduccion}" == "43685.13"
+    assert especial["escala_deduccion"] == "res_sss_6_2009"
+    assert resultado["haber_inicial"] == f"{total - deduccion}" == "3236314.87"
+    assert resultado["tope_aplicado"] == "ninguno"
+    assert Decimal(resultado["haber_inicial"]) > Decimal(resultado["haber_maximo"])
+
+
+def test_ejemplo_docente_con_titulo_excluye_la_deduccion():
+    solicitud = ejemplo("haber-inicial-docente-titulo.solicitud.json")
+    resultado = ejemplo("haber-inicial-docente-titulo.resultado.json")
+    sin_titulo = ejemplo("haber-inicial-docente-deduccion.resultado.json")
+    titulo = solicitud["regimen_especial"]["titulo_ejecucion"]
+    pasos = {p["paso"]: p for p in resultado["trazabilidad"]}
+
+    assert date.fromisoformat(titulo["fecha_firmeza"]) >= date.fromisoformat(
+        titulo["fecha_sentencia"]
+    )
+    assert resultado["regimen_especial"]["titulo_ejecucion"] == titulo["alcance"]
+    assert resultado["regimen_especial"]["deduccion"] == "0.00"
+    assert resultado["haber_inicial"] == resultado["haber_sin_topes"] == "3280000.00"
+    assert resultado["haber_sin_topes"] == sin_titulo["haber_sin_topes"]
+    assert pasos["Título de ejecución"]["norma"] == f"{titulo['tribunal']} · {titulo['autos']}"
+    assert pasos["Título de ejecución"]["fuente"] == titulo["fuente"]
+    assert pasos["Deducción del art. 9 ap. 2 de la Ley 24.463"]["valor"] == "0.00"
+
+
+def test_ejemplo_magistrado_promedia_120_meses_por_cargo():
+    """Cada mes vale el salario de su cargo al cese (Ley 27.546 art. 17 inc. b); límite al 82 %."""
+    solicitud = ejemplo("haber-inicial-magistrado.solicitud.json")
+    resultado = ejemplo("haber-inicial-magistrado.resultado.json")
+    especial = resultado["regimen_especial"]
+    cargos = solicitud["regimen_especial"]["cargos"]
+    por_mes = {m: Decimal(c["remuneracion"]) for c in cargos for m in _meses_del_cargo(c)}
+    ultimos = sorted(por_mes, reverse=True)[:120]
+    base = _redondear(sum(por_mes[m] for m in ultimos) / len(ultimos))
+    al_cese = sum(
+        Decimal(c["remuneracion"]) for c in cargos if c["hasta"] == solicitud["fecha_cese"]
+    )
+    limite = _redondear(al_cese * Decimal("0.82"))
+    haber_regimen = min(_redondear(Decimal("0.82") * base), limite)
+
+    assert len(ultimos) == 120
+    assert especial["base"] == f"{base}" == "10200000.00"
+    assert especial["limite"] == f"{limite}" == "9020000.00"
+    assert especial["haber_regimen"] == f"{haber_regimen}" == "8364000.00"
+    assert "deduccion" not in especial
+    assert resultado["haber_inicial"] == especial["haber_regimen"]
+    assert Decimal(resultado["haber_inicial"]) > Decimal(resultado["haber_maximo"])
+    assert [r["cumple"] for r in resultado["requisitos"]] == [True] * 4
+
+
+def test_ejemplo_universitaria_simultanea_suma_el_adicional():
+    """mín(años × 2,7333 %; 82 %) del mejor cargo, sumado al haber general (Res. SSS 33/2009)."""
+    solicitud = ejemplo("haber-inicial-universitaria-simultanea.solicitud.json")
+    resultado = ejemplo("haber-inicial-universitaria-simultanea.resultado.json")
+    especial = resultado["regimen_especial"]
+    entrada = solicitud["regimen_especial"]["simultaneidad"]
+    (periodo,) = entrada["periodos"]
+    anios = duracion(
+        date.fromisoformat(periodo["desde"]), date.fromisoformat(periodo["hasta"])
+    ).anios
+    porcentaje = min(Decimal("2.7333") * anios, Decimal(82))
+    adicional = _redondear(porcentaje / 100 * Decimal(entrada["mejor_cargo"]["remuneracion"]))
+    componentes = sum(Decimal(v) for v in resultado["componentes"].values())
+
+    assert especial["metodo"] == "simultaneidad"
+    assert especial["simultaneidad"] == {
+        "anios": anios,
+        "porcentaje": f"{porcentaje}",
+        "remuneracion_mejor_cargo": entrada["mejor_cargo"]["remuneracion"],
+        "adicional": f"{adicional}",
+    }
+    assert (anios, f"{adicional}") == (27, "516593.70")
+    assert especial["suplemento"] == especial["haber_regimen"] == f"{adicional}"
+    assert especial["haber_general"] == f"{componentes}"
+    assert resultado["haber_inicial"] == f"{componentes + adicional}" == "1507275.92"
+    assert especial["deduccion"] == "0.00"
+    # Revisión de antigravity en #170: el adicional va con la jubilación ordinaria del régimen
+    # general, y la respuesta advierte el importe de la lectura literal (2,7333 % del 82 %).
+    assert [r["requisito"] for r in resultado["requisitos"]] == [
+        "Edad",
+        "Servicios con aportes",
+        "Servicios docentes universitarios",
+        "Servicios frente a alumnos",
+        "Dedicación simultánea de hasta 20 horas",
+        "Mejor cargo con 60 meses continuos",
+    ]
+    literal = Decimal("2.7333") * Decimal("0.82") * anios
+    remuneracion = Decimal(entrada["mejor_cargo"]["remuneracion"])
+    assert _redondear(literal / 100 * remuneracion) == Decimal("423606.83")
+    assert any("adicional de $ 423.606,83" in a for a in resultado["advertencias"])
+
+
+@pytest.mark.parametrize("nombre", EJEMPLOS_ESPECIALES)
+def test_regimenes_especiales_reproducen_el_ejemplo_dorado(cliente, nombre):
+    respuesta = cliente.post("/v1/haber-inicial", json=ejemplo(f"{nombre}.solicitud.json"))
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == ejemplo(f"{nombre}.resultado.json")
+
+
+def test_magistrado_con_promedio_y_remuneracion_del_cargo_aplica_el_limite(cliente):
+    solicitud = ejemplo(SOLICITUD_DOCENTE) | {
+        "regimen": "magistrado",
+        "regimen_especial": {
+            "promedio_remuneraciones": "1600000.00",
+            "remuneracion_cargo": "1500000.00",
+            "anios_servicios_regimen": 15,
+            "ultimo_cese_en_regimen": True,
+        },
+    }
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert errores_contra("HaberInicialSolicitud", solicitud) == []
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert errores_contra("HaberInicialResultado", cuerpo) == []
+    especial = cuerpo["regimen_especial"]
+    assert (especial["base"], especial["limite"]) == ("1600000.00", "1230000.00")
+    assert especial["haber_regimen"] == cuerpo["haber_inicial"] == "1230000.00"
+    assert "deduccion" not in especial
+
+
+def test_investigador_con_los_datos_de_sus_requisitos(cliente):
+    solicitud = ejemplo(SOLICITUD_DOCENTE) | {
+        "regimen": "investigador",
+        "regimen_especial": {
+            "remuneracion_cargo": "2000000.00",
+            "anios_servicios_regimen": 19,
+            "anios_continuos_regimen": 16,
+            "ultimos_cinco_anios_en_el_pais": True,
+            "ultimo_cese_en_regimen": True,
+        },
+    }
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert errores_contra("HaberInicialSolicitud", solicitud) == []
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert errores_contra("HaberInicialResultado", cuerpo) == []
+    assert [r["requisito"] for r in cuerpo["requisitos"]] == [
+        "Edad",
+        "Servicios con aportes",
+        "Servicios en investigación",
+        "Últimos 5 años en el país",
+        "Cese en la investigación",
+    ]
+    assert cuerpo["regimen_especial"]["escala_deduccion"] == "res_sss_6_2009"
+
+
+def _con(**cambios):
+    """Cambia campos de un objeto anidado del régimen especial del ejemplo."""
+    return lambda previo: previo | cambios
+
+
+@pytest.mark.parametrize(
+    ("nombre", "cambios"),
+    [
+        ("haber-inicial-magistrado", {"promedio_remuneraciones": "10200000.00"}),
+        ("haber-inicial-docente-deduccion", {"remuneracion_cargo": "4000000.00"}),
+        ("haber-inicial-docente-deduccion", {"promedio_remuneraciones": "4000000.00"}),
+        ("haber-inicial-docente-deduccion", {"cargos": []}),
+        ("haber-inicial-docente-deduccion", {"anios_continuos_regimen": 10}),
+        ("haber-inicial-magistrado", {"ultimos_cinco_anios_en_el_pais": True}),
+        ("haber-inicial-magistrado", {"anios_continuos_regimen": 13}),
+        ("haber-inicial-docente-titulo", {"titulo_ejecucion": _con(alcance=[])}),
+        (
+            "haber-inicial-docente-titulo",
+            {"titulo_ejecucion": _con(fecha_firmeza="2026-05-14")},
+        ),
+        ("haber-inicial-docente-titulo", {"titulo_ejecucion": _con(alcance=["otro"])}),
+        (
+            "haber-inicial-universitaria-simultanea",
+            {"simultaneidad": _con(horas_semanales=0)},
+        ),
+        ("haber-inicial-universitaria-simultanea", {"simultaneidad": _con(periodos=[])}),
+        ("haber-inicial-universitaria-simultanea", {"remuneracion_cargo": "700000.00"}),
+    ],
+)
+def test_regimen_especial_con_campos_nuevos_incoherentes_es_422(cliente, nombre, cambios):
+    solicitud = ejemplo(f"{nombre}.solicitud.json")
+    especial = solicitud["regimen_especial"]
+    for campo, valor in cambios.items():
+        especial[campo] = valor(especial[campo]) if callable(valor) else valor
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert respuesta.json()["codigo"] == "SOLICITUD_INVALIDA"
+
+
+@pytest.mark.parametrize("regimen", ["magistrado", "servicio_exterior"])
+@pytest.mark.parametrize("remuneracion", ["0.00", "-1.00"])
+def test_limite_con_remuneracion_del_cargo_que_no_supera_cero_es_422(
+    cliente, regimen, remuneracion
+):
+    solicitud = ejemplo(SOLICITUD_DOCENTE) | {
+        "regimen": regimen,
+        "regimen_especial": {
+            "promedio_remuneraciones": "1600000.00",
+            "remuneracion_cargo": remuneracion,
+        },
+    }
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert "cargo al cese debe ser mayor que cero" in respuesta.text
+
+
+def test_titulo_sin_deduccion_en_magistrado_es_422(cliente):
+    solicitud = ejemplo("haber-inicial-magistrado.solicitud.json")
+    titulo = ejemplo("haber-inicial-docente-titulo.solicitud.json")["regimen_especial"]
+    solicitud["regimen_especial"]["titulo_ejecucion"] = titulo["titulo_ejecucion"]
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert "no tiene deducción" in respuesta.text
+
+
 # --- Regímenes diferenciales ------------------------------------------------------------------
 
 
@@ -537,12 +815,14 @@ def test_regimen_rural_reproduce_el_ejemplo_dorado(cliente):
     assert respuesta.json() == ejemplo(RESULTADO_RURAL)
 
 
-def _con_servicios(*regimenes, **cambios) -> dict:
+def _con_servicios(*regimenes, servicios_extra: dict | None = None, **cambios) -> dict:
+    """El ejemplo rural con el régimen de cada servicio; `servicios_extra` va en los marcados."""
     solicitud = ejemplo(SOLICITUD_RURAL) | cambios
     for servicio, regimen in zip(solicitud["servicios"], regimenes, strict=True):
         servicio.pop("regimen_diferencial", None)
         if regimen:
             servicio["regimen_diferencial"] = regimen
+            servicio |= servicios_extra or {}
     return solicitud
 
 
@@ -572,6 +852,21 @@ def _con_servicios(*regimenes, **cambios) -> dict:
         ),
         _con_servicios(None, "ceguera", requisitos_diferenciales={"edad": 45}),
         _con_servicios(None, "minero"),
+        # Revisión de antigravity en #169: moratoria marcada rural y servicios de otra modalidad.
+        _con_servicios(None, "rural", servicios_extra={"moratoria": True}),
+        _con_servicios(
+            None,
+            "rural",
+            servicios_extra={"moratoria": True, "regimen_moratoria": "ley_27705"},
+        ),
+        _con_servicios(None, "rural", servicios_extra={"tipo": "autonomo"}),
+        _con_servicios(
+            "discapacidad",
+            "discapacidad",
+            actividad_diferencial="ley_20475_dependencia",
+            servicios_extra={"tipo": "autonomo"},
+        ),
+        _con_servicios(None, "rural", fecha_solicitud="1960-01-01"),
     ],
 )
 def test_regimen_diferencial_rechaza_solicitudes_incoherentes(cliente, solicitud):
@@ -604,6 +899,230 @@ def test_otros_diferenciales_cumplen_el_contrato(cliente, solicitud):
         s["regimen_diferencial"] for s in solicitud["servicios"] if s.get("regimen_diferencial")
     )
     assert respuesta.json()["regimen_diferencial"]["regimen"] == regimen
+
+
+# --- Catálogo de regímenes diferenciales (#94) ------------------------------------------------
+
+SOLICITUD_CONSTRUCCION = "haber-inicial-construccion.solicitud.json"
+RESULTADO_CONSTRUCCION = "haber-inicial-construccion.resultado.json"
+SOLICITUD_TAREAS_PENOSAS = "haber-inicial-tareas-penosas.solicitud.json"
+RESULTADO_TAREAS_PENOSAS = "haber-inicial-tareas-penosas.resultado.json"
+CATALOGO_DIFERENCIALES = "regimenes-diferenciales.json"
+
+
+@pytest.mark.parametrize("nombre", ["haber-inicial-construccion", "haber-inicial-tareas-penosas"])
+def test_ejemplos_de_diferenciales_del_catalogo_cumplen_el_contrato(nombre):
+    assert errores_contra("HaberInicialSolicitud", ejemplo(f"{nombre}.solicitud.json")) == []
+    assert errores_contra("HaberInicialResultado", ejemplo(f"{nombre}.resultado.json")) == []
+
+
+def _meses_por_clase(solicitud: dict, desde_ventana: date) -> tuple[dict[str, int], int]:
+    """Meses de cada clase de servicio y meses diferenciales desde el inicio de la ventana."""
+    meses: dict[str, int] = {}
+    en_ventana = 0
+    for s in solicitud["servicios"]:
+        desde, hasta = date.fromisoformat(s["desde"]), date.fromisoformat(s["hasta"])
+        clase = s.get("regimen_diferencial", "comun")
+        d = duracion(desde, hasta)
+        meses[clase] = meses.get(clase, 0) + d.anios * 12 + d.meses
+        if clase != "comun" and hasta >= desde_ventana:
+            d = duracion(max(desde, desde_ventana), hasta)
+            en_ventana += d.anios * 12 + d.meses
+    return meses, en_ventana
+
+
+def test_ejemplo_de_construccion_es_coherente():
+    """Ley 26.494 art. 1: 144 de los 180 meses calendario previos al cese. Sin ellos, la regla
+    subsidiaria de la Res. SSS 18/2009 (ap. 4, Res. SSS 37/2009): prorrateo con 55 años y 25."""
+    solicitud, resultado = ejemplo(SOLICITUD_CONSTRUCCION), ejemplo(RESULTADO_CONSTRUCCION)
+    diferencial = resultado["regimen_diferencial"]
+    cese = date.fromisoformat(solicitud["fecha_cese"])
+    desde_ventana = date(cese.year - 15, cese.month, cese.day) + timedelta(days=1)
+    meses, en_ventana = _meses_por_clase(solicitud, desde_ventana)
+    construccion = Decimal(meses["construccion"])
+    equivalentes = (meses["comun"] + construccion * 30 / 25) / 12
+    edad = 65 - (65 - 55) * min(Decimal(1), construccion / 12 / 25)
+
+    assert desde_ventana == date(2011, 11, 1)
+    assert (diferencial["meses_ventana"], diferencial["meses_en_ventana"]) == (180, en_ventana)
+    assert diferencial["fin_ventana"] == solicitud["fecha_cese"]  # sin fecha_solicitud
+    assert en_ventana == 108 < 144
+    assert diferencial["metodo"] == "prorrateo_subsidiario"
+    assert (diferencial["meses_comunes"], diferencial["meses_en_regimen"]) == (216, 144)
+    assert diferencial["anios_equivalentes"] == f"{equivalentes:.2f}" == "32.40"
+    assert diferencial["edad_exigida"] == f"{edad:.2f}" == "60.20"
+    assert [r["cumple"] for r in resultado["requisitos"]] == [True, True]
+    pasos = {p["paso"]: p for p in resultado["trazabilidad"]}
+    assert pasos["Servicios en la construcción"]["valor"] == "108 de 180 meses"
+    assert pasos["Edad exigida (prorrateo)"]["norma"].endswith("sustituido por la Res. SSS 37/2009")
+    # El haber sigue las reglas generales: 30 años de PAP al 1,5 % de $ 1.000.000.
+    assert resultado["componentes"]["pap"] == "450000.00"
+    assert resultado["haber_inicial"] == "653182.22"
+
+
+def test_ejemplo_de_tareas_penosas_es_coherente():
+    """Decreto 4257/68 art. 2 inc. b): 50 años y 25 de servicios, con prorrateo (art. 7). Sin el
+    prorrateo, el régimen general: 2 años de edad excedente por 1 de servicios (art. 19)."""
+    solicitud, resultado = ejemplo(SOLICITUD_TAREAS_PENOSAS), ejemplo(RESULTADO_TAREAS_PENOSAS)
+    diferencial = resultado["regimen_diferencial"]
+    cese = date.fromisoformat(solicitud["fecha_cese"])
+    nacimiento = date.fromisoformat(solicitud["afiliado"]["fecha_nacimiento"])
+    meses, _ = _meses_por_clase(solicitud, cese)
+    equivalentes = (meses["comun"] + Decimal(meses["tareas_penosas"]) * 30 / 25) / 12
+    anios = (meses["comun"] + meses["tareas_penosas"]) // 12
+    edad = (
+        cese.year - nacimiento.year - ((cese.month, cese.day) < (nacimiento.month, nacimiento.day))
+    )
+    compensacion = min((edad - 65) // 2, 30 - anios)
+
+    assert diferencial["actividad"] == solicitud["actividad_diferencial"] == "decreto_4257_art2_b"
+    assert (diferencial["edad_regimen"], diferencial["anios_regimen"]) == (50, 25)
+    assert diferencial["anios_equivalentes"] == f"{equivalentes:.2f}" == "29.40"
+    assert diferencial["requisitos_aplicados"] == "regimen_general"
+    assert (edad, anios, compensacion) == (71, 27, 3)
+    assert [(r["requisito"], r["cumple"], r["detalle"]) for r in resultado["requisitos"]] == [
+        ("Edad", True, f"{edad} años al cese; se exigen 65 (varón)."),
+        (
+            "Servicios con aportes",
+            True,
+            f"{anios} años + {compensacion} por exceso de edad; se exigen 30.",
+        ),
+    ]
+    pasos = {p["paso"]: p for p in resultado["trazabilidad"]}
+    assert pasos["Requisitos del régimen general"]["norma"] == "Ley 24.241 art. 19"
+    assert resultado["haber_inicial"] == "608182.22"
+
+
+def test_catalogo_de_diferenciales_es_coherente():
+    catalogo = ejemplo(CATALOGO_DIFERENCIALES)
+    actividades = {a["codigo"]: a for a in catalogo["actividades"]}
+    limites = {
+        codigo: (a["edad_varon"], a["edad_mujer"], a["anios_servicios"])
+        for codigo, a in actividades.items()
+    }
+
+    assert errores_contra("CatalogoRegimenesDiferenciales", catalogo) == []
+    assert list(actividades) == contrato()["components"]["schemas"]["ActividadDiferencial"]["enum"]
+    for actividad in catalogo["actividades"]:
+        assert actividad["fuente_url"].startswith("https://www.argentina.gob.ar/normativa/")
+        assert "Ley 24.241 art. 19" in actividad["reglas"][-1]["norma"]
+        assert any(r["norma"].startswith("Ley 27.705 arts. 7 y 17") for r in actividad["reglas"])
+    modalidades = {codigo: a["modalidad"] for codigo, a in actividades.items()}
+    assert modalidades.pop("ley_20475_autonomo") == "autonomo"
+    assert modalidades.pop("ley_20888") == "cualquiera"  # trámite de ANSES
+    assert set(modalidades.values()) == {"dependencia"}
+    assert "art. 82" in actividades["ley_26727"]["reglas"][-1]["norma"]
+    assert limites["ley_26494"] == (55, 55, 25)  # Ley 26.494 art. 1: 300 meses
+    assert limites["ley_26727"] == (57, 57, 25)  # Ley 26.727 art. 78
+    assert {limites[f"decreto_4257_art1_{i}"] for i in "abcdef"} == {(55, 52, 30)}
+    assert {limites[f"decreto_4257_art2_{i}"] for i in "ab"} == {(50, 50, 25)}
+    assert limites["ley_20475_dependencia"] == (45, 45, 20)  # Ley 20.475 art. 2
+    assert limites["ley_20475_autonomo"] == (50, 50, 20)
+    assert limites["ley_20888"] == (45, 45, 20)  # Ley 20.888 art. 1
+    normas = [r["norma"] for r in actividades["ley_26494"]["reglas"]]
+    assert "Ley 26.494 art. 3" in normas
+    assert "Res. SSS 18/2009 anexo ap. 4, sustituido por la Res. SSS 37/2009" in normas
+
+
+def test_fecha_solicitud_y_compensacion_rural_cumplen_el_contrato():
+    """Segunda revisión de antigravity (#168): la ventana puede terminar en la solicitud y el
+    prorrateo rural informa los años que compensa el exceso de edad."""
+    solicitud = ejemplo(SOLICITUD_CONSTRUCCION) | {"fecha_solicitud": "2021-10-31"}
+    resultado = ejemplo(RESULTADO_RURAL)
+    resultado["regimen_diferencial"] |= {"anios_equivalentes": "29.00", "anios_compensados": 1}
+    negativo = ejemplo(RESULTADO_RURAL)
+    negativo["regimen_diferencial"]["anios_compensados"] = -1
+
+    assert errores_contra("HaberInicialSolicitud", solicitud) == []
+    assert errores_contra("HaberInicialSolicitud", solicitud | {"fecha_solicitud": "2021-10"})
+    assert errores_contra("HaberInicialResultado", resultado) == []
+    assert errores_contra("HaberInicialResultado", negativo)
+
+
+def test_catalogo_de_diferenciales_reproduce_el_ejemplo(cliente):
+    respuesta = cliente.get("/v1/regimenes-diferenciales")
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == ejemplo(CATALOGO_DIFERENCIALES)
+
+
+@pytest.mark.parametrize("nombre", ["haber-inicial-construccion", "haber-inicial-tareas-penosas"])
+def test_diferenciales_del_catalogo_reproducen_el_ejemplo_dorado(cliente, nombre):
+    respuesta = cliente.post("/v1/haber-inicial", json=ejemplo(f"{nombre}.solicitud.json"))
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == ejemplo(f"{nombre}.resultado.json")
+
+
+def test_la_api_compensa_los_anios_rurales_y_usa_la_ventana_de_la_solicitud(cliente):
+    rural = _con_servicios(None, "rural")
+    rural["servicios"][0]["desde"] = "2000-11-01"  # 11 años comunes: 29 equivalentes
+    rural["afiliado"]["fecha_nacimiento"] = "1963-04-15"
+    construccion = ejemplo(SOLICITUD_CONSTRUCCION) | {"fecha_solicitud": "2021-10-31"}
+
+    con_compensacion = cliente.post("/v1/haber-inicial", json=rural).json()
+    con_solicitud = cliente.post("/v1/haber-inicial", json=construccion).json()
+
+    assert con_compensacion["regimen_diferencial"]["anios_compensados"] == 1
+    assert [r["cumple"] for r in con_compensacion["requisitos"]] == [True, True]
+    assert errores_contra("HaberInicialResultado", con_compensacion) == []
+    assert con_solicitud["regimen_diferencial"]["fin_ventana"] == "2021-10-31"
+    assert con_solicitud["regimen_diferencial"]["metodo"] == "requisitos_propios"
+    assert errores_contra("HaberInicialResultado", con_solicitud) == []
+
+
+@pytest.mark.parametrize(
+    "solicitud",
+    [
+        _con_servicios(None, "tareas_penosas", actividad_diferencial="decreto_4257_art1_c"),
+        _con_servicios(
+            "discapacidad", "discapacidad", actividad_diferencial="ley_20475_dependencia"
+        ),
+        _con_servicios(None, "ceguera", actividad_diferencial="ley_20888"),
+        _con_servicios("construccion", "construccion", actividad_diferencial="ley_26494"),
+    ],
+)
+def test_actividades_del_catalogo_cumplen_el_contrato(cliente, solicitud):
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert errores_contra("HaberInicialSolicitud", solicitud) == []
+    assert respuesta.status_code == 200
+    diferencial = respuesta.json()["regimen_diferencial"]
+    assert diferencial["actividad"] == solicitud["actividad_diferencial"]
+    assert errores_contra("HaberInicialResultado", respuesta.json()) == []
+
+
+@pytest.mark.parametrize(
+    ("solicitud", "mensaje"),
+    [
+        (_con_servicios(None, None, actividad_diferencial="ley_20888"), "solo va con servicios"),
+        (
+            _con_servicios(None, "rural", actividad_diferencial="ley_20888"),
+            "es del régimen ceguera",
+        ),
+        (
+            _con_servicios(
+                None,
+                "ceguera",
+                actividad_diferencial="ley_20888",
+                requisitos_diferenciales={"edad": 45, "anios_servicios": 20},
+            ),
+            "salen del catálogo",
+        ),
+        (_con_servicios(None, "tareas_penosas"), "exige actividad_diferencial"),
+    ],
+)
+def test_actividad_diferencial_incoherente_es_422(cliente, solicitud, mensaje):
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert mensaje in respuesta.json()["mensaje"]
+
+
+def test_actividad_que_no_esta_en_el_catalogo_es_422(cliente):
+    solicitud = _con_servicios(None, "tareas_penosas", actividad_diferencial="decreto_4257_art3")
+
+    assert cliente.post("/v1/haber-inicial", json=solicitud).status_code == 422
 
 
 # --- Retiro por invalidez ---------------------------------------------------------------------
@@ -706,10 +1225,114 @@ def test_retiro_por_invalidez_sin_fecha_de_invalidez(cliente):
     assert any(d["campo"] == "fecha_invalidez" for d in respuesta.json()["detalles"])
 
 
+def test_ejemplo_de_retiro_con_otra_prestacion_es_coherente():
+    """Concurrencia (T-44): el bono suma la otra prestación y queda en cero."""
+    solicitud = ejemplo("retiro-invalidez-bono.solicitud.json")
+    resultado = ejemplo("retiro-invalidez-bono.resultado.json")
+
+    assert errores_contra("RetiroInvalidezSolicitud", solicitud) == []
+    assert errores_contra("RetiroInvalidezResultado", resultado) == []
+    bono, suplemento = resultado["bono_previsional"], resultado["suplemento_smvm"]
+    h = (
+        Decimal(resultado["haber_inicial"])
+        + Decimal(suplemento["monto"])
+        + Decimal(solicitud["otras_prestaciones"])
+    )
+    assert bono["haber_considerado"] == str(h) == "761414.50"
+    minimo, maximo = Decimal(resultado["haber_minimo"]), Decimal(bono["maximo"])
+    assert bono["monto"] == str(
+        max(Decimal(0), min(maximo, minimo + maximo - h)).quantize(Decimal("0.01"))
+    )
+    assert resultado["total_mensual"] == resultado["haber_inicial"]
+
+
+def test_retiro_con_otra_prestacion_reproduce_el_ejemplo(cliente):
+    respuesta = cliente.post(
+        "/v1/retiro-invalidez", json=ejemplo("retiro-invalidez-bono.solicitud.json")
+    )
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == ejemplo("retiro-invalidez-bono.resultado.json")
+
+
+def test_haber_inicial_con_otra_prestacion_reproduce_el_ejemplo(cliente):
+    respuesta = cliente.post(
+        "/v1/haber-inicial", json=ejemplo("haber-inicial-otra-prestacion.solicitud.json")
+    )
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == ejemplo("haber-inicial-otra-prestacion.resultado.json")
+
+
+@pytest.mark.parametrize(
+    ("ruta", "nombre"),
+    [
+        ("/v1/haber-inicial", "haber-inicial-otra-prestacion.solicitud.json"),
+        ("/v1/retiro-invalidez", "retiro-invalidez-bono.solicitud.json"),
+    ],
+)
+def test_otras_prestaciones_negativas_son_422(cliente, ruta, nombre):
+    solicitud = ejemplo(nombre) | {"otras_prestaciones": "-1.00"}
+
+    respuesta = cliente.post(ruta, json=solicitud)
+
+    assert respuesta.status_code == 422
+    cuerpo = respuesta.json()
+    assert cuerpo["codigo"] == "SOLICITUD_INVALIDA"
+    assert any(d["campo"] == "otras_prestaciones" for d in cuerpo["detalles"])
+
+
+def test_ejemplo_de_haber_inicial_con_otra_prestacion_es_coherente():
+    """Concurrencia (T-44): el haber al mínimo más la pensión reducen el bono a $ 40.000."""
+    solicitud = ejemplo("haber-inicial-otra-prestacion.solicitud.json")
+    resultado = ejemplo("haber-inicial-otra-prestacion.resultado.json")
+
+    assert errores_contra("HaberInicialSolicitud", solicitud) == []
+    assert errores_contra("HaberInicialResultado", resultado) == []
+    bono, suplemento = resultado["bono_previsional"], resultado["suplemento_smvm"]
+    h = (
+        Decimal(resultado["haber_inicial"])
+        + Decimal(suplemento["monto"])
+        + Decimal(solicitud["otras_prestaciones"])
+    )
+    minimo, maximo = Decimal(resultado["haber_minimo"]), Decimal(bono["maximo"])
+    monto = max(Decimal(0), min(maximo, minimo + maximo - h)).quantize(Decimal("0.01"))
+    assert resultado["haber_inicial"] == resultado["haber_minimo"]
+    assert bono["haber_considerado"] == str(h) == "474158.46"
+    assert bono["monto"] == str(monto) == "40000.00"
+    total = Decimal(resultado["haber_inicial"]) + Decimal(suplemento["monto"]) + monto
+    assert resultado["total_mensual"] == str(total)
+
+
+def test_otras_prestaciones_va_en_la_solicitud_y_no_en_el_regimen_especial():
+    solicitud = ejemplo(SOLICITUD_DOCENTE)
+    con_otras = solicitud | {"otras_prestaciones": "250000.00"}
+    anidada = solicitud | {
+        "regimen_especial": solicitud["regimen_especial"] | {"otras_prestaciones": "250000.00"}
+    }
+
+    assert errores_contra("HaberInicialSolicitud", con_otras) == []
+    assert errores_contra("HaberInicialSolicitud", anidada) != []
+
+
+@pytest.mark.parametrize(
+    ("esquema", "nombre"),
+    [
+        ("HaberInicialSolicitud", "haber-inicial-otra-prestacion.solicitud.json"),
+        ("RetiroInvalidezSolicitud", "retiro-invalidez-bono.solicitud.json"),
+    ],
+)
+def test_otras_prestaciones_no_admite_importes_negativos(esquema, nombre):
+    solicitud = ejemplo(nombre)
+
+    assert errores_contra(esquema, solicitud | {"otras_prestaciones": "0.00"}) == []
+    assert errores_contra(esquema, solicitud | {"otras_prestaciones": "-1.00"}) != []
+
+
 # --- Pensión por fallecimiento ----------------------------------------------------------------
 
 
-@pytest.mark.parametrize("nombre", ["pension", "pension-en-actividad"])
+@pytest.mark.parametrize("nombre", ["pension", "pension-en-actividad", "pension-bono"])
 def test_ejemplos_de_pension_cumplen_el_contrato(nombre):
     solicitud = ejemplo(f"{nombre}.solicitud.json")
     resultado = ejemplo(f"{nombre}.resultado.json")
@@ -722,7 +1345,11 @@ def test_ejemplos_de_pension_cumplen_el_contrato(nombre):
 
 
 def test_ejemplo_de_pension_con_prorrata_es_coherente():
-    """Cada parte es su porcentaje legal × 100 / 110 × haber base, redondeada al centavo."""
+    """Cada parte es su porcentaje legal × 100 / 110 × haber base, a menos de un centavo.
+
+    Las partes suman exactamente el haber base (el 100 %): el centavo que deja el redondeo va a la
+    parte con mayor resto (#162).
+    """
     resultado = ejemplo("pension.resultado.json")
     base = Decimal(resultado["haber_base"])
     total = Decimal(resultado["porcentaje_legal_total"])
@@ -730,18 +1357,119 @@ def test_ejemplo_de_pension_con_prorrata_es_coherente():
     assert resultado["prorrata_aplicada"] is True
     for beneficiario in resultado["beneficiarios"]:
         parte = base * Decimal(beneficiario["porcentaje_legal"]) / total
-        assert beneficiario["haber"] == str(parte.quantize(Decimal("0.01")))
+        assert abs(Decimal(beneficiario["haber"]) - parte) < Decimal("0.01")
+    suma = sum(Decimal(b["haber"]) for b in resultado["beneficiarios"])
+    assert suma == base == Decimal(resultado["total_pensiones"])
 
 
-def test_ejemplo_de_pension_en_actividad_usa_el_retiro_que_le_habria_correspondido():
+def test_ejemplo_de_pension_con_bono_es_coherente():
+    """El grupo es un único titular para el bono (T-44); cada parte lleva su proporción."""
+    resultado = ejemplo("pension-bono.resultado.json")
+    total, bono = Decimal(resultado["total_pensiones"]), resultado["bono_previsional"]
+
+    assert bono["haber_considerado"] == str(total)
+    assert bono["monto"] == str(
+        Decimal(resultado["haber_minimo"]) + Decimal(bono["maximo"]) - total
+    )
+    partes = [Decimal(b["bono_previsional"]) for b in resultado["beneficiarios"]]
+    assert sum(partes) == Decimal(bono["monto"])  # el reparto no pierde centavos
+    for beneficiario, parte in zip(resultado["beneficiarios"], partes, strict=True):
+        proporcion = Decimal(bono["monto"]) * Decimal(beneficiario["haber"]) / total
+        assert abs(parte - proporcion) < Decimal("0.01")
+    assert resultado["total_mensual"] == str(total + Decimal(bono["monto"]))
+
+
+@pytest.mark.parametrize("nombre", ["pension", "pension-bono"])
+def test_pension_con_varios_beneficiarios_advierte_la_concurrencia(nombre):
+    """El bono va sobre la pensión del grupo: no suma otras prestaciones de cada uno (#110)."""
+    resultado = ejemplo(f"{nombre}.resultado.json")
+
+    assert sum(b["tiene_derecho"] for b in resultado["beneficiarios"]) >= 2
+    assert resultado["advertencias"][-1] == AVISO_CONCURRENCIA
+
+
+def test_pension_admite_otras_prestaciones_no_negativas():
+    """Concurrencia del único beneficiario con derecho, por ejemplo su jubilación propia."""
+    solicitud = ejemplo("pension-en-actividad.solicitud.json")
+
+    assert errores_contra("PensionSolicitud", solicitud | {"otras_prestaciones": "250000.00"}) == []
+    assert errores_contra("PensionSolicitud", solicitud | {"otras_prestaciones": "-1.00"}) != []
+
+
+def test_pension_con_otras_prestaciones_y_varios_beneficiarios_responde_422(cliente):
+    solicitud = ejemplo("pension-bono.solicitud.json") | {"otras_prestaciones": "30000.00"}
+
+    respuesta = cliente.post("/v1/pension", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert respuesta.json()["codigo"] == "SOLICITUD_INVALIDA"
+
+
+def test_pension_con_otras_prestaciones_de_un_solo_beneficiario(cliente):
+    solicitud = ejemplo("pension-bono.solicitud.json")
+    solicitud = solicitud | {
+        "beneficiarios": solicitud["beneficiarios"][:1],
+        "otras_prestaciones": "30000.00",
+    }
+
+    respuesta = cliente.post("/v1/pension", json=solicitud)
+
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    bono = cuerpo["bono_previsional"]
+    assert Decimal(bono["haber_considerado"]) == Decimal(cuerpo["total_pensiones"]) + 30000
+    assert AVISO_CONCURRENCIA not in cuerpo["advertencias"]
+    assert errores_contra("PensionResultado", cuerpo) == []
+
+
+@pytest.mark.parametrize(
+    ("nacimiento", "via"), [("1966-05-20", "computo_por_hijos"), ("1964-05-20", "aportes")]
+)
+def test_haber_inicial_informa_la_via_por_hijos(cliente, nacimiento, via):
+    """29 años con aportes más uno por hijos; con 62 años, el exceso de edad los compensa."""
+    solicitud = ejemplo("haber-inicial.solicitud.json")
+    solicitud["afiliado"] = {
+        "sexo": "mujer",
+        "fecha_nacimiento": nacimiento,
+        "hijos": {"nacidos": 1},
+    }
+    solicitud["servicios"] = [{"desde": "1997-11-01", "hasta": "2026-10-31", "tipo": "dependencia"}]
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert respuesta.status_code == 200
+    assert respuesta.json()["suplemento_smvm"]["via_acceso"] == via
+
+
+def test_via_de_acceso_distingue_el_computo_por_hijos():
+    """29 años con aportes más uno por hijos no son 30 años efectivos (#110)."""
+    ejemplo_haber = ejemplo("haber-inicial.resultado.json")["suplemento_smvm"]
+
+    for via in ("aportes", "computo_por_hijos", "moratoria", "sin_requisitos"):
+        suplemento = ejemplo_haber | {"via_acceso": via}
+        assert errores_contra("SuplementoSmvm", suplemento) == []
+    assert errores_contra("SuplementoSmvm", ejemplo_haber | {"via_acceso": "hijos"}) != []
+
+
+def test_pension_rechaza_accedio_sin_moratoria_en_actividad(cliente):
+    solicitud = ejemplo("pension-en-actividad.solicitud.json")
+    solicitud["causante"]["accedio_sin_moratoria"] = True
+
+    respuesta = cliente.post("/v1/pension", json=solicitud)
+
+    assert respuesta.status_code == 422
+
+
+def test_ejemplo_de_pension_en_actividad_usa_la_prestacion_de_referencia():
+    """Art. 98 ap. 2: el 70 % del mismo IB del retiro, sin topes."""
     resultado = ejemplo("pension-en-actividad.resultado.json")
     retiro = ejemplo("retiro-invalidez.resultado.json")
 
     assert resultado["ingreso_base"] == retiro["ingreso_base"]
-    assert resultado["haber_base"] == retiro["haber_inicial"]
+    assert resultado["haber_base"] == retiro["haber_sin_topes"]
 
 
-@pytest.mark.parametrize("nombre", ["pension", "pension-en-actividad"])
+@pytest.mark.parametrize("nombre", ["pension", "pension-en-actividad", "pension-bono"])
 def test_pension_de_los_ejemplos_dorados(cliente, nombre):
     respuesta = cliente.post("/v1/pension", json=ejemplo(f"{nombre}.solicitud.json"))
 
@@ -971,7 +1699,8 @@ def test_montos_de_noviembre_2026_traen_bono_y_smvm():
     [
         ("haber-inicial", 420, True),
         ("haber-inicial-docente", 368, True),
-        ("haber-inicial-rural", 324, False),
+        # 27 años en régimen diferencial: la Res. SSS 25-E/2017 art. 2 inc. c) lo cubre.
+        ("haber-inicial-rural", 324, True),
     ],
 )
 def test_bono_y_suplemento_de_los_haberes_iniciales_son_coherentes(nombre, meses, aplica):
@@ -981,9 +1710,11 @@ def test_bono_y_suplemento_de_los_haberes_iniciales_son_coherentes(nombre, meses
     piso = (SMVM * Decimal("0.82")).quantize(Decimal("0.01"))
 
     assert (suplemento["meses_aportes_efectivos"], suplemento["aplica"]) == (meses, aplica)
+    assert suplemento["via_acceso"] == "aportes"
     assert suplemento["piso"] == f"{piso}" == "327016.00"
     assert Decimal(suplemento["monto"]) == (max(Decimal(0), piso - haber) if aplica else 0)
     con_suplemento = haber + Decimal(suplemento["monto"])
+    assert bono["haber_considerado"] == f"{con_suplemento}"
     assert Decimal(bono["monto"]) == max(Decimal(0), min(BONO, MINIMO + BONO - con_suplemento))
     total = con_suplemento + Decimal(bono["monto"])
     assert resultado["total_mensual"] == f"{total}"
@@ -1012,13 +1743,57 @@ def test_el_backend_acepta_servicios_por_moratoria(cliente):
 
     assert respuesta.status_code == 200
     cuerpo, dorado = respuesta.json(), ejemplo("haber-inicial.resultado.json")
-    # Los 10 años por moratoria cuentan para el haber, pero no como aportes efectivos.
+    # Los 10 años por moratoria cuentan para el haber y el requisito, pero sin ellos quedan 25
+    # años: accede por moratoria y no tiene el suplemento (Res. SSS 25-E/2017).
     assert cuerpo["haber_inicial"] == dorado["haber_inicial"]
-    assert cuerpo["suplemento_smvm"]["meses_aportes_efectivos"] == 300
-    assert cuerpo["suplemento_smvm"]["aplica"] is False
-    assert cuerpo["suplemento_smvm"]["formula"] == (
-        "300 meses con aportes efectivos; el art. 125 bis exige 360"
-    )
+    suplemento = cuerpo["suplemento_smvm"]
+    assert suplemento["meses_aportes_efectivos"] == 300
+    assert (suplemento["aplica"], suplemento["via_acceso"]) == (False, "moratoria")
+    assert suplemento["formula"].startswith("Cumple los requisitos solo con los meses de moratoria")
+
+
+ALTA_2018 = {
+    "prestacion": "jubilacion_ordinaria",
+    "afiliado": {"sexo": "varon", "fecha_nacimiento": "1952-05-20"},
+    "promedio_actualizado": "5000.00",
+}
+
+
+def servicios_hasta(cese: str) -> list[dict]:
+    return [
+        {"desde": "1982-07-15", "hasta": "1994-07-14", "tipo": "dependencia"},
+        {"desde": "1994-07-15", "hasta": cese, "tipo": "dependencia"},
+    ]
+
+
+def test_un_alta_de_enero_2018_con_el_minimo_cobra_el_suplemento(cliente):
+    """82 % de $ 9.500 (Res. CNEPYSMVM 3-E/2017) − el mínimo de $ 7.246,64 = $ 543,36."""
+    solicitud = ALTA_2018 | {
+        "periodo_alta": "2018-01",
+        "fecha_cese": "2017-12-31",
+        "servicios": servicios_hasta("2017-12-31"),
+    }
+
+    cuerpo = cliente.post("/v1/haber-inicial", json=solicitud).json()
+
+    assert cuerpo["haber_inicial"] == "7246.64"
+    assert cuerpo["suplemento_smvm"]["monto"] == "543.36"
+    assert cuerpo["total_mensual"] == "7790.00"
+    assert errores_contra("HaberInicialResultado", cuerpo) == []
+
+
+def test_un_alta_anterior_a_enero_2018_no_tiene_suplemento(cliente):
+    """Res. SSS 25-E/2017 art. 1: rige desde el 01/01/2018, aunque el SMVM esté cargado."""
+    solicitud = ALTA_2018 | {
+        "periodo_alta": "2017-12",
+        "fecha_cese": "2017-11-30",
+        "servicios": servicios_hasta("2017-11-30"),
+    }
+
+    cuerpo = cliente.post("/v1/haber-inicial", json=solicitud).json()
+
+    assert "suplemento_smvm" not in cuerpo
+    assert cuerpo["total_mensual"] == cuerpo["haber_inicial"]
 
 
 # --- Liquidación ------------------------------------------------------------------------------
@@ -1075,6 +1850,282 @@ def test_liquidacion_invalida(cliente):
     respuesta = cliente.post("/v1/liquidacion", json={"periodo_alta": "2026-09"})
 
     assert respuesta.status_code == 422
+
+
+# --- Movilidad y liquidación judicial (#105, T-46) ----------------------------------------------
+
+EJEMPLOS_LIQUIDACION_JUDICIAL = [
+    ("liquidacion-badaro.solicitud.json", "LiquidacionSolicitud"),
+    ("liquidacion-badaro.resultado.json", "LiquidacionResultado"),
+    ("liquidacion-galleta.solicitud.json", "LiquidacionSolicitud"),
+    ("liquidacion-galleta.resultado.json", "LiquidacionResultado"),
+    ("liquidacion-ley-27426.solicitud.json", "LiquidacionSolicitud"),
+    ("liquidacion-ley-27426.resultado.json", "LiquidacionResultado"),
+    ("movilidad-titulo.solicitud.json", "MovilidadSolicitud"),
+    ("movilidad-titulo.resultado.json", "MovilidadResultado"),
+]
+
+
+@pytest.mark.parametrize(("nombre", "esquema"), EJEMPLOS_LIQUIDACION_JUDICIAL)
+def test_ejemplos_de_la_liquidacion_judicial_cumplen_el_contrato(nombre, esquema):
+    assert errores_contra(esquema, ejemplo(nombre)) == []
+
+
+@pytest.mark.parametrize(("subsidios", "valido"), [("0.00", True), ("-1.00", False)])
+def test_los_subsidios_cobrados_no_admiten_importes_negativos(subsidios, valido):
+    solicitud = ejemplo("liquidacion-galleta.solicitud.json")
+    solicitud["cobrado"][0] = solicitud["cobrado"][0] | {"subsidios": subsidios}
+
+    assert (errores_contra("LiquidacionSolicitud", solicitud) == []) is valido
+
+
+def _centavos(monto: Decimal) -> Decimal:
+    return monto.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def _pasos(resultado: dict) -> dict:
+    return {p["paso"]: p for p in resultado["trazabilidad"]}
+
+
+def test_ejemplo_de_badaro_con_el_indice_del_indec_es_coherente():
+    """88,57 %: índice exacto del INDEC de diciembre 2001 (99,87) a diciembre 2006 (188,32)."""
+    solicitud = ejemplo("liquidacion-badaro.solicitud.json")
+    resultado = ejemplo("liquidacion-badaro.resultado.json")
+    meses = {m["periodo"]: m for m in resultado["meses"]}
+    indec = [Decimal(v) for v in ("99.87", "107.45", "120.42", "131.65", "158.39", "188.32")]
+
+    haber = Decimal(solicitud["haber_inicial_judicial"])
+    for inicial, final in zip(indec[:4], indec[1:5], strict=True):  # eneros 2003 a 2006
+        haber = _centavos(haber * final / inicial)
+    assert meses["2006-01"]["haber_judicial"] == f"{haber}" == "1268.78"
+    enero_2007 = _centavos(_centavos(haber * indec[5] / indec[4]) * Decimal("1.13"))  # Ley 26.198
+    assert meses["2007-01"]["haber_judicial"] == f"{enero_2007}" == "1704.64"
+
+    # Lo cobrado lleva los aumentos generales; la curva de la sentencia no los suma.
+    cobrado = {c["periodo"]: Decimal(c["monto"]) for c in solicitud["cobrado"]}
+    assert cobrado["2006-01"] == Decimal("880.00")  # $ 800 + 10 % del Decreto 1199/2004
+    assert cobrado["2006-06"] == _centavos(Decimal("880.00") * Decimal("1.11"))  # Decreto 764/2006
+    aumentos = _pasos(resultado)["Aumentos generales que reemplaza la sentencia"]
+    assert "Decreto 1199/2004" in aumentos["formula"]
+    assert "Decreto 764/2006" in aumentos["formula"]
+
+    # Junio y diciembre: diferencia del mes + 50 % de aguinaldo; en diciembre, menos el pago.
+    mensual = Decimal("1268.78") - Decimal("976.80")
+    con_aguinaldo = mensual + _centavos(mensual / 2)
+    pago = solicitud["pagos_reconocidos"][0]
+    assert meses["2006-06"]["diferencia"] == f"{con_aguinaldo}"
+    assert "pago_reconocido" not in meses["2006-06"]
+    assert meses["2006-12"]["pago_reconocido"] == pago["monto"] == "150.00"
+    assert meses["2006-12"]["diferencia"] == f"{con_aguinaldo - Decimal(pago['monto'])}" == "287.97"
+    assert _pasos(resultado)["Pagos ya reconocidos"]["valor"] == "150.00"
+
+    assert _pasos(resultado)["Variación de Badaro"]["valor"] == "88.57"
+    assert f"{(indec[5] / indec[0] - 1) * 100:.2f}" == "88.57"
+    capital = sum(Decimal(m["diferencia"]) for m in resultado["meses"])
+    assert resultado["totales"]["capital"] == f"{capital}"
+
+
+def _diferencia_esperada(mes: dict, cobrado: dict, periodo: str, abarcado: bool) -> Decimal:
+    """Rehace la diferencia del mes: ordinaria − suplemento + aguinaldo − subsidios (#105, #110)."""
+    ordinaria = max(Decimal(0), Decimal(mes["haber_reajustado"]) - Decimal(cobrado["monto"]))
+    aguinaldo = _centavos(ordinaria / 2) if periodo[5:] in ("06", "12") else Decimal(0)
+    diferencia = ordinaria - min(Decimal(cobrado.get("suplemento", "0")), ordinaria) + aguinaldo
+    if abarcado:
+        diferencia -= min(Decimal(cobrado.get("subsidios", "0")), diferencia)
+    return diferencia
+
+
+def test_ejemplo_galleta_con_el_alcance_del_titulo_es_coherente():
+    """Ley 27.426 de enero 2021 a junio 2024: la curva queda debajo del piso legal en cada mes."""
+    solicitud = ejemplo("liquidacion-galleta.solicitud.json")
+    resultado = ejemplo("liquidacion-galleta.resultado.json")
+    meses = {m["periodo"]: m for m in resultado["meses"]}
+    cobrado = {c["periodo"]: c for c in solicitud["cobrado"]}
+
+    assert solicitud["tramos_sentencia"] == [
+        {"desde": "2021-01", "hasta": "2024-06", "formula": "ley_27426"}
+    ]
+    # Marzo 2024 con el inicio del título: $ 216.787,81 contra un piso de $ 220.405,22.
+    assert (meses["2024-03"]["haber_judicial"], meses["2024-03"]["piso_legal"]) == (
+        "216787.81",
+        "220405.22",
+    )
+    for periodo, mes in meses.items():
+        assert Decimal(mes["haber_judicial"]) < Decimal(mes["piso_legal"]), periodo
+        assert mes["haber_reajustado"] == mes["piso_legal"], periodo
+        en_tramo = periodo <= "2024-06"
+        assert (
+            mes["diferencia"] == f"{_diferencia_esperada(mes, cobrado[periodo], periodo, en_tramo)}"
+        )
+
+    # Febrero: el suplemento cobrado (82 % del SMVM de $ 180.000 − el haber) se descuenta del mes.
+    assert cobrado["2024-02"]["suplemento"] == f"{Decimal('147600.00') - Decimal('132470.97')}"
+    assert meses["2024-02"]["descuento_suplemento"] == "15129.03"
+    # Julio está fuera del tramo: el subsidio se informa y no se descuenta.
+    assert meses["2024-07"]["subsidios"] == "15431.40"
+    assert meses["2024-07"]["descuento_subsidios"] == "0.00"
+    assert any("fuera de los tramos de la sentencia" in a for a in resultado["advertencias"])
+    assert _pasos(resultado)["Meses en que rige el piso legal"]["valor"] == (
+        "2024-02, 2024-03, 2024-04, 2024-05, 2024-06, 2024-07"
+    )
+    capital = sum(Decimal(m["diferencia"]) for m in resultado["meses"] if not m["prescripto"])
+    assert resultado["totales"]["capital"] == f"{capital}"
+
+
+def test_ejemplo_sintetico_con_la_curva_judicial_es_coherente():
+    """Tramo desde 2020-01 (no es Galleta): la curva gobierna salvo en abril y mayo 2024."""
+    solicitud = ejemplo("liquidacion-ley-27426.solicitud.json")
+    resultado = ejemplo("liquidacion-ley-27426.resultado.json")
+    meses = {m["periodo"]: m for m in resultado["meses"]}
+    cobrado = {c["periodo"]: c for c in solicitud["cobrado"]}
+
+    debajo = [
+        p for p, m in meses.items() if Decimal(m["haber_judicial"]) < Decimal(m["piso_legal"])
+    ]
+    assert debajo == ["2024-04", "2024-05"]
+    assert _pasos(resultado)["Meses en que rige el piso legal"]["valor"] == "2024-04, 2024-05"
+    # Abril 2024: la Ley 27.426 no ajusta; la legal suma el 27,40 % del DNU 274/2024 (art. 4).
+    assert meses["2024-04"]["haber_judicial"] == meses["2024-03"]["haber_judicial"]
+    piso_abril = _centavos(Decimal(meses["2024-03"]["piso_legal"]) * Decimal("1.2740"))
+    assert meses["2024-04"]["piso_legal"] == f"{piso_abril}"
+
+    for periodo, mes in meses.items():
+        a_pagar = max(Decimal(mes["haber_judicial"]), Decimal(mes["piso_legal"]))
+        assert mes["haber_reajustado"] == f"{a_pagar}", periodo
+        en_tramo = periodo <= solicitud["tramos_sentencia"][0]["hasta"]
+        assert mes["descuento_subsidios"] == (cobrado[periodo]["subsidios"] if en_tramo else "0.00")
+        assert (
+            mes["diferencia"] == f"{_diferencia_esperada(mes, cobrado[periodo], periodo, en_tramo)}"
+        )
+
+    # Sin el piso, abril 2024 habría pagado la curva judicial menos lo cobrado.
+    sin_piso = Decimal(meses["2024-04"]["haber_judicial"]) - Decimal(cobrado["2024-04"]["monto"])
+    con_piso = Decimal(meses["2024-04"]["haber_reajustado"]) - Decimal(cobrado["2024-04"]["monto"])
+    assert con_piso > sin_piso
+
+
+@pytest.mark.parametrize(("suplemento", "valido"), [("0.00", True), ("-1.00", False)])
+def test_el_suplemento_cobrado_va_aparte_y_sin_negativos(suplemento, valido):
+    solicitud = ejemplo("liquidacion-galleta.solicitud.json")
+    solicitud["cobrado"][0] = solicitud["cobrado"][0] | {"suplemento": suplemento}
+
+    assert (errores_contra("LiquidacionSolicitud", solicitud) == []) is valido
+
+
+def test_ejemplo_de_la_regla_del_titulo_es_coherente():
+    """Antes de abril 1995, la regla de la sentencia con su norma y su fuente."""
+    solicitud = ejemplo("movilidad-titulo.solicitud.json")
+    resultado = ejemplo("movilidad-titulo.resultado.json")
+    tramo = solicitud["tramos_sentencia"][0]
+    meses = {m["periodo"]: m for m in resultado["meses"]}
+
+    ajuste = 1 + Decimal(tramo["ajustes"][0]["porcentaje"]) / 100
+    abril = _centavos(Decimal(solicitud["haber"]) * ajuste)
+    assert meses["1994-04"]["haber"] == f"{abril}" == resultado["haber_final"] == "464.76"
+    del_titulo = [m for p, m in meses.items() if p < "1995-04"]
+    assert {m["formula"] for m in del_titulo} == {"titulo"}
+    assert all(tramo["norma"] in m["norma"] and m["fuente"] == tramo["fuente"] for m in del_titulo)
+    assert {m["formula"] for p, m in meses.items() if p >= "1995-04"} == {"ley_24463"}
+    assert len(resultado["meses"]) == 18
+
+
+@pytest.mark.parametrize(
+    ("ruta", "nombre", "esquema"),
+    [
+        ("/v1/liquidacion", "liquidacion-badaro", "LiquidacionResultado"),
+        ("/v1/liquidacion", "liquidacion-galleta", "LiquidacionResultado"),
+        ("/v1/liquidacion", "liquidacion-ley-27426", "LiquidacionResultado"),
+        ("/v1/movilidad", "movilidad-titulo", "MovilidadResultado"),
+    ],
+)
+def test_la_liquidacion_judicial_reproduce_el_ejemplo_dorado(cliente, ruta, nombre, esquema):
+    respuesta = cliente.post(ruta, json=ejemplo(f"{nombre}.solicitud.json"))
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == ejemplo(f"{nombre}.resultado.json")
+    assert errores_contra(esquema, respuesta.json()) == []
+
+
+def test_liquidacion_con_suplemento_negativo_responde_422(cliente):
+    solicitud = ejemplo("liquidacion-galleta.solicitud.json")
+    solicitud["cobrado"][0]["suplemento"] = "-1.00"
+
+    respuesta = cliente.post("/v1/liquidacion", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert any(d["campo"].endswith("suplemento") for d in respuesta.json()["detalles"])
+
+
+def test_movilidad_antes_de_abril_1995_sin_tramo_titulo(cliente):
+    solicitud = ejemplo("movilidad-titulo.solicitud.json") | {"tramos_sentencia": []}
+
+    respuesta = cliente.post("/v1/movilidad", json=solicitud)
+
+    assert respuesta.status_code == 404
+    assert "tramo titulo" in respuesta.json()["mensaje"]
+    assert errores_contra("Error", respuesta.json()) == []
+
+
+def _tramo_titulo(**cambios) -> dict:
+    return ejemplo("movilidad-titulo.solicitud.json")["tramos_sentencia"][0] | cambios
+
+
+@pytest.mark.parametrize(
+    "tramo",
+    [
+        _tramo_titulo(fuente=None),
+        _tramo_titulo(ajustes=[{"periodo": "1995-04", "porcentaje": "3.28"}]),
+        _tramo_titulo(ajustes=[{"periodo": "1994-04", "porcentaje": "-1"}]),
+        {"desde": "2021-01", "hasta": "2024-06", "formula": "ley_27426", "indice_badaro": "indec"},
+        {"desde": "2021-01", "hasta": "2024-06", "formula": "ley_27426", "norma": "Regla"},
+        {"desde": "2002-01", "hasta": "2006-12", "formula": "badaro", "indice_badaro": "exacto"},
+    ],
+)
+def test_tramos_de_la_sentencia_invalidos(cliente, tramo):
+    tramo = {k: v for k, v in tramo.items() if v is not None}
+    solicitud = ejemplo("movilidad-titulo.solicitud.json") | {"tramos_sentencia": [tramo]}
+
+    respuesta = cliente.post("/v1/movilidad", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert errores_contra("Error", respuesta.json()) == []
+
+
+@pytest.mark.parametrize(
+    "cambios",
+    [
+        {
+            "pagos_reconocidos": [
+                {"periodo": "2006-12", "monto": "1.00", "concepto": "Uno"},
+                {"periodo": "2006-12", "monto": "2.00", "concepto": "Otro"},
+            ]
+        },
+        {"pagos_reconocidos": [{"periodo": "2008-01", "monto": "1.00", "concepto": "Fuera"}]},
+        {"pagos_reconocidos": [{"periodo": "2006-12", "monto": "1.00", "concepto": ""}]},
+    ],
+)
+def test_pagos_reconocidos_invalidos(cliente, cambios):
+    solicitud = ejemplo("liquidacion-badaro.solicitud.json") | cambios
+
+    respuesta = cliente.post("/v1/liquidacion", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert errores_contra("Error", respuesta.json()) == []
+
+
+def test_liquidacion_con_cobrado_desde_2003_toma_el_maximo_de_la_ley_24463(cliente):
+    solicitud = ejemplo("liquidacion-badaro.solicitud.json")
+    solicitud["fecha_reclamo"] = "2005-01-15"
+    solicitud["cobrado"] = [
+        {"periodo": f"2003-{mes:02d}", "monto": "800.00"} for mes in range(1, 13)
+    ]
+    solicitud["pagos_reconocidos"] = []
+
+    respuesta = cliente.post("/v1/liquidacion", json=solicitud)
+
+    assert respuesta.status_code == 200
+    assert respuesta.json()["tope"]["aplicado"] is False
+    assert errores_contra("LiquidacionResultado", respuesta.json()) == []
 
 
 def test_indice_ipc_con_rango(cliente):

@@ -7,7 +7,7 @@ import { apiEnv } from '../../api/client'
 import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { calculateInitial, type InitialCalculation } from '../haber-inicial/initialCalculation'
 import {
-  benefits, criteria, detailsSchema, payDetailsSchema, prepareCase, serviceTypes,
+  benefits, criteria, detailsSchema, normalizeServiceMoratoria, payDetailsSchema, prepareCase, serviceTypes,
   servicesSchema, type CaseDetails, type CaseRequest, type PayInput, type ServiceInput,
 } from './caseDraft'
 import { CaseInput, CaseSelect, CsvInput, secondaryButton } from './CaseFields'
@@ -200,7 +200,10 @@ export function CaseWizard({
   const [average, setAverage] = useCaseField('carga.promedio', '')
   const [busy, setBusy] = useState(false)
   const [errors, setErrors] = useState<Errors>({})
-  const [request, setRequest] = useCaseField<CaseRequest | undefined>('carga.solicitud', undefined)
+  const [savedRequest, setRequest] = useCaseField<CaseRequest | undefined>('carga.solicitud', undefined)
+  const request = savedRequest?.servicios.some((service) => !service.moratoria && service.regimen_moratoria)
+    ? { ...savedRequest, servicios: savedRequest.servicios.map(normalizeServiceMoratoria) }
+    : savedRequest
   const [compare, setCompare] = useCaseField('carga.comparar', false)
   const calculation = useMutation({
     mutationFn: ({ body, compare }: { body: CaseRequest; compare: boolean }) => calculateInitial(body, compare),
@@ -519,7 +522,10 @@ export function CaseWizard({
                 <label className="flex min-h-12 items-center gap-2 self-end">
                   <input name={'moratoria-' + service.id} type="checkbox" checked={service.moratoria ?? false}
                     className="size-5 accent-teal-900"
-                    onChange={(event) => changeService(index, { moratoria: event.target.checked || undefined })} />
+                    onChange={(event) => changeService(index, {
+                      moratoria: event.target.checked || undefined,
+                      regimen_moratoria: undefined,
+                    })} />
                   Por moratoria
                 </label>
               </div>

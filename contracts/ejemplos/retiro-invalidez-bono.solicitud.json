@@ -1,0 +1,15 @@
+{
+  "summary": "Ficticio: aportante regular en modo simulación (IB $ 500.000,00) que además cobra $ 317.256,04 como cónyuge en una pensión: el retiro sube al haber mínimo y, con las dos prestaciones, no le corresponde el bono",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_invalidez": "2026-09-30",
+    "condicion_aportante": "regular",
+    "porcentaje_incapacidad": "70",
+    "afiliado": {
+      "sexo": "mujer",
+      "fecha_nacimiento": "1978-04-12"
+    },
+    "ingreso_base": "500000.00",
+    "otras_prestaciones": "317256.04"
+  }
+}

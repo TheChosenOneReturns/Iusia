@@ -1,5 +1,5 @@
 {
-  "summary": "Dorado: régimen docente, haber general de $807.682,22 más suplemento de $504.317,78 hasta el 82 % del cargo ($1.312.000,00)",
+  "summary": "Dorado: régimen docente, haber general de $807.682,22 más suplemento de $504.317,78 hasta el 82 % del cargo ($1.312.000,00); el total no supera el haber máximo, deducción $0,00",
   "value": {
     "periodo_alta": "2026-11",
     "haber_inicial": "1312000.00",
@@ -11,29 +11,37 @@
       "base": "1600000.00",
       "haber_regimen": "1312000.00",
       "haber_general": "807682.22",
-      "suplemento": "504317.78"
+      "suplemento": "504317.78",
+      "deduccion": "0.00",
+      "escala_deduccion": "res_sss_6_2009"
     },
     "componentes": {
       "pbu": "203182.22",
       "pc": "0.00",
       "pap": "604500.00"
     },
-    "anios_computados": { "pc": 0, "pap": 31, "total": 31 },
+    "anios_computados": {
+      "pc": 0,
+      "pap": 31,
+      "total": 31
+    },
     "promedio_actualizado": "1300000.00",
     "haber_minimo": "444158.46",
     "haber_maximo": "2988765.82",
     "suplemento_smvm": {
       "aplica": true,
+      "via_acceso": "aportes",
       "meses_aportes_efectivos": 368,
       "smvm": "398800.00",
       "piso": "327016.00",
       "monto": "0.00",
       "formula": "máx(0; 82 % × $ 398.800,00 − $ 1.312.000,00) = $ 0,00",
-      "norma": "Ley 24.241 art. 125 bis · Res. CNEPYSMVM 4/2026 art. 1 inc. c",
+      "norma": "Ley 24.241 art. 125 bis · Res. SSS 25-E/2017 · Res. CNEPYSMVM 4/2026 art. 1 inc. c",
       "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm"
     },
     "bono_previsional": {
       "monto": "0.00",
+      "haber_considerado": "1312000.00",
       "maximo": "70000.00",
       "formula": "máx(0; mín($ 70.000,00; $ 444.158,46 + $ 70.000,00 − $ 1.312.000,00)) = $ 0,00",
       "norma": "Decreto 1296/2026 arts. 1, 3 y 4",
@@ -41,8 +49,16 @@
     },
     "total_mensual": "1312000.00",
     "requisitos": [
-      { "requisito": "Edad", "cumple": true, "detalle": "58 años al cese; se exigen 57 (mujer), sin compensar con servicios." },
-      { "requisito": "Servicios docentes", "cumple": true, "detalle": "27 años, 18 frente a alumnos; se exigen 30, o 25 con al menos 10 frente a alumnos." }
+      {
+        "requisito": "Edad",
+        "cumple": true,
+        "detalle": "58 años al cese; se exigen 57 (mujer), sin compensar con servicios."
+      },
+      {
+        "requisito": "Servicios docentes",
+        "cumple": true,
+        "detalle": "27 años, 18 frente a alumnos; se exigen 30, o 25 con al menos 10 frente a alumnos."
+      }
     ],
     "trazabilidad": [
       {
@@ -57,8 +73,10 @@
         "paso": "Años computados",
         "valor": "31",
         "unidad": "anios",
-        "formula": "0 años antes del 15/07/1994 (PC) + 31 años desde esa fecha (PAP), tope 35",
-        "norma": "Ley 24.241 arts. 24 y 30"
+        "formula": "0 años antes del 01/07/1994 (PC, hasta 35) + 31 años desde esa fecha (PAP, sin tope)",
+        "norma": "Ley 24.241 arts. 24 y 30 · Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+        "fuente": "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"
       },
       {
         "paso": "Prestación Básica Universal (PBU)",
@@ -95,7 +113,7 @@
         "valor": "1600000.00",
         "unidad": "pesos",
         "formula": "Suma de cargos y horas al cese, informada por el usuario",
-        "norma": "Ley 24.016 · Decreto 137/05",
+        "norma": "Ley 24.016 art. 4 · Res. SSS 33/2005 art. 7",
         "fuente": "Dato de entrada"
       },
       {
@@ -103,36 +121,43 @@
         "valor": "1312000.00",
         "unidad": "pesos",
         "formula": "82 % × $ 1.600.000,00",
-        "norma": "Ley 24.016 · Decreto 137/05"
+        "norma": "Ley 24.016 art. 4 · Res. SSS 33/2005 art. 7",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-415/texto"
       },
       {
         "paso": "Suplemento del régimen especial",
         "valor": "504317.78",
         "unidad": "pesos",
         "formula": "máx(0; $ 1.312.000,00 − $ 807.682,22)",
-        "norma": "Decreto 137/05 · Res. SSS 33/2005"
+        "norma": "Decreto 137/05 art. 2"
       },
       {
-        "paso": "Haber sin topes",
+        "paso": "Haber total",
         "valor": "1312000.00",
         "unidad": "pesos",
         "formula": "Haber del régimen general + suplemento",
-        "norma": "Decreto 137/05 · Res. SSS 33/2005"
+        "norma": "Decreto 137/05 art. 2"
+      },
+      {
+        "paso": "Deducción del art. 9 ap. 2 de la Ley 24.463",
+        "valor": "0.00",
+        "unidad": "pesos",
+        "formula": "15 % × máx(0; $ 1.312.000,00 − $ 2.988.765,82)",
+        "norma": "Ley 24.463 art. 9 ap. 2 · Res. SSS 6/2009 art. 9 · Res. SSS 33/2005 art. 8",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/150000-154999/150950/texact.htm"
       },
       {
         "paso": "Haber inicial",
         "valor": "1312000.00",
         "unidad": "pesos",
-        "formula": "mín($ 2.988.765,82; máx($ 444.158,46; $ 1.312.000,00))",
-        "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 304/2026 arts. 1 y 2",
-        "fuente": "Boletín Oficial",
-        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+        "formula": "$ 1.312.000,00 − $ 0,00",
+        "norma": "Ley 24.463 art. 9 ap. 2 · Res. SSS 33/2005 art. 8"
       }
     ],
     "advertencias": [
       "Modo simulación: el promedio de remuneraciones fue informado por el usuario y no se recalculó desde la historia laboral.",
-      "Régimen especial: la remuneración del cargo fue informada por el usuario.",
-      "No se aplicó la escala de deducción del art. 9, ap. 2, de la Ley 24.463 sobre el haber total (Res. SSS 33/2005 art. 8): el criterio está pendiente de revisión (issue #88)."
+      "Régimen especial: la remuneración del cargo fue informada por el usuario."
     ],
     "version_datos": "2026-12"
   }

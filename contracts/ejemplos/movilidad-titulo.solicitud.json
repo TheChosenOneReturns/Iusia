@@ -1,0 +1,23 @@
+{
+  "summary": "Alta anterior a abril 1995: haber de $ 450,00 en diciembre 1993 con la regla del título (3,28 % en abril 1994) hasta marzo 1995 y la Ley 24.463 desde abril 1995 (datos ficticios)",
+  "value": {
+    "haber": "450.00",
+    "periodo_base": "1993-12",
+    "periodo_hasta": "1995-06",
+    "tramos_sentencia": [
+      {
+        "desde": "1994-01",
+        "hasta": "1995-03",
+        "formula": "titulo",
+        "ajustes": [
+          {
+            "periodo": "1994-04",
+            "porcentaje": "3.28"
+          }
+        ],
+        "norma": "3,28 % en abril de cada año (criterio Chocobar)",
+        "fuente": "Sentencia ficticia del ejemplo, considerando 6"
+      }
+    ]
+  }
+}

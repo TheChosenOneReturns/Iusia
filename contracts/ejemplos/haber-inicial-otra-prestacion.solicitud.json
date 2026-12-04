@@ -1,0 +1,21 @@
+{
+  "summary": "Ficticio: haber elevado al mínimo que además cobra una pensión de $ 30.000,00. H = $ 474.158,46 y el bono baja de $ 70.000,00 a $ 40.000,00",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "prestacion": "jubilacion_ordinaria",
+    "afiliado": {
+      "sexo": "mujer",
+      "fecha_nacimiento": "1966-06-15"
+    },
+    "servicios": [
+      {
+        "desde": "1996-03-01",
+        "hasta": "2026-10-31",
+        "tipo": "dependencia"
+      }
+    ],
+    "promedio_actualizado": "300000.00",
+    "otras_prestaciones": "30000.00"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "summary": "Ficticio: jubilado sin moratoria con haber de $ 700.000,00, fallecido el 15/10/2026; cónyuge y un hijo menor cobran $ 490.000,00 entre los dos y reciben el bono como un único titular",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_fallecimiento": "2026-10-15",
+    "causante": {
+      "situacion": "jubilado",
+      "haber": "700000.00",
+      "accedio_sin_moratoria": true
+    },
+    "beneficiarios": [
+      {
+        "tipo": "conyuge",
+        "etiqueta": "Cónyuge"
+      },
+      {
+        "tipo": "hijo",
+        "etiqueta": "Hijo",
+        "fecha_nacimiento": "2014-06-01"
+      }
+    ]
+  }
+}
