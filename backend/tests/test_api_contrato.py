@@ -878,6 +878,51 @@ def test_pension_admite_otras_prestaciones_no_negativas():
     assert errores_contra("PensionSolicitud", solicitud | {"otras_prestaciones": "-1.00"}) != []
 
 
+def test_pension_con_otras_prestaciones_y_varios_beneficiarios_responde_422(cliente):
+    solicitud = ejemplo("pension-bono.solicitud.json") | {"otras_prestaciones": "30000.00"}
+
+    respuesta = cliente.post("/v1/pension", json=solicitud)
+
+    assert respuesta.status_code == 422
+    assert respuesta.json()["codigo"] == "SOLICITUD_INVALIDA"
+
+
+def test_pension_con_otras_prestaciones_de_un_solo_beneficiario(cliente):
+    solicitud = ejemplo("pension-bono.solicitud.json")
+    solicitud = solicitud | {
+        "beneficiarios": solicitud["beneficiarios"][:1],
+        "otras_prestaciones": "30000.00",
+    }
+
+    respuesta = cliente.post("/v1/pension", json=solicitud)
+
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    bono = cuerpo["bono_previsional"]
+    assert Decimal(bono["haber_considerado"]) == Decimal(cuerpo["total_pensiones"]) + 30000
+    assert AVISO_CONCURRENCIA not in cuerpo["advertencias"]
+    assert errores_contra("PensionResultado", cuerpo) == []
+
+
+@pytest.mark.parametrize(
+    ("nacimiento", "via"), [("1966-05-20", "computo_por_hijos"), ("1964-05-20", "aportes")]
+)
+def test_haber_inicial_informa_la_via_por_hijos(cliente, nacimiento, via):
+    """29 años con aportes más uno por hijos; con 62 años, el exceso de edad los compensa."""
+    solicitud = ejemplo("haber-inicial.solicitud.json")
+    solicitud["afiliado"] = {
+        "sexo": "mujer",
+        "fecha_nacimiento": nacimiento,
+        "hijos": {"nacidos": 1},
+    }
+    solicitud["servicios"] = [{"desde": "1997-11-01", "hasta": "2026-10-31", "tipo": "dependencia"}]
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert respuesta.status_code == 200
+    assert respuesta.json()["suplemento_smvm"]["via_acceso"] == via
+
+
 def test_via_de_acceso_distingue_el_computo_por_hijos():
     """29 años con aportes más uno por hijos no son 30 años efectivos (#110)."""
     ejemplo_haber = ejemplo("haber-inicial.resultado.json")["suplemento_smvm"]

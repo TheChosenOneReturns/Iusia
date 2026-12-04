@@ -334,6 +334,8 @@ class PensionEntrada(_Estricto):
     fecha_fallecimiento: date
     causante: CausantePensionEntrada
     beneficiarios: list[BeneficiarioPensionEntrada] = Field(min_length=1, max_length=20)
+    otras_prestaciones: MontoNoNegativo | None = None
+    """Concurrencia del único beneficiario con derecho: solo entra en el H del bono."""
 
     def al_motor(self) -> SolicitudPension:
         c = self.causante
@@ -359,6 +361,9 @@ class PensionEntrada(_Estricto):
                     hijos_en_comun=b.hijos_en_comun,
                 )
                 for b in self.beneficiarios
+            ),
+            otras_prestaciones=(
+                Decimal(self.otras_prestaciones) if self.otras_prestaciones is not None else None
             ),
         )
 

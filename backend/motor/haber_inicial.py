@@ -30,6 +30,7 @@ from motor.servicios import (
 )
 from motor.tipos import (
     ErrorDeSolicitud,
+    Hijos,
     Paso,
     Requisito,
     ResultadoHaberInicial,
@@ -256,11 +257,14 @@ def _componente(
 
 
 def _requisitos_sin_moratoria(
-    s: SolicitudHaberInicial, haber_general: Decimal
+    s: SolicitudHaberInicial, haber_general: Decimal, con_hijos: bool = True
 ) -> tuple[Requisito, ...]:
-    """Los requisitos de la prestación sin los meses de moratoria (incluida la Ley 27.705)."""
+    """Los requisitos de la prestación sin los meses de moratoria (incluida la Ley 27.705) y, con
+    `con_hijos` en falso, también sin los años por hijos."""
     servicios = tuple(sv for sv in s.servicios if not sv.moratoria)
     sin_moratoria = replace(s, servicios=servicios)
+    if not con_hijos:
+        sin_moratoria = replace(sin_moratoria, afiliado=replace(s.afiliado, hijos=Hijos()))
     computo = computar(servicios)
     if s.regimen != "general":
         return aplicar_regimen_especial(sin_moratoria, computo, haber_general).requisitos
@@ -276,18 +280,24 @@ def _via_acceso(
     """Vía de acceso al beneficio, que decide el suplemento del art. 125 bis.
 
     Res. SSS 25-E/2017 art. 2: tiene derecho quien cumple los requisitos de edad y servicios de su
-    prestación sin moratoria, aunque exija menos de 30 años; el anexo (punto 1) admite el art. 19.
-    Criterio propio: los años por hijos (Decreto 475/2021) no son moratoria.
+    prestación sin moratoria, aunque exija menos de 30 años; el anexo (punto 1) admite la
+    compensación por exceso de edad del art. 19. Criterio propio: los años por hijos (Decreto
+    475/2021) no son moratoria, pero tampoco aportes efectivos (la Res. SSS 17/2021 los trata como
+    un cómputo ficto). Orden: `aportes` (sin moratoria ni años por hijos), `computo_por_hijos` (sin
+    moratoria, solo con los años por hijos), `moratoria` y `sin_requisitos`.
     """
     if not all(r.cumple for r in requisitos):
         return "sin_requisitos"
-    if not any(sv.moratoria for sv in s.servicios):
+    if not any(sv.moratoria for sv in s.servicios) and s.afiliado.hijos == Hijos():
         return "aportes"
-    try:
-        sin_moratoria = _requisitos_sin_moratoria(s, haber_general)
-    except ErrorDeSolicitud:
-        return "moratoria"
-    return "aportes" if all(r.cumple for r in sin_moratoria) else "moratoria"
+    for con_hijos, via in ((False, "aportes"), (True, "computo_por_hijos")):
+        try:
+            sin_moratoria = _requisitos_sin_moratoria(s, haber_general, con_hijos)
+        except ErrorDeSolicitud:
+            return "moratoria"
+        if all(r.cumple for r in sin_moratoria):
+            return via
+    return "moratoria"
 
 
 def calcular_haber_inicial(

@@ -4,7 +4,9 @@
   Res. SSS 25-E/2017 desde el 01/01/2018 (art. 1). Cubre los beneficios otorgados con los
   requisitos de edad y servicios cumplidos sin moratoria, aunque su norma exija menos de 30 años
   (art. 2): regímenes diferenciales, retiro por invalidez con aportes regulares y las pensiones de
-  esos beneficios. Se paga por beneficio y queda fuera de la movilidad (anexo, puntos 3 y 4).
+  esos beneficios. Se paga por beneficio y queda fuera de la movilidad (anexo, puntos 3 y 4). Los
+  años por hijos (Decreto 475/2021) son un cómputo ficto (Res. SSS 17/2021): no son aportes
+  efectivos (criterio).
 - Bono: cada tramo da máx(0; mín(B; U + B − H)), con H la suma de las prestaciones del titular
   (el haber, el suplemento y las otras prestaciones que cobre), y el bono es el mayor de los tramos
   (casi siempre uno, con U el haber mínimo). No integra el haber ni se computa para ningún otro
@@ -27,8 +29,12 @@ INICIO_SUPLEMENTO = "2018-01"
 NORMA_125_BIS = "Ley 24.241 art. 125 bis · Res. SSS 25-E/2017"
 FUENTE_URL_125_BIS = "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm"
 
-ViaAcceso = Literal["aportes", "moratoria", "sin_requisitos"]
+ViaAcceso = Literal["aportes", "computo_por_hijos", "moratoria", "sin_requisitos"]
 MOTIVO_VIA: dict[str, str] = {
+    "computo_por_hijos": (
+        "Cumple los requisitos sin moratoria solo con los años por hijos: la Res. SSS 17/2021 los "
+        "trata como un cómputo ficto, no como aportes efectivos (criterio)"
+    ),
     "moratoria": (
         "Cumple los requisitos solo con los meses de moratoria: el art. 125 bis excluye a quien "
         "accedió por moratoria"

@@ -32,13 +32,15 @@ Reglas:
   - el suplemento solo desde enero 2018, aunque el SMVM esté cargado desde julio 2017;
   - el bono con H = haber + suplemento + `otras_prestaciones`, y su fórmula muestra la suma cuando H no es el haber.
   - La movilidad deja de informar el suplemento antes de 2018-01.
-- **Vía de acceso:** en el haber inicial, si hay meses de moratoria, se recalculan los requisitos de la prestación sin ellos, sea general, diferencial o especial. `aportes` si igual se cumplen, `moratoria` si no y `sin_requisitos` si no se cumplen ni con ellos. `meses_aportes_efectivos` queda informativo.
+- **Vía de acceso:** en el haber inicial se recalculan los requisitos de la prestación sin los meses de moratoria y sin los años por hijos, sea general, diferencial o especial, con la compensación por exceso de edad del art. 19. `aportes` si igual se cumplen; `computo_por_hijos` si sin moratoria solo se cumplen con los años por hijos; `moratoria` si solo se cumplen con ella, y `sin_requisitos` si no se cumplen ni con todo. Solo `aportes` tiene el suplemento. `meses_aportes_efectivos` queda informativo.
 - **Retiro y pensión:**
   - el retiro tiene el suplemento con aportante regular;
   - la pensión del grupo lo tiene con `accedio_sin_moratoria` (jubilado) o aportante regular (en actividad);
-  - el bono y el suplemento del grupo se reparten con `haber` / `total_pensiones`, redondeado al centavo;
+  - el bono y el suplemento del grupo se reparten en proporción a cada `haber`, al centavo y sin perder centavos (`formato.repartir`, como las partes en T-43);
+  - concurrencia: `otras_prestaciones` del único beneficiario con derecho suma al H del bono; con dos con derecho o más, 422. Si hay bono y dos con derecho o más, la última advertencia es `AVISO_CONCURRENCIA`;
   - sin beneficiarios con derecho no hay garantías y `total_mensual` es $ 0.
-- **Ejemplos:** la norma del suplemento cita la Res. SSS 25-E/2017 en los dorados de haber inicial y en los casos guardados. El rural (27 años, régimen diferencial) pasa a `aplica: true`, con monto $ 0. Se quita `sin_campos_t45`.
+- **Ejemplos:** la norma del suplemento cita la Res. SSS 25-E/2017 en los dorados de haber inicial y en los casos guardados. El rural (27 años, régimen diferencial) pasa a `aplica: true`, con monto $ 0. Se quitan `sin_campos_t45` y `AVISOS_T45`.
+- **Corrección tras la segunda revisión de antigravity (2026-12-04, #110):** una mujer de 60 años con 29 años de aportes y un hijo cumple los requisitos, pero la vía es `computo_por_hijos` y no tiene suplemento. Con 62 años, el exceso de edad cubre ese año y la vía es `aportes`. El mínimo de noviembre entre tres hijos reparte el bono en $ 23.333,34, $ 23.333,33 y $ 23.333,33; antes cada parte se redondeaba sola y sumaban $ 69.999,99.
 - **Verificado:** un alta de enero 2018 con el mínimo ($ 7.246,64) cobra $ 543,36 de suplemento (82 % de $ 9.500); la de diciembre 2017 no lo trae.
 - **Pendiente para la otra parte:** regenerar `schema.d.ts`. El frontend puede mostrar las garantías del retiro y la pensión (antes no venían) y `via_acceso`.
 - **Corrección tras la revisión de antigravity (2026-12-04):** `otras_prestaciones` negativo responde 422 en el haber inicial y el retiro. La API usa `MontoNoNegativo`, como el contrato, y el motor lo rechaza con `ErrorDeSolicitud`. La API reproduce el ejemplo `haber-inicial-otra-prestacion` de T-44.

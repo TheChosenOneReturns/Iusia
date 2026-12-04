@@ -342,6 +342,47 @@ def test_el_exceso_de_edad_da_el_suplemento_con_menos_de_360_meses(noviembre, ga
     assert (r.suplemento_smvm.via_acceso, r.suplemento_smvm.aplica) == ("aportes", True)
 
 
+VEINTINUEVE = (Servicio(date(1997, 11, 1), date(2026, 10, 31), "dependencia"),)  # 29 años
+
+
+def test_los_anios_por_hijos_no_son_aportes_efectivos(noviembre, garantias_noviembre):
+    """29 años con aportes más uno por hijos cumplen el requisito, pero no son 30 efectivos."""
+    afiliada = Afiliado("mujer", date(1966, 5, 20), Hijos(nacidos=1))  # 60 años al cese
+    r = con_garantias(
+        caso(afiliado=afiliada, servicios=VEINTINUEVE), noviembre, garantias_noviembre
+    )
+
+    assert all(req.cumple for req in r.requisitos)
+    assert r.suplemento_smvm.meses_aportes_efectivos == 348
+    assert (r.suplemento_smvm.via_acceso, r.suplemento_smvm.aplica) == ("computo_por_hijos", False)
+    assert r.suplemento_smvm.formula == MOTIVO_VIA["computo_por_hijos"]
+    assert r.suplemento_smvm.monto == 0
+
+
+def test_la_compensacion_por_edad_da_el_suplemento_aunque_haya_hijos(
+    noviembre, garantias_noviembre
+):
+    """Anexo, punto 1: con 62 años, el exceso de edad cubre el año que faltaba sin los hijos."""
+    afiliada = Afiliado("mujer", date(1964, 5, 20), Hijos(nacidos=1))
+    r = con_garantias(
+        caso(afiliado=afiliada, servicios=VEINTINUEVE), noviembre, garantias_noviembre
+    )
+
+    assert (r.suplemento_smvm.via_acceso, r.suplemento_smvm.aplica) == ("aportes", True)
+
+
+def test_con_moratoria_y_sin_hijos_suficientes_accede_por_moratoria(noviembre, garantias_noviembre):
+    """25 años con aportes, 4 de moratoria y uno por hijos: sin moratoria no llega ni con hijos."""
+    afiliada = Afiliado("mujer", date(1966, 5, 20), Hijos(nacidos=1))
+    servicios = (
+        Servicio(date(1997, 11, 1), date(2001, 10, 31), "dependencia", moratoria=True),
+        PAP_25,
+    )
+    r = con_garantias(caso(afiliado=afiliada, servicios=servicios), noviembre, garantias_noviembre)
+
+    assert (r.suplemento_smvm.via_acceso, r.suplemento_smvm.aplica) == ("moratoria", False)
+
+
 def test_sin_requisitos_no_hay_suplemento(noviembre, garantias_noviembre):
     s = caso(afiliado=Afiliado("varon", date(1963, 5, 20)))  # 63 años
     r = con_garantias(s, noviembre, garantias_noviembre)

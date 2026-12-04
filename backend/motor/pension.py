@@ -19,8 +19,11 @@ partes es siempre la pensión del grupo.
 Garantías (T-45, #110): la pensión del grupo es un solo beneficio. Tiene el suplemento del art. 125
 bis si el causante jubilado accedió sin moratoria o, en actividad, era aportante regular (Res. SSS
 25-E/2017 art. 2 inc. g). Para el bono, los copartícipes son un único titular (art. 6 del Decreto
-1432/2026). Los dos se reparten en proporción a cada parte (criterio: el decreto no fija el
-reparto).
+1432/2026). Los dos se reparten en proporción a cada parte, al centavo y sin perder centavos
+(criterio: el decreto no fija el reparto). Concurrencia: con un solo beneficiario con derecho,
+`otras_prestaciones` (por ejemplo, su jubilación propia) suma al H del bono; con varios, la API no
+sabe cómo se imputan al grupo las otras prestaciones de cada copartícipe: el campo es un error de
+la solicitud y la respuesta advierte que el bono se calculó solo con la pensión del grupo.
 
 Ver docs/informe-tecnico-haber-jubilatorio.md, "Pensión (art. 98)". Contrato: POST /v1/pension
 (T-18, #68).
@@ -88,6 +91,10 @@ AVISO_TOPE_GRUPO = {
     ),
 }
 AVISO_SIN_DERECHO = "Ningún beneficiario tiene derecho a pensión."
+AVISO_CONCURRENCIA = (
+    "Con varios beneficiarios con derecho, el bono se calculó solo con la pensión del grupo: "
+    "la API no suma otras prestaciones de los copartícipes."
+)
 SIN_SUPLEMENTO = {
     "jubilado": (
         "La jubilación del causante no daba derecho al suplemento (accedio_sin_moratoria: false)"
@@ -134,6 +141,8 @@ class SolicitudPension:
     fecha_fallecimiento: date
     causante: Causante
     beneficiarios: tuple[Beneficiario, ...]
+    otras_prestaciones: Decimal | None = None
+    """Concurrencia del único beneficiario con derecho: solo entra en el H del bono."""
 
 
 @dataclass(frozen=True)
@@ -269,6 +278,8 @@ def _validar(s: SolicitudPension) -> None:
                 "Con situacion en_actividad, falta ingreso_base o remuneraciones."
             )
 
+    if s.otras_prestaciones is not None and s.otras_prestaciones < 0:
+        raise ErrorDeSolicitud("otras_prestaciones no puede ser negativo.")
     if not s.beneficiarios:
         raise ErrorDeSolicitud("La solicitud no tiene beneficiarios.")
     parejas = [b for b in s.beneficiarios if b.tipo in ("conyuge", "conviviente")]
@@ -390,8 +401,8 @@ def calcular_pension(
 
     `montos` son los valores oficiales del período de alta: su haber mínimo y su máximo acotan la
     pensión del grupo antes del reparto, que conserva el total al centavo. `fuente` provee el índice
-    y las bases imponibles para el IB de un causante en actividad. Con el `smvm` y el `bono` del alta
-    suma las garantías del grupo.
+    y las bases imponibles para el IB de un causante en actividad. Con el `smvm` y el `bono` del
+    alta suma las garantías del grupo.
     """
     if montos.periodo != s.periodo_alta:
         raise ErrorDeSolicitud(
@@ -539,6 +550,11 @@ def calcular_pension(
         )
     if con_derecho == 0:
         advertencias.append(AVISO_SIN_DERECHO)
+    if s.otras_prestaciones is not None and con_derecho > 1:
+        raise ErrorDeSolicitud(
+            f"otras_prestaciones va solo con un beneficiario con derecho y hay {con_derecho}: la "
+            "API no sabe cómo se imputan al grupo las otras prestaciones de cada copartícipe."
+        )
 
     garantias = None
     if con_derecho:
@@ -550,8 +566,11 @@ def calcular_pension(
             bono,
             aplica=s.causante.con_suplemento,
             motivo=SIN_SUPLEMENTO[s.causante.situacion],
+            otras_prestaciones=s.otras_prestaciones or Decimal(0),
         )
-        partes = [_con_garantias(p, total, garantias) for p in partes]
+        partes = _con_garantias(partes, garantias)
+        if garantias.bono is not None and con_derecho > 1:
+            advertencias.append(AVISO_CONCURRENCIA)
 
     return ResultadoPension(
         periodo_alta=s.periodo_alta,
@@ -573,15 +592,18 @@ def calcular_pension(
     )
 
 
-def _proporcion(monto: Decimal, haber: Decimal, total: Decimal) -> Decimal:
-    return formato.redondear(monto * haber / total)
-
-
-def _con_garantias(parte: Parte, total: Decimal, garantias: Garantias) -> Parte:
-    """La parte del suplemento y del bono del grupo, en proporción a su haber (criterio)."""
-    cambios = {}
-    if garantias.suplemento is not None:
-        cambios["suplemento_smvm"] = _proporcion(garantias.suplemento.monto, parte.haber, total)
-    if garantias.bono is not None:
-        cambios["bono_previsional"] = _proporcion(garantias.bono.monto, parte.haber, total)
-    return replace(parte, **cambios)
+def _con_garantias(partes: list[Parte], garantias: Garantias) -> list[Parte]:
+    """La parte del suplemento y del bono del grupo de cada beneficiario, en proporción a su haber
+    (criterio) y al centavo: las partes suman el suplemento y el bono del grupo."""
+    haberes = [p.haber for p in partes]
+    cambios: list[dict] = [{} for _ in partes]
+    for campo, garantia in (
+        ("suplemento_smvm", garantias.suplemento),
+        ("bono_previsional", garantias.bono),
+    ):
+        if garantia is not None:
+            for cambio, monto in zip(
+                cambios, formato.repartir(garantia.monto, haberes), strict=True
+            ):
+                cambio[campo] = monto
+    return [replace(p, **c) for p, c in zip(partes, cambios, strict=True)]
