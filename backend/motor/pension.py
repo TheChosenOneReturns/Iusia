@@ -16,6 +16,12 @@ Ley 24.463 art. 9 inc. 3). La pensión del grupo, con o sin tope, se reparte en 
 porcentajes legales y al centavo, sin perder ni sumar centavos (`formato.repartir`): el total de las
 partes es siempre la pensión del grupo.
 
+Garantías (T-45, #110): la pensión del grupo es un solo beneficio. Tiene el suplemento del art. 125
+bis si el causante jubilado accedió sin moratoria o, en actividad, era aportante regular (Res. SSS
+25-E/2017 art. 2 inc. g). Para el bono, los copartícipes son un único titular (art. 6 del Decreto
+1432/2026). Los dos se reparten en proporción a cada parte (criterio: el decreto no fija el
+reparto).
+
 Ver docs/informe-tecnico-haber-jubilatorio.md, "Pensión (art. 98)". Contrato: POST /v1/pension
 (T-18, #68).
 """
@@ -27,6 +33,7 @@ from typing import Literal
 
 from motor import formato
 from motor.actualizacion import FuenteDeActualizacion, SinCoeficientesCargados
+from motor.garantias import Garantias, garantias_del_alta
 from motor.retiro_invalidez import (
     AVISO_SIMULACION,
     NOMBRE_CONDICION,
@@ -43,6 +50,7 @@ from motor.tipos import (
 )
 from motor.topes import aplicar_topes
 from tablas import MontosMensuales
+from tablas.garantias import BonoMes, SmvmMes
 from tablas.montos_historicos import MontosHistoricos
 
 Situacion = Literal["jubilado", "en_actividad"]
@@ -80,6 +88,15 @@ AVISO_TOPE_GRUPO = {
     ),
 }
 AVISO_SIN_DERECHO = "Ningún beneficiario tiene derecho a pensión."
+SIN_SUPLEMENTO = {
+    "jubilado": (
+        "La jubilación del causante no daba derecho al suplemento (accedio_sin_moratoria: false)"
+    ),
+    "en_actividad": (
+        "Causante aportante irregular con derecho: la Res. SSS 25-E/2017 art. 2 inc. g) cubre la "
+        "pensión de un afiliado con aportes regulares"
+    ),
+}
 
 
 @dataclass(frozen=True)
@@ -90,6 +107,15 @@ class Causante:
     criterio_actualizacion: CriterioActualizacion = "oficial"
     remuneraciones: tuple[Remuneracion, ...] = ()
     ingreso_base: Decimal | None = None
+    accedio_sin_moratoria: bool = False
+    """Jubilado: su beneficio tenía derecho al suplemento del art. 125 bis."""
+
+    @property
+    def con_suplemento(self) -> bool:
+        """Res. SSS 25-E/2017 art. 2 inc. g: la pensión de un beneficio con derecho lo conserva."""
+        if self.situacion == "jubilado":
+            return self.accedio_sin_moratoria
+        return self.condicion_aportante == "regular"
 
 
 @dataclass(frozen=True)
@@ -121,12 +147,14 @@ class Parte:
     porcentaje_aplicado: Decimal
     haber: Decimal
     formula: str
+    suplemento_smvm: Decimal | None = None
+    bono_previsional: Decimal | None = None
 
     def a_contrato(self) -> dict:
         datos: dict = {"indice": self.indice, "tipo": self.tipo}
         if self.etiqueta is not None:
             datos["etiqueta"] = self.etiqueta
-        return datos | {
+        datos |= {
             "tiene_derecho": self.tiene_derecho,
             "detalle": self.detalle,
             "porcentaje_legal": texto_porcentaje(self.porcentaje_legal),
@@ -134,6 +162,11 @@ class Parte:
             "haber": texto_monto(self.haber),
             "formula": self.formula,
         }
+        if self.suplemento_smvm is not None:
+            datos["suplemento_smvm"] = texto_monto(self.suplemento_smvm)
+        if self.bono_previsional is not None:
+            datos["bono_previsional"] = texto_monto(self.bono_previsional)
+        return datos
 
 
 @dataclass(frozen=True)
@@ -153,6 +186,14 @@ class ResultadoPension:
     trazabilidad: tuple[Paso, ...]
     advertencias: tuple[str, ...]
     version_datos: str
+    garantias: Garantias | None = None
+    """Suplemento y bono del grupo; None si ningún beneficiario tiene derecho."""
+
+    @property
+    def total_mensual(self) -> Decimal:
+        if self.garantias is None:
+            return self.total_pensiones
+        return self.garantias.total(self.total_pensiones)
 
     def a_contrato(self) -> dict:
         """Esquema PensionResultado de contracts/openapi.yaml."""
@@ -171,6 +212,11 @@ class ResultadoPension:
             "porcentaje_legal_total": texto_porcentaje(self.porcentaje_legal_total),
             "prorrata_aplicada": self.prorrata_aplicada,
             "total_pensiones": texto_monto(self.total_pensiones),
+            **(
+                self.garantias.a_contrato(self.total_pensiones)
+                if self.garantias is not None
+                else {"total_mensual": texto_monto(self.total_pensiones)}
+            ),
             "haber_minimo": texto_monto(self.haber_minimo),
             "haber_maximo": texto_monto(self.haber_maximo),
             "trazabilidad": [p.a_contrato() for p in self.trazabilidad],
@@ -337,12 +383,15 @@ def calcular_pension(
     montos: MontosMensuales | MontosHistoricos,
     fuente: FuenteDeActualizacion | None = None,
     version_datos: str | None = None,
+    smvm: SmvmMes | None = None,
+    bono: BonoMes | None = None,
 ) -> ResultadoPension:
     """Calcula la pensión por fallecimiento y la parte de cada beneficiario.
 
     `montos` son los valores oficiales del período de alta: su haber mínimo y su máximo acotan la
     pensión del grupo antes del reparto, que conserva el total al centavo. `fuente` provee el índice
-    y las bases imponibles para el IB de un causante en actividad.
+    y las bases imponibles para el IB de un causante en actividad. Con el `smvm` y el `bono` del alta
+    suma las garantías del grupo.
     """
     if montos.periodo != s.periodo_alta:
         raise ErrorDeSolicitud(
@@ -491,6 +540,19 @@ def calcular_pension(
     if con_derecho == 0:
         advertencias.append(AVISO_SIN_DERECHO)
 
+    garantias = None
+    if con_derecho:
+        garantias = garantias_del_alta(
+            total,
+            s.periodo_alta,
+            montos.haber_minimo,
+            smvm,
+            bono,
+            aplica=s.causante.con_suplemento,
+            motivo=SIN_SUPLEMENTO[s.causante.situacion],
+        )
+        partes = [_con_garantias(p, total, garantias) for p in partes]
+
     return ResultadoPension(
         periodo_alta=s.periodo_alta,
         fecha_fallecimiento=s.fecha_fallecimiento,
@@ -507,4 +569,19 @@ def calcular_pension(
         trazabilidad=tuple(pasos),
         advertencias=tuple(advertencias),
         version_datos=version_datos or montos.periodo,
+        garantias=garantias,
     )
+
+
+def _proporcion(monto: Decimal, haber: Decimal, total: Decimal) -> Decimal:
+    return formato.redondear(monto * haber / total)
+
+
+def _con_garantias(parte: Parte, total: Decimal, garantias: Garantias) -> Parte:
+    """La parte del suplemento y del bono del grupo, en proporción a su haber (criterio)."""
+    cambios = {}
+    if garantias.suplemento is not None:
+        cambios["suplemento_smvm"] = _proporcion(garantias.suplemento.monto, parte.haber, total)
+    if garantias.bono is not None:
+        cambios["bono_previsional"] = _proporcion(garantias.bono.monto, parte.haber, total)
+    return replace(parte, **cambios)

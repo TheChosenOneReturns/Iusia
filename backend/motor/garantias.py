@@ -1,43 +1,63 @@
 """Bono extraordinario previsional y suplemento del 82 % del SMVM (art. 125 bis de la Ley 24.241).
 
-- Suplemento: quien cobra la PBU y acredita 30 años o más de servicios con aportes efectivos recibe
-  lo que le falte para llegar al 82 % del SMVM del mes. Los servicios por moratoria no son aportes
-  efectivos (el art. 125 bis excluye las Leyes 24.476, 25.994 art. 6 y 26.970).
-- Bono: cada tramo da máx(0; mín(B; U + B − H)), con H el haber más el suplemento, y el bono es el
-  mayor de los tramos (casi siempre uno, con U el haber mínimo). No integra el haber ni se computa
-  para ningún otro concepto.
+- Suplemento: lo que le falte al haber para llegar al 82 % del SMVM del mes. Lo reglamenta la
+  Res. SSS 25-E/2017 desde el 01/01/2018 (art. 1). Cubre los beneficios otorgados con los
+  requisitos de edad y servicios cumplidos sin moratoria, aunque su norma exija menos de 30 años
+  (art. 2): regímenes diferenciales, retiro por invalidez con aportes regulares y las pensiones de
+  esos beneficios. Se paga por beneficio y queda fuera de la movilidad (anexo, puntos 3 y 4).
+- Bono: cada tramo da máx(0; mín(B; U + B − H)), con H la suma de las prestaciones del titular
+  (el haber, el suplemento y las otras prestaciones que cobre), y el bono es el mayor de los tramos
+  (casi siempre uno, con U el haber mínimo). No integra el haber ni se computa para ningún otro
+  concepto.
 """
 
 from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import Literal
 
 from motor import formato
 from motor.servicios import sumar_periodos, unir_periodos
 from motor.tipos import Servicio, texto_monto
 from tablas.garantias import BonoMes, SmvmMes
 
-MESES_EFECTIVOS = 360
 PORCENTAJE_SMVM = Decimal("0.82")
-NORMA_125_BIS = "Ley 24.241 art. 125 bis"
+INICIO_SUPLEMENTO = "2018-01"
+"""Res. SSS 25-E/2017 art. 1: el suplemento rige desde el 01/01/2018."""
+NORMA_125_BIS = "Ley 24.241 art. 125 bis · Res. SSS 25-E/2017"
 FUENTE_URL_125_BIS = "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm"
+
+ViaAcceso = Literal["aportes", "moratoria", "sin_requisitos"]
+MOTIVO_VIA: dict[str, str] = {
+    "moratoria": (
+        "Cumple los requisitos solo con los meses de moratoria: el art. 125 bis excluye a quien "
+        "accedió por moratoria"
+    ),
+    "sin_requisitos": "No cumple los requisitos de la prestación: sin beneficio no hay suplemento",
+}
 
 
 @dataclass(frozen=True)
 class SuplementoSmvm:
     aplica: bool
-    meses_aportes_efectivos: int
     smvm: Decimal
     piso: Decimal
     monto: Decimal
     formula: str
     norma: str
+    via_acceso: ViaAcceso | None = None
+    """Solo en el haber inicial."""
+    meses_aportes_efectivos: int | None = None
+    """Solo en el haber inicial; informativo."""
 
     def a_contrato(self) -> dict:
         """Esquema SuplementoSmvm del contrato."""
-        return {
-            "aplica": self.aplica,
-            "meses_aportes_efectivos": self.meses_aportes_efectivos,
+        datos: dict = {"aplica": self.aplica}
+        if self.via_acceso is not None:
+            datos["via_acceso"] = self.via_acceso
+        if self.meses_aportes_efectivos is not None:
+            datos["meses_aportes_efectivos"] = self.meses_aportes_efectivos
+        return datos | {
             "smvm": texto_monto(self.smvm),
             "piso": texto_monto(self.piso),
             "monto": texto_monto(self.monto),
@@ -50,6 +70,7 @@ class SuplementoSmvm:
 @dataclass(frozen=True)
 class BonoPrevisional:
     monto: Decimal
+    haber_considerado: Decimal
     maximo: Decimal
     formula: str
     norma: str
@@ -59,6 +80,7 @@ class BonoPrevisional:
         """Esquema BonoPrevisional del contrato."""
         return {
             "monto": texto_monto(self.monto),
+            "haber_considerado": texto_monto(self.haber_considerado),
             "maximo": texto_monto(self.maximo),
             "formula": self.formula,
             "norma": self.norma,
@@ -67,12 +89,17 @@ class BonoPrevisional:
 
 
 def meses_aportes_efectivos(servicios: Iterable[Servicio]) -> int:
-    """Meses con aportes sin los servicios por moratoria; cada día cuenta una vez."""
+    """Meses con aportes sin los servicios por moratoria (incluida la Ley 27.705); cada día cuenta
+    una vez. Los servicios como autónomo con aportes cuentan igual que los de dependencia."""
     periodos = unir_periodos(
         [(s.desde, s.hasta) for s in servicios if s.con_aportes and not s.moratoria]
     )
     total = sumar_periodos(periodos)
     return total.anios * 12 + total.meses
+
+
+def rige_suplemento(periodo: str) -> bool:
+    return periodo >= INICIO_SUPLEMENTO
 
 
 def piso_smvm(smvm: Decimal) -> Decimal:
@@ -81,12 +108,19 @@ def piso_smvm(smvm: Decimal) -> Decimal:
 
 
 def monto_suplemento(haber: Decimal, smvm: Decimal) -> Decimal:
-    """Lo que falta para llegar al 82 % del SMVM, para quien cumple el art. 125 bis."""
+    """Lo que falta para llegar al 82 % del SMVM, para un beneficio con derecho."""
     return max(Decimal(0), piso_smvm(smvm) - haber)
 
 
-def suplemento_smvm(haber: Decimal, meses: int, smvm: SmvmMes) -> SuplementoSmvm:
-    aplica = meses >= MESES_EFECTIVOS
+def suplemento_smvm(
+    haber: Decimal,
+    smvm: SmvmMes,
+    aplica: bool,
+    motivo: str = "",
+    via_acceso: ViaAcceso | None = None,
+    meses: int | None = None,
+) -> SuplementoSmvm:
+    """Suplemento del mes para un beneficio; `motivo` explica en la fórmula por qué no aplica."""
     monto = monto_suplemento(haber, smvm.monto) if aplica else Decimal(0)
     if aplica:
         formula = (
@@ -94,15 +128,16 @@ def suplemento_smvm(haber: Decimal, meses: int, smvm: SmvmMes) -> SuplementoSmvm
             f"{formato.pesos(monto)}"
         )
     else:
-        formula = f"{meses} meses con aportes efectivos; el art. 125 bis exige {MESES_EFECTIVOS}"
+        formula = motivo
     return SuplementoSmvm(
         aplica=aplica,
-        meses_aportes_efectivos=meses,
         smvm=smvm.monto,
         piso=piso_smvm(smvm.monto),
         monto=monto,
         formula=formula,
         norma=f"{NORMA_125_BIS} · {smvm.norma}",
+        via_acceso=via_acceso,
+        meses_aportes_efectivos=meses,
     )
 
 
@@ -116,13 +151,79 @@ def monto_bono(haber: Decimal, haber_minimo: Decimal, maximo: Decimal) -> Decima
     return monto_por_tramos(haber, [(maximo, haber_minimo)])
 
 
-def bono_previsional(haber: Decimal, haber_minimo: Decimal, bono: BonoMes) -> BonoPrevisional:
-    """Bono del mes para `haber` (con el suplemento incluido)."""
+def bono_previsional(
+    haber: Decimal,
+    haber_minimo: Decimal,
+    bono: BonoMes,
+    suplemento: Decimal = Decimal(0),
+    otras_prestaciones: Decimal = Decimal(0),
+) -> BonoPrevisional:
+    """Bono del mes del titular: H = haber + suplemento + otras prestaciones (arts. 3 y 4)."""
+    h = haber + suplemento + otras_prestaciones
     tramos = bono.tramos(haber_minimo)
-    monto = monto_por_tramos(haber, tramos)
+    monto = monto_por_tramos(h, tramos)
     terminos = "; ".join(
-        f"mín({formato.pesos(b)}; {formato.pesos(u)} + {formato.pesos(b)} − {formato.pesos(haber)})"
+        f"mín({formato.pesos(b)}; {formato.pesos(u)} + {formato.pesos(b)} − {formato.pesos(h)})"
         for b, u in tramos
     )
     formula = f"máx(0; {terminos}) = {formato.pesos(monto)}"
-    return BonoPrevisional(monto, bono.maximo, formula, bono.norma, bono.fuente_url)
+    if h != haber:
+        partes = [f"{formato.pesos(haber)} (haber)"]
+        if suplemento:
+            partes.append(f"{formato.pesos(suplemento)} (suplemento)")
+        if otras_prestaciones:
+            partes.append(f"{formato.pesos(otras_prestaciones)} (otras prestaciones)")
+        formula = f"H = {' + '.join(partes)} = {formato.pesos(h)}; {formula}"
+    return BonoPrevisional(monto, h, bono.maximo, formula, bono.norma, bono.fuente_url)
+
+
+@dataclass(frozen=True)
+class Garantias:
+    """Suplemento y bono del mes de alta; cada uno falta (None) si no corresponde informarlo."""
+
+    suplemento: SuplementoSmvm | None
+    bono: BonoPrevisional | None
+
+    def total(self, haber: Decimal) -> Decimal:
+        """Lo que se cobra en el mes: haber + suplemento + bono (que no integra el haber)."""
+        total = haber
+        if self.suplemento is not None:
+            total += self.suplemento.monto
+        if self.bono is not None:
+            total += self.bono.monto
+        return total
+
+    def a_contrato(self, haber: Decimal) -> dict:
+        datos: dict = {}
+        if self.suplemento is not None:
+            datos["suplemento_smvm"] = self.suplemento.a_contrato()
+        if self.bono is not None:
+            datos["bono_previsional"] = self.bono.a_contrato()
+        return datos | {"total_mensual": texto_monto(self.total(haber))}
+
+
+def garantias_del_alta(
+    haber: Decimal,
+    periodo: str,
+    haber_minimo: Decimal,
+    smvm: SmvmMes | None,
+    bono: BonoMes | None,
+    aplica: bool,
+    motivo: str = "",
+    otras_prestaciones: Decimal = Decimal(0),
+    via_acceso: ViaAcceso | None = None,
+    meses: int | None = None,
+) -> Garantias:
+    """Suplemento (desde enero 2018, con el SMVM cargado) y bono del mes de alta de un beneficio."""
+    suplemento = None
+    if smvm is not None and rige_suplemento(periodo):
+        suplemento = suplemento_smvm(haber, smvm, aplica, motivo, via_acceso, meses)
+    con_suplemento = suplemento.monto if suplemento is not None else Decimal(0)
+    return Garantias(
+        suplemento=suplemento,
+        bono=(
+            bono_previsional(haber, haber_minimo, bono, con_suplemento, otras_prestaciones)
+            if bono is not None
+            else None
+        ),
+    )

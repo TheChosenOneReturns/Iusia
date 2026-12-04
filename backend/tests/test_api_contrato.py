@@ -5,16 +5,9 @@ from decimal import Decimal
 
 import pytest
 
+from motor.pension import AVISO_CONCURRENCIA
 from motor.servicios import duracion
-from tests.contrato import (
-    AVISOS_T45,
-    CAMPOS_T45,
-    GARANTIAS_T45,
-    contrato,
-    ejemplo,
-    errores_contra,
-    sin_campos_t45,
-)
+from tests.contrato import contrato, ejemplo, errores_contra
 
 METODOS = {"get", "post", "put", "patch", "delete"}
 
@@ -78,7 +71,7 @@ def test_haber_inicial_del_ejemplo_dorado(cliente):
     respuesta = cliente.post("/v1/haber-inicial", json=ejemplo("haber-inicial.solicitud.json"))
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == sin_campos_t45(ejemplo("haber-inicial.resultado.json"))
+    assert respuesta.json() == ejemplo("haber-inicial.resultado.json")
     assert errores_contra("HaberInicialResultado", respuesta.json()) == []
 
 
@@ -400,7 +393,7 @@ def test_regimen_docente_reproduce_el_ejemplo_dorado(cliente):
     respuesta = cliente.post("/v1/haber-inicial", json=ejemplo(SOLICITUD_DOCENTE))
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == sin_campos_t45(ejemplo(RESULTADO_DOCENTE))
+    assert respuesta.json() == ejemplo(RESULTADO_DOCENTE)
 
 
 def test_regimen_general_explicito_sigue_igual(cliente):
@@ -409,7 +402,7 @@ def test_regimen_general_explicito_sigue_igual(cliente):
     respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == sin_campos_t45(ejemplo("haber-inicial.resultado.json"))
+    assert respuesta.json() == ejemplo("haber-inicial.resultado.json")
 
 
 @pytest.mark.parametrize(
@@ -542,7 +535,7 @@ def test_regimen_rural_reproduce_el_ejemplo_dorado(cliente):
     respuesta = cliente.post("/v1/haber-inicial", json=ejemplo(SOLICITUD_RURAL))
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == sin_campos_t45(ejemplo(RESULTADO_RURAL))
+    assert respuesta.json() == ejemplo(RESULTADO_RURAL)
 
 
 def _con_servicios(*regimenes, **cambios) -> dict:
@@ -635,9 +628,7 @@ def test_retiro_por_invalidez_del_ejemplo_dorado(cliente):
     respuesta = cliente.post("/v1/retiro-invalidez", json=solicitud)
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == sin_campos_t45(
-        ejemplo("retiro-invalidez.resultado.json"), CAMPOS_T45 | GARANTIAS_T45
-    )
+    assert respuesta.json() == ejemplo("retiro-invalidez.resultado.json")
 
 
 def test_retiro_por_invalidez_en_modo_simulacion(cliente):
@@ -737,15 +728,13 @@ def test_ejemplo_de_retiro_con_otra_prestacion_es_coherente():
     assert resultado["total_mensual"] == resultado["haber_inicial"]
 
 
-def test_retiro_con_otra_prestacion_reproduce_el_ejemplo_sin_las_garantias(cliente):
+def test_retiro_con_otra_prestacion_reproduce_el_ejemplo(cliente):
     respuesta = cliente.post(
         "/v1/retiro-invalidez", json=ejemplo("retiro-invalidez-bono.solicitud.json")
     )
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == sin_campos_t45(
-        ejemplo("retiro-invalidez-bono.resultado.json"), CAMPOS_T45 | GARANTIAS_T45
-    )
+    assert respuesta.json() == ejemplo("retiro-invalidez-bono.resultado.json")
 
 
 def test_ejemplo_de_haber_inicial_con_otra_prestacion_es_coherente():
@@ -851,7 +840,7 @@ def test_pension_con_varios_beneficiarios_advierte_la_concurrencia(nombre):
     resultado = ejemplo(f"{nombre}.resultado.json")
 
     assert sum(b["tiene_derecho"] for b in resultado["beneficiarios"]) >= 2
-    assert set(resultado["advertencias"]) & AVISOS_T45
+    assert resultado["advertencias"][-1] == AVISO_CONCURRENCIA
 
 
 def test_pension_admite_otras_prestaciones_no_negativas():
@@ -895,9 +884,7 @@ def test_pension_de_los_ejemplos_dorados(cliente, nombre):
     respuesta = cliente.post("/v1/pension", json=ejemplo(f"{nombre}.solicitud.json"))
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == sin_campos_t45(
-        ejemplo(f"{nombre}.resultado.json"), CAMPOS_T45 | GARANTIAS_T45
-    )
+    assert respuesta.json() == ejemplo(f"{nombre}.resultado.json")
 
 
 def test_pension_en_actividad_con_remuneraciones_usa_el_ib_del_retiro(cliente):
@@ -1122,7 +1109,8 @@ def test_montos_de_noviembre_2026_traen_bono_y_smvm():
     [
         ("haber-inicial", 420, True),
         ("haber-inicial-docente", 368, True),
-        ("haber-inicial-rural", 324, False),
+        # 27 años en régimen diferencial: la Res. SSS 25-E/2017 art. 2 inc. c) lo cubre.
+        ("haber-inicial-rural", 324, True),
     ],
 )
 def test_bono_y_suplemento_de_los_haberes_iniciales_son_coherentes(nombre, meses, aplica):
@@ -1132,9 +1120,11 @@ def test_bono_y_suplemento_de_los_haberes_iniciales_son_coherentes(nombre, meses
     piso = (SMVM * Decimal("0.82")).quantize(Decimal("0.01"))
 
     assert (suplemento["meses_aportes_efectivos"], suplemento["aplica"]) == (meses, aplica)
+    assert suplemento["via_acceso"] == "aportes"
     assert suplemento["piso"] == f"{piso}" == "327016.00"
     assert Decimal(suplemento["monto"]) == (max(Decimal(0), piso - haber) if aplica else 0)
     con_suplemento = haber + Decimal(suplemento["monto"])
+    assert bono["haber_considerado"] == f"{con_suplemento}"
     assert Decimal(bono["monto"]) == max(Decimal(0), min(BONO, MINIMO + BONO - con_suplemento))
     total = con_suplemento + Decimal(bono["monto"])
     assert resultado["total_mensual"] == f"{total}"
@@ -1163,13 +1153,57 @@ def test_el_backend_acepta_servicios_por_moratoria(cliente):
 
     assert respuesta.status_code == 200
     cuerpo, dorado = respuesta.json(), ejemplo("haber-inicial.resultado.json")
-    # Los 10 años por moratoria cuentan para el haber, pero no como aportes efectivos.
+    # Los 10 años por moratoria cuentan para el haber y el requisito, pero sin ellos quedan 25
+    # años: accede por moratoria y no tiene el suplemento (Res. SSS 25-E/2017).
     assert cuerpo["haber_inicial"] == dorado["haber_inicial"]
-    assert cuerpo["suplemento_smvm"]["meses_aportes_efectivos"] == 300
-    assert cuerpo["suplemento_smvm"]["aplica"] is False
-    assert cuerpo["suplemento_smvm"]["formula"] == (
-        "300 meses con aportes efectivos; el art. 125 bis exige 360"
-    )
+    suplemento = cuerpo["suplemento_smvm"]
+    assert suplemento["meses_aportes_efectivos"] == 300
+    assert (suplemento["aplica"], suplemento["via_acceso"]) == (False, "moratoria")
+    assert suplemento["formula"].startswith("Cumple los requisitos solo con los meses de moratoria")
+
+
+ALTA_2018 = {
+    "prestacion": "jubilacion_ordinaria",
+    "afiliado": {"sexo": "varon", "fecha_nacimiento": "1952-05-20"},
+    "promedio_actualizado": "5000.00",
+}
+
+
+def servicios_hasta(cese: str) -> list[dict]:
+    return [
+        {"desde": "1982-07-15", "hasta": "1994-07-14", "tipo": "dependencia"},
+        {"desde": "1994-07-15", "hasta": cese, "tipo": "dependencia"},
+    ]
+
+
+def test_un_alta_de_enero_2018_con_el_minimo_cobra_el_suplemento(cliente):
+    """82 % de $ 9.500 (Res. CNEPYSMVM 3-E/2017) − el mínimo de $ 7.246,64 = $ 543,36."""
+    solicitud = ALTA_2018 | {
+        "periodo_alta": "2018-01",
+        "fecha_cese": "2017-12-31",
+        "servicios": servicios_hasta("2017-12-31"),
+    }
+
+    cuerpo = cliente.post("/v1/haber-inicial", json=solicitud).json()
+
+    assert cuerpo["haber_inicial"] == "7246.64"
+    assert cuerpo["suplemento_smvm"]["monto"] == "543.36"
+    assert cuerpo["total_mensual"] == "7790.00"
+    assert errores_contra("HaberInicialResultado", cuerpo) == []
+
+
+def test_un_alta_anterior_a_enero_2018_no_tiene_suplemento(cliente):
+    """Res. SSS 25-E/2017 art. 1: rige desde el 01/01/2018, aunque el SMVM esté cargado."""
+    solicitud = ALTA_2018 | {
+        "periodo_alta": "2017-12",
+        "fecha_cese": "2017-11-30",
+        "servicios": servicios_hasta("2017-11-30"),
+    }
+
+    cuerpo = cliente.post("/v1/haber-inicial", json=solicitud).json()
+
+    assert "suplemento_smvm" not in cuerpo
+    assert cuerpo["total_mensual"] == cuerpo["haber_inicial"]
 
 
 # --- Liquidación ------------------------------------------------------------------------------

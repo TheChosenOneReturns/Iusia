@@ -8,11 +8,13 @@ from motor import Afiliado, ErrorDeSolicitud, Remuneracion
 from motor.retiro_invalidez import (
     AVISO_REQUISITOS,
     AVISO_SIMULACION,
+    SIN_SUPLEMENTO_IRREGULAR,
     SolicitudRetiroInvalidez,
     calcular_retiro_invalidez,
     ingreso_base,
 )
 from tablas import cargar_montos
+from tablas.garantias import cargar_bonos, cargar_smvm
 from tablas.periodos import sumar_meses
 from tests.contrato import errores_contra
 
@@ -211,3 +213,46 @@ def test_sin_ingreso_base_ni_remuneraciones(noviembre):
 def test_montos_de_otro_periodo(noviembre):
     with pytest.raises(ErrorDeSolicitud, match="alta"):
         calcular_retiro_invalidez(caso(periodo_alta="2026-10"), noviembre)
+
+
+# --- Suplemento del art. 125 bis y bono (T-45, #110) ------------------------------------------
+
+
+def con_garantias(s, montos):
+    smvm, bono = cargar_smvm().vigente("2026-11"), cargar_bonos().de("2026-11")
+    return calcular_retiro_invalidez(s, montos, smvm=smvm, bono=bono)
+
+
+def test_el_retiro_con_aportes_regulares_tiene_el_suplemento(noviembre):
+    """Res. SSS 25-E/2017 art. 2 inc. b); el 82 % del SMVM queda debajo del mínimo."""
+    r = con_garantias(caso(ingreso_base=Decimal("500000.00")), noviembre)
+
+    assert r.haber_inicial == noviembre.haber_minimo
+    assert r.garantias.suplemento.aplica
+    assert r.garantias.suplemento.monto == 0
+    assert r.garantias.bono.monto == Decimal("70000.00")  # mínimo: bono completo
+    assert r.total_mensual == Decimal("514158.46")
+    assert errores_contra("RetiroInvalidezResultado", r.a_contrato()) == []
+
+
+def test_el_irregular_con_derecho_no_tiene_el_suplemento(noviembre):
+    r = con_garantias(caso(condicion_aportante="irregular_con_derecho"), noviembre)
+
+    assert not r.garantias.suplemento.aplica
+    assert r.garantias.suplemento.formula == SIN_SUPLEMENTO_IRREGULAR
+
+
+def test_la_otra_prestacion_entra_en_el_bono_del_retiro(noviembre):
+    s = caso(ingreso_base=Decimal("500000.00"), otras_prestaciones=Decimal("317256.04"))
+    r = con_garantias(s, noviembre)
+
+    assert r.garantias.bono.haber_considerado == Decimal("761414.50")
+    assert r.garantias.bono.monto == 0
+    assert r.total_mensual == noviembre.haber_minimo
+
+
+def test_sin_smvm_ni_bono_solo_informa_el_total(noviembre):
+    datos = calcular_retiro_invalidez(caso(), noviembre).a_contrato()
+
+    assert "suplemento_smvm" not in datos and "bono_previsional" not in datos
+    assert datos["total_mensual"] == datos["haber_inicial"]

@@ -7,12 +7,14 @@ from motor import ErrorDeSolicitud
 from motor.pension import (
     AVISO_SIN_DERECHO,
     AVISO_TOPE_GRUPO,
+    SIN_SUPLEMENTO,
     Beneficiario,
     Causante,
     SolicitudPension,
     calcular_pension,
 )
 from tablas import cargar_montos
+from tablas.garantias import cargar_bonos, cargar_smvm
 from tests.contrato import errores_contra
 
 FALLECIMIENTO = date(2026, 10, 15)
@@ -359,3 +361,57 @@ def test_causante_incoherente(noviembre, causante, mensaje):
 def test_beneficiarios_incoherentes(noviembre, beneficiarios, mensaje):
     with pytest.raises(ErrorDeSolicitud, match=mensaje):
         calcular(noviembre, *beneficiarios)
+
+
+# --- Suplemento del art. 125 bis y bono (T-45, #110) ------------------------------------------
+
+
+def con_garantias(noviembre, *beneficiarios, causante=JUBILADO):
+    smvm, bono = cargar_smvm().vigente("2026-11"), cargar_bonos().de("2026-11")
+    solicitud = SolicitudPension("2026-11", FALLECIMIENTO, causante, tuple(beneficiarios))
+    return calcular_pension(solicitud, noviembre, smvm=smvm, bono=bono)
+
+
+def test_el_grupo_es_un_unico_titular_para_el_bono(noviembre):
+    """Mínimo repartido entre cónyuge e hijo: el grupo cobra el bono completo, no cada uno."""
+    r = con_garantias(noviembre, CONYUGE, MENOR, causante=JUBILADO_MINIMO)
+    datos = r.a_contrato()
+
+    assert r.garantias.bono.haber_considerado == MINIMO
+    assert r.garantias.bono.monto == Decimal("70000.00")
+    assert [b["bono_previsional"] for b in datos["beneficiarios"]] == ["50000.00", "20000.00"]
+    assert datos["total_mensual"] == "514158.46"
+    assert errores_contra("PensionResultado", datos) == []
+
+
+def test_la_pension_de_un_jubilado_sin_moratoria_tiene_el_suplemento(noviembre):
+    causante = Causante("jubilado", haber=Decimal("700000.00"), accedio_sin_moratoria=True)
+    r = con_garantias(noviembre, CONYUGE, causante=causante)
+
+    assert r.garantias.suplemento.aplica
+    assert r.garantias.suplemento.monto == 0  # el 82 % del SMVM queda debajo del mínimo
+
+
+def test_sin_accedio_sin_moratoria_la_pension_no_tiene_el_suplemento(noviembre):
+    r = con_garantias(noviembre, CONYUGE)
+
+    assert not r.garantias.suplemento.aplica
+    assert r.garantias.suplemento.formula == SIN_SUPLEMENTO["jubilado"]
+
+
+@pytest.mark.parametrize(
+    ("condicion", "aplica"), [("regular", True), ("irregular_con_derecho", False)]
+)
+def test_en_actividad_el_suplemento_sigue_la_condicion_de_aportante(noviembre, condicion, aplica):
+    causante = Causante("en_actividad", condicion_aportante=condicion, ingreso_base=Decimal("1e6"))
+    r = con_garantias(noviembre, CONYUGE, causante=causante)
+
+    assert r.garantias.suplemento.aplica is aplica
+
+
+def test_sin_beneficiarios_con_derecho_no_hay_garantias(noviembre):
+    datos = con_garantias(noviembre, MAYOR).a_contrato()
+
+    assert "suplemento_smvm" not in datos and "bono_previsional" not in datos
+    assert datos["total_mensual"] == "0.00"
+    assert "bono_previsional" not in datos["beneficiarios"][0]

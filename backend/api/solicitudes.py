@@ -142,7 +142,7 @@ class HaberInicialEntrada(_Estricto):
     regimen_especial: RegimenEspecialEntrada | None = None
     requisitos_diferenciales: RequisitosDiferencialesEntrada | None = None
     otras_prestaciones: Monto | None = None
-    """Concurrencia de haberes: solo entra en el H del bono (T-44; el cálculo llega con T-45)."""
+    """Concurrencia de haberes: solo entra en el H del bono."""
 
     @property
     def regimen_diferencial(self) -> str | None:
@@ -247,6 +247,7 @@ class HaberInicialEntrada(_Estricto):
                 if self.requisitos_diferenciales
                 else None
             ),
+            otras_prestaciones=Decimal(self.otras_prestaciones or 0),
         )
 
     def _regimen_al_motor(self) -> DatosRegimenEspecial | None:
@@ -277,7 +278,7 @@ class RetiroInvalidezEntrada(_Estricto):
     remuneraciones: list[RemuneracionEntrada] = []
     ingreso_base: Monto | None = None
     otras_prestaciones: Monto | None = None
-    """Concurrencia de haberes: solo entra en el H del bono (T-44; el cálculo llega con T-45)."""
+    """Concurrencia de haberes: solo entra en el H del bono."""
 
     def al_motor(self) -> SolicitudRetiroInvalidez:
         return SolicitudRetiroInvalidez(
@@ -291,6 +292,7 @@ class RetiroInvalidezEntrada(_Estricto):
             remuneraciones=tuple(r.a_motor() for r in self.remuneraciones),
             ingreso_base=Decimal(self.ingreso_base) if self.ingreso_base else None,
             criterio_actualizacion=self.criterio_actualizacion,
+            otras_prestaciones=Decimal(self.otras_prestaciones or 0),
         )
 
 
@@ -302,7 +304,7 @@ class CausantePensionEntrada(_Estricto):
     remuneraciones: list[RemuneracionEntrada] = []
     ingreso_base: Monto | None = None
     accedio_sin_moratoria: bool = False
-    """Jubilado: derecho al suplemento del art. 125 bis (T-44; el cálculo llega con T-45)."""
+    """Jubilado: derecho al suplemento del art. 125 bis."""
 
     @model_validator(mode="after")
     def _sin_moratoria_solo_jubilado(self):
@@ -343,6 +345,7 @@ class PensionEntrada(_Estricto):
                 criterio_actualizacion=c.criterio_actualizacion,
                 remuneraciones=tuple(r.a_motor() for r in c.remuneraciones),
                 ingreso_base=Decimal(c.ingreso_base) if c.ingreso_base is not None else None,
+                accedio_sin_moratoria=c.accedio_sin_moratoria,
             ),
             beneficiarios=tuple(
                 Beneficiario(

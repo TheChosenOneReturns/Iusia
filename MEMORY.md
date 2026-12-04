@@ -26,6 +26,22 @@ Reglas:
 
 ## Claude
 
+### 2026-12-03 · claude/t45-backend-bono-suplemento · bono y suplemento por prestación (T-45, #110, pedido #159)
+
+- **Decisión:** `motor/garantias.py` arma las garantías del alta para los tres cálculos (`garantias_del_alta`):
+  - el suplemento solo desde enero 2018, aunque el SMVM esté cargado desde julio 2017;
+  - el bono con H = haber + suplemento + `otras_prestaciones`, y su fórmula muestra la suma cuando H no es el haber.
+  - La movilidad deja de informar el suplemento antes de 2018-01.
+- **Vía de acceso:** en el haber inicial, si hay meses de moratoria, se recalculan los requisitos de la prestación sin ellos, sea general, diferencial o especial. `aportes` si igual se cumplen, `moratoria` si no y `sin_requisitos` si no se cumplen ni con ellos. `meses_aportes_efectivos` queda informativo.
+- **Retiro y pensión:**
+  - el retiro tiene el suplemento con aportante regular;
+  - la pensión del grupo lo tiene con `accedio_sin_moratoria` (jubilado) o aportante regular (en actividad);
+  - el bono y el suplemento del grupo se reparten con `haber` / `total_pensiones`, redondeado al centavo;
+  - sin beneficiarios con derecho no hay garantías y `total_mensual` es $ 0.
+- **Ejemplos:** la norma del suplemento cita la Res. SSS 25-E/2017 en los dorados de haber inicial y en los casos guardados. El rural (27 años, régimen diferencial) pasa a `aplica: true`, con monto $ 0. Se quita `sin_campos_t45`.
+- **Verificado:** un alta de enero 2018 con el mínimo ($ 7.246,64) cobra $ 543,36 de suplemento (82 % de $ 9.500); la de diciembre 2017 no lo trae.
+- **Pendiente para la otra parte:** regenerar `schema.d.ts`. El frontend puede mostrar las garantías del retiro y la pensión (antes no venían) y `via_acceso`.
+
 ### 2026-12-03 · claude/t44-contrato-bono-suplemento · contrato del bono y el suplemento por prestación (T-44, #110, pedido #159)
 
 - **Normas leídas en su texto oficial:**

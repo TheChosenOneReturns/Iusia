@@ -4,7 +4,9 @@ from decimal import Decimal
 import pytest
 
 from motor.garantias import (
+    MOTIVO_VIA,
     bono_previsional,
+    garantias_del_alta,
     meses_aportes_efectivos,
     monto_bono,
     suplemento_smvm,
@@ -54,18 +56,50 @@ def test_bono_trae_su_cuenta_y_su_decreto(bonos):
 
 def test_suplemento_hasta_el_82_por_ciento_del_smvm_de_abril_2024(smvm):
     """82 % de $ 221.052 (Res. CNEPYSMVM 9/2024) = $ 181.262,64, más que el mínimo de abril."""
-    resultado = suplemento_smvm(Decimal("171283.31"), 360, smvm.vigente("2024-04"))
+    resultado = suplemento_smvm(Decimal("171283.31"), smvm.vigente("2024-04"), aplica=True)
 
     assert (resultado.aplica, resultado.piso) == (True, Decimal("181262.64"))
     assert resultado.monto == Decimal("9979.33")
-    assert resultado.norma == "Ley 24.241 art. 125 bis · Res. CNEPYSMVM 9/2024 art. 1 inc. a"
+    assert resultado.norma == (
+        "Ley 24.241 art. 125 bis · Res. SSS 25-E/2017 · Res. CNEPYSMVM 9/2024 art. 1 inc. a"
+    )
 
 
-def test_sin_30_anios_efectivos_no_hay_suplemento(smvm):
-    resultado = suplemento_smvm(Decimal("171283.31"), 359, smvm.vigente("2024-04"))
+def test_sin_derecho_no_hay_suplemento_y_la_formula_dice_por_que(smvm):
+    motivo = MOTIVO_VIA["moratoria"]
+    resultado = suplemento_smvm(Decimal("171283.31"), smvm.vigente("2024-04"), False, motivo)
 
     assert (resultado.aplica, resultado.monto) == (False, Decimal(0))
-    assert resultado.formula == "359 meses con aportes efectivos; el art. 125 bis exige 360"
+    assert resultado.formula == motivo
+    assert "via_acceso" not in resultado.a_contrato()
+    assert "meses_aportes_efectivos" not in resultado.a_contrato()
+
+
+def test_el_bono_suma_el_suplemento_y_las_otras_prestaciones(bonos):
+    """Decreto 1296/2026 arts. 3 y 4: H es la suma de todas las prestaciones del titular."""
+    resultado = bono_previsional(
+        Decimal("400000.00"), MINIMO_NOV_2026, bonos.de("2026-11"), Decimal("0"), Decimal("80000")
+    )
+
+    assert resultado.haber_considerado == Decimal("480000.00")
+    assert resultado.monto == Decimal("34158.46")
+    assert resultado.formula.startswith(
+        "H = $ 400.000,00 (haber) + $ 80.000,00 (otras prestaciones) = $ 480.000,00; máx(0; "
+    )
+
+
+def test_el_suplemento_rige_desde_enero_2018(smvm, bonos):
+    """Res. SSS 25-E/2017 art. 1: aunque el SMVM de julio 2017 esté cargado, no hay suplemento."""
+    antes = garantias_del_alta(
+        Decimal("7246.64"), "2017-12", Decimal("7246.64"), smvm.vigente("2017-12"), None, True
+    )
+    desde = garantias_del_alta(
+        Decimal("7246.64"), "2018-01", Decimal("7246.64"), smvm.vigente("2018-01"), None, True
+    )
+
+    assert antes.suplemento is None
+    assert desde.suplemento.monto == Decimal("543.36")  # 82 % de $ 9.500 − $ 7.246,64
+    assert desde.total(Decimal("7246.64")) == Decimal("7790.00")
 
 
 def test_los_servicios_por_moratoria_no_son_aportes_efectivos():
@@ -136,6 +170,22 @@ def test_ayuda_de_enero_2024(haber, bono):
     resultado = calcular_movilidad(Decimal(haber), "2023-12", "2024-01", cargar_montos())
 
     assert resultado.meses[0].bono_previsional == Decimal(bono)
+
+
+def test_la_movilidad_informa_el_suplemento_desde_enero_2018():
+    """El SMVM de julio 2017 ($ 8.860) ya superaba el mínimo, pero el suplemento no regía."""
+    resultado = calcular_movilidad(
+        Decimal("7246.64"), "2017-09", "2018-02", cargar_montos(), treinta_anios_efectivos=True
+    )
+    suplementos = {m.periodo: m.suplemento_smvm for m in resultado.meses}
+
+    assert suplementos == {
+        "2017-10": None,
+        "2017-11": None,
+        "2017-12": None,
+        "2018-01": Decimal("543.36"),
+        "2018-02": Decimal("543.36"),
+    }
 
 
 def test_suplemento_del_minimo_en_2018():
