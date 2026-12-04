@@ -651,6 +651,7 @@ def test_ejemplo_de_construccion_es_coherente():
 
     assert desde_ventana == date(2011, 11, 1)
     assert (diferencial["meses_ventana"], diferencial["meses_en_ventana"]) == (180, en_ventana)
+    assert diferencial["fin_ventana"] == solicitud["fecha_cese"]  # sin fecha_solicitud
     assert en_ventana == 108 < 144
     assert diferencial["metodo"] == "prorrateo_subsidiario"
     assert (diferencial["meses_comunes"], diferencial["meses_en_regimen"]) == (216, 144)
@@ -710,7 +711,13 @@ def test_catalogo_de_diferenciales_es_coherente():
     assert list(actividades) == contrato()["components"]["schemas"]["ActividadDiferencial"]["enum"]
     for actividad in catalogo["actividades"]:
         assert actividad["fuente_url"].startswith("https://www.argentina.gob.ar/normativa/")
-        assert actividad["reglas"][-1]["norma"].endswith("Ley 24.241 art. 19")
+        assert "Ley 24.241 art. 19" in actividad["reglas"][-1]["norma"]
+        assert any(r["norma"].startswith("Ley 27.705 arts. 7 y 17") for r in actividad["reglas"])
+    modalidades = {codigo: a["modalidad"] for codigo, a in actividades.items()}
+    assert modalidades.pop("ley_20475_autonomo") == "autonomo"
+    assert modalidades.pop("ley_20888") == "cualquiera"  # trámite de ANSES
+    assert set(modalidades.values()) == {"dependencia"}
+    assert "art. 82" in actividades["ley_26727"]["reglas"][-1]["norma"]
     assert limites["ley_26494"] == (55, 55, 25)  # Ley 26.494 art. 1: 300 meses
     assert limites["ley_26727"] == (57, 57, 25)  # Ley 26.727 art. 78
     assert {limites[f"decreto_4257_art1_{i}"] for i in "abcdef"} == {(55, 52, 30)}
@@ -721,6 +728,21 @@ def test_catalogo_de_diferenciales_es_coherente():
     normas = [r["norma"] for r in actividades["ley_26494"]["reglas"]]
     assert "Ley 26.494 art. 3" in normas
     assert "Res. SSS 18/2009 anexo ap. 4, sustituido por la Res. SSS 37/2009" in normas
+
+
+def test_fecha_solicitud_y_compensacion_rural_cumplen_el_contrato():
+    """Segunda revisión de antigravity (#168): la ventana puede terminar en la solicitud y el
+    prorrateo rural informa los años que compensa el exceso de edad."""
+    solicitud = ejemplo(SOLICITUD_CONSTRUCCION) | {"fecha_solicitud": "2021-10-31"}
+    resultado = ejemplo(RESULTADO_RURAL)
+    resultado["regimen_diferencial"] |= {"anios_equivalentes": "29.00", "anios_compensados": 1}
+    negativo = ejemplo(RESULTADO_RURAL)
+    negativo["regimen_diferencial"]["anios_compensados"] = -1
+
+    assert errores_contra("HaberInicialSolicitud", solicitud) == []
+    assert errores_contra("HaberInicialSolicitud", solicitud | {"fecha_solicitud": "2021-10"})
+    assert errores_contra("HaberInicialResultado", resultado) == []
+    assert errores_contra("HaberInicialResultado", negativo)
 
 
 # --- Retiro por invalidez ---------------------------------------------------------------------

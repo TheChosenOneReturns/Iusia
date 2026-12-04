@@ -10,6 +10,7 @@
         "edad_mujer": 55,
         "anios_servicios": 25,
         "metodo": "requisitos_propios",
+        "modalidad": "dependencia",
         "norma": "Ley 26.494 art. 1",
         "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-26494-152510/texto",
         "reglas": [
@@ -24,14 +25,24 @@
             "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-26494-152510/texto"
           },
           {
-            "regla": "Los 180 meses son los meses calendario previos al cese: hacen falta 144 con servicios en la construcción, y los meses sin servicios cuentan como faltantes",
+            "regla": "Los 180 meses son los meses calendario previos al cese o a la solicitud (la ventana que da más meses): hacen falta 144 con servicios en la construcción, y los meses sin servicios cuentan como faltantes",
             "norma": "Ley 26.494 art. 1 · Res. SSS 18/2009 anexo ap. 4 («12 años dentro de los últimos 15»)",
             "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/150000-154999/154622/texact.htm"
+          },
+          {
+            "regla": "Trabajador de la construcción en relación de dependencia",
+            "norma": "Ley 26.494 art. 1 · Ley 22.250 art. 1 inc. c",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-26494-152510/texto"
           },
           {
             "regla": "Sin esos 144 meses, o con la construcción en períodos anteriores, prorrateo con los demás servicios: 55 años y 25 de servicios para la construcción",
             "norma": "Res. SSS 18/2009 anexo ap. 4, sustituido por la Res. SSS 37/2009",
             "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-160545/texto"
+          },
+          {
+            "regla": "Los meses regularizados por moratoria no acreditan servicios en el régimen: un servicio con moratoria y régimen diferencial responde 422. Esos meses cuentan solo para el mínimo de servicios del régimen general",
+            "norma": "Ley 27.705 arts. 7 y 17 (criterio, issue #94)",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27705-380615/texto"
           },
           {
             "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
@@ -48,6 +59,7 @@
         "edad_mujer": 57,
         "anios_servicios": 25,
         "metodo": "prorrateo",
+        "modalidad": "dependencia",
         "norma": "Ley 26.727 arts. 78 y 79",
         "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/192152/texto",
         "reglas": [
@@ -62,8 +74,18 @@
             "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/192152/texto"
           },
           {
-            "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
-            "norma": "Ley 26.727 art. 82 · Ley 24.241 art. 19",
+            "regla": "Trabajador agrario en relación de dependencia (régimen de trabajo agrario)",
+            "norma": "Ley 26.727 art. 1",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/192152/texto"
+          },
+          {
+            "regla": "Los meses regularizados por moratoria no acreditan servicios en el régimen: un servicio con moratoria y régimen diferencial responde 422. Esos meses cuentan solo para el mínimo de servicios del régimen general",
+            "norma": "Ley 27.705 arts. 7 y 17 (criterio, issue #94)",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27705-380615/texto"
+          },
+          {
+            "regla": "El exceso de edad sobre la edad exigida, también la prorrateada, compensa los años equivalentes que faltan: 2 años de edad por 1 de servicios. Si igual no se cumplen, se evalúa el régimen general",
+            "norma": "Ley 26.727 art. 82 · Ley 24.241 art. 19 (criterio: instructivo PREV-11-32, #94)",
             "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
           }
         ]
@@ -76,6 +98,7 @@
         "edad_mujer": 52,
         "anios_servicios": 30,
         "metodo": "prorrateo",
+        "modalidad": "dependencia",
         "norma": "Decreto 4257/68 art. 1 inc. a)",
         "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion",
         "reglas": [
@@ -88,6 +111,16 @@
             "regla": "Con tareas de otra naturaleza, prorrateo de la edad y los servicios",
             "norma": "Decreto 4257/68 art. 7",
             "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Tareas en relación de dependencia: los servicios del régimen como autónomo responden 422 (criterio, issue #94)",
+            "norma": "Decreto 4257/68",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Los meses regularizados por moratoria no acreditan servicios en el régimen: un servicio con moratoria y régimen diferencial responde 422. Esos meses cuentan solo para el mínimo de servicios del régimen general",
+            "norma": "Ley 27.705 arts. 7 y 17 (criterio, issue #94)",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27705-380615/texto"
           },
           {
             "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
@@ -104,6 +137,7 @@
         "edad_mujer": 52,
         "anios_servicios": 30,
         "metodo": "prorrateo",
+        "modalidad": "dependencia",
         "norma": "Decreto 4257/68 art. 1 inc. b)",
         "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion",
         "reglas": [
@@ -116,6 +150,16 @@
             "regla": "Con tareas de otra naturaleza, prorrateo de la edad y los servicios",
             "norma": "Decreto 4257/68 art. 7",
             "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Tareas en relación de dependencia: los servicios del régimen como autónomo responden 422 (criterio, issue #94)",
+            "norma": "Decreto 4257/68",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Los meses regularizados por moratoria no acreditan servicios en el régimen: un servicio con moratoria y régimen diferencial responde 422. Esos meses cuentan solo para el mínimo de servicios del régimen general",
+            "norma": "Ley 27.705 arts. 7 y 17 (criterio, issue #94)",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27705-380615/texto"
           },
           {
             "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
@@ -132,6 +176,7 @@
         "edad_mujer": 52,
         "anios_servicios": 30,
         "metodo": "prorrateo",
+        "modalidad": "dependencia",
         "norma": "Decreto 4257/68 art. 1 inc. c)",
         "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion",
         "reglas": [
@@ -144,6 +189,16 @@
             "regla": "Con tareas de otra naturaleza, prorrateo de la edad y los servicios",
             "norma": "Decreto 4257/68 art. 7",
             "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Tareas en relación de dependencia: los servicios del régimen como autónomo responden 422 (criterio, issue #94)",
+            "norma": "Decreto 4257/68",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Los meses regularizados por moratoria no acreditan servicios en el régimen: un servicio con moratoria y régimen diferencial responde 422. Esos meses cuentan solo para el mínimo de servicios del régimen general",
+            "norma": "Ley 27.705 arts. 7 y 17 (criterio, issue #94)",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27705-380615/texto"
           },
           {
             "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
@@ -160,6 +215,7 @@
         "edad_mujer": 52,
         "anios_servicios": 30,
         "metodo": "prorrateo",
+        "modalidad": "dependencia",
         "norma": "Decreto 4257/68 art. 1 inc. d)",
         "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion",
         "reglas": [
@@ -172,6 +228,16 @@
             "regla": "Con tareas de otra naturaleza, prorrateo de la edad y los servicios",
             "norma": "Decreto 4257/68 art. 7",
             "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Tareas en relación de dependencia: los servicios del régimen como autónomo responden 422 (criterio, issue #94)",
+            "norma": "Decreto 4257/68",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Los meses regularizados por moratoria no acreditan servicios en el régimen: un servicio con moratoria y régimen diferencial responde 422. Esos meses cuentan solo para el mínimo de servicios del régimen general",
+            "norma": "Ley 27.705 arts. 7 y 17 (criterio, issue #94)",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27705-380615/texto"
           },
           {
             "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
@@ -188,6 +254,7 @@
         "edad_mujer": 52,
         "anios_servicios": 30,
         "metodo": "prorrateo",
+        "modalidad": "dependencia",
         "norma": "Decreto 4257/68 art. 1 inc. e)",
         "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion",
         "reglas": [
@@ -200,6 +267,16 @@
             "regla": "Con tareas de otra naturaleza, prorrateo de la edad y los servicios",
             "norma": "Decreto 4257/68 art. 7",
             "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Tareas en relación de dependencia: los servicios del régimen como autónomo responden 422 (criterio, issue #94)",
+            "norma": "Decreto 4257/68",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Los meses regularizados por moratoria no acreditan servicios en el régimen: un servicio con moratoria y régimen diferencial responde 422. Esos meses cuentan solo para el mínimo de servicios del régimen general",
+            "norma": "Ley 27.705 arts. 7 y 17 (criterio, issue #94)",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27705-380615/texto"
           },
           {
             "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
@@ -216,6 +293,7 @@
         "edad_mujer": 52,
         "anios_servicios": 30,
         "metodo": "prorrateo",
+        "modalidad": "dependencia",
         "norma": "Decreto 4257/68 art. 1 inc. f)",
         "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion",
         "reglas": [
@@ -228,6 +306,16 @@
             "regla": "Con tareas de otra naturaleza, prorrateo de la edad y los servicios",
             "norma": "Decreto 4257/68 art. 7",
             "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Tareas en relación de dependencia: los servicios del régimen como autónomo responden 422 (criterio, issue #94)",
+            "norma": "Decreto 4257/68",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Los meses regularizados por moratoria no acreditan servicios en el régimen: un servicio con moratoria y régimen diferencial responde 422. Esos meses cuentan solo para el mínimo de servicios del régimen general",
+            "norma": "Ley 27.705 arts. 7 y 17 (criterio, issue #94)",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27705-380615/texto"
           },
           {
             "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
@@ -244,6 +332,7 @@
         "edad_mujer": 50,
         "anios_servicios": 25,
         "metodo": "prorrateo",
+        "modalidad": "dependencia",
         "norma": "Decreto 4257/68 art. 2 inc. a), sustituido por el Decreto 2338/69",
         "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion",
         "reglas": [
@@ -256,6 +345,16 @@
             "regla": "Con tareas de otra naturaleza, prorrateo de la edad y los servicios",
             "norma": "Decreto 4257/68 art. 7",
             "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Tareas en relación de dependencia: los servicios del régimen como autónomo responden 422 (criterio, issue #94)",
+            "norma": "Decreto 4257/68",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Los meses regularizados por moratoria no acreditan servicios en el régimen: un servicio con moratoria y régimen diferencial responde 422. Esos meses cuentan solo para el mínimo de servicios del régimen general",
+            "norma": "Ley 27.705 arts. 7 y 17 (criterio, issue #94)",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27705-380615/texto"
           },
           {
             "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
@@ -272,6 +371,7 @@
         "edad_mujer": 50,
         "anios_servicios": 25,
         "metodo": "prorrateo",
+        "modalidad": "dependencia",
         "norma": "Decreto 4257/68 art. 2 inc. b)",
         "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion",
         "reglas": [
@@ -284,6 +384,16 @@
             "regla": "Con tareas de otra naturaleza, prorrateo de la edad y los servicios",
             "norma": "Decreto 4257/68 art. 7",
             "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Tareas en relación de dependencia: los servicios del régimen como autónomo responden 422 (criterio, issue #94)",
+            "norma": "Decreto 4257/68",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Los meses regularizados por moratoria no acreditan servicios en el régimen: un servicio con moratoria y régimen diferencial responde 422. Esos meses cuentan solo para el mínimo de servicios del régimen general",
+            "norma": "Ley 27.705 arts. 7 y 17 (criterio, issue #94)",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27705-380615/texto"
           },
           {
             "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
@@ -300,6 +410,7 @@
         "edad_mujer": 45,
         "anios_servicios": 20,
         "metodo": "requisitos_propios",
+        "modalidad": "dependencia",
         "norma": "Ley 20.475 art. 2",
         "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-42429/texto",
         "reglas": [
@@ -309,9 +420,19 @@
             "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-42429/texto"
           },
           {
-            "regla": "Servicios en estado de disminución durante los 10 años inmediatamente anteriores al cese",
+            "regla": "Servicios en estado de disminución durante los 10 años inmediatamente anteriores al cese o a la solicitud (la ventana que da más meses)",
             "norma": "Ley 20.475 arts. 1 y 2",
             "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-42429/texto"
+          },
+          {
+            "regla": "Los servicios del régimen tienen que ser en relación de dependencia; con servicios en las dos modalidades, la API no decide qué edad rige (422)",
+            "norma": "Ley 20.475 art. 2",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-42429/texto"
+          },
+          {
+            "regla": "Los meses regularizados por moratoria no acreditan servicios en el régimen: un servicio con moratoria y régimen diferencial responde 422. Esos meses cuentan solo para el mínimo de servicios del régimen general",
+            "norma": "Ley 27.705 arts. 7 y 17 (criterio, issue #94)",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27705-380615/texto"
           },
           {
             "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
@@ -328,6 +449,7 @@
         "edad_mujer": 50,
         "anios_servicios": 20,
         "metodo": "requisitos_propios",
+        "modalidad": "autonomo",
         "norma": "Ley 20.475 art. 2",
         "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-42429/texto",
         "reglas": [
@@ -337,9 +459,19 @@
             "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-42429/texto"
           },
           {
-            "regla": "Servicios en estado de disminución durante los 10 años inmediatamente anteriores al cese",
+            "regla": "Servicios en estado de disminución durante los 10 años inmediatamente anteriores al cese o a la solicitud (la ventana que da más meses)",
             "norma": "Ley 20.475 arts. 1 y 2",
             "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-42429/texto"
+          },
+          {
+            "regla": "Los servicios del régimen tienen que ser como trabajador autónomo; con servicios en las dos modalidades, la API no decide qué edad rige (422)",
+            "norma": "Ley 20.475 art. 2",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-42429/texto"
+          },
+          {
+            "regla": "Los meses regularizados por moratoria no acreditan servicios en el régimen: un servicio con moratoria y régimen diferencial responde 422. Esos meses cuentan solo para el mínimo de servicios del régimen general",
+            "norma": "Ley 27.705 arts. 7 y 17 (criterio, issue #94)",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27705-380615/texto"
           },
           {
             "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
@@ -356,18 +488,29 @@
         "edad_mujer": 45,
         "anios_servicios": 20,
         "metodo": "requisitos_propios",
+        "modalidad": "cualquiera",
         "norma": "Ley 20.888 art. 1",
         "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-20888-109620/texto",
         "reglas": [
           {
-            "regla": "45 años de edad y 20 de servicios (la ley dice «y/o»: se exigen los dos)",
+            "regla": "45 años de edad o 20 de servicios: la ley dice «y/o», así que alcanza con uno de los dos",
             "norma": "Ley 20.888 art. 1",
             "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-20888-109620/texto"
           },
           {
-            "regla": "Ceguera congénita, adquirida 5 años antes de cumplir esos límites, o posterior y durante 2 años continuos",
+            "regla": "Con la edad no hace falta completar los 20 años, pero sí tener servicios con aportes; vale en relación de dependencia y como autónomo",
+            "norma": "Trámite de ANSES «Solicitar la jubilación para trabajadores con ceguera»",
+            "fuente_url": "https://www.argentina.gob.ar/servicio/solicitar-la-jubilacion-para-trabajadores-con-ceguera"
+          },
+          {
+            "regla": "Ceguera congénita; adquirida al menos 5 años antes de llegar a los 45 años o a los 20 de servicios (art. 2), o después, si se prolonga 2 años continuos (art. 3). La persona lo declara",
             "norma": "Ley 20.888 arts. 1 a 3",
             "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-20888-109620/texto"
+          },
+          {
+            "regla": "Los meses regularizados por moratoria no acreditan servicios en el régimen: un servicio con moratoria y régimen diferencial responde 422. Esos meses cuentan solo para el mínimo de servicios del régimen general",
+            "norma": "Ley 27.705 arts. 7 y 17 (criterio, issue #94)",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27705-380615/texto"
           },
           {
             "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",

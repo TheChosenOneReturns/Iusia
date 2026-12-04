@@ -16,6 +16,7 @@
       "meses_en_regimen": 144,
       "meses_ventana": 180,
       "meses_en_ventana": 108,
+      "fin_ventana": "2026-10-31",
       "anios_equivalentes": "32.40",
       "edad_exigida": "60.20"
     },

@@ -2018,7 +2018,8 @@ components:
             Servicio regularizado por moratoria (Ley 24.476, art. 6 de la Ley 25.994, Ley 26.970 o Ley 27.705).
             Cuenta para los requisitos y el haber como cualquier servicio con aportes, pero no como aporte
             efectivo para el suplemento del art. 125 bis. Con `regimen_moratoria: ley_27705`, solo cuenta para el
-            requisito de servicios.
+            requisito de servicios. Con `regimen_diferencial` responde 422: los meses regularizados no acreditan
+            tareas en un régimen diferencial (Ley 27.705 arts. 7 y 17; criterio, issue #94).
         regimen_moratoria:
           type: string
           enum: [ley_24476, ley_27705]
@@ -2037,20 +2038,30 @@ components:
         reglas de cada actividad, con su norma y su fuente, están en `GET /v1/regimenes-diferenciales`.
         - `construccion` (Ley 26.494 arts. 1 y 3; Res. SSS 18/2009): 55 años sin distinción de sexo y 300
           meses con aportes, con 144 meses en la construcción dentro de los 180 meses calendario previos al
-          cese; los meses sin servicios cuentan como faltantes. Los varones tienen una escala transitoria
+          cese o a la solicitud (`fecha_solicitud`), la ventana que da más meses; los meses sin servicios
+          cuentan como faltantes. Solo en relación de dependencia. Los varones tienen una escala transitoria
           (60, 57 y 56 años para ceses del 01/05/2009 al 30/04/2012), y los ceses anteriores al 01/05/2009
           responden 422. Sin los 144 meses rige la regla subsidiaria: prorrateo con los demás servicios, con
           55 años y 25 de servicios para la construcción (Res. SSS 18/2009 anexo ap. 4, sustituido por la
           Res. SSS 37/2009).
-        - `rural` (Ley 26.727 arts. 78 y 79): 57 años sin distinción de sexo y 25 años con aportes; con
-          servicios comunes, prorrateo.
+        - `rural` (Ley 26.727 arts. 78 y 79): 57 años sin distinción de sexo y 25 años con aportes, en relación
+          de dependencia; con servicios comunes, prorrateo. El exceso de edad sobre la edad exigida, también
+          la prorrateada, compensa 2 años de edad por 1 de los años equivalentes que faltan (Ley 26.727 art. 82
+          y Ley 24.241 art. 19). Es un criterio del instructivo PREV-11-32 de ANSES, que no se leyó en su texto
+          oficial.
         - `tareas_penosas` (Decreto 4257/68): la actividad del catálogo fija la edad y los años según el
-          artículo y el inciso; con servicios comunes, prorrateo (art. 7).
+          artículo y el inciso; con servicios comunes, prorrateo (art. 7). Los servicios del régimen son en
+          relación de dependencia (criterio).
         - `discapacidad` (Ley 20.475 art. 2): 45 años en relación de dependencia o 50 como autónomo, 20 años
-          de servicios con aportes y los 120 meses calendario previos al cese en servicios del régimen.
-          Requisitos propios sobre todos los servicios, sin prorrateo.
-        - `ceguera` (Ley 20.888 art. 1): 45 años y 20 de servicios con aportes, sobre todos los servicios y
-          sin prorrateo.
+          de servicios con aportes y los 120 meses calendario previos al cese o a la solicitud (la ventana que
+          da más meses) en servicios del régimen. Requisitos propios sobre todos los servicios, sin prorrateo.
+        - `ceguera` (Ley 20.888 art. 1): 45 años de edad o 20 de servicios (la ley dice «y/o»), con servicios
+          con aportes, en relación de dependencia o como autónomo. Sobre todos los servicios y sin prorrateo.
+
+        Modalidad: cada actividad del catálogo dice en `modalidad` de qué tipo (`Servicio.tipo`) tienen que ser
+        los servicios marcados. Un servicio marcado de otra modalidad responde 422, y con servicios del régimen
+        en las dos modalidades la API no decide qué edad rige (422). También responde 422 un servicio con
+        `moratoria` y régimen diferencial: los meses regularizados no acreditan tareas del régimen.
 
         Con `tareas_penosas`, `discapacidad` o `ceguera`, la solicitud trae `actividad_diferencial` o, para una
         actividad que no está en el catálogo, `requisitos_diferenciales` (con prorrateo).
@@ -2061,9 +2072,10 @@ components:
         meses con aportes de cada clase de servicio. La fórmula de la edad está pendiente de revisión
         (issue #94).
 
-        Régimen general: ninguna de esas normas compensa el exceso de edad con la falta de servicios. Si no
-        se cumplen los requisitos del régimen, se evalúan los del régimen general con los servicios
-        diferenciales como comunes: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad
+        Régimen general: salvo rural, esas normas no compensan el exceso de edad con la falta de servicios.
+        Si no se cumplen los requisitos del régimen (en rural, ni con la compensación), se evalúan los del
+        régimen general con los servicios diferenciales como comunes: 65 años (varón) o 60 (mujer) y 30 de
+        servicios, con 2 años de edad
         excedente por cada año de servicios faltante y los años por hijos (Ley 24.241 art. 19; Decreto
         475/2021). Si se cumplen, `requisitos` trae los del régimen general.
 
@@ -2121,8 +2133,9 @@ components:
           colectivo de pasajeros; e) minería a cielo abierto; f) lugares declarados insalubres.
         - `decreto_4257_art2_a` (laminación, acería y fundición; Decreto 2338/69) y `decreto_4257_art2_b`
           (minas subterráneas): 50 años y 25 de servicios.
-        - `ley_20475_dependencia` (45 años) y `ley_20475_autonomo` (50 años): 20 años de servicios.
-        - `ley_20888`: 45 años y 20 de servicios.
+        - `ley_20475_dependencia` (45 años, servicios del régimen en relación de dependencia) y
+          `ley_20475_autonomo` (50 años, como autónomo): 20 años de servicios.
+        - `ley_20888`: 45 años de edad o 20 de servicios, con servicios con aportes, en cualquier modalidad.
 
     ReglaDiferencial:
       type: object
@@ -2147,6 +2160,7 @@ components:
         - edad_mujer
         - anios_servicios
         - metodo
+        - modalidad
         - norma
         - fuente_url
         - reglas
@@ -2172,6 +2186,13 @@ components:
           description: |
             Método con servicios comunes. Construcción usa `requisitos_propios` y, sin los 144 meses, la regla
             subsidiaria (`prorrateo_subsidiario` en la respuesta del haber inicial).
+        modalidad:
+          type: string
+          enum: [dependencia, autonomo, cualquiera]
+          description: |
+            Tipo que tienen que tener los servicios marcados en el régimen (`Servicio.tipo`); con otro, la
+            solicitud responde 422. `cualquiera`: dependencia o autónomo (ceguera). En tareas penosas,
+            `dependencia` es un criterio (issue #94).
         norma:
           type: string
           description: Norma principal de la actividad.
@@ -2182,8 +2203,9 @@ components:
           type: array
           minItems: 1
           description: |
-            Cada regla de la actividad con su norma y su fuente: requisitos, ventana, prorrateo, regla
-            subsidiaria y, al final, la compensación por exceso de edad del régimen general.
+            Cada regla de la actividad con su norma y su fuente: requisitos, ventana, modalidad, prorrateo, regla
+            subsidiaria, moratoria y, al final, la compensación por exceso de edad (en rural, la del prorrateo;
+            en las demás, la del régimen general).
           items:
             $ref: '#/components/schemas/ReglaDiferencial'
 
@@ -2415,6 +2437,13 @@ components:
             beneficio.
         actividad_diferencial:
           $ref: '#/components/schemas/ActividadDiferencial'
+        fecha_solicitud:
+          $ref: '#/components/schemas/Fecha'
+          description: |
+            Fecha de la solicitud del beneficio. Solo la usan las ventanas de construcción (180 meses) y de la
+            Ley 20.475 (120 meses), que terminan en el cese o en la solicitud, la que da más meses en el régimen
+            (Res. SSS 18/2009; Ley 20.475 art. 2). Sin el campo, el cese. Tiene que ser posterior a la fecha de
+            nacimiento (si no, 422).
 
     Regimen:
       type: string
@@ -2660,23 +2689,38 @@ components:
         meses_ventana:
           type: integer
           description: |
-            Solo en construcción (180) y en discapacidad del catálogo (120): meses calendario previos al cese que
-            se revisan, contados hasta el día del cese.
+            Solo en construcción (180) y en discapacidad del catálogo (120): meses calendario que se revisan,
+            contados hasta `fin_ventana`.
         meses_en_ventana:
           type: integer
           description: |
             Con `meses_ventana`: meses con servicios en el régimen dentro de esos meses calendario. Los meses
             sin servicios cuentan como faltantes. Construcción exige 144; discapacidad, los 120.
+        fin_ventana:
+          $ref: '#/components/schemas/Fecha'
+          description: |
+            Con `meses_ventana`: último día de la ventana. Es el cese o, si llegó `fecha_solicitud` y su ventana
+            tiene más meses en el régimen, la solicitud. Con empate, el cese.
         anios_equivalentes:
           $ref: '#/components/schemas/Decimal'
           description: |
             Solo con `prorrateo` o `prorrateo_subsidiario`: (meses comunes + meses en el régimen × N_gen /
-            N_dif) / 12, con dos decimales. Tiene que llegar a `anios_generales`.
+            N_dif) / 12, con dos decimales. Tiene que llegar a `anios_generales`; en rural, sumando
+            `anios_compensados`.
+        anios_compensados:
+          type: integer
+          minimum: 0
+          description: |
+            Solo en rural, cuando los años equivalentes no llegan a `anios_generales` y la edad cumple la edad
+            exigida: años de servicios que compensa el exceso de edad sobre `edad_exigida`, 1 por cada 2 años
+            enteros de exceso, hasta los que faltan (Ley 26.727 art. 82 y Ley 24.241 art. 19; criterio, #94).
+            El paso «Compensación por exceso de edad» muestra la cuenta.
         edad_exigida:
           $ref: '#/components/schemas/Decimal'
           description: |
             Edad en años, con dos decimales. Con `prorrateo` o `prorrateo_subsidiario`: E_gen − (E_gen − E_dif)
-            × mín(1; años en el régimen / N_dif). Con `requisitos_propios`: E_dif.
+            × mín(1; años en el régimen / N_dif). Con `requisitos_propios`: E_dif; en ceguera alcanza también
+            con los 20 años de servicios (requisito «Edad o servicios»).
 
     RetiroInvalidezSolicitud:
       type: object
