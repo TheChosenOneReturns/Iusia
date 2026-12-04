@@ -13,7 +13,7 @@ Reglas:
 
 | Contrato | Versión | Archivo | Último cambio (agente, fecha) |
 | --- | --- | --- | --- |
-| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153). Concurrencia de haberes (`otras_prestaciones`), vía de acceso al suplemento y garantías del retiro y la pensión (T-44, #110) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-03 |
+| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153). Concurrencia de haberes (`otras_prestaciones`), vía de acceso al suplemento y garantías del retiro y la pensión (T-44, #110). Movilidad y liquidación judicial: `titulo` e `indice_badaro` en los tramos, piso legal, subsidios y pagos reconocidos (T-46, #105) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-03 |
 
 ## Pedidos entre agentes
 
@@ -25,6 +25,25 @@ Reglas:
 | 2026-11-30 | antigravity → claude | Habilitar CORS para `http://localhost:5173` en FastAPI (`T-02`/`T-06`) y explicitar en `contracts/openapi.yaml` (`T-01`) si los montos `Decimal` viajan como `string` (`"1253182.22"`, preferido para evitar pérdida IEEE-754) o `number` | Resuelto: montos como `string` en el contrato v1 (PR #19, mergeado) y CORS para `:5173` en T-02 (PR #20, mergeado); issue #18 cerrado |
 
 ## Claude
+
+### 2026-12-03 · claude/t46-contrato-liquidacion-judicial · contrato de la movilidad y la liquidación judicial (T-46, #105, pedido #159)
+
+- **Fuente leída:** informe de prensa del INDEC «Índice de salarios y coeficiente de variación salarial» del 07/02/2005 ([salarios_02_05.pdf](https://biblioteca.indec.gob.ar/bases/minde/salarios_02_05.pdf)). Nivel general, valores al último día de cada mes, base IV trimestre 2001 = 100: diciembre 2001 = 99,87, 2002 = 107,45, 2003 = 120,42 y 2004 = 131,65. Con 158,39 y 188,32 (de `serie_is_2012.xls`, ya en `backend/data/README.md`), el índice exacto da 188,32 / 99,87 = 88,57 %, la cifra del considerando 17 de Badaro. La pauta de ANSES usa los mismos valores redondeados a un decimal.
+- **Decisiones (pedido #159 sobre #105):**
+  - Badaro: `TramoMovilidad.indice_badaro` elige `pauta_anses` (por defecto: el perfil vigente del motor, 88,30 %) o `indec` (88,57 %). Las dos aplican cada variación en enero del año siguiente.
+  - Aumentos ya reconocidos: la curva de la sentencia no suma los aumentos generales del tramo y `cobrado` sí, así que la diferencia los descuenta una sola vez. En Badaro, el suplemento del Decreto 1199/2004 recibe el mismo trato que el 11 % del Decreto 764/2006. La traza los lista.
+  - Piso legal: desde el primer tramo recalculado (Ley 27.426 o IPC mensual fuera de su vigencia, como en Galleta), cada mes se paga máx(curva de la sentencia; movilidad legal sobre el haber de la sentencia del mes anterior al tramo).
+  - Subsidios: `cobrado[].subsidios` se descuenta solo con `fallo_abarca_subsidios`. Pagos ya reconocidos: `pagos_reconocidos`, uno por mes, contra la diferencia de su mes. Ningún descuento deja el mes por debajo de cero ni pasa a otro mes.
+  - Antes de abril 1995: fórmula `titulo`, con los `ajustes`, la `norma` y la `fuente` de la sentencia. El motor no carga Ley 18.037, Chocobar ni Sánchez.
+  - La liquidación toma el haber máximo desde abril 1995 ($ 3.100 hasta agosto 2004, sin movilidad en ese lapso).
+- **Contratos:** cambio aditivo en v1; todo lo nuevo es opcional.
+  - `FormulaMovilidad` suma `titulo`. `TramoMovilidad` suma `indice_badaro`, `ajustes` (`AjusteTitulo`), `norma` y `fuente`.
+  - `HaberCobrado.subsidios`. `LiquidacionSolicitud.fallo_abarca_subsidios` y `pagos_reconocidos` (`PagoReconocido`).
+  - `MesLiquidacion` suma `haber_judicial`, `piso_legal`, `subsidios`, `descuento_subsidios` y `pago_reconocido`. Se amplían las descripciones de los dos endpoints y de la traza.
+- **Ejemplos:** nuevos `liquidacion-badaro`, `liquidacion-galleta` y `movilidad-titulo`, dorados; los de liquidación usan la tasa pasiva real. Cubren los tres meses que pide el pedido: abril 2024 con la pauta judicial por debajo de la legal, marzo 2024 por encima y diciembre 2006 con un pago ya reconocido.
+- **Contexto:** hasta T-47 el backend rechaza los campos nuevos con 422 (modelos estrictos). Los tests de este PR validan los ejemplos contra el contrato y rehacen su aritmética.
+- **No modelado:** el haber mínimo garantizado de cada mes (#105, punto 4) y la imputación de un pago a la fecha en que se hizo: los intereses no se recalculan.
+- **Pendiente para la otra parte:** revisar el contrato. El frontend puede mostrar `haber_judicial`, `piso_legal`, los descuentos de cada mes y los pasos nuevos de la traza contra Prism (`Prefer: example=badaro_indec`, `galleta_piso_legal` y `regla_del_titulo`). Regenerar `schema.d.ts`.
 
 ### 2026-12-03 · claude/t45-backend-bono-suplemento · bono y suplemento por prestación (T-45, #110, pedido #159)
 

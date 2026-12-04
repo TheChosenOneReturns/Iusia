@@ -1,0 +1,86 @@
+{
+  "summary": "Badaro con el índice exacto del INDEC: alta de $ 800,00 en diciembre 2001, tramo 2002-01 a 2006-12 (88,57 %), los Decretos 1199/2004 y 764/2006 descontados una sola vez a través de lo cobrado y un pago ya reconocido en diciembre 2006 (datos ficticios)",
+  "value": {
+    "periodo_alta": "2001-12",
+    "fecha_reclamo": "2007-02-15",
+    "fecha_liquidacion": "2008-06-30",
+    "haber_inicial_judicial": "800.00",
+    "tramos_sentencia": [
+      {
+        "desde": "2002-01",
+        "hasta": "2006-12",
+        "formula": "badaro",
+        "indice_badaro": "indec"
+      }
+    ],
+    "cobrado": [
+      {
+        "periodo": "2006-01",
+        "monto": "880.00"
+      },
+      {
+        "periodo": "2006-02",
+        "monto": "880.00"
+      },
+      {
+        "periodo": "2006-03",
+        "monto": "880.00"
+      },
+      {
+        "periodo": "2006-04",
+        "monto": "880.00"
+      },
+      {
+        "periodo": "2006-05",
+        "monto": "880.00"
+      },
+      {
+        "periodo": "2006-06",
+        "monto": "976.80"
+      },
+      {
+        "periodo": "2006-07",
+        "monto": "976.80"
+      },
+      {
+        "periodo": "2006-08",
+        "monto": "976.80"
+      },
+      {
+        "periodo": "2006-09",
+        "monto": "976.80"
+      },
+      {
+        "periodo": "2006-10",
+        "monto": "976.80"
+      },
+      {
+        "periodo": "2006-11",
+        "monto": "976.80"
+      },
+      {
+        "periodo": "2006-12",
+        "monto": "976.80"
+      },
+      {
+        "periodo": "2007-01",
+        "monto": "1103.78"
+      },
+      {
+        "periodo": "2007-02",
+        "monto": "1103.78"
+      },
+      {
+        "periodo": "2007-03",
+        "monto": "1103.78"
+      }
+    ],
+    "pagos_reconocidos": [
+      {
+        "periodo": "2006-12",
+        "monto": "150.00",
+        "concepto": "Reajuste pagado por ANSES en un acuerdo previo (ficticio)"
+      }
+    ]
+  }
+}

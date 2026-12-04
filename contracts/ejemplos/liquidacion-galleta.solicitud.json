@@ -1,0 +1,49 @@
+{
+  "summary": "Ley 27.426 por sentencia de 2020-01 a 2024-06 sobre un haber judicial de $ 24.000,00 (diciembre 2019), contra lo cobrado sobre $ 18.000,00, con los subsidios cobrados y un fallo que los abarca (datos ficticios)",
+  "value": {
+    "periodo_alta": "2019-12",
+    "fecha_reclamo": "2024-03-01",
+    "fecha_liquidacion": "2026-11-30",
+    "haber_inicial_judicial": "24000.00",
+    "tramos_sentencia": [
+      {
+        "desde": "2020-01",
+        "hasta": "2024-06",
+        "formula": "ley_27426"
+      }
+    ],
+    "cobrado": [
+      {
+        "periodo": "2024-02",
+        "monto": "132470.97",
+        "subsidios": "28241.64"
+      },
+      {
+        "periodo": "2024-03",
+        "monto": "168476.58",
+        "subsidios": "35968.72"
+      },
+      {
+        "periodo": "2024-04",
+        "monto": "214639.16",
+        "subsidios": "26644.15"
+      },
+      {
+        "periodo": "2024-05",
+        "monto": "238270.93",
+        "subsidios": "21870.67"
+      },
+      {
+        "periodo": "2024-06",
+        "monto": "259310.25",
+        "subsidios": "17620.85"
+      },
+      {
+        "periodo": "2024-07",
+        "monto": "270149.42",
+        "subsidios": "15431.40"
+      }
+    ],
+    "fallo_abarca_subsidios": true
+  }
+}

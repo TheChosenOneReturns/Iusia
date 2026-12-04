@@ -1,7 +1,7 @@
 """Tests de contrato: la API real contra contracts/openapi.yaml y contracts/ejemplos/."""
 
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 import pytest
 
@@ -1332,6 +1332,119 @@ def test_liquidacion_invalida(cliente):
     respuesta = cliente.post("/v1/liquidacion", json={"periodo_alta": "2026-09"})
 
     assert respuesta.status_code == 422
+
+
+# --- Movilidad y liquidación judicial (#105, T-46) ----------------------------------------------
+
+EJEMPLOS_LIQUIDACION_JUDICIAL = [
+    ("liquidacion-badaro.solicitud.json", "LiquidacionSolicitud"),
+    ("liquidacion-badaro.resultado.json", "LiquidacionResultado"),
+    ("liquidacion-galleta.solicitud.json", "LiquidacionSolicitud"),
+    ("liquidacion-galleta.resultado.json", "LiquidacionResultado"),
+    ("movilidad-titulo.solicitud.json", "MovilidadSolicitud"),
+    ("movilidad-titulo.resultado.json", "MovilidadResultado"),
+]
+
+
+@pytest.mark.parametrize(("nombre", "esquema"), EJEMPLOS_LIQUIDACION_JUDICIAL)
+def test_ejemplos_de_la_liquidacion_judicial_cumplen_el_contrato(nombre, esquema):
+    assert errores_contra(esquema, ejemplo(nombre)) == []
+
+
+def _centavos(monto: Decimal) -> Decimal:
+    return monto.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def _pasos(resultado: dict) -> dict:
+    return {p["paso"]: p for p in resultado["trazabilidad"]}
+
+
+def test_ejemplo_de_badaro_con_el_indice_del_indec_es_coherente():
+    """88,57 %: índice exacto del INDEC de diciembre 2001 (99,87) a diciembre 2006 (188,32)."""
+    solicitud = ejemplo("liquidacion-badaro.solicitud.json")
+    resultado = ejemplo("liquidacion-badaro.resultado.json")
+    meses = {m["periodo"]: m for m in resultado["meses"]}
+    indec = [Decimal(v) for v in ("99.87", "107.45", "120.42", "131.65", "158.39", "188.32")]
+
+    haber = Decimal(solicitud["haber_inicial_judicial"])
+    for inicial, final in zip(indec[:4], indec[1:5], strict=True):  # eneros 2003 a 2006
+        haber = _centavos(haber * final / inicial)
+    assert meses["2006-01"]["haber_judicial"] == f"{haber}" == "1268.78"
+    enero_2007 = _centavos(_centavos(haber * indec[5] / indec[4]) * Decimal("1.13"))  # Ley 26.198
+    assert meses["2007-01"]["haber_judicial"] == f"{enero_2007}" == "1704.64"
+
+    # Lo cobrado lleva los aumentos generales; la curva de la sentencia no los suma.
+    cobrado = {c["periodo"]: Decimal(c["monto"]) for c in solicitud["cobrado"]}
+    assert cobrado["2006-01"] == Decimal("880.00")  # $ 800 + 10 % del Decreto 1199/2004
+    assert cobrado["2006-06"] == _centavos(Decimal("880.00") * Decimal("1.11"))  # Decreto 764/2006
+    aumentos = _pasos(resultado)["Aumentos generales que reemplaza la sentencia"]
+    assert "Decreto 1199/2004" in aumentos["formula"]
+    assert "Decreto 764/2006" in aumentos["formula"]
+
+    # Junio y diciembre: diferencia del mes + 50 % de aguinaldo; en diciembre, menos el pago.
+    mensual = Decimal("1268.78") - Decimal("976.80")
+    con_aguinaldo = mensual + _centavos(mensual / 2)
+    pago = solicitud["pagos_reconocidos"][0]
+    assert meses["2006-06"]["diferencia"] == f"{con_aguinaldo}"
+    assert "pago_reconocido" not in meses["2006-06"]
+    assert meses["2006-12"]["pago_reconocido"] == pago["monto"] == "150.00"
+    assert meses["2006-12"]["diferencia"] == f"{con_aguinaldo - Decimal(pago['monto'])}" == "287.97"
+    assert _pasos(resultado)["Pagos ya reconocidos"]["valor"] == "150.00"
+
+    assert _pasos(resultado)["Variación de Badaro"]["valor"] == "88.57"
+    assert f"{(indec[5] / indec[0] - 1) * 100:.2f}" == "88.57"
+    capital = sum(Decimal(m["diferencia"]) for m in resultado["meses"])
+    assert resultado["totales"]["capital"] == f"{capital}"
+
+
+def test_ejemplo_galleta_con_el_piso_legal_es_coherente():
+    """La pauta judicial queda por debajo de la legal en abril y mayo 2024 y por encima el resto."""
+    solicitud = ejemplo("liquidacion-galleta.solicitud.json")
+    resultado = ejemplo("liquidacion-galleta.resultado.json")
+    meses = {m["periodo"]: m for m in resultado["meses"]}
+    cobrado = {c["periodo"]: c for c in solicitud["cobrado"]}
+
+    debajo = [
+        p for p, m in meses.items() if Decimal(m["haber_judicial"]) < Decimal(m["piso_legal"])
+    ]
+    assert debajo == ["2024-04", "2024-05"]
+    assert _pasos(resultado)["Meses en que rige el piso legal"]["valor"] == "2024-04, 2024-05"
+    # Abril 2024: la Ley 27.426 no ajusta; la legal suma el 27,40 % del DNU 274/2024 (art. 4).
+    assert meses["2024-04"]["haber_judicial"] == meses["2024-03"]["haber_judicial"]
+    piso_abril = _centavos(Decimal(meses["2024-03"]["piso_legal"]) * Decimal("1.2740"))
+    assert meses["2024-04"]["piso_legal"] == f"{piso_abril}"
+
+    for periodo, mes in meses.items():
+        a_pagar = max(Decimal(mes["haber_judicial"]), Decimal(mes["piso_legal"]))
+        assert mes["haber_reajustado"] == f"{a_pagar}", periodo
+        diferencia = a_pagar - Decimal(cobrado[periodo]["monto"])
+        if periodo == "2024-06":
+            diferencia += _centavos(diferencia / 2)  # aguinaldo del semestre completo
+        # El fallo abarca los subsidios: se descuentan del mes, una sola vez.
+        assert mes["subsidios"] == mes["descuento_subsidios"] == cobrado[periodo]["subsidios"]
+        assert mes["diferencia"] == f"{diferencia - Decimal(mes['subsidios'])}", periodo
+
+    # Sin el piso, abril 2024 habría pagado la curva judicial menos lo cobrado.
+    sin_piso = Decimal(meses["2024-04"]["haber_judicial"]) - Decimal(cobrado["2024-04"]["monto"])
+    con_piso = Decimal(meses["2024-04"]["haber_reajustado"]) - Decimal(cobrado["2024-04"]["monto"])
+    assert con_piso > sin_piso
+
+
+def test_ejemplo_de_la_regla_del_titulo_es_coherente():
+    """Antes de abril 1995, la regla de la sentencia con su norma y su fuente."""
+    solicitud = ejemplo("movilidad-titulo.solicitud.json")
+    resultado = ejemplo("movilidad-titulo.resultado.json")
+    tramo = solicitud["tramos_sentencia"][0]
+    meses = {m["periodo"]: m for m in resultado["meses"]}
+
+    ajuste = 1 + Decimal(tramo["ajustes"][0]["porcentaje"]) / 100
+    abril = _centavos(Decimal(solicitud["haber"]) * ajuste)
+    assert meses["1994-04"]["haber"] == f"{abril}" == resultado["haber_final"] == "464.76"
+    del_titulo = [m for p, m in meses.items() if p < "1995-04"]
+    assert {m["formula"] for m in del_titulo} == {"titulo"}
+    assert all(tramo["norma"] in m["norma"] and m["fuente"] == tramo["fuente"] for m in del_titulo)
+    assert {m["formula"] for p, m in meses.items() if p >= "1995-04"} == {"ley_24463"}
+    assert len(resultado["meses"]) == 18
 
 
 def test_indice_ipc_con_rango(cliente):
