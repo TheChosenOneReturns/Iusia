@@ -10,7 +10,7 @@ import { useCaseField } from '../../lib/caso/caseStore'
 import { formatPeriodo, formatPesos } from '../../lib/format'
 import { showToast } from '../../lib/toast'
 import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
-import type { CaseDetails, ServiceInput } from '../caso/caseDraft'
+import { normalizeServiceMoratoria, type CaseDetails, type ServiceInput } from '../caso/caseDraft'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 
 type Solicitud = components['schemas']['MoratoriaSolicitud']
@@ -173,7 +173,7 @@ export function MoratoriaPage() {
     .map((row): ServiceInput => {
       const servicio: ServiceInput & { id?: number } = { ...row, con_aportes: row.con_aportes ?? true }
       delete servicio.id
-      return servicio
+      return normalizeServiceMoratoria(servicio)
     })
 
   const plan = useMutation({

@@ -787,6 +787,10 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-03 · antigravity/t41-editar-servicio-moratoria · T-41 (#158)
+
+- Al desmarcar un servicio por moratoria se borra su régimen del borrador. La carga y el planificador corrigen también las solicitudes que conservaban un régimen en una fila desmarcada. Se mantiene el contrato T-39.
+
 ### 2026-12-01 · antigravity/iusia-design-system · sistema de diseño v2 ("Editorial Forense") y remodelación integral del frontend
 
 - **Decisión:** se incorporó `.agent/skills/iusia-design-system/` (`SKILL.md` + `DESIGN.md` v2) y se ejecutaron sus 4 etapas en `frontend/`:
