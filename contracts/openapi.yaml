@@ -151,6 +151,8 @@ paths:
                 $ref: './ejemplos/haber-inicial-docente.solicitud.json'
               regimen_diferencial_rural:
                 $ref: './ejemplos/haber-inicial-rural.solicitud.json'
+              con_otra_prestacion:
+                $ref: './ejemplos/haber-inicial-otra-prestacion.solicitud.json'
       responses:
         '200':
           description: Haber inicial con su desglose y trazabilidad.
@@ -165,6 +167,8 @@ paths:
                   $ref: './ejemplos/haber-inicial-docente.resultado.json'
                 regimen_diferencial_rural:
                   $ref: './ejemplos/haber-inicial-rural.resultado.json'
+                con_otra_prestacion:
+                  $ref: './ejemplos/haber-inicial-otra-prestacion.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -1599,6 +1603,12 @@ components:
       description: Importe en pesos como texto decimal con dos decimales.
       examples: ['1253182.22']
 
+    MontoNoNegativo:
+      type: string
+      pattern: '^\d+\.\d{2}$'
+      description: Importe en pesos como `Monto`, sin signo negativo (cero o más).
+      examples: ['317256.04']
+
     Decimal:
       type: string
       pattern: '^-?\d+(\.\d+)?$'
@@ -2188,6 +2198,13 @@ components:
           $ref: '#/components/schemas/RegimenEspecialSolicitud'
         requisitos_diferenciales:
           $ref: '#/components/schemas/RequisitosDiferencialesSolicitud'
+        otras_prestaciones:
+          $ref: '#/components/schemas/MontoNoNegativo'
+          description: |
+            Concurrencia de haberes: suma de los haberes de las otras prestaciones que cobra el titular en el mes
+            de alta (por ejemplo, una pensión). Cero o más; un importe negativo responde 422. Solo entra en el H
+            del bono (`haber_considerado`); no cambia el haber ni el suplemento del art. 125 bis, que se paga por
+            beneficio.
 
     Regimen:
       type: string
@@ -2252,12 +2269,6 @@ components:
         ultimo_cese_en_regimen:
           type: boolean
           description: Docente universitario. true si el último cese fue en la universidad.
-        otras_prestaciones:
-          $ref: '#/components/schemas/Monto'
-          description: |
-            Concurrencia de haberes: suma de los haberes de las otras prestaciones que cobra el titular en el mes
-            de alta (por ejemplo, una pensión). Solo entra en el H del bono (`haber_considerado`); no cambia el
-            haber ni el suplemento del art. 125 bis, que se paga por beneficio.
 
     HaberInicialResultado:
       type: object
@@ -2473,8 +2484,10 @@ components:
           $ref: '#/components/schemas/Monto'
           description: Modo simulación. IB ya actualizado a la invalidez; si llega, no se usan `remuneraciones`.
         otras_prestaciones:
-          $ref: '#/components/schemas/Monto'
-          description: Concurrencia de haberes, igual que en `/v1/haber-inicial`. Solo entra en el H del bono.
+          $ref: '#/components/schemas/MontoNoNegativo'
+          description: |
+            Concurrencia de haberes, igual que en `/v1/haber-inicial`: cero o más (negativo, 422). Solo entra en
+            el H del bono.
 
     RetiroInvalidezResultado:
       type: object

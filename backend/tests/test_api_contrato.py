@@ -747,6 +747,53 @@ def test_retiro_con_otra_prestacion_reproduce_el_ejemplo_sin_las_garantias(clien
     )
 
 
+def test_ejemplo_de_haber_inicial_con_otra_prestacion_es_coherente():
+    """Concurrencia (T-44): el haber al mínimo más la pensión reducen el bono a $ 40.000."""
+    solicitud = ejemplo("haber-inicial-otra-prestacion.solicitud.json")
+    resultado = ejemplo("haber-inicial-otra-prestacion.resultado.json")
+
+    assert errores_contra("HaberInicialSolicitud", solicitud) == []
+    assert errores_contra("HaberInicialResultado", resultado) == []
+    bono, suplemento = resultado["bono_previsional"], resultado["suplemento_smvm"]
+    h = (
+        Decimal(resultado["haber_inicial"])
+        + Decimal(suplemento["monto"])
+        + Decimal(solicitud["otras_prestaciones"])
+    )
+    minimo, maximo = Decimal(resultado["haber_minimo"]), Decimal(bono["maximo"])
+    monto = max(Decimal(0), min(maximo, minimo + maximo - h)).quantize(Decimal("0.01"))
+    assert resultado["haber_inicial"] == resultado["haber_minimo"]
+    assert bono["haber_considerado"] == str(h) == "474158.46"
+    assert bono["monto"] == str(monto) == "40000.00"
+    total = Decimal(resultado["haber_inicial"]) + Decimal(suplemento["monto"]) + monto
+    assert resultado["total_mensual"] == str(total)
+
+
+def test_otras_prestaciones_va_en_la_solicitud_y_no_en_el_regimen_especial():
+    solicitud = ejemplo(SOLICITUD_DOCENTE)
+    con_otras = solicitud | {"otras_prestaciones": "250000.00"}
+    anidada = solicitud | {
+        "regimen_especial": solicitud["regimen_especial"] | {"otras_prestaciones": "250000.00"}
+    }
+
+    assert errores_contra("HaberInicialSolicitud", con_otras) == []
+    assert errores_contra("HaberInicialSolicitud", anidada) != []
+
+
+@pytest.mark.parametrize(
+    ("esquema", "nombre"),
+    [
+        ("HaberInicialSolicitud", "haber-inicial-otra-prestacion.solicitud.json"),
+        ("RetiroInvalidezSolicitud", "retiro-invalidez-bono.solicitud.json"),
+    ],
+)
+def test_otras_prestaciones_no_admite_importes_negativos(esquema, nombre):
+    solicitud = ejemplo(nombre)
+
+    assert errores_contra(esquema, solicitud | {"otras_prestaciones": "0.00"}) == []
+    assert errores_contra(esquema, solicitud | {"otras_prestaciones": "-1.00"}) != []
+
+
 # --- Pensión por fallecimiento ----------------------------------------------------------------
 
 

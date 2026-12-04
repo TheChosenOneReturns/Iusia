@@ -42,6 +42,7 @@ Reglas:
 - **Contexto:** hasta T-45 el backend acepta los campos nuevos pero no los informa. Los tests comparan con `sin_campos_t45` (en `tests/contrato.py`), que T-45 tiene que quitar.
 - **No modelado:** el adicional por zona austral (anexo, punto 5), otras prestaciones en `/v1/movilidad` y de cada copartícipe de la pensión. El suplemento de las prestaciones anticipadas (PAC) va como criterio aparte.
 - **Pendiente para la otra parte:** revisar el contrato. El frontend puede mostrar `haber_considerado` y las garantías del retiro y la pensión contra Prism (`Prefer: example=con_otra_prestacion` y `con_bono`). Regenerar `schema.d.ts`.
+- **Corrección tras la revisión de antigravity (2026-12-04):** `otras_prestaciones` había quedado anidado en `RegimenEspecialSolicitud` y pasa a `HaberInicialSolicitud`, donde lo lee el backend. En las dos solicitudes usa el esquema nuevo `MontoNoNegativo` (sin signo; un negativo es 422). Nuevo ejemplo dorado `haber-inicial-otra-prestacion` (`Prefer: example=con_otra_prestacion`): haber al mínimo más una pensión de $ 30.000, H = $ 474.158,46 y bono $ 40.000,00.
 
 ### 2026-12-03 · claude/t43-topes-invalidez-pension · topes en el retiro por invalidez y la pensión (T-43, #83, pedido #159)
 

@@ -31,6 +31,7 @@ Cada archivo de `ejemplos/` es un Example Object de OpenAPI (`summary` + `value`
 | `haber-inicial.solicitud.json` / `.resultado.json` | Dorado | El backend debe devolver exactamente estos valores: el caso de la sección 3 del informe técnico ($ 1.253.182,22) |
 | `haber-inicial-docente.solicitud.json` / `.resultado.json` | Dorado | Régimen docente: haber general $ 807.682,22 (el del backend actual) más suplemento $ 504.317,78 hasta el 82 % del cargo, $ 1.312.000,00 |
 | `haber-inicial-rural.solicitud.json` / `.resultado.json` | Dorado | Régimen rural con servicios comunes: 12 + 15 × 30 / 25 = 30 años equivalentes y edad exigida de 60,20 años; el haber sigue las reglas generales, $ 608.182,22 |
+| `haber-inicial-otra-prestacion.solicitud.json` / `.resultado.json` | Dorado | Concurrencia de haberes: haber elevado al mínimo ($ 444.158,46) más una pensión de $ 30.000,00. H = $ 474.158,46 y el bono es $ 70.000 + $ 444.158,46 − H = $ 40.000,00 |
 | `movilidad.solicitud.json` / `.resultado.json` | Dorado | Noviembre 2026: +1,93 % (Res. ANSES 304/2026) |
 | `movilidad-haber-minimo.solicitud.json` / `.resultado.json` | Dorado | El mínimo de octubre 2026 llega a $ 444.158,46 en noviembre y cobra el bono completo de $ 70.000; con 30 años efectivos, el 82 % del SMVM ($ 327.016,00) queda por debajo y el suplemento es $ 0 |
 | `movilidad-badaro.solicitud.json` / `.resultado.json` | Dorado | Tramo Badaro: $ 1.500,00 × 158,4 / 131,7 = $ 1.804,10 en enero 2006, sin el 11 % de junio 2006, y × 188,3 / 158,4 × 1,13 = $ 2.423,45 en enero 2007 |
