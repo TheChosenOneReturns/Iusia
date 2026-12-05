@@ -385,7 +385,7 @@ function PreferenciaSonido() {
           aria-describedby="cuenta-sonido-ayuda" />
       </label>
       <button type="button" className="inicio-secundario preferencia-sonido-probar" onClick={() => setGolpe((n) => n + 1)} disabled={!activo}>
-        <Mazo golpe={golpe} tamano={44} /> Probar
+        <Mazo golpe={golpe} tamano={52} /> Probar
       </button>
     </div>
   )

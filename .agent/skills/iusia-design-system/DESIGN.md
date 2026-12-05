@@ -1108,9 +1108,9 @@ Cada momento tiene un cuadro final estático que comunica lo mismo con movimient
 
 **El mazo** (`components/brand/Mazo.tsx`) es la sentencia: el momento en que el motor «dicta» la cifra.
 
-- **Dibujo:** en grabado, como el tribunal. Cabeza con dos fajas, mango torneado con su virola y su pomo, y la base redonda donde golpea. En claro, morado Iusia; sobre la noche, lila.
-- **Golpe** (900 ms): se levanta 30° (270 ms), cae seco y **golpea a los 380 ms** (`IMPACTO_MS`), rebota 6°, se asienta. En el impacto la base se aplasta apenas y se abren dos ondas y cuatro astillas.
-- **En el veredicto**, el mazo descansa a la derecha. Con un resultado nuevo golpea, y con el golpe la cifra se revela: el revelado, la rúbrica y los datos se corren 300 ms para empezar en el impacto. Debajo de 44rem no se dibuja, pero suena.
+- **Dibujo (v5.5):** el martillo de Figma «Se levanta la sesión · Martillo de juez» (archivo `K0LHbdMTKBNi2NH8YCV7ad`, nodo `2:2`): cabeza torneada, banda, mango y el estrado con su sombra y el eco. Se usan las piezas exportadas (`src/assets/mazo/`) con su geometría, recoloreadas a la casa: **el nogal pasa a madera violeta** (tono 266°, misma luminosidad) y **el latón a plata lila** (tono 254°, más clara que la madera); la sombra es noche violeta y el eco, lila claro sobre la cara del estrado. La escena mide 448 × 324 y se escala entera. Sobre la noche toma un poco de luz (`brightness` y un halo lila).
+- **Golpe** (1,4 s, el balanceo de Figma en un solo golpe): en reposo descansa a 20° sobre el estrado; toma impulso hasta 13° más (230 ms), cae seco y **golpea a los 420 ms** (`IMPACTO_MS`), rebota (−11°, −19°, −17,6°) y vuelve. En el impacto el estrado se aplasta (94 %), el martillo tiembla 2 px y el eco se abre desde el estrado.
+- **En el veredicto**, el mazo descansa a la derecha (124 px). Con un resultado nuevo golpea, y con el golpe la cifra se revela: el revelado, la rúbrica y los datos se corren para empezar en el impacto. Debajo de 44rem no se dibuja, pero suena.
 - **En el acceso**, golpea en silencio cuando el sello se imprime y con sonido al ingresar.
 
 **El sonido** (`lib/sonido.ts`) se sintetiza con Web Audio, sin archivos:
@@ -1126,7 +1126,7 @@ Cada momento tiene un cuadro final estático que comunica lo mismo con movimient
 - El audio se desbloquea con el primer gesto (`prepararSonido`), porque el resultado llega después del clic.
 - **Cuenta › Preferencias › Sonido del mazo** lo apaga; la elección se recuerda en el equipo. Está encendido por defecto.
 - Con la pestaña oculta no suena. Dos golpes a menos de 150 ms se cuentan como uno.
-- Con movimiento reducido, el mazo no se mueve: solo suena y se ven las ondas.
+- Con movimiento reducido, el mazo no se mueve: solo suena y se ve el eco.
 - Sin Web Audio (tests, navegadores viejos) no hace nada.
 
 ## 16. El documento para el juzgado: impresión, PDF y Excel

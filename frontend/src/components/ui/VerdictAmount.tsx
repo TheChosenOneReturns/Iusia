@@ -38,7 +38,7 @@ export function VerdictAmount({ amount, source, seal }: {
         <path d="M2 8.5C38 3 70 10.5 108 6.5S176 2.5 238 7" pathLength={1} />
       </svg>
       {seal && <AnimatedAsset name="sello" state="impreso" text={seal} className="verdict-seal" />}
-      <Mazo golpe={state.golpe} tamano={104} className="verdict-mazo no-print" />
+      <Mazo golpe={state.golpe} tamano={124} className="verdict-mazo no-print" />
     </span>
   )
 }

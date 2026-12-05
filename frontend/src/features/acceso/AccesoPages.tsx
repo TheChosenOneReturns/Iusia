@@ -56,7 +56,7 @@ function AccessLayout({ title, intro, children, golpe = 0 }: { title: string; in
       </aside>
       <main className="acceso-papel">
         <div className="acceso-formulario">
-          <Mazo golpe={golpe > 0 ? golpe + 1 : llegada} sonar={golpe > 0} tamano={92} className="acceso-mazo" />
+          <Mazo golpe={golpe > 0 ? golpe + 1 : llegada} sonar={golpe > 0} tamano={112} className="acceso-mazo" />
           <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">{title}</h1>
           <p className="m-0 text-slate-700">{intro}</p>
           {children}

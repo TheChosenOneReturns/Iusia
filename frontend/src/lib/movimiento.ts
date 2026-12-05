@@ -1,5 +1,5 @@
 /** Milisegundos desde que el mazo empieza a moverse hasta el impacto: la animación y el sonido coinciden ahí. */
-export const IMPACTO_MS = 380
+export const IMPACTO_MS = 420
 
 /** ¿La persona permite movimiento? Sin `matchMedia` (tests), se asume que no hay preferencia. */
 export function movimientoPermitido() {

@@ -17,12 +17,15 @@ describe('Identidad v5.4 (DESIGN.md §3.2 y §15.6)', () => {
   })
 
   it('el mazo descansa y golpea cada vez que cambia `golpe`', () => {
-    const { container, rerender } = render(<Mazo />)
-    const svg = container.querySelector('svg.mazo')!
-    expect(svg).toHaveAttribute('aria-hidden', 'true')
-    expect(svg).not.toHaveAttribute('data-golpe')
-    rerender(<Mazo golpe={1} />)
-    expect(svg).toHaveAttribute('data-golpe')
+    const { container, rerender } = render(<Mazo tamano={112} />)
+    const mazo = container.querySelector<HTMLElement>('.mazo')!
+    expect(mazo).toHaveAttribute('aria-hidden', 'true')
+    expect(mazo).not.toHaveAttribute('data-golpe')
+    // El martillo de Figma: estrado, eco y las tres piezas, escalados desde la escena de 448 px.
+    expect(mazo.querySelectorAll('img')).toHaveLength(6)
+    expect(mazo.style.getPropertyValue('--mazo-escala')).toBe('0.25')
+    rerender(<Mazo tamano={112} golpe={1} />)
+    expect(mazo).toHaveAttribute('data-golpe')
   })
 
   it('la preferencia de sonido se recuerda y avisa a quien la usa', () => {
