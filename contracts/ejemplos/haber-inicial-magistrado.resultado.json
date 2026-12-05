@@ -10,19 +10,19 @@
       "porcentaje": "82",
       "base": "10200000.00",
       "haber_regimen": "8364000.00",
-      "haber_general": "1778182.22",
-      "suplemento": "6585817.78",
+      "haber_general": "1823182.22",
+      "suplemento": "6540817.78",
       "limite": "9020000.00"
     },
     "componentes": {
       "pbu": "203182.22",
-      "pc": "135000.00",
+      "pc": "180000.00",
       "pap": "1440000.00"
     },
     "anios_computados": {
-      "pc": 3,
+      "pc": 4,
       "pap": 32,
-      "total": 35
+      "total": 36
     },
     "promedio_actualizado": "3000000.00",
     "haber_minimo": "444158.46",
@@ -80,9 +80,9 @@
       },
       {
         "paso": "Años computados",
-        "valor": "35",
+        "valor": "36",
         "unidad": "anios",
-        "formula": "3 años antes del 01/07/1994 (PC) + 32 años desde esa fecha (PAP), tope 35",
+        "formula": "4 años antes del 01/07/1994 (PC, hasta 35) + 32 años desde esa fecha (PAP, sin tope)",
         "norma": "Ley 24.241 arts. 24 y 30 · Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
         "fuente": "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)",
         "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"
@@ -98,9 +98,9 @@
       },
       {
         "paso": "Prestación Compensatoria (PC)",
-        "valor": "135000.00",
+        "valor": "180000.00",
         "unidad": "pesos",
-        "formula": "0,015 × 3 años × $ 3.000.000,00",
+        "formula": "0,015 × 4 años × $ 3.000.000,00",
         "norma": "Ley 24.241 art. 24 inc. a)"
       },
       {
@@ -112,7 +112,7 @@
       },
       {
         "paso": "Haber del régimen general",
-        "valor": "1778182.22",
+        "valor": "1823182.22",
         "unidad": "pesos",
         "formula": "PBU + PC + PAP",
         "norma": "Ley 24.241 art. 17"
@@ -159,9 +159,9 @@
       },
       {
         "paso": "Suplemento del régimen especial",
-        "valor": "6585817.78",
+        "valor": "6540817.78",
         "unidad": "pesos",
-        "formula": "máx(0; $ 8.364.000,00 − $ 1.778.182,22)",
+        "formula": "máx(0; $ 8.364.000,00 − $ 1.823.182,22)",
         "norma": "Ley 24.018 art. 10"
       },
       {
@@ -181,7 +181,6 @@
     ],
     "advertencias": [
       "Modo simulación: el promedio de remuneraciones fue informado por el usuario y no se recalculó desde la historia laboral.",
-      "Hay más de 35 años con aportes: se computan los 35 más favorables, descartando primero los de menor promedio y, entre iguales, los anteriores al corte.",
       "Régimen especial: las remuneraciones de los cargos fueron informadas por el usuario, al valor vigente al cese."
     ],
     "version_datos": "2026-12"
