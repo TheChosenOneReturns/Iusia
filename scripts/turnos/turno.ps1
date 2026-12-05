@@ -196,53 +196,27 @@ Reglas que no se negocian:
 
 # --- Selección de issues ---------------------------------------------------------------------------
 
-function Get-PrQueCierra([int]$numero, $prsAbiertos) {
-  return $prsAbiertos | Where-Object { [string]$_.body -match "(?i)\b(closes|cierra|resuelve|fixes)\s+#$numero\b" } | Select-Object -First 1
-}
+# Lectura de dependencias y reglas de selección: Get-PrQueCierra, Get-Dependencias, Get-EstadoNumero y Select-Issue.
+. (Join-Path $PSScriptRoot 'dependencias.ps1')
 
-function Get-Dependencias([string]$cuerpo) {
-  # Sección "### Depende de" de la plantilla Tarea, hasta el próximo encabezado.
-  if ($cuerpo -notmatch '(?s)###\s*Depende de\s*(.*?)(\n###|\z)') { return @() }
-  return @([regex]::Matches($Matches[1], '#(\d+)') | ForEach-Object { [int]$_.Groups[1].Value } | Sort-Object -Unique)
-}
-
-# Elige el issue más antiguo con agente:<yo> que se pueda empezar. Una dependencia sirve si está cerrada o si su PR
-# está listo-para-humano; en ese caso se apila sobre la rama de ese PR. Con varias sin mergear, todas tienen que
-# estar en la misma pila (la base contiene a las demás).
+# Elige el issue más antiguo con agente:<yo> que se pueda empezar (reglas en dependencias.ps1) y registra por qué
+# saltea los anteriores.
 function Find-Issue {
   $issues = @(Invoke-Native gh @('issue', 'list', '--state', 'open', '--label', "agente:$Agente", '--label', 'tarea',
       '--json', 'number,title,body,labels', '--limit', '100') | ConvertFrom-Json | ForEach-Object { $_ } |
     Sort-Object number)
   $prsAbiertos = @(Invoke-Native gh @('pr', 'list', '--state', 'open', '--json', 'number,headRefName,labels,body',
       '--limit', '100') | ConvertFrom-Json | ForEach-Object { $_ })
-  foreach ($i in $issues) {
-    $etiquetas = @($i.labels | ForEach-Object { $_.name })
-    if ($etiquetas | Where-Object { $_ -in @('criterio', 'necesita-humano', 'agente:humano') }) { continue }
-    if (Get-PrQueCierra $i.number $prsAbiertos) { continue }
-    $listo = $true
-    $pilas = @()
-    foreach ($d in (Get-Dependencias ([string]$i.body))) {
-      $estadoDep = (Invoke-Native gh @('issue', 'view', "$d", '--json', 'state') | ConvertFrom-Json).state
-      if ($estadoDep -eq 'CLOSED') { continue }
-      $pr = Get-PrQueCierra $d $prsAbiertos
-      if ($pr -and (@($pr.labels | ForEach-Object { $_.name }) -contains 'listo-para-humano')) { $pilas += $pr; continue }
-      $listo = $false
-      break
-    }
-    if (-not $listo) { continue }
-    if ($pilas.Count -eq 0) { return @{ numero = $i.number; titulo = $i.title; base = 'main'; apila = $null } }
-    foreach ($candidata in $pilas) {
-      $contiene = $true
-      foreach ($otra in $pilas) {
-        & git merge-base --is-ancestor "origin/$($otra.headRefName)" "origin/$($candidata.headRefName)" 2>$null
-        if ($LASTEXITCODE -ne 0) { $contiene = $false; break }
-      }
-      if ($contiene) {
-        return @{ numero = $i.number; titulo = $i.title; base = $candidata.headRefName; apila = $candidata.number }
-      }
-    }
+  $consultar = { param($n) Get-EstadoNumero $n }
+  $contiene = {
+    param([string]$rama, [string]$otra)
+    $ErrorActionPreference = 'Continue'
+    & git merge-base --is-ancestor "origin/$otra" "origin/$rama" 2>$null | Out-Null
+    return ($LASTEXITCODE -eq 0)
   }
-  return $null
+  $seleccion = Select-Issue $issues $prsAbiertos $consultar $contiene
+  foreach ($s in $seleccion.saltados) { Write-Log "Saltea el issue #$($s.numero): $($s.motivo)." }
+  return $seleccion.elegido
 }
 
 # Rama sobre la que se rebasa un PR propio: la del PR sobre el que apila mientras siga abierto; si no, main.

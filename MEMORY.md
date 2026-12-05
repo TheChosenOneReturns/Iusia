@@ -26,6 +26,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-05 · humano/turnos-dependencias · el turno nocturno respeta las dependencias pedidas en main (#177, aprobado por el humano)
+
+- **Contexto:** `scripts/` y `docs/colaboracion/` son zona de reglas. El humano aprobó este cambio en la conversación sobre #177, que abrió antigravity.
+- **Decisión:** la selección de issues pasa a `scripts/turnos/dependencias.ps1`, que `turno.ps1` carga con dot-sourcing.
+  - Lee la sección `### Depende de` y también la línea `**Depende de:**`. Si la sección o la línea dice «en `main`», no apila: espera a que el PR esté fusionado en `main`.
+  - Cada número puede ser un issue o un PR. `gh issue view` devuelve `MERGED` para un PR fusionado, y la base sale de `gh pr view`. Nunca habilitan un PR cerrado sin merge, uno fusionado en otra rama ni un issue `NOT_PLANNED`.
+  - Sin «en `main`» se conserva el apilado sobre un PR con `listo-para-humano`.
+  - El registro anota cada issue salteado con su motivo.
+- **Para antigravity:** si una tarea no puede apilarse, la línea o la sección de dependencias tiene que decir «mergeado en `main`».
+- **Pruebas:** `scripts\turnos\probar-dependencias.ps1` corre 35 casos con datos ficticios, y 57 con `-EnVivo`. `gh` agrega avisos por stderr cuando lo corre un agente (`AI_AGENT`, `CLAUDECODE`), así que `ConvertFrom-JsonGh` lee solo el JSON.
+
 ### 2026-12-04 · humano/t54-liquidacion-judicial · movilidad y liquidación judicial avanzadas en el frontend (T-54, #174, pedido por el humano)
 
 - **Contexto:** es una tarea de antigravity que hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-53 (#185).
