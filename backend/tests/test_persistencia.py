@@ -89,6 +89,16 @@ def test_produccion_exige_clave_y_smtp(config, monkeypatch):
         correo_desde_entorno("produccion")
 
 
+def test_produccion_exige_un_frontend_https(config, correo):
+    base = {**config.__dict__, "entorno": "produccion"}
+    with pytest.raises(RuntimeError, match="IUSIA_URL_FRONTEND"):
+        crear_app(Configuracion(**base), correo=correo)
+
+    https = Configuracion(**base | {"url_frontend": "https://app.iusia.test"})
+    app = crear_app(https, correo=correo)
+    assert app.state.servicios.config.entorno == "produccion"
+
+
 def test_correo_por_smtp(monkeypatch):
     enviados = []
 

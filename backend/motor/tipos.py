@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING, Literal
 
 if TYPE_CHECKING:
@@ -218,9 +218,20 @@ class Requisito:
     detalle: str
 
 
+def texto_decimal(valor: Decimal) -> str:
+    """Texto con dos decimales y punto ("5.71"): montos, porcentajes y años del contrato.
+
+    Redondea mitad hacia arriba, como ANSES, sin depender del contexto decimal del hilo: por
+    defecto redondea al par, también en `f"{valor:.2f}"`. Nunca devuelve "-0.00", que no cumple
+    `MontoNoNegativo`.
+    """
+    redondeado = valor.quantize(CENTAVO, rounding=ROUND_HALF_UP)
+    return str(abs(redondeado) if redondeado.is_zero() else redondeado)
+
+
 def texto_monto(valor: Decimal) -> str:
     """Monto del contrato: texto decimal con dos decimales ("1253182.22")."""
-    return str(valor.quantize(CENTAVO))
+    return texto_decimal(valor)
 
 
 @dataclass(frozen=True)
@@ -332,10 +343,10 @@ class ResultadoRegimenDiferencial:
             if self.fin_ventana is not None:
                 datos["fin_ventana"] = self.fin_ventana.isoformat()
         if self.anios_equivalentes is not None:
-            datos["anios_equivalentes"] = f"{self.anios_equivalentes:.2f}"
+            datos["anios_equivalentes"] = texto_decimal(self.anios_equivalentes)
         if self.anios_compensados is not None:
             datos["anios_compensados"] = self.anios_compensados
-        datos["edad_exigida"] = f"{self.edad_exigida:.2f}"
+        datos["edad_exigida"] = texto_decimal(self.edad_exigida)
         return datos
 
 

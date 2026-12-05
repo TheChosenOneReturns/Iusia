@@ -2155,9 +2155,33 @@ def test_indice_tasa_pasiva_mensual(cliente):
     assert "14.290" in cuerpo["fuente"]
 
 
+def test_indice_isbic_solo_meses_definitivos(cliente):
+    """El ISBIC del criterio de Elliff y Blanco: de 1988-01 a 2015-08, sin los provisorios."""
+    cuerpo = cliente.get("/v1/indices/isbic").json()
+
+    assert errores_contra("SerieDeIndice", cuerpo) == []
+    assert cuerpo["unidad"] == "índice base 1988 = 100"
+    assert cuerpo["fuente_url"].endswith("indice_isbic.pdf")
+    assert cuerpo["puntos"][0] == {"periodo": "1988-01", "valor": "40.336"}
+    assert cuerpo["puntos"][-1]["periodo"] == "2015-08"
+    assert len(cuerpo["puntos"]) == 332
+
+
+def test_indice_isbic_con_rango_y_variacion(cliente):
+    cuerpo = cliente.get(
+        "/v1/indices/isbic", params={"desde": "1988-02", "hasta": "1988-02"}
+    ).json()
+
+    # 42.335 / 40.336 - 1 = 4,956 %, redondeado mitad hacia arriba.
+    assert cuerpo["puntos"] == [
+        {"periodo": "1988-02", "valor": "42.335", "variacion_mensual": "4.96"}
+    ]
+
+
 def test_indice_sin_datos_en_el_rango_o_no_cargado(cliente):
     assert cliente.get("/v1/indices/ipc", params={"desde": "2030-01"}).status_code == 404
-    assert cliente.get("/v1/indices/isbic").status_code == 404
+    assert cliente.get("/v1/indices/isbic", params={"desde": "2016-01"}).status_code == 404
+    assert cliente.get("/v1/indices/salarios_indec").status_code == 404
 
 
 def test_indice_con_rango_invertido(cliente):

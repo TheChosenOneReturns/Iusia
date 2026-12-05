@@ -1,5 +1,8 @@
 """Aplicación FastAPI de Iusia. Levantar con: uvicorn api.main:app --port 8000"""
 
+import json
+import logging
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -12,14 +15,18 @@ from api.cuentas import cuentas
 from api.errores import registrar_manejadores
 from api.esquemas import Salud
 from api.estudio import estudio
+from api.observabilidad import Observabilidad
+from api.registro import configurar_registro
 from api.rutas import rutas
 from api.sesion import Servicios
 from motor.actualizacion import FuenteOficial
 from persistencia import Almacen
 from tablas import TablaMontos, cargar_montos
 from tablas.badaro import cargar_badaro
+from tablas.frescura import estado_general, evaluar_frescura
 from tablas.garantias import cargar_bonos, cargar_smvm
 from tablas.indices import cargar_series
+from tablas.manifiesto import generar_manifiesto
 from tablas.montos_historicos import (
     cargar_bases_anteriores,
     cargar_montos_anteriores,
@@ -35,6 +42,8 @@ from tablas.tasa_pasiva import cargar_tasa_pasiva
 MAX_CUERPO = 4 * 1024 * 1024
 """Tope del cuerpo de una solicitud: un resultado guardado puede llegar a 2 MiB."""
 
+registro_datos = logging.getLogger("iusia.datos")
+
 
 def crear_app(
     config: Configuracion | None = None,
@@ -44,6 +53,11 @@ def crear_app(
     config = config or Configuracion()
     if config.entorno == "produccion" and not config.clave_datos:
         raise RuntimeError("En producción hace falta IUSIA_CLAVE_DATOS para cifrar los casos.")
+    if config.entorno == "produccion" and not config.url_frontend.startswith("https://"):
+        raise RuntimeError(
+            "En producción IUSIA_URL_FRONTEND tiene que empezar con https://: los enlaces de "
+            "verificación, recuperación e invitación apuntan ahí."
+        )
     app = FastAPI(
         title="Iusia API",
         version=config.version_api,
@@ -57,17 +71,30 @@ def crear_app(
     app.state.montos_historicos = cargar_montos_historicos()
     bases_anteriores = cargar_bases_anteriores()
     app.state.montos_anteriores = cargar_montos_anteriores(bases_anteriores)
+    isbic = cargar_isbic()
     app.state.fuente_actualizacion = FuenteOficial(
         cargar_indice_remuneraciones(),
         app.state.montos_historicos,
         app.state.montos,
-        cargar_isbic(),
+        isbic,
         bases_anteriores,
     )
     app.state.tasa_pasiva = cargar_tasa_pasiva()
     app.state.series = cargar_series() | {
         "tasa_pasiva_bcra": app.state.tasa_pasiva.serie_mensual(),
+        "isbic": isbic.serie(),
     }
+    app.state.manifiesto = generar_manifiesto()
+    registro_datos.info(
+        json.dumps(
+            {
+                "evento": "datos_cargados",
+                "huella": app.state.manifiesto.huella,
+                "hasta": {t.archivo: t.hasta for t in app.state.manifiesto.tablas},
+            },
+            ensure_ascii=False,
+        )
+    )
     app.state.servicios = Servicios(
         config=config,
         almacen=Almacen(config.ruta_base_datos),
@@ -95,18 +122,24 @@ def crear_app(
         allow_origins=list(config.origenes_cors),
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-        allow_headers=["Content-Type", "Accept", "If-Match", "X-CSRF-Token"],
-        expose_headers=["ETag", "Location", "Retry-After"],
+        allow_headers=["Content-Type", "Accept", "If-Match", "X-CSRF-Token", "X-Request-ID"],
+        expose_headers=["ETag", "Location", "Retry-After", "X-Request-ID"],
     )
+    # Afuera de todo: registra también las respuestas de CORS y del tope de cuerpo.
+    app.add_middleware(Observabilidad)
     registrar_manejadores(app)
 
     @app.get("/v1/salud", response_model=Salud, tags=["sistema"], operation_id="obtenerSalud")
     def obtener_salud() -> Salud:
+        """`degradado` si alguna tabla venció (tablas/frescura.py): calcula con datos viejos."""
+        frescuras = evaluar_frescura(app.state.manifiesto, app.state.servicios.hoy())
+        estado = "degradado" if estado_general(frescuras) == "vencido" else "ok"
         return Salud(
-            estado="ok", version_api=config.version_api, version_datos=config.version_datos
+            estado=estado, version_api=config.version_api, version_datos=config.version_datos
         )
 
     return app
 
 
+configurar_registro()
 app = crear_app()

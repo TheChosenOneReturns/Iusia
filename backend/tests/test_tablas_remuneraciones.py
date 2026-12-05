@@ -176,3 +176,15 @@ def test_isbic_personal_no_calificado(isbic, periodo, valor):
 def test_isbic_quieto_de_1997_a_2002(isbic):
     """Los básicos de convenio no se movieron entre la convertibilidad y la salida de 2002."""
     assert isbic.valor("1997-01") == isbic.valor("2002-12")
+
+
+def test_isbic_como_serie_solo_con_meses_definitivos(isbic):
+    """GET /v1/indices/isbic publica de 1988-01 a 2015-08: los provisorios no se muestran."""
+    serie = isbic.serie()
+
+    assert serie.primer_periodo == "1988-01"
+    assert serie.ultimo_periodo == "2015-08"
+    assert not set(serie.valores) & isbic.provisorios
+    assert serie.valor("2009-02") == isbic.valor("2009-02")
+    assert serie.definicion.nombre == "isbic"
+    assert serie.definicion.unidad == "índice base 1988 = 100"

@@ -1,0 +1,12 @@
+# Solo entra lo que copia el Dockerfile; nada de entornos, cachés, bases ni claves locales.
+.venv
+.pytest_cache
+.ruff_cache
+**/__pycache__
+**/*.pyc
+var
+tests
+*.sqlite3
+*.dev
+.env
+.env.*

@@ -19,6 +19,7 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
+from tablas.indices import DefinicionSerie, Serie
 from tablas.montos import ErrorDeTabla, SinDatos
 from tablas.periodos import es_periodo
 
@@ -29,6 +30,16 @@ FIN_TRAMO_ISBIC = "2009-02"
 """Último mes que el criterio judicial actualiza con el ISBIC (Elliff, Blanco)."""
 FUENTE_ISBIC = "Secretaría de Seguridad Social, ISBIC personal no calificado (septiembre 2016)"
 FUENTE_URL_ISBIC = "https://www.argentina.gob.ar/sites/default/files/indice_isbic.pdf"
+DEFINICION_ISBIC = DefinicionSerie(
+    nombre="isbic",
+    archivo=ARCHIVO_ISBIC,
+    id_datos_gob="",
+    descripcion="Índice de Salarios Básicos de la Industria y la Construcción, personal no "
+    "calificado. Actualiza las remuneraciones hasta 02/2009 en el criterio de Elliff y Blanco.",
+    unidad="índice base 1988 = 100",
+    fuente=FUENTE_ISBIC,
+    fuente_url=FUENTE_URL_ISBIC,
+)
 
 
 @dataclass(frozen=True)
@@ -117,6 +128,11 @@ class Isbic:
                 f"falta {periodo}."
             )
         return self.valores[periodo]
+
+    def serie(self) -> Serie:
+        """Meses definitivos, para GET /v1/indices/isbic. Los provisorios (desde 2015-09) no van."""
+        definitivos = {p: v for p, v in self.valores.items() if p not in self.provisorios}
+        return Serie(DEFINICION_ISBIC, definitivos)
 
 
 def cargar_isbic(carpeta: Path = CARPETA_DATOS) -> Isbic:
