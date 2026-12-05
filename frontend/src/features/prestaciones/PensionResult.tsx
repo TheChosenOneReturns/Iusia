@@ -110,7 +110,7 @@ export function PensionResult({ result, focusResult = true }: { result: componen
         {(shares.supplement || shares.bonus) && (
           <p className="m-0 text-sm text-slate-700">
             El suplemento y el bono son del grupo: la API los reparte entre los beneficiarios en proporción a su parte.
-            {' '}<a href="#pension-beneficiarios-sec" className="font-semibold text-teal-900 underline">Ver la parte de cada uno</a>.
+            {' '}<a href="#pension-beneficiarios-sec" className="font-semibold text-link underline">Ver la parte de cada uno</a>.
           </p>
         )}
       </MonthlyPayment>

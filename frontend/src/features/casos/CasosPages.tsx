@@ -154,7 +154,7 @@ export function CasosPage() {
                     <tr key={caso.id} className="casos-fila"
                       onClick={(event) => { if (!(event.target as HTMLElement).closest('a, button, [role="group"]')) void open(caso) }}>
                       <th scope="row" className="text-start">
-                        <Link to={`/casos/${caso.id}`} className={`font-semibold text-teal-950 underline ${ajeno ? 'is-private' : ''}`}>{caso.nombre}</Link>
+                        <Link to={`/casos/${caso.id}`} className={`font-semibold text-link underline ${ajeno ? 'is-private' : ''}`}>{caso.nombre}</Link>
                         <span className="block text-xs font-normal text-slate-600">{tramiteLabels[caso.tramite]}</span>
                       </th>
                       <td>{etapa ? stageInfo[etapa].label : 'Sin calcular'}</td>
@@ -245,7 +245,7 @@ export function CasoPortadaPage() {
   return (
     <div className="grid min-w-0 gap-6">
       <header className="grid gap-2">
-        <Link to="/casos" className="text-sm font-semibold text-teal-900 underline">Volver a los casos</Link>
+        <Link to="/casos" className="text-sm font-semibold text-link underline">Volver a los casos</Link>
         <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">{caso.nombre}</h1>
         <p className="m-0 flex flex-wrap items-center gap-2 text-slate-700">
           {tramiteLabels[caso.tramite]} · {caso.responsable.nombre} · modificado {whenModified(caso.modificado)}

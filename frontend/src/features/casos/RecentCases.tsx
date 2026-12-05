@@ -47,7 +47,7 @@ export function RecentCases() {
     <section aria-labelledby="inicio-recientes" className="surface grid gap-3 p-4 sm:p-5" data-modulo="casos">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="inicio-recientes" className="surface-heading m-0">Casos recientes</h2>
-        <Link to="/casos" className="text-sm font-semibold text-teal-900 underline">Ver todos los casos</Link>
+        <Link to="/casos" className="text-sm font-semibold text-link underline">Ver todos los casos</Link>
       </div>
       <ul role="list" className="recientes m-0 p-0">
         {casos.map((caso) => {

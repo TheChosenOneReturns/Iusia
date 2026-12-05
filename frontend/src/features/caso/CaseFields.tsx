@@ -15,7 +15,7 @@ interface FieldInfo {
 function FieldLabel({ id, label, required }: FieldInfo) {
   return (
     <label htmlFor={id} className="text-sm font-semibold text-slate-900">
-      {label}{required && <span aria-hidden="true" className="text-teal-800"> *</span>}
+      {label}{required && <span aria-hidden="true" className="text-accent"> *</span>}
     </label>
   )
 }

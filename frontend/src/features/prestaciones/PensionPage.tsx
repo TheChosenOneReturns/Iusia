@@ -122,7 +122,7 @@ export function PensionPage() {
                   value={haber} error={errors['causante.haber']} onChange={setHaber} />
                 <div className="grid min-w-0 content-start gap-1 sm:col-span-2">
                   <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
-                    <input type="checkbox" className="size-5 shrink-0 accent-teal-900" checked={sinMoratoria}
+                    <input type="checkbox" className="size-5 shrink-0 accent-accent" checked={sinMoratoria}
                       aria-describedby="sin-moratoria-hint" onChange={(event) => setSinMoratoria(event.target.checked)} />
                     Accedió a la jubilación sin moratoria
                   </label>
@@ -180,7 +180,7 @@ export function PensionPage() {
                         value={person.fecha_nacimiento} error={errors[path + 'fecha_nacimiento']}
                         onChange={(fecha_nacimiento) => updateBeneficiary(person.id, { fecha_nacimiento })} />
                       <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
-                        <input type="checkbox" className="size-5 shrink-0 accent-teal-900" checked={person.incapacitado}
+                        <input type="checkbox" className="size-5 shrink-0 accent-accent" checked={person.incapacitado}
                           onChange={(event) => updateBeneficiary(person.id, { incapacitado: event.target.checked })} />
                         Incapacidad laboral al fallecimiento
                       </label>
@@ -192,7 +192,7 @@ export function PensionPage() {
                         value={person.anios_convivencia} error={errors[path + 'anios_convivencia']}
                         onChange={(anios_convivencia) => updateBeneficiary(person.id, { anios_convivencia })} />
                       <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
-                        <input type="checkbox" className="size-5 shrink-0 accent-teal-900" checked={person.hijos_en_comun}
+                        <input type="checkbox" className="size-5 shrink-0 accent-accent" checked={person.hijos_en_comun}
                           onChange={(event) => updateBeneficiary(person.id, { hijos_en_comun: event.target.checked })} />
                         Hijos reconocidos en común
                       </label>

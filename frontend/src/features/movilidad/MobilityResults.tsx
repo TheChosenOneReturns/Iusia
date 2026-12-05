@@ -223,7 +223,7 @@ export function MobilityResults({
               <h3 id="movilidad-detalle" tabIndex={-1} className="surface-heading m-0 scroll-mt-16">
                 Detalle mensual de movilidad
               </h3>
-              <p role="status" className={changed.size > 0 ? 'm-0 text-xs font-medium text-teal-800' : 'sr-only'}>
+              <p role="status" className={changed.size > 0 ? 'm-0 text-xs font-medium text-accent-text' : 'sr-only'}>
                 {changed.size > 0
                   ? `${changed.size} ${changed.size === 1 ? 'valor cambió' : 'valores cambiaron'} respecto del cálculo anterior`
                   : ''}

@@ -249,7 +249,7 @@ function MonthlyDifferences({
         <h3 id="liquidacion-detalle" className="surface-heading m-0 scroll-mt-16">
           Detalle mensual de liquidación
         </h3>
-        <p role="status" className={changed.size > 0 ? 'm-0 text-xs font-medium text-teal-800' : 'sr-only'}>
+        <p role="status" className={changed.size > 0 ? 'm-0 text-xs font-medium text-accent-text' : 'sr-only'}>
           {changed.size > 0
             ? `${changed.size} ${changed.size === 1 ? 'valor cambió' : 'valores cambiaron'} respecto del cálculo anterior`
             : ''}
@@ -327,7 +327,7 @@ function MonthlyDifferences({
                       <time dateTime={month.periodo}>{formatPeriodo(month.periodo)}</time>
                     </RowDetailTrigger>
                     {isCutoffStart && (
-                      <span className="block text-[0.6875rem] font-semibold text-teal-800">
+                      <span className="block text-xs font-semibold text-teal-800">
                         Inicio vigente
                       </span>
                     )}

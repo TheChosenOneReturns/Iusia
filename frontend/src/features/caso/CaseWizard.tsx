@@ -672,13 +672,13 @@ export function CaseWizard({
                 )}
                 <label className="flex min-h-12 items-center gap-2 self-end">
                   <input name={'con-aportes-' + service.id} type="checkbox" checked={service.con_aportes}
-                    className="size-5 accent-teal-900"
+                    className="size-5 accent-accent"
                     onChange={(event) => changeService(index, { con_aportes: event.target.checked })} />
                   Con aportes
                 </label>
                 <label className="flex min-h-12 items-center gap-2 self-end">
                   <input name={'moratoria-' + service.id} type="checkbox" checked={service.moratoria ?? false}
-                    className="size-5 accent-teal-900"
+                    className="size-5 accent-accent"
                     onChange={(event) => changeService(index, {
                       moratoria: event.target.checked || undefined,
                       regimen_moratoria: undefined,
@@ -737,7 +737,7 @@ export function CaseWizard({
             {([['mensual', 'Remuneraciones mensuales'], ['simulacion', 'Simular con promedio ya actualizado']] as const).map(([key, text]) => (
               <label key={key} className="flex min-h-12 items-center gap-2 font-medium">
                 <input type="radio" name="modo" value={key} checked={mode === key} disabled={busy}
-                  className="size-5 accent-teal-900" onChange={() => { setMode(key); setErrors({}) }} />
+                  className="size-5 accent-accent" onChange={() => { setMode(key); setErrors({}) }} />
                 {text}
               </label>
             ))}
@@ -783,7 +783,7 @@ export function CaseWizard({
           {canCompare && (
             <label className="flex min-h-12 items-center gap-3 rounded-md border border-slate-200 p-3 text-sm font-medium">
               <input type="checkbox" checked={compare} disabled={calculation.isPending}
-                className="size-5 shrink-0 accent-teal-900" onChange={(event) => setCompare(event.target.checked)} />
+                className="size-5 shrink-0 accent-accent" onChange={(event) => setCompare(event.target.checked)} />
               Comparar criterio oficial y judicial ISBIC con esta historia laboral
             </label>
           )}

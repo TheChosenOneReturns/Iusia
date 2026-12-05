@@ -64,7 +64,7 @@ export function PublishedAmounts({ compact = false }: { compact?: boolean }) {
       {error && (
         <button
           type="button"
-          className="inline-flex min-h-9 items-center gap-1.5 justify-self-start rounded-lg border border-teal-800 bg-paper px-3 py-1.5 text-xs font-semibold text-teal-900 hover:bg-teal-50 cursor-pointer"
+          className="inline-flex min-h-9 items-center gap-1.5 justify-self-start rounded-lg border border-accent bg-paper px-3 py-1.5 text-xs font-semibold text-link hover:bg-teal-50 cursor-pointer"
           aria-disabled={isFetching}
           onClick={() => {
             if (!isFetching) void refetch()
@@ -155,7 +155,7 @@ export function PublishedAmounts({ compact = false }: { compact?: boolean }) {
             </p>
             <p className="m-0">
               {data.fuente_url?.startsWith('https://') ? (
-                <a className="inline-flex items-center gap-1 font-semibold text-teal-900 underline" href={data.fuente_url}>
+                <a className="inline-flex items-center gap-1 font-semibold text-link underline" href={data.fuente_url}>
                   {data.norma}
                   <ExternalLink aria-hidden="true" size={12} className="shrink-0" />
                 </a>

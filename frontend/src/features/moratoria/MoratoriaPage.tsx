@@ -262,7 +262,7 @@ export function MoratoriaPage() {
           {servicios.length
             ? servicios.length === 1 ? 'Usa el servicio de la carga del caso.' : `Usa los ${servicios.length} servicios de la carga del caso.`
             : 'La carga del caso no tiene servicios: se calcula como si no hubiera aportes.'}{' '}
-          <Link to="/caso" className="font-semibold text-teal-900 underline">Revisar la carga</Link>
+          <Link to="/caso" className="font-semibold text-link underline">Revisar la carga</Link>
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           <CaseInput id="moratoria-fecha" label="Fecha de la solicitud" type="date" required value={fecha}

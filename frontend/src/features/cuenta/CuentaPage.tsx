@@ -3,6 +3,8 @@ import { KeyRound, LogOut, MailPlus, ShieldAlert, Trash2, UserRound, Users } fro
 import { useCallback, useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { StatusPill } from '../../components/ui/StatusPill'
+import { Mazo } from '../../components/brand/Mazo'
+import { useSonido } from '../../lib/sonido'
 import { ThemeSwitcher } from '../../components/ui/ThemeSwitcher'
 import { useSession } from '../../lib/casos/session'
 import { puedeGuardar, type Integrante, type Invitacion } from '../../lib/casos/types'
@@ -263,7 +265,7 @@ function DarDeBaja() {
               onChange={(event) => { setContrasena(event.target.value); setError('') }} className={control} />
           </label>
           <label className="flex min-h-11 items-start gap-3 text-sm">
-            <input type="checkbox" checked={entiendo} onChange={(event) => { setEntiendo(event.target.checked); setError('') }} className="mt-0.5 size-5 shrink-0 accent-teal-900" />
+            <input type="checkbox" checked={entiendo} onChange={(event) => { setEntiendo(event.target.checked); setError('') }} className="mt-0.5 size-5 shrink-0 accent-accent" />
             <span>Entiendo que no se puede deshacer.</span>
           </label>
           {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
@@ -279,6 +281,27 @@ function DarDeBaja() {
 
 /** Cuenta (DESIGN.md §11.3): perfil, contraseña, estudio, suscripción, preferencias, sesión y baja. Sin precios. */
 type Pestana = 'perfil' | 'estudio' | 'preferencias'
+/** El golpe del mazo al dar un resultado (DESIGN.md §15.6). «Probar» lo hace sonar acá mismo, con este gesto. */
+function PreferenciaSonido() {
+  const [activo, setActivo] = useSonido()
+  const [golpe, setGolpe] = useState(0)
+  return (
+    <div className="preferencia-sonido">
+      <label className="flex min-h-11 items-start gap-3 text-sm">
+        <input type="checkbox" checked={activo} onChange={(event) => setActivo(event.target.checked)}
+          className="mt-0.5 size-5 shrink-0 accent-accent" aria-describedby="cuenta-sonido-ayuda" />
+        <span className="grid gap-0.5">
+          <span className="font-semibold text-slate-900">Sonido del mazo</span>
+          <span id="cuenta-sonido-ayuda" className="text-xs text-slate-600">Un golpe de madera, breve, cuando llega un resultado o al ingresar. Nunca suena solo.</span>
+        </span>
+      </label>
+      <button type="button" className="inicio-secundario preferencia-sonido-probar" onClick={() => setGolpe((n) => n + 1)} disabled={!activo}>
+        <Mazo golpe={golpe} tamano={44} /> Probar
+      </button>
+    </div>
+  )
+}
+
 const pestanas: [Pestana, string][] = [['perfil', 'Perfil'], ['estudio', 'Estudio'], ['preferencias', 'Preferencias']]
 
 export function CuentaPage() {
@@ -371,12 +394,13 @@ export function CuentaPage() {
           </div>
           <label className="flex min-h-11 items-start gap-3 text-sm">
             <input type="checkbox" checked={session.privado} onChange={(event) => session.setPrivado(event.target.checked)}
-              className="mt-0.5 size-5 shrink-0 accent-teal-900" aria-describedby="cuenta-privado-ayuda" />
+              className="mt-0.5 size-5 shrink-0 accent-accent" aria-describedby="cuenta-privado-ayuda" />
             <span className="grid gap-0.5">
               <span className="font-semibold text-slate-900">Modo privado</span>
               <span id="cuenta-privado-ayuda" className="text-xs text-slate-600">Desenfoca los nombres de los otros casos para compartir pantalla con un cliente.</span>
             </span>
           </label>
+          <PreferenciaSonido />
         </section>
       </div>
     </div>

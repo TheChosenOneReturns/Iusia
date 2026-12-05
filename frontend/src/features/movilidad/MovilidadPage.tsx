@@ -156,7 +156,7 @@ export function MovilidadPage() {
         <label className="flex min-h-11 items-start gap-3 text-sm">
           <input type="checkbox" checked={draft.treinta_anios_efectivos} disabled={calculation.isPending}
             aria-describedby="movilidad-efectivos-ayuda"
-            className="mt-0.5 size-5 shrink-0 accent-teal-900"
+            className="mt-0.5 size-5 shrink-0 accent-accent"
             onChange={(event) => edit({ treinta_anios_efectivos: event.target.checked })} />
           <span className="grid gap-0.5">
             <span className="font-medium text-slate-900">Acredita 30 años o más de aportes efectivos</span>

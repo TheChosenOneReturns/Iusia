@@ -81,13 +81,13 @@ export function CasoPage({ onCalculated }: {
               {snapshot.regimen !== 'general' && (
                 <div className="flex items-baseline justify-between gap-2">
                   <dt className="text-slate-600">Régimen especial</dt>
-                  <dd className="m-0 font-semibold text-teal-900 text-end">{regimeLabels[snapshot.regimen]}</dd>
+                  <dd className="m-0 font-semibold text-slate-900 text-end">{regimeLabels[snapshot.regimen]}</dd>
                 </div>
               )}
               {snapshot.differential && (
                 <div className="flex items-baseline justify-between gap-2">
                   <dt className="text-slate-600">Régimen diferencial</dt>
-                  <dd className="m-0 font-semibold text-teal-900 text-end">{differentialLabels[snapshot.differential]}</dd>
+                  <dd className="m-0 font-semibold text-slate-900 text-end">{differentialLabels[snapshot.differential]}</dd>
                 </div>
               )}
               <div className="flex items-baseline justify-between gap-2">

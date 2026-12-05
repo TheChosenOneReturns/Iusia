@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router'
 import {
   ArrowRight,
   ChartNoAxesCombined,
-  ChevronRight,
   FileCheck2,
   FileJson,
   FileSpreadsheet,
@@ -22,10 +21,9 @@ import { formatPeriodo } from '../../lib/format'
 import { showToast } from '../../lib/toast'
 import { navigateWithTransition } from '../../lib/viewTransition'
 import { criteria } from '../caso/caseLabels'
-import { PublishedAmounts } from '../caso/PublishedAmounts'
 import { calculateInitial, type InitialCalculation } from '../haber-inicial/initialCalculation'
 import { useCaseStore } from '../../lib/caso/caseStore'
-import { Elenco } from '../../components/elenco/ElencoDiferido'
+import { usePrimeraVez } from '../../components/elenco/entradas'
 
 type Request = components['schemas']['HaberInicialSolicitud']
 
@@ -185,22 +183,32 @@ function OpenSavedRequest({ onCalculated }: { onCalculated: (calculation: Initia
   }
 
   return (
-    <div className="grid gap-2">
-      <button type="button" className="inicio-opcion" onClick={() => input.current?.click()} disabled={busy}>
-        <span className="surface-icon"><FileJson aria-hidden="true" size={18} strokeWidth={1.75} /></span>
-        <span className="grid gap-0.5 text-start">
-          <span className="font-semibold text-slate-900">Abrir una solicitud guardada</span>
-          <span className="text-xs text-slate-600">El JSON que descargaste en la revisión del caso. Se calcula al abrirlo.</span>
-        </span>
-        <ChevronRight aria-hidden="true" size={16} className="ms-auto shrink-0 text-slate-500" />
+    <>
+      <button type="button" className="inicio-pie-enlace" onClick={() => input.current?.click()} disabled={busy}>
+        <FileJson aria-hidden="true" size={16} strokeWidth={1.75} /> Abrir una solicitud guardada
       </button>
       <input ref={input} type="file" accept="application/json,.json" className="visually-hidden" tabIndex={-1} aria-hidden="true" onChange={(event) => void open(event)} />
       {busy && <CalculatingState label="Calculando la solicitud…" />}
-      {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
-    </div>
+      {error && <p role="alert" className="callout-banner is-danger m-0 basis-full">{error}</p>}
+    </>
   )
 }
 
+const fechaLarga = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+
+/** «Sábado 5 de diciembre de 2026»: la fecha del día, como encabeza un escrito. */
+function Hoy() {
+  const [hoy] = useState(() => new Date())
+  const texto = fechaLarga.format(hoy)
+  const iso = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`
+  return <p className="inicio-fecha"><time dateTime={iso}>{texto.charAt(0).toUpperCase() + texto.slice(1)}</time></p>
+}
+
+/**
+ * Inicio, casi limpio (DESIGN.md §11.2): el pórtico con la pregunta del día y sus dos acciones, los trámites como
+ * atajos, los casos recientes y, al pie, las dos entradas con datos que ya se tienen. El grabado del tribunal se
+ * imprime una vez por sesión.
+ */
 export function InicioPage({
   calculation,
   onCalculated,
@@ -208,54 +216,44 @@ export function InicioPage({
   calculation?: InitialCalculation
   onCalculated: (calculation: InitialCalculation) => void
 }) {
+  const primeraVez = usePrimeraVez('inicio-portico')
   return (
-    <div className="grid min-w-0 gap-7">
-      <header className="inicio-hero">
-        <div className="inicio-hero-texto">
-          <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">¿Qué caso trabajamos hoy?</h1>
+    <div className="inicio">
+      <header className="inicio-portico" data-entra={primeraVez || undefined}>
+        <div className="inicio-grabado" aria-hidden="true" />
+        <div className="inicio-portico-texto">
+          <Hoy />
+          <h1 id="main-heading" tabIndex={-1} className="display-heading">¿Qué caso trabajamos hoy?</h1>
           <ContinueCase calculation={calculation} onCalculated={onCalculated} />
         </div>
-        <Elenco alto={176} className="inicio-elenco" />
       </header>
 
-      <section aria-labelledby="inicio-empezar" className="grid gap-3">
+      <section aria-labelledby="inicio-empezar" className="inicio-atajos">
         <h2 id="inicio-empezar" className="inicio-seccion-titulo">Empezar un trámite</h2>
-        <ul role="list" className="denominaciones">
+        <ul role="list" className="atajos">
           {procedures.map(({ to, title, detail, icon: Icon, modulo }) => (
             <li key={to}>
-              <ShellLink to={to} className="denominacion" data-modulo={modulo}>
-                <span className="denominacion-icono"><Icon aria-hidden="true" size={20} strokeWidth={1.75} /></span>
-                <span className="grid gap-0.5">
-                  <span className="denominacion-titulo">{title}</span>
-                  <span className="denominacion-detalle">{detail}</span>
-                </span>
+              <ShellLink to={to} className="atajo" data-modulo={modulo} title={detail}>
+                <span className="atajo-icono"><Icon aria-hidden="true" size={20} strokeWidth={1.75} /></span>
+                <span>{title}<span className="visually-hidden">. {detail}</span></span>
               </ShellLink>
             </li>
           ))}
         </ul>
       </section>
 
-      <div className="inicio-grid">
-        <section aria-labelledby="inicio-datos" className="surface grid content-start gap-3 p-4 sm:p-5">
-          <h2 id="inicio-datos" className="surface-heading m-0">Con datos que ya tenés</h2>
-          <OpenSavedRequest onCalculated={onCalculated} />
-          <ShellLink to="/caso" className="inicio-opcion">
-            <span className="surface-icon"><FileSpreadsheet aria-hidden="true" size={18} strokeWidth={1.75} /></span>
-            <span className="grid gap-0.5">
-              <span className="font-semibold text-slate-900">Importar Historia Laboral</span>
-              <span className="text-xs text-slate-600">Desde un PDF o fotos de ANSES, o tus CSV de servicios y remuneraciones.</span>
-            </span>
-            <ChevronRight aria-hidden="true" size={16} className="ms-auto shrink-0 text-slate-500" />
-          </ShellLink>
-        </section>
-
-        <PublishedAmounts compact />
-      </div>
-
-      {/* Al pie: llega después de la sesión y no corre lo que ya se ve (CLS). */}
+      {/* Llegan después de la sesión: abajo no corren lo que ya se ve (CLS). */}
       <Suspense fallback={null}>
         <RecentCases />
       </Suspense>
+
+      <footer className="inicio-pie">
+        <span>¿Ya tenés datos?</span>
+        <OpenSavedRequest onCalculated={onCalculated} />
+        <ShellLink to="/caso" className="inicio-pie-enlace">
+          <FileSpreadsheet aria-hidden="true" size={16} strokeWidth={1.75} /> Importar la Historia Laboral
+        </ShellLink>
+      </footer>
     </div>
   )
 }

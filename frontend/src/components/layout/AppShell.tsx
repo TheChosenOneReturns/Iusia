@@ -7,7 +7,6 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
-  Scale,
   Search,
   UserRound,
   X,
@@ -17,6 +16,7 @@ import { formatPeriodo } from '../../lib/format'
 import { criteria } from '../../features/caso/caseLabels'
 import type { InitialCalculation } from '../../features/haber-inicial/initialCalculation'
 import { ThemeSwitcher } from '../ui/ThemeSwitcher'
+import { Marca } from '../brand/Marca'
 import { CommandPalette } from './CommandPalette'
 import { allNavItems, navGroups, type Modulo } from './navigation'
 import { ShellLink, ShellNavLink } from './ShellLink'
@@ -131,7 +131,7 @@ function NavDrawer({ onClose }: { onClose: () => void }) {
         <span aria-hidden="true" className="nav-drawer-handle" />
         <div className="app-rail-header">
           <ShellLink to="/inicio" className="app-brand" onClick={onClose}>
-            <span className="brand-mark"><Scale aria-hidden="true" size={20} strokeWidth={1.75} /></span>
+            <span className="brand-mark"><Marca tamano={38} /></span>
             <span>Iusia</span>
           </ShellLink>
           <button type="button" className="nav-drawer-close" onClick={requestClose} aria-label="Cerrar menú">
@@ -214,7 +214,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
         <div className="app-rail-inner">
           <div className="app-rail-header">
             <ShellLink to="/inicio" className="app-brand" aria-label="Iusia, ir al inicio">
-              <span className="brand-mark"><Scale aria-hidden="true" size={20} strokeWidth={1.75} /></span>
+              <span className="brand-mark"><Marca tamano={38} /></span>
               <span className="app-brand-name">Iusia</span>
             </ShellLink>
           </div>
@@ -247,7 +247,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
                 <Menu aria-hidden="true" size={20} strokeWidth={1.9} />
               </button>
               <ShellLink to="/inicio" className="app-topbar-brand" aria-label="Iusia, ir al inicio">
-                <span className="brand-mark"><Scale aria-hidden="true" size={17} strokeWidth={1.75} /></span>
+                <span className="brand-mark"><Marca tamano={32} /></span>
               </ShellLink>
               <span className="app-breadcrumb">
                 {active?.group !== active?.label && (

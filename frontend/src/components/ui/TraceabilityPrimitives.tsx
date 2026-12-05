@@ -33,17 +33,17 @@ interface NormBadgeProps {
 
 export function NormBadge({ norma, fuente, fuenteUrl }: NormBadgeProps) {
   return (
-    <span className="inline-flex flex-wrap items-center gap-1.5 rounded-md border border-teal-800/25 bg-teal-50 px-2.5 py-1 text-xs font-medium text-teal-950 min-h-6">
+    <span className="inline-flex flex-wrap items-center gap-1.5 rounded-md border border-accent/25 bg-accent-bg px-2.5 py-1 text-xs font-medium text-accent-text min-h-6">
       <span className="font-semibold">{norma}</span>
       {fuenteUrl?.startsWith('https://') ? (
         <>
-          <span aria-hidden="true" className="text-teal-800/70">·</span>
-          <a className="inline-flex items-center gap-1 text-teal-900 underline hover:text-teal-950" href={fuenteUrl}>
+          <span aria-hidden="true" className="text-accent/70">·</span>
+          <a className="inline-flex items-center gap-1 text-link underline hover:text-link-hover" href={fuenteUrl}>
             {fuente ?? 'Consultar fuente'}
             <ExternalLink aria-hidden="true" size={11} className="shrink-0" />
           </a>
         </>
-      ) : fuente && <span className="text-teal-800">· {fuente}</span>}
+      ) : fuente && <span className="text-accent-text">· {fuente}</span>}
     </span>
   )
 }
@@ -106,7 +106,7 @@ export function StepTraceList({ steps }: StepTraceListProps) {
               <summary className="trace-summary">
                 <span className="flex min-w-0 items-center gap-2.5">
                   <ChevronDown aria-hidden="true" size={15} className="trace-chevron" />
-                  <span className="inline-grid size-6 shrink-0 place-items-center rounded-full bg-teal-50 text-xs font-semibold tabular-amount text-teal-950 border border-teal-800/20">
+                  <span className="inline-grid size-6 shrink-0 place-items-center rounded-full bg-accent-bg text-xs font-semibold tabular-amount text-accent-text border border-accent/20">
                     {String(index + 1).padStart(2, '0')}
                   </span>
                   <span className="font-semibold text-slate-900">{step.paso}</span>

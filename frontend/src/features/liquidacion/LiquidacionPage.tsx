@@ -34,7 +34,7 @@ const initialDraft: Draft = {
   registrar: {}, fallo_abarca_subsidios: false, pagos_reconocidos: [],
 }
 
-const checkbox = 'mt-0.5 size-5 shrink-0 accent-teal-900'
+const checkbox = 'mt-0.5 size-5 shrink-0 accent-accent'
 
 function sendLiquidation(body: LiquidationRequest) {
   // En la demostración, Prism elige el ejemplo del contrato que se parece a lo cargado (T-46).
@@ -190,12 +190,12 @@ export function LiquidacionPage() {
             hint="Último día hasta el que se calculan los intereses." error={errors.fecha_liquidacion}
             onChange={(fecha_liquidacion) => edit({ fecha_liquidacion })} />
           <label className="inline-flex min-h-9 items-center gap-2 text-sm font-semibold">
-            <input type="checkbox" checked={draft.incluir_aguinaldo} className="size-4 accent-teal-900"
+            <input type="checkbox" checked={draft.incluir_aguinaldo} className="size-4 accent-accent"
               onChange={(event) => edit({ incluir_aguinaldo: event.target.checked })} />
             Incluir aguinaldo
           </label>
           <label className="inline-flex min-h-9 items-center gap-2 text-sm font-semibold">
-            <input type="checkbox" checked={draft.tope_declarado_inconstitucional} className="size-4 accent-teal-900"
+            <input type="checkbox" checked={draft.tope_declarado_inconstitucional} className="size-4 accent-accent"
               onChange={(event) => edit({ tope_declarado_inconstitucional: event.target.checked })} />
             El fallo declaró inconstitucional el tope del haber máximo
           </label>

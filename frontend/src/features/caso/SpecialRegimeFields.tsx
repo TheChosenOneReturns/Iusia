@@ -270,7 +270,7 @@ function RegimeData({ regimen, draft, errors, onChange }: {
         <p className="m-0 text-sm text-slate-700">El límite del haber sale de la suma de los cargos al cese.</p>
       )}
       <label className="flex min-h-12 items-center gap-3 text-sm font-medium">
-        <input type="checkbox" name="titulo" checked={draft.titulo} className="size-5 shrink-0 accent-teal-900"
+        <input type="checkbox" name="titulo" checked={draft.titulo} className="size-5 shrink-0 accent-accent"
           onChange={(event) => onChange('titulo', event.target.checked, ['titulo_ejecucion'])} />
         Hay una sentencia firme que fija el haber (título de ejecución)
       </label>
