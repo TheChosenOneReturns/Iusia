@@ -98,6 +98,8 @@ describe('Expediente completo', () => {
         </MemoryRouter>
       </CaseStoreContext>,
     )
+    // v5.2: imprimir, Excel y el expediente viven en el menú «Entregar», junto al título.
+    await user.click(screen.getByRole('button', { name: 'Entregar' }))
     await user.click(screen.getByRole('button', { name: 'Entregar el expediente' }))
     const panel = await screen.findByRole('dialog', { name: 'Entregar' })
     const cover = within(panel).getByRole('figure', { name: 'Vista previa de la portada' })

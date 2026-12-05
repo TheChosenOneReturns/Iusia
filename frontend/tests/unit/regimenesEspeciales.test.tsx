@@ -194,6 +194,10 @@ describe('T-56 · régimen especial en la carga', () => {
       'carga.datos': caseData(requests.magistrate),
       'carga.regimen': { ...drafts.magistrate, cargos: [cargos[0], { ...cargos[1], remuneracion: '0' }] },
     })
+    // v5.2: con régimen especial, sus datos van en su propio paso, entre los datos del caso y los servicios.
+    next()
+    expect(screen.getByRole('heading', { name: 'Régimen' })).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Pasos de carga' })).toHaveTextContent(/Datos del caso.*Régimen.*Servicios/)
     next()
     const chamber = screen.getByRole('group', { name: 'Cargo 2' })
     expect(within(chamber).getByLabelText(/^Remuneración al valor del cese/)).toHaveAccessibleDescription('Ingresá un importe mayor que cero.')
@@ -216,6 +220,8 @@ describe('T-56 · régimen especial en la carga', () => {
       'carga.datos': caseData(requests.deduction),
       'carga.regimen': { ...initialRegimeDraft, regimen: 'docente' },
     })
+    expect(screen.queryByLabelText(/^Base del haber del régimen/)).not.toBeInTheDocument()
+    next()
     expect(screen.queryByLabelText(/^Nombre del cargo/)).not.toBeInTheDocument()
     fireEvent.change(screen.getByLabelText(/^Base del haber del régimen/), { target: { value: 'cargos' } })
     expect(screen.getByText(/Se suman los cargos y las horas que terminan en el mes del cese/)).toBeInTheDocument()

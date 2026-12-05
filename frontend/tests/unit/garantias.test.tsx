@@ -103,6 +103,8 @@ describe('T-53 · concurrencia de haberes', () => {
     fill(/^Sexo a efectos/, 'mujer')
     fill(/^Fecha de nacimiento/, '1978-04-12')
     fill(/^Incapacidad dictaminada/, '70')
+    // v5.2: el retiro va en dos pasos (afiliado e invalidez, e ingreso base).
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     fill(/^Condición del aportante/, 'regular')
     fireEvent.click(screen.getByLabelText('Simular con ingreso base informado'))
     fill(/^Ingreso base informado/, '500000')

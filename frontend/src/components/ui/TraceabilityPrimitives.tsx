@@ -53,8 +53,9 @@ interface StepTraceListProps {
 }
 
 export function StepTraceList({ steps }: StepTraceListProps) {
-  const [openSteps, setOpenSteps] = useState<boolean[]>(() => steps.map(() => true))
-  const normalizedOpen = steps.map((_, index) => openSteps[index] ?? true)
+  // v5: los pasos empiezan cerrados (nombre y valor a la vista); la fórmula y la norma, a un clic. Al imprimir se abren.
+  const [openSteps, setOpenSteps] = useState<boolean[]>(() => steps.map(() => false))
+  const normalizedOpen = steps.map((_, index) => openSteps[index] ?? false)
   const allOpen = normalizedOpen.every(Boolean)
 
   function toggleAll() {
@@ -63,7 +64,7 @@ export function StepTraceList({ steps }: StepTraceListProps) {
   }
 
   function setStepOpen(index: number, isOpen: boolean) {
-    setOpenSteps((previous) => steps.map((_, idx) => (idx === index ? isOpen : previous[idx] ?? true)))
+    setOpenSteps((previous) => steps.map((_, idx) => (idx === index ? isOpen : previous[idx] ?? false)))
   }
 
   return (
@@ -71,7 +72,7 @@ export function StepTraceList({ steps }: StepTraceListProps) {
       {steps.length > 1 && (
         <div className="no-print flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-medium text-slate-600 tabular-amount">
-            {steps.length} pasos normativos verificables
+            {steps.length} pasos normativos verificables · abrí uno para ver su fórmula y su norma
           </span>
           <button
             type="button"

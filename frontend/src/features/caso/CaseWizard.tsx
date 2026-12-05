@@ -10,7 +10,7 @@ import {
   benefits, criteria, detailsSchema, normalizeServiceMoratoria, payDetailsSchema, prepareCase, serviceTypes,
   servicesSchema, type CaseDetails, type CaseRequest, type PayInput, type ServiceInput,
 } from './caseDraft'
-import { CaseInput, CaseSelect, CsvInput, secondaryButton } from './CaseFields'
+import { CaseInput, CaseSelect, CsvInput, FoldedField, secondaryButton } from './CaseFields'
 import {
   activityLabels, differentialLabels, manualActivity, modalityLabels, requiresDeclaredThresholds, usesRequestDate,
   type ActivityChoice, type DifferentialRegime,
@@ -34,7 +34,11 @@ import { useCaseField } from '../../lib/caso/caseStore'
 import { AnimatedAsset } from '../../components/motion/AnimatedAsset'
 import { OtherBenefitsField } from '../garantias/OtherBenefitsField'
 
-const steps = ['Datos del caso', 'Servicios', 'Remuneraciones', 'Revisión']
+/**
+ * Los pasos de la carga (DESIGN.md §11.5). El del régimen especial (0.5) aparece solo cuando hace falta, entre los
+ * datos y los servicios: los demás conservan su número, así un borrador guardado sigue en su paso.
+ */
+const stepLabels: Record<number, string> = { 0: 'Datos del caso', 0.5: 'Régimen', 1: 'Servicios', 2: 'Remuneraciones', 3: 'Revisión' }
 const sexOptions = { mujer: 'Mujer', varon: 'Varón' }
 const serviceRegimeOptions = { '': 'Servicio común', ...differentialLabels }
 const emptyThresholds = { edad: '', anios_servicios: '' }
@@ -78,6 +82,12 @@ export interface CaseDraftSnapshot {
 
 type Row<T> = T & { id: number }
 type Errors = Record<string, string>
+
+/** El valor actual de las tareas de cuidado, para el rótulo plegado. */
+function careSummary(hijos?: Partial<Record<keyof typeof careFields, string>>) {
+  const total = Object.values(hijos ?? {}).reduce((sum, value) => sum + (/^\d+$/.test(value ?? '') ? Number(value) : 0), 0)
+  return total === 0 ? 'Sin hijos declarados' : total === 1 ? '1 hijo declarado' : `${total} hijos declarados`
+}
 
 function downloadRequest(request: CaseRequest) {
   const url = URL.createObjectURL(new Blob(
@@ -255,7 +265,7 @@ export function CaseWizard({
 }) {
   const navigate = useNavigate()
   // El borrador vive en el caso (lib/caso): volver a la carga desde un resultado no borra nada (DESIGN.md §3.2).
-  const [step, setStep] = useCaseField('carga.paso', 0)
+  const [storedStep, setStep] = useCaseField('carga.paso', 0)
   const [direction, setDirection] = useState<'forward' | 'back'>()
   const [caseDetails, setCaseDetails] = useCaseField<CaseDetails>('carga.datos', emptyCaseDetails)
   const [storedRegime, setRegime] = useCaseField('carga.regimen', initialRegimeDraft)
@@ -289,6 +299,11 @@ export function CaseWizard({
   const errorSummary = useRef<HTMLDivElement>(null)
   const focusOnUpdate = useRef<'step' | 'errors' | null>(null)
   const showRegime = caseDetails.prestacion === 'jubilacion_ordinaria'
+  const hasRegimeStep = showRegime && regime.regimen !== 'general'
+  const order = hasRegimeStep ? [0, 0.5, 1, 2, 3] : [0, 1, 2, 3]
+  // Si el régimen volvió al general estando en su paso, la carga sigue en los datos del caso.
+  const step = order.includes(storedStep) ? storedStep : Math.floor(storedStep)
+  const stepIndex = order.indexOf(step)
   const canUseDifferential = showRegime && regime.regimen === 'general'
   const differentialRegime = services.find((service) => service.regimen_diferencial)?.regimen_diferencial
   const thresholds = differentialRegime ? thresholdsByRegime[differentialRegime] ?? emptyThresholds : emptyThresholds
@@ -457,7 +472,8 @@ export function CaseWizard({
         hijos: showCare ? caseDetails.afiliado.hijos : undefined,
       },
     })
-    const validatedRegime = parseRegime(showRegime ? regime : initialRegimeDraft, details.data?.fecha_cese)
+    // Con régimen especial, sus datos se validan en su propio paso: en los datos del caso todavía no se cargaron.
+    const validatedRegime = parseRegime(showRegime && (step > 0 || !hasRegimeStep) ? regime : initialRegimeDraft, details.data?.fecha_cese)
     if (!details.success || !validatedRegime.success) {
       showErrors([
         ...(!details.success ? details.error.issues : []),
@@ -524,7 +540,7 @@ export function CaseWizard({
         setRequest(prepareCase(details.data, parsedServices.data, pay.data, validatedRegime.data))
       }
     }
-    changeStep(step + 1)
+    changeStep(order[stepIndex + 1])
   }
 
   return (
@@ -533,24 +549,24 @@ export function CaseWizard({
       data-direction={direction}
     >
       <ol role="list" aria-label="Pasos de carga" className="wizard-steps">
-        {steps.map((label, index) => (
-          <li key={label} aria-current={index === step ? 'step' : undefined}
-            className={index < step ? 'wizard-step is-complete' : 'wizard-step'}
+        {order.map((position, index) => (
+          <li key={position} aria-current={position === step ? 'step' : undefined}
+            className={position < step ? 'wizard-step is-complete' : 'wizard-step'}
           >
             <span className="wizard-step-number" aria-hidden="true">
-              {index < step ? <Check size={14} strokeWidth={2.5} /> : index + 1}
+              {position < step ? <Check size={14} strokeWidth={2.5} /> : index + 1}
             </span>
-            <span>{label}{index < step && <span className="sr-only">, completo</span>}</span>
+            <span>{stepLabels[position]}{position < step && <span className="sr-only">, completo</span>}</span>
           </li>
         ))}
       </ol>
       <div className="wizard-heading border-t border-slate-200 pt-4">
         <h2 id="case-step-heading" tabIndex={-1} ref={heading} className="surface-heading m-0 scroll-mt-5">
-          {steps[step]}
+          {stepLabels[step]}
         </h2>
         {/* Momento A: una hoja por paso completo; al calcular, el legajo se cierra (DESIGN.md §9.7). */}
-        <AnimatedAsset name="expediente" state={calculation.isPending || calculation.isSuccess ? 'cerrado' : `paso-${step}`}
-          inputs={{ hojas: calculation.isPending || calculation.isSuccess ? 4 : step, error: Object.keys(errors).length > 0 }} />
+        <AnimatedAsset name="expediente" state={calculation.isPending || calculation.isSuccess ? 'cerrado' : `paso-${stepIndex}`}
+          inputs={{ hojas: calculation.isPending || calculation.isSuccess ? 4 : Math.min(stepIndex, 4), error: Object.keys(errors).length > 0 }} />
       </div>
       {Object.keys(errors).length > 0 && (
         <ErrorSummary ref={errorSummary} errors={errors} title={errors.servicios ?? 'Revisá estos campos antes de seguir'} />
@@ -558,6 +574,7 @@ export function CaseWizard({
 
       <HistoryDocumentInput
         existing={{ services, payments: payRows }}
+        destacado={step === 0 && services.length === 0 && payRows.length === 0 && !caseDetails.periodo_alta && !caseDetails.fecha_cese}
         onAdd={(importedServices, importedPayments, { sexo }) => {
           if (importedServices.length > 0) addRows(importedServices, setServices)
           if (importedPayments.length > 0) {
@@ -595,10 +612,16 @@ export function CaseWizard({
                 onChange={(value) => changeAffiliate('fecha_nacimiento', value)} />
             </div>
           </fieldset>
-          {showRegime && <SpecialRegimeFields draft={regime} errors={errors} onChange={changeRegime} />}
+          {showRegime && (
+            <FoldedField title="Régimen de jubilación" value={regimeLabels[regime.regimen]} open={regime.regimen !== 'general' || Boolean(errors.regimen)}>
+              <SpecialRegimeFields part="selector" draft={regime} errors={errors} onChange={changeRegime} />
+            </FoldedField>
+          )}
           {showCare && (
+            <FoldedField title="Tareas de cuidado (hijos)" value={careSummary(caseDetails.afiliado.hijos)}
+              open={careSummary(caseDetails.afiliado.hijos) !== 'Sin hijos declarados' || Object.keys(errors).some((key) => key.startsWith('afiliado.hijos'))}>
             <fieldset className="min-w-0">
-              <legend className="mb-1 text-sm font-bold text-slate-700">Tareas de cuidado</legend>
+              <legend className="visually-hidden">Tareas de cuidado</legend>
               <p className="mb-3 mt-0 text-sm text-slate-600">Completá únicamente los datos documentados que correspondan al caso.</p>
               <div className={fieldGrid}>
                 {(Object.keys(careFields) as (keyof typeof careFields)[]).map((key) => (
@@ -615,11 +638,16 @@ export function CaseWizard({
                 ))}
               </div>
             </fieldset>
+            </FoldedField>
           )}
           {/* Un borrador guardado antes de T-53 no tiene el campo. */}
           <OtherBenefitsField value={caseDetails.otras_prestaciones ?? ''} error={errors.otras_prestaciones}
             onChange={(value) => changeDetails('otras_prestaciones', value)} />
         </>
+      )}
+
+      {step === 0.5 && hasRegimeStep && (
+        <SpecialRegimeFields part="detalle" draft={regime} errors={errors} onChange={changeRegime} />
       )}
 
       {step === 1 && (
@@ -788,7 +816,7 @@ export function CaseWizard({
       <div className="wizard-actions flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-4">
         {step > 0 && (
           <button type="button" disabled={busy || calculation.isPending}
-            className={secondaryButton + ' me-auto inline-flex items-center gap-2'} onClick={() => changeStep(step - 1)}>
+            className={secondaryButton + ' me-auto inline-flex items-center gap-2'} onClick={() => changeStep(order[stepIndex - 1])}>
             <ArrowLeft aria-hidden="true" size={16} /> Atrás
           </button>
         )}

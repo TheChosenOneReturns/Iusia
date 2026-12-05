@@ -9,9 +9,12 @@ test('valida los años docentes y calcula el suplemento con FastAPI', async ({ p
   await expect(page.getByLabel('Modo Integración', { exact: true })).toBeVisible()
   await page.getByLabel(/^Período de alta/).fill(input.periodo_alta)
   await page.getByLabel(/^Fecha de cese/).fill(input.fecha_cese)
+  await page.getByText('Régimen de jubilación').click()
   await page.getByRole('combobox', { name: 'Régimen', exact: true }).selectOption(input.regimen)
   await page.getByLabel(/^Sexo a efectos/).selectOption(input.afiliado.sexo)
   await page.getByLabel(/^Fecha de nacimiento/).fill(input.afiliado.fecha_nacimiento)
+  // v5.2: los datos del régimen especial van en su propio paso.
+  await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByLabel(/^Remuneración del cargo al cese/).fill(input.regimen_especial.remuneracion_cargo)
   await page.getByLabel(/^Años de servicios en el régimen/).fill(String(input.regimen_especial.anios_servicios_regimen))
   await page.getByLabel(/^Años frente a alumnos/).fill('28')
@@ -48,6 +51,7 @@ test('valida los años docentes y calcula el suplemento con FastAPI', async ({ p
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 
   const pendingDownload = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Entregar', exact: true }).click()
   await page.getByRole('button', { name: 'Descargar Excel' }).click()
   const workbook = await pendingDownload
   expect(workbook.suggestedFilename()).toBe('iusia-haber-inicial-2026-11.xlsx')

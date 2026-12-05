@@ -10,6 +10,7 @@ test('liquida el caso de referencia con el coeficiente real del BCRA', async ({ 
   await page.getByLabel(/^Fecha del reclamo/).fill(body.fecha_reclamo)
   await page.getByLabel(/^Fecha de liquidación/).fill(body.fecha_liquidacion)
   await page.getByLabel(/^Haber inicial judicial/).fill(body.haber_inicial_judicial)
+  await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByRole('button', { name: 'Agregar haber percibido' }).click()
   await page.getByLabel(/^Período percibido/).fill(body.cobrado[0].periodo)
   await page.getByLabel(/^Importe percibido/).fill(body.cobrado[0].monto)
@@ -33,6 +34,7 @@ test('liquida el caso de referencia con el coeficiente real del BCRA', async ({ 
   await expect(report.getByRole('region', { name: 'Trazabilidad de la liquidación' })).toContainText(/BCRA/)
 
   const waitingForExcel = page.waitForEvent('download')
+  await report.getByRole('button', { name: 'Entregar', exact: true }).click()
   await report.getByRole('button', { name: 'Descargar Excel' }).click()
   const excel = await waitingForExcel
   expect(excel.suggestedFilename()).toBe('iusia-liquidacion.xlsx')

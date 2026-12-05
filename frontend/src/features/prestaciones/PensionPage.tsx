@@ -17,6 +17,20 @@ type Request = components['schemas']['PensionSolicitud']
 
 type PensionResultado = components['schemas']['PensionResultado']
 
+/** Lo cargado de un beneficiario, en una línea, para su tarjeta compacta. */
+function beneficiarySummary(person: BeneficiaryDraft) {
+  const parts: string[] = []
+  if (person.tipo === 'hijo') {
+    parts.push(person.fecha_nacimiento ? 'Nació el ' + person.fecha_nacimiento.split('-').reverse().join('/') : 'Sin fecha de nacimiento')
+    if (person.incapacitado) parts.push('con incapacidad laboral')
+  }
+  if (person.tipo === 'conviviente') {
+    parts.push(person.anios_convivencia ? person.anios_convivencia + ' años de convivencia' : 'Sin años de convivencia')
+    if (person.hijos_en_comun) parts.push('hijos en común')
+  }
+  return parts.join(' · ') || 'Datos completos'
+}
+
 export function PensionPage() {
   // Borrador y resultado viven en el caso (DESIGN.md §3.2).
   const [dates, setDates] = useCaseField('pension.fechas', { periodo_alta: '', fecha_fallecimiento: '' })
@@ -33,6 +47,8 @@ export function PensionPage() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const nextId = useRef(Math.max(0, ...beneficiarios.map(({ id }) => id)) + 1)
+  // Un beneficiario a la vez (DESIGN.md §11.7): los demás quedan como tarjetas compactas con «Editar».
+  const [editing, setEditing] = useState<number | null>(() => beneficiarios[beneficiarios.length - 1]?.id ?? null)
   const validation = useRef<HTMLDivElement>(null)
   const calculation = useMutation({
     // Con Prism, un causante que accedió sin moratoria muestra el ejemplo del contrato con el bono repartido.
@@ -58,6 +74,7 @@ export function PensionPage() {
   function addBeneficiary() {
     const id = nextId.current++
     setBeneficiarios((current) => [...current, { ...emptyBeneficiary, id }])
+    setEditing(id)
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -122,6 +139,28 @@ export function PensionPage() {
           {errors.beneficiarios && <p className="m-0 text-sm font-semibold text-rose-900">{errors.beneficiarios}</p>}
           {beneficiarios.map((person, index) => {
             const path = 'beneficiarios.' + index + '.'
+            const withErrors = Object.keys(errors).some((key) => key.startsWith(path))
+            if (person.id !== editing && !withErrors && beneficiarios.length > 1) {
+              return (
+                <div key={person.id} className="beneficiario-tarjeta" role="group" aria-label={'Beneficiario ' + (index + 1)}>
+                  <div className="grid min-w-0 gap-0.5">
+                    <span className="beneficiario-titulo">
+                      {person.etiqueta.trim() || 'Beneficiario ' + (index + 1)} · {beneficiaryLabels[person.tipo]}
+                    </span>
+                    <span className="beneficiario-detalle">{beneficiarySummary(person)}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className="beneficiario-accion" onClick={() => setEditing(person.id)}>
+                      Editar<span className="sr-only"> el beneficiario {index + 1}</span>
+                    </button>
+                    <button type="button" className="beneficiario-accion"
+                      onClick={() => setBeneficiarios((current) => current.filter(({ id }) => id !== person.id))}>
+                      Quitar beneficiario {index + 1}
+                    </button>
+                  </div>
+                </div>
+              )
+            }
             return (
               <fieldset key={person.id} className="grid min-w-0 gap-3 rounded-lg border border-slate-200 p-3">
                 <legend className="px-1 text-sm font-bold text-slate-700">Beneficiario {index + 1}</legend>

@@ -155,7 +155,10 @@ describe('Recorrido sin tipear dos veces (DESIGN.md §3.6 y §3.8)', () => {
     )
     expect(screen.getByLabelText(/^Haber inicial judicial/)).toHaveValue('1500.00')
     expect(screen.getByLabelText(/^Período de alta/)).toHaveValue('2018-12')
-    expect(screen.getByRole('combobox', { name: /Fórmula indicada/ })).toHaveValue('ley_27426')
     expect(screen.getByText(/Usamos la movilidad calculada/)).toHaveTextContent('$ 1.500,00')
+    expect(screen.getByText(/Usamos la movilidad calculada/)).toHaveTextContent('el tramo de la sentencia')
+    // v5.2: los tramos viajan al borrador y se revisan en el paso de ajustes de la liquidación.
+    expect(screen.getByRole('list', { name: 'Pasos de la liquidación' })).toHaveTextContent(/Sentencia.*Haberes percibidos.*Ajustes/)
+    expect(screen.queryByRole('combobox', { name: /Fórmula indicada/ })).not.toBeInTheDocument()
   })
 })

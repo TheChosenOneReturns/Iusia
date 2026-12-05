@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ExternalLink, Landmark, RefreshCw } from 'lucide-react'
+import { ChevronDown, ExternalLink, Landmark, RefreshCw } from 'lucide-react'
 import { apiEnv, getLatestPublishedAmounts } from '../../api/client'
 import type { components } from '../../api/schema'
 import { StatusPill } from '../../components/ui/StatusPill'
@@ -24,7 +24,11 @@ const normedRows = [
   ['smvm', 'Salario mínimo, vital y móvil'],
 ] as const satisfies ReadonlyArray<readonly [keyof Amounts, string]>
 
-export function PublishedAmounts() {
+/**
+ * Los montos del último mes publicado. `compact` (Inicio y la carga): tres cifras a la vista y la tabla
+ * completa, con sus normas, a un clic. La v5 baja la densidad sin esconder la fuente (DESIGN.md §6).
+ */
+export function PublishedAmounts({ compact = false }: { compact?: boolean }) {
   const { data, error, isFetching, isPending, refetch } = useQuery({
     queryKey: ['montos-publicados', apiEnv.baseUrl],
     queryFn: ({ signal }) => getLatestPublishedAmounts(signal),
@@ -71,8 +75,26 @@ export function PublishedAmounts() {
         </button>
       )}
 
-      {data && (
-        <>
+      {data && compact && (
+        <dl className="montos-clave">
+          <div>
+            <dt>Haber mínimo</dt>
+            <dd><MoneyDisplay amount={data.haber_minimo} weight="semibold" /></dd>
+          </div>
+          <div>
+            <dt>Haber máximo</dt>
+            <dd><MoneyDisplay amount={data.haber_maximo} weight="semibold" /></dd>
+          </div>
+          <div>
+            <dt>Movilidad del mes</dt>
+            <dd className="tabular-amount">{data.movilidad.replace('.', ',')} %</dd>
+          </div>
+        </dl>
+      )}
+
+      {data && (() => {
+        const body = (
+          <div className="grid gap-3.5">
           <div className="data-table-wrap">
             <table className="data-table is-compact table-fixed">
               <caption className="sr-only">
@@ -141,8 +163,18 @@ export function PublishedAmounts() {
               {' · '}{data.fuente}
             </p>
           </div>
-        </>
-      )}
+          </div>
+        )
+        return compact ? (
+          <details className="montos-detalle">
+            <summary className="montos-detalle-resumen">
+              Todos los montos, con su norma
+              <ChevronDown aria-hidden="true" size={15} className="montos-detalle-chevron" />
+            </summary>
+            {body}
+          </details>
+        ) : body
+      })()}
     </section>
   )
 }

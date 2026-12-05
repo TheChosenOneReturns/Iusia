@@ -53,7 +53,11 @@ async function loadCase(page: Page, input: SpecialExample, fillRegime: () => Pro
   await page.getByLabel(/^Fecha de cese/).fill(input.fecha_cese)
   await page.getByLabel(/^Sexo a efectos/).selectOption(input.afiliado.sexo)
   await page.getByLabel(/^Fecha de nacimiento/).fill(input.afiliado.fecha_nacimiento)
+  // v5.2: el régimen va plegado con su valor; sus datos, en el paso «Régimen».
+  await page.getByText('Régimen de jubilación').click()
   await page.getByRole('combobox', { name: 'Régimen', exact: true }).selectOption(input.regimen)
+  await page.getByRole('button', { name: 'Continuar' }).click()
+  await expect(page.getByRole('heading', { name: 'Régimen', exact: true })).toBeVisible()
   const special = input.regimen_especial
   await page.getByLabel(/^Años de servicios en el régimen/).fill(String(special.anios_servicios_regimen))
   if (special.anios_frente_a_alumnos !== undefined) await page.getByLabel(/^Años frente a alumnos/).fill(String(special.anios_frente_a_alumnos))

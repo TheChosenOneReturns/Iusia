@@ -1,5 +1,5 @@
 import { KeyRound, LogOut, MailPlus, ShieldAlert, Trash2, UserRound, Users } from 'lucide-react'
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { ThemeSwitcher } from '../../components/ui/ThemeSwitcher'
@@ -277,10 +277,27 @@ function DarDeBaja() {
 }
 
 /** Cuenta (DESIGN.md §11.3): perfil, contraseña, estudio, suscripción, preferencias, sesión y baja. Sin precios. */
+type Pestana = 'perfil' | 'estudio' | 'preferencias'
+const pestanas: [Pestana, string][] = [['perfil', 'Perfil'], ['estudio', 'Estudio'], ['preferencias', 'Preferencias']]
+
 export function CuentaPage() {
   const session = useSession()
   const navigate = useNavigate()
   const { sesion, conSesion, refrescar } = session
+
+  // Tres pestañas (DESIGN.md §11.12). Un enlace con #estudio o #preferencias abre esa pestaña.
+  const [pestana, setPestana] = useState<Pestana>(() => {
+    const hash = typeof window === 'undefined' ? '' : window.location.hash.slice(1)
+    return pestanas.some(([clave]) => clave === hash) ? hash as Pestana : 'perfil'
+  })
+
+  function moverPestana(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
+    const index = pestanas.findIndex(([clave]) => clave === pestana)
+    const next = pestanas[(index + (event.key === 'ArrowRight' ? 1 : pestanas.length - 1)) % pestanas.length][0]
+    setPestana(next)
+    document.getElementById('pestana-' + next)?.focus()
+  }
 
   // La plataforma exige cuenta: sin sesión, RequireSession ya llevó al acceso.
   if (!sesion) return null
@@ -293,43 +310,25 @@ export function CuentaPage() {
         <p className="m-0 text-slate-700">{sesion.usuario.nombre} · {sesion.usuario.correo}</p>
       </header>
 
-      <div className="cuenta-grid">
+      <div role="tablist" aria-label="Secciones de la cuenta" className="cuenta-pestanas" onKeyDown={moverPestana}>
+        {pestanas.map(([clave, rotulo]) => (
+          <button key={clave} type="button" role="tab" id={'pestana-' + clave} aria-controls={'panel-' + clave}
+            aria-selected={pestana === clave} tabIndex={pestana === clave ? 0 : -1} className="cuenta-pestana"
+            onClick={() => setPestana(clave)}>
+            {rotulo}
+          </button>
+        ))}
+      </div>
+
+      <div role="tabpanel" id="panel-perfil" aria-labelledby="pestana-perfil" hidden={pestana !== 'perfil'} className="cuenta-grid">
         <Seccion id="cuenta-perfil" titulo="Perfil" icono={<UserRound aria-hidden="true" size={18} strokeWidth={1.75} />}>
           <Renombrar id="cuenta-nombre" label="Nombre y apellido" inicial={sesion.usuario.nombre}
             onGuardar={async (nombre) => { await conSesion((repo) => repo.cuenta.modificar(nombre)); await refrescar(); showToast('Cambiaste tu nombre.') }} />
           <p className="m-0 text-xs text-slate-600">El correo ({sesion.usuario.correo}) no se puede cambiar por ahora.</p>
         </Seccion>
-
         <Seccion id="cuenta-contrasena" titulo="Contraseña" icono={<KeyRound aria-hidden="true" size={18} strokeWidth={1.75} />}>
           <CambiarContrasena />
         </Seccion>
-
-        <Estudio />
-
-        <Seccion id="cuenta-suscripcion" titulo="Suscripción">
-          <p className="m-0 flex flex-wrap items-center gap-2 text-sm text-slate-700">
-            <StatusPill tone={vencida ? 'warning' : 'official'}>{suscripcionLabels[sesion.suscripcion.estado]}</StatusPill>
-            hasta el {formatIsoDate(sesion.suscripcion.vence)}
-          </p>
-          {vencida && <p className="callout-banner is-warning m-0">Podés ver, archivar y borrar los casos, pero no crear ni guardar cambios.</p>}
-        </Seccion>
-
-        <section aria-labelledby="cuenta-preferencias" className="surface grid content-start gap-4 p-4 sm:p-6">
-          <h2 id="cuenta-preferencias" className="surface-heading m-0">Preferencias</h2>
-          <div className="grid gap-1.5">
-            <span className="text-sm font-semibold text-slate-800">Tema</span>
-            <ThemeSwitcher />
-          </div>
-          <label className="flex min-h-11 items-start gap-3 text-sm">
-            <input type="checkbox" checked={session.privado} onChange={(event) => session.setPrivado(event.target.checked)}
-              className="mt-0.5 size-5 shrink-0 accent-teal-900" aria-describedby="cuenta-privado-ayuda" />
-            <span className="grid gap-0.5">
-              <span className="font-semibold text-slate-900">Modo privado</span>
-              <span id="cuenta-privado-ayuda" className="text-xs text-slate-600">Desenfoca los nombres de los otros casos para compartir pantalla con un cliente.</span>
-            </span>
-          </label>
-        </section>
-
         <section aria-labelledby="cuenta-sesion" className="surface grid content-start gap-3 p-4 sm:p-6">
           <h2 id="cuenta-sesion" className="surface-heading m-0">Sesión</h2>
           <button type="button" className="inicio-secundario justify-self-start"
@@ -349,8 +348,36 @@ export function CuentaPage() {
             </div>
           )}
         </section>
-
         <DarDeBaja />
+      </div>
+
+      <div role="tabpanel" id="panel-estudio" aria-labelledby="pestana-estudio" hidden={pestana !== 'estudio'} className="cuenta-grid">
+        <Estudio />
+        <Seccion id="cuenta-suscripcion" titulo="Suscripción">
+          <p className="m-0 flex flex-wrap items-center gap-2 text-sm text-slate-700">
+            <StatusPill tone={vencida ? 'warning' : 'official'}>{suscripcionLabels[sesion.suscripcion.estado]}</StatusPill>
+            hasta el {formatIsoDate(sesion.suscripcion.vence)}
+          </p>
+          {vencida && <p className="callout-banner is-warning m-0">Podés ver, archivar y borrar los casos, pero no crear ni guardar cambios.</p>}
+        </Seccion>
+      </div>
+
+      <div role="tabpanel" id="panel-preferencias" aria-labelledby="pestana-preferencias" hidden={pestana !== 'preferencias'} className="cuenta-grid">
+        <section aria-labelledby="cuenta-preferencias" className="surface grid content-start gap-4 p-4 sm:p-6">
+          <h2 id="cuenta-preferencias" className="surface-heading m-0">Preferencias</h2>
+          <div className="grid gap-1.5">
+            <span className="text-sm font-semibold text-slate-800">Tema</span>
+            <ThemeSwitcher />
+          </div>
+          <label className="flex min-h-11 items-start gap-3 text-sm">
+            <input type="checkbox" checked={session.privado} onChange={(event) => session.setPrivado(event.target.checked)}
+              className="mt-0.5 size-5 shrink-0 accent-teal-900" aria-describedby="cuenta-privado-ayuda" />
+            <span className="grid gap-0.5">
+              <span className="font-semibold text-slate-900">Modo privado</span>
+              <span id="cuenta-privado-ayuda" className="text-xs text-slate-600">Desenfoca los nombres de los otros casos para compartir pantalla con un cliente.</span>
+            </span>
+          </label>
+        </section>
       </div>
     </div>
   )

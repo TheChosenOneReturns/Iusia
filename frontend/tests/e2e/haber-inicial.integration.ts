@@ -121,6 +121,7 @@ test('compara el cese de 2015 con los mismos datos y permite exportarlo', async 
   await expect(judicialTrace).toContainText('Ley 26.417 art. 2')
   await expect(judicialTrace).toContainText('14 años antes del 01/07/1994 (PC, hasta 35) + 21 años desde esa fecha (PAP, sin tope)')
   const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Entregar', exact: true }).click()
   await page.getByRole('button', { name: 'Descargar Excel' }).click()
   const workbook = await download
   expect(workbook.suggestedFilename()).toBe('iusia-haber-inicial-2015-09.xlsx')

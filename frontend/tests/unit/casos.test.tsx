@@ -202,6 +202,7 @@ describe('Cuenta y casos guardados', () => {
     const repo = fast()
     await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
     renderApp('/cuenta', repo)
+    await user.click(await screen.findByRole('tab', { name: 'Preferencias' }))
     await user.click(await screen.findByRole('checkbox', { name: /Modo privado/ }))
     expect(screen.getByText('Modo privado', { selector: '.status-pill' })).toBeInTheDocument()
     await user.click(screen.getAllByRole('link', { name: /Casos guardados/ })[0])

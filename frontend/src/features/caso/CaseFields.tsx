@@ -1,4 +1,5 @@
-import { useState, type ChangeEvent, type ComponentPropsWithoutRef } from 'react'
+import { useState, type ChangeEvent, type ComponentPropsWithoutRef, type ReactNode } from 'react'
+import { ChevronDown, FileSpreadsheet } from 'lucide-react'
 
 const controlStyle = 'wizard-control min-h-12 w-full min-w-0 rounded-lg border px-3 py-2 text-base text-slate-950'
 export const secondaryButton = 'min-h-12 rounded-lg border border-slate-300 bg-paper px-4 py-2 text-sm font-semibold text-slate-800 hover:border-slate-500 hover:bg-slate-50 disabled:opacity-60'
@@ -114,17 +115,45 @@ export function CsvInput({ id, label, columns, onImport, onBusy }: {
   }
 
   return (
-    <div className="grid min-w-0 gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:p-4">
-      <label htmlFor={id} className="font-semibold">{label}</label>
-      <p id={id + '-columns'} className="m-0 text-sm text-slate-700">
-        {columns} Usá coma o punto y coma como separador. Las filas se agregan a las que ya cargaste.
-      </p>
+    <div className="csv-import">
+      <span className="csv-import-icono" aria-hidden="true"><FileSpreadsheet size={18} strokeWidth={1.75} /></span>
+      <div className="grid min-w-0 gap-0.5">
+        <label htmlFor={id} className="text-sm font-semibold text-slate-900">{label}</label>
+        <p id={id + '-columns'} className="m-0 text-xs text-slate-600">
+          {columns} Coma o punto y coma como separador; las filas se suman a las que ya cargaste.
+        </p>
+      </div>
       <input
         id={id} name={id} type="file" accept=".csv,text/csv,text/plain" disabled={reading} onChange={readFile}
         aria-describedby={id + '-columns'}
-        className="w-full min-w-0 text-sm file:me-3 file:min-h-12 file:rounded-md file:border file:border-slate-500 file:bg-paper file:px-3 file:font-medium"
+        className="csv-import-input"
       />
-      <p role="status" className={'m-0 text-sm ' + (failed ? 'font-medium text-rose-900' : 'text-slate-700')}>{message}</p>
+      <p role="status" className={'csv-import-estado m-0 text-sm ' + (failed ? 'font-medium text-rose-900' : 'text-slate-700')}>{message}</p>
     </div>
+  )
+}
+
+/**
+ * Un grupo plegado que muestra su valor actual en el rótulo (DESIGN.md §10.2): «Régimen de jubilación · Régimen
+ * general». Se abre solo cuando el valor deja de ser el habitual o hay un error, y quien lo abre lo deja abierto.
+ */
+export function FoldedField({ title, value, open, children }: {
+  title: string
+  value: string
+  open: boolean
+  children: ReactNode
+}) {
+  const [userOpen, setUserOpen] = useState(open)
+  return (
+    <details className="campo-opcional" open={open || userOpen} onToggle={(event) => setUserOpen(event.currentTarget.open)}>
+      <summary className="campo-opcional-resumen">
+        <span className="grid gap-0.5">
+          <span className="font-semibold text-slate-900">{title}</span>
+          <span className="text-xs text-slate-600">{value}</span>
+        </span>
+        <ChevronDown aria-hidden="true" size={16} className="campo-opcional-chevron" />
+      </summary>
+      <div className="grid min-w-0 gap-4 pt-3">{children}</div>
+    </details>
   )
 }

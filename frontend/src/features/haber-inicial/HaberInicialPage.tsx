@@ -437,21 +437,17 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                           : 'Requisitos del régimen diferencial'}
                     </h2>
                   </div>
-                  <ul className="m-0 grid gap-2.5 list-none p-0 text-sm">
+                  {/* Los cumplidos van en una línea; los incumplidos, nunca plegados, con su salida (DESIGN.md §10.2). */}
+                  <ul className="requisitos m-0 list-none p-0 text-sm">
                     {result.requisitos.map(({ requisito, cumple, detalle }, index) => (
-                      <li
-                        key={index}
-                        className="grid gap-1 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 text-slate-700"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-semibold text-slate-900">{requisito}</span>
-                          <StatusPill tone={cumple ? 'positive' : 'danger'} icon={cumple ? CheckCircle2 : XCircle}>
-                            {cumple ? 'Cumple' : 'No cumple'}
-                          </StatusPill>
-                        </div>
-                        <p className="m-0 text-slate-700">{detalle}</p>
+                      <li key={index} className="requisito" data-cumple={cumple || undefined}>
+                        <StatusPill tone={cumple ? 'positive' : 'danger'} icon={cumple ? CheckCircle2 : XCircle}>
+                          {cumple ? 'Cumple' : 'No cumple'}
+                        </StatusPill>
+                        <span className="requisito-nombre">{requisito}</span>
+                        <span className="requisito-detalle">{detalle}</span>
                         {!cumple && requisito === 'Servicios con aportes' && (
-                          <Link to="/moratoria" className="justify-self-start text-sm font-semibold text-teal-900 underline">
+                          <Link to="/moratoria" className="requisito-salida">
                             Ver qué meses se pueden regularizar con moratoria
                           </Link>
                         )}

@@ -1,4 +1,4 @@
-import { ArrowLeft, Printer } from 'lucide-react'
+import { ArrowLeft, Printer, Scale } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
@@ -67,7 +67,10 @@ export function EntregaPage() {
 
       <section className="entrega-portada" aria-labelledby="main-heading">
         <div className="entrega-banda" aria-hidden="true" />
-        <p className="entrega-marca">Iusia · Expediente previsional</p>
+        <p className="entrega-marca">
+          <span className="marca-ficha" aria-hidden="true"><Scale size={16} strokeWidth={1.9} /></span>
+          Iusia · Expediente previsional
+        </p>
         <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">{nombre}</h1>
         <p className="m-0 text-slate-700">{hoy}{version && <> · datos oficiales de {formatPeriodo(version)}</>}</p>
         <nav aria-label="Índice del expediente">

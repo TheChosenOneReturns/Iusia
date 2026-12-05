@@ -7,13 +7,15 @@ import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { formatIsoDate, formatPeriodo } from '../../lib/format'
-import { CaseInput, CaseSelect } from '../caso/CaseFields'
+import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
 import { BenefitEvidence, BenefitMessages, submitBenefit } from './BenefitMessages'
 import { IncomeBaseFields } from './IncomeBaseFields'
 import { contributorLabels, emptyIncomeBase } from './incomeBase'
 import { retiroDraftSchema } from './retiroDraft'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
+import { FormSteps } from '../../components/ui/FormSteps'
+import { firstStepWithErrors } from '../../lib/formSteps'
 import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
 import { NextStep } from '../../components/ui/NextStep'
 import { hasMonthlyPayment } from '../garantias/guarantees'
@@ -135,6 +137,10 @@ export function RetiroResult({ result, focusResult }: { result: components['sche
 
 type RetiroResultado = components['schemas']['RetiroInvalidezResultado']
 
+/** Los campos del primer paso; el resto (ingreso base, remuneraciones, concurrencia) va en el segundo. */
+const retiroStepOf = (field: string) =>
+  /^(periodo_alta|fecha_invalidez|porcentaje_incapacidad|afiliado)(\.|$)/.test(field) ? 0 : 1
+
 export function RetiroPage() {
   // Borrador y resultado viven en el caso (DESIGN.md §3.2).
   const [details, setDetails] = useCaseField('retiro.datos', {
@@ -148,6 +154,8 @@ export function RetiroPage() {
   const markStage = useMarkStage()
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
+  // Dos pasos (DESIGN.md §11.7): el afiliado y la invalidez, y después el ingreso base.
+  const [step, setStep] = useCaseField('retiro.paso', 0)
   const validation = useRef<HTMLDivElement>(null)
   const calculation = useMutation({
     // Con Prism, una solicitud con otras prestaciones muestra el ejemplo del contrato que las trae.
@@ -175,14 +183,22 @@ export function RetiroPage() {
     event.preventDefault()
     if (busy || calculation.isPending) return
     const parsed = retiroDraftSchema.safeParse({ details, income })
-    if (!parsed.success) {
+    const all = parsed.success ? {} : Object.fromEntries(parsed.error.issues.map(({ path, message }) => [path.slice(1).join('.'), message]))
+    // En el primer paso se validan solo sus campos; al calcular, todo, y se vuelve al primer paso con errores.
+    const pending = step === 0 ? Object.fromEntries(Object.entries(all).filter(([field]) => retiroStepOf(field) === 0)) : all
+    if (Object.keys(pending).length > 0) {
       calculation.reset()
-      setErrors(Object.fromEntries(parsed.error.issues.map(({ path, message }) => [path.slice(1).join('.'), message])))
+      setErrors(pending)
+      setStep(Math.min(step, firstStepWithErrors(pending, retiroStepOf)))
       requestAnimationFrame(() => validation.current?.focus())
       return
     }
     setErrors({})
-    calculation.mutate(parsed.data)
+    if (step === 0) {
+      setStep(1)
+      return
+    }
+    if (parsed.success) calculation.mutate(parsed.data)
   }
 
   return (
@@ -202,10 +218,11 @@ export function RetiroPage() {
         aria-labelledby="retiro-form"
       >
         <h2 id="retiro-form" className="surface-heading m-0">Datos del retiro</h2>
+        <FormSteps label="Pasos del retiro" labels={['Afiliado e invalidez', 'Ingreso base']} current={step} />
         {Object.keys(errors).length > 0 && (
           <ErrorSummary ref={validation} errors={errors} title={'Revisá estos campos antes de calcular'} />
         )}
-        <fieldset disabled={calculation.isPending || busy} className="grid min-w-0 gap-4 sm:grid-cols-2">
+        {step === 0 && <fieldset disabled={calculation.isPending || busy} className="grid min-w-0 gap-4 sm:grid-cols-2">
           <legend className="mb-3 text-sm font-bold text-slate-700">Afiliado y fecha de invalidez</legend>
           <CaseInput id="periodo_alta" label="Período de alta" type="month" required value={details.periodo_alta}
             error={errors.periodo_alta} onChange={(value) => updateDetails('periodo_alta', value)} />
@@ -220,7 +237,8 @@ export function RetiroPage() {
           <CaseInput id="porcentaje_incapacidad" label="Incapacidad dictaminada (%)" inputMode="decimal" required
             value={details.porcentaje_incapacidad} error={errors.porcentaje_incapacidad}
             onChange={(value) => updateDetails('porcentaje_incapacidad', value)} />
-        </fieldset>
+        </fieldset>}
+        {step === 1 && <>
         <fieldset disabled={calculation.isPending || busy} className="min-w-0">
           <legend className="sr-only">Base del cálculo</legend>
           <IncomeBaseFields value={income} onChange={(patch) => setIncome((current) => ({ ...current, ...patch }))}
@@ -230,9 +248,18 @@ export function RetiroPage() {
         <OtherBenefitsField disabled={calculation.isPending || busy} value={details.otras_prestaciones ?? ''}
           error={errors.otras_prestaciones} onChange={(value) => updateDetails('otras_prestaciones', value)} />
         <BenefitMessages error={calculation.data?.error} failed={calculation.isError || (calculation.isSuccess && !result)} />
-        <button type="submit" className={submitBenefit + ' justify-self-end'} disabled={busy || calculation.isPending}>
-          {calculation.isPending ? 'Calculando…' : 'Calcular retiro'}
-        </button>
+        </>}
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {step === 1 && (
+            <button type="button" className={secondaryButton + ' me-auto'} disabled={busy || calculation.isPending}
+              onClick={() => { setErrors({}); setStep(0) }}>
+              Atrás
+            </button>
+          )}
+          <button type="submit" className={submitBenefit} disabled={busy || calculation.isPending}>
+            {step === 0 ? 'Continuar' : calculation.isPending ? 'Calculando…' : 'Calcular retiro'}
+          </button>
+        </div>
       </form>
       {result && (
         <>

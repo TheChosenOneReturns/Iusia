@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { Scale, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { apiEnv } from '../../api/client'
@@ -120,7 +120,10 @@ export function DeliveryPanel({ buildReport, onClose }: { buildReport: () => Wor
 
             <figure className="delivery-cover" aria-label="Vista previa de la portada">
               <div className="delivery-cover-band" aria-hidden="true" />
-              <p className="delivery-cover-brand">Iusia · Expediente previsional</p>
+              <p className="delivery-cover-brand">
+                <span className="marca-ficha is-chica" aria-hidden="true"><Scale size={11} strokeWidth={2} /></span>
+                Iusia · Expediente previsional
+              </p>
               <p className="delivery-cover-name">{nombre}</p>
               <p className="delivery-cover-meta">
                 {fecha.format(new Date())}{version && <> · datos de {formatPeriodo(version)}</>}

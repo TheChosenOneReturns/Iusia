@@ -21,6 +21,8 @@ import { CalculatingState } from '../../components/ui/StateIllustration'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
 import { isNoData } from '../../lib/apiErrors'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
+import { FormSteps } from '../../components/ui/FormSteps'
+import { firstStepWithErrors } from '../../lib/formSteps'
 
 type Draft = LiquidationDraft
 
@@ -40,6 +42,12 @@ function sendLiquidation(body: LiquidationRequest) {
 
 type Handoff = { haber_inicial_judicial?: string; periodo_alta?: string; tramos_sentencia?: CourtInterval[] }
 
+/** A qué paso pertenece cada campo: los errores llevan al primer paso que los tiene. */
+const liquidationStepOf = (field: string) =>
+  /^(periodo_alta|haber_inicial_judicial|fecha_reclamo|fecha_liquidacion)(\.|$)/.test(field) ? 0
+    : /^(tramos_sentencia|pagos_reconocidos)(\.|$)/.test(field) ? 2
+      : 1
+
 export function LiquidacionPage() {
   const { state, key: locationKey } = useLocation()
   const handoff = state as Handoff | null
@@ -51,6 +59,8 @@ export function LiquidacionPage() {
   const markStage = useMarkStage()
   const [reading, setReading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  // Tres pasos (DESIGN.md §11.10): la sentencia, los haberes percibidos y los ajustes opcionales.
+  const [step, setStep] = useCaseField('liquidacion.paso', 0)
   const validation = useRef<HTMLDivElement>(null)
   const nextId = useRef(Math.max(-1, ...draft.cobrado.map(({ id }) => id)) + 1)
   const appliedHandoff = useRef<string | null>(null)
@@ -111,15 +121,31 @@ export function LiquidacionPage() {
     edit({ cobrado: draft.cobrado.map((row) => row.id === id ? { ...row, ...change } : row) })
   }
 
+  /** Valida los pasos hasta `upTo` (incluido) y devuelve los errores; si hay, vuelve al primer paso con alguno. */
+  function check(upTo: number) {
+    const parsed = parseLiquidation(draft)
+    const all = parsed.success ? {} : Object.fromEntries(parsed.error.issues.map(({ path, message }) => [path.join('.'), message]))
+    const pending = Object.fromEntries(Object.entries(all).filter(([field]) => liquidationStepOf(field) <= upTo))
+    setErrors(pending)
+    if (Object.keys(pending).length > 0) setStep(firstStepWithErrors(pending, liquidationStepOf))
+    return { parsed, ok: Object.keys(pending).length === 0 }
+  }
+
+  function goTo(next: number) {
+    if (next > step && !check(next - 1).ok) return
+    setErrors({})
+    setStep(next)
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (reading || calculation.isPending) return
-    const parsed = parseLiquidation(draft)
-    if (!parsed.success) {
-      setErrors(Object.fromEntries(parsed.error.issues.map(({ path, message }) => [path.join('.'), message])))
+    if (step === 0) {
+      goTo(1)
       return
     }
-    calculation.mutate(parsed.data)
+    const { parsed, ok } = check(2)
+    if (ok && parsed.success) calculation.mutate(parsed.data)
   }
 
   const registrar = draft.registrar ?? {}
@@ -139,6 +165,8 @@ export function LiquidacionPage() {
         className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6"
       >
         <h2 id="liquidacion-parametros" className="surface-heading m-0">Datos de la sentencia</h2>
+        <FormSteps label="Pasos de la liquidación" current={step}
+          labels={['Sentencia', 'Haberes percibidos', 'Ajustes (opcional)']} />
         {handoff?.haber_inicial_judicial && handoff.periodo_alta && (
           <p className="handoff-note m-0">
             Usamos la movilidad calculada: haber de <strong className="tabular-amount">{formatPesos(handoff.haber_inicial_judicial)}</strong> con alta en{' '}
@@ -151,7 +179,7 @@ export function LiquidacionPage() {
         {Object.keys(errors).length > 0 && (
           <ErrorSummary ref={validation} errors={errors} title={errors.cobrado ?? 'Revisá estos campos antes de liquidar'} />
         )}
-        <fieldset disabled={calculation.isPending} className="grid min-w-0 gap-4 sm:grid-cols-2">
+        {step === 0 && <fieldset disabled={calculation.isPending} className="grid min-w-0 gap-4 sm:grid-cols-2">
           <CaseInput id="liquidacion-alta" label="Período de alta" type="month" required value={draft.periodo_alta}
             error={errors.periodo_alta} onChange={(periodo_alta) => edit({ periodo_alta })} />
           <CaseInput id="liquidacion-haber" label="Haber inicial judicial" inputMode="decimal" required
@@ -172,9 +200,9 @@ export function LiquidacionPage() {
               onChange={(event) => edit({ tope_declarado_inconstitucional: event.target.checked })} />
             El fallo declaró inconstitucional el tope del haber máximo
           </label>
-        </fieldset>
+        </fieldset>}
 
-        <fieldset disabled={reading || calculation.isPending}
+        {step === 1 && <fieldset disabled={reading || calculation.isPending}
           className="grid min-w-0 gap-3 rounded-lg border border-slate-200 p-3 sm:p-4"
         >
           <legend className="px-1 text-sm font-bold text-slate-800">Haberes percibidos</legend>
@@ -235,14 +263,24 @@ export function LiquidacionPage() {
           >
             <Plus aria-hidden="true" size={16} /> Agregar haber percibido
           </button>
-        </fieldset>
+          {(draft.tramos_sentencia.length > 0 || (draft.pagos_reconocidos?.length ?? 0) > 0) && (
+            <p className="m-0 text-sm text-slate-700">
+              El caso tiene {draft.tramos_sentencia.length > 0 && `${draft.tramos_sentencia.length} ${draft.tramos_sentencia.length === 1 ? 'tramo' : 'tramos'} de sentencia`}
+              {draft.tramos_sentencia.length > 0 && (draft.pagos_reconocidos?.length ?? 0) > 0 && ' y '}
+              {(draft.pagos_reconocidos?.length ?? 0) > 0 && `${draft.pagos_reconocidos!.length} ${draft.pagos_reconocidos!.length === 1 ? 'pago reconocido' : 'pagos reconocidos'}`}
+              : se revisan en «Ajustes».
+            </p>
+          )}
+        </fieldset>}
 
+        {step === 2 && <>
         <CourtIntervals intervals={draft.tramos_sentencia} errors={errors} disabled={calculation.isPending}
           description="Agregá estos tramos si el fallo indica una fórmula de movilidad distinta para algún período."
           onChange={(tramos_sentencia) => edit({ tramos_sentencia })} />
 
         <RecognizedPayments rows={draft.pagos_reconocidos ?? []} errors={errors} disabled={calculation.isPending}
           onChange={(pagos_reconocidos) => edit({ pagos_reconocidos })} />
+        </>}
 
         <div role="status" className={!errorMessage ? 'sr-only' : isNoData(apiError) ? 'no-data-region' : 'callout-banner is-danger'}>
           {errorMessage && isNoData(apiError) && (
@@ -260,11 +298,24 @@ export function LiquidacionPage() {
           )}
         </div>
         {calculation.isPending && <CalculatingState label="Calculando la liquidación" />}
-        <button type="submit" aria-disabled={calculation.isPending || reading}
-          className="inline-flex min-h-12 items-center gap-2 justify-self-end rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover aria-disabled:opacity-60"
-        >
-          {calculation.isPending ? 'Calculando…' : 'Calcular liquidación'} <ArrowRight aria-hidden="true" size={16} />
-        </button>
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {step > 0 && (
+            <button type="button" className={secondaryButton + ' me-auto'} disabled={calculation.isPending}
+              onClick={() => goTo(step - 1)}>
+              Atrás
+            </button>
+          )}
+          {step === 1 && (
+            <button type="button" className={secondaryButton} disabled={reading || calculation.isPending} onClick={() => goTo(2)}>
+              Ajustes opcionales
+            </button>
+          )}
+          <button type="submit" aria-disabled={calculation.isPending || reading}
+            className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover aria-disabled:opacity-60"
+          >
+            {step === 0 ? 'Continuar' : calculation.isPending ? 'Calculando…' : 'Calcular liquidación'} <ArrowRight aria-hidden="true" size={16} />
+          </button>
+        </div>
       </form>
 
       {result && <LiquidationResults result={result} previous={previousResult} focusResult={!calculation.isIdle} />}
