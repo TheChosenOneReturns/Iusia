@@ -1,0 +1,371 @@
+# Guía de usuario de Iusia
+
+Esta guía explica qué hace cada pantalla de Iusia, cuándo conviene usarla y cómo se recorre paso a paso. Está escrita para el profesional que usa la herramienta (abogado previsionalista, gestor o perito contable) y para quien diseña o prueba la interfaz.
+
+Describe la interfaz v5 «Valores» (rama `humano/frontend-v5-color`), al día con `main` hasta T-56. El análisis de experiencia que acompaña esta guía, con los problemas encontrados y las mejoras, está en [`analisis-ux-v5.md`](analisis-ux-v5.md).
+
+## Cómo pensar Iusia
+
+Iusia no es un conjunto de calculadoras sueltas: es un **expediente**. Cargás el caso una vez y cada cálculo cuelga de él.
+
+```mermaid
+flowchart LR
+    A[Ingresar] --> B[Inicio]
+    B --> C[Carga del caso]
+    B --> Q[Cálculo rápido]
+    Q -->|Completar la carga| C
+    C --> D[Haber inicial]
+    D -->|Comparar criterios| D
+    D -->|Falta tiempo de servicio| M[Moratoria]
+    M -->|Sumar los meses al caso| C
+    D -->|Proyectar con movilidad| E[Movilidad]
+    E -->|Liquidar la sentencia| F[Liquidación]
+    D & E & F -->|Entregar| G[Expediente PDF o Excel]
+```
+
+Tres reglas valen en todas las pantallas:
+
+1. **Los montos los calcula el servidor.** La pantalla muestra lo que devuelve el motor de cálculo, con su fórmula, su norma y su fuente oficial. Nada se redondea ni se suma en el navegador.
+2. **Volver nunca borra.** Lo que cargaste sobrevive a la navegación, a un error y a una sesión vencida. Si salís de una pantalla y volvés, la encontrás como la dejaste.
+3. **Se tipea una sola vez.** Un monto que ya calculaste viaja al paso siguiente con un botón («Proyectar con movilidad», «Liquidar la sentencia»).
+
+## Mapa de pantallas
+
+| Ruta | Pantalla | Para qué sirve | Módulo (color) |
+| --- | --- | --- | --- |
+| `/ingresar`, `/crear-cuenta`, `/recuperar` | Acceso | Entrar, crear la cuenta o recuperar la contraseña | — |
+| `/verificar`, `/invitacion` | Enlaces del correo | Verificar el correo y sumarse a un estudio | — |
+| `/inicio` | Inicio | Retomar el último cálculo o empezar un trámite | Índigo |
+| `/casos` | Casos guardados | Buscar, abrir y archivar los casos del estudio | Azul |
+| `/casos/:id` | Portada del caso | Ver en qué etapa está un caso y seguir | Azul |
+| `/caso` | Carga del caso | Cargar afiliado, servicios y remuneraciones | Cian |
+| `/calculo-rapido` | Cálculo rápido | Simular un haber en un minuto con el promedio ya actualizado | Oro |
+| `/haber-inicial` | Haber inicial | Ver el haber calculado, su cobro del mes, los requisitos y la trazabilidad | Jade |
+| `/retiro-invalidez` | Retiro por invalidez | Calcular el retiro con el ingreso base de 60 meses | Naranja |
+| `/pension` | Pensión por fallecimiento | Calcular la pensión y su reparto entre beneficiarios | Magenta |
+| `/moratoria` | Moratoria | Ver qué meses faltan y cómo regularizarlos | Oliva |
+| `/movilidad` | Movilidad | Llevar un haber mes a mes con la ley o con los tramos de un fallo | Lavanda |
+| `/liquidacion` | Liquidación de sentencias | Calcular diferencias, intereses y prescripción mes a mes | Rosa lacre |
+| `/entrega` | Entrega del expediente | Imprimir el expediente completo o descargar la planilla | — |
+| `/cuenta` | Cuenta | Perfil, estudio, suscripción, preferencias y sesión | — |
+
+El color de cada módulo es una ayuda para ubicarse: aparece en el ícono del menú, en el encabezado de la pantalla y en el mosaico de Inicio. **Nunca** indica un estado ni un criterio: para eso están los colores de la sección «Colores que significan algo».
+
+## Lo que está en todas las pantallas
+
+### El menú lateral (riel)
+
+A la izquierda, sobre fondo azul noche. Agrupa las pantallas por etapa del trabajo: **Caso**, **Cálculo inicial** y **Reajuste y cobro**. La pantalla actual queda resaltada con el color de su módulo. «Colapsar menú» lo reduce a íconos y la preferencia se recuerda en ese equipo.
+
+En el celular, el riel se reemplaza por una barra inferior con los accesos más usados y un botón «Más» que abre el menú completo.
+
+### La barra superior
+
+- **Dónde estás:** el grupo y la pantalla (por ejemplo, «Cálculo inicial / Haber inicial»). Si hay un caso abierto o un haber calculado, aparece un chip con el caso o el período de alta; tocarlo lleva a ese caso.
+- **Buscar (Ctrl K):** abre la paleta de comandos para saltar a cualquier pantalla escribiendo su nombre.
+- **Tu cuenta:** tu nombre lleva a `/cuenta`.
+- **Estado del servidor:** un punto verde indica que Iusia está conectado al servidor de cálculo real. Si estás en el servidor de demostración, dice «Modo Mock» en ámbar: los resultados son ejemplos fijos, no cálculos.
+
+El tema claro u oscuro se elige en `/cuenta` (y en el menú del celular).
+
+### El hilo del caso
+
+Debajo de la barra, en las pantallas de cálculo, una línea con las etapas del expediente: **Carga, Haber inicial, Comparación, Movilidad, Liquidación y Entrega**. Cada etapa terminada lleva una tilde; la siguiente sugerida dice «Siguiente». Si los datos oficiales cambiaron después de calcular, el hilo marca el caso como **Desactualizado**: Iusia nunca recalcula solo, te avisa para que decidas.
+
+A la derecha, **Guardar caso** guarda el borrador y los resultados en la cuenta del estudio.
+
+### Colores que significan algo
+
+| Color | Significa | Dónde lo vas a ver |
+| --- | --- | --- |
+| Jade | Criterio oficial (ANSES), acción principal, requisito cumplido | Botones principales, chips «Oficial ANSES», «Cumple» |
+| Violeta de sello | Criterio judicial (ISBIC, Badaro, tramos de sentencia) | Chips «Judicial ISBIC», líneas punteadas en los gráficos, filas de tramos |
+| Ámbar | Advertencia: tope aplicado, *Rapisarda*, dato que conviene revisar | Avisos del cálculo, filas para revisar |
+| Bermellón | Error o requisito incumplido | Campos con error, «No cumple», rechazos del motor |
+| Gris | Prescripto o no aplica | Meses prescriptos en la liquidación |
+
+El color nunca es la única señal: siempre va con un ícono, una palabra o un patrón.
+
+### Avisos y errores
+
+- Los **avisos** aparecen abajo a la derecha y se cierran solos o con la cruz.
+- Si un formulario tiene errores, arriba aparece un **resumen** con un enlace a cada campo. Tocá el enlace para ir directo.
+- Si el motor responde que **faltan datos oficiales** para ese período, la pantalla lo dice con un aviso ámbar y propone qué hacer (por ejemplo, usar el modo simulación).
+
+---
+
+## Acceso
+
+### Ingresar (`/ingresar`)
+
+**Para qué:** entrar a Iusia. La plataforma se usa siempre con una cuenta.
+
+1. Escribí tu correo y tu contraseña. El ojo muestra la contraseña.
+2. Tocá **Ingresar**. Si venías de una pantalla, volvés a ella.
+3. Si la cuenta todavía no verificó el correo, Iusia lo avisa y ofrece reenviar el enlace.
+4. Después de varios intentos fallidos, la cuenta se bloquea unos minutos (protección contra accesos indebidos).
+
+### Crear una cuenta (`/crear-cuenta`)
+
+1. Completá nombre, correo y contraseña. Los requisitos de la contraseña se tildan a medida que los cumplís.
+2. Iusia siempre responde lo mismo, exista o no la cuenta (para no revelar qué correos están registrados), y sigue por correo.
+3. Abrí el enlace que llega por correo (`/verificar`) para activar la cuenta. Ese enlace abre la sesión.
+
+### Recuperar la contraseña (`/recuperar`)
+
+1. Pedí el enlace con tu correo.
+2. El enlace del correo abre `/recuperar` con un token y te deja elegir la contraseña nueva.
+
+### Sumarse a un estudio (`/invitacion`)
+
+El titular de un estudio invita por correo. El enlace muestra el estudio, quién invita y el vencimiento (7 días). Si no tenés cuenta, la creás ahí con el correo fijo. Si ya tenés una, ingresás y aceptás; se puede solo si tu estudio actual no tiene casos ni otros integrantes.
+
+---
+
+## Inicio (`/inicio`)
+
+**Para qué:** el punto de partida. Responde «¿qué caso trabajamos hoy?».
+
+**Qué muestra, de arriba hacia abajo:**
+
+1. **El héroe** (fondo noche con la roseta iridiscente):
+   - Sin cálculo en la sesión: «Todavía no calculaste un caso en esta sesión», con **Cargar un caso** y **Probar con un caso de ejemplo**.
+   - Con un cálculo: «Continuar donde dejaste», el período de alta, el criterio y el **haber inicial** grande, como el valor de un billete, y **Ver resultado**.
+2. **Empezar un trámite:** seis mosaicos, uno por módulo y con su color: Cálculo rápido, Haber inicial, Retiro por invalidez, Pensión por fallecimiento, Movilidad y Liquidación de sentencia.
+3. **Con datos que ya tenés:**
+   - **Abrir una solicitud guardada:** el JSON que descargaste en la revisión del caso. Se calcula al abrirlo y te lleva al resultado.
+   - **Importar Historia Laboral:** lleva a la carga, donde soltás el PDF de Mi ANSES o tus CSV.
+4. **Montos publicados:** el haber mínimo, el máximo y la movilidad del último mes publicado. **Todos los montos, con su norma** despliega la tabla completa (PBU, PUAM, bases imponibles, bono, SMVM), con la resolución y el enlace al Boletín Oficial.
+
+**Primer uso:** «Probar con un caso de ejemplo» calcula un caso ficticio y te lleva al resultado del haber, para recorrer el expediente sin cargar nada. Un aviso recuerda que los datos son ficticios.
+
+---
+
+## Cálculo rápido (`/calculo-rapido`)
+
+**Para qué:** una simulación de un minuto, por ejemplo frente al cliente, cuando ya tenés el promedio de remuneraciones actualizado.
+
+1. Completá sexo a efectos del régimen, fecha de nacimiento, fecha de cese y período de alta (`AAAA-MM`).
+2. Escribí el **promedio actualizado** en pesos, sin separador de miles.
+3. Cargá uno o más **períodos con aportes** (desde y hasta). «Hasta» vacío termina en el cese.
+4. Tocá **Simular haber**. El resultado muestra el haber simulado que devuelve el motor.
+5. **Completar la carga** lleva todo lo cargado al formulario completo, sin volver a tipear.
+
+---
+
+## Casos guardados (`/casos`)
+
+**Para qué:** encontrar y retomar los casos del estudio.
+
+- **Buscar por nombre** y filtrar por **estado**: Calculado, Borrador, Desactualizado.
+- La tabla muestra el caso, la etapa a la que llegó, el estado, el responsable y cuándo se modificó.
+- **Abrir** carga el caso en memoria y lo deja como caso abierto (lo nombra el chip de la barra superior).
+- **Archivar** lo saca de la lista; el aviso ofrece **Deshacer**.
+- **Nuevo caso** empieza uno en blanco.
+
+Con la suscripción vencida se puede leer y archivar, pero no crear ni guardar.
+
+## Portada del caso (`/casos/:id`)
+
+**Para qué:** ver de un vistazo en qué etapa está un caso.
+
+- Encabezado: nombre del caso, trámite, responsable, última modificación y estado.
+- **Etapas del expediente:** cada una dice si está hecha, cuándo y con qué versión de datos, o si está pendiente.
+- **Abrir y continuar** abre el caso en su última etapa; **Ir a la carga** abre el formulario.
+- Si el caso está desactualizado, ofrece **Recalcular desde la revisión**.
+
+---
+
+## Carga del caso (`/caso`)
+
+**Para qué:** cargar una sola vez todo lo que necesita el cálculo del haber inicial. Es la pantalla más larga, por eso va en cuatro pasos.
+
+Arriba, **¿Es otra prestación?** lleva directo al retiro por invalidez o a la pensión, que tienen su propio formulario.
+
+A la derecha, la **ficha en carga** resume lo cargado (prestación, criterio, período de alta, servicios y base remuneratoria) y los **montos publicados** del mes.
+
+### Paso 1 · Datos del caso
+
+1. **Importar la Historia Laboral** (opcional): soltá el PDF de Mi ANSES o fotos de sus páginas. Se lee en tu navegador: el archivo no sale de tu equipo.
+   - Iusia propone servicios y remuneraciones sacados de la evidencia de aportes, cada uno marcado como **listo**, **para revisar** (con su motivo) u **omitido**.
+   - Revisá la lista, elegí qué incorporar y confirmá. Nada entra solo si está para revisar.
+   - El nombre, el DNI y el CUIL del documento no se guardan.
+2. **Prestación y fechas:** prestación (jubilación ordinaria o prestación por edad avanzada), criterio de actualización (**Coeficientes oficiales** o **ISBIC judicial**), período de alta y fecha de cese.
+3. **Datos del afiliado:** sexo a efectos del régimen, fecha de nacimiento y, si corresponden, hijos (para el cómputo por hijos y las tareas de cuidado).
+4. **Régimen de jubilación:** general o especial (docente, docente universitario, investigador, Magistratura y Ministerio Público, Servicio Exterior). Un régimen especial pide sus datos propios:
+   - la **base del haber del régimen**: la remuneración del cargo al cese (docente, universitario, investigador) o el promedio de las últimas 120 remuneraciones (magistratura y servicio exterior), con la remuneración del cargo al cese como límite opcional;
+   - los **cargos del régimen**, uno por fila, con su nombre, desde y hasta (**Agregar cargo**). La ayuda dice la regla del régimen;
+   - en el docente universitario, la **simultaneidad**: el mejor cargo, su remuneración actual, las horas semanales del cargo simultáneo y los períodos simultáneos;
+   - los **requisitos propios**: años de servicios en el régimen, años frente a alumnos (docentes), años continuos, último cese y si los cinco años previos al cese fueron en el país (investigador). Los opcionales que dejes vacíos no viajan;
+   - si **hay una sentencia firme que fija el haber** (título de ejecución), tildá la casilla y completá tribunal, autos (carátula y número de expediente), fecha de la sentencia, fecha en que quedó firme, alcance y dónde lo dispone (considerando o punto resolutivo). Iusia aplica solo lo que excluye la sentencia; el resto sigue la ley.
+
+   Si cambiás de base o de régimen y volvés, lo cargado sigue ahí: solo viaja la modalidad elegida. Antes de calcular, Iusia marca lo que el motor rechazaría (importes en cero, cargos que se superponen o terminan después del cese, años parciales mayores que los totales).
+5. **Cobra otras jubilaciones o pensiones** (plegado): solo si cobra otra prestación. Cambia únicamente el bono previsional.
+
+### Paso 2 · Servicios
+
+- Cada servicio tiene desde, hasta, tipo (relación de dependencia, autónomo, casas particulares), si tiene aportes y, si corresponde, un **régimen diferencial** (tareas penosas, construcción, rural, discapacidad, ceguera) o la marca **por moratoria**.
+- Con servicios de **tareas penosas, discapacidad o ceguera**, elegí la **actividad del régimen** del catálogo oficial. La tarjeta de la actividad muestra la edad, los años, el método, la modalidad de los servicios y cada regla con su norma y su fuente. Si la actividad no está, **Otra actividad** te deja cargar la edad y los años de su norma. Si el catálogo no responde, queda «Otra actividad» y **Volver a consultar el catálogo**.
+- **Construcción** y **rural** muestran las reglas de su única actividad, sin elegir.
+- En construcción y discapacidad aparece la **fecha de la solicitud** (opcional), porque la ventana de servicios puede terminar en el cese o en la solicitud.
+- Los servicios simultáneos se cargan tal cual: el motor cuenta cada día una sola vez.
+- **Importar servicios desde CSV** suma filas desde un archivo con columnas `desde`, `hasta`, `tipo` y `con_aportes` (sí o no); `regimen_diferencial` y `moratoria` son opcionales.
+
+### Paso 3 · Remuneraciones
+
+Elegí el **origen de los importes**:
+
+- **Remuneraciones mensuales:** las 120 últimas, mes a mes, con su SAC aparte si el documento lo informa. Se pueden importar por CSV. El libro muestra 12 filas y el resto a pedido.
+- **Simular con promedio ya actualizado:** un solo importe. El resultado avisa que es una simulación.
+
+### Paso 4 · Revisión
+
+Muestra la solicitud completa tal como viajará al motor. Desde ahí podés **descargarla en JSON** (para guardarla o abrirla después desde Inicio) y tocar **Calcular haber inicial**.
+
+**Si algo falla:** el resumen de errores te lleva al campo. Si el motor rechaza la solicitud, el formulario queda como estaba y muestra el motivo.
+
+---
+
+## Haber inicial (`/haber-inicial`)
+
+**Para qué:** el resultado del cálculo y la prueba de cada número. Se lee en tres capas: veredicto (3 segundos), análisis (30 segundos) y auditoría (5 minutos).
+
+### El veredicto
+
+En el bloque noche: el **haber inicial bruto** como cifra principal, el sello con la versión de datos, el período de alta, los años computados y el cobro del mes de alta con suplemento y bono. A la derecha, si se aplicó un tope (mínimo o máximo), un chip lo dice.
+
+**Siguiente paso:** **Proyectar con movilidad** lleva el haber y el período a Movilidad, sin tipear.
+
+Debajo, **Componentes y topes:** PBU, PC y PAP con sus años y su importe, el haber sin topes y los topes de referencia.
+
+### Las anclas
+
+Una fila para saltar a cada parte: Veredicto y componentes, Cobro del mes, Requisitos y avisos (con su cantidad) y Trazabilidad (con la cantidad de pasos).
+
+### Cobro del mes de alta
+
+El haber, el **suplemento del 82 % del SMVM** (si aplica) y el **bono previsional**, y el **total del mes** que informa el motor. Cada fila tiene **Cómo se calcula**: la vía de acceso, los meses con aportes efectivos, la fórmula y la norma. El bono no integra el haber: no entra en la movilidad, el aguinaldo ni la liquidación.
+
+### Régimen especial o diferencial
+
+- **Régimen especial:** el porcentaje, la base, el haber general otorgado, el suplemento, el límite del cargo y, si corresponde, la **deducción del art. 9 ap. 2** con su escala. Con simultaneidad universitaria, los años, el porcentaje y el adicional. Si cargaste un título de ejecución, un aviso dice su alcance.
+- **Régimen diferencial:** la actividad, el método, los años equivalentes, la edad exigida, los años compensados (rural) y los meses dentro de la ventana («108 de 180»). Si no se cumplen los requisitos propios y se aplican los del régimen general, un aviso lo dice y la sección se llama «Requisitos del régimen general (art. 19)».
+
+### Requisitos y advertencias
+
+Cada requisito (edad, servicios con aportes y los propios del régimen) dice qué se exige y si **cumple** o **no cumple**. Si no se cumplen los servicios, el resultado ofrece **Ver qué meses se pueden regularizar con moratoria**. Las advertencias (simulación, criterio ANSES anterior a 2009, topes pendientes) van en un recuadro ámbar.
+
+### Trazabilidad del cálculo
+
+Los pasos normativos, numerados. Cada paso muestra su nombre y su valor; **abrilo** para ver la fórmula, la norma y el enlace a la fuente oficial. **Expandir fórmulas** los abre todos. Al imprimir, todos salen abiertos.
+
+### Comparar criterios
+
+Si cargaste remuneraciones mes a mes en relación de dependencia, podés comparar **oficial** (coeficientes de ANSES) y **judicial** (ISBIC) sobre la misma historia: las dos cifras lado a lado y el paso a paso con la marca «Cambia» donde difieren.
+
+### Exportar
+
+- **Imprimir / Guardar PDF:** este resultado, en A4.
+- **Descargar Excel:** la planilla de este resultado (los montos muy largos van como texto para no perder precisión).
+- **Entregar el expediente:** abre el panel de entrega (ver más abajo).
+
+---
+
+## Retiro por invalidez (`/retiro-invalidez`)
+
+**Para qué:** calcular el retiro según el art. 97 de la Ley 24.241.
+
+1. **Afiliado y fecha de invalidez:** período de alta, fecha de invalidez, sexo, fecha de nacimiento y **incapacidad dictaminada** (%).
+2. **Ingreso base:** la **condición del aportante** (regular o irregular con derecho), tal como surge del caso. Iusia no la deduce de los servicios.
+3. **Origen de los importes:** las remuneraciones de los 60 meses anteriores a la invalidez (a mano o por CSV) o **simular con un ingreso base informado**.
+4. **Cobra otras jubilaciones o pensiones** (plegado), solo para el bono.
+5. **Calcular retiro.**
+
+El resultado muestra el ingreso base, los meses computados, el porcentaje aplicado, el haber con sus topes, el cobro del mes y la trazabilidad. **Proyectar con movilidad** lleva el haber a Movilidad.
+
+## Pensión por fallecimiento (`/pension`)
+
+**Para qué:** calcular la pensión y repartirla entre los beneficiarios.
+
+1. **Causante y fechas:** situación del causante (**jubilado**, con su haber al fallecimiento, o **en actividad**, con su ingreso base), fecha de fallecimiento y período de alta.
+2. **Beneficiarios** (hasta 20): vínculo (cónyuge, conviviente, hijo), fecha de nacimiento, años de convivencia o incapacidad cuando corresponde, y otras prestaciones del beneficiario.
+3. **Calcular pensión.**
+
+El resultado muestra la **pensión del grupo**, si hubo **prorrata** (cuando la suma de partes legales supera el 100 %), y por beneficiario: si tiene derecho y por qué, su parte legal, la parte aplicada y el importe. **Ver la parte de cada uno** despliega el detalle. El cobro del mes suma suplemento y bono por beneficiario.
+
+---
+
+## Moratoria (`/moratoria`)
+
+**Para qué:** cuando faltan años de servicio, ver qué meses se pueden regularizar y con qué ley.
+
+Toma de la carga del caso la fecha de nacimiento, el sexo y los servicios. Pedí:
+
+1. **Fecha de la solicitud** (define qué regímenes están vigentes).
+2. **Cuotas de la Unidad de Pago** (1 a 120).
+
+Muestra:
+
+- **Meses que se pueden regularizar:** una barra con lo que ya tiene y lo que cubriría el plan.
+- **Regímenes:** una tarjeta por cada uno (**Ley 24.476**, **Unidad de Pago de Deuda Previsional** de la Ley 27.705 y **UCAP**), con si está disponible y por qué, los meses, el valor de cada mes, la deuda, las cuotas, lo que Iusia no puede comprobar y el enlace al texto oficial.
+- **Sumar los meses del plan al caso:** agrega los meses propuestos como servicios por moratoria y vuelve a la carga para recalcular el haber.
+
+---
+
+## Movilidad (`/movilidad`)
+
+**Para qué:** llevar un haber mes a mes desde 1995 hasta hoy, con la ley vigente en cada período o con los tramos que fija una sentencia.
+
+1. **Haber de partida**, **período base** (el mes al que pertenece ese haber) y **período final**. Si venís del haber inicial, ya viene cargado.
+2. **Acredita 30 años o más de aportes efectivos:** si la tildás, cada mes informa el suplemento hasta el 82 % del SMVM.
+3. **Tramos de sentencia** (opcional): agregá cada período con la fórmula que ordena el fallo (por ejemplo Ley 27.426, Badaro o el DNU 274/2024). Un tramo fuera de la vigencia de su fórmula se marca antes de calcular.
+4. **Calcular movilidad.**
+
+El resultado compara el **criterio legal** con el **escenario de la sentencia**: un gráfico (la línea judicial va punteada), el haber final de cada uno, y el **detalle mensual** con la movilidad, la fórmula, la norma, el bono y el suplemento de cada mes. Los filtros cambian la vista sin recalcular. **Liquidar la sentencia** lleva el haber y los tramos a la liquidación.
+
+---
+
+## Liquidación de sentencias (`/liquidacion`)
+
+**Para qué:** calcular lo que ANSES debe pagar por una sentencia de reajuste: diferencias mensuales, aguinaldo, intereses y prescripción.
+
+1. **Datos de la sentencia:** período de alta, **haber inicial judicial**, fecha del reclamo administrativo (fija la prescripción bienal) y **fecha de liquidación** (último día de intereses). Tildá si se incluye el aguinaldo y si el fallo declaró inconstitucional el tope del haber máximo.
+2. **Haberes percibidos:** lo que cobró cada mes, sin suplemento ni bonos. A mano o **importados desde CSV**. Si además cobró el suplemento del art. 125 bis o subsidios y bonos, tildalo y aparecen las columnas.
+3. **Tramos de sentencia** (opcional), igual que en Movilidad.
+4. **Pagos ya reconocidos** (opcional): lo que ANSES ya pagó a cuenta de la diferencia de un mes.
+5. **Calcular liquidación.**
+
+El resultado muestra el **total de la liquidación**, el **capital retroactivo**, los **intereses acumulados** (tasa pasiva del BCRA), el corte de prescripción y si se aplicó el tope. La tabla mes a mes trae percibido, reajustado, diferencia, coeficiente de interés, intereses y condición (vigente, prescripto, tope aplicado). Si la quita por tope llega al 15 %, una advertencia cita *Rapisarda*. **Ver ese mes en Movilidad** marca el período en la otra pantalla.
+
+---
+
+## Entrega del expediente
+
+Desde cualquier resultado, **Entregar el expediente** abre el panel:
+
+1. **Formato:** PDF (para imprimir o guardar) o planilla Excel.
+2. **Alcance:** este resultado o todo el caso (hace falta más de un resultado).
+3. La **vista previa de la portada** muestra el caso, la fecha y la versión de datos.
+4. **Imprimir o guardar PDF** abre `/entrega`: portada con la banda iridiscente, índice y cada resultado con su trazabilidad abierta, en A4 (la liquidación, apaisada). **Descargar la planilla** arma un libro con una hoja por resultado.
+
+---
+
+## Cuenta (`/cuenta`)
+
+- **Perfil:** cambiar tu nombre y tu contraseña (cierra tus otras sesiones).
+- **Estudio:** nombre del estudio, integrantes, **invitar** por correo (la invitación dura 7 días), cancelar invitaciones y quitar integrantes (sus casos pasan al titular).
+- **Suscripción:** estado (período de prueba, activa, vencida o cancelada) y qué se puede hacer en cada caso.
+- **Preferencias:** el **tema** (sistema, claro u oscuro) y el **modo privado**, que desenfoca los nombres de los otros casos para compartir pantalla con un cliente.
+- **Sesión:** salir. **Dar de baja la cuenta** pide la contraseña y una confirmación; no se puede deshacer.
+
+---
+
+## Preguntas frecuentes
+
+**¿Por qué el resultado dice «Datos de 12/2026»?** Es la versión de las tablas oficiales con que se calculó. Si cambia, el caso queda desactualizado y Iusia te lo avisa.
+
+**¿Puedo trabajar sin conexión?** No: cada cálculo lo hace el servidor. Si se corta la conexión, lo cargado no se pierde y podés reintentar.
+
+**¿Dónde quedan mis datos?** Los casos guardados se cifran en el servidor del estudio. En el navegador no queda nada del caso: solo preferencias del equipo, como el tema.
+
+**¿Qué hago si un período no tiene datos oficiales?** La pantalla lo dice con un aviso ámbar. Para fechas muy antiguas o muy recientes, el modo simulación (promedio o ingreso base informado) suele resolverlo.
