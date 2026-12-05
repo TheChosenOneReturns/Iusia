@@ -49,6 +49,14 @@ Reglas:
 - **Tests:** el e2e del retiro controla que no esté el aviso provisional y que la traza muestre el paso «Haber inicial» con los topes. El del cese de 2015 conserva los servicios partidos al 14/07/1994 y controla 14 + 21 años, sin el aviso de más de 35, y la fórmula nueva; el haber sigue en $ 7.106,29 y $ 7.854,64.
 - **Verificación:** tipos, lint, 149 tests unitarios y build. En Chrome, 10 de 10 e2e de integración contra FastAPI y 13 de 13 con Prism.
 - **Pendiente para la otra parte:** T-52 queda cerrada por este PR; no la retomes.
+### 2026-12-04 · claude/ejemplos-tope-pc · ejemplos dorados con el tope de 35 años solo en la PC
+
+- **Contexto:** T-57 (#180) se mergeó antes que la pila T-43..T-51, y los ejemplos que sumó la pila seguían la regla anterior: el texto viejo del paso «Años computados» y el tope de 35 años sobre el total. En `main` fallaban 7 tests de contrato.
+- **Decisión:** se regeneran con el backend de `main`, sin cambiar el motor.
+  - Construcción, docente con deducción, docente con título, otra prestación y tareas penosas: solo cambia la fórmula, «(PC, hasta 35) + N años desde esa fecha (PAP, sin tope)».
+  - Magistrado y simultaneidad universitaria: 4 años de PC y 32 de PAP dan 36 años sin recorte; sale el aviso de «más de 35 años». En el magistrado, el haber general sube a $ 1.823.182,22 y el suplemento baja a $ 6.540.817,78 (el haber del régimen sigue en $ 8.364.000,00). En la simultaneidad, el haber general sube a $ 1.013.182,22 y el haber inicial a $ 1.529.775,92.
+- **Contratos:** solo ejemplos y `contracts/README.md`; el esquema no cambia.
+- **Pendiente para la otra parte:** nada; Prism devuelve los ejemplos nuevos.
 
 ### 2026-12-04 · humano/test-pension-reparto · tests de frontend tras T-43 (pedido por el humano)
 
