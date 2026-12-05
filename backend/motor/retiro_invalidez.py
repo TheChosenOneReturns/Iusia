@@ -342,8 +342,7 @@ def calcular_retiro_invalidez(
             paso="Haber del retiro por invalidez",
             valor=str(haber),
             unidad="pesos",
-            formula=f"{formato.decimal_coma(proporcion.quantize(Decimal('0.01')))} × "
-            f"{formato.pesos(ib)}",
+            formula=f"{formato.decimal_coma(formato.redondear(proporcion))} × {formato.pesos(ib)}",
             norma="Ley 24.241 arts. 48 y 97",
         ),
         topes.paso,

@@ -3,7 +3,7 @@
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
-from motor.tipos import CENTAVO
+from motor.tipos import CENTAVO, texto_decimal
 
 
 def redondear(valor: Decimal) -> Decimal:
@@ -33,7 +33,7 @@ def repartir(total: Decimal, pesos: list[Decimal]) -> list[Decimal]:
 
 def pesos(valor: Decimal) -> str:
     """$ 2.000.000,00"""
-    entero, decimales = f"{redondear(valor):.2f}".split(".")
+    entero, decimales = texto_decimal(valor).split(".")
     signo = "-" if entero.startswith("-") else ""
     entero = entero.lstrip("-")
     grupos = []

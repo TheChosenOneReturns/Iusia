@@ -368,7 +368,7 @@ def _haber_base(
         unidad="pesos",
         formula=(
             "Prestación de referencia del causante, sin topes: "
-            f"{formato.decimal_coma(proporcion.quantize(Decimal('0.01')))} × "
+            f"{formato.decimal_coma(formato.redondear(proporcion))} × "
             f"{formato.pesos(ib)} (aportante {condicion})"
         ),
         norma="Ley 24.241 arts. 97 y 98 ap. 2",

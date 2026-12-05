@@ -1,9 +1,25 @@
+from datetime import datetime
+
+import pytest
 from fastapi.testclient import TestClient
 
 from api.config import Configuracion
 from api.main import crear_app
+from persistencia.base import ZONA_ARGENTINA
 from tablas import cargar_montos
+from tablas.manifiesto import Manifiesto, TablaDeDatos
 from tests.contrato import contrato, ejemplo, errores_contra
+
+
+def fijar_hoy(app, anio: int, mes: int, dia: int) -> None:
+    app.state.servicios.reloj = lambda: datetime(anio, mes, dia, 12, tzinfo=ZONA_ARGENTINA)
+
+
+@pytest.fixture
+def cliente(app, cliente):
+    """Con los datos del repo al día: el estado depende de la fecha (tablas/frescura.py)."""
+    fijar_hoy(app, 2026, 12, 5)
+    return cliente
 
 
 def test_salud_responde_ok(cliente):
@@ -36,3 +52,22 @@ def test_salud_informa_la_version_de_datos_del_ultimo_periodo_de_la_tabla(monkey
 
 def test_salud_coincide_con_el_ejemplo_del_contrato(cliente):
     assert cliente.get("/v1/salud").json() == ejemplo("salud.json")
+
+
+def test_salud_degradada_si_vencio_una_tabla(app, cliente):
+    """Sin actualizar los montos de ANSES, el servicio calcula pero avisa que está degradado."""
+    fijar_hoy(app, 2027, 6, 1)
+
+    cuerpo = cliente.get("/v1/salud").json()
+
+    assert cuerpo["estado"] == "degradado"
+    assert errores_contra("Salud", cuerpo) == []
+
+
+def test_salud_con_solo_avisos_sigue_ok(app, cliente):
+    """El 26/12 todavía faltan los montos de enero (aviso), pero nada venció."""
+    montos = TablaDeDatos("montos_mensuales.csv", "0" * 64, 30, "2024-07", "2026-12")
+    app.state.manifiesto = Manifiesto((montos,))
+    fijar_hoy(app, 2026, 12, 26)
+
+    assert cliente.get("/v1/salud").json()["estado"] == "ok"

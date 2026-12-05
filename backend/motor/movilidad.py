@@ -44,7 +44,7 @@ from typing import Literal
 from motor import formato
 from motor.actualizacion import DatosFaltantes
 from motor.garantias import monto_por_tramos, monto_suplemento, rige_suplemento
-from motor.tipos import ErrorDeSolicitud, texto_monto
+from motor.tipos import ErrorDeSolicitud, texto_decimal, texto_monto
 from tablas import SinDatos, TablaMontos
 from tablas.badaro import FUENTE as FUENTE_BADARO
 from tablas.badaro import FUENTE_INDEC, IndiceBadaro, TablaBadaro, VariacionBadaro, cargar_badaro
@@ -188,7 +188,7 @@ class MesMovilidad:
         mes = {
             "periodo": self.periodo,
             "formula": self.formula,
-            "movilidad": f"{self.movilidad:.2f}",
+            "movilidad": texto_decimal(self.movilidad),
             "haber": texto_monto(self.haber),
             "norma": self.norma,
             "fuente": self.fuente,
@@ -217,7 +217,7 @@ class ResultadoMovilidad:
             "haber_base": texto_monto(self.haber_base),
             "periodo_final": self.periodo_final,
             "haber_final": texto_monto(self.haber_final),
-            "variacion_acumulada": f"{self.variacion_acumulada:.2f}",
+            "variacion_acumulada": texto_decimal(self.variacion_acumulada),
             "meses": [m.a_contrato() for m in self.meses],
             "version_datos": self.version_datos,
         }
