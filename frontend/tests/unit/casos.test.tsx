@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router'
 import publishedAmounts from '../../../contracts/ejemplos/montos-2026-11.json'
 import haberResult from '../../../contracts/ejemplos/haber-inicial.resultado.json'
 import { AppRoutes } from '../../src/App'
+import haberEjemplo from '../../src/lib/casos/haberEjemplo.json'
 import { CLAVE_SESION_DEMO, createMockRepositorio, ID_CUENTA_DEMO, MOCK_CUENTA } from '../../src/lib/casos/mock'
 import { caseState, CasosError } from '../../src/lib/casos/types'
 import { preloadRoute } from '../../src/routes'
@@ -56,6 +57,11 @@ beforeEach(() => {
 })
 
 describe('Repositorio en memoria (DESIGN.md §3.7)', () => {
+  it('el caso calculado de demostración es la respuesta dorada del contrato', () => {
+    // #172: la copia había quedado con el corte PC/PAP anterior a T-42 y sin los campos de T-44.
+    expect(haberEjemplo).toEqual(haberResult.value)
+  })
+
   it('ingresa con la cuenta de prueba y responde un error genérico si no coincide', async () => {
     const repo = fast()
     await expect(repo.sesion.ingresar(MOCK_CUENTA.correo, 'otra')).rejects.toThrow('El correo o la contraseña no coinciden.')

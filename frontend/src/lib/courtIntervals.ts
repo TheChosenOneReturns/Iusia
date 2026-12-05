@@ -15,9 +15,14 @@ export const courtFormulas = {
   dnu_274_2024: 'DNU 274/2024',
 } satisfies Partial<Record<Formula, string>>
 
+/**
+ * Nombre de cada fórmula que puede devolver la API. `titulo` (T-46, #105) es la regla que fija
+ * la sentencia; se muestra en la evolución mensual, pero cargarla en un tramo queda para T-54 (#174).
+ */
 export const formulaNames = {
   legal: 'Fórmula legal',
   ...courtFormulas,
+  titulo: 'Regla del título',
 } satisfies Record<Formula, string>
 
 /** Vigencia de cada fórmula, para orientar la carga (contrato T-26, #101). */
