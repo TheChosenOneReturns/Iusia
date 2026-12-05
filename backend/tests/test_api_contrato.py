@@ -613,7 +613,7 @@ def test_ejemplo_universitaria_simultanea_suma_el_adicional():
     assert (anios, f"{adicional}") == (27, "516593.70")
     assert especial["suplemento"] == especial["haber_regimen"] == f"{adicional}"
     assert especial["haber_general"] == f"{componentes}"
-    assert resultado["haber_inicial"] == f"{componentes + adicional}" == "1507275.92"
+    assert resultado["haber_inicial"] == f"{componentes + adicional}" == "1529775.92"
     assert especial["deduccion"] == "0.00"
     # Revisión de antigravity en #170: el adicional va con la jubilación ordinaria del régimen
     # general, y la respuesta advierte el importe de la lectura literal (2,7333 % del 82 %).

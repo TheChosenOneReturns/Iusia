@@ -26,6 +26,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-04 · claude/ejemplos-tope-pc · ejemplos dorados con el tope de 35 años solo en la PC
+
+- **Contexto:** T-57 (#180) se mergeó antes que la pila T-43..T-51, y los ejemplos que sumó la pila seguían la regla anterior: el texto viejo del paso «Años computados» y el tope de 35 años sobre el total. En `main` fallaban 7 tests de contrato.
+- **Decisión:** se regeneran con el backend de `main`, sin cambiar el motor.
+  - Construcción, docente con deducción, docente con título, otra prestación y tareas penosas: solo cambia la fórmula, «(PC, hasta 35) + N años desde esa fecha (PAP, sin tope)».
+  - Magistrado y simultaneidad universitaria: 4 años de PC y 32 de PAP dan 36 años sin recorte; sale el aviso de «más de 35 años». En el magistrado, el haber general sube a $ 1.823.182,22 y el suplemento baja a $ 6.540.817,78 (el haber del régimen sigue en $ 8.364.000,00). En la simultaneidad, el haber general sube a $ 1.013.182,22 y el haber inicial a $ 1.529.775,92.
+- **Contratos:** solo ejemplos y `contracts/README.md`; el esquema no cambia.
+- **Pendiente para la otra parte:** nada; Prism devuelve los ejemplos nuevos.
+
 ### 2026-12-04 · humano/test-pension-reparto · tests de frontend tras T-43 (pedido por el humano)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-43 (#162) y se mergea justo después.
