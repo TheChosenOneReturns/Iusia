@@ -1,3 +1,4 @@
+import { Scale } from 'lucide-react'
 import { CaseInput, CaseSelect, secondaryButton } from './CaseFields'
 import {
   asksLastCessation, baseModes, cargoRules, emptyCargo, isTeaching, lastCessationLabels, regimeLabels, scopeOptions,
@@ -125,8 +126,10 @@ function TitleFields({ regimen, draft, errors, onChange }: {
       ['titulo_ejecucion.' + field, ...(field === 'fecha_sentencia' ? ['titulo_ejecucion.fecha_firmeza'] : [])])
   const error = (field: keyof RegimeDraft['titulo_ejecucion']) => errors['titulo_ejecucion.' + field]
   return (
-    <fieldset className={rowBox}>
-      <legend className="px-1 text-sm font-bold text-slate-700">Título de ejecución</legend>
+    <fieldset className={rowBox + ' fieldset-judicial'}>
+      <legend className="px-1 text-sm font-bold text-slate-700">
+        <span className="inline-flex items-center gap-1.5"><Scale aria-hidden="true" size={16} /> Título de ejecución</span>
+      </legend>
       <p className="m-0 text-sm text-slate-700">
         Se aplica solo lo que excluye la sentencia firme; el resto del cálculo sigue la ley. La trazabilidad empieza con estos datos.
       </p>
@@ -153,25 +156,48 @@ function TitleFields({ regimen, draft, errors, onChange }: {
  * El régimen especial (contrato T-50): la base sale de un importe, de los cargos o, en el docente universitario, de la
  * simultaneidad. Cada régimen pide sus datos de requisitos; el título de ejecución es opcional.
  */
-export function SpecialRegimeFields({ draft, errors, onChange }: {
+/**
+ * El régimen de jubilación. `selector`: solo la elección del régimen, en los datos del caso. `detalle`: la base y los
+ * datos propios, en su paso (DESIGN.md §11.5). Sin `part`, todo junto.
+ */
+export function SpecialRegimeFields({ draft, errors, onChange, part }: {
   draft: RegimeDraft
   errors: Errors
   onChange: Change
+  part?: 'selector' | 'detalle'
 }) {
   const { regimen } = draft
+  const selector = (
+    <CaseSelect id="regimen" label="Régimen" options={regimeLabels} required
+      hint={part === 'selector' && regimen !== 'general' ? 'Los datos del régimen se cargan en el paso siguiente.' : undefined}
+      value={regimen} onChange={(value) => onChange('regimen', value)} />
+  )
+  const base = regimen !== 'general' && (
+    <CaseSelect<BaseMode> id="base_regimen" label="Base del haber del régimen" required options={baseModes(regimen)}
+      value={draft.base} onChange={(value) => onChange('base', value,
+        ['remuneracion_cargo', 'promedio_remuneraciones', 'cargos', 'simultaneidad', 'ultimo_cese_en_regimen'])} />
+  )
 
+  if (part === 'selector') return <div className={fieldGrid}>{selector}</div>
+  if (part === 'detalle') {
+    if (regimen === 'general') return null
+    return (
+      <fieldset className="min-w-0">
+        <legend className="mb-3 text-sm font-bold text-slate-700">Datos del régimen · {regimeLabels[regimen]}</legend>
+        <div className="grid min-w-0 gap-4">
+          <div className={fieldGrid}>{base}</div>
+          <RegimeData regimen={regimen} draft={draft} errors={errors} onChange={onChange} />
+        </div>
+      </fieldset>
+    )
+  }
   return (
     <fieldset className="min-w-0">
       <legend className="mb-3 text-sm font-bold text-slate-700">Régimen de jubilación</legend>
       <div className="grid min-w-0 gap-4">
         <div className={fieldGrid}>
-          <CaseSelect id="regimen" label="Régimen" options={regimeLabels} required
-            value={regimen} onChange={(value) => onChange('regimen', value)} />
-          {regimen !== 'general' && (
-            <CaseSelect<BaseMode> id="base_regimen" label="Base del haber del régimen" required options={baseModes(regimen)}
-              value={draft.base} onChange={(value) => onChange('base', value,
-                ['remuneracion_cargo', 'promedio_remuneraciones', 'cargos', 'simultaneidad', 'ultimo_cese_en_regimen'])} />
-          )}
+          {selector}
+          {base}
         </div>
         {regimen !== 'general' && <RegimeData regimen={regimen} draft={draft} errors={errors} onChange={onChange} />}
       </div>
@@ -244,7 +270,7 @@ function RegimeData({ regimen, draft, errors, onChange }: {
         <p className="m-0 text-sm text-slate-700">El límite del haber sale de la suma de los cargos al cese.</p>
       )}
       <label className="flex min-h-12 items-center gap-3 text-sm font-medium">
-        <input type="checkbox" name="titulo" checked={draft.titulo} className="size-5 shrink-0 accent-teal-900"
+        <input type="checkbox" name="titulo" checked={draft.titulo} className="size-5 shrink-0 accent-accent"
           onChange={(event) => onChange('titulo', event.target.checked, ['titulo_ejecucion'])} />
         Hay una sentencia firme que fija el haber (título de ejecución)
       </label>

@@ -1,11 +1,12 @@
-import { Archive, ArrowRight, FolderOpen, RotateCcw } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { PageHeader } from '../../components/ui/PageHeader'
+import { Archive, ArrowRight, Check, FolderOpen, MoreHorizontal, RotateCcw } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { useDataVersion } from '../../api/useDataVersion'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { CalculatingState, StateIllustration } from '../../components/ui/StateIllustration'
 import { caseStages } from '../../lib/caso/caseStore'
-import { stageInfo } from '../../lib/caso/caseThreadRoutes'
+import { mainPath, stageInfo } from '../../lib/caso/caseThreadRoutes'
 import { useSession } from '../../lib/casos/session'
 import { caseState, puedeGuardar, type Caso } from '../../lib/casos/types'
 import { formatPeriodo } from '../../lib/format'
@@ -89,13 +90,9 @@ export function CasosPage() {
 
   return (
     <div className="grid min-w-0 gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="grid gap-1.5">
-          <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">Casos</h1>
-          <p className="m-0 text-slate-700">{session.sesion?.estudio.nombre}</p>
-        </div>
-        <Link to="/caso" className="inicio-primario">Nuevo caso <ArrowRight aria-hidden="true" size={16} /></Link>
-      </header>
+      <PageHeader icon={FolderOpen} title="Casos" actions={<Link to="/caso" className="inicio-primario">Nuevo caso <ArrowRight aria-hidden="true" size={16} /></Link>}>
+        Los casos de {session.sesion?.estudio.nombre ?? 'tu estudio'}: buscalos, abrilos donde quedaron o archivalos.
+      </PageHeader>
       {!puedeGuardar(session.sesion) && (
         <p className="callout-banner is-warning m-0">
           La suscripción del estudio está vencida: podés ver, archivar y borrar los casos, pero no crear ni guardar cambios.
@@ -153,9 +150,11 @@ export function CasosPage() {
                   // Modo privado: los otros casos se ven desenfocados al compartir pantalla (DESIGN.md §11.2).
                   const ajeno = session.privado && session.casoAbierto?.id !== caso.id
                   return (
-                    <tr key={caso.id}>
+                    // Toda la fila abre el caso; el nombre lleva a la portada y «Más acciones» guarda archivar (DESIGN.md §11.4).
+                    <tr key={caso.id} className="casos-fila"
+                      onClick={(event) => { if (!(event.target as HTMLElement).closest('a, button, [role="group"]')) void open(caso) }}>
                       <th scope="row" className="text-start">
-                        <Link to={`/casos/${caso.id}`} className={`font-semibold text-teal-950 underline ${ajeno ? 'is-private' : ''}`}>{caso.nombre}</Link>
+                        <Link to={`/casos/${caso.id}`} className={`font-semibold text-link underline ${ajeno ? 'is-private' : ''}`}>{caso.nombre}</Link>
                         <span className="block text-xs font-normal text-slate-600">{tramiteLabels[caso.tramite]}</span>
                       </th>
                       <td>{etapa ? stageInfo[etapa].label : 'Sin calcular'}</td>
@@ -163,13 +162,15 @@ export function CasosPage() {
                       {showResponsable && <td className={ajeno ? 'is-private' : undefined}>{caso.responsable.nombre}</td>}
                       <td className="text-sm text-slate-700">{whenModified(caso.modificado)}</td>
                       <td>
-                        <span className="flex flex-wrap justify-end gap-1.5">
+                        <span className="flex flex-wrap items-center justify-end gap-1.5">
                           <button type="button" className="casos-accion" onClick={() => void open(caso)} aria-label={`Abrir ${caso.nombre}`}>
                             <FolderOpen aria-hidden="true" size={15} /> Abrir
                           </button>
-                          <button type="button" className="casos-accion" onClick={() => void archive(caso)} aria-label={`Archivar ${caso.nombre}`}>
-                            <Archive aria-hidden="true" size={15} /> Archivar
-                          </button>
+                          <RowMenu label={`Más acciones de ${caso.nombre}`}>
+                            <button type="button" className="fila-menu-opcion" onClick={() => void archive(caso)} aria-label={`Archivar ${caso.nombre}`}>
+                              <Archive aria-hidden="true" size={15} /> Archivar
+                            </button>
+                          </RowMenu>
                         </span>
                       </td>
                     </tr>
@@ -187,6 +188,33 @@ export function CasosPage() {
         )}
       </section>
     </div>
+  )
+}
+
+/** Un menú de fila: las acciones menos frecuentes (archivar) no compiten con el nombre del caso. */
+function RowMenu({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    if (!open) return
+    root.current?.querySelector<HTMLButtonElement>('.fila-menu-opcion')?.focus()
+    const close = (event: Event) => {
+      if (event instanceof KeyboardEvent ? event.key === 'Escape' : !root.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('keydown', close)
+    document.addEventListener('pointerdown', close)
+    return () => {
+      document.removeEventListener('keydown', close)
+      document.removeEventListener('pointerdown', close)
+    }
+  }, [open])
+  return (
+    <span ref={root} className="fila-menu">
+      <button type="button" className="casos-accion is-icono" aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <MoreHorizontal aria-hidden="true" size={16} />
+      </button>
+      {open && <span role="group" aria-label={label} className="fila-menu-lista" onClick={() => setOpen(false)}>{children}</span>}
+    </span>
   )
 }
 
@@ -213,10 +241,11 @@ export function CasoPortadaPage() {
   if (!caso) return <CalculatingState label="Abriendo el caso" />
 
   const estado = caseState(caso, vigente)
+  const nextStage = mainPath.find((stage) => !caso.snapshot.stages[stage])
   return (
     <div className="grid min-w-0 gap-6">
       <header className="grid gap-2">
-        <Link to="/casos" className="text-sm font-semibold text-teal-900 underline">Volver a los casos</Link>
+        <Link to="/casos" className="text-sm font-semibold text-link underline">Volver a los casos</Link>
         <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">{caso.nombre}</h1>
         <p className="m-0 flex flex-wrap items-center gap-2 text-slate-700">
           {tramiteLabels[caso.tramite]} · {caso.responsable.nombre} · modificado {whenModified(caso.modificado)}
@@ -241,14 +270,17 @@ export function CasoPortadaPage() {
           {caseStages.map((stage) => {
             const record = caso.snapshot.stages[stage]
             const outdated = record?.versionDatos && vigente && record.versionDatos < vigente
+            const isNext = stage === nextStage
             return (
-              <li key={stage} data-done={record ? '' : undefined}>
+              <li key={stage} data-done={record ? '' : undefined} data-next={isNext || undefined}>
+                <span className="portada-etapa-marca" aria-hidden="true">{record ? <Check size={13} strokeWidth={2.5} /> : null}</span>
                 <span className="font-semibold text-slate-900">{stageInfo[stage].label}</span>
                 <span className="text-sm text-slate-700">
                   {record
                     ? <>Hecha {whenModified(record.at)}{record.versionDatos && <> · datos de {formatPeriodo(record.versionDatos)}</>}</>
                     : 'Pendiente'}
                 </span>
+                {isNext && <span className="case-thread-next">Siguiente</span>}
                 {outdated && <StatusPill tone="warning">Desactualizado</StatusPill>}
               </li>
             )
@@ -256,7 +288,7 @@ export function CasoPortadaPage() {
         </ol>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="inicio-primario" onClick={() => openCase(caso)}>
-            Abrir y continuar <ArrowRight aria-hidden="true" size={16} />
+            {nextStage ? `Abrir y seguir con ${stageInfo[nextStage].label.toLowerCase()}` : 'Abrir y continuar'} <ArrowRight aria-hidden="true" size={16} />
           </button>
           <button type="button" className="inicio-secundario" onClick={() => openCase(caso, '/caso')}>Ir a la carga</button>
         </div>

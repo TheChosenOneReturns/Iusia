@@ -26,6 +26,50 @@ Reglas:
 
 ## Claude
 
+### 2026-12-05 · humano/frontend-v5-color · v5.3 y v5.4: pulido, identidad, el mazo y el violeta (pedido por el humano)
+
+- **Contexto:** sigue la entrada de abajo, en la misma rama y el mismo PR (#190). El humano pidió un frontend «impecable», más violeta, un logo con sentido y animado, imágenes de fondo, el sonido de un mazo de juez y un Inicio casi limpio.
+- **Decisión (marca):** la «I» de *ius* (el derecho) es una columna dentro del sello morado (`components/brand/Marca.tsx`), en reemplazo de la balanza de lucide. Se levanta pieza por pieza en el acceso. Favicon y `docs/experiencia/assets/marca*.svg` nuevos.
+- **Decisión (color):** la acción primaria, los enlaces (`text-link`), el foco, la selección y el progreso pasan al morado Iusia con un tono nuevo `--tone-accent-*` para el cromo (nunca datos). La tinta nocturna pasa a violeta (`#170F36`) y los neutros toman un dejo violeta. **Lo judicial pasa al azul de sello** (`#2F5BD3`): con la acción violeta, un judicial violeta ya no se distinguía. Lo oficial sigue en jade. Todos los pares pasan AA.
+- **Decisión (mazo):** `components/brand/Mazo.tsx` golpea con cada resultado nuevo (`VerdictAmount`: haber, retiro, pensión, liquidación) y al ingresar; el impacto es a los 380 ms (`lib/movimiento.ts`) y la cifra se revela con el golpe. El sonido se sintetiza con Web Audio en `lib/sonido.ts` (sin archivos), se desbloquea con el primer gesto y se apaga en Cuenta › Preferencias (`iusia-sonido` en `localStorage`).
+- **Decisión (fondos):** `scripts/generar-grabados.mjs` genera `src/assets/grabados/tribunal.svg`, un tribunal genérico en líneas paralelas, usado como máscara con grano (`--grano`) en el acceso y el pórtico de Inicio.
+- **Decisión (Inicio):** casi limpio: pórtico con la fecha y la pregunta, dos acciones, seis atajos, casos recientes y dos enlaces al pie. Salen el elenco y los montos publicados (quedan en la carga). El acceso deja el elenco: identidad a la izquierda y el mazo junto al formulario.
+- **v5.3:** `PageHeader` común, moratoria con los regímenes no disponibles plegados, cálculo rápido con el resultado al costado, el hilo del caso lleva la etapa actual a la vista en tablet, plegados y pasos animados (solo en pantalla: al imprimir sale todo abierto).
+- **Verificación:** 218 tests unitarios, tipos, lint y build (paquete principal 399 KB). Capturas reales contra el backend local (acceso, ingreso con el mazo, Inicio claro y oscuro, veredicto, preferencias, móvil). El golpe se renderizó con `OfflineAudioContext`: pico 0,79 sin recortes, cola de 0,8 s.
+- **No verificado:** los e2e de Playwright (faltan los navegadores de esta versión); la variable de Figma y los componentes no tienen todavía la columna, el mazo ni la paleta v5.4.
+- **Pendiente para la otra parte (antigravity):** usar `text-link` para enlaces y el tono `accent` para cromo; el violeta nunca en un dato judicial; importar la marca desde `components/brand/Marca`.
+
+### 2026-12-05 · humano/frontend-v5-color · v5 «Valores»: color, densidad, Figma y guía de usuario (pedido por el humano)
+
+- **v5.1 (pedido por el humano):** la marca deja el espectro («queda muy poco profesional») y pasa a **morado Iusia** `#6B2FD6`, plano, con la balanza blanca (6,99:1): `--brand`, `--brand-on` y `--brand-lila` (la balanza del acceso). Favicon, `docs/experiencia/assets/marca.svg` y el componente «Marca» de Figma, con sus variables `marca/*`. El holograma queda solo en el guilloché.
+- **v5.2 (pedido por el humano: «implementá todo el DESIGN nuevo»):**
+  - Carga del caso: el régimen especial tiene su propio paso («Régimen», posición 0.5 de `carga.paso`: los pasos de siempre conservan su número y los borradores guardados siguen en su paso). Régimen e hijos van plegados con su valor (`FoldedField`); con el caso vacío, la Historia Laboral aparece destacada.
+  - Retiro en dos pasos (`retiro.paso`) y liquidación en tres (`liquidacion.paso`: sentencia, haberes percibidos, ajustes opcionales). Al calcular con errores, se vuelve al primer paso que los tiene (`lib/formSteps.ts`).
+  - Haber inicial: imprimir, Excel y el expediente en un menú «Entregar» junto al título; requisitos cumplidos en una línea; las anclas marcan la sección que se lee.
+  - Pensión: los beneficiarios que no se editan son tarjetas compactas. Casos: toda la fila abre el caso y «Archivar» va a un menú. Portada con las etapas en línea. Cuenta en pestañas (Perfil, Estudio, Preferencias). Inicio suma «Casos recientes» al pie (`RecentCases`, en su propio chunk).
+  - Hilo del caso con etapas propias en retiro y pensión; título de ejecución y tramos con el tono judicial; «Hoja n de m» al imprimir; marca en la portada del expediente.
+  - Los tests unitarios y e2e se adaptaron a los pasos, las pestañas y los menús nuevos.
+- **DESIGN.md reescrito** para el dominio jurídico: vocabulario, voz de colega abogado, formato de citas normativas y de fallos, el documento para el juzgado (A4, legible en blanco y negro), confidencialidad (Ley 25.326, datos de salud del retiro), fichas por pantalla y hoja de ruta. Incluye T-55 (catálogo de actividades diferenciales) y T-56 (base, cargos, simultaneidad y título de ejecución). `SKILL.md` pasa a la v5.
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Sale de `main` con T-41 a T-54. El análisis por pantalla y la guía de usuario están en `docs/experiencia/`; el archivo de Figma es «Iusia v5 · Valores».
+- **Decisión:** paleta «papel de valores» (DESIGN.md §5): porcelana fría `#F1F2F8`, noche calcográfica `#0F1233` para riel, héroe y veredicto, jade para lo oficial y **violeta de sello** (`#6640D4`) para lo judicial, que reemplaza al índigo pizarra. Todos los pares pasan WCAG 2.2 AA (texto ≥ 4,5:1, controles ≥ 3:1).
+- **Decisión:** cada módulo tiene su **denominación** de color (`--hue-*`, §5.6), solo en navegación e íconos, nunca en datos. `navigation.ts` suma `modulo` y el marco pone `data-modulo` en `.pantalla`.
+- **Decisión:** el guilloché se pinta con `--iridiscente` (holograma) sobre la tinta. Es el único gradiente de color, junto con el halo del riel; la marca es plana (v5.1).
+- **Decisión:** plegar sin esconder (§6.1).
+  - La trazabilidad empieza cerrada.
+  - El cálculo del cobro del mes va en «Cómo se calcula».
+  - Los montos publicados se resumen en tres cifras y la tabla completa va a un clic.
+  - La concurrencia de haberes se pliega y se abre sola con valor o error.
+  - Importar CSV pasa a una fila. Todo se imprime abierto.
+- **Decisión:** Inicio sin el formulario del cálculo rápido (vive en `/calculo-rapido`). El héroe muestra el estado vacío o el haber como valor facial, y los trámites son seis mosaicos. La carga del caso pierde la foto y las tres tarjetas. El selector de tema sale de la barra superior (queda en `/cuenta` y en el menú móvil); con el servidor real, el estado es solo un punto.
+- **Verificación:** tipos, lint, build y la suite de tests unitarios. Paquete principal: 399,8 KB antes de integrar T-55 y T-56 (410,5 KB en `main` antes de la v5). Capturas en 1440 y 390 px, claro y oscuro.
+- **No verificado:** los e2e de Playwright (faltan los navegadores de esta versión en la PC). Se ajustaron `smoke`, `liquidacion` y `garantias` a los plegados nuevos.
+- **Figma:** el plan Starter admite un modo por colección, así que claro y oscuro son dos colecciones («Color · Claro» y «Color · Oscuro») con los mismos nombres y su `var(--…)`.
+- **Pendiente para la otra parte (antigravity):**
+  - leer DESIGN.md §5.6 y §6.1 antes de tocar pantallas;
+  - usar `data-modulo` y `--hue` para lo nuevo, nunca un hex suelto;
+  - no poner colores de denominación en datos.
+
 ### 2026-12-05 · humano/turnos-dependencias · el turno nocturno respeta las dependencias pedidas en main (#177, aprobado por el humano)
 
 - **Contexto:** `scripts/` y `docs/colaboracion/` son zona de reglas. El humano aprobó este cambio en la conversación sobre #177, que abrió antigravity.

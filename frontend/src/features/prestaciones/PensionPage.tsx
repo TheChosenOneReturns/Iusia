@@ -1,3 +1,5 @@
+import { Users } from 'lucide-react'
+import { PageHeader } from '../../components/ui/PageHeader'
 import { useMutation } from '@tanstack/react-query'
 import { useRef, useState, type FormEvent } from 'react'
 import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
@@ -17,6 +19,20 @@ type Request = components['schemas']['PensionSolicitud']
 
 type PensionResultado = components['schemas']['PensionResultado']
 
+/** Lo cargado de un beneficiario, en una línea, para su tarjeta compacta. */
+function beneficiarySummary(person: BeneficiaryDraft) {
+  const parts: string[] = []
+  if (person.tipo === 'hijo') {
+    parts.push(person.fecha_nacimiento ? 'Nació el ' + person.fecha_nacimiento.split('-').reverse().join('/') : 'Sin fecha de nacimiento')
+    if (person.incapacitado) parts.push('con incapacidad laboral')
+  }
+  if (person.tipo === 'conviviente') {
+    parts.push(person.anios_convivencia ? person.anios_convivencia + ' años de convivencia' : 'Sin años de convivencia')
+    if (person.hijos_en_comun) parts.push('hijos en común')
+  }
+  return parts.join(' · ') || 'Datos completos'
+}
+
 export function PensionPage() {
   // Borrador y resultado viven en el caso (DESIGN.md §3.2).
   const [dates, setDates] = useCaseField('pension.fechas', { periodo_alta: '', fecha_fallecimiento: '' })
@@ -33,6 +49,8 @@ export function PensionPage() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const nextId = useRef(Math.max(0, ...beneficiarios.map(({ id }) => id)) + 1)
+  // Un beneficiario a la vez (DESIGN.md §11.7): los demás quedan como tarjetas compactas con «Editar».
+  const [editing, setEditing] = useState<number | null>(() => beneficiarios[beneficiarios.length - 1]?.id ?? null)
   const validation = useRef<HTMLDivElement>(null)
   const calculation = useMutation({
     // Con Prism, un causante que accedió sin moratoria muestra el ejemplo del contrato con el bono repartido.
@@ -58,6 +76,7 @@ export function PensionPage() {
   function addBeneficiary() {
     const id = nextId.current++
     setBeneficiarios((current) => [...current, { ...emptyBeneficiary, id }])
+    setEditing(id)
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -79,7 +98,9 @@ export function PensionPage() {
 
   return (
     <div className="report-print grid min-w-0 gap-6">
-      <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">Pensión por fallecimiento</h1>
+      <PageHeader icon={Users} title="Pensión por fallecimiento">
+        La pensión del grupo y la parte de cada beneficiario, con el derecho y el fundamento de cada uno.
+      </PageHeader>
       <form className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6" method="post" noValidate
         onSubmit={submit} aria-labelledby="pension-form">
         <h2 id="pension-form" className="surface-heading m-0">Datos de la pensión</h2>
@@ -101,7 +122,7 @@ export function PensionPage() {
                   value={haber} error={errors['causante.haber']} onChange={setHaber} />
                 <div className="grid min-w-0 content-start gap-1 sm:col-span-2">
                   <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
-                    <input type="checkbox" className="size-5 shrink-0 accent-teal-900" checked={sinMoratoria}
+                    <input type="checkbox" className="size-5 shrink-0 accent-accent" checked={sinMoratoria}
                       aria-describedby="sin-moratoria-hint" onChange={(event) => setSinMoratoria(event.target.checked)} />
                     Accedió a la jubilación sin moratoria
                   </label>
@@ -122,6 +143,28 @@ export function PensionPage() {
           {errors.beneficiarios && <p className="m-0 text-sm font-semibold text-rose-900">{errors.beneficiarios}</p>}
           {beneficiarios.map((person, index) => {
             const path = 'beneficiarios.' + index + '.'
+            const withErrors = Object.keys(errors).some((key) => key.startsWith(path))
+            if (person.id !== editing && !withErrors && beneficiarios.length > 1) {
+              return (
+                <div key={person.id} className="beneficiario-tarjeta" role="group" aria-label={'Beneficiario ' + (index + 1)}>
+                  <div className="grid min-w-0 gap-0.5">
+                    <span className="beneficiario-titulo">
+                      {person.etiqueta.trim() || 'Beneficiario ' + (index + 1)} · {beneficiaryLabels[person.tipo]}
+                    </span>
+                    <span className="beneficiario-detalle">{beneficiarySummary(person)}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className="beneficiario-accion" onClick={() => setEditing(person.id)}>
+                      Editar<span className="sr-only"> el beneficiario {index + 1}</span>
+                    </button>
+                    <button type="button" className="beneficiario-accion"
+                      onClick={() => setBeneficiarios((current) => current.filter(({ id }) => id !== person.id))}>
+                      Quitar beneficiario {index + 1}
+                    </button>
+                  </div>
+                </div>
+              )
+            }
             return (
               <fieldset key={person.id} className="grid min-w-0 gap-3 rounded-lg border border-slate-200 p-3">
                 <legend className="px-1 text-sm font-bold text-slate-700">Beneficiario {index + 1}</legend>
@@ -137,7 +180,7 @@ export function PensionPage() {
                         value={person.fecha_nacimiento} error={errors[path + 'fecha_nacimiento']}
                         onChange={(fecha_nacimiento) => updateBeneficiary(person.id, { fecha_nacimiento })} />
                       <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
-                        <input type="checkbox" className="size-5 shrink-0 accent-teal-900" checked={person.incapacitado}
+                        <input type="checkbox" className="size-5 shrink-0 accent-accent" checked={person.incapacitado}
                           onChange={(event) => updateBeneficiary(person.id, { incapacitado: event.target.checked })} />
                         Incapacidad laboral al fallecimiento
                       </label>
@@ -149,7 +192,7 @@ export function PensionPage() {
                         value={person.anios_convivencia} error={errors[path + 'anios_convivencia']}
                         onChange={(anios_convivencia) => updateBeneficiary(person.id, { anios_convivencia })} />
                       <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
-                        <input type="checkbox" className="size-5 shrink-0 accent-teal-900" checked={person.hijos_en_comun}
+                        <input type="checkbox" className="size-5 shrink-0 accent-accent" checked={person.hijos_en_comun}
                           onChange={(event) => updateBeneficiary(person.id, { hijos_en_comun: event.target.checked })} />
                         Hijos reconocidos en común
                       </label>

@@ -6,12 +6,16 @@ test('importa haberes, conserva la carga tras un rechazo y presenta la liquidaci
   const body = fixture.value
   await page.setViewportSize({ width: 360, height: 800 })
   await page.goto('/liquidacion')
-  await page.getByRole('button', { name: 'Calcular liquidación' }).click()
-  await expect(page.getByRole('group', { name: 'Agregá al menos un haber percibido.' })).toBeFocused()
+  // v5.2: la liquidación va en pasos; el primero valida solo los datos de la sentencia.
+  await page.getByRole('button', { name: 'Continuar' }).click()
+  await expect(page.getByRole('group', { name: 'Revisá estos campos antes de liquidar' })).toBeFocused()
   await page.getByLabel(/^Período de alta/).fill(body.periodo_alta)
   await page.getByLabel(/^Fecha del reclamo/).fill(body.fecha_reclamo)
   await page.getByLabel(/^Fecha de liquidación/).fill(body.fecha_liquidacion)
   await page.getByLabel(/^Haber inicial judicial/).fill('1100000,00')
+  await page.getByRole('button', { name: 'Continuar' }).click()
+  await page.getByRole('button', { name: 'Calcular liquidación' }).click()
+  await expect(page.getByRole('group', { name: 'Agregá al menos un haber percibido.' })).toBeFocused()
   const csv = page.getByLabel('Importar haberes desde CSV')
   await csv.setInputFiles({
     name: 'haberes-invalidos.csv',
@@ -64,6 +68,7 @@ test('imprime todos los períodos, totales y fórmulas aunque se filtre el infor
   await page.getByLabel(/^Fecha del reclamo/).fill(body.fecha_reclamo)
   await page.getByLabel(/^Fecha de liquidación/).fill(body.fecha_liquidacion)
   await page.getByLabel(/^Haber inicial judicial/).fill(body.haber_inicial_judicial)
+  await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByLabel('Importar haberes desde CSV').setInputFiles({
     name: 'haberes.csv',
     mimeType: 'text/csv',
@@ -78,7 +83,7 @@ test('imprime todos los períodos, totales y fórmulas aunque se filtre el infor
     .getByText(result.trazabilidad[0].formula, { exact: true })
 
   await page.getByRole('button', { name: /^Vigentes/ }).click()
-  await page.getByRole('button', { name: 'Contraer fórmulas' }).click()
+  // v5: los pasos de la trazabilidad empiezan cerrados.
   await expect(hiddenPeriod).toBeHidden()
   await expect(totals).toBeHidden()
   await expect(firstFormula).toBeHidden()

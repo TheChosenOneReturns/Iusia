@@ -7,7 +7,6 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
-  Scale,
   Search,
   UserRound,
   X,
@@ -17,8 +16,9 @@ import { formatPeriodo } from '../../lib/format'
 import { criteria } from '../../features/caso/caseLabels'
 import type { InitialCalculation } from '../../features/haber-inicial/initialCalculation'
 import { ThemeSwitcher } from '../ui/ThemeSwitcher'
+import { Marca } from '../brand/Marca'
 import { CommandPalette } from './CommandPalette'
-import { allNavItems, navGroups } from './navigation'
+import { allNavItems, navGroups, type Modulo } from './navigation'
 import { ShellLink, ShellNavLink } from './ShellLink'
 import { CaseThread } from './CaseThread'
 import { caseThreadRoutes } from '../../lib/caso/caseThreadRoutes'
@@ -47,11 +47,12 @@ function NavGroups({ onNavigate }: { onNavigate?: () => void }) {
     <div className="app-nav-groups">
       {navGroups.map(({ group, items }) => (
         <div key={group} className="app-nav-group">
-          <p className="app-nav-group-label">{group}</p>
+          {/* Un grupo de un solo ítem con el mismo nombre no necesita rótulo. */}
+          {!(items.length === 1 && items[0].label === group) && <p className="app-nav-group-label">{group}</p>}
           <ul role="list" className="app-nav-list">
-            {items.map(({ to, label, icon: Icon }) => (
+            {items.map(({ to, label, icon: Icon, modulo }) => (
               <li key={to}>
-                <ShellNavLink to={to} className="app-nav-link" data-label={label} onClick={onNavigate}>
+                <ShellNavLink to={to} className="app-nav-link" data-label={label} data-modulo={modulo} onClick={onNavigate}>
                   <Icon aria-hidden="true" size={18} strokeWidth={1.75} />
                   <span className="app-nav-text">{label}</span>
                 </ShellNavLink>
@@ -130,7 +131,7 @@ function NavDrawer({ onClose }: { onClose: () => void }) {
         <span aria-hidden="true" className="nav-drawer-handle" />
         <div className="app-rail-header">
           <ShellLink to="/inicio" className="app-brand" onClick={onClose}>
-            <span className="brand-mark"><Scale aria-hidden="true" size={20} strokeWidth={1.75} /></span>
+            <span className="brand-mark"><Marca tamano={38} /></span>
             <span>Iusia</span>
           </ShellLink>
           <button type="button" className="nav-drawer-close" onClick={requestClose} aria-label="Cerrar menú">
@@ -152,13 +153,13 @@ function NavDrawer({ onClose }: { onClose: () => void }) {
 export function AppShell({ activeCalculation }: { activeCalculation?: InitialCalculation }) {
   const { pathname } = useLocation()
   // Pantallas fuera del menú: la miga de pan dice dónde se está, no «Inicio».
-  const extraPages: Record<string, { group: string; label: string; pageTitle: string }> = {
-    '/entrega': { group: 'Caso', label: 'Entrega del expediente', pageTitle: 'Entrega del expediente' },
-    '/cuenta': { group: 'Cuenta', label: 'Cuenta', pageTitle: 'Cuenta' },
+  const extraPages: Record<string, { group: string; label: string; pageTitle: string; modulo: Modulo }> = {
+    '/entrega': { group: 'Caso', label: 'Entrega del expediente', pageTitle: 'Entrega del expediente', modulo: 'carga' },
+    '/cuenta': { group: 'Cuenta', label: 'Cuenta', pageTitle: 'Cuenta', modulo: 'cuenta' },
   }
   const active = allNavItems.find(({ to }) => pathname === to)
     ?? extraPages[pathname]
-    ?? (pathname.startsWith('/casos/') ? { group: 'Caso', label: 'Portada del caso', pageTitle: 'Portada del caso' } : undefined)
+    ?? (pathname.startsWith('/casos/') ? { group: 'Caso', label: 'Portada del caso', pageTitle: 'Portada del caso', modulo: 'casos' as const } : undefined)
   const pageTitle = active?.pageTitle ?? 'Inicio'
   const isMock = apiEnv.mode === 'mock'
   const activeResult = activeCalculation?.result
@@ -213,7 +214,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
         <div className="app-rail-inner">
           <div className="app-rail-header">
             <ShellLink to="/inicio" className="app-brand" aria-label="Iusia, ir al inicio">
-              <span className="brand-mark"><Scale aria-hidden="true" size={20} strokeWidth={1.75} /></span>
+              <span className="brand-mark"><Marca tamano={38} /></span>
               <span className="app-brand-name">Iusia</span>
             </ShellLink>
           </div>
@@ -246,7 +247,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
                 <Menu aria-hidden="true" size={20} strokeWidth={1.9} />
               </button>
               <ShellLink to="/inicio" className="app-topbar-brand" aria-label="Iusia, ir al inicio">
-                <span className="brand-mark"><Scale aria-hidden="true" size={17} strokeWidth={1.75} /></span>
+                <span className="brand-mark"><Marca tamano={32} /></span>
               </ShellLink>
               <span className="app-breadcrumb">
                 {active?.group !== active?.label && (
@@ -298,13 +299,12 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
                   <span>Ingresar</span>
                 </span>
               )}
-              <div className="app-topbar-theme">
-                <ThemeSwitcher />
-              </div>
+              {/* El tema vive en la cuenta y en el menú móvil: la barra queda para buscar y saber quién soy (v5). */}
               <details className={isMock ? 'app-connection is-mock' : 'app-connection'}>
-                <summary aria-label={isMock ? 'Modo Mock (:4010)' : 'Modo Integración'}>
+                <summary aria-label={isMock ? 'Modo Mock (:4010)' : 'Modo Integración'} title={isMock ? undefined : 'Conectado al servidor de cálculo'}>
                   <span aria-hidden="true" className={isMock ? 'app-status-dot is-mock' : 'app-status-dot'} />
-                  <span className="app-connection-label">{isMock ? 'Modo Mock (:4010)' : 'Modo Integración'}</span>
+                  {/* Con el servidor real alcanza el punto; el modo de demostración se nombra siempre. */}
+                  {isMock && <span className="app-connection-label">Modo Mock (:4010)</span>}
                   {/* En móvil el color no alcanza como única señal: el modo de demostración se nombra. */}
                   {isMock && <span aria-hidden="true" className="app-connection-short">Mock</span>}
                   <ChevronDown aria-hidden="true" className="app-connection-chevron" size={14} />
@@ -322,7 +322,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
 
         <main className="app-frame app-content">
           <Suspense fallback={<CalculatingState label="Cargando la pantalla…" />}>
-            <div key={pathname} className="pantalla" data-entra={pantalla.entra || undefined}>
+            <div key={pathname} className="pantalla" data-modulo={active?.modulo ?? 'inicio'} data-entra={pantalla.entra || undefined}>
               <Outlet />
             </div>
           </Suspense>
@@ -341,7 +341,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
             const item = allNavItems.find((navItem) => navItem.to === to)!
             const Icon = item.icon
             return (
-              <ShellNavLink key={to} to={to} className="app-bottom-link">
+              <ShellNavLink key={to} to={to} className="app-bottom-link" data-modulo={item.modulo}>
                 <Icon aria-hidden="true" size={20} strokeWidth={1.75} />
                 <span>{item.short}</span>
               </ShellNavLink>

@@ -29,6 +29,8 @@ it('muestra el ejemplo de Prism con el importe, el ingreso base y sus fuentes', 
   fill(/^Sexo a efectos/, 'varon')
   fill(/^Fecha de nacimiento/, '1975-03-10')
   fill(/^Incapacidad dictaminada/, '70')
+  // v5.2: el retiro va en dos pasos (afiliado e invalidez, e ingreso base).
+  fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
   fill(/^Condición del aportante/, 'regular')
   fireEvent.click(screen.getByLabelText('Simular con ingreso base informado'))
   fill(/^Ingreso base informado/, '2283962,89')

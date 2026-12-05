@@ -1,35 +1,41 @@
 import { CalendarClock, ChartNoAxesCombined, ClipboardList, FileCheck2, HeartPulse, FolderOpen, House, Users, WalletCards, Zap } from 'lucide-react'
 
+/**
+ * Módulos de Iusia. Cada uno tiene su denominación de color (DESIGN.md §5.6): solo en íconos,
+ * navegación y ornamentos, nunca en datos ni estados.
+ */
+export type Modulo = 'inicio' | 'casos' | 'carga' | 'rapido' | 'haber' | 'retiro' | 'pension' | 'moratoria' | 'movilidad' | 'liquidacion' | 'cuenta'
+
 /** Pantallas de Iusia agrupadas por etapa del trabajo (DESIGN.md §7.2). */
 export const navGroups = [
   {
     group: 'Inicio',
     items: [
-      { to: '/inicio', label: 'Inicio', short: 'Inicio', pageTitle: 'Inicio', icon: House },
+      { to: '/inicio', modulo: 'inicio', label: 'Inicio', short: 'Inicio', pageTitle: 'Inicio', icon: House },
     ],
   },
   {
     group: 'Caso',
     items: [
-      { to: '/casos', label: 'Casos guardados', short: 'Casos', pageTitle: 'Casos', icon: FolderOpen },
-      { to: '/caso', label: 'Carga del caso', short: 'Caso', pageTitle: 'Carga del caso', icon: ClipboardList },
+      { to: '/casos', modulo: 'casos', label: 'Casos guardados', short: 'Casos', pageTitle: 'Casos', icon: FolderOpen },
+      { to: '/caso', modulo: 'carga', label: 'Carga del caso', short: 'Caso', pageTitle: 'Carga del caso', icon: ClipboardList },
     ],
   },
   {
     group: 'Cálculo inicial',
     items: [
-      { to: '/calculo-rapido', label: 'Cálculo rápido', short: 'Rápido', pageTitle: 'Cálculo rápido', icon: Zap },
-      { to: '/haber-inicial', label: 'Haber inicial', short: 'Haber', pageTitle: 'Haber inicial', icon: WalletCards },
-      { to: '/retiro-invalidez', label: 'Retiro por invalidez', short: 'Retiro', pageTitle: 'Retiro por invalidez', icon: HeartPulse },
-      { to: '/pension', label: 'Pensión por fallecimiento', short: 'Pensión', pageTitle: 'Pensión por fallecimiento', icon: Users },
-      { to: '/moratoria', label: 'Moratoria', short: 'Moratoria', pageTitle: 'Planificador de moratoria', icon: CalendarClock },
+      { to: '/calculo-rapido', modulo: 'rapido', label: 'Cálculo rápido', short: 'Rápido', pageTitle: 'Cálculo rápido', icon: Zap },
+      { to: '/haber-inicial', modulo: 'haber', label: 'Haber inicial', short: 'Haber', pageTitle: 'Haber inicial', icon: WalletCards },
+      { to: '/retiro-invalidez', modulo: 'retiro', label: 'Retiro por invalidez', short: 'Retiro', pageTitle: 'Retiro por invalidez', icon: HeartPulse },
+      { to: '/pension', modulo: 'pension', label: 'Pensión por fallecimiento', short: 'Pensión', pageTitle: 'Pensión por fallecimiento', icon: Users },
+      { to: '/moratoria', modulo: 'moratoria', label: 'Moratoria', short: 'Moratoria', pageTitle: 'Planificador de moratoria', icon: CalendarClock },
     ],
   },
   {
     group: 'Reajuste y cobro',
     items: [
-      { to: '/movilidad', label: 'Movilidad', short: 'Movilidad', pageTitle: 'Simulador de movilidad', icon: ChartNoAxesCombined },
-      { to: '/liquidacion', label: 'Liquidación de sentencias', short: 'Liquidación', pageTitle: 'Liquidación de sentencias', icon: FileCheck2 },
+      { to: '/movilidad', modulo: 'movilidad', label: 'Movilidad', short: 'Movilidad', pageTitle: 'Simulador de movilidad', icon: ChartNoAxesCombined },
+      { to: '/liquidacion', modulo: 'liquidacion', label: 'Liquidación de sentencias', short: 'Liquidación', pageTitle: 'Liquidación de sentencias', icon: FileCheck2 },
     ],
   },
 ] as const

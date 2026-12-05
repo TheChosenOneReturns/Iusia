@@ -9,21 +9,23 @@ import { LiquidationResults } from '../../src/features/liquidacion/LiquidationRe
 import type { LiquidationResult } from '../../src/features/liquidacion/liquidationDraft'
 
 describe('Trazabilidad progresiva y controles de tablas densas', () => {
-  it('permite contraer y volver a expandir todas las fórmulas de trazabilidad', async () => {
+  it('empieza con los pasos cerrados y permite expandir y volver a contraer todas las fórmulas (v5)', async () => {
     const user = userEvent.setup()
     const steps = haberFixture.value.trazabilidad as components['schemas']['Paso'][]
 
-    render(<StepTraceList steps={steps} />)
+    const { container } = render(<StepTraceList steps={steps} />)
+    expect(container.querySelectorAll('details[open]')).toHaveLength(0)
 
-    const toggle = screen.getByRole('button', { name: /contraer fórmulas/i })
-    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    const toggle = screen.getByRole('button', { name: /expandir fórmulas/i })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
 
     await user.click(toggle)
-    const expandToggle = screen.getByRole('button', { name: /expandir fórmulas/i })
-    expect(expandToggle).toHaveAttribute('aria-expanded', 'false')
+    const collapseToggle = screen.getByRole('button', { name: /contraer fórmulas/i })
+    expect(collapseToggle).toHaveAttribute('aria-expanded', 'true')
+    expect(container.querySelectorAll('details[open]')).toHaveLength(steps.length)
 
-    await user.click(expandToggle)
-    expect(screen.getByRole('button', { name: /contraer fórmulas/i })).toHaveAttribute('aria-expanded', 'true')
+    await user.click(collapseToggle)
+    expect(screen.getByRole('button', { name: /expandir fórmulas/i })).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('filtra filas vigentes/prescriptas y alterna densidad sin recalcular totales del motor', async () => {

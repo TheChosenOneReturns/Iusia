@@ -12,6 +12,9 @@ test('carga la interfaz inicial y permite navegar a Haber inicial', async ({ pag
 
 test('muestra los montos, el período y la fuente que devuelve Prism', async ({ page }) => {
   await page.goto('/caso')
+  // v5: tres cifras a la vista; la tabla con sus normas, a un clic.
+  await expect(page.getByText('Movilidad del mes')).toBeVisible()
+  await page.getByText('Todos los montos, con su norma').click()
   const table = page.getByRole('table', { name: 'Período 11/2026' })
   const minimum = table.getByRole('row', { name: /Haber mínimo/ })
   await expect(minimum.getByRole('cell', { name: '$ 444.158,46' })).toBeVisible()
@@ -30,5 +33,6 @@ test('permite reintentar cuando los montos no están disponibles', async ({ page
 
   await page.unroute(amountsRoute)
   await page.getByRole('button', { name: 'Reintentar consulta' }).click()
+  await page.getByText('Todos los montos, con su norma').click()
   await expect(page.getByRole('table', { name: 'Período 11/2026' })).toBeVisible()
 })

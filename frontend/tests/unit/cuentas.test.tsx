@@ -155,6 +155,8 @@ describe('Cuenta y estudio', () => {
     await user.click(within(screen.getByRole('region', { name: 'Perfil' })).getByRole('button', { name: 'Guardar' }))
     expect(await screen.findByText('Laura Ficticia de Prueba · laura@ejemplo.test')).toBeInTheDocument()
 
+    // v5.2: la cuenta va en pestañas; invitar está en «Estudio».
+    await user.click(screen.getByRole('tab', { name: 'Estudio' }))
     await user.type(screen.getByLabelText('Correo de la persona'), 'sofia@ejemplo.test')
     await user.click(screen.getByRole('button', { name: 'Invitar' }))
     const pendientes = await screen.findByRole('list', { name: 'Invitaciones pendientes' })
@@ -189,11 +191,13 @@ describe('Cuenta y estudio', () => {
     await user.click(screen.getByRole('button', { name: 'Dar de baja' }))
     expect(await screen.findByText(/El estudio tiene otros integrantes/)).toBeInTheDocument()
 
+    await user.click(screen.getByRole('tab', { name: 'Estudio' }))
     await user.click(screen.getByRole('button', { name: 'Quitar a Tomás Ficticio' }))
     expect(screen.getByRole('button', { name: 'Quitar a Tomás Ficticio' })).toHaveTextContent('Confirmar')
     await user.click(screen.getByRole('button', { name: 'Quitar a Tomás Ficticio' }))
     expect(await screen.findByText('Quitaste a Tomás Ficticio. Sus casos quedaron a tu nombre.')).toBeInTheDocument()
 
+    await user.click(screen.getByRole('tab', { name: 'Perfil' }))
     await user.click(screen.getByRole('button', { name: 'Dar de baja' }))
     expect(await screen.findByText('Diste de baja tu cuenta.')).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Ingresar' })).toBeInTheDocument()

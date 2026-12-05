@@ -101,6 +101,7 @@ export async function calculateLiquidation(page: Page, input: LiquidationExample
   await page.getByLabel(/^Haber inicial judicial/).fill(input.haber_inicial_judicial)
   await page.getByLabel(/^Fecha del reclamo/).fill(input.fecha_reclamo)
   await page.getByLabel(/^Fecha de liquidación/).fill(input.fecha_liquidacion)
+  await page.getByRole('button', { name: 'Continuar' }).click()
 
   const separate = (['suplemento', 'subsidios'] as const).filter((key) => input.cobrado.some((row) => row[key] !== undefined))
   await page.getByLabel('Importar haberes desde CSV').setInputFiles({
@@ -121,6 +122,10 @@ export async function calculateLiquidation(page: Page, input: LiquidationExample
     await page.getByRole('checkbox', { name: /^El fallo computa los subsidios y bonos como pago a cuenta/ }).check()
   }
 
+  // Los tramos y los pagos reconocidos van en el paso de ajustes opcionales.
+  if ((input.tramos_sentencia ?? []).length > 0 || (input.pagos_reconocidos ?? []).length > 0) {
+    await page.getByRole('button', { name: 'Ajustes opcionales' }).click()
+  }
   for (const [index, tramo] of (input.tramos_sentencia ?? []).entries()) {
     await page.getByRole('button', { name: 'Agregar tramo' }).click()
     const interval = page.getByRole('group', { name: `Tramo ${index + 1}`, exact: true })

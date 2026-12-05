@@ -237,7 +237,7 @@ export function MobilityChart({ legal, judicial }: { legal: MovementResult; judi
     <figure id="movilidad-grafico" className="surface m-0 grid min-w-0 gap-4 p-4 sm:p-6 scroll-mt-16">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <figcaption className="surface-heading">Evolución mensual del haber</figcaption>
-        <a href="#movilidad-detalle" className="text-xs font-semibold text-teal-900 underline">
+        <a href="#movilidad-detalle" className="text-xs font-semibold text-link underline">
           Ver importes y fuentes por mes
         </a>
       </div>

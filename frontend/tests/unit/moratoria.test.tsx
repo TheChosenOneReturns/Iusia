@@ -75,7 +75,8 @@ describe('Planificador de moratoria', () => {
     expect(within(unidad).getByText(/7,10 % del haber/)).toBeVisible()
     const ley = screen.getByRole('article', { name: 'Ley 24.476' })
     expect(within(ley).getByText(/todavía no tiene esos valores cargados/)).toBeVisible()
-    expect(within(screen.getByRole('article', { name: 'UCAP' })).getByText('No disponible')).toBeVisible()
+    // v5.3: un régimen no disponible va plegado, con su nombre y el motivo en una línea.
+    expect(within(screen.getByRole('group', { name: 'UCAP' })).getByText('No disponible')).toBeVisible()
 
     await user.click(screen.getByRole('button', { name: 'Sumar los meses del plan al caso' }))
 

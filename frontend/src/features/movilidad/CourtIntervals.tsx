@@ -75,7 +75,7 @@ export function CourtIntervals({ intervals, errors, disabled, description, onCha
   }
 
   return (
-    <fieldset disabled={disabled} className="grid min-w-0 gap-3 rounded-lg border border-slate-200 p-4">
+    <fieldset disabled={disabled} className="fieldset-judicial grid min-w-0 gap-3 rounded-lg border border-slate-200 p-4">
       <legend className="px-1 text-sm font-bold text-slate-800">
         <span className="inline-flex items-center gap-2">
           <Scale aria-hidden="true" size={17} /> Tramos de sentencia

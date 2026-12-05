@@ -1,3 +1,4 @@
+import { PageHeader } from '../../components/ui/PageHeader'
 import { ArrowRight, Plus, X, Zap } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
@@ -123,15 +124,9 @@ export function QuickCalculation({
   const fieldError = (path: string) => errors[path]
 
   return (
-    <div className="grid min-w-0 gap-4">
+    <div className="quick-calc">
       <form method="post" noValidate onSubmit={(event) => void submit(event)} aria-labelledby={id('titulo')} className="grid min-w-0 gap-4">
-        <div className="flex items-center gap-2.5">
-          <span className="surface-icon"><Zap aria-hidden="true" size={18} strokeWidth={1.75} /></span>
-          <h2 id={id('titulo')} className="surface-heading m-0">Cálculo rápido</h2>
-        </div>
-        <p className="m-0 text-sm text-slate-700 prose-measure">
-          Simulá el haber inicial con el promedio de remuneraciones ya actualizado. Después podés completar la carga sin volver a tipear.
-        </p>
+        <h2 id={id('titulo')} className="surface-heading m-0">Datos para simular</h2>
         {Object.keys(errors).length > 0 && <ErrorSummary errors={errors} title="Revisá estos campos antes de simular" />}
         <fieldset disabled={busy} className="grid min-w-0 gap-3 sm:grid-cols-2">
           <legend className="sr-only">Afiliado, cese y promedio</legend>
@@ -149,14 +144,14 @@ export function QuickCalculation({
         <fieldset disabled={busy} className="grid min-w-0 gap-3 rounded-lg border border-slate-200 p-3">
           <legend className="px-1 text-sm font-semibold text-slate-800">Períodos con aportes</legend>
           {draft.periodos.map((period, index) => (
-            <div key={period.id} role="group" aria-label={`Período ${index + 1}`} className="grid min-w-0 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+            <div key={period.id} role="group" aria-label={`Período ${index + 1}`} className="grid min-w-0 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
               <CaseInput id={id(`desde-${period.id}`)} label={`Desde (período ${index + 1})`} type="date" required value={period.desde}
                 error={fieldError(`periodos.${index}.desde`)} onChange={(desde) => editPeriod(period.id, { desde })} />
               <CaseInput id={id(`hasta-${period.id}`)} label={`Hasta (período ${index + 1})`} type="date" value={period.hasta}
                 hint={index === 0 && !period.hasta ? 'Si lo dejás vacío, termina en el cese.' : undefined}
                 error={fieldError(`periodos.${index}.hasta`)} onChange={(hasta) => editPeriod(period.id, { hasta })} />
               {draft.periodos.length > 1 && (
-                <button type="button" className="inline-flex min-h-11 items-center gap-1.5 justify-self-start rounded-md px-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+                <button type="button" className="inline-flex min-h-11 items-center gap-1.5 justify-self-start rounded-md px-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 sm:mt-[1.625rem]"
                   onClick={() => edit({ periodos: draft.periodos.filter(({ id: other }) => other !== period.id) })}>
                   <X aria-hidden="true" size={15} /> Quitar período {index + 1}
                 </button>
@@ -176,6 +171,14 @@ export function QuickCalculation({
         </button>
       </form>
 
+      {/* En escritorio el resultado va al costado (DESIGN.md §11.3); hasta que llega, el lugar dice qué va a aparecer. */}
+      {!result && (
+        <aside className="quick-placeholder" aria-hidden="true">
+          <span className="pagina-modulo"><Zap size={22} strokeWidth={1.75} /></span>
+          <p className="m-0 font-semibold text-slate-900">El haber simulado aparece acá</p>
+          <p className="m-0 text-sm text-slate-600">Con el alta, la versión de datos y el paso para completar la carga.</p>
+        </aside>
+      )}
       {result && (
         <section aria-labelledby={id('resultado')} className="quick-result" role="status">
           <div className="grid gap-0.5">
@@ -201,10 +204,9 @@ export function QuickCalculation({
 export function QuickCalculationPage({ onCalculated }: { onCalculated: (calculation: InitialCalculation) => void }) {
   return (
     <div className="grid min-w-0 gap-6">
-      <header className="grid gap-1.5">
-        <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">Cálculo rápido</h1>
-        <p className="m-0 text-slate-700 prose-measure">Una simulación de un minuto con el promedio actualizado.</p>
-      </header>
+      <PageHeader icon={Zap} title="Cálculo rápido">
+        Una simulación de un minuto con el promedio ya actualizado. Después podés completar la carga sin volver a tipear.
+      </PageHeader>
       <section className="surface p-4 sm:p-6">
         <QuickCalculation idPrefix="calculo-rapido" onCalculated={onCalculated} />
       </section>
