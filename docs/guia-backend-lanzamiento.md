@@ -495,7 +495,16 @@ Las constancias permiten saber exactamente quién recibió un número equivocado
 
 ## 10. Lo que entra con el PR de operación
 
-Junto con esta guía se abre un PR de backend que no cambia el contrato y adelanta partes de B-01, B-05, B-06, B-11 y B-25. Además corrige el redondeo implícito del motor (principio 4). El detalle queda en la descripción del PR y en `MEMORY.md`.
+Junto con esta guía se abre un PR de backend, en la rama `claude/operacion-backend`, que no cambia el contrato. El detalle queda en la descripción del PR y en `MEMORY.md`.
+
+| Parte | Qué entra | Qué falta para cerrarla |
+| --- | --- | --- |
+| Principio 4 | El motor redondea mitad hacia arriba en todos lados (`motor.tipos.texto_decimal`), con un test que revisa el código | Nada |
+| B-01 | `backend/Dockerfile` con usuario sin privilegios, volumen `/datos` y healthcheck. El job `imagen` de la CI reproduce el ejemplo dorado. En producción exige `IUSIA_URL_FRONTEND` con https | Elegir el proveedor, el proxy con TLS y el dominio |
+| B-05 | `X-Request-ID`, registro JSON sin datos personales, cabeceras de seguridad y `no-store` en lo privado | Errores agrupados, métricas y alertas |
+| B-06 | Reglas de vencimiento por tabla, `scripts/estado_datos.py` y `degradado` en `/v1/salud` | La descarga automática y el PR de datos programado |
+| B-11 | Manifiesto con el SHA-256 de cada CSV y una huella global, registrada al arrancar | Llevar la huella y el commit a cada respuesta (contrato) y a la constancia (B-10) |
+| B-25 | `GET /v1/indices/isbic` con los meses definitivos | Las demás herramientas de la tabla |
 
 ## 11. Lista de salida
 
