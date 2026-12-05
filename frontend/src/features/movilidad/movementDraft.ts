@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { apiClient } from '../../api/client'
+import { apiClient, apiEnv } from '../../api/client'
 import type { components } from '../../api/schema'
 import { contractMoney, contractMonth } from '../../lib/contractFields'
 import { courtIntervalSchema } from '../../lib/courtIntervals'
@@ -20,9 +20,22 @@ export const movementSchema = z.object({
   message: 'El período final debe ser igual o posterior al período base.',
 })
 
+/**
+ * En modo demostración, el ejemplo de Prism que corresponde a los tramos cargados (contratos T-26 y T-46). Solo para
+ * el escenario con sentencia: el legal sigue con el ejemplo de siempre.
+ */
+export function movementExample(tramos: MovementRequest['tramos_sentencia'] = []) {
+  if (tramos.some(({ formula }) => formula === 'titulo')) return 'regla_del_titulo'
+  if (tramos.some(({ formula }) => formula === 'badaro')) return 'badaro'
+  return undefined
+}
+
 async function requestMovement(body: MovementRequest): Promise<MovementResponse> {
+  const example = apiEnv.mode === 'mock' ? movementExample(body.tramos_sentencia) : undefined
   try {
-    const { data, error } = await apiClient.POST('/v1/movilidad', { body })
+    const { data, error } = await apiClient.POST('/v1/movilidad', {
+      body, ...(example ? { headers: { Prefer: 'example=' + example } } : {}),
+    })
     if (data) return { data }
     if (error) return { error }
   } catch {

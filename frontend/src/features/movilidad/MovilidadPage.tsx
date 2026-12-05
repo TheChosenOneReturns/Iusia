@@ -5,7 +5,7 @@ import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
 import { NextStep } from '../../components/ui/NextStep'
 import type { MovementResult } from './movementDraft'
 import type { components } from '../../api/schema'
-import type { CourtIntervalRow } from '../../lib/courtIntervals'
+import { handOffInterval, type CourtIntervalRow } from '../../lib/courtIntervals'
 import { CaseInput } from '../caso/CaseFields'
 import { CourtIntervals } from './CourtIntervals'
 import { MobilityResults } from './MobilityResults'
@@ -42,7 +42,8 @@ function CalculationError({ label, error }: { label: string; error: ContractErro
   )
 }
 
-type SavedMovement = { legal: MovementResult; judicial?: MovementResult }
+/** El legal puede faltar: antes de abril 1995 no hay movilidad legal cargada y solo calcula la sentencia (T-46). */
+type SavedMovement = { legal?: MovementResult; judicial?: MovementResult }
 type Handoff = { haber?: string; periodo_base?: string; treinta_anios_efectivos?: boolean; origen?: string; anclar?: string }
 
 export function MovilidadPage() {
@@ -83,17 +84,19 @@ export function MovilidadPage() {
     mutationFn: compareMovement,
     gcTime: 0,
     onSuccess: ({ legal, judicial }, body) => {
-      if (!legal.data) return
+      const shown = legal.data ?? judicial?.data
+      if (!shown) return
       setSaved({ legal: legal.data, judicial: judicial?.data })
       setSolicitud(body)
-      markStage('movilidad', '/movilidad', legal.data.version_datos)
+      markStage('movilidad', '/movilidad', shown.version_datos)
     },
   })
   const legalError = calculation.data?.legal.error
   const courtError = calculation.data?.judicial?.error
   const legal = calculation.data?.legal.data ?? (calculation.isIdle ? saved?.legal : undefined)
   const judicial = calculation.data?.judicial?.data ?? (calculation.isIdle ? saved?.judicial : undefined)
-  const scenarios = useMemo(() => (legal ? { legal, judicial } : undefined), [legal, judicial])
+  const scenarios = useMemo(() => (legal || judicial ? { legal, judicial } : undefined), [legal, judicial])
+  const base = legal ?? judicial
   const previousScenarios = usePreviousResult(scenarios)
 
   useEffect(() => {
@@ -191,15 +194,15 @@ export function MovilidadPage() {
         </button>
       </form>
 
-      {legal && (
+      {base && (
         <MobilityResults legal={legal} judicial={judicial} focusResult={!courtError && !calculation.isIdle} previous={previousScenarios}
           anchorPeriod={handoff?.anclar}
           next={(
             <NextStep to="/liquidacion" label="Liquidar la sentencia"
               state={{
-                haber_inicial_judicial: legal.haber_base,
-                periodo_alta: legal.periodo_base,
-                tramos_sentencia: draft.tramos_sentencia.map(({ desde, hasta, formula }) => ({ desde, hasta, formula })),
+                haber_inicial_judicial: base.haber_base,
+                periodo_alta: base.periodo_base,
+                tramos_sentencia: draft.tramos_sentencia.map(handOffInterval),
               }}
               hint="Siguiente paso: liquidar las diferencias con este haber y los tramos de la sentencia." />
           )} />

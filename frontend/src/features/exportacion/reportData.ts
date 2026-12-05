@@ -158,17 +158,20 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
   }
 }
 
-export function movementReport(legal: MovementResult, judicial: MovementResult | undefined, mock: boolean): WorkbookReport {
-  const scenarios = [['Criterio legal', legal]] as [string, MovementResult][]
+/** Uno de los dos escenarios puede faltar: antes de abril 1995 solo calcula la sentencia (regla del título, T-46). */
+export function movementReport(legal: MovementResult | undefined, judicial: MovementResult | undefined, mock: boolean): WorkbookReport {
+  const scenarios = [] as [string, MovementResult][]
+  if (legal) scenarios.push(['Criterio legal', legal])
   if (judicial) scenarios.push(['Con tramos de sentencia', judicial])
+  const [[, base]] = scenarios
 
   return {
-    filename: `iusia-movilidad-${legal.periodo_final}.xlsx`,
+    filename: `iusia-movilidad-${base.periodo_final}.xlsx`,
     sheets: [
-      summary('Movilidad previsional', legal.version_datos, [
-        ['Período base', legal.periodo_base],
-        ['Haber de partida', money(legal.haber_base)],
-        ['Período final', legal.periodo_final],
+      summary('Movilidad previsional', base.version_datos, [
+        ['Período base', base.periodo_base],
+        ['Haber de partida', money(base.haber_base)],
+        ['Período final', base.periodo_final],
         ...scenarios.flatMap(([name, result]): Cell[][] => [
           [name, money(result.haber_final)],
           [`Variación acumulada · ${name}`, percentage(result.variacion_acumulada)],
@@ -189,6 +192,38 @@ export function movementReport(legal: MovementResult, judicial: MovementResult |
   }
 }
 
+type LiquidationMonth = LiquidationResult['meses'][number]
+
+/** Importes de T-46 (#174) que solo van si algún mes los trae, cada uno en su columna después de lo percibido. */
+const optionalLiquidationColumns = [
+  ['haber_judicial', 'Curva de la sentencia'],
+  ['piso_legal', 'Piso legal'],
+  ['suplemento', 'Suplemento cobrado'],
+  ['descuento_suplemento', 'Suplemento descontado'],
+  ['subsidios', 'Subsidios y bonos cobrados'],
+  ['descuento_subsidios', 'Subsidios descontados'],
+  ['pago_reconocido', 'Pago reconocido descontado'],
+] as const satisfies readonly (readonly [keyof LiquidationMonth, string])[]
+
+function liquidationMonths(months: LiquidationMonth[]): ReportSheet {
+  const optional = optionalLiquidationColumns.filter(([key]) => months.some((month) => month[key] !== undefined))
+  return {
+    name: 'Detalle mensual',
+    headers: [
+      'Período', 'Percibido', ...optional.map(([, header]) => header), 'Reajustado', 'Diferencia', 'Coeficiente de interés',
+      'Intereses', 'Total', 'Prescripto', 'Tope aplicado',
+    ],
+    widths: [15, 21, ...optional.map(() => 24), 21, 20, 23, 20, 22, 15, 17],
+    rows: months.map((month) => [
+      month.periodo, money(month.haber_cobrado),
+      ...optional.map(([key]) => month[key] === undefined ? '' : money(month[key])),
+      money(month.haber_reajustado), money(month.diferencia),
+      decimalCell(month.coeficiente_interes), money(month.interes), money(month.total),
+      yes(month.prescripto), yes(month.tope_aplicado),
+    ]),
+  }
+}
+
 export function liquidationReport(result: LiquidationResult, mock: boolean): WorkbookReport {
   return {
     filename: 'iusia-liquidacion.xlsx',
@@ -203,16 +238,7 @@ export function liquidationReport(result: LiquidationResult, mock: boolean): Wor
         ['Quita máxima', percentage(result.tope.quita_maxima)],
         ['La quita alcanza el umbral', yes(result.tope.supera_umbral)],
       ], mock),
-      {
-        name: 'Detalle mensual',
-        headers: ['Período', 'Percibido', 'Reajustado', 'Diferencia', 'Coeficiente de interés', 'Intereses', 'Total', 'Prescripto', 'Tope aplicado'],
-        widths: [15, 21, 21, 20, 23, 20, 22, 15, 17],
-        rows: result.meses.map((month) => [
-          month.periodo, money(month.haber_cobrado), money(month.haber_reajustado), money(month.diferencia),
-          decimalCell(month.coeficiente_interes), money(month.interes), money(month.total),
-          yes(month.prescripto), yes(month.tope_aplicado),
-        ]),
-      },
+      liquidationMonths(result.meses),
       traceSheet(result.trazabilidad),
       ...warningSheets(result.advertencias),
     ],

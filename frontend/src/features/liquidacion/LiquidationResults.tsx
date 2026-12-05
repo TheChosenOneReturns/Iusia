@@ -20,21 +20,82 @@ type LiquidationFilter = 'all' | 'active' | 'topped' | 'prescribed'
 
 type Month = LiquidationResult['meses'][number]
 
-/** Prioridad de cada columna: p1 siempre, p2 desde 40rem, p3 desde 62rem (DESIGN.md §8.3). */
-const columns = [
-  { label: 'Período', priority: 'p1' },
-  { label: 'Percibido', priority: 'p3' },
-  { label: 'Reajustado', priority: 'p2' },
-  { label: 'Diferencia', priority: 'p1' },
-  { label: 'Coeficiente de interés', priority: 'p3' },
-  { label: 'Intereses', priority: 'p2' },
-  { label: 'Total', priority: 'p1' },
-  { label: 'Condición', priority: 'p2' },
-] as const
+type ColumnKey =
+  | 'periodo' | 'haber_cobrado' | 'haber_judicial' | 'piso_legal' | 'haber_reajustado' | 'descuento_suplemento'
+  | 'descuento_subsidios' | 'pago_reconocido' | 'diferencia' | 'coeficiente_interes' | 'interes' | 'total' | 'condicion'
+
+type Column = {
+  key: ColumnKey
+  label: string
+  priority: 'p1' | 'p2' | 'p3'
+  /** Columna de T-46 (#174): solo aparece si algún mes trae el dato. */
+  present?: (month: Month) => boolean
+}
+
+/**
+ * Prioridad de cada columna: p1 siempre, p2 desde 40rem, p3 desde 62rem (DESIGN.md §8.3). Las del piso legal, la
+ * curva de la sentencia y los descuentos solo aparecen si la API las informa en algún mes; impresas, van todas.
+ */
+const columns: readonly Column[] = [
+  { key: 'periodo', label: 'Período', priority: 'p1' },
+  { key: 'haber_cobrado', label: 'Percibido', priority: 'p3' },
+  { key: 'haber_judicial', label: 'Curva de la sentencia', priority: 'p3', present: (month) => month.haber_judicial !== undefined },
+  { key: 'piso_legal', label: 'Piso legal', priority: 'p3', present: (month) => month.piso_legal !== undefined },
+  { key: 'haber_reajustado', label: 'Reajustado', priority: 'p2' },
+  {
+    key: 'descuento_suplemento', label: 'Suplemento descontado', priority: 'p3',
+    present: (month) => month.suplemento !== undefined || month.descuento_suplemento !== undefined,
+  },
+  {
+    key: 'descuento_subsidios', label: 'Subsidios descontados', priority: 'p3',
+    present: (month) => month.subsidios !== undefined || month.descuento_subsidios !== undefined,
+  },
+  { key: 'pago_reconocido', label: 'Pago reconocido', priority: 'p2', present: (month) => month.pago_reconocido !== undefined },
+  { key: 'diferencia', label: 'Diferencia', priority: 'p1' },
+  { key: 'coeficiente_interes', label: 'Coeficiente de interés', priority: 'p3' },
+  { key: 'interes', label: 'Intereses', priority: 'p2' },
+  { key: 'total', label: 'Total', priority: 'p1' },
+  { key: 'condicion', label: 'Condición', priority: 'p2' },
+]
 
 const priorityClass = (priority: string) => (priority === 'p1' ? '' : `col-${priority}`)
 
-const comparedFields = ['haber_cobrado', 'haber_reajustado', 'diferencia', 'coeficiente_interes', 'interes', 'total'] as const
+const comparedFields = [
+  'haber_cobrado', 'haber_judicial', 'piso_legal', 'haber_reajustado', 'descuento_suplemento', 'descuento_subsidios',
+  'pago_reconocido', 'diferencia', 'coeficiente_interes', 'interes', 'total',
+] as const
+
+/**
+ * Qué rige en el mes, solo si la API lo deja a la vista: el haber reajustado es idéntico a la curva de la sentencia
+ * o al piso legal y los dos difieren. No compara importes: con el tope aplicado no coincide con ninguno y no se dice.
+ */
+function governingRule(month: Month) {
+  const { haber_judicial: curve, piso_legal: floor, haber_reajustado: paid } = month
+  if (curve === undefined || floor === undefined || curve === floor) return undefined
+  if (paid === floor) return 'Rige el piso legal'
+  if (paid === curve) return 'Rige la sentencia'
+  return undefined
+}
+
+/** Lo que se descontó de la diferencia del mes y, si es otra cifra, lo cobrado de donde sale. */
+function Deduction({ discount, received }: { discount?: string; received?: string }) {
+  if (discount === undefined && received === undefined) return <span className="text-slate-500">—</span>
+  return (
+    <>
+      {discount !== undefined
+        ? <MoneyDisplay amount={discount} weight="normal" />
+        : <span className="text-xs text-slate-600">Sin descuento</span>}
+      {received !== undefined && received !== discount && (
+        <span className="deduction-received block text-xs text-slate-600">
+          de <MoneyDisplay amount={received} weight="normal" /> cobrados
+        </span>
+      )}
+    </>
+  )
+}
+
+const optionalAmount = (label: string, amount: string | undefined) =>
+  amount === undefined ? [] : [{ label, value: <MoneyDisplay amount={amount} weight="normal" /> }]
 
 function MonthConditions({ month }: { month: Month }) {
   return (
@@ -109,6 +170,74 @@ function MonthlyDifferences({
   const visiblePeriods = new Set(visibleMonths.map(({ periodo }) => periodo))
   const showFooterTotals = filter === 'all' && periodQuery.trim() === ''
   const hasPrescribedBeforeCutoff = counts.prescribed > 0
+  const shownColumns = useMemo(() => columns.filter(({ present }) => !present || months.some(present)), [months])
+  const optionalColumns = shownColumns.filter(({ present }) => present).length
+
+  function amountCell(month: Month, field: (typeof comparedFields)[number], className: string, weight: 'normal' | 'medium' | 'semibold') {
+    const change = cellChange(month, field)
+    const amount = month[field]
+    return (
+      <td key={change.key} className={`${className} text-end whitespace-nowrap${change.className}`.trim()}>
+        {amount === undefined ? <span className="text-slate-500">—</span> : <MoneyDisplay amount={amount} weight={weight} />}
+      </td>
+    )
+  }
+
+  function bodyCell(key: Exclude<ColumnKey, 'periodo'>, month: Month) {
+    switch (key) {
+      case 'haber_cobrado': return amountCell(month, key, 'col-p3', 'normal')
+      case 'haber_judicial': return amountCell(month, key, 'col-p3', 'normal')
+      case 'piso_legal': return amountCell(month, key, 'col-p3', 'normal')
+      case 'haber_reajustado': {
+        const change = cellChange(month, key)
+        const rule = governingRule(month)
+        return (
+          <td key={change.key} className={`col-p2 text-end whitespace-nowrap${change.className}`}>
+            <MoneyDisplay amount={month.haber_reajustado} weight="normal" />
+            {rule && <span className="block text-[0.6875rem] font-semibold text-slate-600">{rule}</span>}
+          </td>
+        )
+      }
+      case 'descuento_suplemento':
+      case 'descuento_subsidios': {
+        const change = cellChange(month, key)
+        const received = key === 'descuento_suplemento' ? month.suplemento : month.subsidios
+        return (
+          <td key={change.key} className={`col-p3 text-end whitespace-nowrap${change.className}`}>
+            <Deduction discount={month[key]} received={received} />
+          </td>
+        )
+      }
+      case 'pago_reconocido': return amountCell(month, key, 'col-p2', 'normal')
+      case 'diferencia': return amountCell(month, key, '', 'medium')
+      case 'coeficiente_interes': {
+        const change = cellChange(month, key)
+        return (
+          <td key={change.key} className={`col-p3 text-end whitespace-nowrap font-mono text-xs tabular-amount text-slate-700${change.className}`}>
+            {month.coeficiente_interes.replace('.', ',')}
+          </td>
+        )
+      }
+      case 'interes': return amountCell(month, key, 'col-p2', 'medium')
+      case 'total': return amountCell(month, key, 'col-total', 'semibold')
+      case 'condicion': return (
+        <td key="condicion" className="col-p2 text-start">
+          <MonthConditions month={month} />
+        </td>
+      )
+    }
+  }
+
+  function footerCell({ key, priority }: Column) {
+    const amount = key === 'diferencia' ? totals.capital : key === 'interes' ? totals.intereses : key === 'total' ? totals.total : undefined
+    if (key === 'condicion') return <td key={key} className="col-p2" />
+    if (amount === undefined) return <td key={key} className={`${priorityClass(priority)} text-end text-xs text-slate-500`.trim()}>—</td>
+    return (
+      <td key={key} className={`${key === 'total' ? 'col-total' : priorityClass(priority)} text-end whitespace-nowrap`.trim()}>
+        <MoneyDisplay amount={amount} weight="semibold" />
+      </td>
+    )
+  }
 
   return (
     <section
@@ -144,17 +273,17 @@ function MonthlyDifferences({
         columns={{ level: 'p3', showAll: showAllColumns, onChange: setShowAllColumns }}
       />
 
-      <DataTableRegion label="Tabla mensual desplazable" minWidth="48rem">
-        <table className={density === 'compact' ? 'data-table is-compact' : 'data-table'}>
+      <DataTableRegion label="Tabla mensual desplazable" minWidth={`${48 + optionalColumns * 7}rem`}>
+        <table className={density === 'compact' ? 'data-table is-compact' : 'data-table'} data-wide={optionalColumns > 0 || undefined}>
           <caption className="sr-only">Importes de la liquidación por mes</caption>
           <thead>
             <tr>
-              {columns.map(({ label, priority }, index) => (
+              {shownColumns.map(({ label, priority }, index) => (
                 <th
                   key={label}
                   scope="col"
                   className={`${
-                    index === 0 || index === columns.length - 1
+                    index === 0 || index === shownColumns.length - 1
                       ? 'text-start'
                       : label === 'Total'
                         ? 'col-total text-end'
@@ -203,33 +332,13 @@ function MonthlyDifferences({
                       </span>
                     )}
                   </th>
-                  <td key={cellChange(month, 'haber_cobrado').key} className={`col-p3 text-end whitespace-nowrap${cellChange(month, 'haber_cobrado').className}`}>
-                    <MoneyDisplay amount={month.haber_cobrado} weight="normal" />
-                  </td>
-                  <td key={cellChange(month, 'haber_reajustado').key} className={`col-p2 text-end whitespace-nowrap${cellChange(month, 'haber_reajustado').className}`}>
-                    <MoneyDisplay amount={month.haber_reajustado} weight="normal" />
-                  </td>
-                  <td key={cellChange(month, 'diferencia').key} className={`text-end whitespace-nowrap${cellChange(month, 'diferencia').className}`}>
-                    <MoneyDisplay amount={month.diferencia} weight="medium" />
-                  </td>
-                  <td key={cellChange(month, 'coeficiente_interes').key} className={`col-p3 text-end whitespace-nowrap font-mono text-xs tabular-amount text-slate-700${cellChange(month, 'coeficiente_interes').className}`}>
-                    {month.coeficiente_interes.replace('.', ',')}
-                  </td>
-                  <td key={cellChange(month, 'interes').key} className={`col-p2 text-end whitespace-nowrap${cellChange(month, 'interes').className}`}>
-                    <MoneyDisplay amount={month.interes} weight="medium" />
-                  </td>
-                  <td key={cellChange(month, 'total').key} className={`col-total text-end whitespace-nowrap${cellChange(month, 'total').className}`}>
-                    <MoneyDisplay amount={month.total} weight="semibold" />
-                  </td>
-                  <td className="col-p2 text-start">
-                    <MonthConditions month={month} />
-                  </td>
+                  {shownColumns.map(({ key }) => key === 'periodo' ? null : bodyCell(key, month))}
                 </tr>
               )
             })}
             {visibleMonths.length === 0 && (
               <tr className={months.length > 0 ? 'no-print' : undefined}>
-                <td colSpan={columns.length} className="table-empty">
+                <td colSpan={shownColumns.length} className="table-empty">
                   <StateIllustration name="sin-coincidencias" size={88} />
                   <span>Ningún período coincide con el filtro seleccionado.</span>
                 </td>
@@ -242,19 +351,7 @@ function MonthlyDifferences({
                 <th scope="row" className="text-start text-xs font-semibold text-slate-800">
                   Totales informados
                 </th>
-                <td className="col-p3 text-end text-xs text-slate-500">—</td>
-                <td className="col-p2 text-end text-xs text-slate-500">—</td>
-                <td className="text-end whitespace-nowrap">
-                  <MoneyDisplay amount={totals.capital} weight="semibold" />
-                </td>
-                <td className="col-p3 text-end text-xs text-slate-500">—</td>
-                <td className="col-p2 text-end whitespace-nowrap">
-                  <MoneyDisplay amount={totals.intereses} weight="semibold" />
-                </td>
-                <td className="col-total text-end whitespace-nowrap">
-                  <MoneyDisplay amount={totals.total} weight="semibold" />
-                </td>
-                <td className="col-p2" />
+                {shownColumns.slice(1).map(footerCell)}
               </tr>
             </tfoot>
           )}
@@ -268,7 +365,22 @@ function MonthlyDifferences({
           onClose={() => setDetail(undefined)}
           items={[
             { label: 'Percibido', value: <MoneyDisplay amount={detail.haber_cobrado} weight="normal" /> },
-            { label: 'Reajustado', value: <MoneyDisplay amount={detail.haber_reajustado} weight="normal" /> },
+            ...optionalAmount('Curva de la sentencia', detail.haber_judicial),
+            ...optionalAmount('Piso legal', detail.piso_legal),
+            {
+              label: 'Reajustado',
+              value: (
+                <>
+                  <MoneyDisplay amount={detail.haber_reajustado} weight="normal" />
+                  {governingRule(detail) && <span className="block text-xs text-slate-600">{governingRule(detail)}</span>}
+                </>
+              ),
+            },
+            ...optionalAmount('Suplemento cobrado', detail.suplemento),
+            ...optionalAmount('Suplemento descontado', detail.descuento_suplemento),
+            ...optionalAmount('Subsidios y bonos cobrados', detail.subsidios),
+            ...optionalAmount('Subsidios descontados', detail.descuento_subsidios),
+            ...optionalAmount('Pago reconocido descontado', detail.pago_reconocido),
             { label: 'Diferencia', value: <MoneyDisplay amount={detail.diferencia} weight="medium" /> },
             {
               label: 'Coeficiente de interés',
