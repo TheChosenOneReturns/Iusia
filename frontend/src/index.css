@@ -82,8 +82,8 @@
   --spectrum-jade: #3fd6a8;
   --spectrum-cyan: #5fb4ff;
   --spectrum-violet: #8b6cf5;
-  --spectrum-rose: #c9b5ff;
-  --spectrum-gold: #6d7dff;
+  --spectrum-lila: #c9b5ff;
+  --spectrum-pervinca: #6d7dff;
 
   /* Superficies */
   --surface-canvas: light-dark(#f1f2f8, #0a0c1f);
@@ -138,8 +138,8 @@
   --verdict-to: light-dark(#1a1f55, #1b2052);
 
   /* El holograma: el espectro de las tintas de seguridad, para rosetas y bandas. */
-  --iridiscente: conic-gradient(from 200deg, var(--spectrum-jade), var(--spectrum-cyan), var(--spectrum-violet), var(--spectrum-rose), var(--spectrum-gold), var(--spectrum-jade));
-  --iridiscente-lineal: linear-gradient(100deg, var(--spectrum-jade), var(--spectrum-cyan) 28%, var(--spectrum-violet) 52%, var(--spectrum-rose) 76%, var(--spectrum-gold));
+  --iridiscente: conic-gradient(from 200deg, var(--spectrum-jade), var(--spectrum-cyan), var(--spectrum-violet), var(--spectrum-lila), var(--spectrum-pervinca), var(--spectrum-jade));
+  --iridiscente-lineal: linear-gradient(100deg, var(--spectrum-jade), var(--spectrum-cyan) 28%, var(--spectrum-violet) 52%, var(--spectrum-lila) 76%, var(--spectrum-pervinca));
 
   /* Denominaciones: un tono por módulo, solo en íconos, navegación y ornamentos. Nunca en datos. */
   --hue-inicio: light-dark(#414868, #c9cce6);
@@ -4357,9 +4357,12 @@ a.case-thread-link:hover {
     overflow-wrap: normal;
   }
 
-  :is(.trace-details, .monthly-payment-more, .montos-detalle)::details-content {
+  :is(.trace-details, .monthly-payment-more, .montos-detalle, .moratoria-no-disponible)::details-content {
     content-visibility: visible;
   }
+
+  .moratoria-no-disponible .campo-opcional-chevron { display: none; }
+  .moratoria-no-disponible .moratoria-no-disponible-motivo { white-space: normal; }
 
   .monthly-payment-more-summary,
   .montos-detalle-resumen {
@@ -6654,14 +6657,15 @@ html {
 /* Lo plegado se abre y se cierra con su altura, sin saltos (Chromium 131+; si no, al instante). */
 :root { interpolate-size: allow-keywords; }
 
-@media (prefers-reduced-motion: no-preference) {
-  :is(.campo-opcional, .montos-detalle, .monthly-payment-more, .trace-details)::details-content {
+/* Solo en pantalla: al imprimir, lo plegado sale abierto y con su altura (§16). */
+@media screen and (prefers-reduced-motion: no-preference) {
+  :is(.campo-opcional, .montos-detalle, .monthly-payment-more, .trace-details, .moratoria-no-disponible)::details-content {
     block-size: 0;
     overflow-y: clip;
     transition: block-size var(--dur-base) var(--ease-out), content-visibility var(--dur-base) allow-discrete;
   }
 
-  :is(.campo-opcional, .montos-detalle, .monthly-payment-more, .trace-details)[open]::details-content {
+  :is(.campo-opcional, .montos-detalle, .monthly-payment-more, .trace-details, .moratoria-no-disponible)[open]::details-content {
     block-size: auto;
   }
 
@@ -6688,10 +6692,6 @@ html {
     translate: 0 -2px;
     box-shadow: 0 10px 28px -14px color-mix(in oklab, var(--hue) 55%, transparent);
   }
-}
-
-@keyframes paso-entra {
-  from { opacity: 0; translate: 0.75rem 0; }
 }
 
 /* Encabezado de pantalla con acciones a la derecha (Entregar). */

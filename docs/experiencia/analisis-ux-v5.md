@@ -83,22 +83,25 @@ Todos los pares se verificaron con la fórmula de WCAG 2.2: el texto supera 4,5:
 
 | Módulo | Claro | Sobre la noche |
 | --- | --- | --- |
-| Inicio | `#4353D6` | `#8E9BFF` |
-| Casos guardados | `#2D6FD8` | `#79A8FF` |
+| Inicio | `#414868` | `#C9CCE6` |
+| Casos guardados | `#3B5A8F` | `#9FB6E3` |
 | Carga del caso | `#0A87A6` | `#4FD0EE` |
 | Cálculo rápido | `#B97C06` | `#F5BF4A` |
 | Haber inicial | `#0B8467` | `#5FD6B0` |
 | Retiro por invalidez | `#C95A20` | `#FF9C66` |
 | Pensión | `#A8378A` | `#F08ACB` |
 | Moratoria | `#5A8A16` | `#A6D65A` |
-| Movilidad | `#5B4FD9` | `#A69CFF` |
+| Movilidad | `#2563C9` | `#7FB0FF` |
 | Liquidación | `#C2335A` | `#FF8AA8` |
+| Cuenta | `#555C80` | `#B4B9D4` |
 
-Se usan en el ícono del riel, el mosaico de Inicio, el encabezado de pantalla (`.pagina-modulo`), los accesos «¿Es otra prestación?» y el ícono de «Importar CSV». Cada `[data-modulo]` fija `--hue`, y la pantalla lo hereda del `.pantalla` que pone el marco.
+**v5.3:** Inicio, Casos y Cuenta pasan a pizarra y azul acero, casi neutros, porque son lugares y no trámites; Movilidad pasa de violeta a azul para no confundirse con el criterio judicial. En el riel, solo el ícono de la pantalla actual lleva su denominación: con todos teñidos había diez colores compitiendo.
+
+Se usan en el ícono de la pantalla actual en el riel, el mosaico de Inicio, el encabezado de pantalla (`.pagina-modulo`), los accesos «¿Es otra prestación?» y el ícono de «Importar CSV». Cada `[data-modulo]` fija `--hue`, y la pantalla lo hereda del `.pantalla` que pone el marco.
 
 ### 3.4 Tipografía
 
-Se conservan Newsreader (títulos y valor facial), IBM Plex Sans (interfaz y tablas) e IBM Plex Mono (fórmulas): ya son parte de la marca y funcionan. Lo que cambia es el uso: los rótulos del riel pasan a minúscula inicial y sin espaciado, y el valor facial se agranda.
+Se conservan Newsreader (títulos y valor facial), IBM Plex Sans (interfaz y tablas) e IBM Plex Mono (fórmulas): ya son parte de la marca y funcionan. Lo que cambia es el uso: los rótulos del riel pasan a minúscula inicial y sin espaciado, y el valor facial se agranda. En la v5.3, el texto más chico sube de 12 a 13 px (`--text-xs: 0.8125rem`).
 
 ## 4. Pantalla por pantalla
 
@@ -108,9 +111,8 @@ Prioridad: **alta** (molesta en cada uso), **media** (molesta seguido), **baja**
 
 - **Antes:** panel verde con roseta verde tenue.
 - **Hecho:** panel noche con la roseta iridiscente a la izquierda y el formulario sin cambios.
-- **Propuesto:**
-  - Media. El hueco del elenco mientras carga se ve como un rectángulo pálido debajo del lema; mostrar la roseta sola hasta que el elenco esté listo.
-  - Baja. En móvil, una franja de holograma arriba del formulario para que la marca no desaparezca.
+- **Hecho en v5.3:** en móvil, la franja de tinta sobre el formulario lleva la banda del holograma.
+- **Se mantiene:** el lugar del elenco mientras carga es la reserva de su entrada; quitarlo correría el formulario (CLS).
 
 ### Inicio (`/inicio`)
 
@@ -120,23 +122,23 @@ Prioridad: **alta** (molesta en cada uso), **media** (molesta seguido), **baja**
   - Los trámites pasan a seis mosaicos de color, con el cálculo rápido como uno más: el formulario vive en `/calculo-rapido`.
   - «Montos publicados» muestra tres cifras (haber mínimo, haber máximo y movilidad) y la tabla con sus normas a un clic.
   - Inicio ya no carga el código del cálculo rápido, así que el paquete principal pesa menos.
+- **Hecho en v5.3:** «Casos recientes» (tres filas), con sesión. Va al pie y no debajo del héroe: llega después de la sesión y, arriba, correría lo que ya se ve.
 - **Propuesto:**
-  - Media. Con sesión y casos guardados, sumar «Casos recientes» (tres filas) debajo del héroe.
   - Baja. Un «¿Qué cambió en los datos de este mes?» junto a los montos, cuando haya una versión nueva.
 
 ### Cálculo rápido (`/calculo-rapido`)
 
-- **Hecho:** sin cambios de estructura; hereda la paleta.
+- **Hecho:** hereda la paleta.
+- **Hecho en v5.3:** el resultado aparece al costado del formulario desde 76rem, con un lugar que explica qué va a aparecer; la descripción ya no se repite dentro del formulario; «Desde» y «Hasta» de cada período quedan alineados.
 - **Propuesto:**
-  - Media. Poner el resultado al costado del formulario en escritorio, para que no empuje el contenido hacia abajo.
   - Baja. Permitir un solo período de aportes por defecto, con «Agregar período» como enlace y no como botón grande.
 
 ### Casos guardados y portada (`/casos`, `/casos/:id`)
 
 - **Hecho:** paleta nueva. Los estados conservan su color semántico.
-- **Propuesto:**
-  - Alta. En la lista, «Abrir» y «Archivar» en cada fila compiten con el nombre. Que toda la fila abra el caso y «Archivar» pase a un menú de fila.
-  - Media. En la portada, las seis etapas ocupan seis renglones de igual peso. Mostrarlas como el hilo del caso (horizontal) y dejar visible solo la siguiente etapa con su botón.
+- **Hecho en v5.3:**
+  - Toda la fila abre el caso y «Archivar» pasa a un menú de fila (`⋯`). En móvil, tarjetas.
+  - En la portada, las etapas van en una franja horizontal, como el hilo, con la siguiente destacada.
 
 ### Carga del caso (`/caso`)
 
@@ -147,12 +149,13 @@ Prioridad: **alta** (molesta en cada uso), **media** (molesta seguido), **baja**
   - Montos en versión resumida.
   - «Cobra otras jubilaciones o pensiones» plegado; se abre solo si tiene valor o error.
   - «Importar CSV» en una fila con su ícono y el botón de archivo con estilo propio.
+- **Hecho en v5.3:**
+  - «Régimen» e «Hijos» plegados con su valor actual.
+  - La Historia Laboral es la primera opción, destacada, con el caso vacío.
+  - Con un régimen especial, sus datos van en un paso propio, «Régimen», entre «Datos del caso» y «Servicios». El paso 1 de un docente con título baja de 2059 px a la mitad.
+  - El título de ejecución lleva el tono judicial (borde, `legend` e ícono `Scale`).
 - **Propuesto:**
-  - Alta. El paso 1 sigue siendo largo. Mostrar «Régimen» y «Hijos» como campos plegados con su valor actual («Régimen general», «Sin hijos declarados»).
-  - Alta. La importación de la Historia Laboral es la entrada más rápida. Ofrecerla como primera opción a pantalla completa cuando el caso está vacío, y como franja chica cuando ya hay datos.
   - Media. La ficha en carga podría marcar en jade lo completo y en ámbar lo que falta para calcular.
-  - Alta (T-56). Con un régimen especial, el paso 1 suma la base del haber, los cargos, la simultaneidad, los requisitos propios y el título de ejecución, y llega a 2059 px de alto (docente con título). Sus datos deberían ser un paso propio entre «Datos del caso» y «Servicios».
-  - Media (T-56). El título de ejecución viene de una sentencia: debería llevar el tono judicial (borde, `legend` e ícono `Scale`), como los tramos.
 
 ### Haber inicial (`/haber-inicial`)
 
@@ -162,46 +165,46 @@ Prioridad: **alta** (molesta en cada uso), **media** (molesta seguido), **baja**
   - El cobro del mes muestra nombre, estado e importe; «Cómo se calcula» guarda la vía de acceso, la fórmula y la norma.
   - La trazabilidad abre con los pasos cerrados (nombre y valor) y «Expandir fórmulas» los abre todos.
   - Al imprimir, todo sale abierto.
-- **Propuesto:**
-  - Alta. El encabezado tiene título, enlace de vuelta y tres botones antes del veredicto. Pasar «Imprimir», «Excel» y «Entregar» a una sola acción «Entregar» con menú, a la derecha del título.
-  - Media. Los requisitos cumplidos pueden ir en una línea («Edad · Servicios con aportes: cumple») y abrirse solo los incumplidos.
-  - Media. Las anclas podrían ser pestañas reales en pantallas anchas (una sección por vez) y seguir siendo anclas en la impresión.
+- **Hecho en v5.3:**
+  - Una sola acción «Entregar» con menú (imprimir, Excel y expediente) a la derecha del título, también en retiro, pensión, movilidad y liquidación.
+  - Los requisitos cumplidos van en una línea; los incumplidos, abiertos y con su salida.
+  - Las anclas parecen pestañas y marcan el apartado a la vista. Se descartó mostrar una sección por vez: el abogado compara el veredicto con la trazabilidad, y en la impresión todo tiene que salir.
 
 ### Retiro por invalidez y pensión (`/retiro-invalidez`, `/pension`)
 
 - **Hecho:** paleta, concurrencia plegada e importación compacta.
-- **Propuesto:**
-  - Alta. Dividir el retiro en dos pasos (afiliado e ingreso base), como la carga del caso: hoy es una columna de 12 campos.
-  - Media. En la pensión, cada beneficiario como una tarjeta compacta que se expande al editar.
+- **Hecho en v5.3:**
+  - El retiro va en dos pasos: afiliado e ingreso base.
+  - En la pensión, cada beneficiario es una tarjeta compacta que se expande al editar.
+  - El hilo del caso nombra la etapa con la prestación y no muestra la carga ni la comparación.
 
 ### Moratoria (`/moratoria`)
 
 - **Hecho:** paleta. La barra de meses toma los tonos de estado.
-- **Propuesto:** media. Ordenar las tarjetas de régimen por disponibilidad (las no disponibles plegadas, con su motivo en una línea).
+- **Hecho en v5.3:** primero los regímenes disponibles; los no disponibles, al final y plegados, con su motivo en una línea. Al imprimir salen abiertos.
 
 ### Movilidad (`/movilidad`)
 
 - **Hecho:** paleta. El gráfico usa jade (legal) y violeta punteado (sentencia).
+- **Hecho en v5.3:** los dos haberes finales van lado a lado antes del gráfico. La diferencia no se resta en el frontend: aparecerá cuando la API la informe.
 - **Propuesto:**
-  - Media. En el resultado, mostrar primero la diferencia final entre criterios (la cifra que decide el reclamo) y después el gráfico.
   - Baja. Recordar el filtro de la tabla mensual durante la sesión.
 
 ### Liquidación de sentencias (`/liquidacion`)
 
 - **Hecho:** paleta e importación compacta.
-- **Propuesto:**
-  - Alta. Es el formulario más denso: datos del fallo, haberes, suplemento, subsidios, tramos y pagos reconocidos. Llevarlo a tres pasos (sentencia, haberes percibidos, ajustes opcionales).
-  - Media. «Tramos de sentencia» y «Pagos ya reconocidos» plegados mientras estén vacíos, con su explicación dentro.
+- **Hecho en v5.3:** tres pasos (sentencia, haberes percibidos y ajustes opcionales). Los tramos y los pagos reconocidos viven en el tercero, que se puede saltear.
 
 ### Entrega del expediente (`/entrega` y el panel)
 
 - **Hecho:** la banda de la portada pasa a la banda iridiscente.
+- **Hecho en v5.3:** foliado «Hoja n de m» abajo a la derecha de cada hoja.
 - **Propuesto:** baja. La portada impresa podría llevar la roseta iridiscente completa como sello de agua.
 
 ### Cuenta (`/cuenta`)
 
 - **Hecho:** es el lugar del selector de tema, que salió de la barra superior.
-- **Propuesto:** media. Separar en pestañas «Perfil», «Estudio» y «Preferencias»; hoy es una página larga con la baja de la cuenta al final.
+- **Hecho en v5.3:** pestañas «Perfil» (con la sesión y la baja), «Estudio» (con la suscripción) y «Preferencias».
 
 ### Marco (riel, barra superior, hilo del caso)
 
@@ -210,15 +213,19 @@ Prioridad: **alta** (molesta en cada uso), **media** (molesta seguido), **baja**
   - Rótulos en minúscula inicial; sale el rótulo redundante «Inicio».
   - Marca y favicon en morado Iusia, planos (v5.1; la primera versión los hacía iridiscentes).
   - En la barra superior, con el servidor real solo queda el punto verde (el modo de demostración se sigue nombrando). El selector de tema pasa a la cuenta.
-- **Propuesto:**
-  - Media. El hilo del caso aparece también en Retiro y Pensión marcando «Haber inicial»; debería mostrar sus propias etapas o no mostrarse.
-  - Baja. En el riel colapsado, mostrar la denominación como un punto de color debajo del ícono activo.
+- **Hecho en v5.3:**
+  - El botón para colapsar el riel sale de la lista: es una manija redonda sobre el borde del riel, a la altura de la marca.
+  - Los íconos del riel quedan neutros; solo el de la pantalla actual lleva su denominación. Colapsado, un punto de color la marca debajo del ícono.
+  - El holograma va del jade al violeta, sin rosa ni oro.
+  - Todas las pantallas de trabajo comparten el encabezado (`PageHeader`): ícono del módulo, título, propósito y, si hace falta, acciones.
+  - El hilo del caso tiene etapas propias en retiro y pensión; en tablet es una línea que lleva la etapa actual a la vista.
+  - Los plegados abren y cierran con su altura, y el cambio de paso entra desde el costado.
 
 ## 5. Cómo se mantiene
 
 - Los tokens viven en `frontend/src/index.css`: la paleta en `:root`, las denominaciones en `--hue-*` y el holograma en `--iridiscente` y `--iridiscente-lineal`.
 - En Figma, «Primitivos» guarda los valores crudos y «Color · Claro» y «Color · Oscuro», los semánticos, cada uno con su `var(--…)` del código. El plan Starter de Figma admite un solo modo por colección; con un plan pago se pueden unir en una colección con dos modos.
-- `DESIGN.md` (§5) describe la v5 y sus reglas.
+- `DESIGN.md` (§5) describe la v5 y sus reglas; su §21 lleva la cuenta de lo hecho y lo pendiente.
 
 ## 6. Qué no se tocó
 

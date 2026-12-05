@@ -7,7 +7,7 @@
 > - **Diagnóstico y mejoras pendientes:** [`docs/experiencia/analisis-ux-v5.md`](../../../docs/experiencia/analisis-ux-v5.md).
 > - **Figma:** [Iusia v5 · Valores](https://www.figma.com/design/aE2qJCr2JWw5bRPPLHD3C1), con variables, assets y capturas de la app.
 >
-> Las cifras de este documento (colores, duraciones, tamaños) son **tokens**: viven como variables CSS en `frontend/src/index.css` y como variables de Figma. No se escriben a mano en los componentes. Las versiones anteriores (v2 «Editorial Forense», v3 y v4 «Del cálculo al expediente») quedan en el historial de git. La v5 conserva el recorrido de la v4 y cambia la identidad, el color y la densidad. Está al día con `main` hasta T-56 (regímenes especiales con cargos, simultaneidad y título de ejecución).
+> Las cifras de este documento (colores, duraciones, tamaños) son **tokens**: viven como variables CSS en `frontend/src/index.css` y como variables de Figma. No se escriben a mano en los componentes. Las versiones anteriores (v2 «Editorial Forense», v3 y v4 «Del cálculo al expediente») quedan en el historial de git. La v5 conserva el recorrido de la v4 y cambia la identidad, el color y la densidad; la v5.3 (diciembre 2026) calma el riel, lleva el holograma al violeta, sube la letra mínima a 13 px y pasa los formularios largos a pasos. Está al día con `main` hasta T-56 (regímenes especiales con cargos, simultaneidad y título de ejecución).
 
 ---
 
@@ -175,7 +175,8 @@ El mundo de Iusia son los **documentos que prueban un valor**: resoluciones, sen
 
 El guilloché vive en `frontend/src/assets/guilloche/` (`roseta`, `banda` y `campo`, generados por `frontend/scripts/generar-guilloche.mjs`) y se usa como **máscara**.
 
-- Sobre la noche, la máscara se pinta con `--iridiscente`, un gradiente cónico: jade `#3FD6A8` → cian `#39B8F0` → violeta `#8B6CF5` → rosa `#F06BB0` → oro `#F2C14E`.
+- Sobre la noche, la máscara se pinta con `--iridiscente`, un gradiente cónico: jade `#3FD6A8` → cian `#5FB4FF` → violeta `#8B6CF5` → lila `#C9B5FF` → pervinca `#6D7DFF` (`--spectrum-jade`, `-cyan`, `-violet`, `-lila` y `-pervinca`).
+- El espectro va del jade al violeta, sin rosa ni oro: así el holograma habla el idioma de la marca y no compite con las denominaciones (v5.3).
 - La banda se pinta con `--iridiscente-lineal`.
 - Detrás, dos halos radiales muy suaves (violeta y jade) dan profundidad.
 
@@ -373,19 +374,22 @@ Como los billetes, cada módulo tiene su color. **Orienta, nunca informa.**
 
 | Módulo (`data-modulo`) | Token | Claro | Sobre la noche (`--hue-tinta`) |
 | --- | --- | --- | --- |
-| `inicio` | `--hue-inicio` | `#4353D6` | `#8E9BFF` |
-| `casos` | `--hue-casos` | `#2D6FD8` | `#79A8FF` |
+| `inicio` | `--hue-inicio` | `#414868` | `#C9CCE6` |
+| `casos` | `--hue-casos` | `#3B5A8F` | `#9FB6E3` |
 | `carga` | `--hue-carga` | `#0A87A6` | `#4FD0EE` |
 | `rapido` | `--hue-rapido` | `#B97C06` | `#F5BF4A` |
 | `haber` | `--hue-haber` | `#0B8467` | `#5FD6B0` |
 | `retiro` | `--hue-retiro` | `#C95A20` | `#FF9C66` |
 | `pension` | `--hue-pension` | `#A8378A` | `#F08ACB` |
 | `moratoria` | `--hue-moratoria` | `#5A8A16` | `#A6D65A` |
-| `movilidad` | `--hue-movilidad` | `#5B4FD9` | `#A69CFF` |
+| `movilidad` | `--hue-movilidad` | `#2563C9` | `#7FB0FF` |
 | `liquidacion` | `--hue-liquidacion` | `#C2335A` | `#FF8AA8` |
+| `cuenta` | `--hue-cuenta` | `#555C80` | `#B4B9D4` |
+
+Inicio, Casos y Cuenta son lugares, no trámites: van en pizarra y azul acero, casi neutros. Movilidad es azul para no confundirse con el violeta judicial ni con la marca.
 
 - **Dónde sí:**
-  - el ícono del riel y el de la barra inferior;
+  - el ícono de la pantalla actual en el riel y en la barra inferior (los demás quedan neutros, en `--text-on-ink-label`);
   - el mosaico de Inicio;
   - el encabezado de pantalla (`.pagina-modulo`);
   - los accesos a otra prestación;
@@ -424,7 +428,7 @@ Las series se distinguen por color **y** por trazo: al imprimir en blanco y negr
 | Interfaz y tablas | `IBM Plex Sans` 400 / 500 / 600 | Todo lo demás |
 | Fórmulas y coeficientes | `IBM Plex Mono` 400 / 500 | Fórmulas, coeficientes, sintaxis técnica |
 
-**Escala fija en `rem`** (relación 1,2): `0.75` · `0.8125` · `0.875` (base de tablas) · `1` (base) · `1.2` · `1.44` · `1.728` · `2.074`. Hay tres excepciones fluidas:
+**Escala fija en `rem`** (relación 1,2): `0.8125` (`text-xs`, el mínimo) · `0.875` (base de tablas) · `1` (base) · `1.2` · `1.44` · `1.728` · `2.074`. Hay tres excepciones fluidas:
 
 - el `h1` de pantalla: `clamp(1.75rem, 1.3rem + 1.6vw, 2.625rem)`;
 - el héroe de Inicio: hasta `3.5rem`;
@@ -433,6 +437,7 @@ Las series se distinguen por color **y** por trazo: al imprimir en blanco y negr
 Reglas:
 
 - Nunca se fija `font-size` en `html` ni en `:root`; se respeta el tamaño de texto del usuario.
+- **Nada baja de 13 px:** `--text-xs` vale `0.8125rem` con interlineado 1,45, y lo usan rótulos, ayudas, pies de tabla y pills. Solo las pills de una tabla ancha impresa pueden bajar a 10 px.
 - Párrafos con `max-inline-size: 65ch` y `text-wrap: pretty`.
 - Todo número con `tabular-nums`.
 - Las citas normativas van en Plex Sans, no en mono: son texto jurídico, no código.
@@ -558,8 +563,8 @@ flowchart TD
 - **Riel** (desde 62rem):
   - noche calcográfica con un halo violeta al pie, y arriba la marca;
   - grupos con rótulo en minúscula inicial: **Caso**, **Cálculo inicial** y **Reajuste y cobro**. El grupo de un solo ítem con su mismo nombre no lleva rótulo;
-  - íconos en su denominación (`--hue-tinta`); la pantalla actual, con un fondo teñido de su tono y un filete;
-  - colapsable a íconos; la preferencia se recuerda en el equipo.
+  - íconos neutros; solo la pantalla actual toma su denominación (`--hue-tinta`), con un fondo teñido de su tono y un filete;
+  - colapsable a íconos con una **manija redonda sobre el borde derecho del riel**, a la altura de la marca, fuera de la lista de navegación (`.app-rail-toggle`). Colapsado, un punto de la denominación marca el ícono activo. La preferencia se recuerda en el equipo.
 - **Barra superior:**
   - miga de pan y chip del caso abierto o del período de alta;
   - **Buscar** (`Ctrl K`) y la cuenta;
@@ -569,6 +574,8 @@ flowchart TD
   - las etapas `Carga · Haber inicial · Comparación · Movilidad · Liquidación · Entrega`;
   - estados pendiente, actual, hecha (check, fecha y versión de datos), con error y desactualizada;
   - no es un stepper obligatorio;
+  - en retiro y pensión, la etapa del haber toma el nombre de la prestación y no aparecen la carga ni la comparación;
+  - por debajo de 76rem es una sola línea que se desplaza, con un fundido a la derecha; al navegar, la etapa actual se desplaza a la vista;
   - a la derecha, **Guardar caso**.
 - **Móvil** (< 62rem): barra superior compacta y **barra inferior** con `Inicio · Caso · Liquidación · Más`. «Más» abre el menú completo y el selector de tema. Respeta `env(safe-area-inset-bottom)`.
 
@@ -627,19 +634,23 @@ Toda pantalla de resultados se ordena en tres capas de lectura:
 | Montos publicados | Haber mínimo, haber máximo y movilidad | «Todos los montos, con su norma»: la tabla completa con resoluciones |
 | Campo opcional | Qué es y para qué sirve («Cobra otras jubilaciones o pensiones · solo cambia el bono») | El campo |
 | Subformulario condicional (título de ejecución) | La casilla con su condición («Hay una sentencia firme que fija el haber») | Los datos de la sentencia, con su explicación |
+| Régimen e hijos en la carga | El valor actual («General», «2 hijos») | El campo |
+| Régimen de moratoria no disponible | El régimen, «No disponible» y su motivo en una línea | El motivo completo, lo que no se puede comprobar y el texto oficial |
+| Requisitos cumplidos | Una línea con los cumplidos | — (los incumplidos nunca se pliegan) |
 
 - Lo plegado **se abre solo** si tiene un valor o un error.
 - **Nunca se pliega** un requisito incumplido, un error, una advertencia jurídica ni la cifra principal.
 - Al imprimir todo sale abierto (`::details-content { content-visibility: visible }`), y los rótulos de plegado no se imprimen.
 - «Expandir fórmulas» abre todos los pasos a la vez.
+- Abrir y cerrar se anima con la altura (`interpolate-size: allow-keywords` y transición de `::details-content`, `--dur-base`), solo en pantalla y con movimiento permitido.
 
 ### 10.3 Patrones de pantalla
 
 | Patrón | Pantallas | Estructura |
 | --- | --- | --- |
-| **Encabezado de pantalla** | Todas, salvo Inicio y el acceso | Ícono del módulo (48 px), `h1` y una línea de propósito. Sin fotos ni héroes en las pantallas de trabajo |
-| **Formulario por pasos** | Carga del caso | Stepper de cuatro pasos, uno a la vez, ficha del borrador al costado (`minmax(0, 1.85fr) minmax(19rem, 1fr)`) y barra de acción fija en móvil |
-| **Formulario de una página** | Retiro, pensión, movilidad, liquidación, moratoria, cálculo rápido | Grupos con `fieldset` y `legend`, lo opcional plegado y un solo botón primario al pie |
+| **Encabezado de pantalla** | Todas, salvo Inicio y el acceso | `PageHeader`: ícono del módulo (48 px), `h1`, una línea de propósito y, si hace falta, acciones a la derecha («Entregar») y un enlace de vuelta arriba. Sin fotos ni héroes en las pantallas de trabajo |
+| **Formulario por pasos** | Carga del caso (cuatro pasos, cinco con régimen especial), retiro (dos) y liquidación (tres) | `FormSteps` arriba, un paso a la vez, «Anterior» y «Siguiente» al pie, y los errores llevan al primer paso que los tiene. En la carga, la ficha del borrador va al costado (`minmax(0, 1.85fr) minmax(19rem, 1fr)`) y la barra de acción queda fija en móvil |
+| **Formulario de una página** | Pensión, movilidad, moratoria, cálculo rápido | Grupos con `fieldset` y `legend`, lo opcional plegado y un solo botón primario al pie |
 | **Resultado** | Haber, retiro, pensión, movilidad, liquidación | §10.1. El resultado reemplaza al formulario en la vista y «Editar» vuelve con todo cargado |
 | **Lista** | Casos | Búsqueda y filtro arriba, y tabla de registros (tarjetas en móvil) |
 | **Portada** | Inicio, portada del caso | Héroe o encabezado, una acción principal, y el resto en mosaicos o etapas |
@@ -656,7 +667,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Escritorio:** dos mitades.
   - A la izquierda, la noche con la roseta iridiscente, la balanza en lila y el lema «Cada monto, con su fórmula, su norma y su fuente.», con el grupo del elenco debajo.
   - A la derecha, el formulario sobre papel.
-- **Móvil:** solo el formulario.
+- **Móvil:** una franja de tinta con la marca y la banda del holograma al pie, y debajo el formulario.
 - **Ingresar:** correo (`autocomplete="email"`) y contraseña (`current-password`, con un botón para mostrarla). Los errores son genéricos: nunca dicen si la cuenta existe. Hay bloqueo tras varios intentos fallidos.
 - **Crear cuenta:** los requisitos de la contraseña se tildan en vivo sin bloquear al escribir. La respuesta es igual exista o no la cuenta, y se verifica por correo.
 - **Enlaces** (`/verificar`, `/recuperar`, `/invitacion`): el token viaja en el fragmento y se borra de la barra.
@@ -672,21 +683,23 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
      - Con cálculo: «Continuar donde dejaste», el alta, el criterio, la versión de datos, el **valor facial** y **Ver resultado**.
   2. **Empezar un trámite:** seis mosaicos de denominación (cálculo rápido, haber inicial, retiro, pensión, movilidad y liquidación), cada uno con ícono, nombre y una línea.
   3. **Con datos que ya tenés** (abrir una solicitud JSON e importar la Historia Laboral) y los **montos publicados** resumidos, en dos columnas desde 64rem.
-- **Reglas:** el formulario del cálculo rápido no vive en Inicio. Con casos guardados, «Casos recientes» va debajo del héroe (pendiente).
+  4. **Casos recientes** (tres filas), con sesión, al pie: llegan después de la sesión y, abajo, no corren lo que ya se ve (CLS 0).
+- **Reglas:** el formulario del cálculo rápido no vive en Inicio.
 
 ### 11.3 Cálculo rápido
 
 - **Propósito:** un haber simulado en un minuto, con el promedio ya actualizado.
 - **Campos:** sexo, nacimiento, cese, alta, promedio actualizado y períodos con aportes. El primer período termina en el cese por defecto.
 - **Simular haber** muestra el resultado del motor, y **Completar la carga** lleva todo al formulario completo.
+- Desde 76rem, el resultado aparece **al costado** del formulario (`.quick-calc`); antes de simular, ese lugar dice qué va a aparecer. La descripción vive solo en el encabezado.
 - Siempre dice que es una simulación.
 
 ### 11.4 Casos guardados y portada del caso
 
-- **Lista:** buscar por nombre, filtrar por estado (borrador, calculado, desactualizado) y una tabla con caso y trámite, etapa, estado, responsable, modificado y acciones. En móvil, tarjetas.
+- **Lista:** buscar por nombre, filtrar por estado (borrador, calculado, desactualizado) y una tabla con caso y trámite, etapa, estado, responsable, modificado y acciones. **Toda la fila abre el caso**; archivar y restaurar van en el menú de la fila. En móvil, tarjetas con el nombre, el estado, la etapa, el responsable y la fecha.
 - **Portada:**
   - el nombre del caso, el trámite, el responsable, la última modificación y el estado;
-  - las seis etapas, con su fecha y su versión de datos;
+  - las seis etapas en una franja horizontal, como el hilo, con su fecha, su versión de datos y la siguiente destacada;
   - **Abrir y continuar**, **Ir a la carga** y, si está desactualizado, **Recalcular desde la revisión**.
 - **Modo privado:** desenfoca los nombres de los otros casos.
 
@@ -695,16 +708,17 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Propósito:** cargar una sola vez lo que necesita el cálculo, con la menor fricción posible.
 - **Arriba:** un encabezado compacto y la línea «¿Es otra prestación?», con accesos a retiro y pensión.
 - **Paso 1 · Datos del caso:**
-  - **Importar la Historia Laboral:** PDF o fotos, leídos en el navegador. Cada fila queda *lista*, *para revisar* (con su motivo) u *omitida*.
+  - **Importar la Historia Laboral:** PDF o fotos, leídos en el navegador. Con el caso vacío es la primera opción, destacada. Cada fila queda *lista*, *para revisar* (con su motivo) u *omitida*.
   - **Prestación y fechas:** prestación, criterio, alta y cese.
-  - **Afiliado:** sexo, nacimiento e hijos.
-  - **Régimen de jubilación.** Con un **régimen especial** aparecen sus datos propios:
-    - la **base del haber**: la remuneración del cargo al cese (docente, universitario, investigador) o el promedio de 120 remuneraciones (magistratura y servicio exterior), con el cargo al cese como límite opcional;
-    - los **cargos** con sus períodos, como grupos repetibles («Cargo 1», «Cargo 2»), con la regla del régimen como ayuda;
-    - la **simultaneidad universitaria**: mejor cargo, horas semanales y períodos simultáneos;
-    - los **requisitos propios**: años en el régimen y frente a alumnos, años continuos, último cese, los cinco años previos en el país. Los opcionales sin dato no viajan;
-    - el **título de ejecución**, detrás de la casilla «Hay una sentencia firme que fija el haber»: tribunal, autos, fecha de la sentencia, fecha en que quedó firme, alcance y dónde lo dispone la sentencia.
+  - **Afiliado:** sexo y nacimiento; los hijos, plegados con su valor actual.
+  - **Régimen de jubilación**, plegado con su valor actual.
   - **Cobra otras jubilaciones o pensiones**, plegado.
+- **Paso «Régimen»** (solo con un régimen especial, entre «Datos del caso» y «Servicios»):
+  - la **base del haber**: la remuneración del cargo al cese (docente, universitario, investigador) o el promedio de 120 remuneraciones (magistratura y servicio exterior), con el cargo al cese como límite opcional;
+  - los **cargos** con sus períodos, como grupos repetibles («Cargo 1», «Cargo 2»), con la regla del régimen como ayuda;
+  - la **simultaneidad universitaria**: mejor cargo, horas semanales y períodos simultáneos;
+  - los **requisitos propios**: años en el régimen y frente a alumnos, años continuos, último cese, los cinco años previos en el país. Los opcionales sin dato no viajan;
+  - el **título de ejecución**, con el tono judicial (borde, `legend` e ícono `Scale`), detrás de la casilla «Hay una sentencia firme que fija el haber»: tribunal, autos, fecha de la sentencia, fecha en que quedó firme, alcance y dónde lo dispone la sentencia.
 - **Paso 2 · Servicios:**
   - desde, hasta, tipo, aportes, régimen diferencial y moratoria, con importación por CSV en una fila;
   - con servicios diferenciales en tareas penosas, discapacidad o ceguera, se elige la **actividad del catálogo** (`GET /v1/regimenes-diferenciales`). Una tarjeta muestra la edad, los años, el método, la modalidad y cada regla con su norma y su fuente;
@@ -717,7 +731,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   - el nombre, el DNI y el CUIL del documento importado no se guardan (§17);
   - lo que está para revisar nunca entra solo;
   - el borrador guarda los campos de todas las modalidades de un régimen: cambiar de base o de régimen y volver no borra lo cargado. Viaja solo la modalidad elegida;
-  - un régimen especial alarga el paso 1. Cuando el régimen no es el general, sus datos deberían ser un paso propio (§21).
+  - el paso «Régimen» ocupa la posición 0,5 de `carga.paso`: los casos guardados antes de que existiera siguen abriendo en su paso.
 
 ### 11.6 Haber inicial
 
@@ -739,9 +753,9 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   - los años compensados (rural) y los meses en la ventana («108 de 180»), con su fin.
   - Con los requisitos del régimen general, un aviso lo dice y la sección se titula «Requisitos del régimen general (art. 19)»; si no, «Requisitos del régimen diferencial».
 - **Después:**
-  - las anclas;
+  - las anclas, como pestañas que marcan el apartado a la vista;
   - el **cobro del mes**, con «Cómo se calcula»;
-  - los **requisitos** (cumple o no cumple, con la salida a moratoria si faltan servicios);
+  - los **requisitos**: los cumplidos en una línea; los incumplidos, abiertos y con su salida (la moratoria, si faltan servicios);
   - las **advertencias**, en ámbar;
   - la **trazabilidad**, cerrada.
 - **Comparación de criterios:**
@@ -749,20 +763,19 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   - las dos cifras sin restarlas, salvo que la API informe la diferencia;
   - la comparación suma la deducción del régimen cuando la hay;
   - en móvil, un control segmentado alterna los criterios.
-- **Exportar:** Imprimir / Guardar PDF, Descargar Excel (con las mismas filas del régimen) y Entregar el expediente.
+- **Entregar**, junto al título: un solo botón con menú (Imprimir / Guardar PDF, Descargar Excel con las mismas filas del régimen y Entregar el expediente). Lo mismo en retiro, pensión, movilidad y liquidación.
 
 ### 11.7 Retiro por invalidez y pensión por fallecimiento
 
-- **Retiro:**
-  - el afiliado, la fecha de invalidez y la incapacidad dictaminada (un dato de salud, §17);
-  - la condición del aportante, declarada;
-  - el ingreso base (60 meses o simulado) y la concurrencia, plegada.
+- **Retiro**, en dos pasos:
+  1. el afiliado, la fecha de invalidez, la incapacidad dictaminada (un dato de salud, §17) y la condición del aportante, declarada;
+  2. el ingreso base (60 meses o simulado) y la concurrencia, plegada.
   - El resultado trae el ingreso base, los meses, el porcentaje, el haber con sus topes, el cobro del mes y la trazabilidad.
 - **Pensión:**
-  - el causante (jubilado o en actividad), las fechas y hasta 20 beneficiarios, con vínculo, nacimiento, convivencia o incapacidad;
+  - el causante (jubilado o en actividad), las fechas y hasta 20 beneficiarios, con vínculo, nacimiento, convivencia o incapacidad. Cada beneficiario es una tarjeta compacta (vínculo y datos clave) que se expande al editar, y una con error queda abierta;
   - el resultado trae la pensión del grupo, la prorrata y, por beneficiario, el derecho y su fundamento, la parte legal, la parte aplicada y el importe («Ver la parte de cada uno»).
 - **Reglas:**
-  - el hilo del caso no debería marcar «Haber inicial» en estas pantallas (pendiente);
+  - el hilo del caso nombra la etapa con la prestación («Retiro por invalidez», «Pensión»);
   - la condición del aportante nunca se deduce.
 
 ### 11.8 Moratoria
@@ -770,11 +783,12 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Propósito:** cuando faltan años de servicio, ver qué meses se pueden regularizar y con qué ley.
 - Toma los datos de la carga y pide la fecha de la solicitud y las cuotas de la Unidad de Pago.
 - **Barra de meses:** lo que tiene y lo que cubre el plan, con los tonos de estado y su leyenda.
-- **Una tarjeta por régimen** (Ley 24.476, Unidad de Pago y UCAP):
+- **Una tarjeta por régimen disponible** (Ley 24.476, Unidad de Pago y UCAP), primero los disponibles:
   - la disponibilidad y su motivo;
   - los meses, el valor del mes, la deuda y las cuotas;
   - **lo que Iusia no puede comprobar**;
   - el enlace al texto oficial.
+- Los regímenes **no disponibles** van al final, plegados, con «No disponible» y su motivo en una línea. Al imprimir salen abiertos.
 - **Sumar los meses del plan al caso** vuelve a la carga sin perder nada.
 
 ### 11.9 Movilidad
@@ -785,17 +799,17 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Resultado:**
   - el criterio legal frente al escenario de la sentencia;
   - el gráfico: jade continuo y violeta punteado, con la lectura de cada mes con mouse, toque o flechas;
-  - el haber final de cada uno;
+  - los dos haberes finales lado a lado, antes del gráfico y sin restarlos (la diferencia, solo si la API la informa);
   - el detalle mensual con la movilidad, la fórmula, la norma, el bono y el suplemento.
 - **Liquidar la sentencia** lleva el haber y los tramos. «Ver ese mes en Movilidad», desde la liquidación, ancla la fila y la resalta 4 s.
 
 ### 11.10 Liquidación de sentencias
 
 - **Propósito:** la cifra que se reclama en el juzgado, con cada mes justificado.
-- **Formulario:**
-  - los datos de la sentencia: alta, haber inicial judicial, reclamo administrativo, fecha de liquidación, aguinaldo y tope declarado inconstitucional;
-  - los haberes percibidos, a mano o por CSV, con el suplemento y los subsidios si los cobró;
-  - los tramos y los pagos reconocidos.
+- **Formulario**, en tres pasos:
+  1. **Sentencia:** alta, haber inicial judicial, reclamo administrativo, fecha de liquidación, aguinaldo y tope declarado inconstitucional;
+  2. **Haberes percibidos**, a mano o por CSV, con el suplemento y los subsidios si los cobró;
+  3. **Ajustes**, opcionales: los tramos y los pagos reconocidos.
 - **Resultado:**
   - el total, el capital retroactivo, los intereses (tasa pasiva del BCRA), el corte de prescripción y el tope;
   - la tabla mensual con percibido, reajustado, diferencia, coeficiente, intereses y condición (vigente, prescripto, tope aplicado);
@@ -806,16 +820,16 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 - **Panel** (lateral en escritorio, hoja en móvil): el formato (PDF o Excel), el alcance (este resultado o todo el caso) y la vista previa de la portada.
 - **`/entrega`:** el expediente para imprimir (§16).
+- Cada hoja lleva el foliado «Hoja n de m» abajo a la derecha.
 - Al descargar, Inés festeja (momento G).
 
 ### 11.12 Cuenta
 
-- **Perfil:** nombre y contraseña.
-- **Estudio:** integrantes, invitar, cancelar invitaciones y quitar integrantes.
-- **Suscripción:** el estado y qué permite.
+Tres pestañas (`role="tab"`, la elegida con un filete en el tono de la cuenta):
+
+- **Perfil:** nombre, contraseña, sesión (salir) y la baja de la cuenta, con contraseña y confirmación explícita, sin deshacer.
+- **Estudio:** integrantes, invitar, cancelar invitaciones, quitar integrantes y la suscripción (el estado y qué permite).
 - **Preferencias:** el tema y el modo privado.
-- **Sesión:** salir, y la baja de la cuenta, con contraseña y confirmación explícita, sin deshacer.
-- Pendiente: separarla en las pestañas «Perfil», «Estudio» y «Preferencias».
 
 ---
 
@@ -844,7 +858,12 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | **Cobro del mes** | Haber, suplemento, bono y total del mes de la API. Sin `total_mensual`, no hay fila de total |
 | **Montos publicados** | Completo o `compact` (tres cifras y la tabla plegada). Las cifras se acomodan al contenedor y nunca se cortan |
 | **Mosaico de denominación** (`.denominacion`) | Ícono del módulo, nombre y una línea. El ícono se llena del tono al pasar el mouse |
-| **Encabezado de pantalla** (`.pagina-encabezado`) | Ícono del módulo, `h1` y propósito |
+| **Encabezado de pantalla** (`PageHeader`) | Ícono del módulo, `h1`, propósito y, opcional, acciones a la derecha y un enlace de vuelta. Es el foco de destino al navegar |
+| **Pasos de formulario** (`FormSteps`) | Número y nombre de cada paso; el actual con `aria-current="step"`. En contenedores angostos, una fila de números y el nombre del actual |
+| **Menú Entregar** (`ExportToolbar`) | Un botón con menú: imprimir, Excel y expediente. El menú aparece desde su botón |
+| **Menú de fila** (`RowMenu`) | «⋯» con las acciones secundarias de un registro (archivar, restaurar) |
+| **Anclas** (`SectionAnchorNav`) | Pestañas de los apartados de un resultado; marcan el que está a la vista |
+| **Casos recientes** | Tres filas al pie de Inicio, con sesión |
 | **Hilo del caso** | Etapas con estado y enlaces, y «Guardar caso» a la derecha |
 | **Siguiente paso** | Botón al pie del veredicto (`.verdict-next`) y aviso en el destino (`.handoff-note`) |
 | **Comparación de criterios** | Columnas oficial y judicial con su color y su rótulo, pasos alineados y la marca «Cambia» |
@@ -1008,6 +1027,9 @@ Sombras internas con `animation-timeline: scroll()` (o con `IntersectionObserver
   - los toasts se pausan con hover;
   - la validación aparece con un fundido, **sin sacudidas**.
 - **Gráfico de movilidad:** la línea legal se dibuja en 900 ms, y la judicial, después.
+- **Cambio de paso** (carga, retiro, liquidación): el panel nuevo entra con un fundido y 12 px desde el costado (`paso-entra`, `--dur-slow`).
+- **Plegados:** `<details>` abre y cierra con su altura (`--dur-base`), y el chevron gira.
+- **Mosaicos de Inicio:** al pasar el mouse, el ícono se llena del tono y la tarjeta sube 2 px con una sombra en su denominación.
 - **Cambio de tema:** un círculo que crece desde el botón (400 ms).
 
 ### 15.4 Momentos
@@ -1057,7 +1079,7 @@ Lo que Iusia imprime termina en un expediente judicial o administrativo, en mano
 1. **Portada:** la marca, «Expediente previsional», el nombre del caso (o «Caso sin guardar»), la fecha de emisión (`es-AR`, larga), la versión de datos y la banda de guilloché.
 2. **Índice** de los resultados.
 3. **Una sección por resultado**, con los mismos componentes de la pantalla y su trazabilidad abierta.
-4. **Pendiente:** la numeración «Hoja n de m» en el margen (`@page` con `counter(page)`), pensada para el foliado.
+4. **Foliado:** «Hoja n de m» abajo a la derecha de cada hoja (`@page` con `counter(page)` y `counter(pages)`).
 
 ### 16.3 Excel
 
@@ -1157,29 +1179,35 @@ Los casos contienen **datos personales** del afiliado (nombre, CUIL, fechas, rem
 
 Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** molesta seguido; **baja:** pulido.
 
+### 21.1 Hecho en v5.2 y v5.3
+
+| Pantalla | Mejora | Dónde |
+| --- | --- | --- |
+| Carga del caso | Paso «Régimen» propio con un régimen especial; régimen e hijos plegados con su valor; la Historia Laboral destacada con el caso vacío; el título de ejecución en tono judicial | §11.5 |
+| Liquidación | Tres pasos: sentencia, haberes percibidos y ajustes opcionales | §11.10 |
+| Retiro | Dos pasos: afiliado e ingreso base | §11.7 |
+| Haber inicial y resultados | Un solo «Entregar» con menú junto al título; requisitos cumplidos en una línea; anclas como pestañas con el apartado a la vista | §11.6 |
+| Casos | Toda la fila abre el caso; archivar en el menú de la fila; tarjetas en móvil; portada con las etapas en franja | §11.4 |
+| Inicio | Casos recientes, al pie (no debajo del héroe, para no correr el contenido al llegar la sesión) | §11.2 |
+| Movilidad | Los dos haberes finales antes del gráfico, sin restarlos | §11.9 |
+| Pensión | Beneficiarios como tarjetas que se expanden al editar | §11.7 |
+| Moratoria | Regímenes no disponibles plegados, con su motivo en una línea | §11.8 |
+| Marco | Hilo con etapas propias en retiro y pensión; en tablet, una línea que lleva la etapa actual a la vista; manija para colapsar el riel en su borde; íconos del riel neutros salvo el actual; punto de la denominación con el riel colapsado | §9.3 |
+| Cuenta | Pestañas Perfil, Estudio y Preferencias | §11.12 |
+| Entrega | Foliado «Hoja n de m» | §16.2 |
+| Acceso | En móvil, la franja de tinta sobre el formulario lleva la banda del holograma | §11.1 |
+| Cálculo rápido | Resultado al costado en escritorio, sin repetir la descripción | §11.3 |
+| Todas | `PageHeader` común; letra mínima de 13 px; holograma del jade al violeta; plegados y pasos animados | §5.7, §6, §15.3 |
+
+### 21.2 Pendiente
+
 | Prioridad | Pantalla | Mejora |
 | --- | --- | --- |
-| Alta | Carga del caso | Con un régimen especial, sus datos (base, cargos, simultaneidad, título) pasan a un paso propio entre «Datos del caso» y «Servicios»: hoy el paso 1 llega a 2000 px |
-| Alta | Liquidación | Pasar el formulario a tres pasos: sentencia, haberes percibidos y ajustes opcionales |
-| Alta | Retiro | Dos pasos: afiliado e ingreso base |
-| Alta | Haber inicial | Unir «Imprimir», «Excel» y «Entregar» en una acción «Entregar» con menú, junto al título |
-| Alta | Carga del caso | Régimen e hijos como campos plegados con su valor actual; la Historia Laboral como primera opción, a pantalla completa, con el caso vacío |
-| Alta | Casos | Que toda la fila abra el caso y «Archivar» vaya a un menú de fila |
-| Media | Carga del caso | El título de ejecución y los tramos de sentencia con el tono judicial (borde, `legend` y ícono `Scale`) |
-| Media | Inicio | «Casos recientes» (tres filas) debajo del héroe, con sesión |
-| Media | Haber inicial | Requisitos cumplidos en una línea, y anclas como pestañas en pantallas anchas |
-| Media | Movilidad | La diferencia final entre criterios antes del gráfico |
-| Media | Liquidación | Tramos y pagos reconocidos plegados mientras estén vacíos |
-| Media | Pensión | Beneficiarios como tarjetas compactas que se expanden al editar |
-| Media | Moratoria | Regímenes no disponibles plegados, con su motivo en una línea |
-| Media | Portada del caso | Etapas como el hilo horizontal, con la siguiente destacada |
-| Media | Marco | El hilo del caso con etapas propias en retiro y pensión |
-| Media | Cuenta | Pestañas Perfil, Estudio y Preferencias |
-| Media | Acceso | Sin el hueco del elenco mientras carga |
-| Media | Entrega | Numeración «Hoja n de m» para el foliado |
-| Baja | Cálculo rápido | Resultado al costado en escritorio |
-| Baja | Acceso | Franja de holograma arriba del formulario en móvil |
-| Baja | Riel | Punto de la denominación debajo del ícono activo, con el riel colapsado |
+| Media | Índices | El backend ya sirve `GET /v1/indices/{serie}` (IPC, RIPTE, tasa pasiva del BCRA) y ninguna pantalla lo muestra. Una consulta de solo lectura, con la serie, su fuente y su norma, ayudaría a explicar un coeficiente |
+| Media | Verificación | Correr los e2e de Playwright con Prism y contra FastAPI en una PC con los navegadores de esta versión instalados |
+| Baja | Hilo del caso | En tablet, un fundido también a la izquierda cuando la franja está desplazada |
+
+**Se mantiene a propósito:** el lugar reservado del elenco en el acceso. Es la reserva de su entrada: quitarlo correría el formulario al llegar el chunk (CLS).
 
 ---
 
