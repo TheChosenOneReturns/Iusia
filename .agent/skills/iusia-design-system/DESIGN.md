@@ -264,6 +264,22 @@ La foto de perfil es un **retrato grabado**: un busto genérico dentro de un med
 - Con colores forzados, el retrato deja paso a las iniciales. Es decorativo: el nombre siempre está escrito al lado.
 - **Pendiente:** guardar la elección en la cuenta del servidor (hoy queda en el equipo) y, más adelante, una foto propia.
 
+### 3.3.4 Los ornamentos de imprenta de valores
+
+Desde la v5.7, la interfaz se viste con las piezas chicas de un billete o un título de valores, siempre **alrededor** de los datos. Los dibuja `frontend/scripts/generar-ornamentos.mjs`; el grano y la tinta irregular son ruido SVG en `index.css`.
+
+| Pieza | Qué es | Dónde | Movimiento (con movimiento permitido) |
+| --- | --- | --- | --- |
+| **Grano de papel** (`--grano-papel`) | Un grano fino: oscuro en claro, claro en oscuro | El lienzo de la página | Ninguno |
+| **Tinta irregular** (`--tinta-irregular`) | Un ruido que, cruzado con la máscara, deja las líneas con la carga desigual de una plancha | Las viñetas y el tribunal de Inicio | Ninguno |
+| `fondo-seguridad.svg` | Dos familias de ondas que se cruzan: el fondo de seguridad del papel moneda, sin costuras | Arriba de cada pantalla de trabajo, en el color del módulo, desvanecido hacia abajo y los costados (no en Inicio ni en Cuenta, que tienen portada de tinta). En el riel, en tinta clara al 7 % | Entra una vez; al bajar, flota más lento que el contenido |
+| `filete.svg` | Una roseta de guilloché con rombos, volutas y líneas que se afinan | Bajo el título de cada pantalla (`PageHeader`) | Se traza del centro hacia afuera |
+| `orla.svg` | Un cordón de cinco ondas entre dos filetes | El canto superior del veredicto, el pórtico de Inicio y la portada de Cuenta; en miniatura, el borde inferior de la barra superior (microimpresión) | El brillo del holograma la recorre una vez al llegar |
+| `esquinero.svg` | Una escuadra doble con roseta, volutas y hojas | Las esquinas inferiores de la portada del expediente | Ninguno |
+
+- **Atajos de Inicio:** al pasar el puntero o con el foco, cada atajo deja asomar la viñeta de su sección (§3.3.2) y el brillo la cruza.
+- **Reglas:** nunca detrás de una tabla, un monto o un campo; nunca sobre el texto en una opacidad que lo ensucie. No se imprimen (salvo los esquineros, que son de pantalla) y se ocultan con colores forzados.
+
 ### 3.4 Lo que Iusia no es
 
 - **No es una app de consumo ni una fintech festiva:** sin confeti, sin colores chillones en los datos, sin tarjetas con degradé.
@@ -1357,6 +1373,17 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Teléfono | Las anclas del informe se funden a la derecha mientras hay más para desplazar; los nombres de los casos recientes usan hasta dos renglones | §10.1 |
 | Moratoria | Con un solo régimen disponible, su tarjeta ocupa todo el ancho: el texto a la izquierda y los meses, grandes, a la derecha | §11.8 |
 | Liquidación | En el teléfono, cada haber percibido va en dos renglones (el mes entero y el importe); la importación de CSV muestra solo su botón, sin el texto cortado del navegador | §10.3 |
+
+### 21.1e Hecho en v5.7
+
+| Pantalla | Mejora | Dónde |
+| --- | --- | --- |
+| Todas | Grano de papel en el lienzo y tinta irregular en los grabados | §3.3.4 |
+| Pantallas de trabajo | Fondo de seguridad arriba, en el color del módulo, que entra y flota al bajar; filete grabado bajo el título | §3.3.4 |
+| Veredictos, Inicio y Cuenta | Orla de billete en el canto superior, con el brillo del holograma | §3.3.4 |
+| Marco | Enrejado tenue en el riel y microimpresión en el borde de la barra superior | §3.3.4 |
+| Entrega | Esquineros grabados en la portada del expediente | §3.3.4 |
+| Inicio | Los atajos dejan asomar la viñeta de su sección al pasar el puntero | §3.3.2 |
 
 ### 21.2 Pendiente
 

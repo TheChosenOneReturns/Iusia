@@ -24,6 +24,7 @@ import { criteria } from '../caso/caseLabels'
 import { calculateInitial, type InitialCalculation } from '../haber-inicial/initialCalculation'
 import { useCaseStore } from '../../lib/caso/caseStore'
 import { usePrimeraVez } from '../../components/elenco/entradas'
+import { Vineta, type GrabadoVineta } from '../../components/brand/Vineta'
 
 type Request = components['schemas']['HaberInicialSolicitud']
 
@@ -31,13 +32,13 @@ type Request = components['schemas']['HaberInicialSolicitud']
 const RecentCases = lazy(() => import('../casos/RecentCases').then((m) => ({ default: m.RecentCases })))
 
 /** Los trámites, cada uno con su denominación de color (DESIGN.md §5.6). Una línea por trámite: el resto está en su pantalla. */
-const procedures: { to: string; title: string; detail: string; icon: LucideIcon; modulo: Modulo }[] = [
-  { to: '/calculo-rapido', title: 'Cálculo rápido', detail: 'Un haber simulado en un minuto, con el promedio ya actualizado.', icon: Zap, modulo: 'rapido' },
-  { to: '/caso', title: 'Haber inicial', detail: 'Jubilación ordinaria, PUAM y regímenes especiales o diferenciales.', icon: WalletCards, modulo: 'haber' },
-  { to: '/retiro-invalidez', title: 'Retiro por invalidez', detail: 'Ingreso base de 60 meses y porcentaje según el aportante.', icon: HeartPulse, modulo: 'retiro' },
-  { to: '/pension', title: 'Pensión por fallecimiento', detail: 'Reparto entre cónyuge, conviviente e hijos.', icon: Users, modulo: 'pension' },
-  { to: '/movilidad', title: 'Movilidad', detail: 'El haber mes a mes, con la ley vigente o los tramos de un fallo.', icon: ChartNoAxesCombined, modulo: 'movilidad' },
-  { to: '/liquidacion', title: 'Liquidación de sentencia', detail: 'Diferencias, intereses y prescripción mes a mes.', icon: FileCheck2, modulo: 'liquidacion' },
+const procedures: { to: string; title: string; detail: string; icon: LucideIcon; modulo: Modulo; grabado: GrabadoVineta }[] = [
+  { to: '/calculo-rapido', title: 'Cálculo rápido', detail: 'Un haber simulado en un minuto, con el promedio ya actualizado.', icon: Zap, modulo: 'rapido', grabado: 'abaco' },
+  { to: '/caso', title: 'Haber inicial', detail: 'Jubilación ordinaria, PUAM y regímenes especiales o diferenciales.', icon: WalletCards, modulo: 'haber', grabado: 'balanza' },
+  { to: '/retiro-invalidez', title: 'Retiro por invalidez', detail: 'Ingreso base de 60 meses y porcentaje según el aportante.', icon: HeartPulse, modulo: 'retiro', grabado: 'faro' },
+  { to: '/pension', title: 'Pensión por fallecimiento', detail: 'Reparto entre cónyuge, conviviente e hijos.', icon: Users, modulo: 'pension', grabado: 'arbol' },
+  { to: '/movilidad', title: 'Movilidad', detail: 'El haber mes a mes, con la ley vigente o los tramos de un fallo.', icon: ChartNoAxesCombined, modulo: 'movilidad', grabado: 'reloj' },
+  { to: '/liquidacion', title: 'Liquidación de sentencia', detail: 'Diferencias, intereses y prescripción mes a mes.', icon: FileCheck2, modulo: 'liquidacion', grabado: 'monedas' },
 ]
 
 function readText(file: File) {
@@ -231,9 +232,11 @@ export function InicioPage({
       <section aria-labelledby="inicio-empezar" className="inicio-atajos">
         <h2 id="inicio-empezar" className="inicio-seccion-titulo">Empezar un trámite</h2>
         <ul role="list" className="atajos">
-          {procedures.map(({ to, title, detail, icon: Icon, modulo }) => (
+          {procedures.map(({ to, title, detail, icon: Icon, modulo, grabado }) => (
             <li key={to}>
               <ShellLink to={to} className="atajo" data-modulo={modulo} title={detail}>
+                {/* La viñeta de la sección asoma al pasar el puntero (DESIGN.md §3.3.2). */}
+                <Vineta grabado={grabado} className="atajo-vineta" />
                 <span className="atajo-icono"><Icon aria-hidden="true" size={20} strokeWidth={1.75} /></span>
                 <span>{title}<span className="visually-hidden">. {detail}</span></span>
               </ShellLink>

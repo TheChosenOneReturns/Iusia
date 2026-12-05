@@ -26,6 +26,16 @@ Reglas:
 
 ## Claude
 
+### 2026-12-05 · humano/frontend-v5-ornamentos · v5.7: ornamentos de imprenta de valores (pedido por el humano)
+
+- **Contexto:** el humano pidió más detalles de ese dibujo por toda la página, con granulado y animaciones. Rama apilada sobre `humano/frontend-v5-moratoria-liquidacion` (#194).
+- **Decisión:** una capa de ornamentos alrededor de los datos, nunca sobre ellos (DESIGN.md §3.3.4). `scripts/generar-ornamentos.mjs` dibuja `filete`, `orla`, `fondo-seguridad` (sin costuras en las dos direcciones) y `esquinero`; el grano de papel (`--grano-papel`, distinto en claro y en oscuro) y la tinta irregular (`--tinta-irregular`) son ruido SVG en `index.css`.
+  - Fondo de seguridad en `.pantalla::before`, con el `--hue` del módulo; no en Inicio ni en Cuenta (`:has(> .inicio, > .cuenta)`). Filete en `PageHeader`. Orla en `.result-primary::before`, `.inicio-portico::after` y `.cuenta-portada::before`. Enrejado en `.app-rail-inner::before` (el riel es sticky, ya es contexto de apilamiento). Microimpresión en `.app-topbar::after`. Esquineros en `.entrega-portada`.
+  - Movimiento solo con movimiento permitido y siempre de una vez o atado al desplazamiento: nada de bucles infinitos que repinten.
+  - Los atajos de Inicio llevan la viñeta de su sección, que asoma al pasar el puntero.
+- **Verificación:** 229 tests unitarios, tipos, lint y build. En el navegador, a 390, 768, 1024 y 1440 px, en claro y oscuro, sin desbordes.
+- **No verificado:** los e2e de Playwright.
+
 ### 2026-12-05 · humano/frontend-v5-grabados · v5.6: viñetas grabadas por pantalla, código de consulta y datos vencidos (pedido por el humano)
 
 - **Contexto:** sigue a la v5.5 (#190, ya en `main`), en una rama nueva desde `main`, porque toca `frontend/`. Al humano le gustaron los grabados y pidió más imágenes y animaciones, y tener en cuenta lo nuevo del backend (#192).
