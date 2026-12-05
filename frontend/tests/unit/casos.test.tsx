@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
@@ -10,6 +10,7 @@ import haberEjemplo from '../../src/lib/casos/haberEjemplo.json'
 import { CLAVE_SESION_DEMO, createMockRepositorio, ID_CUENTA_DEMO, MOCK_CUENTA } from '../../src/lib/casos/mock'
 import { caseState, CasosError } from '../../src/lib/casos/types'
 import { preloadRoute } from '../../src/routes'
+import { setThemePreference } from '../../src/lib/theme'
 
 vi.mock('../../src/api/client', async (importOriginal) => {
   const original = await importOriginal<typeof import('../../src/api/client')>()
@@ -132,7 +133,7 @@ describe('Cuenta y casos guardados', () => {
     const user = userEvent.setup()
     renderApp('/ingresar?volver=%2Finicio')
     await signIn(user)
-    expect(await screen.findByRole('link', { name: /Cuenta de Laura Ficticia/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Cuenta de Laura Ficticia/ })).toBeInTheDocument()
 
     await user.click(await screen.findByRole('button', { name: 'Probar con un caso de ejemplo' }))
     await screen.findByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' }, { timeout: 5000 })
@@ -197,13 +198,35 @@ describe('Cuenta y casos guardados', () => {
     expect(screen.getByRole('region', { name: 'Cobro del mes de alta' })).toBeInTheDocument()
   }, 15000)
 
+  it('el menú de la cuenta abre «Pantalla y sonido»; Escape vuelve, lo cierra y devuelve el foco a la persona', async () => {
+    const user = userEvent.setup()
+    const repo = fast()
+    await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
+    renderApp('/inicio', repo)
+    const persona = await screen.findByRole('button', { name: /Cuenta de Laura Ficticia/ })
+    await user.click(persona)
+    const menu = screen.getByRole('dialog', { name: 'Tu cuenta' })
+    expect(persona).toHaveAttribute('aria-expanded', 'true')
+    await waitFor(() => expect(within(menu).getByRole('link', { name: 'Ver mi cuenta' })).toHaveFocus())
+
+    await user.click(within(menu).getByRole('button', { name: /Pantalla y sonido/ }))
+    await user.click(within(menu).getByRole('radio', { name: /Oscuro/ }))
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    await user.keyboard('{Escape}')
+    expect(within(menu).getByRole('button', { name: /Pantalla y sonido/ })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Tu cuenta' })).not.toBeInTheDocument())
+    expect(persona).toHaveFocus()
+    setThemePreference('system')
+  })
+
   it('el modo privado desenfoca los nombres de los otros casos', async () => {
     const user = userEvent.setup()
     const repo = fast()
     await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
     renderApp('/cuenta', repo)
     await user.click(await screen.findByRole('tab', { name: 'Preferencias' }))
-    await user.click(await screen.findByRole('checkbox', { name: /Modo privado/ }))
+    await user.click(await screen.findByRole('switch', { name: /Modo privado/ }))
     expect(screen.getByText('Modo privado', { selector: '.status-pill' })).toBeInTheDocument()
     await user.click(screen.getAllByRole('link', { name: /Casos guardados/ })[0])
     const table = await screen.findByRole('table', { name: 'Casos del estudio' })

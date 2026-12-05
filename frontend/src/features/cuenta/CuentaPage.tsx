@@ -1,11 +1,27 @@
-import { PageHeader } from '../../components/ui/PageHeader'
-import { KeyRound, LogOut, MailPlus, ShieldAlert, Trash2, UserRound, Users } from 'lucide-react'
-import { useCallback, useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
-import { useNavigate } from 'react-router'
+import {
+  Building2,
+  Clock3,
+  EyeOff,
+  KeyRound,
+  LogOut,
+  MailPlus,
+  ShieldAlert,
+  SlidersHorizontal,
+  SunMoon,
+  Trash2,
+  UserRound,
+  Users,
+  Volume2,
+  type LucideIcon,
+} from 'lucide-react'
+import { useCallback, useEffect, useId, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import { StatusPill } from '../../components/ui/StatusPill'
+import { Avatar } from '../../components/ui/Avatar'
 import { Mazo } from '../../components/brand/Mazo'
+import { centerOf, themeOptions } from '../../lib/themeOptions'
 import { useSonido } from '../../lib/sonido'
-import { ThemeSwitcher } from '../../components/ui/ThemeSwitcher'
+import { setThemePreference, useThemePreference } from '../../lib/theme'
 import { useSession } from '../../lib/casos/session'
 import { puedeGuardar, type Integrante, type Invitacion } from '../../lib/casos/types'
 import { formatIsoDate } from '../../lib/format'
@@ -17,15 +33,27 @@ import { passwordOk } from '../acceso/password'
 const suscripcionLabels = { prueba: 'Período de prueba', activa: 'Activa', vencida: 'Vencida', cancelada: 'Cancelada' } as const
 const control = 'wizard-control min-h-11 rounded-md border px-3 py-2 text-base font-normal text-slate-950'
 const mensaje = (problema: unknown, otro: string) => problema instanceof Error && problema.message ? problema.message : otro
+const DIA = 86_400_000
 
-function Seccion({ id, titulo, icono, children }: { id: string; titulo: string; icono?: ReactNode; children: ReactNode }) {
+/** Una tarjeta de la cuenta: ícono, título, una línea que dice para qué es y el contenido. */
+function Seccion({ id, titulo, detalle, icono: Icono, tono, children }: {
+  id: string
+  titulo: string
+  detalle?: ReactNode
+  icono: LucideIcon
+  tono?: 'riesgo'
+  children: ReactNode
+}) {
   return (
-    <section aria-labelledby={id} className="surface grid content-start gap-3 p-4 sm:p-6">
-      <div className="flex items-center gap-2.5">
-        {icono && <span className="surface-icon">{icono}</span>}
-        <h2 id={id} className="surface-heading m-0">{titulo}</h2>
+    <section aria-labelledby={id} className={tono === 'riesgo' ? 'cuenta-tarjeta is-riesgo' : 'cuenta-tarjeta'}>
+      <div className="cuenta-tarjeta-encabezado">
+        <span className="cuenta-tarjeta-icono"><Icono aria-hidden="true" size={19} strokeWidth={1.8} /></span>
+        <div className="grid min-w-0 gap-0.5">
+          <h2 id={id} className="cuenta-tarjeta-titulo">{titulo}</h2>
+          {detalle && <p className="cuenta-tarjeta-detalle">{detalle}</p>}
+        </div>
       </div>
-      {children}
+      <div className="cuenta-tarjeta-cuerpo">{children}</div>
     </section>
   )
 }
@@ -92,16 +120,48 @@ function CambiarContrasena() {
   }
 
   return (
-    <form noValidate onSubmit={(event) => void submit(event)} className="grid gap-3" aria-label="Cambiar la contraseña">
-      <label htmlFor="contrasena-actual" className="grid gap-1 text-sm font-semibold text-slate-800">
+    <form noValidate onSubmit={(event) => void submit(event)} className="cuenta-dos-columnas" aria-label="Cambiar la contraseña">
+      <label htmlFor="contrasena-actual" className="grid content-start gap-1 text-sm font-semibold text-slate-800">
         Contraseña actual
         <input id="contrasena-actual" type="password" autoComplete="current-password" value={actual}
           onChange={(event) => { setActual(event.target.value); setError('') }} className={control} />
       </label>
       <NewPassword id="contrasena-nueva" label="Contraseña nueva" value={nueva} onChange={(value) => { setNueva(value); setError('') }} />
-      {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
-      <button type="submit" className="inicio-secundario justify-self-start" aria-disabled={busy}>{busy ? 'Cambiando…' : 'Cambiar la contraseña'}</button>
+      {error && <p role="alert" className="callout-banner is-danger m-0 cuenta-ancho-completo">{error}</p>}
+      <button type="submit" className="inicio-secundario justify-self-start cuenta-ancho-completo" aria-disabled={busy}>{busy ? 'Cambiando…' : 'Cambiar la contraseña'}</button>
     </form>
+  )
+}
+
+/** La suscripción, con los días que quedan en una barra. Sin precios (DESIGN.md §11.3). */
+function Suscripcion() {
+  const { sesion } = useSession()
+  const [hoy] = useState(() => Date.now())
+  if (!sesion) return null
+  const vencida = !puedeGuardar(sesion)
+  const vence = new Date(`${sesion.suscripcion.vence}T23:59:59`).getTime()
+  const dias = Math.max(0, Math.ceil((vence - hoy) / DIA))
+  const prueba = sesion.suscripcion.estado === 'prueba'
+  return (
+    <Seccion id="cuenta-suscripcion" titulo="Suscripción" icono={Clock3}
+      detalle={vencida ? 'Podés ver, archivar y borrar los casos, pero no crear ni guardar cambios.' : 'Lo que podés hacer con el estudio y hasta cuándo.'}>
+      <div className="cuenta-suscripcion">
+        <p className="m-0 flex flex-wrap items-center gap-2 text-sm text-slate-700">
+          <StatusPill tone={vencida ? 'warning' : 'official'}>{suscripcionLabels[sesion.suscripcion.estado]}</StatusPill>
+          hasta el {formatIsoDate(sesion.suscripcion.vence)}
+        </p>
+        {!vencida && (
+          <div className="cuenta-dias">
+            <p className="cuenta-dias-numero tabular-amount"><strong>{dias}</strong> {dias === 1 ? 'día' : 'días'}</p>
+            {prueba && (
+              <span className="cuenta-dias-barra" role="img" aria-label={`Quedan ${dias} de 30 días de prueba`}>
+                <span style={{ inlineSize: `${Math.min(100, (dias / 30) * 100)}%` }} />
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+    </Seccion>
   )
 }
 
@@ -164,36 +224,46 @@ function Estudio() {
 
   if (!sesion) return null
   return (
-    <Seccion id="cuenta-estudio" titulo="Estudio" icono={<Users aria-hidden="true" size={18} strokeWidth={1.75} />}>
-      {titular
-        ? <Renombrar id="estudio-nombre" label="Nombre del estudio" inicial={sesion.estudio.nombre}
-            onGuardar={async (nombre) => { await conSesion((repo) => repo.estudio.renombrar(nombre)); await refrescar(); showToast('Cambiaste el nombre del estudio.') }} />
-        : <p className="m-0 font-semibold text-slate-900">{sesion.estudio.nombre}</p>}
-      <ul className="m-0 grid gap-2 p-0" aria-label="Integrantes">
-        {(integrantes ?? []).map((persona) => (
-          <li key={persona.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span><strong className="text-slate-900">{persona.nombre}</strong> · {persona.correo}</span>
-            <span className="flex items-center gap-2">
-              <StatusPill tone={persona.rol === 'titular' ? 'official' : 'prescribed'}>{persona.rol === 'titular' ? 'Titular' : 'Integrante'}</StatusPill>
-              {titular && persona.rol !== 'titular' && (
-                <button type="button" className="casos-accion" onClick={() => void quitar(persona)} aria-label={`Quitar a ${persona.nombre}`}>
-                  {quitando === persona.id ? 'Confirmar' : 'Quitar'}
-                </button>
-              )}
-            </span>
-          </li>
-        ))}
-      </ul>
-      {quitando && <p role="status" className="m-0 text-xs text-slate-600">Sus casos pasan a tu nombre y se cierra su sesión. Tocá «Confirmar» para seguir.</p>}
+    <>
+      <Seccion id="cuenta-estudio" titulo="Estudio" icono={Building2}
+        detalle={titular ? 'El nombre que ven todos y quiénes trabajan con vos.' : 'El estudio en el que trabajás.'}>
+        {titular
+          ? <Renombrar id="estudio-nombre" label="Nombre del estudio" inicial={sesion.estudio.nombre}
+              onGuardar={async (nombre) => { await conSesion((repo) => repo.estudio.renombrar(nombre)); await refrescar(); showToast('Cambiaste el nombre del estudio.') }} />
+          : <p className="m-0 font-semibold text-slate-900">{sesion.estudio.nombre}</p>}
+        <ul className="cuenta-personas" aria-label="Integrantes">
+          {(integrantes ?? []).map((persona) => (
+            <li key={persona.id} className="cuenta-persona">
+              <Avatar nombre={persona.nombre} />
+              <span className="grid min-w-0">
+                <strong className="truncate text-slate-900">{persona.nombre}</strong>
+                <span className="truncate text-xs text-slate-600">{persona.correo}</span>
+              </span>
+              <span className="flex items-center gap-2">
+                <StatusPill tone={persona.rol === 'titular' ? 'official' : 'prescribed'}>{persona.rol === 'titular' ? 'Titular' : 'Integrante'}</StatusPill>
+                {titular && persona.rol !== 'titular' && (
+                  <button type="button" className="casos-accion" onClick={() => void quitar(persona)} aria-label={`Quitar a ${persona.nombre}`}>
+                    {quitando === persona.id ? 'Confirmar' : 'Quitar'}
+                  </button>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+        {quitando && <p role="status" className="m-0 text-xs text-slate-600">Sus casos pasan a tu nombre y se cierra su sesión. Tocá «Confirmar» para seguir.</p>}
+      </Seccion>
 
       {titular && (
-        <div className="grid gap-3 border-t border-slate-200 pt-3">
-          <h3 className="m-0 text-sm font-semibold text-slate-900">Invitaciones</h3>
+        <Seccion id="cuenta-invitaciones" titulo="Invitaciones" icono={Users} detalle="La invitación dura 7 días. Quien ya tiene cuenta se suma con ella si no tiene casos ni otros integrantes.">
           {invitaciones.length > 0 && (
-            <ul className="m-0 grid gap-2 p-0" aria-label="Invitaciones pendientes">
+            <ul className="cuenta-personas" aria-label="Invitaciones pendientes">
               {invitaciones.map((invitacion) => (
-                <li key={invitacion.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <span>{invitacion.correo} · vence el {formatIsoDate(invitacion.vence.slice(0, 10))}</span>
+                <li key={invitacion.id} className="cuenta-persona">
+                  <Avatar nombre={invitacion.correo} />
+                  <span className="grid min-w-0">
+                    <strong className="truncate text-slate-900">{invitacion.correo}</strong>
+                    <span className="text-xs text-slate-600">vence el {formatIsoDate(invitacion.vence.slice(0, 10))}</span>
+                  </span>
                   <button type="button" className="casos-accion" onClick={() => void cancelar(invitacion)} aria-label={`Cancelar la invitación a ${invitacion.correo}`}>Cancelar</button>
                 </li>
               ))}
@@ -212,10 +282,9 @@ function Estudio() {
           ) : (
             <p className="m-0 text-sm text-slate-700">Con la suscripción vencida no se puede invitar.</p>
           )}
-          <p className="m-0 text-xs text-slate-600">La invitación dura 7 días. Quien ya tiene cuenta se suma con ella si no tiene casos ni otros integrantes.</p>
-        </div>
+        </Seccion>
       )}
-    </Seccion>
+    </>
   )
 }
 
@@ -248,13 +317,10 @@ function DarDeBaja() {
   }
 
   return (
-    <Seccion id="cuenta-baja" titulo="Dar de baja la cuenta" icono={<Trash2 aria-hidden="true" size={18} strokeWidth={1.75} />}>
-      <p className="m-0 text-sm text-slate-700">
-        {titular
-          ? 'Se borran tu cuenta, el estudio y todos sus casos, también los archivados. Solo se puede si no hay otros integrantes.'
-          : 'Se borra tu cuenta. Tus casos quedan en el estudio, a nombre del titular.'}
-        {' '}No se puede deshacer.
-      </p>
+    <Seccion id="cuenta-baja" titulo="Dar de baja la cuenta" icono={Trash2} tono="riesgo"
+      detalle={<>{titular
+        ? 'Se borran tu cuenta, el estudio y todos sus casos, también los archivados. Solo se puede si no hay otros integrantes.'
+        : 'Se borra tu cuenta. Tus casos quedan en el estudio, a nombre del titular.'}{' '}No se puede deshacer.</>}>
       {!abierto ? (
         <button type="button" className="inicio-secundario justify-self-start" onClick={() => setAbierto(true)}>Quiero dar de baja la cuenta</button>
       ) : (
@@ -279,21 +345,44 @@ function DarDeBaja() {
   )
 }
 
-/** Cuenta (DESIGN.md §11.3): perfil, contraseña, estudio, suscripción, preferencias, sesión y baja. Sin precios. */
-type Pestana = 'perfil' | 'estudio' | 'preferencias'
+/** El tema, con una muestra de cómo se ve cada uno (DESIGN.md §5.2). */
+function ElegirTema() {
+  const preference = useThemePreference()
+  const nombre = useId()
+  return (
+    <fieldset className="cuenta-temas">
+      <legend className="visually-hidden">Tema</legend>
+      {themeOptions.map(({ value, short, description }) => (
+        <label key={value} className="cuenta-tema" data-tema={value}>
+          <input type="radio" name={nombre} value={value} checked={preference === value} className="cuenta-tema-radio"
+            onChange={(event) => setThemePreference(value, centerOf(event.currentTarget.parentElement ?? event.currentTarget))} />
+          <span aria-hidden="true" className="cuenta-tema-muestra">
+            <span className="cuenta-tema-riel" />
+            <span className="cuenta-tema-hoja"><span /><span /><span /></span>
+          </span>
+          <span className="cuenta-tema-texto">
+            <span className="font-semibold text-slate-900">{short}</span>
+            <span className="text-xs text-slate-600">{description}</span>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
 /** El golpe del mazo al dar un resultado (DESIGN.md §15.6). «Probar» lo hace sonar acá mismo, con este gesto. */
 function PreferenciaSonido() {
   const [activo, setActivo] = useSonido()
   const [golpe, setGolpe] = useState(0)
   return (
     <div className="preferencia-sonido">
-      <label className="flex min-h-11 items-start gap-3 text-sm">
-        <input type="checkbox" checked={activo} onChange={(event) => setActivo(event.target.checked)}
-          className="mt-0.5 size-5 shrink-0 accent-accent" aria-describedby="cuenta-sonido-ayuda" />
+      <label className="cuenta-interruptor">
         <span className="grid gap-0.5">
           <span className="font-semibold text-slate-900">Sonido del mazo</span>
           <span id="cuenta-sonido-ayuda" className="text-xs text-slate-600">Un golpe de madera, breve, cuando llega un resultado o al ingresar. Nunca suena solo.</span>
         </span>
+        <input type="checkbox" role="switch" className="interruptor" checked={activo} onChange={(event) => setActivo(event.target.checked)}
+          aria-describedby="cuenta-sonido-ayuda" />
       </label>
       <button type="button" className="inicio-secundario preferencia-sonido-probar" onClick={() => setGolpe((n) => n + 1)} disabled={!activo}>
         <Mazo golpe={golpe} tamano={44} /> Probar
@@ -302,106 +391,150 @@ function PreferenciaSonido() {
   )
 }
 
-const pestanas: [Pestana, string][] = [['perfil', 'Perfil'], ['estudio', 'Estudio'], ['preferencias', 'Preferencias']]
+/** Cuenta (DESIGN.md §11.3): la portada de la persona y tres secciones. Sin precios. */
+type Pestana = 'perfil' | 'estudio' | 'preferencias'
+const pestanas: { clave: Pestana; rotulo: string; detalle: string; icono: LucideIcon }[] = [
+  { clave: 'perfil', rotulo: 'Perfil', detalle: 'Nombre, contraseña y sesión', icono: UserRound },
+  { clave: 'estudio', rotulo: 'Estudio', detalle: 'Integrantes y suscripción', icono: Building2 },
+  { clave: 'preferencias', rotulo: 'Preferencias', detalle: 'Tema, sonido y privacidad', icono: SlidersHorizontal },
+]
+const esPestana = (valor: string): valor is Pestana => pestanas.some(({ clave }) => clave === valor)
+
+/** «el domingo a las 02:58»: el día y la hora en que vence la sesión, en 24 horas. */
+const horaDeVencimiento = (iso: string) => {
+  const fecha = new Date(iso)
+  if (Number.isNaN(fecha.getTime())) return undefined
+  const dia = new Intl.DateTimeFormat('es-AR', { weekday: 'long' }).format(fecha)
+  const hora = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(fecha)
+  return `el ${dia} a las ${hora}`
+}
 
 export function CuentaPage() {
   const session = useSession()
   const navigate = useNavigate()
+  const { hash } = useLocation()
   const { sesion, conSesion, refrescar } = session
 
-  // Tres pestañas (DESIGN.md §11.12). Un enlace con #estudio o #preferencias abre esa pestaña.
+  // Tres secciones (DESIGN.md §11.12). Un enlace con #estudio o #preferencias abre esa sección, también desde el menú
+  // de la cuenta con la pantalla ya abierta.
   const [pestana, setPestana] = useState<Pestana>(() => {
-    const hash = typeof window === 'undefined' ? '' : window.location.hash.slice(1)
-    return pestanas.some(([clave]) => clave === hash) ? hash as Pestana : 'perfil'
+    const pedida = hash.slice(1)
+    return esPestana(pedida) ? pedida : 'perfil'
   })
+  const [hashVisto, setHashVisto] = useState(hash)
+  if (hash !== hashVisto) {
+    setHashVisto(hash)
+    const pedida = hash.slice(1)
+    if (esPestana(pedida)) setPestana(pedida)
+  }
 
   function moverPestana(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
-    const index = pestanas.findIndex(([clave]) => clave === pestana)
-    const next = pestanas[(index + (event.key === 'ArrowRight' ? 1 : pestanas.length - 1)) % pestanas.length][0]
+    const atras = event.key === 'ArrowUp' || event.key === 'ArrowLeft'
+    const adelante = event.key === 'ArrowDown' || event.key === 'ArrowRight'
+    if (!atras && !adelante) return
+    event.preventDefault()
+    const index = pestanas.findIndex(({ clave }) => clave === pestana)
+    const next = pestanas[(index + (adelante ? 1 : pestanas.length - 1)) % pestanas.length].clave
     setPestana(next)
     document.getElementById('pestana-' + next)?.focus()
   }
 
   // La plataforma exige cuenta: sin sesión, RequireSession ya llevó al acceso.
   if (!sesion) return null
+  const rol = sesion.rol === 'titular' ? 'Titular' : 'Integrante'
   const vencida = !puedeGuardar(sesion)
+  const venceSesion = horaDeVencimiento(sesion.vence)
+
+  const salir = () => salirConTransicion(
+    () => session.salir().then(() => { showToast('Saliste de tu cuenta.', 'info') }),
+    () => void navigate('/ingresar', { replace: true }),
+  )
 
   return (
-    <div className="grid min-w-0 gap-6">
-      <PageHeader icon={UserRound} title="Cuenta">
-        {sesion.usuario.nombre} · {sesion.usuario.correo}
-      </PageHeader>
+    <div className="cuenta">
+      <header className="cuenta-portada">
+        <span aria-hidden="true" className="cuenta-portada-grabado" />
+        <Avatar nombre={sesion.usuario.nombre} tamano="grande" className="cuenta-portada-avatar" />
+        <div className="cuenta-portada-texto">
+          <h1 id="main-heading" tabIndex={-1} className="cuenta-portada-nombre">{sesion.usuario.nombre}</h1>
+          <p className="cuenta-portada-correo">{sesion.usuario.correo}</p>
+          <ul role="list" className="cuenta-portada-datos">
+            <li><Building2 aria-hidden="true" size={15} strokeWidth={1.9} /> {sesion.estudio.nombre} · {rol}</li>
+            <li data-tono={vencida ? 'aviso' : undefined}>
+              <Clock3 aria-hidden="true" size={15} strokeWidth={1.9} /> {suscripcionLabels[sesion.suscripcion.estado]} hasta el {formatIsoDate(sesion.suscripcion.vence)}
+            </li>
+          </ul>
+        </div>
+        <button type="button" className="cuenta-portada-salir" onClick={salir}>
+          <LogOut aria-hidden="true" size={16} strokeWidth={1.9} /> Salir
+        </button>
+      </header>
 
-      <div role="tablist" aria-label="Secciones de la cuenta" className="cuenta-pestanas" onKeyDown={moverPestana}>
-        {pestanas.map(([clave, rotulo]) => (
-          <button key={clave} type="button" role="tab" id={'pestana-' + clave} aria-controls={'panel-' + clave}
-            aria-selected={pestana === clave} tabIndex={pestana === clave ? 0 : -1} className="cuenta-pestana"
-            onClick={() => setPestana(clave)}>
-            {rotulo}
-          </button>
-        ))}
-      </div>
+      <div className="cuenta-cuerpo">
+        <div role="tablist" aria-label="Secciones de la cuenta" aria-orientation="vertical" className="cuenta-secciones" onKeyDown={moverPestana}>
+          {pestanas.map(({ clave, rotulo, detalle, icono: Icono }) => (
+            <button key={clave} type="button" role="tab" id={'pestana-' + clave} aria-controls={'panel-' + clave}
+              aria-labelledby={'pestana-' + clave + '-rotulo'} aria-describedby={'pestana-' + clave + '-detalle'}
+              aria-selected={pestana === clave} tabIndex={pestana === clave ? 0 : -1} className="cuenta-seccion"
+              onClick={() => setPestana(clave)}>
+              <span className="cuenta-seccion-icono"><Icono aria-hidden="true" size={18} strokeWidth={1.85} /></span>
+              <span className="grid min-w-0 text-start">
+                <span id={'pestana-' + clave + '-rotulo'} className="cuenta-seccion-rotulo">{rotulo}</span>
+                <span id={'pestana-' + clave + '-detalle'} className="cuenta-seccion-detalle">{detalle}</span>
+              </span>
+            </button>
+          ))}
+        </div>
 
-      <div role="tabpanel" id="panel-perfil" aria-labelledby="pestana-perfil" hidden={pestana !== 'perfil'} className="cuenta-grid">
-        <Seccion id="cuenta-perfil" titulo="Perfil" icono={<UserRound aria-hidden="true" size={18} strokeWidth={1.75} />}>
-          <Renombrar id="cuenta-nombre" label="Nombre y apellido" inicial={sesion.usuario.nombre}
-            onGuardar={async (nombre) => { await conSesion((repo) => repo.cuenta.modificar(nombre)); await refrescar(); showToast('Cambiaste tu nombre.') }} />
-          <p className="m-0 text-xs text-slate-600">El correo ({sesion.usuario.correo}) no se puede cambiar por ahora.</p>
-        </Seccion>
-        <Seccion id="cuenta-contrasena" titulo="Contraseña" icono={<KeyRound aria-hidden="true" size={18} strokeWidth={1.75} />}>
-          <CambiarContrasena />
-        </Seccion>
-        <section aria-labelledby="cuenta-sesion" className="surface grid content-start gap-3 p-4 sm:p-6">
-          <h2 id="cuenta-sesion" className="surface-heading m-0">Sesión</h2>
-          <button type="button" className="inicio-secundario justify-self-start"
-            onClick={() => salirConTransicion(
-              () => session.salir().then(() => { showToast('Saliste de tu cuenta.', 'info') }),
-              () => void navigate('/ingresar', { replace: true }),
-            )}>
-            <LogOut aria-hidden="true" size={16} /> Salir
-          </button>
-          {session.vencer && (
-            <div className="grid gap-1.5 border-t border-slate-200 pt-3">
-              <p className="m-0 text-xs text-slate-600">Solo para probar con el servidor de demostración.</p>
-              <button type="button" className="inicio-secundario justify-self-start"
-                onClick={() => { session.vencer?.(); showToast('La sesión venció: la próxima acción pide reingresar.', 'info') }}>
-                <ShieldAlert aria-hidden="true" size={16} /> Vencer la sesión
-              </button>
-            </div>
-          )}
-        </section>
-        <DarDeBaja />
-      </div>
+        <div role="tabpanel" id="panel-perfil" aria-labelledby="pestana-perfil" hidden={pestana !== 'perfil'} className="cuenta-panel">
+          <Seccion id="cuenta-perfil" titulo="Perfil" icono={UserRound} detalle="Cómo te ven en el estudio y en los casos que guardás.">
+            <Renombrar id="cuenta-nombre" label="Nombre y apellido" inicial={sesion.usuario.nombre}
+              onGuardar={async (nombre) => { await conSesion((repo) => repo.cuenta.modificar(nombre)); await refrescar(); showToast('Cambiaste tu nombre.') }} />
+            <p className="m-0 text-xs text-slate-600">El correo ({sesion.usuario.correo}) no se puede cambiar por ahora.</p>
+          </Seccion>
+          <Seccion id="cuenta-contrasena" titulo="Contraseña" icono={KeyRound} detalle="Al cambiarla se cierran tus otras sesiones.">
+            <CambiarContrasena />
+          </Seccion>
+          <Seccion id="cuenta-sesion" titulo="Sesión" icono={Clock3}
+            detalle={venceSesion ? `Esta sesión vence ${venceSesion}. Después, Iusia te pide ingresar de nuevo.` : 'Cada sesión dura 12 horas.'}>
+            {session.vencer ? (
+              <div className="grid gap-1.5">
+                <p className="m-0 text-xs text-slate-600">Solo para probar con el servidor de demostración.</p>
+                <button type="button" className="inicio-secundario justify-self-start"
+                  onClick={() => { session.vencer?.(); showToast('La sesión venció: la próxima acción pide reingresar.', 'info') }}>
+                  <ShieldAlert aria-hidden="true" size={16} /> Vencer la sesión
+                </button>
+              </div>
+            ) : (
+              <p className="m-0 text-sm text-slate-700">Para salir en este equipo, usá «Salir» arriba.</p>
+            )}
+          </Seccion>
+          <DarDeBaja />
+        </div>
 
-      <div role="tabpanel" id="panel-estudio" aria-labelledby="pestana-estudio" hidden={pestana !== 'estudio'} className="cuenta-grid">
-        <Estudio />
-        <Seccion id="cuenta-suscripcion" titulo="Suscripción">
-          <p className="m-0 flex flex-wrap items-center gap-2 text-sm text-slate-700">
-            <StatusPill tone={vencida ? 'warning' : 'official'}>{suscripcionLabels[sesion.suscripcion.estado]}</StatusPill>
-            hasta el {formatIsoDate(sesion.suscripcion.vence)}
-          </p>
-          {vencida && <p className="callout-banner is-warning m-0">Podés ver, archivar y borrar los casos, pero no crear ni guardar cambios.</p>}
-        </Seccion>
-      </div>
+        <div role="tabpanel" id="panel-estudio" aria-labelledby="pestana-estudio" hidden={pestana !== 'estudio'} className="cuenta-panel">
+          <Suscripcion />
+          <Estudio />
+        </div>
 
-      <div role="tabpanel" id="panel-preferencias" aria-labelledby="pestana-preferencias" hidden={pestana !== 'preferencias'} className="cuenta-grid">
-        <section aria-labelledby="cuenta-preferencias" className="surface grid content-start gap-4 p-4 sm:p-6">
-          <h2 id="cuenta-preferencias" className="surface-heading m-0">Preferencias</h2>
-          <div className="grid gap-1.5">
-            <span className="text-sm font-semibold text-slate-800">Tema</span>
-            <ThemeSwitcher />
-          </div>
-          <label className="flex min-h-11 items-start gap-3 text-sm">
-            <input type="checkbox" checked={session.privado} onChange={(event) => session.setPrivado(event.target.checked)}
-              className="mt-0.5 size-5 shrink-0 accent-accent" aria-describedby="cuenta-privado-ayuda" />
-            <span className="grid gap-0.5">
-              <span className="font-semibold text-slate-900">Modo privado</span>
-              <span id="cuenta-privado-ayuda" className="text-xs text-slate-600">Desenfoca los nombres de los otros casos para compartir pantalla con un cliente.</span>
-            </span>
-          </label>
-          <PreferenciaSonido />
-        </section>
+        <div role="tabpanel" id="panel-preferencias" aria-labelledby="pestana-preferencias" hidden={pestana !== 'preferencias'} className="cuenta-panel">
+          <Seccion id="cuenta-tema" titulo="Tema" icono={SunMoon} detalle="Cómo se ve Iusia en este equipo. También está junto a tu nombre, arriba.">
+            <ElegirTema />
+          </Seccion>
+          <Seccion id="cuenta-sonido" titulo="Sonido" icono={Volume2} detalle="El mazo golpea cuando llega un resultado.">
+            <PreferenciaSonido />
+          </Seccion>
+          <Seccion id="cuenta-privado" titulo="Privacidad" icono={EyeOff} detalle="Para compartir pantalla con un cliente.">
+            <label className="cuenta-interruptor">
+              <span className="grid gap-0.5">
+                <span className="font-semibold text-slate-900">Modo privado</span>
+                <span id="cuenta-privado-ayuda" className="text-xs text-slate-600">Desenfoca los nombres de los otros casos.</span>
+              </span>
+              <input type="checkbox" role="switch" className="interruptor" checked={session.privado}
+                onChange={(event) => session.setPrivado(event.target.checked)} aria-describedby="cuenta-privado-ayuda" />
+            </label>
+          </Seccion>
+        </div>
       </div>
     </div>
   )

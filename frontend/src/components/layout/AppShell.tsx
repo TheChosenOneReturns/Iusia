@@ -2,11 +2,10 @@ import { Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSPropert
 import { Outlet, useLocation } from 'react-router'
 import {
   ChevronDown,
+  ChevronLeft,
   FolderCheck,
   LayoutGrid,
   Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
   Search,
   UserRound,
   X,
@@ -18,6 +17,7 @@ import type { InitialCalculation } from '../../features/haber-inicial/initialCal
 import { ThemeSwitcher } from '../ui/ThemeSwitcher'
 import { Marca } from '../brand/Marca'
 import { CommandPalette } from './CommandPalette'
+import { AccountMenu } from './AccountMenu'
 import { allNavItems, navGroups, type Modulo } from './navigation'
 import { ShellLink, ShellNavLink } from './ShellLink'
 import { CaseThread } from './CaseThread'
@@ -82,16 +82,20 @@ function useRailSlider(pathname: string, collapsed: boolean) {
       }
       const navBox = element.getBoundingClientRect()
       const box = active.getBoundingClientRect()
-      element.style.setProperty('--slider-y', `${box.top - navBox.top}px`)
+      element.style.setProperty('--slider-y', `${box.top - navBox.top + element.scrollTop}px`)
       element.style.setProperty('--slider-x', `${box.left - navBox.left}px`)
       element.style.setProperty('--slider-w', `${box.width}px`)
       element.style.setProperty('--slider-h', `${box.height}px`)
     }
     place()
     const frame = requestAnimationFrame(() => element.setAttribute('data-slider-ready', ''))
+    // El ancho del rail se anima al colapsar: el deslizador se vuelve a medir mientras cambia.
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : undefined
+    observer?.observe(element)
     window.addEventListener('resize', place)
     return () => {
       cancelAnimationFrame(frame)
+      observer?.disconnect()
       window.removeEventListener('resize', place)
     }
   }, [pathname, collapsed])
@@ -192,7 +196,18 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  const shell = useRef<HTMLDivElement>(null)
   const toggleRail = () => {
+    // Mientras el ancho se anima, el rail recorta su contenido y la manija da su empujón (DESIGN.md §7.2).
+    const element = shell.current
+    if (element) {
+      element.dataset.railMoving = ''
+      window.clearTimeout(Number(element.dataset.railTimer))
+      element.dataset.railTimer = String(window.setTimeout(() => {
+        delete element.dataset.railMoving
+        delete element.dataset.railTimer
+      }, 480))
+    }
     setRailCollapsed((collapsed) => {
       const next = !collapsed
       try {
@@ -205,7 +220,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
   }
 
   return (
-    <div className="app-shell" data-rail={railCollapsed ? 'collapsed' : 'expanded'}>
+    <div ref={shell} className="app-shell" data-rail={railCollapsed ? 'collapsed' : 'expanded'}>
       <a href="#main-heading" className="visually-hidden skip-link">
         Saltar al contenido principal
       </a>
@@ -224,17 +239,19 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
             <NavGroups />
           </nav>
 
+          {/* La columna de ius, grabada, al pie del menú: llena el riel sin decir nada más. */}
+          <span aria-hidden="true" className="app-rail-grabado" />
+
+          {/* La manija: a media altura del borde del riel; la flecha gira hacia donde va el menú. */}
           <button
             type="button"
             className="app-rail-toggle"
             aria-pressed={railCollapsed}
             onClick={toggleRail}
             aria-label={railCollapsed ? 'Expandir menú lateral' : 'Colapsar menú lateral'}
+            data-label={railCollapsed ? 'Expandir menú' : 'Colapsar menú'}
           >
-            {railCollapsed
-              ? <PanelLeftOpen aria-hidden="true" size={18} strokeWidth={1.75} />
-              : <PanelLeftClose aria-hidden="true" size={18} strokeWidth={1.75} />}
-            <span className="app-nav-text">Colapsar menú</span>
+            <ChevronLeft aria-hidden="true" size={16} strokeWidth={2.25} />
           </button>
         </div>
       </header>
@@ -282,11 +299,10 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
                 <span className="app-search-label">Buscar</span>
                 <kbd className="app-search-kbd">Ctrl K</kbd>
               </button>
+              {/* El tema, siempre a mano, junto a quien soy (v5.5). */}
+              <ThemeSwitcher barra />
               {session.estado === 'activa' && session.sesion ? (
-                <ShellLink to="/cuenta" className="app-account" aria-label={`Cuenta de ${session.sesion.usuario.nombre}`}>
-                  <UserRound aria-hidden="true" size={16} strokeWidth={1.9} />
-                  <span className="app-account-name">{session.sesion.usuario.nombre}</span>
-                </ShellLink>
+                <AccountMenu onSearch={() => setPaletteOpen(true)} />
               ) : session.estado === 'sin-sesion' ? (
                 <ShellLink to={`/ingresar?volver=${encodeURIComponent(pathname)}`} className="app-account">
                   <UserRound aria-hidden="true" size={16} strokeWidth={1.9} />
@@ -299,7 +315,6 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
                   <span>Ingresar</span>
                 </span>
               )}
-              {/* El tema vive en la cuenta y en el menú móvil: la barra queda para buscar y saber quién soy (v5). */}
               <details className={isMock ? 'app-connection is-mock' : 'app-connection'}>
                 <summary aria-label={isMock ? 'Modo Mock (:4010)' : 'Modo Integración'} title={isMock ? undefined : 'Conectado al servidor de cálculo'}>
                   <span aria-hidden="true" className={isMock ? 'app-status-dot is-mock' : 'app-status-dot'} />

@@ -153,7 +153,7 @@ describe('Cuenta y estudio', () => {
     await user.clear(nombre)
     await user.type(nombre, 'Laura Ficticia de Prueba')
     await user.click(within(screen.getByRole('region', { name: 'Perfil' })).getByRole('button', { name: 'Guardar' }))
-    expect(await screen.findByText('Laura Ficticia de Prueba · laura@ejemplo.test')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Laura Ficticia de Prueba' })).toBeInTheDocument()
 
     // v5.2: la cuenta va en pestañas; invitar está en «Estudio».
     await user.click(screen.getByRole('tab', { name: 'Estudio' }))
