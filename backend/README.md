@@ -8,11 +8,11 @@ Motor de cálculo previsional y API. Implementa la lógica de [`docs/informe-tec
 
 | Carpeta | Contenido |
 | --- | --- |
-| `api/` | Capa HTTP: rutas, CORS y traducción de errores al esquema `Error` del contrato |
+| `api/` | Capa HTTP: rutas, CORS, traducción de errores al esquema `Error` del contrato, y registro y cabeceras de seguridad (`observabilidad.py`, `registro.py`) |
 | `motor/` | Librería de cálculo pura, sin HTTP: haber inicial, movilidad y liquidación de sentencias |
 | `persistencia/` | SQLite de cuentas, estudios y casos guardados, cifrado AES-GCM del contenido y contraseñas con scrypt |
 | `data/` | Tablas fechadas en CSV con norma y fuente; ver `data/README.md` |
-| `tablas/` | Carga y validación de las tablas de `data/` |
+| `tablas/` | Carga y validación de las tablas de `data/`, su manifiesto (`manifiesto.py`: SHA-256 de cada CSV y huella global) y sus reglas de frescura (`frescura.py`) |
 | `tests/` | Tests unitarios y de contrato; `tests/contrato.py` valida respuestas contra `contracts/openapi.yaml` |
 
 ## Desarrollo local
@@ -32,11 +32,11 @@ Con el servidor levantado: `http://localhost:8000/v1/salud` y la documentación 
 
 | Endpoint | Estado |
 | --- | --- |
-| `GET /v1/salud` | Completo |
+| `GET /v1/salud` | Completo. `estado` es `degradado` si alguna tabla de `data/` venció según `tablas/frescura.py`: el servicio calcula, pero con datos viejos |
 | `GET /v1/montos/{periodo}` | Completo, de 2024-07 al último mes cargado, con el bono del mes (`bono_previsional.csv`) y el SMVM vigente (`smvm.csv`) |
 | `POST /v1/haber-inicial` | Altas desde 1995-04 (Ley 24.463): montos del mes de alta de `montos_1995_2009.csv` (criterio ANSES, con advertencia), `montos_historicos.csv` desde 2009-03 y `montos_mensuales.csv` desde 2024-07. Modo simulación (`promedio_actualizado`) para cualquiera de esas altas. Con `judicial_isbic`, también los ceses de 1997-12 a 2009-02, actualizados solo con el ISBIC. Modo mensual con historia laboral para ceses del 28/02/2009 al 27/02/2027: índice combinado de la SSSS (Disposiciones 10/2026 y 15/2026, que repiten la serie de las leyes 26.417, 27.426 y 27.609; cada alta cita la que rige para su mes) y bases imponibles desde 1994-02 (primer tope). Con `judicial_isbic`, los meses hasta 02/2009 se actualizan con el ISBIC (1988-01 a 2009-02) y desde allí con el índice oficial. Ceses fuera de ese rango responden 404 `SIN_DATOS`. Suma el suplemento del art. 125 bis (82 % del SMVM, con 30 años de aportes efectivos sin moratoria) y el bono del mes de alta, y `total_mensual`. |
 | `POST /v1/movilidad` | Fórmula legal de cada período desde 1995-04 (Ley 24.463, sin ajustes hasta 2004-08 y los aumentos de 2004 a 2008). Tramos de sentencia: `badaro` entre 2002-01 y 2006-12 (índice de salarios, pauta de ANSES); `ley_27426` y `dnu_274_2024` se recalculan con IPC y RIPTE fuera de su vigencia; las fórmulas que dependen de la recaudación o de decretos (24.463, 26.417, 27.609, decretos 2020) responden 404 fuera de su vigencia Cada mes con decreto informa el bono, y con `treinta_anios_efectivos`, el suplemento; ninguno entra en la cadena. |
-| `GET /v1/indices/{serie}` | `ipc` y `ripte` completos desde 2016-12; `tasa_pasiva_bcra` desde 2008-12, con el índice al último día de cada mes. Aceptan `desde` y `hasta`. `salarios_indec` e `isbic`: 404 hasta cargarlas |
+| `GET /v1/indices/{serie}` | `ipc` y `ripte` completos desde 2016-12; `tasa_pasiva_bcra` desde 2008-12, con el índice al último día de cada mes. `isbic` de 1988-01 a 2015-08 (solo los meses definitivos; los provisorios hasta 2016-09 no se publican). Aceptan `desde` y `hasta`. `salarios_indec`: 404 hasta cargarla |
 | `POST /v1/liquidacion` | Completo: diferencias mes a mes con la movilidad legal o la de la sentencia, aguinaldo, prescripción bienal, tope del haber máximo con el umbral del 15 % e intereses a tasa pasiva del BCRA. Meses cobrados desde 2004-09 (primer haber máximo de la cadena); `fecha_liquidacion` hasta el último día cargado de la tasa, que empieza en abril 1995 |
 
 | Sesión, cuentas, estudio y casos (`/v1/sesion`, `/v1/cuentas…`, `/v1/estudio…`, `/v1/casos…`) | Completos (T-34): cookie `iusia_sesion` con CSRF, verificación del correo, recuperación, invitaciones, casos con `If-Match` y resultados por etapa cifrados en reposo. Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-36). La suscripción la cambia una persona con `python -m scripts.suscripcion` |
@@ -51,7 +51,43 @@ ruff format --check .
 pytest
 ```
 
-Lo mismo corre en GitHub Actions (`backend-ci`) en cada PR que toca `backend/` o `contracts/`.
+Lo mismo corre en GitHub Actions (`backend-ci`) en cada PR que toca `backend/` o `contracts/`. El job `imagen` además construye la imagen de Docker, la arranca y comprueba que reproduce el ejemplo dorado de `/v1/haber-inicial`.
+
+Los montos se redondean siempre mitad hacia arriba, como ANSES, con `motor.tipos.texto_decimal`. `tests/test_redondeo.py` falla si aparece un `quantize` sin `rounding` o un `f"{x:.2f}"`, que redondean al par según el contexto del hilo.
+
+## Datos al día
+
+```powershell
+.venv\Scripts\python -m scripts.estado_datos              # sale con 1 si alguna tabla venció
+.venv\Scripts\python -m scripts.estado_datos --json       # para un cron o un monitor
+.venv\Scripts\python -m scripts.estado_datos --estricto   # los avisos también fallan
+```
+
+Las reglas están en `tablas/frescura.py`: los montos y el bono de ANSES tienen que cubrir el mes en curso; la tasa pasiva vence a los 7 días; el IPC y el RIPTE, con el rezago de publicación del INDEC y la SSS; el índice de remuneraciones y el SMVM avisan 45 días antes de quedarse sin meses. Al arrancar, el servicio registra la huella del manifiesto (`iusia.datos`): con la misma huella y el mismo commit, un cálculo se reproduce igual.
+
+## Producción
+
+La imagen está en `backend/Dockerfile`: Python 3.12 slim, usuario sin privilegios, la base en el volumen `/datos` y un healthcheck sobre `/v1/salud`.
+
+```bash
+docker build -t iusia-backend backend
+docker run -d -p 8000:8000 -v iusia-datos:/datos \
+  -e IUSIA_CLAVE_DATOS=... -e IUSIA_URL_FRONTEND=https://app.ejemplo.test \
+  -e IUSIA_SMTP_HOST=... -e FORWARDED_ALLOW_IPS=10.0.0.2 iusia-backend
+```
+
+- **Mismo origen:** el proxy (Caddy, nginx o el balanceador) sirve el frontend y pasa `/v1` al backend. Así la cookie `iusia_sesion` (`Secure`, `SameSite=Lax`, ruta `/v1`) no necesita CORS.
+- **TLS en el proxy:** la cookie es `Secure`. uvicorn toma `X-Forwarded-Proto` solo de las IP de `FORWARDED_ALLOW_IPS`; con otra IP la sesión no funciona.
+- **Un solo proceso:** la base es SQLite y el límite de intentos vive en memoria.
+- **La clave aparte:** `IUSIA_CLAVE_DATOS` va en el gestor de secretos, nunca en el volumen ni en el respaldo. Respaldo en caliente: `docker exec <contenedor> python -m scripts.respaldo /datos/respaldos/iusia.sqlite3`, y copiar ese archivo fuera del servidor.
+- **Datos al día:** `docker exec <contenedor> python -m scripts.estado_datos --json` en un cron diario, o mirar `estado` en `/v1/salud`. Actualizar los CSV es un commit y una imagen nueva.
+
+### Registro y cabeceras
+
+- Una línea JSON por solicitud en `iusia.acceso`: método, plantilla de la ruta (`/v1/casos/{caso_id}`), estado, duración en ms e id. Nunca cuerpos, consultas, cookies, IP ni datos de la cuenta. El acceso propio de uvicorn va apagado (`--no-access-log`).
+- `X-Request-ID`: se respeta el del proxy (8 a 64 caracteres `A-Z a-z 0-9 . _ -`) o se genera uno. Vuelve en la respuesta y CORS lo expone, para cruzar un reclamo con el registro.
+- En toda respuesta: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` y `X-Frame-Options: DENY`; en `/v1`, además, `Content-Security-Policy: default-src 'none'`.
+- `Cache-Control: no-store` en todo `/v1` salvo los datos públicos (`salud`, `montos`, `indices` y `regimenes-diferenciales`): un cálculo o un caso no queda en ninguna caché.
 
 ## Variables de entorno
 
@@ -59,8 +95,10 @@ Lo mismo corre en GitHub Actions (`backend-ci`) en cada PR que toca `backend/` o
 | --- | --- | --- |
 | `IUSIA_CORS_ORIGINS` | `http://localhost:5173` | Orígenes permitidos, separados por coma (frontend local de antigravity) |
 | `IUSIA_VERSION_DATOS` | Último período de `data/montos_mensuales.csv` | Fuerza el período de datos que informa `/v1/salud` |
-| `IUSIA_ENTORNO` | `desarrollo` | Con `produccion`, exige `IUSIA_CLAVE_DATOS` e `IUSIA_SMTP_HOST` al arrancar |
+| `IUSIA_ENTORNO` | `desarrollo` (`produccion` en la imagen de Docker) | Con `produccion`, exige al arrancar `IUSIA_CLAVE_DATOS`, `IUSIA_SMTP_HOST` y un `IUSIA_URL_FRONTEND` con `https://` |
 | `IUSIA_BASE_DATOS` | `backend/var/iusia.sqlite3` | Archivo SQLite de cuentas y casos (`var/` no se versiona) |
 | `IUSIA_CLAVE_DATOS` | En desarrollo, `var/clave-datos.dev`, generada la primera vez | Clave AES-256 en base64 que cifra el contenido de los casos. Sin ella no se pueden leer: guardarla aparte de la base. Para generar una: `python -c "from persistencia.cifrado import generar_clave; print(generar_clave())"`. Para cambiarla: `python -m scripts.rotar_clave`, con el servicio detenido y un respaldo hecho. Respaldo: `python -m scripts.respaldo [destino]`, en caliente; la copia sigue cifrada |
 | `IUSIA_URL_FRONTEND` | El primer origen de CORS | Base de los enlaces de los correos (`/verificar`, `/recuperar`, `/invitacion`) |
 | `IUSIA_SMTP_HOST`, `IUSIA_SMTP_PUERTO`, `IUSIA_SMTP_USUARIO`, `IUSIA_SMTP_CONTRASENA`, `IUSIA_SMTP_REMITENTE` | Sin SMTP: los correos van al registro | Envío por SMTP con STARTTLS (puerto 587 por defecto) |
+| `FORWARDED_ALLOW_IPS` | `127.0.0.1` | IP del proxy en las que uvicorn confía para `X-Forwarded-Proto` y `X-Forwarded-For` |
+| `PUERTO` | `8000` | Puerto del contenedor |
