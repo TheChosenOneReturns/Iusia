@@ -2,6 +2,7 @@ import { AlertCircle, AlertTriangle, Route } from 'lucide-react'
 import { apiEnv } from '../../api/client'
 import type { components } from '../../api/schema'
 import { StepTraceList } from '../../components/ui/TraceabilityPrimitives'
+import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
 import { isNoData } from '../../lib/apiErrors'
 
@@ -15,6 +16,7 @@ export function BenefitMessages({ error, failed }: { error?: components['schemas
       <div role="alert" className="no-data-region">
         <NoDataNotice suggestion="Revisá la fecha, o informá el ingreso base para calcular en modo simulación.">
           <p className="m-0">{error?.mensaje}</p>
+          <CodigoSolicitud error={error} />
         </NoDataNotice>
       </div>
     )
@@ -32,6 +34,7 @@ export function BenefitMessages({ error, failed }: { error?: components['schemas
           {error.detalles.map(({ campo, problema }, index) => <li key={index}>{campo} · {problema}</li>)}
         </ul>
       )}
+      <CodigoSolicitud error={error} />
     </div>
   )
 }

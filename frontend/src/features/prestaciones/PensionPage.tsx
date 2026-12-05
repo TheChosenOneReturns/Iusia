@@ -98,7 +98,7 @@ export function PensionPage() {
 
   return (
     <div className="report-print grid min-w-0 gap-6">
-      <PageHeader icon={Users} title="Pensión por fallecimiento">
+      <PageHeader icon={Users} title="Pensión por fallecimiento" vineta="arbol">
         La pensión del grupo y la parte de cada beneficiario, con el derecho y el fundamento de cada uno.
       </PageHeader>
       <form className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6" method="post" noValidate
@@ -220,10 +220,11 @@ export function PensionPage() {
       </form>
       {result && (
         <>
-          <NextStep to="/movilidad" label="Proyectar con movilidad"
-            state={{ haber: result.haber_base, periodo_base: result.periodo_alta, origen: 'haber base de la pensión' }}
-            hint="Siguiente paso: actualizar el haber base, del que salen las partes de cada beneficiario." />
-          <PensionResult result={result} focusResult={!calculation.isIdle} />
+          <PensionResult result={result} focusResult={!calculation.isIdle} siguiente={
+            <NextStep to="/movilidad" label="Proyectar con movilidad"
+              state={{ haber: result.haber_base, periodo_base: result.periodo_alta, origen: 'haber base de la pensión' }}
+              hint="Siguiente paso: actualizar el haber base, del que salen las partes de cada beneficiario." />
+          } />
         </>
       )}
     </div>

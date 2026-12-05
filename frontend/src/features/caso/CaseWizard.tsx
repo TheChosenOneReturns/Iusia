@@ -27,6 +27,7 @@ import {
 import { CalculatingState } from '../../components/ui/StateIllustration'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
 import { isNoData } from '../../lib/apiErrors'
+import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { MonthlyLedger } from '../../components/ui/MonthlyLedger'
 import { remunerationText } from '../../components/ui/ledgerTexts'
@@ -807,6 +808,7 @@ export function CaseWizard({
                 ))}
               </ul>
             )}
+            <CodigoSolicitud error={apiError} />
           </div>
           {calculation.isPending && (
             <CalculatingState label="Calculando el haber inicial" />

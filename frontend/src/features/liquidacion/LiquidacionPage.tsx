@@ -22,6 +22,7 @@ import {
 import { CalculatingState } from '../../components/ui/StateIllustration'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
 import { isNoData } from '../../lib/apiErrors'
+import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { FormSteps } from '../../components/ui/FormSteps'
 import { firstStepWithErrors } from '../../lib/formSteps'
@@ -156,7 +157,7 @@ export function LiquidacionPage() {
 
   return (
     <div className="report-print report-wide grid min-w-0 gap-6">
-      <PageHeader icon={FileCheck2} title="Liquidación de sentencias de reajuste">
+      <PageHeader icon={FileCheck2} title="Liquidación de sentencias de reajuste" vineta="monedas">
         Cargá los datos del fallo y los haberes percibidos para obtener las diferencias e intereses por mes.
       </PageHeader>
 
@@ -295,6 +296,7 @@ export function LiquidacionPage() {
               ))}
             </ul>
           )}
+          <CodigoSolicitud error={apiError} />
         </div>
         {calculation.isPending && <CalculatingState label="Calculando la liquidación" />}
         <div className="flex flex-wrap items-center justify-end gap-3">

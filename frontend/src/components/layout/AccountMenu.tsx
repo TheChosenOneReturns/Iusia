@@ -16,6 +16,7 @@ import {
 import { apiEnv } from '../../api/client'
 import { useDataVersion } from '../../api/useDataVersion'
 import { useSession } from '../../lib/casos/session'
+import { useMiRetrato } from '../../lib/retrato'
 import { formatPeriodo } from '../../lib/format'
 import { movimientoPermitido } from '../../lib/movimiento'
 import { golpeDeMazo, useSonido } from '../../lib/sonido'
@@ -92,6 +93,7 @@ function Interruptor({ icono: Icono, titulo, detalle, activo, onChange }: {
  */
 export function AccountMenu({ onSearch }: { onSearch: () => void }) {
   const session = useSession()
+  const retrato = useMiRetrato(session.sesion?.usuario.id ?? '')
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const vigente = useDataVersion()
@@ -182,7 +184,7 @@ export function AccountMenu({ onSearch }: { onSearch: () => void }) {
         aria-label={`Cuenta de ${nombre}`}
         onClick={() => (abierto ? cerrar(false) : setAbierto(true))}
       >
-        <Avatar nombre={nombre} />
+        <Avatar nombre={nombre} retrato={retrato} />
         <span className="app-account-name">{nombre}</span>
         <ChevronDown aria-hidden="true" className="app-account-chevron" size={15} strokeWidth={2} />
       </button>
@@ -194,7 +196,7 @@ export function AccountMenu({ onSearch }: { onSearch: () => void }) {
               <div className="cuenta-menu-tarjeta">
                 <span aria-hidden="true" className="cuenta-menu-grabado" />
                 <div className="cuenta-menu-persona">
-                  <Avatar nombre={nombre} tamano="medio" />
+                  <Avatar nombre={nombre} tamano="medio" retrato={retrato} />
                   <div className="cuenta-menu-persona-texto">
                     <p className="cuenta-menu-nombre">{nombre}</p>
                     <p className="cuenta-menu-correo">{correo}</p>

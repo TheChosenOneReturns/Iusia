@@ -16,6 +16,7 @@ import { compareMovement, movementSchema } from './movementDraft'
 import { CalculatingState } from '../../components/ui/StateIllustration'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
 import { isNoData } from '../../lib/apiErrors'
+import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { useLocation } from 'react-router'
 import { formatPeriodo, formatPesos } from '../../lib/format'
@@ -40,6 +41,7 @@ function CalculationError({ label, error }: { label: string; error: ContractErro
           ))}
         </ul>
       )}
+      <CodigoSolicitud error={error} />
     </div>
   )
 }
@@ -125,7 +127,7 @@ export function MovilidadPage() {
 
   return (
     <div className="report-print grid min-w-0 gap-6">
-      <PageHeader icon={ChartNoAxesCombined} title="Simulador de movilidad previsional">
+      <PageHeader icon={ChartNoAxesCombined} title="Simulador de movilidad previsional" vineta="reloj">
         Proyectá un haber mes a mes y compará la movilidad legal con los tramos de una sentencia.
       </PageHeader>
 

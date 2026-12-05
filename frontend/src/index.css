@@ -469,8 +469,9 @@ body {
   color: #fff;
 }
 
-/* Rail colapsado: solo íconos, con la etiqueta como tooltip. */
-.app-shell[data-rail="collapsed"] :is(.app-nav-text, .app-brand-name, .app-nav-group-label) {
+/* Rail colapsado: solo íconos, con la etiqueta como tooltip. Solo el riel: el cajón del teléfono y la tablet usa los
+   mismos grupos y siempre muestra las etiquetas, aunque el riel de escritorio haya quedado colapsado. */
+.app-shell[data-rail="collapsed"] .app-rail :is(.app-nav-text, .app-brand-name, .app-nav-group-label) {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -485,12 +486,12 @@ body {
   padding-inline: 0;
 }
 
-.app-shell[data-rail="collapsed"] .app-rail-header {
+.app-shell[data-rail="collapsed"] .app-rail .app-rail-header {
   justify-content: center;
   padding-inline: 0;
 }
 
-.app-shell[data-rail="collapsed"] .app-nav-groups {
+.app-shell[data-rail="collapsed"] .app-rail .app-nav-groups {
   gap: 0.75rem;
 }
 
@@ -2993,7 +2994,7 @@ a.case-thread-link:hover {
   inline-size: 20rem;
   aspect-ratio: 1;
   background: var(--text-on-ink-accent);
-  opacity: light-dark(0.06, 0.08);
+  opacity: 0.07;
   mask: url("./assets/guilloche/roseta.svg") center / contain no-repeat;
   pointer-events: none;
 }
@@ -4004,7 +4005,7 @@ a.case-thread-link:hover {
     inline-size: 12rem;
     inset-block-end: -5rem;
     inset-inline-end: -4.5rem;
-    opacity: light-dark(0.05, 0.06);
+    opacity: 0.055;
   }
 }
 
@@ -6465,7 +6466,8 @@ html {
   background: color-mix(in oklab, var(--hue) 4%, var(--surface-paper));
 }
 
-.reciente-nombre { overflow: hidden; color: var(--text-primary); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+/* El nombre del caso es lo que se busca con la vista: hasta dos renglones antes de cortarse. */
+.reciente-nombre { display: -webkit-box; overflow: hidden; color: var(--text-primary); font-weight: 600; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
 .reciente-detalle { color: var(--text-muted); font-size: 0.8125rem; }
 .reciente-flecha { color: var(--text-muted); }
 
@@ -6570,8 +6572,14 @@ html {
   }
 }
 
-/* Hilo del caso en tablet: una sola línea que se desplaza, no dos renglones partidos. */
-@media (width < 76rem) {
+/*
+ * Hilo del caso cuando no entra en su lugar (tablet, o escritorio con el menú abierto): una sola línea que se
+ * desplaza, no dos renglones partidos con un trazo colgando. Lo decide el ancho del propio hilo, no el de la ventana.
+ */
+.case-thread { container: hilo / inline-size; }
+
+@media (width >= 40rem) {
+@container hilo (width < 50rem) {
   .case-thread-list {
     position: relative; /* los textos solo para lectores quedan dentro del desplazamiento, no estiran la página */
     flex-wrap: nowrap;
@@ -6582,6 +6590,7 @@ html {
 
   .case-thread-list::-webkit-scrollbar { display: none; }
   .case-thread-item { flex: none; }
+}
 }
 
 /* Pasos en pantallas angostas: una fila de números y el nombre del actual. */
@@ -7104,10 +7113,21 @@ html {
   outline-color: var(--focus-ring-on-ink);
 }
 
+/*
+ * Teléfono: el tribunal no va detrás del texto (ahí no se veía), sino debajo de los botones, entero y nítido, como el
+ * palacio del acceso. El pórtico gana alto abajo para él y el velo cubre solo el texto.
+ */
 @media (width < 48rem) {
-  .inicio-portico { align-content: start; min-block-size: 0; }
-  .inicio-grabado { inline-size: 120%; inset-inline-end: -10%; inset-block: auto -2%; block-size: 70%; opacity: 0.22; mask-position: center bottom; }
-  .inicio-portico::before { background: linear-gradient(180deg, var(--ink-night) 30%, rgb(23 15 54 / 0.7) 70%, transparent); }
+  .inicio-portico { align-content: start; min-block-size: 0; padding-block-end: clamp(9.5rem, 46vw, 14rem); }
+  .inicio-grabado {
+    inset-inline: 3% 3%;
+    inset-block: auto 0.75rem;
+    inline-size: auto;
+    block-size: clamp(8.5rem, 42vw, 13rem);
+    opacity: 0.55;
+    mask-position: center bottom;
+  }
+  .inicio-portico::before { background: linear-gradient(180deg, var(--ink-night) 0%, rgb(23 15 54 / 0.85) 45%, transparent 68%); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -8469,4 +8489,302 @@ button.app-account[aria-expanded="true"] .app-account-chevron { rotate: 180deg; 
   :is(.interruptor, .cuenta-menu-radio, .cuenta-tema-radio) { border: 1px solid CanvasText; }
   .interruptor:checked { background: Highlight; }
   .avatar { border: 1px solid CanvasText; }
+}
+
+/* ══ v5.6 · Viñetas grabadas de cada pantalla (§3.3.2) ═══════════ */
+
+/* Radio de la tinta al entrar: se anima de 0 a 150 %. Sin @property, la viñeta aparece entera. */
+@property --revelado {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 150%;
+}
+
+.con-vineta {
+  position: relative;
+  isolation: isolate;
+}
+
+/* El encabezado con viñeta gana alto para que el grabado se lea (el ancho lo da el alto: la máscara es «contain»). */
+.pagina-encabezado.con-vineta {
+  min-block-size: 8.5rem;
+  padding-block-end: 0.75rem;
+}
+
+/*
+ * La viñeta ocupa la derecha del encabezado y desborda un poco arriba y abajo. Se funde hacia el texto y, al entrar,
+ * la tinta se asienta desde el objeto (un círculo que crece en la máscara).
+ */
+.vineta {
+  position: absolute;
+  z-index: -1;
+  inset-block: -2rem -1rem;
+  inset-inline-end: -0.25rem;
+  inline-size: min(56%, 34rem);
+  pointer-events: none;
+  mask-image:
+    linear-gradient(to left, #000 52%, transparent 96%),
+    radial-gradient(circle at 70% 55%, #000 calc(var(--revelado) - 30%), transparent var(--revelado));
+  mask-composite: intersect;
+}
+
+.vineta::before,
+.vineta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  mask-position: right center;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+/* La tinta, en el color del módulo; más clara arriba, como el papel de valores. */
+.vineta::before {
+  background: linear-gradient(165deg, color-mix(in oklab, var(--hue) 78%, var(--surface-paper)) 0%, var(--hue) 70%);
+  opacity: 0.56;
+}
+
+/* El brillo tornasolado de los hologramas de seguridad: cruza una vez al entrar. */
+.vineta::after {
+  background: linear-gradient(104deg, transparent 38%, #ff8ad8 45%, #9b7dff 50%, #4fd0ee 55%, transparent 62%) 100% 0 / 300% 100% no-repeat;
+  opacity: 0;
+}
+
+.vineta[data-grabado="abaco"]::before, .vineta[data-grabado="abaco"]::after { mask-image: url("./assets/grabados/abaco.svg"); }
+.vineta[data-grabado="arbol"]::before, .vineta[data-grabado="arbol"]::after { mask-image: url("./assets/grabados/arbol.svg"); }
+.vineta[data-grabado="balanza"]::before, .vineta[data-grabado="balanza"]::after { mask-image: url("./assets/grabados/balanza.svg"); }
+.vineta[data-grabado="faro"]::before, .vineta[data-grabado="faro"]::after { mask-image: url("./assets/grabados/faro.svg"); }
+.vineta[data-grabado="legajos"]::before, .vineta[data-grabado="legajos"]::after { mask-image: url("./assets/grabados/legajos.svg"); }
+.vineta[data-grabado="monedas"]::before, .vineta[data-grabado="monedas"]::after { mask-image: url("./assets/grabados/monedas.svg"); }
+.vineta[data-grabado="pluma"]::before, .vineta[data-grabado="pluma"]::after { mask-image: url("./assets/grabados/pluma.svg"); }
+.vineta[data-grabado="reloj"]::before, .vineta[data-grabado="reloj"]::after { mask-image: url("./assets/grabados/reloj.svg"); }
+.vineta[data-grabado="reloj-arena"]::before, .vineta[data-grabado="reloj-arena"]::after { mask-image: url("./assets/grabados/reloj-arena.svg"); }
+.vineta[data-grabado="sello"]::before, .vineta[data-grabado="sello"]::after { mask-image: url("./assets/grabados/sello.svg"); }
+
+/* El título no se mete debajo de la viñeta: se parte antes, en dos renglones parejos. */
+@media (width >= 40rem) {
+  .pagina-encabezado.con-vineta .display-heading {
+    max-inline-size: 15em;
+    text-wrap: balance;
+  }
+}
+
+/* La balanza es más alta que ancha: se recorta menos. */
+.vineta[data-grabado="balanza"] { inline-size: min(44%, 24rem); }
+
+/* Con acciones a la derecha (Entregar, Exportar), la viñeta se corre para no quedar detrás de los botones. */
+.pagina-encabezado.con-acciones .vineta { inset-inline-end: 9rem; inline-size: min(44%, 26rem); }
+
+/* La portada de un caso y la del expediente: la viñeta dentro de su caja. */
+.caso-portada-encabezado { min-block-size: 7.5rem; }
+.entrega-portada .vineta { inset-block: 3rem 0.5rem; inset-inline-end: 0.5rem; inline-size: min(46%, 28rem); }
+
+/* Teléfono: arriba a la derecha, más tenue, sin tapar el título. */
+@media (width < 40rem) {
+  .vineta {
+    inset-block: -1.25rem auto;
+    block-size: 8.5rem;
+    inline-size: 78%;
+  }
+
+  .vineta::before { opacity: 0.26; }
+  .pagina-encabezado.con-acciones .vineta { inset-inline-end: -0.25rem; inline-size: 78%; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vineta { animation: vineta-revelar 1200ms var(--ease-out) 80ms both; }
+  .vineta::after { animation: vineta-brillo 1600ms cubic-bezier(0.45, 0, 0.2, 1) 700ms both; }
+
+  /* Al bajar, la viñeta flota más lento que el contenido y se desvanece (donde el navegador lo permite). */
+  @supports (animation-timeline: scroll()) {
+    .vineta {
+      animation: vineta-revelar 1200ms var(--ease-out) 80ms both, vineta-flota linear both;
+      animation-timeline: auto, scroll(root);
+      animation-range: normal, 0 26rem;
+    }
+  }
+}
+
+@keyframes vineta-revelar { from { --revelado: 0%; } }
+
+@keyframes vineta-brillo {
+  0% { background-position: 100% 0; opacity: 0; }
+  18%, 78% { opacity: 0.9; }
+  100% { background-position: 0% 0; opacity: 0; }
+}
+
+@keyframes vineta-flota { to { translate: 0 3rem; opacity: 0.35; } }
+
+@media (forced-colors: active) {
+  .vineta { display: none; }
+}
+
+/* Datos vencidos (/v1/salud «degradado»): una franja arriba del contenido, en todas las pantallas. */
+.aviso-datos-vencidos {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.aviso-datos-vencidos svg { margin-block-start: 0.15rem; }
+
+/* El código de la consulta que falló (X-Request-ID): chico, copiable y sin cortar. */
+.codigo-solicitud {
+  font-size: 0.8125rem;
+  color: var(--text-muted, inherit);
+}
+
+.codigo-solicitud code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* ══ v5.6 · Retratos grabados de la cuenta (§3.3.3) ══════════════════ */
+
+.avatar {
+  position: relative;
+  overflow: hidden;
+}
+
+/* El retrato: tinta clara sobre el morado, del blanco al lila de arriba hacia abajo. */
+.avatar[data-retrato]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(170deg, #ffffff 12%, #dccfff 88%);
+  opacity: 0.94;
+  mask-position: 50% 38%;
+  mask-size: 132%;
+  mask-repeat: no-repeat;
+}
+
+/* En chico y mediano el busto se acerca (el borde del avatar ya es el medallón); en grande se ve el medallón entero. */
+.avatar-grande[data-retrato]::before {
+  mask-position: center;
+  mask-size: contain;
+}
+
+.avatar[data-retrato="1"]::before { mask-image: url("./assets/grabados/retrato-1.svg"); }
+.avatar[data-retrato="2"]::before { mask-image: url("./assets/grabados/retrato-2.svg"); }
+.avatar[data-retrato="3"]::before { mask-image: url("./assets/grabados/retrato-3.svg"); }
+.avatar[data-retrato="4"]::before { mask-image: url("./assets/grabados/retrato-4.svg"); }
+.avatar[data-retrato="5"]::before { mask-image: url("./assets/grabados/retrato-5.svg"); }
+.avatar[data-retrato="6"]::before { mask-image: url("./assets/grabados/retrato-6.svg"); }
+
+/* Con retrato, las iniciales quedan para los colores forzados. */
+.avatar[data-retrato] .avatar-iniciales {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* El de la barra superior, apenas más grande para que el busto se lea. */
+button.app-account .avatar[data-retrato] { inline-size: 2rem; block-size: 2rem; }
+
+/* Elegir el retrato: una fila de medallones con su nombre. */
+.cuenta-retratos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.25rem), 1fr));
+  gap: 0.625rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cuenta-retrato {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.5rem;
+  padding: 0.875rem 0.5rem 0.75rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 1rem;
+  background: var(--surface-paper);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), translate var(--dur-fast) var(--ease-out);
+}
+
+.cuenta-retrato:hover { border-color: var(--tone-accent-border); }
+
+.cuenta-retrato:has(:checked) {
+  border-color: var(--tone-accent-accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--tone-accent-accent) 20%, transparent);
+}
+
+.cuenta-retrato:has(:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.cuenta-retrato .avatar-medio { inline-size: 4rem; block-size: 4rem; font-size: 1.5rem; }
+
+.cuenta-retrato-radio {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-end: 0.5rem;
+  outline: none;
+}
+
+.cuenta-retrato-texto {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-strong, inherit);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .cuenta-retrato:hover { translate: 0 -2px; }
+}
+
+/* El medallón de la portada gira como una moneda al cambiar de retrato (y al entrar). */
+@media (prefers-reduced-motion: no-preference) {
+  .cuenta-portada-avatar { animation: moneda-gira 700ms var(--ease-out) both; }
+  .cuenta-retrato:has(:checked) .avatar { animation: moneda-gira 560ms var(--ease-out); }
+}
+
+@keyframes moneda-gira {
+  from { transform: perspective(24rem) rotateY(-180deg); }
+  50% { transform: perspective(24rem) rotateY(-70deg) scale(1.04); }
+  to { transform: perspective(24rem) rotateY(0); }
+}
+
+@media (forced-colors: active) {
+  .avatar[data-retrato]::before { display: none; }
+  .avatar[data-retrato] .avatar-iniciales { position: static; inline-size: auto; block-size: auto; clip-path: none; }
+}
+
+/*
+ * Las anclas del informe en pantallas angostas se desplazan: un fundido a la derecha avisa que hay más y desaparece al
+ * llegar al final (línea de tiempo del propio desplazamiento). Sin desplazamiento, no hay fundido.
+ */
+@property --anclas-fundido {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+
+@supports (animation-timeline: scroll()) {
+  .section-anchors {
+    scrollbar-width: none;
+    mask-image: linear-gradient(90deg, #000 var(--anclas-fundido), transparent);
+    animation: anclas-fundido linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+
+@keyframes anclas-fundido {
+  from { --anclas-fundido: 84%; }
+  92% { --anclas-fundido: 92%; }
+  to { --anclas-fundido: 100%; }
 }

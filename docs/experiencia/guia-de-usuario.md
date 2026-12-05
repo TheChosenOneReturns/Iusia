@@ -97,6 +97,12 @@ El color nunca es la única señal: siempre va con un ícono, una palabra o un p
 - Los **avisos** aparecen abajo a la derecha y se cierran solos o con la cruz.
 - Si un formulario tiene errores, arriba aparece un **resumen** con un enlace a cada campo. Tocá el enlace para ir directo.
 - Si el motor responde que **faltan datos oficiales** para ese período, la pantalla lo dice con un aviso ámbar y propone qué hacer (por ejemplo, usar el modo simulación).
+- Debajo de un error del motor aparece el **código de la consulta** (una serie de letras y números). Si escribís a soporte, copialo con un clic y pegalo en el mensaje: así encuentran tu consulta sin que mandes datos del caso.
+- Si alguna tabla oficial no está al día, arriba de cada pantalla aparece una **franja ámbar**: Iusia sigue calculando con los últimos datos publicados y te pide revisar los montos antes de entregarlos.
+
+### Las viñetas
+
+Cada pantalla de trabajo tiene, detrás del título, un grabado propio en el color de su sección, como las viñetas de los billetes: la pluma y el tintero en la carga, el ábaco en el cálculo rápido, la balanza en el haber inicial, el faro en el retiro, el árbol en la pensión, el reloj de arena en la moratoria, el reloj en la movilidad, las monedas en la liquidación, los legajos en los casos y el sello de lacre en la entrega. Son solo decoración: no llevan información y no salen al imprimir.
 
 ---
 
@@ -371,6 +377,8 @@ Arriba, tu portada: tus iniciales, tu nombre, tu correo, el estudio y tu rol, la
 - **Preferencias:** el **tema** (claro, oscuro o como el equipo, con una muestra de cada uno), el **sonido del mazo**, con un botón **Probar** para escucharlo, y el **modo privado**, que desenfoca los nombres de los otros casos para compartir pantalla con un cliente.
 
 ---
+
+**Tu retrato.** En la pestaña Perfil, la sección **Retrato** te deja elegir tu foto: uno de seis retratos grabados (bustos sin rasgos, como los de los billetes) o tus iniciales. Se ve arriba, junto a tu nombre, en el menú de la cuenta y en la lista del estudio. La elección se recuerda en este equipo.
 
 ## Preguntas frecuentes
 

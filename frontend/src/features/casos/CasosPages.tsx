@@ -1,3 +1,4 @@
+import { Vineta } from '../../components/brand/Vineta'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Archive, ArrowRight, Check, FolderOpen, MoreHorizontal, RotateCcw } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -90,7 +91,7 @@ export function CasosPage() {
 
   return (
     <div className="grid min-w-0 gap-6">
-      <PageHeader icon={FolderOpen} title="Casos" actions={<Link to="/caso" className="inicio-primario">Nuevo caso <ArrowRight aria-hidden="true" size={16} /></Link>}>
+      <PageHeader icon={FolderOpen} title="Casos" vineta="legajos" actions={<Link to="/caso" className="inicio-primario">Nuevo caso <ArrowRight aria-hidden="true" size={16} /></Link>}>
         Los casos de {session.sesion?.estudio.nombre ?? 'tu estudio'}: buscalos, abrilos donde quedaron o archivalos.
       </PageHeader>
       {!puedeGuardar(session.sesion) && (
@@ -244,7 +245,8 @@ export function CasoPortadaPage() {
   const nextStage = mainPath.find((stage) => !caso.snapshot.stages[stage])
   return (
     <div className="grid min-w-0 gap-6">
-      <header className="grid gap-2">
+      <header className="con-vineta caso-portada-encabezado grid gap-2">
+        <Vineta grabado="legajos" />
         <Link to="/casos" className="text-sm font-semibold text-link underline">Volver a los casos</Link>
         <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">{caso.nombre}</h1>
         <p className="m-0 flex flex-wrap items-center gap-2 text-slate-700">

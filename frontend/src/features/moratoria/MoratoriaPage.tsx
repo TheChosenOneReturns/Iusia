@@ -13,6 +13,7 @@ import { showToast } from '../../lib/toast'
 import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
 import { normalizeServiceMoratoria, type CaseDetails, type ServiceInput } from '../caso/caseDraft'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
+import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
 
 type Solicitud = components['schemas']['MoratoriaSolicitud']
 type Resultado = components['schemas']['MoratoriaResultado']
@@ -253,7 +254,7 @@ export function MoratoriaPage() {
 
   return (
     <div className="grid min-w-0 gap-6">
-      <PageHeader icon={CalendarClock} title="Planificador de moratoria">
+      <PageHeader icon={CalendarClock} title="Planificador de moratoria" vineta="reloj-arena">
         Cuántos meses con aportes faltan para los 30 años y cuáles se pueden regularizar con cada régimen, con la deuda y la cuota cuando la ley las define.
       </PageHeader>
 
@@ -277,7 +278,12 @@ export function MoratoriaPage() {
         {calculo?.result.haber_inicial && (
           <p className="m-0 text-xs text-slate-600">La cuota se compara con el haber calculado del caso ({formatPesos(calculo.result.haber_inicial)}).</p>
         )}
-        {errorApi && <p role="alert" className="callout-banner is-danger m-0">{errorApi.mensaje}</p>}
+        {errorApi && (
+          <div role="alert" className="callout-banner is-danger m-0 grid gap-1">
+            <p className="m-0">{errorApi.mensaje}</p>
+            <CodigoSolicitud error={errorApi} />
+          </div>
+        )}
         <button type="submit" className="inicio-primario justify-self-start" aria-disabled={plan.isPending}>
           {plan.isPending ? 'Calculando…' : 'Ver la moratoria'}
         </button>

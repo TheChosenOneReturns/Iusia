@@ -204,7 +204,7 @@ export function QuickCalculation({
 export function QuickCalculationPage({ onCalculated }: { onCalculated: (calculation: InitialCalculation) => void }) {
   return (
     <div className="grid min-w-0 gap-6">
-      <PageHeader icon={Zap} title="Cálculo rápido">
+      <PageHeader icon={Zap} title="Cálculo rápido" vineta="abaco">
         Una simulación de un minuto con el promedio ya actualizado. Después podés completar la carga sin volver a tipear.
       </PageHeader>
       <section className="surface p-4 sm:p-6">

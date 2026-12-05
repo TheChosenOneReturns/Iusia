@@ -26,6 +26,24 @@ Reglas:
 
 ## Claude
 
+### 2026-12-05 · humano/frontend-v5-grabados · v5.6: viñetas grabadas por pantalla, código de consulta y datos vencidos (pedido por el humano)
+
+- **Contexto:** sigue a la v5.5 (#190, ya en `main`), en una rama nueva desde `main`, porque toca `frontend/`. Al humano le gustaron los grabados y pidió más imágenes y animaciones, y tener en cuenta lo nuevo del backend (#192).
+- **Decisión:** cada pantalla de trabajo tiene su viñeta grabada detrás del encabezado, en el color del módulo (DESIGN.md §3.3.2): pluma (carga), ábaco (cálculo rápido), balanza (haber), faro (retiro), árbol (pensión), reloj de arena (moratoria), reloj (movilidad), monedas (liquidación), legajos (casos y portada del caso) y sello de lacre (entrega).
+  - Las dibuja `frontend/scripts/generar-vinetas.mjs` con las herramientas de `scripts/grabados/base.mjs` (compartidas con `generar-grabados.mjs`; los grabados viejos salen idénticos). Son dibujo propio: no copian imágenes ni objetos reales.
+  - `PageHeader` acepta `vineta`; en otro contenedor va `<Vineta>` con la clase `con-vineta`. Un test controla que cada nombre tenga su SVG y su regla de máscara.
+  - Animación con movimiento permitido: la tinta se asienta desde el objeto (`@property --revelado`), un brillo tornasolado la cruza una vez y, donde hay `animation-timeline: scroll()`, flota al bajar.
+- **Decisión (backend #192):** `api/client.ts` registra un middleware de openapi-fetch que copia `X-Request-ID` al cuerpo de los errores como `id_solicitud`. `CodigoSolicitud` lo muestra debajo de cada error del motor (carga, retiro, pensión, moratoria, movilidad y liquidación). `useDatosVencidos` lee `estado: degradado` de `/v1/salud` y el marco muestra una franja ámbar arriba del contenido.
+- **Arreglos:**
+  - El hilo del caso se partía en dos renglones a 1280 px con el menú abierto: ahora decide por consulta de contenedor según su propio ancho.
+  - Dos `opacity: light-dark(…)` eran inválidas (light-dark solo acepta colores): pasan a números. No cambian nada en pantalla, porque reglas posteriores fijan esa opacidad.
+- **Decisión (pedida por el humano):** la foto de perfil es un retrato grabado (DESIGN.md §3.3.3): seis bustos sin rasgos dentro de un medallón, de `scripts/generar-retratos.mjs`. En Cuenta › Perfil › Retrato se elige uno o las iniciales; se recuerda en el equipo por cuenta (`lib/retrato.ts`, `localStorage` `iusia-retrato:<id>`), como el tema. Sin elección, el id decide. Guardarlo en el servidor necesitaría un campo en el contrato de la cuenta.
+- **Arreglo:** en retiro y pensión, «Proyectar con movilidad» quedaba antes del resultado; ahora va debajo del veredicto (`siguiente` en `RetiroResult` y `PensionResult`).
+- **Arreglo (visto por el humano en la tablet):** el cajón del menú del teléfono y la tablet mostraba solo íconos si el riel de escritorio había quedado colapsado (`iusia-rail`), porque la regla que oculta las etiquetas no se limitaba a `.app-rail`. En el teléfono, el tribunal de Inicio pasa debajo de los botones y los nombres de los casos recientes usan dos renglones.
+- **Verificación:** 229 tests unitarios (10 nuevos), tipos, lint y build. En el navegador, a 390, 768, 1024, 1280, 1440 y 1920 px, en claro y oscuro. Contra el backend local, un 404 real de movilidad muestra su código, y la franja aparece al forzar `degradado`.
+- **No verificado:** los e2e de Playwright no corrieron.
+- **Pendiente para la otra parte:** antigravity puede revisar el PR. Si suma un error del motor en otra pantalla, que use `CodigoSolicitud`.
+
 ### 2026-12-05 · claude/operacion-backend · redondeo de ANSES, ISBIC publicado y base para operar (guía B-01, B-05, B-06, B-11 y B-25)
 
 - **Redondeo:** el motor redondeaba al par en algunos lugares: 7 `quantize` sin `rounding` y unos 14 `f"{x:.2f}"`, que usan el contexto del hilo. Todo pasa por `motor.tipos.texto_decimal`, que redondea mitad hacia arriba como ANSES y nunca devuelve «-0.00», que no cumple `MontoNoNegativo`. `tests/test_redondeo.py` revisa el código con AST para que no vuelva a pasar. Los 966 tests dorados no cambiaron.

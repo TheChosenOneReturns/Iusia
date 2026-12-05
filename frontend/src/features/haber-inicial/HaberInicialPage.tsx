@@ -239,7 +239,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
   return (
     <div className="report-print grid min-w-0 gap-5">
       {!embedded && (
-        <PageHeader icon={WalletCards} title="Resultado y trazabilidad del haber inicial" headingRef={heading}
+        <PageHeader icon={WalletCards} title="Resultado y trazabilidad del haber inicial" headingRef={heading} vineta="balanza"
           describedBy={comparison?.error ? 'comparison-error' : undefined}
           before={<Link to="/caso" className="pagina-volver no-print"><ArrowLeft aria-hidden="true" size={15} /> Ir a la carga del caso</Link>}
           actions={calculation && result ? <ExportToolbar buildReport={() => initialReport(calculation, apiEnv.mode === 'mock')} /> : undefined} />

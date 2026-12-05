@@ -217,6 +217,53 @@ Desde la v5.5 hay más viñetas, del mismo generador y con las mismas reglas:
 - **Movimiento:** se imprime de abajo hacia arriba (1,6 s, `clip-path`), como una plancha que pasa por el rodillo; en Inicio, una vez por sesión.
 - Nunca detrás de datos, tablas ni formularios. No se imprime y se oculta con colores forzados.
 
+### 3.3.2 Las viñetas de cada pantalla
+
+Desde la v5.6, cada pantalla de trabajo tiene su viñeta: **un objeto del oficio dentro de un campo de líneas**, como las viñetas de los billetes. Las dibuja `frontend/scripts/generar-vinetas.mjs` (600 × 340) con las herramientas de `scripts/grabados/base.mjs`, que comparte con `generar-grabados.mjs`. Todo es dibujo propio, línea por línea: ninguna viñeta copia una imagen, una ilustración ni un objeto real.
+
+| Viñeta | Qué es | Pantalla |
+| --- | --- | --- |
+| `pluma.svg` | Una pluma de ave en el tintero, sobre una hoja escrita | Carga del caso |
+| `abaco.svg` | Un ábaco de marco de madera que marca 1.253.182, el haber del caso de ejemplo | Cálculo rápido |
+| `balanza.svg` | La balanza de la cuenta (§3.3.1) | Haber inicial |
+| `faro.svg` | Un faro rayado sobre las rocas, con su haz de luz y un velero en el horizonte | Retiro por invalidez |
+| `arbol.svg` | Un árbol con cinco medallones vacíos en las ramas: el grupo familiar | Pensión por fallecimiento |
+| `reloj-arena.svg` | Un reloj de arena entre placas torneadas, con la arena a medio caer | Moratoria |
+| `reloj.svg` | Un reloj de bolsillo con números romanos, el «IIII» de los relojeros, una roseta de guilloché y un sol de rayos | Movilidad |
+| `monedas.svg` | Tres pilas de monedas con el canto estriado y una de canto con la columna | Liquidación de sentencias |
+| `legajos.svg` | Dos pilas de expedientes atados en cruz, con su moño | Casos y la portada de un caso |
+| `sello.svg` | El dorso de un sobre cerrado con un sello de lacre, la columna y dos cintas | La portada del expediente (Entrega) |
+
+- **Dónde:** detrás del encabezado de la pantalla (`PageHeader` con `vineta`, o `<Vineta>` dentro de un contenedor `con-vineta`), a la derecha, desbordando apenas arriba y abajo. Se funde hacia el título y nunca baja hasta el formulario. Con acciones a la derecha («Exportar», «Nuevo caso»), se corre para no quedar detrás de los botones.
+- **Color:** la tinta es el color del módulo (`--hue`, §3.2), más clara arriba como el papel de valores, al 56 %. Es la única decoración que toma ese color: el resto de la pantalla lo usa solo en el ícono y la denominación.
+- **Teléfono:** arriba a la derecha, detrás del título y al 26 %, para que el `h1` se siga leyendo.
+- **Movimiento** (solo con movimiento permitido):
+  - **la tinta se asienta:** un círculo crece en la máscara desde el objeto hacia afuera (1,2 s, `--revelado` registrado con `@property`);
+  - **el holograma:** un brillo tornasolado (rosa, violeta y celeste, los del holograma de §3.3) cruza la viñeta una sola vez, a los 0,7 s;
+  - **flota:** al bajar la página, la viñeta se mueve más lento que el contenido y se desvanece (`animation-timeline: scroll()`, donde el navegador lo permite).
+- No se imprime, se oculta con colores forzados y nunca va detrás de datos, tablas ni formularios.
+- **Una viñeta nueva:** dibujarla en `generar-vinetas.mjs`, sumar su nombre a `GrabadoVineta` (`components/brand/Vineta.tsx`) y su regla `.vineta[data-grabado="…"]` en `index.css`. Un test controla que cada nombre tenga su archivo y su regla.
+
+### 3.3.3 Los retratos de la cuenta
+
+La foto de perfil es un **retrato grabado**: un busto genérico dentro de un medallón con perlas, hecho con líneas como los retratos de los billetes, pero **sin rasgos**: no es nadie en particular. Los dibuja `frontend/scripts/generar-retratos.mjs` (`retrato-1.svg` a `retrato-6.svg`, 240 × 240) con trazos más gruesos que las viñetas (`grosor`), porque se ven de 32 a 100 px.
+
+| Retrato | Peinado y ropa |
+| --- | --- |
+| 1 | Pelo corto, saco y corbata |
+| 2 | Pelo largo, saco y blusa |
+| 3 | Rodete, saco y corbata |
+| 4 | Rulos y suéter |
+| 5 | Carré con raya al costado, saco y blusa |
+| 6 | Entradas, anteojos, suéter y camisa |
+
+- **Tinta clara sobre el morado del avatar:** más líneas es más luz. La cara y la camisa van densas, el saco y el pelo a medio tono, y el fondo, la corbata y las sombras, espaciados. La luz viene de la izquierda.
+- **Quién tiene cuál:** sin elección, a cada persona le toca siempre el mismo según su id (`retratoPorDefecto`). En **Cuenta › Perfil › Retrato** se elige entre los seis o **las iniciales**; la elección se recuerda en el equipo, por cuenta (`lib/retrato.ts`), como el tema. Las invitaciones pendientes muestran las iniciales del correo.
+- **Dónde:** la persona en la barra superior (32 px), la tarjeta del menú de la cuenta, la portada de Cuenta (el medallón entero) y los integrantes del estudio. En chico y mediano el busto se acerca (el borde del avatar ya es el medallón).
+- **Movimiento:** el medallón de la portada gira como una moneda al entrar y al cambiar de retrato (`moneda-gira`); con movimiento reducido, no.
+- Con colores forzados, el retrato deja paso a las iniciales. Es decorativo: el nombre siempre está escrito al lado.
+- **Pendiente:** guardar la elección en la cuenta del servidor (hoy queda en el equipo) y, más adelante, una foto propia.
+
 ### 3.4 Lo que Iusia no es
 
 - **No es una app de consumo ni una fintech festiva:** sin confeti, sin colores chillones en los datos, sin tarjetas con degradé.
@@ -686,7 +733,9 @@ Toda pantalla de resultados se ordena en tres capas de lectura:
 
 | Patrón | Pantallas | Estructura |
 | --- | --- | --- |
-| **Encabezado de pantalla** | Todas, salvo Inicio y el acceso | `PageHeader`: ícono del módulo (48 px), `h1`, una línea de propósito y, si hace falta, acciones a la derecha («Entregar») y un enlace de vuelta arriba. Sin fotos ni héroes en las pantallas de trabajo |
+| **Encabezado de pantalla** | Todas, salvo Inicio y el acceso | `PageHeader`: ícono del módulo (48 px), `h1`, una línea de propósito, la viñeta grabada de la pantalla detrás (§3.3.2) y, si hace falta, acciones a la derecha («Entregar») y un enlace de vuelta arriba. Sin fotos ni héroes en las pantallas de trabajo |
+| **Error del motor** | Todas las que calculan | El mensaje del contrato, los campos con problema y, si el backend lo informó, el **código de la consulta** (`X-Request-ID`, `CodigoSolicitud`): chico, en monoespaciada y seleccionable de un clic, para citarlo en un reclamo |
+| **Datos vencidos** | Todas | Si `/v1/salud` responde `degradado`, una franja de advertencia arriba del contenido: «Algunos datos oficiales no están al día. Iusia calcula con los últimos publicados (mes): revisá los montos antes de entregarlos.» No bloquea nada |
 | **Formulario por pasos** | Carga del caso (cuatro pasos, cinco con régimen especial), retiro (dos) y liquidación (tres) | `FormSteps` arriba, un paso a la vez, «Anterior» y «Siguiente» al pie, y los errores llevan al primer paso que los tiene. En la carga, la ficha del borrador va al costado (`minmax(0, 1.85fr) minmax(19rem, 1fr)`) y la barra de acción queda fija en móvil |
 | **Formulario de una página** | Pensión, movilidad, moratoria, cálculo rápido | Grupos con `fieldset` y `legend`, lo opcional plegado y un solo botón primario al pie |
 | **Resultado** | Haber, retiro, pensión, movilidad, liquidación | §10.1. El resultado reemplaza al formulario en la vista y «Editar» vuelve con todo cargado |
@@ -1291,6 +1340,22 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Marco | Menú de la cuenta desde la persona, con «Pantalla y sonido» | §9.3.1 |
 | Cuenta | Portada, secciones a la izquierda, tarjetas con propósito, días de prueba y muestras de tema | §11.12 |
 
+### 21.1d Hecho en v5.6
+
+| Pantalla | Mejora | Dónde |
+| --- | --- | --- |
+| Todas las de trabajo | Una viñeta grabada por pantalla, en el color del módulo, con la tinta que se asienta, el brillo del holograma y la flotación al bajar | §3.3.2 |
+| Casos y Entrega | Legajos en la portada de un caso y el sello de lacre en la portada del expediente | §3.3.2 |
+| Errores | El código de la consulta (`X-Request-ID`) debajo de cada error del motor | §10.3 |
+| Todas | La franja de datos vencidos cuando `/v1/salud` responde `degradado` | §10.3 |
+| Hilo del caso | Ya no se parte en dos renglones: pasa a una línea que se desplaza según su propio ancho (consulta de contenedor), también en escritorio con el menú abierto | §9.3 |
+| Cuenta | Retratos grabados como foto de perfil: seis bustos o las iniciales, a elección, y el medallón que gira como una moneda | §3.3.3 |
+| Retiro y pensión | «Proyectar con movilidad» va debajo del veredicto, no antes del resultado | §10.1 |
+| Encabezados | Con viñeta, el título se parte en dos renglones parejos antes de meterse debajo del grabado | §3.3.2 |
+| Móvil y tablet | El cajón del menú mostraba solo íconos si el riel de escritorio había quedado colapsado: el colapso ahora vale solo para el riel | §9.3 |
+| Inicio en el teléfono | El tribunal va debajo de los botones, entero, en lugar de detrás del texto donde no se veía | §11.2 |
+| Teléfono | Las anclas del informe se funden a la derecha mientras hay más para desplazar; los nombres de los casos recientes usan hasta dos renglones | §10.1 |
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |
@@ -1298,7 +1363,7 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Media | Índices | El backend ya sirve `GET /v1/indices/{serie}` (IPC, RIPTE, tasa pasiva del BCRA) y ninguna pantalla lo muestra. Una consulta de solo lectura, con la serie, su fuente y su norma, ayudaría a explicar un coeficiente |
 | Media | Verificación | Correr los e2e de Playwright con Prism y contra FastAPI en una PC con los navegadores de esta versión instalados |
 | Baja | Hilo del caso | En tablet, un fundido también a la izquierda cuando la franja está desplazada |
-| Baja | Figma | Pasar a Figma la marca de la columna, el mazo, los grabados, la paleta v5.4 y el menú de la cuenta |
+| Baja | Figma | Pasar a Figma la marca de la columna, el mazo, los grabados y las viñetas (con sus animaciones), la paleta v5.4 y el menú de la cuenta |
 | Baja | Excel | El encabezado de la planilla sigue en jade; decidir si pasa al morado |
 
 **Se mantiene a propósito:** el lugar reservado del elenco en el acceso. Es la reserva de su entrada: quitarlo correría el formulario al llegar el chunk (CLS).
