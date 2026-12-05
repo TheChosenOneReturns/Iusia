@@ -1,4 +1,5 @@
 import type { components } from '../../api/schema'
+import { formatIsoDate } from '../../lib/format'
 import { accessRoutes, criteria } from '../caso/caseLabels'
 import { differentialDetails, differentialLabels } from '../caso/differentialRegime'
 import { regimeAmounts, regimeLabels } from '../caso/specialRegime'
@@ -116,8 +117,8 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
         ] : []),
         ...(differential ? [
           ['Régimen diferencial', differentialLabels[differential.regimen]],
-          ...differentialDetails(differential).map(([label, value]) => [
-            label, typeof value === 'string' && label !== 'Método' ? decimalCell(value) : value,
+          ...differentialDetails(differential).map(([label, value, kind]) => [
+            label, kind === 'decimal' ? decimalCell(String(value)) : kind === 'date' ? formatIsoDate(String(value)) : value,
           ]),
         ] : []),
       ], mock),

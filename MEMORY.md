@@ -26,6 +26,29 @@ Reglas:
 
 ## Claude
 
+### 2026-12-04 · humano/t55-regimenes-diferenciales · regímenes diferenciales por actividad en el frontend (T-55, #175, pedido por el humano)
+
+- **Contexto:** es una tarea de antigravity que hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Sale de `main` con #183 a #186 ya mergeados.
+- **Decisión:** la carga consulta `GET /v1/regimenes-diferenciales` (`caso/differentialCatalog.ts`) solo cuando hay servicios diferenciales, y guarda el catálogo mientras dure la pestaña.
+  - Tareas penosas, discapacidad y ceguera eligen la actividad del catálogo (`caso/DifferentialActivityFields.tsx`). La tarjeta muestra la edad, los años, el método, la modalidad y cada regla con su norma y su fuente.
+  - «Otra actividad» abre los requisitos declarados. Viajan solo los campos de una vía: `actividad_diferencial` o `requisitos_diferenciales`.
+  - Un borrador anterior con requisitos declarados y sin actividad sigue en la carga manual.
+  - Sin catálogo, el selector ofrece solo «Otra actividad» y un botón para volver a consultarlo.
+  - Construcción y rural no eligen: muestran las reglas de su única actividad, y `actividad_diferencial` no viaja, porque la API la aplica igual.
+- **Decisión:** antes de llamar a la API se marcan dos 422 del contrato: un servicio del régimen con otra modalidad que la de la actividad, y un período por moratoria marcado como diferencial.
+- **Decisión:** `fecha_solicitud` es opcional y aparece solo en construcción y discapacidad, cuyas ventanas terminan en el cese o en la solicitud. Tiene que ser posterior al nacimiento.
+- **Decisión:** el resultado suma la actividad (`activityLabels`, sin consultar el catálogo), el método con `prorrateo_subsidiario`, de qué régimen son los requisitos, los años compensados de rural, los meses en la ventana («108 de 180») y su fin.
+  - Con `requisitos_aplicados: regimen_general`, un aviso dice que se evaluaron los requisitos del art. 19 de la Ley 24.241, y la sección se titula «Requisitos del régimen general (art. 19)». Si no, «Requisitos del régimen diferencial».
+  - Antes, `prorrateo_subsidiario` se mostraba como «Requisitos propios».
+  - El Excel tiene las mismas filas.
+- **Prism:** `initialExample` pide `construccion_prorrateo_subsidiario` con construcción, `regimen_diferencial_rural` con rural y `tareas_penosas_regimen_general` con tareas penosas, discapacidad o ceguera.
+- **Tests:** `tests/unit/regimenesDiferenciales.test.tsx` (13 tests). Los recorridos de `tests/e2e/regimenesDiferenciales.ts` corren contra Prism y contra FastAPI: minas subterráneas del catálogo, construcción y la carga manual.
+  - FastAPI devuelve exactos los dos ejemplos de T-48.
+  - La carga manual con 50 años y 25 de servicios da el mismo haber, sin `actividad`.
+  - `diferencial.spec` elige «Otra actividad» antes de declarar los requisitos de ceguera.
+- **Verificación:** tipos, lint, build y 198 tests unitarios. En Chrome, 23 de 23 e2e con Prism y 20 de 20 contra FastAPI. En el navegador contra FastAPI: el catálogo, minas subterráneas y el aviso del art. 19.
+- **Pendiente para la otra parte:** T-55 queda cerrada por este PR; no la retomes.
+
 ### 2026-12-04 · humano/t54-liquidacion-judicial · movilidad y liquidación judicial avanzadas en el frontend (T-54, #174, pedido por el humano)
 
 - **Contexto:** es una tarea de antigravity que hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-53 (#185).
