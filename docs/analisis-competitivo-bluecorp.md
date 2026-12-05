@@ -1,6 +1,6 @@
 # Análisis competitivo: Iusia frente a BlueCorp
 
-Relevamiento del 05/12/2026. Compara el estado verificado de Iusia (rama `main`, commit `4ac9e5e`) con lo que BlueCorp publica de su producto y con lo que dicen sus usuarios. Termina con qué falta para salir a competir y en qué orden. El plan técnico de cada punto está en [`guia-backend-lanzamiento.md`](guia-backend-lanzamiento.md).
+Relevamiento del 05/12/2026. Compara el estado verificado de Iusia (rama `main`, commit `4ac9e5e`, más el frontend v5 que entró después en `ba2eeef`) con lo que BlueCorp publica de su producto y con lo que dicen sus usuarios. Termina con qué falta para salir a competir y en qué orden. El plan técnico de cada punto está en [`guia-backend-lanzamiento.md`](guia-backend-lanzamiento.md).
 
 Lo que dice BlueCorp de sí mismo (usuarios, clientes, exactitud) es publicidad propia y no está verificado. Los precios son los del sitio, sin fecha, consultados el 05/12/2026.
 
@@ -116,7 +116,7 @@ Estado verificado el 05/12/2026:
   - Importa la Historia Laboral desde un PDF o una foto, con OCR, dentro del navegador: el archivo no sale del equipo.
   - Entrega un expediente A4 para imprimir y una planilla XLSX.
 - **Despliegue:** ninguno.
-- **Abierto:** los issues de criterio y el pedido #159. El PR #190 (frontend v5) está en revisión.
+- **Abierto:** los issues de criterio y el pedido #159. El frontend v5 «Valores» (PR #190) ya está en `main`: cambia la identidad, la densidad y los formularios en pasos, no las funciones de esta lista.
 
 ## 3. Comparación función por función
 
