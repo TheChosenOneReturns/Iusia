@@ -469,8 +469,9 @@ body {
   color: #fff;
 }
 
-/* Rail colapsado: solo íconos, con la etiqueta como tooltip. */
-.app-shell[data-rail="collapsed"] :is(.app-nav-text, .app-brand-name, .app-nav-group-label) {
+/* Rail colapsado: solo íconos, con la etiqueta como tooltip. Solo el riel: el cajón del teléfono y la tablet usa los
+   mismos grupos y siempre muestra las etiquetas, aunque el riel de escritorio haya quedado colapsado. */
+.app-shell[data-rail="collapsed"] .app-rail :is(.app-nav-text, .app-brand-name, .app-nav-group-label) {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -485,12 +486,12 @@ body {
   padding-inline: 0;
 }
 
-.app-shell[data-rail="collapsed"] .app-rail-header {
+.app-shell[data-rail="collapsed"] .app-rail .app-rail-header {
   justify-content: center;
   padding-inline: 0;
 }
 
-.app-shell[data-rail="collapsed"] .app-nav-groups {
+.app-shell[data-rail="collapsed"] .app-rail .app-nav-groups {
   gap: 0.75rem;
 }
 
@@ -6465,7 +6466,8 @@ html {
   background: color-mix(in oklab, var(--hue) 4%, var(--surface-paper));
 }
 
-.reciente-nombre { overflow: hidden; color: var(--text-primary); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+/* El nombre del caso es lo que se busca con la vista: hasta dos renglones antes de cortarse. */
+.reciente-nombre { display: -webkit-box; overflow: hidden; color: var(--text-primary); font-weight: 600; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
 .reciente-detalle { color: var(--text-muted); font-size: 0.8125rem; }
 .reciente-flecha { color: var(--text-muted); }
 
@@ -7111,10 +7113,21 @@ html {
   outline-color: var(--focus-ring-on-ink);
 }
 
+/*
+ * Teléfono: el tribunal no va detrás del texto (ahí no se veía), sino debajo de los botones, entero y nítido, como el
+ * palacio del acceso. El pórtico gana alto abajo para él y el velo cubre solo el texto.
+ */
 @media (width < 48rem) {
-  .inicio-portico { align-content: start; min-block-size: 0; }
-  .inicio-grabado { inline-size: 120%; inset-inline-end: -10%; inset-block: auto -2%; block-size: 70%; opacity: 0.22; mask-position: center bottom; }
-  .inicio-portico::before { background: linear-gradient(180deg, var(--ink-night) 30%, rgb(23 15 54 / 0.7) 70%, transparent); }
+  .inicio-portico { align-content: start; min-block-size: 0; padding-block-end: clamp(9.5rem, 46vw, 14rem); }
+  .inicio-grabado {
+    inset-inline: 3% 3%;
+    inset-block: auto 0.75rem;
+    inline-size: auto;
+    block-size: clamp(8.5rem, 42vw, 13rem);
+    opacity: 0.55;
+    mask-position: center bottom;
+  }
+  .inicio-portico::before { background: linear-gradient(180deg, var(--ink-night) 0%, rgb(23 15 54 / 0.85) 45%, transparent 68%); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -8749,4 +8762,29 @@ button.app-account .avatar[data-retrato] { inline-size: 2rem; block-size: 2rem; 
 @media (forced-colors: active) {
   .avatar[data-retrato]::before { display: none; }
   .avatar[data-retrato] .avatar-iniciales { position: static; inline-size: auto; block-size: auto; clip-path: none; }
+}
+
+/*
+ * Las anclas del informe en pantallas angostas se desplazan: un fundido a la derecha avisa que hay más y desaparece al
+ * llegar al final (línea de tiempo del propio desplazamiento). Sin desplazamiento, no hay fundido.
+ */
+@property --anclas-fundido {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+
+@supports (animation-timeline: scroll()) {
+  .section-anchors {
+    scrollbar-width: none;
+    mask-image: linear-gradient(90deg, #000 var(--anclas-fundido), transparent);
+    animation: anclas-fundido linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+
+@keyframes anclas-fundido {
+  from { --anclas-fundido: 84%; }
+  92% { --anclas-fundido: 92%; }
+  to { --anclas-fundido: 100%; }
 }

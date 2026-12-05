@@ -1352,6 +1352,9 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Cuenta | Retratos grabados como foto de perfil: seis bustos o las iniciales, a elección, y el medallón que gira como una moneda | §3.3.3 |
 | Retiro y pensión | «Proyectar con movilidad» va debajo del veredicto, no antes del resultado | §10.1 |
 | Encabezados | Con viñeta, el título se parte en dos renglones parejos antes de meterse debajo del grabado | §3.3.2 |
+| Móvil y tablet | El cajón del menú mostraba solo íconos si el riel de escritorio había quedado colapsado: el colapso ahora vale solo para el riel | §9.3 |
+| Inicio en el teléfono | El tribunal va debajo de los botones, entero, en lugar de detrás del texto donde no se veía | §11.2 |
+| Teléfono | Las anclas del informe se funden a la derecha mientras hay más para desplazar; los nombres de los casos recientes usan hasta dos renglones | §10.1 |
 
 ### 21.2 Pendiente
 
