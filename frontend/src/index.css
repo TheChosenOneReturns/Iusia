@@ -2993,7 +2993,7 @@ a.case-thread-link:hover {
   inline-size: 20rem;
   aspect-ratio: 1;
   background: var(--text-on-ink-accent);
-  opacity: light-dark(0.06, 0.08);
+  opacity: 0.07;
   mask: url("./assets/guilloche/roseta.svg") center / contain no-repeat;
   pointer-events: none;
 }
@@ -4004,7 +4004,7 @@ a.case-thread-link:hover {
     inline-size: 12rem;
     inset-block-end: -5rem;
     inset-inline-end: -4.5rem;
-    opacity: light-dark(0.05, 0.06);
+    opacity: 0.055;
   }
 }
 
@@ -6570,8 +6570,14 @@ html {
   }
 }
 
-/* Hilo del caso en tablet: una sola línea que se desplaza, no dos renglones partidos. */
-@media (width < 76rem) {
+/*
+ * Hilo del caso cuando no entra en su lugar (tablet, o escritorio con el menú abierto): una sola línea que se
+ * desplaza, no dos renglones partidos con un trazo colgando. Lo decide el ancho del propio hilo, no el de la ventana.
+ */
+.case-thread { container: hilo / inline-size; }
+
+@media (width >= 40rem) {
+@container hilo (width < 50rem) {
   .case-thread-list {
     position: relative; /* los textos solo para lectores quedan dentro del desplazamiento, no estiran la página */
     flex-wrap: nowrap;
@@ -6582,6 +6588,7 @@ html {
 
   .case-thread-list::-webkit-scrollbar { display: none; }
   .case-thread-item { flex: none; }
+}
 }
 
 /* Pasos en pantallas angostas: una fila de números y el nombre del actual. */
@@ -8469,4 +8476,149 @@ button.app-account[aria-expanded="true"] .app-account-chevron { rotate: 180deg; 
   :is(.interruptor, .cuenta-menu-radio, .cuenta-tema-radio) { border: 1px solid CanvasText; }
   .interruptor:checked { background: Highlight; }
   .avatar { border: 1px solid CanvasText; }
+}
+
+/* ══ v5.6 · Viñetas grabadas de cada pantalla (§3.3.2) ═══════════ */
+
+/* Radio de la tinta al entrar: se anima de 0 a 150 %. Sin @property, la viñeta aparece entera. */
+@property --revelado {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 150%;
+}
+
+.con-vineta {
+  position: relative;
+  isolation: isolate;
+}
+
+/* El encabezado con viñeta gana alto para que el grabado se lea (el ancho lo da el alto: la máscara es «contain»). */
+.pagina-encabezado.con-vineta {
+  min-block-size: 8.5rem;
+  padding-block-end: 0.75rem;
+}
+
+/*
+ * La viñeta ocupa la derecha del encabezado y desborda un poco arriba y abajo. Se funde hacia el texto y, al entrar,
+ * la tinta se asienta desde el objeto (un círculo que crece en la máscara).
+ */
+.vineta {
+  position: absolute;
+  z-index: -1;
+  inset-block: -2rem -1rem;
+  inset-inline-end: -0.25rem;
+  inline-size: min(56%, 34rem);
+  pointer-events: none;
+  mask-image:
+    linear-gradient(to left, #000 52%, transparent 96%),
+    radial-gradient(circle at 70% 55%, #000 calc(var(--revelado) - 30%), transparent var(--revelado));
+  mask-composite: intersect;
+}
+
+.vineta::before,
+.vineta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  mask-position: right center;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}
+
+/* La tinta, en el color del módulo; más clara arriba, como el papel de valores. */
+.vineta::before {
+  background: linear-gradient(165deg, color-mix(in oklab, var(--hue) 78%, var(--surface-paper)) 0%, var(--hue) 70%);
+  opacity: 0.56;
+}
+
+/* El brillo tornasolado de los hologramas de seguridad: cruza una vez al entrar. */
+.vineta::after {
+  background: linear-gradient(104deg, transparent 38%, #ff8ad8 45%, #9b7dff 50%, #4fd0ee 55%, transparent 62%) 100% 0 / 300% 100% no-repeat;
+  opacity: 0;
+}
+
+.vineta[data-grabado="abaco"]::before, .vineta[data-grabado="abaco"]::after { mask-image: url("./assets/grabados/abaco.svg"); }
+.vineta[data-grabado="arbol"]::before, .vineta[data-grabado="arbol"]::after { mask-image: url("./assets/grabados/arbol.svg"); }
+.vineta[data-grabado="balanza"]::before, .vineta[data-grabado="balanza"]::after { mask-image: url("./assets/grabados/balanza.svg"); }
+.vineta[data-grabado="faro"]::before, .vineta[data-grabado="faro"]::after { mask-image: url("./assets/grabados/faro.svg"); }
+.vineta[data-grabado="legajos"]::before, .vineta[data-grabado="legajos"]::after { mask-image: url("./assets/grabados/legajos.svg"); }
+.vineta[data-grabado="monedas"]::before, .vineta[data-grabado="monedas"]::after { mask-image: url("./assets/grabados/monedas.svg"); }
+.vineta[data-grabado="pluma"]::before, .vineta[data-grabado="pluma"]::after { mask-image: url("./assets/grabados/pluma.svg"); }
+.vineta[data-grabado="reloj"]::before, .vineta[data-grabado="reloj"]::after { mask-image: url("./assets/grabados/reloj.svg"); }
+.vineta[data-grabado="reloj-arena"]::before, .vineta[data-grabado="reloj-arena"]::after { mask-image: url("./assets/grabados/reloj-arena.svg"); }
+.vineta[data-grabado="sello"]::before, .vineta[data-grabado="sello"]::after { mask-image: url("./assets/grabados/sello.svg"); }
+
+/* La balanza es más alta que ancha: se recorta menos. */
+.vineta[data-grabado="balanza"] { inline-size: min(44%, 24rem); }
+
+/* Con acciones a la derecha (Entregar, Exportar), la viñeta se corre para no quedar detrás de los botones. */
+.pagina-encabezado.con-acciones .vineta { inset-inline-end: 9rem; inline-size: min(44%, 26rem); }
+
+/* La portada de un caso y la del expediente: la viñeta dentro de su caja. */
+.caso-portada-encabezado { min-block-size: 7.5rem; }
+.entrega-portada .vineta { inset-block: 3rem 0.5rem; inset-inline-end: 0.5rem; inline-size: min(46%, 28rem); }
+
+/* Teléfono: arriba a la derecha, más tenue, sin tapar el título. */
+@media (width < 40rem) {
+  .vineta {
+    inset-block: -1.25rem auto;
+    block-size: 8.5rem;
+    inline-size: 78%;
+  }
+
+  .vineta::before { opacity: 0.26; }
+  .pagina-encabezado.con-acciones .vineta { inset-inline-end: -0.25rem; inline-size: 78%; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vineta { animation: vineta-revelar 1200ms var(--ease-out) 80ms both; }
+  .vineta::after { animation: vineta-brillo 1600ms cubic-bezier(0.45, 0, 0.2, 1) 700ms both; }
+
+  /* Al bajar, la viñeta flota más lento que el contenido y se desvanece (donde el navegador lo permite). */
+  @supports (animation-timeline: scroll()) {
+    .vineta {
+      animation: vineta-revelar 1200ms var(--ease-out) 80ms both, vineta-flota linear both;
+      animation-timeline: auto, scroll(root);
+      animation-range: normal, 0 26rem;
+    }
+  }
+}
+
+@keyframes vineta-revelar { from { --revelado: 0%; } }
+
+@keyframes vineta-brillo {
+  0% { background-position: 100% 0; opacity: 0; }
+  18%, 78% { opacity: 0.9; }
+  100% { background-position: 0% 0; opacity: 0; }
+}
+
+@keyframes vineta-flota { to { translate: 0 3rem; opacity: 0.35; } }
+
+@media (forced-colors: active) {
+  .vineta { display: none; }
+}
+
+/* Datos vencidos (/v1/salud «degradado»): una franja arriba del contenido, en todas las pantallas. */
+.aviso-datos-vencidos {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.aviso-datos-vencidos svg { margin-block-start: 0.15rem; }
+
+/* El código de la consulta que falló (X-Request-ID): chico, copiable y sin cortar. */
+.codigo-solicitud {
+  font-size: 0.8125rem;
+  color: var(--text-muted, inherit);
+}
+
+.codigo-solicitud code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+  user-select: all;
 }

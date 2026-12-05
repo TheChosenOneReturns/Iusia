@@ -5,6 +5,7 @@ import { useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
 import { useSession } from '../../lib/casos/session'
 import { formatPeriodo } from '../../lib/format'
 import { StateIllustration } from '../../components/ui/StateIllustration'
+import { Vineta } from '../../components/brand/Vineta'
 import { HaberInicialPage } from '../haber-inicial/HaberInicialPage'
 import { RetiroResult } from '../prestaciones/RetiroPage'
 import { PensionResult } from '../prestaciones/PensionResult'
@@ -65,8 +66,9 @@ export function EntregaPage() {
         <span>{version ? `Datos de ${formatPeriodo(version)}` : ''} · {hoy}</span>
       </div>
 
-      <section className="entrega-portada" aria-labelledby="main-heading">
+      <section className="entrega-portada con-vineta" aria-labelledby="main-heading">
         <div className="entrega-banda" aria-hidden="true" />
+        <Vineta grabado="sello" />
         <p className="entrega-marca">
           <span className="marca-ficha" aria-hidden="true"><Scale size={16} strokeWidth={1.9} /></span>
           Iusia · Expediente previsional

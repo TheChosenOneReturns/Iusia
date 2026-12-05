@@ -1,11 +1,13 @@
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode, Ref } from 'react'
+import { Vineta, type GrabadoVineta } from '../brand/Vineta'
 
 /**
  * El encabezado de toda pantalla de trabajo (DESIGN.md §10.3): el ícono del módulo con su denominación, el título y
- * una línea de propósito. Las acciones (por ejemplo «Entregar») van a la derecha.
+ * una línea de propósito. Las acciones (por ejemplo «Entregar») van a la derecha. Con `vineta`, el grabado de la
+ * pantalla va detrás, a la derecha (§3.3.2).
  */
-export function PageHeader({ icon: Icon, title, children, actions, before, headingRef, describedBy }: {
+export function PageHeader({ icon: Icon, title, children, actions, before, headingRef, describedBy, vineta }: {
   icon: LucideIcon
   title: ReactNode
   /** La línea de propósito, debajo del título. */
@@ -15,9 +17,13 @@ export function PageHeader({ icon: Icon, title, children, actions, before, headi
   before?: ReactNode
   headingRef?: Ref<HTMLHeadingElement>
   describedBy?: string
+  /** El grabado de la pantalla, detrás del encabezado. */
+  vineta?: GrabadoVineta
 }) {
+  const className = ['pagina-encabezado', actions && 'con-acciones', vineta && 'con-vineta'].filter(Boolean).join(' ')
   return (
-    <header className={actions ? 'pagina-encabezado con-acciones' : 'pagina-encabezado'}>
+    <header className={className}>
+      {vineta && <Vineta grabado={vineta} />}
       <span className="pagina-modulo no-print" aria-hidden="true"><Icon size={22} strokeWidth={1.75} /></span>
       <div className="grid min-w-0 gap-1.5">
         {before}

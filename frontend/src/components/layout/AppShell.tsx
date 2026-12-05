@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import {
+  AlertTriangle,
   ChevronDown,
   ChevronLeft,
   FolderCheck,
@@ -26,7 +27,7 @@ import { useRestoreFocus } from '../../lib/useRestoreFocus'
 import { useDialogExit } from '../../lib/useDialogExit'
 import { CalculatingState } from '../ui/StateIllustration'
 import { useSession } from '../../lib/casos/session'
-import { useDataVersion } from '../../api/useDataVersion'
+import { useDataVersion, useDatosVencidos } from '../../api/useDataVersion'
 import { SaveCase } from '../../features/casos/SaveCase'
 
 /** Destinos de la barra inferior en móvil (DESIGN.md §7.2). El resto vive en «Más». */
@@ -169,6 +170,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
   const activeResult = activeCalculation?.result
   const session = useSession()
   const vigente = useDataVersion()
+  const datosVencidos = useDatosVencidos()
   const [railCollapsed, setRailCollapsed] = useState(readRailCollapsed)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -336,6 +338,15 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
         {caseThreadRoutes.has(pathname) && <CaseThread pathname={pathname} vigente={vigente} actions={<SaveCase />} />}
 
         <main className="app-frame app-content">
+          {datosVencidos && (
+            <p role="status" className="callout-banner is-warning aviso-datos-vencidos no-print">
+              <AlertTriangle aria-hidden="true" size={16} className="shrink-0" />
+              <span>
+                Algunos datos oficiales no están al día. Iusia calcula con los últimos publicados
+                {vigente ? ` (${formatPeriodo(vigente)})` : ''}: revisá los montos antes de entregarlos.
+              </span>
+            </p>
+          )}
           <Suspense fallback={<CalculatingState label="Cargando la pantalla…" />}>
             <div key={pathname} className="pantalla" data-modulo={active?.modulo ?? 'inicio'} data-entra={pantalla.entra || undefined}>
               <Outlet />

@@ -1,6 +1,7 @@
 import { ArrowUpRight, ClipboardCheck, ClipboardList, HeartPulse, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { PageHeader } from '../../components/ui/PageHeader'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { formatPeriodo } from '../../lib/format'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
@@ -24,15 +25,9 @@ export function CasoPage({ onCalculated }: {
 
   return (
     <div className="grid min-w-0 gap-5">
-      <header className="pagina-encabezado">
-        <span className="pagina-modulo" aria-hidden="true"><ClipboardList size={22} strokeWidth={1.75} /></span>
-        <div className="grid gap-1.5">
-          <h1 id="main-heading" tabIndex={-1} className="display-heading">Carga del caso</h1>
-          <p className="m-0 text-slate-700 prose-measure">
-            Los datos del afiliado, sus servicios y remuneraciones. Se cargan una vez y sirven para cada cálculo del caso.
-          </p>
-        </div>
-      </header>
+      <PageHeader icon={ClipboardList} title="Carga del caso" vineta="pluma">
+        Los datos del afiliado, sus servicios y remuneraciones. Se cargan una vez y sirven para cada cálculo del caso.
+      </PageHeader>
 
       <nav aria-label="Otras prestaciones" className="otras-prestaciones">
         <span className="otras-prestaciones-etiqueta">¿Es otra prestación?</span>

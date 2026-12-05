@@ -98,7 +98,7 @@ export function PensionPage() {
 
   return (
     <div className="report-print grid min-w-0 gap-6">
-      <PageHeader icon={Users} title="Pensión por fallecimiento">
+      <PageHeader icon={Users} title="Pensión por fallecimiento" vineta="arbol">
         La pensión del grupo y la parte de cada beneficiario, con el derecho y el fundamento de cada uno.
       </PageHeader>
       <form className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6" method="post" noValidate
