@@ -39,7 +39,8 @@ describe('AppShell y navegación principal', () => {
     expect(
       screen.getByRole('link', { name: /saltar al contenido principal/i }),
     ).toBeInTheDocument()
-    expect(await screen.findByRole('table', { name: 'Período 11/2026' })).toBeInTheDocument()
+    // Inicio casi limpio (DESIGN.md §11.2): el pórtico con la pregunta del día; los montos viven en la carga.
+    expect(await screen.findByRole('heading', { level: 1, name: '¿Qué caso trabajamos hoy?' })).toBeInTheDocument()
 
     const nav = screen.getByRole('navigation', { name: 'Principal' })
     expect(nav).toBeInTheDocument()

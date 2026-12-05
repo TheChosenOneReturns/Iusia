@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="95" height="44" viewBox="0 0 95 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="brass-band">
+<path id="Vector" d="M4 0H91C93.6667 0 95 1.33333 95 4V40C95 42.6667 93.6667 44 91 44H4C1.33333 44 0 42.6667 0 40V4C0 1.33333 1.33333 0 4 0Z" fill="#795CD9"/>
+<path id="Vector_2" d="M1 4H87V39H1V4Z" fill="#947CE0"/>
+<path id="Vector_3" d="M10 4H37V39H10V4Z" fill="#B8A9EB"/>
+<path id="Vector_4" d="M37 4H64V39H37V4Z" fill="#AC9AE7"/>
+<path id="Vector_5" d="M4 0H90L87 3H1C1 1.66667 2 0.666667 4 0Z" fill="#C6BAEF"/>
+<path id="Vector_6" d="M6 11H29M42 21H67M16 32H47" stroke-width="0.9" stroke="#C2B5EE"/>
+<path id="Vector_7" d="M1 39H90L93 41H2L1 39Z" fill="#A794E6"/>
+</g>
+</svg>

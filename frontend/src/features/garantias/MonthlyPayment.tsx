@@ -1,4 +1,4 @@
-import { Wallet } from 'lucide-react'
+import { ChevronDown, Wallet } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay, NormBadge } from '../../components/ui/TraceabilityPrimitives'
@@ -63,6 +63,11 @@ export function MonthlyPayment({ id, periodo, base, guarantees, caption, childre
                       {supplement.aplica ? 'Aplica' : 'No aplica'}
                     </StatusPill>
                   </span>
+                  <details className="monthly-payment-more">
+                  <summary className="monthly-payment-more-summary">
+                    Cómo se calcula
+                    <ChevronDown aria-hidden="true" size={13} className="monthly-payment-more-chevron" />
+                  </summary>
                   <span className="monthly-payment-detail">
                     {supplement.via_acceso && <span>Vía de acceso: {accessRoutes[supplement.via_acceso]}</span>}
                     {supplement.meses_aportes_efectivos !== undefined && (
@@ -73,6 +78,7 @@ export function MonthlyPayment({ id, periodo, base, guarantees, caption, childre
                     <code className="monthly-payment-formula">{keepPesosTogether(supplement.formula)}</code>
                     <NormBadge norma={supplement.norma} fuenteUrl={supplement.fuente_url} />
                   </span>
+                  </details>
                 </th>
                 <td className="col-total text-end whitespace-nowrap align-top"><MoneyDisplay amount={supplement.monto} weight="medium" /></td>
               </tr>
@@ -81,6 +87,12 @@ export function MonthlyPayment({ id, periodo, base, guarantees, caption, childre
               <tr>
                 <th scope="row" className="text-start font-medium text-slate-900 whitespace-normal">
                   Bono previsional
+                  <span className="monthly-payment-note">No integra el haber: no entra en la movilidad, el aguinaldo ni la liquidación.</span>
+                  <details className="monthly-payment-more">
+                  <summary className="monthly-payment-more-summary">
+                    Cómo se calcula
+                    <ChevronDown aria-hidden="true" size={13} className="monthly-payment-more-chevron" />
+                  </summary>
                   <span className="monthly-payment-detail">
                     {bonus.haber_considerado !== undefined && (
                       <span>
@@ -88,11 +100,12 @@ export function MonthlyPayment({ id, periodo, base, guarantees, caption, childre
                       </span>
                     )}
                     <span>
-                      Máximo del decreto: <MoneyDisplay amount={bonus.maximo} weight="normal" className="whitespace-nowrap" />. No integra el haber: no entra en la movilidad, el aguinaldo ni la liquidación.
+                      Máximo del decreto: <MoneyDisplay amount={bonus.maximo} weight="normal" className="whitespace-nowrap" />.
                     </span>
                     <code className="monthly-payment-formula">{keepPesosTogether(bonus.formula)}</code>
                     <NormBadge norma={bonus.norma} fuenteUrl={bonus.fuente_url} />
                   </span>
+                  </details>
                 </th>
                 <td className="col-total text-end whitespace-nowrap align-top"><MoneyDisplay amount={bonus.monto} weight="medium" /></td>
               </tr>

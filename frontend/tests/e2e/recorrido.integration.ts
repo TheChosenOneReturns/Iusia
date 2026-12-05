@@ -19,6 +19,7 @@ test('lleva el haber del caso de ejemplo hasta la liquidación con el backend re
   await expect(page.getByLabel(/^Período de alta/)).toHaveValue('2026-11')
   await page.getByLabel(/^Fecha del reclamo/).fill('2026-11-15')
   await page.getByLabel(/^Fecha de liquidación/).fill('2026-12-01')
+  await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByRole('button', { name: 'Agregar haber percibido' }).click()
   await page.getByLabel(/^Período percibido/).fill('2026-11')
   await page.getByLabel(/^Importe percibido/).fill('1000000.00')

@@ -8,28 +8,28 @@ import { formatIsoDate } from '../../lib/format'
 import { passwordOk, requirements } from './password'
 import { navigateWithTransition } from '../../lib/viewTransition'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
-import { Elenco } from '../../components/elenco/ElencoDiferido'
+import { Marca } from '../../components/brand/Marca'
+import { Mazo } from '../../components/brand/Mazo'
+import { IMPACTO_MS, movimientoPermitido } from '../../lib/movimiento'
 
 /** Solo rutas internas: `?volver=` nunca lleva a otro sitio. */
 function safeReturn(value: string | null) {
   return value && value.startsWith('/') && !value.startsWith('//') ? value : '/inicio'
 }
 
-/** Momento E (DESIGN.md §9.7): la marca se traza una vez al llegar. */
-function BrandDraw() {
-  return (
-    <svg className="acceso-marca" viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor"
-      strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <path pathLength={1} d="M32 10v44M20 54h24M14 18h36" />
-      <path pathLength={1} d="M14 18 6 36a8 8 0 0 0 16 0Z" />
-      <path pathLength={1} d="m50 18-8 18a8 8 0 0 0 16 0Z" />
-    </svg>
-  )
-}
-
-/** Dos mitades en escritorio: tinta con la roseta y el formulario sobre papel (DESIGN.md §11.3). */
-function AccessLayout({ title, intro, children }: { title: string; intro: ReactNode; children: ReactNode }) {
+/**
+ * Dos mitades en escritorio (DESIGN.md §11.1): la noche violeta con el tribunal grabado, la marca y el mazo, y el
+ * formulario sobre papel. Al llegar, la columna se levanta y el mazo golpea en silencio cuando el sello se imprime;
+ * `golpe` lo hace golpear de nuevo, con sonido (al ingresar).
+ */
+function AccessLayout({ title, intro, children, golpe = 0 }: { title: string; intro: ReactNode; children: ReactNode; golpe?: number }) {
   const [hidden, setHidden] = useState(false)
+  const [llegada, setLlegada] = useState(0)
+  useEffect(() => {
+    if (!movimientoPermitido()) return
+    const golpeInicial = window.setTimeout(() => setLlegada(1), 840)
+    return () => window.clearTimeout(golpeInicial)
+  }, [])
   // Fuera del marco nadie pone el título de la pestaña: lo pone cada pantalla de acceso.
   useEffect(() => {
     document.title = `${title} | Iusia`
@@ -44,16 +44,19 @@ function AccessLayout({ title, intro, children }: { title: string; intro: ReactN
     <div className="acceso">
       <aside className="acceso-tinta" data-paused={hidden || undefined} aria-hidden="true">
         <div className="acceso-roseta" />
+        <div className="acceso-grabado" />
         <div className="acceso-tinta-contenido">
-          <BrandDraw />
+          <div className="acceso-identidad">
+            <Marca tamano={92} animar className="acceso-marca" />
+            <p className="acceso-nombre-grande">Iusia</p>
+            <p className="acceso-etimologia"><i lang="la">Ius</i>: el derecho, en latín.</p>
+          </div>
           <p className="acceso-lema">Cada monto, con su fórmula, su norma y su fuente.</p>
-          <Elenco alto={190} className="acceso-elenco" />
         </div>
       </aside>
       <main className="acceso-papel">
         <div className="acceso-formulario">
-          {/* Sin landing todavía: la marca no lleva a ningún lado. */}
-          <p className="acceso-nombre m-0">Iusia</p>
+          <Mazo golpe={golpe > 0 ? golpe + 1 : llegada} sonar={golpe > 0} tamano={112} className="acceso-mazo" />
           <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">{title}</h1>
           <p className="m-0 text-slate-700">{intro}</p>
           {children}
@@ -112,6 +115,8 @@ export function IngresarPage() {
   const [busy, setBusy] = useState(false)
   // Mientras entra, el formulario queda tal cual: la transición captura esta pantalla, no la de «Ya ingresaste».
   const [entrando, setEntrando] = useState(false)
+  // El mazo golpea al ingresar: es lo último que se ve antes de entrar a la plataforma.
+  const [golpe, setGolpe] = useState(0)
   // La cuenta existe pero falta verificar el correo: se ofrece reenviar el enlace.
   const [sinVerificar, setSinVerificar] = useState(false)
   const [reenviado, setReenviado] = useState(false)
@@ -134,7 +139,9 @@ export function IngresarPage() {
     setEntrando(true)
     try {
       await session.ingresar(correo, contrasena)
-      // El panel de tinta se vuelve el riel y la balanza viaja al logo (DESIGN.md §9.3).
+      setGolpe((n) => n + 1)
+      if (movimientoPermitido()) await new Promise((listo) => window.setTimeout(listo, IMPACTO_MS + 280))
+      // El panel de tinta se vuelve el riel y la columna viaja al logo (DESIGN.md §9.3).
       navigateWithTransition((to) => void navigate(to), '/ingresar', volver, undefined, { tipo: 'acceso' })
     } catch (error) {
       setEntrando(false)
@@ -156,7 +163,7 @@ export function IngresarPage() {
   }
 
   return (
-    <AccessLayout title="Ingresar" intro="Iusia se usa con una cuenta: ingresá para calcular, guardar y entregar los casos de tu estudio.">
+    <AccessLayout title="Ingresar" golpe={golpe} intro="Iusia se usa con una cuenta: ingresá para calcular, guardar y entregar los casos de tu estudio.">
       <form method="post" noValidate onSubmit={(event) => void submit(event)} className="grid gap-4" aria-label="Ingresar">
         {Object.keys(errors).length > 0 && <ErrorSummary errors={errors} title="Revisá estos campos" />}
         <Field id="correo" label="Correo" type="email" autoComplete="email" inputMode="email" value={correo}
@@ -169,12 +176,12 @@ export function IngresarPage() {
         {sinVerificar && (reenviado
           ? <p role="status" className="callout-banner m-0">Si la cuenta está sin verificar, te enviamos un enlace nuevo a {correo.trim()}.</p>
           : <button type="button" className="inicio-secundario justify-self-start" onClick={() => void reenviar()}>Reenviar el enlace</button>)}
-        <button type="submit" className="inicio-primario justify-self-stretch justify-center" aria-disabled={busy}>
+        <button type="submit" className="inicio-primario acceso-enviar" aria-disabled={busy}>
           {busy ? 'Ingresando…' : 'Ingresar'}
         </button>
         <div className="flex flex-wrap justify-between gap-2 text-sm">
-          <Link to="/recuperar" className="font-semibold text-teal-900 underline">¿Olvidaste tu contraseña?</Link>
-          <Link to="/crear-cuenta" className="font-semibold text-teal-900 underline">Crear una cuenta</Link>
+          <Link to="/recuperar" className="font-semibold text-link underline">¿Olvidaste tu contraseña?</Link>
+          <Link to="/crear-cuenta" className="font-semibold text-link underline">Crear una cuenta</Link>
         </div>
       </form>
     </AccessLayout>
@@ -263,14 +270,14 @@ export function CrearCuentaPage() {
         <NewPassword value={datos.contrasena} onChange={(contrasena) => edit({ contrasena })} error={errors.contrasena} />
         <label className="flex min-h-11 items-start gap-3 text-sm">
           <input id="terminos" type="checkbox" checked={terminos} aria-invalid={Boolean(errors.terminos)}
-            onChange={(event) => { setTerminos(event.target.checked); setErrors({}) }} className="mt-0.5 size-5 shrink-0 accent-teal-900" />
+            onChange={(event) => { setTerminos(event.target.checked); setErrors({}) }} className="mt-0.5 size-5 shrink-0 accent-accent" />
           <span>Acepto los términos de uso y la política de privacidad.</span>
         </label>
         {problem && <p role="alert" className="callout-banner is-danger m-0">{problem}</p>}
-        <button type="submit" className="inicio-primario justify-self-stretch justify-center" aria-disabled={busy}>
+        <button type="submit" className="inicio-primario acceso-enviar" aria-disabled={busy}>
           {busy ? 'Creando la cuenta…' : 'Crear la cuenta'}
         </button>
-        <Link to="/ingresar" className="text-sm font-semibold text-teal-900 underline">Ya tengo una cuenta</Link>
+        <Link to="/ingresar" className="text-sm font-semibold text-link underline">Ya tengo una cuenta</Link>
       </form>
     </AccessLayout>
   )
@@ -360,7 +367,7 @@ export function RecuperarPage() {
         <form method="post" noValidate onSubmit={(event) => void submit(event)} className="grid gap-4" aria-label="Elegir una contraseña nueva">
           <NewPassword label="Contraseña nueva" value={contrasena} onChange={(value) => { setContrasena(value); setError('') }} error={error} />
           {problem && <p role="alert" className="callout-banner is-danger m-0">{problem}</p>}
-          <button type="submit" className="inicio-primario justify-self-stretch justify-center" aria-disabled={busy}>
+          <button type="submit" className="inicio-primario acceso-enviar" aria-disabled={busy}>
             {busy ? 'Guardando…' : 'Guardar la contraseña'}
           </button>
         </form>
@@ -372,7 +379,7 @@ export function RecuperarPage() {
     <AccessLayout title="Recuperar la contraseña" intro="Te mandamos un enlace para elegir una contraseña nueva.">
       {vencido && <p role="alert" className="callout-banner is-danger m-0">{problem} Pedí uno nuevo acá.</p>}
       <PedirEnlace label="Recuperar la contraseña" accion={(correo) => session.conSesion((repo) => repo.sesion.recuperar(correo))} />
-      <Link to="/ingresar" className="text-sm font-semibold text-teal-900 underline">Volver a ingresar</Link>
+      <Link to="/ingresar" className="text-sm font-semibold text-link underline">Volver a ingresar</Link>
     </AccessLayout>
   )
 }
@@ -420,7 +427,7 @@ export function VerificarPage() {
     <AccessLayout title="No pudimos verificar la cuenta" intro={problem}>
       <p className="m-0 text-sm text-slate-700">Pedí un enlace nuevo con el correo de la cuenta. Dura 48 horas.</p>
       <PedirEnlace label="Reenviar el enlace de verificación" accion={(correo) => session.conSesion((repo) => repo.sesion.reenviarVerificacion(correo))} />
-      <Link to="/ingresar" className="text-sm font-semibold text-teal-900 underline">Volver a ingresar</Link>
+      <Link to="/ingresar" className="text-sm font-semibold text-link underline">Volver a ingresar</Link>
     </AccessLayout>
   )
 }
@@ -542,7 +549,7 @@ export function InvitacionPage() {
             Ingresaste como {session.sesion.usuario.correo}. Para aceptarla, salí e ingresá con {invitacion.correo}.
           </p>
         )}
-        <Link to="/inicio" className="text-sm font-semibold text-teal-900 underline">Seguir sin aceptar</Link>
+        <Link to="/inicio" className="text-sm font-semibold text-link underline">Seguir sin aceptar</Link>
       </AccessLayout>
     )
   }
@@ -560,15 +567,15 @@ export function InvitacionPage() {
         <NewPassword value={datos.contrasena} onChange={(contrasena) => { setDatos({ ...datos, contrasena }); setErrors({}) }} error={errors.contrasena} />
         <label className="flex min-h-11 items-start gap-3 text-sm">
           <input id="terminos" type="checkbox" checked={terminos} aria-invalid={Boolean(errors.terminos)}
-            onChange={(event) => { setTerminos(event.target.checked); setErrors({}) }} className="mt-0.5 size-5 shrink-0 accent-teal-900" />
+            onChange={(event) => { setTerminos(event.target.checked); setErrors({}) }} className="mt-0.5 size-5 shrink-0 accent-accent" />
           <span>Acepto los términos de uso y la política de privacidad.</span>
         </label>
         {accionProblem && <p role="alert" className="callout-banner is-danger m-0">{accionProblem}</p>}
-        <button type="submit" className="inicio-primario justify-self-stretch justify-center" aria-disabled={busy}>
+        <button type="submit" className="inicio-primario acceso-enviar" aria-disabled={busy}>
           {busy ? 'Creando la cuenta…' : 'Crear la cuenta y sumarme'}
         </button>
         <p className="m-0 text-sm text-slate-700">
-          ¿Ya tenés cuenta con ese correo? <Link to="/ingresar?volver=/invitacion" className="font-semibold text-teal-900 underline">Ingresá</Link> y aceptá la invitación.
+          ¿Ya tenés cuenta con ese correo? <Link to="/ingresar?volver=/invitacion" className="font-semibold text-link underline">Ingresá</Link> y aceptá la invitación.
         </p>
       </form>
     </AccessLayout>

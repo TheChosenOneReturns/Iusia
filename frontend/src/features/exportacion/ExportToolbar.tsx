@@ -1,5 +1,5 @@
-import { Download, FolderOutput, Printer } from 'lucide-react'
-import { lazy, Suspense, useState } from 'react'
+import { ChevronDown, Download, FolderOutput, Printer, Send } from 'lucide-react'
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
 import type { WorkbookReport } from './reportData'
 import { showToast } from '../../lib/toast'
 import { useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
@@ -7,17 +7,42 @@ import { downloadWorkbook } from './download'
 
 const DeliveryPanel = lazy(() => import('./DeliveryPanel').then((m) => ({ default: m.DeliveryPanel })))
 
-const button =
-  'inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-paper px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs hover:border-slate-400 hover:bg-slate-50 cursor-pointer aria-disabled:opacity-60 aria-disabled:cursor-not-allowed transition-colors'
-
+/**
+ * Una sola acción «Entregar», junto al título (DESIGN.md §11.6): abre el menú con imprimir, la planilla y el
+ * expediente completo. Antes eran tres botones del mismo peso arriba del veredicto.
+ */
 export function ExportToolbar({ buildReport }: { buildReport: () => WorkbookReport }) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [panel, setPanel] = useState(false)
   const markStage = useMarkStage()
   const store = useCaseStore()
-  const [panel, setPanel] = useState(false)
-  /** Exportar o imprimir completa la etapa de entrega del hilo (DESIGN.md §3.5). La barra también vive fuera del router en las pruebas. */
+  const menuId = useId()
+  const root = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  /** Exportar o imprimir completa la etapa de entrega del hilo (DESIGN.md §9.3). La barra también vive fuera del router en las pruebas. */
   const delivered = () => markStage('entrega', window.location.pathname)
+
+  useEffect(() => {
+    if (!open) return
+    root.current?.querySelector<HTMLButtonElement>('[data-menu-item]')?.focus()
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false)
+        trigger.current?.focus()
+      }
+    }
+    const onPointer = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onPointer)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onPointer)
+    }
+  }, [open])
 
   async function download() {
     if (pending) return
@@ -28,6 +53,7 @@ export function ExportToolbar({ buildReport }: { buildReport: () => WorkbookRepo
       await downloadWorkbook(report)
       showToast(`Planilla descargada: ${report.filename}`)
       delivered()
+      setOpen(false)
     } catch {
       setError(true)
     } finally {
@@ -36,24 +62,41 @@ export function ExportToolbar({ buildReport }: { buildReport: () => WorkbookRepo
   }
 
   return (
-    <div className="no-print grid gap-2">
-      <div role="group" aria-label="Exportar informe" className="flex flex-wrap items-center gap-2">
-        <button type="button" className={button} onClick={() => { delivered(); window.print() }}>
-          <Printer aria-hidden="true" size={15} className="shrink-0 text-teal-800" />
-          Imprimir / Guardar PDF
-        </button>
-        <button type="button" className={button} aria-disabled={pending} onClick={() => void download()}>
-          <Download aria-hidden="true" size={15} className="shrink-0 text-teal-800" />
-          {pending ? 'Preparando Excel…' : 'Descargar Excel'}
-        </button>
-        {/* El panel necesita el caso: fuera de la app (pruebas de una pantalla) no aparece. */}
-        {store && (
-          <button type="button" className={button} onClick={() => setPanel(true)}>
-            <FolderOutput aria-hidden="true" size={15} className="shrink-0 text-teal-800" />
-            Entregar el expediente
+    <div ref={root} className="entregar no-print">
+      <button ref={trigger} type="button" className="entregar-boton" aria-expanded={open} aria-controls={menuId}
+        onClick={() => setOpen(!open)}>
+        <Send aria-hidden="true" size={15} />
+        Entregar
+        <ChevronDown aria-hidden="true" size={15} className="entregar-chevron" />
+      </button>
+      {open && (
+        <div id={menuId} role="group" aria-label="Exportar informe" className="entregar-menu">
+          <button type="button" data-menu-item className="entregar-opcion" aria-label="Imprimir / Guardar PDF" onClick={() => { setOpen(false); delivered(); window.print() }}>
+            <Printer aria-hidden="true" size={16} />
+            <span className="grid text-start">
+              <span>Imprimir / Guardar PDF</span>
+              <small>Este resultado, en A4</small>
+            </span>
           </button>
-        )}
-      </div>
+          <button type="button" data-menu-item className="entregar-opcion" aria-label={pending ? 'Preparando Excel…' : 'Descargar Excel'} aria-disabled={pending} onClick={() => void download()}>
+            <Download aria-hidden="true" size={16} />
+            <span className="grid text-start">
+              <span>{pending ? 'Preparando Excel…' : 'Descargar Excel'}</span>
+              <small>La planilla de este resultado</small>
+            </span>
+          </button>
+          {/* El panel necesita el caso: fuera de la app (pruebas de una pantalla) no aparece. */}
+          {store && (
+            <button type="button" data-menu-item className="entregar-opcion" aria-label="Entregar el expediente" onClick={() => { setOpen(false); setPanel(true) }}>
+              <FolderOutput aria-hidden="true" size={16} />
+              <span className="grid text-start">
+                <span>Entregar el expediente</span>
+                <small>Todo el caso, con portada e índice</small>
+              </span>
+            </button>
+          )}
+        </div>
+      )}
       <p role="status" className={error ? 'm-0 text-sm text-danger font-medium' : 'sr-only'}>
         {error ? 'No pudimos crear la planilla. Volvé a intentar.' : ''}
       </p>

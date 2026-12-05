@@ -72,8 +72,10 @@ function Contador({ valor, children, tono }: { valor: number; children: ReactNod
  * Importar la Historia Laboral: se arrastra o se elige el PDF (o fotos), se lee en el navegador y se revisa qué
  * entra al caso. Cada fila dice de dónde sale y por qué queda lista, para revisar o afuera.
  */
-export function HistoryDocumentInput({ existing, onAdd }: {
+export function HistoryDocumentInput({ existing, onAdd, destacado = false }: {
   existing: { services: readonly ServiceInput[]; payments: readonly PayInput[] }
+  /** Con el caso vacío, la importación es la primera opción y ocupa el lugar principal (DESIGN.md §11.5). */
+  destacado?: boolean
   onAdd: (services: ServiceInput[], payments: PayInput[], afiliado: { sexo?: 'mujer' | 'varon' }) => void
 }) {
   const [reading, setReading] = useState(false)
@@ -213,6 +215,7 @@ export function HistoryDocumentInput({ existing, onAdd }: {
     <section id="historia-laboral" aria-labelledby="historia-laboral-titulo" className="grid min-w-0 scroll-mt-5 gap-3">
       <div
         className="historia-drop"
+        data-destacado={destacado || undefined}
         data-activo={dragging || undefined}
         data-leyendo={reading || undefined}
         onDragEnter={onDrag}
@@ -223,6 +226,7 @@ export function HistoryDocumentInput({ existing, onAdd }: {
         <span className="surface-icon"><FileUp aria-hidden="true" size={20} strokeWidth={1.75} /></span>
         <div className="grid min-w-0 gap-1">
           <h3 id="historia-laboral-titulo" className="m-0 font-semibold text-slate-900">Importar la Historia Laboral</h3>
+          {destacado && <p className="historia-destacado-guia m-0">La forma más rápida de empezar: Iusia propone los servicios y las remuneraciones, y vos revisás cada fila.</p>}
           <p id={helpId} className="m-0 text-sm text-slate-700">
             {dragging
               ? 'Soltá el archivo para leerlo.'

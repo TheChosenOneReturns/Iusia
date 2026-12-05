@@ -34,7 +34,7 @@ export function IncomeBaseFields({ value, onChange, onBusy, errors }: {
         <legend className="text-sm font-bold text-slate-700">Origen de los importes</legend>
         {([['mensual', 'Remuneraciones mensuales'], ['simulacion', 'Simular con ingreso base informado']] as const).map(([mode, label]) => (
           <label key={mode} className="flex min-h-11 items-center gap-2 text-sm font-medium">
-            <input type="radio" name="income-mode" value={mode} className="size-5 accent-teal-900"
+            <input type="radio" name="income-mode" value={mode} className="size-5 accent-accent"
               checked={value.mode === mode} onChange={() => onChange({ mode })} />
             {label}
           </label>

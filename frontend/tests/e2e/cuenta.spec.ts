@@ -16,7 +16,7 @@ async function ingresar(page: Page) {
 test('guarda un caso con cuenta, sale y lo retoma', async ({ page }) => {
   await page.goto('/ingresar')
   await ingresar(page)
-  await expect(page.getByRole('link', { name: /Cuenta de Laura Ficticia/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Cuenta de Laura Ficticia/ })).toBeVisible()
 
   await page.getByRole('button', { name: 'Probar con un caso de ejemplo' }).click()
   await expect(page.getByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' })).toBeVisible()
@@ -26,8 +26,9 @@ test('guarda un caso con cuenta, sale y lo retoma', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Guardar' }).click()
   await expect(page.getByText('Caso guardado: Caso e2e ficticio')).toBeVisible()
 
-  await page.getByRole('link', { name: /Cuenta de Laura Ficticia/ }).click()
-  await page.getByRole('button', { name: 'Salir' }).click()
+  // El menú de la cuenta (v5.5) tiene «Salir».
+  await page.getByRole('button', { name: /Cuenta de Laura Ficticia/ }).click()
+  await page.getByRole('dialog', { name: 'Tu cuenta' }).getByRole('button', { name: 'Salir' }).click()
   // Salir lleva al acceso limpio: la plataforma no se ve sin cuenta.
   await expect(page.getByRole('heading', { name: 'Ingresar' })).toBeVisible()
   await expect(page).toHaveURL(/\/ingresar$/)

@@ -1,3 +1,5 @@
+import { ChartNoAxesCombined } from 'lucide-react'
+import { PageHeader } from '../../components/ui/PageHeader'
 import { useMutation } from '@tanstack/react-query'
 import { ArrowRight } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
@@ -123,14 +125,9 @@ export function MovilidadPage() {
 
   return (
     <div className="report-print grid min-w-0 gap-6">
-      <div className="grid gap-2">
-        <h1 id="main-heading" tabIndex={-1} className="display-heading">
-          Simulador de movilidad previsional
-        </h1>
-        <p className="no-print m-0 text-slate-700 prose-measure">
-          Proyectá un haber mes a mes y compará la movilidad legal con los tramos de una sentencia.
-        </p>
-      </div>
+      <PageHeader icon={ChartNoAxesCombined} title="Simulador de movilidad previsional">
+        Proyectá un haber mes a mes y compará la movilidad legal con los tramos de una sentencia.
+      </PageHeader>
 
       <form method="post" onSubmit={calculate} noValidate aria-labelledby="movilidad-parametros"
         className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6"
@@ -159,7 +156,7 @@ export function MovilidadPage() {
         <label className="flex min-h-11 items-start gap-3 text-sm">
           <input type="checkbox" checked={draft.treinta_anios_efectivos} disabled={calculation.isPending}
             aria-describedby="movilidad-efectivos-ayuda"
-            className="mt-0.5 size-5 shrink-0 accent-teal-900"
+            className="mt-0.5 size-5 shrink-0 accent-accent"
             onChange={(event) => edit({ treinta_anios_efectivos: event.target.checked })} />
           <span className="grid gap-0.5">
             <span className="font-medium text-slate-900">Acredita 30 años o más de aportes efectivos</span>

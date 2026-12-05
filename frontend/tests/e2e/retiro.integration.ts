@@ -11,6 +11,7 @@ test('calcula el retiro con las 60 remuneraciones del ejemplo de FastAPI', async
   await page.getByLabel(/^Sexo a efectos/).selectOption(input.afiliado.sexo)
   await page.getByLabel(/^Fecha de nacimiento/).fill(input.afiliado.fecha_nacimiento)
   await page.getByLabel(/^Incapacidad dictaminada/).fill(input.porcentaje_incapacidad)
+  await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByLabel(/^Condición del aportante/).selectOption(input.condicion_aportante)
   await page.getByLabel('Importar remuneraciones desde CSV').setInputFiles({
     name: 'retiro.csv', mimeType: 'text/csv',

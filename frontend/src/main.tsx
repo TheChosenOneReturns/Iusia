@@ -15,6 +15,10 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import { App } from './App'
+import { prepararSonido } from './lib/sonido'
+
+// El mazo suena solo después de un gesto de la persona (DESIGN.md §15.6).
+prepararSonido()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

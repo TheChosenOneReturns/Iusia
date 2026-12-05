@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ExternalLink, Landmark, RefreshCw } from 'lucide-react'
+import { ChevronDown, ExternalLink, Landmark, RefreshCw } from 'lucide-react'
 import { apiEnv, getLatestPublishedAmounts } from '../../api/client'
 import type { components } from '../../api/schema'
 import { StatusPill } from '../../components/ui/StatusPill'
@@ -24,7 +24,11 @@ const normedRows = [
   ['smvm', 'Salario mínimo, vital y móvil'],
 ] as const satisfies ReadonlyArray<readonly [keyof Amounts, string]>
 
-export function PublishedAmounts() {
+/**
+ * Los montos del último mes publicado. `compact` (Inicio y la carga): tres cifras a la vista y la tabla
+ * completa, con sus normas, a un clic. La v5 baja la densidad sin esconder la fuente (DESIGN.md §6).
+ */
+export function PublishedAmounts({ compact = false }: { compact?: boolean }) {
   const { data, error, isFetching, isPending, refetch } = useQuery({
     queryKey: ['montos-publicados', apiEnv.baseUrl],
     queryFn: ({ signal }) => getLatestPublishedAmounts(signal),
@@ -60,7 +64,7 @@ export function PublishedAmounts() {
       {error && (
         <button
           type="button"
-          className="inline-flex min-h-9 items-center gap-1.5 justify-self-start rounded-lg border border-teal-800 bg-paper px-3 py-1.5 text-xs font-semibold text-teal-900 hover:bg-teal-50 cursor-pointer"
+          className="inline-flex min-h-9 items-center gap-1.5 justify-self-start rounded-lg border border-accent bg-paper px-3 py-1.5 text-xs font-semibold text-link hover:bg-teal-50 cursor-pointer"
           aria-disabled={isFetching}
           onClick={() => {
             if (!isFetching) void refetch()
@@ -71,8 +75,26 @@ export function PublishedAmounts() {
         </button>
       )}
 
-      {data && (
-        <>
+      {data && compact && (
+        <dl className="montos-clave">
+          <div>
+            <dt>Haber mínimo</dt>
+            <dd><MoneyDisplay amount={data.haber_minimo} weight="semibold" /></dd>
+          </div>
+          <div>
+            <dt>Haber máximo</dt>
+            <dd><MoneyDisplay amount={data.haber_maximo} weight="semibold" /></dd>
+          </div>
+          <div>
+            <dt>Movilidad del mes</dt>
+            <dd className="tabular-amount">{data.movilidad.replace('.', ',')} %</dd>
+          </div>
+        </dl>
+      )}
+
+      {data && (() => {
+        const body = (
+          <div className="grid gap-3.5">
           <div className="data-table-wrap">
             <table className="data-table is-compact table-fixed">
               <caption className="sr-only">
@@ -133,7 +155,7 @@ export function PublishedAmounts() {
             </p>
             <p className="m-0">
               {data.fuente_url?.startsWith('https://') ? (
-                <a className="inline-flex items-center gap-1 font-semibold text-teal-900 underline" href={data.fuente_url}>
+                <a className="inline-flex items-center gap-1 font-semibold text-link underline" href={data.fuente_url}>
                   {data.norma}
                   <ExternalLink aria-hidden="true" size={12} className="shrink-0" />
                 </a>
@@ -141,8 +163,18 @@ export function PublishedAmounts() {
               {' · '}{data.fuente}
             </p>
           </div>
-        </>
-      )}
+          </div>
+        )
+        return compact ? (
+          <details className="montos-detalle">
+            <summary className="montos-detalle-resumen">
+              Todos los montos, con su norma
+              <ChevronDown aria-hidden="true" size={15} className="montos-detalle-chevron" />
+            </summary>
+            {body}
+          </details>
+        ) : body
+      })()}
     </section>
   )
 }

@@ -195,7 +195,7 @@ function Ines({ animo }: CuerpoProps) {
   const pelo = '#2B211C'
   const brillo = '#4D3B33'
   const solapa = '#1C4739'
-  const t = colores({ piel, pelo, saco: '#255B48', manga: '#21523F', pantalon: '#1F3552', carpeta: '#EAD49A' })
+  const t = colores({ piel, pelo, saco: '#0B7A60', manga: '#086B54', pantalon: '#1F2552', carpeta: '#EAD49A' })
   return (
     <g className="cuerpo">
       <Piernas t={t} />
@@ -496,7 +496,7 @@ const objetos: Record<Escena, ReactNode> = {
       <g transform="rotate(7 106 112)">
         <rect className="esc-papel" x="95" y="97" width="22" height="29" rx="2" />
         <path className="esc-trazo" d="M98.6 103.6H113.4M98.6 107.6H110M98.6 111.6H112" />
-        <circle cx="109.6" cy="119.4" r="4.6" fill="#255B48" />
+        <circle cx="109.6" cy="119.4" r="4.6" fill="#0B7A60" />
         <path d="M107.4 119.4l1.6 1.6 2.8-3" fill="none" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
       </g>
     </g>
