@@ -26,6 +26,16 @@ Reglas:
 
 ## Claude
 
+### 2026-12-05 · humano/frontend-v5-color · v5.5: grabados que se estiran, manija del riel y menú de la cuenta (pedido por el humano)
+
+- **Contexto:** sigue la entrada de abajo, en la misma rama y el mismo PR (#190). Al humano le gustó el tribunal grabado y pidió más estilos así, que el del acceso llene el panel también en el teléfono, la manija del riel animada y a media altura, el tema junto al perfil y una cuenta más rica con un menú desplegable.
+- **Decisión (grabados):** el mismo generador suma `palacio.svg` (el templo con dos alas, en panorámica de 2400 × 640), `columna.svg`, `balanza.svg` y `biblioteca.svg`. El del acceso se dimensiona por la altura (`mask-size: auto 100%`): los costados nunca quedan vacíos. Columna al pie del riel, balanza en el menú de la cuenta y biblioteca en la portada de Cuenta.
+- **Decisión (riel):** el ancho se anima con `grid-template-columns` (`--rail-w`) y el contenido interior queda fijo a la altura de la ventana (`min-block-size: 100dvh`) para que la manija quede a media altura. El deslizador del ítem activo se vuelve a medir con un `ResizeObserver` mientras cambia el ancho.
+- **Decisión (cuenta):** `components/layout/AccountMenu.tsx` es un diálogo no modal con una subvista «Pantalla y sonido». El botón de la persona dejó de ser un enlace a `/cuenta`: los tests buscan ahora `button` «Cuenta de …». Las opciones de tema viven en `lib/themeOptions.ts`. La cuenta usa `role="switch"` para el mazo y el modo privado.
+- **Verificación:** 219 tests unitarios (uno nuevo del menú), tipos, lint y build (paquete principal 410 KB). Capturas en 390, 768, 1000, 1440 y 1920 px, en claro y oscuro, contra el backend local. Sin desborde horizontal: se corrigió un texto solo para lectores del hilo del caso que estiraba la página 3 px a 1000 px.
+- **No verificado:** los e2e de Playwright (se ajustó `cuenta.spec.ts` al menú, sin correrlo); Figma no tiene los grabados nuevos ni el menú.
+- **Pendiente para la otra parte (antigravity):** para un control de tema usar `lib/themeOptions.ts`; para una persona, `components/ui/Avatar`.
+
 ### 2026-12-05 · humano/frontend-v5-color · v5.3 y v5.4: pulido, identidad, el mazo y el violeta (pedido por el humano)
 
 - **Contexto:** sigue la entrada de abajo, en la misma rama y el mismo PR (#190). El humano pidió un frontend «impecable», más violeta, un logo con sentido y animado, imágenes de fondo, el sonido de un mazo de juez y un Inicio casi limpio.

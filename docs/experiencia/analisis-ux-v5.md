@@ -122,6 +122,7 @@ Prioridad: **alta** (molesta en cada uso), **media** (molesta seguido), **baja**
 - **Antes:** panel verde con roseta verde tenue.
 - **Hecho:** panel noche con la roseta iridiscente a la izquierda y el formulario sin cambios.
 - **Hecho en v5.3:** en móvil, la franja de tinta sobre el formulario lleva la banda del holograma.
+- **Hecho en v5.5:** el palacio grabado llena el panel de borde a borde en escritorio y reemplaza a la banda en la franja del teléfono.
 - **Se mantiene:** el lugar del elenco mientras carga es la reserva de su entrada; quitarlo correría el formulario (CLS).
 
 ### Inicio (`/inicio`)

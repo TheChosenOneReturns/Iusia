@@ -55,7 +55,7 @@ El color de cada módulo es una ayuda para ubicarse: aparece en el ícono de la 
 
 ### El menú lateral (riel)
 
-A la izquierda, sobre fondo violeta noche, con la marca arriba: la «I» de *ius* (el derecho) dibujada como una columna dentro del sello morado. Agrupa las pantallas por etapa del trabajo: **Caso**, **Cálculo inicial** y **Reajuste y cobro**. Los íconos son neutros y solo la pantalla actual toma el color de su módulo. La manija redonda sobre el borde del menú, a la altura de la marca, lo reduce a íconos; la preferencia se recuerda en ese equipo.
+A la izquierda, sobre fondo violeta noche, con la marca arriba: la «I» de *ius* (el derecho) dibujada como una columna dentro del sello morado. Agrupa las pantallas por etapa del trabajo: **Caso**, **Cálculo inicial** y **Reajuste y cobro**. Los íconos son neutros y solo la pantalla actual toma el color de su módulo. La manija en el medio del borde del menú lo reduce a íconos (y lo vuelve a abrir): la flecha gira y el menú se cierra con una animación. La preferencia se recuerda en ese equipo. Al pie del menú, una columna grabada.
 
 En el celular, el riel se reemplaza por una barra inferior con los accesos más usados y un botón «Más» que abre el menú completo.
 
@@ -63,10 +63,15 @@ En el celular, el riel se reemplaza por una barra inferior con los accesos más 
 
 - **Dónde estás:** el grupo y la pantalla (por ejemplo, «Cálculo inicial / Haber inicial»). Si hay un caso abierto o un haber calculado, aparece un chip con el caso o el período de alta; tocarlo lleva a ese caso.
 - **Buscar (Ctrl K):** abre la paleta de comandos para saltar a cualquier pantalla escribiendo su nombre.
-- **Tu cuenta:** tu nombre lleva a `/cuenta`.
-- **Estado del servidor:** un punto verde indica que Iusia está conectado al servidor de cálculo real. Si estás en el servidor de demostración, dice «Modo Mock» en ámbar: los resultados son ejemplos fijos, no cálculos.
+- **Tema:** junto a tu nombre, tres botones: claro (sol), oscuro (luna) y como el equipo (pantalla). En el celular es un solo botón que pasa al siguiente.
+- **Tu cuenta:** tu nombre, con tus iniciales, abre el **menú de la cuenta**:
+  - arriba, tu tarjeta con el estudio y **Ver mi cuenta**;
+  - **Perfil y contraseña** y **Estudio y suscripción** llevan a esas secciones de `/cuenta`;
+  - **Pantalla y sonido** abre, dentro del mismo menú, el tema, el **sonido del mazo** y el **modo privado** (con «Volver» para regresar);
+  - **Buscar en Iusia** y **Salir**.
 
-El tema claro u oscuro se elige en `/cuenta` (y en el menú del celular).
+  Escape vuelve atrás o cierra el menú; un clic afuera también lo cierra.
+- **Estado del servidor:** un punto verde indica que Iusia está conectado al servidor de cálculo real. Si estás en el servidor de demostración, dice «Modo Mock» en ámbar: los resultados son ejemplos fijos, no cálculos.
 
 ### El hilo del caso
 
@@ -101,7 +106,7 @@ El color nunca es la única señal: siempre va con un ícono, una palabra o un p
 
 **Para qué:** entrar a Iusia. La plataforma se usa siempre con una cuenta.
 
-A la izquierda, sobre la noche violeta y el tribunal grabado, la marca se levanta pieza por pieza y el mazo, junto al formulario, golpea cuando el sello queda impreso.
+A la izquierda, sobre la noche violeta y el palacio de justicia grabado, la marca se levanta pieza por pieza y el mazo, junto al formulario, golpea cuando el sello queda impreso. En el celular, el palacio va en la franja de arriba.
 
 1. Escribí tu correo y tu contraseña. El ojo muestra la contraseña.
 2. Tocá **Ingresar**. El mazo golpea —con sonido, si está encendido— y entrás. Si venías de una pantalla, volvés a ella.
@@ -359,13 +364,11 @@ Desde cualquier resultado, **Entregar el expediente** abre el panel:
 
 ## Cuenta (`/cuenta`)
 
-La cuenta tiene tres pestañas: **Perfil**, **Estudio** y **Preferencias**.
+Arriba, tu portada: tus iniciales, tu nombre, tu correo, el estudio y tu rol, la suscripción con su vencimiento y **Salir**. A la izquierda (arriba, en el celular), tres secciones: **Perfil**, **Estudio** y **Preferencias**. También se llega a cada una desde el menú de la cuenta.
 
-- **Perfil:** cambiar tu nombre y tu contraseña (cierra tus otras sesiones).
-- **Estudio:** nombre del estudio, integrantes, **invitar** por correo (la invitación dura 7 días), cancelar invitaciones y quitar integrantes (sus casos pasan al titular).
-- **Suscripción:** estado (período de prueba, activa, vencida o cancelada) y qué se puede hacer en cada caso.
-- **Preferencias:** el **tema** (sistema, claro u oscuro), el **modo privado**, que desenfoca los nombres de los otros casos para compartir pantalla con un cliente, y el **sonido del mazo**, con un botón **Probar** para escucharlo.
-- **Sesión:** salir. **Dar de baja la cuenta** pide la contraseña y una confirmación; no se puede deshacer.
+- **Perfil:** cambiar tu nombre y tu contraseña (cierra tus otras sesiones), ver cuándo vence la sesión y **dar de baja la cuenta**, que pide la contraseña y una confirmación y no se puede deshacer.
+- **Estudio:** la **suscripción** (estado, fecha y, en el período de prueba, los días que quedan); el nombre del estudio y sus integrantes; **invitar** por correo (la invitación dura 7 días), cancelar invitaciones y quitar integrantes (sus casos pasan al titular).
+- **Preferencias:** el **tema** (claro, oscuro o como el equipo, con una muestra de cada uno), el **sonido del mazo**, con un botón **Probar** para escucharlo, y el **modo privado**, que desenfoca los nombres de los otros casos para compartir pantalla con un cliente.
 
 ---
 

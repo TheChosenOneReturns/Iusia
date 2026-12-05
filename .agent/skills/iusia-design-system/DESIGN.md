@@ -204,7 +204,16 @@ El guilloché vive en `frontend/src/assets/guilloche/` (`roseta`, `banda` y `cam
 
 - Se usa como **máscara** pintada con `--grabado-tinta` (lila a pervinca): donde hay más líneas, la tinta brilla más.
 - Va sobre la noche con **grano** de papel de valores (`--grano`, ruido fractal blanco al 16 %).
-- **Dónde:** el pórtico de Inicio (a la derecha, al 46 %, con un velo de tinta a la izquierda para leer) y el acceso (la mitad de abajo, al 32 %, desvanecido hacia arriba para no pasar por debajo del lema). En móvil, al 22 % o se oculta.
+- **Dónde:** el pórtico de Inicio (a la derecha, al 46 %, con un velo de tinta a la izquierda para leer). En móvil, al 22 %.
+
+Desde la v5.5 hay más viñetas, del mismo generador y con las mismas reglas:
+
+| Grabado | Qué es | Dónde |
+| --- | --- | --- |
+| `palacio.svg` | El templo con dos alas de ventanas en arco y una explanada, en panorámica (2400 × 640) | El acceso: abajo, en el 55 % del panel, al 36 %, desvanecido hacia arriba. **Se dimensiona por la altura** (`auto 100%`): el edificio crece con la pantalla y el cielo y las alas llenan los costados a cualquier ancho. En el teléfono, en la franja de tinta (80 %, al 44 %), en lugar de la banda del holograma |
+| `columna.svg` | Una columna sola sobre su pedestal, la «I» de *ius* | El pie del riel |
+| `balanza.svg` | La balanza nivelada con un sol de rayos detrás y laureles | La tarjeta del menú de la cuenta |
+| `biblioteca.svg` | Tres estantes de códigos, con el fondo del mueble rayado | La portada de Cuenta, repetida a lo ancho y más intensa a la derecha |
 - **Movimiento:** se imprime de abajo hacia arriba (1,6 s, `clip-path`), como una plancha que pasa por el rodillo; en Inicio, una vez por sesión.
 - Nunca detrás de datos, tablas ni formularios. No se imprime y se oculta con colores forzados.
 
@@ -320,7 +329,8 @@ primitivos              →  semánticos                    →  de componente
 
 ### 5.2 Temas
 
-- Tres opciones: **Sistema** (por defecto), **Claro** y **Oscuro**, en `/cuenta` y en el menú móvil.
+- Tres opciones: **Claro**, **Oscuro** y **Como el equipo** (sigue al sistema, por defecto).
+- **Dónde:** en la barra superior, siempre junto a la persona, como tres botones con un deslizador que va hasta el elegido (el sol gira, la luna se mece, la pantalla late); debajo de 40rem, un solo botón que pasa al tema siguiente. También en el menú de la cuenta, en Cuenta › Preferencias (con una muestra de cada tema) y en el menú móvil.
 - Se aplica con `data-theme="light|dark"` en `<html>`; sin el atributo, sigue a `prefers-color-scheme`. `color-scheme: light dark` hace que los controles nativos acompañen. Un script en `index.html` aplica la preferencia antes del primer pintado.
 - La preferencia va en `localStorage`: es una comodidad del equipo, no un dato del caso.
 - **La impresión siempre usa el tema claro.**
@@ -579,12 +589,14 @@ flowchart TD
   - noche calcográfica con un halo violeta al pie, y arriba la marca;
   - grupos con rótulo en minúscula inicial: **Caso**, **Cálculo inicial** y **Reajuste y cobro**. El grupo de un solo ítem con su mismo nombre no lleva rótulo;
   - íconos neutros; solo la pantalla actual toma su denominación (`--hue-tinta`), con un fondo teñido de su tono y un filete;
-  - colapsable a íconos con una **manija redonda sobre el borde derecho del riel**, a la altura de la marca, fuera de la lista de navegación (`.app-rail-toggle`). Colapsado, un punto de la denominación marca el ícono activo. La preferencia se recuerda en el equipo.
+  - colapsable a íconos con una **manija** (`.app-rail-toggle`): una píldora vertical a **media altura del borde derecho**, fuera de la lista de navegación. La flecha gira hacia donde va el menú; al acercarse, la manija se ensancha, una línea de luz recorre el borde del riel y aparece su rótulo («Colapsar menú» o «Expandir menú»). Al tocarla, el ancho del riel se anima (440 ms) y la manija da un empujón. Colapsado, un punto de la denominación marca el ícono activo. La preferencia se recuerda en el equipo;
+  - al pie, la **columna grabada** (§3.3.1), al 30 %, desvanecida hacia arriba. Con menos de 44rem de alto no aparece.
 - **Barra superior:**
   - miga de pan y chip del caso abierto o del período de alta;
-  - **Buscar** (`Ctrl K`) y la cuenta;
-  - el **estado del servidor:** un punto con el servidor real, y «Modo Mock (:4010)» en ámbar con el de demostración;
-  - el tema vive en `/cuenta`, no en la barra.
+  - **Buscar** (`Ctrl K`);
+  - el **tema**, siempre a mano junto a la persona (§5.2);
+  - **la persona** (iniciales en un sello morado, nombre y flecha), que abre el **menú de la cuenta** (§9.3.1);
+  - el **estado del servidor:** un punto con el servidor real, y «Modo Mock (:4010)» en ámbar con el de demostración.
 - **Hilo del caso** (en las pantallas de cálculo):
   - las etapas `Carga · Haber inicial · Comparación · Movilidad · Liquidación · Entrega`;
   - estados pendiente, actual, hecha (check, fecha y versión de datos), con error y desactualizada;
@@ -593,6 +605,17 @@ flowchart TD
   - por debajo de 76rem es una sola línea que se desplaza, con un fundido a la derecha; al navegar, la etapa actual se desplaza a la vista;
   - a la derecha, **Guardar caso**.
 - **Móvil** (< 62rem): barra superior compacta y **barra inferior** con `Inicio · Caso · Liquidación · Más`. «Más» abre el menú completo y el selector de tema. Respeta `env(safe-area-inset-bottom)`.
+
+### 9.3.1 El menú de la cuenta
+
+Se abre desde la persona en la barra superior. Es un diálogo no modal (`AccountMenu`), anclado arriba a la derecha; en el teléfono ocupa el ancho, debajo de la barra.
+
+- **Tarjeta de la persona**, sobre la noche con la balanza grabada: iniciales, nombre, correo, estudio y rol, y **Ver mi cuenta** a todo el ancho.
+- **Renglones** con el ícono en un círculo, el texto y, a la derecha, una flecha, un atajo o el valor actual: **Perfil y contraseña**, **Estudio y suscripción** (con el estudio y el estado de la suscripción), **Pantalla y sonido** (con el tema elegido) y **Buscar en Iusia** (`Ctrl K`). Separado, **Salir**.
+- Al pie, la versión de los datos oficiales y el servidor.
+- **Pantalla y sonido** abre su propia vista dentro del menú, con «Volver»: el tema como tres opciones con su descripción y dos interruptores, **Sonido del mazo** (encenderlo lo hace sonar una vez) y **Modo privado**.
+- **Teclado:** al abrir, el foco va a «Ver mi cuenta»; Escape vuelve de la subvista y, en la principal, cierra y devuelve el foco a la persona. Un clic afuera o navegar lo cierran.
+- **Movimiento:** entra desde la esquina con una escala leve (240 ms) y sale en 140 ms; los renglones llegan en cascada (30 ms) y la subvista se desliza de costado. Con movimiento reducido, sin desplazamientos.
 
 ### 9.4 Siguiente paso
 
@@ -680,10 +703,10 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 - **Propósito:** entrar con confianza a una herramienta profesional.
 - **Escritorio:** dos mitades.
-  - A la izquierda, la noche violeta con grano, una roseta tenue, el **sello con la columna** (92 px) que se levanta pieza por pieza, el nombre, la etimología («*Ius*: el derecho, en latín») y el lema «Cada monto, con su fórmula, su norma y su fuente.». El tribunal grabado ocupa la mitad de abajo y se desvanece hacia arriba.
+  - A la izquierda, la noche violeta con grano, una roseta tenue, el **sello con la columna** (92 px) que se levanta pieza por pieza, el nombre, la etimología («*Ius*: el derecho, en latín») y el lema «Cada monto, con su fórmula, su norma y su fuente.». El **palacio grabado** ocupa el 55 % de abajo, de borde a borde, y se desvanece hacia arriba (§3.3.1).
   - A la derecha, el formulario sobre papel, con **el mazo** junto al título. Cuando el sello se imprime, el mazo golpea en silencio; al ingresar, golpea con sonido y recién entonces empieza la transición.
   - El botón «Ingresar» ocupa todo el ancho del formulario.
-- **Móvil:** una franja de tinta con la marca y la banda del holograma al pie, y debajo el formulario.
+- **Móvil:** una franja de tinta más alta (14 a 18rem) con la marca y el nombre arriba y el palacio grabado abajo, y debajo el formulario.
 - **Ingresar:** correo (`autocomplete="email"`) y contraseña (`current-password`, con un botón para mostrarla). Los errores son genéricos: nunca dicen si la cuenta existe. Hay bloqueo tras varios intentos fallidos.
 - **Crear cuenta:** los requisitos de la contraseña se tildan en vivo sin bloquear al escribir. La respuesta es igual exista o no la cuenta, y se verifica por correo.
 - **Enlaces** (`/verificar`, `/recuperar`, `/invitacion`): el token viaja en el fragmento y se borra de la barra.
@@ -841,11 +864,12 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 ### 11.12 Cuenta
 
-Tres pestañas (`role="tab"`, la elegida con un filete en el tono de la cuenta):
-
-- **Perfil:** nombre, contraseña, sesión (salir) y la baja de la cuenta, con contraseña y confirmación explícita, sin deshacer.
-- **Estudio:** integrantes, invitar, cancelar invitaciones, quitar integrantes y la suscripción (el estado y qué permite).
-- **Preferencias:** el tema y el modo privado.
+- **Portada de la persona** sobre la noche con la biblioteca grabada: iniciales grandes en el sello, el nombre como título (`h1`), el correo, dos chips (estudio y rol; suscripción y vencimiento, en ámbar si venció) y **Salir**.
+- **Secciones** a la izquierda (`role="tablist"`, vertical, flechas arriba y abajo), cada una con ícono, rótulo y propósito; la elegida, teñida de morado con el ícono lleno. Debajo de 56rem es una franja; en el teléfono, ícono arriba y rótulo abajo. Un enlace con `#estudio` o `#preferencias` abre esa sección, también desde el menú de la cuenta.
+- **Tarjetas** con ícono, título y una línea de propósito:
+  - **Perfil:** nombre; contraseña (actual y nueva, a dos columnas); sesión (cuándo vence); y la baja, en una tarjeta de riesgo con contraseña y confirmación explícita, sin deshacer.
+  - **Estudio:** la suscripción (estado, fecha y, en la prueba, los días que quedan en una barra); el estudio con sus integrantes (iniciales, nombre, correo y rol); y las invitaciones.
+  - **Preferencias:** el tema con una muestra de cada uno, el sonido del mazo con «Probar» y el modo privado, con interruptores.
 
 ---
 
@@ -1256,6 +1280,17 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Inicio | Casi limpio: pórtico, atajos, recientes y dos enlaces al pie | §11.2 |
 | Cuenta | «Sonido del mazo» en Preferencias, con «Probar» | §15.6 |
 
+### 21.1c Hecho en v5.5
+
+| Pantalla | Mejora | Dónde |
+| --- | --- | --- |
+| Acceso | El palacio en panorámica llena el panel a cualquier ancho y aparece en el teléfono | §3.3.1 |
+| Fondos | Columna al pie del riel, balanza en el menú de la cuenta y biblioteca en la portada de Cuenta | §3.3.1 |
+| Marco | Manija a media altura, animada, y el ancho del riel que se anima | §9.3 |
+| Marco | El tema junto a la persona, siempre a mano | §5.2 |
+| Marco | Menú de la cuenta desde la persona, con «Pantalla y sonido» | §9.3.1 |
+| Cuenta | Portada, secciones a la izquierda, tarjetas con propósito, días de prueba y muestras de tema | §11.12 |
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |
@@ -1263,7 +1298,7 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Media | Índices | El backend ya sirve `GET /v1/indices/{serie}` (IPC, RIPTE, tasa pasiva del BCRA) y ninguna pantalla lo muestra. Una consulta de solo lectura, con la serie, su fuente y su norma, ayudaría a explicar un coeficiente |
 | Media | Verificación | Correr los e2e de Playwright con Prism y contra FastAPI en una PC con los navegadores de esta versión instalados |
 | Baja | Hilo del caso | En tablet, un fundido también a la izquierda cuando la franja está desplazada |
-| Baja | Figma | Pasar a Figma la marca de la columna, el mazo, el grabado y la paleta v5.4 |
+| Baja | Figma | Pasar a Figma la marca de la columna, el mazo, los grabados, la paleta v5.4 y el menú de la cuenta |
 | Baja | Excel | El encabezado de la planilla sigue en jade; decidir si pasa al morado |
 
 **Se mantiene a propósito:** el lugar reservado del elenco en el acceso. Es la reserva de su entrada: quitarlo correría el formulario al llegar el chunk (CLS).
