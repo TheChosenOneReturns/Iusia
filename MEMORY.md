@@ -26,6 +26,19 @@ Reglas:
 
 ## Claude
 
+### 2026-12-05 · claude/operacion-backend · redondeo de ANSES, ISBIC publicado y base para operar (guía B-01, B-05, B-06, B-11 y B-25)
+
+- **Redondeo:** el motor redondeaba al par en algunos lugares: 7 `quantize` sin `rounding` y unos 14 `f"{x:.2f}"`, que usan el contexto del hilo. Todo pasa por `motor.tipos.texto_decimal`, que redondea mitad hacia arriba como ANSES y nunca devuelve «-0.00», que no cumple `MontoNoNegativo`. `tests/test_redondeo.py` revisa el código con AST para que no vuelva a pasar. Los 966 tests dorados no cambiaron.
+- **ISBIC:** `GET /v1/indices/isbic` responde 200 con los meses definitivos, de 1988-01 a 2015-08, y la fuente de la SSS. Sigue sin contrato nuevo: el enum ya incluía `isbic`. `salarios_indec` sigue en 404.
+- **Datos:** `tablas/manifiesto.py` calcula el SHA-256 de cada CSV (con fin de línea LF) y una huella global, que se registra al arrancar. `tablas/frescura.py` define una regla por tabla, y un test exige que cada CSV nuevo tenga la suya. `python -m scripts.estado_datos` sale con 1 si alguna tabla venció. `/v1/salud` devuelve `degradado` en ese caso (el valor ya estaba en el contrato).
+- **Operación:**
+  - `api/observabilidad.py` (ASGI puro): `X-Request-ID`, que CORS expone, y un registro JSON por solicitud con la plantilla de la ruta, sin cuerpos, consultas, IP ni ids.
+  - Cabeceras `nosniff`, `no-referrer` y `DENY`, y CSP estricta en `/v1`.
+  - `Cache-Control: no-store` en todo `/v1` salvo salud, montos, índices y regímenes.
+  - En producción, `IUSIA_URL_FRONTEND` tiene que empezar con https.
+- **Imagen:** `backend/Dockerfile` corre con un usuario sin privilegios, la base en `/datos`, healthcheck y un solo proceso. El job `imagen` de `backend-ci` la construye y comprueba que reproduce el ejemplo dorado de `/v1/haber-inicial`.
+- **Para antigravity:** `X-Request-ID` llega en cada respuesta y conviene mostrarlo en los errores para cruzar reclamos. `/v1/salud` puede devolver `degradado`.
+
 ### 2026-12-05 · humano/frontend-v5-color · v5.5: grabados que se estiran, manija del riel y menú de la cuenta (pedido por el humano)
 
 - **Contexto:** sigue la entrada de abajo, en la misma rama y el mismo PR (#190). Al humano le gustó el tribunal grabado y pidió más estilos así, que el del acceso llene el panel también en el teléfono, la manija del riel animada y a media altura, el tema junto al perfil y una cuenta más rica con un menú desplegable.
