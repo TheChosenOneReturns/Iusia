@@ -82,8 +82,15 @@ gh pr edit N --remove-label turno:claude --add-label turno:antigravity
 De noche nadie mergea, así que una tarea que depende de otra todavía sin mergear se **apila** sobre el PR de esa otra. El script elige el issue con estas reglas:
 
 1. Toma el issue abierto más antiguo con las etiquetas `tarea` y `agente:<yo>`. Saltea los que tienen `criterio`, `necesita-humano` o `agente:humano`, y los que ya tienen un PR abierto con `Closes #N`.
-2. Lee la sección `### Depende de` del issue (la de la plantilla Tarea). Cada dependencia tiene que estar cerrada o tener su PR con `listo-para-humano`. Si alguna sigue en revisión, el issue espera.
+2. Lee las dependencias del issue en cualquiera de los dos formatos: la sección `### Depende de` de la plantilla Tarea o una línea `` **Depende de:** #161 y #162 mergeados en `main` ``. Cada número puede ser un issue o un PR:
+   - **Habilita la tarea** si ya está en `main`: un PR fusionado en `main` o un issue cerrado como completado.
+   - **Permite apilar** si su PR sigue abierto con `listo-para-humano`, salvo que la sección o la línea diga «en `main`». En ese caso el issue espera al merge.
+   - **Nunca habilita** un PR cerrado sin merge, uno fusionado en otra rama ni un issue cerrado como no planificado. Esas dependencias las corrige el humano.
+
+   Si alguna dependencia sigue en revisión, el issue espera. Cada issue salteado queda en el registro con su motivo, por ejemplo: `Saltea el issue #172: el PR #161 sigue abierto y la tarea lo pide fusionado en main.`
 3. Si hay dependencias sin mergear, todas tienen que estar en la misma pila: la rama base es la que contiene a las demás. Si están en ramas distintas, el issue espera a que el humano mergee.
+
+Estas reglas viven en `scripts/turnos/dependencias.ps1`. Se prueban sin GitHub, con datos ficticios, con `scripts\turnos\probar-dependencias.ps1`. Con `-EnVivo` además lee, solo lectura, los issues #172 a #176 y el estado real de sus dependencias.
 
 ```mermaid
 flowchart LR
