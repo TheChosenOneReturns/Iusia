@@ -378,6 +378,8 @@ Arriba, tu portada: tus iniciales, tu nombre, tu correo, el estudio y tu rol, la
 
 ---
 
+**Tu retrato.** En la pestaña Perfil, la sección **Retrato** te deja elegir tu foto: uno de seis retratos grabados (bustos sin rasgos, como los de los billetes) o tus iniciales. Se ve arriba, junto a tu nombre, en el menú de la cuenta y en la lista del estudio. La elección se recuerda en este equipo.
+
 ## Preguntas frecuentes
 
 **¿Por qué el resultado dice «Datos de 12/2026»?** Es la versión de las tablas oficiales con que se calculó. Si cambia, el caso queda desactualizado y Iusia te lo avisa.

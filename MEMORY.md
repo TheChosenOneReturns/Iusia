@@ -37,7 +37,9 @@ Reglas:
 - **Arreglos:**
   - El hilo del caso se partía en dos renglones a 1280 px con el menú abierto: ahora decide por consulta de contenedor según su propio ancho.
   - Dos `opacity: light-dark(…)` eran inválidas (light-dark solo acepta colores): pasan a números. No cambian nada en pantalla, porque reglas posteriores fijan esa opacidad.
-- **Verificación:** 225 tests unitarios (6 nuevos), tipos, lint y build. En el navegador, a 390, 768, 1024, 1280, 1440 y 1920 px, en claro y oscuro. Contra el backend local, un 404 real de movilidad muestra su código, y la franja aparece al forzar `degradado`.
+- **Decisión (pedida por el humano):** la foto de perfil es un retrato grabado (DESIGN.md §3.3.3): seis bustos sin rasgos dentro de un medallón, de `scripts/generar-retratos.mjs`. En Cuenta › Perfil › Retrato se elige uno o las iniciales; se recuerda en el equipo por cuenta (`lib/retrato.ts`, `localStorage` `iusia-retrato:<id>`), como el tema. Sin elección, el id decide. Guardarlo en el servidor necesitaría un campo en el contrato de la cuenta.
+- **Arreglo:** en retiro y pensión, «Proyectar con movilidad» quedaba antes del resultado; ahora va debajo del veredicto (`siguiente` en `RetiroResult` y `PensionResult`).
+- **Verificación:** 229 tests unitarios (10 nuevos), tipos, lint y build. En el navegador, a 390, 768, 1024, 1280, 1440 y 1920 px, en claro y oscuro. Contra el backend local, un 404 real de movilidad muestra su código, y la franja aparece al forzar `degradado`.
 - **No verificado:** los e2e de Playwright no corrieron.
 - **Pendiente para la otra parte:** antigravity puede revisar el PR. Si suma un error del motor en otra pantalla, que use `CodigoSolicitud`.
 

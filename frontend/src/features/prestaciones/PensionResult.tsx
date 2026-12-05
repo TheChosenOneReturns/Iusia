@@ -1,5 +1,5 @@
 import { CheckCircle2, XCircle } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import type { components } from '../../api/schema'
 import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
 import { DataTableRegion } from '../../components/ui/DataTableRegion'
@@ -16,7 +16,12 @@ function percentage(value: string) {
   return value.replace('.', ',') + ' %'
 }
 
-export function PensionResult({ result, focusResult = true }: { result: components['schemas']['PensionResultado']; focusResult?: boolean }) {
+/** `siguiente` va justo debajo del veredicto (el paso que sigue); la entrega no lo pasa. */
+export function PensionResult({ result, focusResult = true, siguiente }: {
+  result: components['schemas']['PensionResultado']
+  focusResult?: boolean
+  siguiente?: ReactNode
+}) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { if (focusResult) heading.current?.focus() }, [result, focusResult])
 
@@ -101,6 +106,8 @@ export function PensionResult({ result, focusResult = true }: { result: componen
           )}
         </dl>
       </div>
+
+      {siguiente}
 
       <SectionAnchorNav items={anchorItems} />
 

@@ -2,7 +2,7 @@ import { HeartPulse } from 'lucide-react'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { useMutation } from '@tanstack/react-query'
 import { CheckCircle2, ListChecks, XCircle } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { apiClient, apiEnv } from '../../api/client'
 import type { components } from '../../api/schema'
 import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
@@ -33,7 +33,12 @@ const topeLabels = {
   maximo: 'Se aplicó el haber máximo',
 }
 
-export function RetiroResult({ result, focusResult }: { result: components['schemas']['RetiroInvalidezResultado']; focusResult: boolean }) {
+/** `siguiente` va justo debajo del veredicto (el paso que sigue, como en el haber inicial); la entrega no lo pasa. */
+export function RetiroResult({ result, focusResult, siguiente }: {
+  result: components['schemas']['RetiroInvalidezResultado']
+  focusResult: boolean
+  siguiente?: ReactNode
+}) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { if (focusResult) heading.current?.focus() }, [result, focusResult])
 
@@ -105,6 +110,8 @@ export function RetiroResult({ result, focusResult }: { result: components['sche
           )}
         </dl>
       </div>
+
+      {siguiente}
 
       <SectionAnchorNav items={anchorItems} />
 
@@ -262,10 +269,11 @@ export function RetiroPage() {
       </form>
       {result && (
         <>
-          <NextStep to="/movilidad" label="Proyectar con movilidad"
-            state={{ haber: result.haber_inicial, periodo_base: result.periodo_alta, origen: 'haber del retiro' }}
-            hint="Siguiente paso: actualizar este haber hasta hoy o hasta la fecha de una sentencia." />
-          <RetiroResult result={result} focusResult={!calculation.isIdle} />
+          <RetiroResult result={result} focusResult={!calculation.isIdle} siguiente={
+            <NextStep to="/movilidad" label="Proyectar con movilidad"
+              state={{ haber: result.haber_inicial, periodo_base: result.periodo_alta, origen: 'haber del retiro' }}
+              hint="Siguiente paso: actualizar este haber hasta hoy o hasta la fecha de una sentencia." />
+          } />
         </>
       )}
     </div>

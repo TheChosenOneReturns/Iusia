@@ -244,6 +244,26 @@ Desde la v5.6, cada pantalla de trabajo tiene su viñeta: **un objeto del oficio
 - No se imprime, se oculta con colores forzados y nunca va detrás de datos, tablas ni formularios.
 - **Una viñeta nueva:** dibujarla en `generar-vinetas.mjs`, sumar su nombre a `GrabadoVineta` (`components/brand/Vineta.tsx`) y su regla `.vineta[data-grabado="…"]` en `index.css`. Un test controla que cada nombre tenga su archivo y su regla.
 
+### 3.3.3 Los retratos de la cuenta
+
+La foto de perfil es un **retrato grabado**: un busto genérico dentro de un medallón con perlas, hecho con líneas como los retratos de los billetes, pero **sin rasgos**: no es nadie en particular. Los dibuja `frontend/scripts/generar-retratos.mjs` (`retrato-1.svg` a `retrato-6.svg`, 240 × 240) con trazos más gruesos que las viñetas (`grosor`), porque se ven de 32 a 100 px.
+
+| Retrato | Peinado y ropa |
+| --- | --- |
+| 1 | Pelo corto, saco y corbata |
+| 2 | Pelo largo, saco y blusa |
+| 3 | Rodete, saco y corbata |
+| 4 | Rulos y suéter |
+| 5 | Carré con raya al costado, saco y blusa |
+| 6 | Entradas, anteojos, suéter y camisa |
+
+- **Tinta clara sobre el morado del avatar:** más líneas es más luz. La cara y la camisa van densas, el saco y el pelo a medio tono, y el fondo, la corbata y las sombras, espaciados. La luz viene de la izquierda.
+- **Quién tiene cuál:** sin elección, a cada persona le toca siempre el mismo según su id (`retratoPorDefecto`). En **Cuenta › Perfil › Retrato** se elige entre los seis o **las iniciales**; la elección se recuerda en el equipo, por cuenta (`lib/retrato.ts`), como el tema. Las invitaciones pendientes muestran las iniciales del correo.
+- **Dónde:** la persona en la barra superior (32 px), la tarjeta del menú de la cuenta, la portada de Cuenta (el medallón entero) y los integrantes del estudio. En chico y mediano el busto se acerca (el borde del avatar ya es el medallón).
+- **Movimiento:** el medallón de la portada gira como una moneda al entrar y al cambiar de retrato (`moneda-gira`); con movimiento reducido, no.
+- Con colores forzados, el retrato deja paso a las iniciales. Es decorativo: el nombre siempre está escrito al lado.
+- **Pendiente:** guardar la elección en la cuenta del servidor (hoy queda en el equipo) y, más adelante, una foto propia.
+
 ### 3.4 Lo que Iusia no es
 
 - **No es una app de consumo ni una fintech festiva:** sin confeti, sin colores chillones en los datos, sin tarjetas con degradé.
@@ -1329,6 +1349,9 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Errores | El código de la consulta (`X-Request-ID`) debajo de cada error del motor | §10.3 |
 | Todas | La franja de datos vencidos cuando `/v1/salud` responde `degradado` | §10.3 |
 | Hilo del caso | Ya no se parte en dos renglones: pasa a una línea que se desplaza según su propio ancho (consulta de contenedor), también en escritorio con el menú abierto | §9.3 |
+| Cuenta | Retratos grabados como foto de perfil: seis bustos o las iniciales, a elección, y el medallón que gira como una moneda | §3.3.3 |
+| Retiro y pensión | «Proyectar con movilidad» va debajo del veredicto, no antes del resultado | §10.1 |
+| Encabezados | Con viñeta, el título se parte en dos renglones parejos antes de meterse debajo del grabado | §3.3.2 |
 
 ### 21.2 Pendiente
 

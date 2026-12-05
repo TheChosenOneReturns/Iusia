@@ -1,5 +1,6 @@
 import {
   Building2,
+  CircleUserRound,
   Clock3,
   EyeOff,
   KeyRound,
@@ -21,6 +22,7 @@ import { Avatar } from '../../components/ui/Avatar'
 import { Mazo } from '../../components/brand/Mazo'
 import { centerOf, themeOptions } from '../../lib/themeOptions'
 import { useSonido } from '../../lib/sonido'
+import { retratoPorDefecto, retratos, setRetrato, useMiRetrato } from '../../lib/retrato'
 import { setThemePreference, useThemePreference } from '../../lib/theme'
 import { useSession } from '../../lib/casos/session'
 import { puedeGuardar, type Integrante, type Invitacion } from '../../lib/casos/types'
@@ -173,6 +175,7 @@ function Estudio() {
   const [correo, setCorreo] = useState('')
   const [error, setError] = useState('')
   const [quitando, setQuitando] = useState<string | null>(null)
+  const miRetrato = useMiRetrato(sesion?.usuario.id ?? '')
   const titular = sesion?.rol === 'titular'
   const guarda = puedeGuardar(sesion)
 
@@ -234,7 +237,7 @@ function Estudio() {
         <ul className="cuenta-personas" aria-label="Integrantes">
           {(integrantes ?? []).map((persona) => (
             <li key={persona.id} className="cuenta-persona">
-              <Avatar nombre={persona.nombre} />
+              <Avatar nombre={persona.nombre} retrato={persona.id === sesion?.usuario.id ? miRetrato : retratoPorDefecto(persona.id)} />
               <span className="grid min-w-0">
                 <strong className="truncate text-slate-900">{persona.nombre}</strong>
                 <span className="truncate text-xs text-slate-600">{persona.correo}</span>
@@ -370,6 +373,24 @@ function ElegirTema() {
   )
 }
 
+/** El retrato de la persona (DESIGN.md §3.3.3): seis bustos grabados o las iniciales, con la vista de cada uno. */
+function ElegirRetrato({ id, nombre, actual }: { id: string; nombre: string; actual: ReturnType<typeof useMiRetrato> }) {
+  const grupo = useId()
+  return (
+    <fieldset className="cuenta-retratos">
+      <legend className="visually-hidden">Retrato</legend>
+      {retratos.map(({ valor, etiqueta }) => (
+        <label key={valor} className="cuenta-retrato">
+          <input type="radio" name={grupo} value={String(valor)} checked={actual === valor} className="cuenta-retrato-radio"
+            onChange={() => { setRetrato(id, valor); showToast(valor === 'iniciales' ? 'Ahora se ven tus iniciales.' : 'Cambiaste tu retrato.') }} />
+          <Avatar nombre={nombre} tamano="medio" retrato={valor} />
+          <span className="cuenta-retrato-texto">{etiqueta}</span>
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
 /** El golpe del mazo al dar un resultado (DESIGN.md §15.6). «Probar» lo hace sonar acá mismo, con este gesto. */
 function PreferenciaSonido() {
   const [activo, setActivo] = useSonido()
@@ -414,6 +435,7 @@ export function CuentaPage() {
   const navigate = useNavigate()
   const { hash } = useLocation()
   const { sesion, conSesion, refrescar } = session
+  const retrato = useMiRetrato(sesion?.usuario.id ?? '')
 
   // Tres secciones (DESIGN.md §11.12). Un enlace con #estudio o #preferencias abre esa sección, también desde el menú
   // de la cuenta con la pantalla ya abierta.
@@ -454,7 +476,8 @@ export function CuentaPage() {
     <div className="cuenta">
       <header className="cuenta-portada">
         <span aria-hidden="true" className="cuenta-portada-grabado" />
-        <Avatar nombre={sesion.usuario.nombre} tamano="grande" className="cuenta-portada-avatar" />
+        {/* La clave hace girar el medallón como una moneda cuando cambia el retrato. */}
+        <Avatar key={retrato} nombre={sesion.usuario.nombre} tamano="grande" retrato={retrato} className="cuenta-portada-avatar" />
         <div className="cuenta-portada-texto">
           <h1 id="main-heading" tabIndex={-1} className="cuenta-portada-nombre">{sesion.usuario.nombre}</h1>
           <p className="cuenta-portada-correo">{sesion.usuario.correo}</p>
@@ -491,6 +514,10 @@ export function CuentaPage() {
             <Renombrar id="cuenta-nombre" label="Nombre y apellido" inicial={sesion.usuario.nombre}
               onGuardar={async (nombre) => { await conSesion((repo) => repo.cuenta.modificar(nombre)); await refrescar(); showToast('Cambiaste tu nombre.') }} />
             <p className="m-0 text-xs text-slate-600">El correo ({sesion.usuario.correo}) no se puede cambiar por ahora.</p>
+          </Seccion>
+          <Seccion id="cuenta-retrato" titulo="Retrato" icono={CircleUserRound}
+            detalle="Tu foto en Iusia: un retrato grabado, como los de los billetes, o tus iniciales. Se recuerda en este equipo.">
+            <ElegirRetrato id={sesion.usuario.id} nombre={sesion.usuario.nombre} actual={retrato} />
           </Seccion>
           <Seccion id="cuenta-contrasena" titulo="Contraseña" icono={KeyRound} detalle="Al cambiarla se cierran tus otras sesiones.">
             <CambiarContrasena />

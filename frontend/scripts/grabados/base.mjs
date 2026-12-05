@@ -13,9 +13,11 @@ const r = (value) => Math.round(value * 10) / 10
 
 /** Un grabado: tres grosores de trazo y utilidades para rayar figuras. */
 export class Grabado {
-  constructor(W, H) {
+  /** `grosor` multiplica los trazos: los retratos se ven chicos y los necesitan más gruesos. */
+  constructor(W, H, { grosor = 1 } = {}) {
     this.W = W
     this.H = H
+    this.grosor = grosor
     this.groups = { fino: [], medio: [], grueso: [] }
   }
 
@@ -125,7 +127,7 @@ export class Grabado {
     const strokes = { fino: 0.9, medio: 1.4, grueso: 2.2 }
     const body = Object.entries(this.groups)
       .filter(([, paths]) => paths.length)
-      .map(([name, paths]) => `<path stroke-width="${strokes[name]}" d="${paths.join('')}"/>`)
+      .map(([name, paths]) => `<path stroke-width="${r(strokes[name] * this.grosor)}" d="${paths.join('')}"/>`)
       .join('')
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${this.W} ${this.H}" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">${body}</svg>\n`
   }

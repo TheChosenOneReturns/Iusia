@@ -8548,6 +8548,14 @@ button.app-account[aria-expanded="true"] .app-account-chevron { rotate: 180deg; 
 .vineta[data-grabado="reloj-arena"]::before, .vineta[data-grabado="reloj-arena"]::after { mask-image: url("./assets/grabados/reloj-arena.svg"); }
 .vineta[data-grabado="sello"]::before, .vineta[data-grabado="sello"]::after { mask-image: url("./assets/grabados/sello.svg"); }
 
+/* El título no se mete debajo de la viñeta: se parte antes, en dos renglones parejos. */
+@media (width >= 40rem) {
+  .pagina-encabezado.con-vineta .display-heading {
+    max-inline-size: 15em;
+    text-wrap: balance;
+  }
+}
+
 /* La balanza es más alta que ancha: se recorta menos. */
 .vineta[data-grabado="balanza"] { inline-size: min(44%, 24rem); }
 
@@ -8621,4 +8629,124 @@ button.app-account[aria-expanded="true"] .app-account-chevron { rotate: 180deg; 
   font-size: 0.75rem;
   overflow-wrap: anywhere;
   user-select: all;
+}
+
+/* ══ v5.6 · Retratos grabados de la cuenta (§3.3.3) ══════════════════ */
+
+.avatar {
+  position: relative;
+  overflow: hidden;
+}
+
+/* El retrato: tinta clara sobre el morado, del blanco al lila de arriba hacia abajo. */
+.avatar[data-retrato]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(170deg, #ffffff 12%, #dccfff 88%);
+  opacity: 0.94;
+  mask-position: 50% 38%;
+  mask-size: 132%;
+  mask-repeat: no-repeat;
+}
+
+/* En chico y mediano el busto se acerca (el borde del avatar ya es el medallón); en grande se ve el medallón entero. */
+.avatar-grande[data-retrato]::before {
+  mask-position: center;
+  mask-size: contain;
+}
+
+.avatar[data-retrato="1"]::before { mask-image: url("./assets/grabados/retrato-1.svg"); }
+.avatar[data-retrato="2"]::before { mask-image: url("./assets/grabados/retrato-2.svg"); }
+.avatar[data-retrato="3"]::before { mask-image: url("./assets/grabados/retrato-3.svg"); }
+.avatar[data-retrato="4"]::before { mask-image: url("./assets/grabados/retrato-4.svg"); }
+.avatar[data-retrato="5"]::before { mask-image: url("./assets/grabados/retrato-5.svg"); }
+.avatar[data-retrato="6"]::before { mask-image: url("./assets/grabados/retrato-6.svg"); }
+
+/* Con retrato, las iniciales quedan para los colores forzados. */
+.avatar[data-retrato] .avatar-iniciales {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* El de la barra superior, apenas más grande para que el busto se lea. */
+button.app-account .avatar[data-retrato] { inline-size: 2rem; block-size: 2rem; }
+
+/* Elegir el retrato: una fila de medallones con su nombre. */
+.cuenta-retratos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.25rem), 1fr));
+  gap: 0.625rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cuenta-retrato {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.5rem;
+  padding: 0.875rem 0.5rem 0.75rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 1rem;
+  background: var(--surface-paper);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), translate var(--dur-fast) var(--ease-out);
+}
+
+.cuenta-retrato:hover { border-color: var(--tone-accent-border); }
+
+.cuenta-retrato:has(:checked) {
+  border-color: var(--tone-accent-accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--tone-accent-accent) 20%, transparent);
+}
+
+.cuenta-retrato:has(:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.cuenta-retrato .avatar-medio { inline-size: 4rem; block-size: 4rem; font-size: 1.5rem; }
+
+.cuenta-retrato-radio {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-end: 0.5rem;
+  outline: none;
+}
+
+.cuenta-retrato-texto {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-strong, inherit);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .cuenta-retrato:hover { translate: 0 -2px; }
+}
+
+/* El medallón de la portada gira como una moneda al cambiar de retrato (y al entrar). */
+@media (prefers-reduced-motion: no-preference) {
+  .cuenta-portada-avatar { animation: moneda-gira 700ms var(--ease-out) both; }
+  .cuenta-retrato:has(:checked) .avatar { animation: moneda-gira 560ms var(--ease-out); }
+}
+
+@keyframes moneda-gira {
+  from { transform: perspective(24rem) rotateY(-180deg); }
+  50% { transform: perspective(24rem) rotateY(-70deg) scale(1.04); }
+  to { transform: perspective(24rem) rotateY(0); }
+}
+
+@media (forced-colors: active) {
+  .avatar[data-retrato]::before { display: none; }
+  .avatar[data-retrato] .avatar-iniciales { position: static; inline-size: auto; block-size: auto; clip-path: none; }
 }
