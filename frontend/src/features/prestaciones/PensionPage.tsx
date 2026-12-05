@@ -1,3 +1,5 @@
+import { Users } from 'lucide-react'
+import { PageHeader } from '../../components/ui/PageHeader'
 import { useMutation } from '@tanstack/react-query'
 import { useRef, useState, type FormEvent } from 'react'
 import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
@@ -96,7 +98,9 @@ export function PensionPage() {
 
   return (
     <div className="report-print grid min-w-0 gap-6">
-      <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">Pensión por fallecimiento</h1>
+      <PageHeader icon={Users} title="Pensión por fallecimiento">
+        La pensión del grupo y la parte de cada beneficiario, con el derecho y el fundamento de cada uno.
+      </PageHeader>
       <form className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6" method="post" noValidate
         onSubmit={submit} aria-labelledby="pension-form">
         <h2 id="pension-form" className="surface-heading m-0">Datos de la pensión</h2>

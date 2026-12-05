@@ -1,3 +1,4 @@
+import { PageHeader } from '../../components/ui/PageHeader'
 import { Archive, ArrowRight, Check, FolderOpen, MoreHorizontal, RotateCcw } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
@@ -89,13 +90,9 @@ export function CasosPage() {
 
   return (
     <div className="grid min-w-0 gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="grid gap-1.5">
-          <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">Casos</h1>
-          <p className="m-0 text-slate-700">{session.sesion?.estudio.nombre}</p>
-        </div>
-        <Link to="/caso" className="inicio-primario">Nuevo caso <ArrowRight aria-hidden="true" size={16} /></Link>
-      </header>
+      <PageHeader icon={FolderOpen} title="Casos" actions={<Link to="/caso" className="inicio-primario">Nuevo caso <ArrowRight aria-hidden="true" size={16} /></Link>}>
+        Los casos de {session.sesion?.estudio.nombre ?? 'tu estudio'}: buscalos, abrilos donde quedaron o archivalos.
+      </PageHeader>
       {!puedeGuardar(session.sesion) && (
         <p className="callout-banner is-warning m-0">
           La suscripción del estudio está vencida: podés ver, archivar y borrar los casos, pero no crear ni guardar cambios.

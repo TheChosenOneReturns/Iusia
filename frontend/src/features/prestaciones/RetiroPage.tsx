@@ -1,3 +1,5 @@
+import { HeartPulse } from 'lucide-react'
+import { PageHeader } from '../../components/ui/PageHeader'
 import { useMutation } from '@tanstack/react-query'
 import { CheckCircle2, ListChecks, XCircle } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -203,12 +205,9 @@ export function RetiroPage() {
 
   return (
     <div className="report-print grid min-w-0 gap-6">
-      <div className="grid gap-1.5">
-        <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">Retiro por invalidez</h1>
-        <p className="no-print m-0 text-sm text-slate-700 prose-measure">
-          Determiná el ingreso base de los últimos 60 meses y el haber según condición de aportante (art. 97 Ley 24.241).
-        </p>
-      </div>
+      <PageHeader icon={HeartPulse} title="Retiro por invalidez">
+        Determiná el ingreso base de los últimos 60 meses y el haber según la condición de aportante (Ley 24.241 art. 97).
+      </PageHeader>
 
       <form
         className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6"
@@ -222,7 +221,7 @@ export function RetiroPage() {
         {Object.keys(errors).length > 0 && (
           <ErrorSummary ref={validation} errors={errors} title={'Revisá estos campos antes de calcular'} />
         )}
-        {step === 0 && <fieldset disabled={calculation.isPending || busy} className="grid min-w-0 gap-4 sm:grid-cols-2">
+        {step === 0 && <fieldset disabled={calculation.isPending || busy} className="paso-panel grid min-w-0 gap-4 sm:grid-cols-2">
           <legend className="mb-3 text-sm font-bold text-slate-700">Afiliado y fecha de invalidez</legend>
           <CaseInput id="periodo_alta" label="Período de alta" type="month" required value={details.periodo_alta}
             error={errors.periodo_alta} onChange={(value) => updateDetails('periodo_alta', value)} />
@@ -238,7 +237,7 @@ export function RetiroPage() {
             value={details.porcentaje_incapacidad} error={errors.porcentaje_incapacidad}
             onChange={(value) => updateDetails('porcentaje_incapacidad', value)} />
         </fieldset>}
-        {step === 1 && <>
+        {step === 1 && <div className="paso-panel grid min-w-0 gap-5">
         <fieldset disabled={calculation.isPending || busy} className="min-w-0">
           <legend className="sr-only">Base del cálculo</legend>
           <IncomeBaseFields value={income} onChange={(patch) => setIncome((current) => ({ ...current, ...patch }))}
@@ -248,7 +247,7 @@ export function RetiroPage() {
         <OtherBenefitsField disabled={calculation.isPending || busy} value={details.otras_prestaciones ?? ''}
           error={errors.otras_prestaciones} onChange={(value) => updateDetails('otras_prestaciones', value)} />
         <BenefitMessages error={calculation.data?.error} failed={calculation.isError || (calculation.isSuccess && !result)} />
-        </>}
+        </div>}
         <div className="flex flex-wrap items-center justify-end gap-3">
           {step === 1 && (
             <button type="button" className={secondaryButton + ' me-auto'} disabled={busy || calculation.isPending}

@@ -1,15 +1,5 @@
-import {
-  AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
-  CheckCircle2,
-  Gavel,
-  Landmark,
-  ListChecks,
-  Route,
-  Scale,
-  XCircle,
-} from 'lucide-react'
+import { PageHeader } from '../../components/ui/PageHeader'
+import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, Gavel, Landmark, ListChecks, Route, Scale, XCircle, WalletCards } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { apiEnv } from '../../api/client'
@@ -248,28 +238,12 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
 
   return (
     <div className="report-print grid min-w-0 gap-5">
-      {!embedded && <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="grid gap-1.5">
-          <h1
-            id="main-heading"
-            ref={heading}
-            tabIndex={-1}
-            aria-describedby={comparison?.error ? 'comparison-error' : undefined}
-            className="display-heading scroll-mt-5"
-          >
-            Resultado y trazabilidad del haber inicial
-          </h1>
-          <Link
-            to="/caso"
-            className="no-print inline-flex items-center gap-1.5 justify-self-start py-1 text-sm font-semibold text-teal-900 underline hover:text-teal-950"
-          >
-            <ArrowLeft aria-hidden="true" size={15} /> Ir a la carga del caso
-          </Link>
-        </div>
-        {calculation && result && (
-          <ExportToolbar buildReport={() => initialReport(calculation, apiEnv.mode === 'mock')} />
-        )}
-      </div>}
+      {!embedded && (
+        <PageHeader icon={WalletCards} title="Resultado y trazabilidad del haber inicial" headingRef={heading}
+          describedBy={comparison?.error ? 'comparison-error' : undefined}
+          before={<Link to="/caso" className="pagina-volver no-print"><ArrowLeft aria-hidden="true" size={15} /> Ir a la carga del caso</Link>}
+          actions={calculation && result ? <ExportToolbar buildReport={() => initialReport(calculation, apiEnv.mode === 'mock')} /> : undefined} />
+      )}
 
       {calculation && result ? (
         <>

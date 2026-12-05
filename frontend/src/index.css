@@ -6714,3 +6714,72 @@ html {
   font-weight: 600;
   text-decoration: underline;
 }
+
+/* Moratoria: los regímenes no disponibles, en una línea con su motivo. */
+.moratoria-no-disponible {
+  align-self: start;
+  grid-column: 1 / -1;
+  background: var(--surface-recessed);
+  box-shadow: none;
+}
+
+.moratoria-no-disponible-resumen {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 3.25rem;
+  padding: 0.625rem 1rem;
+  list-style: none;
+  cursor: pointer;
+}
+
+.moratoria-no-disponible-resumen::-webkit-details-marker { display: none; }
+.moratoria-no-disponible[open] .campo-opcional-chevron { rotate: 180deg; }
+
+.moratoria-no-disponible-motivo {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.moratoria-no-disponible[open] .moratoria-no-disponible-motivo { white-space: normal; }
+
+/* Cálculo rápido: el formulario y, al costado en escritorio, el resultado. */
+.quick-calc {
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+}
+
+.quick-placeholder { display: none; }
+
+@media (min-width: 76rem) {
+  .quick-calc {
+    grid-template-columns: minmax(0, 1.5fr) minmax(17rem, 1fr);
+    align-items: start;
+    gap: 1.5rem;
+  }
+
+  .quick-calc > :last-child {
+    position: sticky;
+    inset-block-start: 1rem;
+  }
+
+  .quick-placeholder {
+    display: grid;
+    justify-items: start;
+    gap: 0.625rem;
+    padding: 1.5rem;
+    border: 1px dashed var(--border-default);
+    border-radius: 1rem;
+    background: color-mix(in oklab, var(--hue) 4%, var(--surface-paper));
+  }
+
+  .quick-calc .quick-result {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

@@ -1,5 +1,6 @@
+import { PageHeader } from '../../components/ui/PageHeader'
 import { useMutation } from '@tanstack/react-query'
-import { AlertTriangle, CalendarClock, CheckCircle2, ExternalLink, XCircle } from 'lucide-react'
+import { AlertTriangle, CalendarClock, CheckCircle2, ExternalLink, XCircle, ChevronDown } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { apiClient } from '../../api/client'
@@ -43,6 +44,36 @@ function Tramos({ tramos }: { tramos: Opcion['tramos'] }) {
 
 function OpcionCard({ opcion }: { opcion: Opcion }) {
   const { titulo, subtitulo } = nombres[opcion.regimen]
+  // Un régimen no disponible no ocupa una tarjeta entera: su nombre y el motivo, en una línea (DESIGN.md §11.8).
+  if (!opcion.disponible) {
+    return (
+      <details className="surface moratoria-no-disponible" aria-labelledby={`moratoria-${opcion.regimen}`}>
+        <summary className="moratoria-no-disponible-resumen">
+          <StatusPill tone="prescribed" icon={XCircle}>No disponible</StatusPill>
+          <span className="grid min-w-0 gap-0.5">
+            <span id={`moratoria-${opcion.regimen}`} className="font-semibold text-slate-900">{titulo}</span>
+            <span className="moratoria-no-disponible-motivo">{opcion.motivo}</span>
+          </span>
+          <ChevronDown aria-hidden="true" size={16} className="campo-opcional-chevron" />
+        </summary>
+        <div className="grid gap-2 px-4 pb-4 text-sm text-slate-700">
+          <span className="text-xs text-slate-600">{subtitulo}</span>
+          <p className="m-0">{opcion.motivo}</p>
+          {opcion.requisitos_no_evaluados.length > 0 && (
+            <ul className="m-0 grid gap-1 ps-5">
+              {opcion.requisitos_no_evaluados.map((requisito) => <li key={requisito}>{requisito}</li>)}
+            </ul>
+          )}
+          <p className="m-0 text-xs text-slate-600">
+            {opcion.norma}
+            {opcion.fuente_url && (
+              <> · <a href={opcion.fuente_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">Texto oficial <ExternalLink aria-hidden="true" size={12} /></a></>
+            )}
+          </p>
+        </div>
+      </details>
+    )
+  }
   return (
     <article className="surface grid content-start gap-3 p-4" aria-labelledby={`moratoria-${opcion.regimen}`} data-disponible={opcion.disponible || undefined}>
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -126,7 +157,7 @@ export function MoratoriaResult({ resultado, onSumar }: { resultado: Resultado; 
       <section aria-labelledby="moratoria-opciones" className="grid gap-3">
         <h2 id="moratoria-opciones" className="surface-heading m-0">Regímenes</h2>
         <div className="moratoria-opciones">
-          {resultado.opciones.map((opcion) => <OpcionCard key={opcion.regimen} opcion={opcion} />)}
+          {[...resultado.opciones].sort((a, b) => Number(b.disponible) - Number(a.disponible)).map((opcion) => <OpcionCard key={opcion.regimen} opcion={opcion} />)}
         </div>
       </section>
 
@@ -222,13 +253,9 @@ export function MoratoriaPage() {
 
   return (
     <div className="grid min-w-0 gap-6">
-      <header className="grid gap-1.5">
-        <span className="inline-flex items-center gap-2 text-sm font-semibold text-teal-900"><CalendarClock aria-hidden="true" size={16} /> Moratoria</span>
-        <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">Planificador de moratoria</h1>
-        <p className="m-0 max-w-prose text-slate-700">
-          Cuántos meses con aportes faltan para los 30 años y cuáles se pueden regularizar con cada régimen, con la deuda y la cuota cuando la ley las define.
-        </p>
-      </header>
+      <PageHeader icon={CalendarClock} title="Planificador de moratoria">
+        Cuántos meses con aportes faltan para los 30 años y cuáles se pueden regularizar con cada régimen, con la deuda y la cuota cuando la ley las define.
+      </PageHeader>
 
       <form noValidate onSubmit={submit} className="surface grid gap-4 p-4 sm:p-6" aria-label="Datos para la moratoria">
         <p className="m-0 text-sm text-slate-700">

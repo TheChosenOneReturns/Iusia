@@ -1,3 +1,4 @@
+import { PageHeader } from '../../components/ui/PageHeader'
 import { KeyRound, LogOut, MailPlus, ShieldAlert, Trash2, UserRound, Users } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
@@ -305,10 +306,9 @@ export function CuentaPage() {
 
   return (
     <div className="grid min-w-0 gap-6">
-      <header className="grid gap-1.5">
-        <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">Cuenta</h1>
-        <p className="m-0 text-slate-700">{sesion.usuario.nombre} · {sesion.usuario.correo}</p>
-      </header>
+      <PageHeader icon={UserRound} title="Cuenta">
+        {sesion.usuario.nombre} · {sesion.usuario.correo}
+      </PageHeader>
 
       <div role="tablist" aria-label="Secciones de la cuenta" className="cuenta-pestanas" onKeyDown={moverPestana}>
         {pestanas.map(([clave, rotulo]) => (

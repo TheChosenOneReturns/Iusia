@@ -1,3 +1,5 @@
+import { FileCheck2 } from 'lucide-react'
+import { PageHeader } from '../../components/ui/PageHeader'
 import { useMutation } from '@tanstack/react-query'
 import { ArrowRight, Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -154,12 +156,9 @@ export function LiquidacionPage() {
 
   return (
     <div className="report-print report-wide grid min-w-0 gap-6">
-      <div className="grid gap-2">
-        <h1 id="main-heading" tabIndex={-1} className="display-heading">Liquidación de sentencias de reajuste</h1>
-        <p className="no-print m-0 text-slate-700 prose-measure">
-          Cargá los datos del fallo y los haberes percibidos para obtener las diferencias e intereses por mes.
-        </p>
-      </div>
+      <PageHeader icon={FileCheck2} title="Liquidación de sentencias de reajuste">
+        Cargá los datos del fallo y los haberes percibidos para obtener las diferencias e intereses por mes.
+      </PageHeader>
 
       <form method="post" onSubmit={submit} noValidate aria-labelledby="liquidacion-parametros"
         className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6"
@@ -179,7 +178,7 @@ export function LiquidacionPage() {
         {Object.keys(errors).length > 0 && (
           <ErrorSummary ref={validation} errors={errors} title={errors.cobrado ?? 'Revisá estos campos antes de liquidar'} />
         )}
-        {step === 0 && <fieldset disabled={calculation.isPending} className="grid min-w-0 gap-4 sm:grid-cols-2">
+        {step === 0 && <fieldset disabled={calculation.isPending} className="paso-panel grid min-w-0 gap-4 sm:grid-cols-2">
           <CaseInput id="liquidacion-alta" label="Período de alta" type="month" required value={draft.periodo_alta}
             error={errors.periodo_alta} onChange={(periodo_alta) => edit({ periodo_alta })} />
           <CaseInput id="liquidacion-haber" label="Haber inicial judicial" inputMode="decimal" required
@@ -203,7 +202,7 @@ export function LiquidacionPage() {
         </fieldset>}
 
         {step === 1 && <fieldset disabled={reading || calculation.isPending}
-          className="grid min-w-0 gap-3 rounded-lg border border-slate-200 p-3 sm:p-4"
+          className="paso-panel grid min-w-0 gap-3 rounded-lg border border-slate-200 p-3 sm:p-4"
         >
           <legend className="px-1 text-sm font-bold text-slate-800">Haberes percibidos</legend>
           <p className="m-0 text-sm text-slate-700">
@@ -273,14 +272,14 @@ export function LiquidacionPage() {
           )}
         </fieldset>}
 
-        {step === 2 && <>
+        {step === 2 && <div className="paso-panel grid min-w-0 gap-5">
         <CourtIntervals intervals={draft.tramos_sentencia} errors={errors} disabled={calculation.isPending}
           description="Agregá estos tramos si el fallo indica una fórmula de movilidad distinta para algún período."
           onChange={(tramos_sentencia) => edit({ tramos_sentencia })} />
 
         <RecognizedPayments rows={draft.pagos_reconocidos ?? []} errors={errors} disabled={calculation.isPending}
           onChange={(pagos_reconocidos) => edit({ pagos_reconocidos })} />
-        </>}
+        </div>}
 
         <div role="status" className={!errorMessage ? 'sr-only' : isNoData(apiError) ? 'no-data-region' : 'callout-banner is-danger'}>
           {errorMessage && isNoData(apiError) && (

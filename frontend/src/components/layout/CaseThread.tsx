@@ -1,5 +1,5 @@
 import { AlertTriangle, Check, ChevronDown } from 'lucide-react'
-import { useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { caseStages, useCaseStages, type CaseStage, type StageRecord } from '../../lib/caso/caseStore'
 import { mainPath, stageInfo, threadStages } from '../../lib/caso/caseThreadRoutes'
 import { formatPeriodo } from '../../lib/format'
@@ -38,6 +38,18 @@ export function CaseThread({ pathname, vigente, actions }: {
   const visible = threadStages(pathname, stages.haber?.path)
   const visibleKeys = visible.map(({ stage }) => stage)
   const current = visibleKeys.find((stage) => stageInfo[stage].routes.includes(pathname))
+  const listRef = useRef<HTMLOListElement>(null)
+  // En tablet el hilo es una sola línea que se desplaza: la etapa actual tiene que quedar a la vista sin mover la
+  // página (scrollIntoView también desplazaría en vertical).
+  useEffect(() => {
+    const list = listRef.current
+    const item = list?.querySelector<HTMLElement>('[aria-current="step"]')?.closest('li')
+    if (!list || !item || list.scrollWidth <= list.clientWidth) return
+    const start = item.getBoundingClientRect().left - list.getBoundingClientRect().left + list.scrollLeft
+    if (start < list.scrollLeft || start + item.offsetWidth > list.scrollLeft + list.clientWidth * 0.85) {
+      list.scrollLeft = Math.max(0, start - 16)
+    }
+  }, [pathname])
   const next = mainPath.find((stage) => visibleKeys.includes(stage) && !stages[stage] && stage !== current)
   const position = current ? visibleKeys.indexOf(current) + 1 : 0
   const doneCount = visibleKeys.filter((stage) => stages[stage]).length
@@ -53,7 +65,7 @@ export function CaseThread({ pathname, vigente, actions }: {
         </span>
         <ChevronDown aria-hidden="true" size={15} className="case-thread-chevron" />
       </button>
-      <ol id={listId} className="case-thread-list">
+      <ol id={listId} ref={listRef} className="case-thread-list">
         {visibleKeys.map((stage) => {
           const record = stages[stage]
           const info = stageInfo[stage]
