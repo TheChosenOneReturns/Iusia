@@ -54,7 +54,8 @@ export function CaseInput({ value, onChange, type = 'text', inputMode, min, step
 }
 
 type SelectProps<Key extends string> = FieldInfo & {
-  options: Record<Key, string>
+  /** Parcial para las opciones que dependen del caso, como la base de cada régimen especial. */
+  options: Partial<Record<Key, string>>
   value: string
   onChange: (value: Key) => void
   emptyLabel?: string

@@ -20,7 +20,10 @@ import { DifferentialActivityFields } from './DifferentialActivityFields'
 import { importPayRows, importServiceRows } from './historyCsv'
 import { HistoryDocumentInput } from './HistoryDocumentInput'
 import { SpecialRegimeFields } from './SpecialRegimeFields'
-import { initialRegimeDraft, regimeLabels, regimeSchema, type RegimeDraft } from './specialRegime'
+import {
+  baseModes, initialRegimeDraft, normalizeRegimeDraft, parseRegime, regimeLabels, scopeLabels,
+  usesLimit, type RegimeDraft,
+} from './specialRegime'
 import { CalculatingState } from '../../components/ui/StateIllustration'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
 import { isNoData } from '../../lib/apiErrors'
@@ -37,12 +40,21 @@ const serviceRegimeOptions = { '': 'Servicio común', ...differentialLabels }
 const emptyThresholds = { edad: '', anios_servicios: '' }
 /** Qué ejemplo del contrato devuelve Prism para la solicitud armada (`initialExample`). */
 const mockExampleNotes = {
-  regimen_docente: 'Para regímenes especiales, muestra el ejemplo docente.',
+  regimen_docente: 'Con la remuneración del cargo al cese, muestra el ejemplo docente.',
+  docente_con_deduccion: 'Con cargos, muestra el ejemplo docente con dos cargos al cese, que paga la deducción del art. 9 ap. 2.',
+  docente_con_titulo: 'Con título de ejecución, muestra el ejemplo docente cuya sentencia excluye la deducción.',
+  magistrado_por_cargos: 'Para magistratura y servicio exterior, muestra el ejemplo del magistrado con dos cargos y el límite del cargo.',
+  universitaria_simultanea: 'Con simultaneidad, muestra el ejemplo de la profesora adjunta con 27 años simultáneos.',
   construccion_prorrateo_subsidiario: 'Con servicios en la construcción, muestra el ejemplo que no llega a los 144 meses de la ventana y se prorratea.',
   regimen_diferencial_rural: 'Para servicios rurales, muestra el ejemplo rural.',
   tareas_penosas_regimen_general: 'Para tareas penosas, discapacidad o ceguera, muestra el ejemplo de minas subterráneas, que cumple por el régimen general.',
   con_otra_prestacion: 'Con otras prestaciones, muestra el ejemplo de un haber mínimo que se cobra junto con una pensión.',
 } as const satisfies Record<NonNullable<ReturnType<typeof initialExample>>, string>
+const lastCessationReview: Partial<Record<RegimeDraft['regimen'], string>> = {
+  docente_universitario: 'Último cese en la universidad',
+  investigador: 'Último cese en la investigación',
+  magistrado: 'Último cese en un cargo del Anexo I de la Ley 24.018',
+}
 const careFields = {
   nacidos: 'Hijos nacidos con vida',
   adoptados: 'Hijos adoptados',
@@ -83,13 +95,28 @@ function CaseReview({ request }: { request: CaseRequest }) {
   const special = request.regimen_especial
   const differential = request.servicios.find((service) => service.regimen_diferencial)?.regimen_diferencial
   const thresholds = request.requisitos_diferenciales
-  const regimeRows = special && request.regimen && [
-    ['Régimen', regimeLabels[request.regimen]],
-    ['Remuneración del cargo al cese', special.remuneracion_cargo && formatPesos(special.remuneracion_cargo)],
+  const regime = request.regimen !== 'general' ? request.regimen : undefined
+  const yesNo = (value?: boolean) => value === undefined ? undefined : value ? 'Sí' : 'No'
+  const period = ({ desde, hasta }: { desde: string; hasta: string }) => formatIsoDate(desde) + ' a ' + formatIsoDate(hasta)
+  const title = special?.titulo_ejecucion
+  const simultaneity = special?.simultaneidad
+  const regimeRows = special && regime && [
+    ['Régimen', regimeLabels[regime]],
+    ['Base del haber del régimen', baseModes(regime)[special.cargos ? 'cargos' : simultaneity ? 'simultaneidad' : 'manual']],
+    [usesLimit(regime) ? 'Remuneración del cargo al cese, para el límite' : 'Remuneración del cargo al cese',
+      special.remuneracion_cargo && formatPesos(special.remuneracion_cargo)],
     ['Promedio de las últimas 120 remuneraciones', special.promedio_remuneraciones && formatPesos(special.promedio_remuneraciones)],
     ['Años de servicios en el régimen', special.anios_servicios_regimen],
     ['Años frente a alumnos', special.anios_frente_a_alumnos],
-    ['Último cese en la universidad', special.ultimo_cese_en_regimen === undefined ? undefined : special.ultimo_cese_en_regimen ? 'Sí' : 'No'],
+    ['Años continuos en el régimen', special.anios_continuos_regimen],
+    [lastCessationReview[regime] ?? 'Último cese en el régimen', yesNo(special.ultimo_cese_en_regimen)],
+    ['Los cinco años previos al cese, en el país', yesNo(special.ultimos_cinco_anios_en_el_pais)],
+    ['Mejor cargo', simultaneity && `${simultaneity.mejor_cargo.cargo} · ${period(simultaneity.mejor_cargo)} · ${formatPesos(simultaneity.mejor_cargo.remuneracion)}`],
+    ['Horas semanales del cargo simultáneo', simultaneity?.horas_semanales],
+    ['Períodos simultáneos', simultaneity?.periodos.map(period).join(' · ')],
+    ['Título de ejecución', title && `${title.tribunal} · ${title.autos}`],
+    ['Sentencia', title && `Dictada el ${formatIsoDate(title.fecha_sentencia)}, firme el ${formatIsoDate(title.fecha_firmeza)} · ${title.fuente}`],
+    ['Alcance de la sentencia', title?.alcance.map((scope) => scopeLabels[scope]).join(' · ')],
   ] as const
   return (
     <div className="grid gap-4">
@@ -169,6 +196,13 @@ function CaseReview({ request }: { request: CaseRequest }) {
               </div>
             ))}
           </dl>
+          {special.cargos && (
+            <ul aria-label="Cargos del régimen" className="m-0 grid gap-1 ps-5 text-sm">
+              {special.cargos.map((cargo, index) => (
+                <li key={index}>{cargo.cargo} · {period(cargo)} · <span className="tabular-amount">{formatPesos(cargo.remuneracion)}</span></li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
       {request.afiliado.hijos && (
@@ -224,7 +258,8 @@ export function CaseWizard({
   const [step, setStep] = useCaseField('carga.paso', 0)
   const [direction, setDirection] = useState<'forward' | 'back'>()
   const [caseDetails, setCaseDetails] = useCaseField<CaseDetails>('carga.datos', emptyCaseDetails)
-  const [regime, setRegime] = useCaseField('carga.regimen', initialRegimeDraft)
+  const [storedRegime, setRegime] = useCaseField('carga.regimen', initialRegimeDraft)
+  const regime = normalizeRegimeDraft(storedRegime)
   const [services, setServices] = useCaseField<Row<ServiceInput>[]>('carga.servicios', [])
   const [thresholdsByRegime, setThresholdsByRegime] = useCaseField<Partial<Record<DifferentialRegime, typeof emptyThresholds>>>('carga.requisitos', {})
   const [activityByRegime, setActivityByRegime] = useCaseField<Partial<Record<DifferentialRegime, ActivityChoice>>>('carga.actividad', {})
@@ -337,13 +372,19 @@ export function CaseWizard({
     clearErrors(key)
   }
 
-  function changeRegime<K extends keyof RegimeDraft>(key: K, value: RegimeDraft[K]) {
+  /** Borra las claves de error y sus subclaves: `cargos` borra también `cargos.0.hasta`. */
+  function clearErrorTrees(...fields: string[]) {
+    setErrors((current) => Object.fromEntries(Object.entries(current).filter(([key]) =>
+      !fields.some((field) => key === field || key.startsWith(field + '.')))))
+  }
+
+  function changeRegime<K extends keyof RegimeDraft>(key: K, value: RegimeDraft[K], clear: string[] = [key]) {
     if (key === 'regimen') {
-      setRegime({ ...initialRegimeDraft, [key]: value })
-      clearErrors(...Object.keys(initialRegimeDraft))
+      setRegime({ ...initialRegimeDraft, regimen: value as RegimeDraft['regimen'] })
+      clearErrorTrees(...Object.keys(initialRegimeDraft))
     } else {
-      setRegime((current) => ({ ...current, [key]: value }))
-      clearErrors(key, ...(key === 'anios_servicios_regimen' ? ['anios_frente_a_alumnos'] : []))
+      setRegime((current) => ({ ...normalizeRegimeDraft(current), [key]: value }))
+      clearErrorTrees(...clear, ...(key === 'anios_servicios_regimen' ? ['anios_frente_a_alumnos', 'anios_continuos_regimen'] : []))
     }
   }
 
@@ -416,11 +457,11 @@ export function CaseWizard({
         hijos: showCare ? caseDetails.afiliado.hijos : undefined,
       },
     })
-    const validatedRegime = regimeSchema.safeParse(showRegime ? regime : { regimen: 'general' })
+    const validatedRegime = parseRegime(showRegime ? regime : initialRegimeDraft, details.data?.fecha_cese)
     if (!details.success || !validatedRegime.success) {
       showErrors([
         ...(!details.success ? details.error.issues : []),
-        ...(!validatedRegime.success ? validatedRegime.error.issues : []),
+        ...(!validatedRegime.success ? validatedRegime.issues : []),
       ])
       return
     }
