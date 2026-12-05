@@ -16,11 +16,22 @@ export type InitialCalculation = {
   comparison?: Comparison
 }
 
+/**
+ * Ejemplo del contrato que se le pide a Prism: el mock devuelve uno fijo para cualquier solicitud válida.
+ * Con servicios diferenciales: construcción (T-48, prorrateo subsidiario), rural y, para tareas penosas,
+ * discapacidad o ceguera, minas subterráneas, que cumple por el régimen general.
+ */
+export function initialExample(body: Request) {
+  const differential = body.servicios.find((service) => service.regimen_diferencial)?.regimen_diferencial
+  if (body.regimen_especial) return 'regimen_docente'
+  if (differential === 'construccion') return 'construccion_prorrateo_subsidiario'
+  if (differential === 'rural') return 'regimen_diferencial_rural'
+  if (differential) return 'tareas_penosas_regimen_general'
+  if (body.otras_prestaciones !== undefined) return 'con_otra_prestacion'
+}
+
 function requestInitial(body: Request) {
-  const example = body.regimen_especial ? 'regimen_docente'
-    : body.servicios.some((service) => service.regimen_diferencial) ? 'regimen_diferencial_rural'
-      : body.otras_prestaciones !== undefined ? 'con_otra_prestacion'
-        : undefined
+  const example = initialExample(body)
   const headers = apiEnv.mode === 'mock' && example ? { Prefer: 'example=' + example } : undefined
   return apiClient.POST('/v1/haber-inicial', { body, headers })
 }

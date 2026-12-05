@@ -25,6 +25,8 @@ test('conserva la carga y muestra el ejemplo rural del contrato en Prism', async
   await expect(page.getByText('Elegí un mismo régimen para todos los servicios diferenciales.')).toBeVisible()
   await common.selectOption('')
   await rural.selectOption('ceguera')
+  // Ceguera elige la actividad del catálogo o, como acá, declara los requisitos de otra (T-55).
+  await page.getByLabel(/^Actividad del régimen/).selectOption('otra')
   await page.getByLabel(/^Edad exigida por el régimen/).fill('66')
   await page.getByLabel(/^Años de servicios exigidos/).fill('20')
   await page.getByRole('button', { name: 'Continuar' }).click()
