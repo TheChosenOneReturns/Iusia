@@ -17,10 +17,10 @@ import type { components } from '../../api/schema'
 import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
-import { formatPeriodo, formatPesos } from '../../lib/format'
+import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { criteria } from '../caso/caseDraft'
-import { differentialDetails, differentialLabels } from '../caso/differentialRegime'
-import { regimeAmounts, regimeLabels } from '../caso/specialRegime'
+import { appliesGeneralRules, differentialDetails, differentialLabels, type DifferentialDetail } from '../caso/differentialRegime'
+import { regimeDetails, regimeLabels, scopeLabels, type RegimeDetail } from '../caso/specialRegime'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { initialReport } from '../exportacion/reportData'
 import { calculateInitial, comparisonAmounts, type InitialCalculation } from './initialCalculation'
@@ -34,6 +34,23 @@ import { presented } from '../../lib/presented'
 import { ComparisonSteps } from './ComparisonSteps'
 import { useCaseField } from '../../lib/caso/caseStore'
 import type { CaseRequest } from '../caso/caseDraft'
+
+/** Cada dato de `regimen_diferencial` con el formato de su tipo: decimales con coma y fechas DD/MM/AAAA. */
+function detailText(value: DifferentialDetail[1], kind: DifferentialDetail[2]) {
+  if (kind === 'decimal') return String(value).replace('.', ',')
+  if (kind === 'date') return formatIsoDate(String(value))
+  return String(value)
+}
+
+function regimeText(value: RegimeDetail[1], kind: RegimeDetail[2]) {
+  return kind === 'percent' ? String(value).replace('.', ',') + ' %' : String(value)
+}
+
+/** «Sin la deducción … y sin el haber máximo», para el aviso del título de ejecución. */
+function scopeText(scopes: readonly (keyof typeof scopeLabels)[]) {
+  const text = scopes.map((scope) => scopeLabels[scope]).join(' y ')
+  return text[0].toLowerCase() + text.slice(1)
+}
 
 type HaberInicialResultado = components['schemas']['HaberInicialResultado']
 
@@ -343,24 +360,27 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                   Régimen especial · {regimeLabels[result.regimen_especial.regimen]}
                 </h2>
                 <StatusPill tone="official">
-                  {result.regimen_especial.porcentaje.replace('.', ',')} % móvil
+                  {result.regimen_especial.metodo === 'simultaneidad'
+                    ? 'Adicional por simultaneidad'
+                    : result.regimen_especial.porcentaje.replace('.', ',') + ' % móvil'}
                 </StatusPill>
               </div>
+              {result.regimen_especial.titulo_ejecucion && (
+                <p className="callout-banner m-0">
+                  Título de ejecución: {scopeText(result.regimen_especial.titulo_ejecucion)}. El resto del cálculo sigue la ley.
+                </p>
+              )}
               <dl className="m-0 grid gap-3.5 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                <div className="verdict-kpi is-official">
-                  <dt className="text-xs font-medium text-slate-600">Porcentaje del régimen</dt>
-                  <dd className="m-0 text-base font-semibold tabular-amount text-slate-950">
-                    {result.regimen_especial.porcentaje.replace('.', ',')} %
-                  </dd>
-                </div>
-                {regimeAmounts(result.regimen_especial).map(([label, amount]) => (
-                  <div key={label} className="verdict-kpi">
+                {regimeDetails(result.regimen_especial).map(([label, value, kind]) => (
+                  <div key={label} className={kind === 'percent' ? 'verdict-kpi is-official' : 'verdict-kpi'}>
                     <dt className="text-xs font-medium text-slate-600">{label}</dt>
-                    <dd className="m-0 text-base"><MoneyDisplay amount={amount} /></dd>
+                    {kind === 'money'
+                      ? <dd className="m-0 text-base"><MoneyDisplay amount={String(value)} /></dd>
+                      : <dd className="m-0 text-base font-semibold tabular-amount text-slate-950">{regimeText(value, kind)}</dd>}
                   </div>
                 ))}
               </dl>
-              {result.regimen_especial.suplemento === '0.00' && (
+              {result.regimen_especial.metodo !== 'simultaneidad' && result.regimen_especial.suplemento === '0.00' && (
                 <p className="m-0 text-sm text-slate-700">El haber general ya alcanza el importe del régimen especial.</p>
               )}
             </section>
@@ -378,12 +398,20 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                 </h2>
                 <StatusPill tone="official">Cómputo diferencial</StatusPill>
               </div>
+              {appliesGeneralRules(result.regimen_diferencial) && (
+                <p className="callout-banner m-0">
+                  No se cumplían los requisitos del régimen diferencial. Se evaluaron los del régimen general (Ley 24.241
+                  art. 19), con los servicios diferenciales como comunes, y los requisitos de abajo son los del art. 19.
+                </p>
+              )}
               <dl className="m-0 grid gap-3.5 text-sm sm:grid-cols-2 lg:grid-cols-4">
-                {differentialDetails(result.regimen_diferencial).map(([label, value]) => (
+                {differentialDetails(result.regimen_diferencial).map(([label, value, kind]) => (
                   <div key={label} className="verdict-kpi is-official">
                     <dt className="text-xs font-medium text-slate-600">{label}</dt>
-                    <dd className="m-0 text-base font-semibold tabular-amount text-slate-950">
-                      {String(value).replace('.', ',')}
+                    <dd className={kind === 'text'
+                      ? 'm-0 text-sm font-semibold text-slate-950'
+                      : 'm-0 text-base font-semibold tabular-amount text-slate-950'}>
+                      {detailText(value, kind)}
                     </dd>
                   </div>
                 ))}
@@ -403,7 +431,11 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                 <>
                   <div className="flex items-center gap-2.5">
                     <span className="surface-icon"><ListChecks aria-hidden="true" size={18} strokeWidth={1.75} /></span>
-                    <h2 id="requisitos-heading" className="surface-heading m-0">Requisitos</h2>
+                    <h2 id="requisitos-heading" className="surface-heading m-0">
+                      {!result.regimen_diferencial ? 'Requisitos'
+                        : appliesGeneralRules(result.regimen_diferencial) ? 'Requisitos del régimen general (art. 19)'
+                          : 'Requisitos del régimen diferencial'}
+                    </h2>
                   </div>
                   <ul className="m-0 grid gap-2.5 list-none p-0 text-sm">
                     {result.requisitos.map(({ requisito, cumple, detalle }, index) => (

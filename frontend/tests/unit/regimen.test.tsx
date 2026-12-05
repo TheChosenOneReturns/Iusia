@@ -5,11 +5,11 @@ import source from '../../../contracts/ejemplos/haber-inicial-docente.solicitud.
 import expected from '../../../contracts/ejemplos/haber-inicial-docente.resultado.json'
 import type { components } from '../../src/api/schema'
 import { detailsSchema, payDetailsSchema, prepareCase, servicesSchema } from '../../src/features/caso/caseDraft'
-import { initialRegimeDraft, regimeSchema } from '../../src/features/caso/specialRegime'
+import { initialRegimeDraft, parseRegime, type RegimeDraft } from '../../src/features/caso/specialRegime'
 import { initialReport } from '../../src/features/exportacion/reportData'
 import { HaberInicialPage } from '../../src/features/haber-inicial/HaberInicialPage'
 
-const teacherDraft = {
+const teacherDraft: RegimeDraft = {
   ...initialRegimeDraft,
   regimen: 'docente',
   remuneracion_cargo: '1600000,00',
@@ -22,24 +22,27 @@ it('genera la solicitud exacta del ejemplo docente de Prism', () => {
   const details = detailsSchema.parse(draft)
   const services = servicesSchema.parse(draft)
   const pay = payDetailsSchema.parse({ ...draft, modo: 'simulacion' })
-  expect(prepareCase(details, services, pay, regimeSchema.parse(teacherDraft))).toEqual(draft)
-  const general = prepareCase(details, services, pay, regimeSchema.parse({ ...teacherDraft, regimen: 'general' }))
-  expect(general).not.toHaveProperty('regimen')
-  expect(general).not.toHaveProperty('regimen_especial')
+  const regime = parseRegime(teacherDraft)
+  if (!regime.success) throw new Error('El borrador docente no valida.')
+  expect(prepareCase(details, services, pay, regime.data)).toEqual(draft)
+  const general = parseRegime({ ...teacherDraft, regimen: 'general' })
+  expect(general).toEqual({ success: true, data: { regimen: 'general' } })
+  const generalCase = prepareCase(details, services, pay, general.success ? general.data : undefined)
+  expect(generalCase).not.toHaveProperty('regimen')
+  expect(generalCase).not.toHaveProperty('regimen_especial')
 })
 
 it('valida los años docentes y conserva un cese universitario negativo', () => {
-  const invalid = regimeSchema.safeParse({ ...teacherDraft, anios_frente_a_alumnos: '28' })
-  expect(invalid.error?.issues[0].path).toEqual(['anios_frente_a_alumnos'])
-  expect(regimeSchema.parse({
+  const invalid = parseRegime({ ...teacherDraft, anios_frente_a_alumnos: '28' })
+  expect(invalid.success ? [] : invalid.issues.map(({ path }) => path)).toEqual([['anios_frente_a_alumnos']])
+  expect(parseRegime({
     ...teacherDraft, regimen: 'docente_universitario', ultimo_cese_en_regimen: 'no',
-  })).toHaveProperty('ultimo_cese_en_regimen', false)
+  })).toMatchObject({ success: true, data: { ultimo_cese_en_regimen: false } })
 })
 
-it('omite los campos de otro régimen al cambiar a magistratura', () => {
-  const special = regimeSchema.parse({ ...teacherDraft, regimen: 'magistrado', promedio_remuneraciones: '1600000' })
-  expect(special).toEqual({
-    regimen: 'magistrado', promedio_remuneraciones: '1600000.00', anios_servicios_regimen: 27,
+it('omite los campos docentes en magistratura', () => {
+  expect(parseRegime({ ...teacherDraft, remuneracion_cargo: '', regimen: 'magistrado', promedio_remuneraciones: '1600000' })).toEqual({
+    success: true, data: { regimen: 'magistrado', promedio_remuneraciones: '1600000.00', anios_servicios_regimen: 27 },
   })
 })
 

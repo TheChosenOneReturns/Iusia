@@ -5,17 +5,25 @@ import { useNavigate } from 'react-router'
 import type { ZodIssue } from 'zod'
 import { apiEnv } from '../../api/client'
 import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
-import { calculateInitial, type InitialCalculation } from '../haber-inicial/initialCalculation'
+import { calculateInitial, initialExample, type InitialCalculation } from '../haber-inicial/initialCalculation'
 import {
   benefits, criteria, detailsSchema, normalizeServiceMoratoria, payDetailsSchema, prepareCase, serviceTypes,
   servicesSchema, type CaseDetails, type CaseRequest, type PayInput, type ServiceInput,
 } from './caseDraft'
 import { CaseInput, CaseSelect, CsvInput, secondaryButton } from './CaseFields'
-import { differentialLabels, requiresDeclaredThresholds, type DifferentialRegime } from './differentialRegime'
+import {
+  activityLabels, differentialLabels, manualActivity, modalityLabels, requiresDeclaredThresholds, usesRequestDate,
+  type ActivityChoice, type DifferentialRegime,
+} from './differentialRegime'
+import { activitiesOf, useDifferentialCatalog } from './differentialCatalog'
+import { DifferentialActivityFields } from './DifferentialActivityFields'
 import { importPayRows, importServiceRows } from './historyCsv'
 import { HistoryDocumentInput } from './HistoryDocumentInput'
 import { SpecialRegimeFields } from './SpecialRegimeFields'
-import { initialRegimeDraft, regimeLabels, regimeSchema, type RegimeDraft } from './specialRegime'
+import {
+  baseModes, initialRegimeDraft, normalizeRegimeDraft, parseRegime, regimeLabels, scopeLabels,
+  usesLimit, type RegimeDraft,
+} from './specialRegime'
 import { CalculatingState } from '../../components/ui/StateIllustration'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
 import { isNoData } from '../../lib/apiErrors'
@@ -30,6 +38,23 @@ const steps = ['Datos del caso', 'Servicios', 'Remuneraciones', 'Revisión']
 const sexOptions = { mujer: 'Mujer', varon: 'Varón' }
 const serviceRegimeOptions = { '': 'Servicio común', ...differentialLabels }
 const emptyThresholds = { edad: '', anios_servicios: '' }
+/** Qué ejemplo del contrato devuelve Prism para la solicitud armada (`initialExample`). */
+const mockExampleNotes = {
+  regimen_docente: 'Con la remuneración del cargo al cese, muestra el ejemplo docente.',
+  docente_con_deduccion: 'Con cargos, muestra el ejemplo docente con dos cargos al cese, que paga la deducción del art. 9 ap. 2.',
+  docente_con_titulo: 'Con título de ejecución, muestra el ejemplo docente cuya sentencia excluye la deducción.',
+  magistrado_por_cargos: 'Para magistratura y servicio exterior, muestra el ejemplo del magistrado con dos cargos y el límite del cargo.',
+  universitaria_simultanea: 'Con simultaneidad, muestra el ejemplo de la profesora adjunta con 27 años simultáneos.',
+  construccion_prorrateo_subsidiario: 'Con servicios en la construcción, muestra el ejemplo que no llega a los 144 meses de la ventana y se prorratea.',
+  regimen_diferencial_rural: 'Para servicios rurales, muestra el ejemplo rural.',
+  tareas_penosas_regimen_general: 'Para tareas penosas, discapacidad o ceguera, muestra el ejemplo de minas subterráneas, que cumple por el régimen general.',
+  con_otra_prestacion: 'Con otras prestaciones, muestra el ejemplo de un haber mínimo que se cobra junto con una pensión.',
+} as const satisfies Record<NonNullable<ReturnType<typeof initialExample>>, string>
+const lastCessationReview: Partial<Record<RegimeDraft['regimen'], string>> = {
+  docente_universitario: 'Último cese en la universidad',
+  investigador: 'Último cese en la investigación',
+  magistrado: 'Último cese en un cargo del Anexo I de la Ley 24.018',
+}
 const careFields = {
   nacidos: 'Hijos nacidos con vida',
   adoptados: 'Hijos adoptados',
@@ -70,13 +95,28 @@ function CaseReview({ request }: { request: CaseRequest }) {
   const special = request.regimen_especial
   const differential = request.servicios.find((service) => service.regimen_diferencial)?.regimen_diferencial
   const thresholds = request.requisitos_diferenciales
-  const regimeRows = special && request.regimen && [
-    ['Régimen', regimeLabels[request.regimen]],
-    ['Remuneración del cargo al cese', special.remuneracion_cargo && formatPesos(special.remuneracion_cargo)],
+  const regime = request.regimen !== 'general' ? request.regimen : undefined
+  const yesNo = (value?: boolean) => value === undefined ? undefined : value ? 'Sí' : 'No'
+  const period = ({ desde, hasta }: { desde: string; hasta: string }) => formatIsoDate(desde) + ' a ' + formatIsoDate(hasta)
+  const title = special?.titulo_ejecucion
+  const simultaneity = special?.simultaneidad
+  const regimeRows = special && regime && [
+    ['Régimen', regimeLabels[regime]],
+    ['Base del haber del régimen', baseModes(regime)[special.cargos ? 'cargos' : simultaneity ? 'simultaneidad' : 'manual']],
+    [usesLimit(regime) ? 'Remuneración del cargo al cese, para el límite' : 'Remuneración del cargo al cese',
+      special.remuneracion_cargo && formatPesos(special.remuneracion_cargo)],
     ['Promedio de las últimas 120 remuneraciones', special.promedio_remuneraciones && formatPesos(special.promedio_remuneraciones)],
     ['Años de servicios en el régimen', special.anios_servicios_regimen],
     ['Años frente a alumnos', special.anios_frente_a_alumnos],
-    ['Último cese en la universidad', special.ultimo_cese_en_regimen === undefined ? undefined : special.ultimo_cese_en_regimen ? 'Sí' : 'No'],
+    ['Años continuos en el régimen', special.anios_continuos_regimen],
+    [lastCessationReview[regime] ?? 'Último cese en el régimen', yesNo(special.ultimo_cese_en_regimen)],
+    ['Los cinco años previos al cese, en el país', yesNo(special.ultimos_cinco_anios_en_el_pais)],
+    ['Mejor cargo', simultaneity && `${simultaneity.mejor_cargo.cargo} · ${period(simultaneity.mejor_cargo)} · ${formatPesos(simultaneity.mejor_cargo.remuneracion)}`],
+    ['Horas semanales del cargo simultáneo', simultaneity?.horas_semanales],
+    ['Períodos simultáneos', simultaneity?.periodos.map(period).join(' · ')],
+    ['Título de ejecución', title && `${title.tribunal} · ${title.autos}`],
+    ['Sentencia', title && `Dictada el ${formatIsoDate(title.fecha_sentencia)}, firme el ${formatIsoDate(title.fecha_firmeza)} · ${title.fuente}`],
+    ['Alcance de la sentencia', title?.alcance.map((scope) => scopeLabels[scope]).join(' · ')],
   ] as const
   return (
     <div className="grid gap-4">
@@ -120,10 +160,22 @@ function CaseReview({ request }: { request: CaseRequest }) {
             <dd className="m-0 font-medium">{differentialLabels[differential]}</dd>
           </div>
         )}
+        {request.actividad_diferencial && (
+          <div>
+            <dt className="text-sm text-slate-600">Actividad del régimen</dt>
+            <dd className="m-0 font-medium">{activityLabels[request.actividad_diferencial]}</dd>
+          </div>
+        )}
         {thresholds && (
           <div>
             <dt className="text-sm text-slate-600">Requisitos declarados del régimen</dt>
             <dd className="m-0 font-medium">Edad de {thresholds.edad} años · {thresholds.anios_servicios} años con aportes</dd>
+          </div>
+        )}
+        {request.fecha_solicitud && (
+          <div>
+            <dt className="text-sm text-slate-600">Fecha de la solicitud</dt>
+            <dd className="m-0 font-medium tabular-amount">{formatIsoDate(request.fecha_solicitud)}</dd>
           </div>
         )}
         {request.otras_prestaciones !== undefined && (
@@ -144,6 +196,13 @@ function CaseReview({ request }: { request: CaseRequest }) {
               </div>
             ))}
           </dl>
+          {special.cargos && (
+            <ul aria-label="Cargos del régimen" className="m-0 grid gap-1 ps-5 text-sm">
+              {special.cargos.map((cargo, index) => (
+                <li key={index}>{cargo.cargo} · {period(cargo)} · <span className="tabular-amount">{formatPesos(cargo.remuneracion)}</span></li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
       {request.afiliado.hijos && (
@@ -199,9 +258,12 @@ export function CaseWizard({
   const [step, setStep] = useCaseField('carga.paso', 0)
   const [direction, setDirection] = useState<'forward' | 'back'>()
   const [caseDetails, setCaseDetails] = useCaseField<CaseDetails>('carga.datos', emptyCaseDetails)
-  const [regime, setRegime] = useCaseField('carga.regimen', initialRegimeDraft)
+  const [storedRegime, setRegime] = useCaseField('carga.regimen', initialRegimeDraft)
+  const regime = normalizeRegimeDraft(storedRegime)
   const [services, setServices] = useCaseField<Row<ServiceInput>[]>('carga.servicios', [])
   const [thresholdsByRegime, setThresholdsByRegime] = useCaseField<Partial<Record<DifferentialRegime, typeof emptyThresholds>>>('carga.requisitos', {})
+  const [activityByRegime, setActivityByRegime] = useCaseField<Partial<Record<DifferentialRegime, ActivityChoice>>>('carga.actividad', {})
+  const [requestDate, setRequestDate] = useCaseField('carga.fechaSolicitud', '')
   const [payRows, setPayRows] = useCaseField<Row<PayInput>[]>('carga.remuneraciones', [])
   const [mode, setMode] = useCaseField<'mensual' | 'simulacion'>('carga.modo', 'mensual')
   const [average, setAverage] = useCaseField('carga.promedio', '')
@@ -230,7 +292,18 @@ export function CaseWizard({
   const canUseDifferential = showRegime && regime.regimen === 'general'
   const differentialRegime = services.find((service) => service.regimen_diferencial)?.regimen_diferencial
   const thresholds = differentialRegime ? thresholdsByRegime[differentialRegime] ?? emptyThresholds : emptyThresholds
-  const showThresholds = canUseDifferential && requiresDeclaredThresholds(differentialRegime)
+  const catalog = useDifferentialCatalog(canUseDifferential && differentialRegime !== undefined)
+  const regimeActivities = activitiesOf(catalog.data, differentialRegime)
+  const storedChoice = differentialRegime ? activityByRegime[differentialRegime] : undefined
+  const knownChoice = storedChoice === manualActivity || regimeActivities.some(({ codigo }) => codigo === storedChoice)
+  // Un borrador anterior a T-55 tiene los requisitos declarados y no la actividad: es la carga manual.
+  const activityChoice: ActivityChoice = knownChoice && storedChoice ? storedChoice
+    : storedChoice === undefined && (thresholds.edad || thresholds.anios_servicios) ? manualActivity : ''
+  const declaresActivity = canUseDifferential && requiresDeclaredThresholds(differentialRegime)
+  const activityDetail = declaresActivity ? regimeActivities.find(({ codigo }) => codigo === activityChoice) : regimeActivities[0]
+  const showThresholds = declaresActivity && activityChoice === manualActivity
+  const showRequestDate = canUseDifferential && usesRequestDate(differentialRegime)
+  const mockExample = request && initialExample(request)
   const showCare = canUseDifferential && !differentialRegime && caseDetails.afiliado.sexo === 'mujer'
 
   useEffect(() => {
@@ -299,13 +372,19 @@ export function CaseWizard({
     clearErrors(key)
   }
 
-  function changeRegime<K extends keyof RegimeDraft>(key: K, value: RegimeDraft[K]) {
+  /** Borra las claves de error y sus subclaves: `cargos` borra también `cargos.0.hasta`. */
+  function clearErrorTrees(...fields: string[]) {
+    setErrors((current) => Object.fromEntries(Object.entries(current).filter(([key]) =>
+      !fields.some((field) => key === field || key.startsWith(field + '.')))))
+  }
+
+  function changeRegime<K extends keyof RegimeDraft>(key: K, value: RegimeDraft[K], clear: string[] = [key]) {
     if (key === 'regimen') {
-      setRegime({ ...initialRegimeDraft, [key]: value })
-      clearErrors(...Object.keys(initialRegimeDraft))
+      setRegime({ ...initialRegimeDraft, regimen: value as RegimeDraft['regimen'] })
+      clearErrorTrees(...Object.keys(initialRegimeDraft))
     } else {
-      setRegime((current) => ({ ...current, [key]: value }))
-      clearErrors(key, ...(key === 'anios_servicios_regimen' ? ['anios_frente_a_alumnos'] : []))
+      setRegime((current) => ({ ...normalizeRegimeDraft(current), [key]: value }))
+      clearErrorTrees(...clear, ...(key === 'anios_servicios_regimen' ? ['anios_frente_a_alumnos', 'anios_continuos_regimen'] : []))
     }
   }
 
@@ -325,7 +404,20 @@ export function CaseWizard({
     setServices((rows) => rows.map((row, i) => i === index ? { ...row, ...change } : row))
     clearErrors(
       ...Object.keys(change).map((key) => 'servicios.' + index + '.' + key), 'servicios.' + index + '.hasta',
-      ...('regimen_diferencial' in change ? ['servicios', 'requisitos_diferenciales.edad', 'requisitos_diferenciales.anios_servicios'] : []),
+      // La moratoria y el tipo cambian lo que se le exige al régimen del servicio.
+      'servicios.' + index + '.regimen_diferencial',
+      ...('regimen_diferencial' in change
+        ? ['servicios', 'actividad_diferencial', 'fecha_solicitud', 'requisitos_diferenciales.edad', 'requisitos_diferenciales.anios_servicios']
+        : []),
+    )
+  }
+
+  function changeActivity(choice: ActivityChoice) {
+    if (!differentialRegime) return
+    setActivityByRegime((current) => ({ ...current, [differentialRegime]: choice }))
+    clearErrors(
+      'actividad_diferencial', 'requisitos_diferenciales.edad', 'requisitos_diferenciales.anios_servicios',
+      ...services.map((_, index) => 'servicios.' + index + '.regimen_diferencial'),
     )
   }
 
@@ -365,11 +457,11 @@ export function CaseWizard({
         hijos: showCare ? caseDetails.afiliado.hijos : undefined,
       },
     })
-    const validatedRegime = regimeSchema.safeParse(showRegime ? regime : { regimen: 'general' })
+    const validatedRegime = parseRegime(showRegime ? regime : initialRegimeDraft, details.data?.fecha_cese)
     if (!details.success || !validatedRegime.success) {
       showErrors([
         ...(!details.success ? details.error.issues : []),
-        ...(!validatedRegime.success ? validatedRegime.error.issues : []),
+        ...(!validatedRegime.success ? validatedRegime.issues : []),
       ])
       return
     }
@@ -381,20 +473,46 @@ export function CaseWizard({
         }])
         return
       }
+      if (declaresActivity && activityChoice === '') {
+        showErrors([{
+          code: 'custom', path: ['actividad_diferencial'],
+          message: 'Elegí la actividad del catálogo o «Otra actividad» para cargar los requisitos de su norma.',
+        }])
+        return
+      }
+      // Solo viajan los campos de una vía: la actividad del catálogo o los requisitos declarados (si no, 422).
       const parsedServices = servicesSchema.safeParse({
-        servicios: services, requisitos_diferenciales: showThresholds ? thresholds : undefined,
+        servicios: services,
+        actividad_diferencial: declaresActivity && activityChoice !== manualActivity ? activityChoice : undefined,
+        requisitos_diferenciales: showThresholds ? thresholds : undefined,
+        fecha_solicitud: showRequestDate && requestDate ? requestDate : undefined,
       })
-      if (!parsedServices.success) {
-        showErrors(parsedServices.error.issues)
+      // La modalidad sale del catálogo: un servicio del régimen de otro tipo da 422 (contrato T-48).
+      const modality = activityDetail?.modalidad
+      const modalityIssues: ZodIssue[] = modality && modality !== 'cualquiera'
+        ? services.flatMap((service, index) => service.regimen_diferencial && service.tipo !== modality ? [{
+          code: 'custom' as const, path: ['servicios', index, 'regimen_diferencial'],
+          message: `La actividad exige servicios ${modalityLabels[modality].toLowerCase()}.`,
+        }] : [])
+        : []
+      if (!parsedServices.success || modalityIssues.length > 0) {
+        showErrors([...parsedServices.error?.issues ?? [], ...modalityIssues])
         return
       }
       const declaredAge = parsedServices.data.requisitos_diferenciales?.edad
       const generalAge = details.data.afiliado.sexo === 'mujer' ? 60 : 65
-      if (declaredAge !== undefined && declaredAge > generalAge) {
-        showErrors([{
-          code: 'custom', path: ['requisitos_diferenciales', 'edad'],
+      const requestedOn = parsedServices.data.fecha_solicitud
+      const dateIssues: ZodIssue[] = [
+        ...(declaredAge !== undefined && declaredAge > generalAge ? [{
+          code: 'custom' as const, path: ['requisitos_diferenciales', 'edad'],
           message: `La edad declarada debe ser como máximo de ${generalAge} años para este caso.`,
-        }])
+        }] : []),
+        ...(requestedOn !== undefined && requestedOn <= details.data.afiliado.fecha_nacimiento ? [{
+          code: 'custom' as const, path: ['fecha_solicitud'], message: 'La solicitud debe ser posterior al nacimiento.',
+        }] : []),
+      ]
+      if (dateIssues.length > 0) {
+        showErrors(dateIssues)
         return
       }
       if (step === 2) {
@@ -521,7 +639,8 @@ export function CaseWizard({
                   value={service.tipo} onChange={(tipo) => changeService(index, { tipo })} />
                 {(canUseDifferential || service.regimen_diferencial) && (
                   <CaseSelect<DifferentialRegime | ''> id={'servicio-regimen-' + service.id} label="Régimen del servicio" options={serviceRegimeOptions}
-                    value={service.regimen_diferencial ?? ''} onChange={(value) => changeService(index, { regimen_diferencial: value || undefined })} />
+                    value={service.regimen_diferencial ?? ''} error={errors['servicios.' + index + '.regimen_diferencial']}
+                    onChange={(value) => changeService(index, { regimen_diferencial: value || undefined })} />
                 )}
                 <label className="flex min-h-12 items-center gap-2 self-end">
                   <input name={'con-aportes-' + service.id} type="checkbox" checked={service.con_aportes}
@@ -551,19 +670,34 @@ export function CaseWizard({
           >
             Agregar servicio
           </button>
-          {showThresholds && differentialRegime && (
-            <fieldset className="min-w-0">
-              <legend className="mb-2 text-sm font-bold text-slate-700">Requisitos declarados · {differentialLabels[differentialRegime]}</legend>
-              <p className="mb-3 mt-0 text-sm text-slate-700">Ingresá la edad y los años de servicios que exige la norma de la actividad.</p>
-              <div className={fieldGrid}>
-                <CaseInput id="diferencial-edad" label="Edad exigida por el régimen" inputMode="numeric" required
-                  value={thresholds.edad} error={errors['requisitos_diferenciales.edad']}
-                  onChange={(value) => changeThreshold('edad', value)} />
-                <CaseInput id="diferencial-anios" label="Años de servicios exigidos" inputMode="numeric" required
-                  value={thresholds.anios_servicios} error={errors['requisitos_diferenciales.anios_servicios']}
-                  onChange={(value) => changeThreshold('anios_servicios', value)} />
-              </div>
-            </fieldset>
+          {canUseDifferential && differentialRegime && (
+            <DifferentialActivityFields regime={differentialRegime} sex={caseDetails.afiliado.sexo}
+              activities={regimeActivities} pending={catalog.isPending} failed={catalog.isError} onRetry={() => void catalog.refetch()}
+              choice={activityChoice} error={errors.actividad_diferencial} onChoice={changeActivity}
+            >
+              {showThresholds && (
+                <fieldset className="min-w-0">
+                  <legend className="mb-2 text-sm font-bold text-slate-700">Requisitos declarados · {differentialLabels[differentialRegime]}</legend>
+                  <p className="mb-3 mt-0 text-sm text-slate-700">Ingresá la edad y los años de servicios que exige la norma de la actividad.</p>
+                  <div className={fieldGrid}>
+                    <CaseInput id="diferencial-edad" label="Edad exigida por el régimen" inputMode="numeric" required
+                      value={thresholds.edad} error={errors['requisitos_diferenciales.edad']}
+                      onChange={(value) => changeThreshold('edad', value)} />
+                    <CaseInput id="diferencial-anios" label="Años de servicios exigidos" inputMode="numeric" required
+                      value={thresholds.anios_servicios} error={errors['requisitos_diferenciales.anios_servicios']}
+                      onChange={(value) => changeThreshold('anios_servicios', value)} />
+                  </div>
+                </fieldset>
+              )}
+              {showRequestDate && (
+                <div className={fieldGrid}>
+                  <CaseInput id="fecha_solicitud" label="Fecha de la solicitud" type="date"
+                    hint="Opcional. La ventana de meses termina en el cese o en la solicitud, la que dé más meses en el régimen."
+                    value={requestDate} error={errors.fecha_solicitud}
+                    onChange={(value) => { setRequestDate(value); clearErrors('fecha_solicitud') }} />
+                </div>
+              )}
+            </DifferentialActivityFields>
           )}
         </>
       )}
@@ -628,10 +762,7 @@ export function CaseWizard({
           {apiEnv.mode === 'mock' && (
             <p className="callout-banner is-warning m-0">
               El servidor de demostración devuelve un ejemplo fijo para cualquier solicitud válida. Usá datos ficticios.
-              {request.regimen_especial && ' Para regímenes especiales, muestra el ejemplo docente.'}
-              {differentialRegime && ' Para regímenes diferenciales, muestra el ejemplo rural.'}
-              {request.otras_prestaciones !== undefined && !request.regimen_especial && !differentialRegime
-                && ' Con otras prestaciones, muestra el ejemplo de un haber mínimo que se cobra junto con una pensión.'}
+              {mockExample && ' ' + mockExampleNotes[mockExample]}
             </p>
           )}
           <div role="status" className={!calculationError ? 'sr-only' : isNoData(apiError) ? 'no-data-region' : 'callout-banner is-danger'}>

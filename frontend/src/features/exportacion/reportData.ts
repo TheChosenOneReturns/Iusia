@@ -1,7 +1,8 @@
 import type { components } from '../../api/schema'
+import { formatIsoDate } from '../../lib/format'
 import { accessRoutes, criteria } from '../caso/caseLabels'
 import { differentialDetails, differentialLabels } from '../caso/differentialRegime'
-import { regimeAmounts, regimeLabels } from '../caso/specialRegime'
+import { regimeDetails, regimeLabels, scopeLabels } from '../caso/specialRegime'
 import { comparisonAmounts, type InitialCalculation } from '../haber-inicial/initialCalculation'
 
 type DecimalCell = { decimal: string; format: string }
@@ -24,6 +25,10 @@ export type WorkbookReport = {
 
 const money = (decimal: string): DecimalCell => ({ decimal, format: '"$" #,##0.00' })
 const percentage = (decimal: string): DecimalCell => ({ decimal, format: '0.00" %"' })
+/** Con los decimales que trae la API, como el 73,7991 % de la simultaneidad. */
+const exactPercentage = (decimal: string): DecimalCell => ({
+  decimal, format: (decimal.includes('.') ? '0.' + '0'.repeat(decimal.split('.')[1].length) : '0') + '" %"',
+})
 const decimalCell = (decimal: string): DecimalCell => ({
   decimal,
   format: decimal.includes('.') ? '0.' + '0'.repeat(decimal.split('.')[1].length) : '0',
@@ -111,13 +116,18 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
         ['Años computados', result.anios_computados.total],
         ...(special ? [
           ['Régimen especial', regimeLabels[special.regimen]],
-          ['Porcentaje del régimen', percentage(special.porcentaje)],
-          ...regimeAmounts(special).map(([label, amount]) => [label, money(amount)]),
+          ...(special.metodo === 'simultaneidad' ? [['Método', 'Adicional por simultaneidad']] : []),
+          ...regimeDetails(special).map(([label, value, kind]) => [
+            label, kind === 'money' ? money(String(value)) : kind === 'percent' ? exactPercentage(String(value)) : value,
+          ]),
+          ...(special.titulo_ejecucion
+            ? [['Título de ejecución', special.titulo_ejecucion.map((scope) => scopeLabels[scope]).join(' · ')]]
+            : []),
         ] : []),
         ...(differential ? [
           ['Régimen diferencial', differentialLabels[differential.regimen]],
-          ...differentialDetails(differential).map(([label, value]) => [
-            label, typeof value === 'string' && label !== 'Método' ? decimalCell(value) : value,
+          ...differentialDetails(differential).map(([label, value, kind]) => [
+            label, kind === 'decimal' ? decimalCell(String(value)) : kind === 'date' ? formatIsoDate(String(value)) : value,
           ]),
         ] : []),
       ], mock),

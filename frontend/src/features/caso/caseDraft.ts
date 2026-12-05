@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { components } from '../../api/schema'
 import { contractDate as date, contractMoney as money, contractMonth as month, optionalNonNegativeMoney } from '../../lib/contractFields'
 import type { ValidatedRegime } from './specialRegime'
-import { differentialRegimeSchema, differentialThresholdSchema, requiresDeclaredThresholds } from './differentialRegime'
+import { differentialActivitySchema, differentialRegimeSchema, differentialThresholdSchema, requiresDeclaredThresholds } from './differentialRegime'
 
 export type CaseRequest = components['schemas']['HaberInicialSolicitud']
 export type ServiceInput = z.input<typeof serviceSchema>
@@ -56,6 +56,10 @@ export const serviceSchema = z.object({
 }).refine(
   ({ desde, hasta }) => desde <= hasta,
   { path: ['hasta'], message: 'El fin debe ser igual o posterior al inicio.' },
+).refine(
+  // Los meses regularizados no acreditan tareas del régimen: la API responde 422 (contrato T-48).
+  ({ moratoria, regimen_diferencial }) => !(moratoria && regimen_diferencial),
+  { path: ['regimen_diferencial'], message: 'Un período por moratoria no acredita tareas del régimen diferencial.' },
 )
 
 /** Repara borradores que guardaron el régimen después de desmarcar el período. */
@@ -77,15 +81,21 @@ export const paySchema = z.object({
 
 export const servicesSchema = z.object({
   servicios: z.array(serviceSchema).min(1, 'Agregá al menos un período de servicios.'),
+  /** La actividad del catálogo o, si no está, los requisitos de su norma: nunca los dos (contrato T-48). */
+  actividad_diferencial: differentialActivitySchema.optional(),
   requisitos_diferenciales: differentialThresholdSchema.optional(),
-}).superRefine(({ servicios, requisitos_diferenciales }, context) => {
+  /** Solo para las ventanas de construcción y de la Ley 20.475. */
+  fecha_solicitud: date.optional(),
+}).superRefine(({ servicios, actividad_diferencial, requisitos_diferenciales }, context) => {
   const regimes = new Set(servicios.flatMap((row) => row.regimen_diferencial ? [row.regimen_diferencial] : []))
   const [selected] = regimes
   if (regimes.size > 1) {
     context.addIssue({ code: 'custom', path: ['servicios'], message: 'Elegí un mismo régimen para todos los servicios diferenciales.' })
     return
   }
-  if (requiresDeclaredThresholds(selected) !== (requisitos_diferenciales !== undefined)) {
+  const declared = requisitos_diferenciales !== undefined
+  const activity = actividad_diferencial !== undefined
+  if (requiresDeclaredThresholds(selected) ? declared === activity : declared || (activity && !selected)) {
     context.addIssue({ code: 'custom', path: ['servicios'], message: 'Revisá los requisitos declarados para el régimen diferencial.' })
   }
 })
@@ -117,7 +127,9 @@ export function prepareCase(
       ? { ...affiliate, hijos }
       : affiliate,
     servicios: services.servicios.map(normalizeServiceMoratoria),
+    ...(services.actividad_diferencial ? { actividad_diferencial: services.actividad_diferencial } : {}),
     ...(services.requisitos_diferenciales ? { requisitos_diferenciales: services.requisitos_diferenciales } : {}),
+    ...(services.fecha_solicitud ? { fecha_solicitud: services.fecha_solicitud } : {}),
     ...(pay.modo === 'mensual' && pay.remuneraciones.length > 0 ? { remuneraciones: pay.remuneraciones } : {}),
     ...(pay.modo === 'simulacion' ? { promedio_actualizado: pay.promedio_actualizado } : {}),
     ...(regimen !== 'general' ? { regimen, regimen_especial: special } : {}),

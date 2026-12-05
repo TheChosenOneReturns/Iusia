@@ -1,0 +1,186 @@
+import { expect, type Page } from './fixtures'
+import deductionRequest from '../../../contracts/ejemplos/haber-inicial-docente-deduccion.solicitud.json' with { type: 'json' }
+import titleRequest from '../../../contracts/ejemplos/haber-inicial-docente-titulo.solicitud.json' with { type: 'json' }
+import magistrateRequest from '../../../contracts/ejemplos/haber-inicial-magistrado.solicitud.json' with { type: 'json' }
+import simultaneityRequest from '../../../contracts/ejemplos/haber-inicial-universitaria-simultanea.solicitud.json' with { type: 'json' }
+
+/**
+ * Recorridos de T-56 (#176) con las solicitudes de los ejemplos de T-50. Los usan `regimenesEspeciales.spec.ts`
+ * (Prism) y `regimenesEspeciales.integration.ts` (FastAPI): cada uno carga el caso, calcula y devuelve la respuesta.
+ */
+type Cargo = { cargo: string; desde: string; hasta: string; remuneracion: string }
+type Title = { tribunal: string; autos: string; fecha_sentencia: string; fecha_firmeza: string; alcance: string[]; fuente: string }
+type SpecialExample = {
+  periodo_alta: string
+  fecha_cese: string
+  afiliado: { sexo: string; fecha_nacimiento: string }
+  servicios: { desde: string; hasta: string; tipo: string; con_aportes: boolean }[]
+  promedio_actualizado: string
+  regimen: string
+  regimen_especial: {
+    cargos?: Cargo[]
+    anios_servicios_regimen: number
+    anios_frente_a_alumnos?: number
+    anios_continuos_regimen?: number
+    ultimo_cese_en_regimen?: boolean
+    simultaneidad?: { mejor_cargo: Cargo; horas_semanales: number; periodos: { desde: string; hasta: string }[] }
+    titulo_ejecucion?: Title
+  }
+}
+
+const simultaneity = simultaneityRequest.value as SpecialExample
+export const specialExamples = {
+  deduction: deductionRequest.value as SpecialExample,
+  title: titleRequest.value as SpecialExample,
+  magistrate: magistrateRequest.value as SpecialExample,
+  /** Con simultaneidad la API no evalúa el último cese, así que la carga no lo pide ni lo manda. */
+  simultaneity: {
+    ...simultaneity,
+    regimen_especial: Object.fromEntries(Object.entries(simultaneity.regimen_especial)
+      .filter(([key]) => key !== 'ultimo_cese_en_regimen')) as SpecialExample['regimen_especial'],
+  },
+}
+
+const money = (amount: string) => amount.replace(/\.00$/, '')
+const specialRegion = (page: Page, regime: string) => page.getByRole('region', { name: 'Régimen especial · ' + regime })
+const kpi = (page: Page, regime: string, label: string) =>
+  specialRegion(page, regime).locator('.verdict-kpi').filter({ has: page.getByText(label, { exact: true }) }).locator('dd')
+
+/** Carga el caso: datos, régimen (con `fillRegime`), servicios por CSV y el promedio. */
+async function loadCase(page: Page, input: SpecialExample, fillRegime: () => Promise<void>) {
+  await page.goto('/caso')
+  await page.getByLabel(/^Período de alta/).fill(input.periodo_alta)
+  await page.getByLabel(/^Fecha de cese/).fill(input.fecha_cese)
+  await page.getByLabel(/^Sexo a efectos/).selectOption(input.afiliado.sexo)
+  await page.getByLabel(/^Fecha de nacimiento/).fill(input.afiliado.fecha_nacimiento)
+  await page.getByRole('combobox', { name: 'Régimen', exact: true }).selectOption(input.regimen)
+  const special = input.regimen_especial
+  await page.getByLabel(/^Años de servicios en el régimen/).fill(String(special.anios_servicios_regimen))
+  if (special.anios_frente_a_alumnos !== undefined) await page.getByLabel(/^Años frente a alumnos/).fill(String(special.anios_frente_a_alumnos))
+  if (special.anios_continuos_regimen !== undefined) await page.getByLabel(/^Años continuos en el régimen/).fill(String(special.anios_continuos_regimen))
+  await fillRegime()
+  await page.getByRole('button', { name: 'Continuar' }).click()
+
+  await page.getByLabel('Importar servicios desde CSV').setInputFiles({
+    name: 'servicios.csv', mimeType: 'text/csv',
+    buffer: Buffer.from(['desde;hasta;tipo;con_aportes', ...input.servicios.map(({ desde, hasta, tipo, con_aportes }) =>
+      [desde, hasta, tipo, con_aportes ? 'sí' : 'no'].join(';'))].join('\n')),
+  })
+  await expect(page.getByRole('group', { name: `Servicio ${input.servicios.length}`, exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Continuar' }).click()
+  await page.getByLabel('Simular con promedio ya actualizado').check()
+  await page.getByLabel(/^Promedio actualizado/).fill(money(input.promedio_actualizado))
+  await page.getByRole('button', { name: 'Revisar solicitud' }).click()
+  await expect(page.getByRole('heading', { name: 'Datos del régimen especial' })).toBeVisible()
+}
+
+async function calculate(page: Page, input: SpecialExample) {
+  const waiting = page.waitForResponse((response) => response.url().endsWith('/v1/haber-inicial') && response.request().method() === 'POST')
+  await page.getByRole('button', { name: 'Calcular haber inicial' }).click()
+  const response = await waiting
+  expect(response.request().postDataJSON()).toEqual(input)
+  await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toBeVisible()
+  return response
+}
+
+async function fillCargos(page: Page, cargos: Cargo[]) {
+  await page.getByLabel(/^Base del haber del régimen/).selectOption('cargos')
+  for (const [index, { cargo, desde, hasta, remuneracion }] of cargos.entries()) {
+    if (index > 0) await page.getByRole('button', { name: 'Agregar cargo' }).click()
+    const row = page.getByRole('group', { name: `Cargo ${index + 1}`, exact: true })
+    await row.getByLabel(/^Nombre del cargo/).fill(cargo)
+    await row.getByLabel(/^Remuneración al valor del cese/).fill(money(remuneracion))
+    await row.getByLabel(/^Cargo desde/).fill(desde)
+    await row.getByLabel(/^Cargo hasta/).fill(hasta)
+  }
+}
+
+async function fillTitle(page: Page, title: Title) {
+  await page.getByLabel(/título de ejecución/).check()
+  await page.getByLabel(/^Tribunal/).fill(title.tribunal)
+  await page.getByLabel(/^Autos/).fill(title.autos)
+  await page.getByLabel(/^Fecha de la sentencia/).fill(title.fecha_sentencia)
+  await page.getByLabel(/^Fecha en que quedó firme/).fill(title.fecha_firmeza)
+  await page.getByLabel(/^Alcance de la sentencia/).selectOption(title.alcance.length > 1 ? 'ambos' : title.alcance[0])
+  await page.getByLabel(/^Dónde lo dispone la sentencia/).fill(title.fuente)
+}
+
+/** Docente con dos cargos al cese. Antes, una remuneración en cero se marca sin llamar a la API. */
+export async function calculateDeduction(page: Page) {
+  const input = specialExamples.deduction
+  await loadCase(page, input, async () => {
+    await fillCargos(page, input.regimen_especial.cargos!.map((cargo, index) => index === 1 ? { ...cargo, remuneracion: '0' } : cargo))
+    await page.getByRole('button', { name: 'Continuar' }).click()
+    const second = page.getByRole('group', { name: 'Cargo 2', exact: true }).getByLabel(/^Remuneración al valor del cese/)
+    await expect(second).toHaveAttribute('aria-invalid', 'true')
+    await expect(page.getByText('Ingresá un importe mayor que cero.')).toBeVisible()
+    await second.fill(money(input.regimen_especial.cargos![1].remuneracion))
+  })
+  await expect(page.getByRole('list', { name: 'Cargos del régimen' }).getByRole('listitem')).toHaveCount(2)
+  return calculate(page, input)
+}
+
+export async function calculateTitle(page: Page) {
+  const input = specialExamples.title
+  await loadCase(page, input, async () => {
+    await fillCargos(page, input.regimen_especial.cargos!)
+    await fillTitle(page, input.regimen_especial.titulo_ejecucion!)
+  })
+  await expect(page.getByText('Alcance de la sentencia', { exact: true })).toBeVisible()
+  return calculate(page, input)
+}
+
+export async function calculateMagistrate(page: Page) {
+  const input = specialExamples.magistrate
+  await loadCase(page, input, async () => {
+    await expect(page.getByLabel(/^Años frente a alumnos/)).toHaveCount(0)
+    await fillCargos(page, input.regimen_especial.cargos!)
+    await page.getByLabel(/^¿El último cese fue en un cargo del Anexo I/).selectOption('si')
+  })
+  return calculate(page, input)
+}
+
+export async function calculateSimultaneity(page: Page) {
+  const input = specialExamples.simultaneity
+  const { mejor_cargo: best, horas_semanales: hours, periodos: periods } = input.regimen_especial.simultaneidad!
+  await loadCase(page, input, async () => {
+    await page.getByLabel(/^Base del haber del régimen/).selectOption('simultaneidad')
+    await expect(page.getByLabel(/^¿El último cese fue en la universidad/)).toHaveCount(0)
+    await page.getByLabel(/^Mejor cargo(?! desde| hasta)/).fill(best.cargo)
+    await page.getByLabel(/^Remuneración actual del mejor cargo/).fill(money(best.remuneracion))
+    await page.getByLabel(/^Mejor cargo desde/).fill(best.desde)
+    await page.getByLabel(/^Mejor cargo hasta/).fill(best.hasta)
+    await page.getByLabel(/^Horas semanales del cargo simultáneo/).fill(String(hours))
+    const period = page.getByRole('group', { name: 'Período simultáneo 1', exact: true })
+    await period.getByLabel(/^Período simultáneo desde/).fill(periods[0].desde)
+    await period.getByLabel(/^Período simultáneo hasta/).fill(periods[0].hasta)
+  })
+  return calculate(page, input)
+}
+
+export async function expectDeduction(page: Page) {
+  await expect(kpi(page, 'Docente', 'Deducción del art. 9 ap. 2 (Ley 24.463)')).toHaveText('$ 43.685,13')
+  await expect(kpi(page, 'Docente', 'Escala de la deducción')).toHaveText('Res. SSS 6/2009 (altas desde marzo 2009)')
+  await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toContainText('$ 3.236.314,87')
+}
+
+export async function expectTitle(page: Page) {
+  await expect(specialRegion(page, 'Docente')).toContainText('Título de ejecución: sin la deducción del art. 9 ap. 2 de la Ley 24.463.')
+  await expect(kpi(page, 'Docente', 'Deducción del art. 9 ap. 2 (Ley 24.463)')).toHaveText('$ 0,00')
+  await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toContainText('$ 3.280.000,00')
+}
+
+export async function expectMagistrate(page: Page) {
+  const regime = 'Magistratura y Ministerio Público'
+  await expect(kpi(page, regime, 'Límite del cargo (remuneración al cese menos el 18 % de aporte)')).toHaveText('$ 9.020.000,00')
+  await expect(kpi(page, regime, 'Haber del régimen especial')).toHaveText('$ 8.364.000,00')
+  await expect(specialRegion(page, regime).getByText(/^Deducción/)).toHaveCount(0)
+}
+
+export async function expectSimultaneity(page: Page) {
+  const regime = 'Docente universitario'
+  await expect(kpi(page, regime, 'Años de servicios simultáneos')).toHaveText('27')
+  await expect(kpi(page, regime, 'Porcentaje del adicional')).toHaveText('73,7991 %')
+  await expect(kpi(page, regime, 'Adicional por simultaneidad')).toHaveText('$ 516.593,70')
+  await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toContainText('$ 1.529.775,92')
+}
