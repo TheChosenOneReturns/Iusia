@@ -102,8 +102,9 @@ describe('F11 · bono previsional y suplemento del 82 % del SMVM', () => {
     const sheet = report.sheets.find(({ name }) => name === 'Cobro del mes')
     expect(sheet?.rows.map(([label]) => label)).toEqual([
       'Haber inicial',
-      expect.stringContaining('Suplemento del 82 % del SMVM (aplica; 420 meses'),
+      expect.stringContaining('Suplemento del 82 % del SMVM (aplica; vía de acceso: requisitos cumplidos con aportes; 420 meses'),
       'Bono previsional',
+      'Haber considerado para el bono',
       'Total del mes',
     ])
     expect(sheet?.rows[2]).toContain(result.bono_previsional!.norma)

@@ -19,7 +19,8 @@ export type InitialCalculation = {
 function requestInitial(body: Request) {
   const example = body.regimen_especial ? 'regimen_docente'
     : body.servicios.some((service) => service.regimen_diferencial) ? 'regimen_diferencial_rural'
-      : undefined
+      : body.otras_prestaciones !== undefined ? 'con_otra_prestacion'
+        : undefined
   const headers = apiEnv.mode === 'mock' && example ? { Prefer: 'example=' + example } : undefined
   return apiClient.POST('/v1/haber-inicial', { body, headers })
 }
@@ -78,9 +79,4 @@ export function comparisonAmounts(primary: Result, alternative: Result) {
     ] as const : []),
     ['Haber sin topes', primary.haber_sin_topes, alternative.haber_sin_topes],
   ] as const
-}
-
-/** ¿La respuesta trae algo del cobro del mes, además del haber? (contrato T-24: los tres campos son opcionales). */
-export function hasMonthlyPayment(result: components['schemas']['HaberInicialResultado']) {
-  return Boolean(result.suplemento_smvm || result.bono_previsional || result.total_mensual)
 }

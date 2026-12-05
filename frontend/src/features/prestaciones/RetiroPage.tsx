@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { CheckCircle2, ListChecks, XCircle } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { apiClient } from '../../api/client'
+import { apiClient, apiEnv } from '../../api/client'
 import type { components } from '../../api/schema'
 import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
 import { StatusPill } from '../../components/ui/StatusPill'
@@ -16,6 +16,9 @@ import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
 import { NextStep } from '../../components/ui/NextStep'
+import { hasMonthlyPayment } from '../garantias/guarantees'
+import { MonthlyPayment } from '../garantias/MonthlyPayment'
+import { OtherBenefitsField } from '../garantias/OtherBenefitsField'
 
 type Request = components['schemas']['RetiroInvalidezSolicitud']
 
@@ -32,6 +35,7 @@ export function RetiroResult({ result, focusResult }: { result: components['sche
 
   const anchorItems = [
     { id: 'retiro-veredicto', label: 'Veredicto' },
+    ...(hasMonthlyPayment(result) ? [{ id: 'retiro-cobro-section', label: 'Cobro del mes' }] : []),
     { id: 'retiro-requirements', label: 'Requisitos', count: result.requisitos.length },
     ...(result.advertencias.length > 0
       ? [{ id: 'benefit-warnings', label: 'Advertencias', count: result.advertencias.length }]
@@ -89,10 +93,20 @@ export function RetiroResult({ result, focusResult }: { result: components['sche
             <dt className="text-xs font-medium text-slate-600">Haber máximo de referencia</dt>
             <dd className="m-0 text-base"><MoneyDisplay amount={result.haber_maximo} weight="normal" /></dd>
           </div>
+          {result.total_mensual !== undefined && (
+            <div className="verdict-kpi is-official">
+              <dt className="text-xs font-medium text-slate-600">Cobro del mes de alta, con suplemento y bono</dt>
+              <dd className="m-0 text-lg"><a href="#retiro-cobro-section"><MoneyDisplay amount={result.total_mensual} /></a></dd>
+            </div>
+          )}
         </dl>
       </div>
 
       <SectionAnchorNav items={anchorItems} />
+
+      <MonthlyPayment id="retiro-cobro" periodo={result.periodo_alta} guarantees={result}
+        base={{ label: 'Haber del retiro', amount: result.haber_inicial }}
+        caption="Haber del retiro, suplemento del 82 % del SMVM y bono previsional del mes de alta" />
 
       <section className="surface grid gap-3.5 p-4 sm:p-6 scroll-mt-16" aria-labelledby="retiro-requirements">
         <div className="flex items-center gap-2.5">
@@ -125,6 +139,7 @@ export function RetiroPage() {
   // Borrador y resultado viven en el caso (DESIGN.md §3.2).
   const [details, setDetails] = useCaseField('retiro.datos', {
     periodo_alta: '', fecha_invalidez: '', porcentaje_incapacidad: '', afiliado: { sexo: '', fecha_nacimiento: '' },
+    otras_prestaciones: '',
   })
   const [income, setIncome] = useCaseField('retiro.ingreso', emptyIncomeBase)
   const [saved, setSaved] = useCaseField<RetiroResultado | undefined>('retiro.resultado', undefined)
@@ -135,7 +150,10 @@ export function RetiroPage() {
   const [busy, setBusy] = useState(false)
   const validation = useRef<HTMLDivElement>(null)
   const calculation = useMutation({
-    mutationFn: (body: Request) => apiClient.POST('/v1/retiro-invalidez', { body }), gcTime: 0,
+    // Con Prism, una solicitud con otras prestaciones muestra el ejemplo del contrato que las trae.
+    mutationFn: (body: Request) => apiClient.POST('/v1/retiro-invalidez', {
+      body, ...(apiEnv.mode === 'mock' && body.otras_prestaciones !== undefined ? { headers: { Prefer: 'example=con_otra_prestacion' } } : {}),
+    }), gcTime: 0,
     onSuccess: ({ data }, body) => {
       if (!data) return
       setSaved(data)
@@ -145,7 +163,7 @@ export function RetiroPage() {
   })
   const result = calculation.data?.data ?? (calculation.isIdle ? saved : undefined)
 
-  function updateDetails(key: 'periodo_alta' | 'fecha_invalidez' | 'porcentaje_incapacidad', value: string) {
+  function updateDetails(key: 'periodo_alta' | 'fecha_invalidez' | 'porcentaje_incapacidad' | 'otras_prestaciones', value: string) {
     setDetails((current) => ({ ...current, [key]: value }))
   }
 
@@ -208,6 +226,9 @@ export function RetiroPage() {
           <IncomeBaseFields value={income} onChange={(patch) => setIncome((current) => ({ ...current, ...patch }))}
             onBusy={setBusy} errors={errors} />
         </fieldset>
+        {/* Un borrador guardado antes de T-53 no tiene el campo. */}
+        <OtherBenefitsField disabled={calculation.isPending || busy} value={details.otras_prestaciones ?? ''}
+          error={errors.otras_prestaciones} onChange={(value) => updateDetails('otras_prestaciones', value)} />
         <BenefitMessages error={calculation.data?.error} failed={calculation.isError || (calculation.isSuccess && !result)} />
         <button type="submit" className={submitBenefit + ' justify-self-end'} disabled={busy || calculation.isPending}>
           {calculation.isPending ? 'Calculando…' : 'Calcular retiro'}

@@ -1,5 +1,5 @@
 import type { components } from '../../api/schema'
-import { criteria } from '../caso/caseDraft'
+import { accessRoutes, criteria } from '../caso/caseLabels'
 import { differentialDetails, differentialLabels } from '../caso/differentialRegime'
 import { regimeAmounts, regimeLabels } from '../caso/specialRegime'
 import { comparisonAmounts, type InitialCalculation } from '../haber-inicial/initialCalculation'
@@ -30,6 +30,16 @@ const decimalCell = (decimal: string): DecimalCell => ({
 })
 
 const yes = (condition: boolean) => condition ? 'Sí' : 'No'
+
+/** El nombre de la fila del suplemento lleva lo que informa la API: si aplica, la vía de acceso y los meses. */
+function supplementLabel({ aplica, via_acceso, meses_aportes_efectivos }: components['schemas']['SuplementoSmvm']) {
+  const details = [
+    aplica ? 'aplica' : 'no aplica',
+    ...(via_acceso ? ['vía de acceso: ' + accessRoutes[via_acceso]] : []),
+    ...(meses_aportes_efectivos !== undefined ? [`${meses_aportes_efectivos} meses con aportes efectivos, informativo`] : []),
+  ]
+  return `Suplemento del 82 % del SMVM (${details.join('; ')})`
+}
 const topeNames = { ninguno: 'Ninguno', minimo: 'Mínimo', maximo: 'Máximo' }
 
 function summary(title: string, version: string, rows: Cell[][], mock: boolean): ReportSheet {
@@ -124,12 +134,15 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
         rows: [
           ['Haber inicial', money(result.haber_inicial), '', '', ''],
           ...(result.suplemento_smvm ? [[
-            `Suplemento del 82 % del SMVM (${result.suplemento_smvm.aplica ? 'aplica' : 'no aplica'}; ${result.suplemento_smvm.meses_aportes_efectivos} meses con aportes efectivos)`,
+            supplementLabel(result.suplemento_smvm),
             money(result.suplemento_smvm.monto), result.suplemento_smvm.formula, result.suplemento_smvm.norma, result.suplemento_smvm.fuente_url,
           ]] : []),
           ...(result.bono_previsional ? [[
             'Bono previsional', money(result.bono_previsional.monto), result.bono_previsional.formula,
             result.bono_previsional.norma, result.bono_previsional.fuente_url,
+          ]] : []),
+          ...(result.bono_previsional?.haber_considerado !== undefined ? [[
+            'Haber considerado para el bono', money(result.bono_previsional.haber_considerado), '', '', '',
           ]] : []),
           ...(result.total_mensual ? [['Total del mes', money(result.total_mensual), '', '', '']] : []),
         ] as Cell[][],

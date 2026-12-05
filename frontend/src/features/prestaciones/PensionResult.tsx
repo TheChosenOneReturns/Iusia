@@ -9,6 +9,8 @@ import { formatIsoDate, formatPeriodo } from '../../lib/format'
 import { BenefitEvidence } from './BenefitMessages'
 import { beneficiaryLabels, situationLabels } from './pensionDraft'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
+import { hasMonthlyPayment } from '../garantias/guarantees'
+import { MonthlyPayment } from '../garantias/MonthlyPayment'
 
 function percentage(value: string) {
   return value.replace('.', ',') + ' %'
@@ -18,8 +20,14 @@ export function PensionResult({ result, focusResult = true }: { result: componen
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { if (focusResult) heading.current?.focus() }, [result, focusResult])
 
+  // La parte de cada beneficiario la informa la API (T-44); una respuesta sin garantías no tiene las columnas.
+  const shares = {
+    supplement: result.beneficiarios.some((person) => person.suplemento_smvm !== undefined),
+    bonus: result.beneficiarios.some((person) => person.bono_previsional !== undefined),
+  }
   const anchorItems = [
     { id: 'pension-veredicto', label: 'Veredicto' },
+    ...(hasMonthlyPayment(result) ? [{ id: 'pension-cobro-section', label: 'Cobro del mes' }] : []),
     { id: 'pension-beneficiarios-sec', label: 'Beneficiarios', count: result.beneficiarios.length },
     ...(result.advertencias.length > 0
       ? [{ id: 'benefit-warnings', label: 'Advertencias', count: result.advertencias.length }]
@@ -85,13 +93,30 @@ export function PensionResult({ result, focusResult = true }: { result: componen
               <MoneyDisplay amount={result.haber_maximo} weight="normal" />
             </dd>
           </div>
+          {result.total_mensual !== undefined && (
+            <div className="verdict-kpi is-official">
+              <dt className="text-xs font-medium text-slate-600">Cobro del grupo en el mes de alta, con suplemento y bono</dt>
+              <dd className="m-0 text-lg"><a href="#pension-cobro-section"><MoneyDisplay amount={result.total_mensual} /></a></dd>
+            </div>
+          )}
         </dl>
       </div>
 
       <SectionAnchorNav items={anchorItems} />
 
+      <MonthlyPayment id="pension-cobro" periodo={result.periodo_alta} guarantees={result}
+        base={{ label: 'Pensión del grupo', amount: result.total_pensiones }}
+        caption="Pensión del grupo, suplemento del 82 % del SMVM y bono previsional del mes de alta">
+        {(shares.supplement || shares.bonus) && (
+          <p className="m-0 text-sm text-slate-700">
+            El suplemento y el bono son del grupo: la API los reparte entre los beneficiarios en proporción a su parte.
+            {' '}<a href="#pension-beneficiarios-sec" className="font-semibold text-teal-900 underline">Ver la parte de cada uno</a>.
+          </p>
+        )}
+      </MonthlyPayment>
+
       <div id="pension-beneficiarios-sec" className="surface table-card min-w-0 p-4 sm:p-6 scroll-mt-16">
-        <DataTableRegion labelledBy="pension-beneficiarios" minWidth="44rem">
+        <DataTableRegion labelledBy="pension-beneficiarios" minWidth={shares.supplement || shares.bonus ? '56rem' : '44rem'}>
           <table className="data-table is-stackable">
             <caption id="pension-beneficiarios" className="px-3 pt-3 pb-2.5 text-start text-sm font-semibold text-slate-900">
               Importe y derecho por beneficiario
@@ -103,6 +128,8 @@ export function PensionResult({ result, focusResult = true }: { result: componen
                 <th scope="col" className="text-end">Parte legal</th>
                 <th scope="col" className="text-end">Parte aplicada</th>
                 <th scope="col" className="col-total text-end">Importe</th>
+                {shares.supplement && <th scope="col" className="text-end">Suplemento</th>}
+                {shares.bonus && <th scope="col" className="text-end">Bono</th>}
                 <th scope="col" className="text-start">Fórmula</th>
               </tr>
             </thead>
@@ -135,6 +162,16 @@ export function PensionResult({ result, focusResult = true }: { result: componen
                   <td data-label="Importe" className="col-total text-end whitespace-nowrap">
                     <MoneyDisplay amount={person.haber} weight={person.tiene_derecho ? 'semibold' : 'normal'} />
                   </td>
+                  {shares.supplement && (
+                    <td data-label="Suplemento" className="text-end whitespace-nowrap">
+                      {person.suplemento_smvm === undefined ? <span className="text-slate-500">—</span> : <MoneyDisplay amount={person.suplemento_smvm} weight="normal" />}
+                    </td>
+                  )}
+                  {shares.bonus && (
+                    <td data-label="Bono" className="text-end whitespace-nowrap">
+                      {person.bono_previsional === undefined ? <span className="text-slate-500">—</span> : <MoneyDisplay amount={person.bono_previsional} weight="normal" />}
+                    </td>
+                  )}
                   <td data-label="Fórmula" data-stack="block" className="font-mono text-xs text-slate-700">{person.formula}</td>
                 </tr>
               ))}

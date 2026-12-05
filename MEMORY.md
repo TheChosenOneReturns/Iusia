@@ -26,6 +26,29 @@ Reglas:
 
 ## Claude
 
+### 2026-12-04 · humano/t53-concurrencia-garantias · concurrencia de haberes y garantías en el frontend (T-53, #173, pedido por el humano)
+
+- **Contexto:** es una tarea de antigravity que hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-52 (#184).
+- **Decisión:** «Cobro del mes de alta» pasa a `features/garantias/MonthlyPayment.tsx` y lo usan el haber inicial, el retiro y la pensión. Cada uno le da su `id`, porque en `/entrega` conviven: `cobro-mensual`, `retiro-cobro` y `pension-cobro`.
+  - La vía de acceso (`accessRoutes` en `caseLabels.ts`), los meses efectivos y el haber considerado del bono aparecen solo si la API los manda. Los meses se presentan como dato informativo: ya no dice «se exigen 360».
+  - Un importe en cero se muestra como $ 0,00, no se oculta.
+- **Decisión:** `otras_prestaciones` es opcional en el haber inicial (paso «Datos del caso»), el retiro y la pensión (`optionalNonNegativeMoney`). Vacío no viaja. Cero sí viaja. Un importe con signo se marca en el formulario, como el 422 de la API.
+  - En la pensión va en la raíz y la ayuda avisa que solo vale con un único beneficiario con derecho. El frontend no sabe quién tiene derecho, así que con dos o más la API responde 422.
+  - `accedio_sin_moratoria` es una casilla que solo existe con causante jubilado y viaja solo si está marcada.
+- **Decisión:** la pensión suma las columnas Suplemento y Bono por beneficiario cuando la API las informa. El frontend no suma la parte de cada uno.
+- **Prism:** con otras prestaciones, el haber inicial y el retiro piden `example=con_otra_prestacion`. La pensión con `accedio_sin_moratoria` pide `con_bono`.
+- **Tests:** `tests/unit/garantias.test.tsx` cubre los tres dorados de T-44, lo que se omite sin datos opcionales y los ceros. Los recorridos de `tests/e2e/garantias.ts` corren contra Prism (`garantias.spec.ts`) y contra FastAPI (`garantias.integration.ts`).
+- **Verificación:** tipos, lint, 163 tests unitarios y build. En Chrome, 16 de 16 e2e con Prism. Contra FastAPI pasan 12 de 13: el haber inicial con otra prestación espera el dorado de `main`, que todavía tiene la fórmula de años anterior a T-57. FastAPI devuelve exacto el dorado de #183, así que pasa cuando #183 entre en `main`.
+- **Pendiente para la otra parte:** T-53 queda cerrada por este PR; no la retomes. Retiro y pensión todavía no tienen planilla de Excel propia.
+
+### 2026-12-04 · humano/t52-tipos-retiro · tipos y e2e tras T-42 y T-43 (T-52, #172, pedido por el humano)
+
+- **Contexto:** es una tarea de antigravity que hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. #182 ya había cambiado el aviso que espera el e2e del retiro y el total de la pensión.
+- **Decisión:** `schema.d.ts` se regenera desde `main`; trae también los esquemas de T-44 a T-50, que las pantallas todavía no usan (T-53 a T-56). `formulaNames` suma `titulo` («Regla del título») para nombrar los meses que la API devuelve con esa fórmula. Cargar un tramo `titulo`, con `ajustes`, `norma` y `fuente`, queda para T-54 (#174).
+- **Decisión:** `haberEjemplo.json`, el caso calculado del mock, vuelve a ser la respuesta dorada del contrato: tenía el corte del 15/07/1994 y le faltaban `via_acceso` y `haber_considerado`. Un test controla que no se separen.
+- **Tests:** el e2e del retiro controla que no esté el aviso provisional y que la traza muestre el paso «Haber inicial» con los topes. El del cese de 2015 conserva los servicios partidos al 14/07/1994 y controla 14 + 21 años, sin el aviso de más de 35, y la fórmula nueva; el haber sigue en $ 7.106,29 y $ 7.854,64.
+- **Verificación:** tipos, lint, 149 tests unitarios y build. En Chrome, 10 de 10 e2e de integración contra FastAPI y 13 de 13 con Prism.
+- **Pendiente para la otra parte:** T-52 queda cerrada por este PR; no la retomes.
 ### 2026-12-04 · claude/ejemplos-tope-pc · ejemplos dorados con el tope de 35 años solo en la PC
 
 - **Contexto:** T-57 (#180) se mergeó antes que la pila T-43..T-51, y los ejemplos que sumó la pila seguían la regla anterior: el texto viejo del paso «Años computados» y el tope de 35 años sobre el total. En `main` fallaban 7 tests de contrato.

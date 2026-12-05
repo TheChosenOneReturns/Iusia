@@ -24,6 +24,7 @@ import { MonthlyLedger } from '../../components/ui/MonthlyLedger'
 import { remunerationText } from '../../components/ui/ledgerTexts'
 import { useCaseField } from '../../lib/caso/caseStore'
 import { AnimatedAsset } from '../../components/motion/AnimatedAsset'
+import { OtherBenefitsField } from '../garantias/OtherBenefitsField'
 
 const steps = ['Datos del caso', 'Servicios', 'Remuneraciones', 'Revisión']
 const sexOptions = { mujer: 'Mujer', varon: 'Varón' }
@@ -123,6 +124,12 @@ function CaseReview({ request }: { request: CaseRequest }) {
           <div>
             <dt className="text-sm text-slate-600">Requisitos declarados del régimen</dt>
             <dd className="m-0 font-medium">Edad de {thresholds.edad} años · {thresholds.anios_servicios} años con aportes</dd>
+          </div>
+        )}
+        {request.otras_prestaciones !== undefined && (
+          <div>
+            <dt className="text-sm text-slate-600">Otras prestaciones (solo para el bono)</dt>
+            <dd className="m-0 font-medium tabular-amount">{formatPesos(request.otras_prestaciones)}</dd>
           </div>
         )}
       </dl>
@@ -491,6 +498,9 @@ export function CaseWizard({
               </div>
             </fieldset>
           )}
+          {/* Un borrador guardado antes de T-53 no tiene el campo. */}
+          <OtherBenefitsField value={caseDetails.otras_prestaciones ?? ''} error={errors.otras_prestaciones}
+            onChange={(value) => changeDetails('otras_prestaciones', value)} />
         </>
       )}
 
@@ -620,6 +630,8 @@ export function CaseWizard({
               El servidor de demostración devuelve un ejemplo fijo para cualquier solicitud válida. Usá datos ficticios.
               {request.regimen_especial && ' Para regímenes especiales, muestra el ejemplo docente.'}
               {differentialRegime && ' Para regímenes diferenciales, muestra el ejemplo rural.'}
+              {request.otras_prestaciones !== undefined && !request.regimen_especial && !differentialRegime
+                && ' Con otras prestaciones, muestra el ejemplo de un haber mínimo que se cobra junto con una pensión.'}
             </p>
           )}
           <div role="status" className={!calculationError ? 'sr-only' : isNoData(apiError) ? 'no-data-region' : 'callout-banner is-danger'}>
