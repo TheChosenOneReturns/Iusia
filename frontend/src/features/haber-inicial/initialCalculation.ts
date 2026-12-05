@@ -18,12 +18,20 @@ export type InitialCalculation = {
 
 /**
  * Ejemplo del contrato que se le pide a Prism: el mock devuelve uno fijo para cualquier solicitud válida.
- * Con servicios diferenciales: construcción (T-48, prorrateo subsidiario), rural y, para tareas penosas,
- * discapacidad o ceguera, minas subterráneas, que cumple por el régimen general.
+ * Regímenes especiales (T-50): simultaneidad, magistrado con cargos y límite, título de ejecución, docente con cargos y
+ * deducción, o el docente con la remuneración del cargo. Con servicios diferenciales: construcción (T-48, prorrateo
+ * subsidiario), rural y, para tareas penosas, discapacidad o ceguera, minas subterráneas, que cumple por el régimen general.
  */
 export function initialExample(body: Request) {
   const differential = body.servicios.find((service) => service.regimen_diferencial)?.regimen_diferencial
-  if (body.regimen_especial) return 'regimen_docente'
+  const special = body.regimen_especial
+  if (special) {
+    if (special.simultaneidad) return 'universitaria_simultanea'
+    if (body.regimen === 'magistrado' || body.regimen === 'servicio_exterior') return 'magistrado_por_cargos'
+    if (special.titulo_ejecucion) return 'docente_con_titulo'
+    if (special.cargos) return 'docente_con_deduccion'
+    return 'regimen_docente'
+  }
   if (differential === 'construccion') return 'construccion_prorrateo_subsidiario'
   if (differential === 'rural') return 'regimen_diferencial_rural'
   if (differential) return 'tareas_penosas_regimen_general'
@@ -87,6 +95,9 @@ export function comparisonAmounts(primary: Result, alternative: Result) {
     ...(primaryRegime && alternateRegime ? [
       ['Haber del régimen general', primaryRegime.haber_general, alternateRegime.haber_general],
       ['Suplemento del régimen especial', primaryRegime.suplemento, alternateRegime.suplemento],
+      ...(primaryRegime.deduccion && alternateRegime.deduccion
+        ? [['Deducción del art. 9 ap. 2', primaryRegime.deduccion, alternateRegime.deduccion] as const]
+        : []),
     ] as const : []),
     ['Haber sin topes', primary.haber_sin_topes, alternative.haber_sin_topes],
   ] as const

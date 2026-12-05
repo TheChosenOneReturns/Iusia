@@ -26,6 +26,33 @@ Reglas:
 
 ## Claude
 
+### 2026-12-04 · humano/t56-regimenes-especiales · regímenes especiales en el frontend (T-56, #176, pedido por el humano)
+
+- **Contexto:** es una tarea de antigravity que hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-55 (#187).
+- **Decisión:** la base del régimen se elige (`base` del borrador, en `caso/specialRegime.ts`):
+  - la remuneración del cargo al cese (docente, universitario e investigador) o el promedio de 120 remuneraciones (magistrado y servicio exterior), con la remuneración del cargo al cese como límite opcional;
+  - los cargos con sus períodos, con la regla de cada régimen como ayuda;
+  - la simultaneidad, solo en el docente universitario: mejor cargo, horas semanales y períodos simultáneos.
+  - El borrador guarda los campos de todas las modalidades, así volver a una no borra lo cargado. `parseRegime` arma la solicitud solo con los de la elegida: otro campo daría 422.
+- **Decisión:** cada régimen pide sus datos: años continuos (investigador, magistrado y servicio exterior), último cese (obligatorio en el universitario; opcional en investigador y magistrado) y los cinco años previos en el país (investigador). Los opcionales sin dato no viajan.
+  - Con simultaneidad, el último cese no se pide ni viaja, porque la API no lo evalúa. FastAPI devuelve igual el dorado `universitaria_simultanea`, cuya solicitud lo trae.
+- **Decisión:** el título de ejecución es opcional: una casilla abre tribunal, autos, fechas, alcance y fuente. Magistrado y servicio exterior solo ofrecen excluir el haber máximo, porque no tienen deducción.
+- **Decisión:** antes de llamar a la API se marcan los 422 del contrato:
+  - importes en cero o negativos: remuneración, promedio, cada cargo y el mejor cargo;
+  - un cargo que termina antes de empezar o después del cese, filas del mismo cargo que comparten meses, o ningún cargo en el mes del cese;
+  - un período simultáneo después del cese;
+  - años frente a alumnos o continuos por encima de los del régimen;
+  - una sentencia firme antes de dictarse.
+- **Decisión:** el resultado y el Excel suman lo que informe la API:
+  - el haber general otorgado, el límite del cargo y la deducción del art. 9 ap. 2 con su escala;
+  - con simultaneidad, los años, el porcentaje y el adicional, en lugar del suplemento;
+  - el alcance del título de ejecución, en un aviso.
+  - `regimeDetails` arma las filas de las dos salidas. La comparación de criterios suma la deducción.
+- **Prism:** `initialExample` pide `universitaria_simultanea` con simultaneidad, `magistrado_por_cargos` con magistrado o servicio exterior, `docente_con_titulo` con título, `docente_con_deduccion` con cargos y, si no, `regimen_docente`.
+- **Tests:** `tests/unit/regimenesEspeciales.test.tsx` (16 tests). Los recorridos de `tests/e2e/regimenesEspeciales.ts` corren contra Prism y contra FastAPI con los cuatro ejemplos de T-50, y FastAPI los devuelve exactos.
+- **Verificación:** tipos, lint, build y 214 tests unitarios. En Chrome, 27 de 27 e2e con Prism y 24 de 24 contra FastAPI. En el navegador contra FastAPI: magistrado por cargos, con el límite de $ 9.020.000,00.
+- **Pendiente para la otra parte:** T-56 queda cerrada por este PR; no la retomes.
+
 ### 2026-12-04 · humano/t55-regimenes-diferenciales · regímenes diferenciales por actividad en el frontend (T-55, #175, pedido por el humano)
 
 - **Contexto:** es una tarea de antigravity que hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Sale de `main` con #183 a #186 ya mergeados.
