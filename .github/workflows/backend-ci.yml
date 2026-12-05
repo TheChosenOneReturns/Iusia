@@ -37,3 +37,61 @@ jobs:
 
       - name: Tests, incluidos los de contrato (pytest)
         run: pytest
+
+  imagen:
+    # La imagen de producción: arranca, responde /v1/salud y reproduce el ejemplo dorado del
+    # contrato con el código y los datos que lleva adentro.
+    needs: backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Construir la imagen
+        run: docker build -t iusia-backend:ci backend
+
+      - name: Arrancar el contenedor
+        run: |
+          docker run -d --name iusia -p 8000:8000 \
+            -e IUSIA_ENTORNO=desarrollo iusia-backend:ci
+          for intento in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8000/v1/salud && exit 0
+            sleep 1
+          done
+          exit 1
+
+      - name: Probar la imagen
+        run: |
+          test "$(docker exec iusia id -un)" = "iusia"
+          curl -fsS -D cabeceras.txt http://127.0.0.1:8000/v1/salud -o /dev/null
+          grep -qi '^x-request-id:' cabeceras.txt
+          grep -qi '^x-content-type-options: nosniff' cabeceras.txt
+          python3 - <<'PY'
+          import json, urllib.request
+          def ejemplo(nombre):
+              with open(f"contracts/ejemplos/{nombre}", encoding="utf-8") as archivo:
+                  return json.load(archivo)["value"]
+          pedido = urllib.request.Request(
+              "http://127.0.0.1:8000/v1/haber-inicial",
+              data=json.dumps(ejemplo("haber-inicial.solicitud.json")).encode(),
+              headers={"Content-Type": "application/json"},
+          )
+          with urllib.request.urlopen(pedido, timeout=10) as respuesta:
+              resultado = json.load(respuesta)
+          assert resultado == ejemplo("haber-inicial.resultado.json"), "la imagen no reproduce el ejemplo"
+          print("La imagen reproduce el ejemplo dorado de /v1/haber-inicial.")
+          PY
+          docker exec iusia python -m scripts.estado_datos --hoy 2026-12-05
+
+      - name: Esperar el healthcheck de Docker
+        run: |
+          for intento in $(seq 1 30); do
+            estado="$(docker inspect --format '{{.State.Health.Status}}' iusia)"
+            test "$estado" = "healthy" && exit 0
+            sleep 2
+          done
+          echo "Estado del healthcheck: $estado"
+          exit 1
+
+      - name: Registro del contenedor
+        if: always()
+        run: docker logs iusia || true
