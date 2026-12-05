@@ -20,6 +20,7 @@ from motor.movilidad import calcular_movilidad
 from motor.pension import calcular_pension
 from motor.regimenes_diferenciales import CATALOGO
 from motor.retiro_invalidez import calcular_retiro_invalidez
+from motor.tipos import texto_decimal
 from tablas import MontosMensuales, TablaMontos
 from tablas.garantias import TablaBonos, TablaSmvm
 from tablas.montos_historicos import montos_del_mes
@@ -58,7 +59,7 @@ def montos_a_contrato(
         }
     return {
         "periodo": fila.periodo,
-        "movilidad": f"{fila.movilidad:.2f}",
+        "movilidad": texto_decimal(fila.movilidad),
         "ipc_referencia": fila.ipc_referencia,
         "haber_minimo": str(fila.haber_minimo),
         "haber_maximo": str(fila.haber_maximo),
@@ -105,7 +106,7 @@ def obtener_indice(
         anterior = sumar_meses(periodo, -1)
         if anterior in cargada.valores:
             variacion = cargada.variacion(anterior, periodo) * 100
-            punto["variacion_mensual"] = f"{variacion:.2f}"
+            punto["variacion_mensual"] = texto_decimal(variacion)
         puntos.append(punto)
     definicion = cargada.definicion
     return {

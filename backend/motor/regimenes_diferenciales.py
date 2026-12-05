@@ -34,7 +34,7 @@ años que declara el usuario, con prorrateo.
 import calendar
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
-from decimal import ROUND_CEILING, ROUND_DOWN, ROUND_UP, Decimal
+from decimal import ROUND_CEILING, ROUND_DOWN, ROUND_HALF_UP, ROUND_UP, Decimal
 
 from motor import formato
 from motor.servicios import Periodo, sumar_periodos, unir_periodos
@@ -50,6 +50,7 @@ from motor.tipos import (
     ResultadoRegimenDiferencial,
     Sexo,
     SolicitudHaberInicial,
+    texto_decimal,
 )
 
 ANIOS_GENERALES = 30
@@ -518,12 +519,12 @@ def inicio_de_ventana(cese: date, meses: int) -> date:
 
 def _anios(meses: int) -> str:
     """Años de unos meses, con hasta dos decimales y coma: "15", "15,5", "8,33"."""
-    valor = (Decimal(meses) / 12).quantize(CENTAVO).normalize()
+    valor = (Decimal(meses) / 12).quantize(CENTAVO, ROUND_HALF_UP).normalize()
     return format(valor, "f").replace(".", ",")
 
 
 def _coma(valor: Decimal) -> str:
-    return f"{valor:.2f}".replace(".", ",")
+    return texto_decimal(valor).replace(".", ",")
 
 
 def _edad(meses: int) -> str:
@@ -862,7 +863,7 @@ def _prorrateo(
         pasos_compensacion = (
             Paso(
                 "Compensación por exceso de edad",
-                f"{Decimal(compensados):.2f}",
+                texto_decimal(Decimal(compensados)),
                 "anios",
                 f"{exceso_anios} años de edad sobre los {_coma(edad_exigida)} exigidos: 1 año de "
                 "servicios por cada 2 de edad, hasta "
@@ -891,7 +892,7 @@ def _prorrateo(
         *pasos_previos,
         Paso(
             "Años equivalentes (prorrateo)",
-            f"{anios_equivalentes:.2f}",
+            texto_decimal(anios_equivalentes),
             "anios",
             formula_servicios,
             norma,
@@ -900,7 +901,7 @@ def _prorrateo(
         ),
         Paso(
             "Edad exigida (prorrateo)",
-            f"{edad_exigida:.2f}",
+            texto_decimal(edad_exigida),
             "anios",
             formula_edad,
             norma,

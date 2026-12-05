@@ -21,7 +21,7 @@ leídos en el portal oficial de normativa (argentina.gob.ar):
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
 from motor import formato
@@ -295,7 +295,7 @@ def _valuar(opcion: OpcionMoratoria, s: SolicitudMoratoria, base: Decimal, solic
         formula += f"; en {s.cuotas} cuotas de {formato.pesos(opcion.cuota)}"
         if s.haber_estimado:
             opcion.cuota_sobre_haber = (opcion.cuota / s.haber_estimado * 100).quantize(
-                Decimal("0.01")
+                Decimal("0.01"), rounding=ROUND_HALF_UP
             )
     valor = opcion.deuda if opcion.deuda is not None else opcion.valor_unidad
     return Paso(

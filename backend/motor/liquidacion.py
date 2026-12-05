@@ -50,7 +50,7 @@ from motor.movilidad import (
     formula_legal,
     nombre_de_periodo,
 )
-from motor.tipos import ErrorDeSolicitud, Paso, texto_monto
+from motor.tipos import ErrorDeSolicitud, Paso, texto_decimal, texto_monto
 from tablas import SinDatos, TablaMontos
 from tablas.badaro import FUENTE as FUENTE_PAUTA
 from tablas.badaro import FUENTE_INDEC, TablaBadaro, cargar_badaro
@@ -195,7 +195,7 @@ class ResultadoLiquidacion:
                 "criterio": self.criterio_prescripcion,
             },
             "tope": {
-                "quita_maxima": f"{self.quita_maxima:.2f}",
+                "quita_maxima": texto_decimal(self.quita_maxima),
                 "supera_umbral": self.supera_umbral,
                 "aplicado": self.tope_aplicado,
             },
@@ -626,7 +626,7 @@ def _pasos_badaro(
         pasos.append(
             Paso(
                 paso="Variación de Badaro",
-                valor=f"{(factor - 1) * 100:.2f}",
+                valor=texto_decimal((factor - 1) * 100),
                 unidad="porcentaje",
                 formula=(
                     f"Índice de diciembre {variaciones[-1].anio} / "
@@ -789,7 +789,7 @@ def _trazabilidad(
     pasos += [
         Paso(
             paso="Mayor quita del tope del haber máximo",
-            valor=f"{quita_maxima:.2f}",
+            valor=texto_decimal(quita_maxima),
             unidad="porcentaje",
             formula=formula_tope,
             norma=norma_tope,
