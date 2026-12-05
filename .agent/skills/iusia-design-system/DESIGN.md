@@ -1355,6 +1355,8 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Móvil y tablet | El cajón del menú mostraba solo íconos si el riel de escritorio había quedado colapsado: el colapso ahora vale solo para el riel | §9.3 |
 | Inicio en el teléfono | El tribunal va debajo de los botones, entero, en lugar de detrás del texto donde no se veía | §11.2 |
 | Teléfono | Las anclas del informe se funden a la derecha mientras hay más para desplazar; los nombres de los casos recientes usan hasta dos renglones | §10.1 |
+| Moratoria | Con un solo régimen disponible, su tarjeta ocupa todo el ancho: el texto a la izquierda y los meses, grandes, a la derecha | §11.8 |
+| Liquidación | En el teléfono, cada haber percibido va en dos renglones (el mes entero y el importe); la importación de CSV muestra solo su botón, sin el texto cortado del navegador | §10.3 |
 
 ### 21.2 Pendiente
 
