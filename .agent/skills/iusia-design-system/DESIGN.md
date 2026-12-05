@@ -7,7 +7,7 @@
 > - **Diagnóstico y mejoras pendientes:** [`docs/experiencia/analisis-ux-v5.md`](../../../docs/experiencia/analisis-ux-v5.md).
 > - **Figma:** [Iusia v5 · Valores](https://www.figma.com/design/aE2qJCr2JWw5bRPPLHD3C1), con variables, assets y capturas de la app.
 >
-> Las cifras de este documento (colores, duraciones, tamaños) son **tokens**: viven como variables CSS en `frontend/src/index.css` y como variables de Figma. No se escriben a mano en los componentes. Las versiones anteriores (v2 «Editorial Forense», v3 y v4 «Del cálculo al expediente») quedan en el historial de git. La v5 conserva el recorrido de la v4 y cambia la identidad, el color y la densidad; la v5.3 (diciembre 2026) calma el riel, lleva el holograma al violeta, sube la letra mínima a 13 px y pasa los formularios largos a pasos. Está al día con `main` hasta T-56 (regímenes especiales con cargos, simultaneidad y título de ejecución).
+> Las cifras de este documento (colores, duraciones, tamaños) son **tokens**: viven como variables CSS en `frontend/src/index.css` y como variables de Figma. No se escriben a mano en los componentes. Las versiones anteriores (v2 «Editorial Forense», v3 y v4 «Del cálculo al expediente») quedan en el historial de git. La v5 conserva el recorrido de la v4 y cambia la identidad, el color y la densidad; la v5.3 (diciembre 2026) calma el riel, lleva el holograma al violeta, sube la letra mínima a 13 px y pasa los formularios largos a pasos; la v5.4 da sentido a la marca (la «I» de *ius* como columna), suma el mazo con su sonido y los grabados de fondo, vuelve violeta la acción primaria y deja Inicio casi limpio. Está al día con `main` hasta T-56 (regímenes especiales con cargos, simultaneidad y título de ejecución).
 
 ---
 
@@ -124,7 +124,7 @@ Estos términos se usan tal cual, sin traducir ni simplificar. El profesional lo
 
 1. **Cada número se puede defender.** Si un monto no tiene fórmula, norma y fuente a un clic, no está terminado. La trazabilidad no es un extra: es el producto.
 2. **El expediente es el hilo.** Se carga una vez y acompaña cada cálculo. Siempre se ve de qué caso es la pantalla, qué está hecho y qué sigue.
-3. **Oficial y judicial se distinguen sin leer.** Jade es oficial y legal; violeta de sello es judicial. Vale en los dos temas, en pantalla y en el PDF, donde además se distinguen por patrón.
+3. **Oficial y judicial se distinguen sin leer.** Jade es oficial y legal; azul de sello es judicial. El violeta es de Iusia: la marca, la acción y la navegación. Vale en los dos temas, en pantalla y en el PDF, donde además se distinguen por patrón.
 4. **Sobriedad que da confianza.** Iusia se parece a un documento de valor, no a una app de consumo: un solo momento de lujo por pantalla, colores planos en la marca y en los datos, nada que distraiga de la cifra.
 5. **Plegar sin esconder.** Lo primero que se ve es lo que se decide; el respaldo está a un clic, nunca a una pantalla. Lo plegado dice qué hay adentro y se imprime abierto (§10.2).
 6. **Volver nunca borra.** El borrador sobrevive a la navegación, a un error del motor, a una sesión vencida y a un cambio de modalidad.
@@ -140,35 +140,37 @@ Estos términos se usan tal cual, sin traducir ni simplificar. El profesional lo
 
 El mundo de Iusia son los **documentos que prueban un valor**: resoluciones, sentencias, liquidaciones, billetes. De ese mundo salen las tres piezas de la identidad:
 
-- **El sello violeta.** En los juzgados y las escribanías, el sello que certifica un documento se imprime en tinta violeta. La marca de Iusia es ese sello: una balanza blanca sobre **morado Iusia**. Es la firma del producto y aparece una sola vez por pantalla.
-- **El papel y la tinta.** Porcelana fría como papel de algodón, y **noche calcográfica** (`#0F1233`), la tinta profunda de los documentos de seguridad, para el riel, el héroe, el veredicto y el acceso.
+- **El sello violeta y la columna.** En los juzgados y las escribanías, el sello que certifica un documento se imprime en tinta violeta. La marca de Iusia es ese sello, y adentro va la **«I» de *ius*** —«el derecho» en latín— dibujada como una columna: el pilar del derecho. Es la firma del producto.
+- **El papel y la tinta.** Porcelana con un dejo lavanda como papel de algodón, y **noche violeta** (`#170F36`), la tinta profunda de los documentos de seguridad, para el riel, el pórtico, el veredicto y el acceso.
+- **El grabado.** Las viñetas de los billetes: un tribunal genérico hecho solo con líneas paralelas, de fondo en el acceso y en el pórtico de Inicio (§3.3).
+- **El mazo.** La sentencia: golpea, y suena, cuando llega un resultado (§15.6).
 - **El guilloché.** Los trazos entrelazados de los billetes y los títulos, generados por código. Sobre la noche toman el espectro de las tintas de seguridad: es el **holograma**, el único momento de lujo (§3.3).
 
 ### 3.2 La marca
 
 **Construcción:**
 
-- Un cuadrado redondeado (radio del 22 % del lado) en morado Iusia `#6B2FD6`.
-- Adentro, la balanza de `lucide` (`Scale`) en blanco, con trazo de 1,75 a 20 px.
-- A la derecha, el nombre «Iusia» en Newsreader 500, con `letter-spacing: -0.02em`.
+- **El sello:** un cuadrado redondeado (radio de 16 sobre 64) en morado Iusia `#6B2FD6`, con un filete interior blanco al 24 %.
+- **La columna** (`Marca.tsx`, en blanco): ábaco, equino, fuste con tres estrías (en el morado del sello), basa y plinto. Leída como letra es una «I» con serifas; leída como figura, una columna dórica. Se dibuja en una grilla de 64 y no depende de ninguna fuente.
+- **El nombre:** «Iusia» en Newsreader 500, con `letter-spacing: -0.02em`. Donde hay lugar (el acceso, la portada) lleva la etimología: «*Ius*: el derecho, en latín».
 
 | Uso | Forma | Color |
 | --- | --- | --- |
-| Riel (escritorio) | Ficha de 38 px y nombre | Ficha morada, balanza blanca, nombre en `--text-on-ink` |
-| Barra superior (móvil) | Ficha de 30 px | Igual |
-| Acceso | La balanza sola, dibujada en línea | Lila `--brand-lila` (`#C9B5FF`) sobre la noche. Al ingresar, viaja a la ficha del riel |
+| Riel (escritorio) | Sello de 38 px y nombre | Sello morado, columna blanca, nombre en `--text-on-ink` |
+| Barra superior (móvil) | Sello de 32 px | Igual |
+| Acceso | Sello de 92 px, nombre y etimología | Se levanta pieza por pieza al llegar (momento E). Al ingresar, viaja al sello del riel |
 | Favicon | La ficha | Morado y blanco (`frontend/public/favicon.svg`) |
 | Portada del PDF | La ficha y el nombre | Morado y blanco sobre papel. En blanco y negro se lee como un gris oscuro |
 | Figma | Componente «Marca» | Variables `marca/fondo`, `marca/sobre-marca` y `marca/lila` |
 
 **Reglas:**
 
-- **Un solo color.** La marca nunca lleva el espectro iridiscente, degradés, sombras de color ni brillos. El morado es plano.
+- **Un solo color.** La marca nunca lleva el espectro iridiscente, degradés ni sombras de color. El morado es plano. La única luz es un brillo blanco que la cruza al pasar el mouse por el enlace que la contiene, y al final de su animación.
 - **Área de resguardo:** un cuarto del lado de la ficha alrededor. Nada se apoya en ella.
 - **Tamaño mínimo:** 16 px en el favicon y 24 px en pantalla.
-- **Contraste:** balanza blanca sobre morado, 6,99:1. Sobre el riel nocturno, un filete de luz arriba separa la ficha (`inset 0 1px 0 rgb(255 255 255 / .2)`).
+- **Contraste:** columna blanca sobre morado, 6,99:1. Sobre el riel nocturno, el filete interior y una sombra de 2 px separan el sello.
 - **No se deforma, no se rota y no se recolorea** por módulo ni por tema.
-- **La marca y el criterio judicial comparten familia a propósito:** los dos son el violeta del sello. Se distinguen por contexto (la marca nunca aparece junto a un dato) y porque lo judicial siempre lleva su rótulo.
+- **La marca, la acción y la navegación son violeta; lo judicial no** (v5.4). Lo judicial pasó al azul de sello para que el violeta no signifique dos cosas.
 - **Assets:** `docs/experiencia/assets/marca.svg` (ficha) y `marca-horizontal.svg` (ficha y nombre).
 
 ### 3.3 El holograma
@@ -182,12 +184,12 @@ El guilloché vive en `frontend/src/assets/guilloche/` (`roseta`, `banda` y `cam
 
 | Dónde | Pieza | Opacidad |
 | --- | --- | --- |
-| Héroe de Inicio | Roseta arriba a la derecha y banda al pie | 0,55 y 0,16 |
+| Pórtico de Inicio | El tribunal grabado, no el holograma (§3.3.1) | 0,46 |
 | Veredicto (haber, retiro, pensión) | Roseta abajo a la derecha | 0,42 |
-| Acceso | Roseta grande detrás del lema | 0,32 |
+| Acceso | Roseta grande detrás de la marca, muy tenue | 0,07 |
 | Portada del expediente | Banda | 0,55 |
 | Estados vacíos | Campo, en el tono del módulo | 0,08 |
-| Móvil (< 48rem) | Roseta más chica, en la esquina | 0,30 en Inicio y 0,22 en el veredicto |
+| Móvil (< 48rem) | Roseta más chica, en la esquina | 0,22 en el veredicto |
 
 **Reglas:**
 
@@ -195,6 +197,16 @@ El guilloché vive en `frontend/src/assets/guilloche/` (`roseta`, `banda` y `cam
 - Nunca en tarjetas, botones ni datos.
 - Con colores forzados se oculta; al imprimir, la banda sale estática.
 - Solo con movimiento permitido, la banda deriva (60 s por ciclo) y la roseta gira (240 s por vuelta), muy lento. Las dos se pausan fuera de pantalla.
+
+### 3.3.1 Los grabados
+
+`frontend/scripts/generar-grabados.mjs` dibuja `src/assets/grabados/tribunal.svg`: la fachada de un tribunal genérico —frontón con el sello de guilloché en el tímpano, ocho columnas estriadas, la puerta en el intercolumnio central, escalinata y un cielo de líneas—, hecha solo con líneas paralelas como las viñetas de los billetes. No reproduce ningún edificio real.
+
+- Se usa como **máscara** pintada con `--grabado-tinta` (lila a pervinca): donde hay más líneas, la tinta brilla más.
+- Va sobre la noche con **grano** de papel de valores (`--grano`, ruido fractal blanco al 16 %).
+- **Dónde:** el pórtico de Inicio (a la derecha, al 46 %, con un velo de tinta a la izquierda para leer) y el acceso (la mitad de abajo, al 32 %, desvanecido hacia arriba para no pasar por debajo del lema). En móvil, al 22 % o se oculta.
+- **Movimiento:** se imprime de abajo hacia arriba (1,6 s, `clip-path`), como una plancha que pasa por el rodillo; en Inicio, una vez por sesión.
+- Nunca detrás de datos, tablas ni formularios. No se imprime y se oculta con colores forzados.
 
 ### 3.4 Lo que Iusia no es
 
@@ -319,52 +331,55 @@ primitivos              →  semánticos                    →  de componente
 | Token | Valor | Uso |
 | --- | --- | --- |
 | `--brand` | `#6B2FD6` (morado Iusia) | Ficha de la marca y favicon |
-| `--brand-on` | `#FFFFFF` | Balanza sobre la ficha (6,99:1) |
-| `--brand-lila` | `#C9B5FF` | Balanza en línea sobre la noche (9,99:1) |
+| `--brand-on` | `#FFFFFF` | Columna sobre el sello (6,99:1) |
+| `--brand-lila` | `#C9B5FF` | La onda del sello al imprimirse; acentos sobre la noche (9,99:1) |
 
 - **Rampa de referencia** (Figma y documentos): 50 `#F4EFFF` · 100 `#E9DFFF` · 200 `#D4C2FF` · 400 `#9468F5` · 600 `#6B2FD6` · 800 `#461C91` · 950 `#1F1045`.
-- **La marca no es el color de acción:** los botones son jade (§5.6). El morado vive en la marca y, en su familia, en lo judicial.
+- **Desde la v5.4, el morado también es la acción:** botón primario, enlaces, selección, foco, pasos y progreso (tono `accent`, §5.6). Lo judicial dejó el violeta.
 
 ### 5.4 Superficies
 
 | Nivel | Token | Claro | Oscuro | Uso |
 | --- | --- | --- | --- | --- |
-| 0 · Lienzo | `--surface-canvas` | `#F1F2F8` (porcelana) | `#0A0C1F` | Fondo del `body` |
-| 1 · Papel | `--surface-paper` | `#FFFFFF` | `#121530` | Tarjetas, tablas, formularios |
-| 2 · Técnica | `--surface-recessed` | `#ECEEF5` | `#181C3B` | Encabezados `sticky`, toolbars, fórmulas, `tfoot`, montos clave |
-| 3 · Tinta | `--surface-ink` | `#0F1233` (noche calcográfica) | `#0E1130` | Riel, héroe, veredicto, acceso |
-| Superpuesta | `--surface-overlay` | `#FFFFFF` | `#1C2045` | Diálogos, hojas, menús |
+| 0 · Lienzo | `--surface-canvas` | `#F4F2FA` (porcelana lavanda) | `#0D0A1F` | Fondo del `body` |
+| 1 · Papel | `--surface-paper` | `#FFFFFF` | `#15112E` | Tarjetas, tablas, formularios |
+| 2 · Técnica | `--surface-recessed` | `#EEEBF6` | `#1C1739` | Encabezados `sticky`, toolbars, fórmulas, `tfoot`, montos clave |
+| 3 · Tinta | `--surface-ink` | `#170F36` (noche violeta) | `#120C2E` | Riel, pórtico, veredicto, acceso |
+| Superpuesta | `--surface-overlay` | `#FFFFFF` | `#221B45` | Diálogos, hojas, menús |
 
-Las sombras del tema claro son de tinta índigo muy diluida: `0 1px 2px rgb(20 24 60 / .05), 0 12px 32px -8px rgb(20 24 60 / .05)`.
+Las sombras del tema claro son de tinta violeta muy diluida: `0 1px 2px rgb(34 18 80 / .05), 0 12px 32px -8px rgb(34 18 80 / .06)`. La escala neutra (`--color-slate-*`) tiene un dejo violeta.
 
 ### 5.5 Texto y bordes
 
 | Token | Claro | Oscuro | Contraste (claro sobre lienzo · oscuro sobre papel) |
 | --- | --- | --- | --- |
-| `--text-primary` | `#141831` | `#EBEDF8` | 15,60:1 · 15,31:1 |
-| `--text-secondary` | `#414868` | `#B4B9D4` | 7,99:1 · 9,21:1 |
-| `--text-muted` | `#555C80` | `#8E95B8` | 5,82:1 · 6,07:1 |
-| `--text-on-ink` | `#F2F3FB` | `#F2F3FB` | 16,45:1 sobre tinta |
-| `--text-on-ink-soft` | `#C9CCE6` | `#C9CCE6` | 11,49:1 sobre tinta |
-| `--text-on-ink-label` | `#9DA3C9` | `#9DA3C9` | 7,38:1 sobre tinta |
-| `--text-on-ink-accent` | `#8BE9C9` | `#8BE9C9` | 12,64:1 sobre tinta (acciones sobre la noche) |
+| `--text-primary` | `#161230` | `#EEECF8` | 16,27:1 · 15,6:1 |
+| `--text-secondary` | `#443E66` | `#B8B3D4` | 9,87:1 sobre papel · 9,66:1 |
+| `--text-muted` | `#58527E` | `#938CB8` | 6,48:1 · 5,80:1 |
+| `--text-link` | `#5A23C4` | `#C9B5FF` | 7,66:1 · 10,02:1 |
+| `--text-on-ink` | `#F5F2FD` | `#F5F2FD` | Sobre tinta |
+| `--text-on-ink-soft` | `#D3CBEF` | `#D3CBEF` | 9,70:1 sobre tinta |
+| `--text-on-ink-label` | `#A99FD0` | `#A99FD0` | 7,39:1 sobre tinta |
+| `--text-on-ink-accent` | `#D6C8FF` | `#D6C8FF` | 11,71:1 con texto noche (acciones sobre la noche) |
 | `--border-subtle` | `#DFE2EE` | `#262C4D` | Divisores |
 | `--border-strong` | `#7A80A3` | `#6A7298` | 3,86:1 · 3,80:1 (controles ≥ 3:1) |
-| `--focus-ring` | `#4C3FE0` | `#B3A8FF` | 6,07:1 · 8,47:1 |
+| `--focus-ring` | `#5A23C4` | `#C4B2FF` | 7,66:1 · sobre tinta `#C9B5FF`, 9,96:1 |
 
 ### 5.6 Semántica jurídica y de datos
 
 | Significado | Claro: texto / fondo / acento | Oscuro: texto / fondo / acento | Cuándo |
 | --- | --- | --- | --- |
-| **Oficial** (`official`) | `#064D3D` / `#E8F7F1` / `#0B7A60` | `#A6EBD5` / `#0F2E2A` / `#5FD6B0` | Criterio oficial (ANSES), acción primaria, `NormBadge` |
-| **Judicial** (`judicial`) | `#43218F` / `#F2EEFE` / `#6640D4` | `#CDBDFF` / `#1E1745` / `#A88BFA` | ISBIC, Badaro, tramos de sentencia, título de ejecución, escenario judicial |
+| **Oficial** (`official`) | `#064D3D` / `#E8F7F1` / `#0B7A60` | `#A6EBD5` / `#0F2E2A` / `#5FD6B0` | Criterio oficial (ANSES), la línea legal del gráfico |
+| **Judicial** (`judicial`) | `#1D3A8F` / `#EDF2FF` / `#2F5BD3` | `#BCD0FF` / `#121D45` / `#8FB0FF` | ISBIC, Badaro, tramos de sentencia, título de ejecución, escenario judicial («azul de sello») |
+| **Acento** (`accent`) | `#4A1FA8` / `#F3EEFF` / `#6B2FD6` | `#DDD2FF` / `#221748` / `#B9A2FF` | Interfaz, nunca datos: paso actual, hilo del caso, selección, paleta, siguiente paso, `NormBadge`, casillas |
 | **Positivo** (`positive`) | `#075A44` / `#E6F7EF` / `#11946F` | `#9BE9CC` / `#0E2D25` / `#45C99D` | Requisito cumplido |
 | **Advertencia** (`warning`) | `#7A4500` / `#FFF5E0` / `#E09A1A` | `#FFD08A` / `#33250A` / `#F0B240` | Tope aplicado, «Rapisarda», requisitos del art. 19 en un diferencial, dato para revisar, modo Mock |
 | **Error** (`danger`) | `#9B1C1C` / `#FFF0EE` / `#D93A2E` | `#FFB0A8` / `#3A1517` / `#F2766A` | Validación, requisito incumplido, rechazo del motor |
 | **Prescripto** (`prescribed`) | `#5C627E` / `#F2F3F8` / `#D3D6E4` | `#8E95B8` / `#161A30` / `#2A3050` | Meses prescriptos, no aplica |
 
 - Todos los pares texto/fondo superan 7:1, y los acentos sobre papel, 5:1 (verificado con la fórmula de WCAG 2.2).
-- **Botón primario:** en claro, `#0A7259` con blanco (5,89:1); en oscuro, `#5FD6B0` con `#06231C` (9,27:1). Sobre la noche, `--text-on-ink-accent` con texto `#0F1233`.
+- **Botón primario:** en claro, morado Iusia `#6B2FD6` con blanco (6,99:1; al pasar, `#5822BD`, 8,83:1); en oscuro, `#C4B2FF` con `#1C0D47` (9,32:1). Sobre la noche, `--text-on-ink-accent` con texto noche (11,71:1).
+- **Por qué el judicial es azul:** con la acción en violeta, un judicial violeta dejaba de distinguirse. El azul se separa del jade también para quien no distingue el verde (deuteranopía), como antes el violeta.
 - **Lo que viene de una sentencia lleva el tono judicial:** los tramos de sentencia, el título de ejecución y el escenario de la sentencia en los gráficos. Siempre con su rótulo y su ícono (`Scale`).
 - **El color nunca es la única señal:** cada estado lleva un ícono, un rótulo o un patrón.
 
@@ -374,7 +389,7 @@ Como los billetes, cada módulo tiene su color. **Orienta, nunca informa.**
 
 | Módulo (`data-modulo`) | Token | Claro | Sobre la noche (`--hue-tinta`) |
 | --- | --- | --- | --- |
-| `inicio` | `--hue-inicio` | `#414868` | `#C9CCE6` |
+| `inicio` | `--hue-inicio` | `#4A4070` | `#CFC8EC` |
 | `casos` | `--hue-casos` | `#3B5A8F` | `#9FB6E3` |
 | `carga` | `--hue-carga` | `#0A87A6` | `#4FD0EE` |
 | `rapido` | `--hue-rapido` | `#B97C06` | `#F5BF4A` |
@@ -382,11 +397,11 @@ Como los billetes, cada módulo tiene su color. **Orienta, nunca informa.**
 | `retiro` | `--hue-retiro` | `#C95A20` | `#FF9C66` |
 | `pension` | `--hue-pension` | `#A8378A` | `#F08ACB` |
 | `moratoria` | `--hue-moratoria` | `#5A8A16` | `#A6D65A` |
-| `movilidad` | `--hue-movilidad` | `#2563C9` | `#7FB0FF` |
+| `movilidad` | `--hue-movilidad` | `#7A3FC4` | `#C7A6FF` |
 | `liquidacion` | `--hue-liquidacion` | `#C2335A` | `#FF8AA8` |
-| `cuenta` | `--hue-cuenta` | `#555C80` | `#B4B9D4` |
+| `cuenta` | `--hue-cuenta` | `#5A5480` | `#D3CBEF` |
 
-Inicio, Casos y Cuenta son lugares, no trámites: van en pizarra y azul acero, casi neutros. Movilidad es azul para no confundirse con el violeta judicial ni con la marca.
+Inicio, Casos y Cuenta son lugares, no trámites: van en pizarra violácea y azul acero, casi neutros. Movilidad es orquídea desde la v5.4: el azul quedó para lo judicial.
 
 - **Dónde sí:**
   - el ícono de la pantalla actual en el riel y en la barra inferior (los demás quedan neutros, en `--text-on-ink-label`);
@@ -501,7 +516,7 @@ Cuatro personas propias, planas, con la paleta de Iusia. Dan calidez a los **mom
 - **Sin mascota** ni objetos con cara. Si hacen falta, se suman personas.
 - **Colores planos:** sin degradés ni sombreado de volumen. La única sombra es la del piso.
 - **Brazos con codo** (dos tramos, `@property --hombro` y `--codo`). **Los ojos no siguen al puntero.**
-- **Nunca junto a tablas, montos, trazabilidad ni formularios.** Sin confeti ni sonidos.
+- **Nunca junto a tablas, montos, trazabilidad ni formularios.** Sin confeti. El único sonido de Iusia es el mazo (§15.6).
 - Entrada una vez por sesión (`entradas.ts`) y festejo una vez, con la única curva con rebote del sistema.
 - **Código:** `components/elenco/Elenco.tsx`, cargado con `ElencoDiferido.tsx` en su propio chunk (19 KB) y con una reserva del mismo tamaño. La galería está en `/dev/elenco` (solo en desarrollo).
 - **Esqueleto común:** viewBox de 120 × 172, piso en y = 168 y hombros en (41,5 · 84) y (78,5 · 84).
@@ -665,26 +680,27 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 - **Propósito:** entrar con confianza a una herramienta profesional.
 - **Escritorio:** dos mitades.
-  - A la izquierda, la noche con la roseta iridiscente, la balanza en lila y el lema «Cada monto, con su fórmula, su norma y su fuente.», con el grupo del elenco debajo.
-  - A la derecha, el formulario sobre papel.
+  - A la izquierda, la noche violeta con grano, una roseta tenue, el **sello con la columna** (92 px) que se levanta pieza por pieza, el nombre, la etimología («*Ius*: el derecho, en latín») y el lema «Cada monto, con su fórmula, su norma y su fuente.». El tribunal grabado ocupa la mitad de abajo y se desvanece hacia arriba.
+  - A la derecha, el formulario sobre papel, con **el mazo** junto al título. Cuando el sello se imprime, el mazo golpea en silencio; al ingresar, golpea con sonido y recién entonces empieza la transición.
+  - El botón «Ingresar» ocupa todo el ancho del formulario.
 - **Móvil:** una franja de tinta con la marca y la banda del holograma al pie, y debajo el formulario.
 - **Ingresar:** correo (`autocomplete="email"`) y contraseña (`current-password`, con un botón para mostrarla). Los errores son genéricos: nunca dicen si la cuenta existe. Hay bloqueo tras varios intentos fallidos.
 - **Crear cuenta:** los requisitos de la contraseña se tildan en vivo sin bloquear al escribir. La respuesta es igual exista o no la cuenta, y se verifica por correo.
 - **Enlaces** (`/verificar`, `/recuperar`, `/invitacion`): el token viaja en el fragmento y se borra de la barra.
-- **Transición al ingresar:** el panel de tinta se encoge hasta volverse el riel y la balanza viaja a la ficha de la marca (§15).
+- **Transición al ingresar:** el mazo golpea (380 ms), el panel de tinta se encoge hasta volverse el riel y el sello viaja al del riel (§15).
 - Hay un lugar reservado para las passkeys.
 
 ### 11.2 Inicio
 
-- **Propósito:** responder «¿qué caso trabajamos hoy?» de un vistazo.
+- **Propósito:** responder «¿qué caso trabajamos hoy?» de un vistazo. **Casi limpio:** una pregunta, dos acciones y los atajos.
 - **Orden:**
-  1. **Héroe** (noche, holograma y, desde tablet, el elenco) con el `h1` «¿Qué caso trabajamos hoy?».
+  1. **Pórtico** (`.inicio-portico`): la noche violeta con grano y el tribunal grabado a la derecha; la fecha del día («Sábado, 5 de diciembre de 2026») y el `h1` «¿Qué caso trabajamos hoy?» en display grande.
      - Sin cálculo: «Todavía no calculaste un caso en esta sesión», con **Cargar un caso** (primario sobre la noche) y **Probar con un caso de ejemplo**.
      - Con cálculo: «Continuar donde dejaste», el alta, el criterio, la versión de datos, el **valor facial** y **Ver resultado**.
-  2. **Empezar un trámite:** seis mosaicos de denominación (cálculo rápido, haber inicial, retiro, pensión, movilidad y liquidación), cada uno con ícono, nombre y una línea.
-  3. **Con datos que ya tenés** (abrir una solicitud JSON e importar la Historia Laboral) y los **montos publicados** resumidos, en dos columnas desde 64rem.
-  4. **Casos recientes** (tres filas), con sesión, al pie: llegan después de la sesión y, abajo, no corren lo que ya se ve (CLS 0).
-- **Reglas:** el formulario del cálculo rápido no vive en Inicio.
+  2. **Empezar un trámite:** seis atajos (`.atajo`) con el ícono en su denominación y el nombre. La descripción va como `title` y para lectores de pantalla.
+  3. **Casos recientes** (tres filas), con sesión: llegan después de la sesión y, abajo del pórtico, no corren lo que ya se ve (CLS 0).
+  4. **Al pie**, en una línea: «¿Ya tenés datos?» con **Abrir una solicitud guardada** (JSON) e **Importar la Historia Laboral**.
+- **Reglas:** el formulario del cálculo rápido, los montos publicados y el elenco no viven en Inicio. Los montos están en la carga del caso. El grabado se imprime una vez por sesión.
 
 ### 11.3 Cálculo rápido
 
@@ -841,7 +857,7 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 
 | Componente | Notas |
 | --- | --- |
-| **Botón** | Primario jade (uno por zona), secundario con borde, fantasma y peligro. Alto mínimo de 44 px. Sobre la noche: el primario en `--text-on-ink-accent` con texto noche, y el secundario translúcido con borde lila |
+| **Botón** | Primario morado Iusia (uno por zona), secundario con borde, fantasma y peligro. Alto mínimo de 44 px. Sobre la noche: el primario en `--text-on-ink-accent` con texto noche, y el secundario translúcido con borde lila |
 | **Campo de texto** | Etiqueta visible arriba, ayuda debajo y error con ícono. Montos con `inputmode="decimal"`, períodos `AAAA-MM` y validación al salir del campo |
 | **Campo opcional plegado** (`.campo-opcional`) | `<details>` con rótulo y propósito. Se abre solo con valor o error |
 | **Subformulario condicional** | Una casilla o una opción que abre un `fieldset` con su explicación arriba (título de ejecución, simultaneidad). Sus campos viajan solo si está activo |
@@ -874,6 +890,8 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | **Paleta de comandos** | `Ctrl K` / `⌘K`: pantallas, acciones y casos |
 | **Indicador de servidor** | Un punto con el servidor real; «Modo Mock» en ámbar |
 | **`AnimatedAsset`** | Adaptador de los assets animados, SVG o Rive (§19) |
+| **Marca** (`Marca`, `MarcaConNombre`) | El sello con la columna; `animar` la levanta pieza por pieza |
+| **Mazo** (`Mazo`) | Grabado; cada cambio de `golpe` lo hace golpear y sonar (§15.6) |
 
 ### 12.2 Formularios
 
@@ -1018,7 +1036,8 @@ Sombras internas con `animation-timeline: scroll()` (o con `IntersectionObserver
   - View Transitions iniciadas por la app (`navigateWithTransition`): la hoja vieja se aleja y la nueva entra desde el lado hacia el que se avanza;
   - sin View Transition, `.pantalla[data-entra]` con un fundido corto;
   - nunca `view-transition-name` en el título.
-- **Acceso ⇄ plataforma:** el panel de tinta se vuelve el riel (720 ms) y la balanza lila viaja a la ficha morada de la marca.
+- **Acceso ⇄ plataforma:** el mazo golpea, el panel de tinta se vuelve el riel (720 ms) y el sello viaja al del riel.
+- **La marca se levanta** (acceso, 1,4 s): el sello aparece girando apenas, el plinto y la basa suben, el fuste crece desde abajo, se trazan las estrías, el equino y el ábaco bajan, el sello se imprime con una onda lila y un brillo lo cruza.
 - **Tablas:** las primeras 12 filas, escalonadas cada 20 ms; los filtros, con View Transition por fila hasta 60 filas; la marca de recálculo, en 1,2 s.
 - **Retroalimentación:**
   - el botón hace `scale(0.98)`;
@@ -1040,9 +1059,10 @@ Sombras internas con `animation-timeline: scroll()` (o con `IntersectionObserver
 | B | Sello de la versión | Veredicto | Cálculo nuevo |
 | C | Hilo del caso | Franja del hilo | Pasar de un cálculo al siguiente |
 | D | Loader del expediente | `CalculatingState` (más de 400 ms) | Esperar al motor |
-| E | Marca al ingresar | Acceso | Entrar a `/ingresar` |
+| E | La columna se levanta | Acceso | Entrar a `/ingresar` |
 | F | Guardado | Hilo y fila del caso | Guardar |
 | G | Exportado | Panel de entrega | Generar el PDF o el Excel |
+| H | La sentencia | Veredicto (haber, retiro, pensión, liquidación) y acceso | Un resultado nuevo; ingresar |
 
 Cada momento tiene un cuadro final estático que comunica lo mismo con movimiento reducido, en impresión y sin JavaScript. **Ninguno lleva montos.**
 
@@ -1059,6 +1079,31 @@ Cada momento tiene un cuadro final estático que comunica lo mismo con movimient
 - **Paquete principal ≤ 425 KB** (400,3 KB en la v5, con T-56). Cada pantalla, salvo Inicio, va en su propio chunk, y el elenco, aparte.
 
 ---
+
+### 15.6 El mazo y su sonido
+
+**El mazo** (`components/brand/Mazo.tsx`) es la sentencia: el momento en que el motor «dicta» la cifra.
+
+- **Dibujo:** en grabado, como el tribunal. Cabeza con dos fajas, mango torneado con su virola y su pomo, y la base redonda donde golpea. En claro, morado Iusia; sobre la noche, lila.
+- **Golpe** (900 ms): se levanta 30° (270 ms), cae seco y **golpea a los 380 ms** (`IMPACTO_MS`), rebota 6°, se asienta. En el impacto la base se aplasta apenas y se abren dos ondas y cuatro astillas.
+- **En el veredicto**, el mazo descansa a la derecha. Con un resultado nuevo golpea, y con el golpe la cifra se revela: el revelado, la rúbrica y los datos se corren 300 ms para empezar en el impacto. Debajo de 44rem no se dibuja, pero suena.
+- **En el acceso**, golpea en silencio cuando el sello se imprime y con sonido al ingresar.
+
+**El sonido** (`lib/sonido.ts`) se sintetiza con Web Audio, sin archivos:
+
+- un **chasquido** de ruido (pasaaltos 700 Hz, banda 2,5 kHz, 32 ms);
+- el **cuerpo de la madera:** seis senoidales amortiguadas (196, 418, 702, 1063, 1724 y 2790 Hz, de 30 a 170 ms), cada una con una caída de afinación de 5 % al golpear;
+- el **peso de la base:** una senoidal que cae de 140 a 72 Hz en 150 ms;
+- una **sala** corta (respuesta al impulso de 1,15 s, al 20 %) y un compresor suave. Pico de 0,79 sin recortes; la cola se apaga a los 0,8 s.
+
+**Reglas:**
+
+- Suena solo como respuesta a algo que hizo la persona (un cálculo, ingresar, «Probar»). Nunca al cargar una pantalla, nunca en bucle.
+- El audio se desbloquea con el primer gesto (`prepararSonido`), porque el resultado llega después del clic.
+- **Cuenta › Preferencias › Sonido del mazo** lo apaga; la elección se recuerda en el equipo. Está encendido por defecto.
+- Con la pestaña oculta no suena. Dos golpes a menos de 150 ms se cuentan como uno.
+- Con movimiento reducido, el mazo no se mueve: solo suena y se ven las ondas.
+- Sin Web Audio (tests, navegadores viejos) no hace nada.
 
 ## 16. El documento para el juzgado: impresión, PDF y Excel
 
@@ -1199,6 +1244,18 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Cálculo rápido | Resultado al costado en escritorio, sin repetir la descripción | §11.3 |
 | Todas | `PageHeader` común; letra mínima de 13 px; holograma del jade al violeta; plegados y pasos animados | §5.7, §6, §15.3 |
 
+### 21.1b Hecho en v5.4
+
+| Pantalla | Mejora | Dónde |
+| --- | --- | --- |
+| Marca | La «I» de *ius* como columna dentro del sello; se levanta al llegar; favicon y assets nuevos | §3.2 |
+| Fondos | El tribunal grabado y el grano, en el acceso y el pórtico de Inicio | §3.3.1 |
+| Color | Acción, enlaces, selección y progreso en morado Iusia; noche violeta; judicial en azul de sello | §5 |
+| Veredicto y acceso | El mazo golpea y suena con cada resultado nuevo y al ingresar | §15.6 |
+| Acceso | Identidad a la izquierda, mazo junto al formulario, «Ingresar» a todo el ancho | §11.1 |
+| Inicio | Casi limpio: pórtico, atajos, recientes y dos enlaces al pie | §11.2 |
+| Cuenta | «Sonido del mazo» en Preferencias, con «Probar» | §15.6 |
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |
@@ -1206,6 +1263,8 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Media | Índices | El backend ya sirve `GET /v1/indices/{serie}` (IPC, RIPTE, tasa pasiva del BCRA) y ninguna pantalla lo muestra. Una consulta de solo lectura, con la serie, su fuente y su norma, ayudaría a explicar un coeficiente |
 | Media | Verificación | Correr los e2e de Playwright con Prism y contra FastAPI en una PC con los navegadores de esta versión instalados |
 | Baja | Hilo del caso | En tablet, un fundido también a la izquierda cuando la franja está desplazada |
+| Baja | Figma | Pasar a Figma la marca de la columna, el mazo, el grabado y la paleta v5.4 |
+| Baja | Excel | El encabezado de la planilla sigue en jade; decidir si pasa al morado |
 
 **Se mantiene a propósito:** el lugar reservado del elenco en el acceso. Es la reserva de su entrada: quitarlo correría el formulario al llegar el chunk (CLS).
 
@@ -1218,6 +1277,8 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 - Abreviar montos.
 - Emojis.
 - **La marca con el espectro, con degradés o en otro color que no sea morado Iusia.**
+- Un sonido que no responda a un gesto de la persona, o cualquier sonido además del mazo.
+- El violeta en un dato judicial: lo judicial es azul de sello.
 - Gradientes de color fuera del holograma, glassmorphism sobre datos y tarjetas idénticas repetidas sin jerarquía.
 - Un color de denominación en un dato, un estado, un gráfico o una advertencia.
 - Rótulos en mayúsculas espaciadas.

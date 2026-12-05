@@ -77,7 +77,7 @@ El mundo de Iusia es el dinero oficial y los documentos que lo prueban. Los bill
 
 Todos los pares se verificaron con la fórmula de WCAG 2.2: el texto supera 4,5:1 y los controles, 3:1.
 
-**El judicial pasa de índigo pizarra a violeta de sello**, el color de los sellos de juzgado y de escribanía. Se distingue del jade a simple vista, también para quien no distingue bien el verde.
+**El judicial pasa de índigo pizarra a violeta de sello**, el color de los sellos de juzgado y de escribanía. Se distingue del jade a simple vista, también para quien no distingue bien el verde. *En la v5.4 pasa al azul de sello: el violeta quedó para la marca y la acción (§3.5).*
 
 ### 3.3 Denominaciones
 
@@ -102,6 +102,16 @@ Se usan en el ícono de la pantalla actual en el riel, el mosaico de Inicio, el 
 ### 3.4 Tipografía
 
 Se conservan Newsreader (títulos y valor facial), IBM Plex Sans (interfaz y tablas) e IBM Plex Mono (fórmulas): ya son parte de la marca y funcionan. Lo que cambia es el uso: los rótulos del riel pasan a minúscula inicial y sin espaciado, y el valor facial se agranda. En la v5.3, el texto más chico sube de 12 a 13 px (`--text-xs: 0.8125rem`).
+
+### 3.5 v5.4: la columna, el mazo y la acción violeta
+
+Pedido: un estilo más violeta, un logo con sentido y animado, imágenes de fondo, un mazo que golpee y suene como en una sentencia, y un Inicio casi limpio.
+
+- **La marca tiene sentido.** *Ius* es «el derecho» en latín. La «I» de Iusia está dibujada como una columna (ábaco, fuste estriado y basa) dentro del sello morado: se lee como letra y como el pilar del derecho. Reemplaza a la balanza genérica de la biblioteca de íconos. En el acceso se levanta pieza por pieza y el sello se imprime con una onda.
+- **Más violeta, sin confundir.** El botón primario, los enlaces, el foco, la selección, el paso actual y el hilo del caso pasan al morado Iusia (tono `accent`); la tinta del riel, el pórtico, el veredicto y el acceso pasa a una noche violeta, y los neutros toman un dejo violeta. Para que el violeta no signifique dos cosas, **lo judicial pasa al azul de sello**, que se sigue separando del jade también para quien no distingue el verde. Todos los pares pasan AA (el primario, 6,99:1; los enlaces, 7,66:1; el judicial, 9,13:1).
+- **Imágenes de fondo propias.** Un tribunal genérico grabado con líneas paralelas, como las viñetas de los billetes, generado por código (31 KB) y usado como máscara con grano de papel de valores. Va en el acceso y en el pórtico de Inicio; se imprime de abajo hacia arriba al llegar. No se usaron fotos de stock ni imágenes de terceros.
+- **El mazo.** Golpea con cada resultado nuevo (haber, retiro, pensión, liquidación) y al ingresar; la cifra del veredicto aparece con el golpe. El sonido es un golpe de madera sintetizado con Web Audio (chasquido, seis modos de la madera, el peso de la base y una sala corta), sin archivos ni licencias; se apaga en Preferencias y nunca suena solo.
+- **Inicio casi limpio.** Queda el pórtico con la fecha y la pregunta, dos acciones, seis atajos, los casos recientes y dos enlaces al pie. Salen el elenco, los mosaicos con descripción y los montos publicados (están en la carga).
 
 ## 4. Pantalla por pantalla
 
@@ -185,7 +195,7 @@ Prioridad: **alta** (molesta en cada uso), **media** (molesta seguido), **baja**
 
 ### Movilidad (`/movilidad`)
 
-- **Hecho:** paleta. El gráfico usa jade (legal) y violeta punteado (sentencia).
+- **Hecho:** paleta. El gráfico usa jade (legal) y azul de sello punteado (sentencia, desde la v5.4).
 - **Hecho en v5.3:** los dos haberes finales van lado a lado antes del gráfico. La diferencia no se resta en el frontend: aparecerá cuando la API la informe.
 - **Propuesto:**
   - Baja. Recordar el filtro de la tabla mensual durante la sesión.

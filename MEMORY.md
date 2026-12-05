@@ -26,6 +26,19 @@ Reglas:
 
 ## Claude
 
+### 2026-12-05 · humano/frontend-v5-color · v5.3 y v5.4: pulido, identidad, el mazo y el violeta (pedido por el humano)
+
+- **Contexto:** sigue la entrada de abajo, en la misma rama y el mismo PR (#190). El humano pidió un frontend «impecable», más violeta, un logo con sentido y animado, imágenes de fondo, el sonido de un mazo de juez y un Inicio casi limpio.
+- **Decisión (marca):** la «I» de *ius* (el derecho) es una columna dentro del sello morado (`components/brand/Marca.tsx`), en reemplazo de la balanza de lucide. Se levanta pieza por pieza en el acceso. Favicon y `docs/experiencia/assets/marca*.svg` nuevos.
+- **Decisión (color):** la acción primaria, los enlaces (`text-link`), el foco, la selección y el progreso pasan al morado Iusia con un tono nuevo `--tone-accent-*` para el cromo (nunca datos). La tinta nocturna pasa a violeta (`#170F36`) y los neutros toman un dejo violeta. **Lo judicial pasa al azul de sello** (`#2F5BD3`): con la acción violeta, un judicial violeta ya no se distinguía. Lo oficial sigue en jade. Todos los pares pasan AA.
+- **Decisión (mazo):** `components/brand/Mazo.tsx` golpea con cada resultado nuevo (`VerdictAmount`: haber, retiro, pensión, liquidación) y al ingresar; el impacto es a los 380 ms (`lib/movimiento.ts`) y la cifra se revela con el golpe. El sonido se sintetiza con Web Audio en `lib/sonido.ts` (sin archivos), se desbloquea con el primer gesto y se apaga en Cuenta › Preferencias (`iusia-sonido` en `localStorage`).
+- **Decisión (fondos):** `scripts/generar-grabados.mjs` genera `src/assets/grabados/tribunal.svg`, un tribunal genérico en líneas paralelas, usado como máscara con grano (`--grano`) en el acceso y el pórtico de Inicio.
+- **Decisión (Inicio):** casi limpio: pórtico con la fecha y la pregunta, dos acciones, seis atajos, casos recientes y dos enlaces al pie. Salen el elenco y los montos publicados (quedan en la carga). El acceso deja el elenco: identidad a la izquierda y el mazo junto al formulario.
+- **v5.3:** `PageHeader` común, moratoria con los regímenes no disponibles plegados, cálculo rápido con el resultado al costado, el hilo del caso lleva la etapa actual a la vista en tablet, plegados y pasos animados (solo en pantalla: al imprimir sale todo abierto).
+- **Verificación:** 218 tests unitarios, tipos, lint y build (paquete principal 399 KB). Capturas reales contra el backend local (acceso, ingreso con el mazo, Inicio claro y oscuro, veredicto, preferencias, móvil). El golpe se renderizó con `OfflineAudioContext`: pico 0,79 sin recortes, cola de 0,8 s.
+- **No verificado:** los e2e de Playwright (faltan los navegadores de esta versión); la variable de Figma y los componentes no tienen todavía la columna, el mazo ni la paleta v5.4.
+- **Pendiente para la otra parte (antigravity):** usar `text-link` para enlaces y el tono `accent` para cromo; el violeta nunca en un dato judicial; importar la marca desde `components/brand/Marca`.
+
 ### 2026-12-05 · humano/frontend-v5-color · v5 «Valores»: color, densidad, Figma y guía de usuario (pedido por el humano)
 
 - **v5.1 (pedido por el humano):** la marca deja el espectro («queda muy poco profesional») y pasa a **morado Iusia** `#6B2FD6`, plano, con la balanza blanca (6,99:1): `--brand`, `--brand-on` y `--brand-lila` (la balanza del acceso). Favicon, `docs/experiencia/assets/marca.svg` y el componente «Marca» de Figma, con sus variables `marca/*`. El holograma queda solo en el guilloché.

@@ -35,27 +35,27 @@ Tres reglas valen en todas las pantallas:
 | --- | --- | --- | --- |
 | `/ingresar`, `/crear-cuenta`, `/recuperar` | Acceso | Entrar, crear la cuenta o recuperar la contraseña | — |
 | `/verificar`, `/invitacion` | Enlaces del correo | Verificar el correo y sumarse a un estudio | — |
-| `/inicio` | Inicio | Retomar el último cálculo o empezar un trámite | Índigo |
-| `/casos` | Casos guardados | Buscar, abrir y archivar los casos del estudio | Azul |
-| `/casos/:id` | Portada del caso | Ver en qué etapa está un caso y seguir | Azul |
+| `/inicio` | Inicio | Retomar el último cálculo o empezar un trámite | Pizarra violácea |
+| `/casos` | Casos guardados | Buscar, abrir y archivar los casos del estudio | Azul acero |
+| `/casos/:id` | Portada del caso | Ver en qué etapa está un caso y seguir | Azul acero |
 | `/caso` | Carga del caso | Cargar afiliado, servicios y remuneraciones | Cian |
 | `/calculo-rapido` | Cálculo rápido | Simular un haber en un minuto con el promedio ya actualizado | Oro |
 | `/haber-inicial` | Haber inicial | Ver el haber calculado, su cobro del mes, los requisitos y la trazabilidad | Jade |
 | `/retiro-invalidez` | Retiro por invalidez | Calcular el retiro con el ingreso base de 60 meses | Naranja |
 | `/pension` | Pensión por fallecimiento | Calcular la pensión y su reparto entre beneficiarios | Magenta |
 | `/moratoria` | Moratoria | Ver qué meses faltan y cómo regularizarlos | Oliva |
-| `/movilidad` | Movilidad | Llevar un haber mes a mes con la ley o con los tramos de un fallo | Lavanda |
+| `/movilidad` | Movilidad | Llevar un haber mes a mes con la ley o con los tramos de un fallo | Orquídea |
 | `/liquidacion` | Liquidación de sentencias | Calcular diferencias, intereses y prescripción mes a mes | Rosa lacre |
 | `/entrega` | Entrega del expediente | Imprimir el expediente completo o descargar la planilla | — |
 | `/cuenta` | Cuenta | Perfil, estudio, suscripción, preferencias y sesión | — |
 
-El color de cada módulo es una ayuda para ubicarse: aparece en el ícono del menú, en el encabezado de la pantalla y en el mosaico de Inicio. **Nunca** indica un estado ni un criterio: para eso están los colores de la sección «Colores que significan algo».
+El color de cada módulo es una ayuda para ubicarse: aparece en el ícono de la pantalla actual en el menú, en el encabezado de la pantalla y en los atajos de Inicio. **Nunca** indica un estado ni un criterio: para eso están los colores de la sección «Colores que significan algo».
 
 ## Lo que está en todas las pantallas
 
 ### El menú lateral (riel)
 
-A la izquierda, sobre fondo azul noche. Agrupa las pantallas por etapa del trabajo: **Caso**, **Cálculo inicial** y **Reajuste y cobro**. La pantalla actual queda resaltada con el color de su módulo. «Colapsar menú» lo reduce a íconos y la preferencia se recuerda en ese equipo.
+A la izquierda, sobre fondo violeta noche, con la marca arriba: la «I» de *ius* (el derecho) dibujada como una columna dentro del sello morado. Agrupa las pantallas por etapa del trabajo: **Caso**, **Cálculo inicial** y **Reajuste y cobro**. Los íconos son neutros y solo la pantalla actual toma el color de su módulo. La manija redonda sobre el borde del menú, a la altura de la marca, lo reduce a íconos; la preferencia se recuerda en ese equipo.
 
 En el celular, el riel se reemplaza por una barra inferior con los accesos más usados y un botón «Más» que abre el menú completo.
 
@@ -78,8 +78,9 @@ A la derecha, **Guardar caso** guarda el borrador y los resultados en la cuenta 
 
 | Color | Significa | Dónde lo vas a ver |
 | --- | --- | --- |
-| Jade | Criterio oficial (ANSES), acción principal, requisito cumplido | Botones principales, chips «Oficial ANSES», «Cumple» |
-| Violeta de sello | Criterio judicial (ISBIC, Badaro, tramos de sentencia) | Chips «Judicial ISBIC», líneas punteadas en los gráficos, filas de tramos |
+| Morado Iusia | La marca y lo que se toca: acción principal, enlaces, paso actual, selección | Botones principales, enlaces, el hilo del caso, las casillas |
+| Jade | Criterio oficial (ANSES), requisito cumplido | Chips «Oficial ANSES», «Cumple», la línea legal de los gráficos |
+| Azul de sello | Criterio judicial (ISBIC, Badaro, tramos de sentencia) | Chips «Judicial ISBIC», líneas punteadas en los gráficos, tramos de sentencia y título de ejecución |
 | Ámbar | Advertencia: tope aplicado, *Rapisarda*, dato que conviene revisar | Avisos del cálculo, filas para revisar |
 | Bermellón | Error o requisito incumplido | Campos con error, «No cumple», rechazos del motor |
 | Gris | Prescripto o no aplica | Meses prescriptos en la liquidación |
@@ -100,8 +101,10 @@ El color nunca es la única señal: siempre va con un ícono, una palabra o un p
 
 **Para qué:** entrar a Iusia. La plataforma se usa siempre con una cuenta.
 
+A la izquierda, sobre la noche violeta y el tribunal grabado, la marca se levanta pieza por pieza y el mazo, junto al formulario, golpea cuando el sello queda impreso.
+
 1. Escribí tu correo y tu contraseña. El ojo muestra la contraseña.
-2. Tocá **Ingresar**. Si venías de una pantalla, volvés a ella.
+2. Tocá **Ingresar**. El mazo golpea —con sonido, si está encendido— y entrás. Si venías de una pantalla, volvés a ella.
 3. Si la cuenta todavía no verificó el correo, Iusia lo avisa y ofrece reenviar el enlace.
 4. Después de varios intentos fallidos, la cuenta se bloquea unos minutos (protección contra accesos indebidos).
 
@@ -124,18 +127,20 @@ El titular de un estudio invita por correo. El enlace muestra el estudio, quién
 
 ## Inicio (`/inicio`)
 
-**Para qué:** el punto de partida. Responde «¿qué caso trabajamos hoy?».
+**Para qué:** el punto de partida. Responde «¿qué caso trabajamos hoy?» y nada más: está casi limpia a propósito.
 
 **Qué muestra, de arriba hacia abajo:**
 
-1. **El héroe** (fondo noche con la roseta iridiscente):
+1. **El pórtico** (la noche violeta con el tribunal grabado), con la fecha del día:
    - Sin cálculo en la sesión: «Todavía no calculaste un caso en esta sesión», con **Cargar un caso** y **Probar con un caso de ejemplo**.
    - Con un cálculo: «Continuar donde dejaste», el período de alta, el criterio y el **haber inicial** grande, como el valor de un billete, y **Ver resultado**.
-2. **Empezar un trámite:** seis mosaicos, uno por módulo y con su color: Cálculo rápido, Haber inicial, Retiro por invalidez, Pensión por fallecimiento, Movilidad y Liquidación de sentencia.
-3. **Con datos que ya tenés:**
+2. **Empezar un trámite:** seis atajos, uno por módulo y con su color: Cálculo rápido, Haber inicial, Retiro por invalidez, Pensión por fallecimiento, Movilidad y Liquidación de sentencia. Si dejás el mouse encima, aparece para qué sirve cada uno.
+3. **Casos recientes:** los tres últimos casos del estudio, con su estado.
+4. **Al pie, «¿Ya tenés datos?»:**
    - **Abrir una solicitud guardada:** el JSON que descargaste en la revisión del caso. Se calcula al abrirlo y te lleva al resultado.
-   - **Importar Historia Laboral:** lleva a la carga, donde soltás el PDF de Mi ANSES o tus CSV.
-4. **Montos publicados:** el haber mínimo, el máximo y la movilidad del último mes publicado. **Todos los montos, con su norma** despliega la tabla completa (PBU, PUAM, bases imponibles, bono, SMVM), con la resolución y el enlace al Boletín Oficial.
+   - **Importar la Historia Laboral:** lleva a la carga, donde soltás el PDF de Mi ANSES o tus CSV.
+
+Los **montos publicados** (haber mínimo, máximo, movilidad y la tabla completa con sus normas) están en la carga del caso.
 
 **Primer uso:** «Probar con un caso de ejemplo» calcula un caso ficticio y te lleva al resultado del haber, para recorrer el expediente sin cargar nada. Un aviso recuerda que los datos son ficticios.
 
@@ -233,6 +238,8 @@ Muestra la solicitud completa tal como viajará al motor. Desde ahí podés **de
 ### El veredicto
 
 En el bloque noche: el **haber inicial bruto** como cifra principal, el sello con la versión de datos, el período de alta, los años computados y el cobro del mes de alta con suplemento y bono. A la derecha, si se aplicó un tope (mínimo o máximo), un chip lo dice.
+
+Con un cálculo nuevo, **el mazo golpea** a la derecha del veredicto y con el golpe aparece la cifra: es la sentencia del motor. Suena una vez, breve; se apaga en Cuenta › Preferencias. Lo mismo pasa en el retiro, la pensión y la liquidación.
 
 **Siguiente paso:** **Proyectar con movilidad** lleva el haber y el período a Movilidad, sin tipear.
 
@@ -352,10 +359,12 @@ Desde cualquier resultado, **Entregar el expediente** abre el panel:
 
 ## Cuenta (`/cuenta`)
 
+La cuenta tiene tres pestañas: **Perfil**, **Estudio** y **Preferencias**.
+
 - **Perfil:** cambiar tu nombre y tu contraseña (cierra tus otras sesiones).
 - **Estudio:** nombre del estudio, integrantes, **invitar** por correo (la invitación dura 7 días), cancelar invitaciones y quitar integrantes (sus casos pasan al titular).
 - **Suscripción:** estado (período de prueba, activa, vencida o cancelada) y qué se puede hacer en cada caso.
-- **Preferencias:** el **tema** (sistema, claro u oscuro) y el **modo privado**, que desenfoca los nombres de los otros casos para compartir pantalla con un cliente.
+- **Preferencias:** el **tema** (sistema, claro u oscuro), el **modo privado**, que desenfoca los nombres de los otros casos para compartir pantalla con un cliente, y el **sonido del mazo**, con un botón **Probar** para escucharlo.
 - **Sesión:** salir. **Dar de baja la cuenta** pide la contraseña y una confirmación; no se puede deshacer.
 
 ---
