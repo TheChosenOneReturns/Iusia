@@ -1,0 +1,23 @@
+{
+  "summary": "Dorado: noviembre 2026 sube 1,93 % y la bonificación es el 40 % del haber del mes",
+  "value": {
+    "periodo_base": "2026-10",
+    "haber_base": "1000000.00",
+    "periodo_final": "2026-11",
+    "haber_final": "1019300.00",
+    "variacion_acumulada": "1.93",
+    "meses": [
+      {
+        "periodo": "2026-11",
+        "formula": "dnu_274_2024",
+        "movilidad": "1.93",
+        "haber": "1019300.00",
+        "norma": "DNU 274/2024 · Res. ANSES 304/2026",
+        "fuente": "IPC INDEC, septiembre 2026",
+        "bono_previsional": "0.00",
+        "bonificacion_zona_austral": "407720.00"
+      }
+    ],
+    "version_datos": "2026-12"
+  }
+}
