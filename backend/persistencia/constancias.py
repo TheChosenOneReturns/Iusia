@@ -6,6 +6,7 @@ solicitud y la respuesta van cifradas en `constancias_contenido`, que sí se bor
 sello sobrevive y sigue verificándose, pero el contenido deja de existir.
 """
 
+import json
 import sqlite3
 from dataclasses import dataclass
 
@@ -110,6 +111,27 @@ def emitir(
         ),
     )
     return constancia_id
+
+
+def registrar_manifiesto(
+    con: sqlite3.Connection, huella_datos: str, tablas: list[dict], cuando: str
+) -> None:
+    """Guarda las tablas de una huella de datos la primera vez que se usa (B-14).
+
+    Así, al comparar dos constancias, se sabe qué tablas cambiaron entre sus huellas.
+    """
+    con.execute(
+        "INSERT OR IGNORE INTO manifiestos_datos (huella, tablas, registrado) VALUES (?, ?, ?)",
+        (huella_datos, json.dumps(tablas, ensure_ascii=False), cuando),
+    )
+
+
+def tablas_del_manifiesto(con: sqlite3.Connection, huella_datos: str) -> list[dict] | None:
+    """Las tablas de una huella de datos, o `None` si no se registró (constancias anteriores)."""
+    fila = con.execute(
+        "SELECT tablas FROM manifiestos_datos WHERE huella = ?", (huella_datos,)
+    ).fetchone()
+    return json.loads(fila["tablas"]) if fila else None
 
 
 def campos_del_registro(fila: sqlite3.Row) -> dict:

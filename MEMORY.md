@@ -26,6 +26,19 @@ Reglas:
 
 ## Claude
 
+### 2026-12-06 · claude/t62-backend-reproduccion · reproducir y comparar constancias (T-62, #205)
+
+- **Decisión:** `api/diferencias.py` compara solicitudes, respuestas y manifiestos como documentos JSON, sin HTTP ni base. `api/constancias.py` suma las dos rutas del contrato T-61 y reutiliza `CALCULOS`, así la reproducción corre la misma función que el endpoint público.
+- **Decisión:** la reproducción lee la constancia en una transacción y corre el motor afuera, para no bloquear la base mientras calcula. No escribe nada.
+- **Decisión:** con el mismo motor y los mismos datos, una respuesta distinta es un problema del motor: la reproducción lo avisa en `advertencias` y la constancia sigue valiendo por lo que selló.
+- **Migración 3:** `manifiestos_datos` guarda, por huella, las tablas del manifiesto. Se registra al emitir, dentro de la transacción de la constancia. No es dato personal ni va cifrada. Las constancias emitidas antes de esta migración responden `conocidas: false` al comparar datos.
+- **Aceptación:** dos liquidaciones de Galleta con el tramo de la Ley 27.426 hasta 06/2024 o hasta 12/2023 muestran el campo del tramo y el total, que sube $ 246.931,57; la comparación da exacto el ejemplo del contrato. Reproducir con los mismos datos da idéntico, con los seis cálculos.
+- **Contratos:** sin cambios respecto de T-61.
+- **Pendiente:**
+  - reproducir con la imagen de la versión sellada (guía, B-14), cuando haya imágenes etiquetadas;
+  - comparar criterios, cuando exista el registro de B-12.
+- **Pendiente para la otra parte:** T-63 (#206) puede llamar a las dos rutas contra el backend real.
+
 ### 2026-12-06 · claude/t61-contrato-reproduccion · reproducir y comparar constancias (T-61, #204, pedido por el humano)
 
 - **Contexto:** guía del backend para el lanzamiento, B-14: explicar por qué dos liquidaciones dan distinto. Sin criterio jurídico. Apilado sobre la pila de constancias (#199 a #203), porque necesita T-58 y T-59.

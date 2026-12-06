@@ -3,6 +3,9 @@
 El servidor corre el motor con la misma función que el endpoint público del cálculo, así que la
 respuesta sellada es idéntica a la que daría `POST /v1/haber-inicial` (o el que corresponda). Las
 constancias se agregan a la cadena del estudio y nunca cambian; ver `persistencia/constancias.py`.
+
+Una constancia se puede reproducir con el motor y los datos actuales, y dos del mismo caso se
+pueden comparar (T-62, #205; contrato T-61). Las diferencias salen de `api/diferencias.py`.
 """
 
 import sqlite3
@@ -17,6 +20,12 @@ from pydantic import BaseModel, ValidationError
 
 from api.casos import NO_ENCONTRADA, IdCaso, _buscar, citada
 from api.cuentas import _Estricto
+from api.diferencias import (
+    diferencias_de_datos,
+    diferencias_de_motor,
+    diferencias_de_respuesta,
+    diferencias_de_solicitud,
+)
 from api.errores import ErrorApi
 from api.estudio import PATRON_ID
 from api.rutas import (
@@ -39,6 +48,7 @@ from api.solicitudes import (
 from motor import VERSION_MOTOR
 from persistencia import constancias as cadena
 from persistencia.base import instante
+from persistencia.sellos import canonico, huella
 
 Calculo = Literal[
     "haber_inicial", "retiro_invalidez", "pension", "movilidad", "liquidacion", "moratoria"
@@ -55,8 +65,21 @@ CALCULOS: dict[str, tuple[type[BaseModel], Callable[[Request, Any], dict], str]]
 }
 """Cada cálculo sellable: su esquema de entrada, la función del endpoint público y su ruta."""
 
+NOMBRES: dict[str, str] = {
+    "haber_inicial": "haber inicial",
+    "retiro_invalidez": "retiro por invalidez",
+    "pension": "pensión",
+    "movilidad": "movilidad",
+    "liquidacion": "liquidación",
+    "moratoria": "moratoria",
+}
+
 VERIFICACIONES_POR_MINUTO = 30
 CODIGO_INVALIDO = "No hay una constancia con ese código. Revisá que esté completo y sin errores."
+NO_SE_REPRODUJO = (
+    "Con la misma versión del motor y los mismos datos, la respuesta no salió idéntica a la "
+    "sellada. La constancia vale por lo que selló; avisá a soporte para revisar el motor."
+)
 
 constancias = APIRouter(prefix="/v1", tags=["constancias"])
 
@@ -112,7 +135,10 @@ SELECT_CONSTANCIA = """
 """
 
 
-def _detalle(srv: Servicios, con: sqlite3.Connection, caso_id: str, constancia_id: str) -> dict:
+def _leer(
+    srv: Servicios, con: sqlite3.Connection, caso_id: str, constancia_id: str
+) -> tuple[sqlite3.Row, dict]:
+    """La fila de la constancia del caso y su contenido descifrado (`solicitud` y `respuesta`)."""
     fila = con.execute(
         SELECT_CONSTANCIA + " WHERE c.id = ? AND c.caso_id = ?", (constancia_id, caso_id)
     ).fetchone()
@@ -125,6 +151,37 @@ def _detalle(srv: Servicios, con: sqlite3.Connection, caso_id: str, constancia_i
     contenido = srv.cifrador.descifrar(
         guardado["contenido"], cadena.lugar_del_contenido(caso_id, constancia_id)
     )
+    return fila, contenido
+
+
+def _lado(srv: Servicios, fila: sqlite3.Row) -> dict:
+    """Esquema `LadoComparado`."""
+    return {
+        "id": fila["id"],
+        "codigo_verificacion": srv.sellador.codigo(fila["id"]),
+        "secuencia": fila["secuencia"],
+        "creada": fila["creada"],
+        "version_motor": fila["version_motor"],
+        "commit": fila["commit_motor"],
+        "version_datos": fila["version_datos"],
+        "huella_datos": fila["huella_datos"],
+        "huella_solicitud": fila["huella_solicitud"],
+        "huella_respuesta": fila["huella_respuesta"],
+    }
+
+
+def _version_datos(srv: Servicios, respuesta: dict) -> str:
+    """La que declara la respuesta (casi todos los cálculos) o, si no declara, la del servicio."""
+    declarada = respuesta.get("version_datos")
+    return declarada if isinstance(declarada, str) else srv.config.version_datos
+
+
+def _tablas_actuales(request: Request) -> list[dict]:
+    return request.app.state.manifiesto.a_dict()["tablas"]
+
+
+def _detalle(srv: Servicios, con: sqlite3.Connection, caso_id: str, constancia_id: str) -> dict:
+    fila, contenido = _leer(srv, con, caso_id, constancia_id)
     return {
         **_a_contrato(srv, fila),
         "solicitud": contenido["solicitud"],
@@ -143,16 +200,17 @@ def emitir_constancia(request: Request, caso_id: IdCaso, datos: ConstanciaSolici
         exigir_suscripcion(request, ctx)
         _buscar(con, ctx, caso_id)
         respuesta, _ = _correr(request, datos.calculo, datos.solicitud)
-        declarada = respuesta.get("version_datos")
         sello = cadena.Sello(
             calculo=datos.calculo,
             solicitud=datos.solicitud,
             respuesta=respuesta,
             version_motor=VERSION_MOTOR,
             commit=srv.config.commit,
-            version_datos=declarada if isinstance(declarada, str) else srv.config.version_datos,
+            version_datos=_version_datos(srv, respuesta),
             huella_datos=huella_de_los_datos(request),
         )
+        creada = instante(srv.ahora())
+        cadena.registrar_manifiesto(con, sello.huella_datos, _tablas_actuales(request), creada)
         constancia_id = cadena.emitir(
             con,
             srv.sellador,
@@ -160,7 +218,7 @@ def emitir_constancia(request: Request, caso_id: IdCaso, datos: ConstanciaSolici
             estudio_id=ctx.estudio["id"],
             caso_id=caso_id,
             usuario_id=ctx.usuario["id"],
-            creada=instante(srv.ahora()),
+            creada=creada,
             sello=sello,
         )
         cuerpo = _detalle(srv, con, caso_id, constancia_id)
@@ -192,6 +250,87 @@ def obtener_constancia(request: Request, caso_id: IdCaso, constancia_id: IdConst
         ctx = autenticar(request, con)
         _buscar(con, ctx, caso_id)
         return _detalle(srv, con, caso_id, constancia_id)
+
+
+@constancias.post(
+    "/casos/{caso_id}/constancias/{constancia_id}/reproduccion",
+    operation_id="reproducirConstancia",
+)
+def reproducir_constancia(request: Request, caso_id: IdCaso, constancia_id: IdConstancia):
+    """Vuelve a correr la solicitud sellada. No emite una constancia ni cambia el caso."""
+    srv = servicios(request)
+    with srv.almacen.transaccion() as con:
+        ctx = autenticar(request, con)
+        _buscar(con, ctx, caso_id)
+        fila, contenido = _leer(srv, con, caso_id, constancia_id)
+        tablas_selladas = cadena.tablas_del_manifiesto(con, fila["huella_datos"])
+    # Afuera de la transacción: el motor no necesita la base, y así no la bloquea mientras corre.
+    respuesta, _ = _correr(request, fila["calculo"], contenido["solicitud"])
+    huella_respuesta = huella(canonico(respuesta))
+    identica = huella_respuesta == fila["huella_respuesta"]
+    huella_actual = huella_de_los_datos(request)
+    motor = diferencias_de_motor(fila["version_motor"], VERSION_MOTOR)
+    datos = diferencias_de_datos(
+        fila["huella_datos"], huella_actual, tablas_selladas, _tablas_actuales(request)
+    )
+    # Con el mismo motor y los mismos datos tiene que dar idéntico: si no, es un problema del motor.
+    anomala = not identica and motor["igual"] and datos["igual"]
+    return {
+        "calculo": fila["calculo"],
+        "constancia": _lado(srv, fila),
+        "actual": {
+            "version_motor": VERSION_MOTOR,
+            "commit": srv.config.commit,
+            "version_datos": _version_datos(srv, respuesta),
+            "huella_datos": huella_actual,
+            "huella_respuesta": huella_respuesta,
+        },
+        "identica": identica,
+        "motor": motor,
+        "datos": datos,
+        "respuesta": diferencias_de_respuesta(fila["calculo"], contenido["respuesta"], respuesta),
+        "resultado": respuesta,
+        "advertencias": [NO_SE_REPRODUJO] if anomala else [],
+    }
+
+
+@constancias.get(
+    "/casos/{caso_id}/constancias/{constancia_id}/diferencias/{comparada_id}",
+    operation_id="compararConstancias",
+)
+def comparar_constancias(
+    request: Request, caso_id: IdCaso, constancia_id: IdConstancia, comparada_id: IdConstancia
+):
+    """A es la constancia de la ruta y B, la comparada; las diferencias son B − A."""
+    srv = servicios(request)
+    with srv.almacen.transaccion() as con:
+        ctx = autenticar(request, con)
+        _buscar(con, ctx, caso_id)
+        fila_a, contenido_a = _leer(srv, con, caso_id, constancia_id)
+        fila_b, contenido_b = _leer(srv, con, caso_id, comparada_id)
+        if fila_a["calculo"] != fila_b["calculo"]:
+            raise ErrorApi(
+                422,
+                "SOLICITUD_INVALIDA",
+                "Solo se comparan constancias del mismo cálculo: una es de "
+                f"{NOMBRES[fila_a['calculo']]} y la otra, de {NOMBRES[fila_b['calculo']]}.",
+            )
+        tablas_a = cadena.tablas_del_manifiesto(con, fila_a["huella_datos"])
+        tablas_b = cadena.tablas_del_manifiesto(con, fila_b["huella_datos"])
+    calculo = fila_a["calculo"]
+    return {
+        "calculo": calculo,
+        "a": _lado(srv, fila_a),
+        "b": _lado(srv, fila_b),
+        "motor": diferencias_de_motor(fila_a["version_motor"], fila_b["version_motor"]),
+        "datos": diferencias_de_datos(
+            fila_a["huella_datos"], fila_b["huella_datos"], tablas_a, tablas_b
+        ),
+        "solicitud": diferencias_de_solicitud(contenido_a["solicitud"], contenido_b["solicitud"]),
+        "respuesta": diferencias_de_respuesta(
+            calculo, contenido_a["respuesta"], contenido_b["respuesta"]
+        ),
+    }
 
 
 # --- Rutas públicas ---------------------------------------------------------------------------
