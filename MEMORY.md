@@ -26,6 +26,13 @@ Reglas:
 
 ## Claude
 
+### 2026-12-06 · humano/pulido-v5-9 · pulido: el hilo del caso en tablet y el Excel en violeta (pedido por el humano)
+
+- **Contexto:** los dos pendientes «Baja» de DESIGN.md §21.2, a pedido del humano («continuá puliendo»). Apilado sobre #202.
+- **Decisión:** en tablet, el hilo del caso se desplaza con una línea de tiempo de desplazamiento (`animation-timeline: scroll(self inline)` con `@property --hilo-izq` y `--hilo-der`). El fundido izquierdo aparece al correr la franja y el derecho se va al llegar al final. Sin soporte (`@supports`), queda el fundido derecho de siempre. No es movimiento autónomo: sigue al desplazamiento.
+- **Decisión:** el encabezado de cada hoja del Excel pasa del jade de la v3 al violeta de la marca (`#6B2FD6`, con blanco encima a 6,9:1).
+- **Verificación:** build, lint y 255 tests en tres corridas. En el navegador a 820 px: sin desplazar, solo fundido derecho; al final, solo izquierdo.
+
 ### 2026-12-06 · humano/frontend-indices · pantalla de índices oficiales (pedido por el humano)
 
 - **Contexto:** pendiente «Media» de DESIGN.md §21.2. El backend ya servía `GET /v1/indices/{serie}` y ninguna pantalla lo mostraba. Lo hizo claude a pedido del humano («continuá puliendo»), en una rama `humano/` desde `main`, sin depender de las constancias (#199 a #201).

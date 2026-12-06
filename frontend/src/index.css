@@ -6631,7 +6631,27 @@ html {
 
   .case-thread-list::-webkit-scrollbar { display: none; }
   .case-thread-item { flex: none; }
+
+  /* Con línea de tiempo de desplazamiento: el fundido izquierdo aparece al correr la franja y el derecho se va al
+     llegar al final, así siempre se sabe de qué lado hay más etapas. */
+  @supports (animation-timeline: scroll()) {
+    .case-thread-list {
+      mask-image: linear-gradient(90deg, transparent, #000 var(--hilo-izq), #000 var(--hilo-der), transparent);
+      animation: hilo-fundido linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
 }
+}
+
+@property --hilo-izq { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+@property --hilo-der { syntax: "<percentage>"; inherits: false; initial-value: 85%; }
+
+@keyframes hilo-fundido {
+  0% { --hilo-izq: 0%; --hilo-der: 85%; }
+  12% { --hilo-izq: 12%; }
+  88% { --hilo-der: 85%; }
+  100% { --hilo-izq: 12%; --hilo-der: 100%; }
 }
 
 /* Pasos en pantallas angostas: una fila de números y el nombre del actual. */
