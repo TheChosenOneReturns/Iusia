@@ -3616,6 +3616,42 @@ a.case-thread-link:hover {
   opacity: 0.8;
 }
 
+/*
+ * Un solo régimen disponible (lo habitual): ocupa todo el ancho, con el texto a la izquierda y los números a la derecha,
+ * grandes, en lugar de una tarjeta angosta con dos tercios vacíos al lado.
+ */
+.moratoria-opciones > article:only-of-type { grid-column: 1 / -1; }
+
+@media (width >= 48rem) {
+  /* .app-content gana a la regla de reflujo (.app-content .grid:not([class*="grid-cols"])), que deja una columna. */
+  .app-content .moratoria-opciones > article:only-of-type {
+    grid-template-columns: minmax(0, 1.5fr) minmax(15rem, 1fr);
+    column-gap: 2rem;
+    padding: 1.25rem 1.5rem;
+  }
+
+  .moratoria-opciones > article:only-of-type > * { grid-column: 1; }
+  .moratoria-opciones > article:only-of-type > :first-child { grid-column: 1 / -1; }
+
+  .moratoria-opciones > article:only-of-type > dl {
+    grid-column: 2;
+    grid-row: 2 / span 6;
+    align-self: start;
+    align-items: end;
+    padding: 1rem 1.125rem;
+    border-radius: 0.875rem;
+    background: color-mix(in oklab, var(--hue) 8%, var(--surface-paper));
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hue) 18%, transparent);
+  }
+
+  .moratoria-opciones > article:only-of-type > dl dd {
+    font-family: var(--font-display);
+    font-size: 1.625rem;
+    font-weight: 500;
+    line-height: 1.15;
+  }
+}
+
 .payment-ledger-ghost,
 .payment-ledger-danger {
   display: inline-flex;
@@ -5998,20 +6034,24 @@ html {
 
 .csv-import-input {
   grid-column: 1 / -1;
+  justify-self: start;
   max-inline-size: 100%;
-  font-size: 0.8125rem;
-  color: var(--text-muted);
+  /* Solo el botón: el texto del navegador («Ningún archivo seleccionado») se cortaba y el resultado ya lo dice el
+     estado de abajo, porque el campo se vacía después de cada importación. */
+  font-size: 0;
+  color: transparent;
 }
 
 .csv-import-input::file-selector-button {
   min-block-size: 2.75rem;
-  margin-inline-end: 0.75rem;
+  margin-inline-end: 0;
   padding: 0.375rem 0.875rem;
   border: 1px solid var(--border-strong);
   border-radius: 0.5rem;
   background: var(--surface-paper);
   color: var(--text-primary);
   font: inherit;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -6036,7 +6076,6 @@ html {
   .csv-import-input {
     grid-column: auto;
     justify-self: end;
-    inline-size: 15rem;
   }
 }
 
@@ -8787,4 +8826,29 @@ button.app-account .avatar[data-retrato] { inline-size: 2rem; block-size: 2rem; 
   from { --anclas-fundido: 84%; }
   92% { --anclas-fundido: 92%; }
   to { --anclas-fundido: 100%; }
+}
+
+/*
+ * Libro mensual simple (período e importe) en teléfonos angostos: el mes no entraba en media fila («septiem…»).
+ * Cada fila pasa a dos renglones: el mes entero arriba y el importe abajo, con el número y la cruz a los costados.
+ */
+@media (max-width: 29.99rem) {
+  .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-head { display: none; }
+
+  .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-row {
+    grid-template-columns: 1.5rem minmax(0, 1fr) 2.75rem;
+    grid-template-areas:
+      "n periodo quitar"
+      "n monto .";
+    row-gap: 0.25rem;
+    padding-block: 0.5rem;
+    border-block-end: 1px solid var(--border-subtle);
+    border-radius: 0;
+  }
+
+  .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-row > .payment-ledger-index { grid-area: n; align-self: start; padding-block-start: 0.75rem; }
+  .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-row > input[type="month"] { grid-area: periodo; }
+  .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-row > input[inputmode="decimal"] { grid-area: monto; }
+  .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-row > .payment-ledger-remove { grid-area: quitar; }
+  .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-row > .payment-ledger-note { grid-column: 2 / -1; }
 }
