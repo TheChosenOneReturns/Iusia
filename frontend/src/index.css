@@ -9353,3 +9353,234 @@ body { background-image: var(--grano-papel); }
     filter: none;
   }
 }
+
+/* ══ v5.9 · Constancias de cálculo (T-60) ═══════════════════════════════
+   Verificación pública, cuenta corriente del caso y códigos en el expediente. El sello se dice con el tono positivo
+   y un escudo; lo alterado, con el de peligro. Las huellas van en mono y se cortan donde haga falta. */
+
+/* ── Verificación pública: una banda de tinta con la marca y el formulario sobre papel */
+.verificacion {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-block-size: 100dvh;
+  background: var(--surface-canvas);
+}
+
+.verificacion-banda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 1rem clamp(1.25rem, 4vw, 2.5rem);
+  background:
+    var(--grano),
+    radial-gradient(70% 140% at 50% 0%, #4a24a3 0%, transparent 70%),
+    linear-gradient(180deg, #22124f 0%, var(--ink-night) 100%);
+  color: #fff;
+}
+
+.verificacion-nombre { font-size: 1.5rem; }
+
+.verificacion-banda-texto {
+  margin-inline-start: auto;
+  color: var(--text-on-ink-label);
+  font-size: 0.9375rem;
+}
+
+.verificacion-cuerpo {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  inline-size: min(100% - 2.5rem, 44rem);
+  margin-inline: auto;
+  padding-block: clamp(2rem, 6vh, 4rem) 3rem;
+}
+
+.verificacion-formulario { display: grid; gap: 0.375rem; }
+
+.verificacion-campo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.verificacion-campo input {
+  flex: 1 1 16rem;
+  letter-spacing: 0.04em;
+}
+
+.verificacion-aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  margin: 0;
+}
+
+.verificacion-resultado {
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--tone-positive-border);
+  border-radius: 0.875rem;
+  background: var(--surface-paper);
+  box-shadow: inset 0 3px 0 var(--tone-positive-accent);
+}
+
+.verificacion-resultado.is-alterada {
+  border-color: var(--tone-danger-border);
+  box-shadow: inset 0 3px 0 var(--tone-danger-accent);
+}
+
+.verificacion-veredicto {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  color: var(--tone-positive-text);
+}
+
+.is-alterada .verificacion-veredicto { color: var(--tone-danger-text); }
+
+.verificacion-veredicto h2 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.verificacion-veredicto p { color: var(--text-secondary); }
+
+.verificacion-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.875rem 1.5rem;
+  margin: 0;
+}
+
+.verificacion-datos dt,
+.verificacion-huella dt {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.verificacion-datos dd {
+  margin: 0.125rem 0 0;
+  color: var(--text-primary);
+}
+
+.verificacion-tecnico {
+  display: grid;
+  gap: 0.75rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--panel-border);
+}
+
+.verificacion-tecnico summary {
+  cursor: pointer;
+  color: var(--text-link);
+  font-weight: 600;
+}
+
+.verificacion-tecnico[open] { gap: 0.875rem; }
+
+.verificacion-huella dd {
+  margin: 0.125rem 0 0;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+@media (width < 40rem) {
+  .verificacion-banda-texto { inline-size: 100%; margin-inline-start: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .verificacion-resultado { animation: veredicto-dato 420ms var(--ease-out) both; }
+}
+
+/* ── Cuenta corriente del caso */
+.cuenta-corriente {
+  display: grid;
+  list-style: none;
+}
+
+.cuenta-corriente li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "calculo codigo" "meta codigo";
+  align-items: center;
+  gap: 0.125rem 1rem;
+  padding-block: 0.75rem;
+  border-block-end: 1px solid var(--panel-border);
+}
+
+.cuenta-corriente li:last-child { border-block-end: 0; }
+.cuenta-corriente-calculo { grid-area: calculo; font-weight: 600; color: var(--text-primary); }
+.cuenta-corriente-meta { grid-area: meta; color: var(--text-muted); font-size: 0.875rem; }
+
+.cuenta-corriente-codigo {
+  grid-area: codigo;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--tone-positive-border);
+  border-radius: 0.5rem;
+  background: var(--tone-positive-bg);
+  color: var(--tone-positive-text);
+  font-size: 0.8125rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.cuenta-corriente-codigo:hover { text-decoration: underline; }
+
+@media (width < 40rem) {
+  .cuenta-corriente li {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "calculo" "meta" "codigo";
+  }
+
+  .cuenta-corriente-codigo { justify-self: start; margin-block-start: 0.375rem; }
+}
+
+.portada-etapa-sello {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--tone-positive-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* ── Código de la constancia bajo el título de cada hoja del expediente */
+.entrega-constancia {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--tone-positive-border);
+  border-radius: 0.625rem;
+  background: var(--tone-positive-bg);
+  color: var(--tone-positive-text);
+  font-size: 0.875rem;
+}
+
+.entrega-constancia code {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.entrega-constancia-url { overflow-wrap: anywhere; }
+
+@media print {
+  .entrega-constancia {
+    break-inside: avoid;
+    border-color: #6b7280;
+    background: none;
+    color: #111;
+  }
+}
+
+@media (forced-colors: active) {
+  .verificacion-resultado,
+  .cuenta-corriente-codigo,
+  .entrega-constancia { border-color: CanvasText; }
+}

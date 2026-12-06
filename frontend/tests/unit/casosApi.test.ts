@@ -3,7 +3,7 @@ import haberResult from '../../../contracts/ejemplos/haber-inicial.resultado.jso
 import haberRequest from '../../../contracts/ejemplos/haber-inicial.solicitud.json'
 import sesionEjemplo from '../../../contracts/ejemplos/sesion.json'
 import { createApiRepositorio } from '../../src/lib/casos/api'
-import { separar, unir } from '../../src/lib/casos/resultados'
+import { conRespuesta, corridas, firma, selloVigente, separar, unir } from '../../src/lib/casos/resultados'
 import { CasosError, type CaseSnapshot } from '../../src/lib/casos/types'
 
 const BASE = 'http://localhost:8000'
@@ -19,6 +19,7 @@ function snapshot(): CaseSnapshot {
       'haber.calculo': {
         result: haberResult.value,
         criterion: 'oficial',
+        request: haberRequest.value,
         comparison: { criterion: 'judicial_isbic', result: { ...haberResult.value, haber_inicial: '1300000.00' } },
       },
       'movilidad.borrador': { haber: '1000.00' },
@@ -35,9 +36,20 @@ function snapshot(): CaseSnapshot {
 
 type Pedido = { metodo: string; ruta: string; headers: Record<string, string>; cuerpo: unknown; credentials?: RequestCredentials }
 
-/** Servidor falso con las reglas del contrato que usa el adaptador: csrf, If-Match y versión que sube. */
-function servidor() {
+/** La respuesta que el servidor falso da al sellar cada solicitud: la misma que calculó la pantalla. */
+function respuestaDe(calculo: string, solicitud: Record<string, unknown>): unknown {
+  if (calculo === 'movilidad') return legal
+  if (solicitud.criterio_actualizacion === 'judicial_isbic') return { ...haberResult.value, haber_inicial: '1300000.00' }
+  return haberResult.value
+}
+
+/**
+ * Servidor falso con las reglas del contrato que usa el adaptador: csrf, If-Match y versión que sube. Sella como el
+ * de T-59: emitir una constancia no cambia la versión del caso, y el caso devuelve cada constancia citada.
+ */
+function servidor({ sellar = respuestaDe as (calculo: string, solicitud: Record<string, unknown>) => unknown, sinDatos = false } = {}) {
   const pedidos: Pedido[] = []
+  let emitidas = 0
   let csrf = 'csrf-uno'
   let rechazarCsrfUnaVez = false
   const casos = new Map<string, { version: number; borrador: unknown; resultados: Record<string, Record<string, unknown>> }>()
@@ -46,10 +58,16 @@ function servidor() {
     new Response(cuerpo === undefined ? null : JSON.stringify(cuerpo), { status: estado, headers: { 'Content-Type': 'application/json', ...headers } })
   const error = (estado: number, codigo: string, mensaje: string, headers?: Record<string, string>) => json(estado, { codigo, mensaje }, headers)
 
+  const citada = (cid: string) => ({
+    id: cid, codigo_verificacion: `${cid.slice(4).toUpperCase()}-CONTROL1`, verificacion_url: `https://iusia.test/verificacion/${cid}`,
+    calculo: 'haber_inicial', creada: '2026-12-03T10:00:00-03:00',
+  })
+
   function caso(id: string) {
     const guardado = casos.get(id)!
-    const resultados = Object.fromEntries(Object.entries(guardado.resultados).map(([etapa, r]) => [etapa, {
+    const resultados = Object.fromEntries(Object.entries(guardado.resultados).map(([etapa, { constancias, ...r }]) => [etapa, {
       ...r, calculado: '2026-12-03T10:00:00-03:00', desactualizado: false, guardado_por: responsable,
+      ...(Array.isArray(constancias) ? { constancias: constancias.map((cid: string) => citada(cid)) } : {}),
     }]))
     return {
       id, nombre: 'Pérez Ficticio, Juan', tramite: 'jubilacion_ordinaria', responsable,
@@ -78,6 +96,13 @@ function servidor() {
     if (ruta === '/v1/casos' && metodo === 'POST') {
       casos.set('caso_nuevo01', { version: 1, borrador: (cuerpo as { borrador: unknown }).borrador ?? null, resultados: {} })
       return json(201, caso('caso_nuevo01'))
+    }
+    const constancia = /^\/v1\/casos\/(\w+)\/constancias$/.exec(ruta)
+    if (constancia && metodo === 'POST') {
+      if (sinDatos) return error(404, 'SIN_DATOS', 'Faltan las tablas de ese período.')
+      const { calculo, solicitud } = cuerpo as { calculo: string; solicitud: Record<string, unknown> }
+      emitidas += 1
+      return json(201, { ...citada(`cst_sellada${String(emitidas).padStart(4, '0')}`), calculo, solicitud, resultado: sellar(calculo, solicitud) })
     }
     const enCaso = /^\/v1\/casos\/(\w+)(?:\/resultados\/(\w+))?$/.exec(ruta)
     if (enCaso) {
@@ -122,6 +147,16 @@ describe('Reparto del caso entre borrador y resultados', () => {
     expect(borrador.fields['movilidad.solicitud']).toBeUndefined()
 
     expect(unir(JSON.parse(JSON.stringify(borrador)), resultados)).toEqual(original)
+  })
+
+  it('un haber del cálculo rápido guarda la solicitud que lo produjo, aunque la carga no la tenga', () => {
+    const rapido = snapshot()
+    delete rapido.fields['carga.solicitud']
+
+    const { resultados } = separar(rapido)
+
+    expect(resultados.haber_inicial?.solicitud).toEqual(haberRequest.value)
+    expect(resultados.comparacion?.solicitud).toEqual({ ...haberRequest.value, criterio_actualizacion: 'judicial_isbic' })
   })
 
   it('un resultado que ya no está en el servidor no deja la marca en el caso', () => {
@@ -171,8 +206,11 @@ describe('Repositorio contra el backend', () => {
 
     expect(fake.escrituras()).toEqual([
       'POST /v1/sesion', 'POST /v1/casos',
+      'POST /v1/casos/caso_nuevo01/constancias',
       'PUT /v1/casos/caso_nuevo01/resultados/haber_inicial "1"',
+      'POST /v1/casos/caso_nuevo01/constancias',
       'PUT /v1/casos/caso_nuevo01/resultados/comparacion "2"',
+      'POST /v1/casos/caso_nuevo01/constancias',
       'PUT /v1/casos/caso_nuevo01/resultados/movilidad "3"',
     ])
     expect(caso.version).toBe(4)
@@ -255,5 +293,90 @@ describe('Repositorio contra el backend', () => {
     const casos = await repo.casos.listar()
     expect(casos.map((c) => [c.id, c.estado])).toEqual([['caso_aaaaaa', 'borrador'], ['caso_bbbbbb', 'desactualizado']])
     expect(casos[1].snapshot.stages.movilidad?.path).toBe('/movilidad')
+  })
+})
+
+describe('Constancias al guardar (T-58)', () => {
+  it('sella cada corrida y el resultado guardado cita sus constancias', async () => {
+    const fake = servidor()
+    const repo = createApiRepositorio(BASE, fake.fetcher)
+    await repo.sesion.ingresar('laura@ejemplo.test', 'x')
+
+    const caso = await repo.casos.crear({ nombre: 'Pérez Ficticio, Juan', tramite: 'jubilacion_ordinaria', snapshot: snapshot() })
+
+    const emitidas = fake.pedidos.filter((p) => p.ruta.endsWith('/constancias'))
+    expect(emitidas.map((p) => p.cuerpo)).toEqual([
+      { calculo: 'haber_inicial', solicitud: haberRequest.value },
+      { calculo: 'haber_inicial', solicitud: { ...haberRequest.value, criterio_actualizacion: 'judicial_isbic' } },
+      { calculo: 'movilidad', solicitud: { haber: '1000.00', periodo_base: '2026-10' } },
+    ])
+    const guardado = fake.pedidos.find((p) => p.ruta.endsWith('/resultados/haber_inicial'))
+    expect(guardado?.cuerpo).toMatchObject({ resultado: haberResult.value, constancias: ['cst_sellada0001'] })
+    expect(caso.sellos?.haber_inicial?.constancias.map((c) => c.codigo_verificacion)).toEqual(['SELLADA0001-CONTROL1'])
+    // El código vale mientras el resultado en memoria sea el sellado.
+    const actuales = separar(snapshot()).resultados
+    expect(selloVigente(caso.sellos, 'haber_inicial', actuales.haber_inicial)).toBeDefined()
+    expect(selloVigente(caso.sellos, 'haber_inicial', { ...actuales.haber_inicial!, version_datos: '2027-01' })).toBeUndefined()
+  })
+
+  it('guarda lo que calculó el servidor, aunque difiera de lo que tenía la pantalla', async () => {
+    const actualizado = { ...haberResult.value, haber_inicial: '1260000.00' }
+    const fake = servidor({ sellar: (calculo, solicitud) => calculo === 'haber_inicial' && !solicitud.criterio_actualizacion?.toString().includes('judicial') ? actualizado : respuestaDe(calculo, solicitud) })
+    const repo = createApiRepositorio(BASE, fake.fetcher)
+    await repo.sesion.ingresar('laura@ejemplo.test', 'x')
+
+    const caso = await repo.casos.crear({ nombre: 'Pérez Ficticio, Juan', tramite: 'jubilacion_ordinaria', snapshot: snapshot() })
+
+    const guardado = fake.pedidos.find((p) => p.ruta.endsWith('/resultados/haber_inicial'))
+    expect((guardado?.cuerpo as { resultado: { haber_inicial: string } }).resultado.haber_inicial).toBe('1260000.00')
+    // La pantalla tiene otro número: el expediente no le imprime el código de esa constancia.
+    expect(selloVigente(caso.sellos, 'haber_inicial', separar(snapshot()).resultados.haber_inicial)).toBeUndefined()
+  })
+
+  it('si el servidor ya no puede calcular, la etapa se guarda sin constancia', async () => {
+    const fake = servidor({ sinDatos: true })
+    const repo = createApiRepositorio(BASE, fake.fetcher)
+    await repo.sesion.ingresar('laura@ejemplo.test', 'x')
+
+    const caso = await repo.casos.crear({ nombre: 'Pérez Ficticio, Juan', tramite: 'jubilacion_ordinaria', snapshot: snapshot() })
+
+    const guardado = fake.pedidos.find((p) => p.ruta.endsWith('/resultados/haber_inicial'))
+    expect(guardado?.cuerpo).not.toHaveProperty('constancias')
+    expect(caso.sellos).toEqual({})
+    expect(caso.snapshot).toEqual(snapshot())
+  })
+
+  it('la movilidad sella el escenario legal sin tramos y el de la sentencia con ellos', () => {
+    const tramo = { formula: 'badaro', desde: '2002-01', hasta: '2006-12' }
+    const entrada = {
+      solicitud: { haber: '1000.00', periodo_base: '2001-12', periodo_hasta: '2007-01', tramos_sentencia: [tramo], treinta_anios_efectivos: false },
+      resultado: { legal: { version_datos: '2026-12' }, judicial: { version_datos: '2026-12' } },
+      version_datos: '2026-12',
+    }
+
+    const lista = corridas('movilidad', entrada)
+
+    expect(lista).toEqual([
+      { calculo: 'movilidad', solicitud: { haber: '1000.00', periodo_base: '2001-12', periodo_hasta: '2007-01' }, camino: 'legal' },
+      { calculo: 'movilidad', solicitud: { haber: '1000.00', periodo_base: '2001-12', periodo_hasta: '2007-01', tramos_sentencia: [tramo] }, camino: 'judicial' },
+    ])
+    const sellada = conRespuesta('movilidad', entrada, 'judicial', { version_datos: '2027-01', haber_final: '2423.45' })
+    expect(sellada.resultado).toEqual({ legal: { version_datos: '2026-12' }, judicial: { version_datos: '2027-01', haber_final: '2423.45' } })
+    expect(sellada.version_datos).toBe('2026-12')
+    expect(firma(sellada)).not.toBe(firma(entrada))
+  })
+
+  it('con 30 años efectivos el pedido de movilidad lo lleva, como lo manda la pantalla', () => {
+    const lista = corridas('movilidad', {
+      solicitud: { haber: '1000.00', periodo_base: '2026-10', tramos_sentencia: [], treinta_anios_efectivos: true },
+      resultado: { legal: { version_datos: '2026-12' } },
+      version_datos: '2026-12',
+    })
+
+    expect(lista).toEqual([{ calculo: 'movilidad', solicitud: { haber: '1000.00', periodo_base: '2026-10', treinta_anios_efectivos: true }, camino: 'legal' }])
+  })
+
+  it('una comparación con error no tiene nada que sellar', () => {
+    expect(corridas('comparacion', { solicitud: {}, resultado: { criterion: 'judicial_isbic', error: 'Sin datos' }, version_datos: '2026-12' })).toEqual([])
   })
 })
