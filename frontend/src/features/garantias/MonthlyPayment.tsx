@@ -3,14 +3,14 @@ import type { ReactNode } from 'react'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay, NormBadge } from '../../components/ui/TraceabilityPrimitives'
 import { formatPeriodo } from '../../lib/format'
-import { accessRoutes } from '../caso/caseLabels'
+import { accessRoutes, zonasAustrales } from '../caso/caseLabels'
 import { hasMonthlyPayment, type MonthlyGuarantees } from './guarantees'
 
 /** El texto de la fórmula viene de la API; solo se evita que el corte de línea separe «$» de la cifra. */
 const keepPesosTogether = (formula: string) => formula.replaceAll('$ ', '$ ')
 
 /**
- * Cobro del mes de alta: el haber, el suplemento del art. 125 bis y el bono, cada uno con su fórmula y su norma,
+ * Cobro del mes de alta: el haber, el suplemento del art. 125 bis, la bonificación por zona austral y el bono, cada uno con su fórmula y su norma,
  * y el total que informa la API. No suma nada: si la API no manda `total_mensual`, no hay fila de total.
  * `id` arma los ids de la sección; en el expediente conviven el haber, el retiro y la pensión.
  */
@@ -24,7 +24,7 @@ export function MonthlyPayment({ id, periodo, base, guarantees, caption, childre
   children?: ReactNode
 }) {
   if (!hasMonthlyPayment(guarantees)) return null
-  const { suplemento_smvm: supplement, bono_previsional: bonus, total_mensual: total } = guarantees
+  const { suplemento_smvm: supplement, bono_previsional: bonus, bonificacion_zona_austral: zone, total_mensual: total } = guarantees
 
   return (
     <section
@@ -81,6 +81,29 @@ export function MonthlyPayment({ id, periodo, base, guarantees, caption, childre
                   </details>
                 </th>
                 <td className="col-total text-end whitespace-nowrap align-top"><MoneyDisplay amount={supplement.monto} weight="medium" /></td>
+              </tr>
+            )}
+            {zone && (
+              <tr>
+                <th scope="row" className="text-start font-medium text-slate-900 whitespace-normal">
+                  <span className="flex flex-wrap items-center gap-2">
+                    Bonificación por zona austral
+                    <StatusPill tone={Number(zone.monto) > 0 ? 'positive' : 'prescribed'}>{zonasAustrales[zone.zona]}</StatusPill>
+                  </span>
+                  <span className="monthly-payment-note">Exige residir en la zona: más de 90 días seguidos fuera del país la hacen perder.</span>
+                  <details className="monthly-payment-more">
+                  <summary className="monthly-payment-more-summary">
+                    Cómo se calcula
+                    <ChevronDown aria-hidden="true" size={13} className="monthly-payment-more-chevron" />
+                  </summary>
+                  <span className="monthly-payment-detail">
+                    <span className="tabular-amount">Coeficiente {zone.coeficiente.replace('.', ',')} sobre el haber{supplement && Number(supplement.monto) > 0 ? ' más el suplemento' : ''}.</span>
+                    <code className="monthly-payment-formula">{keepPesosTogether(zone.formula)}</code>
+                    <NormBadge norma={zone.norma} fuenteUrl={zone.fuente_url} />
+                  </span>
+                  </details>
+                </th>
+                <td className="col-total text-end whitespace-nowrap align-top"><MoneyDisplay amount={zone.monto} weight="medium" /></td>
               </tr>
             )}
             {bonus && (

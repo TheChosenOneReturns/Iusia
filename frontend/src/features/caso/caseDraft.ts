@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { components } from '../../api/schema'
 import { contractDate as date, contractMoney as money, contractMonth as month, optionalNonNegativeMoney } from '../../lib/contractFields'
 import type { ValidatedRegime } from './specialRegime'
+import { zonasAustrales, type ZonaAustral } from './caseLabels'
 import { differentialActivitySchema, differentialRegimeSchema, differentialThresholdSchema, requiresDeclaredThresholds } from './differentialRegime'
 
 export type CaseRequest = components['schemas']['HaberInicialSolicitud']
@@ -38,6 +39,9 @@ export const detailsSchema = z.object({
   }),
   /** Concurrencia de haberes (contrato T-44): va en la raíz y solo entra en el H del bono. Vacío no viaja. */
   otras_prestaciones: optionalNonNegativeMoney,
+  /** Zona de residencia para la bonificación de la Ley 19.485 (contrato T-67). Vacío no viaja. */
+  zona_austral: z.string().optional().transform((value) => value || undefined)
+    .pipe(z.enum(Object.keys(zonasAustrales) as [ZonaAustral, ...ZonaAustral[]]).optional()),
 }).refine(
   ({ afiliado, fecha_cese }) => afiliado.fecha_nacimiento <= fecha_cese,
   { path: ['fecha_cese'], message: 'El cese debe ser igual o posterior al nacimiento.' },
@@ -117,7 +121,7 @@ export function prepareCase(
   pay: z.output<typeof payDetailsSchema>,
   specialRegime?: ValidatedRegime,
 ): CaseRequest {
-  const { otras_prestaciones: otherBenefits, ...caseDetails } = details
+  const { otras_prestaciones: otherBenefits, zona_austral: zona, ...caseDetails } = details
   const { hijos, ...affiliate } = details.afiliado
   const { regimen, ...special } = specialRegime ?? { regimen: 'general' as const }
   const differential = services.servicios.some((row) => row.regimen_diferencial)
@@ -134,5 +138,6 @@ export function prepareCase(
     ...(pay.modo === 'simulacion' ? { promedio_actualizado: pay.promedio_actualizado } : {}),
     ...(regimen !== 'general' ? { regimen, regimen_especial: special } : {}),
     ...(otherBenefits !== undefined ? { otras_prestaciones: otherBenefits } : {}),
+    ...(zona ? { zona_austral: zona } : {}),
   }
 }

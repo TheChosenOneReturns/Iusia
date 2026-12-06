@@ -120,7 +120,8 @@ export function MobilityResults({
   const rows = useMemo(() => buildRows(legal, judicial), [legal, judicial])
   const hasSupplement = rows.some((row) => row.suplemento_smvm !== undefined)
   const hasBonus = rows.some((row) => row.bono_previsional !== undefined)
-  const extraColumns = Number(hasSupplement) + Number(hasBonus)
+  const hasZone = rows.some((row) => row.bonificacion_zona_austral !== undefined)
+  const extraColumns = Number(hasSupplement) + Number(hasBonus) + Number(hasZone)
   const previousRows = useMemo(() => previous && buildRows(previous.legal, previous.judicial), [previous])
   const [anchored, setAnchored] = useState<string>()
 
@@ -258,6 +259,7 @@ export function MobilityResults({
                     <th scope="col" className="col-total text-end">Haber</th>
                     {hasSupplement && <th scope="col" className="col-p2 text-end">Suplemento 82 % SMVM</th>}
                     {hasBonus && <th scope="col" className="col-p2 text-end">Bono previsional</th>}
+                    {hasZone && <th scope="col" className="col-p2 text-end">Zona austral</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -322,6 +324,11 @@ export function MobilityResults({
                             {row.bono_previsional ? <MoneyDisplay amount={row.bono_previsional} weight="normal" /> : <span className="text-slate-500">—</span>}
                           </td>
                         )}
+                        {hasZone && (
+                          <td className="col-p2 text-end whitespace-nowrap">
+                            {row.bonificacion_zona_austral ? <MoneyDisplay amount={row.bonificacion_zona_austral} weight="normal" /> : <span className="text-slate-500">—</span>}
+                          </td>
+                        )}
                       </tr>
                     )
                   })}
@@ -355,6 +362,9 @@ export function MobilityResults({
                     : []),
                   ...(detail.bono_previsional
                     ? [{ label: 'Bono previsional', value: <MoneyDisplay amount={detail.bono_previsional} weight="medium" /> }]
+                    : []),
+                  ...(detail.bonificacion_zona_austral
+                    ? [{ label: 'Bonificación por zona austral', value: <MoneyDisplay amount={detail.bonificacion_zona_austral} weight="medium" /> }]
                     : []),
                 ]}
               />

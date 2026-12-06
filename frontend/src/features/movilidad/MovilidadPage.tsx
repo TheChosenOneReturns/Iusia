@@ -8,7 +8,8 @@ import { NextStep } from '../../components/ui/NextStep'
 import type { MovementResult } from './movementDraft'
 import type { components } from '../../api/schema'
 import { handOffInterval, type CourtIntervalRow } from '../../lib/courtIntervals'
-import { CaseInput } from '../caso/CaseFields'
+import { CaseInput, CaseSelect } from '../caso/CaseFields'
+import { zonasAustrales, type ZonaAustral } from '../caso/caseLabels'
 import { CourtIntervals } from './CourtIntervals'
 import { MobilityResults } from './MobilityResults'
 import { usePreviousResult } from '../../lib/useChangedCells'
@@ -28,6 +29,8 @@ type Draft = {
   periodo_hasta: string
   tramos_sentencia: CourtIntervalRow[]
   treinta_anios_efectivos: boolean
+  /** Un borrador guardado antes de T-67 no lo tiene. */
+  zona_austral?: string
 }
 
 function CalculationError({ label, error }: { label: string; error: ContractError }) {
@@ -48,7 +51,7 @@ function CalculationError({ label, error }: { label: string; error: ContractErro
 
 /** El legal puede faltar: antes de abril 1995 no hay movilidad legal cargada y solo calcula la sentencia (T-46). */
 type SavedMovement = { legal?: MovementResult; judicial?: MovementResult }
-type Handoff = { haber?: string; periodo_base?: string; treinta_anios_efectivos?: boolean; origen?: string; anclar?: string }
+type Handoff = { haber?: string; periodo_base?: string; treinta_anios_efectivos?: boolean; zona_austral?: string; origen?: string; anclar?: string }
 
 export function MovilidadPage() {
   const { state, key: locationKey } = useLocation()
@@ -60,6 +63,7 @@ export function MovilidadPage() {
     periodo_hasta: '',
     tramos_sentencia: [],
     treinta_anios_efectivos: handoff?.treinta_anios_efectivos ?? false,
+    zona_austral: handoff?.zona_austral ?? '',
   }))
   const [saved, setSaved] = useCaseField<SavedMovement | undefined>('movilidad.resultado', undefined)
   // La solicitud va con el resultado: el caso guardado conserva las dos, tal como se enviaron y llegaron.
@@ -73,12 +77,15 @@ export function MovilidadPage() {
     appliedHandoff.current = locationKey
     setDraft((current) => (
       current.haber === handoff.haber && current.periodo_base === (handoff.periodo_base ?? current.periodo_base)
+        && current.treinta_anios_efectivos === (handoff.treinta_anios_efectivos ?? current.treinta_anios_efectivos)
+        && (current.zona_austral ?? '') === (handoff.zona_austral ?? current.zona_austral ?? '')
         ? current
         : {
             ...current,
             haber: handoff.haber ?? current.haber,
             periodo_base: handoff.periodo_base ?? current.periodo_base,
             treinta_anios_efectivos: handoff.treinta_anios_efectivos ?? current.treinta_anios_efectivos,
+            zona_austral: handoff.zona_austral ?? current.zona_austral,
           }
     ))
   }, [handoff, locationKey, setDraft])
@@ -139,7 +146,8 @@ export function MovilidadPage() {
           <p className="handoff-note m-0">
             Cargamos el {handoff.origen ?? 'haber inicial'} de <strong className="tabular-amount">{formatPesos(handoff.haber)}</strong> con alta en{' '}
             <strong className="tabular-amount">{formatPeriodo(handoff.periodo_base)}</strong>
-            {handoff.treinta_anios_efectivos && ', con 30 años de aportes efectivos'}. Elegí hasta qué período proyectarlo.
+            {handoff.treinta_anios_efectivos && ', con 30 años de aportes efectivos'}
+            {handoff.zona_austral && `, con residencia en ${zonasAustrales[handoff.zona_austral as ZonaAustral]}`}. Elegí hasta qué período proyectarlo.
           </p>
         )}
         {Object.keys(errors).length > 0 && (
@@ -167,6 +175,13 @@ export function MovilidadPage() {
             </span>
           </span>
         </label>
+
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+          <CaseSelect<ZonaAustral | ''> id="movilidad-zona-austral" label="Zona austral" options={zonasAustrales}
+            emptyLabel="No reside en la zona austral" error={errors.zona_austral}
+            hint="Informa cada mes la bonificación de la Ley 19.485, con el coeficiente de ese mes."
+            value={draft.zona_austral ?? ''} onChange={(zona_austral) => edit({ zona_austral })} />
+        </div>
 
         <CourtIntervals intervals={draft.tramos_sentencia} errors={errors} disabled={calculation.isPending}
           description="Si tenés una sentencia, agregá los períodos y fórmulas que indica para compararlos con el criterio legal."

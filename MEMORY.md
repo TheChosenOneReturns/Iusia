@@ -26,6 +26,13 @@ Reglas:
 
 ## Claude
 
+### 2026-12-06 · humano/t69-zona-austral · la zona austral en la carga, el cobro del mes y la movilidad (pedido por el humano)
+
+- **Contexto:** apilada sobre T-66 (#217), con el commit del contrato T-67 (#220) para regenerar `schema.d.ts`.
+- **Decisión:** `zona_austral` viaja solo si se eligió (carga del caso y movilidad). El cobro del mes muestra la bonificación con lo que manda la API, sin calcular. «Proyectar con movilidad» pasa la zona; el traspaso ahora también compara la zona y los 30 años efectivos, no solo el haber y el período.
+- **Verificación:** 284 tests unitarios, tipos, lint y 10 e2e con Prism. En el navegador, contra el backend de T-68: el caso de ejemplo en Chubut da $ 501.272,89 de bonificación y $ 1.754.455,11 de total; la movilidad a 12/2026 da $ 512.150,51.
+- **Pendiente para la otra parte:** revisar el PR.
+
 ### 2026-12-06 · claude/t67-contrato-zona-austral · bonificación por zona austral (T-67, #218, pedido por el humano)
 
 - **Contratos:** cambio aditivo en v1.

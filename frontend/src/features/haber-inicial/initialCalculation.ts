@@ -41,6 +41,7 @@ export function initialExample(body: Request) {
   if (differential === 'rural') return 'regimen_diferencial_rural'
   if (differential) return 'tareas_penosas_regimen_general'
   if (body.otras_prestaciones !== undefined) return 'con_otra_prestacion'
+  if (body.zona_austral) return 'zona_austral'
 }
 
 function requestInitial(body: Request) {
