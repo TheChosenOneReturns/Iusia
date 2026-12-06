@@ -220,6 +220,33 @@ describe('Cuenta y casos guardados', () => {
     setThemePreference('system')
   })
 
+  it('la portada muestra la cuenta corriente con el código de cada constancia (T-58)', async () => {
+    const repo = fast()
+    await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
+    const constancia = {
+      id: 'cst_k3v9q2m8zt4a', codigo_verificacion: 'K3V9Q2M8ZT4A-P8ZBS996', verificacion_url: 'https://iusia.test/verificacion/K3V9Q2M8ZT4A-P8ZBS996',
+      calculo: 'haber_inicial' as const, secuencia: 1, creada: '2026-12-06T11:40:00-03:00', calculado_por: null,
+      version_motor: '1.0.0', commit: null, version_datos: '2026-12', huella_datos: `sha256:${'a'.repeat(64)}`, huella_registro: `sha256:${'b'.repeat(64)}`,
+    }
+    const conSello = { ...repo, constancias: { sellado: true, listar: vi.fn(async () => [constancia]) } }
+    renderApp('/casos/caso-calculado', conSello)
+
+    const seccion = await screen.findByRole('region', { name: 'Constancias de cálculo' })
+    const enlace = await within(seccion).findByRole('link', { name: 'Verificar la constancia K3V9Q2M8ZT4A-P8ZBS996' })
+    expect(enlace).toHaveAttribute('href', '/verificacion/K3V9Q2M8ZT4A-P8ZBS996')
+    expect(within(seccion).getByText('Persona que ya no está en el estudio · datos de 12/2026 · motor 1.0.0', { exact: false })).toBeInTheDocument()
+    expect(conSello.constancias.listar).toHaveBeenCalledWith('caso-calculado')
+  })
+
+  it('en la demostración la portada explica que los cálculos no se sellan', async () => {
+    const repo = fast()
+    await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
+    renderApp('/casos/caso-calculado', repo)
+
+    const seccion = await screen.findByRole('region', { name: 'Constancias de cálculo' })
+    expect(await within(seccion).findByText(/En la demostración los cálculos no se sellan/)).toBeInTheDocument()
+  })
+
   it('el modo privado desenfoca los nombres de los otros casos', async () => {
     const user = userEvent.setup()
     const repo = fast()

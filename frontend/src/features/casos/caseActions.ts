@@ -33,7 +33,7 @@ export function useOpenCase() {
   const navigate = useNavigate()
   return useCallback((caso: Caso, destino?: string, fields?: Record<string, unknown>) => {
     store?.restore({ fields: { ...caso.snapshot.fields, ...fields }, stages: caso.snapshot.stages })
-    session.setCasoAbierto({ id: caso.id, nombre: caso.nombre, version: caso.version })
+    session.setCasoAbierto({ id: caso.id, nombre: caso.nombre, version: caso.version, sellos: caso.sellos })
     const stage = lastStage(caso)
     const to = destino ?? (stage ? caso.snapshot.stages[stage]?.path ?? stageInfo[stage].path : undefined) ?? '/caso'
     navigateWithTransition((path) => void navigate(path), window.location.pathname, to)

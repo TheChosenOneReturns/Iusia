@@ -172,7 +172,16 @@
         "guardado_por": {
           "id": "usr_4f8k2m9q",
           "nombre": "Laura Ficticia"
-        }
+        },
+        "constancias": [
+          {
+            "id": "cst_k3v9q2m8zt4a",
+            "codigo_verificacion": "K3V9Q2M8ZT4A-P8ZBS996",
+            "verificacion_url": "https://iusia.example/verificacion/K3V9Q2M8ZT4A-P8ZBS996",
+            "calculo": "haber_inicial",
+            "creada": "2026-12-06T11:40:00-03:00"
+          }
+        ]
       }
     }
   }

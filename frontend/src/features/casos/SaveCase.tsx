@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router'
 import { AnimatedAsset } from '../../components/motion/AnimatedAsset'
 import { useCaseStore } from '../../lib/caso/caseStore'
 import { useSession } from '../../lib/casos/session'
-import { puedeGuardar } from '../../lib/casos/types'
+import { puedeGuardar, type Caso } from '../../lib/casos/types'
 import { useDialogExit } from '../../lib/useDialogExit'
 import { showToast } from '../../lib/toast'
 import { tramiteFor } from './caseActions'
@@ -95,15 +95,15 @@ export function SaveCase() {
     )
   }
 
-  const confirm = (version: number, id: string, nombre: string) => {
-    session.setCasoAbierto({ id, nombre, version })
+  const confirm = ({ version, id, nombre, sellos }: Caso) => {
+    session.setCasoAbierto({ id, nombre, version, sellos })
     setSaved(true)
     showToast(`Caso guardado: ${nombre}`)
   }
 
   async function create(nombre: string) {
     const caso = await session.conSesion((repo) => repo.casos.crear({ nombre, tramite: tramiteFor(pathname), snapshot: store!.snapshot() }))
-    confirm(caso.version, caso.id, caso.nombre)
+    confirm(caso)
   }
 
   async function save() {
@@ -120,7 +120,7 @@ export function SaveCase() {
     setBusy(true)
     try {
       const caso = await session.conSesion((repo) => repo.casos.guardar(abierto.id, { snapshot: store!.snapshot(), version: abierto.version }))
-      confirm(caso.version, caso.id, caso.nombre)
+      confirm(caso)
     } catch (problem) {
       showToast(problem instanceof Error ? problem.message : 'No pudimos guardar el caso.', 'error')
     } finally {

@@ -28,7 +28,7 @@ import { useRestoreFocus } from '../../lib/useRestoreFocus'
 import { useDialogExit } from '../../lib/useDialogExit'
 import { CalculatingState } from '../ui/StateIllustration'
 import { useSession } from '../../lib/casos/session'
-import { useDataVersion, useDatosVencidos } from '../../api/useDataVersion'
+import { useDataVersion, useDatosVencidos, useVersionesDelServidor } from '../../api/useDataVersion'
 import { SaveCase } from '../../features/casos/SaveCase'
 
 /** Destinos de la barra inferior en móvil (DESIGN.md §7.2). El resto vive en «Más». */
@@ -172,6 +172,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
   const session = useSession()
   const vigente = useDataVersion()
   const datosVencidos = useDatosVencidos()
+  const versiones = useVersionesDelServidor()
   const [railCollapsed, setRailCollapsed] = useState(readRailCollapsed)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -329,7 +330,13 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
                 </summary>
                 <p className="app-connection-detail">
                   <strong>Servidor de cálculo</strong>
-                  <span className="font-mono text-xs">{apiEnv.baseUrl}</span>
+                  <span className="font-mono text-xs">{apiEnv.baseUrl || window.location.origin}</span>
+                  {versiones.motor && <span className="text-xs">Motor {versiones.motor}</span>}
+                  {versiones.huella && (
+                    <span className="text-xs" title={versiones.huella}>
+                      Datos <span className="font-mono">{versiones.huella.replace('sha256:', '').slice(0, 12)}</span>
+                    </span>
+                  )}
                 </p>
               </details>
             </div>

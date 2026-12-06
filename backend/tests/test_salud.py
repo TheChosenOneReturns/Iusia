@@ -50,8 +50,14 @@ def test_salud_informa_la_version_de_datos_del_ultimo_periodo_de_la_tabla(monkey
     assert cuerpo["version_datos"] == cargar_montos().ultimo_periodo
 
 
-def test_salud_coincide_con_el_ejemplo_del_contrato(cliente):
-    assert cliente.get("/v1/salud").json() == ejemplo("salud.json")
+def test_salud_coincide_con_el_ejemplo_del_contrato(app, cliente):
+    """La huella cambia con cada tabla nueva: se compara con la del manifiesto que cargó la app."""
+    cuerpo = cliente.get("/v1/salud").json()
+    esperado = ejemplo("salud.json")
+
+    assert cuerpo.pop("huella_datos") == f"sha256:{app.state.manifiesto.huella}"
+    esperado.pop("huella_datos")
+    assert cuerpo == esperado
 
 
 def test_salud_degradada_si_vencio_una_tabla(app, cliente):
