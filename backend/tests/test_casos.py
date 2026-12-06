@@ -310,6 +310,7 @@ def test_con_la_suscripcion_vencida_se_lee_pero_no_se_guarda(titular, reloj):
 def test_ejemplo_del_contrato_se_puede_guardar_tal_cual(titular):
     caso = _crear(titular)
     cuerpo = copy.deepcopy(ejemplo("caso-resultado.solicitud.json"))
+    cuerpo.pop("constancias")  # hasta T-59 (#197) no hay constancias que citar
 
     respuesta = titular.put(f"/v1/casos/{caso['id']}/resultados/haber_inicial", json=cuerpo)
 

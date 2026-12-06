@@ -1,0 +1,19 @@
+{
+  "summary": "Constancia íntegra y con la firma válida",
+  "value": {
+    "codigo_verificacion": "K3V9Q2M8ZT4A-P8ZBS996",
+    "calculo": "haber_inicial",
+    "creada": "2026-12-06T11:40:00-03:00",
+    "version_motor": "1.0.0",
+    "commit": "87d2d87",
+    "version_datos": "2026-12",
+    "huella_datos": "sha256:30e7d60f9bdae5128804e0afc66cc1bd5f421910eb7fb1b96ef032ed39f666ed",
+    "huella_solicitud": "sha256:2986af54032c7bb209cba704cbc80bd31cf908d0de0eeeaf09830a7a6822dc6b",
+    "huella_respuesta": "sha256:e20392959fd956efd655f57ca2d354d56f23fb16c31574915572b7482ac02904",
+    "huella_anterior": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "huella_registro": "sha256:3c3f3fe1b7569eb2c978dd8fa507f970b1944485d96053f98c64b3c589c76308",
+    "firma": "ed25519:0E0wYttdZYZJdAlB9Esa3sgWGNt08hzOvH-JhiC0Nv-1gn-tY9txtYks9b4NeXq1zFyb4OATOgBcSsh6H5JNAg",
+    "registro_integro": true,
+    "firma_valida": true
+  }
+}

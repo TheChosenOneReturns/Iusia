@@ -69,6 +69,7 @@ class ResultadoEntrada(_Estricto):
     solicitud: dict[str, Any]
     resultado: dict[str, Any]
     version_datos: Periodo
+    constancias: Annotated[list[IdEntrada], Field(max_length=4)] = []
 
 
 def _invalida(mensaje: str) -> ErrorApi:
@@ -390,6 +391,9 @@ def guardar_resultado(
         raise _invalida(
             f"version_datos ({datos.version_datos}) no coincide con la del resultado ({declarada})."
         )
+    if datos.constancias:
+        # Las constancias llegan con T-59 (#197): hasta entonces ninguna es de este caso.
+        raise ErrorApi(404, "NO_ENCONTRADO", "No encontramos esa constancia en el caso.")
     contenido = {"solicitud": datos.solicitud, "resultado": datos.resultado}
     if _tamano(contenido) > MAX_RESULTADO:
         raise _invalida("La solicitud y el resultado superan los 2 MiB.")
