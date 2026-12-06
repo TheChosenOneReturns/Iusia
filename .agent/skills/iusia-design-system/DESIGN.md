@@ -990,6 +990,18 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Gráfico:** los valores del período en una línea con su área en el color del módulo, que se descubre de izquierda a derecha. Solo ubica los valores de la API en la pantalla; la tabla es la versión accesible.
 - **Mes por mes:** período, valor y variación mensual, de lo más nuevo a lo más viejo, tal como los devuelve la API (`formatDecimal`, sin pasar por un número). Se ven 12 y el resto a pedido.
 
+### 11.15 Comparar escenarios
+
+- **Propósito:** decidir si conviene reclamar y con qué criterio: qué paga cada criterio y cada fallo para el mismo caso, como el cálculo comparativo de los programas del oficio.
+- **En el riel**, en «Reajuste y cobro», antes de Liquidación, con su denominación azul (`--hue-comparativo`) y la viñeta del sello. El veredicto del haber inicial ofrece «Comparar escenarios».
+- **Formulario:** usa la solicitud con que se calculó el haber (o la de la carga) y no repite datos. Pide la fecha del reclamo y la de liquidación, las dos opcionales («vacía: lo que se reclamaría hoy»), y lo que pagó ANSES: estimarlo con el cálculo legal o usar los haberes de Liquidación. Sin caso, manda a la carga.
+- **Resultado** (`POST /v1/comparativo`; la API propone los escenarios):
+  - el veredicto: el escenario que más paga, su retroactivo con intereses y su diferencia por mes, en pesos y en %, tal como llegan;
+  - la tabla: una fila por escenario con el nombre, qué cambia, el haber inicial, el del último mes, la diferencia y el retroactivo, con una barra que solo ubica el total de la API en proporción al mayor. El de mayor retroactivo lleva su pill y el borde del módulo. Un escenario sin datos ocupa su fila con el motivo;
+  - «No se comparan»: los escenarios que no aplican al caso, con el motivo;
+  - el detalle de cada escenario, plegado: capital, intereses, total, la mayor quita del tope (con «Llega al 15 %»), los avisos y la trazabilidad. **Liquidar este escenario** lleva a Liquidación el haber inicial, los tramos, el tope y las fechas.
+- El frontend no resta ni compara importes: el mayor, las diferencias y los porcentajes vienen de la API.
+
 ---
 
 ## 12. Componentes
@@ -1500,6 +1512,11 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 - **Carga del caso:** «Zona austral» va plegado junto a «Cobra otras jubilaciones o pensiones», con el valor en el rótulo («Reside en Chubut» o «No reside en la zona austral»). Vacío no viaja. La revisión lo muestra.
 - **Cobro del mes:** la fila «Bonificación por zona austral» va entre el suplemento y el bono, con la zona en una pill, la nota de la residencia (90 días fuera del país la hacen perder) y, plegados, el coeficiente, la fórmula y la norma que manda la API. El veredicto dice «con suplemento, zona austral y bono».
 - **Movilidad:** el selector «Zona austral» llega con la zona desde el haber; la tabla suma la columna «Zona austral» y el detalle del mes, su fila. El Excel suma la fila y la columna.
+
+### 21.1n Comparar escenarios (T-72)
+
+- Pantalla nueva `/comparativo` (§11.15), sobre el contrato T-70: tabla de escenarios con barras, veredicto del que más paga, detalle con trazabilidad y paso a Liquidación.
+- Liquidación recibe del comparativo, además del haber y los tramos, el tope declarado inconstitucional y las dos fechas.
 
 ### 21.2 Pendiente
 

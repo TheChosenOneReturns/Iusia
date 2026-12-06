@@ -1,0 +1,156 @@
+import { useMutation } from '@tanstack/react-query'
+import { Scale } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
+import { apiClient } from '../../api/client'
+import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
+import { NoDataNotice } from '../../components/ui/NoDataNotice'
+import { PageHeader } from '../../components/ui/PageHeader'
+import { CalculatingState } from '../../components/ui/StateIllustration'
+import { isNoData } from '../../lib/apiErrors'
+import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
+import { formatPeriodo } from '../../lib/format'
+import { CaseInput } from '../caso/CaseFields'
+import type { InitialCalculation } from '../haber-inicial/initialCalculation'
+import { paymentSchema, type LiquidationDraft } from '../liquidacion/liquidationDraft'
+import { ComparativoResults } from './ComparativoResults'
+import {
+  armarSolicitud, borradorVacio, validarBorrador,
+  type ComparativoBorrador, type ComparativoResultado, type ComparativoSolicitud, type HaberInicialSolicitud,
+} from './comparativoDraft'
+
+/** Los haberes de Liquidación que ya están completos, con los importes como los pide el contrato. */
+function haberesDeLiquidacion(borrador: LiquidationDraft | undefined) {
+  const filas = borrador?.cobrado ?? []
+  const validos = filas.flatMap((fila) => {
+    const leido = paymentSchema.safeParse(fila)
+    return leido.success ? [{ periodo: leido.data.periodo, monto: leido.data.monto }] : []
+  })
+  return { validos, invalidos: filas.length - validos.length }
+}
+
+/** Comparativo de escenarios (contrato T-70): qué paga cada criterio y cada fallo para el caso cargado. */
+export function ComparativoPage() {
+  const [calculo] = useCaseField<InitialCalculation | undefined>('haber.calculo', undefined)
+  const [solicitudCarga] = useCaseField<HaberInicialSolicitud | undefined>('carga.solicitud', undefined)
+  const [liquidacion] = useCaseField<LiquidationDraft | undefined>('liquidacion.borrador', undefined)
+  const [borrador, setBorrador] = useCaseField<ComparativoBorrador>('comparativo.borrador', borradorVacio)
+  const [guardado, setGuardado] = useCaseField<ComparativoResultado | undefined>('comparativo.resultado', undefined)
+  const [, setSolicitud] = useCaseField<ComparativoSolicitud | undefined>('comparativo.solicitud', undefined)
+  const markStage = useMarkStage()
+  const [errores, setErrores] = useState<Record<string, string>>({})
+
+  // El caso tal como se calculó el haber; si todavía no se calculó, la solicitud que armó la carga.
+  const caso = (calculo?.request ?? solicitudCarga) as HaberInicialSolicitud | undefined
+  const haberes = haberesDeLiquidacion(liquidacion)
+
+  const comparacion = useMutation({
+    mutationFn: (body: ComparativoSolicitud) => apiClient.POST('/v1/comparativo', { body }),
+    gcTime: 0,
+    onSuccess: ({ data }, body) => {
+      if (!data) return
+      setGuardado(data)
+      setSolicitud(body)
+      markStage('comparacion', '/comparativo', data.version_datos)
+    },
+  })
+  const errorApi = comparacion.data?.error
+  const resultado = comparacion.data?.data ?? (comparacion.isIdle ? guardado : undefined)
+
+  function editar(cambio: Partial<ComparativoBorrador>) {
+    setBorrador((actual) => ({ ...actual, ...cambio }))
+    setErrores({})
+  }
+
+  function enviar(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!caso) return
+    const siguientes = validarBorrador(borrador)
+    if (borrador.cobrado === 'liquidacion' && haberes.invalidos > 0) {
+      siguientes.cobrado = `Hay ${haberes.invalidos} ${haberes.invalidos === 1 ? 'haber incompleto' : 'haberes incompletos'} en Liquidación. Corregilos o estimá lo cobrado.`
+    }
+    setErrores(siguientes)
+    if (Object.keys(siguientes).length) return
+    comparacion.mutate(armarSolicitud(caso, borrador, haberes.validos))
+  }
+
+  return (
+    <div className="grid min-w-0 gap-6">
+      <PageHeader icon={Scale} title="Comparar escenarios" vineta="sello">
+        Qué paga cada criterio y cada fallo para el mismo caso: el haber de hoy, la diferencia con lo que paga ANSES y el
+        retroactivo con intereses de cada escenario.
+      </PageHeader>
+
+      {!caso ? (
+        <div className="surface grid gap-3 p-4 sm:p-6">
+          <p className="m-0 text-base font-semibold text-slate-900">Primero cargá el caso.</p>
+          <p className="m-0 text-sm text-slate-700">
+            El comparativo usa la misma solicitud que el haber inicial: los datos del afiliado, los servicios y las remuneraciones.
+          </p>
+          <Link to="/caso" className="inicio-primario justify-self-start">Ir a la carga del caso</Link>
+        </div>
+      ) : (
+        <form noValidate onSubmit={enviar} className="surface grid gap-4 p-4 sm:p-6" aria-label="Datos del comparativo">
+          <p className="m-0 text-sm text-slate-700">
+            Caso con alta en <span className="font-semibold tabular-amount">{formatPeriodo(caso.periodo_alta)}</span>
+            {caso.remuneraciones?.length
+              ? ` y ${caso.remuneraciones.length} remuneraciones.`
+              : caso.promedio_actualizado ? ', con el promedio actualizado (modo simulación).' : '.'}{' '}
+            <Link to="/caso" className="font-semibold text-link underline">Revisar la carga</Link>
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <CaseInput id="comparativo-reclamo" label="Fecha del reclamo administrativo" type="date" value={borrador.fecha_reclamo}
+              hint="Fija los dos años que no prescriben. Vacía: lo que se reclamaría hoy." error={errores.fecha_reclamo}
+              onChange={(fecha_reclamo) => editar({ fecha_reclamo })} />
+            <CaseInput id="comparativo-liquidacion" label="Fecha de liquidación" type="date" value={borrador.fecha_liquidacion}
+              hint="Hasta cuándo corren los intereses. Vacía: el último día con tasa pasiva cargada." error={errores.fecha_liquidacion}
+              onChange={(fecha_liquidacion) => editar({ fecha_liquidacion })} />
+          </div>
+          <fieldset className="grid gap-2" aria-describedby={errores.cobrado ? 'comparativo-cobrado-error' : undefined}>
+            <legend className="text-sm font-semibold text-slate-900">Lo que pagó ANSES</legend>
+            <label className="comparativo-opcion">
+              <input type="radio" name="comparativo-cobrado" className="size-4 accent-accent" checked={borrador.cobrado === 'estimado'}
+                onChange={() => editar({ cobrado: 'estimado' })} />
+              <span className="grid gap-0.5">
+                <span className="text-sm font-medium text-slate-900">Estimarlo con el cálculo legal</span>
+                <span className="text-xs text-slate-600">El haber inicial con el índice oficial y los topes, movido con la movilidad legal de cada mes.</span>
+              </span>
+            </label>
+            <label className="comparativo-opcion" data-desactivada={haberes.validos.length === 0 || undefined}>
+              <input type="radio" name="comparativo-cobrado" className="size-4 accent-accent" checked={borrador.cobrado === 'liquidacion'}
+                disabled={haberes.validos.length === 0} onChange={() => editar({ cobrado: 'liquidacion' })} />
+              <span className="grid gap-0.5">
+                <span className="text-sm font-medium text-slate-900">Usar los haberes cargados en Liquidación</span>
+                <span className="text-xs text-slate-600">
+                  {haberes.validos.length
+                    ? `${haberes.validos.length} ${haberes.validos.length === 1 ? 'mes' : 'meses'} con lo que cobró, de ${formatPeriodo(haberes.validos[0].periodo)} a ${formatPeriodo(haberes.validos.at(-1)!.periodo)}.`
+                    : 'Liquidación todavía no tiene haberes percibidos.'}
+                </span>
+              </span>
+            </label>
+            {errores.cobrado && <p id="comparativo-cobrado-error" role="alert" className="m-0 text-sm text-danger">{errores.cobrado}</p>}
+          </fieldset>
+          {errorApi && (isNoData(errorApi) ? (
+            <NoDataNotice suggestion="Si el cese es anterior a 2009, cargá lo que cobró en Liquidación y elegí «Usar los haberes cargados en Liquidación».">
+              <p className="m-0">{errorApi.mensaje}</p>
+            </NoDataNotice>
+          ) : (
+            <div role="alert" className="callout-banner is-danger m-0 grid gap-1">
+              <p className="m-0">{errorApi.mensaje}</p>
+              <CodigoSolicitud error={errorApi} />
+            </div>
+          ))}
+          {comparacion.isError && !errorApi && (
+            <p role="alert" className="callout-banner is-danger m-0">No pudimos comunicarnos con el servidor de cálculo. Volvé a intentar.</p>
+          )}
+          <button type="submit" className="inicio-primario justify-self-start" aria-disabled={comparacion.isPending}>
+            {comparacion.isPending ? 'Comparando…' : 'Comparar escenarios'}
+          </button>
+        </form>
+      )}
+
+      {comparacion.isPending && <CalculatingState label="Calculando cada escenario" />}
+      {resultado && !comparacion.isPending && <ComparativoResults resultado={resultado} />}
+    </div>
+  )
+}

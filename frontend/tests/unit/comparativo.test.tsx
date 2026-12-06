@@ -1,0 +1,114 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { describe, expect, it, vi } from 'vitest'
+import solicitud from '../../../contracts/ejemplos/comparativo.solicitud.json'
+import resultadoDorado from '../../../contracts/ejemplos/comparativo.resultado.json'
+import { apiClient } from '../../src/api/client'
+import { ComparativoPage } from '../../src/features/comparativo/ComparativoPage'
+import {
+  armarSolicitud, borradorVacio, paseALiquidacion, validarBorrador,
+  type ComparativoResultado, type HaberInicialSolicitud,
+} from '../../src/features/comparativo/comparativoDraft'
+import { CaseStore, CaseStoreContext } from '../../src/lib/caso/caseStore'
+
+vi.mock('../../src/api/client', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../src/api/client')>(),
+  apiEnv: { mode: 'backend' },
+  apiClient: { GET: vi.fn(async () => ({ data: undefined })), POST: vi.fn() },
+}))
+
+const caso = solicitud.value.haber_inicial as unknown as HaberInicialSolicitud
+const resultado = resultadoDorado.value as unknown as ComparativoResultado
+
+function conProveedores(store: CaseStore) {
+  return (
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <CaseStoreContext value={store}><MemoryRouter><ComparativoPage /></MemoryRouter></CaseStoreContext>
+    </QueryClientProvider>
+  )
+}
+
+describe('Solicitud del comparativo (T-72)', () => {
+  it('sin fechas ni cobrado manda solo el caso: la API propone los escenarios', () => {
+    expect(armarSolicitud(caso, borradorVacio)).toEqual({ haber_inicial: caso })
+  })
+
+  it('con fechas y los haberes de Liquidación los manda tal como los pide el contrato', () => {
+    const cobrado = [{ periodo: '2026-10', monto: '700000.00' }, { periodo: '2026-11', monto: '706811.90' }]
+    expect(armarSolicitud(caso, { fecha_reclamo: '2026-03-31', fecha_liquidacion: '2026-11-30', cobrado: 'liquidacion' }, cobrado))
+      .toEqual({ haber_inicial: caso, fecha_reclamo: '2026-03-31', fecha_liquidacion: '2026-11-30', cobrado })
+    expect(validarBorrador({ fecha_reclamo: '2026-12-01', fecha_liquidacion: '2026-11-30', cobrado: 'estimado' }))
+      .toEqual({ fecha_reclamo: 'El reclamo no puede ser posterior a la liquidación.' })
+  })
+
+  it('el pase a Liquidación lleva el haber, los tramos, el tope y las fechas del escenario', () => {
+    const escenario = resultado.escenarios.find(({ nombre }) => nombre === 'ISBIC y Ley 27.426 en 2020')!
+    expect(paseALiquidacion(resultado, escenario)).toEqual({
+      haber_inicial_judicial: '7854.64',
+      periodo_alta: '2015-09',
+      tramos_sentencia: [{ desde: '2020-01', hasta: '2020-12', formula: 'ley_27426' }],
+      tope_declarado_inconstitucional: false,
+      fecha_reclamo: '2026-03-31',
+      fecha_liquidacion: '2026-11-30',
+    })
+  })
+})
+
+describe('Pantalla del comparativo (T-72)', () => {
+  it('sin caso cargado manda a la carga', () => {
+    render(conProveedores(new CaseStore()))
+    expect(screen.getByText('Primero cargá el caso.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ir a la carga del caso' })).toHaveAttribute('href', '/caso')
+  })
+
+  it('compara el caso calculado y muestra cada escenario con los importes de la API', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiClient.POST).mockResolvedValueOnce({ data: resultado, response: new Response() } as never)
+    const store = new CaseStore()
+    store.load({ 'haber.calculo': { result: { haber_inicial: '7106.29' }, request: caso } })
+    render(conProveedores(store))
+
+    expect(screen.getByText(/120 remuneraciones/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Comparar escenarios' }))
+    expect(apiClient.POST).toHaveBeenCalledWith('/v1/comparativo', { body: { haber_inicial: caso } })
+
+    const veredicto = await screen.findByRole('region', { name: 'El escenario que más paga' })
+    expect(veredicto).toHaveTextContent('ISBIC y Ley 27.426 en 2020')
+    expect(veredicto).toHaveTextContent('+$ 145.589,27 por mes en 11/2026')
+    expect(veredicto).toHaveTextContent('+20,60 %')
+
+    const tabla = screen.getByRole('table')
+    expect(within(tabla).getAllByRole('row')).toHaveLength(1 + resultado.escenarios.length)
+    const legal = within(tabla).getByRole('row', { name: /Cálculo legal/ })
+    expect(legal).toHaveTextContent('$ 7.106,29')
+    expect(legal).toHaveTextContent('$ 0,00')
+    const mayor = within(tabla).getByRole('row', { name: /ISBIC y Ley 27.426 en 2020/ })
+    expect(mayor).toHaveTextContent('Mayor retroactivo')
+    expect(mayor).toHaveTextContent('$ 4.713.524,48')
+
+    expect(screen.getByText(/No se comparan/).closest('div')).toHaveTextContent('posterior al tramo de Badaro')
+    expect(screen.getAllByRole('link', { name: /Liquidar este escenario/ })).toHaveLength(resultado.escenarios.length)
+    expect(store.get('comparativo.resultado')).toEqual(resultado)
+  })
+
+  it('un escenario sin datos muestra el motivo en su fila', async () => {
+    const user = userEvent.setup()
+    const sinLegal: ComparativoResultado = {
+      ...resultado,
+      escenarios: [
+        { ...resultado.escenarios[0], disponible: false, motivo: 'Faltan los coeficientes de 1995.', haber_inicial: undefined },
+        ...resultado.escenarios.slice(1),
+      ],
+    }
+    vi.mocked(apiClient.POST).mockResolvedValueOnce({ data: sinLegal, response: new Response() } as never)
+    const store = new CaseStore()
+    store.load({ 'carga.solicitud': caso })
+    render(conProveedores(store))
+    await user.click(screen.getByRole('button', { name: 'Comparar escenarios' }))
+
+    const fila = await screen.findByRole('row', { name: /Cálculo legal/ })
+    expect(fila).toHaveTextContent('No se pudo calcular. Faltan los coeficientes de 1995.')
+  })
+})

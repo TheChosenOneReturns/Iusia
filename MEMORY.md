@@ -26,6 +26,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-06 · humano/t72-comparativo · pantalla para comparar escenarios (T-72, #225, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-69 (#222), con el commit del contrato T-70 (#226) para regenerar `schema.d.ts`.
+- **Decisión:** `/comparativo` (en el riel, «Reajuste y cobro», antes de Liquidación) usa la solicitud con que se calculó el haber (`haber.calculo.request`), o la de la carga, y no pide datos de nuevo. Las fechas son opcionales. Lo cobrado se estima con el cálculo legal o sale de los haberes completos de Liquidación (`paymentSchema`, ahora exportado).
+- **Decisión:** la API propone los escenarios. La pantalla no compara importes: el mayor (`mayor_total`), las diferencias y los porcentajes llegan de la API, y la barra solo ubica cada total en proporción al mayor.
+- **Decisión:** «Liquidar este escenario» pasa a Liquidación el haber inicial, los tramos, `tope_declarado_inconstitucional` y las dos fechas. El `Handoff` de Liquidación suma esos tres campos.
+- **Decisión:** el resultado y la solicitud viven en el caso (`comparativo.resultado` y `comparativo.solicitud`), y el cálculo marca la etapa «comparación» del hilo con `/comparativo`.
+- **Pendiente para la otra parte:** revisar el PR. La sección de DESIGN.md es §11.15.
+
 ### 2026-12-06 · claude/t70-contrato-comparativo · contrato del comparativo de escenarios (T-70, #223, pedido por el humano)
 
 - **Contexto:** el humano pidió investigar cómo trabaja BlueCorp e incorporar una solución similar. Su función más distintiva es el cálculo comparativo: muchas alternativas del mismo caso de una vez, en un cuadro y un gráfico, para decidir si conviene reclamar. Iusia ya calculaba cada pieza por separado, pero no las comparaba juntas.

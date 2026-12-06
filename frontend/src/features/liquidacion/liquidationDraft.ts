@@ -4,7 +4,7 @@ import { contractDate, contractMoney, contractMonth, optionalNonNegativeMoney } 
 import { courtIntervalSchema, type CourtIntervalRow } from '../../lib/courtIntervals'
 import { importeDePlanilla, periodoDePlanilla, readCsvRows } from '../../lib/readCsvRows'
 
-const paymentSchema = z.object({
+export const paymentSchema = z.object({
   periodo: contractMonth,
   monto: contractMoney.refine(
     (value) => !value.startsWith('-') || !/[1-9]/.test(value),
