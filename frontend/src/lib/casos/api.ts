@@ -264,6 +264,16 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
         const lista = await pedir<S['ListaConstancias']>('GET', `/v1/casos/${encodeURIComponent(casoId)}/constancias`)
         return lista.constancias as Constancia[]
       },
+      async reproducir(casoId, constanciaId) {
+        return pedir<S['ReproduccionConstancia']>(
+          'POST', `/v1/casos/${encodeURIComponent(casoId)}/constancias/${encodeURIComponent(constanciaId)}/reproduccion`,
+        )
+      },
+      async comparar(casoId, a, b) {
+        return pedir<S['DiferenciasConstancias']>(
+          'GET', `/v1/casos/${encodeURIComponent(casoId)}/constancias/${encodeURIComponent(a)}/diferencias/${encodeURIComponent(b)}`,
+        )
+      },
     },
   }
 }

@@ -26,6 +26,20 @@ Reglas:
 
 ## Claude
 
+### 2026-12-06 · humano/t63-frontend-reproduccion · reproducir y comparar constancias en el frontend (T-63, #206, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-62 (#208), que está sobre T-61 (#207).
+- **Decisión:** la cuenta corriente suma **Reproducir** en cada constancia y **Comparar** si hay otra del mismo cálculo. Las dos abren un panel debajo de la lista, con el título enfocado y **Cerrar**, que devuelve el foco al botón. Al comparar desde una fila, B es esa y A, la anterior del mismo cálculo; dos selectores permiten elegir otras.
+- **Decisión:** `VistaDiferencias.tsx` sirve para los dos paneles: resumen con el total, solicitud, datos y motor, y el resultado (campos, listas de textos, pasos y meses). `diferencias.ts` nombra cada dato por su ruta («Tramos de la sentencia › 1.º › Hasta»), da formato y escribe el signo de la diferencia que manda la API, sin restar.
+- **Decisión:** las advertencias que aparecen o desaparecen (`advertencias[]`) van como lista («Ahora dice», «Ya no dice») y no en la tabla: en la prueba real, su texto en una línea empujaba los importes fuera de la vista. Los valores largos se cortan; los números quedan en una línea.
+- **Decisión:** el mock sigue sin sellar; sus `reproducir` y `comparar` responden `NO_ENCONTRADO`, y la portada no los ofrece porque no hay constancias.
+- **Verificación:**
+  - 265 tests unitarios (10 nuevos), tipos, lint y build.
+  - e2e en Chrome contra Prism: 28 de 28. `liquidacionJudicial.spec` falló una vez con la suite en paralelo y pasó 3 de 3 aislado.
+  - e2e de integración contra el backend de T-62: 24 de 24. El 5173 y el 8000 los usaban servidores de otro worktree: Chrome resolvió esos puertos hacia este Vite y este backend con `--host-resolver-rules` (en `launchOptions.args` de una configuración local de Playwright), sin tocar los tests.
+  - Recorrido real contra el backend de T-62, con un caso y tres constancias (Galleta con dos tramos y el haber dorado): la comparación muestra el tramo, el total (+ $ 246.931,57), las advertencias, seis pasos y seis meses; reproducir da idéntico. En 375 px, sin desborde.
+- **Pendiente para la otra parte:** revisar el PR.
+
 ### 2026-12-06 · claude/t62-backend-reproduccion · reproducir y comparar constancias (T-62, #205)
 
 - **Decisión:** `api/diferencias.py` compara solicitudes, respuestas y manifiestos como documentos JSON, sin HTTP ni base. `api/constancias.py` suma las dos rutas del contrato T-61 y reutiliza `CALCULOS`, así la reproducción corre la misma función que el endpoint público.

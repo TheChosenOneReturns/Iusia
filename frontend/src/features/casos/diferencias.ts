@@ -1,0 +1,199 @@
+import { formatDecimal, formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
+
+/**
+ * Presentación de las diferencias entre constancias (contrato T-61, DESIGN.md §11.4). Solo da forma a lo que manda
+ * la API: los nombres de cada dato, los valores y el signo de la diferencia que ya calculó el servidor. Nunca resta.
+ */
+
+const MONTO = /^-?\d+\.\d{2}$/
+const PERIODO = /^\d{4}-(0[1-9]|1[0-2])$/
+const FECHA = /^\d{4}-\d{2}-\d{2}$/
+const DECIMAL = /^-?\d+(\.\d+)?$/
+
+/** Los datos más comunes de las solicitudes y las respuestas, como los nombra el profesional. */
+const NOMBRES: Record<string, string> = {
+  advertencias: 'Advertencias',
+  afiliado: 'Afiliado',
+  aguinaldo: 'Aguinaldo',
+  anios_computados: 'Años computados',
+  aplicado: 'Aplicado',
+  beneficiarios: 'Beneficiarios',
+  bono_previsional: 'Bono previsional',
+  capital: 'Capital',
+  coeficiente_interes: 'Coeficiente de interés',
+  cobrado: 'Haberes cobrados',
+  componentes: 'Componentes',
+  con_aportes: 'Con aportes',
+  criterio: 'Criterio',
+  criterio_actualizacion: 'Criterio de actualización',
+  cumple: 'Cumple',
+  descuento_subsidios: 'Descuento de subsidios',
+  descuento_suplemento: 'Descuento del suplemento',
+  desde: 'Desde',
+  diferencia: 'Diferencia',
+  fallo_abarca_subsidios: 'El fallo abarca los subsidios',
+  fecha_cese: 'Cese',
+  fecha_fallecimiento: 'Fallecimiento',
+  fecha_invalidez: 'Invalidez',
+  fecha_liquidacion: 'Fecha de la liquidación',
+  fecha_nacimiento: 'Nacimiento',
+  fecha_reclamo: 'Reclamo administrativo',
+  fecha_solicitud: 'Solicitud',
+  formula: 'Fórmula',
+  fuente: 'Fuente',
+  haber: 'Haber',
+  haber_base: 'Haber base',
+  haber_cobrado: 'Haber cobrado',
+  haber_final: 'Haber final',
+  haber_inicial: 'Haber inicial',
+  haber_inicial_judicial: 'Haber inicial de la sentencia',
+  haber_judicial: 'Haber de la sentencia',
+  haber_maximo: 'Haber máximo',
+  haber_minimo: 'Haber mínimo',
+  haber_reajustado: 'Haber reajustado',
+  haber_sin_topes: 'Haber sin topes',
+  hasta: 'Hasta',
+  incluir_aguinaldo: 'Incluir aguinaldo',
+  interes: 'Interés',
+  intereses: 'Intereses',
+  meses_computados: 'Meses computados',
+  monto: 'Monto',
+  movilidad: 'Movilidad',
+  norma: 'Norma',
+  pagos_reconocidos: 'Pagos reconocidos',
+  pap: 'PAP',
+  pbu: 'PBU',
+  pc: 'PC',
+  periodo_alta: 'Alta',
+  periodo_base: 'Período base',
+  periodo_desde: 'Desde',
+  periodo_final: 'Período final',
+  periodo_hasta: 'Hasta',
+  piso_legal: 'Piso legal',
+  porcentaje_incapacidad: 'Porcentaje de incapacidad',
+  prescripcion: 'Prescripción',
+  prescripto: 'Prescripto',
+  prestacion: 'Prestación',
+  promedio_actualizado: 'Promedio actualizado',
+  quita_maxima: 'Quita máxima',
+  regimen: 'Régimen',
+  remuneraciones: 'Remuneraciones',
+  requisitos: 'Requisitos',
+  servicios: 'Servicios',
+  sexo: 'Sexo',
+  subsidios: 'Subsidios',
+  suplemento: 'Suplemento',
+  suplemento_smvm: 'Suplemento del 82 % del SMVM',
+  supera_umbral: 'Supera el umbral',
+  tipo: 'Tipo',
+  tope: 'Tope',
+  tope_aplicado: 'Tope aplicado',
+  tope_declarado_inconstitucional: 'Tope declarado inconstitucional',
+  total: 'Total',
+  total_mensual: 'Total del mes',
+  total_pensiones: 'Total de las pensiones',
+  totales: 'Totales',
+  tramos_sentencia: 'Tramos de la sentencia',
+  variacion_acumulada: 'Variación acumulada',
+  version_datos: 'Versión de datos',
+}
+
+/** Datos en puntos porcentuales: con dos decimales parecen montos, pero no lo son. */
+const PORCENTAJES = new Set(['movilidad', 'variacion_acumulada', 'porcentaje', 'porcentaje_aplicado', 'porcentaje_incapacidad', 'porcentaje_legal_total', 'quita_maxima'])
+
+function nombreDe(clave: string) {
+  if (NOMBRES[clave]) return NOMBRES[clave]
+  const texto = clave.replaceAll('_', ' ').replace(/\banios\b/g, 'años')
+  return texto.charAt(0).toUpperCase() + texto.slice(1)
+}
+
+type Segmento = { clave: string } | { indice: string }
+
+function segmentos(ruta: string): Segmento[] {
+  return [...ruta.matchAll(/([^.[\]]+)|\[([^\]]*)\]/g)].map((m): Segmento => (m[1] !== undefined ? { clave: m[1] } : { indice: m[2] ?? '' }))
+}
+
+/** La última clave de la ruta, para saber de qué dato se trata (`tramos_sentencia[0].hasta` → `hasta`). */
+export function claveDe(ruta: string) {
+  const claves = segmentos(ruta).flatMap((s) => ('clave' in s ? [s.clave] : []))
+  return claves.at(-1) ?? ''
+}
+
+/** `tramos_sentencia[0].hasta` → «Tramos de la sentencia › 1.º › Hasta»; `cobrado[2024-03].monto` → «… › 03/2024 › Monto». */
+export function nombreDeRuta(ruta: string) {
+  const partes = segmentos(ruta).flatMap((s) => {
+    if ('clave' in s) return [nombreDe(s.clave)]
+    if (s.indice === '') return []
+    if (/^\d+$/.test(s.indice)) return [`${Number(s.indice) + 1}.º`]
+    return [PERIODO.test(s.indice) ? formatPeriodo(s.indice) : s.indice]
+  })
+  return partes.join(' › ') || ruta
+}
+
+function esPorcentaje(clave: string) {
+  return PORCENTAJES.has(clave) || clave.startsWith('porcentaje')
+}
+
+/** Un valor de la solicitud o de la respuesta, como texto para leer. `clave` dice qué dato es. */
+export function formatValor(valor: unknown, clave = ''): string {
+  if (valor === null || valor === undefined) return '—'
+  if (typeof valor === 'boolean') return valor ? 'Sí' : 'No'
+  if (typeof valor === 'number') return formatDecimal(String(valor))
+  if (Array.isArray(valor)) return valor.length === 0 ? 'Ninguno' : JSON.stringify(valor)
+  if (typeof valor === 'object') return Object.keys(valor).length === 0 ? '—' : JSON.stringify(valor)
+  const texto = String(valor)
+  if (esPorcentaje(clave) && DECIMAL.test(texto)) return `${formatDecimal(texto)} %`
+  if (MONTO.test(texto)) return formatPesos(texto)
+  if (PERIODO.test(texto)) return formatPeriodo(texto)
+  if (FECHA.test(texto)) return formatIsoDate(texto)
+  if (DECIMAL.test(texto) && texto.includes('.')) return formatDecimal(texto)
+  return texto
+}
+
+function conSigno(diferencia: string) {
+  const negativa = diferencia.startsWith('-')
+  const absoluta = negativa ? diferencia.slice(1) : diferencia
+  const signo = /^0+(\.0+)?$/.test(absoluta) ? '' : negativa ? '− ' : '+ '
+  return { signo, absoluta }
+}
+
+/**
+ * La diferencia que informó la API, con el signo escrito: «+ $ 500,00», «− $ 15.431,40», «+ 0,0007», «+ 0,25 p. p.».
+ * No se calcula: se quita el signo del texto y se vuelve a escribir delante.
+ */
+export function formatDiferencia(diferencia: string, clave = ''): string {
+  const { signo, absoluta } = conSigno(diferencia)
+  if (esPorcentaje(clave)) return `${signo}${formatDecimal(absoluta)} p. p.`
+  if (MONTO.test(absoluta)) return `${signo}${formatPesos(absoluta)}`
+  return `${signo}${formatDecimal(absoluta)}`
+}
+
+/** El `valor` de un paso de la trazabilidad según su `unidad`, como lo muestra la comparación de criterios. */
+export function formatValorDePaso(valor: string, unidad: string) {
+  if (unidad === 'pesos') return formatPesos(valor)
+  if (unidad === 'porcentaje') return `${formatDecimal(valor)} %`
+  if (unidad === 'anios') return `${formatDecimal(valor)} años`
+  if (unidad === 'coeficiente') return formatDecimal(valor)
+  return valor
+}
+
+/** La diferencia del `valor` de un paso, con la unidad del paso. */
+export function formatDiferenciaDePaso(diferencia: string, unidad: string) {
+  const { signo, absoluta } = conSigno(diferencia)
+  if (unidad === 'pesos') return `${signo}${formatPesos(absoluta)}`
+  if (unidad === 'porcentaje') return `${signo}${formatDecimal(absoluta)} p. p.`
+  if (unidad === 'anios') return `${signo}${formatDecimal(absoluta)} años`
+  return `${signo}${formatDecimal(absoluta)}`
+}
+
+export const tipoDeCambio = {
+  agregado: 'Nuevo',
+  quitado: 'Ya no está',
+  cambiado: 'Cambia',
+} as const
+
+export const cambioDeTabla = {
+  agregada: 'Tabla nueva',
+  quitada: 'Ya no se usa',
+  modificada: 'Otra versión',
+} as const
