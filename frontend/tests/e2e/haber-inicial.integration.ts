@@ -1,6 +1,7 @@
 import { expect, test, type Page } from './fixtures'
 import requestFixture from '../../../contracts/ejemplos/haber-inicial.solicitud.json' with { type: 'json' }
 import resultFixture from '../../../contracts/ejemplos/haber-inicial.resultado.json' with { type: 'json' }
+import { archivoDePlanilla } from './planilla'
 
 const backend = 'http://localhost:8000'
 const comparisonOption = 'Comparar criterio oficial y judicial ISBIC con esta historia laboral'
@@ -20,7 +21,7 @@ test('muestra el caso dorado y su trazabilidad contra FastAPI', async ({ page, r
   const rows = payload.servicios.map(({ desde, hasta, tipo, con_aportes }) =>
     [desde, hasta, tipo, con_aportes ? 'sí' : 'no'].join(';'),
   )
-  await page.getByLabel('Importar servicios desde CSV').setInputFiles({
+  await (await archivoDePlanilla(page, 'servicios')).setInputFiles({
     name: 'servicios-dorados.csv',
     mimeType: 'text/csv',
     buffer: Buffer.from(['desde;hasta;tipo;con_aportes', ...rows].join('\n')),
@@ -71,7 +72,7 @@ async function prepareHistoricalComparison(page: Page) {
   await page.getByLabel(/^Sexo a efectos/).selectOption('varon')
   await page.getByLabel(/^Fecha de nacimiento/).fill('1950-03-15')
   await page.getByRole('button', { name: 'Continuar' }).click()
-  await page.getByLabel('Importar servicios desde CSV').setInputFiles({
+  await (await archivoDePlanilla(page, 'servicios')).setInputFiles({
     name: 'servicios-2015.csv',
     mimeType: 'text/csv',
     buffer: Buffer.from([
@@ -88,7 +89,7 @@ async function prepareHistoricalComparison(page: Page) {
     const period = `${2005 + Math.floor(month / 12)}-${String(month % 12 + 1).padStart(2, '0')}`
     return `${period};2000.00`
   })
-  await page.getByLabel('Importar remuneraciones desde CSV').setInputFiles({
+  await (await archivoDePlanilla(page, 'remuneraciones')).setInputFiles({
     name: 'remuneraciones-2015.csv',
     mimeType: 'text/csv',
     buffer: Buffer.from(['periodo;monto', ...salaries].join('\n')),

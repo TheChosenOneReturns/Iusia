@@ -3,6 +3,7 @@ import deductionRequest from '../../../contracts/ejemplos/haber-inicial-docente-
 import titleRequest from '../../../contracts/ejemplos/haber-inicial-docente-titulo.solicitud.json' with { type: 'json' }
 import magistrateRequest from '../../../contracts/ejemplos/haber-inicial-magistrado.solicitud.json' with { type: 'json' }
 import simultaneityRequest from '../../../contracts/ejemplos/haber-inicial-universitaria-simultanea.solicitud.json' with { type: 'json' }
+import { archivoDePlanilla } from './planilla'
 
 /**
  * Recorridos de T-56 (#176) con las solicitudes de los ejemplos de T-50. Los usan `regimenesEspeciales.spec.ts`
@@ -65,7 +66,7 @@ async function loadCase(page: Page, input: SpecialExample, fillRegime: () => Pro
   await fillRegime()
   await page.getByRole('button', { name: 'Continuar' }).click()
 
-  await page.getByLabel('Importar servicios desde CSV').setInputFiles({
+  await (await archivoDePlanilla(page, 'servicios')).setInputFiles({
     name: 'servicios.csv', mimeType: 'text/csv',
     buffer: Buffer.from(['desde;hasta;tipo;con_aportes', ...input.servicios.map(({ desde, hasta, tipo, con_aportes }) =>
       [desde, hasta, tipo, con_aportes ? 'sí' : 'no'].join(';'))].join('\n')),

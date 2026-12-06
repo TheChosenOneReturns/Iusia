@@ -1,6 +1,7 @@
 import { expect, test } from './fixtures'
 import fixture from '../../../contracts/ejemplos/retiro-invalidez.solicitud.json' with { type: 'json' }
 import expected from '../../../contracts/ejemplos/retiro-invalidez.resultado.json' with { type: 'json' }
+import { archivoDePlanilla } from './planilla'
 
 test('calcula el retiro con las 60 remuneraciones del ejemplo de FastAPI', async ({ page }) => {
   const input = fixture.value
@@ -13,7 +14,7 @@ test('calcula el retiro con las 60 remuneraciones del ejemplo de FastAPI', async
   await page.getByLabel(/^Incapacidad dictaminada/).fill(input.porcentaje_incapacidad)
   await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByLabel(/^Condición del aportante/).selectOption(input.condicion_aportante)
-  await page.getByLabel('Importar remuneraciones desde CSV').setInputFiles({
+  await (await archivoDePlanilla(page, 'remuneraciones')).setInputFiles({
     name: 'retiro.csv', mimeType: 'text/csv',
     buffer: Buffer.from(['periodo;monto;tipo', ...input.remuneraciones.map(({ periodo, monto, tipo }) =>
       [periodo, monto, tipo].join(';'),

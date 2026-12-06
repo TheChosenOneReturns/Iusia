@@ -26,6 +26,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-06 · humano/t66-carga-sin-csv · cargar los datos sin archivos CSV (T-66, #216, pedido por el humano)
+
+- **Contexto:** apilada sobre T-65 (#215). El humano pidió no tener que descargar ni armar CSV para cargar datos.
+- **Decisión:** «Desde una planilla» (`PlanillaInput`) reemplaza a `CsvInput` en la carga del caso, el retiro, la pensión y la liquidación. Va plegado al pie y deja pegar lo copiado de Excel o Google Sheets; el archivo CSV sigue como alternativa.
+- **Decisión:** `readCsvRows` acepta tabulador, encabezado opcional (sin él, las columnas van en orden), filas cortas si falta lo opcional, períodos MM/AAAA, fechas DD/MM/AAAA, «Autónomo» y los importes con separador de miles. Un separador seguido de tres cifras es de miles: los importes tienen a lo sumo dos decimales.
+- **Decisión:** el ingreso base de retiro y pensión ofrece «Usar las de la carga» (lee `carga.remuneraciones`) y la Historia Laboral solo para las remuneraciones (`soloRemuneraciones`).
+- **Decisión:** en la liquidación, «Completar con lo que pagó ANSES» llama a `POST /v1/movilidad` con el haber del alta y copia el haber de cada mes como percibido, sin calcular nada en el frontend. Propone el haber inicial del caso (`haber.calculo`) y lo dice.
+- **Verificación:** 280 tests unitarios, tipos, lint y build. 19 e2e con Prism en Chrome (carga, liquidación, diferenciales, especiales, garantías, recorrido). En el navegador: pegar filas en el retiro y completar haberes en la liquidación.
+- **No verificado:** los e2e de integración con FastAPI (usan el mismo ayudante `archivoDePlanilla`).
+- **Pendiente para la otra parte:** revisar el PR. Los e2e abren la planilla con `tests/e2e/planilla.ts`.
+
 ### 2026-12-06 · humano/t65-carga-del-caso · borrador automático, caso nuevo e importación directa de la Historia Laboral (T-65, #213, pedido por el humano)
 
 - **Contexto:** lo hizo claude a pedido del humano, que probó la carga con una Historia Laboral real (no entra al repositorio). Va en una rama `humano/` porque toca `frontend/`. Está apilada sobre #209.

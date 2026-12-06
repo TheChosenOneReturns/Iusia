@@ -6012,20 +6012,73 @@ html {
 .campo-opcional-chevron { flex: none; color: var(--text-muted); transition: rotate var(--dur-fast) var(--ease-out); }
 .campo-opcional[open] .campo-opcional-chevron { rotate: 180deg; }
 
-/* Importar CSV: una fila, no un bloque (v5). */
-.csv-import {
+/* Atajo a datos que el caso ya tiene (T-66): una fila con su botón. */
+.atajo-carga {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 0.5rem 0.875rem;
   padding: 0.75rem 0.875rem;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid color-mix(in oklab, var(--hue, var(--hue-carga)) 30%, var(--border-subtle));
   border-radius: 0.75rem;
-  background: var(--surface-recessed);
+  background: color-mix(in oklab, var(--hue, var(--hue-carga)) 7%, var(--surface-paper));
 }
 
-.csv-import-icono {
+.atajo-carga > button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.atajo-carga-icono {
   display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 0.625rem;
+  background: color-mix(in oklab, var(--hue, var(--hue-carga)) 14%, var(--surface-paper));
+  color: var(--hue, var(--hue-carga));
+}
+
+@media (width >= 48rem) {
+  .atajo-carga {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .atajo-carga > button {
+    grid-column: auto;
+  }
+}
+
+/* Completar los haberes percibidos con la movilidad legal (T-66). */
+.atajo-carga.completar-movilidad {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.completar-movilidad-campos,
+.completar-movilidad-estado {
+  grid-column: 1 / -1;
+}
+
+.completar-movilidad-campos {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (width >= 40rem) {
+  .completar-movilidad-campos {
+    grid-template-columns: minmax(0, 24rem) auto;
+    justify-content: start;
+  }
+}
+
+/* «Desde una planilla» (T-66): plegado, con pegar filas y elegir un archivo. */
+.planilla .campo-opcional-resumen {
+  gap: 0.75rem;
+}
+
+.planilla-icono {
+  display: grid;
+  flex: none;
   place-items: center;
   inline-size: 2.25rem;
   block-size: 2.25rem;
@@ -6034,51 +6087,47 @@ html {
   color: var(--hue, var(--hue-carga));
 }
 
-.csv-import-input {
-  grid-column: 1 / -1;
-  justify-self: start;
-  max-inline-size: 100%;
-  /* Solo el botón: el texto del navegador («Ningún archivo seleccionado») se cortaba y el resultado ya lo dice el
-     estado de abajo, porque el campo se vacía después de cada importación. */
-  font-size: 0;
-  color: transparent;
+.planilla-pegar {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  resize: vertical;
+  tab-size: 12;
 }
 
-.csv-import-input::file-selector-button {
-  min-block-size: 2.75rem;
-  margin-inline-end: 0;
-  padding: 0.375rem 0.875rem;
+.planilla-archivo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 3rem;
+  padding: 0.5rem 1rem;
   border: 1px solid var(--border-strong);
   border-radius: 0.5rem;
   background: var(--surface-paper);
   color: var(--text-primary);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
   cursor: pointer;
 }
 
-.csv-import-input::file-selector-button:hover {
+.planilla-archivo:hover {
   background: var(--surface-canvas);
 }
 
-.csv-import-estado:empty {
+.planilla-archivo:has(.planilla-archivo-input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.planilla-archivo-input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.planilla-estado:empty {
   display: none;
-}
-
-.csv-import-estado {
-  grid-column: 1 / -1;
-}
-
-@media (width >= 48rem) {
-  .csv-import {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-
-  .csv-import-input {
-    grid-column: auto;
-    justify-self: end;
-  }
 }
 
 /* El holograma del héroe de Inicio, más tenue detrás de las acciones. */

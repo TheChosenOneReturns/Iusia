@@ -2,6 +2,7 @@ import { expect, type Page } from './fixtures'
 import haberRequest from '../../../contracts/ejemplos/haber-inicial-otra-prestacion.solicitud.json' with { type: 'json' }
 import retiroRequest from '../../../contracts/ejemplos/retiro-invalidez-bono.solicitud.json' with { type: 'json' }
 import pensionRequest from '../../../contracts/ejemplos/pension-bono.solicitud.json' with { type: 'json' }
+import { archivoDePlanilla } from './planilla'
 
 /**
  * Recorridos de T-53 (#173) con las solicitudes de los ejemplos de T-44. Los usan `garantias.spec.ts` (Prism)
@@ -25,7 +26,7 @@ export async function calculateInitialWithOtherBenefit(page: Page) {
   await page.getByLabel(/^Otras prestaciones que cobra/).fill('30000')
   await page.getByRole('button', { name: 'Continuar' }).click()
 
-  await page.getByLabel('Importar servicios desde CSV').setInputFiles({
+  await (await archivoDePlanilla(page, 'servicios')).setInputFiles({
     name: 'servicios.csv', mimeType: 'text/csv',
     buffer: Buffer.from(['desde;hasta;tipo;con_aportes', ...input.servicios.map(({ desde, hasta, tipo }) => [desde, hasta, tipo, 'sí'].join(';'))].join('\n')),
   })
