@@ -1,0 +1,7 @@
+{
+  "summary": "Dos constancias de cálculos distintos",
+  "value": {
+    "codigo": "SOLICITUD_INVALIDA",
+    "mensaje": "Solo se comparan constancias del mismo cálculo: una es de haber inicial y la otra, de liquidación."
+  }
+}
