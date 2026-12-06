@@ -72,14 +72,15 @@ La imagen está en `backend/Dockerfile`: Python 3.12 slim, usuario sin privilegi
 ```bash
 docker build -t iusia-backend backend
 docker run -d -p 8000:8000 -v iusia-datos:/datos \
-  -e IUSIA_CLAVE_DATOS=... -e IUSIA_URL_FRONTEND=https://app.ejemplo.test \
+  -e IUSIA_CLAVE_DATOS=... -e IUSIA_CLAVE_FIRMA=... -e IUSIA_URL_FRONTEND=https://app.ejemplo.test \
   -e IUSIA_SMTP_HOST=... -e FORWARDED_ALLOW_IPS=10.0.0.2 iusia-backend
 ```
 
 - **Mismo origen:** el proxy (Caddy, nginx o el balanceador) sirve el frontend y pasa `/v1` al backend. Así la cookie `iusia_sesion` (`Secure`, `SameSite=Lax`, ruta `/v1`) no necesita CORS.
 - **TLS en el proxy:** la cookie es `Secure`. uvicorn toma `X-Forwarded-Proto` solo de las IP de `FORWARDED_ALLOW_IPS`; con otra IP la sesión no funciona.
 - **Un solo proceso:** la base es SQLite y el límite de intentos vive en memoria.
-- **La clave aparte:** `IUSIA_CLAVE_DATOS` va en el gestor de secretos, nunca en el volumen ni en el respaldo. Respaldo en caliente: `docker exec <contenedor> python -m scripts.respaldo /datos/respaldos/iusia.sqlite3`, y copiar ese archivo fuera del servidor.
+- **Las claves aparte:** `IUSIA_CLAVE_DATOS` e `IUSIA_CLAVE_FIRMA` van en el gestor de secretos, nunca en el volumen ni en el respaldo. Respaldo en caliente: `docker exec <contenedor> python -m scripts.respaldo /datos/respaldos/iusia.sqlite3`, y copiar ese archivo fuera del servidor.
+- **Constancias:** `docker exec <contenedor> python -m scripts.verificar_cadena` recorre la cadena de cada estudio y sale con 1 si una constancia no cierra (orden, enlace, huella, firma o contenido).
 - **Datos al día:** `docker exec <contenedor> python -m scripts.estado_datos --json` en un cron diario, o mirar `estado` en `/v1/salud`. Actualizar los CSV es un commit y una imagen nueva.
 
 ### Registro y cabeceras
@@ -98,7 +99,9 @@ docker run -d -p 8000:8000 -v iusia-datos:/datos \
 | `IUSIA_ENTORNO` | `desarrollo` (`produccion` en la imagen de Docker) | Con `produccion`, exige al arrancar `IUSIA_CLAVE_DATOS`, `IUSIA_SMTP_HOST` y un `IUSIA_URL_FRONTEND` con `https://` |
 | `IUSIA_BASE_DATOS` | `backend/var/iusia.sqlite3` | Archivo SQLite de cuentas y casos (`var/` no se versiona) |
 | `IUSIA_CLAVE_DATOS` | En desarrollo, `var/clave-datos.dev`, generada la primera vez | Clave AES-256 en base64 que cifra el contenido de los casos. Sin ella no se pueden leer: guardarla aparte de la base. Para generar una: `python -c "from persistencia.cifrado import generar_clave; print(generar_clave())"`. Para cambiarla: `python -m scripts.rotar_clave`, con el servicio detenido y un respaldo hecho. Respaldo: `python -m scripts.respaldo [destino]`, en caliente; la copia sigue cifrada |
-| `IUSIA_URL_FRONTEND` | El primer origen de CORS | Base de los enlaces de los correos (`/verificar`, `/recuperar`, `/invitacion`) |
+| `IUSIA_URL_FRONTEND` | El primer origen de CORS | Base de los enlaces de los correos (`/verificar`, `/recuperar`, `/invitacion`) y de la página de verificación de las constancias (`/verificacion/{codigo}`) |
+| `IUSIA_CLAVE_FIRMA` | En desarrollo, `var/clave-firma.dev`, generada la primera vez | Semilla Ed25519 (32 bytes en base64url) que firma las constancias de cálculo; su clave pública sale en `/v1/constancias/clave-publica`. Obligatoria en producción. Para generar una: `python -c "from persistencia.sellos import generar_clave_firma; print(generar_clave_firma())"`. Cambiarla invalida los códigos de verificación ya impresos |
+| `IUSIA_COMMIT` | Ninguno (`null`) | Commit del código que corre. Lo fija la imagen (`--build-arg IUSIA_COMMIT=…`) y queda en cada constancia y en `/v1/datos/manifiesto` |
 | `IUSIA_SMTP_HOST`, `IUSIA_SMTP_PUERTO`, `IUSIA_SMTP_USUARIO`, `IUSIA_SMTP_CONTRASENA`, `IUSIA_SMTP_REMITENTE` | Sin SMTP: los correos van al registro | Envío por SMTP con STARTTLS (puerto 587 por defecto) |
 | `FORWARDED_ALLOW_IPS` | `127.0.0.1` | IP del proxy en las que uvicorn confía para `X-Forwarded-Proto` y `X-Forwarded-For` |
 | `PUERTO` | `8000` | Puerto del contenedor |

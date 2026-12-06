@@ -7,8 +7,10 @@ from api.correo import CorreoSmtp, Mensaje, correo_desde_entorno
 from api.limites import Limitador
 from api.main import crear_app
 from persistencia import Almacen, Cifrador
+from persistencia.base import MIGRACIONES
 from persistencia.cifrado import ClaveInvalida, generar_clave
 from persistencia.secretos import hashear_contrasena, verificar_contrasena
+from persistencia.sellos import generar_clave_firma
 from tests.conftest import CLAVE_DE_PRUEBA
 
 
@@ -64,7 +66,7 @@ def test_almacen_no_crea_la_base_hasta_usarla(tmp_path):
         version = con.execute("PRAGMA user_version").fetchone()[0]
 
     assert ruta.exists()
-    assert version == 1
+    assert version == len(MIGRACIONES)
 
 
 def test_clave_de_desarrollo_junto_a_la_base(tmp_path, config, correo):
@@ -94,7 +96,9 @@ def test_produccion_exige_un_frontend_https(config, correo):
     with pytest.raises(RuntimeError, match="IUSIA_URL_FRONTEND"):
         crear_app(Configuracion(**base), correo=correo)
 
-    https = Configuracion(**base | {"url_frontend": "https://app.iusia.test"})
+    https = Configuracion(
+        **base | {"url_frontend": "https://app.iusia.test", "clave_firma": generar_clave_firma()}
+    )
     app = crear_app(https, correo=correo)
     assert app.state.servicios.config.entorno == "produccion"
 

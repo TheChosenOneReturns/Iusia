@@ -26,6 +26,25 @@ Reglas:
 
 ## Claude
 
+### 2026-12-06 · claude/t59-backend-constancias · constancias selladas, verificación pública y manifiesto (T-59, #197)
+
+- **Decisión:** `persistencia/sellos.py` hace el JSON canónico, las huellas, la firma Ed25519 y el código de verificación; `persistencia/constancias.py`, la cadena por estudio, sin HTTP. `api/constancias.py` corre el motor con la misma función de cada endpoint público, así que la respuesta sellada es idéntica (test con los seis cálculos).
+- **Decisión (datos personales):** la tabla `constancias` guarda solo huellas, versiones, firma y lugar en la cadena, sin claves foráneas a estudios ni usuarios, y triggers impiden `UPDATE` y `DELETE`. La solicitud y la respuesta van cifradas en `constancias_contenido`, que se borra con el caso. El sello sobrevive y se sigue verificando; el contenido deja de existir. Quien ya no tiene cuenta figura como `calculado_por: null`.
+- **Decisión:** emitir, validar la solicitud y agregar a la cadena van en una sola transacción `BEGIN IMMEDIATE`: dos constancias del mismo estudio nunca toman el mismo lugar, y un 422 o un 404 no deja nada.
+- **Decisión:** citar constancias al guardar un resultado exige que la respuesta de cada una esté, tal cual, dentro del resultado (`sellos.contiene`, que solo canoniza objetos con las mismas claves). Si no está, 422 con el código de la constancia.
+- **Migración 2:** una tupla de sentencias, porque los triggers llevan «;» adentro. `resultados.constancias` guarda los ids citados.
+- **Operación:**
+  - `IUSIA_CLAVE_FIRMA` es obligatoria en producción; en desarrollo se genera `var/clave-firma.dev`. `IUSIA_COMMIT` lo fija la imagen.
+  - `python -m scripts.verificar_cadena` revisa orden, enlace, huella, firma y contenido. `rotar_clave` también vuelve a cifrar el contenido de las constancias; sus huellas no cambian.
+  - La verificación pública tiene un límite de 30 consultas por minuto por IP y no devuelve datos personales ni importes (test).
+  - Los cálculos públicos mandan `X-Iusia-Motor` y `X-Iusia-Datos`, que CORS expone.
+- **Contratos:** sin cambios respecto de T-58.
+- **Pendiente:**
+  - comprobar un PDF (`POST /v1/verificacion/{codigo}/documento`) espera los documentos del servidor (B-15);
+  - B-14 (reproducir y comparar constancias);
+  - con varias instancias, el límite de la verificación necesita un almacén compartido, como los demás.
+- **Pendiente para la otra parte:** T-60 (#198) guarda con constancias, muestra la cuenta corriente e imprime los códigos.
+
 ### 2026-12-06 · claude/t58-contrato-constancias · constancias selladas, verificación pública y manifiesto (T-58, #196, pedido por el humano)
 
 - **Contexto:** guía del backend para el lanzamiento, B-10, B-11 y B-13. Ninguna necesita criterio jurídico.
