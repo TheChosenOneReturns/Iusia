@@ -17,10 +17,15 @@ from api.config import Configuracion
 from api.sesion import clave_de_datos, ruta_clave_de_desarrollo
 from persistencia import Almacen, Cifrador
 from persistencia.cifrado import generar_clave
+from persistencia.constancias import lugar_del_contenido
 
 
 def rotar(almacen: Almacen, actual: Cifrador, nuevo: Cifrador) -> tuple[int, int]:
-    """Devuelve cuántos borradores y resultados se volvieron a cifrar."""
+    """Devuelve cuántos borradores y resultados se volvieron a cifrar.
+
+    Los resultados incluyen el contenido de las constancias. Sus huellas y su firma no cambian: se
+    calculan sobre la solicitud y la respuesta, no sobre el texto cifrado.
+    """
     with almacen.transaccion() as con:
         borradores = con.execute(
             "SELECT id, borrador FROM casos WHERE borrador IS NOT NULL"
@@ -40,7 +45,17 @@ def rotar(almacen: Almacen, actual: Cifrador, nuevo: Cifrador) -> tuple[int, int
                 "UPDATE resultados SET contenido = ? WHERE caso_id = ? AND etapa = ?",
                 (nuevo.cifrar(valor, lugar), fila["caso_id"], fila["etapa"]),
             )
-    return len(borradores), len(resultados)
+        contenidos = con.execute(
+            "SELECT constancia_id, caso_id, contenido FROM constancias_contenido"
+        ).fetchall()
+        for fila in contenidos:
+            lugar = lugar_del_contenido(fila["caso_id"], fila["constancia_id"])
+            valor = actual.descifrar(fila["contenido"], lugar)
+            con.execute(
+                "UPDATE constancias_contenido SET contenido = ? WHERE constancia_id = ?",
+                (nuevo.cifrar(valor, lugar), fila["constancia_id"]),
+            )
+    return len(borradores), len(resultados) + len(contenidos)
 
 
 def main() -> None:

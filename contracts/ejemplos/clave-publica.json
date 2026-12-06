@@ -1,0 +1,8 @@
+{
+  "summary": "Clave de ejemplo con que se firmaron los ejemplos (no es la del servicio)",
+  "value": {
+    "algoritmo": "ed25519",
+    "clave": "o16wXt4VptK2g3QeWGnpSc6TlbGCm113d6mA7hNoe_c",
+    "huella": "sha256:c8ecf17ec2143000ae4dfe32d87a439311c6243a5e2542d686bf121887e5b818"
+  }
+}

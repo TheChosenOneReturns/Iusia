@@ -1,0 +1,31 @@
+{
+  "summary": "Sellar el haber inicial del caso dorado",
+  "value": {
+    "calculo": "haber_inicial",
+    "solicitud": {
+      "periodo_alta": "2026-11",
+      "fecha_cese": "2026-10-31",
+      "prestacion": "jubilacion_ordinaria",
+      "criterio_actualizacion": "oficial",
+      "afiliado": {
+        "sexo": "varon",
+        "fecha_nacimiento": "1961-05-20"
+      },
+      "servicios": [
+        {
+          "desde": "1984-07-15",
+          "hasta": "1994-07-14",
+          "tipo": "dependencia",
+          "con_aportes": true
+        },
+        {
+          "desde": "2001-11-01",
+          "hasta": "2026-10-31",
+          "tipo": "dependencia",
+          "con_aportes": true
+        }
+      ],
+      "promedio_actualizado": "2000000.00"
+    }
+  }
+}

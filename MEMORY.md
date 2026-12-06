@@ -13,7 +13,7 @@ Reglas:
 
 | Contrato | Versión | Archivo | Último cambio (agente, fecha) |
 | --- | --- | --- | --- |
-| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153). Concurrencia de haberes (`otras_prestaciones`), vía de acceso al suplemento y garantías del retiro y la pensión (T-44, #110). Movilidad y liquidación judicial: `titulo` e `indice_badaro` en los tramos, piso legal, subsidios y pagos reconocidos (T-46, #105). Regímenes diferenciales: `GET /v1/regimenes-diferenciales`, `actividad_diferencial`, ventana calendario y regla subsidiaria de la construcción, y requisitos del régimen general (T-48, #94); tras la segunda revisión, `modalidad` de cada actividad, `fecha_solicitud`, `fin_ventana` y `anios_compensados`. Regímenes especiales: deducción del art. 9 ap. 2, límite del cargo, `cargos`, `simultaneidad` y `titulo_ejecucion` (T-50, #88) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-04 |
+| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153). Concurrencia de haberes (`otras_prestaciones`), vía de acceso al suplemento y garantías del retiro y la pensión (T-44, #110). Movilidad y liquidación judicial: `titulo` e `indice_badaro` en los tramos, piso legal, subsidios y pagos reconocidos (T-46, #105). Regímenes diferenciales: `GET /v1/regimenes-diferenciales`, `actividad_diferencial`, ventana calendario y regla subsidiaria de la construcción, y requisitos del régimen general (T-48, #94); tras la segunda revisión, `modalidad` de cada actividad, `fecha_solicitud`, `fin_ventana` y `anios_compensados`. Regímenes especiales: deducción del art. 9 ap. 2, límite del cargo, `cargos`, `simultaneidad` y `titulo_ejecucion` (T-50, #88). Constancias selladas, verificación pública y manifiesto de datos (T-58, #196) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-06 |
 
 ## Pedidos entre agentes
 
@@ -25,6 +25,42 @@ Reglas:
 | 2026-11-30 | antigravity → claude | Habilitar CORS para `http://localhost:5173` en FastAPI (`T-02`/`T-06`) y explicitar en `contracts/openapi.yaml` (`T-01`) si los montos `Decimal` viajan como `string` (`"1253182.22"`, preferido para evitar pérdida IEEE-754) o `number` | Resuelto: montos como `string` en el contrato v1 (PR #19, mergeado) y CORS para `:5173` en T-02 (PR #20, mergeado); issue #18 cerrado |
 
 ## Claude
+
+### 2026-12-06 · claude/t59-backend-constancias · constancias selladas, verificación pública y manifiesto (T-59, #197)
+
+- **Decisión:** `persistencia/sellos.py` hace el JSON canónico, las huellas, la firma Ed25519 y el código de verificación; `persistencia/constancias.py`, la cadena por estudio, sin HTTP. `api/constancias.py` corre el motor con la misma función de cada endpoint público, así que la respuesta sellada es idéntica (test con los seis cálculos).
+- **Decisión (datos personales):** la tabla `constancias` guarda solo huellas, versiones, firma y lugar en la cadena, sin claves foráneas a estudios ni usuarios, y triggers impiden `UPDATE` y `DELETE`. La solicitud y la respuesta van cifradas en `constancias_contenido`, que se borra con el caso. El sello sobrevive y se sigue verificando; el contenido deja de existir. Quien ya no tiene cuenta figura como `calculado_por: null`.
+- **Decisión:** emitir, validar la solicitud y agregar a la cadena van en una sola transacción `BEGIN IMMEDIATE`: dos constancias del mismo estudio nunca toman el mismo lugar, y un 422 o un 404 no deja nada.
+- **Decisión:** citar constancias al guardar un resultado exige que la respuesta de cada una esté, tal cual, dentro del resultado (`sellos.contiene`, que solo canoniza objetos con las mismas claves). Si no está, 422 con el código de la constancia.
+- **Migración 2:** una tupla de sentencias, porque los triggers llevan «;» adentro. `resultados.constancias` guarda los ids citados.
+- **Operación:**
+  - `IUSIA_CLAVE_FIRMA` es obligatoria en producción; en desarrollo se genera `var/clave-firma.dev`. `IUSIA_COMMIT` lo fija la imagen.
+  - `python -m scripts.verificar_cadena` revisa orden, enlace, huella, firma y contenido. `rotar_clave` también vuelve a cifrar el contenido de las constancias; sus huellas no cambian.
+  - La verificación pública tiene un límite de 30 consultas por minuto por IP y no devuelve datos personales ni importes (test).
+  - Los cálculos públicos mandan `X-Iusia-Motor` y `X-Iusia-Datos`, que CORS expone.
+- **Contratos:** sin cambios respecto de T-58.
+- **Pendiente:**
+  - comprobar un PDF (`POST /v1/verificacion/{codigo}/documento`) espera los documentos del servidor (B-15);
+  - B-14 (reproducir y comparar constancias);
+  - con varias instancias, el límite de la verificación necesita un almacén compartido, como los demás.
+- **Pendiente para la otra parte:** T-60 (#198) guarda con constancias, muestra la cuenta corriente e imprime los códigos.
+
+### 2026-12-06 · claude/t58-contrato-constancias · constancias selladas, verificación pública y manifiesto (T-58, #196, pedido por el humano)
+
+- **Contexto:** guía del backend para el lanzamiento, B-10, B-11 y B-13. Ninguna necesita criterio jurídico.
+- **Contratos:** cambio aditivo en v1, con la etiqueta nueva `constancias`.
+  - `POST /v1/casos/{caso_id}/constancias` (`emitirConstancia`): el servidor valida la solicitud con el esquema de su cálculo, corre el motor y guarda solicitud y respuesta como una constancia nueva. No cambia la `version` del caso.
+  - `GET /v1/casos/{caso_id}/constancias` (la cuenta corriente) y `GET …/constancias/{constancia_id}`.
+  - `GET /v1/constancias/clave-publica` y `GET /v1/verificacion/{codigo}`, públicos. La verificación no devuelve datos personales ni importes.
+  - `GET /v1/datos/manifiesto`. `/v1/salud` suma `version_motor` y `huella_datos`, y cada cálculo los manda en `X-Iusia-Motor` y `X-Iusia-Datos`.
+  - `ResultadoEntrada.constancias` (hasta 4 ids) y `ResultadoGuardado.constancias`. La respuesta de cada constancia citada tiene que estar, tal cual, dentro de `resultado`: así las etapas compuestas (la movilidad legal y judicial, la comparación) también quedan respaldadas.
+- **Decisión:** las constancias son corridas del motor, no etapas. La etapa sigue con la forma que arma la interfaz y cita sus constancias. Por eso `comparacion` también se puede respaldar, sin un endpoint propio.
+- **Decisión:** la versión del motor y la huella viajan en encabezados, no en el cuerpo de cada cálculo. La huella cambia con cada tabla nueva y los ejemplos dorados se comparan byte a byte; el registro sellado es la constancia.
+- **Decisión:** sello = SHA-256 del JSON canónico (claves ordenadas, sin espacios, UTF-8) de `{huella_anterior, id, secuencia, calculo, huella_solicitud, huella_respuesta, version_motor, huella_datos, version_datos, creada}`. La firma Ed25519 es sobre esos 32 bytes. Código de verificación: el id en mayúsculas y 8 caracteres de HMAC.
+- **Ejemplos:** `constancia.json`, `constancias.json`, `verificacion.json` y `clave-publica.json` son coherentes entre sí: las huellas salen del caso dorado y la firma, de una clave de ejemplo pública a propósito.
+- **Contexto:** hasta T-59 (#197), las operaciones nuevas responden 404 `SIN_DATOS` (`backend/api/pendientes.py`) y citar constancias, 404. `/v1/salud` ya informa la versión y la huella.
+- **Pendiente:** `POST /v1/verificacion/{codigo}/documento` espera los documentos del servidor (B-15): el PDF que arma el navegador no tiene una huella estable.
+- **Pendiente para la otra parte:** revisar el contrato. T-60 (#198) integra el frontend.
 
 ### 2026-12-06 · humano/frontend-v5-ornamentos · v5.8: la luz del lienzo y el nombre IUSIA (pedido por el humano)
 

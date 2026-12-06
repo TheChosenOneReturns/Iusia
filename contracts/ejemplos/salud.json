@@ -3,6 +3,8 @@
   "value": {
     "estado": "ok",
     "version_api": "1.0.0",
-    "version_datos": "2026-11"
+    "version_datos": "2026-11",
+    "version_motor": "1.0.0",
+    "huella_datos": "sha256:2e78c9ca021269a10545cfb1fed469d4cabab5a3f3a7da1321d1c1fa5e749c30"
   }
 }
