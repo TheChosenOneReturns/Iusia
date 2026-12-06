@@ -26,6 +26,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-06 · claude/t64-aviso-cese · aviso cuando no hay remuneraciones en los 120 meses del cese (T-64, #212, pedido por el humano)
+
+- **Contexto:** al cargar una Historia Laboral real, el haber inicial respondía «No hay remuneraciones en relación de dependencia entre 2017-01 y 2026-12» sin decir qué corregir. Casi siempre es la fecha de cese: la del día del pedido para alguien que dejó de trabajar antes.
+- **Decisión:** el mensaje dice dónde están las remuneraciones cargadas y qué revisar:
+  - si hay anteriores a los 120 meses, cuál es la última y que se corrija la fecha de cese;
+  - si todas son posteriores al cese, cuál es la primera;
+  - si no hay ninguna en relación de dependencia, que se carguen o se use el modo simulación.
+- **Decisión:** `ErrorDeSolicitud` acepta `campo`, y el 422 lo informa en `detalles` (`fecha_cese` o `remuneraciones`). Un error sin campo no trae `detalles`, como antes.
+- **Contratos:** sin cambios: `Error.detalles` ya existía.
+- **Verificación:** 1030 tests (4 nuevos) y ruff. Los dorados no cambian.
+- **Pendiente para la otra parte:** la carga del caso puede llevar a la fecha de cese cuando `detalles` trae `fecha_cese` (T-65, #213).
+
 ### 2026-12-06 · humano/frontend-v5-ornamentos · v5.8: la luz del lienzo y el nombre IUSIA (pedido por el humano)
 
 - **Decisión (pedida por el humano):** el palacio del acceso se dibuja con luz. Cada trazo lleva una luz en la punta (núcleo blanco y halo lila, en un SVG aparte que se desmonta al terminar la obra); una luz rasante cruza en diagonal (dos capas: `overlay` y un velo en `screen`); detrás del templo sube una lumbre y el sello del frontón se enciende al final. `saveObra` suma `largo` a cada trazo, para que la estela mida lo que la luz recorre en 35 ms.
