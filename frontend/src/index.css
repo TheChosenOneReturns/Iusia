@@ -7102,17 +7102,6 @@ html {
   box-shadow: 0 36px 70px -34px rgb(46 18 128 / 0.55);
 }
 
-.inicio-grabado {
-  position: absolute;
-  z-index: -2;
-  inset-block: 6% -1%;
-  inset-inline-end: -3%;
-  inline-size: min(68%, 56rem);
-  background: var(--grabado-tinta);
-  opacity: 0.46;
-  mask: url("./assets/grabados/tribunal.svg") right bottom / contain no-repeat;
-}
-
 /* Velo para leer: la noche a la izquierda, el grabado a la derecha. */
 .inicio-portico::before {
   content: "";
@@ -7158,22 +7147,11 @@ html {
  */
 @media (width < 48rem) {
   .inicio-portico { align-content: start; min-block-size: 0; padding-block-end: clamp(9.5rem, 46vw, 14rem); }
-  .inicio-grabado {
-    inset-inline: 3% 3%;
-    inset-block: auto 0.75rem;
-    inline-size: auto;
-    block-size: clamp(8.5rem, 42vw, 13rem);
-    opacity: 0.55;
-    mask-position: center bottom;
-  }
+
   .inicio-portico::before { background: linear-gradient(180deg, var(--ink-night) 0%, rgb(23 15 54 / 0.85) 45%, transparent 68%); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .inicio-portico[data-entra] .inicio-grabado {
-    animation: grabado-entra 1600ms var(--ease-out) 120ms both;
-  }
-
   .inicio-portico[data-entra] .inicio-portico-texto > * {
     animation: veredicto-dato 520ms var(--ease-out) both;
   }
@@ -7346,11 +7324,11 @@ html {
 }
 
 @media print {
-  :is(.mazo, .inicio-grabado, .acceso-grabado) { display: none; }
+  :is(.mazo, .inicio-templo, .acceso-grabado) { display: none; }
 }
 
 @media (forced-colors: active) {
-  :is(.inicio-grabado, .acceso-grabado) { display: none; }
+  :is(.inicio-templo, .acceso-grabado) { display: none; }
 }
 
 .preferencia-sonido {
@@ -8888,13 +8866,6 @@ body { background-image: var(--grano-papel); }
 
 .vineta::before { mask-size: contain, 220px; mask-repeat: no-repeat, repeat; mask-position: right center, 0 0; mask-composite: intersect; }
 
-.inicio-grabado {
-  mask:
-    url("./assets/grabados/tribunal.svg") right bottom / contain no-repeat,
-    var(--tinta-irregular) 0 0 / 220px repeat;
-  mask-composite: intersect;
-}
-
 /*
  * El fondo de seguridad: un enrejado de ondas arriba de cada pantalla, en el color del módulo, que se desvanece hacia
  * abajo y a los costados. Entra una vez y, al bajar, flota más lento que el contenido.
@@ -9076,3 +9047,107 @@ body { background-image: var(--grano-papel); }
   .atajo .atajo-vineta { translate: none; transition: opacity 200ms linear; }
 }
 .atajo .atajo-vineta::before { opacity: 0.72; }
+
+/* ══ v5.7 · El templo que se construye en Inicio (§11.2) ═══════════ */
+
+/* A la derecha del pórtico, detrás del velo que deja leer el texto. Alineado abajo y a la derecha (preserveAspectRatio). */
+.inicio-templo {
+  position: absolute;
+  z-index: -2;
+  inset-block: 2% 0;
+  inset-inline: 30% 0;
+  inline-size: 70%;
+  block-size: 98%;
+  pointer-events: none;
+}
+
+/* Tablet: el título ocupa todo el ancho, así que el templo va arriba, sobre la fecha, sin cruzarse con el texto. */
+/* (Un <svg> en posición absoluta no se estira con los inset: necesita ancho y alto explícitos.) */
+@media (48rem <= width < 64rem) {
+  .inicio-templo {
+    inset-block-start: 0.75rem;
+    inset-inline: auto 1rem;
+    inline-size: calc(80% - 1rem);
+    block-size: calc(48% - 0.75rem);
+  }
+}
+
+/* Escritorio chico: el título ocupa más de la mitad, así que el templo se angosta. */
+@media (64rem <= width < 80rem) {
+  .inicio-templo { inset-inline: auto 0; inline-size: 58%; block-size: 92%; inset-block: 6% 0; }
+}
+
+/* Teléfono: debajo de los botones, centrado, en el lugar que el pórtico reserva abajo. */
+@media (width < 48rem) {
+  .inicio-templo {
+    inset-inline: 0.5rem auto;
+    inset-block: auto 0.5rem;
+    inline-size: calc(100% - 1rem);
+    block-size: clamp(8.5rem, 41vw, 12.5rem);
+  }
+}
+
+.templo { display: block; overflow: visible; }
+
+/* El estado terminado: así queda al final de la construcción y así se ve si no se anima. */
+.templo .templo-guide { opacity: 0.14; }
+.templo .templo-fill { opacity: var(--templo-opacidad, 1); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .templo[data-animar] .templo-draw {
+    stroke-dasharray: 1;
+    animation-name: templo-trazo;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: both;
+  }
+
+  .templo[data-animar] .templo-guide {
+    stroke-dasharray: 1;
+    animation-name: templo-guia;
+    animation-timing-function: cubic-bezier(0.25, 0.9, 0.35, 1);
+    animation-fill-mode: both;
+  }
+
+  .templo[data-animar] .templo-fill {
+    animation-name: templo-superficie;
+    animation-timing-function: ease-out;
+    animation-fill-mode: both;
+  }
+
+  .templo[data-animar] .templo-star-wrap {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation-name: templo-estrella;
+    animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1);
+    animation-fill-mode: both;
+  }
+}
+
+/* El trazo se dibuja y termina en la opacidad que le da el dibujo. */
+@keyframes templo-trazo {
+  0% { stroke-dashoffset: 1; opacity: 0.15; }
+  100% { stroke-dashoffset: 0; }
+}
+
+@keyframes templo-guia {
+  0% { stroke-dashoffset: 1; opacity: 0; }
+  18% { opacity: 0.72; }
+  68% { stroke-dashoffset: 0; opacity: 0.48; }
+  100% { stroke-dashoffset: 0; opacity: 0.14; }
+}
+
+@keyframes templo-superficie { from { opacity: 0; } to { opacity: var(--templo-opacidad, 1); } }
+
+@keyframes templo-estrella {
+  0% { opacity: 0; transform: scale(0.15) rotate(-45deg); }
+  65% { opacity: 1; transform: scale(1.22) rotate(6deg); }
+  100% { opacity: 1; transform: none; }
+}
+
+@media (forced-colors: active) {
+  .inicio-templo { display: none; }
+}
+
+@media print {
+  .inicio-templo { display: none; }
+}

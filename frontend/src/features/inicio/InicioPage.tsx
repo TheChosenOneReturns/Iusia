@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState, type ChangeEvent } from 'react'
+import { lazy, Suspense, useRef, useState, useSyncExternalStore, type ChangeEvent } from 'react'
 import { useNavigate } from 'react-router'
 import {
   ArrowRight,
@@ -30,6 +30,22 @@ type Request = components['schemas']['HaberInicialSolicitud']
 
 // Los casos recientes viajan aparte: Inicio está en el paquete principal y no carga el código de casos.
 const RecentCases = lazy(() => import('../casos/RecentCases').then((m) => ({ default: m.RecentCases })))
+/** ¿Pantalla de teléfono (menos de 48rem)? Se actualiza al girar o redimensionar. */
+function useAngosto() {
+  return useSyncExternalStore(
+    (avisar) => {
+      if (typeof window.matchMedia !== 'function') return () => {}
+      const consulta = window.matchMedia('(width < 48rem)')
+      consulta.addEventListener('change', avisar)
+      return () => consulta.removeEventListener('change', avisar)
+    },
+    // Sin matchMedia (pruebas, navegadores viejos), se toma como pantalla ancha.
+    () => typeof window.matchMedia === 'function' && window.matchMedia('(width < 48rem)').matches,
+    () => false,
+  )
+}
+
+const TemploIusia = lazy(() => import('../../components/brand/templo/TemploIusia').then((m) => ({ default: m.TemploIusia })))
 
 /** Los trámites, cada uno con su denominación de color (DESIGN.md §5.6). Una línea por trámite: el resto está en su pantalla. */
 const procedures: { to: string; title: string; detail: string; icon: LucideIcon; modulo: Modulo; grabado: GrabadoVineta }[] = [
@@ -218,10 +234,15 @@ export function InicioPage({
   onCalculated: (calculation: InitialCalculation) => void
 }) {
   const primeraVez = usePrimeraVez('inicio-portico')
+  // En el teléfono el templo va centrado debajo de los botones (DESIGN.md §11.2).
+  const angosto = useAngosto()
   return (
     <div className="inicio">
       <header className="inicio-portico" data-entra={primeraVez || undefined}>
-        <div className="inicio-grabado" aria-hidden="true" />
+        {/* El templo se construye la primera vez de la sesión (DESIGN.md §11.2); viaja en su propio chunk. */}
+        <Suspense fallback={null}>
+          <TemploIusia animar={primeraVez} className="inicio-templo" alineacion={angosto ? 'xMidYMax meet' : 'xMaxYMid meet'} />
+        </Suspense>
         <div className="inicio-portico-texto">
           <Hoy />
           <h1 id="main-heading" tabIndex={-1} className="display-heading">¿Qué caso trabajamos hoy?</h1>

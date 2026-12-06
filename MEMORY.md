@@ -33,6 +33,7 @@ Reglas:
   - Fondo de seguridad en `.pantalla::before`, con el `--hue` del módulo; no en Inicio ni en Cuenta (`:has(> .inicio, > .cuenta)`). Filete en `PageHeader`. Orla en `.result-primary::before`, `.inicio-portico::after` y `.cuenta-portada::before`. Enrejado en `.app-rail-inner::before` (el riel es sticky, ya es contexto de apilamiento). Microimpresión en `.app-topbar::after`. Esquineros en `.entrega-portada`.
   - Movimiento solo con movimiento permitido y siempre de una vez o atado al desplazamiento: nada de bucles infinitos que repinten.
   - Los atajos de Inicio llevan la viñeta de su sección, que asoma al pasar el puntero.
+- **Decisión (pedida por el humano):** el pórtico de Inicio cambia el tribunal por el templo de su animación de Figma Make («Temple Engraving Animation»), en `components/brand/templo/`. Se dejó una sola pasada del SVG con animaciones CSS (trazo, guía, superficie y estrellas) y se quitaron el canvas a 60 fps, la inclinación 3D, el foco del puntero, la segunda capa iluminada, los bucles y los aros alrededor del templo. Se construye la primera vez de la carga (`usePrimeraVez`), en su propio chunk, y se acomoda en escritorio, tablet y teléfono.
 - **Verificación:** 229 tests unitarios, tipos, lint y build. En el navegador, a 390, 768, 1024 y 1440 px, en claro y oscuro, sin desbordes.
 - **No verificado:** los e2e de Playwright.
 

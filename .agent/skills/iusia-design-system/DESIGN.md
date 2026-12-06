@@ -204,7 +204,7 @@ El guilloché vive en `frontend/src/assets/guilloche/` (`roseta`, `banda` y `cam
 
 - Se usa como **máscara** pintada con `--grabado-tinta` (lila a pervinca): donde hay más líneas, la tinta brilla más.
 - Va sobre la noche con **grano** de papel de valores (`--grano`, ruido fractal blanco al 16 %).
-- **Dónde:** el pórtico de Inicio (a la derecha, al 46 %, con un velo de tinta a la izquierda para leer). En móvil, al 22 %.
+- **Dónde:** fue el pórtico de Inicio hasta la v5.7, cuando lo reemplazó el templo que se construye (§11.2). El generador lo sigue dibujando.
 
 Desde la v5.5 hay más viñetas, del mismo generador y con las mismas reglas:
 
@@ -782,7 +782,10 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 - **Propósito:** responder «¿qué caso trabajamos hoy?» de un vistazo. **Casi limpio:** una pregunta, dos acciones y los atajos.
 - **Orden:**
-  1. **Pórtico** (`.inicio-portico`): la noche violeta con grano y el tribunal grabado a la derecha; la fecha del día («Sábado, 5 de diciembre de 2026») y el `h1` «¿Qué caso trabajamos hoy?» en display grande.
+  1. **Pórtico** (`.inicio-portico`): la noche violeta con grano y **el templo que se construye** a la derecha; la fecha del día («Sábado, 5 de diciembre de 2026») y el `h1` «¿Qué caso trabajamos hoy?» en display grande.
+     - El templo (`components/brand/templo/TemploIusia.tsx`) viene de la animación «Temple Engraving Animation» de Figma Make. Se construye en el orden de una obra (trazado, basamento, columnata, entablamento, frontón y el cartel con IUSIA) en unos 5,3 s, la primera vez de la sesión. Después, y con movimiento reducido, aparece terminado.
+     - Se adaptó para la web: una sola pasada del SVG (511 nodos), solo animaciones CSS de trazo y opacidad, sin el canvas a 60 fps, la inclinación 3D, el foco del puntero, la capa iluminada ni los bucles (titileo, giro del rosetón, pulso del portal). Sin los aros que lo rodeaban (rosetas de registro, círculo de proporción y elipses del medallón). Viaja en su propio chunk (20 KB, 5 KB comprimido).
+     - Dónde: a la derecha en escritorio (58 % entre 64 y 80rem, 70 % desde 80rem); arriba del título en la tablet; centrado debajo de los botones en el teléfono.
      - Sin cálculo: «Todavía no calculaste un caso en esta sesión», con **Cargar un caso** (primario sobre la noche) y **Probar con un caso de ejemplo**.
      - Con cálculo: «Continuar donde dejaste», el alta, el criterio, la versión de datos, el **valor facial** y **Ver resultado**.
   2. **Empezar un trámite:** seis atajos (`.atajo`) con el ícono en su denominación y el nombre. La descripción va como `title` y para lectores de pantalla.
@@ -1384,6 +1387,7 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Marco | Enrejado tenue en el riel y microimpresión en el borde de la barra superior | §3.3.4 |
 | Entrega | Esquineros grabados en la portada del expediente | §3.3.4 |
 | Inicio | Los atajos dejan asomar la viñeta de su sección al pasar el puntero | §3.3.2 |
+| Inicio | El templo de Figma Make se construye en el pórtico (en lugar del tribunal), sin aros ni bucles | §11.2 |
 
 ### 21.2 Pendiente
 
