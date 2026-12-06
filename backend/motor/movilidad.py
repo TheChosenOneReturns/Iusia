@@ -45,6 +45,7 @@ from motor import formato
 from motor.actualizacion import DatosFaltantes
 from motor.garantias import monto_por_tramos, monto_suplemento, rige_suplemento
 from motor.tipos import ErrorDeSolicitud, texto_decimal, texto_monto
+from motor.zona_austral import bonificacion_zona_austral
 from tablas import SinDatos, TablaMontos
 from tablas.badaro import FUENTE as FUENTE_BADARO
 from tablas.badaro import FUENTE_INDEC, IndiceBadaro, TablaBadaro, VariacionBadaro, cargar_badaro
@@ -182,6 +183,8 @@ class MesMovilidad:
     """Art. 125 bis, con `treinta_anios_efectivos`; no se arrastra al mes siguiente."""
     bono_previsional: Decimal | None = None
     """Bono del mes sobre el haber más el suplemento; no integra el haber."""
+    bonificacion_zona_austral: Decimal | None = None
+    """Ley 19.485, con `zona_austral`: (haber + suplemento) × (coeficiente − 1). No se arrastra."""
 
     def a_contrato(self) -> dict:
         """Esquema MesMovilidad del contrato."""
@@ -197,6 +200,8 @@ class MesMovilidad:
             mes["suplemento_smvm"] = texto_monto(self.suplemento_smvm)
         if self.bono_previsional is not None:
             mes["bono_previsional"] = texto_monto(self.bono_previsional)
+        if self.bonificacion_zona_austral is not None:
+            mes["bonificacion_zona_austral"] = texto_monto(self.bonificacion_zona_austral)
         return mes
 
 
@@ -478,11 +483,13 @@ def calcular_movilidad(
     bonos: TablaBonos | None = None,
     smvm: TablaSmvm | None = None,
     treinta_anios_efectivos: bool = False,
+    zona_austral: str | None = None,
 ) -> ResultadoMovilidad:
     """Reajusta `haber`, vigente en `periodo_base`, mes a mes hasta `periodo_hasta`.
 
-    Cada mes con decreto de bono informa el bono, y con `treinta_anios_efectivos`, el suplemento
-    del art. 125 bis. Ninguno de los dos entra en la cadena: la movilidad sigue sobre el haber.
+    Cada mes con decreto de bono informa el bono; con `treinta_anios_efectivos`, el suplemento
+    del art. 125 bis, y con `zona_austral`, la bonificación de la Ley 19.485. Ninguno entra en
+    la cadena: la movilidad sigue sobre el haber.
     """
     if periodo_hasta < periodo_base:
         raise ErrorDeSolicitud(
@@ -537,8 +544,13 @@ def calcular_movilidad(
         suplemento, bono = _garantias_del_mes(
             periodo, actual, montos, bonos, smvm, treinta_anios_efectivos
         )
+        zona = None
+        if zona_austral is not None:
+            zona = bonificacion_zona_austral(
+                zona_austral, periodo, actual, suplemento or Decimal(0)
+            ).monto
         meses.append(
-            MesMovilidad(periodo, formula, movilidad, actual, norma, fuente, suplemento, bono)
+            MesMovilidad(periodo, formula, movilidad, actual, norma, fuente, suplemento, bono, zona)
         )
 
     variacion = formato.redondear((actual / haber - 1) * 100) if haber else Decimal(0)

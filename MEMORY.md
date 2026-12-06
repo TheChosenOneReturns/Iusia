@@ -26,6 +26,13 @@ Reglas:
 
 ## Claude
 
+### 2026-12-06 · claude/t68-backend-zona-austral · backend de la bonificación por zona austral (T-68, #219)
+
+- **Decisión:** `data/zona_austral.csv` guarda el coeficiente de cada período, con su norma y su fuente: 1,20 desde 1972, La Pampa y Patagones desde diciembre 2004, y 1,40 desde octubre 2008. `motor/zona_austral.py` calcula (haber + suplemento) × (coeficiente − 1). Los dorados de T-67 salen exactos y los de antes no cambian.
+- **Decisión:** la regla de frescura `por_norma` deja la tabla siempre al día: cambia solo con una norma nueva.
+- **Contratos:** sin cambios respecto de T-67.
+- **Pendiente para la otra parte:** el frontend puede llamar al backend real con `zona_austral`.
+
 ### 2026-12-06 · claude/t67-contrato-zona-austral · bonificación por zona austral (T-67, #218, pedido por el humano)
 
 - **Contratos:** cambio aditivo en v1.
