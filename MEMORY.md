@@ -36,6 +36,7 @@ Reglas:
 - **Verificación:**
   - 265 tests unitarios (10 nuevos), tipos, lint y build.
   - e2e en Chrome contra Prism: 28 de 28. `liquidacionJudicial.spec` falló una vez con la suite en paralelo y pasó 3 de 3 aislado.
+  - e2e de integración contra el backend de T-62: 24 de 24. El 5173 y el 8000 los usaban servidores de otro worktree: Chrome resolvió esos puertos hacia este Vite y este backend con `--host-resolver-rules` (en `launchOptions.args` de una configuración local de Playwright), sin tocar los tests.
   - Recorrido real contra el backend de T-62, con un caso y tres constancias (Galleta con dos tramos y el haber dorado): la comparación muestra el tramo, el total (+ $ 246.931,57), las advertencias, seis pasos y seis meses; reproducir da idéntico. En 375 px, sin desborde.
 - **Pendiente para la otra parte:** revisar el PR.
 
