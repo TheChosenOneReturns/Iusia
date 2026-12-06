@@ -1,10 +1,13 @@
 import { createContext, useContext } from 'react'
+import type { SellosDelCaso } from './resultados'
 import type { Repositorio, Sesion } from './types'
 
 export interface CasoAbierto {
   id: string
   nombre: string
   version: number
+  /** Las constancias de cada etapa guardada, para imprimir sus códigos en el expediente (T-58). */
+  sellos?: SellosDelCaso
 }
 
 export interface SessionValue {

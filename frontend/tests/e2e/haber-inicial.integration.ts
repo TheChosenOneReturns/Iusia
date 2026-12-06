@@ -45,8 +45,11 @@ test('muestra el caso dorado y su trazabilidad contra FastAPI', async ({ page, r
   await expect(page).toHaveURL('/haber-inicial')
   const total = page.getByRole('region', { name: 'Haber inicial bruto informado' })
   await expect(total).toContainText('$ 1.253.182,22')
-  const trace = page.getByRole('region', { name: 'Trazabilidad del cálculo' }).getByRole('listitem')
+  const traceRegion = page.getByRole('region', { name: 'Trazabilidad del cálculo' })
+  const trace = traceRegion.getByRole('listitem')
   await expect(trace).toHaveCount(resultFixture.value.trazabilidad.length)
+  // v5: los pasos llegan plegados; la fórmula, la norma y su enlace, a un clic.
+  await traceRegion.getByRole('button', { name: 'Expandir fórmulas' }).click()
   for (const [index, step] of resultFixture.value.trazabilidad.entries()) {
     await expect(trace.nth(index)).toContainText(step.formula)
     await expect(trace.nth(index)).toContainText(step.norma)
@@ -54,6 +57,10 @@ test('muestra el caso dorado y su trazabilidad contra FastAPI', async ({ page, r
       await expect(trace.nth(index).getByRole('link', { name: step.fuente })).toHaveAttribute('href', step.fuente_url)
     }
   }
+  // El menú queda por encima de la tarjeta del resultado: si algo lo tapara, Playwright no podría hacer clic.
+  await page.getByRole('button', { name: 'Entregar', exact: true }).click()
+  await page.getByRole('button', { name: 'Entregar el expediente' }).click()
+  await expect(page.getByRole('dialog', { name: 'Entregar' })).toBeVisible()
 })
 
 async function prepareHistoricalComparison(page: Page) {

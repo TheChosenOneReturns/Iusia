@@ -24,7 +24,7 @@ def instante(valor: datetime) -> str:
     return valor.astimezone(ZONA_ARGENTINA).replace(microsecond=0).isoformat()
 
 
-MIGRACIONES: tuple[str, ...] = (
+MIGRACIONES: tuple[str | tuple[str, ...], ...] = (
     """
     CREATE TABLE estudios (
         id TEXT PRIMARY KEY,
@@ -96,8 +96,57 @@ MIGRACIONES: tuple[str, ...] = (
         PRIMARY KEY (caso_id, etapa)
     );
     """,
+    # 2 · Constancias de cálculo (T-59, #197). Una tupla porque los triggers llevan «;» adentro.
+    (
+        """
+        CREATE TABLE constancias (
+            id TEXT PRIMARY KEY,
+            estudio_id TEXT NOT NULL,
+            secuencia INTEGER NOT NULL CHECK (secuencia >= 1),
+            caso_id TEXT NOT NULL,
+            calculo TEXT NOT NULL,
+            creada TEXT NOT NULL,
+            calculado_por TEXT,
+            version_motor TEXT NOT NULL,
+            commit_motor TEXT,
+            version_datos TEXT NOT NULL,
+            huella_datos TEXT NOT NULL,
+            huella_solicitud TEXT NOT NULL,
+            huella_respuesta TEXT NOT NULL,
+            huella_anterior TEXT NOT NULL,
+            huella_registro TEXT NOT NULL,
+            firma TEXT NOT NULL,
+            UNIQUE (estudio_id, secuencia)
+        )
+        """,
+        "CREATE INDEX constancias_caso ON constancias(caso_id, secuencia DESC)",
+        """
+        CREATE TABLE constancias_contenido (
+            constancia_id TEXT PRIMARY KEY REFERENCES constancias(id),
+            caso_id TEXT NOT NULL REFERENCES casos(id) ON DELETE CASCADE,
+            contenido BLOB NOT NULL
+        )
+        """,
+        "CREATE INDEX constancias_contenido_caso ON constancias_contenido(caso_id)",
+        """
+        CREATE TRIGGER constancias_no_se_modifican BEFORE UPDATE ON constancias
+        BEGIN
+            SELECT RAISE(ABORT, 'Las constancias no se modifican.');
+        END
+        """,
+        """
+        CREATE TRIGGER constancias_no_se_borran BEFORE DELETE ON constancias
+        BEGIN
+            SELECT RAISE(ABORT, 'Las constancias no se borran.');
+        END
+        """,
+        "ALTER TABLE resultados ADD COLUMN constancias TEXT",
+    ),
 )
-"""Cada elemento lleva el esquema de una versión a la siguiente. Solo se agregan al final."""
+"""Cada elemento lleva el esquema de una versión a la siguiente. Solo se agregan al final.
+
+Un texto se parte en sentencias por «;»; una tupla ya trae las sentencias separadas.
+"""
 
 
 class Almacen:
@@ -126,7 +175,10 @@ class Almacen:
                 for numero, migracion in enumerate(MIGRACIONES[version:], start=version + 1):
                     # Sentencia por sentencia: executescript confirmaría a mitad de la migración.
                     conexion.execute("BEGIN IMMEDIATE")
-                    for sentencia in _sentencias(migracion):
+                    sentencias = (
+                        migracion if isinstance(migracion, tuple) else _sentencias(migracion)
+                    )
+                    for sentencia in sentencias:
                         conexion.execute(sentencia)
                     conexion.execute(f"PRAGMA user_version = {numero}")
                     conexion.execute("COMMIT")

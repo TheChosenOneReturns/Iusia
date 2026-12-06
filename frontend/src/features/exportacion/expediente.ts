@@ -8,7 +8,7 @@ import { initialReport, liquidationReport, movementReport, type WorkbookReport }
 type Retiro = components['schemas']['RetiroInvalidezResultado']
 type Pension = components['schemas']['PensionResultado']
 
-/** Lo que el caso tiene calculado, en el orden del expediente (DESIGN.md §14). */
+/** Lo que el caso tiene calculado, en el orden del expediente (DESIGN.md §16.2). */
 export interface CaseFile {
   haber?: InitialCalculation
   retiro?: Retiro
