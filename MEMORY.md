@@ -26,6 +26,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-06 · claude/t71-backend-comparativo · backend del comparativo de escenarios (T-71, #224)
+
+- **Decisión:** `motor/comparativo.py` compone cálculos que ya existen: el haber inicial de cada criterio (una vez por criterio) y `liquidar_sentencia` por escenario. Recibe los cálculos ya armados con las tablas (`Calculadora`), así el motor sigue puro. El dorado de T-70 sale exacto.
+- **Decisión:** «sin tope» toma `haber_sin_topes` solo si el máximo recortó el haber inicial (si lo subió el mínimo, no cambia) y liquida con `tope_declarado_inconstitucional`.
+- **Decisión:** un escenario cuyo criterio o tramo no tiene datos (por ejemplo, el índice oficial en un cese anterior a 2009) viene con `disponible: false` y el motivo del motor; los demás se calculan. Si eso le pasa al primero y no hay `cobrado`, 404 que pide `cobrado`.
+- **Hallazgo:** con el piso legal, «Ley 27.426 hasta 06/2024» suele dar menos que «Ley 27.426 en 2020». El piso se toma de la movilidad legal desde el mes anterior al tramo, así que la ganancia de 2020 se pierde si el tramo sigue hasta 2024. En el dorado: $ 2.842.680,33 contra $ 4.713.524,48.
+- **Contratos:** sin cambios respecto de T-70.
+- **Pendiente para la otra parte:** la pantalla (T-72, #225) puede llamar al backend real.
+
 ### 2026-12-06 · claude/t70-contrato-comparativo · contrato del comparativo de escenarios (T-70, #223, pedido por el humano)
 
 - **Contexto:** el humano pidió investigar cómo trabaja BlueCorp e incorporar una solución similar. Su función más distintiva es el cálculo comparativo: muchas alternativas del mismo caso de una vez, en un cuadro y un gráfico, para decidir si conviene reclamar. Iusia ya calculaba cada pieza por separado, pero no las comparaba juntas.

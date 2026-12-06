@@ -18,6 +18,7 @@ from motor import (
     Servicio,
     SolicitudHaberInicial,
 )
+from motor.comparativo import Escenario, SolicitudComparativo
 from motor.liquidacion import PagoReconocido, SolicitudLiquidacion
 from motor.moratoria import SolicitudMoratoria
 from motor.movilidad import Tramo
@@ -597,4 +598,46 @@ class MoratoriaEntrada(_Estricto):
             servicios=tuple(s.a_motor() for s in self.servicios),
             cuotas=self.cuotas,
             haber_estimado=Decimal(self.haber_estimado) if self.haber_estimado else None,
+        )
+
+
+class EscenarioEntrada(_Estricto):
+    nombre: str = Field(min_length=1, max_length=80)
+    criterio_actualizacion: Literal["oficial", "judicial_isbic"] = "oficial"
+    tope_haber_maximo: bool = True
+    """False: la sentencia invalidó el tope del haber máximo."""
+    tramos_sentencia: list[TramoEntrada] = []
+
+    def al_motor(self) -> Escenario:
+        return Escenario(
+            nombre=self.nombre.strip(),
+            criterio_actualizacion=self.criterio_actualizacion,
+            tope_haber_maximo=self.tope_haber_maximo,
+            tramos_sentencia=tuple(t.al_motor() for t in self.tramos_sentencia),
+        )
+
+
+class HaberPercibidoEntrada(_Estricto):
+    periodo: Periodo
+    monto: Monto
+
+
+class ComparativoEntrada(_Estricto):
+    haber_inicial: HaberInicialEntrada
+    fecha_reclamo: date | None = None
+    fecha_liquidacion: date | None = None
+    cobrado: list[HaberPercibidoEntrada] = []
+    escenarios: list[EscenarioEntrada] = Field(default=[], max_length=8)
+    incluir_aguinaldo: bool = True
+
+    def al_motor(self) -> SolicitudComparativo:
+        self.haber_inicial.verificar_regimen()
+        self.haber_inicial.verificar_diferencial()
+        return SolicitudComparativo(
+            haber_inicial=self.haber_inicial.al_motor(),
+            fecha_reclamo=self.fecha_reclamo,
+            fecha_liquidacion=self.fecha_liquidacion,
+            cobrado=tuple((c.periodo, Decimal(c.monto)) for c in self.cobrado),
+            escenarios=tuple(e.al_motor() for e in self.escenarios),
+            incluir_aguinaldo=self.incluir_aguinaldo,
         )

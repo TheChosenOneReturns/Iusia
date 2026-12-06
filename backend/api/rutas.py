@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Path, Query, Request
 
 from api.solicitudes import (
+    ComparativoEntrada,
     HaberInicialEntrada,
     LiquidacionEntrada,
     MoratoriaEntrada,
@@ -14,6 +15,7 @@ from api.solicitudes import (
     RetiroInvalidezEntrada,
 )
 from motor import DatosFaltantes, ErrorDeSolicitud, calcular_haber_inicial
+from motor.comparativo import Calculadora, comparar_escenarios
 from motor.liquidacion import liquidar_sentencia
 from motor.moratoria import planificar_moratoria
 from motor.movilidad import calcular_movilidad
@@ -228,3 +230,48 @@ def liquidar(request: Request, solicitud: LiquidacionEntrada):
         request.app.state.badaro,
     )
     return resultado.a_contrato()
+
+
+@rutas.post("/comparativo", tags=["calculos"], operation_id="compararEscenarios")
+def comparar(request: Request, solicitud: ComparativoEntrada):
+    estado = request.app.state
+    tabla = _tabla(request)
+
+    def haber(s):
+        return calcular_haber_inicial(
+            s,
+            montos_del_mes(
+                s.periodo_alta, tabla, estado.montos_historicos, estado.montos_anteriores
+            ),
+            fuente=estado.fuente_actualizacion,
+            version_datos=tabla.ultimo_periodo,
+            smvm=estado.smvm.vigente(s.periodo_alta),
+            bono=estado.bonos.de(s.periodo_alta),
+        )
+
+    def movilidad(inicial, desde, hasta):
+        return calcular_movilidad(
+            inicial,
+            desde,
+            hasta,
+            tabla,
+            estado.movilidad_historica,
+            (),
+            estado.series,
+            estado.badaro,
+        )
+
+    def liquidar(s):
+        return liquidar_sentencia(
+            s, tabla, estado.tasa_pasiva, estado.movilidad_historica, estado.series, estado.badaro
+        )
+
+    calculadora = Calculadora(
+        haber_inicial=haber,
+        movilidad_legal=movilidad,
+        liquidar=liquidar,
+        ultimo_periodo=tabla.ultimo_periodo,
+        ultima_fecha_tasa=estado.tasa_pasiva.ultima_fecha,
+        version_datos=tabla.ultimo_periodo,
+    )
+    return comparar_escenarios(solicitud.al_motor(), calculadora).a_contrato()
