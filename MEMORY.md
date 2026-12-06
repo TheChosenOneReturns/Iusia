@@ -13,7 +13,7 @@ Reglas:
 
 | Contrato | Versión | Archivo | Último cambio (agente, fecha) |
 | --- | --- | --- | --- |
-| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153). Concurrencia de haberes (`otras_prestaciones`), vía de acceso al suplemento y garantías del retiro y la pensión (T-44, #110). Movilidad y liquidación judicial: `titulo` e `indice_badaro` en los tramos, piso legal, subsidios y pagos reconocidos (T-46, #105). Regímenes diferenciales: `GET /v1/regimenes-diferenciales`, `actividad_diferencial`, ventana calendario y regla subsidiaria de la construcción, y requisitos del régimen general (T-48, #94); tras la segunda revisión, `modalidad` de cada actividad, `fecha_solicitud`, `fin_ventana` y `anios_compensados`. Regímenes especiales: deducción del art. 9 ap. 2, límite del cargo, `cargos`, `simultaneidad` y `titulo_ejecucion` (T-50, #88). Constancias selladas, verificación pública y manifiesto de datos (T-58, #196) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-06 |
+| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153). Concurrencia de haberes (`otras_prestaciones`), vía de acceso al suplemento y garantías del retiro y la pensión (T-44, #110). Movilidad y liquidación judicial: `titulo` e `indice_badaro` en los tramos, piso legal, subsidios y pagos reconocidos (T-46, #105). Regímenes diferenciales: `GET /v1/regimenes-diferenciales`, `actividad_diferencial`, ventana calendario y regla subsidiaria de la construcción, y requisitos del régimen general (T-48, #94); tras la segunda revisión, `modalidad` de cada actividad, `fecha_solicitud`, `fin_ventana` y `anios_compensados`. Regímenes especiales: deducción del art. 9 ap. 2, límite del cargo, `cargos`, `simultaneidad` y `titulo_ejecucion` (T-50, #88). Constancias selladas, verificación pública y manifiesto de datos (T-58, #196). Reproducir y comparar constancias (T-61, #204) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-06 |
 
 ## Pedidos entre agentes
 
@@ -25,6 +25,25 @@ Reglas:
 | 2026-11-30 | antigravity → claude | Habilitar CORS para `http://localhost:5173` en FastAPI (`T-02`/`T-06`) y explicitar en `contracts/openapi.yaml` (`T-01`) si los montos `Decimal` viajan como `string` (`"1253182.22"`, preferido para evitar pérdida IEEE-754) o `number` | Resuelto: montos como `string` en el contrato v1 (PR #19, mergeado) y CORS para `:5173` en T-02 (PR #20, mergeado); issue #18 cerrado |
 
 ## Claude
+
+### 2026-12-06 · claude/t61-contrato-reproduccion · reproducir y comparar constancias (T-61, #204, pedido por el humano)
+
+- **Contexto:** guía del backend para el lanzamiento, B-14: explicar por qué dos liquidaciones dan distinto. Sin criterio jurídico. Apilado sobre la pila de constancias (#199 a #203), porque necesita T-58 y T-59.
+- **Contratos:** cambio aditivo en v1, en la etiqueta `constancias`.
+  - `POST /v1/casos/{caso_id}/constancias/{constancia_id}/reproduccion` (`reproducirConstancia`): corre otra vez la solicitud sellada con el motor y los datos actuales. Devuelve la respuesta nueva, `identica` (por `huella_respuesta`), las versiones de cada lado y qué cambió (`motor`, `datos` y `respuesta`). No emite una constancia ni guarda nada: se puede con la suscripción vencida.
+  - `GET /v1/casos/{caso_id}/constancias/{constancia_id}/diferencias/{comparada_id}` (`compararConstancias`): A es la de la ruta y B, la comparada, del mismo caso y del mismo cálculo (si no, 422). Devuelve `solicitud`, `motor`, `datos` y `respuesta`.
+- **Decisión:** las diferencias van hoja por hoja (`CambioCampo`), con una `ruta` como `tramos_sentencia[0].hasta` y valores simples. Lo agregado o quitado entero se informa campo por campo.
+  - Las listas de objetos con `periodo` (o `regimen`) único se emparejan por ese valor (`cobrado[2024-03].monto`); las demás, por contenido. Las listas de textos (las advertencias), como conjunto: `advertencias[]`.
+  - `diferencia` es B − A, solo entre números o texto decimal, con `Decimal` en el backend. La interfaz no resta.
+- **Decisión:** la respuesta suma tres vistas propias:
+  - `total`: el importe que resume el cálculo (`haber_inicial`, `total_pensiones`, `haber_final` o `totales.total`), aunque no cambie; `null` en la moratoria;
+  - `pasos`: la trazabilidad emparejada por nombre, con los campos del paso que cambian;
+  - `meses`: en movilidad y liquidación, mes por mes, con los iguales contados.
+- **Decisión:** `datos` lista las tablas del manifiesto cuya huella cambió solo si el servidor conoce los manifiestos de las dos huellas (`conocidas`). T-62 los registra al emitir; las constancias anteriores no los tienen.
+- **Ejemplos:** `reproduccion.json` reproduce `constancia.json` y da idéntico. `diferencias-constancias.json` es Galleta liquidada con el tramo de la Ley 27.426 hasta 06/2024 (A) o hasta 12/2023 (B): el total sube $ 246.931,57, porque fuera del tramo los subsidios no se descuentan. Salió del motor real; T-62 lo tiene que reproducir exacto.
+- **Contexto:** hasta T-62 (#205), las dos operaciones responden 404 `SIN_DATOS` (`backend/api/pendientes.py`).
+- **Pendiente:** reproducir con la imagen de la versión sellada (guía, B-14) y comparar criterios (B-12) quedan para después.
+- **Pendiente para la otra parte:** revisar el contrato. T-63 (#206) suma «Reproducir» y «Comparar» a la cuenta corriente.
 
 ### 2026-12-06 · humano/pulido-v5-9 · pulido: el hilo del caso en tablet y el Excel en violeta (pedido por el humano)
 

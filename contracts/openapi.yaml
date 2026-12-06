@@ -16,7 +16,7 @@ info:
     - Errores con el esquema `Error` y los códigos HTTP 404 (sin datos) y 422 (solicitud inválida o requisitos incumplidos).
     - Los cálculos son públicos y no usan sesión. Las cuentas, el estudio y los casos guardados (etiquetas `cuentas`, `estudio` y `casos`) usan la cookie de sesión `iusia_sesion` y, en los métodos que escriben, el encabezado `X-CSRF-Token`. Sus errores suman 401 (sin sesión), 402 (suscripción vencida), 403 (sin permiso o contraseña incorrecta), 404 `NO_ENCONTRADO`, 409 (conflicto de versión o de estado), 410 (enlace vencido), 428 (falta `If-Match`) y 429 (demasiados intentos).
     - **Instantes**: ISO 8601 con zona horaria, por ejemplo `2026-12-01T18:40:00-03:00`.
-    - **Constancias** (etiqueta `constancias`): un cálculo que se guarda en un caso lo hace el servidor y queda sellado, con la versión del motor, la huella de los datos, huellas encadenadas por estudio y una firma Ed25519. Cualquiera puede comprobar una constancia con su código, sin cuenta y sin ver datos personales.
+    - **Constancias** (etiqueta `constancias`): un cálculo que se guarda en un caso lo hace el servidor y queda sellado, con la versión del motor, la huella de los datos, huellas encadenadas por estudio y una firma Ed25519. Cualquiera puede comprobar una constancia con su código, sin cuenta y sin ver datos personales. Una constancia se puede volver a correr y dos se pueden comparar, para explicar por qué dan distinto.
 
     Especificación funcional: `docs/informe-tecnico-haber-jubilatorio.md`.
 servers:
@@ -42,7 +42,8 @@ tags:
       Cálculos sellados por el servidor (guía del backend, B-10 y B-13). Cada constancia guarda la solicitud y la
       respuesta, cifradas, y en claro sus huellas, la versión del motor, la huella de los datos y la firma. Las
       constancias de un estudio forman una cadena: cada una incluye la huella de la anterior, así que cambiar o
-      quitar una rompe todas las que siguen. Solo se agregan; no se modifican ni se borran.
+      quitar una rompe todas las que siguen. Solo se agregan; no se modifican ni se borran. Una constancia se
+      puede reproducir con el motor y los datos actuales, y dos del mismo caso se pueden comparar (B-14).
 
 paths:
   /v1/salud:
@@ -1670,6 +1671,104 @@ paths:
         '404':
           $ref: '#/components/responses/NoEncontrado'
 
+  /v1/casos/{caso_id}/constancias/{constancia_id}/reproduccion:
+    post:
+      operationId: reproducirConstancia
+      tags: [constancias]
+      summary: Vuelve a correr una constancia con el motor y los datos actuales
+      description: |
+        Corre otra vez la solicitud sellada, con el motor y los datos que el servidor tiene hoy, y compara la
+        respuesta nueva con la sellada por su huella (`huella_respuesta`). No emite una constancia ni cambia el
+        caso (guía del backend, B-14).
+
+        - Con la misma versión del motor y la misma huella de los datos tiene que dar idéntico. Si no da, lo avisa
+          en `advertencias`: la constancia sigue valiendo por lo que selló.
+        - `motor`, `datos` y `respuesta` explican qué cambió entre la constancia y la reproducción: las tablas cuya
+          huella cambió y la respuesta, campo por campo, paso por paso y mes por mes.
+        - Se puede con la suscripción vencida: no guarda nada.
+        - Si la solicitud sellada ya no cumple el esquema de su cálculo, 422 con el detalle por campo
+          (`solicitud.<campo>`). Si faltan tablas para calcular, 404 `SIN_DATOS`.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+        - $ref: '#/components/parameters/ConstanciaEnRuta'
+      responses:
+        '200':
+          description: La reproducción y lo que cambió.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReproduccionConstancia'
+              examples:
+                identica:
+                  $ref: './ejemplos/reproduccion.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          description: No existe el caso o la constancia (`NO_ENCONTRADO`), o faltan tablas para calcular (`SIN_DATOS`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                no_encontrado:
+                  $ref: './ejemplos/error-no-encontrado.json'
+                periodo_sin_datos:
+                  $ref: './ejemplos/error-sin-datos.json'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
+  /v1/casos/{caso_id}/constancias/{constancia_id}/diferencias/{comparada_id}:
+    get:
+      operationId: compararConstancias
+      tags: [constancias]
+      summary: Qué cambia entre dos constancias del mismo caso
+      description: |
+        Compara la constancia de la ruta (A) con la comparada (B), para explicar por qué dan distinto (guía del
+        backend, B-14). Las dos tienen que ser del caso y del mismo cálculo; si no, 404 o 422.
+
+        - `solicitud`: cada campo que cambia, por ejemplo `tramos_sentencia[0].hasta`.
+        - `motor` y `datos`: la versión del motor de cada una y las tablas del manifiesto cuya huella cambió. Si el
+          servidor no registró el manifiesto de alguna (`conocidas: false`), solo dice que los datos cambiaron.
+        - `respuesta`: el total del cálculo, cada campo, cada paso de la trazabilidad y, en movilidad y liquidación,
+          cada mes.
+
+        Las diferencias son B − A, calculadas en el servidor con decimales exactos; la interfaz no resta. Se puede
+        con la suscripción vencida.
+      security:
+        - sesion: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+        - $ref: '#/components/parameters/ConstanciaEnRuta'
+        - $ref: '#/components/parameters/ComparadaEnRuta'
+      responses:
+        '200':
+          description: Las diferencias entre las dos constancias.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiferenciasConstancias'
+              examples:
+                tramo_de_sentencia:
+                  $ref: './ejemplos/diferencias-constancias.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          description: '`SOLICITUD_INVALIDA`: las dos constancias son de cálculos distintos.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                calculos_distintos:
+                  $ref: './ejemplos/error-calculos-distintos.json'
+
   /v1/constancias/clave-publica:
     get:
       operationId: obtenerClavePublica
@@ -1800,6 +1899,13 @@ components:
       name: constancia_id
       in: path
       required: true
+      schema:
+        $ref: '#/components/schemas/Identificador'
+    ComparadaEnRuta:
+      name: comparada_id
+      in: path
+      required: true
+      description: La constancia con que se compara (B), del mismo caso y del mismo cálculo.
       schema:
         $ref: '#/components/schemas/Identificador'
     IfMatch:
@@ -4649,6 +4755,293 @@ components:
           description: De la más nueva a la más vieja.
           items:
             $ref: '#/components/schemas/Constancia'
+
+    LadoComparado:
+      type: object
+      description: Una constancia en una reproducción o una comparación, sin su solicitud ni su respuesta.
+      required: [id, codigo_verificacion, secuencia, creada, version_motor, commit, version_datos, huella_datos, huella_solicitud, huella_respuesta]
+      properties:
+        id:
+          $ref: '#/components/schemas/Identificador'
+        codigo_verificacion:
+          $ref: '#/components/schemas/CodigoVerificacion'
+        secuencia:
+          type: integer
+          minimum: 1
+        creada:
+          $ref: '#/components/schemas/Instante'
+        version_motor:
+          type: string
+        commit:
+          oneOf:
+            - type: string
+            - type: 'null'
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+        huella_datos:
+          $ref: '#/components/schemas/HuellaSha256'
+        huella_solicitud:
+          $ref: '#/components/schemas/HuellaSha256'
+        huella_respuesta:
+          $ref: '#/components/schemas/HuellaSha256'
+
+    VersionesReproduccion:
+      type: object
+      description: Con qué motor y qué datos se hizo la reproducción, y la huella de la respuesta nueva.
+      required: [version_motor, commit, version_datos, huella_datos, huella_respuesta]
+      properties:
+        version_motor:
+          type: string
+        commit:
+          oneOf:
+            - type: string
+            - type: 'null'
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+        huella_datos:
+          $ref: '#/components/schemas/HuellaSha256'
+        huella_respuesta:
+          $ref: '#/components/schemas/HuellaSha256'
+          description: SHA-256 del JSON canónico de la respuesta nueva, como `Constancia.huella_respuesta`.
+
+    TipoDeCambio:
+      type: string
+      enum: [agregado, quitado, cambiado]
+      description: '`agregado`: solo está en B. `quitado`: solo está en A. `cambiado`: está en los dos con otro valor.'
+
+    CambioCampo:
+      type: object
+      required: [ruta, tipo, antes, despues]
+      properties:
+        ruta:
+          type: string
+          description: |
+            Dónde está el valor: claves separadas por punto y, en las listas, el índice entre corchetes. Las listas
+            de objetos con un `periodo` (o un `regimen`) que no se repite se identifican por ese valor, por ejemplo
+            `cobrado[2024-03].monto`. El índice es el de B; en lo quitado, el de A. En una lista de valores simples
+            (las advertencias), cada elemento que aparece o desaparece va con `[]`, por ejemplo `advertencias[]`.
+          examples: ['tramos_sentencia[0].hasta']
+        tipo:
+          $ref: '#/components/schemas/TipoDeCambio'
+        antes:
+          description: El valor en A, o `null` si se agregó. Es un valor simple; una lista u objeto vacíos, si así venía.
+        despues:
+          description: El valor en B, o `null` si se quitó.
+        diferencia:
+          $ref: '#/components/schemas/Decimal'
+          description: B − A, solo si los dos valores son números o texto decimal (montos, porcentajes, coeficientes).
+
+    CambioTotal:
+      type: object
+      description: El importe que resume el cálculo, de los dos lados.
+      required: [ruta, antes, despues, diferencia]
+      properties:
+        ruta:
+          type: string
+          description: |
+            Dónde está en la respuesta: `haber_inicial` (haber inicial y retiro), `total_pensiones` (pensión),
+            `haber_final` (movilidad) y `totales.total` (liquidación). La moratoria no tiene uno.
+          examples: ['totales.total']
+        antes:
+          $ref: '#/components/schemas/Monto'
+        despues:
+          $ref: '#/components/schemas/Monto'
+        diferencia:
+          $ref: '#/components/schemas/Monto'
+          description: B − A; `0.00` si no cambia.
+
+    CambioPaso:
+      type: object
+      required: [paso, tipo, antes, despues, campos]
+      properties:
+        paso:
+          type: string
+          description: El nombre del paso. Se emparejan por nombre (y, si se repite, por orden de aparición).
+        tipo:
+          $ref: '#/components/schemas/TipoDeCambio'
+        antes:
+          description: El paso en A, o `null` si se agregó.
+          oneOf:
+            - $ref: '#/components/schemas/Paso'
+            - type: 'null'
+        despues:
+          description: El paso en B, o `null` si se quitó.
+          oneOf:
+            - $ref: '#/components/schemas/Paso'
+            - type: 'null'
+        campos:
+          type: array
+          description: Qué campos del paso cambian (`valor`, `formula`, `norma`…). Vacía si se agregó o se quitó.
+          items:
+            type: string
+        diferencia:
+          $ref: '#/components/schemas/Decimal'
+          description: B − A del `valor`, si los dos tienen la misma `unidad` numérica (pesos, años, coeficiente o porcentaje).
+
+    CambioMes:
+      type: object
+      required: [periodo, tipo, campos]
+      properties:
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+        tipo:
+          $ref: '#/components/schemas/TipoDeCambio'
+        campos:
+          type: array
+          description: Los campos del mes que cambian, con la ruta dentro del mes (por ejemplo `haber_reajustado`).
+          items:
+            $ref: '#/components/schemas/CambioCampo'
+
+    CambioTabla:
+      type: object
+      required: [archivo, cambio, antes, despues]
+      properties:
+        archivo:
+          type: string
+          description: Nombre del CSV en `backend/data/`, como en `/v1/datos/manifiesto`.
+        cambio:
+          type: string
+          enum: [agregada, quitada, modificada]
+        antes:
+          description: La tabla en A, o `null` si no estaba.
+          oneOf:
+            - $ref: '#/components/schemas/TablaDeDatos'
+            - type: 'null'
+        despues:
+          description: La tabla en B, o `null` si ya no está.
+          oneOf:
+            - $ref: '#/components/schemas/TablaDeDatos'
+            - type: 'null'
+
+    DiferenciasMotor:
+      type: object
+      required: [igual, antes, despues]
+      properties:
+        igual:
+          type: boolean
+        antes:
+          type: string
+          description: La versión del motor en A.
+        despues:
+          type: string
+          description: La versión del motor en B.
+
+    DiferenciasDatos:
+      type: object
+      required: [igual, conocidas, tablas]
+      properties:
+        igual:
+          type: boolean
+          description: Las dos tienen la misma huella de los datos.
+        conocidas:
+          type: boolean
+          description: |
+            El servidor tiene los manifiestos de las dos huellas y puede decir qué tablas cambiaron. Con `false`,
+            los datos cambiaron pero `tablas` queda vacía.
+        tablas:
+          type: array
+          description: Las tablas agregadas, quitadas o con otra huella, en orden alfabético.
+          items:
+            $ref: '#/components/schemas/CambioTabla'
+
+    DiferenciasSolicitud:
+      type: object
+      required: [igual, campos]
+      properties:
+        igual:
+          type: boolean
+          description: Las dos solicitudes tienen la misma huella.
+        campos:
+          type: array
+          items:
+            $ref: '#/components/schemas/CambioCampo'
+
+    DiferenciasRespuesta:
+      type: object
+      required: [igual, total, campos, pasos, pasos_iguales, meses, meses_iguales]
+      properties:
+        igual:
+          type: boolean
+          description: Las dos respuestas tienen la misma huella.
+        total:
+          description: El importe que resume el cálculo, aunque no cambie; `null` en la moratoria.
+          oneOf:
+            - $ref: '#/components/schemas/CambioTotal'
+            - type: 'null'
+        campos:
+          type: array
+          description: Cada valor que cambia fuera de la trazabilidad y de los meses, incluido el total.
+          items:
+            $ref: '#/components/schemas/CambioCampo'
+        pasos:
+          type: array
+          description: Los pasos de la trazabilidad que cambian, en el orden de B; los quitados, donde estaban en A.
+          items:
+            $ref: '#/components/schemas/CambioPaso'
+        pasos_iguales:
+          type: integer
+          minimum: 0
+          description: Cuántos pasos están en las dos sin cambios.
+        meses:
+          type: array
+          description: En movilidad y liquidación, los meses que cambian, por período; vacía en los demás cálculos.
+          items:
+            $ref: '#/components/schemas/CambioMes'
+        meses_iguales:
+          type: integer
+          minimum: 0
+          description: Cuántos meses están en las dos sin cambios.
+
+    ReproduccionConstancia:
+      type: object
+      required: [calculo, constancia, actual, identica, motor, datos, respuesta, resultado, advertencias]
+      properties:
+        calculo:
+          $ref: '#/components/schemas/CalculoSellable'
+        constancia:
+          $ref: '#/components/schemas/LadoComparado'
+          description: La constancia sellada (A).
+        actual:
+          $ref: '#/components/schemas/VersionesReproduccion'
+          description: La reproducción (B).
+        identica:
+          type: boolean
+          description: La respuesta nueva tiene la misma `huella_respuesta` que la sellada.
+        motor:
+          $ref: '#/components/schemas/DiferenciasMotor'
+        datos:
+          $ref: '#/components/schemas/DiferenciasDatos'
+        respuesta:
+          $ref: '#/components/schemas/DiferenciasRespuesta'
+        resultado:
+          $ref: '#/components/schemas/ObjetoLibre'
+          description: La respuesta nueva del motor, igual a la que daría hoy el endpoint público del cálculo.
+        advertencias:
+          type: array
+          description: Por ejemplo, que con el mismo motor y los mismos datos la respuesta no salió idéntica.
+          items:
+            type: string
+
+    DiferenciasConstancias:
+      type: object
+      required: [calculo, a, b, motor, datos, solicitud, respuesta]
+      properties:
+        calculo:
+          $ref: '#/components/schemas/CalculoSellable'
+        a:
+          $ref: '#/components/schemas/LadoComparado'
+          description: La constancia de la ruta.
+        b:
+          $ref: '#/components/schemas/LadoComparado'
+          description: La constancia comparada.
+        motor:
+          $ref: '#/components/schemas/DiferenciasMotor'
+        datos:
+          $ref: '#/components/schemas/DiferenciasDatos'
+        solicitud:
+          $ref: '#/components/schemas/DiferenciasSolicitud'
+        respuesta:
+          $ref: '#/components/schemas/DiferenciasRespuesta'
 
     ClavePublica:
       type: object
