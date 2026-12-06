@@ -14,6 +14,11 @@ export type InitialCalculation = {
   result: Result
   criterion?: Criterion
   comparison?: Comparison
+  /**
+   * La solicitud que produjo `result`, tal como se envió. Va con el caso guardado y es la que el servidor vuelve a
+   * correr para sellarlo (T-58): el cálculo rápido y el caso de ejemplo no pasan por la revisión del wizard.
+   */
+  request?: Request
 }
 
 /**
@@ -52,6 +57,7 @@ export async function calculateInitial(body: Request, compare: boolean) {
     const calculation: InitialCalculation = {
       result: data,
       criterion: body.promedio_actualizado === undefined ? criterion : undefined,
+      request: body,
     }
     return { calculation }
   }
@@ -68,6 +74,7 @@ export async function calculateInitial(body: Request, compare: boolean) {
       result: alternate.data,
       criterion: alternative,
       comparison: { criterion, error: primary?.error?.mensaje ?? fallback },
+      request: { ...body, criterio_actualizacion: alternative },
     }
     return { calculation }
   }
@@ -80,7 +87,7 @@ export async function calculateInitial(body: Request, compare: boolean) {
   } else {
     comparison = { criterion: alternative, result: alternate.data }
   }
-  return { calculation: { result: primary.data, criterion, comparison } }
+  return { calculation: { result: primary.data, criterion, comparison, request: body } }
 }
 
 export function comparisonAmounts(primary: Result, alternative: Result) {

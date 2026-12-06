@@ -1,8 +1,9 @@
-import { ArrowLeft, Printer, Scale } from 'lucide-react'
+import { ArrowLeft, Printer, Scale, ShieldCheck } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
 import { useSession } from '../../lib/casos/session'
+import { selloVigente, separar, type ConstanciaCitada, type Etapa } from '../../lib/casos/resultados'
 import { formatPeriodo } from '../../lib/format'
 import { StateIllustration } from '../../components/ui/StateIllustration'
 import { Vineta } from '../../components/brand/Vineta'
@@ -14,6 +15,33 @@ import { LiquidationResults } from '../liquidacion/LiquidationResults'
 import { dataVersionOf, readCaseFile, sectionsOf, sectionTitles, type SectionKey } from './expediente'
 
 const fecha = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long' })
+
+/** Las etapas guardadas que respaldan cada hoja del expediente. */
+const etapasDeSeccion: Record<SectionKey, Etapa[]> = {
+  haber: ['haber_inicial', 'comparacion'],
+  retiro: ['retiro_invalidez'],
+  pension: ['pension'],
+  movilidad: ['movilidad'],
+  liquidacion: ['liquidacion'],
+}
+
+/** El código de cada constancia y dónde verificarla, para que quien reciba el papel lo compruebe sin cuenta. */
+function Constancias({ constancias }: { constancias: ConstanciaCitada[] }) {
+  if (constancias.length === 0) return null
+  return (
+    <div className="entrega-constancia">
+      <ShieldCheck aria-hidden="true" size={16} strokeWidth={1.9} className="shrink-0" />
+      <div className="grid gap-0.5">
+        <span className="font-semibold">{constancias.length === 1 ? 'Constancia de cálculo' : 'Constancias de cálculo'}</span>
+        {constancias.map((constancia) => (
+          <span key={constancia.id}>
+            <code>{constancia.codigo_verificacion}</code> · verificala en <span className="entrega-constancia-url">{constancia.verificacion_url}</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 /**
  * Expediente para imprimir (DESIGN.md §14): portada con la banda de guilloché, índice y cada resultado con su
@@ -30,6 +58,10 @@ export function EntregaPage() {
   const nombre = session.casoAbierto?.nombre ?? 'Caso sin guardar'
   const version = dataVersionOf(file)
   const hoy = fecha.format(new Date())
+  // Un código se imprime solo si el resultado en memoria es el que se selló al guardar.
+  const sellos = session.casoAbierto?.sellos
+  const actuales = store ? separar(store.snapshot()).resultados : {}
+  const constanciasDe = (key: SectionKey) => etapasDeSeccion[key].flatMap((etapa) => selloVigente(sellos, etapa, actuales[etapa])?.constancias ?? [])
 
   if (sections.length === 0) {
     return (
@@ -84,12 +116,19 @@ export function EntregaPage() {
         </nav>
         <p className="m-0 text-xs text-slate-600">
           Cada monto viene del motor de cálculo de Iusia, con su fórmula, su norma y su fuente oficial en la trazabilidad.
+          {sections.some((key) => constanciasDe(key).length > 0) && ' Los resultados con constancia se comprueban sin cuenta con su código, en la página de verificación que figura junto a cada uno.'}
         </p>
+        {sellos && sections.some((key) => constanciasDe(key).length === 0) && (
+          <p className="no-print callout-banner is-warning m-0 text-sm">
+            Hay resultados sin constancia: guardá el caso para que el servidor los selle y el expediente lleve sus códigos.
+          </p>
+        )}
       </section>
 
       {sections.map((key, index) => (
         <section key={key} id={`entrega-${key}`} className="entrega-seccion" data-seccion={key} aria-labelledby={`entrega-${key}-titulo`}>
           <h2 id={`entrega-${key}-titulo`} className="entrega-seccion-titulo">{index + 1}. {sectionTitles[key]}</h2>
+          <Constancias constancias={constanciasDe(key)} />
           {body[key]()}
         </section>
       ))}

@@ -1,4 +1,5 @@
 import type { CaseStages } from '../caso/caseStore'
+import type { Calculo, SellosDelCaso } from './resultados'
 
 /**
  * Sesión, estudios y casos guardados con los nombres de `contracts/openapi.yaml` (T-33 y T-35). La variante `api`
@@ -56,7 +57,26 @@ export interface CasoResumen {
   snapshot: CaseSnapshot
 }
 
-export type Caso = CasoResumen
+export interface Caso extends CasoResumen {
+  /** Las constancias que respaldan cada etapa guardada (T-58). El mock no sella: no las trae. */
+  sellos?: SellosDelCaso
+}
+
+/** Una constancia de la cuenta corriente del caso (contrato T-58, `Constancia`), sin solicitud ni respuesta. */
+export interface Constancia {
+  id: string
+  codigo_verificacion: string
+  verificacion_url: string
+  calculo: Calculo
+  secuencia: number
+  creada: string
+  calculado_por: { id: string; nombre: string } | null
+  version_motor: string
+  commit: string | null
+  version_datos: string
+  huella_datos: string
+  huella_registro: string
+}
 
 export interface Integrante extends Usuario {
   rol: Rol
@@ -138,6 +158,12 @@ export interface Repositorio {
     crear(datos: { nombre: string; tramite: Tramite; snapshot: CaseSnapshot }): Promise<Caso>
     guardar(id: string, datos: { snapshot: CaseSnapshot; version: number }): Promise<Caso>
     archivar(id: string, archivado: boolean): Promise<void>
+  }
+  constancias: {
+    /** `false` en el mock: la demostración no sella cálculos ni tiene códigos que se puedan verificar. */
+    sellado: boolean
+    /** La cuenta corriente del caso, de la más nueva a la más vieja. */
+    listar(casoId: string): Promise<Constancia[]>
   }
 }
 
