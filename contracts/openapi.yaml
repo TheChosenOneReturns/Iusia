@@ -510,6 +510,65 @@ paths:
           $ref: '#/components/responses/SolicitudInvalida'
 
 
+  /v1/comparativo:
+    post:
+      operationId: compararEscenarios
+      tags: [calculos]
+      summary: Compara escenarios de cálculo para el mismo caso
+      description: |
+        Corre varios escenarios sobre el caso de `haber_inicial` y muestra qué paga cada uno: el haber inicial, el
+        haber del último mes, la diferencia con lo que paga ANSES y el retroactivo con intereses.
+        Cada escenario combina tres opciones que la API ya calcula por separado:
+        - `criterio_actualizacion`: el índice oficial de la SSSS o el ISBIC hasta 02/2009 (Elliff, Blanco).
+        - `tope_haber_maximo`: con `false`, la sentencia invalida el tope del haber máximo (Ley 24.463 art. 9
+          inc. 3), en el alta y en cada mes. El haber inicial es el de antes de los topes si el máximo lo recortaba.
+        - `tramos_sentencia`: los tramos donde la sentencia reemplaza la movilidad legal, como en `/v1/liquidacion`.
+
+        Cada escenario se liquida con las reglas de `/v1/liquidacion`: piso legal, tope, prescripción bienal desde
+        `fecha_reclamo`, aguinaldo e intereses a tasa pasiva hasta `fecha_liquidacion`. El comparativo no agrega
+        criterios: compone esos cálculos. Compara el haber ordinario: no suma el suplemento del art. 125 bis, el
+        bono ni la bonificación por zona austral, y no descuenta subsidios ni pagos reconocidos.
+
+        Sin `escenarios`, la API propone los que aplican al caso, con el cálculo legal primero:
+        - «Cálculo legal»: índice oficial, tope y movilidad legal.
+        - «ISBIC hasta 02/2009»: si hay remuneraciones en relación de dependencia anteriores a marzo 2009.
+        - Badaro (de 01/2002 o el mes siguiente al alta, a 12/2006): si el alta es anterior a 12/2006.
+        - Ley 27.426 recalculada en 2020, en lugar de los aumentos por decreto: si el alta es anterior a 12/2020.
+        - Ley 27.426 recalculada hasta 06/2024, como en Galleta: si el alta es anterior a 06/2024.
+        - Sin tope del haber máximo, sobre el escenario de mayor total: si el tope recorta el haber inicial o
+          algún mes.
+        Los de sentencia usan el ISBIC si aplica al caso, y lo dicen en el nombre. Los que no aplican van en
+        `no_aplican` con el motivo.
+
+        Sin `cobrado`, lo que pagó ANSES se estima con el primer escenario: su haber inicial con los topes y la
+        movilidad legal de cada mes hasta `periodo_hasta`. Así el cálculo legal da diferencia cero. Si el primer
+        escenario no se puede calcular (por ejemplo, un cese anterior a 2009 con el índice oficial), la respuesta
+        es 404 y pide `cobrado`. Un escenario que no se puede calcular por falta de datos viene con
+        `disponible: false` y su `motivo`; los demás se calculan igual.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComparativoSolicitud'
+            examples:
+              cese_2015:
+                $ref: './ejemplos/comparativo.solicitud.json'
+      responses:
+        '200':
+          description: Resultado de cada escenario.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComparativoResultado'
+              examples:
+                cese_2015:
+                  $ref: './ejemplos/comparativo.resultado.json'
+        '404':
+          $ref: '#/components/responses/SinDatos'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
   /v1/sesion:
     post:
       operationId: ingresar
@@ -3771,6 +3830,210 @@ components:
             Haber inicial, curva de la sentencia y, si corresponden, "Variación de Badaro" (con el índice usado),
             "Aumentos generales que reemplaza la sentencia" y "Meses en que rige el piso legal". Después, tope,
             prescripción, aguinaldo, "Subsidios y bonos cobrados", "Pagos ya reconocidos", capital, intereses y total.
+          items:
+            $ref: '#/components/schemas/Paso'
+        advertencias:
+          type: array
+          items:
+            type: string
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+
+    ComparativoSolicitud:
+      type: object
+      additionalProperties: false
+      required: [haber_inicial]
+      properties:
+        haber_inicial:
+          $ref: '#/components/schemas/HaberInicialSolicitud'
+          description: |
+            El caso, como en `/v1/haber-inicial`. Su `criterio_actualizacion` no se usa: lo fija cada escenario.
+        fecha_reclamo:
+          $ref: '#/components/schemas/Fecha'
+          description: |
+            Fecha del reclamo administrativo: fija la prescripción bienal. Sin ella, la fecha de liquidación, es
+            decir, lo que se reclamaría ese día.
+        fecha_liquidacion:
+          $ref: '#/components/schemas/Fecha'
+          description: |
+            Fecha hasta la que corren los intereses. Sin ella, el último día con tasa pasiva cargada.
+        cobrado:
+          type: array
+          description: |
+            Lo que pagó ANSES: el haber ordinario de cada mes, consecutivo, desde el alta o desde un mes posterior
+            y hasta el mes de `fecha_liquidacion` como máximo. El último mes es `periodo_hasta`. Sin `cobrado`,
+            se estima con el primer escenario.
+          items:
+            $ref: '#/components/schemas/HaberPercibido'
+        escenarios:
+          type: array
+          maxItems: 8
+          description: |
+            Los escenarios a comparar, con nombres distintos. El primero es la base del cobrado estimado. Sin
+            `escenarios`, la API propone los que aplican al caso.
+          items:
+            $ref: '#/components/schemas/EscenarioSolicitud'
+        incluir_aguinaldo:
+          type: boolean
+          default: true
+
+    HaberPercibido:
+      type: object
+      additionalProperties: false
+      required: [periodo, monto]
+      properties:
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+        monto:
+          $ref: '#/components/schemas/Monto'
+          description: Haber ordinario percibido en el mes, sin el suplemento ni los bonos. Cero o más.
+
+    EscenarioSolicitud:
+      type: object
+      additionalProperties: false
+      required: [nombre]
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 80
+        criterio_actualizacion:
+          type: string
+          enum: [oficial, judicial_isbic]
+          default: oficial
+          description: Igual que en `/v1/haber-inicial`.
+        tope_haber_maximo:
+          type: boolean
+          default: true
+          description: |
+            false si la sentencia invalida el tope del haber máximo (Ley 24.463 art. 9 inc. 3): el haber inicial
+            es el de antes de los topes si el máximo lo recortaba, y ningún mes se topea.
+        tramos_sentencia:
+          type: array
+          description: Tramos donde la sentencia reemplaza la movilidad legal, como en `/v1/liquidacion`.
+          items:
+            $ref: '#/components/schemas/TramoMovilidad'
+
+    EscenarioComparado:
+      type: object
+      required: [nombre, descripcion, criterio_actualizacion, tope_haber_maximo, tramos_sentencia, disponible]
+      description: |
+        Con `disponible: true` vienen los importes, `totales`, `tope`, `trazabilidad` y `advertencias`. Con
+        `false`, solo `motivo`.
+      properties:
+        nombre:
+          type: string
+        descripcion:
+          type: string
+          description: Qué cambia en este escenario, con sus normas y fallos.
+        criterio_actualizacion:
+          type: string
+          enum: [oficial, judicial_isbic]
+        tope_haber_maximo:
+          type: boolean
+        tramos_sentencia:
+          type: array
+          items:
+            $ref: '#/components/schemas/TramoMovilidad'
+        disponible:
+          type: boolean
+        motivo:
+          type: string
+          description: Por qué no se pudo calcular (faltan datos para ese criterio o ese tramo).
+        haber_inicial:
+          $ref: '#/components/schemas/Monto'
+          description: Haber inicial del escenario; sin el tope del haber máximo si `tope_haber_maximo` es false.
+        haber_final:
+          $ref: '#/components/schemas/Monto'
+          description: Haber a pagar en `periodo_hasta`, con el piso legal y el tope si corresponden.
+        diferencia_mensual:
+          $ref: '#/components/schemas/Monto'
+          description: '`haber_final` − `cobrado_final`. Puede ser negativa.'
+        diferencia_porcentual:
+          $ref: '#/components/schemas/Porcentaje'
+          description: '`diferencia_mensual` / `cobrado_final` × 100. Falta si `cobrado_final` es cero.'
+        totales:
+          type: object
+          required: [capital, intereses, total]
+          description: El retroactivo, como `LiquidacionResultado.totales`.
+          properties:
+            capital:
+              $ref: '#/components/schemas/Monto'
+            intereses:
+              $ref: '#/components/schemas/Monto'
+            total:
+              $ref: '#/components/schemas/Monto'
+        tope:
+          type: object
+          required: [quita_maxima, supera_umbral, aplicado]
+          description: Como `LiquidacionResultado.tope`.
+          properties:
+            quita_maxima:
+              $ref: '#/components/schemas/Porcentaje'
+            supera_umbral:
+              type: boolean
+            aplicado:
+              type: boolean
+        trazabilidad:
+          type: array
+          description: |
+            Los pasos del promedio y del haber inicial del escenario y, si invalida el tope, "Haber inicial sin el
+            tope del haber máximo". Después, la trazabilidad de su liquidación.
+          items:
+            $ref: '#/components/schemas/Paso'
+        advertencias:
+          type: array
+          description: Las advertencias de su liquidación.
+          items:
+            type: string
+
+    EscenarioNoAplicable:
+      type: object
+      required: [nombre, motivo]
+      properties:
+        nombre:
+          type: string
+        motivo:
+          type: string
+
+    ComparativoResultado:
+      type: object
+      required: [periodo_alta, periodo_hasta, fecha_reclamo, fecha_liquidacion, cobrado, cobrado_final, escenarios, no_aplican, trazabilidad, advertencias, version_datos]
+      properties:
+        periodo_alta:
+          $ref: '#/components/schemas/Periodo'
+        periodo_hasta:
+          $ref: '#/components/schemas/Periodo'
+          description: Último mes comparado.
+        fecha_reclamo:
+          $ref: '#/components/schemas/Fecha'
+          description: La de la solicitud o, sin ella, la de liquidación.
+        fecha_liquidacion:
+          $ref: '#/components/schemas/Fecha'
+          description: La de la solicitud o, sin ella, el último día con tasa pasiva cargada.
+        cobrado:
+          type: string
+          enum: [informado, estimado]
+          description: estimado = lo que pagó ANSES sale del primer escenario (ver `/v1/comparativo`).
+        cobrado_final:
+          $ref: '#/components/schemas/Monto'
+          description: Lo que pagó ANSES en `periodo_hasta`.
+        escenarios:
+          type: array
+          description: En el orden de la solicitud o de la propuesta.
+          items:
+            $ref: '#/components/schemas/EscenarioComparado'
+        no_aplican:
+          type: array
+          description: Escenarios de la propuesta que no aplican al caso, con el motivo. Vacío si la solicitud trae `escenarios`.
+          items:
+            $ref: '#/components/schemas/EscenarioNoAplicable'
+        mayor_total:
+          type: string
+          description: Nombre del escenario con el mayor `totales.total`. Falta si ninguno da retroactivo.
+        trazabilidad:
+          type: array
+          description: '"Lo que pagó ANSES" (o "Lo que pagó ANSES (estimado)"), con su cálculo.'
           items:
             $ref: '#/components/schemas/Paso'
         advertencias:

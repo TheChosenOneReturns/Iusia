@@ -53,6 +53,7 @@ Cada archivo de `ejemplos/` es un Example Object de OpenAPI (`summary` + `value`
 | `retiro-invalidez-bono.solicitud.json` / `.resultado.json` | Dorado | Concurrencia: el retiro sube al mínimo ($ 444.158,46) y, con una pensión de $ 317.256,04, H = $ 761.414,50 deja el bono en $ 0 |
 | `pension-bono.solicitud.json` / `.resultado.json` | Dorado | El grupo de la pensión ($ 490.000,00) es un único titular para el bono: $ 24.158,46, repartidos $ 17.256,04 y $ 6.902,42 |
 | `moratoria.solicitud.json` / `.resultado.json` | Dorado | Mujer de 62 años con 183 meses con aportes en junio 2024: 90 meses de la Ley 24.476 y 87 Unidades de Pago a 29 % de la base imponible mínima ($ 20.211,36), $ 1.758.388,32 en 120 cuotas de $ 14.653,24 |
+| `comparativo.solicitud.json` / `.resultado.json` | Dorado | Cese en agosto 2015 con 120 remuneraciones ficticias, sin cobrado ni escenarios: la API propone cálculo legal, ISBIC y Ley 27.426 en 2020 y hasta 06/2024 (Badaro no aplica). Lo cobrado se estima con el cálculo legal, que da $ 0; ISBIC y Ley 27.426 en 2020 da el mayor total, $ 4.713.524,48 |
 | `salud.json`, `error-*.json` | Forma | Estructura de la respuesta |
 | `sesion*.json`, `cuenta.solicitud.json`, `aviso-*.json`, `correo.solicitud.json`, `token.solicitud.json`, `nueva-contrasena.solicitud.json` | Forma | Sesión, alta de cuenta, verificación y recuperación, con credenciales y tokens ficticios |
 | `usuario.json`, `cuenta.modificacion.json`, `cambio-contrasena.solicitud.json`, `baja.solicitud.json` | Forma | Nombre, contraseña y baja de la cuenta (T-35) |

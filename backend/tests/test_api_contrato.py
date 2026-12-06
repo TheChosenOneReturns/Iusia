@@ -2254,3 +2254,31 @@ def test_ejemplo_de_caso_guarda_el_dorado_tal_cual():
     assert guardado["solicitud"] == ejemplo("haber-inicial.solicitud.json")
     assert guardado["resultado"] == ejemplo("haber-inicial.resultado.json")
     assert guardado["version_datos"] == guardado["resultado"]["version_datos"]
+
+
+# --- Comparativo (T-70) ------------------------------------------------------------------------
+
+
+def test_ejemplos_del_comparativo_cumplen_el_contrato():
+    assert errores_contra("ComparativoSolicitud", ejemplo("comparativo.solicitud.json")) == []
+    assert errores_contra("ComparativoResultado", ejemplo("comparativo.resultado.json")) == []
+
+
+def test_el_ejemplo_del_comparativo_es_coherente():
+    resultado = ejemplo("comparativo.resultado.json")
+    escenarios = {e["nombre"]: e for e in resultado["escenarios"]}
+    legal = escenarios["Cálculo legal"]
+    # Sin cobrado, lo que pagó ANSES es el cálculo legal: su diferencia y su retroactivo son cero.
+    assert resultado["cobrado"] == "estimado"
+    assert legal["haber_final"] == resultado["cobrado_final"]
+    assert legal["totales"]["total"] == "0.00"
+    for e in escenarios.values():
+        diferencia = Decimal(e["haber_final"]) - Decimal(resultado["cobrado_final"])
+        assert Decimal(e["diferencia_mensual"]) == diferencia
+        totales = e["totales"]
+        assert Decimal(totales["capital"]) + Decimal(totales["intereses"]) == Decimal(
+            totales["total"]
+        )
+    mayor = max(escenarios.values(), key=lambda e: Decimal(e["totales"]["total"]))
+    assert resultado["mayor_total"] == mayor["nombre"]
+    assert {n["nombre"] for n in resultado["no_aplican"]} == {"Badaro", "Sin tope del haber máximo"}
