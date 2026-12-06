@@ -830,6 +830,12 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   - **Abrir y continuar**, **Ir a la carga** y, si está desactualizado, **Recalcular desde la revisión**;
   - una etapa con constancia lleva «Con constancia» con el escudo, en el tono positivo;
   - **Constancias de cálculo** (T-60): la cuenta corriente del caso, de la más nueva a la más vieja. Cada fila dice el cálculo, cuándo, quién («Persona que ya no está en el estudio» si dejó la cuenta), los datos y el motor, y su código, que lleva a la verificación. Se ven 6 y el resto a pedido. En la demostración (mock) explica que los cálculos no se sellan: un código inventado no se podría verificar.
+  - **Reproducir y comparar** (T-63): cada constancia lleva **Reproducir** y, si hay otra del mismo cálculo, **Comparar**. Las dos abren un panel debajo de la lista, con el título enfocado y **Cerrar**, que devuelve el foco al botón; la constancia elegida se tiñe con el acento.
+    - **Reproducir:** el servidor vuelve a correr la solicitud sellada con el motor y los datos de hoy. El veredicto es «Da idéntico» (tono positivo, escudo) o «Hoy da distinto» (ámbar, triángulo), con qué cambió: el motor (versión de y a) o los datos oficiales. Debajo, las versiones de cada lado y, si algo cambió, las diferencias. Un aviso del servidor (mismo motor y mismos datos que no dan idéntico) va en tono de peligro.
+    - **Comparar:** dos selectores, «Constancia A» y «Constancia B», con las del mismo cálculo; por defecto B es la de la fila y A, la anterior. Elegir la misma en los dos lados no consulta y lo dice.
+    - **Vista de diferencias**, en este orden: un resumen con el total del cálculo (A → B y la diferencia en una píldora), la solicitud, los datos oficiales y el motor; la solicitud dato por dato; las tablas oficiales que cambiaron (archivo, filas y hasta qué período); y el resultado: los datos que cambian, las listas de textos (las advertencias, con «Ahora dice» y «Ya no dice»), el paso a paso (valor de cada lado, diferencia y las fórmulas y normas que cambian) y el mes por mes (12 meses y el resto a pedido).
+    - **Las cifras y las diferencias son de la API.** El frontend nombra cada dato por su ruta («Tramos de la sentencia › 1.º › Hasta», «Haberes cobrados › 03/2024 › Monto»), da formato y escribe el signo («+ $ 246.931,57», «− $ 15.431,40»), sin restar. Ningún color dice si una diferencia «es buena»: la diferencia va en neutro; «Cambia» en ámbar, «Nuevo» en tinta y «Ya no está» en el tono de prescripto, siempre con su rótulo.
+    - Los números van a la derecha y en una línea; un texto largo, a la izquierda y cortado, para que los importes no se vayan de la vista.
 - **Guardar sella** (T-58): el servidor vuelve a correr cada cálculo de la etapa (la comparación es el haber con el otro criterio; la movilidad, el escenario legal y el de la sentencia) y el resultado guardado cita sus constancias. Si una corrida ya no se puede sellar (faltan datos o la solicitud no llegó completa), la etapa se guarda sin constancia, como antes.
 - **Modo privado:** desenfoca los nombres de los otros casos.
 
@@ -1461,6 +1467,12 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | --- | --- | --- |
 | Hilo del caso | En tablet, el fundido izquierdo aparece al desplazar la franja y el derecho se va al llegar al final (línea de tiempo de desplazamiento; sin ella, queda el fundido derecho) | §10 |
 | Excel | El encabezado de cada hoja pasa del jade al violeta de la marca (`#6B2FD6`, con blanco encima a 6,9:1) | §16 |
+
+### 21.1j Hecho en v5.9 (reproducir y comparar)
+
+| Pantalla | Mejora | Dónde |
+| --- | --- | --- |
+| Portada del caso | Cada constancia se puede reproducir con el motor y los datos de hoy, y dos del mismo cálculo se pueden comparar: total, solicitud, datos, motor, pasos y meses, con las diferencias de la API | §11.4 |
 
 ### 21.2 Pendiente
 

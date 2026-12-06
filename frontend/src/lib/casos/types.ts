@@ -1,3 +1,4 @@
+import type { components } from '../../api/schema'
 import type { CaseStages } from '../caso/caseStore'
 import type { Calculo, SellosDelCaso } from './resultados'
 
@@ -77,6 +78,12 @@ export interface Constancia {
   huella_datos: string
   huella_registro: string
 }
+
+/** Una constancia vuelta a correr con el motor y los datos actuales (contrato T-61, `ReproduccionConstancia`). */
+export type Reproduccion = components['schemas']['ReproduccionConstancia']
+
+/** Lo que cambia entre dos constancias del mismo caso (contrato T-61, `DiferenciasConstancias`). */
+export type Diferencias = components['schemas']['DiferenciasConstancias']
 
 export interface Integrante extends Usuario {
   rol: Rol
@@ -164,6 +171,10 @@ export interface Repositorio {
     sellado: boolean
     /** La cuenta corriente del caso, de la más nueva a la más vieja. */
     listar(casoId: string): Promise<Constancia[]>
+    /** Vuelve a correr una constancia con el motor y los datos actuales; no emite otra (T-61). */
+    reproducir(casoId: string, constanciaId: string): Promise<Reproduccion>
+    /** Qué cambia de la constancia `a` a la `b`, del mismo caso y del mismo cálculo (T-61). */
+    comparar(casoId: string, a: string, b: string): Promise<Diferencias>
   }
 }
 
