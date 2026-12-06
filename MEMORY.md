@@ -26,6 +26,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-06 · humano/frontend-indices · pantalla de índices oficiales (pedido por el humano)
+
+- **Contexto:** pendiente «Media» de DESIGN.md §21.2. El backend ya servía `GET /v1/indices/{serie}` y ninguna pantalla lo mostraba. Lo hizo claude a pedido del humano («continuá puliendo»), en una rama `humano/` desde `main`, sin depender de las constancias (#199 a #201).
+- **Decisión:** `/indices`, al final de «Reajuste y cobro», con el módulo nuevo `indices` (índigo, `--hue-indices`).
+  - Serie: IPC, RIPTE, tasa pasiva del BCRA o ISBIC. `salarios_indec` sigue en 404 y no se ofrece.
+  - Período: 12 meses, 24, 5 años o toda la serie. Cada serie se pide una vez; el período solo recorta.
+  - Resumen con la fuente, gráfico y tabla mes por mes.
+- **Decisión:** `formatDecimal` en `lib/format.ts` formatea un `Decimal` del contrato como texto («28194.8218» da «28.194,8218»), sin pasar por un número. El gráfico es lo único que convierte a número, para ubicar los valores en la pantalla, como el de movilidad.
+- **Verificación:** 238 tests unitarios (3 nuevos), tipos, lint y build. En el navegador, contra el backend local: IPC y tasa pasiva. e2e con Prism: 26 de 27; el que falla es `case.spec`, roto en `main` desde la v5 y arreglado en #201.
 ### 2026-12-06 · humano/t60-frontend-constancias · constancias en el frontend (T-60, #198, pedido por el humano)
 
 - **Contexto:** lo hizo claude a pedido del humano («encargate del backend y frontend a la par»), en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-59 (#200), que está sobre T-58 (#199).

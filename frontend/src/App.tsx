@@ -19,6 +19,7 @@ import {
   IngresarPage,
   InvitacionPage,
   VerificacionPage,
+  IndicesPage,
   RecuperarPage,
   VerificarPage,
   HaberInicialPage,
@@ -108,6 +109,7 @@ function CaseRoutes({ store }: { store: CaseStore }) {
           <Route path="/movilidad" element={<MovilidadPage />} />
           <Route path="/moratoria" element={<MoratoriaPage />} />
           <Route path="/liquidacion" element={<LiquidacionPage />} />
+          <Route path="/indices" element={<IndicesPage />} />
           <Route path="/casos" element={<CasosPage />} />
           <Route path="/casos/:id" element={<CasoPortadaPage />} />
           <Route path="/cuenta" element={<CuentaPage />} />

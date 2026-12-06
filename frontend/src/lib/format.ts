@@ -59,3 +59,14 @@ export function formatPeriodo(periodo: string): string {
   const [, year, month] = match
   return `${month}/${year}`
 }
+
+/**
+ * Un `Decimal` del contrato como texto argentino, con todos sus decimales: «2022244.09» → «2.022.244,09». Para
+ * índices y coeficientes, que no se redondean a centavos. Si no es un decimal, lo devuelve como llegó.
+ */
+export function formatDecimal(value: string): string {
+  const match = DECIMAL_STRING_PATTERN.exec(value.trim())
+  if (!match) return value
+  const [, sign = '', integer, fraction] = match
+  return `${sign}${groupThousands(integer)}${fraction ? `,${fraction}` : ''}`
+}

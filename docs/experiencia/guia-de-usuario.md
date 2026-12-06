@@ -47,6 +47,7 @@ Tres reglas valen en todas las pantallas:
 | `/moratoria` | Moratoria | Ver qué meses faltan y cómo regularizarlos | Oliva |
 | `/movilidad` | Movilidad | Llevar un haber mes a mes con la ley o con los tramos de un fallo | Orquídea |
 | `/liquidacion` | Liquidación de sentencias | Calcular diferencias, intereses y prescripción mes a mes | Rosa lacre |
+| `/indices` | Índices oficiales | Ver las series oficiales que usa el motor, con su fuente | Índigo |
 | `/entrega` | Entrega del expediente | Imprimir el expediente completo o descargar la planilla | — |
 | `/cuenta` | Cuenta | Perfil, estudio, suscripción, preferencias y sesión | — |
 
@@ -356,6 +357,17 @@ El resultado compara el **criterio legal** con el **escenario de la sentencia**:
 5. **Calcular liquidación.**
 
 El resultado muestra el **total de la liquidación**, el **capital retroactivo**, los **intereses acumulados** (tasa pasiva del BCRA), el corte de prescripción y si se aplicó el tope. La tabla mes a mes trae percibido, reajustado, diferencia, coeficiente de interés, intereses y condición (vigente, prescripto, tope aplicado). Si la quita por tope llega al 15 %, una advertencia cita *Rapisarda*. **Ver ese mes en Movilidad** marca el período en la otra pantalla.
+
+---
+
+## Índices oficiales (`/indices`)
+
+**Para qué:** ver las series con que calcula Iusia y de dónde salen, para explicar un coeficiente o una movilidad.
+
+- Elegí la serie: **IPC**, **RIPTE**, **Tasa pasiva** (BCRA) o **ISBIC**. Cada una dice para qué la usa el motor.
+- Elegí el **período**: los últimos 12 meses, 24, cinco años o toda la serie.
+- Arriba, el último dato, la variación del mes, la cobertura, la unidad y la **fuente oficial**, con su enlace.
+- Abajo, un gráfico y la tabla **mes por mes**, con el valor y la variación mensual tal como los publica la fuente.
 
 ---
 

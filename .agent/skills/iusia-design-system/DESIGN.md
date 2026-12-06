@@ -622,6 +622,7 @@ No se usan fotos en la aplicación, ni de banco de imágenes ni del dominio. El 
 | `/entrega` | Expediente para imprimir | `carga` | §11.11 y §16 |
 | `/cuenta` | Cuenta | `cuenta` | §11.12 |
 | `/verificacion`, `/verificacion/:codigo` | Verificación pública de una constancia, sin cuenta | — | §11.13 |
+| `/indices` | Índices oficiales | `indices` | §11.14 |
 
 Todas, salvo el acceso, exigen sesión (`RequireSession`): sin sesión, llevan a `/ingresar?volver=…`. La raíz lleva al acceso; la landing pública tendrá su propio brief.
 
@@ -971,6 +972,14 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Datos:** el código, el cálculo, cuándo se emitió, los datos oficiales, el motor (y el commit) y la firma. La firma se comprueba también en el navegador con WebCrypto (Ed25519) y la clave pública: «Comprobada por el servidor y también en este navegador». Sin Ed25519 en el navegador, queda la del servidor.
 - **Detalles técnicos** (plegados): las huellas de registro, solicitud, respuesta, anterior y datos, la firma y la huella de la clave pública, en mono y cortadas donde haga falta.
 - **Nunca** muestra datos de la persona ni importes. Un código que no existe y el límite de consultas (429, con la espera) tienen su aviso.
+### 11.14 Índices oficiales
+
+- **Propósito:** ver las series con que calcula el motor (IPC, RIPTE, tasa pasiva del BCRA e ISBIC), con su fuente, para explicar de dónde sale un coeficiente o una movilidad.
+- **En el riel**, al final de «Reajuste y cobro», con su denominación índigo (`--hue-indices`) y la viñeta del ábaco.
+- **Controles:** la serie en un grupo de botones (`aria-pressed`) y el período en un desplegable: 12 meses, 24 (por defecto), 5 años o toda la serie. Cada serie se pide una vez (`GET /v1/indices/{serie}`) y el período solo recorta lo que se muestra.
+- **Resumen:** la descripción de la serie, para qué la usa el motor, el último dato con su mes, la variación del mes, la cobertura, la unidad y la fuente con su enlace, en una fila propia.
+- **Gráfico:** los valores del período en una línea con su área en el color del módulo, que se descubre de izquierda a derecha. Solo ubica los valores de la API en la pantalla; la tabla es la versión accesible.
+- **Mes por mes:** período, valor y variación mensual, de lo más nuevo a lo más viejo, tal como los devuelve la API (`formatDecimal`, sin pasar por un número). Se ven 12 y el resto a pedido.
 
 ---
 
@@ -1437,12 +1446,16 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Entrega | Cada hoja lleva el código de su constancia y dónde verificarla | §11.11 |
 | Verificación | Pantalla pública para comprobar una constancia, con la firma comprobada también en el navegador | §11.13 |
 | Marco | Los detalles de conexión dicen la versión del motor y la huella de los datos | §11 |
+### 21.1h Hecho en v5.9 (índices)
+
+| Pantalla | Mejora | Dónde |
+| --- | --- | --- |
+| Índices | Consulta de las series oficiales (IPC, RIPTE, tasa pasiva, ISBIC) con su fuente, un gráfico y la tabla mes por mes | §11.14 |
 
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |
 | --- | --- | --- |
-| Media | Índices | El backend ya sirve `GET /v1/indices/{serie}` (IPC, RIPTE, tasa pasiva del BCRA) y ninguna pantalla lo muestra. Una consulta de solo lectura, con la serie, su fuente y su norma, ayudaría a explicar un coeficiente |
 | Media | Verificación | Correr los e2e de Playwright con Prism y contra FastAPI en una PC con los navegadores de esta versión instalados |
 | Baja | Hilo del caso | En tablet, un fundido también a la izquierda cuando la franja está desplazada |
 | Baja | Figma | Pasar a Figma la marca de la columna, el mazo, los grabados y las viñetas (con sus animaciones), la paleta v5.4 y el menú de la cuenta |
