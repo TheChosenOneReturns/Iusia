@@ -1,5 +1,5 @@
 import type { components } from '../../api/schema'
-import { conRespuesta, corridas, firma, separar, unir, etapasDe, type Etapa, type ResultadoEntrada, type SellosDelCaso } from './resultados'
+import { borradorParaAutoguardar, conRespuesta, corridas, firma, separar, unir, etapasDe, type Etapa, type ResultadoEntrada, type SellosDelCaso } from './resultados'
 import { CasosError, type Caso, type CasoResumen, type Constancia, type Repositorio, type Sesion } from './types'
 
 /**
@@ -253,6 +253,11 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
         const { borrador, resultados } = separar(snapshot)
         const modificado = await pedir<CasoApi>('PATCH', `/v1/casos/${encodeURIComponent(id)}`, { cuerpo: { borrador }, ifMatch: version })
         return sincronizar(modificado, resultados)
+      },
+      async guardarBorrador(id, { snapshot, version, nombre }) {
+        const borrador = borradorParaAutoguardar(snapshot, new Set(guardados.get(id)?.keys()))
+        const cuerpo = { borrador, ...(nombre?.trim() ? { nombre: nombre.trim() } : {}) }
+        return completo(await pedir<CasoApi>('PATCH', `/v1/casos/${encodeURIComponent(id)}`, { cuerpo, ifMatch: version }))
       },
       async archivar(id, archivado) {
         await pedir(archivado ? 'POST' : 'DELETE', `/v1/casos/${encodeURIComponent(id)}/archivo`)

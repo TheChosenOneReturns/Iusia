@@ -7,6 +7,7 @@ import { formatPeriodo } from '../../lib/format'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import { benefits, criteria } from './caseDraft'
 import { CaseWizard, type CaseDraftSnapshot } from './CaseWizard'
+import { NuevoCaso } from './NuevoCaso'
 import { differentialLabels } from './differentialRegime'
 import { PublishedAmounts } from './PublishedAmounts'
 import { regimeLabels } from './specialRegime'
@@ -22,10 +23,12 @@ export function CasoPage({ onCalculated }: {
     servicesCount: 0,
     paySummary: 'Sin remuneraciones cargadas',
   })
+  // Un caso nuevo vuelve a montar la carga: sin el paso, los errores ni el cálculo del anterior.
+  const [generacion, setGeneracion] = useState(0)
 
   return (
     <div className="grid min-w-0 gap-5">
-      <PageHeader icon={ClipboardList} title="Carga del caso" vineta="pluma">
+      <PageHeader icon={ClipboardList} title="Carga del caso" vineta="pluma" actions={<NuevoCaso onNuevo={() => setGeneracion((n) => n + 1)} />}>
         Los datos del afiliado, sus servicios y remuneraciones. Se cargan una vez y sirven para cada cálculo del caso.
       </PageHeader>
 
@@ -44,7 +47,7 @@ export function CasoPage({ onCalculated }: {
       </nav>
 
       <div className="case-workspace">
-        <CaseWizard onCalculated={onCalculated} onSnapshotChange={setSnapshot} />
+        <CaseWizard key={generacion} onCalculated={onCalculated} onSnapshotChange={setSnapshot} />
 
         <aside className="case-sidebar" aria-label="Resumen del expediente y valores oficiales">
           <section className="surface grid min-w-0 gap-3 p-4 sm:p-5" aria-labelledby="draft-summary-heading">

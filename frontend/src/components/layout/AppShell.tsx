@@ -30,6 +30,7 @@ import { CalculatingState } from '../ui/StateIllustration'
 import { useSession } from '../../lib/casos/session'
 import { useDataVersion, useDatosVencidos, useVersionesDelServidor } from '../../api/useDataVersion'
 import { SaveCase } from '../../features/casos/SaveCase'
+import { useAutoguardado } from '../../lib/casos/autoguardado'
 
 /** Destinos de la barra inferior en móvil (DESIGN.md §7.2). El resto vive en «Más». */
 const bottomItems = ['/inicio', '/caso', '/liquidacion'] as const
@@ -170,6 +171,8 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
   const isMock = apiEnv.mode === 'mock'
   const activeResult = activeCalculation?.result
   const session = useSession()
+  // La carga se guarda sola como borrador mientras haya sesión (T-65).
+  useAutoguardado()
   const vigente = useDataVersion()
   const datosVencidos = useDatosVencidos()
   const versiones = useVersionesDelServidor()

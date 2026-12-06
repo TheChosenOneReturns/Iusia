@@ -1,3 +1,4 @@
+import { useSession } from '../../lib/casos/session'
 import { lazy, Suspense, useRef, useState, type ChangeEvent } from 'react'
 import { useNavigate } from 'react-router'
 import {
@@ -61,6 +62,7 @@ function looksLikeRequest(value: unknown): value is Request {
 function TryExample({ onCalculated }: { onCalculated: (calculation: InitialCalculation) => void }) {
   const navigate = useNavigate()
   const store = useCaseStore()
+  const session = useSession()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -76,7 +78,11 @@ function TryExample({ onCalculated }: { onCalculated: (calculation: InitialCalcu
         setError(('error' in response && response.error?.mensaje) || 'El motor no pudo calcular el caso de ejemplo.')
         return
       }
+      // El ejemplo empieza un caso propio y marcado: no pisa el caso abierto ni se guarda solo (T-65).
+      store?.restore({ fields: {}, stages: {} })
+      session.setCasoAbierto(null)
       loadIntoWizard(store, exampleRequest)
+      store?.set('carga.ejemplo', true)
       onCalculated(response.calculation)
       showToast('Caso de ejemplo ficticio: los datos no son de una persona real.')
       navigateWithTransition((to) => void navigate(to), '/inicio', '/haber-inicial')
@@ -253,7 +259,7 @@ export function InicioPage({
       <footer className="inicio-pie">
         <span>¿Ya tenés datos?</span>
         <OpenSavedRequest onCalculated={onCalculated} />
-        <ShellLink to="/caso" className="inicio-pie-enlace">
+        <ShellLink to="/caso" state={{ importar: true }} className="inicio-pie-enlace">
           <FileSpreadsheet aria-hidden="true" size={16} strokeWidth={1.75} /> Importar la Historia Laboral
         </ShellLink>
       </footer>

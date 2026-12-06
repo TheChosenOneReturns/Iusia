@@ -26,8 +26,9 @@ export interface SessionValue {
   /**
    * Corre una acción que necesita sesión. Si la sesión venció o se cerró en otra pestaña, abre el diálogo de
    * reingreso encima de la pantalla, espera y reintenta una vez: el borrador en memoria no se toca (DESIGN.md §3.4).
+   * Con `reingresar: false` no abre el diálogo y deja pasar el error: lo usa el autoguardado, que no interrumpe.
    */
-  conSesion<T>(accion: (repo: Repositorio) => Promise<T>): Promise<T>
+  conSesion<T>(accion: (repo: Repositorio) => Promise<T>, opciones?: { reingresar?: boolean }): Promise<T>
   casoAbierto: CasoAbierto | null
   setCasoAbierto(caso: CasoAbierto | null): void
   privado: boolean

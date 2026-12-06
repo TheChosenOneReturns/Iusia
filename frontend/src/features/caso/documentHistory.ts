@@ -60,6 +60,10 @@ export interface HistoryDocument {
   emitido?: string
   /** Por el prefijo del CUIL (27 mujer, 20 varón); otros prefijos no lo dicen. */
   sexoSugerido?: 'mujer' | 'varon'
+  /** «Apellido y nombre» del encabezado, en mayúsculas y minúsculas: para nombrar el caso si la persona lo elige. */
+  nombre?: string
+  /** Fin del último servicio listo con aportes (AAAA-MM-DD): la fecha de cese probable. */
+  ceseSugerido?: string
   ocr: boolean
   empleos: Empleo[]
   services: FilaDocumento<ServiceInput>[]
@@ -93,6 +97,18 @@ const CUIT = String.raw`\d{2}-\d{8}-\d`
 const PERIODO = String.raw`\d{1,2}\/\d{4}`
 const FECHA = String.raw`\d{2}\/\d{2}\/\d{4}`
 const IMPORTE = String.raw`\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2}|\d+\.\d{2}`
+
+const particulas = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'da', 'di', 'van', 'von'])
+
+/** «PEREZ DE LA FUENTE MARIA» → «Perez de la Fuente Maria»: el documento lo trae todo en mayúsculas. */
+export function nombrePropio(texto: string) {
+  return texto.toLocaleLowerCase('es-AR').split(' ').filter(Boolean)
+    .map((palabra, i) => i > 0 && particulas.has(palabra) ? palabra : palabra.replace(/(^|[-'])(\p{L})/gu, (_, antes: string, letra: string) => antes + letra.toLocaleUpperCase('es-AR')))
+    .join(' ')
+}
+
+/** El nombre después de «APELLIDO Y NOMBRE:», hasta el próximo rótulo del encabezado o el CUIL. */
+const filaNombre = /apellido y nombre\s*:?\s*(.+?)(?=\s+(?:cuit|cuil|acreditado|vigente|dni|documento)\b|\s+\d{2}-\d{8}-\d|$)/i
 
 function limpiar(texto: string) {
   return texto
@@ -232,6 +248,9 @@ function leerAnses(lineas: Linea[], doc: HistoryDocument) {
   let seccion: Seccion = 'inicio'
   let contexto: Contexto = 'autonomos'
   let columnasMensuales = false
+  // Secciones informativas (plan de pagos, desempleo…): se resumen en un renglón por sección, no uno por fila.
+  let tituloInformativo = ''
+  const informativos = new Map<string, { page: number; filas: number; periodos: string[] }>()
 
   const omitir = (page: number, texto: string, motivo: string) =>
     doc.omitidas.push({ page, seccion: nombresSeccion[seccion === 'pagos' ? contexto : seccion], texto, motivo })
@@ -239,6 +258,8 @@ function leerAnses(lineas: Linea[], doc: HistoryDocument) {
   for (const { page, text, clave } of lineas) {
     if (/^\d+ ?\/ ?\d+$/.test(text)) continue // número de página
     if (clave.startsWith('apellido y nombre')) {
+      const nombre = text.match(filaNombre)?.[1]?.replace(/[:/]+$/, '').trim()
+      if (nombre && /\p{L}{2}/u.test(nombre) && !/\d/.test(nombre)) doc.nombre ??= nombrePropio(nombre)
       const prefijo = text.match(/(\d{2})-\d{8}-\d/)?.[1]
       if (prefijo === '27') doc.sexoSugerido ??= 'mujer'
       if (prefijo === '20') doc.sexoSugerido ??= 'varon'
@@ -252,6 +273,7 @@ function leerAnses(lineas: Linea[], doc: HistoryDocument) {
     const titulo = titulos.find(([patron]) => patron.test(clave))?.[1]
     if (titulo === 'ignorar') continue
     if (titulo) {
+      if (titulo === 'otra') tituloInformativo = text.charAt(0).toLocaleUpperCase('es-AR') + text.slice(1).toLocaleLowerCase('es-AR')
       if (titulo === 'autonomos' || titulo === 'casas' || titulo === 'monotributo') contexto = titulo
       seccion = titulo
       columnasMensuales = false
@@ -330,9 +352,14 @@ function leerAnses(lineas: Linea[], doc: HistoryDocument) {
         }
         break
       }
-      case 'otra':
-        if (/\d/.test(text)) omitir(page, text, 'Registro informativo: no se incorpora solo. Revisalo con el original.')
+      case 'otra': {
+        if (!/\d/.test(text)) break
+        const seccionInformativa = informativos.get(tituloInformativo) ?? { page, filas: 0, periodos: [] }
+        seccionInformativa.filas += 1
+        for (const [, mes, anio] of text.matchAll(/\b(\d{1,2})\/(\d{4})\b/g)) seccionInformativa.periodos.push(`${anio}-${mes.padStart(2, '0')}`)
+        informativos.set(tituloInformativo, seccionInformativa)
         break
+      }
       default:
         // Encabezado, altas y categorías del padrón: los aportes salen del detalle de pagos.
         break
@@ -340,6 +367,15 @@ function leerAnses(lineas: Linea[], doc: HistoryDocument) {
   }
 
   armarAnses(doc, { resumen, altas, anteriores, mensuales, pagos })
+  for (const [titulo, { page, filas, periodos }] of informativos) {
+    periodos.sort()
+    const rango = periodos.length ? ` de ${formatoMes(periodos[0])} a ${formatoMes(periodos.at(-1)!)}` : ''
+    doc.omitidas.push({ page, seccion: titulo || nombresSeccion.otra, texto: `${plural(filas, 'renglón', 'renglones')}${rango}`, motivo: 'Registro informativo: no se incorpora solo. Revisalo con el original.' })
+    if (/^plan de pagos/i.test(titulo)) {
+      // Los renglones mezclan los meses regularizados y las cuotas: se dice el rango de períodos, sin llamarlos cuotas.
+      doc.avisos.push({ nivel: 'info', texto: `Registra un plan de pagos de ${plural(filas, 'renglón', 'renglones')}${rango ? `, con períodos${rango}` : ''}: es una moratoria o una deuda regularizada, no remuneraciones. Si es una moratoria, revisala en Moratoria.` })
+    }
+  }
 }
 
 const etiquetas: Record<Contexto, { origen: string; tipo: TipoEmpleo; clave: string }> = {
@@ -630,6 +666,11 @@ export function parseDocumentHistory(lines: readonly DocumentLine[]): HistoryDoc
   if (doc.formato === 'desconocido') {
     doc.avisos.push({ nivel: 'advertencia', texto: 'No encontramos períodos con importes ni fechas de servicios. ¿Es una Historia Laboral o una certificación de servicios? Si es una foto, probá con más luz y la página completa.' })
   }
+  doc.ceseSugerido = doc.services
+    .filter((servicio) => servicio.estado === 'lista' && servicio.row.con_aportes)
+    .map((servicio) => servicio.row.hasta)
+    .sort()
+    .at(-1)
   if (doc.ocr && (doc.payments.length || doc.services.length)) {
     doc.avisos.unshift({ nivel: 'advertencia', texto: 'Parte del documento se leyó con reconocimiento de texto (OCR): compará los importes con el original antes de agregarlos.' })
   }

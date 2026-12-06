@@ -26,6 +26,30 @@ Reglas:
 
 ## Claude
 
+### 2026-12-06 · humano/t65-carga-del-caso · borrador automático, caso nuevo e importación directa de la Historia Laboral (T-65, #213, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, que probó la carga con una Historia Laboral real (no entra al repositorio). Va en una rama `humano/` porque toca `frontend/`. Está apilada sobre #209.
+- **Decisión (humano):** el nombre del encabezado de la Historia Laboral se usa para nombrar el caso, con su casilla. El DNI y el CUIL siguen sin guardarse.
+- **Decisión:** borrador automático (`lib/casos/autoguardado.ts`, montado en `AppShell`).
+  - Con sesión, guarda la carga 1,5 s después del último cambio con `casos.guardarBorrador`: un `PATCH` solo del borrador, que también renombra si se eligió el nombre del documento.
+  - No sella resultados: cada sello es una constancia para siempre, así que eso queda para «Guardar». Saca del borrador la marca de un resultado que el servidor no tiene (`borradorParaAutoguardar`), porque reabrirlo lo dejaría roto.
+  - Sin caso abierto, crea uno en cuanto hay datos: servicios, remuneraciones, fechas o un resultado. El nombre es el elegido o «Borrador del …». El caso de ejemplo (`carga.ejemplo`) no se guarda y ahora empieza vacío, sin pisar el caso abierto.
+  - El autoguardado y «Guardar» van en orden (`enOrden`) y comparten la última versión (`versionVigente`), para no darse un conflicto entre sí.
+  - Un conflicto o una sesión vencida lo pausan sin abrir el reingreso (`conSesion(…, { reingresar: false })`) y se avisan una vez.
+- **Decisión:** «Caso nuevo», en el encabezado de la carga, con confirmación. Lo guardado queda guardado, con la casilla «Archivarlo también»; lo sin guardar se descarta. Corre en orden con el autoguardado, así no reabre el caso anterior.
+- **Decisión:** importación de la Historia Laboral.
+  - Ocupa el lugar principal solo con el caso vacío. Después es una línea con lo importado e «Importar otra», en los pasos 1 a 3 y nunca en la revisión. El enlace de Inicio la abre (`state.importar`).
+  - Propone el nombre y la fecha de cese, que es el fin del último servicio listo con aportes. Van marcados si el caso no los tiene y sin marcar si tiene otros.
+  - Se quitaron los botones para descargar CSV: «Agregar al caso» ya sumaba todo, y el humano entendía que había que bajar y subir el CSV.
+  - Las secciones informativas van en un renglón cada una. Con la Historia Laboral de prueba, las omitidas bajan de 311 a 21, y el plan de pagos suma un aviso que lleva a Moratoria.
+- **Decisión:** cuando el 422 trae `detalles` con `fecha_cese` (T-64, #214), la revisión ofrece «Corregir la fecha de cese». Un detalle que repite el mensaje no se lista dos veces.
+- **Hallazgo:** el error del humano («No hay remuneraciones… entre 2017-01 y 2026-12») venía de un caso sin remuneraciones desde 2017 y con cese en 2026. Con la importación (45 remuneraciones listas, 26 desde 2017) y el cese propuesto, el mismo archivo calcula.
+- **Verificación:**
+  - 273 tests unitarios (16 nuevos), tipos, lint y build. El paquete principal pesa 2,5 KB comprimidos más, por el autoguardado.
+  - e2e en Chrome: 24 de 24 con FastAPI y 28 de 28 con Prism.
+  - Con la Historia Laboral real, en un Chrome sin ventana de esta PC: propone nombre y cese, guarda el borrador con ese nombre, calcula, y «Caso nuevo» deja la carga vacía. Sin errores en la consola.
+- **Pendiente para la otra parte:** revisar el PR.
+
 ### 2026-12-06 · humano/qr-expediente · QR de cada constancia en el expediente (pedido por el humano)
 
 - **Contexto:** el humano aprobó sumar `uqr` (0.1.3, MIT, sin dependencias) para el QR que T-60 dejó pendiente. Apilado sobre #203. Las dos copias tenían el mismo `package-lock.json`, así que instalar desde el worktree solo agregó `uqr` al `node_modules` compartido.

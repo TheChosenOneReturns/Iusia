@@ -147,12 +147,12 @@ export function SessionProvider({ children, repositorio }: { children: ReactNode
   useEffect(() => {
     tenia.current = sesion !== null
   }, [sesion])
-  const conSesion = useCallback(async <T,>(accion: (repo: Repositorio) => Promise<T>): Promise<T> => {
+  const conSesion = useCallback(async <T,>(accion: (repo: Repositorio) => Promise<T>, opciones?: { reingresar?: boolean }): Promise<T> => {
     const created = await obtenerRepo()
     try {
       return await accion(created)
     } catch (error) {
-      const reingresar = error instanceof CasosError
+      const reingresar = opciones?.reingresar !== false && error instanceof CasosError
         && (error.codigo === 'SESION_VENCIDA' || (error.codigo === 'SIN_SESION' && tenia.current))
       if (!reingresar) throw error
       await new Promise<void>((resolve, reject) => setPendiente({ resolve, reject }))
