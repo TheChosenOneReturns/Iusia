@@ -26,6 +26,20 @@ Reglas:
 
 ## Claude
 
+### 2026-12-06 · humano/qr-expediente · QR de cada constancia en el expediente (pedido por el humano)
+
+- **Contexto:** el humano aprobó sumar `uqr` (0.1.3, MIT, sin dependencias) para el QR que T-60 dejó pendiente. Apilado sobre #203. Las dos copias tenían el mismo `package-lock.json`, así que instalar desde el worktree solo agregó `uqr` al `node_modules` compartido.
+- **Decisión:** `components/ui/CodigoQr.tsx` dibuja el QR en SVG con `encode(url, { ecc: 'M', border: 0 })` y une los módulos contiguos de cada fila en un solo rectángulo (`lib/qr.ts`). Mide 22 mm en papel y lleva dos módulos de margen. Es siempre oscuro sobre blanco, en los dos temas y con colores forzados. Codifica la `verificacion_url` de la constancia.
+- **Decisión:** `uqr` viaja solo en el chunk del expediente: 4,4 KB comprimidos. El paquete principal no cambia.
+- **Arreglo:** en los resultados, el menú «Entregar» quedaba debajo de la tarjeta del resultado, porque el encabezado con viñeta y la tarjeta aíslan su capa y la tarjeta va después. «Entregar el expediente» no se podía tocar. Ahora `.pagina-encabezado:has(.entregar-menu)` sube de capa mientras el menú está abierto. El e2e del caso dorado hace clic en esa opción: sin el arreglo falla (la tarjeta intercepta el clic).
+- **Verificación:**
+  - 257 tests unitarios, tipos, lint y build.
+  - e2e en Chrome: 24 de 24 con FastAPI y 28 de 28 con Prism. Con la suite completa, `liquidacionJudicial.spec` falló una vez y pasó 12 de 12 al repetirlo.
+  - Con el backend local, el expediente de un caso guardado muestra el QR de su constancia, de 33 módulos.
+  - Un test vuelve a armar la matriz desde el trazado y la compara con la de `uqr`.
+- **No verificado:** no se escaneó con un teléfono ni con un lector de QR, porque no hay ninguno instalado.
+- **Pendiente para la otra parte:** revisar el PR.
+
 ### 2026-12-06 · humano/pulido-v5-9 · pulido: el hilo del caso en tablet y el Excel en violeta (pedido por el humano)
 
 - **Contexto:** los dos pendientes «Baja» de DESIGN.md §21.2, a pedido del humano («continuá puliendo»). Apilado sobre #202.

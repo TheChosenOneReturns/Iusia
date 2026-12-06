@@ -6,6 +6,7 @@ import { useSession } from '../../lib/casos/session'
 import { selloVigente, separar, type ConstanciaCitada, type Etapa } from '../../lib/casos/resultados'
 import { formatPeriodo } from '../../lib/format'
 import { StateIllustration } from '../../components/ui/StateIllustration'
+import { CodigoQr } from '../../components/ui/CodigoQr'
 import { Vineta } from '../../components/brand/Vineta'
 import { HaberInicialPage } from '../haber-inicial/HaberInicialPage'
 import { RetiroResult } from '../prestaciones/RetiroPage'
@@ -25,18 +26,25 @@ const etapasDeSeccion: Record<SectionKey, Etapa[]> = {
   liquidacion: ['liquidacion'],
 }
 
-/** El código de cada constancia y dónde verificarla, para que quien reciba el papel lo compruebe sin cuenta. */
+/**
+ * El código de cada constancia, su QR y dónde verificarla, para que quien reciba el papel lo compruebe sin cuenta:
+ * con el teléfono, escaneando, o escribiendo la dirección.
+ */
 function Constancias({ constancias }: { constancias: ConstanciaCitada[] }) {
   if (constancias.length === 0) return null
   return (
     <div className="entrega-constancia">
       <ShieldCheck aria-hidden="true" size={16} strokeWidth={1.9} className="shrink-0" />
-      <div className="grid gap-0.5">
+      <div className="grid min-w-0 gap-2">
         <span className="font-semibold">{constancias.length === 1 ? 'Constancia de cálculo' : 'Constancias de cálculo'}</span>
         {constancias.map((constancia) => (
-          <span key={constancia.id}>
-            <code>{constancia.codigo_verificacion}</code> · verificala en <span className="entrega-constancia-url">{constancia.verificacion_url}</span>
-          </span>
+          <div key={constancia.id} className="entrega-constancia-fila">
+            <CodigoQr valor={constancia.verificacion_url} etiqueta={`QR para verificar la constancia ${constancia.codigo_verificacion}`} />
+            <span className="grid min-w-0 gap-0.5">
+              <code>{constancia.codigo_verificacion}</code>
+              <span>Escaneá el código o verificala en <span className="entrega-constancia-url">{constancia.verificacion_url}</span></span>
+            </span>
+          </div>
         ))}
       </div>
     </div>
@@ -44,7 +52,7 @@ function Constancias({ constancias }: { constancias: ConstanciaCitada[] }) {
 }
 
 /**
- * Expediente para imprimir (DESIGN.md §14): portada con la banda de guilloché, índice y cada resultado con su
+ * Expediente para imprimir (DESIGN.md §16.2): portada con la banda de guilloché, índice y cada resultado con su
  * trazabilidad abierta, en hojas propias. Lo que entrega un perito al juzgado tiene que leerse sin la pantalla.
  * Muestra lo que devolvió la API, con los mismos componentes de cada pantalla.
  */
