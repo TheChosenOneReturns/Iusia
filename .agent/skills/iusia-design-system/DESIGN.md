@@ -204,7 +204,7 @@ El guilloché vive en `frontend/src/assets/guilloche/` (`roseta`, `banda` y `cam
 
 - Se usa como **máscara** pintada con `--grabado-tinta` (lila a pervinca): donde hay más líneas, la tinta brilla más.
 - Va sobre la noche con **grano** de papel de valores (`--grano`, ruido fractal blanco al 16 %).
-- **Dónde:** fue el pórtico de Inicio hasta la v5.7, cuando lo reemplazó el templo que se construye (§11.2). El generador lo sigue dibujando.
+- **Dónde:** el pórtico de Inicio (a la derecha, al 46 %, con un velo de tinta a la izquierda para leer). En móvil, debajo de los botones.
 
 Desde la v5.5 hay más viñetas, del mismo generador y con las mismas reglas:
 
@@ -768,10 +768,17 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 - **Propósito:** entrar con confianza a una herramienta profesional.
 - **Escritorio:** dos mitades.
-  - A la izquierda, la noche violeta con grano, una roseta tenue, el **sello con la columna** (92 px) que se levanta pieza por pieza, el nombre, la etimología («*Ius*: el derecho, en latín») y el lema «Cada monto, con su fórmula, su norma y su fuente.». El **palacio grabado** ocupa el 55 % de abajo, de borde a borde, y se desvanece hacia arriba (§3.3.1).
+  - A la izquierda, la noche violeta con grano, el **sello con la columna** (92 px) que se levanta pieza por pieza, el nombre, la etimología («*Ius*: el derecho, en latín») y el lema «Cada monto, con su fórmula, su norma y su fuente.». Sin la roseta de fondo (sus aros).
+  - En el 46 % de abajo, de borde a borde, **el templo que se construye** (`components/brand/templo/TemploIusia.tsx`): la animación «Temple Engraving Animation» de Figma Make, fiel al original.
+    - **La obra:** trazado, basamento, columnata, entablamento, frontón y el cartel con IUSIA, en 6,85 s, con las curvas y los tiempos de Figma.
+    - **Las luces:** un canvas dibuja la punta del lápiz que traza cada tramo, con sus chispas, y los destellos del vértice y del sello. Con la obra terminada, filamentos de luz recorren columnas, cornisas y frontón. Además, la capa iluminada aparece bajo un barrido holográfico cada 6 s y bajo un foco que sigue al puntero; la lámina se inclina hasta 6° con el puntero.
+    - **La obra viva:** las estrellas titilan, el rosetón gira, el portal late y cruzan pulsos de luz. También quedan los aros del templo (rosetas de registro, círculo de proporción y medallón).
+    - **Agregado de Iusia:** las alas del palacio (zócalo, pilastras, ventanas en arco, cornisa y balaustrada) y la explanada se construyen con el templo, con sus luces y filamentos. La escena se ensancha a los costados y se recorta por ahí en pantallas angostas.
+    - **Rendimiento:** se monta cuando el navegador queda libre, después del formulario, y viaja en su propio chunk (10 KB comprimido). La capa iluminada y los efectos continuos arrancan al terminar la obra; el canvas pinta a 1,5× como máximo; todo se detiene con la pestaña oculta. En producción, 63 cuadros por segundo construyendo, y 34 con la CPU cuatro veces más lenta.
+    - **Cuándo se anima:** la primera vez de la carga; al pasar entre «Ingresar» y «Crear cuenta» aparece construido, con las luces. Con movimiento reducido, construido y quieto, sin canvas.
   - A la derecha, el formulario sobre papel, con **el mazo** junto al título. Cuando el sello se imprime, el mazo golpea en silencio; al ingresar, golpea con sonido y recién entonces empieza la transición.
   - El botón «Ingresar» ocupa todo el ancho del formulario.
-- **Móvil:** una franja de tinta más alta (14 a 18rem) con la marca y el nombre arriba y el palacio grabado abajo, y debajo el formulario.
+- **Móvil:** una franja de tinta más alta (16,5 a 20rem) con la marca y el nombre arriba y el templo abajo (60 % de la franja, para que su cartel no pise la marca), y debajo el formulario.
 - **Ingresar:** correo (`autocomplete="email"`) y contraseña (`current-password`, con un botón para mostrarla). Los errores son genéricos: nunca dicen si la cuenta existe. Hay bloqueo tras varios intentos fallidos.
 - **Crear cuenta:** los requisitos de la contraseña se tildan en vivo sin bloquear al escribir. La respuesta es igual exista o no la cuenta, y se verifica por correo.
 - **Enlaces** (`/verificar`, `/recuperar`, `/invitacion`): el token viaja en el fragmento y se borra de la barra.
@@ -782,10 +789,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 - **Propósito:** responder «¿qué caso trabajamos hoy?» de un vistazo. **Casi limpio:** una pregunta, dos acciones y los atajos.
 - **Orden:**
-  1. **Pórtico** (`.inicio-portico`): la noche violeta con grano y **el templo que se construye** a la derecha; la fecha del día («Sábado, 5 de diciembre de 2026») y el `h1` «¿Qué caso trabajamos hoy?» en display grande.
-     - El templo (`components/brand/templo/TemploIusia.tsx`) viene de la animación «Temple Engraving Animation» de Figma Make. Se construye en el orden de una obra (trazado, basamento, columnata, entablamento, frontón y el cartel con IUSIA) en unos 5,3 s, la primera vez de la sesión. Después, y con movimiento reducido, aparece terminado.
-     - Se adaptó para la web: una sola pasada del SVG (511 nodos), solo animaciones CSS de trazo y opacidad, sin el canvas a 60 fps, la inclinación 3D, el foco del puntero, la capa iluminada ni los bucles (titileo, giro del rosetón, pulso del portal). Sin los aros que lo rodeaban (rosetas de registro, círculo de proporción y elipses del medallón). Viaja en su propio chunk (20 KB, 5 KB comprimido).
-     - Dónde: a la derecha en escritorio (58 % entre 64 y 80rem, 70 % desde 80rem); arriba del título en la tablet; centrado debajo de los botones en el teléfono.
+  1. **Pórtico** (`.inicio-portico`): la noche violeta con grano y el tribunal grabado a la derecha; la fecha del día («Sábado, 5 de diciembre de 2026») y el `h1` «¿Qué caso trabajamos hoy?» en display grande.
      - Sin cálculo: «Todavía no calculaste un caso en esta sesión», con **Cargar un caso** (primario sobre la noche) y **Probar con un caso de ejemplo**.
      - Con cálculo: «Continuar donde dejaste», el alta, el criterio, la versión de datos, el **valor facial** y **Ver resultado**.
   2. **Empezar un trámite:** seis atajos (`.atajo`) con el ícono en su denominación y el nombre. La descripción va como `title` y para lectores de pantalla.
@@ -1387,7 +1391,7 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Marco | Enrejado tenue en el riel y microimpresión en el borde de la barra superior | §3.3.4 |
 | Entrega | Esquineros grabados en la portada del expediente | §3.3.4 |
 | Inicio | Los atajos dejan asomar la viñeta de su sección al pasar el puntero | §3.3.2 |
-| Inicio | El templo de Figma Make se construye en el pórtico (en lugar del tribunal), sin aros ni bucles | §11.2 |
+| Acceso | El templo de Figma Make se construye en el panel de tinta, fiel al original (lápiz con chispas, filamentos de luz, barrido, foco e inclinación), con alas del palacio que se construyen con él; sin la roseta de fondo | §11.1 |
 
 ### 21.2 Pendiente
 

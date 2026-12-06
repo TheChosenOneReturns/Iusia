@@ -1,11 +1,11 @@
-// Geometría del templo de Inicio (DESIGN.md §11.2). Viene de la animación «Temple Engraving Animation» que el humano
-// armó en Figma Make, sin las piezas que no se usan acá (trazas del lápiz, filamentos y pulsos de barrido, que
-// dibujaba un canvas a 60 fps).
+// Geometría del templo del acceso (DESIGN.md §11.1). Es la de la animación «Temple Engraving Animation» que el humano
+// armó en Figma Make, tal cual, más las alas del palacio y la explanada que se construyen con él (al final).
 
 export const VIEW_W = 960
 export const VIEW_H = 625
 export const CENTER_X = 480
 export const TEMPLE_OFFSET_Y = 75
+export const TOTAL_BUILD_DURATION = 6.85
 
 export const seq = (n: number) => Array.from({ length: n }, (_, i) => i)
 
@@ -80,6 +80,7 @@ export const FRIEZE_STARS = seq(9).map((i) => {
     x: 256 + i * 56,
     y: 248.5,
     igniteDelay: 3.72 + distFromCenter * 0.11,
+    twinkleDelay: -((i * 1.37) % 4.4),
   }
 })
 
@@ -203,4 +204,140 @@ export const IUSIA_LETTERS: CartelLetter[] = [
       { d: 'M553.6 84 L566 58.2 L578.4 84', delay: 6.52, duration: 0.28, weight: 'inline' },
     ],
   },
+]
+
+// Pulsos de luz que cruzan la lámina en horizontal (del 5 al 20 % de opacidad)
+export const SCANLINE_PULSES = [
+  { top: '16%', dur: '8.2s', delay: '-1.4s', minOp: 0.05, maxOp: 0.16, width: '34%' },
+  { top: '31%', dur: '6.8s', delay: '-4.2s', minOp: 0.06, maxOp: 0.2, width: '42%' },
+  { top: '48%', dur: '9.4s', delay: '-2.6s', minOp: 0.05, maxOp: 0.14, width: '38%' },
+  { top: '64%', dur: '7.4s', delay: '-5.9s', minOp: 0.06, maxOp: 0.19, width: '32%' },
+  { top: '81%', dur: '8.8s', delay: '-0.8s', minOp: 0.05, maxOp: 0.15, width: '40%' },
+]
+
+// ── Las alas del palacio y la explanada (agregado de Iusia, en coordenadas del templo: se dibujan dentro del mismo
+// grupo desplazado TEMPLE_OFFSET_Y). La escena se ensancha a los costados para que entren.
+export const ESCENA = { minX: -300, ancho: 1560 }
+
+export const ALA = {
+  balaustrada: 326,
+  cornisa: 338,
+  friso: 350,
+  muroArriba: 356,
+  zocalo: 448,
+  suelo: 466,
+}
+
+/** Las dos alas: `interior` toca el estilóbato y `exterior` es el extremo; `lado` es -1 a la izquierda y 1 a la derecha. */
+export const ALAS = [-1, 1].map((lado) => {
+  const interior = CENTER_X + lado * 328
+  const exterior = CENTER_X + lado * 770
+  const pilastras = seq(8).map((i) => ({ i, x: interior + lado * (12 + i * 58), delay: 2.05 + i * 0.08 }))
+  const ventanas = seq(7).map((i) => ({ i, x: interior + lado * (41 + i * 58), delay: 2.55 + i * 0.07 }))
+  return { lado, interior, exterior, pilastras, ventanas }
+})
+
+// La explanada: líneas de piso que se abren hacia abajo, de borde a borde de la escena
+export const EXPLANADA = [474, 484, 497, 514, 536].map((y, k) => ({ y, delay: 0.5 + k * 0.09 }))
+
+// Trayectorias del lápiz que traza (canvas): cada tramo de la obra, en coordenadas de la lámina
+export interface DraftingTrace {
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+  start: number
+  duration: number
+  kind?: 'line' | 'arc'
+  cx?: number
+  cy?: number
+  rx?: number
+  ry?: number
+  a0?: number
+  a1?: number
+}
+
+const oy = TEMPLE_OFFSET_Y
+
+export const BUILD_TRACES: DraftingTrace[] = [
+  // Fase I: eje de plomada (del cartel a la base) y horizonte
+  { x0: 480, y0: 26, x1: 480, y1: 492 + oy, start: 0.02, duration: 0.7 },
+  { x0: 480, y0: 424 + oy, x1: 146, y1: 424 + oy, start: 0.1, duration: 0.65 },
+  { x0: 480, y0: 424 + oy, x1: 814, y1: 424 + oy, start: 0.1, duration: 0.65 },
+  // Arcos del compás del medallón
+  { x0: 0, y0: 0, x1: 0, y1: 0, start: 0.3, duration: 0.95, kind: 'arc', cx: 480, cy: 278 + oy, rx: 353, ry: 208, a0: -Math.PI / 2, a1: Math.PI / 2 },
+  { x0: 0, y0: 0, x1: 0, y1: 0, start: 0.3, duration: 0.95, kind: 'arc', cx: 480, cy: 278 + oy, rx: 353, ry: 208, a0: -Math.PI / 2, a1: -Math.PI * 1.5 },
+  // Explanada (Iusia): la primera línea de piso, del centro a los bordes
+  { x0: 480, y0: EXPLANADA[0].y + oy, x1: ESCENA.minX, y1: EXPLANADA[0].y + oy, start: 0.5, duration: 0.9 },
+  { x0: 480, y0: EXPLANADA[0].y + oy, x1: ESCENA.minX + ESCENA.ancho, y1: EXPLANADA[0].y + oy, start: 0.5, duration: 0.9 },
+  // Fase II: escalones del estilóbato, del centro hacia afuera
+  ...STYLOBATE_TIERS.flatMap((t) => [
+    { x0: CENTER_X, y0: t.yTop + oy, x1: t.xL, y1: t.yTop + oy, start: t.delay, duration: t.duration * 0.78 },
+    { x0: CENTER_X, y0: t.yTop + oy, x1: t.xR, y1: t.yTop + oy, start: t.delay, duration: t.duration * 0.78 },
+  ]),
+  // Alas (Iusia): el zócalo hacia los extremos
+  ...ALAS.map((a) => ({ x0: a.interior, y0: ALA.suelo + oy, x1: a.exterior, y1: ALA.suelo + oy, start: 1.32, duration: 0.62 })),
+  // Fase III: columnas que suben del estilóbato al entablamento
+  ...COLUMNS.flatMap((col) => [
+    { x0: col.x - 14.5, y0: 416 + oy, x1: col.x - 13.5, y1: 282 + oy, start: col.delay + 0.12, duration: 0.68 },
+    { x0: col.x + 14.5, y0: 416 + oy, x1: col.x + 13.5, y1: 282 + oy, start: col.delay + 0.12, duration: 0.68 },
+  ]),
+  // Alas (Iusia): la primera y la última pilastra de cada ala
+  ...ALAS.flatMap((a) => [a.pilastras[0], a.pilastras[a.pilastras.length - 1]].map((p) => ({
+    x0: p.x, y0: ALA.zocalo + oy, x1: p.x, y1: ALA.muroArriba + oy, start: p.delay, duration: 0.42,
+  }))),
+  // El arco del portal, simétrico hasta la clave
+  { x0: 436, y0: 424 + oy, x1: 436, y1: 344 + oy, start: 2.38, duration: 0.35 },
+  { x0: 524, y0: 424 + oy, x1: 524, y1: 344 + oy, start: 2.38, duration: 0.35 },
+  { x0: 0, y0: 0, x1: 0, y1: 0, start: 2.72, duration: 0.42, kind: 'arc', cx: 480, cy: 344 + oy, rx: 44, ry: 44, a0: Math.PI, a1: Math.PI * 1.5 },
+  { x0: 0, y0: 0, x1: 0, y1: 0, start: 2.72, duration: 0.42, kind: 'arc', cx: 480, cy: 344 + oy, rx: 44, ry: 44, a0: 0, a1: -Math.PI * 0.5 },
+  // Fase IV: vigas del entablamento, del centro hacia afuera
+  { x0: 480, y0: 269 + oy, x1: 210, y1: 269 + oy, start: 3.12, duration: 0.62 },
+  { x0: 480, y0: 269 + oy, x1: 750, y1: 269 + oy, start: 3.12, duration: 0.62 },
+  { x0: 480, y0: 229 + oy, x1: 202, y1: 229 + oy, start: 3.36, duration: 0.65 },
+  { x0: 480, y0: 229 + oy, x1: 758, y1: 229 + oy, start: 3.36, duration: 0.65 },
+  // Alas (Iusia): la cornisa hacia los extremos
+  ...ALAS.map((a) => ({ x0: a.interior, y0: ALA.cornisa + oy, x1: a.exterior, y1: ALA.cornisa + oy, start: 3.2, duration: 0.62 })),
+  // Fase V: las pendientes del frontón suben hasta el vértice
+  { x0: 198, y0: 228 + oy, x1: 480, y1: 86 + oy, start: 4.08, duration: 0.78 },
+  { x0: 762, y0: 228 + oy, x1: 480, y1: 86 + oy, start: 4.08, duration: 0.78 },
+  // El óculo del rosetón
+  { x0: 0, y0: 0, x1: 0, y1: 0, start: 4.65, duration: 0.68, kind: 'arc', cx: 480, cy: 176 + oy, rx: 35, ry: 35, a0: -Math.PI / 2, a1: Math.PI * 1.5 },
+  // Fase VI: la tabula ansata sube del vértice y se tallan las letras
+  { x0: 480, y0: 145, x1: 480, y1: 104, start: 5.05, duration: 0.25 },
+  { x0: 480, y0: 36, x1: 326, y1: 36, start: 5.14, duration: 0.44 },
+  { x0: 480, y0: 36, x1: 634, y1: 36, start: 5.14, duration: 0.44 },
+  { x0: 480, y0: 104, x1: 326, y1: 104, start: 5.14, duration: 0.44 },
+  { x0: 480, y0: 104, x1: 634, y1: 104, start: 5.14, duration: 0.44 },
+  { x0: 326, y0: 53, x1: 294, y1: 43, start: 5.42, duration: 0.26 },
+  { x0: 634, y0: 53, x1: 666, y1: 43, start: 5.42, duration: 0.26 },
+  { x0: 382, y0: 87, x1: 382, y1: 54, start: 5.52, duration: 0.34 },
+  { x0: 413, y0: 54, x1: 413, y1: 82, start: 5.72, duration: 0.22 },
+  { x0: 439, y0: 82, x1: 439, y1: 54, start: 5.94, duration: 0.22 },
+  { x0: 488, y0: 56, x1: 467, y1: 84, start: 5.96, duration: 0.44 },
+  { x0: 522, y0: 87, x1: 522, y1: 54, start: 6.16, duration: 0.32 },
+  { x0: 550, y0: 87, x1: 566, y1: 53.5, start: 6.32, duration: 0.34 },
+  { x0: 582, y0: 87, x1: 566, y1: 53.5, start: 6.32, duration: 0.34 },
+]
+
+// Filamentos de luz que recorren la obra terminada
+export interface AmbientFilament {
+  pts: Array<[number, number]>
+  speed: number
+}
+
+export const AMBIENT_FILAMENTS: AmbientFilament[] = [
+  { pts: [[248, 424 + oy], [248, 270 + oy], [480, 270 + oy]], speed: 0.34 },
+  { pts: [[712, 424 + oy], [712, 270 + oy], [480, 270 + oy]], speed: 0.34 },
+  { pts: [[392, 424 + oy], [392, 270 + oy], [392, 228 + oy], [480, 184 + oy]], speed: 0.38 },
+  { pts: [[568, 424 + oy], [568, 270 + oy], [568, 228 + oy], [480, 184 + oy]], speed: 0.38 },
+  { pts: [[198, 228 + oy], [480, 86 + oy], [762, 228 + oy]], speed: 0.28 },
+  { pts: [[172, 466 + oy], [480, 466 + oy], [788, 466 + oy]], speed: 0.3 },
+  { pts: [[212, 260 + oy], [748, 260 + oy]], speed: 0.32 },
+  { pts: [[320, 424 + oy], [320, 270 + oy], [204, 228 + oy], [480, 86 + oy], [480, 104], [326, 104], [326, 36]], speed: 0.25 },
+  { pts: [[640, 424 + oy], [640, 270 + oy], [756, 228 + oy], [480, 86 + oy], [480, 104], [634, 104], [634, 36]], speed: 0.25 },
+  { pts: [[294, 43], [326, 36], [634, 36], [666, 43]], speed: 0.34 },
+  // Iusia: la cornisa de cada ala y la explanada
+  ...ALAS.map((a) => ({ pts: [[a.interior, ALA.cornisa + oy], [a.exterior, ALA.cornisa + oy]] as Array<[number, number]>, speed: 0.3 })),
+  { pts: [[ESCENA.minX, EXPLANADA[0].y + oy], [ESCENA.minX + ESCENA.ancho, EXPLANADA[0].y + oy]], speed: 0.2 },
 ]

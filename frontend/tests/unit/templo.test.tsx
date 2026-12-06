@@ -2,27 +2,39 @@ import { describe, expect, it } from 'vitest'
 import { render } from '@testing-library/react'
 import { TemploIusia } from '../../src/components/brand/templo/TemploIusia'
 
-describe('El templo de Inicio (DESIGN.md §11.2)', () => {
-  it('es decoración: el SVG no se anuncia ni toma el foco', () => {
+describe('El templo del acceso (DESIGN.md §11.1)', () => {
+  it('es decoración: la lámina no se anuncia y el SVG no toma el foco', () => {
     const { container } = render(<TemploIusia animar />)
-    const svg = container.querySelector('svg.templo')
-    expect(svg).toHaveAttribute('aria-hidden', 'true')
-    expect(svg).toHaveAttribute('focusable', 'false')
+    expect(container.querySelector('.templo-lamina')).toHaveAttribute('aria-hidden', 'true')
+    expect(container.querySelector('svg.templo')).toHaveAttribute('focusable', 'false')
   })
 
-  it('se construye solo cuando se le pide; si no, aparece terminado', () => {
+  it('se construye solo cuando se le pide; si no, aparece construido y con su capa iluminada', () => {
     const { container, rerender } = render(<TemploIusia animar />)
     expect(container.querySelector('svg')).toHaveAttribute('data-animar')
-    rerender(<TemploIusia animar={false} />)
+    // Mientras se construye, la capa iluminada todavía no está (repintaba todo dos veces por cuadro).
+    expect(container.querySelector('.templo-capa-luz')).toBeNull()
+    rerender(<TemploIusia key="otra" animar={false} />)
     expect(container.querySelector('svg')).not.toHaveAttribute('data-animar')
+    expect(container.querySelector('.templo-capa-luz')).not.toBeNull()
+    expect(container.querySelector('.templo-lamina')).toHaveAttribute('data-construido')
   })
 
-  it('no trae los aros de la animación original ni sus bucles', () => {
+  it('es fiel a la animación de Figma: el medallón, las estrellas y el cartel siguen', () => {
     const { container } = render(<TemploIusia animar />)
-    // Las elipses del medallón (rx 344 y 362) y el círculo de proporción (r 186) quedaron afuera.
-    expect(container.querySelector('ellipse[rx="362"], ellipse[rx="344"], circle[r="186"]')).toBeNull()
-    expect(container.querySelector('.templo-star-twinkle')).toBeNull()
-    // El cartel con IUSIA y las seis columnas siguen.
-    expect(container.querySelectorAll('.templo-draw').length).toBeGreaterThan(40)
+    expect(container.querySelector('ellipse[rx="362"]')).not.toBeNull()
+    expect(container.querySelectorAll('.templo-star-twinkle')).toHaveLength(9)
+    expect(container.querySelector('.templo-chispas')).not.toBeNull()
+  })
+
+  it('suma las alas del palacio con sus ventanas en arco', () => {
+    const { container } = render(<TemploIusia animar={false} />)
+    // Siete ventanas por ala, en la capa grabada y en la iluminada.
+    expect(container.querySelectorAll('path[d*="A12 12"]').length).toBeGreaterThanOrEqual(14)
+  })
+
+  it('se detiene con la pestaña oculta', () => {
+    const { container } = render(<TemploIusia animar pausado />)
+    expect(container.querySelector('.templo-lamina')).toHaveAttribute('data-pausado')
   })
 })
