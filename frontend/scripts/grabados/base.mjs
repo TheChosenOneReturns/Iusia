@@ -19,15 +19,32 @@ export class Grabado {
     this.H = H
     this.grosor = grosor
     this.groups = { fino: [], medio: [], grueso: [] }
+    this.fases = []
+    this.faseActual = null
+  }
+
+  /**
+   * Abre una fase de la obra: lo que se dibuje después se graba, en la animación, entre `inicio` y `inicio + duracion`
+   * segundos, en el orden en que se dibujó. `guia`: una línea de trazado que después queda tenue.
+   */
+  fase(id, inicio, duracion, { guia = false, soloObra = false } = {}) {
+    this.faseActual = { id, inicio, duracion, guia, soloObra, trazos: { fino: [], medio: [], grueso: [] } }
+    this.fases.push(this.faseActual)
+  }
+
+  /** `soloObra`: el trazo existe en la animación (líneas de trazado) pero no en el SVG estático. */
+  agregar(group, d) {
+    if (!this.faseActual?.soloObra) this.groups[group].push(d)
+    if (this.faseActual) this.faseActual.trazos[group].push(d)
   }
 
   line(group, x1, y1, x2, y2) {
-    this.groups[group].push(`M${r(x1)} ${r(y1)}L${r(x2)} ${r(y2)}`)
+    this.agregar(group, `M${r(x1)} ${r(y1)}L${r(x2)} ${r(y2)}`)
   }
 
   poly(group, points, closed = false) {
     if (points.length < 2) return
-    this.groups[group].push('M' + points.map(([x, y]) => `${r(x)} ${r(y)}`).join('L') + (closed ? 'Z' : ''))
+    this.agregar(group, 'M' + points.map(([x, y]) => `${r(x)} ${r(y)}`).join('L') + (closed ? 'Z' : ''))
   }
 
   /**
@@ -137,6 +154,62 @@ export class Grabado {
     writeFileSync(join(out, name), svg)
     console.log(`${name}: ${(svg.length / 1024).toFixed(1)} KB`)
   }
+
+  /** Escribe la obra por fases como un módulo de TypeScript (para animar la construcción en la interfaz). */
+  saveObra(ruta, nombre) {
+    const strokes = { fino: 0.9, medio: 1.4, grueso: 2.2 }
+    const fases = this.fases
+      .map((f) => ({
+        id: f.id,
+        inicio: f.inicio,
+        duracion: f.duracion,
+        guia: f.guia,
+        trazos: Object.entries(f.trazos).filter(([, paths]) => paths.length).map(([ancho, paths]) => {
+          const d = paths.join('')
+          return { ancho: r(strokes[ancho] * this.grosor), largo: largoRuta(d), d }
+        }),
+      }))
+      .filter((f) => f.trazos.length)
+    const ts = `// Generado por scripts/generar-grabados.mjs: no editar a mano.
+` +
+      `import type { Obra } from './tipos'
+
+` +
+      `export const ${nombre}: Obra = ${JSON.stringify({ ancho: this.W, alto: this.H, fases })}
+`
+    writeFileSync(ruta, ts)
+    console.log(`${ruta.split(/[\/]/).pop()}: ${(ts.length / 1024).toFixed(1)} KB, ${fases.length} fases`)
+  }
+}
+
+/**
+ * El largo de una ruta de polilíneas (M, L y Z), en unidades del lienzo. La animación lo usa para que la luz que
+ * dibuja deje siempre la misma estela, sin importar cuánto mida el trazo.
+ */
+function largoRuta(d) {
+  let largo = 0
+  let x = 0
+  let y = 0
+  let x0 = 0
+  let y0 = 0
+  for (const [, comando, xs, ys] of d.matchAll(/([MLZ])(?:(-?[\d.]+) (-?[\d.]+))?/g)) {
+    if (comando === 'Z') {
+      largo += Math.hypot(x0 - x, y0 - y)
+      x = x0
+      y = y0
+      continue
+    }
+    const nx = Number(xs)
+    const ny = Number(ys)
+    if (comando === 'L') largo += Math.hypot(nx - x, ny - y)
+    else {
+      x0 = nx
+      y0 = ny
+    }
+    x = nx
+    y = ny
+  }
+  return Math.round(largo)
 }
 
 /** Generador pseudoaleatorio con semilla: el mismo grabado en cada corrida. */

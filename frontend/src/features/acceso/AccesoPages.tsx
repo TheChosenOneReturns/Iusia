@@ -1,5 +1,5 @@
 import { CheckCircle2, Circle, Eye, EyeOff } from 'lucide-react'
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { olvidarToken, tokenDelEnlace, type RutaDeEnlace } from '../../lib/casos/enlace'
 import { useSession } from '../../lib/casos/session'
@@ -10,7 +10,12 @@ import { navigateWithTransition } from '../../lib/viewTransition'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { Marca } from '../../components/brand/Marca'
 import { Mazo } from '../../components/brand/Mazo'
+import { NombreIusia } from '../../components/brand/NombreIusia'
 import { IMPACTO_MS, movimientoPermitido } from '../../lib/movimiento'
+import { usePrimeraVez } from '../../components/elenco/entradas'
+
+// El palacio que se construye viaja aparte (90 KB de trazos) y no frena el formulario.
+const PalacioEnObra = lazy(() => import('../../components/brand/palacio/PalacioEnObra').then((m) => ({ default: m.PalacioEnObra })))
 
 /** Solo rutas internas: `?volver=` nunca lleva a otro sitio. */
 function safeReturn(value: string | null) {
@@ -24,6 +29,20 @@ function safeReturn(value: string | null) {
  */
 function AccessLayout({ title, intro, children, golpe = 0 }: { title: string; intro: ReactNode; children: ReactNode; golpe?: number }) {
   const [hidden, setHidden] = useState(false)
+  // Se construye la primera vez de la carga; al pasar de «Ingresar» a «Crear cuenta» aparece ya construido.
+  const primeraVez = usePrimeraVez('acceso-palacio')
+  // El palacio llega cuando el navegador queda libre: primero el formulario, que es lo que se usa. Sin un motor que
+  // dibuje (matchMedia ausente, como en las pruebas), no se monta.
+  const [palacio, setPalacio] = useState(false)
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(() => setPalacio(true), { timeout: 600 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const id = window.setTimeout(() => setPalacio(true), 150)
+    return () => window.clearTimeout(id)
+  }, [])
   const [llegada, setLlegada] = useState(0)
   useEffect(() => {
     if (!movimientoPermitido()) return
@@ -42,13 +61,17 @@ function AccessLayout({ title, intro, children, golpe = 0 }: { title: string; in
 
   return (
     <div className="acceso">
-      <aside className="acceso-tinta" data-paused={hidden || undefined} aria-hidden="true">
-        <div className="acceso-roseta" />
-        <div className="acceso-grabado" />
+      <aside className="acceso-tinta" data-paused={hidden || undefined} data-obra={primeraVez || undefined} aria-hidden="true">
+        {/* El palacio que se construye (DESIGN.md §11.1), en su propio chunk. Sin los aros de la roseta de fondo. */}
+        {palacio && (
+          <Suspense fallback={null}>
+            <PalacioEnObra animar={primeraVez} className="acceso-palacio" />
+          </Suspense>
+        )}
         <div className="acceso-tinta-contenido">
           <div className="acceso-identidad">
             <Marca tamano={92} animar className="acceso-marca" />
-            <p className="acceso-nombre-grande">Iusia</p>
+            <p className="acceso-nombre-grande"><NombreIusia /></p>
             <p className="acceso-etimologia"><i lang="la">Ius</i>: el derecho, en latín.</p>
           </div>
           <p className="acceso-lema">Cada monto, con su fórmula, su norma y su fuente.</p>

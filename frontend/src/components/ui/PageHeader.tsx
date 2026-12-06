@@ -31,6 +31,8 @@ export function PageHeader({ icon: Icon, title, children, actions, before, headi
           {title}
         </h1>
         {children && <div className="no-print m-0 text-slate-700 prose-measure">{children}</div>}
+        {/* El filete grabado de la pantalla (DESIGN.md §3.3.4): solo decoración. */}
+        <span aria-hidden="true" className="filete no-print" />
       </div>
       {actions && <div className="no-print justify-self-end">{actions}</div>}
     </header>

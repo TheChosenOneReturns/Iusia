@@ -26,6 +26,25 @@ Reglas:
 
 ## Claude
 
+### 2026-12-06 · humano/frontend-v5-ornamentos · v5.8: la luz del lienzo y el nombre IUSIA (pedido por el humano)
+
+- **Decisión (pedida por el humano):** el palacio del acceso se dibuja con luz. Cada trazo lleva una luz en la punta (núcleo blanco y halo lila, en un SVG aparte que se desmonta al terminar la obra); una luz rasante cruza en diagonal (dos capas: `overlay` y un velo en `screen`); detrás del templo sube una lumbre y el sello del frontón se enciende al final. `saveObra` suma `largo` a cada trazo, para que la estela mida lo que la luz recorre en 35 ms.
+  - La lumbre, el lienzo y la rasante son hijos con `z-index: -1` de un contenedor que no apila: así la rasante se mezcla con la tinta del panel (`.acceso-tinta` aísla). La máscara del grabado pasó a `.palacio-lienzo`, y `data-animar` al contenedor `.palacio-obra`.
+- **Decisión (pedida por el humano):** el nombre va en mayúsculas, «IUSIA», con IUS resaltado (`components/brand/NombreIusia.tsx`): en el acceso, en el riel, en el cajón móvil y en `MarcaConNombre`. El lector de pantalla lee «Iusia» (texto oculto; las letras van con `aria-hidden`).
+- **Verificación:** 235 tests unitarios, tipos, lint y build. Cuadros congelados de la obra a 1440 px y el acceso a 390 px. Con y sin luces, la animación da los mismos cuadros por segundo en desarrollo.
+- **No verificado:** los e2e de Playwright y el cajón móvil con el nombre nuevo.
+
+### 2026-12-05 · humano/frontend-v5-ornamentos · v5.7: ornamentos de imprenta de valores (pedido por el humano)
+
+- **Contexto:** el humano pidió más detalles de ese dibujo por toda la página, con granulado y animaciones. Rama apilada sobre `humano/frontend-v5-moratoria-liquidacion` (#194).
+- **Decisión:** una capa de ornamentos alrededor de los datos, nunca sobre ellos (DESIGN.md §3.3.4). `scripts/generar-ornamentos.mjs` dibuja `filete`, `orla`, `fondo-seguridad` (sin costuras en las dos direcciones) y `esquinero`; el grano de papel (`--grano-papel`, distinto en claro y en oscuro) y la tinta irregular (`--tinta-irregular`) son ruido SVG en `index.css`.
+  - Fondo de seguridad en `.pantalla::before`, con el `--hue` del módulo; no en Inicio ni en Cuenta (`:has(> .inicio, > .cuenta)`). Filete en `PageHeader`. Orla en `.result-primary::before`, `.inicio-portico::after` y `.cuenta-portada::before`. Enrejado en `.app-rail-inner::before` (el riel es sticky, ya es contexto de apilamiento). Microimpresión en `.app-topbar::after`. Esquineros en `.entrega-portada`.
+  - Movimiento solo con movimiento permitido y siempre de una vez o atado al desplazamiento: nada de bucles infinitos que repinten.
+  - Los atajos de Inicio llevan la viñeta de su sección, que asoma al pasar el puntero.
+- **Decisión (pedida por el humano):** el acceso vuelve al palacio grabado propio (la lámina de Figma Make no gustó), sin cartel y sin la roseta de fondo, pero construyéndose como una obra. `generar-grabados.mjs` marca fases con `g.fase(id, inicio, duración)` y `saveObra` escribe `components/brand/palacio/obra.ts`. `PalacioEnObra` anima cada fase con `stroke-dashoffset` sobre `pathLength=1`: el rayado se graba línea por línea en el orden del dibujo. Se sumaron enlosado en perspectiva, urnas y faroles. Se monta en `requestIdleCallback` (sin `matchMedia`, como en jsdom, no se monta). Medido en producción: más de 110 fps, también con la CPU ×4 más lenta.
+- **Verificación:** 229 tests unitarios, tipos, lint y build. En el navegador, a 390, 768, 1024 y 1440 px, en claro y oscuro, sin desbordes.
+- **No verificado:** los e2e de Playwright.
+
 ### 2026-12-05 · humano/frontend-v5-grabados · v5.6: viñetas grabadas por pantalla, código de consulta y datos vencidos (pedido por el humano)
 
 - **Contexto:** sigue a la v5.5 (#190, ya en `main`), en una rama nueva desde `main`, porque toca `frontend/`. Al humano le gustaron los grabados y pidió más imágenes y animaciones, y tener en cuenta lo nuevo del backend (#192).

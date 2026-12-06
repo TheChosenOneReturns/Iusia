@@ -152,11 +152,13 @@ El mundo de Iusia son los **documentos que prueban un valor**: resoluciones, sen
 
 - **El sello:** un cuadrado redondeado (radio de 16 sobre 64) en morado Iusia `#6B2FD6`, con un filete interior blanco al 24 %.
 - **La columna** (`Marca.tsx`, en blanco): ábaco, equino, fuste con tres estrías (en el morado del sello), basa y plinto. Leída como letra es una «I» con serifas; leída como figura, una columna dórica. Se dibuja en una grilla de 64 y no depende de ninguna fuente.
-- **El nombre:** «Iusia» en Newsreader 500, con `letter-spacing: -0.02em`. Donde hay lugar (el acceso, la portada) lleva la etimología: «*Ius*: el derecho, en latín».
+- **El nombre:** «IUSIA» en mayúsculas romanas de Newsreader, con `letter-spacing: 0.07em` (`components/brand/NombreIusia.tsx`). **IUS va resaltado**, porque *ius* es el derecho: en 620, blanco con un degradé lila. IA va en 360, en `--text-on-ink-label`. Va siempre sobre tinta, y el lector de pantalla lee «Iusia» de corrido.
+  - Un destello tornasolado cruza IUS al pasar el puntero por la marca.
+  - Donde hay lugar (el acceso, la portada) lleva la etimología: «*Ius*: el derecho, en latín». En el acceso suma un resplandor y un filete grabado bajo IUS.
 
 | Uso | Forma | Color |
 | --- | --- | --- |
-| Riel (escritorio) | Sello de 38 px y nombre | Sello morado, columna blanca, nombre en `--text-on-ink` |
+| Riel (escritorio) | Sello de 38 px y nombre (1,5rem) | Sello morado, columna blanca, IUS en blanco y lila, IA en `--text-on-ink-label` |
 | Barra superior (móvil) | Sello de 32 px | Igual |
 | Acceso | Sello de 92 px, nombre y etimología | Se levanta pieza por pieza al llegar (momento E). Al ingresar, viaja al sello del riel |
 | Favicon | La ficha | Morado y blanco (`frontend/public/favicon.svg`) |
@@ -204,13 +206,13 @@ El guilloché vive en `frontend/src/assets/guilloche/` (`roseta`, `banda` y `cam
 
 - Se usa como **máscara** pintada con `--grabado-tinta` (lila a pervinca): donde hay más líneas, la tinta brilla más.
 - Va sobre la noche con **grano** de papel de valores (`--grano`, ruido fractal blanco al 16 %).
-- **Dónde:** el pórtico de Inicio (a la derecha, al 46 %, con un velo de tinta a la izquierda para leer). En móvil, al 22 %.
+- **Dónde:** el pórtico de Inicio (a la derecha, al 46 %, con un velo de tinta a la izquierda para leer). En móvil, debajo de los botones.
 
 Desde la v5.5 hay más viñetas, del mismo generador y con las mismas reglas:
 
 | Grabado | Qué es | Dónde |
 | --- | --- | --- |
-| `palacio.svg` | El templo con dos alas de ventanas en arco y una explanada, en panorámica (2400 × 640) | El acceso: abajo, en el 55 % del panel, al 36 %, desvanecido hacia arriba. **Se dimensiona por la altura** (`auto 100%`): el edificio crece con la pantalla y el cielo y las alas llenan los costados a cualquier ancho. En el teléfono, en la franja de tinta (80 %, al 44 %), en lugar de la banda del holograma |
+| `palacio.svg` | El templo con dos alas de ventanas en arco y una explanada con enlosado en perspectiva, urnas y faroles, en panorámica (2400 × 640). En el acceso se construye por fases (§11.1) | El acceso: abajo, en el 55 % del panel, al 36 %, desvanecido hacia arriba. **Se dimensiona por la altura** (`auto 100%`): el edificio crece con la pantalla y el cielo y las alas llenan los costados a cualquier ancho. En el teléfono, en la franja de tinta (80 %, al 44 %), en lugar de la banda del holograma |
 | `columna.svg` | Una columna sola sobre su pedestal, la «I» de *ius* | El pie del riel |
 | `balanza.svg` | La balanza nivelada con un sol de rayos detrás y laureles | La tarjeta del menú de la cuenta |
 | `biblioteca.svg` | Tres estantes de códigos, con el fondo del mueble rayado | La portada de Cuenta, repetida a lo ancho y más intensa a la derecha |
@@ -263,6 +265,22 @@ La foto de perfil es un **retrato grabado**: un busto genérico dentro de un med
 - **Movimiento:** el medallón de la portada gira como una moneda al entrar y al cambiar de retrato (`moneda-gira`); con movimiento reducido, no.
 - Con colores forzados, el retrato deja paso a las iniciales. Es decorativo: el nombre siempre está escrito al lado.
 - **Pendiente:** guardar la elección en la cuenta del servidor (hoy queda en el equipo) y, más adelante, una foto propia.
+
+### 3.3.4 Los ornamentos de imprenta de valores
+
+Desde la v5.7, la interfaz se viste con las piezas chicas de un billete o un título de valores, siempre **alrededor** de los datos. Los dibuja `frontend/scripts/generar-ornamentos.mjs`; el grano y la tinta irregular son ruido SVG en `index.css`.
+
+| Pieza | Qué es | Dónde | Movimiento (con movimiento permitido) |
+| --- | --- | --- | --- |
+| **Grano de papel** (`--grano-papel`) | Un grano fino: oscuro en claro, claro en oscuro | El lienzo de la página | Ninguno |
+| **Tinta irregular** (`--tinta-irregular`) | Un ruido que, cruzado con la máscara, deja las líneas con la carga desigual de una plancha | Las viñetas y el tribunal de Inicio | Ninguno |
+| `fondo-seguridad.svg` | Dos familias de ondas que se cruzan: el fondo de seguridad del papel moneda, sin costuras | Arriba de cada pantalla de trabajo, en el color del módulo, desvanecido hacia abajo y los costados (no en Inicio ni en Cuenta, que tienen portada de tinta). En el riel, en tinta clara al 7 % | Entra una vez; al bajar, flota más lento que el contenido |
+| `filete.svg` | Una roseta de guilloché con rombos, volutas y líneas que se afinan | Bajo el título de cada pantalla (`PageHeader`) | Se traza del centro hacia afuera |
+| `orla.svg` | Un cordón de cinco ondas entre dos filetes | El canto superior del veredicto, el pórtico de Inicio y la portada de Cuenta; en miniatura, el borde inferior de la barra superior (microimpresión) | El brillo del holograma la recorre una vez al llegar |
+| `esquinero.svg` | Una escuadra doble con roseta, volutas y hojas | Las esquinas inferiores de la portada del expediente | Ninguno |
+
+- **Atajos de Inicio:** al pasar el puntero o con el foco, cada atajo deja asomar la viñeta de su sección (§3.3.2) y el brillo la cruza.
+- **Reglas:** nunca detrás de una tabla, un monto o un campo; nunca sobre el texto en una opacidad que lo ensucie. No se imprimen (salvo los esquineros, que son de pantalla) y se ocultan con colores forzados.
 
 ### 3.4 Lo que Iusia no es
 
@@ -752,10 +770,29 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 - **Propósito:** entrar con confianza a una herramienta profesional.
 - **Escritorio:** dos mitades.
-  - A la izquierda, la noche violeta con grano, una roseta tenue, el **sello con la columna** (92 px) que se levanta pieza por pieza, el nombre, la etimología («*Ius*: el derecho, en latín») y el lema «Cada monto, con su fórmula, su norma y su fuente.». El **palacio grabado** ocupa el 55 % de abajo, de borde a borde, y se desvanece hacia arriba (§3.3.1).
+  - A la izquierda, la noche violeta con grano, el **sello con la columna** (92 px) que se levanta pieza por pieza, el nombre, la etimología («*Ius*: el derecho, en latín») y el lema «Cada monto, con su fórmula, su norma y su fuente.». Sin la roseta de fondo (sus aros).
+  - En el 55 % de abajo, de borde a borde, **el palacio grabado que se construye** (`components/brand/palacio/PalacioEnObra.tsx`), desvanecido hacia arriba con la tinta irregular. Es el mismo dibujo de `palacio.svg` (§3.3.1), separado en fases por `generar-grabados.mjs` (`g.fase`, `saveObra` → `palacio/obra.ts`). El orden es el de una obra, en 6,8 s:
+    1. las líneas de trazado (horizonte y eje), que después quedan tenues;
+    2. la explanada con su enlosado en perspectiva;
+    3. la escalinata y los zócalos;
+    4. las columnas, del par central hacia afuera, y las pilastras y ventanas de las alas, de adentro hacia afuera;
+    5. los muros y el interior;
+    6. el entablamento y los áticos;
+    7. el frontón con su sello y las acroteras;
+    8. las urnas y los faroles;
+    9. al final, el cielo renglón por renglón.
+    - Cada fase es una ruta con muchos subtramos: el rayado se graba línea por línea, en el orden en que se dibujó. Sin canvas, sin filtros y sin bucles: en producción, más de 110 cuadros por segundo, también con la CPU cuatro veces más lenta.
+    - **La luz del lienzo:**
+      - Cada trazo se graba con una luz en la punta: un núcleo blanco y un halo lila que corren delante de la línea, con su mismo ritmo, y se apagan cuando termina. La estela mide lo que la luz recorre en 35 ms (`largo` de cada trazo, calculado por `saveObra`): un trazo lento lleva un punto encendido y un rayado rápido, un barrido.
+      - Una **luz rasante** cruza el lienzo en diagonal una vez, de 0,9 s a 5,9 s, y pasa por las columnas mientras se levantan. Son dos capas con el mismo recorrido: una en `overlay`, que hace brillar lo grabado, y un velo en `screen`, el aire iluminado.
+      - Detrás del templo sube una **lumbre** lila a medida que crece la obra; queda encendida y tenue, más viva al pie de la puerta.
+      - Cuando el sello del frontón termina de grabarse, se enciende y guarda un poco de luz. Enseguida, un destello cruza IUS en el nombre.
+      - Las luces de los trazos solo existen mientras dura la obra. Con movimiento reducido no hay luces ni recorrido: la lumbre y el sello aparecen quietos.
+    - Se monta cuando el navegador queda libre, después del formulario, en su propio chunk (28 KB comprimido). Se graba la primera vez de la carga; al pasar entre «Ingresar» y «Crear cuenta», y con movimiento reducido, aparece terminado.
+    - Sin cartel y sin la roseta de fondo (sus aros).
   - A la derecha, el formulario sobre papel, con **el mazo** junto al título. Cuando el sello se imprime, el mazo golpea en silencio; al ingresar, golpea con sonido y recién entonces empieza la transición.
   - El botón «Ingresar» ocupa todo el ancho del formulario.
-- **Móvil:** una franja de tinta más alta (14 a 18rem) con la marca y el nombre arriba y el palacio grabado abajo, y debajo el formulario.
+- **Móvil:** una franja de tinta más alta (14 a 18rem) con la marca y el nombre arriba y el palacio que se construye abajo (80 % de la franja), y debajo el formulario.
 - **Ingresar:** correo (`autocomplete="email"`) y contraseña (`current-password`, con un botón para mostrarla). Los errores son genéricos: nunca dicen si la cuenta existe. Hay bloqueo tras varios intentos fallidos.
 - **Crear cuenta:** los requisitos de la contraseña se tildan en vivo sin bloquear al escribir. La respuesta es igual exista o no la cuenta, y se verifica por correo.
 - **Enlaces** (`/verificar`, `/recuperar`, `/invitacion`): el token viaja en el fragmento y se borra de la barra.
@@ -1357,6 +1394,25 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Teléfono | Las anclas del informe se funden a la derecha mientras hay más para desplazar; los nombres de los casos recientes usan hasta dos renglones | §10.1 |
 | Moratoria | Con un solo régimen disponible, su tarjeta ocupa todo el ancho: el texto a la izquierda y los meses, grandes, a la derecha | §11.8 |
 | Liquidación | En el teléfono, cada haber percibido va en dos renglones (el mes entero y el importe); la importación de CSV muestra solo su botón, sin el texto cortado del navegador | §10.3 |
+
+### 21.1e Hecho en v5.7
+
+| Pantalla | Mejora | Dónde |
+| --- | --- | --- |
+| Todas | Grano de papel en el lienzo y tinta irregular en los grabados | §3.3.4 |
+| Pantallas de trabajo | Fondo de seguridad arriba, en el color del módulo, que entra y flota al bajar; filete grabado bajo el título | §3.3.4 |
+| Veredictos, Inicio y Cuenta | Orla de billete en el canto superior, con el brillo del holograma | §3.3.4 |
+| Marco | Enrejado tenue en el riel y microimpresión en el borde de la barra superior | §3.3.4 |
+| Entrega | Esquineros grabados en la portada del expediente | §3.3.4 |
+| Inicio | Los atajos dejan asomar la viñeta de su sección al pasar el puntero | §3.3.2 |
+| Acceso | El palacio grabado se construye por fases, como una obra (trazado, explanada, escalinata, columnas, alas, entablamento, frontón y cielo), con urnas, faroles y enlosado en perspectiva; sin la roseta de fondo ni cartel | §11.1 |
+
+### 21.1f Hecho en v5.8
+
+| Pantalla | Mejora | Dónde |
+| --- | --- | --- |
+| Acceso | La luz del lienzo: cada trazo se graba con una luz en la punta, una luz rasante cruza mientras se construye, una lumbre sube detrás del templo y el sello se enciende al final | §11.1 |
+| Marca | El nombre en mayúsculas romanas, «IUSIA», con IUS resaltado; en el acceso, con resplandor, filete y un destello al terminar la obra | §3.2 |
 
 ### 21.2 Pendiente
 

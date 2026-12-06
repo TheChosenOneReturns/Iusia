@@ -8589,16 +8589,26 @@ button.app-account[aria-expanded="true"] .app-account-chevron { rotate: 180deg; 
   opacity: 0;
 }
 
-.vineta[data-grabado="abaco"]::before, .vineta[data-grabado="abaco"]::after { mask-image: url("./assets/grabados/abaco.svg"); }
-.vineta[data-grabado="arbol"]::before, .vineta[data-grabado="arbol"]::after { mask-image: url("./assets/grabados/arbol.svg"); }
-.vineta[data-grabado="balanza"]::before, .vineta[data-grabado="balanza"]::after { mask-image: url("./assets/grabados/balanza.svg"); }
-.vineta[data-grabado="faro"]::before, .vineta[data-grabado="faro"]::after { mask-image: url("./assets/grabados/faro.svg"); }
-.vineta[data-grabado="legajos"]::before, .vineta[data-grabado="legajos"]::after { mask-image: url("./assets/grabados/legajos.svg"); }
-.vineta[data-grabado="monedas"]::before, .vineta[data-grabado="monedas"]::after { mask-image: url("./assets/grabados/monedas.svg"); }
-.vineta[data-grabado="pluma"]::before, .vineta[data-grabado="pluma"]::after { mask-image: url("./assets/grabados/pluma.svg"); }
-.vineta[data-grabado="reloj"]::before, .vineta[data-grabado="reloj"]::after { mask-image: url("./assets/grabados/reloj.svg"); }
-.vineta[data-grabado="reloj-arena"]::before, .vineta[data-grabado="reloj-arena"]::after { mask-image: url("./assets/grabados/reloj-arena.svg"); }
-.vineta[data-grabado="sello"]::before, .vineta[data-grabado="sello"]::after { mask-image: url("./assets/grabados/sello.svg"); }
+.vineta[data-grabado="abaco"]::before { mask-image: url("./assets/grabados/abaco.svg"), var(--tinta-irregular); }
+.vineta[data-grabado="abaco"]::after { mask-image: url("./assets/grabados/abaco.svg"); }
+.vineta[data-grabado="arbol"]::before { mask-image: url("./assets/grabados/arbol.svg"), var(--tinta-irregular); }
+.vineta[data-grabado="arbol"]::after { mask-image: url("./assets/grabados/arbol.svg"); }
+.vineta[data-grabado="balanza"]::before { mask-image: url("./assets/grabados/balanza.svg"), var(--tinta-irregular); }
+.vineta[data-grabado="balanza"]::after { mask-image: url("./assets/grabados/balanza.svg"); }
+.vineta[data-grabado="faro"]::before { mask-image: url("./assets/grabados/faro.svg"), var(--tinta-irregular); }
+.vineta[data-grabado="faro"]::after { mask-image: url("./assets/grabados/faro.svg"); }
+.vineta[data-grabado="legajos"]::before { mask-image: url("./assets/grabados/legajos.svg"), var(--tinta-irregular); }
+.vineta[data-grabado="legajos"]::after { mask-image: url("./assets/grabados/legajos.svg"); }
+.vineta[data-grabado="monedas"]::before { mask-image: url("./assets/grabados/monedas.svg"), var(--tinta-irregular); }
+.vineta[data-grabado="monedas"]::after { mask-image: url("./assets/grabados/monedas.svg"); }
+.vineta[data-grabado="pluma"]::before { mask-image: url("./assets/grabados/pluma.svg"), var(--tinta-irregular); }
+.vineta[data-grabado="pluma"]::after { mask-image: url("./assets/grabados/pluma.svg"); }
+.vineta[data-grabado="reloj"]::before { mask-image: url("./assets/grabados/reloj.svg"), var(--tinta-irregular); }
+.vineta[data-grabado="reloj"]::after { mask-image: url("./assets/grabados/reloj.svg"); }
+.vineta[data-grabado="reloj-arena"]::before { mask-image: url("./assets/grabados/reloj-arena.svg"), var(--tinta-irregular); }
+.vineta[data-grabado="reloj-arena"]::after { mask-image: url("./assets/grabados/reloj-arena.svg"); }
+.vineta[data-grabado="sello"]::before { mask-image: url("./assets/grabados/sello.svg"), var(--tinta-irregular); }
+.vineta[data-grabado="sello"]::after { mask-image: url("./assets/grabados/sello.svg"); }
 
 /* El título no se mete debajo de la viñeta: se parte antes, en dos renglones parejos. */
 @media (width >= 40rem) {
@@ -8851,4 +8861,495 @@ button.app-account .avatar[data-retrato] { inline-size: 2rem; block-size: 2rem; 
   .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-row > input[inputmode="decimal"] { grid-area: monto; }
   .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-row > .payment-ledger-remove { grid-area: quitar; }
   .payment-ledger:not([data-with-type]):not([data-amount-columns]) .payment-ledger-row > .payment-ledger-note { grid-column: 2 / -1; }
+}
+
+/* ══ v5.7 · Ornamentos de imprenta de valores (§3.3.4) ═══════════════ */
+
+/*
+ * El papel: un grano fino, oscuro en claro y claro en oscuro, en el lienzo de la página. Y la tinta irregular: un ruido
+ * que, cruzado con la máscara de un grabado, deja las líneas con la carga desigual de una plancha impresa.
+ */
+:root {
+  --grano-papel: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .12  0 0 0 0 .07  0 0 0 0 .3  0 0 0 .46 -.18'/></filter><rect width='200' height='200' filter='url(%23g)'/></svg>");
+  --tinta-irregular: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='t'><feTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.5 1.6'/></filter><rect width='220' height='220' filter='url(%23t)'/></svg>");
+}
+
+:root[data-theme="dark"] {
+  --grano-papel: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .86  0 0 0 0 .8  0 0 0 0 1  0 0 0 .34 -.14'/></filter><rect width='200' height='200' filter='url(%23g)'/></svg>");
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --grano-papel: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .86  0 0 0 0 .8  0 0 0 0 1  0 0 0 .34 -.14'/></filter><rect width='200' height='200' filter='url(%23g)'/></svg>");
+  }
+}
+
+body { background-image: var(--grano-papel); }
+
+.vineta::before { mask-size: contain, 220px; mask-repeat: no-repeat, repeat; mask-position: right center, 0 0; mask-composite: intersect; }
+
+.inicio-grabado {
+  mask:
+    url("./assets/grabados/tribunal.svg") right bottom / contain no-repeat,
+    var(--tinta-irregular) 0 0 / 220px repeat;
+  mask-composite: intersect;
+}
+
+/*
+ * El fondo de seguridad: un enrejado de ondas arriba de cada pantalla, en el color del módulo, que se desvanece hacia
+ * abajo y a los costados. Entra una vez y, al bajar, flota más lento que el contenido.
+ */
+.pantalla {
+  position: relative;
+  isolation: isolate;
+}
+
+.pantalla::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block-start: -1.75rem;
+  inset-inline: -0.5rem;
+  block-size: 24rem;
+  background: color-mix(in oklab, var(--hue) 34%, transparent);
+  opacity: 0.5;
+  pointer-events: none;
+  mask:
+    url("./assets/grabados/fondo-seguridad.svg") 0 0 / 240px 120px repeat,
+    linear-gradient(180deg, #000 0%, rgb(0 0 0 / 0.55) 45%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  mask-composite: intersect;
+}
+
+/* Inicio y Cuenta abren con su propia portada de tinta: ahí el enrejado sobra. */
+.pantalla:has(> .inicio, > .cuenta)::before { display: none; }
+
+/*
+ * El filete: bajo el título de cada pantalla, una roseta con volutas y líneas que se afinan. Se traza del centro hacia
+ * afuera al entrar.
+ */
+.filete {
+  display: block;
+  inline-size: min(24rem, 100%);
+  aspect-ratio: 480 / 36;
+  margin-block-start: 0.5rem;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--hue) 55%, var(--surface-paper)), var(--hue) 50%, color-mix(in oklab, var(--hue) 55%, var(--surface-paper)));
+  opacity: 0.85;
+  mask: url("./assets/grabados/filete.svg") center / contain no-repeat;
+}
+
+/*
+ * La orla: el cordón de un billete en el canto superior de las superficies de tinta (el veredicto, el pórtico de
+ * Inicio y la portada de Cuenta). Cuando llega un resultado, el brillo del holograma la recorre una vez.
+ */
+:is(.result-primary, .cuenta-portada)::before,
+.inicio-portico::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset-block-start: 0.5rem;
+  inset-inline: 1.25rem;
+  block-size: 0.75rem;
+  background: linear-gradient(100deg, #c9b5ff 0%, #c9b5ff 38%, #ffffff 46%, #ff8ad8 50%, #4fd0ee 54%, #c9b5ff 62%, #c9b5ff 100%) 100% 0 / 300% 100% no-repeat;
+  opacity: 0.4;
+  pointer-events: none;
+  mask:
+    url("./assets/grabados/orla.svg") 0 0 / 60px 12px repeat-x,
+    linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
+  mask-composite: intersect;
+}
+
+/* El riel: el mismo enrejado del fondo de seguridad, en tinta clara y casi imperceptible, detrás del menú. */
+.app-rail-inner { isolation: isolate; }
+
+.app-rail-inner::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(-1 * var(--rail-pad, 0.75rem));
+  background: #c9b5ff;
+  opacity: 0.07;
+  pointer-events: none;
+  mask:
+    url("./assets/grabados/fondo-seguridad.svg") 0 0 / 240px 120px repeat,
+    linear-gradient(180deg, #000 0%, transparent 55%, #000 100%);
+  mask-composite: intersect;
+}
+
+/* La barra superior: su borde inferior es una orla diminuta, como una línea de microimpresión. */
+.app-topbar { position: relative; }
+
+.app-topbar::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -3px;
+  block-size: 5px;
+  background: var(--brand);
+  opacity: 0.22;
+  pointer-events: none;
+  mask: url("./assets/grabados/orla.svg") 0 0 / 25px 5px repeat-x;
+}
+
+/* La portada del expediente: esquineros grabados abajo, como un certificado. */
+.entrega-portada::before,
+.entrega-portada::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 0.75rem;
+  inline-size: 4.5rem;
+  block-size: 4.5rem;
+  background: var(--hue, var(--brand));
+  opacity: 0.45;
+  pointer-events: none;
+  mask: url("./assets/grabados/esquinero.svg") 0 0 / contain no-repeat;
+}
+
+.entrega-portada::before { inset-inline-start: 0.75rem; scale: 1 -1; }
+.entrega-portada::after { inset-inline-end: 0.75rem; scale: -1 -1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .filete { animation: filete-traza 1100ms var(--ease-out) 250ms both; }
+  .pantalla::before { animation: fondo-entra 1400ms var(--ease-out) both; }
+  :is(.result-primary, .cuenta-portada)::before,
+  .inicio-portico::after { animation: orla-brillo 2200ms cubic-bezier(0.45, 0, 0.2, 1) 600ms both; }
+
+  @supports (animation-timeline: scroll()) {
+    .pantalla::before {
+      animation: fondo-entra 1400ms var(--ease-out) both, fondo-flota linear both;
+      animation-timeline: auto, scroll(root);
+      animation-range: normal, 0 30rem;
+    }
+  }
+}
+
+@keyframes filete-traza {
+  from { clip-path: inset(0 50% 0 50%); opacity: 0; }
+  30% { opacity: 0.85; }
+}
+
+@keyframes fondo-entra { from { opacity: 0; translate: 0 -0.75rem; } }
+@keyframes fondo-flota { to { translate: 0 6rem; } }
+
+@keyframes orla-brillo {
+  from { background-position: 100% 0; }
+  to { background-position: 0% 0; }
+}
+
+@media print {
+  .pantalla::before, .filete, .app-topbar::after, .entrega-portada::before, .entrega-portada::after,
+  :is(.result-primary, .cuenta-portada)::before, .inicio-portico::after { display: none; }
+  body { background-image: none; }
+}
+
+@media (forced-colors: active) {
+  .pantalla::before, .filete, .app-rail-inner::before, .app-topbar::after, .entrega-portada::before, .entrega-portada::after,
+  :is(.result-primary, .cuenta-portada)::before, .inicio-portico::after { display: none; }
+}
+
+/* Los atajos de Inicio: al pasar el puntero (o con el foco), la viñeta de la sección asoma a la derecha y el brillo del
+   holograma la cruza. En pantallas táctiles no aparece: es solo decoración. */
+.atajo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.atajo .atajo-vineta {
+  inset: -0.375rem -0.375rem -0.375rem auto;
+  inline-size: 62%;
+  opacity: 0;
+  translate: 0.75rem 0;
+  animation: none;
+  transition: opacity 320ms var(--ease-out), translate 420ms var(--ease-out);
+}
+
+.atajo .atajo-vineta::after { animation: none; }
+
+.atajo:is(:hover, :focus-visible) .atajo-vineta { opacity: 1; translate: 0 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .atajo:is(:hover, :focus-visible) .atajo-vineta::after { animation: vineta-brillo 1300ms cubic-bezier(0.45, 0, 0.2, 1) 120ms both; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atajo .atajo-vineta { translate: none; transition: opacity 200ms linear; }
+}
+.atajo .atajo-vineta::before { opacity: 0.72; }
+
+
+/* ══ v5.7 · El palacio que se construye en el acceso (§11.1) ═══════
+   El mismo palacio grabado de antes, separado en fases de obra: cada fase se graba con su trazo. Sin aros de fondo.
+   v5.8 · La luz del lienzo: cada trazo se graba con una luz en la punta, una luz rasante cruza mientras se construye y
+   detrás del templo sube una lumbre que termina en el sello del frontón.
+   El contenedor no apila: la lumbre, el lienzo y la rasante van detrás del texto del panel, y la rasante se mezcla con
+   la tinta de fondo y con las líneas (el papel apenas se aclara y lo grabado brilla). */
+.acceso-palacio {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 55%;
+  pointer-events: none;
+}
+
+.palacio-obra > * {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+}
+
+.palacio-lienzo {
+  mask:
+    linear-gradient(to bottom, transparent 0%, #000 34%),
+    var(--tinta-irregular) 0 0 / 220px repeat;
+  mask-composite: intersect;
+}
+
+.palacio-lienzo > svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.palacio-lienzo .palacio { opacity: 0.4; }
+
+/* La lumbre: luz lila detrás del templo, más viva al pie, que queda encendida y tenue. */
+.palacio-lumbre {
+  background:
+    radial-gradient(26% 62% at 50% 86%, rgb(222 206 255 / 0.26), rgb(160 132 255 / 0.1) 58%, transparent 100%),
+    radial-gradient(58% 44% at 50% 100%, rgb(109 125 255 / 0.18), transparent 100%);
+  transform-origin: 50% 100%;
+}
+
+/* La luz rasante: un haz en diagonal que cruza el lienzo una vez, mientras se construye. Son dos capas con el mismo
+   recorrido: la primera se mezcla en «overlay» y hace brillar lo grabado; el velo, en «screen», es el aire iluminado. */
+.palacio-rasante {
+  inset-inline: auto;
+  inset-inline-start: 0;
+  inline-size: 52%;
+  background: linear-gradient(90deg, transparent, rgb(225 212 255 / 0.6) 34%, #fff 50%, rgb(200 235 255 / 0.6) 66%, transparent);
+  mix-blend-mode: overlay;
+  opacity: 0;
+  transform: translateX(-115%) skewX(-18deg);
+  mask: linear-gradient(to bottom, transparent, #000 45%);
+}
+
+.palacio-rasante-velo {
+  background: linear-gradient(90deg, transparent 12%, rgb(190 170 255 / 0.1) 38%, rgb(236 230 255 / 0.22) 50%, rgb(170 220 255 / 0.1) 62%, transparent 88%);
+  mix-blend-mode: screen;
+}
+
+/* El sello, terminado: guarda un poco de la luz. */
+.palacio-sello-luz {
+  opacity: 0.6;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Las luces de los trazos solo existen mientras se construye. */
+.palacio-luces { display: none; }
+.palacio-luz { stroke: #fff; opacity: 0; }
+.palacio-luz-halo { stroke: #cdbaff; stroke-opacity: 0.42; }
+
+@media (width < 48rem) {
+  .acceso-palacio { block-size: 80%; }
+  .palacio-lienzo .palacio { opacity: 0.48; }
+}
+
+/* Terminado: así queda y así aparece si no se anima. */
+.palacio .palacio-guia { opacity: 0.14; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .palacio-obra[data-animar] .palacio-trazo {
+    stroke-dasharray: 1;
+    animation-name: palacio-graba;
+    animation-timing-function: cubic-bezier(0.3, 0.6, 0.35, 1);
+    animation-fill-mode: both;
+  }
+
+  .palacio-obra[data-animar] .palacio-guia {
+    stroke-dasharray: 1;
+    animation-name: palacio-traza;
+    animation-timing-function: cubic-bezier(0.25, 0.9, 0.35, 1);
+    animation-fill-mode: both;
+  }
+
+  .palacio-obra[data-animar] .palacio-luces { display: block; }
+
+  /* La luz corre adelante del trazo, con su mismo ritmo, y se apaga cuando la línea termina. */
+  .palacio-luz {
+    stroke-dasharray: var(--luz) 3;
+    animation-name: palacio-luz-corre, palacio-luz-brilla;
+    animation-timing-function: cubic-bezier(0.3, 0.6, 0.35, 1), linear;
+    animation-fill-mode: both;
+  }
+
+  [data-guia] > .palacio-luz {
+    animation-name: palacio-luz-traza, palacio-luz-brilla-traza;
+    animation-timing-function: cubic-bezier(0.25, 0.9, 0.35, 1), linear;
+  }
+
+  .palacio-obra[data-animar] .palacio-lumbre {
+    animation: palacio-lumbre 5.2s cubic-bezier(0.3, 0.6, 0.35, 1) 0.15s both;
+  }
+
+  .palacio-obra[data-animar] .palacio-rasante {
+    animation: palacio-rasante 5s cubic-bezier(0.4, 0.12, 0.5, 0.94) 0.9s both;
+  }
+
+  .palacio-obra[data-animar] .palacio-sello-luz {
+    animation: palacio-sello-luz 1.8s cubic-bezier(0.3, 0.6, 0.35, 1) both;
+  }
+}
+
+@keyframes palacio-graba {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* Las líneas de trazado se dibujan fuerte y quedan tenues, como las guías de un dibujante. */
+@keyframes palacio-traza {
+  0% { stroke-dashoffset: 1; opacity: 0; }
+  18% { opacity: 0.8; }
+  70% { stroke-dashoffset: 0; opacity: 0.5; }
+  100% { stroke-dashoffset: 0; opacity: 0.14; }
+}
+
+/* La luz es un tramo corto que termina donde termina el trazo: de [-luz, 0] a [1 - luz, 1]. */
+@keyframes palacio-luz-corre {
+  from { stroke-dashoffset: var(--luz); }
+  to { stroke-dashoffset: calc(var(--luz) - 1); }
+}
+
+@keyframes palacio-luz-brilla {
+  0% { opacity: 0; }
+  5% { opacity: 1; }
+  86% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* En las guías, el trazo llega al final al 70 %: la luz también. */
+@keyframes palacio-luz-traza {
+  0% { stroke-dashoffset: var(--luz); }
+  70%, 100% { stroke-dashoffset: calc(var(--luz) - 1); }
+}
+
+@keyframes palacio-luz-brilla-traza {
+  0% { opacity: 0; }
+  6% { opacity: 1; }
+  60% { opacity: 1; }
+  72%, 100% { opacity: 0; }
+}
+
+@keyframes palacio-lumbre {
+  from { opacity: 0; transform: scale(0.5, 0.25); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes palacio-rasante {
+  0% { opacity: 0; transform: translateX(-115%) skewX(-18deg); }
+  12%, 84% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(300%) skewX(-18deg); }
+}
+
+@keyframes palacio-sello-luz {
+  0% { opacity: 0; transform: scale(0.3); }
+  32% { opacity: 1; transform: scale(1.25); }
+  100% { opacity: 0.6; transform: none; }
+}
+
+@media (forced-colors: active), print {
+  .acceso-palacio { display: none; }
+}
+
+/* ══ v5.8 · El nombre: IUSIA en mayúsculas romanas, con IUS resaltado (ius: el derecho, en latín) ═══════
+   IUS va en blanco con un degradé lila, más pesado; IA, más liviano y en el lila de las etiquetas. Un destello cruza
+   IUS al pasar el puntero por la marca y, en el acceso, cuando termina de construirse el palacio. */
+.nombre-iusia {
+  display: inline-flex;
+  align-items: baseline;
+  font-family: var(--font-display);
+  letter-spacing: 0.07em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.nombre-iusia-ius {
+  color: #fff;
+  font-weight: 620;
+  background:
+    linear-gradient(105deg, transparent 40%, rgb(196 244 228 / 0.9) 46%, #fff 50%, rgb(206 226 255 / 0.9) 54%, transparent 60%) 160% 0 / 250% 100% no-repeat,
+    linear-gradient(180deg, #ffffff 12%, #e2d6ff 58%, #b8a1ff 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.nombre-iusia-ia {
+  color: var(--text-on-ink-label);
+  font-weight: 360;
+}
+
+.app-brand .nombre-iusia { font-size: 1.5rem; }
+
+/* En el acceso: grande, con un resplandor y un filete grabado bajo IUS, que la etimología de abajo explica. */
+.acceso-nombre-grande {
+  font-size: clamp(2.25rem, 1.6rem + 1.8vw, 3.125rem);
+  letter-spacing: 0;
+}
+
+.acceso-nombre-grande .nombre-iusia { letter-spacing: 0.09em; }
+
+.acceso-nombre-grande .nombre-iusia-ius {
+  position: relative;
+  filter: drop-shadow(0 0 0.35em rgb(201 181 255 / 0.42));
+}
+
+.acceso-nombre-grande .nombre-iusia-ius::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0.02em 0.11em;
+  inset-block-end: 0;
+  block-size: max(2px, 0.05em);
+  border-radius: 1px;
+  background: linear-gradient(90deg, transparent, #e4d8ff 18%, #fff 50%, #e4d8ff 82%, transparent);
+}
+
+@media (width < 48rem) {
+  .acceso-nombre-grande { font-size: 1.75rem; }
+  .acceso-nombre-grande .nombre-iusia-ius::after { inset-block-end: -0.14em; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .acceso-tinta[data-obra] .nombre-iusia-ius {
+    animation: nombre-destello 1.3s cubic-bezier(0.45, 0.05, 0.4, 1) 5.7s both;
+  }
+
+  .acceso-tinta[data-obra] .nombre-iusia-ius::after {
+    animation: nombre-filete 900ms cubic-bezier(0.3, 0.6, 0.35, 1) 1.25s both;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .app-brand:hover .nombre-iusia-ius { animation: nombre-destello 1s cubic-bezier(0.45, 0.05, 0.4, 1) both; }
+}
+
+@keyframes nombre-destello {
+  from { background-position: 160% 0, 0 0; }
+  to { background-position: -60% 0, 0 0; }
+}
+
+@keyframes nombre-filete {
+  from { transform: scaleX(0); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (forced-colors: active) {
+  .nombre-iusia-ius {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    filter: none;
+  }
 }

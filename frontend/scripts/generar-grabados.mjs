@@ -13,6 +13,8 @@
 // Ninguno reproduce un edificio ni un objeto real. Como el guilloché, se usan como máscara (mask-image): el color sale
 // de los tokens del tema y donde hay más líneas la tinta brilla más.
 
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { Grabado, cielo, semilla } from './grabados/base.mjs'
 
 // ── El templo: frontón, entablamento, ocho columnas, la puerta y la escalinata. `ox` lo corre en x.
@@ -61,6 +63,7 @@ function templo(g, ox = 0) {
   const poly = (group, points, closed) => g.poly(group, points.map(([x, y]) => [X(x), y]), closed)
 
   // Frontón: doble contorno, tímpano rayado y el sello en el centro
+  g.fase('fronton', 4.0, 1.05)
   poly('grueso', [[pedLeft, roofY], [apex.x, apex.y], [pedRight, roofY]])
   poly('medio', [[pedLeft + 26, roofY - 8], [apex.x, apex.y + 14], [pedRight - 26, roofY - 8]])
   line('grueso', pedLeft - 10, roofY, pedRight + 10, roofY)
@@ -80,6 +83,7 @@ function templo(g, ox = 0) {
     }
   }
   // El sello del tímpano: tres anillos de epitrocoide, el guilloché de la casa.
+  g.fase('sello', 4.65, 0.85)
   for (const [R, k, d, steps] of [[18, 9, 5.5, 360], [12.5, 7, 4, 280], [6.5, 5, 2.2, 200]]) {
     const points = []
     for (let i = 0; i <= steps; i++) {
@@ -95,6 +99,7 @@ function templo(g, ox = 0) {
   }), true)
 
   // Acroteras: abanicos chicos en el vértice y en las esquinas.
+  g.fase('acroteras', 5.05, 0.5)
   for (const [cx, cy, size] of [[apex.x, apex.y - 2, 22], [pedLeft - 2, roofY - 2, 15], [pedRight + 2, roofY - 2, 15]]) {
     for (let a = -70; a <= 70; a += 17.5) {
       const rad = (a * Math.PI) / 180
@@ -103,6 +108,7 @@ function templo(g, ox = 0) {
   }
 
   // Cornisa con dentículos, friso con triglifos y arquitrabe en tres fajas
+  g.fase('entablamento', 3.15, 0.95)
   line('grueso', pedLeft - 10, roofY + 12, pedRight + 10, roofY + 12)
   for (let x = pedLeft - 6; x < pedRight + 8; x += 9) line('medio', x, roofY + 12, x, roofY + 18)
   line('medio', pedLeft, 178, pedRight, 178)
@@ -122,6 +128,7 @@ function templo(g, ox = 0) {
   line('grueso', pedLeft, 228, pedRight, 228)
 
   // Interior: hiladas de piedra entre columnas y la puerta iluminada
+  g.fase('interior', 2.55, 0.95)
   const intercols = []
   for (let i = 0; i < columns.length - 1; i++) intercols.push([columns[i] + colW / 2 + 4, columns[i + 1] - colW / 2 - 4])
   for (const [x1, x2] of intercols) {
@@ -134,7 +141,9 @@ function templo(g, ox = 0) {
   for (let x = doorL + 8; x <= doorR - 8; x += 2.4) line('fino', x, doorTop, x, colBottom - 2)
 
   // Columnas: capitel, fuste estriado (más denso del lado en sombra) y basa
-  for (const cx of columns) {
+  for (const [i, cx] of columns.entries()) {
+    // Las columnas suben del par central hacia afuera
+    g.fase('columna', 1.8 + (Math.abs(i - 3.5) - 0.5) * 0.14, 0.85)
     const left = cx - colW / 2
     const right = cx + colW / 2
     poly('medio', [[left - 7, 230], [right + 7, 230], [right + 7, 238], [left - 7, 238]], true)
@@ -157,6 +166,7 @@ function templo(g, ox = 0) {
   }
 
   // Estilóbato y escalinata (cada escalón con su contrahuella rayada)
+  g.fase('escalinata', 0.9, 1.0)
   line('grueso', pedLeft - 4, stylobate.top, pedRight + 4, stylobate.top)
   for (let y = stylobate.top + 4; y < stylobate.bottom; y += 3.4) line('fino', pedLeft - 4, y, pedRight + 4, y)
   for (let i = 0; i < 5; i++) {
@@ -186,6 +196,13 @@ function templo(g, ox = 0) {
   const alas = [[18, ox + T.pedLeft - 22], [ox + T.pedRight + 22, W - 18]]
   const dentroDeUnAla = (x, y) => y >= wing.top - 4 && y <= wing.bottom && alas.some(([a, b]) => x >= a - 4 && x <= b + 4)
 
+  // Líneas de trazado: el horizonte y el eje, que se trazan primero y quedan tenues (solo en la animación)
+  g.fase('guias', 0, 1.1, { guia: true, soloObra: true })
+  g.line('fino', 0, wing.bottom, W, wing.bottom)
+  g.line('fino', ox + T.apex.x, 20, ox + T.apex.x, H)
+
+  // El cielo se graba al final, renglón por renglón
+  g.fase('cielo', 3.4, 3.4)
   cielo(g, (x, y) => dentroDelTemplo(x, y, ox) || dentroDeUnAla(x, y) || y >= wing.bottom - 1, { hasta: wing.bottom })
 
   for (const [a, b] of alas) {
@@ -211,6 +228,7 @@ function templo(g, ox = 0) {
     const enPilastra = (x) => pilastras.some((px) => Math.abs(x - px) <= pw / 2 + 2)
 
     // Ático con balaustrada
+    g.fase('atico', 3.45, 0.95)
     g.line('medio', a, wing.top, b, wing.top)
     g.line('medio', a, wing.top + 18, b, wing.top + 18)
     for (let x = a + 4; x < b - 2; x += 9) {
@@ -219,13 +237,16 @@ function templo(g, ox = 0) {
     }
     for (const px of pilastras) g.hatch('fino', () => true, px - pw / 2 - 2, px + pw / 2 + 2, wing.top + 3, wing.top + 16, 3)
     // Cornisa, dentículos y friso
+    g.fase('cornisa', 3.25, 0.85)
     g.line('grueso', a - 6, wing.cornice, b + 6, wing.cornice)
     for (let x = a - 2; x < b + 4; x += 8) g.line('medio', x, wing.cornice, x, wing.cornice + 6)
     for (const y of [wing.cornice + 9, wing.cornice + 12]) g.line('fino', a, y, b, y)
     g.line('medio', a, wing.frieze, b, wing.frieze)
     // Muro de sillares: hiladas horizontales, cortadas en ventanas y pilastras
+    g.fase('muro', 2.5, 1.3)
     g.hatch('fino', (x, y) => !enVentana(x, y, 7) && !enPilastra(x), a + 2, b - 2, wing.frieze + 7, wing.base - 4, 7)
     // Pilastras: contorno, capitel, estrías y basa
+    g.fase('pilastras', 2.0, 0.95)
     for (const px of pilastras) {
       const l = px - pw / 2
       const rgt = px + pw / 2
@@ -237,6 +258,9 @@ function templo(g, ox = 0) {
     }
     // Ventanas: arco con clave, vidrio rayado, montante y alféizar
     for (const { cx, w, top, bottom } of ventanas) {
+      // De la ventana más cercana al templo hacia afuera
+      const k = Math.round(Math.abs(cx - (ox + T.apex.x)) / paso)
+      g.fase('ventana', 2.0 + k * 0.08, 0.6)
       const half = w / 2
       const arco = Array.from({ length: 25 }, (_, i) => {
         const t = Math.PI + (i / 24) * Math.PI
@@ -257,21 +281,82 @@ function templo(g, ox = 0) {
       for (let y = bottom + 8; y <= bottom + 12; y += 2.4) g.line('fino', cx - half + 2, y, cx + half - 2, y)
     }
     // Zócalo
+    g.fase('zocalo', 1.1, 0.9)
     g.line('grueso', a - 4, wing.base, b + 4, wing.base)
     for (let y = wing.base + 4; y < wing.bottom; y += 3.4) g.line('fino', a - 4, y, b + 4, y)
     g.line('grueso', a - 4, wing.bottom, b + 4, wing.bottom)
     // Los extremos: una esquina de sillares
+    g.fase('esquina', 2.2, 0.6)
     const borde = izquierda ? a : b
     g.line('medio', borde, wing.top, borde, wing.bottom)
   }
 
   templo(g, ox)
 
-  // La explanada: hiladas que se abren hacia el frente y se cortan en la escalinata.
+  // Ornamentos de la explanada: dos urnas sobre pedestales al pie de la escalinata y dos faroles más afuera.
+  const urnas = [ox - 6, ox + 1006]
+  const faroles = [ox - 170, ox + 1170]
+  const perfilUrna = (y) => {
+    // medio ancho de la urna entre y = 562 (boca) y 600 (pie)
+    if (y < 562 || y > 600) return -1
+    if (y < 566) return 11
+    if (y < 570) return 7 + (y - 566)
+    if (y < 592) return 15 * Math.sin(Math.PI * ((y - 566) / 30)) + 3
+    return 9 - (y - 592) * 0.4
+  }
+  const enUrna = (x, y) => urnas.some((cx) => (y >= 552 && y <= 634 && Math.abs(x - cx) <= 22) && (y >= 600 || perfilUrna(y) + 3 >= Math.abs(x - cx) || (y < 562 && Math.abs(x - cx) <= 6)))
+  const enFarol = (x, y) => faroles.some((cx) => y >= 540 && y <= 638 && Math.abs(x - cx) <= (y < 570 ? 12 : y > 624 ? 10 : 5))
+  const ornamento = (x, y) => enUrna(x, y) || enFarol(x, y)
+
+  // La explanada: hiladas que se abren hacia el frente y se cortan en la escalinata y los ornamentos.
+  g.fase('explanada', 0.25, 1.5)
   for (let y = wing.bottom + 4, gap = 3.2; y < H; y += gap, gap *= 1.07) {
-    g.segments('fino', (x) => !sobreLaEscalinata(x, y, ox), 0, W, 2, 6, (x1, x2) => g.line('fino', x1, y, x2, y))
+    g.segments('fino', (x) => !sobreLaEscalinata(x, y, ox) && !ornamento(x, y), 0, W, 2, 6, (x1, x2) => g.line('fino', x1, y, x2, y))
+  }
+  // Juntas en perspectiva: el enlosado fuga hacia la puerta del templo
+  g.fase('fuga', 0.7, 1.3)
+  const fuga = { x: ox + T.apex.x, y: 470 }
+  for (let x0 = -900; x0 <= W + 900; x0 += 72) {
+    const punto = (t) => [fuga.x + (x0 - fuga.x) * t, fuga.y + (H - fuga.y) * t]
+    const t0 = (wing.bottom + 6 - fuga.y) / (H - fuga.y)
+    g.segments('fino', (t) => {
+      const [x, y] = punto(t)
+      return x >= 0 && x <= W && !sobreLaEscalinata(x, y, ox) && !ornamento(x, y)
+    }, t0, 1, 0.004, 0.01, (a, b) => g.line('fino', ...punto(a), ...punto(b)))
+  }
+  // Urnas: pedestal con cornisa y base, cuerpo panzón rayado a la derecha y una llama en la boca
+  g.fase('urnas', 5.0, 0.75)
+  for (const cx of urnas) {
+    g.rect('medio', cx - 19, 596, cx + 19, 600)
+    g.rect('medio', cx - 16, 600, cx + 16, 626)
+    g.rect('medio', cx - 19, 626, cx + 19, 632)
+    g.rect('fino', cx - 11, 605, cx + 11, 621)
+    g.hatch('fino', (x) => x > cx + 2, cx - 14, cx + 14, 603, 624, 3)
+    for (const s of [-1, 1]) {
+      g.poly('medio', Array.from({ length: 39 }, (_, i) => {
+        const y = 562 + i
+        return [cx + s * perfilUrna(y), y]
+      }))
+    }
+    g.line('medio', cx - 12, 562, cx + 12, 562)
+    g.line('medio', cx - 10, 596, cx + 10, 596)
+    g.hatch('fino', (x, y) => x > cx + 3 && x < cx + perfilUrna(y) - 1, cx, cx + 18, 568, 594, 2.6)
+    g.poly('fino', [[cx, 548], [cx + 4, 556], [cx, 561], [cx - 4, 556]], true)
+  }
+  // Faroles: basa, poste, linterna con sus vidrios y techo
+  g.fase('faroles', 5.2, 0.75)
+  for (const cx of faroles) {
+    g.rect('medio', cx - 9, 628, cx + 9, 636)
+    g.line('medio', cx - 3, 628, cx - 2.2, 570)
+    g.line('medio', cx + 3, 628, cx + 2.2, 570)
+    g.poly('medio', [[cx - 7, 570], [cx + 7, 570], [cx + 10, 552], [cx - 10, 552]], true)
+    g.line('fino', cx, 552, cx, 570)
+    g.vhatch('fino', (x) => x > cx + 1, cx + 2, cx + 8, 555, 568, 2.2)
+    g.poly('medio', [[cx - 12, 552], [cx, 543], [cx + 12, 552]], true)
+    g.line('medio', cx, 543, cx, 538)
   }
   g.save('palacio.svg')
+  g.saveObra(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'components', 'brand', 'palacio', 'obra.ts'), 'PALACIO')
 }
 
 // ── columna.svg: una columna sola sobre su pedestal (al pie del menú lateral).

@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { NombreIusia } from './NombreIusia'
 
 /**
  * La marca de Iusia (DESIGN.md §3.2). *Ius* es «el derecho» en latín: la «I» inicial está dibujada como una columna
@@ -57,7 +58,7 @@ export function MarcaConNombre({ tamano = 40, animar = false, etimologia = false
     <span className={['marca-con-nombre', className].filter(Boolean).join(' ')} data-animar={animar || undefined}>
       <Marca tamano={tamano} animar={animar} />
       <span className="marca-textos">
-        <span className="marca-nombre">Iusia</span>
+        <NombreIusia className="marca-nombre" />
         {etimologia && <span className="marca-etimologia"><i lang="la">ius</i>: el derecho</span>}
       </span>
     </span>
