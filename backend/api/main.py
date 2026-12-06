@@ -16,9 +16,11 @@ from api.errores import registrar_manejadores
 from api.esquemas import Salud
 from api.estudio import estudio
 from api.observabilidad import Observabilidad
+from api.pendientes import pendientes
 from api.registro import configurar_registro
 from api.rutas import rutas
 from api.sesion import Servicios
+from motor import VERSION_MOTOR
 from motor.actualizacion import FuenteOficial
 from persistencia import Almacen
 from tablas import TablaMontos, cargar_montos
@@ -105,6 +107,7 @@ def crear_app(
     app.include_router(estudio)
     app.include_router(casos)
     app.include_router(cuenta)
+    app.include_router(pendientes)
 
     @app.middleware("http")
     async def limitar_cuerpo(request: Request, siguiente):
@@ -135,7 +138,11 @@ def crear_app(
         frescuras = evaluar_frescura(app.state.manifiesto, app.state.servicios.hoy())
         estado = "degradado" if estado_general(frescuras) == "vencido" else "ok"
         return Salud(
-            estado=estado, version_api=config.version_api, version_datos=config.version_datos
+            estado=estado,
+            version_api=config.version_api,
+            version_datos=config.version_datos,
+            version_motor=VERSION_MOTOR,
+            huella_datos=f"sha256:{app.state.manifiesto.huella}",
         )
 
     return app

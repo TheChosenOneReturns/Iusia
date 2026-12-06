@@ -16,6 +16,7 @@ info:
     - Errores con el esquema `Error` y los códigos HTTP 404 (sin datos) y 422 (solicitud inválida o requisitos incumplidos).
     - Los cálculos son públicos y no usan sesión. Las cuentas, el estudio y los casos guardados (etiquetas `cuentas`, `estudio` y `casos`) usan la cookie de sesión `iusia_sesion` y, en los métodos que escriben, el encabezado `X-CSRF-Token`. Sus errores suman 401 (sin sesión), 402 (suscripción vencida), 403 (sin permiso o contraseña incorrecta), 404 `NO_ENCONTRADO`, 409 (conflicto de versión o de estado), 410 (enlace vencido), 428 (falta `If-Match`) y 429 (demasiados intentos).
     - **Instantes**: ISO 8601 con zona horaria, por ejemplo `2026-12-01T18:40:00-03:00`.
+    - **Constancias** (etiqueta `constancias`): un cálculo que se guarda en un caso lo hace el servidor y queda sellado, con la versión del motor, la huella de los datos, huellas encadenadas por estudio y una firma Ed25519. Cualquiera puede comprobar una constancia con su código, sin cuenta y sin ver datos personales.
 
     Especificación funcional: `docs/informe-tecnico-haber-jubilatorio.md`.
 servers:
@@ -36,6 +37,12 @@ tags:
     description: El estudio de la sesión, sus integrantes e invitaciones. Un profesional independiente es un estudio de una persona.
   - name: casos
     description: Casos guardados del estudio, con su borrador y los resultados de cada etapa tal como los devolvió la API.
+  - name: constancias
+    description: |
+      Cálculos sellados por el servidor (guía del backend, B-10 y B-13). Cada constancia guarda la solicitud y la
+      respuesta, cifradas, y en claro sus huellas, la versión del motor, la huella de los datos y la firma. Las
+      constancias de un estudio forman una cadena: cada una incluye la huella de la anterior, así que cambiar o
+      quitar una rompe todas las que siguen. Solo se agregan; no se modifican ni se borran.
 
 paths:
   /v1/salud:
@@ -43,6 +50,7 @@ paths:
       operationId: obtenerSalud
       tags: [sistema]
       summary: Estado del servicio y versión de los datos
+      description: También la versión del motor y la huella de los datos con que calcula (B-11).
       responses:
         '200':
           description: Servicio disponible.
@@ -135,6 +143,26 @@ paths:
                 catalogo:
                   $ref: './ejemplos/regimenes-diferenciales.json'
 
+  /v1/datos/manifiesto:
+    get:
+      operationId: obtenerManifiesto
+      tags: [datos]
+      summary: Manifiesto de los datos con que calcula el servicio
+      description: |
+        Cada tabla oficial cargada (un CSV de `backend/data/`), con su SHA-256, sus filas y su primer y último
+        período, más la huella global de los datos y la versión del motor. Con la misma versión del motor y la
+        misma huella, una solicitud da el mismo resultado al centavo (guía del backend, B-11). Es público.
+      responses:
+        '200':
+          description: Manifiesto vigente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManifiestoDatos'
+              examples:
+                vigente:
+                  $ref: './ejemplos/manifiesto.json'
+
   /v1/haber-inicial:
     post:
       operationId: calcularHaberInicial
@@ -191,6 +219,11 @@ paths:
       responses:
         '200':
           description: Haber inicial con su desglose y trazabilidad.
+          headers:
+            X-Iusia-Motor:
+              $ref: '#/components/headers/VersionMotor'
+            X-Iusia-Datos:
+              $ref: '#/components/headers/HuellaDatosEncabezado'
           content:
             application/json:
               schema:
@@ -255,6 +288,11 @@ paths:
       responses:
         '200':
           description: Haber del retiro con el ingreso base y su trazabilidad.
+          headers:
+            X-Iusia-Motor:
+              $ref: '#/components/headers/VersionMotor'
+            X-Iusia-Datos:
+              $ref: '#/components/headers/HuellaDatosEncabezado'
           content:
             application/json:
               schema:
@@ -308,6 +346,11 @@ paths:
       responses:
         '200':
           description: Plan de moratoria con la trazabilidad de cada régimen.
+          headers:
+            X-Iusia-Motor:
+              $ref: '#/components/headers/VersionMotor'
+            X-Iusia-Datos:
+              $ref: '#/components/headers/HuellaDatosEncabezado'
           content:
             application/json:
               schema:
@@ -366,6 +409,11 @@ paths:
       responses:
         '200':
           description: Haber base, parte de cada beneficiario y trazabilidad.
+          headers:
+            X-Iusia-Motor:
+              $ref: '#/components/headers/VersionMotor'
+            X-Iusia-Datos:
+              $ref: '#/components/headers/HuellaDatosEncabezado'
           content:
             application/json:
               schema:
@@ -411,6 +459,11 @@ paths:
       responses:
         '200':
           description: Evolución mensual del haber.
+          headers:
+            X-Iusia-Motor:
+              $ref: '#/components/headers/VersionMotor'
+            X-Iusia-Datos:
+              $ref: '#/components/headers/HuellaDatosEncabezado'
           content:
             application/json:
               schema:
@@ -483,6 +536,11 @@ paths:
       responses:
         '200':
           description: Liquidación mes a mes y totales.
+          headers:
+            X-Iusia-Motor:
+              $ref: '#/components/headers/VersionMotor'
+            X-Iusia-Datos:
+              $ref: '#/components/headers/HuellaDatosEncabezado'
           content:
             application/json:
               schema:
@@ -1499,6 +1557,174 @@ paths:
         '404':
           $ref: '#/components/responses/NoEncontrado'
 
+  /v1/casos/{caso_id}/constancias:
+    get:
+      operationId: listarConstancias
+      tags: [constancias]
+      summary: Cuenta corriente del caso
+      description: |
+        Las constancias del caso, de la más nueva a la más vieja, sin la solicitud ni la respuesta. Muestra quién
+        calculó, cuándo y con qué versión del motor y de los datos. Se puede con la suscripción vencida.
+      security:
+        - sesion: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+      responses:
+        '200':
+          description: Constancias del caso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaConstancias'
+              examples:
+                cuenta_corriente:
+                  $ref: './ejemplos/constancias.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+    post:
+      operationId: emitirConstancia
+      tags: [constancias]
+      summary: Calcula en el servidor y sella el cálculo
+      description: |
+        El servidor valida `solicitud` con el esquema del cálculo (`HaberInicialSolicitud`, `MovilidadSolicitud`,
+        etc.), corre el motor y guarda la solicitud y la respuesta como una constancia nueva del caso. Responde la
+        constancia con su `resultado`, que es la misma respuesta que daría el endpoint público del cálculo.
+
+        - El navegador no manda resultados: el número que queda sellado lo calculó el servidor.
+        - No cambia la `version` del caso: la constancia se agrega a su cuenta corriente. Para que una etapa
+          muestre el resultado, se guarda con `guardarResultado`, citando la constancia en `constancias`.
+        - Si la solicitud no cumple su esquema, 422 con el detalle por campo (`solicitud.<campo>`). Si faltan
+          tablas para calcular, 404 `SIN_DATOS`. Con la suscripción vencida, 402.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConstanciaSolicitud'
+            examples:
+              haber_inicial:
+                $ref: './ejemplos/constancia.solicitud.json'
+      responses:
+        '201':
+          description: Constancia emitida, con la solicitud y la respuesta.
+          headers:
+            Location:
+              description: '`/v1/casos/{caso_id}/constancias/{constancia_id}`'
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConstanciaDetalle'
+              examples:
+                haber_inicial:
+                  $ref: './ejemplos/constancia.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '402':
+          $ref: '#/components/responses/SuscripcionVencida'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          description: No existe el caso (`NO_ENCONTRADO`) o faltan tablas para calcular (`SIN_DATOS`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                periodo_sin_datos:
+                  $ref: './ejemplos/error-sin-datos.json'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
+  /v1/casos/{caso_id}/constancias/{constancia_id}:
+    get:
+      operationId: obtenerConstancia
+      tags: [constancias]
+      summary: Una constancia con su solicitud y su respuesta
+      description: Se puede con la suscripción vencida.
+      security:
+        - sesion: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+        - $ref: '#/components/parameters/ConstanciaEnRuta'
+      responses:
+        '200':
+          description: Constancia completa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConstanciaDetalle'
+              examples:
+                haber_inicial:
+                  $ref: './ejemplos/constancia.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /v1/constancias/clave-publica:
+    get:
+      operationId: obtenerClavePublica
+      tags: [constancias]
+      summary: Clave pública con que se firman las constancias
+      description: |
+        Para comprobar la firma de una constancia sin confiar en Iusia: la firma es Ed25519 sobre los 32 bytes de
+        `huella_registro`. Es pública.
+      responses:
+        '200':
+          description: Clave vigente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClavePublica'
+              examples:
+                vigente:
+                  $ref: './ejemplos/clave-publica.json'
+
+  /v1/verificacion/{codigo}:
+    get:
+      operationId: verificarConstancia
+      tags: [constancias]
+      summary: Comprueba una constancia por su código
+      description: |
+        Pública y sin sesión, para que un juzgado, un perito o la contraparte comprueben un expediente de Iusia. No
+        devuelve datos personales ni importes: la fecha, el cálculo, las versiones, las huellas y la firma, y si el
+        servidor las encuentra íntegras. El código no distingue mayúsculas, espacios ni guiones de más.
+
+        Si el código no existe o su control no coincide, 404 `NO_ENCONTRADO`. Tiene un límite de consultas por IP
+        (429 `DEMASIADOS_INTENTOS`, con `Retry-After`).
+      parameters:
+        - name: codigo
+          in: path
+          required: true
+          description: El código de verificación, por ejemplo `K3V9Q2M8ZT4A-7F3K9Q2M`.
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 40
+      responses:
+        '200':
+          description: La constancia existe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificacionConstancia'
+              examples:
+                integra:
+                  $ref: './ejemplos/verificacion.json'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '429':
+          $ref: '#/components/responses/DemasiadosIntentos'
+
 components:
   securitySchemes:
     sesion:
@@ -1540,6 +1766,14 @@ components:
       schema:
         type: integer
         minimum: 1
+    VersionMotor:
+      description: Versión del motor que hizo el cálculo, como en `/v1/salud` (B-11).
+      schema:
+        type: string
+    HuellaDatosEncabezado:
+      description: Huella de los datos con que se calculó (`sha256:…`), como en `/v1/datos/manifiesto`.
+      schema:
+        type: string
 
   parameters:
     PeriodoEnRuta:
@@ -1562,6 +1796,12 @@ components:
       required: true
       schema:
         $ref: '#/components/schemas/Etapa'
+    ConstanciaEnRuta:
+      name: constancia_id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Identificador'
     IfMatch:
       name: If-Match
       in: header
@@ -1769,6 +2009,61 @@ components:
         version_datos:
           $ref: '#/components/schemas/Periodo'
           description: Último período con montos oficiales cargados.
+        version_motor:
+          type: string
+          description: Versión semántica del motor de cálculo. Sube cuando cambia algún resultado (B-11).
+        huella_datos:
+          $ref: '#/components/schemas/HuellaSha256'
+          description: Huella de los datos cargados, la de `/v1/datos/manifiesto`.
+
+    HuellaSha256:
+      type: string
+      pattern: '^sha256:[0-9a-f]{64}$'
+      description: SHA-256 en hexadecimal, con el prefijo `sha256:`.
+
+    ManifiestoDatos:
+      type: object
+      required: [version_motor, commit, huella_datos, tablas]
+      properties:
+        version_motor:
+          type: string
+        commit:
+          description: Commit del código que corre (`IUSIA_COMMIT`), o `null` en desarrollo.
+          oneOf:
+            - type: string
+            - type: 'null'
+        huella_datos:
+          $ref: '#/components/schemas/HuellaSha256'
+          description: SHA-256 de la lista «archivo sha256», una línea por tabla y en orden alfabético.
+        tablas:
+          type: array
+          items:
+            $ref: '#/components/schemas/TablaDeDatos'
+
+    TablaDeDatos:
+      type: object
+      required: [archivo, sha256, filas, desde, hasta]
+      properties:
+        archivo:
+          type: string
+          description: Nombre del CSV en `backend/data/`.
+        sha256:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          description: SHA-256 del archivo, con fin de línea LF.
+        filas:
+          type: integer
+          minimum: 0
+        desde:
+          description: Primer período o fecha de la primera columna.
+          oneOf:
+            - type: string
+            - type: 'null'
+        hasta:
+          description: Último período o fecha de la primera columna.
+          oneOf:
+            - type: string
+            - type: 'null'
 
     Montos:
       type: object
@@ -3729,7 +4024,7 @@ components:
     Identificador:
       type: string
       pattern: '^[a-z]+_[A-Za-z0-9]{6,40}$'
-      description: Identificador opaco con prefijo por tipo (`usr_`, `est_`, `inv_`, `caso_`).
+      description: Identificador opaco con prefijo por tipo (`usr_`, `est_`, `inv_`, `caso_`, `cst_`).
       examples: ['caso_7f3a9c2e41']
 
     Instante:
@@ -4100,6 +4395,13 @@ components:
           description: '`version_datos` es menor que la de `/v1/salud`.'
         guardado_por:
           $ref: '#/components/schemas/ResponsableCaso'
+        constancias:
+          type: array
+          description: |
+            Las constancias que respaldan este resultado (T-58), en el orden en que se citaron. Falta si el
+            resultado se guardó sin constancias.
+          items:
+            $ref: '#/components/schemas/ConstanciaCitada'
 
     ResultadosCaso:
       type: object
@@ -4215,3 +4517,188 @@ components:
           $ref: '#/components/schemas/ObjetoLibre'
         version_datos:
           $ref: '#/components/schemas/Periodo'
+        constancias:
+          type: array
+          maxItems: 4
+          uniqueItems: true
+          description: |
+            Ids de constancias del mismo caso que respaldan el resultado (T-58). La respuesta de cada una tiene que
+            estar, tal cual, dentro de `resultado`: es el resultado entero o uno de sus objetos (por ejemplo, el
+            escenario legal de la movilidad). Si una no es del caso, 404; si su respuesta no está en `resultado`,
+            422.
+          items:
+            $ref: '#/components/schemas/Identificador'
+
+    CalculoSellable:
+      type: string
+      enum: [haber_inicial, retiro_invalidez, pension, movilidad, liquidacion, moratoria]
+      description: |
+        El cálculo que corre el servidor, uno por endpoint público: `POST /v1/haber-inicial`,
+        `/v1/retiro-invalidez`, `/v1/pension`, `/v1/movilidad`, `/v1/liquidacion` y `/v1/moratoria`.
+
+    ConstanciaSolicitud:
+      type: object
+      additionalProperties: false
+      required: [calculo, solicitud]
+      properties:
+        calculo:
+          $ref: '#/components/schemas/CalculoSellable'
+        solicitud:
+          $ref: '#/components/schemas/ObjetoLibre'
+          description: La solicitud del cálculo, con el esquema de su endpoint (por ejemplo, `HaberInicialSolicitud`).
+
+    ConstanciaCitada:
+      type: object
+      required: [id, codigo_verificacion, verificacion_url, calculo, creada]
+      properties:
+        id:
+          $ref: '#/components/schemas/Identificador'
+        codigo_verificacion:
+          $ref: '#/components/schemas/CodigoVerificacion'
+        verificacion_url:
+          type: string
+          format: uri
+        calculo:
+          $ref: '#/components/schemas/CalculoSellable'
+        creada:
+          $ref: '#/components/schemas/Instante'
+
+    CodigoVerificacion:
+      type: string
+      pattern: '^[A-Z0-9]{12}-[A-Z0-9]{8}$'
+      description: |
+        El identificador de la constancia en mayúsculas y 8 caracteres de control (HMAC). Va impreso en el
+        expediente para comprobarlo en `/v1/verificacion/{codigo}`.
+      examples: ['K3V9Q2M8ZT4A-7F3K9Q2M']
+
+    Constancia:
+      type: object
+      required: [id, codigo_verificacion, verificacion_url, calculo, endpoint, secuencia, creada, calculado_por, version_motor, commit, version_datos, huella_datos, huella_solicitud, huella_respuesta, huella_anterior, huella_registro, firma]
+      properties:
+        id:
+          $ref: '#/components/schemas/Identificador'
+        codigo_verificacion:
+          $ref: '#/components/schemas/CodigoVerificacion'
+        verificacion_url:
+          type: string
+          format: uri
+          description: La página pública de verificación de la interfaz, con el código.
+        calculo:
+          $ref: '#/components/schemas/CalculoSellable'
+        endpoint:
+          type: string
+          description: El endpoint público equivalente, por ejemplo `/v1/haber-inicial`.
+        secuencia:
+          type: integer
+          minimum: 1
+          description: Lugar en la cadena del estudio.
+        creada:
+          $ref: '#/components/schemas/Instante'
+        calculado_por:
+          description: Quién la emitió, o `null` si ya no tiene cuenta.
+          oneOf:
+            - $ref: '#/components/schemas/ResponsableCaso'
+            - type: 'null'
+        version_motor:
+          type: string
+        commit:
+          oneOf:
+            - type: string
+            - type: 'null'
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+        huella_datos:
+          $ref: '#/components/schemas/HuellaSha256'
+        huella_solicitud:
+          $ref: '#/components/schemas/HuellaSha256'
+          description: SHA-256 del JSON canónico de la solicitud (claves ordenadas, sin espacios, UTF-8).
+        huella_respuesta:
+          $ref: '#/components/schemas/HuellaSha256'
+          description: SHA-256 del JSON canónico de la respuesta.
+        huella_anterior:
+          $ref: '#/components/schemas/HuellaSha256'
+          description: '`huella_registro` de la constancia anterior del estudio; ceros en la primera.'
+        huella_registro:
+          $ref: '#/components/schemas/HuellaSha256'
+          description: |
+            SHA-256 del JSON canónico de `{huella_anterior, id, secuencia, calculo, huella_solicitud,
+            huella_respuesta, version_motor, huella_datos, version_datos, creada}`.
+        firma:
+          type: string
+          pattern: '^ed25519:[A-Za-z0-9_-]{86}$'
+          description: Firma Ed25519 de los 32 bytes de `huella_registro`, en base64url sin relleno.
+
+    ConstanciaDetalle:
+      allOf:
+        - $ref: '#/components/schemas/Constancia'
+        - type: object
+          required: [solicitud, resultado]
+          properties:
+            solicitud:
+              $ref: '#/components/schemas/ObjetoLibre'
+            resultado:
+              $ref: '#/components/schemas/ObjetoLibre'
+              description: La respuesta del motor, igual a la del endpoint público del cálculo.
+
+    ListaConstancias:
+      type: object
+      required: [constancias]
+      properties:
+        constancias:
+          type: array
+          description: De la más nueva a la más vieja.
+          items:
+            $ref: '#/components/schemas/Constancia'
+
+    ClavePublica:
+      type: object
+      required: [algoritmo, clave, huella]
+      properties:
+        algoritmo:
+          type: string
+          enum: [ed25519]
+        clave:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{43}$'
+          description: Los 32 bytes de la clave pública, en base64url sin relleno.
+        huella:
+          $ref: '#/components/schemas/HuellaSha256'
+          description: SHA-256 de los 32 bytes de la clave, para compararla de un vistazo.
+
+    VerificacionConstancia:
+      type: object
+      required: [codigo_verificacion, calculo, creada, version_motor, commit, version_datos, huella_datos, huella_solicitud, huella_respuesta, huella_anterior, huella_registro, firma, registro_integro, firma_valida]
+      properties:
+        codigo_verificacion:
+          $ref: '#/components/schemas/CodigoVerificacion'
+        calculo:
+          $ref: '#/components/schemas/CalculoSellable'
+        creada:
+          $ref: '#/components/schemas/Instante'
+        version_motor:
+          type: string
+        commit:
+          oneOf:
+            - type: string
+            - type: 'null'
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+        huella_datos:
+          $ref: '#/components/schemas/HuellaSha256'
+        huella_solicitud:
+          $ref: '#/components/schemas/HuellaSha256'
+        huella_respuesta:
+          $ref: '#/components/schemas/HuellaSha256'
+        huella_anterior:
+          $ref: '#/components/schemas/HuellaSha256'
+        huella_registro:
+          $ref: '#/components/schemas/HuellaSha256'
+        firma:
+          type: string
+          pattern: '^ed25519:[A-Za-z0-9_-]{86}$'
+        registro_integro:
+          type: boolean
+          description: '`huella_registro` coincide con los campos de la constancia y `huella_anterior` con la constancia anterior del estudio.'
+        firma_valida:
+          type: boolean
+          description: La firma corresponde a `huella_registro` con la clave de `/v1/constancias/clave-publica`.

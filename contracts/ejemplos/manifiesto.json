@@ -1,0 +1,31 @@
+{
+  "summary": "Manifiesto abreviado: 3 de las 13 tablas",
+  "value": {
+    "version_motor": "1.0.0",
+    "commit": "87d2d87",
+    "huella_datos": "sha256:2e78c9ca021269a10545cfb1fed469d4cabab5a3f3a7da1321d1c1fa5e749c30",
+    "tablas": [
+      {
+        "archivo": "indice_remuneraciones.csv",
+        "sha256": "1eee7cebd1506a794f5c10370c9086584b6f9ac7ef0a8d57ee65dd960df91daa",
+        "filas": 706,
+        "desde": "1950",
+        "hasta": "2027-02"
+      },
+      {
+        "archivo": "montos_mensuales.csv",
+        "sha256": "923ea6975c58450ab69dd1de28f255836d616693fc9e03fedf6b9e2efa7dd95b",
+        "filas": 30,
+        "desde": "2024-07",
+        "hasta": "2026-12"
+      },
+      {
+        "archivo": "tasa_pasiva_bcra.csv",
+        "sha256": "6803e881009b5f65acb7ec976651e24127257c15a3365797a497e583ec1a9f6a",
+        "filas": 11569,
+        "desde": "1995-04-01",
+        "hasta": "2026-12-02"
+      }
+    ]
+  }
+}
