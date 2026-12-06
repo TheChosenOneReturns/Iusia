@@ -35,6 +35,7 @@ Tres reglas valen en todas las pantallas:
 | --- | --- | --- | --- |
 | `/ingresar`, `/crear-cuenta`, `/recuperar` | Acceso | Entrar, crear la cuenta o recuperar la contraseña | — |
 | `/verificar`, `/invitacion` | Enlaces del correo | Verificar el correo y sumarse a un estudio | — |
+| `/verificacion` | Verificar una constancia | Comprobar un expediente de Iusia sin cuenta | — |
 | `/inicio` | Inicio | Retomar el último cálculo o empezar un trámite | Pizarra violácea |
 | `/casos` | Casos guardados | Buscar, abrir y archivar los casos del estudio | Azul acero |
 | `/casos/:id` | Portada del caso | Ver en qué etapa está un caso y seguir | Azul acero |
@@ -189,6 +190,7 @@ Con la suscripción vencida se puede leer y archivar, pero no crear ni guardar.
 - **Etapas del expediente:** cada una dice si está hecha, cuándo y con qué versión de datos, o si está pendiente.
 - **Abrir y continuar** abre el caso en su última etapa; **Ir a la carga** abre el formulario.
 - Si el caso está desactualizado, ofrece **Recalcular desde la revisión**.
+- **Constancias de cálculo:** la cuenta corriente del caso. Cada vez que guardás, el servidor vuelve a hacer cada cálculo y lo sella: queda qué se calculó, quién, cuándo y con qué datos, y un **código de verificación**. Las constancias no se borran ni se cambian. Una etapa sellada dice **Con constancia**.
 
 ---
 
@@ -366,6 +368,17 @@ Desde cualquier resultado, **Entregar el expediente** abre el panel:
 3. La **vista previa de la portada** muestra el caso, la fecha y la versión de datos.
 4. **Imprimir o guardar PDF** abre `/entrega`: portada con la banda iridiscente, índice y cada resultado con su trazabilidad abierta, en A4 (la liquidación, apaisada). **Descargar la planilla** arma un libro con una hoja por resultado.
 
+Si el caso está guardado, cada resultado lleva el **código de su constancia** y la dirección para verificarla. Si recalculaste algo después de guardar, ese resultado sale sin código hasta que vuelvas a guardar: la pantalla te lo avisa.
+
+## Verificar una constancia (`/verificacion`)
+
+**Para qué:** que quien recibe un expediente (un juzgado, un perito, la contraparte) compruebe que el cálculo es de Iusia y que nadie lo cambió. **No hace falta cuenta.**
+
+- Escribí el código tal como figura en el expediente: no importan las mayúsculas ni los espacios.
+- La respuesta dice si **la constancia es auténtica**, qué cálculo es, cuándo se hizo, con qué datos oficiales y con qué versión del motor. La firma se comprueba en el servidor y, si el navegador puede, también en tu equipo con la clave pública.
+- **Detalles técnicos** muestra las huellas y la firma, para quien quiera comprobarlas por su cuenta.
+- Nunca muestra datos de la persona ni importes.
+
 ---
 
 ## Cuenta (`/cuenta`)
@@ -385,6 +398,8 @@ Arriba, tu portada: tus iniciales, tu nombre, tu correo, el estudio y tu rol, la
 **¿Por qué el resultado dice «Datos de 12/2026»?** Es la versión de las tablas oficiales con que se calculó. Si cambia, el caso queda desactualizado y Iusia te lo avisa.
 
 **¿Puedo trabajar sin conexión?** No: cada cálculo lo hace el servidor. Si se corta la conexión, lo cargado no se pierde y podés reintentar.
+
+**¿Qué prueba una constancia?** Que el servidor de Iusia hizo ese cálculo, en esa fecha, con esa versión del motor y de las tablas oficiales, y que nada cambió desde entonces: cambiar una sola constancia rompe las huellas de todas las que siguen en el estudio.
 
 **¿Dónde quedan mis datos?** Los casos guardados se cifran en el servidor del estudio. En el navegador no queda nada del caso: solo preferencias del equipo, como el tema.
 

@@ -69,10 +69,10 @@ frontend ──HTTP /v1──▶ api/ (FastAPI) ──▶ motor/ (cálculo puro,
 | B-07 | Entrega continua y entorno de prueba | 0 | P0 | No | No | — |
 | B-08 | Suscripción, pagos y facturación | 0 | P0 | Sí | Precios | — |
 | B-09 | Datos personales y marco legal | 0 | P0 | Sí (exportar, borrar) | Plazos de guarda | — |
-| B-10 | Constancia de cálculo en el servidor | 1 | P0 | Sí | No | — |
-| B-11 | Versión del motor y manifiesto de datos | 1 | P0 | Sí | No | En curso (manifiesto) |
+| B-10 | Constancia de cálculo en el servidor | 1 | P0 | Sí | No | Hecho (T-58, T-59) |
+| B-11 | Versión del motor y manifiesto de datos | 1 | P0 | Sí | No | Hecho (T-58, T-59) |
 | B-12 | Linaje por paso y registro de criterios | 1 | P1 | Sí | Estado de cada criterio | — |
-| B-13 | Verificación pública | 1 | P1 | Sí | No | — |
+| B-13 | Verificación pública | 1 | P1 | Sí | No | En curso (falta el documento, con B-15) |
 | B-14 | Reproducir y comparar constancias | 1 | P1 | Sí | No | — |
 | B-15 | Documentos de entrega en el servidor | 1 | P1 | Sí | No | — |
 | B-16 | Conciliación con ANSES | 1 | P1 | Sí | No | — |

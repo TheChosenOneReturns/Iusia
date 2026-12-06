@@ -16,6 +16,8 @@ import type { LiquidationResult } from '../../src/features/liquidacion/liquidati
 import { CaseStore, CaseStoreContext } from '../../src/lib/caso/caseStore'
 import { ExportToolbar } from '../../src/features/exportacion/ExportToolbar'
 import { initialReport } from '../../src/features/exportacion/reportData'
+import { firma, separar } from '../../src/lib/casos/resultados'
+import { SessionContext, type SessionValue } from '../../src/lib/casos/session'
 
 const downloadWorkbook = vi.fn(async () => undefined)
 vi.mock('../../src/features/exportacion/download', () => ({ downloadWorkbook: (...args: unknown[]) => downloadWorkbook(...(args as [])) }))
@@ -87,6 +89,38 @@ describe('Expediente completo', () => {
     ])
     expect(screen.getByRole('heading', { name: '3. Liquidación de sentencia' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Cobro del mes de alta' })).toBeInTheDocument()
+  })
+
+  it('cada resultado sellado lleva el código de su constancia; uno recalculado sin guardar, no (T-58)', () => {
+    const store = caseStore()
+    const actuales = separar(store.snapshot()).resultados
+    const citada = (id: string) => ({
+      id, codigo_verificacion: `${id.slice(4).toUpperCase()}-P8ZBS996`, verificacion_url: `https://iusia.test/verificacion/${id}`,
+      calculo: 'haber_inicial' as const, creada: '2026-12-06T11:40:00-03:00',
+    })
+    const sesion = {
+      estado: 'activa', sesion: null, casoAbierto: {
+        id: 'caso_7f3a9c2e41', nombre: 'Pérez Ficticio, Juan', version: 4,
+        sellos: {
+          haber_inicial: { firma: firma(actuales.haber_inicial!), constancias: [citada('cst_k3v9q2m8zt4a')] },
+          movilidad: { firma: 'otra', constancias: [citada('cst_m0v1l1d4d000')] },
+        },
+      },
+    } as unknown as SessionValue
+
+    render(
+      <CaseStoreContext value={store}>
+        <SessionContext value={sesion}>
+          <QueryClientProvider client={new QueryClient()}><MemoryRouter><EntregaPage /></MemoryRouter></QueryClientProvider>
+        </SessionContext>
+      </CaseStoreContext>,
+    )
+
+    const haberSeccion = screen.getByRole('region', { name: '1. Haber inicial' })
+    expect(within(haberSeccion).getByText('K3V9Q2M8ZT4A-P8ZBS996')).toBeInTheDocument()
+    expect(within(haberSeccion).getByText('https://iusia.test/verificacion/cst_k3v9q2m8zt4a')).toBeInTheDocument()
+    expect(screen.queryByText('M0V1L1D4D000-P8ZBS996')).not.toBeInTheDocument()
+    expect(screen.getByText(/Hay resultados sin constancia/)).toBeInTheDocument()
   })
 
   it('el panel de entrega muestra la portada y confirma la planilla con el momento G', async () => {

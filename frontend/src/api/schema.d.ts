@@ -11,7 +11,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Estado del servicio y versión de los datos */
+        /**
+         * Estado del servicio y versión de los datos
+         * @description También la versión del motor y la huella de los datos con que calcula (B-11).
+         */
         get: operations["obtenerSalud"];
         put?: never;
         post?: never;
@@ -72,6 +75,28 @@ export interface paths {
          *     en `POST /v1/haber-inicial`. Las actividades de construcción y rural se aplican aunque no lleguen.
          */
         get: operations["listarRegimenesDiferenciales"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/datos/manifiesto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Manifiesto de los datos con que calcula el servicio
+         * @description Cada tabla oficial cargada (un CSV de `backend/data/`), con su SHA-256, sus filas y su primer y último
+         *     período, más la huella global de los datos y la versión del motor. Con la misma versión del motor y la
+         *     misma huella, una solicitud da el mismo resultado al centavo (guía del backend, B-11). Es público.
+         */
+        get: operations["obtenerManifiesto"];
         put?: never;
         post?: never;
         delete?: never;
@@ -778,6 +803,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/casos/{caso_id}/constancias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cuenta corriente del caso
+         * @description Las constancias del caso, de la más nueva a la más vieja, sin la solicitud ni la respuesta. Muestra quién
+         *     calculó, cuándo y con qué versión del motor y de los datos. Se puede con la suscripción vencida.
+         */
+        get: operations["listarConstancias"];
+        put?: never;
+        /**
+         * Calcula en el servidor y sella el cálculo
+         * @description El servidor valida `solicitud` con el esquema del cálculo (`HaberInicialSolicitud`, `MovilidadSolicitud`,
+         *     etc.), corre el motor y guarda la solicitud y la respuesta como una constancia nueva del caso. Responde la
+         *     constancia con su `resultado`, que es la misma respuesta que daría el endpoint público del cálculo.
+         *
+         *     - El navegador no manda resultados: el número que queda sellado lo calculó el servidor.
+         *     - No cambia la `version` del caso: la constancia se agrega a su cuenta corriente. Para que una etapa
+         *       muestre el resultado, se guarda con `guardarResultado`, citando la constancia en `constancias`.
+         *     - Si la solicitud no cumple su esquema, 422 con el detalle por campo (`solicitud.<campo>`). Si faltan
+         *       tablas para calcular, 404 `SIN_DATOS`. Con la suscripción vencida, 402.
+         */
+        post: operations["emitirConstancia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/casos/{caso_id}/constancias/{constancia_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Una constancia con su solicitud y su respuesta
+         * @description Se puede con la suscripción vencida.
+         */
+        get: operations["obtenerConstancia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/constancias/clave-publica": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Clave pública con que se firman las constancias
+         * @description Para comprobar la firma de una constancia sin confiar en Iusia: la firma es Ed25519 sobre los 32 bytes de
+         *     `huella_registro`. Es pública.
+         */
+        get: operations["obtenerClavePublica"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/verificacion/{codigo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Comprueba una constancia por su código
+         * @description Pública y sin sesión, para que un juzgado, un perito o la contraparte comprueben un expediente de Iusia. No
+         *     devuelve datos personales ni importes: la fecha, el cálculo, las versiones, las huellas y la firma, y si el
+         *     servidor las encuentra íntegras. El código no distingue mayúsculas, espacios ni guiones de más.
+         *
+         *     Si el código no existe o su control no coincide, 404 `NO_ENCONTRADO`. Tiene un límite de consultas por IP
+         *     (429 `DEMASIADOS_INTENTOS`, con `Retry-After`).
+         */
+        get: operations["verificarConstancia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -843,6 +967,31 @@ export interface components {
             version_api: string;
             /** @description Último período con montos oficiales cargados. */
             version_datos: components["schemas"]["Periodo"];
+            /** @description Versión semántica del motor de cálculo. Sube cuando cambia algún resultado (B-11). */
+            version_motor?: string;
+            /** @description Huella de los datos cargados, la de `/v1/datos/manifiesto`. */
+            huella_datos?: components["schemas"]["HuellaSha256"];
+        };
+        /** @description SHA-256 en hexadecimal, con el prefijo `sha256:`. */
+        HuellaSha256: string;
+        ManifiestoDatos: {
+            version_motor: string;
+            /** @description Commit del código que corre (`IUSIA_COMMIT`), o `null` en desarrollo. */
+            commit: string | null;
+            /** @description SHA-256 de la lista «archivo sha256», una línea por tabla y en orden alfabético. */
+            huella_datos: components["schemas"]["HuellaSha256"];
+            tablas: components["schemas"]["TablaDeDatos"][];
+        };
+        TablaDeDatos: {
+            /** @description Nombre del CSV en `backend/data/`. */
+            archivo: string;
+            /** @description SHA-256 del archivo, con fin de línea LF. */
+            sha256: string;
+            filas: number;
+            /** @description Primer período o fecha de la primera columna. */
+            desde: string | null;
+            /** @description Último período o fecha de la primera columna. */
+            hasta: string | null;
         };
         Montos: {
             periodo: components["schemas"]["Periodo"];
@@ -2165,7 +2314,7 @@ export interface components {
             }[];
         };
         /**
-         * @description Identificador opaco con prefijo por tipo (`usr_`, `est_`, `inv_`, `caso_`).
+         * @description Identificador opaco con prefijo por tipo (`usr_`, `est_`, `inv_`, `caso_`, `cst_`).
          * @example caso_7f3a9c2e41
          */
         Identificador: string;
@@ -2350,6 +2499,11 @@ export interface components {
             /** @description `version_datos` es menor que la de `/v1/salud`. */
             desactualizado: boolean;
             guardado_por: components["schemas"]["ResponsableCaso"];
+            /**
+             * @description Las constancias que respaldan este resultado (T-58), en el orden en que se citaron. Falta si el
+             *     resultado se guardó sin constancias.
+             */
+            constancias?: components["schemas"]["ConstanciaCitada"][];
         };
         /** @description Un resultado por etapa; las etapas sin resultado no aparecen. */
         ResultadosCaso: {
@@ -2400,6 +2554,107 @@ export interface components {
             solicitud: components["schemas"]["ObjetoLibre"];
             resultado: components["schemas"]["ObjetoLibre"];
             version_datos: components["schemas"]["Periodo"];
+            /**
+             * @description Ids de constancias del mismo caso que respaldan el resultado (T-58). La respuesta de cada una tiene que
+             *     estar, tal cual, dentro de `resultado`: es el resultado entero o uno de sus objetos (por ejemplo, el
+             *     escenario legal de la movilidad). Si una no es del caso, 404; si su respuesta no está en `resultado`,
+             *     422.
+             */
+            constancias?: components["schemas"]["Identificador"][];
+        };
+        /**
+         * @description El cálculo que corre el servidor, uno por endpoint público: `POST /v1/haber-inicial`,
+         *     `/v1/retiro-invalidez`, `/v1/pension`, `/v1/movilidad`, `/v1/liquidacion` y `/v1/moratoria`.
+         * @enum {string}
+         */
+        CalculoSellable: "haber_inicial" | "retiro_invalidez" | "pension" | "movilidad" | "liquidacion" | "moratoria";
+        ConstanciaSolicitud: {
+            calculo: components["schemas"]["CalculoSellable"];
+            /** @description La solicitud del cálculo, con el esquema de su endpoint (por ejemplo, `HaberInicialSolicitud`). */
+            solicitud: components["schemas"]["ObjetoLibre"];
+        };
+        ConstanciaCitada: {
+            id: components["schemas"]["Identificador"];
+            codigo_verificacion: components["schemas"]["CodigoVerificacion"];
+            /** Format: uri */
+            verificacion_url: string;
+            calculo: components["schemas"]["CalculoSellable"];
+            creada: components["schemas"]["Instante"];
+        };
+        /**
+         * @description El identificador de la constancia en mayúsculas y 8 caracteres de control (HMAC). Va impreso en el
+         *     expediente para comprobarlo en `/v1/verificacion/{codigo}`.
+         * @example K3V9Q2M8ZT4A-7F3K9Q2M
+         */
+        CodigoVerificacion: string;
+        Constancia: {
+            id: components["schemas"]["Identificador"];
+            codigo_verificacion: components["schemas"]["CodigoVerificacion"];
+            /**
+             * Format: uri
+             * @description La página pública de verificación de la interfaz, con el código.
+             */
+            verificacion_url: string;
+            calculo: components["schemas"]["CalculoSellable"];
+            /** @description El endpoint público equivalente, por ejemplo `/v1/haber-inicial`. */
+            endpoint: string;
+            /** @description Lugar en la cadena del estudio. */
+            secuencia: number;
+            creada: components["schemas"]["Instante"];
+            /** @description Quién la emitió, o `null` si ya no tiene cuenta. */
+            calculado_por: components["schemas"]["ResponsableCaso"] | null;
+            version_motor: string;
+            commit: string | null;
+            version_datos: components["schemas"]["Periodo"];
+            huella_datos: components["schemas"]["HuellaSha256"];
+            /** @description SHA-256 del JSON canónico de la solicitud (claves ordenadas, sin espacios, UTF-8). */
+            huella_solicitud: components["schemas"]["HuellaSha256"];
+            /** @description SHA-256 del JSON canónico de la respuesta. */
+            huella_respuesta: components["schemas"]["HuellaSha256"];
+            /** @description `huella_registro` de la constancia anterior del estudio; ceros en la primera. */
+            huella_anterior: components["schemas"]["HuellaSha256"];
+            /**
+             * @description SHA-256 del JSON canónico de `{huella_anterior, id, secuencia, calculo, huella_solicitud,
+             *     huella_respuesta, version_motor, huella_datos, version_datos, creada}`.
+             */
+            huella_registro: components["schemas"]["HuellaSha256"];
+            /** @description Firma Ed25519 de los 32 bytes de `huella_registro`, en base64url sin relleno. */
+            firma: string;
+        };
+        ConstanciaDetalle: components["schemas"]["Constancia"] & {
+            solicitud: components["schemas"]["ObjetoLibre"];
+            /** @description La respuesta del motor, igual a la del endpoint público del cálculo. */
+            resultado: components["schemas"]["ObjetoLibre"];
+        };
+        ListaConstancias: {
+            /** @description De la más nueva a la más vieja. */
+            constancias: components["schemas"]["Constancia"][];
+        };
+        ClavePublica: {
+            /** @enum {string} */
+            algoritmo: "ed25519";
+            /** @description Los 32 bytes de la clave pública, en base64url sin relleno. */
+            clave: string;
+            /** @description SHA-256 de los 32 bytes de la clave, para compararla de un vistazo. */
+            huella: components["schemas"]["HuellaSha256"];
+        };
+        VerificacionConstancia: {
+            codigo_verificacion: components["schemas"]["CodigoVerificacion"];
+            calculo: components["schemas"]["CalculoSellable"];
+            creada: components["schemas"]["Instante"];
+            version_motor: string;
+            commit: string | null;
+            version_datos: components["schemas"]["Periodo"];
+            huella_datos: components["schemas"]["HuellaSha256"];
+            huella_solicitud: components["schemas"]["HuellaSha256"];
+            huella_respuesta: components["schemas"]["HuellaSha256"];
+            huella_anterior: components["schemas"]["HuellaSha256"];
+            huella_registro: components["schemas"]["HuellaSha256"];
+            firma: string;
+            /** @description `huella_registro` coincide con los campos de la constancia y `huella_anterior` con la constancia anterior del estudio. */
+            registro_integro: boolean;
+            /** @description La firma corresponde a `huella_registro` con la clave de `/v1/constancias/clave-publica`. */
+            firma_valida: boolean;
         };
     };
     responses: {
@@ -2517,6 +2772,7 @@ export interface components {
         PeriodoEnRuta: components["schemas"]["Periodo"];
         CasoEnRuta: components["schemas"]["Identificador"];
         EtapaEnRuta: components["schemas"]["Etapa"];
+        ConstanciaEnRuta: components["schemas"]["Identificador"];
         /** @description El `ETag` de la última respuesta del caso, por ejemplo `"4"`. */
         IfMatch: string;
         /** @description El `ETag` de la última respuesta del caso, por ejemplo `"4"`. Si llega y no coincide, 409. */
@@ -2532,6 +2788,10 @@ export interface components {
         ETag: string;
         /** @description Segundos que hay que esperar antes de volver a intentar. */
         RetryAfter: number;
+        /** @description Versión del motor que hizo el cálculo, como en `/v1/salud` (B-11). */
+        VersionMotor: string;
+        /** @description Huella de los datos con que se calculó (`sha256:…`), como en `/v1/datos/manifiesto`. */
+        HuellaDatosEncabezado: string;
     };
     pathItems: never;
 }
@@ -2631,6 +2891,26 @@ export interface operations {
             };
         };
     };
+    obtenerManifiesto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Manifiesto vigente. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManifiestoDatos"];
+                };
+            };
+        };
+    };
     calcularHaberInicial: {
         parameters: {
             query?: never;
@@ -2647,6 +2927,8 @@ export interface operations {
             /** @description Haber inicial con su desglose y trazabilidad. */
             200: {
                 headers: {
+                    "X-Iusia-Motor": components["headers"]["VersionMotor"];
+                    "X-Iusia-Datos": components["headers"]["HuellaDatosEncabezado"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2673,6 +2955,8 @@ export interface operations {
             /** @description Haber del retiro con el ingreso base y su trazabilidad. */
             200: {
                 headers: {
+                    "X-Iusia-Motor": components["headers"]["VersionMotor"];
+                    "X-Iusia-Datos": components["headers"]["HuellaDatosEncabezado"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2699,6 +2983,8 @@ export interface operations {
             /** @description Plan de moratoria con la trazabilidad de cada régimen. */
             200: {
                 headers: {
+                    "X-Iusia-Motor": components["headers"]["VersionMotor"];
+                    "X-Iusia-Datos": components["headers"]["HuellaDatosEncabezado"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2725,6 +3011,8 @@ export interface operations {
             /** @description Haber base, parte de cada beneficiario y trazabilidad. */
             200: {
                 headers: {
+                    "X-Iusia-Motor": components["headers"]["VersionMotor"];
+                    "X-Iusia-Datos": components["headers"]["HuellaDatosEncabezado"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2751,6 +3039,8 @@ export interface operations {
             /** @description Evolución mensual del haber. */
             200: {
                 headers: {
+                    "X-Iusia-Motor": components["headers"]["VersionMotor"];
+                    "X-Iusia-Datos": components["headers"]["HuellaDatosEncabezado"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2777,6 +3067,8 @@ export interface operations {
             /** @description Liquidación mes a mes y totales. */
             200: {
                 headers: {
+                    "X-Iusia-Motor": components["headers"]["VersionMotor"];
+                    "X-Iusia-Datos": components["headers"]["HuellaDatosEncabezado"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3590,6 +3882,141 @@ export interface operations {
             401: components["responses"]["SinSesion"];
             403: components["responses"]["SinPermiso"];
             404: components["responses"]["NoEncontrado"];
+        };
+    };
+    listarConstancias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caso_id: components["parameters"]["CasoEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Constancias del caso. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaConstancias"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            404: components["responses"]["NoEncontrado"];
+        };
+    };
+    emitirConstancia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caso_id: components["parameters"]["CasoEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConstanciaSolicitud"];
+            };
+        };
+        responses: {
+            /** @description Constancia emitida, con la solicitud y la respuesta. */
+            201: {
+                headers: {
+                    /** @description `/v1/casos/{caso_id}/constancias/{constancia_id}` */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConstanciaDetalle"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            402: components["responses"]["SuscripcionVencida"];
+            403: components["responses"]["SinPermiso"];
+            /** @description No existe el caso (`NO_ENCONTRADO`) o faltan tablas para calcular (`SIN_DATOS`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    obtenerConstancia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caso_id: components["parameters"]["CasoEnRuta"];
+                constancia_id: components["parameters"]["ConstanciaEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Constancia completa. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConstanciaDetalle"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            404: components["responses"]["NoEncontrado"];
+        };
+    };
+    obtenerClavePublica: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Clave vigente. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClavePublica"];
+                };
+            };
+        };
+    };
+    verificarConstancia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description El código de verificación, por ejemplo `K3V9Q2M8ZT4A-7F3K9Q2M`. */
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La constancia existe. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificacionConstancia"];
+                };
+            };
+            404: components["responses"]["NoEncontrado"];
+            429: components["responses"]["DemasiadosIntentos"];
         };
     };
 }

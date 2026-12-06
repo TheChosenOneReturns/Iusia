@@ -621,6 +621,7 @@ No se usan fotos en la aplicación, ni de banco de imágenes ni del dominio. El 
 | `/liquidacion` | Liquidación de sentencias | `liquidacion` | §11.10 |
 | `/entrega` | Expediente para imprimir | `carga` | §11.11 y §16 |
 | `/cuenta` | Cuenta | `cuenta` | §11.12 |
+| `/verificacion`, `/verificacion/:codigo` | Verificación pública de una constancia, sin cuenta | — | §11.13 |
 
 Todas, salvo el acceso, exigen sesión (`RequireSession`): sin sesión, llevan a `/ingresar?volver=…`. La raíz lleva al acceso; la landing pública tendrá su propio brief.
 
@@ -825,7 +826,10 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Portada:**
   - el nombre del caso, el trámite, el responsable, la última modificación y el estado;
   - las seis etapas en una franja horizontal, como el hilo, con su fecha, su versión de datos y la siguiente destacada;
-  - **Abrir y continuar**, **Ir a la carga** y, si está desactualizado, **Recalcular desde la revisión**.
+  - **Abrir y continuar**, **Ir a la carga** y, si está desactualizado, **Recalcular desde la revisión**;
+  - una etapa con constancia lleva «Con constancia» con el escudo, en el tono positivo;
+  - **Constancias de cálculo** (T-60): la cuenta corriente del caso, de la más nueva a la más vieja. Cada fila dice el cálculo, cuándo, quién («Persona que ya no está en el estudio» si dejó la cuenta), los datos y el motor, y su código, que lleva a la verificación. Se ven 6 y el resto a pedido. En la demostración (mock) explica que los cálculos no se sellan: un código inventado no se podría verificar.
+- **Guardar sella** (T-58): el servidor vuelve a correr cada cálculo de la etapa (la comparación es el haber con el otro criterio; la movilidad, el escenario legal y el de la sentencia) y el resultado guardado cita sus constancias. Si una corrida ya no se puede sellar (faltan datos o la solicitud no llegó completa), la etapa se guarda sin constancia, como antes.
 - **Modo privado:** desenfoca los nombres de los otros casos.
 
 ### 11.5 Carga del caso
@@ -946,6 +950,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Panel** (lateral en escritorio, hoja en móvil): el formato (PDF o Excel), el alcance (este resultado o todo el caso) y la vista previa de la portada.
 - **`/entrega`:** el expediente para imprimir (§16).
 - Cada hoja lleva el foliado «Hoja n de m» abajo a la derecha.
+- Bajo el título de cada hoja, el código de su constancia y la dirección para verificarla, en el tono positivo (gris al imprimir). Solo si el resultado en pantalla es el que se selló al guardar: un cálculo nuevo sin guardar no lleva el código del anterior, y la pantalla avisa que hay resultados sin constancia.
 - Al descargar, Inés festeja (momento G).
 
 ### 11.12 Cuenta
@@ -956,6 +961,16 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   - **Perfil:** nombre; contraseña (actual y nueva, a dos columnas); sesión (cuándo vence); y la baja, en una tarjeta de riesgo con contraseña y confirmación explícita, sin deshacer.
   - **Estudio:** la suscripción (estado, fecha y, en la prueba, los días que quedan en una barra); el estudio con sus integrantes (iniciales, nombre, correo y rol); y las invitaciones.
   - **Preferencias:** el tema con una muestra de cada uno, el sonido del mazo con «Probar» y el modo privado, con interruptores.
+
+### 11.13 Verificación de constancias
+
+- **Propósito:** que un juzgado, un perito o la contraparte comprueben un expediente de Iusia sin cuenta.
+- **Pública**, fuera del marco y sin sesión, en su propio chunk: una banda de tinta con la marca y el nombre, y el formulario sobre papel.
+- **El código** se acepta como se copie: mayúsculas o minúsculas, con espacios o guiones de más. Con menos de 20 caracteres, avisa sin consultar.
+- **Veredicto:** «La constancia es auténtica», con el escudo en el tono positivo, o «La constancia no pasó la comprobación», en el de peligro, y qué falló (el registro o la firma).
+- **Datos:** el código, el cálculo, cuándo se emitió, los datos oficiales, el motor (y el commit) y la firma. La firma se comprueba también en el navegador con WebCrypto (Ed25519) y la clave pública: «Comprobada por el servidor y también en este navegador». Sin Ed25519 en el navegador, queda la del servidor.
+- **Detalles técnicos** (plegados): las huellas de registro, solicitud, respuesta, anterior y datos, la firma y la huella de la clave pública, en mono y cortadas donde haga falta.
+- **Nunca** muestra datos de la persona ni importes. Un código que no existe y el límite de consultas (429, con la espera) tienen su aviso.
 
 ---
 
@@ -1413,6 +1428,15 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | --- | --- | --- |
 | Acceso | La luz del lienzo: cada trazo se graba con una luz en la punta, una luz rasante cruza mientras se construye, una lumbre sube detrás del templo y el sello se enciende al final | §11.1 |
 | Marca | El nombre en mayúsculas romanas, «IUSIA», con IUS resaltado; en el acceso, con resplandor, filete y un destello al terminar la obra | §3.2 |
+
+### 21.1g Hecho en v5.9
+
+| Pantalla | Mejora | Dónde |
+| --- | --- | --- |
+| Casos | Guardar sella cada cálculo en el servidor; la portada muestra la cuenta corriente con el código de cada constancia | §11.4 |
+| Entrega | Cada hoja lleva el código de su constancia y dónde verificarla | §11.11 |
+| Verificación | Pantalla pública para comprobar una constancia, con la firma comprobada también en el navegador | §11.13 |
+| Marco | Los detalles de conexión dicen la versión del motor y la huella de los datos | §11 |
 
 ### 21.2 Pendiente
 

@@ -11,6 +11,8 @@ class Salud(BaseModel):
     estado: Literal["ok", "degradado"]
     version_api: str
     version_datos: str = Field(pattern=PATRON_PERIODO)
+    version_motor: str | None = None
+    huella_datos: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
 
 
 class DetalleError(BaseModel):
