@@ -972,6 +972,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Datos:** el código, el cálculo, cuándo se emitió, los datos oficiales, el motor (y el commit) y la firma. La firma se comprueba también en el navegador con WebCrypto (Ed25519) y la clave pública: «Comprobada por el servidor y también en este navegador». Sin Ed25519 en el navegador, queda la del servidor.
 - **Detalles técnicos** (plegados): las huellas de registro, solicitud, respuesta, anterior y datos, la firma y la huella de la clave pública, en mono y cortadas donde haga falta.
 - **Nunca** muestra datos de la persona ni importes. Un código que no existe y el límite de consultas (429, con la espera) tienen su aviso.
+
 ### 11.14 Índices oficiales
 
 - **Propósito:** ver las series con que calcula el motor (IPC, RIPTE, tasa pasiva del BCRA e ISBIC), con su fuente, para explicar de dónde sale un coeficiente o una movilidad.
@@ -1446,17 +1447,18 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Entrega | Cada hoja lleva el código de su constancia y dónde verificarla | §11.11 |
 | Verificación | Pantalla pública para comprobar una constancia, con la firma comprobada también en el navegador | §11.13 |
 | Marco | Los detalles de conexión dicen la versión del motor y la huella de los datos | §11 |
+
 ### 21.1h Hecho en v5.9 (índices)
 
 | Pantalla | Mejora | Dónde |
 | --- | --- | --- |
 | Índices | Consulta de las series oficiales (IPC, RIPTE, tasa pasiva, ISBIC) con su fuente, un gráfico y la tabla mes por mes | §11.14 |
+| Pruebas | Los e2e corren en el Chrome del equipo, sin descargar navegadores: `PLAYWRIGHT_CHANNEL=chrome npx playwright test` (con Prism) y `--config playwright.integration.config.ts` (con FastAPI). En un worktree, Vite con `vite.local.config.ts`, o las fuentes dan 403 | §23 |
 
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |
 | --- | --- | --- |
-| Media | Verificación | Correr los e2e de Playwright con Prism y contra FastAPI en una PC con los navegadores de esta versión instalados |
 | Baja | Hilo del caso | En tablet, un fundido también a la izquierda cuando la franja está desplazada |
 | Baja | Figma | Pasar a Figma la marca de la columna, el mazo, los grabados y las viñetas (con sus animaciones), la paleta v5.4 y el menú de la cuenta |
 | Baja | Excel | El encabezado de la planilla sigue en jade; decidir si pasa al morado |
