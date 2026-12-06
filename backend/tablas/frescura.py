@@ -14,7 +14,8 @@ en GET /v1/salud.
 - indice_remuneraciones y smvm (publican meses futuros): vencidos si no cubren el mes en curso;
   aviso si la cobertura termina en menos de 45 días.
 - Tablas históricas (montos hasta 2024-06, ISBIC, Badaro, movilidad anterior): nunca vencen.
-- zona_austral (cambia solo con una norma nueva): siempre al día; la última fila rige hasta que cambie.
+- zona_austral (cambia solo con una norma nueva): siempre al día; la última fila rige hasta que
+  cambie.
 """
 
 import calendar

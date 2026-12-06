@@ -59,7 +59,8 @@ def test_la_bonificacion_es_el_40_por_ciento_del_haber():
 
 
 def test_con_suplemento_se_calcula_sobre_el_haber_mas_el_suplemento():
-    # Res. SSS 25-E/2017, anexo punto 5: el 82 % del SMVM se incrementa antes en el porcentaje de la zona.
+    # Res. SSS 25-E/2017, anexo punto 5: el 82 % del SMVM se incrementa antes en el porcentaje
+    # de la zona.
     bonificacion = bonificacion_zona_austral(
         "neuquen", "2019-03", Decimal("7000.00"), Decimal("660.42")
     )
@@ -73,7 +74,9 @@ def test_una_zona_que_todavia_no_la_tenia_informa_cero_y_desde_cuando():
     bonificacion = bonificacion_zona_austral("la_pampa", "2000-05", Decimal("500.00"))
 
     assert (bonificacion.coeficiente, bonificacion.monto) == (Decimal(1), Decimal(0))
-    assert bonificacion.formula == "La Pampa tiene la bonificación desde 12/2004: en 05/2000, todavía no."
+    assert bonificacion.formula == (
+        "La Pampa tiene la bonificación desde 12/2004: en 05/2000, todavía no."
+    )
 
 
 # --- API --------------------------------------------------------------------------------------
@@ -90,7 +93,8 @@ def test_haber_inicial_con_zona_austral_reproduce_el_ejemplo_dorado(cliente):
 
 
 def test_la_bonificacion_suma_al_total_pero_no_cambia_el_haber_ni_el_bono(cliente):
-    sin_zona = cliente.post("/v1/haber-inicial", json=ejemplo("haber-inicial.solicitud.json")).json()
+    solicitud = ejemplo("haber-inicial.solicitud.json")
+    sin_zona = cliente.post("/v1/haber-inicial", json=solicitud).json()
     con_zona = ejemplo("haber-inicial-zona-austral.resultado.json")
 
     assert "bonificacion_zona_austral" not in sin_zona
