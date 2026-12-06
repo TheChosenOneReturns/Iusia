@@ -9837,6 +9837,17 @@ body { background-image: var(--grano-papel); }
 }
 
 /* ── Comparativo de escenarios (T-72, DESIGN.md §11.15): una fila por escenario y la barra de su retroactivo. */
+.comparativo-tabla-wrap {
+  container: comparativo / inline-size;
+  border: 1px solid var(--color-slate-200);
+  border-radius: 0.625rem;
+  background: var(--surface-paper);
+  overflow: hidden;
+}
+
+.comparativo-tabla thead th { text-align: end; }
+.comparativo-tabla thead th:first-child { text-align: start; }
+
 .comparativo-tabla th[scope="row"] {
   min-inline-size: 18rem;
   text-align: start;
@@ -9846,6 +9857,63 @@ body { background-image: var(--grano-papel); }
 .comparativo-tabla td {
   white-space: nowrap;
   vertical-align: top;
+  text-align: end;
+}
+
+.comparativo-total { justify-items: end; }
+.comparativo-total .comparativo-barra { inline-size: 100%; }
+
+/* Angosto: cada escenario es una ficha con sus rótulos; el retroactivo, a lo ancho y siempre a la vista. */
+@container comparativo (width < 44rem) {
+  .comparativo-tabla thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .comparativo-tabla,
+  .comparativo-tabla tbody { display: block; }
+
+  .comparativo-tabla tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1rem;
+    padding: 0.875rem 1rem;
+    border-block-end: 1px solid var(--color-slate-200);
+  }
+
+  .comparativo-tabla tr:last-child { border-block-end: 0; }
+
+  .comparativo-tabla tbody tr:nth-child(even) { background: var(--table-row-even); }
+
+  .comparativo-tabla-wrap .comparativo-tabla tbody tr > :is(th, td) {
+    position: static;
+    display: grid;
+    gap: 0.125rem;
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: none;
+    text-align: start;
+    white-space: normal;
+  }
+
+  .comparativo-tabla-wrap .comparativo-tabla tbody tr > th[scope="row"] { grid-column: 1 / -1; }
+
+  .comparativo-tabla td[data-label]::before {
+    content: attr(data-label);
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  .comparativo-tabla .comparativo-total { grid-column: 1 / -1; justify-items: stretch; }
+  .comparativo-tabla .is-no-disponible td { grid-column: 1 / -1; }
+  .comparativo-fila[data-mayor] { box-shadow: inset 3px 0 0 var(--hue, var(--accent)); }
+  .comparativo-fila[data-mayor] th[scope="row"] { box-shadow: none; }
 }
 
 .comparativo-nombre {

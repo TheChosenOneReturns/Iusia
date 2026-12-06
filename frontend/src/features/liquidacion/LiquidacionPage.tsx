@@ -182,11 +182,15 @@ export function LiquidacionPage() {
           labels={['Sentencia', 'Haberes percibidos', 'Ajustes (opcional)']} />
         {handoff?.haber_inicial_judicial && handoff.periodo_alta && (
           <p className="handoff-note m-0">
-            Usamos la movilidad calculada: haber de <strong className="tabular-amount">{formatPesos(handoff.haber_inicial_judicial)}</strong> con alta en{' '}
+            {handoff.fecha_liquidacion ? 'Usamos el escenario del comparativo' : 'Usamos la movilidad calculada'}: haber de{' '}
+            <strong className="tabular-amount">{formatPesos(handoff.haber_inicial_judicial)}</strong> con alta en{' '}
             <strong className="tabular-amount">{formatPeriodo(handoff.periodo_alta)}</strong>
-            {handoff.tramos_sentencia?.length ? ` y ${handoff.tramos_sentencia.length === 1 ? 'el tramo' : `los ${handoff.tramos_sentencia.length} tramos`} de la sentencia` : ''}.
-            {' '}Completá las fechas y los haberes percibidos.{' '}
-            <ShellLink to="/movilidad" state={{ anclar: handoff.periodo_alta }} className="font-semibold underline">Ver ese mes en Movilidad</ShellLink>
+            {handoff.tramos_sentencia?.length ? ` y ${handoff.tramos_sentencia.length === 1 ? 'el tramo' : `los ${handoff.tramos_sentencia.length} tramos`} de la sentencia` : ''}
+            {handoff.tope_declarado_inconstitucional ? ', sin el tope del haber máximo' : ''}.
+            {' '}{handoff.fecha_liquidacion ? 'Las fechas también vienen del comparativo. Completá los haberes percibidos.' : 'Completá las fechas y los haberes percibidos.'}{' '}
+            {!handoff.fecha_liquidacion && (
+              <ShellLink to="/movilidad" state={{ anclar: handoff.periodo_alta }} className="font-semibold underline">Ver ese mes en Movilidad</ShellLink>
+            )}
           </p>
         )}
         {Object.keys(errors).length > 0 && (

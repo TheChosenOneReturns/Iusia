@@ -1,15 +1,16 @@
 import { AlertTriangle, ArrowRight, ChevronDown, Info, Trophy, XCircle } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { ShellLink } from '../../components/layout/ShellLink'
-import { DataTableRegion } from '../../components/ui/DataTableRegion'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { paseALiquidacion, type ComparativoResultado, type EscenarioComparado } from './comparativoDraft'
 
-const porcentaje = (valor: string) => `${valor.startsWith('-') ? '' : '+'}${valor.replace('.', ',')} %`
-const conSigno = (monto: string) => (monto.startsWith('-') ? formatPesos(monto) : `+${formatPesos(monto)}`)
+/** Cero va sin signo; lo demás, con «+» o «−» como llega de la API. Solo da formato: no calcula. */
+const esCero = (valor: string) => !/[1-9]/.test(valor)
+const porcentaje = (valor: string) => `${valor.startsWith('-') || esCero(valor) ? '' : '+'}${valor.replace('.', ',')} %`
+const conSigno = (monto: string) => (monto.startsWith('-') || esCero(monto) ? formatPesos(monto) : `+${formatPesos(monto)}`)
 
 /**
  * El ancho de cada barra es la proporción del total de su escenario sobre el mayor: solo coloca en pantalla los
@@ -21,7 +22,7 @@ function anchoDeBarra(total: string, mayor: number) {
   return `${Math.max(2, Math.round((valor / mayor) * 100))}%`
 }
 
-function Fila({ escenario, mayor, esMayor }: { escenario: EscenarioComparado; mayor: number; esMayor: boolean }) {
+function Fila({ escenario, mayor, esMayor, hasta }: { escenario: EscenarioComparado; mayor: number; esMayor: boolean; hasta: string }) {
   if (!escenario.disponible) {
     return (
       <tr className="comparativo-fila is-no-disponible">
@@ -45,13 +46,13 @@ function Fila({ escenario, mayor, esMayor }: { escenario: EscenarioComparado; ma
         </span>
         <span className="comparativo-descripcion">{escenario.descripcion}</span>
       </th>
-      <td className="tabular-amount">{formatPesos(escenario.haber_inicial!)}</td>
-      <td className="tabular-amount">{formatPesos(escenario.haber_final!)}</td>
-      <td className="tabular-amount">
+      <td className="tabular-amount" data-label="Haber inicial">{formatPesos(escenario.haber_inicial!)}</td>
+      <td className="tabular-amount" data-label={`Haber en ${hasta}`}>{formatPesos(escenario.haber_final!)}</td>
+      <td className="tabular-amount" data-label="Diferencia por mes">
         {conSigno(escenario.diferencia_mensual!)}
         {escenario.diferencia_porcentual && <span className="comparativo-porcentaje">{porcentaje(escenario.diferencia_porcentual)}</span>}
       </td>
-      <td className="comparativo-total">
+      <td className="comparativo-total" data-label="Retroactivo con intereses">
         <MoneyDisplay amount={total} />
         <span className="comparativo-barra" aria-hidden="true"><span style={{ inlineSize: anchoDeBarra(total, mayor) }} /></span>
       </td>
@@ -159,8 +160,8 @@ export function ComparativoResults({ resultado }: { resultado: ComparativoResult
             {resultado.cobrado === 'estimado' ? ', estimado con el cálculo legal.' : ', según los haberes informados.'}
           </p>
         </div>
-        <DataTableRegion labelledBy="comparativo-escenarios" minWidth="46rem">
-          <table className="data-table comparativo-tabla">
+        <div className="comparativo-tabla-wrap">
+          <table className="data-table comparativo-tabla" aria-labelledby="comparativo-escenarios">
             <thead>
               <tr>
                 <th scope="col">Escenario</th>
@@ -172,11 +173,11 @@ export function ComparativoResults({ resultado }: { resultado: ComparativoResult
             </thead>
             <tbody>
               {resultado.escenarios.map((escenario) => (
-                <Fila key={escenario.nombre} escenario={escenario} mayor={mayorTotal} esMayor={escenario.nombre === resultado.mayor_total} />
+                <Fila key={escenario.nombre} escenario={escenario} mayor={mayorTotal} esMayor={escenario.nombre === resultado.mayor_total} hasta={hasta} />
               ))}
             </tbody>
           </table>
-        </DataTableRegion>
+        </div>
         {resultado.no_aplican.length > 0 && (
           <div className="comparativo-no-aplican">
             <span className="flex items-center gap-2 text-sm font-semibold text-slate-800"><Info aria-hidden="true" size={15} /> No se comparan</span>

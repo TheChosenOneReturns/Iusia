@@ -7,6 +7,7 @@ import solicitud from '../../../contracts/ejemplos/comparativo.solicitud.json'
 import resultadoDorado from '../../../contracts/ejemplos/comparativo.resultado.json'
 import { apiClient } from '../../src/api/client'
 import { ComparativoPage } from '../../src/features/comparativo/ComparativoPage'
+import { LiquidacionPage } from '../../src/features/liquidacion/LiquidacionPage'
 import {
   armarSolicitud, borradorVacio, paseALiquidacion, validarBorrador,
   type ComparativoResultado, type HaberInicialSolicitud,
@@ -110,5 +111,27 @@ describe('Pantalla del comparativo (T-72)', () => {
 
     const fila = await screen.findByRole('row', { name: /Cálculo legal/ })
     expect(fila).toHaveTextContent('No se pudo calcular. Faltan los coeficientes de 1995.')
+  })
+})
+
+describe('Liquidación con el escenario del comparativo (T-72)', () => {
+  it('recibe el haber, el alta, el tope y las fechas, y lo dice', () => {
+    const escenario = resultado.escenarios.find(({ nombre }) => nombre === 'ISBIC y Ley 27.426 en 2020')!
+    const pase = { ...paseALiquidacion(resultado, escenario)!, tope_declarado_inconstitucional: true }
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={[{ pathname: '/liquidacion', state: pase }]}>
+          <LiquidacionPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    expect(screen.getByLabelText(/^Haber inicial judicial/)).toHaveValue('7854.64')
+    expect(screen.getByLabelText(/^Período de alta/)).toHaveValue('2015-09')
+    expect(screen.getByLabelText(/^Fecha del reclamo administrativo/)).toHaveValue('2026-03-31')
+    expect(screen.getByLabelText(/^Fecha de liquidación/)).toHaveValue('2026-11-30')
+    expect(screen.getByRole('checkbox', { name: /declaró inconstitucional el tope/ })).toBeChecked()
+    const aviso = screen.getByText(/Usamos el escenario del comparativo/)
+    expect(aviso).toHaveTextContent('el tramo de la sentencia, sin el tope del haber máximo.')
+    expect(aviso).toHaveTextContent('Las fechas también vienen del comparativo.')
   })
 })
