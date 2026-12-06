@@ -9077,195 +9077,64 @@ body { background-image: var(--grano-papel); }
 }
 .atajo .atajo-vineta::before { opacity: 0.72; }
 
-/* ══ v5.7 · El templo que se construye en el acceso (§11.1) ══════════
-   Fiel a la animación de Figma Make: mismas curvas y tiempos. Con movimiento reducido no corre nada: aparece construido. */
 
-.acceso-tinta { perspective: 1400px; }
-
-/* La lámina ocupa la parte de abajo del panel, de borde a borde, y se funde arriba con la tinta. */
-.acceso-templo {
+/* ══ v5.7 · El palacio que se construye en el acceso (§11.1) ═══════
+   El mismo palacio grabado de antes, separado en fases de obra: cada fase se graba con su trazo. Sin aros de fondo. */
+.acceso-palacio {
   position: absolute;
   z-index: -1;
   inset-inline: 0;
   inset-block-end: 0;
-  block-size: 46%;
+  block-size: 55%;
+  opacity: 0.4;
+  mask:
+    linear-gradient(to bottom, transparent 0%, #000 34%),
+    var(--tinta-irregular) 0 0 / 220px repeat;
+  mask-composite: intersect;
 }
 
-/* Teléfono: la franja de tinta gana alto y el templo baja, para que su cartel no pise la marca de arriba. */
-@media (width < 48rem) {
-  .acceso-tinta { min-block-size: clamp(16.5rem, 42vh, 20rem); }
-  .acceso-templo { block-size: 60%; }
-}
-
-.templo-lamina {
-  pointer-events: none;
-  will-change: transform;
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 8%);
-}
-
-.templo-lamina > :is(svg, canvas, div) {
-  position: absolute;
-  inset: 0;
+.acceso-palacio .palacio {
+  display: block;
   inline-size: 100%;
   block-size: 100%;
 }
 
-.templo { display: block; overflow: visible; }
-
-/* El estado construido: así termina la obra en Figma y así aparece si no se anima. */
-.templo .templo-draw { opacity: 1; }
-.templo .templo-guide { opacity: 0.14; }
-.templo .templo-fill { opacity: var(--target-opacity, 1); }
-
-/* Tramado y grano de la lámina, como en Figma, más suave sobre el panel */
-.templo-lamina > .templo-tramado {
-  opacity: 0.55;
-  background-image:
-    repeating-linear-gradient(0deg, rgb(13 6 30 / 0.38) 0px, rgb(13 6 30 / 0.38) 1px, transparent 1px, transparent 3.5px),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)' opacity='.13'/%3E%3C/svg%3E");
+@media (width < 48rem) {
+  .acceso-palacio { block-size: 80%; opacity: 0.48; }
 }
 
-.templo-lamina > .templo-pulsos { overflow: hidden; }
-
-.templo-pulso {
-  position: absolute;
-  left: 0;
-  block-size: 1px;
-  background: linear-gradient(90deg, transparent, #e9d5ff, transparent);
-  opacity: 0;
-}
-
-.templo-lamina > .templo-brillo {
-  inline-size: 50%;
-  mix-blend-mode: screen;
-  background: linear-gradient(106deg, transparent 24%, rgb(196 181 253 / 0.05) 40%, rgb(233 213 255 / 0.16) 50%, rgb(167 139 250 / 0.06) 60%, transparent 76%);
-  opacity: 0;
-}
-
-.templo-lamina > .templo-bloom {
-  inset: 0 auto auto 0;
-  inline-size: 18rem;
-  block-size: 18rem;
-  margin: -9rem 0 0 -9rem;
-  border-radius: 50%;
-  opacity: 0;
-  mix-blend-mode: screen;
-  background: radial-gradient(circle, rgb(216 180 254 / 0.22) 0%, rgb(167 139 250 / 0.09) 42%, transparent 72%);
-}
+/* Terminado: así queda y así aparece si no se anima. */
+.palacio .palacio-guia { opacity: 0.14; }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* La construcción */
-  .templo[data-animar] .templo-draw {
+  .palacio[data-animar] .palacio-trazo {
     stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    animation-name: templo-trazo;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-name: palacio-graba;
+    animation-timing-function: cubic-bezier(0.3, 0.6, 0.35, 1);
     animation-fill-mode: both;
   }
 
-  .templo[data-animar] .templo-guide {
+  .palacio[data-animar] .palacio-guia {
     stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    animation-name: templo-guia;
+    animation-name: palacio-traza;
     animation-timing-function: cubic-bezier(0.25, 0.9, 0.35, 1);
     animation-fill-mode: both;
   }
-
-  .templo[data-animar] .templo-fill {
-    opacity: 0;
-    animation-name: templo-superficie;
-    animation-timing-function: ease-out;
-    animation-fill-mode: both;
-  }
-
-  .templo[data-animar] .templo-star-wrap {
-    transform-box: fill-box;
-    transform-origin: center;
-    opacity: 0;
-    animation-name: templo-estrella;
-    animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1);
-    animation-fill-mode: both;
-  }
-
-  /* La obra viva, cuando está construida (durante la construcción, cada repintado extra frenaba los trazos). */
-  .templo-lamina[data-construido] .templo-star-twinkle { animation: templo-titila 4.4s ease-in-out infinite; }
-  .templo-lamina[data-construido] .templo-rosette-spin { transform-origin: 0 0; animation: templo-gira 40s linear infinite, templo-respira 5.6s ease-in-out infinite; }
-  .templo-lamina[data-construido] .templo-rosette-counter { transform-origin: 0 0; animation: templo-gira-inversa 64s linear infinite; }
-  .templo-lamina[data-construido] .templo-portal-glow { transform-origin: 0 0; animation: templo-portal 4.8s ease-in-out infinite; }
-  .templo-lamina[data-construido] .templo-node-pulse { animation: templo-nodo 3.6s ease-in-out infinite; }
-  .templo-lamina[data-construido] .templo-holo-mask-beam { animation: templo-barrido 6s ease-in-out infinite; }
-
-  /* Superficies que también giran o laten: aparecen con su demora y después quedan quietas. */
-  .templo .templo-fill:is(.templo-rosette-spin, .templo-node-pulse),
-  .templo-lamina[data-construido] .templo-fill:is(.templo-rosette-spin, .templo-node-pulse) { animation-name: templo-superficie; animation-iteration-count: 1; animation-fill-mode: both; }
-
-  .templo-lamina[data-construido] .templo-pulso { animation: templo-pulso var(--dur, 7.5s) ease-in-out var(--delay, 0s) infinite; }
-  .templo-lamina[data-construido] > .templo-brillo { animation: templo-brillo 6s ease-in-out infinite; }
-
-  .templo-lamina[data-pausado],
-  .templo-lamina[data-pausado] * { animation-play-state: paused !important; }
 }
 
-@keyframes templo-trazo {
-  0% { stroke-dashoffset: 1; opacity: 0.15; }
-  12% { opacity: 1; }
-  100% { stroke-dashoffset: 0; opacity: 1; }
+@keyframes palacio-graba {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
 }
 
-@keyframes templo-guia {
+/* Las líneas de trazado se dibujan fuerte y quedan tenues, como las guías de un dibujante. */
+@keyframes palacio-traza {
   0% { stroke-dashoffset: 1; opacity: 0; }
-  18% { opacity: 0.72; }
-  68% { stroke-dashoffset: 0; opacity: 0.48; }
+  18% { opacity: 0.8; }
+  70% { stroke-dashoffset: 0; opacity: 0.5; }
   100% { stroke-dashoffset: 0; opacity: 0.14; }
 }
 
-@keyframes templo-superficie {
-  from { opacity: 0; }
-  to { opacity: var(--target-opacity, 1); }
-}
-
-@keyframes templo-estrella {
-  0% { opacity: 0; transform: scale(0.15) rotate(-45deg); }
-  65% { opacity: 1; transform: scale(1.22) rotate(6deg); }
-  100% { opacity: 1; transform: scale(1) rotate(0deg); }
-}
-
-@keyframes templo-titila {
-  0%, 100% { opacity: 0.42; filter: drop-shadow(0 0 0 rgb(221 214 254 / 0)); }
-  48% { opacity: 1; filter: drop-shadow(0 0 4px rgb(233 213 255 / 0.85)); }
-}
-
-@keyframes templo-gira { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-@keyframes templo-gira-inversa { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
-@keyframes templo-respira { 0%, 100% { opacity: 0.74; } 50% { opacity: 1; } }
-@keyframes templo-portal { 0%, 100% { opacity: 0.45; transform: scale(0.96); } 50% { opacity: 0.96; transform: scale(1.04); } }
-@keyframes templo-nodo { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
-
-/* El barrido cruza toda la escena, alas incluidas */
-@keyframes templo-barrido {
-  0% { transform: translateX(-820px); opacity: 0; }
-  12% { opacity: 1; }
-  58% { opacity: 1; }
-  76%, 100% { transform: translateX(1440px); opacity: 0; }
-}
-
-@keyframes templo-pulso {
-  0% { transform: translateX(-110%); opacity: var(--min-op, 0.05); }
-  38% { opacity: var(--max-op, 0.19); }
-  75% { opacity: var(--min-op, 0.06); }
-  100% { transform: translateX(310%); opacity: 0.04; }
-}
-
-@keyframes templo-brillo {
-  0% { transform: translateX(-140%) skewX(-20deg); opacity: 0; }
-  14% { opacity: 0.85; }
-  58% { opacity: 0.75; }
-  76%, 100% { transform: translateX(260%) skewX(-20deg); opacity: 0; }
-}
-
 @media (forced-colors: active), print {
-  .acceso-templo { display: none; }
+  .acceso-palacio { display: none; }
 }
-
-/* La capa iluminada llega ya construida: no repite la construcción. */
-.templo .templo-capa-luz :is(.templo-draw, .templo-guide, .templo-fill, .templo-star-wrap) { animation-name: none; stroke-dasharray: none; }

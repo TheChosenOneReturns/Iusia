@@ -210,7 +210,7 @@ Desde la v5.5 hay más viñetas, del mismo generador y con las mismas reglas:
 
 | Grabado | Qué es | Dónde |
 | --- | --- | --- |
-| `palacio.svg` | El templo con dos alas de ventanas en arco y una explanada, en panorámica (2400 × 640) | El acceso: abajo, en el 55 % del panel, al 36 %, desvanecido hacia arriba. **Se dimensiona por la altura** (`auto 100%`): el edificio crece con la pantalla y el cielo y las alas llenan los costados a cualquier ancho. En el teléfono, en la franja de tinta (80 %, al 44 %), en lugar de la banda del holograma |
+| `palacio.svg` | El templo con dos alas de ventanas en arco y una explanada con enlosado en perspectiva, urnas y faroles, en panorámica (2400 × 640). En el acceso se construye por fases (§11.1) | El acceso: abajo, en el 55 % del panel, al 36 %, desvanecido hacia arriba. **Se dimensiona por la altura** (`auto 100%`): el edificio crece con la pantalla y el cielo y las alas llenan los costados a cualquier ancho. En el teléfono, en la franja de tinta (80 %, al 44 %), en lugar de la banda del holograma |
 | `columna.svg` | Una columna sola sobre su pedestal, la «I» de *ius* | El pie del riel |
 | `balanza.svg` | La balanza nivelada con un sol de rayos detrás y laureles | La tarjeta del menú de la cuenta |
 | `biblioteca.svg` | Tres estantes de códigos, con el fondo del mueble rayado | La portada de Cuenta, repetida a lo ancho y más intensa a la derecha |
@@ -769,16 +769,22 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Propósito:** entrar con confianza a una herramienta profesional.
 - **Escritorio:** dos mitades.
   - A la izquierda, la noche violeta con grano, el **sello con la columna** (92 px) que se levanta pieza por pieza, el nombre, la etimología («*Ius*: el derecho, en latín») y el lema «Cada monto, con su fórmula, su norma y su fuente.». Sin la roseta de fondo (sus aros).
-  - En el 46 % de abajo, de borde a borde, **el templo que se construye** (`components/brand/templo/TemploIusia.tsx`): la animación «Temple Engraving Animation» de Figma Make, fiel al original.
-    - **La obra:** trazado, basamento, columnata, entablamento, frontón y el cartel con IUSIA, en 6,85 s, con las curvas y los tiempos de Figma.
-    - **Las luces:** un canvas dibuja la punta del lápiz que traza cada tramo, con sus chispas, y los destellos del vértice y del sello. Con la obra terminada, filamentos de luz recorren columnas, cornisas y frontón. Además, la capa iluminada aparece bajo un barrido holográfico cada 6 s y bajo un foco que sigue al puntero; la lámina se inclina hasta 6° con el puntero.
-    - **La obra viva:** las estrellas titilan, el rosetón gira, el portal late y cruzan pulsos de luz. También quedan los aros del templo (rosetas de registro, círculo de proporción y medallón).
-    - **Agregado de Iusia:** las alas del palacio (zócalo, pilastras, ventanas en arco, cornisa y balaustrada) y la explanada se construyen con el templo, con sus luces y filamentos. La escena se ensancha a los costados y se recorta por ahí en pantallas angostas.
-    - **Rendimiento:** se monta cuando el navegador queda libre, después del formulario, y viaja en su propio chunk (10 KB comprimido). La capa iluminada y los efectos continuos arrancan al terminar la obra; el canvas pinta a 1,5× como máximo; todo se detiene con la pestaña oculta. En producción, 63 cuadros por segundo construyendo, y 34 con la CPU cuatro veces más lenta.
-    - **Cuándo se anima:** la primera vez de la carga; al pasar entre «Ingresar» y «Crear cuenta» aparece construido, con las luces. Con movimiento reducido, construido y quieto, sin canvas.
+  - En el 55 % de abajo, de borde a borde, **el palacio grabado que se construye** (`components/brand/palacio/PalacioEnObra.tsx`), desvanecido hacia arriba con la tinta irregular. Es el mismo dibujo de `palacio.svg` (§3.3.1), separado en fases por `generar-grabados.mjs` (`g.fase`, `saveObra` → `palacio/obra.ts`). El orden es el de una obra, en 6,8 s:
+    1. las líneas de trazado (horizonte y eje), que después quedan tenues;
+    2. la explanada con su enlosado en perspectiva;
+    3. la escalinata y los zócalos;
+    4. las columnas, del par central hacia afuera, y las pilastras y ventanas de las alas, de adentro hacia afuera;
+    5. los muros y el interior;
+    6. el entablamento y los áticos;
+    7. el frontón con su sello y las acroteras;
+    8. las urnas y los faroles;
+    9. al final, el cielo renglón por renglón.
+    - Cada fase es una ruta con muchos subtramos: el rayado se graba línea por línea, en el orden en que se dibujó. Sin canvas, sin capas extra y sin bucles: en producción, más de 110 cuadros por segundo, también con la CPU cuatro veces más lenta.
+    - Se monta cuando el navegador queda libre, después del formulario, en su propio chunk (28 KB comprimido). Se graba la primera vez de la carga; al pasar entre «Ingresar» y «Crear cuenta», y con movimiento reducido, aparece terminado.
+    - Sin cartel y sin la roseta de fondo (sus aros).
   - A la derecha, el formulario sobre papel, con **el mazo** junto al título. Cuando el sello se imprime, el mazo golpea en silencio; al ingresar, golpea con sonido y recién entonces empieza la transición.
   - El botón «Ingresar» ocupa todo el ancho del formulario.
-- **Móvil:** una franja de tinta más alta (16,5 a 20rem) con la marca y el nombre arriba y el templo abajo (60 % de la franja, para que su cartel no pise la marca), y debajo el formulario.
+- **Móvil:** una franja de tinta más alta (14 a 18rem) con la marca y el nombre arriba y el palacio que se construye abajo (80 % de la franja), y debajo el formulario.
 - **Ingresar:** correo (`autocomplete="email"`) y contraseña (`current-password`, con un botón para mostrarla). Los errores son genéricos: nunca dicen si la cuenta existe. Hay bloqueo tras varios intentos fallidos.
 - **Crear cuenta:** los requisitos de la contraseña se tildan en vivo sin bloquear al escribir. La respuesta es igual exista o no la cuenta, y se verifica por correo.
 - **Enlaces** (`/verificar`, `/recuperar`, `/invitacion`): el token viaja en el fragmento y se borra de la barra.
@@ -1391,7 +1397,7 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Marco | Enrejado tenue en el riel y microimpresión en el borde de la barra superior | §3.3.4 |
 | Entrega | Esquineros grabados en la portada del expediente | §3.3.4 |
 | Inicio | Los atajos dejan asomar la viñeta de su sección al pasar el puntero | §3.3.2 |
-| Acceso | El templo de Figma Make se construye en el panel de tinta, fiel al original (lápiz con chispas, filamentos de luz, barrido, foco e inclinación), con alas del palacio que se construyen con él; sin la roseta de fondo | §11.1 |
+| Acceso | El palacio grabado se construye por fases, como una obra (trazado, explanada, escalinata, columnas, alas, entablamento, frontón y cielo), con urnas, faroles y enlosado en perspectiva; sin la roseta de fondo ni cartel | §11.1 |
 
 ### 21.2 Pendiente
 

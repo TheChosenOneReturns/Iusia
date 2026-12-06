@@ -13,8 +13,8 @@ import { Mazo } from '../../components/brand/Mazo'
 import { IMPACTO_MS, movimientoPermitido } from '../../lib/movimiento'
 import { usePrimeraVez } from '../../components/elenco/entradas'
 
-// El templo pesa (SVG con dos capas y su canvas): viaja aparte y no frena el formulario.
-const TemploIusia = lazy(() => import('../../components/brand/templo/TemploIusia').then((m) => ({ default: m.TemploIusia })))
+// El palacio que se construye viaja aparte (90 KB de trazos) y no frena el formulario.
+const PalacioEnObra = lazy(() => import('../../components/brand/palacio/PalacioEnObra').then((m) => ({ default: m.PalacioEnObra })))
 
 /** Solo rutas internas: `?volver=` nunca lleva a otro sitio. */
 function safeReturn(value: string | null) {
@@ -29,17 +29,17 @@ function safeReturn(value: string | null) {
 function AccessLayout({ title, intro, children, golpe = 0 }: { title: string; intro: ReactNode; children: ReactNode; golpe?: number }) {
   const [hidden, setHidden] = useState(false)
   // Se construye la primera vez de la carga; al pasar de «Ingresar» a «Crear cuenta» aparece ya construido.
-  const primeraVez = usePrimeraVez('acceso-templo')
-  // El templo llega cuando el navegador queda libre: primero el formulario, que es lo que se usa. Sin un motor que
+  const primeraVez = usePrimeraVez('acceso-palacio')
+  // El palacio llega cuando el navegador queda libre: primero el formulario, que es lo que se usa. Sin un motor que
   // dibuje (matchMedia ausente, como en las pruebas), no se monta.
-  const [templo, setTemplo] = useState(false)
+  const [palacio, setPalacio] = useState(false)
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return
     if (typeof window.requestIdleCallback === 'function') {
-      const id = window.requestIdleCallback(() => setTemplo(true), { timeout: 600 })
+      const id = window.requestIdleCallback(() => setPalacio(true), { timeout: 600 })
       return () => window.cancelIdleCallback(id)
     }
-    const id = window.setTimeout(() => setTemplo(true), 150)
+    const id = window.setTimeout(() => setPalacio(true), 150)
     return () => window.clearTimeout(id)
   }, [])
   const [llegada, setLlegada] = useState(0)
@@ -61,10 +61,10 @@ function AccessLayout({ title, intro, children, golpe = 0 }: { title: string; in
   return (
     <div className="acceso">
       <aside className="acceso-tinta" data-paused={hidden || undefined} aria-hidden="true">
-        {/* El templo que se construye (DESIGN.md §11.1), en su propio chunk. Sin los aros de la roseta de fondo. */}
-        {templo && (
+        {/* El palacio que se construye (DESIGN.md §11.1), en su propio chunk. Sin los aros de la roseta de fondo. */}
+        {palacio && (
           <Suspense fallback={null}>
-            <TemploIusia animar={primeraVez} pausado={hidden} className="acceso-templo" />
+            <PalacioEnObra animar={primeraVez} className="acceso-palacio" />
           </Suspense>
         )}
         <div className="acceso-tinta-contenido">
