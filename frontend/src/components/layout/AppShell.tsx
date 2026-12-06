@@ -17,6 +17,7 @@ import { criteria } from '../../features/caso/caseLabels'
 import type { InitialCalculation } from '../../features/haber-inicial/initialCalculation'
 import { ThemeSwitcher } from '../ui/ThemeSwitcher'
 import { Marca } from '../brand/Marca'
+import { NombreIusia } from '../brand/NombreIusia'
 import { CommandPalette } from './CommandPalette'
 import { AccountMenu } from './AccountMenu'
 import { allNavItems, navGroups, type Modulo } from './navigation'
@@ -137,7 +138,7 @@ function NavDrawer({ onClose }: { onClose: () => void }) {
         <div className="app-rail-header">
           <ShellLink to="/inicio" className="app-brand" onClick={onClose}>
             <span className="brand-mark"><Marca tamano={38} /></span>
-            <span>Iusia</span>
+            <NombreIusia />
           </ShellLink>
           <button type="button" className="nav-drawer-close" onClick={requestClose} aria-label="Cerrar menú">
             <X aria-hidden="true" size={20} strokeWidth={1.9} />
@@ -232,7 +233,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
           <div className="app-rail-header">
             <ShellLink to="/inicio" className="app-brand" aria-label="Iusia, ir al inicio">
               <span className="brand-mark"><Marca tamano={38} /></span>
-              <span className="app-brand-name">Iusia</span>
+              <NombreIusia className="app-brand-name" />
             </ShellLink>
           </div>
 

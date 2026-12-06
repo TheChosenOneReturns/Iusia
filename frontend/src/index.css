@@ -9079,46 +9079,128 @@ body { background-image: var(--grano-papel); }
 
 
 /* ══ v5.7 · El palacio que se construye en el acceso (§11.1) ═══════
-   El mismo palacio grabado de antes, separado en fases de obra: cada fase se graba con su trazo. Sin aros de fondo. */
+   El mismo palacio grabado de antes, separado en fases de obra: cada fase se graba con su trazo. Sin aros de fondo.
+   v5.8 · La luz del lienzo: cada trazo se graba con una luz en la punta, una luz rasante cruza mientras se construye y
+   detrás del templo sube una lumbre que termina en el sello del frontón.
+   El contenedor no apila: la lumbre, el lienzo y la rasante van detrás del texto del panel, y la rasante se mezcla con
+   la tinta de fondo y con las líneas (el papel apenas se aclara y lo grabado brilla). */
 .acceso-palacio {
   position: absolute;
-  z-index: -1;
   inset-inline: 0;
   inset-block-end: 0;
   block-size: 55%;
-  opacity: 0.4;
+  pointer-events: none;
+}
+
+.palacio-obra > * {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+}
+
+.palacio-lienzo {
   mask:
     linear-gradient(to bottom, transparent 0%, #000 34%),
     var(--tinta-irregular) 0 0 / 220px repeat;
   mask-composite: intersect;
 }
 
-.acceso-palacio .palacio {
+.palacio-lienzo > svg {
+  position: absolute;
+  inset: 0;
   display: block;
   inline-size: 100%;
   block-size: 100%;
 }
 
+.palacio-lienzo .palacio { opacity: 0.4; }
+
+/* La lumbre: luz lila detrás del templo, más viva al pie, que queda encendida y tenue. */
+.palacio-lumbre {
+  background:
+    radial-gradient(26% 62% at 50% 86%, rgb(222 206 255 / 0.26), rgb(160 132 255 / 0.1) 58%, transparent 100%),
+    radial-gradient(58% 44% at 50% 100%, rgb(109 125 255 / 0.18), transparent 100%);
+  transform-origin: 50% 100%;
+}
+
+/* La luz rasante: un haz en diagonal que cruza el lienzo una vez, mientras se construye. Son dos capas con el mismo
+   recorrido: la primera se mezcla en «overlay» y hace brillar lo grabado; el velo, en «screen», es el aire iluminado. */
+.palacio-rasante {
+  inset-inline: auto;
+  inset-inline-start: 0;
+  inline-size: 52%;
+  background: linear-gradient(90deg, transparent, rgb(225 212 255 / 0.6) 34%, #fff 50%, rgb(200 235 255 / 0.6) 66%, transparent);
+  mix-blend-mode: overlay;
+  opacity: 0;
+  transform: translateX(-115%) skewX(-18deg);
+  mask: linear-gradient(to bottom, transparent, #000 45%);
+}
+
+.palacio-rasante-velo {
+  background: linear-gradient(90deg, transparent 12%, rgb(190 170 255 / 0.1) 38%, rgb(236 230 255 / 0.22) 50%, rgb(170 220 255 / 0.1) 62%, transparent 88%);
+  mix-blend-mode: screen;
+}
+
+/* El sello, terminado: guarda un poco de la luz. */
+.palacio-sello-luz {
+  opacity: 0.6;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Las luces de los trazos solo existen mientras se construye. */
+.palacio-luces { display: none; }
+.palacio-luz { stroke: #fff; opacity: 0; }
+.palacio-luz-halo { stroke: #cdbaff; stroke-opacity: 0.42; }
+
 @media (width < 48rem) {
-  .acceso-palacio { block-size: 80%; opacity: 0.48; }
+  .acceso-palacio { block-size: 80%; }
+  .palacio-lienzo .palacio { opacity: 0.48; }
 }
 
 /* Terminado: así queda y así aparece si no se anima. */
 .palacio .palacio-guia { opacity: 0.14; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .palacio[data-animar] .palacio-trazo {
+  .palacio-obra[data-animar] .palacio-trazo {
     stroke-dasharray: 1;
     animation-name: palacio-graba;
     animation-timing-function: cubic-bezier(0.3, 0.6, 0.35, 1);
     animation-fill-mode: both;
   }
 
-  .palacio[data-animar] .palacio-guia {
+  .palacio-obra[data-animar] .palacio-guia {
     stroke-dasharray: 1;
     animation-name: palacio-traza;
     animation-timing-function: cubic-bezier(0.25, 0.9, 0.35, 1);
     animation-fill-mode: both;
+  }
+
+  .palacio-obra[data-animar] .palacio-luces { display: block; }
+
+  /* La luz corre adelante del trazo, con su mismo ritmo, y se apaga cuando la línea termina. */
+  .palacio-luz {
+    stroke-dasharray: var(--luz) 3;
+    animation-name: palacio-luz-corre, palacio-luz-brilla;
+    animation-timing-function: cubic-bezier(0.3, 0.6, 0.35, 1), linear;
+    animation-fill-mode: both;
+  }
+
+  [data-guia] > .palacio-luz {
+    animation-name: palacio-luz-traza, palacio-luz-brilla-traza;
+    animation-timing-function: cubic-bezier(0.25, 0.9, 0.35, 1), linear;
+  }
+
+  .palacio-obra[data-animar] .palacio-lumbre {
+    animation: palacio-lumbre 5.2s cubic-bezier(0.3, 0.6, 0.35, 1) 0.15s both;
+  }
+
+  .palacio-obra[data-animar] .palacio-rasante {
+    animation: palacio-rasante 5s cubic-bezier(0.4, 0.12, 0.5, 0.94) 0.9s both;
+  }
+
+  .palacio-obra[data-animar] .palacio-sello-luz {
+    animation: palacio-sello-luz 1.8s cubic-bezier(0.3, 0.6, 0.35, 1) both;
   }
 }
 
@@ -9135,6 +9217,139 @@ body { background-image: var(--grano-papel); }
   100% { stroke-dashoffset: 0; opacity: 0.14; }
 }
 
+/* La luz es un tramo corto que termina donde termina el trazo: de [-luz, 0] a [1 - luz, 1]. */
+@keyframes palacio-luz-corre {
+  from { stroke-dashoffset: var(--luz); }
+  to { stroke-dashoffset: calc(var(--luz) - 1); }
+}
+
+@keyframes palacio-luz-brilla {
+  0% { opacity: 0; }
+  5% { opacity: 1; }
+  86% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* En las guías, el trazo llega al final al 70 %: la luz también. */
+@keyframes palacio-luz-traza {
+  0% { stroke-dashoffset: var(--luz); }
+  70%, 100% { stroke-dashoffset: calc(var(--luz) - 1); }
+}
+
+@keyframes palacio-luz-brilla-traza {
+  0% { opacity: 0; }
+  6% { opacity: 1; }
+  60% { opacity: 1; }
+  72%, 100% { opacity: 0; }
+}
+
+@keyframes palacio-lumbre {
+  from { opacity: 0; transform: scale(0.5, 0.25); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes palacio-rasante {
+  0% { opacity: 0; transform: translateX(-115%) skewX(-18deg); }
+  12%, 84% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(300%) skewX(-18deg); }
+}
+
+@keyframes palacio-sello-luz {
+  0% { opacity: 0; transform: scale(0.3); }
+  32% { opacity: 1; transform: scale(1.25); }
+  100% { opacity: 0.6; transform: none; }
+}
+
 @media (forced-colors: active), print {
   .acceso-palacio { display: none; }
+}
+
+/* ══ v5.8 · El nombre: IUSIA en mayúsculas romanas, con IUS resaltado (ius: el derecho, en latín) ═══════
+   IUS va en blanco con un degradé lila, más pesado; IA, más liviano y en el lila de las etiquetas. Un destello cruza
+   IUS al pasar el puntero por la marca y, en el acceso, cuando termina de construirse el palacio. */
+.nombre-iusia {
+  display: inline-flex;
+  align-items: baseline;
+  font-family: var(--font-display);
+  letter-spacing: 0.07em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.nombre-iusia-ius {
+  color: #fff;
+  font-weight: 620;
+  background:
+    linear-gradient(105deg, transparent 40%, rgb(196 244 228 / 0.9) 46%, #fff 50%, rgb(206 226 255 / 0.9) 54%, transparent 60%) 160% 0 / 250% 100% no-repeat,
+    linear-gradient(180deg, #ffffff 12%, #e2d6ff 58%, #b8a1ff 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.nombre-iusia-ia {
+  color: var(--text-on-ink-label);
+  font-weight: 360;
+}
+
+.app-brand .nombre-iusia { font-size: 1.5rem; }
+
+/* En el acceso: grande, con un resplandor y un filete grabado bajo IUS, que la etimología de abajo explica. */
+.acceso-nombre-grande {
+  font-size: clamp(2.25rem, 1.6rem + 1.8vw, 3.125rem);
+  letter-spacing: 0;
+}
+
+.acceso-nombre-grande .nombre-iusia { letter-spacing: 0.09em; }
+
+.acceso-nombre-grande .nombre-iusia-ius {
+  position: relative;
+  filter: drop-shadow(0 0 0.35em rgb(201 181 255 / 0.42));
+}
+
+.acceso-nombre-grande .nombre-iusia-ius::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0.02em 0.11em;
+  inset-block-end: 0;
+  block-size: max(2px, 0.05em);
+  border-radius: 1px;
+  background: linear-gradient(90deg, transparent, #e4d8ff 18%, #fff 50%, #e4d8ff 82%, transparent);
+}
+
+@media (width < 48rem) {
+  .acceso-nombre-grande { font-size: 1.75rem; }
+  .acceso-nombre-grande .nombre-iusia-ius::after { inset-block-end: -0.14em; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .acceso-tinta[data-obra] .nombre-iusia-ius {
+    animation: nombre-destello 1.3s cubic-bezier(0.45, 0.05, 0.4, 1) 5.7s both;
+  }
+
+  .acceso-tinta[data-obra] .nombre-iusia-ius::after {
+    animation: nombre-filete 900ms cubic-bezier(0.3, 0.6, 0.35, 1) 1.25s both;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .app-brand:hover .nombre-iusia-ius { animation: nombre-destello 1s cubic-bezier(0.45, 0.05, 0.4, 1) both; }
+}
+
+@keyframes nombre-destello {
+  from { background-position: 160% 0, 0 0; }
+  to { background-position: -60% 0, 0 0; }
+}
+
+@keyframes nombre-filete {
+  from { transform: scaleX(0); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (forced-colors: active) {
+  .nombre-iusia-ius {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    filter: none;
+  }
 }

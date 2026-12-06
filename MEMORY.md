@@ -26,6 +26,14 @@ Reglas:
 
 ## Claude
 
+### 2026-12-06 · humano/frontend-v5-ornamentos · v5.8: la luz del lienzo y el nombre IUSIA (pedido por el humano)
+
+- **Decisión (pedida por el humano):** el palacio del acceso se dibuja con luz. Cada trazo lleva una luz en la punta (núcleo blanco y halo lila, en un SVG aparte que se desmonta al terminar la obra); una luz rasante cruza en diagonal (dos capas: `overlay` y un velo en `screen`); detrás del templo sube una lumbre y el sello del frontón se enciende al final. `saveObra` suma `largo` a cada trazo, para que la estela mida lo que la luz recorre en 35 ms.
+  - La lumbre, el lienzo y la rasante son hijos con `z-index: -1` de un contenedor que no apila: así la rasante se mezcla con la tinta del panel (`.acceso-tinta` aísla). La máscara del grabado pasó a `.palacio-lienzo`, y `data-animar` al contenedor `.palacio-obra`.
+- **Decisión (pedida por el humano):** el nombre va en mayúsculas, «IUSIA», con IUS resaltado (`components/brand/NombreIusia.tsx`): en el acceso, en el riel, en el cajón móvil y en `MarcaConNombre`. El lector de pantalla lee «Iusia» (texto oculto; las letras van con `aria-hidden`).
+- **Verificación:** 235 tests unitarios, tipos, lint y build. Cuadros congelados de la obra a 1440 px y el acceso a 390 px. Con y sin luces, la animación da los mismos cuadros por segundo en desarrollo.
+- **No verificado:** los e2e de Playwright y el cajón móvil con el nombre nuevo.
+
 ### 2026-12-05 · humano/frontend-v5-ornamentos · v5.7: ornamentos de imprenta de valores (pedido por el humano)
 
 - **Contexto:** el humano pidió más detalles de ese dibujo por toda la página, con granulado y animaciones. Rama apilada sobre `humano/frontend-v5-moratoria-liquidacion` (#194).

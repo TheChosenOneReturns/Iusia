@@ -164,7 +164,10 @@ export class Grabado {
         inicio: f.inicio,
         duracion: f.duracion,
         guia: f.guia,
-        trazos: Object.entries(f.trazos).filter(([, paths]) => paths.length).map(([ancho, paths]) => ({ ancho: r(strokes[ancho] * this.grosor), d: paths.join('') })),
+        trazos: Object.entries(f.trazos).filter(([, paths]) => paths.length).map(([ancho, paths]) => {
+          const d = paths.join('')
+          return { ancho: r(strokes[ancho] * this.grosor), largo: largoRuta(d), d }
+        }),
       }))
       .filter((f) => f.trazos.length)
     const ts = `// Generado por scripts/generar-grabados.mjs: no editar a mano.
@@ -177,6 +180,36 @@ export class Grabado {
     writeFileSync(ruta, ts)
     console.log(`${ruta.split(/[\/]/).pop()}: ${(ts.length / 1024).toFixed(1)} KB, ${fases.length} fases`)
   }
+}
+
+/**
+ * El largo de una ruta de polilíneas (M, L y Z), en unidades del lienzo. La animación lo usa para que la luz que
+ * dibuja deje siempre la misma estela, sin importar cuánto mida el trazo.
+ */
+function largoRuta(d) {
+  let largo = 0
+  let x = 0
+  let y = 0
+  let x0 = 0
+  let y0 = 0
+  for (const [, comando, xs, ys] of d.matchAll(/([MLZ])(?:(-?[\d.]+) (-?[\d.]+))?/g)) {
+    if (comando === 'Z') {
+      largo += Math.hypot(x0 - x, y0 - y)
+      x = x0
+      y = y0
+      continue
+    }
+    const nx = Number(xs)
+    const ny = Number(ys)
+    if (comando === 'L') largo += Math.hypot(nx - x, ny - y)
+    else {
+      x0 = nx
+      y0 = ny
+    }
+    x = nx
+    y = ny
+  }
+  return Math.round(largo)
 }
 
 /** Generador pseudoaleatorio con semilla: el mismo grabado en cada corrida. */

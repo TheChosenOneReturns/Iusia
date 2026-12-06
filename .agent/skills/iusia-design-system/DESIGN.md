@@ -152,11 +152,13 @@ El mundo de Iusia son los **documentos que prueban un valor**: resoluciones, sen
 
 - **El sello:** un cuadrado redondeado (radio de 16 sobre 64) en morado Iusia `#6B2FD6`, con un filete interior blanco al 24 %.
 - **La columna** (`Marca.tsx`, en blanco): ábaco, equino, fuste con tres estrías (en el morado del sello), basa y plinto. Leída como letra es una «I» con serifas; leída como figura, una columna dórica. Se dibuja en una grilla de 64 y no depende de ninguna fuente.
-- **El nombre:** «Iusia» en Newsreader 500, con `letter-spacing: -0.02em`. Donde hay lugar (el acceso, la portada) lleva la etimología: «*Ius*: el derecho, en latín».
+- **El nombre:** «IUSIA» en mayúsculas romanas de Newsreader, con `letter-spacing: 0.07em` (`components/brand/NombreIusia.tsx`). **IUS va resaltado**, porque *ius* es el derecho: en 620, blanco con un degradé lila. IA va en 360, en `--text-on-ink-label`. Va siempre sobre tinta, y el lector de pantalla lee «Iusia» de corrido.
+  - Un destello tornasolado cruza IUS al pasar el puntero por la marca.
+  - Donde hay lugar (el acceso, la portada) lleva la etimología: «*Ius*: el derecho, en latín». En el acceso suma un resplandor y un filete grabado bajo IUS.
 
 | Uso | Forma | Color |
 | --- | --- | --- |
-| Riel (escritorio) | Sello de 38 px y nombre | Sello morado, columna blanca, nombre en `--text-on-ink` |
+| Riel (escritorio) | Sello de 38 px y nombre (1,5rem) | Sello morado, columna blanca, IUS en blanco y lila, IA en `--text-on-ink-label` |
 | Barra superior (móvil) | Sello de 32 px | Igual |
 | Acceso | Sello de 92 px, nombre y etimología | Se levanta pieza por pieza al llegar (momento E). Al ingresar, viaja al sello del riel |
 | Favicon | La ficha | Morado y blanco (`frontend/public/favicon.svg`) |
@@ -779,7 +781,13 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
     7. el frontón con su sello y las acroteras;
     8. las urnas y los faroles;
     9. al final, el cielo renglón por renglón.
-    - Cada fase es una ruta con muchos subtramos: el rayado se graba línea por línea, en el orden en que se dibujó. Sin canvas, sin capas extra y sin bucles: en producción, más de 110 cuadros por segundo, también con la CPU cuatro veces más lenta.
+    - Cada fase es una ruta con muchos subtramos: el rayado se graba línea por línea, en el orden en que se dibujó. Sin canvas, sin filtros y sin bucles: en producción, más de 110 cuadros por segundo, también con la CPU cuatro veces más lenta.
+    - **La luz del lienzo:**
+      - Cada trazo se graba con una luz en la punta: un núcleo blanco y un halo lila que corren delante de la línea, con su mismo ritmo, y se apagan cuando termina. La estela mide lo que la luz recorre en 35 ms (`largo` de cada trazo, calculado por `saveObra`): un trazo lento lleva un punto encendido y un rayado rápido, un barrido.
+      - Una **luz rasante** cruza el lienzo en diagonal una vez, de 0,9 s a 5,9 s, y pasa por las columnas mientras se levantan. Son dos capas con el mismo recorrido: una en `overlay`, que hace brillar lo grabado, y un velo en `screen`, el aire iluminado.
+      - Detrás del templo sube una **lumbre** lila a medida que crece la obra; queda encendida y tenue, más viva al pie de la puerta.
+      - Cuando el sello del frontón termina de grabarse, se enciende y guarda un poco de luz. Enseguida, un destello cruza IUS en el nombre.
+      - Las luces de los trazos solo existen mientras dura la obra. Con movimiento reducido no hay luces ni recorrido: la lumbre y el sello aparecen quietos.
     - Se monta cuando el navegador queda libre, después del formulario, en su propio chunk (28 KB comprimido). Se graba la primera vez de la carga; al pasar entre «Ingresar» y «Crear cuenta», y con movimiento reducido, aparece terminado.
     - Sin cartel y sin la roseta de fondo (sus aros).
   - A la derecha, el formulario sobre papel, con **el mazo** junto al título. Cuando el sello se imprime, el mazo golpea en silencio; al ingresar, golpea con sonido y recién entonces empieza la transición.
@@ -1398,6 +1406,13 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Entrega | Esquineros grabados en la portada del expediente | §3.3.4 |
 | Inicio | Los atajos dejan asomar la viñeta de su sección al pasar el puntero | §3.3.2 |
 | Acceso | El palacio grabado se construye por fases, como una obra (trazado, explanada, escalinata, columnas, alas, entablamento, frontón y cielo), con urnas, faroles y enlosado en perspectiva; sin la roseta de fondo ni cartel | §11.1 |
+
+### 21.1f Hecho en v5.8
+
+| Pantalla | Mejora | Dónde |
+| --- | --- | --- |
+| Acceso | La luz del lienzo: cada trazo se graba con una luz en la punta, una luz rasante cruza mientras se construye, una lumbre sube detrás del templo y el sello se enciende al final | §11.1 |
+| Marca | El nombre en mayúsculas romanas, «IUSIA», con IUS resaltado; en el acceso, con resplandor, filete y un destello al terminar la obra | §3.2 |
 
 ### 21.2 Pendiente
 

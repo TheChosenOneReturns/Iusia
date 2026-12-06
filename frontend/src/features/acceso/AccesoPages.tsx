@@ -10,6 +10,7 @@ import { navigateWithTransition } from '../../lib/viewTransition'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { Marca } from '../../components/brand/Marca'
 import { Mazo } from '../../components/brand/Mazo'
+import { NombreIusia } from '../../components/brand/NombreIusia'
 import { IMPACTO_MS, movimientoPermitido } from '../../lib/movimiento'
 import { usePrimeraVez } from '../../components/elenco/entradas'
 
@@ -60,7 +61,7 @@ function AccessLayout({ title, intro, children, golpe = 0 }: { title: string; in
 
   return (
     <div className="acceso">
-      <aside className="acceso-tinta" data-paused={hidden || undefined} aria-hidden="true">
+      <aside className="acceso-tinta" data-paused={hidden || undefined} data-obra={primeraVez || undefined} aria-hidden="true">
         {/* El palacio que se construye (DESIGN.md §11.1), en su propio chunk. Sin los aros de la roseta de fondo. */}
         {palacio && (
           <Suspense fallback={null}>
@@ -70,7 +71,7 @@ function AccessLayout({ title, intro, children, golpe = 0 }: { title: string; in
         <div className="acceso-tinta-contenido">
           <div className="acceso-identidad">
             <Marca tamano={92} animar className="acceso-marca" />
-            <p className="acceso-nombre-grande">Iusia</p>
+            <p className="acceso-nombre-grande"><NombreIusia /></p>
             <p className="acceso-etimologia"><i lang="la">Ius</i>: el derecho, en latín.</p>
           </div>
           <p className="acceso-lema">Cada monto, con su fórmula, su norma y su fuente.</p>

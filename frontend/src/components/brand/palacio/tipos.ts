@@ -5,7 +5,8 @@ export interface FaseObra {
   duracion: number
   /** Línea de trazado: se dibuja fuerte y queda tenue. */
   guia: boolean
-  trazos: { ancho: number; d: string }[]
+  /** `largo`: lo que mide la ruta en unidades del lienzo, para la estela de la luz que la dibuja. */
+  trazos: { ancho: number; largo: number; d: string }[]
 }
 
 export interface Obra {
