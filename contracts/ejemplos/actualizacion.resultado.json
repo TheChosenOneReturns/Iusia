@@ -1,0 +1,57 @@
+{
+  "summary": "Actualizador de importes (resultado): dos importes llevados a octubre 2026 con el IPC del INDEC (datos ficticios)",
+  "value": {
+    "serie": "ipc",
+    "descripcion": "Índice de Precios al Consumidor, nivel general nacional",
+    "unidad": "índice base diciembre 2016 = 100",
+    "periodo_destino": "2026-10",
+    "valor_destino": "12785.9321",
+    "importes": [
+      {
+        "periodo": "2020-01",
+        "monto": "10000.00",
+        "concepto": "Cuota de enero 2020",
+        "valor_origen": "289.8299",
+        "coeficiente": "44.115297",
+        "variacion": "4311.53",
+        "actualizado": "441152.97"
+      },
+      {
+        "periodo": "2023-12",
+        "monto": "150000.00",
+        "valor_origen": "3533.1922",
+        "coeficiente": "3.618805",
+        "variacion": "261.88",
+        "actualizado": "542820.75"
+      }
+    ],
+    "totales": {
+      "original": "160000.00",
+      "actualizado": "983973.72"
+    },
+    "trazabilidad": [
+      {
+        "paso": "Valor de la serie en octubre 2026",
+        "valor": "12785.9321",
+        "unidad": "coeficiente",
+        "formula": "Índice de Precios al Consumidor, nivel general nacional (índice base diciembre 2016 = 100)",
+        "norma": "Cálculo aritmético sobre la serie oficial; no aplica una norma propia",
+        "fuente": "INDEC, vía Series de Tiempo de datos.gob.ar",
+        "fuente_url": "https://apis.datos.gob.ar/series/api/series/?ids=148.3_INIVELNAL_DICI_M_26&format=csv"
+      },
+      {
+        "paso": "Importes actualizados",
+        "valor": "983973.72",
+        "unidad": "pesos",
+        "formula": "Por importe: monto × (valor de octubre 2026 / valor de su período), con el coeficiente a seis decimales y el resultado al centavo",
+        "norma": "Cálculo aritmético sobre la serie oficial; no aplica una norma propia",
+        "fuente": "INDEC, vía Series de Tiempo de datos.gob.ar",
+        "fuente_url": "https://apis.datos.gob.ar/series/api/series/?ids=148.3_INIVELNAL_DICI_M_26&format=csv"
+      }
+    ],
+    "advertencias": [
+      "La actualización por índice es una herramienta de cálculo: no es la movilidad legal ni un criterio judicial. Para el haber, usá la movilidad o la liquidación."
+    ],
+    "version_datos": "2026-12"
+  }
+}

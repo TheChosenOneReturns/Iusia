@@ -1,0 +1,23 @@
+{
+  "summary": "Calculadora de intereses: tres importes llevados al 30/11/2026 con la tasa pasiva del BCRA (datos ficticios)",
+  "value": {
+    "fecha_liquidacion": "2026-11-30",
+    "tasa": "pasiva_bcra",
+    "importes": [
+      {
+        "fecha": "2024-03-31",
+        "monto": "100000.00",
+        "concepto": "Diferencia de marzo 2024"
+      },
+      {
+        "fecha": "2025-06-30",
+        "monto": "50000.00",
+        "concepto": "Diferencia de junio 2025"
+      },
+      {
+        "fecha": "2026-01-15",
+        "monto": "25000.00"
+      }
+    ]
+  }
+}

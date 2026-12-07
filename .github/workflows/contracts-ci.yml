@@ -78,6 +78,8 @@ jobs:
           post /v1/cuentas cuenta.solicitud.json | jq -e '.mensaje | length > 0'
           post /v1/moratoria moratoria.solicitud.json | jq -e '.meses_faltantes == 177'
           post /v1/comparativo comparativo.solicitud.json | jq -e '.mayor_total == "ISBIC y Ley 27.426 en 2020" and .escenarios[0].totales.total == "0.00"'
+          post /v1/intereses intereses.solicitud.json | jq -e '.totales.total == "295964.03" and .importes[0].coeficiente == "1.970911"'
+          post /v1/actualizacion actualizacion.solicitud.json | jq -e '.importes[0].actualizado == "441152.97" and .totales.actualizado == "983973.72"'
           post /v1/cuentas/invitacion token.solicitud.json | jq -e '.estudio == "Estudio Ficticio"'
           sesion POST /v1/cuentas/invitacion/aceptacion token.solicitud.json | jq -e '.rol == "integrante"'
           sesion PATCH /v1/cuenta cuenta.modificacion.json | jq -e '.nombre == "Laura Ficticia de Prueba"'

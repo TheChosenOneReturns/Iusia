@@ -2439,3 +2439,51 @@ def test_liquidacion_bonifica_la_diferencia_del_mes_y_la_del_aguinaldo():
     )
     assert _d(resultado["totales"]["bonificacion_zona_austral"]) == bonificaciones
     assert any("cobrado` va sin la bonificación" in a for a in resultado["advertencias"])
+
+
+# --- Calculadoras de intereses y actualización (T-79) -------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("nombre", "esquema"),
+    [
+        ("intereses.solicitud.json", "InteresesSolicitud"),
+        ("intereses.resultado.json", "InteresesResultado"),
+        ("actualizacion.solicitud.json", "ActualizacionSolicitud"),
+        ("actualizacion.resultado.json", "ActualizacionResultado"),
+    ],
+)
+def test_ejemplos_de_las_calculadoras_cumplen_el_contrato(nombre, esquema):
+    assert errores_contra(esquema, ejemplo(nombre)) == []
+
+
+def test_ejemplo_de_intereses_es_coherente():
+    resultado = ejemplo("intereses.resultado.json")
+    capital = intereses = Decimal(0)
+    for importe in resultado["importes"]:
+        monto, coeficiente = Decimal(importe["monto"]), Decimal(importe["coeficiente"])
+        assert len(importe["coeficiente"].split(".")[1]) == 6
+        assert Decimal(importe["interes"]) == _centavos(monto * (coeficiente - 1))
+        assert Decimal(importe["total"]) == monto + Decimal(importe["interes"])
+        capital += monto
+        intereses += Decimal(importe["interes"])
+    assert resultado["totales"] == {
+        "capital": f"{capital:.2f}",
+        "intereses": f"{intereses:.2f}",
+        "total": f"{capital + intereses:.2f}",
+    }
+
+
+def test_ejemplo_de_actualizacion_es_coherente():
+    resultado = ejemplo("actualizacion.resultado.json")
+    destino = Decimal(resultado["valor_destino"])
+    for importe in resultado["importes"]:
+        monto = Decimal(importe["monto"])
+        coeficiente = (destino / Decimal(importe["valor_origen"])).quantize(
+            Decimal("0.000001"), rounding=ROUND_HALF_UP
+        )
+        assert Decimal(importe["coeficiente"]) == coeficiente
+        assert Decimal(importe["actualizado"]) == _centavos(monto * coeficiente)
+        assert Decimal(importe["variacion"]) == ((coeficiente - 1) * 100).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )

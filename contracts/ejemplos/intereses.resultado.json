@@ -1,0 +1,76 @@
+{
+  "summary": "Calculadora de intereses (resultado): tres importes llevados al 30/11/2026 con la tasa pasiva del BCRA (datos ficticios)",
+  "value": {
+    "tasa": "pasiva_bcra",
+    "fecha_liquidacion": "2026-11-30",
+    "importes": [
+      {
+        "fecha": "2024-03-31",
+        "monto": "100000.00",
+        "concepto": "Diferencia de marzo 2024",
+        "coeficiente": "1.970911",
+        "interes": "97091.10",
+        "total": "197091.10"
+      },
+      {
+        "fecha": "2025-06-30",
+        "monto": "50000.00",
+        "concepto": "Diferencia de junio 2025",
+        "coeficiente": "1.387189",
+        "interes": "19359.45",
+        "total": "69359.45"
+      },
+      {
+        "fecha": "2026-01-15",
+        "monto": "25000.00",
+        "coeficiente": "1.180539",
+        "interes": "4513.48",
+        "total": "29513.48"
+      }
+    ],
+    "totales": {
+      "capital": "175000.00",
+      "intereses": "120964.03",
+      "total": "295964.03"
+    },
+    "trazabilidad": [
+      {
+        "paso": "Índice de la tasa pasiva a la liquidación",
+        "valor": "28194.8218",
+        "unidad": "coeficiente",
+        "formula": "100 + porcentaje acumulado desde el 01/04/1991 al 30/11/2026",
+        "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA para las deudas previsionales",
+        "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia)",
+        "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+      },
+      {
+        "paso": "Capital",
+        "valor": "175000.00",
+        "unidad": "pesos",
+        "formula": "Suma de 3 importes",
+        "norma": "Dato de entrada",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Intereses",
+        "valor": "120964.03",
+        "unidad": "pesos",
+        "formula": "Por importe: monto × (índice a la liquidación / índice a su fecha − 1), con el coeficiente a seis decimales y el interés al centavo",
+        "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA para las deudas previsionales",
+        "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia)",
+        "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+      },
+      {
+        "paso": "Total",
+        "valor": "295964.03",
+        "unidad": "pesos",
+        "formula": "Capital + intereses",
+        "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA para las deudas previsionales"
+      }
+    ],
+    "advertencias": [
+      "Los intereses son simples sobre cada importe, con la tasa pasiva del BCRA (Spitale). No descuenta pagos a cuenta ni retenciones: para una sentencia, usá la liquidación."
+    ],
+    "version_datos": "2026-12"
+  }
+}

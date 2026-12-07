@@ -672,6 +672,95 @@ paths:
         '422':
           $ref: '#/components/responses/SolicitudInvalida'
 
+  /v1/intereses:
+    post:
+      operationId: calcularIntereses
+      tags: [calculos]
+      summary: Calcula los intereses de una lista de importes hasta una fecha
+      description: |
+        Calculadora suelta (T-79, guía del backend B-25). Cada importe se lleva de su fecha a `fecha_liquidacion`
+        con la tasa pasiva promedio del BCRA para uso de la justicia (Comunicado P 14.290), la que fijó la Corte
+        en Spitale (2004) para las deudas previsionales:
+        - coeficiente = índice a `fecha_liquidacion` / índice a la fecha del importe, con seis decimales (el
+          índice es 100 más el porcentaje acumulado desde el 01/04/1991);
+        - interés = monto × (coeficiente − 1), al centavo; total = monto + interés.
+
+        Es la misma cuenta que los intereses de `/v1/liquidacion`, sin prescripción, aguinaldo ni pagos a cuenta.
+        Un importe posterior a `fecha_liquidacion` responde 422; una fecha fuera de la tasa cargada, 404.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InteresesSolicitud'
+            examples:
+              tres_importes:
+                $ref: './ejemplos/intereses.solicitud.json'
+      responses:
+        '200':
+          description: Intereses de cada importe y totales.
+          headers:
+            X-Iusia-Motor:
+              $ref: '#/components/headers/VersionMotor'
+            X-Iusia-Datos:
+              $ref: '#/components/headers/HuellaDatosEncabezado'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InteresesResultado'
+              examples:
+                tres_importes:
+                  $ref: './ejemplos/intereses.resultado.json'
+        '404':
+          $ref: '#/components/responses/SinDatos'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
+  /v1/actualizacion:
+    post:
+      operationId: actualizarImportes
+      tags: [calculos]
+      summary: Actualiza importes de un período a otro con una serie oficial
+      description: |
+        Calculadora suelta (T-79, guía del backend B-25). Cada importe se lleva de su período a `periodo_destino`
+        con la serie elegida, la misma que sirve `GET /v1/indices/{serie}`:
+        - `ipc`: IPC nacional del INDEC, desde diciembre 2016;
+        - `ripte`: RIPTE de la Secretaría de Seguridad Social;
+        - `isbic`: ISBIC de personal no calificado, de 1988 a 08/2015 (los meses provisorios no se usan).
+
+        coeficiente = valor de `periodo_destino` / valor del período del importe, con seis decimales; actualizado =
+        monto × coeficiente, al centavo. Un período de destino anterior al del importe da un coeficiente menor que
+        uno. Es aritmética sobre la serie: no es la movilidad legal ni un criterio judicial, y la respuesta lo
+        advierte. Un período sin dato en la serie responde 404.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizacionSolicitud'
+            examples:
+              ipc:
+                $ref: './ejemplos/actualizacion.solicitud.json'
+      responses:
+        '200':
+          description: Cada importe actualizado y los totales.
+          headers:
+            X-Iusia-Motor:
+              $ref: '#/components/headers/VersionMotor'
+            X-Iusia-Datos:
+              $ref: '#/components/headers/HuellaDatosEncabezado'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActualizacionResultado'
+              examples:
+                ipc:
+                  $ref: './ejemplos/actualizacion.resultado.json'
+        '404':
+          $ref: '#/components/responses/SinDatos'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
   /v1/sesion:
     post:
       operationId: ingresar
@@ -5636,3 +5725,191 @@ components:
         firma_valida:
           type: boolean
           description: La firma corresponde a `huella_registro` con la clave de `/v1/constancias/clave-publica`.
+
+    InteresesSolicitud:
+      type: object
+      additionalProperties: false
+      required: [fecha_liquidacion, importes]
+      properties:
+        fecha_liquidacion:
+          $ref: '#/components/schemas/Fecha'
+          description: Fecha hasta la que corren los intereses.
+        tasa:
+          type: string
+          enum: [pasiva_bcra]
+          default: pasiva_bcra
+          description: Tasa pasiva promedio del BCRA (Comunicado P 14.290, Spitale). Otras tasas, con su norma, más adelante.
+        importes:
+          type: array
+          minItems: 1
+          maxItems: 600
+          items:
+            $ref: '#/components/schemas/ImporteFechado'
+
+    ImporteFechado:
+      type: object
+      additionalProperties: false
+      required: [fecha, monto]
+      properties:
+        fecha:
+          $ref: '#/components/schemas/Fecha'
+          description: Desde cuándo corren los intereses. No puede ser posterior a `fecha_liquidacion`.
+        monto:
+          $ref: '#/components/schemas/Monto'
+          description: Mayor que cero.
+        concepto:
+          type: string
+          minLength: 1
+          maxLength: 120
+
+    InteresesResultado:
+      type: object
+      required: [tasa, fecha_liquidacion, importes, totales, trazabilidad, advertencias, version_datos]
+      properties:
+        tasa:
+          type: string
+          enum: [pasiva_bcra]
+        fecha_liquidacion:
+          $ref: '#/components/schemas/Fecha'
+        importes:
+          type: array
+          description: En el orden de la solicitud.
+          items:
+            $ref: '#/components/schemas/ImporteConInteres'
+        totales:
+          type: object
+          required: [capital, intereses, total]
+          properties:
+            capital:
+              $ref: '#/components/schemas/Monto'
+            intereses:
+              $ref: '#/components/schemas/Monto'
+            total:
+              $ref: '#/components/schemas/Monto'
+        trazabilidad:
+          type: array
+          items:
+            $ref: '#/components/schemas/Paso'
+        advertencias:
+          type: array
+          items:
+            type: string
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+
+    ImporteConInteres:
+      type: object
+      required: [fecha, monto, coeficiente, interes, total]
+      properties:
+        fecha:
+          $ref: '#/components/schemas/Fecha'
+        monto:
+          $ref: '#/components/schemas/Monto'
+        concepto:
+          type: string
+          description: El de la solicitud, si llegó.
+        coeficiente:
+          $ref: '#/components/schemas/Decimal'
+          description: Índice a la liquidación / índice a `fecha`, con seis decimales.
+        interes:
+          $ref: '#/components/schemas/Monto'
+          description: monto × (coeficiente − 1), al centavo.
+        total:
+          $ref: '#/components/schemas/Monto'
+
+    ActualizacionSolicitud:
+      type: object
+      additionalProperties: false
+      required: [serie, periodo_destino, importes]
+      properties:
+        serie:
+          type: string
+          enum: [ipc, ripte, isbic]
+        periodo_destino:
+          $ref: '#/components/schemas/Periodo'
+          description: Período al que se llevan los importes.
+        importes:
+          type: array
+          minItems: 1
+          maxItems: 600
+          items:
+            $ref: '#/components/schemas/ImporteMensual'
+
+    ImporteMensual:
+      type: object
+      additionalProperties: false
+      required: [periodo, monto]
+      properties:
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+        monto:
+          $ref: '#/components/schemas/Monto'
+          description: Mayor que cero.
+        concepto:
+          type: string
+          minLength: 1
+          maxLength: 120
+
+    ActualizacionResultado:
+      type: object
+      required: [serie, descripcion, unidad, periodo_destino, valor_destino, importes, totales, trazabilidad, advertencias, version_datos]
+      properties:
+        serie:
+          type: string
+          enum: [ipc, ripte, isbic]
+        descripcion:
+          type: string
+        unidad:
+          type: string
+        periodo_destino:
+          $ref: '#/components/schemas/Periodo'
+        valor_destino:
+          $ref: '#/components/schemas/Decimal'
+          description: Valor de la serie en `periodo_destino`.
+        importes:
+          type: array
+          description: En el orden de la solicitud.
+          items:
+            $ref: '#/components/schemas/ImporteActualizado'
+        totales:
+          type: object
+          required: [original, actualizado]
+          properties:
+            original:
+              $ref: '#/components/schemas/Monto'
+            actualizado:
+              $ref: '#/components/schemas/Monto'
+        trazabilidad:
+          type: array
+          items:
+            $ref: '#/components/schemas/Paso'
+        advertencias:
+          type: array
+          items:
+            type: string
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+
+    ImporteActualizado:
+      type: object
+      required: [periodo, monto, valor_origen, coeficiente, variacion, actualizado]
+      properties:
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+        monto:
+          $ref: '#/components/schemas/Monto'
+        concepto:
+          type: string
+          description: El de la solicitud, si llegó.
+        valor_origen:
+          $ref: '#/components/schemas/Decimal'
+          description: Valor de la serie en `periodo`.
+        coeficiente:
+          $ref: '#/components/schemas/Decimal'
+          description: valor_destino / valor_origen, con seis decimales.
+        variacion:
+          $ref: '#/components/schemas/Porcentaje'
+          description: (coeficiente − 1) × 100, con dos decimales.
+        actualizado:
+          $ref: '#/components/schemas/Monto'
+          description: monto × coeficiente, al centavo.
