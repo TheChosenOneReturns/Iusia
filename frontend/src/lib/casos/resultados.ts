@@ -87,6 +87,19 @@ export function separar(snapshot: CaseSnapshot): { borrador: CaseSnapshot; resul
   return { borrador: { fields, stages: snapshot.stages }, resultados }
 }
 
+/**
+ * El borrador que guarda el autoguardado: sin resultados, que se sellan solo al tocar «Guardar» (cada sello es una
+ * constancia para siempre). Saca también la marca de un resultado que el servidor no tiene, porque reabrir el caso
+ * con la marca y sin el resultado lo dejaría roto; un resultado ya guardado conserva su marca y queda el guardado.
+ */
+export function borradorParaAutoguardar(snapshot: CaseSnapshot, guardadas: ReadonlySet<Etapa>): CaseSnapshot {
+  const { borrador } = separar(snapshot)
+  for (const [clave, valor] of Object.entries(borrador.fields)) {
+    if (esObjeto(valor) && typeof valor[MARCA] === 'string' && !guardadas.has(valor[MARCA] as Etapa)) delete borrador.fields[clave]
+  }
+  return borrador
+}
+
 /** Arma el caso en memoria con el borrador y los resultados guardados. */
 export function unir(borrador: unknown, resultados: Partial<Record<Etapa, { solicitud: unknown; resultado: unknown }>>): CaseSnapshot {
   const base = esObjeto(borrador) ? borrador : {}

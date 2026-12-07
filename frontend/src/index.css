@@ -9721,3 +9721,66 @@ body { background-image: var(--grano-papel); }
   .indices-grafico-linea { stroke: CanvasText; }
   .indices-grafico-area { fill: none; }
 }
+
+/* ══ v5.10 · Carga del caso (T-65) ═══════════════════════════════
+   Con el caso cargado, la Historia Laboral queda como una línea para importar otra; junto a «Guardar», el estado
+   del borrador que se guarda solo. */
+.historia-compacta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem 0.875rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 0.75rem;
+  background: var(--color-slate-50);
+}
+
+.historia-compacta > div { flex: 1 1 14rem; }
+
+.historia-compacta-icono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 0.5rem;
+  background: var(--tone-accent-bg);
+  color: var(--tone-accent-accent);
+}
+
+.case-autosave {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+/* Un punto del color del estado antes del texto: verde guardado, ámbar sin guardar, y late mientras guarda. */
+.case-autosave:not(:empty)::before {
+  content: "";
+  display: inline-block;
+  inline-size: 0.4375rem;
+  block-size: 0.4375rem;
+  margin-inline-end: 0.375rem;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 0.0625rem;
+}
+
+.case-autosave[data-estado="guardado"] { color: var(--tone-positive-text); }
+.case-autosave[data-estado="pausado"],
+.case-autosave[data-estado="error"] { color: var(--tone-warning-text); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .case-autosave[data-estado="guardando"]::before { animation: borrador-late 0.9s ease-in-out infinite alternate; }
+}
+
+@keyframes borrador-late {
+  from { opacity: 0.25; }
+  to { opacity: 1; }
+}
+
+@media (forced-colors: active) {
+  .historia-compacta { border-color: CanvasText; }
+  .case-autosave:not(:empty)::before { background: CanvasText; }
+}

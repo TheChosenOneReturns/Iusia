@@ -836,9 +836,17 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 ### 11.5 Carga del caso
 
 - **Propósito:** cargar una sola vez lo que necesita el cálculo, con la menor fricción posible.
-- **Arriba:** un encabezado compacto y la línea «¿Es otra prestación?», con accesos a retiro y pensión.
+- **Arriba:** un encabezado compacto, con **Caso nuevo** a la derecha, y la línea «¿Es otra prestación?», con accesos a retiro y pensión.
+- **Caso nuevo** pide confirmación. Un caso guardado queda guardado (con la casilla «Archivarlo también»); uno sin guardar se descarta. La carga vuelve a empezar vacía.
+- **Borrador automático:** con sesión, la carga se guarda sola como borrador 1,5 s después del último cambio, sin sellar resultados (cada sello es una constancia para siempre: se sella con «Guardar»).
+  - Sin caso abierto, se crea en cuanto hay datos: servicios, remuneraciones, fechas o un resultado. Lleva el nombre elegido de la Historia Laboral o «Borrador del 6 de diciembre». Pasar de paso no crea nada, y el caso de ejemplo no se guarda.
+  - Junto a «Guardar», el estado: «Guardando el borrador…», «Borrador guardado» o «Borrador sin guardar», con un punto del color del estado. Un conflicto o una sesión vencida lo pausan y se avisan una vez, sin abrir el reingreso.
 - **Paso 1 · Datos del caso:**
-  - **Importar la Historia Laboral:** PDF o fotos, leídos en el navegador. Con el caso vacío es la primera opción, destacada. Cada fila queda *lista*, *para revisar* (con su motivo) u *omitida*.
+  - **Importar la Historia Laboral:** PDF o fotos, leídos en el navegador. Con el caso vacío es la primera opción, destacada; con datos, una línea con lo importado y **Importar otra** (en los pasos 1 a 3; nunca en la revisión). Cada fila queda *lista*, *para revisar* (con su motivo) u *omitida*.
+    - Propone, cada uno con su casilla, el **nombre del caso** (el apellido y nombre del documento) y la **fecha de cese** (el fin del último servicio listo con aportes). Marcadas si el caso no los tiene; sin marcar si tiene otro.
+    - **Agregar al caso** suma servicios y remuneraciones directo: no hay CSV que bajar y volver a subir.
+    - Las secciones informativas (plan de pagos, desempleo, blanqueo…) van en un renglón por sección; el plan de pagos suma un aviso que lleva a Moratoria.
+  - Si el motor dice que falta algo en la **fecha de cese** (por ejemplo, ninguna remuneración en los 120 meses anteriores), la revisión ofrece **Corregir la fecha de cese**, que vuelve a este paso con el aviso en el campo.
   - **Prestación y fechas:** prestación, criterio, alta y cese.
   - **Afiliado:** sexo y nacimiento; los hijos, plegados con su valor actual.
   - **Régimen de jubilación**, plegado con su valor actual.
@@ -1276,7 +1284,7 @@ Los casos contienen **datos personales** del afiliado (nombre, CUIL, fechas, rem
 
 - **Nada del caso en el navegador:** ni en `localStorage` ni en `sessionStorage`. Solo las preferencias del equipo (tema, densidad, riel) y, con el mock, el id de la cuenta ficticia.
 - **Los casos guardados se cifran en el servidor** (AES-256-GCM). El nombre del caso queda en claro para buscar.
-- **La Historia Laboral se lee en el navegador:** el PDF no sale del equipo, y el nombre, el DNI y el CUIL del documento no se guardan.
+- **La Historia Laboral se lee en el navegador:** el PDF no sale del equipo. El DNI y el CUIL no se guardan; el nombre, solo si la persona lo elige como nombre del caso (decisión del humano, T-65).
 - **El catálogo de actividades** se guarda solo mientras dura la pestaña, y no tiene datos del caso.
 - **Computadora compartida y pantalla compartida:** modo privado, sesión de 12 horas sin extensión y cierre de sesión visible en la cuenta.
 - **Ejemplos y diseños con datos ficticios** («Pérez Ficticio, Juan»). Ninguna captura de Figma ni de documentación con datos reales.
@@ -1469,6 +1477,15 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | --- | --- | --- |
 | Entrega | Cada constancia lleva su QR junto al código, para verificarla con el teléfono desde el papel (`uqr`, solo en el chunk del expediente) | §16.2 |
 | Resultados | El menú «Entregar» quedaba debajo de la tarjeta del resultado, y «Entregar el expediente» no se podía tocar: el encabezado con viñeta sube de capa mientras el menú está abierto. Un e2e lo cubre | §11.11 |
+
+### 21.1k Carga del caso (T-65)
+
+| Pantalla | Mejora | Dónde |
+| --- | --- | --- |
+| Carga del caso | Borrador automático sin sellar, con su estado junto a «Guardar» | §11.5 |
+| Carga del caso | «Caso nuevo» con confirmación: descarta lo sin guardar o cierra (y archiva, si se pide) lo guardado | §11.5 |
+| Carga del caso | La Historia Laboral se achica a una línea con datos, propone nombre y cese, entra directo al caso y agrupa el plan de pagos | §11.5 |
+| Carga del caso | «Corregir la fecha de cese» cuando el motor señala ese campo (T-64) | §11.5 |
 
 ### 21.2 Pendiente
 

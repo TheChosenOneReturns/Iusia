@@ -79,7 +79,7 @@ En el celular, el riel se reemplaza por una barra inferior con los accesos más 
 
 Debajo de la barra, en las pantallas de cálculo, una línea con las etapas del expediente: **Carga, Haber inicial, Comparación, Movilidad, Liquidación y Entrega**. Cada etapa terminada lleva una tilde; la siguiente sugerida dice «Siguiente». Si los datos oficiales cambiaron después de calcular, el hilo marca el caso como **Desactualizado**: Iusia nunca recalcula solo, te avisa para que decidas.
 
-A la derecha, **Guardar caso** guarda el borrador y los resultados en la cuenta del estudio.
+A la derecha, **Guardar caso** guarda el borrador y los resultados en la cuenta del estudio, y sella cada resultado con su constancia. Mientras cargás, el borrador se guarda solo (sin sellar): al lado del botón dice **Borrador guardado**, o **Borrador sin guardar** si algo lo impidió.
 
 ### Colores que significan algo
 
@@ -203,12 +203,19 @@ Arriba, **¿Es otra prestación?** lleva directo al retiro por invalidez o a la 
 
 A la derecha, la **ficha en carga** resume lo cargado (prestación, criterio, período de alta, servicios y base remuneratoria) y los **montos publicados** del mes.
 
+**Se guarda solo.** Con tu cuenta abierta, en cuanto cargás datos el caso se guarda como borrador y aparece en Casos guardados. Si importaste la Historia Laboral y elegiste usar el nombre, se llama así; si no, «Borrador del» y la fecha. Los resultados se guardan y se sellan cuando tocás **Guardar**.
+
+**Caso nuevo** (arriba a la derecha) deja la carga vacía para empezar otro. Si el caso estaba guardado, queda en Casos guardados; podés tildar **Archivarlo también** para que no aparezca en la lista. Si no estaba guardado, se descarta.
+
 ### Paso 1 · Datos del caso
 
 1. **Importar la Historia Laboral** (opcional): soltá el PDF de Mi ANSES o fotos de sus páginas. Se lee en tu navegador: el archivo no sale de tu equipo.
    - Iusia propone servicios y remuneraciones sacados de la evidencia de aportes, cada uno marcado como **listo**, **para revisar** (con su motivo) u **omitido**.
-   - Revisá la lista, elegí qué incorporar y confirmá. Nada entra solo si está para revisar.
-   - El nombre, el DNI y el CUIL del documento no se guardan.
+   - Revisá la lista, elegí qué incorporar y tocá **Agregar al caso**: los servicios y las remuneraciones entran directo, sin bajar ni subir ningún CSV. Nada entra solo si está para revisar.
+   - Iusia propone el **nombre del caso** (el apellido y nombre del documento) y la **fecha de cese** (el fin del último servicio con aportes). Destildá lo que no quieras usar. El DNI y el CUIL no se guardan.
+   - Un plan de pagos (moratoria) aparece como un aviso, no como cientos de filas.
+   - Después, la importación queda como una línea con lo que agregaste y **Importar otra**.
+   - Si al calcular el motor dice que no hay remuneraciones en los 120 meses anteriores al cese, **Corregir la fecha de cese** te lleva al campo. Pasa cuando la fecha de cese es la de hoy y la persona dejó de trabajar antes.
 2. **Prestación y fechas:** prestación (jubilación ordinaria o prestación por edad avanzada), criterio de actualización (**Coeficientes oficiales** o **ISBIC judicial**), período de alta y fecha de cese.
 3. **Datos del afiliado:** sexo a efectos del régimen, fecha de nacimiento y, si corresponden, hijos (para el cómputo por hijos y las tareas de cuidado).
 4. **Régimen de jubilación:** general o especial (docente, docente universitario, investigador, Magistratura y Ministerio Público, Servicio Exterior). Un régimen especial pide sus datos propios:

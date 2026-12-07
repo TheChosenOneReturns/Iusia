@@ -157,6 +157,8 @@ export interface Repositorio {
     obtener(id: string): Promise<Caso>
     crear(datos: { nombre: string; tramite: Tramite; snapshot: CaseSnapshot }): Promise<Caso>
     guardar(id: string, datos: { snapshot: CaseSnapshot; version: number }): Promise<Caso>
+    /** Solo el borrador, sin sellar resultados: lo usa el autoguardado de la carga (T-65). Con `nombre`, lo renombra. */
+    guardarBorrador(id: string, datos: { snapshot: CaseSnapshot; version: number; nombre?: string }): Promise<Caso>
     archivar(id: string, archivado: boolean): Promise<void>
   }
   constancias: {
