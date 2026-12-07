@@ -293,12 +293,12 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
               </p>
               {result.total_mensual && (
                 <p className="verdict-total m-0 text-sm text-white/85">
-                  Cobro del mes de alta, con suplemento y bono:{' '}
+                  Cobro del mes de alta, con suplemento{result.bonificacion_zona_austral ? ', zona austral' : ''} y bono:{' '}
                   <a href="#cobro-mensual-section" className="font-semibold tabular-amount whitespace-nowrap text-white">{formatPesos(result.total_mensual)}</a>
                 </p>
               )}
               {!embedded && <div className="verdict-next no-print">
-                <ShellLink to="/movilidad" state={{ haber: result.haber_inicial, periodo_base: result.periodo_alta, treinta_anios_efectivos: result.suplemento_smvm?.aplica ?? false }} className="verdict-next-link">
+                <ShellLink to="/movilidad" state={{ haber: result.haber_inicial, periodo_base: result.periodo_alta, treinta_anios_efectivos: result.suplemento_smvm?.aplica ?? false, zona_austral: result.bonificacion_zona_austral?.zona }} className="verdict-next-link">
                   Proyectar con movilidad <ArrowRight aria-hidden="true" size={15} />
                 </ShellLink>
                 <span className="text-xs text-white/75">Siguiente paso: actualizar este haber hasta hoy o hasta la fecha de una sentencia.</span>
@@ -321,7 +321,9 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
 
           <MonthlyPayment id="cobro-mensual" periodo={result.periodo_alta} guarantees={result}
             base={{ label: 'Haber inicial', amount: result.haber_inicial }}
-            caption="Haber, suplemento del 82 % del SMVM y bono previsional del mes de alta" />
+            caption={result.bonificacion_zona_austral
+              ? 'Haber, suplemento del 82 % del SMVM, bonificación por zona austral y bono previsional del mes de alta'
+              : 'Haber, suplemento del 82 % del SMVM y bono previsional del mes de alta'} />
 
           {result.regimen_especial && (
             <section

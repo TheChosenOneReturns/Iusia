@@ -1062,6 +1062,41 @@ export interface components {
             fuente_url: string;
         };
         /**
+         * @description Provincia o partido de residencia del beneficiario con bonificación por zona austral (Ley 19.485 art. 1,
+         *     texto del Decreto 1472/2008 art. 15): Río Negro, Neuquén, Chubut, Santa Cruz, La Pampa, Tierra del Fuego e
+         *     Islas del Atlántico Sur, y el partido de Carmen de Patagones (Buenos Aires). La residencia la declara quien
+         *     consulta: la API no la verifica. Más de 90 días corridos fuera del país hacen perder la bonificación
+         *     (Res. ANSES 918/2024 art. 4).
+         * @enum {string}
+         */
+        ZonaAustral: "rio_negro" | "neuquen" | "chubut" | "santa_cruz" | "la_pampa" | "tierra_del_fuego" | "carmen_de_patagones";
+        /**
+         * @description Bonificación por zona austral del mes: monto = base × (coeficiente − 1), redondeado al centavo.
+         *     - Coeficiente 1,40 desde octubre 2008 en todas las zonas (Ley 19.485 art. 1, texto del Decreto 1472/2008
+         *       art. 15, B.O. 16/9/2008; la API toma el primer mes completo de vigencia). Antes, 1,20: desde marzo 1972 en
+         *       Río Negro, Neuquén, Chubut, Santa Cruz y Tierra del Fuego (texto original, art. 3), y desde diciembre
+         *       2004 también en La Pampa y Carmen de Patagones (Ley 25.955, vigente desde el 30/11/2004; Res. ANSES
+         *       637/2006 art. 1). Una zona que todavía no la tenía en el mes informa coeficiente 1,00 y monto 0,00.
+         *     - La base es el haber ya topeado más el suplemento del art. 125 bis, si lo hay: el 82 % del SMVM se
+         *       incrementa antes en el porcentaje de la zona (Res. SSS 25-E/2017, anexo punto 5). El haber máximo no
+         *       recorta la bonificación.
+         *     - No entra en el H del bono previsional (criterio: el decreto mira el haber previsional, y la bonificación
+         *       compensa la residencia), ni en la movilidad: cada mes se calcula sobre el haber de ese mes.
+         */
+        BonificacionZonaAustral: {
+            zona: components["schemas"]["ZonaAustral"];
+            /** @description Coeficiente del mes, por ejemplo "1.40"; "1.00" si la zona todavía no tenía la bonificación. */
+            coeficiente: components["schemas"]["Decimal"];
+            /** @description El haber más el suplemento del art. 125 bis. */
+            base: components["schemas"]["Monto"];
+            monto: components["schemas"]["Monto"];
+            /** @description Cuenta con los montos, por ejemplo "$ 668.780,36 × 0,40 = $ 267.512,14". */
+            formula: string;
+            norma: string;
+            /** Format: uri */
+            fuente_url: string;
+        };
+        /**
          * @description Suplemento del art. 125 bis de la Ley 24.241 (incorporado por la Ley 27.426 art. 5), reglamentado por la
          *     Res. SSS 25-E/2017 desde el 01/01/2018 (art. 1). Quien tiene derecho recibe lo que le falte para llegar al
          *     82 % del SMVM del mes: suplemento = máx(0; 0,82 × SMVM − haber) si aplica, y 0 si no.
@@ -1079,8 +1114,9 @@ export interface components {
          *       ficto para acceder a la PBU. La API no los cuenta como aportes efectivos para el suplemento (criterio):
          *       29 años con aportes más uno por hijos no son 30 años efectivos (`via_acceso: computo_por_hijos`).
          *     - Se paga por beneficio (anexo, punto 3), así que `otras_prestaciones` no lo cambia. Queda fuera de la
-         *       movilidad y la movilidad puede absorberlo (punto 4). La API no calcula el adicional por zona austral
-         *       (punto 5).
+         *       movilidad y la movilidad puede absorberlo (punto 4). Con zona austral, el 82 % se incrementa antes en el
+         *       porcentaje de la zona (punto 5): la bonificación se calcula sobre el haber más el suplemento (ver
+         *       `BonificacionZonaAustral`).
          */
         SuplementoSmvm: {
             /**
@@ -1429,6 +1465,11 @@ export interface components {
              *     beneficio.
              */
             otras_prestaciones?: components["schemas"]["MontoNoNegativo"];
+            /**
+             * @description Zona de residencia del beneficiario. Con el campo, el resultado suma `bonificacion_zona_austral` y la
+             *     incluye en `total_mensual`; sin él, no hay bonificación.
+             */
+            zona_austral?: components["schemas"]["ZonaAustral"];
             actividad_diferencial?: components["schemas"]["ActividadDiferencial"];
             /**
              * @description Fecha de la solicitud del beneficio. Solo la usan las ventanas de construcción (180 meses) y de la
@@ -1690,7 +1731,12 @@ export interface components {
             suplemento_smvm?: components["schemas"]["SuplementoSmvm"];
             /** @description Falta si el mes de alta no tiene decreto de bono cargado. */
             bono_previsional?: components["schemas"]["BonoPrevisional"];
-            /** @description Lo que se cobra en el mes de alta. Es el haber inicial más el suplemento del art. 125 bis y el bono, que no integra el haber. */
+            /** @description Solo si la solicitud informa `zona_austral`. */
+            bonificacion_zona_austral?: components["schemas"]["BonificacionZonaAustral"];
+            /**
+             * @description Lo que se cobra en el mes de alta: el haber inicial más el suplemento del art. 125 bis, la bonificación por
+             *     zona austral y el bono, que no integra el haber.
+             */
             total_mensual?: components["schemas"]["Monto"];
             /**
              * @description Régimen general: los del art. 19 de la Ley 24.241. Régimen especial: los propios del régimen
@@ -2140,6 +2186,11 @@ export interface components {
              * @default false
              */
             treinta_anios_efectivos?: boolean;
+            /**
+             * @description Zona de residencia del beneficiario. Con el campo, cada mes informa `bonificacion_zona_austral` con el
+             *     coeficiente de ese mes.
+             */
+            zona_austral?: components["schemas"]["ZonaAustral"];
         };
         MesMovilidad: {
             periodo: components["schemas"]["Periodo"];
@@ -2160,6 +2211,11 @@ export interface components {
              *     del titular.
              */
             bono_previsional?: components["schemas"]["Monto"];
+            /**
+             * @description Con `zona_austral`: (haber + suplemento del mes) × (coeficiente del mes − 1), como en
+             *     `BonificacionZonaAustral`. Se informa aparte y no se arrastra: la movilidad sigue sobre el haber.
+             */
+            bonificacion_zona_austral?: components["schemas"]["Monto"];
         };
         MovilidadResultado: {
             periodo_base: components["schemas"]["Periodo"];

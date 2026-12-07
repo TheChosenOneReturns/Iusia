@@ -15,6 +15,19 @@ export const criteria = {
 } as const
 
 /** Vía de acceso al suplemento del art. 125 bis, tal como la informa la API (`SuplementoSmvm.via_acceso`). */
+/** Zonas con bonificación por zona austral (Ley 19.485 art. 1, contrato T-67). */
+export const zonasAustrales = {
+  rio_negro: 'Río Negro',
+  neuquen: 'Neuquén',
+  chubut: 'Chubut',
+  santa_cruz: 'Santa Cruz',
+  la_pampa: 'La Pampa',
+  tierra_del_fuego: 'Tierra del Fuego',
+  carmen_de_patagones: 'Carmen de Patagones (Buenos Aires)',
+} as const
+
+export type ZonaAustral = keyof typeof zonasAustrales
+
 export const accessRoutes = {
   aportes: 'requisitos cumplidos con aportes',
   computo_por_hijos: 'requisitos cumplidos solo con los años por hijos',

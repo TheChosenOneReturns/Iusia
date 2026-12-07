@@ -3,6 +3,7 @@ import { apiClient, apiEnv } from '../../api/client'
 import type { components } from '../../api/schema'
 import { contractMoney, contractMonth } from '../../lib/contractFields'
 import { courtIntervalSchema } from '../../lib/courtIntervals'
+import { zonasAustrales, type ZonaAustral } from '../caso/caseLabels'
 
 type MovementRequest = components['schemas']['MovilidadSolicitud']
 export type MovementResult = components['schemas']['MovilidadResultado']
@@ -15,6 +16,9 @@ export const movementSchema = z.object({
   periodo_hasta: contractMonth,
   tramos_sentencia: z.array(courtIntervalSchema),
   treinta_anios_efectivos: z.boolean(),
+  /** Zona austral (T-67): cada mes informa la bonificación. Vacío no viaja. */
+  zona_austral: z.string().optional().transform((value) => value || undefined)
+    .pipe(z.enum(Object.keys(zonasAustrales) as [ZonaAustral, ...ZonaAustral[]]).optional()),
 }).refine(({ periodo_base, periodo_hasta }) => periodo_base <= periodo_hasta, {
   path: ['periodo_hasta'],
   message: 'El período final debe ser igual o posterior al período base.',
@@ -24,14 +28,15 @@ export const movementSchema = z.object({
  * En modo demostración, el ejemplo de Prism que corresponde a los tramos cargados (contratos T-26 y T-46). Solo para
  * el escenario con sentencia: el legal sigue con el ejemplo de siempre.
  */
-export function movementExample(tramos: MovementRequest['tramos_sentencia'] = []) {
+export function movementExample(tramos: MovementRequest['tramos_sentencia'] = [], zona?: MovementRequest['zona_austral']) {
   if (tramos.some(({ formula }) => formula === 'titulo')) return 'regla_del_titulo'
   if (tramos.some(({ formula }) => formula === 'badaro')) return 'badaro'
+  if (zona && tramos.length === 0) return 'zona_austral'
   return undefined
 }
 
 async function requestMovement(body: MovementRequest): Promise<MovementResponse> {
-  const example = apiEnv.mode === 'mock' ? movementExample(body.tramos_sentencia) : undefined
+  const example = apiEnv.mode === 'mock' ? movementExample(body.tramos_sentencia, body.zona_austral) : undefined
   try {
     const { data, error } = await apiClient.POST('/v1/movilidad', {
       body, ...(example ? { headers: { Prefer: 'example=' + example } } : {}),
@@ -46,9 +51,13 @@ async function requestMovement(body: MovementRequest): Promise<MovementResponse>
   }
 }
 
-export async function compareMovement({ tramos_sentencia, treinta_anios_efectivos, ...fields }: z.output<typeof movementSchema>) {
-  // Solo viaja si es `true`: la solicitud de siempre no cambia (contrato T-24).
-  const base: MovementRequest = treinta_anios_efectivos ? { ...fields, treinta_anios_efectivos } : fields
+export async function compareMovement({ tramos_sentencia, treinta_anios_efectivos, zona_austral, ...fields }: z.output<typeof movementSchema>) {
+  // Solo viajan si hacen falta: la solicitud de siempre no cambia (contratos T-24 y T-67).
+  const base: MovementRequest = {
+    ...fields,
+    ...(treinta_anios_efectivos ? { treinta_anios_efectivos } : {}),
+    ...(zona_austral ? { zona_austral } : {}),
+  }
   const [legal, judicial] = await Promise.all([
     requestMovement(base),
     tramos_sentencia.length > 0 ? requestMovement({ ...base, tramos_sentencia }) : undefined,

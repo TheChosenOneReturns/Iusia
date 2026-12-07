@@ -1495,6 +1495,12 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 - **Retiro y pensión:** el ingreso base ofrece «Usar las de la carga» si la carga del caso tiene remuneraciones que no están, y lee la Historia Laboral solo para las remuneraciones (`soloRemuneraciones`): sin servicios, nombre, cese ni sexo.
 - **Liquidación:** «Completar con lo que pagó ANSES» propone el haber inicial que calculó Iusia en el caso y lo dice; si ANSES otorgó otro, se cambia. Los meses que ya están no se repiten.
 
+### 21.1m Zona austral (T-67)
+
+- **Carga del caso:** «Zona austral» va plegado junto a «Cobra otras jubilaciones o pensiones», con el valor en el rótulo («Reside en Chubut» o «No reside en la zona austral»). Vacío no viaja. La revisión lo muestra.
+- **Cobro del mes:** la fila «Bonificación por zona austral» va entre el suplemento y el bono, con la zona en una pill, la nota de la residencia (90 días fuera del país la hacen perder) y, plegados, el coeficiente, la fórmula y la norma que manda la API. El veredicto dice «con suplemento, zona austral y bono».
+- **Movilidad:** el selector «Zona austral» llega con la zona desde el haber; la tabla suma la columna «Zona austral» y el detalle del mes, su fila. El Excel suma la fila y la columna.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

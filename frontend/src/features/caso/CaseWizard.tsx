@@ -19,6 +19,7 @@ import { activitiesOf, useDifferentialCatalog } from './differentialCatalog'
 import { DifferentialActivityFields } from './DifferentialActivityFields'
 import { importPayRows, importServiceRows } from './historyCsv'
 import { HistoryDocumentInput } from './HistoryDocumentInput'
+import { zonasAustrales, type ZonaAustral } from './caseLabels'
 import { SpecialRegimeFields } from './SpecialRegimeFields'
 import {
   baseModes, initialRegimeDraft, normalizeRegimeDraft, parseRegime, regimeLabels, scopeLabels,
@@ -55,6 +56,7 @@ const mockExampleNotes = {
   regimen_diferencial_rural: 'Para servicios rurales, muestra el ejemplo rural.',
   tareas_penosas_regimen_general: 'Para tareas penosas, discapacidad o ceguera, muestra el ejemplo de minas subterráneas, que cumple por el régimen general.',
   con_otra_prestacion: 'Con otras prestaciones, muestra el ejemplo de un haber mínimo que se cobra junto con una pensión.',
+  zona_austral: 'Con zona austral, muestra el caso dorado en Chubut, con la bonificación del 40 %.',
 } as const satisfies Record<NonNullable<ReturnType<typeof initialExample>>, string>
 const lastCessationReview: Partial<Record<RegimeDraft['regimen'], string>> = {
   docente_universitario: 'Último cese en la universidad',
@@ -194,6 +196,12 @@ function CaseReview({ request }: { request: CaseRequest }) {
           <div>
             <dt className="text-sm text-slate-600">Otras prestaciones (solo para el bono)</dt>
             <dd className="m-0 font-medium tabular-amount">{formatPesos(request.otras_prestaciones)}</dd>
+          </div>
+        )}
+        {request.zona_austral && (
+          <div>
+            <dt className="text-sm text-slate-600">Zona austral</dt>
+            <dd className="m-0 font-medium">{zonasAustrales[request.zona_austral]}</dd>
           </div>
         )}
       </dl>
@@ -677,6 +685,17 @@ export function CaseWizard({
           {/* Un borrador guardado antes de T-53 no tiene el campo. */}
           <OtherBenefitsField value={caseDetails.otras_prestaciones ?? ''} error={errors.otras_prestaciones}
             onChange={(value) => changeDetails('otras_prestaciones', value)} />
+          {/* Zona austral (T-67): suma la bonificación de la Ley 19.485 al cobro del mes. Vacío no viaja. */}
+          <FoldedField title="Zona austral"
+            value={caseDetails.zona_austral ? `Reside en ${zonasAustrales[caseDetails.zona_austral as ZonaAustral]}` : 'No reside en la zona austral'}
+            open={Boolean(caseDetails.zona_austral) || Boolean(errors.zona_austral)}>
+            <div className={fieldGrid}>
+              <CaseSelect<ZonaAustral | ''> id="zona_austral" label="Zona de residencia" options={zonasAustrales}
+                emptyLabel="No reside en la zona austral" error={errors.zona_austral}
+                hint="Suma la bonificación por zona austral (hoy, el 40 %) al cobro del mes. Iusia no verifica la residencia."
+                value={caseDetails.zona_austral ?? ''} onChange={(value) => changeDetails('zona_austral', value || undefined)} />
+            </div>
+          </FoldedField>
         </>
       )}
 

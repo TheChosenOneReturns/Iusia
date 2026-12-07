@@ -139,13 +139,17 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
           ['Prestación Adicional por Permanencia (PAP)', money(result.componentes.pap), result.anios_computados.pap],
         ],
       },
-      ...(result.suplemento_smvm || result.bono_previsional || result.total_mensual ? [{
+      ...(result.suplemento_smvm || result.bono_previsional || result.bonificacion_zona_austral || result.total_mensual ? [{
         name: 'Cobro del mes', headers: ['Concepto', 'Importe', 'Fórmula', 'Norma', 'URL de la fuente'], widths: [34, 20, 72, 52, 62],
         rows: [
           ['Haber inicial', money(result.haber_inicial), '', '', ''],
           ...(result.suplemento_smvm ? [[
             supplementLabel(result.suplemento_smvm),
             money(result.suplemento_smvm.monto), result.suplemento_smvm.formula, result.suplemento_smvm.norma, result.suplemento_smvm.fuente_url,
+          ]] : []),
+          ...(result.bonificacion_zona_austral ? [[
+            'Bonificación por zona austral', money(result.bonificacion_zona_austral.monto), result.bonificacion_zona_austral.formula,
+            result.bonificacion_zona_austral.norma, result.bonificacion_zona_austral.fuente_url,
           ]] : []),
           ...(result.bono_previsional ? [[
             'Bono previsional', money(result.bono_previsional.monto), result.bono_previsional.formula,
@@ -189,12 +193,13 @@ export function movementReport(legal: MovementResult | undefined, judicial: Move
       ], mock),
       {
         name: 'Detalle mensual',
-        headers: ['Escenario', 'Período', 'Fórmula', 'Movilidad', 'Haber', 'Suplemento 82 % SMVM', 'Bono previsional', 'Norma', 'Fuente'],
-        widths: [28, 15, 20, 15, 22, 22, 20, 56, 44],
+        headers: ['Escenario', 'Período', 'Fórmula', 'Movilidad', 'Haber', 'Suplemento 82 % SMVM', 'Bono previsional', 'Zona austral', 'Norma', 'Fuente'],
+        widths: [28, 15, 20, 15, 22, 22, 20, 20, 56, 44],
         rows: scenarios.flatMap(([name, result]) => result.meses.map((month) => [
           name, month.periodo, month.formula, percentage(month.movilidad), money(month.haber),
           month.suplemento_smvm ? money(month.suplemento_smvm) : '',
           month.bono_previsional ? money(month.bono_previsional) : '',
+          month.bonificacion_zona_austral ? money(month.bonificacion_zona_austral) : '',
           month.norma, month.fuente,
         ])),
       },

@@ -216,6 +216,8 @@ paths:
                 $ref: './ejemplos/haber-inicial-magistrado.solicitud.json'
               universitaria_simultanea:
                 $ref: './ejemplos/haber-inicial-universitaria-simultanea.solicitud.json'
+              zona_austral:
+                $ref: './ejemplos/haber-inicial-zona-austral.solicitud.json'
       responses:
         '200':
           description: Haber inicial con su desglose y trazabilidad.
@@ -249,6 +251,8 @@ paths:
                   $ref: './ejemplos/haber-inicial-magistrado.resultado.json'
                 universitaria_simultanea:
                   $ref: './ejemplos/haber-inicial-universitaria-simultanea.resultado.json'
+                zona_austral:
+                  $ref: './ejemplos/haber-inicial-zona-austral.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -456,6 +460,8 @@ paths:
                 $ref: './ejemplos/movilidad-haber-minimo.solicitud.json'
               regla_del_titulo:
                 $ref: './ejemplos/movilidad-titulo.solicitud.json'
+              zona_austral:
+                $ref: './ejemplos/movilidad-zona-austral.solicitud.json'
       responses:
         '200':
           description: Evolución mensual del haber.
@@ -477,6 +483,8 @@ paths:
                   $ref: './ejemplos/movilidad-haber-minimo.resultado.json'
                 regla_del_titulo:
                   $ref: './ejemplos/movilidad-titulo.resultado.json'
+                zona_austral:
+                  $ref: './ejemplos/movilidad-zona-austral.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -2174,6 +2182,52 @@ components:
           type: string
           format: uri
 
+    ZonaAustral:
+      type: string
+      enum: [rio_negro, neuquen, chubut, santa_cruz, la_pampa, tierra_del_fuego, carmen_de_patagones]
+      description: |
+        Provincia o partido de residencia del beneficiario con bonificación por zona austral (Ley 19.485 art. 1,
+        texto del Decreto 1472/2008 art. 15): Río Negro, Neuquén, Chubut, Santa Cruz, La Pampa, Tierra del Fuego e
+        Islas del Atlántico Sur, y el partido de Carmen de Patagones (Buenos Aires). La residencia la declara quien
+        consulta: la API no la verifica. Más de 90 días corridos fuera del país hacen perder la bonificación
+        (Res. ANSES 918/2024 art. 4).
+
+    BonificacionZonaAustral:
+      type: object
+      additionalProperties: false
+      required: [zona, coeficiente, base, monto, formula, norma, fuente_url]
+      description: |
+        Bonificación por zona austral del mes: monto = base × (coeficiente − 1), redondeado al centavo.
+        - Coeficiente 1,40 desde octubre 2008 en todas las zonas (Ley 19.485 art. 1, texto del Decreto 1472/2008
+          art. 15, B.O. 16/9/2008; la API toma el primer mes completo de vigencia). Antes, 1,20: desde marzo 1972 en
+          Río Negro, Neuquén, Chubut, Santa Cruz y Tierra del Fuego (texto original, art. 3), y desde diciembre
+          2004 también en La Pampa y Carmen de Patagones (Ley 25.955, vigente desde el 30/11/2004; Res. ANSES
+          637/2006 art. 1). Una zona que todavía no la tenía en el mes informa coeficiente 1,00 y monto 0,00.
+        - La base es el haber ya topeado más el suplemento del art. 125 bis, si lo hay: el 82 % del SMVM se
+          incrementa antes en el porcentaje de la zona (Res. SSS 25-E/2017, anexo punto 5). El haber máximo no
+          recorta la bonificación.
+        - No entra en el H del bono previsional (criterio: el decreto mira el haber previsional, y la bonificación
+          compensa la residencia), ni en la movilidad: cada mes se calcula sobre el haber de ese mes.
+      properties:
+        zona:
+          $ref: '#/components/schemas/ZonaAustral'
+        coeficiente:
+          $ref: '#/components/schemas/Decimal'
+          description: Coeficiente del mes, por ejemplo "1.40"; "1.00" si la zona todavía no tenía la bonificación.
+        base:
+          $ref: '#/components/schemas/Monto'
+          description: El haber más el suplemento del art. 125 bis.
+        monto:
+          $ref: '#/components/schemas/Monto'
+        formula:
+          type: string
+          description: Cuenta con los montos, por ejemplo "$ 668.780,36 × 0,40 = $ 267.512,14".
+        norma:
+          type: string
+        fuente_url:
+          type: string
+          format: uri
+
     SuplementoSmvm:
       type: object
       additionalProperties: false
@@ -2196,8 +2250,9 @@ components:
           ficto para acceder a la PBU. La API no los cuenta como aportes efectivos para el suplemento (criterio):
           29 años con aportes más uno por hijos no son 30 años efectivos (`via_acceso: computo_por_hijos`).
         - Se paga por beneficio (anexo, punto 3), así que `otras_prestaciones` no lo cambia. Queda fuera de la
-          movilidad y la movilidad puede absorberlo (punto 4). La API no calcula el adicional por zona austral
-          (punto 5).
+          movilidad y la movilidad puede absorberlo (punto 4). Con zona austral, el 82 % se incrementa antes en el
+          porcentaje de la zona (punto 5): la bonificación se calcula sobre el haber más el suplemento (ver
+          `BonificacionZonaAustral`).
       properties:
         aplica:
           type: boolean
@@ -2747,6 +2802,11 @@ components:
             de alta (por ejemplo, una pensión). Cero o más; un importe negativo responde 422. Solo entra en el H
             del bono (`haber_considerado`); no cambia el haber ni el suplemento del art. 125 bis, que se paga por
             beneficio.
+        zona_austral:
+          $ref: '#/components/schemas/ZonaAustral'
+          description: |
+            Zona de residencia del beneficiario. Con el campo, el resultado suma `bonificacion_zona_austral` y la
+            incluye en `total_mensual`; sin él, no hay bonificación.
         actividad_diferencial:
           $ref: '#/components/schemas/ActividadDiferencial'
         fecha_solicitud:
@@ -3092,9 +3152,14 @@ components:
         bono_previsional:
           $ref: '#/components/schemas/BonoPrevisional'
           description: Falta si el mes de alta no tiene decreto de bono cargado.
+        bonificacion_zona_austral:
+          $ref: '#/components/schemas/BonificacionZonaAustral'
+          description: Solo si la solicitud informa `zona_austral`.
         total_mensual:
           $ref: '#/components/schemas/Monto'
-          description: Lo que se cobra en el mes de alta. Es el haber inicial más el suplemento del art. 125 bis y el bono, que no integra el haber.
+          description: |
+            Lo que se cobra en el mes de alta: el haber inicial más el suplemento del art. 125 bis, la bonificación por
+            zona austral y el bono, que no integra el haber.
         requisitos:
           type: array
           description: |
@@ -3745,6 +3810,11 @@ components:
             con aportes efectivos, pero vale también para un régimen que exige menos años, el retiro por invalidez
             con aportes regulares o la pensión de esos beneficios. Con `true`, cada mes desde enero 2018 con SMVM
             cargado informa `suplemento_smvm`.
+        zona_austral:
+          $ref: '#/components/schemas/ZonaAustral'
+          description: |
+            Zona de residencia del beneficiario. Con el campo, cada mes informa `bonificacion_zona_austral` con el
+            coeficiente de ese mes.
 
     MesMovilidad:
       type: object
@@ -3774,6 +3844,11 @@ components:
             Bono del mes según los tramos del decreto (ver `BonoPrevisional`), con H el haber más el suplemento. Solo
             en los meses con decreto de bono cargado. No integra el haber ni se arrastra. No suma otras prestaciones
             del titular.
+        bonificacion_zona_austral:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Con `zona_austral`: (haber + suplemento del mes) × (coeficiente del mes − 1), como en
+            `BonificacionZonaAustral`. Se informa aparte y no se arrastra: la movilidad sigue sobre el haber.
 
     MovilidadResultado:
       type: object

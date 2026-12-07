@@ -1,0 +1,9 @@
+{
+  "summary": "Dorado: el mes de movilidad del ejemplo, con residencia en Tierra del Fuego",
+  "value": {
+    "haber": "1000000.00",
+    "periodo_base": "2026-10",
+    "periodo_hasta": "2026-11",
+    "zona_austral": "tierra_del_fuego"
+  }
+}
