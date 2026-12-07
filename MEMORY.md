@@ -26,6 +26,14 @@ Reglas:
 
 ## Claude
 
+### 2026-12-06 · humano/lector-pdf-worker · el lector de PDF no depende de cómo el servidor entrega .mjs (pedido por el humano)
+
+- **Contexto:** en el enlace compartido no se leía ninguna Historia Laboral: «No pudimos leer este archivo». El servidor del enlace (fuera del repositorio) entregaba `pdf.worker.min.mjs` como `application/octet-stream` con `nosniff`. Chrome no carga así un worker de módulo, PDF.js prueba un worker en el mismo hilo y también falla. Se corrigió ese servidor.
+- **Decisión:** el build emite el worker de PDF.js como `.js` (`assetFileNames` en `vite.config.ts`), así lee bien detrás de cualquier servidor que entregue `.js` como JavaScript, sea cual sea el proveedor que se elija. El repositorio todavía no tiene configuración de despliegue del frontend.
+- **Decisión:** si el worker no carga, el aviso dice que no se pudo preparar el lector y que el problema no es el archivo (`pdfError`). Antes caía en el mensaje genérico, que sugiere probar con otro archivo.
+- **Verificación:** 237 tests (2 nuevos), tipos, lint y build sin `.mjs`. Con una Historia Laboral real en un Chrome sin ventana de esta PC, el build nuevo detrás del servidor viejo lee 7 servicios y 2 empleos sin errores. Con el worker como `octet-stream`, el build anterior da el mensaje genérico. El archivo no entró al repositorio.
+- **Pendiente para la otra parte:** revisar el PR.
+
 ### 2026-12-06 · humano/qr-expediente · QR de cada constancia en el expediente (pedido por el humano)
 
 - **Contexto:** el humano aprobó sumar `uqr` (0.1.3, MIT, sin dependencias) para el QR que T-60 dejó pendiente. Apilado sobre #203. Las dos copias tenían el mismo `package-lock.json`, así que instalar desde el worktree solo agregó `uqr` al `node_modules` compartido.
