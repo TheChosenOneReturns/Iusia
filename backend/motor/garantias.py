@@ -21,6 +21,7 @@ from typing import Literal
 from motor import formato
 from motor.servicios import sumar_periodos, unir_periodos
 from motor.tipos import Servicio, texto_monto
+from motor.zona_austral import BonificacionZonaAustral
 from tablas.garantias import BonoMes, SmvmMes
 
 PORCENTAJE_SMVM = Decimal("0.82")
@@ -185,16 +186,21 @@ def bono_previsional(
 
 @dataclass(frozen=True)
 class Garantias:
-    """Suplemento y bono del mes de alta; cada uno falta (None) si no corresponde informarlo."""
+    """Suplemento, bono y bonificación por zona austral del mes de alta; cada uno falta (None) si
+    no corresponde informarlo."""
 
     suplemento: SuplementoSmvm | None
     bono: BonoPrevisional | None
+    zona: BonificacionZonaAustral | None = None
 
     def total(self, haber: Decimal) -> Decimal:
-        """Lo que se cobra en el mes: haber + suplemento + bono (que no integra el haber)."""
+        """Lo que se cobra en el mes: haber + suplemento + bonificación + bono (que no integra el
+        haber)."""
         total = haber
         if self.suplemento is not None:
             total += self.suplemento.monto
+        if self.zona is not None:
+            total += self.zona.monto
         if self.bono is not None:
             total += self.bono.monto
         return total
@@ -205,6 +211,8 @@ class Garantias:
             datos["suplemento_smvm"] = self.suplemento.a_contrato()
         if self.bono is not None:
             datos["bono_previsional"] = self.bono.a_contrato()
+        if self.zona is not None:
+            datos["bonificacion_zona_austral"] = self.zona.a_contrato()
         return datos | {"total_mensual": texto_monto(self.total(haber))}
 
 

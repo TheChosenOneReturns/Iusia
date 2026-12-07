@@ -25,6 +25,17 @@ AVISO_ZONA_AUSTRAL = (
     "país la hacen perder (Res. ANSES 918/2024 art. 4). La API no la suma al haber del bono "
     "(criterio)."
 )
+AVISO_ZONA_RETIRO = (
+    "La Ley 19.485 art. 1 (texto del Decreto 1472/2008 art. 15) nombra las jubilaciones y las "
+    "pensiones; la API aplica la bonificación por zona austral también al retiro por invalidez, "
+    "otra prestación del SIPA (criterio)."
+)
+AVISO_ZONA_LIQUIDACION = (
+    "Con zona austral, `cobrado` va sin la bonificación: la API la suma a la diferencia de cada "
+    "mes, también a la del aguinaldo, después de descontar el suplemento cobrado. El aporte al "
+    "INSSJP se calcula sobre el haber con la bonificación (criterio). Más de 90 días corridos "
+    "fuera del país la hacen perder (Res. ANSES 918/2024 art. 4)."
+)
 
 
 def _mes(periodo: str) -> str:

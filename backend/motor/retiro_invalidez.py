@@ -12,7 +12,7 @@ Ver docs/informe-tecnico-haber-jubilatorio.md, "Ingreso base para invalidez y pe
 activo (art. 97)". Contrato: POST /v1/retiro-invalidez (T-16, #65).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 
@@ -37,6 +37,11 @@ from motor.tipos import (
     texto_monto,
 )
 from motor.topes import aplicar_topes
+from motor.zona_austral import (
+    AVISO_ZONA_AUSTRAL,
+    AVISO_ZONA_RETIRO,
+    bonificacion_zona_austral,
+)
 from tablas import MontosMensuales
 from tablas.garantias import BonoMes, SmvmMes
 from tablas.montos_historicos import MontosHistoricos
@@ -74,6 +79,8 @@ class SolicitudRetiroInvalidez:
     criterio_actualizacion: CriterioActualizacion = "oficial"
     otras_prestaciones: Decimal = Decimal(0)
     """Concurrencia de haberes: solo entra en el H del bono."""
+    zona_austral: str | None = None
+    """Zona de residencia: suma la bonificación de la Ley 19.485 (criterio: AVISO_ZONA_RETIRO)."""
 
 
 @dataclass(frozen=True)
@@ -357,6 +364,24 @@ def calcular_retiro_invalidez(
     if not all(r.cumple for r in requisitos):
         advertencias.append(AVISO_REQUISITOS)
 
+    garantias = garantias_del_alta(
+        topes.haber,
+        s.periodo_alta,
+        montos.haber_minimo,
+        smvm,
+        bono,
+        aplica=s.condicion_aportante == "regular",
+        motivo=SIN_SUPLEMENTO_IRREGULAR,
+        otras_prestaciones=s.otras_prestaciones,
+    )
+    if s.zona_austral is not None:
+        suplemento = garantias.suplemento.monto if garantias.suplemento else Decimal(0)
+        garantias = replace(
+            garantias,
+            zona=bonificacion_zona_austral(s.zona_austral, s.periodo_alta, topes.haber, suplemento),
+        )
+        advertencias += [AVISO_ZONA_AUSTRAL, AVISO_ZONA_RETIRO]
+
     return ResultadoRetiroInvalidez(
         periodo_alta=s.periodo_alta,
         fecha_invalidez=s.fecha_invalidez,
@@ -373,14 +398,5 @@ def calcular_retiro_invalidez(
         trazabilidad=trazabilidad,
         advertencias=tuple(advertencias),
         version_datos=version_datos or montos.periodo,
-        garantias=garantias_del_alta(
-            topes.haber,
-            s.periodo_alta,
-            montos.haber_minimo,
-            smvm,
-            bono,
-            aplica=s.condicion_aportante == "regular",
-            motivo=SIN_SUPLEMENTO_IRREGULAR,
-            otras_prestaciones=s.otras_prestaciones,
-        ),
+        garantias=garantias,
     )

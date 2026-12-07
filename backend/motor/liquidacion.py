@@ -21,6 +21,9 @@ Ganancias"):
    bono no entra en la diferencia ni en el aguinaldo porque no se computa para ningún otro
    concepto (#110). Ejemplo: debido 120, cobrado 90 y suplemento 10 dan 20 en el mes y 15 de
    aguinaldo.
+   Con zona austral (T-77), lo cobrado va sin la bonificación de la Ley 19.485 y la diferencia (la
+   del mes, ya sin el suplemento, y la del aguinaldo) suma la bonificación: × (coeficiente del mes
+   − 1). Así la diferencia es la del haber bonificado menos lo cobrado bonificado.
    Del resultado se restan, una sola vez y sin pasar de cero, los subsidios y bonos cobrados si el
    fallo los abarca (solo en los meses de sus tramos, el lapso que manda recalcular y conciliar) y
    los pagos que ANSES ya reconoció por ese mes.
@@ -66,6 +69,7 @@ from motor.pagos_a_cuenta import (
     imputar_pagos,
 )
 from motor.tipos import ErrorDeSolicitud, Paso, texto_decimal, texto_monto
+from motor.zona_austral import AVISO_ZONA_LIQUIDACION
 from tablas import SinDatos, TablaMontos
 from tablas.badaro import FUENTE as FUENTE_PAUTA
 from tablas.badaro import FUENTE_INDEC, TablaBadaro, cargar_badaro
@@ -74,6 +78,7 @@ from tablas.indices import Serie
 from tablas.movilidad import TablaMovilidadHistorica
 from tablas.periodos import sumar_meses
 from tablas.tasa_pasiva import FUENTE, FUENTE_URL, VARIABLE_BCRA, TasaPasiva, ultimo_dia
+from tablas.zona_austral import ZONAS, ZonaAustralDesde, tabla_zona_austral
 
 UMBRAL_RAPISARDA = Decimal(15)
 MESES_PRESCRIPCION = 24
@@ -114,6 +119,8 @@ class SolicitudLiquidacion:
     """«general» o «ex_autonomo»: descuenta el aporte al INSSJP de las diferencias."""
     pagos_a_cuenta: tuple[PagoACuenta, ...] = ()
     """Pagos por fecha, imputados primero a intereses y después al capital."""
+    zona_austral: str | None = None
+    """Zona de residencia: la diferencia de cada mes suma la bonificación de la Ley 19.485."""
 
     def en_la_sentencia(self, periodo: str) -> bool:
         """El mes está en un tramo de la sentencia; sin tramos, todos los meses lo están."""
@@ -155,6 +162,10 @@ class MesLiquidacion:
     """Parte del pago reconocido que se descuenta en el mes."""
     aporte_inssjp: Decimal | None = None
     """Aporte al INSSJP de la diferencia del mes; solo si se pidió descontarlo."""
+    bonificacion_zona_austral: Decimal | None = None
+    """Bonificación de la diferencia del mes (y del aguinaldo); solo con zona austral."""
+    coeficiente_zona: Decimal | None = None
+    fila_zona: ZonaAustralDesde | None = None
 
     def a_contrato(self) -> dict:
         """Esquema MesLiquidacion del contrato."""
@@ -173,6 +184,7 @@ class MesLiquidacion:
             "subsidios",
             "descuento_subsidios",
             "pago_reconocido",
+            "bonificacion_zona_austral",
         ):
             valor = getattr(self, campo)
             if valor is not None:
@@ -211,6 +223,8 @@ class ResultadoLiquidacion:
     version_datos: str
     aporte_inssjp: Decimal | None = None
     imputacion: Imputacion | None = None
+    zona_austral: Decimal | None = None
+    """Suma de las bonificaciones por zona austral de los meses que se pagan."""
 
     @property
     def neto(self) -> Decimal | None:
@@ -227,6 +241,8 @@ class ResultadoLiquidacion:
             "intereses": texto_monto(self.intereses),
             "total": texto_monto(self.total),
         }
+        if self.zona_austral is not None:
+            totales["bonificacion_zona_austral"] = texto_monto(self.zona_austral)
         if self.imputacion:
             totales["pagos_a_cuenta"] = texto_monto(self.imputacion.total_pagado)
             totales["saldo"] = texto_monto(self.imputacion.saldo)
@@ -489,6 +505,7 @@ def liquidar_sentencia(
     except SinDatos as falta:
         raise DatosFaltantes(str(falta)) from None
 
+    zonas = tabla_zona_austral() if s.zona_austral is not None else None
     meses = []
     for periodo, haber_cobrado in cobrado.items():
         judicial, maximo = reajustado[periodo], maximos[periodo]
@@ -507,6 +524,17 @@ def liquidar_sentencia(
             descuento_suplemento = min(suplementos[periodo], ordinaria)
             mensual -= descuento_suplemento
         diferencia = mensual + aguinaldo
+        # Zona austral: la diferencia del haber bonificado, del mes y del aguinaldo.
+        bonificacion, coeficiente_zona, fila_zona = None, Decimal(1), None
+        haber_aporte, mensual_aporte = haber_cobrado, mensual
+        if zonas is not None:
+            coeficiente_zona, fila_zona = zonas.coeficiente(s.zona_austral, periodo)
+            adicional = coeficiente_zona - 1
+            bonificacion_mensual = formato.redondear(mensual * adicional)
+            bonificacion = bonificacion_mensual + formato.redondear(aguinaldo * adicional)
+            diferencia += bonificacion
+            haber_aporte = formato.redondear(haber_cobrado * coeficiente_zona)
+            mensual_aporte = mensual + bonificacion_mensual
         # Subsidios (si el fallo los abarca, en los meses de sus tramos) y pagos reconocidos: una
         # sola vez, sin pasar de cero.
         descuento_subsidios = None
@@ -527,9 +555,9 @@ def liquidar_sentencia(
                 if prescripto or diferencia == 0
                 else aporte_de_la_diferencia(
                     s.aporte_inssjp,
-                    haber_cobrado,
+                    haber_aporte,
                     diferencia,
-                    mensual,
+                    mensual_aporte,
                     haber_minimo(periodo) if haber_minimo else Decimal(0),
                     Decimal(_meses_del_semestre(periodo, s.periodo_alta)) / 6,
                 )
@@ -560,6 +588,9 @@ def liquidar_sentencia(
                 descuento_subsidios=descuento_subsidios,
                 pago_reconocido=pago_reconocido,
                 aporte_inssjp=aporte_inssjp,
+                bonificacion_zona_austral=bonificacion,
+                coeficiente_zona=coeficiente_zona if zonas is not None else None,
+                fila_zona=fila_zona,
             )
         )
 
@@ -596,7 +627,9 @@ def liquidar_sentencia(
     )
     pasos[2:2] = _pasos_de_la_sentencia(s, movilidad, piso, montos, historica, vigentes, badaro)
     indice_capital = next(i for i, p in enumerate(pasos) if p.paso == "Capital")
-    pasos[indice_capital:indice_capital] = _pasos_de_lo_pagado(s, vigentes)
+    pasos[indice_capital:indice_capital] = _pasos_de_zona(s, vigentes) + _pasos_de_lo_pagado(
+        s, vigentes
+    )
     advertencias = _advertencias(
         s, meses, vigentes, mayor_quita, quita_maxima, supera_umbral, subsidios, pagos, suplementos
     )
@@ -616,6 +649,12 @@ def liquidar_sentencia(
     )
     pasos += _pasos_de_pagos_y_aportes(s, capital + intereses, imputacion, aporte_inssjp)
     advertencias = _advertencias_de_pagos_y_aportes(s, advertencias, imputacion)
+    zona_austral = None
+    if s.zona_austral is not None:
+        advertencias.append(AVISO_ZONA_LIQUIDACION)
+        zona_austral = sum(
+            (m.bonificacion_zona_austral or Decimal(0) for m in vigentes), Decimal(0)
+        )
 
     return ResultadoLiquidacion(
         meses=tuple(meses),
@@ -632,6 +671,7 @@ def liquidar_sentencia(
         version_datos=montos.ultimo_periodo,
         aporte_inssjp=aporte_inssjp,
         imputacion=imputacion,
+        zona_austral=zona_austral,
     )
 
 
@@ -869,6 +909,43 @@ def _pasos_badaro(
 
 def movilidad_de(movilidad: ResultadoMovilidad, periodo: str) -> str:
     return next(m.formula for m in movilidad.meses if m.periodo == periodo)
+
+
+def _pasos_de_zona(s: SolicitudLiquidacion, vigentes: list[MesLiquidacion]) -> list[Paso]:
+    """La bonificación por zona austral de las diferencias, con el coeficiente de cada tramo."""
+    if s.zona_austral is None or not vigentes:
+        return []
+    tramos: list[list] = []
+    for m in vigentes:
+        if tramos and tramos[-1][0] == m.coeficiente_zona:
+            tramos[-1][2] = m.periodo
+        else:
+            tramos.append([m.coeficiente_zona, m.periodo, m.periodo, m.fila_zona])
+    partes = []
+    for coeficiente, desde, hasta, _ in tramos:
+        lapso = (
+            nombre_de_periodo(desde)
+            if desde == hasta
+            else (f"{nombre_de_periodo(desde)} a {nombre_de_periodo(hasta)}")
+        )
+        partes.append(f"× {formato.decimal_coma(coeficiente - 1)} de {lapso}")
+    filas = [f for *_, f in tramos if f is not None]
+    normas = list(dict.fromkeys(f.norma for f in filas))
+    total = sum((m.bonificacion_zona_austral or Decimal(0) for m in vigentes), Decimal(0))
+    return [
+        Paso(
+            paso="Bonificación por zona austral",
+            valor=texto_monto(total),
+            unidad="pesos",
+            formula=(
+                f"{ZONAS[s.zona_austral]}: la diferencia de cada mes, ya sin el suplemento "
+                f"cobrado, y la del aguinaldo, {'; '.join(partes)}. Va incluida en la diferencia."
+            ),
+            norma=" · ".join(normas) or "Ley 19.485 art. 1",
+            fuente="Tabla de coeficientes por zona austral",
+            fuente_url=filas[-1].fuente_url if filas else None,
+        )
+    ]
 
 
 def _pasos_de_lo_pagado(s: SolicitudLiquidacion, vigentes: list[MesLiquidacion]) -> list[Paso]:

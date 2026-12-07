@@ -404,6 +404,8 @@ class RetiroInvalidezEntrada(_Estricto):
     ingreso_base: Monto | None = None
     otras_prestaciones: MontoNoNegativo | None = None
     """Concurrencia de haberes: solo entra en el H del bono."""
+    zona_austral: ZonaAustral | None = None
+    """Zona de residencia: el resultado suma la bonificación de la Ley 19.485."""
 
     def al_motor(self) -> SolicitudRetiroInvalidez:
         return SolicitudRetiroInvalidez(
@@ -418,6 +420,7 @@ class RetiroInvalidezEntrada(_Estricto):
             ingreso_base=Decimal(self.ingreso_base) if self.ingreso_base else None,
             criterio_actualizacion=self.criterio_actualizacion,
             otras_prestaciones=Decimal(self.otras_prestaciones or 0),
+            zona_austral=self.zona_austral,
         )
 
 
@@ -448,6 +451,8 @@ class BeneficiarioPensionEntrada(_Estricto):
     incapacitado: bool = False
     anios_convivencia: int | None = Field(default=None, ge=0)
     hijos_en_comun: bool = False
+    zona_austral: ZonaAustral | None = None
+    """Zona de residencia del beneficiario: su parte suma la bonificación de la Ley 19.485."""
 
 
 class PensionEntrada(_Estricto):
@@ -482,6 +487,7 @@ class PensionEntrada(_Estricto):
                     incapacitado=b.incapacitado,
                     anios_convivencia=b.anios_convivencia,
                     hijos_en_comun=b.hijos_en_comun,
+                    zona_austral=b.zona_austral,
                 )
                 for b in self.beneficiarios
             ),
@@ -562,6 +568,8 @@ class LiquidacionEntrada(_Estricto):
     pagos_reconocidos: list[PagoReconocidoEntrada] = []
     aporte_inssjp: Literal["general", "ex_autonomo"] | None = None
     pagos_a_cuenta: list[PagoACuentaEntrada] = Field(default=[], max_length=MAXIMO_PAGOS)
+    zona_austral: ZonaAustral | None = None
+    """Zona de residencia: la diferencia de cada mes suma la bonificación de la Ley 19.485."""
 
     def al_motor(self) -> SolicitudLiquidacion:
         return SolicitudLiquidacion(
@@ -588,6 +596,7 @@ class LiquidacionEntrada(_Estricto):
             pagos_a_cuenta=tuple(
                 PagoACuenta(p.fecha, Decimal(p.monto), p.concepto) for p in self.pagos_a_cuenta
             ),
+            zona_austral=self.zona_austral,
         )
 
 

@@ -26,6 +26,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-07 · claude/t77-backend-zona-austral-prestaciones · backend de la zona austral en el retiro, la pensión y la liquidación (T-77, #237)
+
+- **Decisión:** `Garantias` suma la bonificación (`zona`), así el retiro la informa y la cuenta en `total_mensual` sin cambiar el haber. La base es el haber ya topeado más el suplemento, como en el haber inicial.
+- **Decisión:** en la pensión, cada parte con derecho cuyo beneficiario informa la zona recibe su bonificación (`_con_zona_austral`), después de repartir el suplemento y el bono. Sin derecho, la zona se ignora.
+- **Decisión:** en la liquidación, la bonificación del mes es (diferencia del mes ya sin el suplemento) × (coeficiente − 1) más (aguinaldo) × (coeficiente − 1), cada producto al centavo, y se suma antes de descontar subsidios y pagos reconocidos. El coeficiente es el de cada mes (1,20 hasta 09/2008, 1,40 desde 10/2008; cero si la zona todavía no la tenía), y la traza lo muestra por tramo. Con `aporte_inssjp`, el haber cobrado y la diferencia del mes entran bonificados.
+- **Verificación:** suite completa y ruff. Los tres ejemplos dorados salen exactos. `test_zona_austral_prestaciones.py` cubre el suplemento bonificado (abril 2024, cuando el 82 % del SMVM superaba al mínimo), el suplemento antes y los subsidios después, el cambio de coeficiente de 2008, La Pampa antes de 12/2004, el aporte y el 422 con una zona fuera del contrato.
+- **Contratos:** sin cambios respecto de T-76.
+- **Pendiente para la otra parte:** T-78 puede llamar al backend real.
+
 ### 2026-12-07 · claude/t76-contrato-zona-austral-prestaciones · zona austral en el retiro, la pensión y la liquidación (T-76, #236)
 
 - **Contexto:** pendiente de T-67 (#218). El humano pidió seguir sin preguntar.
