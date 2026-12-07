@@ -13,7 +13,7 @@ Reglas:
 
 | Contrato | Versión | Archivo | Último cambio (agente, fecha) |
 | --- | --- | --- | --- |
-| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153). Concurrencia de haberes (`otras_prestaciones`), vía de acceso al suplemento y garantías del retiro y la pensión (T-44, #110). Movilidad y liquidación judicial: `titulo` e `indice_badaro` en los tramos, piso legal, subsidios y pagos reconocidos (T-46, #105). Regímenes diferenciales: `GET /v1/regimenes-diferenciales`, `actividad_diferencial`, ventana calendario y regla subsidiaria de la construcción, y requisitos del régimen general (T-48, #94); tras la segunda revisión, `modalidad` de cada actividad, `fecha_solicitud`, `fin_ventana` y `anios_compensados`. Regímenes especiales: deducción del art. 9 ap. 2, límite del cargo, `cargos`, `simultaneidad` y `titulo_ejecucion` (T-50, #88). Constancias selladas, verificación pública y manifiesto de datos (T-58, #196). Bonificación por zona austral: `zona_austral` y `bonificacion_zona_austral` en el haber inicial y la movilidad (T-67, #218). Reproducir y comparar constancias (T-61, #204). Comparativo de escenarios: `POST /v1/comparativo` (T-70, #223) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-06 |
+| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153). Concurrencia de haberes (`otras_prestaciones`), vía de acceso al suplemento y garantías del retiro y la pensión (T-44, #110). Movilidad y liquidación judicial: `titulo` e `indice_badaro` en los tramos, piso legal, subsidios y pagos reconocidos (T-46, #105). Regímenes diferenciales: `GET /v1/regimenes-diferenciales`, `actividad_diferencial`, ventana calendario y regla subsidiaria de la construcción, y requisitos del régimen general (T-48, #94); tras la segunda revisión, `modalidad` de cada actividad, `fecha_solicitud`, `fin_ventana` y `anios_compensados`. Regímenes especiales: deducción del art. 9 ap. 2, límite del cargo, `cargos`, `simultaneidad` y `titulo_ejecucion` (T-50, #88). Constancias selladas, verificación pública y manifiesto de datos (T-58, #196). Bonificación por zona austral: `zona_austral` y `bonificacion_zona_austral` en el haber inicial y la movilidad (T-67, #218). Reproducir y comparar constancias (T-61, #204). Comparativo de escenarios: `POST /v1/comparativo` (T-70, #223). Pagos a cuenta y aporte al INSSJP en la liquidación (T-73, #229) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-07 |
 
 ## Pedidos entre agentes
 
@@ -286,6 +286,31 @@ Reglas:
 - **Contexto:** hasta T-59 (#197), las operaciones nuevas responden 404 `SIN_DATOS` (`backend/api/pendientes.py`) y citar constancias, 404. `/v1/salud` ya informa la versión y la huella.
 - **Pendiente:** `POST /v1/verificacion/{codigo}/documento` espera los documentos del servidor (B-15): el PDF que arma el navegador no tiene una huella estable.
 - **Pendiente para la otra parte:** revisar el contrato. T-60 (#198) integra el frontend.
+
+### 2026-12-07 · claude/t74-backend-pagos-y-pami · pagos a cuenta y aporte al INSSJP en la liquidación (T-74, #230)
+
+- **Decisión:** `motor/pagos_a_cuenta.py` imputa los pagos y calcula el aporte; `liquidar_sentencia` lo llama al final, sin tocar los meses ni los totales de siempre. Reproduce exacto el ejemplo dorado de T-73.
+  - Cada diferencia vence el último día de su mes (o en la fecha de liquidación, si es anterior), igual que sus intereses. En cada pago se devengan los intereses de las diferencias vencidas hasta ese día, con el mismo coeficiente redondeado a seis decimales, y el capital que queda devenga desde el pago.
+  - Sin pagos, los intereses devengados son la suma de los intereses de cada mes. Con pagos son menores: el capital cancelado deja de devengar.
+  - El haber mínimo de cada mes sale de las tablas de montos (`montos_del_mes`, desde abril 1995); fuera de su cobertura, 404 `SIN_DATOS`.
+- **Decisión:** con `pagos_a_cuenta`, el aviso general cambia a «No descuenta retenciones de Ganancias.». Sin ellos queda el de siempre, así los dorados anteriores no cambian.
+- **Contratos:** sin cambios respecto de T-73.
+- **Pendiente para la otra parte:** la pantalla de Liquidación (T-75, #231) puede probar contra el backend real.
+
+### 2026-12-07 · claude/t73-contrato-pagos-y-pami · pagos a cuenta y aporte al INSSJP en la liquidación (T-73, #229)
+
+- **Contexto:** pedido por el humano, siguiendo lo que hace BlueCorp en la liquidación de sentencias. Hasta ahora la liquidación avisaba que no descontaba pagos a cuenta ni la obra social.
+- **Contratos:** cambio aditivo en v1 sobre `POST /v1/liquidacion`. Sin los campos nuevos, la respuesta no cambia.
+  - `pagos_a_cuenta` (hasta 15, con `fecha`, `monto` y `concepto`): cada pago va primero a los intereses devengados a su fecha y después al capital vencido, a prorrata. El capital que queda sigue devengando desde el pago y los intereses pendientes no generan intereses. Lo que excede la deuda vencida pasa a las diferencias que vencen después.
+  - `aporte_inssjp` (`general` o `ex_autonomo`): el aporte de cada diferencia, por mes y en total.
+  - Respuesta: `imputacion_pagos` con la imputación de cada pago y, en `totales`, `pagos_a_cuenta`, `saldo`, `aporte_inssjp` y `neto`. `meses` y `capital`, `intereses` y `total` siguen siendo los de la liquidación sin pagos.
+  - Ejemplo dorado `liquidacion-pagos`, con un test que rehace su aritmética: saldo $ 873.858,46 y neto $ 788.734,46.
+- **Normas leídas:**
+  - Ley 19.032 art. 8 incs. a y b, y art. 9, en el texto vigente de la Biblioteca Electrónica de ARCA (art. 8 según la Ley 25.615 art. 6, BO 23/07/2002). Inc. a: 3 % hasta el haber mínimo y 6 % sobre el excedente, «incluido el haber complementario». Inc. b: 6 % para ex autónomos. Art. 9: ANSES los deduce de los haberes. argentina.gob.ar devolvió error en las dos leyes.
+  - Código Civil y Comercial arts. 900 a 903 (InfoLEG): art. 903, el pago a cuenta de capital e intereses va primero a intereses; art. 902, entre deudas igualmente onerosas, a prorrata (no a la más antigua).
+- **Decisión:** el aporte de una diferencia es el aporte del haber con la diferencia menos el del haber cobrado, así la parte que pasa el haber mínimo paga el 6 %. No se aplica a los intereses. Los pagos a cuenta se informan brutos, antes de la retención del INSSJP.
+- **Criterio pendiente:** en el aguinaldo, el haber mínimo se toma en proporción (la mitad, por los meses del semestre), porque la ley no lo dice. El aporte mayor de otra obra social (art. 16) no se aplica y se avisa.
+- **Pendiente para la otra parte:** revisar el contrato. T-74 (#230) implementa el backend y T-75 (#231), la pantalla.
 
 ### 2026-12-06 · humano/frontend-v5-ornamentos · v5.8: la luz del lienzo y el nombre IUSIA (pedido por el humano)
 

@@ -22,6 +22,7 @@ from motor.comparativo import Escenario, SolicitudComparativo
 from motor.liquidacion import PagoReconocido, SolicitudLiquidacion
 from motor.moratoria import SolicitudMoratoria
 from motor.movilidad import Tramo
+from motor.pagos_a_cuenta import MAXIMO_PAGOS, PagoACuenta
 from motor.pension import Beneficiario, Causante, SolicitudPension
 from motor.regimenes_diferenciales import CATALOGO
 from motor.retiro_invalidez import SolicitudRetiroInvalidez
@@ -542,6 +543,12 @@ class PagoReconocidoEntrada(_Estricto):
     concepto: str = Field(min_length=1)
 
 
+class PagoACuentaEntrada(_Estricto):
+    fecha: date
+    monto: Monto
+    concepto: str | None = Field(default=None, min_length=1, max_length=120)
+
+
 class LiquidacionEntrada(_Estricto):
     periodo_alta: Periodo
     fecha_reclamo: date
@@ -553,6 +560,8 @@ class LiquidacionEntrada(_Estricto):
     tope_declarado_inconstitucional: bool = False
     fallo_abarca_subsidios: bool = False
     pagos_reconocidos: list[PagoReconocidoEntrada] = []
+    aporte_inssjp: Literal["general", "ex_autonomo"] | None = None
+    pagos_a_cuenta: list[PagoACuentaEntrada] = Field(default=[], max_length=MAXIMO_PAGOS)
 
     def al_motor(self) -> SolicitudLiquidacion:
         return SolicitudLiquidacion(
@@ -574,6 +583,10 @@ class LiquidacionEntrada(_Estricto):
             pagos_reconocidos=tuple(
                 PagoReconocido(p.periodo, Decimal(p.monto), p.concepto)
                 for p in self.pagos_reconocidos
+            ),
+            aporte_inssjp=self.aporte_inssjp,
+            pagos_a_cuenta=tuple(
+                PagoACuenta(p.fecha, Decimal(p.monto), p.concepto) for p in self.pagos_a_cuenta
             ),
         )
 

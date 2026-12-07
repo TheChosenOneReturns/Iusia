@@ -1,0 +1,250 @@
+{
+  "summary": "Cada pago va primero a los intereses devengados a su fecha y después al capital vencido; el capital que queda sigue devengando desde el pago. El aporte al INSSJP es el 6 % de cada diferencia, porque lo cobrado es el haber mínimo. Datos ficticios; tasa pasiva real del BCRA",
+  "value": {
+    "meses": [
+      {
+        "periodo": "2026-01",
+        "haber_reajustado": "500000.00",
+        "haber_cobrado": "349299.32",
+        "diferencia": "150700.68",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.167142",
+        "interes": "25188.41",
+        "total": "175889.09",
+        "aporte_inssjp": "9042.04"
+      },
+      {
+        "periodo": "2026-02",
+        "haber_reajustado": "514250.00",
+        "haber_cobrado": "359254.35",
+        "diferencia": "154995.65",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.146219",
+        "interes": "22663.31",
+        "total": "177658.96",
+        "aporte_inssjp": "9299.74"
+      },
+      {
+        "periodo": "2026-03",
+        "haber_reajustado": "529060.40",
+        "haber_cobrado": "369600.88",
+        "diferencia": "159459.52",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.125461",
+        "interes": "20005.95",
+        "total": "179465.47",
+        "aporte_inssjp": "9567.57"
+      },
+      {
+        "periodo": "2026-04",
+        "haber_reajustado": "544403.15",
+        "haber_cobrado": "380319.31",
+        "diferencia": "164083.84",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.108335",
+        "interes": "17776.02",
+        "total": "181859.86",
+        "aporte_inssjp": "9845.03"
+      },
+      {
+        "periodo": "2026-05",
+        "haber_reajustado": "562803.98",
+        "haber_cobrado": "393174.10",
+        "diferencia": "169629.88",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.091973",
+        "interes": "15601.37",
+        "total": "185231.25",
+        "aporte_inssjp": "10177.79"
+      },
+      {
+        "periodo": "2026-06",
+        "haber_reajustado": "577324.32",
+        "haber_cobrado": "403317.99",
+        "diferencia": "261009.50",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.077095",
+        "interes": "20122.53",
+        "total": "281132.03",
+        "aporte_inssjp": "15660.57"
+      },
+      {
+        "periodo": "2026-07",
+        "haber_reajustado": "589736.79",
+        "haber_cobrado": "411989.33",
+        "diferencia": "177747.46",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.062099",
+        "interes": "11037.94",
+        "total": "188785.40",
+        "aporte_inssjp": "10664.85"
+      },
+      {
+        "periodo": "2026-08",
+        "haber_reajustado": "600882.82",
+        "haber_cobrado": "419775.93",
+        "diferencia": "181106.89",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.046207",
+        "interes": "8368.41",
+        "total": "189475.30",
+        "aporte_inssjp": "10866.41"
+      }
+    ],
+    "totales": {
+      "capital": "1418733.42",
+      "intereses": "140763.94",
+      "total": "1559497.36",
+      "pagos_a_cuenta": "650000.00",
+      "saldo": "873858.46",
+      "aporte_inssjp": "85124.00",
+      "neto": "788734.46"
+    },
+    "prescripcion": {
+      "periodo_desde": "2026-01",
+      "criterio": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo (10/02/2026), desde enero 2026."
+    },
+    "tope": {
+      "quita_maxima": "0.00",
+      "supera_umbral": false,
+      "aplicado": false
+    },
+    "trazabilidad": [
+      {
+        "paso": "Haber inicial de la sentencia",
+        "valor": "500000.00",
+        "unidad": "pesos",
+        "formula": "Fijado por la sentencia para enero 2026",
+        "norma": "Sentencia de reajuste",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Haber reajustado a agosto 2026",
+        "valor": "600882.82",
+        "unidad": "pesos",
+        "formula": "$ 500.000,00 × movilidad de 2026-02 a 2026-08 (+20,18 %), antes del tope",
+        "norma": "DNU 274/2024",
+        "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+      },
+      {
+        "paso": "Mayor quita del tope del haber máximo",
+        "valor": "0.00",
+        "unidad": "porcentaje",
+        "formula": "El haber de la sentencia no supera el haber máximo en los meses que se pagan",
+        "norma": "Ley 24.463 art. 9 inc. 3; umbral del 15 % (CSJN, Rapisarda)",
+        "fuente": "Haber máximo encadenado desde Decreto 1199/2004 art. 2 (suplemento del 10 %, sin superar $ 1.000) con la movilidad oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-98600/texto"
+      },
+      {
+        "paso": "Primer período no prescripto",
+        "valor": "2026-01",
+        "unidad": "texto",
+        "formula": "max(alta 2026-01; reclamo 10/02/2026 − 24 meses = 2024-02)",
+        "norma": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo (10/02/2026), desde enero 2026."
+      },
+      {
+        "paso": "Diferencias de aguinaldo",
+        "valor": "87003.17",
+        "unidad": "pesos",
+        "formula": "50 % de la diferencia de junio y de diciembre, proporcional a los meses del semestre desde el alta",
+        "norma": "Sueldo anual complementario: 50 % del mayor haber del semestre"
+      },
+      {
+        "paso": "Capital",
+        "valor": "1418733.42",
+        "unidad": "pesos",
+        "formula": "Suma de las diferencias de 2026-01 a 2026-08",
+        "norma": "Sentencia de reajuste"
+      },
+      {
+        "paso": "Intereses a tasa pasiva",
+        "valor": "140763.94",
+        "unidad": "pesos",
+        "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/11/2026 (28194,8218) / índice al último día de cada mes",
+        "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
+        "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
+        "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+      },
+      {
+        "paso": "Total a cobrar",
+        "valor": "1559497.36",
+        "unidad": "pesos",
+        "formula": "$ 1.418.733,42 + $ 140.763,94",
+        "norma": "Ley 24.463 art. 22: pago dentro de los 120 días hábiles de firme la sentencia"
+      },
+      {
+        "paso": "Pagos a cuenta",
+        "valor": "650000.00",
+        "unidad": "pesos",
+        "formula": "2 pagos: cada uno va primero a los intereses devengados hasta su fecha y después al capital vencido, a prorrata. El capital que queda sigue devengando desde el pago; los intereses pendientes no generan intereses. A intereses $ 79.201,14, a capital $ 570.798,86",
+        "norma": "Código Civil y Comercial arts. 902 inc. b, 903 y 770",
+        "fuente": "Ley 26.994, Código Civil y Comercial de la Nación (InfoLEG)",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/235000-239999/235975/norma.htm"
+      },
+      {
+        "paso": "Saldo a cobrar",
+        "valor": "873858.46",
+        "unidad": "pesos",
+        "formula": "Capital pendiente $ 847.934,56 + intereses pendientes al 30/11/2026 $ 25.923,90; intereses devengados en total $ 105.125,04",
+        "norma": "Código Civil y Comercial arts. 902 inc. b, 903 y 770"
+      },
+      {
+        "paso": "Aporte al INSSJP",
+        "valor": "85124.00",
+        "unidad": "pesos",
+        "formula": "Por mes, aporte del haber con la diferencia menos el del haber cobrado: 3 % hasta el haber mínimo del mes y 6 % sobre lo que lo excede. En el aguinaldo, con la mitad del haber mínimo, en proporción al semestre; no se aplica a los intereses",
+        "norma": "Ley 19.032 art. 8 inc. a y art. 9 (texto según la Ley 25.615 art. 6)",
+        "fuente": "Ley 19.032, texto actualizado (Biblioteca Electrónica de ARCA)",
+        "fuente_url": "https://biblioteca.afip.gob.ar/dcp/LEY_C_019032_1971_05_13"
+      },
+      {
+        "paso": "Neto a cobrar",
+        "valor": "788734.46",
+        "unidad": "pesos",
+        "formula": "$ 873.858,46 − $ 85.124,00",
+        "norma": "Ley 19.032 art. 9: ANSES descuenta el aporte de los haberes que paga"
+      }
+    ],
+    "advertencias": [
+      "No descuenta retenciones de Ganancias.",
+      "El aporte al INSSJP usa el haber mínimo de cada mes. Si el jubilado está en otra obra social con un aporte mayor (Ley 19.032 art. 16), ANSES descuenta ese porcentaje.",
+      "El aporte se calcula sobre todo el capital: informá cada pago a cuenta por su importe bruto, antes de la retención del INSSJP, para no descontarlo dos veces."
+    ],
+    "version_datos": "2026-12",
+    "imputacion_pagos": {
+      "pagos": [
+        {
+          "fecha": "2026-07-15",
+          "monto": "400000.00",
+          "concepto": "Pago parcial de la sentencia",
+          "intereses_a_la_fecha": "44091.70",
+          "a_intereses": "44091.70",
+          "a_capital": "355908.30",
+          "capital_pendiente": "1062825.12",
+          "intereses_pendientes": "0.00"
+        },
+        {
+          "fecha": "2026-10-01",
+          "monto": "250000.00",
+          "intereses_a_la_fecha": "35109.44",
+          "a_intereses": "35109.44",
+          "a_capital": "214890.56",
+          "capital_pendiente": "847934.56",
+          "intereses_pendientes": "0.00"
+        }
+      ],
+      "intereses_devengados": "105125.04",
+      "capital_pendiente": "847934.56",
+      "intereses_pendientes": "25923.90",
+      "saldo": "873858.46"
+    }
+  }
+}

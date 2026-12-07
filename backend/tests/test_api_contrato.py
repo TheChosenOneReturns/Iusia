@@ -2035,6 +2035,7 @@ def test_ejemplo_de_la_regla_del_titulo_es_coherente():
         ("/v1/liquidacion", "liquidacion-badaro", "LiquidacionResultado"),
         ("/v1/liquidacion", "liquidacion-galleta", "LiquidacionResultado"),
         ("/v1/liquidacion", "liquidacion-ley-27426", "LiquidacionResultado"),
+        ("/v1/liquidacion", "liquidacion-pagos", "LiquidacionResultado"),
         ("/v1/movilidad", "movilidad-titulo", "MovilidadResultado"),
     ],
 )
@@ -2192,6 +2193,72 @@ def test_indice_con_rango_invertido(cliente):
 
 def test_indice_inexistente(cliente):
     assert cliente.get("/v1/indices/dolar").status_code == 422
+
+
+# --- Pagos a cuenta y aporte al INSSJP en la liquidación (T-73) --------------------------------
+
+
+@pytest.mark.parametrize(
+    ("nombre", "esquema"),
+    [
+        ("liquidacion-pagos.solicitud.json", "LiquidacionSolicitud"),
+        ("liquidacion-pagos.resultado.json", "LiquidacionResultado"),
+    ],
+)
+def test_ejemplos_de_pagos_a_cuenta_cumplen_el_contrato(nombre, esquema):
+    assert errores_contra(esquema, ejemplo(nombre)) == []
+
+
+def test_pagos_a_cuenta_admite_hasta_quince_pagos():
+    solicitud = ejemplo("liquidacion-pagos.solicitud.json")
+    pago = {"fecha": "2026-11-01", "monto": "1000.00"}
+    assert errores_contra("LiquidacionSolicitud", solicitud | {"pagos_a_cuenta": [pago] * 15}) == []
+    assert errores_contra("LiquidacionSolicitud", solicitud | {"pagos_a_cuenta": [pago] * 16})
+    assert errores_contra("LiquidacionSolicitud", solicitud | {"aporte_inssjp": "pami"})
+
+
+def test_ejemplo_de_pagos_a_cuenta_y_aporte_es_coherente():
+    """Intereses primero (art. 903) y el aporte al INSSJP como el 6 % de cada diferencia."""
+    solicitud = ejemplo("liquidacion-pagos.solicitud.json")
+    resultado = ejemplo("liquidacion-pagos.resultado.json")
+    totales, imputacion = resultado["totales"], resultado["imputacion_pagos"]
+
+    # Lo cobrado es el haber mínimo de cada mes: toda la diferencia pasa el mínimo y paga el 6 %.
+    for mes in resultado["meses"]:
+        esperado = _centavos(Decimal(mes["diferencia"]) * Decimal("0.06"))
+        assert mes["aporte_inssjp"] == f"{esperado}", mes["periodo"]
+    aportes = sum(Decimal(m["aporte_inssjp"]) for m in resultado["meses"])
+    assert totales["aporte_inssjp"] == f"{aportes}" == "85124.00"
+
+    # Sin los pagos, los totales son los de siempre.
+    assert Decimal(totales["total"]) == Decimal(totales["capital"]) + Decimal(totales["intereses"])
+
+    capital = Decimal(totales["capital"])
+    for pago, pedido in zip(imputacion["pagos"], solicitud["pagos_a_cuenta"], strict=True):
+        assert (pago["fecha"], pago["monto"]) == (pedido["fecha"], pedido["monto"])
+        monto = Decimal(pago["monto"])
+        a_intereses = min(monto, Decimal(pago["intereses_a_la_fecha"]))
+        assert pago["a_intereses"] == f"{a_intereses}"
+        assert Decimal(pago["a_capital"]) == monto - a_intereses
+        capital -= Decimal(pago["a_capital"])
+        assert pago["capital_pendiente"] == f"{capital}"
+    assert imputacion["capital_pendiente"] == f"{capital}"
+    pagado = sum(Decimal(p["monto"]) for p in solicitud["pagos_a_cuenta"])
+    assert totales["pagos_a_cuenta"] == f"{pagado}" == "650000.00"
+
+    pagados = sum(Decimal(p["a_intereses"]) for p in imputacion["pagos"])
+    devengados = pagados + Decimal(imputacion["intereses_pendientes"])
+    assert imputacion["intereses_devengados"] == f"{devengados}"
+    # Pagar antes corta los intereses del capital cancelado.
+    assert devengados < Decimal(totales["intereses"])
+
+    saldo = capital + Decimal(imputacion["intereses_pendientes"])
+    assert imputacion["saldo"] == totales["saldo"] == f"{saldo}" == "873858.46"
+    assert totales["neto"] == f"{saldo - aportes}" == "788734.46"
+    pasos = _pasos(resultado)
+    assert pasos["Neto a cobrar"]["valor"] == totales["neto"]
+    assert "Ley 19.032 art. 8 inc. a" in pasos["Aporte al INSSJP"]["norma"]
+    assert "903" in pasos["Pagos a cuenta"]["norma"]
 
 
 # --- Sesión, estudio y casos (T-33) -----------------------------------------------------------

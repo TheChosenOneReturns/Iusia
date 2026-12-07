@@ -23,7 +23,7 @@ from motor.pension import calcular_pension
 from motor.regimenes_diferenciales import CATALOGO
 from motor.retiro_invalidez import calcular_retiro_invalidez
 from motor.tipos import texto_decimal
-from tablas import MontosMensuales, TablaMontos
+from tablas import MontosMensuales, SinDatos, TablaMontos
 from tablas.garantias import TablaBonos, TablaSmvm
 from tablas.montos_historicos import montos_del_mes
 from tablas.periodos import sumar_meses
@@ -233,13 +233,27 @@ def calcular_movilidad_legal(request: Request, solicitud: MovilidadEntrada):
 
 @rutas.post("/liquidacion", tags=["calculos"], operation_id="liquidarSentencia")
 def liquidar(request: Request, solicitud: LiquidacionEntrada):
+    tabla = _tabla(request)
+
+    def haber_minimo(periodo: str) -> Decimal:
+        try:
+            return montos_del_mes(
+                periodo,
+                tabla,
+                request.app.state.montos_historicos,
+                request.app.state.montos_anteriores,
+            ).haber_minimo
+        except SinDatos as falta:
+            raise DatosFaltantes(f"Falta el haber mínimo de {periodo}: {falta}") from None
+
     resultado = liquidar_sentencia(
         solicitud.al_motor(),
-        _tabla(request),
+        tabla,
         request.app.state.tasa_pasiva,
         request.app.state.movilidad_historica,
         request.app.state.series,
         request.app.state.badaro,
+        haber_minimo=haber_minimo,
     )
     return resultado.a_contrato()
 

@@ -35,6 +35,7 @@ de julio 2024. De abril 1995 a agosto 2004 no hubo movilidad: rige el mismo máx
 24.463 art. 9 inc. 3).
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
@@ -49,6 +50,20 @@ from motor.movilidad import (
     calcular_movilidad,
     formula_legal,
     nombre_de_periodo,
+)
+from motor.pagos_a_cuenta import (
+    FUENTE_INSSJP,
+    FUENTE_PAGOS,
+    FUENTE_URL_INSSJP,
+    FUENTE_URL_PAGOS,
+    MAXIMO_PAGOS,
+    NORMA_INSSJP,
+    NORMA_PAGOS,
+    REGIMENES_APORTE,
+    Imputacion,
+    PagoACuenta,
+    aporte_de_la_diferencia,
+    imputar_pagos,
 )
 from motor.tipos import ErrorDeSolicitud, Paso, texto_decimal, texto_monto
 from tablas import SinDatos, TablaMontos
@@ -95,6 +110,10 @@ class SolicitudLiquidacion:
     pagos_reconocidos: tuple[PagoReconocido, ...] = ()
     suplementos: tuple[tuple[str, Decimal], ...] = ()
     """(período, suplemento del art. 125 bis cobrado aparte del haber)."""
+    aporte_inssjp: str | None = None
+    """«general» o «ex_autonomo»: descuenta el aporte al INSSJP de las diferencias."""
+    pagos_a_cuenta: tuple[PagoACuenta, ...] = ()
+    """Pagos por fecha, imputados primero a intereses y después al capital."""
 
     def en_la_sentencia(self, periodo: str) -> bool:
         """El mes está en un tramo de la sentencia; sin tramos, todos los meses lo están."""
@@ -134,6 +153,8 @@ class MesLiquidacion:
     tramos)."""
     pago_reconocido: Decimal | None = None
     """Parte del pago reconocido que se descuenta en el mes."""
+    aporte_inssjp: Decimal | None = None
+    """Aporte al INSSJP de la diferencia del mes; solo si se pidió descontarlo."""
 
     def a_contrato(self) -> dict:
         """Esquema MesLiquidacion del contrato."""
@@ -156,14 +177,22 @@ class MesLiquidacion:
             valor = getattr(self, campo)
             if valor is not None:
                 mes[campo] = texto_monto(valor)
-        return mes | {
-            "diferencia": texto_monto(self.diferencia),
-            "prescripto": self.prescripto,
-            "tope_aplicado": self.tope_aplicado,
-            "coeficiente_interes": format(self.coeficiente_interes, "f"),
-            "interes": texto_monto(self.interes),
-            "total": texto_monto(self.total),
-        }
+        return (
+            mes
+            | {
+                "diferencia": texto_monto(self.diferencia),
+                "prescripto": self.prescripto,
+                "tope_aplicado": self.tope_aplicado,
+                "coeficiente_interes": format(self.coeficiente_interes, "f"),
+                "interes": texto_monto(self.interes),
+                "total": texto_monto(self.total),
+            }
+            | (
+                {"aporte_inssjp": texto_monto(self.aporte_inssjp)}
+                if self.aporte_inssjp is not None
+                else {}
+            )
+        )
 
 
 @dataclass(frozen=True)
@@ -180,16 +209,33 @@ class ResultadoLiquidacion:
     trazabilidad: tuple[Paso, ...]
     advertencias: tuple[str, ...]
     version_datos: str
+    aporte_inssjp: Decimal | None = None
+    imputacion: Imputacion | None = None
+
+    @property
+    def neto(self) -> Decimal | None:
+        """Lo que se cobra después de los pagos a cuenta y del aporte al INSSJP."""
+        if self.aporte_inssjp is None:
+            return None
+        base = self.imputacion.saldo if self.imputacion else self.total
+        return max(Decimal(0), base - self.aporte_inssjp)
 
     def a_contrato(self) -> dict:
         """Esquema LiquidacionResultado de contracts/openapi.yaml."""
-        return {
+        totales = {
+            "capital": texto_monto(self.capital),
+            "intereses": texto_monto(self.intereses),
+            "total": texto_monto(self.total),
+        }
+        if self.imputacion:
+            totales["pagos_a_cuenta"] = texto_monto(self.imputacion.total_pagado)
+            totales["saldo"] = texto_monto(self.imputacion.saldo)
+        if self.aporte_inssjp is not None:
+            totales["aporte_inssjp"] = texto_monto(self.aporte_inssjp)
+            totales["neto"] = texto_monto(self.neto)
+        resultado = {
             "meses": [m.a_contrato() for m in self.meses],
-            "totales": {
-                "capital": texto_monto(self.capital),
-                "intereses": texto_monto(self.intereses),
-                "total": texto_monto(self.total),
-            },
+            "totales": totales,
             "prescripcion": {
                 "periodo_desde": self.periodo_desde,
                 "criterio": self.criterio_prescripcion,
@@ -203,6 +249,9 @@ class ResultadoLiquidacion:
             "advertencias": list(self.advertencias),
             "version_datos": self.version_datos,
         }
+        if self.imputacion:
+            resultado["imputacion_pagos"] = self.imputacion.a_contrato()
+        return resultado
 
 
 def haberes_maximos(
@@ -306,6 +355,25 @@ def _validar(s: SolicitudLiquidacion) -> dict[str, Decimal]:
         if not pago.concepto.strip():
             raise ErrorDeSolicitud(f"El pago reconocido de {pago.periodo} necesita su concepto.")
         vistos.add(pago.periodo)
+    if s.aporte_inssjp is not None and s.aporte_inssjp not in REGIMENES_APORTE:
+        raise ErrorDeSolicitud("aporte_inssjp tiene que ser «general» o «ex_autonomo».")
+    if len(s.pagos_a_cuenta) > MAXIMO_PAGOS:
+        raise ErrorDeSolicitud(f"pagos_a_cuenta admite hasta {MAXIMO_PAGOS} pagos.")
+    for pago in s.pagos_a_cuenta:
+        if pago.monto <= 0:
+            raise ErrorDeSolicitud(
+                f"El pago a cuenta del {formato.fecha(pago.fecha)} debe ser mayor que cero."
+            )
+        if pago.fecha > s.fecha_liquidacion:
+            raise ErrorDeSolicitud(
+                f"El pago a cuenta del {formato.fecha(pago.fecha)} es posterior a la fecha de "
+                f"liquidación ({formato.fecha(s.fecha_liquidacion)})."
+            )
+        if pago.fecha < ultimo_dia(s.periodo_alta).replace(day=1):
+            raise ErrorDeSolicitud(
+                f"El pago a cuenta del {formato.fecha(pago.fecha)} es anterior al alta "
+                f"({s.periodo_alta})."
+            )
     return cobrado
 
 
@@ -385,8 +453,13 @@ def liquidar_sentencia(
     historica: TablaMovilidadHistorica,
     series: dict[str, Serie],
     badaro: TablaBadaro | None = None,
+    *,
+    haber_minimo: Callable[[str], Decimal] | None = None,
 ) -> ResultadoLiquidacion:
+    """`haber_minimo` da el haber mínimo de cada mes: lo usa el aporte general al INSSJP."""
     cobrado = _validar(s)
+    if s.aporte_inssjp == "general" and haber_minimo is None:
+        raise DatosFaltantes("Falta el haber mínimo de cada mes para el aporte al INSSJP.")
     primero, ultimo = next(iter(cobrado)), next(reversed(cobrado))
     if badaro is None:
         badaro = cargar_badaro()
@@ -447,6 +520,20 @@ def liquidar_sentencia(
             pago_reconocido = min(pagos[periodo].monto, diferencia)
             diferencia -= pago_reconocido
         prescripto = periodo < desde
+        aporte_inssjp = None
+        if s.aporte_inssjp is not None:
+            aporte_inssjp = (
+                Decimal("0.00")
+                if prescripto or diferencia == 0
+                else aporte_de_la_diferencia(
+                    s.aporte_inssjp,
+                    haber_cobrado,
+                    diferencia,
+                    mensual,
+                    haber_minimo(periodo) if haber_minimo else Decimal(0),
+                    Decimal(_meses_del_semestre(periodo, s.periodo_alta)) / 6,
+                )
+            )
         fecha_mes = min(ultimo_dia(periodo), s.fecha_liquidacion)
         coeficiente = (indice_final / tasa.indice(fecha_mes)).quantize(
             DIGITOS_COEFICIENTE, rounding=ROUND_HALF_UP
@@ -472,6 +559,7 @@ def liquidar_sentencia(
                 subsidios=subsidios.get(periodo),
                 descuento_subsidios=descuento_subsidios,
                 pago_reconocido=pago_reconocido,
+                aporte_inssjp=aporte_inssjp,
             )
         )
 
@@ -512,6 +600,22 @@ def liquidar_sentencia(
     advertencias = _advertencias(
         s, meses, vigentes, mayor_quita, quita_maxima, supera_umbral, subsidios, pagos, suplementos
     )
+    imputacion = None
+    if s.pagos_a_cuenta:
+        try:
+            imputacion = imputar_pagos(
+                [(min(ultimo_dia(m.periodo), s.fecha_liquidacion), m.diferencia) for m in vigentes],
+                s.pagos_a_cuenta,
+                s.fecha_liquidacion,
+                tasa.indice,
+            )
+        except SinDatos as falta:
+            raise DatosFaltantes(str(falta)) from None
+    aporte_inssjp = (
+        sum((m.aporte_inssjp for m in vigentes), Decimal(0)) if s.aporte_inssjp else None
+    )
+    pasos += _pasos_de_pagos_y_aportes(s, capital + intereses, imputacion, aporte_inssjp)
+    advertencias = _advertencias_de_pagos_y_aportes(s, advertencias, imputacion)
 
     return ResultadoLiquidacion(
         meses=tuple(meses),
@@ -526,7 +630,119 @@ def liquidar_sentencia(
         trazabilidad=tuple(pasos),
         advertencias=tuple(advertencias),
         version_datos=montos.ultimo_periodo,
+        aporte_inssjp=aporte_inssjp,
+        imputacion=imputacion,
     )
+
+
+def _pasos_de_pagos_y_aportes(
+    s: SolicitudLiquidacion,
+    total: Decimal,
+    imputacion: Imputacion | None,
+    aporte_inssjp: Decimal | None,
+) -> list[Paso]:
+    """Después del total: pagos a cuenta, saldo, aporte al INSSJP y neto, si corresponden."""
+    pasos = []
+    base = total
+    if imputacion:
+        a_intereses = sum((p.a_intereses for p in imputacion.pagos), Decimal(0))
+        a_capital = sum((p.a_capital for p in imputacion.pagos), Decimal(0))
+        pasos.append(
+            Paso(
+                paso="Pagos a cuenta",
+                valor=texto_monto(imputacion.total_pagado),
+                unidad="pesos",
+                formula=(
+                    f"{len(imputacion.pagos)} {'pago' if len(imputacion.pagos) == 1 else 'pagos'}: "
+                    "cada uno va primero a los intereses devengados hasta su fecha y después al "
+                    "capital vencido, a prorrata. El capital que queda sigue devengando desde el "
+                    "pago; los intereses pendientes no generan intereses. "
+                    f"A intereses {formato.pesos(a_intereses)}, "
+                    f"a capital {formato.pesos(a_capital)}"
+                ),
+                norma=NORMA_PAGOS,
+                fuente=FUENTE_PAGOS,
+                fuente_url=FUENTE_URL_PAGOS,
+            )
+        )
+        base = imputacion.saldo
+        pasos.append(
+            Paso(
+                paso="Saldo a cobrar",
+                valor=texto_monto(base),
+                unidad="pesos",
+                formula=(
+                    f"Capital pendiente {formato.pesos(imputacion.capital_pendiente)} + intereses "
+                    f"pendientes al {formato.fecha(s.fecha_liquidacion)} "
+                    f"{formato.pesos(imputacion.intereses_pendientes)}; intereses devengados en "
+                    f"total {formato.pesos(imputacion.intereses_devengados)}"
+                ),
+                norma=NORMA_PAGOS,
+            )
+        )
+    if aporte_inssjp is not None:
+        if s.aporte_inssjp == "general":
+            formula = (
+                "Por mes, aporte del haber con la diferencia menos el del haber cobrado: 3 % hasta "
+                "el haber mínimo del mes y 6 % sobre lo que lo excede. En el aguinaldo, con la "
+                "mitad del haber mínimo, en proporción al semestre"
+            )
+        else:
+            formula = "6 % de la diferencia de cada mes, incluido el aguinaldo"
+        pasos.append(
+            Paso(
+                paso="Aporte al INSSJP",
+                valor=texto_monto(aporte_inssjp),
+                unidad="pesos",
+                formula=formula + "; no se aplica a los intereses",
+                norma=NORMA_INSSJP[s.aporte_inssjp],
+                fuente=FUENTE_INSSJP,
+                fuente_url=FUENTE_URL_INSSJP,
+            )
+        )
+        pasos.append(
+            Paso(
+                paso="Neto a cobrar",
+                valor=texto_monto(max(Decimal(0), base - aporte_inssjp)),
+                unidad="pesos",
+                formula=f"{formato.pesos(base)} − {formato.pesos(aporte_inssjp)}",
+                norma="Ley 19.032 art. 9: ANSES descuenta el aporte de los haberes que paga",
+            )
+        )
+    return pasos
+
+
+def _advertencias_de_pagos_y_aportes(
+    s: SolicitudLiquidacion, advertencias: list[str], imputacion: Imputacion | None
+) -> list[str]:
+    if s.pagos_a_cuenta:
+        # Los pagos a cuenta ya se descuentan: el aviso general queda solo para Ganancias.
+        advertencias = [a for a in advertencias if not a.startswith("No descuenta retenciones")]
+        advertencias.append("No descuenta retenciones de Ganancias.")
+    if imputacion:
+        anticipados = [p for p in imputacion.pagos if p.excedente > 0]
+        if anticipados:
+            advertencias.append(
+                f"{len(anticipados)} {'pago supera' if len(anticipados) == 1 else 'pagos superan'} "
+                "la deuda vencida a su fecha: el excedente se aplica a las diferencias que vencen "
+                "después, sin intereses."
+            )
+        if imputacion.excedente > 0:
+            advertencias.append(
+                "Los pagos a cuenta superan toda la deuda en "
+                f"{formato.pesos(imputacion.excedente)}: el saldo es cero."
+            )
+    if s.aporte_inssjp == "general":
+        advertencias.append(
+            "El aporte al INSSJP usa el haber mínimo de cada mes. Si el jubilado está en otra obra "
+            "social con un aporte mayor (Ley 19.032 art. 16), ANSES descuenta ese porcentaje."
+        )
+    if s.aporte_inssjp and s.pagos_a_cuenta:
+        advertencias.append(
+            "El aporte se calcula sobre todo el capital: informá cada pago a cuenta por su importe "
+            "bruto, antes de la retención del INSSJP, para no descontarlo dos veces."
+        )
+    return advertencias
 
 
 def _lista(aumentos: list[tuple[str, str, str]]) -> str:
