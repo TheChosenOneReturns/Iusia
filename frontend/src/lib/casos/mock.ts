@@ -331,6 +331,15 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         await requerirSesion()
         return []
       },
+      // Sin constancias no hay nada que reproducir ni comparar; la portada no ofrece estas acciones.
+      async reproducir() {
+        await requerirSesion()
+        throw new CasosError('NO_ENCONTRADO', 'La demostración no sella cálculos.')
+      },
+      async comparar() {
+        await requerirSesion()
+        throw new CasosError('NO_ENCONTRADO', 'La demostración no sella cálculos.')
+      },
     },
   }
 }
