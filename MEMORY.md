@@ -26,6 +26,14 @@ Reglas:
 
 ## Claude
 
+### 2026-12-07 · humano/integracion-total · todo lo pendiente en un solo PR (pedido por el humano)
+
+- **Contexto:** al mergear la pila, #207, #208 y #210 entraron en las ramas de abajo cuando esas ya estaban en `main`: reproducir y comparar constancias (T-61 a T-63) no llegó a `main`. #222 entró antes que #221, así que `main` tenía el contrato y la pantalla de la zona austral sin su backend.
+- **Decisión:** la rama sale de `main` y une, sin reescribirlas, las puntas de `humano/t63-frontend-reproduccion`, T-67, T-68, T-71, T-72, T-74 y T-75. Con «Create a merge commit», GitHub marca como mergeados #220, #221, #226, #227, #228, #232, #233 y #234.
+- **Decisión:** se quitó `backend/api/pendientes.py`: T-72 traía su copia del contrato T-70 con la ruta provisoria, que volvía a registrarse junto a la real de T-71. En MEMORY.md, T-70 y T-73 quedaban dos veces.
+- **Verificación:** backend completo y ruff; Redocly y el mock Prism con los ejemplos nuevos; frontend con tipos, lint, 313 tests unitarios y build; e2e en Chrome: 30 de 30 con Prism y 25 de 25 contra el backend de esta rama.
+- **Pendiente para la otra parte:** nada nuevo; los PR de la pila se cierran con este.
+
 ### 2026-12-07 · humano/t75-pagos-y-pami · pagos a cuenta y aporte al INSSJP en Liquidación (T-75, #231, pedido por el humano)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-72 (#228), con el commit del contrato T-73 (#232) para regenerar `schema.d.ts`.
