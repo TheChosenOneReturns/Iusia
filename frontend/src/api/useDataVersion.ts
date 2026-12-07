@@ -16,6 +16,12 @@ export function useDataVersion() {
   return useSalud()?.version_datos
 }
 
+/** Versión del motor y huella de los datos con que calcula el servidor (B-11), para los detalles de conexión. */
+export function useVersionesDelServidor() {
+  const salud = useSalud()
+  return { motor: salud?.version_motor, huella: salud?.huella_datos }
+}
+
 /**
  * `true` cuando /v1/salud responde `degradado`: alguna tabla oficial pasó su fecha de actualización
  * (backend/tablas/frescura.py) y los cálculos usan los últimos datos cargados (DESIGN.md §3.7).

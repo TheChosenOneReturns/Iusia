@@ -26,6 +26,28 @@ Reglas:
 
 ## Claude
 
+### 2026-12-06 · humano/t60-frontend-constancias · constancias en el frontend (T-60, #198, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano («encargate del backend y frontend a la par»), en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-59 (#200), que está sobre T-58 (#199).
+- **Decisión:** guardar sella. `api.ts` (`sellar`) emite una constancia por cada corrida de la etapa (`resultados.corridas`) y guarda el resultado con las respuestas del servidor (`conRespuesta`) y los ids en `constancias`.
+  - La comparación es el haber con el otro criterio; la movilidad, el escenario legal sin tramos y, si hay tramos, el de la sentencia, como `compareMovement`.
+  - Si una corrida responde 404 `SIN_DATOS` o 422, la etapa se guarda sin constancias, como antes. El resto de los errores sube.
+- **Decisión:** el haber guarda la solicitud que lo produjo (`InitialCalculation.request`). El cálculo rápido y el caso de ejemplo dejaban `carga.solicitud` vacía, y la etapa se guardaba con `solicitud: {}`. Se vio en la prueba real: el primer sellado dio 422.
+- **Decisión:** el expediente imprime el código de una etapa solo si el resultado en memoria es el sellado (`selloVigente`, por firma). Un cálculo nuevo sin guardar no lleva el código del anterior, y la pantalla avisa.
+- **Decisión:** el mock no sella (`constancias.sellado: false`). La portada lo explica: un código inventado no se podría verificar, y el enlace compartido usa el mock.
+- **Pantallas:**
+  - `/verificacion` y `/verificacion/:codigo`, públicas y en su chunk. Comprueban la firma también con WebCrypto (Ed25519), con la clave pública.
+  - Cuenta corriente en la portada del caso.
+  - «Con constancia» en las etapas.
+  - Códigos en `/entrega`.
+  - Versión del motor y huella de los datos en los detalles de conexión.
+- **Verificación:**
+  - 252 tests unitarios, tipos, lint y build.
+  - e2e en Chrome con `PLAYWRIGHT_CHANNEL=chrome`: 28 de 28 contra Prism y 24 de 24 contra FastAPI.
+  - Tres e2e venían rotos desde la v5 (trazabilidad plegada y retiro en pasos) y se corrigieron. En el worktree hay que levantar Vite con `vite.local.config.ts`: sin eso, las fuentes dan 403.
+  - Recorrido real contra el backend de T-59: guardar el caso de ejemplo, la portada con su constancia, la verificación pública con «La constancia es auténtica» y el código en el expediente.
+- **Pendiente para la otra parte:** revisar el PR. El QR del código en cada hoja espera elegir una librería.
+
 ### 2026-12-06 · claude/t59-backend-constancias · constancias selladas, verificación pública y manifiesto (T-59, #197)
 
 - **Decisión:** `persistencia/sellos.py` hace el JSON canónico, las huellas, la firma Ed25519 y el código de verificación; `persistencia/constancias.py`, la cadena por estudio, sin HTTP. `api/constancias.py` corre el motor con la misma función de cada endpoint público, así que la respuesta sellada es idéntica (test con los seis cálculos).

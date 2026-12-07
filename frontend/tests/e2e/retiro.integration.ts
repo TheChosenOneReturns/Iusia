@@ -20,7 +20,7 @@ test('calcula el retiro con las 60 remuneraciones del ejemplo de FastAPI', async
     )].join('\n')),
   })
   await expect(page.getByRole('status').filter({ hasText: '60 filas' })).toContainText('60 filas')
-  await expect(page.getByLabel(/^Período de alta/)).toHaveValue(input.periodo_alta)
+  // v5: el alta quedó en el paso anterior; que la importación no la pisó lo dice la solicitud enviada, abajo.
   const pending = page.waitForResponse((response) =>
     response.url().endsWith('/v1/retiro-invalidez') && response.request().method() === 'POST',
   )
