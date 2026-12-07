@@ -96,6 +96,10 @@ jobs:
           curl -sf "$base/v1/verificacion/K3V9Q2M8ZT4A-P8ZBS996" | jq -e '.registro_integro and .firma_valida'
           curl -sf "$base/v1/casos/caso_7f3a9c2e41" -H "$C" | jq -e '.resultados.haber_inicial.constancias[0].id == "cst_k3v9q2m8zt4a"'
 
+          # Reproducir y comparar constancias (T-61).
+          curl -sf -X POST "$base/v1/casos/caso_7f3a9c2e41/constancias/cst_k3v9q2m8zt4a/reproduccion" -H "$C" -H "$X" | jq -e '.identica and .respuesta.total.diferencia == "0.00" and .resultado.haber_inicial == "1253182.22"'
+          curl -sf "$base/v1/casos/caso_7f3a9c2e41/constancias/cst_q7m2x9k4p1rd/diferencias/cst_w8n3c5j6t2hv" -H "$C" | jq -e '.solicitud.campos[0].ruta == "tramos_sentencia[0].hasta" and .respuesta.total.diferencia == "246931.57" and (.respuesta.meses | length) == 6'
+
           code=$(curl -s -o /dev/null -w '%{http_code}' "$base/v1/casos")
           echo "Casos sin cookie -> HTTP $code"
           test "$code" = "401"
