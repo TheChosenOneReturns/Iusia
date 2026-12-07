@@ -21,7 +21,7 @@ export function writeWorkbook(report: WorkbookReport) {
     stickyRowsCount: 1,
     data: [
       sheet.headers.map((value): CellObject => ({
-        value, fontWeight: 'bold', textColor: '#ffffff', backgroundColor: '#0A7259',
+        value, fontWeight: 'bold', textColor: '#ffffff', backgroundColor: '#6B2FD6',
         alignVertical: 'center', height: 24, wrap: true,
       })),
       ...sheet.rows.map((row) => row.map(bodyCell)),

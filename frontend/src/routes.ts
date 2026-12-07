@@ -18,6 +18,8 @@ const loaders = {
   '/casos': () => import('./features/casos/CasosPages'),
   '/cuenta': () => import('./features/cuenta/CuentaPage'),
   '/entrega': () => import('./features/exportacion/EntregaPage'),
+  '/verificacion': () => import('./features/verificacion/VerificacionPage'),
+  '/indices': () => import('./features/indices/IndicesPage'),
 } as const
 
 export const CasoPage = lazy(() => loaders['/caso']().then((m) => ({ default: m.CasoPage })))
@@ -37,6 +39,8 @@ export const CasoPortadaPage = lazy(() => loaders['/casos']().then((m) => ({ def
 export const CuentaPage = lazy(() => loaders['/cuenta']().then((m) => ({ default: m.CuentaPage })))
 export const EntregaPage = lazy(() => loaders['/entrega']().then((m) => ({ default: m.EntregaPage })))
 export const LiquidacionPage = lazy(() => loaders['/liquidacion']().then((m) => ({ default: m.LiquidacionPage })))
+export const VerificacionPage = lazy(() => loaders['/verificacion']().then((m) => ({ default: m.VerificacionPage })))
+export const IndicesPage = lazy(() => loaders['/indices']().then((m) => ({ default: m.IndicesPage })))
 
 const routeAliases: Record<string, keyof typeof loaders> = {
   '/crear-cuenta': '/ingresar',
@@ -50,7 +54,9 @@ export function preloadRoute(path: string) {
   const clean = path.split(/[?#]/)[0]
   const key = clean.startsWith('/casos/')
     ? '/casos'
-    : (routeAliases[clean] ?? (clean as keyof typeof loaders))
+    : clean.startsWith('/verificacion/')
+      ? '/verificacion'
+      : (routeAliases[clean] ?? (clean as keyof typeof loaders))
   const loader = loaders[key as keyof typeof loaders]
   return loader ? loader().then(() => undefined, () => undefined) : Promise.resolve()
 }

@@ -621,6 +621,8 @@ No se usan fotos en la aplicación, ni de banco de imágenes ni del dominio. El 
 | `/liquidacion` | Liquidación de sentencias | `liquidacion` | §11.10 |
 | `/entrega` | Expediente para imprimir | `carga` | §11.11 y §16 |
 | `/cuenta` | Cuenta | `cuenta` | §11.12 |
+| `/verificacion`, `/verificacion/:codigo` | Verificación pública de una constancia, sin cuenta | — | §11.13 |
+| `/indices` | Índices oficiales | `indices` | §11.14 |
 
 Todas, salvo el acceso, exigen sesión (`RequireSession`): sin sesión, llevan a `/ingresar?volver=…`. La raíz lleva al acceso; la landing pública tendrá su propio brief.
 
@@ -825,7 +827,10 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Portada:**
   - el nombre del caso, el trámite, el responsable, la última modificación y el estado;
   - las seis etapas en una franja horizontal, como el hilo, con su fecha, su versión de datos y la siguiente destacada;
-  - **Abrir y continuar**, **Ir a la carga** y, si está desactualizado, **Recalcular desde la revisión**.
+  - **Abrir y continuar**, **Ir a la carga** y, si está desactualizado, **Recalcular desde la revisión**;
+  - una etapa con constancia lleva «Con constancia» con el escudo, en el tono positivo;
+  - **Constancias de cálculo** (T-60): la cuenta corriente del caso, de la más nueva a la más vieja. Cada fila dice el cálculo, cuándo, quién («Persona que ya no está en el estudio» si dejó la cuenta), los datos y el motor, y su código, que lleva a la verificación. Se ven 6 y el resto a pedido. En la demostración (mock) explica que los cálculos no se sellan: un código inventado no se podría verificar.
+- **Guardar sella** (T-58): el servidor vuelve a correr cada cálculo de la etapa (la comparación es el haber con el otro criterio; la movilidad, el escenario legal y el de la sentencia) y el resultado guardado cita sus constancias. Si una corrida ya no se puede sellar (faltan datos o la solicitud no llegó completa), la etapa se guarda sin constancia, como antes.
 - **Modo privado:** desenfoca los nombres de los otros casos.
 
 ### 11.5 Carga del caso
@@ -946,6 +951,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Panel** (lateral en escritorio, hoja en móvil): el formato (PDF o Excel), el alcance (este resultado o todo el caso) y la vista previa de la portada.
 - **`/entrega`:** el expediente para imprimir (§16).
 - Cada hoja lleva el foliado «Hoja n de m» abajo a la derecha.
+- Bajo el título de cada hoja, el código de su constancia, su QR y la dirección para verificarla, en el tono positivo (gris al imprimir). Solo si el resultado en pantalla es el que se selló al guardar: un cálculo nuevo sin guardar no lleva el código del anterior, y la pantalla avisa que hay resultados sin constancia.
 - Al descargar, Inés festeja (momento G).
 
 ### 11.12 Cuenta
@@ -956,6 +962,25 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   - **Perfil:** nombre; contraseña (actual y nueva, a dos columnas); sesión (cuándo vence); y la baja, en una tarjeta de riesgo con contraseña y confirmación explícita, sin deshacer.
   - **Estudio:** la suscripción (estado, fecha y, en la prueba, los días que quedan en una barra); el estudio con sus integrantes (iniciales, nombre, correo y rol); y las invitaciones.
   - **Preferencias:** el tema con una muestra de cada uno, el sonido del mazo con «Probar» y el modo privado, con interruptores.
+
+### 11.13 Verificación de constancias
+
+- **Propósito:** que un juzgado, un perito o la contraparte comprueben un expediente de Iusia sin cuenta.
+- **Pública**, fuera del marco y sin sesión, en su propio chunk: una banda de tinta con la marca y el nombre, y el formulario sobre papel.
+- **El código** se acepta como se copie: mayúsculas o minúsculas, con espacios o guiones de más. Con menos de 20 caracteres, avisa sin consultar.
+- **Veredicto:** «La constancia es auténtica», con el escudo en el tono positivo, o «La constancia no pasó la comprobación», en el de peligro, y qué falló (el registro o la firma).
+- **Datos:** el código, el cálculo, cuándo se emitió, los datos oficiales, el motor (y el commit) y la firma. La firma se comprueba también en el navegador con WebCrypto (Ed25519) y la clave pública: «Comprobada por el servidor y también en este navegador». Sin Ed25519 en el navegador, queda la del servidor.
+- **Detalles técnicos** (plegados): las huellas de registro, solicitud, respuesta, anterior y datos, la firma y la huella de la clave pública, en mono y cortadas donde haga falta.
+- **Nunca** muestra datos de la persona ni importes. Un código que no existe y el límite de consultas (429, con la espera) tienen su aviso.
+
+### 11.14 Índices oficiales
+
+- **Propósito:** ver las series con que calcula el motor (IPC, RIPTE, tasa pasiva del BCRA e ISBIC), con su fuente, para explicar de dónde sale un coeficiente o una movilidad.
+- **En el riel**, al final de «Reajuste y cobro», con su denominación índigo (`--hue-indices`) y la viñeta del ábaco.
+- **Controles:** la serie en un grupo de botones (`aria-pressed`) y el período en un desplegable: 12 meses, 24 (por defecto), 5 años o toda la serie. Cada serie se pide una vez (`GET /v1/indices/{serie}`) y el período solo recorta lo que se muestra.
+- **Resumen:** la descripción de la serie, para qué la usa el motor, el último dato con su mes, la variación del mes, la cobertura, la unidad y la fuente con su enlace, en una fila propia.
+- **Gráfico:** los valores del período en una línea con su área en el color del módulo, que se descubre de izquierda a derecha. Solo ubica los valores de la API en la pantalla; la tabla es la versión accesible.
+- **Mes por mes:** período, valor y variación mensual, de lo más nuevo a lo más viejo, tal como los devuelve la API (`formatDecimal`, sin pasar por un número). Se ven 12 y el resto a pedido.
 
 ---
 
@@ -1235,12 +1260,13 @@ Lo que Iusia imprime termina en un expediente judicial o administrativo, en mano
 2. **Índice** de los resultados.
 3. **Una sección por resultado**, con los mismos componentes de la pantalla y su trazabilidad abierta.
 4. **Foliado:** «Hoja n de m» abajo a la derecha de cada hoja (`@page` con `counter(page)` y `counter(pages)`).
+5. **QR de cada constancia** (`CodigoQr`), con la dirección de verificación: en SVG para que se imprima nítido, de 22 mm en papel (un módulo pasa del medio milímetro), corrección de errores M y dos módulos de margen. Siempre oscuro sobre blanco, también en el tema oscuro y con colores forzados, porque hay lectores que no leen el invertido.
 
 ### 16.3 Excel
 
 - Un libro con una hoja por resultado («Haber ·», «Movilidad ·», «Liquidación ·»), con las mismas filas del régimen especial o diferencial que la pantalla.
 - Los montos que exceden la precisión de Excel viajan como texto.
-- El encabezado de la planilla va en jade `#0A7259` con texto blanco.
+- El encabezado de la planilla va en el violeta de la marca `#6B2FD6`, con texto blanco (6,9:1).
 
 ---
 
@@ -1414,15 +1440,41 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Acceso | La luz del lienzo: cada trazo se graba con una luz en la punta, una luz rasante cruza mientras se construye, una lumbre sube detrás del templo y el sello se enciende al final | §11.1 |
 | Marca | El nombre en mayúsculas romanas, «IUSIA», con IUS resaltado; en el acceso, con resplandor, filete y un destello al terminar la obra | §3.2 |
 
+### 21.1g Hecho en v5.9
+
+| Pantalla | Mejora | Dónde |
+| --- | --- | --- |
+| Casos | Guardar sella cada cálculo en el servidor; la portada muestra la cuenta corriente con el código de cada constancia | §11.4 |
+| Entrega | Cada hoja lleva el código de su constancia y dónde verificarla | §11.11 |
+| Verificación | Pantalla pública para comprobar una constancia, con la firma comprobada también en el navegador | §11.13 |
+| Marco | Los detalles de conexión dicen la versión del motor y la huella de los datos | §11 |
+
+### 21.1h Hecho en v5.9 (índices)
+
+| Pantalla | Mejora | Dónde |
+| --- | --- | --- |
+| Índices | Consulta de las series oficiales (IPC, RIPTE, tasa pasiva, ISBIC) con su fuente, un gráfico y la tabla mes por mes | §11.14 |
+| Pruebas | Los e2e corren en el Chrome del equipo, sin descargar navegadores: `PLAYWRIGHT_CHANNEL=chrome npx playwright test` (con Prism) y `--config playwright.integration.config.ts` (con FastAPI). En un worktree, Vite con `vite.local.config.ts`, o las fuentes dan 403 | §23 |
+
+### 21.1i Pulido de v5.9
+
+| Pantalla | Mejora | Dónde |
+| --- | --- | --- |
+| Hilo del caso | En tablet, el fundido izquierdo aparece al desplazar la franja y el derecho se va al llegar al final (línea de tiempo de desplazamiento; sin ella, queda el fundido derecho) | §10 |
+| Excel | El encabezado de cada hoja pasa del jade al violeta de la marca (`#6B2FD6`, con blanco encima a 6,9:1) | §16 |
+
+### 21.1j QR del expediente
+
+| Pantalla | Mejora | Dónde |
+| --- | --- | --- |
+| Entrega | Cada constancia lleva su QR junto al código, para verificarla con el teléfono desde el papel (`uqr`, solo en el chunk del expediente) | §16.2 |
+| Resultados | El menú «Entregar» quedaba debajo de la tarjeta del resultado, y «Entregar el expediente» no se podía tocar: el encabezado con viñeta sube de capa mientras el menú está abierto. Un e2e lo cubre | §11.11 |
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |
 | --- | --- | --- |
-| Media | Índices | El backend ya sirve `GET /v1/indices/{serie}` (IPC, RIPTE, tasa pasiva del BCRA) y ninguna pantalla lo muestra. Una consulta de solo lectura, con la serie, su fuente y su norma, ayudaría a explicar un coeficiente |
-| Media | Verificación | Correr los e2e de Playwright con Prism y contra FastAPI en una PC con los navegadores de esta versión instalados |
-| Baja | Hilo del caso | En tablet, un fundido también a la izquierda cuando la franja está desplazada |
 | Baja | Figma | Pasar a Figma la marca de la columna, el mazo, los grabados y las viñetas (con sus animaciones), la paleta v5.4 y el menú de la cuenta |
-| Baja | Excel | El encabezado de la planilla sigue en jade; decidir si pasa al morado |
 
 **Se mantiene a propósito:** el lugar reservado del elenco en el acceso. Es la reserva de su entrada: quitarlo correría el formulario al llegar el chunk (CLS).
 
