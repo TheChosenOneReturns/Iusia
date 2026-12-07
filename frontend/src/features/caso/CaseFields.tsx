@@ -80,33 +80,51 @@ export function CaseSelect<Key extends string>({ options, value, onChange, empty
   )
 }
 
-export function CsvInput({ id, label, columns, onImport, onBusy }: {
+/**
+ * «Desde una planilla» (T-66): pegar filas copiadas de Excel o Google Sheets, o elegir un archivo CSV. Va plegado,
+ * como una alternativa a la Historia Laboral y a la carga a mano: nadie tiene que armar ni descargar un archivo.
+ */
+export function PlanillaInput({ id, label, columns, example, onImport, onBusy }: {
   id: string
+  /** El rótulo del campo de archivo, por ejemplo «Elegir un archivo CSV de servicios». */
   label: string
+  /** Qué columnas lleva, en orden. */
   columns: string
+  /** Una fila de ejemplo para el campo de pegar. */
+  example: string
   onImport: (text: string) => number
   onBusy: (busy: boolean) => void
 }) {
+  const [pasted, setPasted] = useState('')
   const [message, setMessage] = useState('')
   const [failed, setFailed] = useState(false)
   const [reading, setReading] = useState(false)
+
+  function importText(text: string) {
+    setFailed(false)
+    try {
+      const count = onImport(text)
+      setMessage(count === 1 ? 'Se agregó 1 fila. Revisala antes de seguir.' : 'Se agregaron ' + count + ' filas. Revisalas antes de seguir.')
+      return true
+    } catch (error) {
+      setFailed(true)
+      setMessage(error instanceof Error ? error.message : 'No se pudo leer la planilla.')
+      return false
+    }
+  }
 
   async function readFile(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget
     const file = input.files?.[0]
     if (!file) return
-
     onBusy(true)
     setReading(true)
     setMessage('Leyendo el archivo…')
-    setFailed(false)
     try {
-      const text = await file.text()
-      const count = onImport(text)
-      setMessage(count === 1 ? 'Se agregó 1 fila. Revisala antes de seguir.' : 'Se agregaron ' + count + ' filas. Revisalas antes de seguir.')
-    } catch (error) {
+      importText(await file.text())
+    } catch {
       setFailed(true)
-      setMessage(error instanceof Error ? error.message : 'No se pudo leer el archivo.')
+      setMessage('No se pudo leer el archivo.')
     } finally {
       input.value = ''
       setReading(false)
@@ -115,21 +133,41 @@ export function CsvInput({ id, label, columns, onImport, onBusy }: {
   }
 
   return (
-    <div className="csv-import">
-      <span className="csv-import-icono" aria-hidden="true"><FileSpreadsheet size={18} strokeWidth={1.75} /></span>
-      <div className="grid min-w-0 gap-0.5">
-        <label htmlFor={id} className="text-sm font-semibold text-slate-900">{label}</label>
-        <p id={id + '-columns'} className="m-0 text-xs text-slate-600">
-          {columns} Coma o punto y coma como separador; las filas se suman a las que ya cargaste.
+    <details className="campo-opcional planilla">
+      <summary className="campo-opcional-resumen">
+        <span className="planilla-icono" aria-hidden="true"><FileSpreadsheet size={18} strokeWidth={1.75} /></span>
+        <span className="grid min-w-0 flex-1 gap-0.5">
+          <span className="font-semibold text-slate-900">Desde una planilla</span>
+          <span className="text-xs text-slate-600">Pegá filas copiadas de Excel o Google Sheets, o elegí un archivo CSV.</span>
+        </span>
+        <ChevronDown aria-hidden="true" size={16} className="campo-opcional-chevron" />
+      </summary>
+      <div className="grid min-w-0 gap-3 pt-3">
+        <p id={id + '-columnas'} className="m-0 text-sm text-slate-700">
+          {columns} El encabezado es opcional: sin él, las columnas van en ese orden. Las filas se suman a las que ya cargaste.
         </p>
+        <div className="grid min-w-0 gap-1">
+          <label htmlFor={id + '-pegar'} className="text-sm font-semibold text-slate-900">Pegá las filas</label>
+          <textarea id={id + '-pegar'} name={id + '-pegar'} rows={4} value={pasted} spellCheck={false}
+            aria-describedby={id + '-columnas'} placeholder={example}
+            className="wizard-control planilla-pegar w-full min-w-0 rounded-lg border px-3 py-2 text-slate-950"
+            onChange={(event) => setPasted(event.target.value)} />
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" className={secondaryButton} aria-disabled={!pasted.trim() || reading}
+            onClick={() => { if (pasted.trim() && importText(pasted)) setPasted('') }}>
+            Agregar las filas pegadas
+          </button>
+          <span className="text-sm text-slate-600">o</span>
+          <label className="planilla-archivo">
+            <span className="text-sm font-semibold">{label}</span>
+            <input id={id} name={id} type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" disabled={reading}
+              aria-describedby={id + '-columnas'} className="planilla-archivo-input" onChange={readFile} />
+          </label>
+        </div>
+        <p role="status" className={'planilla-estado m-0 text-sm ' + (failed ? 'font-medium text-rose-900' : 'text-slate-700')}>{message}</p>
       </div>
-      <input
-        id={id} name={id} type="file" accept=".csv,text/csv,text/plain" disabled={reading} onChange={readFile}
-        aria-describedby={id + '-columns'}
-        className="csv-import-input"
-      />
-      <p role="status" className={'csv-import-estado m-0 text-sm ' + (failed ? 'font-medium text-rose-900' : 'text-slate-700')}>{message}</p>
-    </div>
+    </details>
   )
 }
 

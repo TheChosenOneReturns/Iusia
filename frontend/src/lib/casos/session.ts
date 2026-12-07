@@ -1,10 +1,13 @@
 import { createContext, useContext } from 'react'
+import type { SellosDelCaso } from './resultados'
 import type { Repositorio, Sesion } from './types'
 
 export interface CasoAbierto {
   id: string
   nombre: string
   version: number
+  /** Las constancias de cada etapa guardada, para imprimir sus códigos en el expediente (T-58). */
+  sellos?: SellosDelCaso
 }
 
 export interface SessionValue {
@@ -23,8 +26,9 @@ export interface SessionValue {
   /**
    * Corre una acción que necesita sesión. Si la sesión venció o se cerró en otra pestaña, abre el diálogo de
    * reingreso encima de la pantalla, espera y reintenta una vez: el borrador en memoria no se toca (DESIGN.md §3.4).
+   * Con `reingresar: false` no abre el diálogo y deja pasar el error: lo usa el autoguardado, que no interrumpe.
    */
-  conSesion<T>(accion: (repo: Repositorio) => Promise<T>): Promise<T>
+  conSesion<T>(accion: (repo: Repositorio) => Promise<T>, opciones?: { reingresar?: boolean }): Promise<T>
   casoAbierto: CasoAbierto | null
   setCasoAbierto(caso: CasoAbierto | null): void
   privado: boolean

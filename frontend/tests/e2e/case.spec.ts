@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from './fixtures'
+import { archivoDePlanilla } from './planilla'
 
 test('carga CSV y remuneración manual, conserva la solicitud tras un rechazo y muestra el resultado de Prism', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })
@@ -17,7 +18,7 @@ test('carga CSV y remuneración manual, conserva la solicitud tras un rechazo y 
 
   await page.getByRole('button', { name: 'Continuar' }).click()
   await expect(page.getByRole('group', { name: 'Agregá al menos un período de servicios.' })).toBeFocused()
-  const serviceFile = page.getByLabel('Importar servicios desde CSV')
+  const serviceFile = await archivoDePlanilla(page, 'servicios')
   const headers = 'desde;hasta;tipo;con_aportes\n'
   const service = '2001-11-01;2026-10-31;dependencia;sí\n'
   await serviceFile.setInputFiles({
@@ -78,6 +79,8 @@ test('carga CSV y remuneración manual, conserva la solicitud tras un rechazo y 
   await expect(breakdown.getByRole('row', { name: /Prestación Compensatoria/ })).toContainText('$ 300.000,00')
   const trace = page.getByRole('region', { name: 'Trazabilidad del cálculo' })
   await expect(trace.getByRole('listitem')).toHaveCount(7)
+  // v5: los pasos llegan plegados; la fórmula y la norma, a un clic.
+  await trace.getByRole('button', { name: 'Expandir fórmulas' }).click()
   await expect(trace.getByRole('link', { name: 'Boletín Oficial' }).first()).toHaveAttribute(
     'href', 'https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto',
   )

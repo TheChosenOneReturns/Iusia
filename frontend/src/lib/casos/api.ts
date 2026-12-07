@@ -1,13 +1,16 @@
 import type { components } from '../../api/schema'
-import { firma, separar, unir, etapasDe, type Etapa, type ResultadoEntrada } from './resultados'
-import { CasosError, type Caso, type CasoResumen, type Repositorio, type Sesion } from './types'
+import { borradorParaAutoguardar, conRespuesta, corridas, firma, separar, unir, etapasDe, type Etapa, type ResultadoEntrada, type SellosDelCaso } from './resultados'
+import { CasosError, type Caso, type CasoResumen, type Constancia, type Repositorio, type Sesion } from './types'
 
 /**
  * Repositorio contra el backend (contrato T-33 y T-35, guía `docs/guia-frontend-casos.md`):
  * - la cookie `iusia_sesion` es `HttpOnly`: viaja sola con `credentials: 'include'` y nunca se lee;
  * - el `csrf` de la `Sesion` vive solo en esta memoria y va en `X-CSRF-Token` en cada escritura. Si otra pestaña
  *   volvió a ingresar, la escritura recibe `CSRF_INVALIDO`: se renueva con `GET /v1/sesion` y se reintenta una vez;
- * - `PATCH` de un caso lleva `If-Match` con su versión, y los resultados también, para no pisar a otra persona.
+ * - `PATCH` de un caso lleva `If-Match` con su versión, y los resultados también, para no pisar a otra persona;
+ * - cada resultado que se guarda se sella antes en el servidor (T-58): el servidor vuelve a correr cada cálculo de
+ *   la etapa y el resultado cita esas constancias. Si una corrida ya no se puede sellar (faltan datos o la solicitud
+ *   no llegó completa), la etapa se guarda como antes, sin constancias.
  */
 
 type S = components['schemas']
@@ -101,11 +104,38 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
     const resultados = caso.resultados as Partial<Record<Etapa, S['ResultadoGuardado']>>
     guardados.set(caso.id, new Map(Object.entries(resultados).map(([etapa, r]) => [etapa as Etapa, firma(r!)])))
     const snapshot = unir(caso.borrador, resultados)
+    const sellos: SellosDelCaso = {}
+    for (const [etapa, r] of Object.entries(resultados) as [Etapa, S['ResultadoGuardado']][]) {
+      if (r.constancias?.length) sellos[etapa] = { firma: firma(r), constancias: r.constancias }
+    }
     return {
       ...resumen(caso),
       versiones: [...new Set(Object.values(resultados).map((r) => r!.version_datos))],
       snapshot: { ...snapshot, stages: Object.keys(snapshot.stages).length ? snapshot.stages : etapasDe(caso.etapas as Etapa[], caso.modificado, resultados) },
+      sellos,
     }
+  }
+
+  /**
+   * Sella cada corrida de la etapa y devuelve el cuerpo para guardarla: con las respuestas del servidor y los ids
+   * de sus constancias. Si una corrida no se puede sellar por los datos (404 o 422), la etapa va sin constancias.
+   */
+  async function sellar(casoId: string, etapa: Etapa, entrada: ResultadoEntrada): Promise<ResultadoEntrada & { constancias?: string[] }> {
+    let sellada = entrada
+    const ids: string[] = []
+    for (const corrida of corridas(etapa, entrada)) {
+      try {
+        const constancia = await pedir<S['ConstanciaDetalle']>('POST', `/v1/casos/${encodeURIComponent(casoId)}/constancias`, {
+          cuerpo: { calculo: corrida.calculo, solicitud: corrida.solicitud },
+        })
+        sellada = conRespuesta(etapa, sellada, corrida.camino, constancia.resultado)
+        ids.push(constancia.id)
+      } catch (error) {
+        if (error instanceof CasosError && (error.codigo === 'SIN_DATOS' || error.codigo === 'SOLICITUD_INVALIDA')) return entrada
+        throw error
+      }
+    }
+    return ids.length ? { ...sellada, constancias: ids } : entrada
   }
 
   /** Envía los resultados que cambiaron y quita los que ya no están. Cada escritura sube la versión. */
@@ -114,7 +144,8 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
     let actual = caso
     for (const [etapa, entrada] of Object.entries(resultados) as [Etapa, ResultadoEntrada][]) {
       if (previos.get(etapa) === firma(entrada)) continue
-      actual = await pedir<CasoApi>('PUT', `/v1/casos/${actual.id}/resultados/${etapa}`, { cuerpo: entrada, ifMatch: actual.version })
+      const cuerpo = await sellar(actual.id, etapa, entrada)
+      actual = await pedir<CasoApi>('PUT', `/v1/casos/${actual.id}/resultados/${etapa}`, { cuerpo, ifMatch: actual.version })
     }
     for (const etapa of previos.keys()) {
       if (resultados[etapa]) continue
@@ -223,8 +254,20 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
         const modificado = await pedir<CasoApi>('PATCH', `/v1/casos/${encodeURIComponent(id)}`, { cuerpo: { borrador }, ifMatch: version })
         return sincronizar(modificado, resultados)
       },
+      async guardarBorrador(id, { snapshot, version, nombre }) {
+        const borrador = borradorParaAutoguardar(snapshot, new Set(guardados.get(id)?.keys()))
+        const cuerpo = { borrador, ...(nombre?.trim() ? { nombre: nombre.trim() } : {}) }
+        return completo(await pedir<CasoApi>('PATCH', `/v1/casos/${encodeURIComponent(id)}`, { cuerpo, ifMatch: version }))
+      },
       async archivar(id, archivado) {
         await pedir(archivado ? 'POST' : 'DELETE', `/v1/casos/${encodeURIComponent(id)}/archivo`)
+      },
+    },
+    constancias: {
+      sellado: true,
+      async listar(casoId) {
+        const lista = await pedir<S['ListaConstancias']>('GET', `/v1/casos/${encodeURIComponent(casoId)}/constancias`)
+        return lista.constancias as Constancia[]
       },
     },
   }

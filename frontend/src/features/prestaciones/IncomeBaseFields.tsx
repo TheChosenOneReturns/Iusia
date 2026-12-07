@@ -1,5 +1,8 @@
 import { useRef } from 'react'
-import { CaseInput, CaseSelect, CsvInput, secondaryButton } from '../caso/CaseFields'
+import { ClipboardList } from 'lucide-react'
+import { CaseInput, CaseSelect, PlanillaInput, secondaryButton } from '../caso/CaseFields'
+import { HistoryDocumentInput } from '../caso/HistoryDocumentInput'
+import { useCaseField } from '../../lib/caso/caseStore'
 import { criteria, serviceTypes, type PayInput } from '../caso/caseDraft'
 import { importPayRows } from '../caso/historyCsv'
 import { contributorLabels, type IncomeBaseDraft } from './incomeBase'
@@ -12,7 +15,11 @@ export function IncomeBaseFields({ value, onChange, onBusy, errors }: {
   onBusy: (busy: boolean) => void
   errors: Record<string, string>
 }) {
-  const lastRow = useRef(0)
+  const lastRow = useRef(Math.max(-1, ...value.remuneraciones.map(({ id }) => id)) + 1)
+  // Las remuneraciones de la carga del caso (T-66): con un botón, sin volver a importarlas.
+  const [delCaso] = useCaseField<(PayInput & { id: number })[]>('carga.remuneraciones', [])
+  const yaEstan = new Set(value.remuneraciones.map((row) => `${row.periodo}|${row.monto}|${row.tipo}`))
+  const nuevasDelCaso = delCaso.filter((row) => row.periodo && row.monto && !yaEstan.has(`${row.periodo}|${row.monto}|${row.tipo}`))
 
   function add(rows: PayInput[]) {
     onChange({ remuneraciones: [...value.remuneraciones, ...rows.map((row) => ({ ...row, id: lastRow.current++ }))] })
@@ -48,9 +55,23 @@ export function IncomeBaseFields({ value, onChange, onBusy, errors }: {
         <>
           <CaseSelect id="criterio_actualizacion" label="Criterio de actualización" options={criteria}
             value={value.criterio_actualizacion} onChange={(criterio_actualizacion) => onChange({ criterio_actualizacion })} />
-          <CsvInput id="income-csv" label="Importar remuneraciones desde CSV"
-            columns="Columnas periodo y monto. Tipo es opcional. Cargá los importes de la ventana de 60 meses."
-            onBusy={onBusy} onImport={(text) => add(importPayRows(text))} />
+          {nuevasDelCaso.length > 0 && (
+            <div className="atajo-carga">
+              <span className="atajo-carga-icono" aria-hidden="true"><ClipboardList size={18} strokeWidth={1.75} /></span>
+              <p className="m-0 min-w-0 text-sm text-slate-700">
+                La carga del caso tiene {nuevasDelCaso.length === 1 ? '1 remuneración que no está acá.' : `${nuevasDelCaso.length} remuneraciones que no están acá.`}
+                {' '}El cálculo toma las de los 60 meses que terminan en el mes de la invalidez o del fallecimiento.
+              </p>
+              <button type="button" className={secondaryButton + ' shrink-0'}
+                onClick={() => add(nuevasDelCaso.map(({ periodo, monto, tipo, sac }) => ({ periodo, monto, tipo, ...(sac ? { sac } : {}) })))}>
+                Usar las de la carga
+              </button>
+            </div>
+          )}
+          <HistoryDocumentInput soloRemuneraciones
+            existing={{ services: [], payments: value.remuneraciones }}
+            compacto={value.remuneraciones.length > 0 || nuevasDelCaso.length > 0}
+            onAdd={(_services, payments) => { if (payments.length > 0) add(payments) }} />
           {errors.remuneraciones && <p className="m-0 text-sm font-medium text-rose-900">{errors.remuneraciones}</p>}
           <MonthlyLedger
             rows={value.remuneraciones}
@@ -67,6 +88,10 @@ export function IncomeBaseFields({ value, onChange, onBusy, errors }: {
           <button type="button" className={secondaryButton + ' justify-self-start'}
             onClick={() => add([{ periodo: '', monto: '', tipo: 'dependencia' }])}
           >Agregar remuneración</button>
+          <PlanillaInput id="income-csv" label="Elegir un archivo CSV de remuneraciones"
+            columns="Columnas: período, monto y, si hace falta, tipo (si falta, dependencia)."
+            example={'10/2026	1.250.000,00'}
+            onBusy={onBusy} onImport={(text) => add(importPayRows(text))} />
         </>
       )}
     </fieldset>

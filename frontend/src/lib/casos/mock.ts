@@ -3,6 +3,7 @@ import {
   CasosError, puedeGuardar, snapshotVersions,
   type Caso, type Integrante, type Invitacion, type Repositorio, type Rol, type Sesion, type Usuario,
 } from './types'
+import { borradorParaAutoguardar, separar, unir, type Etapa } from './resultados'
 
 /**
  * Repositorio en memoria (DESIGN.md §3.7): cuentas y casos ficticios, con una latencia simulada para ver los
@@ -319,9 +320,31 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         casos = casos.map((item) => item.id === id ? actualizado : item)
         return copia(actualizado)
       },
+      async guardarBorrador(id, { snapshot, version, nombre }) {
+        await requerirGuardar()
+        const caso = casos.find((item) => item.id === id)
+        if (!caso) throw new CasosError('NO_ENCONTRADO', 'No encontramos ese caso.')
+        if (caso.version !== version) throw new CasosError('CONFLICTO', 'Otra persona del estudio cambió este caso. Abrilo de nuevo antes de guardar.')
+        // Como el servidor: cambia el borrador y los resultados quedan los guardados.
+        const { resultados } = separar(caso.snapshot)
+        const borrador = borradorParaAutoguardar(snapshot, new Set(Object.keys(resultados) as Etapa[]))
+        const actualizado: Caso = {
+          ...caso, nombre: nombre?.trim() || caso.nombre, snapshot: unir(borrador, resultados), version: caso.version + 1, modificado: new Date().toISOString(),
+        }
+        casos = casos.map((item) => item.id === id ? actualizado : item)
+        return copia(actualizado)
+      },
       async archivar(id, archivado) {
         await requerirSesion()
         casos = casos.map((item) => item.id === id ? { ...item, archivado } : item)
+      },
+    },
+    // La demostración no sella: un código inventado no se podría verificar, y mostrarlo engañaría.
+    constancias: {
+      sellado: false,
+      async listar() {
+        await requerirSesion()
+        return []
       },
     },
   }

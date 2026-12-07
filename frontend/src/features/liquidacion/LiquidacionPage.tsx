@@ -9,7 +9,8 @@ import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
 import { formatPeriodo, formatPesos } from '../../lib/format'
 import type { CourtInterval } from '../../lib/courtIntervals'
 import { apiClient, apiEnv } from '../../api/client'
-import { CaseInput, CsvInput, secondaryButton } from '../caso/CaseFields'
+import { CaseInput, PlanillaInput, secondaryButton } from '../caso/CaseFields'
+import { CompletarConMovilidad } from './CompletarConMovilidad'
 import { CourtIntervals } from '../movilidad/CourtIntervals'
 import { LiquidationResults } from './LiquidationResults'
 import { PaymentLedger } from './PaymentLedger'
@@ -247,9 +248,9 @@ export function LiquidacionPage() {
               </label>
             )}
           </fieldset>
-          <CsvInput id="liquidacion-csv" label="Importar haberes desde CSV"
-            columns="Columnas periodo y monto; si los cobró aparte, también suplemento y subsidios."
-            onBusy={setReading} onImport={(text) => addPayments(importPayments(text))} />
+          <CompletarConMovilidad periodoAlta={draft.periodo_alta} fechaLiquidacion={draft.fecha_liquidacion}
+            existentes={new Set(draft.cobrado.map(({ periodo }) => periodo))} disabled={calculation.isPending}
+            onAgregar={addPayments} />
           <PaymentLedger
             rows={draft.cobrado}
             errors={errors}
@@ -263,6 +264,10 @@ export function LiquidacionPage() {
           >
             <Plus aria-hidden="true" size={16} /> Agregar haber percibido
           </button>
+          <PlanillaInput id="liquidacion-csv" label="Elegir un archivo CSV de haberes"
+            columns="Columnas: período, monto y, si los cobró aparte, suplemento y subsidios."
+            example={'03/2024	168.476,58'}
+            onBusy={setReading} onImport={(text) => addPayments(importPayments(text))} />
           {(draft.tramos_sentencia.length > 0 || (draft.pagos_reconocidos?.length ?? 0) > 0) && (
             <p className="m-0 text-sm text-slate-700">
               El caso tiene {draft.tramos_sentencia.length > 0 && `${draft.tramos_sentencia.length} ${draft.tramos_sentencia.length === 1 ? 'tramo' : 'tramos'} de sentencia`}

@@ -47,7 +47,7 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Construir la imagen
-        run: docker build -t iusia-backend:ci backend
+        run: docker build --build-arg IUSIA_COMMIT=${GITHUB_SHA::7} -t iusia-backend:ci backend
 
       - name: Arrancar el contenedor
         run: |

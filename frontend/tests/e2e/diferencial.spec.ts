@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { archivoDePlanilla } from './planilla'
 
 test('conserva la carga y muestra el ejemplo rural del contrato en Prism', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -9,7 +10,7 @@ test('conserva la carga y muestra el ejemplo rural del contrato en Prism', async
   await page.getByLabel(/^Fecha de nacimiento/).fill('1966-04-15')
   await page.getByRole('button', { name: 'Continuar' }).click()
 
-  await page.getByLabel('Importar servicios desde CSV').setInputFiles({
+  await (await archivoDePlanilla(page, 'servicios')).setInputFiles({
     name: 'servicios-rurales.csv', mimeType: 'text/csv',
     buffer: Buffer.from([
       'desde;hasta;tipo;con_aportes;regimen_diferencial',

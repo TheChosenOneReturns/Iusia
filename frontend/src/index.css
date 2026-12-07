@@ -159,6 +159,7 @@
   --hue-moratoria: light-dark(#5a8a16, #a6d65a);
   --hue-movilidad: light-dark(#7a3fc4, #c7a6ff);
   --hue-liquidacion: light-dark(#c2335a, #ff8aa8);
+  --hue-indices: light-dark(#3949ab, #a3abff);
   --hue-cuenta: light-dark(#5a5480, #b8b3d4);
 
   /* Tablas */
@@ -5562,6 +5563,7 @@ html {
 [data-modulo="moratoria"] { --hue: var(--hue-moratoria); --hue-tinta: #a6d65a; }
 [data-modulo="movilidad"] { --hue: var(--hue-movilidad); --hue-tinta: #c7a6ff; }
 [data-modulo="liquidacion"] { --hue: var(--hue-liquidacion); --hue-tinta: #ff8aa8; }
+[data-modulo="indices"] { --hue: var(--hue-indices); --hue-tinta: #a3abff; }
 [data-modulo="cuenta"] { --hue: var(--hue-cuenta); --hue-tinta: #d3cbef; }
 
 /* ── Holograma: las rosetas y bandas de guilloché toman el espectro de las tintas de seguridad. */
@@ -6010,20 +6012,73 @@ html {
 .campo-opcional-chevron { flex: none; color: var(--text-muted); transition: rotate var(--dur-fast) var(--ease-out); }
 .campo-opcional[open] .campo-opcional-chevron { rotate: 180deg; }
 
-/* Importar CSV: una fila, no un bloque (v5). */
-.csv-import {
+/* Atajo a datos que el caso ya tiene (T-66): una fila con su botón. */
+.atajo-carga {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 0.5rem 0.875rem;
   padding: 0.75rem 0.875rem;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid color-mix(in oklab, var(--hue, var(--hue-carga)) 30%, var(--border-subtle));
   border-radius: 0.75rem;
-  background: var(--surface-recessed);
+  background: color-mix(in oklab, var(--hue, var(--hue-carga)) 7%, var(--surface-paper));
 }
 
-.csv-import-icono {
+.atajo-carga > button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.atajo-carga-icono {
   display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 0.625rem;
+  background: color-mix(in oklab, var(--hue, var(--hue-carga)) 14%, var(--surface-paper));
+  color: var(--hue, var(--hue-carga));
+}
+
+@media (width >= 48rem) {
+  .atajo-carga {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .atajo-carga > button {
+    grid-column: auto;
+  }
+}
+
+/* Completar los haberes percibidos con la movilidad legal (T-66). */
+.atajo-carga.completar-movilidad {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.completar-movilidad-campos,
+.completar-movilidad-estado {
+  grid-column: 1 / -1;
+}
+
+.completar-movilidad-campos {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (width >= 40rem) {
+  .completar-movilidad-campos {
+    grid-template-columns: minmax(0, 24rem) auto;
+    justify-content: start;
+  }
+}
+
+/* «Desde una planilla» (T-66): plegado, con pegar filas y elegir un archivo. */
+.planilla .campo-opcional-resumen {
+  gap: 0.75rem;
+}
+
+.planilla-icono {
+  display: grid;
+  flex: none;
   place-items: center;
   inline-size: 2.25rem;
   block-size: 2.25rem;
@@ -6032,51 +6087,47 @@ html {
   color: var(--hue, var(--hue-carga));
 }
 
-.csv-import-input {
-  grid-column: 1 / -1;
-  justify-self: start;
-  max-inline-size: 100%;
-  /* Solo el botón: el texto del navegador («Ningún archivo seleccionado») se cortaba y el resultado ya lo dice el
-     estado de abajo, porque el campo se vacía después de cada importación. */
-  font-size: 0;
-  color: transparent;
+.planilla-pegar {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  resize: vertical;
+  tab-size: 12;
 }
 
-.csv-import-input::file-selector-button {
-  min-block-size: 2.75rem;
-  margin-inline-end: 0;
-  padding: 0.375rem 0.875rem;
+.planilla-archivo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 3rem;
+  padding: 0.5rem 1rem;
   border: 1px solid var(--border-strong);
   border-radius: 0.5rem;
   background: var(--surface-paper);
   color: var(--text-primary);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
   cursor: pointer;
 }
 
-.csv-import-input::file-selector-button:hover {
+.planilla-archivo:hover {
   background: var(--surface-canvas);
 }
 
-.csv-import-estado:empty {
+.planilla-archivo:has(.planilla-archivo-input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.planilla-archivo-input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.planilla-estado:empty {
   display: none;
-}
-
-.csv-import-estado {
-  grid-column: 1 / -1;
-}
-
-@media (width >= 48rem) {
-  .csv-import {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-
-  .csv-import-input {
-    grid-column: auto;
-    justify-self: end;
-  }
 }
 
 /* El holograma del héroe de Inicio, más tenue detrás de las acciones. */
@@ -6213,6 +6264,11 @@ html {
 @starting-style {
   .entregar-menu { opacity: 0; translate: 0 -0.25rem; }
 }
+
+/* El encabezado con viñeta aísla su capa (§3.3.2), y la tarjeta del resultado, que viene después, también: sin esto,
+   el menú abierto quedaba debajo de la tarjeta y «Entregar el expediente» no se podía tocar. Sube solo mientras
+   el menú está abierto, así la viñeta no tapa nada el resto del tiempo. */
+.pagina-encabezado:has(.entregar-menu) { z-index: 5; }
 
 .entregar-menu {
   transition: opacity var(--dur-fast) var(--ease-out), translate var(--dur-fast) var(--ease-out);
@@ -6629,7 +6685,27 @@ html {
 
   .case-thread-list::-webkit-scrollbar { display: none; }
   .case-thread-item { flex: none; }
+
+  /* Con línea de tiempo de desplazamiento: el fundido izquierdo aparece al correr la franja y el derecho se va al
+     llegar al final, así siempre se sabe de qué lado hay más etapas. */
+  @supports (animation-timeline: scroll()) {
+    .case-thread-list {
+      mask-image: linear-gradient(90deg, transparent, #000 var(--hilo-izq), #000 var(--hilo-der), transparent);
+      animation: hilo-fundido linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
 }
+}
+
+@property --hilo-izq { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+@property --hilo-der { syntax: "<percentage>"; inherits: false; initial-value: 85%; }
+
+@keyframes hilo-fundido {
+  0% { --hilo-izq: 0%; --hilo-der: 85%; }
+  12% { --hilo-izq: 12%; }
+  88% { --hilo-der: 85%; }
+  100% { --hilo-izq: 12%; --hilo-der: 100%; }
 }
 
 /* Pasos en pantallas angostas: una fila de números y el nombre del actual. */
@@ -9352,4 +9428,408 @@ body { background-image: var(--grano-papel); }
     -webkit-text-fill-color: currentColor;
     filter: none;
   }
+}
+
+/* ══ v5.9 · Constancias de cálculo (T-60) ═══════════════════════════════
+   Verificación pública, cuenta corriente del caso y códigos en el expediente. El sello se dice con el tono positivo
+   y un escudo; lo alterado, con el de peligro. Las huellas van en mono y se cortan donde haga falta. */
+
+/* ── Verificación pública: una banda de tinta con la marca y el formulario sobre papel */
+.verificacion {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-block-size: 100dvh;
+  background: var(--surface-canvas);
+}
+
+.verificacion-banda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 1rem clamp(1.25rem, 4vw, 2.5rem);
+  background:
+    var(--grano),
+    radial-gradient(70% 140% at 50% 0%, #4a24a3 0%, transparent 70%),
+    linear-gradient(180deg, #22124f 0%, var(--ink-night) 100%);
+  color: #fff;
+}
+
+.verificacion-nombre { font-size: 1.5rem; }
+
+.verificacion-banda-texto {
+  margin-inline-start: auto;
+  color: var(--text-on-ink-label);
+  font-size: 0.9375rem;
+}
+
+.verificacion-cuerpo {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  inline-size: min(100% - 2.5rem, 44rem);
+  margin-inline: auto;
+  padding-block: clamp(2rem, 6vh, 4rem) 3rem;
+}
+
+.verificacion-formulario { display: grid; gap: 0.375rem; }
+
+.verificacion-campo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.verificacion-campo input {
+  flex: 1 1 16rem;
+  letter-spacing: 0.04em;
+}
+
+.verificacion-aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  margin: 0;
+}
+
+.verificacion-resultado {
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--tone-positive-border);
+  border-radius: 0.875rem;
+  background: var(--surface-paper);
+  box-shadow: inset 0 3px 0 var(--tone-positive-accent);
+}
+
+.verificacion-resultado.is-alterada {
+  border-color: var(--tone-danger-border);
+  box-shadow: inset 0 3px 0 var(--tone-danger-accent);
+}
+
+.verificacion-veredicto {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  color: var(--tone-positive-text);
+}
+
+.is-alterada .verificacion-veredicto { color: var(--tone-danger-text); }
+
+.verificacion-veredicto h2 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.verificacion-veredicto p { color: var(--text-secondary); }
+
+.verificacion-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.875rem 1.5rem;
+  margin: 0;
+}
+
+.verificacion-datos dt,
+.verificacion-huella dt {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.verificacion-datos dd {
+  margin: 0.125rem 0 0;
+  color: var(--text-primary);
+}
+
+.verificacion-tecnico {
+  display: grid;
+  gap: 0.75rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--panel-border);
+}
+
+.verificacion-tecnico summary {
+  cursor: pointer;
+  color: var(--text-link);
+  font-weight: 600;
+}
+
+.verificacion-tecnico[open] { gap: 0.875rem; }
+
+.verificacion-huella dd {
+  margin: 0.125rem 0 0;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+@media (width < 40rem) {
+  .verificacion-banda-texto { inline-size: 100%; margin-inline-start: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .verificacion-resultado { animation: veredicto-dato 420ms var(--ease-out) both; }
+}
+
+/* ── Cuenta corriente del caso */
+.cuenta-corriente {
+  display: grid;
+  list-style: none;
+}
+
+.cuenta-corriente li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "calculo codigo" "meta codigo";
+  align-items: center;
+  gap: 0.125rem 1rem;
+  padding-block: 0.75rem;
+  border-block-end: 1px solid var(--panel-border);
+}
+
+.cuenta-corriente li:last-child { border-block-end: 0; }
+.cuenta-corriente-calculo { grid-area: calculo; font-weight: 600; color: var(--text-primary); }
+.cuenta-corriente-meta { grid-area: meta; color: var(--text-muted); font-size: 0.875rem; }
+
+.cuenta-corriente-codigo {
+  grid-area: codigo;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--tone-positive-border);
+  border-radius: 0.5rem;
+  background: var(--tone-positive-bg);
+  color: var(--tone-positive-text);
+  font-size: 0.8125rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.cuenta-corriente-codigo:hover { text-decoration: underline; }
+
+@media (width < 40rem) {
+  .cuenta-corriente li {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "calculo" "meta" "codigo";
+  }
+
+  .cuenta-corriente-codigo { justify-self: start; margin-block-start: 0.375rem; }
+}
+
+.portada-etapa-sello {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--tone-positive-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* ── Código de la constancia bajo el título de cada hoja del expediente */
+.entrega-constancia {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--tone-positive-border);
+  border-radius: 0.625rem;
+  background: var(--tone-positive-bg);
+  color: var(--tone-positive-text);
+  font-size: 0.875rem;
+}
+
+.entrega-constancia code {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.entrega-constancia-url { overflow-wrap: anywhere; }
+
+.entrega-constancia-fila {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* El QR de la constancia (§16.2): siempre oscuro sobre claro, en los dos temas, porque hay lectores que no leen el
+   invertido. El fondo blanco del propio dibujo es el margen que el lector necesita para encontrarlo. */
+.codigo-qr {
+  flex: none;
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 0.25rem;
+  forced-color-adjust: none;
+}
+
+.codigo-qr-fondo { fill: #fff; }
+.codigo-qr-modulos { fill: #111; }
+
+@media print {
+  .entrega-constancia {
+    break-inside: avoid;
+    border-color: #6b7280;
+    background: none;
+    color: #111;
+  }
+
+  /* 22 mm: un módulo queda en más de medio milímetro, que un teléfono lee de una hoja impresa o fotocopiada. */
+  .entrega-constancia .codigo-qr { width: 22mm; height: 22mm; }
+}
+
+@media (forced-colors: active) {
+  .verificacion-resultado,
+  .cuenta-corriente-codigo,
+  .entrega-constancia { border-color: CanvasText; }
+}
+
+/* ══ v5.9 · Índices oficiales (§11.14) ════════════════════════════════
+   Elegir la serie y el período, un resumen con su fuente y un gráfico en el color del módulo, y la tabla. */
+.indices-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.indices-series .segmented-btn {
+  min-block-size: 2.5rem;
+  padding-inline: 1rem;
+  font-size: 0.9375rem;
+}
+
+.indices-rango { display: grid; gap: 0.25rem; }
+
+.indices-resumen {
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.indices-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.875rem 1.5rem;
+}
+
+.indices-datos dt {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.indices-datos dd {
+  margin: 0.125rem 0 0;
+  color: var(--text-primary);
+  font-size: 1.0625rem;
+}
+
+.indices-fuente { grid-column: 1 / -1; }
+.indices-fuente dd { font-size: 0.9375rem; }
+
+.indices-grafico svg {
+  display: block;
+  inline-size: 100%;
+  block-size: clamp(7rem, 18vw, 10rem);
+  overflow: visible;
+}
+
+.indices-grafico-linea {
+  fill: none;
+  stroke: var(--hue);
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.indices-grafico-area {
+  fill: color-mix(in oklab, var(--hue) 14%, transparent);
+  stroke: none;
+}
+
+.indices-grafico-pie {
+  display: flex;
+  justify-content: space-between;
+  margin-block-start: 0.375rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+/* El gráfico se descubre de izquierda a derecha, como se lee la serie. */
+@media (prefers-reduced-motion: no-preference) {
+  .indices-grafico svg { animation: indices-descubre 900ms var(--ease-out) both; }
+}
+
+@keyframes indices-descubre {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@media (forced-colors: active) {
+  .indices-grafico-linea { stroke: CanvasText; }
+  .indices-grafico-area { fill: none; }
+}
+
+/* ══ v5.10 · Carga del caso (T-65) ═══════════════════════════════
+   Con el caso cargado, la Historia Laboral queda como una línea para importar otra; junto a «Guardar», el estado
+   del borrador que se guarda solo. */
+.historia-compacta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem 0.875rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 0.75rem;
+  background: var(--color-slate-50);
+}
+
+.historia-compacta > div { flex: 1 1 14rem; }
+
+.historia-compacta-icono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 0.5rem;
+  background: var(--tone-accent-bg);
+  color: var(--tone-accent-accent);
+}
+
+.case-autosave {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+/* Un punto del color del estado antes del texto: verde guardado, ámbar sin guardar, y late mientras guarda. */
+.case-autosave:not(:empty)::before {
+  content: "";
+  display: inline-block;
+  inline-size: 0.4375rem;
+  block-size: 0.4375rem;
+  margin-inline-end: 0.375rem;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 0.0625rem;
+}
+
+.case-autosave[data-estado="guardado"] { color: var(--tone-positive-text); }
+.case-autosave[data-estado="pausado"],
+.case-autosave[data-estado="error"] { color: var(--tone-warning-text); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .case-autosave[data-estado="guardando"]::before { animation: borrador-late 0.9s ease-in-out infinite alternate; }
+}
+
+@keyframes borrador-late {
+  from { opacity: 0.25; }
+  to { opacity: 1; }
+}
+
+@media (forced-colors: active) {
+  .historia-compacta { border-color: CanvasText; }
+  .case-autosave:not(:empty)::before { background: CanvasText; }
 }

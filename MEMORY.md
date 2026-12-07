@@ -43,6 +43,145 @@ Reglas:
   - El 1,40 rige desde octubre 2008, el primer mes completo: el decreto no fija vigencia. No se verificó en qué mes lo liquidó ANSES.
 - **Pendiente:** la bonificación en el retiro, la pensión y la liquidación de sentencias.
 - **Pendiente para la otra parte:** revisar el contrato. El frontend puede pedir la zona de residencia y mostrar la bonificación con su fórmula.
+### 2026-12-06 · humano/t66-carga-sin-csv · cargar los datos sin archivos CSV (T-66, #216, pedido por el humano)
+
+- **Contexto:** apilada sobre T-65 (#215). El humano pidió no tener que descargar ni armar CSV para cargar datos.
+- **Decisión:** «Desde una planilla» (`PlanillaInput`) reemplaza a `CsvInput` en la carga del caso, el retiro, la pensión y la liquidación. Va plegado al pie y deja pegar lo copiado de Excel o Google Sheets; el archivo CSV sigue como alternativa.
+- **Decisión:** `readCsvRows` acepta tabulador, encabezado opcional (sin él, las columnas van en orden), filas cortas si falta lo opcional, períodos MM/AAAA, fechas DD/MM/AAAA, «Autónomo» y los importes con separador de miles. Un separador seguido de tres cifras es de miles: los importes tienen a lo sumo dos decimales.
+- **Decisión:** el ingreso base de retiro y pensión ofrece «Usar las de la carga» (lee `carga.remuneraciones`) y la Historia Laboral solo para las remuneraciones (`soloRemuneraciones`).
+- **Decisión:** en la liquidación, «Completar con lo que pagó ANSES» llama a `POST /v1/movilidad` con el haber del alta y copia el haber de cada mes como percibido, sin calcular nada en el frontend. Propone el haber inicial del caso (`haber.calculo`) y lo dice.
+- **Verificación:** 280 tests unitarios, tipos, lint y build. 19 e2e con Prism en Chrome (carga, liquidación, diferenciales, especiales, garantías, recorrido). En el navegador: pegar filas en el retiro y completar haberes en la liquidación.
+- **No verificado:** los e2e de integración con FastAPI (usan el mismo ayudante `archivoDePlanilla`).
+- **Pendiente para la otra parte:** revisar el PR. Los e2e abren la planilla con `tests/e2e/planilla.ts`.
+
+### 2026-12-06 · humano/t65-carga-del-caso · borrador automático, caso nuevo e importación directa de la Historia Laboral (T-65, #213, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, que probó la carga con una Historia Laboral real (no entra al repositorio). Va en una rama `humano/` porque toca `frontend/`. Está apilada sobre #209.
+- **Decisión (humano):** el nombre del encabezado de la Historia Laboral se usa para nombrar el caso, con su casilla. El DNI y el CUIL siguen sin guardarse.
+- **Decisión:** borrador automático (`lib/casos/autoguardado.ts`, montado en `AppShell`).
+  - Con sesión, guarda la carga 1,5 s después del último cambio con `casos.guardarBorrador`: un `PATCH` solo del borrador, que también renombra si se eligió el nombre del documento.
+  - No sella resultados: cada sello es una constancia para siempre, así que eso queda para «Guardar». Saca del borrador la marca de un resultado que el servidor no tiene (`borradorParaAutoguardar`), porque reabrirlo lo dejaría roto.
+  - Sin caso abierto, crea uno en cuanto hay datos: servicios, remuneraciones, fechas o un resultado. El nombre es el elegido o «Borrador del …». El caso de ejemplo (`carga.ejemplo`) no se guarda y ahora empieza vacío, sin pisar el caso abierto.
+  - El autoguardado y «Guardar» van en orden (`enOrden`) y comparten la última versión (`versionVigente`), para no darse un conflicto entre sí.
+  - Un conflicto o una sesión vencida lo pausan sin abrir el reingreso (`conSesion(…, { reingresar: false })`) y se avisan una vez.
+- **Decisión:** «Caso nuevo», en el encabezado de la carga, con confirmación. Lo guardado queda guardado, con la casilla «Archivarlo también»; lo sin guardar se descarta. Corre en orden con el autoguardado, así no reabre el caso anterior.
+- **Decisión:** importación de la Historia Laboral.
+  - Ocupa el lugar principal solo con el caso vacío. Después es una línea con lo importado e «Importar otra», en los pasos 1 a 3 y nunca en la revisión. El enlace de Inicio la abre (`state.importar`).
+  - Propone el nombre y la fecha de cese, que es el fin del último servicio listo con aportes. Van marcados si el caso no los tiene y sin marcar si tiene otros.
+  - Se quitaron los botones para descargar CSV: «Agregar al caso» ya sumaba todo, y el humano entendía que había que bajar y subir el CSV.
+  - Las secciones informativas van en un renglón cada una. Con la Historia Laboral de prueba, las omitidas bajan de 311 a 21, y el plan de pagos suma un aviso que lleva a Moratoria.
+- **Decisión:** cuando el 422 trae `detalles` con `fecha_cese` (T-64, #214), la revisión ofrece «Corregir la fecha de cese». Un detalle que repite el mensaje no se lista dos veces.
+- **Hallazgo:** el error del humano («No hay remuneraciones… entre 2017-01 y 2026-12») venía de un caso sin remuneraciones desde 2017 y con cese en 2026. Con la importación (45 remuneraciones listas, 26 desde 2017) y el cese propuesto, el mismo archivo calcula.
+- **Verificación:**
+  - 273 tests unitarios (16 nuevos), tipos, lint y build. El paquete principal pesa 2,5 KB comprimidos más, por el autoguardado.
+  - e2e en Chrome: 24 de 24 con FastAPI y 28 de 28 con Prism.
+  - Con la Historia Laboral real, en un Chrome sin ventana de esta PC: propone nombre y cese, guarda el borrador con ese nombre, calcula, y «Caso nuevo» deja la carga vacía. Sin errores en la consola.
+### 2026-12-06 · claude/t64-aviso-cese · aviso cuando no hay remuneraciones en los 120 meses del cese (T-64, #212, pedido por el humano)
+
+- **Contexto:** al cargar una Historia Laboral real, el haber inicial respondía «No hay remuneraciones en relación de dependencia entre 2017-01 y 2026-12» sin decir qué corregir. Casi siempre es la fecha de cese: la del día del pedido para alguien que dejó de trabajar antes.
+- **Decisión:** el mensaje dice dónde están las remuneraciones cargadas y qué revisar:
+  - si hay anteriores a los 120 meses, cuál es la última y que se corrija la fecha de cese;
+  - si todas son posteriores al cese, cuál es la primera;
+  - si no hay ninguna en relación de dependencia, que se carguen o se use el modo simulación.
+- **Decisión:** `ErrorDeSolicitud` acepta `campo`, y el 422 lo informa en `detalles` (`fecha_cese` o `remuneraciones`). Un error sin campo no trae `detalles`, como antes.
+- **Contratos:** sin cambios: `Error.detalles` ya existía.
+- **Verificación:** 1030 tests (4 nuevos) y ruff. Los dorados no cambian.
+- **Pendiente para la otra parte:** la carga del caso puede llevar a la fecha de cese cuando `detalles` trae `fecha_cese` (T-65, #213).
+### 2026-12-06 · humano/lector-pdf-worker · el lector de PDF no depende de cómo el servidor entrega .mjs (pedido por el humano)
+
+- **Contexto:** en el enlace compartido no se leía ninguna Historia Laboral: «No pudimos leer este archivo». El servidor del enlace (fuera del repositorio) entregaba `pdf.worker.min.mjs` como `application/octet-stream` con `nosniff`. Chrome no carga así un worker de módulo, PDF.js prueba un worker en el mismo hilo y también falla. Se corrigió ese servidor.
+- **Decisión:** el build emite el worker de PDF.js como `.js` (`assetFileNames` en `vite.config.ts`), así lee bien detrás de cualquier servidor que entregue `.js` como JavaScript, sea cual sea el proveedor que se elija. El repositorio todavía no tiene configuración de despliegue del frontend.
+- **Decisión:** si el worker no carga, el aviso dice que no se pudo preparar el lector y que el problema no es el archivo (`pdfError`). Antes caía en el mensaje genérico, que sugiere probar con otro archivo.
+- **Verificación:** 237 tests (2 nuevos), tipos, lint y build sin `.mjs`. Con una Historia Laboral real en un Chrome sin ventana de esta PC, el build nuevo detrás del servidor viejo lee 7 servicios y 2 empleos sin errores. Con el worker como `octet-stream`, el build anterior da el mensaje genérico. El archivo no entró al repositorio.
+- **Pendiente para la otra parte:** revisar el PR.
+
+### 2026-12-06 · humano/qr-expediente · QR de cada constancia en el expediente (pedido por el humano)
+
+- **Contexto:** el humano aprobó sumar `uqr` (0.1.3, MIT, sin dependencias) para el QR que T-60 dejó pendiente. Apilado sobre #203. Las dos copias tenían el mismo `package-lock.json`, así que instalar desde el worktree solo agregó `uqr` al `node_modules` compartido.
+- **Decisión:** `components/ui/CodigoQr.tsx` dibuja el QR en SVG con `encode(url, { ecc: 'M', border: 0 })` y une los módulos contiguos de cada fila en un solo rectángulo (`lib/qr.ts`). Mide 22 mm en papel y lleva dos módulos de margen. Es siempre oscuro sobre blanco, en los dos temas y con colores forzados. Codifica la `verificacion_url` de la constancia.
+- **Decisión:** `uqr` viaja solo en el chunk del expediente: 4,4 KB comprimidos. El paquete principal no cambia.
+- **Arreglo:** en los resultados, el menú «Entregar» quedaba debajo de la tarjeta del resultado, porque el encabezado con viñeta y la tarjeta aíslan su capa y la tarjeta va después. «Entregar el expediente» no se podía tocar. Ahora `.pagina-encabezado:has(.entregar-menu)` sube de capa mientras el menú está abierto. El e2e del caso dorado hace clic en esa opción: sin el arreglo falla (la tarjeta intercepta el clic).
+- **Verificación:**
+  - 257 tests unitarios, tipos, lint y build.
+  - e2e en Chrome: 24 de 24 con FastAPI y 28 de 28 con Prism. Con la suite completa, `liquidacionJudicial.spec` falló una vez y pasó 12 de 12 al repetirlo.
+  - Con el backend local, el expediente de un caso guardado muestra el QR de su constancia, de 33 módulos.
+  - Un test vuelve a armar la matriz desde el trazado y la compara con la de `uqr`.
+- **No verificado:** no se escaneó con un teléfono ni con un lector de QR, porque no hay ninguno instalado.
+- **Pendiente para la otra parte:** revisar el PR.
+
+### 2026-12-06 · humano/pulido-v5-9 · pulido: el hilo del caso en tablet y el Excel en violeta (pedido por el humano)
+
+- **Contexto:** los dos pendientes «Baja» de DESIGN.md §21.2, a pedido del humano («continuá puliendo»). Apilado sobre #202.
+- **Decisión:** en tablet, el hilo del caso se desplaza con una línea de tiempo de desplazamiento (`animation-timeline: scroll(self inline)` con `@property --hilo-izq` y `--hilo-der`). El fundido izquierdo aparece al correr la franja y el derecho se va al llegar al final. Sin soporte (`@supports`), queda el fundido derecho de siempre. No es movimiento autónomo: sigue al desplazamiento.
+- **Decisión:** el encabezado de cada hoja del Excel pasa del jade de la v3 al violeta de la marca (`#6B2FD6`, con blanco encima a 6,9:1).
+- **Verificación:** build, lint y 255 tests en tres corridas. En el navegador a 820 px: sin desplazar, solo fundido derecho; al final, solo izquierdo.
+
+### 2026-12-06 · humano/frontend-indices · pantalla de índices oficiales (pedido por el humano)
+
+- **Contexto:** pendiente «Media» de DESIGN.md §21.2. El backend ya servía `GET /v1/indices/{serie}` y ninguna pantalla lo mostraba. Lo hizo claude a pedido del humano («continuá puliendo»), en una rama `humano/` desde `main`, sin depender de las constancias (#199 a #201).
+- **Decisión:** `/indices`, al final de «Reajuste y cobro», con el módulo nuevo `indices` (índigo, `--hue-indices`).
+  - Serie: IPC, RIPTE, tasa pasiva del BCRA o ISBIC. `salarios_indec` sigue en 404 y no se ofrece.
+  - Período: 12 meses, 24, 5 años o toda la serie. Cada serie se pide una vez; el período solo recorta.
+  - Resumen con la fuente, gráfico y tabla mes por mes.
+- **Decisión:** `formatDecimal` en `lib/format.ts` formatea un `Decimal` del contrato como texto («28194.8218» da «28.194,8218»), sin pasar por un número. El gráfico es lo único que convierte a número, para ubicar los valores en la pantalla, como el de movilidad.
+- **Verificación:** 238 tests unitarios (3 nuevos), tipos, lint y build. En el navegador, contra el backend local: IPC y tasa pasiva. e2e con Prism: 26 de 27; el que falla es `case.spec`, roto en `main` desde la v5 y arreglado en #201.
+### 2026-12-06 · humano/t60-frontend-constancias · constancias en el frontend (T-60, #198, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano («encargate del backend y frontend a la par»), en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-59 (#200), que está sobre T-58 (#199).
+- **Decisión:** guardar sella. `api.ts` (`sellar`) emite una constancia por cada corrida de la etapa (`resultados.corridas`) y guarda el resultado con las respuestas del servidor (`conRespuesta`) y los ids en `constancias`.
+  - La comparación es el haber con el otro criterio; la movilidad, el escenario legal sin tramos y, si hay tramos, el de la sentencia, como `compareMovement`.
+  - Si una corrida responde 404 `SIN_DATOS` o 422, la etapa se guarda sin constancias, como antes. El resto de los errores sube.
+- **Decisión:** el haber guarda la solicitud que lo produjo (`InitialCalculation.request`). El cálculo rápido y el caso de ejemplo dejaban `carga.solicitud` vacía, y la etapa se guardaba con `solicitud: {}`. Se vio en la prueba real: el primer sellado dio 422.
+- **Decisión:** el expediente imprime el código de una etapa solo si el resultado en memoria es el sellado (`selloVigente`, por firma). Un cálculo nuevo sin guardar no lleva el código del anterior, y la pantalla avisa.
+- **Decisión:** el mock no sella (`constancias.sellado: false`). La portada lo explica: un código inventado no se podría verificar, y el enlace compartido usa el mock.
+- **Pantallas:**
+  - `/verificacion` y `/verificacion/:codigo`, públicas y en su chunk. Comprueban la firma también con WebCrypto (Ed25519), con la clave pública.
+  - Cuenta corriente en la portada del caso.
+  - «Con constancia» en las etapas.
+  - Códigos en `/entrega`.
+  - Versión del motor y huella de los datos en los detalles de conexión.
+- **Verificación:**
+  - 252 tests unitarios, tipos, lint y build.
+  - e2e en Chrome con `PLAYWRIGHT_CHANNEL=chrome`: 28 de 28 contra Prism y 24 de 24 contra FastAPI.
+  - Tres e2e venían rotos desde la v5 (trazabilidad plegada y retiro en pasos) y se corrigieron. En el worktree hay que levantar Vite con `vite.local.config.ts`: sin eso, las fuentes dan 403.
+  - Recorrido real contra el backend de T-59: guardar el caso de ejemplo, la portada con su constancia, la verificación pública con «La constancia es auténtica» y el código en el expediente.
+- **Pendiente para la otra parte:** revisar el PR. El QR del código en cada hoja espera elegir una librería.
+
+### 2026-12-06 · claude/t59-backend-constancias · constancias selladas, verificación pública y manifiesto (T-59, #197)
+
+- **Decisión:** `persistencia/sellos.py` hace el JSON canónico, las huellas, la firma Ed25519 y el código de verificación; `persistencia/constancias.py`, la cadena por estudio, sin HTTP. `api/constancias.py` corre el motor con la misma función de cada endpoint público, así que la respuesta sellada es idéntica (test con los seis cálculos).
+- **Decisión (datos personales):** la tabla `constancias` guarda solo huellas, versiones, firma y lugar en la cadena, sin claves foráneas a estudios ni usuarios, y triggers impiden `UPDATE` y `DELETE`. La solicitud y la respuesta van cifradas en `constancias_contenido`, que se borra con el caso. El sello sobrevive y se sigue verificando; el contenido deja de existir. Quien ya no tiene cuenta figura como `calculado_por: null`.
+- **Decisión:** emitir, validar la solicitud y agregar a la cadena van en una sola transacción `BEGIN IMMEDIATE`: dos constancias del mismo estudio nunca toman el mismo lugar, y un 422 o un 404 no deja nada.
+- **Decisión:** citar constancias al guardar un resultado exige que la respuesta de cada una esté, tal cual, dentro del resultado (`sellos.contiene`, que solo canoniza objetos con las mismas claves). Si no está, 422 con el código de la constancia.
+- **Migración 2:** una tupla de sentencias, porque los triggers llevan «;» adentro. `resultados.constancias` guarda los ids citados.
+- **Operación:**
+  - `IUSIA_CLAVE_FIRMA` es obligatoria en producción; en desarrollo se genera `var/clave-firma.dev`. `IUSIA_COMMIT` lo fija la imagen.
+  - `python -m scripts.verificar_cadena` revisa orden, enlace, huella, firma y contenido. `rotar_clave` también vuelve a cifrar el contenido de las constancias; sus huellas no cambian.
+  - La verificación pública tiene un límite de 30 consultas por minuto por IP y no devuelve datos personales ni importes (test).
+  - Los cálculos públicos mandan `X-Iusia-Motor` y `X-Iusia-Datos`, que CORS expone.
+- **Contratos:** sin cambios respecto de T-58.
+- **Pendiente:**
+  - comprobar un PDF (`POST /v1/verificacion/{codigo}/documento`) espera los documentos del servidor (B-15);
+  - B-14 (reproducir y comparar constancias);
+  - con varias instancias, el límite de la verificación necesita un almacén compartido, como los demás.
+- **Pendiente para la otra parte:** T-60 (#198) guarda con constancias, muestra la cuenta corriente e imprime los códigos.
+
+### 2026-12-06 · claude/t58-contrato-constancias · constancias selladas, verificación pública y manifiesto (T-58, #196, pedido por el humano)
+
+- **Contexto:** guía del backend para el lanzamiento, B-10, B-11 y B-13. Ninguna necesita criterio jurídico.
+- **Contratos:** cambio aditivo en v1, con la etiqueta nueva `constancias`.
+  - `POST /v1/casos/{caso_id}/constancias` (`emitirConstancia`): el servidor valida la solicitud con el esquema de su cálculo, corre el motor y guarda solicitud y respuesta como una constancia nueva. No cambia la `version` del caso.
+  - `GET /v1/casos/{caso_id}/constancias` (la cuenta corriente) y `GET …/constancias/{constancia_id}`.
+  - `GET /v1/constancias/clave-publica` y `GET /v1/verificacion/{codigo}`, públicos. La verificación no devuelve datos personales ni importes.
+  - `GET /v1/datos/manifiesto`. `/v1/salud` suma `version_motor` y `huella_datos`, y cada cálculo los manda en `X-Iusia-Motor` y `X-Iusia-Datos`.
+  - `ResultadoEntrada.constancias` (hasta 4 ids) y `ResultadoGuardado.constancias`. La respuesta de cada constancia citada tiene que estar, tal cual, dentro de `resultado`: así las etapas compuestas (la movilidad legal y judicial, la comparación) también quedan respaldadas.
+- **Decisión:** las constancias son corridas del motor, no etapas. La etapa sigue con la forma que arma la interfaz y cita sus constancias. Por eso `comparacion` también se puede respaldar, sin un endpoint propio.
+- **Decisión:** la versión del motor y la huella viajan en encabezados, no en el cuerpo de cada cálculo. La huella cambia con cada tabla nueva y los ejemplos dorados se comparan byte a byte; el registro sellado es la constancia.
+- **Decisión:** sello = SHA-256 del JSON canónico (claves ordenadas, sin espacios, UTF-8) de `{huella_anterior, id, secuencia, calculo, huella_solicitud, huella_respuesta, version_motor, huella_datos, version_datos, creada}`. La firma Ed25519 es sobre esos 32 bytes. Código de verificación: el id en mayúsculas y 8 caracteres de HMAC.
+- **Ejemplos:** `constancia.json`, `constancias.json`, `verificacion.json` y `clave-publica.json` son coherentes entre sí: las huellas salen del caso dorado y la firma, de una clave de ejemplo pública a propósito.
+- **Contexto:** hasta T-59 (#197), las operaciones nuevas responden 404 `SIN_DATOS` (`backend/api/pendientes.py`) y citar constancias, 404. `/v1/salud` ya informa la versión y la huella.
+- **Pendiente:** `POST /v1/verificacion/{codigo}/documento` espera los documentos del servidor (B-15): el PDF que arma el navegador no tiene una huella estable.
+- **Pendiente para la otra parte:** revisar el contrato. T-60 (#198) integra el frontend.
 
 ### 2026-12-06 · humano/frontend-v5-ornamentos · v5.8: la luz del lienzo y el nombre IUSIA (pedido por el humano)
 

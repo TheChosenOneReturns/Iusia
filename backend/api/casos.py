@@ -30,7 +30,9 @@ from api.sesion import (
     servicios,
 )
 from persistencia.base import instante
+from persistencia.constancias import lugar_del_contenido
 from persistencia.secretos import nuevo_id
+from persistencia.sellos import contiene
 
 Tramite = Literal["jubilacion_ordinaria", "retiro_invalidez", "pension", "movilidad", "liquidacion"]
 Etapa = Literal[
@@ -47,6 +49,7 @@ MAX_BORRADOR = 512 * 1024
 MAX_RESULTADO = 2 * 1024 * 1024
 
 NO_ENCONTRADO = "No encontramos ese caso."
+NO_ENCONTRADA = "No encontramos esa constancia en el caso."
 CONFLICTO = "Otra persona del estudio cambió este caso. Abrilo de nuevo antes de guardar."
 
 casos = APIRouter(prefix="/v1", tags=["casos"])
@@ -69,6 +72,7 @@ class ResultadoEntrada(_Estricto):
     solicitud: dict[str, Any]
     resultado: dict[str, Any]
     version_datos: Periodo
+    constancias: Annotated[list[IdEntrada], Field(max_length=4)] = []
 
 
 def _invalida(mensaje: str) -> ErrorApi:
@@ -87,6 +91,57 @@ def normalizar(texto: str) -> str:
 
 def _iso(valor: str) -> str:
     return instante(datetime.fromisoformat(valor))
+
+
+# --- Constancias citadas (T-59) ---------------------------------------------------------------
+
+
+def citada(srv: Servicios, fila: sqlite3.Row) -> dict:
+    """Esquema `ConstanciaCitada`."""
+    codigo = srv.sellador.codigo(fila["id"])
+    return {
+        "id": fila["id"],
+        "codigo_verificacion": codigo,
+        "verificacion_url": f"{srv.config.url_frontend}/verificacion/{codigo}",
+        "calculo": fila["calculo"],
+        "creada": fila["creada"],
+    }
+
+
+def respuesta_sellada(
+    srv: Servicios, con: sqlite3.Connection, caso_id: str, ids: list[str]
+) -> dict:
+    """La respuesta de cada constancia citada, para comprobar que está dentro del resultado."""
+    respuestas = {}
+    for constancia_id in ids:
+        guardado = con.execute(
+            "SELECT cc.contenido FROM constancias c JOIN constancias_contenido cc "
+            "ON cc.constancia_id = c.id WHERE c.id = ? AND c.caso_id = ?",
+            (constancia_id, caso_id),
+        ).fetchone()
+        if guardado is None:
+            raise ErrorApi(404, "NO_ENCONTRADO", NO_ENCONTRADA)
+        contenido = srv.cifrador.descifrar(
+            guardado["contenido"], lugar_del_contenido(caso_id, constancia_id)
+        )
+        respuestas[constancia_id] = contenido["respuesta"]
+    return respuestas
+
+
+def citadas(srv: Servicios, con: sqlite3.Connection, guardadas: str | None) -> list[dict]:
+    """`ResultadoGuardado.constancias` a partir de los ids guardados con el resultado."""
+    ids = json.loads(guardadas) if guardadas else []
+    filas = (
+        {
+            f["id"]: f
+            for f in con.execute(
+                f"SELECT * FROM constancias WHERE id IN ({','.join('?' * len(ids))})", ids
+            ).fetchall()
+        }
+        if ids
+        else {}
+    )
+    return [citada(srv, filas[i]) for i in ids if i in filas]
 
 
 # --- Lectura ----------------------------------------------------------------------------------
@@ -154,6 +209,8 @@ def _completo(srv: Servicios, con: sqlite3.Connection, fila: sqlite3.Row) -> dic
             "desactualizado": r["version_datos"] < vigente,
             "guardado_por": {"id": r["guardado_por"], "nombre": r["guardado_por_nombre"]},
         }
+        if r["constancias"]:
+            resultados[r["etapa"]]["constancias"] = citadas(srv, con, r["constancias"])
     return {**_resumen(fila, vigente), "borrador": borrador, "resultados": resultados}
 
 
@@ -390,6 +447,8 @@ def guardar_resultado(
         raise _invalida(
             f"version_datos ({datos.version_datos}) no coincide con la del resultado ({declarada})."
         )
+    if len(set(datos.constancias)) != len(datos.constancias):
+        raise _invalida("Una constancia está repetida en constancias.")
     contenido = {"solicitud": datos.solicitud, "resultado": datos.resultado}
     if _tamano(contenido) > MAX_RESULTADO:
         raise _invalida("La solicitud y el resultado superan los 2 MiB.")
@@ -398,13 +457,21 @@ def guardar_resultado(
         ctx = autenticar(request, con)
         exigir_suscripcion(request, ctx)
         fila = _buscar(con, ctx, caso_id)
+        for constancia_id, respuesta in respuesta_sellada(
+            srv, con, caso_id, datos.constancias
+        ).items():
+            if not contiene(datos.resultado, respuesta):
+                raise _invalida(
+                    f"La respuesta de la constancia {srv.sellador.codigo(constancia_id)} no está "
+                    "en el resultado: guardá lo que devolvió el servidor al sellar el cálculo."
+                )
         _tocar(srv, con, fila, _version_pedida(if_match))
         con.execute(
             "INSERT INTO resultados (caso_id, etapa, contenido, version_datos, calculado, "
-            "guardado_por) VALUES (?, ?, ?, ?, ?, ?) "
+            "guardado_por, constancias) VALUES (?, ?, ?, ?, ?, ?, ?) "
             "ON CONFLICT (caso_id, etapa) DO UPDATE SET contenido = excluded.contenido, "
             "version_datos = excluded.version_datos, calculado = excluded.calculado, "
-            "guardado_por = excluded.guardado_por",
+            "guardado_por = excluded.guardado_por, constancias = excluded.constancias",
             (
                 caso_id,
                 etapa,
@@ -412,6 +479,7 @@ def guardar_resultado(
                 datos.version_datos,
                 srv.ahora().isoformat(),
                 ctx.usuario["id"],
+                json.dumps(datos.constancias) if datos.constancias else None,
             ),
         )
         return _respuesta(srv, con, ctx, caso_id)
