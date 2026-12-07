@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import haberResult from '../../../contracts/ejemplos/haber-inicial.resultado.json'
 import haberRequest from '../../../contracts/ejemplos/haber-inicial.solicitud.json'
 import sesionEjemplo from '../../../contracts/ejemplos/sesion.json'
+import reproduccionEjemplo from '../../../contracts/ejemplos/reproduccion.json'
+import diferenciasEjemplo from '../../../contracts/ejemplos/diferencias-constancias.json'
 import { createApiRepositorio } from '../../src/lib/casos/api'
 import { conRespuesta, corridas, firma, selloVigente, separar, unir } from '../../src/lib/casos/resultados'
 import { CasosError, type CaseSnapshot } from '../../src/lib/casos/types'
@@ -104,6 +106,8 @@ function servidor({ sellar = respuestaDe as (calculo: string, solicitud: Record<
       emitidas += 1
       return json(201, { ...citada(`cst_sellada${String(emitidas).padStart(4, '0')}`), calculo, solicitud, resultado: sellar(calculo, solicitud) })
     }
+    if (/^\/v1\/casos\/\w+\/constancias\/\w+\/reproduccion$/.test(ruta) && metodo === 'POST') return json(200, reproduccionEjemplo.value)
+    if (/^\/v1\/casos\/\w+\/constancias\/\w+\/diferencias\/\w+$/.test(ruta) && metodo === 'GET') return json(200, diferenciasEjemplo.value)
     const enCaso = /^\/v1\/casos\/(\w+)(?:\/resultados\/(\w+))?$/.exec(ruta)
     if (enCaso) {
       const [, id, etapa] = enCaso
@@ -293,6 +297,24 @@ describe('Repositorio contra el backend', () => {
     const casos = await repo.casos.listar()
     expect(casos.map((c) => [c.id, c.estado])).toEqual([['caso_aaaaaa', 'borrador'], ['caso_bbbbbb', 'desactualizado']])
     expect(casos[1].snapshot.stages.movilidad?.path).toBe('/movilidad')
+  })
+})
+
+describe('Reproducir y comparar constancias (T-61)', () => {
+  it('reproduce con POST y el token CSRF, y compara con GET', async () => {
+    const fake = servidor()
+    const repo = createApiRepositorio(BASE, fake.fetcher)
+    await repo.sesion.ingresar('laura@ejemplo.test', 'x')
+
+    const reproduccion = await repo.constancias.reproducir('caso_7f3a9c2e41', 'cst_k3v9q2m8zt4a')
+    const diferencias = await repo.constancias.comparar('caso_7f3a9c2e41', 'cst_q7m2x9k4p1rd', 'cst_w8n3c5j6t2hv')
+
+    expect(reproduccion.identica).toBe(true)
+    expect(diferencias.respuesta.total?.diferencia).toBe('246931.57')
+    const [reproducir, comparar] = fake.pedidos.slice(-2)
+    expect(reproducir).toMatchObject({ metodo: 'POST', ruta: '/v1/casos/caso_7f3a9c2e41/constancias/cst_k3v9q2m8zt4a/reproduccion', credentials: 'include' })
+    expect(reproducir.headers['X-CSRF-Token']).toBe('csrf-uno')
+    expect(comparar).toMatchObject({ metodo: 'GET', ruta: '/v1/casos/caso_7f3a9c2e41/constancias/cst_q7m2x9k4p1rd/diferencias/cst_w8n3c5j6t2hv' })
   })
 })
 

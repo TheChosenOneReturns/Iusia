@@ -142,6 +142,15 @@ MIGRACIONES: tuple[str | tuple[str, ...], ...] = (
         """,
         "ALTER TABLE resultados ADD COLUMN constancias TEXT",
     ),
+    # 3 · Manifiestos de los datos con que se emitieron constancias (T-62, #205): sin ellos no se
+    # sabe qué tablas cambiaron entre dos huellas. No son datos personales.
+    """
+    CREATE TABLE manifiestos_datos (
+        huella TEXT PRIMARY KEY,
+        tablas TEXT NOT NULL,
+        registrado TEXT NOT NULL
+    )
+    """,
 )
 """Cada elemento lleva el esquema de una versión a la siguiente. Solo se agregan al final.
 

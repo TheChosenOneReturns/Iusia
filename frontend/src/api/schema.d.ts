@@ -856,6 +856,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/casos/{caso_id}/constancias/{constancia_id}/reproduccion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vuelve a correr una constancia con el motor y los datos actuales
+         * @description Corre otra vez la solicitud sellada, con el motor y los datos que el servidor tiene hoy, y compara la
+         *     respuesta nueva con la sellada por su huella (`huella_respuesta`). No emite una constancia ni cambia el
+         *     caso (guía del backend, B-14).
+         *
+         *     - Con la misma versión del motor y la misma huella de los datos tiene que dar idéntico. Si no da, lo avisa
+         *       en `advertencias`: la constancia sigue valiendo por lo que selló.
+         *     - `motor`, `datos` y `respuesta` explican qué cambió entre la constancia y la reproducción: las tablas cuya
+         *       huella cambió y la respuesta, campo por campo, paso por paso y mes por mes.
+         *     - Se puede con la suscripción vencida: no guarda nada.
+         *     - Si la solicitud sellada ya no cumple el esquema de su cálculo, 422 con el detalle por campo
+         *       (`solicitud.<campo>`). Si faltan tablas para calcular, 404 `SIN_DATOS`.
+         */
+        post: operations["reproducirConstancia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/casos/{caso_id}/constancias/{constancia_id}/diferencias/{comparada_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Qué cambia entre dos constancias del mismo caso
+         * @description Compara la constancia de la ruta (A) con la comparada (B), para explicar por qué dan distinto (guía del
+         *     backend, B-14). Las dos tienen que ser del caso y del mismo cálculo; si no, 404 o 422.
+         *
+         *     - `solicitud`: cada campo que cambia, por ejemplo `tramos_sentencia[0].hasta`.
+         *     - `motor` y `datos`: la versión del motor de cada una y las tablas del manifiesto cuya huella cambió. Si el
+         *       servidor no registró el manifiesto de alguna (`conocidas: false`), solo dice que los datos cambiaron.
+         *     - `respuesta`: el total del cálculo, cada campo, cada paso de la trazabilidad y, en movilidad y liquidación,
+         *       cada mes.
+         *
+         *     Las diferencias son B − A, calculadas en el servidor con decimales exactos; la interfaz no resta. Se puede
+         *     con la suscripción vencida.
+         */
+        get: operations["compararConstancias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/constancias/clave-publica": {
         parameters: {
             query?: never;
@@ -2686,6 +2746,158 @@ export interface components {
             /** @description De la más nueva a la más vieja. */
             constancias: components["schemas"]["Constancia"][];
         };
+        /** @description Una constancia en una reproducción o una comparación, sin su solicitud ni su respuesta. */
+        LadoComparado: {
+            id: components["schemas"]["Identificador"];
+            codigo_verificacion: components["schemas"]["CodigoVerificacion"];
+            secuencia: number;
+            creada: components["schemas"]["Instante"];
+            version_motor: string;
+            commit: string | null;
+            version_datos: components["schemas"]["Periodo"];
+            huella_datos: components["schemas"]["HuellaSha256"];
+            huella_solicitud: components["schemas"]["HuellaSha256"];
+            huella_respuesta: components["schemas"]["HuellaSha256"];
+        };
+        /** @description Con qué motor y qué datos se hizo la reproducción, y la huella de la respuesta nueva. */
+        VersionesReproduccion: {
+            version_motor: string;
+            commit: string | null;
+            version_datos: components["schemas"]["Periodo"];
+            huella_datos: components["schemas"]["HuellaSha256"];
+            /** @description SHA-256 del JSON canónico de la respuesta nueva, como `Constancia.huella_respuesta`. */
+            huella_respuesta: components["schemas"]["HuellaSha256"];
+        };
+        /**
+         * @description `agregado`: solo está en B. `quitado`: solo está en A. `cambiado`: está en los dos con otro valor.
+         * @enum {string}
+         */
+        TipoDeCambio: "agregado" | "quitado" | "cambiado";
+        CambioCampo: {
+            /**
+             * @description Dónde está el valor: claves separadas por punto y, en las listas, el índice entre corchetes. Las listas
+             *     de objetos con un `periodo` (o un `regimen`) que no se repite se identifican por ese valor, por ejemplo
+             *     `cobrado[2024-03].monto`. El índice es el de B; en lo quitado, el de A. En una lista de valores simples
+             *     (las advertencias), cada elemento que aparece o desaparece va con `[]`, por ejemplo `advertencias[]`.
+             * @example tramos_sentencia[0].hasta
+             */
+            ruta: string;
+            tipo: components["schemas"]["TipoDeCambio"];
+            /** @description El valor en A, o `null` si se agregó. Es un valor simple; una lista u objeto vacíos, si así venía. */
+            antes: unknown;
+            /** @description El valor en B, o `null` si se quitó. */
+            despues: unknown;
+            /** @description B − A, solo si los dos valores son números o texto decimal (montos, porcentajes, coeficientes). */
+            diferencia?: components["schemas"]["Decimal"];
+        };
+        /** @description El importe que resume el cálculo, de los dos lados. */
+        CambioTotal: {
+            /**
+             * @description Dónde está en la respuesta: `haber_inicial` (haber inicial y retiro), `total_pensiones` (pensión),
+             *     `haber_final` (movilidad) y `totales.total` (liquidación). La moratoria no tiene uno.
+             * @example totales.total
+             */
+            ruta: string;
+            antes: components["schemas"]["Monto"];
+            despues: components["schemas"]["Monto"];
+            /** @description B − A; `0.00` si no cambia. */
+            diferencia: components["schemas"]["Monto"];
+        };
+        CambioPaso: {
+            /** @description El nombre del paso. Se emparejan por nombre (y, si se repite, por orden de aparición). */
+            paso: string;
+            tipo: components["schemas"]["TipoDeCambio"];
+            /** @description El paso en A, o `null` si se agregó. */
+            antes: components["schemas"]["Paso"] | null;
+            /** @description El paso en B, o `null` si se quitó. */
+            despues: components["schemas"]["Paso"] | null;
+            /** @description Qué campos del paso cambian (`valor`, `formula`, `norma`…). Vacía si se agregó o se quitó. */
+            campos: string[];
+            /** @description B − A del `valor`, si los dos tienen la misma `unidad` numérica (pesos, años, coeficiente o porcentaje). */
+            diferencia?: components["schemas"]["Decimal"];
+        };
+        CambioMes: {
+            periodo: components["schemas"]["Periodo"];
+            tipo: components["schemas"]["TipoDeCambio"];
+            /** @description Los campos del mes que cambian, con la ruta dentro del mes (por ejemplo `haber_reajustado`). */
+            campos: components["schemas"]["CambioCampo"][];
+        };
+        CambioTabla: {
+            /** @description Nombre del CSV en `backend/data/`, como en `/v1/datos/manifiesto`. */
+            archivo: string;
+            /** @enum {string} */
+            cambio: "agregada" | "quitada" | "modificada";
+            /** @description La tabla en A, o `null` si no estaba. */
+            antes: components["schemas"]["TablaDeDatos"] | null;
+            /** @description La tabla en B, o `null` si ya no está. */
+            despues: components["schemas"]["TablaDeDatos"] | null;
+        };
+        DiferenciasMotor: {
+            igual: boolean;
+            /** @description La versión del motor en A. */
+            antes: string;
+            /** @description La versión del motor en B. */
+            despues: string;
+        };
+        DiferenciasDatos: {
+            /** @description Las dos tienen la misma huella de los datos. */
+            igual: boolean;
+            /**
+             * @description El servidor tiene los manifiestos de las dos huellas y puede decir qué tablas cambiaron. Con `false`,
+             *     los datos cambiaron pero `tablas` queda vacía.
+             */
+            conocidas: boolean;
+            /** @description Las tablas agregadas, quitadas o con otra huella, en orden alfabético. */
+            tablas: components["schemas"]["CambioTabla"][];
+        };
+        DiferenciasSolicitud: {
+            /** @description Las dos solicitudes tienen la misma huella. */
+            igual: boolean;
+            campos: components["schemas"]["CambioCampo"][];
+        };
+        DiferenciasRespuesta: {
+            /** @description Las dos respuestas tienen la misma huella. */
+            igual: boolean;
+            /** @description El importe que resume el cálculo, aunque no cambie; `null` en la moratoria. */
+            total: components["schemas"]["CambioTotal"] | null;
+            /** @description Cada valor que cambia fuera de la trazabilidad y de los meses, incluido el total. */
+            campos: components["schemas"]["CambioCampo"][];
+            /** @description Los pasos de la trazabilidad que cambian, en el orden de B; los quitados, donde estaban en A. */
+            pasos: components["schemas"]["CambioPaso"][];
+            /** @description Cuántos pasos están en las dos sin cambios. */
+            pasos_iguales: number;
+            /** @description En movilidad y liquidación, los meses que cambian, por período; vacía en los demás cálculos. */
+            meses: components["schemas"]["CambioMes"][];
+            /** @description Cuántos meses están en las dos sin cambios. */
+            meses_iguales: number;
+        };
+        ReproduccionConstancia: {
+            calculo: components["schemas"]["CalculoSellable"];
+            /** @description La constancia sellada (A). */
+            constancia: components["schemas"]["LadoComparado"];
+            /** @description La reproducción (B). */
+            actual: components["schemas"]["VersionesReproduccion"];
+            /** @description La respuesta nueva tiene la misma `huella_respuesta` que la sellada. */
+            identica: boolean;
+            motor: components["schemas"]["DiferenciasMotor"];
+            datos: components["schemas"]["DiferenciasDatos"];
+            respuesta: components["schemas"]["DiferenciasRespuesta"];
+            /** @description La respuesta nueva del motor, igual a la que daría hoy el endpoint público del cálculo. */
+            resultado: components["schemas"]["ObjetoLibre"];
+            /** @description Por ejemplo, que con el mismo motor y los mismos datos la respuesta no salió idéntica. */
+            advertencias: string[];
+        };
+        DiferenciasConstancias: {
+            calculo: components["schemas"]["CalculoSellable"];
+            /** @description La constancia de la ruta. */
+            a: components["schemas"]["LadoComparado"];
+            /** @description La constancia comparada. */
+            b: components["schemas"]["LadoComparado"];
+            motor: components["schemas"]["DiferenciasMotor"];
+            datos: components["schemas"]["DiferenciasDatos"];
+            solicitud: components["schemas"]["DiferenciasSolicitud"];
+            respuesta: components["schemas"]["DiferenciasRespuesta"];
+        };
         ClavePublica: {
             /** @enum {string} */
             algoritmo: "ed25519";
@@ -2829,6 +3041,8 @@ export interface components {
         CasoEnRuta: components["schemas"]["Identificador"];
         EtapaEnRuta: components["schemas"]["Etapa"];
         ConstanciaEnRuta: components["schemas"]["Identificador"];
+        /** @description La constancia con que se compara (B), del mismo caso y del mismo cálculo. */
+        ComparadaEnRuta: components["schemas"]["Identificador"];
         /** @description El `ETag` de la última respuesta del caso, por ejemplo `"4"`. */
         IfMatch: string;
         /** @description El `ETag` de la última respuesta del caso, por ejemplo `"4"`. Si llega y no coincide, 409. */
@@ -4028,6 +4242,77 @@ export interface operations {
             };
             401: components["responses"]["SinSesion"];
             404: components["responses"]["NoEncontrado"];
+        };
+    };
+    reproducirConstancia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caso_id: components["parameters"]["CasoEnRuta"];
+                constancia_id: components["parameters"]["ConstanciaEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La reproducción y lo que cambió. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReproduccionConstancia"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            403: components["responses"]["SinPermiso"];
+            /** @description No existe el caso o la constancia (`NO_ENCONTRADO`), o faltan tablas para calcular (`SIN_DATOS`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    compararConstancias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caso_id: components["parameters"]["CasoEnRuta"];
+                constancia_id: components["parameters"]["ConstanciaEnRuta"];
+                /** @description La constancia con que se compara (B), del mismo caso y del mismo cálculo. */
+                comparada_id: components["parameters"]["ComparadaEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Las diferencias entre las dos constancias. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiferenciasConstancias"];
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            404: components["responses"]["NoEncontrado"];
+            /** @description `SOLICITUD_INVALIDA`: las dos constancias son de cálculos distintos. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     obtenerClavePublica: {
