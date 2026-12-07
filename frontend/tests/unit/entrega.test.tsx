@@ -119,7 +119,9 @@ describe('Expediente completo', () => {
     const haberSeccion = screen.getByRole('region', { name: '1. Haber inicial' })
     expect(within(haberSeccion).getByText('K3V9Q2M8ZT4A-P8ZBS996')).toBeInTheDocument()
     expect(within(haberSeccion).getByText('https://iusia.test/verificacion/cst_k3v9q2m8zt4a')).toBeInTheDocument()
+    expect(within(haberSeccion).getByRole('img', { name: 'QR para verificar la constancia K3V9Q2M8ZT4A-P8ZBS996' })).toBeInTheDocument()
     expect(screen.queryByText('M0V1L1D4D000-P8ZBS996')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('img', { name: /^QR para verificar/ })).toHaveLength(1)
     expect(screen.getByText(/Hay resultados sin constancia/)).toBeInTheDocument()
   })
 

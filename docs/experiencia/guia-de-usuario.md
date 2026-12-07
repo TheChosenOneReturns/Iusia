@@ -380,7 +380,7 @@ Desde cualquier resultado, **Entregar el expediente** abre el panel:
 3. La **vista previa de la portada** muestra el caso, la fecha y la versión de datos.
 4. **Imprimir o guardar PDF** abre `/entrega`: portada con la banda iridiscente, índice y cada resultado con su trazabilidad abierta, en A4 (la liquidación, apaisada). **Descargar la planilla** arma un libro con una hoja por resultado.
 
-Si el caso está guardado, cada resultado lleva el **código de su constancia** y la dirección para verificarla. Si recalculaste algo después de guardar, ese resultado sale sin código hasta que vuelvas a guardar: la pantalla te lo avisa.
+Si el caso está guardado, cada resultado lleva el **código de su constancia**, un **QR** y la dirección para verificarla: quien recibe el papel escanea el QR con el teléfono y llega a la verificación. Si recalculaste algo después de guardar, ese resultado sale sin código hasta que vuelvas a guardar: la pantalla te lo avisa.
 
 ## Verificar una constancia (`/verificacion`)
 

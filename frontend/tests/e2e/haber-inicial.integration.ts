@@ -57,6 +57,10 @@ test('muestra el caso dorado y su trazabilidad contra FastAPI', async ({ page, r
       await expect(trace.nth(index).getByRole('link', { name: step.fuente })).toHaveAttribute('href', step.fuente_url)
     }
   }
+  // El menú queda por encima de la tarjeta del resultado: si algo lo tapara, Playwright no podría hacer clic.
+  await page.getByRole('button', { name: 'Entregar', exact: true }).click()
+  await page.getByRole('button', { name: 'Entregar el expediente' }).click()
+  await expect(page.getByRole('dialog', { name: 'Entregar' })).toBeVisible()
 })
 
 async function prepareHistoricalComparison(page: Page) {

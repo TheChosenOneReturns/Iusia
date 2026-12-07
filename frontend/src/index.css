@@ -6216,6 +6216,11 @@ html {
   .entregar-menu { opacity: 0; translate: 0 -0.25rem; }
 }
 
+/* El encabezado con viñeta aísla su capa (§3.3.2), y la tarjeta del resultado, que viene después, también: sin esto,
+   el menú abierto quedaba debajo de la tarjeta y «Entregar el expediente» no se podía tocar. Sube solo mientras
+   el menú está abierto, así la viñeta no tapa nada el resto del tiempo. */
+.pagina-encabezado:has(.entregar-menu) { z-index: 5; }
+
 .entregar-menu {
   transition: opacity var(--dur-fast) var(--ease-out), translate var(--dur-fast) var(--ease-out);
 }
@@ -9592,6 +9597,25 @@ body { background-image: var(--grano-papel); }
 
 .entrega-constancia-url { overflow-wrap: anywhere; }
 
+.entrega-constancia-fila {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* El QR de la constancia (§16.2): siempre oscuro sobre claro, en los dos temas, porque hay lectores que no leen el
+   invertido. El fondo blanco del propio dibujo es el margen que el lector necesita para encontrarlo. */
+.codigo-qr {
+  flex: none;
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 0.25rem;
+  forced-color-adjust: none;
+}
+
+.codigo-qr-fondo { fill: #fff; }
+.codigo-qr-modulos { fill: #111; }
+
 @media print {
   .entrega-constancia {
     break-inside: avoid;
@@ -9599,6 +9623,9 @@ body { background-image: var(--grano-papel); }
     background: none;
     color: #111;
   }
+
+  /* 22 mm: un módulo queda en más de medio milímetro, que un teléfono lee de una hoja impresa o fotocopiada. */
+  .entrega-constancia .codigo-qr { width: 22mm; height: 22mm; }
 }
 
 @media (forced-colors: active) {

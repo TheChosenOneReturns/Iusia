@@ -951,7 +951,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Panel** (lateral en escritorio, hoja en móvil): el formato (PDF o Excel), el alcance (este resultado o todo el caso) y la vista previa de la portada.
 - **`/entrega`:** el expediente para imprimir (§16).
 - Cada hoja lleva el foliado «Hoja n de m» abajo a la derecha.
-- Bajo el título de cada hoja, el código de su constancia y la dirección para verificarla, en el tono positivo (gris al imprimir). Solo si el resultado en pantalla es el que se selló al guardar: un cálculo nuevo sin guardar no lleva el código del anterior, y la pantalla avisa que hay resultados sin constancia.
+- Bajo el título de cada hoja, el código de su constancia, su QR y la dirección para verificarla, en el tono positivo (gris al imprimir). Solo si el resultado en pantalla es el que se selló al guardar: un cálculo nuevo sin guardar no lleva el código del anterior, y la pantalla avisa que hay resultados sin constancia.
 - Al descargar, Inés festeja (momento G).
 
 ### 11.12 Cuenta
@@ -1260,12 +1260,13 @@ Lo que Iusia imprime termina en un expediente judicial o administrativo, en mano
 2. **Índice** de los resultados.
 3. **Una sección por resultado**, con los mismos componentes de la pantalla y su trazabilidad abierta.
 4. **Foliado:** «Hoja n de m» abajo a la derecha de cada hoja (`@page` con `counter(page)` y `counter(pages)`).
+5. **QR de cada constancia** (`CodigoQr`), con la dirección de verificación: en SVG para que se imprima nítido, de 22 mm en papel (un módulo pasa del medio milímetro), corrección de errores M y dos módulos de margen. Siempre oscuro sobre blanco, también en el tema oscuro y con colores forzados, porque hay lectores que no leen el invertido.
 
 ### 16.3 Excel
 
 - Un libro con una hoja por resultado («Haber ·», «Movilidad ·», «Liquidación ·»), con las mismas filas del régimen especial o diferencial que la pantalla.
 - Los montos que exceden la precisión de Excel viajan como texto.
-- El encabezado de la planilla va en jade `#0A7259` con texto blanco.
+- El encabezado de la planilla va en el violeta de la marca `#6B2FD6`, con texto blanco (6,9:1).
 
 ---
 
@@ -1461,6 +1462,13 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | --- | --- | --- |
 | Hilo del caso | En tablet, el fundido izquierdo aparece al desplazar la franja y el derecho se va al llegar al final (línea de tiempo de desplazamiento; sin ella, queda el fundido derecho) | §10 |
 | Excel | El encabezado de cada hoja pasa del jade al violeta de la marca (`#6B2FD6`, con blanco encima a 6,9:1) | §16 |
+
+### 21.1j QR del expediente
+
+| Pantalla | Mejora | Dónde |
+| --- | --- | --- |
+| Entrega | Cada constancia lleva su QR junto al código, para verificarla con el teléfono desde el papel (`uqr`, solo en el chunk del expediente) | §16.2 |
+| Resultados | El menú «Entregar» quedaba debajo de la tarjeta del resultado, y «Entregar el expediente» no se podía tocar: el encabezado con viñeta sube de capa mientras el menú está abierto. Un e2e lo cubre | §11.11 |
 
 ### 21.2 Pendiente
 
