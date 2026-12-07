@@ -2349,3 +2349,93 @@ def test_el_ejemplo_del_comparativo_es_coherente():
     mayor = max(escenarios.values(), key=lambda e: Decimal(e["totales"]["total"]))
     assert resultado["mayor_total"] == mayor["nombre"]
     assert {n["nombre"] for n in resultado["no_aplican"]} == {"Badaro", "Sin tope del haber máximo"}
+
+
+# --- Zona austral en el retiro, la pensión y la liquidación (T-76) ------------------------------
+
+
+def _c(valor: Decimal) -> Decimal:
+    return valor.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def _d(texto: str) -> Decimal:
+    return Decimal(texto)
+
+
+@pytest.mark.parametrize(
+    ("nombre", "esquema"),
+    [
+        ("retiro-invalidez-zona-austral.solicitud.json", "RetiroInvalidezSolicitud"),
+        ("retiro-invalidez-zona-austral.resultado.json", "RetiroInvalidezResultado"),
+        ("pension-zona-austral.solicitud.json", "PensionSolicitud"),
+        ("pension-zona-austral.resultado.json", "PensionResultado"),
+        ("liquidacion-zona-austral.solicitud.json", "LiquidacionSolicitud"),
+        ("liquidacion-zona-austral.resultado.json", "LiquidacionResultado"),
+    ],
+)
+def test_ejemplos_de_zona_austral_en_prestaciones_cumplen_el_contrato(nombre, esquema):
+    assert errores_contra(esquema, ejemplo(nombre)) == []
+
+
+def test_ejemplo_de_retiro_con_zona_austral_suma_el_40_por_ciento_al_total():
+    resultado = ejemplo("retiro-invalidez-zona-austral.resultado.json")
+    zona = resultado["bonificacion_zona_austral"]
+
+    assert zona["coeficiente"] == "1.40"
+    assert _d(zona["monto"]) == _c(_d(zona["base"]) * _d("0.40"))
+    assert resultado["haber_inicial"] == ejemplo("retiro-invalidez.resultado.json")["haber_inicial"]
+    sumandos = _d(resultado["haber_inicial"]) + _d(zona["monto"])
+    for garantia in ("suplemento_smvm", "bono_previsional"):
+        if garantia in resultado:
+            sumandos += _d(resultado[garantia]["monto"])
+    assert _d(resultado["total_mensual"]) == sumandos
+
+
+def test_pension_bonifica_solo_a_quien_reside_en_la_zona_y_tiene_derecho():
+    resultado = ejemplo("pension-zona-austral.resultado.json")
+    solicitud = ejemplo("pension-zona-austral.solicitud.json")
+
+    for pedido, parte in zip(solicitud["beneficiarios"], resultado["beneficiarios"], strict=True):
+        con_bonificacion = "zona_austral" in pedido and parte["tiene_derecho"]
+        assert ("bonificacion_zona_austral" in parte) == con_bonificacion
+        if con_bonificacion:
+            zona = parte["bonificacion_zona_austral"]
+            base = _d(parte["haber"]) + _d(parte.get("suplemento_smvm", "0"))
+            assert _d(zona["base"]) == base
+            assert _d(zona["monto"]) == _c(base * _d("0.40"))
+
+
+def test_pension_suma_las_bonificaciones_al_total_mensual():
+    resultado = ejemplo("pension-zona-austral.resultado.json")
+    bonificaciones = sum(
+        (
+            _d(p["bonificacion_zona_austral"]["monto"])
+            for p in resultado["beneficiarios"]
+            if "bonificacion_zona_austral" in p
+        ),
+        Decimal(0),
+    )
+    assert _d(resultado["total_zona_austral"]) == bonificaciones
+    sumandos = _d(resultado["total_pensiones"]) + bonificaciones
+    for garantia in ("suplemento_smvm", "bono_previsional"):
+        if garantia in resultado:
+            sumandos += _d(resultado[garantia]["monto"])
+    assert _d(resultado["total_mensual"]) == sumandos
+
+
+def test_liquidacion_bonifica_la_diferencia_del_mes_y_la_del_aguinaldo():
+    resultado = ejemplo("liquidacion-zona-austral.resultado.json")
+    for mes in resultado["meses"]:
+        ordinaria = _d(mes["haber_reajustado"]) - _d(mes["haber_cobrado"])
+        aguinaldo = Decimal(0)
+        if mes["periodo"].endswith(("-06", "-12")):
+            aguinaldo = _c(ordinaria / 2)
+        esperada = _c(ordinaria * _d("0.40")) + _c(aguinaldo * _d("0.40"))
+        assert _d(mes["bonificacion_zona_austral"]) == esperada
+        assert _d(mes["diferencia"]) == ordinaria + aguinaldo + esperada
+    bonificaciones = sum(
+        (_d(m["bonificacion_zona_austral"]) for m in resultado["meses"] if not m["prescripto"]),
+        Decimal(0),
+    )
+    assert _d(resultado["totales"]["bonificacion_zona_austral"]) == bonificaciones
+    assert any("cobrado` va sin la bonificación" in a for a in resultado["advertencias"])
