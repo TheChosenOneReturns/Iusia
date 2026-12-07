@@ -228,7 +228,7 @@ describe('Cuenta y casos guardados', () => {
       calculo: 'haber_inicial' as const, secuencia: 1, creada: '2026-12-06T11:40:00-03:00', calculado_por: null,
       version_motor: '1.0.0', commit: null, version_datos: '2026-12', huella_datos: `sha256:${'a'.repeat(64)}`, huella_registro: `sha256:${'b'.repeat(64)}`,
     }
-    const conSello = { ...repo, constancias: { sellado: true, listar: vi.fn(async () => [constancia]) } }
+    const conSello = { ...repo, constancias: { ...repo.constancias, sellado: true, listar: vi.fn(async () => [constancia]) } }
     renderApp('/casos/caso-calculado', conSello)
 
     const seccion = await screen.findByRole('region', { name: 'Constancias de cálculo' })

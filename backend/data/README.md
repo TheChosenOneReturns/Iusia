@@ -132,6 +132,25 @@ Salario mínimo, vital y móvil mensual (jornada completa, Ley 24.013 art. 140),
 - **Res. 4/2024 inc. b:** el texto dice "marzo de 2023"; es marzo 2024, porque la resolución es de febrero 2024 y la SSS lo aplica en marzo 2024.
 - **Res. 9/2025:** rige desde noviembre 2025, aunque se publicó el 3/12/2025.
 
+## `zona_austral.csv`
+
+Coeficiente de la bonificación por zona austral (Ley 19.485 art. 1), una fila por cambio del coeficiente o de las zonas. Cada fila rige hasta la siguiente. Lo usan el haber inicial y la movilidad cuando la solicitud informa `zona_austral` (T-67).
+
+| Columna | Contenido |
+| --- | --- |
+| `periodo` | Primer mes en que rige |
+| `coeficiente` | 1.20 o 1.40 |
+| `zonas` | Las zonas del contrato (`ZonaAustral`), separadas por `\|` |
+| `norma`, `fuente_url`, `nota` | La norma que fija el coeficiente o suma la zona, y por qué la fila empieza ese mes |
+
+- **Textos leídos:** InfoLEG y el portal de normativa no respondían el 06/12/2026 (502 y 500), así que se leyeron sus copias de archive.org:
+  - Ley 19.485, texto actualizado de InfoLEG: art. 1 sustituido por el Decreto 1472/2008 art. 15 (B.O. 16/9/2008), con coeficiente 1,40 en Río Negro, Neuquén, Chubut, Santa Cruz, La Pampa, Tierra del Fuego e Islas del Atlántico Sur y el partido de Carmen de Patagones;
+  - Decreto 1472/2008, art. 15 y sin artículo de vigencia;
+  - Res. ANSES 637/2006: el texto original fijaba 1,20, y La Pampa y Patagones la tienen desde el 30/11/2004 (Ley 25.955).
+- **Leídas en el Boletín Oficial:** Res. ANSES 918/2024 art. 4 (más de 90 días fuera del país hacen perder la bonificación) y el anexo de la Res. SSS 25-E/2017, punto 5 (con el suplemento del art. 125 bis, el 82 % del SMVM se incrementa antes en el porcentaje de la zona).
+- **Meses de inicio:** la tabla toma el primer mes completo de vigencia. La Pampa y Patagones, diciembre 2004. El 1,40, octubre 2008: el decreto no fija vigencia, así que rige a los ocho días de publicado (Código Civil art. 2). No se verificó en qué mes lo liquidó ANSES.
+- **Fuera de la tabla:** la bonificación en el retiro por invalidez, la pensión y la liquidación de sentencias.
+
 ## `ipc_nacional.csv` y `ripte.csv`
 
 Series mensuales desde diciembre 2016, con columnas `periodo`, `valor` y `fuente`.

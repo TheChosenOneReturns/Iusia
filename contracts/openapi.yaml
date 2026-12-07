@@ -16,7 +16,7 @@ info:
     - Errores con el esquema `Error` y los códigos HTTP 404 (sin datos) y 422 (solicitud inválida o requisitos incumplidos).
     - Los cálculos son públicos y no usan sesión. Las cuentas, el estudio y los casos guardados (etiquetas `cuentas`, `estudio` y `casos`) usan la cookie de sesión `iusia_sesion` y, en los métodos que escriben, el encabezado `X-CSRF-Token`. Sus errores suman 401 (sin sesión), 402 (suscripción vencida), 403 (sin permiso o contraseña incorrecta), 404 `NO_ENCONTRADO`, 409 (conflicto de versión o de estado), 410 (enlace vencido), 428 (falta `If-Match`) y 429 (demasiados intentos).
     - **Instantes**: ISO 8601 con zona horaria, por ejemplo `2026-12-01T18:40:00-03:00`.
-    - **Constancias** (etiqueta `constancias`): un cálculo que se guarda en un caso lo hace el servidor y queda sellado, con la versión del motor, la huella de los datos, huellas encadenadas por estudio y una firma Ed25519. Cualquiera puede comprobar una constancia con su código, sin cuenta y sin ver datos personales.
+    - **Constancias** (etiqueta `constancias`): un cálculo que se guarda en un caso lo hace el servidor y queda sellado, con la versión del motor, la huella de los datos, huellas encadenadas por estudio y una firma Ed25519. Cualquiera puede comprobar una constancia con su código, sin cuenta y sin ver datos personales. Una constancia se puede volver a correr y dos se pueden comparar, para explicar por qué dan distinto.
 
     Especificación funcional: `docs/informe-tecnico-haber-jubilatorio.md`.
 servers:
@@ -42,7 +42,8 @@ tags:
       Cálculos sellados por el servidor (guía del backend, B-10 y B-13). Cada constancia guarda la solicitud y la
       respuesta, cifradas, y en claro sus huellas, la versión del motor, la huella de los datos y la firma. Las
       constancias de un estudio forman una cadena: cada una incluye la huella de la anterior, así que cambiar o
-      quitar una rompe todas las que siguen. Solo se agregan; no se modifican ni se borran.
+      quitar una rompe todas las que siguen. Solo se agregan; no se modifican ni se borran. Una constancia se
+      puede reproducir con el motor y los datos actuales, y dos del mismo caso se pueden comparar (B-14).
 
 paths:
   /v1/salud:
@@ -526,6 +527,25 @@ paths:
           todos los meses. La API no la condiciona a la quita. Limitación: una sentencia que invalida el tope
           solo si la quita llega al 15 % (como Galleta) no se reproduce sola. `tope.quita_maxima` y las
           advertencias muestran la quita, y la persona decide el valor del campo según el título.
+
+        Pagos a cuenta y aporte al INSSJP (T-73). Sin estos campos, la respuesta no cambia.
+        - `pagos_a_cuenta`: pagos que ANSES hizo en una fecha a cuenta de la sentencia, sin imputarlos a un mes
+          (pago parcial, acuerdo, Reparación Histórica). Cada pago va primero a los intereses devengados hasta su
+          fecha (Código Civil y Comercial art. 903) y el resto al capital de las diferencias vencidas, a prorrata,
+          porque todas devengan la misma tasa (art. 902 inc. b). El capital que queda sigue devengando desde el
+          pago; los intereses pendientes no generan intereses (art. 770). Lo que excede la deuda vencida se aplica
+          a las diferencias que vencen después, en su vencimiento. `meses` y `totales.capital`, `intereses` y
+          `total` siguen siendo los de la liquidación sin pagos; `imputacion_pagos` y `totales.saldo` dan lo que
+          queda por cobrar. A diferencia de `pagos_reconocidos` (uno por mes, contra la diferencia de su mes), acá
+          importa la fecha.
+        - `aporte_inssjp`: descuenta el aporte al INSSJP de las diferencias, como lo hace ANSES con los haberes
+          que paga (Ley 19.032 art. 9). `general` (art. 8 inc. a, texto según la Ley 25.615): 3 % hasta el haber
+          mínimo del mes y 6 % sobre lo que lo excede, incluido el aguinaldo. `ex_autonomo` (inc. b): 6 %. El
+          aporte de una diferencia es el del haber con la diferencia menos el del haber cobrado; en el aguinaldo,
+          el haber mínimo se toma en proporción (la mitad, por los meses del semestre). No se aplica a los
+          intereses. `totales.neto` = (`saldo` si hay pagos a cuenta; si no, `total`) − `aporte_inssjp`.
+          Criterio pendiente: el mínimo proporcional en el aguinaldo y el aporte mayor de otra obra social
+          (art. 16), que la API no aplica y avisa.
       requestBody:
         required: true
         content:
@@ -541,6 +561,8 @@ paths:
                 $ref: './ejemplos/liquidacion-galleta.solicitud.json'
               ley_27426_curva_judicial:
                 $ref: './ejemplos/liquidacion-ley-27426.solicitud.json'
+              pagos_y_aporte_inssjp:
+                $ref: './ejemplos/liquidacion-pagos.solicitud.json'
       responses:
         '200':
           description: Liquidación mes a mes y totales.
@@ -562,11 +584,72 @@ paths:
                   $ref: './ejemplos/liquidacion-galleta.resultado.json'
                 ley_27426_curva_judicial:
                   $ref: './ejemplos/liquidacion-ley-27426.resultado.json'
+                pagos_y_aporte_inssjp:
+                  $ref: './ejemplos/liquidacion-pagos.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
           $ref: '#/components/responses/SolicitudInvalida'
 
+
+  /v1/comparativo:
+    post:
+      operationId: compararEscenarios
+      tags: [calculos]
+      summary: Compara escenarios de cálculo para el mismo caso
+      description: |
+        Corre varios escenarios sobre el caso de `haber_inicial` y muestra qué paga cada uno: el haber inicial, el
+        haber del último mes, la diferencia con lo que paga ANSES y el retroactivo con intereses.
+        Cada escenario combina tres opciones que la API ya calcula por separado:
+        - `criterio_actualizacion`: el índice oficial de la SSSS o el ISBIC hasta 02/2009 (Elliff, Blanco).
+        - `tope_haber_maximo`: con `false`, la sentencia invalida el tope del haber máximo (Ley 24.463 art. 9
+          inc. 3), en el alta y en cada mes. El haber inicial es el de antes de los topes si el máximo lo recortaba.
+        - `tramos_sentencia`: los tramos donde la sentencia reemplaza la movilidad legal, como en `/v1/liquidacion`.
+
+        Cada escenario se liquida con las reglas de `/v1/liquidacion`: piso legal, tope, prescripción bienal desde
+        `fecha_reclamo`, aguinaldo e intereses a tasa pasiva hasta `fecha_liquidacion`. El comparativo no agrega
+        criterios: compone esos cálculos. Compara el haber ordinario: no suma el suplemento del art. 125 bis, el
+        bono ni la bonificación por zona austral, y no descuenta subsidios ni pagos reconocidos.
+
+        Sin `escenarios`, la API propone los que aplican al caso, con el cálculo legal primero:
+        - «Cálculo legal»: índice oficial, tope y movilidad legal.
+        - «ISBIC hasta 02/2009»: si hay remuneraciones en relación de dependencia anteriores a marzo 2009.
+        - Badaro (de 01/2002 o el mes siguiente al alta, a 12/2006): si el alta es anterior a 12/2006.
+        - Ley 27.426 recalculada en 2020, en lugar de los aumentos por decreto: si el alta es anterior a 12/2020.
+        - Ley 27.426 recalculada hasta 06/2024, como en Galleta: si el alta es anterior a 06/2024.
+        - Sin tope del haber máximo, sobre el escenario de mayor total: si el tope recorta el haber inicial o
+          algún mes.
+        Los de sentencia usan el ISBIC si aplica al caso, y lo dicen en el nombre. Los que no aplican van en
+        `no_aplican` con el motivo.
+
+        Sin `cobrado`, lo que pagó ANSES se estima con el primer escenario: su haber inicial con los topes y la
+        movilidad legal de cada mes hasta `periodo_hasta`. Así el cálculo legal da diferencia cero. Si el primer
+        escenario no se puede calcular (por ejemplo, un cese anterior a 2009 con el índice oficial), la respuesta
+        es 404 y pide `cobrado`. Un escenario que no se puede calcular por falta de datos viene con
+        `disponible: false` y su `motivo`; los demás se calculan igual.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComparativoSolicitud'
+            examples:
+              cese_2015:
+                $ref: './ejemplos/comparativo.solicitud.json'
+      responses:
+        '200':
+          description: Resultado de cada escenario.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComparativoResultado'
+              examples:
+                cese_2015:
+                  $ref: './ejemplos/comparativo.resultado.json'
+        '404':
+          $ref: '#/components/responses/SinDatos'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
 
   /v1/sesion:
     post:
@@ -1678,6 +1761,104 @@ paths:
         '404':
           $ref: '#/components/responses/NoEncontrado'
 
+  /v1/casos/{caso_id}/constancias/{constancia_id}/reproduccion:
+    post:
+      operationId: reproducirConstancia
+      tags: [constancias]
+      summary: Vuelve a correr una constancia con el motor y los datos actuales
+      description: |
+        Corre otra vez la solicitud sellada, con el motor y los datos que el servidor tiene hoy, y compara la
+        respuesta nueva con la sellada por su huella (`huella_respuesta`). No emite una constancia ni cambia el
+        caso (guía del backend, B-14).
+
+        - Con la misma versión del motor y la misma huella de los datos tiene que dar idéntico. Si no da, lo avisa
+          en `advertencias`: la constancia sigue valiendo por lo que selló.
+        - `motor`, `datos` y `respuesta` explican qué cambió entre la constancia y la reproducción: las tablas cuya
+          huella cambió y la respuesta, campo por campo, paso por paso y mes por mes.
+        - Se puede con la suscripción vencida: no guarda nada.
+        - Si la solicitud sellada ya no cumple el esquema de su cálculo, 422 con el detalle por campo
+          (`solicitud.<campo>`). Si faltan tablas para calcular, 404 `SIN_DATOS`.
+      security:
+        - sesion: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+        - $ref: '#/components/parameters/ConstanciaEnRuta'
+      responses:
+        '200':
+          description: La reproducción y lo que cambió.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReproduccionConstancia'
+              examples:
+                identica:
+                  $ref: './ejemplos/reproduccion.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          description: No existe el caso o la constancia (`NO_ENCONTRADO`), o faltan tablas para calcular (`SIN_DATOS`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                no_encontrado:
+                  $ref: './ejemplos/error-no-encontrado.json'
+                periodo_sin_datos:
+                  $ref: './ejemplos/error-sin-datos.json'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
+  /v1/casos/{caso_id}/constancias/{constancia_id}/diferencias/{comparada_id}:
+    get:
+      operationId: compararConstancias
+      tags: [constancias]
+      summary: Qué cambia entre dos constancias del mismo caso
+      description: |
+        Compara la constancia de la ruta (A) con la comparada (B), para explicar por qué dan distinto (guía del
+        backend, B-14). Las dos tienen que ser del caso y del mismo cálculo; si no, 404 o 422.
+
+        - `solicitud`: cada campo que cambia, por ejemplo `tramos_sentencia[0].hasta`.
+        - `motor` y `datos`: la versión del motor de cada una y las tablas del manifiesto cuya huella cambió. Si el
+          servidor no registró el manifiesto de alguna (`conocidas: false`), solo dice que los datos cambiaron.
+        - `respuesta`: el total del cálculo, cada campo, cada paso de la trazabilidad y, en movilidad y liquidación,
+          cada mes.
+
+        Las diferencias son B − A, calculadas en el servidor con decimales exactos; la interfaz no resta. Se puede
+        con la suscripción vencida.
+      security:
+        - sesion: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+        - $ref: '#/components/parameters/ConstanciaEnRuta'
+        - $ref: '#/components/parameters/ComparadaEnRuta'
+      responses:
+        '200':
+          description: Las diferencias entre las dos constancias.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiferenciasConstancias'
+              examples:
+                tramo_de_sentencia:
+                  $ref: './ejemplos/diferencias-constancias.json'
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          description: '`SOLICITUD_INVALIDA`: las dos constancias son de cálculos distintos.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                calculos_distintos:
+                  $ref: './ejemplos/error-calculos-distintos.json'
+
   /v1/constancias/clave-publica:
     get:
       operationId: obtenerClavePublica
@@ -1808,6 +1989,13 @@ components:
       name: constancia_id
       in: path
       required: true
+      schema:
+        $ref: '#/components/schemas/Identificador'
+    ComparadaEnRuta:
+      name: comparada_id
+      in: path
+      required: true
+      description: La constancia con que se compara (B), del mismo caso y del mismo cálculo.
       schema:
         $ref: '#/components/schemas/Identificador'
     IfMatch:
@@ -3915,6 +4103,25 @@ components:
           type: string
           minLength: 1
 
+    PagoACuenta:
+      type: object
+      additionalProperties: false
+      required: [fecha, monto]
+      description: |
+        Importe que ANSES pagó en una fecha a cuenta de la sentencia, sin imputarlo a un mes. Se informa bruto:
+        si ANSES retuvo el aporte al INSSJP de ese pago, va el importe antes de la retención.
+      properties:
+        fecha:
+          $ref: '#/components/schemas/Fecha'
+          description: Desde el mes del alta hasta `fecha_liquidacion`; si no, 422.
+        monto:
+          $ref: '#/components/schemas/Monto'
+          description: Mayor que cero.
+        concepto:
+          type: string
+          minLength: 1
+          maxLength: 120
+
     LiquidacionSolicitud:
       type: object
       additionalProperties: false
@@ -3963,6 +4170,18 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PagoReconocido'
+        pagos_a_cuenta:
+          type: array
+          maxItems: 15
+          description: Pagos por fecha, imputados primero a intereses y después al capital vencido.
+          items:
+            $ref: '#/components/schemas/PagoACuenta'
+        aporte_inssjp:
+          type: string
+          enum: [general, ex_autonomo]
+          description: |
+            Descuenta el aporte al INSSJP de las diferencias. `general`: 3 % hasta el haber mínimo y 6 % sobre el
+            excedente (Ley 19.032 art. 8 inc. a). `ex_autonomo`: 6 % (inc. b). Sin el campo, no se descuenta.
 
     MesLiquidacion:
       type: object
@@ -4020,6 +4239,66 @@ components:
           $ref: '#/components/schemas/Monto'
         total:
           $ref: '#/components/schemas/Monto'
+        aporte_inssjp:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Solo con `aporte_inssjp`. Aporte del haber cobrado más la diferencia menos el del haber cobrado; la
+            diferencia se toma como haber del mes hasta la diferencia mensual y el resto como aguinaldo. Cero en
+            los meses prescriptos.
+
+    PagoImputado:
+      type: object
+      required: [fecha, monto, intereses_a_la_fecha, a_intereses, a_capital, capital_pendiente, intereses_pendientes]
+      properties:
+        fecha:
+          $ref: '#/components/schemas/Fecha'
+        monto:
+          $ref: '#/components/schemas/Monto'
+        concepto:
+          type: string
+        intereses_a_la_fecha:
+          $ref: '#/components/schemas/Monto'
+          description: Intereses devengados y no pagados el día del pago, antes de imputarlo.
+        a_intereses:
+          $ref: '#/components/schemas/Monto'
+          description: mín(`monto`; `intereses_a_la_fecha`).
+        a_capital:
+          $ref: '#/components/schemas/Monto'
+          description: Lo que queda del pago, hasta el capital vencido a esa fecha.
+        excedente:
+          $ref: '#/components/schemas/Monto'
+          description: Lo que supera la deuda vencida; se aplica a las diferencias que vencen después. Solo si es mayor que cero.
+        capital_pendiente:
+          $ref: '#/components/schemas/Monto'
+          description: Capital de todos los meses, vencidos o no, que queda después del pago.
+        intereses_pendientes:
+          $ref: '#/components/schemas/Monto'
+
+    ImputacionPagos:
+      type: object
+      required: [pagos, intereses_devengados, capital_pendiente, intereses_pendientes, saldo]
+      properties:
+        pagos:
+          type: array
+          description: En orden de fecha.
+          items:
+            $ref: '#/components/schemas/PagoImputado'
+        intereses_devengados:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Intereses devengados hasta `fecha_liquidacion`, pagados y pendientes. Menor que `totales.intereses`
+            cuando un pago canceló capital antes de la liquidación.
+        capital_pendiente:
+          $ref: '#/components/schemas/Monto'
+        intereses_pendientes:
+          $ref: '#/components/schemas/Monto'
+          description: Al `fecha_liquidacion`.
+        saldo:
+          $ref: '#/components/schemas/Monto'
+          description: '`capital_pendiente` + `intereses_pendientes`.'
+        excedente:
+          $ref: '#/components/schemas/Monto'
+          description: Lo que los pagos superan a toda la deuda; el saldo es cero. Solo si es mayor que cero.
 
     LiquidacionResultado:
       type: object
@@ -4039,6 +4318,22 @@ components:
               $ref: '#/components/schemas/Monto'
             total:
               $ref: '#/components/schemas/Monto'
+              description: Capital más intereses, sin los pagos a cuenta ni el aporte al INSSJP.
+            pagos_a_cuenta:
+              $ref: '#/components/schemas/Monto'
+              description: Suma de `pagos_a_cuenta`. Solo si se informaron.
+            saldo:
+              $ref: '#/components/schemas/Monto'
+              description: Lo que queda por cobrar después de los pagos a cuenta (`imputacion_pagos.saldo`).
+            aporte_inssjp:
+              $ref: '#/components/schemas/Monto'
+              description: Suma de `meses[].aporte_inssjp`. Solo con `aporte_inssjp`.
+            neto:
+              $ref: '#/components/schemas/Monto'
+              description: (`saldo` si hay pagos a cuenta; si no, `total`) − `aporte_inssjp`, sin bajar de cero.
+        imputacion_pagos:
+          $ref: '#/components/schemas/ImputacionPagos'
+          description: Solo con `pagos_a_cuenta`.
         prescripcion:
           type: object
           required: [periodo_desde, criterio]
@@ -4066,6 +4361,211 @@ components:
             Haber inicial, curva de la sentencia y, si corresponden, "Variación de Badaro" (con el índice usado),
             "Aumentos generales que reemplaza la sentencia" y "Meses en que rige el piso legal". Después, tope,
             prescripción, aguinaldo, "Subsidios y bonos cobrados", "Pagos ya reconocidos", capital, intereses y total.
+            Al final, si corresponden, "Pagos a cuenta", "Saldo a cobrar", "Aporte al INSSJP" y "Neto a cobrar".
+          items:
+            $ref: '#/components/schemas/Paso'
+        advertencias:
+          type: array
+          items:
+            type: string
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+
+    ComparativoSolicitud:
+      type: object
+      additionalProperties: false
+      required: [haber_inicial]
+      properties:
+        haber_inicial:
+          $ref: '#/components/schemas/HaberInicialSolicitud'
+          description: |
+            El caso, como en `/v1/haber-inicial`. Su `criterio_actualizacion` no se usa: lo fija cada escenario.
+        fecha_reclamo:
+          $ref: '#/components/schemas/Fecha'
+          description: |
+            Fecha del reclamo administrativo: fija la prescripción bienal. Sin ella, la fecha de liquidación, es
+            decir, lo que se reclamaría ese día.
+        fecha_liquidacion:
+          $ref: '#/components/schemas/Fecha'
+          description: |
+            Fecha hasta la que corren los intereses. Sin ella, el último día con tasa pasiva cargada.
+        cobrado:
+          type: array
+          description: |
+            Lo que pagó ANSES: el haber ordinario de cada mes, consecutivo, desde el alta o desde un mes posterior
+            y hasta el mes de `fecha_liquidacion` como máximo. El último mes es `periodo_hasta`. Sin `cobrado`,
+            se estima con el primer escenario.
+          items:
+            $ref: '#/components/schemas/HaberPercibido'
+        escenarios:
+          type: array
+          maxItems: 8
+          description: |
+            Los escenarios a comparar, con nombres distintos. El primero es la base del cobrado estimado. Sin
+            `escenarios`, la API propone los que aplican al caso.
+          items:
+            $ref: '#/components/schemas/EscenarioSolicitud'
+        incluir_aguinaldo:
+          type: boolean
+          default: true
+
+    HaberPercibido:
+      type: object
+      additionalProperties: false
+      required: [periodo, monto]
+      properties:
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+        monto:
+          $ref: '#/components/schemas/Monto'
+          description: Haber ordinario percibido en el mes, sin el suplemento ni los bonos. Cero o más.
+
+    EscenarioSolicitud:
+      type: object
+      additionalProperties: false
+      required: [nombre]
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 80
+        criterio_actualizacion:
+          type: string
+          enum: [oficial, judicial_isbic]
+          default: oficial
+          description: Igual que en `/v1/haber-inicial`.
+        tope_haber_maximo:
+          type: boolean
+          default: true
+          description: |
+            false si la sentencia invalida el tope del haber máximo (Ley 24.463 art. 9 inc. 3): el haber inicial
+            es el de antes de los topes si el máximo lo recortaba, y ningún mes se topea.
+        tramos_sentencia:
+          type: array
+          description: Tramos donde la sentencia reemplaza la movilidad legal, como en `/v1/liquidacion`.
+          items:
+            $ref: '#/components/schemas/TramoMovilidad'
+
+    EscenarioComparado:
+      type: object
+      required: [nombre, descripcion, criterio_actualizacion, tope_haber_maximo, tramos_sentencia, disponible]
+      description: |
+        Con `disponible: true` vienen los importes, `totales`, `tope`, `trazabilidad` y `advertencias`. Con
+        `false`, solo `motivo`.
+      properties:
+        nombre:
+          type: string
+        descripcion:
+          type: string
+          description: Qué cambia en este escenario, con sus normas y fallos.
+        criterio_actualizacion:
+          type: string
+          enum: [oficial, judicial_isbic]
+        tope_haber_maximo:
+          type: boolean
+        tramos_sentencia:
+          type: array
+          items:
+            $ref: '#/components/schemas/TramoMovilidad'
+        disponible:
+          type: boolean
+        motivo:
+          type: string
+          description: Por qué no se pudo calcular (faltan datos para ese criterio o ese tramo).
+        haber_inicial:
+          $ref: '#/components/schemas/Monto'
+          description: Haber inicial del escenario; sin el tope del haber máximo si `tope_haber_maximo` es false.
+        haber_final:
+          $ref: '#/components/schemas/Monto'
+          description: Haber a pagar en `periodo_hasta`, con el piso legal y el tope si corresponden.
+        diferencia_mensual:
+          $ref: '#/components/schemas/Monto'
+          description: '`haber_final` − `cobrado_final`. Puede ser negativa.'
+        diferencia_porcentual:
+          $ref: '#/components/schemas/Porcentaje'
+          description: '`diferencia_mensual` / `cobrado_final` × 100. Falta si `cobrado_final` es cero.'
+        totales:
+          type: object
+          required: [capital, intereses, total]
+          description: El retroactivo, como `LiquidacionResultado.totales`.
+          properties:
+            capital:
+              $ref: '#/components/schemas/Monto'
+            intereses:
+              $ref: '#/components/schemas/Monto'
+            total:
+              $ref: '#/components/schemas/Monto'
+        tope:
+          type: object
+          required: [quita_maxima, supera_umbral, aplicado]
+          description: Como `LiquidacionResultado.tope`.
+          properties:
+            quita_maxima:
+              $ref: '#/components/schemas/Porcentaje'
+            supera_umbral:
+              type: boolean
+            aplicado:
+              type: boolean
+        trazabilidad:
+          type: array
+          description: |
+            Los pasos del promedio y del haber inicial del escenario y, si invalida el tope, "Haber inicial sin el
+            tope del haber máximo". Después, la trazabilidad de su liquidación.
+          items:
+            $ref: '#/components/schemas/Paso'
+        advertencias:
+          type: array
+          description: Las advertencias de su liquidación.
+          items:
+            type: string
+
+    EscenarioNoAplicable:
+      type: object
+      required: [nombre, motivo]
+      properties:
+        nombre:
+          type: string
+        motivo:
+          type: string
+
+    ComparativoResultado:
+      type: object
+      required: [periodo_alta, periodo_hasta, fecha_reclamo, fecha_liquidacion, cobrado, cobrado_final, escenarios, no_aplican, trazabilidad, advertencias, version_datos]
+      properties:
+        periodo_alta:
+          $ref: '#/components/schemas/Periodo'
+        periodo_hasta:
+          $ref: '#/components/schemas/Periodo'
+          description: Último mes comparado.
+        fecha_reclamo:
+          $ref: '#/components/schemas/Fecha'
+          description: La de la solicitud o, sin ella, la de liquidación.
+        fecha_liquidacion:
+          $ref: '#/components/schemas/Fecha'
+          description: La de la solicitud o, sin ella, el último día con tasa pasiva cargada.
+        cobrado:
+          type: string
+          enum: [informado, estimado]
+          description: estimado = lo que pagó ANSES sale del primer escenario (ver `/v1/comparativo`).
+        cobrado_final:
+          $ref: '#/components/schemas/Monto'
+          description: Lo que pagó ANSES en `periodo_hasta`.
+        escenarios:
+          type: array
+          description: En el orden de la solicitud o de la propuesta.
+          items:
+            $ref: '#/components/schemas/EscenarioComparado'
+        no_aplican:
+          type: array
+          description: Escenarios de la propuesta que no aplican al caso, con el motivo. Vacío si la solicitud trae `escenarios`.
+          items:
+            $ref: '#/components/schemas/EscenarioNoAplicable'
+        mayor_total:
+          type: string
+          description: Nombre del escenario con el mayor `totales.total`. Falta si ninguno da retroactivo.
+        trazabilidad:
+          type: array
+          description: '"Lo que pagó ANSES" (o "Lo que pagó ANSES (estimado)"), con su cálculo.'
           items:
             $ref: '#/components/schemas/Paso'
         advertencias:
@@ -4724,6 +5224,293 @@ components:
           description: De la más nueva a la más vieja.
           items:
             $ref: '#/components/schemas/Constancia'
+
+    LadoComparado:
+      type: object
+      description: Una constancia en una reproducción o una comparación, sin su solicitud ni su respuesta.
+      required: [id, codigo_verificacion, secuencia, creada, version_motor, commit, version_datos, huella_datos, huella_solicitud, huella_respuesta]
+      properties:
+        id:
+          $ref: '#/components/schemas/Identificador'
+        codigo_verificacion:
+          $ref: '#/components/schemas/CodigoVerificacion'
+        secuencia:
+          type: integer
+          minimum: 1
+        creada:
+          $ref: '#/components/schemas/Instante'
+        version_motor:
+          type: string
+        commit:
+          oneOf:
+            - type: string
+            - type: 'null'
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+        huella_datos:
+          $ref: '#/components/schemas/HuellaSha256'
+        huella_solicitud:
+          $ref: '#/components/schemas/HuellaSha256'
+        huella_respuesta:
+          $ref: '#/components/schemas/HuellaSha256'
+
+    VersionesReproduccion:
+      type: object
+      description: Con qué motor y qué datos se hizo la reproducción, y la huella de la respuesta nueva.
+      required: [version_motor, commit, version_datos, huella_datos, huella_respuesta]
+      properties:
+        version_motor:
+          type: string
+        commit:
+          oneOf:
+            - type: string
+            - type: 'null'
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+        huella_datos:
+          $ref: '#/components/schemas/HuellaSha256'
+        huella_respuesta:
+          $ref: '#/components/schemas/HuellaSha256'
+          description: SHA-256 del JSON canónico de la respuesta nueva, como `Constancia.huella_respuesta`.
+
+    TipoDeCambio:
+      type: string
+      enum: [agregado, quitado, cambiado]
+      description: '`agregado`: solo está en B. `quitado`: solo está en A. `cambiado`: está en los dos con otro valor.'
+
+    CambioCampo:
+      type: object
+      required: [ruta, tipo, antes, despues]
+      properties:
+        ruta:
+          type: string
+          description: |
+            Dónde está el valor: claves separadas por punto y, en las listas, el índice entre corchetes. Las listas
+            de objetos con un `periodo` (o un `regimen`) que no se repite se identifican por ese valor, por ejemplo
+            `cobrado[2024-03].monto`. El índice es el de B; en lo quitado, el de A. En una lista de valores simples
+            (las advertencias), cada elemento que aparece o desaparece va con `[]`, por ejemplo `advertencias[]`.
+          examples: ['tramos_sentencia[0].hasta']
+        tipo:
+          $ref: '#/components/schemas/TipoDeCambio'
+        antes:
+          description: El valor en A, o `null` si se agregó. Es un valor simple; una lista u objeto vacíos, si así venía.
+        despues:
+          description: El valor en B, o `null` si se quitó.
+        diferencia:
+          $ref: '#/components/schemas/Decimal'
+          description: B − A, solo si los dos valores son números o texto decimal (montos, porcentajes, coeficientes).
+
+    CambioTotal:
+      type: object
+      description: El importe que resume el cálculo, de los dos lados.
+      required: [ruta, antes, despues, diferencia]
+      properties:
+        ruta:
+          type: string
+          description: |
+            Dónde está en la respuesta: `haber_inicial` (haber inicial y retiro), `total_pensiones` (pensión),
+            `haber_final` (movilidad) y `totales.total` (liquidación). La moratoria no tiene uno.
+          examples: ['totales.total']
+        antes:
+          $ref: '#/components/schemas/Monto'
+        despues:
+          $ref: '#/components/schemas/Monto'
+        diferencia:
+          $ref: '#/components/schemas/Monto'
+          description: B − A; `0.00` si no cambia.
+
+    CambioPaso:
+      type: object
+      required: [paso, tipo, antes, despues, campos]
+      properties:
+        paso:
+          type: string
+          description: El nombre del paso. Se emparejan por nombre (y, si se repite, por orden de aparición).
+        tipo:
+          $ref: '#/components/schemas/TipoDeCambio'
+        antes:
+          description: El paso en A, o `null` si se agregó.
+          oneOf:
+            - $ref: '#/components/schemas/Paso'
+            - type: 'null'
+        despues:
+          description: El paso en B, o `null` si se quitó.
+          oneOf:
+            - $ref: '#/components/schemas/Paso'
+            - type: 'null'
+        campos:
+          type: array
+          description: Qué campos del paso cambian (`valor`, `formula`, `norma`…). Vacía si se agregó o se quitó.
+          items:
+            type: string
+        diferencia:
+          $ref: '#/components/schemas/Decimal'
+          description: B − A del `valor`, si los dos tienen la misma `unidad` numérica (pesos, años, coeficiente o porcentaje).
+
+    CambioMes:
+      type: object
+      required: [periodo, tipo, campos]
+      properties:
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+        tipo:
+          $ref: '#/components/schemas/TipoDeCambio'
+        campos:
+          type: array
+          description: Los campos del mes que cambian, con la ruta dentro del mes (por ejemplo `haber_reajustado`).
+          items:
+            $ref: '#/components/schemas/CambioCampo'
+
+    CambioTabla:
+      type: object
+      required: [archivo, cambio, antes, despues]
+      properties:
+        archivo:
+          type: string
+          description: Nombre del CSV en `backend/data/`, como en `/v1/datos/manifiesto`.
+        cambio:
+          type: string
+          enum: [agregada, quitada, modificada]
+        antes:
+          description: La tabla en A, o `null` si no estaba.
+          oneOf:
+            - $ref: '#/components/schemas/TablaDeDatos'
+            - type: 'null'
+        despues:
+          description: La tabla en B, o `null` si ya no está.
+          oneOf:
+            - $ref: '#/components/schemas/TablaDeDatos'
+            - type: 'null'
+
+    DiferenciasMotor:
+      type: object
+      required: [igual, antes, despues]
+      properties:
+        igual:
+          type: boolean
+        antes:
+          type: string
+          description: La versión del motor en A.
+        despues:
+          type: string
+          description: La versión del motor en B.
+
+    DiferenciasDatos:
+      type: object
+      required: [igual, conocidas, tablas]
+      properties:
+        igual:
+          type: boolean
+          description: Las dos tienen la misma huella de los datos.
+        conocidas:
+          type: boolean
+          description: |
+            El servidor tiene los manifiestos de las dos huellas y puede decir qué tablas cambiaron. Con `false`,
+            los datos cambiaron pero `tablas` queda vacía.
+        tablas:
+          type: array
+          description: Las tablas agregadas, quitadas o con otra huella, en orden alfabético.
+          items:
+            $ref: '#/components/schemas/CambioTabla'
+
+    DiferenciasSolicitud:
+      type: object
+      required: [igual, campos]
+      properties:
+        igual:
+          type: boolean
+          description: Las dos solicitudes tienen la misma huella.
+        campos:
+          type: array
+          items:
+            $ref: '#/components/schemas/CambioCampo'
+
+    DiferenciasRespuesta:
+      type: object
+      required: [igual, total, campos, pasos, pasos_iguales, meses, meses_iguales]
+      properties:
+        igual:
+          type: boolean
+          description: Las dos respuestas tienen la misma huella.
+        total:
+          description: El importe que resume el cálculo, aunque no cambie; `null` en la moratoria.
+          oneOf:
+            - $ref: '#/components/schemas/CambioTotal'
+            - type: 'null'
+        campos:
+          type: array
+          description: Cada valor que cambia fuera de la trazabilidad y de los meses, incluido el total.
+          items:
+            $ref: '#/components/schemas/CambioCampo'
+        pasos:
+          type: array
+          description: Los pasos de la trazabilidad que cambian, en el orden de B; los quitados, donde estaban en A.
+          items:
+            $ref: '#/components/schemas/CambioPaso'
+        pasos_iguales:
+          type: integer
+          minimum: 0
+          description: Cuántos pasos están en las dos sin cambios.
+        meses:
+          type: array
+          description: En movilidad y liquidación, los meses que cambian, por período; vacía en los demás cálculos.
+          items:
+            $ref: '#/components/schemas/CambioMes'
+        meses_iguales:
+          type: integer
+          minimum: 0
+          description: Cuántos meses están en las dos sin cambios.
+
+    ReproduccionConstancia:
+      type: object
+      required: [calculo, constancia, actual, identica, motor, datos, respuesta, resultado, advertencias]
+      properties:
+        calculo:
+          $ref: '#/components/schemas/CalculoSellable'
+        constancia:
+          $ref: '#/components/schemas/LadoComparado'
+          description: La constancia sellada (A).
+        actual:
+          $ref: '#/components/schemas/VersionesReproduccion'
+          description: La reproducción (B).
+        identica:
+          type: boolean
+          description: La respuesta nueva tiene la misma `huella_respuesta` que la sellada.
+        motor:
+          $ref: '#/components/schemas/DiferenciasMotor'
+        datos:
+          $ref: '#/components/schemas/DiferenciasDatos'
+        respuesta:
+          $ref: '#/components/schemas/DiferenciasRespuesta'
+        resultado:
+          $ref: '#/components/schemas/ObjetoLibre'
+          description: La respuesta nueva del motor, igual a la que daría hoy el endpoint público del cálculo.
+        advertencias:
+          type: array
+          description: Por ejemplo, que con el mismo motor y los mismos datos la respuesta no salió idéntica.
+          items:
+            type: string
+
+    DiferenciasConstancias:
+      type: object
+      required: [calculo, a, b, motor, datos, solicitud, respuesta]
+      properties:
+        calculo:
+          $ref: '#/components/schemas/CalculoSellable'
+        a:
+          $ref: '#/components/schemas/LadoComparado'
+          description: La constancia de la ruta.
+        b:
+          $ref: '#/components/schemas/LadoComparado'
+          description: La constancia comparada.
+        motor:
+          $ref: '#/components/schemas/DiferenciasMotor'
+        datos:
+          $ref: '#/components/schemas/DiferenciasDatos'
+        solicitud:
+          $ref: '#/components/schemas/DiferenciasSolicitud'
+        respuesta:
+          $ref: '#/components/schemas/DiferenciasRespuesta'
 
     ClavePublica:
       type: object

@@ -1,0 +1,464 @@
+{
+  "summary": "Galleta liquidada dos veces: el tramo de la Ley 27.426 hasta junio 2024 (A) o hasta diciembre 2023 (B). Acortar el tramo deja de descontar los subsidios de 2024 y el total sube $ 246.931,57 (datos ficticios)",
+  "value": {
+    "calculo": "liquidacion",
+    "a": {
+      "id": "cst_q7m2x9k4p1rd",
+      "codigo_verificacion": "Q7M2X9K4P1RD-75YENHSC",
+      "secuencia": 2,
+      "creada": "2026-12-06T12:05:00-03:00",
+      "version_motor": "1.0.0",
+      "commit": "87d2d87",
+      "version_datos": "2026-12",
+      "huella_datos": "sha256:30e7d60f9bdae5128804e0afc66cc1bd5f421910eb7fb1b96ef032ed39f666ed",
+      "huella_solicitud": "sha256:410faa046efdd4f13ba76ecfc5992190c4fb6cf56a79c942108cedfa442d8e8d",
+      "huella_respuesta": "sha256:e4ac03d0a0af0c7f6bdbb5ac8aa14c1def56d61e5607bebb3381215660a45c95"
+    },
+    "b": {
+      "id": "cst_w8n3c5j6t2hv",
+      "codigo_verificacion": "W8N3C5J6T2HV-FFZ3CRWJ",
+      "secuencia": 3,
+      "creada": "2026-12-06T12:18:00-03:00",
+      "version_motor": "1.0.0",
+      "commit": "87d2d87",
+      "version_datos": "2026-12",
+      "huella_datos": "sha256:30e7d60f9bdae5128804e0afc66cc1bd5f421910eb7fb1b96ef032ed39f666ed",
+      "huella_solicitud": "sha256:8c6286484e1a2ffd52bb55a70b194829a1ca749adfa9faf79a79e55bba26fb95",
+      "huella_respuesta": "sha256:64e15f77687cfc1e9931beb8fe39f92b81d32972b2bf099e8c5a501ac7e03ea6"
+    },
+    "motor": {
+      "igual": true,
+      "antes": "1.0.0",
+      "despues": "1.0.0"
+    },
+    "datos": {
+      "igual": true,
+      "conocidas": true,
+      "tablas": []
+    },
+    "solicitud": {
+      "igual": false,
+      "campos": [
+        {
+          "ruta": "tramos_sentencia[0].hasta",
+          "tipo": "cambiado",
+          "antes": "2024-06",
+          "despues": "2023-12"
+        }
+      ]
+    },
+    "respuesta": {
+      "igual": false,
+      "total": {
+        "ruta": "totales.total",
+        "antes": "532751.21",
+        "despues": "779682.78",
+        "diferencia": "246931.57"
+      },
+      "campos": [
+        {
+          "ruta": "totales.capital",
+          "tipo": "cambiado",
+          "antes": "292577.81",
+          "despues": "420383.99",
+          "diferencia": "127806.18"
+        },
+        {
+          "ruta": "totales.intereses",
+          "tipo": "cambiado",
+          "antes": "240173.40",
+          "despues": "359298.79",
+          "diferencia": "119125.39"
+        },
+        {
+          "ruta": "totales.total",
+          "tipo": "cambiado",
+          "antes": "532751.21",
+          "despues": "779682.78",
+          "diferencia": "246931.57"
+        },
+        {
+          "ruta": "advertencias[]",
+          "tipo": "quitado",
+          "antes": "En 2024-02 los subsidios superan la diferencia: el excedente no se traslada a otros meses.",
+          "despues": null
+        },
+        {
+          "ruta": "advertencias[]",
+          "tipo": "quitado",
+          "antes": "En 2024-07, fuera de los tramos de la sentencia, los subsidios se informan y no se descuentan: el fallo concilia los pagos del lapso que manda recalcular.",
+          "despues": null
+        },
+        {
+          "ruta": "advertencias[]",
+          "tipo": "agregado",
+          "antes": null,
+          "despues": "En 6 meses (el primero, 2024-02), fuera de los tramos de la sentencia, los subsidios se informan y no se descuentan: el fallo concilia los pagos del lapso que manda recalcular."
+        }
+      ],
+      "pasos": [
+        {
+          "paso": "Haber reajustado a julio 2024",
+          "tipo": "cambiado",
+          "antes": {
+            "paso": "Haber reajustado a julio 2024",
+            "valor": "329469.31",
+            "unidad": "pesos",
+            "formula": "$ 24.000,00 × movilidad de 2020-01 a 2024-07 (+1272,79 %), antes del piso legal y del tope",
+            "norma": "Ley 27.541 art. 55, Ley 27.426 (por sentencia), DNU 274/2024",
+            "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+          },
+          "despues": {
+            "paso": "Haber reajustado a julio 2024",
+            "valor": "335634.39",
+            "unidad": "pesos",
+            "formula": "$ 24.000,00 × movilidad de 2020-01 a 2024-07 (+1298,48 %), antes del piso legal y del tope",
+            "norma": "Ley 27.541 art. 55, Ley 27.426 (por sentencia), Ley 27.609, DNU 274/2024",
+            "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+          },
+          "campos": [
+            "valor",
+            "formula",
+            "norma"
+          ],
+          "diferencia": "6165.08"
+        },
+        {
+          "paso": "Aumentos generales que reemplaza la sentencia",
+          "tipo": "cambiado",
+          "antes": {
+            "paso": "Aumentos generales que reemplaza la sentencia",
+            "valor": "16",
+            "unidad": "texto",
+            "formula": "La curva de la sentencia no los suma y lo cobrado sí los incluye: la diferencia los descuenta una sola vez. 13 ajustes de Ley 27.609 (2021-03 a 2024-03); 3 ajustes de DNU 274/2024 (2024-04 a 2024-06)",
+            "norma": "La movilidad de la sentencia reemplaza la legal en sus tramos",
+            "fuente": "Boletín Oficial"
+          },
+          "despues": {
+            "paso": "Aumentos generales que reemplaza la sentencia",
+            "valor": "12",
+            "unidad": "texto",
+            "formula": "La curva de la sentencia no los suma y lo cobrado sí los incluye: la diferencia los descuenta una sola vez. 12 ajustes de Ley 27.609 (2021-03 a 2023-12)",
+            "norma": "La movilidad de la sentencia reemplaza la legal en sus tramos",
+            "fuente": "Boletín Oficial"
+          },
+          "campos": [
+            "valor",
+            "formula"
+          ]
+        },
+        {
+          "paso": "Subsidios y bonos cobrados",
+          "tipo": "cambiado",
+          "antes": {
+            "paso": "Subsidios y bonos cobrados",
+            "valor": "145777.43",
+            "unidad": "pesos",
+            "formula": "Se descuentan de la diferencia de cada mes de los tramos de la sentencia, sin pasar de cero: $ 127.806,18 de $ 145.777,43; fuera de los tramos no se descuentan",
+            "norma": "La sentencia computa los subsidios cobrados como pago a cuenta",
+            "fuente": "Dato de entrada"
+          },
+          "despues": {
+            "paso": "Subsidios y bonos cobrados",
+            "valor": "145777.43",
+            "unidad": "pesos",
+            "formula": "Se descuentan de la diferencia de cada mes de los tramos de la sentencia, sin pasar de cero: $ 0,00 de $ 145.777,43; fuera de los tramos no se descuentan",
+            "norma": "La sentencia computa los subsidios cobrados como pago a cuenta",
+            "fuente": "Dato de entrada"
+          },
+          "campos": [
+            "formula"
+          ],
+          "diferencia": "0.00"
+        },
+        {
+          "paso": "Capital",
+          "tipo": "cambiado",
+          "antes": {
+            "paso": "Capital",
+            "valor": "292577.81",
+            "unidad": "pesos",
+            "formula": "Suma de las diferencias de 2022-03 a 2024-07, con el suplemento cobrado y los subsidios ya descontados",
+            "norma": "Sentencia de reajuste"
+          },
+          "despues": {
+            "paso": "Capital",
+            "valor": "420383.99",
+            "unidad": "pesos",
+            "formula": "Suma de las diferencias de 2022-03 a 2024-07, con el suplemento cobrado ya descontados",
+            "norma": "Sentencia de reajuste"
+          },
+          "campos": [
+            "valor",
+            "formula"
+          ],
+          "diferencia": "127806.18"
+        },
+        {
+          "paso": "Intereses a tasa pasiva",
+          "tipo": "cambiado",
+          "antes": {
+            "paso": "Intereses a tasa pasiva",
+            "valor": "240173.40",
+            "unidad": "pesos",
+            "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/11/2026 (28194,8218) / índice al último día de cada mes",
+            "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
+            "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+          },
+          "despues": {
+            "paso": "Intereses a tasa pasiva",
+            "valor": "359298.79",
+            "unidad": "pesos",
+            "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/11/2026 (28194,8218) / índice al último día de cada mes",
+            "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
+            "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+          },
+          "campos": [
+            "valor"
+          ],
+          "diferencia": "119125.39"
+        },
+        {
+          "paso": "Total a cobrar",
+          "tipo": "cambiado",
+          "antes": {
+            "paso": "Total a cobrar",
+            "valor": "532751.21",
+            "unidad": "pesos",
+            "formula": "$ 292.577,81 + $ 240.173,40",
+            "norma": "Ley 24.463 art. 22: pago dentro de los 120 días hábiles de firme la sentencia"
+          },
+          "despues": {
+            "paso": "Total a cobrar",
+            "valor": "779682.78",
+            "unidad": "pesos",
+            "formula": "$ 420.383,99 + $ 359.298,79",
+            "norma": "Ley 24.463 art. 22: pago dentro de los 120 días hábiles de firme la sentencia"
+          },
+          "campos": [
+            "valor",
+            "formula"
+          ],
+          "diferencia": "246931.57"
+        }
+      ],
+      "pasos_iguales": 6,
+      "meses": [
+        {
+          "periodo": "2024-02",
+          "tipo": "cambiado",
+          "campos": [
+            {
+              "ruta": "descuento_subsidios",
+              "tipo": "cambiado",
+              "antes": "25701.79",
+              "despues": "0.00",
+              "diferencia": "-25701.79"
+            },
+            {
+              "ruta": "diferencia",
+              "tipo": "cambiado",
+              "antes": "0.00",
+              "despues": "25701.79",
+              "diferencia": "25701.79"
+            },
+            {
+              "ruta": "interes",
+              "tipo": "cambiado",
+              "antes": "0.00",
+              "despues": "27879.22",
+              "diferencia": "27879.22"
+            },
+            {
+              "ruta": "total",
+              "tipo": "cambiado",
+              "antes": "0.00",
+              "despues": "53581.01",
+              "diferencia": "53581.01"
+            }
+          ]
+        },
+        {
+          "periodo": "2024-03",
+          "tipo": "cambiado",
+          "campos": [
+            {
+              "ruta": "haber_judicial",
+              "tipo": "cambiado",
+              "antes": "216787.81",
+              "despues": "209315.77",
+              "diferencia": "-7472.04"
+            },
+            {
+              "ruta": "descuento_subsidios",
+              "tipo": "cambiado",
+              "antes": "35968.72",
+              "despues": "0.00",
+              "diferencia": "-35968.72"
+            },
+            {
+              "ruta": "diferencia",
+              "tipo": "cambiado",
+              "antes": "15959.92",
+              "despues": "51928.64",
+              "diferencia": "35968.72"
+            },
+            {
+              "ruta": "interes",
+              "tipo": "cambiado",
+              "antes": "15495.66",
+              "despues": "50418.09",
+              "diferencia": "34922.43"
+            },
+            {
+              "ruta": "total",
+              "tipo": "cambiado",
+              "antes": "31455.58",
+              "despues": "102346.73",
+              "diferencia": "70891.15"
+            }
+          ]
+        },
+        {
+          "periodo": "2024-04",
+          "tipo": "cambiado",
+          "campos": [
+            {
+              "ruta": "haber_judicial",
+              "tipo": "cambiado",
+              "antes": "216787.81",
+              "despues": "266668.29",
+              "diferencia": "49880.48"
+            },
+            {
+              "ruta": "descuento_subsidios",
+              "tipo": "cambiado",
+              "antes": "26644.15",
+              "despues": "0.00",
+              "diferencia": "-26644.15"
+            },
+            {
+              "ruta": "diferencia",
+              "tipo": "cambiado",
+              "antes": "39512.94",
+              "despues": "66157.09",
+              "diferencia": "26644.15"
+            },
+            {
+              "ruta": "interes",
+              "tipo": "cambiado",
+              "antes": "35122.06",
+              "despues": "58805.38",
+              "diferencia": "23683.32"
+            },
+            {
+              "ruta": "total",
+              "tipo": "cambiado",
+              "antes": "74635.00",
+              "despues": "124962.47",
+              "diferencia": "50327.47"
+            }
+          ]
+        },
+        {
+          "periodo": "2024-05",
+          "tipo": "cambiado",
+          "campos": [
+            {
+              "ruta": "haber_judicial",
+              "tipo": "cambiado",
+              "antes": "216787.81",
+              "despues": "296028.47",
+              "diferencia": "79240.66"
+            },
+            {
+              "ruta": "descuento_subsidios",
+              "tipo": "cambiado",
+              "antes": "21870.67",
+              "despues": "0.00",
+              "diferencia": "-21870.67"
+            },
+            {
+              "ruta": "diferencia",
+              "tipo": "cambiado",
+              "antes": "51570.32",
+              "despues": "73440.99",
+              "diferencia": "21870.67"
+            },
+            {
+              "ruta": "interes",
+              "tipo": "cambiado",
+              "antes": "43486.72",
+              "despues": "61929.19",
+              "diferencia": "18442.47"
+            },
+            {
+              "ruta": "total",
+              "tipo": "cambiado",
+              "antes": "95057.04",
+              "despues": "135370.18",
+              "diferencia": "40313.14"
+            }
+          ]
+        },
+        {
+          "periodo": "2024-06",
+          "tipo": "cambiado",
+          "campos": [
+            {
+              "ruta": "haber_judicial",
+              "tipo": "cambiado",
+              "antes": "316250.06",
+              "despues": "322167.78",
+              "diferencia": "5917.72"
+            },
+            {
+              "ruta": "descuento_subsidios",
+              "tipo": "cambiado",
+              "antes": "17620.85",
+              "despues": "0.00",
+              "diferencia": "-17620.85"
+            },
+            {
+              "ruta": "diferencia",
+              "tipo": "cambiado",
+              "antes": "102267.90",
+              "despues": "119888.75",
+              "diferencia": "17620.85"
+            },
+            {
+              "ruta": "interes",
+              "tipo": "cambiado",
+              "antes": "82402.05",
+              "despues": "96600.00",
+              "diferencia": "14197.95"
+            },
+            {
+              "ruta": "total",
+              "tipo": "cambiado",
+              "antes": "184669.95",
+              "despues": "216488.75",
+              "diferencia": "31818.80"
+            }
+          ]
+        },
+        {
+          "periodo": "2024-07",
+          "tipo": "cambiado",
+          "campos": [
+            {
+              "ruta": "haber_judicial",
+              "tipo": "cambiado",
+              "antes": "329469.31",
+              "despues": "335634.39",
+              "diferencia": "6165.08"
+            }
+          ]
+        }
+      ],
+      "meses_iguales": 0
+    }
+  }
+}

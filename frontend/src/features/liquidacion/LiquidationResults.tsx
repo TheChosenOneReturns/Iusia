@@ -8,7 +8,7 @@ import { RowDetailSheet, RowDetailTrigger } from '../../components/ui/RowDetailS
 import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
-import { formatPeriodo } from '../../lib/format'
+import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { useChangedCells } from '../../lib/useChangedCells'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { liquidationReport } from '../exportacion/reportData'
@@ -22,7 +22,8 @@ type Month = LiquidationResult['meses'][number]
 
 type ColumnKey =
   | 'periodo' | 'haber_cobrado' | 'haber_judicial' | 'piso_legal' | 'haber_reajustado' | 'descuento_suplemento'
-  | 'descuento_subsidios' | 'pago_reconocido' | 'diferencia' | 'coeficiente_interes' | 'interes' | 'total' | 'condicion'
+  | 'descuento_subsidios' | 'pago_reconocido' | 'diferencia' | 'coeficiente_interes' | 'interes' | 'total' | 'aporte_inssjp'
+  | 'condicion'
 
 type Column = {
   key: ColumnKey
@@ -55,6 +56,7 @@ const columns: readonly Column[] = [
   { key: 'coeficiente_interes', label: 'Coeficiente de interés', priority: 'p3' },
   { key: 'interes', label: 'Intereses', priority: 'p2' },
   { key: 'total', label: 'Total', priority: 'p1' },
+  { key: 'aporte_inssjp', label: 'Aporte INSSJP', priority: 'p3', present: (month) => month.aporte_inssjp !== undefined },
   { key: 'condicion', label: 'Condición', priority: 'p2' },
 ]
 
@@ -62,7 +64,7 @@ const priorityClass = (priority: string) => (priority === 'p1' ? '' : `col-${pri
 
 const comparedFields = [
   'haber_cobrado', 'haber_judicial', 'piso_legal', 'haber_reajustado', 'descuento_suplemento', 'descuento_subsidios',
-  'pago_reconocido', 'diferencia', 'coeficiente_interes', 'interes', 'total',
+  'pago_reconocido', 'diferencia', 'coeficiente_interes', 'interes', 'total', 'aporte_inssjp',
 ] as const
 
 /**
@@ -220,6 +222,7 @@ function MonthlyDifferences({
       }
       case 'interes': return amountCell(month, key, 'col-p2', 'medium')
       case 'total': return amountCell(month, key, 'col-total', 'semibold')
+      case 'aporte_inssjp': return amountCell(month, key, 'col-p3', 'normal')
       case 'condicion': return (
         <td key="condicion" className="col-p2 text-start">
           <MonthConditions month={month} />
@@ -229,7 +232,11 @@ function MonthlyDifferences({
   }
 
   function footerCell({ key, priority }: Column) {
-    const amount = key === 'diferencia' ? totals.capital : key === 'interes' ? totals.intereses : key === 'total' ? totals.total : undefined
+    const amount = key === 'diferencia' ? totals.capital
+      : key === 'interes' ? totals.intereses
+        : key === 'total' ? totals.total
+          : key === 'aporte_inssjp' ? totals.aporte_inssjp
+            : undefined
     if (key === 'condicion') return <td key={key} className="col-p2" />
     if (amount === undefined) return <td key={key} className={`${priorityClass(priority)} text-end text-xs text-slate-500`.trim()}>—</td>
     return (
@@ -388,10 +395,120 @@ function MonthlyDifferences({
             },
             { label: 'Intereses', value: <MoneyDisplay amount={detail.interes} weight="medium" /> },
             { label: 'Total', value: <MoneyDisplay amount={detail.total} weight="semibold" />, emphasis: true },
+            ...optionalAmount('Aporte al INSSJP', detail.aporte_inssjp),
           ]}
         />
       )}
     </section>
+  )
+}
+
+type Imputacion = NonNullable<LiquidationResult['imputacion_pagos']>
+
+/** Cómo imputó la API cada pago a cuenta (T-73): intereses primero, después capital. La pantalla no suma nada. */
+function PaymentsOnAccount({ imputacion, totalPagado }: { imputacion: Imputacion; totalPagado?: string }) {
+  const money = (amount: string, weight: 'normal' | 'medium' | 'semibold' = 'normal') => <MoneyDisplay amount={amount} weight={weight} />
+  return (
+    <section id="liquidacion-pagos" aria-labelledby="liquidacion-pagos-titulo"
+      className="report-print surface table-card grid min-w-0 gap-3.5 p-4 sm:p-6 scroll-mt-16"
+    >
+      <div className="grid gap-1">
+        <h3 id="liquidacion-pagos-titulo" className="surface-heading m-0">Pagos a cuenta</h3>
+        <p className="m-0 text-sm text-slate-700 prose-measure">
+          Cada pago va primero a los intereses devengados hasta su fecha y después al capital vencido. El capital que queda
+          sigue devengando desde el pago; los intereses pendientes no generan intereses.
+        </p>
+      </div>
+      <DataTableRegion label="Tabla de pagos a cuenta desplazable" minWidth="44rem">
+        <table className="data-table">
+          <caption className="sr-only">Imputación de cada pago a cuenta</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="text-start">Fecha</th>
+              <th scope="col" className="text-end">Pago</th>
+              <th scope="col" className="col-p3 text-end">Intereses a la fecha</th>
+              <th scope="col" className="text-end">A intereses</th>
+              <th scope="col" className="text-end">A capital</th>
+              <th scope="col" className="col-p2 text-end">Capital pendiente</th>
+              <th scope="col" className="col-p3 text-end">Intereses pendientes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {imputacion.pagos.map((pago, index) => (
+              <tr key={`${pago.fecha}-${index}`}>
+                <th scope="row" className="text-start">
+                  <time dateTime={pago.fecha} className="font-semibold tabular-amount">{formatIsoDate(pago.fecha)}</time>
+                  {pago.concepto && <span className="block text-xs font-normal text-slate-600">{pago.concepto}</span>}
+                  {pago.excedente && (
+                    <span className="block text-xs font-normal text-slate-600">Excedente {formatPesos(pago.excedente)}</span>
+                  )}
+                </th>
+                <td className="text-end whitespace-nowrap">{money(pago.monto, 'medium')}</td>
+                <td className="col-p3 text-end whitespace-nowrap">{money(pago.intereses_a_la_fecha)}</td>
+                <td className="text-end whitespace-nowrap">{money(pago.a_intereses)}</td>
+                <td className="text-end whitespace-nowrap">{money(pago.a_capital)}</td>
+                <td className="col-p2 text-end whitespace-nowrap">{money(pago.capital_pendiente)}</td>
+                <td className="col-p3 text-end whitespace-nowrap">{money(pago.intereses_pendientes)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" className="text-start text-xs font-semibold text-slate-800">Al liquidar</th>
+              <td className="text-end whitespace-nowrap">{totalPagado ? money(totalPagado, 'semibold') : '—'}</td>
+              <td className="col-p3 text-end text-xs text-slate-500">—</td>
+              <td className="text-end text-xs text-slate-500">—</td>
+              <td className="text-end text-xs text-slate-500">—</td>
+              <td className="col-p2 text-end whitespace-nowrap">{money(imputacion.capital_pendiente, 'semibold')}</td>
+              <td className="col-p3 text-end whitespace-nowrap">{money(imputacion.intereses_pendientes, 'semibold')}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </DataTableRegion>
+      <dl className="m-0 grid gap-3.5 sm:grid-cols-3">
+        <div className="verdict-kpi is-judicial">
+          <dt className="text-xs font-medium text-slate-600">Intereses devengados con los pagos</dt>
+          <dd className="m-0 text-lg">{money(imputacion.intereses_devengados, 'semibold')}</dd>
+        </div>
+        <div className="verdict-kpi is-official">
+          <dt className="text-xs font-medium text-slate-600">Capital e intereses pendientes</dt>
+          <dd className="m-0 text-sm text-slate-800">
+            {money(imputacion.capital_pendiente)} + {money(imputacion.intereses_pendientes)}
+          </dd>
+        </div>
+        <div className="verdict-kpi">
+          <dt className="text-xs font-medium text-slate-600">Saldo a cobrar</dt>
+          <dd className="m-0 text-lg">{money(imputacion.saldo, 'semibold')}</dd>
+          {imputacion.excedente && (
+            <dd className="m-0 text-xs font-semibold text-warning">Los pagos superan la deuda en {formatPesos(imputacion.excedente)}.</dd>
+          )}
+        </div>
+      </dl>
+    </section>
+  )
+}
+
+/**
+ * Del total al neto, con los importes que informa la API (T-73): total, pagos a cuenta, saldo, aporte al INSSJP.
+ * Cada eslabón es un dato de `totales`; la pantalla no resta.
+ */
+function NetChain({ totales }: { totales: LiquidationResult['totales'] }) {
+  if (!totales.saldo && !totales.neto) return null
+  const links: { label: string; amount: string; sign?: '−' }[] = [
+    { label: 'Total de la liquidación', amount: totales.total },
+    ...(totales.pagos_a_cuenta ? [{ label: 'Pagos a cuenta', amount: totales.pagos_a_cuenta, sign: '−' as const }] : []),
+    ...(totales.saldo && totales.neto ? [{ label: 'Saldo', amount: totales.saldo }] : []),
+    ...(totales.aporte_inssjp ? [{ label: 'Aporte al INSSJP', amount: totales.aporte_inssjp, sign: '−' as const }] : []),
+  ]
+  return (
+    <dl className="liquidacion-cadena m-0" aria-label="Del total a lo que se cobra">
+      {links.map(({ label, amount, sign }) => (
+        <div key={label} className="liquidacion-cadena-eslabon">
+          <dt>{label}</dt>
+          <dd className="tabular-amount">{sign && <span aria-hidden="true">{sign} </span>}<MoneyDisplay amount={amount} weight="medium" /></dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 
@@ -413,10 +530,17 @@ export function LiquidationResults({
     title.current?.scrollIntoView?.({ block: 'start' })
   }, [result, focusResult])
 
+  // Con pagos a cuenta o aporte al INSSJP, lo que se cobra es el saldo o el neto que informa la API (T-73).
+  const finalAmount = result.totales.neto ?? result.totales.saldo ?? result.totales.total
+  const finalLabel = result.totales.neto ? 'Neto a cobrar' : result.totales.saldo ? 'Saldo a cobrar' : 'Total de liquidación'
+
   const anchorItems = [
     { id: 'liquidacion-veredicto', label: 'Veredicto' },
     ...(result.advertencias.length > 0
       ? [{ id: 'liquidacion-advertencias', label: 'Advertencias', count: result.advertencias.length }]
+      : []),
+    ...(result.imputacion_pagos
+      ? [{ id: 'liquidacion-pagos', label: 'Pagos a cuenta', count: result.imputacion_pagos.pagos.length }]
       : []),
     { id: 'liquidacion-detalle', label: 'Detalle mensual', count: result.meses.length },
     { id: 'liquidacion-trazabilidad', label: 'Trazabilidad', count: result.trazabilidad.length },
@@ -443,7 +567,7 @@ export function LiquidationResults({
       <div id="liquidacion-veredicto" className="surface overflow-hidden scroll-mt-16">
         <div className="result-primary grid gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="m-0 text-sm font-semibold text-white/90">Total de liquidación</h3>
+            <h3 className="m-0 text-sm font-semibold text-white/90">{finalLabel}</h3>
             <div className="flex flex-wrap gap-1.5">
               <StatusPill tone="ink">
                 Datos {formatPeriodo(result.version_datos)}
@@ -453,7 +577,8 @@ export function LiquidationResults({
               </StatusPill>
             </div>
           </div>
-          <VerdictAmount amount={result.totales.total} source={result} />
+          <VerdictAmount amount={finalAmount} source={result} />
+          <NetChain totales={result.totales} />
           <p className="m-0 text-sm text-white/85">
             Liquidación sobre {result.meses.length} {result.meses.length === 1 ? 'período mensual' : 'períodos mensuales'} · Vigente desde{' '}
             <time dateTime={result.prescripcion.periodo_desde} className="font-semibold tabular-amount">
@@ -508,6 +633,10 @@ export function LiquidationResults({
             {result.advertencias.map((warning, index) => <li key={index}>{warning}</li>)}
           </ul>
         </section>
+      )}
+
+      {result.imputacion_pagos && (
+        <PaymentsOnAccount imputacion={result.imputacion_pagos} totalPagado={result.totales.pagos_a_cuenta} />
       )}
 
       {/* Capa 2 · Tabla mensual inteligente */}

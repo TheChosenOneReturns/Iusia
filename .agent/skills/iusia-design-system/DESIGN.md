@@ -830,6 +830,12 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   - **Abrir y continuar**, **Ir a la carga** y, si está desactualizado, **Recalcular desde la revisión**;
   - una etapa con constancia lleva «Con constancia» con el escudo, en el tono positivo;
   - **Constancias de cálculo** (T-60): la cuenta corriente del caso, de la más nueva a la más vieja. Cada fila dice el cálculo, cuándo, quién («Persona que ya no está en el estudio» si dejó la cuenta), los datos y el motor, y su código, que lleva a la verificación. Se ven 6 y el resto a pedido. En la demostración (mock) explica que los cálculos no se sellan: un código inventado no se podría verificar.
+  - **Reproducir y comparar** (T-63): cada constancia lleva **Reproducir** y, si hay otra del mismo cálculo, **Comparar**. Las dos abren un panel debajo de la lista, con el título enfocado y **Cerrar**, que devuelve el foco al botón; la constancia elegida se tiñe con el acento.
+    - **Reproducir:** el servidor vuelve a correr la solicitud sellada con el motor y los datos de hoy. El veredicto es «Da idéntico» (tono positivo, escudo) o «Hoy da distinto» (ámbar, triángulo), con qué cambió: el motor (versión de y a) o los datos oficiales. Debajo, las versiones de cada lado y, si algo cambió, las diferencias. Un aviso del servidor (mismo motor y mismos datos que no dan idéntico) va en tono de peligro.
+    - **Comparar:** dos selectores, «Constancia A» y «Constancia B», con las del mismo cálculo; por defecto B es la de la fila y A, la anterior. Elegir la misma en los dos lados no consulta y lo dice.
+    - **Vista de diferencias**, en este orden: un resumen con el total del cálculo (A → B y la diferencia en una píldora), la solicitud, los datos oficiales y el motor; la solicitud dato por dato; las tablas oficiales que cambiaron (archivo, filas y hasta qué período); y el resultado: los datos que cambian, las listas de textos (las advertencias, con «Ahora dice» y «Ya no dice»), el paso a paso (valor de cada lado, diferencia y las fórmulas y normas que cambian) y el mes por mes (12 meses y el resto a pedido).
+    - **Las cifras y las diferencias son de la API.** El frontend nombra cada dato por su ruta («Tramos de la sentencia › 1.º › Hasta», «Haberes cobrados › 03/2024 › Monto»), da formato y escribe el signo («+ $ 246.931,57», «− $ 15.431,40»), sin restar. Ningún color dice si una diferencia «es buena»: la diferencia va en neutro; «Cambia» en ámbar, «Nuevo» en tinta y «Ya no está» en el tono de prescripto, siempre con su rótulo.
+    - Los números van a la derecha y en una línea; un texto largo, a la izquierda y cortado, para que los importes no se vayan de la vista.
 - **Guardar sella** (T-58): el servidor vuelve a correr cada cálculo de la etapa (la comparación es el haber con el otro criterio; la movilidad, el escenario legal y el de la sentencia) y el resultado guardado cita sus constancias. Si una corrida ya no se puede sellar (faltan datos o la solicitud no llegó completa), la etapa se guarda sin constancia, como antes.
 - **Modo privado:** desenfoca los nombres de los otros casos.
 
@@ -947,10 +953,12 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Formulario**, en tres pasos:
   1. **Sentencia:** alta, haber inicial judicial, reclamo administrativo, fecha de liquidación, aguinaldo y tope declarado inconstitucional;
   2. **Haberes percibidos**, con el suplemento y los subsidios si los cobró. Arriba, «Completar con lo que pagó ANSES»: con el haber del alta, la API calcula la movilidad legal de cada mes hasta la liquidación (`POST /v1/movilidad`) y los importes entran tal como llegan. Al pie, «Desde una planilla»;
-  3. **Ajustes**, opcionales: los tramos y los pagos reconocidos.
+  3. **Ajustes**, opcionales: los tramos, los pagos reconocidos (uno por mes), los pagos a cuenta por fecha (hasta 15) y el aporte al INSSJP (no descontar, general o ex autónomo).
 - **Resultado:**
+  - el veredicto es lo que se cobra: el neto si se descontó el aporte, el saldo si hubo pagos a cuenta, y si no, el total. Debajo, la cadena del total al neto (total, pagos a cuenta, saldo y aporte), cada eslabón un dato de `totales`; en el teléfono, dos columnas;
+  - con pagos a cuenta, la tabla de su imputación (intereses a la fecha, a intereses, a capital y lo pendiente) y el saldo;
   - el total, el capital retroactivo, los intereses (tasa pasiva del BCRA), el corte de prescripción y el tope;
-  - la tabla mensual con percibido, reajustado, diferencia, coeficiente, intereses y condición (vigente, prescripto, tope aplicado);
+  - la tabla mensual con percibido, reajustado, diferencia, coeficiente, intereses, aporte al INSSJP (si se pidió) y condición (vigente, prescripto, tope aplicado);
   - la advertencia de «Rapisarda» cuando la quita llega al 15 %.
 - Se imprime en **A4 apaisada**.
 
@@ -989,6 +997,18 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Resumen:** la descripción de la serie, para qué la usa el motor, el último dato con su mes, la variación del mes, la cobertura, la unidad y la fuente con su enlace, en una fila propia.
 - **Gráfico:** los valores del período en una línea con su área en el color del módulo, que se descubre de izquierda a derecha. Solo ubica los valores de la API en la pantalla; la tabla es la versión accesible.
 - **Mes por mes:** período, valor y variación mensual, de lo más nuevo a lo más viejo, tal como los devuelve la API (`formatDecimal`, sin pasar por un número). Se ven 12 y el resto a pedido.
+
+### 11.15 Comparar escenarios
+
+- **Propósito:** decidir si conviene reclamar y con qué criterio: qué paga cada criterio y cada fallo para el mismo caso, como el cálculo comparativo de los programas del oficio.
+- **En el riel**, en «Reajuste y cobro», antes de Liquidación, con su denominación azul (`--hue-comparativo`) y la viñeta del sello. El veredicto del haber inicial ofrece «Comparar escenarios».
+- **Formulario:** usa la solicitud con que se calculó el haber (o la de la carga) y no repite datos. Pide la fecha del reclamo y la de liquidación, las dos opcionales («vacía: lo que se reclamaría hoy»), y lo que pagó ANSES: estimarlo con el cálculo legal o usar los haberes de Liquidación. Sin caso, manda a la carga.
+- **Resultado** (`POST /v1/comparativo`; la API propone los escenarios):
+  - el veredicto: el escenario que más paga, su retroactivo con intereses y su diferencia por mes, en pesos y en %, tal como llegan;
+  - la tabla: una fila por escenario con el nombre, qué cambia, el haber inicial, el del último mes, la diferencia y el retroactivo, con una barra que solo ubica el total de la API en proporción al mayor. El de mayor retroactivo lleva su pill y el borde del módulo. Un escenario sin datos ocupa su fila con el motivo;
+  - «No se comparan»: los escenarios que no aplican al caso, con el motivo;
+  - el detalle de cada escenario, plegado: capital, intereses, total, la mayor quita del tope (con «Llega al 15 %»), los avisos y la trazabilidad. **Liquidar este escenario** lleva a Liquidación el haber inicial, los tramos, el tope y las fechas.
+- El frontend no resta ni compara importes: el mayor, las diferencias y los porcentajes vienen de la API.
 
 ---
 
@@ -1500,6 +1520,17 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 - **Carga del caso:** «Zona austral» va plegado junto a «Cobra otras jubilaciones o pensiones», con el valor en el rótulo («Reside en Chubut» o «No reside en la zona austral»). Vacío no viaja. La revisión lo muestra.
 - **Cobro del mes:** la fila «Bonificación por zona austral» va entre el suplemento y el bono, con la zona en una pill, la nota de la residencia (90 días fuera del país la hacen perder) y, plegados, el coeficiente, la fórmula y la norma que manda la API. El veredicto dice «con suplemento, zona austral y bono».
 - **Movilidad:** el selector «Zona austral» llega con la zona desde el haber; la tabla suma la columna «Zona austral» y el detalle del mes, su fila. El Excel suma la fila y la columna.
+
+### 21.1n Reproducir y comparar constancias (T-63)
+
+| Pantalla | Mejora | Dónde |
+| --- | --- | --- |
+| Portada del caso | Cada constancia se puede reproducir con el motor y los datos de hoy, y dos del mismo cálculo se pueden comparar: total, solicitud, datos, motor, pasos y meses, con las diferencias de la API | §11.4 |
+
+### 21.1o Comparar escenarios (T-72)
+
+- Pantalla nueva `/comparativo` (§11.15), sobre el contrato T-70: tabla de escenarios con barras, veredicto del que más paga, detalle con trazabilidad y paso a Liquidación.
+- Liquidación recibe del comparativo, además del haber y los tramos, el tope declarado inconstitucional y las dos fechas.
 
 ### 21.2 Pendiente
 

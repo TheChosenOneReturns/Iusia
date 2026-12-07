@@ -15,6 +15,7 @@ import { CourtIntervals } from '../movilidad/CourtIntervals'
 import { LiquidationResults } from './LiquidationResults'
 import { PaymentLedger } from './PaymentLedger'
 import { RecognizedPayments } from './RecognizedPayments'
+import { AporteInssjpSelector, PagosACuenta } from './PagosYAporte'
 import { usePreviousResult } from '../../lib/useChangedCells'
 import {
   importPayments, liquidationExample, parseLiquidation, separateAmounts,
@@ -30,10 +31,14 @@ import { firstStepWithErrors } from '../../lib/formSteps'
 
 type Draft = LiquidationDraft
 
+/** «a», «a y b», «a, b y c». */
+const enumerar = (partes: string[]) =>
+  partes.length < 2 ? partes.join('') : `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}`
+
 const initialDraft: Draft = {
   periodo_alta: '', fecha_reclamo: '', fecha_liquidacion: '', haber_inicial_judicial: '',
   cobrado: [], tramos_sentencia: [], incluir_aguinaldo: true, tope_declarado_inconstitucional: false,
-  registrar: {}, fallo_abarca_subsidios: false, pagos_reconocidos: [],
+  registrar: {}, fallo_abarca_subsidios: false, pagos_reconocidos: [], pagos_a_cuenta: [], aporte_inssjp: '',
 }
 
 const checkbox = 'mt-0.5 size-5 shrink-0 accent-accent'
@@ -44,12 +49,20 @@ function sendLiquidation(body: LiquidationRequest) {
   return apiClient.POST('/v1/liquidacion', { body, ...(example ? { headers: { Prefer: 'example=' + example } } : {}) })
 }
 
-type Handoff = { haber_inicial_judicial?: string; periodo_alta?: string; tramos_sentencia?: CourtInterval[] }
+type Handoff = {
+  haber_inicial_judicial?: string
+  periodo_alta?: string
+  tramos_sentencia?: CourtInterval[]
+  /** Desde el comparativo (T-72): el escenario elegido trae también el tope y las fechas. */
+  tope_declarado_inconstitucional?: boolean
+  fecha_reclamo?: string
+  fecha_liquidacion?: string
+}
 
 /** A qué paso pertenece cada campo: los errores llevan al primer paso que los tiene. */
 const liquidationStepOf = (field: string) =>
   /^(periodo_alta|haber_inicial_judicial|fecha_reclamo|fecha_liquidacion)(\.|$)/.test(field) ? 0
-    : /^(tramos_sentencia|pagos_reconocidos)(\.|$)/.test(field) ? 2
+    : /^(tramos_sentencia|pagos_reconocidos|pagos_a_cuenta|aporte_inssjp)(\.|$)/.test(field) ? 2
       : 1
 
 export function LiquidacionPage() {
@@ -81,7 +94,8 @@ export function LiquidacionPage() {
   const apiError = calculation.data?.error
   const result = calculation.data?.data ?? (calculation.isIdle ? saved : undefined)
 
-  // Desde Movilidad llegan el haber de la sentencia, el período de alta y los tramos (DESIGN.md §3.6).
+  // Desde Movilidad llegan el haber de la sentencia, el período de alta y los tramos; desde el comparativo, también
+  // el tope y las fechas (DESIGN.md §3.6).
   useEffect(() => {
     if (!handoff?.haber_inicial_judicial || appliedHandoff.current === locationKey) return
     appliedHandoff.current = locationKey
@@ -92,6 +106,9 @@ export function LiquidacionPage() {
       tramos_sentencia: handoff.tramos_sentencia
         ? handoff.tramos_sentencia.map((interval, index) => ({ ...interval, id: index }))
         : current.tramos_sentencia,
+      tope_declarado_inconstitucional: handoff.tope_declarado_inconstitucional ?? current.tope_declarado_inconstitucional,
+      fecha_reclamo: handoff.fecha_reclamo ?? current.fecha_reclamo,
+      fecha_liquidacion: handoff.fecha_liquidacion ?? current.fecha_liquidacion,
     }))
   }, [handoff, locationKey, setDraft])
   const previousResult = usePreviousResult(result)
@@ -153,6 +170,13 @@ export function LiquidacionPage() {
   }
 
   const registrar = draft.registrar ?? {}
+  const contar = (n: number, uno: string, varios: string) => (n > 0 ? [`${n} ${n === 1 ? uno : varios}`] : [])
+  const ajustes = [
+    ...contar(draft.tramos_sentencia.length, 'tramo de sentencia', 'tramos de sentencia'),
+    ...contar(draft.pagos_reconocidos?.length ?? 0, 'pago reconocido', 'pagos reconocidos'),
+    ...contar(draft.pagos_a_cuenta?.length ?? 0, 'pago a cuenta', 'pagos a cuenta'),
+    ...(draft.aporte_inssjp ? ['el descuento del aporte al INSSJP'] : []),
+  ]
   const separate = separateAmounts.filter((key) => registrar[key])
   const toggleSeparate = (key: SeparateAmount, checked: boolean) => edit({ registrar: { ...registrar, [key]: checked } })
 
@@ -170,11 +194,15 @@ export function LiquidacionPage() {
           labels={['Sentencia', 'Haberes percibidos', 'Ajustes (opcional)']} />
         {handoff?.haber_inicial_judicial && handoff.periodo_alta && (
           <p className="handoff-note m-0">
-            Usamos la movilidad calculada: haber de <strong className="tabular-amount">{formatPesos(handoff.haber_inicial_judicial)}</strong> con alta en{' '}
+            {handoff.fecha_liquidacion ? 'Usamos el escenario del comparativo' : 'Usamos la movilidad calculada'}: haber de{' '}
+            <strong className="tabular-amount">{formatPesos(handoff.haber_inicial_judicial)}</strong> con alta en{' '}
             <strong className="tabular-amount">{formatPeriodo(handoff.periodo_alta)}</strong>
-            {handoff.tramos_sentencia?.length ? ` y ${handoff.tramos_sentencia.length === 1 ? 'el tramo' : `los ${handoff.tramos_sentencia.length} tramos`} de la sentencia` : ''}.
-            {' '}Completá las fechas y los haberes percibidos.{' '}
-            <ShellLink to="/movilidad" state={{ anclar: handoff.periodo_alta }} className="font-semibold underline">Ver ese mes en Movilidad</ShellLink>
+            {handoff.tramos_sentencia?.length ? ` y ${handoff.tramos_sentencia.length === 1 ? 'el tramo' : `los ${handoff.tramos_sentencia.length} tramos`} de la sentencia` : ''}
+            {handoff.tope_declarado_inconstitucional ? ', sin el tope del haber máximo' : ''}.
+            {' '}{handoff.fecha_liquidacion ? 'Las fechas también vienen del comparativo. Completá los haberes percibidos.' : 'Completá las fechas y los haberes percibidos.'}{' '}
+            {!handoff.fecha_liquidacion && (
+              <ShellLink to="/movilidad" state={{ anclar: handoff.periodo_alta }} className="font-semibold underline">Ver ese mes en Movilidad</ShellLink>
+            )}
           </p>
         )}
         {Object.keys(errors).length > 0 && (
@@ -268,12 +296,9 @@ export function LiquidacionPage() {
             columns="Columnas: período, monto y, si los cobró aparte, suplemento y subsidios."
             example={'03/2024	168.476,58'}
             onBusy={setReading} onImport={(text) => addPayments(importPayments(text))} />
-          {(draft.tramos_sentencia.length > 0 || (draft.pagos_reconocidos?.length ?? 0) > 0) && (
+          {ajustes.length > 0 && (
             <p className="m-0 text-sm text-slate-700">
-              El caso tiene {draft.tramos_sentencia.length > 0 && `${draft.tramos_sentencia.length} ${draft.tramos_sentencia.length === 1 ? 'tramo' : 'tramos'} de sentencia`}
-              {draft.tramos_sentencia.length > 0 && (draft.pagos_reconocidos?.length ?? 0) > 0 && ' y '}
-              {(draft.pagos_reconocidos?.length ?? 0) > 0 && `${draft.pagos_reconocidos!.length} ${draft.pagos_reconocidos!.length === 1 ? 'pago reconocido' : 'pagos reconocidos'}`}
-              : se revisan en «Ajustes».
+              El caso tiene {enumerar(ajustes)}: se revisan en «Ajustes».
             </p>
           )}
         </fieldset>}
@@ -285,6 +310,12 @@ export function LiquidacionPage() {
 
         <RecognizedPayments rows={draft.pagos_reconocidos ?? []} errors={errors} disabled={calculation.isPending}
           onChange={(pagos_reconocidos) => edit({ pagos_reconocidos })} />
+
+        <PagosACuenta rows={draft.pagos_a_cuenta ?? []} errors={errors} disabled={calculation.isPending}
+          onChange={(pagos_a_cuenta) => edit({ pagos_a_cuenta })} />
+
+        <AporteInssjpSelector value={draft.aporte_inssjp ?? ''} disabled={calculation.isPending}
+          onChange={(aporte_inssjp) => edit({ aporte_inssjp })} />
         </div>}
 
         <div role="status" className={!errorMessage ? 'sr-only' : isNoData(apiError) ? 'no-data-region' : 'callout-banner is-danger'}>

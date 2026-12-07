@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Path, Query, Request
 
 from api.solicitudes import (
+    ComparativoEntrada,
     HaberInicialEntrada,
     LiquidacionEntrada,
     MoratoriaEntrada,
@@ -14,6 +15,7 @@ from api.solicitudes import (
     RetiroInvalidezEntrada,
 )
 from motor import VERSION_MOTOR, DatosFaltantes, ErrorDeSolicitud, calcular_haber_inicial
+from motor.comparativo import Calculadora, comparar_escenarios
 from motor.liquidacion import liquidar_sentencia
 from motor.moratoria import planificar_moratoria
 from motor.movilidad import calcular_movilidad
@@ -21,7 +23,7 @@ from motor.pension import calcular_pension
 from motor.regimenes_diferenciales import CATALOGO
 from motor.retiro_invalidez import calcular_retiro_invalidez
 from motor.tipos import texto_decimal
-from tablas import MontosMensuales, TablaMontos
+from tablas import MontosMensuales, SinDatos, TablaMontos
 from tablas.garantias import TablaBonos, TablaSmvm
 from tablas.montos_historicos import montos_del_mes
 from tablas.periodos import sumar_meses
@@ -224,18 +226,78 @@ def calcular_movilidad_legal(request: Request, solicitud: MovilidadEntrada):
         bonos=request.app.state.bonos,
         smvm=request.app.state.smvm,
         treinta_anios_efectivos=solicitud.treinta_anios_efectivos,
+        zona_austral=solicitud.zona_austral,
     )
     return resultado.a_contrato()
 
 
 @rutas.post("/liquidacion", tags=["calculos"], operation_id="liquidarSentencia")
 def liquidar(request: Request, solicitud: LiquidacionEntrada):
+    tabla = _tabla(request)
+
+    def haber_minimo(periodo: str) -> Decimal:
+        try:
+            return montos_del_mes(
+                periodo,
+                tabla,
+                request.app.state.montos_historicos,
+                request.app.state.montos_anteriores,
+            ).haber_minimo
+        except SinDatos as falta:
+            raise DatosFaltantes(f"Falta el haber mínimo de {periodo}: {falta}") from None
+
     resultado = liquidar_sentencia(
         solicitud.al_motor(),
-        _tabla(request),
+        tabla,
         request.app.state.tasa_pasiva,
         request.app.state.movilidad_historica,
         request.app.state.series,
         request.app.state.badaro,
+        haber_minimo=haber_minimo,
     )
     return resultado.a_contrato()
+
+
+@rutas.post("/comparativo", tags=["calculos"], operation_id="compararEscenarios")
+def comparar(request: Request, solicitud: ComparativoEntrada):
+    estado = request.app.state
+    tabla = _tabla(request)
+
+    def haber(s):
+        return calcular_haber_inicial(
+            s,
+            montos_del_mes(
+                s.periodo_alta, tabla, estado.montos_historicos, estado.montos_anteriores
+            ),
+            fuente=estado.fuente_actualizacion,
+            version_datos=tabla.ultimo_periodo,
+            smvm=estado.smvm.vigente(s.periodo_alta),
+            bono=estado.bonos.de(s.periodo_alta),
+        )
+
+    def movilidad(inicial, desde, hasta):
+        return calcular_movilidad(
+            inicial,
+            desde,
+            hasta,
+            tabla,
+            estado.movilidad_historica,
+            (),
+            estado.series,
+            estado.badaro,
+        )
+
+    def liquidar(s):
+        return liquidar_sentencia(
+            s, tabla, estado.tasa_pasiva, estado.movilidad_historica, estado.series, estado.badaro
+        )
+
+    calculadora = Calculadora(
+        haber_inicial=haber,
+        movilidad_legal=movilidad,
+        liquidar=liquidar,
+        ultimo_periodo=tabla.ultimo_periodo,
+        ultima_fecha_tasa=estado.tasa_pasiva.ultima_fecha,
+        version_datos=tabla.ultimo_periodo,
+    )
+    return comparar_escenarios(solicitud.al_motor(), calculadora).a_contrato()

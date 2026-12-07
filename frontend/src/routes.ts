@@ -20,6 +20,7 @@ const loaders = {
   '/entrega': () => import('./features/exportacion/EntregaPage'),
   '/verificacion': () => import('./features/verificacion/VerificacionPage'),
   '/indices': () => import('./features/indices/IndicesPage'),
+  '/comparativo': () => import('./features/comparativo/ComparativoPage'),
 } as const
 
 export const CasoPage = lazy(() => loaders['/caso']().then((m) => ({ default: m.CasoPage })))
@@ -41,6 +42,7 @@ export const EntregaPage = lazy(() => loaders['/entrega']().then((m) => ({ defau
 export const LiquidacionPage = lazy(() => loaders['/liquidacion']().then((m) => ({ default: m.LiquidacionPage })))
 export const VerificacionPage = lazy(() => loaders['/verificacion']().then((m) => ({ default: m.VerificacionPage })))
 export const IndicesPage = lazy(() => loaders['/indices']().then((m) => ({ default: m.IndicesPage })))
+export const ComparativoPage = lazy(() => loaders['/comparativo']().then((m) => ({ default: m.ComparativoPage })))
 
 const routeAliases: Record<string, keyof typeof loaders> = {
   '/crear-cuenta': '/ingresar',

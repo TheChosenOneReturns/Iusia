@@ -62,6 +62,7 @@ jobs:
           jq -c .value contracts/ejemplos/liquidacion-badaro.solicitud.json | curl -sf -X POST "$base/v1/liquidacion" -H 'Content-Type: application/json' -H 'Prefer: example=badaro_indec' --data @- | jq -e '.trazabilidad[] | select(.paso == "Variación de Badaro") | .valor == "88.57"'
           jq -c .value contracts/ejemplos/liquidacion-galleta.solicitud.json | curl -sf -X POST "$base/v1/liquidacion" -H 'Content-Type: application/json' -H 'Prefer: example=galleta' --data @- | jq -e '.meses[] | select(.periodo == "2024-03") | .haber_reajustado == .piso_legal'
           jq -c .value contracts/ejemplos/liquidacion-ley-27426.solicitud.json | curl -sf -X POST "$base/v1/liquidacion" -H 'Content-Type: application/json' -H 'Prefer: example=ley_27426_curva_judicial' --data @- | jq -e '.meses[] | select(.periodo == "2024-03") | .haber_reajustado == .haber_judicial'
+          jq -c .value contracts/ejemplos/liquidacion-pagos.solicitud.json | curl -sf -X POST "$base/v1/liquidacion" -H 'Content-Type: application/json' -H 'Prefer: example=pagos_y_aporte_inssjp' --data @- | jq -e '.totales.neto == "788734.46" and .imputacion_pagos.pagos[0].a_intereses == "44091.70"'
           post /v1/retiro-invalidez retiro-invalidez.solicitud.json | jq -e '.haber_inicial == "1598774.02"'
           post /v1/pension pension.solicitud.json | jq -e '.total_pensiones == "1500000.00"'
           jq -c .value contracts/ejemplos/retiro-invalidez-bono.solicitud.json | curl -sf -X POST "$base/v1/retiro-invalidez" -H 'Content-Type: application/json' -H 'Prefer: example=con_otra_prestacion' --data @- | jq -e '.bono_previsional.haber_considerado == "761414.50"'
@@ -73,6 +74,7 @@ jobs:
           post /v1/sesion sesion.ingreso.json | jq -e '.rol == "titular" and (.csrf | length > 0)'
           post /v1/cuentas cuenta.solicitud.json | jq -e '.mensaje | length > 0'
           post /v1/moratoria moratoria.solicitud.json | jq -e '.meses_faltantes == 177'
+          post /v1/comparativo comparativo.solicitud.json | jq -e '.mayor_total == "ISBIC y Ley 27.426 en 2020" and .escenarios[0].totales.total == "0.00"'
           post /v1/cuentas/invitacion token.solicitud.json | jq -e '.estudio == "Estudio Ficticio"'
           sesion POST /v1/cuentas/invitacion/aceptacion token.solicitud.json | jq -e '.rol == "integrante"'
           sesion PATCH /v1/cuenta cuenta.modificacion.json | jq -e '.nombre == "Laura Ficticia de Prueba"'
@@ -95,6 +97,10 @@ jobs:
           curl -sf "$base/v1/constancias/clave-publica" | jq -e '.algoritmo == "ed25519"'
           curl -sf "$base/v1/verificacion/K3V9Q2M8ZT4A-P8ZBS996" | jq -e '.registro_integro and .firma_valida'
           curl -sf "$base/v1/casos/caso_7f3a9c2e41" -H "$C" | jq -e '.resultados.haber_inicial.constancias[0].id == "cst_k3v9q2m8zt4a"'
+
+          # Reproducir y comparar constancias (T-61).
+          curl -sf -X POST "$base/v1/casos/caso_7f3a9c2e41/constancias/cst_k3v9q2m8zt4a/reproduccion" -H "$C" -H "$X" | jq -e '.identica and .respuesta.total.diferencia == "0.00" and .resultado.haber_inicial == "1253182.22"'
+          curl -sf "$base/v1/casos/caso_7f3a9c2e41/constancias/cst_q7m2x9k4p1rd/diferencias/cst_w8n3c5j6t2hv" -H "$C" | jq -e '.solicitud.campos[0].ruta == "tramos_sentencia[0].hasta" and .respuesta.total.diferencia == "246931.57" and (.respuesta.meses | length) == 6'
 
           code=$(curl -s -o /dev/null -w '%{http_code}' "$base/v1/casos")
           echo "Casos sin cookie -> HTTP $code"

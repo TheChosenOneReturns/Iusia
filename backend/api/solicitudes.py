@@ -18,9 +18,11 @@ from motor import (
     Servicio,
     SolicitudHaberInicial,
 )
+from motor.comparativo import Escenario, SolicitudComparativo
 from motor.liquidacion import PagoReconocido, SolicitudLiquidacion
 from motor.moratoria import SolicitudMoratoria
 from motor.movilidad import Tramo
+from motor.pagos_a_cuenta import MAXIMO_PAGOS, PagoACuenta
 from motor.pension import Beneficiario, Causante, SolicitudPension
 from motor.regimenes_diferenciales import CATALOGO
 from motor.retiro_invalidez import SolicitudRetiroInvalidez
@@ -37,6 +39,15 @@ Monto = Annotated[str, Field(pattern=r"^-?\d+\.\d{2}$")]
 MontoNoNegativo = Annotated[str, Field(pattern=r"^\d+\.\d{2}$")]
 """Esquema MontoNoNegativo del contrato: cero o más."""
 Periodo = Annotated[str, Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
+ZonaAustral = Literal[
+    "rio_negro",
+    "neuquen",
+    "chubut",
+    "santa_cruz",
+    "la_pampa",
+    "tierra_del_fuego",
+    "carmen_de_patagones",
+]
 Formula = Literal[
     "legal",
     "ley_24463",
@@ -190,6 +201,8 @@ class HaberInicialEntrada(_Estricto):
     actividad_diferencial: ActividadDiferencial | None = None
     otras_prestaciones: MontoNoNegativo | None = None
     """Concurrencia de haberes: solo entra en el H del bono."""
+    zona_austral: ZonaAustral | None = None
+    """Zona de residencia: suma la bonificación de la Ley 19.485."""
     fecha_solicitud: date | None = None
     """Solo la usa la ventana de la construcción (cese o solicitud, la que da más meses)."""
 
@@ -330,6 +343,7 @@ class HaberInicialEntrada(_Estricto):
             actividad_diferencial=self.actividad_diferencial,
             otras_prestaciones=Decimal(self.otras_prestaciones or 0),
             fecha_solicitud=self.fecha_solicitud,
+            zona_austral=self.zona_austral,
         )
 
     def _regimen_al_motor(self) -> DatosRegimenEspecial | None:
@@ -510,6 +524,8 @@ class MovilidadEntrada(_Estricto):
     tramos_sentencia: list[TramoEntrada] = []
     treinta_anios_efectivos: bool = False
     """Con `true`, cada mes informa el suplemento del art. 125 bis."""
+    zona_austral: ZonaAustral | None = None
+    """Zona de residencia: cada mes informa la bonificación de la Ley 19.485."""
 
 
 class HaberCobradoEntrada(_Estricto):
@@ -527,6 +543,12 @@ class PagoReconocidoEntrada(_Estricto):
     concepto: str = Field(min_length=1)
 
 
+class PagoACuentaEntrada(_Estricto):
+    fecha: date
+    monto: Monto
+    concepto: str | None = Field(default=None, min_length=1, max_length=120)
+
+
 class LiquidacionEntrada(_Estricto):
     periodo_alta: Periodo
     fecha_reclamo: date
@@ -538,6 +560,8 @@ class LiquidacionEntrada(_Estricto):
     tope_declarado_inconstitucional: bool = False
     fallo_abarca_subsidios: bool = False
     pagos_reconocidos: list[PagoReconocidoEntrada] = []
+    aporte_inssjp: Literal["general", "ex_autonomo"] | None = None
+    pagos_a_cuenta: list[PagoACuentaEntrada] = Field(default=[], max_length=MAXIMO_PAGOS)
 
     def al_motor(self) -> SolicitudLiquidacion:
         return SolicitudLiquidacion(
@@ -559,6 +583,10 @@ class LiquidacionEntrada(_Estricto):
             pagos_reconocidos=tuple(
                 PagoReconocido(p.periodo, Decimal(p.monto), p.concepto)
                 for p in self.pagos_reconocidos
+            ),
+            aporte_inssjp=self.aporte_inssjp,
+            pagos_a_cuenta=tuple(
+                PagoACuenta(p.fecha, Decimal(p.monto), p.concepto) for p in self.pagos_a_cuenta
             ),
         )
 
@@ -583,4 +611,46 @@ class MoratoriaEntrada(_Estricto):
             servicios=tuple(s.a_motor() for s in self.servicios),
             cuotas=self.cuotas,
             haber_estimado=Decimal(self.haber_estimado) if self.haber_estimado else None,
+        )
+
+
+class EscenarioEntrada(_Estricto):
+    nombre: str = Field(min_length=1, max_length=80)
+    criterio_actualizacion: Literal["oficial", "judicial_isbic"] = "oficial"
+    tope_haber_maximo: bool = True
+    """False: la sentencia invalidó el tope del haber máximo."""
+    tramos_sentencia: list[TramoEntrada] = []
+
+    def al_motor(self) -> Escenario:
+        return Escenario(
+            nombre=self.nombre.strip(),
+            criterio_actualizacion=self.criterio_actualizacion,
+            tope_haber_maximo=self.tope_haber_maximo,
+            tramos_sentencia=tuple(t.al_motor() for t in self.tramos_sentencia),
+        )
+
+
+class HaberPercibidoEntrada(_Estricto):
+    periodo: Periodo
+    monto: Monto
+
+
+class ComparativoEntrada(_Estricto):
+    haber_inicial: HaberInicialEntrada
+    fecha_reclamo: date | None = None
+    fecha_liquidacion: date | None = None
+    cobrado: list[HaberPercibidoEntrada] = []
+    escenarios: list[EscenarioEntrada] = Field(default=[], max_length=8)
+    incluir_aguinaldo: bool = True
+
+    def al_motor(self) -> SolicitudComparativo:
+        self.haber_inicial.verificar_regimen()
+        self.haber_inicial.verificar_diferencial()
+        return SolicitudComparativo(
+            haber_inicial=self.haber_inicial.al_motor(),
+            fecha_reclamo=self.fecha_reclamo,
+            fecha_liquidacion=self.fecha_liquidacion,
+            cobrado=tuple((c.periodo, Decimal(c.monto)) for c in self.cobrado),
+            escenarios=tuple(e.al_motor() for e in self.escenarios),
+            incluir_aguinaldo=self.incluir_aguinaldo,
         )

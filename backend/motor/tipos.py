@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Literal
 
 if TYPE_CHECKING:
     from motor.garantias import BonoPrevisional, SuplementoSmvm
+    from motor.zona_austral import BonificacionZonaAustral
 
 Sexo = Literal["mujer", "varon"]
 TipoServicio = Literal["dependencia", "autonomo"]
@@ -191,6 +192,8 @@ class SolicitudHaberInicial:
     """Solo la usa la ventana de la construcción (Res. SSS 18/2009: cese o solicitud)."""
     otras_prestaciones: Decimal = Decimal(0)
     """Concurrencia de haberes: solo entra en el H del bono (T-45)."""
+    zona_austral: str | None = None
+    """Zona de residencia para la bonificación de la Ley 19.485 (T-67)."""
 
 
 @dataclass(frozen=True)
@@ -379,6 +382,7 @@ class ResultadoHaberInicial:
     regimen_diferencial: ResultadoRegimenDiferencial | None = None
     suplemento_smvm: "SuplementoSmvm | None" = None
     bono_previsional: "BonoPrevisional | None" = None
+    bonificacion_zona_austral: "BonificacionZonaAustral | None" = None
 
     @property
     def cumple_requisitos(self) -> bool:
@@ -386,10 +390,12 @@ class ResultadoHaberInicial:
 
     @property
     def total_mensual(self) -> Decimal:
-        """Haber inicial + suplemento del art. 125 bis + bono (que no integra el haber)."""
+        """Haber inicial + suplemento del art. 125 bis + bonificación por zona austral + bono."""
         total = self.haber_inicial
         if self.suplemento_smvm is not None:
             total += self.suplemento_smvm.monto
+        if self.bonificacion_zona_austral is not None:
+            total += self.bonificacion_zona_austral.monto
         if self.bono_previsional is not None:
             total += self.bono_previsional.monto
         return total
@@ -406,6 +412,8 @@ class ResultadoHaberInicial:
             garantias["suplemento_smvm"] = self.suplemento_smvm.a_contrato()
         if self.bono_previsional is not None:
             garantias["bono_previsional"] = self.bono_previsional.a_contrato()
+        if self.bonificacion_zona_austral is not None:
+            garantias["bonificacion_zona_austral"] = self.bonificacion_zona_austral.a_contrato()
         return {
             "periodo_alta": self.periodo_alta,
             "haber_inicial": texto_monto(self.haber_inicial),

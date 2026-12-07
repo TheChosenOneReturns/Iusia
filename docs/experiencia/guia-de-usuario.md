@@ -192,6 +192,8 @@ Con la suscripción vencida se puede leer y archivar, pero no crear ni guardar.
 - **Abrir y continuar** abre el caso en su última etapa; **Ir a la carga** abre el formulario.
 - Si el caso está desactualizado, ofrece **Recalcular desde la revisión**.
 - **Constancias de cálculo:** la cuenta corriente del caso. Cada vez que guardás, el servidor vuelve a hacer cada cálculo y lo sella: queda qué se calculó, quién, cuándo y con qué datos, y un **código de verificación**. Las constancias no se borran ni se cambian. Una etapa sellada dice **Con constancia**.
+- **Reproducir** una constancia vuelve a hacer el cálculo sellado con el motor y las tablas oficiales de hoy, sin crear otra constancia. Si da lo mismo, la pantalla dice **Da idéntico**; si no, **Hoy da distinto** y qué cambió: la versión del motor, las tablas oficiales (cuáles) y cada número del resultado.
+- **Comparar** dos constancias del mismo cálculo explica por qué dan distinto. Elegís la constancia A y la B, y la pantalla muestra el total de cada una con la diferencia, qué dato de la solicitud cambió (por ejemplo, el fin de un tramo de la sentencia), si cambiaron las tablas o el motor, y el resultado paso por paso y mes por mes. Las diferencias las calcula el servidor: son B menos A.
 
 ---
 
@@ -419,6 +421,8 @@ Arriba, tu portada: tus iniciales, tu nombre, tu correo, el estudio y tu rol, la
 **¿Puedo trabajar sin conexión?** No: cada cálculo lo hace el servidor. Si se corta la conexión, lo cargado no se pierde y podés reintentar.
 
 **¿Qué prueba una constancia?** Que el servidor de Iusia hizo ese cálculo, en esa fecha, con esa versión del motor y de las tablas oficiales, y que nada cambió desde entonces: cambiar una sola constancia rompe las huellas de todas las que siguen en el estudio.
+
+**¿Por qué una constancia vieja da distinto si la reproduzco?** Porque desde que se selló cambió el motor de cálculo o se actualizaron las tablas oficiales. La constancia sigue valiendo por lo que selló; **Reproducir** te muestra qué tabla cambió y cuánto mueve cada número. Con el mismo motor y las mismas tablas, tiene que dar idéntico.
 
 **¿Dónde quedan mis datos?** Los casos guardados se cifran en el servidor del estudio. En el navegador no queda nada del caso: solo preferencias del equipo, como el tema.
 
