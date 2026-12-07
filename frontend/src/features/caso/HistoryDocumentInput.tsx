@@ -72,7 +72,7 @@ export interface DatosImportados {
  * entra al caso. Cada fila dice de dónde sale y por qué queda lista, para revisar o afuera. Con el caso ya cargado,
  * queda como una línea para importar otra (T-65).
  */
-export function HistoryDocumentInput({ existing, onAdd, destacado = false, compacto = false, abierto = false, resumen, actual = {} }: {
+export function HistoryDocumentInput({ existing, onAdd, destacado = false, compacto = false, abierto = false, resumen, actual = {}, soloRemuneraciones = false }: {
   existing: { services: readonly ServiceInput[]; payments: readonly PayInput[] }
   /** Con el caso vacío, la importación es la primera opción y ocupa el lugar principal (DESIGN.md §11.5). */
   destacado?: boolean
@@ -84,6 +84,11 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
   resumen?: string
   /** Lo que el caso ya tiene: un dato igual no se vuelve a proponer, y uno distinto se propone sin marcar. */
   actual?: { nombre?: string; cese?: string }
+  /**
+   * Retiro por invalidez y pensión (T-66): solo se toman las remuneraciones. No se proponen servicios, nombre, cese
+   * ni sexo, porque esas pantallas no los usan.
+   */
+  soloRemuneraciones?: boolean
   onAdd: (services: ServiceInput[], payments: PayInput[], datos: DatosImportados) => void
 }) {
   const [reading, setReading] = useState(false)
@@ -233,8 +238,10 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
   }, [doc, soloRevisar])
 
   const revisar = doc ? doc.services.filter((fila) => fila.estado === 'revisar').length + doc.payments.filter((fila) => fila.estado === 'revisar').length : 0
-  const nombrePropuesto = doc?.nombre && doc.nombre !== actual.nombre ? doc.nombre : undefined
-  const cesePropuesto = doc?.ceseSugerido && doc.ceseSugerido !== actual.cese ? doc.ceseSugerido : undefined
+  const nombrePropuesto = !soloRemuneraciones && doc?.nombre && doc.nombre !== actual.nombre ? doc.nombre : undefined
+  const cesePropuesto = !soloRemuneraciones && doc?.ceseSugerido && doc.ceseSugerido !== actual.cese ? doc.ceseSugerido : undefined
+  const sexoPropuesto = soloRemuneraciones ? undefined : doc?.sexoSugerido
+  const elegidos = soloRemuneraciones ? [] : servicios
 
   if (compacto && !expandido && !review && !reading && !error) {
     return (
@@ -242,7 +249,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
         <span className="historia-compacta-icono"><FileUp aria-hidden="true" size={16} strokeWidth={1.8} /></span>
         <div className="grid min-w-0 gap-0.5">
           <h3 id="historia-laboral-titulo" className="m-0 text-sm font-semibold text-slate-900">Historia Laboral</h3>
-          <p role="status" className="m-0 text-xs text-slate-700">{message || resumen || 'Importala para sumar servicios y remuneraciones sin cargarlos a mano.'}</p>
+          <p role="status" className="m-0 text-xs text-slate-700">{message || resumen || (soloRemuneraciones ? 'Importala para sumar las remuneraciones sin cargarlas a mano.' : 'Importala para sumar servicios y remuneraciones sin cargarlos a mano.')}</p>
         </div>
         <button ref={compactButton} type="button" className={secondaryButton + ' shrink-0'} onClick={() => setExpandido(true)}>
           {resumen ? 'Importar otra' : 'Importar la Historia Laboral'}
@@ -307,7 +314,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
           </div>
 
           <div className="historia-contadores">
-            <Contador valor={doc.services.filter((fila) => fila.estado === 'lista').length}>servicios listos</Contador>
+            {!soloRemuneraciones && <Contador valor={doc.services.filter((fila) => fila.estado === 'lista').length}>servicios listos</Contador>}
             <Contador valor={doc.payments.filter((fila) => fila.estado === 'lista').length}>remuneraciones listas</Contador>
             <Contador valor={revisar} tono={revisar ? 'warning' : undefined}>para revisar</Contador>
             <Contador valor={doc.omitidas.length}>no se incorporan</Contador>
@@ -351,12 +358,12 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
             </div>
           )}
 
-          {doc.sexoSugerido && (
+          {sexoPropuesto && (
             <label className="flex min-h-10 items-start gap-2 text-sm">
               <input type="checkbox" className={checkStyle + ' mt-0.5'} checked={usarSexo} onChange={(event) => setUsarSexo(event.target.checked)} />
               <span>
-                Usar «{doc.sexoSugerido === 'mujer' ? 'Mujer' : 'Varón'}» en los datos del afiliado
-                <span className="block text-xs text-slate-600">El CUIL empieza con {doc.sexoSugerido === 'mujer' ? '27' : '20'}.</span>
+                Usar «{sexoPropuesto === 'mujer' ? 'Mujer' : 'Varón'}» en los datos del afiliado
+                <span className="block text-xs text-slate-600">El CUIL empieza con {sexoPropuesto === 'mujer' ? '27' : '20'}.</span>
               </span>
             </label>
           )}
@@ -391,7 +398,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
             </label>
           )}
 
-          {doc.services.length > 0 && (
+          {!soloRemuneraciones && doc.services.length > 0 && (
             <details open className="min-w-0 rounded-lg border border-slate-200 p-3">
               <summary className="cursor-pointer font-semibold">Servicios ({servicios.length} de {doc.services.length} elegidos)</summary>
               <p className="my-2 text-sm text-slate-700">Salen de los meses con aportes del documento. Las fechas y los aportes se pueden corregir en el paso Servicios.</p>
@@ -498,21 +505,23 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
           )}
 
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={servicios.length + pagos.length === 0 && !(doc.sexoSugerido && usarSexo) && !(nombrePropuesto && usarNombre) && !(cesePropuesto && usarCese)} className="inicio-primario" onClick={() => {
+            <button type="button" disabled={elegidos.length + pagos.length === 0 && !(sexoPropuesto && usarSexo) && !(nombrePropuesto && usarNombre) && !(cesePropuesto && usarCese)} className="inicio-primario" onClick={() => {
               const datos: DatosImportados = {
-                ...(usarSexo && doc.sexoSugerido ? { sexo: doc.sexoSugerido } : {}),
+                ...(usarSexo && sexoPropuesto ? { sexo: sexoPropuesto } : {}),
                 ...(usarNombre && nombrePropuesto ? { nombre: nombrePropuesto } : {}),
                 ...(usarCese && cesePropuesto ? { cese: cesePropuesto } : {}),
               }
-              onAdd(servicios.map((fila) => fila.row), pagos.map((fila) => fila.row), datos)
+              onAdd(elegidos.map((fila) => fila.row), pagos.map((fila) => fila.row), datos)
               setReview(undefined)
               setExpandido(false)
               focusCompact.current = true
               fileInput.current?.focus()
-              setMessage(`Se agregaron ${servicios.length} ${servicios.length === 1 ? 'servicio' : 'servicios'} y ${pagos.length} ${pagos.length === 1 ? 'remuneración' : 'remuneraciones'} al caso.`
-                + (datos.cese ? ` La fecha de cese quedó en el ${formatIsoDate(datos.cese)}.` : ''))
+              setMessage(soloRemuneraciones
+                ? `Se agregaron ${pagos.length} ${pagos.length === 1 ? 'remuneración' : 'remuneraciones'}.`
+                : `Se agregaron ${servicios.length} ${servicios.length === 1 ? 'servicio' : 'servicios'} y ${pagos.length} ${pagos.length === 1 ? 'remuneración' : 'remuneraciones'} al caso.`
+                  + (datos.cese ? ` La fecha de cese quedó en el ${formatIsoDate(datos.cese)}.` : ''))
             }}>
-              Agregar al caso
+              {soloRemuneraciones ? 'Agregar las remuneraciones' : 'Agregar al caso'}
             </button>
             <button type="button" className={secondaryButton} onClick={() => {
               setReview(undefined)

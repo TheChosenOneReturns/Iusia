@@ -1,23 +1,29 @@
-import { readCsvRows } from '../../lib/readCsvRows'
+import { claveDePlanilla, fechaDePlanilla, importeDePlanilla, periodoDePlanilla, readCsvRows } from '../../lib/readCsvRows'
 import { paySchema, serviceSchema, type PayInput, type ServiceInput } from './caseDraft'
 
+/** El tipo como lo escribe una persona: «Relación de dependencia» o «Autónomo». */
+function tipoDePlanilla(value: string) {
+  const clave = claveDePlanilla(value)
+  return clave === 'relacion_de_dependencia' ? 'dependencia' : clave
+}
+
 const contribution = new Map([
-  ['true', true], ['false', false], ['sí', true], ['si', true], ['no', false], ['1', true], ['0', false],
+  ['true', true], ['false', false], ['si', true], ['no', false], ['1', true], ['0', false], ['x', true],
 ])
 
 export function importServiceRows(text: string): ServiceInput[] {
   return readCsvRows(text, ['desde', 'hasta', 'tipo', 'con_aportes'], ['regimen_diferencial', 'moratoria']).map((row, index) => {
-    const con_aportes = contribution.get(row.con_aportes.toLowerCase())
+    const con_aportes = contribution.get(claveDePlanilla(row.con_aportes))
     if (con_aportes === undefined) {
       throw new Error('Fila de servicios ' + (index + 1) + ': con_aportes debe ser sí o no.')
     }
-    const moratoria = row.moratoria ? contribution.get(row.moratoria.toLowerCase()) : false
+    const moratoria = row.moratoria ? contribution.get(claveDePlanilla(row.moratoria)) : false
     if (moratoria === undefined) {
       throw new Error('Fila de servicios ' + (index + 1) + ': moratoria debe ser sí o no.')
     }
-    const { desde, hasta, tipo, regimen_diferencial } = row
+    const regimen_diferencial = row.regimen_diferencial ? claveDePlanilla(row.regimen_diferencial) : ''
     const result = serviceSchema.safeParse({
-      desde, hasta, tipo, con_aportes,
+      desde: fechaDePlanilla(row.desde), hasta: fechaDePlanilla(row.hasta), tipo: tipoDePlanilla(row.tipo), con_aportes,
       ...(moratoria ? { moratoria: true } : {}),
       ...(regimen_diferencial ? { regimen_diferencial } : {}),
     })
@@ -30,7 +36,9 @@ export function importServiceRows(text: string): ServiceInput[] {
 
 export function importPayRows(text: string): PayInput[] {
   return readCsvRows(text, ['periodo', 'monto'], ['tipo']).map((row, index) => {
-    const result = paySchema.safeParse({ ...row, tipo: row.tipo ?? 'dependencia' })
+    const result = paySchema.safeParse({
+      periodo: periodoDePlanilla(row.periodo), monto: importeDePlanilla(row.monto), tipo: row.tipo ? tipoDePlanilla(row.tipo) : 'dependencia',
+    })
     if (!result.success) {
       throw new Error('Fila de remuneraciones ' + (index + 1) + ': ' + result.error.issues[0].message)
     }

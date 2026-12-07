@@ -1,6 +1,7 @@
 import { expect, test } from './fixtures'
 import fixture from '../../../contracts/ejemplos/haber-inicial-docente.solicitud.json' with { type: 'json' }
 import expected from '../../../contracts/ejemplos/haber-inicial-docente.resultado.json' with { type: 'json' }
+import { archivoDePlanilla } from './planilla'
 
 test('valida los años docentes y calcula el suplemento con FastAPI', async ({ page }, testInfo) => {
   const input = fixture.value
@@ -23,7 +24,7 @@ test('valida los años docentes y calcula el suplemento con FastAPI', async ({ p
   await expect(page.getByText('Los años frente a alumnos no pueden superar los del régimen.')).toBeVisible()
   await page.getByLabel(/^Años frente a alumnos/).fill(String(input.regimen_especial.anios_frente_a_alumnos))
   await page.getByRole('button', { name: 'Continuar' }).click()
-  await page.getByLabel('Importar servicios desde CSV').setInputFiles({
+  await (await archivoDePlanilla(page, 'servicios')).setInputFiles({
     name: 'servicios-docentes.csv',
     mimeType: 'text/csv',
     buffer: Buffer.from(['desde;hasta;tipo;con_aportes', ...input.servicios.map(({ desde, hasta, tipo, con_aportes }) =>

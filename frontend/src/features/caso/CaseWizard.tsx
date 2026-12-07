@@ -10,7 +10,7 @@ import {
   benefits, criteria, detailsSchema, normalizeServiceMoratoria, payDetailsSchema, prepareCase, serviceTypes,
   servicesSchema, type CaseDetails, type CaseRequest, type PayInput, type ServiceInput,
 } from './caseDraft'
-import { CaseInput, CaseSelect, CsvInput, FoldedField, secondaryButton } from './CaseFields'
+import { CaseInput, CaseSelect, FoldedField, PlanillaInput, secondaryButton } from './CaseFields'
 import {
   activityLabels, differentialLabels, manualActivity, modalityLabels, requiresDeclaredThresholds, usesRequestDate,
   type ActivityChoice, type DifferentialRegime,
@@ -686,9 +686,6 @@ export function CaseWizard({
 
       {step === 1 && (
         <>
-          <CsvInput id="csv-servicios" label="Importar servicios desde CSV"
-            columns="Columnas desde, hasta, tipo y con_aportes. Marcá los aportes con sí o no. Las columnas regimen_diferencial y moratoria (sí o no) son opcionales."
-            onBusy={setBusy} onImport={(text) => addRows(importServiceRows(text), setServices)} />
           {services.map((service, index) => (
             <fieldset key={service.id} className={rowBox}>
               <legend className="px-1 text-sm font-bold text-slate-700">Servicio {index + 1}</legend>
@@ -732,6 +729,10 @@ export function CaseWizard({
           >
             Agregar servicio
           </button>
+          <PlanillaInput id="csv-servicios" label="Elegir un archivo CSV de servicios"
+            columns="Columnas: desde, hasta, tipo (dependencia o autónomo) y con aportes (sí o no); si hace falta, régimen diferencial y moratoria (sí o no)."
+            example={'01/03/1990	31/12/1999	dependencia	sí'}
+            onBusy={setBusy} onImport={(text) => addRows(importServiceRows(text), setServices)} />
           {canUseDifferential && differentialRegime && (
             <DifferentialActivityFields regime={differentialRegime} sex={caseDetails.afiliado.sexo}
               activities={regimeActivities} pending={catalog.isPending} failed={catalog.isError} onRetry={() => void catalog.refetch()}
@@ -786,9 +787,6 @@ export function CaseWizard({
               <p className="m-0 text-sm text-slate-700">
                 Cargá remuneraciones sujetas a aportes sin aguinaldo para dependencia y rentas de referencia de las categorías al cese para autónomos. Si faltan los importes, podés revisar primero los servicios.
               </p>
-              <CsvInput id="csv-remuneraciones" label="Importar remuneraciones desde CSV"
-                columns="Columnas periodo y monto. Tipo es opcional y, si se omite, se usa dependencia."
-                onBusy={setBusy} onImport={(text) => addRows(importPayRows(text), setPayRows)} />
               <MonthlyLedger
                 rows={payRows}
                 errors={errors}
@@ -806,6 +804,10 @@ export function CaseWizard({
               >
                 Agregar remuneración
               </button>
+              <PlanillaInput id="csv-remuneraciones" label="Elegir un archivo CSV de remuneraciones"
+                columns="Columnas: período, monto y, si hace falta, tipo (si falta, dependencia)."
+                example={'10/2026	1.250.000,00'}
+                onBusy={setBusy} onImport={(text) => addRows(importPayRows(text), setPayRows)} />
             </>
           )}
         </>

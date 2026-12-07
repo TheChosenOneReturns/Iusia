@@ -63,7 +63,7 @@ Iusia acompaña el caso en los tres: desde la primera simulación frente al clie
 
 | Situación | Dispositivo | Qué hace |
 | --- | --- | --- |
-| En el estudio, armando un caso | Escritorio (1280 px o más), mouse y teclado | Carga servicios y remuneraciones a mano, por CSV o desde el PDF de la Historia Laboral; calcula, compara y entrega |
+| En el estudio, armando un caso | Escritorio (1280 px o más), mouse y teclado | Carga servicios y remuneraciones desde el PDF de la Historia Laboral, pegando filas de una planilla o a mano; calcula, compara y entrega |
 | Auditando una liquidación o una pericia | Escritorio ancho o dos monitores | Recorre 100 o más meses, filtra, lee fórmulas y normas, imprime en A4 |
 | Con el cliente, en una reunión | Laptop o tablet, a veces compartiendo pantalla | Muestra el veredicto y la comparación; no quiere exponer datos de otros casos |
 | En tribunales, en ANSES o en viaje | Móvil (390 px) | Consulta un caso, revisa un mes o un monto vigente, hace un cálculo rápido |
@@ -858,7 +858,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   - los **requisitos propios**: años en el régimen y frente a alumnos, años continuos, último cese, los cinco años previos en el país. Los opcionales sin dato no viajan;
   - el **título de ejecución**, con el tono judicial (borde, `legend` e ícono `Scale`), detrás de la casilla «Hay una sentencia firme que fija el haber»: tribunal, autos, fecha de la sentencia, fecha en que quedó firme, alcance y dónde lo dispone la sentencia.
 - **Paso 2 · Servicios:**
-  - desde, hasta, tipo, aportes, régimen diferencial y moratoria, con importación por CSV en una fila;
+  - desde, hasta, tipo, aportes, régimen diferencial y moratoria. Al pie, plegado, «Desde una planilla» (§11.5b);
   - con servicios diferenciales en tareas penosas, discapacidad o ceguera, se elige la **actividad del catálogo** (`GET /v1/regimenes-diferenciales`). Una tarjeta muestra la edad, los años, el método, la modalidad y cada regla con su norma y su fuente;
   - «Otra actividad» abre los requisitos declarados. Construcción y rural muestran las reglas de su única actividad;
   - la fecha de la solicitud aparece solo cuando define una ventana (construcción y discapacidad).
@@ -946,7 +946,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Propósito:** la cifra que se reclama en el juzgado, con cada mes justificado.
 - **Formulario**, en tres pasos:
   1. **Sentencia:** alta, haber inicial judicial, reclamo administrativo, fecha de liquidación, aguinaldo y tope declarado inconstitucional;
-  2. **Haberes percibidos**, a mano o por CSV, con el suplemento y los subsidios si los cobró;
+  2. **Haberes percibidos**, con el suplemento y los subsidios si los cobró. Arriba, «Completar con lo que pagó ANSES»: con el haber del alta, la API calcula la movilidad legal de cada mes hasta la liquidación (`POST /v1/movilidad`) y los importes entran tal como llegan. Al pie, «Desde una planilla»;
   3. **Ajustes**, opcionales: los tramos y los pagos reconocidos.
 - **Resultado:**
   - el total, el capital retroactivo, los intereses (tasa pasiva del BCRA), el corte de prescripción y el tope;
@@ -1006,7 +1006,8 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | **Subformulario condicional** | Una casilla o una opción que abre un `fieldset` con su explicación arriba (título de ejecución, simultaneidad). Sus campos viajan solo si está activo |
 | **Grupo repetible** | Un `fieldset` por fila («Cargo 1», «Período simultáneo 2»), con «Quitar» y un botón «Agregar…» al pie |
 | **Tarjeta de reglas** | La actividad diferencial elegida: edad, años, método, modalidad y cada regla con su `NormBadge` |
-| **Importar CSV** (`.csv-import`) | Una fila con el ícono del módulo, el rótulo, las columnas esperadas y el botón de archivo. El estado aparece debajo solo si hay mensaje |
+| **Desde una planilla** (`PlanillaInput`, `.planilla`) | Plegado al pie de la lista. Adentro, las columnas esperadas, un campo para pegar lo copiado de Excel o Google Sheets y, como alternativa, el botón de archivo CSV. El estado aparece debajo solo si hay mensaje |
+| **Atajo a datos del caso** (`.atajo-carga`) | Una fila con el ícono del módulo, qué hay y un botón: «Usar las de la carga», «Completar los haberes» |
 | **Importar la Historia Laboral** | Zona para soltar el archivo, lectura en el navegador con progreso cancelable y filas lista / para revisar / omitida |
 | **Control segmentado** | Filtros de vista y densidad, con indicador deslizante |
 | **Pill de estado** (`StatusPill`) | Ícono más texto, en los seis tonos semánticos |
@@ -1046,7 +1047,7 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 - **Marcar antes de enviar lo que el contrato rechazaría:** importes en cero o negativos, un período que termina antes de empezar o después del cese, filas del mismo cargo que comparten meses, años parciales por encima de los totales, una sentencia firme antes de dictarse, una modalidad que no coincide con la actividad. Es validación de forma: nunca se calcula un monto.
 - **Validar al salir del campo y al enviar.** El resumen de errores recibe el foco.
 - **Nunca se borra lo cargado** ante un error del motor: el formulario queda como estaba, con el motivo arriba.
-- **Importar antes que tipear:** la Historia Laboral y los CSV son la vía rápida, y lo importado se revisa antes de entrar.
+- **Importar antes que tipear:** la Historia Laboral, lo que el caso ya tiene y lo que calcula la API son la vía rápida, y lo importado se revisa antes de entrar. Nadie arma ni descarga un archivo para cargar datos: una planilla se pega.
 
 ### 12.3 Modo privado
 
@@ -1486,6 +1487,13 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Carga del caso | «Caso nuevo» con confirmación: descarta lo sin guardar o cierra (y archiva, si se pide) lo guardado | §11.5 |
 | Carga del caso | La Historia Laboral se achica a una línea con datos, propone nombre y cese, entra directo al caso y agrupa el plan de pagos | §11.5 |
 | Carga del caso | «Corregir la fecha de cese» cuando el motor señala ese campo (T-64) | §11.5 |
+
+### 21.1l Cargar sin archivos CSV (T-66)
+
+- **Planilla plegada:** «Desde una planilla» reemplaza los botones de CSV en la carga del caso, el retiro, la pensión y la liquidación. Va al pie y plegado, porque la Historia Laboral y los atajos van primero.
+- **Pegar en lugar de armar un archivo:** el lector acepta tabuladores, encabezado opcional (sin él, las columnas van en orden), filas que terminan antes si falta lo opcional, períodos MM/AAAA, fechas DD/MM/AAAA, «Autónomo» o «Relación de dependencia», y los importes con signo pesos y separador de miles, como «$ 1.234.567,89». Un separador seguido de tres cifras es de miles, porque los importes tienen a lo sumo dos decimales.
+- **Retiro y pensión:** el ingreso base ofrece «Usar las de la carga» si la carga del caso tiene remuneraciones que no están, y lee la Historia Laboral solo para las remuneraciones (`soloRemuneraciones`): sin servicios, nombre, cese ni sexo.
+- **Liquidación:** «Completar con lo que pagó ANSES» propone el haber inicial que calculó Iusia en el caso y lo dice; si ANSES otorgó otro, se cambia. Los meses que ya están no se repiten.
 
 ### 21.2 Pendiente
 

@@ -1,6 +1,7 @@
 import { expect, test } from './fixtures'
 import fixture from '../../../contracts/ejemplos/liquidacion.solicitud.json' with { type: 'json' }
 import resultFixture from '../../../contracts/ejemplos/liquidacion.resultado.json' with { type: 'json' }
+import { archivoDePlanilla } from './planilla'
 
 test('importa haberes, conserva la carga tras un rechazo y presenta la liquidación de demostración', async ({ page }) => {
   const body = fixture.value
@@ -16,7 +17,7 @@ test('importa haberes, conserva la carga tras un rechazo y presenta la liquidaci
   await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByRole('button', { name: 'Calcular liquidación' }).click()
   await expect(page.getByRole('group', { name: 'Agregá al menos un haber percibido.' })).toBeFocused()
-  const csv = page.getByLabel('Importar haberes desde CSV')
+  const csv = await archivoDePlanilla(page, 'haberes')
   await csv.setInputFiles({
     name: 'haberes-invalidos.csv',
     mimeType: 'text/csv',
@@ -69,7 +70,7 @@ test('imprime todos los períodos, totales y fórmulas aunque se filtre el infor
   await page.getByLabel(/^Fecha de liquidación/).fill(body.fecha_liquidacion)
   await page.getByLabel(/^Haber inicial judicial/).fill(body.haber_inicial_judicial)
   await page.getByRole('button', { name: 'Continuar' }).click()
-  await page.getByLabel('Importar haberes desde CSV').setInputFiles({
+  await (await archivoDePlanilla(page, 'haberes')).setInputFiles({
     name: 'haberes.csv',
     mimeType: 'text/csv',
     buffer: Buffer.from('periodo;monto\n2026-09;1000000,00'),
