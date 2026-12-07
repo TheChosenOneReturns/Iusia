@@ -35,6 +35,16 @@ Reglas:
 - **Verificación:** 301 tests unitarios (10 nuevos), lint, tipos y build. Con Prism, 9 e2e (con `pagosACuenta.spec.ts`); `liquidacionJudicial.spec` falló una vez por tiempo con 5 en paralelo y pasó 4 de 4 sola. Recorrido real contra el backend de T-74: dos pagos y aporte general dan neto $ 1.328.026,31 (saldo $ 1.447.023,48 − aporte $ 118.997,17), sin errores en la consola, en escritorio y a 375 px.
 - **Pendiente para la otra parte:** revisar el PR.
 
+### 2026-12-07 · claude/t74-backend-pagos-y-pami · pagos a cuenta y aporte al INSSJP en la liquidación (T-74, #230)
+
+- **Decisión:** `motor/pagos_a_cuenta.py` imputa los pagos y calcula el aporte; `liquidar_sentencia` lo llama al final, sin tocar los meses ni los totales de siempre. Reproduce exacto el ejemplo dorado de T-73.
+  - Cada diferencia vence el último día de su mes (o en la fecha de liquidación, si es anterior), igual que sus intereses. En cada pago se devengan los intereses de las diferencias vencidas hasta ese día, con el mismo coeficiente redondeado a seis decimales, y el capital que queda devenga desde el pago.
+  - Sin pagos, los intereses devengados son la suma de los intereses de cada mes. Con pagos son menores: el capital cancelado deja de devengar.
+  - El haber mínimo de cada mes sale de las tablas de montos (`montos_del_mes`, desde abril 1995); fuera de su cobertura, 404 `SIN_DATOS`.
+- **Decisión:** con `pagos_a_cuenta`, el aviso general cambia a «No descuenta retenciones de Ganancias.». Sin ellos queda el de siempre, así los dorados anteriores no cambian.
+- **Contratos:** sin cambios respecto de T-73.
+- **Pendiente para la otra parte:** la pantalla de Liquidación (T-75, #231) puede probar contra el backend real.
+
 ### 2026-12-07 · claude/t73-contrato-pagos-y-pami · pagos a cuenta y aporte al INSSJP en la liquidación (T-73, #229)
 
 - **Contexto:** pedido por el humano, siguiendo lo que hace BlueCorp en la liquidación de sentencias. Hasta ahora la liquidación avisaba que no descontaba pagos a cuenta ni la obra social.
@@ -59,26 +69,6 @@ Reglas:
 - **Decisión:** el resultado y la solicitud viven en el caso (`comparativo.resultado` y `comparativo.solicitud`), y el cálculo marca la etapa «comparación» del hilo con `/comparativo`.
 - **Pendiente para la otra parte:** revisar el PR. La sección de DESIGN.md es §11.15.
 
-### 2026-12-06 · claude/t70-contrato-comparativo · contrato del comparativo de escenarios (T-70, #223, pedido por el humano)
-
-- **Contexto:** el humano pidió investigar cómo trabaja BlueCorp e incorporar una solución similar. Su función más distintiva es el cálculo comparativo: muchas alternativas del mismo caso de una vez, en un cuadro y un gráfico, para decidir si conviene reclamar. Iusia ya calculaba cada pieza por separado, pero no las comparaba juntas.
-- **Contratos:** cambio aditivo en v1, `POST /v1/comparativo` (`compararEscenarios`).
-  - Toma la solicitud del haber inicial y corre escenarios. Cada uno combina `criterio_actualizacion`, `tope_haber_maximo` y `tramos_sentencia`.
-  - Cada escenario se liquida con las reglas de `/v1/liquidacion`, contra lo que pagó ANSES (`cobrado`) o, sin él, contra el primer escenario con la movilidad legal.
-  - Por escenario: haber inicial, haber del último mes, diferencia con lo cobrado, capital, intereses, total, quita máxima del tope y trazabilidad.
-- **Decisión:** sin `escenarios`, la API propone los que aplican al caso: cálculo legal, ISBIC (si hay remuneraciones de dependencia antes de 03/2009), Badaro (alta anterior a 12/2006), Ley 27.426 recalculada en 2020 y hasta 06/2024 (piso legal), y sin tope sobre el de mayor total si el tope recorta. Los que no aplican van en `no_aplican` con el motivo. No se nombran fallos que no se leyeron: cada escenario dice qué cambia y con qué norma.
-- **Decisión:** el comparativo no agrega criterios propios, solo compone cálculos que ya existen. Compara el haber ordinario, como la liquidación: sin suplemento, bono ni zona austral.
-- **Decisión:** las fechas son opcionales. Sin `fecha_liquidacion`, rige el último día con tasa pasiva cargada; sin `fecha_reclamo`, la de liquidación («si reclamara hoy»). El ejemplo dorado fija las dos para no cambiar con cada actualización de datos.
-- **Contexto:** hasta T-71 (#224), `/v1/comparativo` responde 404 `SIN_DATOS` (`backend/api/pendientes.py`).
-- **Pendiente para la otra parte:** revisar el contrato. La pantalla (T-72, #225) toma la solicitud de la carga, muestra la tabla y las barras con los totales que da la API y pasa el escenario elegido a Liquidación.
-
-### 2026-12-06 · humano/t69-zona-austral · la zona austral en la carga, el cobro del mes y la movilidad (pedido por el humano)
-
-- **Contexto:** apilada sobre T-66 (#217), con el commit del contrato T-67 (#220) para regenerar `schema.d.ts`.
-- **Decisión:** `zona_austral` viaja solo si se eligió (carga del caso y movilidad). El cobro del mes muestra la bonificación con lo que manda la API, sin calcular. «Proyectar con movilidad» pasa la zona; el traspaso ahora también compara la zona y los 30 años efectivos, no solo el haber y el período.
-- **Verificación:** 284 tests unitarios, tipos, lint y 10 e2e con Prism. En el navegador, contra el backend de T-68: el caso de ejemplo en Chubut da $ 501.272,89 de bonificación y $ 1.754.455,11 de total; la movilidad a 12/2026 da $ 512.150,51.
-- **Pendiente para la otra parte:** revisar el PR.
-
 ### 2026-12-06 · claude/t71-backend-comparativo · backend del comparativo de escenarios (T-71, #224)
 
 - **Decisión:** `motor/comparativo.py` compone cálculos que ya existen: el haber inicial de cada criterio (una vez por criterio) y `liquidar_sentencia` por escenario. Recibe los cálculos ya armados con las tablas (`Calculadora`), así el motor sigue puro. El dorado de T-70 sale exacto.
@@ -100,6 +90,13 @@ Reglas:
 - **Decisión:** las fechas son opcionales. Sin `fecha_liquidacion`, rige el último día con tasa pasiva cargada; sin `fecha_reclamo`, la de liquidación («si reclamara hoy»). El ejemplo dorado fija las dos para no cambiar con cada actualización de datos.
 - **Contexto:** hasta T-71 (#224), `/v1/comparativo` responde 404 `SIN_DATOS` (`backend/api/pendientes.py`).
 - **Pendiente para la otra parte:** revisar el contrato. La pantalla (T-72, #225) toma la solicitud de la carga, muestra la tabla y las barras con los totales que da la API y pasa el escenario elegido a Liquidación.
+
+### 2026-12-06 · humano/t69-zona-austral · la zona austral en la carga, el cobro del mes y la movilidad (pedido por el humano)
+
+- **Contexto:** apilada sobre T-66 (#217), con el commit del contrato T-67 (#220) para regenerar `schema.d.ts`.
+- **Decisión:** `zona_austral` viaja solo si se eligió (carga del caso y movilidad). El cobro del mes muestra la bonificación con lo que manda la API, sin calcular. «Proyectar con movilidad» pasa la zona; el traspaso ahora también compara la zona y los 30 años efectivos, no solo el haber y el período.
+- **Verificación:** 284 tests unitarios, tipos, lint y 10 e2e con Prism. En el navegador, contra el backend de T-68: el caso de ejemplo en Chubut da $ 501.272,89 de bonificación y $ 1.754.455,11 de total; la movilidad a 12/2026 da $ 512.150,51.
+- **Pendiente para la otra parte:** revisar el PR.
 
 ### 2026-12-06 · claude/t68-backend-zona-austral · backend de la bonificación por zona austral (T-68, #219)
 
@@ -125,6 +122,7 @@ Reglas:
   - El 1,40 rige desde octubre 2008, el primer mes completo: el decreto no fija vigencia. No se verificó en qué mes lo liquidó ANSES.
 - **Pendiente:** la bonificación en el retiro, la pensión y la liquidación de sentencias.
 - **Pendiente para la otra parte:** revisar el contrato. El frontend puede pedir la zona de residencia y mostrar la bonificación con su fórmula.
+
 ### 2026-12-06 · humano/t66-carga-sin-csv · cargar los datos sin archivos CSV (T-66, #216, pedido por el humano)
 
 - **Contexto:** apilada sobre T-65 (#215). El humano pidió no tener que descargar ni armar CSV para cargar datos.
@@ -158,6 +156,7 @@ Reglas:
   - 273 tests unitarios (16 nuevos), tipos, lint y build. El paquete principal pesa 2,5 KB comprimidos más, por el autoguardado.
   - e2e en Chrome: 24 de 24 con FastAPI y 28 de 28 con Prism.
   - Con la Historia Laboral real, en un Chrome sin ventana de esta PC: propone nombre y cese, guarda el borrador con ese nombre, calcula, y «Caso nuevo» deja la carga vacía. Sin errores en la consola.
+
 ### 2026-12-06 · claude/t64-aviso-cese · aviso cuando no hay remuneraciones en los 120 meses del cese (T-64, #212, pedido por el humano)
 
 - **Contexto:** al cargar una Historia Laboral real, el haber inicial respondía «No hay remuneraciones en relación de dependencia entre 2017-01 y 2026-12» sin decir qué corregir. Casi siempre es la fecha de cese: la del día del pedido para alguien que dejó de trabajar antes.
@@ -169,6 +168,7 @@ Reglas:
 - **Contratos:** sin cambios: `Error.detalles` ya existía.
 - **Verificación:** 1030 tests (4 nuevos) y ruff. Los dorados no cambian.
 - **Pendiente para la otra parte:** la carga del caso puede llevar a la fecha de cese cuando `detalles` trae `fecha_cese` (T-65, #213).
+
 ### 2026-12-06 · humano/lector-pdf-worker · el lector de PDF no depende de cómo el servidor entrega .mjs (pedido por el humano)
 
 - **Contexto:** en el enlace compartido no se leía ninguna Historia Laboral: «No pudimos leer este archivo». El servidor del enlace (fuera del repositorio) entregaba `pdf.worker.min.mjs` como `application/octet-stream` con `nosniff`. Chrome no carga así un worker de módulo, PDF.js prueba un worker en el mismo hilo y también falla. Se corrigió ese servidor.
@@ -253,6 +253,7 @@ Reglas:
   - Resumen con la fuente, gráfico y tabla mes por mes.
 - **Decisión:** `formatDecimal` en `lib/format.ts` formatea un `Decimal` del contrato como texto («28194.8218» da «28.194,8218»), sin pasar por un número. El gráfico es lo único que convierte a número, para ubicar los valores en la pantalla, como el de movilidad.
 - **Verificación:** 238 tests unitarios (3 nuevos), tipos, lint y build. En el navegador, contra el backend local: IPC y tasa pasiva. e2e con Prism: 26 de 27; el que falla es `case.spec`, roto en `main` desde la v5 y arreglado en #201.
+
 ### 2026-12-06 · humano/t60-frontend-constancias · constancias en el frontend (T-60, #198, pedido por el humano)
 
 - **Contexto:** lo hizo claude a pedido del humano («encargate del backend y frontend a la par»), en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-59 (#200), que está sobre T-58 (#199).
@@ -310,31 +311,6 @@ Reglas:
 - **Contexto:** hasta T-59 (#197), las operaciones nuevas responden 404 `SIN_DATOS` (`backend/api/pendientes.py`) y citar constancias, 404. `/v1/salud` ya informa la versión y la huella.
 - **Pendiente:** `POST /v1/verificacion/{codigo}/documento` espera los documentos del servidor (B-15): el PDF que arma el navegador no tiene una huella estable.
 - **Pendiente para la otra parte:** revisar el contrato. T-60 (#198) integra el frontend.
-
-### 2026-12-07 · claude/t74-backend-pagos-y-pami · pagos a cuenta y aporte al INSSJP en la liquidación (T-74, #230)
-
-- **Decisión:** `motor/pagos_a_cuenta.py` imputa los pagos y calcula el aporte; `liquidar_sentencia` lo llama al final, sin tocar los meses ni los totales de siempre. Reproduce exacto el ejemplo dorado de T-73.
-  - Cada diferencia vence el último día de su mes (o en la fecha de liquidación, si es anterior), igual que sus intereses. En cada pago se devengan los intereses de las diferencias vencidas hasta ese día, con el mismo coeficiente redondeado a seis decimales, y el capital que queda devenga desde el pago.
-  - Sin pagos, los intereses devengados son la suma de los intereses de cada mes. Con pagos son menores: el capital cancelado deja de devengar.
-  - El haber mínimo de cada mes sale de las tablas de montos (`montos_del_mes`, desde abril 1995); fuera de su cobertura, 404 `SIN_DATOS`.
-- **Decisión:** con `pagos_a_cuenta`, el aviso general cambia a «No descuenta retenciones de Ganancias.». Sin ellos queda el de siempre, así los dorados anteriores no cambian.
-- **Contratos:** sin cambios respecto de T-73.
-- **Pendiente para la otra parte:** la pantalla de Liquidación (T-75, #231) puede probar contra el backend real.
-
-### 2026-12-07 · claude/t73-contrato-pagos-y-pami · pagos a cuenta y aporte al INSSJP en la liquidación (T-73, #229)
-
-- **Contexto:** pedido por el humano, siguiendo lo que hace BlueCorp en la liquidación de sentencias. Hasta ahora la liquidación avisaba que no descontaba pagos a cuenta ni la obra social.
-- **Contratos:** cambio aditivo en v1 sobre `POST /v1/liquidacion`. Sin los campos nuevos, la respuesta no cambia.
-  - `pagos_a_cuenta` (hasta 15, con `fecha`, `monto` y `concepto`): cada pago va primero a los intereses devengados a su fecha y después al capital vencido, a prorrata. El capital que queda sigue devengando desde el pago y los intereses pendientes no generan intereses. Lo que excede la deuda vencida pasa a las diferencias que vencen después.
-  - `aporte_inssjp` (`general` o `ex_autonomo`): el aporte de cada diferencia, por mes y en total.
-  - Respuesta: `imputacion_pagos` con la imputación de cada pago y, en `totales`, `pagos_a_cuenta`, `saldo`, `aporte_inssjp` y `neto`. `meses` y `capital`, `intereses` y `total` siguen siendo los de la liquidación sin pagos.
-  - Ejemplo dorado `liquidacion-pagos`, con un test que rehace su aritmética: saldo $ 873.858,46 y neto $ 788.734,46.
-- **Normas leídas:**
-  - Ley 19.032 art. 8 incs. a y b, y art. 9, en el texto vigente de la Biblioteca Electrónica de ARCA (art. 8 según la Ley 25.615 art. 6, BO 23/07/2002). Inc. a: 3 % hasta el haber mínimo y 6 % sobre el excedente, «incluido el haber complementario». Inc. b: 6 % para ex autónomos. Art. 9: ANSES los deduce de los haberes. argentina.gob.ar devolvió error en las dos leyes.
-  - Código Civil y Comercial arts. 900 a 903 (InfoLEG): art. 903, el pago a cuenta de capital e intereses va primero a intereses; art. 902, entre deudas igualmente onerosas, a prorrata (no a la más antigua).
-- **Decisión:** el aporte de una diferencia es el aporte del haber con la diferencia menos el del haber cobrado, así la parte que pasa el haber mínimo paga el 6 %. No se aplica a los intereses. Los pagos a cuenta se informan brutos, antes de la retención del INSSJP.
-- **Criterio pendiente:** en el aguinaldo, el haber mínimo se toma en proporción (la mitad, por los meses del semestre), porque la ley no lo dice. El aporte mayor de otra obra social (art. 16) no se aplica y se avisa.
-- **Pendiente para la otra parte:** revisar el contrato. T-74 (#230) implementa el backend y T-75 (#231), la pantalla.
 
 ### 2026-12-06 · humano/frontend-v5-ornamentos · v5.8: la luz del lienzo y el nombre IUSIA (pedido por el humano)
 
@@ -452,6 +428,7 @@ Reglas:
   - El registro anota cada issue salteado con su motivo.
 - **Para antigravity:** si una tarea no puede apilarse, la línea o la sección de dependencias tiene que decir «mergeado en `main`».
 - **Pruebas:** `scripts\turnos\probar-dependencias.ps1` corre 35 casos con datos ficticios, y 57 con `-EnVivo`. `gh` agrega avisos por stderr cuando lo corre un agente (`AI_AGENT`, `CLAUDECODE`), así que `ConvertFrom-JsonGh` lee solo el JSON.
+
 ### 2026-12-04 · humano/t56-regimenes-especiales · regímenes especiales en el frontend (T-56, #176, pedido por el humano)
 
 - **Contexto:** es una tarea de antigravity que hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-55 (#187).
@@ -559,6 +536,7 @@ Reglas:
 - **Tests:** el e2e del retiro controla que no esté el aviso provisional y que la traza muestre el paso «Haber inicial» con los topes. El del cese de 2015 conserva los servicios partidos al 14/07/1994 y controla 14 + 21 años, sin el aviso de más de 35, y la fórmula nueva; el haber sigue en $ 7.106,29 y $ 7.854,64.
 - **Verificación:** tipos, lint, 149 tests unitarios y build. En Chrome, 10 de 10 e2e de integración contra FastAPI y 13 de 13 con Prism.
 - **Pendiente para la otra parte:** T-52 queda cerrada por este PR; no la retomes.
+
 ### 2026-12-04 · claude/ejemplos-tope-pc · ejemplos dorados con el tope de 35 años solo en la PC
 
 - **Contexto:** T-57 (#180) se mergeó antes que la pila T-43..T-51, y los ejemplos que sumó la pila seguían la regla anterior: el texto viejo del paso «Años computados» y el tope de 35 años sobre el total. En `main` fallaban 7 tests de contrato.
@@ -826,6 +804,7 @@ Reglas:
 - **Criterio pendiente:** «mayor de 50 años» se toma como 50 cumplidos. El inicio a los 18 años vale también para la Unidad de Pago, que la ley no fija. Los meses de la Ley 24.476 cuentan solo para el requisito hasta cargar la renta de la categoría mínima; según el art. 5 son aportes y deberían sumar a la PC.
 - **Contexto:** hasta T-40 (#154), `/v1/moratoria` responde 404 `SIN_DATOS` (`backend/api/pendientes.py`).
 - **Pendiente para la otra parte:** revisar el contrato. El frontend puede ofrecer «Ver la moratoria» cuando el requisito de servicios no se cumple y sumar `servicios_propuestos` a la carga.
+
 ### 2026-12-03 · humano/importacion-historia-laboral · importar la Historia Laboral desde PDF (pedido por el humano)
 
 - **Contexto:** el humano hizo una primera versión con Codex en `antigravity/importacion-documentos`, sin commitear. Se trajo tal cual como primer commit de esta rama y después se rehízo el motor, a pedido del humano, con una Historia Laboral real que no entra al repositorio (los tests usan `tests/unit/historiaFicticia.ts`, con la misma estructura y datos inventados). Rama `humano/` porque toca `frontend/`; apilada sobre T-38 (#151).
@@ -1226,6 +1205,7 @@ Reglas:
   - haber máximo de 1995-04 a 2004-08 en la liquidación;
   - movilidad anterior a abril 1995 (Chocobar, Sánchez).
 - **Pendiente para la otra parte:** nada nuevo en el contrato. F12 (#104) puede probar contra el backend real: un tramo `badaro` fuera de 2002-01 a 2006-12 vuelve con 422.
+
 ### 2026-12-01 · claude/t23-backend-regimenes-diferenciales · backend de los regímenes diferenciales (T-23, #75, PR #100)
 
 - **Decisión:** `POST /v1/haber-inicial` con servicios diferenciales calcula en `motor/regimenes_diferenciales.py`. Reproduce exacto el ejemplo rural: 30,00 años equivalentes, edad exigida de 60,20 y haber de $ 608.182,22. Ya no responde 404.
