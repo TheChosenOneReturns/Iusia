@@ -48,6 +48,23 @@ Reglas:
   - 273 tests unitarios (16 nuevos), tipos, lint y build. El paquete principal pesa 2,5 KB comprimidos más, por el autoguardado.
   - e2e en Chrome: 24 de 24 con FastAPI y 28 de 28 con Prism.
   - Con la Historia Laboral real, en un Chrome sin ventana de esta PC: propone nombre y cese, guarda el borrador con ese nombre, calcula, y «Caso nuevo» deja la carga vacía. Sin errores en la consola.
+### 2026-12-06 · claude/t64-aviso-cese · aviso cuando no hay remuneraciones en los 120 meses del cese (T-64, #212, pedido por el humano)
+
+- **Contexto:** al cargar una Historia Laboral real, el haber inicial respondía «No hay remuneraciones en relación de dependencia entre 2017-01 y 2026-12» sin decir qué corregir. Casi siempre es la fecha de cese: la del día del pedido para alguien que dejó de trabajar antes.
+- **Decisión:** el mensaje dice dónde están las remuneraciones cargadas y qué revisar:
+  - si hay anteriores a los 120 meses, cuál es la última y que se corrija la fecha de cese;
+  - si todas son posteriores al cese, cuál es la primera;
+  - si no hay ninguna en relación de dependencia, que se carguen o se use el modo simulación.
+- **Decisión:** `ErrorDeSolicitud` acepta `campo`, y el 422 lo informa en `detalles` (`fecha_cese` o `remuneraciones`). Un error sin campo no trae `detalles`, como antes.
+- **Contratos:** sin cambios: `Error.detalles` ya existía.
+- **Verificación:** 1030 tests (4 nuevos) y ruff. Los dorados no cambian.
+- **Pendiente para la otra parte:** la carga del caso puede llevar a la fecha de cese cuando `detalles` trae `fecha_cese` (T-65, #213).
+### 2026-12-06 · humano/lector-pdf-worker · el lector de PDF no depende de cómo el servidor entrega .mjs (pedido por el humano)
+
+- **Contexto:** en el enlace compartido no se leía ninguna Historia Laboral: «No pudimos leer este archivo». El servidor del enlace (fuera del repositorio) entregaba `pdf.worker.min.mjs` como `application/octet-stream` con `nosniff`. Chrome no carga así un worker de módulo, PDF.js prueba un worker en el mismo hilo y también falla. Se corrigió ese servidor.
+- **Decisión:** el build emite el worker de PDF.js como `.js` (`assetFileNames` en `vite.config.ts`), así lee bien detrás de cualquier servidor que entregue `.js` como JavaScript, sea cual sea el proveedor que se elija. El repositorio todavía no tiene configuración de despliegue del frontend.
+- **Decisión:** si el worker no carga, el aviso dice que no se pudo preparar el lector y que el problema no es el archivo (`pdfError`). Antes caía en el mensaje genérico, que sugiere probar con otro archivo.
+- **Verificación:** 237 tests (2 nuevos), tipos, lint y build sin `.mjs`. Con una Historia Laboral real en un Chrome sin ventana de esta PC, el build nuevo detrás del servidor viejo lee 7 servicios y 2 empleos sin errores. Con el worker como `octet-stream`, el build anterior da el mensaje genérico. El archivo no entró al repositorio.
 - **Pendiente para la otra parte:** revisar el PR.
 
 ### 2026-12-06 · humano/qr-expediente · QR de cada constancia en el expediente (pedido por el humano)

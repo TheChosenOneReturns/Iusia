@@ -12,9 +12,13 @@ export default defineConfig({
     rollupOptions: {
       output: {
         // Tesseract agrega el nombre fijo del modelo al directorio de idioma.
+        // El worker de PDF.js sale como .js y no como .mjs: cualquier servidor entrega .js como JavaScript, y un
+        // módulo con otro tipo (con «nosniff») no carga y deja sin leer todos los PDF.
         assetFileNames: ({ names }) => names.includes('spa.traineddata.gz')
           ? 'assets/ocr-[hash]/spa.traineddata.gz'
-          : 'assets/[name]-[hash][extname]',
+          : names.some((name) => name.endsWith('.mjs'))
+            ? 'assets/[name]-[hash].js'
+            : 'assets/[name]-[hash][extname]',
       },
     },
   },
