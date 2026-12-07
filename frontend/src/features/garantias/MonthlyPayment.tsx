@@ -24,7 +24,9 @@ export function MonthlyPayment({ id, periodo, base, guarantees, caption, childre
   children?: ReactNode
 }) {
   if (!hasMonthlyPayment(guarantees)) return null
-  const { suplemento_smvm: supplement, bono_previsional: bonus, bonificacion_zona_austral: zone, total_mensual: total } = guarantees
+  const {
+    suplemento_smvm: supplement, bono_previsional: bonus, bonificacion_zona_austral: zone, total_zona_austral: zoneShares, total_mensual: total,
+  } = guarantees
 
   return (
     <section
@@ -104,6 +106,17 @@ export function MonthlyPayment({ id, periodo, base, guarantees, caption, childre
                   </details>
                 </th>
                 <td className="col-total text-end whitespace-nowrap align-top"><MoneyDisplay amount={zone.monto} weight="medium" /></td>
+              </tr>
+            )}
+            {!zone && zoneShares !== undefined && (
+              <tr>
+                <th scope="row" className="text-start font-medium text-slate-900 whitespace-normal">
+                  Bonificación por zona austral
+                  <span className="monthly-payment-note">
+                    De los beneficiarios que residen en la zona, cada uno sobre su parte. Más de 90 días seguidos fuera del país la hacen perder.
+                  </span>
+                </th>
+                <td className="col-total text-end whitespace-nowrap align-top"><MoneyDisplay amount={zoneShares} weight="medium" /></td>
               </tr>
             )}
             {bonus && (

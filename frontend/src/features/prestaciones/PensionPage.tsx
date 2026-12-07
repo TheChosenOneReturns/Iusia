@@ -10,7 +10,8 @@ import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
 import { BenefitMessages, submitBenefit } from './BenefitMessages'
 import { IncomeBaseFields } from './IncomeBaseFields'
 import { emptyIncomeBase } from './incomeBase'
-import { beneficiaryLabels, emptyBeneficiary, pensionDraftSchema, situationLabels, type BeneficiaryDraft } from './pensionDraft'
+import { beneficiaryLabels, emptyBeneficiary, pensionDraftSchema, pensionExample, situationLabels, type BeneficiaryDraft } from './pensionDraft'
+import { zonasAustrales, type ZonaAustral } from '../caso/caseLabels'
 import { PensionResult } from './PensionResult'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { OtherBenefitsField } from '../garantias/OtherBenefitsField'
@@ -30,6 +31,7 @@ function beneficiarySummary(person: BeneficiaryDraft) {
     parts.push(person.anios_convivencia ? person.anios_convivencia + ' años de convivencia' : 'Sin años de convivencia')
     if (person.hijos_en_comun) parts.push('hijos en común')
   }
+  if (person.zona_austral && person.zona_austral in zonasAustrales) parts.push('reside en ' + zonasAustrales[person.zona_austral as ZonaAustral])
   return parts.join(' · ') || 'Datos completos'
 }
 
@@ -53,9 +55,10 @@ export function PensionPage() {
   const [editing, setEditing] = useState<number | null>(() => beneficiarios[beneficiarios.length - 1]?.id ?? null)
   const validation = useRef<HTMLDivElement>(null)
   const calculation = useMutation({
-    // Con Prism, un causante que accedió sin moratoria muestra el ejemplo del contrato con el bono repartido.
+    // Con Prism, un beneficiario en la zona austral o un causante que accedió sin moratoria muestran el ejemplo del
+    // contrato que los trae.
     mutationFn: (body: Request) => apiClient.POST('/v1/pension', {
-      body, ...(apiEnv.mode === 'mock' && body.causante.accedio_sin_moratoria ? { headers: { Prefer: 'example=con_bono' } } : {}),
+      body, ...(apiEnv.mode === 'mock' && pensionExample(body) ? { headers: { Prefer: `example=${pensionExample(body)}` } } : {}),
     }), gcTime: 0,
     onSuccess: ({ data }, body) => {
       if (!data) return
@@ -198,6 +201,11 @@ export function PensionPage() {
                       </label>
                     </>
                   )}
+                  <CaseSelect<ZonaAustral | ''> id={'zona-' + person.id} label="Zona austral" options={zonasAustrales}
+                    emptyLabel="No reside en la zona austral" value={(person.zona_austral as ZonaAustral) || ''}
+                    error={errors[path + 'zona_austral']}
+                    hint="Si reside en la zona, su parte suma la bonificación (hoy, el 40 %). Iusia no verifica la residencia."
+                    onChange={(zona_austral) => updateBeneficiary(person.id, { zona_austral })} />
                 </div>
                 <button type="button" className={secondaryButton + ' justify-self-start'}
                   onClick={() => setBeneficiarios((current) => current.filter(({ id }) => id !== person.id))}

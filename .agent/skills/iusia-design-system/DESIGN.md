@@ -1532,6 +1532,12 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 - Pantalla nueva `/comparativo` (§11.15), sobre el contrato T-70: tabla de escenarios con barras, veredicto del que más paga, detalle con trazabilidad y paso a Liquidación.
 - Liquidación recibe del comparativo, además del haber y los tramos, el tope declarado inconstitucional y las dos fechas.
 
+### 21.1p Zona austral en el retiro, la pensión y la liquidación (T-78)
+
+- **Retiro:** «Zona austral» va plegado en el paso del ingreso base, junto a «Cobra otras jubilaciones o pensiones», con el mismo componente que la carga (`ZonaAustralField`). El cobro del mes suma la fila de la bonificación y el rótulo del total dice «con suplemento, bono y zona austral». La ayuda avisa que aplicarla al retiro es un criterio.
+- **Pensión:** cada beneficiario elige su zona, porque cada uno puede vivir en otro lugar; la tarjeta compacta dice «reside en Neuquén». La tabla de beneficiarios suma la columna «Zona austral» con el importe y la zona, y el cobro del mes, la fila del grupo con `total_zona_austral`: la pantalla no suma.
+- **Liquidación:** la zona va en «Ajustes opcionales», después del aporte al INSSJP, con la ayuda «Cargá lo cobrado sin la bonificación». La tabla mensual suma la columna «Zona austral» (p3) con su total al pie, el detalle del mes su fila y el capital dice cuánto de la bonificación incluye. El Excel suma la columna y la fila del resumen.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

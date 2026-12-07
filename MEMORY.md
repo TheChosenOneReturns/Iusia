@@ -26,6 +26,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-07 · humano/t78-zona-austral-prestaciones · zona austral en el retiro, la pensión y la liquidación (T-78, #238, pedido por el humano)
+
+- **Contexto:** lo hizo claude, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-77 (#237), que está sobre T-76 (#236).
+- **Decisión:** `features/garantias/ZonaAustralField.tsx` y `zonaAustral.ts` (`optionalZonaAustral`, `zonaResumen`) sirven al retiro y a la liquidación; la pensión usa un selector por beneficiario. Vacío no viaja.
+- **Decisión:** Prism elige el ejemplo `zona_austral` con la zona (`retiroExample` en `retiroDraft.ts`, `pensionExample`, `liquidationExample`).
+- **Decisión:** el cobro del mes de la pensión muestra la bonificación del grupo con `total_zona_austral`, que se sumó al contrato T-76 para que la pantalla no sume.
+- **Verificación:** 321 tests unitarios (8 nuevos), tipos, lint y build. e2e con Prism: los 3 nuevos (`zonaAustralPrestaciones.spec.ts`) y garantías, liquidación y pagos a cuenta. Contra el backend de T-77 en el navegador: la pensión con la cónyuge en Neuquén da $ 300.000,00 de bonificación y $ 1.350.000,00 en el mes; la liquidación de enero 2026 en Chubut, $ 210.980,95 de capital con $ 60.280,27 de bonificación. Sin errores en la consola.
+- **Pendiente para la otra parte:** revisar el PR.
+
 ### 2026-12-07 · claude/t77-backend-zona-austral-prestaciones · backend de la zona austral en el retiro, la pensión y la liquidación (T-77, #237)
 
 - **Decisión:** `Garantias` suma la bonificación (`zona`), así el retiro la informa y la cuenta en `total_mensual` sin cambiar el haber. La base es el haber ya topeado más el suplemento, como en el haber inicial.

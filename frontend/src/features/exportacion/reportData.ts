@@ -215,6 +215,7 @@ const optionalLiquidationColumns = [
   ['piso_legal', 'Piso legal'],
   ['suplemento', 'Suplemento cobrado'],
   ['descuento_suplemento', 'Suplemento descontado'],
+  ['bonificacion_zona_austral', 'Bonificación por zona austral'],
   ['subsidios', 'Subsidios y bonos cobrados'],
   ['descuento_subsidios', 'Subsidios descontados'],
   ['pago_reconocido', 'Pago reconocido descontado'],
@@ -269,6 +270,9 @@ export function liquidationReport(result: LiquidationResult, mock: boolean): Wor
         ['Capital', money(result.totales.capital)],
         ['Intereses', money(result.totales.intereses)],
         ['Total de liquidación', money(result.totales.total)],
+        ...(result.totales.bonificacion_zona_austral
+          ? [['Bonificación por zona austral (dentro del capital)', money(result.totales.bonificacion_zona_austral)]]
+          : []),
         ...(result.totales.pagos_a_cuenta ? [['Pagos a cuenta', money(result.totales.pagos_a_cuenta)]] : []),
         ...(result.totales.saldo ? [['Saldo a cobrar', money(result.totales.saldo)]] : []),
         ...(result.totales.aporte_inssjp ? [['Aporte al INSSJP', money(result.totales.aporte_inssjp)]] : []),

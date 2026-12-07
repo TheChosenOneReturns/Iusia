@@ -23,7 +23,7 @@ type Month = LiquidationResult['meses'][number]
 type ColumnKey =
   | 'periodo' | 'haber_cobrado' | 'haber_judicial' | 'piso_legal' | 'haber_reajustado' | 'descuento_suplemento'
   | 'descuento_subsidios' | 'pago_reconocido' | 'diferencia' | 'coeficiente_interes' | 'interes' | 'total' | 'aporte_inssjp'
-  | 'condicion'
+  | 'bonificacion_zona_austral' | 'condicion'
 
 type Column = {
   key: ColumnKey
@@ -48,6 +48,10 @@ const columns: readonly Column[] = [
     present: (month) => month.suplemento !== undefined || month.descuento_suplemento !== undefined,
   },
   {
+    key: 'bonificacion_zona_austral', label: 'Zona austral', priority: 'p3',
+    present: (month) => month.bonificacion_zona_austral !== undefined,
+  },
+  {
     key: 'descuento_subsidios', label: 'Subsidios descontados', priority: 'p3',
     present: (month) => month.subsidios !== undefined || month.descuento_subsidios !== undefined,
   },
@@ -64,7 +68,7 @@ const priorityClass = (priority: string) => (priority === 'p1' ? '' : `col-${pri
 
 const comparedFields = [
   'haber_cobrado', 'haber_judicial', 'piso_legal', 'haber_reajustado', 'descuento_suplemento', 'descuento_subsidios',
-  'pago_reconocido', 'diferencia', 'coeficiente_interes', 'interes', 'total', 'aporte_inssjp',
+  'pago_reconocido', 'diferencia', 'coeficiente_interes', 'interes', 'total', 'aporte_inssjp', 'bonificacion_zona_austral',
 ] as const
 
 /**
@@ -223,6 +227,7 @@ function MonthlyDifferences({
       case 'interes': return amountCell(month, key, 'col-p2', 'medium')
       case 'total': return amountCell(month, key, 'col-total', 'semibold')
       case 'aporte_inssjp': return amountCell(month, key, 'col-p3', 'normal')
+      case 'bonificacion_zona_austral': return amountCell(month, key, 'col-p3', 'normal')
       case 'condicion': return (
         <td key="condicion" className="col-p2 text-start">
           <MonthConditions month={month} />
@@ -236,7 +241,8 @@ function MonthlyDifferences({
       : key === 'interes' ? totals.intereses
         : key === 'total' ? totals.total
           : key === 'aporte_inssjp' ? totals.aporte_inssjp
-            : undefined
+            : key === 'bonificacion_zona_austral' ? totals.bonificacion_zona_austral
+              : undefined
     if (key === 'condicion') return <td key={key} className="col-p2" />
     if (amount === undefined) return <td key={key} className={`${priorityClass(priority)} text-end text-xs text-slate-500`.trim()}>—</td>
     return (
@@ -385,6 +391,7 @@ function MonthlyDifferences({
             },
             ...optionalAmount('Suplemento cobrado', detail.suplemento),
             ...optionalAmount('Suplemento descontado', detail.descuento_suplemento),
+            ...optionalAmount('Bonificación por zona austral', detail.bonificacion_zona_austral),
             ...optionalAmount('Subsidios y bonos cobrados', detail.subsidios),
             ...optionalAmount('Subsidios descontados', detail.descuento_subsidios),
             ...optionalAmount('Pago reconocido descontado', detail.pago_reconocido),
@@ -591,6 +598,11 @@ export function LiquidationResults({
           <div className="verdict-kpi is-official">
             <dt className="text-xs font-medium text-slate-600">Capital retroactivo</dt>
             <dd className="m-0 text-lg"><MoneyDisplay amount={result.totales.capital} /></dd>
+            {result.totales.bonificacion_zona_austral && (
+              <dd className="m-0 text-xs text-slate-600">
+                Incluye <MoneyDisplay amount={result.totales.bonificacion_zona_austral} weight="normal" className="whitespace-nowrap" /> de bonificación por zona austral.
+              </dd>
+            )}
           </div>
           <div className="verdict-kpi is-judicial">
             <dt className="text-xs font-medium text-slate-600">Intereses acumulados</dt>
