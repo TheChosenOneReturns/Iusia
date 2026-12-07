@@ -1,10 +1,10 @@
-import { CalendarClock, ChartNoAxesCombined, ClipboardList, FileCheck2, HeartPulse, FolderOpen, House, Users, WalletCards, Zap } from 'lucide-react'
+import { CalendarClock, ChartNoAxesCombined, ClipboardList, FileCheck2, HeartPulse, FolderOpen, House, TrendingUp, Users, WalletCards, Zap } from 'lucide-react'
 
 /**
  * Módulos de Iusia. Cada uno tiene su denominación de color (DESIGN.md §5.6): solo en íconos,
  * navegación y ornamentos, nunca en datos ni estados.
  */
-export type Modulo = 'inicio' | 'casos' | 'carga' | 'rapido' | 'haber' | 'retiro' | 'pension' | 'moratoria' | 'movilidad' | 'liquidacion' | 'cuenta'
+export type Modulo = 'inicio' | 'casos' | 'carga' | 'rapido' | 'haber' | 'retiro' | 'pension' | 'moratoria' | 'movilidad' | 'liquidacion' | 'indices' | 'cuenta'
 
 /** Pantallas de Iusia agrupadas por etapa del trabajo (DESIGN.md §7.2). */
 export const navGroups = [
@@ -36,6 +36,7 @@ export const navGroups = [
     items: [
       { to: '/movilidad', modulo: 'movilidad', label: 'Movilidad', short: 'Movilidad', pageTitle: 'Simulador de movilidad', icon: ChartNoAxesCombined },
       { to: '/liquidacion', modulo: 'liquidacion', label: 'Liquidación de sentencias', short: 'Liquidación', pageTitle: 'Liquidación de sentencias', icon: FileCheck2 },
+      { to: '/indices', modulo: 'indices', label: 'Índices oficiales', short: 'Índices', pageTitle: 'Índices oficiales', icon: TrendingUp },
     ],
   },
 ] as const
