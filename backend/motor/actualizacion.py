@@ -219,6 +219,35 @@ def _sumar_por_periodo(remuneraciones: list[Remuneracion]) -> dict[str, Decimal]
     return dict(sorted(por_periodo.items()))
 
 
+def _sin_remuneraciones_en_periodo(
+    remuneraciones: tuple[Remuneracion, ...], desde: str, hasta: str
+) -> ErrorDeSolicitud:
+    """Explica por qué los 120 meses del cese quedaron vacíos y qué dato revisar: casi siempre es
+    la fecha de cese (por ejemplo, la del día de hoy para alguien que dejó de trabajar antes)."""
+    periodos = sorted(r.periodo for r in remuneraciones if r.tipo == "dependencia")
+    sin_datos = (
+        f"No hay remuneraciones en relación de dependencia entre {desde} y {hasta}, "
+        "los 120 meses anteriores al cese"
+    )
+    anteriores = [p for p in periodos if p < desde]
+    if anteriores:
+        return ErrorDeSolicitud(
+            f"{sin_datos}: la última es de {anteriores[-1]}. "
+            "Si el cese fue entonces, corregí la fecha de cese.",
+            "fecha_cese",
+        )
+    if periodos:
+        return ErrorDeSolicitud(
+            f"{sin_datos}: la primera es de {periodos[0]}, posterior al cese. "
+            "Revisá la fecha de cese.",
+            "fecha_cese",
+        )
+    return ErrorDeSolicitud(
+        f"{sin_datos}. Cargá las remuneraciones o calculá con el promedio ya actualizado.",
+        "remuneraciones",
+    )
+
+
 def promedio_dependencia(
     remuneraciones: tuple[Remuneracion, ...],
     fecha_cese: date,
@@ -233,9 +262,7 @@ def promedio_dependencia(
         r for r in remuneraciones if r.tipo == "dependencia" and desde <= r.periodo <= hasta
     ]
     if not en_periodo:
-        raise ErrorDeSolicitud(
-            f"No hay remuneraciones en relación de dependencia entre {desde} y {hasta}."
-        )
+        raise _sin_remuneraciones_en_periodo(remuneraciones, desde, hasta)
     suma = Decimal(0)
     con_tope = 0
     por_periodo = _sumar_por_periodo(en_periodo)

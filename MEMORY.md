@@ -26,6 +26,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-06 · claude/t64-aviso-cese · aviso cuando no hay remuneraciones en los 120 meses del cese (T-64, #212, pedido por el humano)
+
+- **Contexto:** al cargar una Historia Laboral real, el haber inicial respondía «No hay remuneraciones en relación de dependencia entre 2017-01 y 2026-12» sin decir qué corregir. Casi siempre es la fecha de cese: la del día del pedido para alguien que dejó de trabajar antes.
+- **Decisión:** el mensaje dice dónde están las remuneraciones cargadas y qué revisar:
+  - si hay anteriores a los 120 meses, cuál es la última y que se corrija la fecha de cese;
+  - si todas son posteriores al cese, cuál es la primera;
+  - si no hay ninguna en relación de dependencia, que se carguen o se use el modo simulación.
+- **Decisión:** `ErrorDeSolicitud` acepta `campo`, y el 422 lo informa en `detalles` (`fecha_cese` o `remuneraciones`). Un error sin campo no trae `detalles`, como antes.
+- **Contratos:** sin cambios: `Error.detalles` ya existía.
+- **Verificación:** 1030 tests (4 nuevos) y ruff. Los dorados no cambian.
+- **Pendiente para la otra parte:** la carga del caso puede llevar a la fecha de cese cuando `detalles` trae `fecha_cese` (T-65, #213).
 ### 2026-12-06 · humano/lector-pdf-worker · el lector de PDF no depende de cómo el servidor entrega .mjs (pedido por el humano)
 
 - **Contexto:** en el enlace compartido no se leía ninguna Historia Laboral: «No pudimos leer este archivo». El servidor del enlace (fuera del repositorio) entregaba `pdf.worker.min.mjs` como `application/octet-stream` con `nosniff`. Chrome no carga así un worker de módulo, PDF.js prueba un worker en el mismo hilo y también falla. Se corrigió ese servidor.

@@ -46,7 +46,14 @@ CENTAVO = Decimal("0.01")
 
 
 class ErrorDeSolicitud(ValueError):
-    """La solicitud no permite calcular (datos incoherentes o faltantes)."""
+    """La solicitud no permite calcular (datos incoherentes o faltantes).
+
+    `campo` es el dato de la solicitud que hay que corregir, cuando se sabe cuál es: la API lo
+    informa en `detalles` para que la pantalla lleve a ese campo."""
+
+    def __init__(self, mensaje: str, campo: str | None = None) -> None:
+        super().__init__(mensaje)
+        self.campo = campo
 
 
 @dataclass(frozen=True)
