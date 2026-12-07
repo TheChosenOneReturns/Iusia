@@ -57,6 +57,11 @@ class Configuracion:
     """AES-256 en base64. Obligatoria en producción; en desarrollo se genera una junto a la base."""
     url_frontend: str = field(default_factory=_url_frontend)
     """Base de los enlaces que viajan por correo (verificación, recuperación e invitación)."""
+    clave_firma: str | None = field(default_factory=lambda: os.environ.get("IUSIA_CLAVE_FIRMA"))
+    """Semilla Ed25519 (32 bytes en base64url) que firma las constancias. Obligatoria en producción;
+    en desarrollo se genera una junto a la base. Va aparte de la base y de `IUSIA_CLAVE_DATOS`."""
+    commit: str | None = field(default_factory=lambda: os.environ.get("IUSIA_COMMIT") or None)
+    """Commit del código que corre. Lo fija la imagen; queda en cada constancia."""
     costo_scrypt: int = SCRYPT_N
     dias_prueba: int = 30
     horas_sesion: int = 12

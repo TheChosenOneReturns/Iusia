@@ -10,7 +10,8 @@ Middleware ASGI puro (sin BaseHTTPMiddleware) que envuelve a todo el servicio:
   registra cuerpos, consultas, cookies, IP ni datos de la cuenta: los casos son datos personales
   (Ley 25.326).
 - **Cabeceras de seguridad** en toda respuesta, y `Cache-Control: no-store` en todo /v1 salvo los
-  datos públicos (salud, montos, índices y regímenes): un cálculo o un caso no puede quedar en la
+  datos públicos (salud, montos, índices, regímenes, manifiesto y clave pública): un cálculo, un
+  caso o una verificación no pueden quedar en la
   caché de un proxy ni del navegador.
 """
 
@@ -34,7 +35,14 @@ CABECERAS_SEGURIDAD = (
 CSP_API = "default-src 'none'; frame-ancestors 'none'"
 """Solo para /v1: respuestas JSON que no cargan nada. /docs necesita scripts y queda afuera."""
 
-RUTAS_PUBLICAS = ("/v1/salud", "/v1/montos/", "/v1/indices/", "/v1/regimenes-diferenciales")
+RUTAS_PUBLICAS = (
+    "/v1/salud",
+    "/v1/montos/",
+    "/v1/indices/",
+    "/v1/regimenes-diferenciales",
+    "/v1/datos/manifiesto",
+    "/v1/constancias/clave-publica",
+)
 """Datos oficiales iguales para todos: se pueden guardar en caché."""
 
 registro = logging.getLogger("iusia.acceso")

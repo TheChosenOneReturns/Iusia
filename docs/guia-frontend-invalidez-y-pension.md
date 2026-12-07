@@ -34,7 +34,7 @@ El IB es el promedio de las remuneraciones de los **60 meses que terminan en el 
 | `porcentaje_incapacidad` | texto decimal, `"70"` o `"66.5"` | Sí | Entre 0 y 100. Con menos de 66 el cálculo igual responde, con el requisito incumplido. |
 | `criterio_actualizacion` | `oficial` o `judicial_isbic` | No (`oficial`) | El mismo selector que en el haber inicial. |
 | `afiliado` | `{ sexo, fecha_nacimiento }` | Sí | Se usa para verificar que no haya llegado a la edad de la jubilación ordinaria. `hijos` se acepta, pero no cambia nada en el retiro. |
-| `remuneraciones` | lista de `{ periodo, monto, tipo }` | Una de las dos | Modo con historia laboral. El mismo formato y el mismo CSV que en el haber inicial. |
+| `remuneraciones` | lista de `{ periodo, monto, tipo }` | Una de las dos | Modo con historia laboral. La pantalla las toma de la carga del caso, de la Historia Laboral en PDF o de una planilla pegada (T-66). |
 | `ingreso_base` | texto decimal con dos decimales | Una de las dos | Modo simulación: el IB ya actualizado. Si llega, se ignoran las remuneraciones. |
 
 Sobre las remuneraciones:
@@ -136,7 +136,7 @@ Si la suma de las partes supera el 100 %, todas se reducen a prorrata: cada una 
 | `situacion` | `"jubilado"` | `"en_actividad"` |
 | `haber` | Obligatorio | No enviar |
 | `condicion_aportante` | No enviar | Obligatorio (`regular` o `irregular_con_derecho`) |
-| `remuneraciones` | No enviar | Una de las dos: historia laboral de los 60 meses previos, con el mismo CSV que en el retiro |
+| `remuneraciones` | No enviar | Una de las dos: historia laboral de los 60 meses previos, cargada como en el retiro |
 | `ingreso_base` | No enviar | Una de las dos: modo simulación |
 | `criterio_actualizacion` | Se ignora | Opcional (`oficial` por defecto) |
 

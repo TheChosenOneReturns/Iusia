@@ -3,6 +3,7 @@ import titleRequest from '../../../contracts/ejemplos/movilidad-titulo.solicitud
 import badaroRequest from '../../../contracts/ejemplos/liquidacion-badaro.solicitud.json' with { type: 'json' }
 import galletaRequest from '../../../contracts/ejemplos/liquidacion-galleta.solicitud.json' with { type: 'json' }
 import curveRequest from '../../../contracts/ejemplos/liquidacion-ley-27426.solicitud.json' with { type: 'json' }
+import { archivoDePlanilla } from './planilla'
 
 /**
  * Recorridos de T-54 (#174) con las solicitudes de los ejemplos de T-46. Los usan `liquidacionJudicial.spec.ts`
@@ -104,7 +105,7 @@ export async function calculateLiquidation(page: Page, input: LiquidationExample
   await page.getByRole('button', { name: 'Continuar' }).click()
 
   const separate = (['suplemento', 'subsidios'] as const).filter((key) => input.cobrado.some((row) => row[key] !== undefined))
-  await page.getByLabel('Importar haberes desde CSV').setInputFiles({
+  await (await archivoDePlanilla(page, 'haberes')).setInputFiles({
     name: 'haberes.csv', mimeType: 'text/csv',
     buffer: Buffer.from([
       ['periodo', 'monto', ...separate].join(';'),

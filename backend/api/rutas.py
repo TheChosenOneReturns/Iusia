@@ -13,7 +13,7 @@ from api.solicitudes import (
     PensionEntrada,
     RetiroInvalidezEntrada,
 )
-from motor import DatosFaltantes, ErrorDeSolicitud, calcular_haber_inicial
+from motor import VERSION_MOTOR, DatosFaltantes, ErrorDeSolicitud, calcular_haber_inicial
 from motor.liquidacion import liquidar_sentencia
 from motor.moratoria import planificar_moratoria
 from motor.movilidad import calcular_movilidad
@@ -122,6 +122,18 @@ def obtener_indice(
 @rutas.get("/regimenes-diferenciales", tags=["datos"], operation_id="listarRegimenesDiferenciales")
 def listar_regimenes_diferenciales():
     return {"actividades": [actividad.a_contrato() for actividad in CATALOGO.values()]}
+
+
+@rutas.get("/datos/manifiesto", tags=["datos"], operation_id="obtenerManifiesto")
+def obtener_manifiesto(request: Request):
+    """Las tablas cargadas con su huella (B-11). La de los datos es la de `/v1/salud`."""
+    manifiesto = request.app.state.manifiesto
+    return {
+        "version_motor": VERSION_MOTOR,
+        "commit": request.app.state.servicios.config.commit,
+        "huella_datos": f"sha256:{manifiesto.huella}",
+        "tablas": manifiesto.a_dict()["tablas"],
+    }
 
 
 @rutas.post("/haber-inicial", tags=["calculos"], operation_id="calcularHaberInicial")

@@ -63,7 +63,7 @@ Iusia acompaña el caso en los tres: desde la primera simulación frente al clie
 
 | Situación | Dispositivo | Qué hace |
 | --- | --- | --- |
-| En el estudio, armando un caso | Escritorio (1280 px o más), mouse y teclado | Carga servicios y remuneraciones a mano, por CSV o desde el PDF de la Historia Laboral; calcula, compara y entrega |
+| En el estudio, armando un caso | Escritorio (1280 px o más), mouse y teclado | Carga servicios y remuneraciones desde el PDF de la Historia Laboral, pegando filas de una planilla o a mano; calcula, compara y entrega |
 | Auditando una liquidación o una pericia | Escritorio ancho o dos monitores | Recorre 100 o más meses, filtra, lee fórmulas y normas, imprime en A4 |
 | Con el cliente, en una reunión | Laptop o tablet, a veces compartiendo pantalla | Muestra el veredicto y la comparación; no quiere exponer datos de otros casos |
 | En tribunales, en ANSES o en viaje | Móvil (390 px) | Consulta un caso, revisa un mes o un monto vigente, hace un cálculo rápido |
@@ -621,6 +621,8 @@ No se usan fotos en la aplicación, ni de banco de imágenes ni del dominio. El 
 | `/liquidacion` | Liquidación de sentencias | `liquidacion` | §11.10 |
 | `/entrega` | Expediente para imprimir | `carga` | §11.11 y §16 |
 | `/cuenta` | Cuenta | `cuenta` | §11.12 |
+| `/verificacion`, `/verificacion/:codigo` | Verificación pública de una constancia, sin cuenta | — | §11.13 |
+| `/indices` | Índices oficiales | `indices` | §11.14 |
 
 Todas, salvo el acceso, exigen sesión (`RequireSession`): sin sesión, llevan a `/ingresar?volver=…`. La raíz lleva al acceso; la landing pública tendrá su propio brief.
 
@@ -825,15 +827,26 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Portada:**
   - el nombre del caso, el trámite, el responsable, la última modificación y el estado;
   - las seis etapas en una franja horizontal, como el hilo, con su fecha, su versión de datos y la siguiente destacada;
-  - **Abrir y continuar**, **Ir a la carga** y, si está desactualizado, **Recalcular desde la revisión**.
+  - **Abrir y continuar**, **Ir a la carga** y, si está desactualizado, **Recalcular desde la revisión**;
+  - una etapa con constancia lleva «Con constancia» con el escudo, en el tono positivo;
+  - **Constancias de cálculo** (T-60): la cuenta corriente del caso, de la más nueva a la más vieja. Cada fila dice el cálculo, cuándo, quién («Persona que ya no está en el estudio» si dejó la cuenta), los datos y el motor, y su código, que lleva a la verificación. Se ven 6 y el resto a pedido. En la demostración (mock) explica que los cálculos no se sellan: un código inventado no se podría verificar.
+- **Guardar sella** (T-58): el servidor vuelve a correr cada cálculo de la etapa (la comparación es el haber con el otro criterio; la movilidad, el escenario legal y el de la sentencia) y el resultado guardado cita sus constancias. Si una corrida ya no se puede sellar (faltan datos o la solicitud no llegó completa), la etapa se guarda sin constancia, como antes.
 - **Modo privado:** desenfoca los nombres de los otros casos.
 
 ### 11.5 Carga del caso
 
 - **Propósito:** cargar una sola vez lo que necesita el cálculo, con la menor fricción posible.
-- **Arriba:** un encabezado compacto y la línea «¿Es otra prestación?», con accesos a retiro y pensión.
+- **Arriba:** un encabezado compacto, con **Caso nuevo** a la derecha, y la línea «¿Es otra prestación?», con accesos a retiro y pensión.
+- **Caso nuevo** pide confirmación. Un caso guardado queda guardado (con la casilla «Archivarlo también»); uno sin guardar se descarta. La carga vuelve a empezar vacía.
+- **Borrador automático:** con sesión, la carga se guarda sola como borrador 1,5 s después del último cambio, sin sellar resultados (cada sello es una constancia para siempre: se sella con «Guardar»).
+  - Sin caso abierto, se crea en cuanto hay datos: servicios, remuneraciones, fechas o un resultado. Lleva el nombre elegido de la Historia Laboral o «Borrador del 6 de diciembre». Pasar de paso no crea nada, y el caso de ejemplo no se guarda.
+  - Junto a «Guardar», el estado: «Guardando el borrador…», «Borrador guardado» o «Borrador sin guardar», con un punto del color del estado. Un conflicto o una sesión vencida lo pausan y se avisan una vez, sin abrir el reingreso.
 - **Paso 1 · Datos del caso:**
-  - **Importar la Historia Laboral:** PDF o fotos, leídos en el navegador. Con el caso vacío es la primera opción, destacada. Cada fila queda *lista*, *para revisar* (con su motivo) u *omitida*.
+  - **Importar la Historia Laboral:** PDF o fotos, leídos en el navegador. Con el caso vacío es la primera opción, destacada; con datos, una línea con lo importado y **Importar otra** (en los pasos 1 a 3; nunca en la revisión). Cada fila queda *lista*, *para revisar* (con su motivo) u *omitida*.
+    - Propone, cada uno con su casilla, el **nombre del caso** (el apellido y nombre del documento) y la **fecha de cese** (el fin del último servicio listo con aportes). Marcadas si el caso no los tiene; sin marcar si tiene otro.
+    - **Agregar al caso** suma servicios y remuneraciones directo: no hay CSV que bajar y volver a subir.
+    - Las secciones informativas (plan de pagos, desempleo, blanqueo…) van en un renglón por sección; el plan de pagos suma un aviso que lleva a Moratoria.
+  - Si el motor dice que falta algo en la **fecha de cese** (por ejemplo, ninguna remuneración en los 120 meses anteriores), la revisión ofrece **Corregir la fecha de cese**, que vuelve a este paso con el aviso en el campo.
   - **Prestación y fechas:** prestación, criterio, alta y cese.
   - **Afiliado:** sexo y nacimiento; los hijos, plegados con su valor actual.
   - **Régimen de jubilación**, plegado con su valor actual.
@@ -845,7 +858,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   - los **requisitos propios**: años en el régimen y frente a alumnos, años continuos, último cese, los cinco años previos en el país. Los opcionales sin dato no viajan;
   - el **título de ejecución**, con el tono judicial (borde, `legend` e ícono `Scale`), detrás de la casilla «Hay una sentencia firme que fija el haber»: tribunal, autos, fecha de la sentencia, fecha en que quedó firme, alcance y dónde lo dispone la sentencia.
 - **Paso 2 · Servicios:**
-  - desde, hasta, tipo, aportes, régimen diferencial y moratoria, con importación por CSV en una fila;
+  - desde, hasta, tipo, aportes, régimen diferencial y moratoria. Al pie, plegado, «Desde una planilla» (§11.5b);
   - con servicios diferenciales en tareas penosas, discapacidad o ceguera, se elige la **actividad del catálogo** (`GET /v1/regimenes-diferenciales`). Una tarjeta muestra la edad, los años, el método, la modalidad y cada regla con su norma y su fuente;
   - «Otra actividad» abre los requisitos declarados. Construcción y rural muestran las reglas de su única actividad;
   - la fecha de la solicitud aparece solo cuando define una ventana (construcción y discapacidad).
@@ -933,7 +946,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Propósito:** la cifra que se reclama en el juzgado, con cada mes justificado.
 - **Formulario**, en tres pasos:
   1. **Sentencia:** alta, haber inicial judicial, reclamo administrativo, fecha de liquidación, aguinaldo y tope declarado inconstitucional;
-  2. **Haberes percibidos**, a mano o por CSV, con el suplemento y los subsidios si los cobró;
+  2. **Haberes percibidos**, con el suplemento y los subsidios si los cobró. Arriba, «Completar con lo que pagó ANSES»: con el haber del alta, la API calcula la movilidad legal de cada mes hasta la liquidación (`POST /v1/movilidad`) y los importes entran tal como llegan. Al pie, «Desde una planilla»;
   3. **Ajustes**, opcionales: los tramos y los pagos reconocidos.
 - **Resultado:**
   - el total, el capital retroactivo, los intereses (tasa pasiva del BCRA), el corte de prescripción y el tope;
@@ -946,6 +959,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Panel** (lateral en escritorio, hoja en móvil): el formato (PDF o Excel), el alcance (este resultado o todo el caso) y la vista previa de la portada.
 - **`/entrega`:** el expediente para imprimir (§16).
 - Cada hoja lleva el foliado «Hoja n de m» abajo a la derecha.
+- Bajo el título de cada hoja, el código de su constancia, su QR y la dirección para verificarla, en el tono positivo (gris al imprimir). Solo si el resultado en pantalla es el que se selló al guardar: un cálculo nuevo sin guardar no lleva el código del anterior, y la pantalla avisa que hay resultados sin constancia.
 - Al descargar, Inés festeja (momento G).
 
 ### 11.12 Cuenta
@@ -956,6 +970,25 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   - **Perfil:** nombre; contraseña (actual y nueva, a dos columnas); sesión (cuándo vence); y la baja, en una tarjeta de riesgo con contraseña y confirmación explícita, sin deshacer.
   - **Estudio:** la suscripción (estado, fecha y, en la prueba, los días que quedan en una barra); el estudio con sus integrantes (iniciales, nombre, correo y rol); y las invitaciones.
   - **Preferencias:** el tema con una muestra de cada uno, el sonido del mazo con «Probar» y el modo privado, con interruptores.
+
+### 11.13 Verificación de constancias
+
+- **Propósito:** que un juzgado, un perito o la contraparte comprueben un expediente de Iusia sin cuenta.
+- **Pública**, fuera del marco y sin sesión, en su propio chunk: una banda de tinta con la marca y el nombre, y el formulario sobre papel.
+- **El código** se acepta como se copie: mayúsculas o minúsculas, con espacios o guiones de más. Con menos de 20 caracteres, avisa sin consultar.
+- **Veredicto:** «La constancia es auténtica», con el escudo en el tono positivo, o «La constancia no pasó la comprobación», en el de peligro, y qué falló (el registro o la firma).
+- **Datos:** el código, el cálculo, cuándo se emitió, los datos oficiales, el motor (y el commit) y la firma. La firma se comprueba también en el navegador con WebCrypto (Ed25519) y la clave pública: «Comprobada por el servidor y también en este navegador». Sin Ed25519 en el navegador, queda la del servidor.
+- **Detalles técnicos** (plegados): las huellas de registro, solicitud, respuesta, anterior y datos, la firma y la huella de la clave pública, en mono y cortadas donde haga falta.
+- **Nunca** muestra datos de la persona ni importes. Un código que no existe y el límite de consultas (429, con la espera) tienen su aviso.
+
+### 11.14 Índices oficiales
+
+- **Propósito:** ver las series con que calcula el motor (IPC, RIPTE, tasa pasiva del BCRA e ISBIC), con su fuente, para explicar de dónde sale un coeficiente o una movilidad.
+- **En el riel**, al final de «Reajuste y cobro», con su denominación índigo (`--hue-indices`) y la viñeta del ábaco.
+- **Controles:** la serie en un grupo de botones (`aria-pressed`) y el período en un desplegable: 12 meses, 24 (por defecto), 5 años o toda la serie. Cada serie se pide una vez (`GET /v1/indices/{serie}`) y el período solo recorta lo que se muestra.
+- **Resumen:** la descripción de la serie, para qué la usa el motor, el último dato con su mes, la variación del mes, la cobertura, la unidad y la fuente con su enlace, en una fila propia.
+- **Gráfico:** los valores del período en una línea con su área en el color del módulo, que se descubre de izquierda a derecha. Solo ubica los valores de la API en la pantalla; la tabla es la versión accesible.
+- **Mes por mes:** período, valor y variación mensual, de lo más nuevo a lo más viejo, tal como los devuelve la API (`formatDecimal`, sin pasar por un número). Se ven 12 y el resto a pedido.
 
 ---
 
@@ -973,7 +1006,8 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | **Subformulario condicional** | Una casilla o una opción que abre un `fieldset` con su explicación arriba (título de ejecución, simultaneidad). Sus campos viajan solo si está activo |
 | **Grupo repetible** | Un `fieldset` por fila («Cargo 1», «Período simultáneo 2»), con «Quitar» y un botón «Agregar…» al pie |
 | **Tarjeta de reglas** | La actividad diferencial elegida: edad, años, método, modalidad y cada regla con su `NormBadge` |
-| **Importar CSV** (`.csv-import`) | Una fila con el ícono del módulo, el rótulo, las columnas esperadas y el botón de archivo. El estado aparece debajo solo si hay mensaje |
+| **Desde una planilla** (`PlanillaInput`, `.planilla`) | Plegado al pie de la lista. Adentro, las columnas esperadas, un campo para pegar lo copiado de Excel o Google Sheets y, como alternativa, el botón de archivo CSV. El estado aparece debajo solo si hay mensaje |
+| **Atajo a datos del caso** (`.atajo-carga`) | Una fila con el ícono del módulo, qué hay y un botón: «Usar las de la carga», «Completar los haberes» |
 | **Importar la Historia Laboral** | Zona para soltar el archivo, lectura en el navegador con progreso cancelable y filas lista / para revisar / omitida |
 | **Control segmentado** | Filtros de vista y densidad, con indicador deslizante |
 | **Pill de estado** (`StatusPill`) | Ícono más texto, en los seis tonos semánticos |
@@ -1013,7 +1047,7 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 - **Marcar antes de enviar lo que el contrato rechazaría:** importes en cero o negativos, un período que termina antes de empezar o después del cese, filas del mismo cargo que comparten meses, años parciales por encima de los totales, una sentencia firme antes de dictarse, una modalidad que no coincide con la actividad. Es validación de forma: nunca se calcula un monto.
 - **Validar al salir del campo y al enviar.** El resumen de errores recibe el foco.
 - **Nunca se borra lo cargado** ante un error del motor: el formulario queda como estaba, con el motivo arriba.
-- **Importar antes que tipear:** la Historia Laboral y los CSV son la vía rápida, y lo importado se revisa antes de entrar.
+- **Importar antes que tipear:** la Historia Laboral, lo que el caso ya tiene y lo que calcula la API son la vía rápida, y lo importado se revisa antes de entrar. Nadie arma ni descarga un archivo para cargar datos: una planilla se pega.
 
 ### 12.3 Modo privado
 
@@ -1235,12 +1269,13 @@ Lo que Iusia imprime termina en un expediente judicial o administrativo, en mano
 2. **Índice** de los resultados.
 3. **Una sección por resultado**, con los mismos componentes de la pantalla y su trazabilidad abierta.
 4. **Foliado:** «Hoja n de m» abajo a la derecha de cada hoja (`@page` con `counter(page)` y `counter(pages)`).
+5. **QR de cada constancia** (`CodigoQr`), con la dirección de verificación: en SVG para que se imprima nítido, de 22 mm en papel (un módulo pasa del medio milímetro), corrección de errores M y dos módulos de margen. Siempre oscuro sobre blanco, también en el tema oscuro y con colores forzados, porque hay lectores que no leen el invertido.
 
 ### 16.3 Excel
 
 - Un libro con una hoja por resultado («Haber ·», «Movilidad ·», «Liquidación ·»), con las mismas filas del régimen especial o diferencial que la pantalla.
 - Los montos que exceden la precisión de Excel viajan como texto.
-- El encabezado de la planilla va en jade `#0A7259` con texto blanco.
+- El encabezado de la planilla va en el violeta de la marca `#6B2FD6`, con texto blanco (6,9:1).
 
 ---
 
@@ -1250,7 +1285,7 @@ Los casos contienen **datos personales** del afiliado (nombre, CUIL, fechas, rem
 
 - **Nada del caso en el navegador:** ni en `localStorage` ni en `sessionStorage`. Solo las preferencias del equipo (tema, densidad, riel) y, con el mock, el id de la cuenta ficticia.
 - **Los casos guardados se cifran en el servidor** (AES-256-GCM). El nombre del caso queda en claro para buscar.
-- **La Historia Laboral se lee en el navegador:** el PDF no sale del equipo, y el nombre, el DNI y el CUIL del documento no se guardan.
+- **La Historia Laboral se lee en el navegador:** el PDF no sale del equipo. El DNI y el CUIL no se guardan; el nombre, solo si la persona lo elige como nombre del caso (decisión del humano, T-65).
 - **El catálogo de actividades** se guarda solo mientras dura la pestaña, y no tiene datos del caso.
 - **Computadora compartida y pantalla compartida:** modo privado, sesión de 12 horas sin extensión y cierre de sesión visible en la cuenta.
 - **Ejemplos y diseños con datos ficticios** («Pérez Ficticio, Juan»). Ninguna captura de Figma ni de documentación con datos reales.
@@ -1414,15 +1449,57 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Acceso | La luz del lienzo: cada trazo se graba con una luz en la punta, una luz rasante cruza mientras se construye, una lumbre sube detrás del templo y el sello se enciende al final | §11.1 |
 | Marca | El nombre en mayúsculas romanas, «IUSIA», con IUS resaltado; en el acceso, con resplandor, filete y un destello al terminar la obra | §3.2 |
 
+### 21.1g Hecho en v5.9
+
+| Pantalla | Mejora | Dónde |
+| --- | --- | --- |
+| Casos | Guardar sella cada cálculo en el servidor; la portada muestra la cuenta corriente con el código de cada constancia | §11.4 |
+| Entrega | Cada hoja lleva el código de su constancia y dónde verificarla | §11.11 |
+| Verificación | Pantalla pública para comprobar una constancia, con la firma comprobada también en el navegador | §11.13 |
+| Marco | Los detalles de conexión dicen la versión del motor y la huella de los datos | §11 |
+
+### 21.1h Hecho en v5.9 (índices)
+
+| Pantalla | Mejora | Dónde |
+| --- | --- | --- |
+| Índices | Consulta de las series oficiales (IPC, RIPTE, tasa pasiva, ISBIC) con su fuente, un gráfico y la tabla mes por mes | §11.14 |
+| Pruebas | Los e2e corren en el Chrome del equipo, sin descargar navegadores: `PLAYWRIGHT_CHANNEL=chrome npx playwright test` (con Prism) y `--config playwright.integration.config.ts` (con FastAPI). En un worktree, Vite con `vite.local.config.ts`, o las fuentes dan 403 | §23 |
+
+### 21.1i Pulido de v5.9
+
+| Pantalla | Mejora | Dónde |
+| --- | --- | --- |
+| Hilo del caso | En tablet, el fundido izquierdo aparece al desplazar la franja y el derecho se va al llegar al final (línea de tiempo de desplazamiento; sin ella, queda el fundido derecho) | §10 |
+| Excel | El encabezado de cada hoja pasa del jade al violeta de la marca (`#6B2FD6`, con blanco encima a 6,9:1) | §16 |
+
+### 21.1j QR del expediente
+
+| Pantalla | Mejora | Dónde |
+| --- | --- | --- |
+| Entrega | Cada constancia lleva su QR junto al código, para verificarla con el teléfono desde el papel (`uqr`, solo en el chunk del expediente) | §16.2 |
+| Resultados | El menú «Entregar» quedaba debajo de la tarjeta del resultado, y «Entregar el expediente» no se podía tocar: el encabezado con viñeta sube de capa mientras el menú está abierto. Un e2e lo cubre | §11.11 |
+
+### 21.1k Carga del caso (T-65)
+
+| Pantalla | Mejora | Dónde |
+| --- | --- | --- |
+| Carga del caso | Borrador automático sin sellar, con su estado junto a «Guardar» | §11.5 |
+| Carga del caso | «Caso nuevo» con confirmación: descarta lo sin guardar o cierra (y archiva, si se pide) lo guardado | §11.5 |
+| Carga del caso | La Historia Laboral se achica a una línea con datos, propone nombre y cese, entra directo al caso y agrupa el plan de pagos | §11.5 |
+| Carga del caso | «Corregir la fecha de cese» cuando el motor señala ese campo (T-64) | §11.5 |
+
+### 21.1l Cargar sin archivos CSV (T-66)
+
+- **Planilla plegada:** «Desde una planilla» reemplaza los botones de CSV en la carga del caso, el retiro, la pensión y la liquidación. Va al pie y plegado, porque la Historia Laboral y los atajos van primero.
+- **Pegar en lugar de armar un archivo:** el lector acepta tabuladores, encabezado opcional (sin él, las columnas van en orden), filas que terminan antes si falta lo opcional, períodos MM/AAAA, fechas DD/MM/AAAA, «Autónomo» o «Relación de dependencia», y los importes con signo pesos y separador de miles, como «$ 1.234.567,89». Un separador seguido de tres cifras es de miles, porque los importes tienen a lo sumo dos decimales.
+- **Retiro y pensión:** el ingreso base ofrece «Usar las de la carga» si la carga del caso tiene remuneraciones que no están, y lee la Historia Laboral solo para las remuneraciones (`soloRemuneraciones`): sin servicios, nombre, cese ni sexo.
+- **Liquidación:** «Completar con lo que pagó ANSES» propone el haber inicial que calculó Iusia en el caso y lo dice; si ANSES otorgó otro, se cambia. Los meses que ya están no se repiten.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |
 | --- | --- | --- |
-| Media | Índices | El backend ya sirve `GET /v1/indices/{serie}` (IPC, RIPTE, tasa pasiva del BCRA) y ninguna pantalla lo muestra. Una consulta de solo lectura, con la serie, su fuente y su norma, ayudaría a explicar un coeficiente |
-| Media | Verificación | Correr los e2e de Playwright con Prism y contra FastAPI en una PC con los navegadores de esta versión instalados |
-| Baja | Hilo del caso | En tablet, un fundido también a la izquierda cuando la franja está desplazada |
 | Baja | Figma | Pasar a Figma la marca de la columna, el mazo, los grabados y las viñetas (con sus animaciones), la paleta v5.4 y el menú de la cuenta |
-| Baja | Excel | El encabezado de la planilla sigue en jade; decidir si pasa al morado |
 
 **Se mantiene a propósito:** el lugar reservado del elenco en el acceso. Es la reserva de su entrada: quitarlo correría el formulario al llegar el chunk (CLS).
 

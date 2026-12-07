@@ -44,8 +44,43 @@ describe('Importar la Historia Laboral', () => {
     expect(servicios).toHaveLength(4)
     expect(pagos).toHaveLength(10)
     expect(pagos).toContainEqual({ periodo: '2026-06', monto: '1500000.00', tipo: 'dependencia', sac: '500000.00' })
-    expect(afiliado).toEqual({ sexo: 'mujer' })
-    expect(screen.getByRole('status')).toHaveTextContent('Se agregaron 4 servicios y 10 remuneraciones al caso.')
+    // T-65: con el caso sin nombre ni cese, la importación los propone marcados.
+    expect(afiliado).toEqual({ sexo: 'mujer', nombre: 'Persona Ficticia', cese: '2026-10-31' })
+    expect(screen.getByRole('status')).toHaveTextContent('Se agregaron 4 servicios y 10 remuneraciones al caso. La fecha de cese quedó en el 31/10/2026.')
+    // Las remuneraciones entran directo al caso: no hay que bajar un CSV para volver a subirlo.
+    expect(screen.queryByRole('button', { name: /CSV/ })).not.toBeInTheDocument()
+  })
+
+  it('un nombre o un cese que el caso ya tiene distinto se propone sin marcar', async () => {
+    const user = userEvent.setup()
+    const onAdd = vi.fn()
+    render(<HistoryDocumentInput existing={vacio} onAdd={onAdd} actual={{ nombre: 'Gómez Ficticia, Ana', cese: '2020-03-31' }} />)
+
+    await user.upload(screen.getByLabelText('Elegir el archivo'), pdf())
+
+    const nombre = await screen.findByRole('checkbox', { name: /Nombrar el caso «Persona Ficticia»/ })
+    expect(nombre).not.toBeChecked()
+    expect(screen.getByText('Hoy se llama «Gómez Ficticia, Ana».')).toBeVisible()
+    const cese = screen.getByRole('checkbox', { name: /Usar el 31\/10\/2026 como fecha de cese/ })
+    expect(cese).not.toBeChecked()
+    await user.click(cese)
+    await user.click(screen.getByRole('button', { name: 'Agregar al caso' }))
+    expect(onAdd.mock.calls[0][2]).toEqual({ sexo: 'mujer', cese: '2026-10-31' })
+  })
+
+  it('con el caso cargado es una línea con lo importado, que se abre para importar otra', async () => {
+    const user = userEvent.setup()
+    render(<HistoryDocumentInput existing={vacio} onAdd={vi.fn()} compacto resumen="Importaste 4 servicios y 10 remuneraciones." />)
+
+    expect(screen.getByRole('status')).toHaveTextContent('Importaste 4 servicios y 10 remuneraciones.')
+    expect(screen.queryByLabelText('Elegir el archivo')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Importar otra' }))
+    await user.upload(screen.getByLabelText('Elegir el archivo'), pdf())
+    await user.click(await screen.findByRole('button', { name: 'Agregar al caso' }))
+
+    // Al agregar vuelve a ser una línea, con el foco en su botón.
+    expect(screen.getByRole('button', { name: 'Importar otra' })).toHaveFocus()
+    expect(screen.queryByLabelText('Elegir el archivo')).not.toBeInTheDocument()
   })
 
   it('acepta un archivo arrastrado y soltado', async () => {

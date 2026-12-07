@@ -62,8 +62,10 @@ async def _sin_datos(_: Request, exc: Exception) -> JSONResponse:
 
 
 async def _solicitud_incoherente(_: Request, exc: ErrorDeSolicitud) -> JSONResponse:
-    """La solicitud cumple el esquema pero no permite calcular."""
-    return _respuesta(422, Error(codigo="SOLICITUD_INVALIDA", mensaje=str(exc)))
+    """La solicitud cumple el esquema pero no permite calcular. Si se sabe qué dato corregir,
+    va en `detalles`."""
+    detalles = [DetalleError(campo=exc.campo, problema=str(exc))] if exc.campo else None
+    return _respuesta(422, Error(codigo="SOLICITUD_INVALIDA", mensaje=str(exc), detalles=detalles))
 
 
 async def _error_api(_: Request, exc: ErrorApi) -> JSONResponse:

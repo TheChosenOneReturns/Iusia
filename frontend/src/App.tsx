@@ -18,6 +18,8 @@ import {
   EntregaPage,
   IngresarPage,
   InvitacionPage,
+  VerificacionPage,
+  IndicesPage,
   RecuperarPage,
   VerificarPage,
   HaberInicialPage,
@@ -91,6 +93,9 @@ function CaseRoutes({ store }: { store: CaseStore }) {
       {/* Los enlaces de los correos: andan con o sin sesión (el token viene en el fragmento). */}
       <Route path="/verificar" element={bare(<VerificarPage />)} />
       <Route path="/invitacion" element={bare(<InvitacionPage />)} />
+      {/* Pública: un juzgado o un perito comprueban una constancia sin cuenta (T-58). */}
+      <Route path="/verificacion" element={bare(<VerificacionPage />)} />
+      <Route path="/verificacion/:codigo" element={bare(<VerificacionPage />)} />
       {/* Todo lo demás exige cuenta. La landing pública vendrá aparte; por ahora la raíz lleva al acceso. */}
       <Route element={<RequireSession />}>
         <Route element={<AppShell activeCalculation={haberInicial} />}>
@@ -104,6 +109,7 @@ function CaseRoutes({ store }: { store: CaseStore }) {
           <Route path="/movilidad" element={<MovilidadPage />} />
           <Route path="/moratoria" element={<MoratoriaPage />} />
           <Route path="/liquidacion" element={<LiquidacionPage />} />
+          <Route path="/indices" element={<IndicesPage />} />
           <Route path="/casos" element={<CasosPage />} />
           <Route path="/casos/:id" element={<CasoPortadaPage />} />
           <Route path="/cuenta" element={<CuentaPage />} />

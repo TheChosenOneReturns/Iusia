@@ -1,6 +1,6 @@
 import { Vineta } from '../../components/brand/Vineta'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { Archive, ArrowRight, Check, FolderOpen, MoreHorizontal, RotateCcw } from 'lucide-react'
+import { Archive, ArrowRight, Check, FolderOpen, MoreHorizontal, RotateCcw, ShieldCheck } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { useDataVersion } from '../../api/useDataVersion'
@@ -10,9 +10,11 @@ import { caseStages } from '../../lib/caso/caseStore'
 import { mainPath, stageInfo } from '../../lib/caso/caseThreadRoutes'
 import { useSession } from '../../lib/casos/session'
 import { caseState, puedeGuardar, type Caso } from '../../lib/casos/types'
+import { etapaDelHilo, type Etapa } from '../../lib/casos/resultados'
 import { formatPeriodo } from '../../lib/format'
 import { showToast } from '../../lib/toast'
 import { lastStage, tramiteLabels, useOpenCase } from './caseActions'
+import { CuentaCorriente } from './CuentaCorriente'
 
 const stateLabels = { borrador: 'Borrador', calculado: 'Calculado', desactualizado: 'Desactualizado' } as const
 const stateTones = { borrador: 'prescribed', calculado: 'official', desactualizado: 'warning' } as const
@@ -243,6 +245,7 @@ export function CasoPortadaPage() {
 
   const estado = caseState(caso, vigente)
   const nextStage = mainPath.find((stage) => !caso.snapshot.stages[stage])
+  const sealedStages = new Set(Object.keys(caso.sellos ?? {}).map((etapa) => etapaDelHilo[etapa as Etapa].stage))
   return (
     <div className="grid min-w-0 gap-6">
       <header className="con-vineta caso-portada-encabezado grid gap-2">
@@ -283,6 +286,9 @@ export function CasoPortadaPage() {
                     : 'Pendiente'}
                 </span>
                 {isNext && <span className="case-thread-next">Siguiente</span>}
+                {sealedStages.has(stage) && (
+                  <span className="portada-etapa-sello"><ShieldCheck aria-hidden="true" size={13} strokeWidth={2} /> Con constancia</span>
+                )}
                 {outdated && <StatusPill tone="warning">Desactualizado</StatusPill>}
               </li>
             )
@@ -295,6 +301,8 @@ export function CasoPortadaPage() {
           <button type="button" className="inicio-secundario" onClick={() => openCase(caso, '/caso')}>Ir a la carga</button>
         </div>
       </section>
+
+      <CuentaCorriente casoId={caso.id} />
     </div>
   )
 }

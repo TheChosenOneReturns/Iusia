@@ -54,7 +54,8 @@ export function separar(snapshot: CaseSnapshot): { borrador: CaseSnapshot; resul
 
   const haber = fields[HABER]
   if (esObjeto(haber) && esObjeto(haber.result) && version(haber.result)) {
-    const solicitud = esObjeto(fields[SOLICITUD_HABER]) ? fields[SOLICITUD_HABER] as Objeto : {}
+    // La solicitud que produjo el resultado; la de la carga, si el cálculo es anterior a que viaje con él.
+    const solicitud = esObjeto(haber.request) ? haber.request : esObjeto(fields[SOLICITUD_HABER]) ? fields[SOLICITUD_HABER] as Objeto : {}
     resultados.haber_inicial = { solicitud, resultado: haber.result, version_datos: version(haber.result)! }
     const marca: Objeto = { [MARCA]: 'haber_inicial', criterion: haber.criterion }
     const comparison = haber.comparison
@@ -86,6 +87,19 @@ export function separar(snapshot: CaseSnapshot): { borrador: CaseSnapshot; resul
   return { borrador: { fields, stages: snapshot.stages }, resultados }
 }
 
+/**
+ * El borrador que guarda el autoguardado: sin resultados, que se sellan solo al tocar «Guardar» (cada sello es una
+ * constancia para siempre). Saca también la marca de un resultado que el servidor no tiene, porque reabrir el caso
+ * con la marca y sin el resultado lo dejaría roto; un resultado ya guardado conserva su marca y queda el guardado.
+ */
+export function borradorParaAutoguardar(snapshot: CaseSnapshot, guardadas: ReadonlySet<Etapa>): CaseSnapshot {
+  const { borrador } = separar(snapshot)
+  for (const [clave, valor] of Object.entries(borrador.fields)) {
+    if (esObjeto(valor) && typeof valor[MARCA] === 'string' && !guardadas.has(valor[MARCA] as Etapa)) delete borrador.fields[clave]
+  }
+  return borrador
+}
+
 /** Arma el caso en memoria con el borrador y los resultados guardados. */
 export function unir(borrador: unknown, resultados: Partial<Record<Etapa, { solicitud: unknown; resultado: unknown }>>): CaseSnapshot {
   const base = esObjeto(borrador) ? borrador : {}
@@ -100,6 +114,7 @@ export function unir(borrador: unknown, resultados: Partial<Record<Etapa, { soli
       result: haber.resultado,
       ...(marca.criterion !== undefined ? { criterion: marca.criterion } : {}),
       ...(esObjeto(comparison) ? { comparison } : {}),
+      ...(esObjeto(haber.solicitud) && Object.keys(haber.solicitud).length ? { request: haber.solicitud } : {}),
     }
   } else if (esObjeto(fields[HABER]) && MARCA in fields[HABER]) {
     delete fields[HABER]
@@ -135,4 +150,79 @@ export function etapasDe(etapas: Etapa[], at: string, resultados?: Partial<Recor
 /** Firma de un resultado, para no volver a enviar lo que el servidor ya tiene. */
 export function firma(entrada: ResultadoEntrada | { solicitud: unknown; resultado: unknown; version_datos: string }) {
   return JSON.stringify([entrada.version_datos, entrada.solicitud, entrada.resultado])
+}
+
+/** Los cálculos que el servidor sabe sellar (contrato T-58, `CalculoSellable`). */
+export type Calculo = 'haber_inicial' | 'retiro_invalidez' | 'pension' | 'movilidad' | 'liquidacion' | 'moratoria'
+
+/**
+ * Una corrida del motor que respalda una etapa: el cálculo, la solicitud tal como la hizo la pantalla y dónde va
+ * su respuesta dentro del resultado de la etapa (`null`: es el resultado entero).
+ */
+export interface Corrida {
+  calculo: Calculo
+  solicitud: Objeto
+  camino: 'result' | 'legal' | 'judicial' | null
+}
+
+/**
+ * Las corridas de cada etapa, como las hizo cada pantalla. La comparación es el haber con el otro criterio; la
+ * movilidad, el escenario legal (sin tramos) y, si hay tramos, el de la sentencia (`compareMovement`).
+ */
+export function corridas(etapa: Etapa, { solicitud, resultado }: ResultadoEntrada): Corrida[] {
+  switch (etapa) {
+    case 'haber_inicial':
+      return [{ calculo: 'haber_inicial', solicitud, camino: null }]
+    case 'comparacion':
+      return esObjeto(resultado.result) ? [{ calculo: 'haber_inicial', solicitud, camino: 'result' }] : []
+    case 'retiro_invalidez':
+    case 'pension':
+    case 'liquidacion':
+      return [{ calculo: etapa, solicitud, camino: null }]
+    case 'movilidad': {
+      const { tramos_sentencia: tramos, treinta_anios_efectivos: treinta, ...campos } = solicitud
+      const base: Objeto = treinta === true ? { ...campos, treinta_anios_efectivos: true } : campos
+      const lista: Corrida[] = []
+      if (esObjeto(resultado.legal)) lista.push({ calculo: 'movilidad', solicitud: base, camino: 'legal' })
+      if (esObjeto(resultado.judicial) && Array.isArray(tramos) && tramos.length > 0) {
+        lista.push({ calculo: 'movilidad', solicitud: { ...base, tramos_sentencia: tramos }, camino: 'judicial' })
+      }
+      return lista
+    }
+  }
+}
+
+/** La etapa con la respuesta sellada en su lugar. La versión de datos sigue la regla de `separar`. */
+export function conRespuesta(etapa: Etapa, entrada: ResultadoEntrada, camino: Corrida['camino'], respuesta: Objeto): ResultadoEntrada {
+  const resultado = camino === null ? respuesta : { ...entrada.resultado, [camino]: respuesta }
+  const versionDatos = etapa === 'movilidad'
+    ? version(resultado.legal) ?? version(resultado.judicial)
+    : etapa === 'comparacion' ? version(resultado.result) : version(resultado)
+  return { ...entrada, resultado, version_datos: versionDatos ?? entrada.version_datos }
+}
+
+/** Constancia citada por un resultado guardado (contrato T-58, `ConstanciaCitada`). */
+export interface ConstanciaCitada {
+  id: string
+  codigo_verificacion: string
+  verificacion_url: string
+  calculo: Calculo
+  creada: string
+}
+
+/**
+ * Las constancias de una etapa guardada y la firma del resultado que respaldan. El expediente imprime los códigos
+ * solo si el resultado en memoria sigue siendo ese: un cálculo nuevo sin guardar no lleva el código del anterior.
+ */
+export interface SelloDeEtapa {
+  firma: string
+  constancias: ConstanciaCitada[]
+}
+
+export type SellosDelCaso = Partial<Record<Etapa, SelloDeEtapa>>
+
+/** ¿El resultado en memoria de la etapa es el que respaldan sus constancias guardadas? */
+export function selloVigente(sellos: SellosDelCaso | undefined, etapa: Etapa, actual: ResultadoEntrada | undefined) {
+  const sello = sellos?.[etapa]
+  return sello && actual && sello.firma === firma(actual) ? sello : undefined
 }

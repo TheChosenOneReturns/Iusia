@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { notaAguinaldoSinSeparar, parseDocumentHistory } from '../../src/features/caso/documentHistory'
+import { nombrePropio, notaAguinaldoSinSeparar, parseDocumentHistory } from '../../src/features/caso/documentHistory'
 import { historiaFicticia } from './historiaFicticia'
 
 const resumenServicio = ({ row, estado, tipoEmpleo }: { row: { desde: string; hasta: string; tipo: string; con_aportes: boolean }; estado: string; tipoEmpleo: string }) =>
@@ -8,12 +8,24 @@ const resumenServicio = ({ row, estado, tipoEmpleo }: { row: { desde: string; ha
 describe('Historia Laboral de ANSES', () => {
   const doc = parseDocumentHistory(historiaFicticia())
 
-  it('reconoce el formato, la emisión y el sexo del CUIL, sin guardar datos personales', () => {
+  it('reconoce el formato, la emisión, el nombre y el sexo del CUIL, sin guardar el CUIL', () => {
     expect(doc.formato).toBe('anses')
     expect(doc.emitido).toBe('2026-11-15')
     expect(doc.sexoSugerido).toBe('mujer')
     expect(doc.ocr).toBe(false)
-    expect(JSON.stringify(doc)).not.toContain('PERSONA FICTICIA')
+    // T-65: el nombre sirve para nombrar el caso; el CUIL solo dice el sexo y no queda.
+    expect(doc.nombre).toBe('Persona Ficticia')
+    expect(JSON.stringify(doc)).not.toContain('27-00000000-1')
+  })
+
+  it('propone como cese el fin del último servicio listo con aportes', () => {
+    expect(doc.ceseSugerido).toBe('2026-10-31')
+  })
+
+  it('escribe el nombre en mayúsculas y minúsculas, con las partículas en minúscula', () => {
+    expect(nombrePropio('PEREZ DE LA FUENTE MARIA')).toBe('Perez de la Fuente Maria')
+    expect(nombrePropio("D'ANGELO JUAN-PABLO")).toBe("D'Angelo Juan-Pablo")
+    expect(nombrePropio('ÑANDÚ  ÁLVAREZ')).toBe('Ñandú Álvarez')
   })
 
   it('arma los servicios con la evidencia de aportes y deja para revisar lo que el resumen no respalda', () => {
@@ -56,10 +68,27 @@ describe('Historia Laboral de ANSES', () => {
   })
 
   it('explica lo que no incorpora', () => {
-    expect(doc.omitidas.map(({ seccion, motivo }) => `${seccion}: ${motivo}`)).toEqual([
-      'Otros registros: Registro informativo: no se incorpora solo. Revisalo con el original.',
-      'Aportes desde 07/1994: REM. IMP. SS en cero: el mes no tiene remuneración sujeta a aportes.',
+    expect(doc.omitidas.map(({ seccion, texto, motivo }) => `${seccion}: ${texto}: ${motivo}`)).toEqual([
+      'Aportes desde 07/1994: EMPRESA UNO FICTICIA SA · 10/1998: REM. IMP. SS en cero: el mes no tiene remuneración sujeta a aportes.',
+      'Blanqueo: 1 renglón: Registro informativo: no se incorpora solo. Revisalo con el original.',
     ])
+  })
+
+  it('resume el plan de pagos en un renglón y un aviso, no en una fila por cuota', () => {
+    const lineas = historiaFicticia()
+    const plan = lineas.findIndex(({ text }) => text === 'PLAN DE PAGOS')
+    const cuotas = ['01', '02', '03'].map((mes, i) => ({
+      ...lineas[plan], text: `${mes}/2010  12.345,67  1234567890  0${i + 2}/2010  1.000.000,00  CUOTA PAGA`,
+    }))
+    const conPlan = parseDocumentHistory([...lineas.slice(0, plan + 1), ...cuotas, ...lineas.slice(plan + 2)])
+
+    expect(conPlan.omitidas.filter(({ seccion }) => seccion === 'Plan de pagos')).toEqual([
+      { page: lineas[plan].page, seccion: 'Plan de pagos', texto: '3 renglones de 01/2010 a 04/2010', motivo: 'Registro informativo: no se incorpora solo. Revisalo con el original.' },
+    ])
+    expect(conPlan.avisos).toContainEqual({
+      nivel: 'info',
+      texto: 'Registra un plan de pagos de 3 renglones, con períodos de 01/2010 a 04/2010: es una moratoria o una deuda regularizada, no remuneraciones. Si es una moratoria, revisala en Moratoria.',
+    })
   })
 
   it('resume cada empleo con sus meses con aportes y remuneraciones', () => {

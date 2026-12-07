@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { components } from '../../api/schema'
 import { contractDate, contractMoney, contractMonth, optionalNonNegativeMoney } from '../../lib/contractFields'
 import { courtIntervalSchema, type CourtIntervalRow } from '../../lib/courtIntervals'
-import { readCsvRows } from '../../lib/readCsvRows'
+import { importeDePlanilla, periodoDePlanilla, readCsvRows } from '../../lib/readCsvRows'
 
 const paymentSchema = z.object({
   periodo: contractMonth,
@@ -121,10 +121,15 @@ export function liquidationExample(request: LiquidationRequest) {
   return undefined
 }
 
-/** Lee el CSV de haberes: `periodo` y `monto`, y si vienen, `suplemento` y `subsidios`. */
+/** Lee la planilla de haberes: `periodo` y `monto`, y si vienen, `suplemento` y `subsidios`. */
 export function importPayments(text: string): PaymentInput[] {
   return readCsvRows(text, ['periodo', 'monto'], separateAmounts).map((row, index) => {
-    const parsed = paymentSchema.safeParse(row)
+    const parsed = paymentSchema.safeParse({
+      ...row,
+      periodo: periodoDePlanilla(row.periodo),
+      monto: importeDePlanilla(row.monto),
+      ...Object.fromEntries(separateAmounts.filter((key) => row[key]).map((key) => [key, importeDePlanilla(row[key])])),
+    })
     if (!parsed.success) {
       throw new Error(`Fila de haberes ${index + 1}: ${parsed.error.issues[0].message}`)
     }

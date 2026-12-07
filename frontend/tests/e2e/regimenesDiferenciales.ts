@@ -1,6 +1,7 @@
 import { expect, type Page } from './fixtures'
 import constructionRequest from '../../../contracts/ejemplos/haber-inicial-construccion.solicitud.json' with { type: 'json' }
 import hazardousRequest from '../../../contracts/ejemplos/haber-inicial-tareas-penosas.solicitud.json' with { type: 'json' }
+import { archivoDePlanilla } from './planilla'
 
 /**
  * Recorridos de T-55 (#175) con las solicitudes de los ejemplos de T-48. Los usan `regimenesDiferenciales.spec.ts`
@@ -41,7 +42,7 @@ async function loadCase(page: Page, input: DifferentialExample, chooseActivity: 
   await page.getByLabel(/^Fecha de nacimiento/).fill(input.afiliado.fecha_nacimiento)
   await page.getByRole('button', { name: 'Continuar' }).click()
 
-  await page.getByLabel('Importar servicios desde CSV').setInputFiles({
+  await (await archivoDePlanilla(page, 'servicios')).setInputFiles({
     name: 'servicios.csv', mimeType: 'text/csv',
     buffer: Buffer.from([
       'desde;hasta;tipo;con_aportes;regimen_diferencial',

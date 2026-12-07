@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Check, Download } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import type { ZodIssue } from 'zod'
 import { apiEnv } from '../../api/client'
 import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
@@ -10,7 +10,7 @@ import {
   benefits, criteria, detailsSchema, normalizeServiceMoratoria, payDetailsSchema, prepareCase, serviceTypes,
   servicesSchema, type CaseDetails, type CaseRequest, type PayInput, type ServiceInput,
 } from './caseDraft'
-import { CaseInput, CaseSelect, CsvInput, FoldedField, secondaryButton } from './CaseFields'
+import { CaseInput, CaseSelect, FoldedField, PlanillaInput, secondaryButton } from './CaseFields'
 import {
   activityLabels, differentialLabels, manualActivity, modalityLabels, requiresDeclaredThresholds, usesRequestDate,
   type ActivityChoice, type DifferentialRegime,
@@ -32,6 +32,7 @@ import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { MonthlyLedger } from '../../components/ui/MonthlyLedger'
 import { remunerationText } from '../../components/ui/ledgerTexts'
 import { useCaseField } from '../../lib/caso/caseStore'
+import { useSession } from '../../lib/casos/session'
 import { AnimatedAsset } from '../../components/motion/AnimatedAsset'
 import { OtherBenefitsField } from '../garantias/OtherBenefitsField'
 
@@ -252,6 +253,14 @@ function CaseReview({ request }: { request: CaseRequest }) {
   )
 }
 
+/** Nombre de cada campo que el motor puede señalar en `detalles`, como lo ve la persona. */
+const fieldLabels: Record<string, string> = {
+  fecha_cese: 'Fecha de cese',
+  periodo_alta: 'Período de alta',
+  remuneraciones: 'Remuneraciones',
+  servicios: 'Servicios',
+}
+
 const emptyCaseDetails: CaseDetails = {
   periodo_alta: '', fecha_cese: '', prestacion: 'jubilacion_ordinaria', criterio_actualizacion: 'oficial',
   afiliado: { sexo: '', fecha_nacimiento: '' },
@@ -285,6 +294,12 @@ export function CaseWizard({
     ? { ...savedRequest, servicios: savedRequest.servicios.map(normalizeServiceMoratoria) }
     : savedRequest
   const [compare, setCompare] = useCaseField('carga.comparar', false)
+  // El nombre elegido al importar la Historia Laboral (nombra el caso al guardarlo) y lo último que se importó.
+  const [caseName, setCaseName] = useCaseField<string | undefined>('carga.nombre', undefined)
+  const [lastImport, setLastImport] = useCaseField<string | undefined>('carga.importacion', undefined)
+  const session = useSession()
+  const location = useLocation()
+  const wantsImport = (location.state as { importar?: boolean } | null)?.importar === true
   const calculation = useMutation({
     mutationFn: ({ body, compare }: { body: CaseRequest; compare: boolean }) => calculateInitial(body, compare),
     gcTime: 0,
@@ -321,6 +336,9 @@ export function CaseWizard({
   const showRequestDate = canUseDifferential && usesRequestDate(differentialRegime)
   const mockExample = request && initialExample(request)
   const showCare = canUseDifferential && !differentialRegime && caseDetails.afiliado.sexo === 'mujer'
+  const emptyCase = services.length === 0 && payRows.length === 0 && !caseDetails.periodo_alta && !caseDetails.fecha_cese
+  // El motor dice qué dato corregir (T-64): la fecha de cese lleva de vuelta a ese campo.
+  const ceseProblem = apiError?.detalles?.find(({ campo }) => campo === 'fecha_cese')?.problema
 
   useEffect(() => {
     if (!onSnapshotChange) return
@@ -573,20 +591,35 @@ export function CaseWizard({
         <ErrorSummary ref={errorSummary} errors={errors} title={errors.servicios ?? 'Revisá estos campos antes de seguir'} />
       )}
 
-      <HistoryDocumentInput
-        existing={{ services, payments: payRows }}
-        destacado={step === 0 && services.length === 0 && payRows.length === 0 && !caseDetails.periodo_alta && !caseDetails.fecha_cese}
-        onAdd={(importedServices, importedPayments, { sexo }) => {
-          if (importedServices.length > 0) addRows(importedServices, setServices)
-          if (importedPayments.length > 0) {
-            addRows(importedPayments, setPayRows)
-            setMode('mensual')
-          }
-          if (sexo) setCaseDetails((current) => ({ ...current, afiliado: { ...current.afiliado, sexo } }))
-          setRequest(undefined)
-          if (step === 3) changeStep(importedServices.length > 0 ? 1 : 2)
-        }}
-      />
+      {/* La Historia Laboral ocupa el lugar principal solo con el caso vacío; después es una línea para importar otra (T-65). */}
+      {step !== 0.5 && step < 3 && (
+        <HistoryDocumentInput
+          existing={{ services, payments: payRows }}
+          destacado={step === 0 && emptyCase}
+          compacto={!(step === 0 && emptyCase)}
+          abierto={wantsImport}
+          resumen={lastImport}
+          actual={{ nombre: caseName ?? session.casoAbierto?.nombre, cese: caseDetails.fecha_cese || undefined }}
+          onAdd={(importedServices, importedPayments, { sexo, nombre, cese }) => {
+            if (importedServices.length > 0) addRows(importedServices, setServices)
+            if (importedPayments.length > 0) {
+              addRows(importedPayments, setPayRows)
+              setMode('mensual')
+            }
+            if (sexo || cese) {
+              setCaseDetails((current) => ({
+                ...current,
+                ...(cese ? { fecha_cese: cese } : {}),
+                afiliado: { ...current.afiliado, ...(sexo ? { sexo } : {}) },
+              }))
+              if (cese) clearErrors('fecha_cese')
+            }
+            if (nombre) setCaseName(nombre)
+            setLastImport(`Importaste ${importedServices.length} ${importedServices.length === 1 ? 'servicio' : 'servicios'} y ${importedPayments.length} ${importedPayments.length === 1 ? 'remuneración' : 'remuneraciones'}.`)
+            setRequest(undefined)
+          }}
+        />
+      )}
 
       {step === 0 && (
         <>
@@ -653,9 +686,6 @@ export function CaseWizard({
 
       {step === 1 && (
         <>
-          <CsvInput id="csv-servicios" label="Importar servicios desde CSV"
-            columns="Columnas desde, hasta, tipo y con_aportes. Marcá los aportes con sí o no. Las columnas regimen_diferencial y moratoria (sí o no) son opcionales."
-            onBusy={setBusy} onImport={(text) => addRows(importServiceRows(text), setServices)} />
           {services.map((service, index) => (
             <fieldset key={service.id} className={rowBox}>
               <legend className="px-1 text-sm font-bold text-slate-700">Servicio {index + 1}</legend>
@@ -699,6 +729,10 @@ export function CaseWizard({
           >
             Agregar servicio
           </button>
+          <PlanillaInput id="csv-servicios" label="Elegir un archivo CSV de servicios"
+            columns="Columnas: desde, hasta, tipo (dependencia o autónomo) y con aportes (sí o no); si hace falta, régimen diferencial y moratoria (sí o no)."
+            example={'01/03/1990	31/12/1999	dependencia	sí'}
+            onBusy={setBusy} onImport={(text) => addRows(importServiceRows(text), setServices)} />
           {canUseDifferential && differentialRegime && (
             <DifferentialActivityFields regime={differentialRegime} sex={caseDetails.afiliado.sexo}
               activities={regimeActivities} pending={catalog.isPending} failed={catalog.isError} onRetry={() => void catalog.refetch()}
@@ -753,9 +787,6 @@ export function CaseWizard({
               <p className="m-0 text-sm text-slate-700">
                 Cargá remuneraciones sujetas a aportes sin aguinaldo para dependencia y rentas de referencia de las categorías al cese para autónomos. Si faltan los importes, podés revisar primero los servicios.
               </p>
-              <CsvInput id="csv-remuneraciones" label="Importar remuneraciones desde CSV"
-                columns="Columnas periodo y monto. Tipo es opcional y, si se omite, se usa dependencia."
-                onBusy={setBusy} onImport={(text) => addRows(importPayRows(text), setPayRows)} />
               <MonthlyLedger
                 rows={payRows}
                 errors={errors}
@@ -773,6 +804,10 @@ export function CaseWizard({
               >
                 Agregar remuneración
               </button>
+              <PlanillaInput id="csv-remuneraciones" label="Elegir un archivo CSV de remuneraciones"
+                columns="Columnas: período, monto y, si hace falta, tipo (si falta, dependencia)."
+                example={'10/2026	1.250.000,00'}
+                onBusy={setBusy} onImport={(text) => addRows(importPayRows(text), setPayRows)} />
             </>
           )}
         </>
@@ -801,12 +836,23 @@ export function CaseWizard({
               </NoDataNotice>
             )}
             {calculationError && !isNoData(apiError) && <p className="m-0 font-semibold">{calculationError}</p>}
-            {!!apiError?.detalles?.length && (
+            {/* Un detalle que repite el mensaje no se lista otra vez. */}
+            {!!apiError?.detalles?.some(({ problema }) => problema !== apiError.mensaje) && (
               <ul className="m-0 grid gap-1 ps-5 break-words">
-                {apiError.detalles.map(({ campo, problema }, index) => (
-                  <li key={index}>{campo} · {problema}</li>
+                {apiError.detalles.filter(({ problema }) => problema !== apiError.mensaje).map(({ campo, problema }, index) => (
+                  <li key={index}>{fieldLabels[campo] ?? campo} · {problema}</li>
                 ))}
               </ul>
+            )}
+            {ceseProblem && (
+              <button type="button" className={secondaryButton + ' mt-2 justify-self-start'} onClick={() => {
+                changeStep(0)
+                // Después del cambio de paso: el error queda en el campo y el resumen recibe el foco.
+                setErrors({ fecha_cese: ceseProblem })
+                focusOnUpdate.current = 'errors'
+              }}>
+                Corregir la fecha de cese
+              </button>
             )}
             <CodigoSolicitud error={apiError} />
           </div>

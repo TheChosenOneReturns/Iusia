@@ -27,16 +27,6 @@ interface Revision {
   problemas: string[]
 }
 
-function downloadCsv(kind: 'servicios' | 'remuneraciones', rows: string[][]) {
-  const csv = rows.map((row) => row.join(';')).join('\r\n') + '\r\n'
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = 'iusia-' + kind + '.csv'
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
 function pageNumber(file: File) {
   return Number(file.name.match(/(\d+)(?=\.[^.]+$)/)?.[1] ?? Infinity)
 }
@@ -68,15 +58,38 @@ function Contador({ valor, children, tono }: { valor: number; children: ReactNod
   )
 }
 
+/** Lo que la importación propone además de las filas: cada dato con su casilla, y se aplica solo si queda marcado. */
+export interface DatosImportados {
+  sexo?: 'mujer' | 'varon'
+  /** Nombre del caso, del encabezado del documento. */
+  nombre?: string
+  /** Fecha de cese (AAAA-MM-DD): el fin del último servicio con aportes. */
+  cese?: string
+}
+
 /**
  * Importar la Historia Laboral: se arrastra o se elige el PDF (o fotos), se lee en el navegador y se revisa qué
- * entra al caso. Cada fila dice de dónde sale y por qué queda lista, para revisar o afuera.
+ * entra al caso. Cada fila dice de dónde sale y por qué queda lista, para revisar o afuera. Con el caso ya cargado,
+ * queda como una línea para importar otra (T-65).
  */
-export function HistoryDocumentInput({ existing, onAdd, destacado = false }: {
+export function HistoryDocumentInput({ existing, onAdd, destacado = false, compacto = false, abierto = false, resumen, actual = {}, soloRemuneraciones = false }: {
   existing: { services: readonly ServiceInput[]; payments: readonly PayInput[] }
   /** Con el caso vacío, la importación es la primera opción y ocupa el lugar principal (DESIGN.md §11.5). */
   destacado?: boolean
-  onAdd: (services: ServiceInput[], payments: PayInput[], afiliado: { sexo?: 'mujer' | 'varon' }) => void
+  /** El caso ya tiene datos: se muestra una línea con lo importado y el botón para importar otra. */
+  compacto?: boolean
+  /** Abre la zona de importación aunque sea compacta, por ejemplo al llegar desde «Importar la Historia Laboral». */
+  abierto?: boolean
+  /** Lo que se importó antes, para la línea compacta. */
+  resumen?: string
+  /** Lo que el caso ya tiene: un dato igual no se vuelve a proponer, y uno distinto se propone sin marcar. */
+  actual?: { nombre?: string; cese?: string }
+  /**
+   * Retiro por invalidez y pensión (T-66): solo se toman las remuneraciones. No se proponen servicios, nombre, cese
+   * ni sexo, porque esas pantallas no los usan.
+   */
+  soloRemuneraciones?: boolean
+  onAdd: (services: ServiceInput[], payments: PayInput[], datos: DatosImportados) => void
 }) {
   const [reading, setReading] = useState(false)
   const [message, setMessage] = useState('')
@@ -85,14 +98,26 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false }: {
   const [review, setReview] = useState<Revision>()
   const [soloRevisar, setSoloRevisar] = useState(false)
   const [usarSexo, setUsarSexo] = useState(true)
+  const [usarNombre, setUsarNombre] = useState(true)
+  const [usarCese, setUsarCese] = useState(true)
+  const [expandido, setExpandido] = useState(abierto)
   const reader = useRef<AbortController | null>(null)
   const dragDepth = useRef(0)
   const fileInput = useRef<HTMLInputElement>(null)
   const reviewHeading = useRef<HTMLHeadingElement>(null)
   const wantsFocus = useRef(false)
+  // Al cerrar la revisión en modo compacto, el foco va al botón de la línea (el campo del archivo ya no está).
+  const compactButton = useRef<HTMLButtonElement>(null)
+  const focusCompact = useRef(false)
   const helpId = useId()
 
   useEffect(() => () => reader.current?.abort(), [])
+  useEffect(() => {
+    if (focusCompact.current && compactButton.current) {
+      focusCompact.current = false
+      compactButton.current.focus()
+    }
+  })
   useEffect(() => {
     if (review && wantsFocus.current) {
       wantsFocus.current = false
@@ -149,6 +174,9 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false }: {
       wantsFocus.current = true
       setSoloRevisar(false)
       setUsarSexo(true)
+      // Un dato que el caso ya tiene distinto se propone sin marcar: no se pisa lo que la persona cargó.
+      setUsarNombre(!actual.nombre)
+      setUsarCese(!actual.cese)
       setReview({ doc, seleccion: seleccionInicial(doc), paginas, problemas })
       setMessage('Lectura terminada.')
     } catch (cause) {
@@ -210,6 +238,25 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false }: {
   }, [doc, soloRevisar])
 
   const revisar = doc ? doc.services.filter((fila) => fila.estado === 'revisar').length + doc.payments.filter((fila) => fila.estado === 'revisar').length : 0
+  const nombrePropuesto = !soloRemuneraciones && doc?.nombre && doc.nombre !== actual.nombre ? doc.nombre : undefined
+  const cesePropuesto = !soloRemuneraciones && doc?.ceseSugerido && doc.ceseSugerido !== actual.cese ? doc.ceseSugerido : undefined
+  const sexoPropuesto = soloRemuneraciones ? undefined : doc?.sexoSugerido
+  const elegidos = soloRemuneraciones ? [] : servicios
+
+  if (compacto && !expandido && !review && !reading && !error) {
+    return (
+      <section id="historia-laboral" aria-labelledby="historia-laboral-titulo" className="historia-compacta">
+        <span className="historia-compacta-icono"><FileUp aria-hidden="true" size={16} strokeWidth={1.8} /></span>
+        <div className="grid min-w-0 gap-0.5">
+          <h3 id="historia-laboral-titulo" className="m-0 text-sm font-semibold text-slate-900">Historia Laboral</h3>
+          <p role="status" className="m-0 text-xs text-slate-700">{message || resumen || (soloRemuneraciones ? 'Importala para sumar las remuneraciones sin cargarlas a mano.' : 'Importala para sumar servicios y remuneraciones sin cargarlos a mano.')}</p>
+        </div>
+        <button ref={compactButton} type="button" className={secondaryButton + ' shrink-0'} onClick={() => setExpandido(true)}>
+          {resumen ? 'Importar otra' : 'Importar la Historia Laboral'}
+        </button>
+      </section>
+    )
+  }
 
   return (
     <section id="historia-laboral" aria-labelledby="historia-laboral-titulo" className="grid min-w-0 scroll-mt-5 gap-3">
@@ -267,7 +314,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false }: {
           </div>
 
           <div className="historia-contadores">
-            <Contador valor={doc.services.filter((fila) => fila.estado === 'lista').length}>servicios listos</Contador>
+            {!soloRemuneraciones && <Contador valor={doc.services.filter((fila) => fila.estado === 'lista').length}>servicios listos</Contador>}
             <Contador valor={doc.payments.filter((fila) => fila.estado === 'lista').length}>remuneraciones listas</Contador>
             <Contador valor={revisar} tono={revisar ? 'warning' : undefined}>para revisar</Contador>
             <Contador valor={doc.omitidas.length}>no se incorporan</Contador>
@@ -286,12 +333,37 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false }: {
             </ul>
           )}
 
-          {doc.sexoSugerido && (
+          {(nombrePropuesto || cesePropuesto) && (
+            <div className="grid gap-1">
+              {nombrePropuesto && (
+                <label className="flex min-h-10 items-start gap-2 text-sm">
+                  <input type="checkbox" className={checkStyle + ' mt-0.5'} checked={usarNombre} onChange={(event) => setUsarNombre(event.target.checked)} />
+                  <span>
+                    Nombrar el caso «{nombrePropuesto}»
+                    <span className="block text-xs text-slate-600">{actual.nombre ? `Hoy se llama «${actual.nombre}».` : 'Es el apellido y nombre del documento. El CUIL y el DNI no se guardan.'}</span>
+                  </span>
+                </label>
+              )}
+              {cesePropuesto && (
+                <label className="flex min-h-10 items-start gap-2 text-sm">
+                  <input type="checkbox" className={checkStyle + ' mt-0.5'} checked={usarCese} onChange={(event) => setUsarCese(event.target.checked)} />
+                  <span>
+                    Usar el {formatIsoDate(cesePropuesto)} como fecha de cese
+                    <span className="block text-xs text-slate-600">
+                      Es el fin del último servicio con aportes. El promedio toma los 120 meses anteriores al cese{actual.cese ? `; hoy está el ${formatIsoDate(actual.cese)}` : ''}.
+                    </span>
+                  </span>
+                </label>
+              )}
+            </div>
+          )}
+
+          {sexoPropuesto && (
             <label className="flex min-h-10 items-start gap-2 text-sm">
               <input type="checkbox" className={checkStyle + ' mt-0.5'} checked={usarSexo} onChange={(event) => setUsarSexo(event.target.checked)} />
               <span>
-                Usar «{doc.sexoSugerido === 'mujer' ? 'Mujer' : 'Varón'}» en los datos del afiliado
-                <span className="block text-xs text-slate-600">El CUIL empieza con {doc.sexoSugerido === 'mujer' ? '27' : '20'}.</span>
+                Usar «{sexoPropuesto === 'mujer' ? 'Mujer' : 'Varón'}» en los datos del afiliado
+                <span className="block text-xs text-slate-600">El CUIL empieza con {sexoPropuesto === 'mujer' ? '27' : '20'}.</span>
               </span>
             </label>
           )}
@@ -326,7 +398,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false }: {
             </label>
           )}
 
-          {doc.services.length > 0 && (
+          {!soloRemuneraciones && doc.services.length > 0 && (
             <details open className="min-w-0 rounded-lg border border-slate-200 p-3">
               <summary className="cursor-pointer font-semibold">Servicios ({servicios.length} de {doc.services.length} elegidos)</summary>
               <p className="my-2 text-sm text-slate-700">Salen de los meses con aportes del documento. Las fechas y los aportes se pueden corregir en el paso Servicios.</p>
@@ -433,27 +505,31 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false }: {
           )}
 
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={servicios.length + pagos.length === 0 && !(doc.sexoSugerido && usarSexo)} className="inicio-primario" onClick={() => {
-              onAdd(servicios.map((fila) => fila.row), pagos.map((fila) => fila.row), { sexo: usarSexo ? doc.sexoSugerido : undefined })
+            <button type="button" disabled={elegidos.length + pagos.length === 0 && !(sexoPropuesto && usarSexo) && !(nombrePropuesto && usarNombre) && !(cesePropuesto && usarCese)} className="inicio-primario" onClick={() => {
+              const datos: DatosImportados = {
+                ...(usarSexo && sexoPropuesto ? { sexo: sexoPropuesto } : {}),
+                ...(usarNombre && nombrePropuesto ? { nombre: nombrePropuesto } : {}),
+                ...(usarCese && cesePropuesto ? { cese: cesePropuesto } : {}),
+              }
+              onAdd(elegidos.map((fila) => fila.row), pagos.map((fila) => fila.row), datos)
               setReview(undefined)
+              setExpandido(false)
+              focusCompact.current = true
               fileInput.current?.focus()
-              setMessage(`Se agregaron ${servicios.length} ${servicios.length === 1 ? 'servicio' : 'servicios'} y ${pagos.length} ${pagos.length === 1 ? 'remuneración' : 'remuneraciones'} al caso.`)
+              setMessage(soloRemuneraciones
+                ? `Se agregaron ${pagos.length} ${pagos.length === 1 ? 'remuneración' : 'remuneraciones'}.`
+                : `Se agregaron ${servicios.length} ${servicios.length === 1 ? 'servicio' : 'servicios'} y ${pagos.length} ${pagos.length === 1 ? 'remuneración' : 'remuneraciones'} al caso.`
+                  + (datos.cese ? ` La fecha de cese quedó en el ${formatIsoDate(datos.cese)}.` : ''))
             }}>
-              Agregar al caso
+              {soloRemuneraciones ? 'Agregar las remuneraciones' : 'Agregar al caso'}
             </button>
-            {servicios.length > 0 && <button type="button" className={secondaryButton} onClick={() => downloadCsv('servicios', [
-              ['desde', 'hasta', 'tipo', 'con_aportes'],
-              ...servicios.map(({ row }) => [row.desde, row.hasta, row.tipo, row.con_aportes ? 'sí' : 'no']),
-            ])}>Descargar servicios (CSV)</button>}
-            {pagos.length > 0 && <button type="button" className={secondaryButton} onClick={() => downloadCsv('remuneraciones', [
-              ['periodo', 'monto', 'tipo', 'sac'],
-              ...pagos.map(({ row }) => [row.periodo, row.monto, row.tipo, row.sac ?? '']),
-            ])}>Descargar remuneraciones (CSV)</button>}
             <button type="button" className={secondaryButton} onClick={() => {
               setReview(undefined)
+              setExpandido(false)
+              focusCompact.current = true
               fileInput.current?.focus()
               setMessage('Se descartó la lectura.')
-            }}>Descartar</button>
+            }}>Descartar la lectura</button>
           </div>
         </div>
       )}

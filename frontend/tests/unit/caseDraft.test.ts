@@ -56,6 +56,18 @@ describe('Importación de historia laboral', () => {
 
   it('rechaza columnas ambiguas y devuelve la fila del primer importe inválido', () => {
     expect(() => importPayRows('periodo,monto,monto\n2026-10,100,200\n')).toThrow('encabezados')
-    expect(() => importPayRows('periodo;monto\n2026-10;100,25\n2026-11;1.200,50\n')).toThrow('Fila de remuneraciones 2')
+    expect(() => importPayRows('periodo;monto\n2026-10;100,25\n2026-11;1.20.50\n')).toThrow('Fila de remuneraciones 2')
+  })
+
+  it('lee lo que se pega desde una planilla: tabuladores, sin encabezado, MM/AAAA y separador de miles (T-66)', () => {
+    expect(importPayRows('10/2026\t$ 1.250.000,50\n11/2026\t1,300,000.00\tAutónomo\n')).toEqual([
+      { periodo: '2026-10', monto: '1250000.50', tipo: 'dependencia' },
+      { periodo: '2026-11', monto: '1300000.00', tipo: 'autonomo' },
+    ])
+    expect(importServiceRows('01/03/1990\t31/12/1999\tRelación de dependencia\tSí\n')).toEqual([
+      { desde: '1990-03-01', hasta: '1999-12-31', tipo: 'dependencia', con_aportes: true },
+    ])
+    expect(() => importPayRows('10/2026\t1000\tdependencia\textra\n')).toThrow('van periodo, monto')
+    expect(() => importPayRows('periodo\tmonto\n')).toThrow('no tiene filas')
   })
 })
