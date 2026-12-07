@@ -24,10 +24,32 @@ const recognizedPaymentSchema = z.object({
   concepto: z.string().trim().min(1, 'Indicá qué se pagó: reajuste administrativo, pago parcial o acuerdo.'),
 })
 
+/** Pago por fecha a cuenta de la sentencia (contrato T-73): va primero a intereses y después al capital vencido. */
+const paymentOnAccountSchema = z.object({
+  fecha: contractDate,
+  monto: contractMoney.refine(
+    (value) => !value.startsWith('-') && /[1-9]/.test(value),
+    'El pago a cuenta debe ser mayor a cero.',
+  ),
+  // Vacío no viaja: el concepto es opcional en el contrato.
+  concepto: z.string().trim().max(120, 'Hasta 120 caracteres.').optional().transform((value) => value || undefined),
+})
+
+/** Máximo de pagos a cuenta que acepta la API (contrato T-73). */
+export const MAX_PAGOS_A_CUENTA = 15
+
+export const aportesInssjp = {
+  general: 'General: 3 % hasta el haber mínimo y 6 % sobre lo que lo excede',
+  ex_autonomo: 'Ex autónomo: 6 %',
+} as const
+export type AporteInssjp = keyof typeof aportesInssjp
+
 export type PaymentInput = z.input<typeof paymentSchema>
 export type RecognizedPaymentInput = z.input<typeof recognizedPaymentSchema>
 export type PaymentRow = PaymentInput & { id: number }
 export type RecognizedPaymentRow = RecognizedPaymentInput & { id: number }
+export type PaymentOnAccountInput = z.input<typeof paymentOnAccountSchema>
+export type PaymentOnAccountRow = PaymentOnAccountInput & { id: number }
 export type LiquidationRequest = components['schemas']['LiquidacionSolicitud']
 export type LiquidationResult = components['schemas']['LiquidacionResultado']
 
@@ -39,19 +61,27 @@ export type SeparateAmount = (typeof separateAmounts)[number]
  * Borrador de la pantalla. Los campos de T-54 son opcionales porque un caso guardado antes no los trae.
  * `registrar` dice qué columnas aparte del haber se cargan: una columna apagada no valida ni viaja.
  */
-export type LiquidationDraft = Omit<LiquidationRequest, 'cobrado' | 'tramos_sentencia' | 'pagos_reconocidos'> & {
+export type LiquidationDraft = Omit<LiquidationRequest, 'cobrado' | 'tramos_sentencia' | 'pagos_reconocidos' | 'pagos_a_cuenta' | 'aporte_inssjp'> & {
   cobrado: PaymentRow[]
   tramos_sentencia: CourtIntervalRow[]
   registrar?: Partial<Record<SeparateAmount, boolean>>
   pagos_reconocidos?: RecognizedPaymentRow[]
+  /** T-73: opcionales porque un caso guardado antes no los trae. Vacío es «no descontar». */
+  pagos_a_cuenta?: PaymentOnAccountRow[]
+  aporte_inssjp?: AporteInssjp | ''
 }
 
-/** La solicitud sin lo vacío: los tramos, los pagos reconocidos y `fallo_abarca_subsidios` viajan solo si hay algo. */
-function toRequest({ tramos_sentencia, pagos_reconocidos, fallo_abarca_subsidios, ...body }: {
+/**
+ * La solicitud sin lo vacío: los tramos, los pagos (reconocidos y a cuenta), `fallo_abarca_subsidios` y el aporte
+ * al INSSJP viajan solo si hay algo.
+ */
+function toRequest({ tramos_sentencia, pagos_reconocidos, pagos_a_cuenta, aporte_inssjp, fallo_abarca_subsidios, ...body }: {
   tramos_sentencia: LiquidationRequest['tramos_sentencia'] & object
   pagos_reconocidos: LiquidationRequest['pagos_reconocidos'] & object
+  pagos_a_cuenta: (LiquidationRequest['pagos_a_cuenta'] & object)
+  aporte_inssjp?: AporteInssjp
   fallo_abarca_subsidios: boolean
-} & Omit<LiquidationRequest, 'tramos_sentencia' | 'pagos_reconocidos' | 'fallo_abarca_subsidios'>): LiquidationRequest {
+} & Omit<LiquidationRequest, 'tramos_sentencia' | 'pagos_reconocidos' | 'pagos_a_cuenta' | 'aporte_inssjp' | 'fallo_abarca_subsidios'>): LiquidationRequest {
   return {
     ...body,
     cobrado: body.cobrado.map((payment) => Object.fromEntries(
@@ -60,6 +90,10 @@ function toRequest({ tramos_sentencia, pagos_reconocidos, fallo_abarca_subsidios
     ...(tramos_sentencia.length > 0 ? { tramos_sentencia } : {}),
     ...(fallo_abarca_subsidios ? { fallo_abarca_subsidios } : {}),
     ...(pagos_reconocidos.length > 0 ? { pagos_reconocidos } : {}),
+    ...(pagos_a_cuenta.length > 0
+      ? { pagos_a_cuenta: pagos_a_cuenta.map(({ concepto, ...pago }) => (concepto ? { ...pago, concepto } : pago)) }
+      : {}),
+    ...(aporte_inssjp ? { aporte_inssjp } : {}),
   }
 }
 
@@ -77,9 +111,21 @@ export const liquidationSchema = z.object({
   tramos_sentencia: z.array(courtIntervalSchema),
   fallo_abarca_subsidios: z.boolean(),
   pagos_reconocidos: z.array(recognizedPaymentSchema),
+  pagos_a_cuenta: z.array(paymentOnAccountSchema).max(MAX_PAGOS_A_CUENTA, `Hasta ${MAX_PAGOS_A_CUENTA} pagos a cuenta.`),
+  aporte_inssjp: z.enum(['general', 'ex_autonomo']).optional(),
 }).refine(({ fecha_reclamo, fecha_liquidacion }) => fecha_reclamo <= fecha_liquidacion, {
   path: ['fecha_liquidacion'],
   message: 'La fecha de liquidación debe ser igual o posterior al reclamo.',
+}).superRefine(({ periodo_alta, fecha_liquidacion, pagos_a_cuenta }, context) => {
+  // Las mismas fechas que acepta la API (contrato T-73): desde el mes del alta hasta la liquidación.
+  pagos_a_cuenta.forEach(({ fecha }, index) => {
+    const path = ['pagos_a_cuenta', index, 'fecha']
+    if (fecha_liquidacion && fecha > fecha_liquidacion) {
+      context.addIssue({ code: z.ZodIssueCode.custom, path, message: 'El pago no puede ser posterior a la fecha de liquidación.' })
+    } else if (periodo_alta && fecha.slice(0, 7) < periodo_alta) {
+      context.addIssue({ code: z.ZodIssueCode.custom, path, message: 'El pago no puede ser anterior al mes del alta.' })
+    }
+  })
 }).superRefine(({ cobrado, pagos_reconocidos }, context) => {
   // Cada pago se descuenta de la diferencia de un mes percibido, y uno solo por mes (contrato T-46).
   const months = new Set(cobrado.map(({ periodo }) => periodo))
@@ -96,7 +142,9 @@ export const liquidationSchema = z.object({
 }).transform(toRequest)
 
 /** Valida el borrador tal como se ve: lo que está en una columna apagada no cuenta. */
-export function parseLiquidation({ registrar = {}, pagos_reconocidos = [], fallo_abarca_subsidios, ...draft }: LiquidationDraft) {
+export function parseLiquidation({
+  registrar = {}, pagos_reconocidos = [], pagos_a_cuenta = [], aporte_inssjp, fallo_abarca_subsidios, ...draft
+}: LiquidationDraft) {
   return liquidationSchema.safeParse({
     ...draft,
     cobrado: draft.cobrado.map(({ suplemento, subsidios, ...payment }) => ({
@@ -106,6 +154,8 @@ export function parseLiquidation({ registrar = {}, pagos_reconocidos = [], fallo
     })),
     fallo_abarca_subsidios: Boolean(registrar.subsidios && fallo_abarca_subsidios),
     pagos_reconocidos,
+    pagos_a_cuenta,
+    aporte_inssjp: aporte_inssjp || undefined,
   })
 }
 
@@ -114,6 +164,7 @@ export function parseLiquidation({ registrar = {}, pagos_reconocidos = [], fallo
  * ejemplo de siempre.
  */
 export function liquidationExample(request: LiquidationRequest) {
+  if (request.pagos_a_cuenta?.length || request.aporte_inssjp) return 'pagos_y_aporte_inssjp'
   const indecBadaro = request.tramos_sentencia?.some(({ formula, indice_badaro }) => formula === 'badaro' && indice_badaro === 'indec')
   if (indecBadaro || request.pagos_reconocidos?.length) return 'badaro_indec'
   if (request.cobrado.some(({ suplemento }) => suplemento !== undefined)) return 'galleta'

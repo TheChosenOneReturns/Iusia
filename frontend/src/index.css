@@ -1250,6 +1250,52 @@ a.case-thread-link:hover {
   border-inline-start-color: var(--color-slate-200);
 }
 
+/* Del total al neto (T-73): cada eslabón es un dato de la API; sobre la tinta del veredicto. */
+.liquidacion-cadena {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 0;
+  margin-block-start: 0.25rem;
+  font-size: 0.8125rem;
+}
+
+.liquidacion-cadena-eslabon {
+  display: grid;
+  gap: 0.05rem;
+  padding-inline: 0.875rem;
+  border-inline-start: 1px solid color-mix(in oklab, white 28%, transparent);
+}
+
+.liquidacion-cadena-eslabon:first-child {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+
+.liquidacion-cadena dt {
+  color: color-mix(in oklab, white 72%, transparent);
+  font-size: 0.75rem;
+}
+
+.liquidacion-cadena dd {
+  margin: 0;
+  color: white;
+  white-space: nowrap;
+}
+
+/* En el teléfono, dos columnas alineadas y sin separadores: la segunda fila no queda corrida. */
+@media (width < 40rem) {
+  .liquidacion-cadena {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem 0.75rem;
+  }
+
+  .liquidacion-cadena-eslabon {
+    padding-inline: 0;
+    border-inline-start: 0;
+  }
+}
+
 /* ── Sticky Section Anchor Bar ──────────────────────────────────── */
 
 .section-anchors {

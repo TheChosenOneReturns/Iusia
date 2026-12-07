@@ -15,6 +15,7 @@ import { CourtIntervals } from '../movilidad/CourtIntervals'
 import { LiquidationResults } from './LiquidationResults'
 import { PaymentLedger } from './PaymentLedger'
 import { RecognizedPayments } from './RecognizedPayments'
+import { AporteInssjpSelector, PagosACuenta } from './PagosYAporte'
 import { usePreviousResult } from '../../lib/useChangedCells'
 import {
   importPayments, liquidationExample, parseLiquidation, separateAmounts,
@@ -30,10 +31,14 @@ import { firstStepWithErrors } from '../../lib/formSteps'
 
 type Draft = LiquidationDraft
 
+/** «a», «a y b», «a, b y c». */
+const enumerar = (partes: string[]) =>
+  partes.length < 2 ? partes.join('') : `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}`
+
 const initialDraft: Draft = {
   periodo_alta: '', fecha_reclamo: '', fecha_liquidacion: '', haber_inicial_judicial: '',
   cobrado: [], tramos_sentencia: [], incluir_aguinaldo: true, tope_declarado_inconstitucional: false,
-  registrar: {}, fallo_abarca_subsidios: false, pagos_reconocidos: [],
+  registrar: {}, fallo_abarca_subsidios: false, pagos_reconocidos: [], pagos_a_cuenta: [], aporte_inssjp: '',
 }
 
 const checkbox = 'mt-0.5 size-5 shrink-0 accent-accent'
@@ -57,7 +62,7 @@ type Handoff = {
 /** A qué paso pertenece cada campo: los errores llevan al primer paso que los tiene. */
 const liquidationStepOf = (field: string) =>
   /^(periodo_alta|haber_inicial_judicial|fecha_reclamo|fecha_liquidacion)(\.|$)/.test(field) ? 0
-    : /^(tramos_sentencia|pagos_reconocidos)(\.|$)/.test(field) ? 2
+    : /^(tramos_sentencia|pagos_reconocidos|pagos_a_cuenta|aporte_inssjp)(\.|$)/.test(field) ? 2
       : 1
 
 export function LiquidacionPage() {
@@ -165,6 +170,13 @@ export function LiquidacionPage() {
   }
 
   const registrar = draft.registrar ?? {}
+  const contar = (n: number, uno: string, varios: string) => (n > 0 ? [`${n} ${n === 1 ? uno : varios}`] : [])
+  const ajustes = [
+    ...contar(draft.tramos_sentencia.length, 'tramo de sentencia', 'tramos de sentencia'),
+    ...contar(draft.pagos_reconocidos?.length ?? 0, 'pago reconocido', 'pagos reconocidos'),
+    ...contar(draft.pagos_a_cuenta?.length ?? 0, 'pago a cuenta', 'pagos a cuenta'),
+    ...(draft.aporte_inssjp ? ['el descuento del aporte al INSSJP'] : []),
+  ]
   const separate = separateAmounts.filter((key) => registrar[key])
   const toggleSeparate = (key: SeparateAmount, checked: boolean) => edit({ registrar: { ...registrar, [key]: checked } })
 
@@ -284,12 +296,9 @@ export function LiquidacionPage() {
             columns="Columnas: período, monto y, si los cobró aparte, suplemento y subsidios."
             example={'03/2024	168.476,58'}
             onBusy={setReading} onImport={(text) => addPayments(importPayments(text))} />
-          {(draft.tramos_sentencia.length > 0 || (draft.pagos_reconocidos?.length ?? 0) > 0) && (
+          {ajustes.length > 0 && (
             <p className="m-0 text-sm text-slate-700">
-              El caso tiene {draft.tramos_sentencia.length > 0 && `${draft.tramos_sentencia.length} ${draft.tramos_sentencia.length === 1 ? 'tramo' : 'tramos'} de sentencia`}
-              {draft.tramos_sentencia.length > 0 && (draft.pagos_reconocidos?.length ?? 0) > 0 && ' y '}
-              {(draft.pagos_reconocidos?.length ?? 0) > 0 && `${draft.pagos_reconocidos!.length} ${draft.pagos_reconocidos!.length === 1 ? 'pago reconocido' : 'pagos reconocidos'}`}
-              : se revisan en «Ajustes».
+              El caso tiene {enumerar(ajustes)}: se revisan en «Ajustes».
             </p>
           )}
         </fieldset>}
@@ -301,6 +310,12 @@ export function LiquidacionPage() {
 
         <RecognizedPayments rows={draft.pagos_reconocidos ?? []} errors={errors} disabled={calculation.isPending}
           onChange={(pagos_reconocidos) => edit({ pagos_reconocidos })} />
+
+        <PagosACuenta rows={draft.pagos_a_cuenta ?? []} errors={errors} disabled={calculation.isPending}
+          onChange={(pagos_a_cuenta) => edit({ pagos_a_cuenta })} />
+
+        <AporteInssjpSelector value={draft.aporte_inssjp ?? ''} disabled={calculation.isPending}
+          onChange={(aporte_inssjp) => edit({ aporte_inssjp })} />
         </div>}
 
         <div role="status" className={!errorMessage ? 'sr-only' : isNoData(apiError) ? 'no-data-region' : 'callout-banner is-danger'}>
