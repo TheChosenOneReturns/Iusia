@@ -17,6 +17,7 @@ from persistencia import Almacen, Cifrador, ahora
 from persistencia.base import ZONA_ARGENTINA, instante
 from persistencia.cifrado import generar_clave
 from persistencia.secretos import hash_token, iguales, nuevo_token
+from persistencia.sellos import Sellador, generar_clave_firma
 
 COOKIE = "iusia_sesion"
 ENCABEZADO_CSRF = "X-CSRF-Token"
@@ -48,12 +49,19 @@ class Servicios:
     limitador: Limitador = field(default_factory=Limitador)
     reloj: Callable[[], datetime] = ahora
     _cifrador: Cifrador | None = None
+    _sellador: Sellador | None = None
 
     @property
     def cifrador(self) -> Cifrador:
         if self._cifrador is None:
             self._cifrador = Cifrador(clave_de_datos(self.config))
         return self._cifrador
+
+    @property
+    def sellador(self) -> Sellador:
+        if self._sellador is None:
+            self._sellador = Sellador(clave_de_firma(self.config))
+        return self._sellador
 
     def ahora(self) -> datetime:
         """En hora argentina y al segundo: los instantes se guardan y comparan como texto."""
@@ -81,6 +89,20 @@ def clave_de_datos(config: Configuracion) -> str:
         ruta.parent.mkdir(parents=True, exist_ok=True)
         ruta.write_text(generar_clave(), encoding="utf-8")
         registro.warning("Sin IUSIA_CLAVE_DATOS: se generó una clave de desarrollo en %s", ruta)
+    return ruta.read_text(encoding="utf-8")
+
+
+def clave_de_firma(config: Configuracion) -> str:
+    """`IUSIA_CLAVE_FIRMA`; solo en desarrollo, una clave junto a la base (la cadena sigue)."""
+    if config.clave_firma:
+        return config.clave_firma
+    if config.entorno == "produccion":
+        raise RuntimeError("En producción hace falta IUSIA_CLAVE_FIRMA.")
+    ruta = Path(config.ruta_base_datos).with_name("clave-firma.dev")
+    if not ruta.exists():
+        ruta.parent.mkdir(parents=True, exist_ok=True)
+        ruta.write_text(generar_clave_firma(), encoding="utf-8")
+        registro.warning("Sin IUSIA_CLAVE_FIRMA: se generó una clave de desarrollo en %s", ruta)
     return ruta.read_text(encoding="utf-8")
 
 

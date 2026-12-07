@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 
 from api.casos import casos
 from api.config import Configuracion
+from api.constancias import constancias
 from api.correo import Correo, correo_desde_entorno
 from api.cuenta import cuenta
 from api.cuentas import cuentas
@@ -16,7 +17,6 @@ from api.errores import registrar_manejadores
 from api.esquemas import Salud
 from api.estudio import estudio
 from api.observabilidad import Observabilidad
-from api.pendientes import pendientes
 from api.registro import configurar_registro
 from api.rutas import rutas
 from api.sesion import Servicios
@@ -41,6 +41,19 @@ from tablas.remuneraciones import (
 )
 from tablas.tasa_pasiva import cargar_tasa_pasiva
 
+RUTAS_DE_CALCULO = frozenset(
+    f"/v1/{ruta}"
+    for ruta in (
+        "haber-inicial",
+        "retiro-invalidez",
+        "pension",
+        "movilidad",
+        "liquidacion",
+        "moratoria",
+    )
+)
+"""Los cálculos públicos: informan con qué motor y qué datos calcularon (B-11)."""
+
 MAX_CUERPO = 4 * 1024 * 1024
 """Tope del cuerpo de una solicitud: un resultado guardado puede llegar a 2 MiB."""
 
@@ -59,6 +72,10 @@ def crear_app(
         raise RuntimeError(
             "En producción IUSIA_URL_FRONTEND tiene que empezar con https://: los enlaces de "
             "verificación, recuperación e invitación apuntan ahí."
+        )
+    if config.entorno == "produccion" and not config.clave_firma:
+        raise RuntimeError(
+            "En producción hace falta IUSIA_CLAVE_FIRMA para firmar las constancias de cálculo."
         )
     app = FastAPI(
         title="Iusia API",
@@ -107,7 +124,7 @@ def crear_app(
     app.include_router(estudio)
     app.include_router(casos)
     app.include_router(cuenta)
-    app.include_router(pendientes)
+    app.include_router(constancias)
 
     @app.middleware("http")
     async def limitar_cuerpo(request: Request, siguiente):
@@ -119,6 +136,16 @@ def crear_app(
             )
         return await siguiente(request)
 
+    huella_datos = f"sha256:{app.state.manifiesto.huella}"
+
+    @app.middleware("http")
+    async def informar_versiones(request: Request, siguiente):
+        respuesta = await siguiente(request)
+        if request.method == "POST" and request.url.path in RUTAS_DE_CALCULO:
+            respuesta.headers["X-Iusia-Motor"] = VERSION_MOTOR
+            respuesta.headers["X-Iusia-Datos"] = huella_datos
+        return respuesta
+
     # La cookie de sesión exige credenciales en CORS; con credenciales, los orígenes son explícitos.
     app.add_middleware(
         CORSMiddleware,
@@ -126,7 +153,14 @@ def crear_app(
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Content-Type", "Accept", "If-Match", "X-CSRF-Token", "X-Request-ID"],
-        expose_headers=["ETag", "Location", "Retry-After", "X-Request-ID"],
+        expose_headers=[
+            "ETag",
+            "Location",
+            "Retry-After",
+            "X-Request-ID",
+            "X-Iusia-Motor",
+            "X-Iusia-Datos",
+        ],
     )
     # Afuera de todo: registra también las respuestas de CORS y del tope de cuerpo.
     app.add_middleware(Observabilidad)
