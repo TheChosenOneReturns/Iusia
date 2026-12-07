@@ -158,6 +158,7 @@
   --hue-pension: light-dark(#a8378a, #f08acb);
   --hue-moratoria: light-dark(#5a8a16, #a6d65a);
   --hue-movilidad: light-dark(#7a3fc4, #c7a6ff);
+  --hue-comparativo: light-dark(#1769c4, #7fb6ff);
   --hue-liquidacion: light-dark(#c2335a, #ff8aa8);
   --hue-indices: light-dark(#3949ab, #a3abff);
   --hue-cuenta: light-dark(#5a5480, #b8b3d4);
@@ -5562,6 +5563,7 @@ html {
 [data-modulo="pension"] { --hue: var(--hue-pension); --hue-tinta: #f08acb; }
 [data-modulo="moratoria"] { --hue: var(--hue-moratoria); --hue-tinta: #a6d65a; }
 [data-modulo="movilidad"] { --hue: var(--hue-movilidad); --hue-tinta: #c7a6ff; }
+[data-modulo="comparativo"] { --hue: var(--hue-comparativo); --hue-tinta: #7fb6ff; }
 [data-modulo="liquidacion"] { --hue: var(--hue-liquidacion); --hue-tinta: #ff8aa8; }
 [data-modulo="indices"] { --hue: var(--hue-indices); --hue-tinta: #a3abff; }
 [data-modulo="cuenta"] { --hue: var(--hue-cuenta); --hue-tinta: #d3cbef; }
@@ -10003,4 +10005,187 @@ body { background-image: var(--grano-papel); }
 @media (forced-colors: active) {
   .historia-compacta { border-color: CanvasText; }
   .case-autosave:not(:empty)::before { background: CanvasText; }
+}
+
+/* ── Comparativo de escenarios (T-72, DESIGN.md §11.15): una fila por escenario y la barra de su retroactivo. */
+.comparativo-tabla-wrap {
+  container: comparativo / inline-size;
+  border: 1px solid var(--color-slate-200);
+  border-radius: 0.625rem;
+  background: var(--surface-paper);
+  overflow: hidden;
+}
+
+.comparativo-tabla thead th { text-align: end; }
+.comparativo-tabla thead th:first-child { text-align: start; }
+
+.comparativo-tabla th[scope="row"] {
+  min-inline-size: 18rem;
+  text-align: start;
+  font-weight: 400;
+}
+
+.comparativo-tabla td {
+  white-space: nowrap;
+  vertical-align: top;
+  text-align: end;
+}
+
+.comparativo-total { justify-items: end; }
+.comparativo-total .comparativo-barra { inline-size: 100%; }
+
+/* Angosto: cada escenario es una ficha con sus rótulos; el retroactivo, a lo ancho y siempre a la vista. */
+@container comparativo (width < 44rem) {
+  .comparativo-tabla thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .comparativo-tabla,
+  .comparativo-tabla tbody { display: block; }
+
+  .comparativo-tabla tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1rem;
+    padding: 0.875rem 1rem;
+    border-block-end: 1px solid var(--color-slate-200);
+  }
+
+  .comparativo-tabla tr:last-child { border-block-end: 0; }
+
+  .comparativo-tabla tbody tr:nth-child(even) { background: var(--table-row-even); }
+
+  .comparativo-tabla-wrap .comparativo-tabla tbody tr > :is(th, td) {
+    position: static;
+    display: grid;
+    gap: 0.125rem;
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: none;
+    text-align: start;
+    white-space: normal;
+  }
+
+  .comparativo-tabla-wrap .comparativo-tabla tbody tr > th[scope="row"] { grid-column: 1 / -1; }
+
+  .comparativo-tabla td[data-label]::before {
+    content: attr(data-label);
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  .comparativo-tabla .comparativo-total { grid-column: 1 / -1; justify-items: stretch; }
+  .comparativo-tabla .is-no-disponible td { grid-column: 1 / -1; }
+  .comparativo-fila[data-mayor] { box-shadow: inset 3px 0 0 var(--hue, var(--accent)); }
+  .comparativo-fila[data-mayor] th[scope="row"] { box-shadow: none; }
+}
+
+.comparativo-nombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.625rem;
+  color: var(--color-slate-900);
+  font-weight: 600;
+}
+
+.comparativo-descripcion {
+  display: block;
+  max-inline-size: 34rem;
+  margin-block-start: 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  white-space: normal;
+}
+
+.comparativo-porcentaje {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.comparativo-fila[data-mayor] th[scope="row"] { box-shadow: inset 3px 0 0 var(--hue, var(--accent)); }
+
+.comparativo-fila.is-no-disponible { background: var(--surface-recessed); }
+.comparativo-fila.is-no-disponible td { white-space: normal; }
+
+.comparativo-total { display: grid; gap: 0.375rem; min-inline-size: 11rem; }
+
+/* La barra solo coloca el total que dio la API en proporción al mayor; el importe va siempre escrito al lado. */
+.comparativo-barra {
+  display: block;
+  block-size: 0.375rem;
+  border-radius: 999px;
+  background: var(--color-slate-200);
+  overflow: hidden;
+}
+
+.comparativo-barra > span {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--hue, var(--accent));
+  transform-origin: left center;
+  animation: comparativo-crece var(--dur-slow, 480ms) var(--ease-out) both;
+}
+
+.comparativo-fila[data-mayor] .comparativo-barra > span { background: var(--iridiscente-lineal); }
+
+@keyframes comparativo-crece {
+  from { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .comparativo-barra > span { animation: none; }
+}
+
+.comparativo-no-aplican {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.625rem;
+  background: var(--surface-recessed);
+}
+
+.comparativo-detalle { box-shadow: none; }
+
+.comparativo-detalle-resumen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 3.25rem;
+  padding: 0.75rem 1rem;
+  list-style: none;
+  cursor: pointer;
+}
+
+.comparativo-detalle-resumen::-webkit-details-marker { display: none; }
+.comparativo-detalle[open] .campo-opcional-chevron { rotate: 180deg; }
+
+.comparativo-opcion {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.625rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--color-slate-200);
+  border-radius: 0.625rem;
+  cursor: pointer;
+}
+
+.comparativo-opcion:has(input:checked) { border-color: var(--hue, var(--accent)); background: var(--surface-recessed); }
+.comparativo-opcion input { margin-block-start: 0.125rem; }
+.comparativo-opcion[data-desactivada] { cursor: not-allowed; opacity: 0.7; }
+
+@media print {
+  .comparativo-barra { display: none; }
 }

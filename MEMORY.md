@@ -26,6 +26,28 @@ Reglas:
 
 ## Claude
 
+### 2026-12-06 · humano/t72-comparativo · pantalla para comparar escenarios (T-72, #225, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-69 (#222), con el commit del contrato T-70 (#226) para regenerar `schema.d.ts`.
+- **Decisión:** `/comparativo` (en el riel, «Reajuste y cobro», antes de Liquidación) usa la solicitud con que se calculó el haber (`haber.calculo.request`), o la de la carga, y no pide datos de nuevo. Las fechas son opcionales. Lo cobrado se estima con el cálculo legal o sale de los haberes completos de Liquidación (`paymentSchema`, ahora exportado).
+- **Decisión:** la API propone los escenarios. La pantalla no compara importes: el mayor (`mayor_total`), las diferencias y los porcentajes llegan de la API, y la barra solo ubica cada total en proporción al mayor.
+- **Decisión:** «Liquidar este escenario» pasa a Liquidación el haber inicial, los tramos, `tope_declarado_inconstitucional` y las dos fechas. El `Handoff` de Liquidación suma esos tres campos.
+- **Decisión:** el resultado y la solicitud viven en el caso (`comparativo.resultado` y `comparativo.solicitud`), y el cálculo marca la etapa «comparación» del hilo con `/comparativo`.
+- **Pendiente para la otra parte:** revisar el PR. La sección de DESIGN.md es §11.15.
+
+### 2026-12-06 · claude/t70-contrato-comparativo · contrato del comparativo de escenarios (T-70, #223, pedido por el humano)
+
+- **Contexto:** el humano pidió investigar cómo trabaja BlueCorp e incorporar una solución similar. Su función más distintiva es el cálculo comparativo: muchas alternativas del mismo caso de una vez, en un cuadro y un gráfico, para decidir si conviene reclamar. Iusia ya calculaba cada pieza por separado, pero no las comparaba juntas.
+- **Contratos:** cambio aditivo en v1, `POST /v1/comparativo` (`compararEscenarios`).
+  - Toma la solicitud del haber inicial y corre escenarios. Cada uno combina `criterio_actualizacion`, `tope_haber_maximo` y `tramos_sentencia`.
+  - Cada escenario se liquida con las reglas de `/v1/liquidacion`, contra lo que pagó ANSES (`cobrado`) o, sin él, contra el primer escenario con la movilidad legal.
+  - Por escenario: haber inicial, haber del último mes, diferencia con lo cobrado, capital, intereses, total, quita máxima del tope y trazabilidad.
+- **Decisión:** sin `escenarios`, la API propone los que aplican al caso: cálculo legal, ISBIC (si hay remuneraciones de dependencia antes de 03/2009), Badaro (alta anterior a 12/2006), Ley 27.426 recalculada en 2020 y hasta 06/2024 (piso legal), y sin tope sobre el de mayor total si el tope recorta. Los que no aplican van en `no_aplican` con el motivo. No se nombran fallos que no se leyeron: cada escenario dice qué cambia y con qué norma.
+- **Decisión:** el comparativo no agrega criterios propios, solo compone cálculos que ya existen. Compara el haber ordinario, como la liquidación: sin suplemento, bono ni zona austral.
+- **Decisión:** las fechas son opcionales. Sin `fecha_liquidacion`, rige el último día con tasa pasiva cargada; sin `fecha_reclamo`, la de liquidación («si reclamara hoy»). El ejemplo dorado fija las dos para no cambiar con cada actualización de datos.
+- **Contexto:** hasta T-71 (#224), `/v1/comparativo` responde 404 `SIN_DATOS` (`backend/api/pendientes.py`).
+- **Pendiente para la otra parte:** revisar el contrato. La pantalla (T-72, #225) toma la solicitud de la carga, muestra la tabla y las barras con los totales que da la API y pasa el escenario elegido a Liquidación.
+
 ### 2026-12-06 · humano/t69-zona-austral · la zona austral en la carga, el cobro del mes y la movilidad (pedido por el humano)
 
 - **Contexto:** apilada sobre T-66 (#217), con el commit del contrato T-67 (#220) para regenerar `schema.d.ts`.

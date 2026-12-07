@@ -303,6 +303,9 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                 </ShellLink>
                 <span className="text-xs text-white/75">Siguiente paso: actualizar este haber hasta hoy o hasta la fecha de una sentencia.</span>
                 <Personaje quien="elsa" animo={fresh ? 'festejando' : 'feliz'} alto={84} className="verdict-elenco" />
+                <ShellLink to="/comparativo" className="verdict-next-link">
+                  <Scale aria-hidden="true" size={15} /> Comparar escenarios
+                </ShellLink>
                 {canCompare && (
                   <button type="button" className="verdict-next-link" onClick={() => void compare()} aria-disabled={comparing}>
                     <Scale aria-hidden="true" size={15} /> {comparing ? 'Calculando…' : `Comparar con ${criteria[otherCriterion]}`}

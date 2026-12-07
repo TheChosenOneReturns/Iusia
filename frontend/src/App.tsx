@@ -25,6 +25,7 @@ import {
   HaberInicialPage,
   LiquidacionPage,
   MoratoriaPage,
+  ComparativoPage,
   MovilidadPage,
   PensionPage,
   preloadAllRoutes,
@@ -108,6 +109,7 @@ function CaseRoutes({ store }: { store: CaseStore }) {
           <Route path="/pension" element={<PensionPage />} />
           <Route path="/movilidad" element={<MovilidadPage />} />
           <Route path="/moratoria" element={<MoratoriaPage />} />
+          <Route path="/comparativo" element={<ComparativoPage />} />
           <Route path="/liquidacion" element={<LiquidacionPage />} />
           <Route path="/indices" element={<IndicesPage />} />
           <Route path="/casos" element={<CasosPage />} />

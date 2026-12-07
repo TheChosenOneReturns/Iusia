@@ -44,7 +44,15 @@ function sendLiquidation(body: LiquidationRequest) {
   return apiClient.POST('/v1/liquidacion', { body, ...(example ? { headers: { Prefer: 'example=' + example } } : {}) })
 }
 
-type Handoff = { haber_inicial_judicial?: string; periodo_alta?: string; tramos_sentencia?: CourtInterval[] }
+type Handoff = {
+  haber_inicial_judicial?: string
+  periodo_alta?: string
+  tramos_sentencia?: CourtInterval[]
+  /** Desde el comparativo (T-72): el escenario elegido trae también el tope y las fechas. */
+  tope_declarado_inconstitucional?: boolean
+  fecha_reclamo?: string
+  fecha_liquidacion?: string
+}
 
 /** A qué paso pertenece cada campo: los errores llevan al primer paso que los tiene. */
 const liquidationStepOf = (field: string) =>
@@ -81,7 +89,8 @@ export function LiquidacionPage() {
   const apiError = calculation.data?.error
   const result = calculation.data?.data ?? (calculation.isIdle ? saved : undefined)
 
-  // Desde Movilidad llegan el haber de la sentencia, el período de alta y los tramos (DESIGN.md §3.6).
+  // Desde Movilidad llegan el haber de la sentencia, el período de alta y los tramos; desde el comparativo, también
+  // el tope y las fechas (DESIGN.md §3.6).
   useEffect(() => {
     if (!handoff?.haber_inicial_judicial || appliedHandoff.current === locationKey) return
     appliedHandoff.current = locationKey
@@ -92,6 +101,9 @@ export function LiquidacionPage() {
       tramos_sentencia: handoff.tramos_sentencia
         ? handoff.tramos_sentencia.map((interval, index) => ({ ...interval, id: index }))
         : current.tramos_sentencia,
+      tope_declarado_inconstitucional: handoff.tope_declarado_inconstitucional ?? current.tope_declarado_inconstitucional,
+      fecha_reclamo: handoff.fecha_reclamo ?? current.fecha_reclamo,
+      fecha_liquidacion: handoff.fecha_liquidacion ?? current.fecha_liquidacion,
     }))
   }, [handoff, locationKey, setDraft])
   const previousResult = usePreviousResult(result)
@@ -170,11 +182,15 @@ export function LiquidacionPage() {
           labels={['Sentencia', 'Haberes percibidos', 'Ajustes (opcional)']} />
         {handoff?.haber_inicial_judicial && handoff.periodo_alta && (
           <p className="handoff-note m-0">
-            Usamos la movilidad calculada: haber de <strong className="tabular-amount">{formatPesos(handoff.haber_inicial_judicial)}</strong> con alta en{' '}
+            {handoff.fecha_liquidacion ? 'Usamos el escenario del comparativo' : 'Usamos la movilidad calculada'}: haber de{' '}
+            <strong className="tabular-amount">{formatPesos(handoff.haber_inicial_judicial)}</strong> con alta en{' '}
             <strong className="tabular-amount">{formatPeriodo(handoff.periodo_alta)}</strong>
-            {handoff.tramos_sentencia?.length ? ` y ${handoff.tramos_sentencia.length === 1 ? 'el tramo' : `los ${handoff.tramos_sentencia.length} tramos`} de la sentencia` : ''}.
-            {' '}Completá las fechas y los haberes percibidos.{' '}
-            <ShellLink to="/movilidad" state={{ anclar: handoff.periodo_alta }} className="font-semibold underline">Ver ese mes en Movilidad</ShellLink>
+            {handoff.tramos_sentencia?.length ? ` y ${handoff.tramos_sentencia.length === 1 ? 'el tramo' : `los ${handoff.tramos_sentencia.length} tramos`} de la sentencia` : ''}
+            {handoff.tope_declarado_inconstitucional ? ', sin el tope del haber máximo' : ''}.
+            {' '}{handoff.fecha_liquidacion ? 'Las fechas también vienen del comparativo. Completá los haberes percibidos.' : 'Completá las fechas y los haberes percibidos.'}{' '}
+            {!handoff.fecha_liquidacion && (
+              <ShellLink to="/movilidad" state={{ anclar: handoff.periodo_alta }} className="font-semibold underline">Ver ese mes en Movilidad</ShellLink>
+            )}
           </p>
         )}
         {Object.keys(errors).length > 0 && (
