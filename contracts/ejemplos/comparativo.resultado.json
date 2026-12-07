@@ -1,0 +1,509 @@
+{
+  "summary": "Dorado: la API propone cuatro escenarios. El cálculo legal da cero; ISBIC y Ley 27.426 en 2020 da el mayor retroactivo, $ 4.713.524,48.",
+  "value": {
+    "periodo_alta": "2015-09",
+    "periodo_hasta": "2026-11",
+    "fecha_reclamo": "2026-03-31",
+    "fecha_liquidacion": "2026-11-30",
+    "cobrado": "estimado",
+    "cobrado_final": "706811.90",
+    "escenarios": [
+      {
+        "nombre": "Cálculo legal",
+        "descripcion": "Remuneraciones con el índice oficial de la SSSS (Ley 24.241 art. 24), tope del haber máximo y movilidad legal de cada período: lo que liquida ANSES.",
+        "criterio_actualizacion": "oficial",
+        "tope_haber_maximo": true,
+        "tramos_sentencia": [],
+        "disponible": true,
+        "haber_inicial": "7106.29",
+        "haber_final": "706811.90",
+        "diferencia_mensual": "0.00",
+        "totales": {
+          "capital": "0.00",
+          "intereses": "0.00",
+          "total": "0.00"
+        },
+        "tope": {
+          "quita_maxima": "0.00",
+          "supera_umbral": false,
+          "aplicado": false
+        },
+        "trazabilidad": [
+          {
+            "paso": "Promedio de remuneraciones actualizado",
+            "valor": "9667.15",
+            "unidad": "pesos",
+            "formula": "Promedio de 120 remuneraciones de 2005-09 a 2015-08, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2015-09 (1717,80670789686) / índice del mes devengado",
+            "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 26.417 art. 2 · Res. SSS 6/2009 (índices de ANSES, Res. 176-E/2017)",
+            "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+          },
+          {
+            "paso": "Haber inicial",
+            "valor": "7106.29",
+            "unidad": "pesos",
+            "formula": "mín($ 31.495,73; máx($ 4.299,06; $ 7.106,29))",
+            "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 396/2015 arts. 5 y 6",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-250718/texto"
+          },
+          {
+            "paso": "Haber inicial de la sentencia",
+            "valor": "7106.29",
+            "unidad": "pesos",
+            "formula": "Fijado por la sentencia para septiembre 2015",
+            "norma": "Sentencia de reajuste",
+            "fuente": "Dato de entrada"
+          },
+          {
+            "paso": "Haber reajustado a noviembre 2026",
+            "valor": "706811.90",
+            "unidad": "pesos",
+            "formula": "$ 7.106,29 × movilidad de 2015-10 a 2026-11 (+9846,29 %), antes del tope",
+            "norma": "Ley 26.417, Ley 27.426, Ley 27.541 art. 55, Ley 27.609, DNU 274/2024",
+            "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+          },
+          {
+            "paso": "Mayor quita del tope del haber máximo",
+            "valor": "0.00",
+            "unidad": "porcentaje",
+            "formula": "El haber de la sentencia no supera el haber máximo en los meses que se pagan",
+            "norma": "Ley 24.463 art. 9 inc. 3; umbral del 15 % (CSJN, Rapisarda)",
+            "fuente": "Haber máximo encadenado desde Decreto 1199/2004 art. 2 (suplemento del 10 %, sin superar $ 1.000) con la movilidad oficial",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-98600/texto"
+          },
+          {
+            "paso": "Primer período no prescripto",
+            "valor": "2024-03",
+            "unidad": "texto",
+            "formula": "max(alta 2015-09; reclamo 31/03/2026 − 24 meses = 2024-03)",
+            "norma": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo (31/03/2026), desde marzo 2024."
+          },
+          {
+            "paso": "Diferencias de aguinaldo",
+            "valor": "0.00",
+            "unidad": "pesos",
+            "formula": "50 % de la diferencia de junio y de diciembre, proporcional a los meses del semestre desde el alta",
+            "norma": "Sueldo anual complementario: 50 % del mayor haber del semestre"
+          },
+          {
+            "paso": "Capital",
+            "valor": "0.00",
+            "unidad": "pesos",
+            "formula": "Suma de las diferencias de 2024-03 a 2026-11",
+            "norma": "Sentencia de reajuste"
+          },
+          {
+            "paso": "Intereses a tasa pasiva",
+            "valor": "0.00",
+            "unidad": "pesos",
+            "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/11/2026 (28194,8218) / índice al último día de cada mes",
+            "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
+            "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+          },
+          {
+            "paso": "Total a cobrar",
+            "valor": "0.00",
+            "unidad": "pesos",
+            "formula": "$ 0,00 + $ 0,00",
+            "norma": "Ley 24.463 art. 22: pago dentro de los 120 días hábiles de firme la sentencia"
+          }
+        ],
+        "advertencias": [
+          "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
+        ],
+        "diferencia_porcentual": "0.00"
+      },
+      {
+        "nombre": "ISBIC hasta 02/2009",
+        "descripcion": "Remuneraciones hasta febrero 2009 actualizadas con el ISBIC hasta el cese (CSJN, Elliff y Blanco); desde marzo 2009, con el índice oficial. Movilidad legal.",
+        "criterio_actualizacion": "judicial_isbic",
+        "tope_haber_maximo": true,
+        "tramos_sentencia": [],
+        "disponible": true,
+        "haber_inicial": "7854.64",
+        "haber_final": "776830.14",
+        "diferencia_mensual": "70018.24",
+        "totales": {
+          "capital": "1724194.86",
+          "intereses": "542680.14",
+          "total": "2266875.00"
+        },
+        "tope": {
+          "quita_maxima": "0.00",
+          "supera_umbral": false,
+          "aplicado": false
+        },
+        "trazabilidad": [
+          {
+            "paso": "Promedio de remuneraciones actualizado",
+            "valor": "11092.57",
+            "unidad": "pesos",
+            "formula": "Promedio de 120 remuneraciones de 2005-09 a 2015-08, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2015-09 (1717,80670789686) / índice del mes devengado; hasta 2009-02: ISBIC(02/2009) / ISBIC del mes × índice de 2015-09 / índice de 02/2009 (Secretaría de Seguridad Social, ISBIC personal no calificado (septiembre 2016))",
+            "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 26.417 art. 2 · Res. SSS 6/2009 (índices de ANSES, Res. 176-E/2017) · ISBIC hasta 02/2009 (CSJN, Elliff y Blanco)",
+            "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+          },
+          {
+            "paso": "Haber inicial",
+            "valor": "7854.64",
+            "unidad": "pesos",
+            "formula": "mín($ 31.495,73; máx($ 4.299,06; $ 7.854,64))",
+            "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 396/2015 arts. 5 y 6",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-250718/texto"
+          },
+          {
+            "paso": "Haber inicial de la sentencia",
+            "valor": "7854.64",
+            "unidad": "pesos",
+            "formula": "Fijado por la sentencia para septiembre 2015",
+            "norma": "Sentencia de reajuste",
+            "fuente": "Dato de entrada"
+          },
+          {
+            "paso": "Haber reajustado a noviembre 2026",
+            "valor": "776830.14",
+            "unidad": "pesos",
+            "formula": "$ 7.854,64 × movilidad de 2015-10 a 2026-11 (+9790,08 %), antes del tope",
+            "norma": "Ley 26.417, Ley 27.426, Ley 27.541 art. 55, Ley 27.609, DNU 274/2024",
+            "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+          },
+          {
+            "paso": "Mayor quita del tope del haber máximo",
+            "valor": "0.00",
+            "unidad": "porcentaje",
+            "formula": "El haber de la sentencia no supera el haber máximo en los meses que se pagan",
+            "norma": "Ley 24.463 art. 9 inc. 3; umbral del 15 % (CSJN, Rapisarda)",
+            "fuente": "Haber máximo encadenado desde Decreto 1199/2004 art. 2 (suplemento del 10 %, sin superar $ 1.000) con la movilidad oficial",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-98600/texto"
+          },
+          {
+            "paso": "Primer período no prescripto",
+            "valor": "2024-03",
+            "unidad": "texto",
+            "formula": "max(alta 2015-09; reclamo 31/03/2026 − 24 meses = 2024-03)",
+            "norma": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo (31/03/2026), desde marzo 2024."
+          },
+          {
+            "paso": "Diferencias de aguinaldo",
+            "valor": "119449.78",
+            "unidad": "pesos",
+            "formula": "50 % de la diferencia de junio y de diciembre, proporcional a los meses del semestre desde el alta",
+            "norma": "Sueldo anual complementario: 50 % del mayor haber del semestre"
+          },
+          {
+            "paso": "Capital",
+            "valor": "1724194.86",
+            "unidad": "pesos",
+            "formula": "Suma de las diferencias de 2024-03 a 2026-11",
+            "norma": "Sentencia de reajuste"
+          },
+          {
+            "paso": "Intereses a tasa pasiva",
+            "valor": "542680.14",
+            "unidad": "pesos",
+            "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/11/2026 (28194,8218) / índice al último día de cada mes",
+            "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
+            "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+          },
+          {
+            "paso": "Total a cobrar",
+            "valor": "2266875.00",
+            "unidad": "pesos",
+            "formula": "$ 1.724.194,86 + $ 542.680,14",
+            "norma": "Ley 24.463 art. 22: pago dentro de los 120 días hábiles de firme la sentencia"
+          }
+        ],
+        "advertencias": [
+          "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
+        ],
+        "diferencia_porcentual": "9.91"
+      },
+      {
+        "nombre": "ISBIC y Ley 27.426 en 2020",
+        "descripcion": "Ley 27.426 de 01/2020 a 12/2020, recalculada con IPC y RIPTE, en lugar de los aumentos por decreto (Ley 27.541 art. 55). Desde ese tramo rige el piso legal: ningún mes paga menos que la movilidad legal.",
+        "criterio_actualizacion": "judicial_isbic",
+        "tope_haber_maximo": true,
+        "tramos_sentencia": [
+          {
+            "desde": "2020-01",
+            "hasta": "2020-12",
+            "formula": "ley_27426"
+          }
+        ],
+        "disponible": true,
+        "haber_inicial": "7854.64",
+        "haber_final": "852401.17",
+        "diferencia_mensual": "145589.27",
+        "totales": {
+          "capital": "3585127.00",
+          "intereses": "1128397.48",
+          "total": "4713524.48"
+        },
+        "tope": {
+          "quita_maxima": "0.00",
+          "supera_umbral": false,
+          "aplicado": false
+        },
+        "trazabilidad": [
+          {
+            "paso": "Promedio de remuneraciones actualizado",
+            "valor": "11092.57",
+            "unidad": "pesos",
+            "formula": "Promedio de 120 remuneraciones de 2005-09 a 2015-08, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2015-09 (1717,80670789686) / índice del mes devengado; hasta 2009-02: ISBIC(02/2009) / ISBIC del mes × índice de 2015-09 / índice de 02/2009 (Secretaría de Seguridad Social, ISBIC personal no calificado (septiembre 2016))",
+            "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 26.417 art. 2 · Res. SSS 6/2009 (índices de ANSES, Res. 176-E/2017) · ISBIC hasta 02/2009 (CSJN, Elliff y Blanco)",
+            "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+          },
+          {
+            "paso": "Haber inicial",
+            "valor": "7854.64",
+            "unidad": "pesos",
+            "formula": "mín($ 31.495,73; máx($ 4.299,06; $ 7.854,64))",
+            "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 396/2015 arts. 5 y 6",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-250718/texto"
+          },
+          {
+            "paso": "Haber inicial de la sentencia",
+            "valor": "7854.64",
+            "unidad": "pesos",
+            "formula": "Fijado por la sentencia para septiembre 2015",
+            "norma": "Sentencia de reajuste",
+            "fuente": "Dato de entrada"
+          },
+          {
+            "paso": "Haber reajustado a noviembre 2026",
+            "valor": "852401.17",
+            "unidad": "pesos",
+            "formula": "$ 7.854,64 × movilidad de 2015-10 a 2026-11 (+10752,20 %), antes del piso legal y del tope",
+            "norma": "Ley 26.417, Ley 27.426, Ley 27.426 (por sentencia), Ley 27.609, DNU 274/2024",
+            "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+          },
+          {
+            "paso": "Aumentos generales que reemplaza la sentencia",
+            "valor": "4",
+            "unidad": "texto",
+            "formula": "La curva de la sentencia no los suma y lo cobrado sí los incluye: la diferencia los descuenta una sola vez. Decreto 163/2020 en 2020-03; Decreto 495/2020 en 2020-06; Decreto 692/2020 en 2020-09; Decreto 899/2020 en 2020-12",
+            "norma": "La movilidad de la sentencia reemplaza la legal en sus tramos",
+            "fuente": "Boletín Oficial"
+          },
+          {
+            "paso": "Meses en que rige el piso legal",
+            "valor": "Ninguno",
+            "unidad": "texto",
+            "formula": "Haber a pagar = máx(curva de la sentencia; piso legal). Piso: $ 25.702,96 de diciembre 2019 con la movilidad legal de cada mes desde 2020-01. En 2026-11: máx($ 852.401,17; $ 776.830,14)",
+            "norma": "La sentencia que ordena otra movilidad no deja el haber por debajo del que da la movilidad legal de cada período",
+            "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+          },
+          {
+            "paso": "Mayor quita del tope del haber máximo",
+            "valor": "0.00",
+            "unidad": "porcentaje",
+            "formula": "El haber de la sentencia no supera el haber máximo en los meses que se pagan",
+            "norma": "Ley 24.463 art. 9 inc. 3; umbral del 15 % (CSJN, Rapisarda)",
+            "fuente": "Haber máximo encadenado desde Decreto 1199/2004 art. 2 (suplemento del 10 %, sin superar $ 1.000) con la movilidad oficial",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-98600/texto"
+          },
+          {
+            "paso": "Primer período no prescripto",
+            "valor": "2024-03",
+            "unidad": "texto",
+            "formula": "max(alta 2015-09; reclamo 31/03/2026 − 24 meses = 2024-03)",
+            "norma": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo (31/03/2026), desde marzo 2024."
+          },
+          {
+            "paso": "Diferencias de aguinaldo",
+            "valor": "248372.51",
+            "unidad": "pesos",
+            "formula": "50 % de la diferencia de junio y de diciembre, proporcional a los meses del semestre desde el alta",
+            "norma": "Sueldo anual complementario: 50 % del mayor haber del semestre"
+          },
+          {
+            "paso": "Capital",
+            "valor": "3585127.00",
+            "unidad": "pesos",
+            "formula": "Suma de las diferencias de 2024-03 a 2026-11",
+            "norma": "Sentencia de reajuste"
+          },
+          {
+            "paso": "Intereses a tasa pasiva",
+            "valor": "1128397.48",
+            "unidad": "pesos",
+            "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/11/2026 (28194,8218) / índice al último día de cada mes",
+            "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
+            "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+          },
+          {
+            "paso": "Total a cobrar",
+            "valor": "4713524.48",
+            "unidad": "pesos",
+            "formula": "$ 3.585.127,00 + $ 1.128.397,48",
+            "norma": "Ley 24.463 art. 22: pago dentro de los 120 días hábiles de firme la sentencia"
+          }
+        ],
+        "advertencias": [
+          "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
+        ],
+        "diferencia_porcentual": "20.60"
+      },
+      {
+        "nombre": "ISBIC y Ley 27.426 hasta 06/2024",
+        "descripcion": "Ley 27.426 de 01/2020 a 06/2024, recalculada con IPC y RIPTE, en lugar de los decretos de 2020 y la Ley 27.609, como en Galleta. Rige el piso legal: ningún mes paga menos que la movilidad legal.",
+        "criterio_actualizacion": "judicial_isbic",
+        "tope_haber_maximo": true,
+        "tramos_sentencia": [
+          {
+            "desde": "2020-01",
+            "hasta": "2024-06",
+            "formula": "ley_27426"
+          }
+        ],
+        "disponible": true,
+        "haber_inicial": "7854.64",
+        "haber_final": "794643.82",
+        "diferencia_mensual": "87831.92",
+        "totales": {
+          "capital": "2161608.33",
+          "intereses": "681072.00",
+          "total": "2842680.33"
+        },
+        "tope": {
+          "quita_maxima": "0.00",
+          "supera_umbral": false,
+          "aplicado": false
+        },
+        "trazabilidad": [
+          {
+            "paso": "Promedio de remuneraciones actualizado",
+            "valor": "11092.57",
+            "unidad": "pesos",
+            "formula": "Promedio de 120 remuneraciones de 2005-09 a 2015-08, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2015-09 (1717,80670789686) / índice del mes devengado; hasta 2009-02: ISBIC(02/2009) / ISBIC del mes × índice de 2015-09 / índice de 02/2009 (Secretaría de Seguridad Social, ISBIC personal no calificado (septiembre 2016))",
+            "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 26.417 art. 2 · Res. SSS 6/2009 (índices de ANSES, Res. 176-E/2017) · ISBIC hasta 02/2009 (CSJN, Elliff y Blanco)",
+            "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+          },
+          {
+            "paso": "Haber inicial",
+            "valor": "7854.64",
+            "unidad": "pesos",
+            "formula": "mín($ 31.495,73; máx($ 4.299,06; $ 7.854,64))",
+            "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 396/2015 arts. 5 y 6",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-250718/texto"
+          },
+          {
+            "paso": "Haber inicial de la sentencia",
+            "valor": "7854.64",
+            "unidad": "pesos",
+            "formula": "Fijado por la sentencia para septiembre 2015",
+            "norma": "Sentencia de reajuste",
+            "fuente": "Dato de entrada"
+          },
+          {
+            "paso": "Haber reajustado a noviembre 2026",
+            "valor": "794643.82",
+            "unidad": "pesos",
+            "formula": "$ 7.854,64 × movilidad de 2015-10 a 2026-11 (+10016,87 %), antes del piso legal y del tope",
+            "norma": "Ley 26.417, Ley 27.426, Ley 27.426 (por sentencia), DNU 274/2024",
+            "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+          },
+          {
+            "paso": "Aumentos generales que reemplaza la sentencia",
+            "valor": "20",
+            "unidad": "texto",
+            "formula": "La curva de la sentencia no los suma y lo cobrado sí los incluye: la diferencia los descuenta una sola vez. 4 ajustes de Ley 27.541 art. 55 (2020-03 a 2020-12); 13 ajustes de Ley 27.609 (2021-03 a 2024-03); 3 ajustes de DNU 274/2024 (2024-04 a 2024-06)",
+            "norma": "La movilidad de la sentencia reemplaza la legal en sus tramos",
+            "fuente": "Boletín Oficial"
+          },
+          {
+            "paso": "Meses en que rige el piso legal",
+            "valor": "2024-04, 2024-05",
+            "unidad": "texto",
+            "formula": "Haber a pagar = máx(curva de la sentencia; piso legal). Piso: $ 25.702,96 de diciembre 2019 con la movilidad legal de cada mes desde 2020-01. En 2024-04: máx($ 253.784,21; $ 299.573,35)",
+            "norma": "La sentencia que ordena otra movilidad no deja el haber por debajo del que da la movilidad legal de cada período",
+            "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+          },
+          {
+            "paso": "Mayor quita del tope del haber máximo",
+            "valor": "0.00",
+            "unidad": "porcentaje",
+            "formula": "El haber de la sentencia no supera el haber máximo en los meses que se pagan",
+            "norma": "Ley 24.463 art. 9 inc. 3; umbral del 15 % (CSJN, Rapisarda)",
+            "fuente": "Haber máximo encadenado desde Decreto 1199/2004 art. 2 (suplemento del 10 %, sin superar $ 1.000) con la movilidad oficial",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-98600/texto"
+          },
+          {
+            "paso": "Primer período no prescripto",
+            "valor": "2024-03",
+            "unidad": "texto",
+            "formula": "max(alta 2015-09; reclamo 31/03/2026 − 24 meses = 2024-03)",
+            "norma": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo (31/03/2026), desde marzo 2024."
+          },
+          {
+            "paso": "Diferencias de aguinaldo",
+            "valor": "149839.58",
+            "unidad": "pesos",
+            "formula": "50 % de la diferencia de junio y de diciembre, proporcional a los meses del semestre desde el alta",
+            "norma": "Sueldo anual complementario: 50 % del mayor haber del semestre"
+          },
+          {
+            "paso": "Capital",
+            "valor": "2161608.33",
+            "unidad": "pesos",
+            "formula": "Suma de las diferencias de 2024-03 a 2026-11",
+            "norma": "Sentencia de reajuste"
+          },
+          {
+            "paso": "Intereses a tasa pasiva",
+            "valor": "681072.00",
+            "unidad": "pesos",
+            "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/11/2026 (28194,8218) / índice al último día de cada mes",
+            "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
+            "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+          },
+          {
+            "paso": "Total a cobrar",
+            "valor": "2842680.33",
+            "unidad": "pesos",
+            "formula": "$ 2.161.608,33 + $ 681.072,00",
+            "norma": "Ley 24.463 art. 22: pago dentro de los 120 días hábiles de firme la sentencia"
+          }
+        ],
+        "advertencias": [
+          "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
+        ],
+        "diferencia_porcentual": "12.43"
+      }
+    ],
+    "no_aplican": [
+      {
+        "nombre": "Badaro",
+        "motivo": "El alta (09/2015) es posterior al tramo de Badaro (01/2002 a 12/2006)."
+      },
+      {
+        "nombre": "Sin tope del haber máximo",
+        "motivo": "El tope del haber máximo no recorta ningún mes en estos escenarios."
+      }
+    ],
+    "trazabilidad": [
+      {
+        "paso": "Lo que pagó ANSES (estimado)",
+        "valor": "706811.90",
+        "unidad": "pesos",
+        "formula": "$ 7.106,29 en 09/2015, el haber inicial de «Cálculo legal» con los topes, movido con la movilidad legal hasta 11/2026: $ 706.811,90",
+        "norma": "Ley 24.241 art. 32 · movilidad legal de cada período"
+      }
+    ],
+    "advertencias": [
+      "Lo que pagó ANSES se estimó con «Cálculo legal»: su haber inicial con los topes y la movilidad legal de cada mes. Si ANSES paga otro haber, informá lo cobrado para un retroactivo exacto."
+    ],
+    "version_datos": "2026-12",
+    "mayor_total": "ISBIC y Ley 27.426 en 2020"
+  }
+}
