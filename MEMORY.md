@@ -26,6 +26,16 @@ Reglas:
 
 ## Claude
 
+### 2026-12-07 · claude/t74-backend-pagos-y-pami · pagos a cuenta y aporte al INSSJP en la liquidación (T-74, #230)
+
+- **Decisión:** `motor/pagos_a_cuenta.py` imputa los pagos y calcula el aporte; `liquidar_sentencia` lo llama al final, sin tocar los meses ni los totales de siempre. Reproduce exacto el ejemplo dorado de T-73.
+  - Cada diferencia vence el último día de su mes (o en la fecha de liquidación, si es anterior), igual que sus intereses. En cada pago se devengan los intereses de las diferencias vencidas hasta ese día, con el mismo coeficiente redondeado a seis decimales, y el capital que queda devenga desde el pago.
+  - Sin pagos, los intereses devengados son la suma de los intereses de cada mes. Con pagos son menores: el capital cancelado deja de devengar.
+  - El haber mínimo de cada mes sale de las tablas de montos (`montos_del_mes`, desde abril 1995); fuera de su cobertura, 404 `SIN_DATOS`.
+- **Decisión:** con `pagos_a_cuenta`, el aviso general cambia a «No descuenta retenciones de Ganancias.». Sin ellos queda el de siempre, así los dorados anteriores no cambian.
+- **Contratos:** sin cambios respecto de T-73.
+- **Pendiente para la otra parte:** la pantalla de Liquidación (T-75, #231) puede probar contra el backend real.
+
 ### 2026-12-07 · claude/t73-contrato-pagos-y-pami · pagos a cuenta y aporte al INSSJP en la liquidación (T-73, #229)
 
 - **Contexto:** pedido por el humano, siguiendo lo que hace BlueCorp en la liquidación de sentencias. Hasta ahora la liquidación avisaba que no descontaba pagos a cuenta ni la obra social.

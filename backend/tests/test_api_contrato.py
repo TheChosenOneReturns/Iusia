@@ -2035,6 +2035,7 @@ def test_ejemplo_de_la_regla_del_titulo_es_coherente():
         ("/v1/liquidacion", "liquidacion-badaro", "LiquidacionResultado"),
         ("/v1/liquidacion", "liquidacion-galleta", "LiquidacionResultado"),
         ("/v1/liquidacion", "liquidacion-ley-27426", "LiquidacionResultado"),
+        ("/v1/liquidacion", "liquidacion-pagos", "LiquidacionResultado"),
         ("/v1/movilidad", "movilidad-titulo", "MovilidadResultado"),
     ],
 )
