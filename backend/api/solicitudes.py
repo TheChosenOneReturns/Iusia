@@ -37,6 +37,15 @@ Monto = Annotated[str, Field(pattern=r"^-?\d+\.\d{2}$")]
 MontoNoNegativo = Annotated[str, Field(pattern=r"^\d+\.\d{2}$")]
 """Esquema MontoNoNegativo del contrato: cero o más."""
 Periodo = Annotated[str, Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
+ZonaAustral = Literal[
+    "rio_negro",
+    "neuquen",
+    "chubut",
+    "santa_cruz",
+    "la_pampa",
+    "tierra_del_fuego",
+    "carmen_de_patagones",
+]
 Formula = Literal[
     "legal",
     "ley_24463",
@@ -190,6 +199,8 @@ class HaberInicialEntrada(_Estricto):
     actividad_diferencial: ActividadDiferencial | None = None
     otras_prestaciones: MontoNoNegativo | None = None
     """Concurrencia de haberes: solo entra en el H del bono."""
+    zona_austral: ZonaAustral | None = None
+    """Zona de residencia: suma la bonificación de la Ley 19.485."""
     fecha_solicitud: date | None = None
     """Solo la usa la ventana de la construcción (cese o solicitud, la que da más meses)."""
 
@@ -330,6 +341,7 @@ class HaberInicialEntrada(_Estricto):
             actividad_diferencial=self.actividad_diferencial,
             otras_prestaciones=Decimal(self.otras_prestaciones or 0),
             fecha_solicitud=self.fecha_solicitud,
+            zona_austral=self.zona_austral,
         )
 
     def _regimen_al_motor(self) -> DatosRegimenEspecial | None:
@@ -510,6 +522,8 @@ class MovilidadEntrada(_Estricto):
     tramos_sentencia: list[TramoEntrada] = []
     treinta_anios_efectivos: bool = False
     """Con `true`, cada mes informa el suplemento del art. 125 bis."""
+    zona_austral: ZonaAustral | None = None
+    """Zona de residencia: cada mes informa la bonificación de la Ley 19.485."""
 
 
 class HaberCobradoEntrada(_Estricto):

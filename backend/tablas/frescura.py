@@ -14,6 +14,8 @@ en GET /v1/salud.
 - indice_remuneraciones y smvm (publican meses futuros): vencidos si no cubren el mes en curso;
   aviso si la cobertura termina en menos de 45 días.
 - Tablas históricas (montos hasta 2024-06, ISBIC, Badaro, movilidad anterior): nunca vencen.
+- zona_austral (cambia solo con una norma nueva): siempre al día; la última fila rige hasta que
+  cambie.
 """
 
 import calendar
@@ -121,6 +123,10 @@ def historica(hasta: str, hoy: date) -> tuple[Estado, str]:
     return "historica", f"Tabla histórica cerrada en {hasta}."
 
 
+def por_norma(hasta: str, hoy: date) -> tuple[Estado, str]:
+    return "al_dia", f"La última fila rige desde {hasta} hasta que una norma la cambie."
+
+
 REGLAS: dict[str, Regla] = {
     "montos_mensuales.csv": mes_en_curso(),
     "bono_previsional.csv": mes_en_curso(),
@@ -129,6 +135,7 @@ REGLAS: dict[str, Regla] = {
     "ripte.csv": con_rezago(meses_vencido=3, meses_aviso=2),
     "indice_remuneraciones.csv": vigencia(),
     "smvm.csv": vigencia(),
+    "zona_austral.csv": por_norma,
     "badaro.csv": historica,
     "bases_imponibles_1994_2009.csv": historica,
     "isbic.csv": historica,

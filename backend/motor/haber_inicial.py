@@ -43,6 +43,7 @@ from motor.tipos import (
     TipoServicio,
 )
 from motor.topes import FUENTE_BO, aplicar_topes
+from motor.zona_austral import AVISO_ZONA_AUSTRAL, bonificacion_zona_austral
 from tablas import MontosMensuales
 from tablas.garantias import BonoMes, SmvmMes
 from tablas.montos_historicos import MontosHistoricos
@@ -499,9 +500,15 @@ def calcular_haber_inicial(
         via_acceso=via,
         meses=meses_aportes_efectivos(s.servicios),
     )
+    zona = None
+    if s.zona_austral is not None:
+        suplemento = garantias.suplemento.monto if garantias.suplemento is not None else Decimal(0)
+        zona = bonificacion_zona_austral(s.zona_austral, s.periodo_alta, haber, suplemento)
+        advertencias.append(AVISO_ZONA_AUSTRAL)
     return ResultadoHaberInicial(
         suplemento_smvm=garantias.suplemento,
         bono_previsional=garantias.bono,
+        bonificacion_zona_austral=zona,
         periodo_alta=s.periodo_alta,
         haber_inicial=haber,
         haber_sin_topes=sin_topes,

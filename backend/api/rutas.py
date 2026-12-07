@@ -224,6 +224,7 @@ def calcular_movilidad_legal(request: Request, solicitud: MovilidadEntrada):
         bonos=request.app.state.bonos,
         smvm=request.app.state.smvm,
         treinta_anios_efectivos=solicitud.treinta_anios_efectivos,
+        zona_austral=solicitud.zona_austral,
     )
     return resultado.a_contrato()
 
