@@ -6,8 +6,10 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Path, Query, Request
 
 from api.solicitudes import (
+    ActualizacionEntrada,
     ComparativoEntrada,
     HaberInicialEntrada,
+    InteresesEntrada,
     LiquidacionEntrada,
     MoratoriaEntrada,
     MovilidadEntrada,
@@ -16,6 +18,7 @@ from api.solicitudes import (
 )
 from motor import VERSION_MOTOR, DatosFaltantes, ErrorDeSolicitud, calcular_haber_inicial
 from motor.comparativo import Calculadora, comparar_escenarios
+from motor.herramientas import actualizar_importes, calcular_intereses
 from motor.liquidacion import liquidar_sentencia
 from motor.moratoria import planificar_moratoria
 from motor.movilidad import calcular_movilidad
@@ -301,3 +304,20 @@ def comparar(request: Request, solicitud: ComparativoEntrada):
         version_datos=tabla.ultimo_periodo,
     )
     return comparar_escenarios(solicitud.al_motor(), calculadora).a_contrato()
+
+
+@rutas.post("/intereses", tags=["calculos"], operation_id="calcularIntereses")
+def intereses(request: Request, solicitud: InteresesEntrada):
+    """Calculadora de intereses (B-25): tasa pasiva del BCRA de cada importe a la liquidación."""
+    resultado = calcular_intereses(
+        solicitud.al_motor(), request.app.state.tasa_pasiva, _tabla(request).ultimo_periodo
+    )
+    return resultado.a_contrato()
+
+
+@rutas.post("/actualizacion", tags=["calculos"], operation_id="actualizarImportes")
+def actualizacion(request: Request, solicitud: ActualizacionEntrada):
+    """Actualizador de importes (B-25): IPC, RIPTE o ISBIC hasta el período de destino."""
+    serie = request.app.state.series[solicitud.serie]
+    resultado = actualizar_importes(solicitud.al_motor(), serie, _tabla(request).ultimo_periodo)
+    return resultado.a_contrato()

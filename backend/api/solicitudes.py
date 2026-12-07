@@ -19,6 +19,13 @@ from motor import (
     SolicitudHaberInicial,
 )
 from motor.comparativo import Escenario, SolicitudComparativo
+from motor.herramientas import (
+    MAXIMO_IMPORTES,
+    ImporteFechado,
+    ImporteMensual,
+    SolicitudActualizacion,
+    SolicitudIntereses,
+)
 from motor.liquidacion import PagoReconocido, SolicitudLiquidacion
 from motor.moratoria import SolicitudMoratoria
 from motor.movilidad import Tramo
@@ -662,4 +669,50 @@ class ComparativoEntrada(_Estricto):
             cobrado=tuple((c.periodo, Decimal(c.monto)) for c in self.cobrado),
             escenarios=tuple(e.al_motor() for e in self.escenarios),
             incluir_aguinaldo=self.incluir_aguinaldo,
+        )
+
+
+class ImporteFechadoEntrada(_Estricto):
+    fecha: date
+    monto: Monto
+    concepto: str | None = Field(default=None, min_length=1, max_length=120)
+
+
+class InteresesEntrada(_Estricto):
+    """Calculadora de intereses (B-25): tasa pasiva del BCRA hasta la fecha de liquidación."""
+
+    fecha_liquidacion: date
+    tasa: Literal["pasiva_bcra"] = "pasiva_bcra"
+    importes: list[ImporteFechadoEntrada] = Field(min_length=1, max_length=MAXIMO_IMPORTES)
+
+    def al_motor(self) -> SolicitudIntereses:
+        return SolicitudIntereses(
+            fecha_liquidacion=self.fecha_liquidacion,
+            tasa=self.tasa,
+            importes=tuple(
+                ImporteFechado(i.fecha, Decimal(i.monto), i.concepto) for i in self.importes
+            ),
+        )
+
+
+class ImporteMensualEntrada(_Estricto):
+    periodo: Periodo
+    monto: Monto
+    concepto: str | None = Field(default=None, min_length=1, max_length=120)
+
+
+class ActualizacionEntrada(_Estricto):
+    """Actualizador de importes (B-25): IPC, RIPTE o ISBIC hasta el período de destino."""
+
+    serie: Literal["ipc", "ripte", "isbic"]
+    periodo_destino: Periodo
+    importes: list[ImporteMensualEntrada] = Field(min_length=1, max_length=MAXIMO_IMPORTES)
+
+    def al_motor(self) -> SolicitudActualizacion:
+        return SolicitudActualizacion(
+            serie=self.serie,
+            periodo_destino=self.periodo_destino,
+            importes=tuple(
+                ImporteMensual(i.periodo, Decimal(i.monto), i.concepto) for i in self.importes
+            ),
         )

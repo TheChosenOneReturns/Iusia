@@ -26,6 +26,13 @@ Reglas:
 
 ## Claude
 
+### 2026-12-07 · claude/t80-backend-calculadoras · backend de las calculadoras de intereses y actualización (T-80, #243)
+
+- **Decisión:** `motor/herramientas.py` implementa las dos calculadoras de T-79 sin base de datos: `calcular_intereses` usa la tabla de la tasa pasiva del BCRA con el mismo redondeo que la liquidación (coeficiente a seis decimales, interés al centavo) y `actualizar_importes`, la serie que sirve `GET /v1/indices/{serie}`. Un test comprueba que un mes de la liquidación da el mismo coeficiente e interés.
+- **Decisión:** las dos rutas mandan `X-Iusia-Motor` y `X-Iusia-Datos`, como los demás cálculos. Se quitó la ruta provisoria de T-79.
+- **Contratos:** sin cambios respecto de T-79.
+- **Pendiente para la otra parte:** T-81 (#244) puede llamar al backend real.
+
 ### 2026-12-07 · claude/t79-contrato-calculadoras · calculadoras de intereses y actualización (T-79, #242)
 
 - **Contexto:** guía del backend para el lanzamiento, B-25 (herramientas sueltas). No necesita criterio jurídico.
