@@ -222,20 +222,42 @@ const optionalLiquidationColumns = [
 
 function liquidationMonths(months: LiquidationMonth[]): ReportSheet {
   const optional = optionalLiquidationColumns.filter(([key]) => months.some((month) => month[key] !== undefined))
+  // T-73: el aporte al INSSJP va después del total, solo si se pidió descontarlo.
+  const aporte = months.some((month) => month.aporte_inssjp !== undefined)
   return {
     name: 'Detalle mensual',
     headers: [
       'Período', 'Percibido', ...optional.map(([, header]) => header), 'Reajustado', 'Diferencia', 'Coeficiente de interés',
-      'Intereses', 'Total', 'Prescripto', 'Tope aplicado',
+      'Intereses', 'Total', ...(aporte ? ['Aporte al INSSJP'] : []), 'Prescripto', 'Tope aplicado',
     ],
-    widths: [15, 21, ...optional.map(() => 24), 21, 20, 23, 20, 22, 15, 17],
+    widths: [15, 21, ...optional.map(() => 24), 21, 20, 23, 20, 22, ...(aporte ? [20] : []), 15, 17],
     rows: months.map((month) => [
       month.periodo, money(month.haber_cobrado),
       ...optional.map(([key]) => month[key] === undefined ? '' : money(month[key])),
       money(month.haber_reajustado), money(month.diferencia),
       decimalCell(month.coeficiente_interes), money(month.interes), money(month.total),
+      ...(aporte ? [month.aporte_inssjp === undefined ? '' : money(month.aporte_inssjp)] : []),
       yes(month.prescripto), yes(month.tope_aplicado),
     ]),
+  }
+}
+
+/** La imputación de cada pago a cuenta (T-73), tal como la informa la API. */
+function paymentsOnAccountSheet(imputacion: NonNullable<LiquidationResult['imputacion_pagos']>): ReportSheet {
+  return {
+    name: 'Pagos a cuenta',
+    headers: ['Fecha', 'Concepto', 'Pago', 'Intereses a la fecha', 'A intereses', 'A capital', 'Excedente', 'Capital pendiente', 'Intereses pendientes'],
+    widths: [13, 32, 18, 21, 18, 18, 16, 21, 21],
+    rows: [
+      ...imputacion.pagos.map((pago) => [
+        pago.fecha, pago.concepto ?? '', money(pago.monto), money(pago.intereses_a_la_fecha), money(pago.a_intereses),
+        money(pago.a_capital), pago.excedente ? money(pago.excedente) : '', money(pago.capital_pendiente),
+        money(pago.intereses_pendientes),
+      ]),
+      ['Al liquidar', 'Saldo a cobrar', money(imputacion.saldo), money(imputacion.intereses_devengados), '', '',
+        imputacion.excedente ? money(imputacion.excedente) : '', money(imputacion.capital_pendiente),
+        money(imputacion.intereses_pendientes)],
+    ],
   }
 }
 
@@ -247,6 +269,10 @@ export function liquidationReport(result: LiquidationResult, mock: boolean): Wor
         ['Capital', money(result.totales.capital)],
         ['Intereses', money(result.totales.intereses)],
         ['Total de liquidación', money(result.totales.total)],
+        ...(result.totales.pagos_a_cuenta ? [['Pagos a cuenta', money(result.totales.pagos_a_cuenta)]] : []),
+        ...(result.totales.saldo ? [['Saldo a cobrar', money(result.totales.saldo)]] : []),
+        ...(result.totales.aporte_inssjp ? [['Aporte al INSSJP', money(result.totales.aporte_inssjp)]] : []),
+        ...(result.totales.neto ? [['Neto a cobrar', money(result.totales.neto)]] : []),
         ['Primer período vigente', result.prescripcion.periodo_desde],
         ['Criterio de prescripción', result.prescripcion.criterio],
         ['Tope aplicado', yes(result.tope.aplicado)],
@@ -254,6 +280,7 @@ export function liquidationReport(result: LiquidationResult, mock: boolean): Wor
         ['La quita alcanza el umbral', yes(result.tope.supera_umbral)],
       ], mock),
       liquidationMonths(result.meses),
+      ...(result.imputacion_pagos ? [paymentsOnAccountSheet(result.imputacion_pagos)] : []),
       traceSheet(result.trazabilidad),
       ...warningSheets(result.advertencias),
     ],

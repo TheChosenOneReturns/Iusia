@@ -35,6 +35,8 @@ function draftOf(request: LiquidationRequest, registrar: LiquidationDraft['regis
     cobrado: request.cobrado.map((payment, id) => ({ ...payment, id })),
     tramos_sentencia: (request.tramos_sentencia ?? []).map((interval, id) => ({ ...interval, id })),
     pagos_reconocidos: (request.pagos_reconocidos ?? []).map((payment, id) => ({ ...payment, id })),
+    pagos_a_cuenta: (request.pagos_a_cuenta ?? []).map((payment, id) => ({ ...payment, id })),
+    aporte_inssjp: request.aporte_inssjp ?? '',
     registrar,
   }
 }

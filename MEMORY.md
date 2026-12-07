@@ -26,6 +26,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-07 · humano/t75-pagos-y-pami · pagos a cuenta y aporte al INSSJP en Liquidación (T-75, #231, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-72 (#228), con el commit del contrato T-73 (#232) para regenerar `schema.d.ts`.
+- **Decisión:** el paso «Ajustes» de Liquidación suma «Pagos a cuenta de la sentencia» (fecha, importe y concepto opcional, hasta 15) y «Aporte al INSSJP (PAMI)» (no descontar, general o ex autónomo), en `PagosYAporte.tsx`. El formulario valida las fechas como la API: desde el mes del alta hasta la liquidación.
+- **Decisión:** el veredicto es lo que se cobra: `totales.neto`, si no `saldo`, y si no `total`. Debajo va la cadena del total al neto, con cada importe de `totales` y sin restar en el cliente; en el teléfono, dos columnas.
+- **Decisión:** con pagos a cuenta, una sección propia con la imputación de cada pago y el saldo, y su ancla en la barra. La tabla mensual suma la columna «Aporte INSSJP» con su total. El Excel suma esos totales y la hoja «Pagos a cuenta».
+- **Verificación:** 301 tests unitarios (10 nuevos), lint, tipos y build. Con Prism, 9 e2e (con `pagosACuenta.spec.ts`); `liquidacionJudicial.spec` falló una vez por tiempo con 5 en paralelo y pasó 4 de 4 sola. Recorrido real contra el backend de T-74: dos pagos y aporte general dan neto $ 1.328.026,31 (saldo $ 1.447.023,48 − aporte $ 118.997,17), sin errores en la consola, en escritorio y a 375 px.
+- **Pendiente para la otra parte:** revisar el PR.
+
 ### 2026-12-07 · claude/t73-contrato-pagos-y-pami · pagos a cuenta y aporte al INSSJP en la liquidación (T-73, #229)
 
 - **Contexto:** pedido por el humano, siguiendo lo que hace BlueCorp en la liquidación de sentencias. Hasta ahora la liquidación avisaba que no descontaba pagos a cuenta ni la obra social.

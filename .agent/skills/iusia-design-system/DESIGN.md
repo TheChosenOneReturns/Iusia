@@ -947,10 +947,12 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Formulario**, en tres pasos:
   1. **Sentencia:** alta, haber inicial judicial, reclamo administrativo, fecha de liquidación, aguinaldo y tope declarado inconstitucional;
   2. **Haberes percibidos**, con el suplemento y los subsidios si los cobró. Arriba, «Completar con lo que pagó ANSES»: con el haber del alta, la API calcula la movilidad legal de cada mes hasta la liquidación (`POST /v1/movilidad`) y los importes entran tal como llegan. Al pie, «Desde una planilla»;
-  3. **Ajustes**, opcionales: los tramos y los pagos reconocidos.
+  3. **Ajustes**, opcionales: los tramos, los pagos reconocidos (uno por mes), los pagos a cuenta por fecha (hasta 15) y el aporte al INSSJP (no descontar, general o ex autónomo).
 - **Resultado:**
+  - el veredicto es lo que se cobra: el neto si se descontó el aporte, el saldo si hubo pagos a cuenta, y si no, el total. Debajo, la cadena del total al neto (total, pagos a cuenta, saldo y aporte), cada eslabón un dato de `totales`; en el teléfono, dos columnas;
+  - con pagos a cuenta, la tabla de su imputación (intereses a la fecha, a intereses, a capital y lo pendiente) y el saldo;
   - el total, el capital retroactivo, los intereses (tasa pasiva del BCRA), el corte de prescripción y el tope;
-  - la tabla mensual con percibido, reajustado, diferencia, coeficiente, intereses y condición (vigente, prescripto, tope aplicado);
+  - la tabla mensual con percibido, reajustado, diferencia, coeficiente, intereses, aporte al INSSJP (si se pidió) y condición (vigente, prescripto, tope aplicado);
   - la advertencia de «Rapisarda» cuando la quita llega al 15 %.
 - Se imprime en **A4 apaisada**.
 

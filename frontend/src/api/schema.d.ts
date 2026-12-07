@@ -325,6 +325,25 @@ export interface paths {
          *       todos los meses. La API no la condiciona a la quita. Limitación: una sentencia que invalida el tope
          *       solo si la quita llega al 15 % (como Galleta) no se reproduce sola. `tope.quita_maxima` y las
          *       advertencias muestran la quita, y la persona decide el valor del campo según el título.
+         *
+         *     Pagos a cuenta y aporte al INSSJP (T-73). Sin estos campos, la respuesta no cambia.
+         *     - `pagos_a_cuenta`: pagos que ANSES hizo en una fecha a cuenta de la sentencia, sin imputarlos a un mes
+         *       (pago parcial, acuerdo, Reparación Histórica). Cada pago va primero a los intereses devengados hasta su
+         *       fecha (Código Civil y Comercial art. 903) y el resto al capital de las diferencias vencidas, a prorrata,
+         *       porque todas devengan la misma tasa (art. 902 inc. b). El capital que queda sigue devengando desde el
+         *       pago; los intereses pendientes no generan intereses (art. 770). Lo que excede la deuda vencida se aplica
+         *       a las diferencias que vencen después, en su vencimiento. `meses` y `totales.capital`, `intereses` y
+         *       `total` siguen siendo los de la liquidación sin pagos; `imputacion_pagos` y `totales.saldo` dan lo que
+         *       queda por cobrar. A diferencia de `pagos_reconocidos` (uno por mes, contra la diferencia de su mes), acá
+         *       importa la fecha.
+         *     - `aporte_inssjp`: descuenta el aporte al INSSJP de las diferencias, como lo hace ANSES con los haberes
+         *       que paga (Ley 19.032 art. 9). `general` (art. 8 inc. a, texto según la Ley 25.615): 3 % hasta el haber
+         *       mínimo del mes y 6 % sobre lo que lo excede, incluido el aguinaldo. `ex_autonomo` (inc. b): 6 %. El
+         *       aporte de una diferencia es el del haber con la diferencia menos el del haber cobrado; en el aguinaldo,
+         *       el haber mínimo se toma en proporción (la mitad, por los meses del semestre). No se aplica a los
+         *       intereses. `totales.neto` = (`saldo` si hay pagos a cuenta; si no, `total`) − `aporte_inssjp`.
+         *       Criterio pendiente: el mínimo proporcional en el aguinaldo y el aporte mayor de otra obra social
+         *       (art. 16), que la API no aplica y avisa.
          */
         post: operations["liquidarSentencia"];
         delete?: never;
@@ -2306,6 +2325,17 @@ export interface components {
             monto: components["schemas"]["Monto"];
             concepto: string;
         };
+        /**
+         * @description Importe que ANSES pagó en una fecha a cuenta de la sentencia, sin imputarlo a un mes. Se informa bruto:
+         *     si ANSES retuvo el aporte al INSSJP de ese pago, va el importe antes de la retención.
+         */
+        PagoACuenta: {
+            /** @description Desde el mes del alta hasta `fecha_liquidacion`; si no, 422. */
+            fecha: components["schemas"]["Fecha"];
+            /** @description Mayor que cero. */
+            monto: components["schemas"]["Monto"];
+            concepto?: string;
+        };
         LiquidacionSolicitud: {
             periodo_alta: components["schemas"]["Periodo"];
             /** @description Fecha del reclamo administrativo; fija el corte de prescripción bienal. */
@@ -2336,6 +2366,14 @@ export interface components {
              */
             fallo_abarca_subsidios?: boolean;
             pagos_reconocidos?: components["schemas"]["PagoReconocido"][];
+            /** @description Pagos por fecha, imputados primero a intereses y después al capital vencido. */
+            pagos_a_cuenta?: components["schemas"]["PagoACuenta"][];
+            /**
+             * @description Descuenta el aporte al INSSJP de las diferencias. `general`: 3 % hasta el haber mínimo y 6 % sobre el
+             *     excedente (Ley 19.032 art. 8 inc. a). `ex_autonomo`: 6 % (inc. b). Sin el campo, no se descuenta.
+             * @enum {string}
+             */
+            aporte_inssjp?: "general" | "ex_autonomo";
         };
         MesLiquidacion: {
             periodo: components["schemas"]["Periodo"];
@@ -2378,14 +2416,63 @@ export interface components {
             coeficiente_interes: components["schemas"]["Decimal"];
             interes: components["schemas"]["Monto"];
             total: components["schemas"]["Monto"];
+            /**
+             * @description Solo con `aporte_inssjp`. Aporte del haber cobrado más la diferencia menos el del haber cobrado; la
+             *     diferencia se toma como haber del mes hasta la diferencia mensual y el resto como aguinaldo. Cero en
+             *     los meses prescriptos.
+             */
+            aporte_inssjp?: components["schemas"]["Monto"];
+        };
+        PagoImputado: {
+            fecha: components["schemas"]["Fecha"];
+            monto: components["schemas"]["Monto"];
+            concepto?: string;
+            /** @description Intereses devengados y no pagados el día del pago, antes de imputarlo. */
+            intereses_a_la_fecha: components["schemas"]["Monto"];
+            /** @description mín(`monto`; `intereses_a_la_fecha`). */
+            a_intereses: components["schemas"]["Monto"];
+            /** @description Lo que queda del pago, hasta el capital vencido a esa fecha. */
+            a_capital: components["schemas"]["Monto"];
+            /** @description Lo que supera la deuda vencida; se aplica a las diferencias que vencen después. Solo si es mayor que cero. */
+            excedente?: components["schemas"]["Monto"];
+            /** @description Capital de todos los meses, vencidos o no, que queda después del pago. */
+            capital_pendiente: components["schemas"]["Monto"];
+            intereses_pendientes: components["schemas"]["Monto"];
+        };
+        ImputacionPagos: {
+            /** @description En orden de fecha. */
+            pagos: components["schemas"]["PagoImputado"][];
+            /**
+             * @description Intereses devengados hasta `fecha_liquidacion`, pagados y pendientes. Menor que `totales.intereses`
+             *     cuando un pago canceló capital antes de la liquidación.
+             */
+            intereses_devengados: components["schemas"]["Monto"];
+            capital_pendiente: components["schemas"]["Monto"];
+            /** @description Al `fecha_liquidacion`. */
+            intereses_pendientes: components["schemas"]["Monto"];
+            /** @description `capital_pendiente` + `intereses_pendientes`. */
+            saldo: components["schemas"]["Monto"];
+            /** @description Lo que los pagos superan a toda la deuda; el saldo es cero. Solo si es mayor que cero. */
+            excedente?: components["schemas"]["Monto"];
         };
         LiquidacionResultado: {
             meses: components["schemas"]["MesLiquidacion"][];
             totales: {
                 capital: components["schemas"]["Monto"];
                 intereses: components["schemas"]["Monto"];
+                /** @description Capital más intereses, sin los pagos a cuenta ni el aporte al INSSJP. */
                 total: components["schemas"]["Monto"];
+                /** @description Suma de `pagos_a_cuenta`. Solo si se informaron. */
+                pagos_a_cuenta?: components["schemas"]["Monto"];
+                /** @description Lo que queda por cobrar después de los pagos a cuenta (`imputacion_pagos.saldo`). */
+                saldo?: components["schemas"]["Monto"];
+                /** @description Suma de `meses[].aporte_inssjp`. Solo con `aporte_inssjp`. */
+                aporte_inssjp?: components["schemas"]["Monto"];
+                /** @description (`saldo` si hay pagos a cuenta; si no, `total`) − `aporte_inssjp`, sin bajar de cero. */
+                neto?: components["schemas"]["Monto"];
             };
+            /** @description Solo con `pagos_a_cuenta`. */
+            imputacion_pagos?: components["schemas"]["ImputacionPagos"];
             prescripcion: {
                 /** @description Primer período no prescripto. */
                 periodo_desde: components["schemas"]["Periodo"];
@@ -2402,6 +2489,7 @@ export interface components {
              * @description Haber inicial, curva de la sentencia y, si corresponden, "Variación de Badaro" (con el índice usado),
              *     "Aumentos generales que reemplaza la sentencia" y "Meses en que rige el piso legal". Después, tope,
              *     prescripción, aguinaldo, "Subsidios y bonos cobrados", "Pagos ya reconocidos", capital, intereses y total.
+             *     Al final, si corresponden, "Pagos a cuenta", "Saldo a cobrar", "Aporte al INSSJP" y "Neto a cobrar".
              */
             trazabilidad: components["schemas"]["Paso"][];
             advertencias: string[];
