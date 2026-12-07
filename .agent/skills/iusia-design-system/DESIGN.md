@@ -1455,13 +1455,18 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Índices | Consulta de las series oficiales (IPC, RIPTE, tasa pasiva, ISBIC) con su fuente, un gráfico y la tabla mes por mes | §11.14 |
 | Pruebas | Los e2e corren en el Chrome del equipo, sin descargar navegadores: `PLAYWRIGHT_CHANNEL=chrome npx playwright test` (con Prism) y `--config playwright.integration.config.ts` (con FastAPI). En un worktree, Vite con `vite.local.config.ts`, o las fuentes dan 403 | §23 |
 
+### 21.1i Pulido de v5.9
+
+| Pantalla | Mejora | Dónde |
+| --- | --- | --- |
+| Hilo del caso | En tablet, el fundido izquierdo aparece al desplazar la franja y el derecho se va al llegar al final (línea de tiempo de desplazamiento; sin ella, queda el fundido derecho) | §10 |
+| Excel | El encabezado de cada hoja pasa del jade al violeta de la marca (`#6B2FD6`, con blanco encima a 6,9:1) | §16 |
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |
 | --- | --- | --- |
-| Baja | Hilo del caso | En tablet, un fundido también a la izquierda cuando la franja está desplazada |
 | Baja | Figma | Pasar a Figma la marca de la columna, el mazo, los grabados y las viñetas (con sus animaciones), la paleta v5.4 y el menú de la cuenta |
-| Baja | Excel | El encabezado de la planilla sigue en jade; decidir si pasa al morado |
 
 **Se mantiene a propósito:** el lugar reservado del elenco en el acceso. Es la reserva de su entrada: quitarlo correría el formulario al llegar el chunk (CLS).
 
