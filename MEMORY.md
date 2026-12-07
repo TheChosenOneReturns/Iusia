@@ -26,6 +26,14 @@ Reglas:
 
 ## Claude
 
+### 2026-12-07 · humano/t81-calculadoras · pantalla de calculadoras (T-81, #244, pedido por el humano)
+
+- **Contexto:** lo hizo claude, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-80 (#243), que está sobre T-79 (#242) y la pila de la zona austral (T-76 a T-78).
+- **Decisión:** `/calculadoras` (en el riel, «Reajuste y cobro», con el módulo nuevo `calculadoras` en ocre, `--hue-calculadoras`) junta las dos calculadoras de T-79 en un selector: «Intereses» y «Actualizar importes». La lógica de los formularios está en `features/calculadoras/calculatorDrafts.ts` (zod, planillas) y los Excel, en `reportData.ts` (`interestReport`, `updateReport`).
+- **Decisión:** cada fila es un grupo «Fila N»: con «Importe N» el grupo y el campo tenían el mismo nombre accesible.
+- **Verificación:** 328 tests unitarios (7 nuevos), tipos, lint y build; e2e con Prism: los 2 nuevos (`calculadoras.spec.ts`). En el navegador, contra el backend de T-80: $ 100.000,00 del 31/03/2024 dan $ 97.091,10 de interés al 30/11/2026, sin errores en la consola.
+- **Pendiente para la otra parte:** revisar el PR.
+
 ### 2026-12-07 · claude/t80-backend-calculadoras · backend de las calculadoras de intereses y actualización (T-80, #243)
 
 - **Decisión:** `motor/herramientas.py` implementa las dos calculadoras de T-79 sin base de datos: `calcular_intereses` usa la tabla de la tasa pasiva del BCRA con el mismo redondeo que la liquidación (coeficiente a seis decimales, interés al centavo) y `actualizar_importes`, la serie que sirve `GET /v1/indices/{serie}`. Un test comprueba que un mes de la liquidación da el mismo coeficiente e interés.

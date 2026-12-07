@@ -409,6 +409,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/intereses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Calcula los intereses de una lista de importes hasta una fecha
+         * @description Calculadora suelta (T-79, guía del backend B-25). Cada importe se lleva de su fecha a `fecha_liquidacion`
+         *     con la tasa pasiva promedio del BCRA para uso de la justicia (Comunicado P 14.290), la que fijó la Corte
+         *     en Spitale (2004) para las deudas previsionales:
+         *     - coeficiente = índice a `fecha_liquidacion` / índice a la fecha del importe, con seis decimales (el
+         *       índice es 100 más el porcentaje acumulado desde el 01/04/1991);
+         *     - interés = monto × (coeficiente − 1), al centavo; total = monto + interés.
+         *
+         *     Es la misma cuenta que los intereses de `/v1/liquidacion`, sin prescripción, aguinaldo ni pagos a cuenta.
+         *     Un importe posterior a `fecha_liquidacion` responde 422; una fecha fuera de la tasa cargada, 404.
+         */
+        post: operations["calcularIntereses"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/actualizacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Actualiza importes de un período a otro con una serie oficial
+         * @description Calculadora suelta (T-79, guía del backend B-25). Cada importe se lleva de su período a `periodo_destino`
+         *     con la serie elegida, la misma que sirve `GET /v1/indices/{serie}`:
+         *     - `ipc`: IPC nacional del INDEC, desde diciembre 2016;
+         *     - `ripte`: RIPTE de la Secretaría de Seguridad Social;
+         *     - `isbic`: ISBIC de personal no calificado, de 1988 a 08/2015 (los meses provisorios no se usan).
+         *
+         *     coeficiente = valor de `periodo_destino` / valor del período del importe, con seis decimales; actualizado =
+         *     monto × coeficiente, al centavo. Un período de destino anterior al del importe da un coeficiente menor que
+         *     uno. Es aritmética sobre la serie: no es la movilidad legal ni un criterio judicial, y la respuesta lo
+         *     advierte. Un período sin dato en la serie responde 404.
+         */
+        post: operations["actualizarImportes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sesion": {
         parameters: {
             query?: never;
@@ -3240,6 +3297,95 @@ export interface components {
             /** @description La firma corresponde a `huella_registro` con la clave de `/v1/constancias/clave-publica`. */
             firma_valida: boolean;
         };
+        InteresesSolicitud: {
+            /** @description Fecha hasta la que corren los intereses. */
+            fecha_liquidacion: components["schemas"]["Fecha"];
+            /**
+             * @description Tasa pasiva promedio del BCRA (Comunicado P 14.290, Spitale). Otras tasas, con su norma, más adelante.
+             * @default pasiva_bcra
+             * @enum {string}
+             */
+            tasa?: "pasiva_bcra";
+            importes: components["schemas"]["ImporteFechado"][];
+        };
+        ImporteFechado: {
+            /** @description Desde cuándo corren los intereses. No puede ser posterior a `fecha_liquidacion`. */
+            fecha: components["schemas"]["Fecha"];
+            /** @description Mayor que cero. */
+            monto: components["schemas"]["Monto"];
+            concepto?: string;
+        };
+        InteresesResultado: {
+            /** @enum {string} */
+            tasa: "pasiva_bcra";
+            fecha_liquidacion: components["schemas"]["Fecha"];
+            /** @description En el orden de la solicitud. */
+            importes: components["schemas"]["ImporteConInteres"][];
+            totales: {
+                capital: components["schemas"]["Monto"];
+                intereses: components["schemas"]["Monto"];
+                total: components["schemas"]["Monto"];
+            };
+            trazabilidad: components["schemas"]["Paso"][];
+            advertencias: string[];
+            version_datos: components["schemas"]["Periodo"];
+        };
+        ImporteConInteres: {
+            fecha: components["schemas"]["Fecha"];
+            monto: components["schemas"]["Monto"];
+            /** @description El de la solicitud, si llegó. */
+            concepto?: string;
+            /** @description Índice a la liquidación / índice a `fecha`, con seis decimales. */
+            coeficiente: components["schemas"]["Decimal"];
+            /** @description monto × (coeficiente − 1), al centavo. */
+            interes: components["schemas"]["Monto"];
+            total: components["schemas"]["Monto"];
+        };
+        ActualizacionSolicitud: {
+            /** @enum {string} */
+            serie: "ipc" | "ripte" | "isbic";
+            /** @description Período al que se llevan los importes. */
+            periodo_destino: components["schemas"]["Periodo"];
+            importes: components["schemas"]["ImporteMensual"][];
+        };
+        ImporteMensual: {
+            periodo: components["schemas"]["Periodo"];
+            /** @description Mayor que cero. */
+            monto: components["schemas"]["Monto"];
+            concepto?: string;
+        };
+        ActualizacionResultado: {
+            /** @enum {string} */
+            serie: "ipc" | "ripte" | "isbic";
+            descripcion: string;
+            unidad: string;
+            periodo_destino: components["schemas"]["Periodo"];
+            /** @description Valor de la serie en `periodo_destino`. */
+            valor_destino: components["schemas"]["Decimal"];
+            /** @description En el orden de la solicitud. */
+            importes: components["schemas"]["ImporteActualizado"][];
+            totales: {
+                original: components["schemas"]["Monto"];
+                actualizado: components["schemas"]["Monto"];
+            };
+            trazabilidad: components["schemas"]["Paso"][];
+            advertencias: string[];
+            version_datos: components["schemas"]["Periodo"];
+        };
+        ImporteActualizado: {
+            periodo: components["schemas"]["Periodo"];
+            monto: components["schemas"]["Monto"];
+            /** @description El de la solicitud, si llegó. */
+            concepto?: string;
+            /** @description Valor de la serie en `periodo`. */
+            valor_origen: components["schemas"]["Decimal"];
+            /** @description valor_destino / valor_origen, con seis decimales. */
+            coeficiente: components["schemas"]["Decimal"];
+            /** @description (coeficiente − 1) × 100, con dos decimales. */
+            variacion: components["schemas"]["Porcentaje"];
+            /** @description monto × coeficiente, al centavo. */
+            actualizado: components["schemas"]["Monto"];
+        };
     };
     responses: {
         /** @description No hay datos cargados para el período o la serie pedidos. */
@@ -3685,6 +3831,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ComparativoResultado"];
+                };
+            };
+            404: components["responses"]["SinDatos"];
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    calcularIntereses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InteresesSolicitud"];
+            };
+        };
+        responses: {
+            /** @description Intereses de cada importe y totales. */
+            200: {
+                headers: {
+                    "X-Iusia-Motor": components["headers"]["VersionMotor"];
+                    "X-Iusia-Datos": components["headers"]["HuellaDatosEncabezado"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InteresesResultado"];
+                };
+            };
+            404: components["responses"]["SinDatos"];
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    actualizarImportes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActualizacionSolicitud"];
+            };
+        };
+        responses: {
+            /** @description Cada importe actualizado y los totales. */
+            200: {
+                headers: {
+                    "X-Iusia-Motor": components["headers"]["VersionMotor"];
+                    "X-Iusia-Datos": components["headers"]["HuellaDatosEncabezado"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActualizacionResultado"];
                 };
             };
             404: components["responses"]["SinDatos"];
