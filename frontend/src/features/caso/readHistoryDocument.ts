@@ -210,8 +210,13 @@ async function readImage(file: File): Promise<HTMLCanvasElement> {
 }
 
 /** Traduce los errores de PDF.js a mensajes que dicen qué hacer. */
-function pdfError(error: unknown): unknown {
+export function pdfError(error: unknown): unknown {
   const name = error instanceof Error ? error.name : ''
+  // Si el worker de PDF.js no carga (por ejemplo, el servidor lo entrega con un tipo que no es JavaScript), PDF.js
+  // prueba un worker en el mismo hilo y también falla. El archivo no tiene la culpa: no hay que pedir otro.
+  if (error instanceof Error && /fake worker/i.test(error.message)) {
+    return new ReadingError('No se pudo preparar el lector de PDF. Recargá la página y volvé a intentar: el problema no es el archivo.')
+  }
   if (name === 'PasswordException') return new ReadingError('El PDF está protegido con contraseña. Descargalo de nuevo desde Mi ANSES o guardá una copia sin contraseña.')
   if (name === 'InvalidPDFException' || name === 'FormatError') return new ReadingError('El PDF está dañado o incompleto. Descargalo de nuevo y volvé a intentar.')
   if (name === 'MissingPDFException') return new ReadingError('No se pudo abrir el archivo. Volvé a elegirlo.')

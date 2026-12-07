@@ -36,7 +36,11 @@ USER iusia
 
 # FORWARDED_ALLOW_IPS: IP del proxy que termina TLS. uvicorn le cree X-Forwarded-Proto solo a ella,
 # y la cookie de sesión es Secure: detrás de un proxy no declarado, la sesión no funciona.
-ENV IUSIA_ENTORNO=produccion \
+# El commit queda en cada constancia de cálculo (B-11):
+#   docker build --build-arg IUSIA_COMMIT=$(git rev-parse --short HEAD) -t iusia-backend backend
+ARG IUSIA_COMMIT=""
+ENV IUSIA_COMMIT=${IUSIA_COMMIT} \
+    IUSIA_ENTORNO=produccion \
     IUSIA_BASE_DATOS=/datos/iusia.sqlite3 \
     FORWARDED_ALLOW_IPS=127.0.0.1 \
     PUERTO=8000

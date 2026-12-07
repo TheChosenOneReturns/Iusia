@@ -78,6 +78,8 @@ test('carga CSV y remuneración manual, conserva la solicitud tras un rechazo y 
   await expect(breakdown.getByRole('row', { name: /Prestación Compensatoria/ })).toContainText('$ 300.000,00')
   const trace = page.getByRole('region', { name: 'Trazabilidad del cálculo' })
   await expect(trace.getByRole('listitem')).toHaveCount(7)
+  // v5: los pasos llegan plegados; la fórmula y la norma, a un clic.
+  await trace.getByRole('button', { name: 'Expandir fórmulas' }).click()
   await expect(trace.getByRole('link', { name: 'Boletín Oficial' }).first()).toHaveAttribute(
     'href', 'https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto',
   )

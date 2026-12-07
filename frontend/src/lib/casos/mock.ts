@@ -324,5 +324,13 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         casos = casos.map((item) => item.id === id ? { ...item, archivado } : item)
       },
     },
+    // La demostración no sella: un código inventado no se podría verificar, y mostrarlo engañaría.
+    constancias: {
+      sellado: false,
+      async listar() {
+        await requerirSesion()
+        return []
+      },
+    },
   }
 }
