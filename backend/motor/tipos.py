@@ -6,6 +6,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING, Literal
 
 if TYPE_CHECKING:
+    from motor.actualizacion import DetallePromedio
     from motor.analisis_haber import Alternativa, CriterioJudicial, NetoEstimado
     from motor.garantias import BonoPrevisional, SuplementoSmvm
     from motor.zona_austral import BonificacionZonaAustral
@@ -195,6 +196,8 @@ class SolicitudHaberInicial:
     """Concurrencia de haberes: solo entra en el H del bono (T-45)."""
     zona_austral: str | None = None
     """Zona de residencia para la bonificación de la Ley 19.485 (T-67)."""
+    detalle_promedio: bool = False
+    """Pide el promedio de dependencia mes por mes en el resultado (T-85). No cambia importes."""
 
 
 @dataclass(frozen=True)
@@ -388,6 +391,7 @@ class ResultadoHaberInicial:
     neto_estimado: "NetoEstimado | None" = None
     alternativas: tuple["Alternativa", ...] = ()
     criterios_judiciales: tuple["CriterioJudicial", ...] = ()
+    detalle_promedio: "DetallePromedio | None" = None
 
     @property
     def cumple_requisitos(self) -> bool:
@@ -419,6 +423,9 @@ class ResultadoHaberInicial:
             garantias["bono_previsional"] = self.bono_previsional.a_contrato()
         if self.bonificacion_zona_austral is not None:
             garantias["bonificacion_zona_austral"] = self.bonificacion_zona_austral.a_contrato()
+        detalle = {}
+        if self.detalle_promedio is not None:
+            detalle["detalle_promedio"] = self.detalle_promedio.a_contrato()
         analisis: dict = {}
         if self.tasa_sustitucion is not None:
             analisis["tasa_sustitucion"] = texto_decimal(self.tasa_sustitucion)
@@ -445,6 +452,7 @@ class ResultadoHaberInicial:
                 "total": self.anios_pc + self.anios_pap,
             },
             "promedio_actualizado": texto_monto(self.promedio_actualizado),
+            **detalle,
             "haber_minimo": texto_monto(self.haber_minimo),
             "haber_maximo": texto_monto(self.haber_maximo),
             **garantias,
