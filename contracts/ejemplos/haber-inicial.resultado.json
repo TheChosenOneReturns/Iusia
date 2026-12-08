@@ -34,6 +34,17 @@
       "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/349760/20261029"
     },
     "total_mensual": "1253182.22",
+    "tasa_sustitucion": "62.66",
+    "neto_estimado": {
+      "total_mensual": "1253182.22",
+      "base_aporte": "1253182.22",
+      "aporte_inssjp": "61866.18",
+      "neto": "1191316.04",
+      "formula": "$ 1.253.182,22 − aporte al INSSJP sobre el haber inicial: 3 % × $ 444.158,46 + 6 % × $ 809.023,76 = $ 61.866,18",
+      "norma": "Ley 19.032 art. 8 inc. a y art. 9 (texto según la Ley 25.615 art. 6)",
+      "fuente_url": "https://biblioteca.afip.gob.ar/dcp/LEY_C_019032_1971_05_13",
+      "advertencias": []
+    },
     "requisitos": [
       { "requisito": "Edad", "cumple": true, "detalle": "65 años al cese; se exigen 65 (varón)." },
       { "requisito": "Servicios con aportes", "cumple": true, "detalle": "35 años; se exigen 30." }

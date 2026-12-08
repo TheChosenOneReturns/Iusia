@@ -42,7 +42,22 @@ def errores_contra(esquema: str, instancia: object) -> list[str]:
     ]
 
 
+CAMPOS_T83 = ("tasa_sustitucion", "neto_estimado", "alternativas", "criterios_judiciales")
+"""Campos de T-82 en el resultado del haber inicial. El backend los devuelve desde T-83 (#249):
+hasta entonces, los ejemplos se comparan sin ellos. T-83 quita este filtro."""
+
+
+def sin_campos_t83(valor: object) -> object:
+    if isinstance(valor, list):
+        return [sin_campos_t83(v) for v in valor]
+    if not isinstance(valor, dict):
+        return valor
+    if "haber_inicial" in valor and "total_mensual" in valor:
+        valor = {k: v for k, v in valor.items() if k not in CAMPOS_T83}
+    return {k: sin_campos_t83(v) for k, v in valor.items()}
+
+
 def ejemplo(nombre: str) -> object:
-    """Valor (`value`) de un ejemplo de contracts/ejemplos/."""
+    """Valor (`value`) de un ejemplo de contracts/ejemplos/, sin los campos de T-83."""
     with open(RAIZ_CONTRATOS / "ejemplos" / nombre, encoding="utf-8") as archivo:
-        return json.load(archivo)["value"]
+        return sin_campos_t83(json.load(archivo)["value"])
