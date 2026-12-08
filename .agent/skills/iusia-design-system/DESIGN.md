@@ -1687,6 +1687,22 @@ La primera lectura de un caso cargado: quién es, con qué promedio, cuántos a�
   - El promedio aparece solo si el último cálculo es de la misma solicitud; si la carga cambió, dice «Al calcular el haber».
 - La edad es la única cuenta de la pantalla: años cumplidos entre la fecha de nacimiento y el cese, que no es un monto.
 
+### 21.1t Las 120 remuneraciones en Excel (T-87)
+
+Sobre el contrato T-85: con remuneraciones mensuales, la carga pide `detalle_promedio` y la API devuelve los 120 meses del promedio tal como los usó.
+
+- **En el resultado** (`RemuneracionesExport`, `#remuneraciones-section`, al final, después de la trazabilidad): el período, los meses computados, con tope y con SAC, el promedio y «Descargar en Excel».
+  - Es una fila que se parte: el texto pide 26rem y, si no entran los dos, el botón baja y ocupa el ancho. Un contenedor no puede consultar su propio ancho, así que la consulta (`@container remuneraciones`) solo cambia a los hijos.
+  - La barra de anclas suma «Remuneraciones» con los meses computados.
+  - Un cálculo anterior al detalle (un caso guardado) lo pide a la API en el momento, con la misma solicitud. En el modo simulación la sección no aparece.
+- **La planilla** (`remuneracionesWorkbook.ts`, `iusia-remuneraciones-AAAA-MM.xlsx`):
+  - Hoja «Remuneraciones», horizontal y sin cuadrícula. Arriba, la marca y el título. Debajo, el caso, la persona, el período, el criterio, los meses y el promedio, todo fijo hasta el encabezado de la tabla.
+  - Una fila por mes: remuneración declarada, SAC, computable, base imponible máxima («Sin tope» antes de 02/1994), «¿Topeada?» (en ámbar si se topeó), tomada, coeficiente al cese (guarda los 12 decimales y muestra 6) y actualizada. Las filas alternan el lila de fila. Un mes sin remuneración lo dice en una sola celda.
+  - Al pie, la suma, el divisor y el promedio de la API, y las notas: cómo se actualiza (la fórmula del paso), el redondeo y la fecha con la versión de los datos.
+  - Hoja «Trazabilidad» con cada paso, su valor, fórmula, norma y fuente.
+- **La marca** (`logoIusia.ts`): el sello y el nombre dibujados en un canvas con la geometría de `Marca.tsx` y la display de la casa, en PNG de 176 × 56 px (Excel no muestra SVG). Sin canvas, la planilla sale sin la marca.
+- La pantalla y la planilla no calculan: cada importe es el que devolvió la API.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

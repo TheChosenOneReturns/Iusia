@@ -26,6 +26,22 @@ Reglas:
 
 ## Claude
 
+### 2026-12-12 · humano/t87-excel-remuneraciones · Excel de las 120 remuneraciones (T-87, #258, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-85 y T-86.
+- **Decisión:** con remuneraciones mensuales, `prepareCase` pide `detalle_promedio: true`. El resultado del haber termina con «Las 120 remuneraciones del promedio» (`RemuneracionesExport`) y «Descargar en Excel».
+  - Un cálculo guardado sin el detalle lo pide a la API en el momento, con la misma solicitud.
+  - En el modo simulación no aparece.
+- **Decisión:** la planilla (`features/exportacion/remuneracionesWorkbook.ts`) tiene dos hojas: «Remuneraciones» (la marca, el caso, los 120 meses, los totales y las notas) y «Trazabilidad». Cada importe es un número con el formato de pesos, tal como vino de la API; el coeficiente guarda los 12 decimales.
+- **Decisión:** la marca es un PNG dibujado en un canvas con la geometría de `Marca.tsx` (`logoIusia.ts`), porque Excel no muestra SVG. Sin canvas (las pruebas), sale sin la marca.
+- **Decisión:** `schema.d.ts` queda como en `main` más T-85. Regenerarlo entero trae la serie `remuneraciones` de T-91, y `updateSeries` de las calculadoras todavía no la nombra (falla `tsc`). Eso va con la pantalla de T-91.
+- **Verificación:**
+  - 13 tests nuevos (hoja, libro real, sección y pedido del detalle); tipos y lint. La suite completa dio 388 de 390: los dos de casos e inicio fallan por tiempo y pasan solos, como en #275.
+  - Backend: 1359 tests y ruff.
+  - En Chrome, contra el backend de la rama: la solicitud dorada del detalle desde «Abrir una solicitud guardada», la sección en 390, 820 y 1440 px y en oscuro, y la descarga real. El archivo trae las dos hojas, el encabezado fijo en la fila 9, la marca (528 × 168 px), la página horizontal, 103 celdas combinadas y el formato de pesos.
+- **No verificado:** no se abrió el archivo en Excel ni en LibreOffice (no está instalado acá); se revisó su XML.
+- **Pendiente para la otra parte:** revisar el PR.
+
 ### 2026-12-12 · claude/t86-backend-detalle-promedio · detalle mes por mes del promedio (T-86, #257)
 
 - **Decisión:** `promedio_dependencia` arma primero el detalle (`MesDelPromedio`, `DetallePromedio` en `motor/actualizacion.py`) y el promedio sale de ahí: el que se exporta es el que se usó. Suma los meses en el mismo orden que antes, así ningún promedio cambia (1234 tests sin tocar).
