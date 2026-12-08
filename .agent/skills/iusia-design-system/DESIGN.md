@@ -275,7 +275,7 @@ Desde la v5.7, la interfaz se viste con las piezas chicas de un billete o un tí
 | **Grano de papel** (`--grano-papel`) | Un grano fino: oscuro en claro, claro en oscuro | El lienzo de la página | Ninguno |
 | **Tinta irregular** (`--tinta-irregular`) | Un ruido que, cruzado con la máscara, deja las líneas con la carga desigual de una plancha | Las viñetas y el tribunal de Inicio | Ninguno |
 | `fondo-seguridad.svg` | Dos familias de ondas que se cruzan: el fondo de seguridad del papel moneda, sin costuras | Arriba de cada pantalla de trabajo, en el color del módulo, desvanecido hacia abajo y los costados (no en Inicio ni en Cuenta, que tienen portada de tinta). En el riel, en tinta clara al 7 % | Entra una vez; al bajar, flota más lento que el contenido |
-| `filete.svg` | Una roseta de guilloché con rombos, volutas y líneas que se afinan | Bajo el título de cada pantalla (`PageHeader`) | Se traza del centro hacia afuera |
+| `filete.svg` | Una roseta de guilloché con rombos, volutas y líneas que se afinan | Bajo el título de cada pantalla (`PageHeader`, componente `Filete`) | Cada trazo se dibuja como con pluma (`stroke-dashoffset` sobre `pathLength="1"`), en 1,3 s: la roseta primero y los extremos hasta 450 ms después |
 | `orla.svg` | Un cordón de cinco ondas entre dos filetes | El canto superior del veredicto, el pórtico de Inicio y la portada de Cuenta; en miniatura, el borde inferior de la barra superior (microimpresión) | El brillo del holograma la recorre una vez al llegar |
 | `esquinero.svg` | Una escuadra doble con roseta, volutas y hojas | Las esquinas inferiores de la portada del expediente | Ninguno |
 
@@ -1573,6 +1573,19 @@ Sobre el contrato T-82 (`docs/primer-haber-variantes.md`). La pantalla no calcul
 - **Cálculo rápido.** Sin los requisitos, el resultado avisa «No cumple los requisitos: este haber es solo una referencia», con lo que falta y las vías disponibles con su haber. Antes, el haber simulado parecía otorgable.
 - **Carga.** El tipo de servicio dice «Autónomo o monotributo»: ANSES calcula la PC y la PAP con las rentas de referencia de los dos. Las planillas aceptan «Monotributo» y «Monotributista».
 - **Excel.** El resumen suma la tasa de sustitución y el cobro del mes, el aporte y el neto. Suma las hojas «Otras vías» y «Reclamos».
+
+### 21.1s La ficha del caso
+
+La primera lectura de un caso cargado: quién es, con qué promedio, cuántos años y cuándo cesa.
+
+- **En el resultado** (`CaseSummary`, antes del veredicto): una banda de hasta cuatro datos, con la cifra grande y la aclaración debajo. En un contenedor de menos de 46rem va de a dos.
+  - **Caso o afiliado:** el nombre del caso, con el sexo y la edad al cese. Sin nombre, la persona es el dato principal.
+  - **Promedio actualizado:** `promedio_actualizado`. Debajo, cuántas remuneraciones y de qué meses, como lo dice el paso del promedio de la API, o «Informado para la simulación».
+  - **Servicios con aportes:** el detalle del requisito y si se cumple.
+  - **Cese:** la fecha, con el período de alta.
+- **En la carga** («Ficha en carga»): el nombre del caso, la persona, el cese y el promedio actualizado.
+  - El promedio aparece solo si el último cálculo es de la misma solicitud; si la carga cambió, dice «Al calcular el haber».
+- La edad es la única cuenta de la pantalla: años cumplidos entre la fecha de nacimiento y el cese, que no es un monto.
 
 ### 21.2 Pendiente
 
