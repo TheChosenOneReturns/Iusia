@@ -26,6 +26,54 @@ Reglas:
 
 ## Claude
 
+### 2026-12-08 · humano/ficha-del-caso · el sello del frontón, en limpio y con sus aros girando (pedido por el humano)
+
+- **Decisión:** el sello del frontón se veía como una mancha borrosa, porque queda bajo el desvanecido del cielo y al 40 %. Sus aros van también en un medallón nítido (`.sello-capa` > `.sello-medallon`).
+  - Aparece con la luz del sello.
+  - Cada aro gira en su capa y brilla con la misma luz quieta que los aros de la marca.
+  - Se ubica con unidades de contenedor y la cuenta de `xMidYMax slice`. Medido a cinco anchos, cae justo sobre el dibujo.
+- **Decisión:** el contenedor va en una capa propia y no en `.palacio-obra`. La contención crearía un contexto de apilado: el palacio taparía el texto y la luz rasante no se mezclaría con el fondo.
+- **Rendimiento:**
+  - Animar `transform` en un `<svg>` lo hacía en el hilo principal: los aros de la marca usaban un 17 % con la página quieta. Con el giro en un `div` envolvente, 0 %.
+  - El sello girando dentro del SVG costaba un 12 %, aun con `steps()`. En capas, 0,5 %.
+  - Obra: 121 cuadros por segundo. Con la CPU cuatro veces más lenta, 29, y 28 en el teléfono (antes 22).
+
+### 2026-12-08 · humano/ficha-del-caso · vuelven los aros del sello al acceso (pedido por el humano)
+
+- **Decisión:** `ArosDelSello` trae de vuelta la roseta de guilloché, con las rutas de `roseta.svg`. Son tres aros centrados en la marca que llegan con el palacio.
+  - Se trazan como con un espirógrafo, con un cometa en la punta.
+  - Giran sin parar, a 90, 120 y 160 s por vuelta, el del medio al revés.
+  - Brillan al pasar por dos haces de luz quietos y destellan cuando el sello del frontón se enciende.
+  - Se desvanecen hacia abajo para no pasar detrás del nombre ni del lema.
+- **Rendimiento:** cada aro gira en su capa (`transform`), así el giro no repinta: con la obra terminada, 166 cuadros por segundo. Durante la obra, 123 en escritorio. Con la CPU cuatro veces más lenta, unos 25 en escritorio y 22 en el teléfono.
+  - Lo que pesa con la CPU lenta es pintar el palacio: sin los aros, 23.
+  - Pasadas de 24 líneas y menos luces daban 26 y perdían detalle, así que se descartaron.
+- **Móvil:** revisado en 360, 390 (también «Crear cuenta»), el teléfono acostado y la tableta, sin desborde.
+
+### 2026-12-08 · humano/ficha-del-caso · el palacio del acceso se dibuja prolijo y sin la etimología (pedido por el humano)
+
+- **Decisión:** el acceso ya no muestra «*Ius*: el derecho, en latín».
+- **Decisión:** `palacio/dibujo.ts` reparte las líneas del palacio como un frente de plumas.
+  - En cada fase, primero los contornos y después el rayado.
+  - Cada contorno con luz es una pieza propia, con un cometa (estela, núcleo y punta) en la punta de su línea. El rayado va de a pasadas de hasta doce líneas.
+  - Cada pieza dura en proporción a su largo, con el mismo paso de pluma que su luz.
+  - Antes, cada fase era una ruta con cientos de tramos: la luz saltaba entre tramos y el rayado parpadeaba.
+- **Decisión:** más líneas (`generar-grabados.mjs`, de 3008 a 3571).
+  - **Gloria:** cuando el sello del frontón termina, salen 60 rayos largos con cometa y 59 cortos, del centro hacia los costados. Viene de la fase nueva `g.fase(…, { luz: true })`: cada línea va sola y con luz, aunque sea fina. En ese óvalo el cielo no entra.
+  - **Columnas:** la sombra del fuste cruza las estrías (`templo(g, ox, { sombra: true })`, solo en el palacio: el pórtico de Inicio no cambia).
+- **Rendimiento:** con una pieza por línea (3008) bajaba a 45 cuadros por segundo: el costo era pintar. Con pasadas de doce son 625 piezas y va a 132 (peor cuadro de 34 ms), y a 37 con la CPU cuatro veces más lenta.
+  - Las piezas que esperan quedan con `visibility: hidden`: el navegador no las pinta.
+  - Al terminar, las piezas vuelven a las 102 rutas completas.
+  - Reemplazar cada fase al terminar subía el promedio, pero dejaba cuadros de 400 ms de estilo y layout con la CPU lenta (lo midió long-animation-frame). Se descartó.
+- **Medición:** para medir cuadros en Playwright hay que traer la página al frente por CDP (`Page.bringToFront` y `Emulation.setFocusEmulationEnabled`). Si no, la ventana en segundo plano va a un cuadro por segundo. El panel del navegador de la app no avanza las animaciones.
+
+### 2026-12-08 · humano/importacion-ucap · ficha del caso y filete que se dibuja (pedido por el humano)
+
+- **Decisión:** el resultado del haber abre con la ficha del caso (`CaseSummary`, DESIGN.md §21.1s): persona y edad al cese, `promedio_actualizado` con cuántas remuneraciones y de qué meses (del paso de la API), servicios con aportes y cese. La «Ficha en carga» suma nombre, persona, cese y el promedio, solo si el último cálculo es de la misma solicitud.
+- **Decisión:** la edad es la única cuenta de la pantalla: años cumplidos entre nacimiento y cese (`caseSummaryData.ts`), que no es un monto.
+- **Decisión:** el filete del `PageHeader` es el componente `Filete`: un SVG en línea con cada trazo por separado y `pathLength="1"`. Se dibuja con `stroke-dashoffset`, del centro hacia los extremos; sin movimiento permitido aparece completo.
+- **Verificación:** 348 tests, tipos, lint y build. El dibujo se midió en Playwright, porque el panel del navegador de la app no avanza el reloj de las animaciones con la ventana sin pintar.
+
 ### 2026-12-08 · humano/importacion-ucap · la importación de la Historia Laboral cuenta la UCAP y el régimen especial (pedido por el humano)
 
 - **Contexto:** una Historia Laboral real daba «4 años; se exigen 30». Tenía unos 24 años de UCAP pagos y 14 meses declarados solo en REM. REG. ESP., y el importador dejaba afuera las dos cosas. El documento no entra al repositorio: los tests usan `historiaFicticia.ts`.

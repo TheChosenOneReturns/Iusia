@@ -3,9 +3,13 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { StatusPill } from '../../components/ui/StatusPill'
-import { formatPeriodo } from '../../lib/format'
+import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
+import { useCaseField } from '../../lib/caso/caseStore'
+import { useSession } from '../../lib/casos/session'
+import { formatIsoDate, formatPeriodo } from '../../lib/format'
+import { aniosCumplidos } from '../haber-inicial/caseSummaryData'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
-import { benefits, criteria } from './caseDraft'
+import { benefits, criteria, type CaseDetails, type CaseRequest } from './caseDraft'
 import { CaseWizard, type CaseDraftSnapshot } from './CaseWizard'
 import { NuevoCaso } from './NuevoCaso'
 import { differentialLabels } from './differentialRegime'
@@ -25,6 +29,22 @@ export function CasoPage({ onCalculated }: {
   })
   // Un caso nuevo vuelve a montar la carga: sin el paso, los errores ni el cálculo del anterior.
   const [generacion, setGeneracion] = useState(0)
+  // La ficha lee el caso en memoria: quién es en cuanto se importa, y el promedio cuando el haber ya se calculó.
+  const [datos] = useCaseField<CaseDetails | undefined>('carga.datos', undefined)
+  const [nombre] = useCaseField<string | undefined>('carga.nombre', undefined)
+  const [solicitud] = useCaseField<CaseRequest | undefined>('carga.solicitud', undefined)
+  const [calculo] = useCaseField<InitialCalculation | undefined>('haber.calculo', undefined)
+  const session = useSession()
+  const nombreCaso = nombre ?? session.casoAbierto?.nombre
+  const nacimiento = datos?.afiliado?.fecha_nacimiento
+  const cese = datos?.fecha_cese
+  const sexo = datos?.afiliado?.sexo === 'mujer' ? 'Mujer' : datos?.afiliado?.sexo === 'varon' ? 'Varón' : undefined
+  const persona = [sexo, nacimiento && cese && nacimiento <= cese ? `${aniosCumplidos(nacimiento, cese)} años al cese` : undefined]
+    .filter(Boolean).join(' · ')
+  // Solo el promedio del cálculo de esta misma solicitud: si la carga cambió, ya no vale.
+  const promedio = calculo?.request && solicitud && JSON.stringify(calculo.request) === JSON.stringify(solicitud)
+    ? calculo.result.promedio_actualizado
+    : undefined
 
   return (
     <div className="grid min-w-0 gap-5">
@@ -62,6 +82,20 @@ export function CasoPage({ onCalculated }: {
             </div>
 
             <dl className="m-0 grid gap-2 text-xs border-t border-slate-200 pt-3">
+              {nombreCaso && (
+                <div className="flex items-baseline justify-between gap-2">
+                  <dt className="text-slate-600">Caso</dt>
+                  <dd className="m-0 min-w-0 font-semibold text-slate-900 text-end [overflow-wrap:anywhere]">{nombreCaso}</dd>
+                </div>
+              )}
+              <div className="flex items-baseline justify-between gap-2">
+                <dt className="text-slate-600">Afiliado</dt>
+                <dd className="m-0 font-medium text-slate-800 text-end">{persona || 'Pendiente'}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-2">
+                <dt className="text-slate-600">Cese</dt>
+                <dd className="m-0 font-medium tabular-amount text-slate-800">{cese ? formatIsoDate(cese) : 'Pendiente'}</dd>
+              </div>
               <div className="flex items-baseline justify-between gap-2">
                 <dt className="text-slate-600">Prestación</dt>
                 <dd className="m-0 font-semibold text-slate-900 text-end">{benefits[snapshot.prestacion]}</dd>
@@ -99,6 +133,14 @@ export function CasoPage({ onCalculated }: {
               <div className="flex items-baseline justify-between gap-2">
                 <dt className="text-slate-600">Base remuneratoria</dt>
                 <dd className="m-0 font-medium tabular-amount text-slate-800 text-end">{snapshot.paySummary}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-2">
+                <dt className="text-slate-600">Promedio actualizado</dt>
+                <dd className="m-0 text-end">
+                  {promedio
+                    ? <MoneyDisplay amount={promedio} className="text-slate-900" />
+                    : <span className="font-medium text-slate-800">Al calcular el haber</span>}
+                </dd>
               </div>
             </dl>
           </section>

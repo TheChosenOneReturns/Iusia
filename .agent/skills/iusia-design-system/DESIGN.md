@@ -154,13 +154,13 @@ El mundo de Iusia son los **documentos que prueban un valor**: resoluciones, sen
 - **La columna** (`Marca.tsx`, en blanco): ábaco, equino, fuste con tres estrías (en el morado del sello), basa y plinto. Leída como letra es una «I» con serifas; leída como figura, una columna dórica. Se dibuja en una grilla de 64 y no depende de ninguna fuente.
 - **El nombre:** «IUSIA» en mayúsculas romanas de Newsreader, con `letter-spacing: 0.07em` (`components/brand/NombreIusia.tsx`). **IUS va resaltado**, porque *ius* es el derecho: en 620, blanco con un degradé lila. IA va en 360, en `--text-on-ink-label`. Va siempre sobre tinta, y el lector de pantalla lee «Iusia» de corrido.
   - Un destello tornasolado cruza IUS al pasar el puntero por la marca.
-  - Donde hay lugar (el acceso, la portada) lleva la etimología: «*Ius*: el derecho, en latín». En el acceso suma un resplandor y un filete grabado bajo IUS.
+  - En el acceso suma un resplandor y un filete grabado bajo IUS. Desde el 2026-12-08 el acceso no lleva la etimología («*Ius*: el derecho, en latín»): el nombre y el lema bastan (pedido del humano). `MarcaConNombre` la conserva como opción.
 
 | Uso | Forma | Color |
 | --- | --- | --- |
 | Riel (escritorio) | Sello de 38 px y nombre (1,5rem) | Sello morado, columna blanca, IUS en blanco y lila, IA en `--text-on-ink-label` |
 | Barra superior (móvil) | Sello de 32 px | Igual |
-| Acceso | Sello de 92 px, nombre y etimología | Se levanta pieza por pieza al llegar (momento E). Al ingresar, viaja al sello del riel |
+| Acceso | Sello de 92 px y nombre | Se levanta pieza por pieza al llegar (momento E). Al ingresar, viaja al sello del riel |
 | Favicon | La ficha | Morado y blanco (`frontend/public/favicon.svg`) |
 | Portada del PDF | La ficha y el nombre | Morado y blanco sobre papel. En blanco y negro se lee como un gris oscuro |
 | Figma | Componente «Marca» | Variables `marca/fondo`, `marca/sobre-marca` y `marca/lila` |
@@ -275,7 +275,7 @@ Desde la v5.7, la interfaz se viste con las piezas chicas de un billete o un tí
 | **Grano de papel** (`--grano-papel`) | Un grano fino: oscuro en claro, claro en oscuro | El lienzo de la página | Ninguno |
 | **Tinta irregular** (`--tinta-irregular`) | Un ruido que, cruzado con la máscara, deja las líneas con la carga desigual de una plancha | Las viñetas y el tribunal de Inicio | Ninguno |
 | `fondo-seguridad.svg` | Dos familias de ondas que se cruzan: el fondo de seguridad del papel moneda, sin costuras | Arriba de cada pantalla de trabajo, en el color del módulo, desvanecido hacia abajo y los costados (no en Inicio ni en Cuenta, que tienen portada de tinta). En el riel, en tinta clara al 7 % | Entra una vez; al bajar, flota más lento que el contenido |
-| `filete.svg` | Una roseta de guilloché con rombos, volutas y líneas que se afinan | Bajo el título de cada pantalla (`PageHeader`) | Se traza del centro hacia afuera |
+| `filete.svg` | Una roseta de guilloché con rombos, volutas y líneas que se afinan | Bajo el título de cada pantalla (`PageHeader`, componente `Filete`) | Cada trazo se dibuja como con pluma (`stroke-dashoffset` sobre `pathLength="1"`), en 1,3 s: la roseta primero y los extremos hasta 450 ms después |
 | `orla.svg` | Un cordón de cinco ondas entre dos filetes | El canto superior del veredicto, el pórtico de Inicio y la portada de Cuenta; en miniatura, el borde inferior de la barra superior (microimpresión) | El brillo del holograma la recorre una vez al llegar |
 | `esquinero.svg` | Una escuadra doble con roseta, volutas y hojas | Las esquinas inferiores de la portada del expediente | Ninguno |
 
@@ -772,29 +772,54 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 - **Propósito:** entrar con confianza a una herramienta profesional.
 - **Escritorio:** dos mitades.
-  - A la izquierda, la noche violeta con grano, el **sello con la columna** (92 px) que se levanta pieza por pieza, el nombre, la etimología («*Ius*: el derecho, en latín») y el lema «Cada monto, con su fórmula, su norma y su fuente.». Sin la roseta de fondo (sus aros).
+  - A la izquierda, la noche violeta con grano, el **sello con la columna** (92 px) que se levanta pieza por pieza, el nombre y el lema «Cada monto, con su fórmula, su norma y su fuente.».
+  - **Los aros del sello** (`components/brand/ArosDelSello.tsx`, desde el 2026-12-08). Vuelve la roseta de guilloché (`roseta.svg`): tres aros de epitrocoides centrados en la marca, como el medallón de un billete.
+    - Llegan con el palacio. Cada aro se traza de punta a punta, como con un espirógrafo, en 1,9 s y de adentro hacia afuera (0,2, 0,5 y 0,8 s), con un cometa en la punta: un punto blanco y un halo lila.
+    - Después giran sin parar, cada uno a su ritmo: 90, 120 y 160 s por vuelta, el del medio al revés, como el torno de un grabador. Cada aro gira en su propia capa (`transform`), así el giro va en la tarjeta gráfica y no repinta: con la obra terminada, la página va a 166 cuadros por segundo y el hilo principal queda libre.
+      - El giro va en un `div` que envuelve al `svg` (`.aro-giro`), no en el `svg`: animado en el `svg`, Chrome lo hacía en el hilo principal (17 % del tiempo con la página quieta). En el `div`, 0 %.
+    - El brillo es una copia clara de cada aro, que gira igual, vista a través de dos haces de luz quietos (máscara cónica arriba a la izquierda y a la derecha): cada línea brilla al pasar.
+    - Cuando el sello del frontón se enciende, el brillo destella una vez (de 0,5 a 1 y vuelta, en 1,5 s).
+    - El trazo va en el holograma de la casa (jade, cian, violeta, lila y pervinca) al 30 %. Los aros se desvanecen hacia abajo (máscara del 44 % al 76 %), así rodean la marca sin pasar por detrás del nombre ni del lema.
+    - Ocupan `clamp(20rem, 32vw, 27rem)`; en el teléfono, 11,5rem alrededor de la marca chica.
+    - Con movimiento reducido aparecen trazados y quietos. Con la pestaña oculta, el giro se pausa. Al imprimir y con colores forzados no están.
   - En el 55 % de abajo, de borde a borde, **el palacio grabado que se construye** (`components/brand/palacio/PalacioEnObra.tsx`), desvanecido hacia arriba con la tinta irregular. Es el mismo dibujo de `palacio.svg` (§3.3.1), separado en fases por `generar-grabados.mjs` (`g.fase`, `saveObra` → `palacio/obra.ts`). El orden es el de una obra, en 6,8 s:
     1. las líneas de trazado (horizonte y eje), que después quedan tenues;
     2. la explanada con su enlosado en perspectiva;
     3. la escalinata y los zócalos;
-    4. las columnas, del par central hacia afuera, y las pilastras y ventanas de las alas, de adentro hacia afuera;
+    4. las columnas, del par central hacia afuera, con la sombra del fuste (un rayado horizontal que cruza las estrías del lado derecho), y las pilastras y ventanas de las alas, de adentro hacia afuera;
     5. los muros y el interior;
     6. el entablamento y los áticos;
     7. el frontón con su sello y las acroteras;
-    8. las urnas y los faroles;
-    9. al final, el cielo renglón por renglón.
-    - Cada fase es una ruta con muchos subtramos: el rayado se graba línea por línea, en el orden en que se dibujó. Sin canvas, sin filtros y sin bucles: en producción, más de 110 cuadros por segundo, también con la CPU cuatro veces más lenta.
+    8. **la gloria**: cuando el sello termina, salen de él rayos por encima del frontón, como el resplandor de un billete. Son 60 rayos largos en trazo medio, cada uno con su cometa, y entre ellos 59 cortos que llegan al 72 % del óvalo. Se abren del centro hacia los costados (`g.fase(…, { luz: true })`). En ese óvalo el cielo no entra;
+    9. las urnas y los faroles;
+    10. al final, el cielo renglón por renglón.
+    - **Cómo se dibuja** (`palacio/dibujo.ts`, desde el 2026-12-08). Antes, cada fase era una sola ruta con cientos de tramos: la luz saltaba de un tramo al otro y el rayado parpadeaba como un escáner.
+      - Ahora cada fase traza primero sus contornos, del más grueso al más fino, en el 60 % de su ventana, y desde el 30 % el rayado que los llena.
+      - Cada contorno con luz (de 1,4 de grosor y 40 unidades de largo, o más), las guías y las líneas de una fase con luz (la gloria) son piezas propias. El rayado y los detalles cortos van de a pasadas de hasta doce líneas seguidas, como una pasada de la pluma.
+      - Cada pieza dura en proporción a su largo, con un mínimo de 0,22 s para que nada parpadee. Empieza cuando el frente de plumas llega a ella, en el orden del dibujo, y ninguna termina después de su fase.
+      - La pluma (`--pluma`, `cubic-bezier(0.4, 0.05, 0.3, 1)`) arranca suave, va pareja y se posa al final. La luz usa el mismo paso, así va siempre en la punta.
+      - Una pieza que espera su turno queda oculta por su estilo (`visibility: hidden`), no por la animación (`fill-mode: forwards`; las luces, `none`). El navegador no la pinta ni la recalcula hasta que empieza.
+      - Al terminar la obra, las piezas se reemplazan por las 102 rutas completas, que se ven igual. Se probó reemplazar cada fase al terminar, y no conviene: cada reemplazo obliga a volver a medir una ruta larga y deja cuadros de 400 ms con la CPU lenta.
+      - Son unas 3 600 líneas en 625 piezas. En producción va a 132 cuadros por segundo, con el peor cuadro en 34 ms, y a 37 con la CPU cuatro veces más lenta. El único cuadro largo es el montaje inicial, cuando el formulario ya está listo. Sin canvas, sin filtros y sin bucles.
     - **La luz del lienzo:**
-      - Cada trazo se graba con una luz en la punta: un núcleo blanco y un halo lila que corren delante de la línea, con su mismo ritmo, y se apagan cuando termina. La estela mide lo que la luz recorre en 35 ms (`largo` de cada trazo, calculado por `saveObra`): un trazo lento lleva un punto encendido y un rayado rápido, un barrido.
+      - Cada contorno se graba con un cometa en la punta de su propia línea: una estela lila tenue de 72 unidades, un núcleo blanco de 20 y un punto de luz de 6. Las tres terminan en la punta del trazo y se apagan cuando la línea termina. El rayado no lleva luz: serían chispas. En la gloria, los cometas salen del sello y se pierden donde el cielo se desvanece.
       - Una **luz rasante** cruza el lienzo en diagonal una vez, de 0,9 s a 5,9 s, y pasa por las columnas mientras se levantan. Son dos capas con el mismo recorrido: una en `overlay`, que hace brillar lo grabado, y un velo en `screen`, el aire iluminado.
       - Detrás del templo sube una **lumbre** lila a medida que crece la obra; queda encendida y tenue, más viva al pie de la puerta.
       - Cuando el sello del frontón termina de grabarse, se enciende y guarda un poco de luz. Enseguida, un destello cruza IUS en el nombre.
+      - **El sello en limpio** (desde el 2026-12-08). Dentro del palacio, el sello queda bajo el desvanecido del cielo y al 40 %: se veía como una mancha borrosa.
+        - Ahora sus aros (las tres epitrocoides y el círculo) van también en un medallón propio, nítido y sin máscara. Aparece con la luz del sello: crece hasta 1,14 y se asienta.
+        - Cada aro gira en su capa, a 26, 35, 44 y 53 s por vuelta y alternando el sentido. Brilla al pasar por la misma luz quieta que los aros de la marca, con un halo lila.
+        - El medallón se ubica sobre el dibujo con unidades de contenedor (`.sello-capa`, `container-type: size`), con la misma cuenta que `xMidYMax slice`: unidad = máx(ancho / 2400, alto / 640), centro horizontal y 518 unidades sobre el pie. Medido a 1440, 1920, 768, 844 y 390 px de ancho, cae justo sobre el sello (0 px de diferencia).
+        - El contenedor no va en `.palacio-obra`: la contención armaría un contexto de apilado propio, el palacio pasaría por delante del texto y la luz rasante dejaría de mezclarse con el fondo.
+        - Primero se probó girarlo dentro del SVG del palacio: costaba un 12 % del hilo principal con la página quieta, aun a pasos (`steps()`). En capas, 0,5 %.
       - Las luces de los trazos solo existen mientras dura la obra. Con movimiento reducido no hay luces ni recorrido: la lumbre y el sello aparecen quietos.
     - Se monta cuando el navegador queda libre, después del formulario, en su propio chunk (28 KB comprimido). Se graba la primera vez de la carga; al pasar entre «Ingresar» y «Crear cuenta», y con movimiento reducido, aparece terminado.
-    - Sin cartel y sin la roseta de fondo (sus aros).
+    - Sin cartel.
   - A la derecha, el formulario sobre papel, con **el mazo** junto al título. Cuando el sello se imprime, el mazo golpea en silencio; al ingresar, golpea con sonido y recién entonces empieza la transición.
   - El botón «Ingresar» ocupa todo el ancho del formulario.
-- **Móvil:** una franja de tinta más alta (14 a 18rem) con la marca y el nombre arriba y el palacio que se construye abajo (80 % de la franja), y debajo el formulario.
+- **Móvil:** una franja de tinta más alta (14 a 18rem) con la marca y el nombre arriba y el palacio que se construye abajo (80 % de la franja), y debajo el formulario. Los aros rodean la marca chica (11,5rem) y se desvanecen antes del formulario.
+  - Revisado el 2026-12-08 en 360 × 640, 390 × 844 («Ingresar» y «Crear cuenta»), el teléfono acostado (844 × 390) y la tableta (768 × 1024): sin desborde horizontal.
+  - Con la CPU cuatro veces más lenta, la obra va a unos 22 cuadros por segundo en el teléfono. Lo que pesa es pintar el palacio, no los aros: sacarlos cambia de 21 a 23. Pasadas más grandes ganan poco (26) y pierden detalle, así que se dejaron como están.
 - **Ingresar:** correo (`autocomplete="email"`) y contraseña (`current-password`, con un botón para mostrarla). Los errores son genéricos: nunca dicen si la cuenta existe. Hay bloqueo tras varios intentos fallidos.
 - **Crear cuenta:** los requisitos de la contraseña se tildan en vivo sin bloquear al escribir. La respuesta es igual exista o no la cuenta, y se verifica por correo.
 - **Enlaces** (`/verificar`, `/recuperar`, `/invitacion`): el token viaja en el fragmento y se borra de la barra.
@@ -1470,13 +1495,13 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Marco | Enrejado tenue en el riel y microimpresión en el borde de la barra superior | §3.3.4 |
 | Entrega | Esquineros grabados en la portada del expediente | §3.3.4 |
 | Inicio | Los atajos dejan asomar la viñeta de su sección al pasar el puntero | §3.3.2 |
-| Acceso | El palacio grabado se construye por fases, como una obra (trazado, explanada, escalinata, columnas, alas, entablamento, frontón y cielo), con urnas, faroles y enlosado en perspectiva; sin la roseta de fondo ni cartel | §11.1 |
+| Acceso | El palacio grabado se construye por fases, como una obra (trazado, explanada, escalinata, columnas, alas, entablamento, frontón y cielo), con urnas, faroles, enlosado en perspectiva y la gloria del frontón; los aros del sello se trazan, giran y brillan alrededor de la marca; sin cartel | §11.1 |
 
 ### 21.1f Hecho en v5.8
 
 | Pantalla | Mejora | Dónde |
 | --- | --- | --- |
-| Acceso | La luz del lienzo: cada trazo se graba con una luz en la punta, una luz rasante cruza mientras se construye, una lumbre sube detrás del templo y el sello se enciende al final | §11.1 |
+| Acceso | La luz del lienzo: cada contorno se graba con un cometa en la punta, una luz rasante cruza mientras se construye, una lumbre sube detrás del templo y el sello se enciende al final | §11.1 |
 | Marca | El nombre en mayúsculas romanas, «IUSIA», con IUS resaltado; en el acceso, con resplandor, filete y un destello al terminar la obra | §3.2 |
 
 ### 21.1g Hecho en v5.9
@@ -1573,6 +1598,19 @@ Sobre el contrato T-82 (`docs/primer-haber-variantes.md`). La pantalla no calcul
 - **Cálculo rápido.** Sin los requisitos, el resultado avisa «No cumple los requisitos: este haber es solo una referencia», con lo que falta y las vías disponibles con su haber. Antes, el haber simulado parecía otorgable.
 - **Carga.** El tipo de servicio dice «Autónomo o monotributo»: ANSES calcula la PC y la PAP con las rentas de referencia de los dos. Las planillas aceptan «Monotributo» y «Monotributista».
 - **Excel.** El resumen suma la tasa de sustitución y el cobro del mes, el aporte y el neto. Suma las hojas «Otras vías» y «Reclamos».
+
+### 21.1s La ficha del caso
+
+La primera lectura de un caso cargado: quién es, con qué promedio, cuántos años y cuándo cesa.
+
+- **En el resultado** (`CaseSummary`, antes del veredicto): una banda de hasta cuatro datos, con la cifra grande y la aclaración debajo. En un contenedor de menos de 46rem va de a dos.
+  - **Caso o afiliado:** el nombre del caso, con el sexo y la edad al cese. Sin nombre, la persona es el dato principal.
+  - **Promedio actualizado:** `promedio_actualizado`. Debajo, cuántas remuneraciones y de qué meses, como lo dice el paso del promedio de la API, o «Informado para la simulación».
+  - **Servicios con aportes:** el detalle del requisito y si se cumple.
+  - **Cese:** la fecha, con el período de alta.
+- **En la carga** («Ficha en carga»): el nombre del caso, la persona, el cese y el promedio actualizado.
+  - El promedio aparece solo si el último cálculo es de la misma solicitud; si la carga cambió, dice «Al calcular el haber».
+- La edad es la única cuenta de la pantalla: años cumplidos entre la fecha de nacimiento y el cese, que no es un monto.
 
 ### 21.2 Pendiente
 

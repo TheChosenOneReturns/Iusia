@@ -1,13 +1,26 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { movimientoPermitido } from '../../../lib/movimiento'
+import { piezasDeLaObra, type Pieza } from './dibujo'
 import { PALACIO } from './obra'
-import type { FaseObra } from './tipos'
 
+/** Cada línea de la obra, con su momento: se calcula una vez, al cargar el chunk. */
+const PIEZAS = piezasDeLaObra(PALACIO)
 /** Lo que dura la obra entera, en segundos: después ya no queda nada que dibujar. */
-const FIN = Math.max(...PALACIO.fases.map((fase) => fase.inicio + fase.duracion))
+const FIN = Math.max(...PIEZAS.map((pieza) => pieza.inicio + pieza.duracion))
 /** El sello del frontón (scripts/generar-grabados.mjs): la luz se asienta ahí cuando termina de grabarse. */
 const SELLO = { x: 1200, y: 122, r: 25 }
 const FIN_DEL_SELLO = Math.max(...PALACIO.fases.filter((fase) => fase.id === 'sello').map((fase) => fase.inicio + fase.duracion))
+
+/**
+ * Los aros del sello del frontón, tal como los grabó la obra: tres epitrocoides finas y el círculo que las encierra.
+ * Van también en su propia capa, nítidos y sin el desvanecido del cielo, para que giren y brillen.
+ */
+const AROS_DEL_SELLO = PALACIO.fases.filter((fase) => fase.id === 'sello')
+  .flatMap((fase) => fase.trazos)
+  .flatMap(({ d, ancho }) => d.split(/(?=M)/).filter(Boolean).map((tramo) => ({ d: tramo, ancho })))
+  .map((aro, indice) => ({ ...aro, vuelta: 26 + indice * 9, sentido: indice % 2 === 0 ? 'normal' : 'reverse' }))
+/** El cuadro del sello en el lienzo: 60 unidades alrededor de su centro, con lugar para el halo. */
+const VISTA_DEL_SELLO = `${SELLO.x - 30} ${SELLO.y - 30} 60 60`
 
 const lienzo = {
   viewBox: `0 0 ${PALACIO.ancho} ${PALACIO.alto}`,
@@ -18,16 +31,23 @@ const lienzo = {
   strokeLinejoin: 'round' as const,
 }
 
-const tiempo = (fase: FaseObra): CSSProperties => ({ animationDelay: `${fase.inicio}s`, animationDuration: `${fase.duracion}s` })
+const tiempo = ({ inicio, duracion }: { inicio: number; duracion: number }): CSSProperties => ({
+  animationDelay: `${inicio}s`,
+  animationDuration: `${duracion}s`,
+})
 
 /**
- * La estela de la luz que dibuja, como fracción de la ruta. Se mide en tiempo, no en largo: la luz deja ver lo que
- * recorrió en los últimos 35 ms, así un trazo lento lleva un punto encendido y un rayado rápido, un barrido.
+ * La luz de la pluma es un cometa, en unidades del lienzo: una estela tenue que se desvanece, un núcleo blanco y un
+ * punto de luz en la punta. Las tres terminan donde está la punta del trazo.
  */
-function estela(fase: FaseObra, largo: number, factor: number) {
-  const unidades = Math.min(Math.max((largo / fase.duracion) * 0.035, 16), 260) * factor
-  return Math.min(unidades / Math.max(largo, 1), 0.6)
-}
+const COMETA = [
+  { clase: 'palacio-luz palacio-luz-estela', largo: 72, grosor: 1.3, minimo: 1.4 },
+  { clase: 'palacio-luz', largo: 20, grosor: 1.7, minimo: 1.8 },
+  { clase: 'palacio-luz palacio-luz-punta', largo: 6, grosor: 5, minimo: 6 },
+] as const
+
+const cometa = (pieza: Pieza, capa: (typeof COMETA)[number]): CSSProperties =>
+  ({ ...tiempo(pieza), '--luz': Math.min(capa.largo / Math.max(pieza.largo, 1), 0.6) }) as CSSProperties
 
 /**
  * El palacio grabado del acceso, que se construye (DESIGN.md §11.1). Es el mismo dibujo de `palacio.svg` (templo con
@@ -35,22 +55,23 @@ function estela(fase: FaseObra, largo: number, factor: number) {
  * explanada, escalinata y zócalos, columnas desde el centro, pilastras y ventanas, entablamento y áticos, frontón con
  * su sello y, al final, el cielo renglón por renglón.
  *
- * La luz del lienzo:
- * - cada trazo se graba con una luz en la punta, que deja una estela corta y se apaga cuando la línea termina;
- * - una luz rasante cruza el lienzo mientras se construye y hace brillar las líneas por donde pasa;
+ * Mientras se construye, cada línea es una pieza propia (`dibujo.ts`): se traza de punta a punta a paso parejo, primero
+ * los contornos y después el rayado. La luz del lienzo:
+ * - los contornos llevan una luz en la punta de su propia línea, que se apaga cuando la línea termina;
+ * - una luz rasante cruza el lienzo y hace brillar las líneas por donde pasa;
  * - detrás del templo sube una lumbre a medida que la obra crece, y al final se asienta en el sello del frontón.
  *
- * `animar` en falso, o con movimiento reducido, aparece terminado y con la lumbre quieta. Las luces de los trazos
- * solo existen mientras dura la obra. Solo líneas y degradés: sin canvas ni filtros.
+ * Al terminar, las piezas se reemplazan por las rutas completas, que se ven igual y pesan cien veces menos. `animar`
+ * en falso, o con movimiento reducido, aparece terminado y con la lumbre quieta. Solo líneas y degradés.
  */
 export function PalacioEnObra({ animar, className }: { animar: boolean; className?: string }) {
   const { alto, fases } = PALACIO
-  const [luces, setLuces] = useState(() => animar && movimientoPermitido())
+  const [enObra, setEnObra] = useState(() => animar && movimientoPermitido())
   useEffect(() => {
-    if (!luces) return
-    const id = window.setTimeout(() => setLuces(false), (FIN + 0.3) * 1000)
+    if (!enObra) return
+    const id = window.setTimeout(() => setEnObra(false), (FIN + 0.3) * 1000)
     return () => window.clearTimeout(id)
-  }, [luces])
+  }, [enObra])
 
   return (
     <div aria-hidden="true" className={['palacio-obra', className].filter(Boolean).join(' ')} data-animar={animar || undefined}>
@@ -73,30 +94,53 @@ export function PalacioEnObra({ animar, className }: { animar: boolean; classNam
           <circle cx={SELLO.x} cy={SELLO.y} r={SELLO.r * 3.4} fill="url(#palacio-sello-luz)" className="palacio-sello-luz"
             style={{ animationDelay: `${FIN_DEL_SELLO - 0.35}s` }} />
           <g stroke="url(#palacio-tinta)">
-            {fases.map((fase, i) => fase.trazos.map((trazo) => (
-              <path
-                key={`${i}-${trazo.ancho}`}
-                d={trazo.d}
-                strokeWidth={trazo.ancho}
-                pathLength={1}
-                className={fase.guia ? 'palacio-guia' : 'palacio-trazo'}
-                style={tiempo(fase)}
-              />
-            )))}
+            {enObra
+              ? PIEZAS.map((pieza, i) => (
+                <path key={i} d={pieza.d} strokeWidth={pieza.ancho} pathLength={1} style={tiempo(pieza)}
+                  className={pieza.guia ? 'palacio-pieza palacio-guia' : 'palacio-pieza'} />
+              ))
+              : fases.map((fase, i) => fase.trazos.map((trazo) => (
+                <path key={`${i}-${trazo.ancho}`} d={trazo.d} strokeWidth={trazo.ancho}
+                  className={fase.guia ? 'palacio-guia' : 'palacio-trazo'} />
+              )))}
           </g>
         </svg>
-        {luces && (
+        {enObra && (
           <svg {...lienzo} className="palacio-luces">
-            {fases.map((fase, i) => fase.trazos.map((trazo) => (
-              <g key={`${i}-${trazo.ancho}`} data-guia={fase.guia || undefined}>
-                <path d={trazo.d} strokeWidth={Math.max(trazo.ancho * 7, 7)} pathLength={1} className="palacio-luz palacio-luz-halo"
-                  style={{ ...tiempo(fase), '--luz': estela(fase, trazo.largo, 2.2) } as CSSProperties} />
-                <path d={trazo.d} strokeWidth={trazo.ancho * 2.3} pathLength={1} className="palacio-luz"
-                  style={{ ...tiempo(fase), '--luz': estela(fase, trazo.largo, 1) } as CSSProperties} />
+            {PIEZAS.map((pieza, i) => pieza.conLuz && (
+              <g key={i} data-guia={pieza.guia || undefined}>
+                {COMETA.map((capa) => (
+                  <path key={capa.clase} d={pieza.d} strokeWidth={Math.max(pieza.ancho * capa.grosor, capa.minimo)} pathLength={1}
+                    className={capa.clase} style={cometa(pieza, capa)} />
+                ))}
               </g>
-            )))}
+            ))}
           </svg>
         )}
+      </div>
+      {/*
+        El sello del frontón, en limpio: un medallón ubicado sobre el dibujo con unidades del contenedor. Cada aro gira
+        en su propia capa, en la tarjeta gráfica, y brilla al pasar por una luz quieta, como los aros de la marca.
+      */}
+      <div className="sello-capa">
+        <div className="sello-medallon" style={{ animationDelay: `${FIN_DEL_SELLO - 0.4}s` }}>
+          {AROS_DEL_SELLO.map(({ d, ancho, vuelta, sentido }, indice) => {
+            const aro = (clase: string, grosor: number) => (
+              <div className="sello-rueda">
+                <svg viewBox={VISTA_DEL_SELLO} fill="none" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+                  {clase === 'linea' && <path d={d} strokeWidth={ancho * 4} className="sello-aro-halo" />}
+                  <path d={d} strokeWidth={ancho * grosor} className={`sello-aro-${clase}`} />
+                </svg>
+              </div>
+            )
+            return (
+              <div key={indice} className="sello-aro" style={{ '--vuelta': `${vuelta}s`, '--sentido': sentido } as CSSProperties}>
+                {aro('linea', 1.25)}
+                <div className="sello-luz">{aro('brillo', 1.6)}</div>
+              </div>
+            )
+          })}
+        </div>
       </div>
       <span className="palacio-rasante" />
       <span className="palacio-rasante palacio-rasante-velo" />

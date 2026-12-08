@@ -5,6 +5,8 @@ export interface FaseObra {
   duracion: number
   /** Línea de trazado: se dibuja fuerte y queda tenue. */
   guia: boolean
+  /** Cada línea de la fase, aunque sea fina, se dibuja sola y con su luz (la gloria del frontón). */
+  luz?: boolean
   /** `largo`: lo que mide la ruta en unidades del lienzo, para la estela de la luz que la dibuja. */
   trazos: { ancho: number; largo: number; d: string }[]
 }

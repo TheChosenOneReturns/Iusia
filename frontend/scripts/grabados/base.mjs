@@ -25,10 +25,11 @@ export class Grabado {
 
   /**
    * Abre una fase de la obra: lo que se dibuje después se graba, en la animación, entre `inicio` y `inicio + duracion`
-   * segundos, en el orden en que se dibujó. `guia`: una línea de trazado que después queda tenue.
+   * segundos, en el orden en que se dibujó. `guia`: una línea de trazado que después queda tenue. `luz`: cada línea
+   * de la fase, aunque sea fina, se dibuja sola y con su luz.
    */
-  fase(id, inicio, duracion, { guia = false, soloObra = false } = {}) {
-    this.faseActual = { id, inicio, duracion, guia, soloObra, trazos: { fino: [], medio: [], grueso: [] } }
+  fase(id, inicio, duracion, { guia = false, soloObra = false, luz = false } = {}) {
+    this.faseActual = { id, inicio, duracion, guia, soloObra, luz, trazos: { fino: [], medio: [], grueso: [] } }
     this.fases.push(this.faseActual)
   }
 
@@ -164,6 +165,7 @@ export class Grabado {
         inicio: f.inicio,
         duracion: f.duracion,
         guia: f.guia,
+        ...(f.luz ? { luz: true } : {}),
         trazos: Object.entries(f.trazos).filter(([, paths]) => paths.length).map(([ancho, paths]) => {
           const d = paths.join('')
           return { ancho: r(strokes[ancho] * this.grosor), largo: largoRuta(d), d }

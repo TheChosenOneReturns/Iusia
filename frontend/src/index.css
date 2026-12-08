@@ -1300,6 +1300,80 @@ a.case-thread-link:hover {
   }
 }
 
+/*
+ * La ficha del caso (DESIGN.md §21.1s): la primera lectura del resultado, antes del veredicto. Cuatro datos en una
+ * banda, con la cifra grande y la aclaración debajo; en el teléfono, de a dos.
+ */
+.ficha-caso {
+  container: ficha-caso / inline-size;
+  border: 1px solid var(--panel-border);
+  border-radius: 0.875rem;
+  background:
+    linear-gradient(100deg, color-mix(in oklab, var(--hue, var(--brand)) 9%, var(--surface-paper)), var(--surface-paper) 60%);
+  box-shadow: var(--panel-shadow);
+}
+
+/* Una columna por dato, del mismo ancho, haya tres o cuatro. */
+.ficha-caso-datos {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+}
+
+.ficha-caso-dato {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  min-inline-size: 0;
+  padding: 0.95rem 1.15rem;
+  border-inline-start: 1px solid var(--color-slate-200);
+}
+
+.ficha-caso-dato:first-child { border-inline-start: 0; }
+
+.ficha-caso-dato dt {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--color-slate-600);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.ficha-caso-dato dt svg { color: var(--hue, var(--brand)); }
+
+.ficha-caso-dato dd {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.ficha-caso-valor {
+  overflow-wrap: anywhere;
+  color: var(--color-slate-900);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.ficha-caso-detalle {
+  color: var(--color-slate-600);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.ficha-caso-icono { display: inline; margin-inline-end: 0.25rem; vertical-align: -2px; color: var(--tone-danger-accent); }
+.ficha-caso-detalle[data-cumple] .ficha-caso-icono { color: var(--tone-positive-text); }
+
+@container ficha-caso (width < 46rem) {
+  .ficha-caso-datos { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ficha-caso-dato { padding: 0.8rem 0.9rem; border-inline-start: 0; border-block-start: 1px solid var(--color-slate-200); }
+  .ficha-caso-dato:nth-child(-n + 2) { border-block-start: 0; }
+  .ficha-caso-dato:nth-child(even) { border-inline-start: 1px solid var(--color-slate-200); }
+}
+
 /* ── Sticky Section Anchor Bar ──────────────────────────────────── */
 
 .section-anchors {
@@ -7527,15 +7601,7 @@ html {
   line-height: 1;
 }
 
-.acceso-etimologia {
-  margin: -0.25rem 0 0;
-  color: var(--text-on-ink-label);
-  font-size: 0.9375rem;
-}
-
-
 @media (width < 48rem) {
-  .acceso-etimologia { display: none; }
   .acceso-identidad { grid-auto-flow: column; align-items: center; gap: 0.75rem; }
   .acceso-identidad .marca { inline-size: 3rem; block-size: 3rem; }
   .acceso-nombre-grande { font-size: 2rem; }
@@ -7544,7 +7610,6 @@ html {
 @media (prefers-reduced-motion: no-preference) {
   .acceso-grabado { animation: grabado-entra 1800ms var(--ease-out) 200ms both; }
   .acceso-nombre-grande { animation: veredicto-dato 520ms var(--ease-out) 1000ms both; }
-  .acceso-etimologia { animation: veredicto-dato 520ms var(--ease-out) 1120ms both; }
   .acceso-lema { animation: veredicto-dato 600ms var(--ease-out) 1240ms both; }
 }
 
@@ -9128,18 +9193,22 @@ body { background-image: var(--grano-papel); }
 .pantalla:has(> .inicio, > .cuenta)::before { display: none; }
 
 /*
- * El filete: bajo el título de cada pantalla, una roseta con volutas y líneas que se afinan. Se traza del centro hacia
- * afuera al entrar.
+ * El filete: bajo el título de cada pantalla, una roseta con volutas y líneas que se afinan (componente `Filete`). Al
+ * entrar, cada trazo se dibuja como con pluma: la roseta primero y los extremos después.
  */
 .filete {
   display: block;
   inline-size: min(24rem, 100%);
+  block-size: auto;
   aspect-ratio: 480 / 36;
   margin-block-start: 0.5rem;
-  background: linear-gradient(90deg, color-mix(in oklab, var(--hue) 55%, var(--surface-paper)), var(--hue) 50%, color-mix(in oklab, var(--hue) 55%, var(--surface-paper)));
+  overflow: visible;
   opacity: 0.85;
-  mask: url("./assets/grabados/filete.svg") center / contain no-repeat;
 }
+
+.filete-borde { stop-color: color-mix(in oklab, var(--hue, var(--brand)) 55%, var(--surface-paper)); }
+.filete-centro { stop-color: var(--hue, var(--brand)); }
+.filete path { stroke-dasharray: 1 1; }
 
 /*
  * La orla: el cordón de un billete en el canto superior de las superficies de tinta (el veredicto, el pórtico de
@@ -9212,7 +9281,7 @@ body { background-image: var(--grano-papel); }
 .entrega-portada::after { inset-inline-end: 0.75rem; scale: -1 -1; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .filete { animation: filete-traza 1100ms var(--ease-out) 250ms both; }
+  .filete path { animation: filete-dibuja 1300ms cubic-bezier(0.45, 0.05, 0.25, 1) calc(250ms + var(--retraso, 0ms)) both; }
   .pantalla::before { animation: fondo-entra 1400ms var(--ease-out) both; }
   :is(.result-primary, .cuenta-portada)::before,
   .inicio-portico::after { animation: orla-brillo 2200ms cubic-bezier(0.45, 0, 0.2, 1) 600ms both; }
@@ -9226,9 +9295,10 @@ body { background-image: var(--grano-papel); }
   }
 }
 
-@keyframes filete-traza {
-  from { clip-path: inset(0 50% 0 50%); opacity: 0; }
-  30% { opacity: 0.85; }
+@keyframes filete-dibuja {
+  from { stroke-dashoffset: 1; opacity: 0; }
+  8% { opacity: 1; }
+  to { stroke-dashoffset: 0; }
 }
 
 @keyframes fondo-entra { from { opacity: 0; translate: 0 -0.75rem; } }
@@ -9283,7 +9353,8 @@ body { background-image: var(--grano-papel); }
 
 /* ══ v5.7 · El palacio que se construye en el acceso (§11.1) ═══════
    El mismo palacio grabado de antes, separado en fases de obra: cada fase se graba con su trazo. Sin aros de fondo.
-   v5.8 · La luz del lienzo: cada trazo se graba con una luz en la punta, una luz rasante cruza mientras se construye y
+   v5.8 · La luz del lienzo: cada contorno se graba con un cometa en la punta (dibujo.ts reparte las líneas como un frente
+   de plumas, 2026-12-08), una luz rasante cruza mientras se construye y
    detrás del templo sube una lumbre que termina en el sello del frontón.
    El contenedor no apila: la lumbre, el lienzo y la rasante van detrás del texto del panel, y la rasante se mezcla con
    la tinta de fondo y con las líneas (el papel apenas se aclara y lo grabado brilla). */
@@ -9353,8 +9424,10 @@ body { background-image: var(--grano-papel); }
 
 /* Las luces de los trazos solo existen mientras se construye. */
 .palacio-luces { display: none; }
+/* El cometa de la pluma: estela lila tenue, núcleo blanco y un punto de luz en la punta (PalacioEnObra.tsx). */
 .palacio-luz { stroke: #fff; opacity: 0; }
-.palacio-luz-halo { stroke: #cdbaff; stroke-opacity: 0.42; }
+.palacio-luz-estela { stroke: #d9ccff; stroke-opacity: 0.32; }
+.palacio-luz-punta { stroke: #efe8ff; stroke-opacity: 0.55; }
 
 @media (width < 48rem) {
   .acceso-palacio { block-size: 80%; }
@@ -9364,29 +9437,41 @@ body { background-image: var(--grano-papel); }
 /* Terminado: así queda y así aparece si no se anima. */
 .palacio .palacio-guia { opacity: 0.14; }
 
+/* El paso de la pluma: arranca suave, va pareja y se posa al final de la línea. La luz usa el mismo, así no se adelanta. */
+.palacio-obra { --pluma: cubic-bezier(0.4, 0.05, 0.3, 1); }
+
 @media (prefers-reduced-motion: no-preference) {
-  .palacio-obra[data-animar] .palacio-trazo {
-    stroke-dasharray: 1;
+  /*
+   * Mientras se construye, cada línea es una pieza propia que se traza de punta a punta (dibujo.ts). La que espera su
+   * turno queda oculta por su propio estilo, no por la animación: así el navegador solo recalcula las que se están
+   * trazando, y no las tres mil en cada cuadro.
+   */
+  .palacio-obra[data-animar] .palacio-pieza {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+    /* Oculta del todo mientras espera: el navegador ni la pinta. */
+    visibility: hidden;
     animation-name: palacio-graba;
-    animation-timing-function: cubic-bezier(0.3, 0.6, 0.35, 1);
-    animation-fill-mode: both;
+    animation-timing-function: var(--pluma);
+    animation-fill-mode: forwards;
   }
 
-  .palacio-obra[data-animar] .palacio-guia {
-    stroke-dasharray: 1;
+  .palacio-obra[data-animar] .palacio-pieza.palacio-guia {
     animation-name: palacio-traza;
     animation-timing-function: cubic-bezier(0.25, 0.9, 0.35, 1);
-    animation-fill-mode: both;
   }
 
   .palacio-obra[data-animar] .palacio-luces { display: block; }
 
-  /* La luz corre adelante del trazo, con su mismo ritmo, y se apaga cuando la línea termina. */
+  /* La luz va en la punta de su línea, con su mismo ritmo, y se apaga cuando la línea termina. Antes y después no
+     existe para la animación: su estilo la deja invisible. */
   .palacio-luz {
     stroke-dasharray: var(--luz) 3;
+    visibility: hidden;
     animation-name: palacio-luz-corre, palacio-luz-brilla;
-    animation-timing-function: cubic-bezier(0.3, 0.6, 0.35, 1), linear;
-    animation-fill-mode: both;
+    animation-timing-function: var(--pluma), linear;
+    animation-fill-mode: none;
   }
 
   [data-guia] > .palacio-luz {
@@ -9407,17 +9492,19 @@ body { background-image: var(--grano-papel); }
   }
 }
 
+/* La pieza aparece con su punta: invisible antes de empezar, sin el punto que deja el remate redondo. */
 @keyframes palacio-graba {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
+  0% { stroke-dashoffset: 1; opacity: 0; visibility: visible; }
+  4% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; visibility: visible; }
 }
 
 /* Las líneas de trazado se dibujan fuerte y quedan tenues, como las guías de un dibujante. */
 @keyframes palacio-traza {
-  0% { stroke-dashoffset: 1; opacity: 0; }
+  0% { stroke-dashoffset: 1; opacity: 0; visibility: visible; }
   18% { opacity: 0.8; }
   70% { stroke-dashoffset: 0; opacity: 0.5; }
-  100% { stroke-dashoffset: 0; opacity: 0.14; }
+  100% { stroke-dashoffset: 0; opacity: 0.14; visibility: visible; }
 }
 
 /* La luz es un tramo corto que termina donde termina el trazo: de [-luz, 0] a [1 - luz, 1]. */
@@ -9427,10 +9514,10 @@ body { background-image: var(--grano-papel); }
 }
 
 @keyframes palacio-luz-brilla {
-  0% { opacity: 0; }
-  5% { opacity: 1; }
-  86% { opacity: 1; }
-  100% { opacity: 0; }
+  0% { opacity: 0; visibility: visible; }
+  8% { opacity: 1; }
+  82% { opacity: 1; }
+  100% { opacity: 0; visibility: visible; }
 }
 
 /* En las guías, el trazo llega al final al 70 %: la luz también. */
@@ -9440,10 +9527,10 @@ body { background-image: var(--grano-papel); }
 }
 
 @keyframes palacio-luz-brilla-traza {
-  0% { opacity: 0; }
+  0% { opacity: 0; visibility: visible; }
   6% { opacity: 1; }
   60% { opacity: 1; }
-  72%, 100% { opacity: 0; }
+  72%, 100% { opacity: 0; visibility: visible; }
 }
 
 @keyframes palacio-lumbre {
@@ -9465,6 +9552,179 @@ body { background-image: var(--grano-papel); }
 
 @media (forced-colors: active), print {
   .acceso-palacio { display: none; }
+}
+
+/*
+ * El sello del frontón en limpio (2026-12-08): un medallón sobre el dibujo, sin el desvanecido del cielo. Se ubica con
+ * unidades del contenedor, con la misma cuenta que preserveAspectRatio="xMidYMax slice": la escala es la mayor entre
+ * ancho / 2400 y alto / 640, el sello está en el centro horizontal y a 518 unidades del pie. Cada aro gira en su capa,
+ * así el giro no repinta nada.
+ */
+/* Una capa propia, del tamaño del lienzo y detrás del texto como las demás, que hace de contenedor para las medidas.
+   No va en .palacio-obra: con `container-type` armaría su propio contexto de apilado y la luz rasante dejaría de
+   mezclarse con el fondo. */
+.sello-capa { container-type: size; }
+
+.sello-medallon {
+  --unidad: max(calc(100cqw / 2400), calc(100cqh / 640));
+  position: absolute;
+  inset-inline-start: calc(50% - 30 * var(--unidad));
+  inset-block-start: calc(100cqh - (518 + 30) * var(--unidad));
+  inline-size: calc(60 * var(--unidad));
+  block-size: calc(60 * var(--unidad));
+  opacity: 0.9;
+}
+
+.sello-aro,
+.sello-luz,
+.sello-rueda {
+  position: absolute;
+  inset: 0;
+}
+
+.sello-rueda > svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+.sello-aro-halo { stroke: #c9b5ff; stroke-opacity: 0.24; }
+.sello-aro-linea { stroke: #f1ebff; stroke-opacity: 0.85; }
+.sello-aro-brillo { stroke: #fff; }
+
+/* La misma luz quieta que los aros de la marca: dos haces, arriba a la izquierda y a la derecha. */
+.sello-luz {
+  opacity: 0.85;
+  mask: conic-gradient(from -64deg, transparent 0deg, #000 24deg, transparent 58deg, transparent 110deg, #000 134deg, transparent 168deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .palacio-obra[data-animar] .sello-medallon { animation: sello-medallon-entra 1.4s cubic-bezier(0.3, 0.6, 0.35, 1) both; }
+
+  .sello-rueda {
+    will-change: transform;
+    animation: aro-gira var(--vuelta) linear infinite;
+    animation-direction: var(--sentido);
+  }
+
+  .acceso-tinta[data-paused] .sello-rueda { animation-play-state: paused; }
+}
+
+@keyframes sello-medallon-entra {
+  0% { opacity: 0; transform: scale(0.4); }
+  40% { opacity: 1; transform: scale(1.14); }
+  100% { opacity: 0.9; transform: none; }
+}
+
+/* ══ Los aros del sello (§11.1, 2026-12-08): la roseta de guilloché vuelve al acceso, centrada en la marca ═══════
+   Tres aros que se trazan como con un espirógrafo, con un cometa en la punta, y después giran cada uno a su ritmo.
+   Cada aro gira en su propia capa (transform), así el giro va en la tarjeta gráfica y no repinta. */
+.acceso-sello {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.aros {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  z-index: -1;
+  inline-size: clamp(20rem, 32vw, 27rem);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  /* Se desvanecen hacia abajo: alrededor de la marca, sí; detrás del nombre y del lema, no. */
+  mask: linear-gradient(to bottom, #000 0%, #000 44%, transparent 76%);
+}
+
+.aros-defs { position: absolute; }
+
+.aro,
+.aro-luz {
+  position: absolute;
+  inset: 0;
+}
+
+.aro-giro {
+  position: absolute;
+  inset: 0;
+}
+
+.aro-giro > svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+.aro-linea { stroke-width: 0.8; opacity: 0.3; }
+.aro-brillo { stroke: #fff; stroke-width: 1.1; }
+
+/* Dos haces de luz quietos, arriba a la izquierda y a la derecha: cada línea brilla al pasar por ellos. */
+.aro-luz {
+  opacity: 0.5;
+  mask: conic-gradient(from -64deg, transparent 0deg, #000 24deg, transparent 58deg, transparent 110deg, #000 134deg, transparent 168deg);
+}
+
+.aro-cometa { display: none; }
+
+/* En el teléfono, la marca va en fila con el nombre: los aros la rodean, chicos, sin tapar el formulario. */
+@media (width < 48rem) {
+  .aros { inline-size: 11.5rem; }
+  .aro-linea { opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .aro-giro {
+    will-change: transform;
+    animation: aro-gira var(--vuelta) linear infinite;
+    animation-direction: var(--sentido);
+  }
+
+  .acceso-tinta[data-paused] .aro-giro { animation-play-state: paused; }
+
+  /* Al llegar, cada aro se traza de punta a punta, de adentro hacia afuera; su brillo aparece cuando está entero. */
+  .aros[data-animar] .aro-linea {
+    stroke-dasharray: 1 1;
+    animation: aro-traza 1.9s var(--pluma, cubic-bezier(0.4, 0.05, 0.3, 1)) var(--entra) both;
+  }
+
+  .aros[data-animar] .aro-cometa { display: inline; }
+
+  .aro-cometa-punta,
+  .aro-cometa-halo {
+    visibility: hidden;
+    stroke-dasharray: var(--luz) 3;
+    animation:
+      palacio-luz-corre 1.9s var(--pluma, cubic-bezier(0.4, 0.05, 0.3, 1)) var(--entra),
+      palacio-luz-brilla 1.9s linear var(--entra);
+  }
+
+  .aro-cometa-punta { --luz: 0.012; stroke: #fff; stroke-width: 2.4; }
+  .aro-cometa-halo { --luz: 0.035; stroke: #d9ccff; stroke-width: 7; stroke-opacity: 0.4; }
+
+  /* El brillo aparece con el aro entero y destella cuando el sello del frontón se enciende. */
+  .aros[data-animar] .aro-luz {
+    animation:
+      aro-luz-entra 1.2s var(--ease-out) calc(var(--entra) + 1.5s) both,
+      aro-luz-destello 1.5s cubic-bezier(0.3, 0.6, 0.35, 1) calc(5.05s + var(--entra) * 0.3);
+  }
+}
+
+@keyframes aro-gira { to { transform: rotate(1turn); } }
+@keyframes aro-traza { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes aro-luz-entra { from { opacity: 0; } to { opacity: 0.5; } }
+
+@keyframes aro-luz-destello {
+  0% { opacity: 0.5; }
+  30% { opacity: 1; }
+  100% { opacity: 0.5; }
+}
+
+@media (forced-colors: active), print {
+  .aros { display: none; }
 }
 
 /* ══ v5.8 · El nombre: IUSIA en mayúsculas romanas, con IUS resaltado (ius: el derecho, en latín) ═══════
@@ -9497,7 +9757,7 @@ body { background-image: var(--grano-papel); }
 
 .app-brand .nombre-iusia { font-size: 1.5rem; }
 
-/* En el acceso: grande, con un resplandor y un filete grabado bajo IUS, que la etimología de abajo explica. */
+/* En el acceso: grande, con un resplandor y un filete grabado bajo IUS. */
 .acceso-nombre-grande {
   font-size: clamp(2.25rem, 1.6rem + 1.8vw, 3.125rem);
   letter-spacing: 0;
