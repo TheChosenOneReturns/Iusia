@@ -15,6 +15,17 @@ from motor.actualizacion import (
     promedio_dependencia,
     texto_sin_sac,
 )
+from motor.analisis_haber import (
+    Alternativa,
+    CriterioJudicial,
+    alternativa_calculada,
+    alternativa_puam,
+    neto_estimado,
+    sin_tope_de_anios,
+    sin_tope_de_la_pc,
+    sin_tope_maximo,
+    tasa_sustitucion,
+)
 from motor.garantias import MOTIVO_VIA, ViaAcceso, garantias_del_alta, meses_aportes_efectivos
 from motor.regimenes_diferenciales import (
     DiferencialAplicado,
@@ -61,6 +72,7 @@ ANIOS_SERVICIO = 30
 ANIOS_SERVICIO_EDAD_AVANZADA = 10
 ANIOS_RECIENTES_EDAD_AVANZADA = 5
 VENTANA_EDAD_AVANZADA = 8
+ANIOS_AFILIACION_AUTONOMO = 5
 
 AVISO_SIMULACION = (
     "Modo simulación: el promedio de remuneraciones fue informado por el usuario "
@@ -84,6 +96,29 @@ class _Promedios:
     def general(self) -> Decimal:
         """Promedio que se informa: el de dependencia si existe, si no el de autónomos."""
         return self.por_tipo.get("dependencia", self.por_tipo.get("autonomo", Decimal(0)))
+
+
+def _afiliacion_autonomo(s: SolicitudHaberInicial) -> list[Requisito]:
+    """Edad avanzada de autónomos: 5 años de antigüedad en la afiliación (art. 34 bis ap. 2 c).
+
+    La afiliación se acredita ante ARCA, "en las condiciones que establezcan las normas
+    reglamentarias"; la API la cuenta desde el primer servicio como autónomo cargado (criterio).
+    """
+    inicios = [sv.desde for sv in s.servicios if sv.tipo == "autonomo" and sv.con_aportes]
+    if not inicios:
+        return []
+    desde = min(inicios)
+    antiguedad = edad_cumplida(desde, s.fecha_cese) if desde <= s.fecha_cese else 0
+    return [
+        Requisito(
+            "Afiliación como autónomo",
+            antiguedad >= ANIOS_AFILIACION_AUTONOMO,
+            f"{antiguedad} años desde el primer servicio como autónomo ({formato.fecha(desde)}); "
+            f"se exigen {ANIOS_AFILIACION_AUTONOMO} (art. 34 bis ap. 2 c). La afiliación se "
+            "acredita "
+            "ante ARCA.",
+        )
+    ]
 
 
 def _requisitos(s: SolicitudHaberInicial, computo: Computo) -> list[Requisito]:
@@ -110,6 +145,7 @@ def _requisitos(s: SolicitudHaberInicial, computo: Computo) -> list[Requisito]:
                 f"{recientes} años con aportes en los {VENTANA_EDAD_AVANZADA} años previos al "
                 f"cese; se exigen {ANIOS_RECIENTES_EDAD_AVANZADA}.",
             ),
+            *_afiliacion_autonomo(s),
         ]
 
     edad_exigida = EDAD_JUBILACION[s.afiliado.sexo]
@@ -332,6 +368,80 @@ def _via_acceso(
     return "moratoria"
 
 
+def _tope_pc(haber_minimo: Decimal, anios: int) -> Decimal:
+    """Tope de la PC del art. 26: 0,208 haberes mínimos por año (Res. SSS 3/2021 ap. 8)."""
+    return formato.redondear(TOPE_PC_EN_HABERES_MINIMOS_POR_ANIO * haber_minimo * anios)
+
+
+def _criterios_judiciales(
+    computo: Computo,
+    promedios: dict[TipoServicio, Decimal],
+    recortado: bool,
+    pc: Decimal,
+    pc_sin_tope_26: Decimal,
+    pbu: Decimal,
+    pap: Decimal,
+    haber: Decimal,
+    sin_topes: Decimal,
+    tope: str,
+    montos: MontosMensuales | MontosHistoricos,
+) -> tuple[CriterioJudicial, ...]:
+    """El haber sin cada tope que se aplicó (motor/analisis_haber.py), si eso lo cambia.
+
+    Cada criterio quita un solo tope y deja los demás: sin los 35 años, la PC sigue con el tope del
+    art. 26 calculado con todos los años, y el haber, con el mínimo y el máximo.
+    """
+    criterios = []
+
+    def con_topes(pc_alternativa: Decimal) -> Decimal:
+        return aplicar_topes(pbu + pc_alternativa + pap, montos, "").haber
+
+    if recortado:
+        anios = sum(computo.pc.values())
+        todos, _ = _componente(computo.pc, promedios)
+        pc_todos = min(todos, _tope_pc(montos.haber_minimo, anios))
+        alternativo = con_topes(pc_todos)
+        if alternativo != haber:
+            criterios.append(sin_tope_de_anios(anios, pc, pc_todos, alternativo, haber))
+    if pc_sin_tope_26 > pc:
+        alternativo = con_topes(pc_sin_tope_26)
+        if alternativo != haber:
+            criterios.append(sin_tope_de_la_pc(pc, pc_sin_tope_26, alternativo, haber))
+    if tope == "maximo":
+        criterios.append(sin_tope_maximo(sin_topes, montos.haber_maximo))
+    return tuple(criterios)
+
+
+def _alternativas(
+    s: SolicitudHaberInicial,
+    requisitos: list[Requisito],
+    montos: MontosMensuales | MontosHistoricos,
+    calcular,
+) -> tuple[Alternativa, ...]:
+    """Otras vías con los mismos datos (motor/analisis_haber.py).
+
+    Sin los requisitos de la prestación pedida: la edad avanzada (si se pidió la ordinaria, en el
+    régimen general y sin servicios diferenciales, que solo admiten la ordinaria) y la PUAM. Con la
+    edad avanzada pedida, también la jubilación ordinaria, que no reduce la PBU.
+    """
+    cumple = all(r.cumple for r in requisitos)
+    alternativas = []
+    otra = "jubilacion_ordinaria" if s.prestacion == "edad_avanzada" else "edad_avanzada"
+    general = s.regimen == "general" and regimen_de(s.servicios) is None
+    if general and (s.prestacion == "edad_avanzada" or not cumple):
+        try:
+            resultado = calcular(replace(s, prestacion=otra))
+        except ErrorDeSolicitud:
+            resultado = None
+        if resultado is not None:
+            alternativas.append(
+                alternativa_calculada(otra, resultado.requisitos, resultado.haber_inicial)
+            )
+    if not cumple:
+        alternativas.append(alternativa_puam(s, montos.haber_minimo))
+    return tuple(alternativas)
+
+
 def calcular_haber_inicial(
     s: SolicitudHaberInicial,
     montos: MontosMensuales | MontosHistoricos,
@@ -339,6 +449,7 @@ def calcular_haber_inicial(
     version_datos: str | None = None,
     smvm: SmvmMes | None = None,
     bono: BonoMes | None = None,
+    con_alternativas: bool = True,
 ) -> ResultadoHaberInicial:
     """Calcula el haber inicial con la trazabilidad de cada paso.
 
@@ -346,7 +457,8 @@ def calcular_haber_inicial(
     bases imponibles históricas; sin ella solo funciona el modo simulación. `version_datos`
     es el último período de datos cargado (por defecto, el del alta). Con el `smvm` y el
     `bono` del mes de alta, el resultado suma el suplemento del art. 125 bis (desde enero 2018,
-    según la vía de acceso) y el bono, cuyo H suma `otras_prestaciones`.
+    según la vía de acceso) y el bono, cuyo H suma `otras_prestaciones`. Con `con_alternativas`
+    en falso no evalúa las otras vías (así se calculan ellas mismas, sin recursión).
     """
     if montos.periodo != s.periodo_alta:
         raise ErrorDeSolicitud(
@@ -371,9 +483,8 @@ def calcular_haber_inicial(
     total_pc, total_pap = sum(anios_pc.values()), sum(anios_pap.values())
 
     pc, formula_pc = _componente(anios_pc, promedios.por_tipo)
-    tope_pc = formato.redondear(
-        TOPE_PC_EN_HABERES_MINIMOS_POR_ANIO * montos.haber_minimo * total_pc
-    )
+    pc_sin_tope_26 = pc
+    tope_pc = _tope_pc(montos.haber_minimo, total_pc)
     norma_pc = "Ley 24.241 art. 24 inc. a)"
     if pc > tope_pc:
         formula_pc = (
@@ -505,10 +616,39 @@ def calcular_haber_inicial(
         suplemento = garantias.suplemento.monto if garantias.suplemento is not None else Decimal(0)
         zona = bonificacion_zona_austral(s.zona_austral, s.periodo_alta, haber, suplemento)
         advertencias.append(AVISO_ZONA_AUSTRAL)
-    return ResultadoHaberInicial(
+    criterios = (
+        _criterios_judiciales(
+            computo,
+            promedios.por_tipo,
+            recortado,
+            pc,
+            pc_sin_tope_26,
+            pbu,
+            pap,
+            haber,
+            sin_topes,
+            tope,
+            montos,
+        )
+        if especial is None
+        else ()
+    )
+    alternativas = ()
+    if con_alternativas:
+
+        def calcular(otra: SolicitudHaberInicial) -> ResultadoHaberInicial:
+            return calcular_haber_inicial(
+                otra, montos, fuente, version_datos, smvm, bono, con_alternativas=False
+            )
+
+        alternativas = _alternativas(s, requisitos, montos, calcular)
+    resultado = ResultadoHaberInicial(
         suplemento_smvm=garantias.suplemento,
         bono_previsional=garantias.bono,
         bonificacion_zona_austral=zona,
+        tasa_sustitucion=tasa_sustitucion(haber, formato.redondear(promedios.general)),
+        alternativas=alternativas,
+        criterios_judiciales=criterios,
         periodo_alta=s.periodo_alta,
         haber_inicial=haber,
         haber_sin_topes=sin_topes,
@@ -528,3 +668,12 @@ def calcular_haber_inicial(
         regimen_especial=especial.resultado if especial is not None else None,
         regimen_diferencial=diferencial.resultado if diferencial is not None else None,
     )
+    neto = neto_estimado(
+        haber,
+        zona.monto if zona is not None else None,
+        garantias.suplemento.monto if garantias.suplemento is not None else Decimal(0),
+        resultado.total_mensual,
+        montos.haber_minimo,
+        any(sv.moratoria for sv in s.servicios),
+    )
+    return replace(resultado, neto_estimado=neto)

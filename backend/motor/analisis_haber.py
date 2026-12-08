@@ -1,0 +1,392 @@
+"""Lo que acompaña al primer haber (T-82): vías de acceso, neto estimado, tasa de sustitución y
+reclamos.
+
+- Vías de acceso (`alternativas`): si no se cumplen los requisitos de la prestación pedida, las
+  otras con los mismos datos: la prestación por edad avanzada (Ley 24.241 art. 34 bis) y la PUAM
+  (Ley 27.260 arts. 13 a 16, texto según la Ley 27.467). Con la edad avanzada pedida, también la
+  jubilación ordinaria.
+- Neto estimado: el total del mes menos el aporte al INSSJP (Ley 19.032 art. 8 inc. a: 3 % hasta
+  el haber mínimo y 6 % sobre lo que lo excede), sobre el haber y la bonificación por zona
+  austral, la misma base que la liquidación (T-74 y T-77). Un beneficio del SIPA paga el inc. a;
+  el inc. b es del régimen de autónomos anterior. El bono no es remunerativo y no aporta. La API
+  no encontró una regla sobre el suplemento del art. 125 bis y no lo suma a la base (criterio).
+- Tasa de sustitución: el haber sobre el promedio actualizado, en porcentaje.
+- Reclamos (`criterios_judiciales`): el haber sin cada tope que se aplicó y que la Corte Suprema
+  declaró inconstitucional en un caso concreto: los 35 años de la PC (Barrios, 21/08/2013), el
+  tope de la PC del art. 26 (Argento, 26/03/2013) y el haber máximo (umbral del 15 % de
+  Rapisarda). No son el haber que paga ANSES.
+"""
+
+from dataclasses import dataclass
+from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
+
+from motor import formato
+from motor.pagos_a_cuenta import (
+    APORTE_GENERAL,
+    FUENTE_URL_INSSJP,
+    NORMA_INSSJP,
+    TASA_EXCEDENTE,
+    TASA_HASTA_MINIMO,
+    aporte,
+)
+from motor.servicios import edad_cumplida
+from motor.tipos import Requisito, SolicitudHaberInicial, texto_decimal, texto_monto
+
+PORCENTAJE = Decimal("0.01")
+PROPORCION_PUAM = Decimal("0.80")
+EDAD_PUAM = 65
+INICIO_PUAM = "2016-07"
+"""La Ley 27.260 se publicó en el Boletín Oficial el 22/07/2016."""
+HABERES_MINIMOS_GANANCIAS = 8
+UMBRAL_RAPISARDA = Decimal(15)
+
+NORMA_PUAM = "Ley 27.260 arts. 13 a 16 (texto según la Ley 27.467)"
+FUENTE_URL_PUAM = "https://biblioteca.arca.gob.ar/dcp/LEY_C_027260_2016_06_29"
+NORMA_EDAD_AVANZADA = "Ley 24.241 art. 34 bis"
+NORMA_ORDINARIA = "Ley 24.241 arts. 17, 19 y 20"
+FUENTE_URL_LEY_24241 = "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
+FUENTE_URL_GANANCIAS = (
+    "https://www.arca.gob.ar/gananciasYBienes/ganancias/personas-humanas-sucesiones-indivisas/"
+    "deducciones/deducciones-especificas.asp"
+)
+FUENTE_URL_BARRIOS = (
+    "https://www.csjn.gov.ar/archivo-cij/nota-12034-La-Corte-declara-la-inconstitucionalidad-de-la-"
+    ""
+    "norma-que-establece-un-tope-de-35-a-os-de-aportes-para-el-c-lculo-de-la-Prestaci-n-Compensatoria.html"
+)
+FUENTE_URL_ARGENTO = (
+    ""
+    "https://aldiaargentina.microjuris.com/2013/06/18/el-art-26-de-la-ley-24241-es-inconstitucional-"
+    "dado-que-produce-una-merma-en-el-haber-previsional-que-resulta-confiscatoria/"
+)
+
+
+def porcentaje(parte: Decimal, total: Decimal) -> Decimal:
+    """parte / total × 100, sin redondear (el contrato lo informa con dos decimales)."""
+    return parte / total * 100
+
+
+def tasa_sustitucion(haber: Decimal, promedio: Decimal) -> Decimal | None:
+    """Haber / promedio × 100, a dos decimales. Sin promedio, no hay tasa."""
+    if promedio <= 0:
+        return None
+    return porcentaje(haber, promedio).quantize(PORCENTAJE, rounding=ROUND_HALF_UP)
+
+
+# --- Neto estimado ----------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class NetoEstimado:
+    total_mensual: Decimal
+    base_aporte: Decimal
+    aporte_inssjp: Decimal
+    formula: str
+    advertencias: tuple[str, ...]
+
+    @property
+    def neto(self) -> Decimal:
+        return self.total_mensual - self.aporte_inssjp
+
+    def a_contrato(self) -> dict:
+        """Esquema NetoEstimado de contracts/openapi.yaml."""
+        return {
+            "total_mensual": texto_monto(self.total_mensual),
+            "base_aporte": texto_monto(self.base_aporte),
+            "aporte_inssjp": texto_monto(self.aporte_inssjp),
+            "neto": texto_monto(self.neto),
+            "formula": self.formula,
+            "norma": NORMA_INSSJP[APORTE_GENERAL],
+            "fuente_url": FUENTE_URL_INSSJP,
+            "advertencias": list(self.advertencias),
+        }
+
+
+def neto_estimado(
+    haber: Decimal,
+    zona: Decimal | None,
+    suplemento: Decimal,
+    total_mensual: Decimal,
+    haber_minimo: Decimal,
+    con_moratoria: bool,
+) -> NetoEstimado:
+    """Total del mes menos el aporte al INSSJP sobre el haber (y la bonificación por zona austral).
+
+    Ejemplo con el haber mínimo de $ 444.158,46 y un haber de $ 1.253.182,22: 3 % × 444.158,46 +
+    6 % × 809.023,76 = $ 61.866,18 de aporte.
+    """
+    base = haber + (zona or Decimal(0))
+    descuento = formato.redondear(aporte(base, haber_minimo, APORTE_GENERAL))
+    hasta, excedente = min(base, haber_minimo), max(Decimal(0), base - haber_minimo)
+    sobre = "el haber inicial y la bonificación por zona austral" if zona else "el haber inicial"
+    formula = (
+        f"{formato.pesos(total_mensual)} − aporte al INSSJP sobre {sobre}: "
+        f"{formato.decimal_coma(TASA_HASTA_MINIMO * 100).rstrip('0').rstrip(',')} % × "
+        f"{formato.pesos(hasta)}"
+    )
+    if excedente:
+        formula += (
+            f" + {formato.decimal_coma(TASA_EXCEDENTE * 100).rstrip('0').rstrip(',')} % × "
+            f"{formato.pesos(excedente)}"
+        )
+    formula += f" = {formato.pesos(descuento)}"
+    advertencias = []
+    tope_ganancias = HABERES_MINIMOS_GANANCIAS * haber_minimo
+    if base + suplemento > tope_ganancias:
+        advertencias.append(
+            f"El haber supera 8 haberes mínimos ({formato.pesos(tope_ganancias)}), la deducción "
+            "específica de los jubilados en el impuesto a las Ganancias: puede tener retención, "
+            "que "
+            "este neto no descuenta."
+        )
+    if con_moratoria:
+        advertencias.append(
+            "No descuenta la cuota del plan de moratoria, que se paga con descuentos del haber: la "
+            "calcula la pantalla de moratoria."
+        )
+    return NetoEstimado(total_mensual, base, descuento, formula, tuple(advertencias))
+
+
+# --- Vías de acceso ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Alternativa:
+    prestacion: str
+    requisitos: tuple[Requisito, ...]
+    haber: Decimal | None
+    a_confirmar: tuple[str, ...]
+    notas: tuple[str, ...]
+    norma: str
+    fuente_url: str
+
+    @property
+    def disponible(self) -> bool:
+        return all(r.cumple for r in self.requisitos)
+
+    def a_contrato(self) -> dict:
+        """Esquema AlternativaPrestacion de contracts/openapi.yaml."""
+        datos: dict = {"prestacion": self.prestacion, "disponible": self.disponible}
+        if self.haber is not None:
+            datos["haber"] = texto_monto(self.haber)
+        return datos | {
+            "requisitos": [
+                {"requisito": r.requisito, "cumple": r.cumple, "detalle": r.detalle}
+                for r in self.requisitos
+            ],
+            "a_confirmar": list(self.a_confirmar),
+            "notas": list(self.notas),
+            "norma": self.norma,
+            "fuente_url": self.fuente_url,
+        }
+
+
+def _fecha_puam(s: SolicitudHaberInicial) -> date:
+    return s.fecha_solicitud or s.fecha_cese
+
+
+def alternativa_puam(s: SolicitudHaberInicial, haber_minimo: Decimal) -> Alternativa:
+    """PUAM: 80 % del haber mínimo del alta (Ley 27.260 art. 14), con la edad y otros beneficios.
+
+    Con el haber mínimo de $ 444.158,46, la PUAM es de $ 355.326,77.
+    """
+    al = _fecha_puam(s)
+    edad = edad_cumplida(s.afiliado.fecha_nacimiento, al)
+    requisitos = [
+        Requisito(
+            "Edad",
+            edad >= EDAD_PUAM,
+            f"{edad} años al {formato.fecha(al)}; se exigen {EDAD_PUAM} (Ley 27.260 art. 13).",
+        ),
+    ]
+    if s.otras_prestaciones > 0:
+        requisitos.append(
+            Requisito(
+                "Sin otra jubilación, pensión o retiro",
+                False,
+                f"Declara otras prestaciones por {formato.pesos(s.otras_prestaciones)}. Si cobra "
+                "una "
+                "sola, puede optar por la PUAM (Ley 27.260 art. 13 inc. 4).",
+            )
+        )
+    else:
+        requisitos.append(
+            Requisito(
+                "Sin otra jubilación, pensión o retiro",
+                True,
+                "No declara otras jubilaciones, pensiones ni retiros (Ley 27.260 art. 13 inc. 3).",
+            )
+        )
+    haber = None
+    if s.periodo_alta < INICIO_PUAM:
+        requisitos.append(
+            Requisito(
+                "Vigencia",
+                False,
+                "La PUAM rige desde la Ley 27.260, publicada el 22/07/2016: el alta es anterior.",
+            )
+        )
+    else:
+        haber = formato.redondear(PROPORCION_PUAM * haber_minimo)
+    return Alternativa(
+        prestacion="puam",
+        requisitos=tuple(requisitos),
+        haber=haber,
+        a_confirmar=(
+            "Residencia: nativos y por opción, sin plazo; naturalizados, 10 años de residencia "
+            "legal "
+            "antes de la solicitud; extranjeros, 20 años, de los cuales 10 inmediatamente "
+            "anteriores "
+            "(art. 13 inc. 2). Hay que mantener la residencia en el país (inc. 5).",
+            "No cobrar la prestación por desempleo y pasar la evaluación socioeconómica y "
+            "patrimonial "
+            "de ANSES (art. 13).",
+            "No trabajar en relación de dependencia ni por cuenta propia, salvo el monotributo "
+            "social "
+            "(art. 16, texto según la Ley 27.467).",
+        ),
+        notas=(
+            f"Es el 80 % del haber mínimo ({formato.pesos(haber_minimo)}) y se actualiza con la "
+            "movilidad (art. 14): menos que cualquier jubilación, que garantiza el haber mínimo.",
+            "No genera derecho a pensión: es personalísima (art. 15 inc. a).",
+        ),
+        norma=NORMA_PUAM,
+        fuente_url=FUENTE_URL_PUAM,
+    )
+
+
+def alternativa_calculada(
+    prestacion: str, requisitos: tuple[Requisito, ...], haber: Decimal
+) -> Alternativa:
+    """Edad avanzada o jubilación ordinaria, calculadas con la misma solicitud."""
+    if prestacion == "edad_avanzada":
+        notas = (
+            "La PBU entra al 70 % (art. 34 bis ap. 3); la PC y la PAP, completas.",
+            "Es incompatible con cualquier jubilación, pensión o retiro, salvo que opte por esta "
+            "(art. "
+            "34 bis ap. 4).",
+        )
+        norma = NORMA_EDAD_AVANZADA
+    else:
+        notas = ("La PBU entra completa y el haber genera derecho a pensión.",)
+        norma = NORMA_ORDINARIA
+    return Alternativa(
+        prestacion=prestacion,
+        requisitos=requisitos,
+        haber=haber,
+        a_confirmar=(),
+        notas=notas,
+        norma=norma,
+        fuente_url=FUENTE_URL_LEY_24241,
+    )
+
+
+# --- Reclamos judiciales ----------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class CriterioJudicial:
+    criterio: str
+    precedente: str
+    norma: str
+    haber: Decimal
+    diferencia: Decimal
+    quita: Decimal
+    descripcion: str
+    fuente_url: str | None = None
+    alcanza_umbral: bool | None = None
+
+    def a_contrato(self) -> dict:
+        """Esquema CriterioJudicialHaber de contracts/openapi.yaml."""
+        datos = {
+            "criterio": self.criterio,
+            "precedente": self.precedente,
+            "norma": self.norma,
+            "haber": texto_monto(self.haber),
+            "diferencia": texto_monto(self.diferencia),
+            "quita": texto_decimal(self.quita),
+            "descripcion": self.descripcion,
+        }
+        if self.alcanza_umbral is not None:
+            datos["alcanza_umbral"] = self.alcanza_umbral
+        if self.fuente_url:
+            datos["fuente_url"] = self.fuente_url
+        return datos
+
+
+def _coma(valor: Decimal) -> str:
+    return texto_decimal(valor).replace(".", ",")
+
+
+def sin_tope_de_anios(
+    anios: int, pc: Decimal, pc_sin_tope: Decimal, haber: Decimal, haber_actual: Decimal
+) -> CriterioJudicial:
+    """Barrios: la PC con todos los años anteriores al 01/07/1994, no solo 35."""
+    quita = porcentaje(pc_sin_tope - pc, pc_sin_tope)
+    return CriterioJudicial(
+        criterio="sin_tope_anios_pc",
+        precedente="CSJN, «Barrios, Idilio Anelio c/ ANSES» (21/08/2013)",
+        norma="Ley 24.241 art. 24 (tope de 35 años de la PC)",
+        haber=haber,
+        diferencia=haber - haber_actual,
+        quita=quita,
+        descripcion=(
+            f"La PC computa 35 de los {anios} años con aportes anteriores al 01/07/1994, y el "
+            "tope le "
+            f"quita el {_coma(quita)} %. La Corte declaró inconstitucional ese tope para quien "
+            "tenía "
+            "casi 45 años de servicios, porque castiga a quien más aportó. Se plantea caso por "
+            "caso."
+        ),
+        fuente_url=FUENTE_URL_BARRIOS,
+    )
+
+
+def sin_tope_de_la_pc(
+    pc_tope: Decimal, pc_sin_tope: Decimal, haber: Decimal, haber_actual: Decimal
+) -> CriterioJudicial:
+    """Argento: la PC sin el tope del art. 26."""
+    quita = porcentaje(pc_sin_tope - pc_tope, pc_sin_tope)
+    return CriterioJudicial(
+        criterio="sin_tope_pc",
+        precedente="CSJN, «Argento, Federico Ernesto c/ ANSeS s/ reajustes varios» (26/03/2013)",
+        norma="Ley 24.241 art. 26 (haber máximo de la PC) · Res. SSS 3/2021 ap. 8",
+        haber=haber,
+        diferencia=haber - haber_actual,
+        quita=quita,
+        descripcion=(
+            "El tope del art. 26 (0,208 haberes mínimos por año) le quita a la PC el "
+            f"{_coma(quita)} %. "
+            "La Corte lo declaró inconstitucional cuando la quita es confiscatoria: en «Argento» "
+            "superaba el 70 %. Se plantea caso por caso."
+        ),
+        fuente_url=FUENTE_URL_ARGENTO,
+    )
+
+
+def sin_tope_maximo(sin_topes: Decimal, haber_maximo: Decimal) -> CriterioJudicial:
+    """Rapisarda: el haber sin el tope del haber máximo; se plantea si la quita llega al 15 %."""
+    quita = porcentaje(sin_topes - haber_maximo, sin_topes)
+    alcanza = quita >= UMBRAL_RAPISARDA
+    conclusion = (
+        "llega a ese umbral y se puede plantear su inconstitucionalidad"
+        if alcanza
+        else "no llega a ese umbral"
+    )
+    return CriterioJudicial(
+        criterio="sin_tope_maximo",
+        precedente="CSJN, «Rapisarda, José León c/ ANSES»",
+        norma="Ley 24.463 art. 9 inc. 3 (haber máximo)",
+        haber=sin_topes,
+        diferencia=sin_topes - haber_maximo,
+        quita=quita,
+        descripcion=(
+            f"El haber máximo ({formato.pesos(haber_maximo)}) le quita el {_coma(quita)} % al "
+            "haber. "
+            "Con la doctrina de «Rapisarda», el tope es confiscatorio si la quita llega al 15 %: "
+            "esta "
+            f"{conclusion}."
+        ),
+        alcanza_umbral=alcanza,
+    )

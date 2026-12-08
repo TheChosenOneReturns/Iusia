@@ -26,6 +26,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-08 · claude/t83-backend-primer-haber · backend de vías, neto, sustitución y reclamos (T-83, #249)
+
+- **Decisión:** `motor/analisis_haber.py` implementa T-82 y reproduce los dos ejemplos nuevos exactos. `calcular_haber_inicial` evalúa las otras vías con la misma solicitud (`con_alternativas=False` evita la recursión).
+  - Cada reclamo quita un solo tope y deja los demás. Sin los 35 años, la PC sigue con el tope del art. 26 calculado con todos los años.
+  - Edad avanzada suma el requisito «Afiliación como autónomo» (art. 34 bis ap. 2 c) si hay servicios como autónomo. La API lo cuenta desde el primer servicio como autónomo cargado (criterio: la afiliación se acredita ante ARCA).
+- **Decisión:** `VERSION_MOTOR` pasa a 1.1.0, porque cambió la respuesta del haber (regla de B-11). Por eso se regeneraron la constancia de ejemplo (huellas y firma con la clave de ejemplo), la verificación, la reproducción, los casos y la salud.
+- **Contratos:** sin cambios respecto de T-82.
+- **Pendiente para la otra parte:** la pantalla del haber puede probar contra el backend real.
+
 ### 2026-12-08 · claude/t82-contrato-primer-haber · primer haber: vías, neto, sustitución y reclamos (T-82, #248, pedido por el humano)
 
 - **Contexto:** el humano pidió investigar todas las variantes del primer haber y dejar la sección impecable. La investigación está en `docs/primer-haber-variantes.md`: fórmula, vías de acceso, garantías y descuentos, tipos de trabajo, varias cajas, criterios judiciales y qué cubre Iusia.

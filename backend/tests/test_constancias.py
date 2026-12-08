@@ -80,7 +80,7 @@ def test_el_servidor_calcula_igual_que_el_endpoint_publico(titular, caso):
     assert constancia["endpoint"] == "/v1/haber-inicial"
     assert constancia["calculado_por"]["nombre"] == "Laura Ficticia"
     assert constancia["creada"] == "2026-12-03T10:00:00-03:00"
-    assert constancia["version_motor"] == "1.0.0"
+    assert constancia["version_motor"] == "1.1.0"
     assert constancia["commit"] is None
     assert constancia["version_datos"] == constancia["resultado"]["version_datos"]
 
@@ -571,14 +571,14 @@ def test_manifiesto_publico(app, cliente):
 
     assert errores_contra("ManifiestoDatos", cuerpo) == []
     assert cuerpo["huella_datos"] == f"sha256:{app.state.manifiesto.huella}"
-    assert cuerpo["version_motor"] == "1.0.0"
+    assert cuerpo["version_motor"] == "1.1.0"
     assert {t["archivo"] for t in cuerpo["tablas"]} >= {"montos_mensuales.csv", "isbic.csv"}
 
 
 def test_cada_calculo_informa_motor_y_datos(app, cliente):
     respuesta = cliente.post("/v1/haber-inicial", json=ejemplo("haber-inicial.solicitud.json"))
 
-    assert respuesta.headers["x-iusia-motor"] == "1.0.0"
+    assert respuesta.headers["x-iusia-motor"] == "1.1.0"
     assert respuesta.headers["x-iusia-datos"] == f"sha256:{app.state.manifiesto.huella}"
     assert "x-iusia-motor" not in cliente.get("/v1/montos/2026-11").headers
 

@@ -195,14 +195,14 @@ def test_un_motor_nuevo_que_cambia_el_haber_muestra_que_cambio(monkeypatch, titu
     constancia = _emitir(
         titular, caso["id"], "haber_inicial", ejemplo("haber-inicial.solicitud.json")
     )
-    monkeypatch.setattr(api_constancias, "VERSION_MOTOR", "1.1.0")
+    monkeypatch.setattr(api_constancias, "VERSION_MOTOR", "1.2.0")
     _con_otro_resultado(monkeypatch, "haber_inicial", {"haber_inicial": "1254182.22"})
 
     cuerpo = _reproducir(titular, caso["id"], constancia["id"]).json()
 
     assert cuerpo["identica"] is False
-    assert cuerpo["motor"] == {"igual": False, "antes": "1.0.0", "despues": "1.1.0"}
-    assert cuerpo["actual"]["version_motor"] == "1.1.0"
+    assert cuerpo["motor"] == {"igual": False, "antes": "1.1.0", "despues": "1.2.0"}
+    assert cuerpo["actual"]["version_motor"] == "1.2.0"
     assert cuerpo["actual"]["huella_respuesta"] == huella(canonico(cuerpo["resultado"]))
     assert cuerpo["respuesta"]["total"] == {
         "ruta": "haber_inicial",

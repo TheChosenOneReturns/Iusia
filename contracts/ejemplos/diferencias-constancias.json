@@ -7,7 +7,7 @@
       "codigo_verificacion": "Q7M2X9K4P1RD-75YENHSC",
       "secuencia": 2,
       "creada": "2026-12-06T12:05:00-03:00",
-      "version_motor": "1.0.0",
+      "version_motor": "1.1.0",
       "commit": "87d2d87",
       "version_datos": "2026-12",
       "huella_datos": "sha256:30e7d60f9bdae5128804e0afc66cc1bd5f421910eb7fb1b96ef032ed39f666ed",
@@ -19,7 +19,7 @@
       "codigo_verificacion": "W8N3C5J6T2HV-FFZ3CRWJ",
       "secuencia": 3,
       "creada": "2026-12-06T12:18:00-03:00",
-      "version_motor": "1.0.0",
+      "version_motor": "1.1.0",
       "commit": "87d2d87",
       "version_datos": "2026-12",
       "huella_datos": "sha256:30e7d60f9bdae5128804e0afc66cc1bd5f421910eb7fb1b96ef032ed39f666ed",
@@ -28,8 +28,8 @@
     },
     "motor": {
       "igual": true,
-      "antes": "1.0.0",
-      "despues": "1.0.0"
+      "antes": "1.1.0",
+      "despues": "1.1.0"
     },
     "datos": {
       "igual": true,
