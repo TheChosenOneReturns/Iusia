@@ -7601,15 +7601,7 @@ html {
   line-height: 1;
 }
 
-.acceso-etimologia {
-  margin: -0.25rem 0 0;
-  color: var(--text-on-ink-label);
-  font-size: 0.9375rem;
-}
-
-
 @media (width < 48rem) {
-  .acceso-etimologia { display: none; }
   .acceso-identidad { grid-auto-flow: column; align-items: center; gap: 0.75rem; }
   .acceso-identidad .marca { inline-size: 3rem; block-size: 3rem; }
   .acceso-nombre-grande { font-size: 2rem; }
@@ -7618,7 +7610,6 @@ html {
 @media (prefers-reduced-motion: no-preference) {
   .acceso-grabado { animation: grabado-entra 1800ms var(--ease-out) 200ms both; }
   .acceso-nombre-grande { animation: veredicto-dato 520ms var(--ease-out) 1000ms both; }
-  .acceso-etimologia { animation: veredicto-dato 520ms var(--ease-out) 1120ms both; }
   .acceso-lema { animation: veredicto-dato 600ms var(--ease-out) 1240ms both; }
 }
 
@@ -9362,7 +9353,8 @@ body { background-image: var(--grano-papel); }
 
 /* ══ v5.7 · El palacio que se construye en el acceso (§11.1) ═══════
    El mismo palacio grabado de antes, separado en fases de obra: cada fase se graba con su trazo. Sin aros de fondo.
-   v5.8 · La luz del lienzo: cada trazo se graba con una luz en la punta, una luz rasante cruza mientras se construye y
+   v5.8 · La luz del lienzo: cada contorno se graba con un cometa en la punta (dibujo.ts reparte las líneas como un frente
+   de plumas, 2026-12-08), una luz rasante cruza mientras se construye y
    detrás del templo sube una lumbre que termina en el sello del frontón.
    El contenedor no apila: la lumbre, el lienzo y la rasante van detrás del texto del panel, y la rasante se mezcla con
    la tinta de fondo y con las líneas (el papel apenas se aclara y lo grabado brilla). */
@@ -9432,8 +9424,10 @@ body { background-image: var(--grano-papel); }
 
 /* Las luces de los trazos solo existen mientras se construye. */
 .palacio-luces { display: none; }
+/* El cometa de la pluma: estela lila tenue, núcleo blanco y un punto de luz en la punta (PalacioEnObra.tsx). */
 .palacio-luz { stroke: #fff; opacity: 0; }
-.palacio-luz-halo { stroke: #cdbaff; stroke-opacity: 0.42; }
+.palacio-luz-estela { stroke: #d9ccff; stroke-opacity: 0.32; }
+.palacio-luz-punta { stroke: #efe8ff; stroke-opacity: 0.55; }
 
 @media (width < 48rem) {
   .acceso-palacio { block-size: 80%; }
@@ -9443,29 +9437,38 @@ body { background-image: var(--grano-papel); }
 /* Terminado: así queda y así aparece si no se anima. */
 .palacio .palacio-guia { opacity: 0.14; }
 
+/* El paso de la pluma: arranca suave, va pareja y se posa al final de la línea. La luz usa el mismo, así no se adelanta. */
+.palacio-obra { --pluma: cubic-bezier(0.4, 0.05, 0.3, 1); }
+
 @media (prefers-reduced-motion: no-preference) {
-  .palacio-obra[data-animar] .palacio-trazo {
-    stroke-dasharray: 1;
+  /*
+   * Mientras se construye, cada línea es una pieza propia que se traza de punta a punta (dibujo.ts). La que espera su
+   * turno queda oculta por su propio estilo, no por la animación: así el navegador solo recalcula las que se están
+   * trazando, y no las tres mil en cada cuadro.
+   */
+  .palacio-obra[data-animar] .palacio-pieza {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
     animation-name: palacio-graba;
-    animation-timing-function: cubic-bezier(0.3, 0.6, 0.35, 1);
-    animation-fill-mode: both;
+    animation-timing-function: var(--pluma);
+    animation-fill-mode: forwards;
   }
 
-  .palacio-obra[data-animar] .palacio-guia {
-    stroke-dasharray: 1;
+  .palacio-obra[data-animar] .palacio-pieza.palacio-guia {
     animation-name: palacio-traza;
     animation-timing-function: cubic-bezier(0.25, 0.9, 0.35, 1);
-    animation-fill-mode: both;
   }
 
   .palacio-obra[data-animar] .palacio-luces { display: block; }
 
-  /* La luz corre adelante del trazo, con su mismo ritmo, y se apaga cuando la línea termina. */
+  /* La luz va en la punta de su línea, con su mismo ritmo, y se apaga cuando la línea termina. Antes y después no
+     existe para la animación: su estilo la deja invisible. */
   .palacio-luz {
     stroke-dasharray: var(--luz) 3;
     animation-name: palacio-luz-corre, palacio-luz-brilla;
-    animation-timing-function: cubic-bezier(0.3, 0.6, 0.35, 1), linear;
-    animation-fill-mode: both;
+    animation-timing-function: var(--pluma), linear;
+    animation-fill-mode: none;
   }
 
   [data-guia] > .palacio-luz {
@@ -9486,9 +9489,11 @@ body { background-image: var(--grano-papel); }
   }
 }
 
+/* La pieza aparece con su punta: invisible antes de empezar, sin el punto que deja el remate redondo. */
 @keyframes palacio-graba {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
+  0% { stroke-dashoffset: 1; opacity: 0; }
+  4% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
 }
 
 /* Las líneas de trazado se dibujan fuerte y quedan tenues, como las guías de un dibujante. */
@@ -9507,8 +9512,8 @@ body { background-image: var(--grano-papel); }
 
 @keyframes palacio-luz-brilla {
   0% { opacity: 0; }
-  5% { opacity: 1; }
-  86% { opacity: 1; }
+  8% { opacity: 1; }
+  82% { opacity: 1; }
   100% { opacity: 0; }
 }
 
@@ -9576,7 +9581,7 @@ body { background-image: var(--grano-papel); }
 
 .app-brand .nombre-iusia { font-size: 1.5rem; }
 
-/* En el acceso: grande, con un resplandor y un filete grabado bajo IUS, que la etimología de abajo explica. */
+/* En el acceso: grande, con un resplandor y un filete grabado bajo IUS. */
 .acceso-nombre-grande {
   font-size: clamp(2.25rem, 1.6rem + 1.8vw, 3.125rem);
   letter-spacing: 0;

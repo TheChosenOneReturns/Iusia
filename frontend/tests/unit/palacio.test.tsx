@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, render } from '@testing-library/react'
+import { piezasDeLaObra } from '../../src/components/brand/palacio/dibujo'
 import { PalacioEnObra } from '../../src/components/brand/palacio/PalacioEnObra'
 import { PALACIO } from '../../src/components/brand/palacio/obra'
 
@@ -12,13 +13,13 @@ describe('El palacio que se construye en el acceso (DESIGN.md §11.1)', () => {
     expect(container.querySelector('.palacio-obra')).not.toHaveAttribute('data-animar')
   })
 
-  it('cada trazo se dibuja con su demora, en pocas rutas (sin canvas ni capas extra)', () => {
-    const { container } = render(<PalacioEnObra animar />)
+  it('terminado, son pocas rutas completas (sin canvas ni capas extra)', () => {
+    const { container } = render(<PalacioEnObra animar={false} />)
     const trazos = container.querySelectorAll('svg.palacio path')
     expect(trazos.length).toBeGreaterThan(40)
     expect(trazos.length).toBeLessThan(200)
     expect(container.querySelector('canvas')).toBeNull()
-    for (const trazo of trazos) expect(trazo).toHaveAttribute('pathLength', '1')
+    expect(container.querySelector('.palacio-pieza')).toBeNull()
   })
 
   describe('la luz que dibuja', () => {
@@ -34,22 +35,28 @@ describe('El palacio que se construye en el acceso (DESIGN.md §11.1)', () => {
       removeEventListener: () => {},
     }))
 
-    it('cada trazo lleva su luz mientras se construye, y las luces se van al terminar', () => {
+    it('mientras se construye, cada línea es una pieza y los contornos llevan su cometa; al terminar, vuelven las rutas', () => {
       vi.useFakeTimers()
       conMovimiento(false)
       const { container } = render(<PalacioEnObra animar />)
-      const base = container.querySelectorAll('svg.palacio path').length
+      const piezas = piezasDeLaObra(PALACIO)
+      const dibujadas = container.querySelectorAll('svg.palacio .palacio-pieza')
+      expect(dibujadas).toHaveLength(piezas.length)
+      for (const pieza of dibujadas) expect(pieza).toHaveAttribute('pathLength', '1')
+      // Estela, núcleo y punta: tres capas por contorno con luz.
       const luces = container.querySelectorAll('svg.palacio-luces .palacio-luz')
-      expect(luces.length).toBe(base * 2)
+      expect(luces.length).toBe(piezas.filter(({ conLuz }) => conLuz).length * 3)
       for (const luz of luces) {
         const fraccion = Number((luz as SVGPathElement).style.getPropertyValue('--luz'))
         expect(fraccion).toBeGreaterThan(0)
         expect(fraccion).toBeLessThanOrEqual(0.6)
       }
-      const fin = Math.max(...PALACIO.fases.map((f) => f.inicio + f.duracion))
+      const fin = Math.max(...piezas.map(({ inicio, duracion }) => inicio + duracion))
       act(() => vi.advanceTimersByTime((fin + 0.5) * 1000))
       expect(container.querySelector('svg.palacio-luces')).toBeNull()
-      expect(container.querySelectorAll('svg.palacio path')).toHaveLength(base)
+      expect(container.querySelector('.palacio-pieza')).toBeNull()
+      expect(container.querySelectorAll('svg.palacio path.palacio-trazo, svg.palacio path.palacio-guia').length)
+        .toBe(PALACIO.fases.reduce((suma, fase) => suma + fase.trazos.length, 0))
     })
 
     it('sin movimiento, o si ya se construyó, no hay luces', () => {

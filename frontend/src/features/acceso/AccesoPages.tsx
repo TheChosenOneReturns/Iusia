@@ -72,7 +72,6 @@ function AccessLayout({ title, intro, children, golpe = 0 }: { title: string; in
           <div className="acceso-identidad">
             <Marca tamano={92} animar className="acceso-marca" />
             <p className="acceso-nombre-grande"><NombreIusia /></p>
-            <p className="acceso-etimologia"><i lang="la">Ius</i>: el derecho, en latín.</p>
           </div>
           <p className="acceso-lema">Cada monto, con su fórmula, su norma y su fuente.</p>
         </div>

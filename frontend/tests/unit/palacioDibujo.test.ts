@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest'
+import { largoTramo, piezasDeLaObra } from '../../src/components/brand/palacio/dibujo'
+import { PALACIO } from '../../src/components/brand/palacio/obra'
+import type { Obra } from '../../src/components/brand/palacio/tipos'
+
+const obra: Obra = {
+  ancho: 100,
+  alto: 100,
+  fases: [
+    { id: 'guias', inicio: 0, duracion: 1, guia: true, trazos: [{ ancho: 0.9, largo: 200, d: 'M0 50L100 50M50 0L50 100' }] },
+    {
+      id: 'columna', inicio: 1, duracion: 2, guia: false,
+      trazos: [
+        { ancho: 0.9, largo: 300, d: 'M10 0L10 100M20 0L20 100M30 0L30 100' },
+        { ancho: 1.4, largo: 40, d: 'M0 0L10 0L10 10L0 10Z' },
+        { ancho: 2.2, largo: 200, d: 'M5 0L5 100M35 0L35 100' },
+      ],
+    },
+  ],
+}
+
+describe('El dibujo del palacio', () => {
+  it('mide cada tramo de polilínea, con el cierre', () => {
+    expect(largoTramo('M0 0L3 4')).toBe(5)
+    expect(largoTramo('M0 0L10 0L10 10L0 10Z')).toBe(40)
+  })
+
+  it('cada contorno con luz es una pieza propia, y el rayado va de a pasadas de hasta ocho líneas', () => {
+    const piezas = piezasDeLaObra(obra)
+    // Dos guías, tres contornos con luz y una pasada con las tres líneas del rayado.
+    expect(piezas).toHaveLength(6)
+    expect(piezas.filter(({ conLuz }) => conLuz).every(({ d }) => (d.match(/M/g) ?? []).length === 1)).toBe(true)
+    const rayado = piezas.find(({ ancho, guia }) => ancho === 0.9 && !guia)!
+    expect(rayado.d.match(/M/g)).toHaveLength(3)
+    expect(rayado.conLuz).toBe(false)
+
+    const palacio = piezasDeLaObra(PALACIO)
+    expect(palacio.every(({ d }) => (d.match(/M/g) ?? []).length <= 8)).toBe(true)
+    // Pocas piezas que pintar en cada cuadro: el palacio tiene 3008 líneas.
+    expect(palacio.length).toBeLessThan(700)
+  })
+
+  it('traza primero los contornos y después el rayado, dentro de la ventana de la fase', () => {
+    const columna = piezasDeLaObra(obra).filter(({ guia }) => !guia)
+    const contornos = columna.filter(({ ancho }) => ancho >= 1.4)
+    const rayado = columna.filter(({ ancho }) => ancho < 1.4)
+
+    // Los de más grosor primero; ninguno termina después del 60 % de la ventana.
+    expect(contornos.map(({ ancho }) => ancho)).toEqual([2.2, 2.2, 1.4])
+    expect(contornos[0].inicio).toBe(1)
+    expect(Math.max(...contornos.map(({ inicio, duracion }) => inicio + duracion))).toBeLessThanOrEqual(1 + 2 * 0.6 + 1e-9)
+    // El rayado empieza al 30 % y termina con la fase.
+    expect(Math.min(...rayado.map(({ inicio }) => inicio))).toBeCloseTo(1.6)
+    expect(Math.max(...rayado.map(({ inicio, duracion }) => inicio + duracion))).toBeLessThanOrEqual(3 + 1e-9)
+    // El frente avanza en el orden del dibujo.
+    const inicios = contornos.map(({ inicio }) => inicio)
+    expect(inicios).toEqual([...inicios].sort((a, b) => a - b))
+    expect(new Set(inicios).size).toBe(inicios.length)
+  })
+
+  it('pone luz solo en las guías y en los contornos largos', () => {
+    const piezas = piezasDeLaObra(obra)
+    expect(piezas.filter(({ guia }) => guia).every(({ conLuz }) => conLuz)).toBe(true)
+    expect(piezas.filter(({ ancho, guia }) => !guia && ancho < 1.4).some(({ conLuz }) => conLuz)).toBe(false)
+    // El rectángulo de 40 unidades lleva luz; ninguna línea dura menos de lo que se ve como parpadeo.
+    expect(piezas.find(({ ancho }) => ancho === 1.4)?.conLuz).toBe(true)
+    expect(Math.min(...piezas.map(({ duracion }) => duracion))).toBeGreaterThanOrEqual(0.22)
+  })
+})

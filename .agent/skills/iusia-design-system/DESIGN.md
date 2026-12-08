@@ -154,13 +154,13 @@ El mundo de Iusia son los **documentos que prueban un valor**: resoluciones, sen
 - **La columna** (`Marca.tsx`, en blanco): ábaco, equino, fuste con tres estrías (en el morado del sello), basa y plinto. Leída como letra es una «I» con serifas; leída como figura, una columna dórica. Se dibuja en una grilla de 64 y no depende de ninguna fuente.
 - **El nombre:** «IUSIA» en mayúsculas romanas de Newsreader, con `letter-spacing: 0.07em` (`components/brand/NombreIusia.tsx`). **IUS va resaltado**, porque *ius* es el derecho: en 620, blanco con un degradé lila. IA va en 360, en `--text-on-ink-label`. Va siempre sobre tinta, y el lector de pantalla lee «Iusia» de corrido.
   - Un destello tornasolado cruza IUS al pasar el puntero por la marca.
-  - Donde hay lugar (el acceso, la portada) lleva la etimología: «*Ius*: el derecho, en latín». En el acceso suma un resplandor y un filete grabado bajo IUS.
+  - En el acceso suma un resplandor y un filete grabado bajo IUS. Desde el 2026-12-08 el acceso no lleva la etimología («*Ius*: el derecho, en latín»): el nombre y el lema bastan (pedido del humano). `MarcaConNombre` la conserva como opción.
 
 | Uso | Forma | Color |
 | --- | --- | --- |
 | Riel (escritorio) | Sello de 38 px y nombre (1,5rem) | Sello morado, columna blanca, IUS en blanco y lila, IA en `--text-on-ink-label` |
 | Barra superior (móvil) | Sello de 32 px | Igual |
-| Acceso | Sello de 92 px, nombre y etimología | Se levanta pieza por pieza al llegar (momento E). Al ingresar, viaja al sello del riel |
+| Acceso | Sello de 92 px y nombre | Se levanta pieza por pieza al llegar (momento E). Al ingresar, viaja al sello del riel |
 | Favicon | La ficha | Morado y blanco (`frontend/public/favicon.svg`) |
 | Portada del PDF | La ficha y el nombre | Morado y blanco sobre papel. En blanco y negro se lee como un gris oscuro |
 | Figma | Componente «Marca» | Variables `marca/fondo`, `marca/sobre-marca` y `marca/lila` |
@@ -772,7 +772,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 - **Propósito:** entrar con confianza a una herramienta profesional.
 - **Escritorio:** dos mitades.
-  - A la izquierda, la noche violeta con grano, el **sello con la columna** (92 px) que se levanta pieza por pieza, el nombre, la etimología («*Ius*: el derecho, en latín») y el lema «Cada monto, con su fórmula, su norma y su fuente.». Sin la roseta de fondo (sus aros).
+  - A la izquierda, la noche violeta con grano, el **sello con la columna** (92 px) que se levanta pieza por pieza, el nombre y el lema «Cada monto, con su fórmula, su norma y su fuente.». Sin la roseta de fondo (sus aros).
   - En el 55 % de abajo, de borde a borde, **el palacio grabado que se construye** (`components/brand/palacio/PalacioEnObra.tsx`), desvanecido hacia arriba con la tinta irregular. Es el mismo dibujo de `palacio.svg` (§3.3.1), separado en fases por `generar-grabados.mjs` (`g.fase`, `saveObra` → `palacio/obra.ts`). El orden es el de una obra, en 6,8 s:
     1. las líneas de trazado (horizonte y eje), que después quedan tenues;
     2. la explanada con su enlosado en perspectiva;
@@ -783,9 +783,16 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
     7. el frontón con su sello y las acroteras;
     8. las urnas y los faroles;
     9. al final, el cielo renglón por renglón.
-    - Cada fase es una ruta con muchos subtramos: el rayado se graba línea por línea, en el orden en que se dibujó. Sin canvas, sin filtros y sin bucles: en producción, más de 110 cuadros por segundo, también con la CPU cuatro veces más lenta.
+    - **Cómo se dibuja** (`palacio/dibujo.ts`, desde el 2026-12-08). Antes, cada fase era una sola ruta con cientos de tramos: la luz saltaba de un tramo al otro y el rayado parpadeaba como un escáner.
+      - Ahora cada fase traza primero sus contornos, del más grueso al más fino, en el 60 % de su ventana, y desde el 30 % el rayado que los llena.
+      - Cada contorno con luz (de 1,4 de grosor y 40 unidades de largo, o más, y las guías) es una pieza propia. El rayado y los detalles cortos van de a pasadas de hasta ocho líneas seguidas, como una pasada de la pluma.
+      - Cada pieza dura en proporción a su largo, con un mínimo de 0,22 s para que nada parpadee. Empieza cuando el frente de plumas llega a ella, en el orden del dibujo, y ninguna termina después de su fase.
+      - La pluma (`--pluma`, `cubic-bezier(0.4, 0.05, 0.3, 1)`) arranca suave, va pareja y se posa al final. La luz usa el mismo paso, así va siempre en la punta.
+      - Una pieza que espera su turno queda oculta por su estilo, no por la animación (`fill-mode: forwards`; las luces, `none`), y el navegador solo recalcula las que se están trazando.
+      - Al terminar, las piezas se reemplazan por las 99 rutas completas, que se ven igual.
+      - En producción va a 144 cuadros por segundo (el mismo ritmo que la página quieta) y a 50 con la CPU cuatro veces más lenta. Sin canvas, sin filtros y sin bucles.
     - **La luz del lienzo:**
-      - Cada trazo se graba con una luz en la punta: un núcleo blanco y un halo lila que corren delante de la línea, con su mismo ritmo, y se apagan cuando termina. La estela mide lo que la luz recorre en 35 ms (`largo` de cada trazo, calculado por `saveObra`): un trazo lento lleva un punto encendido y un rayado rápido, un barrido.
+      - Cada contorno se graba con un cometa en la punta de su propia línea: una estela lila tenue de 72 unidades, un núcleo blanco de 20 y un punto de luz de 6. Las tres terminan en la punta del trazo y se apagan cuando la línea termina. El rayado no lleva luz: serían chispas.
       - Una **luz rasante** cruza el lienzo en diagonal una vez, de 0,9 s a 5,9 s, y pasa por las columnas mientras se levantan. Son dos capas con el mismo recorrido: una en `overlay`, que hace brillar lo grabado, y un velo en `screen`, el aire iluminado.
       - Detrás del templo sube una **lumbre** lila a medida que crece la obra; queda encendida y tenue, más viva al pie de la puerta.
       - Cuando el sello del frontón termina de grabarse, se enciende y guarda un poco de luz. Enseguida, un destello cruza IUS en el nombre.
@@ -1476,7 +1483,7 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 
 | Pantalla | Mejora | Dónde |
 | --- | --- | --- |
-| Acceso | La luz del lienzo: cada trazo se graba con una luz en la punta, una luz rasante cruza mientras se construye, una lumbre sube detrás del templo y el sello se enciende al final | §11.1 |
+| Acceso | La luz del lienzo: cada contorno se graba con un cometa en la punta, una luz rasante cruza mientras se construye, una lumbre sube detrás del templo y el sello se enciende al final | §11.1 |
 | Marca | El nombre en mayúsculas romanas, «IUSIA», con IUS resaltado; en el acceso, con resplandor, filete y un destello al terminar la obra | §3.2 |
 
 ### 21.1g Hecho en v5.9
