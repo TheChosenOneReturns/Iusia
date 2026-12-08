@@ -26,6 +26,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-08 · humano/ficha-del-caso · el sello del frontón, en limpio y con sus aros girando (pedido por el humano)
+
+- **Decisión:** el sello del frontón se veía como una mancha borrosa, porque queda bajo el desvanecido del cielo y al 40 %. Sus aros van también en un medallón nítido (`.sello-capa` > `.sello-medallon`).
+  - Aparece con la luz del sello.
+  - Cada aro gira en su capa y brilla con la misma luz quieta que los aros de la marca.
+  - Se ubica con unidades de contenedor y la cuenta de `xMidYMax slice`. Medido a cinco anchos, cae justo sobre el dibujo.
+- **Decisión:** el contenedor va en una capa propia y no en `.palacio-obra`. La contención crearía un contexto de apilado: el palacio taparía el texto y la luz rasante no se mezclaría con el fondo.
+- **Rendimiento:**
+  - Animar `transform` en un `<svg>` lo hacía en el hilo principal: los aros de la marca usaban un 17 % con la página quieta. Con el giro en un `div` envolvente, 0 %.
+  - El sello girando dentro del SVG costaba un 12 %, aun con `steps()`. En capas, 0,5 %.
+  - Obra: 121 cuadros por segundo. Con la CPU cuatro veces más lenta, 29, y 28 en el teléfono (antes 22).
+
 ### 2026-12-08 · humano/ficha-del-caso · vuelven los aros del sello al acceso (pedido por el humano)
 
 - **Decisión:** `ArosDelSello` trae de vuelta la roseta de guilloché, con las rutas de `roseta.svg`. Son tres aros centrados en la marca que llegan con el palacio.

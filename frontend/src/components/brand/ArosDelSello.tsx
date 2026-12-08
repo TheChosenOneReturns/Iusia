@@ -44,20 +44,25 @@ export function ArosDelSello({ animar, className }: { animar: boolean; className
         const ritmo = { '--vuelta': `${vuelta}s`, '--sentido': sentido > 0 ? 'normal' : 'reverse', '--entra': `${entra}s` } as CSSProperties
         return (
           <div key={indice} className="aro" style={ritmo}>
-            <svg className="aro-giro" viewBox="0 0 400 400" focusable="false" fill="none" stroke={`url(#${tinta})`}>
-              {rutas.map((d, fase) => <path key={fase} d={d} pathLength={1} className="aro-linea" />)}
-              {animar && rutas.map((d, fase) => (
-                <g key={fase} className="aro-cometa">
-                  <path d={d} pathLength={1} className="aro-cometa-halo" />
-                  <path d={d} pathLength={1} className="aro-cometa-punta" />
-                </g>
-              ))}
-            </svg>
+            {/* El giro va en un div y no en el svg: así Chrome lo lleva en la tarjeta gráfica, sin tocar el hilo principal. */}
+            <div className="aro-giro">
+              <svg viewBox="0 0 400 400" focusable="false" fill="none" stroke={`url(#${tinta})`}>
+                {rutas.map((d, fase) => <path key={fase} d={d} pathLength={1} className="aro-linea" />)}
+                {animar && rutas.map((d, fase) => (
+                  <g key={fase} className="aro-cometa">
+                    <path d={d} pathLength={1} className="aro-cometa-halo" />
+                    <path d={d} pathLength={1} className="aro-cometa-punta" />
+                  </g>
+                ))}
+              </svg>
+            </div>
             {/* El brillo: una copia clara del aro, que gira igual, vista a través de dos haces de luz quietos. */}
             <div className="aro-luz">
-              <svg className="aro-giro" viewBox="0 0 400 400" focusable="false" fill="none">
-                {rutas.map((d, fase) => <path key={fase} d={d} className="aro-brillo" />)}
-              </svg>
+              <div className="aro-giro">
+                <svg viewBox="0 0 400 400" focusable="false" fill="none">
+                  {rutas.map((d, fase) => <path key={fase} d={d} className="aro-brillo" />)}
+                </svg>
+              </div>
             </div>
           </div>
         )

@@ -9554,6 +9554,69 @@ body { background-image: var(--grano-papel); }
   .acceso-palacio { display: none; }
 }
 
+/*
+ * El sello del frontón en limpio (2026-12-08): un medallón sobre el dibujo, sin el desvanecido del cielo. Se ubica con
+ * unidades del contenedor, con la misma cuenta que preserveAspectRatio="xMidYMax slice": la escala es la mayor entre
+ * ancho / 2400 y alto / 640, el sello está en el centro horizontal y a 518 unidades del pie. Cada aro gira en su capa,
+ * así el giro no repinta nada.
+ */
+/* Una capa propia, del tamaño del lienzo y detrás del texto como las demás, que hace de contenedor para las medidas.
+   No va en .palacio-obra: con `container-type` armaría su propio contexto de apilado y la luz rasante dejaría de
+   mezclarse con el fondo. */
+.sello-capa { container-type: size; }
+
+.sello-medallon {
+  --unidad: max(calc(100cqw / 2400), calc(100cqh / 640));
+  position: absolute;
+  inset-inline-start: calc(50% - 30 * var(--unidad));
+  inset-block-start: calc(100cqh - (518 + 30) * var(--unidad));
+  inline-size: calc(60 * var(--unidad));
+  block-size: calc(60 * var(--unidad));
+  opacity: 0.9;
+}
+
+.sello-aro,
+.sello-luz,
+.sello-rueda {
+  position: absolute;
+  inset: 0;
+}
+
+.sello-rueda > svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+.sello-aro-halo { stroke: #c9b5ff; stroke-opacity: 0.24; }
+.sello-aro-linea { stroke: #f1ebff; stroke-opacity: 0.85; }
+.sello-aro-brillo { stroke: #fff; }
+
+/* La misma luz quieta que los aros de la marca: dos haces, arriba a la izquierda y a la derecha. */
+.sello-luz {
+  opacity: 0.85;
+  mask: conic-gradient(from -64deg, transparent 0deg, #000 24deg, transparent 58deg, transparent 110deg, #000 134deg, transparent 168deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .palacio-obra[data-animar] .sello-medallon { animation: sello-medallon-entra 1.4s cubic-bezier(0.3, 0.6, 0.35, 1) both; }
+
+  .sello-rueda {
+    will-change: transform;
+    animation: aro-gira var(--vuelta) linear infinite;
+    animation-direction: var(--sentido);
+  }
+
+  .acceso-tinta[data-paused] .sello-rueda { animation-play-state: paused; }
+}
+
+@keyframes sello-medallon-entra {
+  0% { opacity: 0; transform: scale(0.4); }
+  40% { opacity: 1; transform: scale(1.14); }
+  100% { opacity: 0.9; transform: none; }
+}
+
 /* ══ Los aros del sello (§11.1, 2026-12-08): la roseta de guilloché vuelve al acceso, centrada en la marca ═══════
    Tres aros que se trazan como con un espirógrafo, con un cometa en la punta, y después giran cada uno a su ritmo.
    Cada aro gira en su propia capa (transform), así el giro va en la tarjeta gráfica y no repinta. */
@@ -9587,6 +9650,10 @@ body { background-image: var(--grano-papel); }
 .aro-giro {
   position: absolute;
   inset: 0;
+}
+
+.aro-giro > svg {
+  display: block;
   inline-size: 100%;
   block-size: 100%;
   overflow: visible;

@@ -11,6 +11,17 @@ const FIN = Math.max(...PIEZAS.map((pieza) => pieza.inicio + pieza.duracion))
 const SELLO = { x: 1200, y: 122, r: 25 }
 const FIN_DEL_SELLO = Math.max(...PALACIO.fases.filter((fase) => fase.id === 'sello').map((fase) => fase.inicio + fase.duracion))
 
+/**
+ * Los aros del sello del frontón, tal como los grabó la obra: tres epitrocoides finas y el círculo que las encierra.
+ * Van también en su propia capa, nítidos y sin el desvanecido del cielo, para que giren y brillen.
+ */
+const AROS_DEL_SELLO = PALACIO.fases.filter((fase) => fase.id === 'sello')
+  .flatMap((fase) => fase.trazos)
+  .flatMap(({ d, ancho }) => d.split(/(?=M)/).filter(Boolean).map((tramo) => ({ d: tramo, ancho })))
+  .map((aro, indice) => ({ ...aro, vuelta: 26 + indice * 9, sentido: indice % 2 === 0 ? 'normal' : 'reverse' }))
+/** El cuadro del sello en el lienzo: 60 unidades alrededor de su centro, con lugar para el halo. */
+const VISTA_DEL_SELLO = `${SELLO.x - 30} ${SELLO.y - 30} 60 60`
+
 const lienzo = {
   viewBox: `0 0 ${PALACIO.ancho} ${PALACIO.alto}`,
   preserveAspectRatio: 'xMidYMax slice',
@@ -106,6 +117,30 @@ export function PalacioEnObra({ animar, className }: { animar: boolean; classNam
             ))}
           </svg>
         )}
+      </div>
+      {/*
+        El sello del frontón, en limpio: un medallón ubicado sobre el dibujo con unidades del contenedor. Cada aro gira
+        en su propia capa, en la tarjeta gráfica, y brilla al pasar por una luz quieta, como los aros de la marca.
+      */}
+      <div className="sello-capa">
+        <div className="sello-medallon" style={{ animationDelay: `${FIN_DEL_SELLO - 0.4}s` }}>
+          {AROS_DEL_SELLO.map(({ d, ancho, vuelta, sentido }, indice) => {
+            const aro = (clase: string, grosor: number) => (
+              <div className="sello-rueda">
+                <svg viewBox={VISTA_DEL_SELLO} fill="none" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+                  {clase === 'linea' && <path d={d} strokeWidth={ancho * 4} className="sello-aro-halo" />}
+                  <path d={d} strokeWidth={ancho * grosor} className={`sello-aro-${clase}`} />
+                </svg>
+              </div>
+            )
+            return (
+              <div key={indice} className="sello-aro" style={{ '--vuelta': `${vuelta}s`, '--sentido': sentido } as CSSProperties}>
+                {aro('linea', 1.25)}
+                <div className="sello-luz">{aro('brillo', 1.6)}</div>
+              </div>
+            )
+          })}
+        </div>
       </div>
       <span className="palacio-rasante" />
       <span className="palacio-rasante palacio-rasante-velo" />

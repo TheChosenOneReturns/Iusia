@@ -775,7 +775,8 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   - A la izquierda, la noche violeta con grano, el **sello con la columna** (92 px) que se levanta pieza por pieza, el nombre y el lema «Cada monto, con su fórmula, su norma y su fuente.».
   - **Los aros del sello** (`components/brand/ArosDelSello.tsx`, desde el 2026-12-08). Vuelve la roseta de guilloché (`roseta.svg`): tres aros de epitrocoides centrados en la marca, como el medallón de un billete.
     - Llegan con el palacio. Cada aro se traza de punta a punta, como con un espirógrafo, en 1,9 s y de adentro hacia afuera (0,2, 0,5 y 0,8 s), con un cometa en la punta: un punto blanco y un halo lila.
-    - Después giran sin parar, cada uno a su ritmo: 90, 120 y 160 s por vuelta, el del medio al revés, como el torno de un grabador. Cada aro gira en su propia capa (`transform`), así el giro va en la tarjeta gráfica y no repinta: con la obra terminada, la página va a 166 cuadros por segundo.
+    - Después giran sin parar, cada uno a su ritmo: 90, 120 y 160 s por vuelta, el del medio al revés, como el torno de un grabador. Cada aro gira en su propia capa (`transform`), así el giro va en la tarjeta gráfica y no repinta: con la obra terminada, la página va a 166 cuadros por segundo y el hilo principal queda libre.
+      - El giro va en un `div` que envuelve al `svg` (`.aro-giro`), no en el `svg`: animado en el `svg`, Chrome lo hacía en el hilo principal (17 % del tiempo con la página quieta). En el `div`, 0 %.
     - El brillo es una copia clara de cada aro, que gira igual, vista a través de dos haces de luz quietos (máscara cónica arriba a la izquierda y a la derecha): cada línea brilla al pasar.
     - Cuando el sello del frontón se enciende, el brillo destella una vez (de 0,5 a 1 y vuelta, en 1,5 s).
     - El trazo va en el holograma de la casa (jade, cian, violeta, lila y pervinca) al 30 %. Los aros se desvanecen hacia abajo (máscara del 44 % al 76 %), así rodean la marca sin pasar por detrás del nombre ni del lema.
@@ -805,6 +806,12 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
       - Una **luz rasante** cruza el lienzo en diagonal una vez, de 0,9 s a 5,9 s, y pasa por las columnas mientras se levantan. Son dos capas con el mismo recorrido: una en `overlay`, que hace brillar lo grabado, y un velo en `screen`, el aire iluminado.
       - Detrás del templo sube una **lumbre** lila a medida que crece la obra; queda encendida y tenue, más viva al pie de la puerta.
       - Cuando el sello del frontón termina de grabarse, se enciende y guarda un poco de luz. Enseguida, un destello cruza IUS en el nombre.
+      - **El sello en limpio** (desde el 2026-12-08). Dentro del palacio, el sello queda bajo el desvanecido del cielo y al 40 %: se veía como una mancha borrosa.
+        - Ahora sus aros (las tres epitrocoides y el círculo) van también en un medallón propio, nítido y sin máscara. Aparece con la luz del sello: crece hasta 1,14 y se asienta.
+        - Cada aro gira en su capa, a 26, 35, 44 y 53 s por vuelta y alternando el sentido. Brilla al pasar por la misma luz quieta que los aros de la marca, con un halo lila.
+        - El medallón se ubica sobre el dibujo con unidades de contenedor (`.sello-capa`, `container-type: size`), con la misma cuenta que `xMidYMax slice`: unidad = máx(ancho / 2400, alto / 640), centro horizontal y 518 unidades sobre el pie. Medido a 1440, 1920, 768, 844 y 390 px de ancho, cae justo sobre el sello (0 px de diferencia).
+        - El contenedor no va en `.palacio-obra`: la contención armaría un contexto de apilado propio, el palacio pasaría por delante del texto y la luz rasante dejaría de mezclarse con el fondo.
+        - Primero se probó girarlo dentro del SVG del palacio: costaba un 12 % del hilo principal con la página quieta, aun a pasos (`steps()`). En capas, 0,5 %.
       - Las luces de los trazos solo existen mientras dura la obra. Con movimiento reducido no hay luces ni recorrido: la lumbre y el sello aparecen quietos.
     - Se monta cuando el navegador queda libre, después del formulario, en su propio chunk (28 KB comprimido). Se graba la primera vez de la carga; al pasar entre «Ingresar» y «Crear cuenta», y con movimiento reducido, aparece terminado.
     - Sin cartel.

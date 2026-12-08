@@ -22,6 +22,23 @@ describe('El palacio que se construye en el acceso (DESIGN.md §11.1)', () => {
     expect(container.querySelector('.palacio-pieza')).toBeNull()
   })
 
+  it('el sello del frontón va en limpio: sus aros giran en su propia capa y brillan, también ya construido', () => {
+    const { container } = render(<PalacioEnObra animar={false} />)
+    const medallon = container.querySelector('.sello-capa .sello-medallon')!
+    expect(medallon).not.toBeNull()
+    // Las tres epitrocoides y el círculo del sello, como los grabó la obra.
+    const aros = medallon.querySelectorAll('.sello-aro')
+    expect(aros).toHaveLength(4)
+    for (const aro of aros) {
+      expect(aro.querySelector('.sello-rueda .sello-aro-linea')).not.toBeNull()
+      expect(aro.querySelector('.sello-luz .sello-rueda .sello-aro-brillo')).not.toBeNull()
+    }
+    // Giran a su ritmo, alternando el sentido.
+    expect([...aros].map((aro) => (aro as HTMLElement).style.getPropertyValue('--sentido'))).toEqual(['normal', 'reverse', 'normal', 'reverse'])
+    // El cuadro del sello en el lienzo: 60 unidades alrededor de (1200, 122).
+    expect(medallon.querySelector('svg')).toHaveAttribute('viewBox', '1170 92 60 60')
+  })
+
   describe('la luz que dibuja', () => {
     afterEach(() => {
       vi.useRealTimers()
