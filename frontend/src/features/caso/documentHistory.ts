@@ -9,14 +9,18 @@ import type { PayInput, ServiceInput } from './caseDraft'
  * - meses con REM. IMP. SS mayor que cero en el detalle posterior a 07/1994, con las fechas exactas de la
  *   relación laboral cuando están;
  * - años de la tabla anterior a 07/1994, con sus días;
- * - meses con pago en Casas Particulares y en Autónomos.
+ * - meses con pago en Casas Particulares y en Autónomos;
+ * - meses que el resumen informa como moratoria de la Ley 27.705 (UCAP o Unidad de Pago) con el pago acreditado en el
+ *   plan de pagos: van con `moratoria` y `regimen_moratoria: ley_27705`, así cuentan solo para el requisito.
+ * Un mes con REM. IMP. SS en cero y REM. REG. ESP. con importe se declaró en un régimen especial: cuenta como mes con
+ * aportes y su importe queda para revisar.
  * Lo que el resumen informa sin evidencia de aportes queda como servicio sin aportes, para revisar.
  */
 
 export type DocumentLine = { page: number; text: string; origen?: 'texto' | 'ocr' }
 
 export type Estado = 'lista' | 'revisar'
-export type TipoEmpleo = 'dependencia' | 'casas_particulares' | 'autonomo'
+export type TipoEmpleo = 'dependencia' | 'casas_particulares' | 'autonomo' | 'moratoria'
 
 export interface FilaDocumento<T> {
   id: string
@@ -74,7 +78,7 @@ export interface HistoryDocument {
 
 type Seccion =
   | 'inicio' | 'resumen' | 'relacion' | 'anteriores' | 'posteriores'
-  | 'autonomos' | 'casas' | 'monotributo' | 'pagos' | 'otra'
+  | 'autonomos' | 'casas' | 'monotributo' | 'pagos' | 'plan' | 'otra'
 
 type Contexto = 'autonomos' | 'casas' | 'monotributo'
 
@@ -88,6 +92,7 @@ const nombresSeccion: Record<Seccion, string> = {
   casas: 'Casas particulares',
   monotributo: 'Monotributo',
   pagos: 'Detalle de pagos',
+  plan: 'Plan de pagos',
   otra: 'Otros registros',
 }
 
@@ -195,7 +200,8 @@ const titulos: [RegExp, Seccion | 'ignorar'][] = [
   [/^monotributo(?: social\s*\/\s*efector social)?$/, 'monotributo'],
   [/^casas particulares$/, 'casas'],
   [/^detalle de pagos\b/, 'pagos'],
-  [/^(?:desempleo|blanqueo|provinciales|seguro de capacitacion y empleo|talleres protegidos|acomp social\s*\/\s*p trabajo|reconocimiento de servicios|plan de pagos|reconocimientos provinciales)$/, 'otra'],
+  [/^plan de pagos$/, 'plan'],
+  [/^(?:desempleo|blanqueo|provinciales|seguro de capacitacion y empleo|talleres protegidos|acomp social\s*\/\s*p trabajo|reconocimiento de servicios|reconocimientos provinciales)$/, 'otra'],
   [/^(?:toda la historia laboral|hasta \d{2}\/\d{2}|desde \d{2}\/\d{2}|no registra)$/, 'ignorar'],
 ]
 
@@ -203,6 +209,10 @@ const titulos: [RegExp, Seccion | 'ignorar'][] = [
 const columnas = /^(?:razon social\b|total\b|movimiento\b|categoria\b|desde hasta\b|p periodo concepto\b|deposito\b|cuit apellido\b|empleador\b|trabajo documento\b|ingreso numero\b)/
 
 const filaResumen = new RegExp(`^(.+?) (${CUIT}|\\d{6,11}) (${PERIODO})(?: (${PERIODO}|-))?$`)
+/** La moratoria figura en el resumen sin CUIT ni cuenta: «UCAP UNIDAD CANCELACION APORTE 08/1990 09/1996». */
+const filaResumenSinCuenta = new RegExp(`^(.+?) (${PERIODO})(?: (${PERIODO}|-))?$`)
+/** Plan de pagos: período regularizado, importe, VEP, mes de pago, importe total y estado. */
+const filaPlan = new RegExp(`^(${PERIODO}) (${IMPORTE}) (\\d{6,}) (${PERIODO}) (${IMPORTE}) (.+)$`)
 const filaRelacion = new RegExp(`(${CUIT}) (${FECHA}) ([A-Z]{1,3}) (${FECHA})(?: (${FECHA}))?`)
 const filaAnterior = /(?:^|\s)(\d{6,11}) (\d{4}) (\d{2}) (\d{2})\/(\d{2}) ?- ?(\d{2})\/(\d{2}) (\d{1,2})$/
 const filaMensual = new RegExp(`^(.+?) (${CUIT}) ((?:[A-Z]{1,2} ){0,2})(${PERIODO}) (\\d{1,2}) (\\d{1,4}) (\\S+) (\\S+) (\\S+) (\\S+)$`)
@@ -224,6 +234,19 @@ interface Mensual {
 interface Resumen { page: number; nombre: string; id: string; desde: string; hasta?: string; tipo: TipoEmpleo }
 interface Anterior { page: number; cuenta: string; desde: string; hasta: string; meses: number }
 interface Pago { page: number; contexto: Contexto; periodo: string }
+interface Moratoria { page: number; nombre: string; desde: string; hasta?: string; etiqueta: string }
+interface CuotaPlan { periodo: string; acreditada: boolean }
+
+/**
+ * Moratorias de la Ley 27.705 por el nombre del resumen (cortado a 30 caracteres). Las dos van al servicio como
+ * `ley_27705`: cuentan solo para el mínimo de servicios de la PBU (arts. 7 y 17, contrato T-39).
+ */
+function moratoriaDelResumen(nombre: string): string | undefined {
+  const texto = palabras(nombre)
+  if (/\bucap\b|\bunidad (?:de )?cancelacion\b/.test(texto)) return 'UCAP (Ley 27.705, cap. III)'
+  if (/\bunidad de pago\b/.test(texto)) return 'Unidad de Pago (Ley 27.705, cap. II)'
+  return undefined
+}
 
 function tipoDelResumen(nombre: string): TipoEmpleo {
   const texto = palabras(nombre)
@@ -245,6 +268,8 @@ function leerAnses(lineas: Linea[], doc: HistoryDocument) {
   const anteriores: Anterior[] = []
   const mensuales: Mensual[] = []
   const pagos: Pago[] = []
+  const moratorias: Moratoria[] = []
+  const cuotas: CuotaPlan[] = []
   let seccion: Seccion = 'inicio'
   let contexto: Contexto = 'autonomos'
   let columnasMensuales = false
@@ -273,7 +298,7 @@ function leerAnses(lineas: Linea[], doc: HistoryDocument) {
     const titulo = titulos.find(([patron]) => patron.test(clave))?.[1]
     if (titulo === 'ignorar') continue
     if (titulo) {
-      if (titulo === 'otra') tituloInformativo = text.charAt(0).toLocaleUpperCase('es-AR') + text.slice(1).toLocaleLowerCase('es-AR')
+      if (titulo === 'otra' || titulo === 'plan') tituloInformativo = text.charAt(0).toLocaleUpperCase('es-AR') + text.slice(1).toLocaleLowerCase('es-AR')
       if (titulo === 'autonomos' || titulo === 'casas' || titulo === 'monotributo') contexto = titulo
       seccion = titulo
       columnasMensuales = false
@@ -287,13 +312,20 @@ function leerAnses(lineas: Linea[], doc: HistoryDocument) {
     switch (seccion) {
       case 'resumen': {
         const partes = text.match(filaResumen)
-        const desde = partes && periodo(partes[3])
-        if (!partes || !desde) {
-          if (pareceDato.test(text)) omitir(page, text, 'No se pudieron separar las columnas del resumen.')
-          break
+        const fila = partes ? { nombre: partes[1], desde: partes[3], hasta: partes[4] } : (() => {
+          const sinCuenta = text.match(filaResumenSinCuenta)
+          return sinCuenta ? { nombre: sinCuenta[1], desde: sinCuenta[2], hasta: sinCuenta[3] } : undefined
+        })()
+        const desde = fila && periodo(fila.desde)
+        const hasta = fila?.hasta && fila.hasta !== '-' ? periodo(fila.hasta) : undefined
+        const etiqueta = fila && moratoriaDelResumen(fila.nombre)
+        if (fila && desde && etiqueta) {
+          moratorias.push({ page, nombre: fila.nombre, desde, hasta, etiqueta })
+        } else if (partes && desde) {
+          resumen.push({ page, nombre: partes[1], id: partes[2], desde, hasta, tipo: tipoDelResumen(partes[1]) })
+        } else if (pareceDato.test(text)) {
+          omitir(page, text, 'No se pudieron separar las columnas del resumen.')
         }
-        const hasta = partes[4] && partes[4] !== '-' ? periodo(partes[4]) : undefined
-        resumen.push({ page, nombre: partes[1], id: partes[2], desde, hasta, tipo: tipoDelResumen(partes[1]) })
         break
       }
       case 'relacion': {
@@ -352,8 +384,14 @@ function leerAnses(lineas: Linea[], doc: HistoryDocument) {
         }
         break
       }
+      case 'plan':
       case 'otra': {
         if (!/\d/.test(text)) break
+        if (seccion === 'plan') {
+          const partes = text.match(filaPlan)
+          const mes = partes && periodo(partes[1])
+          if (partes && mes) cuotas.push({ periodo: mes, acreditada: /\bacreditad/.test(palabras(partes[6])) })
+        }
         const seccionInformativa = informativos.get(tituloInformativo) ?? { page, filas: 0, periodos: [] }
         seccionInformativa.filas += 1
         for (const [, mes, anio] of text.matchAll(/\b(\d{1,2})\/(\d{4})\b/g)) seccionInformativa.periodos.push(`${anio}-${mes.padStart(2, '0')}`)
@@ -366,8 +404,10 @@ function leerAnses(lineas: Linea[], doc: HistoryDocument) {
     }
   }
 
-  armarAnses(doc, { resumen, altas, anteriores, mensuales, pagos })
+  const planUsado = armarAnses(doc, { resumen, altas, anteriores, mensuales, pagos, moratorias, cuotas })
   for (const [titulo, { page, filas, periodos }] of informativos) {
+    // El plan de una moratoria del resumen ya se incorporó con sus meses.
+    if (planUsado && /^plan de pagos/i.test(titulo)) continue
     periodos.sort()
     const rango = periodos.length ? ` de ${formatoMes(periodos[0])} a ${formatoMes(periodos.at(-1)!)}` : ''
     doc.omitidas.push({ page, seccion: titulo || nombresSeccion.otra, texto: `${plural(filas, 'renglón', 'renglones')}${rango}`, motivo: 'Registro informativo: no se incorpora solo. Revisalo con el original.' })
@@ -390,8 +430,10 @@ function armarAnses(doc: HistoryDocument, datos: {
   anteriores: Anterior[]
   mensuales: Mensual[]
   pagos: Pago[]
-}) {
-  const { resumen, altas, anteriores, mensuales, pagos } = datos
+  moratorias: Moratoria[]
+  cuotas: CuotaPlan[]
+}): boolean {
+  const { resumen, altas, anteriores, mensuales, pagos, moratorias, cuotas } = datos
   let numero = 0
   const id = (prefijo: string) => `${prefijo}-${++numero}`
   const nombrePorId = new Map(resumen.map((r) => [r.id, r.nombre]))
@@ -403,6 +445,7 @@ function armarAnses(doc: HistoryDocument, datos: {
   const porCuit = new Map<string, Mensual[]>()
   let duplicadas = 0
   let sacSeparado = 0
+  let soloEspecial = 0
   for (const mensual of mensuales) {
     const claveFila = [mensual.cuit, mensual.periodo, mensual.imponible, mensual.sac].join('|')
     if (vistos.has(claveFila)) {
@@ -416,8 +459,18 @@ function armarAnses(doc: HistoryDocument, datos: {
   for (const [cuit, filas] of porCuit) {
     const origen = nombre(cuit, filas[0].nombre)
     for (const mensual of filas) {
-      if (esCero(mensual.imponible)) {
+      if (esCero(mensual.imponible) && esCero(mensual.especial)) {
         doc.omitidas.push({ page: mensual.page, seccion: nombresSeccion.posteriores, texto: `${origen} · ${formatoMes(mensual.periodo)}`, motivo: 'REM. IMP. SS en cero: el mes no tiene remuneración sujeta a aportes.' })
+        continue
+      }
+      if (esCero(mensual.imponible)) {
+        // El empleador declaró el mes en un régimen especial: el aporte existe, pero el importe no es REM. IMP. SS.
+        soloEspecial += 1
+        doc.payments.push({
+          id: id('r'), page: mensual.page, origen, cuit, tipoEmpleo: 'dependencia', estado: 'revisar',
+          row: { periodo: mensual.periodo, monto: mensual.especial, tipo: 'dependencia' },
+          nota: 'REM. IMP. SS en cero y REM. REG. ESP. con importe: el mes se declaró en un régimen especial. Se propone ese importe; confirmá en el recibo o la certificación de servicios cuál es la remuneración sujeta a aportes.',
+        })
         continue
       }
       const fila: FilaDocumento<PayInput> = {
@@ -461,7 +514,8 @@ function armarAnses(doc: HistoryDocument, datos: {
   }
 
   for (const [cuit, filas] of porCuit) {
-    const conAportes = filas.filter((fila) => !esCero(fila.imponible)).map((fila) => fila.periodo)
+    const conAportes = filas.filter((fila) => !esCero(fila.imponible) || !esCero(fila.especial)).map((fila) => fila.periodo)
+    const especiales = new Set(filas.filter((fila) => esCero(fila.imponible) && !esCero(fila.especial)).map((fila) => fila.periodo))
     const origen = nombre(cuit, filas[0].nombre)
     const relacion = altas.get(cuit)
     const grupos = tramos(conAportes)
@@ -470,11 +524,13 @@ function armarAnses(doc: HistoryDocument, datos: {
       const inicio = indice === 0 && relacion?.alta?.startsWith(desde) ? relacion.alta : `${desde}-01`
       const fin = ultimo && relacion?.baja?.startsWith(hasta) ? relacion.baja : ultimoDia(hasta)
       const vigente = ultimo && !relacion?.baja && tope !== undefined && hasta >= mesAnterior(tope)
+      const enEspecial = mesesEntre(desde, hasta).filter((mes) => especiales.has(mes)).length
       doc.services.push({
         id: id('s'), page: filas[0].page, origen, cuit, tipoEmpleo: 'dependencia', estado: 'lista',
         row: { desde: inicio, hasta: fin, tipo: 'dependencia', con_aportes: true },
         nota: [
           `${plural(mesesEntre(desde, hasta).length, 'mes', 'meses')} con aportes en el detalle mensual.`,
+          enEspecial ? `${plural(enEspecial, 'de ellos se declaró', 'de ellos se declararon')} en un régimen especial (REM. REG. ESP.).` : '',
           inicio !== `${desde}-01` ? 'Inicio según la relación laboral.' : '',
           vigente ? 'Sigue vigente al emitirse el documento: si el cese es posterior, extendé el fin.' : '',
         ].filter(Boolean).join(' '),
@@ -511,6 +567,33 @@ function armarAnses(doc: HistoryDocument, datos: {
     cubrir(clave, propios.map((pago) => pago.periodo))
   }
 
+  // Moratorias de la Ley 27.705 que informa el resumen: cuenta cada mes con el pago acreditado en el plan de pagos.
+  const acreditados = new Set(cuotas.filter((cuota) => cuota.acreditada).map((cuota) => cuota.periodo))
+  let mesesMoratoria = 0
+  let mesesSinPago = 0
+  for (const entrada of moratorias) {
+    const meses = mesesEntre(entrada.desde, entrada.hasta ?? tope ?? entrada.desde)
+    const pagados = meses.filter((mes) => acreditados.has(mes))
+    const row = (desde: string, hasta: string): ServiceInput => ({
+      desde: `${desde}-01`, hasta: ultimoDia(hasta), tipo: 'autonomo', con_aportes: true, moratoria: true, regimen_moratoria: 'ley_27705',
+    })
+    for (const [desde, hasta] of tramos(pagados)) {
+      doc.services.push({
+        id: id('s'), page: entrada.page, origen: entrada.nombre, tipoEmpleo: 'moratoria', estado: 'lista', row: row(desde, hasta),
+        nota: `${plural(mesesEntre(desde, hasta).length, 'mes regularizado', 'meses regularizados')} con la ${entrada.etiqueta}, con el pago acreditado en el plan de pagos. Cuentan para el requisito de servicios, no para la PC ni la PAP (Ley 27.705, arts. 7 y 17).`,
+      })
+    }
+    for (const [desde, hasta] of tramos(meses.filter((mes) => !acreditados.has(mes)))) {
+      doc.services.push({
+        id: id('s'), page: entrada.page, origen: entrada.nombre, tipoEmpleo: 'moratoria', estado: 'revisar', row: row(desde, hasta),
+        nota: `El resumen lo informa como ${entrada.etiqueta}, pero el plan de pagos no muestra el pago acreditado de esos meses. Elegilo solo si está pago.`,
+      })
+    }
+    mesesMoratoria += pagados.length
+    mesesSinPago += meses.length - pagados.length
+    cubrir('moratoria', pagados)
+  }
+
   // Lo que el resumen informa sin evidencia de aportes en el documento.
   const claveDe = (entrada: Resumen) => entrada.tipo === 'dependencia' ? entrada.id : entrada.tipo
   for (const entrada of resumen) {
@@ -542,6 +625,13 @@ function armarAnses(doc: HistoryDocument, datos: {
     if (fin && (!empleo.hasta || fin > empleo.hasta)) empleo.hasta = fin
     empleos.set(clave, empleo)
   }
+  for (const entrada of moratorias) {
+    const empleo = empleos.get('moratoria') ?? { clave: 'moratoria', nombre: entrada.nombre, tipo: 'moratoria', mesesConAportes: 0, remuneraciones: 0 }
+    if (!empleo.desde || entrada.desde < empleo.desde) empleo.desde = entrada.desde
+    const fin = entrada.hasta ?? tope
+    if (fin && (!empleo.hasta || fin > empleo.hasta)) empleo.hasta = fin
+    empleos.set('moratoria', empleo)
+  }
   for (const [clave, meses] of cubiertos) {
     const empleo = empleos.get(clave)
     if (empleo) empleo.mesesConAportes = meses.size
@@ -562,12 +652,16 @@ function armarAnses(doc: HistoryDocument, datos: {
   if (sinSeparar) doc.avisos.push({ nivel: 'advertencia', texto: `${plural(sinSeparar, 'mes de junio o diciembre parece', 'meses de junio o diciembre parecen')} incluir el aguinaldo sin separar. Quedan para revisar.` })
   if (simultaneos) doc.avisos.push({ nivel: 'info', texto: `En ${plural(simultaneos, 'mes hay', 'meses hay')} más de un empleador: se cargan por separado y la API los suma antes del tope.` })
   if (duplicadas) doc.avisos.push({ nivel: 'info', texto: `Se descartaron ${plural(duplicadas, 'fila repetida', 'filas repetidas')} (mismo empleador, mes e importes).` })
+  if (mesesMoratoria) doc.avisos.push({ nivel: 'info', texto: `${plural(mesesMoratoria, 'mes figura', 'meses figuran')} como moratoria de la Ley 27.705 con el pago acreditado en el plan de pagos: se cargan con el régimen y cuentan solo para el requisito de servicios.` })
+  if (mesesSinPago) doc.avisos.push({ nivel: 'advertencia', texto: `${plural(mesesSinPago, 'mes de moratoria no muestra', 'meses de moratoria no muestran')} el pago acreditado en el plan de pagos: quedan para revisar.` })
+  if (soloEspecial) doc.avisos.push({ nivel: 'advertencia', texto: `${plural(soloEspecial, 'mes trae', 'meses traen')} la remuneración solo en REM. REG. ESP. (régimen especial): cuentan como meses con aportes y el importe queda para revisar.` })
   if (doc.services.some((servicio) => servicio.tipoEmpleo === 'autonomo' && servicio.row.con_aportes)) {
     doc.avisos.push({ nivel: 'advertencia', texto: 'Los aportes como autónomo quedan para revisar: el documento no informa la categoría para la renta de referencia.' })
   }
   if (!doc.payments.length && !doc.services.length) {
     doc.avisos.push({ nivel: 'advertencia', texto: 'Se reconoció el formato de ANSES, pero ninguna fila con datos. Si es una foto, probá con la página completa y los encabezados visibles.' })
   }
+  return moratorias.length > 0 && cuotas.length > 0
 }
 
 /** Junio o diciembre ~1,5 veces la mediana de los meses vecinos del mismo empleador (sin junio ni diciembre). */
@@ -667,7 +761,7 @@ export function parseDocumentHistory(lines: readonly DocumentLine[]): HistoryDoc
     doc.avisos.push({ nivel: 'advertencia', texto: 'No encontramos períodos con importes ni fechas de servicios. ¿Es una Historia Laboral o una certificación de servicios? Si es una foto, probá con más luz y la página completa.' })
   }
   doc.ceseSugerido = doc.services
-    .filter((servicio) => servicio.estado === 'lista' && servicio.row.con_aportes)
+    .filter((servicio) => servicio.estado === 'lista' && servicio.row.con_aportes && !servicio.row.moratoria)
     .map((servicio) => servicio.row.hasta)
     .sort()
     .at(-1)

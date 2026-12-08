@@ -91,6 +91,61 @@ describe('Historia Laboral de ANSES', () => {
     })
   })
 
+  it('carga la UCAP con el pago acreditado como moratoria de la Ley 27.705, y deja para revisar lo que no muestra pago', () => {
+    const lineas = historiaFicticia()
+    const plan = lineas.findIndex(({ text }) => text === 'PLAN DE PAGOS')
+    const conUcap = lineas.flatMap((linea, indice) => {
+      // El resumen informa la UCAP sin CUIT ni cuenta.
+      if (linea.text.startsWith('PAGOS Y TRANSF AUTONOMOS')) return [{ ...linea, text: 'UCAP UNIDAD CANCELACION APORTE  01/1993  06/1994' }, linea]
+      if (indice === plan + 1) {
+        return [
+          { ...linea, text: 'PERÍODO  IMPORTE  PERÍODO  N° VEP  MES DE PAGO  IMPORTE TOTAL  ESTADO' },
+          ...Array.from({ length: 12 }, (_, i) => ({
+            ...linea, text: `${String(i + 1).padStart(2, '0')}/1993  10.000,00  1234567890  03/2025  120.000,00  PAGO ACREDITADO`,
+          })),
+        ]
+      }
+      return [linea]
+    })
+    const leido = parseDocumentHistory(conUcap)
+
+    const ucap = leido.services.filter(({ tipoEmpleo }) => tipoEmpleo === 'moratoria')
+    expect(ucap.map(resumenServicio)).toEqual([
+      '1993-01-01 1993-12-31 autonomo true lista moratoria',
+      '1994-01-01 1994-06-30 autonomo true revisar moratoria',
+    ])
+    expect(ucap.every(({ row }) => row.moratoria === true && row.regimen_moratoria === 'ley_27705')).toBe(true)
+    expect(ucap[0].nota).toContain('12 meses regularizados con la UCAP (Ley 27.705, cap. III)')
+    expect(ucap[1].nota).toContain('no muestra el pago acreditado')
+    expect(leido.avisos.map(({ texto }) => texto)).toEqual(expect.arrayContaining([
+      expect.stringContaining('12 meses figuran como moratoria de la Ley 27.705'),
+      expect.stringContaining('6 meses de moratoria no muestran el pago acreditado'),
+    ]))
+    // El plan ya se incorporó con sus meses: no queda como registro informativo.
+    expect(leido.omitidas.some(({ seccion }) => seccion === 'Plan de pagos')).toBe(false)
+    expect(leido.avisos.some(({ texto }) => texto.startsWith('Registra un plan de pagos'))).toBe(false)
+    expect(leido.empleos.find(({ tipo }) => tipo === 'moratoria')).toMatchObject({ desde: '1993-01', hasta: '1994-06', mesesConAportes: 12 })
+    // La moratoria no propone la fecha de cese.
+    expect(leido.ceseSugerido).toBe('2026-10-31')
+  })
+
+  it('cuenta como mes con aportes el que se declaró en un régimen especial y deja su importe para revisar', () => {
+    const conEspecial = historiaFicticia().map((linea) => linea.text.includes('30-22222222-2  C  09/2026')
+      ? { ...linea, text: 'EMPRESA DOS FICTICIA  30-22222222-2  C D  09/2026  30  0  1.100.000,00  0,00  1.100.000,00  0,00' }
+      : linea)
+    const leido = parseDocumentHistory(conEspecial)
+
+    const actual = leido.services.at(-1)!
+    expect(resumenServicio(actual)).toBe('2026-02-16 2026-10-31 dependencia true lista dependencia')
+    expect(actual.nota).toContain('1 de ellos se declaró en un régimen especial (REM. REG. ESP.)')
+    const septiembre = leido.payments.find(({ row }) => row.periodo === '2026-09')!
+    expect(septiembre.estado).toBe('revisar')
+    expect(septiembre.row).toEqual({ periodo: '2026-09', monto: '1100000.00', tipo: 'dependencia' })
+    expect(septiembre.nota).toContain('REM. IMP. SS en cero y REM. REG. ESP. con importe')
+    expect(leido.omitidas.some(({ texto }) => texto.endsWith('09/2026'))).toBe(false)
+    expect(leido.avisos.map(({ texto }) => texto)).toContainEqual(expect.stringContaining('1 mes trae la remuneración solo en REM. REG. ESP.'))
+  })
+
   it('resume cada empleo con sus meses con aportes y remuneraciones', () => {
     expect(doc.empleos.map((e) => [e.tipo, e.desde, e.hasta, e.mesesConAportes, e.remuneraciones])).toEqual([
       ['dependencia', '1991-03', '1992-12', 12, 0],

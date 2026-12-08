@@ -26,6 +26,21 @@ Reglas:
 
 ## Claude
 
+### 2026-12-08 · humano/importacion-ucap · la importación de la Historia Laboral cuenta la UCAP y el régimen especial (pedido por el humano)
+
+- **Contexto:** una Historia Laboral real daba «4 años; se exigen 30». Tenía unos 24 años de UCAP pagos y 14 meses declarados solo en REM. REG. ESP., y el importador dejaba afuera las dos cosas. El documento no entra al repositorio: los tests usan `historiaFicticia.ts`.
+- **Decisión:** el resumen informa la UCAP («UCAP UNIDAD CANCELACION APORTE») o la Unidad de Pago sin CUIT ni cuenta. Antes esa fila se descartaba por ilegible. Ahora se cruza cada mes con «Plan de pagos»:
+  - **mes con «PAGO ACREDITADO»:** queda listo, como servicio `autonomo` con `moratoria: true` y `regimen_moratoria: ley_27705`, igual que los `servicios_propuestos` de T-40. Cuenta solo para el requisito.
+  - **mes sin pago:** queda para revisar.
+  - El plan usado ya no se informa como registro aparte. Sin una moratoria en el resumen, el plan sigue como aviso informativo.
+- **Decisión:** un mes con REM. IMP. SS en cero y REM. REG. ESP. con importe cuenta como mes con aportes del servicio. Su importe se propone para revisar, porque el documento no dice cuál es la remuneración sujeta a aportes.
+- **Decisión:** el paso Servicios muestra «Régimen de la moratoria» al marcar «Por moratoria» (Ley 24.476, Ley 27.705 o sin indicar). Antes el régimen no se veía ni se podía elegir. Los valores del enum de `Servicio` no cambian: son `ley_24476` y `ley_27705`, distintos de `RegimenMoratoria` del planificador.
+- **Verificación:** 340 tests unitarios, tipos, lint y build. Con el PDF real contra el backend local:
+  - 291 meses de UCAP listos y 66 meses con aportes; antes eran 52;
+  - el requisito pasa a «29 años + 1 por hijos; se exigen 30»;
+  - la PAP toma 5 años y la PC 0: la UCAP no suma al haber.
+- **Pendiente para la otra parte:** el aviso del neto dice que no descuenta la cuota del plan de moratoria, pero una UCAP ya paga no tiene cuota. Es criterio del backend.
+
 ### 2026-12-08 · humano/t84-primer-haber · resultado del haber: neto, sustitución, otras vías y reclamos (T-84, #250, pedido por el humano)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-83 (#252) y T-82 (#251).

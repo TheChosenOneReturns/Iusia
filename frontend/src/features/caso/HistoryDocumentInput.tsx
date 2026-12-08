@@ -15,6 +15,7 @@ const tipoLabels: Record<TipoEmpleo, string> = {
   dependencia: 'Relación de dependencia',
   casas_particulares: 'Casas particulares',
   autonomo: 'Autónomo',
+  moratoria: 'Moratoria',
 }
 const estadoLabels: Record<Estado, string> = { lista: 'Lista', revisar: 'Revisar' }
 
@@ -422,7 +423,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
                       </th>
                       <td className={cell + ' whitespace-nowrap tabular-amount'}>{formatIsoDate(fila.row.desde)}</td>
                       <td className={cell + ' whitespace-nowrap tabular-amount'}>{formatIsoDate(fila.row.hasta)}</td>
-                      <td className={cell}>{fila.row.con_aportes ? 'Con aportes' : 'Sin aportes'}</td>
+                      <td className={cell}>{fila.row.moratoria ? 'Por moratoria' : fila.row.con_aportes ? 'Con aportes' : 'Sin aportes'}</td>
                       <td className={cell}><StatusPill tone={fila.estado === 'lista' ? 'positive' : 'warning'}>{estadoLabels[fila.estado]}</StatusPill></td>
                     </tr>
                   ))}</tbody>
