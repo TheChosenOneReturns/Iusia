@@ -228,6 +228,8 @@ paths:
                 $ref: './ejemplos/haber-inicial-vias.solicitud.json'
               topes_y_reclamos:
                 $ref: './ejemplos/haber-inicial-topes.solicitud.json'
+              detalle_promedio:
+                $ref: './ejemplos/haber-inicial-detalle.solicitud.json'
       responses:
         '200':
           description: Haber inicial con su desglose y trazabilidad.
@@ -267,6 +269,8 @@ paths:
                   $ref: './ejemplos/haber-inicial-vias.resultado.json'
                 topes_y_reclamos:
                   $ref: './ejemplos/haber-inicial-topes.resultado.json'
+                detalle_promedio:
+                  $ref: './ejemplos/haber-inicial-detalle.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -3129,6 +3133,13 @@ components:
             Ley 20.475 (120 meses), que terminan en el cese o en la solicitud, la que da más meses en el régimen
             (Res. SSS 18/2009; Ley 20.475 art. 2). Sin el campo, el cese. Tiene que ser posterior a la fecha de
             nacimiento (si no, 422).
+        detalle_promedio:
+          type: boolean
+          default: false
+          description: |
+            Pide el detalle mes por mes del promedio de las remuneraciones en relación de dependencia
+            (`HaberInicialResultado.detalle_promedio`), por ejemplo para exportarlo. No cambia ningún importe. Sin
+            el campo, la respuesta es la de siempre.
 
     Regimen:
       type: string
@@ -3455,6 +3466,8 @@ components:
               description: pc + pap. Puede pasar de 35, porque solo la PC tiene tope. No es el cómputo del art. 19, que está en `requisitos`.
         promedio_actualizado:
           $ref: '#/components/schemas/Monto'
+        detalle_promedio:
+          $ref: '#/components/schemas/DetallePromedio'
         haber_minimo:
           $ref: '#/components/schemas/Monto'
         haber_maximo:
@@ -3521,6 +3534,92 @@ components:
             type: string
         version_datos:
           $ref: '#/components/schemas/Periodo'
+
+    DetallePromedio:
+      type: object
+      required: [desde, hasta, meses_computados, meses_con_tope, meses_con_sac, suma_actualizada, promedio, meses]
+      description: |
+        El promedio de las remuneraciones en relación de dependencia, mes por mes (Ley 24.241 art. 24 inc. a;
+        Res. SSS 3/2021). Llega solo si la solicitud pide `detalle_promedio` y el promedio sale de `remuneraciones`
+        en relación de dependencia; en el modo simulación (`promedio_actualizado` en la solicitud) no viene.
+
+        Cada mes trae los valores que usa el promedio: las remuneraciones del mes sumadas entre empleos, menos el
+        SAC informado, con la base imponible máxima del mes desde 02/1994, multiplicadas por el coeficiente de
+        actualización al cese. `actualizada` se redondea al centavo; `suma_actualizada` y `promedio` se calculan con
+        los valores sin redondear y después se redondean, así la suma de la columna puede diferir en centavos.
+      properties:
+        desde:
+          $ref: '#/components/schemas/Periodo'
+          description: Primer mes del período, 119 meses antes del cese.
+        hasta:
+          $ref: '#/components/schemas/Periodo'
+          description: El mes del cese.
+        meses_computados:
+          type: integer
+          minimum: 1
+          maximum: 120
+          description: Meses con remuneración en relación de dependencia. Es el divisor del promedio.
+        meses_con_tope:
+          type: integer
+          minimum: 0
+          description: Meses en que se tomó la base imponible máxima en lugar de la remuneración.
+        meses_con_sac:
+          type: integer
+          minimum: 0
+          description: Meses en que se restó el SAC informado.
+        suma_actualizada:
+          $ref: '#/components/schemas/Monto'
+          description: Suma de las remuneraciones actualizadas de los meses computados.
+        promedio:
+          $ref: '#/components/schemas/Monto'
+          description: suma_actualizada / meses_computados. Es el promedio de dependencia, el que informa `promedio_actualizado`.
+        meses:
+          type: array
+          minItems: 120
+          maxItems: 120
+          description: Los 120 meses del período, del más antiguo al del cese.
+          items:
+            $ref: '#/components/schemas/MesDelPromedio'
+
+    MesDelPromedio:
+      type: object
+      required: [periodo, computa]
+      description: |
+        Un mes del período del promedio. Sin remuneración en relación de dependencia, `computa` es `false`, el mes
+        no entra en el divisor y no trae importes.
+      properties:
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+        computa:
+          type: boolean
+          description: Tiene remuneración en relación de dependencia y entra en el promedio.
+        remuneracion:
+          $ref: '#/components/schemas/Monto'
+          description: Suma de las remuneraciones del mes, tal como llegaron (con el SAC, si lo incluyen).
+        sac:
+          $ref: '#/components/schemas/Monto'
+          description: SAC informado del mes (`Remuneracion.sac`). Falta si no hay.
+        computable:
+          $ref: '#/components/schemas/Monto'
+          description: remuneracion − sac.
+        tope:
+          $ref: '#/components/schemas/Monto'
+          description: Base imponible máxima del mes. Falta antes de 02/1994, cuando no había tope.
+        topeada:
+          type: boolean
+          description: La computable superó el tope y se tomó el tope.
+        tomada:
+          $ref: '#/components/schemas/Monto'
+          description: La computable, o el tope si es menor.
+        coeficiente:
+          $ref: '#/components/schemas/Decimal'
+          description: |
+            Coeficiente de actualización del mes al cese, con 12 decimales: alcanzan para que tomada × coeficiente
+            dé `actualizada` al centavo. Su fórmula está en el paso «Promedio de remuneraciones actualizado» de
+            `trazabilidad`.
+        actualizada:
+          $ref: '#/components/schemas/Monto'
+          description: tomada × coeficiente.
 
     NetoEstimado:
       type: object
