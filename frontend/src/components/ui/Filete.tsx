@@ -10,12 +10,14 @@ const RETRASO_EXTREMOS = 450
  * Cada trazo del grabado por separado. El archivo trae dos `<path>` (líneas finas y gruesas) con todos los tramos
  * seguidos; separados, cada uno se dibuja desde su propio comienzo y a la vez que los demás.
  */
-const trazos = [...fileteSvg.matchAll(/<path stroke-width="([\d.]+)" d="([^"]+)"/g)].flatMap(([, ancho, d]) =>
-  d.split(/(?=M)/).map((tramo) => {
+const trazos = [...fileteSvg.matchAll(/<path\b[^>]*>/g)].flatMap(([etiqueta]) => {
+  const d = etiqueta.match(/\sd="([^"]+)"/)?.[1] ?? ''
+  const ancho = etiqueta.match(/\sstroke-width="([\d.]+)"/)?.[1] ?? '1'
+  return d.split(/(?=M)/).filter(Boolean).map((tramo) => {
     const x = Number.parseFloat(tramo.slice(1))
     return { ancho, d: tramo, retraso: Math.round((Math.abs(x - CENTRO) / CENTRO) * RETRASO_EXTREMOS) }
-  }),
-)
+  })
+})
 
 /**
  * El filete grabado bajo el título de cada pantalla (DESIGN.md §3.3.4): una roseta con volutas y líneas que se
