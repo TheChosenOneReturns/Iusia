@@ -25,7 +25,7 @@ describe('El dibujo del palacio', () => {
     expect(largoTramo('M0 0L10 0L10 10L0 10Z')).toBe(40)
   })
 
-  it('cada contorno con luz es una pieza propia, y el rayado va de a pasadas de hasta ocho líneas', () => {
+  it('cada contorno con luz es una pieza propia, y el rayado va de a pasadas de hasta doce líneas', () => {
     const piezas = piezasDeLaObra(obra)
     // Dos guías, tres contornos con luz y una pasada con las tres líneas del rayado.
     expect(piezas).toHaveLength(6)
@@ -35,9 +35,27 @@ describe('El dibujo del palacio', () => {
     expect(rayado.conLuz).toBe(false)
 
     const palacio = piezasDeLaObra(PALACIO)
-    expect(palacio.every(({ d }) => (d.match(/M/g) ?? []).length <= 8)).toBe(true)
-    // Pocas piezas que pintar en cada cuadro: el palacio tiene 3008 líneas.
+    expect(palacio.every(({ d }) => (d.match(/M/g) ?? []).length <= 12)).toBe(true)
+    // Pocas piezas que pintar en cada cuadro, aunque el palacio tiene más de tres mil líneas.
+    const lineas = PALACIO.fases.flatMap(({ trazos }) => trazos).reduce((suma, { d }) => suma + (d.match(/M/g) ?? []).length, 0)
+    expect(lineas).toBeGreaterThan(3500)
     expect(palacio.length).toBeLessThan(700)
+  })
+
+  it('una fase con luz traza cada línea sola y con su luz, aunque sea fina: la gloria del frontón', () => {
+    const conGloria: Obra = {
+      ...obra,
+      fases: [{ id: 'gloria', inicio: 5, duracion: 1.5, guia: false, luz: true, trazos: [{ ancho: 0.9, largo: 300, d: 'M50 40L50 0M40 40L20 0M60 40L80 0' }] }],
+    }
+    const piezas = piezasDeLaObra(conGloria)
+    expect(piezas).toHaveLength(3)
+    expect(piezas.every(({ conLuz, guia }) => conLuz && !guia)).toBe(true)
+
+    const gloria = PALACIO.fases.find(({ id }) => id === 'gloria')
+    expect(gloria?.luz).toBe(true)
+    // La gloria llega cuando el sello termina de grabarse.
+    const sello = PALACIO.fases.find(({ id }) => id === 'sello')!
+    expect(gloria!.inicio).toBeGreaterThanOrEqual(sello.inicio)
   })
 
   it('traza primero los contornos y después el rayado, dentro de la ventana de la fase', () => {

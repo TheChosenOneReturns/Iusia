@@ -9450,6 +9450,8 @@ body { background-image: var(--grano-papel); }
     stroke-dasharray: 1 1;
     stroke-dashoffset: 1;
     opacity: 0;
+    /* Oculta del todo mientras espera: el navegador ni la pinta. */
+    visibility: hidden;
     animation-name: palacio-graba;
     animation-timing-function: var(--pluma);
     animation-fill-mode: forwards;
@@ -9466,6 +9468,7 @@ body { background-image: var(--grano-papel); }
      existe para la animación: su estilo la deja invisible. */
   .palacio-luz {
     stroke-dasharray: var(--luz) 3;
+    visibility: hidden;
     animation-name: palacio-luz-corre, palacio-luz-brilla;
     animation-timing-function: var(--pluma), linear;
     animation-fill-mode: none;
@@ -9491,17 +9494,17 @@ body { background-image: var(--grano-papel); }
 
 /* La pieza aparece con su punta: invisible antes de empezar, sin el punto que deja el remate redondo. */
 @keyframes palacio-graba {
-  0% { stroke-dashoffset: 1; opacity: 0; }
+  0% { stroke-dashoffset: 1; opacity: 0; visibility: visible; }
   4% { opacity: 1; }
-  100% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; visibility: visible; }
 }
 
 /* Las líneas de trazado se dibujan fuerte y quedan tenues, como las guías de un dibujante. */
 @keyframes palacio-traza {
-  0% { stroke-dashoffset: 1; opacity: 0; }
+  0% { stroke-dashoffset: 1; opacity: 0; visibility: visible; }
   18% { opacity: 0.8; }
   70% { stroke-dashoffset: 0; opacity: 0.5; }
-  100% { stroke-dashoffset: 0; opacity: 0.14; }
+  100% { stroke-dashoffset: 0; opacity: 0.14; visibility: visible; }
 }
 
 /* La luz es un tramo corto que termina donde termina el trazo: de [-luz, 0] a [1 - luz, 1]. */
@@ -9511,10 +9514,10 @@ body { background-image: var(--grano-papel); }
 }
 
 @keyframes palacio-luz-brilla {
-  0% { opacity: 0; }
+  0% { opacity: 0; visibility: visible; }
   8% { opacity: 1; }
   82% { opacity: 1; }
-  100% { opacity: 0; }
+  100% { opacity: 0; visibility: visible; }
 }
 
 /* En las guías, el trazo llega al final al 70 %: la luz también. */
@@ -9524,10 +9527,10 @@ body { background-image: var(--grano-papel); }
 }
 
 @keyframes palacio-luz-brilla-traza {
-  0% { opacity: 0; }
+  0% { opacity: 0; visibility: visible; }
   6% { opacity: 1; }
   60% { opacity: 1; }
-  72%, 100% { opacity: 0; }
+  72%, 100% { opacity: 0; visibility: visible; }
 }
 
 @keyframes palacio-lumbre {

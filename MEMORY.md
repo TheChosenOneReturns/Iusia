@@ -31,12 +31,16 @@ Reglas:
 - **Decisión:** el acceso ya no muestra «*Ius*: el derecho, en latín».
 - **Decisión:** `palacio/dibujo.ts` reparte las líneas del palacio como un frente de plumas.
   - En cada fase, primero los contornos y después el rayado.
-  - Cada contorno con luz es una pieza propia, con un cometa (estela, núcleo y punta) en la punta de su línea. El rayado va de a pasadas de hasta ocho líneas.
+  - Cada contorno con luz es una pieza propia, con un cometa (estela, núcleo y punta) en la punta de su línea. El rayado va de a pasadas de hasta doce líneas.
   - Cada pieza dura en proporción a su largo, con el mismo paso de pluma que su luz.
   - Antes, cada fase era una ruta con cientos de tramos: la luz saltaba entre tramos y el rayado parpadeaba.
-- **Rendimiento:** con una pieza por línea (3008) bajaba a 45 cuadros por segundo: el costo era pintar. Con las pasadas son 638 piezas y va a 144 (como la página quieta), y a 50 con la CPU cuatro veces más lenta.
-  - Las piezas que esperan quedan ocultas por su estilo y no por la animación.
-  - Al terminar, las piezas vuelven a las 99 rutas completas.
+- **Decisión:** más líneas (`generar-grabados.mjs`, de 3008 a 3571).
+  - **Gloria:** cuando el sello del frontón termina, salen 60 rayos largos con cometa y 59 cortos, del centro hacia los costados. Viene de la fase nueva `g.fase(…, { luz: true })`: cada línea va sola y con luz, aunque sea fina. En ese óvalo el cielo no entra.
+  - **Columnas:** la sombra del fuste cruza las estrías (`templo(g, ox, { sombra: true })`, solo en el palacio: el pórtico de Inicio no cambia).
+- **Rendimiento:** con una pieza por línea (3008) bajaba a 45 cuadros por segundo: el costo era pintar. Con pasadas de doce son 625 piezas y va a 132 (peor cuadro de 34 ms), y a 37 con la CPU cuatro veces más lenta.
+  - Las piezas que esperan quedan con `visibility: hidden`: el navegador no las pinta.
+  - Al terminar, las piezas vuelven a las 102 rutas completas.
+  - Reemplazar cada fase al terminar subía el promedio, pero dejaba cuadros de 400 ms de estilo y layout con la CPU lenta (lo midió long-animation-frame). Se descartó.
 - **Medición:** para medir cuadros en Playwright hay que traer la página al frente por CDP (`Page.bringToFront` y `Emulation.setFocusEmulationEnabled`). Si no, la ventana en segundo plano va a un cuadro por segundo. El panel del navegador de la app no avanza las animaciones.
 
 ### 2026-12-08 · humano/importacion-ucap · ficha del caso y filete que se dibuja (pedido por el humano)

@@ -56,7 +56,8 @@ function sobreLaEscalinata(x, y, ox = 0) {
   return false
 }
 
-function templo(g, ox = 0) {
+/** `sombra`: el fuste suma un rayado horizontal del lado en sombra, cruzado con las estrías (solo en el palacio). */
+function templo(g, ox = 0, { sombra = false } = {}) {
   const { roofY, apex, pedLeft, pedRight, colTop, colBottom, stylobate, colW, columns } = T
   const X = (x) => x + ox
   const line = (group, x1, y1, x2, y2) => g.line(group, X(x1), y1, X(x2), y2)
@@ -161,6 +162,8 @@ function templo(g, ox = 0) {
       const x = cx + (colW / 2 - 2) * u
       line('fino', x, colTop + 4, x, colBottom - 20)
     }
+    // La sombra del fuste: hiladas cortas del lado derecho, que cruzan las estrías como el buril de un billete.
+    if (sombra) for (let y = colTop + 9; y < colBottom - 22; y += 4.6) line('fino', cx + colW * 0.14, y, right - 2.5, y)
     poly('medio', [[left - 3, colBottom - 16], [right + 3, colBottom - 16], [right + 6, colBottom - 8], [left - 6, colBottom - 8]], true)
     poly('medio', [[left - 8, colBottom - 8], [right + 8, colBottom - 8], [right + 8, colBottom], [left - 8, colBottom]], true)
   }
@@ -201,9 +204,44 @@ function templo(g, ox = 0) {
   g.line('fino', 0, wing.bottom, W, wing.bottom)
   g.line('fino', ox + T.apex.x, 20, ox + T.apex.x, H)
 
+  // La gloria: un óvalo de rayos que salen del sello del frontón, por encima de su centro, como el resplandor de un
+  // billete. Ahí el cielo no entra.
+  const gloria = { cx: ox + T.apex.x, cy: 122, rx: 720, ry: 205 }
+  const enGloria = (x, y) => y < gloria.cy && ((x - gloria.cx) / gloria.rx) ** 2 + ((y - gloria.cy) / gloria.ry) ** 2 <= 1
+
   // El cielo se graba al final, renglón por renglón
   g.fase('cielo', 3.4, 3.4)
-  cielo(g, (x, y) => dentroDelTemplo(x, y, ox) || dentroDeUnAla(x, y) || y >= wing.bottom - 1, { hasta: wing.bottom })
+  cielo(g, (x, y) => dentroDelTemplo(x, y, ox) || dentroDeUnAla(x, y) || y >= wing.bottom - 1 || enGloria(x, y), { hasta: wing.bottom })
+
+  // Los rayos de la gloria, cuando el sello termina de grabarse: del centro hacia los costados. Los largos llevan su
+  // luz; los cortos, entre ellos, llegan al 72 % del óvalo y se graban apenas después.
+  const tapado = (x, y) => dentroDelTemplo(x, y, ox) || dentroDeUnAla(x, y) || y >= wing.top - 6 || y < 22
+  const rayo = (deg, alcance, grupo) => {
+    const a = (deg * Math.PI) / 180
+    let inicio = null
+    let fin = null
+    for (let rad = 30; rad <= gloria.rx * 1.05; rad += 2) {
+      const x = gloria.cx + rad * Math.cos(a)
+      const y = gloria.cy + rad * Math.sin(a)
+      if (((x - gloria.cx) / gloria.rx) ** 2 + ((y - gloria.cy) / gloria.ry) ** 2 > alcance ** 2) break
+      if (tapado(x, y)) {
+        if (inicio) break
+        continue
+      }
+      inicio ??= [x, y]
+      fin = [x, y]
+    }
+    if (inicio && fin && Math.hypot(fin[0] - inicio[0], fin[1] - inicio[1]) > 14) g.line(grupo, ...inicio, ...fin)
+  }
+  const PASO_GLORIA = 1.5
+  const angulos = Array.from({ length: Math.round(177 / PASO_GLORIA) + 1 }, (_, i) => -178.5 + i * PASO_GLORIA)
+    .map((deg, i) => ({ deg, largo: i % 2 === 0 }))
+    .sort((m, n) => Math.abs(m.deg + 90) - Math.abs(n.deg + 90))
+  g.fase('gloria', 5.0, 1.5, { luz: true })
+  // Los largos, en trazo medio: llegan hasta donde el cielo se desvanece y tienen que leerse.
+  for (const { deg } of angulos.filter(({ largo }) => largo)) rayo(deg, 1, 'medio')
+  g.fase('gloria-fina', 5.25, 1.45)
+  for (const { deg } of angulos.filter(({ largo }) => !largo)) rayo(deg, 0.72, 'fino')
 
   for (const [a, b] of alas) {
     const izquierda = a < ox
@@ -291,7 +329,7 @@ function templo(g, ox = 0) {
     g.line('medio', borde, wing.top, borde, wing.bottom)
   }
 
-  templo(g, ox)
+  templo(g, ox, { sombra: true })
 
   // Ornamentos de la explanada: dos urnas sobre pedestales al pie de la escalinata y dos faroles más afuera.
   const urnas = [ox - 6, ox + 1006]

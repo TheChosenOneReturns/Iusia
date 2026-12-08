@@ -777,22 +777,23 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
     1. las líneas de trazado (horizonte y eje), que después quedan tenues;
     2. la explanada con su enlosado en perspectiva;
     3. la escalinata y los zócalos;
-    4. las columnas, del par central hacia afuera, y las pilastras y ventanas de las alas, de adentro hacia afuera;
+    4. las columnas, del par central hacia afuera, con la sombra del fuste (un rayado horizontal que cruza las estrías del lado derecho), y las pilastras y ventanas de las alas, de adentro hacia afuera;
     5. los muros y el interior;
     6. el entablamento y los áticos;
     7. el frontón con su sello y las acroteras;
-    8. las urnas y los faroles;
-    9. al final, el cielo renglón por renglón.
+    8. **la gloria**: cuando el sello termina, salen de él rayos por encima del frontón, como el resplandor de un billete. Son 60 rayos largos en trazo medio, cada uno con su cometa, y entre ellos 59 cortos que llegan al 72 % del óvalo. Se abren del centro hacia los costados (`g.fase(…, { luz: true })`). En ese óvalo el cielo no entra;
+    9. las urnas y los faroles;
+    10. al final, el cielo renglón por renglón.
     - **Cómo se dibuja** (`palacio/dibujo.ts`, desde el 2026-12-08). Antes, cada fase era una sola ruta con cientos de tramos: la luz saltaba de un tramo al otro y el rayado parpadeaba como un escáner.
       - Ahora cada fase traza primero sus contornos, del más grueso al más fino, en el 60 % de su ventana, y desde el 30 % el rayado que los llena.
-      - Cada contorno con luz (de 1,4 de grosor y 40 unidades de largo, o más, y las guías) es una pieza propia. El rayado y los detalles cortos van de a pasadas de hasta ocho líneas seguidas, como una pasada de la pluma.
+      - Cada contorno con luz (de 1,4 de grosor y 40 unidades de largo, o más), las guías y las líneas de una fase con luz (la gloria) son piezas propias. El rayado y los detalles cortos van de a pasadas de hasta doce líneas seguidas, como una pasada de la pluma.
       - Cada pieza dura en proporción a su largo, con un mínimo de 0,22 s para que nada parpadee. Empieza cuando el frente de plumas llega a ella, en el orden del dibujo, y ninguna termina después de su fase.
       - La pluma (`--pluma`, `cubic-bezier(0.4, 0.05, 0.3, 1)`) arranca suave, va pareja y se posa al final. La luz usa el mismo paso, así va siempre en la punta.
-      - Una pieza que espera su turno queda oculta por su estilo, no por la animación (`fill-mode: forwards`; las luces, `none`), y el navegador solo recalcula las que se están trazando.
-      - Al terminar, las piezas se reemplazan por las 99 rutas completas, que se ven igual.
-      - En producción va a 144 cuadros por segundo (el mismo ritmo que la página quieta) y a 50 con la CPU cuatro veces más lenta. Sin canvas, sin filtros y sin bucles.
+      - Una pieza que espera su turno queda oculta por su estilo (`visibility: hidden`), no por la animación (`fill-mode: forwards`; las luces, `none`). El navegador no la pinta ni la recalcula hasta que empieza.
+      - Al terminar la obra, las piezas se reemplazan por las 102 rutas completas, que se ven igual. Se probó reemplazar cada fase al terminar, y no conviene: cada reemplazo obliga a volver a medir una ruta larga y deja cuadros de 400 ms con la CPU lenta.
+      - Son unas 3 600 líneas en 625 piezas. En producción va a 132 cuadros por segundo, con el peor cuadro en 34 ms, y a 37 con la CPU cuatro veces más lenta. El único cuadro largo es el montaje inicial, cuando el formulario ya está listo. Sin canvas, sin filtros y sin bucles.
     - **La luz del lienzo:**
-      - Cada contorno se graba con un cometa en la punta de su propia línea: una estela lila tenue de 72 unidades, un núcleo blanco de 20 y un punto de luz de 6. Las tres terminan en la punta del trazo y se apagan cuando la línea termina. El rayado no lleva luz: serían chispas.
+      - Cada contorno se graba con un cometa en la punta de su propia línea: una estela lila tenue de 72 unidades, un núcleo blanco de 20 y un punto de luz de 6. Las tres terminan en la punta del trazo y se apagan cuando la línea termina. El rayado no lleva luz: serían chispas. En la gloria, los cometas salen del sello y se pierden donde el cielo se desvanece.
       - Una **luz rasante** cruza el lienzo en diagonal una vez, de 0,9 s a 5,9 s, y pasa por las columnas mientras se levantan. Son dos capas con el mismo recorrido: una en `overlay`, que hace brillar lo grabado, y un velo en `screen`, el aire iluminado.
       - Detrás del templo sube una **lumbre** lila a medida que crece la obra; queda encendida y tenue, más viva al pie de la puerta.
       - Cuando el sello del frontón termina de grabarse, se enciende y guarda un poco de luz. Enseguida, un destello cruza IUS en el nombre.

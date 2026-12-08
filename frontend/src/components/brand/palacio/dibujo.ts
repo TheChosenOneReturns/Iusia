@@ -1,4 +1,4 @@
-import type { Obra } from './tipos'
+import type { FaseObra, Obra } from './tipos'
 
 /**
  * Una línea del palacio como se dibuja en la obra: un solo tramo de la ruta, con su momento y su duración. Así cada
@@ -27,9 +27,10 @@ const PARTE_DE_LA_MAS_LARGA = 0.55
 const LARGO_CON_LUZ = 40
 /**
  * Las líneas sin luz (el rayado y los detalles cortos) van de a tandas de este tamaño, seguidas, como una pasada de
- * la pluma. Pintar una pieza por línea serían tres mil rutas por cuadro; así son unas setecientas.
+ * la pluma. Pintar una pieza por línea serían más de tres mil rutas por cuadro; así son unas seiscientas, y el
+ * dibujo va a más de 120 cuadros por segundo.
  */
-const LINEAS_POR_PASADA = 8
+const LINEAS_POR_PASADA = 12
 
 /** El largo de un tramo de polilínea (solo M, L y Z, como las genera `scripts/generar-grabados.mjs`). */
 export function largoTramo(d: string) {
@@ -64,19 +65,20 @@ export function largoTramo(d: string) {
 /** `pasada`: varias líneas seguidas en una sola pieza, que nunca lleva luz. */
 interface Tramo { d: string; ancho: number; largo: number; pasada?: boolean }
 
-const llevaLuz = (tramo: Tramo, guia: boolean) =>
-  !tramo.pasada && (guia || (tramo.ancho >= GROSOR_CONTORNO && tramo.largo >= LARGO_CON_LUZ))
+/** `todas`: la fase pide luz en cada línea (las guías y la gloria del frontón). */
+const llevaLuz = (tramo: Tramo, todas: boolean) =>
+  !tramo.pasada && (todas || (tramo.ancho >= GROSOR_CONTORNO && tramo.largo >= LARGO_CON_LUZ))
 
 /**
  * Junta las líneas sin luz que van seguidas y tienen el mismo grosor en pasadas de hasta `LINEAS_POR_PASADA`. Las que
  * llevan luz quedan solas: su luz nunca salta de una línea a otra.
  */
-function pasadas(tramos: Tramo[], guia: boolean): Tramo[] {
+function pasadas(tramos: Tramo[], todas: boolean): Tramo[] {
   const unidades: Tramo[] = []
   let pasada: Tramo | undefined
   let lineas = 0
   for (const tramo of tramos) {
-    if (llevaLuz(tramo, guia)) {
+    if (llevaLuz(tramo, todas)) {
       pasada = undefined
       unidades.push(tramo)
       continue
@@ -99,8 +101,9 @@ function pasadas(tramos: Tramo[], guia: boolean): Tramo[] {
  * pluma va a paso parejo) y empieza cuando el frente llega a ella, en el orden del dibujo. Ninguna termina después
  * de la ventana.
  */
-function agendar(lineas: Tramo[], desde: number, ventana: number, guia: boolean): Pieza[] {
-  const tramos = pasadas(lineas, guia)
+function agendar(lineas: Tramo[], desde: number, ventana: number, { guia = false, luz = false } = {}): Pieza[] {
+  const todas = guia || luz
+  const tramos = pasadas(lineas, todas)
   if (!tramos.length || ventana <= 0) return []
   const total = tramos.reduce((suma, tramo) => suma + tramo.largo, 0) || 1
   const masLargo = Math.max(...tramos.map((tramo) => tramo.largo)) || 1
@@ -116,7 +119,7 @@ function agendar(lineas: Tramo[], desde: number, ventana: number, guia: boolean)
       inicio: Math.round(inicio * 1000) / 1000,
       duracion: Math.round(duracion * 1000) / 1000,
       largo: Math.round(tramo.largo),
-      conLuz: llevaLuz(tramo, guia),
+      conLuz: llevaLuz(tramo, todas),
     }
   })
 }
@@ -126,19 +129,22 @@ function agendar(lineas: Tramo[], desde: number, ventana: number, guia: boolean)
  * que los llena; una fase de un solo tipo usa toda su ventana.
  */
 export function piezasDeLaObra(obra: Obra): Pieza[] {
-  return obra.fases.flatMap((fase) => {
-    const tramos = fase.trazos.flatMap(({ d, ancho }) =>
-      d.split(/(?=M)/).filter(Boolean).map((tramo) => ({ d: tramo, ancho, largo: largoTramo(tramo) })))
-    if (fase.guia) return agendar(tramos, fase.inicio, fase.duracion, true)
-    // Los contornos de más grosor primero: la silueta y después los detalles.
-    const contornos = tramos.filter(({ ancho }) => ancho >= GROSOR_CONTORNO).sort((a, b) => b.ancho - a.ancho)
-    const rayado = tramos.filter(({ ancho }) => ancho < GROSOR_CONTORNO)
-    if (!contornos.length || !rayado.length) {
-      return agendar(contornos.length ? contornos : rayado, fase.inicio, fase.duracion, false)
-    }
-    return [
-      ...agendar(contornos, fase.inicio, fase.duracion * 0.6, false),
-      ...agendar(rayado, fase.inicio + fase.duracion * 0.3, fase.duracion * 0.7, false),
-    ]
-  })
+  return obra.fases.flatMap(piezasDeLaFase)
+}
+
+function piezasDeLaFase(fase: FaseObra): Pieza[] {
+  const tramos = fase.trazos.flatMap(({ d, ancho }) =>
+    d.split(/(?=M)/).filter(Boolean).map((tramo) => ({ d: tramo, ancho, largo: largoTramo(tramo) })))
+  // Las guías y las fases con luz (la gloria) se trazan línea por línea, cada una con su cometa.
+  if (fase.guia || fase.luz) return agendar(tramos, fase.inicio, fase.duracion, { guia: fase.guia, luz: fase.luz })
+  // Los contornos de más grosor primero: la silueta y después los detalles.
+  const contornos = tramos.filter(({ ancho }) => ancho >= GROSOR_CONTORNO).sort((a, b) => b.ancho - a.ancho)
+  const rayado = tramos.filter(({ ancho }) => ancho < GROSOR_CONTORNO)
+  if (!contornos.length || !rayado.length) {
+    return agendar(contornos.length ? contornos : rayado, fase.inicio, fase.duracion)
+  }
+  return [
+    ...agendar(contornos, fase.inicio, fase.duracion * 0.6),
+    ...agendar(rayado, fase.inicio + fase.duracion * 0.3, fase.duracion * 0.7),
+  ]
 }
