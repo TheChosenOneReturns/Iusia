@@ -26,6 +26,21 @@ Reglas:
 
 ## Claude
 
+### 2026-12-08 · humano/t84-primer-haber · resultado del haber: neto, sustitución, otras vías y reclamos (T-84, #250, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-83 (#252) y T-82 (#251).
+- **Decisión:** el resultado del haber muestra lo que suma T-82, sin calcular nada (DESIGN.md §21.1r):
+  - el veredicto avisa «No cumple los requisitos» y cierra con la cadena cobro del mes, aporte, neto y porcentaje del promedio;
+  - el cobro del mes suma el aporte al INSSJP y el neto;
+  - secciones «Otras vías de acceso» y «Reclamos posibles», con hojas propias en el Excel.
+- **Decisión:** el cálculo rápido avisa cuando no se cumplen los requisitos y nombra las vías disponibles con su haber. Antes mostraba un haber simulado que parecía otorgable.
+- **Decisión:** el tipo de servicio dice «Autónomo o monotributo», y las planillas aceptan «Monotributo». Las etiquetas de las vías y los reclamos están en `features/haber-inicial/haberLabels.ts`, para que el Excel no importe componentes.
+- **Arreglo:** en el tema claro, los montos de la cadena del veredicto (también en la liquidación) eran oscuros sobre la tinta: ahora heredan el blanco.
+- **Verificación:** 337 tests unitarios (9 nuevos), tipos, lint y build. Recorrido real contra el backend de T-83 con el cálculo rápido, en claro, oscuro y 375 px, sin errores en la consola:
+  - 71 años y 18 años de aportes: edad avanzada $ 484.227,55 y PUAM $ 355.326,77;
+  - promedio de $ 12.000.000: *Rapisarda* con el 17,51 %.
+- **Pendiente para la otra parte:** revisar el PR.
+
 ### 2026-12-08 · claude/t83-backend-primer-haber · backend de vías, neto, sustitución y reclamos (T-83, #249)
 
 - **Decisión:** `motor/analisis_haber.py` implementa T-82 y reproduce los dos ejemplos nuevos exactos. `calcular_haber_inicial` evalúa las otras vías con la misma solicitud (`con_alternativas=False` evita la recursión).

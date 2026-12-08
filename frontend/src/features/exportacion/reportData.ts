@@ -3,6 +3,7 @@ import { formatIsoDate } from '../../lib/format'
 import { accessRoutes, criteria } from '../caso/caseLabels'
 import { differentialDetails, differentialLabels } from '../caso/differentialRegime'
 import { regimeDetails, regimeLabels, scopeLabels } from '../caso/specialRegime'
+import { criterionLabels, routeLabels } from '../haber-inicial/haberLabels'
 import { comparisonAmounts, type InitialCalculation } from '../haber-inicial/initialCalculation'
 
 type DecimalCell = { decimal: string; format: string }
@@ -115,6 +116,7 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
         ['Haber máximo', money(result.haber_maximo)],
         ['Tope aplicado', topeNames[result.tope_aplicado]],
         ['Promedio actualizado', money(result.promedio_actualizado)],
+        ...(result.tasa_sustitucion ? [['Tasa de sustitución', exactPercentage(result.tasa_sustitucion)]] : []),
         ['Años computados', result.anios_computados.total],
         ...(special ? [
           ['Régimen especial', regimeLabels[special.regimen]],
@@ -161,7 +163,30 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
             'Haber considerado para el bono', money(result.bono_previsional.haber_considerado), '', '', '',
           ]] : []),
           ...(result.total_mensual ? [['Total del mes', money(result.total_mensual), '', '', '']] : []),
+          ...(result.neto_estimado ? [
+            ['Aporte al INSSJP', money(result.neto_estimado.aporte_inssjp), result.neto_estimado.formula,
+              result.neto_estimado.norma, result.neto_estimado.fuente_url],
+            ['Neto estimado', money(result.neto_estimado.neto), result.neto_estimado.advertencias.join(' '), '', ''],
+          ] : []),
         ] as Cell[][],
+      }] : []),
+      ...(result.alternativas?.length ? [{
+        name: 'Otras vías', headers: ['Prestación', 'Disponible', 'Haber', 'Requisitos', 'A confirmar', 'Notas', 'Norma', 'URL de la fuente'],
+        widths: [36, 12, 18, 80, 80, 70, 44, 62],
+        rows: result.alternativas.map((via) => [
+          routeLabels[via.prestacion].titulo, yes(via.disponible), via.haber ? money(via.haber) : '',
+          via.requisitos.map((r) => `${r.cumple ? 'Cumple' : 'No cumple'} · ${r.requisito}: ${r.detalle}`).join(' '),
+          via.a_confirmar.join(' '), via.notas.join(' '), via.norma, via.fuente_url,
+        ]),
+      }] : []),
+      ...(result.criterios_judiciales?.length ? [{
+        name: 'Reclamos', headers: ['Criterio', 'Precedente', 'Norma', 'Haber sin el tope', 'Diferencia por mes', 'Quita', 'Llega al 15 %', 'Descripción', 'URL de la fuente'],
+        widths: [34, 52, 44, 20, 20, 12, 14, 90, 62],
+        rows: result.criterios_judiciales.map((criterio) => [
+          criterionLabels[criterio.criterio], criterio.precedente, criterio.norma, money(criterio.haber), money(criterio.diferencia),
+          exactPercentage(criterio.quita), criterio.alcanza_umbral === undefined ? '' : yes(criterio.alcanza_umbral),
+          criterio.descripcion, criterio.fuente_url ?? '',
+        ]),
       }] : []),
       ...(result.requisitos.length > 0 ? [{
         name: 'Requisitos', headers: ['Requisito', 'Cumple', 'Detalle'], widths: [34, 14, 75],

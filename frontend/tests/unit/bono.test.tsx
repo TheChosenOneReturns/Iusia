@@ -106,6 +106,8 @@ describe('F11 · bono previsional y suplemento del 82 % del SMVM', () => {
       'Bono previsional',
       'Haber considerado para el bono',
       'Total del mes',
+      'Aporte al INSSJP',
+      'Neto estimado',
     ])
     expect(sheet?.rows[2]).toContain(result.bono_previsional!.norma)
   })

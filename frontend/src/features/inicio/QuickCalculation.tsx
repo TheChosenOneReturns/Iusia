@@ -7,9 +7,10 @@ import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { CalculatingState } from '../../components/ui/StateIllustration'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { useCaseField, useCaseStore } from '../../lib/caso/caseStore'
-import { formatPeriodo } from '../../lib/format'
+import { formatPeriodo, formatPesos } from '../../lib/format'
 import { navigateWithTransition } from '../../lib/viewTransition'
 import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
+import { routeLabels } from '../haber-inicial/haberLabels'
 import { calculateInitial, type InitialCalculation } from '../haber-inicial/initialCalculation'
 
 const sexOptions = { mujer: 'Mujer', varon: 'Varón' }
@@ -45,6 +46,9 @@ export function QuickCalculation({
   const store = useCaseStore()
   const [draft, setDraft] = useCaseField<QuickDraft>('rapido.borrador', emptyDraft)
   const [result, setResult] = useCaseField<InitialCalculation | undefined>('rapido.resultado', undefined)
+  // Lo que no se cumple y las otras vías vienen de la API (T-82): sin eso, el haber simulado parecía otorgable.
+  const faltan = result?.result.requisitos.filter((r) => !r.cumple) ?? []
+  const disponibles = result?.result.alternativas?.filter((via) => via.disponible) ?? []
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [apiError, setApiError] = useState('')
@@ -186,8 +190,29 @@ export function QuickCalculation({
             <MoneyDisplay amount={result.result.haber_inicial} className="text-2xl" />
             <p className="m-0 text-xs text-slate-600">
               Alta {formatPeriodo(result.result.periodo_alta)} · datos de {formatPeriodo(result.result.version_datos)}
+              {result.result.neto_estimado && <> · neto estimado <span className="whitespace-nowrap">{formatPesos(result.result.neto_estimado.neto)}</span></>}
             </p>
           </div>
+          {faltan.length > 0 && (
+            <div className="quick-result-aviso grid gap-1 text-sm">
+              <p className="m-0 font-semibold text-slate-900">
+                No cumple los requisitos: este haber es solo una referencia.
+              </p>
+              <ul className="m-0 grid gap-0.5 ps-5 text-slate-700">
+                {faltan.map(({ requisito, detalle }) => <li key={requisito}>{requisito}: {detalle}</li>)}
+              </ul>
+              {disponibles.length > 0 && (
+                <p className="m-0 text-slate-700">
+                  Con los mismos datos: {disponibles.map((via, index) => (
+                    <span key={via.prestacion}>
+                      {index > 0 && ' · '}{routeLabels[via.prestacion].titulo}
+                      {via.haber && <>, <span className="tabular-amount font-semibold text-slate-900">{formatPesos(via.haber)}</span></>}
+                    </span>
+                  ))}.
+                </p>
+              )}
+            </div>
+          )}
           <div className="flex flex-wrap gap-2">
             <ShellLink to="/haber-inicial" className="next-step-link">
               Ver el resultado completo <ArrowRight aria-hidden="true" size={15} />

@@ -35,7 +35,7 @@ const RecentCases = lazy(() => import('../casos/RecentCases').then((m) => ({ def
 /** Los trámites, cada uno con su denominación de color (DESIGN.md §5.6). Una línea por trámite: el resto está en su pantalla. */
 const procedures: { to: string; title: string; detail: string; icon: LucideIcon; modulo: Modulo; grabado: GrabadoVineta }[] = [
   { to: '/calculo-rapido', title: 'Cálculo rápido', detail: 'Un haber simulado en un minuto, con el promedio ya actualizado.', icon: Zap, modulo: 'rapido', grabado: 'abaco' },
-  { to: '/caso', title: 'Haber inicial', detail: 'Jubilación ordinaria, PUAM y regímenes especiales o diferenciales.', icon: WalletCards, modulo: 'haber', grabado: 'balanza' },
+  { to: '/caso', title: 'Haber inicial', detail: 'Jubilación ordinaria o por edad avanzada, PUAM, neto y reclamos, con cada norma.', icon: WalletCards, modulo: 'haber', grabado: 'balanza' },
   { to: '/retiro-invalidez', title: 'Retiro por invalidez', detail: 'Ingreso base de 60 meses y porcentaje según el aportante.', icon: HeartPulse, modulo: 'retiro', grabado: 'faro' },
   { to: '/pension', title: 'Pensión por fallecimiento', detail: 'Reparto entre cónyuge, conviviente e hijos.', icon: Users, modulo: 'pension', grabado: 'arbol' },
   { to: '/movilidad', title: 'Movilidad', detail: 'El haber mes a mes, con la ley vigente o los tramos de un fallo.', icon: ChartNoAxesCombined, modulo: 'movilidad', grabado: 'reloj' },

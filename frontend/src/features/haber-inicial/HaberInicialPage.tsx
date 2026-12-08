@@ -7,7 +7,7 @@ import type { components } from '../../api/schema'
 import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
-import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
+import { formatIsoDate, formatPeriodo } from '../../lib/format'
 import { criteria } from '../caso/caseDraft'
 import { appliesGeneralRules, differentialDetails, differentialLabels, type DifferentialDetail } from '../caso/differentialRegime'
 import { regimeDetails, regimeLabels, scopeLabels, type RegimeDetail } from '../caso/specialRegime'
@@ -22,6 +22,7 @@ import { MonthlyPayment } from '../garantias/MonthlyPayment'
 import { Personaje } from '../../components/elenco/ElencoDiferido'
 import { presented } from '../../lib/presented'
 import { ComparisonSteps } from './ComparisonSteps'
+import { AccessRoutes, HaberChain, JudicialCriteria } from './HaberAnalysis'
 import { useCaseField } from '../../lib/caso/caseStore'
 import type { CaseRequest } from '../caso/caseDraft'
 
@@ -197,6 +198,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
   const [fresh] = useState(() => Boolean(result && !presented.has(result)))
   const [compareError, setCompareError] = useState('')
   const otherCriterion = criterion === 'oficial' ? 'judicial_isbic' : 'oficial'
+  const cumpleRequisitos = result?.requisitos.every((r) => r.cumple) ?? true
   // La comparación solo cambia algo con remuneraciones en relación de dependencia (ISBIC hasta 02/2009).
   const canCompare = Boolean(
     onCalculated && criterion && !comparison?.result && apiEnv.mode === 'backend'
@@ -225,7 +227,11 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
   const anchorItems = result
     ? [
         { id: 'haber-veredicto', label: 'Veredicto y componentes' },
+        ...(result.alternativas?.length ? [{ id: 'vias-section', label: 'Otras vías', count: result.alternativas.length }] : []),
         ...(hasMonthlyPayment(result) ? [{ id: 'cobro-mensual-section', label: 'Cobro del mes' }] : []),
+        ...(result.criterios_judiciales?.length
+          ? [{ id: 'reclamos-section', label: 'Reclamos', count: result.criterios_judiciales.length }]
+          : []),
         ...(result.regimen_especial ? [{ id: 'haber-regime-sec', label: 'Régimen especial' }] : []),
         ...(result.regimen_diferencial ? [{ id: 'haber-differential-sec', label: 'Régimen diferencial' }] : []),
         ...(criterion && comparison?.result ? [{ id: 'comparacion-section', label: 'Comparativa' }] : []),
@@ -275,6 +281,11 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                   Haber inicial bruto informado
                 </h2>
                 <div className="flex flex-wrap gap-1.5">
+                  {!cumpleRequisitos && (
+                    <a href="#requisitos-section" className="no-underline">
+                      <StatusPill tone="danger" icon={XCircle}>No cumple los requisitos</StatusPill>
+                    </a>
+                  )}
                   <StatusPill tone="ink">
                     {topeAplicado[result.tope_aplicado]}
                   </StatusPill>
@@ -291,12 +302,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                 {' · '}Datos de <time dateTime={result.version_datos} className="tabular-amount">{formatPeriodo(result.version_datos)}</time>
                 {' · '}Años computados <span className="font-semibold tabular-amount">{result.anios_computados.total}</span>
               </p>
-              {result.total_mensual && (
-                <p className="verdict-total m-0 text-sm text-white/85">
-                  Cobro del mes de alta, con suplemento{result.bonificacion_zona_austral ? ', zona austral' : ''} y bono:{' '}
-                  <a href="#cobro-mensual-section" className="font-semibold tabular-amount whitespace-nowrap text-white">{formatPesos(result.total_mensual)}</a>
-                </p>
-              )}
+              <HaberChain result={result} />
               {!embedded && <div className="verdict-next no-print">
                 <ShellLink to="/movilidad" state={{ haber: result.haber_inicial, periodo_base: result.periodo_alta, treinta_anios_efectivos: result.suplemento_smvm?.aplica ?? false, zona_austral: result.bonificacion_zona_austral?.zona }} className="verdict-next-link">
                   Proyectar con movilidad <ArrowRight aria-hidden="true" size={15} />
@@ -322,11 +328,15 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
 
           {!embedded && <SectionAnchorNav items={anchorItems} />}
 
-          <MonthlyPayment id="cobro-mensual" periodo={result.periodo_alta} guarantees={result}
+          <AccessRoutes result={result} />
+
+          <MonthlyPayment id="cobro-mensual" periodo={result.periodo_alta} guarantees={result} neto={result.neto_estimado}
             base={{ label: 'Haber inicial', amount: result.haber_inicial }}
             caption={result.bonificacion_zona_austral
               ? 'Haber, suplemento del 82 % del SMVM, bonificación por zona austral y bono previsional del mes de alta'
               : 'Haber, suplemento del 82 % del SMVM y bono previsional del mes de alta'} />
+
+          <JudicialCriteria result={result} />
 
           {result.regimen_especial && (
             <section

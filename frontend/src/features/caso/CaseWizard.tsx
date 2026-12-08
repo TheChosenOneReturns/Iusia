@@ -804,7 +804,7 @@ export function CaseWizard({
           ) : (
             <>
               <p className="m-0 text-sm text-slate-700">
-                Cargá remuneraciones sujetas a aportes sin aguinaldo para dependencia y rentas de referencia de las categorías al cese para autónomos. Si faltan los importes, podés revisar primero los servicios.
+                Cargá remuneraciones sujetas a aportes sin aguinaldo para dependencia, y rentas de referencia de las categorías al cese para autónomos y monotributistas. Si faltan los importes, podés revisar primero los servicios.
               </p>
               <MonthlyLedger
                 rows={payRows}

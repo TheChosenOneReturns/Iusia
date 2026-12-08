@@ -1552,6 +1552,28 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 
 - Pantalla nueva `/calculadoras` (§11.16), sobre el contrato T-79: intereses con la tasa pasiva del BCRA y actualización por IPC, RIPTE o ISBIC, con planilla, trazabilidad y Excel.
 
+### 21.1r Primer haber: neto, sustitución, otras vías y reclamos (T-84)
+
+Sobre el contrato T-82 (`docs/primer-haber-variantes.md`). La pantalla no calcula: cada cifra es un dato de la API.
+
+- **Veredicto.**
+  - Sin los requisitos, el veredicto suma la pastilla «No cumple los requisitos» (peligro), que lleva a los requisitos. El haber queda como referencia, y lo dice la sección de otras vías.
+  - Debajo de la fecha, la cadena del cobro (`liquidacion-cadena`, la de la liquidación): cobro del mes, − aporte al INSSJP, neto estimado y el porcentaje del promedio actualizado (`tasa_sustitucion`).
+  - Los montos de la cadena heredan el blanco del eslabón. En el tema claro, MoneyDisplay traía un color oscuro que los ocultaba (también en la liquidación).
+- **Cobro del mes.**
+  - El pie suma «Aporte al INSSJP (PAMI)», en tono secundario y con «Cómo se calcula» (fórmula y norma), y «Neto estimado». Las tres filas del pie no son fijas, para que no se pisen.
+  - Las advertencias del neto (Ganancias y cuota de moratoria) van debajo, bajo el título «El neto no descuenta».
+- **Otras vías** (`#vias-section`, después del veredicto).
+  - Cada vía disponible es una tarjeta con el filo del módulo, su haber «por mes, sin el bono», los requisitos con ícono, las notas, lo que Iusia no puede comprobar (plegado) y el texto oficial.
+  - Una vía no disponible queda en una línea, con el primer requisito que falta, y se despliega (§11.8, como la moratoria).
+- **Reclamos** (`#reclamos-section`, después del cobro del mes).
+  - Una tarjeta por tope, con el filo azul de sello: haber sin el tope, diferencia por mes en azul judicial y la quita.
+  - Debajo, la descripción, el precedente con la pastilla judicial y la norma. *Rapisarda* suma la pastilla «Llega al 15 %» (advertencia) o «No llega al 15 %».
+  - Una sola tarjeta usa el diseño de la moratoria: texto a la izquierda y cifras apiladas a la derecha, sin cortar los montos.
+- **Cálculo rápido.** Sin los requisitos, el resultado avisa «No cumple los requisitos: este haber es solo una referencia», con lo que falta y las vías disponibles con su haber. Antes, el haber simulado parecía otorgable.
+- **Carga.** El tipo de servicio dice «Autónomo o monotributo»: ANSES calcula la PC y la PAP con las rentas de referencia de los dos. Las planillas aceptan «Monotributo» y «Monotributista».
+- **Excel.** El resumen suma la tasa de sustitución y el cobro del mes, el aporte y el neto. Suma las hojas «Otras vías» y «Reclamos».
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

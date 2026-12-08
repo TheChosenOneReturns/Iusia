@@ -1,7 +1,7 @@
 /** Etiquetas del caso. Sin dependencias: las usan el marco, el inicio y la exportación. */
 export const serviceTypes = {
   dependencia: 'Relación de dependencia',
-  autonomo: 'Autónomo',
+  autonomo: 'Autónomo o monotributo',
 } as const
 
 export const benefits = {
