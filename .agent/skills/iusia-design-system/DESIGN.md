@@ -772,7 +772,15 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 - **Propósito:** entrar con confianza a una herramienta profesional.
 - **Escritorio:** dos mitades.
-  - A la izquierda, la noche violeta con grano, el **sello con la columna** (92 px) que se levanta pieza por pieza, el nombre y el lema «Cada monto, con su fórmula, su norma y su fuente.». Sin la roseta de fondo (sus aros).
+  - A la izquierda, la noche violeta con grano, el **sello con la columna** (92 px) que se levanta pieza por pieza, el nombre y el lema «Cada monto, con su fórmula, su norma y su fuente.».
+  - **Los aros del sello** (`components/brand/ArosDelSello.tsx`, desde el 2026-12-08). Vuelve la roseta de guilloché (`roseta.svg`): tres aros de epitrocoides centrados en la marca, como el medallón de un billete.
+    - Llegan con el palacio. Cada aro se traza de punta a punta, como con un espirógrafo, en 1,9 s y de adentro hacia afuera (0,2, 0,5 y 0,8 s), con un cometa en la punta: un punto blanco y un halo lila.
+    - Después giran sin parar, cada uno a su ritmo: 90, 120 y 160 s por vuelta, el del medio al revés, como el torno de un grabador. Cada aro gira en su propia capa (`transform`), así el giro va en la tarjeta gráfica y no repinta: con la obra terminada, la página va a 166 cuadros por segundo.
+    - El brillo es una copia clara de cada aro, que gira igual, vista a través de dos haces de luz quietos (máscara cónica arriba a la izquierda y a la derecha): cada línea brilla al pasar.
+    - Cuando el sello del frontón se enciende, el brillo destella una vez (de 0,5 a 1 y vuelta, en 1,5 s).
+    - El trazo va en el holograma de la casa (jade, cian, violeta, lila y pervinca) al 30 %. Los aros se desvanecen hacia abajo (máscara del 44 % al 76 %), así rodean la marca sin pasar por detrás del nombre ni del lema.
+    - Ocupan `clamp(20rem, 32vw, 27rem)`; en el teléfono, 11,5rem alrededor de la marca chica.
+    - Con movimiento reducido aparecen trazados y quietos. Con la pestaña oculta, el giro se pausa. Al imprimir y con colores forzados no están.
   - En el 55 % de abajo, de borde a borde, **el palacio grabado que se construye** (`components/brand/palacio/PalacioEnObra.tsx`), desvanecido hacia arriba con la tinta irregular. Es el mismo dibujo de `palacio.svg` (§3.3.1), separado en fases por `generar-grabados.mjs` (`g.fase`, `saveObra` → `palacio/obra.ts`). El orden es el de una obra, en 6,8 s:
     1. las líneas de trazado (horizonte y eje), que después quedan tenues;
     2. la explanada con su enlosado en perspectiva;
@@ -799,10 +807,12 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
       - Cuando el sello del frontón termina de grabarse, se enciende y guarda un poco de luz. Enseguida, un destello cruza IUS en el nombre.
       - Las luces de los trazos solo existen mientras dura la obra. Con movimiento reducido no hay luces ni recorrido: la lumbre y el sello aparecen quietos.
     - Se monta cuando el navegador queda libre, después del formulario, en su propio chunk (28 KB comprimido). Se graba la primera vez de la carga; al pasar entre «Ingresar» y «Crear cuenta», y con movimiento reducido, aparece terminado.
-    - Sin cartel y sin la roseta de fondo (sus aros).
+    - Sin cartel.
   - A la derecha, el formulario sobre papel, con **el mazo** junto al título. Cuando el sello se imprime, el mazo golpea en silencio; al ingresar, golpea con sonido y recién entonces empieza la transición.
   - El botón «Ingresar» ocupa todo el ancho del formulario.
-- **Móvil:** una franja de tinta más alta (14 a 18rem) con la marca y el nombre arriba y el palacio que se construye abajo (80 % de la franja), y debajo el formulario.
+- **Móvil:** una franja de tinta más alta (14 a 18rem) con la marca y el nombre arriba y el palacio que se construye abajo (80 % de la franja), y debajo el formulario. Los aros rodean la marca chica (11,5rem) y se desvanecen antes del formulario.
+  - Revisado el 2026-12-08 en 360 × 640, 390 × 844 («Ingresar» y «Crear cuenta»), el teléfono acostado (844 × 390) y la tableta (768 × 1024): sin desborde horizontal.
+  - Con la CPU cuatro veces más lenta, la obra va a unos 22 cuadros por segundo en el teléfono. Lo que pesa es pintar el palacio, no los aros: sacarlos cambia de 21 a 23. Pasadas más grandes ganan poco (26) y pierden detalle, así que se dejaron como están.
 - **Ingresar:** correo (`autocomplete="email"`) y contraseña (`current-password`, con un botón para mostrarla). Los errores son genéricos: nunca dicen si la cuenta existe. Hay bloqueo tras varios intentos fallidos.
 - **Crear cuenta:** los requisitos de la contraseña se tildan en vivo sin bloquear al escribir. La respuesta es igual exista o no la cuenta, y se verifica por correo.
 - **Enlaces** (`/verificar`, `/recuperar`, `/invitacion`): el token viaja en el fragmento y se borra de la barra.
@@ -1478,7 +1488,7 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Marco | Enrejado tenue en el riel y microimpresión en el borde de la barra superior | §3.3.4 |
 | Entrega | Esquineros grabados en la portada del expediente | §3.3.4 |
 | Inicio | Los atajos dejan asomar la viñeta de su sección al pasar el puntero | §3.3.2 |
-| Acceso | El palacio grabado se construye por fases, como una obra (trazado, explanada, escalinata, columnas, alas, entablamento, frontón y cielo), con urnas, faroles y enlosado en perspectiva; sin la roseta de fondo ni cartel | §11.1 |
+| Acceso | El palacio grabado se construye por fases, como una obra (trazado, explanada, escalinata, columnas, alas, entablamento, frontón y cielo), con urnas, faroles, enlosado en perspectiva y la gloria del frontón; los aros del sello se trazan, giran y brillan alrededor de la marca; sin cartel | §11.1 |
 
 ### 21.1f Hecho en v5.8
 

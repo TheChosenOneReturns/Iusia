@@ -9554,6 +9554,112 @@ body { background-image: var(--grano-papel); }
   .acceso-palacio { display: none; }
 }
 
+/* ══ Los aros del sello (§11.1, 2026-12-08): la roseta de guilloché vuelve al acceso, centrada en la marca ═══════
+   Tres aros que se trazan como con un espirógrafo, con un cometa en la punta, y después giran cada uno a su ritmo.
+   Cada aro gira en su propia capa (transform), así el giro va en la tarjeta gráfica y no repinta. */
+.acceso-sello {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.aros {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  z-index: -1;
+  inline-size: clamp(20rem, 32vw, 27rem);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  /* Se desvanecen hacia abajo: alrededor de la marca, sí; detrás del nombre y del lema, no. */
+  mask: linear-gradient(to bottom, #000 0%, #000 44%, transparent 76%);
+}
+
+.aros-defs { position: absolute; }
+
+.aro,
+.aro-luz {
+  position: absolute;
+  inset: 0;
+}
+
+.aro-giro {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+.aro-linea { stroke-width: 0.8; opacity: 0.3; }
+.aro-brillo { stroke: #fff; stroke-width: 1.1; }
+
+/* Dos haces de luz quietos, arriba a la izquierda y a la derecha: cada línea brilla al pasar por ellos. */
+.aro-luz {
+  opacity: 0.5;
+  mask: conic-gradient(from -64deg, transparent 0deg, #000 24deg, transparent 58deg, transparent 110deg, #000 134deg, transparent 168deg);
+}
+
+.aro-cometa { display: none; }
+
+/* En el teléfono, la marca va en fila con el nombre: los aros la rodean, chicos, sin tapar el formulario. */
+@media (width < 48rem) {
+  .aros { inline-size: 11.5rem; }
+  .aro-linea { opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .aro-giro {
+    will-change: transform;
+    animation: aro-gira var(--vuelta) linear infinite;
+    animation-direction: var(--sentido);
+  }
+
+  .acceso-tinta[data-paused] .aro-giro { animation-play-state: paused; }
+
+  /* Al llegar, cada aro se traza de punta a punta, de adentro hacia afuera; su brillo aparece cuando está entero. */
+  .aros[data-animar] .aro-linea {
+    stroke-dasharray: 1 1;
+    animation: aro-traza 1.9s var(--pluma, cubic-bezier(0.4, 0.05, 0.3, 1)) var(--entra) both;
+  }
+
+  .aros[data-animar] .aro-cometa { display: inline; }
+
+  .aro-cometa-punta,
+  .aro-cometa-halo {
+    visibility: hidden;
+    stroke-dasharray: var(--luz) 3;
+    animation:
+      palacio-luz-corre 1.9s var(--pluma, cubic-bezier(0.4, 0.05, 0.3, 1)) var(--entra),
+      palacio-luz-brilla 1.9s linear var(--entra);
+  }
+
+  .aro-cometa-punta { --luz: 0.012; stroke: #fff; stroke-width: 2.4; }
+  .aro-cometa-halo { --luz: 0.035; stroke: #d9ccff; stroke-width: 7; stroke-opacity: 0.4; }
+
+  /* El brillo aparece con el aro entero y destella cuando el sello del frontón se enciende. */
+  .aros[data-animar] .aro-luz {
+    animation:
+      aro-luz-entra 1.2s var(--ease-out) calc(var(--entra) + 1.5s) both,
+      aro-luz-destello 1.5s cubic-bezier(0.3, 0.6, 0.35, 1) calc(5.05s + var(--entra) * 0.3);
+  }
+}
+
+@keyframes aro-gira { to { transform: rotate(1turn); } }
+@keyframes aro-traza { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes aro-luz-entra { from { opacity: 0; } to { opacity: 0.5; } }
+
+@keyframes aro-luz-destello {
+  0% { opacity: 0.5; }
+  30% { opacity: 1; }
+  100% { opacity: 0.5; }
+}
+
+@media (forced-colors: active), print {
+  .aros { display: none; }
+}
+
 /* ══ v5.8 · El nombre: IUSIA en mayúsculas romanas, con IUS resaltado (ius: el derecho, en latín) ═══════
    IUS va en blanco con un degradé lila, más pesado; IA, más liviano y en el lila de las etiquetas. Un destello cruza
    IUS al pasar el puntero por la marca y, en el acceso, cuando termina de construirse el palacio. */

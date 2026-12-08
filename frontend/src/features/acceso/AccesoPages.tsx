@@ -8,6 +8,7 @@ import { formatIsoDate } from '../../lib/format'
 import { passwordOk, requirements } from './password'
 import { navigateWithTransition } from '../../lib/viewTransition'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
+import { ArosDelSello } from '../../components/brand/ArosDelSello'
 import { Marca } from '../../components/brand/Marca'
 import { Mazo } from '../../components/brand/Mazo'
 import { NombreIusia } from '../../components/brand/NombreIusia'
@@ -62,7 +63,7 @@ function AccessLayout({ title, intro, children, golpe = 0 }: { title: string; in
   return (
     <div className="acceso">
       <aside className="acceso-tinta" data-paused={hidden || undefined} data-obra={primeraVez || undefined} aria-hidden="true">
-        {/* El palacio que se construye (DESIGN.md §11.1), en su propio chunk. Sin los aros de la roseta de fondo. */}
+        {/* El palacio que se construye (DESIGN.md §11.1), en su propio chunk. */}
         {palacio && (
           <Suspense fallback={null}>
             <PalacioEnObra animar={primeraVez} className="acceso-palacio" />
@@ -70,7 +71,11 @@ function AccessLayout({ title, intro, children, golpe = 0 }: { title: string; in
         )}
         <div className="acceso-tinta-contenido">
           <div className="acceso-identidad">
-            <Marca tamano={92} animar className="acceso-marca" />
+            {/* Los aros de la roseta rodean la marca y llegan con el palacio, así destellan con su sello. */}
+            <span className="acceso-sello">
+              {palacio && <ArosDelSello animar={primeraVez} />}
+              <Marca tamano={92} animar className="acceso-marca" />
+            </span>
             <p className="acceso-nombre-grande"><NombreIusia /></p>
           </div>
           <p className="acceso-lema">Cada monto, con su fórmula, su norma y su fuente.</p>

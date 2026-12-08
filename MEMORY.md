@@ -26,6 +26,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-08 · humano/ficha-del-caso · vuelven los aros del sello al acceso (pedido por el humano)
+
+- **Decisión:** `ArosDelSello` trae de vuelta la roseta de guilloché, con las rutas de `roseta.svg`. Son tres aros centrados en la marca que llegan con el palacio.
+  - Se trazan como con un espirógrafo, con un cometa en la punta.
+  - Giran sin parar, a 90, 120 y 160 s por vuelta, el del medio al revés.
+  - Brillan al pasar por dos haces de luz quietos y destellan cuando el sello del frontón se enciende.
+  - Se desvanecen hacia abajo para no pasar detrás del nombre ni del lema.
+- **Rendimiento:** cada aro gira en su capa (`transform`), así el giro no repinta: con la obra terminada, 166 cuadros por segundo. Durante la obra, 123 en escritorio. Con la CPU cuatro veces más lenta, unos 25 en escritorio y 22 en el teléfono.
+  - Lo que pesa con la CPU lenta es pintar el palacio: sin los aros, 23.
+  - Pasadas de 24 líneas y menos luces daban 26 y perdían detalle, así que se descartaron.
+- **Móvil:** revisado en 360, 390 (también «Crear cuenta»), el teléfono acostado y la tableta, sin desborde.
+
 ### 2026-12-08 · humano/ficha-del-caso · el palacio del acceso se dibuja prolijo y sin la etimología (pedido por el humano)
 
 - **Decisión:** el acceso ya no muestra «*Ius*: el derecho, en latín».
