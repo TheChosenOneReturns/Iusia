@@ -138,6 +138,30 @@ describe('Planificador de moratoria', () => {
     expect(post).toHaveBeenCalledWith('/v1/haber-inicial', expect.objectContaining({ body: request }))
   })
 
+  it('deja ver y cambiar el régimen de un servicio por moratoria', async () => {
+    const user = userEvent.setup()
+    const store = new CaseStore()
+    store.load({
+      'carga.datos': haberSolicitudEjemplo.value,
+      'carga.paso': 1,
+      'carga.servicios': [{ id: 'm-1', desde: '1995-01-01', hasta: '2005-12-31', tipo: 'autonomo', con_aportes: true, moratoria: true, regimen_moratoria: 'ley_27705' }],
+    })
+    renderPage(store, '/caso')
+
+    const servicio = within(screen.getByRole('group', { name: 'Servicio 1' }))
+    const regimen = servicio.getByRole('combobox', { name: /Régimen de la moratoria/ })
+    expect(regimen).toHaveValue('ley_27705')
+    expect(servicio.getByText(/cuentan solo para el requisito de servicios/)).toBeVisible()
+
+    await user.selectOptions(regimen, 'ley_24476')
+    expect(store.get<ServiceInput[]>('carga.servicios')[0].regimen_moratoria).toBe('ley_24476')
+    await user.selectOptions(regimen, '')
+    expect(store.get<ServiceInput[]>('carga.servicios')[0].regimen_moratoria).toBeUndefined()
+
+    await user.click(servicio.getByRole('checkbox', { name: 'Por moratoria' }))
+    expect(servicio.queryByRole('combobox', { name: /Régimen de la moratoria/ })).not.toBeInTheDocument()
+  })
+
   it('pide los datos que faltan antes de calcular', async () => {
     const user = userEvent.setup()
     post.mockReset()

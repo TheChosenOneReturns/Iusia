@@ -19,7 +19,7 @@ import { activitiesOf, useDifferentialCatalog } from './differentialCatalog'
 import { DifferentialActivityFields } from './DifferentialActivityFields'
 import { importPayRows, importServiceRows } from './historyCsv'
 import { HistoryDocumentInput } from './HistoryDocumentInput'
-import { zonasAustrales, type ZonaAustral } from './caseLabels'
+import { moratoriumRegimes, zonasAustrales, type ZonaAustral } from './caseLabels'
 import { SpecialRegimeFields } from './SpecialRegimeFields'
 import {
   baseModes, initialRegimeDraft, normalizeRegimeDraft, parseRegime, regimeLabels, scopeLabels,
@@ -240,6 +240,7 @@ function CaseReview({ request }: { request: CaseRequest }) {
             <li key={index}>
               {formatIsoDate(service.desde)} al {formatIsoDate(service.hasta)} · {serviceTypes[service.tipo]} · {service.con_aportes ? 'Con aportes' : 'Sin aportes'}
               {service.moratoria && ' · Por moratoria'}
+              {service.moratoria && service.regimen_moratoria && ` (${moratoriumRegimes[service.regimen_moratoria]})`}
               {service.regimen_diferencial && ' · ' + differentialLabels[service.regimen_diferencial]}
             </li>
           ))}
@@ -735,6 +736,12 @@ export function CaseWizard({
                     })} />
                   Por moratoria
                 </label>
+                {service.moratoria && (
+                  <CaseSelect<keyof typeof moratoriumRegimes | ''> id={'servicio-moratoria-' + service.id} label="Régimen de la moratoria"
+                    options={moratoriumRegimes} emptyLabel="Sin indicar" error={errors['servicios.' + index + '.regimen_moratoria']}
+                    hint="Con un régimen, los meses cuentan solo para el requisito de servicios: no suman años a la PC ni a la PAP."
+                    value={service.regimen_moratoria ?? ''} onChange={(value) => changeService(index, { regimen_moratoria: value || undefined })} />
+                )}
               </div>
               <button type="button" className={secondaryButton + ' justify-self-start'}
                 onClick={() => { setServices((rows) => rows.filter((row) => row.id !== service.id)); setErrors({}) }}

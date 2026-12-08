@@ -4,6 +4,12 @@ export const serviceTypes = {
   autonomo: 'Autónomo o monotributo',
 } as const
 
+/** Régimen de un servicio por moratoria (contrato T-39): con régimen, los meses cuentan solo para el requisito. */
+export const moratoriumRegimes = {
+  ley_24476: 'Ley 24.476',
+  ley_27705: 'Ley 27.705 (UCAP o Unidad de Pago)',
+} as const
+
 export const benefits = {
   jubilacion_ordinaria: 'Jubilación ordinaria',
   edad_avanzada: 'Prestación por edad avanzada',
