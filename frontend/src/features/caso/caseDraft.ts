@@ -134,7 +134,8 @@ export function prepareCase(
     ...(services.actividad_diferencial ? { actividad_diferencial: services.actividad_diferencial } : {}),
     ...(services.requisitos_diferenciales ? { requisitos_diferenciales: services.requisitos_diferenciales } : {}),
     ...(services.fecha_solicitud ? { fecha_solicitud: services.fecha_solicitud } : {}),
-    ...(pay.modo === 'mensual' && pay.remuneraciones.length > 0 ? { remuneraciones: pay.remuneraciones } : {}),
+    // Con remuneraciones, pide el promedio mes por mes para exportar los 120 meses (contrato T-85).
+    ...(pay.modo === 'mensual' && pay.remuneraciones.length > 0 ? { remuneraciones: pay.remuneraciones, detalle_promedio: true } : {}),
     ...(pay.modo === 'simulacion' ? { promedio_actualizado: pay.promedio_actualizado } : {}),
     ...(regimen !== 'general' ? { regimen, regimen_especial: special } : {}),
     ...(otherBenefits !== undefined ? { otras_prestaciones: otherBenefits } : {}),

@@ -1678,6 +1678,13 @@ export interface components {
              *     nacimiento (si no, 422).
              */
             fecha_solicitud?: components["schemas"]["Fecha"];
+            /**
+             * @description Pide el detalle mes por mes del promedio de las remuneraciones en relación de dependencia
+             *     (`HaberInicialResultado.detalle_promedio`), por ejemplo para exportarlo. No cambia ningún importe. Sin
+             *     el campo, la respuesta es la de siempre.
+             * @default false
+             */
+            detalle_promedio?: boolean;
         };
         /**
          * @description Régimen de la jubilación ordinaria. Fuera de `general`, exige `regimen_especial` y
@@ -1925,6 +1932,7 @@ export interface components {
                 total: number;
             };
             promedio_actualizado: components["schemas"]["Monto"];
+            detalle_promedio?: components["schemas"]["DetallePromedio"];
             haber_minimo: components["schemas"]["Monto"];
             haber_maximo: components["schemas"]["Monto"];
             /** @description Falta si el SMVM del mes de alta no está cargado o si el alta es anterior a enero 2018 (Res. SSS 25-E/2017 art. 1). */
@@ -1972,6 +1980,63 @@ export interface components {
             trazabilidad: components["schemas"]["Paso"][];
             advertencias: string[];
             version_datos: components["schemas"]["Periodo"];
+        };
+        /**
+         * @description El promedio de las remuneraciones en relación de dependencia, mes por mes (Ley 24.241 art. 24 inc. a;
+         *     Res. SSS 3/2021). Llega solo si la solicitud pide `detalle_promedio` y el promedio sale de `remuneraciones`
+         *     en relación de dependencia; en el modo simulación (`promedio_actualizado` en la solicitud) no viene.
+         *
+         *     Cada mes trae los valores que usa el promedio: las remuneraciones del mes sumadas entre empleos, menos el
+         *     SAC informado, con la base imponible máxima del mes desde 02/1994, multiplicadas por el coeficiente de
+         *     actualización al cese. `actualizada` se redondea al centavo; `suma_actualizada` y `promedio` se calculan con
+         *     los valores sin redondear y después se redondean, así la suma de la columna puede diferir en centavos.
+         */
+        DetallePromedio: {
+            /** @description Primer mes del período, 119 meses antes del cese. */
+            desde: components["schemas"]["Periodo"];
+            /** @description El mes del cese. */
+            hasta: components["schemas"]["Periodo"];
+            /** @description Meses con remuneración en relación de dependencia. Es el divisor del promedio. */
+            meses_computados: number;
+            /** @description Meses en que se tomó la base imponible máxima en lugar de la remuneración. */
+            meses_con_tope: number;
+            /** @description Meses en que se restó el SAC informado. */
+            meses_con_sac: number;
+            /** @description Suma de las remuneraciones actualizadas de los meses computados. */
+            suma_actualizada: components["schemas"]["Monto"];
+            /** @description suma_actualizada / meses_computados. Es el promedio de dependencia, el que informa `promedio_actualizado`. */
+            promedio: components["schemas"]["Monto"];
+            /** @description Los 120 meses del período, del más antiguo al del cese. */
+            meses: components["schemas"]["MesDelPromedio"][];
+        };
+        /**
+         * @description Un mes del período del promedio. Sin remuneración en relación de dependencia, `computa` es `false`, el mes
+         *     no entra en el divisor y no trae importes.
+         */
+        MesDelPromedio: {
+            periodo: components["schemas"]["Periodo"];
+            /** @description Tiene remuneración en relación de dependencia y entra en el promedio. */
+            computa: boolean;
+            /** @description Suma de las remuneraciones del mes, tal como llegaron (con el SAC, si lo incluyen). */
+            remuneracion?: components["schemas"]["Monto"];
+            /** @description SAC informado del mes (`Remuneracion.sac`). Falta si no hay. */
+            sac?: components["schemas"]["Monto"];
+            /** @description remuneracion − sac. */
+            computable?: components["schemas"]["Monto"];
+            /** @description Base imponible máxima del mes. Falta antes de 02/1994, cuando no había tope. */
+            tope?: components["schemas"]["Monto"];
+            /** @description La computable superó el tope y se tomó el tope. */
+            topeada?: boolean;
+            /** @description La computable, o el tope si es menor. */
+            tomada?: components["schemas"]["Monto"];
+            /**
+             * @description Coeficiente de actualización del mes al cese, con 12 decimales: alcanzan para que tomada × coeficiente
+             *     dé `actualizada` al centavo. Su fórmula está en el paso «Promedio de remuneraciones actualizado» de
+             *     `trazabilidad`.
+             */
+            coeficiente?: components["schemas"]["Decimal"];
+            /** @description tomada × coeficiente. */
+            actualizada?: components["schemas"]["Monto"];
         };
         /**
          * @description Lo que llega al bolsillo en el mes de alta: `total_mensual` menos el aporte al INSSJP (PAMI) que ANSES

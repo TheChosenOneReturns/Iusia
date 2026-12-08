@@ -27,6 +27,7 @@ import { useCaseField } from '../../lib/caso/caseStore'
 import { useSession } from '../../lib/casos/session'
 import type { CaseRequest } from '../caso/caseDraft'
 import { CaseSummary } from './CaseSummary'
+import { RemuneracionesExport } from './RemuneracionesExport'
 
 /** Cada dato de `regimen_diferencial` con el formato de su tipo: decimales con coma y fechas DD/MM/AAAA. */
 function detailText(value: DifferentialDetail[1], kind: DifferentialDetail[2]) {
@@ -243,6 +244,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
           ? [{ id: 'requisitos-section', label: 'Requisitos y avisos', count: result.requisitos.length || result.advertencias.length }]
           : []),
         { id: 'trace-section', label: 'Trazabilidad', count: result.trazabilidad.length },
+        ...(result.detalle_promedio ? [{ id: 'remuneraciones-section', label: 'Remuneraciones', count: result.detalle_promedio.meses_computados }] : []),
       ]
     : []
 
@@ -498,6 +500,10 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
               <StepTraceList steps={comparison.result.trazabilidad} />
             </section>
           )}
+
+          {/* Al final: los 120 meses del promedio, para descargar en Excel. */}
+          <RemuneracionesExport result={result} request={calculation.request} nombre={caseName ?? session.casoAbierto?.nombre}
+            criterio={criterion ? criteria[criterion] : undefined} />
         </>
       ) : (
         <div className="surface state-empty grid justify-items-start gap-3 p-6">

@@ -1374,6 +1374,41 @@ a.case-thread-link:hover {
   .ficha-caso-dato:nth-child(even) { border-inline-start: 1px solid var(--color-slate-200); }
 }
 
+/*
+ * Las 120 remuneraciones (DESIGN.md §21.1t): al final del resultado, la planilla para descargar. El texto y los datos
+ * a la izquierda y el botón a la derecha; en un contenedor angosto, uno debajo del otro.
+ */
+.remuneraciones-export {
+  container: remuneraciones / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  padding: 1.15rem 1.35rem;
+  background:
+    linear-gradient(100deg, color-mix(in oklab, var(--hue, var(--brand)) 10%, var(--surface-paper)), var(--surface-paper) 65%);
+}
+
+.remuneraciones-export-texto { display: grid; gap: 0.6rem; min-inline-size: 0; }
+
+.remuneraciones-export-datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.4rem;
+  margin: 0;
+}
+
+.remuneraciones-export-datos > div { display: grid; gap: 0.1rem; }
+.remuneraciones-export-datos dt { color: var(--color-slate-600); font-size: 0.75rem; }
+.remuneraciones-export-datos dd { margin: 0; color: var(--color-slate-900); font-weight: 600; }
+.remuneraciones-export-accion { display: grid; justify-items: end; gap: 0.4rem; }
+
+@container remuneraciones (width < 40rem) {
+  .remuneraciones-export { grid-template-columns: minmax(0, 1fr); }
+  .remuneraciones-export-accion { justify-items: stretch; }
+  .remuneraciones-export-accion button { justify-content: center; }
+}
+
 /* ── Sticky Section Anchor Bar ──────────────────────────────────── */
 
 .section-anchors {
