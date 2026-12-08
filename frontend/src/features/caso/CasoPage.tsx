@@ -36,9 +36,9 @@ export function CasoPage({ onCalculated }: {
   const [calculo] = useCaseField<InitialCalculation | undefined>('haber.calculo', undefined)
   const session = useSession()
   const nombreCaso = nombre ?? session.casoAbierto?.nombre
-  const nacimiento = datos?.afiliado.fecha_nacimiento
+  const nacimiento = datos?.afiliado?.fecha_nacimiento
   const cese = datos?.fecha_cese
-  const sexo = datos?.afiliado.sexo === 'mujer' ? 'Mujer' : datos?.afiliado.sexo === 'varon' ? 'Varón' : undefined
+  const sexo = datos?.afiliado?.sexo === 'mujer' ? 'Mujer' : datos?.afiliado?.sexo === 'varon' ? 'Varón' : undefined
   const persona = [sexo, nacimiento && cese && nacimiento <= cese ? `${aniosCumplidos(nacimiento, cese)} años al cese` : undefined]
     .filter(Boolean).join(' · ')
   // Solo el promedio del cálculo de esta misma solicitud: si la carga cambió, ya no vale.

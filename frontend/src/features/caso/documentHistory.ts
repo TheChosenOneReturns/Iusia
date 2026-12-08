@@ -242,9 +242,10 @@ interface CuotaPlan { periodo: string; acreditada: boolean }
  * `ley_27705`: cuentan solo para el mínimo de servicios de la PBU (arts. 7 y 17, contrato T-39).
  */
 function moratoriaDelResumen(nombre: string): string | undefined {
+  // Al comienzo del nombre: una razón social que solo contiene esas palabras sigue siendo un empleo.
   const texto = palabras(nombre)
-  if (/\bucap\b|\bunidad (?:de )?cancelacion\b/.test(texto)) return 'UCAP (Ley 27.705, cap. III)'
-  if (/\bunidad de pago\b/.test(texto)) return 'Unidad de Pago (Ley 27.705, cap. II)'
+  if (/^(?:ucap\b|unidad (?:de )?cancelacion\b)/.test(texto)) return 'UCAP (Ley 27.705, cap. III)'
+  if (/^unidad de pago\b/.test(texto)) return 'Unidad de Pago (Ley 27.705, cap. II)'
   return undefined
 }
 
@@ -447,7 +448,7 @@ function armarAnses(doc: HistoryDocument, datos: {
   let sacSeparado = 0
   let soloEspecial = 0
   for (const mensual of mensuales) {
-    const claveFila = [mensual.cuit, mensual.periodo, mensual.imponible, mensual.sac].join('|')
+    const claveFila = [mensual.cuit, mensual.periodo, mensual.imponible, mensual.especial, mensual.sac].join('|')
     if (vistos.has(claveFila)) {
       duplicadas += 1
       continue
@@ -468,7 +469,10 @@ function armarAnses(doc: HistoryDocument, datos: {
         soloEspecial += 1
         doc.payments.push({
           id: id('r'), page: mensual.page, origen, cuit, tipoEmpleo: 'dependencia', estado: 'revisar',
-          row: { periodo: mensual.periodo, monto: mensual.especial, tipo: 'dependencia' },
+          row: {
+            periodo: mensual.periodo, monto: mensual.especial, tipo: 'dependencia',
+            ...(!esCero(mensual.sac) && centavos(mensual.sac) <= centavos(mensual.especial) ? { sac: mensual.sac } : {}),
+          },
           nota: 'REM. IMP. SS en cero y REM. REG. ESP. con importe: el mes se declaró en un régimen especial. Se propone ese importe; confirmá en el recibo o la certificación de servicios cuál es la remuneración sujeta a aportes.',
         })
         continue
@@ -661,7 +665,8 @@ function armarAnses(doc: HistoryDocument, datos: {
   if (!doc.payments.length && !doc.services.length) {
     doc.avisos.push({ nivel: 'advertencia', texto: 'Se reconoció el formato de ANSES, pero ninguna fila con datos. Si es una foto, probá con la página completa y los encabezados visibles.' })
   }
-  return moratorias.length > 0 && cuotas.length > 0
+  // El plan se incorporó solo si algún pago cayó en un mes de moratoria; si no, sigue como registro informativo.
+  return mesesMoratoria > 0
 }
 
 /** Junio o diciembre ~1,5 veces la mediana de los meses vecinos del mismo empleador (sin junio ni diciembre). */

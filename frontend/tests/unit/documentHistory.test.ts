@@ -129,6 +129,20 @@ describe('Historia Laboral de ANSES', () => {
     expect(leido.ceseSugerido).toBe('2026-10-31')
   })
 
+  it('si ningún pago del plan cae en la moratoria, el plan sigue como registro informativo', () => {
+    const lineas = historiaFicticia()
+    const plan = lineas.findIndex(({ text }) => text === 'PLAN DE PAGOS')
+    const conPlanAjeno = lineas.flatMap((linea, indice) => {
+      if (linea.text.startsWith('PAGOS Y TRANSF AUTONOMOS')) return [{ ...linea, text: 'UCAP UNIDAD CANCELACION APORTE  01/1993  06/1994' }, linea]
+      if (indice === plan + 1) return [{ ...linea, text: '01/2010  10.000,00  1234567890  03/2025  10.000,00  PAGO ACREDITADO' }]
+      return [linea]
+    })
+    const leido = parseDocumentHistory(conPlanAjeno)
+
+    expect(leido.services.filter(({ tipoEmpleo, estado }) => tipoEmpleo === 'moratoria' && estado === 'revisar')).toHaveLength(1)
+    expect(leido.avisos.some(({ texto }) => texto.startsWith('Registra un plan de pagos'))).toBe(true)
+  })
+
   it('cuenta como mes con aportes el que se declaró en un régimen especial y deja su importe para revisar', () => {
     const conEspecial = historiaFicticia().map((linea) => linea.text.includes('30-22222222-2  C  09/2026')
       ? { ...linea, text: 'EMPRESA DOS FICTICIA  30-22222222-2  C D  09/2026  30  0  1.100.000,00  0,00  1.100.000,00  0,00' }

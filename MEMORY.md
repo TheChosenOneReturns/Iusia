@@ -26,6 +26,13 @@ Reglas:
 
 ## Claude
 
+### 2026-12-08 · humano/importacion-ucap · ficha del caso y filete que se dibuja (pedido por el humano)
+
+- **Decisión:** el resultado del haber abre con la ficha del caso (`CaseSummary`, DESIGN.md §21.1s): persona y edad al cese, `promedio_actualizado` con cuántas remuneraciones y de qué meses (del paso de la API), servicios con aportes y cese. La «Ficha en carga» suma nombre, persona, cese y el promedio, solo si el último cálculo es de la misma solicitud.
+- **Decisión:** la edad es la única cuenta de la pantalla: años cumplidos entre nacimiento y cese (`caseSummaryData.ts`), que no es un monto.
+- **Decisión:** el filete del `PageHeader` es el componente `Filete`: un SVG en línea con cada trazo por separado y `pathLength="1"`. Se dibuja con `stroke-dashoffset`, del centro hacia los extremos; sin movimiento permitido aparece completo.
+- **Verificación:** 348 tests, tipos, lint y build. El dibujo se midió en Playwright, porque el panel del navegador de la app no avanza el reloj de las animaciones con la ventana sin pintar.
+
 ### 2026-12-08 · humano/importacion-ucap · la importación de la Historia Laboral cuenta la UCAP y el régimen especial (pedido por el humano)
 
 - **Contexto:** una Historia Laboral real daba «4 años; se exigen 30». Tenía unos 24 años de UCAP pagos y 14 meses declarados solo en REM. REG. ESP., y el importador dejaba afuera las dos cosas. El documento no entra al repositorio: los tests usan `historiaFicticia.ts`.
