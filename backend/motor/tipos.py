@@ -6,6 +6,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING, Literal
 
 if TYPE_CHECKING:
+    from motor.analisis_haber import Alternativa, CriterioJudicial, NetoEstimado
     from motor.garantias import BonoPrevisional, SuplementoSmvm
     from motor.zona_austral import BonificacionZonaAustral
 
@@ -383,6 +384,10 @@ class ResultadoHaberInicial:
     suplemento_smvm: "SuplementoSmvm | None" = None
     bono_previsional: "BonoPrevisional | None" = None
     bonificacion_zona_austral: "BonificacionZonaAustral | None" = None
+    tasa_sustitucion: Decimal | None = None
+    neto_estimado: "NetoEstimado | None" = None
+    alternativas: tuple["Alternativa", ...] = ()
+    criterios_judiciales: tuple["CriterioJudicial", ...] = ()
 
     @property
     def cumple_requisitos(self) -> bool:
@@ -414,6 +419,15 @@ class ResultadoHaberInicial:
             garantias["bono_previsional"] = self.bono_previsional.a_contrato()
         if self.bonificacion_zona_austral is not None:
             garantias["bonificacion_zona_austral"] = self.bonificacion_zona_austral.a_contrato()
+        analisis: dict = {}
+        if self.tasa_sustitucion is not None:
+            analisis["tasa_sustitucion"] = texto_decimal(self.tasa_sustitucion)
+        if self.neto_estimado is not None:
+            analisis["neto_estimado"] = self.neto_estimado.a_contrato()
+        if self.alternativas:
+            analisis["alternativas"] = [a.a_contrato() for a in self.alternativas]
+        if self.criterios_judiciales:
+            analisis["criterios_judiciales"] = [c.a_contrato() for c in self.criterios_judiciales]
         return {
             "periodo_alta": self.periodo_alta,
             "haber_inicial": texto_monto(self.haber_inicial),
@@ -435,6 +449,7 @@ class ResultadoHaberInicial:
             "haber_maximo": texto_monto(self.haber_maximo),
             **garantias,
             "total_mensual": texto_monto(self.total_mensual),
+            **analisis,
             "requisitos": [
                 {"requisito": r.requisito, "cumple": r.cumple, "detalle": r.detalle}
                 for r in self.requisitos

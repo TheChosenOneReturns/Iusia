@@ -151,6 +151,8 @@ describe('T-53 · garantías del haber inicial', () => {
       'Bono previsional',
       'Haber considerado para el bono',
       'Total del mes',
+      'Aporte al INSSJP',
+      'Neto estimado',
     ])
   })
 })

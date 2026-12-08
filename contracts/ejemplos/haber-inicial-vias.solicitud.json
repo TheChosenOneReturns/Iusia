@@ -1,0 +1,20 @@
+{
+  "summary": "Dorado: varón de 71 años con 18 años y 10 meses de aportes (datos ficticios). No llega a la jubilación ordinaria; sí a la edad avanzada y a la PUAM",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "prestacion": "jubilacion_ordinaria",
+    "afiliado": {
+      "sexo": "varon",
+      "fecha_nacimiento": "1955-04-12"
+    },
+    "servicios": [
+      {
+        "desde": "2008-01-01",
+        "hasta": "2026-10-31",
+        "tipo": "dependencia"
+      }
+    ],
+    "promedio_actualizado": "1200000.00"
+  }
+}

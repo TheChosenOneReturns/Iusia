@@ -47,6 +47,17 @@
       "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/140000-144999/144600/norma.htm"
     },
     "total_mensual": "1754455.11",
+    "tasa_sustitucion": "62.66",
+    "neto_estimado": {
+      "total_mensual": "1754455.11",
+      "base_aporte": "1754455.11",
+      "aporte_inssjp": "91942.55",
+      "neto": "1662512.56",
+      "formula": "$ 1.754.455,11 − aporte al INSSJP sobre el haber inicial y la bonificación por zona austral: 3 % × $ 444.158,46 + 6 % × $ 1.310.296,65 = $ 91.942,55",
+      "norma": "Ley 19.032 art. 8 inc. a y art. 9 (texto según la Ley 25.615 art. 6)",
+      "fuente_url": "https://biblioteca.afip.gob.ar/dcp/LEY_C_019032_1971_05_13",
+      "advertencias": []
+    },
     "requisitos": [
       {
         "requisito": "Edad",

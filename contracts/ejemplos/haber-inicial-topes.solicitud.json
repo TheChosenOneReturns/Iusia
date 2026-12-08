@@ -1,0 +1,25 @@
+{
+  "summary": "Dorado: promedio de $ 7.500.000,00 (datos ficticios); el haber máximo le quita el 24,13 % al haber",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "prestacion": "jubilacion_ordinaria",
+    "afiliado": {
+      "sexo": "varon",
+      "fecha_nacimiento": "1961-05-20"
+    },
+    "servicios": [
+      {
+        "desde": "1984-07-15",
+        "hasta": "1994-07-14",
+        "tipo": "dependencia"
+      },
+      {
+        "desde": "2001-11-01",
+        "hasta": "2026-10-31",
+        "tipo": "dependencia"
+      }
+    ],
+    "promedio_actualizado": "7500000.00"
+  }
+}

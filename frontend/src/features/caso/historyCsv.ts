@@ -1,10 +1,14 @@
 import { claveDePlanilla, fechaDePlanilla, importeDePlanilla, periodoDePlanilla, readCsvRows } from '../../lib/readCsvRows'
 import { paySchema, serviceSchema, type PayInput, type ServiceInput } from './caseDraft'
 
-/** El tipo como lo escribe una persona: «Relación de dependencia» o «Autónomo». */
+/** Monotributo cuenta como autónomo: ANSES calcula la PC y la PAP con sus rentas de referencia (docs/primer-haber-variantes.md). */
+const comoAutonomo = new Set(['monotributo', 'monotributista', 'autonomo_o_monotributo'])
+
+/** El tipo como lo escribe una persona: «Relación de dependencia», «Autónomo» o «Monotributo». */
 function tipoDePlanilla(value: string) {
   const clave = claveDePlanilla(value)
-  return clave === 'relacion_de_dependencia' ? 'dependencia' : clave
+  if (clave === 'relacion_de_dependencia') return 'dependencia'
+  return comoAutonomo.has(clave) ? 'autonomo' : clave
 }
 
 const contribution = new Map([

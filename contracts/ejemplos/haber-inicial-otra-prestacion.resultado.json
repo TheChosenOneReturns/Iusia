@@ -38,6 +38,17 @@
       "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/349760/20261029"
     },
     "total_mensual": "484158.46",
+    "tasa_sustitucion": "148.05",
+    "neto_estimado": {
+      "total_mensual": "484158.46",
+      "base_aporte": "444158.46",
+      "aporte_inssjp": "13324.75",
+      "neto": "470833.71",
+      "formula": "$ 484.158,46 − aporte al INSSJP sobre el haber inicial: 3 % × $ 444.158,46 = $ 13.324,75",
+      "norma": "Ley 19.032 art. 8 inc. a y art. 9 (texto según la Ley 25.615 art. 6)",
+      "fuente_url": "https://biblioteca.afip.gob.ar/dcp/LEY_C_019032_1971_05_13",
+      "advertencias": []
+    },
     "requisitos": [
       {
         "requisito": "Edad",

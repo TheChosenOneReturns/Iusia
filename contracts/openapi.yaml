@@ -190,6 +190,11 @@ paths:
         compensación de 2 años de edad excedente por 1 de servicios faltantes. La respuesta trae los límites
         usados en `regimen_diferencial`. Solo con `prestacion: jubilacion_ordinaria` y `regimen: general`
         (si no, 422). Criterios pendientes en el issue #94.
+
+        Además del haber, la respuesta trae la tasa de sustitución, el neto estimado (el total del mes menos el aporte
+        al INSSJP), las otras vías de acceso cuando la prestación pedida no se cumple (edad avanzada y PUAM) y los topes
+        aplicados que la Corte Suprema declaró inconstitucionales en algún caso, con el haber sin cada uno
+        (`criterios_judiciales`). La investigación está en `docs/primer-haber-variantes.md` (T-82).
       requestBody:
         required: true
         content:
@@ -219,6 +224,10 @@ paths:
                 $ref: './ejemplos/haber-inicial-universitaria-simultanea.solicitud.json'
               zona_austral:
                 $ref: './ejemplos/haber-inicial-zona-austral.solicitud.json'
+              otras_vias:
+                $ref: './ejemplos/haber-inicial-vias.solicitud.json'
+              topes_y_reclamos:
+                $ref: './ejemplos/haber-inicial-topes.solicitud.json'
       responses:
         '200':
           description: Haber inicial con su desglose y trazabilidad.
@@ -254,6 +263,10 @@ paths:
                   $ref: './ejemplos/haber-inicial-universitaria-simultanea.resultado.json'
                 zona_austral:
                   $ref: './ejemplos/haber-inicial-zona-austral.resultado.json'
+                otras_vias:
+                  $ref: './ejemplos/haber-inicial-vias.resultado.json'
+                topes_y_reclamos:
+                  $ref: './ejemplos/haber-inicial-topes.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -3460,10 +3473,39 @@ components:
           description: |
             Lo que se cobra en el mes de alta: el haber inicial más el suplemento del art. 125 bis, la bonificación por
             zona austral y el bono, que no integra el haber.
+        tasa_sustitucion:
+          $ref: '#/components/schemas/Porcentaje'
+          description: |
+            Qué parte del promedio actualizado reemplaza el haber: haber_inicial / promedio_actualizado × 100, a dos
+            decimales. En modo simulación usa el promedio informado. Falta si el promedio es cero. Es un indicador, sin
+            norma propia: ninguna ley fija un porcentaje mínimo para el régimen general.
+        neto_estimado:
+          $ref: '#/components/schemas/NetoEstimado'
+        alternativas:
+          type: array
+          description: |
+            Otras prestaciones con los mismos datos, para elegir la vía de acceso. Falta si no hay ninguna.
+            - Si no se cumplen los requisitos de la prestación pedida: la prestación por edad avanzada (cuando se pidió
+              la jubilación ordinaria en el régimen general, sin servicios diferenciales) y la PUAM.
+            - Si se pidió la edad avanzada: también la jubilación ordinaria, que no reduce la PBU.
+            Cada una dice si está disponible con lo que la API puede evaluar; lo demás va en `a_confirmar`.
+          items:
+            $ref: '#/components/schemas/AlternativaPrestacion'
+        criterios_judiciales:
+          type: array
+          description: |
+            Los topes que se aplicaron a este haber y que la Corte Suprema declaró inconstitucionales en un caso
+            concreto, con el haber sin cada uno. Solo los que cambian el haber, y no en los regímenes especiales. No son
+            el haber que paga ANSES: sirven para evaluar un reclamo, que se resuelve caso por caso. Falta si no hay
+            ninguno. El criterio ISBIC (*Elliff*, *Blanco*) se compara aparte, con `criterio_actualizacion`.
+          items:
+            $ref: '#/components/schemas/CriterioJudicialHaber'
         requisitos:
           type: array
           description: |
-            Régimen general: los del art. 19 de la Ley 24.241. Régimen especial: los propios del régimen
+            Régimen general: los del art. 19 de la Ley 24.241. Con `prestacion: edad_avanzada`, los del art. 34 bis:
+            edad, servicios, aportes recientes y, con servicios como autónomo, 5 años de afiliación (ap. 2 c), que
+            la API cuenta desde el primer servicio como autónomo cargado. Régimen especial: los propios del régimen
             (esquema `Regimen`); los generales no se evalúan. Con servicios diferenciales: los del régimen
             diferencial o, si no se cumplen y sí los del art. 19, los del régimen general
             (`regimen_diferencial.requisitos_aplicados`).
@@ -3479,6 +3521,136 @@ components:
             type: string
         version_datos:
           $ref: '#/components/schemas/Periodo'
+
+    NetoEstimado:
+      type: object
+      additionalProperties: false
+      required: [total_mensual, base_aporte, aporte_inssjp, neto, formula, norma, fuente_url, advertencias]
+      description: |
+        Lo que llega al bolsillo en el mes de alta: `total_mensual` menos el aporte al INSSJP (PAMI) que ANSES
+        descuenta del haber (Ley 19.032 art. 8 inc. a y art. 9, texto según la Ley 25.615 art. 6): 3 % hasta el haber
+        mínimo y 6 % sobre lo que lo excede. Un beneficio del SIPA paga el inc. a; el inc. b es del régimen de
+        autónomos anterior.
+        - Base: el haber inicial y la bonificación por zona austral, la misma que la liquidación. El bono no es
+          remunerativo y no aporta. El suplemento del art. 125 bis no se suma (criterio: la API no encontró la regla).
+        - No descuenta el impuesto a las Ganancias, la cuota de una moratoria, cuotas de créditos ni otros
+          descuentos voluntarios: `advertencias` avisa cuando puede haberlos.
+      properties:
+        total_mensual:
+          $ref: '#/components/schemas/Monto'
+          description: El `total_mensual` del resultado.
+        base_aporte:
+          $ref: '#/components/schemas/Monto'
+        aporte_inssjp:
+          $ref: '#/components/schemas/Monto'
+          description: 0,03 × mín(base; haber mínimo) + 0,06 × máx(0; base − haber mínimo), redondeado al centavo.
+        neto:
+          $ref: '#/components/schemas/Monto'
+          description: total_mensual − aporte_inssjp.
+        formula:
+          type: string
+        norma:
+          type: string
+        fuente_url:
+          type: string
+          format: uri
+        advertencias:
+          type: array
+          description: |
+            Con un haber de más de 8 haberes mínimos, la deducción específica de los jubilados en el impuesto a las
+            Ganancias, que puede generar retención. Con servicios por moratoria, la cuota del plan, que también se
+            descuenta del haber.
+          items:
+            type: string
+
+    AlternativaPrestacion:
+      type: object
+      additionalProperties: false
+      required: [prestacion, disponible, requisitos, a_confirmar, notas, norma, fuente_url]
+      description: |
+        Otra prestación con los mismos datos de la solicitud.
+        - `edad_avanzada` y `jubilacion_ordinaria`: el mismo cálculo con la otra prestación (Ley 24.241 arts. 19 y 34
+          bis): mismos servicios, promedio, topes y garantías. La edad avanzada paga el 70 % de la PBU.
+        - `puam`: Pensión Universal para el Adulto Mayor (Ley 27.260 arts. 13 a 16, texto según la Ley 27.467): el 80 %
+          del haber mínimo del alta, redondeado al centavo, con movilidad. No genera pensión. Rige desde julio 2016.
+          La edad se cuenta a `fecha_solicitud` o, sin ella, a `fecha_cese`. La API evalúa la edad y si se declaran
+          otras prestaciones; la residencia, la evaluación socioeconómica y no trabajar van en `a_confirmar`.
+      properties:
+        prestacion:
+          type: string
+          enum: [jubilacion_ordinaria, edad_avanzada, puam]
+        disponible:
+          type: boolean
+          description: Se cumplen todos los `requisitos`. No incluye lo que va en `a_confirmar`.
+        haber:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            Haber mensual de esa prestación en el mes de alta, sin el bono. En `edad_avanzada` y
+            `jubilacion_ordinaria`, el `haber_inicial` de ese cálculo, aunque no esté disponible (como referencia).
+            Falta en la PUAM si el alta es anterior a julio 2016.
+        requisitos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Requisito'
+        a_confirmar:
+          type: array
+          description: Requisitos que la API no puede comprobar con los datos de la solicitud.
+          items:
+            type: string
+        notas:
+          type: array
+          description: Diferencias que importan al elegir, por ejemplo si genera pensión o con qué es incompatible.
+          items:
+            type: string
+        norma:
+          type: string
+        fuente_url:
+          type: string
+          format: uri
+
+    CriterioJudicialHaber:
+      type: object
+      additionalProperties: false
+      required: [criterio, precedente, norma, haber, diferencia, quita, descripcion]
+      description: |
+        Un tope aplicado al haber que la Corte Suprema declaró inconstitucional en un caso concreto. Cada criterio quita
+        un solo tope y deja los demás.
+        - `sin_tope_anios_pc`: la PC con todos los años anteriores al 01/07/1994, no solo 35 (Ley 24.241 art. 24;
+          CSJN, *Barrios*, 21/08/2013). La PC sigue con el tope del art. 26, calculado con todos esos años.
+          `quita`: la parte de la PC que se pierde.
+        - `sin_tope_pc`: la PC sin el tope del art. 26, 0,208 haberes mínimos por año (Res. SSS 3/2021 ap. 8; CSJN,
+          *Argento*, 26/03/2013, con una quita de más del 70 %). `quita`: la parte de la PC que se pierde.
+        - `sin_tope_maximo`: el haber sin el haber máximo (Ley 24.463 art. 9 inc. 3). Según la doctrina de
+          *Rapisarda*, es confiscatorio si la quita llega al 15 % (`alcanza_umbral`). `quita`: la parte del haber que
+          se pierde.
+        El haber sin el tope sigue acotado por los otros: si con eso no cambia, el criterio no viene.
+      properties:
+        criterio:
+          type: string
+          enum: [sin_tope_anios_pc, sin_tope_pc, sin_tope_maximo]
+        precedente:
+          type: string
+          description: Fallo de la Corte Suprema, con su carátula y fecha si se conocen.
+        norma:
+          type: string
+          description: La norma cuyo tope se cuestiona.
+        haber:
+          $ref: '#/components/schemas/Monto'
+          description: Haber inicial sin ese tope.
+        diferencia:
+          $ref: '#/components/schemas/Monto'
+          description: haber − `haber_inicial` del resultado. Siempre positiva.
+        quita:
+          $ref: '#/components/schemas/Porcentaje'
+          description: Qué porcentaje le quita el tope a la PC (los dos primeros) o al haber (el último).
+        alcanza_umbral:
+          type: boolean
+          description: Solo en `sin_tope_maximo`. La quita llega al 15 % de *Rapisarda*.
+        descripcion:
+          type: string
+        fuente_url:
+          type: string
+          format: uri
 
     RegimenEspecialResultado:
       type: object

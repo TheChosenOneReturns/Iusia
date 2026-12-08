@@ -1,5 +1,6 @@
-import { ChevronDown, Wallet } from 'lucide-react'
+import { AlertTriangle, ChevronDown, Wallet } from 'lucide-react'
 import type { ReactNode } from 'react'
+import type { components } from '../../api/schema'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay, NormBadge } from '../../components/ui/TraceabilityPrimitives'
 import { formatPeriodo } from '../../lib/format'
@@ -13,14 +14,16 @@ const keepPesosTogether = (formula: string) => formula.replaceAll('$ ', '$ ')
  * Cobro del mes de alta: el haber, el suplemento del art. 125 bis, la bonificación por zona austral y el bono, cada uno con su fórmula y su norma,
  * y el total que informa la API. No suma nada: si la API no manda `total_mensual`, no hay fila de total.
  * `id` arma los ids de la sección; en el expediente conviven el haber, el retiro y la pensión.
+ * Con `neto` (haber inicial, T-82), suma el aporte al INSSJP y el neto estimado que informa la API.
  */
-export function MonthlyPayment({ id, periodo, base, guarantees, caption, children }: {
+export function MonthlyPayment({ id, periodo, base, guarantees, caption, neto, children }: {
   id: string
   periodo: string
   /** El haber de la prestación, con el nombre que tiene en su pantalla. */
   base: { label: string; amount: string }
   guarantees: MonthlyGuarantees
   caption: string
+  neto?: components['schemas']['NetoEstimado']
   children?: ReactNode
 }) {
   if (!hasMonthlyPayment(guarantees)) return null
@@ -153,10 +156,48 @@ export function MonthlyPayment({ id, periodo, base, guarantees, caption, childre
                 <th scope="row" className="text-start">Total del mes</th>
                 <td className="col-total text-end whitespace-nowrap"><MoneyDisplay amount={total} /></td>
               </tr>
+              {neto && (
+                <>
+                  <tr className="monthly-payment-deduccion">
+                    <th scope="row" className="text-start font-medium whitespace-normal">
+                      Aporte al INSSJP (PAMI)
+                      <details className="monthly-payment-more">
+                        <summary className="monthly-payment-more-summary">
+                          Cómo se calcula
+                          <ChevronDown aria-hidden="true" size={13} className="monthly-payment-more-chevron" />
+                        </summary>
+                        <span className="monthly-payment-detail">
+                          <code className="monthly-payment-formula">{keepPesosTogether(neto.formula)}</code>
+                          <NormBadge norma={neto.norma} fuenteUrl={neto.fuente_url} />
+                        </span>
+                      </details>
+                    </th>
+                    <td className="col-total text-end whitespace-nowrap align-top">
+                      <span aria-hidden="true">− </span><span className="sr-only">menos </span>
+                      <MoneyDisplay amount={neto.aporte_inssjp} weight="medium" />
+                    </td>
+                  </tr>
+                  <tr className="monthly-payment-neto">
+                    <th scope="row" className="text-start">Neto estimado</th>
+                    <td className="col-total text-end whitespace-nowrap"><MoneyDisplay amount={neto.neto} /></td>
+                  </tr>
+                </>
+              )}
             </tfoot>
           )}
         </table>
       </div>
+      {neto && neto.advertencias.length > 0 && (
+        <div className="callout-banner is-warning m-0">
+          <div className="flex items-center gap-2">
+            <AlertTriangle aria-hidden="true" size={16} className="shrink-0" />
+            <p className="m-0 text-sm font-semibold">El neto no descuenta</p>
+          </div>
+          <ul className="m-0 grid gap-1 ps-5 text-sm">
+            {neto.advertencias.map((advertencia) => <li key={advertencia}>{advertencia}</li>)}
+          </ul>
+        </div>
+      )}
       {children}
     </section>
   )

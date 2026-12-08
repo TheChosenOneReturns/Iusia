@@ -7,25 +7,25 @@
       "codigo_verificacion": "K3V9Q2M8ZT4A-P8ZBS996",
       "secuencia": 1,
       "creada": "2026-12-06T11:40:00-03:00",
-      "version_motor": "1.0.0",
+      "version_motor": "1.1.0",
       "commit": "87d2d87",
       "version_datos": "2026-12",
       "huella_datos": "sha256:30e7d60f9bdae5128804e0afc66cc1bd5f421910eb7fb1b96ef032ed39f666ed",
       "huella_solicitud": "sha256:2986af54032c7bb209cba704cbc80bd31cf908d0de0eeeaf09830a7a6822dc6b",
-      "huella_respuesta": "sha256:e20392959fd956efd655f57ca2d354d56f23fb16c31574915572b7482ac02904"
+      "huella_respuesta": "sha256:1852173adc538de03995cdab476095813f01e611c900bfd163b58e2171483b43"
     },
     "actual": {
-      "version_motor": "1.0.0",
+      "version_motor": "1.1.0",
       "commit": "87d2d87",
       "version_datos": "2026-12",
       "huella_datos": "sha256:30e7d60f9bdae5128804e0afc66cc1bd5f421910eb7fb1b96ef032ed39f666ed",
-      "huella_respuesta": "sha256:e20392959fd956efd655f57ca2d354d56f23fb16c31574915572b7482ac02904"
+      "huella_respuesta": "sha256:1852173adc538de03995cdab476095813f01e611c900bfd163b58e2171483b43"
     },
     "identica": true,
     "motor": {
       "igual": true,
-      "antes": "1.0.0",
-      "despues": "1.0.0"
+      "antes": "1.1.0",
+      "despues": "1.1.0"
     },
     "datos": {
       "igual": true,
@@ -84,6 +84,17 @@
         "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/349760/20261029"
       },
       "total_mensual": "1253182.22",
+      "tasa_sustitucion": "62.66",
+      "neto_estimado": {
+        "total_mensual": "1253182.22",
+        "base_aporte": "1253182.22",
+        "aporte_inssjp": "61866.18",
+        "neto": "1191316.04",
+        "formula": "$ 1.253.182,22 − aporte al INSSJP sobre el haber inicial: 3 % × $ 444.158,46 + 6 % × $ 809.023,76 = $ 61.866,18",
+        "norma": "Ley 19.032 art. 8 inc. a y art. 9 (texto según la Ley 25.615 art. 6)",
+        "fuente_url": "https://biblioteca.afip.gob.ar/dcp/LEY_C_019032_1971_05_13",
+        "advertencias": []
+      },
       "requisitos": [
         {
           "requisito": "Edad",

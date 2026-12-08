@@ -12,15 +12,15 @@
       "id": "usr_4f8k2m9q",
       "nombre": "Laura Ficticia"
     },
-    "version_motor": "1.0.0",
+    "version_motor": "1.1.0",
     "commit": "87d2d87",
     "version_datos": "2026-12",
     "huella_datos": "sha256:30e7d60f9bdae5128804e0afc66cc1bd5f421910eb7fb1b96ef032ed39f666ed",
     "huella_solicitud": "sha256:2986af54032c7bb209cba704cbc80bd31cf908d0de0eeeaf09830a7a6822dc6b",
-    "huella_respuesta": "sha256:e20392959fd956efd655f57ca2d354d56f23fb16c31574915572b7482ac02904",
+    "huella_respuesta": "sha256:1852173adc538de03995cdab476095813f01e611c900bfd163b58e2171483b43",
     "huella_anterior": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
-    "huella_registro": "sha256:3c3f3fe1b7569eb2c978dd8fa507f970b1944485d96053f98c64b3c589c76308",
-    "firma": "ed25519:0E0wYttdZYZJdAlB9Esa3sgWGNt08hzOvH-JhiC0Nv-1gn-tY9txtYks9b4NeXq1zFyb4OATOgBcSsh6H5JNAg",
+    "huella_registro": "sha256:c3b53f0a353756ce786a09b62bddc0a7c2a59c13484d71a9d6bf4f82d25e1747",
+    "firma": "ed25519:27WFH42bcTY7YpuinOng63wFxXdC2H4OfdVcaPFKnR3kFQVCsEmzMliGjl-JLB5gQ_VUL3qy1PGCTkUwUDXPAw",
     "solicitud": {
       "periodo_alta": "2026-11",
       "fecha_cese": "2026-10-31",
@@ -84,6 +84,17 @@
         "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/349760/20261029"
       },
       "total_mensual": "1253182.22",
+      "tasa_sustitucion": "62.66",
+      "neto_estimado": {
+        "total_mensual": "1253182.22",
+        "base_aporte": "1253182.22",
+        "aporte_inssjp": "61866.18",
+        "neto": "1191316.04",
+        "formula": "$ 1.253.182,22 − aporte al INSSJP sobre el haber inicial: 3 % × $ 444.158,46 + 6 % × $ 809.023,76 = $ 61.866,18",
+        "norma": "Ley 19.032 art. 8 inc. a y art. 9 (texto según la Ley 25.615 art. 6)",
+        "fuente_url": "https://biblioteca.afip.gob.ar/dcp/LEY_C_019032_1971_05_13",
+        "advertencias": []
+      },
       "requisitos": [
         {
           "requisito": "Edad",
