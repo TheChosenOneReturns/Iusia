@@ -3,10 +3,10 @@
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Protocol
 
-from motor.tipos import CriterioActualizacion, ErrorDeSolicitud, Remuneracion
+from motor.tipos import CriterioActualizacion, ErrorDeSolicitud, Remuneracion, texto_monto
 from tablas import SinDatos, TablaMontos
 from tablas.montos_historicos import TablaBasesAnteriores, TablaMontosHistoricos
 from tablas.periodos import sumar_meses
@@ -23,6 +23,8 @@ from tablas.remuneraciones import (
 )
 
 MESES_PROMEDIO_DEPENDENCIA = 120
+DOCE_DECIMALES = Decimal("0.000000000001")
+"""Así se informa el coeficiente de cada mes en el detalle del promedio (T-85)."""
 INICIO_TOPE_REMUNERACIONES = "1994-02"
 """Las remuneraciones anteriores al 01/02/1994 no tienen tope (Res. SSS 3/2021, ap. 4 y 5)."""
 
@@ -202,6 +204,95 @@ def _ultimo_cese(ultimo_periodo: str) -> str:
 
 
 @dataclass(frozen=True)
+class MesDelPromedio:
+    """Un mes del período del promedio de dependencia, con los valores que usa el promedio (T-85).
+
+    Sin remuneración en relación de dependencia (`remuneracion` en None), el mes no computa.
+    """
+
+    periodo: str
+    remuneracion: Decimal | None = None
+    sac: Decimal = Decimal(0)
+    tope: Decimal | None = None
+    coeficiente: Decimal | None = None
+
+    @property
+    def computa(self) -> bool:
+        return self.remuneracion is not None
+
+    @property
+    def computable(self) -> Decimal:
+        return (self.remuneracion or Decimal(0)) - self.sac
+
+    @property
+    def topeada(self) -> bool:
+        return self.tope is not None and self.computable > self.tope
+
+    @property
+    def tomada(self) -> Decimal:
+        return self.tope if self.topeada and self.tope is not None else self.computable
+
+    @property
+    def actualizada(self) -> Decimal:
+        return self.tomada * (self.coeficiente or Decimal(0))
+
+    def a_contrato(self) -> dict:
+        """Esquema MesDelPromedio de contracts/openapi.yaml."""
+        if not self.computa:
+            return {"periodo": self.periodo, "computa": False}
+        datos = {
+            "periodo": self.periodo,
+            "computa": True,
+            "remuneracion": texto_monto(self.remuneracion),
+        }
+        if self.sac:
+            datos["sac"] = texto_monto(self.sac)
+        datos["computable"] = texto_monto(self.computable)
+        if self.tope is not None:
+            datos["tope"] = texto_monto(self.tope)
+        datos["topeada"] = self.topeada
+        datos["tomada"] = texto_monto(self.tomada)
+        coeficiente = (self.coeficiente or Decimal(0)).quantize(DOCE_DECIMALES, ROUND_HALF_UP)
+        datos["coeficiente"] = format(coeficiente, "f")
+        datos["actualizada"] = texto_monto(self.actualizada)
+        return datos
+
+
+@dataclass(frozen=True)
+class DetallePromedio:
+    """El promedio de dependencia mes por mes: los 120 meses del período (DetallePromedio)."""
+
+    desde: str
+    hasta: str
+    meses: tuple[MesDelPromedio, ...]
+
+    @property
+    def computados(self) -> tuple[MesDelPromedio, ...]:
+        return tuple(m for m in self.meses if m.computa)
+
+    @property
+    def suma(self) -> Decimal:
+        return sum((m.actualizada for m in self.computados), Decimal(0))
+
+    @property
+    def promedio(self) -> Decimal:
+        return self.suma / len(self.computados)
+
+    def a_contrato(self) -> dict:
+        computados = self.computados
+        return {
+            "desde": self.desde,
+            "hasta": self.hasta,
+            "meses_computados": len(computados),
+            "meses_con_tope": sum(m.topeada for m in computados),
+            "meses_con_sac": sum(bool(m.sac) for m in computados),
+            "suma_actualizada": texto_monto(self.suma),
+            "promedio": texto_monto(self.promedio),
+            "meses": [m.a_contrato() for m in self.meses],
+        }
+
+
+@dataclass(frozen=True)
 class Promedio:
     valor: Decimal
     meses: int
@@ -209,6 +300,7 @@ class Promedio:
     hasta: str
     meses_con_tope: int = 0
     meses_con_sac: int = 0
+    detalle: DetallePromedio | None = None
 
 
 def _sumar_por_periodo(remuneraciones: list[Remuneracion]) -> dict[str, Decimal]:
@@ -263,17 +355,33 @@ def promedio_dependencia(
     ]
     if not en_periodo:
         raise _sin_remuneraciones_en_periodo(remuneraciones, desde, hasta)
-    suma = Decimal(0)
-    con_tope = 0
-    por_periodo = _sumar_por_periodo(en_periodo)
-    for periodo, monto in por_periodo.items():
-        if periodo >= INICIO_TOPE_REMUNERACIONES:
-            maxima = fuente.base_imponible_maxima(periodo)
-            if monto > maxima:
-                monto, con_tope = maxima, con_tope + 1
-        suma += monto * fuente.coeficiente(periodo, fecha_cese, criterio)
-    con_sac = len({r.periodo for r in en_periodo if r.sac})
-    return Promedio(suma / len(por_periodo), len(por_periodo), desde, hasta, con_tope, con_sac)
+    # Cada mes con sus mismos valores: la suma de los empleos, el SAC informado, el tope y el
+    # coeficiente. El promedio sale de este detalle, así el que se exporta (T-85) es el que se usó.
+    declarada: dict[str, Decimal] = defaultdict(Decimal)
+    sac: dict[str, Decimal] = defaultdict(Decimal)
+    for remuneracion in en_periodo:
+        declarada[remuneracion.periodo] += remuneracion.monto
+        sac[remuneracion.periodo] += remuneracion.sac or Decimal(0)
+    meses = []
+    for i in range(MESES_PROMEDIO_DEPENDENCIA):
+        periodo = sumar_meses(desde, i)
+        if periodo not in declarada:
+            meses.append(MesDelPromedio(periodo))
+            continue
+        hay_tope = periodo >= INICIO_TOPE_REMUNERACIONES
+        tope = fuente.base_imponible_maxima(periodo) if hay_tope else None
+        meses.append(MesDelPromedio(
+            periodo,
+            declarada[periodo],
+            sac[periodo],
+            tope,
+            fuente.coeficiente(periodo, fecha_cese, criterio),
+        ))
+    detalle = DetallePromedio(desde, hasta, tuple(meses))
+    computados = detalle.computados
+    con_tope = sum(m.topeada for m in computados)
+    con_sac = sum(bool(m.sac) for m in computados)
+    return Promedio(detalle.promedio, len(computados), desde, hasta, con_tope, con_sac, detalle)
 
 
 def promedio_autonomo(remuneraciones: tuple[Remuneracion, ...]) -> Promedio:

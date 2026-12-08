@@ -26,6 +26,13 @@ Reglas:
 
 ## Claude
 
+### 2026-12-08 · claude/t86-backend-detalle-promedio · detalle mes por mes del promedio (T-86, #257)
+
+- **Decisión:** `promedio_dependencia` arma primero el detalle (`MesDelPromedio`, `DetallePromedio` en `motor/actualizacion.py`) y el promedio sale de ahí: el que se exporta es el que se usó. Suma los meses en el mismo orden que antes, así ningún promedio cambia (1234 tests sin tocar).
+- **Decisión:** el resultado trae `detalle_promedio` solo si la solicitud lo pide y el promedio sale de remuneraciones en relación de dependencia; en el modo simulación no viene.
+- **Contratos:** sin cambios respecto de T-85. El ejemplo dorado `haber-inicial-detalle` sale exacto.
+- **Pendiente para la otra parte:** la carga puede pedir `detalle_promedio: true` y exportar los 120 meses tal como vienen.
+
 ### 2026-12-08 · claude/t85-contrato-detalle-promedio · detalle mes por mes del promedio (T-85, #256, pedido por el humano)
 
 - **Contratos:** cambio aditivo en v1.
