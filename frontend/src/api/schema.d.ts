@@ -344,6 +344,15 @@ export interface paths {
          *       intereses. `totales.neto` = (`saldo` si hay pagos a cuenta; si no, `total`) − `aporte_inssjp`.
          *       Criterio pendiente: el mínimo proporcional en el aguinaldo y el aporte mayor de otra obra social
          *       (art. 16), que la API no aplica y avisa.
+         *
+         *     Zona austral (T-76). Sin el campo, la respuesta no cambia.
+         *     - `zona_austral`: la residencia del beneficiario (Ley 19.485 art. 1, texto del Decreto 1472/2008 art. 15).
+         *       `cobrado[].monto` va sin la bonificación, como `haber_reajustado`. La diferencia del mes, ya sin el
+         *       suplemento cobrado, y la del aguinaldo suman su bonificación: × (coeficiente del mes − 1). Así la
+         *       diferencia es la del haber bonificado menos lo cobrado bonificado. Los subsidios y los pagos reconocidos
+         *       se descuentan después, sin bonificar. `meses[].bonificacion_zona_austral` y
+         *       `totales.bonificacion_zona_austral` la informan; ya está dentro de `diferencia` y `capital`.
+         *     - Con `aporte_inssjp`, el aporte se calcula sobre el haber con la bonificación (criterio pendiente).
          */
         post: operations["liquidarSentencia"];
         delete?: never;
@@ -1209,6 +1218,8 @@ export interface components {
          *       recorta la bonificación.
          *     - No entra en el H del bono previsional (criterio: el decreto mira el haber previsional, y la bonificación
          *       compensa la residencia), ni en la movilidad: cada mes se calcula sobre el haber de ese mes.
+         *     - Alcanza a las jubilaciones y las pensiones (art. 1). La API la aplica también al retiro por invalidez
+         *       (criterio). En la pensión, va por beneficiario, según dónde reside cada uno.
          */
         BonificacionZonaAustral: {
             zona: components["schemas"]["ZonaAustral"];
@@ -2062,6 +2073,13 @@ export interface components {
              *     el H del bono.
              */
             otras_prestaciones?: components["schemas"]["MontoNoNegativo"];
+            /**
+             * @description Zona de residencia del beneficiario (T-76). Con el campo, el resultado suma `bonificacion_zona_austral` y
+             *     la incluye en `total_mensual`. Criterio: la Ley 19.485 art. 1 (texto del Decreto 1472/2008 art. 15)
+             *     nombra las jubilaciones y las pensiones; la API la aplica también al retiro por invalidez, otra
+             *     prestación del SIPA, y lo advierte.
+             */
+            zona_austral?: components["schemas"]["ZonaAustral"];
         };
         RetiroInvalidezResultado: {
             periodo_alta: components["schemas"]["Periodo"];
@@ -2091,7 +2109,12 @@ export interface components {
             suplemento_smvm?: components["schemas"]["SuplementoSmvm"];
             /** @description Falta si el mes de alta no tiene decreto de bono cargado. */
             bono_previsional?: components["schemas"]["BonoPrevisional"];
-            /** @description Lo que se cobra en el mes de alta. Es el haber del retiro más el suplemento del art. 125 bis y el bono, que no integra el haber. */
+            /** @description Solo si la solicitud informa `zona_austral`. La base es el haber del retiro más el suplemento. */
+            bonificacion_zona_austral?: components["schemas"]["BonificacionZonaAustral"];
+            /**
+             * @description Lo que se cobra en el mes de alta. Es el haber del retiro más el suplemento del art. 125 bis, la
+             *     bonificación por zona austral y el bono, que no integra el haber.
+             */
             total_mensual?: components["schemas"]["Monto"];
             requisitos: components["schemas"]["Requisito"][];
             trazabilidad: components["schemas"]["Paso"][];
@@ -2173,6 +2196,11 @@ export interface components {
              * @default false
              */
             hijos_en_comun?: boolean;
+            /**
+             * @description Zona de residencia de este beneficiario (T-76): cada copartícipe puede vivir en otro lugar. Con el campo y
+             *     derecho a pensión, su parte suma `bonificacion_zona_austral`. Sin derecho, se ignora.
+             */
+            zona_austral?: components["schemas"]["ZonaAustral"];
         };
         PensionResultado: {
             periodo_alta: components["schemas"]["Periodo"];
@@ -2210,8 +2238,16 @@ export interface components {
              *     derecho o si el mes de alta no tiene decreto de bono cargado.
              */
             bono_previsional?: components["schemas"]["BonoPrevisional"];
-            /** @description Lo que cobra el grupo en el mes de alta. Es `total_pensiones` más el suplemento y el bono. */
+            /**
+             * @description Lo que cobra el grupo en el mes de alta. Es `total_pensiones` más el suplemento, el bono y las
+             *     bonificaciones por zona austral de cada beneficiario.
+             */
             total_mensual?: components["schemas"]["Monto"];
+            /**
+             * @description Suma de `beneficiarios[].bonificacion_zona_austral.monto`, ya dentro de `total_mensual`. Solo si algún
+             *     beneficiario con derecho informa `zona_austral`.
+             */
+            total_zona_austral?: components["schemas"]["Monto"];
             /** @description Haber mínimo del período de alta. */
             haber_minimo: components["schemas"]["Monto"];
             /** @description Haber máximo del período de alta. */
@@ -2253,6 +2289,11 @@ export interface components {
              *     la respuesta no trae `bono_previsional`.
              */
             bono_previsional?: components["schemas"]["Monto"];
+            /**
+             * @description Solo si el beneficiario informa `zona_austral` y tiene derecho. La base es su `haber` más su parte del
+             *     suplemento (`suplemento_smvm`).
+             */
+            bonificacion_zona_austral?: components["schemas"]["BonificacionZonaAustral"];
         };
         /**
          * @description legal = la fórmula vigente en cada mes según la ley.
@@ -2357,7 +2398,8 @@ export interface components {
             periodo: components["schemas"]["Periodo"];
             /**
              * @description Haber ordinario percibido en el mes: sin el suplemento del art. 125 bis (va en `suplemento`) ni los
-             *     bonos y subsidios (van en `subsidios`). Es la base de la diferencia del mes y de la del aguinaldo.
+             *     bonos y subsidios (van en `subsidios`), y sin la bonificación por zona austral. Es la base de la
+             *     diferencia del mes y de la del aguinaldo.
              */
             monto: components["schemas"]["Monto"];
             /**
@@ -2434,6 +2476,12 @@ export interface components {
              * @enum {string}
              */
             aporte_inssjp?: "general" | "ex_autonomo";
+            /**
+             * @description Zona de residencia del beneficiario (T-76). Con el campo, `cobrado[].monto` va sin la bonificación y la
+             *     diferencia de cada mes suma `bonificacion_zona_austral` (ver `/v1/liquidacion`). Sin él, no hay
+             *     bonificación.
+             */
+            zona_austral?: components["schemas"]["ZonaAustral"];
         };
         MesLiquidacion: {
             periodo: components["schemas"]["Periodo"];
@@ -2467,7 +2515,8 @@ export interface components {
             /**
              * @description máx(0; `haber_reajustado` − `haber_cobrado`) − `descuento_suplemento`, más la diferencia de aguinaldo en
              *     junio y diciembre (50 % de máx(0; `haber_reajustado` − `haber_cobrado`), proporcional al semestre; ni el
-             *     suplemento ni el bono entran en su base), menos `descuento_subsidios` y `pago_reconocido`. Nunca negativa.
+             *     suplemento ni el bono entran en su base), más `bonificacion_zona_austral`, menos `descuento_subsidios` y
+             *     `pago_reconocido`. Nunca negativa.
              */
             diferencia: components["schemas"]["Monto"];
             prescripto: boolean;
@@ -2482,6 +2531,13 @@ export interface components {
              *     los meses prescriptos.
              */
             aporte_inssjp?: components["schemas"]["Monto"];
+            /**
+             * @description Solo con `zona_austral`. (máx(0; `haber_reajustado` − `haber_cobrado`) − `descuento_suplemento`) ×
+             *     (coeficiente del mes − 1), más la diferencia de aguinaldo × (coeficiente − 1), cada producto al centavo.
+             *     Va incluida en `diferencia`. Coeficiente como en `BonificacionZonaAustral`: 1,40 desde 10/2008; antes,
+             *     1,20, y 1,00 (cero) si la zona todavía no la tenía.
+             */
+            bonificacion_zona_austral?: components["schemas"]["Monto"];
         };
         PagoImputado: {
             fecha: components["schemas"]["Fecha"];
@@ -2522,6 +2578,11 @@ export interface components {
                 intereses: components["schemas"]["Monto"];
                 /** @description Capital más intereses, sin los pagos a cuenta ni el aporte al INSSJP. */
                 total: components["schemas"]["Monto"];
+                /**
+                 * @description Suma de `meses[].bonificacion_zona_austral` de los meses que se pagan. Ya está dentro de `capital`.
+                 *     Solo con `zona_austral`.
+                 */
+                bonificacion_zona_austral?: components["schemas"]["Monto"];
                 /** @description Suma de `pagos_a_cuenta`. Solo si se informaron. */
                 pagos_a_cuenta?: components["schemas"]["Monto"];
                 /** @description Lo que queda por cobrar después de los pagos a cuenta (`imputacion_pagos.saldo`). */

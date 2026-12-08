@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { contractDate, contractMoney, contractMonth, optionalNonNegativeMoney } from '../../lib/contractFields'
+import { optionalZonaAustral } from '../garantias/zonaAustral'
 import { incomeBaseSchema } from './incomeBase'
 
 export const situationLabels = { jubilado: 'Jubilado', en_actividad: 'En actividad' } as const
@@ -7,6 +8,8 @@ export const beneficiaryLabels = { conyuge: 'Cónyuge', conviviente: 'Convivient
 
 const beneficiaryLabel = z.object({
   etiqueta: z.string().trim().max(60, 'Usá hasta 60 caracteres.').transform((value) => value || undefined),
+  /** Residencia de cada beneficiario (contrato T-76): su parte suma la bonificación. Vacío no viaja. */
+  zona_austral: optionalZonaAustral,
 })
 const beneficiary = z.discriminatedUnion('tipo', [
   beneficiaryLabel.extend({ tipo: z.literal('conyuge') }),
@@ -50,8 +53,18 @@ export type BeneficiaryDraft = {
   incapacitado: boolean
   anios_convivencia: string
   hijos_en_comun: boolean
+  /** Un borrador guardado antes de T-78 no lo tiene. */
+  zona_austral?: string
 }
 
 export const emptyBeneficiary: Omit<BeneficiaryDraft, 'id'> = {
   tipo: 'hijo', etiqueta: '', fecha_nacimiento: '', incapacitado: false, anios_convivencia: '', hijos_en_comun: false,
+  zona_austral: '',
+}
+
+/** Ejemplo del contrato que Prism devuelve para la solicitud (sin él, el primero). */
+export function pensionExample(body: { causante: { accedio_sin_moratoria?: boolean }; beneficiarios: { zona_austral?: string }[] }) {
+  if (body.beneficiarios.some(({ zona_austral }) => zona_austral)) return 'zona_austral'
+  if (body.causante.accedio_sin_moratoria) return 'con_bono'
+  return undefined
 }
