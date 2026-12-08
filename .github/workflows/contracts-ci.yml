@@ -98,7 +98,7 @@ jobs:
           sesion PUT /v1/casos/caso_7f3a9c2e41/resultados/haber_inicial caso-resultado.solicitud.json | jq -e '.etapas == ["haber_inicial"]'
 
           # Constancias, verificación pública y manifiesto (T-58).
-          curl -sf "$base/v1/salud" | jq -e '.version_motor == "1.0.0" and (.huella_datos | startswith("sha256:"))'
+          curl -sf "$base/v1/salud" | jq -e '.version_motor == "1.1.0" and (.huella_datos | startswith("sha256:"))'
           curl -sf "$base/v1/datos/manifiesto" | jq -e '(.tablas | length) > 0 and (.huella_datos | test("^sha256:[0-9a-f]{64}$"))'
           sesion POST /v1/casos/caso_7f3a9c2e41/constancias constancia.solicitud.json | jq -e '.resultado.haber_inicial == "1253182.22" and (.firma | startswith("ed25519:"))'
           curl -sf "$base/v1/casos/caso_7f3a9c2e41/constancias" -H "$C" | jq -e '.constancias[0].codigo_verificacion == "K3V9Q2M8ZT4A-P8ZBS996"'
