@@ -24,7 +24,9 @@ import { presented } from '../../lib/presented'
 import { ComparisonSteps } from './ComparisonSteps'
 import { AccessRoutes, HaberChain, JudicialCriteria } from './HaberAnalysis'
 import { useCaseField } from '../../lib/caso/caseStore'
+import { useSession } from '../../lib/casos/session'
 import type { CaseRequest } from '../caso/caseDraft'
+import { CaseSummary } from './CaseSummary'
 
 /** Cada dato de `regimen_diferencial` con el formato de su tipo: decimales con coma y fechas DD/MM/AAAA. */
 function detailText(value: DifferentialDetail[1], kind: DifferentialDetail[2]) {
@@ -193,6 +195,8 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
   const comparison = calculation?.comparison
   const heading = useRef<HTMLHeadingElement>(null)
   const [request] = useCaseField<CaseRequest | undefined>('carga.solicitud', undefined)
+  const [caseName] = useCaseField<string | undefined>('carga.nombre', undefined)
+  const session = useSession()
   const [comparing, setComparing] = useState(false)
   // Elsa festeja solo un cálculo nuevo; al volver a la pantalla queda contenta, sin festejo.
   const [fresh] = useState(() => Boolean(result && !presented.has(result)))
@@ -268,6 +272,9 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
               </p>
             </div>
           )}
+
+          {/* Capa 0 · La ficha del caso: quién, con qué promedio, cuántos años y cuándo cesa. */}
+          <CaseSummary result={result} request={calculation.request} nombre={caseName ?? session.casoAbierto?.nombre} />
 
           {/* Capa 1 · Veredicto en 3 segundos + Desglose de componentes */}
           <section
