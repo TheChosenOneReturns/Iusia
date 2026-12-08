@@ -19,6 +19,13 @@ from motor import (
     SolicitudHaberInicial,
 )
 from motor.comparativo import Escenario, SolicitudComparativo
+from motor.herramientas import (
+    MAXIMO_IMPORTES,
+    ImporteFechado,
+    ImporteMensual,
+    SolicitudActualizacion,
+    SolicitudIntereses,
+)
 from motor.liquidacion import PagoReconocido, SolicitudLiquidacion
 from motor.moratoria import SolicitudMoratoria
 from motor.movilidad import Tramo
@@ -404,6 +411,8 @@ class RetiroInvalidezEntrada(_Estricto):
     ingreso_base: Monto | None = None
     otras_prestaciones: MontoNoNegativo | None = None
     """Concurrencia de haberes: solo entra en el H del bono."""
+    zona_austral: ZonaAustral | None = None
+    """Zona de residencia: el resultado suma la bonificación de la Ley 19.485."""
 
     def al_motor(self) -> SolicitudRetiroInvalidez:
         return SolicitudRetiroInvalidez(
@@ -418,6 +427,7 @@ class RetiroInvalidezEntrada(_Estricto):
             ingreso_base=Decimal(self.ingreso_base) if self.ingreso_base else None,
             criterio_actualizacion=self.criterio_actualizacion,
             otras_prestaciones=Decimal(self.otras_prestaciones or 0),
+            zona_austral=self.zona_austral,
         )
 
 
@@ -448,6 +458,8 @@ class BeneficiarioPensionEntrada(_Estricto):
     incapacitado: bool = False
     anios_convivencia: int | None = Field(default=None, ge=0)
     hijos_en_comun: bool = False
+    zona_austral: ZonaAustral | None = None
+    """Zona de residencia del beneficiario: su parte suma la bonificación de la Ley 19.485."""
 
 
 class PensionEntrada(_Estricto):
@@ -482,6 +494,7 @@ class PensionEntrada(_Estricto):
                     incapacitado=b.incapacitado,
                     anios_convivencia=b.anios_convivencia,
                     hijos_en_comun=b.hijos_en_comun,
+                    zona_austral=b.zona_austral,
                 )
                 for b in self.beneficiarios
             ),
@@ -562,6 +575,8 @@ class LiquidacionEntrada(_Estricto):
     pagos_reconocidos: list[PagoReconocidoEntrada] = []
     aporte_inssjp: Literal["general", "ex_autonomo"] | None = None
     pagos_a_cuenta: list[PagoACuentaEntrada] = Field(default=[], max_length=MAXIMO_PAGOS)
+    zona_austral: ZonaAustral | None = None
+    """Zona de residencia: la diferencia de cada mes suma la bonificación de la Ley 19.485."""
 
     def al_motor(self) -> SolicitudLiquidacion:
         return SolicitudLiquidacion(
@@ -588,6 +603,7 @@ class LiquidacionEntrada(_Estricto):
             pagos_a_cuenta=tuple(
                 PagoACuenta(p.fecha, Decimal(p.monto), p.concepto) for p in self.pagos_a_cuenta
             ),
+            zona_austral=self.zona_austral,
         )
 
 
@@ -653,4 +669,50 @@ class ComparativoEntrada(_Estricto):
             cobrado=tuple((c.periodo, Decimal(c.monto)) for c in self.cobrado),
             escenarios=tuple(e.al_motor() for e in self.escenarios),
             incluir_aguinaldo=self.incluir_aguinaldo,
+        )
+
+
+class ImporteFechadoEntrada(_Estricto):
+    fecha: date
+    monto: Monto
+    concepto: str | None = Field(default=None, min_length=1, max_length=120)
+
+
+class InteresesEntrada(_Estricto):
+    """Calculadora de intereses (B-25): tasa pasiva del BCRA hasta la fecha de liquidación."""
+
+    fecha_liquidacion: date
+    tasa: Literal["pasiva_bcra"] = "pasiva_bcra"
+    importes: list[ImporteFechadoEntrada] = Field(min_length=1, max_length=MAXIMO_IMPORTES)
+
+    def al_motor(self) -> SolicitudIntereses:
+        return SolicitudIntereses(
+            fecha_liquidacion=self.fecha_liquidacion,
+            tasa=self.tasa,
+            importes=tuple(
+                ImporteFechado(i.fecha, Decimal(i.monto), i.concepto) for i in self.importes
+            ),
+        )
+
+
+class ImporteMensualEntrada(_Estricto):
+    periodo: Periodo
+    monto: Monto
+    concepto: str | None = Field(default=None, min_length=1, max_length=120)
+
+
+class ActualizacionEntrada(_Estricto):
+    """Actualizador de importes (B-25): IPC, RIPTE o ISBIC hasta el período de destino."""
+
+    serie: Literal["ipc", "ripte", "isbic"]
+    periodo_destino: Periodo
+    importes: list[ImporteMensualEntrada] = Field(min_length=1, max_length=MAXIMO_IMPORTES)
+
+    def al_motor(self) -> SolicitudActualizacion:
+        return SolicitudActualizacion(
+            serie=self.serie,
+            periodo_destino=self.periodo_destino,
+            importes=tuple(
+                ImporteMensual(i.periodo, Decimal(i.monto), i.concepto) for i in self.importes
+            ),
         )

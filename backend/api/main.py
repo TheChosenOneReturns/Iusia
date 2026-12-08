@@ -50,6 +50,8 @@ RUTAS_DE_CALCULO = frozenset(
         "movilidad",
         "liquidacion",
         "moratoria",
+        "intereses",
+        "actualizacion",
     )
 )
 """Los cálculos públicos: informan con qué motor y qué datos calcularon (B-11)."""

@@ -10,6 +10,8 @@ type Cell = string | number | DecimalCell
 type Trace = components['schemas']['Paso']
 type MovementResult = components['schemas']['MovilidadResultado']
 type LiquidationResult = components['schemas']['LiquidacionResultado']
+type InterestResult = components['schemas']['InteresesResultado']
+type UpdateResult = components['schemas']['ActualizacionResultado']
 
 export type ReportSheet = {
   name: string
@@ -215,6 +217,7 @@ const optionalLiquidationColumns = [
   ['piso_legal', 'Piso legal'],
   ['suplemento', 'Suplemento cobrado'],
   ['descuento_suplemento', 'Suplemento descontado'],
+  ['bonificacion_zona_austral', 'Bonificación por zona austral'],
   ['subsidios', 'Subsidios y bonos cobrados'],
   ['descuento_subsidios', 'Subsidios descontados'],
   ['pago_reconocido', 'Pago reconocido descontado'],
@@ -269,6 +272,9 @@ export function liquidationReport(result: LiquidationResult, mock: boolean): Wor
         ['Capital', money(result.totales.capital)],
         ['Intereses', money(result.totales.intereses)],
         ['Total de liquidación', money(result.totales.total)],
+        ...(result.totales.bonificacion_zona_austral
+          ? [['Bonificación por zona austral (dentro del capital)', money(result.totales.bonificacion_zona_austral)]]
+          : []),
         ...(result.totales.pagos_a_cuenta ? [['Pagos a cuenta', money(result.totales.pagos_a_cuenta)]] : []),
         ...(result.totales.saldo ? [['Saldo a cobrar', money(result.totales.saldo)]] : []),
         ...(result.totales.aporte_inssjp ? [['Aporte al INSSJP', money(result.totales.aporte_inssjp)]] : []),
@@ -281,6 +287,67 @@ export function liquidationReport(result: LiquidationResult, mock: boolean): Wor
       ], mock),
       liquidationMonths(result.meses),
       ...(result.imputacion_pagos ? [paymentsOnAccountSheet(result.imputacion_pagos)] : []),
+      traceSheet(result.trazabilidad),
+      ...warningSheets(result.advertencias),
+    ],
+  }
+}
+
+/** Calculadora de intereses (T-79): cada importe con su coeficiente, tal como lo informa la API. */
+export function interestReport(result: InterestResult, mock: boolean): WorkbookReport {
+  return {
+    filename: 'iusia-intereses.xlsx',
+    sheets: [
+      summary('Calculadora de intereses', result.version_datos, [
+        ['Tasa', 'Tasa pasiva promedio del BCRA (Comunicado P 14.290)'],
+        ['Fecha de liquidación', formatIsoDate(result.fecha_liquidacion)],
+        ['Capital', money(result.totales.capital)],
+        ['Intereses', money(result.totales.intereses)],
+        ['Total', money(result.totales.total)],
+      ], mock),
+      {
+        name: 'Importes',
+        headers: ['Fecha', 'Concepto', 'Importe', 'Coeficiente', 'Intereses', 'Total'],
+        widths: [13, 36, 18, 15, 18, 18],
+        rows: [
+          ...result.importes.map((importe) => [
+            importe.fecha, importe.concepto ?? '', money(importe.monto), decimalCell(importe.coeficiente),
+            money(importe.interes), money(importe.total),
+          ]),
+          ['Totales', '', money(result.totales.capital), '', money(result.totales.intereses), money(result.totales.total)],
+        ],
+      },
+      traceSheet(result.trazabilidad),
+      ...warningSheets(result.advertencias),
+    ],
+  }
+}
+
+/** Actualizador de importes (T-79): cada importe con el valor de la serie y su coeficiente. */
+export function updateReport(result: UpdateResult, mock: boolean): WorkbookReport {
+  return {
+    filename: 'iusia-actualizacion.xlsx',
+    sheets: [
+      summary('Actualizador de importes', result.version_datos, [
+        ['Serie', result.descripcion],
+        ['Unidad', result.unidad],
+        ['Período de destino', result.periodo_destino],
+        ['Valor de destino', decimalCell(result.valor_destino)],
+        ['Total original', money(result.totales.original)],
+        ['Total actualizado', money(result.totales.actualizado)],
+      ], mock),
+      {
+        name: 'Importes',
+        headers: ['Período', 'Concepto', 'Importe', 'Valor de la serie', 'Coeficiente', 'Variación', 'Actualizado'],
+        widths: [12, 36, 18, 18, 15, 14, 18],
+        rows: [
+          ...result.importes.map((importe) => [
+            importe.periodo, importe.concepto ?? '', money(importe.monto), decimalCell(importe.valor_origen),
+            decimalCell(importe.coeficiente), percentage(importe.variacion), money(importe.actualizado),
+          ]),
+          ['Totales', '', money(result.totales.original), '', '', '', money(result.totales.actualizado)],
+        ],
+      },
       traceSheet(result.trazabilidad),
       ...warningSheets(result.advertencias),
     ],

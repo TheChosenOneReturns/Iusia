@@ -160,6 +160,7 @@
   --hue-movilidad: light-dark(#7a3fc4, #c7a6ff);
   --hue-comparativo: light-dark(#1769c4, #7fb6ff);
   --hue-liquidacion: light-dark(#c2335a, #ff8aa8);
+  --hue-calculadoras: light-dark(#8a5a12, #e8b25c);
   --hue-indices: light-dark(#3949ab, #a3abff);
   --hue-cuenta: light-dark(#5a5480, #b8b3d4);
 
@@ -5611,6 +5612,7 @@ html {
 [data-modulo="movilidad"] { --hue: var(--hue-movilidad); --hue-tinta: #c7a6ff; }
 [data-modulo="comparativo"] { --hue: var(--hue-comparativo); --hue-tinta: #7fb6ff; }
 [data-modulo="liquidacion"] { --hue: var(--hue-liquidacion); --hue-tinta: #ff8aa8; }
+[data-modulo="calculadoras"] { --hue: var(--hue-calculadoras); --hue-tinta: #e8b25c; }
 [data-modulo="indices"] { --hue: var(--hue-indices); --hue-tinta: #a3abff; }
 [data-modulo="cuenta"] { --hue: var(--hue-cuenta); --hue-tinta: #d3cbef; }
 

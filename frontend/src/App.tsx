@@ -26,6 +26,7 @@ import {
   LiquidacionPage,
   MoratoriaPage,
   ComparativoPage,
+  CalculadorasPage,
   MovilidadPage,
   PensionPage,
   preloadAllRoutes,
@@ -111,6 +112,7 @@ function CaseRoutes({ store }: { store: CaseStore }) {
           <Route path="/moratoria" element={<MoratoriaPage />} />
           <Route path="/comparativo" element={<ComparativoPage />} />
           <Route path="/liquidacion" element={<LiquidacionPage />} />
+          <Route path="/calculadoras" element={<CalculadorasPage />} />
           <Route path="/indices" element={<IndicesPage />} />
           <Route path="/casos" element={<CasosPage />} />
           <Route path="/casos/:id" element={<CasoPortadaPage />} />

@@ -25,6 +25,10 @@ bis si el causante jubilado accedió sin moratoria o, en actividad, era aportant
 sabe cómo se imputan al grupo las otras prestaciones de cada copartícipe: el campo es un error de
 la solicitud y la respuesta advierte que el bono se calculó solo con la pensión del grupo.
 
+Zona austral (T-77): la residencia es de cada beneficiario, así que la bonificación de la Ley 19.485
+va por parte, sobre su haber más su parte del suplemento (Res. SSS 25-E/2017 anexo punto 5). El
+total mensual del grupo suma las bonificaciones.
+
 Ver docs/informe-tecnico-haber-jubilatorio.md, "Pensión (art. 98)". Contrato: POST /v1/pension
 (T-18, #68).
 """
@@ -52,6 +56,11 @@ from motor.tipos import (
     texto_monto,
 )
 from motor.topes import aplicar_topes
+from motor.zona_austral import (
+    AVISO_ZONA_AUSTRAL,
+    BonificacionZonaAustral,
+    bonificacion_zona_austral,
+)
 from tablas import MontosMensuales
 from tablas.garantias import BonoMes, SmvmMes
 from tablas.montos_historicos import MontosHistoricos
@@ -133,6 +142,8 @@ class Beneficiario:
     incapacitado: bool = False
     anios_convivencia: int | None = None
     hijos_en_comun: bool = False
+    zona_austral: str | None = None
+    """Zona de residencia del beneficiario: su parte suma la bonificación de la Ley 19.485."""
 
 
 @dataclass(frozen=True)
@@ -158,6 +169,7 @@ class Parte:
     formula: str
     suplemento_smvm: Decimal | None = None
     bono_previsional: Decimal | None = None
+    bonificacion_zona_austral: BonificacionZonaAustral | None = None
 
     def a_contrato(self) -> dict:
         datos: dict = {"indice": self.indice, "tipo": self.tipo}
@@ -175,6 +187,8 @@ class Parte:
             datos["suplemento_smvm"] = texto_monto(self.suplemento_smvm)
         if self.bono_previsional is not None:
             datos["bono_previsional"] = texto_monto(self.bono_previsional)
+        if self.bonificacion_zona_austral is not None:
+            datos["bonificacion_zona_austral"] = self.bonificacion_zona_austral.a_contrato()
         return datos
 
 
@@ -199,10 +213,18 @@ class ResultadoPension:
     """Suplemento y bono del grupo; None si ningún beneficiario tiene derecho."""
 
     @property
+    def zona_austral(self) -> Decimal:
+        """Suma de las bonificaciones por zona austral de las partes."""
+        return sum(
+            (p.bonificacion_zona_austral.monto for p in self.partes if p.bonificacion_zona_austral),
+            Decimal(0),
+        )
+
+    @property
     def total_mensual(self) -> Decimal:
         if self.garantias is None:
             return self.total_pensiones
-        return self.garantias.total(self.total_pensiones)
+        return self.garantias.total(self.total_pensiones) + self.zona_austral
 
     def a_contrato(self) -> dict:
         """Esquema PensionResultado de contracts/openapi.yaml."""
@@ -224,7 +246,13 @@ class ResultadoPension:
             **(
                 self.garantias.a_contrato(self.total_pensiones)
                 if self.garantias is not None
-                else {"total_mensual": texto_monto(self.total_pensiones)}
+                else {}
+            ),
+            "total_mensual": texto_monto(self.total_mensual),
+            **(
+                {"total_zona_austral": texto_monto(self.zona_austral)}
+                if any(p.bonificacion_zona_austral for p in self.partes)
+                else {}
             ),
             "haber_minimo": texto_monto(self.haber_minimo),
             "haber_maximo": texto_monto(self.haber_maximo),
@@ -571,6 +599,9 @@ def calcular_pension(
         partes = _con_garantias(partes, garantias)
         if garantias.bono is not None and con_derecho > 1:
             advertencias.append(AVISO_CONCURRENCIA)
+        partes = _con_zona_austral(partes, s.beneficiarios, s.periodo_alta)
+        if any(p.bonificacion_zona_austral for p in partes):
+            advertencias.append(AVISO_ZONA_AUSTRAL)
 
     return ResultadoPension(
         periodo_alta=s.periodo_alta,
@@ -607,3 +638,22 @@ def _con_garantias(partes: list[Parte], garantias: Garantias) -> list[Parte]:
             ):
                 cambio[campo] = monto
     return [replace(p, **c) for p, c in zip(partes, cambios, strict=True)]
+
+
+def _con_zona_austral(
+    partes: list[Parte], beneficiarios: tuple[Beneficiario, ...], periodo: str
+) -> list[Parte]:
+    """La bonificación de cada parte con derecho cuyo beneficiario reside en la zona austral."""
+    con_zona = []
+    for p in partes:
+        zona = beneficiarios[p.indice].zona_austral
+        if zona is not None and p.tiene_derecho and p.haber > 0:
+            suplemento = p.suplemento_smvm or Decimal(0)
+            p = replace(
+                p,
+                bonificacion_zona_austral=bonificacion_zona_austral(
+                    zona, periodo, p.haber, suplemento
+                ),
+            )
+        con_zona.append(p)
+    return con_zona

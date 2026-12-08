@@ -16,6 +16,8 @@ import { LiquidationResults } from './LiquidationResults'
 import { PaymentLedger } from './PaymentLedger'
 import { RecognizedPayments } from './RecognizedPayments'
 import { AporteInssjpSelector, PagosACuenta } from './PagosYAporte'
+import { ZonaAustralField } from '../garantias/ZonaAustralField'
+import { zonasAustrales } from '../caso/caseLabels'
 import { usePreviousResult } from '../../lib/useChangedCells'
 import {
   importPayments, liquidationExample, parseLiquidation, separateAmounts,
@@ -38,7 +40,7 @@ const enumerar = (partes: string[]) =>
 const initialDraft: Draft = {
   periodo_alta: '', fecha_reclamo: '', fecha_liquidacion: '', haber_inicial_judicial: '',
   cobrado: [], tramos_sentencia: [], incluir_aguinaldo: true, tope_declarado_inconstitucional: false,
-  registrar: {}, fallo_abarca_subsidios: false, pagos_reconocidos: [], pagos_a_cuenta: [], aporte_inssjp: '',
+  registrar: {}, fallo_abarca_subsidios: false, pagos_reconocidos: [], pagos_a_cuenta: [], aporte_inssjp: '', zona_austral: '',
 }
 
 const checkbox = 'mt-0.5 size-5 shrink-0 accent-accent'
@@ -62,7 +64,7 @@ type Handoff = {
 /** A qué paso pertenece cada campo: los errores llevan al primer paso que los tiene. */
 const liquidationStepOf = (field: string) =>
   /^(periodo_alta|haber_inicial_judicial|fecha_reclamo|fecha_liquidacion)(\.|$)/.test(field) ? 0
-    : /^(tramos_sentencia|pagos_reconocidos|pagos_a_cuenta|aporte_inssjp)(\.|$)/.test(field) ? 2
+    : /^(tramos_sentencia|pagos_reconocidos|pagos_a_cuenta|aporte_inssjp|zona_austral)(\.|$)/.test(field) ? 2
       : 1
 
 export function LiquidacionPage() {
@@ -176,6 +178,7 @@ export function LiquidacionPage() {
     ...contar(draft.pagos_reconocidos?.length ?? 0, 'pago reconocido', 'pagos reconocidos'),
     ...contar(draft.pagos_a_cuenta?.length ?? 0, 'pago a cuenta', 'pagos a cuenta'),
     ...(draft.aporte_inssjp ? ['el descuento del aporte al INSSJP'] : []),
+    ...(draft.zona_austral ? [`la residencia en ${zonasAustrales[draft.zona_austral]}`] : []),
   ]
   const separate = separateAmounts.filter((key) => registrar[key])
   const toggleSeparate = (key: SeparateAmount, checked: boolean) => edit({ registrar: { ...registrar, [key]: checked } })
@@ -316,6 +319,10 @@ export function LiquidacionPage() {
 
         <AporteInssjpSelector value={draft.aporte_inssjp ?? ''} disabled={calculation.isPending}
           onChange={(aporte_inssjp) => edit({ aporte_inssjp })} />
+
+        <ZonaAustralField id="liquidacion-zona-austral" value={draft.zona_austral ?? ''} disabled={calculation.isPending}
+          error={errors.zona_austral} onChange={(zona_austral) => edit({ zona_austral })}
+          hint="Cargá lo cobrado sin la bonificación: Iusia la suma a la diferencia de cada mes y del aguinaldo (hoy, el 40 %). Iusia no verifica la residencia." />
         </div>}
 
         <div role="status" className={!errorMessage ? 'sr-only' : isNoData(apiError) ? 'no-data-region' : 'callout-banner is-danger'}>

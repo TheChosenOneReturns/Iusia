@@ -1,0 +1,196 @@
+{
+  "summary": "Resultado con zona austral: haber judicial de $ 500.000,00 (enero 2026) contra el haber mínimo que pagó ANSES de enero a agosto 2026, sin la bonificación, con residencia en Chubut (datos ficticios)",
+  "value": {
+    "meses": [
+      {
+        "periodo": "2026-01",
+        "haber_reajustado": "500000.00",
+        "haber_cobrado": "349299.32",
+        "bonificacion_zona_austral": "60280.27",
+        "diferencia": "210980.95",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.167142",
+        "interes": "35263.78",
+        "total": "246244.73"
+      },
+      {
+        "periodo": "2026-02",
+        "haber_reajustado": "514250.00",
+        "haber_cobrado": "359254.35",
+        "bonificacion_zona_austral": "61998.26",
+        "diferencia": "216993.91",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.146219",
+        "interes": "31728.63",
+        "total": "248722.54"
+      },
+      {
+        "periodo": "2026-03",
+        "haber_reajustado": "529060.40",
+        "haber_cobrado": "369600.88",
+        "bonificacion_zona_austral": "63783.81",
+        "diferencia": "223243.33",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.125461",
+        "interes": "28008.33",
+        "total": "251251.66"
+      },
+      {
+        "periodo": "2026-04",
+        "haber_reajustado": "544403.15",
+        "haber_cobrado": "380319.31",
+        "bonificacion_zona_austral": "65633.54",
+        "diferencia": "229717.38",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.108335",
+        "interes": "24886.43",
+        "total": "254603.81"
+      },
+      {
+        "periodo": "2026-05",
+        "haber_reajustado": "562803.98",
+        "haber_cobrado": "393174.10",
+        "bonificacion_zona_austral": "67851.95",
+        "diferencia": "237481.83",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.091973",
+        "interes": "21841.92",
+        "total": "259323.75"
+      },
+      {
+        "periodo": "2026-06",
+        "haber_reajustado": "577324.32",
+        "haber_cobrado": "403317.99",
+        "bonificacion_zona_austral": "104403.80",
+        "diferencia": "365413.30",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.077095",
+        "interes": "28171.54",
+        "total": "393584.84"
+      },
+      {
+        "periodo": "2026-07",
+        "haber_reajustado": "589736.79",
+        "haber_cobrado": "411989.33",
+        "bonificacion_zona_austral": "71098.98",
+        "diferencia": "248846.44",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.062099",
+        "interes": "15453.12",
+        "total": "264299.56"
+      },
+      {
+        "periodo": "2026-08",
+        "haber_reajustado": "600882.82",
+        "haber_cobrado": "419775.93",
+        "bonificacion_zona_austral": "72442.76",
+        "diferencia": "253549.65",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.046207",
+        "interes": "11715.77",
+        "total": "265265.42"
+      }
+    ],
+    "totales": {
+      "capital": "1986226.79",
+      "intereses": "197069.52",
+      "total": "2183296.31",
+      "bonificacion_zona_austral": "567493.37"
+    },
+    "prescripcion": {
+      "periodo_desde": "2026-01",
+      "criterio": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo (10/02/2026), desde enero 2026."
+    },
+    "tope": {
+      "quita_maxima": "0.00",
+      "supera_umbral": false,
+      "aplicado": false
+    },
+    "trazabilidad": [
+      {
+        "paso": "Haber inicial de la sentencia",
+        "valor": "500000.00",
+        "unidad": "pesos",
+        "formula": "Fijado por la sentencia para enero 2026",
+        "norma": "Sentencia de reajuste",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Haber reajustado a agosto 2026",
+        "valor": "600882.82",
+        "unidad": "pesos",
+        "formula": "$ 500.000,00 × movilidad de 2026-02 a 2026-08 (+20,18 %), antes del tope",
+        "norma": "DNU 274/2024",
+        "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+      },
+      {
+        "paso": "Mayor quita del tope del haber máximo",
+        "valor": "0.00",
+        "unidad": "porcentaje",
+        "formula": "El haber de la sentencia no supera el haber máximo en los meses que se pagan",
+        "norma": "Ley 24.463 art. 9 inc. 3; umbral del 15 % (CSJN, Rapisarda)",
+        "fuente": "Haber máximo encadenado desde Decreto 1199/2004 art. 2 (suplemento del 10 %, sin superar $ 1.000) con la movilidad oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-98600/texto"
+      },
+      {
+        "paso": "Primer período no prescripto",
+        "valor": "2026-01",
+        "unidad": "texto",
+        "formula": "max(alta 2026-01; reclamo 10/02/2026 − 24 meses = 2024-02)",
+        "norma": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo (10/02/2026), desde enero 2026."
+      },
+      {
+        "paso": "Diferencias de aguinaldo",
+        "valor": "87003.17",
+        "unidad": "pesos",
+        "formula": "50 % de la diferencia de junio y de diciembre, proporcional a los meses del semestre desde el alta",
+        "norma": "Sueldo anual complementario: 50 % del mayor haber del semestre"
+      },
+      {
+        "paso": "Bonificación por zona austral",
+        "valor": "567493.37",
+        "unidad": "pesos",
+        "formula": "Chubut: la diferencia de cada mes, ya sin el suplemento cobrado, y la del aguinaldo, × 0,40 de enero 2026 a agosto 2026. Va incluida en la diferencia.",
+        "norma": "Ley 19.485 art. 1 (texto del Decreto 1472/2008 art. 15)",
+        "fuente": "Tabla de coeficientes por zona austral",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/140000-144999/144600/norma.htm"
+      },
+      {
+        "paso": "Capital",
+        "valor": "1986226.79",
+        "unidad": "pesos",
+        "formula": "Suma de las diferencias de 2026-01 a 2026-08",
+        "norma": "Sentencia de reajuste"
+      },
+      {
+        "paso": "Intereses a tasa pasiva",
+        "valor": "197069.52",
+        "unidad": "pesos",
+        "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/11/2026 (28194,8218) / índice al último día de cada mes",
+        "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
+        "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
+        "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+      },
+      {
+        "paso": "Total a cobrar",
+        "valor": "2183296.31",
+        "unidad": "pesos",
+        "formula": "$ 1.986.226,79 + $ 197.069,52",
+        "norma": "Ley 24.463 art. 22: pago dentro de los 120 días hábiles de firme la sentencia"
+      }
+    ],
+    "advertencias": [
+      "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos).",
+      "Con zona austral, `cobrado` va sin la bonificación: la API la suma a la diferencia de cada mes, también a la del aguinaldo, después de descontar el suplemento cobrado. El aporte al INSSJP se calcula sobre el haber con la bonificación (criterio). Más de 90 días corridos fuera del país la hacen perder (Res. ANSES 918/2024 art. 4)."
+    ],
+    "version_datos": "2026-12"
+  }
+}

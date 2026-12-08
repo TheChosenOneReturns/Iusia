@@ -1,0 +1,206 @@
+"""Calculadoras de intereses y actualización (T-79 y T-80, guía del backend B-25)."""
+
+from datetime import date
+from decimal import Decimal
+
+import pytest
+
+from motor.herramientas import (
+    AVISO_ACTUALIZACION,
+    AVISO_INTERESES,
+    ImporteFechado,
+    SolicitudIntereses,
+    calcular_intereses,
+)
+from tablas.tasa_pasiva import TasaPasiva
+from tests.contrato import ejemplo, errores_contra
+
+
+@pytest.mark.parametrize(
+    ("ruta", "nombre", "esquema"),
+    [
+        ("/v1/intereses", "intereses", "InteresesResultado"),
+        ("/v1/actualizacion", "actualizacion", "ActualizacionResultado"),
+    ],
+)
+def test_reproduce_el_ejemplo_dorado(cliente, ruta, nombre, esquema):
+    respuesta = cliente.post(ruta, json=ejemplo(f"{nombre}.solicitud.json"))
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == ejemplo(f"{nombre}.resultado.json")
+    assert errores_contra(esquema, respuesta.json()) == []
+    assert respuesta.headers["X-Iusia-Motor"]
+    assert respuesta.headers["X-Iusia-Datos"].startswith("sha256:")
+
+
+# --- Intereses ----------------------------------------------------------------------------------
+
+
+def test_intereses_con_un_indice_conocido():
+    """Índice 200 a la fecha del importe y 250 a la liquidación: coeficiente 1,25."""
+    tasa = TasaPasiva({date(2025, 1, 31): Decimal(100), date(2025, 6, 30): Decimal(150)})
+    resultado = calcular_intereses(
+        SolicitudIntereses(
+            fecha_liquidacion=date(2025, 6, 30),
+            importes=(ImporteFechado(date(2025, 1, 31), Decimal("1000.00"), "Prueba"),),
+        ),
+        tasa,
+        "2026-12",
+    )
+
+    (importe,) = resultado.importes
+    assert importe.coeficiente == Decimal("1.250000")
+    assert importe.interes == Decimal("250.00")
+    assert resultado.a_contrato()["totales"] == {
+        "capital": "1000.00",
+        "intereses": "250.00",
+        "total": "1250.00",
+    }
+    assert resultado.advertencias == (AVISO_INTERESES,)
+
+
+def test_un_importe_del_dia_de_la_liquidacion_no_tiene_interes(cliente):
+    cuerpo = cliente.post(
+        "/v1/intereses",
+        json={
+            "fecha_liquidacion": "2026-11-30",
+            "importes": [{"fecha": "2026-11-30", "monto": "1000.00"}],
+        },
+    ).json()
+
+    assert cuerpo["importes"][0]["coeficiente"] == "1.000000"
+    assert cuerpo["importes"][0]["interes"] == "0.00"
+    assert cuerpo["tasa"] == "pasiva_bcra"
+
+
+def test_los_intereses_coinciden_con_los_de_la_liquidacion(cliente):
+    """La misma cuenta que /v1/liquidacion: la diferencia de un mes, desde su último día."""
+    liquidacion = cliente.post(
+        "/v1/liquidacion", json=ejemplo("liquidacion-pagos.solicitud.json")
+    ).json()
+    mes = liquidacion["meses"][2]
+    ultimo_dia = {"2026-03": "2026-03-31"}[mes["periodo"]]
+
+    cuerpo = cliente.post(
+        "/v1/intereses",
+        json={
+            "fecha_liquidacion": "2026-11-30",
+            "importes": [{"fecha": ultimo_dia, "monto": mes["diferencia"]}],
+        },
+    ).json()
+
+    assert cuerpo["importes"][0]["coeficiente"] == mes["coeficiente_interes"]
+    assert cuerpo["importes"][0]["interes"] == mes["interes"]
+
+
+@pytest.mark.parametrize(
+    ("importe", "codigo"),
+    [
+        ({"fecha": "2026-12-01", "monto": "1000.00"}, 422),  # posterior a la liquidación
+        ({"fecha": "2026-01-01", "monto": "0.00"}, 422),
+        ({"fecha": "2026-01-01", "monto": "-5.00"}, 422),
+        ({"fecha": "1990-01-01", "monto": "1000.00"}, 404),  # antes de la tasa cargada
+    ],
+)
+def test_importes_invalidos_o_sin_tasa(cliente, importe, codigo):
+    respuesta = cliente.post(
+        "/v1/intereses", json={"fecha_liquidacion": "2026-11-30", "importes": [importe]}
+    )
+    assert respuesta.status_code == codigo
+
+
+def test_hasta_600_importes(cliente):
+    importe = {"fecha": "2026-01-31", "monto": "1.00"}
+    seiscientos = {"fecha_liquidacion": "2026-11-30", "importes": [importe] * 600}
+    assert cliente.post("/v1/intereses", json=seiscientos).status_code == 200
+    seiscientos["importes"].append(importe)
+    assert cliente.post("/v1/intereses", json=seiscientos).status_code == 422
+
+
+# --- Actualización ------------------------------------------------------------------------------
+
+
+def test_actualizacion_con_ripte(cliente):
+    cuerpo = cliente.post(
+        "/v1/actualizacion",
+        json={
+            "serie": "ripte",
+            "periodo_destino": "2026-09",
+            "importes": [{"periodo": "2024-01", "monto": "500000.00", "concepto": "Sueldo"}],
+        },
+    ).json()
+
+    (importe,) = cuerpo["importes"]
+    assert cuerpo["valor_destino"] == "2022244.09"
+    assert importe["concepto"] == "Sueldo"
+    assert Decimal(importe["actualizado"]) == (
+        Decimal("500000.00") * Decimal(importe["coeficiente"])
+    ).quantize(Decimal("0.01"))
+    assert cuerpo["advertencias"] == [AVISO_ACTUALIZACION]
+    assert "Secretaría de Seguridad Social" in cuerpo["trazabilidad"][0]["fuente"]
+
+
+def test_actualizacion_hacia_atras_da_un_coeficiente_menor_que_uno(cliente):
+    cuerpo = cliente.post(
+        "/v1/actualizacion",
+        json={
+            "serie": "ipc",
+            "periodo_destino": "2020-01",
+            "importes": [{"periodo": "2026-10", "monto": "441152.97"}],
+        },
+    ).json()
+
+    assert Decimal(cuerpo["importes"][0]["coeficiente"]) < 1
+    assert cuerpo["importes"][0]["variacion"].startswith("-")
+
+
+def test_actualizacion_con_isbic_usa_solo_meses_definitivos(cliente):
+    ok = cliente.post(
+        "/v1/actualizacion",
+        json={
+            "serie": "isbic",
+            "periodo_destino": "2009-02",
+            "importes": [{"periodo": "1995-01", "monto": "1000.00"}],
+        },
+    )
+    provisorio = cliente.post(
+        "/v1/actualizacion",
+        json={
+            "serie": "isbic",
+            "periodo_destino": "2016-01",
+            "importes": [{"periodo": "1995-01", "monto": "1000.00"}],
+        },
+    )
+
+    assert ok.status_code == 200
+    assert provisorio.status_code == 404
+    assert provisorio.json()["codigo"] == "SIN_DATOS"
+
+
+@pytest.mark.parametrize(
+    "cuerpo",
+    [
+        {"serie": "salarios_indec", "periodo_destino": "2026-10", "importes": []},
+        {"serie": "ipc", "periodo_destino": "2026-13", "importes": []},
+        {"serie": "ipc", "periodo_destino": "2026-10", "importes": []},
+        {
+            "serie": "ipc",
+            "periodo_destino": "2026-10",
+            "importes": [{"periodo": "2020-01", "monto": "0.00"}],
+        },
+    ],
+)
+def test_actualizacion_invalida_es_422(cliente, cuerpo):
+    assert cliente.post("/v1/actualizacion", json=cuerpo).status_code == 422
+
+
+def test_un_periodo_fuera_de_la_serie_es_404(cliente):
+    respuesta = cliente.post(
+        "/v1/actualizacion",
+        json={
+            "serie": "ipc",
+            "periodo_destino": "2026-10",
+            "importes": [{"periodo": "2015-01", "monto": "1000.00"}],
+        },
+    )
+    assert respuesta.status_code == 404

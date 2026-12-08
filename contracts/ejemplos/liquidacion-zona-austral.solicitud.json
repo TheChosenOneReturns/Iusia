@@ -1,0 +1,44 @@
+{
+  "summary": "Zona austral: haber judicial de $ 500.000,00 (enero 2026) contra el haber mínimo que pagó ANSES de enero a agosto 2026, sin la bonificación, con residencia en Chubut (datos ficticios)",
+  "value": {
+    "periodo_alta": "2026-01",
+    "fecha_reclamo": "2026-02-10",
+    "fecha_liquidacion": "2026-11-30",
+    "haber_inicial_judicial": "500000.00",
+    "cobrado": [
+      {
+        "periodo": "2026-01",
+        "monto": "349299.32"
+      },
+      {
+        "periodo": "2026-02",
+        "monto": "359254.35"
+      },
+      {
+        "periodo": "2026-03",
+        "monto": "369600.88"
+      },
+      {
+        "periodo": "2026-04",
+        "monto": "380319.31"
+      },
+      {
+        "periodo": "2026-05",
+        "monto": "393174.10"
+      },
+      {
+        "periodo": "2026-06",
+        "monto": "403317.99"
+      },
+      {
+        "periodo": "2026-07",
+        "monto": "411989.33"
+      },
+      {
+        "periodo": "2026-08",
+        "monto": "419775.93"
+      }
+    ],
+    "zona_austral": "chubut"
+  }
+}

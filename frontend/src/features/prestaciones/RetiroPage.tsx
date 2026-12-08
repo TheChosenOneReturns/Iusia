@@ -13,16 +13,17 @@ import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
 import { BenefitEvidence, BenefitMessages, submitBenefit } from './BenefitMessages'
 import { IncomeBaseFields } from './IncomeBaseFields'
 import { contributorLabels, emptyIncomeBase } from './incomeBase'
-import { retiroDraftSchema } from './retiroDraft'
+import { retiroDraftSchema, retiroExample } from './retiroDraft'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { FormSteps } from '../../components/ui/FormSteps'
 import { firstStepWithErrors } from '../../lib/formSteps'
 import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
 import { NextStep } from '../../components/ui/NextStep'
-import { hasMonthlyPayment } from '../garantias/guarantees'
+import { hasMonthlyPayment, monthlyConcepts } from '../garantias/guarantees'
 import { MonthlyPayment } from '../garantias/MonthlyPayment'
 import { OtherBenefitsField } from '../garantias/OtherBenefitsField'
+import { ZonaAustralField } from '../garantias/ZonaAustralField'
 
 type Request = components['schemas']['RetiroInvalidezSolicitud']
 
@@ -104,7 +105,7 @@ export function RetiroResult({ result, focusResult, siguiente }: {
           </div>
           {result.total_mensual !== undefined && (
             <div className="verdict-kpi is-official">
-              <dt className="text-xs font-medium text-slate-600">Cobro del mes de alta, con suplemento y bono</dt>
+              <dt className="text-xs font-medium text-slate-600">Cobro del mes de alta, {monthlyConcepts(result)}</dt>
               <dd className="m-0 text-lg"><a href="#retiro-cobro-section"><MoneyDisplay amount={result.total_mensual} /></a></dd>
             </div>
           )}
@@ -117,7 +118,7 @@ export function RetiroResult({ result, focusResult, siguiente }: {
 
       <MonthlyPayment id="retiro-cobro" periodo={result.periodo_alta} guarantees={result}
         base={{ label: 'Haber del retiro', amount: result.haber_inicial }}
-        caption="Haber del retiro, suplemento del 82 % del SMVM y bono previsional del mes de alta" />
+        caption="Haber del retiro, suplemento del 82 % del SMVM, bonificación por zona austral y bono previsional del mes de alta" />
 
       <section className="surface grid gap-3.5 p-4 sm:p-6 scroll-mt-16" aria-labelledby="retiro-requirements">
         <div className="flex items-center gap-2.5">
@@ -154,7 +155,7 @@ export function RetiroPage() {
   // Borrador y resultado viven en el caso (DESIGN.md §3.2).
   const [details, setDetails] = useCaseField('retiro.datos', {
     periodo_alta: '', fecha_invalidez: '', porcentaje_incapacidad: '', afiliado: { sexo: '', fecha_nacimiento: '' },
-    otras_prestaciones: '',
+    otras_prestaciones: '', zona_austral: '',
   })
   const [income, setIncome] = useCaseField('retiro.ingreso', emptyIncomeBase)
   const [saved, setSaved] = useCaseField<RetiroResultado | undefined>('retiro.resultado', undefined)
@@ -167,9 +168,9 @@ export function RetiroPage() {
   const [step, setStep] = useCaseField('retiro.paso', 0)
   const validation = useRef<HTMLDivElement>(null)
   const calculation = useMutation({
-    // Con Prism, una solicitud con otras prestaciones muestra el ejemplo del contrato que las trae.
+    // Con Prism, una solicitud con zona austral u otras prestaciones muestra el ejemplo del contrato que las trae.
     mutationFn: (body: Request) => apiClient.POST('/v1/retiro-invalidez', {
-      body, ...(apiEnv.mode === 'mock' && body.otras_prestaciones !== undefined ? { headers: { Prefer: 'example=con_otra_prestacion' } } : {}),
+      body, ...(apiEnv.mode === 'mock' && retiroExample(body) ? { headers: { Prefer: `example=${retiroExample(body)}` } } : {}),
     }), gcTime: 0,
     onSuccess: ({ data }, body) => {
       if (!data) return
@@ -180,7 +181,7 @@ export function RetiroPage() {
   })
   const result = calculation.data?.data ?? (calculation.isIdle ? saved : undefined)
 
-  function updateDetails(key: 'periodo_alta' | 'fecha_invalidez' | 'porcentaje_incapacidad' | 'otras_prestaciones', value: string) {
+  function updateDetails(key: 'periodo_alta' | 'fecha_invalidez' | 'porcentaje_incapacidad' | 'otras_prestaciones' | 'zona_austral', value: string) {
     setDetails((current) => ({ ...current, [key]: value }))
   }
 
@@ -253,6 +254,10 @@ export function RetiroPage() {
         {/* Un borrador guardado antes de T-53 no tiene el campo. */}
         <OtherBenefitsField disabled={calculation.isPending || busy} value={details.otras_prestaciones ?? ''}
           error={errors.otras_prestaciones} onChange={(value) => updateDetails('otras_prestaciones', value)} />
+        {/* Zona austral (T-76). Un borrador guardado antes no tiene el campo. */}
+        <ZonaAustralField id="retiro-zona-austral" disabled={calculation.isPending || busy} value={details.zona_austral ?? ''}
+          error={errors.zona_austral} onChange={(value) => updateDetails('zona_austral', value)}
+          hint="Suma la bonificación por zona austral (hoy, el 40 %) al cobro del mes. La ley nombra jubilaciones y pensiones: aplicarla al retiro es un criterio que el resultado advierte. Iusia no verifica la residencia." />
         <BenefitMessages error={calculation.data?.error} failed={calculation.isError || (calculation.isSuccess && !result)} />
         </div>}
         <div className="flex flex-wrap items-center justify-end gap-3">

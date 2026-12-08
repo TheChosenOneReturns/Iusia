@@ -1010,6 +1010,16 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   - el detalle de cada escenario, plegado: capital, intereses, total, la mayor quita del tope (con «Llega al 15 %»), los avisos y la trazabilidad. **Liquidar este escenario** lleva a Liquidación el haber inicial, los tramos, el tope y las fechas.
 - El frontend no resta ni compara importes: el mayor, las diferencias y los porcentajes vienen de la API.
 
+### 11.16 Calculadoras
+
+- **Propósito:** las cuentas sueltas de todos los días (guía del backend B-25): los intereses de una lista de importes hasta una fecha, y la actualización de importes de un mes a otro.
+- **En el riel**, en «Reajuste y cobro», entre Liquidación e Índices, con su denominación ocre (`--hue-calculadoras`) y la viñeta del ábaco.
+- **Dos calculadoras** en un selector segmentado, «Intereses» y «Actualizar importes»; cada una guarda su borrador y su resultado en el caso.
+  - **Intereses** (`POST /v1/intereses`): fecha de liquidación y filas de fecha, importe y concepto opcional. La ayuda remite a la liquidación cuando hay sentencia.
+  - **Actualizar importes** (`POST /v1/actualizacion`): serie (IPC, RIPTE o ISBIC, con su cobertura en la ayuda), período de destino y filas de mes, importe y concepto. La ayuda aclara que no es la movilidad legal.
+  - Las filas se cargan a mano o se pegan desde una planilla («Desde una planilla»), hasta 600. Cada fila es un grupo «Fila N» para que su nombre no se confunda con el del campo «Importe N».
+- **Resultado:** veredicto con el total y el sello de la tasa o la serie, tres indicadores, las advertencias, la tabla con el coeficiente (p3) y los totales al pie, la trazabilidad y «Entregar» con el Excel. La pantalla no calcula: coeficientes, intereses y totales vienen de la API.
+
 ---
 
 ## 12. Componentes
@@ -1531,6 +1541,16 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 
 - Pantalla nueva `/comparativo` (§11.15), sobre el contrato T-70: tabla de escenarios con barras, veredicto del que más paga, detalle con trazabilidad y paso a Liquidación.
 - Liquidación recibe del comparativo, además del haber y los tramos, el tope declarado inconstitucional y las dos fechas.
+
+### 21.1p Zona austral en el retiro, la pensión y la liquidación (T-78)
+
+- **Retiro:** «Zona austral» va plegado en el paso del ingreso base, junto a «Cobra otras jubilaciones o pensiones», con el mismo componente que la carga (`ZonaAustralField`). El cobro del mes suma la fila de la bonificación y el rótulo del total dice «con suplemento, bono y zona austral». La ayuda avisa que aplicarla al retiro es un criterio.
+- **Pensión:** cada beneficiario elige su zona, porque cada uno puede vivir en otro lugar; la tarjeta compacta dice «reside en Neuquén». La tabla de beneficiarios suma la columna «Zona austral» con el importe y la zona, y el cobro del mes, la fila del grupo con `total_zona_austral`: la pantalla no suma.
+- **Liquidación:** la zona va en «Ajustes opcionales», después del aporte al INSSJP, con la ayuda «Cargá lo cobrado sin la bonificación». La tabla mensual suma la columna «Zona austral» (p3) con su total al pie, el detalle del mes su fila y el capital dice cuánto de la bonificación incluye. El Excel suma la columna y la fila del resumen.
+
+### 21.1q Calculadoras (T-81)
+
+- Pantalla nueva `/calculadoras` (§11.16), sobre el contrato T-79: intereses con la tasa pasiva del BCRA y actualización por IPC, RIPTE o ISBIC, con planilla, trazabilidad y Excel.
 
 ### 21.2 Pendiente
 

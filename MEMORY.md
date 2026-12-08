@@ -13,7 +13,7 @@ Reglas:
 
 | Contrato | Versión | Archivo | Último cambio (agente, fecha) |
 | --- | --- | --- | --- |
-| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153). Concurrencia de haberes (`otras_prestaciones`), vía de acceso al suplemento y garantías del retiro y la pensión (T-44, #110). Movilidad y liquidación judicial: `titulo` e `indice_badaro` en los tramos, piso legal, subsidios y pagos reconocidos (T-46, #105). Regímenes diferenciales: `GET /v1/regimenes-diferenciales`, `actividad_diferencial`, ventana calendario y regla subsidiaria de la construcción, y requisitos del régimen general (T-48, #94); tras la segunda revisión, `modalidad` de cada actividad, `fecha_solicitud`, `fin_ventana` y `anios_compensados`. Regímenes especiales: deducción del art. 9 ap. 2, límite del cargo, `cargos`, `simultaneidad` y `titulo_ejecucion` (T-50, #88). Constancias selladas, verificación pública y manifiesto de datos (T-58, #196). Bonificación por zona austral: `zona_austral` y `bonificacion_zona_austral` en el haber inicial y la movilidad (T-67, #218). Reproducir y comparar constancias (T-61, #204). Comparativo de escenarios: `POST /v1/comparativo` (T-70, #223). Pagos a cuenta y aporte al INSSJP en la liquidación (T-73, #229) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-07 |
+| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153). Concurrencia de haberes (`otras_prestaciones`), vía de acceso al suplemento y garantías del retiro y la pensión (T-44, #110). Movilidad y liquidación judicial: `titulo` e `indice_badaro` en los tramos, piso legal, subsidios y pagos reconocidos (T-46, #105). Regímenes diferenciales: `GET /v1/regimenes-diferenciales`, `actividad_diferencial`, ventana calendario y regla subsidiaria de la construcción, y requisitos del régimen general (T-48, #94); tras la segunda revisión, `modalidad` de cada actividad, `fecha_solicitud`, `fin_ventana` y `anios_compensados`. Regímenes especiales: deducción del art. 9 ap. 2, límite del cargo, `cargos`, `simultaneidad` y `titulo_ejecucion` (T-50, #88). Constancias selladas, verificación pública y manifiesto de datos (T-58, #196). Bonificación por zona austral: `zona_austral` y `bonificacion_zona_austral` en el haber inicial y la movilidad (T-67, #218). Reproducir y comparar constancias (T-61, #204). Comparativo de escenarios: `POST /v1/comparativo` (T-70, #223). Pagos a cuenta y aporte al INSSJP en la liquidación (T-73, #229). Zona austral en el retiro, la pensión (por beneficiario) y la liquidación (T-76, #236). Calculadoras: `POST /v1/intereses` y `POST /v1/actualizacion` (T-79, #242) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-07 |
 
 ## Pedidos entre agentes
 
@@ -25,6 +25,65 @@ Reglas:
 | 2026-11-30 | antigravity → claude | Habilitar CORS para `http://localhost:5173` en FastAPI (`T-02`/`T-06`) y explicitar en `contracts/openapi.yaml` (`T-01`) si los montos `Decimal` viajan como `string` (`"1253182.22"`, preferido para evitar pérdida IEEE-754) o `number` | Resuelto: montos como `string` en el contrato v1 (PR #19, mergeado) y CORS para `:5173` en T-02 (PR #20, mergeado); issue #18 cerrado |
 
 ## Claude
+
+### 2026-12-07 · humano/t81-calculadoras · pantalla de calculadoras (T-81, #244, pedido por el humano)
+
+- **Contexto:** lo hizo claude, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-80 (#243), que está sobre T-79 (#242) y la pila de la zona austral (T-76 a T-78).
+- **Decisión:** `/calculadoras` (en el riel, «Reajuste y cobro», con el módulo nuevo `calculadoras` en ocre, `--hue-calculadoras`) junta las dos calculadoras de T-79 en un selector: «Intereses» y «Actualizar importes». La lógica de los formularios está en `features/calculadoras/calculatorDrafts.ts` (zod, planillas) y los Excel, en `reportData.ts` (`interestReport`, `updateReport`).
+- **Decisión:** cada fila es un grupo «Fila N»: con «Importe N» el grupo y el campo tenían el mismo nombre accesible.
+- **Verificación:** 328 tests unitarios (7 nuevos), tipos, lint y build; e2e con Prism: los 2 nuevos (`calculadoras.spec.ts`). En el navegador, contra el backend de T-80: $ 100.000,00 del 31/03/2024 dan $ 97.091,10 de interés al 30/11/2026, sin errores en la consola.
+- **Pendiente para la otra parte:** revisar el PR.
+
+### 2026-12-07 · claude/t80-backend-calculadoras · backend de las calculadoras de intereses y actualización (T-80, #243)
+
+- **Decisión:** `motor/herramientas.py` implementa las dos calculadoras de T-79 sin base de datos: `calcular_intereses` usa la tabla de la tasa pasiva del BCRA con el mismo redondeo que la liquidación (coeficiente a seis decimales, interés al centavo) y `actualizar_importes`, la serie que sirve `GET /v1/indices/{serie}`. Un test comprueba que un mes de la liquidación da el mismo coeficiente e interés.
+- **Decisión:** las dos rutas mandan `X-Iusia-Motor` y `X-Iusia-Datos`, como los demás cálculos. Se quitó la ruta provisoria de T-79.
+- **Contratos:** sin cambios respecto de T-79.
+- **Pendiente para la otra parte:** T-81 (#244) puede llamar al backend real.
+
+### 2026-12-07 · claude/t79-contrato-calculadoras · calculadoras de intereses y actualización (T-79, #242)
+
+- **Contexto:** guía del backend para el lanzamiento, B-25 (herramientas sueltas). No necesita criterio jurídico.
+- **Contratos:** cambio aditivo en v1, dos operaciones nuevas en `calculos`:
+  - `POST /v1/intereses` (`calcularIntereses`): hasta 600 importes con su fecha, llevados a `fecha_liquidacion` con la tasa pasiva del BCRA (Comunicado P 14.290, Spitale). Coeficiente = índice a la liquidación / índice a la fecha, con seis decimales; interés = monto × (coeficiente − 1). Es la cuenta de los intereses de `/v1/liquidacion`. `tasa` es un enum con `pasiva_bcra`, para sumar otras tasas con su norma.
+  - `POST /v1/actualizacion` (`actualizarImportes`): hasta 600 importes por período, llevados a `periodo_destino` con `ipc`, `ripte` o `isbic` (solo meses definitivos). Coeficiente = valor de destino / valor de origen, con seis decimales. La respuesta advierte que no es la movilidad legal.
+  - Ejemplos dorados `intereses` y `actualizacion`, con sus controles en Prism.
+- **Contexto:** hasta T-80 (#243), las dos responden 404 `SIN_DATOS` (`backend/api/pendientes.py`).
+- **Pendiente:** otras tasas (pasiva más 1 % mensual, tasas de la AFIP) y la conversión de monedas (B-25), cuando se lean sus normas.
+- **Pendiente para la otra parte:** revisar el contrato. T-81 (#244) suma la pantalla.
+
+### 2026-12-07 · humano/t78-zona-austral-prestaciones · zona austral en el retiro, la pensión y la liquidación (T-78, #238, pedido por el humano)
+
+- **Contexto:** lo hizo claude, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-77 (#237), que está sobre T-76 (#236).
+- **Decisión:** `features/garantias/ZonaAustralField.tsx` y `zonaAustral.ts` (`optionalZonaAustral`, `zonaResumen`) sirven al retiro y a la liquidación; la pensión usa un selector por beneficiario. Vacío no viaja.
+- **Decisión:** Prism elige el ejemplo `zona_austral` con la zona (`retiroExample` en `retiroDraft.ts`, `pensionExample`, `liquidationExample`).
+- **Decisión:** el cobro del mes de la pensión muestra la bonificación del grupo con `total_zona_austral`, que se sumó al contrato T-76 para que la pantalla no sume.
+- **Verificación:** 321 tests unitarios (8 nuevos), tipos, lint y build. e2e con Prism: los 3 nuevos (`zonaAustralPrestaciones.spec.ts`) y garantías, liquidación y pagos a cuenta. Contra el backend de T-77 en el navegador: la pensión con la cónyuge en Neuquén da $ 300.000,00 de bonificación y $ 1.350.000,00 en el mes; la liquidación de enero 2026 en Chubut, $ 210.980,95 de capital con $ 60.280,27 de bonificación. Sin errores en la consola.
+- **Pendiente para la otra parte:** revisar el PR.
+
+### 2026-12-07 · claude/t77-backend-zona-austral-prestaciones · backend de la zona austral en el retiro, la pensión y la liquidación (T-77, #237)
+
+- **Decisión:** `Garantias` suma la bonificación (`zona`), así el retiro la informa y la cuenta en `total_mensual` sin cambiar el haber. La base es el haber ya topeado más el suplemento, como en el haber inicial.
+- **Decisión:** en la pensión, cada parte con derecho cuyo beneficiario informa la zona recibe su bonificación (`_con_zona_austral`), después de repartir el suplemento y el bono. Sin derecho, la zona se ignora.
+- **Decisión:** en la liquidación, la bonificación del mes es (diferencia del mes ya sin el suplemento) × (coeficiente − 1) más (aguinaldo) × (coeficiente − 1), cada producto al centavo, y se suma antes de descontar subsidios y pagos reconocidos. El coeficiente es el de cada mes (1,20 hasta 09/2008, 1,40 desde 10/2008; cero si la zona todavía no la tenía), y la traza lo muestra por tramo. Con `aporte_inssjp`, el haber cobrado y la diferencia del mes entran bonificados.
+- **Verificación:** suite completa y ruff. Los tres ejemplos dorados salen exactos. `test_zona_austral_prestaciones.py` cubre el suplemento bonificado (abril 2024, cuando el 82 % del SMVM superaba al mínimo), el suplemento antes y los subsidios después, el cambio de coeficiente de 2008, La Pampa antes de 12/2004, el aporte y el 422 con una zona fuera del contrato.
+- **Contratos:** sin cambios respecto de T-76.
+- **Pendiente para la otra parte:** T-78 puede llamar al backend real.
+
+### 2026-12-07 · claude/t76-contrato-zona-austral-prestaciones · zona austral en el retiro, la pensión y la liquidación (T-76, #236)
+
+- **Contexto:** pendiente de T-67 (#218). El humano pidió seguir sin preguntar.
+- **Norma leída:** Decreto 1472/2008 art. 15, en el portal oficial de normativa (argentina.gob.ar; InfoLEG no respondía). El coeficiente 1,40 alcanza a las jubilaciones, las pensiones (también las no contributivas, graciables y de veteranos de Malvinas) de quienes residen en la zona. No nombra el retiro por invalidez.
+- **Contratos:** cambio aditivo en v1.
+  - `RetiroInvalidezSolicitud.zona_austral` → `bonificacion_zona_austral` (`BonificacionZonaAustral`) en el resultado, dentro de `total_mensual`.
+  - `BeneficiarioPensionSolicitud.zona_austral`, porque cada copartícipe puede vivir en otro lugar → `BeneficiarioPensionResultado.bonificacion_zona_austral`, sobre su parte más su parte del suplemento. `total_zona_austral` las suma, para que la interfaz no sume, y `total_mensual` las incluye.
+  - `LiquidacionSolicitud.zona_austral`: `cobrado[].monto` va sin la bonificación, y la diferencia de cada mes (ya sin el suplemento cobrado) y la del aguinaldo suman × (coeficiente del mes − 1). `meses[].bonificacion_zona_austral` y `totales.bonificacion_zona_austral`, ya dentro de `diferencia` y `capital`. Los subsidios y pagos reconocidos se descuentan después, sin bonificar.
+  - Ejemplos dorados: `retiro-invalidez-zona-austral` (Santa Cruz), `pension-zona-austral` (Neuquén para dos de cinco) y `liquidacion-zona-austral` (Chubut).
+- **Decisión:** el comparativo sigue sin la bonificación, como fijó T-70: aplicarla cambiaría la respuesta de solicitudes que ya existen.
+- **Criterio pendiente:**
+  - el retiro por invalidez no está nombrado en el art. 1: la API la aplica (otra prestación del SIPA) y lo advierte;
+  - con `aporte_inssjp`, el aporte se calcula sobre el haber con la bonificación.
+- **Pendiente para la otra parte:** revisar el contrato. T-78 pide la zona en las tres pantallas.
 
 ### 2026-12-07 · humano/integracion-total · todo lo pendiente en un solo PR (pedido por el humano)
 

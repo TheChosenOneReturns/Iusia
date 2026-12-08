@@ -1,0 +1,85 @@
+import { z } from 'zod'
+import type { components } from '../../api/schema'
+import { contractDate, contractMoney, contractMonth } from '../../lib/contractFields'
+import { fechaDePlanilla, importeDePlanilla, periodoDePlanilla, readCsvRows } from '../../lib/readCsvRows'
+
+export type InterestRequest = components['schemas']['InteresesSolicitud']
+export type InterestResult = components['schemas']['InteresesResultado']
+export type UpdateRequest = components['schemas']['ActualizacionSolicitud']
+export type UpdateResult = components['schemas']['ActualizacionResultado']
+export type UpdateSeries = UpdateRequest['serie']
+
+/** El máximo de importes por solicitud que acepta la API (contrato T-79). */
+export const MAX_IMPORTES = 600
+
+/** Las series del actualizador y su cobertura, como las sirve `GET /v1/indices/{serie}`. */
+export const updateSeries: Record<UpdateSeries, { label: string; help: string }> = {
+  ipc: { label: 'IPC del INDEC', help: 'Precios al consumidor, desde diciembre 2016.' },
+  ripte: { label: 'RIPTE', help: 'Remuneración imponible promedio de los trabajadores estables.' },
+  isbic: { label: 'ISBIC', help: 'Salarios básicos de la industria y la construcción, de 1988 a agosto 2015.' },
+}
+
+export type InterestRow = { id: number; fecha: string; monto: string; concepto?: string }
+export type UpdateRow = { id: number; periodo: string; monto: string; concepto?: string }
+
+const positiveMoney = contractMoney.refine((value) => !value.startsWith('-') && /[1-9]/.test(value), 'El importe debe ser mayor a cero.')
+const concept = z.string().trim().max(120, 'Usá hasta 120 caracteres.').optional().transform((value) => value || undefined)
+const rows = <T extends z.ZodTypeAny>(row: T) =>
+  z.array(row).min(1, 'Agregá al menos un importe.').max(MAX_IMPORTES, `Hasta ${MAX_IMPORTES} importes.`)
+
+const withoutEmpty = <T extends { concepto?: string }>({ concepto, ...row }: T) => (concepto ? { ...row, concepto } : row)
+
+export const interestSchema = z.object({
+  fecha_liquidacion: contractDate,
+  importes: rows(z.object({ fecha: contractDate, monto: positiveMoney, concepto: concept })),
+}).superRefine(({ fecha_liquidacion, importes }, context) => {
+  // La misma regla que la API (contrato T-79): ningún importe posterior a la liquidación.
+  importes.forEach(({ fecha }, index) => {
+    if (fecha_liquidacion && fecha > fecha_liquidacion) {
+      context.addIssue({ code: z.ZodIssueCode.custom, path: ['importes', index, 'fecha'], message: 'La fecha no puede ser posterior a la de liquidación.' })
+    }
+  })
+}).transform(({ fecha_liquidacion, importes }): InterestRequest => ({
+  fecha_liquidacion, tasa: 'pasiva_bcra', importes: importes.map(withoutEmpty),
+}))
+
+export const updateSchema = z.object({
+  serie: z.enum(['ipc', 'ripte', 'isbic'], { message: 'Elegí la serie.' }),
+  periodo_destino: contractMonth,
+  importes: rows(z.object({ periodo: contractMonth, monto: positiveMoney, concepto: concept })),
+}).transform(({ serie, periodo_destino, importes }): UpdateRequest => ({
+  serie, periodo_destino, importes: importes.map(withoutEmpty),
+}))
+
+const withoutId = <T extends { id: number }>(row: T): Omit<T, 'id'> => {
+  const copy: Partial<T> = { ...row }
+  delete copy.id
+  return copy as Omit<T, 'id'>
+}
+
+export function parseInterest(draft: { fecha_liquidacion: string; importes: InterestRow[] }) {
+  return interestSchema.safeParse({ ...draft, importes: draft.importes.map(withoutId) })
+}
+
+export function parseUpdate(draft: { serie: UpdateSeries | ''; periodo_destino: string; importes: UpdateRow[] }) {
+  return updateSchema.safeParse({ ...draft, importes: draft.importes.map(withoutId) })
+}
+
+/** Lee una planilla de importes con fecha: `fecha`, `monto` y, si viene, `concepto`. */
+export function importInterestRows(text: string) {
+  return readCsvRows(text, ['fecha', 'monto'], ['concepto']).map((row) => ({
+    fecha: fechaDePlanilla(row.fecha), monto: importeDePlanilla(row.monto), concepto: row.concepto?.trim() || '',
+  }))
+}
+
+/** Lee una planilla de importes por mes: `periodo`, `monto` y, si viene, `concepto`. */
+export function importUpdateRows(text: string) {
+  return readCsvRows(text, ['periodo', 'monto'], ['concepto']).map((row) => ({
+    periodo: periodoDePlanilla(row.periodo), monto: importeDePlanilla(row.monto), concepto: row.concepto?.trim() || '',
+  }))
+}
+
+/** Errores de zod por ruta: `importes.2.monto`. */
+export function issuesByPath(issues: z.ZodIssue[]) {
+  return Object.fromEntries(issues.map(({ path, message }) => [path.join('.'), message]))
+}

@@ -1,0 +1,18 @@
+{
+  "summary": "Actualizador de importes: dos importes llevados a octubre 2026 con el IPC del INDEC (datos ficticios)",
+  "value": {
+    "serie": "ipc",
+    "periodo_destino": "2026-10",
+    "importes": [
+      {
+        "periodo": "2020-01",
+        "monto": "10000.00",
+        "concepto": "Cuota de enero 2020"
+      },
+      {
+        "periodo": "2023-12",
+        "monto": "150000.00"
+      }
+    ]
+  }
+}

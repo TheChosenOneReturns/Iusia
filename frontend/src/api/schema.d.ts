@@ -344,6 +344,15 @@ export interface paths {
          *       intereses. `totales.neto` = (`saldo` si hay pagos a cuenta; si no, `total`) − `aporte_inssjp`.
          *       Criterio pendiente: el mínimo proporcional en el aguinaldo y el aporte mayor de otra obra social
          *       (art. 16), que la API no aplica y avisa.
+         *
+         *     Zona austral (T-76). Sin el campo, la respuesta no cambia.
+         *     - `zona_austral`: la residencia del beneficiario (Ley 19.485 art. 1, texto del Decreto 1472/2008 art. 15).
+         *       `cobrado[].monto` va sin la bonificación, como `haber_reajustado`. La diferencia del mes, ya sin el
+         *       suplemento cobrado, y la del aguinaldo suman su bonificación: × (coeficiente del mes − 1). Así la
+         *       diferencia es la del haber bonificado menos lo cobrado bonificado. Los subsidios y los pagos reconocidos
+         *       se descuentan después, sin bonificar. `meses[].bonificacion_zona_austral` y
+         *       `totales.bonificacion_zona_austral` la informan; ya está dentro de `diferencia` y `capital`.
+         *     - Con `aporte_inssjp`, el aporte se calcula sobre el haber con la bonificación (criterio pendiente).
          */
         post: operations["liquidarSentencia"];
         delete?: never;
@@ -394,6 +403,63 @@ export interface paths {
          *     `disponible: false` y su `motivo`; los demás se calculan igual.
          */
         post: operations["compararEscenarios"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/intereses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Calcula los intereses de una lista de importes hasta una fecha
+         * @description Calculadora suelta (T-79, guía del backend B-25). Cada importe se lleva de su fecha a `fecha_liquidacion`
+         *     con la tasa pasiva promedio del BCRA para uso de la justicia (Comunicado P 14.290), la que fijó la Corte
+         *     en Spitale (2004) para las deudas previsionales:
+         *     - coeficiente = índice a `fecha_liquidacion` / índice a la fecha del importe, con seis decimales (el
+         *       índice es 100 más el porcentaje acumulado desde el 01/04/1991);
+         *     - interés = monto × (coeficiente − 1), al centavo; total = monto + interés.
+         *
+         *     Es la misma cuenta que los intereses de `/v1/liquidacion`, sin prescripción, aguinaldo ni pagos a cuenta.
+         *     Un importe posterior a `fecha_liquidacion` responde 422; una fecha fuera de la tasa cargada, 404.
+         */
+        post: operations["calcularIntereses"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/actualizacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Actualiza importes de un período a otro con una serie oficial
+         * @description Calculadora suelta (T-79, guía del backend B-25). Cada importe se lleva de su período a `periodo_destino`
+         *     con la serie elegida, la misma que sirve `GET /v1/indices/{serie}`:
+         *     - `ipc`: IPC nacional del INDEC, desde diciembre 2016;
+         *     - `ripte`: RIPTE de la Secretaría de Seguridad Social;
+         *     - `isbic`: ISBIC de personal no calificado, de 1988 a 08/2015 (los meses provisorios no se usan).
+         *
+         *     coeficiente = valor de `periodo_destino` / valor del período del importe, con seis decimales; actualizado =
+         *     monto × coeficiente, al centavo. Un período de destino anterior al del importe da un coeficiente menor que
+         *     uno. Es aritmética sobre la serie: no es la movilidad legal ni un criterio judicial, y la respuesta lo
+         *     advierte. Un período sin dato en la serie responde 404.
+         */
+        post: operations["actualizarImportes"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1209,6 +1275,8 @@ export interface components {
          *       recorta la bonificación.
          *     - No entra en el H del bono previsional (criterio: el decreto mira el haber previsional, y la bonificación
          *       compensa la residencia), ni en la movilidad: cada mes se calcula sobre el haber de ese mes.
+         *     - Alcanza a las jubilaciones y las pensiones (art. 1). La API la aplica también al retiro por invalidez
+         *       (criterio). En la pensión, va por beneficiario, según dónde reside cada uno.
          */
         BonificacionZonaAustral: {
             zona: components["schemas"]["ZonaAustral"];
@@ -2062,6 +2130,13 @@ export interface components {
              *     el H del bono.
              */
             otras_prestaciones?: components["schemas"]["MontoNoNegativo"];
+            /**
+             * @description Zona de residencia del beneficiario (T-76). Con el campo, el resultado suma `bonificacion_zona_austral` y
+             *     la incluye en `total_mensual`. Criterio: la Ley 19.485 art. 1 (texto del Decreto 1472/2008 art. 15)
+             *     nombra las jubilaciones y las pensiones; la API la aplica también al retiro por invalidez, otra
+             *     prestación del SIPA, y lo advierte.
+             */
+            zona_austral?: components["schemas"]["ZonaAustral"];
         };
         RetiroInvalidezResultado: {
             periodo_alta: components["schemas"]["Periodo"];
@@ -2091,7 +2166,12 @@ export interface components {
             suplemento_smvm?: components["schemas"]["SuplementoSmvm"];
             /** @description Falta si el mes de alta no tiene decreto de bono cargado. */
             bono_previsional?: components["schemas"]["BonoPrevisional"];
-            /** @description Lo que se cobra en el mes de alta. Es el haber del retiro más el suplemento del art. 125 bis y el bono, que no integra el haber. */
+            /** @description Solo si la solicitud informa `zona_austral`. La base es el haber del retiro más el suplemento. */
+            bonificacion_zona_austral?: components["schemas"]["BonificacionZonaAustral"];
+            /**
+             * @description Lo que se cobra en el mes de alta. Es el haber del retiro más el suplemento del art. 125 bis, la
+             *     bonificación por zona austral y el bono, que no integra el haber.
+             */
             total_mensual?: components["schemas"]["Monto"];
             requisitos: components["schemas"]["Requisito"][];
             trazabilidad: components["schemas"]["Paso"][];
@@ -2173,6 +2253,11 @@ export interface components {
              * @default false
              */
             hijos_en_comun?: boolean;
+            /**
+             * @description Zona de residencia de este beneficiario (T-76): cada copartícipe puede vivir en otro lugar. Con el campo y
+             *     derecho a pensión, su parte suma `bonificacion_zona_austral`. Sin derecho, se ignora.
+             */
+            zona_austral?: components["schemas"]["ZonaAustral"];
         };
         PensionResultado: {
             periodo_alta: components["schemas"]["Periodo"];
@@ -2210,8 +2295,16 @@ export interface components {
              *     derecho o si el mes de alta no tiene decreto de bono cargado.
              */
             bono_previsional?: components["schemas"]["BonoPrevisional"];
-            /** @description Lo que cobra el grupo en el mes de alta. Es `total_pensiones` más el suplemento y el bono. */
+            /**
+             * @description Lo que cobra el grupo en el mes de alta. Es `total_pensiones` más el suplemento, el bono y las
+             *     bonificaciones por zona austral de cada beneficiario.
+             */
             total_mensual?: components["schemas"]["Monto"];
+            /**
+             * @description Suma de `beneficiarios[].bonificacion_zona_austral.monto`, ya dentro de `total_mensual`. Solo si algún
+             *     beneficiario con derecho informa `zona_austral`.
+             */
+            total_zona_austral?: components["schemas"]["Monto"];
             /** @description Haber mínimo del período de alta. */
             haber_minimo: components["schemas"]["Monto"];
             /** @description Haber máximo del período de alta. */
@@ -2253,6 +2346,11 @@ export interface components {
              *     la respuesta no trae `bono_previsional`.
              */
             bono_previsional?: components["schemas"]["Monto"];
+            /**
+             * @description Solo si el beneficiario informa `zona_austral` y tiene derecho. La base es su `haber` más su parte del
+             *     suplemento (`suplemento_smvm`).
+             */
+            bonificacion_zona_austral?: components["schemas"]["BonificacionZonaAustral"];
         };
         /**
          * @description legal = la fórmula vigente en cada mes según la ley.
@@ -2357,7 +2455,8 @@ export interface components {
             periodo: components["schemas"]["Periodo"];
             /**
              * @description Haber ordinario percibido en el mes: sin el suplemento del art. 125 bis (va en `suplemento`) ni los
-             *     bonos y subsidios (van en `subsidios`). Es la base de la diferencia del mes y de la del aguinaldo.
+             *     bonos y subsidios (van en `subsidios`), y sin la bonificación por zona austral. Es la base de la
+             *     diferencia del mes y de la del aguinaldo.
              */
             monto: components["schemas"]["Monto"];
             /**
@@ -2434,6 +2533,12 @@ export interface components {
              * @enum {string}
              */
             aporte_inssjp?: "general" | "ex_autonomo";
+            /**
+             * @description Zona de residencia del beneficiario (T-76). Con el campo, `cobrado[].monto` va sin la bonificación y la
+             *     diferencia de cada mes suma `bonificacion_zona_austral` (ver `/v1/liquidacion`). Sin él, no hay
+             *     bonificación.
+             */
+            zona_austral?: components["schemas"]["ZonaAustral"];
         };
         MesLiquidacion: {
             periodo: components["schemas"]["Periodo"];
@@ -2467,7 +2572,8 @@ export interface components {
             /**
              * @description máx(0; `haber_reajustado` − `haber_cobrado`) − `descuento_suplemento`, más la diferencia de aguinaldo en
              *     junio y diciembre (50 % de máx(0; `haber_reajustado` − `haber_cobrado`), proporcional al semestre; ni el
-             *     suplemento ni el bono entran en su base), menos `descuento_subsidios` y `pago_reconocido`. Nunca negativa.
+             *     suplemento ni el bono entran en su base), más `bonificacion_zona_austral`, menos `descuento_subsidios` y
+             *     `pago_reconocido`. Nunca negativa.
              */
             diferencia: components["schemas"]["Monto"];
             prescripto: boolean;
@@ -2482,6 +2588,13 @@ export interface components {
              *     los meses prescriptos.
              */
             aporte_inssjp?: components["schemas"]["Monto"];
+            /**
+             * @description Solo con `zona_austral`. (máx(0; `haber_reajustado` − `haber_cobrado`) − `descuento_suplemento`) ×
+             *     (coeficiente del mes − 1), más la diferencia de aguinaldo × (coeficiente − 1), cada producto al centavo.
+             *     Va incluida en `diferencia`. Coeficiente como en `BonificacionZonaAustral`: 1,40 desde 10/2008; antes,
+             *     1,20, y 1,00 (cero) si la zona todavía no la tenía.
+             */
+            bonificacion_zona_austral?: components["schemas"]["Monto"];
         };
         PagoImputado: {
             fecha: components["schemas"]["Fecha"];
@@ -2522,6 +2635,11 @@ export interface components {
                 intereses: components["schemas"]["Monto"];
                 /** @description Capital más intereses, sin los pagos a cuenta ni el aporte al INSSJP. */
                 total: components["schemas"]["Monto"];
+                /**
+                 * @description Suma de `meses[].bonificacion_zona_austral` de los meses que se pagan. Ya está dentro de `capital`.
+                 *     Solo con `zona_austral`.
+                 */
+                bonificacion_zona_austral?: components["schemas"]["Monto"];
                 /** @description Suma de `pagos_a_cuenta`. Solo si se informaron. */
                 pagos_a_cuenta?: components["schemas"]["Monto"];
                 /** @description Lo que queda por cobrar después de los pagos a cuenta (`imputacion_pagos.saldo`). */
@@ -3179,6 +3297,95 @@ export interface components {
             /** @description La firma corresponde a `huella_registro` con la clave de `/v1/constancias/clave-publica`. */
             firma_valida: boolean;
         };
+        InteresesSolicitud: {
+            /** @description Fecha hasta la que corren los intereses. */
+            fecha_liquidacion: components["schemas"]["Fecha"];
+            /**
+             * @description Tasa pasiva promedio del BCRA (Comunicado P 14.290, Spitale). Otras tasas, con su norma, más adelante.
+             * @default pasiva_bcra
+             * @enum {string}
+             */
+            tasa?: "pasiva_bcra";
+            importes: components["schemas"]["ImporteFechado"][];
+        };
+        ImporteFechado: {
+            /** @description Desde cuándo corren los intereses. No puede ser posterior a `fecha_liquidacion`. */
+            fecha: components["schemas"]["Fecha"];
+            /** @description Mayor que cero. */
+            monto: components["schemas"]["Monto"];
+            concepto?: string;
+        };
+        InteresesResultado: {
+            /** @enum {string} */
+            tasa: "pasiva_bcra";
+            fecha_liquidacion: components["schemas"]["Fecha"];
+            /** @description En el orden de la solicitud. */
+            importes: components["schemas"]["ImporteConInteres"][];
+            totales: {
+                capital: components["schemas"]["Monto"];
+                intereses: components["schemas"]["Monto"];
+                total: components["schemas"]["Monto"];
+            };
+            trazabilidad: components["schemas"]["Paso"][];
+            advertencias: string[];
+            version_datos: components["schemas"]["Periodo"];
+        };
+        ImporteConInteres: {
+            fecha: components["schemas"]["Fecha"];
+            monto: components["schemas"]["Monto"];
+            /** @description El de la solicitud, si llegó. */
+            concepto?: string;
+            /** @description Índice a la liquidación / índice a `fecha`, con seis decimales. */
+            coeficiente: components["schemas"]["Decimal"];
+            /** @description monto × (coeficiente − 1), al centavo. */
+            interes: components["schemas"]["Monto"];
+            total: components["schemas"]["Monto"];
+        };
+        ActualizacionSolicitud: {
+            /** @enum {string} */
+            serie: "ipc" | "ripte" | "isbic";
+            /** @description Período al que se llevan los importes. */
+            periodo_destino: components["schemas"]["Periodo"];
+            importes: components["schemas"]["ImporteMensual"][];
+        };
+        ImporteMensual: {
+            periodo: components["schemas"]["Periodo"];
+            /** @description Mayor que cero. */
+            monto: components["schemas"]["Monto"];
+            concepto?: string;
+        };
+        ActualizacionResultado: {
+            /** @enum {string} */
+            serie: "ipc" | "ripte" | "isbic";
+            descripcion: string;
+            unidad: string;
+            periodo_destino: components["schemas"]["Periodo"];
+            /** @description Valor de la serie en `periodo_destino`. */
+            valor_destino: components["schemas"]["Decimal"];
+            /** @description En el orden de la solicitud. */
+            importes: components["schemas"]["ImporteActualizado"][];
+            totales: {
+                original: components["schemas"]["Monto"];
+                actualizado: components["schemas"]["Monto"];
+            };
+            trazabilidad: components["schemas"]["Paso"][];
+            advertencias: string[];
+            version_datos: components["schemas"]["Periodo"];
+        };
+        ImporteActualizado: {
+            periodo: components["schemas"]["Periodo"];
+            monto: components["schemas"]["Monto"];
+            /** @description El de la solicitud, si llegó. */
+            concepto?: string;
+            /** @description Valor de la serie en `periodo`. */
+            valor_origen: components["schemas"]["Decimal"];
+            /** @description valor_destino / valor_origen, con seis decimales. */
+            coeficiente: components["schemas"]["Decimal"];
+            /** @description (coeficiente − 1) × 100, con dos decimales. */
+            variacion: components["schemas"]["Porcentaje"];
+            /** @description monto × coeficiente, al centavo. */
+            actualizado: components["schemas"]["Monto"];
+        };
     };
     responses: {
         /** @description No hay datos cargados para el período o la serie pedidos. */
@@ -3624,6 +3831,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ComparativoResultado"];
+                };
+            };
+            404: components["responses"]["SinDatos"];
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    calcularIntereses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InteresesSolicitud"];
+            };
+        };
+        responses: {
+            /** @description Intereses de cada importe y totales. */
+            200: {
+                headers: {
+                    "X-Iusia-Motor": components["headers"]["VersionMotor"];
+                    "X-Iusia-Datos": components["headers"]["HuellaDatosEncabezado"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InteresesResultado"];
+                };
+            };
+            404: components["responses"]["SinDatos"];
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    actualizarImportes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActualizacionSolicitud"];
+            };
+        };
+        responses: {
+            /** @description Cada importe actualizado y los totales. */
+            200: {
+                headers: {
+                    "X-Iusia-Motor": components["headers"]["VersionMotor"];
+                    "X-Iusia-Datos": components["headers"]["HuellaDatosEncabezado"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActualizacionResultado"];
                 };
             };
             404: components["responses"]["SinDatos"];
