@@ -7,6 +7,7 @@ from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from api.errores import ErrorApi
+from api.esquemas import Correo
 from api.sesion import (
     Contexto,
     autenticar,
@@ -18,6 +19,7 @@ from api.sesion import (
 from persistencia.secretos import hashear_contrasena, verificar_contrasena
 
 CONTRASENA_INCORRECTA = "La contraseña no coincide con la de tu cuenta."
+FALTA_CONTRASENA = "Escribí la contraseña de tu cuenta."
 TITULAR_CON_INTEGRANTES = (
     "El estudio tiene otros integrantes. Quitalos antes de dar de baja la cuenta del titular."
 )
@@ -34,17 +36,23 @@ class CuentaModificacionEntrada(_Estricto):
     nombre: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 
 
+ContrasenaEscrita = Annotated[str, Field(min_length=1, max_length=128)]
+
+
 class CambioContrasenaEntrada(_Estricto):
-    actual: Annotated[str, Field(min_length=1, max_length=128)]
+    actual: ContrasenaEscrita | None = None
     nueva: Annotated[str, Field(min_length=10, max_length=128)]
 
 
-class ContrasenaEntrada(_Estricto):
-    contrasena: Annotated[str, Field(min_length=1, max_length=128)]
+class BajaEntrada(_Estricto):
+    contrasena: ContrasenaEscrita | None = None
+    correo: Correo | None = None
 
 
-def _confirmar_contrasena(request: Request, ctx: Contexto, contrasena: str) -> None:
-    """403 si no coincide. Los fallos cuentan para 429, como en el ingreso."""
+def _confirmar_contrasena(request: Request, ctx: Contexto, contrasena: str | None) -> None:
+    """403 si falta o no coincide. Los fallos cuentan para 429, como en el ingreso."""
+    if contrasena is None:
+        raise ErrorApi(403, "CONTRASENA_INCORRECTA", FALTA_CONTRASENA)
     regla = (f"contrasena:{ctx.usuario['id']}", 5, 15 * MINUTOS)
     limitar(request, regla, registrar=False)
     if not verificar_contrasena(contrasena, ctx.usuario["hash_contrasena"]):
@@ -113,7 +121,7 @@ def cambiar_contrasena(request: Request, datos: CambioContrasenaEntrada):
 
 
 @cuenta.post("/cuenta/baja", operation_id="darDeBaja", status_code=204)
-def dar_de_baja(request: Request, datos: ContrasenaEntrada):
+def dar_de_baja(request: Request, datos: BajaEntrada):
     with servicios(request).almacen.transaccion() as con:
         ctx = autenticar(request, con)
         _confirmar_contrasena(request, ctx, datos.contrasena)

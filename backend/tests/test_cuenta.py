@@ -107,6 +107,20 @@ def test_contrasena_nueva_corta_y_demasiados_intentos(app, correo):
     assert int(bloqueada.headers["retry-after"]) > 0
 
 
+def test_una_cuenta_con_contrasena_la_tiene_que_escribir(app, correo):
+    """T-88: `actual` y `contrasena` son opcionales para las cuentas sin contraseña, no acá."""
+    titular, sesion = crear_titular(app, correo)
+    assert sesion["metodos"] == ["contrasena"]
+
+    sin_actual = titular.post("/v1/cuenta/contrasena", json={"nueva": NUEVA})
+    con_correo = titular.post("/v1/cuenta/baja", json={"correo": LAURA})
+
+    for respuesta in (sin_actual, con_correo):
+        assert respuesta.status_code == 403
+        assert respuesta.json()["codigo"] == "CONTRASENA_INCORRECTA"
+    assert titular.get("/v1/sesion").status_code == 200
+
+
 def test_la_cuenta_pide_sesion_y_csrf(app, correo):
     titular, _ = crear_titular(app, correo)
 

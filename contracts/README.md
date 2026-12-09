@@ -22,6 +22,8 @@ Los montos viajan como texto para no perder exactitud en JSON. Todo cálculo dev
 
 Los cálculos son públicos. Las cuentas, el estudio y los casos usan la cookie de sesión `iusia_sesion` y, en los métodos que escriben, el encabezado `X-CSRF-Token` con el `csrf` de la sesión. El cliente llama con `credentials: 'include'` y no guarda nada en `localStorage`.
 
+El ingreso con Google (T-88) no se llama con `fetch`: el navegador abre `GET /v1/cuentas/google?volver=…`, va a Google y vuelve a `GET /v1/cuentas/google/retorno`, que deja la misma cookie de sesión y redirige al frontend. `GET /v1/cuentas/metodos` dice si el servidor lo tiene configurado.
+
 ## Ejemplos
 
 Cada archivo de `ejemplos/` es un Example Object de OpenAPI (`summary` + `value`). Prism los sirve como respuestas del mock y el backend los usa en sus tests de contrato.
@@ -65,6 +67,7 @@ Cada archivo de `ejemplos/` es un Example Object de OpenAPI (`summary` + `value`
 | `salud.json`, `error-*.json` | Forma | Estructura de la respuesta |
 | `sesion*.json`, `cuenta.solicitud.json`, `aviso-*.json`, `correo.solicitud.json`, `token.solicitud.json`, `nueva-contrasena.solicitud.json` | Forma | Sesión, alta de cuenta, verificación y recuperación, con credenciales y tokens ficticios |
 | `usuario.json`, `cuenta.modificacion.json`, `cambio-contrasena.solicitud.json`, `baja.solicitud.json` | Forma | Nombre, contraseña y baja de la cuenta (T-35) |
+| `metodos-ingreso.json`, `sesion-google.json`, `cambio-contrasena-sin-actual.solicitud.json`, `baja-sin-contrasena.solicitud.json` | Forma | Ingreso con Google y cuentas sin contraseña (T-88): crear la primera contraseña y confirmar la baja con el correo |
 | `estudio*.json`, `invitacion*.json` | Forma | Estudio de dos personas, sus integrantes y una invitación pendiente, también leída con su token |
 | `casos.json`, `caso*.json` | Forma | Un caso en cada estado. `caso.json` y `caso-resultado.solicitud.json` guardan la solicitud y la respuesta del caso dorado de haber inicial tal cual |
 | `indice-ripte.json`, `liquidacion.*.json` | Ilustrativo | Solo la forma; los números son de muestra hasta que existan las tablas del BCRA y las series completas |

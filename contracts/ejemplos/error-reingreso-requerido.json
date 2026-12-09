@@ -1,0 +1,7 @@
+{
+  "summary": "Cuenta sin contraseña con una sesión abierta hace más de 10 minutos",
+  "value": {
+    "codigo": "REINGRESO_REQUERIDO",
+    "mensaje": "Por seguridad, volvé a ingresar con Google y repetí la acción."
+  }
+}

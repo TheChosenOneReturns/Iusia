@@ -244,4 +244,5 @@ def sesion_a_contrato(request: Request, con: sqlite3.Connection, ctx: Contexto) 
         "suscripcion": suscripcion(estudio, servicios(request).hoy()),
         "vence": instante(datetime.fromisoformat(ctx.sesion["vence"])),
         "csrf": ctx.sesion["csrf"],
+        "metodos": ["contrasena"],
     }

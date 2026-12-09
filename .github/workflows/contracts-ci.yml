@@ -89,7 +89,11 @@ jobs:
           sesion PATCH /v1/cuenta cuenta.modificacion.json | jq -e '.nombre == "Laura Ficticia de Prueba"'
           sesion POST /v1/cuenta/contrasena cambio-contrasena.solicitud.json -o /dev/null -w '%{http_code}' | grep -qx 204
           sesion POST /v1/cuenta/baja baja.solicitud.json -o /dev/null -w '%{http_code}' | grep -qx 204
-          curl -sf "$base/v1/sesion" -H "$C" | jq -e '.suscripcion.estado == "prueba"'
+          # T-88: ingreso con Google y cuentas sin contraseña.
+          curl -sf "$base/v1/cuentas/metodos" | jq -e '.contrasena == true and .google == true'
+          sesion POST /v1/cuenta/contrasena cambio-contrasena-sin-actual.solicitud.json -o /dev/null -w '%{http_code}' | grep -qx 204
+          sesion POST /v1/cuenta/baja baja-sin-contrasena.solicitud.json -o /dev/null -w '%{http_code}' | grep -qx 204
+          curl -sf "$base/v1/sesion" -H "$C" | jq -e '.suscripcion.estado == "prueba" and .metodos == ["contrasena"]'
           curl -sf "$base/v1/estudio/integrantes" -H "$C" | jq -e '.integrantes[0].rol == "titular"'
           curl -sf "$base/v1/casos" -H "$C" | jq -e '[.casos[].estado] == ["borrador", "calculado", "desactualizado"]'
           curl -sf "$base/v1/casos/caso_7f3a9c2e41" -H "$C" | jq -e '.resultados.haber_inicial.resultado.haber_inicial == "1253182.22"'

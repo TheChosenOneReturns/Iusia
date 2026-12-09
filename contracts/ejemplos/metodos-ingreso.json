@@ -1,0 +1,7 @@
+{
+  "summary": "Servidor con el ingreso con Google configurado",
+  "value": {
+    "contrasena": true,
+    "google": true
+  }
+}

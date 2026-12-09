@@ -1,0 +1,7 @@
+{
+  "summary": "El correo escrito no es el de la cuenta",
+  "value": {
+    "codigo": "CONFIRMACION_INCORRECTA",
+    "mensaje": "Escribí el correo de tu cuenta para confirmar la baja."
+  }
+}

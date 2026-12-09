@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from api import correo
 from api.cuenta import borrar_estudio_vacio
 from api.errores import ErrorApi
+from api.esquemas import Correo
 from api.sesion import (
     COOKIE,
     Contexto,
@@ -32,11 +33,6 @@ from persistencia.secretos import (
     verificar_contrasena,
 )
 
-PATRON_CORREO = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
-Correo = Annotated[
-    str,
-    StringConstraints(strip_whitespace=True, to_lower=True, max_length=254, pattern=PATRON_CORREO),
-]
 Contrasena = Annotated[str, Field(min_length=10, max_length=128)]
 Token = Annotated[str, Field(min_length=20, max_length=200)]
 Nombre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
