@@ -17,6 +17,9 @@
       "vence": "2027-01-02"
     },
     "vence": "2026-12-03T23:40:00-03:00",
-    "csrf": "csrf-ficticio-8LwQ2nR5yP"
+    "csrf": "csrf-ficticio-8LwQ2nR5yP",
+    "metodos": [
+      "contrasena"
+    ]
   }
 }

@@ -1,0 +1,7 @@
+{
+  "summary": "El servidor no tiene configurado el ingreso con Google",
+  "value": {
+    "codigo": "NO_DISPONIBLE",
+    "mensaje": "El ingreso con Google no está disponible en este servidor."
+  }
+}

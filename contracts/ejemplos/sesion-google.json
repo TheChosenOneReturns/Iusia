@@ -1,0 +1,25 @@
+{
+  "summary": "Titular que creó la cuenta con Google y todavía no tiene contraseña",
+  "value": {
+    "usuario": {
+      "id": "usr_7c3p5w1z",
+      "nombre": "Sofía Ficticia",
+      "correo": "sofia@ejemplo.test"
+    },
+    "estudio": {
+      "id": "est_9d1k4t6v",
+      "nombre": "Estudio de Sofía Ficticia",
+      "integrantes": 1
+    },
+    "rol": "titular",
+    "suscripcion": {
+      "estado": "prueba",
+      "vence": "2027-01-08"
+    },
+    "vence": "2026-12-09T22:15:00-03:00",
+    "csrf": "csrf-ficticio-8NwQ2rL5yU",
+    "metodos": [
+      "google"
+    ]
+  }
+}
