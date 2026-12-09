@@ -102,6 +102,17 @@ DISPOSICIONES_INDICE = cargar_disposiciones_indice()
 DISPOSICION_INDICE = DISPOSICIONES_INDICE[-1].nombre
 ANEXO_INDICE = DISPOSICIONES_INDICE[-1].anexo
 FUENTE_URL_INDICE = DISPOSICIONES_INDICE[-1].fuente_url
+DEFINICION_REMUNERACIONES = DefinicionSerie(
+    nombre="remuneraciones",
+    archivo=ARCHIVO_INDICE,
+    id_datos_gob="",
+    descripcion="Índice combinado de la Subsecretaría de Seguridad Social, con que el haber "
+    "inicial actualiza cada remuneración",
+    unidad="índice sin base fija: vale el cociente entre dos meses",
+    fuente=DISPOSICIONES_INDICE[-1].fuente,
+    fuente_url=FUENTE_URL_INDICE,
+)
+"""GET /v1/indices/remuneraciones cita la última disposición: su anexo trae la serie entera."""
 
 
 def disposicion_del_periodo(periodo: str) -> DisposicionIndice:
@@ -136,6 +147,16 @@ class IndiceRemuneraciones:
             f"El índice de remuneraciones ({DISPOSICION_INDICE}) llega hasta "
             f"{self.ultimo_periodo}; falta {periodo}."
         )
+
+    def serie(self) -> Serie:
+        """Meses desde 1970-01, para GET /v1/indices/remuneraciones y el actualizador.
+
+        Los valores anuales de 1950 a 1969 no van: no son mensuales, y ningún haber inicial que
+        el motor calcula llega a esos años. Desde 07/2008 la serie es escalonada: cada
+        valor se repite hasta el ajuste siguiente (marzo y septiembre de 2009 a 2017; marzo,
+        junio, septiembre y diciembre desde 2018).
+        """
+        return Serie(DEFINICION_REMUNERACIONES, dict(self.mensuales))
 
 
 @dataclass(frozen=True)

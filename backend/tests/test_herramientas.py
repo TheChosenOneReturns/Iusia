@@ -1,17 +1,20 @@
 """Calculadoras de intereses y actualización (T-79 y T-80, guía del backend B-25)."""
 
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 import pytest
 
 from motor.herramientas import (
     AVISO_ACTUALIZACION,
     AVISO_INTERESES,
+    AVISO_REMUNERACIONES,
+    NORMA_REMUNERACIONES,
     ImporteFechado,
     SolicitudIntereses,
     calcular_intereses,
 )
+from tablas.remuneraciones import DISPOSICIONES_INDICE, cargar_indice_remuneraciones
 from tablas.tasa_pasiva import TasaPasiva
 from tests.contrato import ejemplo, errores_contra
 
@@ -21,6 +24,7 @@ from tests.contrato import ejemplo, errores_contra
     [
         ("/v1/intereses", "intereses", "InteresesResultado"),
         ("/v1/actualizacion", "actualizacion", "ActualizacionResultado"),
+        ("/v1/actualizacion", "actualizacion-remuneraciones", "ActualizacionResultado"),
     ],
 )
 def test_reproduce_el_ejemplo_dorado(cliente, ruta, nombre, esquema):
@@ -204,3 +208,136 @@ def test_un_periodo_fuera_de_la_serie_es_404(cliente):
         },
     )
     assert respuesta.status_code == 404
+
+
+# --- Índice de remuneraciones (T-91) ------------------------------------------------------------
+
+CESE_30_DE_NOVIEMBRE = date(2026, 11, 30)
+"""Su mes de adquisición del derecho es 2026-12, el destino de los ejemplos de T-91."""
+
+
+def _seis_decimales(valor: Decimal) -> Decimal:
+    return valor.quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
+
+
+@pytest.mark.parametrize(
+    ("nombre", "esquema"),
+    [
+        ("indice-remuneraciones.json", "SerieDeIndice"),
+        ("actualizacion-remuneraciones.solicitud.json", "ActualizacionSolicitud"),
+        ("actualizacion-remuneraciones.resultado.json", "ActualizacionResultado"),
+    ],
+)
+def test_los_ejemplos_del_indice_de_remuneraciones_cumplen_el_contrato(nombre, esquema):
+    assert errores_contra(esquema, ejemplo(nombre)) == []
+
+
+def test_el_ejemplo_del_indice_repite_la_tabla_con_sus_escalones():
+    indice = cargar_indice_remuneraciones()
+    cuerpo = ejemplo("indice-remuneraciones.json")
+
+    for punto in cuerpo["puntos"]:
+        assert Decimal(punto["valor"]) == indice.mensuales[punto["periodo"]]
+    # Sube en septiembre y en diciembre, y repite el valor los dos meses siguientes.
+    assert [p["variacion_mensual"] for p in cuerpo["puntos"]] == [
+        "0.00",
+        "7.90",
+        "0.00",
+        "0.00",
+        "5.55",
+        "0.00",
+        "0.00",
+    ]
+    assert cuerpo["fuente"] == DISPOSICIONES_INDICE[-1].fuente
+    assert cuerpo["fuente_url"] == DISPOSICIONES_INDICE[-1].fuente_url
+
+
+def test_el_ejemplo_de_actualizacion_da_los_coeficientes_del_haber_inicial(app):
+    """Con el mes que sigue al cese como destino, cada coeficiente es el del haber inicial."""
+    fuente = app.state.fuente_actualizacion
+    cuerpo = ejemplo("actualizacion-remuneraciones.resultado.json")
+
+    for importe in cuerpo["importes"]:
+        coeficiente = _seis_decimales(
+            fuente.coeficiente(importe["periodo"], CESE_30_DE_NOVIEMBRE, "oficial")
+        )
+        assert importe["coeficiente"] == format(coeficiente, "f")
+        assert Decimal(importe["actualizado"]) == (
+            Decimal(importe["monto"]) * coeficiente
+        ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    assert cuerpo["importes"][0]["coeficiente"] == "110.294055"
+    # Mayo 2021 repite el índice de marzo.
+    assert cuerpo["importes"][1]["valor_origen"] == format(fuente.indice.valor("2021-03"), "f")
+    cita = fuente.cita_indice(CESE_30_DE_NOVIEMBRE)
+    assert {(p["fuente"], p["fuente_url"]) for p in cuerpo["trazabilidad"]} == {cita}
+
+
+def _actualizar_remuneracion(cliente, periodo: str, destino: str) -> dict:
+    respuesta = cliente.post(
+        "/v1/actualizacion",
+        json={
+            "serie": "remuneraciones",
+            "periodo_destino": destino,
+            "importes": [{"periodo": periodo, "monto": "100000.00"}],
+        },
+    )
+    assert respuesta.status_code == 200, respuesta.json()
+    assert errores_contra("ActualizacionResultado", respuesta.json()) == []
+    return respuesta.json()
+
+
+def test_actualizar_una_remuneracion_da_el_coeficiente_del_haber_inicial(cliente, app):
+    """De 2016-12 a 2026-12 (cese el 30/11/2026), el coeficiente de FuenteOficial a seis
+    decimales: el mismo con que el haber inicial actualiza esa remuneración."""
+    fuente = app.state.fuente_actualizacion
+    esperado = _seis_decimales(fuente.coeficiente("2016-12", CESE_30_DE_NOVIEMBRE, "oficial"))
+
+    cuerpo = _actualizar_remuneracion(cliente, "2016-12", "2026-12")
+
+    assert cuerpo["importes"][0]["coeficiente"] == format(esperado, "f") == "110.294055"
+    assert cuerpo["importes"][0]["actualizado"] == "11029405.50"
+
+
+@pytest.mark.parametrize(
+    ("cese", "destino", "disposicion"),
+    [
+        (date(2026, 10, 31), "2026-11", "Disposición SSSS 10/2026"),
+        (CESE_30_DE_NOVIEMBRE, "2026-12", "Disposición SSSS 15/2026"),
+    ],
+)
+def test_la_traza_cita_la_disposicion_del_mes_de_destino(cliente, app, cese, destino, disposicion):
+    """Como el haber inicial: la que rige para el mes de adquisición del derecho."""
+    cuerpo = _actualizar_remuneracion(cliente, "2016-12", destino)
+
+    citas = {(p["fuente"], p["fuente_url"]) for p in cuerpo["trazabilidad"]}
+    assert citas == {app.state.fuente_actualizacion.cita_indice(cese)}
+    assert cuerpo["trazabilidad"][0]["fuente"].startswith(disposicion)
+    assert {p["norma"] for p in cuerpo["trazabilidad"]} == {NORMA_REMUNERACIONES}
+    assert cuerpo["advertencias"] == [AVISO_REMUNERACIONES]
+
+
+def test_un_mes_sin_ajuste_toma_el_valor_del_ultimo_ajuste(cliente):
+    """La serie es escalonada: abril y mayo 2021 repiten el índice de marzo."""
+    coeficientes = {
+        mes: _actualizar_remuneracion(cliente, mes, "2026-12")["importes"][0]["coeficiente"]
+        for mes in ("2021-03", "2021-04", "2021-05", "2021-06")
+    }
+
+    assert coeficientes["2021-03"] == coeficientes["2021-04"] == coeficientes["2021-05"]
+    assert coeficientes["2021-06"] != coeficientes["2021-05"]
+
+
+@pytest.mark.parametrize(("periodo", "destino"), [("1969-06", "2026-12"), ("2016-12", "2027-03")])
+def test_remuneraciones_fuera_de_la_serie_es_404(cliente, periodo, destino):
+    """Solo meses de 1970-01 a 2027-02: los valores anuales de 1950 a 1969 no se usan."""
+    respuesta = cliente.post(
+        "/v1/actualizacion",
+        json={
+            "serie": "remuneraciones",
+            "periodo_destino": destino,
+            "importes": [{"periodo": periodo, "monto": "1000.00"}],
+        },
+    )
+
+    assert respuesta.status_code == 404
+    assert respuesta.json()["codigo"] == "SIN_DATOS"

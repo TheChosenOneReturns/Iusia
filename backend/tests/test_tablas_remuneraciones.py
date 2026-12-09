@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+from itertools import pairwise
 
 import pytest
 
@@ -129,6 +130,35 @@ def test_los_anios_anteriores_a_1970_valen_para_cada_mes(indice):
 def test_indice_posterior_al_ultimo_cargado(indice):
     with pytest.raises(SinDatos, match=indice.ultimo_periodo):
         indice.valor(sumar_meses(indice.ultimo_periodo, 1))
+
+
+def test_indice_como_serie_solo_con_los_meses(indice):
+    """GET /v1/indices/remuneraciones y el actualizador: de 1970-01 al último mes, sin los años."""
+    serie = indice.serie()
+
+    assert serie.primer_periodo == "1970-01"
+    assert serie.ultimo_periodo == indice.ultimo_periodo
+    assert serie.valores == indice.mensuales
+    assert serie.definicion.nombre == "remuneraciones"
+    assert serie.definicion.fuente == DISPOSICIONES_INDICE[-1].fuente
+    assert serie.definicion.fuente_url == DISPOSICIONES_INDICE[-1].fuente_url
+    with pytest.raises(SinDatos):
+        serie.valor("1969-12")  # el haber inicial lo toma del valor anual; la serie, no
+
+
+def test_la_serie_es_escalonada_desde_julio_2008(indice):
+    """Ajustes en marzo y septiembre de 2009 a 2017, y en marzo, junio, septiembre y diciembre
+    desde 2018; entre ajustes, el valor se repite."""
+    ajustes = {
+        actual
+        for anterior, actual in pairwise(indice.mensuales)
+        if actual >= "2008-07" and indice.mensuales[actual] != indice.mensuales[anterior]
+    }
+
+    assert {p for p in ajustes if p < "2018-01"} == {
+        f"{anio}-{mes}" for anio in range(2009, 2018) for mes in ("03", "09")
+    }
+    assert {p[5:] for p in ajustes if p >= "2018-01"} == {"03", "06", "09", "12"}
 
 
 @pytest.mark.parametrize(

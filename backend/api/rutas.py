@@ -32,7 +32,9 @@ from tablas.montos_historicos import montos_del_mes
 from tablas.periodos import sumar_meses
 
 PATRON_PERIODO = r"^\d{4}-(0[1-9]|1[0-2])$"
-SerieIndice = Literal["ipc", "ripte", "salarios_indec", "isbic", "tasa_pasiva_bcra"]
+SerieIndice = Literal[
+    "ipc", "ripte", "salarios_indec", "isbic", "tasa_pasiva_bcra", "remuneraciones"
+]
 
 rutas = APIRouter(prefix="/v1")
 
@@ -334,7 +336,7 @@ def intereses(request: Request, solicitud: InteresesEntrada):
 
 @rutas.post("/actualizacion", tags=["calculos"], operation_id="actualizarImportes")
 def actualizacion(request: Request, solicitud: ActualizacionEntrada):
-    """Actualizador de importes (B-25): IPC, RIPTE o ISBIC hasta el período de destino."""
+    """Actualizador de importes (B-25): IPC, RIPTE, ISBIC o remuneraciones hasta el destino."""
     serie = request.app.state.series[solicitud.serie]
     resultado = actualizar_importes(solicitud.al_motor(), serie, _version_datos(request))
     return resultado.a_contrato()

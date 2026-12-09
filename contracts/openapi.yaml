@@ -92,6 +92,23 @@ paths:
       operationId: obtenerIndice
       tags: [datos]
       summary: Serie de un índice oficial
+      description: |
+        Los puntos mensuales de una serie (`SerieIndice`) en el rango pedido, con su fuente. Una serie que el backend
+        todavía no cargó, o un rango sin datos, responde 404.
+
+        `remuneraciones` es el índice combinado de la Subsecretaría de Seguridad Social con que el haber inicial
+        actualiza cada remuneración (Ley 24.241 art. 24 inc. a; Ley 26.417 art. 2, en los textos de la Ley 27.426
+        art. 3 y de la Ley 27.609 art. 4):
+        - Solo meses, desde 1970-01. Los valores anuales de 1950 a 1969 del anexo no se publican: no son mensuales,
+          y los 120 meses de un cese desde el 28/02/2009 empiezan en 1999.
+        - `fuente` y `fuente_url` son los de la última disposición cargada (hoy la Disposición SSSS 15/2026): su
+          anexo repite la serie entera y suma los meses nuevos. La Disposición SSSS 10/2026 trae los mismos valores
+          hasta 2026-11.
+        - Desde 07/2008 la serie es escalonada: cada valor se repite hasta el ajuste siguiente (marzo y septiembre
+          de 2009 a 2017; marzo, junio, septiembre y diciembre desde 2018). En los meses sin ajuste,
+          `variacion_mensual` es "0.00".
+        - No tiene base fija: solo vale el cociente entre dos meses. El coeficiente de una remuneración es el valor
+          del mes de adquisición del derecho (el del día siguiente al cese) dividido por el del mes devengado.
       parameters:
         - name: serie
           in: path
@@ -120,6 +137,8 @@ paths:
               examples:
                 ripte:
                   $ref: './ejemplos/indice-ripte.json'
+                remuneraciones:
+                  $ref: './ejemplos/indice-remuneraciones.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -740,12 +759,22 @@ paths:
         con la serie elegida, la misma que sirve `GET /v1/indices/{serie}`:
         - `ipc`: IPC nacional del INDEC, desde diciembre 2016;
         - `ripte`: RIPTE de la Secretaría de Seguridad Social;
-        - `isbic`: ISBIC de personal no calificado, de 1988 a 08/2015 (los meses provisorios no se usan).
+        - `isbic`: ISBIC de personal no calificado, de 1988 a 08/2015 (los meses provisorios no se usan);
+        - `remuneraciones` (T-91): el índice combinado de la SSS con que el haber inicial actualiza cada
+          remuneración, desde 1970-01 (ver `GET /v1/indices/{serie}`).
 
         coeficiente = valor de `periodo_destino` / valor del período del importe, con seis decimales; actualizado =
         monto × coeficiente, al centavo. Un período de destino anterior al del importe da un coeficiente menor que
-        uno. Es aritmética sobre la serie: no es la movilidad legal ni un criterio judicial, y la respuesta lo
-        advierte. Un período sin dato en la serie responde 404.
+        uno. Con `ipc`, `ripte` e `isbic` es aritmética sobre la serie: no es la movilidad legal ni un criterio
+        judicial, y la respuesta lo advierte. Un período sin dato en la serie responde 404.
+
+        Con `remuneraciones` y el mes de adquisición del derecho (el del día siguiente al cese) como
+        `periodo_destino`, el coeficiente es el que el haber inicial aplica a esa remuneración, redondeado a seis
+        decimales: un cese el 30/11/2026 toma 2026-12. El haber inicial, además, topea cada remuneración con la base
+        imponible máxima de su mes y no redondea el coeficiente, así que el importe puede diferir en centavos; la
+        respuesta lo advierte en lugar del aviso general. La trazabilidad cita la norma del índice y la disposición
+        que rige para `periodo_destino` como mes de adquisición, igual que el haber inicial: hasta 2026-11, la
+        Disposición SSSS 10/2026; desde 2026-12, la 15/2026.
       requestBody:
         required: true
         content:
@@ -755,6 +784,8 @@ paths:
             examples:
               ipc:
                 $ref: './ejemplos/actualizacion.solicitud.json'
+              remuneraciones:
+                $ref: './ejemplos/actualizacion-remuneraciones.solicitud.json'
       responses:
         '200':
           description: Cada importe actualizado y los totales.
@@ -770,6 +801,8 @@ paths:
               examples:
                 ipc:
                   $ref: './ejemplos/actualizacion.resultado.json'
+                remuneraciones:
+                  $ref: './ejemplos/actualizacion-remuneraciones.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -2782,7 +2815,15 @@ components:
 
     SerieIndice:
       type: string
-      enum: [ipc, ripte, salarios_indec, isbic, tasa_pasiva_bcra]
+      enum: [ipc, ripte, salarios_indec, isbic, tasa_pasiva_bcra, remuneraciones]
+      description: |
+        - `ipc`: IPC nacional del INDEC.
+        - `ripte`: RIPTE de la Secretaría de Seguridad Social.
+        - `salarios_indec`: índice de salarios del INDEC (todavía no cargado: 404).
+        - `isbic`: ISBIC de personal no calificado, solo meses definitivos.
+        - `tasa_pasiva_bcra`: índice de la tasa pasiva del BCRA al último día de cada mes.
+        - `remuneraciones`: índice combinado de la SSS con que el haber inicial actualiza cada remuneración, desde
+          1970-01 (T-91).
 
     SerieDeIndice:
       type: object
@@ -2797,6 +2838,9 @@ components:
           description: Unidad de `valor` (por ejemplo "pesos" o "indice base 100").
         fuente:
           type: string
+          description: |
+            Publicación de la que salen los valores. En `remuneraciones`, la última disposición de la SSS cargada,
+            cuyo anexo trae la serie entera.
         fuente_url:
           type: string
           format: uri
@@ -6213,7 +6257,7 @@ components:
       properties:
         serie:
           type: string
-          enum: [ipc, ripte, isbic]
+          enum: [ipc, ripte, isbic, remuneraciones]
         periodo_destino:
           $ref: '#/components/schemas/Periodo'
           description: Período al que se llevan los importes.
@@ -6245,7 +6289,7 @@ components:
       properties:
         serie:
           type: string
-          enum: [ipc, ripte, isbic]
+          enum: [ipc, ripte, isbic, remuneraciones]
         descripcion:
           type: string
         unidad:

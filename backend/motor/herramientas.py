@@ -5,10 +5,12 @@ BCRA (Comunicado P 14.290), la que fijó la Corte en Spitale (2004) para las deu
 coeficiente es el índice a la fecha de liquidación dividido por el índice a la fecha del importe,
 con seis decimales, como en la liquidación de sentencias: interés = monto × (coeficiente − 1).
 
-Actualización: cada importe se lleva de su período al de destino con una serie oficial (IPC, RIPTE o
-ISBIC): coeficiente = valor del período de destino / valor del período de origen, con seis
-decimales, y actualizado = monto × coeficiente. Es aritmética sobre la serie: no aplica una norma
-propia ni un criterio judicial.
+Actualización: cada importe se lleva de su período al de destino con una serie oficial (IPC, RIPTE,
+ISBIC o el índice de remuneraciones): coeficiente = valor del período de destino / valor del período
+de origen, con seis decimales, y actualizado = monto × coeficiente. Con IPC, RIPTE e ISBIC es
+aritmética sobre la serie: no aplica una norma propia ni un criterio judicial. El índice de
+remuneraciones es el que usa el haber inicial (Ley 24.241 art. 24 inc. a): con el mes que sigue al
+cese como destino, el coeficiente es el de cada remuneración, redondeado a seis decimales.
 """
 
 from dataclasses import dataclass, replace
@@ -19,14 +21,19 @@ from motor import formato
 from motor.movilidad import nombre_de_periodo
 from motor.tipos import ErrorDeSolicitud, Paso, texto_decimal, texto_monto
 from tablas.indices import Serie
+from tablas.remuneraciones import disposicion_del_periodo
 from tablas.tasa_pasiva import FUENTE, FUENTE_URL, TasaPasiva
 
 MAXIMO_IMPORTES = 600
 DIGITOS_COEFICIENTE = Decimal("0.000001")
 TASAS = ("pasiva_bcra",)
-SERIES_ACTUALIZACION = ("ipc", "ripte", "isbic")
+SERIES_ACTUALIZACION = ("ipc", "ripte", "isbic", "remuneraciones")
 NORMA_SPITALE = "CSJN, Spitale (2004): tasa pasiva promedio del BCRA para las deudas previsionales"
 NORMA_ACTUALIZACION = "Cálculo aritmético sobre la serie oficial; no aplica una norma propia"
+NORMA_REMUNERACIONES = (
+    "Ley 24.241 art. 24 inc. a) · Ley 26.417 art. 2 (texto de la Ley 27.609 art. 4) · Res. SSS "
+    "2-E/2018 art. 3: índice del mes de adquisición del derecho / índice del mes devengado"
+)
 AVISO_INTERESES = (
     "Los intereses son simples sobre cada importe, con la tasa pasiva del BCRA (Spitale). No "
     "descuenta pagos a cuenta ni retenciones: para una sentencia, usá la liquidación."
@@ -34,6 +41,12 @@ AVISO_INTERESES = (
 AVISO_ACTUALIZACION = (
     "La actualización por índice es una herramienta de cálculo: no es la movilidad legal ni un "
     "criterio judicial. Para el haber, usá la movilidad o la liquidación."
+)
+AVISO_REMUNERACIONES = (
+    "El índice de remuneraciones da el coeficiente del haber inicial si el período de destino es "
+    "el mes del día siguiente al cese (un cese el 30/11/2026 toma 2026-12). El haber inicial, "
+    "además, topea cada remuneración con la base imponible máxima y no redondea el coeficiente, "
+    "así que puede diferir en centavos. No es la movilidad del haber ya otorgado."
 )
 
 
@@ -287,15 +300,23 @@ def actualizar_importes(
         )
     definicion = serie.definicion
     total = sum((i.actualizado for i in calculados), Decimal(0))
+    norma, aviso = NORMA_ACTUALIZACION, AVISO_ACTUALIZACION
+    fuente, fuente_url = definicion.fuente, definicion.fuente_url
+    if s.serie == "remuneraciones":
+        # Como el haber inicial: cita la disposición que rige para el mes de adquisición del
+        # derecho, que es el de destino. Todas repiten la serie entera con los mismos valores.
+        disposicion = disposicion_del_periodo(s.periodo_destino)
+        norma, fuente, fuente_url = NORMA_REMUNERACIONES, disposicion.fuente, disposicion.fuente_url
+        aviso = AVISO_REMUNERACIONES
     pasos = (
         Paso(
             paso=f"Valor de la serie en {nombre_de_periodo(s.periodo_destino)}",
             valor=format(destino, "f"),
             unidad="coeficiente",
             formula=f"{definicion.descripcion} ({definicion.unidad})",
-            norma=NORMA_ACTUALIZACION,
-            fuente=definicion.fuente,
-            fuente_url=definicion.fuente_url,
+            norma=norma,
+            fuente=fuente,
+            fuente_url=fuente_url,
         ),
         Paso(
             paso="Importes actualizados",
@@ -305,9 +326,9 @@ def actualizar_importes(
                 f"Por importe: monto × (valor de {nombre_de_periodo(s.periodo_destino)} / valor "
                 "de su período), con el coeficiente a seis decimales y el resultado al centavo"
             ),
-            norma=NORMA_ACTUALIZACION,
-            fuente=definicion.fuente,
-            fuente_url=definicion.fuente_url,
+            norma=norma,
+            fuente=fuente,
+            fuente_url=fuente_url,
         ),
     )
     return ResultadoActualizacion(
@@ -316,6 +337,6 @@ def actualizar_importes(
         valor_destino=destino,
         importes=tuple(calculados),
         trazabilidad=pasos,
-        advertencias=(AVISO_ACTUALIZACION,),
+        advertencias=(aviso,),
         version_datos=version_datos,
     )

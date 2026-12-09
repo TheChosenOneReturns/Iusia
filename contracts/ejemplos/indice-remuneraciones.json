@@ -1,0 +1,47 @@
+{
+  "summary": "Índice de remuneraciones de agosto 2026 a febrero 2027 (desde=2026-08, hasta=2027-02): sube en septiembre y diciembre y repite el valor los dos meses siguientes",
+  "value": {
+    "serie": "remuneraciones",
+    "descripcion": "Índice combinado de la Subsecretaría de Seguridad Social, con que el haber inicial actualiza cada remuneración",
+    "unidad": "índice sin base fija: vale el cociente entre dos meses",
+    "fuente": "Disposición SSSS 15/2026 (DI-2026-15-APN-SSSS#MCH), anexo IF-2026-104938317-APN-DNPSS#MCH",
+    "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/430000-434999/431952/disp15-1.pdf",
+    "puntos": [
+      {
+        "periodo": "2026-08",
+        "valor": "219071.157285627",
+        "variacion_mensual": "0.00"
+      },
+      {
+        "periodo": "2026-09",
+        "valor": "236370.027667255",
+        "variacion_mensual": "7.90"
+      },
+      {
+        "periodo": "2026-10",
+        "valor": "236370.027667255",
+        "variacion_mensual": "0.00"
+      },
+      {
+        "periodo": "2026-11",
+        "valor": "236370.027667255",
+        "variacion_mensual": "0.00"
+      },
+      {
+        "periodo": "2026-12",
+        "valor": "249492.7662",
+        "variacion_mensual": "5.55"
+      },
+      {
+        "periodo": "2027-01",
+        "valor": "249492.7662",
+        "variacion_mensual": "0.00"
+      },
+      {
+        "periodo": "2027-02",
+        "valor": "249492.7662",
+        "variacion_mensual": "0.00"
+      }
+    ]
+  }
+}
