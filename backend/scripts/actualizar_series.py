@@ -15,6 +15,9 @@ IPC y RIPTE:
 Tasa pasiva: se descarga entera, día por día, desde abril 1995 (primer mes con movilidad
 cargada). La API pagina de a 3.000 registros.
 
+Cada tabla se actualiza por separado y se escribe solo con la descarga completa: si una API no
+responde, esa tabla queda como estaba, las demás se actualizan igual y el script sale con 1.
+
 Después de actualizar, correr pytest: los tests validan las fórmulas contra la movilidad oficial.
 """
 
@@ -63,7 +66,10 @@ def actualizar(nombre: str) -> None:
                     manuales[fila["periodo"]] = (fila["valor"], fila["fuente"])
 
     fuente_api = f"datos.gob.ar {definicion.id_datos_gob}"
-    filas = {p: (v, fuente_api) for p, v in descargar(definicion.id_datos_gob).items()}
+    descargados = descargar(definicion.id_datos_gob)
+    if not descargados:
+        raise ValueError(f"datos.gob.ar no devolvió datos de {definicion.id_datos_gob}")
+    filas = {p: (v, fuente_api) for p, v in descargados.items()}
     filas.update(manuales)
 
     with open(ruta, "w", encoding="utf-8", newline="") as archivo:
@@ -85,6 +91,8 @@ def actualizar_tasa_pasiva() -> None:
         offset += PAGINA_BCRA
         if not detalle or offset >= datos["metadata"]["resultset"]["count"]:
             break
+    if not valores:
+        raise ValueError(f"el BCRA no devolvió datos de la variable {VARIABLE_BCRA}")
     with open(CARPETA_DATOS / ARCHIVO, "w", encoding="utf-8", newline="") as archivo:
         escritor = csv.writer(archivo, lineterminator="\n")
         escritor.writerow(["fecha", "valor"])
@@ -93,7 +101,25 @@ def actualizar_tasa_pasiva() -> None:
     print(f"{ARCHIVO}: {len(valores)} días, hasta {max(valores)}")
 
 
+def main() -> int:
+    tareas = [
+        (SERIES[nombre].archivo, lambda nombre=nombre: actualizar(nombre)) for nombre in SERIES
+    ]
+    tareas.append((ARCHIVO, actualizar_tasa_pasiva))
+    fallidas = []
+    for archivo, tarea in tareas:
+        try:
+            tarea()
+        except (OSError, ValueError, KeyError) as error:  # red, HTTP, JSON o respuesta inesperada
+            print(
+                f"{archivo}: no se pudo actualizar, queda como estaba ({error!r})", file=sys.stderr
+            )
+            fallidas.append(archivo)
+    if fallidas:
+        print(f"Sin actualizar: {', '.join(fallidas)}.", file=sys.stderr)
+        return 1
+    return 0
+
+
 if __name__ == "__main__":
-    for nombre in SERIES:
-        actualizar(nombre)
-    actualizar_tasa_pasiva()
+    sys.exit(main())

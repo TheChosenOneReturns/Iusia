@@ -167,14 +167,14 @@ jobs:
         run: python scripts/actualizar_series.py
 
       - name: Tests con los datos descargados
+        # Corren aunque alguna fuente no haya respondido: las demás tablas pueden haber cambiado.
         id: tests
-        if: steps.series.outcome == 'success'
         continue-on-error: true
         run: pytest -q
 
       - name: Abrir o actualizar el PR de datos
-        if: steps.series.outcome == 'success'
         env:
+          SERIES: ${{ steps.series.outcome }}
           TESTS: ${{ steps.tests.outcome }}
         run: |
           if git diff --quiet -- data; then
@@ -196,6 +196,11 @@ jobs:
               echo "**Tests:** pasan con estos datos."
             else
               echo "**Tests:** fallan con estos datos. Revisar el registro del job antes de mergear."
+            fi
+            if [ "$SERIES" != success ]; then
+              echo
+              echo "**Descarga:** alguna fuente no respondió y su tabla quedó como estaba; el"
+              echo "registro del job dice cuál. Se vuelve a intentar en la próxima corrida."
             fi
             echo
             echo '```'
@@ -245,7 +250,7 @@ jobs:
         if: steps.series.outcome == 'failure' || steps.tests.outcome == 'failure'
         run: |
           if [ "${{ steps.series.outcome }}" = failure ]; then
-            echo "::error::No se pudieron bajar las series: datos.gob.ar o el BCRA no respondieron."
+            echo "::error::Alguna serie no se pudo bajar (datos.gob.ar o el BCRA no respondieron)."
           fi
           if [ "${{ steps.tests.outcome }}" = failure ]; then
             echo "::error::Los tests fallan con los datos nuevos: el PR de datos lo dice."
