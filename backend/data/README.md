@@ -191,6 +191,7 @@ Tasa pasiva promedio del BCRA para uso de la justicia (Comunicado P 14.290), un 
   - Cada alta cita la disposición que rige para su mes: hasta noviembre 2026, la 10/2026; desde diciembre, la 15/2026 (`DISPOSICIONES_INDICE` en `tablas/remuneraciones.py`).
   - Errata: el anexo de la 15/2026 dice "dic-2027" entre nov-2026 y ene-2027. El importador la corrige y lo avisa.
 - **Coeficiente:** índice del mes de adquisición del derecho (el que sigue al cese) dividido por el índice del mes devengado (Res. SSS 2-E/2018 art. 3). Un cese el 31/08 toma septiembre; uno el 29/11, noviembre; uno el 30/11, diciembre.
+- **Publicación:** `GET /v1/indices/remuneraciones` y `POST /v1/actualizacion` con `serie: remuneraciones` (T-91) sirven los meses desde 1970-01, sin los valores anuales, y citan la disposición: la serie, la última; el actualizador, la que rige para el mes de destino (`IndiceRemuneraciones.serie`).
 - **Ceses cubiertos:** del 28/02/2009 (primeros índices de la Ley 26.417, Res. ANSES 135/2009 art. 2) al 27/02/2027. Los ceses anteriores usaban los coeficientes de la Res. ANSES 140/95 y sus empalmes, que no están cargados.
 - **Tramos de la serie:**
   - 2009-03 a 2017-09: sube exactamente por los 18 porcentajes de movilidad de la Ley 26.417 y queda quieta entre ajustes.

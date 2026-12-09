@@ -26,6 +26,14 @@ Reglas:
 
 ## Claude
 
+### 2026-12-09 · claude/t92-backend-indice-remuneraciones · backend del índice de remuneraciones como serie pública (T-92, #266)
+
+- **Decisión:** `IndiceRemuneraciones.serie()` arma la serie con los meses de la misma tabla que usa el haber inicial, y `app.state.series` la suma como `remuneraciones`. Así `GET /v1/indices/remuneraciones` y el actualizador no pueden separarse del haber inicial.
+- **Decisión:** `actualizar_importes` cita `disposicion_del_periodo(periodo_destino)` y `NORMA_REMUNERACIONES`, y avisa con `AVISO_REMUNERACIONES`. Las demás series no cambian.
+- **Verificación:** los dos dorados de T-91 salen exactos. De 2016-12 a 2026-12 da 110,294055, el `FuenteOficial.coeficiente("2016-12", date(2026, 11, 30), "oficial")` redondeado. La traza cita la 10/2026 con destino 2026-11 y la 15/2026 con 2026-12, igual que `cita_indice`. 1969-06 y 2027-03 responden 404.
+- **Contratos:** sin cambios respecto de T-91. `VERSION_MOTOR` no cambia: ninguna respuesta que ya existía cambia.
+- **Pendiente para la otra parte:** las pantallas pueden llamar al backend real con `remuneraciones`.
+
 ### 2026-12-09 · claude/t91-contrato-indice-remuneraciones · índice de remuneraciones como serie pública (T-91, #265)
 
 - **Contexto:** el haber inicial actualiza cada remuneración con el índice combinado de la SSS, pero ni `GET /v1/indices` ni el actualizador lo ofrecían: un abogado no podía ver ni usar el índice con que ANSES actualiza las remuneraciones.
