@@ -78,7 +78,9 @@ def diaria(dias_aviso: int, dias_vencido: int) -> Regla:
 
     def regla(hasta: str, hoy: date) -> tuple[Estado, str]:
         dias = (hoy - date.fromisoformat(hasta)).days
-        texto = f"Último dato del {hasta}, hace {dias} días"
+        texto = f"Último dato del {hasta}"  # el BCRA publica a veces el día hábil siguiente
+        if dias > 0:
+            texto += f", hace {dias} día" if dias == 1 else f", hace {dias} días"
         if dias > dias_vencido:
             return "vencido", f"{texto}; el máximo es {dias_vencido}."
         if dias > dias_aviso:
