@@ -144,7 +144,8 @@ jobs:
         run: pip install -r requirements-dev.txt
 
       - name: Seguir el PR de datos abierto, o empezar una rama nueva desde main
-        # Cada PR de datos tiene su rama, con la fecha en que empezó: el job no reescribe ramas.
+        # Cada PR de datos tiene su rama, con la fecha y la hora en que empezó: el job no reescribe
+        # ramas.
         run: |
           rama=$(gh pr list --state open --limit 100 --json headRefName \
             --jq "[.[].headRefName | select(startswith(\"$PREFIJO\"))][0] // empty")
@@ -153,7 +154,8 @@ jobs:
             git switch -C "$rama" "origin/$rama"
             echo "PR_ABIERTO=si" >> "$GITHUB_ENV"
           else
-            rama="$PREFIJO$(date -u +%F)"
+            # Con la hora, no choca con la rama de un PR de datos cerrado sin mergear ese día.
+            rama="$PREFIJO$(date -u +%Y-%m-%d-%H%M)"
             git switch -C "$rama"
             echo "PR_ABIERTO=no" >> "$GITHUB_ENV"
           fi

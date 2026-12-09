@@ -41,7 +41,7 @@ Reglas:
   También carga montos (solo si el haber mínimo de la resolución coincide con la cadena), el bono y la disposición.
 - **Decisión:** job `datos` en `backend-ci`, los días hábiles a las 13:30 UTC y a mano:
   - baja IPC, RIPTE y tasa pasiva y corre pytest;
-  - abre un PR desde `claude/datos-al-dia-AAAA-MM-DD` o suma un commit al que ya está abierto, sin force-push;
+  - abre un PR desde `claude/datos-al-dia-AAAA-MM-DD-HHMM` o suma un commit al que ya está abierto, sin force-push;
   - abre, actualiza o cierra el issue «Datos para cargar a mano» (etiqueta `datos`).
   
   `schedule` corre solo desde `main`, así que empieza después del merge.
