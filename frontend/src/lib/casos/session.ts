@@ -16,6 +16,13 @@ export interface SessionValue {
   /** La sesión terminó porque la persona salió: el acceso se muestra sin `?volver=`. */
   salio: boolean
   ingresar(correo: string, contrasena: string): Promise<void>
+  /**
+   * «Continuar con Google» (T-88). Con el backend, el navegador se va a Google y vuelve a `volver`: la promesa no se
+   * resuelve. Con el mock, abre la sesión de la cuenta ficticia y resuelve.
+   */
+  ingresarConGoogle(volver: string): Promise<void>
+  /** Si el servidor tiene el ingreso con Google configurado; `undefined` mientras se averigua. */
+  google: boolean | undefined
   salir(): Promise<void>
   /** Toma una sesión que ya abrió el servidor: al verificar el correo o al aceptar una invitación. */
   establecer(sesion: Sesion): void
@@ -26,6 +33,7 @@ export interface SessionValue {
   /**
    * Corre una acción que necesita sesión. Si la sesión venció o se cerró en otra pestaña, abre el diálogo de
    * reingreso encima de la pantalla, espera y reintenta una vez: el borrador en memoria no se toca (DESIGN.md §3.4).
+   * También con `REINGRESO_REQUERIDO`: una cuenta sin contraseña confirma que es ella volviendo a ingresar con Google.
    * Con `reingresar: false` no abre el diálogo y deja pasar el error: lo usa el autoguardado, que no interrumpe.
    */
   conSesion<T>(accion: (repo: Repositorio) => Promise<T>, opciones?: { reingresar?: boolean }): Promise<T>
@@ -42,6 +50,8 @@ const sinProveedor: SessionValue = {
   sesion: null,
   salio: false,
   ingresar: () => Promise.reject(new Error('Sin proveedor de sesión.')),
+  ingresarConGoogle: () => Promise.reject(new Error('Sin proveedor de sesión.')),
+  google: false,
   salir: async () => undefined,
   establecer: () => undefined,
   refrescar: async () => undefined,

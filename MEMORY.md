@@ -26,6 +26,19 @@ Reglas:
 
 ## Claude
 
+### 2026-12-09 · humano/t90-frontend-google · frontend del ingreso con Google (T-90, #261, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-88 (#262) y T-89 (#263): es la que se mergea.
+- **Decisión:** `Repositorio.google` con `disponible()` e `ingresar({ volver, correo?, ventana? })`. En la variante `api`, sin `ventana` es una navegación (`navegador.ir`, cambiable en las pruebas) y la promesa no se resuelve; al volver, el arranque pide `GET /v1/sesion` como siempre. En el `mock`, abre la sesión de Sofía Ficticia (`MOCK_CUENTA_GOOGLE`), una integrante sin contraseña que se suma la primera vez.
+- **Decisión:** el `SessionProvider` pregunta `disponible()` al arrancar y lo expone como `google`, así el acceso dibuja el botón sin correr nada. El botón va debajo del principal, después de «o». `BotonGoogle` sigue las pautas de marca de Google (DESIGN.md §11.1 y §12.1): son los únicos colores ajenos a la casa.
+- **Decisión:** el reingreso de una cuenta sin contraseña (sesión vencida o `REINGRESO_REQUERIDO`) abre Google en una ventana aparte con `login_hint`, que vuelve a `/ingreso-google`, avisa por `BroadcastChannel` (`iusia-ingreso-google`) y se cierra. No por `window.opener`: la pantalla de Google lo corta (COOP). Si la persona elige otra cuenta, la acción no se reintenta. `conSesion` atiende `REINGRESO_REQUERIDO` con el mismo diálogo («Confirmá que sos vos»).
+- **Decisión:** los errores de `/ingresar#error=…` (`ErrorIngresoGoogle`) tienen su mensaje en `src/lib/casos/google.ts` y el fragmento sale de la barra. En la ventana aparte también se avisan a la pestaña.
+- **Decisión:** `/cuenta` suma «Cómo ingresás»; sin contraseña, «Crear una contraseña» (sin la actual) y la baja con el correo escrito.
+- **Verificación:** 357 tests de antes y 21 nuevos (`ingresoGoogle.test.tsx` y `casosApi.test.ts`), tipos, lint y build. e2e con Prism en Chrome: `cuenta`, `recorrido` y `smoke`, 8 de 8 (dos de `smoke` fallaron una vez por tiempo con los cinco procesos y pasaron solos; en `main` pasan igual).
+  - Recorrido real contra el backend local y el Google falso: alta con Google, crear la contraseña, cancelar, correo sin verificar y una cuenta ya vinculada que vuelve a `/casos`. El reingreso en una ventana aparte se probó en Chrome con Playwright: la ventana se cierra sola y el cambio de nombre se reintenta. El panel del navegador de la app abre `window.open` en la misma pestaña, así que ahí no se puede probar.
+- **No verificado:** con Google de verdad (falta el cliente OAuth: `docs/guia-ingreso-google.md`). Google Sans no se carga: el botón usa la letra de la interfaz si no está instalada.
+- **Pendiente para la otra parte (antigravity):** usar `BotonGoogle` para cualquier ingreso con Google nuevo; no cambiarle los colores ni la «G».
+
 ### 2026-12-09 · claude/t89-backend-google · backend del ingreso con Google (T-89, #260, pedido por el humano)
 
 - **Decisión:** `api/oidc.py` (PKCE S256, URL de autorización, canje y validación de claims) y `api/google.py` (rutas y vínculo), con la biblioteca estándar: `urllib` contra el endpoint de tokens y sin verificar la firma del ID token, que llega por TLS con el secreto (OIDC Core 3.1.3.7). Sin dependencias nuevas.
