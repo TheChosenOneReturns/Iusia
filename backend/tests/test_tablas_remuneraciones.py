@@ -3,11 +3,13 @@ from decimal import Decimal
 
 import pytest
 
-from tablas import SinDatos
+from tablas import ErrorDeTabla, SinDatos
 from tablas.indices import cargar_serie
 from tablas.movilidad import cargar_movilidad_historica
 from tablas.periodos import sumar_meses
 from tablas.remuneraciones import (
+    DISPOSICIONES_INDICE,
+    cargar_disposiciones_indice,
     cargar_indice_remuneraciones,
     cargar_isbic,
     periodo_de_cese,
@@ -26,7 +28,7 @@ def test_indice_anual_hasta_1969_y_mensual_desde_1970(indice):
     assert list(indice.anuales) == [str(a) for a in range(1950, 1970)]
     meses = list(indice.mensuales)
     assert meses == [sumar_meses("1970-01", i) for i in range(len(meses))]
-    assert indice.ultimo_periodo == "2027-02"  # Disposición SSSS 15/2026
+    assert indice.ultimo_periodo >= "2027-02"  # Disposición SSSS 15/2026 o una posterior
 
 
 @pytest.mark.parametrize(
@@ -125,8 +127,8 @@ def test_los_anios_anteriores_a_1970_valen_para_cada_mes(indice):
 
 
 def test_indice_posterior_al_ultimo_cargado(indice):
-    with pytest.raises(SinDatos, match="2027-02"):
-        indice.valor("2027-03")
+    with pytest.raises(SinDatos, match=indice.ultimo_periodo):
+        indice.valor(sumar_meses(indice.ultimo_periodo, 1))
 
 
 @pytest.mark.parametrize(
@@ -188,3 +190,32 @@ def test_isbic_como_serie_solo_con_meses_definitivos(isbic):
     assert serie.valor("2009-02") == isbic.valor("2009-02")
     assert serie.definicion.nombre == "isbic"
     assert serie.definicion.unidad == "índice base 1988 = 100"
+
+
+def test_disposiciones_del_indice():
+    disposiciones = cargar_disposiciones_indice()
+    assert disposiciones[0].desde == "" and disposiciones[1].desde == "2026-12"
+    assert disposiciones == DISPOSICIONES_INDICE
+
+
+@pytest.mark.parametrize(
+    ("contenido", "error"),
+    [
+        ("desde,disposicion,anexo\n,D,A\n", "columnas"),
+        ("desde,disposicion,anexo,fuente_url\n", "ninguna"),
+        ("desde,disposicion,anexo,fuente_url\n2026-01,D,A,https://a\n", "sin `desde`"),
+        ("desde,disposicion,anexo,fuente_url\n,D,A,https://a\n2026-1,E,B,https://b\n", "AAAA-MM"),
+        (
+            "desde,disposicion,anexo,fuente_url\n,D,A,https://a\n2026-12,E,B,https://b\n"
+            "2026-12,F,C,https://c\n",
+            "posterior",
+        ),
+        ("desde,disposicion,anexo,fuente_url\n,D,,https://a\n", "anexo"),
+        ("desde,disposicion,anexo,fuente_url\n,D,A,http://a\n", "https"),
+    ],
+)
+def test_disposiciones_mal_cargadas(tmp_path, contenido, error):
+    ruta = tmp_path / "disposiciones_indice.csv"
+    ruta.write_text(contenido, encoding="utf-8")
+    with pytest.raises(ErrorDeTabla, match=error):
+        cargar_disposiciones_indice(ruta)
