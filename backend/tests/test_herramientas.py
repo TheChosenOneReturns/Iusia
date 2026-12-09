@@ -1,7 +1,7 @@
 """Calculadoras de intereses y actualización (T-79 y T-80, guía del backend B-25)."""
 
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 import pytest
 
@@ -12,6 +12,7 @@ from motor.herramientas import (
     SolicitudIntereses,
     calcular_intereses,
 )
+from tablas.remuneraciones import DISPOSICIONES_INDICE, cargar_indice_remuneraciones
 from tablas.tasa_pasiva import TasaPasiva
 from tests.contrato import ejemplo, errores_contra
 
@@ -204,3 +205,65 @@ def test_un_periodo_fuera_de_la_serie_es_404(cliente):
         },
     )
     assert respuesta.status_code == 404
+
+
+# --- Índice de remuneraciones (T-91) ------------------------------------------------------------
+
+CESE_30_DE_NOVIEMBRE = date(2026, 11, 30)
+"""Su mes de adquisición del derecho es 2026-12, el destino de los ejemplos de T-91."""
+
+
+def _seis_decimales(valor: Decimal) -> Decimal:
+    return valor.quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
+
+
+@pytest.mark.parametrize(
+    ("nombre", "esquema"),
+    [
+        ("indice-remuneraciones.json", "SerieDeIndice"),
+        ("actualizacion-remuneraciones.solicitud.json", "ActualizacionSolicitud"),
+        ("actualizacion-remuneraciones.resultado.json", "ActualizacionResultado"),
+    ],
+)
+def test_los_ejemplos_del_indice_de_remuneraciones_cumplen_el_contrato(nombre, esquema):
+    assert errores_contra(esquema, ejemplo(nombre)) == []
+
+
+def test_el_ejemplo_del_indice_repite_la_tabla_con_sus_escalones():
+    indice = cargar_indice_remuneraciones()
+    cuerpo = ejemplo("indice-remuneraciones.json")
+
+    for punto in cuerpo["puntos"]:
+        assert Decimal(punto["valor"]) == indice.mensuales[punto["periodo"]]
+    # Sube en septiembre y en diciembre, y repite el valor los dos meses siguientes.
+    assert [p["variacion_mensual"] for p in cuerpo["puntos"]] == [
+        "0.00",
+        "7.90",
+        "0.00",
+        "0.00",
+        "5.55",
+        "0.00",
+        "0.00",
+    ]
+    assert cuerpo["fuente"] == DISPOSICIONES_INDICE[-1].fuente
+    assert cuerpo["fuente_url"] == DISPOSICIONES_INDICE[-1].fuente_url
+
+
+def test_el_ejemplo_de_actualizacion_da_los_coeficientes_del_haber_inicial(app):
+    """Con el mes que sigue al cese como destino, cada coeficiente es el del haber inicial."""
+    fuente = app.state.fuente_actualizacion
+    cuerpo = ejemplo("actualizacion-remuneraciones.resultado.json")
+
+    for importe in cuerpo["importes"]:
+        coeficiente = _seis_decimales(
+            fuente.coeficiente(importe["periodo"], CESE_30_DE_NOVIEMBRE, "oficial")
+        )
+        assert importe["coeficiente"] == format(coeficiente, "f")
+        assert Decimal(importe["actualizado"]) == (
+            Decimal(importe["monto"]) * coeficiente
+        ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    assert cuerpo["importes"][0]["coeficiente"] == "110.294055"
+    # Mayo 2021 repite el índice de marzo.
+    assert cuerpo["importes"][1]["valor_origen"] == format(fuente.indice.valor("2021-03"), "f")
+    cita = fuente.cita_indice(CESE_30_DE_NOVIEMBRE)
+    assert {(p["fuente"], p["fuente_url"]) for p in cuerpo["trazabilidad"]} == {cita}

@@ -1,0 +1,65 @@
+{
+  "summary": "Actualizador de importes (resultado): tres remuneraciones llevadas a diciembre 2026 con el índice de remuneraciones (datos ficticios)",
+  "value": {
+    "serie": "remuneraciones",
+    "descripcion": "Índice combinado de la Subsecretaría de Seguridad Social, con que el haber inicial actualiza cada remuneración",
+    "unidad": "índice sin base fija: vale el cociente entre dos meses",
+    "periodo_destino": "2026-12",
+    "valor_destino": "249492.7662",
+    "importes": [
+      {
+        "periodo": "2016-12",
+        "monto": "25000.00",
+        "concepto": "Remuneración de diciembre 2016",
+        "valor_origen": "2262.06902687739",
+        "coeficiente": "110.294055",
+        "variacion": "10929.41",
+        "actualizado": "2757351.38"
+      },
+      {
+        "periodo": "2021-05",
+        "monto": "180000.00",
+        "valor_origen": "8250.0185897494",
+        "coeficiente": "30.241479",
+        "variacion": "2924.15",
+        "actualizado": "5443466.22"
+      },
+      {
+        "periodo": "2026-11",
+        "monto": "2100000.00",
+        "valor_origen": "236370.027667255",
+        "coeficiente": "1.055518",
+        "variacion": "5.55",
+        "actualizado": "2216587.80"
+      }
+    ],
+    "totales": {
+      "original": "2305000.00",
+      "actualizado": "10417405.40"
+    },
+    "trazabilidad": [
+      {
+        "paso": "Valor de la serie en diciembre 2026",
+        "valor": "249492.7662",
+        "unidad": "coeficiente",
+        "formula": "Índice combinado de la Subsecretaría de Seguridad Social, con que el haber inicial actualiza cada remuneración (índice sin base fija: vale el cociente entre dos meses)",
+        "norma": "Ley 24.241 art. 24 inc. a) · Ley 26.417 art. 2 (texto de la Ley 27.609 art. 4) · Res. SSS 2-E/2018 art. 3: índice del mes de adquisición del derecho / índice del mes devengado",
+        "fuente": "Disposición SSSS 15/2026 (DI-2026-15-APN-SSSS#MCH), anexo IF-2026-104938317-APN-DNPSS#MCH",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/430000-434999/431952/disp15-1.pdf"
+      },
+      {
+        "paso": "Importes actualizados",
+        "valor": "10417405.40",
+        "unidad": "pesos",
+        "formula": "Por importe: monto × (valor de diciembre 2026 / valor de su período), con el coeficiente a seis decimales y el resultado al centavo",
+        "norma": "Ley 24.241 art. 24 inc. a) · Ley 26.417 art. 2 (texto de la Ley 27.609 art. 4) · Res. SSS 2-E/2018 art. 3: índice del mes de adquisición del derecho / índice del mes devengado",
+        "fuente": "Disposición SSSS 15/2026 (DI-2026-15-APN-SSSS#MCH), anexo IF-2026-104938317-APN-DNPSS#MCH",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/430000-434999/431952/disp15-1.pdf"
+      }
+    ],
+    "advertencias": [
+      "El índice de remuneraciones da el coeficiente del haber inicial si el período de destino es el mes del día siguiente al cese (un cese el 30/11/2026 toma 2026-12). El haber inicial, además, topea cada remuneración con la base imponible máxima y no redondea el coeficiente, así que puede diferir en centavos. No es la movilidad del haber ya otorgado."
+    ],
+    "version_datos": "2026-12"
+  }
+}
