@@ -2140,7 +2140,9 @@ def test_indice_ipc_con_rango(cliente):
 
 
 def test_indice_ripte_toma_septiembre_2026_de_la_sss(cliente):
-    cuerpo = cliente.get("/v1/indices/ripte", params={"desde": "2026-09"}).json()
+    cuerpo = cliente.get(
+        "/v1/indices/ripte", params={"desde": "2026-09", "hasta": "2026-09"}
+    ).json()
 
     assert cuerpo["puntos"] == [
         {"periodo": "2026-09", "valor": "2022244.09", "variacion_mensual": "2.00"}

@@ -14,6 +14,9 @@ from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT202012
 
 RAIZ_CONTRATOS = Path(__file__).resolve().parents[2] / "contracts"
+VERSION_DATOS_DORADA = "2026-12"
+"""La `version_datos` de los ejemplos dorados. Los tests fijan la API en esta versión
+(`Configuracion.version_datos`), así sumar un mes de datos no cambia los ejemplos."""
 URI_CONTRATO = "urn:iusia:contrato"
 
 

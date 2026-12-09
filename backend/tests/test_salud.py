@@ -8,7 +8,7 @@ from api.main import crear_app
 from persistencia.base import ZONA_ARGENTINA
 from tablas import cargar_montos
 from tablas.manifiesto import Manifiesto, TablaDeDatos
-from tests.contrato import contrato, ejemplo, errores_contra
+from tests.contrato import VERSION_DATOS_DORADA, contrato, ejemplo, errores_contra
 
 
 def fijar_hoy(app, anio: int, mes: int, dia: int) -> None:
@@ -56,7 +56,9 @@ def test_salud_coincide_con_el_ejemplo_del_contrato(app, cliente):
     esperado = ejemplo("salud.json")
 
     assert cuerpo.pop("huella_datos") == f"sha256:{app.state.manifiesto.huella}"
+    assert cuerpo.pop("version_datos") == VERSION_DATOS_DORADA
     esperado.pop("huella_datos")
+    esperado.pop("version_datos")  # el ejemplo quedó en 2026-11; los cálculos, en 2026-12
     assert cuerpo == esperado
 
 

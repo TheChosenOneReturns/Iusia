@@ -24,12 +24,13 @@ def test_bonos_desde_abril_2020(bonos):
     desde_2022 = periodos[periodos.index("2022-09") :]
 
     assert periodos[:6] == ["2020-04", "2021-04", "2021-05", "2021-08", "2021-12", "2022-04"]
-    assert periodos[6] == "2022-05" and periodos[-1] == "2026-12"
+    assert periodos[6] == "2022-05" and periodos[-1] >= "2026-12"
     assert all(sumar_meses(a, 1) == b for a, b in zip(desde_2022, desde_2022[1:], strict=False))
     maximos = {b.periodo: b.maximo for b in bonos}  # art. 1 de cada decreto
     assert (maximos["2020-04"], maximos["2021-12"]) == (Decimal("3000.00"), Decimal("8000.00"))
     assert maximos["2023-11"] == Decimal("37000.00") and maximos["2024-02"] == Decimal("55000.00")
-    assert {m for p, m in maximos.items() if p >= "2024-03"} == {Decimal("70000.00")}
+    de_2024_a_2026 = {m for p, m in maximos.items() if "2024-03" <= p <= "2026-12"}
+    assert de_2024_a_2026 == {Decimal("70000.00")}
     dos_tramos = [b.periodo for b in bonos if b.maximo_2 is not None]
     assert (dos_tramos[0], dos_tramos[-1], len(dos_tramos)) == ("2022-09", "2023-08", 12)
 
@@ -76,7 +77,8 @@ def test_el_smvm_nunca_baja(smvm):
     montos = [f.monto for f in smvm]
 
     assert montos == sorted(montos)
-    assert len(smvm) == 74  # de julio 2017 a abril 2027
+    periodos = [f.periodo for f in smvm]
+    assert periodos.index("2027-04") == 73  # 74 filas de julio 2017 a abril 2027
 
 
 CABECERA_BONO = (

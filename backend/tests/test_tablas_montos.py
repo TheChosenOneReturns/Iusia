@@ -14,10 +14,14 @@ def tabla():
     return cargar_montos()
 
 
-def test_cubre_de_julio_2024_a_diciembre_2026_sin_huecos(tabla):
+def test_cubre_desde_julio_2024_sin_huecos(tabla):
+    """Cada mes que se suma alarga la tabla; el cargador ya rechaza huecos y repetidos."""
     assert tabla.primer_periodo == "2024-07"
-    assert tabla.ultimo_periodo == "2026-12"
-    assert len(tabla) == 30
+    assert tabla.ultimo_periodo >= "2026-12"
+    meses, periodo = 1, tabla.primer_periodo
+    while periodo != tabla.ultimo_periodo:
+        meses, periodo = meses + 1, sumar_meses(periodo, 1)
+    assert len(tabla) == meses
 
 
 def test_diciembre_2026_coincide_con_la_resolucion_327_2026(tabla):

@@ -6,7 +6,7 @@ import sqlite3
 import pytest
 
 from tests.ayudas_sesion import CONTRASENA, Reloj, crear_titular, sumar_integrante
-from tests.contrato import ejemplo, errores_contra
+from tests.contrato import VERSION_DATOS_DORADA, ejemplo, errores_contra
 
 PEREZ = {"nombre": "Pérez Ficticio, Juan", "tramite": "jubilacion_ordinaria"}
 
@@ -91,7 +91,9 @@ def test_desactualizado_si_los_datos_son_anteriores_a_los_vigentes(titular):
     viejo["resultado"]["version_datos"] = viejo["version_datos"] = "2026-10"
     ruta = f"/v1/casos/{caso['id']}/resultados"
     titular.put(f"{ruta}/haber_inicial", json=viejo)
-    titular.put(f"{ruta}/movilidad", json={**viejo, "version_datos": "2026-11", "resultado": {}})
+    titular.put(
+        f"{ruta}/movilidad", json={**viejo, "version_datos": VERSION_DATOS_DORADA, "resultado": {}}
+    )
 
     cuerpo = titular.get(f"/v1/casos/{caso['id']}").json()
 
