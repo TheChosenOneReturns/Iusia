@@ -113,9 +113,11 @@ def test_cargar_montos_pide_un_enlace_https(tmp_path):
 
 def test_el_bono_propuesto_repite_el_maximo_anterior(tmp_path):
     carpeta = _carpeta(tmp_path, script.BONOS)
+    ultimo = _filas(carpeta / script.BONOS)[-1]
     propuesta = script.proponer_bono(carpeta)
-    assert propuesta["periodo"] == "2027-01"
-    assert propuesta["maximo"] == "70000.00" and propuesta["articulos"] == "1, 3 y 4"
+    assert propuesta["periodo"] == sumar_meses(ultimo["periodo"], 1)
+    assert propuesta["maximo"] == ultimo["maximo"] and propuesta["articulos"] == ultimo["articulos"]
+    assert propuesta["decreto"] == propuesta["fuente_url"] == ""
 
 
 def test_cargar_bono(tmp_path):
@@ -127,7 +129,8 @@ def test_cargar_bono(tmp_path):
         carpeta, "1600/2026", "https://www.boletinoficial.gob.ar/x", Decimal("75000")
     )
 
-    bono = cargar_bonos(carpeta / script.BONOS).de("2027-01")
+    siguiente = sumar_meses(_filas(CARPETA_DATOS / script.BONOS)[-1]["periodo"], 1)
+    bono = cargar_bonos(carpeta / script.BONOS).de(siguiente)
     assert bono.maximo == Decimal("75000.00") and bono.decreto == "1600/2026"
 
 
@@ -177,10 +180,13 @@ def test_cargar_disposicion(tmp_path):
 
 
 def test_informe_y_codigo_de_salida(capsys):
+    """Con los datos de diciembre 2026 todo está al día; mucho después, todo vencido."""
     assert script.main(["--hoy", "2026-12-03"]) == 0
     texto = capsys.readouterr().out
     assert "Todas las tablas están al día." in texto
-    assert "### Bono de enero 2027" in texto and "### Índice combinado de marzo 2027" in texto
+    assert "### Bono de " in texto and "### Índice combinado de " in texto
 
-    assert script.main(["--hoy", "2027-01-26"]) == script.HAY_PENDIENTES
-    assert "| `montos_mensuales.csv` |" in capsys.readouterr().out
+    assert script.main(["--hoy", "2100-01-01"]) == script.HAY_PENDIENTES
+    texto = capsys.readouterr().out
+    assert "| `montos_mensuales.csv` | vencido |" in texto
+    assert "zona_austral" not in texto  # las tablas que cambian con una norma no vencen
