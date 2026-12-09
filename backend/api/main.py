@@ -80,6 +80,7 @@ def crear_app(
         raise RuntimeError(
             "En producción hace falta IUSIA_CLAVE_FIRMA para firmar las constancias de cálculo."
         )
+    config.validar_google()
     app = FastAPI(
         title="Iusia API",
         version=config.version_api,

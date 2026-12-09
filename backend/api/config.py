@@ -46,6 +46,15 @@ def _url_frontend() -> str:
     return (os.environ.get("IUSIA_URL_FRONTEND") or _origenes_cors()[0]).rstrip("/")
 
 
+GOOGLE_URL_AUTORIZACION = "https://accounts.google.com/o/oauth2/v2/auth"
+GOOGLE_URL_TOKENS = "https://oauth2.googleapis.com/token"
+"""Endpoints de Google para OpenID Connect (developers.google.com/identity/openid-connect)."""
+
+
+def _entorno_o_nada(nombre: str) -> str | None:
+    return os.environ.get(nombre, "").strip() or None
+
+
 @dataclass(frozen=True)
 class Configuracion:
     version_api: str = VERSION_API
@@ -62,6 +71,53 @@ class Configuracion:
     en desarrollo se genera una junto a la base. Va aparte de la base y de `IUSIA_CLAVE_DATOS`."""
     commit: str | None = field(default_factory=lambda: os.environ.get("IUSIA_COMMIT") or None)
     """Commit del código que corre. Lo fija la imagen; queda en cada constancia."""
+    google_client_id: str | None = field(
+        default_factory=lambda: _entorno_o_nada("IUSIA_GOOGLE_CLIENT_ID")
+    )
+    """Ingreso con Google (T-89): el ID del cliente OAuth de Google Cloud. Sin él, no hay botón."""
+    google_client_secret: str | None = field(
+        default_factory=lambda: _entorno_o_nada("IUSIA_GOOGLE_CLIENT_SECRET"), repr=False
+    )
+    """El secreto de ese cliente. Va solo en el entorno del servidor: nunca en el repositorio."""
+    google_url_retorno: str | None = field(
+        default_factory=lambda: _entorno_o_nada("IUSIA_GOOGLE_URL_RETORNO")
+    )
+    """La URI de retorno registrada en Google: `<backend>/v1/cuentas/google/retorno`."""
+    google_url_autorizacion: str = field(
+        default_factory=lambda: (
+            _entorno_o_nada("IUSIA_GOOGLE_URL_AUTORIZACION") or GOOGLE_URL_AUTORIZACION
+        )
+    )
+    """Solo para el Google falso de desarrollo (`python -m scripts.google_falso`)."""
+    google_url_tokens: str = field(
+        default_factory=lambda: _entorno_o_nada("IUSIA_GOOGLE_URL_TOKENS") or GOOGLE_URL_TOKENS
+    )
     costo_scrypt: int = SCRYPT_N
     dias_prueba: int = 30
     horas_sesion: int = 12
+    minutos_reingreso: int = 10
+    """Una cuenta sin contraseña crea una o se da de baja solo con una sesión así de reciente."""
+
+    @property
+    def google_configurado(self) -> bool:
+        return bool(self.google_client_id and self.google_client_secret and self.google_url_retorno)
+
+    def validar_google(self) -> None:
+        """Las tres variables van juntas; en producción, todas las URL con https."""
+        variables = {
+            "IUSIA_GOOGLE_CLIENT_ID": self.google_client_id,
+            "IUSIA_GOOGLE_CLIENT_SECRET": self.google_client_secret,
+            "IUSIA_GOOGLE_URL_RETORNO": self.google_url_retorno,
+        }
+        faltan = [nombre for nombre, valor in variables.items() if not valor]
+        if faltan and len(faltan) < len(variables):
+            raise RuntimeError(
+                f"Para el ingreso con Google faltan {', '.join(faltan)}. Van las tres juntas."
+            )
+        if not self.google_configurado or self.entorno != "produccion":
+            return
+        urls = (self.google_url_retorno, self.google_url_autorizacion, self.google_url_tokens)
+        if not all(url.startswith("https://") for url in urls):
+            raise RuntimeError(
+                "En producción, IUSIA_GOOGLE_URL_RETORNO y los endpoints de Google van con https://."
+            )

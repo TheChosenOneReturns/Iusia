@@ -27,6 +27,19 @@
 - Quien ya tiene cuenta abre la invitación, ingresa y vuelve a `/invitacion` con el token en memoria (no en `?volver=`, que llegaría al servidor de archivos al recargar).
 - Las tres rutas de los enlaces (`/verificar`, `/recuperar` e `/invitacion`) son del frontend y leen el token del fragmento (`location.hash`). El fragmento no llega a ningún servidor; después de usarlo, conviene borrarlo de la barra con `history.replaceState`.
 - La sesión dura 12 horas desde el ingreso y no se extiende con el uso. `Sesion.vence` dice hasta cuándo.
+
+### Ingreso con Google (T-88 y T-89)
+
+| Paso | Llamada | Qué hacer |
+| --- | --- | --- |
+| Al abrir el acceso | `GET /v1/cuentas/metodos` | Mostrar «Continuar con Google» solo con `google: true` |
+| «Continuar con Google» | `location.assign` a `<api>/v1/cuentas/google?volver=<ruta codificada>` | Es una navegación, **no** `fetch`: el navegador va a Google y vuelve al backend |
+| Vuelve bien | El backend redirige a `volver` con la cookie ya puesta | Al arrancar, `GET /v1/sesion` trae la sesión y el `csrf`, como siempre |
+| Vuelve con un error | `/ingresar?volver=…#error=<código>` | Mostrar el mensaje de `ErrorIngresoGoogle` y sacar el fragmento de la barra. Los mensajes los escribe el frontend |
+
+- El reingreso con la sesión vencida no puede recargar la pantalla (se perdería el borrador). Para una cuenta sin contraseña, abrir `…/v1/cuentas/google?volver=<ruta del frontend que avisa y se cierra>&correo=<correo de la sesión>` en una ventana aparte y, cuando avisa, pedir `GET /v1/sesion` y reintentar. `correo` solo sugiere la cuenta en Google.
+- `Sesion.metodos` dice cómo ingresa la persona. Sin `contrasena`: `/cuenta` ofrece **crear** una (`POST /v1/cuenta/contrasena` con `{ nueva }`) y la baja pide el correo (`POST /v1/cuenta/baja` con `{ correo }`). Las dos responden 403 `REINGRESO_REQUERIDO` si la sesión tiene más de 10 minutos: volver a ingresar con Google y reintentar.
+- `POST /v1/sesion` con una cuenta sin contraseña responde 401 `CREDENCIALES_INVALIDAS`, igual que una contraseña mal escrita.
 - Contraseña: entre 10 y 128 caracteres.
 
 ### Sesión vencida sin perder el borrador
@@ -90,8 +103,8 @@ Todos con el esquema `Error`; el `mensaje` se puede mostrar tal cual.
 | --- | --- |
 | 401 | `SIN_SESION`, `SESION_VENCIDA`, `CREDENCIALES_INVALIDAS` |
 | 402 | `SUSCRIPCION_VENCIDA` |
-| 403 | `SIN_PERMISO`, `CSRF_INVALIDO` (renovar el `csrf` y reintentar), `CUENTA_SIN_VERIFICAR`, `CONTRASENA_INCORRECTA` |
-| 404 | `NO_ENCONTRADO` (no existe o es de otro estudio) |
+| 403 | `SIN_PERMISO`, `CSRF_INVALIDO` (renovar el `csrf` y reintentar), `CUENTA_SIN_VERIFICAR`, `CONTRASENA_INCORRECTA`, `CONFIRMACION_INCORRECTA`, `REINGRESO_REQUERIDO` |
+| 404 | `NO_ENCONTRADO` (no existe o es de otro estudio), `NO_DISPONIBLE` (ingreso con Google sin configurar) |
 | 409 | `CONFLICTO` |
 | 410 | `ENLACE_VENCIDO` |
 | 422 | `SOLICITUD_INVALIDA` |

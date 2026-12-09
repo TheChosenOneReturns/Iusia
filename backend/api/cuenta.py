@@ -1,6 +1,7 @@
 """La cuenta de la sesión: nombre, contraseña y baja (T-36, #144)."""
 
 import sqlite3
+from datetime import datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Request, Response
@@ -9,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from api.errores import ErrorApi
 from api.esquemas import Correo
 from api.sesion import (
+    SIN_CONTRASENA,
     Contexto,
     autenticar,
     borrar_cookie,
@@ -20,6 +22,8 @@ from persistencia.secretos import hashear_contrasena, verificar_contrasena
 
 CONTRASENA_INCORRECTA = "La contraseña no coincide con la de tu cuenta."
 FALTA_CONTRASENA = "Escribí la contraseña de tu cuenta."
+CONFIRMACION_INCORRECTA = "Escribí el correo de tu cuenta para confirmar la baja."
+REINGRESO_REQUERIDO = "Por seguridad, volvé a ingresar con Google y repetí la acción."
 TITULAR_CON_INTEGRANTES = (
     "El estudio tiene otros integrantes. Quitalos antes de dar de baja la cuenta del titular."
 )
@@ -59,6 +63,21 @@ def _confirmar_contrasena(request: Request, ctx: Contexto, contrasena: str | Non
         servicios(request).limitador.registrar(regla[0])
         raise ErrorApi(403, "CONTRASENA_INCORRECTA", CONTRASENA_INCORRECTA)
     servicios(request).limitador.olvidar(regla[0])
+
+
+def _tiene_contrasena(ctx: Contexto) -> bool:
+    return ctx.usuario["hash_contrasena"] != SIN_CONTRASENA
+
+
+def _exigir_ingreso_reciente(request: Request, ctx: Contexto) -> None:
+    """Una cuenta sin contraseña no tiene nada que confirmar: vale haber ingresado hace poco (T-88).
+
+    Así, quien se lleve la cookie de una sesión vieja no puede ponerle una contraseña ni borrarla.
+    """
+    srv = servicios(request)
+    creada = datetime.fromisoformat(ctx.sesion["creada"])
+    if srv.ahora() - creada > timedelta(minutes=srv.config.minutos_reingreso):
+        raise ErrorApi(403, "REINGRESO_REQUERIDO", REINGRESO_REQUERIDO)
 
 
 def ceder_al_titular(con: sqlite3.Connection, usuario_id: str) -> None:
@@ -103,7 +122,10 @@ def cambiar_contrasena(request: Request, datos: CambioContrasenaEntrada):
     srv = servicios(request)
     with srv.almacen.transaccion() as con:
         ctx = autenticar(request, con)
-        _confirmar_contrasena(request, ctx, datos.actual)
+        if _tiene_contrasena(ctx):
+            _confirmar_contrasena(request, ctx, datos.actual)
+        else:
+            _exigir_ingreso_reciente(request, ctx)
         usuario_id = ctx.usuario["id"]
         con.execute(
             "UPDATE usuarios SET hash_contrasena = ? WHERE id = ?",
@@ -124,7 +146,12 @@ def cambiar_contrasena(request: Request, datos: CambioContrasenaEntrada):
 def dar_de_baja(request: Request, datos: BajaEntrada):
     with servicios(request).almacen.transaccion() as con:
         ctx = autenticar(request, con)
-        _confirmar_contrasena(request, ctx, datos.contrasena)
+        if _tiene_contrasena(ctx):
+            _confirmar_contrasena(request, ctx, datos.contrasena)
+        else:
+            if datos.correo != ctx.usuario["correo"]:
+                raise ErrorApi(403, "CONFIRMACION_INCORRECTA", CONFIRMACION_INCORRECTA)
+            _exigir_ingreso_reciente(request, ctx)
         usuario_id, estudio_id = ctx.usuario["id"], ctx.estudio["id"]
         solo = integrantes(con, estudio_id) == 1
         if ctx.es_titular and not solo:
