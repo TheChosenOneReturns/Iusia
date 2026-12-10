@@ -18,12 +18,21 @@ export interface Usuario {
 
 export type EstadoSuscripcion = 'prueba' | 'activa' | 'vencida' | 'cancelada'
 
+/** Cómo ingresa la persona (contrato T-88, `Sesion.metodos`). */
+export type MetodoIngreso = 'contrasena' | 'google'
+
 export interface Sesion {
   usuario: Usuario
   estudio: { id: string; nombre: string; integrantes: number }
   rol: Rol
   suscripcion: { estado: EstadoSuscripcion; vence: string }
   vence: string
+  metodos: MetodoIngreso[]
+}
+
+/** Una cuenta creada con Google no tiene contraseña hasta que crea una. */
+export function tieneContrasena(sesion: Sesion | null) {
+  return Boolean(sesion?.metodos.includes('contrasena'))
 }
 
 /** Con la suscripción vencida o cancelada se lee, pero no se guarda (decisión del humano, 2026-12-03). */
@@ -110,6 +119,9 @@ export type CasosErrorCode =
   | 'CREDENCIALES_INVALIDAS'
   | 'CUENTA_SIN_VERIFICAR'
   | 'CONTRASENA_INCORRECTA'
+  | 'CONFIRMACION_INCORRECTA'
+  | 'REINGRESO_REQUERIDO'
+  | 'VENTANA_BLOQUEADA'
   | 'CSRF_INVALIDO'
   | 'SIN_PERMISO'
   | 'SUSCRIPCION_VENCIDA'
@@ -146,10 +158,23 @@ export interface Repositorio {
     /** Solo el mock: vence la sesión para probar el reingreso sin pérdida. */
     vencer?(): void
   }
+  /** Ingreso con Google (contrato T-88): el servidor hace el viaje y deja la misma sesión por cookie. */
+  google: {
+    /** Si el servidor lo tiene configurado (`GET /v1/cuentas/metodos`). Sin eso, no hay botón. */
+    disponible(): Promise<boolean>
+    /**
+     * Sin `ventana`, el navegador se va a Google y vuelve a `volver`: la promesa no se resuelve. Con `ventana`, Google
+     * se abre aparte, así la pantalla no se recarga (el reingreso no pierde lo cargado), y resuelve con la sesión nueva.
+     * El mock abre enseguida la sesión de una cuenta ficticia.
+     */
+    ingresar(opciones: { volver: string; correo?: string; ventana?: boolean; cancelar?: AbortSignal }): Promise<Sesion>
+  }
   cuenta: {
     modificar(nombre: string): Promise<Usuario>
-    cambiarContrasena(actual: string, nueva: string): Promise<void>
-    darDeBaja(contrasena: string): Promise<void>
+    /** Sin `actual`, una cuenta sin contraseña crea la primera. */
+    cambiarContrasena(actual: string | null, nueva: string): Promise<void>
+    /** Con contraseña, `contrasena`; sin contraseña, el correo de la cuenta como confirmación. */
+    darDeBaja(confirmacion: { contrasena: string } | { correo: string }): Promise<void>
   }
   estudio: {
     renombrar(nombre: string): Promise<string>

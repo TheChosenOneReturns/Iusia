@@ -19,6 +19,8 @@ export const ID_CUENTA_DEMO = 'usr-01'
  * sin correo: `/verificar#token=…`, `/recuperar#token=…` e `/invitacion#token=…`.
  */
 export const MOCK_TOKEN = 'token-demo-iusia-2026-ficticio'
+/** La cuenta ficticia con que el mock simula «Continuar con Google»: sin contraseña, como las que crea Google. */
+export const MOCK_CUENTA_GOOGLE = { id: 'usr-google', nombre: 'Sofía Ficticia', correo: 'sofia@ejemplo.test' }
 
 const AVISO_CUENTA = 'Si el correo es correcto, te enviamos un enlace para seguir. Revisá tu bandeja de entrada.'
 
@@ -53,7 +55,8 @@ const recordada = {
   },
 }
 
-type Cuenta = Usuario & { contrasena: string; rol: Rol; desde: string }
+/** `contrasena: null` es una cuenta creada con Google. */
+type Cuenta = Usuario & { contrasena: string | null; google?: boolean; rol: Rol; desde: string }
 
 const solicitudEjemplo = {
   periodo_alta: '2026-11', fecha_cese: '2026-10-31', prestacion: 'jubilacion_ordinaria', criterio_actualizacion: 'oficial',
@@ -150,8 +153,10 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
     return cuenta
   }
 
-  function confirmarContrasena(cuenta: Cuenta, contrasena: string) {
-    if (cuenta.contrasena !== contrasena) throw new CasosError('CONTRASENA_INCORRECTA', 'La contraseña no coincide con la de tu cuenta.')
+  function confirmarContrasena(cuenta: Cuenta, contrasena: string | null) {
+    if (cuenta.contrasena === null || cuenta.contrasena !== contrasena) {
+      throw new CasosError('CONTRASENA_INCORRECTA', 'La contraseña no coincide con la de tu cuenta.')
+    }
   }
 
   function token(valor: string) {
@@ -165,6 +170,7 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
       rol: cuenta.rol,
       suscripcion: { estado: 'prueba', vence: '2027-01-31' },
       vence: new Date(Date.now() + 12 * 3600_000).toISOString(),
+      metodos: [...(cuenta.contrasena !== null ? ['contrasena' as const] : []), ...(cuenta.google ? ['google' as const] : [])],
     }
   }
 
@@ -181,7 +187,7 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
     sesion: {
       async ingresar(correo, contrasena) {
         await espera()
-        const cuenta = cuentas.find((item) => item.correo === correo.trim().toLowerCase() && item.contrasena === contrasena)
+        const cuenta = cuentas.find((item) => item.correo === correo.trim().toLowerCase() && item.contrasena !== null && item.contrasena === contrasena)
         if (!cuenta) throw new CasosError('CREDENCIALES_INVALIDAS', 'El correo o la contraseña no coinciden.')
         return abrir(cuenta)
       },
@@ -233,6 +239,21 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         if (actual) vencida = true
       },
     },
+    google: {
+      async disponible() {
+        return true
+      },
+      // Sin Google de verdad: la cuenta ficticia ingresa enseguida, con o sin ventana aparte.
+      async ingresar() {
+        await espera()
+        let cuenta = cuentas.find((item) => item.id === MOCK_CUENTA_GOOGLE.id)
+        if (!cuenta) {
+          cuenta = { ...MOCK_CUENTA_GOOGLE, contrasena: null, google: true, rol: 'integrante', desde: new Date().toISOString() }
+          cuentas.push(cuenta)
+        }
+        return abrir(cuenta)
+      },
+    },
     cuenta: {
       async modificar(nombre) {
         const cuenta = await requerirSesion()
@@ -241,12 +262,16 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
       },
       async cambiarContrasena(anterior, nueva) {
         const cuenta = await requerirSesion()
-        confirmarContrasena(cuenta, anterior)
+        if (cuenta.contrasena !== null) confirmarContrasena(cuenta, anterior)
         cuenta.contrasena = nueva
       },
-      async darDeBaja(contrasena) {
+      async darDeBaja(confirmacion) {
         const cuenta = await requerirSesion()
-        confirmarContrasena(cuenta, contrasena)
+        if (cuenta.contrasena !== null) {
+          confirmarContrasena(cuenta, 'contrasena' in confirmacion ? confirmacion.contrasena : null)
+        } else if (!('correo' in confirmacion) || confirmacion.correo.trim().toLowerCase() !== cuenta.correo) {
+          throw new CasosError('CONFIRMACION_INCORRECTA', 'Escribí el correo de tu cuenta para confirmar la baja.')
+        }
         if (cuenta.rol === 'titular' && cuentas.length > 1) {
           throw new CasosError('CONFLICTO', 'El estudio tiene otros integrantes. Quitalos antes de dar de baja la cuenta del titular.')
         }

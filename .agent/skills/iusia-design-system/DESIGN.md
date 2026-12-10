@@ -823,6 +823,11 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Ingresar:** correo (`autocomplete="email"`) y contraseña (`current-password`, con un botón para mostrarla). Los errores son genéricos: nunca dicen si la cuenta existe. Hay bloqueo tras varios intentos fallidos.
 - **Crear cuenta:** los requisitos de la contraseña se tildan en vivo sin bloquear al escribir. La respuesta es igual exista o no la cuenta, y se verifica por correo.
 - **Enlaces** (`/verificar`, `/recuperar`, `/invitacion`): el token viaja en el fragmento y se borra de la barra.
+- **Continuar con Google** (T-90, desde el 2026-12-09). Va debajo del botón principal, después de una línea con «o»: la cuenta con correo sigue siendo lo primero. Solo aparece si el servidor lo tiene (`GET /v1/cuentas/metodos`); la sesión lo pregunta al arrancar, así el botón llega con la pantalla y no corre nada.
+  - Es el único lugar con colores que no son de la casa: sigue las pautas de marca de Google. En claro, relleno blanco, borde #747775 y texto #1F1F1F; en oscuro, relleno #131314, borde #8E918F y texto #E3E3E3. La «G» va en sus cuatro colores, sin cambiarla, y el texto es la versión en castellano de «Continue with Google». La letra es Google Sans Medium 14/20 si está instalada; si no, la de la interfaz (no se suma una fuente para un botón).
+  - Al tocarlo, el navegador se va a Google y vuelve a `volver` con la sesión abierta. Si algo falla, vuelve a `/ingresar#error=…`: el aviso va arriba del formulario, en tono de peligro, y el fragmento sale de la barra.
+  - En crear cuenta, debajo dice que con Google no hace falta contraseña y que continuar es aceptar los términos.
+  - En el reingreso con la sesión vencida, una cuenta sin contraseña ve solo este botón. Google se abre en una ventana aparte (`/ingreso-google` avisa y se cierra), porque ir y volver recargaría la pantalla y se perdería lo cargado.
 - **Transición al ingresar:** el mazo golpea (380 ms), el panel de tinta se encoge hasta volverse el riel y el sello viaja al del riel (§15).
 - Hay un lugar reservado para las passkeys.
 
@@ -1000,7 +1005,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Portada de la persona** sobre la noche con la biblioteca grabada: iniciales grandes en el sello, el nombre como título (`h1`), el correo, dos chips (estudio y rol; suscripción y vencimiento, en ámbar si venció) y **Salir**.
 - **Secciones** a la izquierda (`role="tablist"`, vertical, flechas arriba y abajo), cada una con ícono, rótulo y propósito; la elegida, teñida de morado con el ícono lleno. Debajo de 56rem es una franja; en el teléfono, ícono arriba y rótulo abajo. Un enlace con `#estudio` o `#preferencias` abre esa sección, también desde el menú de la cuenta.
 - **Tarjetas** con ícono, título y una línea de propósito:
-  - **Perfil:** nombre; contraseña (actual y nueva, a dos columnas); sesión (cuándo vence); y la baja, en una tarjeta de riesgo con contraseña y confirmación explícita, sin deshacer.
+  - **Perfil:** nombre; **cómo ingresás** (correo y contraseña, Google, cada uno con su estado); contraseña (actual y nueva, a dos columnas; sin contraseña, «Crear una contraseña» con un solo campo); sesión (cuándo vence); y la baja, en una tarjeta de riesgo con contraseña (o, sin contraseña, el correo de la cuenta escrito) y confirmación explícita, sin deshacer.
   - **Estudio:** la suscripción (estado, fecha y, en la prueba, los días que quedan en una barra); el estudio con sus integrantes (iniciales, nombre, correo y rol); y las invitaciones.
   - **Preferencias:** el tema con una muestra de cada uno, el sonido del mazo con «Probar» y el modo privado, con interruptores.
 
@@ -1084,6 +1089,7 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | **Comparación de criterios** | Columnas oficial y judicial con su color y su rótulo, pasos alineados y la marca «Cambia» |
 | **Panel de entrega** | Formato, alcance y vista previa de la portada |
 | **Diálogo** | `<dialog>` nativo, solo para acciones destructivas o para reingresar a la sesión. Nunca la primera opción |
+| **Botón de Google** (`BotonGoogle`) | «Continuar con Google» con los colores de las pautas de Google (claro u oscuro según el tema) y la «G» sin tocar. Ancho completo en el acceso, debajo del principal; en el diálogo de reingreso, para las cuentas con Google |
 | **Hoja inferior** (`xs`) y **panel lateral** | Detalle de fila, menú «Más» y entrega |
 | **Toast** | Éxito, información y error, con acción opcional («Deshacer»). `role="status"` |
 | **Paleta de comandos** | `Ctrl K` / `⌘K`: pantallas, acciones y casos |

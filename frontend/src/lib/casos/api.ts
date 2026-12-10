@@ -1,6 +1,7 @@
 import type { components } from '../../api/schema'
 import { borradorParaAutoguardar, conRespuesta, corridas, firma, separar, unir, etapasDe, type Etapa, type ResultadoEntrada, type SellosDelCaso } from './resultados'
 import { CasosError, type Caso, type CasoResumen, type Constancia, type Repositorio, type Sesion } from './types'
+import { esperarAviso, mensajeErrorGoogle } from './google'
 
 /**
  * Repositorio contra el backend (contrato T-33 y T-35, guía `docs/guia-frontend-casos.md`):
@@ -10,7 +11,9 @@ import { CasosError, type Caso, type CasoResumen, type Constancia, type Reposito
  * - `PATCH` de un caso lleva `If-Match` con su versión, y los resultados también, para no pisar a otra persona;
  * - cada resultado que se guarda se sella antes en el servidor (T-58): el servidor vuelve a correr cada cálculo de
  *   la etapa y el resultado cita esas constancias. Si una corrida ya no se puede sellar (faltan datos o la solicitud
- *   no llegó completa), la etapa se guarda como antes, sin constancias.
+ *   no llegó completa), la etapa se guarda como antes, sin constancias;
+ * - el ingreso con Google (T-88) es una navegación al backend, nunca un `fetch`: el servidor va a Google, vuelve y deja
+ *   la misma cookie. Al volver, `GET /v1/sesion` trae el `csrf` como en cualquier arranque.
  */
 
 type S = components['schemas']
@@ -29,8 +32,18 @@ interface Pedido {
 
 /** La `Sesion` sin el `csrf`, que no sale de este módulo. */
 function aSesion(sesion: SesionApi): Sesion {
-  const { usuario, estudio, rol, suscripcion, vence } = sesion
-  return { usuario, estudio, rol, suscripcion, vence }
+  const { usuario, estudio, rol, suscripcion, vence, metodos } = sesion
+  return { usuario, estudio, rol, suscripcion, vence, metodos }
+}
+
+/** Donde el navegador se va: en las pruebas se cambia, porque jsdom no navega. */
+export const navegador = {
+  ir(url: string) {
+    window.location.assign(url)
+  },
+  abrir(url: string) {
+    return window.open(url, 'iusia-google', 'popup,width=520,height=680')
+  },
 }
 
 function resumen(caso: CasoResumenApi): CasoResumen {
@@ -50,6 +63,9 @@ function resumen(caso: CasoResumenApi): CasoResumen {
 }
 
 export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (...args) => fetch(...args)): Repositorio {
+  /** `GET /v1/cuentas/metodos` se pide una vez por carga: no cambia mientras corre el servidor. */
+  let googleDisponible: Promise<boolean> | null = null
+
   let csrf: string | null = null
   /** Lo que el servidor tiene de cada caso abierto, para enviar solo los resultados que cambiaron. */
   const guardados = new Map<string, Map<Etapa, string>>()
@@ -198,13 +214,42 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
         return recordar(await pedir<SesionApi>('POST', '/v1/cuentas/invitacion/aceptacion', { cuerpo: { token } }))
       },
     },
+    google: {
+      disponible() {
+        googleDisponible ??= pedir<S['MetodosIngreso']>('GET', '/v1/cuentas/metodos').then(
+          (metodos) => metodos.google,
+          () => {
+            googleDisponible = null
+            return false
+          },
+        )
+        return googleDisponible
+      },
+      async ingresar({ volver, correo, ventana, cancelar }) {
+        const consulta = new URLSearchParams({ volver, ...(correo ? { correo } : {}) })
+        const url = `${baseUrl}/v1/cuentas/google?${consulta}`
+        if (!ventana) {
+          navegador.ir(url)
+          return new Promise<never>(() => undefined)
+        }
+        // La espera empieza antes de abrir, así no se pierde un aviso que llegue enseguida.
+        const aviso = esperarAviso(cancelar)
+        if (!navegador.abrir(url)) {
+          throw new CasosError('VENTANA_BLOQUEADA', 'El navegador no dejó abrir la ventana de Google. Permití las ventanas emergentes para Iusia y volvé a intentar.')
+        }
+        const resultado = await aviso
+        if (!resultado.ok) throw new CasosError(resultado.codigo, mensajeErrorGoogle(resultado.codigo))
+        return recordar(await pedir<SesionApi>('GET', '/v1/sesion'))
+      },
+    },
     cuenta: {
       modificar: (nombre) => pedir<S['Usuario']>('PATCH', '/v1/cuenta', { cuerpo: { nombre: nombre.trim() } }),
       async cambiarContrasena(actual, nueva) {
-        await pedir('POST', '/v1/cuenta/contrasena', { cuerpo: { actual, nueva } })
+        await pedir('POST', '/v1/cuenta/contrasena', { cuerpo: actual === null ? { nueva } : { actual, nueva } })
       },
-      async darDeBaja(contrasena) {
-        await pedir('POST', '/v1/cuenta/baja', { cuerpo: { contrasena } })
+      async darDeBaja(confirmacion) {
+        const cuerpo = 'correo' in confirmacion ? { correo: confirmacion.correo.trim() } : confirmacion
+        await pedir('POST', '/v1/cuenta/baja', { cuerpo })
         csrf = null
         guardados.clear()
       },

@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import haberResult from '../../../contracts/ejemplos/haber-inicial.resultado.json'
 import haberRequest from '../../../contracts/ejemplos/haber-inicial.solicitud.json'
 import sesionEjemplo from '../../../contracts/ejemplos/sesion.json'
+import sesionGoogle from '../../../contracts/ejemplos/sesion-google.json'
 import reproduccionEjemplo from '../../../contracts/ejemplos/reproduccion.json'
 import diferenciasEjemplo from '../../../contracts/ejemplos/diferencias-constancias.json'
-import { createApiRepositorio } from '../../src/lib/casos/api'
+import { createApiRepositorio, navegador } from '../../src/lib/casos/api'
+import { avisarALaPestana } from '../../src/lib/casos/google'
 import { conRespuesta, corridas, firma, selloVigente, separar, unir } from '../../src/lib/casos/resultados'
 import { CasosError, type CaseSnapshot } from '../../src/lib/casos/types'
 
@@ -400,5 +402,103 @@ describe('Constancias al guardar (T-58)', () => {
 
   it('una comparación con error no tiene nada que sellar', () => {
     expect(corridas('comparacion', { solicitud: {}, resultado: { criterion: 'judicial_isbic', error: 'Sin datos' }, version_datos: '2026-12' })).toEqual([])
+  })
+})
+
+describe('Ingreso con Google (T-88)', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  function servidorGoogle({ google = true } = {}) {
+    const pedidos: Pedido[] = []
+    const json = (cuerpo: unknown) => new Response(JSON.stringify(cuerpo), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    const fetcher = async (url: RequestInfo | URL, init: RequestInit = {}) => {
+      const ruta = String(url).replace(BASE, '')
+      const metodo = init.method ?? 'GET'
+      pedidos.push({ metodo, ruta, headers: init.headers as Record<string, string>, cuerpo: init.body ? JSON.parse(String(init.body)) : undefined })
+      if (ruta === '/v1/cuentas/metodos') return json({ contrasena: true, google })
+      if (ruta === '/v1/sesion') return json({ ...sesionGoogle.value, csrf: 'csrf-google' })
+      if (ruta.startsWith('/v1/cuenta/')) return new Response(null, { status: 204 })
+      return new Response(JSON.stringify({ codigo: 'SIN_DATOS', mensaje: 'No existe.' }), { status: 404 })
+    }
+    return { pedidos, fetcher: fetcher as typeof fetch }
+  }
+
+  it('pregunta una sola vez si el servidor tiene Google', async () => {
+    const { pedidos, fetcher } = servidorGoogle({ google: false })
+    const repo = createApiRepositorio(BASE, fetcher)
+
+    expect(await repo.google.disponible()).toBe(false)
+    expect(await repo.google.disponible()).toBe(false)
+    expect(pedidos.map((p) => `${p.metodo} ${p.ruta}`)).toEqual(['GET /v1/cuentas/metodos'])
+  })
+
+  it('sin ventana, lleva el navegador al backend con `volver` y no usa fetch', () => {
+    const { pedidos, fetcher } = servidorGoogle()
+    const ir = vi.spyOn(navegador, 'ir').mockImplementation(() => undefined)
+    const repo = createApiRepositorio(BASE, fetcher)
+
+    void repo.google.ingresar({ volver: '/casos/caso_123?etapa=movilidad' })
+
+    expect(ir).toHaveBeenCalledWith(`${BASE}/v1/cuentas/google?volver=%2Fcasos%2Fcaso_123%3Fetapa%3Dmovilidad`)
+    expect(pedidos).toEqual([])
+  })
+
+  it('con ventana, espera el aviso, relee la sesión y usa su csrf', async () => {
+    const { pedidos, fetcher } = servidorGoogle()
+    const abrir = vi.spyOn(navegador, 'abrir').mockReturnValue({} as Window)
+    const repo = createApiRepositorio(BASE, fetcher)
+
+    const ingreso = repo.google.ingresar({ volver: '/ingreso-google', correo: 'sofia@ejemplo.test', ventana: true })
+    avisarALaPestana({ ok: true })
+    const sesion = await ingreso
+
+    expect(abrir).toHaveBeenCalledWith(`${BASE}/v1/cuentas/google?volver=%2Fingreso-google&correo=sofia%40ejemplo.test`)
+    expect(sesion.metodos).toEqual(['google'])
+    expect(sesion).not.toHaveProperty('csrf')
+    await repo.cuenta.cambiarContrasena(null, 'contrasena-propia-2026')
+    await repo.cuenta.darDeBaja({ correo: ' sofia@ejemplo.test ' })
+    const escrituras = pedidos.filter((p) => p.metodo === 'POST')
+    expect(escrituras.map((p) => [p.ruta, p.cuerpo, p.headers['X-CSRF-Token']])).toEqual([
+      ['/v1/cuenta/contrasena', { nueva: 'contrasena-propia-2026' }, 'csrf-google'],
+      ['/v1/cuenta/baja', { correo: 'sofia@ejemplo.test' }, 'csrf-google'],
+    ])
+  })
+
+  it('con la ventana bloqueada o con un error de Google, lo dice', async () => {
+    const { fetcher } = servidorGoogle()
+    const repo = createApiRepositorio(BASE, fetcher)
+    vi.spyOn(navegador, 'abrir').mockReturnValueOnce(null).mockReturnValueOnce({} as Window)
+
+    await expect(repo.google.ingresar({ volver: '/ingreso-google', ventana: true })).rejects.toMatchObject({ codigo: 'VENTANA_BLOQUEADA' })
+
+    const ingreso = repo.google.ingresar({ volver: '/ingreso-google', ventana: true })
+    avisarALaPestana({ ok: false, codigo: 'GOOGLE_CANCELADO' })
+    await expect(ingreso).rejects.toMatchObject({ codigo: 'GOOGLE_CANCELADO', message: expect.stringMatching(/Cancelaste/) })
+  })
+
+  it('cancelar deja de esperar la ventana', async () => {
+    const { fetcher } = servidorGoogle()
+    vi.spyOn(navegador, 'abrir').mockReturnValue({} as Window)
+    const repo = createApiRepositorio(BASE, fetcher)
+    const controlador = new AbortController()
+
+    const ingreso = repo.google.ingresar({ volver: '/ingreso-google', ventana: true, cancelar: controlador.signal })
+    controlador.abort()
+
+    await expect(ingreso).rejects.toMatchObject({ name: 'AbortError' })
+  })
+
+  it('con contraseña, cambiarla manda la actual y la baja manda la contraseña', async () => {
+    const { pedidos, fetcher } = servidorGoogle()
+    const repo = createApiRepositorio(BASE, fetcher)
+    await repo.sesion.actual()
+
+    await repo.cuenta.cambiarContrasena('contrasena-ficticia-2026', 'otra-contrasena-2027')
+    await repo.cuenta.darDeBaja({ contrasena: 'otra-contrasena-2027' })
+
+    expect(pedidos.filter((p) => p.metodo === 'POST').map((p) => p.cuerpo)).toEqual([
+      { actual: 'contrasena-ficticia-2026', nueva: 'otra-contrasena-2027' },
+      { contrasena: 'otra-contrasena-2027' },
+    ])
   })
 })
