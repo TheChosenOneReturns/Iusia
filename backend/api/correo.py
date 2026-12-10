@@ -96,11 +96,20 @@ def recuperacion(para: str, nombre: str, enlace: str) -> Mensaje:
 
 
 def cuenta_existente(
-    para: str, nombre: str, enlace_ingreso: str, enlace_invitacion: str | None = None
+    para: str,
+    nombre: str,
+    enlace_ingreso: str,
+    enlace_invitacion: str | None = None,
+    con_google: bool = False,
 ) -> Mensaje:
+    como = (
+        "La creaste con Google: ingresá con «Continuar con Google»"
+        if con_google
+        else "Podés ingresar o recuperar tu contraseña"
+    )
     texto = (
         f"Hola, {nombre}.\n\nAlguien intentó crear una cuenta con este correo, pero ya tenés una. "
-        f"Podés ingresar o recuperar tu contraseña desde:\n\n{enlace_ingreso}"
+        f"{como} desde:\n\n{enlace_ingreso}"
     )
     if enlace_invitacion:
         texto += (

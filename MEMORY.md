@@ -26,6 +26,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-09 · claude/t89-backend-google · backend del ingreso con Google (T-89, #260, pedido por el humano)
+
+- **Decisión:** `api/oidc.py` (PKCE S256, URL de autorización, canje y validación de claims) y `api/google.py` (rutas y vínculo), con la biblioteca estándar: `urllib` contra el endpoint de tokens y sin verificar la firma del ID token, que llega por TLS con el secreto (OIDC Core 3.1.3.7). Sin dependencias nuevas.
+- **Decisión:** el viaje (`state`, `nonce`, verificador y `volver`) va en la cookie `iusia_google`, cifrada con `Cifrador` y la clave de datos (lugar `ingreso-google`), con vencimiento adentro. No hay tabla de estados: sirve con varios procesos y el retorno se usa una vez porque la cookie se borra y Google no canjea dos veces el código.
+- **Decisión:** migración 4, tabla `identidades` (`proveedor`, `hash_sujeto` = SHA-256 del `sub`, `usuario_id` con `ON DELETE CASCADE`). Una cuenta sin contraseña guarda `hash_contrasena = ''` (`SIN_CONTRASENA`), porque la columna es NOT NULL y rehacer la tabla en SQLite tocaría todas sus claves foráneas. `ingresar` verifica contra el hash de relleno en ese caso, para tardar lo mismo.
+- **Decisión:** si el correo ya tenía otra identidad de Google, la reemplaza la que hoy prueba el correo (como al recuperar la contraseña). La cuenta sin verificar pierde la contraseña, sus enlaces y sus sesiones antes de vincularse.
+- **Decisión:** el aviso de «ya tenés una cuenta» dice que se creó con Google cuando no tiene contraseña.
+- **Configuración:** `IUSIA_GOOGLE_CLIENT_ID`, `IUSIA_GOOGLE_CLIENT_SECRET` (con `repr=False`) e `IUSIA_GOOGLE_URL_RETORNO`, las tres juntas o ninguna; en producción, todo con `https://`. `IUSIA_GOOGLE_URL_AUTORIZACION` e `IUSIA_GOOGLE_URL_TOKENS` solo para el Google falso. Guía para el humano: `docs/guia-ingreso-google.md`.
+- **Google falso:** `backend/scripts/google_falso.py` es transporte de los tests y servidor para el navegador (`python -m scripts.google_falso --puerto 4300`), con cuentas ficticias. Valida cliente, URI de retorno y PKCE.
+- **Verificación:** 41 tests nuevos en `tests/test_google.py` (alta, vínculo por correo y por `sub`, cuenta sin verificar, `state` ajeno, cambiado o vencido, cookie alterada, `nonce` distinto, ID token inválido, código rechazado, `volver` malicioso, límite de intentos, cuentas sin contraseña) y la suite completa en verde.
+- **Pendiente:** desvincular Google de una cuenta; con más de un proceso, los límites de intentos siguen en memoria.
+- **Pendiente para la otra parte:** el frontend puede usar el flujo real; `docs/guia-frontend-casos.md` suma la sección «Ingreso con Google».
 ### 2026-12-09 · claude/datos-automaticos · actualización mensual de los datos (pedido por el humano)
 
 - **Decisión:** cada cálculo informa el `version_datos` de la configuración, el mismo de `/v1/salud` y de los casos: el último mes de montos o `IUSIA_VERSION_DATOS`. Antes tomaba el último mes de la tabla de montos. En producción da lo mismo.

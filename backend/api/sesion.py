@@ -13,6 +13,7 @@ from api.config import Configuracion
 from api.correo import Correo
 from api.errores import ErrorApi
 from api.limites import Limitador
+from api.oidc import Transporte, transporte_http
 from persistencia import Almacen, Cifrador, ahora
 from persistencia.base import ZONA_ARGENTINA, instante
 from persistencia.cifrado import generar_clave
@@ -22,6 +23,8 @@ from persistencia.sellos import Sellador, generar_clave_firma
 COOKIE = "iusia_sesion"
 ENCABEZADO_CSRF = "X-CSRF-Token"
 METODOS_QUE_ESCRIBEN = {"POST", "PUT", "PATCH", "DELETE"}
+SIN_CONTRASENA = ""
+"""`usuarios.hash_contrasena` de una cuenta que solo ingresa con Google (T-89)."""
 
 MENSAJES = {
     "SIN_SESION": "Ingresá para ver y guardar casos.",
@@ -48,6 +51,8 @@ class Servicios:
     correo: Correo
     limitador: Limitador = field(default_factory=Limitador)
     reloj: Callable[[], datetime] = ahora
+    transporte_google: Transporte = transporte_http
+    """El POST al endpoint de tokens de Google. Los tests lo cambian por `scripts.google_falso`."""
     _cifrador: Cifrador | None = None
     _sellador: Sellador | None = None
 
@@ -231,6 +236,13 @@ def integrantes(con: sqlite3.Connection, estudio_id: str) -> int:
     ).fetchone()[0]
 
 
+def metodos_de_ingreso(con: sqlite3.Connection, usuario: sqlite3.Row) -> list[str]:
+    metodos = ["contrasena"] if usuario["hash_contrasena"] != SIN_CONTRASENA else []
+    if con.execute("SELECT 1 FROM identidades WHERE usuario_id = ?", (usuario["id"],)).fetchone():
+        metodos.append("google")
+    return metodos
+
+
 def sesion_a_contrato(request: Request, con: sqlite3.Connection, ctx: Contexto) -> dict:
     usuario, estudio = ctx.usuario, ctx.estudio
     return {
@@ -244,5 +256,5 @@ def sesion_a_contrato(request: Request, con: sqlite3.Connection, ctx: Contexto) 
         "suscripcion": suscripcion(estudio, servicios(request).hoy()),
         "vence": instante(datetime.fromisoformat(ctx.sesion["vence"])),
         "csrf": ctx.sesion["csrf"],
-        "metodos": ["contrasena"],
+        "metodos": metodos_de_ingreso(con, usuario),
     }

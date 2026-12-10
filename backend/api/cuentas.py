@@ -15,6 +15,7 @@ from api.errores import ErrorApi
 from api.esquemas import Correo
 from api.sesion import (
     COOKIE,
+    SIN_CONTRASENA,
     Contexto,
     abrir_sesion,
     autenticar,
@@ -159,10 +160,15 @@ def ingresar(request: Request, response: Response, datos: IngresoEntrada):
     limitar(request, por_correo, por_ip, registrar=False)
     with srv.almacen.transaccion() as con:
         usuario = _usuario_por_correo(con, datos.correo)
+        # Sin cuenta, o con una cuenta sin contraseña (creada con Google): se verifica contra el
+        # relleno, para que tarde lo mismo y no revele cuál de los dos casos es.
+        con_contrasena = usuario is not None and usuario["hash_contrasena"] != SIN_CONTRASENA
         guardado = (
-            usuario["hash_contrasena"] if usuario else _hash_de_relleno(srv.config.costo_scrypt)
+            usuario["hash_contrasena"]
+            if con_contrasena
+            else _hash_de_relleno(srv.config.costo_scrypt)
         )
-        if not verificar_contrasena(datos.contrasena, guardado) or usuario is None:
+        if not verificar_contrasena(datos.contrasena, guardado) or not con_contrasena:
             srv.limitador.registrar(por_correo[0])
             srv.limitador.registrar(por_ip[0])
             raise ErrorApi(401, "CREDENCIALES_INVALIDAS", CREDENCIALES_INVALIDAS)
@@ -220,6 +226,7 @@ def crear_cuenta(request: Request, datos: CuentaEntrada):
                     existente["nombre"],
                     f"{srv.config.url_frontend}/ingresar",
                     srv.enlace("invitacion", datos.invitacion) if invitacion else None,
+                    con_google=existente["hash_contrasena"] == SIN_CONTRASENA,
                 )
             )
         else:

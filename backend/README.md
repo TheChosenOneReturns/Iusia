@@ -106,5 +106,7 @@ docker run -d -p 8000:8000 -v iusia-datos:/datos \
 | `IUSIA_CLAVE_FIRMA` | En desarrollo, `var/clave-firma.dev`, generada la primera vez | Semilla Ed25519 (32 bytes en base64url) que firma las constancias de cálculo; su clave pública sale en `/v1/constancias/clave-publica`. Obligatoria en producción. Para generar una: `python -c "from persistencia.sellos import generar_clave_firma; print(generar_clave_firma())"`. Cambiarla invalida los códigos de verificación ya impresos |
 | `IUSIA_COMMIT` | Ninguno (`null`) | Commit del código que corre. Lo fija la imagen (`--build-arg IUSIA_COMMIT=…`) y queda en cada constancia y en `/v1/datos/manifiesto` |
 | `IUSIA_SMTP_HOST`, `IUSIA_SMTP_PUERTO`, `IUSIA_SMTP_USUARIO`, `IUSIA_SMTP_CONTRASENA`, `IUSIA_SMTP_REMITENTE` | Sin SMTP: los correos van al registro | Envío por SMTP con STARTTLS (puerto 587 por defecto) |
+| `IUSIA_GOOGLE_CLIENT_ID`, `IUSIA_GOOGLE_CLIENT_SECRET`, `IUSIA_GOOGLE_URL_RETORNO` | Sin ingreso con Google | Las tres juntas habilitan «Continuar con Google» (T-89). El secreto va en el gestor de secretos, como `IUSIA_CLAVE_DATOS`. En producción, la URI de retorno con `https://`. Cómo crear el cliente: `docs/guia-ingreso-google.md` |
+| `IUSIA_GOOGLE_URL_AUTORIZACION`, `IUSIA_GOOGLE_URL_TOKENS` | Los de Google | Solo para el Google falso de desarrollo (`python -m scripts.google_falso`); en producción tienen que ser `https://` |
 | `FORWARDED_ALLOW_IPS` | `127.0.0.1` | IP del proxy en las que uvicorn confía para `X-Forwarded-Proto` y `X-Forwarded-For` |
 | `PUERTO` | `8000` | Puerto del contenedor |
