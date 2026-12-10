@@ -4,6 +4,7 @@ import {
   Clock3,
   EyeOff,
   KeyRound,
+  LogIn,
   LogOut,
   MailPlus,
   ShieldAlert,
@@ -25,7 +26,7 @@ import { useSonido } from '../../lib/sonido'
 import { retratoPorDefecto, retratos, setRetrato, useMiRetrato } from '../../lib/retrato'
 import { setThemePreference, useThemePreference } from '../../lib/theme'
 import { useSession } from '../../lib/casos/session'
-import { puedeGuardar, type Integrante, type Invitacion } from '../../lib/casos/types'
+import { puedeGuardar, tieneContrasena, type Integrante, type Invitacion } from '../../lib/casos/types'
 import { formatIsoDate } from '../../lib/format'
 import { showToast } from '../../lib/toast'
 import { salirConTransicion } from '../../lib/viewTransition'
@@ -96,29 +97,78 @@ function Renombrar({ id, label, inicial, onGuardar }: { id: string; label: strin
   )
 }
 
+/** Cómo ingresa la persona (T-88): con su correo y contraseña, con Google o con los dos. */
+function MetodosDeIngreso() {
+  const { sesion, google } = useSession()
+  if (!sesion) return null
+  const conContrasena = tieneContrasena(sesion)
+  const conGoogle = sesion.metodos.includes('google')
+  return (
+    <ul className="cuenta-personas" aria-label="Cómo ingresás">
+      <li className="cuenta-persona cuenta-metodo">
+        <span className="cuenta-metodo-icono"><KeyRound aria-hidden="true" size={18} strokeWidth={1.8} /></span>
+        <span className="grid min-w-0">
+          <strong className="text-slate-900">Correo y contraseña</strong>
+          <span className="text-xs text-slate-600">{conContrasena ? sesion.usuario.correo : 'Todavía no creaste una contraseña.'}</span>
+        </span>
+        <StatusPill tone={conContrasena ? 'official' : 'prescribed'}>{conContrasena ? 'Activo' : 'Sin contraseña'}</StatusPill>
+      </li>
+      {(conGoogle || google) && (
+        <li className="cuenta-persona cuenta-metodo">
+          <span className="cuenta-metodo-icono"><LogIn aria-hidden="true" size={18} strokeWidth={1.8} /></span>
+          <span className="grid min-w-0">
+            <strong className="text-slate-900">Google</strong>
+            <span className="text-xs text-slate-600">
+              {conGoogle ? 'Ingresás con «Continuar con Google».' : `Para sumarlo, salí e ingresá con «Continuar con Google» con ${sesion.usuario.correo}.`}
+            </span>
+          </span>
+          <StatusPill tone={conGoogle ? 'official' : 'prescribed'}>{conGoogle ? 'Vinculado' : 'Sin vincular'}</StatusPill>
+        </li>
+      )}
+    </ul>
+  )
+}
+
+/** Con contraseña, cambiarla pide la actual. Una cuenta creada con Google crea la primera sin ella (T-88). */
 function CambiarContrasena() {
-  const { conSesion } = useSession()
+  const { sesion, conSesion, refrescar } = useSession()
   const [actual, setActual] = useState('')
   const [nueva, setNueva] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const crear = !tieneContrasena(sesion)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
-    if (!actual) return setError('Ingresá tu contraseña actual.')
-    if (!passwordOk(nueva)) return setError('La contraseña nueva no cumple los requisitos.')
+    if (!crear && !actual) return setError('Ingresá tu contraseña actual.')
+    if (!passwordOk(nueva)) return setError(crear ? 'La contraseña no cumple los requisitos.' : 'La contraseña nueva no cumple los requisitos.')
     setBusy(true)
     try {
-      await conSesion((repo) => repo.cuenta.cambiarContrasena(actual, nueva))
+      await conSesion((repo) => repo.cuenta.cambiarContrasena(crear ? null : actual, nueva))
       setActual('')
       setNueva('')
-      showToast('Cambiaste la contraseña. Cerramos tus otras sesiones.')
+      if (crear) {
+        await refrescar()
+        showToast('Creaste tu contraseña. Ya podés ingresar también con tu correo.')
+      } else {
+        showToast('Cambiaste la contraseña. Cerramos tus otras sesiones.')
+      }
     } catch (problema) {
       setError(mensaje(problema, 'No pudimos cambiar la contraseña.'))
     } finally {
       setBusy(false)
     }
+  }
+
+  if (crear) {
+    return (
+      <form noValidate onSubmit={(event) => void submit(event)} className="grid gap-3" aria-label="Crear una contraseña">
+        <NewPassword id="contrasena-nueva" label="Contraseña nueva" value={nueva} onChange={(value) => { setNueva(value); setError('') }} />
+        {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
+        <button type="submit" className="inicio-secundario justify-self-start" aria-disabled={busy}>{busy ? 'Creando…' : 'Crear la contraseña'}</button>
+      </form>
+    )
   }
 
   return (
@@ -296,20 +346,24 @@ function DarDeBaja() {
   const navigate = useNavigate()
   const [abierto, setAbierto] = useState(false)
   const [contrasena, setContrasena] = useState('')
+  const [correo, setCorreo] = useState('')
   const [entiendo, setEntiendo] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   if (!sesion) return null
   const titular = sesion.rol === 'titular'
+  // Sin contraseña (cuenta creada con Google), la baja se confirma escribiendo el correo de la cuenta (T-88).
+  const conContrasena = tieneContrasena(sesion)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
-    if (!contrasena) return setError('Ingresá tu contraseña.')
+    if (conContrasena && !contrasena) return setError('Ingresá tu contraseña.')
+    if (!conContrasena && !correo.trim()) return setError('Escribí el correo de tu cuenta.')
     if (!entiendo) return setError('Confirmá que entendés que no se puede deshacer.')
     setBusy(true)
     try {
-      await conSesion((repo) => repo.cuenta.darDeBaja(contrasena))
+      await conSesion((repo) => repo.cuenta.darDeBaja(conContrasena ? { contrasena } : { correo }))
       terminar()
       showToast('Diste de baja tu cuenta.', 'info')
       void navigate('/ingresar', { replace: true })
@@ -328,11 +382,22 @@ function DarDeBaja() {
         <button type="button" className="inicio-secundario justify-self-start" onClick={() => setAbierto(true)}>Quiero dar de baja la cuenta</button>
       ) : (
         <form noValidate onSubmit={(event) => void submit(event)} className="grid gap-3" aria-label="Dar de baja la cuenta">
-          <label htmlFor="baja-contrasena" className="grid gap-1 text-sm font-semibold text-slate-800">
-            Contraseña
-            <input id="baja-contrasena" type="password" autoComplete="current-password" value={contrasena}
-              onChange={(event) => { setContrasena(event.target.value); setError('') }} className={control} />
-          </label>
+          {conContrasena ? (
+            <label htmlFor="baja-contrasena" className="grid gap-1 text-sm font-semibold text-slate-800">
+              Contraseña
+              <input id="baja-contrasena" type="password" autoComplete="current-password" value={contrasena}
+                onChange={(event) => { setContrasena(event.target.value); setError('') }} className={control} />
+            </label>
+          ) : (
+            <div className="grid gap-1">
+              <label htmlFor="baja-correo" className="grid gap-1 text-sm font-semibold text-slate-800">
+                Escribí tu correo para confirmar
+                <input id="baja-correo" type="email" inputMode="email" autoComplete="off" value={correo} aria-describedby="baja-correo-ayuda"
+                  onChange={(event) => { setCorreo(event.target.value); setError('') }} className={control} />
+              </label>
+              <p id="baja-correo-ayuda" className="m-0 text-xs text-slate-600">Tu cuenta no tiene contraseña: escribí {sesion.usuario.correo}. Puede que te pidamos volver a ingresar con Google.</p>
+            </div>
+          )}
           <label className="flex min-h-11 items-start gap-3 text-sm">
             <input type="checkbox" checked={entiendo} onChange={(event) => { setEntiendo(event.target.checked); setError('') }} className="mt-0.5 size-5 shrink-0 accent-accent" />
             <span>Entiendo que no se puede deshacer.</span>
@@ -519,7 +584,13 @@ export function CuentaPage() {
             detalle="Tu foto en Iusia: un retrato grabado, como los de los billetes, o tus iniciales. Se recuerda en este equipo.">
             <ElegirRetrato id={sesion.usuario.id} nombre={sesion.usuario.nombre} actual={retrato} />
           </Seccion>
-          <Seccion id="cuenta-contrasena" titulo="Contraseña" icono={KeyRound} detalle="Al cambiarla se cierran tus otras sesiones.">
+          <Seccion id="cuenta-ingreso" titulo="Cómo ingresás" icono={LogIn} detalle="Las formas de entrar a esta cuenta.">
+            <MetodosDeIngreso />
+          </Seccion>
+          <Seccion id="cuenta-contrasena" titulo="Contraseña" icono={KeyRound}
+            detalle={tieneContrasena(sesion)
+              ? 'Al cambiarla se cierran tus otras sesiones.'
+              : 'Ingresás con Google. Con una contraseña, también podés ingresar con tu correo.'}>
             <CambiarContrasena />
           </Seccion>
           <Seccion id="cuenta-sesion" titulo="Sesión" icono={Clock3}

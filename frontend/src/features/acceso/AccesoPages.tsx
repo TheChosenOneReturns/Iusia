@@ -2,6 +2,8 @@ import { CheckCircle2, Circle, Eye, EyeOff } from 'lucide-react'
 import { lazy, Suspense, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { olvidarToken, tokenDelEnlace, type RutaDeEnlace } from '../../lib/casos/enlace'
+import { avisarALaPestana, errorDelFragmento, mensajeErrorGoogle, RUTA_VENTANA_GOOGLE } from '../../lib/casos/google'
+import { BotonGoogle } from '../../components/ui/BotonGoogle'
 import { useSession } from '../../lib/casos/session'
 import { CasosError, type InvitacionRecibida, type Sesion } from '../../lib/casos/types'
 import { formatIsoDate } from '../../lib/format'
@@ -120,6 +122,38 @@ function Field({ id, label, type = 'text', autoComplete, inputMode, value, onCha
   )
 }
 
+/**
+ * «o» y «Continuar con Google» (T-88), debajo del botón principal: la cuenta con correo sigue siendo lo primero. Solo
+ * si el servidor lo tiene; mientras se averigua, el lugar queda reservado para no correr nada.
+ */
+function ConGoogle({ disponible, ocupado, onClick, nota }: { disponible: boolean | undefined; ocupado: boolean; onClick: () => void; nota?: ReactNode }) {
+  if (disponible === false) return null
+  if (disponible === undefined) return <div className="acceso-google is-placeholder" aria-hidden="true" />
+  return (
+    <div className="acceso-google">
+      <p className="acceso-separador m-0"><span>o</span></p>
+      <BotonGoogle onClick={onClick} ocupado={ocupado} />
+      {nota && <p className="m-0 text-xs text-slate-600">{nota}</p>}
+    </div>
+  )
+}
+
+/** El error con que el servidor devuelve a `/ingresar#error=…` después de Google: se lee una vez y se saca de la barra. */
+function useErrorDeGoogle(volver: string) {
+  const { pathname, search, hash } = useLocation()
+  const navigate = useNavigate()
+  const [codigo] = useState(() => errorDelFragmento(hash))
+  useEffect(() => {
+    if (!hash.includes('error=')) return
+    void navigate({ pathname, search }, { replace: true })
+  }, [hash, pathname, search, navigate])
+  // En la ventana aparte del reingreso, la pestaña que espera también tiene que saberlo.
+  useEffect(() => {
+    if (codigo && volver === RUTA_VENTANA_GOOGLE) avisarALaPestana({ ok: false, codigo })
+  }, [codigo, volver])
+  return codigo
+}
+
 function PasswordToggle({ visible, onToggle }: { visible: boolean; onToggle: () => void }) {
   return (
     <button type="button" className="acceso-ver" onClick={onToggle} aria-pressed={visible}
@@ -147,6 +181,26 @@ export function IngresarPage() {
   // La cuenta existe pero falta verificar el correo: se ofrece reenviar el enlace.
   const [sinVerificar, setSinVerificar] = useState(false)
   const [reenviado, setReenviado] = useState(false)
+  const errorGoogle = useErrorDeGoogle(volver)
+  const [conGoogle, setConGoogle] = useState(false)
+
+  async function ingresarConGoogle() {
+    if (busy || conGoogle) return
+    setProblem('')
+    setConGoogle(true)
+    setEntrando(true)
+    try {
+      await session.ingresarConGoogle(volver)
+      // Solo el mock llega acá: con el backend, el navegador ya se fue a Google.
+      setGolpe((n) => n + 1)
+      if (movimientoPermitido()) await new Promise((listo) => window.setTimeout(listo, IMPACTO_MS + 280))
+      navigateWithTransition((to) => void navigate(to), '/ingresar', volver, undefined, { tipo: 'acceso' })
+    } catch (error) {
+      setEntrando(false)
+      setConGoogle(false)
+      setProblem(error instanceof Error && error.message ? error.message : 'No pudimos abrir el ingreso con Google.')
+    }
+  }
 
   async function reenviar() {
     await session.conSesion((repo) => repo.sesion.reenviarVerificacion(correo)).catch(() => undefined)
@@ -192,6 +246,7 @@ export function IngresarPage() {
   return (
     <AccessLayout title="Ingresar" golpe={golpe} intro="Iusia se usa con una cuenta: ingresá para calcular, guardar y entregar los casos de tu estudio.">
       <form method="post" noValidate onSubmit={(event) => void submit(event)} className="grid gap-4" aria-label="Ingresar">
+        {errorGoogle && <p role="alert" className="callout-banner is-danger m-0">{mensajeErrorGoogle(errorGoogle)}</p>}
         {Object.keys(errors).length > 0 && <ErrorSummary errors={errors} title="Revisá estos campos" />}
         <Field id="correo" label="Correo" type="email" autoComplete="email" inputMode="email" value={correo}
           onChange={(value) => { setCorreo(value); setErrors({}) }} error={errors.correo} />
@@ -206,6 +261,7 @@ export function IngresarPage() {
         <button type="submit" className="inicio-primario acceso-enviar" aria-disabled={busy}>
           {busy ? 'Ingresando…' : 'Ingresar'}
         </button>
+        <ConGoogle disponible={session.google} ocupado={conGoogle} onClick={() => void ingresarConGoogle()} />
         <div className="flex flex-wrap justify-between gap-2 text-sm">
           <Link to="/recuperar" className="font-semibold text-link underline">¿Olvidaste tu contraseña?</Link>
           <Link to="/crear-cuenta" className="font-semibold text-link underline">Crear una cuenta</Link>
@@ -254,7 +310,23 @@ export function CrearCuentaPage() {
   const [problem, setProblem] = useState('')
   const [aviso, setAviso] = useState('')
   const [busy, setBusy] = useState(false)
+  const [conGoogle, setConGoogle] = useState(false)
+  const navigate = useNavigate()
   const edit = (change: Partial<typeof datos>) => { setDatos({ ...datos, ...change }); setErrors({}) }
+
+  async function crearConGoogle() {
+    if (busy || conGoogle) return
+    setProblem('')
+    setConGoogle(true)
+    try {
+      await session.ingresarConGoogle('/inicio')
+      // Solo el mock llega acá: con el backend, el navegador ya se fue a Google.
+      navigateWithTransition((to) => void navigate(to), '/crear-cuenta', '/inicio', undefined, { tipo: 'acceso' })
+    } catch (error) {
+      setConGoogle(false)
+      setProblem(error instanceof Error && error.message ? error.message : 'No pudimos abrir el ingreso con Google.')
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -304,6 +376,8 @@ export function CrearCuentaPage() {
         <button type="submit" className="inicio-primario acceso-enviar" aria-disabled={busy}>
           {busy ? 'Creando la cuenta…' : 'Crear la cuenta'}
         </button>
+        <ConGoogle disponible={session.google} ocupado={conGoogle} onClick={() => void crearConGoogle()}
+          nota="Con Google no hace falta contraseña ni verificar el correo. Al continuar, aceptás los términos de uso y la política de privacidad." />
         <Link to="/ingresar" className="text-sm font-semibold text-link underline">Ya tengo una cuenta</Link>
       </form>
     </AccessLayout>
@@ -605,6 +679,23 @@ export function InvitacionPage() {
           ¿Ya tenés cuenta con ese correo? <Link to="/ingresar?volver=/invitacion" className="font-semibold text-link underline">Ingresá</Link> y aceptá la invitación.
         </p>
       </form>
+    </AccessLayout>
+  )
+}
+
+/**
+ * `/ingreso-google`: adonde vuelve la ventana aparte del reingreso con Google. Avisa a la pestaña que la abrió, que
+ * reintenta sola, y se cierra. Si el navegador no la deja cerrarse, lo dice.
+ */
+export function IngresoGooglePage() {
+  useEffect(() => {
+    avisarALaPestana({ ok: true })
+    window.close()
+  }, [])
+  return (
+    <AccessLayout title="Listo" intro="Ya ingresaste con Google. Volvé a la otra ventana de Iusia: la acción sigue sola.">
+      <button type="button" className="inicio-primario acceso-enviar" onClick={() => window.close()}>Cerrar esta ventana</button>
+      <Link to="/inicio" className="text-sm font-semibold text-link underline">Seguir en esta ventana</Link>
     </AccessLayout>
   )
 }

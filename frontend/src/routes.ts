@@ -39,6 +39,7 @@ export const CrearCuentaPage = lazy(() => loaders['/ingresar']().then((m) => ({ 
 export const RecuperarPage = lazy(() => loaders['/ingresar']().then((m) => ({ default: m.RecuperarPage })))
 export const VerificarPage = lazy(() => loaders['/ingresar']().then((m) => ({ default: m.VerificarPage })))
 export const InvitacionPage = lazy(() => loaders['/ingresar']().then((m) => ({ default: m.InvitacionPage })))
+export const IngresoGooglePage = lazy(() => loaders['/ingresar']().then((m) => ({ default: m.IngresoGooglePage })))
 export const CasosPage = lazy(() => loaders['/casos']().then((m) => ({ default: m.CasosPage })))
 export const CasoPortadaPage = lazy(() => loaders['/casos']().then((m) => ({ default: m.CasoPortadaPage })))
 export const CuentaPage = lazy(() => loaders['/cuenta']().then((m) => ({ default: m.CuentaPage })))
@@ -54,6 +55,7 @@ const routeAliases: Record<string, keyof typeof loaders> = {
   '/recuperar': '/ingresar',
   '/verificar': '/ingresar',
   '/invitacion': '/ingresar',
+  '/ingreso-google': '/ingresar',
 }
 
 /** Carga el chunk de una ruta antes de navegar, para que la transición no muestre la espera. */

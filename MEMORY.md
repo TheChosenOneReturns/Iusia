@@ -46,6 +46,31 @@ Reglas:
 - **Rendimiento:** hoy, en esta PC, el acceso (sin cambios) da 17 cuadros por segundo mientras se construye el palacio y la landing, 20. No se pudieron repetir los 121 del acceso medidos antes: la PC estaba cargada.
 - **Pendiente para la otra parte:** revisar el PR. Si una pantalla nueva va en el riel, sumarle su billete en «Qué calcula» con una línea verificada en el código.
 
+### 2026-12-09 · humano/t90-frontend-google · frontend del ingreso con Google (T-90, #261, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-88 (#262) y T-89 (#263): es la que se mergea.
+- **Decisión:** `Repositorio.google` con `disponible()` e `ingresar({ volver, correo?, ventana? })`. En la variante `api`, sin `ventana` es una navegación (`navegador.ir`, cambiable en las pruebas) y la promesa no se resuelve; al volver, el arranque pide `GET /v1/sesion` como siempre. En el `mock`, abre la sesión de Sofía Ficticia (`MOCK_CUENTA_GOOGLE`), una integrante sin contraseña que se suma la primera vez.
+- **Decisión:** el `SessionProvider` pregunta `disponible()` al arrancar y lo expone como `google`, así el acceso dibuja el botón sin correr nada. El botón va debajo del principal, después de «o». `BotonGoogle` sigue las pautas de marca de Google (DESIGN.md §11.1 y §12.1): son los únicos colores ajenos a la casa.
+- **Decisión:** el reingreso de una cuenta sin contraseña (sesión vencida o `REINGRESO_REQUERIDO`) abre Google en una ventana aparte con `login_hint`, que vuelve a `/ingreso-google`, avisa por `BroadcastChannel` (`iusia-ingreso-google`) y se cierra. No por `window.opener`: la pantalla de Google lo corta (COOP). Si la persona elige otra cuenta, la acción no se reintenta. `conSesion` atiende `REINGRESO_REQUERIDO` con el mismo diálogo («Confirmá que sos vos»).
+- **Decisión:** los errores de `/ingresar#error=…` (`ErrorIngresoGoogle`) tienen su mensaje en `src/lib/casos/google.ts` y el fragmento sale de la barra. En la ventana aparte también se avisan a la pestaña.
+- **Decisión:** `/cuenta` suma «Cómo ingresás»; sin contraseña, «Crear una contraseña» (sin la actual) y la baja con el correo escrito.
+- **Verificación:** 357 tests de antes y 21 nuevos (`ingresoGoogle.test.tsx` y `casosApi.test.ts`), tipos, lint y build. e2e con Prism en Chrome: `cuenta`, `recorrido` y `smoke`, 8 de 8 (dos de `smoke` fallaron una vez por tiempo con los cinco procesos y pasaron solos; en `main` pasan igual).
+  - Recorrido real contra el backend local y el Google falso: alta con Google, crear la contraseña, cancelar, correo sin verificar y una cuenta ya vinculada que vuelve a `/casos`. El reingreso en una ventana aparte se probó en Chrome con Playwright: la ventana se cierra sola y el cambio de nombre se reintenta. El panel del navegador de la app abre `window.open` en la misma pestaña, así que ahí no se puede probar.
+- **No verificado:** con Google de verdad (falta el cliente OAuth: `docs/guia-ingreso-google.md`). Google Sans no se carga: el botón usa la letra de la interfaz si no está instalada.
+- **Pendiente para la otra parte (antigravity):** usar `BotonGoogle` para cualquier ingreso con Google nuevo; no cambiarle los colores ni la «G».
+
+### 2026-12-09 · claude/t89-backend-google · backend del ingreso con Google (T-89, #260, pedido por el humano)
+
+- **Decisión:** `api/oidc.py` (PKCE S256, URL de autorización, canje y validación de claims) y `api/google.py` (rutas y vínculo), con la biblioteca estándar: `urllib` contra el endpoint de tokens y sin verificar la firma del ID token, que llega por TLS con el secreto (OIDC Core 3.1.3.7). Sin dependencias nuevas.
+- **Decisión:** el viaje (`state`, `nonce`, verificador y `volver`) va en la cookie `iusia_google`, cifrada con `Cifrador` y la clave de datos (lugar `ingreso-google`), con vencimiento adentro. No hay tabla de estados: sirve con varios procesos y el retorno se usa una vez porque la cookie se borra y Google no canjea dos veces el código.
+- **Decisión:** migración 4, tabla `identidades` (`proveedor`, `hash_sujeto` = SHA-256 del `sub`, `usuario_id` con `ON DELETE CASCADE`). Una cuenta sin contraseña guarda `hash_contrasena = ''` (`SIN_CONTRASENA`), porque la columna es NOT NULL y rehacer la tabla en SQLite tocaría todas sus claves foráneas. `ingresar` verifica contra el hash de relleno en ese caso, para tardar lo mismo.
+- **Decisión:** si el correo ya tenía otra identidad de Google, la reemplaza la que hoy prueba el correo (como al recuperar la contraseña). La cuenta sin verificar pierde la contraseña, sus enlaces y sus sesiones antes de vincularse.
+- **Decisión:** el aviso de «ya tenés una cuenta» dice que se creó con Google cuando no tiene contraseña.
+- **Configuración:** `IUSIA_GOOGLE_CLIENT_ID`, `IUSIA_GOOGLE_CLIENT_SECRET` (con `repr=False`) e `IUSIA_GOOGLE_URL_RETORNO`, las tres juntas o ninguna; en producción, todo con `https://`. `IUSIA_GOOGLE_URL_AUTORIZACION` e `IUSIA_GOOGLE_URL_TOKENS` solo para el Google falso. Guía para el humano: `docs/guia-ingreso-google.md`.
+- **Google falso:** `backend/scripts/google_falso.py` es transporte de los tests y servidor para el navegador (`python -m scripts.google_falso --puerto 4300`), con cuentas ficticias. Valida cliente, URI de retorno y PKCE.
+- **Verificación:** 41 tests nuevos en `tests/test_google.py` (alta, vínculo por correo y por `sub`, cuenta sin verificar, `state` ajeno, cambiado o vencido, cookie alterada, `nonce` distinto, ID token inválido, código rechazado, `volver` malicioso, límite de intentos, cuentas sin contraseña) y la suite completa en verde.
+- **Pendiente:** desvincular Google de una cuenta; con más de un proceso, los límites de intentos siguen en memoria.
+- **Pendiente para la otra parte:** el frontend puede usar el flujo real; `docs/guia-frontend-casos.md` suma la sección «Ingreso con Google».
 ### 2026-12-09 · claude/datos-automaticos · actualización mensual de los datos (pedido por el humano)
 
 - **Decisión:** cada cálculo informa el `version_datos` de la configuración, el mismo de `/v1/salud` y de los casos: el último mes de montos o `IUSIA_VERSION_DATOS`. Antes tomaba el último mes de la tabla de montos. En producción da lo mismo.

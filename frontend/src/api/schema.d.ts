@@ -480,7 +480,7 @@ export interface paths {
         };
         /**
          * Sesión actual
-         * @description Lo que la interfaz necesita al arrancar. Sin cookie, 401 `SIN_SESION`; con la sesión vencida o cerrada, 401 `SESION_VENCIDA`.
+         * @description Lo que la interfaz necesita al arrancar. También al volver de Google, para tener el `csrf`. Sin cookie, 401 `SIN_SESION`; con la sesión vencida o cerrada, 401 `SESION_VENCIDA`.
          */
         get: operations["obtenerSesion"];
         put?: never;
@@ -489,7 +489,8 @@ export interface paths {
          * @description Abre una sesión y la devuelve en la cookie `iusia_sesion` (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/v1`).
          *     El cuerpo trae `csrf`, el token que el cliente manda en `X-CSRF-Token` en cada método que escribe.
          *     Si el correo o la contraseña no coinciden, 401 `CREDENCIALES_INVALIDAS` con un mensaje que no revela si la
-         *     cuenta existe. Con la contraseña correcta y la cuenta sin verificar, 403 `CUENTA_SIN_VERIFICAR`.
+         *     cuenta existe. Una cuenta sin contraseña (creada con Google) responde lo mismo. Con la contraseña correcta y la
+         *     cuenta sin verificar, 403 `CUENTA_SIN_VERIFICAR`.
          */
         post: operations["ingresar"];
         /**
@@ -660,6 +661,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/cuentas/metodos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cómo se puede ingresar en este servidor
+         * @description Para mostrar u ocultar «Continuar con Google» en el acceso. No usa sesión. `google` es `false` si el servidor
+         *     no tiene configurado el cliente de Google; en ese caso `iniciarIngresoGoogle` responde 404 `NO_DISPONIBLE`.
+         */
+        get: operations["listarMetodosIngreso"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cuentas/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lleva el navegador a Google para ingresar
+         * @description Se abre como navegación (un enlace, `location.assign` o una ventana aparte), nunca con `fetch`. Guarda `state`,
+         *     `nonce`, el verificador PKCE y `volver` en la cookie `iusia_google`, cifrada y de 10 minutos, y responde 302 a
+         *     la pantalla de Google con `response_type=code`, `scope=openid email profile`, `code_challenge_method=S256` y
+         *     `prompt=select_account`.
+         *
+         *     - `volver`: la ruta del frontend a la que se vuelve al terminar, de hasta 512 caracteres. Solo una ruta
+         *       relativa: empieza con `/`, no con `//` ni con `/\`, y no trae caracteres de control. Si falta o no cumple, se
+         *       vuelve a `/inicio`: nunca se redirige a otro sitio.
+         *     - `correo`: sugiere la cuenta en Google (`login_hint`), por ejemplo al volver a ingresar con la sesión vencida.
+         *       No obliga: vale la cuenta que la persona elige en Google. Si no es un correo, se ignora.
+         *
+         *     Este endpoint no responde 422. Sin el cliente de Google configurado, 404 `NO_DISPONIBLE`. Con demasiados
+         *     intentos desde la misma dirección, redirige al acceso con `#error=DEMASIADOS_INTENTOS`, como
+         *     `completarIngresoGoogle`.
+         */
+        get: operations["iniciarIngresoGoogle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cuentas/google/retorno": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vuelve de Google, abre la sesión y redirige al frontend
+         * @description Es la URI de retorno registrada en Google (`IUSIA_GOOGLE_URL_RETORNO`). Google llega con `code` y `state`, o con
+         *     `error` si la persona canceló; los demás parámetros que agrega se ignoran. Siempre responde 302 al frontend y
+         *     borra la cookie `iusia_google`.
+         *
+         *     Valida, en este orden:
+         *
+         *     1. que `state` sea el de la cookie `iusia_google` de este navegador y que la cookie no haya vencido;
+         *     2. el canje de `code` en el endpoint de tokens de Google, con el verificador PKCE y el secreto del cliente;
+         *     3. el ID token. Llega directo de ese endpoint por TLS, así que alcanza con sus claims (OIDC Core 3.1.3.7): `iss`
+         *        de Google, `aud` igual al cliente (y `azp`, si hay varias audiencias), `exp` sin vencer, `nonce` igual al de
+         *        la cookie y `email_verified` verdadero.
+         *
+         *     Después vincula la cuenta, en una sola transacción:
+         *
+         *     - si una cuenta ya está vinculada a ese `sub` de Google, es esa, aunque el correo de Google haya cambiado;
+         *     - si no, la cuenta con ese correo, que queda vinculada y verificada. Si tenía contraseña pero nunca verificó el
+         *       correo, la contraseña se descarta antes de vincular, porque alguien pudo crear la cuenta con un correo ajeno;
+         *     - si no hay ninguna, crea la cuenta ya verificada, con el nombre que da Google, su propio estudio como `titular`
+         *       y la suscripción en `prueba` (30 días). Seguir con Google equivale a aceptar los términos, como dice el
+         *       acceso.
+         *
+         *     Con éxito, fija la cookie `iusia_sesion` (12 horas, como `ingresar`) y redirige a `volver`. Al llegar, la
+         *     interfaz pide `GET /v1/sesion` para tener el `csrf`.
+         *
+         *     Si algo falla, no abre sesión y redirige a `/ingresar?volver=…#error=<código>`, con un código de
+         *     `ErrorIngresoGoogle`. El código va en el fragmento, que no llega a ningún servidor.
+         */
+        get: operations["completarIngresoGoogle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/cuenta": {
         parameters: {
             query?: never;
@@ -690,9 +790,15 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Cambia la contraseña con la actual
-         * @description Cierra las otras sesiones de la cuenta; la de esta pestaña sigue abierta. Si `actual` no coincide, 403
-         *     `CONTRASENA_INCORRECTA`; los intentos fallidos cuentan para 429.
+         * Cambia la contraseña con la actual, o crea una
+         * @description Cierra las otras sesiones de la cuenta; la de esta pestaña sigue abierta.
+         *
+         *     - Con contraseña: `actual` es obligatoria. Si falta o no coincide, 403 `CONTRASENA_INCORRECTA`; los intentos
+         *       fallidos cuentan para 429.
+         *     - Sin contraseña (una cuenta creada con Google): crea una sin `actual`, que si llega se ignora. Como no hay nada
+         *       que confirmar, la sesión tiene que haberse abierto hace menos de 10 minutos; si no, 403 `REINGRESO_REQUERIDO`:
+         *       la interfaz pide volver a ingresar con Google y reintenta. Después la cuenta también ingresa con la contraseña
+         *       (`Sesion.metodos`).
          */
         post: operations["cambiarContrasena"];
         delete?: never;
@@ -712,7 +818,12 @@ export interface paths {
         put?: never;
         /**
          * Da de baja la cuenta
-         * @description Pide la contraseña. Borra la cuenta y sus sesiones, y la cookie. No se puede deshacer.
+         * @description Borra la cuenta, sus sesiones y su vínculo con Google, y la cookie. No se puede deshacer. Se confirma:
+         *
+         *     - con `contrasena`, si la cuenta tiene una. Si falta o no coincide, 403 `CONTRASENA_INCORRECTA`;
+         *     - sin contraseña (una cuenta creada con Google), con `correo`: el de la cuenta, escrito por la persona. Si falta
+         *       o no coincide, 403 `CONFIRMACION_INCORRECTA`. Además, la sesión tiene que haberse abierto hace menos de 10
+         *       minutos; si no, 403 `REINGRESO_REQUERIDO`.
          *
          *     - Un `integrante` deja sus casos al titular, como cuando el titular lo quita.
          *     - Un `titular` solo puede si está solo en el estudio: se borran el estudio, sus casos (también los
@@ -3005,7 +3116,32 @@ export interface components {
             vence: components["schemas"]["Instante"];
             /** @description Token para el encabezado `X-CSRF-Token`. Vive en memoria del cliente, nunca en `localStorage`. */
             csrf: string;
+            /**
+             * @description Cómo ingresa la persona: con contraseña, con Google o con las dos. Una cuenta creada con Google no tiene
+             *     contraseña hasta que crea una (`cambiarContrasena` sin `actual`).
+             */
+            metodos: components["schemas"]["MetodoIngreso"][];
         };
+        /** @enum {string} */
+        MetodoIngreso: "contrasena" | "google";
+        MetodosIngreso: {
+            /** @description Siempre `true`. */
+            contrasena: boolean;
+            /** @description Si el servidor tiene configurado el cliente de Google. Sin él, el acceso no muestra el botón. */
+            google: boolean;
+        };
+        /**
+         * @description El código que `completarIngresoGoogle` (o `iniciarIngresoGoogle`) deja en el fragmento de `/ingresar#error=…`:
+         *
+         *     - `GOOGLE_CANCELADO`: la persona canceló en Google.
+         *     - `GOOGLE_ESTADO_INVALIDO`: el `state` no es el de este navegador, o pasaron más de 10 minutos. Por ejemplo,
+         *       empezó en otro navegador o volvió a usar un enlace viejo.
+         *     - `GOOGLE_CORREO_SIN_VERIFICAR`: Google no confirma que el correo sea de la persona.
+         *     - `GOOGLE_FALLO`: Google no respondió o el ID token no pasó la validación (por ejemplo, otro `nonce`).
+         *     - `DEMASIADOS_INTENTOS`: demasiados intentos seguidos desde la misma dirección.
+         * @enum {string}
+         */
+        ErrorIngresoGoogle: "GOOGLE_CANCELADO" | "GOOGLE_ESTADO_INVALIDO" | "GOOGLE_CORREO_SIN_VERIFICAR" | "GOOGLE_FALLO" | "DEMASIADOS_INTENTOS";
         Estudio: {
             id: components["schemas"]["Identificador"];
             nombre: string;
@@ -3018,11 +3154,17 @@ export interface components {
             nombre: string;
         };
         CambioContrasenaSolicitud: {
-            actual: string;
+            /** @description Obligatoria si la cuenta tiene contraseña. Una cuenta creada con Google crea la primera sin ella. */
+            actual?: string;
             nueva: components["schemas"]["Contrasena"];
         };
-        ContrasenaSolicitud: {
-            contrasena: string;
+        /**
+         * @description Con contraseña, `contrasena`. Sin contraseña (una cuenta creada con Google), `correo`: el de la cuenta, escrito
+         *     por la persona para confirmar.
+         */
+        BajaSolicitud: {
+            contrasena?: string;
+            correo?: components["schemas"]["Correo"];
         };
         EstudioModificacion: {
             nombre: string;
@@ -3587,8 +3729,21 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description `CONTRASENA_INCORRECTA`: la contraseña no coincide con la de la cuenta. También `CSRF_INVALIDO`. */
+        /**
+         * @description `CONTRASENA_INCORRECTA`: la contraseña no coincide con la de la cuenta. Para una cuenta sin contraseña,
+         *     `CONFIRMACION_INCORRECTA` (el correo escrito no es el de la cuenta) o `REINGRESO_REQUERIDO` (la sesión se abrió
+         *     hace más de 10 minutos: volver a ingresar con Google y reintentar). También `CSRF_INVALIDO`.
+         */
         ContrasenaIncorrecta: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description `NO_DISPONIBLE`: el servidor no tiene configurado el ingreso con Google. */
+        NoDisponible: {
             headers: {
                 [name: string]: unknown;
             };
@@ -3635,6 +3790,12 @@ export interface components {
         CookieSesion: string;
         /** @description `iusia_sesion=; HttpOnly; Secure; SameSite=Lax; Path=/v1; Max-Age=0` */
         CookieSesionBorrada: string;
+        /**
+         * @description `iusia_google=<cifrado>; HttpOnly; Secure; SameSite=Lax; Path=/v1/cuentas/google; Max-Age=600`. Lleva `state`,
+         *     `nonce`, el verificador PKCE y `volver`, cifrados con AES-256-GCM: el navegador no los puede leer ni cambiar.
+         *     `SameSite=Lax` alcanza porque Google vuelve con una navegación GET.
+         */
+        CookieIngresoGoogle: string;
         /** @description La `version` del caso entre comillas, por ejemplo `"4"`. Es el valor que va en `If-Match`. */
         ETag: string;
         /** @description Segundos que hay que esperar antes de volver a intentar. */
@@ -4291,6 +4452,82 @@ export interface operations {
             422: components["responses"]["SolicitudInvalida"];
         };
     };
+    listarMetodosIngreso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Métodos de ingreso disponibles. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetodosIngreso"];
+                };
+            };
+        };
+    };
+    iniciarIngresoGoogle: {
+        parameters: {
+            query?: {
+                /** @example /casos */
+                volver?: string;
+                /** @example laura@ejemplo.test */
+                correo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A la pantalla de Google. */
+            302: {
+                headers: {
+                    /** @description `https://accounts.google.com/o/oauth2/v2/auth?client_id=…&redirect_uri=…&state=…&nonce=…&code_challenge=…` */
+                    Location?: string;
+                    "Set-Cookie": components["headers"]["CookieIngresoGoogle"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NoDisponible"];
+        };
+    };
+    completarIngresoGoogle: {
+        parameters: {
+            query?: {
+                /** @description El código de autorización, de un solo uso. */
+                code?: string;
+                state?: string;
+                /** @description `access_denied` si la persona canceló en Google. */
+                error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Al frontend, a `volver` con la sesión abierta o al acceso con el error. */
+            302: {
+                headers: {
+                    /** @description `<frontend>/casos` con éxito; si no, por ejemplo `<frontend>/ingresar?volver=%2Fcasos#error=GOOGLE_CANCELADO`. */
+                    Location?: string;
+                    /** @description Con éxito, `iusia_sesion` como en `ingresar`. Siempre, `iusia_google` borrada (`Max-Age=0`). */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NoDisponible"];
+        };
+    };
     modificarCuenta: {
         parameters: {
             query?: never;
@@ -4353,7 +4590,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ContrasenaSolicitud"];
+                "application/json": components["schemas"]["BajaSolicitud"];
             };
         };
         responses: {

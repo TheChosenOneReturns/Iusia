@@ -151,6 +151,19 @@ MIGRACIONES: tuple[str | tuple[str, ...], ...] = (
         registrado TEXT NOT NULL
     )
     """,
+    # 4 · Ingreso con Google (T-89, #260). El `sub` va como SHA-256: alcanza para encontrarlo. Una
+    # cuenta sin contraseña guarda `usuarios.hash_contrasena = ''`, porque la columna es NOT NULL y
+    # cambiarla en SQLite obligaría a rehacer la tabla con todas sus claves foráneas.
+    """
+    CREATE TABLE identidades (
+        proveedor TEXT NOT NULL CHECK (proveedor IN ('google')),
+        hash_sujeto TEXT NOT NULL,
+        usuario_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+        vinculada TEXT NOT NULL,
+        PRIMARY KEY (proveedor, hash_sujeto),
+        UNIQUE (usuario_id, proveedor)
+    )
+    """,
 )
 """Cada elemento lleva el esquema de una versión a la siguiente. Solo se agregan al final.
 
