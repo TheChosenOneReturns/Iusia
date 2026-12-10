@@ -19,7 +19,7 @@ from motor.haber_inicial import AVISO_REQUISITOS, AVISO_TOPE_ANIOS
 from tablas import cargar_montos
 from tablas.garantias import cargar_bonos, cargar_smvm
 from tablas.periodos import sumar_meses
-from tests.contrato import ejemplo, errores_contra
+from tests.contrato import VERSION_DATOS_DORADA, ejemplo, errores_contra
 
 PC_10 = Servicio(date(1984, 7, 15), date(1994, 7, 14), "dependencia")
 PAP_25 = Servicio(date(2001, 11, 1), date(2026, 10, 31), "dependencia")
@@ -68,7 +68,7 @@ def mensuales(desde: str, meses: int, monto: str, tipo="dependencia"):
 
 def test_caso_dorado_coincide_con_el_ejemplo_del_contrato(noviembre):
     smvm, bono = cargar_smvm().vigente("2026-11"), cargar_bonos().de("2026-11")
-    version = cargar_montos().ultimo_periodo
+    version = VERSION_DATOS_DORADA
     resultado = calcular_haber_inicial(
         caso(), noviembre, version_datos=version, smvm=smvm, bono=bono
     ).a_contrato()

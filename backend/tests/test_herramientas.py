@@ -14,6 +14,7 @@ from motor.herramientas import (
     SolicitudIntereses,
     calcular_intereses,
 )
+from tablas.periodos import sumar_meses
 from tablas.remuneraciones import DISPOSICIONES_INDICE, cargar_indice_remuneraciones
 from tablas.tasa_pasiva import TasaPasiva
 from tests.contrato import ejemplo, errores_contra
@@ -327,9 +328,15 @@ def test_un_mes_sin_ajuste_toma_el_valor_del_ultimo_ajuste(cliente):
     assert coeficientes["2021-06"] != coeficientes["2021-05"]
 
 
-@pytest.mark.parametrize(("periodo", "destino"), [("1969-06", "2026-12"), ("2016-12", "2027-03")])
+POSTERIOR_AL_INDICE = sumar_meses(cargar_indice_remuneraciones().ultimo_periodo, 1)
+
+
+@pytest.mark.parametrize(
+    ("periodo", "destino"), [("1969-06", "2026-12"), ("2016-12", POSTERIOR_AL_INDICE)]
+)
 def test_remuneraciones_fuera_de_la_serie_es_404(cliente, periodo, destino):
-    """Solo meses de 1970-01 a 2027-02: los valores anuales de 1950 a 1969 no se usan."""
+    """Solo meses desde 1970-01 hasta el último cargado: los valores anuales de 1950 a 1969 no se
+    usan, y el mes siguiente al último todavía no lo publicó la SSSS."""
     respuesta = cliente.post(
         "/v1/actualizacion",
         json={

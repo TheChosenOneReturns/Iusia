@@ -26,6 +26,32 @@ Reglas:
 
 ## Claude
 
+### 2026-12-09 · claude/datos-automaticos · actualización mensual de los datos (pedido por el humano)
+
+- **Decisión:** cada cálculo informa el `version_datos` de la configuración, el mismo de `/v1/salud` y de los casos: el último mes de montos o `IUSIA_VERSION_DATOS`. Antes tomaba el último mes de la tabla de montos. En producción da lo mismo.
+  - Los tests lo fijan en `VERSION_DATOS_DORADA` ("2026-12", `tests/contrato.py`). Así, sumar un mes de datos no cambia `contracts/ejemplos/`. Antes, un mes de montos rompía 43 tests.
+  - Los tests que fijaban el último mes de cada tabla ahora piden «al menos». Siguen estrictos los que controlan los datos nuevos: cada escalón del índice contra el RIPTE y la movilidad contra el IPC.
+- **Decisión:** las disposiciones del índice pasan a `data/disposiciones_indice.csv`, con la regla `por_norma`. `DISPOSICIONES_INDICE` y sus constantes conservan los nombres.
+- **Decisión:** `python -m scripts.datos_del_mes` informa qué falta y propone cada fila:
+  - montos: IPC de t−2 y la cadena. Reproduce las 29 resoluciones desde 08/2024;
+  - bono: repite el máximo anterior;
+  - índice: el valor del próximo escalón con el RIPTE, para controlar la disposición;
+  - SMVM: hasta qué mes cubre.
+  
+  También carga montos (solo si el haber mínimo de la resolución coincide con la cadena), el bono y la disposición.
+- **Decisión:** job `datos` en `backend-ci`, los días hábiles a las 13:30 UTC y a mano:
+  - baja IPC, RIPTE y tasa pasiva y corre pytest;
+  - abre un PR desde `claude/datos-al-dia-AAAA-MM-DD-HHMM` o suma un commit al que ya está abierto, sin force-push;
+  - abre, actualiza o cierra el issue «Datos para cargar a mano» (etiqueta `datos`).
+  
+  `schedule` corre solo desde `main`, así que empieza después del merge.
+- **Para el humano:**
+  - con permisos de administrador, habilitar «Allow GitHub Actions to create and approve pull requests» (Settings › Actions › General);
+  - opcional: el secreto `IUSIA_DATOS_TOKEN` (token propio o de una GitHub App), para que los checks del PR de datos corran sin «Approve workflows to run»;
+  - después de mergear datos, construir la imagen y reiniciar: las tablas se leen al arrancar.
+- **Contratos:** sin cambios. El job `imagen` compara el dorado sin `version_datos` y lo controla contra `/v1/salud`.
+- **Pendiente para la otra parte:** nada. El `version_datos` de una respuesta puede ser posterior al de los ejemplos.
+
 ### 2026-12-09 · claude/t92-backend-indice-remuneraciones · backend del índice de remuneraciones como serie pública (T-92, #266)
 
 - **Decisión:** `IndiceRemuneraciones.serie()` arma la serie con los meses de la misma tabla que usa el haber inicial, y `app.state.series` la suma como `remuneraciones`. Así `GET /v1/indices/remuneraciones` y el actualizador no pueden separarse del haber inicial.

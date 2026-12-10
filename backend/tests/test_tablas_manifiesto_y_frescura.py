@@ -212,3 +212,16 @@ def test_script_con_tabla_vencida_sale_con_uno_y_en_json(datos_de_prueba, capsys
         "isbic.csv": "historica",
         "montos_mensuales.csv": "vencido",
     }
+
+
+@pytest.mark.parametrize(
+    ("hasta", "texto"),
+    [
+        ("2026-12-10", "Último dato del 2026-12-10."),
+        ("2026-12-09", "Último dato del 2026-12-09."),
+        ("2026-12-08", "Último dato del 2026-12-08, hace 1 día."),
+        ("2026-12-07", "Último dato del 2026-12-07, hace 2 días."),
+    ],
+)
+def test_la_tasa_publicada_por_adelantado_no_dice_dias_negativos(hasta, texto):
+    assert diaria(dias_aviso=3, dias_vencido=7)(hasta, date(2026, 12, 9)) == ("al_dia", texto)

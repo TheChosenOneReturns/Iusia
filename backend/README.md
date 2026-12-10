@@ -61,7 +61,10 @@ Los montos se redondean siempre mitad hacia arriba, como ANSES, con `motor.tipos
 .venv\Scripts\python -m scripts.estado_datos              # sale con 1 si alguna tabla venció
 .venv\Scripts\python -m scripts.estado_datos --json       # para un cron o un monitor
 .venv\Scripts\python -m scripts.estado_datos --estricto   # los avisos también fallan
+.venv\Scripts\python -m scripts.datos_del_mes            # qué cargar y la fila de cada tabla
 ```
+
+El job `datos` de `backend-ci` baja las series oficiales a un PR y abre un issue con lo que se carga a mano; el detalle está en `data/README.md` («Actualización mensual»).
 
 Las reglas están en `tablas/frescura.py`: los montos y el bono de ANSES tienen que cubrir el mes en curso; la tasa pasiva vence a los 7 días; el IPC y el RIPTE, con el rezago de publicación del INDEC y la SSS; el índice de remuneraciones y el SMVM avisan 45 días antes de quedarse sin meses. Al arrancar, el servicio registra la huella del manifiesto (`iusia.datos`): con la misma huella y el mismo commit, un cálculo se reproduce igual.
 
@@ -81,7 +84,7 @@ docker run -d -p 8000:8000 -v iusia-datos:/datos \
 - **Un solo proceso:** la base es SQLite y el límite de intentos vive en memoria.
 - **Las claves aparte:** `IUSIA_CLAVE_DATOS` e `IUSIA_CLAVE_FIRMA` van en el gestor de secretos, nunca en el volumen ni en el respaldo. Respaldo en caliente: `docker exec <contenedor> python -m scripts.respaldo /datos/respaldos/iusia.sqlite3`, y copiar ese archivo fuera del servidor.
 - **Constancias:** `docker exec <contenedor> python -m scripts.verificar_cadena` recorre la cadena de cada estudio y sale con 1 si una constancia no cierra (orden, enlace, huella, firma o contenido). Al emitir, el servidor también guarda el manifiesto de cada huella de datos (`manifiestos_datos`): con él, comparar o reproducir constancias dice qué tablas cambiaron.
-- **Datos al día:** `docker exec <contenedor> python -m scripts.estado_datos --json` en un cron diario, o mirar `estado` en `/v1/salud`. Actualizar los CSV es un commit y una imagen nueva.
+- **Datos al día:** `docker exec <contenedor> python -m scripts.estado_datos --json` en un cron diario, o mirar `estado` en `/v1/salud`. Actualizar los CSV es un commit y una imagen nueva: las tablas se leen al arrancar, así que cada PR de datos mergeado (el del job `datos` o una resolución cargada a mano) pide construir la imagen y reiniciar el contenedor. Con un mes de montos nuevo, los resultados guardados con la versión anterior pasan a desactualizados.
 
 ### Registro y cabeceras
 
@@ -95,7 +98,7 @@ docker run -d -p 8000:8000 -v iusia-datos:/datos \
 | Variable | Por defecto | Uso |
 | --- | --- | --- |
 | `IUSIA_CORS_ORIGINS` | `http://localhost:5173` | Orígenes permitidos, separados por coma (frontend local de antigravity) |
-| `IUSIA_VERSION_DATOS` | Último período de `data/montos_mensuales.csv` | Fuerza el período de datos que informa `/v1/salud` |
+| `IUSIA_VERSION_DATOS` | Último período de `data/montos_mensuales.csv` | Fuerza el período de datos que informan `/v1/salud` y cada cálculo (`version_datos`) |
 | `IUSIA_ENTORNO` | `desarrollo` (`produccion` en la imagen de Docker) | Con `produccion`, exige al arrancar `IUSIA_CLAVE_DATOS`, `IUSIA_SMTP_HOST` y un `IUSIA_URL_FRONTEND` con `https://` |
 | `IUSIA_BASE_DATOS` | `backend/var/iusia.sqlite3` | Archivo SQLite de cuentas y casos (`var/` no se versiona) |
 | `IUSIA_CLAVE_DATOS` | En desarrollo, `var/clave-datos.dev`, generada la primera vez | Clave AES-256 en base64 que cifra el contenido de los casos. Sin ella no se pueden leer: guardarla aparte de la base. Para generar una: `python -c "from persistencia.cifrado import generar_clave; print(generar_clave())"`. Para cambiarla: `python -m scripts.rotar_clave`, con el servicio detenido y un respaldo hecho. Respaldo: `python -m scripts.respaldo [destino]`, en caliente; la copia sigue cifrada |
