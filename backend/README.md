@@ -36,7 +36,7 @@ Con el servidor levantado: `http://localhost:8000/v1/salud` y la documentación 
 | `GET /v1/montos/{periodo}` | Completo, de 2024-07 al último mes cargado, con el bono del mes (`bono_previsional.csv`) y el SMVM vigente (`smvm.csv`) |
 | `POST /v1/haber-inicial` | Altas desde 1995-04 (Ley 24.463): montos del mes de alta de `montos_1995_2009.csv` (criterio ANSES, con advertencia), `montos_historicos.csv` desde 2009-03 y `montos_mensuales.csv` desde 2024-07. Modo simulación (`promedio_actualizado`) para cualquiera de esas altas. Con `judicial_isbic`, también los ceses de 1997-12 a 2009-02, actualizados solo con el ISBIC. Modo mensual con historia laboral para ceses del 28/02/2009 al 27/02/2027: índice combinado de la SSSS (Disposiciones 10/2026 y 15/2026, que repiten la serie de las leyes 26.417, 27.426 y 27.609; cada alta cita la que rige para su mes) y bases imponibles desde 1994-02 (primer tope). Con `judicial_isbic`, los meses hasta 02/2009 se actualizan con el ISBIC (1988-01 a 2009-02) y desde allí con el índice oficial. Ceses fuera de ese rango responden 404 `SIN_DATOS`. Suma el suplemento del art. 125 bis (82 % del SMVM, con 30 años de aportes efectivos sin moratoria) y el bono del mes de alta, y `total_mensual`. |
 | `POST /v1/movilidad` | Fórmula legal de cada período desde 1995-04 (Ley 24.463, sin ajustes hasta 2004-08 y los aumentos de 2004 a 2008). Tramos de sentencia: `badaro` entre 2002-01 y 2006-12 (índice de salarios, pauta de ANSES); `ley_27426` y `dnu_274_2024` se recalculan con IPC y RIPTE fuera de su vigencia; las fórmulas que dependen de la recaudación o de decretos (24.463, 26.417, 27.609, decretos 2020) responden 404 fuera de su vigencia Cada mes con decreto informa el bono, y con `treinta_anios_efectivos`, el suplemento; ninguno entra en la cadena. |
-| `GET /v1/indices/{serie}` | `ipc` y `ripte` completos desde 2016-12; `tasa_pasiva_bcra` desde 2008-12, con el índice al último día de cada mes. `isbic` de 1988-01 a 2015-08 (solo los meses definitivos; los provisorios hasta 2016-09 no se publican). Aceptan `desde` y `hasta`. `salarios_indec`: 404 hasta cargarla |
+| `GET /v1/indices/{serie}` | `ipc` y `ripte` completos desde 2016-12; `tasa_pasiva_bcra` desde 2008-12, con el índice al último día de cada mes. `isbic` de 1988-01 a 2015-08 (solo los meses definitivos; los provisorios hasta 2016-09 no se publican). `remuneraciones` (T-92): el índice combinado del haber inicial, de 1970-01 al último mes de la última disposición (hoy 2027-02), sin los valores anuales de 1950 a 1969; también sirve en `POST /v1/actualizacion`. Aceptan `desde` y `hasta`. `salarios_indec`: 404 hasta cargarla |
 | `POST /v1/liquidacion` | Completo: diferencias mes a mes con la movilidad legal o la de la sentencia, aguinaldo, prescripción bienal, tope del haber máximo con el umbral del 15 % e intereses a tasa pasiva del BCRA. Meses cobrados desde 2004-09 (primer haber máximo de la cadena); `fecha_liquidacion` hasta el último día cargado de la tasa, que empieza en abril 1995 |
 
 | Sesión, cuentas, estudio y casos (`/v1/sesion`, `/v1/cuentas…`, `/v1/estudio…`, `/v1/casos…`) | Completos (T-34): cookie `iusia_sesion` con CSRF, verificación del correo, recuperación, invitaciones, casos con `If-Match` y resultados por etapa cifrados en reposo. Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-36). La suscripción la cambia una persona con `python -m scripts.suscripcion` |
@@ -61,7 +61,10 @@ Los montos se redondean siempre mitad hacia arriba, como ANSES, con `motor.tipos
 .venv\Scripts\python -m scripts.estado_datos              # sale con 1 si alguna tabla venció
 .venv\Scripts\python -m scripts.estado_datos --json       # para un cron o un monitor
 .venv\Scripts\python -m scripts.estado_datos --estricto   # los avisos también fallan
+.venv\Scripts\python -m scripts.datos_del_mes            # qué cargar y la fila de cada tabla
 ```
+
+El job `datos` de `backend-ci` baja las series oficiales a un PR y abre un issue con lo que se carga a mano; el detalle está en `data/README.md` («Actualización mensual»).
 
 Las reglas están en `tablas/frescura.py`: los montos y el bono de ANSES tienen que cubrir el mes en curso; la tasa pasiva vence a los 7 días; el IPC y el RIPTE, con el rezago de publicación del INDEC y la SSS; el índice de remuneraciones y el SMVM avisan 45 días antes de quedarse sin meses. Al arrancar, el servicio registra la huella del manifiesto (`iusia.datos`): con la misma huella y el mismo commit, un cálculo se reproduce igual.
 
@@ -81,7 +84,7 @@ docker run -d -p 8000:8000 -v iusia-datos:/datos \
 - **Un solo proceso:** la base es SQLite y el límite de intentos vive en memoria.
 - **Las claves aparte:** `IUSIA_CLAVE_DATOS` e `IUSIA_CLAVE_FIRMA` van en el gestor de secretos, nunca en el volumen ni en el respaldo. Respaldo en caliente: `docker exec <contenedor> python -m scripts.respaldo /datos/respaldos/iusia.sqlite3`, y copiar ese archivo fuera del servidor.
 - **Constancias:** `docker exec <contenedor> python -m scripts.verificar_cadena` recorre la cadena de cada estudio y sale con 1 si una constancia no cierra (orden, enlace, huella, firma o contenido). Al emitir, el servidor también guarda el manifiesto de cada huella de datos (`manifiestos_datos`): con él, comparar o reproducir constancias dice qué tablas cambiaron.
-- **Datos al día:** `docker exec <contenedor> python -m scripts.estado_datos --json` en un cron diario, o mirar `estado` en `/v1/salud`. Actualizar los CSV es un commit y una imagen nueva.
+- **Datos al día:** `docker exec <contenedor> python -m scripts.estado_datos --json` en un cron diario, o mirar `estado` en `/v1/salud`. Actualizar los CSV es un commit y una imagen nueva: las tablas se leen al arrancar, así que cada PR de datos mergeado (el del job `datos` o una resolución cargada a mano) pide construir la imagen y reiniciar el contenedor. Con un mes de montos nuevo, los resultados guardados con la versión anterior pasan a desactualizados.
 
 ### Registro y cabeceras
 
@@ -95,7 +98,7 @@ docker run -d -p 8000:8000 -v iusia-datos:/datos \
 | Variable | Por defecto | Uso |
 | --- | --- | --- |
 | `IUSIA_CORS_ORIGINS` | `http://localhost:5173` | Orígenes permitidos, separados por coma (frontend local de antigravity) |
-| `IUSIA_VERSION_DATOS` | Último período de `data/montos_mensuales.csv` | Fuerza el período de datos que informa `/v1/salud` |
+| `IUSIA_VERSION_DATOS` | Último período de `data/montos_mensuales.csv` | Fuerza el período de datos que informan `/v1/salud` y cada cálculo (`version_datos`) |
 | `IUSIA_ENTORNO` | `desarrollo` (`produccion` en la imagen de Docker) | Con `produccion`, exige al arrancar `IUSIA_CLAVE_DATOS`, `IUSIA_SMTP_HOST` y un `IUSIA_URL_FRONTEND` con `https://` |
 | `IUSIA_BASE_DATOS` | `backend/var/iusia.sqlite3` | Archivo SQLite de cuentas y casos (`var/` no se versiona) |
 | `IUSIA_CLAVE_DATOS` | En desarrollo, `var/clave-datos.dev`, generada la primera vez | Clave AES-256 en base64 que cifra el contenido de los casos. Sin ella no se pueden leer: guardarla aparte de la base. Para generar una: `python -c "from persistencia.cifrado import generar_clave; print(generar_clave())"`. Para cambiarla: `python -m scripts.rotar_clave`, con el servicio detenido y un respaldo hecho. Respaldo: `python -m scripts.respaldo [destino]`, en caliente; la copia sigue cifrada |

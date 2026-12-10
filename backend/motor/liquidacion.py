@@ -471,8 +471,12 @@ def liquidar_sentencia(
     badaro: TablaBadaro | None = None,
     *,
     haber_minimo: Callable[[str], Decimal] | None = None,
+    version_datos: str | None = None,
 ) -> ResultadoLiquidacion:
-    """`haber_minimo` da el haber mínimo de cada mes: lo usa el aporte general al INSSJP."""
+    """`haber_minimo` da el haber mínimo de cada mes: lo usa el aporte general al INSSJP.
+
+    `version_datos` es la que informa la respuesta; sin ella, el último mes de `montos`.
+    """
     cobrado = _validar(s)
     if s.aporte_inssjp == "general" and haber_minimo is None:
         raise DatosFaltantes("Falta el haber mínimo de cada mes para el aporte al INSSJP.")
@@ -668,7 +672,7 @@ def liquidar_sentencia(
         tope_aplicado=any(m.tope_aplicado for m in vigentes),
         trazabilidad=tuple(pasos),
         advertencias=tuple(advertencias),
-        version_datos=montos.ultimo_periodo,
+        version_datos=version_datos or montos.ultimo_periodo,
         aporte_inssjp=aporte_inssjp,
         imputacion=imputacion,
         zona_austral=zona_austral,

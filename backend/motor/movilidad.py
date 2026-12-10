@@ -484,6 +484,7 @@ def calcular_movilidad(
     smvm: TablaSmvm | None = None,
     treinta_anios_efectivos: bool = False,
     zona_austral: str | None = None,
+    version_datos: str | None = None,
 ) -> ResultadoMovilidad:
     """Reajusta `haber`, vigente en `periodo_base`, mes a mes hasta `periodo_hasta`.
 
@@ -561,5 +562,5 @@ def calcular_movilidad(
         haber_final=actual,
         variacion_acumulada=variacion,
         meses=tuple(meses),
-        version_datos=montos.ultimo_periodo,
+        version_datos=version_datos or montos.ultimo_periodo,
     )

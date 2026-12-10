@@ -95,8 +95,9 @@ def crear_app(
     bases_anteriores = cargar_bases_anteriores()
     app.state.montos_anteriores = cargar_montos_anteriores(bases_anteriores)
     isbic = cargar_isbic()
+    indice_remuneraciones = cargar_indice_remuneraciones()
     app.state.fuente_actualizacion = FuenteOficial(
-        cargar_indice_remuneraciones(),
+        indice_remuneraciones,
         app.state.montos_historicos,
         app.state.montos,
         isbic,
@@ -106,6 +107,7 @@ def crear_app(
     app.state.series = cargar_series() | {
         "tasa_pasiva_bcra": app.state.tasa_pasiva.serie_mensual(),
         "isbic": isbic.serie(),
+        "remuneraciones": indice_remuneraciones.serie(),
     }
     app.state.manifiesto = generar_manifiesto()
     registro_datos.info(

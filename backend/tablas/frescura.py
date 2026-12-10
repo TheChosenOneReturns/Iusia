@@ -14,8 +14,8 @@ en GET /v1/salud.
 - indice_remuneraciones y smvm (publican meses futuros): vencidos si no cubren el mes en curso;
   aviso si la cobertura termina en menos de 45 días.
 - Tablas históricas (montos hasta 2024-06, ISBIC, Badaro, movilidad anterior): nunca vencen.
-- zona_austral (cambia solo con una norma nueva): siempre al día; la última fila rige hasta que
-  cambie.
+- zona_austral y disposiciones_indice (cambian solo con una norma nueva): siempre al día; la
+  última fila rige hasta que cambie. La cobertura del índice la controla indice_remuneraciones.
 """
 
 import calendar
@@ -78,7 +78,9 @@ def diaria(dias_aviso: int, dias_vencido: int) -> Regla:
 
     def regla(hasta: str, hoy: date) -> tuple[Estado, str]:
         dias = (hoy - date.fromisoformat(hasta)).days
-        texto = f"Último dato del {hasta}, hace {dias} días"
+        texto = f"Último dato del {hasta}"  # el BCRA publica a veces el día hábil siguiente
+        if dias > 0:
+            texto += f", hace {dias} día" if dias == 1 else f", hace {dias} días"
         if dias > dias_vencido:
             return "vencido", f"{texto}; el máximo es {dias_vencido}."
         if dias > dias_aviso:
@@ -136,6 +138,7 @@ REGLAS: dict[str, Regla] = {
     "indice_remuneraciones.csv": vigencia(),
     "smvm.csv": vigencia(),
     "zona_austral.csv": por_norma,
+    "disposiciones_indice.csv": por_norma,
     "badaro.csv": historica,
     "bases_imponibles_1994_2009.csv": historica,
     "isbic.csv": historica,

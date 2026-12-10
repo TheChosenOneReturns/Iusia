@@ -1,13 +1,16 @@
 from datetime import date
 from decimal import Decimal
+from itertools import pairwise
 
 import pytest
 
-from tablas import SinDatos
+from tablas import ErrorDeTabla, SinDatos
 from tablas.indices import cargar_serie
 from tablas.movilidad import cargar_movilidad_historica
 from tablas.periodos import sumar_meses
 from tablas.remuneraciones import (
+    DISPOSICIONES_INDICE,
+    cargar_disposiciones_indice,
     cargar_indice_remuneraciones,
     cargar_isbic,
     periodo_de_cese,
@@ -26,7 +29,7 @@ def test_indice_anual_hasta_1969_y_mensual_desde_1970(indice):
     assert list(indice.anuales) == [str(a) for a in range(1950, 1970)]
     meses = list(indice.mensuales)
     assert meses == [sumar_meses("1970-01", i) for i in range(len(meses))]
-    assert indice.ultimo_periodo == "2027-02"  # Disposición SSSS 15/2026
+    assert indice.ultimo_periodo >= "2027-02"  # Disposición SSSS 15/2026 o una posterior
 
 
 @pytest.mark.parametrize(
@@ -125,8 +128,37 @@ def test_los_anios_anteriores_a_1970_valen_para_cada_mes(indice):
 
 
 def test_indice_posterior_al_ultimo_cargado(indice):
-    with pytest.raises(SinDatos, match="2027-02"):
-        indice.valor("2027-03")
+    with pytest.raises(SinDatos, match=indice.ultimo_periodo):
+        indice.valor(sumar_meses(indice.ultimo_periodo, 1))
+
+
+def test_indice_como_serie_solo_con_los_meses(indice):
+    """GET /v1/indices/remuneraciones y el actualizador: de 1970-01 al último mes, sin los años."""
+    serie = indice.serie()
+
+    assert serie.primer_periodo == "1970-01"
+    assert serie.ultimo_periodo == indice.ultimo_periodo
+    assert serie.valores == indice.mensuales
+    assert serie.definicion.nombre == "remuneraciones"
+    assert serie.definicion.fuente == DISPOSICIONES_INDICE[-1].fuente
+    assert serie.definicion.fuente_url == DISPOSICIONES_INDICE[-1].fuente_url
+    with pytest.raises(SinDatos):
+        serie.valor("1969-12")  # el haber inicial lo toma del valor anual; la serie, no
+
+
+def test_la_serie_es_escalonada_desde_julio_2008(indice):
+    """Ajustes en marzo y septiembre de 2009 a 2017, y en marzo, junio, septiembre y diciembre
+    desde 2018; entre ajustes, el valor se repite."""
+    ajustes = {
+        actual
+        for anterior, actual in pairwise(indice.mensuales)
+        if actual >= "2008-07" and indice.mensuales[actual] != indice.mensuales[anterior]
+    }
+
+    assert {p for p in ajustes if p < "2018-01"} == {
+        f"{anio}-{mes}" for anio in range(2009, 2018) for mes in ("03", "09")
+    }
+    assert {p[5:] for p in ajustes if p >= "2018-01"} == {"03", "06", "09", "12"}
 
 
 @pytest.mark.parametrize(
@@ -188,3 +220,32 @@ def test_isbic_como_serie_solo_con_meses_definitivos(isbic):
     assert serie.valor("2009-02") == isbic.valor("2009-02")
     assert serie.definicion.nombre == "isbic"
     assert serie.definicion.unidad == "índice base 1988 = 100"
+
+
+def test_disposiciones_del_indice():
+    disposiciones = cargar_disposiciones_indice()
+    assert disposiciones[0].desde == "" and disposiciones[1].desde == "2026-12"
+    assert disposiciones == DISPOSICIONES_INDICE
+
+
+@pytest.mark.parametrize(
+    ("contenido", "error"),
+    [
+        ("desde,disposicion,anexo\n,D,A\n", "columnas"),
+        ("desde,disposicion,anexo,fuente_url\n", "ninguna"),
+        ("desde,disposicion,anexo,fuente_url\n2026-01,D,A,https://a\n", "sin `desde`"),
+        ("desde,disposicion,anexo,fuente_url\n,D,A,https://a\n2026-1,E,B,https://b\n", "AAAA-MM"),
+        (
+            "desde,disposicion,anexo,fuente_url\n,D,A,https://a\n2026-12,E,B,https://b\n"
+            "2026-12,F,C,https://c\n",
+            "posterior",
+        ),
+        ("desde,disposicion,anexo,fuente_url\n,D,,https://a\n", "anexo"),
+        ("desde,disposicion,anexo,fuente_url\n,D,A,http://a\n", "https"),
+    ],
+)
+def test_disposiciones_mal_cargadas(tmp_path, contenido, error):
+    ruta = tmp_path / "disposiciones_indice.csv"
+    ruta.write_text(contenido, encoding="utf-8")
+    with pytest.raises(ErrorDeTabla, match=error):
+        cargar_disposiciones_indice(ruta)
