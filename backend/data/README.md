@@ -32,8 +32,32 @@ Los montos van con punto decimal y dos decimales, sin separador de miles.
 ## Cómo agregar un mes
 
 1. Tomar la resolución mensual de ANSES del Boletín Oficial (la lista está en [Actos administrativos de ANSES](https://www.anses.gob.ar/transparencia/toda-la-informacion-sobre-transparencia/actos-administrativos)).
-2. Agregar la fila al final con los valores de los artículos 1 a 5 y la movilidad de los considerandos.
+2. Cargarla con `python -m scripts.datos_del_mes montos --haber-minimo … --norma … --publicacion … --fuente-url …`. El script calcula la fila con el IPC de dos meses antes y la cadena, y solo la escribe si el haber mínimo del artículo 1 coincide. Sin el script: agregar la fila al final con los valores de los artículos 1 a 5 y la movilidad de los considerandos.
 3. Correr `pytest`: si la cadena no cierra, revisar el número transcripto antes de cambiar nada más.
+
+Los tests no fijan el último mes cargado: la API responde con `version_datos` de la configuración, que los tests fijan en `VERSION_DATOS_DORADA` (`tests/contrato.py`). Sumar un mes no cambia los ejemplos de `contracts/`.
+
+## Actualización mensual
+
+`python -m scripts.datos_del_mes` (desde `backend/`) dice qué tablas faltan y propone la fila de cada una:
+
+| Tabla | Quién la publica | Cómo se carga |
+| --- | --- | --- |
+| `tasa_pasiva_bcra.csv` | BCRA, cada día hábil | Sola: `scripts/actualizar_series.py` |
+| `ipc_nacional.csv` | INDEC, a mediados del mes siguiente | Sola: `scripts/actualizar_series.py` |
+| `ripte.csv` | SSS, con unos dos meses de rezago | Sola, o una fila a mano con la publicación de la SSS si datos.gob.ar se atrasa |
+| `montos_mensuales.csv` | ANSES, una resolución por mes | `datos_del_mes montos`, con la fila calculada antes de que salga |
+| `bono_previsional.csv` | Un decreto por mes | `datos_del_mes bono` (repite el máximo anterior, o `--maximo`) |
+| `indice_remuneraciones.csv` y `disposiciones_indice.csv` | SSSS, una disposición por trimestre | `importar_indice_remuneraciones.py` y `datos_del_mes disposicion`. El informe calcula el valor del escalón con el RIPTE para controlarla |
+| `smvm.csv` | Consejo del Salario, cuando resuelve | A mano; el informe dice hasta qué mes cubre |
+
+El job `datos` de `.github/workflows/backend-ci.yml` corre los días hábiles a las 10:30 de Argentina (y a mano desde Actions):
+
+- baja las tres series, corre `pytest` y abre un PR desde `claude/datos-al-dia-AAAA-MM-DD-HHMM` (o suma un commit al que ya está abierto), que mergea el humano;
+- si una API no responde, esa tabla queda como estaba, las demás se actualizan igual, el PR lo avisa y la corrida queda en rojo;
+- abre el issue «Datos para cargar a mano», con la etiqueta `datos` y el informe de `datos_del_mes`, y lo cierra cuando todas las tablas quedan al día.
+
+Las tablas se leen al arrancar: después de mergear, hay que construir la imagen y reiniciar el servicio.
 
 ## `movilidad_historica.csv`
 
@@ -188,9 +212,10 @@ Tasa pasiva promedio del BCRA para uso de la justicia (Comunicado P 14.290), un 
 
 - **Fuente:** [anexo IF-2026-104938317-APN-DNPSS#MCH](https://servicios.infoleg.gob.ar/infolegInternet/anexos/430000-434999/431952/disp15-1.pdf) de la Disposición SSSS 15/2026, para altas desde diciembre 2026 (Res. ANSES 327/2026 art. 6). Llega hasta 2027-02.
   - Repite, valor por valor, la serie del [anexo de la Disposición SSSS 10/2026](https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf) (Res. ANSES 304/2026 art. 6) y suma diciembre 2026 a febrero 2027.
-  - Cada alta cita la disposición que rige para su mes: hasta noviembre 2026, la 10/2026; desde diciembre, la 15/2026 (`DISPOSICIONES_INDICE` en `tablas/remuneraciones.py`).
+  - Cada alta cita la disposición que rige para su mes: hasta noviembre 2026, la 10/2026; desde diciembre, la 15/2026. Están en `disposiciones_indice.csv` (`desde`, `disposicion`, `anexo`, `fuente_url`): la primera fila va sin `desde` y rige para los meses anteriores a la segunda.
   - Errata: el anexo de la 15/2026 dice "dic-2027" entre nov-2026 y ene-2027. El importador la corrige y lo avisa.
 - **Coeficiente:** índice del mes de adquisición del derecho (el que sigue al cese) dividido por el índice del mes devengado (Res. SSS 2-E/2018 art. 3). Un cese el 31/08 toma septiembre; uno el 29/11, noviembre; uno el 30/11, diciembre.
+- **Publicación:** `GET /v1/indices/remuneraciones` y `POST /v1/actualizacion` con `serie: remuneraciones` (T-91) sirven los meses desde 1970-01, sin los valores anuales, y citan la disposición: la serie, la última; el actualizador, la que rige para el mes de destino (`IndiceRemuneraciones.serie`).
 - **Ceses cubiertos:** del 28/02/2009 (primeros índices de la Ley 26.417, Res. ANSES 135/2009 art. 2) al 27/02/2027. Los ceses anteriores usaban los coeficientes de la Res. ANSES 140/95 y sus empalmes, que no están cargados.
 - **Tramos de la serie:**
   - 2009-03 a 2017-09: sube exactamente por los 18 porcentajes de movilidad de la Ley 26.417 y queda quieta entre ajustes.

@@ -32,13 +32,23 @@ from tablas.montos_historicos import montos_del_mes
 from tablas.periodos import sumar_meses
 
 PATRON_PERIODO = r"^\d{4}-(0[1-9]|1[0-2])$"
-SerieIndice = Literal["ipc", "ripte", "salarios_indec", "isbic", "tasa_pasiva_bcra"]
+SerieIndice = Literal[
+    "ipc", "ripte", "salarios_indec", "isbic", "tasa_pasiva_bcra", "remuneraciones"
+]
 
 rutas = APIRouter(prefix="/v1")
 
 
 def _tabla(request: Request) -> TablaMontos:
     return request.app.state.montos
+
+
+def _version_datos(request: Request) -> str:
+    """La versión de los datos que informa cada cálculo: la de la configuración, la misma de
+    /v1/salud y de los casos guardados. Es el último mes de montos cargado, salvo que
+    IUSIA_VERSION_DATOS la fije (los tests la fijan para que los ejemplos dorados no cambien
+    cada vez que se suma un mes)."""
+    return request.app.state.servicios.config.version_datos
 
 
 def montos_a_contrato(
@@ -155,7 +165,7 @@ def calcular_haber(request: Request, solicitud: HaberInicialEntrada):
             request.app.state.montos_anteriores,
         ),
         fuente=request.app.state.fuente_actualizacion,
-        version_datos=tabla.ultimo_periodo,
+        version_datos=_version_datos(request),
         smvm=request.app.state.smvm.vigente(solicitud.periodo_alta),
         bono=request.app.state.bonos.de(solicitud.periodo_alta),
     )
@@ -174,7 +184,7 @@ def calcular_retiro(request: Request, solicitud: RetiroInvalidezEntrada):
             request.app.state.montos_anteriores,
         ),
         fuente=request.app.state.fuente_actualizacion,
-        version_datos=tabla.ultimo_periodo,
+        version_datos=_version_datos(request),
         smvm=request.app.state.smvm.vigente(solicitud.periodo_alta),
         bono=request.app.state.bonos.de(solicitud.periodo_alta),
     )
@@ -208,7 +218,7 @@ def calcular_pension_por_fallecimiento(request: Request, solicitud: PensionEntra
             request.app.state.montos_anteriores,
         ),
         fuente=request.app.state.fuente_actualizacion,
-        version_datos=tabla.ultimo_periodo,
+        version_datos=_version_datos(request),
         smvm=request.app.state.smvm.vigente(solicitud.periodo_alta),
         bono=request.app.state.bonos.de(solicitud.periodo_alta),
     )
@@ -230,6 +240,7 @@ def calcular_movilidad_legal(request: Request, solicitud: MovilidadEntrada):
         smvm=request.app.state.smvm,
         treinta_anios_efectivos=solicitud.treinta_anios_efectivos,
         zona_austral=solicitud.zona_austral,
+        version_datos=_version_datos(request),
     )
     return resultado.a_contrato()
 
@@ -257,6 +268,7 @@ def liquidar(request: Request, solicitud: LiquidacionEntrada):
         request.app.state.series,
         request.app.state.badaro,
         haber_minimo=haber_minimo,
+        version_datos=_version_datos(request),
     )
     return resultado.a_contrato()
 
@@ -273,7 +285,7 @@ def comparar(request: Request, solicitud: ComparativoEntrada):
                 s.periodo_alta, tabla, estado.montos_historicos, estado.montos_anteriores
             ),
             fuente=estado.fuente_actualizacion,
-            version_datos=tabla.ultimo_periodo,
+            version_datos=_version_datos(request),
             smvm=estado.smvm.vigente(s.periodo_alta),
             bono=estado.bonos.de(s.periodo_alta),
         )
@@ -288,11 +300,18 @@ def comparar(request: Request, solicitud: ComparativoEntrada):
             (),
             estado.series,
             estado.badaro,
+            version_datos=_version_datos(request),
         )
 
     def liquidar(s):
         return liquidar_sentencia(
-            s, tabla, estado.tasa_pasiva, estado.movilidad_historica, estado.series, estado.badaro
+            s,
+            tabla,
+            estado.tasa_pasiva,
+            estado.movilidad_historica,
+            estado.series,
+            estado.badaro,
+            version_datos=_version_datos(request),
         )
 
     calculadora = Calculadora(
@@ -301,7 +320,7 @@ def comparar(request: Request, solicitud: ComparativoEntrada):
         liquidar=liquidar,
         ultimo_periodo=tabla.ultimo_periodo,
         ultima_fecha_tasa=estado.tasa_pasiva.ultima_fecha,
-        version_datos=tabla.ultimo_periodo,
+        version_datos=_version_datos(request),
     )
     return comparar_escenarios(solicitud.al_motor(), calculadora).a_contrato()
 
@@ -310,14 +329,14 @@ def comparar(request: Request, solicitud: ComparativoEntrada):
 def intereses(request: Request, solicitud: InteresesEntrada):
     """Calculadora de intereses (B-25): tasa pasiva del BCRA de cada importe a la liquidación."""
     resultado = calcular_intereses(
-        solicitud.al_motor(), request.app.state.tasa_pasiva, _tabla(request).ultimo_periodo
+        solicitud.al_motor(), request.app.state.tasa_pasiva, _version_datos(request)
     )
     return resultado.a_contrato()
 
 
 @rutas.post("/actualizacion", tags=["calculos"], operation_id="actualizarImportes")
 def actualizacion(request: Request, solicitud: ActualizacionEntrada):
-    """Actualizador de importes (B-25): IPC, RIPTE o ISBIC hasta el período de destino."""
+    """Actualizador de importes (B-25): IPC, RIPTE, ISBIC o remuneraciones hasta el destino."""
     serie = request.app.state.series[solicitud.serie]
-    resultado = actualizar_importes(solicitud.al_motor(), serie, _tabla(request).ultimo_periodo)
+    resultado = actualizar_importes(solicitud.al_motor(), serie, _version_datos(request))
     return resultado.a_contrato()

@@ -7,12 +7,18 @@ on:
       - 'backend/**'
       - 'contracts/**'
       - '.github/workflows/backend-ci.yml'
+  schedule:
+    # Días hábiles a las 10:30 de Argentina (13:30 UTC): el BCRA ya publicó la tasa del día
+    # anterior. Solo corre desde main.
+    - cron: '30 13 * * 1-5'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   backend:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -77,7 +83,12 @@ jobs:
           )
           with urllib.request.urlopen(pedido, timeout=10) as respuesta:
               resultado = json.load(respuesta)
-          assert resultado == ejemplo("haber-inicial.resultado.json"), "la imagen no reproduce el ejemplo"
+          # version_datos sigue al último mes de montos cargado; el ejemplo queda en el suyo.
+          with urllib.request.urlopen("http://127.0.0.1:8000/v1/salud", timeout=10) as respuesta:
+              assert resultado.pop("version_datos") == json.load(respuesta)["version_datos"]
+          esperado = ejemplo("haber-inicial.resultado.json")
+          esperado.pop("version_datos")
+          assert resultado == esperado, "la imagen no reproduce el ejemplo"
           print("La imagen reproduce el ejemplo dorado de /v1/haber-inicial.")
           PY
           docker exec iusia python -m scripts.estado_datos --hoy 2026-12-05
@@ -95,3 +106,153 @@ jobs:
       - name: Registro del contenedor
         if: always()
         run: docker logs iusia || true
+
+  datos:
+    # Baja las series que publican las APIs oficiales (IPC y RIPTE de datos.gob.ar, tasa pasiva
+    # del BCRA) a un PR que mergea el humano, y abre un issue con lo que se carga a mano: la
+    # resolución de ANSES, el decreto del bono, la disposición del índice y el SMVM.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: datos
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    env:
+      # Con el GITHUB_TOKEN, los checks del PR esperan que alguien con permiso de escritura los
+      # apruebe. Con un token propio en el secreto IUSIA_DATOS_TOKEN corren solos.
+      GH_TOKEN: ${{ secrets.IUSIA_DATOS_TOKEN || github.token }}
+      PREFIJO: claude/datos-al-dia-
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.IUSIA_DATOS_TOKEN || github.token }}
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+
+      - name: Instalar dependencias
+        run: pip install -r requirements-dev.txt
+
+      - name: Seguir el PR de datos abierto, o empezar una rama nueva desde main
+        # Cada PR de datos tiene su rama, con la fecha y la hora en que empezó: el job no reescribe
+        # ramas.
+        run: |
+          rama=$(gh pr list --state open --limit 100 --json headRefName \
+            --jq "[.[].headRefName | select(startswith(\"$PREFIJO\"))][0] // empty")
+          if [ -n "$rama" ]; then
+            git fetch origin "$rama"
+            git switch -C "$rama" "origin/$rama"
+            echo "PR_ABIERTO=si" >> "$GITHUB_ENV"
+          else
+            # Con la hora, no choca con la rama de un PR de datos cerrado sin mergear ese día.
+            rama="$PREFIJO$(date -u +%Y-%m-%d-%H%M)"
+            git switch -C "$rama"
+            echo "PR_ABIERTO=no" >> "$GITHUB_ENV"
+          fi
+          echo "RAMA=$rama" >> "$GITHUB_ENV"
+
+      - name: Descargar IPC, RIPTE y tasa pasiva
+        id: series
+        continue-on-error: true
+        run: python scripts/actualizar_series.py
+
+      - name: Tests con los datos descargados
+        # Corren aunque alguna fuente no haya respondido: las demás tablas pueden haber cambiado.
+        id: tests
+        continue-on-error: true
+        run: pytest -q
+
+      - name: Abrir o actualizar el PR de datos
+        env:
+          SERIES: ${{ steps.series.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+        run: |
+          if git diff --quiet -- data; then
+            echo "Las series no cambiaron."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git commit -q -m "chore(backend): series oficiales al $(date -u +%F)" \
+            -m "IPC y RIPTE de datos.gob.ar y tasa pasiva del BCRA, del job datos de backend-ci."
+          git push origin "$RAMA"
+          {
+            echo "<!-- bot:claude -->"
+            echo "Series que publican las APIs oficiales, bajadas por el job \`datos\` de"
+            echo "\`backend-ci\` con \`scripts/actualizar_series.py\`. Solo cambia \`backend/data/\`."
+            echo
+            if [ "$TESTS" = success ]; then
+              echo "**Tests:** pasan con estos datos."
+            else
+              echo "**Tests:** fallan con estos datos. Revisar el registro del job antes de mergear."
+            fi
+            if [ "$SERIES" != success ]; then
+              echo
+              echo "**Descarga:** alguna fuente no respondió y su tabla quedó como estaba; el"
+              echo "registro del job dice cuál. Se vuelve a intentar en la próxima corrida."
+            fi
+            echo
+            echo '```'
+            git diff --stat origin/main -- data
+            echo
+            python -m scripts.estado_datos || true  # sale con 1 si alguna tabla venció
+            echo '```'
+            echo
+            echo "Al mergear, hay que construir la imagen y reiniciar el servicio: las tablas se"
+            echo "leen al arrancar."
+          } > ../cuerpo.md
+          if [ "$PR_ABIERTO" = si ]; then
+            gh pr edit "$RAMA" --body-file ../cuerpo.md
+          else
+            gh pr create --base main --head "$RAMA" \
+              --title "Datos: series oficiales al día" --body-file ../cuerpo.md
+          fi
+
+      - name: Issue con los datos para cargar a mano
+        if: always()
+        run: |
+          titulo="Datos para cargar a mano"
+          set +e
+          python -m scripts.datos_del_mes > ../aviso.md
+          codigo=$?
+          set -e
+          gh label create datos --color 6B2FD6 \
+            --description "Datos oficiales para cargar" 2>/dev/null || true
+          numero=$(gh issue list --state open --label datos --json number,title \
+            --jq ".[] | select(.title == \"$titulo\") | .number" | head -n 1)
+          if [ "$codigo" = 3 ]; then
+            if [ -n "$numero" ]; then
+              gh issue edit "$numero" --body-file ../aviso.md
+            else
+              gh issue create --title "$titulo" --label datos --body-file ../aviso.md
+            fi
+          elif [ "$codigo" = 0 ]; then
+            if [ -n "$numero" ]; then
+              gh issue close "$numero" --comment "Todas las tablas quedaron al día."
+            fi
+          else
+            cat ../aviso.md
+            exit "$codigo"
+          fi
+
+      - name: Avisar si algo falló
+        if: steps.series.outcome == 'failure' || steps.tests.outcome == 'failure'
+        run: |
+          if [ "${{ steps.series.outcome }}" = failure ]; then
+            echo "::error::Alguna serie no se pudo bajar (datos.gob.ar o el BCRA no respondieron)."
+          fi
+          if [ "${{ steps.tests.outcome }}" = failure ]; then
+            echo "::error::Los tests fallan con los datos nuevos: el PR de datos lo dice."
+          fi
+          exit 1

@@ -2140,7 +2140,9 @@ def test_indice_ipc_con_rango(cliente):
 
 
 def test_indice_ripte_toma_septiembre_2026_de_la_sss(cliente):
-    cuerpo = cliente.get("/v1/indices/ripte", params={"desde": "2026-09"}).json()
+    cuerpo = cliente.get(
+        "/v1/indices/ripte", params={"desde": "2026-09", "hasta": "2026-09"}
+    ).json()
 
     assert cuerpo["puntos"] == [
         {"periodo": "2026-09", "valor": "2022244.09", "variacion_mensual": "2.00"}
@@ -2177,6 +2179,33 @@ def test_indice_isbic_con_rango_y_variacion(cliente):
     assert cuerpo["puntos"] == [
         {"periodo": "1988-02", "valor": "42.335", "variacion_mensual": "4.96"}
     ]
+
+
+def test_indice_remuneraciones_reproduce_el_ejemplo(cliente):
+    respuesta = cliente.get(
+        "/v1/indices/remuneraciones", params={"desde": "2026-08", "hasta": "2027-02"}
+    )
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == ejemplo("indice-remuneraciones.json")
+    assert errores_contra("SerieDeIndice", respuesta.json()) == []
+
+
+def test_indice_remuneraciones_solo_meses_desde_1970(cliente, app):
+    """La tabla del haber inicial, sin los valores anuales de 1950 a 1969."""
+    indice = app.state.fuente_actualizacion.indice
+    cuerpo = cliente.get("/v1/indices/remuneraciones").json()
+
+    assert errores_contra("SerieDeIndice", cuerpo) == []
+    assert cuerpo["puntos"][0] == {
+        "periodo": "1970-01",
+        "valor": format(indice.mensuales["1970-01"], "f"),
+    }
+    assert [p["periodo"] for p in cuerpo["puntos"]] == list(indice.mensuales)
+    assert cuerpo["puntos"][-1]["periodo"] == indice.ultimo_periodo
+    assert "Disposición SSSS 15/2026" in cuerpo["fuente"]
+    respuesta = cliente.get("/v1/indices/remuneraciones", params={"hasta": "1969-12"})
+    assert respuesta.status_code == 404
 
 
 def test_indice_sin_datos_en_el_rango_o_no_cargado(cliente):

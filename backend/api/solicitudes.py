@@ -702,9 +702,9 @@ class ImporteMensualEntrada(_Estricto):
 
 
 class ActualizacionEntrada(_Estricto):
-    """Actualizador de importes (B-25): IPC, RIPTE o ISBIC hasta el período de destino."""
+    """Actualizador de importes (B-25): IPC, RIPTE, ISBIC o remuneraciones hasta el destino."""
 
-    serie: Literal["ipc", "ripte", "isbic"]
+    serie: Literal["ipc", "ripte", "isbic", "remuneraciones"]
     periodo_destino: Periodo
     importes: list[ImporteMensualEntrada] = Field(min_length=1, max_length=MAXIMO_IMPORTES)
 

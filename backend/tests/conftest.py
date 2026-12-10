@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 from api.config import Configuracion
 from api.correo import CorreoEnRegistro
 from api.main import crear_app
+from tests.contrato import VERSION_DATOS_DORADA
 
 CLAVE_DE_PRUEBA = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
 """32 bytes ficticios en base64, solo para los tests."""
@@ -12,7 +13,7 @@ CLAVE_DE_PRUEBA = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
 @pytest.fixture
 def config(tmp_path) -> Configuracion:
     return Configuracion(
-        version_datos="2026-11",
+        version_datos=VERSION_DATOS_DORADA,
         origenes_cors=("http://localhost:5173",),
         entorno="desarrollo",
         ruta_base_datos=tmp_path / "iusia.sqlite3",

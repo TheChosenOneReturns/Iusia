@@ -1,6 +1,6 @@
 """Haber inicial con historia laboral, sobre el índice y las bases oficiales (datos ficticios)."""
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
@@ -60,8 +60,16 @@ def test_coeficiente_es_indice_del_cese_sobre_indice_del_mes(fuente):
 def test_ceses_cubiertos(fuente):
     with pytest.raises(DatosFaltantes, match="28/02/2009"):
         fuente.coeficiente("2008-01", date(2009, 2, 27), "oficial")
-    with pytest.raises(DatosFaltantes, match="27/02/2027"):
-        fuente.coeficiente("2027-01", date(2027, 2, 28), "oficial")
+    # El último cese cubierto es el anteúltimo día del último mes del índice: el alta es el día
+    # siguiente al cese y el coeficiente usa el índice del mes del alta.
+    ultimo = fuente.indice.ultimo_periodo
+    primero_siguiente = date.fromisoformat(f"{sumar_meses(ultimo, 1)}-01")
+    cubierto = primero_siguiente - timedelta(days=2)
+    with pytest.raises(DatosFaltantes, match=f"{cubierto:%d/%m/%Y}"):
+        fuente.coeficiente(
+            sumar_meses(ultimo, -1), primero_siguiente - timedelta(days=1), "oficial"
+        )
+    assert fuente.coeficiente(sumar_meses(ultimo, -12), cubierto, "oficial") > 1
     assert fuente.coeficiente("2021-02", date(2021, 2, 28), "oficial") > 1
     assert fuente.coeficiente("2026-10", date(2026, 11, 30), "oficial") > 1
 

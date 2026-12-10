@@ -1,0 +1,22 @@
+{
+  "summary": "Actualizador de importes: tres remuneraciones llevadas a diciembre 2026, el mes de adquisición de un cese el 30/11/2026, con el índice de remuneraciones (datos ficticios)",
+  "value": {
+    "serie": "remuneraciones",
+    "periodo_destino": "2026-12",
+    "importes": [
+      {
+        "periodo": "2016-12",
+        "monto": "25000.00",
+        "concepto": "Remuneración de diciembre 2016"
+      },
+      {
+        "periodo": "2021-05",
+        "monto": "180000.00"
+      },
+      {
+        "periodo": "2026-11",
+        "monto": "2100000.00"
+      }
+    ]
+  }
+}

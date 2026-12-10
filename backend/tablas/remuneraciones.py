@@ -7,6 +7,8 @@
   (Res. SSS 3/2021).
 - Las bases imponibles máximas están en montos_historicos.csv (2009-03 a 2024-06) y en
   montos_mensuales.csv (desde 2024-07).
+- disposiciones_indice.csv: la disposición SSSS de cada anexo, con el primer mes de adquisición
+  del derecho para el que rige. Es lo que cita cada haber.
 - isbic.csv: Índice de Salarios Básicos de la Industria y la Construcción, personal no calificado
   (Secretaría de Seguridad Social), de 1988 a 2016. Es el índice del criterio judicial de Elliff y
   Blanco para las remuneraciones hasta febrero 2009.
@@ -26,6 +28,7 @@ from tablas.periodos import es_periodo
 CARPETA_DATOS = Path(__file__).resolve().parents[1] / "data"
 ARCHIVO_INDICE = "indice_remuneraciones.csv"
 ARCHIVO_ISBIC = "isbic.csv"
+ARCHIVO_DISPOSICIONES = "disposiciones_indice.csv"
 FIN_TRAMO_ISBIC = "2009-02"
 """Último mes que el criterio judicial actualiza con el ISBIC (Elliff, Blanco)."""
 FUENTE_ISBIC = "Secretaría de Seguridad Social, ISBIC personal no calificado (septiembre 2016)"
@@ -57,24 +60,59 @@ class DisposicionIndice:
         return f"{self.nombre}, anexo {self.anexo}"
 
 
-DISPOSICIONES_INDICE = (
-    DisposicionIndice(
-        "",
-        "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH)",
-        "IF-2026-73017425-APN-DNPSS#MCH",
-        "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
-    ),
-    DisposicionIndice(
-        "2026-12",
-        "Disposición SSSS 15/2026 (DI-2026-15-APN-SSSS#MCH)",
-        "IF-2026-104938317-APN-DNPSS#MCH",
-        "https://servicios.infoleg.gob.ar/infolegInternet/anexos/430000-434999/431952/disp15-1.pdf",
-    ),
-)
+COLUMNAS_DISPOSICIONES = ("desde", "disposicion", "anexo", "fuente_url")
+
+
+def cargar_disposiciones_indice(
+    ruta: Path = CARPETA_DATOS / ARCHIVO_DISPOSICIONES,
+) -> tuple[DisposicionIndice, ...]:
+    """Lee disposiciones_indice.csv: la primera fila va sin `desde` y rige para todos los meses
+    anteriores a la segunda; cada una de las siguientes, desde su mes."""
+    with open(ruta, encoding="utf-8", newline="") as archivo:
+        lector = csv.DictReader(archivo)
+        if tuple(lector.fieldnames or ()) != COLUMNAS_DISPOSICIONES:
+            raise ErrorDeTabla(f"{ruta.name}: las columnas tienen que ser {COLUMNAS_DISPOSICIONES}")
+        filas = list(lector)
+    if not filas:
+        raise ErrorDeTabla(f"{ruta.name}: no tiene ninguna disposición")
+    disposiciones = []
+    for numero, fila in enumerate(filas, start=2):
+        desde = fila["desde"].strip()
+        if numero == 2 and desde:
+            raise ErrorDeTabla(f"{ruta.name}, fila 2: la primera disposición va sin `desde`")
+        if numero > 2 and (not es_periodo(desde) or desde <= disposiciones[-1].desde):
+            raise ErrorDeTabla(
+                f"{ruta.name}, fila {numero}: `desde` tiene que ser un período AAAA-MM posterior "
+                "al de la fila anterior"
+            )
+        if not fila["disposicion"].strip() or not fila["anexo"].strip():
+            raise ErrorDeTabla(f"{ruta.name}, fila {numero}: falta la disposición o el anexo")
+        if not fila["fuente_url"].startswith("https://"):
+            raise ErrorDeTabla(f"{ruta.name}, fila {numero}: la fuente tiene que ser https://")
+        disposiciones.append(
+            DisposicionIndice(
+                desde, fila["disposicion"].strip(), fila["anexo"].strip(), fila["fuente_url"]
+            )
+        )
+    return tuple(disposiciones)
+
+
+DISPOSICIONES_INDICE = cargar_disposiciones_indice()
 """Cada una repite la serie entera; la que se cita es la que rige para el mes de adquisición."""
 DISPOSICION_INDICE = DISPOSICIONES_INDICE[-1].nombre
 ANEXO_INDICE = DISPOSICIONES_INDICE[-1].anexo
 FUENTE_URL_INDICE = DISPOSICIONES_INDICE[-1].fuente_url
+DEFINICION_REMUNERACIONES = DefinicionSerie(
+    nombre="remuneraciones",
+    archivo=ARCHIVO_INDICE,
+    id_datos_gob="",
+    descripcion="Índice combinado de la Subsecretaría de Seguridad Social, con que el haber "
+    "inicial actualiza cada remuneración",
+    unidad="índice sin base fija: vale el cociente entre dos meses",
+    fuente=DISPOSICIONES_INDICE[-1].fuente,
+    fuente_url=FUENTE_URL_INDICE,
+)
+"""GET /v1/indices/remuneraciones cita la última disposición: su anexo trae la serie entera."""
 
 
 def disposicion_del_periodo(periodo: str) -> DisposicionIndice:
@@ -109,6 +147,16 @@ class IndiceRemuneraciones:
             f"El índice de remuneraciones ({DISPOSICION_INDICE}) llega hasta "
             f"{self.ultimo_periodo}; falta {periodo}."
         )
+
+    def serie(self) -> Serie:
+        """Meses desde 1970-01, para GET /v1/indices/remuneraciones y el actualizador.
+
+        Los valores anuales de 1950 a 1969 no van: no son mensuales, y ningún haber inicial que
+        el motor calcula llega a esos años. Desde 07/2008 la serie es escalonada: cada
+        valor se repite hasta el ajuste siguiente (marzo y septiembre de 2009 a 2017; marzo,
+        junio, septiembre y diciembre desde 2018).
+        """
+        return Serie(DEFINICION_REMUNERACIONES, dict(self.mensuales))
 
 
 @dataclass(frozen=True)
