@@ -26,6 +26,26 @@ Reglas:
 
 ## Claude
 
+### 2026-12-09 · humano/landing-page · landing pública en la raíz (#270, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. La ficha está en DESIGN.md §11.17.
+- **Decisión:** `/` es la landing (`features/landing/`), fuera de `RequireSession` y en su propio chunk; antes llevaba a `/inicio`. Sin sesión ofrece «Crear cuenta» e «Ingresar»; con sesión, «Abrir Iusia». Los billetes de «Qué calcula» llevan al módulo, o al ingreso con `volver`.
+- **Decisión:** «La emisión»: nueve piezas que alternan la noche y el papel, cada una con un solo momento, siempre en los ornamentos.
+  - El héroe reusa el palacio en obra y los aros; el texto termina arriba del medallón del frontón (`--palacio-unidad`).
+  - El mazo dicta la cifra al entrar en vista, en silencio; «Dictar otra vez» suena, porque hay un gesto. Es lo único que espera a una animación.
+  - La constancia de ejemplo lleva el QR, el lacre con la columna y la cadena de huellas; el cierre, la gloria de rayos del frontón.
+- **Decisión:** los montos, los pasos y la constancia salen de `haber-inicial.resultado`, `liquidacion-badaro.resultado` y `constancia` de `contracts/ejemplos/`, importados estáticos. La landing no llama al motor: solo pide `/v1/salud`, y sin respuesta la franja de los datos no aparece.
+- **Decisión:** los 30 días de prueba se nombran porque el backend los da al crear la cuenta, también con Google (`dias_prueba` en `backend/api/config.py`). Sin testimonios, precios ni cifras de clientes.
+- **Decisión:** en la landing no se precargan las pantallas de la plataforma (`preloadAllRoutes` en `App.tsx`): competían con el palacio y bajaban todo a quien no entró. Se precargan al pasar a otra ruta. Los aros y el QR llegan en chunks aparte, así no demoran el `h1`.
+- **Tests:** `App.test.tsx` y `smoke.spec.ts` abrían `/` esperando Inicio: ahora abren `/inicio`. Nuevos `landing.test.tsx` y `landing.spec.ts`.
+- **Verificación:**
+  - tipos, lint y build; los 6 tests unitarios nuevos y los 3 e2e nuevos; e2e en Chrome con Prism, 38 de 38;
+  - con la suite unitaria completa, en esta PC fallan por tiempo 4 tests de casos, cuentas, inicio y App, que pasan solos. En una copia limpia de `main` fallan 4 de la misma familia (casos, cuentas e inicio);
+  - sin desborde de 360 a 1920 px, en claro y oscuro; CLS 0,003. Con movimiento reducido no espera nada; con colores forzados se ocultan los ornamentos.
+- **Paquete principal:** 425,16 kB contra 424,85 kB en `main`: registrar la ruta suma 0,3 kB. La landing pesa 37,9 kB (11,7 kB comprimidos) en su chunk.
+- **Rendimiento:** hoy, en esta PC, el acceso (sin cambios) da 17 cuadros por segundo mientras se construye el palacio y la landing, 20. No se pudieron repetir los 121 del acceso medidos antes: la PC estaba cargada.
+- **Pendiente para la otra parte:** revisar el PR. Si una pantalla nueva va en el riel, sumarle su billete en «Qué calcula» con una línea verificada en el código.
+
 ### 2026-12-09 · claude/datos-automaticos · actualización mensual de los datos (pedido por el humano)
 
 - **Decisión:** cada cálculo informa el `version_datos` de la configuración, el mismo de `/v1/salud` y de los casos: el último mes de montos o `IUSIA_VERSION_DATOS`. Antes tomaba el último mes de la tabla de montos. En producción da lo mismo.
