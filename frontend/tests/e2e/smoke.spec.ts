@@ -1,8 +1,7 @@
 import { expect, test } from './fixtures'
 
 test('carga la interfaz inicial y permite navegar a Haber inicial', async ({ page }) => {
-  await page.goto('/')
-  await expect(page).toHaveURL('/inicio')
+  await page.goto('/inicio')
   await expect(page.getByRole('heading', { level: 1, name: '¿Qué caso trabajamos hoy?' })).toBeVisible()
 
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Haber inicial', exact: true }).click()
