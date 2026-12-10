@@ -609,6 +609,7 @@ No se usan fotos en la aplicación, ni de banco de imágenes ni del dominio. El 
 
 | Ruta | Pantalla | Módulo | Ficha |
 | --- | --- | --- | --- |
+| `/` | Landing pública, con o sin sesión | — | §11.17 |
 | `/ingresar`, `/crear-cuenta`, `/recuperar`, `/verificar`, `/invitacion` | Acceso | — | §11.1 |
 | `/inicio` | Inicio | `inicio` | §11.2 |
 | `/calculo-rapido` | Cálculo rápido | `rapido` | §11.3 |
@@ -624,7 +625,7 @@ No se usan fotos en la aplicación, ni de banco de imágenes ni del dominio. El 
 | `/verificacion`, `/verificacion/:codigo` | Verificación pública de una constancia, sin cuenta | — | §11.13 |
 | `/indices` | Índices oficiales | `indices` | §11.14 |
 
-Todas, salvo el acceso, exigen sesión (`RequireSession`): sin sesión, llevan a `/ingresar?volver=…`. La raíz lleva al acceso; la landing pública tendrá su propio brief.
+Todas, salvo el acceso, la verificación y la landing, exigen sesión (`RequireSession`): sin sesión, llevan a `/ingresar?volver=…`. La raíz `/` es la landing pública (§11.17), con o sin sesión: sin sesión ofrece «Crear cuenta» e «Ingresar»; con sesión, un solo botón, «Abrir Iusia», a `/inicio`.
 
 ### 9.2 Recorrido principal
 
@@ -1049,6 +1050,25 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   - **Actualizar importes** (`POST /v1/actualizacion`): serie (IPC, RIPTE o ISBIC, con su cobertura en la ayuda), período de destino y filas de mes, importe y concepto. La ayuda aclara que no es la movilidad legal.
   - Las filas se cargan a mano o se pegan desde una planilla («Desde una planilla»), hasta 600. Cada fila es un grupo «Fila N» para que su nombre no se confunda con el del campo «Importe N».
 - **Resultado:** veredicto con el total y el sello de la tasa o la serie, tres indicadores, las advertencias, la tabla con el coeficiente (p3) y los totales al pie, la trazabilidad y «Entregar» con el Excel. La pantalla no calcula: coeficientes, intereses y totales vienen de la API.
+
+### 11.17 Landing
+
+- **Propósito:** que un abogado previsionalista entienda en un minuto qué hace Iusia y por qué un juzgado puede confiar en sus números, y cree la cuenta. Es la raíz `/`, fuera de `RequireSession` y en su propio chunk (`features/landing/`).
+- **Concepto, «La emisión»:** la página se imprime como un documento de valor mientras se baja. Alterna la noche y el papel; cada pieza tiene **un solo momento de lujo**, siempre en los ornamentos y nunca encima de los datos. Al entrar en vista, el rodillo (una línea del holograma) pasa por el canto de la pieza.
+- **Piezas, en orden:**
+  1. **Encabezado fijo** sobre la noche: la marca y el nombre, las anclas (Qué calcula · Trazabilidad · Verificar una constancia) y «Ingresar» / «Crear cuenta», o «Abrir Iusia» con sesión. Arriba de todo es transparente y deja ver los aros; al bajar toma la noche, atado al desplazamiento.
+  2. **Héroe** a pantalla completa en la noche: el palacio que se construye (con su gloria y el sello del frontón), los aros y la marca que se levanta, el `h1` en Newsreader («Cálculo previsional que se defiende número por número»), el lema y los llamados «Crear cuenta» y «Ver un cálculo». El `h1` es texto y se pinta primero (LCP); el palacio y los aros llegan con `requestIdleCallback`. El texto termina arriba del medallón del frontón: el relleno inferior sale de la escala del dibujo (`--palacio-unidad`).
+  3. **La cifra se dicta** (papel): el veredicto del haber del caso de ejemplo, con el mazo, que golpea **en silencio** al entrar en vista y revela la cifra con el impacto. «Dictar otra vez» lo repite **con sonido**, porque hay un gesto (§15.6). Debajo, los siete pasos de la trazabilidad, con su fórmula, su norma y su fuente.
+  4. **Oficial y judicial, lado a lado** (noche): una liquidación «Badaro» de ejemplo. Lo cobrado con la movilidad legal va en jade y continuo; lo que manda la sentencia, en azul de sello y punteado. Las curvas se imprimen de izquierda a derecha con `animation-timeline: view()` o, si no hay, al entrar en vista. Debajo, los totales con su norma y la tabla de los meses, a un clic.
+  5. **Qué calcula** (papel): un billete por módulo, con su viñeta, su ícono y su denominación (`--hue-*`, que orienta y nunca va en un dato). Al pasar el puntero, la viñeta asoma y el brillo del holograma la cruza una vez. Sin sesión, cada billete lleva al ingreso y vuelve al módulo.
+  6. **Una constancia que el juzgado puede comprobar** (noche): la constancia de ejemplo en papel claro, con el código, el QR (`CodigoQr`, siempre oscuro sobre blanco), el sello de lacre con la columna y la cadena de huellas, unida por un guilloché que se traza. Enlace a `/verificacion`.
+  7. **Tu Historia Laboral no sale del navegador** (papel): cuatro promesas, cada una verificada en el código (lectura y OCR en el navegador, sin la clave de ANSES, el CUIL y el DNI sin guardar, el contenido de los casos cifrado).
+  8. **Datos oficiales al día** (franja de papel): la versión de los datos, la huella y el motor de `GET /v1/salud`. Si no responde, la franja no aparece; si está `degradado`, lo dice.
+  9. **Cierre** (noche): la gloria de rayos del frontón, que se imprime del centro hacia los costados, con el medallón del sello girando, y los llamados otra vez. Sin sesión, la nota de los 30 días de prueba (`dias_prueba` del backend). El pie lleva «Verificar una constancia» e «Ingresar» (o «Abrir Iusia»).
+- **Datos:** los montos, los pasos y la constancia salen de los ejemplos dorados de `contracts/ejemplos/` importados de forma estática (`features/landing/ejemplo.ts`). La landing no llama al motor ni opera con montos; el gráfico solo convierte a número para ubicar los puntos.
+- **Nada inventado:** sin testimonios, cantidades de clientes, precios ni competidores; sin enlaces a páginas que no existen.
+- **Rendimiento:** una sola animación costosa a la vez. El palacio, la gloria, los aros y el QR van en chunks diferidos, y la landing no precarga las pantallas de la plataforma; los aros y el medallón giran en su capa y se pausan fuera de vista o con la pestaña oculta. Lo que depende de la sesión reserva su lugar (`data-espera`), así no corre nada al llegar.
+- **Movimiento reducido:** cada momento queda en su cuadro final, quieto: la cifra a la vista, las curvas y la gloria dibujadas, los aros sin girar. **Colores forzados:** se ocultan los ornamentos (palacio, aros, gloria, viñetas, lacre y guilloché).
 
 ---
 

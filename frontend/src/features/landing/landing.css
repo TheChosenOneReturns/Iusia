@@ -1,0 +1,414 @@
+/*
+ * La landing pública (DESIGN.md §11.17) · «La emisión»
+ * La página se imprime como un documento de valor mientras se baja: cada sección es una pieza de un billete que pasa
+ * por el rodillo. Alterna la noche (tinta) y el papel. Un momento de lujo por sección, nunca encima de los datos.
+ * Va en el chunk de la landing: no suma nada al CSS del resto de la app.
+ */
+
+.landing {
+  --landing-gutter: clamp(1rem, 4vw, 2rem);
+  --landing-ancho: 72rem;
+  --landing-encabezado: 4rem;
+  min-block-size: 100dvh;
+  overflow-x: clip;
+  background: var(--surface-canvas);
+  color: var(--text-primary);
+}
+
+.landing-main:focus { outline: none; }
+
+/* La noche: los tokens light-dark() resuelven a su par oscuro, así el jade, el azul de sello y el texto se leen sobre
+   la tinta en los dos temas. */
+.landing-noche {
+  color-scheme: dark;
+  color: var(--text-on-ink);
+  background:
+    var(--grano),
+    radial-gradient(70% 55% at 50% 0%, #3a1c86 0%, transparent 70%),
+    linear-gradient(180deg, #1d1046 0%, var(--ink-night) 60%);
+}
+
+.landing-noche :focus-visible { outline-color: var(--focus-ring-on-ink); }
+
+.landing-papel {
+  background:
+    var(--grano-papel),
+    var(--surface-canvas);
+}
+
+/* ── Botones ───────────────────────────────────────────────────── */
+.landing-cta,
+.landing-secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 1.125rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    scale var(--dur-instant) var(--ease-out);
+}
+
+.landing-cta:active,
+.landing-secundario:active { scale: 0.98; }
+
+.landing-cta svg,
+.landing-secundario svg { flex: none; transition: translate var(--dur-fast) var(--ease-out); }
+.landing-cta:hover svg { translate: 0.1875rem 0; }
+.landing-secundario:hover svg { translate: 0 0.125rem; }
+
+.is-grande.landing-cta,
+.is-grande.landing-secundario {
+  min-block-size: 3rem;
+  padding: 0.75rem 1.375rem;
+  font-size: 1rem;
+}
+
+/* Sobre la noche: lila con texto noche (11,71:1). */
+.landing-cta.is-noche { background: var(--text-on-ink-accent); color: var(--ink-night); }
+.landing-cta.is-noche:hover { background: #e7defe; }
+
+/* Sobre el papel: la acción violeta de la casa. */
+.landing-cta.is-papel { background: var(--action-primary); color: var(--action-on-primary); }
+.landing-cta.is-papel:hover { background: var(--action-primary-hover); }
+
+.landing-secundario.is-noche {
+  border-color: rgb(201 181 255 / 0.45);
+  background: rgb(255 255 255 / 0.04);
+  color: var(--text-on-ink);
+}
+
+.landing-secundario.is-noche:hover { background: rgb(255 255 255 / 0.1); border-color: rgb(201 181 255 / 0.7); }
+
+.landing-secundario.is-papel {
+  border-color: var(--border-strong);
+  background: var(--surface-paper);
+  color: var(--text-primary);
+}
+
+.landing-secundario.is-papel:hover { background: var(--surface-recessed); }
+
+/* Lo que depende de la sesión espera sin ocupar otro lugar: no corre nada al llegar (CLS). */
+.landing [data-espera] { visibility: hidden; }
+
+/* ── Encabezado fijo, sobre la noche ──────────────────────────── */
+.landing-encabezado {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: clamp(0.75rem, 2.4vw, 2rem);
+  block-size: var(--landing-encabezado);
+  padding-inline: var(--landing-gutter);
+  color-scheme: dark;
+  color: var(--text-on-ink);
+  background: rgb(23 15 54 / 0.94);
+  border-block-end: 1px solid rgb(201 181 255 / 0.1);
+}
+
+/* El borde inferior es una orla diminuta, como la microimpresión de un billete (igual que la barra de la app). */
+.landing-encabezado::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -3px;
+  block-size: 5px;
+  background: var(--brand-lila);
+  opacity: 0.22;
+  pointer-events: none;
+  mask: url("../../assets/grabados/orla.svg") 0 0 / 25px 5px repeat-x;
+}
+
+/* Arriba de todo el encabezado es transparente y deja ver los aros del héroe; al bajar toma la noche. Sigue al
+   desplazamiento: no es movimiento propio. Sin línea de tiempo de desplazamiento, queda siempre sólido. */
+@supports (animation-timeline: scroll()) {
+  .landing-encabezado { animation: landing-encabezado-fondo linear both; }
+  .landing-encabezado::after { animation: landing-encabezado-orla linear both; }
+  .landing-encabezado,
+  .landing-encabezado::after {
+    animation-timeline: scroll(root block);
+    animation-range: 0 5rem;
+  }
+}
+
+@keyframes landing-encabezado-fondo {
+  from { background-color: rgb(23 15 54 / 0); border-block-end-color: transparent; }
+}
+
+@keyframes landing-encabezado-orla {
+  from { opacity: 0; }
+}
+
+.landing-encabezado :focus-visible { outline-color: var(--focus-ring-on-ink); }
+
+.landing-marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-block-size: 2.75rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.landing-marca-nombre { font-size: 1.375rem; }
+
+.landing-anclas {
+  display: none;
+  gap: 0.25rem;
+}
+
+.landing-anclas a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: 0.75rem;
+  border-radius: 0.375rem;
+  color: var(--text-on-ink-soft);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+
+.landing-anclas a:hover { color: #fff; background: rgb(255 255 255 / 0.06); }
+
+.landing-acciones {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+.landing-enlace-noche {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: 0.75rem;
+  border-radius: 0.375rem;
+  color: var(--text-on-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.landing-enlace-noche:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+
+@media (width >= 62rem) {
+  .landing-anclas { display: flex; }
+}
+
+/* En el teléfono más angosto, la marca sola: el nombre lo dice el enlace. */
+@media (width < 24rem) {
+  .landing-marca-nombre { display: none; }
+  .landing-enlace-noche { padding-inline: 0.5rem; }
+  .landing-acciones .landing-cta { padding-inline: 0.875rem; }
+}
+
+@media (width < 40rem) {
+  .landing { --landing-encabezado: 3.5rem; }
+  .landing-marca-nombre { font-size: 1.25rem; }
+}
+
+/* ── El héroe ─────────────────────────────────────────────────── */
+.landing-heroe {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  /* El palacio mide lo que mide su dibujo (2400 × 640) a todo el ancho, o más alto en pantallas altas. El texto
+     termina arriba del medallón del frontón: el sello está a 518 unidades del pie y mide 60, con la escala de
+     preserveAspectRatio="xMidYMax slice" (la mayor entre ancho / 2400 y alto / 640). */
+  --palacio-alto: clamp(13rem, max(26.67vw, 30svh), 36rem);
+  --palacio-unidad: max(100vw / 2400, var(--palacio-alto) / 640);
+  min-block-size: 100svh;
+  overflow: hidden;
+  padding:
+    calc(var(--landing-encabezado) + clamp(1.75rem, 6vh, 4.5rem))
+    var(--landing-gutter)
+    calc(var(--palacio-unidad) * 560 + 1.25rem);
+  text-align: center;
+  background:
+    var(--grano),
+    radial-gradient(60% 46% at 50% 22%, #4a24a3 0%, transparent 72%),
+    radial-gradient(70% 40% at 50% 100%, #2b1468 0%, transparent 72%),
+    linear-gradient(180deg, #22124f 0%, var(--ink-night) 70%);
+}
+
+/* El palacio grabado va abajo, de borde a borde, y se desvanece hacia arriba (como en el acceso). */
+.landing-palacio {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: var(--palacio-alto);
+  pointer-events: none;
+}
+
+.landing-heroe-contenido {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 1.125rem;
+  inline-size: min(100%, 60rem);
+}
+
+.landing-sello {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-block-end: 0.5rem;
+}
+
+.landing-sello .aros { inline-size: clamp(15rem, 21vw, 19rem); }
+
+.landing-titulo {
+  max-inline-size: 17ch;
+  margin: 0;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: min(clamp(2.6rem, 1.3rem + 4.2vw, 5.25rem), 10svh);
+  font-weight: 450;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+/* «número por número» en la tinta de IUS: blanco que baja a lila (7:1 en lo más oscuro). */
+.landing-titulo-acento {
+  background: linear-gradient(180deg, #ffffff 18%, #e2d6ff 60%, #bba6ff 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.landing-lema {
+  max-inline-size: 30ch;
+  margin: 0;
+  color: var(--text-on-ink-accent);
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.landing-heroe-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-block-start: 0.5rem;
+}
+
+/* Cuando el sello del frontón se enciende, un destello cruza «número por número», como el que cruza IUS. */
+@media (prefers-reduced-motion: no-preference) {
+  .landing-heroe .landing-lema { animation: veredicto-dato 520ms var(--ease-out) 260ms both; }
+  .landing-heroe .landing-heroe-acciones { animation: veredicto-dato 520ms var(--ease-out) 400ms both; }
+
+  .landing-heroe[data-obra] .landing-titulo-acento {
+    background:
+      linear-gradient(105deg, transparent 40%, rgb(196 244 228 / 0.9) 46%, #fff 50%, rgb(206 226 255 / 0.9) 54%, transparent 60%) 160% 0 / 250% 100% no-repeat,
+      linear-gradient(180deg, #ffffff 18%, #e2d6ff 60%, #bba6ff 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    animation: landing-destello 1.4s cubic-bezier(0.45, 0.05, 0.4, 1) 5.2s both;
+  }
+}
+
+@keyframes landing-destello {
+  from { background-position: 160% 0, 0 0; }
+  to { background-position: -60% 0, 0 0; }
+}
+
+/* Los aros se pausan fuera de vista y con la pestaña oculta. */
+.landing-noche[data-paused] :is(.aro-giro, .sello-rueda) { animation-play-state: paused; }
+
+@media (width < 48rem) {
+  .landing-sello .aros { inline-size: 15rem; }
+  .landing-sello .marca { inline-size: 4rem; block-size: 4rem; }
+  .landing-heroe-acciones { inline-size: 100%; }
+  .landing-heroe-acciones > * { flex: 1 1 12rem; }
+}
+
+/* ── Pie ──────────────────────────────────────────────────────── */
+.landing-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 2rem;
+  padding: 2rem var(--landing-gutter) calc(2rem + env(safe-area-inset-bottom));
+  border-block-start: 1px solid rgb(201 181 255 / 0.12);
+  background: var(--ink-night);
+}
+
+.landing-pie-marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.landing-pie-nombre { font-size: 1.125rem; }
+
+.landing-pie-enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.landing-pie-enlaces a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  color: var(--text-on-ink-soft);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: rgb(201 181 255 / 0.4);
+  text-underline-offset: 0.25em;
+}
+
+.landing-pie-enlaces a:hover { color: #fff; text-decoration-color: currentColor; }
+
+.landing-pie-nota {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--text-on-ink-label);
+  font-size: var(--text-xs, 0.8125rem);
+}
+
+/* ── Colores forzados e impresión ─────────────────────────────── */
+@media (forced-colors: active) {
+  .landing-titulo-acento {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+  }
+
+  .landing-heroe,
+  .landing-encabezado { background-image: none; }
+
+  .landing-encabezado::after,
+  .landing-palacio,
+  .landing-sello .aros { display: none; }
+
+  .landing-cta,
+  .landing-secundario { border-color: ButtonText; }
+}
+
+@media print {
+  .landing-encabezado { position: static; }
+  .landing-palacio,
+  .landing-sello .aros,
+  .landing-encabezado::after { display: none; }
+  .landing-heroe { min-block-size: 0; padding-block: 2rem; }
+}

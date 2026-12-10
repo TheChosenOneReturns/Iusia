@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { AppShell } from './components/layout/AppShell'
 import { RequireSession } from './components/layout/RequireSession'
 import { Toaster } from './components/ui/Toaster'
@@ -19,6 +19,7 @@ import {
   IngresarPage,
   IngresoGooglePage,
   InvitacionPage,
+  LandingPage,
   VerificacionPage,
   IndicesPage,
   RecuperarPage,
@@ -51,11 +52,14 @@ const ElencoGaleria = import.meta.env.DEV
 
 export function AppRoutes({ repositorio }: { repositorio?: Repositorio } = {}) {
   const [store] = useState(() => new CaseStore())
+  const enLanding = useLocation().pathname === '/'
 
   useEffect(() => {
+    // En la landing pública no: competiría con el palacio y descargaría la plataforma a quien todavía no entró.
+    if (enLanding) return
     const idle = window.requestIdleCallback ?? ((callback: () => void) => window.setTimeout(callback, 1200))
     idle(() => preloadAllRoutes())
-  }, [])
+  }, [enLanding])
 
   return (
     <CaseStoreContext value={store}>
@@ -101,10 +105,11 @@ function CaseRoutes({ store }: { store: CaseStore }) {
       {/* Pública: un juzgado o un perito comprueban una constancia sin cuenta (T-58). */}
       <Route path="/verificacion" element={bare(<VerificacionPage />)} />
       <Route path="/verificacion/:codigo" element={bare(<VerificacionPage />)} />
-      {/* Todo lo demás exige cuenta. La landing pública vendrá aparte; por ahora la raíz lleva al acceso. */}
+      {/* La landing pública (DESIGN.md §11.17): con o sin sesión; con sesión ofrece «Abrir Iusia». */}
+      <Route path="/" element={bare(<LandingPage />)} />
+      {/* Todo lo demás exige cuenta. */}
       <Route element={<RequireSession />}>
         <Route element={<AppShell activeCalculation={haberInicial} />}>
-          <Route index element={<Navigate to="/inicio" replace />} />
           <Route path="/inicio" element={<InicioPage calculation={haberInicial} onCalculated={onCalculated} />} />
           <Route path="/calculo-rapido" element={<QuickCalculationPage onCalculated={onCalculated} />} />
           <Route path="/caso" element={<CasoPage onCalculated={onCalculated} />} />

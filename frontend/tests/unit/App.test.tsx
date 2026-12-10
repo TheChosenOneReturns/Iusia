@@ -33,8 +33,8 @@ beforeAll(async () => {
 })
 
 describe('AppShell y navegación principal', () => {
-  it('renderiza landmarks accesibles, skip-link y redirige a /inicio con aria-current="page"', async () => {
-    await renderRoutes('/')
+  it('renderiza landmarks accesibles, skip-link e Inicio con aria-current="page"', async () => {
+    await renderRoutes('/inicio')
 
     expect(
       screen.getByRole('link', { name: /saltar al contenido principal/i }),
