@@ -1,0 +1,59 @@
+---
+/** Las preguntas frecuentes (DESIGN.md §11.17): las generales y las de cada función, con su FAQPage. */
+import { rutaDelModulo } from '../../../src/features/landing/modulos'
+import Llamado from '../componentes/Llamado.astro'
+import Portada from '../componentes/Portada.astro'
+import Preguntas from '../componentes/Preguntas.astro'
+import { PAGINAS_DE_MODULOS } from '../contenido/modulos'
+import { PREGUNTAS_GENERALES } from '../contenido/preguntas'
+import { paginaDePreguntas, type Miga } from '../contenido/sitio'
+import Sitio from '../layouts/Sitio.astro'
+
+const migas: Miga[] = [
+  { nombre: 'Inicio', ruta: '/' },
+  { nombre: 'Preguntas frecuentes', ruta: '/preguntas-frecuentes/' },
+]
+---
+
+<Sitio
+  titulo="Preguntas frecuentes · Iusia"
+  descripcion="De dónde salen los datos de Iusia, cómo se comprueba una constancia, qué pasa con la Historia Laboral y cómo se entregan los cálculos."
+  pagina="preguntas-frecuentes"
+  migas={migas}
+  datos={[paginaDePreguntas(PREGUNTAS_GENERALES)]}
+>
+  <Portada
+    migas={migas}
+    rotulo="Preguntas frecuentes"
+    titulo="Lo que suelen preguntar"
+    bajada="Sobre los datos, las constancias, la Historia Laboral y la cuenta. Las preguntas de cada cálculo están en su página."
+  />
+
+  <section class="sitio-bloque" aria-labelledby="generales-titulo" data-bloque="preguntas">
+    <div class="landing-contenedor">
+      <h2 id="generales-titulo" class="landing-h2">Generales</h2>
+      <Preguntas preguntas={PREGUNTAS_GENERALES} />
+    </div>
+  </section>
+
+  <section class="sitio-bloque is-lienzo" aria-labelledby="por-funcion-titulo" data-bloque="por-funcion">
+    <div class="landing-contenedor">
+      <h2 id="por-funcion-titulo" class="landing-h2">Por función</h2>
+      <ul class="sitio-por-funcion">
+        {PAGINAS_DE_MODULOS.map((pagina) => (
+          <li data-modulo={pagina.modulo}>
+            <a href={`${rutaDelModulo(pagina.slug)}#preguntas`}>{pagina.nombre}</a>
+            <ul>
+              {pagina.preguntas.map(({ pregunta }) => <li>{pregunta}</li>)}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <Llamado
+    titulo="¿Te queda otra duda?"
+    bajada="La forma más rápida de verla es con un caso: cargalo y mirá la trazabilidad de cada monto."
+  />
+</Sitio>

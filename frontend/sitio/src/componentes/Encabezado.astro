@@ -1,0 +1,44 @@
+---
+/**
+ * El encabezado del sitio, fijo y sobre la noche (DESIGN.md §11.17). Arriba de todo es transparente y al bajar toma
+ * la noche (sigue al desplazamiento, solo con CSS). En pantallas angostas la navegación va en un menú desplegable
+ * hecho con `<details>`: funciona sin JavaScript.
+ */
+import { Marca } from '../../../src/components/brand/Marca'
+import { NombreIusia } from '../../../src/components/brand/NombreIusia'
+import { urlApp, urlIngresar } from '../../../src/features/landing/enlaces'
+import { NAVEGACION } from '../contenido/sitio'
+
+interface Props {
+  /** La dirección de la página, para marcar su enlace. */
+  actual: string
+}
+
+const { actual } = Astro.props
+const esActual = (href: string) => actual === href || (href !== '/' && actual.startsWith(href))
+---
+
+<header class="landing-encabezado" data-bloque="encabezado">
+  <a href="/" class="landing-marca marca-enlace" aria-label="Iusia, inicio del sitio">
+    <Marca tamano={32} />
+    <NombreIusia className="landing-marca-nombre" />
+  </a>
+  <nav aria-label="Principal" class="landing-anclas">
+    {NAVEGACION.map(({ href, texto }) => <a href={href} aria-current={esActual(href) ? 'page' : undefined}>{texto}</a>)}
+  </nav>
+  <div class="landing-acciones">
+    <a href={urlIngresar()} class="landing-enlace-noche" data-llamado="ingresar">Ingresar</a>
+    <a href={urlApp('/crear-cuenta')} class="landing-cta is-noche" data-llamado="crear-cuenta">Crear cuenta</a>
+    <details class="sitio-menu">
+      <summary aria-label="Menú del sitio"><span class="sitio-menu-icono" aria-hidden="true"></span></summary>
+      <nav aria-label="Menú del sitio" class="sitio-menu-panel">
+        <ul>
+          {NAVEGACION.map(({ href, texto }) => (
+            <li><a href={href} aria-current={esActual(href) ? 'page' : undefined}>{texto}</a></li>
+          ))}
+          <li class="sitio-menu-ingresar"><a href={urlIngresar()}>Ingresar</a></li>
+        </ul>
+      </nav>
+    </details>
+  </div>
+</header>

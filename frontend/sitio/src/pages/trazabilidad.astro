@@ -1,0 +1,126 @@
+---
+/**
+ * La trazabilidad (DESIGN.md §11.17): cómo se lee un paso, qué sella una constancia y la comprobación real de una
+ * firma Ed25519 en el navegador, con la constancia y la clave pública de ejemplo del contrato. Cada frase sigue a
+ * T-58 y T-59 (constancias), T-61 a T-63 (reproducir y comparar) y la operación de los datos (B-11) en MEMORY.md.
+ */
+import { formatPesos } from '../../../src/lib/format'
+import { CONSTANCIA, HABER } from '../../../src/features/landing/ejemplo'
+import { PasosDeTrazabilidad } from '../../../src/features/landing/PasosDeTrazabilidad'
+import { urlApp } from '../../../src/features/landing/enlaces'
+import { VerificarFirma } from '../componentes/VerificarFirma'
+import Llamado from '../componentes/Llamado.astro'
+import Portada from '../componentes/Portada.astro'
+import { type Miga } from '../contenido/sitio'
+import Sitio from '../layouts/Sitio.astro'
+
+const migas: Miga[] = [
+  { nombre: 'Inicio', ruta: '/' },
+  { nombre: 'Trazabilidad', ruta: '/trazabilidad/' },
+]
+---
+
+<Sitio
+  titulo="Trazabilidad y constancias · Iusia"
+  descripcion="Cada monto de Iusia viene con su fórmula, su norma y su fuente. Las constancias quedan selladas y firmadas: se pueden verificar sin cuenta."
+  pagina="trazabilidad"
+  migas={migas}
+>
+  <Portada
+    migas={migas}
+    rotulo="Trazabilidad"
+    titulo="Cada monto, con su fórmula, su norma y su fuente"
+    bajada="Un cálculo previsional se discute número por número. Iusia deja escrito de dónde sale cada uno y sella lo que calculó, para que cualquiera lo pueda comprobar."
+  >
+    <nav aria-label="En esta página" class="sitio-indice">
+      <a href="#pasos">Cómo se lee un paso</a>
+      <a href="#constancias">Las constancias</a>
+      <a href="#firma">Comprobar una firma</a>
+      <a href="#datos">Los datos</a>
+    </nav>
+  </Portada>
+
+  <section id="pasos" class="sitio-bloque" aria-labelledby="pasos-titulo" data-bloque="pasos">
+    <div class="landing-contenedor">
+      <div class="landing-seccion-encabezado">
+        <p class="landing-rotulo">Un caso de ejemplo, ficticio</p>
+        <h2 id="pasos-titulo" class="landing-h2">Cómo se lee un paso</h2>
+        <div class="landing-bajada">
+          <p>
+            Este es el haber inicial de un caso ficticio: {formatPesos(HABER.haber_inicial)}. Cada paso dice qué se
+            calculó, con qué fórmula, qué norma lo fija y dónde está publicada. Lo que es un dato del caso se dice como dato.
+          </p>
+        </div>
+      </div>
+      <PasosDeTrazabilidad pasos={HABER.trazabilidad} rotulo={`La trazabilidad · ${HABER.trazabilidad.length} pasos`} />
+    </div>
+  </section>
+
+  <section id="constancias" class="sitio-bloque is-lienzo" aria-labelledby="constancias-titulo" data-bloque="constancias">
+    <div class="landing-contenedor sitio-dos-columnas">
+      <div class="sitio-texto">
+        <h2 id="constancias-titulo" class="landing-h2">Las constancias</h2>
+        <p>
+          Cuando guardás un caso, cada cálculo queda como una constancia: Iusia corre otra vez la solicitud en el servidor y
+          guarda la solicitud y la respuesta tal como salieron, con la versión del motor y la huella de los datos que usó.
+        </p>
+        <p>
+          El registro lleva las huellas SHA-256 de la solicitud y de la respuesta, se encadena con la constancia anterior del
+          estudio y se firma con Ed25519. Una constancia no se modifica ni se borra: si se borra el caso, se borra su
+          contenido, y el sello sigue verificándose.
+        </p>
+        <p>
+          El código de verificación va impreso en el expediente, con un QR. La verificación pública, sin cuenta, dice si el
+          registro está íntegro y si la firma es válida, qué cálculo es, cuándo se emitió y con qué versión del motor y de
+          los datos. No muestra datos personales ni importes.
+        </p>
+      </div>
+      <aside class="sitio-incluye" aria-labelledby="reproducir-titulo">
+        <h3 id="reproducir-titulo">Reproducir y comparar</h3>
+        <ul>
+          <li>Reproducir corre otra vez la solicitud sellada con el motor y los datos de hoy, y dice si la respuesta es idéntica.</li>
+          <li>Comparar muestra qué cambió entre dos constancias del mismo cálculo: la solicitud, el motor, los datos y la respuesta, campo por campo.</li>
+        </ul>
+        <p class="sitio-incluye-codigo">Código de la constancia de ejemplo: <code>{CONSTANCIA.codigo_verificacion}</code></p>
+      </aside>
+    </div>
+  </section>
+
+  <section id="firma" class="sitio-bloque" aria-labelledby="firma-titulo" data-bloque="firma">
+    <div class="landing-contenedor">
+      <div class="landing-seccion-encabezado">
+        <p class="landing-rotulo">En tu navegador</p>
+        <h2 id="firma-titulo" class="landing-h2">Comprobá la firma de la constancia de ejemplo</h2>
+        <div class="landing-bajada">
+          <p>
+            La cuenta se hace acá, con WebCrypto, sin pedir nada al servidor: la misma que hace la verificación pública de
+            Iusia. La clave es la de ejemplo del contrato, publicada a propósito; la del servicio es otra.
+          </p>
+        </div>
+      </div>
+      <VerificarFirma client:visible={{ rootMargin: '200px' }} />
+      <noscript>
+        <p class="sitio-aviso">La comprobación necesita JavaScript. Sin él, los datos de arriba se pueden verificar con cualquier biblioteca de Ed25519.</p>
+      </noscript>
+      <p class="sitio-texto-corto">
+        Para una constancia real, usá la <a href={urlApp('/verificacion')}>verificación pública</a> con el código impreso en el expediente.
+      </p>
+    </div>
+  </section>
+
+  <section id="datos" class="sitio-bloque is-lienzo" aria-labelledby="datos-titulo" data-bloque="datos">
+    <div class="landing-contenedor sitio-texto">
+      <h2 id="datos-titulo" class="landing-h2">Los datos, versionados</h2>
+      <ul class="sitio-lista">
+        <li>Los índices, los haberes mínimos y máximos, los bonos y las tasas están en tablas con la norma y la fuente de cada valor.</li>
+        <li>Cada respuesta informa la versión del motor y la huella de los datos con que se calculó. La API publica el manifiesto: la huella de cada tabla.</li>
+        <li>Si una tabla venció, la plataforma lo avisa arriba de cada pantalla.</li>
+      </ul>
+    </div>
+  </section>
+
+  <Llamado
+    titulo="Que cada cifra se pueda defender"
+    bajada="Cargá un caso y mirá su trazabilidad completa, paso por paso."
+  />
+</Sitio>

@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-ssr/
+.astro/
 coverage/
 playwright-report/
 test-results/

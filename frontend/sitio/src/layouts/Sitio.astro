@@ -1,0 +1,98 @@
+---
+/**
+ * El marco de cada página del sitio público (DESIGN.md §11.17): el encabezado, el pie, los metadatos para los
+ * buscadores y los datos estructurados. El contenido es HTML estático y se lee sin JavaScript.
+ */
+import '@fontsource-variable/newsreader/wght.css'
+import '@fontsource/ibm-plex-sans/latin-400.css'
+import '@fontsource/ibm-plex-sans/latin-500.css'
+import '@fontsource/ibm-plex-sans/latin-600.css'
+import '@fontsource/ibm-plex-sans/latin-700.css'
+import '@fontsource/ibm-plex-sans/latin-ext-400.css'
+import '@fontsource/ibm-plex-sans/latin-ext-500.css'
+import '@fontsource/ibm-plex-sans/latin-ext-600.css'
+import '@fontsource/ibm-plex-sans/latin-ext-700.css'
+import '@fontsource/ibm-plex-mono/latin-400.css'
+import '@fontsource/ibm-plex-mono/latin-500.css'
+import '@fontsource/ibm-plex-mono/latin-ext-400.css'
+import '@fontsource/ibm-plex-mono/latin-ext-500.css'
+import '../../../src/index.css'
+import '../../../src/features/landing/landing.css'
+import '../../../src/features/landing/secciones.css'
+import '../estilos/sitio.css'
+import favicon from '../../../public/favicon.svg?url'
+import Encabezado from '../componentes/Encabezado.astro'
+import Pie from '../componentes/Pie.astro'
+import { NOMBRE, jsonLd, migaDePan, organizacion, type Miga } from '../contenido/sitio'
+
+interface Props {
+  /** El título completo de la pestaña. */
+  titulo: string
+  descripcion: string
+  /** El gancho de la página para el movimiento y las pruebas (`data-pagina`). */
+  pagina: string
+  /** La miga de pan, desde el inicio hasta esta página. Sin ella, la página no publica BreadcrumbList. */
+  migas?: readonly Miga[]
+  /** Datos estructurados propios de la página (FAQPage, SoftwareApplication…). */
+  datos?: readonly unknown[]
+  /** «La emisión»: las piezas se imprimen al entrar en vista (solo la portada; cada isla marca `data-impreso`). */
+  emision?: boolean
+  /** `false` en la 404: no se indexa ni lleva dirección canónica. */
+  indexar?: boolean
+}
+
+const { titulo, descripcion, pagina, migas = [], datos = [], emision = false, indexar = true } = Astro.props
+const sitio = Astro.site ?? new URL(Astro.url.origin)
+const canonica = new URL(Astro.url.pathname, sitio).href
+const estructurados = [organizacion(sitio), ...(migas.length > 1 ? [migaDePan(sitio, migas)] : []), ...datos]
+---
+
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="text-scale" content="scale" />
+    <title>{titulo}</title>
+    <meta name="description" content={descripcion} />
+    {indexar ? <link rel="canonical" href={canonica} /> : <meta name="robots" content="noindex" />}
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#0f1233" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0c1f" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={NOMBRE} />
+    <meta property="og:locale" content="es_AR" />
+    <meta property="og:title" content={titulo} />
+    <meta property="og:description" content={descripcion} />
+    {indexar && <meta property="og:url" content={canonica} />}
+    <meta name="twitter:card" content="summary" />
+    <script is:inline>
+      // El tema elegido en la plataforma, si comparte el origen (misma clave que src/lib/theme.ts).
+      try {
+        var tema = localStorage.getItem('iusia-tema')
+        if (tema === 'light' || tema === 'dark') document.documentElement.dataset.theme = tema
+      } catch (error) {}
+    </script>
+    {estructurados.map((dato) => <script type="application/ld+json" set:html={jsonLd(dato)} />)}
+  </head>
+  <body>
+    <div class="landing sitio" data-pagina={pagina}>
+      {emision && (
+        <script is:inline>
+          // Antes de pintar las piezas: con movimiento permitido, sus ornamentos esperan a imprimirse al entrar en vista.
+          if (window.matchMedia && !matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+            document.currentScript.parentElement.setAttribute('data-emision', '')
+          }
+        </script>
+      )}
+      <a href="#contenido" class="skip-link visually-hidden">Saltar al contenido principal</a>
+      <Encabezado actual={Astro.url.pathname} />
+      <main id="contenido" tabindex="-1" class="landing-main">
+        <slot />
+      </main>
+      <Pie />
+    </div>
+  </body>
+</html>

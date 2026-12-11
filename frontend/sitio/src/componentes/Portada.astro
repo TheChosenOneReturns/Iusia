@@ -1,0 +1,34 @@
+---
+/**
+ * La portada de cada página interna: una franja de noche con la miga de pan, el rótulo, el `h1` y la bajada. El
+ * encabezado fijo se lee sobre ella, igual que sobre el héroe de la portada.
+ */
+import type { Miga } from '../contenido/sitio'
+
+interface Props {
+  migas: readonly Miga[]
+  rotulo: string
+  titulo: string
+  bajada: string
+  /** El color de denominación del módulo, en sus páginas (`data-modulo`). */
+  modulo?: string
+}
+
+const { migas, rotulo, titulo, bajada, modulo } = Astro.props
+---
+
+<section class="sitio-portada landing-noche" aria-labelledby="pagina-titulo" data-seccion="portada" data-modulo={modulo}>
+  <div class="landing-contenedor sitio-portada-contenido">
+    <nav aria-label="Miga de pan" class="sitio-migas">
+      <ol>
+        {migas.map((miga, indice) => indice < migas.length - 1
+          ? <li><a href={miga.ruta}>{miga.nombre}</a></li>
+          : <li><span aria-current="page">{miga.nombre}</span></li>)}
+      </ol>
+    </nav>
+    <p class="landing-rotulo">{rotulo}</p>
+    <h1 id="pagina-titulo" class="sitio-titulo">{titulo}</h1>
+    <p class="sitio-bajada">{bajada}</p>
+    <slot />
+  </div>
+</section>
