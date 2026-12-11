@@ -26,6 +26,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-11 · claude/b06-datos-programados · el job de datos sigue aunque Actions no pueda abrir el PR (T-93, #273)
+
+- **Contexto:** la primera corrida programada del job `datos` (11/12) bajó la tasa pasiva y pasó los tests, pero falló al abrir el PR: el repositorio no deja que Actions cree PR. La rama quedó sin PR y se abrió a mano (#272).
+- **Decisión:** la lógica del PR pasa a `backend/scripts/pr_de_datos.sh` (`seguir` y `publicar`).
+  - Sin permiso, deja el issue «Datos: series para revisar» con el enlace para abrir el PR y cómo habilitarlo, y la corrida no falla.
+  - La corrida siguiente sigue la rama de datos más reciente que quedó sin PR, en lugar de crear una por día.
+  - El issue se cierra cuando el PR existe o no queda nada para revisar.
+  - El cuerpo compara con `origin/main...HEAD`, porque la rama puede haber salido de un `main` anterior.
+- **Verificación:** cinco corridas simuladas con un `gh` falso contra un repositorio de prueba: sin permiso, de nuevo sin permiso sobre la misma rama, con permiso (abre el PR y cierra el issue), con el PR abierto y con el PR ya mergeado.
+- **Contexto:** el humano habilitó «Allow GitHub Actions to create and approve pull requests» el 11/12 (`can_approve_pull_request_reviews: true`). El job ya puede abrir el PR; el issue queda para cuando el permiso falte. Sin `IUSIA_DATOS_TOKEN`, los checks del PR de datos esperan la aprobación del humano.
+
 ### 2026-12-09 · humano/landing-page · landing pública en la raíz (#270, pedido por el humano)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. La ficha está en DESIGN.md §11.17.
