@@ -1804,6 +1804,13 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-11 · antigravity/mejora-landing-page · landing pública v4 («Coreografía calcográfica»)
+
+- **Decisión:** se incorporó `motion` (`motion/react`, `LazyMotion` `domMax` `strict` + `MotionConfig reducedMotion="user"`) encapsulado exclusivamente en `frontend/src/features/landing/` (`movimientoLanding.ts`, `MotionLanding.tsx`), manteniendo intacto el chunk principal (`index-Cn71xJr1.js`, `429,74 kB` / `134,82 kB` gzip) y aislando la coreografía en `LandingPage-*.js` (`294,24 kB` / `96,24 kB` gzip).
+- **Decisión:** se sumó el generador determinista `frontend/scripts/generar-landing.mjs` con 6 grabados SVG propios en `frontend/src/assets/grabados/landing/` (`balanza-pliego.svg`, `compas-escalas.svg`, `escudo-cifrado.svg`, `banda-emision.svg`, `pluma-expediente.svg`, `roseta-emision.svg`), `OrnamentosLanding.tsx` y coreografías en las secciones de la landing (paralaje multi-plano, barra de lectura y botones magnéticos en el Hero; lámina doble con folio sincronizado en `CifraDictada`; trazado dual y comparador de 4 escenarios en `OficialYJudicial`; tarjetas inclinables 3D en `QueCalcula`; constancia verificable con lacre íntegro en `ConstanciaDeEjemplo`; escudo con paralaje en `Privacidad`; sello vivo en `DatosAlDia` y rosetas contra-rotatorias en `Cierre`). Se mantiene el invariante de cero cálculos en frontend y se actualizó únicamente `### 11.17 Landing` en `.agent/skills/iusia-design-system/DESIGN.md`.
+- **Contratos:** sin cambios en `contracts/`; `frontend/src/features/landing/ejemplo.ts` suma importaciones estáticas de los ejemplos golden `comparativo.resultado.json` y `verificacion.json`.
+- **Verificación:** `npm.cmd run typecheck` (0 errores), `npm.cmd run lint` (0 warnings), `vitest` (`landing.test.tsx` 8/8 y `vinetas.test.tsx` 6/6), `npm.cmd run build`, Playwright en Edge (`landing.spec.ts` 3/3) y auditoría visual en escritorio, modo oscuro, móvil y `prefers-reduced-motion: reduce`.
+
 ### 2026-12-04 · antigravity/fix-view-transition-y-e2e · endurecimiento de View Transitions, fix de `CaseStore` y verificación E2E
 
 - **Decisión:** en `main` (`2d03a20`), abrir `/moratoria` antes de `/caso` disparaba `useCaseField('carga.datos', undefined)` en `MoratoriaPage` y guardaba `'carga.datos'` como `undefined` en `CaseStore`; al navegar luego a `/caso`, `CaseWizard` recibía `undefined` en lugar de `emptyCaseDetails` y fallaba en render (`caseDetails.prestacion`). Se corrigió `CaseStore.ensure`, `CaseStore.set` (elimina la clave al asignar `undefined`) y `useCaseField` en `frontend/src/lib/caso/caseStore.ts`.
