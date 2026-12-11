@@ -7,7 +7,7 @@ const PRIMERA_CARGA = { timeout: 20_000 }
 test.describe('sin sesión', () => {
   test.use({ conSesion: false })
 
-  test('la raíz es la landing: el h1, los llamados y la cifra del ejemplo dorado', async ({ page }) => {
+  test('la raíz es la landing: el h1, la lámina, el comparador y la constancia', async ({ page }) => {
     await page.goto('/')
     await expect(page).toHaveTitle('Iusia · Cálculo previsional argentino con trazabilidad')
     await expect(page.getByRole('heading', { level: 1, name: TITULO })).toBeVisible(PRIMERA_CARGA)
@@ -15,19 +15,51 @@ test.describe('sin sesión', () => {
     await expect(encabezado.getByRole('link', { name: 'Crear cuenta' })).toHaveAttribute('href', '/crear-cuenta')
     await expect(encabezado.getByRole('link', { name: 'Ingresar' })).toHaveAttribute('href', '/ingresar')
 
-    // «Ver un cálculo» baja a la cifra, que el mazo dicta al entrar en vista.
+    // «Ver un cálculo» baja a la lámina de la cifra, que el mazo dicta al entrar en vista.
     await page.getByRole('link', { name: 'Ver un cálculo' }).click()
     await expect(page).toHaveURL(/#trazabilidad$/)
     await expect(page.locator('.landing-veredicto .result-total')).toHaveText('$ 1.253.182,22')
     await expect(page.locator('.landing-veredicto .verdict-amount')).not.toHaveAttribute('data-espera', /.*/)
-    await expect(page.getByRole('heading', { level: 3, name: 'Prestación Básica Universal (PBU)' })).toBeVisible()
+
+    // Tocar PBU en la barra de composición sincroniza el folio del pliego derecho.
+    await page.getByRole('button', { name: /Prestación Básica Universal \(PBU\): \$ 203\.182,22/ }).click()
+    await expect(page.locator('.landing-folio-nombre')).toHaveText('Prestación Básica Universal (PBU)')
+    await expect(page.locator('.landing-folio-valor')).toHaveText('$ 203.182,22')
+
+    // El gráfico Badaro permite recorrer meses con teclado y expandir la tabla con tfoot.
+    const grafico = page.getByRole('group', { name: /Evolución mensual/ })
+    await grafico.scrollIntoViewIfNeeded()
+    await grafico.focus()
+    await page.keyboard.press('Home')
+    await expect(page.locator('.landing-grafico-lectura-mes')).toHaveText('01/2006')
+    await page.getByText('Ver los 15 meses').click()
+    await expect(page.locator('.landing-meses tfoot td')).toHaveText('$ 5.932,32')
+
+    // Cambiar a la pestaña «Comparar 4 escenarios» y verificar montos reales, cambio de escenario + no aplicables.
+    await page.getByRole('tab', { name: 'Comparar 4 escenarios' }).click()
+    await expect(page.locator('.landing-comparativo')).toContainText('$ 4.713.524,48')
+    await page.getByRole('button', { name: /ISBIC hasta 02\/2009/ }).click()
+    await expect(page.locator('.landing-escenario-desc')).toContainText('febrero 2009 actualizadas con el ISBIC')
+    await expect(page.locator('.landing-comparativo')).toContainText('Badaro')
+
+    // Copiar código y simular comprobación en la constancia de ejemplo.
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+    await page.getByRole('button', { name: 'Copiar código' }).click()
+    await expect(page.getByRole('button', { name: 'Copiado' })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Simular comprobación' }).click()
+    await expect(page.locator('.landing-verificacion-resultado')).toContainText('Registro íntegro · Firma Ed25519 válida')
 
     // Los datos de /v1/salud que devuelve Prism.
     await expect(page.getByRole('heading', { name: 'Datos oficiales al día' })).toBeVisible()
 
-    // Sin desborde horizontal.
+    // Sin desborde horizontal en escritorio y en móvil (390 px).
     const desborde = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     expect(desborde).toBeLessThanOrEqual(0)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    const desbordeMovil = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    expect(desbordeMovil).toBeLessThanOrEqual(0)
   })
 
   test('«Crear cuenta» lleva al alta', async ({ page }) => {
