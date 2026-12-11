@@ -16,7 +16,7 @@ function lineas(id: string) {
 const RAYOS = [...lineas('gloria').map((rayo) => ({ ...rayo, largo: true })), ...lineas('gloria-fina').map((rayo) => ({ ...rayo, largo: false }))]
   .map((rayo) => {
     const x = Number(/^M\s*(-?[\d.]+)/.exec(rayo.d)?.[1] ?? SELLO.x)
-    return { ...rayo, retraso: Math.round((Math.abs(x - SELLO.x) / 720) * 900) }
+    return { ...rayo, retraso: Math.round((Math.abs(x - SELLO.x) / 720) * 420) }
   })
 
 const AROS = lineas('sello').map((aro, indice) => ({ ...aro, vuelta: 60 + indice * 25, sentido: indice % 2 === 0 ? 'normal' : 'reverse' }))

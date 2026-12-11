@@ -1,6 +1,8 @@
 import haberDorado from '../../../../contracts/ejemplos/haber-inicial.resultado.json'
 import liquidacionDorada from '../../../../contracts/ejemplos/liquidacion-badaro.resultado.json'
 import constanciaDorada from '../../../../contracts/ejemplos/constancia.json'
+import comparativoDorado from '../../../../contracts/ejemplos/comparativo.resultado.json'
+import verificacionDorada from '../../../../contracts/ejemplos/verificacion.json'
 import type { components } from '../../api/schema'
 
 /**
@@ -12,6 +14,9 @@ import type { components } from '../../api/schema'
 type HaberInicial = components['schemas']['HaberInicialResultado']
 type Liquidacion = components['schemas']['LiquidacionResultado']
 type Constancia = components['schemas']['Constancia']
+export type Comparativo = components['schemas']['ComparativoResultado']
+export type EscenarioComparativo = Comparativo['escenarios'][number]
+export type Verificacion = components['schemas']['VerificacionConstancia']
 export type Paso = components['schemas']['Paso']
 
 /** El caso de ejemplo ficticio: jubilación ordinaria con alta en noviembre de 2026 (modo simulación). */
@@ -22,3 +27,9 @@ export const LIQUIDACION: Liquidacion = liquidacionDorada.value as Liquidacion
 
 /** La constancia sellada del haber del caso de ejemplo, firmada con la clave de ejemplo del contrato. */
 export const CONSTANCIA: Constancia = constanciaDorada.value as Constancia
+
+/** El comparativo de cuatro escenarios reales (oficial, ISBIC y Ley 27.426) sobre un mismo caso ficticio. */
+export const COMPARATIVO: Comparativo = comparativoDorado.value as Comparativo
+
+/** El resultado de verificación criptográfica de la constancia de ejemplo (`contracts/ejemplos/verificacion.json`). */
+export const VERIFICACION: Verificacion = verificacionDorada.value as Verificacion
