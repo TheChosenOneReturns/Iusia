@@ -35,7 +35,7 @@ Reglas:
   - El issue se cierra cuando el PR existe o no queda nada para revisar.
   - El cuerpo compara con `origin/main...HEAD`, porque la rama puede haber salido de un `main` anterior.
 - **Verificación:** cinco corridas simuladas con un `gh` falso contra un repositorio de prueba: sin permiso, de nuevo sin permiso sobre la misma rama, con permiso (abre el PR y cierra el issue), con el PR abierto y con el PR ya mergeado.
-- **Para el humano:** sigue pendiente habilitar «Allow GitHub Actions to create and approve pull requests» (Settings › Actions › General) o cargar `IUSIA_DATOS_TOKEN`. Mientras tanto, el issue trae el enlace para abrir el PR con un clic.
+- **Contexto:** el humano habilitó «Allow GitHub Actions to create and approve pull requests» el 11/12 (`can_approve_pull_request_reviews: true`). El job ya puede abrir el PR; el issue queda para cuando el permiso falte. Sin `IUSIA_DATOS_TOKEN`, los checks del PR de datos esperan la aprobación del humano.
 
 ### 2026-12-09 · humano/landing-page · landing pública en la raíz (#270, pedido por el humano)
 
