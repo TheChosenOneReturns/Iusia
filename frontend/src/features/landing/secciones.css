@@ -2694,6 +2694,11 @@
   .landing-grafico-punto.is-judicial { fill: Canvas; stroke: LinkText; }
   .landing-grafico-banda,
   .landing-grafico-brecha { display: none; }
+  /* El SVG no toma los colores del sistema solo: los meses, los montos del eje y las guías se los piden. */
+  .landing-grafico-mes,
+  .landing-grafico-y { fill: CanvasText; }
+  .landing-grafico-eje,
+  .landing-grafico-guia { stroke: GrayText; }
   .landing-escenario-barra { background: Highlight; }
   .landing-copiar,
   .landing-simular-btn,
