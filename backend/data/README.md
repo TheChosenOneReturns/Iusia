@@ -54,6 +54,7 @@ Los tests no fijan el último mes cargado: la API responde con `version_datos` d
 El job `datos` de `.github/workflows/backend-ci.yml` corre los días hábiles a las 10:30 de Argentina (y a mano desde Actions):
 
 - baja las tres series, corre `pytest` y abre un PR desde `claude/datos-al-dia-AAAA-MM-DD-HHMM` (o suma un commit al que ya está abierto), que mergea el humano;
+- si GitHub no deja que Actions abra el PR, deja el issue «Datos: series para revisar» (etiqueta `datos`) con el enlace para abrirlo a mano y cómo habilitarlo. La corrida siguiente suma los datos a la misma rama, en lugar de empezar otra, y el issue se cierra cuando el PR existe. La lógica está en `scripts/pr_de_datos.sh`;
 - si una API no responde, esa tabla queda como estaba, las demás se actualizan igual, el PR lo avisa y la corrida queda en rojo;
 - abre el issue «Datos para cargar a mano», con la etiqueta `datos` y el informe de `datos_del_mes`, y lo cierra cuando todas las tablas quedan al día.
 
