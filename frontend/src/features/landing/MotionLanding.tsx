@@ -1,12 +1,7 @@
 import { LazyMotion, MotionConfig, domMax, m, useMotionValue, useScroll, useSpring, useTransform } from 'motion/react'
-import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
-import { movimientoPermitido } from '../../lib/movimiento'
+import { useRef, type PointerEvent, type ReactNode } from 'react'
 import { EASE_IMPRENTA, RESORTE_MAGNETICO, RESORTE_SUAVE } from './movimientoLanding'
-import { useEntraEnVista } from './vista'
-
-function soportaMotionInteractivo() {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && movimientoPermitido()
-}
+import { useEntraEnVista, usePuedeAnimar } from './vista'
 
 /**
  * Proveedor aislado de `motion/react` exclusivo de la landing (`domMax` para soportar `layoutId`).
@@ -34,9 +29,7 @@ export function RevelaBloque({ children, className, delay = 0, y = 16 }: {
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const enVista = useEntraEnVista(ref, { umbral: 0.1 })
-  const [puedeAnimar] = useState(
-    () => typeof IntersectionObserver !== 'undefined' && soportaMotionInteractivo(),
-  )
+  const puedeAnimar = usePuedeAnimar()
 
   return (
     <m.div
@@ -55,7 +48,7 @@ export function RevelaBloque({ children, className, delay = 0, y = 16 }: {
  * Barra superior de emisión ligada al desplazamiento global con física `useSpring` y destello en el cabezal.
  */
 export function BarraEmisionScroll() {
-  const [puedeAnimar] = useState(soportaMotionInteractivo)
+  const puedeAnimar = usePuedeAnimar({ conObservador: false })
   const { scrollYProgress } = useScroll()
   const scaleX = useSpring(scrollYProgress, { stiffness: 220, damping: 32, restDelta: 0.001 })
 
@@ -80,7 +73,7 @@ export function TarjetaInclinada({ children, className = '', maxGrados = 3.5, br
   maxGrados?: number
   brillo?: boolean
 }) {
-  const [puedeAnimar] = useState(soportaMotionInteractivo)
+  const puedeAnimar = usePuedeAnimar({ conObservador: false })
   const rawX = useMotionValue(0)
   const rawY = useMotionValue(0)
   const sx = useSpring(rawX, RESORTE_SUAVE)
@@ -128,7 +121,7 @@ export function BotonMagnetico({ children, className = '', fuerza = 5 }: {
   className?: string
   fuerza?: number
 }) {
-  const [puedeAnimar] = useState(soportaMotionInteractivo)
+  const puedeAnimar = usePuedeAnimar({ conObservador: false })
   const rawX = useMotionValue(0)
   const rawY = useMotionValue(0)
   const x = useSpring(rawX, RESORTE_MAGNETICO)

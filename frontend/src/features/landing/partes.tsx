@@ -1,7 +1,6 @@
 import { ArrowRight } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
-import { ShellLink } from '../../components/layout/ShellLink'
-import { useAcceso } from './ayudas'
+import { useAcceso, useEntorno } from './entorno'
 import { useEntraEnVista } from './vista'
 
 /**
@@ -45,16 +44,18 @@ export function EncabezadoDeSeccion({ id, rotulo, titulo, children, centrado = f
 
 /** El llamado principal: crear la cuenta, o abrir Iusia si ya hay sesión. Se repite en el héroe y en el cierre. */
 export function LlamadoPrincipal({ grande = false }: { grande?: boolean }) {
+  const { Enlace } = useEntorno()
   const acceso = useAcceso()
   const clase = ['landing-cta is-noche', grande && 'is-grande'].filter(Boolean).join(' ')
   if (acceso === 'abierta') {
-    return <ShellLink to="/inicio" className={clase}>Abrir Iusia <ArrowRight aria-hidden="true" size={18} /></ShellLink>
+    return <Enlace to="/inicio" className={clase}>Abrir Iusia <ArrowRight aria-hidden="true" size={18} /></Enlace>
   }
   // Mientras se consulta la sesión, el lugar queda reservado (sin saltos) y fuera del recorrido del teclado.
   const esperando = acceso === 'cargando'
   return (
-    <ShellLink to="/crear-cuenta" className={clase} data-espera={esperando || undefined} inert={esperando}>
+    <Enlace to="/crear-cuenta" className={clase} data-espera={esperando || undefined} inert={esperando}
+      data-llamado="crear-cuenta">
       Crear cuenta <ArrowRight aria-hidden="true" size={18} />
-    </ShellLink>
+    </Enlace>
   )
 }

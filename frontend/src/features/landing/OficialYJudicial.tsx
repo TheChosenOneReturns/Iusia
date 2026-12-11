@@ -3,12 +3,11 @@ import { AnimatePresence, m, useScroll, useTransform } from 'motion/react'
 import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import compasEscalasSvg from '../../assets/grabados/landing/compas-escalas.svg?raw'
 import { formatDecimal, formatPeriodo, formatPesos } from '../../lib/format'
-import { movimientoPermitido } from '../../lib/movimiento'
 import { FileteDeSeccion, GrabadoTrazado } from './OrnamentosLanding'
 import { COMPARATIVO, LIQUIDACION } from './ejemplo'
 import { EASE_IMPRENTA, RESORTE_TACTIL } from './movimientoLanding'
 import { EncabezadoDeSeccion, Seccion } from './partes'
-import { useEntraEnVista, usePausado } from './vista'
+import { useEntraEnVista, usePausado, usePuedeAnimar } from './vista'
 
 /** El lienzo del gráfico, en unidades del SVG. */
 const ANCHO = 640
@@ -86,9 +85,7 @@ export function OficialYJudicial() {
   const grillaRef = useRef<HTMLDivElement>(null)
   const enVista = useEntraEnVista(grillaRef, { umbral: 0.12 })
   const pausado = usePausado(grillaRef)
-  const [puedeAnimar] = useState(
-    () => typeof IntersectionObserver !== 'undefined' && typeof window.matchMedia === 'function' && movimientoPermitido(),
-  )
+  const puedeAnimar = usePuedeAnimar()
   const { scrollYProgress } = useScroll({ target: grillaRef, offset: ['start end', 'end start'] })
   const yCompas = useTransform(scrollYProgress, [0, 1], [-14, 14])
   const rotarCompas = useTransform(scrollYProgress, [0, 1], [-4.5, 4.5])

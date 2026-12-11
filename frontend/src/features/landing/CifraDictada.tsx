@@ -3,16 +3,15 @@ import { AnimatePresence, m } from 'motion/react'
 import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import balanzaPliegoSvg from '../../assets/grabados/landing/balanza-pliego.svg?raw'
 import { Mazo } from '../../components/brand/Mazo'
-import { AnimatedAsset } from '../../components/motion/AnimatedAsset'
+import { SelloSvg } from '../../components/motion/svgAssets'
 import { NormBadge } from '../../components/ui/TraceabilityPrimitives'
 import { formatDecimal, formatPeriodo, formatPesos } from '../../lib/format'
-import { movimientoPermitido } from '../../lib/movimiento'
 import { Esquineros, FileteDeSeccion, GrabadoTrazado } from './OrnamentosLanding'
 import { valorDelPaso } from './ayudas'
 import { HABER } from './ejemplo'
 import { EASE_IMPRENTA, RESORTE_TACTIL, onPointerBrillo } from './movimientoLanding'
 import { EncabezadoDeSeccion, Seccion } from './partes'
-import { useEntraEnVista, usePausado } from './vista'
+import { useEntraEnVista, usePausado, usePuedeAnimar } from './vista'
 
 const TOPES = { ninguno: 'Ninguno', minimo: 'Sube al haber mínimo', maximo: 'Baja al haber máximo' } as const
 
@@ -39,7 +38,7 @@ export function CifraDictada() {
   const veredictoRef = useRef<HTMLDivElement>(null)
   const enVista = useEntraEnVista(veredictoRef, { umbral: 0.15 })
   const pausado = usePausado(veredictoRef)
-  const [moverse] = useState(movimientoPermitido)
+  const moverse = usePuedeAnimar({ conObservador: false })
   // El primer golpe llega con la vista; cada «Dictar otra vez» suma uno, ya con sonido.
   const [repeticiones, setRepeticiones] = useState(0)
   const golpe = (enVista ? 1 : 0) + repeticiones
@@ -129,7 +128,10 @@ export function CifraDictada() {
                 <svg className="verdict-rubrica" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true" focusable="false">
                   <path d="M2 8.5C38 3 70 10.5 108 6.5S176 2.5 238 7" pathLength={1} />
                 </svg>
-                <AnimatedAsset name="sello" state="impreso" text={`Datos de ${formatPeriodo(HABER.version_datos)}`} className="verdict-seal" />
+                {/* El sello va directo, sin `AnimatedAsset`: así el sitio no carga el runtime de los assets ni el elenco. */}
+                <span className="animated-asset verdict-seal" data-asset="sello" data-state="impreso" aria-hidden="true">
+                  <SelloSvg state="impreso" inputs={{}} text={`Datos de ${formatPeriodo(HABER.version_datos)}`} reduced={false} />
+                </span>
               </span>
               {golpe > 0 && moverse && (
                 <>

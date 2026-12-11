@@ -1,32 +1,54 @@
 import './landing.css'
 import './secciones.css'
-import { ArrowDown } from 'lucide-react'
-import { m, useScroll, useTransform } from 'motion/react'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { useDataVersion, useDatosVencidos, useVersionesDelServidor } from '../../api/useDataVersion'
 import { Marca } from '../../components/brand/Marca'
 import { NombreIusia } from '../../components/brand/NombreIusia'
-import { usePrimeraVez } from '../../components/elenco/entradas'
 import { ShellLink } from '../../components/layout/ShellLink'
+import { useSession } from '../../lib/casos/session'
 import { movimientoPermitido } from '../../lib/movimiento'
 import { Cierre } from './Cierre'
 import { CifraDictada } from './CifraDictada'
 import { ConstanciaDeEjemplo } from './ConstanciaDeEjemplo'
 import { DatosAlDia } from './DatosAlDia'
-import { BarraEmisionScroll, BotonMagnetico, ProveedorMotionLanding } from './MotionLanding'
-import { EASE_IMPRENTA } from './movimientoLanding'
+import { ContextoDeEntorno, useAcceso, type Acceso, type DatosDelServidor, type EntornoLanding, type PropsDeEnlaceDeModulo } from './entorno'
+import { Heroe } from './Heroe'
+import { BarraEmisionScroll, ProveedorMotionLanding } from './MotionLanding'
 import { OficialYJudicial } from './OficialYJudicial'
 import { BandaEmision } from './OrnamentosLanding'
-import { useAcceso } from './ayudas'
-import { LlamadoPrincipal } from './partes'
 import { Privacidad } from './Privacidad'
 import { QueCalcula } from './QueCalcula'
-import { cuandoQuedeLibre, usePausado, useScrollspy } from './vista'
+import { useScrollspy } from './vista'
 
-// El palacio que se construye viaja aparte (el mismo chunk que el acceso) y llega cuando el navegador queda libre.
-const PalacioEnObra = lazy(() => import('../../components/brand/palacio/PalacioEnObra').then((m) => ({ default: m.PalacioEnObra })))
-// Los aros pesan 66 kB y llegan con el palacio, cuando el navegador queda libre: nunca demoran el h1.
-const ArosDelSello = lazy(() => import('../../components/brand/ArosDelSello').then((m) => ({ default: m.ArosDelSello })))
+/** En la app, la sesión es la de la plataforma: mientras se consulta, los llamados reservan su lugar. */
+function useAccesoDeLaApp(): Acceso {
+  const { estado } = useSession()
+  return estado === 'cargando' ? 'cargando' : estado === 'activa' ? 'abierta' : 'anonimo'
+}
+
+/** En la app, los datos del servidor salen de las mismas consultas que usa el marco. */
+function useDatosDeLaApp(): DatosDelServidor {
+  const version = useDataVersion()
+  const vencidos = useDatosVencidos()
+  const { motor, huella } = useVersionesDelServidor()
+  return { version: version ?? null, vencidos, motor: motor ?? null, huella: huella ?? null }
+}
+
+/** En la app, el billete lleva a la pantalla del módulo; sin sesión, al ingreso y de vuelta al módulo. */
+function EnlaceDeModuloDeLaApp({ destino, ...resto }: PropsDeEnlaceDeModulo) {
+  const acceso = useAccesoDeLaApp()
+  const to = acceso === 'abierta' ? destino.ruta : `/ingresar?volver=${encodeURIComponent(destino.ruta)}`
+  return <ShellLink to={to} {...resto} />
+}
+
+/** Las piezas de la landing, en la raíz de la app: con el router y la sesión de la plataforma. */
+const ENTORNO_DE_LA_APP: EntornoLanding = {
+  Enlace: ShellLink,
+  EnlaceDeModulo: EnlaceDeModuloDeLaApp,
+  useAcceso: useAccesoDeLaApp,
+  useDatosDelServidor: useDatosDeLaApp,
+}
 
 /** Título de la pestaña de la landing: fuera del marco nadie lo pone. */
 export const TITULO_LANDING = 'Iusia · Cálculo previsional argentino con trazabilidad'
@@ -72,104 +94,6 @@ function Encabezado() {
       <AccionesDelEncabezado />
       <BarraEmisionScroll />
     </header>
-  )
-}
-
-/**
- * El héroe, en la noche (DESIGN.md §11.17): el palacio que se construye abajo, con su gloria; los aros del sello y la
- * marca que se levanta; el `h1`, que es texto y se pinta primero. El palacio y los aros llegan cuando el navegador
- * queda libre; los aros se pausan fuera de vista y con la pestaña oculta.
- */
-function Heroe() {
-  const ref = useRef<HTMLElement>(null)
-  const pausado = usePausado(ref)
-  // Se construye la primera vez de la carga; al volver a la landing aparece terminado.
-  const primeraVez = usePrimeraVez('landing-palacio')
-  const [palacio, setPalacio] = useState(false)
-  const [puedeAnimar] = useState(() => typeof window.matchMedia === 'function' && movimientoPermitido())
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] })
-  const yContenido = useTransform(scrollYProgress, [0, 1], [0, 52])
-  const opacidadContenido = useTransform(scrollYProgress, [0, 0.85, 1], [1, 0.55, 0.2])
-  const ySello = useTransform(scrollYProgress, [0, 1], [0, -34])
-  const escalaSello = useTransform(scrollYProgress, [0, 1], [1, 0.94])
-  const yPalacio = useTransform(scrollYProgress, [0, 1], [0, 24])
-  const opacidadGuia = useTransform(scrollYProgress, [0, 0.12], [1, 0])
-
-  useEffect(() => {
-    // Sin un motor que dibuje (matchMedia ausente, como en las pruebas), no se monta.
-    if (typeof window.matchMedia !== 'function') return
-    return cuandoQuedeLibre(() => setPalacio(true))
-  }, [])
-
-  return (
-    <section ref={ref} className="landing-heroe landing-noche" aria-labelledby="landing-titulo"
-      data-paused={pausado || undefined} data-obra={(palacio && primeraVez) || undefined}>
-      {palacio && (
-        <m.div className="landing-palacio-marco" style={puedeAnimar ? { y: yPalacio } : undefined}>
-          <Suspense fallback={null}>
-            <PalacioEnObra animar={primeraVez} className="landing-palacio" />
-          </Suspense>
-        </m.div>
-      )}
-      <m.div
-        className="landing-heroe-contenido"
-        style={puedeAnimar ? { y: yContenido, opacity: opacidadContenido } : undefined}
-      >
-        <m.span
-          className="landing-sello"
-          aria-hidden="true"
-          style={puedeAnimar ? { y: ySello, scale: escalaSello } : undefined}
-        >
-          <span className="landing-sello-roseta" />
-          {palacio && (
-            <Suspense fallback={null}>
-              <ArosDelSello animar={primeraVez} className="landing-aros" />
-            </Suspense>
-          )}
-          <Marca tamano={84} animar className="landing-marca-grande" />
-        </m.span>
-        {/* El h1 nunca arranca oculto para proteger el LCP. */}
-        <h1 id="landing-titulo" className="landing-titulo">
-          Cálculo previsional que se defiende <span className="landing-titulo-acento">número por número</span>
-        </h1>
-        <m.p
-          className="landing-lema"
-          initial={puedeAnimar ? { opacity: 0, y: 12 } : false}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.52, delay: 0.14, ease: EASE_IMPRENTA }}
-        >
-          Cada monto, con su fórmula, su norma y su fuente.
-        </m.p>
-        <m.div
-          className="landing-heroe-acciones"
-          initial={puedeAnimar ? { opacity: 0, y: 12 } : false}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.52, delay: 0.24, ease: EASE_IMPRENTA }}
-        >
-          <BotonMagnetico><LlamadoPrincipal grande /></BotonMagnetico>
-          <BotonMagnetico>
-            <a href="#trazabilidad" className="landing-secundario is-noche is-grande">
-              Ver un cálculo <ArrowDown aria-hidden="true" size={18} />
-            </a>
-          </BotonMagnetico>
-        </m.div>
-        <m.p
-          className="landing-heroe-alcance"
-          initial={puedeAnimar ? { opacity: 0, y: 8 } : false}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.52, delay: 0.34, ease: EASE_IMPRENTA }}
-        >
-          Ley 24.241 · Fallos CSJN (Badaro, Elliff, Blanco, Rapisarda) · Constancias Ed25519 · Historia Laboral local
-        </m.p>
-      </m.div>
-      <m.div
-        className="landing-scroll-guia"
-        aria-hidden="true"
-        style={puedeAnimar ? { opacity: opacidadGuia } : undefined}
-      >
-        <span className="landing-scroll-gota" />
-      </m.div>
-    </section>
   )
 }
 
@@ -219,27 +143,29 @@ export function LandingPage() {
   const [emision] = useState(() => movimientoPermitido() && typeof IntersectionObserver !== 'undefined')
 
   return (
-    <ProveedorMotionLanding>
-      <div className="landing" data-emision={emision || undefined}>
-        <a href="#contenido" className="skip-link visually-hidden">Saltar al contenido principal</a>
-        <Encabezado />
-        <main id="contenido" tabIndex={-1} className="landing-main">
-          <Heroe />
-          <BandaEmision tono="papel" />
-          <CifraDictada />
-          <OficialYJudicial />
-          <BandaEmision tono="papel" />
-          <QueCalcula />
-          <ConstanciaDeEjemplo />
-          <BandaEmision tono="papel" />
-          <Privacidad />
-          <DatosAlDia />
-          <BandaEmision tono="noche" />
-          <Cierre />
-        </main>
-        <Pie />
-      </div>
-    </ProveedorMotionLanding>
+    <ContextoDeEntorno value={ENTORNO_DE_LA_APP}>
+      <ProveedorMotionLanding>
+        <div className="landing" data-emision={emision || undefined}>
+          <a href="#contenido" className="skip-link visually-hidden">Saltar al contenido principal</a>
+          <Encabezado />
+          <main id="contenido" tabIndex={-1} className="landing-main">
+            <Heroe />
+            <BandaEmision tono="papel" />
+            <CifraDictada />
+            <OficialYJudicial />
+            <BandaEmision tono="papel" />
+            <QueCalcula />
+            <ConstanciaDeEjemplo />
+            <BandaEmision tono="papel" />
+            <Privacidad />
+            <DatosAlDia />
+            <BandaEmision tono="noche" />
+            <Cierre />
+          </main>
+          <Pie />
+        </div>
+      </ProveedorMotionLanding>
+    </ContextoDeEntorno>
   )
 }
 

@@ -1,11 +1,11 @@
 import { Database, TriangleAlert } from 'lucide-react'
 import { useRef } from 'react'
 import plumaExpedienteSvg from '../../assets/grabados/landing/pluma-expediente.svg?raw'
-import { useDataVersion, useDatosVencidos, useVersionesDelServidor } from '../../api/useDataVersion'
 import { formatPeriodo } from '../../lib/format'
 import { RevelaBloque } from './MotionLanding'
 import { GrabadoTrazado } from './OrnamentosLanding'
 import { abreviarHuella } from './ayudas'
+import { useEntorno } from './entorno'
 import { useEntraEnVista } from './vista'
 
 /**
@@ -14,9 +14,8 @@ import { useEntraEnVista } from './vista'
  * servidor no responde, la franja no aparece: la landing no inventa una fecha.
  */
 export function DatosAlDia() {
-  const version = useDataVersion()
-  const vencidos = useDatosVencidos()
-  const { motor, huella } = useVersionesDelServidor()
+  // En la app, las consultas del marco; en el sitio, `GET /v1/salud` de `PUBLIC_URL_API` (`entorno.ts`).
+  const { version, vencidos, motor, huella } = useEntorno().useDatosDelServidor()
   const ref = useRef<HTMLElement>(null)
   const impreso = useEntraEnVista(ref, { umbral: 0.1 })
   if (!version) return null

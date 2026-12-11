@@ -1,10 +1,11 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
-import banda from '../../assets/mazo/banda.svg'
-import cabeza from '../../assets/mazo/cabeza.svg'
-import eco from '../../assets/mazo/eco.svg'
-import estrado from '../../assets/mazo/estrado.svg'
-import mango from '../../assets/mazo/mango.svg'
-import sombra from '../../assets/mazo/sombra.svg'
+// Con `?url`, Vite y Astro (el sitio público) dan la dirección como texto; sin sufijo, Astro da un objeto.
+import banda from '../../assets/mazo/banda.svg?url'
+import cabeza from '../../assets/mazo/cabeza.svg?url'
+import eco from '../../assets/mazo/eco.svg?url'
+import estrado from '../../assets/mazo/estrado.svg?url'
+import mango from '../../assets/mazo/mango.svg?url'
+import sombra from '../../assets/mazo/sombra.svg?url'
 import { golpeDeMazo } from '../../lib/sonido'
 import { IMPACTO_MS, movimientoPermitido } from '../../lib/movimiento'
 
