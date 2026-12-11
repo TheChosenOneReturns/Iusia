@@ -1,5 +1,12 @@
 import { FileLock2, IdCard, KeyRound, LockKeyhole } from 'lucide-react'
+import { m, useScroll, useTransform } from 'motion/react'
+import { useRef, useState } from 'react'
+import escudoCifradoSvg from '../../assets/grabados/landing/escudo-cifrado.svg?raw'
+import { movimientoPermitido } from '../../lib/movimiento'
+import { FileteDeSeccion, GrabadoTrazado } from './OrnamentosLanding'
+import { EASE_IMPRENTA, RESORTE_TACTIL } from './movimientoLanding'
 import { EncabezadoDeSeccion, Seccion } from './partes'
+import { useEntraEnVista } from './vista'
 
 /**
  * «Tu Historia Laboral no sale del navegador» (DESIGN.md §11.17). Cada frase dice solo lo que hace el código:
@@ -32,20 +39,44 @@ const PROMESAS = [
 ] as const
 
 export function Privacidad() {
+  const grillaRef = useRef<HTMLDivElement>(null)
+  const enVista = useEntraEnVista(grillaRef, { umbral: 0.1 })
+  const [puedeAnimar] = useState(
+    () => typeof IntersectionObserver !== 'undefined' && typeof window.matchMedia === 'function' && movimientoPermitido(),
+  )
+  const { scrollYProgress } = useScroll({ target: grillaRef, offset: ['start end', 'end start'] })
+  const yEscudo = useTransform(scrollYProgress, [0, 1], [-16, 16])
+  const rotarEscudo = useTransform(scrollYProgress, [0, 1], [-2.5, 2.5])
+
   return (
     <Seccion id="privacidad" tono="papel" titulo="privacidad-titulo" className="landing-privacidad">
-      <div className="landing-contenedor landing-privacidad-grilla">
-        <span className="landing-privacidad-grabado" aria-hidden="true" />
-        <EncabezadoDeSeccion id="privacidad-titulo" rotulo="Confidencialidad" titulo="Tu Historia Laboral no sale del navegador">
-          <p>Los datos de un caso son de quien los trae. Esto es lo que Iusia hace con ellos.</p>
-        </EncabezadoDeSeccion>
+      <div ref={grillaRef} className="landing-contenedor landing-privacidad-grilla">
+        <m.div
+          className="landing-privacidad-grabado"
+          aria-hidden="true"
+          style={puedeAnimar ? { y: yEscudo, rotate: rotarEscudo } : undefined}
+        >
+          <GrabadoTrazado svgRaw={escudoCifradoSvg} viewBox="0 0 560 340" modo="revelado" />
+        </m.div>
+        <div className="landing-privacidad-cabeza">
+          <EncabezadoDeSeccion id="privacidad-titulo" rotulo="Confidencialidad" titulo="Tu Historia Laboral no sale del navegador">
+            <p>Los datos de un caso son de quien los trae. Esto es lo que Iusia hace con ellos.</p>
+          </EncabezadoDeSeccion>
+          <FileteDeSeccion />
+        </div>
         <ul className="landing-promesas">
-          {PROMESAS.map(({ icono: Icono, titulo, texto }) => (
-            <li key={titulo}>
+          {PROMESAS.map(({ icono: Icono, titulo, texto }, indice) => (
+            <m.li
+              key={titulo}
+              initial={puedeAnimar ? { opacity: 0, y: 14 } : false}
+              animate={!puedeAnimar || enVista ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
+              whileHover={puedeAnimar ? { y: -3 } : undefined}
+              transition={{ duration: 0.44, delay: indice * 0.06, ease: EASE_IMPRENTA, y: RESORTE_TACTIL }}
+            >
               <span className="landing-promesa-icono" aria-hidden="true"><Icono size={20} strokeWidth={1.8} /></span>
               <h3>{titulo}</h3>
               <p>{texto}</p>
-            </li>
+            </m.li>
           ))}
         </ul>
       </div>

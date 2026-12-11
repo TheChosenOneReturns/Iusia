@@ -19,7 +19,7 @@ export function Seccion({ id, tono, titulo, className, children }: {
   const ref = useRef<HTMLElement>(null)
   const impreso = useEntraEnVista(ref, { umbral: 0.12 })
   return (
-    <section ref={ref} id={id} aria-labelledby={titulo} data-impreso={impreso || undefined}
+    <section ref={ref} id={id} tabIndex={id ? -1 : undefined} aria-labelledby={titulo} data-impreso={impreso || undefined}
       className={['landing-seccion', `landing-${tono}`, className].filter(Boolean).join(' ')}>
       {children}
     </section>
