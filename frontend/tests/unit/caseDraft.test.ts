@@ -36,6 +36,16 @@ describe('Solicitud de haber inicial', () => {
     expect(prepareCase(details, services, pay).remuneraciones?.[0].monto).toBe('9007199254740993.21')
     expect(prepareCase(details, services, pay)).not.toHaveProperty('promedio_actualizado')
   })
+
+  it('con remuneraciones pide el detalle de los 120 meses para el Excel; sin ellas, no (contrato T-85)', () => {
+    const mensual = payDetailsSchema.parse({
+      modo: 'mensual',
+      remuneraciones: [{ periodo: '2026-10', monto: '850000', tipo: 'dependencia' }],
+    })
+    expect(prepareCase(details, services, mensual).detalle_promedio).toBe(true)
+    const simulacion = payDetailsSchema.parse({ modo: 'simulacion', promedio_actualizado: '2000000' })
+    expect(prepareCase(details, services, simulacion)).not.toHaveProperty('detalle_promedio')
+  })
 })
 
 describe('Importación de historia laboral', () => {

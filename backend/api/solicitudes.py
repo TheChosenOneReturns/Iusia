@@ -212,6 +212,8 @@ class HaberInicialEntrada(_Estricto):
     """Zona de residencia: suma la bonificación de la Ley 19.485."""
     fecha_solicitud: date | None = None
     """Solo la usa la ventana de la construcción (cese o solicitud, la que da más meses)."""
+    detalle_promedio: bool = False
+    """Pide el promedio de dependencia mes por mes en el resultado (T-85)."""
 
     @property
     def regimen_diferencial(self) -> str | None:
@@ -351,6 +353,7 @@ class HaberInicialEntrada(_Estricto):
             otras_prestaciones=Decimal(self.otras_prestaciones or 0),
             fecha_solicitud=self.fecha_solicitud,
             zona_austral=self.zona_austral,
+            detalle_promedio=self.detalle_promedio,
         )
 
     def _regimen_al_motor(self) -> DatosRegimenEspecial | None:

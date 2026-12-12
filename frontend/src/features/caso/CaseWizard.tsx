@@ -57,6 +57,7 @@ const mockExampleNotes = {
   tareas_penosas_regimen_general: 'Para tareas penosas, discapacidad o ceguera, muestra el ejemplo de minas subterráneas, que cumple por el régimen general.',
   con_otra_prestacion: 'Con otras prestaciones, muestra el ejemplo de un haber mínimo que se cobra junto con una pensión.',
   zona_austral: 'Con zona austral, muestra el caso dorado en Chubut, con la bonificación del 40 %.',
+  detalle_promedio: 'Con remuneraciones, muestra el ejemplo con el detalle de los 120 meses del promedio.',
 } as const satisfies Record<NonNullable<ReturnType<typeof initialExample>>, string>
 const lastCessationReview: Partial<Record<RegimeDraft['regimen'], string>> = {
   docente_universitario: 'Último cese en la universidad',
