@@ -9,13 +9,14 @@ export const RESORTE_SUAVE = { type: 'spring' as const, stiffness: 180, damping:
 export const RESORTE_MAGNETICO = { type: 'spring' as const, stiffness: 320, damping: 22, mass: 0.5 }
 
 /**
- * Actualiza `--mx` y `--my` según la posición del puntero dentro de la tarjeta para proyectar un reflejo
- * holográfico sutil en el borde o fondo de tintas (solo ratón/lápiz y con movimiento permitido).
+ * sitio-billete-holo: corre la capa de brillo del billete hasta el puntero con `translate` (solo ratón o lápiz y con
+ * movimiento permitido). No toca variables heredadas: así no recalcula los estilos de toda la tarjeta en cada
+ * movimiento ni vuelve a pintar el degradé.
  */
-export function onPointerBrillo(event: PointerEvent<HTMLElement>) {
+export function moverBrillo(event: PointerEvent<HTMLElement>) {
   if (event.pointerType === 'touch' || !movimientoPermitido()) return
+  const brillo = event.currentTarget.querySelector<HTMLElement>('.landing-billete-brillo')
+  if (!brillo) return
   const rect = event.currentTarget.getBoundingClientRect()
-  if (rect.width <= 0 || rect.height <= 0) return
-  event.currentTarget.style.setProperty('--mx', `${Math.round(event.clientX - rect.left)}px`)
-  event.currentTarget.style.setProperty('--my', `${Math.round(event.clientY - rect.top)}px`)
+  brillo.style.translate = `${Math.round(event.clientX - rect.left)}px ${Math.round(event.clientY - rect.top)}px`
 }

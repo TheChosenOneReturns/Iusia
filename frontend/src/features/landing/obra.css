@@ -1,0 +1,101 @@
+/*
+ * ObraGrabada: las láminas que se dibujan solas (frontend/sitio/DESIGN.md §6). Las animaciones son las del palacio del
+ * acceso (`palacio-graba`, `palacio-traza`, `palacio-luz-*`, en index.css): la misma pluma y la misma luz.
+ */
+.s-obra {
+  --obra-tinta: var(--s-tinta);
+  --pluma: cubic-bezier(0.4, 0.05, 0.3, 1);
+  position: relative;
+  inline-size: 100%;
+  max-block-size: 100%;
+}
+
+.s-obra > svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+/* Color de cada fase (§6): tinta al 70 % en los contornos y al 35 % en el rayado; oro, jade, sello y lacre plenos. */
+.s-obra [data-tinta="oro"] { --obra-tinta: var(--s-oro); }
+.s-obra [data-tinta="jade"] { --obra-tinta: var(--s-jade); }
+.s-obra [data-tinta="sello"] { --obra-tinta: var(--s-sello); }
+.s-obra [data-tinta="lacre"] { --obra-tinta: var(--s-lacre); }
+
+.s-obra :is(.s-obra-contorno, .s-obra-pieza) { stroke: color-mix(in srgb, var(--obra-tinta) 70%, transparent); }
+.s-obra :is(.s-obra-rayado, .s-obra-pieza[data-rayado]) { stroke: color-mix(in srgb, var(--obra-tinta) 35%, transparent); }
+.s-obra [data-tinta] :is(.s-obra-contorno),
+.s-obra .s-obra-pieza[data-tinta]:not([data-rayado]) { stroke: var(--obra-tinta); }
+.s-obra [data-tinta] .s-obra-rayado,
+.s-obra .s-obra-pieza[data-tinta][data-rayado] { stroke: color-mix(in srgb, var(--obra-tinta) 58%, transparent); }
+.s-obra .s-obra-guia { stroke: color-mix(in srgb, var(--s-tinta) 14%, transparent); }
+
+/* La luz del cometa: violeta, con halo lila. */
+.s-obra-luz { stroke: var(--s-violeta); opacity: 0; }
+.s-obra-luz.is-estela { stroke: var(--s-noche-lila); stroke-opacity: 0.45; }
+.s-obra-luz.is-punta { stroke: var(--s-noche-lila); stroke-opacity: 0.7; }
+
+.s-obra-luces { display: none; }
+
+/* El dibujo quieto: solo sin JavaScript (Sitio.astro lo muestra desde un <noscript>). */
+.s-obra-quieta {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--s-tinta) 62%, transparent);
+  mask: var(--quieta) center / contain no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .s-obra-pieza {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+    visibility: hidden;
+    animation-name: palacio-graba;
+    animation-timing-function: var(--pluma);
+    animation-fill-mode: forwards;
+  }
+
+  .s-obra-pieza.is-guia {
+    animation-name: palacio-traza;
+    animation-timing-function: cubic-bezier(0.25, 0.9, 0.35, 1);
+  }
+
+  .s-obra[data-estado="dibujando"] .s-obra-luces { display: block; }
+
+  .s-obra-luz {
+    stroke-dasharray: var(--luz) 3;
+    visibility: hidden;
+    animation-name: palacio-luz-corre, palacio-luz-brilla;
+    animation-timing-function: var(--pluma), linear;
+    animation-fill-mode: none;
+  }
+
+  [data-guia] > .s-obra-luz {
+    animation-name: palacio-luz-traza, palacio-luz-brilla-traza;
+    animation-timing-function: cubic-bezier(0.25, 0.9, 0.35, 1), linear;
+  }
+
+  /* La obra terminada aparece con un fundido corto: es el mismo dibujo que las piezas, ya juntas. */
+  .s-obra-capa { animation: s-obra-asienta 240ms var(--ease-out) both; }
+  .s-obra[data-sin-fundido] .s-obra-capa { animation: none; }
+}
+
+@keyframes s-obra-asienta {
+  from { opacity: 0.6; }
+}
+
+/* Sobre la noche: la tinta de la noche y el oro de la noche. */
+.landing-noche .s-obra { --obra-tinta: var(--s-noche-tinta); }
+.landing-noche .s-obra [data-tinta="oro"] { --obra-tinta: var(--s-noche-oro); }
+
+@media (forced-colors: active) {
+  .s-obra { display: none; }
+}
+
+@media print {
+  .s-obra-luces { display: none; }
+}

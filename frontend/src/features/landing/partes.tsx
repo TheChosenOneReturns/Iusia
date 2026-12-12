@@ -4,12 +4,13 @@ import { useAcceso, useEntorno } from './entorno'
 import { useEntraEnVista } from './vista'
 
 /**
- * Una pieza de la emisión (DESIGN.md §11.17): al entrar en vista, el rodillo pasa por su canto y sus ornamentos se
+ * Una sección de la lámina (frontend/sitio/DESIGN.md §5): al entrar en vista marca `data-impreso` y sus ornamentos se
  * imprimen. Solo los ornamentos: el texto y los datos nunca esperan a la animación.
  */
 export function Seccion({ id, tono, titulo, className, children }: {
   id?: string
-  tono: 'noche' | 'papel'
+  /** El papel, el papel hondo (las secciones alternas) o una de las dos bandas de noche. */
+  tono: 'noche' | 'papel' | 'hondo'
   /** El id del `h2` que la nombra. */
   titulo: string
   className?: string
@@ -46,7 +47,7 @@ export function EncabezadoDeSeccion({ id, rotulo, titulo, children, centrado = f
 export function LlamadoPrincipal({ grande = false }: { grande?: boolean }) {
   const { Enlace } = useEntorno()
   const acceso = useAcceso()
-  const clase = ['landing-cta is-noche', grande && 'is-grande'].filter(Boolean).join(' ')
+  const clase = ['landing-cta', grande && 'is-grande'].filter(Boolean).join(' ')
   if (acceso === 'abierta') {
     return <Enlace to="/inicio" className={clase}>Abrir Iusia <ArrowRight aria-hidden="true" size={18} /></Enlace>
   }

@@ -18,10 +18,11 @@ export function ProveedorMotionLanding({ children }: { children: ReactNode }) {
 }
 
 /**
- * Entrada suave en vista ligada a `useEntraEnVista`. Con movimiento reducido o sin `IntersectionObserver`
- * (entornos de prueba) renderiza directo en su cuadro final para que nada quede oculto.
+ * Entrada suave en vista ligada a `useEntraEnVista`. Nada empieza invisible (frontend/sitio/DESIGN.md §8): desde 0,4
+ * de opacidad y a lo sumo 8 px. Con movimiento reducido o sin `IntersectionObserver` (entornos de prueba) renderiza
+ * directo en su cuadro final.
  */
-export function RevelaBloque({ children, className, delay = 0, y = 16 }: {
+export function RevelaBloque({ children, className, delay = 0, y = 8 }: {
   children: ReactNode
   className?: string
   delay?: number
@@ -35,8 +36,8 @@ export function RevelaBloque({ children, className, delay = 0, y = 16 }: {
     <m.div
       ref={ref}
       className={className}
-      initial={puedeAnimar ? { opacity: 0, y } : false}
-      animate={!puedeAnimar || enVista ? { opacity: 1, y: 0 } : { opacity: 0, y }}
+      initial={puedeAnimar ? { opacity: 0.4, y: Math.min(y, 8) } : false}
+      animate={!puedeAnimar || enVista ? { opacity: 1, y: 0 } : { opacity: 0.4, y: Math.min(y, 8) }}
       transition={{ duration: 0.48, delay, ease: EASE_IMPRENTA }}
     >
       {children}

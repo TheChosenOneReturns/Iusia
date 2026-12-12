@@ -4,12 +4,12 @@ import { useAcceso, useEntorno } from './entorno'
 import { LlamadoPrincipal, Seccion } from './partes'
 import { useEntraEnVista, usePausado } from './vista'
 
-// La gloria usa la obra del palacio: llega cuando el cierre se acerca a la vista.
+// La gloria usa la obra de la columna: llega cuando el cierre se acerca a la vista.
 const GloriaDelCierre = lazy(() => import('./GloriaDelCierre'))
 
 /**
- * El cierre, en la noche (DESIGN.md §11.17): la gloria de rayos del frontón, doble roseta contrarrotante en capa GPU
- * y llamados magnéticos. La prueba de 30 días es la del backend al crear la cuenta (`dias_prueba`).
+ * El cierre, en la noche (frontend/sitio/DESIGN.md §7, fila 10): la gloria en oro con el medallón de la columna, el
+ * aro que gira y los llamados. La prueba de 30 días es la del backend al crear la cuenta (`dias_prueba`).
  */
 export function Cierre() {
   const { Enlace } = useEntorno()
@@ -27,23 +27,22 @@ export function Cierre() {
         <div className="landing-gloria">
           <span className="landing-cierre-halo" aria-hidden="true" />
           <span className="landing-cierre-roseta" aria-hidden="true" />
-          <span className="landing-cierre-roseta is-exterior" aria-hidden="true" />
           {dibujar && (
             <Suspense fallback={null}>
               <GloriaDelCierre />
             </Suspense>
           )}
         </div>
-        <RevelaBloque className="landing-cierre-texto" delay={0.08} y={14}>
+        <RevelaBloque className="landing-cierre-texto" delay={0.08}>
           <h2 id="cierre-titulo" className="landing-h2 landing-cierre-titulo">Empezá por el caso que tenés sobre el escritorio</h2>
           <p className="landing-cierre-bajada">
-            Cargá la Historia Laboral, calculá el haber y llevá la liquidación al juzgado con su constancia.
+            Con la Historia Laboral de Mi ANSES en PDF, o con un promedio para simular.
           </p>
           <div className="landing-heroe-acciones">
             <BotonMagnetico><LlamadoPrincipal grande /></BotonMagnetico>
             {acceso !== 'abierta' && (
               <BotonMagnetico>
-                <Enlace to="/ingresar" className="landing-secundario is-noche is-grande"
+                <Enlace to="/ingresar" className="landing-secundario is-grande"
                   data-espera={esperando || undefined} inert={esperando}>
                   Ingresar
                 </Enlace>
@@ -52,7 +51,7 @@ export function Cierre() {
           </div>
           {acceso !== 'abierta' && (
             <p className="landing-cierre-nota" data-espera={esperando || undefined}>
-              Al crear la cuenta se abre tu estudio, con 30 días de prueba.
+              30 días de prueba. Al crear la cuenta se abre tu estudio.
             </p>
           )}
         </RevelaBloque>

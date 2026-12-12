@@ -26,10 +26,11 @@ export class Grabado {
   /**
    * Abre una fase de la obra: lo que se dibuje después se graba, en la animación, entre `inicio` y `inicio + duracion`
    * segundos, en el orden en que se dibujó. `guia`: una línea de trazado que después queda tenue. `luz`: cada línea
-   * de la fase, aunque sea fina, se dibuja sola y con su luz.
+   * de la fase, aunque sea fina, se dibuja sola y con su luz. `tinta`: el color con que la pinta la interfaz (las láminas
+   * del sitio: oro, jade, sello o lacre); sin ella, la tinta del grabado.
    */
-  fase(id, inicio, duracion, { guia = false, soloObra = false, luz = false } = {}) {
-    this.faseActual = { id, inicio, duracion, guia, soloObra, luz, trazos: { fino: [], medio: [], grueso: [] } }
+  fase(id, inicio, duracion, { guia = false, soloObra = false, luz = false, tinta } = {}) {
+    this.faseActual = { id, inicio, duracion, guia, soloObra, luz, tinta, trazos: { fino: [], medio: [], grueso: [] } }
     this.fases.push(this.faseActual)
   }
 
@@ -156,8 +157,11 @@ export class Grabado {
     console.log(`${name}: ${(svg.length / 1024).toFixed(1)} KB`)
   }
 
-  /** Escribe la obra por fases como un módulo de TypeScript (para animar la construcción en la interfaz). */
-  saveObra(ruta, nombre) {
+  /**
+   * Escribe la obra por fases como un módulo de TypeScript (para animar la construcción en la interfaz). `origen`: el
+   * script que la genera, para el aviso de la primera línea.
+   */
+  saveObra(ruta, nombre, { origen = 'scripts/generar-grabados.mjs' } = {}) {
     const strokes = { fino: 0.9, medio: 1.4, grueso: 2.2 }
     const fases = this.fases
       .map((f) => ({
@@ -166,13 +170,14 @@ export class Grabado {
         duracion: f.duracion,
         guia: f.guia,
         ...(f.luz ? { luz: true } : {}),
+        ...(f.tinta ? { tinta: f.tinta } : {}),
         trazos: Object.entries(f.trazos).filter(([, paths]) => paths.length).map(([ancho, paths]) => {
           const d = paths.join('')
           return { ancho: r(strokes[ancho] * this.grosor), largo: largoRuta(d), d }
         }),
       }))
       .filter((f) => f.trazos.length)
-    const ts = `// Generado por scripts/generar-grabados.mjs: no editar a mano.
+    const ts = `// Generado por ${origen}: no editar a mano.
 ` +
       `import type { Obra } from './tipos'
 
@@ -275,11 +280,14 @@ export function rayos(g, solid, cx, cy, { rx, ry, ox = cx, oy = cy, paso = 2.6, 
   }
 }
 
-/** Una rama de laurel: un tallo `f(t)` con hojas en pares que se achican hacia la punta. */
-export function laurel(g, f, { hojas = 10, largo = 15, ancho = 3.6, abre = 0.85, oculto } = {}) {
+/**
+ * Una rama de laurel: un tallo `f(t)` con hojas en pares que se achican hacia la punta. `grupo`: el grosor del tallo y
+ * de las hojas (las láminas del sitio las quieren como contornos, para que cada hoja se trace con su luz).
+ */
+export function laurel(g, f, { hojas = 10, largo = 15, ancho = 3.6, abre = 0.85, oculto, grupo = 'fino' } = {}) {
   const n = hojas * 3
   const tallo = Array.from({ length: n + 1 }, (_, i) => f(i / n))
-  g.trazo('fino', tallo, oculto)
+  g.trazo(grupo, tallo, oculto)
   for (let i = 3; i <= n; i += 3) {
     const [x, y] = tallo[i]
     const [px, py] = tallo[i - 1]
@@ -291,7 +299,7 @@ export function laurel(g, f, { hojas = 10, largo = 15, ancho = 3.6, abre = 0.85,
       const mid = [(x + tip[0]) / 2, (y + tip[1]) / 2]
       const nx = -Math.sin(la) * ancho
       const ny = Math.cos(la) * ancho
-      g.trazo('fino', [[x, y], [mid[0] + nx, mid[1] + ny], tip, [mid[0] - nx, mid[1] - ny]], oculto, true)
+      g.trazo(grupo, [[x, y], [mid[0] + nx, mid[1] + ny], tip, [mid[0] - nx, mid[1] - ny]], oculto, true)
     }
   }
 }

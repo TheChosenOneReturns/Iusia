@@ -1,0 +1,83 @@
+/*
+ * Los tokens del sitio público, «La lámina viva» (frontend/sitio/DESIGN.md §3, §4, §5 y §8).
+ * Viven acá y no en frontend/sitio/src/estilos/: la landing es una sola en dos lugares (la raíz de la app y la portada
+ * del sitio), y los dos la pintan con estos tokens. Cada color se resuelve con light-dark() según el color-scheme.
+ */
+
+/* La cursiva de verdad para «número por número» y el lema (la app carga solo la redonda). */
+@import "@fontsource-variable/newsreader/wght-italic.css";
+
+.landing {
+  /* ── Color (§3) ─────────────────────────────────────────────── */
+  --s-papel: light-dark(#fbf8f2, #14102a);
+  --s-papel-hondo: light-dark(#f3ede1, #1d1839);
+  --s-tinta: light-dark(#1b1433, #eee8ff);
+  --s-tinta-suave: light-dark(#4d4566, #b9b0d9);
+  --s-violeta: light-dark(#6b2fd6, #a98bff);
+  --s-violeta-hondo: light-dark(#4a1fa8, #c9b8ff);
+  --s-oro: light-dark(#8a5a12, #e2b867);
+  --s-jade: light-dark(#0f6e57, #5fcfae);
+  --s-sello: light-dark(#2f5bd3, #8faaff);
+  --s-lacre: light-dark(#a8231c, #ff8a80);
+  --s-noche: light-dark(#1e1442, #0e0a20);
+  --s-noche-tinta: #ede6ff;
+  --s-noche-lila: #c9b8ff;
+  --s-noche-oro: #e6c27a;
+  /* El texto de los llamados violetas (7,0:1). */
+  --s-sobre-violeta: light-dark(#ffffff, #14102a);
+
+  /* El holograma: solo el aro del héroe, el brillo de los llamados y el de los billetes. Nunca detrás de texto. */
+  --s-aurora: linear-gradient(115deg, #6b2fd6, #b04bd8 35%, #e6c27a 70%, #4fb3a0);
+
+  /* ── Espacio y retícula (§5) ───────────────────────────────── */
+  --s-ancho: 76rem;
+  --s-medianil: 1.5rem;
+  --s-margen: clamp(1rem, 4vw, 2rem);
+  --s-seccion: clamp(3.5rem, 5.5vw, 5rem);
+  --s-radio: 14px;
+  --s-filete: color-mix(in srgb, var(--s-tinta) 12%, transparent);
+  --s-filete-fuerte: color-mix(in srgb, var(--s-tinta) 22%, transparent);
+  --s-sombra: 0 1px 0 rgb(27 20 51 / 6%), 0 8px 24px -12px rgb(27 20 51 / 18%);
+
+  /* ── Tipografía (§4) ───────────────────────────────────────── */
+  --s-h1: clamp(2.75rem, 5vw + 1rem, 5.5rem);
+  --s-h2: clamp(2rem, 2.4vw + 1rem, 3.25rem);
+  --s-cuerpo: 1.0625rem;
+  --s-medida: 34rem;
+
+  /* ── Movimiento (§8) ───────────────────────────────────────── */
+  --ease-rodillo: cubic-bezier(0.45, 0.05, 0.25, 1);
+  --dur-rodillo: 1200ms;
+  --dur-escena: 2400ms;
+  --escalon: 40ms;
+
+  /* ── Los tokens de la app, traducidos al marfil ──────────────
+     La marca, el mazo, el sello, el QR y las citas de norma son componentes de la app: dentro de la landing toman
+     el papel y la tinta del sitio. */
+  --surface-canvas: var(--s-papel);
+  --surface-paper: var(--s-papel);
+  --surface-recessed: var(--s-papel-hondo);
+  --text-primary: var(--s-tinta);
+  --text-secondary: var(--s-tinta-suave);
+  --text-muted: var(--s-tinta-suave);
+  --border-subtle: var(--s-filete);
+  --border-default: var(--s-filete-fuerte);
+  --border-strong: color-mix(in srgb, var(--s-tinta) 34%, transparent);
+  --focus-ring: var(--s-violeta);
+  --panel-shadow: var(--s-sombra);
+  --chart-legal: var(--s-jade);
+  --chart-judicial: var(--s-sello);
+  --tone-accent-text: var(--s-violeta-hondo);
+  --tone-accent-accent: var(--s-violeta);
+  --tone-accent-bg: color-mix(in srgb, var(--s-violeta) 9%, var(--s-papel));
+  --tone-official-text: var(--s-jade);
+  --tone-official-accent: var(--s-jade);
+  --tone-official-bg: color-mix(in srgb, var(--s-jade) 9%, var(--s-papel));
+  --tone-official-border: color-mix(in srgb, var(--s-jade) 35%, transparent);
+  --ink-night: var(--s-noche);
+  --text-on-ink: var(--s-noche-tinta);
+  --text-on-ink-soft: color-mix(in srgb, var(--s-noche-tinta) 84%, transparent);
+  --text-on-ink-label: var(--s-noche-oro);
+  --text-on-ink-accent: var(--s-noche-lila);
+  --focus-ring-on-ink: var(--s-noche-lila);
+}
