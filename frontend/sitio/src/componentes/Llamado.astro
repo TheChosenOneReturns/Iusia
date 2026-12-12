@@ -17,9 +17,9 @@ const { titulo, bajada, volver } = Astro.props
     <h2 id="llamado-titulo" class="landing-h2">{titulo}</h2>
     <p class="sitio-llamado-bajada">{bajada}</p>
     <div class="landing-heroe-acciones">
-      <a href={urlApp('/crear-cuenta')} class="landing-cta is-noche is-grande" data-llamado="crear-cuenta">Crear cuenta</a>
-      <a href={urlIngresar(volver)} class="landing-secundario is-noche is-grande" data-llamado="ingresar">Ingresar</a>
+      <a href={urlApp('/crear-cuenta')} class="landing-cta is-grande" data-llamado="crear-cuenta">Crear cuenta</a>
+      <a href={urlIngresar(volver)} class="landing-secundario is-grande" data-llamado="ingresar">Ingresar</a>
     </div>
-    <p class="landing-cierre-nota">Al crear la cuenta se abre tu estudio, con 30 días de prueba.</p>
+    <p class="landing-cierre-nota">30 días de prueba. Al crear la cuenta se abre tu estudio.</p>
   </div>
 </section>

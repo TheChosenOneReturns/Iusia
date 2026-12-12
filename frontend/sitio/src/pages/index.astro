@@ -1,15 +1,18 @@
 ---
 /**
- * La portada del sitio público: la landing v4 de la app (#271, DESIGN.md §11.17), con las mismas piezas de
- * `features/landing/` montadas como islas (`islas/Landing.tsx`). El encabezado y el pie son los del sitio. Los montos
- * salen de los ejemplos dorados del contrato (`features/landing/ejemplo.ts`): el sitio no llama al motor ni calcula.
+ * La portada del sitio público (frontend/sitio/DESIGN.md §7): las mismas piezas de `features/landing/` que la raíz de
+ * la app, montadas como islas (`islas/Landing.tsx`). Las preguntas son HTML sin islas (`<details>`); la franja de los
+ * datos se hidrata solo si hay API, y sin ella muestra los datos del ejemplo. El encabezado y el pie son los del
+ * sitio. Los montos salen de los ejemplos dorados del contrato: el sitio no llama al motor ni calcula.
  */
 import { BandaEmision } from '../../../src/features/landing/OrnamentosLanding'
+import { Preguntas } from '../../../src/features/landing/Preguntas'
 import { URL_API, urlApp } from '../../../src/features/landing/enlaces'
 import { DESCRIPCION, aplicacion } from '../contenido/sitio'
 import {
   CierreIsla,
   CifraDictadaIsla,
+  ComoFuncionaIsla,
   ConstanciaIsla,
   DatosAlDiaIsla,
   HeroeIsla,
@@ -32,15 +35,15 @@ const cerca = { rootMargin: '400px' }
   datos={[aplicacion(sitio, urlApp(''))]}
 >
   <HeroeIsla client:idle />
-  <BandaEmision tono="papel" />
+  <ComoFuncionaIsla client:visible={cerca} />
   <CifraDictadaIsla client:visible={cerca} />
-  <OficialYJudicialIsla client:visible={cerca} />
-  <BandaEmision tono="papel" />
   <QueCalculaIsla client:visible={cerca} />
-  <ConstanciaIsla client:visible={cerca} />
   <BandaEmision tono="papel" />
+  <OficialYJudicialIsla client:visible={cerca} />
+  <ConstanciaIsla client:visible={cerca} />
   <PrivacidadIsla client:visible={cerca} />
-  {URL_API && <DatosAlDiaIsla client:idle />}
-  <BandaEmision tono="noche" />
+  {URL_API ? <DatosAlDiaIsla client:visible={cerca} /> : <DatosAlDiaIsla />}
+  <Preguntas />
+  <BandaEmision tono="papel" />
   <CierreIsla client:visible={{ rootMargin: '600px' }} />
 </Sitio>
