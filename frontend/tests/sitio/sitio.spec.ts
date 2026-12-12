@@ -53,7 +53,7 @@ test.describe('cada página', () => {
   }
 })
 
-test('la portada: el h1, los llamados a la plataforma, la cifra del ejemplo dorado y los datos al día', async ({ page }) => {
+test('la portada: el h1, los llamados a la plataforma, la cifra del ejemplo dorado y los datos del servidor', async ({ page }) => {
   await page.goto('/')
   await expect(page).toHaveTitle('Iusia · Cálculo previsional argentino con trazabilidad')
   await expect(page.getByRole('heading', { level: 1, name: TITULO })).toBeVisible()
@@ -61,19 +61,28 @@ test('la portada: el h1, los llamados a la plataforma, la cifra del ejemplo dora
   await expect(encabezado.getByRole('link', { name: 'Crear cuenta' })).toHaveAttribute('href', `${APP}/crear-cuenta`)
   await expect(encabezado.getByRole('link', { name: 'Ingresar' })).toHaveAttribute('href', `${APP}/ingresar`)
 
-  // «Ver un cálculo» baja a la cifra, que el mazo dicta al entrar en vista.
-  await page.getByRole('link', { name: 'Ver un cálculo' }).click()
-  await expect(page).toHaveURL(/#trazabilidad$/)
+  // «Ver cómo funciona» baja al recorrido en cuatro pasos.
+  await page.getByRole('link', { name: 'Ver cómo funciona' }).click()
+  await expect(page).toHaveURL(/#como-funciona$/)
+  await expect(page.getByRole('heading', { level: 3, name: 'Cargás el caso' })).toBeVisible()
+
+  // En el sitio, «Trazabilidad» es una página; la cifra de la portada se dicta al entrar en vista.
+  await expect(encabezado.getByRole('link', { name: 'Trazabilidad' })).toHaveAttribute('href', '/trazabilidad/')
+  await page.locator('#trazabilidad').scrollIntoViewIfNeeded()
   await expect(page.locator('.landing-veredicto .result-total')).toHaveText('$ 1.253.182,22')
   await expect(page.locator('.landing-veredicto .verdict-amount')).not.toHaveAttribute('data-espera', /.*/)
+  await page.getByRole('button', { name: /Prestación Básica Universal \(PBU\): \$ 203\.182,22/ }).click()
+  await expect(page.locator('.s-ecuacion-detalle')).toContainText('Prestación Básica Universal (PBU)')
+  await page.getByText('Ver los 7 pasos').click()
   await expect(page.getByRole('list', { name: 'Pasos del cálculo' }).getByText(/Prestación Básica Universal/)).toBeVisible()
 
   // Cada billete lleva a la página de su módulo.
   await expect(page.getByRole('link', { name: /Haber inicial/ }).first()).toHaveAttribute('href', '/funciones/haber-inicial/')
 
   // La versión de los datos sale de /v1/salud, que devuelve Prism.
-  await page.getByRole('heading', { name: 'Datos oficiales al día' }).scrollIntoViewIfNeeded()
-  await expect(page.getByRole('heading', { name: 'Datos oficiales al día' })).toBeVisible()
+  const datos = page.getByRole('heading', { name: /Con los datos oficiales/ })
+  await datos.scrollIntoViewIfNeeded()
+  await expect(page.getByText('Lo que informa el servidor ahora')).toBeVisible()
 })
 
 test('la portada imprime cada pieza al entrar en vista; con movimiento reducido, nada espera', async ({ page, browser }) => {
@@ -154,8 +163,12 @@ test.describe('sin JavaScript', () => {
     await page.goto('/')
     await expect(page.getByRole('heading', { level: 1, name: TITULO })).toBeVisible()
     await expect(page.locator('.landing-veredicto .result-total')).toHaveText('$ 1.253.182,22')
+    // Los siete pasos van plegados, en el HTML, y se abren sin JavaScript.
+    await page.getByText('Ver los 7 pasos').click()
     await expect(page.getByRole('list', { name: 'Pasos del cálculo' }).getByText(/Prestación Básica Universal/)).toBeVisible()
     await expect(page.getByRole('img', { name: /Código QR para verificar la constancia/ })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 3, name: 'Entregás' })).toBeVisible()
+    await expect(page.getByText('Los datos con que se calcularon los ejemplos de esta página')).toBeVisible()
     await expect(page.locator('.landing-billete')).toHaveCount(MODULOS.length)
     await expect(page.locator('.landing')).not.toHaveAttribute('data-emision', /.*/)
   })
