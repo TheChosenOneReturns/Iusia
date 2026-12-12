@@ -10,6 +10,7 @@ import { useSession } from '../../lib/casos/session'
 import { movimientoPermitido } from '../../lib/movimiento'
 import { Cierre } from './Cierre'
 import { CifraDictada } from './CifraDictada'
+import { ComoFunciona } from './ComoFunciona'
 import { ConstanciaDeEjemplo } from './ConstanciaDeEjemplo'
 import { DatosAlDia } from './DatosAlDia'
 import { ContextoDeEntorno, useAcceso, type Acceso, type DatosDelServidor, type EntornoLanding, type PropsDeEnlaceDeModulo } from './entorno'
@@ -17,6 +18,7 @@ import { Heroe } from './Heroe'
 import { BarraEmisionScroll, ProveedorMotionLanding } from './MotionLanding'
 import { OficialYJudicial } from './OficialYJudicial'
 import { BandaEmision } from './OrnamentosLanding'
+import { Preguntas } from './Preguntas'
 import { Privacidad } from './Privacidad'
 import { QueCalcula } from './QueCalcula'
 import { useScrollspy } from './vista'
@@ -59,7 +61,7 @@ function AccionesDelEncabezado() {
   if (acceso === 'abierta') {
     return (
       <div className="landing-acciones">
-        <ShellLink to="/inicio" className="landing-cta is-noche">Abrir Iusia</ShellLink>
+        <ShellLink to="/inicio" className="landing-cta">Abrir Iusia</ShellLink>
       </div>
     )
   }
@@ -67,13 +69,20 @@ function AccionesDelEncabezado() {
   const esperando = acceso === 'cargando'
   return (
     <div className="landing-acciones" data-espera={esperando || undefined} inert={esperando}>
-      <ShellLink to="/ingresar" className="landing-enlace-noche">Ingresar</ShellLink>
-      <ShellLink to="/crear-cuenta" className="landing-cta is-noche">Crear cuenta</ShellLink>
+      <ShellLink to="/ingresar" className="landing-enlace">Ingresar</ShellLink>
+      <ShellLink to="/crear-cuenta" className="landing-cta">Crear cuenta</ShellLink>
     </div>
   )
 }
 
-const SECCIONES_NAVEGACION = ['trazabilidad', 'oficial-y-judicial', 'que-calcula', 'constancia'] as const
+/** Las anclas del encabezado (frontend/sitio/DESIGN.md §7, fila 0): en el sitio, las mismas cuatro son páginas. */
+const ANCLAS = [
+  { id: 'que-calcula', texto: 'Funciones' },
+  { id: 'trazabilidad', texto: 'Trazabilidad' },
+  { id: 'privacidad', texto: 'Privacidad' },
+  { id: 'preguntas', texto: 'Preguntas' },
+] as const
+const SECCIONES_NAVEGACION = ANCLAS.map(({ id }) => id)
 
 function Encabezado() {
   const navRef = useRef<HTMLElement>(null)
@@ -86,10 +95,7 @@ function Encabezado() {
         <NombreIusia className="landing-marca-nombre" />
       </Link>
       <nav ref={navRef} aria-label="Secciones de la página" className="landing-anclas">
-        <a href="#trazabilidad">Trazabilidad</a>
-        <a href="#oficial-y-judicial">Oficial y judicial</a>
-        <a href="#que-calcula">Qué calcula</a>
-        <a href="#constancia">Constancias</a>
+        {ANCLAS.map(({ id, texto }) => <a key={id} href={`#${id}`}>{texto}</a>)}
       </nav>
       <AccionesDelEncabezado />
       <BarraEmisionScroll />
@@ -101,7 +107,7 @@ function Pie() {
   const acceso = useAcceso()
   const esperando = acceso === 'cargando'
   return (
-    <footer className="landing-pie landing-noche">
+    <footer className="landing-pie">
       <div className="landing-contenedor landing-pie-grilla">
         <div className="landing-pie-identidad">
           <span className="landing-pie-marca">
@@ -111,9 +117,7 @@ function Pie() {
           <p className="landing-pie-desc">Cálculo previsional argentino con trazabilidad normativa.</p>
         </div>
         <nav aria-label="Enlaces del pie" className="landing-pie-enlaces">
-          <a href="#trazabilidad">Trazabilidad</a>
-          <a href="#oficial-y-judicial">Oficial y judicial</a>
-          <a href="#que-calcula">Qué calcula</a>
+          {ANCLAS.map(({ id, texto }) => <a key={id} href={`#${id}`}>{texto}</a>)}
           <ShellLink to="/verificacion">Verificar una constancia</ShellLink>
           {acceso === 'abierta'
             ? <ShellLink to="/inicio">Abrir Iusia</ShellLink>
@@ -124,16 +128,16 @@ function Pie() {
               </>
             )}
         </nav>
-        <p className="landing-pie-nota">Los ejemplos de esta página son ficticios: no son datos de una persona real.</p>
+        <p className="landing-pie-nota">Los ejemplos de este sitio son ficticios: no son datos de una persona real.</p>
       </div>
     </footer>
   )
 }
 
 /**
- * La landing pública de Iusia en `/` (DESIGN.md §11.17), «La emisión»: la página se imprime como un documento de
- * valor mientras se baja. Va fuera de `RequireSession`, en su propio chunk. Los montos salen de los ejemplos dorados
- * del contrato (`ejemplo.ts`): la landing no llama al motor ni calcula.
+ * La landing pública de Iusia en `/` (DESIGN.md §11.17): la misma portada del sitio (frontend/sitio/DESIGN.md §7),
+ * con el router y la sesión de la plataforma. Va fuera de `RequireSession`, en su propio chunk. Los montos salen de
+ * los ejemplos dorados del contrato (`ejemplo.ts`): la landing no llama al motor ni calcula.
  */
 export function LandingPage() {
   useEffect(() => {
@@ -150,16 +154,16 @@ export function LandingPage() {
           <Encabezado />
           <main id="contenido" tabIndex={-1} className="landing-main">
             <Heroe />
-            <BandaEmision tono="papel" />
+            <ComoFunciona />
             <CifraDictada />
-            <OficialYJudicial />
-            <BandaEmision tono="papel" />
             <QueCalcula />
-            <ConstanciaDeEjemplo />
             <BandaEmision tono="papel" />
+            <OficialYJudicial />
+            <ConstanciaDeEjemplo />
             <Privacidad />
             <DatosAlDia />
-            <BandaEmision tono="noche" />
+            <Preguntas />
+            <BandaEmision tono="papel" />
             <Cierre />
           </main>
           <Pie />
