@@ -15,6 +15,9 @@ export interface Pieza {
   largo: number
   /** Solo los contornos largos (y las guías) llevan luz en la punta. */
   conLuz: boolean
+  /** La fase a la que pertenece y su color (las láminas del sitio pintan cada fase por separado). */
+  fase?: string
+  tinta?: string
 }
 
 /** Desde este grosor, la línea es un contorno; las más finas son el rayado. */
@@ -129,7 +132,7 @@ function agendar(lineas: Tramo[], desde: number, ventana: number, { guia = false
  * que los llena; una fase de un solo tipo usa toda su ventana.
  */
 export function piezasDeLaObra(obra: Obra): Pieza[] {
-  return obra.fases.flatMap(piezasDeLaFase)
+  return obra.fases.flatMap((fase) => piezasDeLaFase(fase).map((pieza) => ({ ...pieza, fase: fase.id, tinta: fase.tinta })))
 }
 
 function piezasDeLaFase(fase: FaseObra): Pieza[] {
