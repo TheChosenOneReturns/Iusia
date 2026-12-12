@@ -9,6 +9,7 @@ from decimal import Decimal
 
 from motor import formato
 from motor.actualizacion import (
+    DetallePromedio,
     FuenteDeActualizacion,
     SinCoeficientesCargados,
     promedio_autonomo,
@@ -91,6 +92,8 @@ class _Promedios:
     por_tipo: dict[TipoServicio, Decimal]
     pasos: tuple[Paso, ...]
     advertencias: tuple[str, ...]
+    detalle: DetallePromedio | None = None
+    """El promedio de dependencia mes por mes, cuando sale de remuneraciones (T-85)."""
 
     @property
     def general(self) -> Decimal:
@@ -202,9 +205,11 @@ def _promedios(
 
     por_tipo: dict[TipoServicio, Decimal] = {}
     pasos = []
+    detalle = None
     if "dependencia" in tipos:
         dep = promedio_dependencia(s.remuneraciones, s.fecha_cese, fuente, s.criterio_actualizacion)
         por_tipo["dependencia"] = dep.valor
+        detalle = dep.detalle
         topeados = (
             "1 mes topeado" if dep.meses_con_tope == 1 else f"{dep.meses_con_tope} meses topeados"
         )
@@ -258,7 +263,7 @@ def _promedios(
         )
     if not por_tipo:
         raise ErrorDeSolicitud("No hay servicios con aportes para calcular el haber.")
-    return _Promedios(por_tipo, tuple(pasos), ())
+    return _Promedios(por_tipo, tuple(pasos), (), detalle)
 
 
 def _aplicar_tope_de_anios(
@@ -659,6 +664,7 @@ def calcular_haber_inicial(
         anios_pc=total_pc,
         anios_pap=total_pap,
         promedio_actualizado=formato.redondear(promedios.general),
+        detalle_promedio=promedios.detalle if s.detalle_promedio else None,
         haber_minimo=montos.haber_minimo,
         haber_maximo=montos.haber_maximo,
         requisitos=tuple(requisitos),

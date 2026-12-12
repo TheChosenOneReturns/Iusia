@@ -1,0 +1,875 @@
+{
+  "summary": "Dorado: el promedio de las remuneraciones mes por mes, los 120 meses del período: 36 computados, 6 con SAC y 1 topeado; promedio de $ 2.206.902,62",
+  "value": {
+    "periodo_alta": "2026-11",
+    "haber_inicial": "1394909.64",
+    "haber_sin_topes": "1394909.64",
+    "tope_aplicado": "ninguno",
+    "componentes": {
+      "pbu": "203182.22",
+      "pc": "132414.16",
+      "pap": "1059313.26"
+    },
+    "anios_computados": {
+      "pc": 4,
+      "pap": 32,
+      "total": 36
+    },
+    "promedio_actualizado": "2206902.62",
+    "detalle_promedio": {
+      "desde": "2016-11",
+      "hasta": "2026-10",
+      "meses_computados": 36,
+      "meses_con_tope": 1,
+      "meses_con_sac": 6,
+      "suma_actualizada": "79448494.34",
+      "promedio": "2206902.62",
+      "meses": [
+        {
+          "periodo": "2016-11",
+          "computa": false
+        },
+        {
+          "periodo": "2016-12",
+          "computa": false
+        },
+        {
+          "periodo": "2017-01",
+          "computa": false
+        },
+        {
+          "periodo": "2017-02",
+          "computa": false
+        },
+        {
+          "periodo": "2017-03",
+          "computa": false
+        },
+        {
+          "periodo": "2017-04",
+          "computa": false
+        },
+        {
+          "periodo": "2017-05",
+          "computa": false
+        },
+        {
+          "periodo": "2017-06",
+          "computa": false
+        },
+        {
+          "periodo": "2017-07",
+          "computa": false
+        },
+        {
+          "periodo": "2017-08",
+          "computa": false
+        },
+        {
+          "periodo": "2017-09",
+          "computa": false
+        },
+        {
+          "periodo": "2017-10",
+          "computa": false
+        },
+        {
+          "periodo": "2017-11",
+          "computa": false
+        },
+        {
+          "periodo": "2017-12",
+          "computa": false
+        },
+        {
+          "periodo": "2018-01",
+          "computa": false
+        },
+        {
+          "periodo": "2018-02",
+          "computa": false
+        },
+        {
+          "periodo": "2018-03",
+          "computa": false
+        },
+        {
+          "periodo": "2018-04",
+          "computa": false
+        },
+        {
+          "periodo": "2018-05",
+          "computa": false
+        },
+        {
+          "periodo": "2018-06",
+          "computa": false
+        },
+        {
+          "periodo": "2018-07",
+          "computa": false
+        },
+        {
+          "periodo": "2018-08",
+          "computa": false
+        },
+        {
+          "periodo": "2018-09",
+          "computa": false
+        },
+        {
+          "periodo": "2018-10",
+          "computa": false
+        },
+        {
+          "periodo": "2018-11",
+          "computa": false
+        },
+        {
+          "periodo": "2018-12",
+          "computa": false
+        },
+        {
+          "periodo": "2019-01",
+          "computa": false
+        },
+        {
+          "periodo": "2019-02",
+          "computa": false
+        },
+        {
+          "periodo": "2019-03",
+          "computa": false
+        },
+        {
+          "periodo": "2019-04",
+          "computa": false
+        },
+        {
+          "periodo": "2019-05",
+          "computa": false
+        },
+        {
+          "periodo": "2019-06",
+          "computa": false
+        },
+        {
+          "periodo": "2019-07",
+          "computa": false
+        },
+        {
+          "periodo": "2019-08",
+          "computa": false
+        },
+        {
+          "periodo": "2019-09",
+          "computa": false
+        },
+        {
+          "periodo": "2019-10",
+          "computa": false
+        },
+        {
+          "periodo": "2019-11",
+          "computa": false
+        },
+        {
+          "periodo": "2019-12",
+          "computa": false
+        },
+        {
+          "periodo": "2020-01",
+          "computa": false
+        },
+        {
+          "periodo": "2020-02",
+          "computa": false
+        },
+        {
+          "periodo": "2020-03",
+          "computa": false
+        },
+        {
+          "periodo": "2020-04",
+          "computa": false
+        },
+        {
+          "periodo": "2020-05",
+          "computa": false
+        },
+        {
+          "periodo": "2020-06",
+          "computa": false
+        },
+        {
+          "periodo": "2020-07",
+          "computa": false
+        },
+        {
+          "periodo": "2020-08",
+          "computa": false
+        },
+        {
+          "periodo": "2020-09",
+          "computa": false
+        },
+        {
+          "periodo": "2020-10",
+          "computa": false
+        },
+        {
+          "periodo": "2020-11",
+          "computa": false
+        },
+        {
+          "periodo": "2020-12",
+          "computa": false
+        },
+        {
+          "periodo": "2021-01",
+          "computa": false
+        },
+        {
+          "periodo": "2021-02",
+          "computa": false
+        },
+        {
+          "periodo": "2021-03",
+          "computa": false
+        },
+        {
+          "periodo": "2021-04",
+          "computa": false
+        },
+        {
+          "periodo": "2021-05",
+          "computa": false
+        },
+        {
+          "periodo": "2021-06",
+          "computa": false
+        },
+        {
+          "periodo": "2021-07",
+          "computa": false
+        },
+        {
+          "periodo": "2021-08",
+          "computa": false
+        },
+        {
+          "periodo": "2021-09",
+          "computa": false
+        },
+        {
+          "periodo": "2021-10",
+          "computa": false
+        },
+        {
+          "periodo": "2021-11",
+          "computa": false
+        },
+        {
+          "periodo": "2021-12",
+          "computa": false
+        },
+        {
+          "periodo": "2022-01",
+          "computa": false
+        },
+        {
+          "periodo": "2022-02",
+          "computa": false
+        },
+        {
+          "periodo": "2022-03",
+          "computa": false
+        },
+        {
+          "periodo": "2022-04",
+          "computa": false
+        },
+        {
+          "periodo": "2022-05",
+          "computa": false
+        },
+        {
+          "periodo": "2022-06",
+          "computa": false
+        },
+        {
+          "periodo": "2022-07",
+          "computa": false
+        },
+        {
+          "periodo": "2022-08",
+          "computa": false
+        },
+        {
+          "periodo": "2022-09",
+          "computa": false
+        },
+        {
+          "periodo": "2022-10",
+          "computa": false
+        },
+        {
+          "periodo": "2022-11",
+          "computa": false
+        },
+        {
+          "periodo": "2022-12",
+          "computa": false
+        },
+        {
+          "periodo": "2023-01",
+          "computa": false
+        },
+        {
+          "periodo": "2023-02",
+          "computa": false
+        },
+        {
+          "periodo": "2023-03",
+          "computa": false
+        },
+        {
+          "periodo": "2023-04",
+          "computa": false
+        },
+        {
+          "periodo": "2023-05",
+          "computa": false
+        },
+        {
+          "periodo": "2023-06",
+          "computa": false
+        },
+        {
+          "periodo": "2023-07",
+          "computa": false
+        },
+        {
+          "periodo": "2023-08",
+          "computa": false
+        },
+        {
+          "periodo": "2023-09",
+          "computa": false
+        },
+        {
+          "periodo": "2023-10",
+          "computa": false
+        },
+        {
+          "periodo": "2023-11",
+          "computa": true,
+          "remuneracion": "850000.00",
+          "computable": "850000.00",
+          "tope": "957320.12",
+          "topeada": false,
+          "tomada": "850000.00",
+          "coeficiente": "6.332171227060",
+          "actualizada": "5382345.54"
+        },
+        {
+          "periodo": "2023-12",
+          "computa": true,
+          "remuneracion": "1275000.00",
+          "sac": "425000.00",
+          "computable": "850000.00",
+          "tope": "1157112.83",
+          "topeada": false,
+          "tomada": "850000.00",
+          "coeficiente": "5.087380924917",
+          "actualizada": "4324273.79"
+        },
+        {
+          "periodo": "2024-01",
+          "computa": true,
+          "remuneracion": "850000.00",
+          "computable": "850000.00",
+          "tope": "1157112.83",
+          "topeada": false,
+          "tomada": "850000.00",
+          "coeficiente": "5.087380924917",
+          "actualizada": "4324273.79"
+        },
+        {
+          "periodo": "2024-02",
+          "computa": true,
+          "remuneracion": "879750.00",
+          "computable": "879750.00",
+          "tope": "1157112.83",
+          "topeada": false,
+          "tomada": "879750.00",
+          "coeficiente": "5.087380924917",
+          "actualizada": "4475623.37"
+        },
+        {
+          "periodo": "2024-03",
+          "computa": true,
+          "remuneracion": "879750.00",
+          "computable": "879750.00",
+          "tope": "1471616.10",
+          "topeada": false,
+          "tomada": "879750.00",
+          "coeficiente": "3.955988208922",
+          "actualizada": "3480280.63"
+        },
+        {
+          "periodo": "2024-04",
+          "computa": true,
+          "remuneracion": "879750.00",
+          "computable": "879750.00",
+          "tope": "1874838.91",
+          "topeada": false,
+          "tomada": "879750.00",
+          "coeficiente": "3.955988208922",
+          "actualizada": "3480280.63"
+        },
+        {
+          "periodo": "2024-05",
+          "computa": true,
+          "remuneracion": "910541.25",
+          "computable": "910541.25",
+          "tope": "2081258.67",
+          "topeada": false,
+          "tomada": "910541.25",
+          "coeficiente": "3.955988208922",
+          "actualizada": "3602090.45"
+        },
+        {
+          "periodo": "2024-06",
+          "computa": true,
+          "remuneracion": "1365811.88",
+          "sac": "455270.63",
+          "computable": "910541.25",
+          "tope": "2265033.81",
+          "topeada": false,
+          "tomada": "910541.25",
+          "coeficiente": "2.714352970219",
+          "actualizada": "2471530.35"
+        },
+        {
+          "periodo": "2024-07",
+          "computa": true,
+          "remuneracion": "910541.25",
+          "computable": "910541.25",
+          "tope": "2359712.22",
+          "topeada": false,
+          "tomada": "910541.25",
+          "coeficiente": "2.714352970219",
+          "actualizada": "2471530.35"
+        },
+        {
+          "periodo": "2024-08",
+          "computa": true,
+          "remuneracion": "942410.19",
+          "computable": "942410.19",
+          "tope": "2467787.04",
+          "topeada": false,
+          "tomada": "942410.19",
+          "coeficiente": "2.714352970219",
+          "actualizada": "2558033.90"
+        },
+        {
+          "periodo": "2024-09",
+          "computa": true,
+          "remuneracion": "942410.19",
+          "computable": "942410.19",
+          "tope": "2567238.86",
+          "topeada": false,
+          "tomada": "942410.19",
+          "coeficiente": "2.053064862041",
+          "actualizada": "1934829.25"
+        },
+        {
+          "periodo": "2024-10",
+          "computa": true,
+          "remuneracion": "942410.19",
+          "computable": "942410.19",
+          "tope": "2674292.72",
+          "topeada": false,
+          "tomada": "942410.19",
+          "coeficiente": "2.053064862041",
+          "actualizada": "1934829.25"
+        },
+        {
+          "periodo": "2024-11",
+          "computa": true,
+          "remuneracion": "975394.55",
+          "computable": "975394.55",
+          "tope": "2767090.68",
+          "topeada": false,
+          "tomada": "975394.55",
+          "coeficiente": "2.053064862041",
+          "actualizada": "2002548.28"
+        },
+        {
+          "periodo": "2024-12",
+          "computa": true,
+          "remuneracion": "1463091.83",
+          "sac": "487697.28",
+          "computable": "975394.55",
+          "tope": "2841525.42",
+          "topeada": false,
+          "tomada": "975394.55",
+          "coeficiente": "1.781972308333",
+          "actualizada": "1738126.08"
+        },
+        {
+          "periodo": "2025-01",
+          "computa": true,
+          "remuneracion": "975394.55",
+          "computable": "975394.55",
+          "tope": "2910574.49",
+          "topeada": false,
+          "tomada": "975394.55",
+          "coeficiente": "1.781972308333",
+          "actualizada": "1738126.08"
+        },
+        {
+          "periodo": "2025-02",
+          "computa": true,
+          "remuneracion": "1009533.36",
+          "computable": "1009533.36",
+          "tope": "2989160.00",
+          "topeada": false,
+          "tomada": "1009533.36",
+          "coeficiente": "1.781972308333",
+          "actualizada": "1798960.49"
+        },
+        {
+          "periodo": "2025-03",
+          "computa": true,
+          "remuneracion": "1009533.36",
+          "computable": "1009533.36",
+          "tope": "3055220.44",
+          "topeada": false,
+          "tomada": "1009533.36",
+          "coeficiente": "1.592679641005",
+          "actualizada": "1607863.23"
+        },
+        {
+          "periodo": "2025-04",
+          "computa": true,
+          "remuneracion": "1009533.36",
+          "computable": "1009533.36",
+          "tope": "3128545.73",
+          "topeada": false,
+          "tomada": "1009533.36",
+          "coeficiente": "1.592679641005",
+          "actualizada": "1607863.23"
+        },
+        {
+          "periodo": "2025-05",
+          "computa": true,
+          "remuneracion": "1044867.03",
+          "computable": "1044867.03",
+          "tope": "3245240.49",
+          "topeada": false,
+          "tomada": "1044867.03",
+          "coeficiente": "1.592679641005",
+          "actualizada": "1664138.45"
+        },
+        {
+          "periodo": "2025-06",
+          "computa": true,
+          "remuneracion": "1567300.55",
+          "sac": "522433.52",
+          "computable": "1044867.03",
+          "tope": "3335458.18",
+          "topeada": false,
+          "tomada": "1044867.03",
+          "coeficiente": "1.405107623937",
+          "actualizada": "1468150.63"
+        },
+        {
+          "periodo": "2025-07",
+          "computa": true,
+          "remuneracion": "1044867.03",
+          "computable": "1044867.03",
+          "tope": "3385490.05",
+          "topeada": false,
+          "tomada": "1044867.03",
+          "coeficiente": "1.405107623937",
+          "actualizada": "1468150.63"
+        },
+        {
+          "periodo": "2025-08",
+          "computa": true,
+          "remuneracion": "1081437.37",
+          "computable": "1081437.37",
+          "tope": "3440334.99",
+          "topeada": false,
+          "tomada": "1081437.37",
+          "coeficiente": "1.405107623937",
+          "actualizada": "1519535.89"
+        },
+        {
+          "periodo": "2025-09",
+          "computa": true,
+          "remuneracion": "1081437.37",
+          "computable": "1081437.37",
+          "tope": "3505701.35",
+          "topeada": false,
+          "tomada": "1081437.37",
+          "coeficiente": "1.304973848638",
+          "actualizada": "1411247.49"
+        },
+        {
+          "periodo": "2025-10",
+          "computa": true,
+          "remuneracion": "1081437.37",
+          "computable": "1081437.37",
+          "tope": "3571608.54",
+          "topeada": false,
+          "tomada": "1081437.37",
+          "coeficiente": "1.304973848638",
+          "actualizada": "1411247.49"
+        },
+        {
+          "periodo": "2025-11",
+          "computa": true,
+          "remuneracion": "1119287.68",
+          "computable": "1119287.68",
+          "tope": "3645898.00",
+          "topeada": false,
+          "tomada": "1119287.68",
+          "coeficiente": "1.304973848638",
+          "actualizada": "1460641.15"
+        },
+        {
+          "periodo": "2025-12",
+          "computa": true,
+          "remuneracion": "1678931.52",
+          "sac": "559643.84",
+          "computable": "1119287.68",
+          "tope": "3731212.01",
+          "topeada": false,
+          "tomada": "1119287.68",
+          "coeficiente": "1.234591804169",
+          "actualizada": "1381863.40"
+        },
+        {
+          "periodo": "2026-01",
+          "computa": true,
+          "remuneracion": "1119287.68",
+          "computable": "1119287.68",
+          "tope": "3823372.95",
+          "topeada": false,
+          "tomada": "1119287.68",
+          "coeficiente": "1.234591804169",
+          "actualizada": "1381863.40"
+        },
+        {
+          "periodo": "2026-02",
+          "computa": true,
+          "remuneracion": "1158462.75",
+          "computable": "1158462.75",
+          "tope": "3932339.08",
+          "topeada": false,
+          "tomada": "1158462.75",
+          "coeficiente": "1.234591804169",
+          "actualizada": "1430228.62"
+        },
+        {
+          "periodo": "2026-03",
+          "computa": true,
+          "remuneracion": "9500000.00",
+          "computable": "9500000.00",
+          "tope": "4045590.45",
+          "topeada": true,
+          "tomada": "4045590.45",
+          "coeficiente": "1.172833570139",
+          "actualizada": "4744804.29"
+        },
+        {
+          "periodo": "2026-04",
+          "computa": true,
+          "remuneracion": "1158462.75",
+          "computable": "1158462.75",
+          "tope": "4162912.57",
+          "topeada": false,
+          "tomada": "1158462.75",
+          "coeficiente": "1.172833570139",
+          "actualizada": "1358684.00"
+        },
+        {
+          "periodo": "2026-05",
+          "computa": true,
+          "remuneracion": "1199008.95",
+          "computable": "1199008.95",
+          "tope": "4303619.01",
+          "topeada": false,
+          "tomada": "1199008.95",
+          "coeficiente": "1.172833570139",
+          "actualizada": "1406237.95"
+        },
+        {
+          "periodo": "2026-06",
+          "computa": true,
+          "remuneracion": "1798513.43",
+          "sac": "599504.48",
+          "computable": "1199008.95",
+          "tope": "4414652.38",
+          "topeada": false,
+          "tomada": "1199008.95",
+          "coeficiente": "1.078964618601",
+          "actualizada": "1293688.23"
+        },
+        {
+          "periodo": "2026-07",
+          "computa": true,
+          "remuneracion": "1199008.95",
+          "computable": "1199008.95",
+          "tope": "4509567.41",
+          "topeada": false,
+          "tomada": "1199008.95",
+          "coeficiente": "1.078964618601",
+          "actualizada": "1293688.23"
+        },
+        {
+          "periodo": "2026-08",
+          "computa": true,
+          "remuneracion": "1240974.26",
+          "computable": "1240974.26",
+          "tope": "4594798.23",
+          "topeada": false,
+          "tomada": "1240974.26",
+          "coeficiente": "1.078964618601",
+          "actualizada": "1338967.32"
+        },
+        {
+          "periodo": "2026-09",
+          "computa": true,
+          "remuneracion": "1240974.26",
+          "computable": "1240974.26",
+          "tope": "4691748.47",
+          "topeada": false,
+          "tomada": "1240974.26",
+          "coeficiente": "1.000000000000",
+          "actualizada": "1240974.26"
+        },
+        {
+          "periodo": "2026-10",
+          "computa": true,
+          "remuneracion": "1240974.26",
+          "computable": "1240974.26",
+          "tope": "4769631.49",
+          "topeada": false,
+          "tomada": "1240974.26",
+          "coeficiente": "1.000000000000",
+          "actualizada": "1240974.26"
+        }
+      ]
+    },
+    "haber_minimo": "444158.46",
+    "haber_maximo": "2988765.82",
+    "suplemento_smvm": {
+      "aplica": true,
+      "via_acceso": "aportes",
+      "meses_aportes_efectivos": 440,
+      "smvm": "398800.00",
+      "piso": "327016.00",
+      "monto": "0.00",
+      "formula": "máx(0; 82 % × $ 398.800,00 − $ 1.394.909,64) = $ 0,00",
+      "norma": "Ley 24.241 art. 125 bis · Res. SSS 25-E/2017 · Res. CNEPYSMVM 4/2026 art. 1 inc. c",
+      "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm"
+    },
+    "bono_previsional": {
+      "monto": "0.00",
+      "haber_considerado": "1394909.64",
+      "maximo": "70000.00",
+      "formula": "máx(0; mín($ 70.000,00; $ 444.158,46 + $ 70.000,00 − $ 1.394.909,64)) = $ 0,00",
+      "norma": "Decreto 1296/2026 arts. 1, 3 y 4",
+      "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/349760/20261029"
+    },
+    "total_mensual": "1394909.64",
+    "tasa_sustitucion": "63.21",
+    "neto_estimado": {
+      "total_mensual": "1394909.64",
+      "base_aporte": "1394909.64",
+      "aporte_inssjp": "70369.82",
+      "neto": "1324539.82",
+      "formula": "$ 1.394.909,64 − aporte al INSSJP sobre el haber inicial: 3 % × $ 444.158,46 + 6 % × $ 950.751,18 = $ 70.369,82",
+      "norma": "Ley 19.032 art. 8 inc. a y art. 9 (texto según la Ley 25.615 art. 6)",
+      "fuente_url": "https://biblioteca.afip.gob.ar/dcp/LEY_C_019032_1971_05_13",
+      "advertencias": []
+    },
+    "requisitos": [
+      {
+        "requisito": "Edad",
+        "cumple": true,
+        "detalle": "65 años al cese; se exigen 65 (varón)."
+      },
+      {
+        "requisito": "Servicios con aportes",
+        "cumple": true,
+        "detalle": "36 años; se exigen 30."
+      }
+    ],
+    "trazabilidad": [
+      {
+        "paso": "Promedio de remuneraciones actualizado",
+        "valor": "2206902.62",
+        "unidad": "pesos",
+        "formula": "Promedio de 36 remuneraciones de 2016-11 a 2026-10, con tope mensual (1 mes topeado por la base imponible máxima) y actualizadas al cese; sin el SAC informado en 6 meses; coeficiente = índice de 2026-11 (236370,027667255) / índice del mes devengado",
+        "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
+        "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+      },
+      {
+        "paso": "Años computados",
+        "valor": "36",
+        "unidad": "anios",
+        "formula": "4 años antes del 01/07/1994 (PC, hasta 35) + 32 años desde esa fecha (PAP, sin tope)",
+        "norma": "Ley 24.241 arts. 24 y 30 · Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+        "fuente": "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"
+      },
+      {
+        "paso": "Prestación Básica Universal (PBU)",
+        "valor": "203182.22",
+        "unidad": "pesos",
+        "formula": "Valor fijo mensual vigente en 2026-11",
+        "norma": "Ley 24.241 art. 20 · Res. ANSES 304/2026 art. 4",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+      },
+      {
+        "paso": "Prestación Compensatoria (PC)",
+        "valor": "132414.16",
+        "unidad": "pesos",
+        "formula": "0,015 × 4 años × $ 2.206.902,62",
+        "norma": "Ley 24.241 art. 24 inc. a)"
+      },
+      {
+        "paso": "Prestación Adicional por Permanencia (PAP)",
+        "valor": "1059313.26",
+        "unidad": "pesos",
+        "formula": "0,015 × 32 años × $ 2.206.902,62",
+        "norma": "Ley 24.241 art. 30"
+      },
+      {
+        "paso": "Haber sin topes",
+        "valor": "1394909.64",
+        "unidad": "pesos",
+        "formula": "PBU + PC + PAP",
+        "norma": "Ley 24.241 art. 17"
+      },
+      {
+        "paso": "Haber inicial",
+        "valor": "1394909.64",
+        "unidad": "pesos",
+        "formula": "mín($ 2.988.765,82; máx($ 444.158,46; $ 1.394.909,64))",
+        "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 304/2026 arts. 1 y 2",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+      }
+    ],
+    "advertencias": [],
+    "version_datos": "2026-12"
+  }
+}

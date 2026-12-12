@@ -143,23 +143,10 @@ jobs:
       - name: Instalar dependencias
         run: pip install -r requirements-dev.txt
 
-      - name: Seguir el PR de datos abierto, o empezar una rama nueva desde main
+      - name: Seguir el PR de datos abierto, la rama que quedó sin PR o una nueva desde main
         # Cada PR de datos tiene su rama, con la fecha y la hora en que empezó: el job no reescribe
-        # ramas.
-        run: |
-          rama=$(gh pr list --state open --limit 100 --json headRefName \
-            --jq "[.[].headRefName | select(startswith(\"$PREFIJO\"))][0] // empty")
-          if [ -n "$rama" ]; then
-            git fetch origin "$rama"
-            git switch -C "$rama" "origin/$rama"
-            echo "PR_ABIERTO=si" >> "$GITHUB_ENV"
-          else
-            # Con la hora, no choca con la rama de un PR de datos cerrado sin mergear ese día.
-            rama="$PREFIJO$(date -u +%Y-%m-%d-%H%M)"
-            git switch -C "$rama"
-            echo "PR_ABIERTO=no" >> "$GITHUB_ENV"
-          fi
-          echo "RAMA=$rama" >> "$GITHUB_ENV"
+        # ramas. La lógica está en scripts/pr_de_datos.sh.
+        run: bash scripts/pr_de_datos.sh seguir
 
       - name: Descargar IPC, RIPTE y tasa pasiva
         id: series
@@ -173,51 +160,12 @@ jobs:
         run: pytest -q
 
       - name: Abrir o actualizar el PR de datos
+        # Si GitHub no deja que Actions abra el PR, deja el issue «Datos: series para revisar» con
+        # el enlace para abrirlo a mano y cómo habilitarlo, en lugar de fallar.
         env:
           SERIES: ${{ steps.series.outcome }}
           TESTS: ${{ steps.tests.outcome }}
-        run: |
-          if git diff --quiet -- data; then
-            echo "Las series no cambiaron."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data
-          git commit -q -m "chore(backend): series oficiales al $(date -u +%F)" \
-            -m "IPC y RIPTE de datos.gob.ar y tasa pasiva del BCRA, del job datos de backend-ci."
-          git push origin "$RAMA"
-          {
-            echo "<!-- bot:claude -->"
-            echo "Series que publican las APIs oficiales, bajadas por el job \`datos\` de"
-            echo "\`backend-ci\` con \`scripts/actualizar_series.py\`. Solo cambia \`backend/data/\`."
-            echo
-            if [ "$TESTS" = success ]; then
-              echo "**Tests:** pasan con estos datos."
-            else
-              echo "**Tests:** fallan con estos datos. Revisar el registro del job antes de mergear."
-            fi
-            if [ "$SERIES" != success ]; then
-              echo
-              echo "**Descarga:** alguna fuente no respondió y su tabla quedó como estaba; el"
-              echo "registro del job dice cuál. Se vuelve a intentar en la próxima corrida."
-            fi
-            echo
-            echo '```'
-            git diff --stat origin/main -- data
-            echo
-            python -m scripts.estado_datos || true  # sale con 1 si alguna tabla venció
-            echo '```'
-            echo
-            echo "Al mergear, hay que construir la imagen y reiniciar el servicio: las tablas se"
-            echo "leen al arrancar."
-          } > ../cuerpo.md
-          if [ "$PR_ABIERTO" = si ]; then
-            gh pr edit "$RAMA" --body-file ../cuerpo.md
-          else
-            gh pr create --base main --head "$RAMA" \
-              --title "Datos: series oficiales al día" --body-file ../cuerpo.md
-          fi
+        run: bash scripts/pr_de_datos.sh publicar
 
       - name: Issue con los datos para cargar a mano
         if: always()

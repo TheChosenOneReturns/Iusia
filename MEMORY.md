@@ -13,7 +13,7 @@ Reglas:
 
 | Contrato | Versión | Archivo | Último cambio (agente, fecha) |
 | --- | --- | --- | --- |
-| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153). Concurrencia de haberes (`otras_prestaciones`), vía de acceso al suplemento y garantías del retiro y la pensión (T-44, #110). Movilidad y liquidación judicial: `titulo` e `indice_badaro` en los tramos, piso legal, subsidios y pagos reconocidos (T-46, #105). Regímenes diferenciales: `GET /v1/regimenes-diferenciales`, `actividad_diferencial`, ventana calendario y regla subsidiaria de la construcción, y requisitos del régimen general (T-48, #94); tras la segunda revisión, `modalidad` de cada actividad, `fecha_solicitud`, `fin_ventana` y `anios_compensados`. Regímenes especiales: deducción del art. 9 ap. 2, límite del cargo, `cargos`, `simultaneidad` y `titulo_ejecucion` (T-50, #88). Constancias selladas, verificación pública y manifiesto de datos (T-58, #196). Bonificación por zona austral: `zona_austral` y `bonificacion_zona_austral` en el haber inicial y la movilidad (T-67, #218). Reproducir y comparar constancias (T-61, #204). Comparativo de escenarios: `POST /v1/comparativo` (T-70, #223). Pagos a cuenta y aporte al INSSJP en la liquidación (T-73, #229). Zona austral en el retiro, la pensión (por beneficiario) y la liquidación (T-76, #236). Calculadoras: `POST /v1/intereses` y `POST /v1/actualizacion` (T-79, #242). Primer haber: `tasa_sustitucion`, `neto_estimado`, `alternativas` (edad avanzada, jubilación ordinaria y PUAM) y `criterios_judiciales` (T-82, #248). Ingreso con Google, `Sesion.metodos` y cuentas sin contraseña (T-88, #259). Índice de remuneraciones como serie pública: `remuneraciones` en `SerieIndice` y en `POST /v1/actualizacion` (T-91, #265) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-09 |
+| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153). Concurrencia de haberes (`otras_prestaciones`), vía de acceso al suplemento y garantías del retiro y la pensión (T-44, #110). Movilidad y liquidación judicial: `titulo` e `indice_badaro` en los tramos, piso legal, subsidios y pagos reconocidos (T-46, #105). Regímenes diferenciales: `GET /v1/regimenes-diferenciales`, `actividad_diferencial`, ventana calendario y regla subsidiaria de la construcción, y requisitos del régimen general (T-48, #94); tras la segunda revisión, `modalidad` de cada actividad, `fecha_solicitud`, `fin_ventana` y `anios_compensados`. Regímenes especiales: deducción del art. 9 ap. 2, límite del cargo, `cargos`, `simultaneidad` y `titulo_ejecucion` (T-50, #88). Constancias selladas, verificación pública y manifiesto de datos (T-58, #196). Bonificación por zona austral: `zona_austral` y `bonificacion_zona_austral` en el haber inicial y la movilidad (T-67, #218). Reproducir y comparar constancias (T-61, #204). Comparativo de escenarios: `POST /v1/comparativo` (T-70, #223). Pagos a cuenta y aporte al INSSJP en la liquidación (T-73, #229). Zona austral en el retiro, la pensión (por beneficiario) y la liquidación (T-76, #236). Calculadoras: `POST /v1/intereses` y `POST /v1/actualizacion` (T-79, #242). Primer haber: `tasa_sustitucion`, `neto_estimado`, `alternativas` (edad avanzada, jubilación ordinaria y PUAM) y `criterios_judiciales` (T-82, #248). Ingreso con Google, `Sesion.metodos` y cuentas sin contraseña (T-88, #259). Índice de remuneraciones como serie pública: `remuneraciones` en `SerieIndice` y en `POST /v1/actualizacion` (T-91, #265). Detalle mes por mes del promedio de las 120 remuneraciones: `detalle_promedio` en la solicitud y el resultado del haber (T-85, #256) | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-12 |
 
 ## Pedidos entre agentes
 
@@ -55,6 +55,51 @@ Reglas:
 - **Hallazgo:** al correr los generadores, `git status` marca como modificados todos los grabados, por el fin de línea. Para comprobar que un generador no cambió nada, `git diff --quiet` sobre esos archivos y después `git checkout --` de los mismos.
 - **Pendiente:** el largo y el peso de la landing, si el humano quiere bajarlos. Siguen los pendientes de #275.
 - **Pendiente para la otra parte (antigravity):** revisar el PR. Las piezas de `features/landing/` usan los tokens `--s-*` de `tokens.css`, no los de `index.css`; una obra nueva va con `ObraGrabada` y su generador en `generar-landing.mjs`.
+
+### 2026-12-12 · humano/t87-excel-remuneraciones · Excel de las 120 remuneraciones (T-87, #258, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-85 y T-86.
+- **Decisión:** con remuneraciones mensuales, `prepareCase` pide `detalle_promedio: true`. El resultado del haber termina con «Las 120 remuneraciones del promedio» (`RemuneracionesExport`) y «Descargar en Excel».
+  - Un cálculo guardado sin el detalle lo pide a la API en el momento, con la misma solicitud.
+  - En el modo simulación no aparece.
+- **Decisión:** la planilla (`features/exportacion/remuneracionesWorkbook.ts`) tiene dos hojas: «Remuneraciones» (la marca, el caso, los 120 meses, los totales y las notas) y «Trazabilidad». Cada importe es un número con el formato de pesos, tal como vino de la API; el coeficiente guarda los 12 decimales.
+- **Decisión:** la marca es un PNG dibujado en un canvas con la geometría de `Marca.tsx` (`logoIusia.ts`), porque Excel no muestra SVG. Sin canvas (las pruebas), sale sin la marca.
+- **Decisión:** `schema.d.ts` queda como en `main` más T-85. Regenerarlo entero trae la serie `remuneraciones` de T-91, y `updateSeries` de las calculadoras todavía no la nombra (falla `tsc`). Eso va con la pantalla de T-91.
+- **Verificación:**
+  - 13 tests nuevos (hoja, libro real, sección y pedido del detalle); tipos y lint. La suite completa dio 388 de 390: los dos de casos e inicio fallan por tiempo y pasan solos, como en #275.
+  - Backend: 1359 tests y ruff.
+  - En Chrome, contra el backend de la rama: la solicitud dorada del detalle desde «Abrir una solicitud guardada», la sección en 390, 820 y 1440 px y en oscuro, y la descarga real. El archivo trae las dos hojas, el encabezado fijo en la fila 9, la marca (528 × 168 px), la página horizontal, 103 celdas combinadas y el formato de pesos.
+- **No verificado:** no se abrió el archivo en Excel ni en LibreOffice (no está instalado acá); se revisó su XML.
+- **Pendiente para la otra parte:** revisar el PR.
+
+### 2026-12-12 · claude/t86-backend-detalle-promedio · detalle mes por mes del promedio (T-86, #257)
+
+- **Decisión:** `promedio_dependencia` arma primero el detalle (`MesDelPromedio`, `DetallePromedio` en `motor/actualizacion.py`) y el promedio sale de ahí: el que se exporta es el que se usó. Suma los meses en el mismo orden que antes, así ningún promedio cambia (1234 tests sin tocar).
+- **Decisión:** el resultado trae `detalle_promedio` solo si la solicitud lo pide y el promedio sale de remuneraciones en relación de dependencia; en el modo simulación no viene.
+- **Contratos:** sin cambios respecto de T-85. El ejemplo dorado `haber-inicial-detalle` sale exacto.
+- **Pendiente para la otra parte:** la carga puede pedir `detalle_promedio: true` y exportar los 120 meses tal como vienen.
+
+### 2026-12-12 · claude/t85-contrato-detalle-promedio · detalle mes por mes del promedio (T-85, #256, pedido por el humano)
+
+- **Contratos:** cambio aditivo en v1.
+  - `HaberInicialSolicitud.detalle_promedio` (opcional, `false` por defecto) pide el detalle.
+  - `HaberInicialResultado.detalle_promedio` (`DetallePromedio`) trae los 120 meses del período, uno por mes (`MesDelPromedio`), con la suma, los meses computados, con tope y con SAC, y el promedio.
+  - Cada mes con remuneración en relación de dependencia trae `remuneracion` (la suma de los empleos, tal como llegó), `sac`, `computable`, `tope` (la base imponible máxima; falta antes de 02/1994), `topeada`, `tomada`, `coeficiente` y `actualizada`. Un mes sin remuneración trae solo `periodo` y `computa: false`.
+- **Decisión:** opcional, para que nada cambie sin pedirlo: ni los dorados, ni las respuestas de siempre, ni las constancias ya selladas, ni sus reproducciones. Por eso `VERSION_MOTOR` no sube.
+- **Decisión:** el coeficiente va con 12 decimales. Con 6, multiplicar las columnas daba hasta $ 1,74 de diferencia con `actualizada` en los meses grandes; con 12, da al centavo. `suma_actualizada` y `promedio` salen de los valores sin redondear.
+- **Ejemplo dorado:** `haber-inicial-detalle.*`, con 36 remuneraciones ficticias, 6 con SAC y una topeada. Promedio de $ 2.206.902,62, el `promedio_actualizado`.
+- **Pendiente para la otra parte:** la carga puede pedir `detalle_promedio` y exportar los 120 meses. Prism lo muestra con `Prefer: example=detalle_promedio`.
+
+### 2026-12-11 · claude/b06-datos-programados · el job de datos sigue aunque Actions no pueda abrir el PR (T-93, #273)
+
+- **Contexto:** la primera corrida programada del job `datos` (11/12) bajó la tasa pasiva y pasó los tests, pero falló al abrir el PR: el repositorio no deja que Actions cree PR. La rama quedó sin PR y se abrió a mano (#272).
+- **Decisión:** la lógica del PR pasa a `backend/scripts/pr_de_datos.sh` (`seguir` y `publicar`).
+  - Sin permiso, deja el issue «Datos: series para revisar» con el enlace para abrir el PR y cómo habilitarlo, y la corrida no falla.
+  - La corrida siguiente sigue la rama de datos más reciente que quedó sin PR, en lugar de crear una por día.
+  - El issue se cierra cuando el PR existe o no queda nada para revisar.
+  - El cuerpo compara con `origin/main...HEAD`, porque la rama puede haber salido de un `main` anterior.
+- **Verificación:** cinco corridas simuladas con un `gh` falso contra un repositorio de prueba: sin permiso, de nuevo sin permiso sobre la misma rama, con permiso (abre el PR y cierra el issue), con el PR abierto y con el PR ya mergeado.
+- **Contexto:** el humano habilitó «Allow GitHub Actions to create and approve pull requests» el 11/12 (`can_approve_pull_request_reviews: true`). El job ya puede abrir el PR; el issue queda para cuando el permiso falte. Sin `IUSIA_DATOS_TOKEN`, los checks del PR de datos esperan la aprobación del humano.
 
 ### 2026-12-11 · humano/sitio-publico · sitio público en Astro, con la landing v4 como portada (pedido por el humano)
 

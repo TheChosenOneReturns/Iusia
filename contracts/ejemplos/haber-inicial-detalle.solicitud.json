@@ -1,0 +1,210 @@
+{
+  "summary": "Dorado: varón con 36 remuneraciones de 11/2023 a 10/2026 (datos ficticios), con el SAC informado en junio y diciembre y un mes por encima del tope; pide el detalle del promedio",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "prestacion": "jubilacion_ordinaria",
+    "criterio_actualizacion": "oficial",
+    "afiliado": {
+      "sexo": "varon",
+      "fecha_nacimiento": "1961-05-20"
+    },
+    "servicios": [
+      {
+        "desde": "1990-03-01",
+        "hasta": "2026-10-31",
+        "tipo": "dependencia",
+        "con_aportes": true
+      }
+    ],
+    "remuneraciones": [
+      {
+        "periodo": "2023-11",
+        "monto": "850000.00",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2023-12",
+        "monto": "1275000.00",
+        "tipo": "dependencia",
+        "sac": "425000.00"
+      },
+      {
+        "periodo": "2024-01",
+        "monto": "850000.00",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2024-02",
+        "monto": "879750.00",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2024-03",
+        "monto": "879750.00",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2024-04",
+        "monto": "879750.00",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2024-05",
+        "monto": "910541.25",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2024-06",
+        "monto": "1365811.88",
+        "tipo": "dependencia",
+        "sac": "455270.63"
+      },
+      {
+        "periodo": "2024-07",
+        "monto": "910541.25",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2024-08",
+        "monto": "942410.19",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2024-09",
+        "monto": "942410.19",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2024-10",
+        "monto": "942410.19",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2024-11",
+        "monto": "975394.55",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2024-12",
+        "monto": "1463091.83",
+        "tipo": "dependencia",
+        "sac": "487697.28"
+      },
+      {
+        "periodo": "2025-01",
+        "monto": "975394.55",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2025-02",
+        "monto": "1009533.36",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2025-03",
+        "monto": "1009533.36",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2025-04",
+        "monto": "1009533.36",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2025-05",
+        "monto": "1044867.03",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2025-06",
+        "monto": "1567300.55",
+        "tipo": "dependencia",
+        "sac": "522433.52"
+      },
+      {
+        "periodo": "2025-07",
+        "monto": "1044867.03",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2025-08",
+        "monto": "1081437.37",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2025-09",
+        "monto": "1081437.37",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2025-10",
+        "monto": "1081437.37",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2025-11",
+        "monto": "1119287.68",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2025-12",
+        "monto": "1678931.52",
+        "tipo": "dependencia",
+        "sac": "559643.84"
+      },
+      {
+        "periodo": "2026-01",
+        "monto": "1119287.68",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2026-02",
+        "monto": "1158462.75",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2026-03",
+        "monto": "9500000.00",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2026-04",
+        "monto": "1158462.75",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2026-05",
+        "monto": "1199008.95",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2026-06",
+        "monto": "1798513.43",
+        "tipo": "dependencia",
+        "sac": "599504.48"
+      },
+      {
+        "periodo": "2026-07",
+        "monto": "1199008.95",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2026-08",
+        "monto": "1240974.26",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2026-09",
+        "monto": "1240974.26",
+        "tipo": "dependencia"
+      },
+      {
+        "periodo": "2026-10",
+        "monto": "1240974.26",
+        "tipo": "dependencia"
+      }
+    ],
+    "detalle_promedio": true
+  }
+}
