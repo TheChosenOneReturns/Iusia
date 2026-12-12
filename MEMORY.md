@@ -52,7 +52,7 @@ Reglas:
   - teléfono (CPU ×4, 4G lenta): en el sitio, LCP de 1,36 a 1,46 s, CLS de 0,042 e INP de 128 a 136 ms. En la raíz de la app, LCP de 4,3 s e INP de 96 a 784 ms;
   - cuadros por segundo con CPU ×4, contra #270: obra del héroe 14 a 20 contra 1, página quieta 41 a 50 contra 10 y billetes 14 a 16 contra 8 y 9;
   - el paquete principal de la app no cambia: 429,75 kB.
-- **Hallazgo:** al medir, `git status` marcaba como modificados todos los grabados regenerados, por el fin de línea. Para comprobar que un generador no cambió nada, `git diff --quiet` sobre esos archivos y después `git checkout --` de los mismos.
+- **Hallazgo:** al correr los generadores, `git status` marca como modificados todos los grabados, por el fin de línea. Para comprobar que un generador no cambió nada, `git diff --quiet` sobre esos archivos y después `git checkout --` de los mismos.
 - **Pendiente:** el largo y el peso de la landing, si el humano quiere bajarlos. Siguen los pendientes de #275.
 - **Pendiente para la otra parte (antigravity):** revisar el PR. Las piezas de `features/landing/` usan los tokens `--s-*` de `tokens.css`, no los de `index.css`; una obra nueva va con `ObraGrabada` y su generador en `generar-landing.mjs`.
 
