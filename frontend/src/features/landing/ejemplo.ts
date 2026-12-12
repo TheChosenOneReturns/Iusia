@@ -3,6 +3,7 @@ import liquidacionDorada from '../../../../contracts/ejemplos/liquidacion-badaro
 import constanciaDorada from '../../../../contracts/ejemplos/constancia.json'
 import comparativoDorado from '../../../../contracts/ejemplos/comparativo.resultado.json'
 import verificacionDorada from '../../../../contracts/ejemplos/verificacion.json'
+import clavePublicaDorada from '../../../../contracts/ejemplos/clave-publica.json'
 import type { components } from '../../api/schema'
 
 /**
@@ -18,6 +19,7 @@ export type Comparativo = components['schemas']['ComparativoResultado']
 export type EscenarioComparativo = Comparativo['escenarios'][number]
 export type Verificacion = components['schemas']['VerificacionConstancia']
 export type Paso = components['schemas']['Paso']
+type ClavePublica = components['schemas']['ClavePublica']
 
 /** El caso de ejemplo ficticio: jubilación ordinaria con alta en noviembre de 2026 (modo simulación). */
 export const HABER: HaberInicial = haberDorado.value as HaberInicial
@@ -33,3 +35,6 @@ export const COMPARATIVO: Comparativo = comparativoDorado.value as Comparativo
 
 /** El resultado de verificación criptográfica de la constancia de ejemplo (`contracts/ejemplos/verificacion.json`). */
 export const VERIFICACION: Verificacion = verificacionDorada.value as Verificacion
+
+/** La clave pública de ejemplo del contrato: firma la constancia de ejemplo, y con ella se comprueba en el navegador. */
+export const CLAVE_PUBLICA: ClavePublica = clavePublicaDorada.value as ClavePublica
