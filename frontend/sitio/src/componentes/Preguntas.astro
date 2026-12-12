@@ -1,0 +1,19 @@
+---
+/** Preguntas frecuentes a la vista (sin plegar): lo mismo que publica el FAQPage de la página. */
+import type { Pregunta } from '../contenido/sitio'
+
+interface Props {
+  preguntas: readonly Pregunta[]
+}
+
+const { preguntas } = Astro.props
+---
+
+<dl class="sitio-preguntas">
+  {preguntas.map(({ pregunta, respuesta }) => (
+    <div class="sitio-pregunta">
+      <dt>{pregunta}</dt>
+      <dd>{respuesta}</dd>
+    </div>
+  ))}
+</dl>

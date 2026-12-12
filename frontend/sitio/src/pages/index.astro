@@ -1,0 +1,46 @@
+---
+/**
+ * La portada del sitio público: la landing v4 de la app (#271, DESIGN.md §11.17), con las mismas piezas de
+ * `features/landing/` montadas como islas (`islas/Landing.tsx`). El encabezado y el pie son los del sitio. Los montos
+ * salen de los ejemplos dorados del contrato (`features/landing/ejemplo.ts`): el sitio no llama al motor ni calcula.
+ */
+import { BandaEmision } from '../../../src/features/landing/OrnamentosLanding'
+import { URL_API, urlApp } from '../../../src/features/landing/enlaces'
+import { DESCRIPCION, aplicacion } from '../contenido/sitio'
+import {
+  CierreIsla,
+  CifraDictadaIsla,
+  ConstanciaIsla,
+  DatosAlDiaIsla,
+  HeroeIsla,
+  OficialYJudicialIsla,
+  PrivacidadIsla,
+  QueCalculaIsla,
+} from '../islas/Landing'
+import Sitio from '../layouts/Sitio.astro'
+
+const sitio = Astro.site ?? new URL(Astro.url.origin)
+// Las islas se hidratan antes de llegar, para que su entrada no se vea a medias.
+const cerca = { rootMargin: '400px' }
+---
+
+<Sitio
+  titulo="Iusia · Cálculo previsional argentino con trazabilidad"
+  descripcion={DESCRIPCION}
+  pagina="portada"
+  emision
+  datos={[aplicacion(sitio, urlApp(''))]}
+>
+  <HeroeIsla client:idle />
+  <BandaEmision tono="papel" />
+  <CifraDictadaIsla client:visible={cerca} />
+  <OficialYJudicialIsla client:visible={cerca} />
+  <BandaEmision tono="papel" />
+  <QueCalculaIsla client:visible={cerca} />
+  <ConstanciaIsla client:visible={cerca} />
+  <BandaEmision tono="papel" />
+  <PrivacidadIsla client:visible={cerca} />
+  {URL_API && <DatosAlDiaIsla client:idle />}
+  <BandaEmision tono="noche" />
+  <CierreIsla client:visible={{ rootMargin: '600px' }} />
+</Sitio>

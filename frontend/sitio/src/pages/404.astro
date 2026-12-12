@@ -1,0 +1,19 @@
+---
+/** La página que no existe. No va al sitemap ni se indexa. */
+import Portada from '../componentes/Portada.astro'
+import Sitio from '../layouts/Sitio.astro'
+---
+
+<Sitio titulo="Página no encontrada · Iusia" descripcion="Esta dirección no existe en el sitio de Iusia." pagina="no-encontrada" indexar={false}>
+  <Portada
+    migas={[{ nombre: 'Inicio', ruta: '/' }, { nombre: 'Página no encontrada', ruta: '/404/' }]}
+    rotulo="Error 404"
+    titulo="Esta página no existe"
+    bajada="Puede que la dirección haya cambiado. Desde acá podés volver al inicio o ver las funciones."
+  >
+    <div class="landing-heroe-acciones sitio-portada-acciones">
+      <a href="/" class="landing-cta is-noche">Volver al inicio</a>
+      <a href="/funciones/" class="landing-secundario is-noche">Ver las funciones</a>
+    </div>
+  </Portada>
+</Sitio>

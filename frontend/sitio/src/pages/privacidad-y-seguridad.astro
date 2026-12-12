@@ -1,0 +1,99 @@
+---
+/**
+ * Privacidad y seguridad (DESIGN.md §11.17). Cada frase dice solo lo que hace el código, verificado en:
+ * - features/caso/readHistoryDocument.ts y HistoryDocumentInput.tsx (el PDF y el CUIL);
+ * - backend/persistencia/cifrado.py (AES-256-GCM), secretos.py (scrypt) y base.py (las constancias no se modifican);
+ * - backend/api/sesion.py (cookie HttpOnly, Secure, SameSite=Lax, 12 horas; X-CSRF-Token), limites.py (intentos);
+ * - backend/api/observabilidad.py (el registro de accesos y las cabeceras).
+ * No es la política de privacidad legal: esa se publica cuando el humano tenga el texto.
+ */
+import { PrivacidadIsla } from '../islas/Landing'
+import Llamado from '../componentes/Llamado.astro'
+import Portada from '../componentes/Portada.astro'
+import { type Miga } from '../contenido/sitio'
+import Sitio from '../layouts/Sitio.astro'
+
+const migas: Miga[] = [
+  { nombre: 'Inicio', ruta: '/' },
+  { nombre: 'Privacidad y seguridad', ruta: '/privacidad-y-seguridad/' },
+]
+
+const SECCIONES = [
+  {
+    id: 'cuenta',
+    titulo: 'La cuenta y la sesión',
+    puntos: [
+      'Las contraseñas se guardan con scrypt: Iusia no las puede leer.',
+      'La sesión vive en una cookie HttpOnly y Secure, que el código de la página no puede leer, y vence a las 12 horas.',
+      'Cada operación que guarda o cambia algo lleva además un código propio de la sesión (CSRF), así otra página no puede actuar en tu nombre.',
+      'Los intentos de ingreso tienen un límite: después de varios fallidos seguidos hay que esperar unos minutos.',
+    ],
+  },
+  {
+    id: 'casos',
+    titulo: 'Los casos guardados',
+    puntos: [
+      'La carga, los resultados y el contenido de las constancias se cifran con AES-256-GCM antes de guardarse. El nombre del caso queda legible, para poder buscarlo.',
+      'Todos los integrantes del estudio ven los casos del estudio. Solo el titular invita y quita integrantes.',
+      'Los casos se guardan hasta que se borran: no hay borrado automático.',
+    ],
+  },
+  {
+    id: 'constancias',
+    titulo: 'Las constancias',
+    puntos: [
+      'El registro de cada constancia guarda huellas, versiones y la firma, sin datos personales. No se puede modificar ni borrar.',
+      'Si se borra el caso, se borra el contenido de sus constancias. El sello sigue verificándose.',
+      'La verificación pública no muestra datos personales ni importes.',
+    ],
+  },
+  {
+    id: 'registro',
+    titulo: 'Lo que queda registrado',
+    puntos: [
+      'De cada solicitud a la API se registra el método, la ruta sin los identificadores, el resultado, la duración y un código para rastrearla.',
+      'No se registran los cuerpos de las solicitudes, las consultas, las cookies, la dirección IP ni los datos de la cuenta.',
+      'Las respuestas de los cálculos y de los casos no quedan en la caché del navegador ni de un intermediario.',
+    ],
+  },
+] as const
+---
+
+<Sitio
+  titulo="Privacidad y seguridad · Iusia"
+  descripcion="Qué hace Iusia con los datos de un caso: la Historia Laboral se lee en el navegador, lo guardado se cifra y las constancias no llevan datos personales."
+  pagina="privacidad-y-seguridad"
+  migas={migas}
+>
+  <Portada
+    migas={migas}
+    rotulo="Confidencialidad"
+    titulo="Los datos de un caso son de quien los trae"
+    bajada="Una Historia Laboral dice mucho de una persona. Esto es lo que Iusia hace con ella, y lo que no."
+  />
+
+  <PrivacidadIsla client:visible={{ rootMargin: '400px' }} />
+
+  {SECCIONES.map(({ id, titulo, puntos }, indice) => (
+    <section id={id} class:list={['sitio-bloque', indice % 2 === 0 && 'is-lienzo']} aria-labelledby={`${id}-titulo`} data-bloque={id}>
+      <div class="landing-contenedor sitio-texto">
+        <h2 id={`${id}-titulo`} class="landing-h2">{titulo}</h2>
+        <ul class="sitio-lista">
+          {puntos.map((punto) => <li>{punto}</li>)}
+        </ul>
+      </div>
+    </section>
+  ))}
+
+  <section class="sitio-bloque" aria-labelledby="ejemplos-titulo" data-bloque="ejemplos">
+    <div class="landing-contenedor sitio-texto">
+      <h2 id="ejemplos-titulo" class="landing-h2">Los ejemplos de este sitio</h2>
+      <p>Son ficticios: los montos, las fechas y las personas salen de los ejemplos del contrato de la API, armados para las pruebas. No son datos de una persona real.</p>
+    </div>
+  </section>
+
+  <Llamado
+    titulo="Probalo con un caso real"
+    bajada="El PDF de la Historia Laboral se lee en tu equipo: al servidor solo va lo que elegís sumar al caso."
+  />
+</Sitio>

@@ -1,0 +1,737 @@
+/*
+ * El sitio público (DESIGN.md §11.17): lo que suman las páginas internas a las piezas de la landing (landing.css y
+ * secciones.css). Cada página interna abre con una portada de noche, donde se lee el encabezado fijo, y sigue en
+ * bloques de papel. Sin movimiento propio: el de la emisión es solo de la portada.
+ * Ganchos estables para el movimiento: `data-pagina`, `data-seccion`, `data-bloque` y `data-modulo`.
+ */
+
+/* ── Encabezado: la página actual y el menú angosto ───────────── */
+.landing-anclas a[aria-current="page"] {
+  color: #fff;
+  text-decoration: underline;
+  text-decoration-color: var(--text-on-ink-accent);
+  text-underline-offset: 0.35em;
+}
+
+/* El menú de las pantallas angostas es un <details>: abre y cierra sin JavaScript. */
+.sitio-menu { position: relative; }
+
+.sitio-menu > summary {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.sitio-menu > summary::-webkit-details-marker { display: none; }
+.sitio-menu > summary:hover { background: rgb(255 255 255 / 0.08); }
+
+/* Tres líneas que se cruzan al abrir. */
+.sitio-menu-icono,
+.sitio-menu-icono::before,
+.sitio-menu-icono::after {
+  display: block;
+  inline-size: 1.125rem;
+  block-size: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.sitio-menu-icono { position: relative; }
+
+.sitio-menu-icono::before,
+.sitio-menu-icono::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+}
+
+.sitio-menu-icono::before { inset-block-start: -6px; }
+.sitio-menu-icono::after { inset-block-start: 6px; }
+
+.sitio-menu[open] .sitio-menu-icono { background: transparent; }
+.sitio-menu[open] .sitio-menu-icono::before { inset-block-start: 0; rotate: 45deg; }
+.sitio-menu[open] .sitio-menu-icono::after { inset-block-start: 0; rotate: -45deg; }
+
+.sitio-menu-panel {
+  position: absolute;
+  inset-block-start: calc(100% + 0.625rem);
+  inset-inline-end: 0;
+  min-inline-size: 15rem;
+  padding: 0.5rem;
+  border: 1px solid rgb(201 181 255 / 0.18);
+  border-radius: 0.75rem;
+  background: var(--ink-night);
+  box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.7);
+}
+
+.sitio-menu-panel ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sitio-menu-panel a {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: 0.75rem;
+  border-radius: 0.5rem;
+  color: var(--text-on-ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.sitio-menu-panel a:hover { background: rgb(255 255 255 / 0.06); }
+.sitio-menu-panel a[aria-current="page"] { color: var(--text-on-ink-accent); }
+
+.sitio-menu-ingresar {
+  margin-block-start: 0.25rem;
+  padding-block-start: 0.25rem;
+  border-block-start: 1px solid rgb(201 181 255 / 0.14);
+}
+
+/* El menú solo hace falta cuando la navegación no entra; en el teléfono, «Ingresar» pasa al menú. */
+@media (width >= 62rem) {
+  .sitio-menu { display: none; }
+}
+
+@media (width < 40rem) {
+  .landing-acciones > .landing-enlace-noche { display: none; }
+}
+
+/* ── La portada de cada página interna ────────────────────────── */
+.sitio-portada {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding:
+    calc(var(--landing-encabezado) + clamp(2.25rem, 7vw, 5rem))
+    var(--landing-gutter)
+    clamp(2.75rem, 6vw, 4.5rem);
+}
+
+.sitio-portada-contenido {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+.sitio-titulo {
+  margin: 0;
+  max-inline-size: 22ch;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 1.5rem + 3.4vw, 4.25rem);
+  font-weight: 450;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.sitio-bajada {
+  margin: 0;
+  max-inline-size: 44rem;
+  color: var(--text-on-ink-soft);
+  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.sitio-migas ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-on-ink-label);
+  font-size: 0.875rem;
+}
+
+.sitio-migas li + li::before {
+  content: "›";
+  margin-inline-end: 0.5rem;
+  color: var(--text-on-ink-label);
+}
+
+.sitio-migas a {
+  color: var(--text-on-ink-soft);
+  text-decoration: underline;
+  text-decoration-color: rgb(201 181 255 / 0.4);
+  text-underline-offset: 0.2em;
+}
+
+.sitio-migas a:hover { color: #fff; }
+.sitio-migas [aria-current="page"] { color: var(--text-on-ink); }
+
+/* La viñeta del módulo, en su color de denominación: orienta y nunca va en un dato (§5.6). */
+.sitio-portada-grabado {
+  position: absolute;
+  z-index: -1;
+  inset-block: 1rem -2rem;
+  inset-inline-end: -2rem;
+  inline-size: min(48vw, 30rem);
+  background: var(--hue);
+  opacity: 0.2;
+  pointer-events: none;
+  mask: var(--grabado) right bottom / contain no-repeat;
+}
+
+.sitio-portada-grabado[data-grabado="abaco"] { --grabado: url("../../../src/assets/grabados/abaco.svg"); }
+.sitio-portada-grabado[data-grabado="arbol"] { --grabado: url("../../../src/assets/grabados/arbol.svg"); }
+.sitio-portada-grabado[data-grabado="balanza"] { --grabado: url("../../../src/assets/grabados/balanza.svg"); }
+.sitio-portada-grabado[data-grabado="faro"] { --grabado: url("../../../src/assets/grabados/faro.svg"); }
+.sitio-portada-grabado[data-grabado="monedas"] { --grabado: url("../../../src/assets/grabados/monedas.svg"); }
+.sitio-portada-grabado[data-grabado="reloj"] { --grabado: url("../../../src/assets/grabados/reloj.svg"); }
+.sitio-portada-grabado[data-grabado="reloj-arena"] { --grabado: url("../../../src/assets/grabados/reloj-arena.svg"); }
+.sitio-portada-grabado[data-grabado="sello"] { --grabado: url("../../../src/assets/grabados/sello.svg"); }
+
+/* El índice de la página: anclas en la portada. */
+.sitio-indice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 0.5rem;
+}
+
+.sitio-indice a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: 0.875rem;
+  border: 1px solid rgb(201 181 255 / 0.3);
+  border-radius: 999px;
+  color: var(--text-on-ink);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.sitio-indice a:hover { background: rgb(255 255 255 / 0.08); border-color: rgb(201 181 255 / 0.6); }
+
+.sitio-portada-acciones { justify-content: start; }
+
+/* ── Bloques de papel ─────────────────────────────────────────── */
+.sitio-bloque {
+  padding: clamp(3.25rem, 7.5vw, 5.75rem) var(--landing-gutter);
+  background: var(--grano-papel), var(--surface-canvas);
+  scroll-margin-block-start: var(--landing-encabezado);
+}
+
+.sitio-bloque.is-lienzo {
+  background: var(--surface-paper);
+  border-block: 1px solid var(--border-subtle);
+}
+
+.sitio-bloque > .landing-contenedor > .landing-h2 + * { margin-block-start: 1rem; }
+
+.sitio-dos-columnas {
+  display: grid;
+  gap: clamp(2rem, 5vw, 3.5rem);
+  align-items: start;
+}
+
+@media (width >= 64rem) {
+  .sitio-dos-columnas { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+}
+
+.sitio-texto {
+  display: grid;
+  gap: 1rem;
+  max-inline-size: 46rem;
+}
+
+/* Como contenedor de un bloque, el texto queda alineado con los demás y solo su medida se acota. */
+.landing-contenedor.sitio-texto { max-inline-size: none; }
+.landing-contenedor.sitio-texto > * { max-inline-size: 46rem; }
+
+.sitio-texto > p,
+.sitio-texto-corto {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+.sitio-texto-corto { margin-block: 0.75rem 1.5rem; max-inline-size: 46rem; }
+
+:is(.sitio-texto, .sitio-texto-corto) a {
+  color: var(--text-link);
+  text-underline-offset: 0.2em;
+}
+
+.sitio-lista {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.sitio-lista li::marker { color: var(--tone-accent-text); }
+
+/* Qué incluye: una tarjeta con el canto en el color del módulo. */
+.sitio-incluye {
+  display: grid;
+  gap: 0.875rem;
+  padding: clamp(1.25rem, 3vw, 1.75rem);
+  border: 1px solid var(--border-subtle);
+  border-block-start: 3px solid var(--hue, var(--tone-accent-accent));
+  border-radius: 0.75rem;
+  background: var(--surface-paper);
+  box-shadow: var(--panel-shadow);
+}
+
+.sitio-incluye h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 500;
+}
+
+.sitio-incluye ul {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0;
+  padding-inline-start: 1.125rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.sitio-incluye-codigo {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.sitio-incluye-codigo code { font-family: var(--font-mono); overflow-wrap: anywhere; }
+
+/* ── El ejemplo de cada módulo ────────────────────────────────── */
+.sitio-ejemplos {
+  display: grid;
+  gap: 1.25rem;
+  margin-block-start: clamp(2rem, 5vw, 3rem);
+}
+
+.sitio-ejemplo {
+  display: grid;
+  gap: 1.25rem;
+  min-inline-size: 0;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  background: var(--surface-paper);
+  box-shadow: var(--panel-shadow);
+}
+
+.sitio-ejemplo-titulo {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.sitio-ejemplo-bajada {
+  margin: -0.5rem 0 0;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.sitio-cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0;
+}
+
+.sitio-cifras > div {
+  display: grid;
+  gap: 0.25rem;
+  padding-inline-start: 0.875rem;
+  border-inline-start: 2px solid var(--border-subtle);
+}
+
+.sitio-cifras dt {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.sitio-cifras dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1.25rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* La tabla se desplaza sola cuando no entra: nunca corre la página. */
+.sitio-tabla {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.5rem;
+}
+
+.sitio-tabla:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+.sitio-tabla table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.sitio-tabla :is(th, td) {
+  padding: 0.5625rem 0.875rem;
+  border-block-end: 1px solid var(--border-subtle);
+  text-align: start;
+  vertical-align: top;
+}
+
+.sitio-tabla tbody tr:last-child > * { border-block-end: 0; }
+
+.sitio-tabla thead th {
+  background: var(--surface-recessed);
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sitio-tabla tbody th { font-weight: 500; }
+
+.sitio-tabla [data-numero] {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sitio-ejemplo-lista {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding-inline-start: 1.125rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.sitio-ejemplo .landing-pasos-marco { margin-block-start: 0.5rem; }
+
+.sitio-advertencias {
+  display: grid;
+  gap: 0.625rem;
+  padding: 1.125rem 1.25rem;
+  border: 1px solid var(--tone-warning-border);
+  border-radius: 0.75rem;
+  background: var(--tone-warning-bg);
+  color: var(--tone-warning-text);
+}
+
+.sitio-advertencias h3 { margin: 0; font-size: 1rem; font-weight: 600; }
+
+.sitio-advertencias ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding-inline-start: 1.125rem;
+  line-height: 1.55;
+}
+
+.sitio-origen {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.sitio-origen code { font-family: var(--font-mono); font-size: 0.8125rem; overflow-wrap: anywhere; }
+
+/* ── Normas y fuentes ─────────────────────────────────────────── */
+.sitio-normas { display: grid; gap: 1.5rem; }
+
+.sitio-normas-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sitio-normas-lista li {
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--tone-official-border);
+  border-inline-start-width: 3px;
+  border-radius: 0.5rem;
+  background: var(--tone-official-bg);
+  color: var(--tone-official-text);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.sitio-normas-subtitulo { margin: 0; font-size: 1.0625rem; font-weight: 600; }
+
+.sitio-fuentes {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sitio-fuentes a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-block-size: 2.75rem;
+  color: var(--text-link);
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+
+.sitio-fuentes a svg { flex: none; }
+
+/* ── Preguntas ────────────────────────────────────────────────── */
+.sitio-preguntas {
+  display: grid;
+  gap: 0;
+  max-inline-size: 48rem;
+  margin: 1.5rem 0 0;
+}
+
+.sitio-pregunta {
+  padding-block: 1.25rem;
+  border-block-start: 1px solid var(--border-subtle);
+}
+
+.sitio-pregunta dt {
+  color: var(--text-primary);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.sitio-pregunta dd {
+  margin: 0.5rem 0 0;
+  color: var(--text-secondary);
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+.sitio-por-funcion {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sitio-por-funcion > li {
+  display: grid;
+  gap: 0.625rem;
+  align-content: start;
+  padding: 1.125rem 1.25rem;
+  border: 1px solid var(--border-subtle);
+  border-inline-start: 3px solid var(--hue);
+  border-radius: 0.75rem;
+  background: var(--surface-canvas);
+}
+
+.sitio-por-funcion > li > a {
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 500;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 0.2em;
+}
+
+.sitio-por-funcion ul {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding-inline-start: 1.125rem;
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+/* ── Otras funciones ──────────────────────────────────────────── */
+.sitio-otras { padding-block: clamp(2.5rem, 5vw, 3.5rem); }
+
+.sitio-otras-titulo {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.sitio-otras ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sitio-otras a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: 0.875rem;
+  border: 1px solid var(--border-subtle);
+  border-inline-start: 3px solid var(--hue);
+  border-radius: 0.5rem;
+  background: var(--surface-paper);
+  color: var(--text-primary);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.sitio-otras a:hover { background: var(--surface-recessed); }
+
+/* ── El llamado al pie de cada página interna ─────────────────── */
+.sitio-llamado { padding: clamp(4rem, 9vw, 6.5rem) var(--landing-gutter); }
+
+.sitio-llamado-contenido {
+  display: grid;
+  gap: 1.125rem;
+  justify-items: center;
+  text-align: center;
+}
+
+.sitio-llamado-bajada {
+  margin: 0;
+  max-inline-size: 38rem;
+  color: var(--text-on-ink-soft);
+  font-size: clamp(1rem, 0.96rem + 0.25vw, 1.125rem);
+  line-height: 1.6;
+}
+
+/* ── La firma, en el navegador ────────────────────────────────── */
+.sitio-firma {
+  display: grid;
+  gap: 1.25rem;
+  margin-block-start: clamp(1.75rem, 4vw, 2.5rem);
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  background: var(--surface-paper);
+  box-shadow: var(--panel-shadow);
+}
+
+.sitio-firma-datos {
+  display: grid;
+  gap: 0.875rem;
+  margin: 0;
+}
+
+.sitio-firma-datos dt {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.sitio-firma-datos dd { margin: 0.25rem 0 0; }
+
+.sitio-firma-datos code {
+  display: inline-block;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  background: var(--surface-recessed);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.sitio-firma-datos code[data-alterada] {
+  background: var(--tone-warning-bg);
+  color: var(--tone-warning-text);
+  outline: 1px solid var(--tone-warning-border);
+}
+
+.sitio-firma-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+}
+
+.sitio-firma-acciones button:disabled { cursor: not-allowed; opacity: 0.6; }
+
+.sitio-firma-alterar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.sitio-firma-alterar input {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  accent-color: var(--action-primary);
+}
+
+/* El resultado ocupa su lugar desde el principio: no corre nada al aparecer (CLS). */
+.sitio-firma-resultado { min-block-size: 4.5rem; }
+
+.sitio-firma-resultado p {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--tone-warning-border);
+  border-radius: 0.5rem;
+  background: var(--tone-warning-bg);
+  color: var(--tone-warning-text);
+  line-height: 1.5;
+}
+
+.sitio-firma-resultado p[data-estado="valida"] {
+  border-color: var(--tone-official-border);
+  background: var(--tone-positive-bg);
+  color: var(--tone-positive-text);
+}
+
+.sitio-firma-resultado svg { margin-block-start: 0.125rem; }
+
+.sitio-aviso {
+  margin: 1rem 0 0;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--tone-warning-border);
+  border-radius: 0.5rem;
+  background: var(--tone-warning-bg);
+  color: var(--tone-warning-text);
+}
+
+/* ── Colores forzados e impresión ─────────────────────────────── */
+@media (forced-colors: active) {
+  .sitio-portada-grabado { display: none; }
+  .sitio-menu-icono,
+  .sitio-menu-icono::before,
+  .sitio-menu-icono::after { background: CanvasText; }
+  .sitio-menu[open] .sitio-menu-icono { background: transparent; }
+  :is(.sitio-incluye, .sitio-ejemplo, .sitio-firma, .sitio-por-funcion > li, .sitio-otras a, .sitio-normas-lista li) {
+    border-color: CanvasText;
+  }
+}
+
+@media print {
+  .sitio-menu,
+  .sitio-indice,
+  .sitio-llamado,
+  .sitio-otras,
+  .sitio-portada-grabado { display: none; }
+  .sitio-portada { padding-block-start: 1.5rem; }
+  .sitio-tabla { overflow: visible; }
+}

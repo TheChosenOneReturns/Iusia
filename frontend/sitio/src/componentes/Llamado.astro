@@ -1,0 +1,25 @@
+---
+/** El llamado al pie de cada página interna, en la noche: crear la cuenta o ingresar (y volver a una pantalla). */
+import { urlApp, urlIngresar } from '../../../src/features/landing/enlaces'
+
+interface Props {
+  titulo: string
+  bajada: string
+  /** La pantalla de la plataforma adonde vuelve «Ingresar». */
+  volver?: string
+}
+
+const { titulo, bajada, volver } = Astro.props
+---
+
+<section class="sitio-llamado landing-noche" aria-labelledby="llamado-titulo" data-seccion="llamado">
+  <div class="landing-contenedor sitio-llamado-contenido">
+    <h2 id="llamado-titulo" class="landing-h2">{titulo}</h2>
+    <p class="sitio-llamado-bajada">{bajada}</p>
+    <div class="landing-heroe-acciones">
+      <a href={urlApp('/crear-cuenta')} class="landing-cta is-noche is-grande" data-llamado="crear-cuenta">Crear cuenta</a>
+      <a href={urlIngresar(volver)} class="landing-secundario is-noche is-grande" data-llamado="ingresar">Ingresar</a>
+    </div>
+    <p class="landing-cierre-nota">Al crear la cuenta se abre tu estudio, con 30 días de prueba.</p>
+  </div>
+</section>

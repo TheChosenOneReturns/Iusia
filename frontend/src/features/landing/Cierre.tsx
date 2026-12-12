@@ -1,7 +1,6 @@
 import { lazy, Suspense, useRef } from 'react'
-import { ShellLink } from '../../components/layout/ShellLink'
 import { BotonMagnetico, RevelaBloque } from './MotionLanding'
-import { useAcceso } from './ayudas'
+import { useAcceso, useEntorno } from './entorno'
 import { LlamadoPrincipal, Seccion } from './partes'
 import { useEntraEnVista, usePausado } from './vista'
 
@@ -13,6 +12,7 @@ const GloriaDelCierre = lazy(() => import('./GloriaDelCierre'))
  * y llamados magnéticos. La prueba de 30 días es la del backend al crear la cuenta (`dias_prueba`).
  */
 export function Cierre() {
+  const { Enlace } = useEntorno()
   const acceso = useAcceso()
   const ref = useRef<HTMLDivElement>(null)
   const cerca = useEntraEnVista(ref, { umbral: 0, margen: '600px 0px' })
@@ -43,10 +43,10 @@ export function Cierre() {
             <BotonMagnetico><LlamadoPrincipal grande /></BotonMagnetico>
             {acceso !== 'abierta' && (
               <BotonMagnetico>
-                <ShellLink to="/ingresar" className="landing-secundario is-noche is-grande"
+                <Enlace to="/ingresar" className="landing-secundario is-noche is-grande"
                   data-espera={esperando || undefined} inert={esperando}>
                   Ingresar
-                </ShellLink>
+                </Enlace>
               </BotonMagnetico>
             )}
           </div>

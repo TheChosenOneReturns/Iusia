@@ -1,12 +1,12 @@
 import { ArrowRight, Check, Copy, Fingerprint, RotateCcw, ShieldCheck } from 'lucide-react'
 import { AnimatePresence, m } from 'motion/react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ShellLink } from '../../components/layout/ShellLink'
 import { formatIsoDate, formatPeriodo } from '../../lib/format'
 import { movimientoPermitido } from '../../lib/movimiento'
 import { BotonMagnetico, RevelaBloque, TarjetaInclinada } from './MotionLanding'
 import { Esquineros, FileteDeSeccion } from './OrnamentosLanding'
 import { abreviarHuella } from './ayudas'
+import { useEntorno } from './entorno'
 import { CONSTANCIA, VERIFICACION } from './ejemplo'
 import { EASE_IMPRENTA } from './movimientoLanding'
 import { EncabezadoDeSeccion, Seccion } from './partes'
@@ -38,6 +38,7 @@ type FaseComprobacion = 'reposo' | 'escaneando' | 'encadenando' | 'verificada'
  * viajero en la cadena de huellas, sello de lacre reactivo y apertura trazada de `contracts/ejemplos/verificacion.json`.
  */
 export function ConstanciaDeEjemplo() {
+  const { Enlace } = useEntorno()
   const [copiado, setCopiado] = useState(false)
   const [fase, setFase] = useState<FaseComprobacion>('reposo')
   const temporizadorCopia = useRef<number | undefined>(undefined)
@@ -104,9 +105,9 @@ export function ConstanciaDeEjemplo() {
             </li>
           </ul>
           <BotonMagnetico>
-            <ShellLink to="/verificacion" className="landing-secundario is-noche">
+            <Enlace to="/verificacion" className="landing-secundario is-noche">
               Verificar una constancia <ArrowRight aria-hidden="true" size={18} />
-            </ShellLink>
+            </Enlace>
           </BotonMagnetico>
         </div>
 
@@ -269,7 +270,7 @@ export function ConstanciaDeEjemplo() {
                       </dl>
                       <p className="landing-verificacion-pie">
                         Simulación local sobre el ejemplo ficticio.{' '}
-                        <ShellLink to="/verificacion">Comprobar una constancia real</ShellLink>
+                        <Enlace to="/verificacion">Comprobar una constancia real</Enlace>
                       </p>
                     </m.div>
                   )}

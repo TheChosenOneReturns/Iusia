@@ -26,6 +26,42 @@ Reglas:
 
 ## Claude
 
+### 2026-12-11 · humano/sitio-publico · sitio público en Astro, con la landing v4 como portada (pedido por el humano)
+
+- **Contexto:** etapa 2 del plan del sitio, en una rama `humano/` porque toca `frontend/`. Sale de `main` con #271 (la landing v4). El humano aprobó tres dependencias de desarrollo: `astro`, `@astrojs/react` y `@astrojs/sitemap`.
+- **Decisión:** una sola landing en dos lugares (DESIGN.md §11.17). Las piezas de `features/landing/` ya no importan el router ni la sesión: piden los enlaces, el acceso y los datos del servidor a `entorno.ts`.
+  - La raíz de la app sigue siendo la landing de #271, sin cambios a la vista. `LandingPage.tsx` les da el entorno de la plataforma (`ShellLink`, `useSession` y las consultas del marco) y suma el encabezado y el pie con sesión.
+  - La portada del sitio monta las mismas piezas como islas (`sitio/src/islas/Landing.tsx`), cada una con su `ProveedorMotionLanding`. Usa el entorno de omisión: enlaces comunes a `PUBLIC_URL_APP`, sin sesión, y `/v1/salud` de `PUBLIC_URL_API`.
+  - Salen `Heroe.tsx` de `LandingPage.tsx` y `Billetes` de `QueCalcula.tsx`, con los módulos en el orden del riel (`modulos.ts`). `/funciones/` del sitio usa `Billetes` sin JavaScript.
+  - `CifraDictada` dibuja el sello con `SelloSvg` y no con `AnimatedAsset`, que traía al sitio el runtime de los assets.
+- **Decisión:** las piezas se pueden renderizar en el servidor y se hidratan sin diferencias.
+  - `usePuedeAnimar()` (`vista.ts`) reemplaza los `useState(() => movimientoPermitido())`. Esos daban `false` en el servidor y `true` al hidratarse, y el sonar de «Oficial y judicial» cambiaba el HTML: React rearmaba la isla (error 418). Ahora usa `useSyncExternalStore`: `false` en el servidor y mientras se hidrata, y `true` desde el render siguiente. En la app no hay hidratación y vale `true` desde el primer render, como antes.
+  - `useEntraEnVista` cuenta como vista, antes de pintar, una isla que se hidrata ya en pantalla: lo que se lee en el HTML no se esconde para volver a entrar.
+  - `Mazo.tsx` y `svgAssets.tsx` importan sus SVG con `?url`. Sin sufijo, Astro da un objeto, y el mazo del sitio salía sin imágenes (`src="[object Object]"`). En la app el resultado es el mismo.
+- **Decisión:** el sitio vive en `frontend/sitio/` y se construye como HTML estático (`npm run sitio:build`, `sitio:preview` en el 4321).
+  - Páginas: portada, `/funciones/` y una por módulo, `/trazabilidad/`, `/privacidad-y-seguridad/` y `/preguntas-frecuentes/`. Las legales esperan los textos del humano.
+  - Cada página lleva URL canónica, Open Graph, `lang="es-AR"` y JSON-LD (Organization, SoftwareApplication sin precio ni puntaje, FAQPage y BreadcrumbList). Hay `sitemap-index.xml`, `robots.txt` y un 404 sin indexar.
+  - `npm run sitio:revisar` controla el HTML construido: un `h1`, título, descripción de hasta 160 caracteres, canónica, JSON-LD y el sitemap.
+- **Decisión:** el sitio llega a la app con `PUBLIC_URL_APP` y a la API con `PUBLIC_URL_API`. Sin API, la franja de los datos no aparece. Con API, el sitio solo pide `/v1/salud`, así que el CORS del backend tiene que admitir el origen del sitio.
+- **Decisión:** los montos de cada módulo salen de `contracts/ejemplos/`, importados estáticos. El sitio no calcula nada. `/trazabilidad/#firma` comprueba con WebCrypto la firma de `constancia.json` con la clave de ejemplo, y deja cambiar un carácter de la huella para ver que falla.
+- **Arreglo:** con colores forzados, los meses, los montos del eje y las guías del gráfico de «Oficial y judicial» quedaban en lavanda: el SVG no toma solo los colores del sistema. Ahora piden `CanvasText` y `GrayText`. Se ve también en la app.
+- **CI:** job `sitio` en `frontend-ci.yml`: build, revisión del HTML y e2e en Chromium (`npm run test:e2e:sitio`), con `ASTRO_TELEMETRY_DISABLED`.
+- **Verificación:**
+  - tipos, lint, los builds de la app y del sitio, y `sitio:revisar` (14 páginas indexables);
+  - e2e: 38 de 38 de la app contra Prism, con los 3 de `landing.spec.ts`, y 26 de 26 del sitio, también sin JavaScript, a 360 px en claro y oscuro y con colores forzados. Con Vite recién levantado, la primera visita a `/caso` puede pasar los 5 s de `smoke.spec.ts`; con el servidor caliente pasan;
+  - unitarios: 388 de 390 con la suite completa. Los 2 que fallan (casos e inicio) son por tiempo y pasan solos; en una copia limpia de `main`, con la misma carga, fallan 5 de la misma familia;
+  - la consola de la portada del sitio, sin errores ni avisos, con y sin movimiento y al abrir en `#trazabilidad`: ninguna isla se rearma;
+  - paquete principal de la app: 429,75 kB contra 429,74 kB en `main`. El chunk de la landing: 296,08 kB contra 294,24 kB (97,03 contra 96,24 kB comprimidos);
+  - teléfono emulado (CPU ×4, 4G lenta): LCP de 1,5 s en la portada del sitio y de 4,4 s en la raíz de la app. Las páginas internas, entre 1,3 y 1,6 s, y CLS de 0,036 como máximo. En escritorio, LCP de 0,28 y 0,78 s;
+  - INP de «Dictar otra vez»: 512 ms en el sitio y 440 ms en la app en el teléfono; 200 y 400 ms en escritorio. Viene de la pieza de la v4, en los dos lugares. El rediseño pide menos de 200 ms.
+- **Hallazgo:** con colores forzados emulados, la captura de página completa de Playwright pinta fuera de la ventana sin la paleta del sistema, y las secciones oscuras parecen ilegibles. Con capturas de la ventana el texto sale bien.
+- **Pendiente:**
+  - el rediseño del sitio, en `humano/sitio-diseno`, apilada sobre esta rama;
+  - las páginas legales, cuando el humano tenga los textos, y una imagen para Open Graph;
+  - el CSS del sitio incluye todo `index.css` de la app;
+  - `npm audit` suma un aviso moderado por astro (svgo, css-select, css-what), además de los que ya había.
+- **Pendiente para la otra parte (antigravity):** revisar el PR. Una pieza de `features/landing/` se ve en la raíz de la app y en la portada del sitio: tiene que renderizar en el servidor (sin `window` en el render), pedir sus enlaces a `useEntorno()` y no importar el router, la sesión ni `api/`.
+
 ### 2026-12-09 · humano/landing-page · landing pública en la raíz (#270, pedido por el humano)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. La ficha está en DESIGN.md §11.17.

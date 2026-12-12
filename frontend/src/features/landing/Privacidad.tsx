@@ -1,12 +1,11 @@
 import { FileLock2, IdCard, KeyRound, LockKeyhole } from 'lucide-react'
 import { m, useScroll, useTransform } from 'motion/react'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import escudoCifradoSvg from '../../assets/grabados/landing/escudo-cifrado.svg?raw'
-import { movimientoPermitido } from '../../lib/movimiento'
 import { FileteDeSeccion, GrabadoTrazado } from './OrnamentosLanding'
 import { EASE_IMPRENTA, RESORTE_TACTIL } from './movimientoLanding'
 import { EncabezadoDeSeccion, Seccion } from './partes'
-import { useEntraEnVista } from './vista'
+import { useEntraEnVista, usePuedeAnimar } from './vista'
 
 /**
  * «Tu Historia Laboral no sale del navegador» (DESIGN.md §11.17). Cada frase dice solo lo que hace el código:
@@ -41,9 +40,7 @@ const PROMESAS = [
 export function Privacidad() {
   const grillaRef = useRef<HTMLDivElement>(null)
   const enVista = useEntraEnVista(grillaRef, { umbral: 0.1 })
-  const [puedeAnimar] = useState(
-    () => typeof IntersectionObserver !== 'undefined' && typeof window.matchMedia === 'function' && movimientoPermitido(),
-  )
+  const puedeAnimar = usePuedeAnimar()
   const { scrollYProgress } = useScroll({ target: grillaRef, offset: ['start end', 'end start'] })
   const yEscudo = useTransform(scrollYProgress, [0, 1], [-16, 16])
   const rotarEscudo = useTransform(scrollYProgress, [0, 1], [-2.5, 2.5])

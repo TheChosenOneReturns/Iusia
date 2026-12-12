@@ -1,4 +1,29 @@
-import { useEffect, useState, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
+import { movimientoPermitido } from '../../lib/movimiento'
+
+const sinSuscripcion = () => () => {}
+
+/**
+ * `false` en el servidor y mientras una isla del sitio se hidrata; `true` desde el render siguiente. En la app no hay
+ * hidratación, así que es `true` desde el primer render. Con esto el HTML del servidor y el primer render del cliente
+ * coinciden, y React no rearma la pieza (error 418): lo que solo existe con movimiento llega un render después.
+ */
+export function useEnCliente() {
+  return useSyncExternalStore(sinSuscripcion, () => true, () => false)
+}
+
+/**
+ * ¿La pieza puede animar? Solo en el cliente, con movimiento permitido y con `matchMedia`; con `conObservador`, además
+ * con IntersectionObserver (lo que espera la vista). Sin eso (pruebas, servidor), cada pieza sale en su cuadro final.
+ */
+export function usePuedeAnimar({ conObservador = true } = {}) {
+  const enCliente = useEnCliente()
+  const [permitido] = useState(
+    () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && movimientoPermitido()
+      && (!conObservador || typeof IntersectionObserver !== 'undefined'),
+  )
+  return enCliente && permitido
+}
 
 /**
  * `true` desde que el elemento entra en vista, una sola vez. Sin IntersectionObserver (pruebas, navegadores viejos)
@@ -6,6 +31,15 @@ import { useEffect, useState, type RefObject } from 'react'
  */
 export function useEntraEnVista(ref: RefObject<Element | null>, { umbral = 0.35, margen = '0px' } = {}) {
   const [enVista, setEnVista] = useState(false)
+  // Una isla del sitio que se hidrata ya a la vista cuenta como vista antes de pintar: lo que se lee en el HTML del
+  // servidor no se esconde para volver a entrar. En la app no hay hidratación y esto no corre.
+  const delServidor = useRef(!useEnCliente())
+  useLayoutEffect(() => {
+    const elemento = ref.current
+    if (!delServidor.current || !elemento) return
+    const { top, bottom } = elemento.getBoundingClientRect()
+    if (bottom > 0 && top < window.innerHeight) setEnVista(true)
+  }, [ref])
   useEffect(() => {
     const elemento = ref.current
     if (!elemento || enVista) return

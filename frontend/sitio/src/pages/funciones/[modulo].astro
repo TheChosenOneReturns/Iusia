@@ -1,0 +1,106 @@
+---
+/**
+ * La página de cada módulo (DESIGN.md §11.17): qué resuelve, qué incluye, un ejemplo dorado del contrato con su
+ * trazabilidad, las normas que cita y sus preguntas. Todo es HTML estático: no hay islas.
+ */
+import type { GetStaticPaths } from 'astro'
+import { rutaDelModulo } from '../../../../src/features/landing/modulos'
+import { EjemploDeModulo, NormasDelEjemplo } from '../../componentes/EjemploDeModulo'
+import Llamado from '../../componentes/Llamado.astro'
+import Portada from '../../componentes/Portada.astro'
+import Preguntas from '../../componentes/Preguntas.astro'
+import { PAGINAS_DE_MODULOS, type PaginaDeModulo } from '../../contenido/modulos'
+import { paginaDePreguntas, type Miga } from '../../contenido/sitio'
+import Sitio from '../../layouts/Sitio.astro'
+
+export const getStaticPaths = (() =>
+  PAGINAS_DE_MODULOS.map((pagina) => ({ params: { modulo: pagina.slug }, props: { pagina } }))) satisfies GetStaticPaths
+
+interface Props {
+  pagina: PaginaDeModulo
+}
+
+const { pagina } = Astro.props
+const migas: Miga[] = [
+  { nombre: 'Inicio', ruta: '/' },
+  { nombre: 'Funciones', ruta: '/funciones/' },
+  { nombre: pagina.nombre, ruta: rutaDelModulo(pagina.slug) },
+]
+const otras = PAGINAS_DE_MODULOS.filter(({ slug }) => slug !== pagina.slug)
+---
+
+<Sitio
+  titulo={`${pagina.nombre} · Iusia`}
+  descripcion={pagina.descripcion}
+  pagina={`modulo-${pagina.slug}`}
+  migas={migas}
+  datos={[paginaDePreguntas(pagina.preguntas)]}
+>
+  <Portada migas={migas} rotulo="Funciones" titulo={pagina.nombre} bajada={pagina.bajada} modulo={pagina.modulo}>
+    <span class="sitio-portada-grabado" data-grabado={pagina.grabado} aria-hidden="true"></span>
+    <nav aria-label="En esta página" class="sitio-indice">
+      <a href="#que-resuelve">Qué resuelve</a>
+      <a href="#ejemplo">Un ejemplo</a>
+      <a href="#normas">Normas y fuentes</a>
+      <a href="#preguntas">Preguntas</a>
+    </nav>
+  </Portada>
+
+  <section id="que-resuelve" class="sitio-bloque" aria-labelledby="resuelve-titulo" data-bloque="resuelve">
+    <div class="landing-contenedor sitio-dos-columnas">
+      <div class="sitio-texto">
+        <h2 id="resuelve-titulo" class="landing-h2">Qué resuelve</h2>
+        {pagina.resuelve.map((parrafo) => <p>{parrafo}</p>)}
+      </div>
+      <aside class="sitio-incluye" aria-labelledby="incluye-titulo" data-modulo={pagina.modulo}>
+        <h3 id="incluye-titulo">Qué incluye</h3>
+        <ul>
+          {pagina.incluye.map((linea) => <li>{linea}</li>)}
+        </ul>
+      </aside>
+    </div>
+  </section>
+
+  <section id="ejemplo" class="sitio-bloque is-lienzo" aria-labelledby="ejemplo-titulo" data-bloque="ejemplo">
+    <div class="landing-contenedor">
+      <div class="landing-seccion-encabezado">
+        <p class="landing-rotulo">Un caso de ejemplo, ficticio</p>
+        <h2 id="ejemplo-titulo" class="landing-h2">El cálculo, paso a paso</h2>
+        <div class="landing-bajada">
+          <p>Esto es lo que devuelve Iusia para un caso ficticio, tal como lo muestra la pantalla: los montos, los pasos y lo que la respuesta advierte. El sitio no calcula nada.</p>
+        </div>
+      </div>
+      <EjemploDeModulo ejemplo={pagina.ejemplo} />
+    </div>
+  </section>
+
+  <section id="normas" class="sitio-bloque" aria-labelledby="normas-titulo" data-bloque="normas">
+    <div class="landing-contenedor">
+      <h2 id="normas-titulo" class="landing-h2">Las normas que cita el ejemplo</h2>
+      <p class="sitio-texto-corto">Las mismas que figuran en cada paso de la trazabilidad, sin repetir.</p>
+      <NormasDelEjemplo ejemplo={pagina.ejemplo} />
+    </div>
+  </section>
+
+  <section id="preguntas" class="sitio-bloque is-lienzo" aria-labelledby="preguntas-titulo" data-bloque="preguntas">
+    <div class="landing-contenedor">
+      <h2 id="preguntas-titulo" class="landing-h2">Preguntas frecuentes</h2>
+      <Preguntas preguntas={pagina.preguntas} />
+    </div>
+  </section>
+
+  <nav class="sitio-bloque sitio-otras" aria-labelledby="otras-titulo" data-bloque="otras-funciones">
+    <div class="landing-contenedor">
+      <h2 id="otras-titulo" class="sitio-otras-titulo">Otras funciones</h2>
+      <ul>
+        {otras.map((otra) => <li><a href={rutaDelModulo(otra.slug)} data-modulo={otra.modulo}>{otra.nombre}</a></li>)}
+      </ul>
+    </div>
+  </nav>
+
+  <Llamado
+    titulo="Hacé este cálculo con tu caso"
+    bajada="Cargá el caso una vez y cada cálculo toma lo que necesita, con la misma trazabilidad que este ejemplo."
+    volver={pagina.pantalla}
+  />
+</Sitio>

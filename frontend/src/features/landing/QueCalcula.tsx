@@ -1,18 +1,14 @@
 import { ArrowRight, FileCheck2, FileUp, Scale } from 'lucide-react'
 import { m } from 'motion/react'
-import { useRef, useState, type CSSProperties } from 'react'
-import { allNavItems, type Modulo } from '../../components/layout/navigation'
-import { ShellLink } from '../../components/layout/ShellLink'
-import { movimientoPermitido } from '../../lib/movimiento'
+import { useRef, type CSSProperties } from 'react'
+import { allNavItems } from '../../components/layout/navigation'
 import { TarjetaInclinada } from './MotionLanding'
 import { FileteDeSeccion } from './OrnamentosLanding'
-import { useAcceso } from './ayudas'
+import { useEntorno } from './entorno'
+import { MODULOS } from './modulos'
 import { EASE_IMPRENTA, RESORTE_TACTIL, onPointerBrillo } from './movimientoLanding'
 import { EncabezadoDeSeccion, Seccion } from './partes'
-import { useEntraEnVista, usePausado } from './vista'
-
-/** La viñeta grabada de cada módulo: la misma que lleva su pantalla (DESIGN.md §3.3.2). */
-type Grabado = 'balanza' | 'faro' | 'arbol' | 'reloj-arena' | 'reloj' | 'monedas' | 'sello' | 'abaco'
+import { useEntraEnVista, usePausado, usePuedeAnimar } from './vista'
 
 const FLUJO = [
   { icono: FileUp, titulo: 'Cargá la Historia Laboral', detalle: 'Una sola vez, desde el PDF de ANSES o a mano.' },
@@ -20,30 +16,15 @@ const FLUJO = [
   { icono: FileCheck2, titulo: 'Entregá con constancia sellada', detalle: 'Planilla Excel, informe A4 y verificación con QR.' },
 ] as const
 
-const BILLETES: { modulo: Modulo; grabado: Grabado; linea: string }[] = [
-  { modulo: 'haber', grabado: 'balanza', linea: 'PBU, PC y PAP de la Ley 24.241, con los regímenes especiales y diferenciales.' },
-  { modulo: 'retiro', grabado: 'faro', linea: 'El retiro sobre el ingreso base, con sus requisitos y garantías.' },
-  { modulo: 'pension', grabado: 'arbol', linea: 'La pensión del grupo y la parte de cada beneficiario, con la prorrata cuando pasa del 100 %.' },
-  { modulo: 'moratoria', grabado: 'reloj-arena', linea: 'Qué meses faltan y cuáles se pueden regularizar con las Leyes 24.476 y 27.705.' },
-  { modulo: 'movilidad', grabado: 'reloj', linea: 'El haber mes a mes desde 1995, con la ley de cada período o los tramos de una sentencia.' },
-  { modulo: 'liquidacion', grabado: 'monedas', linea: 'Diferencias, aguinaldo, prescripción e intereses a tasa pasiva, con los pagos a cuenta.' },
-  { modulo: 'comparativo', grabado: 'sello', linea: 'Qué paga cada criterio y cada fallo para el mismo caso, en un solo cuadro.' },
-  { modulo: 'calculadoras', grabado: 'abaco', linea: 'Intereses y actualización de importes con las series oficiales.' },
-  { modulo: 'indices', grabado: 'abaco', linea: 'IPC, RIPTE, tasa pasiva del BCRA e ISBIC, mes a mes y con su fuente.' },
-]
-
 /**
  * «Qué calcula» (DESIGN.md §11.17): flujo de 3 pasos con pulso viajero y un billete 3D foil por módulo, con su
  * viñeta, su ícono, su color de denominación (`--hue-*`) y reflejo holográfico reactivo al puntero.
  */
 export function QueCalcula() {
-  const acceso = useAcceso()
   const cuerpoRef = useRef<HTMLDivElement>(null)
   const enVista = useEntraEnVista(cuerpoRef, { umbral: 0.08 })
   const pausado = usePausado(cuerpoRef)
-  const [puedeAnimar] = useState(
-    () => typeof IntersectionObserver !== 'undefined' && typeof window.matchMedia === 'function' && movimientoPermitido(),
-  )
+  const puedeAnimar = usePuedeAnimar()
 
   return (
     <Seccion id="que-calcula" tono="papel" titulo="calcula-titulo" className="landing-calcula">
@@ -77,37 +58,47 @@ export function QueCalcula() {
             ))}
           </ol>
         </div>
-        <ul className="landing-billetes">
-          {BILLETES.map(({ modulo, grabado, linea }, indice) => {
-            const item = allNavItems.find((nav) => nav.modulo === modulo)
-            if (!item) return null
-            const Icono = item.icon
-            // Sin sesión, el billete lleva al ingreso y vuelve al módulo.
-            const destino = acceso === 'abierta' ? item.to : `/ingresar?volver=${encodeURIComponent(item.to)}`
-            return (
-              <m.li
-                key={modulo}
-                initial={puedeAnimar ? { opacity: 0, y: 14 } : false}
-                animate={!puedeAnimar || enVista ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
-                whileHover={puedeAnimar ? { y: -3 } : undefined}
-                whileTap={puedeAnimar ? { scale: 0.99 } : undefined}
-                transition={{ duration: 0.4, delay: Math.min(indice, 5) * 0.045, ...RESORTE_TACTIL }}
-              >
-                <TarjetaInclinada maxGrados={2.6} className="landing-billete-marco">
-                  <ShellLink to={destino} className="landing-billete" data-modulo={modulo} onPointerMove={onPointerBrillo}>
-                    <span className="landing-billete-grabado" data-grabado={grabado} aria-hidden="true" />
-                    <span className="landing-billete-serie" aria-hidden="true">{String(indice + 1).padStart(2, '0')}</span>
-                    <span className="landing-billete-icono" aria-hidden="true"><Icono size={20} strokeWidth={1.8} /></span>
-                    <span className="landing-billete-nombre">{item.label}</span>
-                    <span className="landing-billete-linea">{linea}</span>
-                    <ArrowRight aria-hidden="true" size={18} className="landing-billete-flecha" />
-                  </ShellLink>
-                </TarjetaInclinada>
-              </m.li>
-            )
-          })}
-        </ul>
+        <Billetes puedeAnimar={puedeAnimar} enVista={enVista} />
       </div>
     </Seccion>
+  )
+}
+
+/**
+ * Los billetes de los módulos, en el orden del riel de la plataforma (`modulos.ts`). En la app, cada uno lleva a su
+ * pantalla, o al ingreso y de vuelta al módulo; en el sitio, a la página del módulo (`EnlaceDeModulo` del entorno).
+ * Sin animar (la página `/funciones/` del sitio, sin JavaScript), son enlaces quietos.
+ */
+export function Billetes({ puedeAnimar = false, enVista = true }: { puedeAnimar?: boolean; enVista?: boolean }) {
+  const { EnlaceDeModulo } = useEntorno()
+  return (
+    <ul className="landing-billetes">
+      {MODULOS.map(({ slug, modulo, grabado, linea }, indice) => {
+        const item = allNavItems.find((nav) => nav.modulo === modulo)
+        if (!item) return null
+        const Icono = item.icon
+        return (
+          <m.li
+            key={slug}
+            initial={puedeAnimar ? { opacity: 0, y: 14 } : false}
+            animate={!puedeAnimar || enVista ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
+            whileHover={puedeAnimar ? { y: -3 } : undefined}
+            whileTap={puedeAnimar ? { scale: 0.99 } : undefined}
+            transition={{ duration: 0.4, delay: Math.min(indice, 5) * 0.045, ...RESORTE_TACTIL }}
+          >
+            <TarjetaInclinada maxGrados={2.6} className="landing-billete-marco">
+              <EnlaceDeModulo destino={{ slug, ruta: item.to }} className="landing-billete" data-modulo={modulo} onPointerMove={onPointerBrillo}>
+                <span className="landing-billete-grabado" data-grabado={grabado} aria-hidden="true" />
+                <span className="landing-billete-serie" aria-hidden="true">{String(indice + 1).padStart(2, '0')}</span>
+                <span className="landing-billete-icono" aria-hidden="true"><Icono size={20} strokeWidth={1.8} /></span>
+                <span className="landing-billete-nombre">{item.label}</span>
+                <span className="landing-billete-linea">{linea}</span>
+                <ArrowRight aria-hidden="true" size={18} className="landing-billete-flecha" />
+              </EnlaceDeModulo>
+            </TarjetaInclinada>
+          </m.li>
+        )
+      })}
+    </ul>
   )
 }

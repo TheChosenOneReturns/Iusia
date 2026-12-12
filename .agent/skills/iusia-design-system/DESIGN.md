@@ -627,6 +627,19 @@ No se usan fotos en la aplicación, ni de banco de imágenes ni del dominio. El 
 
 Todas, salvo el acceso, la verificación y la landing, exigen sesión (`RequireSession`): sin sesión, llevan a `/ingresar?volver=…`. La raíz `/` es la landing pública (§11.17), con o sin sesión: sin sesión ofrece «Crear cuenta» e «Ingresar»; con sesión, un solo botón, «Abrir Iusia», a `/inicio`.
 
+**El sitio público** (§11.17) es otro origen, construido aparte con Astro (`frontend/sitio/`). Su portada es la misma landing:
+
+| Ruta del sitio | Página |
+| --- | --- |
+| `/` | Portada: las piezas de la landing |
+| `/funciones/` | Las funciones: un billete por módulo |
+| `/funciones/<módulo>/` | Una página por módulo (`haber-inicial`, `retiro-por-invalidez`, `pension-por-fallecimiento`, `moratoria`, `movilidad`, `comparar-escenarios`, `liquidacion-de-sentencias`, `calculadoras`, `indices-oficiales`) |
+| `/trazabilidad/` | Cómo se lee un paso, las constancias y la firma comprobada en el navegador |
+| `/privacidad-y-seguridad/` | Qué hace Iusia con los datos de un caso |
+| `/preguntas-frecuentes/` | Preguntas generales y por función |
+
+El sitio no conoce la sesión de la plataforma: sus llamados son siempre «Crear cuenta» e «Ingresar», enlaces a `PUBLIC_URL_APP`.
+
 ### 9.2 Recorrido principal
 
 ```mermaid
@@ -1055,6 +1068,11 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 - **Propósito:** que un abogado previsionalista entienda en un minuto qué hace Iusia y por qué un juzgado puede confiar en sus números, y cree la cuenta. Es la raíz `/`, fuera de `RequireSession` y en su propio chunk (`features/landing/`).
 - **Concepto, «La emisión» (v4):** la página se imprime como un documento de valor mientras se baja. Alterna la noche y el papel separados por cintas guilloché (`banda-emision.svg`); cada pieza tiene **un solo momento de lujo**, siempre en los ornamentos y nunca encima de los datos. Al entrar en vista, el rodillo pasa por el canto superior de la sección y el `FileteDeSeccion` se traza del centro hacia afuera.
+- **Dos lugares, una sola landing:** las piezas de `features/landing/` no importan el router ni la sesión. Piden los enlaces, el acceso y los datos del servidor a `entorno.ts` (`useEntorno`).
+  - La raíz de la app (`LandingPage.tsx`) les da el entorno de la plataforma (`ShellLink`, la sesión y las consultas del marco) y suma el encabezado y el pie con sesión.
+  - La portada del sitio público monta las mismas piezas como islas (`frontend/sitio/src/islas/Landing.tsx`), con el entorno de omisión: enlaces comunes a `PUBLIC_URL_APP`, sin sesión, y `GET /v1/salud` de `PUBLIC_URL_API`.
+  - Una pieza tiene que poder renderizarse en el servidor y no puede tocar `window` en el render. Lo que depende del movimiento va con `usePuedeAnimar()` (`vista.ts`), que vale `false` mientras se hidrata, así el HTML del servidor y el primer render del cliente coinciden. Las imágenes se importan con `?url`.
+  - El héroe vive en `Heroe.tsx`. Los billetes de «Qué calcula» son `Billetes`, con el orden y las líneas de `modulos.ts`; en la app llevan al módulo, o al ingreso con `volver`, y en el sitio, a la página del módulo.
 - **Capa de motion (`MotionLanding.tsx` y `movimientoLanding.ts`):** `LazyMotion` (`domMax`, `strict`) + `MotionConfig reducedMotion="user"` importados exclusivamente dentro de `features/landing/`. Físicas calcográficas (`EASE_IMPRENTA`, `RESORTE_TACTIL`, `RESORTE_SUAVE`, `RESORTE_MAGNETICO`), `BarraEmisionScroll` con `useSpring`, `TarjetaInclinada` (perspectiva 3D foil), `BotonMagnetico`, `RevelaBloque` y `onPointerBrillo` reactivo al puntero (desactivados en táctil y movimiento reducido).
 - **Vectores propios (`frontend/scripts/generar-landing.mjs` → `src/assets/grabados/landing/`):** seis grabados calcográficos deterministas (`balanza-pliego.svg`, `compas-escalas.svg`, `escudo-cifrado.svg`, `banda-emision.svg`, `pluma-expediente.svg`, `roseta-emision.svg`), más `FileteDeSeccion`, `GrabadoTrazado` y `Esquineros` en `OrnamentosLanding.tsx`, animados por trazo (`stroke-dashoffset` con `pathLength={1}`) o revelado radial al entrar en vista y sin tocar los assets de la app.
 - **Piezas, en orden:**
@@ -1070,7 +1088,36 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Datos:** los montos, los pasos, los escenarios comparativos, la constancia y su verificación salen de los ejemplos dorados de `contracts/ejemplos/` importados de forma estática (`features/landing/ejemplo.ts`). La landing no llama al motor ni opera con montos; `Number()` solo ubica coordenadas gráficas y proporciones visuales.
 - **Nada inventado:** sin testimonios, cantidades de clientes, precios ni competidores; sin enlaces a páginas que no existen.
 - **Rendimiento:** una sola animación costosa a la vez. Los JSON, los vectores propios y `motion/react` viven exclusivamente dentro del chunk diferido de la landing (`features/landing/`) para no engrosar el bundle principal (`index-*.js`). El palacio, la gloria, los aros y el QR viajan en chunks diferidos; aros, rosetas, halos y pulsos se pausan fuera de vista (`data-paused`) o con la pestaña oculta. Lo que depende de la sesión reserva su lugar (`data-espera`).
-- **Movimiento reducido:** `MotionConfig reducedMotion="user"` y reglas `@media (prefers-reduced-motion: reduce)` dejan cada momento en su cuadro final, quieto: la cifra a la vista, guías continuas ocultas y todo trazado dibujado sin espera. **Colores forzados:** se ocultan los ornamentos (palacio, guías, aros, gloria, viñetas, grabados, bandas, filetes, esquineros, lacre, foil, pulsos y guilloché). **Impresión A4:** despliega pasos y meses abiertos sin controles interactivos superfluos.
+- **Movimiento reducido:** `MotionConfig reducedMotion="user"` y reglas `@media (prefers-reduced-motion: reduce)` dejan cada momento en su cuadro final, quieto: la cifra a la vista, guías continuas ocultas y todo trazado dibujado sin espera. **Colores forzados:** se ocultan los ornamentos (palacio, guías, aros, gloria, viñetas, grabados, bandas, filetes, esquineros, lacre, foil, pulsos y guilloché). El SVG del gráfico no toma solo los colores del sistema: los meses y los montos del eje piden `CanvasText`, y las guías, `GrayText`. **Impresión A4:** despliega pasos y meses abiertos sin controles interactivos superfluos.
+
+#### El sitio público
+
+- **Qué es:** un sitio aparte de la plataforma, en `frontend/sitio/`, para que un buscador encuentre cada función con su norma. Astro genera HTML estático por página, y las islas de React reusan `frontend/src` (la marca, `features/landing/`, `CodigoQr`, `lib/format.ts` y los tokens de `index.css`). El paquete de la plataforma no carga nada del sitio.
+- **Direcciones:** se fijan al construir.
+  - `PUBLIC_URL_SITIO` da la canónica, el sitemap y `robots.txt`.
+  - `PUBLIC_URL_APP` es adonde llevan «Crear cuenta» e «Ingresar».
+  - `PUBLIC_URL_API` sirve solo para `GET /v1/salud`. Sin ella, la franja de los datos no se arma. La API tiene que permitir el origen del sitio (CORS).
+- **Marco de cada página:** el encabezado fijo sobre la noche y el pie.
+  - El encabezado lleva la marca, la navegación del sitio con la página actual marcada y los dos llamados. Debajo de 62rem, la navegación va en un menú hecho con `<details>`, que abre sin JavaScript; debajo de 40rem, «Ingresar» pasa al menú.
+  - El pie lleva la navegación, «Verificar una constancia» e «Ingresar».
+  - Cada página interna abre con una portada de noche: miga de pan, rótulo, `h1`, bajada y, en los módulos, su viñeta en su color de denominación. Sigue en bloques de papel, sin movimiento propio.
+- **Portada:** las piezas de la landing, en el mismo orden y con sus cintas, como islas: el héroe con `client:idle`, las demás con `client:visible` a 400 px y la franja de los datos solo con `PUBLIC_URL_API`. El encabezado y el pie son los del sitio. Sin JavaScript, cada pieza se lee entera en su cuadro final; un guion en línea pone `data-emision` antes de pintar, solo con movimiento permitido.
+- **Página de cada módulo** (`/funciones/<módulo>/`, sin islas):
+  - qué resuelve y qué incluye, en una tarjeta con el canto en el color del módulo;
+  - «El cálculo, paso a paso» con un ejemplo dorado del contrato: cifras, tabla con desplazamiento propio, pasos de la trazabilidad y lo que la respuesta advierte, tal cual;
+  - las normas que cita el ejemplo y sus fuentes oficiales, sacadas de la traza sin repetir;
+  - las preguntas, las otras funciones y el llamado, que vuelve a la pantalla del módulo.
+
+  El contenido está en `sitio/src/contenido/` (`modulos.ts` y `ejemplos.ts`): cada frase cita la tarea de MEMORY.md en que se apoya.
+- **Trazabilidad** (`/trazabilidad/`): cómo se lee un paso, qué sella una constancia, reproducir y comparar, y la firma comprobada en el navegador (`VerificarFirma`, isla `client:visible`). Usa `firmaEnElNavegador` de la verificación pública con la constancia y la clave pública de ejemplo del contrato. Se puede cambiar un carácter de la huella para ver que la firma deja de corresponder. Sin JavaScript, el botón queda deshabilitado y la página lo explica.
+- **Privacidad y seguridad** y **preguntas frecuentes:** solo lo que hace el código; cada página cita en su encabezado los archivos donde se verificó. No son la política legal: las páginas legales se publican cuando estén los textos.
+- **Buscadores:**
+  - cada página tiene título, descripción de hasta 160 caracteres, canónica, Open Graph y `lang="es-AR"`;
+  - datos estructurados: Organization en todas, SoftwareApplication en la portada (sin precio ni calificaciones), BreadcrumbList en las internas y FAQPage donde hay preguntas;
+  - `sitemap-index.xml` (sin la 404) y `robots.txt`.
+
+  `npm run sitio:revisar` controla todo eso sobre el sitio construido. Todo el contenido se lee sin JavaScript. Falta una imagen para `og:image`.
+- **Ganchos estables:** `data-pagina` en el marco, `data-seccion` en la portada interna y en el llamado, `data-bloque` en cada bloque, `data-llamado` en los llamados y `data-modulo` donde va un color de denominación.
 
 ---
 

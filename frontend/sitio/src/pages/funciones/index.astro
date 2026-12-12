@@ -1,0 +1,49 @@
+---
+/** Las funciones (DESIGN.md §11.17): los billetes de «Qué calcula», cada uno a la página de su módulo. */
+import { Billetes } from '../../../../src/features/landing/QueCalcula'
+import Llamado from '../../componentes/Llamado.astro'
+import Portada from '../../componentes/Portada.astro'
+import { type Miga } from '../../contenido/sitio'
+import Sitio from '../../layouts/Sitio.astro'
+
+const migas: Miga[] = [
+  { nombre: 'Inicio', ruta: '/' },
+  { nombre: 'Funciones', ruta: '/funciones/' },
+]
+---
+
+<Sitio
+  titulo="Funciones · Iusia"
+  descripcion="Haber inicial, retiro, pensión, moratoria, movilidad, comparativo, liquidación de sentencias, calculadoras e índices: qué calcula Iusia y con qué normas."
+  pagina="funciones"
+  migas={migas}
+>
+  <Portada
+    migas={migas}
+    rotulo="Del primer cálculo a la liquidación"
+    titulo="Qué calcula Iusia"
+    bajada="El caso se carga una vez y cada cálculo toma lo que necesita. Cada función tiene su página, con un ejemplo del contrato de la API y las normas que cita."
+  />
+
+  <section class="sitio-bloque" aria-label="Las funciones" data-bloque="funciones">
+    <div class="landing-contenedor">
+      <Billetes />
+    </div>
+  </section>
+
+  <section class="sitio-bloque is-lienzo" aria-labelledby="comun-titulo" data-bloque="en-comun">
+    <div class="landing-contenedor sitio-texto">
+      <h2 id="comun-titulo" class="landing-h2">Lo que tienen en común</h2>
+      <ul class="sitio-lista">
+        <li>Cada monto viene con su fórmula, la norma que lo fija y su fuente oficial, y se lee en la trazabilidad del resultado.</li>
+        <li>Los índices, los haberes mínimos y máximos y las tasas salen de tablas versionadas, con la norma y la fuente de cada valor.</li>
+        <li>El resultado se imprime o se guarda en PDF, y los cálculos de un caso guardado quedan como constancias selladas que cualquiera puede verificar.</li>
+      </ul>
+    </div>
+  </section>
+
+  <Llamado
+    titulo="Empezá por el caso que tenés sobre el escritorio"
+    bajada="Con la Historia Laboral de ANSES en PDF, o con un promedio para simular."
+  />
+</Sitio>
