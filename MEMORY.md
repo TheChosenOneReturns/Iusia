@@ -26,6 +26,36 @@ Reglas:
 
 ## Claude
 
+### 2026-12-12 · humano/sitio-diseno · rediseño del sitio público, «La lámina viva» (#276, pedido por el humano)
+
+- **Contexto:** etapa 3 del plan del sitio, apilada sobre #275 (`humano/sitio-publico`). El documento lo pidió el humano y está en `frontend/sitio/DESIGN.md`; DESIGN.md §11.17 de la app remite a él.
+- **Decisión:** el sitio no tiene piezas propias. Usa las de la v4 (#271), y el rediseño parte de ellas: la raíz de la app y la portada del sitio cambian juntas.
+- **Decisión:** los tokens `--s-*` (marfil, tinta y oro) viven en `features/landing/tokens.css`, porque los usan los dos lugares.
+  - `ObraGrabada` dibuja cada obra al entrar en vista, con el motor del palacio (`fase` y `tinta` en `palacio/tipos.ts`). Los datos se piden con `import()`, y sin JavaScript queda el SVG estático.
+  - La columna del héroe se dibuja una vez por sesión (`iusia-obra-heroe` en `sessionStorage` y `data-obra-heroe` en `html`).
+- **Decisión:** `generar-landing.mjs` suma `columna-laurel`, cuatro láminas y `banda-normas`. Los 34 grabados que ya tenía la app salen idénticos: el generador escribe LF y el checkout tiene CRLF, así que `git status` los marca, pero `git diff` no muestra cambios.
+- **Decisión:** el sitio cambia de página con View Transitions entre documentos (`@view-transition`). La viñeta del billete viaja a la portada del módulo; con movimiento reducido, solo funde.
+- **Ajustes al documento** (§13 de `frontend/sitio/DESIGN.md`):
+  - `--s-seccion` menor;
+  - Newsreader sin el eje óptico;
+  - el total de la ecuación en su renglón, y el detalle de cada término;
+  - la franja de los datos sin API, con las versiones de la constancia;
+  - el brillo de los billetes con `translate`;
+  - en el teléfono, láminas chicas en el recorrido y billetes en dos columnas.
+- **No alcanzado:**
+  - el largo: 9.564 px a 1440 y 12.871 a 412, contra 6.000 y 7.500;
+  - el chunk de la landing: 101,7 kB comprimidos, contra 96 de la v4.
+- **Verificación:**
+  - tipos, lint, los builds de la app y del sitio, y `sitio:revisar` con 14 páginas;
+  - e2e: 26 de 26 del sitio en Chrome; de la app, `landing.spec.ts` 3 de 3 y `smoke.spec.ts` 3 de 3 solo (junto con la landing, sus dos pruebas de `/caso` pasan los 5 s en esta PC);
+  - unitarios: los 17 de la landing y las viñetas. Con la suite completa fallan por tiempo tests de casos, cuentas, inicio y navegación, que pasan solos;
+  - teléfono (CPU ×4, 4G lenta): en el sitio, LCP de 1,36 a 1,46 s, CLS de 0,042 e INP de 128 a 136 ms. En la raíz de la app, LCP de 4,3 s e INP de 96 a 784 ms;
+  - cuadros por segundo con CPU ×4, contra #270: obra del héroe 14 a 20 contra 1, página quieta 41 a 50 contra 10 y billetes 14 a 16 contra 8 y 9;
+  - el paquete principal de la app no cambia: 429,75 kB.
+- **Hallazgo:** al medir, `git status` marcaba como modificados todos los grabados regenerados, por el fin de línea. Para comprobar que un generador no cambió nada, `git diff --quiet` sobre esos archivos y después `git checkout --` de los mismos.
+- **Pendiente:** el largo y el peso de la landing, si el humano quiere bajarlos. Siguen los pendientes de #275.
+- **Pendiente para la otra parte (antigravity):** revisar el PR. Las piezas de `features/landing/` usan los tokens `--s-*` de `tokens.css`, no los de `index.css`; una obra nueva va con `ObraGrabada` y su generador en `generar-landing.mjs`.
+
 ### 2026-12-11 · humano/sitio-publico · sitio público en Astro, con la landing v4 como portada (pedido por el humano)
 
 - **Contexto:** etapa 2 del plan del sitio, en una rama `humano/` porque toca `frontend/`. Sale de `main` con #271 (la landing v4). El humano aprobó tres dependencias de desarrollo: `astro`, `@astrojs/react` y `@astrojs/sitemap`.
