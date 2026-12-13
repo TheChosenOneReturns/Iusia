@@ -41,6 +41,7 @@ from tablas.remuneraciones import (
     cargar_isbic,
 )
 from tablas.tasa_pasiva import cargar_tasa_pasiva
+from tablas.tasas_arca import cargar_tasas_arca
 
 RUTAS_DE_CALCULO = frozenset(
     f"/v1/{ruta}"
@@ -104,6 +105,7 @@ def crear_app(
         bases_anteriores,
     )
     app.state.tasa_pasiva = cargar_tasa_pasiva()
+    app.state.tasas_arca = cargar_tasas_arca()
     app.state.series = cargar_series() | {
         "tasa_pasiva_bcra": app.state.tasa_pasiva.serie_mensual(),
         "isbic": isbic.serie(),

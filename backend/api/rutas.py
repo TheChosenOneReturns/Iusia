@@ -269,6 +269,7 @@ def liquidar(request: Request, solicitud: LiquidacionEntrada):
         request.app.state.badaro,
         haber_minimo=haber_minimo,
         version_datos=_version_datos(request),
+        tasas_arca=request.app.state.tasas_arca,
     )
     return resultado.a_contrato()
 
@@ -327,9 +328,12 @@ def comparar(request: Request, solicitud: ComparativoEntrada):
 
 @rutas.post("/intereses", tags=["calculos"], operation_id="calcularIntereses")
 def intereses(request: Request, solicitud: InteresesEntrada):
-    """Calculadora de intereses (B-25): tasa pasiva del BCRA de cada importe a la liquidación."""
+    """Calculadora de intereses (B-25): la tasa elegida, de cada importe a la liquidación."""
     resultado = calcular_intereses(
-        solicitud.al_motor(), request.app.state.tasa_pasiva, _version_datos(request)
+        solicitud.al_motor(),
+        request.app.state.tasa_pasiva,
+        _version_datos(request),
+        request.app.state.tasas_arca,
     )
     return resultado.a_contrato()
 

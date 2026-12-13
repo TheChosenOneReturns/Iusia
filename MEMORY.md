@@ -26,6 +26,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-12 · claude/t101-backend-tasas-arca · backend de las tasas de interés de ARCA (T-101, #288)
+
+- **Decisión:** `data/tasas_arca.csv` tiene las 38 filas de la tabla oficial de ARCA desde el 02/04/1991, con la norma de cada período; un test las comparó con la página de ARCA el 12/12/2026. La última fila (Res. ME 823/2025) rige sin fin: regla de frescura `por_norma`. Antes del 01/04/1991 la tabla de ARCA corresponde al régimen anterior: no se carga y la API responde 404.
+- **Decisión:** `motor/criterios_interes.py` da un objeto por tasa con `verificar`, `coeficiente` e `interes(monto, desde, hasta)`. La pasiva sigue igual (índice / índice, seis decimales). Las de ARCA siguen la función `calc` de la calculadora oficial: tramos por período de tasa, meses calendario y días (con el día recortado a fin de mes), (meses + días / 30) × tasa × monto / 100 al centavo por tramo.
+- **Decisión:** la calculadora, la liquidación y la imputación de los pagos a cuenta usan la misma función. `imputar_pagos` recibe ahora `interes` en lugar de `indice`; con la pasiva da lo mismo que antes. Sin `tasa`, ninguna respuesta cambia: `VERSION_MOTOR` no sube.
+- **Verificación:** en 12.024 casos al azar de 1991 a 2026, resarcitorios y punitorios, la API dio lo mismo que el JavaScript de ARCA salvo en tramos que terminan justo en medio centavo (ARCA redondea en coma flotante): 24 casos, de 1 a 4 centavos en importes de millones. Con la misma coma flotante que ARCA, 0 diferencias: los tramos y los días coinciden siempre. `tests/test_tasas_arca.py` (35 tests) fija nueve casos de esa calculadora, las tasas de las resoluciones leídas y los dos dorados; suite completa y ruff.
+- **Pendiente:** la tasa del art. 3 (obligaciones en dólares o por categoría, como los aportes de autónomos: 0,83 % y 1 %) no se ofrece: se avisa. La tasa pasiva más 1 %, en el issue #290. El comparativo sigue con la tasa pasiva.
+- **Pendiente para la otra parte:** la pantalla puede elegir la tasa y mostrar la traza con las normas de cada período (T-102, #289).
+
 ### 2026-12-12 · claude/t100-contrato-tasas-arca · tasas de interés de ARCA (T-100, #287, pedido por el humano)
 
 - **Contexto:** BlueCorp ofrece, además de la tasa pasiva, «la tasa pasiva más 1 % mensual» y «las tasas de la AFIP (Res. 589/2019)». La norma es la Res. MH 598/2019: no hay una Res. 589/2019 de intereses.

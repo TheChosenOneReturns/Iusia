@@ -55,6 +55,8 @@ ZonaAustral = Literal[
     "tierra_del_fuego",
     "carmen_de_patagones",
 ]
+TasaInteres = Literal["pasiva_bcra", "arca_resarcitorio", "arca_punitorio"]
+"""Esquema TasaInteres del contrato (T-100)."""
 Formula = Literal[
     "legal",
     "ley_24463",
@@ -580,6 +582,8 @@ class LiquidacionEntrada(_Estricto):
     pagos_a_cuenta: list[PagoACuentaEntrada] = Field(default=[], max_length=MAXIMO_PAGOS)
     zona_austral: ZonaAustral | None = None
     """Zona de residencia: la diferencia de cada mes suma la bonificación de la Ley 19.485."""
+    tasa: TasaInteres = "pasiva_bcra"
+    """Tasa de los intereses (T-100): sin el campo, la pasiva del BCRA, como siempre."""
 
     def al_motor(self) -> SolicitudLiquidacion:
         return SolicitudLiquidacion(
@@ -607,6 +611,7 @@ class LiquidacionEntrada(_Estricto):
                 PagoACuenta(p.fecha, Decimal(p.monto), p.concepto) for p in self.pagos_a_cuenta
             ),
             zona_austral=self.zona_austral,
+            tasa=self.tasa,
         )
 
 
@@ -682,10 +687,10 @@ class ImporteFechadoEntrada(_Estricto):
 
 
 class InteresesEntrada(_Estricto):
-    """Calculadora de intereses (B-25): tasa pasiva del BCRA hasta la fecha de liquidación."""
+    """Calculadora de intereses (B-25): tasa pasiva del BCRA o una de ARCA hasta la liquidación."""
 
     fecha_liquidacion: date
-    tasa: Literal["pasiva_bcra"] = "pasiva_bcra"
+    tasa: TasaInteres = "pasiva_bcra"
     importes: list[ImporteFechadoEntrada] = Field(min_length=1, max_length=MAXIMO_IMPORTES)
 
     def al_motor(self) -> SolicitudIntereses:

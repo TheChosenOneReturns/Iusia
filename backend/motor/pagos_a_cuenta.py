@@ -21,7 +21,7 @@ proporción (la mitad, por los meses del semestre), como el aguinaldo de quien c
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 from motor import formato
 from motor.tipos import texto_monto
@@ -44,7 +44,6 @@ FUENTE_URL_PAGOS = (
     "https://servicios.infoleg.gob.ar/infolegInternet/anexos/235000-239999/235975/norma.htm"
 )
 MAXIMO_PAGOS = 15
-DIGITOS_COEFICIENTE = Decimal("0.000001")
 
 
 @dataclass(frozen=True)
@@ -175,20 +174,18 @@ def imputar_pagos(
     diferencias: list[tuple[date, Decimal]],
     pagos: tuple[PagoACuenta, ...],
     fecha_liquidacion: date,
-    indice: Callable[[date], Decimal],
+    interes: Callable[[Decimal, date, date], Decimal],
 ) -> Imputacion:
     """Imputa los pagos a cuenta a las diferencias (vencimiento, capital) de los meses que se pagan.
 
-    Sin pagos, los intereses devengados son la suma de los intereses de cada mes de la
-    liquidación: los mismos coeficientes, sobre el mismo capital.
+    `interes(capital, desde, hasta)` es el de la tasa de la liquidación, al centavo
+    (motor/criterios_interes.py). Sin pagos, los intereses devengados son la suma de los intereses
+    de cada mes de la liquidación: la misma cuenta, sobre el mismo capital.
     """
     deudas = [_Deuda(vence, capital) for vence, capital in sorted(diferencias) if capital > 0]
     pendientes = Decimal(0)
     devengados = Decimal(0)
     credito = Decimal(0)
-
-    def coeficiente(desde: date, hasta: date) -> Decimal:
-        return (indice(hasta) / indice(desde)).quantize(DIGITOS_COEFICIENTE, rounding=ROUND_HALF_UP)
 
     def devengar(hasta: date) -> list[_Deuda]:
         nonlocal pendientes, devengados, credito
@@ -202,9 +199,9 @@ def imputar_pagos(
                 deuda.capital -= aplicado
                 credito -= aplicado
             if deuda.capital > 0 and deuda.desde < hasta:
-                interes = formato.redondear(deuda.capital * (coeficiente(deuda.desde, hasta) - 1))
-                pendientes += interes
-                devengados += interes
+                devengado = interes(deuda.capital, deuda.desde, hasta)
+                pendientes += devengado
+                devengados += devengado
             deuda.desde = hasta
             vencidas.append(deuda)
         return [d for d in vencidas if d.capital > 0]
