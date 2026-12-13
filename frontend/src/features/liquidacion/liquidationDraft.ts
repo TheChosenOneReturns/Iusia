@@ -82,7 +82,7 @@ export type LiquidationDraft = Omit<LiquidationRequest, 'cobrado' | 'tramos_sent
  * La solicitud sin lo vacío: los tramos, los pagos (reconocidos y a cuenta), `fallo_abarca_subsidios` y el aporte
  * al INSSJP viajan solo si hay algo.
  */
-function toRequest({ tramos_sentencia, pagos_reconocidos, pagos_a_cuenta, aporte_inssjp, zona_austral, tasa, fallo_abarca_subsidios, ...body }: {
+function toRequest({ tramos_sentencia, pagos_reconocidos, pagos_a_cuenta, aporte_inssjp, zona_austral, tasa, fallo_abarca_subsidios, minimo_garantizado, ...body }: {
   tramos_sentencia: LiquidationRequest['tramos_sentencia'] & object
   pagos_reconocidos: LiquidationRequest['pagos_reconocidos'] & object
   pagos_a_cuenta: (LiquidationRequest['pagos_a_cuenta'] & object)
@@ -90,7 +90,8 @@ function toRequest({ tramos_sentencia, pagos_reconocidos, pagos_a_cuenta, aporte
   zona_austral?: ZonaAustral
   tasa?: TasaInteres
   fallo_abarca_subsidios: boolean
-} & Omit<LiquidationRequest, 'tramos_sentencia' | 'pagos_reconocidos' | 'pagos_a_cuenta' | 'aporte_inssjp' | 'zona_austral' | 'tasa' | 'fallo_abarca_subsidios'>): LiquidationRequest {
+  minimo_garantizado?: boolean
+} & Omit<LiquidationRequest, 'tramos_sentencia' | 'pagos_reconocidos' | 'pagos_a_cuenta' | 'aporte_inssjp' | 'zona_austral' | 'tasa' | 'fallo_abarca_subsidios' | 'minimo_garantizado'>): LiquidationRequest {
   return {
     ...body,
     cobrado: body.cobrado.map((payment) => Object.fromEntries(
@@ -105,6 +106,7 @@ function toRequest({ tramos_sentencia, pagos_reconocidos, pagos_a_cuenta, aporte
     ...(aporte_inssjp ? { aporte_inssjp } : {}),
     ...(zona_austral ? { zona_austral } : {}),
     ...(tasa && tasa !== TASA_POR_DEFECTO ? { tasa } : {}),
+    ...(minimo_garantizado ? { minimo_garantizado } : {}),
   }
 }
 
@@ -126,6 +128,8 @@ export const liquidationSchema = z.object({
   aporte_inssjp: z.enum(['general', 'ex_autonomo']).optional(),
   zona_austral: optionalZonaAustral,
   tasa: z.enum(TASAS_INTERES).optional(),
+  /** Mínimo garantizado (T-106): falso no viaja. */
+  minimo_garantizado: z.boolean().optional(),
 }).refine(({ fecha_reclamo, fecha_liquidacion }) => fecha_reclamo <= fecha_liquidacion, {
   path: ['fecha_liquidacion'],
   message: 'La fecha de liquidación debe ser igual o posterior al reclamo.',
