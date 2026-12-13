@@ -17,6 +17,8 @@ import { PaymentLedger } from './PaymentLedger'
 import { RecognizedPayments } from './RecognizedPayments'
 import { AporteInssjpSelector, PagosACuenta } from './PagosYAporte'
 import { ZonaAustralField } from '../garantias/ZonaAustralField'
+import { AdicionalTituloFields } from '../intereses/AdicionalTituloFields'
+import { adicionalVacio } from '../intereses/adicionalTitulo'
 import { TasaInteresSelector } from '../intereses/TasaInteresSelector'
 import { TASA_POR_DEFECTO, tasasInteres } from '../intereses/tasasInteres'
 import { zonasAustrales } from '../caso/caseLabels'
@@ -66,7 +68,7 @@ type Handoff = {
 /** A qué paso pertenece cada campo: los errores llevan al primer paso que los tiene. */
 const liquidationStepOf = (field: string) =>
   /^(periodo_alta|haber_inicial_judicial|fecha_reclamo|fecha_liquidacion)(\.|$)/.test(field) ? 0
-    : /^(tramos_sentencia|pagos_reconocidos|pagos_a_cuenta|aporte_inssjp|zona_austral|tasa)(\.|$)/.test(field) ? 2
+    : /^(tramos_sentencia|pagos_reconocidos|pagos_a_cuenta|aporte_inssjp|zona_austral|tasa|adicional_titulo)(\.|$)/.test(field) ? 2
       : 1
 
 export function LiquidacionPage() {
@@ -182,6 +184,7 @@ export function LiquidacionPage() {
     ...(draft.aporte_inssjp ? ['el descuento del aporte al INSSJP'] : []),
     ...(draft.zona_austral ? [`la residencia en ${zonasAustrales[draft.zona_austral]}`] : []),
     ...(draft.tasa && draft.tasa !== TASA_POR_DEFECTO ? [`la ${tasasInteres[draft.tasa].label.toLowerCase()}`] : []),
+    ...((draft.tasa ?? TASA_POR_DEFECTO) === TASA_POR_DEFECTO && draft.adicional?.activo ? ['el adicional de la sentencia'] : []),
   ]
   const separate = separateAmounts.filter((key) => registrar[key])
   const toggleSeparate = (key: SeparateAmount, checked: boolean) => edit({ registrar: { ...registrar, [key]: checked } })
@@ -234,6 +237,11 @@ export function LiquidacionPage() {
             <input type="checkbox" checked={draft.tope_declarado_inconstitucional} className="size-4 accent-accent"
               onChange={(event) => edit({ tope_declarado_inconstitucional: event.target.checked })} />
             El fallo declaró inconstitucional el tope del haber máximo
+          </label>
+          <label className="inline-flex min-h-9 items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={draft.minimo_garantizado ?? false} className="size-4 accent-accent"
+              onChange={(event) => edit({ minimo_garantizado: event.target.checked })} />
+            El beneficio tiene derecho al haber mínimo garantizado (Ley 24.241 art. 125)
           </label>
         </fieldset>}
 
@@ -328,6 +336,10 @@ export function LiquidacionPage() {
           Los intereses corren desde el último día de cada mes hasta la fecha de liquidación. Para una deuda previsional,
           la Corte fijó la tasa pasiva: elegí otra solo si la sentencia la ordena.
         </TasaInteresSelector>
+        {(draft.tasa ?? TASA_POR_DEFECTO) === TASA_POR_DEFECTO && (
+          <AdicionalTituloFields id="liquidacion-adicional" value={draft.adicional ?? adicionalVacio} errors={errors}
+            disabled={calculation.isPending} onChange={(adicional) => edit({ adicional })} />
+        )}
 
         <ZonaAustralField id="liquidacion-zona-austral" value={draft.zona_austral ?? ''} disabled={calculation.isPending}
           error={errors.zona_austral} onChange={(zona_austral) => edit({ zona_austral })}

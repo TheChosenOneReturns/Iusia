@@ -535,6 +535,10 @@ export interface paths {
          *       tramo, monto × (coeficiente − 1) puede diferir del interés en centavos.
          *     La calculadora de ARCA cuenta en coma flotante: en un tramo cuyo interés termina justo en medio centavo
          *     puede dar un centavo menos. La API redondea mitad hacia arriba. Una fecha anterior al 01/04/1991 es 404.
+         *
+         *     Adicional del título (T-109): con `adicional_titulo`, el coeficiente de la tasa pasiva suma el porcentaje
+         *     mensual simple que ordena la sentencia (ver `AdicionalTitulo`), la trazabilidad suma «Adicional que ordena
+         *     la sentencia» y las advertencias, que no tiene fuente legal propia. Con una tasa de ARCA, 422.
          */
         post: operations["calcularIntereses"];
         delete?: never;
@@ -2130,13 +2134,13 @@ export interface components {
         /**
          * @description Docente universitario con dedicación de hasta 20 horas semanales y servicios simultáneos (Res. SSS 33/2009
          *     anexo art. 1 inc. b, párrafo segundo). En lugar del suplemento hasta el 82 % del cargo, el haber general
-         *     otorgado suma un adicional por cada año de servicios simultáneos: mín(años × 2,7333 %; 82 %) × remuneración
-         *     del mejor cargo. Criterio: la Res. SSS 33/2009 dice "2,7333 del 82 %" y se lee como 2,7333 puntos de ese
-         *     82 % por año (82 / 30), así que el tope llega a los 30 años (81,9990 %). La Ley 26.508 art. 1 inc. b y la
-         *     Circular GP 11/11 escriben "2,7333 % del 82 %": con esa lectura literal, cada año suma 2,7333 % × 82 % =
-         *     2,241306 % del cargo. Mientras el criterio no se valide (issue #88), `advertencias` trae el porcentaje y
-         *     el adicional de la lectura literal; con $ 1.000.000 y 10 años, $ 273.330,00 contra $ 224.130,60. Los años
-         *     son los completos de los `periodos` unidos, que son la evidencia del cómputo. La prestación compensatoria
+         *     otorgado suma un adicional por cada año de servicios simultáneos: mín(años × 2,7333 % × 82 %; 82 %) ×
+         *     remuneración del mejor cargo. La Ley 26.508 art. 1 inc. b manda adicionar "el 2.7333% del 82% del mejor
+         *     cargo" por año, "hasta el máximo del porcentual señalado", y la Res. SSS 33/2009 lo repite: cada año suma
+         *     2,241306 % del cargo y el tope del 82 % llega a los 37 años. Con $ 1.000.000 y 10 años, $ 224.130,60. Es la
+         *     cuenta de los ejemplos publicados (2,7333 % de $ 1.640, el 82 % de $ 2.000); la lectura de 2,7333 puntos
+         *     del cargo por año (82 / 30) no se aplica (issue #88). Los años son los completos de los `periodos` unidos,
+         *     que son la evidencia del cómputo. La prestación compensatoria
          *     y la adicional por permanencia no incluyen la remuneración del cargo simultáneo: `remuneraciones` o
          *     `promedio_actualizado` llegan sin ella. Requisitos: los del régimen general y los propios (ver `Regimen`).
          *     Si los servicios simultáneos son de otro régimen especial no hay adicional (Ley 26.508 art. 1 inc. b): la
@@ -2467,7 +2471,7 @@ export interface components {
         SimultaneidadResultado: {
             /** @description Años completos de servicios simultáneos, sobre los períodos unidos. */
             anios: number;
-            /** @description mín(anios × 2,7333; 82). */
+            /** @description mín(anios × 2,7333 × 82 / 100; 82), sin ceros de más. */
             porcentaje: components["schemas"]["Porcentaje"];
             remuneracion_mejor_cargo: components["schemas"]["Monto"];
             /** @description porcentaje × remuneracion_mejor_cargo, redondeado al centavo. */
@@ -2878,6 +2882,17 @@ export interface components {
              *     coeficiente de ese mes.
              */
             zona_austral?: components["schemas"]["ZonaAustral"];
+            /**
+             * @description El beneficio tiene derecho al haber mínimo garantizado (Ley 24.241 art. 125): ANSES paga al menos el haber
+             *     mínimo de cada mes. Lo declara el usuario: no corresponde, por ejemplo, a la PUAM. Con `true`, cada mes
+             *     informa `haber_minimo` y `haber_garantizado`, el mayor de los dos, y el resultado cuenta los meses en que
+             *     el haber quedó debajo (`meses_con_minimo`). Es una comprobación de cada mes y no entra en la cadena: la
+             *     movilidad sigue sobre `haber` (criterio del issue #105). El suplemento del art. 125 bis, el bono y la
+             *     bonificación por zona austral se calculan sobre el haber garantizado, que es el que se paga. Sirve, por
+             *     ejemplo, de 2004 a 2008, cuando el mínimo subió más que los aumentos generales.
+             * @default false
+             */
+            minimo_garantizado?: boolean;
         };
         MesMovilidad: {
             periodo: components["schemas"]["Periodo"];
@@ -2903,6 +2918,13 @@ export interface components {
              *     `BonificacionZonaAustral`. Se informa aparte y no se arrastra: la movilidad sigue sobre el haber.
              */
             bonificacion_zona_austral?: components["schemas"]["Monto"];
+            /** @description Con `minimo_garantizado`, el haber mínimo del mes, de las tablas de montos desde abril 1995. */
+            haber_minimo?: components["schemas"]["Monto"];
+            /**
+             * @description Con `minimo_garantizado`: máx(haber; haber_minimo). Es el haber que se paga en el mes; no se arrastra al
+             *     mes siguiente.
+             */
+            haber_garantizado?: components["schemas"]["Monto"];
         };
         MovilidadResultado: {
             periodo_base: components["schemas"]["Periodo"];
@@ -2912,6 +2934,8 @@ export interface components {
             variacion_acumulada: components["schemas"]["Porcentaje"];
             meses: components["schemas"]["MesMovilidad"][];
             version_datos: components["schemas"]["Periodo"];
+            /** @description Con `minimo_garantizado`, los meses en que el haber quedó debajo del mínimo y se paga el mínimo. */
+            meses_con_minimo?: number;
         };
         HaberCobrado: {
             periodo: components["schemas"]["Periodo"];
@@ -3006,6 +3030,20 @@ export interface components {
              * @default pasiva_bcra
              */
             tasa?: components["schemas"]["TasaInteres"];
+            /**
+             * @description Adicional mensual que ordena la sentencia sobre la tasa pasiva (T-109). El `coeficiente_interes` de cada
+             *     mes lo incluye, y la trazabilidad suma «Adicional que ordena la sentencia» antes del capital.
+             */
+            adicional_titulo?: components["schemas"]["AdicionalTitulo"];
+            /**
+             * @description El beneficio tiene derecho al haber mínimo garantizado (Ley 24.241 art. 125). Con `true`, el haber de la
+             *     sentencia de cada mes no baja del haber mínimo del mes, que el mes informa en `haber_minimo`, y la
+             *     trazabilidad suma «Haber mínimo garantizado» con los meses en que rigió. Se aplica antes del tope del
+             *     haber máximo. Si ANSES ya pagó el mínimo, lo cobrado lo incluye y la diferencia de ese mes es la que quede
+             *     sobre él (criterio del issue #105).
+             * @default false
+             */
+            minimo_garantizado?: boolean;
         };
         MesLiquidacion: {
             periodo: components["schemas"]["Periodo"];
@@ -3016,6 +3054,8 @@ export interface components {
              *     tramo hasta el último mes.
              */
             piso_legal?: components["schemas"]["Monto"];
+            /** @description Con `minimo_garantizado`, el haber mínimo del mes: el haber de la sentencia no baja de él, antes del tope. */
+            haber_minimo?: components["schemas"]["Monto"];
             /** @description Haber a pagar, máx(`haber_judicial`; `piso_legal`), después del tope si corresponde. */
             haber_reajustado: components["schemas"]["Monto"];
             /** @description El `monto` de `cobrado` del mes, el haber ordinario. */
@@ -3874,6 +3914,31 @@ export interface components {
             /** @default pasiva_bcra */
             tasa?: components["schemas"]["TasaInteres"];
             importes: components["schemas"]["ImporteFechado"][];
+            adicional_titulo?: components["schemas"]["AdicionalTitulo"];
+        };
+        /**
+         * @description Porcentaje mensual que una sentencia suma a la tasa pasiva del BCRA (T-109, criterio del issue #290), por
+         *     ejemplo «la tasa pasiva más el 1 % mensual». No es un criterio de Iusia: no tiene fuente legal propia y se
+         *     aplica solo porque lo ordena el título citado en `sentencia`. Para las deudas previsionales la Corte fijó
+         *     la tasa pasiva (Spitale, Fallos 327:3721), y la Cámara Federal de Córdoba, Sala B, revocó un 1 % mensual por
+         *     falta de fundamentación y de fuente legal (Wortley, FCB 11240001/2009/CA001, 11/12/2018).
+         *
+         *     Cuenta: interés simple, sin capitalizar. Corre desde la fecha de cada importe (en la liquidación, el último
+         *     día de cada mes) o desde `desde`, la posterior, hasta la fecha de liquidación; los días van en proporción
+         *     (meses calendario + días / 30, como las tasas de ARCA). Coeficiente = índice a la liquidación / índice a la
+         *     fecha + porcentaje × (meses + días / 30) / 100, con seis decimales; interés = monto × (coeficiente − 1).
+         *     Solo con `tasa` `pasiva_bcra`: con otra, 422.
+         */
+        AdicionalTitulo: {
+            /**
+             * @description Porcentaje mensual, mayor que 0 y hasta 10. "1" es el 1 % por mes.
+             * @example 1
+             */
+            porcentaje_mensual: string;
+            /** @description El fallo que ordena el adicional (tribunal, autos y fecha). Va como norma en la trazabilidad. */
+            sentencia: string;
+            /** @description Fecha desde la que la sentencia ordena el adicional. Sin el campo, desde la fecha de cada importe. */
+            desde?: components["schemas"]["Fecha"];
         };
         /**
          * @description Tasa de los intereses (T-100).

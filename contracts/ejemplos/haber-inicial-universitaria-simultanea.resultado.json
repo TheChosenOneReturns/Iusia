@@ -1,25 +1,25 @@
 {
-  "summary": "Dorado: simultaneidad universitaria. 27 × 2,7333 % = 73,7991 % de $ 700.000 = $ 516.593,70, que se suman al haber general de $ 990.682,22; haber $ 1.507.275,92",
+  "summary": "Dorado: simultaneidad universitaria. 27 × 2,7333 % × 82 % = 60,515262 % de $ 700.000 = $ 423.606,83, que se suman al haber general de $ 1.013.182,22; haber $ 1.436.789,05",
   "value": {
     "periodo_alta": "2026-11",
-    "haber_inicial": "1529775.92",
-    "haber_sin_topes": "1529775.92",
+    "haber_inicial": "1436789.05",
+    "haber_sin_topes": "1436789.05",
     "tope_aplicado": "ninguno",
     "regimen_especial": {
       "regimen": "docente_universitario",
       "porcentaje": "82",
       "base": "700000.00",
-      "haber_regimen": "516593.70",
+      "haber_regimen": "423606.83",
       "haber_general": "1013182.22",
-      "suplemento": "516593.70",
+      "suplemento": "423606.83",
       "metodo": "simultaneidad",
       "deduccion": "0.00",
       "escala_deduccion": "res_sss_6_2009",
       "simultaneidad": {
         "anios": 27,
-        "porcentaje": "73.7991",
+        "porcentaje": "60.515262",
         "remuneracion_mejor_cargo": "700000.00",
-        "adicional": "516593.70"
+        "adicional": "423606.83"
       }
     },
     "componentes": {
@@ -42,26 +42,26 @@
       "smvm": "398800.00",
       "piso": "327016.00",
       "monto": "0.00",
-      "formula": "máx(0; 82 % × $ 398.800,00 − $ 1.529.775,92) = $ 0,00",
+      "formula": "máx(0; 82 % × $ 398.800,00 − $ 1.436.789,05) = $ 0,00",
       "norma": "Ley 24.241 art. 125 bis · Res. SSS 25-E/2017 · Res. CNEPYSMVM 4/2026 art. 1 inc. c",
       "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm"
     },
     "bono_previsional": {
       "monto": "0.00",
-      "haber_considerado": "1529775.92",
+      "haber_considerado": "1436789.05",
       "maximo": "70000.00",
-      "formula": "máx(0; mín($ 70.000,00; $ 444.158,46 + $ 70.000,00 − $ 1.529.775,92)) = $ 0,00",
+      "formula": "máx(0; mín($ 70.000,00; $ 444.158,46 + $ 70.000,00 − $ 1.436.789,05)) = $ 0,00",
       "norma": "Decreto 1296/2026 arts. 1, 3 y 4",
       "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/349760/20261029"
     },
-    "total_mensual": "1529775.92",
-    "tasa_sustitucion": "101.99",
+    "total_mensual": "1436789.05",
+    "tasa_sustitucion": "95.79",
     "neto_estimado": {
-      "total_mensual": "1529775.92",
-      "base_aporte": "1529775.92",
-      "aporte_inssjp": "78461.80",
-      "neto": "1451314.12",
-      "formula": "$ 1.529.775,92 − aporte al INSSJP sobre el haber inicial: 3 % × $ 444.158,46 + 6 % × $ 1.085.617,46 = $ 78.461,80",
+      "total_mensual": "1436789.05",
+      "base_aporte": "1436789.05",
+      "aporte_inssjp": "72882.59",
+      "neto": "1363906.46",
+      "formula": "$ 1.436.789,05 − aporte al INSSJP sobre el haber inicial: 3 % × $ 444.158,46 + 6 % × $ 992.630,59 = $ 72.882,59",
       "norma": "Ley 19.032 art. 8 inc. a y art. 9 (texto según la Ley 25.615 art. 6)",
       "fuente_url": "https://biblioteca.afip.gob.ar/dcp/LEY_C_019032_1971_05_13",
       "advertencias": []
@@ -151,7 +151,7 @@
         "valor": "700000.00",
         "unidad": "pesos",
         "formula": "Mejor cargo de la carrera, 248 meses continuos desde el 01/03/2006",
-        "norma": "Res. SSS 33/2009 anexo art. 1 inc. b",
+        "norma": "Ley 26.508 art. 1 inc. b · Res. SSS 33/2009 anexo art. 1 inc. b",
         "fuente": "Dato de entrada"
       },
       {
@@ -159,19 +159,19 @@
         "valor": "27",
         "unidad": "anios",
         "formula": "27 años completos en 1 período sin superposición",
-        "norma": "Res. SSS 33/2009 anexo art. 1 inc. b"
+        "norma": "Ley 26.508 art. 1 inc. b · Res. SSS 33/2009 anexo art. 1 inc. b"
       },
       {
         "paso": "Adicional por servicios simultáneos",
-        "valor": "516593.70",
+        "valor": "423606.83",
         "unidad": "pesos",
-        "formula": "mín(27 × 2,7333 %; 82 %) = 73,7991 % × $ 700.000,00",
-        "norma": "Res. SSS 33/2009 anexo art. 1 inc. b",
+        "formula": "mín(27 × 2,7333 % × 82 %; 82 %) = 60,515262 % × $ 700.000,00",
+        "norma": "Ley 26.508 art. 1 inc. b · Res. SSS 33/2009 anexo art. 1 inc. b",
         "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-33-2009-160604/actualizacion"
       },
       {
         "paso": "Suplemento del régimen especial",
-        "valor": "516593.70",
+        "valor": "423606.83",
         "unidad": "pesos",
         "formula": "El adicional se suma entero al haber del régimen general",
         "norma": "Res. SSS 33/2009 anexo art. 1 inc. b",
@@ -179,7 +179,7 @@
       },
       {
         "paso": "Haber total",
-        "valor": "1529775.92",
+        "valor": "1436789.05",
         "unidad": "pesos",
         "formula": "Haber del régimen general + suplemento",
         "norma": "Ley 26.508 art. 1"
@@ -188,23 +188,22 @@
         "paso": "Deducción del art. 9 ap. 2 de la Ley 24.463",
         "valor": "0.00",
         "unidad": "pesos",
-        "formula": "15 % × máx(0; $ 1.529.775,92 − $ 2.988.765,82)",
+        "formula": "15 % × máx(0; $ 1.436.789,05 − $ 2.988.765,82)",
         "norma": "Ley 24.463 art. 9 ap. 2 · Res. SSS 6/2009 art. 9 · Res. SSS 33/2009 art. 3",
         "fuente": "Boletín Oficial",
         "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/150000-154999/150950/texact.htm"
       },
       {
         "paso": "Haber inicial",
-        "valor": "1529775.92",
+        "valor": "1436789.05",
         "unidad": "pesos",
-        "formula": "$ 1.529.775,92 − $ 0,00",
+        "formula": "$ 1.436.789,05 − $ 0,00",
         "norma": "Ley 24.463 art. 9 ap. 2 · Res. SSS 33/2009 art. 3"
       }
     ],
     "advertencias": [
       "Modo simulación: el promedio de remuneraciones fue informado por el usuario y no se recalculó desde la historia laboral.",
-      "Servicios simultáneos: la PC y la PAP no incluyen la remuneración del cargo simultáneo (Res. SSS 33/2009 anexo art. 1 inc. b); se calcularon con las remuneraciones o el promedio informados. La API no verifica que los servicios simultáneos no sean de otro régimen especial: en ese caso no hay adicional (Ley 26.508 art. 1 inc. b).",
-      "Simultaneidad: «2,7333 del 82 %» se lee como 2,7333 puntos de ese 82 % por año (82 / 30, así que 30 años llegan al tope; Res. SSS 33/2009 anexo art. 1 inc. b). Con la lectura literal de la Ley 26.508 art. 1 inc. b, 2,7333 % del 82 % por año, 27 años darían 60,515262 % y un adicional de $ 423.606,83. Criterio a validar (issue #88)."
+      "Servicios simultáneos: la PC y la PAP no incluyen la remuneración del cargo simultáneo (Res. SSS 33/2009 anexo art. 1 inc. b); se calcularon con las remuneraciones o el promedio informados. La API no verifica que los servicios simultáneos no sean de otro régimen especial: en ese caso no hay adicional (Ley 26.508 art. 1 inc. b)."
     ],
     "version_datos": "2026-12"
   }

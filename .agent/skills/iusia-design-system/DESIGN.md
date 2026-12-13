@@ -1705,6 +1705,23 @@ Sobre el contrato T-97: la API recalcula el haber con el cese el último día de
 - **Después:** «Qué se compara» (las advertencias de la API, en ámbar) y «Trazabilidad de cada fecha», plegada, con los pasos de cada haber y el de «Haber llevado a AAAA-MM».
 - Si cambia la solicitud (otro cálculo), la sección vuelve al botón.
 
+### 21.1w Haber mínimo garantizado (T-108)
+
+Sobre el contrato T-106: el beneficio con derecho al haber mínimo (Ley 24.241 art. 125) cobra al menos el mínimo de cada mes. Es una comprobación del mes, fuera de la cadena de movilidad (criterio del issue #105).
+
+- **Movilidad:** la casilla «Tiene derecho al haber mínimo garantizado», debajo de la de los 30 años efectivos. Con ella, la tabla suma «Haber garantizado» (p2): el mínimo con la nota «el mínimo» en los meses en que la cadena queda debajo, y «—» en los demás. La tarjeta del escenario dice en cuántos meses se paga el mínimo, y el detalle del mes muestra el mínimo y el haber garantizado.
+- **Liquidación:** la casilla junto a la del tope. Con ella, la tabla suma «Haber mínimo» (p3) y el haber reajustado dice «Rige el haber mínimo» cuando la API lo llevó al mínimo.
+- La pantalla no compara importes: el mínimo y el haber garantizado vienen de la API.
+
+### 21.1x Adicional de la sentencia sobre la tasa pasiva (T-111)
+
+Sobre el contrato T-109 (issue #290): algunas sentencias ordenan «la tasa pasiva más el 1 % mensual». Iusia no lo ofrece como criterio; lo aplica solo si la persona cita el fallo.
+
+- **Dónde:** `AdicionalTituloFields`, debajo del selector de la tasa, en la calculadora de intereses y en el paso de ajustes de la liquidación. Aparece solo con la tasa pasiva: con una de ARCA no se ofrece y no viaja.
+- **Apagado por defecto:** una casilla («La sentencia suma un porcentaje mensual a la tasa pasiva»). Al prenderla, primero el aviso en ámbar (no tiene fuente legal; la Corte fijó la tasa pasiva y la Cámara Federal de Córdoba revocó un 1 % así en Wortley) y después los campos: porcentaje mensual (con coma o punto), la sentencia que lo ordena (obligatoria; va como norma en la trazabilidad) y «Desde», opcional.
+- **Resultado:** el sello de la calculadora dice «Tasa pasiva + 1,00 %», con el porcentaje del paso «Adicional que ordena la sentencia» de la API. Ese paso y el aviso llegan de la API tal cual; el coeficiente de cada importe y de cada mes ya lo incluye.
+- La liquidación lo nombra en el resumen del paso de ajustes («el adicional de la sentencia»).
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

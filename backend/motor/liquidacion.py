@@ -47,15 +47,18 @@ from decimal import ROUND_HALF_UP, Decimal
 from motor import formato
 from motor.actualizacion import DatosFaltantes
 from motor.criterios_interes import (
+    AVISO_ADICIONAL,
     AVISO_ARCA,
     FUENTE_ARCA,
     FUENTE_URL_ARCA,
     NORMA_ARCA,
     PASIVA_BCRA,
     TASAS,
+    AdicionalDelTitulo,
     Tasa,
     TasaDeArca,
     normas_aplicadas,
+    paso_del_adicional,
     tasa_de_interes,
 )
 from motor.movilidad import (
@@ -137,6 +140,11 @@ class SolicitudLiquidacion:
     """Zona de residencia: la diferencia de cada mes suma la bonificación de la Ley 19.485."""
     tasa: str = PASIVA_BCRA
     """Tasa de los intereses: la pasiva del BCRA (Spitale) o una de ARCA (criterios_interes)."""
+    adicional_titulo: AdicionalDelTitulo | None = None
+    """El adicional mensual que ordena la sentencia, sobre la tasa pasiva (issue #290)."""
+    minimo_garantizado: bool = False
+    """El beneficio tiene derecho al haber mínimo (Ley 24.241 art. 125): el haber de la sentencia
+    de cada mes no baja del mínimo del mes (criterio del issue #105)."""
 
     def en_la_sentencia(self, periodo: str) -> bool:
         """El mes está en un tramo de la sentencia; sin tramos, todos los meses lo están."""
@@ -182,6 +190,8 @@ class MesLiquidacion:
     """Bonificación de la diferencia del mes (y del aguinaldo); solo con zona austral."""
     coeficiente_zona: Decimal | None = None
     fila_zona: ZonaAustralDesde | None = None
+    haber_minimo: Decimal | None = None
+    """Con `minimo_garantizado`: el haber mínimo del mes, piso del haber de la sentencia."""
 
     def a_contrato(self) -> dict:
         """Esquema MesLiquidacion del contrato."""
@@ -190,6 +200,8 @@ class MesLiquidacion:
             mes["haber_judicial"] = texto_monto(self.haber_judicial)
         if self.piso_legal is not None:
             mes["piso_legal"] = texto_monto(self.piso_legal)
+        if self.haber_minimo is not None:
+            mes["haber_minimo"] = texto_monto(self.haber_minimo)
         mes |= {
             "haber_reajustado": texto_monto(self.haber_reajustado),
             "haber_cobrado": texto_monto(self.haber_cobrado),
@@ -499,6 +511,8 @@ def liquidar_sentencia(
     cobrado = _validar(s)
     if s.aporte_inssjp == "general" and haber_minimo is None:
         raise DatosFaltantes("Falta el haber mínimo de cada mes para el aporte al INSSJP.")
+    if s.minimo_garantizado and haber_minimo is None:
+        raise DatosFaltantes("Falta el haber mínimo de cada mes para el mínimo garantizado.")
     primero, ultimo = next(iter(cobrado)), next(reversed(cobrado))
     if badaro is None:
         badaro = cargar_badaro()
@@ -525,8 +539,10 @@ def liquidar_sentencia(
     desde = max(s.periodo_alta, sumar_meses(_periodo(s.fecha_reclamo), -MESES_PRESCRIPCION))
     if s.tasa not in TASAS:
         raise ErrorDeSolicitud(f"Tasa desconocida: {s.tasa}.")
+    if s.adicional_titulo is not None and s.tasa != PASIVA_BCRA:
+        raise ErrorDeSolicitud("El adicional de la sentencia va solo con la tasa pasiva del BCRA.")
     try:
-        criterio_interes = tasa_de_interes(s.tasa, tasa, tasas_arca)
+        criterio_interes = tasa_de_interes(s.tasa, tasa, tasas_arca, s.adicional_titulo)
         criterio_interes.verificar(
             min(ultimo_dia(primero), s.fecha_liquidacion), s.fecha_liquidacion
         )
@@ -536,9 +552,15 @@ def liquidar_sentencia(
 
     zonas = tabla_zona_austral() if s.zona_austral is not None else None
     meses = []
+    meses_al_minimo = 0
     for periodo, haber_cobrado in cobrado.items():
         judicial, maximo = reajustado[periodo], maximos[periodo]
         sentencia = max(judicial, pisos[periodo]) if periodo in pisos else judicial
+        # Mínimo garantizado (Ley 24.241 art. 125): antes del tope del haber máximo.
+        minimo_mes = haber_minimo(periodo) if s.minimo_garantizado else None
+        if minimo_mes is not None and minimo_mes > sentencia:
+            sentencia = minimo_mes
+            meses_al_minimo += 1
         quita = (sentencia - maximo) / sentencia * 100 if sentencia > maximo else Decimal(0)
         tope = sentencia > maximo and not s.tope_declarado_inconstitucional
         a_pagar = maximo if tope else sentencia
@@ -616,6 +638,7 @@ def liquidar_sentencia(
                 total=Decimal(0) if prescripto else diferencia + interes,
                 haber_judicial=judicial if s.tramos_sentencia else None,
                 piso_legal=pisos.get(periodo),
+                haber_minimo=minimo_mes,
                 suplemento=suplementos.get(periodo),
                 descuento_suplemento=descuento_suplemento,
                 subsidios=subsidios.get(periodo),
@@ -660,11 +683,18 @@ def liquidar_sentencia(
         quita_maxima,
         criterio_interes,
     )
-    pasos[2:2] = _pasos_de_la_sentencia(s, movilidad, piso, montos, historica, vigentes, badaro)
+    pasos[2:2] = _pasos_de_la_sentencia(
+        s, movilidad, piso, montos, historica, vigentes, badaro
+    ) + _pasos_del_minimo(s, meses_al_minimo, len(meses))
     indice_capital = next(i for i, p in enumerate(pasos) if p.paso == "Capital")
     pasos[indice_capital:indice_capital] = _pasos_de_zona(s, vigentes) + _pasos_de_lo_pagado(
         s, vigentes
     )
+    if s.adicional_titulo is not None:
+        indice_capital = next(i for i, p in enumerate(pasos) if p.paso == "Capital")
+        pasos.insert(
+            indice_capital, paso_del_adicional(s.adicional_titulo, "el último día de cada mes")
+        )
     advertencias = _advertencias(
         s, meses, vigentes, mayor_quita, quita_maxima, supera_umbral, subsidios, pagos, suplementos
     )
@@ -692,6 +722,8 @@ def liquidar_sentencia(
         )
     if s.tasa != PASIVA_BCRA:
         advertencias.append(AVISO_ARCA)
+    if s.adicional_titulo is not None:
+        advertencias.append(AVISO_ADICIONAL.format(sentencia=s.adicional_titulo.sentencia))
 
     return ResultadoLiquidacion(
         meses=tuple(meses),
@@ -833,6 +865,26 @@ def _lista(aumentos: list[tuple[str, str, str]]) -> str:
         f"{len(periodos)} ajustes de {LEYES[legal]} ({periodos[0]} a {periodos[-1]})"
         for legal, periodos in grupos.items()
     )
+
+
+URL_LEY_24241 = "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
+
+
+def _pasos_del_minimo(s: SolicitudLiquidacion, al_minimo: int, total: int) -> list[Paso]:
+    """El paso del mínimo garantizado, solo si se pidió (criterio del issue #105)."""
+    if not s.minimo_garantizado:
+        return []
+    return [
+        Paso(
+            "Haber mínimo garantizado",
+            f"{al_minimo} de {total} meses",
+            "texto",
+            "Haber de la sentencia = máx(haber de la sentencia; haber mínimo del mes), antes del "
+            f"tope; llega al mínimo en {al_minimo} de {total} meses",
+            "Ley 24.241 art. 125",
+            fuente_url=URL_LEY_24241,
+        )
+    ]
 
 
 def _pasos_de_la_sentencia(
@@ -1193,6 +1245,11 @@ def _paso_de_intereses(
                 "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al "
                 f"{formato.fecha(s.fecha_liquidacion)} ({formato.decimal_coma(indice_final)}) / "
                 "índice al último día de cada mes"
+                + (
+                    ", más el adicional que ordena la sentencia"
+                    if s.adicional_titulo is not None
+                    else ""
+                )
             ),
             norma="CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
             fuente=f"{FUENTE}, API de estadísticas, variable {VARIABLE_BCRA}",

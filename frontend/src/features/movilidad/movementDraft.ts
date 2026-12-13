@@ -16,6 +16,8 @@ export const movementSchema = z.object({
   periodo_hasta: contractMonth,
   tramos_sentencia: z.array(courtIntervalSchema),
   treinta_anios_efectivos: z.boolean(),
+  /** Mínimo garantizado (T-106): un borrador anterior no lo tiene. Falso no viaja. */
+  minimo_garantizado: z.boolean().optional(),
   /** Zona austral (T-67): cada mes informa la bonificación. Vacío no viaja. */
   zona_austral: z.string().optional().transform((value) => value || undefined)
     .pipe(z.enum(Object.keys(zonasAustrales) as [ZonaAustral, ...ZonaAustral[]]).optional()),
@@ -51,11 +53,12 @@ async function requestMovement(body: MovementRequest): Promise<MovementResponse>
   }
 }
 
-export async function compareMovement({ tramos_sentencia, treinta_anios_efectivos, zona_austral, ...fields }: z.output<typeof movementSchema>) {
-  // Solo viajan si hacen falta: la solicitud de siempre no cambia (contratos T-24 y T-67).
+export async function compareMovement({ tramos_sentencia, treinta_anios_efectivos, minimo_garantizado, zona_austral, ...fields }: z.output<typeof movementSchema>) {
+  // Solo viajan si hacen falta: la solicitud de siempre no cambia (contratos T-24, T-67 y T-106).
   const base: MovementRequest = {
     ...fields,
     ...(treinta_anios_efectivos ? { treinta_anios_efectivos } : {}),
+    ...(minimo_garantizado ? { minimo_garantizado } : {}),
     ...(zona_austral ? { zona_austral } : {}),
   }
   const [legal, judicial] = await Promise.all([

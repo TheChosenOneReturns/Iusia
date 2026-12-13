@@ -101,17 +101,6 @@ def aviso_menos_de_120(meses: int) -> str:
     )
 
 
-def aviso_lectura_literal(anios: int, porcentaje: Decimal, adicional: Decimal) -> str:
-    return (
-        "Simultaneidad: «2,7333 del 82 %» se lee como 2,7333 puntos de ese 82 % por año (82 / 30, "
-        "así que 30 años llegan al tope; Res. SSS 33/2009 anexo art. 1 inc. b). Con la lectura "
-        f"literal de la Ley 26.508 art. 1 inc. b, 2,7333 % del 82 % por año, {anios} años darían "
-        f"{format(porcentaje.normalize(), 'f').replace('.', ',')} % y un adicional de "
-        f"{formato.pesos(adicional)}. "
-        "Criterio a validar (issue #88)."
-    )
-
-
 def aviso_titulo(alcance: tuple[AlcanceTitulo, ...]) -> str:
     efectos = "; ".join(TEXTO_ALCANCE[a] for a in alcance)
     return f"Rige un título de ejecución ({efectos}); el resto del cálculo sigue la ley."
@@ -135,8 +124,10 @@ MESES_CARGO_UNIVERSITARIO = 60
 MESES_CARGO_INVESTIGADOR = 24
 MESES_PROMEDIO = 120
 SIMULTANEIDAD_POR_ANIO = Decimal("2.7333")
-"""Res. SSS 33/2009 anexo art. 1 inc. b: «2,7333 del 82 %» por año, leído como 2,7333 puntos de
-ese 82 % (82 / 30). La respuesta advierte el importe de la lectura literal (2,7333 % del 82 %)."""
+"""Ley 26.508 art. 1 inc. b y Res. SSS 33/2009 anexo art. 1 inc. b: «el 2.7333% del 82% del mejor
+cargo» por año de servicios simultáneos, hasta el 82 %. Cada año suma 2,7333 % × 82 % = 2,241306 %
+del cargo, como en los ejemplos publicados (2,7333 % de $ 1.640, el 82 % de $ 2.000). Criterio
+del issue #88: la lectura de 2,7333 puntos del cargo por año (82 / 30) no se aplica."""
 APORTE_PERSONAL = Decimal(18)
 """11 % (Ley 24.241 art. 11) más 7 puntos (Ley 24.018 art. 31, Ley 22.731 art. 7 bis)."""
 VIGENCIA_LEY_27546 = date(2020, 4, 7)
@@ -1088,22 +1079,18 @@ def aplicar_regimen_especial(
 def _simultaneidad(
     datos: DatosRegimenEspecial, definicion: _Definicion
 ) -> tuple[ResultadoSimultaneidad, list[Paso], str | None]:
-    """Res. SSS 33/2009 anexo art. 1 inc. b: mín(años × 2,7333 %; 82 %) del mejor cargo, y el
-    aviso con el importe de la lectura literal (2,7333 % del 82 % por año) si hay años."""
+    """Ley 26.508 art. 1 inc. b y Res. SSS 33/2009 anexo art. 1 inc. b: mín(años × 2,7333 % ×
+    82 %; 82 %) del mejor cargo. Sin aviso: ya no hay otra lectura en juego (issue #88)."""
     simultaneidad = datos.simultaneidad
     mejor = simultaneidad.mejor_cargo
     unidos = unir_periodos(list(simultaneidad.periodos))
     anios = sumar_periodos(unidos).anios
     p = definicion.porcentaje
-    porcentaje = min(SIMULTANEIDAD_POR_ANIO * anios, p)
+    # Sin ceros de más: 10 años dan 22,41306 %, no 22,413060 %.
+    porcentaje = min(SIMULTANEIDAD_POR_ANIO * p / 100 * anios, p).normalize()
     adicional = formato.redondear(porcentaje / 100 * mejor.remuneracion)
-    literal = min(SIMULTANEIDAD_POR_ANIO * p / 100 * anios, p)
-    aviso = (
-        aviso_lectura_literal(anios, literal, formato.redondear(literal / 100 * mejor.remuneracion))
-        if anios
-        else None
-    )
-    norma = "Res. SSS 33/2009 anexo art. 1 inc. b"
+    aviso = None
+    norma = "Ley 26.508 art. 1 inc. b · Res. SSS 33/2009 anexo art. 1 inc. b"
     pasos = [
         _paso_cargo(
             mejor,
@@ -1123,7 +1110,7 @@ def _simultaneidad(
             "Adicional por servicios simultáneos",
             str(adicional),
             "pesos",
-            f"mín({anios} × 2,7333 %; 82 %) = {formato.decimal_coma(porcentaje)} % × "
+            f"mín({anios} × 2,7333 % × 82 %; 82 %) = {formato.decimal_coma(porcentaje)} % × "
             f"{formato.pesos(mejor.remuneracion)}",
             norma,
             fuente_url=URL_RES_33_2009,

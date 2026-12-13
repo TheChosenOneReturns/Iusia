@@ -1,0 +1,84 @@
+{
+  "summary": "Tasa pasiva más el 1 % mensual desde el 01/01/2025: el importe de marzo 2024 suma el adicional desde esa fecha (22 meses y 29 días); el de junio 2025, 17 meses; el de enero 2026, 10 meses y 15 días (datos ficticios)",
+  "value": {
+    "tasa": "pasiva_bcra",
+    "fecha_liquidacion": "2026-11-30",
+    "importes": [
+      {
+        "fecha": "2024-03-31",
+        "monto": "100000.00",
+        "concepto": "Diferencia de marzo 2024",
+        "coeficiente": "2.200577",
+        "interes": "120057.70",
+        "total": "220057.70"
+      },
+      {
+        "fecha": "2025-06-30",
+        "monto": "50000.00",
+        "concepto": "Diferencia de junio 2025",
+        "coeficiente": "1.557189",
+        "interes": "27859.45",
+        "total": "77859.45"
+      },
+      {
+        "fecha": "2026-01-15",
+        "monto": "25000.00",
+        "coeficiente": "1.285539",
+        "interes": "7138.48",
+        "total": "32138.48"
+      }
+    ],
+    "totales": {
+      "capital": "175000.00",
+      "intereses": "155055.63",
+      "total": "330055.63"
+    },
+    "trazabilidad": [
+      {
+        "paso": "Índice de la tasa pasiva a la liquidación",
+        "valor": "28194.8218",
+        "unidad": "coeficiente",
+        "formula": "100 + porcentaje acumulado desde el 01/04/1991 al 30/11/2026",
+        "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA para las deudas previsionales",
+        "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia)",
+        "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+      },
+      {
+        "paso": "Adicional que ordena la sentencia",
+        "valor": "1.00",
+        "unidad": "porcentaje",
+        "formula": "Coeficiente = índice a la liquidación / índice a la fecha + 1 % × (meses + días / 30), desde el 01/01/2025 o la fecha de cada importe, la posterior; simple, sin capitalizar",
+        "norma": "Juzgado Federal de la Seguridad Social N.º 0, autos ficticios «Pérez c/ ANSES s/ reajustes varios», 10/03/2026"
+      },
+      {
+        "paso": "Capital",
+        "valor": "175000.00",
+        "unidad": "pesos",
+        "formula": "Suma de 3 importes",
+        "norma": "Dato de entrada",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Intereses",
+        "valor": "155055.63",
+        "unidad": "pesos",
+        "formula": "Por importe: monto × (coeficiente − 1), con el coeficiente de la tasa pasiva más el adicional que ordena la sentencia, a seis decimales, y el interés al centavo",
+        "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA para las deudas previsionales",
+        "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia)",
+        "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+      },
+      {
+        "paso": "Total",
+        "valor": "330055.63",
+        "unidad": "pesos",
+        "formula": "Capital + intereses",
+        "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA para las deudas previsionales"
+      }
+    ],
+    "advertencias": [
+      "Los intereses son simples sobre cada importe, con la tasa pasiva del BCRA (Spitale). No descuenta pagos a cuenta ni retenciones: para una sentencia, usá la liquidación.",
+      "El adicional mensual no tiene fuente legal propia: se suma porque lo ordena la sentencia citada (Juzgado Federal de la Seguridad Social N.º 0, autos ficticios «Pérez c/ ANSES s/ reajustes varios», 10/03/2026). Para las deudas previsionales, la Corte fijó la tasa pasiva del BCRA (Spitale, Fallos 327:3721), y la Cámara Federal de Córdoba, Sala B, revocó un 1 % mensual así por falta de fundamentación y de fuente legal (Wortley, 11/12/2018). Verificá que el título esté firme y desde qué fecha lo fija."
+    ],
+    "version_datos": "2026-12"
+  }
+}
