@@ -31,6 +31,13 @@ export const MODULOS = [
 
 export type SlugDeModulo = (typeof MODULOS)[number]['slug']
 
+/** Las tres familias de «Qué calcula» (frontend/sitio/DESIGN.md §7, fila 4), con los módulos en el orden del riel. */
+export const FAMILIAS = [
+  { id: 'primer-haber', nombre: 'El primer haber', modulos: ['haber-inicial', 'retiro-por-invalidez', 'pension-por-fallecimiento', 'moratoria'] },
+  { id: 'reajuste', nombre: 'Reajuste y cobro', modulos: ['movilidad', 'comparar-escenarios', 'liquidacion-de-sentencias'] },
+  { id: 'herramientas', nombre: 'Herramientas', modulos: ['calculadoras', 'indices-oficiales'] },
+] as const satisfies readonly { id: string; nombre: string; modulos: readonly SlugDeModulo[] }[]
+
 /** La página del módulo en el sitio. */
 export function rutaDelModulo(slug: string) {
   return `/funciones/${slug}/`

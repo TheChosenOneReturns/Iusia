@@ -1,20 +1,29 @@
 ---
-/** El pie del sitio, en la noche: la marca, la navegación, la verificación de constancias y la nota de los ejemplos. */
+/**
+ * El pie del sitio, en marfil hondo (frontend/sitio/DESIGN.md §7, fila 11): la marca, la navegación, la verificación
+ * de constancias y la nota de los ejemplos.
+ */
 import { Marca } from '../../../src/components/brand/Marca'
 import { NombreIusia } from '../../../src/components/brand/NombreIusia'
 import { urlApp, urlIngresar } from '../../../src/features/landing/enlaces'
 import { NAVEGACION } from '../contenido/sitio'
 ---
 
-<footer class="landing-pie landing-noche" data-bloque="pie">
-  <span class="landing-pie-marca">
-    <Marca tamano={24} />
-    <NombreIusia className="landing-pie-nombre" />
-  </span>
+<footer class="landing-pie" data-bloque="pie">
+  <div class="landing-contenedor landing-pie-grilla">
+  <div class="landing-pie-identidad">
+    <span class="landing-pie-marca">
+      <Marca tamano={24} />
+      <NombreIusia className="landing-pie-nombre" />
+    </span>
+    <p class="landing-pie-desc">Cálculo previsional argentino con trazabilidad normativa.</p>
+  </div>
   <nav aria-label="Enlaces del pie" class="landing-pie-enlaces">
     {NAVEGACION.map(({ href, texto }) => <a href={href}>{texto}</a>)}
     <a href={urlApp('/verificacion')}>Verificar una constancia</a>
+    <a href={urlApp('/crear-cuenta')}>Crear cuenta</a>
     <a href={urlIngresar()}>Ingresar</a>
   </nav>
   <p class="landing-pie-nota">Los ejemplos de este sitio son ficticios: no son datos de una persona real.</p>
+  </div>
 </footer>

@@ -10,8 +10,16 @@
 //   - banda-emision.svg (960 × 28): cinta guilloché tejida para los cortes entre noche y papel.
 //   - pluma-expediente.svg (380 × 120): cálamo y rúbrica sobre líneas de folio («Datos oficiales al día»).
 //   - roseta-emision.svg (280 × 280): roseta de seguridad de 24 pétalos para rotación en capa GPU.
+//
+// Y las piezas del sitio «La lámina viva» (frontend/sitio/DESIGN.md §6), que se construyen por fases como el palacio
+// del acceso: un módulo `.ts` con la obra (se pide con import() cuando la pieza se acerca a la vista) y un `.svg`
+// quieto con el dibujo terminado, para cuando no hay JavaScript.
+//   - columna-laurel (600 × 640): la columna de la marca entre dos ramas de laurel, con rayos y el aro de guilloché.
+//   - lamina-carga, lamina-calculo, lamina-sentencia y lamina-entrega (480 × 360): los cuatro pasos de «Cómo funciona».
+//   - banda-normas.svg (120 × 40): la máscara de la franja de microimpresión, que se repite a lo ancho.
 
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { Grabado, campo, enPoligono, laurel, rayos } from './grabados/base.mjs'
 
 const TAU = Math.PI * 2
@@ -343,4 +351,445 @@ mkdirSync(new URL('../src/assets/grabados/landing', import.meta.url), { recursiv
   g.elipse('medio', cx, cy, 8, 8, { n: 20 })
 
   g.save('landing/roseta-emision.svg')
+}
+
+// ── Las piezas del sitio: obras por fases ────────────────────────────────────────────────────────────────────────
+
+const ORIGEN = 'scripts/generar-landing.mjs'
+const rutaObra = (nombre) => fileURLToPath(new URL(`../src/assets/grabados/landing/${nombre}.ts`, import.meta.url))
+
+/** Guarda la pieza dos veces: la obra por fases (`.ts`) y el dibujo terminado (`.svg`). */
+function guardarPieza(g, archivo, nombre) {
+  g.saveObra(rutaObra(archivo), nombre, { origen: ORIGEN })
+  g.save(`landing/${archivo}.svg`)
+}
+
+/** Las rutas de la roseta de guilloché de la marca (src/assets/guilloche/roseta.svg, 400 × 400), como puntos. */
+function rutasDeRoseta() {
+  const svg = readFileSync(new URL('../src/assets/guilloche/roseta.svg', import.meta.url), 'utf8')
+  return [...svg.matchAll(/\sd="([^"]+)"/g)].map(([, d]) =>
+    [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(([, x, y]) => [Number(x), Number(y)]))
+}
+
+/** Un punto de la curva de Bézier cuadrática p0 → p1 → p2. */
+const bezier = (p0, p1, p2) => (t) => [
+  (1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0],
+  (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1],
+]
+
+/** La distancia mínima de (x, y) a una polilínea muestreada. */
+function cercaDe(puntos, distancia) {
+  return (x, y) => puntos.some(([px, py]) => Math.hypot(x - px, y - py) < distancia)
+}
+
+/**
+ * Una rama de laurel con hojas lanceoladas (las de `laurel` en base.mjs son rombos, que a este tamaño se ven como
+ * banderines): cada hoja es un contorno cerrado de lados curvos, en pares a lo largo del tallo y de abajo hacia arriba.
+ */
+function ramaDeLaurel(g, f, { hojas, largo, ancho, abre, oculto }) {
+  const n = hojas * 3
+  const tallo = Array.from({ length: n + 1 }, (_, i) => f(i / n))
+  g.trazo('medio', tallo, oculto)
+  for (let i = 3; i <= n; i += 3) {
+    const [x, y] = tallo[i]
+    const [px, py] = tallo[i - 1]
+    const rumbo = Math.atan2(y - py, x - px)
+    const escala = 1 - (i / n) * 0.4
+    for (const lado of [-1, 1]) {
+      const a = rumbo + lado * abre
+      const [ux, uy] = [Math.cos(a), Math.sin(a)]
+      const [nx, ny] = [-uy, ux]
+      const contorno = []
+      for (const borde of [1, -1]) {
+        for (let k = 0; k <= 8; k++) {
+          const t = borde === 1 ? k / 8 : 1 - k / 8
+          const semi = ancho * escala * Math.sin(Math.PI * t) ** 0.8 * (1 - 0.35 * t)
+          contorno.push([x + ux * largo * escala * t + borde * nx * semi, y + uy * largo * escala * t + borde * ny * semi])
+        }
+      }
+      g.trazo('medio', contorno, oculto, true)
+    }
+  }
+}
+
+/** Las cuatro esquinas de un rectángulo de `w × h` centrado en (cx, cy) y girado `grados`. */
+function rectGirado(cx, cy, w, h, grados) {
+  const a = (grados * Math.PI) / 180
+  const [c, s] = [Math.cos(a), Math.sin(a)]
+  return [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([x, y]) => [cx + x * c - y * s, cy + x * s + y * c])
+}
+
+/** Un punto en las coordenadas de una hoja girada: (u, v) desde su esquina superior izquierda. */
+function enHoja(cx, cy, w, h, grados) {
+  const a = (grados * Math.PI) / 180
+  const [c, s] = [Math.cos(a), Math.sin(a)]
+  return (u, v) => {
+    const [x, y] = [u - w / 2, v - h / 2]
+    return [cx + x * c - y * s, cy + x * s + y * c]
+  }
+}
+
+// ── 7. columna-laurel (600 × 640): el héroe ──────────────────────────────────────────────────────────────────
+{
+  const W = 600
+  const H = 640
+  const cx = 300
+  const g = new Grabado(W, H)
+
+  /** La mitad del ancho de la columna a la altura `y` (ábaco, equino, collarino, fuste con éntasis, basa y plinto). */
+  function semiancho(y) {
+    if (y < 168 || y > 592) return -1
+    if (y <= 194) return 104
+    if (y <= 222) return 92 - 28 * Math.sin(((y - 194) / 28) * (Math.PI / 2))
+    if (y <= 232) return 64
+    if (y <= 516) return 58 + 8 * ((y - 232) / 284)
+    if (y <= 534) return 90
+    if (y <= 546) return 82
+    if (y <= 566) return 100
+    return 112
+  }
+  const enColumna = (x, y) => Math.abs(x - cx) <= semiancho(y)
+  const SOL = { x: cx, y: 181 }
+
+  // Las ramas de laurel: nacen cruzadas al pie y suben abrazando la columna hasta el capitel.
+  const ramas = [-1, 1].map((lado) => bezier([cx + lado * 16, 620], [cx + lado * 262, 604], [cx + lado * 198, 236]))
+  const tallos = ramas.map((f) => Array.from({ length: 90 }, (_, i) => f(i / 89)))
+  const enLaurel = cercaDe(tallos.flat(), 24)
+
+  // Guías del dibujante: el eje, la línea de tierra, el ábaco y el círculo del aro. Quedan tenues.
+  g.fase('guias', 0, 0.45, { guia: true, soloObra: true })
+  g.line('fino', cx, 132, cx, 616)
+  g.line('fino', 150, 592, 450, 592)
+  g.line('fino', 170, 168, 430, 168)
+  g.elipse('fino', SOL.x, SOL.y, 145, 145, { n: 96 })
+
+  // La basa: plinto, dos toros y la escocia.
+  g.fase('basa', 0.32, 0.62)
+  g.rect('grueso', cx - 112, 566, cx + 112, 592)
+  for (const [mitad, y1, y2, radio] of [[100, 546, 566, 10], [90, 516, 534, 9]]) {
+    g.line('medio', cx - mitad + radio, y1, cx + mitad - radio, y1)
+    g.line('medio', cx - mitad + radio, y2, cx + mitad - radio, y2)
+    g.elipse('medio', cx - mitad + radio, (y1 + y2) / 2, radio, (y2 - y1) / 2, { desde: Math.PI / 2, hasta: (Math.PI * 3) / 2 })
+    g.elipse('medio', cx + mitad - radio, (y1 + y2) / 2, radio, (y2 - y1) / 2, { desde: -Math.PI / 2, hasta: Math.PI / 2 })
+  }
+  g.curva('medio', (t) => [cx - 82 + 164 * t, 540 + 3 * Math.sin(Math.PI * t)], 24)
+  g.hatch('fino', (x, y) => x > cx + 8 && enColumna(x, y) && Math.abs(x - cx) < semiancho(y) - 3, cx, cx + 112, 520, 590, 4.2)
+
+  // El fuste: los cantos y las estrías, de a una, de izquierda a derecha.
+  g.fase('fuste', 0.82, 0.92)
+  g.line('grueso', cx - 58, 232, cx - 66, 516)
+  g.line('grueso', cx + 58, 232, cx + 66, 516)
+  for (let k = 1; k <= 7; k++) {
+    const u = k / 8
+    g.line('medio', cx - 58 + 116 * u, 238, cx - 66 + 132 * u, 510)
+  }
+  g.vhatch('fino', (x, y) => y > 236 && y < 512 && x > cx + 26 && Math.abs(x - cx) < semiancho(y) - 4, cx + 26, cx + 66, 236, 512, 4.6)
+
+  // El capitel: collarino, equino curvo y ábaco.
+  g.fase('capitel', 1.6, 0.7)
+  for (const y of [222, 227, 232]) g.line(y === 222 ? 'medio' : 'fino', cx - 64, y, cx + 64, y)
+  for (const lado of [-1, 1]) g.curva('medio', (t) => [cx + lado * (92 - 28 * Math.sin(t * (Math.PI / 2))), 194 + 28 * t], 16)
+  g.rect('grueso', cx - 104, 168, cx + 104, 194)
+  g.line('fino', cx - 98, 174, cx + 98, 174)
+  g.hatch('fino', (x, y) => x > cx + 20 && y > 177 && y < 192 && x < cx + 101, cx + 20, cx + 101, 178, 192, 3.6)
+  g.dhatch('fino', (x, y) => y > 196 && y < 220 && x > cx + 10 && Math.abs(x - cx) < semiancho(y) - 3, cx, cx + 92, 195, 221, 4.4, -0.9)
+
+  // El laurel, en oro: las hojas de a pares, de abajo hacia arriba, las dos ramas a la vez.
+  ramas.forEach((f, i) => {
+    g.fase(i === 0 ? 'laurel-izq' : 'laurel-der', 2.0, 0.85, { tinta: 'oro' })
+    ramaDeLaurel(g, f, { hojas: 17, largo: 36, ancho: 6.5, abre: 0.5, oculto: enColumna })
+  })
+
+  // Los rayos de la gloria, detrás del capitel: uno largo y uno corto, cada uno con su luz.
+  g.fase('rayos', 2.45, 0.66, { luz: true, tinta: 'oro' })
+  for (let grados = 196, i = 0; grados <= 344; grados += 4, i += 1) {
+    const a = (grados * Math.PI) / 180
+    const [desde, hasta] = [152, i % 2 ? 184 : 238]
+    const puntos = Array.from({ length: 30 }, (_, k) => {
+      const r = desde + ((hasta - desde) * k) / 29
+      return [SOL.x + r * Math.cos(a), SOL.y + r * Math.sin(a)]
+    })
+    g.trazo('fino', puntos, (x, y) => y < 4 || enLaurel(x, y) || enColumna(x, y))
+  }
+
+  // El aro de guilloché detrás del capitel: la banda exterior de la roseta de la marca (radios 91 a 138), entre dos
+  // círculos y cortada en la silueta.
+  g.fase('aro', 2.8, 0.45, { tinta: 'oro' })
+  const fueraDeLaColumna = (x, y) => enColumna(x, y) || enLaurel(x, y)
+  for (const ruta of rutasDeRoseta().slice(4)) {
+    const puntos = ruta.filter((_, i) => i % 2 === 0).map(([x, y]) => [SOL.x + (x - 200) * 1.02, SOL.y + (y - 200) * 1.02])
+    g.trazo('fino', puntos, fueraDeLaColumna, true)
+  }
+  g.elipse('fino', SOL.x, SOL.y, 88, 88, { n: 96, oculto: fueraDeLaColumna })
+  g.elipse('fino', SOL.x, SOL.y, 145, 145, { n: 120, oculto: fueraDeLaColumna })
+
+  guardarPieza(g, 'columna-laurel', 'COLUMNA_LAUREL')
+}
+
+// ── 8. lamina-carga (480 × 360): un legajo abierto con la Historia Laboral y la pluma ─────────────────────────
+{
+  const g = new Grabado(480, 360)
+  const tapaIzq = [[36, 96], [232, 110], [236, 318], [44, 300]]
+  const tapaDer = [[248, 110], [444, 96], [436, 300], [244, 318]]
+  const hoja = [[262, 124], [424, 112], [418, 292], [258, 302]]
+  const enHojaDer = (x, y) => enPoligono(x, y, hoja)
+  // La pluma: de la punta (sobre la hoja) al extremo de las barbas.
+  const punta = [302, 262]
+  const cabo = [454, 56]
+  const largo = Math.hypot(cabo[0] - punta[0], cabo[1] - punta[1])
+  const [ux, uy] = [(cabo[0] - punta[0]) / largo, (cabo[1] - punta[1]) / largo]
+  const [nx, ny] = [-uy, ux]
+  const enPluma = (x, y) => {
+    const [dx, dy] = [x - punta[0], y - punta[1]]
+    const s = dx * ux + dy * uy
+    const d = Math.abs(dx * nx + dy * ny)
+    return s > -4 && s < largo + 4 && d < (s > largo * 0.32 ? 24 * Math.sin(Math.PI * ((s - largo * 0.32) / (largo * 0.68))) + 4 : 5)
+  }
+
+  g.fase('guias', 0, 0.25, { guia: true, soloObra: true })
+  g.line('fino', 24, 330, 456, 330)
+  g.line('fino', 240, 80, 240, 336)
+
+  g.fase('legajo', 0.08, 0.5)
+  g.poly('grueso', tapaIzq, true)
+  g.poly('grueso', tapaDer, true)
+  g.line('grueso', 240, 104, 240, 322)
+  g.line('medio', 44, 306, 236, 324)
+  g.line('medio', 244, 324, 436, 306)
+  g.poly('medio', [[382, 99], [388, 84], [426, 82], [432, 97]])
+  // La hoja de abajo, en la tapa izquierda, con su clip.
+  for (let i = 0; i < 10; i++) {
+    const y = 132 + i * 16
+    g.line('fino', 62, y, i % 3 === 2 ? 168 : 214, y + 1.3 * (i % 3 === 2 ? 106 : 152) / 14)
+  }
+  g.poly('medio', [[70, 92], [70, 124], [84, 124], [84, 100], [76, 100], [76, 118]])
+
+  g.fase('historia', 0.45, 0.58)
+  g.poly('medio', hoja, true)
+  g.line('medio', 276, 140, 398, 131)
+  g.line('fino', 276, 149, 352, 144)
+  for (let i = 0; i < 9; i++) {
+    const y = 168 + i * 14.5
+    const pendiente = -8 / 138
+    for (const [a, b] of [[274, 302], [310, 372], [380, 410]]) {
+      g.trazo('fino', [[a, y + (a - 274) * pendiente], [b, y + (b - 274) * pendiente]], enPluma)
+    }
+  }
+
+  g.fase('pluma', 0.86, 0.5)
+  g.line('medio', ...punta, ...cabo)
+  const borde = (lado) => Array.from({ length: 24 }, (_, k) => {
+    const s = largo * (0.32 + (0.68 * k) / 23)
+    const ancho = 24 * Math.sin(Math.PI * ((s - largo * 0.32) / (largo * 0.68)))
+    return [punta[0] + ux * s + lado * nx * ancho, punta[1] + uy * s + lado * ny * ancho]
+  })
+  g.poly('medio', borde(1))
+  g.poly('medio', borde(-1))
+  for (let k = 1; k < 18; k++) {
+    const s = largo * (0.34 + (0.64 * k) / 18)
+    const ancho = 22 * Math.sin(Math.PI * ((s - largo * 0.32) / (largo * 0.68)))
+    for (const lado of [-1, 1]) {
+      g.line('fino', punta[0] + ux * s, punta[1] + uy * s, punta[0] + ux * (s - 9) + lado * nx * ancho, punta[1] + uy * (s - 9) + lado * ny * ancho)
+    }
+  }
+  g.poly('medio', [[punta[0] - 4 * nx, punta[1] - 4 * ny], punta, [punta[0] + 4 * nx, punta[1] + 4 * ny]])
+  g.elipse('fino', punta[0] - 5, punta[1] + 9, 3.4, 2.2)
+
+  g.fase('sombra', 1.0, 0.6)
+  g.dhatch('fino', (x, y) => enPoligono(x, y, tapaDer) && !enHojaDer(x, y) && !enPluma(x, y), 244, 444, 96, 318, 5.2, -0.62)
+  g.dhatch('fino', (x, y) => enPoligono(x, y, [[44, 306], [236, 324], [244, 324], [436, 306], [440, 318], [244, 338], [236, 338], [40, 318]]), 36, 444, 300, 340, 4, -0.2)
+
+  guardarPieza(g, 'lamina-carga', 'LAMINA_CARGA')
+}
+
+// ── 9. lamina-calculo (480 × 360): la balanza con tres pesas, PBU, PC y PAP ─────────────────────────────────
+{
+  const g = new Grabado(480, 360)
+  const cx = 240
+  const izq = 96
+  const der = 384
+
+  g.fase('guias', 0, 0.25, { guia: true, soloObra: true })
+  g.line('fino', cx, 60, cx, 330)
+  g.line('fino', 56, 98, 424, 98)
+
+  g.fase('pie', 0.08, 0.42)
+  g.poly('grueso', [[176, 324], [304, 324], [292, 308], [188, 308]], true)
+  g.poly('medio', [[198, 308], [282, 308], [274, 294], [206, 294]], true)
+  g.line('grueso', cx - 7, 104, cx - 7, 294)
+  g.line('grueso', cx + 7, 104, cx + 7, 294)
+  g.elipse('medio', cx, 82, 11, 11)
+  g.line('fino', cx, 62, cx, 71)
+  g.vhatch('fino', (x, y) => x > cx + 1 && x < cx + 6 && y > 108 && y < 292, cx + 2, cx + 6, 108, 292, 2.6)
+
+  g.fase('brazo', 0.3, 0.36)
+  g.curva('grueso', (t) => [izq - 6 + (der - izq + 12) * t, 98 - 4 * Math.sin(Math.PI * t)], 40)
+  g.elipse('medio', cx, 96, 6, 6)
+  g.elipse('medio', izq, 102, 4.5, 4.5)
+  g.elipse('medio', der, 102, 4.5, 4.5)
+
+  g.fase('platillos', 0.5, 0.42)
+  for (const x of [izq, der]) {
+    g.line('fino', x, 106, x - 44, 220)
+    g.line('fino', x, 106, x + 44, 220)
+    g.line('medio', x - 50, 220, x + 50, 220)
+    g.curva('grueso', (t) => [x - 50 + 100 * t, 220 + 13 * Math.sin(Math.PI * t)], 24)
+  }
+
+  // Las tres pesas, de a una: la PAP abajo, la PC y la PBU arriba.
+  const pesas = [
+    ['pesa-pap', [[izq - 32, 218], [izq + 32, 218], [izq + 25, 186], [izq - 25, 186]]],
+    ['pesa-pc', [[izq - 22, 186], [izq + 22, 186], [izq + 17, 162], [izq - 17, 162]]],
+    ['pesa-pbu', [[izq - 15, 162], [izq + 15, 162], [izq + 11, 145], [izq - 11, 145]]],
+  ]
+  pesas.forEach(([id, forma], i) => {
+    g.fase(id, 0.78 + i * 0.16, 0.32)
+    g.poly('grueso', forma, true)
+    const [, , [x2, y2], [x1]] = forma
+    g.elipse('medio', (x1 + x2) / 2, y2 - 3, (x2 - x1) / 5, 3)
+    g.vhatch('fino', (x, y) => enPoligono(x, y, forma) && x > (x1 + x2) / 2 + 4, izq, izq + 34, y2, forma[0][1], 3.4)
+  })
+
+  g.fase('haber', 1.1, 0.46, { tinta: 'oro' })
+  for (const y of [216, 209, 202]) {
+    g.elipse('medio', der, y, 30, 8)
+    g.line('fino', der - 30, y, der - 30, y + 6)
+    g.line('fino', der + 30, y, der + 30, y + 6)
+  }
+  g.elipse('fino', der, 202, 20, 5)
+  rayos(g, (x, y) => Math.abs(x - der) < 36 && y > 190, der, 196, { rx: 64, ry: 46, paso: 12, desde: 38, aplasta: 0.8 })
+
+  guardarPieza(g, 'lamina-calculo', 'LAMINA_CALCULO')
+}
+
+// ── 10. lamina-sentencia (480 × 360): un reloj sobre dos curvas escalonadas, la legal y la judicial, y monedas ─
+{
+  const g = new Grabado(480, 360)
+  const x0 = 44
+  const paso = 33
+  const legal = [290, 286, 281, 278, 272, 266, 262, 256, 250, 245, 240, 236]
+  const judicial = [290, 282, 272, 264, 254, 243, 234, 222, 212, 200, 190, 180]
+  const escalera = (ys) => ys.flatMap((y, i) => [[x0 + i * paso, y], [x0 + (i + 1) * paso, y]])
+  const altura = (ys, x) => ys[Math.min(ys.length - 1, Math.max(0, Math.floor((x - x0) / paso)))]
+  const reloj = { x: 128, y: 98, r: 56 }
+  const monedas = { x: 410, y: 300 }
+  const enMonedas = (x, y) => Math.abs(x - monedas.x) < 32 && y > monedas.y - 34 && y < monedas.y + 10
+
+  g.fase('guias', 0, 0.25, { guia: true, soloObra: true })
+  g.line('fino', x0, 160, x0, 316)
+  g.line('fino', 30, 304, 456, 304)
+
+  g.fase('ejes', 0.08, 0.32)
+  g.line('medio', x0, 304, 452, 304)
+  g.line('medio', x0, 304, x0, 166)
+  for (let i = 1; i <= 12; i++) g.line('fino', x0 + i * paso, 304, x0 + i * paso, 309)
+
+  g.fase('reloj', 0.15, 0.6)
+  g.elipse('grueso', reloj.x, reloj.y, reloj.r, reloj.r)
+  g.elipse('fino', reloj.x, reloj.y, reloj.r - 7, reloj.r - 7)
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * Math.PI * 2
+    const [r1, r2] = k % 3 === 0 ? [reloj.r - 20, reloj.r - 9] : [reloj.r - 15, reloj.r - 9]
+    g.line(k % 3 === 0 ? 'medio' : 'fino', reloj.x + r1 * Math.cos(a), reloj.y + r1 * Math.sin(a), reloj.x + r2 * Math.cos(a), reloj.y + r2 * Math.sin(a))
+  }
+  g.line('grueso', reloj.x, reloj.y, reloj.x - 22, reloj.y - 13)
+  g.line('medio', reloj.x, reloj.y, reloj.x + 25, reloj.y - 31)
+  g.elipse('medio', reloj.x, reloj.y, 3.2, 3.2)
+  g.rect('medio', reloj.x - 7, reloj.y - reloj.r - 10, reloj.x + 7, reloj.y - reloj.r)
+  g.dhatch('fino', (x, y) => {
+    const d = Math.hypot(x - reloj.x, y - reloj.y)
+    return d < reloj.r - 2 && d > reloj.r - 6 && x > reloj.x
+  }, reloj.x, reloj.x + reloj.r, reloj.y - reloj.r, reloj.y + reloj.r, 2.4, 0.9)
+
+  g.fase('legal', 0.38, 0.55, { tinta: 'jade' })
+  g.trazo('medio', escalera(legal), enMonedas)
+
+  g.fase('judicial', 0.62, 0.55, { tinta: 'sello' })
+  g.trazo('medio', escalera(judicial), enMonedas)
+
+  // Lo que va de una curva a la otra: la diferencia que se liquida.
+  g.fase('diferencia', 1.0, 0.5, { tinta: 'sello' })
+  g.dhatch('fino', (x, y) => x > x0 + 2 && x < x0 + 12 * paso - 2 && y > altura(judicial, x) + 3 && y < altura(legal, x) - 3 && !enMonedas(x, y),
+    x0, x0 + 12 * paso, 170, 300, 4.6, -0.78)
+
+  g.fase('monedas', 1.08, 0.5, { tinta: 'oro' })
+  for (let i = 0; i < 4; i++) {
+    const y = monedas.y - i * 8
+    g.elipse('medio', monedas.x, y, 26, 7.5, i < 3 ? { desde: 0, hasta: Math.PI } : {})
+    g.line('fino', monedas.x - 26, y, monedas.x - 26, y + 7)
+    g.line('fino', monedas.x + 26, y, monedas.x + 26, y + 7)
+  }
+  g.elipse('fino', monedas.x, monedas.y - 24, 17, 4.6)
+
+  guardarPieza(g, 'lamina-sentencia', 'LAMINA_SENTENCIA')
+}
+
+// ── 11. lamina-entrega (480 × 360): tres hojas apiladas, el sello de lacre y el marco de un QR ────────────────
+{
+  const g = new Grabado(480, 360)
+  const [w, h] = [152, 210]
+  const hojas = [
+    { id: 'hoja-3', cx: 206, cy: 170, giro: -9 },
+    { id: 'hoja-2', cx: 228, cy: 174, giro: -4 },
+    { id: 'hoja-1', cx: 256, cy: 180, giro: 2.5 },
+  ].map((hoja) => ({ ...hoja, esquinas: rectGirado(hoja.cx, hoja.cy, w, h, hoja.giro), punto: enHoja(hoja.cx, hoja.cy, w, h, hoja.giro) }))
+  const frente = hojas[2]
+  const lacre = { ...{ x: 0, y: 0 }, r: 30 }
+  ;[lacre.x, lacre.y] = frente.punto(18, 186)
+  const enLacre = (x, y) => Math.hypot(x - lacre.x, y - lacre.y) < lacre.r + 4
+  const tapada = (i) => (x, y) => hojas.slice(i + 1).some(({ esquinas }) => enPoligono(x, y, esquinas)) || enLacre(x, y)
+
+  g.fase('guias', 0, 0.2, { guia: true, soloObra: true })
+  g.line('fino', 120, 300, 380, 300)
+
+  hojas.forEach(({ id, esquinas, punto }, i) => {
+    g.fase(id, 0.08 + i * 0.26, 0.52)
+    g.trazo(i === 2 ? 'grueso' : 'medio', esquinas, tapada(i), true)
+    const renglones = i === 2 ? 11 : 6
+    g.trazo('medio', [punto(16, 22), punto(i === 2 ? 102 : 88, 22)], tapada(i))
+    for (let k = 0; k < renglones; k++) {
+      const v = 40 + k * 12
+      const hasta = k % 4 === 3 ? 92 : 136
+      g.trazo('fino', [punto(16, v), punto(hasta, v)], (x, y) => tapada(i)(x, y) || (i === 2 && x > punto(96, 0)[0] && v > 150))
+    }
+    if (i === 2) {
+      // El marco del QR, en la esquina de abajo: solo las escuadras, sin los módulos.
+      const [qu, qv, lado, brazo] = [96, 150, 42, 11]
+      for (const [u, v, du, dv] of [[qu, qv, 1, 1], [qu + lado, qv, -1, 1], [qu, qv + lado, 1, -1], [qu + lado, qv + lado, -1, -1]]) {
+        g.poly('medio', [punto(u + du * brazo, v), punto(u, v), punto(u, v + dv * brazo)])
+      }
+      g.dhatch('fino', (x, y) => enPoligono(x, y, [punto(w, 6), punto(w + 6, 6), punto(w + 6, h + 6), punto(6, h + 6), punto(6, h), punto(w, h)]), 60, 420, 40, 320, 3.6, -0.6)
+    }
+  })
+
+  g.fase('lacre', 1.05, 0.55, { tinta: 'lacre' })
+  g.poly('medio', Array.from({ length: 64 }, (_, k) => {
+    const a = (k / 64) * Math.PI * 2
+    const r = lacre.r + 2.4 * Math.sin(a * 7)
+    return [lacre.x + r * Math.cos(a), lacre.y + r * Math.sin(a)]
+  }), true)
+  g.elipse('fino', lacre.x, lacre.y, 21, 21)
+  g.rect('medio', lacre.x - 10, lacre.y - 12, lacre.x + 10, lacre.y - 9)
+  g.line('medio', lacre.x - 6, lacre.y - 8, lacre.x - 6, lacre.y + 8)
+  g.line('medio', lacre.x + 6, lacre.y - 8, lacre.x + 6, lacre.y + 8)
+  g.line('fino', lacre.x, lacre.y - 7, lacre.x, lacre.y + 7)
+  g.rect('medio', lacre.x - 10, lacre.y + 9, lacre.x + 10, lacre.y + 12)
+  g.dhatch('fino', (x, y) => {
+    const d = Math.hypot(x - lacre.x, y - lacre.y)
+    return d > 22.5 && d < lacre.r - 2
+  }, lacre.x - lacre.r, lacre.x + lacre.r, lacre.y - lacre.r, lacre.y + lacre.r, 3, 0.7)
+  g.poly('medio', [[lacre.x - 12, lacre.y + 28], [lacre.x - 20, lacre.y + 52], [lacre.x - 12, lacre.y + 47], [lacre.x - 6, lacre.y + 54], [lacre.x - 2, lacre.y + 30]])
+
+  guardarPieza(g, 'lamina-entrega', 'LAMINA_ENTREGA')
+}
+
+// ── 12. banda-normas.svg (120 × 40): la máscara de la franja de microimpresión, que se repite a lo ancho ─────
+{
+  const g = new Grabado(120, 40)
+  for (const y0 of [5, 35]) {
+    for (const fase of [0, Math.PI]) {
+      g.curva('fino', (t) => [120 * t, y0 + 2.6 * Math.sin(((120 * t) / 40) * TAU + fase)], 48)
+    }
+  }
+  g.save('landing/banda-normas.svg')
 }

@@ -4,18 +4,19 @@
  */
 import { MODULOS } from '../../../src/features/landing/modulos'
 import { allNavItems } from '../../../src/components/layout/navigation'
+import type { Pregunta } from '../../../src/features/landing/preguntasFrecuentes'
 
 export const NOMBRE = 'Iusia'
 
 export const DESCRIPCION =
   'Iusia calcula el haber inicial, el retiro, la pensión, la moratoria, la movilidad y las sentencias, con la fórmula, la norma y la fuente de cada monto.'
 
-/** La navegación principal del sitio, en el encabezado y en el pie. */
+/** La navegación principal del sitio: en el encabezado, con el nombre corto (frontend/sitio/DESIGN.md §7, fila 0); en el pie y el menú, con el largo. */
 export const NAVEGACION = [
-  { href: '/funciones/', texto: 'Funciones' },
-  { href: '/trazabilidad/', texto: 'Trazabilidad' },
-  { href: '/privacidad-y-seguridad/', texto: 'Privacidad y seguridad' },
-  { href: '/preguntas-frecuentes/', texto: 'Preguntas frecuentes' },
+  { href: '/funciones/', texto: 'Funciones', corto: 'Funciones' },
+  { href: '/trazabilidad/', texto: 'Trazabilidad', corto: 'Trazabilidad' },
+  { href: '/privacidad-y-seguridad/', texto: 'Privacidad y seguridad', corto: 'Privacidad' },
+  { href: '/preguntas-frecuentes/', texto: 'Preguntas frecuentes', corto: 'Preguntas' },
 ] as const
 
 /** El nombre de cada módulo, el mismo que lleva en el riel de la plataforma. */
@@ -74,11 +75,7 @@ export function migaDePan(sitio: URL, migas: readonly Miga[]) {
   }
 }
 
-export interface Pregunta {
-  pregunta: string
-  /** La respuesta en texto llano: la misma que se lee en la página y la que va en el FAQPage. */
-  respuesta: string
-}
+export type { Pregunta }
 
 /** FAQPage: las preguntas tal como se leen en la página. */
 export function paginaDePreguntas(preguntas: readonly Pregunta[]) {
