@@ -66,6 +66,17 @@ def test_febrero_2009_sigue_con_los_montos_de_julio_2008(cliente):
     assert cuerpo["normas"]["pbu"]["vigente_desde"] == "1997-04"  # $ 200 desde 1997
 
 
+def test_antes_de_2009_el_enlace_general_es_el_de_la_norma_del_minimo(cliente):
+    # La fila vigente en 1999 es la de 1997-04, que cambió la PBU y enlaza la circular de ANSES.
+    cuerpo = _montos(cliente, "1999-06")
+
+    assert cuerpo["normas"]["pbu"]["vigente_desde"] == "1997-04"
+    assert cuerpo["normas"]["haber_minimo"]["vigente_desde"] == "1995-04"
+    assert cuerpo["fuente_url"] == cuerpo["normas"]["haber_minimo"]["fuente_url"]
+    assert cuerpo["fuente_url"] == "https://biblioteca.afip.gob.ar/dcp/LEY_C_024463_1995_03_08"
+    assert cuerpo["fuente"] == "Biblioteca Electrónica de ARCA"
+
+
 def test_marzo_2009_toma_la_primera_resolucion_de_la_ley_26417(cliente):
     cuerpo = _montos(cliente, "2009-03")
 

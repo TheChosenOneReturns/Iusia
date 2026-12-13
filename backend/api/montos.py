@@ -101,9 +101,11 @@ def _historicos(fila: MontosHistoricos) -> dict:
     cuerpo |= {
         "base_imponible_minima": str(fila.base_imponible_minima),
         "base_imponible_maxima": str(fila.base_imponible_maxima),
+        # Antes de 2009, `norma` nombra el mínimo y el máximo: el enlace es el de la del mínimo,
+        # no el de la fila, que puede ser el de la PBU (por ejemplo, la de 1997-04).
         "norma": fila.norma,
-        "fuente": sitio_de(fila.fuente_url),
-        "fuente_url": fila.fuente_url,
+        "fuente": sitio_de(normas["haber_minimo"]["fuente_url"]),
+        "fuente_url": normas["haber_minimo"]["fuente_url"],
         "normas": normas
         | {
             "base_imponible_minima": cita("base_imponible_minima", fila.cita_bases),
