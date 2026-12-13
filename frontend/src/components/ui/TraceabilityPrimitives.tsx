@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronsDownUp, ChevronsUpDown, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import type { components } from '../../api/schema'
-import { formatPesos } from '../../lib/format'
+import { formatDecimal, formatPesos } from '../../lib/format'
 
 export type MoneyWeight = 'normal' | 'medium' | 'semibold'
 
@@ -115,7 +115,7 @@ export function StepTraceList({ steps }: StepTraceListProps) {
                   <MoneyDisplay amount={step.valor} className="text-base" />
                 ) : (
                   <span className="tabular-amount font-semibold text-slate-950">
-                    {step.valor}{step.unidad === 'porcentaje' ? ' %' : step.unidad === 'anios' ? ' años' : ''}
+                    {step.unidad === 'texto' ? step.valor : formatDecimal(step.valor)}{step.unidad === 'porcentaje' ? ' %' : step.unidad === 'anios' ? ' años' : ''}
                   </span>
                 )}
               </summary>
