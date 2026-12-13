@@ -202,6 +202,30 @@ Tasa pasiva promedio del BCRA para uso de la justicia (Comunicado P 14.290), un 
 - **Uso:** el coeficiente de capital más intereses entre dos fechas es (100 + valor final) / (100 + valor inicial). No se restan los porcentajes: el valor es acumulado desde 1991.
 - **Controles de carga:** días consecutivos y valores que nunca bajan.
 
+## `tasas_arca.csv`
+
+Tasas de interés resarcitorio (Ley 11.683 art. 37) y punitorio (art. 52) de ARCA, una fila por período desde el 02/04/1991, el primer período del régimen actual de la tabla de ARCA. Las usan `/v1/intereses` y `/v1/liquidacion` con `tasa` `arca_resarcitorio` o `arca_punitorio` (T-100).
+
+| Columna | Contenido |
+| --- | --- |
+| `desde` | Primer día en que rige, `AAAA-MM-DD`. Cada fila rige hasta el día anterior a la siguiente; la última, hasta que una norma la cambie |
+| `resarcitorio`, `punitorio` | Tasa mensual en porcentaje, con 2 decimales. La diaria es la mensual / 30 |
+| `norma` | La resolución del período, como la nombra la tabla de ARCA |
+| `fuente_url` | La tabla oficial de ARCA |
+| `nota` | Observaciones |
+
+- **Fuente:** [ARCA, cálculo de intereses: evolución de tasas de intereses](https://serviciosweb.afip.gob.ar/genericos/calculoInteres/punitorios.aspx). Las 38 filas coinciden con esa tabla, leída el 12/12/2026.
+- **Normas leídas en el Boletín Oficial:**
+  - [Res. MH 598/2019](https://www.boletinoficial.gob.ar/detalleAviso/primera/211626/20190718): tasa del trimestre según la del Banco Nación (arts. 1 y 2), publicada por la AFIP (art. 6); tasa diaria = mensual / 30 (art. 7); cada régimen en su período (art. 8). BlueCorp la cita como «Res. 589/2019».
+  - [Res. ME 559/2022](https://www.boletinoficial.gob.ar/detalleAviso/primera/270211/20220825): 5,91 % y 7,37 % desde el 01/09/2022.
+  - [Res. ME 3/2024](https://www.boletinoficial.gob.ar/detalleAviso/primera/301982/20240122): tasa del bimestre según la del Banco Nación, desde el 01/02/2024.
+  - [Res. ME 199/2025](https://www.boletinoficial.gob.ar/detalleAviso/primera/322057/20250228): 4 % y 5 % desde el 01/03/2025.
+  - [Res. ME 823/2025](https://www.boletinoficial.gob.ar/detalleAviso/primera/327432/20250625): 2,75 % y 3,50 % desde el 01/07/2025.
+- **Las demás normas** (de la Res. SIP 25/1991 a la Res. MH 50/2019) y las tasas variables de cada trimestre o bimestre salen de la tabla de ARCA, que cita la norma de cada período.
+- **Cuenta:** la de la calculadora oficial de ARCA (`motor/criterios_interes.py`). En 12.024 casos al azar dio lo mismo que su JavaScript, salvo en los tramos cuyo interés termina justo en medio centavo: ARCA redondea en coma flotante y la API, mitad hacia arriba.
+- **Cuándo actualizar:** cuando una resolución nueva cambie las tasas. ARCA publica las tasas vigentes en la misma página.
+- **Controles de carga:** fechas crecientes, dos decimales, norma y fuente en cada fila.
+
 ## `indice_remuneraciones.csv`
 
 Índice combinado para actualizar las remuneraciones del haber inicial (Ley 26.417 art. 2, en los textos de la Ley 27.426 art. 3 y de la Ley 27.609 art. 4), tal como lo publica la Subsecretaría de Seguridad Social.

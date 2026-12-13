@@ -993,7 +993,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Formulario**, en tres pasos:
   1. **Sentencia:** alta, haber inicial judicial, reclamo administrativo, fecha de liquidación, aguinaldo y tope declarado inconstitucional;
   2. **Haberes percibidos**, con el suplemento y los subsidios si los cobró. Arriba, «Completar con lo que pagó ANSES»: con el haber del alta, la API calcula la movilidad legal de cada mes hasta la liquidación (`POST /v1/movilidad`) y los importes entran tal como llegan. Al pie, «Desde una planilla»;
-  3. **Ajustes**, opcionales: los tramos, los pagos reconocidos (uno por mes), los pagos a cuenta por fecha (hasta 15) y el aporte al INSSJP (no descontar, general o ex autónomo).
+  3. **Ajustes**, opcionales: los tramos, los pagos reconocidos (uno por mes), los pagos a cuenta por fecha (hasta 15), el aporte al INSSJP (no descontar, general o ex autónomo) y la tasa de interés (T-102). La tasa usa `TasaInteresSelector`, el mismo de Calculadoras: la pasiva del BCRA viene elegida y no viaja; la ayuda recuerda que, para una deuda previsional, la Corte fijó la pasiva. Elegir otra suma «la tasa … de ARCA» al aviso de ajustes del paso 2.
 - **Resultado:**
   - el veredicto es lo que se cobra: el neto si se descontó el aporte, el saldo si hubo pagos a cuenta, y si no, el total. Debajo, la cadena del total al neto (total, pagos a cuenta, saldo y aporte), cada eslabón un dato de `totales`; en el teléfono, dos columnas;
   - con pagos a cuenta, la tabla de su imputación (intereses a la fecha, a intereses, a capital y lo pendiente) y el saldo;
@@ -1055,11 +1055,12 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Propósito:** las cuentas sueltas de todos los días (guía del backend B-25): los intereses de una lista de importes hasta una fecha, y la actualización de importes de un mes a otro.
 - **En el riel**, en «Reajuste y cobro», entre Liquidación e Índices, con su denominación ocre (`--hue-calculadoras`) y la viñeta del ábaco.
 - **Tres herramientas** en un selector segmentado, «Intereses», «Actualizar importes» y «Montos de un período»; cada una guarda su borrador y su resultado en el caso.
-  - **Intereses** (`POST /v1/intereses`): fecha de liquidación y filas de fecha, importe y concepto opcional. La ayuda remite a la liquidación cuando hay sentencia.
+  - **Intereses** (`POST /v1/intereses`): fecha de liquidación, la tasa (`TasaInteresSelector`, T-102) y filas de fecha, importe y concepto opcional. La ayuda remite a la liquidación cuando hay sentencia.
+  - **La tasa** es un grupo de opciones: la pasiva del BCRA (por defecto), la resarcitoria y la punitoria de ARCA. Cada opción muestra su nombre, la norma que la funda y una línea de para qué sirve (`features/intereses/tasasInteres.ts`). La norma de cada período aplicado y la tasa vigente llegan en la trazabilidad de la API, no en la pantalla.
   - **Actualizar importes** (`POST /v1/actualizacion`): serie (IPC, RIPTE o ISBIC, con su cobertura en la ayuda), período de destino y filas de mes, importe y concepto. La ayuda aclara que no es la movilidad legal.
   - Las filas se cargan a mano o se pegan desde una planilla («Desde una planilla»), hasta 600. Cada fila es un grupo «Fila N» para que su nombre no se confunda con el del campo «Importe N».
   - **Montos de un período** (`GET /v1/montos/{periodo}`, contrato T-94; `MontosDelPeriodo.tsx`): un mes, desde abril 1995. El resultado muestra el haber mínimo, el máximo y la PBU como tres indicadores, las notas de la tabla y una tabla con concepto, monto, norma (enlace a la fuente) y «Rige desde». Suma la PUAM (desde 2016-07), la movilidad con su IPC de referencia (desde 2024-07), el bono y el SMVM solo si la API los manda. Al pie, la norma general y el sitio donde se leyó. Fuera de la cobertura, el aviso de datos faltantes con el mensaje de la API. No calcula ni valida la cobertura: el rango lo dice la API.
-- **Resultado:** veredicto con el total y el sello de la tasa o la serie, tres indicadores, las advertencias, la tabla con el coeficiente (p3) y los totales al pie, la trazabilidad y «Entregar» con el Excel. La pantalla no calcula: coeficientes, intereses y totales vienen de la API.
+- **Resultado:** veredicto con el total y el sello de la tasa (su nombre y la fecha) o la serie, tres indicadores, las advertencias, la tabla con el coeficiente (p3) y los totales al pie, la trazabilidad y «Entregar» con el Excel. La pantalla no calcula: coeficientes, intereses y totales vienen de la API.
 
 ### 11.17 Landing
 

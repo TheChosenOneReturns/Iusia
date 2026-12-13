@@ -4,6 +4,8 @@ Intereses: cada importe se lleva de su fecha a la de liquidación con la tasa pa
 BCRA (Comunicado P 14.290), la que fijó la Corte en Spitale (2004) para las deudas previsionales. El
 coeficiente es el índice a la fecha de liquidación dividido por el índice a la fecha del importe,
 con seis decimales, como en la liquidación de sentencias: interés = monto × (coeficiente − 1).
+Con `tasa` de ARCA (resarcitoria o punitoria, Ley 11.683 arts. 37 y 52), el interés es simple, con
+la tasa de cada período, como en la calculadora oficial de ARCA (motor/criterios_interes.py).
 
 Actualización: cada importe se lleva de su período al de destino con una serie oficial (IPC, RIPTE,
 ISBIC o el índice de remuneraciones): coeficiente = valor del período de destino / valor del período
@@ -18,17 +20,28 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 from motor import formato
+from motor.criterios_interes import (
+    AVISO_ARCA,
+    FUENTE_ARCA,
+    FUENTE_URL_ARCA,
+    NORMA_ARCA,
+    NORMA_SPITALE,
+    PASIVA_BCRA,
+    TASAS,
+    TasaDeArca,
+    normas_aplicadas,
+    tasa_de_interes,
+)
 from motor.movilidad import nombre_de_periodo
 from motor.tipos import ErrorDeSolicitud, Paso, texto_decimal, texto_monto
 from tablas.indices import Serie
 from tablas.remuneraciones import disposicion_del_periodo
 from tablas.tasa_pasiva import FUENTE, FUENTE_URL, TasaPasiva
+from tablas.tasas_arca import TablaTasasArca
 
 MAXIMO_IMPORTES = 600
 DIGITOS_COEFICIENTE = Decimal("0.000001")
-TASAS = ("pasiva_bcra",)
 SERIES_ACTUALIZACION = ("ipc", "ripte", "isbic", "remuneraciones")
-NORMA_SPITALE = "CSJN, Spitale (2004): tasa pasiva promedio del BCRA para las deudas previsionales"
 NORMA_ACTUALIZACION = "Cálculo aritmético sobre la serie oficial; no aplica una norma propia"
 NORMA_REMUNERACIONES = (
     "Ley 24.241 art. 24 inc. a) · Ley 26.417 art. 2 (texto de la Ley 27.609 art. 4) · Res. SSS "
@@ -37,6 +50,11 @@ NORMA_REMUNERACIONES = (
 AVISO_INTERESES = (
     "Los intereses son simples sobre cada importe, con la tasa pasiva del BCRA (Spitale). No "
     "descuenta pagos a cuenta ni retenciones: para una sentencia, usá la liquidación."
+)
+AVISO_INTERESES_ARCA = (
+    "Los intereses son simples sobre cada importe, con la tasa de ARCA de cada período, como en su "
+    "calculadora oficial. Esa calculadora cuenta en coma flotante: en un período cuyo interés cae "
+    "justo en medio centavo puede dar un centavo menos. No descuenta pagos a cuenta ni retenciones."
 )
 AVISO_ACTUALIZACION = (
     "La actualización por índice es una herramienta de cálculo: no es la movilidad legal ni un "
@@ -137,12 +155,16 @@ class ResultadoIntereses:
 
 
 def calcular_intereses(
-    s: SolicitudIntereses, tasa: TasaPasiva, version_datos: str
+    s: SolicitudIntereses,
+    tasa: TasaPasiva,
+    version_datos: str,
+    tasas_arca: TablaTasasArca | None = None,
 ) -> ResultadoIntereses:
     """Intereses de cada importe hasta la fecha de liquidación, con su trazabilidad.
 
-    Ejemplo con índices 200 a la fecha del importe y 250 a la liquidación: $ 1.000 dan un
-    coeficiente de 1,250000 y $ 250 de interés.
+    Ejemplo con la tasa pasiva, índices 200 a la fecha del importe y 250 a la liquidación: $ 1.000
+    dan un coeficiente de 1,250000 y $ 250 de interés. Con la tasa resarcitoria de ARCA de 2,75 %
+    mensual, $ 1.000 del 30/09/2025 al 30/11/2025 dan 2 meses: $ 55.
     """
     if s.tasa not in TASAS:
         raise ErrorDeSolicitud(f"Tasa desconocida: {s.tasa}.")
@@ -153,21 +175,39 @@ def calcular_intereses(
                 f"El importe {i + 1} es del {formato.fecha(importe.fecha)}, posterior a la "
                 f"liquidación ({formato.fecha(s.fecha_liquidacion)})."
             )
-    final = tasa.indice(s.fecha_liquidacion)
-    calculados = []
+    criterio = tasa_de_interes(s.tasa, tasa, tasas_arca)
     for importe in s.importes:
-        coeficiente = _coeficiente(final / tasa.indice(importe.fecha))
-        interes = formato.redondear(importe.monto * (coeficiente - 1))
-        calculados.append(ImporteConInteres(importe, coeficiente, interes))
+        criterio.verificar(importe.fecha, s.fecha_liquidacion)
+    calculados = tuple(
+        ImporteConInteres(
+            importe,
+            criterio.coeficiente(importe.fecha, s.fecha_liquidacion),
+            criterio.interes(importe.monto, importe.fecha, s.fecha_liquidacion),
+        )
+        for importe in s.importes
+    )
     resultado = ResultadoIntereses(
         tasa=s.tasa,
         fecha_liquidacion=s.fecha_liquidacion,
-        importes=tuple(calculados),
+        importes=calculados,
         trazabilidad=(),
-        advertencias=(AVISO_INTERESES,),
+        advertencias=(AVISO_INTERESES,)
+        if s.tasa == PASIVA_BCRA
+        else (AVISO_INTERESES_ARCA, AVISO_ARCA),
         version_datos=version_datos,
     )
-    pasos = (
+    if isinstance(criterio, TasaDeArca):
+        pasos = _pasos_de_arca(s, criterio, resultado)
+    else:
+        pasos = _pasos_de_la_pasiva(s, tasa, resultado)
+    return replace(resultado, trazabilidad=pasos)
+
+
+def _pasos_de_la_pasiva(
+    s: SolicitudIntereses, tasa: TasaPasiva, resultado: ResultadoIntereses
+) -> tuple[Paso, ...]:
+    final = tasa.indice(s.fecha_liquidacion)
+    return (
         Paso(
             paso="Índice de la tasa pasiva a la liquidación",
             valor=format(final, "f"),
@@ -180,14 +220,7 @@ def calcular_intereses(
             fuente=FUENTE,
             fuente_url=FUENTE_URL,
         ),
-        Paso(
-            paso="Capital",
-            valor=texto_monto(resultado.capital),
-            unidad="pesos",
-            formula=f"Suma de {len(calculados)} importes",
-            norma="Dato de entrada",
-            fuente="Dato de entrada",
-        ),
+        _paso_capital(resultado),
         Paso(
             paso="Intereses",
             valor=texto_monto(resultado.intereses),
@@ -200,15 +233,70 @@ def calcular_intereses(
             fuente=FUENTE,
             fuente_url=FUENTE_URL,
         ),
-        Paso(
-            paso="Total",
-            valor=texto_monto(resultado.capital + resultado.intereses),
-            unidad="pesos",
-            formula="Capital + intereses",
-            norma=NORMA_SPITALE,
-        ),
+        _paso_total(resultado, NORMA_SPITALE),
     )
-    return replace(resultado, trazabilidad=pasos)
+
+
+def _pasos_de_arca(
+    s: SolicitudIntereses, criterio: TasaDeArca, resultado: ResultadoIntereses
+) -> tuple[Paso, ...]:
+    norma = NORMA_ARCA[s.tasa]
+    primera = min(i.fecha for i in s.importes)
+    vigente = criterio.tabla.vigentes(s.fecha_liquidacion, s.fecha_liquidacion)[0]
+    return (
+        Paso(
+            paso=f"{criterio.nombre_tasa} a la liquidación",
+            valor=texto_decimal(vigente.tasa(criterio.tipo)),
+            unidad="porcentaje",
+            formula=(
+                f"Mensual, vigente desde el {formato.fecha(vigente.desde)}; la diaria es la "
+                "mensual / 30. Cada período lleva su tasa"
+            ),
+            norma=f"{norma} · {vigente.norma}",
+            fuente=FUENTE_ARCA,
+            fuente_url=FUENTE_URL_ARCA,
+        ),
+        _paso_capital(resultado),
+        Paso(
+            paso="Intereses",
+            valor=texto_monto(resultado.intereses),
+            unidad="pesos",
+            formula=(
+                "Interés simple. Por importe y por período de tasa: (meses + días / 30) × tasa "
+                "mensual × monto / 100, al centavo, desde el día siguiente a su fecha hasta la "
+                "liquidación. El coeficiente es 1 + Σ (meses + días / 30) × tasa / 100, a seis "
+                "decimales"
+            ),
+            norma=(
+                f"{norma}; Res. MH 598/2019 arts. 7 y 8 y Res. ME 3/2024 art. 7 · Períodos: "
+                f"{normas_aplicadas(criterio, primera, s.fecha_liquidacion)}"
+            ),
+            fuente=FUENTE_ARCA,
+            fuente_url=FUENTE_URL_ARCA,
+        ),
+        _paso_total(resultado, norma),
+    )
+
+
+def _paso_capital(resultado: ResultadoIntereses) -> Paso:
+    return Paso(
+        paso="Capital",
+        valor=texto_monto(resultado.capital),
+        unidad="pesos",
+        formula=f"Suma de {len(resultado.importes)} importes",
+        norma="Dato de entrada",
+        fuente="Dato de entrada",
+    )
+
+
+def _paso_total(resultado: ResultadoIntereses, norma: str) -> Paso:
+    return Paso(
+        paso="Total",
+        valor=texto_monto(resultado.capital + resultado.intereses),
+        unidad="pesos",
+        formula="Capital + intereses",
+        norma=norma,
+    )
 
 
 # --- Actualización ----------------------------------------------------------------------------

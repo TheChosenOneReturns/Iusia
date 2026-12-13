@@ -64,12 +64,18 @@ def indice_lineal(dia: date) -> Decimal:
     return Decimal(100) + Decimal((dia - date(2026, 1, 1)).days) / 30
 
 
+def interes_lineal(capital: Decimal, desde: date, hasta: date) -> Decimal:
+    """El interés de la tasa pasiva con `indice_lineal`: coeficiente a seis decimales."""
+    coeficiente = (indice_lineal(hasta) / indice_lineal(desde)).quantize(SEIS, ROUND_HALF_UP)
+    return (capital * (coeficiente - 1)).quantize(CENTAVO, ROUND_HALF_UP)
+
+
 DIFERENCIAS = [(date(2026, 1, 31), Decimal("1000.00")), (date(2026, 2, 28), Decimal("1000.00"))]
 
 
 def test_sin_pagos_devenga_lo_mismo_que_cada_mes():
     """Los mismos coeficientes de la liquidación, redondeados igual, sobre el mismo capital."""
-    imputacion = imputar_pagos(DIFERENCIAS, (), date(2026, 12, 31), indice_lineal)
+    imputacion = imputar_pagos(DIFERENCIAS, (), date(2026, 12, 31), interes_lineal)
     final = indice_lineal(date(2026, 12, 31))
     esperado = Decimal(0)
     for vence, capital in DIFERENCIAS:
@@ -83,7 +89,7 @@ def test_sin_pagos_devenga_lo_mismo_que_cada_mes():
 
 def test_un_pago_menor_que_los_intereses_no_toca_el_capital():
     pago = PagoACuenta(date(2026, 7, 1), Decimal("10.00"))
-    imputacion = imputar_pagos(DIFERENCIAS, (pago,), date(2026, 12, 31), indice_lineal)
+    imputacion = imputar_pagos(DIFERENCIAS, (pago,), date(2026, 12, 31), interes_lineal)
     (imputado,) = imputacion.pagos
 
     assert imputado.intereses_a_la_fecha > Decimal("10.00")
@@ -94,13 +100,13 @@ def test_un_pago_menor_que_los_intereses_no_toca_el_capital():
 
 def test_el_capital_se_cancela_a_prorrata_y_deja_de_devengar():
     pago = PagoACuenta(date(2026, 7, 1), Decimal("1500.00"))
-    imputacion = imputar_pagos(DIFERENCIAS, (pago,), date(2026, 12, 31), indice_lineal)
+    imputacion = imputar_pagos(DIFERENCIAS, (pago,), date(2026, 12, 31), interes_lineal)
     (imputado,) = imputacion.pagos
 
     assert imputado.a_intereses == imputado.intereses_a_la_fecha
     assert imputado.a_capital == Decimal("1500.00") - imputado.a_intereses
     assert imputado.capital_pendiente == Decimal("2000.00") - imputado.a_capital
-    sin_pagos = imputar_pagos(DIFERENCIAS, (), date(2026, 12, 31), indice_lineal)
+    sin_pagos = imputar_pagos(DIFERENCIAS, (), date(2026, 12, 31), interes_lineal)
     assert imputacion.intereses_devengados < sin_pagos.intereses_devengados
     assert imputacion.saldo == imputacion.capital_pendiente + imputacion.intereses_pendientes
 
@@ -108,7 +114,7 @@ def test_el_capital_se_cancela_a_prorrata_y_deja_de_devengar():
 def test_un_pago_antes_del_vencimiento_se_aplica_al_vencer_sin_intereses():
     """El 15/02 solo venció enero: el excedente cancela febrero cuando vence."""
     pago = PagoACuenta(date(2026, 2, 15), Decimal("1500.00"))
-    imputacion = imputar_pagos(DIFERENCIAS, (pago,), date(2026, 12, 31), indice_lineal)
+    imputacion = imputar_pagos(DIFERENCIAS, (pago,), date(2026, 12, 31), interes_lineal)
     (imputado,) = imputacion.pagos
 
     assert imputado.excedente > 0
@@ -121,7 +127,7 @@ def test_un_pago_antes_del_vencimiento_se_aplica_al_vencer_sin_intereses():
 
 def test_pagos_que_superan_toda_la_deuda_dejan_saldo_cero():
     pago = PagoACuenta(date(2026, 6, 30), Decimal("5000.00"))
-    imputacion = imputar_pagos(DIFERENCIAS, (pago,), date(2026, 12, 31), indice_lineal)
+    imputacion = imputar_pagos(DIFERENCIAS, (pago,), date(2026, 12, 31), interes_lineal)
 
     assert imputacion.saldo == 0
     assert imputacion.excedente > 0

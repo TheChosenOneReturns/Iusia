@@ -1,0 +1,46 @@
+{
+  "summary": "Tasa resarcitoria de ARCA: haber judicial de $ 400.000,00 (enero 2025) contra el haber mínimo que pagó ANSES de enero a agosto 2025, liquidado al 30/11/2026 (datos ficticios)",
+  "value": {
+    "periodo_alta": "2025-01",
+    "fecha_reclamo": "2025-02-10",
+    "fecha_liquidacion": "2026-11-30",
+    "haber_inicial_judicial": "400000.00",
+    "cobrado": [
+      {
+        "periodo": "2025-01",
+        "monto": "265907.01"
+      },
+      {
+        "periodo": "2025-02",
+        "monto": "273086.50"
+      },
+      {
+        "periodo": "2025-03",
+        "monto": "279121.71"
+      },
+      {
+        "periodo": "2025-04",
+        "monto": "285820.63"
+      },
+      {
+        "periodo": "2025-05",
+        "monto": "296481.74"
+      },
+      {
+        "periodo": "2025-06",
+        "monto": "304723.93"
+      },
+      {
+        "periodo": "2025-07",
+        "monto": "309294.79"
+      },
+      {
+        "periodo": "2025-08",
+        "monto": "314305.37"
+      }
+    ],
+    "incluir_aguinaldo": true,
+    "tope_declarado_inconstitucional": false,
+    "tasa": "arca_resarcitorio"
+  }
+}

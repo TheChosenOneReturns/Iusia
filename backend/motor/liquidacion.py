@@ -29,7 +29,8 @@ Ganancias"):
    los pagos que ANSES ya reconoció por ese mes.
 4. Prescripción bienal (Ley 18.037, art. 82): se pagan los meses desde max(alta, reclamo − 24).
 5. Intereses a tasa pasiva del BCRA (Spitale): cada diferencia se multiplica por el índice a la
-   fecha de liquidación dividido por el índice al último día de su mes.
+   fecha de liquidación dividido por el índice al último día de su mes. Con `tasa` de ARCA, el
+   interés es simple, con la tasa de cada período (motor/criterios_interes.py).
 
 El haber máximo de cada mes se encadena desde el de septiembre 2004 con la movilidad oficial,
 igual que lo hace ANSES; desde julio 2024 se toma de montos_mensuales.csv. La cadena reproduce al
@@ -45,6 +46,18 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from motor import formato
 from motor.actualizacion import DatosFaltantes
+from motor.criterios_interes import (
+    AVISO_ARCA,
+    FUENTE_ARCA,
+    FUENTE_URL_ARCA,
+    NORMA_ARCA,
+    PASIVA_BCRA,
+    TASAS,
+    Tasa,
+    TasaDeArca,
+    normas_aplicadas,
+    tasa_de_interes,
+)
 from motor.movilidad import (
     INICIO_DNU_274,
     LEYES,
@@ -78,6 +91,7 @@ from tablas.indices import Serie
 from tablas.movilidad import TablaMovilidadHistorica
 from tablas.periodos import sumar_meses
 from tablas.tasa_pasiva import FUENTE, FUENTE_URL, VARIABLE_BCRA, TasaPasiva, ultimo_dia
+from tablas.tasas_arca import TablaTasasArca
 from tablas.zona_austral import ZONAS, ZonaAustralDesde, tabla_zona_austral
 
 UMBRAL_RAPISARDA = Decimal(15)
@@ -121,6 +135,8 @@ class SolicitudLiquidacion:
     """Pagos por fecha, imputados primero a intereses y después al capital."""
     zona_austral: str | None = None
     """Zona de residencia: la diferencia de cada mes suma la bonificación de la Ley 19.485."""
+    tasa: str = PASIVA_BCRA
+    """Tasa de los intereses: la pasiva del BCRA (Spitale) o una de ARCA (criterios_interes)."""
 
     def en_la_sentencia(self, periodo: str) -> bool:
         """El mes está en un tramo de la sentencia; sin tramos, todos los meses lo están."""
@@ -472,8 +488,11 @@ def liquidar_sentencia(
     *,
     haber_minimo: Callable[[str], Decimal] | None = None,
     version_datos: str | None = None,
+    tasas_arca: TablaTasasArca | None = None,
 ) -> ResultadoLiquidacion:
     """`haber_minimo` da el haber mínimo de cada mes: lo usa el aporte general al INSSJP.
+
+    `tasas_arca` hace falta solo si `s.tasa` es una tasa de ARCA.
 
     `version_datos` es la que informa la respuesta; sin ella, el último mes de `montos`.
     """
@@ -504,8 +523,14 @@ def liquidar_sentencia(
     pagos = {p.periodo: p for p in s.pagos_reconocidos}
     maximos = haberes_maximos(primero, ultimo, montos, historica)
     desde = max(s.periodo_alta, sumar_meses(_periodo(s.fecha_reclamo), -MESES_PRESCRIPCION))
+    if s.tasa not in TASAS:
+        raise ErrorDeSolicitud(f"Tasa desconocida: {s.tasa}.")
     try:
-        indice_final = tasa.indice(s.fecha_liquidacion)
+        criterio_interes = tasa_de_interes(s.tasa, tasa, tasas_arca)
+        criterio_interes.verificar(
+            min(ultimo_dia(primero), s.fecha_liquidacion), s.fecha_liquidacion
+        )
+        indice_final = tasa.indice(s.fecha_liquidacion) if s.tasa == PASIVA_BCRA else None
     except SinDatos as falta:
         raise DatosFaltantes(str(falta)) from None
 
@@ -567,10 +592,15 @@ def liquidar_sentencia(
                 )
             )
         fecha_mes = min(ultimo_dia(periodo), s.fecha_liquidacion)
-        coeficiente = (indice_final / tasa.indice(fecha_mes)).quantize(
-            DIGITOS_COEFICIENTE, rounding=ROUND_HALF_UP
-        )
-        interes = Decimal(0) if prescripto else formato.redondear(diferencia * (coeficiente - 1))
+        try:
+            coeficiente = criterio_interes.coeficiente(fecha_mes, s.fecha_liquidacion)
+            interes = (
+                Decimal(0)
+                if prescripto
+                else criterio_interes.interes(diferencia, fecha_mes, s.fecha_liquidacion)
+            )
+        except SinDatos as falta:
+            raise DatosFaltantes(str(falta)) from None
         meses.append(
             MesLiquidacion(
                 periodo=periodo,
@@ -628,6 +658,7 @@ def liquidar_sentencia(
         intereses,
         mayor_quita,
         quita_maxima,
+        criterio_interes,
     )
     pasos[2:2] = _pasos_de_la_sentencia(s, movilidad, piso, montos, historica, vigentes, badaro)
     indice_capital = next(i for i, p in enumerate(pasos) if p.paso == "Capital")
@@ -644,7 +675,7 @@ def liquidar_sentencia(
                 [(min(ultimo_dia(m.periodo), s.fecha_liquidacion), m.diferencia) for m in vigentes],
                 s.pagos_a_cuenta,
                 s.fecha_liquidacion,
-                tasa.indice,
+                criterio_interes.interes,
             )
         except SinDatos as falta:
             raise DatosFaltantes(str(falta)) from None
@@ -659,6 +690,8 @@ def liquidar_sentencia(
         zona_austral = sum(
             (m.bonificacion_zona_austral or Decimal(0) for m in vigentes), Decimal(0)
         )
+    if s.tasa != PASIVA_BCRA:
+        advertencias.append(AVISO_ARCA)
 
     return ResultadoLiquidacion(
         meses=tuple(meses),
@@ -1040,6 +1073,7 @@ def _trazabilidad(
     intereses,
     mayor_quita,
     quita_maxima,
+    criterio_interes: Tasa | None = None,
 ) -> list[Paso]:
     ultimo = meses[-1].periodo
     ancla = next(a for a in historica if a.haber_maximo)
@@ -1131,7 +1165,27 @@ def _trazabilidad(
             formula=f"Suma de las diferencias de {desde} a {ultimo}" + _descontado(vigentes),
             norma="Sentencia de reajuste",
         ),
+        _paso_de_intereses(s, intereses, indice_final, criterio_interes, vigentes),
         Paso(
+            paso="Total a cobrar",
+            valor=texto_monto(capital + intereses),
+            unidad="pesos",
+            formula=f"{formato.pesos(capital)} + {formato.pesos(intereses)}",
+            norma="Ley 24.463 art. 22: pago dentro de los 120 días hábiles de firme la sentencia",
+        ),
+    ]
+    return pasos
+
+
+def _paso_de_intereses(
+    s: SolicitudLiquidacion,
+    intereses: Decimal,
+    indice_final: Decimal | None,
+    criterio_interes: Tasa | None,
+    vigentes: list[MesLiquidacion],
+) -> Paso:
+    if not isinstance(criterio_interes, TasaDeArca):
+        return Paso(
             paso="Intereses a tasa pasiva",
             valor=texto_monto(intereses),
             unidad="pesos",
@@ -1143,16 +1197,28 @@ def _trazabilidad(
             norma="CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
             fuente=f"{FUENTE}, API de estadísticas, variable {VARIABLE_BCRA}",
             fuente_url=FUENTE_URL,
+        )
+    desde = min(
+        (min(ultimo_dia(m.periodo), s.fecha_liquidacion) for m in vigentes),
+        default=s.fecha_liquidacion,
+    )
+    return Paso(
+        paso=criterio_interes.nombre_intereses,
+        valor=texto_monto(intereses),
+        unidad="pesos",
+        formula=(
+            "Interés simple. Por mes y por período de tasa: (meses + días / 30) × tasa mensual × "
+            "diferencia / 100, al centavo, desde el último día del mes hasta el "
+            f"{formato.fecha(s.fecha_liquidacion)}. Coeficiente = 1 + Σ (meses + días / 30) × "
+            "tasa / 100"
         ),
-        Paso(
-            paso="Total a cobrar",
-            valor=texto_monto(capital + intereses),
-            unidad="pesos",
-            formula=f"{formato.pesos(capital)} + {formato.pesos(intereses)}",
-            norma="Ley 24.463 art. 22: pago dentro de los 120 días hábiles de firme la sentencia",
+        norma=(
+            f"{NORMA_ARCA[s.tasa]}; Res. MH 598/2019 arts. 7 y 8 y Res. ME 3/2024 art. 7 · "
+            f"Períodos: {normas_aplicadas(criterio_interes, desde, s.fecha_liquidacion)}"
         ),
-    ]
-    return pasos
+        fuente=FUENTE_ARCA,
+        fuente_url=FUENTE_URL_ARCA,
+    )
 
 
 def _descontado(vigentes: list[MesLiquidacion]) -> str:

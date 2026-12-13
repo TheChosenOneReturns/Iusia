@@ -428,6 +428,14 @@ export interface paths {
          *       Criterio pendiente: el mínimo proporcional en el aguinaldo y el aporte mayor de otra obra social
          *       (art. 16), que la API no aplica y avisa.
          *
+         *     Tasa de interés (T-100). Sin el campo, la respuesta no cambia.
+         *     - `tasa`: `pasiva_bcra` (por defecto) o una de ARCA (`arca_resarcitorio`, `arca_punitorio`; ver `TasaInteres`).
+         *       Con una tasa de ARCA, el interés de cada mes es simple, con la tasa de cada período, desde el último
+         *       día del mes hasta `fecha_liquidacion`, como en `/v1/intereses`. `meses[].coeficiente_interes` es
+         *       1 + Σ (meses + días / 30) × tasa / 100. La imputación de `pagos_a_cuenta` usa la misma tasa. La traza
+         *       nombra la ley, las resoluciones de los períodos y la fuente, y la respuesta advierte que, para una deuda
+         *       previsional, la Corte fijó la tasa pasiva (Spitale).
+         *
          *     Zona austral (T-76). Sin el campo, la respuesta no cambia.
          *     - `zona_austral`: la residencia del beneficiario (Ley 19.485 art. 1, texto del Decreto 1472/2008 art. 15).
          *       `cobrado[].monto` va sin la bonificación, como `haber_reajustado`. La diferencia del mes, ya sin el
@@ -512,6 +520,21 @@ export interface paths {
          *
          *     Es la misma cuenta que los intereses de `/v1/liquidacion`, sin prescripción, aguinaldo ni pagos a cuenta.
          *     Un importe posterior a `fecha_liquidacion` responde 422; una fecha fuera de la tasa cargada, 404.
+         *
+         *     Tasas de ARCA (T-100): con `tasa` `arca_resarcitorio` (Ley 11.683 art. 37) o `arca_punitorio` (art. 52), el
+         *     interés es simple, con la tasa mensual de cada período de la tabla oficial de ARCA desde el 02/04/1991
+         *     (la diaria es la mensual / 30: Res. MH 598/2019 art. 7; cada período con su régimen: art. 8). Es la cuenta
+         *     de la calculadora oficial de ARCA:
+         *     - corren los días posteriores a la fecha del importe, hasta `fecha_liquidacion` inclusive, partidos por
+         *       período de tasa;
+         *     - cada tramo se mide en meses calendario y días (si el día inicial es mayor que el final, un mes menos y
+         *       los días desde el día inicial de ese mes, recortado al último día si no existe);
+         *     - interés del tramo = (meses + días / 30) × tasa mensual × monto / 100, al centavo; el interés del importe
+         *       suma sus tramos;
+         *     - `coeficiente` = 1 + Σ (meses + días / 30) × tasa / 100, con seis decimales. Por el redondeo de cada
+         *       tramo, monto × (coeficiente − 1) puede diferir del interés en centavos.
+         *     La calculadora de ARCA cuenta en coma flotante: en un tramo cuyo interés termina justo en medio centavo
+         *     puede dar un centavo menos. La API redondea mitad hacia arriba. Una fecha anterior al 01/04/1991 es 404.
          */
         post: operations["calcularIntereses"];
         delete?: never;
@@ -2978,6 +3001,11 @@ export interface components {
              *     bonificación.
              */
             zona_austral?: components["schemas"]["ZonaAustral"];
+            /**
+             * @description Tasa de los intereses (T-100). Sin el campo, la tasa pasiva del BCRA, como siempre.
+             * @default pasiva_bcra
+             */
+            tasa?: components["schemas"]["TasaInteres"];
         };
         MesLiquidacion: {
             periodo: components["schemas"]["Periodo"];
@@ -3017,7 +3045,10 @@ export interface components {
             diferencia: components["schemas"]["Monto"];
             prescripto: boolean;
             tope_aplicado: boolean;
-            /** @description Índice BCRA a la fecha de liquidación dividido por el del mes. */
+            /**
+             * @description Con `pasiva_bcra`, índice BCRA a la fecha de liquidación dividido por el del último día del mes. Con una
+             *     tasa de ARCA, 1 + Σ (meses + días / 30) × tasa / 100 (ver `/v1/intereses`). Seis decimales.
+             */
             coeficiente_interes: components["schemas"]["Decimal"];
             interes: components["schemas"]["Monto"];
             total: components["schemas"]["Monto"];
@@ -3840,14 +3871,27 @@ export interface components {
         InteresesSolicitud: {
             /** @description Fecha hasta la que corren los intereses. */
             fecha_liquidacion: components["schemas"]["Fecha"];
-            /**
-             * @description Tasa pasiva promedio del BCRA (Comunicado P 14.290, Spitale). Otras tasas, con su norma, más adelante.
-             * @default pasiva_bcra
-             * @enum {string}
-             */
-            tasa?: "pasiva_bcra";
+            /** @default pasiva_bcra */
+            tasa?: components["schemas"]["TasaInteres"];
             importes: components["schemas"]["ImporteFechado"][];
         };
+        /**
+         * @description Tasa de los intereses (T-100).
+         *     - `pasiva_bcra`: tasa pasiva promedio del BCRA para uso de la justicia (Comunicado P 14.290), la que fijó la
+         *       Corte en Spitale (2004) para las deudas previsionales. Coeficiente = índice a la fecha final / índice a la
+         *       inicial.
+         *     - `arca_resarcitorio`: tasa de interés resarcitorio de ARCA (ex AFIP), Ley 11.683 art. 37.
+         *     - `arca_punitorio`: tasa de interés punitorio de ARCA, Ley 11.683 art. 52.
+         *
+         *     Las de ARCA son interés simple, con la tasa mensual de cada período: Res. MH 598/2019 (tasa del trimestre,
+         *     desde el 01/08/2019), Res. ME 559/2022 (desde el 01/09/2022), Res. ME 3/2024 (tasa del bimestre, desde el
+         *     01/02/2024) y su texto según las Res. ME 199/2025 (desde el 01/03/2025) y 823/2025 (2,75 % y 3,50 % desde el
+         *     01/07/2025), y las anteriores que cita la tabla oficial de ARCA, desde el 02/04/1991. Son las tasas de las
+         *     deudas impositivas y de la seguridad social con el fisco; las obligaciones en dólares o por categoría
+         *     (art. 3 de esas resoluciones) no se ofrecen.
+         * @enum {string}
+         */
+        TasaInteres: "pasiva_bcra" | "arca_resarcitorio" | "arca_punitorio";
         ImporteFechado: {
             /** @description Desde cuándo corren los intereses. No puede ser posterior a `fecha_liquidacion`. */
             fecha: components["schemas"]["Fecha"];
@@ -3856,8 +3900,7 @@ export interface components {
             concepto?: string;
         };
         InteresesResultado: {
-            /** @enum {string} */
-            tasa: "pasiva_bcra";
+            tasa: components["schemas"]["TasaInteres"];
             fecha_liquidacion: components["schemas"]["Fecha"];
             /** @description En el orden de la solicitud. */
             importes: components["schemas"]["ImporteConInteres"][];
@@ -3875,9 +3918,15 @@ export interface components {
             monto: components["schemas"]["Monto"];
             /** @description El de la solicitud, si llegó. */
             concepto?: string;
-            /** @description Índice a la liquidación / índice a `fecha`, con seis decimales. */
+            /**
+             * @description Con `pasiva_bcra`, índice a la liquidación / índice a `fecha`. Con una tasa de ARCA, 1 + Σ (meses + días /
+             *     30) × tasa / 100. Seis decimales.
+             */
             coeficiente: components["schemas"]["Decimal"];
-            /** @description monto × (coeficiente − 1), al centavo. */
+            /**
+             * @description Con `pasiva_bcra`, monto × (coeficiente − 1), al centavo. Con una tasa de ARCA, la suma del interés de cada
+             *     período de tasa, al centavo.
+             */
             interes: components["schemas"]["Monto"];
             total: components["schemas"]["Monto"];
         };

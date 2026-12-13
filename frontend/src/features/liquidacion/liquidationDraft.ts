@@ -5,6 +5,7 @@ import { courtIntervalSchema, type CourtIntervalRow } from '../../lib/courtInter
 import { importeDePlanilla, periodoDePlanilla, readCsvRows } from '../../lib/readCsvRows'
 import type { ZonaAustral } from '../caso/caseLabels'
 import { optionalZonaAustral } from '../garantias/zonaAustral'
+import { TASAS_INTERES, TASA_POR_DEFECTO, type TasaInteres } from '../intereses/tasasInteres'
 
 export const paymentSchema = z.object({
   periodo: contractMonth,
@@ -63,7 +64,7 @@ export type SeparateAmount = (typeof separateAmounts)[number]
  * Borrador de la pantalla. Los campos de T-54 son opcionales porque un caso guardado antes no los trae.
  * `registrar` dice qué columnas aparte del haber se cargan: una columna apagada no valida ni viaja.
  */
-export type LiquidationDraft = Omit<LiquidationRequest, 'cobrado' | 'tramos_sentencia' | 'pagos_reconocidos' | 'pagos_a_cuenta' | 'aporte_inssjp' | 'zona_austral'> & {
+export type LiquidationDraft = Omit<LiquidationRequest, 'cobrado' | 'tramos_sentencia' | 'pagos_reconocidos' | 'pagos_a_cuenta' | 'aporte_inssjp' | 'zona_austral' | 'tasa'> & {
   cobrado: PaymentRow[]
   tramos_sentencia: CourtIntervalRow[]
   registrar?: Partial<Record<SeparateAmount, boolean>>
@@ -73,20 +74,23 @@ export type LiquidationDraft = Omit<LiquidationRequest, 'cobrado' | 'tramos_sent
   aporte_inssjp?: AporteInssjp | ''
   /** T-76: la residencia del beneficiario. Vacío no viaja; un caso guardado antes no lo trae. */
   zona_austral?: ZonaAustral | ''
+  /** T-100: la tasa de los intereses. La pasiva del BCRA no viaja; un caso guardado antes no la trae. */
+  tasa?: TasaInteres
 }
 
 /**
  * La solicitud sin lo vacío: los tramos, los pagos (reconocidos y a cuenta), `fallo_abarca_subsidios` y el aporte
  * al INSSJP viajan solo si hay algo.
  */
-function toRequest({ tramos_sentencia, pagos_reconocidos, pagos_a_cuenta, aporte_inssjp, zona_austral, fallo_abarca_subsidios, ...body }: {
+function toRequest({ tramos_sentencia, pagos_reconocidos, pagos_a_cuenta, aporte_inssjp, zona_austral, tasa, fallo_abarca_subsidios, ...body }: {
   tramos_sentencia: LiquidationRequest['tramos_sentencia'] & object
   pagos_reconocidos: LiquidationRequest['pagos_reconocidos'] & object
   pagos_a_cuenta: (LiquidationRequest['pagos_a_cuenta'] & object)
   aporte_inssjp?: AporteInssjp
   zona_austral?: ZonaAustral
+  tasa?: TasaInteres
   fallo_abarca_subsidios: boolean
-} & Omit<LiquidationRequest, 'tramos_sentencia' | 'pagos_reconocidos' | 'pagos_a_cuenta' | 'aporte_inssjp' | 'zona_austral' | 'fallo_abarca_subsidios'>): LiquidationRequest {
+} & Omit<LiquidationRequest, 'tramos_sentencia' | 'pagos_reconocidos' | 'pagos_a_cuenta' | 'aporte_inssjp' | 'zona_austral' | 'tasa' | 'fallo_abarca_subsidios'>): LiquidationRequest {
   return {
     ...body,
     cobrado: body.cobrado.map((payment) => Object.fromEntries(
@@ -100,6 +104,7 @@ function toRequest({ tramos_sentencia, pagos_reconocidos, pagos_a_cuenta, aporte
       : {}),
     ...(aporte_inssjp ? { aporte_inssjp } : {}),
     ...(zona_austral ? { zona_austral } : {}),
+    ...(tasa && tasa !== TASA_POR_DEFECTO ? { tasa } : {}),
   }
 }
 
@@ -120,6 +125,7 @@ export const liquidationSchema = z.object({
   pagos_a_cuenta: z.array(paymentOnAccountSchema).max(MAX_PAGOS_A_CUENTA, `Hasta ${MAX_PAGOS_A_CUENTA} pagos a cuenta.`),
   aporte_inssjp: z.enum(['general', 'ex_autonomo']).optional(),
   zona_austral: optionalZonaAustral,
+  tasa: z.enum(TASAS_INTERES).optional(),
 }).refine(({ fecha_reclamo, fecha_liquidacion }) => fecha_reclamo <= fecha_liquidacion, {
   path: ['fecha_liquidacion'],
   message: 'La fecha de liquidación debe ser igual o posterior al reclamo.',
@@ -150,7 +156,7 @@ export const liquidationSchema = z.object({
 
 /** Valida el borrador tal como se ve: lo que está en una columna apagada no cuenta. */
 export function parseLiquidation({
-  registrar = {}, pagos_reconocidos = [], pagos_a_cuenta = [], aporte_inssjp, zona_austral, fallo_abarca_subsidios, ...draft
+  registrar = {}, pagos_reconocidos = [], pagos_a_cuenta = [], aporte_inssjp, zona_austral, tasa, fallo_abarca_subsidios, ...draft
 }: LiquidationDraft) {
   return liquidationSchema.safeParse({
     ...draft,
@@ -164,6 +170,7 @@ export function parseLiquidation({
     pagos_a_cuenta,
     aporte_inssjp: aporte_inssjp || undefined,
     zona_austral: zona_austral || undefined,
+    tasa,
   })
 }
 
@@ -172,6 +179,7 @@ export function parseLiquidation({
  * ejemplo de siempre.
  */
 export function liquidationExample(request: LiquidationRequest) {
+  if (request.tasa && request.tasa !== TASA_POR_DEFECTO) return 'arca_resarcitorio'
   if (request.pagos_a_cuenta?.length || request.aporte_inssjp) return 'pagos_y_aporte_inssjp'
   if (request.zona_austral) return 'zona_austral'
   const indecBadaro = request.tramos_sentencia?.some(({ formula, indice_badaro }) => formula === 'badaro' && indice_badaro === 'indec')

@@ -4,6 +4,7 @@ import { accessRoutes, criteria } from '../caso/caseLabels'
 import { differentialDetails, differentialLabels } from '../caso/differentialRegime'
 import { regimeDetails, regimeLabels, scopeLabels } from '../caso/specialRegime'
 import { criterionLabels, routeLabels } from '../haber-inicial/haberLabels'
+import { tasasInteres } from '../intereses/tasasInteres'
 import { comparisonAmounts, type InitialCalculation } from '../haber-inicial/initialCalculation'
 
 type DecimalCell = { decimal: string; format: string }
@@ -324,7 +325,7 @@ export function interestReport(result: InterestResult, mock: boolean): WorkbookR
     filename: 'iusia-intereses.xlsx',
     sheets: [
       summary('Calculadora de intereses', result.version_datos, [
-        ['Tasa', 'Tasa pasiva promedio del BCRA (Comunicado P 14.290)'],
+        ['Tasa', `${tasasInteres[result.tasa].label} (${tasasInteres[result.tasa].norma})`],
         ['Fecha de liquidación', formatIsoDate(result.fecha_liquidacion)],
         ['Capital', money(result.totales.capital)],
         ['Intereses', money(result.totales.intereses)],

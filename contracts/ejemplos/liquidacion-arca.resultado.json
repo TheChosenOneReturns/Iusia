@@ -1,0 +1,178 @@
+{
+  "summary": "Tasa resarcitoria de ARCA (resultado): diferencias de enero a agosto 2025 con interés simple a la tasa de cada período (7,26 % en febrero 2025, 4 % de marzo a junio y 2,75 % desde julio), al 30/11/2026 (datos ficticios)",
+  "value": {
+    "meses": [
+      {
+        "periodo": "2025-01",
+        "haber_reajustado": "400000.00",
+        "haber_cobrado": "265907.01",
+        "diferencia": "134092.99",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.697927",
+        "interes": "93587.07",
+        "total": "227680.06"
+      },
+      {
+        "periodo": "2025-02",
+        "haber_reajustado": "410800.00",
+        "haber_cobrado": "273086.50",
+        "diferencia": "137713.50",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.630167",
+        "interes": "86782.46",
+        "total": "224495.96"
+      },
+      {
+        "periodo": "2025-03",
+        "haber_reajustado": "419878.68",
+        "haber_cobrado": "279121.71",
+        "diferencia": "140756.97",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.587500",
+        "interes": "82694.72",
+        "total": "223451.69"
+      },
+      {
+        "periodo": "2025-04",
+        "haber_reajustado": "429955.77",
+        "haber_cobrado": "285820.63",
+        "diferencia": "144135.14",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.547500",
+        "interes": "78913.99",
+        "total": "223049.13"
+      },
+      {
+        "periodo": "2025-05",
+        "haber_reajustado": "445993.12",
+        "haber_cobrado": "296481.74",
+        "diferencia": "149511.38",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.507500",
+        "interes": "75877.03",
+        "total": "225388.41"
+      },
+      {
+        "periodo": "2025-06",
+        "haber_reajustado": "458391.73",
+        "haber_cobrado": "304723.93",
+        "diferencia": "230501.70",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.467500",
+        "interes": "107759.54",
+        "total": "338261.24"
+      },
+      {
+        "periodo": "2025-07",
+        "haber_reajustado": "465267.61",
+        "haber_cobrado": "309294.79",
+        "diferencia": "155972.82",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.440000",
+        "interes": "68628.04",
+        "total": "224600.86"
+      },
+      {
+        "periodo": "2025-08",
+        "haber_reajustado": "472804.95",
+        "haber_cobrado": "314305.37",
+        "diferencia": "158499.58",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.412500",
+        "interes": "65381.08",
+        "total": "223880.66"
+      }
+    ],
+    "totales": {
+      "capital": "1251184.08",
+      "intereses": "659623.93",
+      "total": "1910808.01"
+    },
+    "prescripcion": {
+      "periodo_desde": "2025-01",
+      "criterio": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo (10/02/2025), desde enero 2025."
+    },
+    "tope": {
+      "quita_maxima": "0.00",
+      "supera_umbral": false,
+      "aplicado": false
+    },
+    "trazabilidad": [
+      {
+        "paso": "Haber inicial de la sentencia",
+        "valor": "400000.00",
+        "unidad": "pesos",
+        "formula": "Fijado por la sentencia para enero 2025",
+        "norma": "Sentencia de reajuste",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Haber reajustado a agosto 2025",
+        "valor": "472804.95",
+        "unidad": "pesos",
+        "formula": "$ 400.000,00 × movilidad de 2025-02 a 2025-08 (+18,20 %), antes del tope",
+        "norma": "DNU 274/2024",
+        "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+      },
+      {
+        "paso": "Mayor quita del tope del haber máximo",
+        "valor": "0.00",
+        "unidad": "porcentaje",
+        "formula": "El haber de la sentencia no supera el haber máximo en los meses que se pagan",
+        "norma": "Ley 24.463 art. 9 inc. 3; umbral del 15 % (CSJN, Rapisarda)",
+        "fuente": "Haber máximo encadenado desde Decreto 1199/2004 art. 2 (suplemento del 10 %, sin superar $ 1.000) con la movilidad oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-98600/texto"
+      },
+      {
+        "paso": "Primer período no prescripto",
+        "valor": "2025-01",
+        "unidad": "texto",
+        "formula": "max(alta 2025-01; reclamo 10/02/2025 − 24 meses = 2023-02)",
+        "norma": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo (10/02/2025), desde enero 2025."
+      },
+      {
+        "paso": "Diferencias de aguinaldo",
+        "valor": "76833.90",
+        "unidad": "pesos",
+        "formula": "50 % de la diferencia de junio y de diciembre, proporcional a los meses del semestre desde el alta",
+        "norma": "Sueldo anual complementario: 50 % del mayor haber del semestre"
+      },
+      {
+        "paso": "Capital",
+        "valor": "1251184.08",
+        "unidad": "pesos",
+        "formula": "Suma de las diferencias de 2025-01 a 2025-08",
+        "norma": "Sentencia de reajuste"
+      },
+      {
+        "paso": "Intereses resarcitorios de ARCA",
+        "valor": "659623.93",
+        "unidad": "pesos",
+        "formula": "Interés simple. Por mes y por período de tasa: (meses + días / 30) × tasa mensual × diferencia / 100, al centavo, desde el último día del mes hasta el 30/11/2026. Coeficiente = 1 + Σ (meses + días / 30) × tasa / 100",
+        "norma": "Ley 11.683 art. 37 (intereses resarcitorios); Res. MH 598/2019 arts. 7 y 8 y Res. ME 3/2024 art. 7 · Períodos: Res. ME 3/2024 arts. 1 y 2 (tasa del bimestre publicada por ARCA); Res. ME 3/2024 arts. 1 y 2, texto de la Res. ME 199/2025; Res. ME 3/2024 arts. 1 y 2, texto de la Res. ME 823/2025",
+        "fuente": "ARCA, cálculo de intereses resarcitorios y punitorios: evolución de tasas de intereses",
+        "fuente_url": "https://serviciosweb.afip.gob.ar/genericos/calculoInteres/punitorios.aspx"
+      },
+      {
+        "paso": "Total a cobrar",
+        "valor": "1910808.01",
+        "unidad": "pesos",
+        "formula": "$ 1.251.184,08 + $ 659.623,93",
+        "norma": "Ley 24.463 art. 22: pago dentro de los 120 días hábiles de firme la sentencia"
+      }
+    ],
+    "advertencias": [
+      "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos).",
+      "Las tasas de ARCA son las de las deudas impositivas y de la seguridad social con el fisco (Ley 11.683 arts. 37 y 52). Para una deuda previsional de ANSES, la Corte fijó la tasa pasiva del BCRA (Spitale): usalas solo si la sentencia o el caso las piden. Las obligaciones en dólares o que se pagan por el monto de la categoría vigente al pago (como los aportes de autónomos) tienen otra tasa (0,83 % y 1 % mensual, art. 3 de la Res. ME 3/2024), que la API no aplica."
+    ],
+    "version_datos": "2026-12"
+  }
+}
