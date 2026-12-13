@@ -316,6 +316,67 @@ paths:
         '422':
           $ref: '#/components/responses/SolicitudInvalida'
 
+  /v1/haber-inicial/fechas-de-cese:
+    post:
+      operationId: compararFechasDeCese
+      tags: [calculos]
+      summary: Compara el haber inicial con otras fechas de cese
+      description: |
+        Fecha óptima de cese (T-97): calcula el haber del mismo caso con varias fechas de cese y marca la que más
+        paga. El coeficiente de cada remuneración es el índice del mes de adquisición del derecho, el que sigue al
+        cese, dividido por el índice del mes devengado (Res. SSS 2-E/2018 art. 3). Desde 2018 el índice sube por
+        escalones trimestrales: un cese el último día de febrero, mayo, agosto o noviembre toma el escalón nuevo y
+        uno el día anterior, no. La fecha también corre la ventana de los 120 meses, la edad y los años.
+
+        - Cada mes del rango se calcula con el cese el último día. La fecha de `haber_inicial` entra siempre
+          (`cargada`), aunque no sea fin de mes.
+        - Cada fecha es el cálculo de `/v1/haber-inicial` con ese cese: los servicios se cortan en esa fecha y las
+          remuneraciones son las cargadas. No se proyectan meses que no están cargados: el rango termina, como
+          mucho, en el mes del cese cargado.
+        - El alta de cada fecha conserva la distancia entre el mes que sigue al cese y `periodo_alta` de la
+          solicitud. Con el alta en el mes que sigue al cese, cada fecha tiene el alta en el mes que sigue a ella,
+          y la fecha cargada da el mismo haber que `/v1/haber-inicial`.
+        - Para comparar haberes de meses distintos, cada uno se lleva con la movilidad legal (la de
+          `/v1/movilidad`) al alta de la fecha más tardía (`periodo_comparacion`). Se compara el haber ordinario,
+          sin el suplemento del art. 125 bis, el bono ni la bonificación por zona austral, como el comparativo.
+        - La mejor es la de mayor `haber_comparable` entre las que cumplen los requisitos; a igual haber, la más
+          temprana, que empieza a cobrar antes.
+
+        Solo en el régimen general y con remuneraciones en relación de dependencia mes a mes. Con
+        `promedio_actualizado`, rentas de autónomos (valen a la fecha del cese cargado) o un régimen especial
+        (la base es la del cargo al cese), responde 422. Un rango con una fecha que el índice o los montos del
+        alta no cubren responde 404 `SIN_DATOS`; sin rango, los meses sin datos se dejan afuera y la respuesta lo
+        advierte. Un error de una fecha (por ejemplo, sin remuneraciones en su ventana) responde como
+        `/v1/haber-inicial`, con la fecha al principio del mensaje.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FechasDeCeseSolicitud'
+            examples:
+              escalon_de_septiembre:
+                $ref: './ejemplos/fechas-de-cese.solicitud.json'
+      responses:
+        '200':
+          description: El haber de cada fecha de cese, con la mejor marcada.
+          headers:
+            X-Iusia-Motor:
+              $ref: '#/components/headers/VersionMotor'
+            X-Iusia-Datos:
+              $ref: '#/components/headers/HuellaDatosEncabezado'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FechasDeCeseResultado'
+              examples:
+                escalon_de_septiembre:
+                  $ref: './ejemplos/fechas-de-cese.resultado.json'
+        '404':
+          $ref: '#/components/responses/SinDatos'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
   /v1/retiro-invalidez:
     post:
       operationId: calcularRetiroInvalidez
@@ -5298,6 +5359,130 @@ components:
             $ref: '#/components/schemas/Paso'
         advertencias:
           type: array
+          items:
+            type: string
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+
+    FechasDeCeseSolicitud:
+      type: object
+      additionalProperties: false
+      required: [haber_inicial]
+      properties:
+        haber_inicial:
+          $ref: '#/components/schemas/HaberInicialSolicitud'
+          description: |
+            El caso, como en `/v1/haber-inicial`, con su fecha de cese. `detalle_promedio` no se usa.
+        desde:
+          $ref: '#/components/schemas/Periodo'
+          description: Primer mes de cese del rango. Sin él, 11 meses antes de `hasta`.
+        hasta:
+          $ref: '#/components/schemas/Periodo'
+          description: |
+            Último mes de cese del rango. No puede ser posterior al mes del cese de `haber_inicial` (422): para
+            un mes posterior hacen falta sus remuneraciones. Sin él, el mes del cese. Sin `desde` ni `hasta`, los
+            12 meses que terminan en el del cese, sin los que el índice o los montos no cubren. El rango tiene
+            hasta 36 meses (si no, 422) y `desde` no puede ser posterior a `hasta` (422).
+
+    IndiceDelCese:
+      type: object
+      required: [periodo, valor, variacion, norma, fuente, fuente_url]
+      description: El índice de remuneraciones que toma el cese, el del mes que sigue (Res. SSS 2-E/2018 art. 3).
+      properties:
+        periodo:
+          $ref: '#/components/schemas/Periodo'
+        valor:
+          $ref: '#/components/schemas/Decimal'
+          description: Como en `GET /v1/indices/remuneraciones`.
+        variacion:
+          $ref: '#/components/schemas/Porcentaje'
+          description: Variación respecto del mes anterior. "0.00" entre escalones; el escalón la muestra.
+        norma:
+          type: string
+        fuente:
+          type: string
+          description: La disposición de la SSSS que rige para ese cese.
+        fuente_url:
+          type: string
+          format: uri
+
+    FechaDeCese:
+      type: object
+      required: [fecha_cese, periodo_alta, cargada, mejor, indice, promedio_actualizado, anios, haber_inicial, tope_aplicado, haber_comparable, diferencia, cumple_requisitos, requisitos, trazabilidad, advertencias]
+      properties:
+        fecha_cese:
+          $ref: '#/components/schemas/Fecha'
+        periodo_alta:
+          $ref: '#/components/schemas/Periodo'
+        cargada:
+          type: boolean
+          description: Es la fecha de cese de la solicitud.
+        mejor:
+          type: boolean
+        indice:
+          $ref: '#/components/schemas/IndiceDelCese'
+        promedio_actualizado:
+          $ref: '#/components/schemas/Monto'
+        anios:
+          type: integer
+          description: Años computados (PC + PAP).
+        haber_inicial:
+          $ref: '#/components/schemas/Monto'
+          description: El de `/v1/haber-inicial` con este cese y este alta.
+        tope_aplicado:
+          type: string
+          enum: [ninguno, minimo, maximo]
+        haber_comparable:
+          $ref: '#/components/schemas/Monto'
+          description: '`haber_inicial` llevado con la movilidad legal a `periodo_comparacion`.'
+        diferencia:
+          $ref: '#/components/schemas/Monto'
+          description: '`haber_comparable` menos el de la fecha cargada. Puede ser negativa.'
+        cumple_requisitos:
+          type: boolean
+        requisitos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Requisito'
+        trazabilidad:
+          type: array
+          description: |
+            La del haber inicial con este cese y, si el alta es anterior a `periodo_comparacion`, "Haber llevado a
+            AAAA-MM", con la movilidad de cada mes.
+          items:
+            $ref: '#/components/schemas/Paso'
+        advertencias:
+          type: array
+          description: Las del haber inicial con este cese.
+          items:
+            type: string
+
+    FechasDeCeseResultado:
+      type: object
+      required: [fecha_cese_cargada, periodo_comparacion, explicacion, fechas, advertencias, version_datos]
+      properties:
+        fecha_cese_cargada:
+          $ref: '#/components/schemas/Fecha'
+        periodo_comparacion:
+          $ref: '#/components/schemas/Periodo'
+          description: El mes al que se lleva cada haber para compararlo, el alta de la fecha más tardía.
+        mejor:
+          $ref: '#/components/schemas/Fecha'
+          description: La que más paga entre las que cumplen los requisitos. Falta si ninguna los cumple.
+        primera_con_derecho:
+          $ref: '#/components/schemas/Fecha'
+          description: La primera fecha comparada que cumple los requisitos. Falta si ninguna los cumple.
+        explicacion:
+          type: string
+          description: Por qué la mejor paga más que la fecha cargada, para mostrar tal cual.
+        fechas:
+          type: array
+          description: En orden de fecha.
+          items:
+            $ref: '#/components/schemas/FechaDeCese'
+        advertencias:
+          type: array
+          description: Las de la comparación (qué se compara y qué no se proyecta).
           items:
             type: string
         version_datos:

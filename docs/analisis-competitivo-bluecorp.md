@@ -130,7 +130,7 @@ Prioridad: **P0** bloquea la salida; **P1**, paridad necesaria en los primeros m
 | Regímenes diferenciales | Edad y servicios | Sí, con edad prorrateada, catálogo de actividades y compensación | **Ventaja Iusia**, con criterio pendiente (#94) |
 | Retiro por invalidez y pensión | Dentro del derecho | Endpoints propios, con garantías y concurrencia | **Ventaja Iusia**, con criterio pendiente (#83) |
 | Suplemento del 82 % del SMVM y bono | Bonos y refuerzos | Sí, mes a mes, con norma | Sin brecha |
-| Determinación del derecho | Sí, con servicios automáticos | Cómputo de servicios, moratoria y diferenciales, pero sin un resultado único de derecho | **P1:** endpoint de derecho y fecha óptima de cese |
+| Determinación del derecho | Sí, con servicios automáticos | Cómputo de servicios, moratoria y diferenciales, pero sin un resultado único de derecho. Fecha óptima de cese: el haber con cada cese de los últimos 12 meses, llevado a un mismo mes, con la mejor y la primera fecha con derecho (T-97 a T-99) | **P1:** endpoint de derecho |
 | Moratorias | 24.476, 27.705 y UCAP | Planificador de 24.476, 27.705 y UCAP. La deuda de la 24.476 no se valúa por falta de tablas | **P2:** valuar la 24.476 |
 | Autónomos por categoría (*Makler*, *Vergara*, *Liechtenstein*), con SICAM | Sí | Solo importes mensuales cargados a mano | **P1** |
 | Movilidad: legal y *Badaro* | Sí | Sí, desde 1995, con la cadena oficial validada al centavo | Sin brecha |
