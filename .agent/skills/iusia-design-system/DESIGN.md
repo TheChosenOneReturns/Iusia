@@ -1053,10 +1053,11 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 - **Propósito:** las cuentas sueltas de todos los días (guía del backend B-25): los intereses de una lista de importes hasta una fecha, y la actualización de importes de un mes a otro.
 - **En el riel**, en «Reajuste y cobro», entre Liquidación e Índices, con su denominación ocre (`--hue-calculadoras`) y la viñeta del ábaco.
-- **Dos calculadoras** en un selector segmentado, «Intereses» y «Actualizar importes»; cada una guarda su borrador y su resultado en el caso.
+- **Tres herramientas** en un selector segmentado, «Intereses», «Actualizar importes» y «Montos de un período»; cada una guarda su borrador y su resultado en el caso.
   - **Intereses** (`POST /v1/intereses`): fecha de liquidación y filas de fecha, importe y concepto opcional. La ayuda remite a la liquidación cuando hay sentencia.
   - **Actualizar importes** (`POST /v1/actualizacion`): serie (IPC, RIPTE o ISBIC, con su cobertura en la ayuda), período de destino y filas de mes, importe y concepto. La ayuda aclara que no es la movilidad legal.
   - Las filas se cargan a mano o se pegan desde una planilla («Desde una planilla»), hasta 600. Cada fila es un grupo «Fila N» para que su nombre no se confunda con el del campo «Importe N».
+  - **Montos de un período** (`GET /v1/montos/{periodo}`, contrato T-94; `MontosDelPeriodo.tsx`): un mes, desde abril 1995. El resultado muestra el haber mínimo, el máximo y la PBU como tres indicadores, las notas de la tabla y una tabla con concepto, monto, norma (enlace a la fuente) y «Rige desde». Suma la PUAM (desde 2016-07), la movilidad con su IPC de referencia (desde 2024-07), el bono y el SMVM solo si la API los manda. Al pie, la norma general y el sitio donde se leyó. Fuera de la cobertura, el aviso de datos faltantes con el mensaje de la API. No calcula ni valida la cobertura: el rango lo dice la API.
 - **Resultado:** veredicto con el total y el sello de la tasa o la serie, tres indicadores, las advertencias, la tabla con el coeficiente (p3) y los totales al pie, la trazabilidad y «Entregar» con el Excel. La pantalla no calcula: coeficientes, intereses y totales vienen de la API.
 
 ### 11.17 Landing
@@ -1681,6 +1682,11 @@ Sobre el contrato T-85: con remuneraciones mensuales, la carga pide `detalle_pro
   - Hoja «Trazabilidad» con cada paso, su valor, fórmula, norma y fuente.
 - **La marca** (`logoIusia.ts`): el sello y el nombre dibujados en un canvas con la geometría de `Marca.tsx` y la display de la casa, en PNG de 176 × 56 px (Excel no muestra SVG). Sin canvas, la planilla sale sin la marca.
 - La pantalla y la planilla no calculan: cada importe es el que devolvió la API.
+
+### 21.1u Montos de un período (T-96)
+
+- `/calculadoras` suma la pestaña «Montos de un período» (§11.16), sobre el contrato T-94: el haber mínimo y el máximo, la PBU, la PUAM y las bases imponibles de cualquier mes desde abril 1995, cada uno con su norma y desde cuándo rige. Antes de 2009 cada monto puede venir de una norma distinta, y la columna «Rige desde» lo muestra (el máximo de $ 3.100 rige desde 04/1995 aunque el mínimo cambie en 2005).
+- Los montos publicados de la carga no cambian: como `movilidad`, `ipc_referencia` y `puam` pasaron a opcionales en el contrato, sus filas aparecen solo si vienen.
 
 ### 21.2 Pendiente
 

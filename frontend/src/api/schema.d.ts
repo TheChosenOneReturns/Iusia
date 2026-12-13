@@ -33,7 +33,22 @@ export interface paths {
         };
         /**
          * Montos oficiales de un período
-         * @description Haber mínimo y máximo, PBU, PUAM, bases imponibles y movilidad aplicada en el período, según la resolución mensual de ANSES.
+         * @description Haber mínimo y máximo, PBU, PUAM, bases imponibles y, desde 2024-07, la movilidad del mes, cada monto con la
+         *     norma que lo fija (`normas`). Cubre desde 1995-04 hasta el último mes cargado; fuera de ese rango responde
+         *     404 `SIN_DATOS`. Cada mes trae los montos que rigen en él:
+         *     - **Desde 2024-07:** la resolución mensual de ANSES (DNU 274/2024), con la movilidad del mes y su IPC de
+         *       referencia.
+         *     - **De 2009-03 a 2024-06:** la resolución de ANSES vigente en el mes: semestral hasta 2017 (Ley 26.417),
+         *       trimestral desde 2018 (Leyes 27.426 y 27.609) y mensual de abril a junio 2024 (transición del DNU
+         *       274/2024). No trae `movilidad` ni `ipc_referencia`: la movilidad de esos meses la informa
+         *       `POST /v1/movilidad`.
+         *     - **De 1995-04 a 2009-02:** los montos que liquidaba ANSES: el haber mínimo y el máximo de cada decreto
+         *       (Ley 24.463 art. 9 inc. 3), la PBU de 2,5 AMPO o MOPRE ($ 200 desde 1997; Ley 24.241 art. 20) y las bases
+         *       imponibles en AMPO o MOPRE (Ley 24.241 art. 9). Salen de normas distintas, y cada una rige desde su mes.
+         *
+         *     La PUAM (Ley 27.260 arts. 13 y 14) viene desde 2016-07. Desde 2024-07 la fija la resolución mensual; antes
+         *     es el 80 % del haber mínimo del mes, redondeado al centavo (art. 14), como la calcula el haber inicial en
+         *     `alternativas`. El bono previsional y el SMVM vienen si están cargados para el mes.
          */
         get: operations["obtenerMontos"];
         put?: never;
@@ -51,7 +66,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Serie de un índice oficial */
+        /**
+         * Serie de un índice oficial
+         * @description Los puntos mensuales de una serie (`SerieIndice`) en el rango pedido, con su fuente. Una serie que el backend
+         *     todavía no cargó, o un rango sin datos, responde 404.
+         *
+         *     `remuneraciones` es el índice combinado de la Subsecretaría de Seguridad Social con que el haber inicial
+         *     actualiza cada remuneración (Ley 24.241 art. 24 inc. a; Ley 26.417 art. 2, en los textos de la Ley 27.426
+         *     art. 3 y de la Ley 27.609 art. 4):
+         *     - Solo meses, desde 1970-01. Los valores anuales de 1950 a 1969 del anexo no se publican: no son mensuales,
+         *       y los 120 meses de un cese desde el 28/02/2009 empiezan en 1999.
+         *     - `fuente` y `fuente_url` son los de la última disposición cargada (hoy la Disposición SSSS 15/2026): su
+         *       anexo repite la serie entera y suma los meses nuevos. La Disposición SSSS 10/2026 trae los mismos valores
+         *       hasta 2026-11.
+         *     - Desde 07/2008 la serie es escalonada: cada valor se repite hasta el ajuste siguiente (marzo y septiembre
+         *       de 2009 a 2017; marzo, junio, septiembre y diciembre desde 2018). En los meses sin ajuste,
+         *       `variacion_mensual` es "0.00".
+         *     - No tiene base fija: solo vale el cociente entre dos meses. El coeficiente de una remuneración es el valor
+         *       del mes de adquisición del derecho (el del día siguiente al cese) dividido por el del mes devengado.
+         */
         get: operations["obtenerIndice"];
         put?: never;
         post?: never;
@@ -457,12 +490,22 @@ export interface paths {
          *     con la serie elegida, la misma que sirve `GET /v1/indices/{serie}`:
          *     - `ipc`: IPC nacional del INDEC, desde diciembre 2016;
          *     - `ripte`: RIPTE de la Secretaría de Seguridad Social;
-         *     - `isbic`: ISBIC de personal no calificado, de 1988 a 08/2015 (los meses provisorios no se usan).
+         *     - `isbic`: ISBIC de personal no calificado, de 1988 a 08/2015 (los meses provisorios no se usan);
+         *     - `remuneraciones` (T-91): el índice combinado de la SSS con que el haber inicial actualiza cada
+         *       remuneración, desde 1970-01 (ver `GET /v1/indices/{serie}`).
          *
          *     coeficiente = valor de `periodo_destino` / valor del período del importe, con seis decimales; actualizado =
          *     monto × coeficiente, al centavo. Un período de destino anterior al del importe da un coeficiente menor que
-         *     uno. Es aritmética sobre la serie: no es la movilidad legal ni un criterio judicial, y la respuesta lo
-         *     advierte. Un período sin dato en la serie responde 404.
+         *     uno. Con `ipc`, `ripte` e `isbic` es aritmética sobre la serie: no es la movilidad legal ni un criterio
+         *     judicial, y la respuesta lo advierte. Un período sin dato en la serie responde 404.
+         *
+         *     Con `remuneraciones` y el mes de adquisición del derecho (el del día siguiente al cese) como
+         *     `periodo_destino`, el coeficiente es el que el haber inicial aplica a esa remuneración, redondeado a seis
+         *     decimales: un cese el 30/11/2026 toma 2026-12. El haber inicial, además, topea cada remuneración con la base
+         *     imponible máxima de su mes y no redondea el coeficiente, así que el importe puede diferir en centavos; la
+         *     respuesta lo advierte en lugar del aviso general. La trazabilidad cita la norma del índice y la disposición
+         *     que rige para `periodo_destino` como mes de adquisición, igual que el haber inicial: hasta 2026-11, la
+         *     Disposición SSSS 10/2026; desde 2026-12, la 15/2026.
          */
         post: operations["actualizarImportes"];
         delete?: never;
@@ -1302,23 +1345,44 @@ export interface components {
             /** @description Último período o fecha de la primera columna. */
             hasta: string | null;
         };
+        /**
+         * @description Los montos oficiales que rigen en un mes (ver `obtenerMontos`). `movilidad`, `ipc_referencia` y `puam` vienen
+         *     solo cuando están cargados para el mes; los demás montos, siempre.
+         */
         Montos: {
             periodo: components["schemas"]["Periodo"];
-            /** @description Movilidad aplicada en el período. */
-            movilidad: components["schemas"]["Porcentaje"];
-            /** @description Mes del IPC que dio la movilidad (t-2 según el DNU 274/2024). */
-            ipc_referencia: components["schemas"]["Periodo"];
+            /** @description Movilidad aplicada en el período. Solo desde 2024-07, con la resolución mensual de ANSES. */
+            movilidad?: components["schemas"]["Porcentaje"];
+            /** @description Mes del IPC que dio la movilidad (t-2 según el DNU 274/2024). Viene con `movilidad`. */
+            ipc_referencia?: components["schemas"]["Periodo"];
             haber_minimo: components["schemas"]["Monto"];
             haber_maximo: components["schemas"]["Monto"];
             pbu: components["schemas"]["Monto"];
-            puam: components["schemas"]["Monto"];
+            /**
+             * @description Desde 2016-07 (Ley 27.260). Desde 2024-07, la de la resolución mensual; antes, el 80 % del haber mínimo
+             *     del mes, redondeado al centavo (art. 14). Antes de 2016-07 no viene.
+             */
+            puam?: components["schemas"]["Monto"];
             base_imponible_minima: components["schemas"]["Monto"];
             base_imponible_maxima: components["schemas"]["Monto"];
-            /** @description Resolución que fija los montos. */
+            /**
+             * @description Norma que fija los montos del mes. Antes de 2009-03, la del haber mínimo y el máximo. La de cada monto
+             *     está en `normas`.
+             */
             norma: string;
+            /**
+             * @description Dónde se leyó `norma`. Desde 2024-07, el Boletín Oficial con la fecha de publicación; antes, el sitio del
+             *     enlace: Boletín Oficial, argentina.gob.ar, la Biblioteca Electrónica de ARCA o una copia del texto.
+             */
             fuente: string;
             /** Format: uri */
             fuente_url?: string;
+            normas: components["schemas"]["NormasDeMontos"];
+            /**
+             * @description Observaciones de la tabla sobre la norma que rige en el mes: por ejemplo, un subsidio que no integra el
+             *     haber mínimo, o una diferencia entre el texto de la norma y otra serie publicada. Falta si no hay.
+             */
+            notas?: string[];
             /**
              * @description Monto máximo del bono extraordinario previsional del mes (art. 1 del decreto mensual). Falta en los
              *     meses sin decreto de bono cargado.
@@ -1329,6 +1393,28 @@ export interface components {
              *     art. 125 bis de la Ley 24.241. Falta si no está cargado.
              */
             smvm?: components["schemas"]["MontoConNorma"];
+        };
+        /**
+         * @description La norma de cada monto de `Montos`, con una clave por monto que viene. Desde 2009-03 todos salen de una
+         *     resolución de ANSES. Antes, el haber mínimo y el máximo, la PBU y las bases imponibles salen de normas
+         *     distintas, y cada una rige desde su propio mes.
+         */
+        NormasDeMontos: {
+            haber_minimo: components["schemas"]["NormaDeMonto"];
+            haber_maximo: components["schemas"]["NormaDeMonto"];
+            pbu: components["schemas"]["NormaDeMonto"];
+            /** @description Viene con `puam`. */
+            puam?: components["schemas"]["NormaDeMonto"];
+            base_imponible_minima: components["schemas"]["NormaDeMonto"];
+            base_imponible_maxima: components["schemas"]["NormaDeMonto"];
+        };
+        NormaDeMonto: {
+            /** @description Norma y, si se conoce, artículo; por ejemplo "Res. ANSES 135/2009 arts. 5 y 6". */
+            norma: string;
+            /** Format: uri */
+            fuente_url: string;
+            /** @description Primer mes en que rige el monto. Desde ese mes hasta el consultado, el monto no cambió. */
+            vigente_desde: components["schemas"]["Periodo"];
         };
         MontoConNorma: {
             monto: components["schemas"]["Monto"];
@@ -1461,13 +1547,26 @@ export interface components {
             /** Format: uri */
             fuente_url: string;
         };
-        /** @enum {string} */
-        SerieIndice: "ipc" | "ripte" | "salarios_indec" | "isbic" | "tasa_pasiva_bcra";
+        /**
+         * @description - `ipc`: IPC nacional del INDEC.
+         *     - `ripte`: RIPTE de la Secretaría de Seguridad Social.
+         *     - `salarios_indec`: índice de salarios del INDEC (todavía no cargado: 404).
+         *     - `isbic`: ISBIC de personal no calificado, solo meses definitivos.
+         *     - `tasa_pasiva_bcra`: índice de la tasa pasiva del BCRA al último día de cada mes.
+         *     - `remuneraciones`: índice combinado de la SSS con que el haber inicial actualiza cada remuneración, desde
+         *       1970-01 (T-91).
+         * @enum {string}
+         */
+        SerieIndice: "ipc" | "ripte" | "salarios_indec" | "isbic" | "tasa_pasiva_bcra" | "remuneraciones";
         SerieDeIndice: {
             serie: components["schemas"]["SerieIndice"];
             descripcion: string;
             /** @description Unidad de `valor` (por ejemplo "pesos" o "indice base 100"). */
             unidad: string;
+            /**
+             * @description Publicación de la que salen los valores. En `remuneraciones`, la última disposición de la SSS cargada,
+             *     cuyo anexo trae la serie entera.
+             */
             fuente: string;
             /** Format: uri */
             fuente_url?: string;
@@ -3669,7 +3768,7 @@ export interface components {
         };
         ActualizacionSolicitud: {
             /** @enum {string} */
-            serie: "ipc" | "ripte" | "isbic";
+            serie: "ipc" | "ripte" | "isbic" | "remuneraciones";
             /** @description Período al que se llevan los importes. */
             periodo_destino: components["schemas"]["Periodo"];
             importes: components["schemas"]["ImporteMensual"][];
@@ -3682,7 +3781,7 @@ export interface components {
         };
         ActualizacionResultado: {
             /** @enum {string} */
-            serie: "ipc" | "ripte" | "isbic";
+            serie: "ipc" | "ripte" | "isbic" | "remuneraciones";
             descripcion: string;
             unidad: string;
             periodo_destino: components["schemas"]["Periodo"];
