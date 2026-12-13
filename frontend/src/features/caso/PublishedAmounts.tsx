@@ -85,10 +85,12 @@ export function PublishedAmounts({ compact = false }: { compact?: boolean }) {
             <dt>Haber máximo</dt>
             <dd><MoneyDisplay amount={data.haber_maximo} weight="semibold" /></dd>
           </div>
-          <div>
-            <dt>Movilidad del mes</dt>
-            <dd className="tabular-amount">{data.movilidad.replace('.', ',')} %</dd>
-          </div>
+          {data.movilidad && (
+            <div>
+              <dt>Movilidad del mes</dt>
+              <dd className="tabular-amount">{data.movilidad.replace('.', ',')} %</dd>
+            </div>
+          )}
         </dl>
       )}
 
@@ -107,16 +109,21 @@ export function PublishedAmounts({ compact = false }: { compact?: boolean }) {
                 </tr>
               </thead>
               <tbody>
-                {amountRows.map(([key, label, weight]) => (
-                  <tr key={key}>
-                    <th scope="row" className="text-start font-medium text-slate-800 whitespace-normal">
-                      {label}
-                    </th>
-                    <td className="text-end whitespace-nowrap">
-                      <MoneyDisplay amount={data[key]} weight={weight} />
-                    </td>
-                  </tr>
-                ))}
+                {amountRows.map(([key, label, weight]) => {
+                  // La PUAM falta antes de 2016-07 (contrato T-94); el último mes publicado siempre la trae.
+                  const amount = data[key]
+                  if (!amount) return null
+                  return (
+                    <tr key={key}>
+                      <th scope="row" className="text-start font-medium text-slate-800 whitespace-normal">
+                        {label}
+                      </th>
+                      <td className="text-end whitespace-nowrap">
+                        <MoneyDisplay amount={amount} weight={weight} />
+                      </td>
+                    </tr>
+                  )
+                })}
                 {normedRows.map(([key, label]) => {
                   const item = data[key]
                   if (!item) return null
@@ -139,20 +146,24 @@ export function PublishedAmounts({ compact = false }: { compact?: boolean }) {
                     </tr>
                   )
                 })}
-                <tr>
-                  <th scope="row" className="text-start font-medium text-slate-800">Movilidad</th>
-                  <td className="text-end font-semibold tabular-amount text-teal-900 whitespace-nowrap">
-                    {data.movilidad.replace('.', ',')} %
-                  </td>
-                </tr>
+                {data.movilidad && (
+                  <tr>
+                    <th scope="row" className="text-start font-medium text-slate-800">Movilidad</th>
+                    <td className="text-end font-semibold tabular-amount text-teal-900 whitespace-nowrap">
+                      {data.movilidad.replace('.', ',')} %
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
 
           <div className="surface-recessed grid gap-1 p-3 text-xs text-slate-700">
-            <p className="m-0">
-              IPC de referencia <time dateTime={data.ipc_referencia} className="font-semibold tabular-amount">{formatPeriodo(data.ipc_referencia)}</time>.
-            </p>
+            {data.ipc_referencia && (
+              <p className="m-0">
+                IPC de referencia <time dateTime={data.ipc_referencia} className="font-semibold tabular-amount">{formatPeriodo(data.ipc_referencia)}</time>.
+              </p>
+            )}
             <p className="m-0">
               {data.fuente_url?.startsWith('https://') ? (
                 <a className="inline-flex items-center gap-1 font-semibold text-link underline" href={data.fuente_url}>
