@@ -70,8 +70,19 @@
     ],
     "advertencias": [
       "Los intereses son simples sobre cada importe, con la tasa de ARCA de cada período, como en su calculadora oficial. Esa calculadora cuenta en coma flotante: en un período cuyo interés cae justo en medio centavo puede dar un centavo menos. No descuenta pagos a cuenta ni retenciones.",
-      "Las tasas de ARCA son las de las deudas impositivas y de la seguridad social con el fisco (Ley 11.683 arts. 37 y 52). Para una deuda previsional de ANSES, la Corte fijó la tasa pasiva del BCRA (Spitale): usalas solo si la sentencia o el caso las piden. Las obligaciones en dólares o que se pagan por el monto de la categoría vigente al pago (como los aportes de autónomos) tienen otra tasa (0,83 % y 1 % mensual, art. 3 de la Res. ME 3/2024), que la API no aplica."
+      "Las tasas de ARCA son las de las deudas impositivas y de la seguridad social con el fisco (Ley 11.683 arts. 37 y 52). Para una deuda previsional de ANSES, la Corte fijó la tasa pasiva del BCRA (Spitale): usalas solo si la sentencia o el caso las piden. Las obligaciones en dólares o que se pagan por el monto de la categoría vigente al pago (como los aportes de autónomos) tienen otra tasa (0,83 % y 1 % mensual, art. 3 de la Res. ME 3/2024), que la API no aplica.",
+      "Usa un criterio de interpretación que todavía no validó un previsionalista: «Tasas de ARCA con la cuenta de su calculadora»."
     ],
-    "version_datos": "2026-12"
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "TASAS_DE_ARCA",
+        "nombre": "Tasas de ARCA con la cuenta de su calculadora",
+        "descripcion": "Con una tasa de ARCA, el interés es simple, por tramos de tasa, en meses calendario más días sobre 30, al centavo por tramo, como la calculadora oficial de ARCA.",
+        "norma": "Res. MH 598/2019 arts. 7 y 8",
+        "estado": "pendiente",
+        "issue": 15
+      }
+    ]
   }
 }

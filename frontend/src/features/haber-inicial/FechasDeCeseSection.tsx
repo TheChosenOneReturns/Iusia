@@ -2,6 +2,7 @@ import { AlertTriangle, CalendarClock, CheckCircle2, ChevronDown, Trophy, XCircl
 import { useEffect, useRef, useState } from 'react'
 import type { components } from '../../api/schema'
 import { StatusPill } from '../../components/ui/StatusPill'
+import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { admiteFechasDeCese, compararFechasDeCese, type FechaDeCese, type FechasDeCese } from './fechasDeCese'
@@ -132,6 +133,7 @@ function Resultado({ resultado }: { resultado: FechasDeCese }) {
               <StepTraceList steps={fecha.trazabilidad} />
             </section>
           ))}
+          <CriteriosAplicados criterios={resultado.criterios} />
         </div>
       </details>
     </div>

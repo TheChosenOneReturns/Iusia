@@ -216,7 +216,8 @@
     "advertencias": [
       "No descuenta retenciones de Ganancias.",
       "El aporte al INSSJP usa el haber mínimo de cada mes. Si el jubilado está en otra obra social con un aporte mayor (Ley 19.032 art. 16), ANSES descuenta ese porcentaje.",
-      "El aporte se calcula sobre todo el capital: informá cada pago a cuenta por su importe bruto, antes de la retención del INSSJP, para no descontarlo dos veces."
+      "El aporte se calcula sobre todo el capital: informá cada pago a cuenta por su importe bruto, antes de la retención del INSSJP, para no descontarlo dos veces.",
+      "Usa 4 criterios de interpretación que todavía no validó un previsionalista: «Diferencia de aguinaldo proporcional al semestre», «Intereses desde el último día de cada mes», «Tasa pasiva promedio del BCRA» y «Pagos a cuenta: primero intereses, después capital»."
     ],
     "version_datos": "2026-12",
     "imputacion_pagos": {
@@ -245,6 +246,40 @@
       "capital_pendiente": "847934.56",
       "intereses_pendientes": "25923.90",
       "saldo": "873858.46"
-    }
+    },
+    "criterios": [
+      {
+        "id": "AGUINALDO_PROPORCIONAL",
+        "nombre": "Diferencia de aguinaldo proporcional al semestre",
+        "descripcion": "En junio y diciembre se suma el 50 % de la diferencia del mes, proporcional a los meses del semestre desde el alta.",
+        "norma": "Ley 23.041 (sueldo anual complementario)",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "INTERES_DESDE_FIN_DE_MES",
+        "nombre": "Intereses desde el último día de cada mes",
+        "descripcion": "Cada diferencia mensual genera intereses desde el último día de su mes hasta la fecha de liquidación.",
+        "norma": "Sin norma expresa: el haber se devenga por mes vencido",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "TASA_PASIVA_BCRA",
+        "nombre": "Tasa pasiva promedio del BCRA",
+        "descripcion": "Los intereses usan la tasa pasiva promedio del BCRA: el índice a la fecha de liquidación sobre el índice del día en que vence cada importe.",
+        "norma": "CSJN, Spitale (2004) · BCRA, Comunicado P 14.290",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "IMPUTACION_DE_PAGOS_A_CUENTA",
+        "nombre": "Pagos a cuenta: primero intereses, después capital",
+        "descripcion": "Cada pago a cuenta se imputa primero a los intereses devengados a su fecha y después al capital, a prorrata de cada diferencia.",
+        "norma": "Código Civil y Comercial art. 903",
+        "estado": "pendiente",
+        "issue": 15
+      }
+    ]
   }
 }

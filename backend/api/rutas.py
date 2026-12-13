@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Path, Query, Request
 
+from api.criterios import con_criterios
 from api.montos import montos_a_contrato
 from api.solicitudes import (
     ActualizacionEntrada,
@@ -21,6 +22,7 @@ from api.solicitudes import (
 from motor import VERSION_MOTOR, DatosFaltantes, ErrorDeSolicitud, calcular_haber_inicial
 from motor.actualizacion import CESES_DESDE
 from motor.comparativo import Calculadora, comparar_escenarios
+from motor.criterios import registrar
 from motor.fechas_de_cese import Calculadora as CalculadoraFechas
 from motor.fechas_de_cese import IndiceDelCese, comparar_fechas_de_cese
 from motor.herramientas import actualizar_importes, calcular_intereses
@@ -132,20 +134,21 @@ def calcular_haber(request: Request, solicitud: HaberInicialEntrada):
     solicitud.verificar_regimen()
     solicitud.verificar_diferencial()
     tabla = _tabla(request)
-    resultado = calcular_haber_inicial(
-        solicitud.al_motor(),
-        montos_del_mes(
-            solicitud.periodo_alta,
-            tabla,
-            request.app.state.montos_historicos,
-            request.app.state.montos_anteriores,
-        ),
-        fuente=request.app.state.fuente_actualizacion,
-        version_datos=_version_datos(request),
-        smvm=request.app.state.smvm.vigente(solicitud.periodo_alta),
-        bono=request.app.state.bonos.de(solicitud.periodo_alta),
-    )
-    return resultado.a_contrato()
+    with registrar() as usados:
+        resultado = calcular_haber_inicial(
+            solicitud.al_motor(),
+            montos_del_mes(
+                solicitud.periodo_alta,
+                tabla,
+                request.app.state.montos_historicos,
+                request.app.state.montos_anteriores,
+            ),
+            fuente=request.app.state.fuente_actualizacion,
+            version_datos=_version_datos(request),
+            smvm=request.app.state.smvm.vigente(solicitud.periodo_alta),
+            bono=request.app.state.bonos.de(solicitud.periodo_alta),
+        )
+    return con_criterios(request, resultado.a_contrato(), usados)
 
 
 @rutas.post("/haber-inicial/fechas-de-cese", tags=["calculos"], operation_id="compararFechasDeCese")
@@ -194,26 +197,29 @@ def comparar_fechas(request: Request, solicitud: FechasDeCeseEntrada):
         ultimo_alta=tabla.ultimo_periodo,
         version_datos=_version_datos(request),
     )
-    return comparar_fechas_de_cese(solicitud.al_motor(), calculadora).a_contrato()
+    with registrar() as usados:
+        resultado = comparar_fechas_de_cese(solicitud.al_motor(), calculadora)
+    return con_criterios(request, resultado.a_contrato(), usados)
 
 
 @rutas.post("/retiro-invalidez", tags=["calculos"], operation_id="calcularRetiroInvalidez")
 def calcular_retiro(request: Request, solicitud: RetiroInvalidezEntrada):
     tabla = _tabla(request)
-    resultado = calcular_retiro_invalidez(
-        solicitud.al_motor(),
-        montos_del_mes(
-            solicitud.periodo_alta,
-            tabla,
-            request.app.state.montos_historicos,
-            request.app.state.montos_anteriores,
-        ),
-        fuente=request.app.state.fuente_actualizacion,
-        version_datos=_version_datos(request),
-        smvm=request.app.state.smvm.vigente(solicitud.periodo_alta),
-        bono=request.app.state.bonos.de(solicitud.periodo_alta),
-    )
-    return resultado.a_contrato()
+    with registrar() as usados:
+        resultado = calcular_retiro_invalidez(
+            solicitud.al_motor(),
+            montos_del_mes(
+                solicitud.periodo_alta,
+                tabla,
+                request.app.state.montos_historicos,
+                request.app.state.montos_anteriores,
+            ),
+            fuente=request.app.state.fuente_actualizacion,
+            version_datos=_version_datos(request),
+            smvm=request.app.state.smvm.vigente(solicitud.periodo_alta),
+            bono=request.app.state.bonos.de(solicitud.periodo_alta),
+        )
+    return con_criterios(request, resultado.a_contrato(), usados)
 
 
 @rutas.post("/moratoria", tags=["calculos"], operation_id="planificarMoratoria")
@@ -228,26 +234,29 @@ def planificar(request: Request, solicitud: MoratoriaEntrada):
             raise DatosFaltantes(f"No está cargada la base imponible mínima de {periodo}.")
         return montos.base_imponible_minima
 
-    return planificar_moratoria(solicitud.al_motor(), base_minima).a_contrato()
+    with registrar() as usados:
+        resultado = planificar_moratoria(solicitud.al_motor(), base_minima)
+    return con_criterios(request, resultado.a_contrato(), usados)
 
 
 @rutas.post("/pension", tags=["calculos"], operation_id="calcularPension")
 def calcular_pension_por_fallecimiento(request: Request, solicitud: PensionEntrada):
     tabla = _tabla(request)
-    resultado = calcular_pension(
-        solicitud.al_motor(),
-        montos_del_mes(
-            solicitud.periodo_alta,
-            tabla,
-            request.app.state.montos_historicos,
-            request.app.state.montos_anteriores,
-        ),
-        fuente=request.app.state.fuente_actualizacion,
-        version_datos=_version_datos(request),
-        smvm=request.app.state.smvm.vigente(solicitud.periodo_alta),
-        bono=request.app.state.bonos.de(solicitud.periodo_alta),
-    )
-    return resultado.a_contrato()
+    with registrar() as usados:
+        resultado = calcular_pension(
+            solicitud.al_motor(),
+            montos_del_mes(
+                solicitud.periodo_alta,
+                tabla,
+                request.app.state.montos_historicos,
+                request.app.state.montos_anteriores,
+            ),
+            fuente=request.app.state.fuente_actualizacion,
+            version_datos=_version_datos(request),
+            smvm=request.app.state.smvm.vigente(solicitud.periodo_alta),
+            bono=request.app.state.bonos.de(solicitud.periodo_alta),
+        )
+    return con_criterios(request, resultado.a_contrato(), usados)
 
 
 def _haber_minimo(request: Request):
@@ -270,24 +279,26 @@ def _haber_minimo(request: Request):
 
 @rutas.post("/movilidad", tags=["calculos"], operation_id="calcularMovilidad")
 def calcular_movilidad_legal(request: Request, solicitud: MovilidadEntrada):
-    resultado = calcular_movilidad(
-        Decimal(solicitud.haber),
-        solicitud.periodo_base,
-        solicitud.periodo_hasta,
-        _tabla(request),
-        request.app.state.movilidad_historica,
-        tuple(t.al_motor() for t in solicitud.tramos_sentencia),
-        request.app.state.series,
-        request.app.state.badaro,
-        bonos=request.app.state.bonos,
-        smvm=request.app.state.smvm,
-        treinta_anios_efectivos=solicitud.treinta_anios_efectivos,
-        zona_austral=solicitud.zona_austral,
-        version_datos=_version_datos(request),
-        minimo_garantizado=solicitud.minimo_garantizado,
-        haber_minimo=_haber_minimo(request),
-    )
-    return resultado.a_contrato()
+    with registrar() as usados:
+        resultado = calcular_movilidad(
+            Decimal(solicitud.haber),
+            solicitud.periodo_base,
+            solicitud.periodo_hasta,
+            _tabla(request),
+            request.app.state.movilidad_historica,
+            tuple(t.al_motor() for t in solicitud.tramos_sentencia),
+            request.app.state.series,
+            request.app.state.badaro,
+            bonos=request.app.state.bonos,
+            smvm=request.app.state.smvm,
+            treinta_anios_efectivos=solicitud.treinta_anios_efectivos,
+            zona_austral=solicitud.zona_austral,
+            version_datos=_version_datos(request),
+            minimo_garantizado=solicitud.minimo_garantizado,
+            haber_minimo=_haber_minimo(request),
+        )
+    # MovilidadResultado no tiene advertencias: el estado de cada criterio va en `criterios`.
+    return con_criterios(request, resultado.a_contrato(), usados, con_advertencias=False)
 
 
 @rutas.post("/liquidacion", tags=["calculos"], operation_id="liquidarSentencia")
@@ -295,18 +306,19 @@ def liquidar(request: Request, solicitud: LiquidacionEntrada):
     tabla = _tabla(request)
     haber_minimo = _haber_minimo(request)
 
-    resultado = liquidar_sentencia(
-        solicitud.al_motor(),
-        tabla,
-        request.app.state.tasa_pasiva,
-        request.app.state.movilidad_historica,
-        request.app.state.series,
-        request.app.state.badaro,
-        haber_minimo=haber_minimo,
-        version_datos=_version_datos(request),
-        tasas_arca=request.app.state.tasas_arca,
-    )
-    return resultado.a_contrato()
+    with registrar() as usados:
+        resultado = liquidar_sentencia(
+            solicitud.al_motor(),
+            tabla,
+            request.app.state.tasa_pasiva,
+            request.app.state.movilidad_historica,
+            request.app.state.series,
+            request.app.state.badaro,
+            haber_minimo=haber_minimo,
+            version_datos=_version_datos(request),
+            tasas_arca=request.app.state.tasas_arca,
+        )
+    return con_criterios(request, resultado.a_contrato(), usados)
 
 
 @rutas.post("/comparativo", tags=["calculos"], operation_id="compararEscenarios")
@@ -358,24 +370,28 @@ def comparar(request: Request, solicitud: ComparativoEntrada):
         ultima_fecha_tasa=estado.tasa_pasiva.ultima_fecha,
         version_datos=_version_datos(request),
     )
-    return comparar_escenarios(solicitud.al_motor(), calculadora).a_contrato()
+    with registrar() as usados:
+        resultado = comparar_escenarios(solicitud.al_motor(), calculadora)
+    return con_criterios(request, resultado.a_contrato(), usados)
 
 
 @rutas.post("/intereses", tags=["calculos"], operation_id="calcularIntereses")
 def intereses(request: Request, solicitud: InteresesEntrada):
     """Calculadora de intereses (B-25): la tasa elegida, de cada importe a la liquidación."""
-    resultado = calcular_intereses(
-        solicitud.al_motor(),
-        request.app.state.tasa_pasiva,
-        _version_datos(request),
-        request.app.state.tasas_arca,
-    )
-    return resultado.a_contrato()
+    with registrar() as usados:
+        resultado = calcular_intereses(
+            solicitud.al_motor(),
+            request.app.state.tasa_pasiva,
+            _version_datos(request),
+            request.app.state.tasas_arca,
+        )
+    return con_criterios(request, resultado.a_contrato(), usados)
 
 
 @rutas.post("/actualizacion", tags=["calculos"], operation_id="actualizarImportes")
 def actualizacion(request: Request, solicitud: ActualizacionEntrada):
     """Actualizador de importes (B-25): IPC, RIPTE, ISBIC o remuneraciones hasta el destino."""
     serie = request.app.state.series[solicitud.serie]
-    resultado = actualizar_importes(solicitud.al_motor(), serie, _version_datos(request))
-    return resultado.a_contrato()
+    with registrar() as usados:
+        resultado = actualizar_importes(solicitud.al_motor(), serie, _version_datos(request))
+    return con_criterios(request, resultado.a_contrato(), usados)

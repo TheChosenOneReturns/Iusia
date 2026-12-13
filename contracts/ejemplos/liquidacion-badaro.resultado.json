@@ -289,8 +289,59 @@
     ],
     "advertencias": [
       "Los pagos reconocidos se descuentan del capital de su mes: los intereses no se recalculan a la fecha en que se pagaron.",
-      "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
+      "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos).",
+      "Usa 6 criterios de interpretación que todavía no validó un previsionalista: «Badaro: la variación de cada año en el enero siguiente», «Diferencia de aguinaldo proporcional al semestre», «Prescripción de dos años contada por mes», «Intereses desde el último día de cada mes», «Tasa pasiva promedio del BCRA» y «Pagos reconocidos contra el capital del mes»."
     ],
-    "version_datos": "2026-12"
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "BADARO_EN_ENERO",
+        "nombre": "Badaro: la variación de cada año en el enero siguiente",
+        "descripcion": "Dentro del tramo, cada enero aplica la variación salarial del año anterior y los demás meses quedan sin ajuste. La del último año va en el enero siguiente, antes del ajuste legal de ese mes, como la pauta de ANSES Prev-24-25/10.",
+        "norma": "CSJN, Badaro (2007) · pauta ANSES Prev-24-25/10",
+        "estado": "pendiente",
+        "issue": 105
+      },
+      {
+        "id": "AGUINALDO_PROPORCIONAL",
+        "nombre": "Diferencia de aguinaldo proporcional al semestre",
+        "descripcion": "En junio y diciembre se suma el 50 % de la diferencia del mes, proporcional a los meses del semestre desde el alta.",
+        "norma": "Ley 23.041 (sueldo anual complementario)",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "PRESCRIPCION_POR_MES",
+        "nombre": "Prescripción de dos años contada por mes",
+        "descripcion": "Se pagan los meses desde el mayor entre el mes del alta y el mes del reclamo administrativo menos 24.",
+        "norma": "Ley 18.037 art. 82",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "INTERES_DESDE_FIN_DE_MES",
+        "nombre": "Intereses desde el último día de cada mes",
+        "descripcion": "Cada diferencia mensual genera intereses desde el último día de su mes hasta la fecha de liquidación.",
+        "norma": "Sin norma expresa: el haber se devenga por mes vencido",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "TASA_PASIVA_BCRA",
+        "nombre": "Tasa pasiva promedio del BCRA",
+        "descripcion": "Los intereses usan la tasa pasiva promedio del BCRA: el índice a la fecha de liquidación sobre el índice del día en que vence cada importe.",
+        "norma": "CSJN, Spitale (2004) · BCRA, Comunicado P 14.290",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "PAGOS_RECONOCIDOS_SIN_INTERESES",
+        "nombre": "Pagos reconocidos contra el capital del mes",
+        "descripcion": "Los pagos que ANSES ya reconoció por un mes se restan del capital de ese mes; los intereses no se recalculan a la fecha del pago.",
+        "norma": "Sin norma expresa",
+        "estado": "pendiente",
+        "issue": 15
+      }
+    ]
   }
 }

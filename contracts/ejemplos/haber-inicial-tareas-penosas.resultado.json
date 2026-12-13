@@ -164,8 +164,19 @@
       "Modo simulación: el promedio de remuneraciones fue informado por el usuario y no se recalculó desde la historia laboral.",
       "Régimen diferencial: el régimen de cada servicio fue declarado por el usuario; la API no verifica la actividad.",
       "La edad exigida se prorrateó con la misma proporción que los servicios: la fórmula está pendiente de revisión (issue #94).",
-      "No se cumplen los requisitos del régimen diferencial, pero sí los del régimen general (Ley 24.241 art. 19), con los servicios diferenciales como comunes."
+      "No se cumplen los requisitos del régimen diferencial, pero sí los del régimen general (Ley 24.241 art. 19), con los servicios diferenciales como comunes.",
+      "Usa un criterio de interpretación que todavía no validó un previsionalista: «Edad prorrateada en los regímenes diferenciales»."
     ],
-    "version_datos": "2026-12"
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "EDAD_PRORRATEADA",
+        "nombre": "Edad prorrateada en los regímenes diferenciales",
+        "descripcion": "Con servicios comunes y diferenciales, la edad exigida baja en proporción a los años diferenciales: E = E_gen − (E_gen − E_dif) × mín(1; años diferenciales / años del régimen), como el instructivo PREV-11-32 de ANSES.",
+        "norma": "Ley 24.241 art. 19 · instructivo ANSES PREV-11-32",
+        "estado": "pendiente",
+        "issue": 94
+      }
+    ]
   }
 }

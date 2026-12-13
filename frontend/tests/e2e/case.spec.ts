@@ -81,7 +81,9 @@ test('carga CSV y remuneración manual, conserva la solicitud tras un rechazo y 
   await expect(breakdown.getByRole('row', { name: /Prestación Compensatoria/ })).toContainText('$ 132.414,16')
   await expect(page.getByRole('heading', { name: 'Las 120 remuneraciones del promedio' })).toBeVisible()
   const trace = page.getByRole('region', { name: 'Trazabilidad del cálculo' })
-  await expect(trace.getByRole('listitem')).toHaveCount(7)
+  await expect(trace.getByRole('list', { name: 'Pasos del cálculo' }).getByRole('listitem')).toHaveCount(7)
+  // T-114: al pie, los criterios que usa el ejemplo del detalle del promedio, sin validar.
+  await expect(trace.getByRole('group', { name: '2 criterios de interpretación' })).toContainText('El SAC informado no entra en el promedio')
   // v5: los pasos llegan plegados; la fórmula y la norma, a un clic.
   await trace.getByRole('button', { name: 'Expandir fórmulas' }).click()
   await expect(trace.getByRole('link', { name: 'Boletín Oficial' }).first()).toHaveAttribute(

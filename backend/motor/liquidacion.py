@@ -44,7 +44,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
-from motor import formato
+from motor import criterios, formato
 from motor.actualizacion import DatosFaltantes
 from motor.criterios_interes import (
     AVISO_ADICIONAL,
@@ -513,6 +513,8 @@ def liquidar_sentencia(
         raise DatosFaltantes("Falta el haber mínimo de cada mes para el aporte al INSSJP.")
     if s.minimo_garantizado and haber_minimo is None:
         raise DatosFaltantes("Falta el haber mínimo de cada mes para el mínimo garantizado.")
+    if s.minimo_garantizado:
+        criterios.aplicar(criterios.MINIMO_GARANTIZADO)
     primero, ultimo = next(iter(cobrado)), next(reversed(cobrado))
     if badaro is None:
         badaro = cargar_badaro()
@@ -531,12 +533,16 @@ def liquidar_sentencia(
         m.periodo: m.haber for m in movilidad.meses
     }
     piso = _piso_legal(s, reajustado, ultimo, montos, historica, series)
+    if piso is not None:
+        criterios.aplicar(criterios.PISO_LEGAL_DE_LA_SENTENCIA)
     pisos = piso.haberes if piso is not None else {}
     subsidios = dict(s.subsidios)
     suplementos = dict(s.suplementos)
     pagos = {p.periodo: p for p in s.pagos_reconocidos}
     maximos = haberes_maximos(primero, ultimo, montos, historica)
     desde = max(s.periodo_alta, sumar_meses(_periodo(s.fecha_reclamo), -MESES_PRESCRIPCION))
+    if desde > s.periodo_alta:
+        criterios.aplicar(criterios.PRESCRIPCION_POR_MES)
     if s.tasa not in TASAS:
         raise ErrorDeSolicitud(f"Tasa desconocida: {s.tasa}.")
     if s.adicional_titulo is not None and s.tasa != PASIVA_BCRA:
@@ -567,6 +573,7 @@ def liquidar_sentencia(
         ordinaria = max(Decimal(0), a_pagar - haber_cobrado)
         aguinaldo = Decimal(0)
         if s.incluir_aguinaldo and periodo[5:] in MESES_AGUINALDO:
+            criterios.aplicar(criterios.AGUINALDO_PROPORCIONAL)
             proporcion = Decimal(_meses_del_semestre(periodo, s.periodo_alta)) / 6
             aguinaldo = formato.redondear(ordinaria / 2 * proporcion)
         # El suplemento cobrado lo absorbe el haber del mes, no el aguinaldo (no integra su base).
@@ -661,6 +668,12 @@ def liquidar_sentencia(
         else Decimal("0.00")
     )
     supera_umbral = quita_maxima >= UMBRAL_RAPISARDA
+    if quita_maxima > 0:
+        criterios.aplicar(criterios.TOPE_MAXIMO_RAPISARDA)
+    if vigentes:
+        criterios.aplicar(criterios.INTERES_DESDE_FIN_DE_MES)
+    if any(m.pago_reconocido for m in vigentes):
+        criterios.aplicar(criterios.PAGOS_RECONOCIDOS_SIN_INTERESES)
     criterio = (
         "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo "
         f"({formato.fecha(s.fecha_reclamo)}), desde {nombre_de_periodo(desde)}."
@@ -700,6 +713,7 @@ def liquidar_sentencia(
     )
     imputacion = None
     if s.pagos_a_cuenta:
+        criterios.aplicar(criterios.IMPUTACION_DE_PAGOS_A_CUENTA)
         try:
             imputacion = imputar_pagos(
                 [(min(ultimo_dia(m.periodo), s.fecha_liquidacion), m.diferencia) for m in vigentes],
@@ -717,6 +731,8 @@ def liquidar_sentencia(
     zona_austral = None
     if s.zona_austral is not None:
         advertencias.append(AVISO_ZONA_LIQUIDACION)
+        if s.aporte_inssjp:
+            criterios.aplicar(criterios.INSSJP_CON_ZONA_AUSTRAL)
         zona_austral = sum(
             (m.bonificacion_zona_austral or Decimal(0) for m in vigentes), Decimal(0)
         )

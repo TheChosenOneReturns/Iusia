@@ -38,7 +38,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
-from motor import formato
+from motor import criterios, formato
 from motor.actualizacion import FuenteDeActualizacion, SinCoeficientesCargados
 from motor.garantias import Garantias, garantias_del_alta
 from motor.retiro_invalidez import (
@@ -467,6 +467,8 @@ def calcular_pension(
     porcentaje_grupo = min(total_legal, CIEN)
     grupo = aplicar_topes(formato.redondear(haber_base * porcentaje_grupo / CIEN), montos, "")
     con_tope = total_legal > 0 and grupo.tope != "ninguno"
+    if con_tope:
+        criterios.aplicar(criterios.TOPES_EN_RETIRO_Y_PENSION)
     importes = formato.repartir(grupo.haber, legales)
 
     partes = []
@@ -568,6 +570,7 @@ def calcular_pension(
     )
 
     if aviso := getattr(montos, "advertencia", ""):
+        criterios.aplicar(criterios.MONTOS_DEL_ALTA_ANSES_1995_2009)
         advertencias.append(aviso)
     advertencias.append(AVISO_DECLARADOS)
     if con_tope:
@@ -602,6 +605,8 @@ def calcular_pension(
         partes = _con_zona_austral(partes, s.beneficiarios, s.periodo_alta)
         if any(p.bonificacion_zona_austral for p in partes):
             advertencias.append(AVISO_ZONA_AUSTRAL)
+            if garantias.bono is not None:
+                criterios.aplicar(criterios.BONO_SIN_ZONA_AUSTRAL)
 
     return ResultadoPension(
         periodo_alta=s.periodo_alta,
@@ -628,6 +633,9 @@ def _con_garantias(partes: list[Parte], garantias: Garantias) -> list[Parte]:
     (criterio) y al centavo: las partes suman el suplemento y el bono del grupo."""
     haberes = [p.haber for p in partes]
     cambios: list[dict] = [{} for _ in partes]
+    montos = [g.monto for g in (garantias.suplemento, garantias.bono) if g is not None]
+    if any(montos) and sum(1 for h in haberes if h > 0) > 1:
+        criterios.aplicar(criterios.REPARTO_DE_GARANTIAS_EN_PENSION)
     for campo, garantia in (
         ("suplemento_smvm", garantias.suplemento),
         ("bono_previsional", garantias.bono),

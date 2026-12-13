@@ -203,8 +203,28 @@
     ],
     "advertencias": [
       "Modo simulación: el promedio de remuneraciones fue informado por el usuario y no se recalculó desde la historia laboral.",
-      "Servicios simultáneos: la PC y la PAP no incluyen la remuneración del cargo simultáneo (Res. SSS 33/2009 anexo art. 1 inc. b); se calcularon con las remuneraciones o el promedio informados. La API no verifica que los servicios simultáneos no sean de otro régimen especial: en ese caso no hay adicional (Ley 26.508 art. 1 inc. b)."
+      "Servicios simultáneos: la PC y la PAP no incluyen la remuneración del cargo simultáneo (Res. SSS 33/2009 anexo art. 1 inc. b); se calcularon con las remuneraciones o el promedio informados. La API no verifica que los servicios simultáneos no sean de otro régimen especial: en ese caso no hay adicional (Ley 26.508 art. 1 inc. b).",
+      "Usa 2 criterios de interpretación que todavía no validó un previsionalista: «Julio de 1994 entero va a la PAP» y «Simultaneidad universitaria: 2,7333 % del 82 % por año»."
     ],
-    "version_datos": "2026-12"
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "PAP_DESDE_JULIO_1994",
+        "nombre": "Julio de 1994 entero va a la PAP",
+        "descripcion": "Los servicios hasta el 30/06/1994 cuentan para la PC y desde el 01/07/1994 para la PAP, aunque el Libro I de la Ley 24.241 rige desde el 15/07/1994: los aportes son mensuales y el Decreto 679/95 cuenta la PAP desde el mes de julio de 1994 inclusive.",
+        "norma": "Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+        "estado": "pendiente",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222",
+        "issue": 15
+      },
+      {
+        "id": "SIMULTANEIDAD_UNIVERSITARIA",
+        "nombre": "Simultaneidad universitaria: 2,7333 % del 82 % por año",
+        "descripcion": "El adicional por servicios simultáneos es el 2,7333 % del 82 % del mejor cargo por cada año, con tope en el 82 %, como dice la letra de la ley.",
+        "norma": "Ley 26.508 art. 1 inc. b · Res. SSS 33/2009",
+        "estado": "pendiente",
+        "issue": 88
+      }
+    ]
   }
 }

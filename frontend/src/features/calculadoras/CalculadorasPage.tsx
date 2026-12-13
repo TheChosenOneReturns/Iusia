@@ -7,6 +7,7 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
 import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
+import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { MoneyDisplay, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { isNoData } from '../../lib/apiErrors'
@@ -291,7 +292,7 @@ function UpdateCalculator() {
 }
 
 /** Veredicto, tabla, advertencias y trazabilidad: la misma estructura en las dos calculadoras. */
-function ResultLayout({ id, title, amount, source, seal, kpis, report, table, warnings, trace }: {
+function ResultLayout({ id, title, amount, source, seal, kpis, report, table, warnings, trace, criterios }: {
   id: string
   title: string
   amount: string
@@ -302,6 +303,7 @@ function ResultLayout({ id, title, amount, source, seal, kpis, report, table, wa
   table: ReactNode
   warnings: string[]
   trace: components['schemas']['Paso'][]
+  criterios?: components['schemas']['CriteriosAplicados']
 }) {
   return (
     <section aria-labelledby={id} className="grid min-w-0 gap-5">
@@ -328,6 +330,7 @@ function ResultLayout({ id, title, amount, source, seal, kpis, report, table, wa
       <section aria-labelledby={`${id}-traza`} className="grid min-w-0 gap-3">
         <h3 id={`${id}-traza`} className="surface-heading m-0">Trazabilidad</h3>
         <StepTraceList steps={trace} />
+        <CriteriosAplicados criterios={criterios} />
       </section>
     </section>
   )
@@ -354,7 +357,7 @@ export function InterestResults({ result }: { result: InterestResult }) {
     <ResultLayout id="calc-resultado-intereses" title="Total con intereses" amount={result.totales.total} source={result}
       seal={`${selloDeLaTasa(result)} al ${formatIsoDate(result.fecha_liquidacion)}`}
       report={<ExportToolbar buildReport={() => interestReport(result, apiEnv.mode === 'mock')} />}
-      warnings={result.advertencias} trace={result.trazabilidad}
+      warnings={result.advertencias} trace={result.trazabilidad} criterios={result.criterios}
       kpis={<>
         <Kpi label="Capital" tone="official"><MoneyDisplay amount={result.totales.capital} /></Kpi>
         <Kpi label="Intereses" tone="judicial"><MoneyDisplay amount={result.totales.intereses} /></Kpi>
@@ -406,7 +409,7 @@ export function UpdateResults({ result }: { result: UpdateResult }) {
     <ResultLayout id="calc-resultado-actualizacion" title="Total actualizado" amount={result.totales.actualizado} source={result}
       seal={`${updateSeries[result.serie].label} de ${formatPeriodo(result.periodo_destino)}`}
       report={<ExportToolbar buildReport={() => updateReport(result, apiEnv.mode === 'mock')} />}
-      warnings={result.advertencias} trace={result.trazabilidad}
+      warnings={result.advertencias} trace={result.trazabilidad} criterios={result.criterios}
       kpis={<>
         <Kpi label="Total original" tone="official"><MoneyDisplay amount={result.totales.original} /></Kpi>
         <Kpi label={`${updateSeries[result.serie].label} de ${formatPeriodo(result.periodo_destino)}`}>

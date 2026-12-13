@@ -45,6 +45,19 @@ def errores_contra(esquema: str, instancia: object) -> list[str]:
     ]
 
 
+AVISO_CRITERIOS = "todavía no validó un previsionalista"
+"""Parte fija del aviso que suma la API por los criterios pendientes (B-12)."""
+
+
+def sin_criterios(resultado: dict) -> dict:
+    """El resultado sin lo que suma la API sobre el motor (B-12): `criterios` y el aviso de los
+    pendientes. Sirve para comparar lo que da el motor solo, o la última advertencia propia."""
+    copia = {k: v for k, v in resultado.items() if k != "criterios"}
+    if copia.get("advertencias"):
+        copia["advertencias"] = [a for a in copia["advertencias"] if AVISO_CRITERIOS not in a]
+    return copia
+
+
 def ejemplo(nombre: str) -> object:
     """Valor (`value`) de un ejemplo de contracts/ejemplos/."""
     with open(RAIZ_CONTRATOS / "ejemplos" / nombre, encoding="utf-8") as archivo:

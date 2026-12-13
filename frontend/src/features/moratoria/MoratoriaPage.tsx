@@ -6,6 +6,7 @@ import { Link } from 'react-router'
 import { apiClient } from '../../api/client'
 import type { components } from '../../api/schema'
 import { StatusPill } from '../../components/ui/StatusPill'
+import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { useCaseField } from '../../lib/caso/caseStore'
 import { formatPeriodo, formatPesos } from '../../lib/format'
@@ -181,6 +182,7 @@ export function MoratoriaResult({ resultado, onSumar }: { resultado: Resultado; 
       <section aria-labelledby="moratoria-trazabilidad" className="surface grid gap-3 p-4 sm:p-6">
         <h2 id="moratoria-trazabilidad" className="surface-heading m-0">Trazabilidad</h2>
         <StepTraceList steps={resultado.trazabilidad} />
+        <CriteriosAplicados criterios={resultado.criterios} />
       </section>
     </div>
   )

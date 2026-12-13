@@ -69,8 +69,19 @@
       }
     ],
     "advertencias": [
-      "Los intereses son simples sobre cada importe, con la tasa pasiva del BCRA (Spitale). No descuenta pagos a cuenta ni retenciones: para una sentencia, usá la liquidación."
+      "Los intereses son simples sobre cada importe, con la tasa pasiva del BCRA (Spitale). No descuenta pagos a cuenta ni retenciones: para una sentencia, usá la liquidación.",
+      "Usa un criterio de interpretación que todavía no validó un previsionalista: «Tasa pasiva promedio del BCRA»."
     ],
-    "version_datos": "2026-12"
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "TASA_PASIVA_BCRA",
+        "nombre": "Tasa pasiva promedio del BCRA",
+        "descripcion": "Los intereses usan la tasa pasiva promedio del BCRA: el índice a la fecha de liquidación sobre el índice del día en que vence cada importe.",
+        "norma": "CSJN, Spitale (2004) · BCRA, Comunicado P 14.290",
+        "estado": "pendiente",
+        "issue": 15
+      }
+    ]
   }
 }

@@ -196,8 +196,20 @@
     "advertencias": [
       "Modo simulación: el promedio de remuneraciones fue informado por el usuario y no se recalculó desde la historia laboral.",
       "Rige un título de ejecución (sin la deducción del art. 9 ap. 2 de la Ley 24.463); el resto del cálculo sigue la ley.",
-      "Régimen especial: las remuneraciones de los cargos fueron informadas por el usuario, al valor vigente al cese."
+      "Régimen especial: las remuneraciones de los cargos fueron informadas por el usuario, al valor vigente al cese.",
+      "Usa un criterio de interpretación que todavía no validó un previsionalista: «Julio de 1994 entero va a la PAP»."
     ],
-    "version_datos": "2026-12"
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "PAP_DESDE_JULIO_1994",
+        "nombre": "Julio de 1994 entero va a la PAP",
+        "descripcion": "Los servicios hasta el 30/06/1994 cuentan para la PC y desde el 01/07/1994 para la PAP, aunque el Libro I de la Ley 24.241 rige desde el 15/07/1994: los aportes son mensuales y el Decreto 679/95 cuenta la PAP desde el mes de julio de 1994 inclusive.",
+        "norma": "Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+        "estado": "pendiente",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222",
+        "issue": 15
+      }
+    ]
   }
 }

@@ -4,6 +4,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+from motor import criterios
 from motor.tipos import ErrorDeSolicitud, Servicio, TipoServicio
 
 FECHA_CORTE_PC = date(1994, 7, 1)
@@ -12,6 +13,10 @@ y los posteriores para la PAP (art. 30). El Libro I rige desde el 15/07/1994 (De
 los aportes son mensuales: el Decreto 679/95 (art. 30) cuenta la PAP "a partir del mes de julio de
 1994 inclusive" y el anexo III de la Res. SSS 3/2021 cuenta la PC por los "períodos anteriores al
 1º de julio de 1994". Julio de 1994 entero va a la PAP (criterio de #15, pedido #159)."""
+
+INICIO_LIBRO_I = date(1994, 7, 15)
+"""El Libro I de la Ley 24.241 rige desde el 15/07/1994 (Decreto 56/94): un servicio con días del
+01/07 al 14/07/1994 es el que distingue el corte mensual del corte por la vigencia."""
 
 NORMA_CORTE_PC = "Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III"
 FUENTE_CORTE_PC = "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)"
@@ -106,6 +111,19 @@ def sumar_periodos(periodos: list[Periodo]) -> Duracion:
     return total
 
 
+def _hay_simultaneos_entre_clases(servicios: list[Servicio]) -> bool:
+    """Algún día con servicios en relación de dependencia y como autónomo a la vez."""
+    clases = {
+        tipo: unir_periodos([(s.desde, s.hasta) for s in servicios if s.tipo == tipo])
+        for tipo in ("dependencia", "autonomo")
+    }
+    return any(
+        desde_a <= hasta_b and desde_b <= hasta_a
+        for desde_a, hasta_a in clases["dependencia"]
+        for desde_b, hasta_b in clases["autonomo"]
+    )
+
+
 def computar(servicios: tuple[Servicio, ...], corte: date = FECHA_CORTE_PC) -> Computo:
     """Años por tramo y tipo, con los servicios simultáneos del mismo tipo contados una vez.
 
@@ -120,6 +138,10 @@ def computar(servicios: tuple[Servicio, ...], corte: date = FECHA_CORTE_PC) -> C
         "pc": defaultdict(Duracion),
         "pap": defaultdict(Duracion),
     }
+    if any(s.desde < INICIO_LIBRO_I and s.hasta >= corte for s in computables):
+        criterios.aplicar(criterios.PAP_DESDE_JULIO_1994)
+    if _hay_simultaneos_entre_clases(computables):
+        criterios.aplicar(criterios.SIMULTANEOS_DEPENDENCIA_Y_AUTONOMO)
     for tipo in sorted({s.tipo for s in computables}):
         periodos = [(s.desde, s.hasta) for s in computables if s.tipo == tipo]
         for desde, hasta in unir_periodos(periodos):

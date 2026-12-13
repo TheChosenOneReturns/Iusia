@@ -6,6 +6,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Protocol
 
+from motor import criterios
 from motor.tipos import CriterioActualizacion, ErrorDeSolicitud, Remuneracion, texto_monto
 from tablas import SinDatos, TablaMontos
 from tablas.montos_historicos import TablaBasesAnteriores, TablaMontosHistoricos
@@ -145,6 +146,7 @@ class FuenteOficial:
         self, periodo: str, fecha_cese: date, criterio: CriterioActualizacion
     ) -> Decimal:
         if criterio == "judicial_isbic" and periodo <= FIN_ISBIC:
+            criterios.aplicar(criterios.ISBIC_HASTA_FEBRERO_2009)
             return self._coeficiente_isbic(periodo, fecha_cese)
         _, indice_cese = self._indice_del_cese(fecha_cese)
         try:
@@ -395,6 +397,8 @@ def promedio_dependencia(
     computados = detalle.computados
     con_tope = sum(m.topeada for m in computados)
     con_sac = sum(bool(m.sac) for m in computados)
+    if con_sac:
+        criterios.aplicar(criterios.SAC_FUERA_DEL_PROMEDIO)
     return Promedio(detalle.promedio, len(computados), desde, hasta, con_tope, con_sac, detalle)
 
 

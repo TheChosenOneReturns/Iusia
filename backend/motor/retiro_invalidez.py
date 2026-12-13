@@ -16,7 +16,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 
-from motor import formato
+from motor import criterios, formato
 from motor.actualizacion import (
     INICIO_TOPE_REMUNERACIONES,
     FuenteDeActualizacion,
@@ -188,6 +188,8 @@ def ingreso_base(
             suma += monto * fuente.coeficiente(periodo, fecha_invalidez, criterio)
         suma += autonomo.get(periodo, Decimal(0))
     con_sac = len({r.periodo for r in remuneraciones if r.sac and desde <= r.periodo <= hasta})
+    if con_sac:
+        criterios.aplicar(criterios.SAC_FUERA_DEL_PROMEDIO)
     return IngresoBase(
         suma / len(meses), len(meses), desde, hasta, con_tope, len(autonomo), con_sac
     )
@@ -330,6 +332,8 @@ def calcular_retiro_invalidez(
     proporcion = porcentaje / 100
     haber = formato.redondear(proporcion * ib)
     topes = aplicar_topes(haber, montos, "Haber inicial")
+    if topes.tope != "ninguno":
+        criterios.aplicar(criterios.TOPES_EN_RETIRO_Y_PENSION)
 
     if s.condicion_aportante == "regular":
         formula_porcentaje = "Aportante regular: 70 % (irregular con derecho: 50 %)"
@@ -360,6 +364,7 @@ def calcular_retiro_invalidez(
     if s.ingreso_base is not None:
         advertencias.append(AVISO_SIMULACION)
     if aviso := getattr(montos, "advertencia", ""):
+        criterios.aplicar(criterios.MONTOS_DEL_ALTA_ANSES_1995_2009)
         advertencias.append(aviso)
     if not all(r.cumple for r in requisitos):
         advertencias.append(AVISO_REQUISITOS)
@@ -381,6 +386,9 @@ def calcular_retiro_invalidez(
             zona=bonificacion_zona_austral(s.zona_austral, s.periodo_alta, topes.haber, suplemento),
         )
         advertencias += [AVISO_ZONA_AUSTRAL, AVISO_ZONA_RETIRO]
+        criterios.aplicar(criterios.ZONA_AUSTRAL_EN_RETIRO)
+        if garantias.bono is not None:
+            criterios.aplicar(criterios.BONO_SIN_ZONA_AUSTRAL)
 
     return ResultadoRetiroInvalidez(
         periodo_alta=s.periodo_alta,

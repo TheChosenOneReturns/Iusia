@@ -2,6 +2,7 @@ import { AlertTriangle, ArrowRight, ChevronDown, Info, Trophy, XCircle } from 'l
 import { useEffect, useRef } from 'react'
 import { ShellLink } from '../../components/layout/ShellLink'
 import { StatusPill } from '../../components/ui/StatusPill'
+import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { MoneyDisplay, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
@@ -206,6 +207,12 @@ export function ComparativoResults({ resultado }: { resultado: ComparativoResult
         <h2 id="comparativo-trazabilidad" className="surface-heading m-0">Lo que pagó ANSES</h2>
         <StepTraceList steps={resultado.trazabilidad} />
       </section>
+
+      {resultado.criterios?.length ? (
+        <div className="surface grid gap-3 p-4 sm:p-6">
+          <CriteriosAplicados criterios={resultado.criterios} />
+        </div>
+      ) : null}
     </div>
   )
 }

@@ -812,8 +812,28 @@
     ],
     "advertencias": [
       "Compara el haber ordinario de cada fecha, llevado a 2026-12 con la movilidad legal: no suma el suplemento del art. 125 bis, el bono ni la bonificación por zona austral.",
-      "Cada fecha usa los servicios y las remuneraciones cargados hasta ese día: no se proyectan meses que no están cargados. Para ver un mes posterior, cargá sus remuneraciones y mové la fecha de cese."
+      "Cada fecha usa los servicios y las remuneraciones cargados hasta ese día: no se proyectan meses que no están cargados. Para ver un mes posterior, cargá sus remuneraciones y mové la fecha de cese.",
+      "Usa 2 criterios de interpretación que todavía no validó un previsionalista: «Julio de 1994 entero va a la PAP» y «Fechas de cese comparadas en un mismo mes»."
     ],
-    "version_datos": "2026-12"
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "PAP_DESDE_JULIO_1994",
+        "nombre": "Julio de 1994 entero va a la PAP",
+        "descripcion": "Los servicios hasta el 30/06/1994 cuentan para la PC y desde el 01/07/1994 para la PAP, aunque el Libro I de la Ley 24.241 rige desde el 15/07/1994: los aportes son mensuales y el Decreto 679/95 cuenta la PAP desde el mes de julio de 1994 inclusive.",
+        "norma": "Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+        "estado": "pendiente",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222",
+        "issue": 15
+      },
+      {
+        "id": "FECHA_DE_CESE_A_UN_MISMO_MES",
+        "nombre": "Fechas de cese comparadas en un mismo mes",
+        "descripcion": "Cada fecha de cese se compara con su haber llevado con la movilidad legal al alta de la fecha más tardía, sin suplemento, bono ni zona austral.",
+        "norma": "Ley 24.241 art. 24 inc. a · movilidad legal de cada mes",
+        "estado": "pendiente",
+        "issue": 15
+      }
+    ]
   }
 }

@@ -42,7 +42,7 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
-from motor import formato
+from motor import criterios, formato
 from motor.actualizacion import DatosFaltantes
 from motor.garantias import monto_por_tramos, monto_suplemento, rige_suplemento
 from motor.tipos import ErrorDeSolicitud, texto_decimal, texto_monto
@@ -409,6 +409,12 @@ def _badaro_diferida(
     return variacion, anterior.indice
 
 
+def _marcar_badaro(indice: IndiceBadaro) -> None:
+    criterios.aplicar(criterios.BADARO_EN_ENERO)
+    if indice == "pauta_anses":
+        criterios.aplicar(criterios.BADARO_PAUTA_ANSES)
+
+
 def _porcentaje(fraccion: Decimal) -> Decimal:
     """Movilidad en puntos porcentuales con dos decimales, como la publican las resoluciones."""
     return (fraccion * 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
@@ -429,6 +435,8 @@ def ipc_mensual_recalculado(periodo: str, series: dict[str, Serie]) -> Decimal:
 
 
 def _ajuste_recalculado(periodo: str, formula: str, series: dict[str, Serie]) -> Ajuste:
+    if formula in ("ley_27426", "dnu_274_2024"):
+        criterios.aplicar(criterios.FORMULA_FUERA_DE_VIGENCIA)
     try:
         if formula == "ley_27426":
             if periodo[5:] not in MESES_TRIMESTRALES:
@@ -481,6 +489,8 @@ def _garantias_del_mes(
         minimo = montos.de(periodo).haber_minimo if bono.umbral is None else bono.umbral
     except SinDatos as falta:
         raise DatosFaltantes(str(falta)) from None
+    if suplemento:
+        criterios.aplicar(criterios.BONO_SOBRE_HABER_CON_SUPLEMENTO)
     return suplemento, monto_por_tramos(haber + (suplemento or 0), bono.tramos(minimo))
 
 
@@ -536,6 +546,7 @@ def calcular_movilidad(
         formula = tramo.formula if tramo is not None else formula_legal(periodo)
         diferida = None
         if formula == "badaro":
+            _marcar_badaro(tramo.indice)
             ajuste = _ajuste_badaro(periodo, tramos_sentencia, badaro, historica)
         else:
             if formula == "titulo":
@@ -543,6 +554,8 @@ def calcular_movilidad(
             else:
                 ajuste = _ajuste(periodo, formula, montos, historica, series)
             diferida = _badaro_diferida(periodo, tramos_sentencia, badaro)
+        if diferida is not None:
+            _marcar_badaro(diferida[1])
         factor_diferido = diferida[0].factor_de(diferida[1]) if diferida is not None else None
         base = actual if diferida is None else formato.redondear(actual * factor_diferido)
         # DNU 274/2024, art. 32: la movilidad nunca puede reducir el haber.
@@ -568,6 +581,7 @@ def calcular_movilidad(
         minimo = garantizado = None
         pagado = actual
         if minimo_garantizado:
+            criterios.aplicar(criterios.MINIMO_GARANTIZADO)
             minimo = haber_minimo(periodo)
             garantizado = pagado = max(actual, minimo)
             con_minimo += garantizado > actual
@@ -579,6 +593,8 @@ def calcular_movilidad(
             zona = bonificacion_zona_austral(
                 zona_austral, periodo, pagado, suplemento or Decimal(0)
             ).monto
+            if zona and bono is not None:
+                criterios.aplicar(criterios.BONO_SIN_ZONA_AUSTRAL)
         meses.append(
             MesMovilidad(
                 periodo,

@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
-from motor import formato
+from motor import criterios, formato
 from motor.pagos_a_cuenta import (
     APORTE_GENERAL,
     FUENTE_URL_INSSJP,
@@ -117,6 +117,8 @@ def neto_estimado(
     6 % × 809.023,76 = $ 61.866,18 de aporte.
     """
     base = haber + (zona or Decimal(0))
+    if suplemento:
+        criterios.aplicar(criterios.INSSJP_SIN_SUPLEMENTO)
     descuento = formato.redondear(aporte(base, haber_minimo, APORTE_GENERAL))
     hasta, excedente = min(base, haber_minimo), max(Decimal(0), base - haber_minimo)
     sobre = "el haber inicial y la bonificación por zona austral" if zona else "el haber inicial"
@@ -369,6 +371,7 @@ def sin_tope_maximo(sin_topes: Decimal, haber_maximo: Decimal) -> CriterioJudici
     """Rapisarda: el haber sin el tope del haber máximo; se plantea si la quita llega al 15 %."""
     quita = porcentaje(sin_topes - haber_maximo, sin_topes)
     alcanza = quita >= UMBRAL_RAPISARDA
+    criterios.aplicar(criterios.TOPE_MAXIMO_RAPISARDA)
     conclusion = (
         "llega a ese umbral y se puede plantear su inconstitucionalidad"
         if alcanza

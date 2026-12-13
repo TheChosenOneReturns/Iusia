@@ -80,6 +80,7 @@
     "advertencias": [
       "La condición de aportante regular fue declarada por el usuario; la API no la verifica con los servicios."
     ],
-    "version_datos": "2026-12"
+    "version_datos": "2026-12",
+    "criterios": []
   }
 }

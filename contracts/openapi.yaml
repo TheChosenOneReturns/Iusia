@@ -17,6 +17,7 @@ info:
     - Los cálculos son públicos y no usan sesión. Las cuentas, el estudio y los casos guardados (etiquetas `cuentas`, `estudio` y `casos`) usan la cookie de sesión `iusia_sesion` y, en los métodos que escriben, el encabezado `X-CSRF-Token`. Sus errores suman 401 (sin sesión), 402 (suscripción vencida), 403 (sin permiso o contraseña incorrecta), 404 `NO_ENCONTRADO`, 409 (conflicto de versión o de estado), 410 (enlace vencido), 428 (falta `If-Match`) y 429 (demasiados intentos).
     - **Ingreso con Google** (`iniciarIngresoGoogle` y `completarIngresoGoogle`): flujo Authorization Code del lado del servidor, con PKCE, `state` y `nonce`. El navegador va y vuelve por redirecciones; al final queda la misma cookie `iusia_sesion` que con la contraseña. `listarMetodosIngreso` dice si el servidor lo tiene configurado.
     - **Instantes**: ISO 8601 con zona horaria, por ejemplo `2026-12-01T18:40:00-03:00`.
+    - **Criterios** (`listarCriterios`): cada decisión de interpretación que la norma deja abierta o que sale de un fallo tiene un identificador estable, su norma y su estado (`validado` por un previsionalista o `pendiente`). Cada resultado de cálculo lista en `criterios` los que usó y, si tiene `advertencias`, avisa ahí los que no están validados.
     - **Constancias** (etiqueta `constancias`): un cálculo que se guarda en un caso lo hace el servidor y queda sellado, con la versión del motor, la huella de los datos, huellas encadenadas por estudio y una firma Ed25519. Cualquiera puede comprobar una constancia con su código, sin cuenta y sin ver datos personales. Una constancia se puede volver a correr y dos se pueden comparar, para explicar por qué dan distinto.
 
     Especificación funcional: `docs/informe-tecnico-haber-jubilatorio.md`.
@@ -203,6 +204,31 @@ paths:
               examples:
                 vigente:
                   $ref: './ejemplos/manifiesto.json'
+
+  /v1/criterios:
+    get:
+      operationId: listarCriterios
+      tags: [datos]
+      summary: Registro de los criterios de interpretación del motor
+      description: |
+        Cada criterio de interpretación que el motor puede aplicar: una decisión que la norma deja abierta, que sale de un
+        fallo o que toma el instructivo de ANSES, con su identificador estable, la norma que la sostiene y su estado.
+
+        - `validado`: un previsionalista lo revisó; trae la fecha y el PR que lo marcó.
+        - `pendiente`: todavía no lo validó nadie; trae el issue donde se discutió o se valida.
+
+        Cada resultado de cálculo lista en `criterios` los que usó (guía del backend, B-12). El registro vive en
+        `backend/data/criterios.csv`, así que su huella entra en la de los datos. Es público.
+      responses:
+        '200':
+          description: Registro vigente, en su orden.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistroCriterios'
+              examples:
+                vigente:
+                  $ref: './ejemplos/criterios.json'
 
   /v1/haber-inicial:
     post:
@@ -2720,6 +2746,67 @@ components:
             - type: string
             - type: 'null'
 
+    Criterio:
+      type: object
+      description: |
+        Un criterio de interpretación del motor (B-12): una decisión que la norma no resuelve sola, que sale de un fallo
+        o que toma el instructivo de ANSES. Mientras está `pendiente`, ningún previsionalista lo validó.
+      required: [id, nombre, descripcion, norma, estado]
+      properties:
+        id:
+          type: string
+          pattern: '^[A-Z][A-Z0-9_]*$'
+          description: Identificador estable. No cambia aunque cambien el nombre o la descripción.
+        nombre:
+          type: string
+          description: Nombre corto, para mostrar.
+        descripcion:
+          type: string
+          description: Qué hace el motor y por qué.
+        norma:
+          type: string
+          description: Norma, fallo o instructivo que lo sostiene.
+        fuente_url:
+          type: string
+          format: uri
+          description: Enlace a la fuente, si existe.
+        estado:
+          type: string
+          enum: [validado, pendiente]
+        issue:
+          type: integer
+          minimum: 1
+          description: Issue del repositorio donde se discutió o donde se valida.
+        validado:
+          $ref: '#/components/schemas/Fecha'
+          description: Fecha en que un previsionalista lo validó. Solo con `estado` `validado`.
+        pr:
+          type: integer
+          minimum: 1
+          description: PR que lo marcó validado. Solo con `estado` `validado`.
+
+    CriteriosAplicados:
+      type: array
+      description: |
+        Los criterios de interpretación que usó este cálculo, en el orden del registro (`listarCriterios`), cada uno
+        una sola vez. Vacía si no usó ninguno. Un criterio aparece cuando el cálculo pasó por la regla que lo aplica,
+        aunque no haya cambiado el monto.
+
+        Si alguno está `pendiente` y el resultado tiene `advertencias`, la última advertencia los nombra, por ejemplo
+        `Usa 3 criterios de interpretación que todavía no validó un previsionalista: «A», «B» y «C».` Con uno solo:
+        `Usa un criterio de interpretación que todavía no validó un previsionalista: «A».`
+      items:
+        $ref: '#/components/schemas/Criterio'
+
+    RegistroCriterios:
+      type: object
+      required: [criterios]
+      properties:
+        criterios:
+          type: array
+          items:
+            $ref: '#/components/schemas/Criterio'
+
     Montos:
       type: object
       description: |
@@ -3457,6 +3544,8 @@ components:
           type: array
           items:
             type: string
+        criterios:
+          $ref: '#/components/schemas/CriteriosAplicados'
 
     Requisito:
       type: object
@@ -3932,6 +4021,8 @@ components:
           type: array
           items:
             type: string
+        criterios:
+          $ref: '#/components/schemas/CriteriosAplicados'
         version_datos:
           $ref: '#/components/schemas/Periodo'
 
@@ -4465,6 +4556,8 @@ components:
           type: array
           items:
             type: string
+        criterios:
+          $ref: '#/components/schemas/CriteriosAplicados'
         version_datos:
           $ref: '#/components/schemas/Periodo'
 
@@ -4665,6 +4758,8 @@ components:
           type: array
           items:
             type: string
+        criterios:
+          $ref: '#/components/schemas/CriteriosAplicados'
         version_datos:
           $ref: '#/components/schemas/Periodo'
 
@@ -4893,6 +4988,8 @@ components:
           type: integer
           minimum: 0
           description: Con `minimo_garantizado`, los meses en que el haber quedó debajo del mínimo y se paga el mínimo.
+        criterios:
+          $ref: '#/components/schemas/CriteriosAplicados'
 
     HaberCobrado:
       type: object
@@ -5247,6 +5344,8 @@ components:
           type: array
           items:
             type: string
+        criterios:
+          $ref: '#/components/schemas/CriteriosAplicados'
         version_datos:
           $ref: '#/components/schemas/Periodo'
 
@@ -5451,6 +5550,8 @@ components:
           type: array
           items:
             type: string
+        criterios:
+          $ref: '#/components/schemas/CriteriosAplicados'
         version_datos:
           $ref: '#/components/schemas/Periodo'
 
@@ -5575,6 +5676,8 @@ components:
           description: Las de la comparación (qué se compara y qué no se proyecta).
           items:
             type: string
+        criterios:
+          $ref: '#/components/schemas/CriteriosAplicados'
         version_datos:
           $ref: '#/components/schemas/Periodo'
 
@@ -6726,6 +6829,8 @@ components:
           type: array
           items:
             type: string
+        criterios:
+          $ref: '#/components/schemas/CriteriosAplicados'
         version_datos:
           $ref: '#/components/schemas/Periodo'
 
@@ -6823,6 +6928,8 @@ components:
           type: array
           items:
             type: string
+        criterios:
+          $ref: '#/components/schemas/CriteriosAplicados'
         version_datos:
           $ref: '#/components/schemas/Periodo'
 

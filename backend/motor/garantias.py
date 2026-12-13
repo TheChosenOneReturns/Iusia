@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Literal
 
-from motor import formato
+from motor import criterios, formato
 from motor.servicios import sumar_periodos, unir_periodos
 from motor.tipos import Servicio, texto_monto
 from motor.zona_austral import BonificacionZonaAustral
@@ -167,6 +167,8 @@ def bono_previsional(
 ) -> BonoPrevisional:
     """Bono del mes del titular: H = haber + suplemento + otras prestaciones (arts. 3 y 4)."""
     h = haber + suplemento + otras_prestaciones
+    if suplemento:
+        criterios.aplicar(criterios.BONO_SOBRE_HABER_CON_SUPLEMENTO)
     tramos = bono.tramos(haber_minimo)
     monto = monto_por_tramos(h, tramos)
     terminos = "; ".join(

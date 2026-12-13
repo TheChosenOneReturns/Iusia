@@ -36,7 +36,7 @@ from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import ROUND_CEILING, ROUND_DOWN, ROUND_HALF_UP, ROUND_UP, Decimal
 
-from motor import formato
+from motor import criterios, formato
 from motor.servicios import Periodo, sumar_periodos, unir_periodos
 from motor.tipos import (
     CENTAVO,
@@ -779,6 +779,8 @@ def aplicar_regimen_diferencial(
     )
     comunes = _restar(todos, en_regimen)
 
+    if any(x.moratoria for x in con_aportes):
+        criterios.aplicar(criterios.MORATORIA_SIN_TAREAS_DIFERENCIALES)
     avisos = [AVISO_DECLARADO]
     if _intersecar(solo_comunes, en_regimen):
         avisos.append(AVISO_SIMULTANEOS)
@@ -820,6 +822,7 @@ def _prorrateo(
     """Prorrateo entre servicios comunes y del régimen (informe técnico; Ley 26.727 art. 79)."""
     e_gen, e_dif, n_dif = caso.e_gen, caso.limites.edad, caso.limites.anios
     m_com, m_dif, edad_meses = caso.m_com, caso.m_dif, caso.edad_meses
+    criterios.aplicar(criterios.EDAD_PRORRATEADA)
     fuente_url = fuente_url or caso.limites.fuente_url
     anios_dif = Decimal(m_dif) / 12
     proporcion = min(Decimal(1), anios_dif / n_dif)
@@ -926,6 +929,7 @@ def _prorrateo(
 
 def _construccion(caso: _Caso) -> DiferencialAplicado:
     """Ley 26.494 art. 1; sin los 144 meses, la regla subsidiaria de la Res. SSS 18/2009."""
+    criterios.aplicar(criterios.CONSTRUCCION_144_DE_180)
     e_dif = caso.limites.edad
     m_total = _meses(caso.todos)
     v = caso.ventana(VENTANA_CONSTRUCCION)
@@ -987,6 +991,7 @@ def _requisitos_propios(caso: _Caso) -> DiferencialAplicado:
     edad = f"{_edad(caso.edad_meses)} al cese"
     if caso.regimen == "ceguera":
         # Ley 20.888 art. 1: «y/o». Con la edad, alcanza con tener servicios con aportes (trámite).
+        criterios.aplicar(criterios.CEGUERA_EDAD_O_SERVICIOS)
         limites = f"{e_dif} años de edad o {n_dif} de servicios"
         requisitos = [
             Requisito(

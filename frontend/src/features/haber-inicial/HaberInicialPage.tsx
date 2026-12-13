@@ -6,6 +6,7 @@ import { apiEnv } from '../../api/client'
 import type { components } from '../../api/schema'
 import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
 import { StatusPill } from '../../components/ui/StatusPill'
+import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { MoneyDisplay, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { formatIsoDate, formatPeriodo } from '../../lib/format'
 import { criteria } from '../caso/caseDraft'
@@ -483,6 +484,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
               <h2 id="trace-heading" className="surface-heading m-0">Trazabilidad del cálculo</h2>
             </div>
             <StepTraceList steps={result.trazabilidad} />
+            <CriteriosAplicados criterios={result.criterios} />
           </section>
 
           {comparison?.result && (
@@ -503,6 +505,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                 </div>
               )}
               <StepTraceList steps={comparison.result.trazabilidad} />
+              <CriteriosAplicados criterios={comparison.result.criterios} />
             </section>
           )}
 

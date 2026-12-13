@@ -189,8 +189,35 @@
     ],
     "advertencias": [
       "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos).",
-      "Con zona austral, `cobrado` va sin la bonificación: la API la suma a la diferencia de cada mes, también a la del aguinaldo, después de descontar el suplemento cobrado. El aporte al INSSJP se calcula sobre el haber con la bonificación (criterio). Más de 90 días corridos fuera del país la hacen perder (Res. ANSES 918/2024 art. 4)."
+      "Con zona austral, `cobrado` va sin la bonificación: la API la suma a la diferencia de cada mes, también a la del aguinaldo, después de descontar el suplemento cobrado. El aporte al INSSJP se calcula sobre el haber con la bonificación (criterio). Más de 90 días corridos fuera del país la hacen perder (Res. ANSES 918/2024 art. 4).",
+      "Usa 3 criterios de interpretación que todavía no validó un previsionalista: «Diferencia de aguinaldo proporcional al semestre», «Intereses desde el último día de cada mes» y «Tasa pasiva promedio del BCRA»."
     ],
-    "version_datos": "2026-12"
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "AGUINALDO_PROPORCIONAL",
+        "nombre": "Diferencia de aguinaldo proporcional al semestre",
+        "descripcion": "En junio y diciembre se suma el 50 % de la diferencia del mes, proporcional a los meses del semestre desde el alta.",
+        "norma": "Ley 23.041 (sueldo anual complementario)",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "INTERES_DESDE_FIN_DE_MES",
+        "nombre": "Intereses desde el último día de cada mes",
+        "descripcion": "Cada diferencia mensual genera intereses desde el último día de su mes hasta la fecha de liquidación.",
+        "norma": "Sin norma expresa: el haber se devenga por mes vencido",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "TASA_PASIVA_BCRA",
+        "nombre": "Tasa pasiva promedio del BCRA",
+        "descripcion": "Los intereses usan la tasa pasiva promedio del BCRA: el índice a la fecha de liquidación sobre el índice del día en que vence cada importe.",
+        "norma": "CSJN, Spitale (2004) · BCRA, Comunicado P 14.290",
+        "estado": "pendiente",
+        "issue": 15
+      }
+    ]
   }
 }

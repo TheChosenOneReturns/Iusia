@@ -112,6 +112,24 @@
         "fuente": "Boletín Oficial e INDEC, índice de salarios (Anexo I de la Prev-24-25/10 de ANSES)"
       }
     ],
-    "version_datos": "2026-12"
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "BADARO_EN_ENERO",
+        "nombre": "Badaro: la variación de cada año en el enero siguiente",
+        "descripcion": "Dentro del tramo, cada enero aplica la variación salarial del año anterior y los demás meses quedan sin ajuste. La del último año va en el enero siguiente, antes del ajuste legal de ese mes, como la pauta de ANSES Prev-24-25/10.",
+        "norma": "CSJN, Badaro (2007) · pauta ANSES Prev-24-25/10",
+        "estado": "pendiente",
+        "issue": 105
+      },
+      {
+        "id": "BADARO_PAUTA_ANSES",
+        "nombre": "Badaro con los índices de la pauta de ANSES",
+        "descripcion": "El índice de salarios va con un decimal, como en la pauta de ANSES: da 88,30 % de 2002 a 2006, contra el 88,57 % del índice exacto del INDEC que cita el fallo.",
+        "norma": "pauta ANSES Prev-24-25/10 · CSJN, Badaro (2007)",
+        "estado": "pendiente",
+        "issue": 105
+      }
+    ]
   }
 }

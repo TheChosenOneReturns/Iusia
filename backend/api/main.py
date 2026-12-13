@@ -11,6 +11,7 @@ from api.casos import casos
 from api.config import Configuracion
 from api.constancias import constancias
 from api.correo import Correo, correo_desde_entorno
+from api.criterios import rutas_criterios
 from api.cuenta import cuenta
 from api.cuentas import cuentas
 from api.errores import registrar_manejadores
@@ -26,6 +27,7 @@ from motor.actualizacion import FuenteOficial
 from persistencia import Almacen
 from tablas import TablaMontos, cargar_montos
 from tablas.badaro import cargar_badaro
+from tablas.criterios import cargar_criterios
 from tablas.frescura import estado_general, evaluar_frescura
 from tablas.garantias import cargar_bonos, cargar_smvm
 from tablas.indices import cargar_series
@@ -111,6 +113,7 @@ def crear_app(
         "isbic": isbic.serie(),
         "remuneraciones": indice_remuneraciones.serie(),
     }
+    app.state.criterios = cargar_criterios()
     app.state.manifiesto = generar_manifiesto()
     registro_datos.info(
         json.dumps(
@@ -128,6 +131,7 @@ def crear_app(
         correo=correo or correo_desde_entorno(config.entorno),
     )
     app.include_router(rutas)
+    app.include_router(rutas_criterios)
     app.include_router(cuentas)
     app.include_router(google)
     app.include_router(estudio)
