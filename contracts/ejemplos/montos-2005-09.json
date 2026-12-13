@@ -1,0 +1,44 @@
+{
+  "summary": "Dorado: septiembre 2005, con los montos que liquidaba ANSES. El mínimo de $ 350 rige desde julio 2005 (Decreto 748/2005), el máximo de $ 3.100 desde abril 1995 (Ley 24.463), la PBU de 2,5 MOPRE desde abril 1997 y las bases de 60 MOPRE desde enero 2000",
+  "value": {
+    "periodo": "2005-09",
+    "haber_minimo": "350.00",
+    "haber_maximo": "3100.00",
+    "pbu": "200.00",
+    "base_imponible_minima": "240.00",
+    "base_imponible_maxima": "4800.00",
+    "norma": "Decreto 748/2005 art. 1 (mínimo) · Ley 24.463 art. 9 inc. 3 (máximo)",
+    "fuente": "argentina.gob.ar",
+    "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-107625/texto",
+    "normas": {
+      "haber_minimo": {
+        "norma": "Decreto 748/2005 art. 1 (mínimo) · Ley 24.463 art. 9 inc. 3 (máximo)",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-107625/texto",
+        "vigente_desde": "2005-07"
+      },
+      "haber_maximo": {
+        "norma": "Decreto 748/2005 art. 1 (mínimo) · Ley 24.463 art. 9 inc. 3 (máximo)",
+        "fuente_url": "https://biblioteca.afip.gob.ar/dcp/LEY_C_024463_1995_03_08",
+        "vigente_desde": "1995-04"
+      },
+      "pbu": {
+        "norma": "Ley 24.241 art. 20: 2,5 MOPRE de $ 80",
+        "fuente_url": "https://ejbombellisuarez.com.ar/ok/index.php/es/normativa/240-circular-26-21-anses-dpa-sistema-integrado-previsional-argentino-sipa-base-imponible-relacion-de-dependencia-reemplaza-a-la-circular-dpa-n-07-21",
+        "vigente_desde": "1997-04"
+      },
+      "base_imponible_minima": {
+        "norma": "Res. Conj. MTEyFRH 292/2000 y ME 531/2000 (60 MOPRE)",
+        "fuente_url": "https://ejbombellisuarez.com.ar/ok/index.php/es/normativa/240-circular-26-21-anses-dpa-sistema-integrado-previsional-argentino-sipa-base-imponible-relacion-de-dependencia-reemplaza-a-la-circular-dpa-n-07-21",
+        "vigente_desde": "2000-01"
+      },
+      "base_imponible_maxima": {
+        "norma": "Res. Conj. MTEyFRH 292/2000 y ME 531/2000 (60 MOPRE)",
+        "fuente_url": "https://ejbombellisuarez.com.ar/ok/index.php/es/normativa/240-circular-26-21-anses-dpa-sistema-integrado-previsional-argentino-sipa-base-imponible-relacion-de-dependencia-reemplaza-a-la-circular-dpa-n-07-21",
+        "vigente_desde": "2000-01"
+      }
+    },
+    "notas": [
+      "Desde septiembre 2005 el Decreto 1273/2005 suma un subsidio de $ 40 con tope de $ 390, que no es haber mínimo."
+    ]
+  }
+}

@@ -18,29 +18,30 @@ import { interestReport, updateReport } from '../exportacion/reportData'
 import { TasaInteresSelector } from '../intereses/TasaInteresSelector'
 import { TASA_POR_DEFECTO, tasasInteres, type TasaInteres } from '../intereses/tasasInteres'
 import {
-  MAX_IMPORTES, importInterestRows, importUpdateRows, interestExample, issuesByPath, parseInterest, parseUpdate, updateSeries,
+  MAX_IMPORTES, importInterestRows, importUpdateRows, interestExample, issuesByPath, offeredUpdateSeries, parseInterest, parseUpdate, updateSeries,
   type InterestRequest, type InterestResult, type InterestRow, type UpdateRequest, type UpdateResult, type UpdateRow,
   type UpdateSeries,
 } from './calculatorDrafts'
+import { AmountsByPeriod } from './MontosDelPeriodo'
 
 type ApiError = components['schemas']['Error']
-type Vista = 'intereses' | 'actualizacion'
+type Vista = 'intereses' | 'actualizacion' | 'montos'
 
 const submitButton =
   'inline-flex min-h-12 items-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover aria-disabled:opacity-60'
 
 /**
- * Calculadoras (DESIGN.md §11.16, contratos T-79 y T-100): los intereses de una lista de importes con la tasa pasiva
- * del BCRA o una de ARCA, y la actualización de importes por IPC, RIPTE o ISBIC. La pantalla no calcula: muestra lo
- * que informa la API.
+ * Calculadoras (DESIGN.md §11.16, contratos T-79, T-94 y T-100): los intereses de una lista de importes con la tasa
+ * pasiva del BCRA o una de ARCA, la actualización de importes por IPC, RIPTE o ISBIC, y los montos oficiales de un mes.
+ * La pantalla no calcula: muestra lo que informa la API.
  */
 export function CalculadorasPage() {
   const [vista, setVista] = useCaseField<Vista>('calculadoras.vista', 'intereses')
   return (
     <div className="report-print grid min-w-0 gap-6">
       <PageHeader icon={Calculator} title="Calculadoras" vineta="abaco">
-        Los intereses de una lista de importes con la tasa pasiva del BCRA o las de ARCA, y la actualización de importes
-        por IPC, RIPTE o ISBIC. Cada número sale con su fuente.
+        Los intereses de una lista de importes con la tasa pasiva del BCRA o las de ARCA, la actualización de importes
+        por IPC, RIPTE o ISBIC, y los montos oficiales de un mes desde 1995. Cada número sale con su fuente.
       </PageHeader>
       <div role="group" aria-label="Calculadora" className="segmented-group no-print justify-self-start">
         <button type="button" className="segmented-btn" aria-pressed={vista === 'intereses'} onClick={() => setVista('intereses')}>
@@ -49,8 +50,13 @@ export function CalculadorasPage() {
         <button type="button" className="segmented-btn" aria-pressed={vista === 'actualizacion'} onClick={() => setVista('actualizacion')}>
           Actualizar importes
         </button>
+        <button type="button" className="segmented-btn" aria-pressed={vista === 'montos'} onClick={() => setVista('montos')}>
+          Montos de un período
+        </button>
       </div>
-      {vista === 'intereses' ? <InterestCalculator /> : <UpdateCalculator />}
+      {vista === 'intereses' && <InterestCalculator />}
+      {vista === 'actualizacion' && <UpdateCalculator />}
+      {vista === 'montos' && <AmountsByPeriod />}
     </div>
   )
 }
@@ -217,7 +223,7 @@ function UpdateCalculator() {
     onSuccess: ({ data }) => { if (data) setSaved(data) },
   })
   const result = calculation.data?.data ?? (calculation.isIdle ? saved : undefined)
-  const seriesOptions = Object.fromEntries(Object.entries(updateSeries).map(([key, { label }]) => [key, label])) as Record<UpdateSeries, string>
+  const seriesOptions = Object.fromEntries(offeredUpdateSeries.map((key) => [key, updateSeries[key].label])) as Partial<Record<UpdateSeries, string>>
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

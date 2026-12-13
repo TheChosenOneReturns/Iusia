@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Path, Query, Request
 
+from api.montos import montos_a_contrato
 from api.solicitudes import (
     ActualizacionEntrada,
     ComparativoEntrada,
@@ -26,8 +27,7 @@ from motor.pension import calcular_pension
 from motor.regimenes_diferenciales import CATALOGO
 from motor.retiro_invalidez import calcular_retiro_invalidez
 from motor.tipos import texto_decimal
-from tablas import MontosMensuales, SinDatos, TablaMontos
-from tablas.garantias import TablaBonos, TablaSmvm
+from tablas import SinDatos, TablaMontos
 from tablas.montos_historicos import montos_del_mes
 from tablas.periodos import sumar_meses
 
@@ -51,48 +51,20 @@ def _version_datos(request: Request) -> str:
     return request.app.state.servicios.config.version_datos
 
 
-def montos_a_contrato(
-    fila: MontosMensuales, bonos: TablaBonos | None = None, smvm: TablaSmvm | None = None
-) -> dict:
-    """Esquema Montos del contrato."""
-    if fila.movilidad is None or fila.ipc_referencia is None:
-        raise DatosFaltantes(f"Falta la movilidad oficial de {fila.periodo}.")
-    extra = {}
-    bono = bonos.de(fila.periodo) if bonos is not None else None
-    if bono is not None:
-        extra["bono_previsional"] = {
-            "monto": str(bono.maximo),
-            "norma": bono.norma_maximo,
-            "fuente_url": bono.fuente_url,
-        }
-    vigente = smvm.vigente(fila.periodo) if smvm is not None else None
-    if vigente is not None:
-        extra["smvm"] = {
-            "monto": str(vigente.monto),
-            "norma": vigente.norma,
-            "fuente_url": vigente.fuente_url,
-        }
-    return {
-        "periodo": fila.periodo,
-        "movilidad": texto_decimal(fila.movilidad),
-        "ipc_referencia": fila.ipc_referencia,
-        "haber_minimo": str(fila.haber_minimo),
-        "haber_maximo": str(fila.haber_maximo),
-        "pbu": str(fila.pbu),
-        "puam": str(fila.puam),
-        "base_imponible_minima": str(fila.base_imponible_minima),
-        "base_imponible_maxima": str(fila.base_imponible_maxima),
-        "norma": fila.norma,
-        "fuente": f"Boletín Oficial, {fila.publicacion_bo:%d/%m/%Y}",
-        "fuente_url": fila.fuente_url,
-        **extra,
-    }
-
-
 @rutas.get("/montos/{periodo}", tags=["datos"], operation_id="obtenerMontos")
 def obtener_montos(request: Request, periodo: Annotated[str, Path(pattern=PATRON_PERIODO)]):
+    """Los montos que rigen en el mes, desde abril 1995 hasta el último mes cargado."""
     estado = request.app.state
-    return montos_a_contrato(_tabla(request).de(periodo), estado.bonos, estado.smvm)
+    try:
+        fila = montos_del_mes(
+            periodo, _tabla(request), estado.montos_historicos, estado.montos_anteriores
+        )
+    except SinDatos:
+        raise DatosFaltantes(
+            f"Los montos oficiales están cargados de {estado.montos_anteriores.primer_periodo} "
+            f"a {_tabla(request).ultimo_periodo}; falta {periodo}."
+        ) from None
+    return montos_a_contrato(fila, estado.bonos, estado.smvm)
 
 
 @rutas.get("/indices/{serie}", tags=["datos"], operation_id="obtenerIndice")

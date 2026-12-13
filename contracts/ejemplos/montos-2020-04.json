@@ -1,0 +1,57 @@
+{
+  "summary": "Dorado: abril 2020 con la Res. ANSES 76/2020, vigente desde marzo. La PUAM es el 80 % del haber mínimo (Ley 27.260 art. 14); el bono de $ 3.000 del Decreto 309/2020 y el SMVM de la Res. CNEPYSMVM 6/2019",
+  "value": {
+    "periodo": "2020-04",
+    "haber_minimo": "15891.49",
+    "haber_maximo": "106934.71",
+    "pbu": "6799.08",
+    "puam": "12713.19",
+    "base_imponible_minima": "5352.24",
+    "base_imponible_maxima": "173945.70",
+    "norma": "Res. ANSES 76/2020",
+    "fuente": "Boletín Oficial",
+    "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/226930/20200318",
+    "normas": {
+      "haber_minimo": {
+        "norma": "Res. ANSES 76/2020 arts. 1 y 2",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/226930/20200318",
+        "vigente_desde": "2020-03"
+      },
+      "haber_maximo": {
+        "norma": "Res. ANSES 76/2020 arts. 1 y 2",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/226930/20200318",
+        "vigente_desde": "2020-03"
+      },
+      "pbu": {
+        "norma": "Res. ANSES 76/2020 art. 4",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/226930/20200318",
+        "vigente_desde": "2020-03"
+      },
+      "puam": {
+        "norma": "Ley 27.260 art. 14: 80 % del haber mínimo",
+        "fuente_url": "https://biblioteca.arca.gob.ar/dcp/LEY_C_027260_2016_06_29",
+        "vigente_desde": "2020-03"
+      },
+      "base_imponible_minima": {
+        "norma": "Res. ANSES 76/2020",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/226930/20200318",
+        "vigente_desde": "2020-03"
+      },
+      "base_imponible_maxima": {
+        "norma": "Res. ANSES 76/2020",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/226930/20200318",
+        "vigente_desde": "2020-03"
+      }
+    },
+    "bono_previsional": {
+      "monto": "3000.00",
+      "norma": "Decreto 309/2020 art. 1",
+      "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/227114/20200324"
+    },
+    "smvm": {
+      "monto": "16875.00",
+      "norma": "Res. CNEPYSMVM 6/2019 art. 1",
+      "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/215268/20190902"
+    }
+  }
+}

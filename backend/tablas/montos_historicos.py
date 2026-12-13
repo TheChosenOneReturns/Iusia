@@ -13,7 +13,7 @@
 
 import csv
 import re
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from pathlib import Path
 
@@ -83,6 +83,11 @@ class MontosHistoricos:
     """Norma del mínimo y el máximo, cuando no es una resolución de ANSES (antes de 2009)."""
     cita_pbu_texto: str = ""
     advertencia: str = ""
+    cita_bases_texto: str = ""
+    """Norma de las bases imponibles, cuando no es la resolución de ANSES (antes de 2009)."""
+    origen: dict[str, tuple[str, str]] = field(default_factory=dict)
+    """Antes de 2009, por monto: el primer mes en que rige sin cambios y el enlace de la norma que
+    lo fijó. Cada fila de esa época cambia uno o dos montos, y su enlace es el de esa norma."""
 
     @property
     def cita_haberes(self) -> str:
@@ -91,6 +96,14 @@ class MontosHistoricos:
     @property
     def cita_pbu(self) -> str:
         return self.cita_pbu_texto or f"{self.norma} {self.articulo_pbu}"
+
+    @property
+    def cita_bases(self) -> str:
+        return self.cita_bases_texto or self.norma
+
+    def origen_de(self, concepto: str) -> tuple[str, str]:
+        """Primer mes en que rige el monto y enlace de su norma (desde 2009, la resolución)."""
+        return self.origen.get(concepto, (self.vigente_desde, self.fuente_url))
 
     @property
     def articulos_haberes(self) -> str:
@@ -220,6 +233,19 @@ def cargar_bases_anteriores(carpeta: Path = CARPETA_DATOS) -> TablaBasesAnterior
     return TablaBasesAnteriores(filas)
 
 
+def _origen(anteriores: list[dict], columna: str) -> tuple[str, str]:
+    """La fila más antigua del tramo en que `columna` no cambia hasta la última: su mes y su enlace.
+    Por ejemplo, el máximo de $ 3.100 rige desde abril 1995 (Ley 24.463) aunque las filas de 2003 a
+    2005 cambien el mínimo."""
+    valor = anteriores[-1][columna]
+    inicio = anteriores[-1]
+    for anterior in reversed(anteriores[:-1]):
+        if anterior[columna] != valor:
+            break
+        inicio = anterior
+    return inicio["periodo"], inicio["fuente_url"]
+
+
 class TablaMontosAnteriores:
     """Montos de abril 1995 a febrero 2009, con las bases imponibles de la misma época."""
 
@@ -240,6 +266,11 @@ class TablaMontosAnteriores:
             )
         fila = anteriores[-1]
         base = self._bases.vigente(periodo)
+        origen = {c: _origen(anteriores, c) for c in ("haber_minimo", "haber_maximo", "pbu")}
+        origen["base_imponible_minima"] = origen["base_imponible_maxima"] = (
+            base.vigente_desde,
+            base.fuente_url,
+        )
         return MontosHistoricos(
             periodo=periodo,
             vigente_desde=fila["periodo"],
@@ -254,6 +285,8 @@ class TablaMontosAnteriores:
             cita_haberes_texto=fila["cita_haberes"],
             cita_pbu_texto=fila["cita_pbu"],
             advertencia=ADVERTENCIA_ANTES_DE_2009,
+            cita_bases_texto=base.norma,
+            origen=origen,
         )
 
     def __iter__(self):

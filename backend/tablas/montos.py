@@ -1,7 +1,7 @@
 """Montos mensuales que fija ANSES: haber mínimo y máximo, bases imponibles, PBU, PUAM y movilidad.
 
 Cada fila sale de una resolución mensual de ANSES (DNU 274/2024, Ley 26.417 arts. 8 y 9,
-Ley 24.241 arts. 9 y 19, Ley 27.260 art. 13) y lleva su norma y su fuente.
+Ley 24.241 arts. 9 y 19, Ley 27.260 art. 14) y lleva su norma y su fuente.
 """
 
 import csv
@@ -35,7 +35,7 @@ COLUMNAS_MONTO = COLUMNAS[3:9]
 """Columnas en pesos, en el orden en que las fija cada resolución."""
 
 PROPORCION_PUAM = Decimal("0.80")
-"""La PUAM es el 80 % del haber mínimo (Ley 27.260, art. 13)."""
+"""La PUAM es el 80 % del haber mínimo (Ley 27.260, art. 14; el art. 13 la crea)."""
 
 CENTAVO = Decimal("0.01")
 PATRON_MONTO = re.compile(r"^\d+\.\d{2}$")
