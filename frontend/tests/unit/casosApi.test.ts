@@ -155,7 +155,7 @@ describe('Reparto del caso entre borrador y resultados', () => {
     expect(unir(JSON.parse(JSON.stringify(borrador)), resultados)).toEqual(original)
   })
 
-  it('un haber del cálculo rápido guarda la solicitud que lo produjo, aunque la carga no la tenga', () => {
+  it('un haber calculado fuera de la carga (el caso de ejemplo) guarda la solicitud que lo produjo', () => {
     const rapido = snapshot()
     delete rapido.fields['carga.solicitud']
 

@@ -10,8 +10,6 @@ import type { components } from '../../src/api/schema'
 import { importPayRows, importServiceRows } from '../../src/features/caso/historyCsv'
 import { initialReport } from '../../src/features/exportacion/reportData'
 import { HaberInicialPage } from '../../src/features/haber-inicial/HaberInicialPage'
-import { QuickCalculation } from '../../src/features/inicio/QuickCalculation'
-import { CaseStore, CaseStoreContext } from '../../src/lib/caso/caseStore'
 
 type Haber = components['schemas']['HaberInicialResultado']
 
@@ -106,24 +104,6 @@ describe('T-84 · primer haber: neto, sustitución, otras vías y reclamos', () 
     const reclamos = initialReport({ result: topes.value as Haber }, false).sheets.find(({ name }) => name === 'Reclamos')
     expect(reclamos?.rows[0][0]).toBe('Sin el haber máximo')
     expect(reclamos?.rows[0][6]).toBe('Sí')
-  })
-})
-
-describe('T-84 · cálculo rápido sin los requisitos', () => {
-  it('avisa que el haber es una referencia, con lo que falta y las vías disponibles', () => {
-    const store = new CaseStore()
-    store.set('rapido.resultado', { result: vias.value as Haber, criterion: 'oficial' })
-    render(
-      <CaseStoreContext.Provider value={store}>
-        <MemoryRouter><QuickCalculation idPrefix="prueba" onCalculated={() => {}} /></MemoryRouter>
-      </CaseStoreContext.Provider>,
-    )
-
-    const resultado = screen.getByRole('status', { name: 'Haber inicial simulado' })
-    expect(resultado).toHaveTextContent('No cumple los requisitos: este haber es solo una referencia.')
-    expect(resultado).toHaveTextContent('Servicios con aportes: 18 años + 3 por exceso de edad; se exigen 30.')
-    expect(resultado).toHaveTextContent('Prestación por edad avanzada, $ 484.227,55')
-    expect(resultado).toHaveTextContent('Pensión Universal para el Adulto Mayor, $ 355.326,77')
   })
 })
 

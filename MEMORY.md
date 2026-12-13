@@ -26,6 +26,14 @@ Reglas:
 
 ## Claude
 
+### 2026-12-12 · humano/sin-calculo-rapido · se retira el cálculo rápido (pedido por el humano)
+
+- **Decisión (humano):** el cálculo rápido sobraba: hacía lo mismo que la carga del caso en modo simulación, y lo cargado ahí no servía para el resto del caso. Salen la ruta, el ítem del riel, el atajo de Inicio, `QuickCalculation.tsx`, sus estilos (`.quick-calc`, `.quick-result`) y el módulo `rapido` con su tono.
+- **Decisión:** `/calculo-rapido` redirige a `/caso`, así los enlaces guardados no dan error. «Probar con un caso de ejemplo» (`quickCase.ts`) se queda en Inicio. El grabado del ábaco sigue en Calculadoras e Índices.
+- **Documentación:** DESIGN.md §11.3 queda como «retirado», y la guía de usuario explica cómo sacar un haber en un minuto con la carga en modo simulación. Las entradas históricas (§21.1r y los análisis) no se tocan.
+- **Verificación:** tipos, lint, build y los tests afectados; en el navegador, Inicio con cinco trámites, el riel sin el ítem y la redirección.
+- **Pendiente para la otra parte:** nada.
+
 ### 2026-12-12 · humano/t87-excel-remuneraciones · Excel de las 120 remuneraciones (T-87, #258, pedido por el humano)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-85 y T-86.

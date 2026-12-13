@@ -105,29 +105,10 @@ describe('Recorrido sin tipear dos veces (DESIGN.md §3.6 y §3.8)', () => {
     expect(await screen.findByLabelText(/^Período de alta/)).toHaveValue('2026-11')
   })
 
-  it('el cálculo rápido simula con el promedio y lleva los datos a la carga', async () => {
-    const user = userEvent.setup()
+  it('la dirección vieja del cálculo rápido lleva a la carga del caso', async () => {
     renderApp('/calculo-rapido')
-    await screen.findByRole('heading', { name: 'Cálculo rápido', level: 1 })
-    await user.selectOptions(screen.getByLabelText(/^Sexo a efectos del régimen/), 'varon')
-    await user.type(screen.getByLabelText(/^Fecha de nacimiento/), '1961-05-20')
-    await user.type(screen.getByLabelText(/^Fecha de cese/), '2026-10-31')
-    await user.type(screen.getByLabelText(/^Período de alta/), '2026-11')
-    await user.type(screen.getByLabelText(/^Promedio actualizado/), '2000000')
-    await user.type(screen.getByLabelText(/^Desde \(período 1\)/), '2001-11-01')
-    await user.click(screen.getByRole('button', { name: /Simular haber/ }))
-
-    expect(calculateInitial).toHaveBeenCalledWith({
-      periodo_alta: '2026-11', fecha_cese: '2026-10-31', prestacion: 'jubilacion_ordinaria', criterio_actualizacion: 'oficial',
-      afiliado: { sexo: 'varon', fecha_nacimiento: '1961-05-20' },
-      servicios: [{ desde: '2001-11-01', hasta: '2026-10-31', tipo: 'dependencia', con_aportes: true }],
-      promedio_actualizado: '2000000.00',
-    }, false)
-    expect(await screen.findByRole('status', { name: 'Haber inicial simulado' })).toHaveTextContent('$ 1.253.182,22')
-
-    await user.click(screen.getByRole('button', { name: 'Completar la carga' }))
-    expect(await screen.findByLabelText(/^Período de alta/)).toHaveValue('2026-11')
-    expect(screen.getByLabelText(/^Fecha de cese/)).toHaveValue('2026-10-31')
+    expect(await screen.findByLabelText(/^Período de alta/)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Cálculo rápido/ })).not.toBeInTheDocument()
   })
 
   it('el caso de ejemplo calcula la solicitud dorada y abre el resultado', async () => {
