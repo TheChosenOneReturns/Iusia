@@ -15,6 +15,8 @@ import { formatDecimal, formatIsoDate, formatPeriodo } from '../../lib/format'
 import { CaseInput, CaseSelect, PlanillaInput, secondaryButton } from '../caso/CaseFields'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { interestReport, updateReport } from '../exportacion/reportData'
+import { AdicionalTituloFields } from '../intereses/AdicionalTituloFields'
+import { PASO_ADICIONAL, adicionalVacio, type AdicionalDraft } from '../intereses/adicionalTitulo'
 import { TasaInteresSelector } from '../intereses/TasaInteresSelector'
 import { TASA_POR_DEFECTO, tasasInteres, type TasaInteres } from '../intereses/tasasInteres'
 import {
@@ -135,8 +137,10 @@ function appendRows<Row extends { id: number; monto: string }>(rows: Row[], adde
 function InterestCalculator() {
   const [draft, setDraft] = useCaseField('calculadoras.intereses', {
     fecha_liquidacion: '', tasa: TASA_POR_DEFECTO as TasaInteres, importes: [{ id: 0, fecha: '', monto: '', concepto: '' }] as InterestRow[],
+    adicional: adicionalVacio as AdicionalDraft | undefined,
   })
   const tasa = draft.tasa ?? TASA_POR_DEFECTO
+  const adicional = draft.adicional ?? adicionalVacio
   const [saved, setSaved] = useCaseField<InterestResult | undefined>('calculadoras.intereses.resultado', undefined)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [reading, setReading] = useState(false)
@@ -184,6 +188,10 @@ function InterestCalculator() {
         </fieldset>
         <TasaInteresSelector name="calc-tasa" value={tasa} disabled={calculation.isPending}
           onChange={(nueva) => setDraft((current) => ({ ...current, tasa: nueva }))} />
+        {tasa === TASA_POR_DEFECTO && (
+          <AdicionalTituloFields id="calc-adicional" value={adicional} errors={errors} disabled={calculation.isPending}
+            onChange={(nuevo) => setDraft((current) => ({ ...current, adicional: nuevo }))} />
+        )}
         <RowsEditor kind="fecha" rows={draft.importes} errors={errors} disabled={calculation.isPending}
           blank={() => ({ fecha: '', monto: '', concepto: '' })}
           onChange={(importes) => setDraft((current) => ({ ...current, importes }))} />
@@ -334,10 +342,17 @@ function Kpi({ label, children, tone }: { label: string; children: ReactNode; to
   )
 }
 
+/** El sello nombra la tasa; con el adicional de la sentencia, el porcentaje que informa su paso (T-110). */
+function selloDeLaTasa(result: InterestResult) {
+  const adicional = result.trazabilidad.find(({ paso }) => paso === PASO_ADICIONAL)
+  const sello = tasasInteres[result.tasa].sello
+  return adicional ? `${sello} + ${formatDecimal(adicional.valor)} %` : sello
+}
+
 export function InterestResults({ result }: { result: InterestResult }) {
   return (
     <ResultLayout id="calc-resultado-intereses" title="Total con intereses" amount={result.totales.total} source={result}
-      seal={`${tasasInteres[result.tasa].sello} al ${formatIsoDate(result.fecha_liquidacion)}`}
+      seal={`${selloDeLaTasa(result)} al ${formatIsoDate(result.fecha_liquidacion)}`}
       report={<ExportToolbar buildReport={() => interestReport(result, apiEnv.mode === 'mock')} />}
       warnings={result.advertencias} trace={result.trazabilidad}
       kpis={<>

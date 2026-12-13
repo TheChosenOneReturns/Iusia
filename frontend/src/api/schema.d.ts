@@ -535,6 +535,10 @@ export interface paths {
          *       tramo, monto × (coeficiente − 1) puede diferir del interés en centavos.
          *     La calculadora de ARCA cuenta en coma flotante: en un tramo cuyo interés termina justo en medio centavo
          *     puede dar un centavo menos. La API redondea mitad hacia arriba. Una fecha anterior al 01/04/1991 es 404.
+         *
+         *     Adicional del título (T-109): con `adicional_titulo`, el coeficiente de la tasa pasiva suma el porcentaje
+         *     mensual simple que ordena la sentencia (ver `AdicionalTitulo`), la trazabilidad suma «Adicional que ordena
+         *     la sentencia» y las advertencias, que no tiene fuente legal propia. Con una tasa de ARCA, 422.
          */
         post: operations["calcularIntereses"];
         delete?: never;
@@ -3006,6 +3010,11 @@ export interface components {
              * @default pasiva_bcra
              */
             tasa?: components["schemas"]["TasaInteres"];
+            /**
+             * @description Adicional mensual que ordena la sentencia sobre la tasa pasiva (T-109). El `coeficiente_interes` de cada
+             *     mes lo incluye, y la trazabilidad suma «Adicional que ordena la sentencia» antes del capital.
+             */
+            adicional_titulo?: components["schemas"]["AdicionalTitulo"];
         };
         MesLiquidacion: {
             periodo: components["schemas"]["Periodo"];
@@ -3874,6 +3883,31 @@ export interface components {
             /** @default pasiva_bcra */
             tasa?: components["schemas"]["TasaInteres"];
             importes: components["schemas"]["ImporteFechado"][];
+            adicional_titulo?: components["schemas"]["AdicionalTitulo"];
+        };
+        /**
+         * @description Porcentaje mensual que una sentencia suma a la tasa pasiva del BCRA (T-109, criterio del issue #290), por
+         *     ejemplo «la tasa pasiva más el 1 % mensual». No es un criterio de Iusia: no tiene fuente legal propia y se
+         *     aplica solo porque lo ordena el título citado en `sentencia`. Para las deudas previsionales la Corte fijó
+         *     la tasa pasiva (Spitale, Fallos 327:3721), y la Cámara Federal de Córdoba, Sala B, revocó un 1 % mensual por
+         *     falta de fundamentación y de fuente legal (Wortley, FCB 11240001/2009/CA001, 11/12/2018).
+         *
+         *     Cuenta: interés simple, sin capitalizar. Corre desde la fecha de cada importe (en la liquidación, el último
+         *     día de cada mes) o desde `desde`, la posterior, hasta la fecha de liquidación; los días van en proporción
+         *     (meses calendario + días / 30, como las tasas de ARCA). Coeficiente = índice a la liquidación / índice a la
+         *     fecha + porcentaje × (meses + días / 30) / 100, con seis decimales; interés = monto × (coeficiente − 1).
+         *     Solo con `tasa` `pasiva_bcra`: con otra, 422.
+         */
+        AdicionalTitulo: {
+            /**
+             * @description Porcentaje mensual, mayor que 0 y hasta 10. "1" es el 1 % por mes.
+             * @example 1
+             */
+            porcentaje_mensual: string;
+            /** @description El fallo que ordena el adicional (tribunal, autos y fecha). Va como norma en la trazabilidad. */
+            sentencia: string;
+            /** @description Fecha desde la que la sentencia ordena el adicional. Sin el campo, desde la fecha de cada importe. */
+            desde?: components["schemas"]["Fecha"];
         };
         /**
          * @description Tasa de los intereses (T-100).
