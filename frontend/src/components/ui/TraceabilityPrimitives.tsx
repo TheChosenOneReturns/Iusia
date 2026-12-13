@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronsDownUp, ChevronsUpDown, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import type { components } from '../../api/schema'
-import { formatDecimal, formatPesos } from '../../lib/format'
+import { formatDecimal, formatIsoDate, formatPesos } from '../../lib/format'
 
 export type MoneyWeight = 'normal' | 'medium' | 'semibold'
 
@@ -45,6 +45,42 @@ export function NormBadge({ norma, fuente, fuenteUrl }: NormBadgeProps) {
         </>
       ) : fuente && <span className="text-accent-text">· {fuente}</span>}
     </span>
+  )
+}
+
+type Insumo = components['schemas']['Insumo']
+
+function valorDelInsumo({ valor, unidad }: Insumo) {
+  if (unidad === 'pesos') return formatPesos(valor)
+  return unidad === 'porcentaje' ? `${formatDecimal(valor)} %` : formatDecimal(valor)
+}
+
+/** Los valores de tabla que usó el paso (B-12): de qué CSV, fila y columna salió cada uno, con su norma. */
+function StepInputs({ insumos }: { insumos: readonly Insumo[] }) {
+  return (
+    <div className="paso-insumos">
+      <p className="m-0 text-xs font-semibold text-slate-700">Valores de tabla que usa</p>
+      <ul role="list" className="m-0 grid list-none gap-2 p-0">
+        {insumos.map((insumo) => (
+          <li key={`${insumo.tabla}-${insumo.clave}-${insumo.campo}`} className="paso-insumo">
+            <span className="paso-insumo-concepto">{insumo.concepto}</span>
+            <span className="paso-insumo-valor tabular-amount">{valorDelInsumo(insumo)}</span>
+            <span className="paso-insumo-origen">
+              <span className="font-mono">{insumo.tabla}</span>, fila {insumo.clave}, columna <span className="font-mono">{insumo.campo}</span>
+              {insumo.norma && (
+                <>
+                  {' · '}
+                  {insumo.fuente_url?.startsWith('https://')
+                    ? <a className="text-link underline hover:text-link-hover" href={insumo.fuente_url}>{insumo.norma}</a>
+                    : insumo.norma}
+                </>
+              )}
+              {insumo.publicado && ` · Boletín Oficial del ${formatIsoDate(insumo.publicado)}`}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -126,6 +162,7 @@ export function StepTraceList({ steps }: StepTraceListProps) {
                 <div className="justify-self-start">
                   <NormBadge norma={step.norma} fuente={step.fuente} fuenteUrl={step.fuente_url} />
                 </div>
+                {step.insumos?.length ? <StepInputs insumos={step.insumos} /> : null}
               </div>
             </details>
           </li>

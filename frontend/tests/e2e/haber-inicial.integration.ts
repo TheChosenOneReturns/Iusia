@@ -47,7 +47,7 @@ test('muestra el caso dorado y su trazabilidad contra FastAPI', async ({ page, r
   const total = page.getByRole('region', { name: 'Haber inicial bruto informado' })
   await expect(total).toContainText('$ 1.253.182,22')
   const traceRegion = page.getByRole('region', { name: 'Trazabilidad del cálculo' })
-  const trace = traceRegion.getByRole('list', { name: 'Pasos del cálculo' }).getByRole('listitem')
+  const trace = traceRegion.getByRole('list', { name: 'Pasos del cálculo' }).locator(':scope > li')
   await expect(trace).toHaveCount(resultFixture.value.trazabilidad.length)
   // v5: los pasos llegan plegados; la fórmula, la norma y su enlace, a un clic.
   await traceRegion.getByRole('button', { name: 'Expandir fórmulas' }).click()

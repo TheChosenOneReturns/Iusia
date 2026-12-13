@@ -1855,6 +1855,42 @@ a.case-thread-link:hover {
   background: var(--surface-recessed);
 }
 
+/* ── Valores de tabla de cada paso (B-12, T-117) ───────────────────
+   Dentro del paso, debajo de la norma: el concepto y el valor en una línea; de dónde sale, debajo. */
+
+.paso-insumos {
+  display: grid;
+  gap: 0.375rem;
+  padding-block-start: 0.5rem;
+  border-block-start: 1px dashed var(--color-slate-300);
+}
+
+.paso-insumo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 0.75rem;
+  row-gap: 0.125rem;
+  font-size: 0.8125rem;
+}
+
+.paso-insumo-concepto {
+  color: var(--color-slate-800);
+  font-weight: 500;
+}
+
+.paso-insumo-valor {
+  color: var(--color-slate-950);
+  font-weight: 600;
+  text-align: end;
+}
+
+.paso-insumo-origen {
+  grid-column: 1 / -1;
+  color: var(--color-slate-600);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
 /* ── Criterios de interpretación (B-12, T-114) ─────────────────────
    Al pie de la trazabilidad: cada criterio plegado como un paso. El filo dice su estado
    (ámbar sin validar, verde validado); el texto «Sin validar» o «Validado» va siempre escrito. */

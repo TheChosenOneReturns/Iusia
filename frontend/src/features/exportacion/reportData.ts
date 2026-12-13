@@ -68,8 +68,8 @@ function summary(title: string, version: string, rows: Cell[][], mock: boolean):
 function traceSheet(steps: Trace[], name = 'Trazabilidad'): ReportSheet {
   return {
     name,
-    headers: ['Paso', 'Valor', 'Unidad', 'Fórmula', 'Norma', 'Fuente', 'URL de la fuente'],
-    widths: [36, 22, 16, 62, 52, 35, 62],
+    headers: ['Paso', 'Valor', 'Unidad', 'Fórmula', 'Norma', 'Fuente', 'URL de la fuente', 'Valores de tabla'],
+    widths: [36, 22, 16, 62, 52, 35, 62, 80],
     rows: steps.map((step) => [
       step.paso,
       step.unidad === 'pesos' ? money(step.valor) : step.valor,
@@ -78,6 +78,8 @@ function traceSheet(steps: Trace[], name = 'Trazabilidad'): ReportSheet {
       step.norma,
       step.fuente ?? '',
       step.fuente_url ?? '',
+      // B-12: cada valor con su CSV, su fila y su columna, para buscarlo en los datos versionados.
+      (step.insumos ?? []).map((i) => `${i.concepto}: ${i.valor} (${i.tabla}, fila ${i.clave}, columna ${i.campo})`).join('; '),
     ]),
   }
 }

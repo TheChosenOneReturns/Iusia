@@ -53,7 +53,7 @@ test('importa haberes, conserva la carga tras un rechazo y presenta la liquidaci
   await expect(page.getByText(/Resultado de demostración/)).toBeVisible()
   const table = page.getByRole('table', { name: 'Importes de la liquidación por mes' })
   await expect(table.getByRole('row', { name: /09\/2026/ })).toContainText('$ 102.500,00')
-  await expect(page.getByRole('region', { name: 'Trazabilidad de la liquidación' }).getByRole('list', { name: 'Pasos del cálculo' }).getByRole('listitem')).toHaveCount(3)
+  await expect(page.getByRole('region', { name: 'Trazabilidad de la liquidación' }).getByRole('list', { name: 'Pasos del cálculo' }).locator(':scope > li')).toHaveCount(3)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 })
 

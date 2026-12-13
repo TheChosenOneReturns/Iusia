@@ -1733,6 +1733,15 @@ Sobre el contrato T-112 (B-12): cada resultado lista en `criterios` las decision
 - **Impresión y Excel:** al imprimir, los criterios se abren como los pasos. Las planillas suman la hoja «Criterios», con el nombre, el estado, la norma, qué hace y la fuente.
 - La lista de pasos se llama «Pasos del cálculo», así se cuentan aparte de los criterios.
 
+### 21.1z Valores de tabla de cada paso (T-117)
+
+Sobre el contrato T-115 (B-12): un paso que toma un valor de una tabla lo trae en `insumos`, con el CSV, la fila, la columna, el valor y la norma que lo fijó. La pantalla los muestra tal cual.
+
+- **Dónde:** dentro del paso de `StepTraceList`, al abrirlo, debajo de la fórmula y la norma, con una línea punteada arriba: «Valores de tabla que usa». Un paso sin tablas no lo muestra.
+- **Forma:** cada valor en dos líneas. Arriba, el concepto a la izquierda y el valor a la derecha (en pesos, como coeficiente o con «%»). Debajo, en chico, de dónde sale: «montos_mensuales.csv, fila 2026-11, columna pbu», la norma con su enlace y, si la tabla lo guarda, «Boletín Oficial del 28/10/2026». El nombre del archivo y de la columna van en monoespaciada.
+- **Excel:** la hoja «Trazabilidad» suma la columna «Valores de tabla», con cada valor y su fila.
+- Los e2e cuentan los pasos con `:scope > li`, porque cada paso puede llevar su propia lista.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

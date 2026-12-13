@@ -1410,6 +1410,42 @@ export interface components {
              * @description Enlace a la fuente oficial, si existe.
              */
             fuente_url?: string;
+            /**
+             * @description Los valores de tabla que usó el paso (B-12): de qué CSV de `backend/data/`, qué fila y qué columna salió
+             *     cada uno, con la norma que lo fijó. Así cada número de la fórmula se puede buscar en los datos versionados
+             *     (su huella está en `/v1/datos/manifiesto`) y en el texto oficial. Falta si el paso no usa ninguna tabla.
+             */
+            insumos?: components["schemas"]["Insumo"][];
+        };
+        /** @description Un valor de tabla que usó un paso (B-12). */
+        Insumo: {
+            /** @description Qué es, para mostrar. Por ejemplo, «PBU», «Haber mínimo» o «Índice del mes siguiente al cese». */
+            concepto: string;
+            /** @description El valor tal como está en la tabla. */
+            valor: components["schemas"]["Decimal"];
+            /**
+             * @description Cómo leer `valor`. `porcentaje` va en puntos porcentuales, como la tasa pasiva acumulada.
+             * @enum {string}
+             */
+            unidad: "pesos" | "coeficiente" | "porcentaje";
+            /** @description El CSV de `backend/data/`, por ejemplo `montos_mensuales.csv`. */
+            tabla: string;
+            /**
+             * @description El valor de la primera columna de la fila: un período (`AAAA-MM`), una fecha (`AAAA-MM-DD`) o un año. En
+             *     las tablas por norma es el primer mes en que rige el valor, que puede ser anterior al mes del cálculo.
+             */
+            clave: string;
+            /** @description La columna del CSV. */
+            campo: string;
+            /** @description La norma que fijó el valor. */
+            norma?: string;
+            /**
+             * Format: uri
+             * @description Enlace al texto oficial de esa norma o a la fuente del dato.
+             */
+            fuente_url?: string;
+            /** @description Fecha de publicación en el Boletín Oficial, si la tabla la guarda. */
+            publicado?: components["schemas"]["Fecha"];
         };
         Salud: {
             /** @enum {string} */

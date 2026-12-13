@@ -26,6 +26,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-13 · humano/t117-frontend-insumos · valores de tabla dentro de cada paso (T-117, #329, B-12)
+
+- **Contexto:** lo hizo claude a pedido del humano («terminá B-12»), en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-116 (#328) y T-115 (#327): es la que se mergea.
+- **Decisión:** `StepTraceList` muestra `insumos` dentro de cada paso, debajo de la norma (DESIGN.md §21.1z): concepto y valor, y debajo el CSV, la fila, la columna, la norma con su enlace y la fecha del Boletín Oficial. La hoja «Trazabilidad» del Excel suma la columna «Valores de tabla».
+- **Decisión:** los e2e cuentan los pasos con `:scope > li`, porque un paso puede llevar su propia lista. `src/lib/casos/haberEjemplo.json`, la copia del dorado del mock, se regeneró.
+- **Verificación:**
+  - 3 tests unitarios nuevos; la suite completa da 66 de 66 archivos. Tipos, lint y build.
+  - e2e con Prism: 39 de 39. Una corrida anterior tuvo la falla por tiempo de Calculadoras, que pasa sola.
+  - En el navegador, contra el backend de la rama: el paso «Haber inicial» del caso dorado muestra el mínimo y el máximo de noviembre con su fila y la Res. ANSES 304/2026. Probado en escritorio y a 390 px en oscuro, sin desborde ni errores en la consola.
+- **Pendiente para la otra parte:** revisar el PR.
+
 ### 2026-12-13 · claude/t116-backend-insumos · valores de tabla de cada paso (T-116, #328, B-12)
 
 - **Decisión:** los insumos los arma `tablas/`, y el motor los pide a la fila o a la serie que ya tiene, sin conocer los archivos.
