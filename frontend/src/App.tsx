@@ -32,7 +32,6 @@ import {
   MovilidadPage,
   PensionPage,
   preloadAllRoutes,
-  QuickCalculationPage,
   RetiroPage,
 } from './routes'
 
@@ -111,7 +110,8 @@ function CaseRoutes({ store }: { store: CaseStore }) {
       <Route element={<RequireSession />}>
         <Route element={<AppShell activeCalculation={haberInicial} />}>
           <Route path="/inicio" element={<InicioPage calculation={haberInicial} onCalculated={onCalculated} />} />
-          <Route path="/calculo-rapido" element={<QuickCalculationPage onCalculated={onCalculated} />} />
+          {/* El cálculo rápido se retiró: hacía lo mismo que el modo simulación de la carga. Los enlaces viejos van ahí. */}
+          <Route path="/calculo-rapido" element={<Navigate to="/caso" replace />} />
           <Route path="/caso" element={<CasoPage onCalculated={onCalculated} />} />
           <Route path="/haber-inicial" element={<HaberInicialPage calculation={haberInicial} onCalculated={onCalculated} />} />
           <Route path="/retiro-invalidez" element={<RetiroPage />} />

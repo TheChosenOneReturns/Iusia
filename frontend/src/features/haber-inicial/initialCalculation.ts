@@ -16,7 +16,7 @@ export type InitialCalculation = {
   comparison?: Comparison
   /**
    * La solicitud que produjo `result`, tal como se envió. Va con el caso guardado y es la que el servidor vuelve a
-   * correr para sellarlo (T-58): el cálculo rápido y el caso de ejemplo no pasan por la revisión del wizard.
+   * correr para sellarlo (T-58): el caso de ejemplo y una solicitud abierta desde Inicio no pasan por la revisión del wizard.
    */
   request?: Request
 }
