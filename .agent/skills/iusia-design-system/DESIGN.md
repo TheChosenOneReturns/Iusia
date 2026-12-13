@@ -66,7 +66,7 @@ Iusia acompaña el caso en los tres: desde la primera simulación frente al clie
 | En el estudio, armando un caso | Escritorio (1280 px o más), mouse y teclado | Carga servicios y remuneraciones desde el PDF de la Historia Laboral, pegando filas de una planilla o a mano; calcula, compara y entrega |
 | Auditando una liquidación o una pericia | Escritorio ancho o dos monitores | Recorre 100 o más meses, filtra, lee fórmulas y normas, imprime en A4 |
 | Con el cliente, en una reunión | Laptop o tablet, a veces compartiendo pantalla | Muestra el veredicto y la comparación; no quiere exponer datos de otros casos |
-| En tribunales, en ANSES o en viaje | Móvil (390 px) | Consulta un caso, revisa un mes o un monto vigente, hace un cálculo rápido |
+| En tribunales, en ANSES o en viaje | Móvil (390 px) | Consulta un caso, revisa un mes o un monto vigente, carga un caso en modo simulación |
 | Retomando un caso otro día | Escritorio o móvil | Abre el caso, ve si los datos oficiales cambiaron, recalcula y sigue desde la última etapa |
 
 ### 1.3 Qué está en juego
@@ -128,7 +128,7 @@ Estos términos se usan tal cual, sin traducir ni simplificar. El profesional lo
 4. **Sobriedad que da confianza.** Iusia se parece a un documento de valor, no a una app de consumo: un solo momento de lujo por pantalla, colores planos en la marca y en los datos, nada que distraiga de la cifra.
 5. **Plegar sin esconder.** Lo primero que se ve es lo que se decide; el respaldo está a un clic, nunca a una pantalla. Lo plegado dice qué hay adentro y se imprime abierto (§10.2).
 6. **Volver nunca borra.** El borrador sobrevive a la navegación, a un error del motor, a una sesión vencida y a un cambio de modalidad.
-7. **Rápido cuando hace falta.** Una simulación de un minuto frente al cliente vale tanto como un expediente completo.
+7. **Rápido cuando hace falta.** La carga en modo simulación, con el promedio ya actualizado, da un haber frente al cliente en un minuto.
 8. **El color orienta o significa, nunca las dos cosas.** Los tonos de módulo ubican; los semánticos informan (§5.9).
 9. **Lo conocido gana.** Es una herramienta de trabajo (modo *Operate*): tablas, formularios y navegación se comportan como el profesional espera.
 
@@ -226,7 +226,7 @@ Desde la v5.6, cada pantalla de trabajo tiene su viñeta: **un objeto del oficio
 | Viñeta | Qué es | Pantalla |
 | --- | --- | --- |
 | `pluma.svg` | Una pluma de ave en el tintero, sobre una hoja escrita | Carga del caso |
-| `abaco.svg` | Un ábaco de marco de madera que marca 1.253.182, el haber del caso de ejemplo | Cálculo rápido |
+| `abaco.svg` | Un ábaco de marco de madera que marca 1.253.182, el haber del caso de ejemplo | Calculadoras e Índices |
 | `balanza.svg` | La balanza de la cuenta (§3.3.1) | Haber inicial |
 | `faro.svg` | Un faro rayado sobre las rocas, con su haz de luz y un velero en el horizonte | Retiro por invalidez |
 | `arbol.svg` | Un árbol con cinco medallones vacíos en las ramas: el grupo familiar | Pensión por fallecimiento |
@@ -467,7 +467,6 @@ Como los billetes, cada módulo tiene su color. **Orienta, nunca informa.**
 | `inicio` | `--hue-inicio` | `#4A4070` | `#CFC8EC` |
 | `casos` | `--hue-casos` | `#3B5A8F` | `#9FB6E3` |
 | `carga` | `--hue-carga` | `#0A87A6` | `#4FD0EE` |
-| `rapido` | `--hue-rapido` | `#B97C06` | `#F5BF4A` |
 | `haber` | `--hue-haber` | `#0B8467` | `#5FD6B0` |
 | `retiro` | `--hue-retiro` | `#C95A20` | `#FF9C66` |
 | `pension` | `--hue-pension` | `#A8378A` | `#F08ACB` |
@@ -560,7 +559,7 @@ Reglas:
 
 - **Solo `lucide-react`.** `strokeWidth` de 1,75 en navegación y títulos, y de 1,9 en pills.
 - **Tamaños:** 16 en tablas, 18 en navegación, 20 en botones grandes y mosaicos, 22 en encabezados de pantalla y 24 en estados vacíos.
-- **Íconos por módulo** (`navigation.ts`): Inicio `House`, Casos `FolderOpen`, Carga `ClipboardList`, Cálculo rápido `Zap`, Haber `WalletCards`, Retiro `HeartPulse`, Pensión `Users`, Moratoria `CalendarClock`, Movilidad `ChartNoAxesCombined` y Liquidación `FileCheck2`.
+- **Íconos por módulo** (`navigation.ts`): Inicio `House`, Casos `FolderOpen`, Carga `ClipboardList`, Haber `WalletCards`, Retiro `HeartPulse`, Pensión `Users`, Moratoria `CalendarClock`, Movilidad `ChartNoAxesCombined` y Liquidación `FileCheck2`.
 - **Íconos del dominio:** `Scale` para lo judicial (tramos, título de ejecución), `Landmark` para los montos publicados y `Wallet` para el cobro del mes.
 - Se animan con CSS sus trazos (chevron, `RefreshCw` al recalcular, copiar → check). No se suma otra librería.
 
@@ -612,7 +611,7 @@ No se usan fotos en la aplicación, ni de banco de imágenes ni del dominio. El 
 | `/` | Landing pública, con o sin sesión | — | §11.17 |
 | `/ingresar`, `/crear-cuenta`, `/recuperar`, `/verificar`, `/invitacion` | Acceso | — | §11.1 |
 | `/inicio` | Inicio | `inicio` | §11.2 |
-| `/calculo-rapido` | Cálculo rápido | `rapido` | §11.3 |
+| `/calculo-rapido` | Lleva a `/caso`: el cálculo rápido se retiró | — | §11.3 |
 | `/casos`, `/casos/:id` | Casos guardados y portada | `casos` | §11.4 |
 | `/caso` | Carga del caso | `carga` | §11.5 |
 | `/haber-inicial` | Haber inicial | `haber` | §11.6 |
@@ -646,7 +645,6 @@ El sitio no conoce la sesión de la plataforma: sus llamados son siempre «Crear
 flowchart TD
     A[Ingresar] --> B[Inicio]
     B -->|Continuar| C[Caso abierto en su último paso]
-    B -->|Cálculo rápido| Q[Simulación] -->|Completar la carga| D
     B -->|Nuevo caso o Historia Laboral| D[Carga del caso]
     D -->|Calcular| F[Haber inicial: veredicto, cobro del mes, requisitos, trazabilidad]
     F -->|Comparar criterios| G[Oficial frente a judicial]
@@ -771,7 +769,7 @@ Toda pantalla de resultados se ordena en tres capas de lectura:
 | **Error del motor** | Todas las que calculan | El mensaje del contrato, los campos con problema y, si el backend lo informó, el **código de la consulta** (`X-Request-ID`, `CodigoSolicitud`): chico, en monoespaciada y seleccionable de un clic, para citarlo en un reclamo |
 | **Datos vencidos** | Todas | Si `/v1/salud` responde `degradado`, una franja de advertencia arriba del contenido: «Algunos datos oficiales no están al día. Iusia calcula con los últimos publicados (mes): revisá los montos antes de entregarlos.» No bloquea nada |
 | **Formulario por pasos** | Carga del caso (cuatro pasos, cinco con régimen especial), retiro (dos) y liquidación (tres) | `FormSteps` arriba, un paso a la vez, «Anterior» y «Siguiente» al pie, y los errores llevan al primer paso que los tiene. En la carga, la ficha del borrador va al costado (`minmax(0, 1.85fr) minmax(19rem, 1fr)`) y la barra de acción queda fija en móvil |
-| **Formulario de una página** | Pensión, movilidad, moratoria, cálculo rápido | Grupos con `fieldset` y `legend`, lo opcional plegado y un solo botón primario al pie |
+| **Formulario de una página** | Pensión, movilidad, moratoria | Grupos con `fieldset` y `legend`, lo opcional plegado y un solo botón primario al pie |
 | **Resultado** | Haber, retiro, pensión, movilidad, liquidación | §10.1. El resultado reemplaza al formulario en la vista y «Editar» vuelve con todo cargado |
 | **Lista** | Casos | Búsqueda y filtro arriba, y tabla de registros (tarjetas en móvil) |
 | **Portada** | Inicio, portada del caso | Héroe o encabezado, una acción principal, y el resto en mosaicos o etapas |
@@ -855,15 +853,12 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   2. **Empezar un trámite:** seis atajos (`.atajo`) con el ícono en su denominación y el nombre. La descripción va como `title` y para lectores de pantalla.
   3. **Casos recientes** (tres filas), con sesión: llegan después de la sesión y, abajo del pórtico, no corren lo que ya se ve (CLS 0).
   4. **Al pie**, en una línea: «¿Ya tenés datos?» con **Abrir una solicitud guardada** (JSON) e **Importar la Historia Laboral**.
-- **Reglas:** el formulario del cálculo rápido, los montos publicados y el elenco no viven en Inicio. Los montos están en la carga del caso. El grabado se imprime una vez por sesión.
+- **Reglas:** los montos publicados y el elenco no viven en Inicio. Los montos están en la carga del caso. El grabado se imprime una vez por sesión.
 
-### 11.3 Cálculo rápido
+### 11.3 Cálculo rápido (retirado)
 
-- **Propósito:** un haber simulado en un minuto, con el promedio ya actualizado.
-- **Campos:** sexo, nacimiento, cese, alta, promedio actualizado y períodos con aportes. El primer período termina en el cese por defecto.
-- **Simular haber** muestra el resultado del motor, y **Completar la carga** lleva todo al formulario completo.
-- Desde 76rem, el resultado aparece **al costado** del formulario (`.quick-calc`); antes de simular, ese lugar dice qué va a aparecer. La descripción vive solo en el encabezado.
-- Siempre dice que es una simulación.
+- Se retiró el 12/12/2026: hacía lo mismo que la carga del caso en modo simulación, con menos datos. Lo cargado en la carga sirve después para todo lo demás; lo del cálculo rápido había que volver a cargarlo.
+- `/calculo-rapido` lleva a `/caso`, así no se rompen los enlaces guardados. Para probar Iusia sin datos queda «Probar con un caso de ejemplo» en Inicio.
 
 ### 11.4 Casos guardados y portada del caso
 
@@ -1502,7 +1497,6 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Cuenta | Pestañas Perfil, Estudio y Preferencias | §11.12 |
 | Entrega | Foliado «Hoja n de m» | §16.2 |
 | Acceso | En móvil, la franja de tinta sobre el formulario lleva la banda del holograma | §11.1 |
-| Cálculo rápido | Resultado al costado en escritorio, sin repetir la descripción | §11.3 |
 | Todas | `PageHeader` común; letra mínima de 13 px; holograma del jade al violeta; plegados y pasos animados | §5.7, §6, §15.3 |
 
 ### 21.1b Hecho en v5.4

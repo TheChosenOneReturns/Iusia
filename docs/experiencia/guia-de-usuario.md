@@ -12,8 +12,6 @@ Iusia no es un conjunto de calculadoras sueltas: es un **expediente**. Cargás e
 flowchart LR
     A[Ingresar] --> B[Inicio]
     B --> C[Carga del caso]
-    B --> Q[Cálculo rápido]
-    Q -->|Completar la carga| C
     C --> D[Haber inicial]
     D -->|Comparar criterios| D
     D -->|Falta tiempo de servicio| M[Moratoria]
@@ -40,7 +38,6 @@ Tres reglas valen en todas las pantallas:
 | `/casos` | Casos guardados | Buscar, abrir y archivar los casos del estudio | Azul acero |
 | `/casos/:id` | Portada del caso | Ver en qué etapa está un caso y seguir | Azul acero |
 | `/caso` | Carga del caso | Cargar afiliado, servicios y remuneraciones | Cian |
-| `/calculo-rapido` | Cálculo rápido | Simular un haber en un minuto con el promedio ya actualizado | Oro |
 | `/haber-inicial` | Haber inicial | Ver el haber calculado, su cobro del mes, los requisitos y la trazabilidad | Jade |
 | `/retiro-invalidez` | Retiro por invalidez | Calcular el retiro con el ingreso base de 60 meses | Naranja |
 | `/pension` | Pensión por fallecimiento | Calcular la pensión y su reparto entre beneficiarios | Magenta |
@@ -104,7 +101,7 @@ El color nunca es la única señal: siempre va con un ícono, una palabra o un p
 
 ### Las viñetas
 
-Cada pantalla de trabajo tiene, detrás del título, un grabado propio en el color de su sección, como las viñetas de los billetes: la pluma y el tintero en la carga, el ábaco en el cálculo rápido, la balanza en el haber inicial, el faro en el retiro, el árbol en la pensión, el reloj de arena en la moratoria, el reloj en la movilidad, las monedas en la liquidación, los legajos en los casos y el sello de lacre en la entrega. Son solo decoración: no llevan información y no salen al imprimir.
+Cada pantalla de trabajo tiene, detrás del título, un grabado propio en el color de su sección, como las viñetas de los billetes: la pluma y el tintero en la carga, el ábaco en las calculadoras y los índices, la balanza en el haber inicial, el faro en el retiro, el árbol en la pensión, el reloj de arena en la moratoria, el reloj en la movilidad, las monedas en la liquidación, los legajos en los casos y el sello de lacre en la entrega. Son solo decoración: no llevan información y no salen al imprimir.
 
 ---
 
@@ -147,7 +144,7 @@ El titular de un estudio invita por correo. El enlace muestra el estudio, quién
 1. **El pórtico** (la noche violeta con el tribunal grabado), con la fecha del día:
    - Sin cálculo en la sesión: «Todavía no calculaste un caso en esta sesión», con **Cargar un caso** y **Probar con un caso de ejemplo**.
    - Con un cálculo: «Continuar donde dejaste», el período de alta, el criterio y el **haber inicial** grande, como el valor de un billete, y **Ver resultado**.
-2. **Empezar un trámite:** seis atajos, uno por módulo y con su color: Cálculo rápido, Haber inicial, Retiro por invalidez, Pensión por fallecimiento, Movilidad y Liquidación de sentencia. Si dejás el mouse encima, aparece para qué sirve cada uno.
+2. **Empezar un trámite:** cinco atajos, uno por módulo y con su color: Haber inicial, Retiro por invalidez, Pensión por fallecimiento, Movilidad y Liquidación de sentencia. Si dejás el mouse encima, aparece para qué sirve cada uno.
 3. **Casos recientes:** los tres últimos casos del estudio, con su estado.
 4. **Al pie, «¿Ya tenés datos?»:**
    - **Abrir una solicitud guardada:** el JSON que descargaste en la revisión del caso. Se calcula al abrirlo y te lleva al resultado.
@@ -159,15 +156,9 @@ Los **montos publicados** (haber mínimo, máximo, movilidad y la tabla completa
 
 ---
 
-## Cálculo rápido (`/calculo-rapido`)
+## Un haber en un minuto, frente al cliente
 
-**Para qué:** una simulación de un minuto, por ejemplo frente al cliente, cuando ya tenés el promedio de remuneraciones actualizado.
-
-1. Completá sexo a efectos del régimen, fecha de nacimiento, fecha de cese y período de alta (`AAAA-MM`).
-2. Escribí el **promedio actualizado** en pesos, sin separador de miles.
-3. Cargá uno o más **períodos con aportes** (desde y hasta). «Hasta» vacío termina en el cese.
-4. Tocá **Simular haber**. El resultado muestra el haber simulado que devuelve el motor.
-5. **Completar la carga** lleva todo lo cargado al formulario completo, sin volver a tipear.
+Si ya tenés el promedio de remuneraciones actualizado, usá la **carga del caso** en modo simulación: completás la persona, los servicios y el promedio, y calculás. Lo cargado queda para la movilidad, la liquidación y el expediente. La dirección vieja `/calculo-rapido` lleva a la carga.
 
 ---
 

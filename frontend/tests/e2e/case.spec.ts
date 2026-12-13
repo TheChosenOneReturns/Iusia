@@ -74,9 +74,12 @@ test('carga CSV y remuneración manual, conserva la solicitud tras un rechazo y 
   expect(response.request().postDataJSON()).toEqual(payload)
   await expect(page).toHaveURL('/haber-inicial')
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
-  await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toContainText('$ 1.253.182,22')
+  // Con remuneraciones mensuales, la carga pide el detalle del promedio (T-85) y Prism devuelve ese ejemplo dorado.
+  expect(payload.detalle_promedio).toBe(true)
+  await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toContainText('$ 1.394.909,64')
   const breakdown = page.getByRole('table', { name: 'Componentes y topes' })
-  await expect(breakdown.getByRole('row', { name: /Prestación Compensatoria/ })).toContainText('$ 300.000,00')
+  await expect(breakdown.getByRole('row', { name: /Prestación Compensatoria/ })).toContainText('$ 132.414,16')
+  await expect(page.getByRole('heading', { name: 'Las 120 remuneraciones del promedio' })).toBeVisible()
   const trace = page.getByRole('region', { name: 'Trazabilidad del cálculo' })
   await expect(trace.getByRole('listitem')).toHaveCount(7)
   // v5: los pasos llegan plegados; la fórmula y la norma, a un clic.
