@@ -17,6 +17,10 @@ export const updateSeries: Record<UpdateSeries, { label: string; help: string }>
   ipc: { label: 'IPC del INDEC', help: 'Precios al consumidor, desde diciembre 2016.' },
   ripte: { label: 'RIPTE', help: 'Remuneración imponible promedio de los trabajadores estables.' },
   isbic: { label: 'ISBIC', help: 'Salarios básicos de la industria y la construcción, de 1988 a agosto 2015.' },
+  remuneraciones: {
+    label: 'Índice de remuneraciones (SSSS)',
+    help: 'El que actualiza las remuneraciones del haber inicial, desde enero 1970. No topea: el haber inicial también aplica la base imponible máxima.',
+  },
 }
 
 export type InterestRow = { id: number; fecha: string; monto: string; concepto?: string }

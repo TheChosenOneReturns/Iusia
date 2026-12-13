@@ -26,6 +26,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-12 · humano/t99-fechas-cese · «¿Conviene cesar otro mes?» en el resultado del haber (T-99, #285)
+
+- **Contexto:** lo hizo claude, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-98 (#284), que está sobre T-97 (#283): es la que se mergea.
+- **Decisión:** `FechasDeCeseSection` va en el resultado del haber, después de los reclamos, con su ancla «Fecha de cese» (DESIGN.md §21.1u). Pide `POST /v1/haber-inicial/fechas-de-cese` con la solicitud del cálculo (`calculation.request`) al tocar «Comparar fechas de cese», sin rango: la API toma los 12 meses que terminan en el del cese.
+  - Solo aparece con remuneraciones en relación de dependencia mes a mes y en el régimen general (`admiteFechasDeCese`): en los demás casos la API responde 422.
+  - El veredicto muestra la `explicacion` de la API tal cual; la tabla, el índice que toma cada fecha, los dos haberes, la diferencia con la cargada y los requisitos. La barra divergente solo ubica la diferencia de la API.
+  - El resultado vive en el estado del componente: no entra al borrador del caso. Otro cálculo vuelve al botón.
+- **Decisión:** `schema.d.ts` se regenera entero. Trae también la serie `remuneraciones` de T-91 en el actualizador, y `updateSeries` de las calculadoras la suma («Índice de remuneraciones (SSSS)»), porque el backend la sirve desde T-92. Sin eso, `tsc` falla.
+- **Verificación:** 5 tests unitarios nuevos (`tests/unit/fechasDeCese.test.tsx`) y un e2e con Prism (`tests/e2e/fechasDeCese.spec.ts`), tipos, lint y build. La suite completa dio 407 de 408: el de Inicio que abre una solicitud guardada falla por tiempo con la suite y pasa solo, como en T-87.
+  - Recorrido contra el backend de esta pila (8073) y Vite (5193): la solicitud ficticia de 36 remuneraciones desde «Abrir una solicitud guardada», «Comparar fechas de cese», 13 fechas con el 31/08/2026 como la mejor, en 1440 px claro y oscuro, en el panel angosto (fichas) y a 390 px sin desborde. Sin errores en la consola.
+- **Pendiente para la otra parte:** revisar el PR. Elegir otro rango de meses en la pantalla queda para después: la API ya acepta `desde` y `hasta`.
+
 ### 2026-12-12 · claude/t98-backend-fechas-cese · backend de la fecha óptima de cese (T-98, #284)
 
 - **Decisión:** `motor/fechas_de_cese.py` compone cálculos que ya existen, con una `Calculadora` inyectada como el comparativo: `calcular_haber_inicial` por fecha y `calcular_movilidad` legal hasta `periodo_comparacion`. El motor sigue puro y el ejemplo dorado de T-97 sale exacto.

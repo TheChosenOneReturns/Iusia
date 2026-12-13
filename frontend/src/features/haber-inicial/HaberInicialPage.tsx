@@ -28,6 +28,8 @@ import { useSession } from '../../lib/casos/session'
 import type { CaseRequest } from '../caso/caseDraft'
 import { CaseSummary } from './CaseSummary'
 import { RemuneracionesExport } from './RemuneracionesExport'
+import { FechasDeCeseSection } from './FechasDeCeseSection'
+import { admiteFechasDeCese } from './fechasDeCese'
 
 /** Cada dato de `regimen_diferencial` con el formato de su tipo: decimales con coma y fechas DD/MM/AAAA. */
 function detailText(value: DifferentialDetail[1], kind: DifferentialDetail[2]) {
@@ -237,6 +239,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
         ...(result.criterios_judiciales?.length
           ? [{ id: 'reclamos-section', label: 'Reclamos', count: result.criterios_judiciales.length }]
           : []),
+        ...(!embedded && admiteFechasDeCese(calculation?.request) ? [{ id: 'fechas-cese-section', label: 'Fecha de cese' }] : []),
         ...(result.regimen_especial ? [{ id: 'haber-regime-sec', label: 'Régimen especial' }] : []),
         ...(result.regimen_diferencial ? [{ id: 'haber-differential-sec', label: 'Régimen diferencial' }] : []),
         ...(criterion && comparison?.result ? [{ id: 'comparacion-section', label: 'Comparativa' }] : []),
@@ -346,6 +349,8 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
               : 'Haber, suplemento del 82 % del SMVM y bono previsional del mes de alta'} />
 
           <JudicialCriteria result={result} />
+
+          {!embedded && <FechasDeCeseSection request={calculation.request} />}
 
           {result.regimen_especial && (
             <section
