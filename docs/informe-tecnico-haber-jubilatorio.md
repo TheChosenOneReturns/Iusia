@@ -45,7 +45,7 @@ Las leyes de movilidad no se suceden en limpio: cada cambio dejó un período de
 
 ## Cálculo del primer haber jubilatorio (régimen general)
 
-El haber inicial es la suma de tres componentes: una suma fija igual para todos (PBU) y dos componentes proporcionales al sueldo promedio y a los años aportados antes (PC) y después (PAP) del 15/07/1994. El resultado se acota entre el haber mínimo y el haber máximo del mes de alta.
+El haber inicial es la suma de tres componentes: una suma fija igual para todos (PBU) y dos componentes proporcionales al sueldo promedio y a los años aportados antes (PC) y desde (PAP) el 01/07/1994. El resultado se acota entre el haber mínimo y el haber máximo del mes de alta.
 
 ### Requisitos (Ley 24.241, art. 19)
 
@@ -67,8 +67,8 @@ PC = 0{,}015 \cdot n_{PC} \cdot \bar{R}, \qquad PAP = 0{,}015 \cdot n_{PAP} \cdo
 Donde:
 
 - PBU: Prestación Básica Universal, monto fijo que ANSES publica cada mes. Noviembre 2026: $203.182,22 ([Res. ANSES 304/2026](https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto), art. 4).
-- n\_PC: años con aportes anteriores al 15/07/1994 (fracción mayor de 6 meses = 1 año).
-- n\_PAP: años con aportes al régimen público posteriores a esa fecha (art. 30). Si el total supera 35, se toman los 35 más favorables.
+- n\_PC: años con aportes anteriores al 01/07/1994 (fracción mayor de 6 meses = 1 año). El Libro I de la Ley 24.241 rige desde el 15/07/1994 (Decreto 56/94), pero los aportes son mensuales: el Decreto 679/95 art. 30 cuenta la PAP «a partir del mes de julio de 1994 inclusive».
+- n\_PAP: años con aportes al régimen público desde esa fecha (art. 30). Si el total supera 35, se toman los 35 más favorables.
 - R̄: promedio mensual de las remuneraciones sujetas a aportes, actualizadas, percibidas en los 10 años inmediatamente anteriores al cese (art. 24 inc. a). No se computan el SAC ni lo que exceda la base imponible máxima de cada mes (art. 25), y se excluyen los períodos inactivos.
 - H\_min y H\_max: haber mínimo garantizado (art. 125) y haber máximo (Ley 24.463, art. 9 inc. 3). Noviembre 2026: $444.158,46 y $2.988.765,82 (Res. 304/2026, arts. 1 y 2).
 
