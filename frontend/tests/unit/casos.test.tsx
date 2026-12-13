@@ -48,7 +48,7 @@ async function signIn(user: ReturnType<typeof userEvent.setup>) {
 }
 
 beforeAll(async () => {
-  await Promise.all(['/caso', '/haber-inicial', '/ingresar', '/casos', '/cuenta', '/calculo-rapido', '/movilidad'].map(preloadRoute))
+  await Promise.all(['/caso', '/haber-inicial', '/ingresar', '/casos', '/cuenta', '/movilidad'].map(preloadRoute))
 })
 
 beforeEach(() => {

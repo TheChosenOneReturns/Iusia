@@ -21,7 +21,7 @@ vi.mock('../../src/api/client', () => ({
 const pedido = solicitud.value.haber_inicial as Request
 const dorado = resultado.value as Result
 
-describe('¿Conviene cesar otro mes? (T-99, DESIGN.md §21.1u)', () => {
+describe('¿Conviene cesar otro mes? (T-99, DESIGN.md §21.1v)', () => {
   afterEach(() => vi.clearAllMocks())
 
   it('solo aparece con remuneraciones mes a mes en el régimen general', () => {

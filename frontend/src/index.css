@@ -152,7 +152,6 @@
   --hue-inicio: light-dark(#4a4070, #cfc8ec);
   --hue-casos: light-dark(#3b5a8f, #9fb6e3);
   --hue-carga: light-dark(#0a87a6, #4fd0ee);
-  --hue-rapido: light-dark(#b97c06, #f5bf4a);
   --hue-haber: light-dark(#0b8467, #5fd6b0);
   --hue-retiro: light-dark(#c95a20, #ff9c66);
   --hue-pension: light-dark(#a8378a, #f08acb);
@@ -1750,15 +1749,6 @@ a.case-thread-link:hover {
 .monthly-payment-neto > :is(th, td) {
   color: var(--text-primary);
   font-weight: 650;
-}
-
-/* Cálculo rápido sin los requisitos (T-84): el aviso va pegado al haber, en el tono de peligro de los requisitos. */
-.quick-result-aviso {
-  flex: 1 1 100%;
-  padding: 0.75rem 0.875rem;
-  border: 1px solid var(--tone-danger-border);
-  border-radius: 0.75rem;
-  background: var(--tone-danger-bg);
 }
 
 /* Otras vías y reclamos del primer haber (T-82, DESIGN.md §21.1r). */
@@ -3556,19 +3546,6 @@ a.case-thread-link:hover {
 .inicio-secundario[aria-disabled="true"] {
   opacity: 0.6;
   cursor: progress;
-}
-
-/* Resultado del cálculo rápido: la cifra viene de la API, tal cual. */
-.quick-result {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1.5rem;
-  padding: 1rem;
-  border: 1px solid var(--tone-official-border);
-  border-radius: 0.75rem;
-  background: var(--tone-official-bg);
 }
 
 .inicio-primario {
@@ -5791,7 +5768,6 @@ html {
 [data-modulo] { --hue: var(--hue-inicio); --hue-tinta: #cfc8ec; }
 [data-modulo="casos"] { --hue: var(--hue-casos); --hue-tinta: #9fb6e3; }
 [data-modulo="carga"] { --hue: var(--hue-carga); --hue-tinta: #4fd0ee; }
-[data-modulo="rapido"] { --hue: var(--hue-rapido); --hue-tinta: #f5bf4a; }
 [data-modulo="haber"] { --hue: var(--hue-haber); --hue-tinta: #5fd6b0; }
 [data-modulo="retiro"] { --hue: var(--hue-retiro); --hue-tinta: #ff9c66; }
 [data-modulo="pension"] { --hue: var(--hue-pension); --hue-tinta: #f08acb; }
@@ -7111,43 +7087,6 @@ html {
 }
 
 .moratoria-no-disponible[open] .moratoria-no-disponible-motivo { white-space: normal; }
-
-/* Cálculo rápido: el formulario y, al costado en escritorio, el resultado. */
-.quick-calc {
-  display: grid;
-  gap: 1rem;
-  min-inline-size: 0;
-}
-
-.quick-placeholder { display: none; }
-
-@media (min-width: 76rem) {
-  .quick-calc {
-    grid-template-columns: minmax(0, 1.5fr) minmax(17rem, 1fr);
-    align-items: start;
-    gap: 1.5rem;
-  }
-
-  .quick-calc > :last-child {
-    position: sticky;
-    inset-block-start: 1rem;
-  }
-
-  .quick-placeholder {
-    display: grid;
-    justify-items: start;
-    gap: 0.625rem;
-    padding: 1.5rem;
-    border: 1px dashed var(--border-default);
-    border-radius: 1rem;
-    background: color-mix(in oklab, var(--hue) 4%, var(--surface-paper));
-  }
-
-  .quick-calc .quick-result {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-}
 
 /* ══ v5.4 · Identidad: la columna, el mazo y los grabados ═══════════ */
 
@@ -10611,7 +10550,7 @@ body { background-image: var(--grano-papel); }
   .comparativo-barra { display: none; }
 }
 
-/* ── ¿Conviene cesar otro mes? (T-99, DESIGN.md §21.1u): el haber de cada fecha de cese y su diferencia con la cargada. */
+/* ── ¿Conviene cesar otro mes? (T-99, DESIGN.md §21.1v): el haber de cada fecha de cese y su diferencia con la cargada. */
 .fechas-cese-veredicto {
   display: grid;
   gap: 0.5rem;

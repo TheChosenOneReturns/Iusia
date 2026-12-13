@@ -23,6 +23,12 @@ export const updateSeries: Record<UpdateSeries, { label: string; help: string }>
   },
 }
 
+/**
+ * Las series que ofrece el formulario. `remuneraciones` (contrato T-91) solo nombra un resultado que la traiga:
+ * ofrecerla es la pantalla de T-91, que todavía no se hizo.
+ */
+export const offeredUpdateSeries = ['ipc', 'ripte', 'isbic'] as const satisfies readonly UpdateSeries[]
+
 export type InterestRow = { id: number; fecha: string; monto: string; concepto?: string }
 export type UpdateRow = { id: number; periodo: string; monto: string; concepto?: string }
 
@@ -48,7 +54,7 @@ export const interestSchema = z.object({
 }))
 
 export const updateSchema = z.object({
-  serie: z.enum(['ipc', 'ripte', 'isbic'], { message: 'Elegí la serie.' }),
+  serie: z.enum(offeredUpdateSeries, { message: 'Elegí la serie.' }),
   periodo_destino: contractMonth,
   importes: rows(z.object({ periodo: contractMonth, monto: positiveMoney, concepto: concept })),
 }).transform(({ serie, periodo_destino, importes }): UpdateRequest => ({

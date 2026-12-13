@@ -139,7 +139,7 @@ function Resultado({ resultado }: { resultado: FechasDeCese }) {
 }
 
 /**
- * «¿Conviene cesar otro mes?» en el resultado del haber (T-99, DESIGN.md §21.1u): la API recalcula el haber con el cese
+ * «¿Conviene cesar otro mes?» en el resultado del haber (T-99, DESIGN.md §21.1v): la API recalcula el haber con el cese
  * el último día de cada uno de los 12 meses que terminan en el del cese cargado y marca la que más paga. La pantalla solo
  * muestra lo que devuelve. En el modo simulación, con rentas de autónomos o en un régimen especial, la sección no aparece.
  */

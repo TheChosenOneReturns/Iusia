@@ -59,7 +59,7 @@ export class CaseStore {
     this.emit()
   }
 
-  /** Escribe varios campos de una vez (por ejemplo, para cargar el wizard desde un cálculo rápido). */
+  /** Escribe varios campos de una vez (por ejemplo, para cargar el wizard con el caso de ejemplo). */
   load(values: Record<string, unknown>) {
     for (const [key, value] of Object.entries(values)) this.fields.set(key, value)
     this.emit()
