@@ -1,0 +1,604 @@
+{
+  "summary": "Dorado: el mínimo garantizado. La cadena sigue sobre el haber ($ 538,12 en diciembre 2008) y el mes paga el mínimo en 42 meses (julio 2005: $ 330,00 contra $ 350,00; diciembre 2008: $ 538,12 contra $ 690,00)",
+  "value": {
+    "periodo_base": "2004-01",
+    "haber_base": "300.00",
+    "periodo_final": "2008-12",
+    "haber_final": "538.12",
+    "variacion_acumulada": "79.37",
+    "meses": [
+      {
+        "periodo": "2004-02",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "300.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "240.00",
+        "haber_garantizado": "300.00"
+      },
+      {
+        "periodo": "2004-03",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "300.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "240.00",
+        "haber_garantizado": "300.00"
+      },
+      {
+        "periodo": "2004-04",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "300.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "240.00",
+        "haber_garantizado": "300.00"
+      },
+      {
+        "periodo": "2004-05",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "300.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "240.00",
+        "haber_garantizado": "300.00"
+      },
+      {
+        "periodo": "2004-06",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "300.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "260.00",
+        "haber_garantizado": "300.00"
+      },
+      {
+        "periodo": "2004-07",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "300.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "260.00",
+        "haber_garantizado": "300.00"
+      },
+      {
+        "periodo": "2004-08",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "300.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "260.00",
+        "haber_garantizado": "300.00"
+      },
+      {
+        "periodo": "2004-09",
+        "formula": "ley_24463",
+        "movilidad": "10.00",
+        "haber": "330.00",
+        "norma": "Ley 24.463 · Decreto 1199/2004 art. 2 (suplemento del 10 %, sin superar $ 1.000)",
+        "fuente": "Boletín Oficial",
+        "haber_minimo": "308.00",
+        "haber_garantizado": "330.00"
+      },
+      {
+        "periodo": "2004-10",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "330.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "308.00",
+        "haber_garantizado": "330.00"
+      },
+      {
+        "periodo": "2004-11",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "330.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "308.00",
+        "haber_garantizado": "330.00"
+      },
+      {
+        "periodo": "2004-12",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "330.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "308.00",
+        "haber_garantizado": "330.00"
+      },
+      {
+        "periodo": "2005-01",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "330.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "308.00",
+        "haber_garantizado": "330.00"
+      },
+      {
+        "periodo": "2005-02",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "330.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "308.00",
+        "haber_garantizado": "330.00"
+      },
+      {
+        "periodo": "2005-03",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "330.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "308.00",
+        "haber_garantizado": "330.00"
+      },
+      {
+        "periodo": "2005-04",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "330.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "308.00",
+        "haber_garantizado": "330.00"
+      },
+      {
+        "periodo": "2005-05",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "330.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "308.00",
+        "haber_garantizado": "330.00"
+      },
+      {
+        "periodo": "2005-06",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "330.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "308.00",
+        "haber_garantizado": "330.00"
+      },
+      {
+        "periodo": "2005-07",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "330.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "350.00",
+        "haber_garantizado": "350.00"
+      },
+      {
+        "periodo": "2005-08",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "330.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "350.00",
+        "haber_garantizado": "350.00"
+      },
+      {
+        "periodo": "2005-09",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "330.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "350.00",
+        "haber_garantizado": "350.00"
+      },
+      {
+        "periodo": "2005-10",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "330.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "350.00",
+        "haber_garantizado": "350.00"
+      },
+      {
+        "periodo": "2005-11",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "330.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "350.00",
+        "haber_garantizado": "350.00"
+      },
+      {
+        "periodo": "2005-12",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "330.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "350.00",
+        "haber_garantizado": "350.00"
+      },
+      {
+        "periodo": "2006-01",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "330.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "350.00",
+        "haber_garantizado": "350.00"
+      },
+      {
+        "periodo": "2006-02",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "330.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "350.00",
+        "haber_garantizado": "350.00"
+      },
+      {
+        "periodo": "2006-03",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "330.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "350.00",
+        "haber_garantizado": "350.00"
+      },
+      {
+        "periodo": "2006-04",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "330.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "350.00",
+        "haber_garantizado": "350.00"
+      },
+      {
+        "periodo": "2006-05",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "330.00",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "350.00",
+        "haber_garantizado": "350.00"
+      },
+      {
+        "periodo": "2006-06",
+        "formula": "ley_24463",
+        "movilidad": "11.00",
+        "haber": "366.30",
+        "norma": "Ley 24.463 · Decreto 764/2006 art. 1 (11 %)",
+        "fuente": "Boletín Oficial",
+        "haber_minimo": "470.00",
+        "haber_garantizado": "470.00"
+      },
+      {
+        "periodo": "2006-07",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "366.30",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "470.00",
+        "haber_garantizado": "470.00"
+      },
+      {
+        "periodo": "2006-08",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "366.30",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "470.00",
+        "haber_garantizado": "470.00"
+      },
+      {
+        "periodo": "2006-09",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "366.30",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "470.00",
+        "haber_garantizado": "470.00"
+      },
+      {
+        "periodo": "2006-10",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "366.30",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "470.00",
+        "haber_garantizado": "470.00"
+      },
+      {
+        "periodo": "2006-11",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "366.30",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "470.00",
+        "haber_garantizado": "470.00"
+      },
+      {
+        "periodo": "2006-12",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "366.30",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "470.00",
+        "haber_garantizado": "470.00"
+      },
+      {
+        "periodo": "2007-01",
+        "formula": "ley_24463",
+        "movilidad": "13.00",
+        "haber": "413.92",
+        "norma": "Ley 24.463 · Ley 26.198 art. 45 (13 %)",
+        "fuente": "Boletín Oficial",
+        "haber_minimo": "530.00",
+        "haber_garantizado": "530.00"
+      },
+      {
+        "periodo": "2007-02",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "413.92",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "530.00",
+        "haber_garantizado": "530.00"
+      },
+      {
+        "periodo": "2007-03",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "413.92",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "530.00",
+        "haber_garantizado": "530.00"
+      },
+      {
+        "periodo": "2007-04",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "413.92",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "530.00",
+        "haber_garantizado": "530.00"
+      },
+      {
+        "periodo": "2007-05",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "413.92",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "530.00",
+        "haber_garantizado": "530.00"
+      },
+      {
+        "periodo": "2007-06",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "413.92",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "530.00",
+        "haber_garantizado": "530.00"
+      },
+      {
+        "periodo": "2007-07",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "413.92",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "530.00",
+        "haber_garantizado": "530.00"
+      },
+      {
+        "periodo": "2007-08",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "413.92",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "530.00",
+        "haber_garantizado": "530.00"
+      },
+      {
+        "periodo": "2007-09",
+        "formula": "ley_24463",
+        "movilidad": "12.50",
+        "haber": "465.66",
+        "norma": "Ley 24.463 · Decreto 1346/2007 art. 1 (12,5 %)",
+        "fuente": "Boletín Oficial",
+        "haber_minimo": "596.20",
+        "haber_garantizado": "596.20"
+      },
+      {
+        "periodo": "2007-10",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "465.66",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "596.20",
+        "haber_garantizado": "596.20"
+      },
+      {
+        "periodo": "2007-11",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "465.66",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "596.20",
+        "haber_garantizado": "596.20"
+      },
+      {
+        "periodo": "2007-12",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "465.66",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "596.20",
+        "haber_garantizado": "596.20"
+      },
+      {
+        "periodo": "2008-01",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "465.66",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "596.20",
+        "haber_garantizado": "596.20"
+      },
+      {
+        "periodo": "2008-02",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "465.66",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "596.20",
+        "haber_garantizado": "596.20"
+      },
+      {
+        "periodo": "2008-03",
+        "formula": "ley_24463",
+        "movilidad": "7.50",
+        "haber": "500.58",
+        "norma": "Ley 24.463 · Decreto 279/2008 art. 1 (7,5 % desde marzo 2008)",
+        "fuente": "Boletín Oficial",
+        "haber_minimo": "655.00",
+        "haber_garantizado": "655.00"
+      },
+      {
+        "periodo": "2008-04",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "500.58",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "655.00",
+        "haber_garantizado": "655.00"
+      },
+      {
+        "periodo": "2008-05",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "500.58",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "655.00",
+        "haber_garantizado": "655.00"
+      },
+      {
+        "periodo": "2008-06",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "500.58",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "655.00",
+        "haber_garantizado": "655.00"
+      },
+      {
+        "periodo": "2008-07",
+        "formula": "ley_24463",
+        "movilidad": "7.50",
+        "haber": "538.12",
+        "norma": "Ley 24.463 · Decreto 279/2008 art. 1 (7,5 % desde julio 2008)",
+        "fuente": "Boletín Oficial",
+        "haber_minimo": "690.00",
+        "haber_garantizado": "690.00"
+      },
+      {
+        "periodo": "2008-08",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "538.12",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "690.00",
+        "haber_garantizado": "690.00"
+      },
+      {
+        "periodo": "2008-09",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "538.12",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "690.00",
+        "haber_garantizado": "690.00"
+      },
+      {
+        "periodo": "2008-10",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "538.12",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "690.00",
+        "haber_garantizado": "690.00"
+      },
+      {
+        "periodo": "2008-11",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "538.12",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "690.00",
+        "haber_garantizado": "690.00"
+      },
+      {
+        "periodo": "2008-12",
+        "formula": "ley_24463",
+        "movilidad": "0.00",
+        "haber": "538.12",
+        "norma": "Ley 24.463: sin ajuste en este mes",
+        "fuente": "Sin ajuste",
+        "haber_minimo": "690.00",
+        "haber_garantizado": "690.00"
+      }
+    ],
+    "version_datos": "2026-12",
+    "meses_con_minimo": 42
+  }
+}

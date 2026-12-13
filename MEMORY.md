@@ -37,6 +37,23 @@ Reglas:
 - **Contratos:** cambio aditivo en v1. Ejemplo dorado `intereses-adicional-titulo`: los tres importes de siempre con el 1 % desde el 01/01/2025 dan $ 330.055,63.
 - **Pendiente para la otra parte:** la pantalla va en T-111 (#315).
 
+### 2026-12-13 · claude/t107-backend-minimo-garantizado · haber mínimo garantizado (T-106 #307, T-107 #308; criterio #105 punto 4)
+
+- **Contexto:** el humano pidió resolver los criterios pendientes investigando por cuenta propia. Queda para su revisión.
+- **Decisión:** con `minimo_garantizado` (apagado por defecto), cada mes de la movilidad compara el haber con el mínimo del mes (Ley 24.241 art. 125, de las tablas de montos desde abril 1995) e informa `haber_minimo` y `haber_garantizado`, el mayor. Es una comprobación del mes, fuera de la cadena, como propuso antigravity en #105: la movilidad sigue sobre el haber. El suplemento del 125 bis, el bono y la zona austral se calculan sobre el garantizado, que es el que se paga.
+- **Decisión:** en la liquidación, el haber de la sentencia no baja del mínimo del mes, antes del tope del máximo, y la traza suma «Haber mínimo garantizado» con los meses en que rigió. Si ANSES ya pagó el mínimo, lo cobrado lo incluye.
+- **Decisión:** el usuario declara el derecho al mínimo; la API no lo deduce (por ejemplo, no corresponde a la PUAM).
+- **Contratos:** cambio aditivo en v1; ejemplo dorado `movilidad-minimo-garantizado` ($ 300 de enero 2004 a diciembre 2008: la cadena llega a $ 538,12 y el mes paga el mínimo en 42 meses).
+- **Pendiente para la otra parte:** la pantalla va en T-108 (#309).
+
+### 2026-12-13 · claude/t104-backend-simultaneidad · simultaneidad universitaria al 2,7333 % del 82 % (T-103 #301, T-104 #302; criterio #88)
+
+- **Contexto:** el humano pidió resolver los criterios pendientes investigando por cuenta propia («en caso de criterio humano, vas a investigar por tus medios qué creés más conveniente»). Queda para su revisión.
+- **Decisión:** el adicional por simultaneidad es mín(años × 2,7333 % × 82 %; 82 %) del mejor cargo, como dice la Ley 26.508 art. 1 inc. b («el 2.7333% del 82% del mejor cargo», leído en su texto oficial) y repite la Res. SSS 33/2009. Los ejemplos publicados por gremios y estudios hacen la misma cuenta (2,7333 % de $ 1.640, el 82 % de $ 2.000). Se deja la lectura de 2,7333 puntos del cargo por año (82 / 30), que solo apoyaba la coincidencia numérica, y su aviso.
+  - Cada año suma 2,241306 % del cargo y el tope del 82 % llega a los 37 años. El porcentaje viaja sin ceros de más.
+- **Contratos:** cambian las descripciones y el ejemplo dorado `haber-inicial-universitaria-simultanea` (adicional de $ 423.606,83, haber de $ 1.436.789,05).
+- **Pendiente para la otra parte:** los tests del frontend y `schema.d.ts` van en T-105 (#303).
+
 ### 2026-12-12 · humano/t102-frontend-tasas-arca · elegir la tasa de interés en Calculadoras y Liquidación (T-102, #289, pedido por el humano)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-101 (#288) y T-100 (#287): es la que se mergea.

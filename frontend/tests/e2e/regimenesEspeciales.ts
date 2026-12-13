@@ -185,7 +185,7 @@ export async function expectMagistrate(page: Page) {
 export async function expectSimultaneity(page: Page) {
   const regime = 'Docente universitario'
   await expect(kpi(page, regime, 'Años de servicios simultáneos')).toHaveText('27')
-  await expect(kpi(page, regime, 'Porcentaje del adicional')).toHaveText('73,7991 %')
-  await expect(kpi(page, regime, 'Adicional por simultaneidad')).toHaveText('$ 516.593,70')
-  await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toContainText('$ 1.529.775,92')
+  await expect(kpi(page, regime, 'Porcentaje del adicional')).toHaveText('60,515262 %')
+  await expect(kpi(page, regime, 'Adicional por simultaneidad')).toHaveText('$ 423.606,83')
+  await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toContainText('$ 1.436.789,05')
 }

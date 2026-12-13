@@ -31,6 +31,8 @@ type Draft = {
   treinta_anios_efectivos: boolean
   /** Un borrador guardado antes de T-67 no lo tiene. */
   zona_austral?: string
+  /** Ni uno guardado antes de T-106. */
+  minimo_garantizado?: boolean
 }
 
 function CalculationError({ label, error }: { label: string; error: ContractError }) {
@@ -64,6 +66,7 @@ export function MovilidadPage() {
     tramos_sentencia: [],
     treinta_anios_efectivos: handoff?.treinta_anios_efectivos ?? false,
     zona_austral: handoff?.zona_austral ?? '',
+    minimo_garantizado: false,
   }))
   const [saved, setSaved] = useCaseField<SavedMovement | undefined>('movilidad.resultado', undefined)
   // La solicitud va con el resultado: el caso guardado conserva las dos, tal como se enviaron y llegaron.
@@ -172,6 +175,19 @@ export function MovilidadPage() {
             <span className="font-medium text-slate-900">Acredita 30 años o más de aportes efectivos</span>
             <span id="movilidad-efectivos-ayuda" className="text-xs text-slate-600">
               Sin servicios por moratoria. Informa cada mes el suplemento hasta el 82 % del SMVM (Ley 24.241 art. 125 bis).
+            </span>
+          </span>
+        </label>
+
+        <label className="flex min-h-11 items-start gap-3 text-sm">
+          <input type="checkbox" checked={draft.minimo_garantizado ?? false} disabled={calculation.isPending}
+            aria-describedby="movilidad-minimo-ayuda"
+            className="mt-0.5 size-5 shrink-0 accent-accent"
+            onChange={(event) => edit({ minimo_garantizado: event.target.checked })} />
+          <span className="grid gap-0.5">
+            <span className="font-medium text-slate-900">Tiene derecho al haber mínimo garantizado</span>
+            <span id="movilidad-minimo-ayuda" className="text-xs text-slate-600">
+              Cada mes compara el haber con el mínimo del mes y muestra el que se paga (Ley 24.241 art. 125). La movilidad sigue sobre el haber.
             </span>
           </span>
         </label>

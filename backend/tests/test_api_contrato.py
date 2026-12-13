@@ -653,7 +653,8 @@ def test_ejemplo_magistrado_promedia_120_meses_por_cargo():
 
 
 def test_ejemplo_universitaria_simultanea_suma_el_adicional():
-    """mín(años × 2,7333 %; 82 %) del mejor cargo, sumado al haber general (Res. SSS 33/2009)."""
+    """mín(años × 2,7333 % × 82 %; 82 %) del mejor cargo, sumado al haber general (Ley 26.508 art. 1
+    inc. b, Res. SSS 33/2009)."""
     solicitud = ejemplo("haber-inicial-universitaria-simultanea.solicitud.json")
     resultado = ejemplo("haber-inicial-universitaria-simultanea.resultado.json")
     especial = resultado["regimen_especial"]
@@ -662,7 +663,7 @@ def test_ejemplo_universitaria_simultanea_suma_el_adicional():
     anios = duracion(
         date.fromisoformat(periodo["desde"]), date.fromisoformat(periodo["hasta"])
     ).anios
-    porcentaje = min(Decimal("2.7333") * anios, Decimal(82))
+    porcentaje = min(Decimal("2.7333") * 82 / 100 * anios, Decimal(82)).normalize()
     adicional = _redondear(porcentaje / 100 * Decimal(entrada["mejor_cargo"]["remuneracion"]))
     componentes = sum(Decimal(v) for v in resultado["componentes"].values())
 
@@ -673,13 +674,13 @@ def test_ejemplo_universitaria_simultanea_suma_el_adicional():
         "remuneracion_mejor_cargo": entrada["mejor_cargo"]["remuneracion"],
         "adicional": f"{adicional}",
     }
-    assert (anios, f"{adicional}") == (27, "516593.70")
+    assert (anios, f"{adicional}") == (27, "423606.83")
     assert especial["suplemento"] == especial["haber_regimen"] == f"{adicional}"
     assert especial["haber_general"] == f"{componentes}"
-    assert resultado["haber_inicial"] == f"{componentes + adicional}" == "1529775.92"
+    assert resultado["haber_inicial"] == f"{componentes + adicional}" == "1436789.05"
     assert especial["deduccion"] == "0.00"
     # Revisión de antigravity en #170: el adicional va con la jubilación ordinaria del régimen
-    # general, y la respuesta advierte el importe de la lectura literal (2,7333 % del 82 %).
+    # general.
     assert [r["requisito"] for r in resultado["requisitos"]] == [
         "Edad",
         "Servicios con aportes",
@@ -688,10 +689,8 @@ def test_ejemplo_universitaria_simultanea_suma_el_adicional():
         "Dedicación simultánea de hasta 20 horas",
         "Mejor cargo con 60 meses continuos",
     ]
-    literal = Decimal("2.7333") * Decimal("0.82") * anios
-    remuneracion = Decimal(entrada["mejor_cargo"]["remuneracion"])
-    assert _redondear(literal / 100 * remuneracion) == Decimal("423606.83")
-    assert any("adicional de $ 423.606,83" in a for a in resultado["advertencias"])
+    # Issue #88: se aplica la lectura de la Ley 26.508 (2,7333 % del 82 %) y no queda otra en juego.
+    assert not any("lectura literal" in a for a in resultado["advertencias"])
 
 
 @pytest.mark.parametrize("nombre", EJEMPLOS_ESPECIALES)

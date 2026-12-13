@@ -29,7 +29,7 @@ export type WorkbookReport = {
 
 const money = (decimal: string): DecimalCell => ({ decimal, format: '"$" #,##0.00' })
 const percentage = (decimal: string): DecimalCell => ({ decimal, format: '0.00" %"' })
-/** Con los decimales que trae la API, como el 73,7991 % de la simultaneidad. */
+/** Con los decimales que trae la API, como el 60,515262 % de la simultaneidad. */
 const exactPercentage = (decimal: string): DecimalCell => ({
   decimal, format: (decimal.includes('.') ? '0.' + '0'.repeat(decimal.split('.')[1].length) : '0') + '" %"',
 })

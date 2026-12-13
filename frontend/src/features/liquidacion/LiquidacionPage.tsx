@@ -238,6 +238,11 @@ export function LiquidacionPage() {
               onChange={(event) => edit({ tope_declarado_inconstitucional: event.target.checked })} />
             El fallo declaró inconstitucional el tope del haber máximo
           </label>
+          <label className="inline-flex min-h-9 items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={draft.minimo_garantizado ?? false} className="size-4 accent-accent"
+              onChange={(event) => edit({ minimo_garantizado: event.target.checked })} />
+            El beneficio tiene derecho al haber mínimo garantizado (Ley 24.241 art. 125)
+          </label>
         </fieldset>}
 
         {step === 1 && <fieldset disabled={reading || calculation.isPending}

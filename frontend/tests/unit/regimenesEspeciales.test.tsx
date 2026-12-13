@@ -298,9 +298,9 @@ describe('T-56 · resultado del régimen especial', () => {
     // La etiqueta del encabezado y la del importe.
     expect(within(region).getAllByText('Adicional por simultaneidad')).toHaveLength(2)
     expect(kpi(region, 'Años de servicios simultáneos')).toHaveTextContent('27')
-    expect(kpi(region, 'Porcentaje del adicional')).toHaveTextContent('73,7991 %')
+    expect(kpi(region, 'Porcentaje del adicional')).toHaveTextContent('60,515262 %')
     expect(kpi(region, 'Remuneración del mejor cargo')).toHaveTextContent('$ 700.000,00')
-    expect(kpi(region, 'Adicional por simultaneidad')).toHaveTextContent('$ 516.593,70')
+    expect(kpi(region, 'Adicional por simultaneidad')).toHaveTextContent('$ 423.606,83')
     expect(within(region).queryByText('Suplemento del régimen especial')).not.toBeInTheDocument()
     expect(within(region).queryByText('Porcentaje del régimen')).not.toBeInTheDocument()
   })
@@ -320,6 +320,6 @@ describe('T-56 · resultado del régimen especial', () => {
       'Límite del cargo (remuneración al cese menos el 18 % de aporte)', expect.objectContaining({ decimal: '9020000.00' }),
     ])
     expect(rows(results.simultaneity)).toContainEqual(['Método', 'Adicional por simultaneidad'])
-    expect(rows(results.simultaneity)).toContainEqual(['Porcentaje del adicional', { decimal: '73.7991', format: '0.0000" %"' }])
+    expect(rows(results.simultaneity)).toContainEqual(['Porcentaje del adicional', { decimal: '60.515262', format: '0.000000" %"' }])
   })
 })

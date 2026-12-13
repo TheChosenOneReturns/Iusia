@@ -543,6 +543,7 @@ class MovilidadEntrada(_Estricto):
     periodo_hasta: Periodo
     tramos_sentencia: list[TramoEntrada] = []
     treinta_anios_efectivos: bool = False
+    minimo_garantizado: bool = False
     """Con `true`, cada mes informa el suplemento del art. 125 bis."""
     zona_austral: ZonaAustral | None = None
     """Zona de residencia: cada mes informa la bonificación de la Ley 19.485."""
@@ -607,6 +608,7 @@ class LiquidacionEntrada(_Estricto):
     zona_austral: ZonaAustral | None = None
     """Zona de residencia: la diferencia de cada mes suma la bonificación de la Ley 19.485."""
     tasa: TasaInteres = "pasiva_bcra"
+    minimo_garantizado: bool = False
     """Tasa de los intereses (T-100): sin el campo, la pasiva del BCRA, como siempre."""
     adicional_titulo: AdicionalTituloEntrada | None = None
     """Adicional mensual que ordena la sentencia, solo con la tasa pasiva (T-109)."""
@@ -639,6 +641,7 @@ class LiquidacionEntrada(_Estricto):
             zona_austral=self.zona_austral,
             tasa=self.tasa,
             adicional_titulo=self.adicional_titulo.al_motor() if self.adicional_titulo else None,
+            minimo_garantizado=self.minimo_garantizado,
         )
 
 
