@@ -1,15 +1,17 @@
 /*
- * El sitio público (DESIGN.md §11.17): lo que suman las páginas internas a las piezas de la landing (landing.css y
- * secciones.css). Cada página interna abre con una portada de noche, donde se lee el encabezado fijo, y sigue en
- * bloques de papel. Sin movimiento propio: el de la emisión es solo de la portada.
+ * El sitio público (frontend/sitio/DESIGN.md): lo que suman las páginas internas a las piezas de la landing
+ * (landing.css y secciones.css), con los mismos tokens (tokens.css). Cada página interna abre con una portada en
+ * marfil y sigue en bloques de papel; el llamado del pie va en la noche. Entre páginas, una transición de documento
+ * a documento (§8: `sitio-hoja` y `sitio-fijo`).
  * Ganchos estables para el movimiento: `data-pagina`, `data-seccion`, `data-bloque` y `data-modulo`.
  */
 
 /* ── Encabezado: la página actual y el menú angosto ───────────── */
 .landing-anclas a[aria-current="page"] {
-  color: #fff;
+  color: var(--s-tinta);
   text-decoration: underline;
-  text-decoration-color: var(--text-on-ink-accent);
+  text-decoration-color: var(--s-oro);
+  text-decoration-thickness: 2px;
   text-underline-offset: 0.35em;
 }
 
@@ -27,7 +29,7 @@
 }
 
 .sitio-menu > summary::-webkit-details-marker { display: none; }
-.sitio-menu > summary:hover { background: rgb(255 255 255 / 0.08); }
+.sitio-menu > summary:hover { background: color-mix(in srgb, var(--s-tinta) 6%, transparent); }
 
 /* Tres líneas que se cruzan al abrir. */
 .sitio-menu-icono,
@@ -62,10 +64,10 @@
   inset-inline-end: 0;
   min-inline-size: 15rem;
   padding: 0.5rem;
-  border: 1px solid rgb(201 181 255 / 0.18);
-  border-radius: 0.75rem;
-  background: var(--ink-night);
-  box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.7);
+  border: 1px solid var(--s-filete);
+  border-radius: var(--s-radio);
+  background: var(--s-papel);
+  box-shadow: var(--s-sombra);
 }
 
 .sitio-menu-panel ul {
@@ -81,18 +83,18 @@
   min-block-size: 2.75rem;
   padding-inline: 0.75rem;
   border-radius: 0.5rem;
-  color: var(--text-on-ink);
+  color: var(--s-tinta);
   font-weight: 500;
   text-decoration: none;
 }
 
-.sitio-menu-panel a:hover { background: rgb(255 255 255 / 0.06); }
-.sitio-menu-panel a[aria-current="page"] { color: var(--text-on-ink-accent); }
+.sitio-menu-panel a:hover { background: var(--s-papel-hondo); }
+.sitio-menu-panel a[aria-current="page"] { color: var(--s-violeta-hondo); }
 
 .sitio-menu-ingresar {
   margin-block-start: 0.25rem;
   padding-block-start: 0.25rem;
-  border-block-start: 1px solid rgb(201 181 255 / 0.14);
+  border-block-start: 1px solid var(--s-filete);
 }
 
 /* El menú solo hace falta cuando la navegación no entra; en el teléfono, «Ingresar» pasa al menú. */
@@ -101,11 +103,13 @@
 }
 
 @media (width < 40rem) {
-  .landing-acciones > .landing-enlace-noche { display: none; }
+  .landing-acciones > .landing-enlace { display: none; }
 }
 
 /* ── La portada de cada página interna ────────────────────────── */
 .sitio-portada {
+  background: radial-gradient(60rem 28rem at 85% 0%, color-mix(in srgb, var(--s-oro) 9%, transparent), transparent 70%), var(--s-papel);
+  border-block-end: 1px solid var(--s-filete);
   position: relative;
   isolation: isolate;
   overflow: clip;
@@ -124,11 +128,11 @@
 .sitio-titulo {
   margin: 0;
   max-inline-size: 22ch;
-  color: #fff;
+  color: var(--s-tinta);
   font-family: var(--font-display);
   font-size: clamp(2.4rem, 1.5rem + 3.4vw, 4.25rem);
-  font-weight: 450;
-  letter-spacing: -0.03em;
+  font-weight: 500;
+  letter-spacing: -0.025em;
   line-height: 1.04;
   text-wrap: balance;
 }
@@ -136,7 +140,7 @@
 .sitio-bajada {
   margin: 0;
   max-inline-size: 44rem;
-  color: var(--text-on-ink-soft);
+  color: var(--s-tinta-suave);
   font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
   line-height: 1.55;
   text-wrap: pretty;
@@ -149,25 +153,25 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  color: var(--text-on-ink-label);
+  color: var(--s-tinta-suave);
   font-size: 0.875rem;
 }
 
 .sitio-migas li + li::before {
   content: "›";
   margin-inline-end: 0.5rem;
-  color: var(--text-on-ink-label);
+  color: var(--s-oro);
 }
 
 .sitio-migas a {
-  color: var(--text-on-ink-soft);
+  color: var(--s-tinta-suave);
   text-decoration: underline;
-  text-decoration-color: rgb(201 181 255 / 0.4);
+  text-decoration-color: color-mix(in srgb, var(--s-oro) 50%, transparent);
   text-underline-offset: 0.2em;
 }
 
-.sitio-migas a:hover { color: #fff; }
-.sitio-migas [aria-current="page"] { color: var(--text-on-ink); }
+.sitio-migas a:hover { color: var(--s-violeta-hondo); }
+.sitio-migas [aria-current="page"] { color: var(--s-tinta); }
 
 /* La viñeta del módulo, en su color de denominación: orienta y nunca va en un dato (§5.6). */
 .sitio-portada-grabado {
@@ -176,8 +180,8 @@
   inset-block: 1rem -2rem;
   inset-inline-end: -2rem;
   inline-size: min(48vw, 30rem);
-  background: var(--hue);
-  opacity: 0.2;
+  background: var(--hue, var(--s-oro));
+  opacity: 0.16;
   pointer-events: none;
   mask: var(--grabado) right bottom / contain no-repeat;
 }
@@ -204,28 +208,29 @@
   align-items: center;
   min-block-size: 2.75rem;
   padding-inline: 0.875rem;
-  border: 1px solid rgb(201 181 255 / 0.3);
+  border: 1px solid var(--s-filete-fuerte);
   border-radius: 999px;
-  color: var(--text-on-ink);
+  background: var(--s-papel);
+  color: var(--s-tinta);
   font-size: 0.9375rem;
   font-weight: 500;
   text-decoration: none;
 }
 
-.sitio-indice a:hover { background: rgb(255 255 255 / 0.08); border-color: rgb(201 181 255 / 0.6); }
+.sitio-indice a:hover { border-color: var(--s-violeta); color: var(--s-violeta-hondo); }
 
 .sitio-portada-acciones { justify-content: start; }
 
 /* ── Bloques de papel ─────────────────────────────────────────── */
 .sitio-bloque {
   padding: clamp(3.25rem, 7.5vw, 5.75rem) var(--landing-gutter);
-  background: var(--grano-papel), var(--surface-canvas);
+  background: var(--s-papel);
   scroll-margin-block-start: var(--landing-encabezado);
 }
 
 .sitio-bloque.is-lienzo {
-  background: var(--surface-paper);
-  border-block: 1px solid var(--border-subtle);
+  background: var(--s-papel-hondo);
+  border-block: 1px solid var(--s-filete);
 }
 
 .sitio-bloque > .landing-contenedor > .landing-h2 + * { margin-block-start: 1rem; }
@@ -611,7 +616,7 @@
 .sitio-llamado-bajada {
   margin: 0;
   max-inline-size: 38rem;
-  color: var(--text-on-ink-soft);
+  color: color-mix(in srgb, var(--s-noche-tinta) 84%, transparent);
   font-size: clamp(1rem, 0.96rem + 0.25vw, 1.125rem);
   line-height: 1.6;
 }
@@ -713,6 +718,50 @@
   background: var(--tone-warning-bg);
   color: var(--tone-warning-text);
 }
+
+/* ── Entre páginas (§8) ───────────────────────────────────────────
+ * Una transición de documento a documento: el encabezado queda fijo (`sitio-fijo`) y la hoja (`sitio-hoja`) pasa
+ * como una página de un legajo, hacia la izquierda al ir más hondo y hacia la derecha al volver. */
+@view-transition { navigation: auto; }
+
+.landing-encabezado { view-transition-name: sitio-fijo; }
+.sitio .landing-main { view-transition-name: sitio-hoja; }
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(sitio-hoja) { animation: 260ms var(--ease-rodillo) both sitio-hoja-sale; }
+  ::view-transition-new(sitio-hoja) { animation: 360ms var(--ease-rodillo) 60ms both sitio-hoja-entra; }
+  html:active-view-transition-type(atras)::view-transition-old(sitio-hoja) { animation-name: sitio-hoja-sale-atras; }
+  html:active-view-transition-type(atras)::view-transition-new(sitio-hoja) { animation-name: sitio-hoja-entra-atras; }
+}
+
+/* La viñeta del módulo, en su portada: el destino de `sitio-vineta-viaja` (el billete lo nombra al tocarlo). */
+.sitio-portada-grabado { view-transition-name: sitio-vineta-viaja; }
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(sitio-vineta-viaja) { animation-duration: 520ms; animation-timing-function: var(--ease-rodillo); }
+}
+
+/* §8, regla 7: con movimiento reducido, entre páginas solo un fundido de 120 ms. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) { animation-duration: 0s !important; }
+  ::view-transition-old(*) { animation: 120ms ease both sitio-funde-sale !important; }
+  ::view-transition-new(*) { animation: 120ms ease both sitio-funde-entra !important; }
+}
+
+/* §8, regla 8: con colores forzados, las transiciones son instantáneas. */
+@media (forced-colors: active) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}
+
+@keyframes sitio-funde-sale { to { opacity: 0; } }
+@keyframes sitio-funde-entra { from { opacity: 0; } }
+
+@keyframes sitio-hoja-sale { to { opacity: 0; translate: -3% 0; } }
+@keyframes sitio-hoja-entra { from { opacity: 0.4; translate: 3% 0; } }
+@keyframes sitio-hoja-sale-atras { to { opacity: 0; translate: 3% 0; } }
+@keyframes sitio-hoja-entra-atras { from { opacity: 0.4; translate: -3% 0; } }
 
 /* ── Colores forzados e impresión ─────────────────────────────── */
 @media (forced-colors: active) {

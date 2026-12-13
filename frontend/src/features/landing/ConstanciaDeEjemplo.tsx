@@ -1,14 +1,16 @@
-import { ArrowRight, Check, Copy, Fingerprint, RotateCcw, ShieldCheck } from 'lucide-react'
-import { AnimatePresence, m } from 'motion/react'
+import { ArrowRight, Check, Copy, FileSpreadsheet, FileText, ShieldAlert, ShieldCheck, ShieldQuestion, Stamp } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import entregaQuietaUrl from '../../assets/grabados/landing/lamina-entrega.svg?url'
 import { formatIsoDate, formatPeriodo } from '../../lib/format'
 import { movimientoPermitido } from '../../lib/movimiento'
-import { BotonMagnetico, RevelaBloque, TarjetaInclinada } from './MotionLanding'
-import { Esquineros, FileteDeSeccion } from './OrnamentosLanding'
+import { firmaEnElNavegador } from '../verificacion/codigo'
+import { LAMINAS } from './ComoFunciona'
+import { BotonMagnetico, TarjetaInclinada } from './MotionLanding'
+import { ObraGrabada } from './ObraGrabada'
+import { Esquineros } from './OrnamentosLanding'
 import { abreviarHuella } from './ayudas'
 import { useEntorno } from './entorno'
-import { CONSTANCIA, VERIFICACION } from './ejemplo'
-import { EASE_IMPRENTA } from './movimientoLanding'
+import { CLAVE_PUBLICA, CONSTANCIA } from './ejemplo'
 import { EncabezadoDeSeccion, Seccion } from './partes'
 
 // El QR (con su codificador) llega aparte: está lejos del héroe y su lugar queda reservado.
@@ -23,6 +25,28 @@ const CALCULOS: Record<string, string> = {
   moratoria: 'Moratoria',
 }
 
+/**
+ * Lo que se entrega, verificado en el código de la app: el expediente de `/entrega` (DESIGN.md de la app §11.10), el
+ * libro de Excel con una hoja por cálculo (`reportData.ts`) y la constancia sellada (T-58, T-59).
+ */
+const ENTREGABLES = [
+  {
+    icono: FileText,
+    titulo: 'El expediente, en A4',
+    texto: 'Portada, índice y cada cálculo con su trazabilidad, el encabezado en cada hoja y el código de verificación de cada etapa sellada. Se imprime o se guarda en PDF.',
+  },
+  {
+    icono: FileSpreadsheet,
+    titulo: 'El Excel',
+    texto: 'El haber, la movilidad, la liquidación y las calculadoras se descargan en Excel, con los importes tal como los da el cálculo.',
+  },
+  {
+    icono: Stamp,
+    titulo: 'La constancia sellada',
+    texto: 'Al guardar, el servidor vuelve a correr el cálculo y lo sella: la fecha, las versiones del motor y de los datos, las huellas y una firma Ed25519, encadenada con la anterior del estudio.',
+  },
+] as const
+
 /** La fecha y la hora de la constancia, como las escribe el servidor (ISO con su huso): solo se reordenan. */
 function emitida(creada: string) {
   return `${formatIsoDate(creada.slice(0, 10))}, ${creada.slice(11, 16)} h`
@@ -31,28 +55,43 @@ function emitida(creada: string) {
 /** Si la constancia es la primera del estudio, su huella anterior es todo ceros. */
 const ES_LA_PRIMERA = /^sha256:0+$/.test(CONSTANCIA.huella_anterior)
 
-type FaseComprobacion = 'reposo' | 'escaneando' | 'encadenando' | 'verificada'
+type Comprobacion = 'reposo' | 'comprobando' | 'valida' | 'invalida' | 'sin-soporte'
+
+const RESULTADOS: Record<Exclude<Comprobacion, 'reposo' | 'comprobando'>, { icono: typeof ShieldCheck; titulo: string; texto: string }> = {
+  valida: {
+    icono: ShieldCheck,
+    titulo: 'La firma Ed25519 es válida',
+    texto: 'Corresponde a la huella del registro y a la clave pública de ejemplo: la constancia no se alteró desde que se emitió. Se comprobó en tu navegador.',
+  },
+  invalida: {
+    icono: ShieldAlert,
+    titulo: 'La firma no corresponde',
+    texto: 'La firma no respalda esta huella con la clave pública de ejemplo.',
+  },
+  'sin-soporte': {
+    icono: ShieldQuestion,
+    titulo: 'Este navegador no sabe comprobar Ed25519',
+    texto: 'La comprobación usa WebCrypto. Probá con una versión reciente de Chrome, Edge, Firefox o Safari.',
+  },
+}
+
+/** sitio-firma: la línea de lectura recorre el QR al menos este tiempo, para que se vea qué se está comprobando. */
+const LECTURA_MS = 900
 
 /**
- * «Una constancia que el juzgado puede comprobar» (DESIGN.md §11.17): certificado 3D foil con visor QR, pulso
- * viajero en la cadena de huellas, sello de lacre reactivo y apertura trazada de `contracts/ejemplos/verificacion.json`.
+ * «Lo que llevás al juzgado» (frontend/sitio/DESIGN.md §7, fila 6, y §8 `sitio-entrega` y `sitio-firma`): el
+ * expediente, el Excel y la constancia de ejemplo de la v4. «Comprobar la firma de este ejemplo» hace la cuenta de
+ * verdad, en el navegador, con la clave pública de ejemplo del contrato (`firmaEnElNavegador`, la misma de la
+ * verificación pública). El lacre se asienta solo si la firma es válida.
  */
 export function ConstanciaDeEjemplo() {
   const { Enlace } = useEntorno()
   const [copiado, setCopiado] = useState(false)
-  const [fase, setFase] = useState<FaseComprobacion>('reposo')
+  const [comprobacion, setComprobacion] = useState<Comprobacion>('reposo')
   const temporizadorCopia = useRef<number | undefined>(undefined)
-  const timersVerificacion = useRef<number[]>([])
+  const vigente = useRef(0)
 
-  function limpiarTimersVerificacion() {
-    for (const id of timersVerificacion.current) window.clearTimeout(id)
-    timersVerificacion.current = []
-  }
-
-  useEffect(() => () => {
-    window.clearTimeout(temporizadorCopia.current)
-    limpiarTimersVerificacion()
-  }, [])
+  useEffect(() => () => window.clearTimeout(temporizadorCopia.current), [])
 
   async function copiarCodigo() {
     try {
@@ -65,220 +104,158 @@ export function ConstanciaDeEjemplo() {
     }
   }
 
-  function simularComprobacion() {
-    limpiarTimersVerificacion()
-    if (!movimientoPermitido()) {
-      setFase('verificada')
-      return
-    }
-    setFase('escaneando')
-    const t1 = window.setTimeout(() => setFase('encadenando'), 450)
-    const t2 = window.setTimeout(() => setFase('verificada'), 1100)
-    timersVerificacion.current = [t1, t2]
+  async function comprobarFirma() {
+    const esta = ++vigente.current
+    setComprobacion('comprobando')
+    const espera = movimientoPermitido() ? new Promise((listo) => window.setTimeout(listo, LECTURA_MS)) : Promise.resolve()
+    const [valida] = await Promise.all([
+      firmaEnElNavegador({ huella_registro: CONSTANCIA.huella_registro, firma: CONSTANCIA.firma }, CLAVE_PUBLICA),
+      espera,
+    ])
+    if (esta !== vigente.current) return
+    setComprobacion(valida === null ? 'sin-soporte' : valida ? 'valida' : 'invalida')
   }
 
-  const firmaVerificada = VERIFICACION.registro_integro && VERIFICACION.firma_valida
+  const resultado = comprobacion === 'reposo' || comprobacion === 'comprobando' ? null : RESULTADOS[comprobacion]
+  const IconoResultado = resultado?.icono
 
   return (
-    <Seccion id="constancia" tono="noche" titulo="constancia-titulo" className="landing-constancia">
-      <div className="landing-contenedor landing-constancia-grilla">
-        <div className="landing-constancia-texto">
-          <div className="landing-constancia-cabeza-sec">
-            <EncabezadoDeSeccion id="constancia-titulo" rotulo="Constancias selladas" titulo="Una constancia que el juzgado puede comprobar">
-              <p>
-                Al guardar un cálculo, el servidor de Iusia lo vuelve a correr y emite una constancia: la fecha, las
-                versiones del motor y de los datos, las huellas de lo que se pidió y de lo que se respondió, y una firma
-                Ed25519. Cada constancia se encadena con la anterior del estudio, y el registro no admite cambios ni
-                borrados.
-              </p>
+    <Seccion id="entrega" tono="hondo" titulo="entrega-titulo" className="landing-constancia">
+      <div className="landing-contenedor">
+        <div className="s-reticula s-entrega">
+          <div className="s-texto">
+            <EncabezadoDeSeccion id="entrega-titulo" rotulo="La entrega" titulo={<>Lo que llevás <em>al juzgado</em></>}>
+              <p>Un caso calculado se entrega de tres maneras, y las tres dicen lo mismo.</p>
             </EncabezadoDeSeccion>
-            <FileteDeSeccion tono="noche" />
+            <ul className="s-entregables">
+              {ENTREGABLES.map(({ icono: Icono, titulo, texto }) => (
+                <li key={titulo}>
+                  <span className="s-entregable-icono" aria-hidden="true"><Icono size={20} strokeWidth={1.7} /></span>
+                  <div>
+                    <h3 className="s-entregable-titulo">{titulo}</h3>
+                    <p>{texto}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="s-entrega-lamina">
+              <ObraGrabada cargar={LAMINAS.entrega} ancho={480} alto={360} quieta={entregaQuietaUrl} margen="-10% 0px" />
+            </div>
           </div>
-          <ul className="landing-garantias">
-            <li>
-              <ShieldCheck aria-hidden="true" size={18} />
-              <span>Con el código o el QR, un juzgado, un perito o la contraparte la comprueban en Iusia, sin cuenta.</span>
-            </li>
-            <li>
-              <Fingerprint aria-hidden="true" size={18} />
-              <span>La verificación no muestra datos de la persona ni importes: la fecha, el cálculo, las versiones, las huellas y si la firma es válida.</span>
-            </li>
-          </ul>
+          <div className="s-pieza">
+            <TarjetaInclinada maxGrados={2.4} className="landing-constancia-tilt">
+              <article className="landing-constancia-hoja" aria-label="Constancia de ejemplo" data-comprobacion={comprobacion}>
+                <span className="landing-constancia-foil" aria-hidden="true" />
+                <Esquineros className="landing-constancia-esquineros" />
+                {/* El lacre, con la columna de la marca en relieve: se asienta solo con la firma válida. */}
+                <span className="landing-constancia-lacre" aria-hidden="true" data-verificada={comprobacion === 'valida' || undefined}>
+                  <svg viewBox="0 0 64 64" focusable="false">
+                    <circle cx="32" cy="32" r="27" className="landing-lacre-cordon" />
+                    <rect x="18" y="45" width="28" height="4" rx="1" />
+                    <path d="M22.5 41h19l1.8 4H20.7z" />
+                    <rect x="24.2" y="22.6" width="15.6" height="18.4" />
+                    <path d="M21.3 19.4h21.4l-2.6 3.2H23.9z" />
+                    <rect x="18" y="15" width="28" height="4.4" rx="1" />
+                  </svg>
+                </span>
+                <div className="landing-constancia-cabeza">
+                  <p className="landing-rotulo">Constancia de cálculo · ejemplo ficticio</p>
+                  <p className="landing-constancia-calculo">{CALCULOS[CONSTANCIA.calculo] ?? CONSTANCIA.calculo}</p>
+                </div>
+                <div className="landing-constancia-cuerpo">
+                  <dl className="landing-constancia-datos">
+                    <div>
+                      <dt>Código de verificación</dt>
+                      <dd className="landing-constancia-codigo-fila">
+                        <span className="landing-codigo">{CONSTANCIA.codigo_verificacion}</span>
+                        <button type="button" className="landing-copiar" onClick={copiarCodigo} data-copiado={copiado || undefined}>
+                          {copiado ? <Check aria-hidden="true" size={14} /> : <Copy aria-hidden="true" size={14} />}
+                          <span>{copiado ? 'Copiado' : 'Copiar código'}</span>
+                        </button>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Emitida</dt>
+                      <dd>{emitida(CONSTANCIA.creada)}</dd>
+                    </div>
+                    <div>
+                      <dt>Motor</dt>
+                      <dd>{CONSTANCIA.version_motor} · {CONSTANCIA.commit}</dd>
+                    </div>
+                    <div>
+                      <dt>Datos</dt>
+                      <dd>{formatPeriodo(CONSTANCIA.version_datos)}</dd>
+                    </div>
+                    <div className="landing-constancia-firma-bloque">
+                      <dt>Firma</dt>
+                      <dd className="landing-codigo landing-constancia-firma" title={CONSTANCIA.firma}>{abreviarHuella(CONSTANCIA.firma)}</dd>
+                    </div>
+                  </dl>
+                  <div className="landing-constancia-qr-marco" data-escaneando={comprobacion === 'comprobando' || undefined}>
+                    {comprobacion === 'comprobando' && <span className="landing-qr-visor" aria-hidden="true" />}
+                    <Suspense fallback={<span className="codigo-qr landing-constancia-qr" aria-hidden="true" />}>
+                      <CodigoQr valor={CONSTANCIA.verificacion_url} etiqueta={`Código QR para verificar la constancia ${CONSTANCIA.codigo_verificacion}`}
+                        className="landing-constancia-qr" />
+                    </Suspense>
+                  </div>
+                </div>
+
+                <div className="landing-cadena" data-encadenando={comprobacion === 'valida' || undefined}>
+                  <p className="landing-cadena-rotulo">La cadena de huellas</p>
+                  <ol className="landing-cadena-eslabones">
+                    <li>
+                      <span className="landing-cadena-sello" aria-hidden="true" />
+                      <span className="landing-cadena-nombre">Anterior</span>
+                      <code title={CONSTANCIA.huella_anterior}>{abreviarHuella(CONSTANCIA.huella_anterior)}</code>
+                      {ES_LA_PRIMERA && <span className="landing-cadena-nota">Es la primera del estudio</span>}
+                    </li>
+                    <li data-actual>
+                      <span className="landing-cadena-sello" aria-hidden="true" />
+                      <span className="landing-cadena-nombre">Esta constancia</span>
+                      <code title={CONSTANCIA.huella_registro}>{abreviarHuella(CONSTANCIA.huella_registro)}</code>
+                    </li>
+                    <li data-proxima>
+                      <span className="landing-cadena-sello" aria-hidden="true" />
+                      <span className="landing-cadena-nombre">Firma Ed25519</span>
+                      <span className="landing-cadena-nota">Sobre los 32 bytes de la huella del registro</span>
+                    </li>
+                  </ol>
+                </div>
+
+                <div className="landing-constancia-comprobacion">
+                  <div className="landing-constancia-acciones">
+                    <button type="button" className="landing-simular-btn" onClick={() => void comprobarFirma()}
+                      disabled={comprobacion === 'comprobando'}>
+                      <ShieldCheck aria-hidden="true" size={15} />
+                      {comprobacion === 'comprobando' ? 'Comprobando la firma…' : comprobacion === 'reposo' ? 'Comprobar la firma de este ejemplo' : 'Comprobar otra vez'}
+                    </button>
+                    <span className="landing-constancia-ejemplo-aviso">Con la clave pública de ejemplo del contrato</span>
+                  </div>
+                  <div className="landing-verificacion-vivo" role="status" aria-live="polite">
+                    {resultado && (
+                      <div className="landing-verificacion-resultado" data-estado={comprobacion}>
+                        <p className="landing-verificacion-estado">
+                          {IconoResultado && <IconoResultado aria-hidden="true" size={17} />}
+                          <span>{resultado.titulo}</span>
+                        </p>
+                        <p className="landing-verificacion-pie">{resultado.texto}</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </article>
+            </TarjetaInclinada>
+          </div>
+        </div>
+
+        <div className="s-entrega-pie">
           <BotonMagnetico>
-            <Enlace to="/verificacion" className="landing-secundario is-noche">
+            <Enlace to="/verificacion" className="landing-secundario">
               Verificar una constancia <ArrowRight aria-hidden="true" size={18} />
             </Enlace>
           </BotonMagnetico>
+          <p>Con el código o el QR, cualquiera la comprueba sin cuenta. La verificación no muestra datos de la persona ni importes.</p>
         </div>
-
-        <RevelaBloque delay={0.08} y={18}>
-          <TarjetaInclinada maxGrados={3.2} className="landing-constancia-tilt">
-            <article className="landing-constancia-hoja" aria-label="Constancia de ejemplo" data-comprobacion={fase}>
-              <span className="landing-constancia-foil" aria-hidden="true" />
-              <Esquineros className="landing-constancia-esquineros" />
-              {/* El sello de lacre, con la columna de la marca en relieve. */}
-              <span className="landing-constancia-lacre" aria-hidden="true" data-verificada={fase === 'verificada' || undefined}>
-                <svg viewBox="0 0 64 64" focusable="false">
-                  <circle cx="32" cy="32" r="27" className="landing-lacre-cordon" />
-                  <rect x="18" y="45" width="28" height="4" rx="1" />
-                  <path d="M22.5 41h19l1.8 4H20.7z" />
-                  <rect x="24.2" y="22.6" width="15.6" height="18.4" />
-                  <path d="M21.3 19.4h21.4l-2.6 3.2H23.9z" />
-                  <rect x="18" y="15" width="28" height="4.4" rx="1" />
-                </svg>
-              </span>
-              <div className="landing-constancia-cabeza">
-                <p className="landing-rotulo">Constancia de cálculo · ejemplo</p>
-                <p className="landing-constancia-calculo">{CALCULOS[CONSTANCIA.calculo] ?? CONSTANCIA.calculo}</p>
-              </div>
-              <div className="landing-constancia-cuerpo">
-                <dl className="landing-constancia-datos">
-                  <div>
-                    <dt>Código de verificación</dt>
-                    <dd className="landing-constancia-codigo-fila">
-                      <span className="landing-codigo">{CONSTANCIA.codigo_verificacion}</span>
-                      <button type="button" className="landing-copiar" onClick={copiarCodigo} data-copiado={copiado || undefined}>
-                        {copiado ? <Check aria-hidden="true" size={14} /> : <Copy aria-hidden="true" size={14} />}
-                        <span>{copiado ? 'Copiado' : 'Copiar código'}</span>
-                      </button>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Emitida</dt>
-                    <dd>{emitida(CONSTANCIA.creada)}</dd>
-                  </div>
-                  <div>
-                    <dt>Motor</dt>
-                    <dd>{CONSTANCIA.version_motor} · {CONSTANCIA.commit}</dd>
-                  </div>
-                  <div>
-                    <dt>Datos</dt>
-                    <dd>{formatPeriodo(CONSTANCIA.version_datos)}</dd>
-                  </div>
-                  <div className="landing-constancia-firma-bloque">
-                    <dt>Firma</dt>
-                    <dd className="landing-codigo landing-constancia-firma" title={CONSTANCIA.firma}>{abreviarHuella(CONSTANCIA.firma)}</dd>
-                  </div>
-                </dl>
-                <div className="landing-constancia-qr-marco" data-escaneando={fase === 'escaneando' || undefined}>
-                  {fase === 'escaneando' && <span className="landing-qr-visor" aria-hidden="true" />}
-                  <Suspense fallback={<span className="codigo-qr landing-constancia-qr" aria-hidden="true" />}>
-                    <CodigoQr valor={CONSTANCIA.verificacion_url} etiqueta={`Código QR para verificar la constancia ${CONSTANCIA.codigo_verificacion}`}
-                      className="landing-constancia-qr" />
-                  </Suspense>
-                </div>
-              </div>
-
-              <div className="landing-cadena" data-encadenando={(fase === 'encadenando' || fase === 'verificada') || undefined}>
-                <p className="landing-cadena-rotulo">La cadena de huellas</p>
-                <svg className="landing-cadena-guilloche" viewBox="0 0 600 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                  <path d="M0 20 C 25 2, 50 2, 75 20 S 125 38, 150 20 S 200 2, 225 20 S 275 38, 300 20 S 350 2, 375 20 S 425 38, 450 20 S 500 2, 525 20 S 575 38, 600 20" pathLength={1} />
-                  <path d="M0 20 C 25 38, 50 38, 75 20 S 125 2, 150 20 S 200 38, 225 20 S 275 2, 300 20 S 350 38, 375 20 S 425 2, 450 20 S 500 38, 525 20 S 575 2, 600 20" pathLength={1} />
-                  <path className="landing-cadena-pulso" d="M0 20 C 25 2, 50 2, 75 20 S 125 38, 150 20 S 200 2, 225 20 S 275 38, 300 20 S 350 2, 375 20 S 425 38, 450 20 S 500 2, 525 20 S 575 38, 600 20" pathLength={1} />
-                </svg>
-                <ol className="landing-cadena-eslabones">
-                  <li>
-                    <span className="landing-cadena-sello" aria-hidden="true" />
-                    <span className="landing-cadena-nombre">Anterior</span>
-                    <code title={CONSTANCIA.huella_anterior}>{abreviarHuella(CONSTANCIA.huella_anterior)}</code>
-                    {ES_LA_PRIMERA && <span className="landing-cadena-nota">Es la primera del estudio</span>}
-                  </li>
-                  <li data-actual>
-                    <span className="landing-cadena-sello" aria-hidden="true" />
-                    <span className="landing-cadena-nombre">Esta constancia</span>
-                    <code title={CONSTANCIA.huella_registro}>{abreviarHuella(CONSTANCIA.huella_registro)}</code>
-                  </li>
-                  <li data-proxima>
-                    <span className="landing-cadena-sello" aria-hidden="true" />
-                    <span className="landing-cadena-nombre">Firma Ed25519</span>
-                    <span className="landing-cadena-nota">
-                      {fase === 'verificada' ? 'Integridad y clave pública verificadas' : 'Encadena la próxima emisión'}
-                    </span>
-                  </li>
-                </ol>
-              </div>
-
-              <div className="landing-constancia-comprobacion">
-                <div className="landing-constancia-acciones">
-                  <button
-                    type="button"
-                    className="landing-simular-btn"
-                    onClick={simularComprobacion}
-                    disabled={fase === 'escaneando' || fase === 'encadenando'}
-                  >
-                    {fase === 'verificada'
-                      ? <><RotateCcw aria-hidden="true" size={15} /> Volver a simular comprobación</>
-                      : <><ShieldCheck aria-hidden="true" size={15} /> {fase === 'reposo' ? 'Simular comprobación' : 'Comprobando huellas…'}</>}
-                  </button>
-                  <span className="landing-constancia-ejemplo-aviso">Ejemplo ficticio del contrato</span>
-                </div>
-
-                <AnimatePresence initial={false}>
-                  {fase === 'verificada' && (
-                    <m.div
-                      key="verificada"
-                      className="landing-verificacion-resultado"
-                      role="status"
-                      aria-live="polite"
-                      initial={{ opacity: 0, height: 0, y: 6 }}
-                      animate={{ opacity: 1, height: 'auto', y: 0 }}
-                      exit={{ opacity: 0, height: 0 }}
-                      transition={{ duration: 0.32, ease: EASE_IMPRENTA }}
-                    >
-                      <div className="landing-verificacion-estado">
-                        <m.svg
-                          viewBox="0 0 24 24"
-                          width={16}
-                          height={16}
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth={2.5}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
-                        >
-                          <m.path
-                            d="M20 6 9 17l-5-5"
-                            initial={{ pathLength: 0 }}
-                            animate={{ pathLength: 1 }}
-                            transition={{ duration: 0.42, delay: 0.1, ease: EASE_IMPRENTA }}
-                          />
-                        </m.svg>
-                        <span>
-                          {firmaVerificada ? 'Registro íntegro · Firma Ed25519 válida' : 'Resultado de verificación'}
-                        </span>
-                      </div>
-                      <dl className="landing-verificacion-campos">
-                        <div>
-                          <dt>Código</dt>
-                          <dd className="landing-codigo">{VERIFICACION.codigo_verificacion}</dd>
-                        </div>
-                        <div>
-                          <dt>Motor</dt>
-                          <dd>v{VERIFICACION.version_motor}{VERIFICACION.commit ? ` · ${VERIFICACION.commit}` : ''}</dd>
-                        </div>
-                        <div>
-                          <dt>Datos oficiales</dt>
-                          <dd>{formatPeriodo(VERIFICACION.version_datos)}</dd>
-                        </div>
-                        <div>
-                          <dt>Huella del registro</dt>
-                          <dd className="landing-codigo" title={VERIFICACION.huella_registro}>
-                            {abreviarHuella(VERIFICACION.huella_registro)}
-                          </dd>
-                        </div>
-                      </dl>
-                      <p className="landing-verificacion-pie">
-                        Simulación local sobre el ejemplo ficticio.{' '}
-                        <Enlace to="/verificacion">Comprobar una constancia real</Enlace>
-                      </p>
-                    </m.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            </article>
-          </TarjetaInclinada>
-        </RevelaBloque>
       </div>
     </Seccion>
   )

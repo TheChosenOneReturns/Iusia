@@ -120,7 +120,7 @@ export function Esquineros({ className = '' }: { className?: string }) {
 /** Cinta guilloché continua para los cortes horizontales entre franjas de noche y papel. */
 export function BandaEmision({ className = '', tono = 'papel' }: {
   className?: string
-  tono?: 'papel' | 'noche'
+  tono?: 'papel' | 'hondo' | 'noche'
 }) {
   return (
     <div

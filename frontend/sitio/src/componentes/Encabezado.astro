@@ -1,8 +1,8 @@
 ---
 /**
- * El encabezado del sitio, fijo y sobre la noche (DESIGN.md §11.17). Arriba de todo es transparente y al bajar toma
- * la noche (sigue al desplazamiento, solo con CSS). En pantallas angostas la navegación va en un menú desplegable
- * hecho con `<details>`: funciona sin JavaScript.
+ * El encabezado del sitio, fijo y en marfil translúcido (frontend/sitio/DESIGN.md §7, fila 0). Arriba de todo es
+ * transparente y al bajar toma el marfil con desenfoque; la barra de progreso en oro sigue al desplazamiento, solo con
+ * CSS. En pantallas angostas la navegación va en un menú desplegable hecho con `<details>`: funciona sin JavaScript.
  */
 import { Marca } from '../../../src/components/brand/Marca'
 import { NombreIusia } from '../../../src/components/brand/NombreIusia'
@@ -24,11 +24,11 @@ const esActual = (href: string) => actual === href || (href !== '/' && actual.st
     <NombreIusia className="landing-marca-nombre" />
   </a>
   <nav aria-label="Principal" class="landing-anclas">
-    {NAVEGACION.map(({ href, texto }) => <a href={href} aria-current={esActual(href) ? 'page' : undefined}>{texto}</a>)}
+    {NAVEGACION.map(({ href, corto }) => <a href={href} aria-current={esActual(href) ? 'page' : undefined}>{corto}</a>)}
   </nav>
   <div class="landing-acciones">
-    <a href={urlIngresar()} class="landing-enlace-noche" data-llamado="ingresar">Ingresar</a>
-    <a href={urlApp('/crear-cuenta')} class="landing-cta is-noche" data-llamado="crear-cuenta">Crear cuenta</a>
+    <a href={urlIngresar()} class="landing-enlace" data-llamado="ingresar">Ingresar</a>
+    <a href={urlApp('/crear-cuenta')} class="landing-cta" data-llamado="crear-cuenta">Crear cuenta</a>
     <details class="sitio-menu">
       <summary aria-label="Menú del sitio"><span class="sitio-menu-icono" aria-hidden="true"></span></summary>
       <nav aria-label="Menú del sitio" class="sitio-menu-panel">
@@ -41,4 +41,5 @@ const esActual = (href: string) => actual === href || (href !== '/' && actual.st
       </nav>
     </details>
   </div>
+  <span class="landing-progreso is-css" aria-hidden="true"></span>
 </header>
