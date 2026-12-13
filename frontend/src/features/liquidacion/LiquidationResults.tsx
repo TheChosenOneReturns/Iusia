@@ -7,6 +7,7 @@ import { DataTableRegion } from '../../components/ui/DataTableRegion'
 import { RowDetailSheet, RowDetailTrigger } from '../../components/ui/RowDetailSheet'
 import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
 import { StatusPill } from '../../components/ui/StatusPill'
+import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { MoneyDisplay, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { useChangedCells } from '../../lib/useChangedCells'
@@ -669,6 +670,7 @@ export function LiquidationResults({
           Trazabilidad de la liquidación
         </h3>
         <StepTraceList steps={result.trazabilidad} />
+        <CriteriosAplicados criterios={result.criterios} />
       </section>
     </section>
   )

@@ -16,6 +16,8 @@ import { movementReport } from '../exportacion/reportData'
 import { MobilityChart } from './MobilityChart'
 import type { MovementResult } from './movementDraft'
 import { StateIllustration } from '../../components/ui/StateIllustration'
+import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
+import { unirCriterios } from '../../lib/criterios'
 
 const legalLabel = 'Criterio legal'
 const judicialLabel = 'Con tramos de sentencia'
@@ -392,10 +394,22 @@ export function MobilityResults({
               />
             )}
           </section>
+
+          <CriteriosDeLaMovilidad criterios={unirCriterios(legal?.criterios, judicial?.criterios)} />
         </>
       ) : (
         <p className="m-0 text-sm text-slate-700">El período base coincide con el período final.</p>
       )}
     </section>
+  )
+}
+
+/** Los criterios de los dos escenarios juntos: la movilidad no tiene advertencias, así que el estado va solo acá. */
+function CriteriosDeLaMovilidad({ criterios }: { criterios: Parameters<typeof CriteriosAplicados>[0]['criterios'] }) {
+  if (!criterios?.length) return null
+  return (
+    <div className="surface grid gap-3 p-4 sm:p-6">
+      <CriteriosAplicados criterios={criterios} />
+    </div>
   )
 }

@@ -88,7 +88,7 @@ describe('T-81 · resultados', () => {
 
   it('arma los Excel con los importes, los totales y la trazabilidad', () => {
     const intereses = interestReport(interesesResult.value as InterestResult, false)
-    expect(intereses.sheets.map(({ name }) => name)).toEqual(['Resumen', 'Importes', 'Trazabilidad', 'Advertencias'])
+    expect(intereses.sheets.map(({ name }) => name)).toEqual(['Resumen', 'Importes', 'Trazabilidad', 'Advertencias', 'Criterios'])
     expect(intereses.sheets[1].rows).toHaveLength(3 + 1)
     const actualizacion = updateReport(actualizacionResult.value as UpdateResult, false)
     expect(actualizacion.sheets[1].headers).toContain('Valor de la serie')

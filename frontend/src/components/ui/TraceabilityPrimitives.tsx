@@ -95,7 +95,7 @@ export function StepTraceList({ steps }: StepTraceListProps) {
         </div>
       )}
 
-      <ol role="list" className="grid gap-2.5 list-none p-0 m-0">
+      <ol role="list" aria-label="Pasos del cálculo" className="grid gap-2.5 list-none p-0 m-0">
         {steps.map((step, index) => (
           <li key={`${step.paso}-${index}`} className="min-w-0">
             <details

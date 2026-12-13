@@ -1722,6 +1722,17 @@ Sobre el contrato T-109 (issue #290): algunas sentencias ordenan «la tasa pasiv
 - **Resultado:** el sello de la calculadora dice «Tasa pasiva + 1,00 %», con el porcentaje del paso «Adicional que ordena la sentencia» de la API. Ese paso y el aviso llegan de la API tal cual; el coeficiente de cada importe y de cada mes ya lo incluye.
 - La liquidación lo nombra en el resumen del paso de ajustes («el adicional de la sentencia»).
 
+### 21.1y Criterios de interpretación (T-114)
+
+Sobre el contrato T-112 (B-12): cada resultado lista en `criterios` las decisiones de interpretación que usó el cálculo y si un previsionalista las validó. La pantalla no decide nada: el nombre, la descripción, la norma y el estado vienen de la API.
+
+- **Dónde:** `CriteriosAplicados`, al pie de la trazabilidad de cada resultado: haber inicial (y el escenario comparado), retiro, pensión, liquidación, calculadoras, moratoria y fechas de cese (dentro de «Trazabilidad de cada fecha»). En la movilidad y el comparativo, que no tienen un bloque de pasos debajo, va en su propia tarjeta; la movilidad junta los de los dos escenarios sin repetir (`unirCriterios`). Sin criterios, no aparece.
+- **Forma:** un grupo con nombre («Criterio de interpretación» o «N criterios de interpretación»), una línea que explica qué es un criterio y, si hay pendientes, qué quiere decir «Sin validar». Cada criterio va plegado como un paso (`trace-details`): a la vista, el nombre y su estado; al abrirlo, qué hace y su norma con el enlace al texto oficial, y la fecha de validación si la tiene.
+- **Estado:** la etiqueta siempre escrita («Sin validar» en ámbar, «Validado» en verde) y el filo del mismo tono a la izquierda. Con más de un criterio, el resumen dice «Todos sin validar», «N sin validar» o «Todos validados».
+- **Aviso:** la API ya suma a las advertencias la línea que nombra los pendientes. La pantalla la muestra tal cual, con las demás.
+- **Impresión y Excel:** al imprimir, los criterios se abren como los pasos. Las planillas suman la hoja «Criterios», con el nombre, el estado, la norma, qué hace y la fuente.
+- La lista de pasos se llama «Pasos del cálculo», así se cuentan aparte de los criterios.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

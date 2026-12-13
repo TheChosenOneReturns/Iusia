@@ -1855,6 +1855,24 @@ a.case-thread-link:hover {
   background: var(--surface-recessed);
 }
 
+/* ── Criterios de interpretación (B-12, T-114) ─────────────────────
+   Al pie de la trazabilidad: cada criterio plegado como un paso. El filo dice su estado
+   (ámbar sin validar, verde validado); el texto «Sin validar» o «Validado» va siempre escrito. */
+
+/* Solo cuando sigue a los pasos; sola en su tarjeta (movilidad, comparativo) no lleva la línea. */
+:where(*) + .criterios-aplicados {
+  padding-block-start: 0.75rem;
+  border-block-start: 1px dashed var(--color-slate-300);
+}
+
+.criterio-aplicado[data-estado='pendiente'] {
+  box-shadow: inset 3px 0 0 var(--tone-warning-accent);
+}
+
+.criterio-aplicado[data-estado='validado'] {
+  box-shadow: inset 3px 0 0 var(--tone-positive-accent);
+}
+
 /* ── Case Workspace & Wizard ────────────────────────────────────── */
 
 .case-workspace {

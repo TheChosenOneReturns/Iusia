@@ -1,6 +1,7 @@
 import { AlertCircle, AlertTriangle, Route } from 'lucide-react'
 import { apiEnv } from '../../api/client'
 import type { components } from '../../api/schema'
+import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
@@ -40,7 +41,11 @@ export function BenefitMessages({ error, failed }: { error?: components['schemas
 }
 
 export function BenefitEvidence({ result }: {
-  result: { advertencias: string[]; trazabilidad: components['schemas']['Paso'][] }
+  result: {
+    advertencias: string[]
+    trazabilidad: components['schemas']['Paso'][]
+    criterios?: components['schemas']['CriteriosAplicados']
+  }
 }) {
   return (
     <>
@@ -68,6 +73,7 @@ export function BenefitEvidence({ result }: {
           <h3 id="benefit-trace" className="surface-heading m-0">Trazabilidad del cálculo</h3>
         </div>
         <StepTraceList steps={result.trazabilidad} />
+        <CriteriosAplicados criterios={result.criterios} />
       </section>
     </>
   )

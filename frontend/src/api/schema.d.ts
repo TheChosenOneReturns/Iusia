@@ -138,6 +138,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/criterios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Registro de los criterios de interpretación del motor
+         * @description Cada criterio de interpretación que el motor puede aplicar: una decisión que la norma deja abierta, que sale de un
+         *     fallo o que toma el instructivo de ANSES, con su identificador estable, la norma que la sostiene y su estado.
+         *
+         *     - `validado`: un previsionalista lo revisó; trae la fecha y el PR que lo marcó.
+         *     - `pendiente`: todavía no lo validó nadie; trae el issue donde se discutió o se valida.
+         *
+         *     Cada resultado de cálculo lista en `criterios` los que usó (guía del backend, B-12). El registro vive en
+         *     `backend/data/criterios.csv`, así que su huella entra en la de los datos. Es público.
+         */
+        get: operations["listarCriterios"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/haber-inicial": {
         parameters: {
             query?: never;
@@ -1418,6 +1445,46 @@ export interface components {
             hasta: string | null;
         };
         /**
+         * @description Un criterio de interpretación del motor (B-12): una decisión que la norma no resuelve sola, que sale de un fallo
+         *     o que toma el instructivo de ANSES. Mientras está `pendiente`, ningún previsionalista lo validó.
+         */
+        Criterio: {
+            /** @description Identificador estable. No cambia aunque cambien el nombre o la descripción. */
+            id: string;
+            /** @description Nombre corto, para mostrar. */
+            nombre: string;
+            /** @description Qué hace el motor y por qué. */
+            descripcion: string;
+            /** @description Norma, fallo o instructivo que lo sostiene. */
+            norma: string;
+            /**
+             * Format: uri
+             * @description Enlace a la fuente, si existe.
+             */
+            fuente_url?: string;
+            /** @enum {string} */
+            estado: "validado" | "pendiente";
+            /** @description Issue del repositorio donde se discutió o donde se valida. */
+            issue?: number;
+            /** @description Fecha en que un previsionalista lo validó. Solo con `estado` `validado`. */
+            validado?: components["schemas"]["Fecha"];
+            /** @description PR que lo marcó validado. Solo con `estado` `validado`. */
+            pr?: number;
+        };
+        /**
+         * @description Los criterios de interpretación que usó este cálculo, en el orden del registro (`listarCriterios`), cada uno
+         *     una sola vez. Vacía si no usó ninguno. Un criterio aparece cuando el cálculo pasó por la regla que lo aplica,
+         *     aunque no haya cambiado el monto.
+         *
+         *     Si alguno está `pendiente` y el resultado tiene `advertencias`, la última advertencia los nombra, por ejemplo
+         *     `Usa 3 criterios de interpretación que todavía no validó un previsionalista: «A», «B» y «C».` Con uno solo:
+         *     `Usa un criterio de interpretación que todavía no validó un previsionalista: «A».`
+         */
+        CriteriosAplicados: components["schemas"]["Criterio"][];
+        RegistroCriterios: {
+            criterios: components["schemas"]["Criterio"][];
+        };
+        /**
          * @description Los montos oficiales que rigen en un mes (ver `obtenerMontos`). `movilidad`, `ipc_referencia` y `puam` vienen
          *     solo cuando están cargados para el mes; los demás montos, siempre.
          */
@@ -1908,6 +1975,7 @@ export interface components {
             servicios_propuestos: components["schemas"]["Servicio"][];
             trazabilidad: components["schemas"]["Paso"][];
             advertencias: string[];
+            criterios?: components["schemas"]["CriteriosAplicados"];
         };
         Requisito: {
             requisito: string;
@@ -2261,6 +2329,7 @@ export interface components {
             requisitos: components["schemas"]["Requisito"][];
             trazabilidad: components["schemas"]["Paso"][];
             advertencias: string[];
+            criterios?: components["schemas"]["CriteriosAplicados"];
             version_datos: components["schemas"]["Periodo"];
         };
         /**
@@ -2642,6 +2711,7 @@ export interface components {
             requisitos: components["schemas"]["Requisito"][];
             trazabilidad: components["schemas"]["Paso"][];
             advertencias: string[];
+            criterios?: components["schemas"]["CriteriosAplicados"];
             version_datos: components["schemas"]["Periodo"];
         };
         PensionSolicitud: {
@@ -2777,6 +2847,7 @@ export interface components {
             haber_maximo: components["schemas"]["Monto"];
             trazabilidad: components["schemas"]["Paso"][];
             advertencias: string[];
+            criterios?: components["schemas"]["CriteriosAplicados"];
             version_datos: components["schemas"]["Periodo"];
         };
         BeneficiarioPensionResultado: {
@@ -2936,6 +3007,7 @@ export interface components {
             version_datos: components["schemas"]["Periodo"];
             /** @description Con `minimo_garantizado`, los meses en que el haber quedó debajo del mínimo y se paga el mínimo. */
             meses_con_minimo?: number;
+            criterios?: components["schemas"]["CriteriosAplicados"];
         };
         HaberCobrado: {
             periodo: components["schemas"]["Periodo"];
@@ -3181,6 +3253,7 @@ export interface components {
              */
             trazabilidad: components["schemas"]["Paso"][];
             advertencias: string[];
+            criterios?: components["schemas"]["CriteriosAplicados"];
             version_datos: components["schemas"]["Periodo"];
         };
         ComparativoSolicitud: {
@@ -3300,6 +3373,7 @@ export interface components {
             /** @description "Lo que pagó ANSES" (o "Lo que pagó ANSES (estimado)"), con su cálculo. */
             trazabilidad: components["schemas"]["Paso"][];
             advertencias: string[];
+            criterios?: components["schemas"]["CriteriosAplicados"];
             version_datos: components["schemas"]["Periodo"];
         };
         FechasDeCeseSolicitud: {
@@ -3370,6 +3444,7 @@ export interface components {
             fechas: components["schemas"]["FechaDeCese"][];
             /** @description Las de la comparación (qué se compara y qué no se proyecta). */
             advertencias: string[];
+            criterios?: components["schemas"]["CriteriosAplicados"];
             version_datos: components["schemas"]["Periodo"];
         };
         Error: {
@@ -3976,6 +4051,7 @@ export interface components {
             };
             trazabilidad: components["schemas"]["Paso"][];
             advertencias: string[];
+            criterios?: components["schemas"]["CriteriosAplicados"];
             version_datos: components["schemas"]["Periodo"];
         };
         ImporteConInteres: {
@@ -4024,6 +4100,7 @@ export interface components {
             };
             trazabilidad: components["schemas"]["Paso"][];
             advertencias: string[];
+            criterios?: components["schemas"]["CriteriosAplicados"];
             version_datos: components["schemas"]["Periodo"];
         };
         ImporteActualizado: {
@@ -4312,6 +4389,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ManifiestoDatos"];
+                };
+            };
+        };
+    };
+    listarCriterios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Registro vigente, en su orden. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistroCriterios"];
                 };
             };
         };

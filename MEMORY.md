@@ -26,6 +26,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-13 · humano/t114-frontend-criterios · criterios de interpretación en cada resultado (T-114, #323, B-12)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-113 (#325), que está sobre T-112 (#324): es la que se mergea.
+- **Decisión:** `components/ui/CriteriosAplicados.tsx` va al pie de la trazabilidad de cada resultado (DESIGN.md §21.1y). Cada criterio va plegado como un paso, con «Sin validar» o «Validado» siempre escrito. La movilidad y el comparativo lo llevan en su propia tarjeta, y la movilidad junta los de los dos escenarios (`lib/criterios.ts`).
+- **Decisión:** las planillas suman la hoja «Criterios». La lista de pasos de `StepTraceList` se llama «Pasos del cálculo», y los e2e cuentan los pasos ahí, aparte de los criterios.
+- **Decisión:** `src/lib/casos/haberEjemplo.json`, la copia del dorado del mock, se regeneró con los criterios.
+- **Verificación:**
+  - 5 tests unitarios nuevos, tipos y lint. La suite completa da 3 fallas por tiempo (inicio, navegación y recorrido) que pasan solas.
+  - e2e con Prism: 39 de 39 (una corrida anterior tuvo una falla por tiempo al cargar Calculadoras, que pasa sola).
+  - En el navegador, contra el backend de la rama: el caso dorado muestra «Julio de 1994 entero va a la PAP» y el aviso; la calculadora de intereses con el adicional muestra dos criterios. Probado en claro, en oscuro y a 390 px sin desborde, y sin errores en la consola.
+- **Pendiente para la otra parte:** revisar el PR. Una pantalla nueva con un resultado de cálculo suma `<CriteriosAplicados criterios={resultado.criterios} />` debajo de sus pasos.
+
 ### 2026-12-13 · claude/t113-backend-criterios · registro de criterios y criterios aplicados (T-113, #322, B-12)
 
 - **Decisión:** el registro es `data/criterios.csv`: identificador, estado, nombre, descripción, norma, enlace, issue, y la fecha y el PR de la validación. Así su huella entra en la de los datos y una constancia dice con qué estado de los criterios salió. `tablas/criterios.py` exige issue en un pendiente, y fecha y PR en un validado.
