@@ -7,7 +7,7 @@ import pytest
 
 from motor.pension import AVISO_CONCURRENCIA
 from motor.servicios import duracion
-from tests.contrato import contrato, ejemplo, errores_contra
+from tests.contrato import contrato, ejemplo, errores_contra, sin_criterios
 
 METODOS = {"get", "post", "put", "patch", "delete"}
 
@@ -1447,7 +1447,7 @@ def test_pension_con_varios_beneficiarios_advierte_la_concurrencia(nombre):
     resultado = ejemplo(f"{nombre}.resultado.json")
 
     assert sum(b["tiene_derecho"] for b in resultado["beneficiarios"]) >= 2
-    assert resultado["advertencias"][-1] == AVISO_CONCURRENCIA
+    assert sin_criterios(resultado)["advertencias"][-1] == AVISO_CONCURRENCIA
 
 
 def test_pension_admite_otras_prestaciones_no_negativas():

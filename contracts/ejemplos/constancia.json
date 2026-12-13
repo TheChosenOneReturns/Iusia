@@ -12,15 +12,15 @@
       "id": "usr_4f8k2m9q",
       "nombre": "Laura Ficticia"
     },
-    "version_motor": "1.1.0",
+    "version_motor": "1.2.0",
     "commit": "87d2d87",
     "version_datos": "2026-12",
-    "huella_datos": "sha256:30e7d60f9bdae5128804e0afc66cc1bd5f421910eb7fb1b96ef032ed39f666ed",
+    "huella_datos": "sha256:ac73f880bd691d03ddd1de5d73013172c7fce99ade98390c0cbf5a4f1187e807",
     "huella_solicitud": "sha256:2986af54032c7bb209cba704cbc80bd31cf908d0de0eeeaf09830a7a6822dc6b",
-    "huella_respuesta": "sha256:1852173adc538de03995cdab476095813f01e611c900bfd163b58e2171483b43",
+    "huella_respuesta": "sha256:4b7ab0284c026ffcbbd7fbd641f4e67b1cce74783f6153c14af81752bff45832",
     "huella_anterior": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
-    "huella_registro": "sha256:c3b53f0a353756ce786a09b62bddc0a7c2a59c13484d71a9d6bf4f82d25e1747",
-    "firma": "ed25519:27WFH42bcTY7YpuinOng63wFxXdC2H4OfdVcaPFKnR3kFQVCsEmzMliGjl-JLB5gQ_VUL3qy1PGCTkUwUDXPAw",
+    "huella_registro": "sha256:6ee785d1151e1d73d2ca26dd9e6fa0da6e8fe3cd536cbc48d5a2155c80d0c9e6",
+    "firma": "ed25519:SElLC79Rv22rHuuFu6ABldoyr2jIGTnzS9Ba8zHT7tCkl83V1XOPcTEjf9dp41_HUDvuPItrD4cVNWc0IUhaCg",
     "solicitud": {
       "periodo_alta": "2026-11",
       "fecha_cese": "2026-10-31",
@@ -166,9 +166,21 @@
         }
       ],
       "advertencias": [
-        "Modo simulación: el promedio de remuneraciones fue informado por el usuario y no se recalculó desde la historia laboral."
+        "Modo simulación: el promedio de remuneraciones fue informado por el usuario y no se recalculó desde la historia laboral.",
+        "Usa un criterio de interpretación que todavía no validó un previsionalista: «Julio de 1994 entero va a la PAP»."
       ],
-      "version_datos": "2026-12"
+      "version_datos": "2026-12",
+      "criterios": [
+        {
+          "id": "PAP_DESDE_JULIO_1994",
+          "nombre": "Julio de 1994 entero va a la PAP",
+          "descripcion": "Los servicios hasta el 30/06/1994 cuentan para la PC y desde el 01/07/1994 para la PAP, aunque el Libro I de la Ley 24.241 rige desde el 15/07/1994: los aportes son mensuales y el Decreto 679/95 cuenta la PAP desde el mes de julio de 1994 inclusive.",
+          "norma": "Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+          "estado": "pendiente",
+          "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222",
+          "issue": 15
+        }
+      ]
     }
   }
 }

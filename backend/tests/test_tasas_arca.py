@@ -23,7 +23,7 @@ from motor.pagos_a_cuenta import imputar_pagos
 from tablas import SinDatos
 from tablas.frescura import REGLAS, por_norma
 from tablas.tasas_arca import cargar_tasas_arca
-from tests.contrato import ejemplo, errores_contra
+from tests.contrato import ejemplo, errores_contra, sin_criterios
 
 TABLA = cargar_tasas_arca()
 RESARCITORIO = TasaDeArca(TABLA, "arca_resarcitorio")
@@ -173,7 +173,7 @@ def test_el_ejemplo_de_la_liquidacion_es_coherente():
         assert Decimal(mes["interes"]) == interes
     totales = resultado["totales"]
     assert Decimal(totales["total"]) == Decimal(totales["capital"]) + Decimal(totales["intereses"])
-    assert resultado["advertencias"][-1] == AVISO_ARCA
+    assert sin_criterios(resultado)["advertencias"][-1] == AVISO_ARCA
 
 
 def test_calculadora_y_liquidacion_dan_lo_mismo_con_arca(cliente):

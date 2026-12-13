@@ -23,7 +23,7 @@ from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
 
-from motor import formato
+from motor import criterios, formato
 from motor.actualizacion import DatosFaltantes
 from motor.movilidad import ResultadoMovilidad
 from motor.tipos import (
@@ -361,6 +361,7 @@ def comparar_fechas_de_cese(
         paso = None
         comparable = resultado.haber_inicial
         if resultado.periodo_alta < periodo:
+            criterios.aplicar(criterios.FECHA_DE_CESE_A_UN_MISMO_MES)
             movilidad = calc.movilidad_legal(comparable, resultado.periodo_alta, periodo)
             comparable = movilidad.haber_final
             paso = _paso_comparable(

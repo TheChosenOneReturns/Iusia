@@ -15,7 +15,7 @@ from motor.criterios_interes import (
     TasaPasivaBcra,
     TasaPasivaConAdicional,
 )
-from tests.contrato import ejemplo, errores_contra
+from tests.contrato import ejemplo, errores_contra, sin_criterios
 
 SENTENCIA = "Juzgado ficticio N.º 0, sentencia de prueba"
 ADICIONAL = {"porcentaje_mensual": "1", "sentencia": SENTENCIA}
@@ -83,7 +83,9 @@ def test_el_ejemplo_suma_el_adicional_a_la_pasiva(cliente):
     pasos = [p["paso"] for p in con["trazabilidad"]]
     assert pasos[1] == "Adicional que ordena la sentencia"
     assert con["trazabilidad"][1]["norma"] == solicitud_sentencia()
-    assert con["advertencias"][-1] == AVISO_ADICIONAL.format(sentencia=solicitud_sentencia())
+    assert sin_criterios(con)["advertencias"][-1] == AVISO_ADICIONAL.format(
+        sentencia=solicitud_sentencia()
+    )
 
 
 def solicitud_sentencia() -> str:

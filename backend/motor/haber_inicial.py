@@ -7,7 +7,7 @@ antes de los topes. Ver docs/informe-tecnico-haber-jubilatorio.md, secciones 3, 
 from dataclasses import dataclass, replace
 from decimal import Decimal
 
-from motor import formato
+from motor import criterios, formato
 from motor.actualizacion import (
     DetallePromedio,
     FuenteDeActualizacion,
@@ -110,6 +110,7 @@ def _afiliacion_autonomo(s: SolicitudHaberInicial) -> list[Requisito]:
     inicios = [sv.desde for sv in s.servicios if sv.tipo == "autonomo" and sv.con_aportes]
     if not inicios:
         return []
+    criterios.aplicar(criterios.AFILIACION_AUTONOMO)
     desde = min(inicios)
     antiguedad = edad_cumplida(desde, s.fecha_cese) if desde <= s.fecha_cese else 0
     return [
@@ -554,6 +555,8 @@ def calcular_haber_inicial(
     if especial is None:
         topes = aplicar_topes(sin_topes, montos, "Haber inicial")
         haber, tope, paso_final = topes.haber, topes.tope, (topes.paso,)
+        if s.prestacion == "edad_avanzada" and tope == "minimo":
+            criterios.aplicar(criterios.MINIMO_EN_EDAD_AVANZADA)
     else:
         haber, tope, paso_final = especial.haber, especial.tope, ()
 
@@ -593,6 +596,8 @@ def calcular_haber_inicial(
 
     advertencias = list(promedios.advertencias)
     if aviso := getattr(montos, "advertencia", ""):
+        # Solo las altas de 04/1995 a 02/2009 traen el aviso de los montos de ANSES.
+        criterios.aplicar(criterios.MONTOS_DEL_ALTA_ANSES_1995_2009)
         advertencias.append(aviso)
     if recortado:
         advertencias.append(AVISO_TOPE_ANIOS)
@@ -604,6 +609,8 @@ def calcular_haber_inicial(
         advertencias.append(AVISO_REQUISITOS)
 
     via = _via_acceso(s, requisitos, haber_general)
+    if via == "computo_por_hijos":
+        criterios.aplicar(criterios.HIJOS_NO_SON_APORTES_EFECTIVOS)
     garantias = garantias_del_alta(
         haber,
         s.periodo_alta,
@@ -621,7 +628,9 @@ def calcular_haber_inicial(
         suplemento = garantias.suplemento.monto if garantias.suplemento is not None else Decimal(0)
         zona = bonificacion_zona_austral(s.zona_austral, s.periodo_alta, haber, suplemento)
         advertencias.append(AVISO_ZONA_AUSTRAL)
-    criterios = (
+        if garantias.bono is not None:
+            criterios.aplicar(criterios.BONO_SIN_ZONA_AUSTRAL)
+    judiciales = (
         _criterios_judiciales(
             computo,
             promedios.por_tipo,
@@ -653,7 +662,7 @@ def calcular_haber_inicial(
         bonificacion_zona_austral=zona,
         tasa_sustitucion=tasa_sustitucion(haber, formato.redondear(promedios.general)),
         alternativas=alternativas,
-        criterios_judiciales=criterios,
+        criterios_judiciales=judiciales,
         periodo_alta=s.periodo_alta,
         haber_inicial=haber,
         haber_sin_topes=sin_topes,

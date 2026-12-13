@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from motor import formato
+from motor import criterios, formato
 from motor.servicios import Computo, duracion, edad_cumplida, sumar_periodos, unir_periodos
 from motor.tipos import (
     AlcanceTitulo,
@@ -591,6 +591,7 @@ def requisitos_regimen_especial(
         _anios_regimen("Servicios en el Servicio Exterior", datos, 15, 20),
     ]
     if not datos.cargos:
+        criterios.aplicar(criterios.SERVICIO_EXTERIOR_DESIGNACION)
         return requisitos, [AVISO_DESIGNACION]
     primero = min(c.desde for c in datos.cargos)
     requisitos.append(
@@ -686,6 +687,8 @@ def _base_universitario(cargos: tuple[CargoEspecial, ...], cese: date, norma: st
                 fuente_url=URL_RES_33_2009,
             )
         )
+        if sin_60:
+            criterios.aplicar(criterios.CARGOS_CON_60_MESES)
         return _Base(valor, tuple(pasos), None, (AVISO_CARGOS_SIN_60,) if sin_60 else ())
 
     ventana = set(range(_mes(cese) - MESES_CARGO_UNIVERSITARIO + 1, _mes(cese) + 1))
@@ -796,6 +799,8 @@ def _base_120(cargos: tuple[CargoEspecial, ...], cese: date, regimen: str, norma
         )
     )
     avisos = (aviso_menos_de_120(len(elegidos)),) if len(elegidos) < MESES_PROMEDIO else ()
+    if avisos:
+        criterios.aplicar(criterios.ESPECIAL_MENOS_DE_120_MESES)
     remuneracion_cese = sum((c.remuneracion for c in _al_cese(cargos, cese)), Decimal(0))
     return _Base(valor, tuple(pasos), remuneracion_cese, avisos)
 
@@ -1081,6 +1086,7 @@ def _simultaneidad(
 ) -> tuple[ResultadoSimultaneidad, list[Paso], str | None]:
     """Ley 26.508 art. 1 inc. b y Res. SSS 33/2009 anexo art. 1 inc. b: mín(años × 2,7333 % ×
     82 %; 82 %) del mejor cargo. Sin aviso: ya no hay otra lectura en juego (issue #88)."""
+    criterios.aplicar(criterios.SIMULTANEIDAD_UNIVERSITARIA)
     simultaneidad = datos.simultaneidad
     mejor = simultaneidad.mejor_cargo
     unidos = unir_periodos(list(simultaneidad.periodos))

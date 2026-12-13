@@ -1,16 +1,79 @@
 {
   "summary": "Manifiesto abreviado: 3 de las 13 tablas",
   "value": {
-    "version_motor": "1.1.0",
+    "version_motor": "1.2.0",
     "commit": "87d2d87",
-    "huella_datos": "sha256:2e78c9ca021269a10545cfb1fed469d4cabab5a3f3a7da1321d1c1fa5e749c30",
+    "huella_datos": "sha256:ac73f880bd691d03ddd1de5d73013172c7fce99ade98390c0cbf5a4f1187e807",
     "tablas": [
+      {
+        "archivo": "badaro.csv",
+        "sha256": "36e0310bb7c1dcf5b859de9458040f1b4fdca209c69ce5d041915fc6901ff850",
+        "filas": 5,
+        "desde": "2003-01",
+        "hasta": "2007-01"
+      },
+      {
+        "archivo": "bases_imponibles_1994_2009.csv",
+        "sha256": "5cf43ae4af8239f331a1e7c676ce50df1f2edffbd486482952ad2ebddf2fb9f1",
+        "filas": 16,
+        "desde": "1994-02",
+        "hasta": "2008-07"
+      },
+      {
+        "archivo": "bono_previsional.csv",
+        "sha256": "02cd622b33f53317ff0298670435fec0cb4a93f2a5f68c038e56d27d70cf4718",
+        "filas": 59,
+        "desde": "2020-04",
+        "hasta": "2026-12"
+      },
+      {
+        "archivo": "criterios.csv",
+        "sha256": "b13f8c8e9a12cad894d0b9a5da98055aa607a236da657231a8b81daf8e735f2e",
+        "filas": 43,
+        "desde": "ADICIONAL_DE_LA_SENTENCIA",
+        "hasta": "ZONA_AUSTRAL_EN_RETIRO"
+      },
+      {
+        "archivo": "disposiciones_indice.csv",
+        "sha256": "25ffc74ee01503b051a5784c046e5005e94fc5904670763db64756c6f39b6280",
+        "filas": 2,
+        "desde": "2026-12",
+        "hasta": "2026-12"
+      },
       {
         "archivo": "indice_remuneraciones.csv",
         "sha256": "1eee7cebd1506a794f5c10370c9086584b6f9ac7ef0a8d57ee65dd960df91daa",
         "filas": 706,
         "desde": "1950",
         "hasta": "2027-02"
+      },
+      {
+        "archivo": "ipc_nacional.csv",
+        "sha256": "5ad6eed6cdcaf30bbf7b7cadb2e9f460af7f6c6028f46d5d72b684bd2e581009",
+        "filas": 119,
+        "desde": "2016-12",
+        "hasta": "2026-10"
+      },
+      {
+        "archivo": "isbic.csv",
+        "sha256": "b91a7f94c31021937d0ec8f57549e0ea809a83929d1f429af6edc470f674ede0",
+        "filas": 345,
+        "desde": "1988-01",
+        "hasta": "2016-09"
+      },
+      {
+        "archivo": "montos_1995_2009.csv",
+        "sha256": "804ca55ea9a8f127e1724c37cd8625c02f926de35fcd2652543269e6ef1fb2d8",
+        "filas": 14,
+        "desde": "1995-04",
+        "hasta": "2008-07"
+      },
+      {
+        "archivo": "montos_historicos.csv",
+        "sha256": "aa97f925baffd88d4d527890fc1ab921b1ff602d9f4651351e2c647e721be083",
+        "filas": 46,
+        "desde": "2009-03",
+        "hasta": "2024-06"
       },
       {
         "archivo": "montos_mensuales.csv",
@@ -20,11 +83,46 @@
         "hasta": "2026-12"
       },
       {
+        "archivo": "movilidad_historica.csv",
+        "sha256": "3b0322f82ced39f603dc5894767807ccc4d238d21b06114db647932179de7ff0",
+        "filas": 52,
+        "desde": "2004-09",
+        "hasta": "2024-06"
+      },
+      {
+        "archivo": "ripte.csv",
+        "sha256": "b55bb4710e43c6624e49ad589301fabb3545177c4f1de67aadc3f5391b856cc0",
+        "filas": 118,
+        "desde": "2016-12",
+        "hasta": "2026-09"
+      },
+      {
+        "archivo": "smvm.csv",
+        "sha256": "0d43349bcff70ff642374625fb50d57e553ca05303ce0f180777f1ddc144d2eb",
+        "filas": 74,
+        "desde": "2017-07",
+        "hasta": "2027-04"
+      },
+      {
         "archivo": "tasa_pasiva_bcra.csv",
-        "sha256": "6803e881009b5f65acb7ec976651e24127257c15a3365797a497e583ec1a9f6a",
-        "filas": 11569,
+        "sha256": "1b2f4563d1fef26d514cfc3ab0dfb1caa7e17aeb8622720a28575cda27daef06",
+        "filas": 11581,
         "desde": "1995-04-01",
-        "hasta": "2026-12-02"
+        "hasta": "2026-12-14"
+      },
+      {
+        "archivo": "tasas_arca.csv",
+        "sha256": "dbf923d519416b1d7d1b38ef08bfc42d9ecf93321ee5bb9f593bb1389480f1b8",
+        "filas": 38,
+        "desde": "1991-04-02",
+        "hasta": "2025-07-01"
+      },
+      {
+        "archivo": "zona_austral.csv",
+        "sha256": "c5956b58694a902f9b4ed7eddeba63380ff00cd737980774e08a888dc93dfc26",
+        "filas": 3,
+        "desde": "1972-03",
+        "hasta": "2008-10"
       }
     ]
   }

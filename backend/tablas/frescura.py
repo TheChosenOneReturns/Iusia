@@ -130,7 +130,13 @@ def por_norma(hasta: str, hoy: date) -> tuple[Estado, str]:
     return "al_dia", f"La última fila rige desde {hasta} hasta que una norma la cambie."
 
 
+def registro(hasta: str, hoy: date) -> tuple[Estado, str]:
+    """El registro de criterios (B-12) no vence: cambia cuando se valida un criterio."""
+    return "al_dia", "Registro de criterios: cambia cuando un previsionalista valida uno."
+
+
 REGLAS: dict[str, Regla] = {
+    "criterios.csv": registro,
     "montos_mensuales.csv": mes_en_curso(),
     "bono_previsional.csv": mes_en_curso(),
     "tasa_pasiva_bcra.csv": diaria(dias_aviso=3, dias_vencido=7),

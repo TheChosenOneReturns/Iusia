@@ -26,6 +26,19 @@ Reglas:
 
 ## Claude
 
+### 2026-12-13 · claude/t113-backend-criterios · registro de criterios y criterios aplicados (T-113, #322, B-12)
+
+- **Decisión:** el registro es `data/criterios.csv`: identificador, estado, nombre, descripción, norma, enlace, issue, y la fecha y el PR de la validación. Así su huella entra en la de los datos y una constancia dice con qué estado de los criterios salió. `tablas/criterios.py` exige issue en un pendiente, y fecha y PR en un validado.
+- **Decisión:** el motor marca cada criterio con `criterios.aplicar(ID)` en el punto donde aplica la regla. La API abre `criterios.registrar()` (un `ContextVar`) alrededor del cálculo. Así el motor no conoce el registro, y un cálculo compuesto suma los criterios de todos: comparativo, fechas de cese y vías de acceso.
+- **Decisión:** `VERSION_MOTOR` pasa a 1.2.0, porque todas las respuestas de cálculo suman `criterios`. Se regeneraron los ejemplos de constancias (huellas y firma con la clave de ejemplo), del caso guardado, de salud y del manifiesto.
+- **Verificación:** 1539 tests, 74 nuevos.
+  - El motor y el registro tienen los mismos 43 identificadores.
+  - Cada ejemplo dorado cita criterios del registro, y cada paso tiene norma.
+  - Cada criterio tiene un caso que lo dispara.
+- **Cómo validar un criterio:** su fila pasa a `validado`, con la fecha y el PR. El aviso deja de nombrarlo.
+- **Pendiente:** `Paso.insumos`, los valores de tabla de cada paso: la otra mitad de B-12.
+- **Pendiente para la otra parte:** la pantalla de T-114 (#323) muestra `criterios` en cada resultado.
+
 ### 2026-12-13 · claude/t112-contrato-criterios · criterios aplicados en cada resultado (T-112, #321, B-12)
 
 - **Contexto:** el humano pidió seguir con B-12 de `docs/guia-backend-lanzamiento.md`. Es la primera parte: los valores de tabla de cada paso (`Paso.insumos`) quedan para otra tarea.

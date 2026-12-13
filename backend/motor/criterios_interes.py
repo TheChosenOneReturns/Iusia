@@ -24,7 +24,7 @@ from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Protocol
 
-from motor import formato
+from motor import criterios, formato
 from motor.tipos import Paso, texto_decimal
 from tablas.montos import SinDatos
 from tablas.tasa_pasiva import TasaPasiva
@@ -266,12 +266,16 @@ def tasa_de_interes(
     if adicional is not None:
         if clave != PASIVA_BCRA:
             raise ValueError("El adicional del título va solo con la tasa pasiva del BCRA.")
+        criterios.aplicar(criterios.TASA_PASIVA_BCRA)
+        criterios.aplicar(criterios.ADICIONAL_DE_LA_SENTENCIA)
         return TasaPasivaConAdicional(TasaPasivaBcra(pasiva), adicional)
     if clave == PASIVA_BCRA:
+        criterios.aplicar(criterios.TASA_PASIVA_BCRA)
         return TasaPasivaBcra(pasiva)
     if clave in NORMA_ARCA:
         if arca is None:
             raise SinDatos("Faltan las tasas de ARCA.")
+        criterios.aplicar(criterios.TASAS_DE_ARCA)
         return TasaDeArca(arca, clave)
     raise ValueError(f"Tasa desconocida: {clave}.")
 

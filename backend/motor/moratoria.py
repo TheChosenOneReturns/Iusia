@@ -24,7 +24,7 @@ from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
-from motor import formato
+from motor import criterios, formato
 from motor.servicios import edad_cumplida
 from motor.tipos import Afiliado, Paso, Servicio, texto_monto
 
@@ -321,6 +321,10 @@ def planificar_moratoria(
     solicitud = mes(s.fecha_solicitud)
     abierta_unidad = VIGENCIA_UNIDAD_PAGO[0] <= s.fecha_solicitud <= VIGENCIA_UNIDAD_PAGO[1]
     advertencias: list[str] = []
+    criterios.aplicar(criterios.MORATORIA_DESDE_LOS_18)
+    criterios.aplicar(criterios.UCAP_EDAD_CUMPLIDA)
+    if s.fecha_solicitud > VIGENCIA_UNIDAD_PAGO[1]:
+        criterios.aplicar(criterios.UNIDAD_DE_PAGO_VENCIDA)
 
     def libres(regimen: RegimenMoratoria) -> list[str]:
         fin = min(FIN_RANGO[regimen], solicitud)
@@ -389,6 +393,9 @@ def planificar_moratoria(
             )
 
     if propuestos:
+        criterios.aplicar(criterios.MORATORIA_ORDEN_DE_REGIMENES)
+        if any(sv.regimen_moratoria == "ley_24476" for sv in propuestos):
+            criterios.aplicar(criterios.LEY_24476_SOLO_REQUISITO)
         advertencias.append(
             "Los meses regularizados cuentan solo para el requisito de servicios: no suman a la "
             "PC ni a la PAP (Ley 27.705 arts. 7 y 17). Para la Ley 24.476 es un criterio "

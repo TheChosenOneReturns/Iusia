@@ -4,7 +4,7 @@ import copy
 
 import pytest
 
-from tests.contrato import ejemplo, errores_contra
+from tests.contrato import ejemplo, errores_contra, sin_criterios
 
 
 def _plan(cliente, solicitud):
@@ -93,7 +93,7 @@ def test_con_30_anios_no_hace_falta_moratoria(cliente):
 
     assert resultado["meses_faltantes"] == 0
     assert resultado["servicios_propuestos"] == []
-    assert "no hace falta moratoria" in resultado["advertencias"][-1]
+    assert "no hace falta moratoria" in sin_criterios(resultado)["advertencias"][-1]
 
 
 def test_los_meses_registrados_sin_aportes_no_se_ofrecen(cliente):
