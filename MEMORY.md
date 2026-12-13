@@ -26,6 +26,21 @@ Reglas:
 
 ## Claude
 
+### 2026-12-12 · humano/t96-montos-periodo · montos de un período en las calculadoras (T-96, #282, pedido por el humano)
+
+- **Contexto:** lo hizo claude, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-95 (#281), que está sobre T-94 (#280).
+- **Decisión:** `/calculadoras` suma la pestaña «Montos de un período» (`features/calculadoras/MontosDelPeriodo.tsx`, DESIGN.md §11.16): un mes y la tabla de montos con la norma, el enlace y «Rige desde» de cada uno. La PUAM, la movilidad, el bono y el SMVM aparecen solo si la API los manda. En el teléfono, la norma y el mes van debajo del concepto.
+  - No valida la cobertura: el 404 `SIN_DATOS` trae el rango cargado y se muestra con el aviso de datos faltantes.
+  - El mes y el resultado viven en el caso (`calculadoras.montos` y `calculadoras.montos.resultado`). En el modo demostración, 2020-04 y 2005-09 piden su ejemplo a Prism.
+  - Va en un archivo propio para tocar poco `CalculadorasPage.tsx`, que también edita la sesión de las tasas de interés.
+- **Decisión:** `schema.d.ts` se regenera entero y trae la serie `remuneraciones` de T-91. `updateSeries` la nombra (con su rótulo y su ayuda) y `offeredUpdateSeries` deja el formulario con IPC, RIPTE e ISBIC: ofrecerla es la pantalla de T-91.
+- **Decisión:** `PublishedAmounts` muestra la movilidad, el IPC de referencia y la PUAM solo si vienen, porque el contrato los volvió opcionales. El último mes publicado siempre los trae: a la vista no cambia nada.
+- **Verificación:**
+  - 407 tests unitarios (4 nuevos en `montosDelPeriodo.test.tsx`), tipos, lint y build; paquete principal de 429,79 kB.
+  - Backend: 1383 tests y ruff.
+  - En el panel del navegador de la app, contra el backend de la rama: 09/2005 (cada monto con su mes y la nota del Decreto 1273/2005), 11/2026 a 390 px sin desborde, y 12/1994 con el aviso «Los montos oficiales están cargados de 1995-04 a 2026-12; falta 1994-12.» Sin errores en la consola, salvo el 404 esperado.
+- **Pendiente para la otra parte:** revisar el PR.
+
 ### 2026-12-12 · claude/t95-backend-montos-periodo · montos oficiales de cualquier mes (T-95, #281)
 
 - **Decisión:** `api/montos.py` arma `Montos` desde `montos_del_mes`, la misma función que da los montos del alta al haber inicial. Así la herramienta suelta y el cálculo no pueden separarse.
