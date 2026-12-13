@@ -15,8 +15,10 @@ import { formatDecimal, formatIsoDate, formatPeriodo } from '../../lib/format'
 import { CaseInput, CaseSelect, PlanillaInput, secondaryButton } from '../caso/CaseFields'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { interestReport, updateReport } from '../exportacion/reportData'
+import { TasaInteresSelector } from '../intereses/TasaInteresSelector'
+import { TASA_POR_DEFECTO, tasasInteres, type TasaInteres } from '../intereses/tasasInteres'
 import {
-  MAX_IMPORTES, importInterestRows, importUpdateRows, issuesByPath, parseInterest, parseUpdate, updateSeries,
+  MAX_IMPORTES, importInterestRows, importUpdateRows, interestExample, issuesByPath, parseInterest, parseUpdate, updateSeries,
   type InterestRequest, type InterestResult, type InterestRow, type UpdateRequest, type UpdateResult, type UpdateRow,
   type UpdateSeries,
 } from './calculatorDrafts'
@@ -28,16 +30,17 @@ const submitButton =
   'inline-flex min-h-12 items-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover aria-disabled:opacity-60'
 
 /**
- * Calculadoras (DESIGN.md §11.16, contrato T-79): los intereses de una lista de importes con la tasa pasiva del
- * BCRA y la actualización de importes por IPC, RIPTE o ISBIC. La pantalla no calcula: muestra lo que informa la API.
+ * Calculadoras (DESIGN.md §11.16, contratos T-79 y T-100): los intereses de una lista de importes con la tasa pasiva
+ * del BCRA o una de ARCA, y la actualización de importes por IPC, RIPTE o ISBIC. La pantalla no calcula: muestra lo
+ * que informa la API.
  */
 export function CalculadorasPage() {
   const [vista, setVista] = useCaseField<Vista>('calculadoras.vista', 'intereses')
   return (
     <div className="report-print grid min-w-0 gap-6">
       <PageHeader icon={Calculator} title="Calculadoras" vineta="abaco">
-        Los intereses de una lista de importes con la tasa pasiva del BCRA, y la actualización de importes por IPC, RIPTE
-        o ISBIC. Cada número sale con su fuente.
+        Los intereses de una lista de importes con la tasa pasiva del BCRA o las de ARCA, y la actualización de importes
+        por IPC, RIPTE o ISBIC. Cada número sale con su fuente.
       </PageHeader>
       <div role="group" aria-label="Calculadora" className="segmented-group no-print justify-self-start">
         <button type="button" className="segmented-btn" aria-pressed={vista === 'intereses'} onClick={() => setVista('intereses')}>
@@ -125,14 +128,18 @@ function appendRows<Row extends { id: number; monto: string }>(rows: Row[], adde
 
 function InterestCalculator() {
   const [draft, setDraft] = useCaseField('calculadoras.intereses', {
-    fecha_liquidacion: '', importes: [{ id: 0, fecha: '', monto: '', concepto: '' }] as InterestRow[],
+    fecha_liquidacion: '', tasa: TASA_POR_DEFECTO as TasaInteres, importes: [{ id: 0, fecha: '', monto: '', concepto: '' }] as InterestRow[],
   })
+  const tasa = draft.tasa ?? TASA_POR_DEFECTO
   const [saved, setSaved] = useCaseField<InterestResult | undefined>('calculadoras.intereses.resultado', undefined)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [reading, setReading] = useState(false)
   const validation = useRef<HTMLDivElement>(null)
   const calculation = useMutation({
-    mutationFn: (body: InterestRequest) => apiClient.POST('/v1/intereses', { body }),
+    mutationFn: (body: InterestRequest) => {
+      const example = apiEnv.mode === 'mock' ? interestExample(body) : undefined
+      return apiClient.POST('/v1/intereses', { body, ...(example ? { headers: { Prefer: 'example=' + example } } : {}) })
+    },
     gcTime: 0,
     onSuccess: ({ data }) => { if (data) setSaved(data) },
   })
@@ -158,8 +165,8 @@ function InterestCalculator() {
         <div className="grid gap-1">
           <h2 id="calc-intereses" className="surface-heading m-0">Calculadora de intereses</h2>
           <p className="m-0 text-sm text-slate-700 prose-measure">
-            Cada importe gana intereses desde su fecha hasta la de liquidación, con la tasa pasiva promedio del BCRA que fijó
-            la Corte en Spitale. Para una sentencia, con prescripción, aguinaldo y pagos a cuenta, usá la liquidación.
+            Cada importe gana intereses desde su fecha hasta la de liquidación, con la tasa que elijas. Para una sentencia,
+            con prescripción, aguinaldo y pagos a cuenta, usá la liquidación.
           </p>
         </div>
         {Object.keys(errors).length > 0 && <ErrorSummary ref={validation} errors={errors} title="Revisá estos campos antes de calcular" />}
@@ -169,6 +176,8 @@ function InterestCalculator() {
             hint="Hasta cuándo corren los intereses." value={draft.fecha_liquidacion} error={errors.fecha_liquidacion}
             onChange={(fecha_liquidacion) => setDraft((current) => ({ ...current, fecha_liquidacion }))} />
         </fieldset>
+        <TasaInteresSelector name="calc-tasa" value={tasa} disabled={calculation.isPending}
+          onChange={(nueva) => setDraft((current) => ({ ...current, tasa: nueva }))} />
         <RowsEditor kind="fecha" rows={draft.importes} errors={errors} disabled={calculation.isPending}
           blank={() => ({ fecha: '', monto: '', concepto: '' })}
           onChange={(importes) => setDraft((current) => ({ ...current, importes }))} />
@@ -180,7 +189,9 @@ function InterestCalculator() {
             return added.length
           }} />
         <ApiMessage error={calculation.data?.error} failed={calculation.isError || (calculation.isSuccess && !result)}
-          suggestion="La tasa pasiva está cargada desde el 01/04/1991 hasta la última publicación del BCRA." />
+          suggestion={tasa === TASA_POR_DEFECTO
+            ? 'La tasa pasiva está cargada desde el 01/04/1991 hasta la última publicación del BCRA.'
+            : 'Las tasas de ARCA están cargadas desde el 02/04/1991.'} />
         <div className="flex justify-end">
           <button type="submit" className={submitButton} aria-disabled={calculation.isPending || reading}>
             {calculation.isPending ? 'Calculando…' : 'Calcular intereses'} <ArrowRight aria-hidden="true" size={16} />
@@ -320,7 +331,7 @@ function Kpi({ label, children, tone }: { label: string; children: ReactNode; to
 export function InterestResults({ result }: { result: InterestResult }) {
   return (
     <ResultLayout id="calc-resultado-intereses" title="Total con intereses" amount={result.totales.total} source={result}
-      seal={`Tasa pasiva al ${formatIsoDate(result.fecha_liquidacion)}`}
+      seal={`${tasasInteres[result.tasa].sello} al ${formatIsoDate(result.fecha_liquidacion)}`}
       report={<ExportToolbar buildReport={() => interestReport(result, apiEnv.mode === 'mock')} />}
       warnings={result.advertencias} trace={result.trazabilidad}
       kpis={<>

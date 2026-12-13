@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { components } from '../../api/schema'
 import { contractDate, contractMoney, contractMonth } from '../../lib/contractFields'
 import { fechaDePlanilla, importeDePlanilla, periodoDePlanilla, readCsvRows } from '../../lib/readCsvRows'
+import { TASAS_INTERES, TASA_POR_DEFECTO, type TasaInteres } from '../intereses/tasasInteres'
 
 export type InterestRequest = components['schemas']['InteresesSolicitud']
 export type InterestResult = components['schemas']['InteresesResultado']
@@ -31,6 +32,7 @@ const withoutEmpty = <T extends { concepto?: string }>({ concepto, ...row }: T) 
 
 export const interestSchema = z.object({
   fecha_liquidacion: contractDate,
+  tasa: z.enum(TASAS_INTERES).default(TASA_POR_DEFECTO),
   importes: rows(z.object({ fecha: contractDate, monto: positiveMoney, concepto: concept })),
 }).superRefine(({ fecha_liquidacion, importes }, context) => {
   // La misma regla que la API (contrato T-79): ningún importe posterior a la liquidación.
@@ -39,8 +41,8 @@ export const interestSchema = z.object({
       context.addIssue({ code: z.ZodIssueCode.custom, path: ['importes', index, 'fecha'], message: 'La fecha no puede ser posterior a la de liquidación.' })
     }
   })
-}).transform(({ fecha_liquidacion, importes }): InterestRequest => ({
-  fecha_liquidacion, tasa: 'pasiva_bcra', importes: importes.map(withoutEmpty),
+}).transform(({ fecha_liquidacion, tasa, importes }): InterestRequest => ({
+  fecha_liquidacion, tasa, importes: importes.map(withoutEmpty),
 }))
 
 export const updateSchema = z.object({
@@ -57,8 +59,14 @@ const withoutId = <T extends { id: number }>(row: T): Omit<T, 'id'> => {
   return copy as Omit<T, 'id'>
 }
 
-export function parseInterest(draft: { fecha_liquidacion: string; importes: InterestRow[] }) {
-  return interestSchema.safeParse({ ...draft, importes: draft.importes.map(withoutId) })
+/** `tasa` falta en un borrador guardado antes de T-100: vale la tasa pasiva, como entonces. */
+export function parseInterest(draft: { fecha_liquidacion: string; tasa?: TasaInteres; importes: InterestRow[] }) {
+  return interestSchema.safeParse({ ...draft, tasa: draft.tasa ?? TASA_POR_DEFECTO, importes: draft.importes.map(withoutId) })
+}
+
+/** En modo demostración, Prism devuelve el ejemplo de la tasa de ARCA si se eligió una (contrato T-100). */
+export function interestExample(request: InterestRequest) {
+  return request.tasa && request.tasa !== TASA_POR_DEFECTO ? 'arca_resarcitorio' : undefined
 }
 
 export function parseUpdate(draft: { serie: UpdateSeries | ''; periodo_destino: string; importes: UpdateRow[] }) {

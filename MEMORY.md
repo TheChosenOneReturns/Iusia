@@ -26,6 +26,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-12 · humano/t102-frontend-tasas-arca · elegir la tasa de interés en Calculadoras y Liquidación (T-102, #289, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-101 (#288) y T-100 (#287): es la que se mergea.
+- **Decisión:** `features/intereses/` tiene las etiquetas (`tasasInteres.ts`: nombre, sello corto, norma y ayuda) y `TasaInteresSelector`, un grupo de opciones con la norma de cada tasa a la vista. Lo usan Calculadoras › Intereses (debajo de la fecha de liquidación) y el paso «Ajustes» de Liquidación (después del aporte al INSSJP). La tasa vigente y las resoluciones aplicadas llegan en la trazabilidad de la API.
+- **Decisión:** la pasiva del BCRA viene elegida. En la calculadora siempre viaja (`tasa` ya existía); en la liquidación viaja solo otra tasa, así las solicitudes de siempre no cambian. Un borrador guardado antes no trae `tasa` y sigue con la pasiva.
+- **Decisión:** el sello del veredicto usa una etiqueta corta («Resarcitoria ARCA al 30/11/2026»): con el nombre completo, el texto medía 430 px para un anillo de 272. «Tasa pasiva» queda como estaba.
+- **Decisión:** `schema.d.ts` queda como en `main` más T-100: regenerado, sin la serie `remuneraciones` (T-91), que `updateSeries` todavía no nombra.
+- **Verificación:**
+  - 7 tests nuevos (`tasasInteres.test.tsx`), tipos, lint y build. La suite completa dio 2 fallas por tiempo (inicio y recorrido) que pasan solas, como en T-87.
+  - En el navegador, contra el backend de T-101: la calculadora con la tasa resarcitoria da $ 7.218,75 para $ 25.000,00 del 15/01/2026 y $ 147.581,67 para $ 100.000,00 del 31/03/2024; la liquidación del ejemplo dorado, $ 659.623,93 de intereses y $ 1.910.808,01 de total. Sin errores en la consola.
+- **Pendiente para la otra parte:** revisar el PR. Una pantalla nueva con intereses usa `TasaInteresSelector` y nunca calcula el interés.
+
 ### 2026-12-12 · claude/t101-backend-tasas-arca · backend de las tasas de interés de ARCA (T-101, #288)
 
 - **Decisión:** `data/tasas_arca.csv` tiene las 38 filas de la tabla oficial de ARCA desde el 02/04/1991, con la norma de cada período; un test las comparó con la página de ARCA el 12/12/2026. La última fila (Res. ME 823/2025) rige sin fin: regla de frescura `por_norma`. Antes del 01/04/1991 la tabla de ARCA corresponde al régimen anterior: no se carga y la API responde 404.

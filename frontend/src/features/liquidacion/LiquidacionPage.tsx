@@ -17,6 +17,8 @@ import { PaymentLedger } from './PaymentLedger'
 import { RecognizedPayments } from './RecognizedPayments'
 import { AporteInssjpSelector, PagosACuenta } from './PagosYAporte'
 import { ZonaAustralField } from '../garantias/ZonaAustralField'
+import { TasaInteresSelector } from '../intereses/TasaInteresSelector'
+import { TASA_POR_DEFECTO, tasasInteres } from '../intereses/tasasInteres'
 import { zonasAustrales } from '../caso/caseLabels'
 import { usePreviousResult } from '../../lib/useChangedCells'
 import {
@@ -64,7 +66,7 @@ type Handoff = {
 /** A qué paso pertenece cada campo: los errores llevan al primer paso que los tiene. */
 const liquidationStepOf = (field: string) =>
   /^(periodo_alta|haber_inicial_judicial|fecha_reclamo|fecha_liquidacion)(\.|$)/.test(field) ? 0
-    : /^(tramos_sentencia|pagos_reconocidos|pagos_a_cuenta|aporte_inssjp|zona_austral)(\.|$)/.test(field) ? 2
+    : /^(tramos_sentencia|pagos_reconocidos|pagos_a_cuenta|aporte_inssjp|zona_austral|tasa)(\.|$)/.test(field) ? 2
       : 1
 
 export function LiquidacionPage() {
@@ -179,6 +181,7 @@ export function LiquidacionPage() {
     ...contar(draft.pagos_a_cuenta?.length ?? 0, 'pago a cuenta', 'pagos a cuenta'),
     ...(draft.aporte_inssjp ? ['el descuento del aporte al INSSJP'] : []),
     ...(draft.zona_austral ? [`la residencia en ${zonasAustrales[draft.zona_austral]}`] : []),
+    ...(draft.tasa && draft.tasa !== TASA_POR_DEFECTO ? [`la ${tasasInteres[draft.tasa].label.toLowerCase()}`] : []),
   ]
   const separate = separateAmounts.filter((key) => registrar[key])
   const toggleSeparate = (key: SeparateAmount, checked: boolean) => edit({ registrar: { ...registrar, [key]: checked } })
@@ -319,6 +322,12 @@ export function LiquidacionPage() {
 
         <AporteInssjpSelector value={draft.aporte_inssjp ?? ''} disabled={calculation.isPending}
           onChange={(aporte_inssjp) => edit({ aporte_inssjp })} />
+
+        <TasaInteresSelector name="liquidacion-tasa" value={draft.tasa ?? TASA_POR_DEFECTO} disabled={calculation.isPending}
+          onChange={(tasa) => edit({ tasa })}>
+          Los intereses corren desde el último día de cada mes hasta la fecha de liquidación. Para una deuda previsional,
+          la Corte fijó la tasa pasiva: elegí otra solo si la sentencia la ordena.
+        </TasaInteresSelector>
 
         <ZonaAustralField id="liquidacion-zona-austral" value={draft.zona_austral ?? ''} disabled={calculation.isPending}
           error={errors.zona_austral} onChange={(zona_austral) => edit({ zona_austral })}
