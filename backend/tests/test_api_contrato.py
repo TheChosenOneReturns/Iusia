@@ -7,7 +7,13 @@ import pytest
 
 from motor.pension import AVISO_CONCURRENCIA
 from motor.servicios import duracion
-from tests.contrato import contrato, ejemplo, errores_contra
+from tests.contrato import (
+    contrato,
+    ejemplo,
+    errores_contra,
+    errores_de_montos_t95,
+    sin_campos_t95,
+)
 
 METODOS = {"get", "post", "put", "patch", "delete"}
 
@@ -35,8 +41,8 @@ def test_montos_de_noviembre_2026_coinciden_con_el_ejemplo(cliente):
     respuesta = cliente.get("/v1/montos/2026-11")
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == ejemplo("montos-2026-11.json")
-    assert errores_contra("Montos", respuesta.json()) == []
+    assert respuesta.json() == sin_campos_t95(ejemplo("montos-2026-11.json"))
+    assert errores_de_montos_t95(respuesta.json()) == []
 
 
 def test_montos_de_julio_2024_ya_tienen_movilidad(cliente):
@@ -46,7 +52,65 @@ def test_montos_de_julio_2024_ya_tienen_movilidad(cliente):
     assert cuerpo["ipc_referencia"] == "2024-05"
     assert cuerpo["bono_previsional"]["norma"] == "Decreto 552/2024 art. 1"
     assert cuerpo["smvm"]["monto"] == "254231.91"  # Res. CNEPYSMVM 13/2024
-    assert errores_contra("Montos", cuerpo) == []
+    assert errores_de_montos_t95(cuerpo) == []
+
+
+# --- Montos de cualquier mes desde 1995 (T-94) ------------------------------------------------
+
+EJEMPLOS_MONTOS = ("montos-2026-11.json", "montos-2020-04.json", "montos-2005-09.json")
+
+
+@pytest.mark.parametrize("nombre", EJEMPLOS_MONTOS)
+def test_ejemplos_de_montos_cumplen_el_contrato(nombre):
+    montos = ejemplo(nombre)
+
+    assert errores_contra("Montos", montos) == []
+    # Una norma por cada monto que viene, y ninguna de más.
+    conceptos = {"haber_minimo", "haber_maximo", "pbu", "puam", "base_imponible_minima"}
+    conceptos |= {"base_imponible_maxima"}
+    assert set(montos["normas"]) == conceptos & set(montos)
+    assert all(n["vigente_desde"] <= montos["periodo"] for n in montos["normas"].values())
+
+
+def test_montos_de_noviembre_2026_citan_la_resolucion_mensual():
+    montos = ejemplo("montos-2026-11.json")
+
+    cita = {
+        "norma": "Res. ANSES 304/2026",
+        "fuente_url": montos["fuente_url"],
+        "vigente_desde": "2026-11",
+    }
+    assert set(map(str, montos["normas"].values())) == {str(cita)}
+
+
+def test_montos_de_abril_2020_traen_la_puam_como_80_por_ciento_del_minimo():
+    montos = ejemplo("montos-2020-04.json")
+
+    # La Res. ANSES 76/2020 rige de marzo a mayo 2020; abril no tiene movilidad mensual.
+    assert "movilidad" not in montos and "ipc_referencia" not in montos
+    assert montos["normas"]["haber_minimo"]["vigente_desde"] == "2020-03"
+    # Ley 27.260 art. 14: 80 % del haber mínimo, redondeado al centavo.
+    puam = (Decimal(montos["haber_minimo"]) * Decimal("0.80")).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
+    assert montos["puam"] == f"{puam}" == "12713.19"
+    assert montos["normas"]["puam"]["norma"] == "Ley 27.260 art. 14: 80 % del haber mínimo"
+    assert montos["bono_previsional"]["monto"] == "3000.00"  # Decreto 309/2020
+
+
+def test_montos_de_septiembre_2005_citan_una_norma_por_monto():
+    montos = ejemplo("montos-2005-09.json")
+    normas = montos["normas"]
+
+    assert "puam" not in montos  # la PUAM rige desde 2016-07
+    assert normas["haber_minimo"]["vigente_desde"] == "2005-07"  # Decreto 748/2005
+    assert normas["haber_maximo"]["vigente_desde"] == "1995-04"  # Ley 24.463 art. 9 inc. 3
+    assert "LEY_C_024463" in normas["haber_maximo"]["fuente_url"]
+    assert normas["pbu"]["vigente_desde"] == "1997-04"  # 2,5 MOPRE de $ 80
+    assert Decimal(montos["pbu"]) == Decimal("2.5") * 80
+    assert normas["base_imponible_maxima"]["vigente_desde"] == "2000-01"
+    assert Decimal(montos["base_imponible_maxima"]) == 60 * 80  # 60 MOPRE
+    assert "Decreto 1273/2005" in montos["notas"][0]
 
 
 def test_montos_de_un_periodo_sin_datos(cliente):

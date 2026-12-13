@@ -13,6 +13,38 @@
     "norma": "Res. ANSES 304/2026",
     "fuente": "Boletín Oficial, 28/10/2026",
     "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+    "normas": {
+      "haber_minimo": {
+        "norma": "Res. ANSES 304/2026",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+        "vigente_desde": "2026-11"
+      },
+      "haber_maximo": {
+        "norma": "Res. ANSES 304/2026",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+        "vigente_desde": "2026-11"
+      },
+      "pbu": {
+        "norma": "Res. ANSES 304/2026",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+        "vigente_desde": "2026-11"
+      },
+      "puam": {
+        "norma": "Res. ANSES 304/2026",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+        "vigente_desde": "2026-11"
+      },
+      "base_imponible_minima": {
+        "norma": "Res. ANSES 304/2026",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+        "vigente_desde": "2026-11"
+      },
+      "base_imponible_maxima": {
+        "norma": "Res. ANSES 304/2026",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+        "vigente_desde": "2026-11"
+      }
+    },
     "bono_previsional": {
       "monto": "70000.00",
       "norma": "Decreto 1296/2026 art. 1",

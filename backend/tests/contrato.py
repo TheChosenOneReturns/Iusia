@@ -49,3 +49,17 @@ def ejemplo(nombre: str) -> object:
     """Valor (`value`) de un ejemplo de contracts/ejemplos/."""
     with open(RAIZ_CONTRATOS / "ejemplos" / nombre, encoding="utf-8") as archivo:
         return json.load(archivo)["value"]
+
+
+CAMPOS_T95 = ("normas", "notas")
+"""Campos de `Montos` que suma el contrato T-94 y el backend recién en T-95 (#281)."""
+
+
+def sin_campos_t95(montos: dict) -> dict:
+    """`Montos` sin los campos de T-94, para comparar con el backend hasta T-95."""
+    return {clave: valor for clave, valor in montos.items() if clave not in CAMPOS_T95}
+
+
+def errores_de_montos_t95(montos: dict) -> list[str]:
+    """Violaciones de `Montos` sin contar la falta de `normas`, que el backend suma en T-95."""
+    return [e for e in errores_contra("Montos", montos) if "'normas' is a required" not in e]
