@@ -22,6 +22,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from tablas.indices import DefinicionSerie, Serie
+from tablas.insumos import Insumo
 from tablas.montos import ErrorDeTabla, SinDatos
 from tablas.periodos import es_periodo
 
@@ -42,6 +43,7 @@ DEFINICION_ISBIC = DefinicionSerie(
     unidad="índice base 1988 = 100",
     fuente=FUENTE_ISBIC,
     fuente_url=FUENTE_URL_ISBIC,
+    columna="indice",
 )
 
 
@@ -111,6 +113,7 @@ DEFINICION_REMUNERACIONES = DefinicionSerie(
     unidad="índice sin base fija: vale el cociente entre dos meses",
     fuente=DISPOSICIONES_INDICE[-1].fuente,
     fuente_url=FUENTE_URL_INDICE,
+    columna="indice",
 )
 """GET /v1/indices/remuneraciones cita la última disposición: su anexo trae la serie entera."""
 
@@ -146,6 +149,19 @@ class IndiceRemuneraciones:
         raise SinDatos(
             f"El índice de remuneraciones ({DISPOSICION_INDICE}) llega hasta "
             f"{self.ultimo_periodo}; falta {periodo}."
+        )
+
+    def insumo(self, periodo: str, concepto: str, norma: str, fuente_url: str) -> Insumo:
+        """El índice de un mes como insumo de un paso (B-12)."""
+        return Insumo(
+            concepto=concepto,
+            valor=self.valor(periodo),
+            unidad="coeficiente",
+            tabla=ARCHIVO_INDICE,
+            clave=periodo if periodo in self.mensuales else periodo[:4],
+            campo="indice",
+            norma=norma,
+            fuente_url=fuente_url,
         )
 
     def serie(self) -> Serie:

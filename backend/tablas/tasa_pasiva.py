@@ -18,6 +18,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from tablas.indices import CARPETA_DATOS, DefinicionSerie, Serie
+from tablas.insumos import Insumo
 from tablas.montos import ErrorDeTabla, SinDatos
 
 ARCHIVO = "tasa_pasiva_bcra.csv"
@@ -38,6 +39,7 @@ DEFINICION_MENSUAL = DefinicionSerie(
     unidad="índice base 31/03/1991 = 100 (100 + porcentaje acumulado)",
     fuente=f"{FUENTE}, API de estadísticas, variable {VARIABLE_BCRA}",
     fuente_url=FUENTE_URL,
+    columna=None,
 )
 
 
@@ -68,6 +70,20 @@ class TasaPasiva:
                 f"{self.ultima_fecha:%d/%m/%Y}; falta el {fecha:%d/%m/%Y}."
             )
         return 100 + self.acumulado[fecha]
+
+    def insumo(self, fecha: date, concepto: str) -> Insumo:
+        """El porcentaje acumulado del día como insumo de un paso (B-12)."""
+        self.indice(fecha)  # mismo error que el cálculo si falta el día
+        return Insumo(
+            concepto=concepto,
+            valor=self.acumulado[fecha],
+            unidad="porcentaje",
+            tabla=ARCHIVO,
+            clave=fecha.isoformat(),
+            campo="valor",
+            norma="BCRA, Comunicado P 14.290",
+            fuente_url=FUENTE_URL,
+        )
 
     def coeficiente(self, desde: date, hasta: date) -> Decimal:
         """Factor de capital más intereses entre dos fechas."""

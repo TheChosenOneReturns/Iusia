@@ -26,6 +26,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-13 · claude/t116-backend-insumos · valores de tabla de cada paso (T-116, #328, B-12)
+
+- **Decisión:** los insumos los arma `tablas/`, y el motor los pide a la fila o a la serie que ya tiene, sin conocer los archivos.
+  - `insumo_de_montos(montos, campo)` cubre los tres orígenes de los montos: mensual, por resolución (2009 a 2024) y de 1995 a 2009, con su CSV y su primera fila.
+  - `Serie.insumo` sirve para IPC, RIPTE, ISBIC y el índice de remuneraciones (columna nueva `DefinicionSerie.columna`); la tasa pasiva mensual es derivada y no informa insumos.
+  - `TasaPasiva.insumo` y `IndiceRemuneraciones.insumo` completan los casos.
+- **Decisión:** pasos con insumos: la PBU, los topes (haber inicial, retiro y pensión), la PC con su tope, el índice que toma el cese (promedio e IB), la tasa pasiva a la liquidación (liquidación y calculadora), el valor de destino de una serie y la base mínima de la moratoria. Antes del 28/02/2009, con el ISBIC, el promedio no cita índice oficial.
+- **Decisión:** `VERSION_MOTOR` pasa a 1.3.0. Se regeneraron los ejemplos de constancias, del caso guardado, de salud y del manifiesto, y la comparación de dos liquidaciones (`diferencias-constancias.json`), que muestra los pasos enteros.
+- **Verificación:** 1587 tests, 48 nuevos. Un test busca cada insumo de los ejemplos dorados en su CSV, fila y columna.
+- **Pendiente para la otra parte:** la pantalla de T-117 (#329) muestra los insumos dentro de cada paso.
+
 ### 2026-12-13 · claude/t115-contrato-insumos · valores de tabla de cada paso (T-115, #327, B-12)
 
 - **Contexto:** el humano pidió terminar B-12. Es la segunda mitad; la primera son los criterios (T-112 a T-114).

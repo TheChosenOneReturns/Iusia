@@ -27,6 +27,7 @@ from typing import Literal
 from motor import criterios, formato
 from motor.servicios import edad_cumplida
 from motor.tipos import Afiliado, Paso, Servicio, texto_monto
+from tablas.insumos import Insumo
 
 RegimenMoratoria = Literal["ley_24476", "ley_27705_unidad_pago", "ley_27705_ucap"]
 
@@ -277,7 +278,13 @@ def _opciones(s: SolicitudMoratoria, edad: int, abierta_unidad: bool) -> list[Op
     ]
 
 
-def _valuar(opcion: OpcionMoratoria, s: SolicitudMoratoria, base: Decimal, solicitud: str) -> Paso:
+def _valuar(
+    opcion: OpcionMoratoria,
+    s: SolicitudMoratoria,
+    base: Decimal,
+    solicitud: str,
+    insumos: tuple[Insumo, ...] = (),
+) -> Paso:
     """Valor de la unidad, deuda y cuota de la Ley 27.705 (arts. 8, 9, 10, 17 y 18)."""
     unidades = opcion.meses_a_regularizar
     opcion.valor_unidad = formato.redondear(base * PORCENTAJE_UNIDAD)
@@ -306,13 +313,17 @@ def _valuar(opcion: OpcionMoratoria, s: SolicitudMoratoria, base: Decimal, solic
         norma="Ley 27.705 arts. 8, 9 y 10" if unidad_pago else "Ley 27.705 arts. 17 y 18",
         fuente="Ley 27.705",
         fuente_url=URL_27705,
+        insumos=insumos,
     )
 
 
 def planificar_moratoria(
-    s: SolicitudMoratoria, base_minima: Callable[[str], Decimal]
+    s: SolicitudMoratoria,
+    base_minima: Callable[[str], Decimal],
+    insumo_base: Callable[[str], Insumo] | None = None,
 ) -> ResultadoMoratoria:
-    """`base_minima(periodo)` es la base imponible mínima del mes (Ley 24.241 art. 9)."""
+    """`base_minima(periodo)` es la base imponible mínima del mes (Ley 24.241 art. 9);
+    `insumo_base(periodo)`, la misma base como insumo del paso de la deuda (B-12)."""
     edad = edad_cumplida(s.afiliado.fecha_nacimiento, s.fecha_solicitud)
     con_aportes = meses_de(s.servicios, solo_con_aportes=True)
     registrados = meses_de(s.servicios, solo_con_aportes=False)
@@ -384,7 +395,8 @@ def planificar_moratoria(
             continue
         if opcion.regimen == "ley_27705_ucap" and not opcion.disponible:
             continue
-        trazabilidad.append(_valuar(opcion, s, base_minima(solicitud), solicitud))
+        insumos = (insumo_base(solicitud),) if insumo_base else ()
+        trazabilidad.append(_valuar(opcion, s, base_minima(solicitud), solicitud, insumos))
         if opcion.regimen == "ley_27705_ucap":
             advertencias.append(
                 "La UCAP se paga al contado, unidad por unidad, al valor del mes en que se paga "

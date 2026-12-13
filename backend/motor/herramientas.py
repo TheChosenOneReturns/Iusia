@@ -235,6 +235,7 @@ def _pasos_de_la_pasiva(
             norma=NORMA_SPITALE,
             fuente=FUENTE,
             fuente_url=FUENTE_URL,
+            insumos=(tasa.insumo(s.fecha_liquidacion, "Tasa pasiva acumulada a la liquidación"),),
         ),
         _paso_capital(resultado),
         Paso(
@@ -425,6 +426,11 @@ def actualizar_importes(
             norma=norma,
             fuente=fuente,
             fuente_url=fuente_url,
+            insumos=tuple(
+                i
+                for i in [serie.insumo(s.periodo_destino, "Valor de destino", norma, fuente_url)]
+                if i is not None
+            ),
         ),
         Paso(
             paso="Importes actualizados",

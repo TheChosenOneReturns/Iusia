@@ -17,6 +17,7 @@ from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from pathlib import Path
 
+from tablas.insumos import Insumo
 from tablas.montos import ErrorDeTabla, MontosMensuales, SinDatos, TablaMontos
 from tablas.periodos import es_periodo
 
@@ -88,6 +89,8 @@ class MontosHistoricos:
     origen: dict[str, tuple[str, str]] = field(default_factory=dict)
     """Antes de 2009, por monto: el primer mes en que rige sin cambios y el enlace de la norma que
     lo fijó. Cada fila de esa época cambia uno o dos montos, y su enlace es el de esa norma."""
+    archivos: dict[str, str] = field(default_factory=dict)
+    """Antes de 2009, por monto, el CSV de donde sale (B-12); si falta, montos_historicos.csv."""
 
     @property
     def cita_haberes(self) -> str:
@@ -287,6 +290,13 @@ class TablaMontosAnteriores:
             advertencia=ADVERTENCIA_ANTES_DE_2009,
             cita_bases_texto=base.norma,
             origen=origen,
+            archivos={
+                "haber_minimo": ARCHIVO_MONTOS_ANTERIORES,
+                "haber_maximo": ARCHIVO_MONTOS_ANTERIORES,
+                "pbu": ARCHIVO_MONTOS_ANTERIORES,
+                "base_imponible_minima": ARCHIVO_BASES_ANTERIORES,
+                "base_imponible_maxima": ARCHIVO_BASES_ANTERIORES,
+            },
         )
 
     def __iter__(self):
@@ -321,6 +331,50 @@ def cargar_montos_anteriores(
     if not filas or periodos != sorted(set(periodos)):
         raise ErrorDeTabla(f"{ARCHIVO_MONTOS_ANTERIORES}: períodos ordenados y sin repetir.")
     return TablaMontosAnteriores(filas, bases)
+
+
+CONCEPTOS = {
+    "haber_minimo": "Haber mínimo",
+    "haber_maximo": "Haber máximo",
+    "base_imponible_minima": "Base imponible mínima",
+    "base_imponible_maxima": "Base imponible máxima",
+    "pbu": "PBU",
+}
+
+
+def insumo_de_montos(montos: MontosMensuales | MontosHistoricos, campo: str) -> Insumo:
+    """Un monto del mes como insumo de un paso (B-12): el CSV, la fila y la norma que lo fijó."""
+    concepto = CONCEPTOS[campo]
+    valor = getattr(montos, campo)
+    if isinstance(montos, MontosMensuales):
+        return Insumo(
+            concepto=concepto,
+            valor=valor,
+            unidad="pesos",
+            tabla="montos_mensuales.csv",
+            clave=montos.periodo,
+            campo=campo,
+            norma=montos.norma,
+            fuente_url=montos.fuente_url,
+            publicado=montos.publicacion_bo,
+        )
+    clave, enlace = montos.origen_de(campo)
+    if campo == "pbu":
+        norma = montos.cita_pbu
+    elif campo.startswith("base_imponible"):
+        norma = montos.cita_bases
+    else:
+        norma = montos.cita_haberes
+    return Insumo(
+        concepto=concepto,
+        valor=valor,
+        unidad="pesos",
+        tabla=montos.archivos.get(campo, ARCHIVO),
+        clave=clave,
+        campo=campo,
+        norma=norma,
+        fuente_url=enlace,
+    )
 
 
 def montos_del_mes(

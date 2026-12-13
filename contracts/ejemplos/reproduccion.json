@@ -7,25 +7,25 @@
       "codigo_verificacion": "K3V9Q2M8ZT4A-P8ZBS996",
       "secuencia": 1,
       "creada": "2026-12-06T11:40:00-03:00",
-      "version_motor": "1.2.0",
+      "version_motor": "1.3.0",
       "commit": "87d2d87",
       "version_datos": "2026-12",
       "huella_datos": "sha256:ac73f880bd691d03ddd1de5d73013172c7fce99ade98390c0cbf5a4f1187e807",
       "huella_solicitud": "sha256:2986af54032c7bb209cba704cbc80bd31cf908d0de0eeeaf09830a7a6822dc6b",
-      "huella_respuesta": "sha256:4b7ab0284c026ffcbbd7fbd641f4e67b1cce74783f6153c14af81752bff45832"
+      "huella_respuesta": "sha256:39f5f407c9aacb9b2181cc8880786df5fa27edec15f9ed6f76ccd1a745b8494a"
     },
     "actual": {
-      "version_motor": "1.2.0",
+      "version_motor": "1.3.0",
       "commit": "87d2d87",
       "version_datos": "2026-12",
       "huella_datos": "sha256:ac73f880bd691d03ddd1de5d73013172c7fce99ade98390c0cbf5a4f1187e807",
-      "huella_respuesta": "sha256:4b7ab0284c026ffcbbd7fbd641f4e67b1cce74783f6153c14af81752bff45832"
+      "huella_respuesta": "sha256:39f5f407c9aacb9b2181cc8880786df5fa27edec15f9ed6f76ccd1a745b8494a"
     },
     "identica": true,
     "motor": {
       "igual": true,
-      "antes": "1.2.0",
-      "despues": "1.2.0"
+      "antes": "1.3.0",
+      "despues": "1.3.0"
     },
     "datos": {
       "igual": true,
@@ -132,7 +132,20 @@
           "formula": "Valor fijo mensual vigente en 2026-11",
           "norma": "Ley 24.241 art. 20 · Res. ANSES 304/2026 art. 4",
           "fuente": "Boletín Oficial",
-          "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+          "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+          "insumos": [
+            {
+              "concepto": "PBU",
+              "valor": "203182.22",
+              "unidad": "pesos",
+              "tabla": "montos_mensuales.csv",
+              "clave": "2026-11",
+              "campo": "pbu",
+              "norma": "Res. ANSES 304/2026",
+              "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+              "publicado": "2026-10-28"
+            }
+          ]
         },
         {
           "paso": "Prestación Compensatoria (PC)",
@@ -162,7 +175,31 @@
           "formula": "mín($ 2.988.765,82; máx($ 444.158,46; $ 1.253.182,22))",
           "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 304/2026 arts. 1 y 2",
           "fuente": "Boletín Oficial",
-          "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+          "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+          "insumos": [
+            {
+              "concepto": "Haber mínimo",
+              "valor": "444158.46",
+              "unidad": "pesos",
+              "tabla": "montos_mensuales.csv",
+              "clave": "2026-11",
+              "campo": "haber_minimo",
+              "norma": "Res. ANSES 304/2026",
+              "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+              "publicado": "2026-10-28"
+            },
+            {
+              "concepto": "Haber máximo",
+              "valor": "2988765.82",
+              "unidad": "pesos",
+              "tabla": "montos_mensuales.csv",
+              "clave": "2026-11",
+              "campo": "haber_maximo",
+              "norma": "Res. ANSES 304/2026",
+              "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+              "publicado": "2026-10-28"
+            }
+          ]
         }
       ],
       "advertencias": [

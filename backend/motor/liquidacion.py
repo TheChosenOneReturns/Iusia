@@ -695,6 +695,7 @@ def liquidar_sentencia(
         mayor_quita,
         quita_maxima,
         criterio_interes,
+        tasa,
     )
     pasos[2:2] = _pasos_de_la_sentencia(
         s, movilidad, piso, montos, historica, vigentes, badaro
@@ -1142,6 +1143,7 @@ def _trazabilidad(
     mayor_quita,
     quita_maxima,
     criterio_interes: Tasa | None = None,
+    tasa: TasaPasiva | None = None,
 ) -> list[Paso]:
     ultimo = meses[-1].periodo
     ancla = next(a for a in historica if a.haber_maximo)
@@ -1233,7 +1235,7 @@ def _trazabilidad(
             formula=f"Suma de las diferencias de {desde} a {ultimo}" + _descontado(vigentes),
             norma="Sentencia de reajuste",
         ),
-        _paso_de_intereses(s, intereses, indice_final, criterio_interes, vigentes),
+        _paso_de_intereses(s, intereses, indice_final, criterio_interes, vigentes, tasa),
         Paso(
             paso="Total a cobrar",
             valor=texto_monto(capital + intereses),
@@ -1251,6 +1253,7 @@ def _paso_de_intereses(
     indice_final: Decimal | None,
     criterio_interes: Tasa | None,
     vigentes: list[MesLiquidacion],
+    tasa: TasaPasiva | None = None,
 ) -> Paso:
     if not isinstance(criterio_interes, TasaDeArca):
         return Paso(
@@ -1270,6 +1273,11 @@ def _paso_de_intereses(
             norma="CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
             fuente=f"{FUENTE}, API de estadísticas, variable {VARIABLE_BCRA}",
             fuente_url=FUENTE_URL,
+            insumos=(
+                (tasa.insumo(s.fecha_liquidacion, "Tasa pasiva acumulada a la liquidación"),)
+                if tasa is not None and indice_final is not None
+                else ()
+            ),
         )
     desde = min(
         (min(ultimo_dia(m.periodo), s.fecha_liquidacion) for m in vigentes),

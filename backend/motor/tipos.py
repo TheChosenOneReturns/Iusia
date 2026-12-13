@@ -5,6 +5,8 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING, Literal
 
+from tablas.insumos import Insumo
+
 if TYPE_CHECKING:
     from motor.actualizacion import DetallePromedio
     from motor.analisis_haber import Alternativa, CriterioJudicial, NetoEstimado
@@ -209,6 +211,8 @@ class Paso:
     norma: str
     fuente: str | None = None
     fuente_url: str | None = None
+    insumos: tuple[Insumo, ...] = ()
+    """Los valores de tabla que usó el paso (B-12): de qué CSV, fila y columna salió cada uno."""
 
     def a_contrato(self) -> dict:
         datos = {
@@ -222,6 +226,8 @@ class Paso:
             datos["fuente"] = self.fuente
         if self.fuente_url:
             datos["fuente_url"] = self.fuente_url
+        if self.insumos:
+            datos["insumos"] = [i.a_contrato() for i in self.insumos]
         return datos
 
 

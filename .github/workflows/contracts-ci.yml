@@ -115,7 +115,7 @@ jobs:
           sesion PUT /v1/casos/caso_7f3a9c2e41/resultados/haber_inicial caso-resultado.solicitud.json | jq -e '.etapas == ["haber_inicial"]'
 
           # Constancias, verificación pública y manifiesto (T-58).
-          curl -sf "$base/v1/salud" | jq -e '.version_motor == "1.2.0" and (.huella_datos | startswith("sha256:"))'
+          curl -sf "$base/v1/salud" | jq -e '.version_motor == "1.3.0" and (.huella_datos | startswith("sha256:"))'
           post /v1/haber-inicial haber-inicial.solicitud.json | jq -e '[.trazabilidad[] | select(.paso == "Prestación Básica Universal (PBU)") | .insumos[0] | .tabla, .clave, .campo] == ["montos_mensuales.csv", "2026-11", "pbu"]'
           curl -sf "$base/v1/criterios" | jq -e '(.criterios | length) == 43 and all(.criterios[]; .estado == "pendiente" and .issue > 0)'
           post /v1/haber-inicial haber-inicial.solicitud.json | jq -e '[.criterios[].id] == ["PAP_DESDE_JULIO_1994"] and (.advertencias[-1] | contains("todavía no validó un previsionalista"))'

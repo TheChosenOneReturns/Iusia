@@ -12,7 +12,7 @@ from decimal import Decimal
 from motor import formato
 from motor.tipos import Paso, TopeAplicado
 from tablas import MontosMensuales
-from tablas.montos_historicos import MontosHistoricos
+from tablas.montos_historicos import MontosHistoricos, insumo_de_montos
 
 FUENTE_BO = "Boletín Oficial"
 NORMA_TOPES = "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3"
@@ -58,5 +58,9 @@ def aplicar_topes(
             norma=f"{NORMA_TOPES} · {cita_haberes(montos)}",
             fuente=FUENTE_BO,
             fuente_url=montos.fuente_url,
+            insumos=(
+                insumo_de_montos(montos, "haber_minimo"),
+                insumo_de_montos(montos, "haber_maximo"),
+            ),
         ),
     )

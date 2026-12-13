@@ -58,7 +58,7 @@ from motor.topes import FUENTE_BO, aplicar_topes
 from motor.zona_austral import AVISO_ZONA_AUSTRAL, bonificacion_zona_austral
 from tablas import MontosMensuales
 from tablas.garantias import BonoMes, SmvmMes
-from tablas.montos_historicos import MontosHistoricos
+from tablas.montos_historicos import MontosHistoricos, insumo_de_montos
 
 TASA_POR_ANIO = Decimal("0.015")
 TOPE_ANIOS = 35
@@ -235,6 +235,7 @@ def _promedios(
                 getattr(fuente, "fuente_url", None),
             )
         )
+        insumos_del_cese = getattr(fuente, "insumos_del_cese", None)
         pasos.append(
             Paso(
                 paso="Promedio de remuneraciones actualizado",
@@ -244,6 +245,7 @@ def _promedios(
                 norma=norma,
                 fuente=texto_fuente,
                 fuente_url=fuente_url,
+                insumos=insumos_del_cese(s.fecha_cese) if insumos_del_cese else (),
             )
         )
     if "autonomo" in tipos:
@@ -492,7 +494,9 @@ def calcular_haber_inicial(
     pc_sin_tope_26 = pc
     tope_pc = _tope_pc(montos.haber_minimo, total_pc)
     norma_pc = "Ley 24.241 art. 24 inc. a)"
+    insumos_pc: tuple = ()
     if pc > tope_pc:
+        insumos_pc = (insumo_de_montos(montos, "haber_minimo"),)
         formula_pc = (
             f"mín({formula_pc}; 0,208 × {formato.pesos(montos.haber_minimo)} × {total_pc} años)"
         )
@@ -512,6 +516,7 @@ def calcular_haber_inicial(
             norma=f"Ley 24.241 arts. 20 y 34 bis · {cita_pbu}",
             fuente=FUENTE_BO,
             fuente_url=montos.fuente_url,
+            insumos=(insumo_de_montos(montos, "pbu"),),
         )
     else:
         pbu = montos.pbu
@@ -523,6 +528,7 @@ def calcular_haber_inicial(
             norma=f"Ley 24.241 art. 20 · {cita_pbu}",
             fuente=FUENTE_BO,
             fuente_url=montos.fuente_url,
+            insumos=(insumo_de_montos(montos, "pbu"),),
         )
 
     haber_general = pbu + pc + pap
@@ -582,7 +588,14 @@ def calcular_haber_inicial(
         ),
         *(diferencial.pasos if diferencial else ()),
         paso_pbu,
-        Paso("Prestación Compensatoria (PC)", str(pc), "pesos", formula_pc, norma_pc),
+        Paso(
+            "Prestación Compensatoria (PC)",
+            str(pc),
+            "pesos",
+            formula_pc,
+            norma_pc,
+            insumos=insumos_pc,
+        ),
         Paso(
             "Prestación Adicional por Permanencia (PAP)",
             str(pap),

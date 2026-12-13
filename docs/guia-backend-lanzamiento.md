@@ -71,7 +71,7 @@ frontend ──HTTP /v1──▶ api/ (FastAPI) ──▶ motor/ (cálculo puro,
 | B-09 | Datos personales y marco legal | 0 | P0 | Sí (exportar, borrar) | Plazos de guarda | — |
 | B-10 | Constancia de cálculo en el servidor | 1 | P0 | Sí | No | Hecho (T-58, T-59) |
 | B-11 | Versión del motor y manifiesto de datos | 1 | P0 | Sí | No | Hecho (T-58, T-59) |
-| B-12 | Linaje por paso y registro de criterios | 1 | P1 | Sí | Estado de cada criterio | En curso (registro y criterios aplicados: T-112, T-113; faltan los insumos por paso) |
+| B-12 | Linaje por paso y registro de criterios | 1 | P1 | Sí | Estado de cada criterio | Hecho (T-112 a T-117; falta que el humano valide los criterios) |
 | B-13 | Verificación pública | 1 | P1 | Sí | No | En curso (falta el documento, con B-15) |
 | B-14 | Reproducir y comparar constancias | 1 | P1 | Sí | No | Hecho (T-61, T-62; falta reproducir con la imagen de la versión sellada) |
 | B-15 | Documentos de entrega en el servidor | 1 | P1 | Sí | No | — |
@@ -268,7 +268,7 @@ Es la pieza que diferencia a Iusia. Hoy el resultado explica cada paso. Después
   - Un solo aviso nombra los pendientes, no uno por criterio.
   - `GET /v1/criterios` devuelve el registro.
   - Un test recorre los ejemplos dorados: cada criterio usado está en el registro y cada paso tiene norma. Cada criterio tiene un caso que lo dispara.
-- **Falta:** `Paso.insumos` (los valores de tabla de cada paso).
+- **Hecho (T-115 a T-117):** `Paso.insumos` en los pasos que toman un valor de tabla: la PBU, los topes del haber, el tope de la PC, el índice que toma el cese (promedio e ingreso base), la tasa pasiva a la liquidación, el valor de la serie en la actualización y la base mínima de la moratoria. Los arma `tablas/` (`insumo_de_montos`, `Serie.insumo`, `TasaPasiva.insumo`, `IndiceRemuneraciones.insumo`), y un test busca cada insumo de los dorados en su CSV. Los valores mes a mes (coeficiente de cada remuneración, movilidad de cada mes, interés de cada diferencia) ya tienen su propio detalle con norma (`detalle_promedio`, `MesMovilidad`, `MesLiquidacion`) y no se repiten como insumos.
 - **Para validar un criterio:** su fila pasa a `validado`, con la fecha y el PR, y el aviso deja de nombrarlo.
 
 ### B-13 · Verificación pública

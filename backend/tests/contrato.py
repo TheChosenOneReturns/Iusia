@@ -61,14 +61,4 @@ def sin_criterios(resultado: dict) -> dict:
 def ejemplo(nombre: str) -> object:
     """Valor (`value`) de un ejemplo de contracts/ejemplos/."""
     with open(RAIZ_CONTRATOS / "ejemplos" / nombre, encoding="utf-8") as archivo:
-        return sin_insumos_t116(json.load(archivo)["value"])
-
-
-def sin_insumos_t116(valor: object) -> object:
-    """Hasta T-116 (#328) el backend no informa los insumos de cada paso (B-12): los ejemplos se
-    comparan sin `insumos`."""
-    if isinstance(valor, dict):
-        return {k: sin_insumos_t116(v) for k, v in valor.items() if k != "insumos"}
-    if isinstance(valor, list):
-        return [sin_insumos_t116(v) for v in valor]
-    return valor
+        return json.load(archivo)["value"]

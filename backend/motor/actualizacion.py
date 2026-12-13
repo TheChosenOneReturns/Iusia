@@ -120,6 +120,17 @@ class FuenteOficial:
         primero_siguiente = date(anio + mes // 12, mes % 12 + 1, 1)
         return date.fromordinal(primero_siguiente.toordinal() - 2)
 
+    def insumos_del_cese(
+        self, fecha_cese: date, concepto: str = "Índice del mes siguiente al cese"
+    ) -> tuple:
+        """El índice oficial que toma el cese, como insumo del paso del promedio (B-12). Antes del
+        28/02/2009 solo calcula el criterio judicial, con el ISBIC: no hay índice oficial."""
+        if fecha_cese < CESES_DESDE:
+            return ()
+        periodo, _ = self._indice_del_cese(fecha_cese)
+        cita, enlace = self.cita_indice(fecha_cese)
+        return (self.indice.insumo(periodo, concepto, cita, enlace),)
+
     def indice_del_cese(self, fecha_cese: date) -> tuple[str, Decimal, Decimal]:
         """(mes, valor del índice, variación en % respecto del mes anterior) que toma un cese."""
         periodo, valor = self._indice_del_cese(fecha_cese)

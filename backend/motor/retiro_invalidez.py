@@ -279,6 +279,7 @@ def paso_ingreso_base(
             getattr(fuente, "fuente_url", None),
         )
     )
+    insumos_del_cese = getattr(fuente, "insumos_del_cese", None)
     return (
         valor,
         ib.meses,
@@ -290,6 +291,11 @@ def paso_ingreso_base(
             norma=norma,
             fuente=texto_fuente,
             fuente_url=fuente_url,
+            insumos=(
+                insumos_del_cese(fecha, "Índice del mes siguiente a la fecha")
+                if insumos_del_cese
+                else ()
+            ),
         ),
     )
 

@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 
+from tablas.insumos import Insumo
 from tablas.montos import ErrorDeTabla, SinDatos
 from tablas.periodos import es_periodo, sumar_meses
 
@@ -27,6 +28,9 @@ class DefinicionSerie:
     unidad: str
     fuente: str
     fuente_url: str
+    columna: str | None = "valor"
+    """La columna del CSV con el valor de cada mes. None si la serie se deriva de otra tabla (como
+    la tasa pasiva mensual, que sale de la diaria): entonces no informa insumos."""
 
 
 SERIES = {
@@ -72,6 +76,21 @@ class Serie:
                 f"La serie {self.definicion.nombre} no tiene dato para {periodo} "
                 f"(cubre {self.primer_periodo} a {self.ultimo_periodo})."
             ) from None
+
+    def insumo(self, periodo: str, concepto: str, norma: str = "", fuente_url: str = ""):
+        """El valor del mes como insumo de un paso (B-12), o None si la serie es derivada."""
+        if self.definicion.columna is None:
+            return None
+        return Insumo(
+            concepto=concepto,
+            valor=self.valor(periodo),
+            unidad="coeficiente",
+            tabla=self.definicion.archivo,
+            clave=periodo,
+            campo=self.definicion.columna,
+            norma=norma,
+            fuente_url=fuente_url or self.definicion.fuente_url,
+        )
 
     def variacion(self, desde: str, hasta: str) -> Decimal:
         """Variación entre dos meses como fracción (0.0571 = 5,71 %)."""

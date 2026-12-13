@@ -34,7 +34,7 @@ from motor.regimenes_diferenciales import CATALOGO
 from motor.retiro_invalidez import calcular_retiro_invalidez
 from motor.tipos import texto_decimal
 from tablas import SinDatos, TablaMontos
-from tablas.montos_historicos import montos_del_mes
+from tablas.montos_historicos import insumo_de_montos, montos_del_mes
 from tablas.periodos import sumar_meses
 
 PATRON_PERIODO = r"^\d{4}-(0[1-9]|1[0-2])$"
@@ -234,8 +234,14 @@ def planificar(request: Request, solicitud: MoratoriaEntrada):
             raise DatosFaltantes(f"No está cargada la base imponible mínima de {periodo}.")
         return montos.base_imponible_minima
 
+    def insumo_base(periodo: str):
+        montos = montos_del_mes(
+            periodo, tabla, request.app.state.montos_historicos, request.app.state.montos_anteriores
+        )
+        return insumo_de_montos(montos, "base_imponible_minima")
+
     with registrar() as usados:
-        resultado = planificar_moratoria(solicitud.al_motor(), base_minima)
+        resultado = planificar_moratoria(solicitud.al_motor(), base_minima, insumo_base)
     return con_criterios(request, resultado.a_contrato(), usados)
 
 
