@@ -25,6 +25,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Protocol
 
 from motor import formato
+from motor.tipos import Paso, texto_decimal
 from tablas.montos import SinDatos
 from tablas.tasa_pasiva import TasaPasiva
 from tablas.tasas_arca import FUENTE as FUENTE_ARCA
@@ -183,7 +184,89 @@ class TasaDeArca:
         )
 
 
-def tasa_de_interes(clave: str, pasiva: TasaPasiva, arca: TablaTasasArca | None) -> Tasa:
+@dataclass(frozen=True)
+class AdicionalDelTitulo:
+    """Un porcentaje mensual simple que una sentencia suma a la tasa pasiva (issue #290).
+
+    No es un criterio de Iusia: no tiene fuente legal propia y se aplica solo porque lo ordena el
+    título que cita `sentencia`. Corre desde la fecha de cada importe o desde `desde`, la que sea
+    posterior, hasta la liquidación, con los días en proporción (mes calendario + días / 30, como
+    `meses_y_dias`).
+    """
+
+    porcentaje_mensual: Decimal
+    sentencia: str
+    desde: date | None = None
+
+    def meses(self, desde: date, hasta: date) -> Decimal:
+        inicio = max(desde, self.desde) if self.desde is not None else desde
+        if inicio >= hasta:
+            return Decimal(0)
+        meses, dias = meses_y_dias(inicio, hasta)
+        return Decimal(meses) + Decimal(dias) / 30
+
+
+AVISO_ADICIONAL = (
+    "El adicional mensual no tiene fuente legal propia: se suma porque lo ordena la sentencia "
+    "citada ({sentencia}). Para las deudas previsionales, la Corte fijó la tasa pasiva del BCRA "
+    "(Spitale, Fallos 327:3721), y la Cámara Federal de Córdoba, Sala B, revocó un 1 % mensual "
+    "así por falta de fundamentación y de fuente legal (Wortley, 11/12/2018). Verificá que el "
+    "título esté firme y desde qué fecha lo fija."
+)
+
+
+@dataclass(frozen=True)
+class TasaPasivaConAdicional:
+    """La tasa pasiva del BCRA más el adicional mensual que ordena el título."""
+
+    base: TasaPasivaBcra
+    adicional: AdicionalDelTitulo
+    clave: str = PASIVA_BCRA
+
+    def verificar(self, desde: date, hasta: date) -> None:
+        self.base.verificar(desde, hasta)
+
+    def coeficiente(self, desde: date, hasta: date) -> Decimal:
+        pasiva = self.base.tabla.indice(hasta) / self.base.tabla.indice(desde)
+        extra = self.adicional.porcentaje_mensual * self.adicional.meses(desde, hasta) / 100
+        return _coeficiente(pasiva + extra)
+
+    def interes(self, monto: Decimal, desde: date, hasta: date) -> Decimal:
+        return formato.redondear(monto * (self.coeficiente(desde, hasta) - 1))
+
+
+def paso_del_adicional(
+    adicional: AdicionalDelTitulo, cada: str = "la fecha de cada importe"
+) -> Paso:
+    """El adicional mensual que ordena el título (issue #290), con la sentencia como norma."""
+    inicio = (
+        f"desde el {formato.fecha(adicional.desde)} o {cada}, la posterior"
+        if adicional.desde is not None
+        else f"desde {cada}"
+    )
+    return Paso(
+        paso="Adicional que ordena la sentencia",
+        valor=texto_decimal(adicional.porcentaje_mensual),
+        unidad="porcentaje",
+        formula=(
+            f"Coeficiente = índice a la liquidación / índice a la fecha + "
+            f"{formato.decimal_coma(adicional.porcentaje_mensual)} % × (meses + días / 30), "
+            f"{inicio}; simple, sin capitalizar"
+        ),
+        norma=adicional.sentencia,
+    )
+
+
+def tasa_de_interes(
+    clave: str,
+    pasiva: TasaPasiva,
+    arca: TablaTasasArca | None,
+    adicional: AdicionalDelTitulo | None = None,
+) -> Tasa:
+    if adicional is not None:
+        if clave != PASIVA_BCRA:
+            raise ValueError("El adicional del título va solo con la tasa pasiva del BCRA.")
+        return TasaPasivaConAdicional(TasaPasivaBcra(pasiva), adicional)
     if clave == PASIVA_BCRA:
         return TasaPasivaBcra(pasiva)
     if clave in NORMA_ARCA:
@@ -203,6 +286,10 @@ def normas_aplicadas(tasa: TasaDeArca, desde: date, hasta: date) -> str:
 
 
 __all__ = [
+    "AVISO_ADICIONAL",
+    "AdicionalDelTitulo",
+    "paso_del_adicional",
+    "TasaPasivaConAdicional",
     "ARCA_PUNITORIO",
     "ARCA_RESARCITORIO",
     "AVISO_ARCA",
