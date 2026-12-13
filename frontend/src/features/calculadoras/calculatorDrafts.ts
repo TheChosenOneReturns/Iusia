@@ -19,8 +19,8 @@ export const updateSeries: Record<UpdateSeries, { label: string; help: string }>
   ripte: { label: 'RIPTE', help: 'Remuneración imponible promedio de los trabajadores estables.' },
   isbic: { label: 'ISBIC', help: 'Salarios básicos de la industria y la construcción, de 1988 a agosto 2015.' },
   remuneraciones: {
-    label: 'Índice de remuneraciones',
-    help: 'El índice de la Subsecretaría de Seguridad Social con que ANSES actualiza las remuneraciones, desde 1970.',
+    label: 'Índice de remuneraciones (SSSS)',
+    help: 'El que actualiza las remuneraciones del haber inicial, desde enero 1970. No topea: el haber inicial también aplica la base imponible máxima.',
   },
 }
 

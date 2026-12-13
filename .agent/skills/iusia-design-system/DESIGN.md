@@ -938,6 +938,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Después:**
   - las anclas, como pestañas que marcan el apartado a la vista;
   - el **cobro del mes**, con «Cómo se calcula»;
+  - **¿Conviene cesar otro mes?** (§21.1v), con un botón que pide las fechas de cese a la API;
   - los **requisitos**: los cumplidos en una línea; los incumplidos, abiertos y con su salida (la moratoria, si faltan servicios);
   - las **advertencias**, en ámbar;
   - la **trazabilidad**, cerrada.
@@ -1688,6 +1689,21 @@ Sobre el contrato T-85: con remuneraciones mensuales, la carga pide `detalle_pro
 
 - `/calculadoras` suma la pestaña «Montos de un período» (§11.16), sobre el contrato T-94: el haber mínimo y el máximo, la PBU, la PUAM y las bases imponibles de cualquier mes desde abril 1995, cada uno con su norma y desde cuándo rige. Antes de 2009 cada monto puede venir de una norma distinta, y la columna «Rige desde» lo muestra (el máximo de $ 3.100 rige desde 04/1995 aunque el mínimo cambie en 2005).
 - Los montos publicados de la carga no cambian: como `movilidad`, `ipc_referencia` y `puam` pasaron a opcionales en el contrato, sus filas aparecen solo si vienen.
+
+### 21.1v ¿Conviene cesar otro mes? (T-99)
+
+Sobre el contrato T-97: la API recalcula el haber con el cese el último día de cada uno de los 12 meses que terminan en el del cese cargado, más la fecha cargada, y marca la que más paga. La pantalla no calcula: cada cifra y la explicación son datos de la API.
+
+- **Dónde:** en el resultado del haber (`FechasDeCeseSection`, `#fechas-cese-section`), después de los reclamos. Las anclas suman «Fecha de cese». No aparece en el expediente (`embedded`).
+- **Cuándo:** solo con remuneraciones en relación de dependencia mes a mes y en el régimen general (`admiteFechasDeCese`). En el modo simulación, con rentas de autónomos o en un régimen especial, la API responde 422 y la sección no se ofrece.
+- **Antes de pedir:** el título, un párrafo que explica el escalón trimestral del índice y «Comparar fechas de cese». La comparación se pide al tocar el botón, no al abrir el resultado: son trece haberes.
+- **Veredicto** (`fechas-cese-veredicto`, en verde positivo): «Conviene cesar el DD/MM/AAAA» o «La fecha cargada es la que más paga», la `explicacion` de la API tal cual y, si gana otra fecha, el haber en el mes comparado, la diferencia por mes y la primera fecha con derecho. Sin ninguna fecha con derecho, el bloque va en tono de peligro.
+- **Tabla** (`fechas-cese-tabla`): una fila por fecha con el alta, el índice que toma (con «+7,90 % en el mes» en verde si es un escalón, o «sin ajuste en el mes»), el haber inicial, el haber llevado al mes comparado, la diferencia con la cargada y los requisitos («No cumple: edad»).
+  - La mejor lleva «La que más paga» y el filo verde; la cargada, «La cargada» y el fondo hundido.
+  - **La barra divergente** solo ubica la diferencia que dio la API: el centro es la fecha cargada, a la derecha paga más (verde positivo; la mejor, con el holograma) y a la izquierda paga menos (gris). El importe va siempre escrito al lado, con su signo. No se imprime.
+  - En un contenedor de menos de 46rem cada fecha es una ficha con sus rótulos y la diferencia a lo ancho, como el comparativo.
+- **Después:** «Qué se compara» (las advertencias de la API, en ámbar) y «Trazabilidad de cada fecha», plegada, con los pasos de cada haber y el de «Haber llevado a AAAA-MM».
+- Si cambia la solicitud (otro cálculo), la sección vuelve al botón.
 
 ### 21.2 Pendiente
 

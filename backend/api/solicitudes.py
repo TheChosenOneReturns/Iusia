@@ -19,6 +19,7 @@ from motor import (
     SolicitudHaberInicial,
 )
 from motor.comparativo import Escenario, SolicitudComparativo
+from motor.fechas_de_cese import SolicitudFechasDeCese
 from motor.herramientas import (
     MAXIMO_IMPORTES,
     ImporteFechado,
@@ -677,6 +678,21 @@ class ComparativoEntrada(_Estricto):
             cobrado=tuple((c.periodo, Decimal(c.monto)) for c in self.cobrado),
             escenarios=tuple(e.al_motor() for e in self.escenarios),
             incluir_aguinaldo=self.incluir_aguinaldo,
+        )
+
+
+class FechasDeCeseEntrada(_Estricto):
+    haber_inicial: HaberInicialEntrada
+    desde: Periodo | None = None
+    """Primer mes de cese del rango (cese el último día)."""
+    hasta: Periodo | None = None
+    """Último mes de cese del rango: no posterior al del cese cargado."""
+
+    def al_motor(self) -> SolicitudFechasDeCese:
+        self.haber_inicial.verificar_regimen()
+        self.haber_inicial.verificar_diferencial()
+        return SolicitudFechasDeCese(
+            haber_inicial=self.haber_inicial.al_motor(), desde=self.desde, hasta=self.hasta
         )
 
 

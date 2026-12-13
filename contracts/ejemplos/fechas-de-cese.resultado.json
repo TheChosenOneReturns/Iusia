@@ -1,0 +1,819 @@
+{
+  "summary": "Dorado: Cesar el 31/08/2026 paga $ 29.975,15 más por mes que la fecha cargada (27/11/2026), con los dos haberes llevados a 2026-12 por la movilidad legal. El 31/08/2026 toma el índice de 2026-09, que subió 7,90 % ese mes; la cargada, el índice de 2026-11, sin ajuste ese mes.",
+  "value": {
+    "fecha_cese_cargada": "2026-11-27",
+    "periodo_comparacion": "2026-12",
+    "mejor": "2026-08-31",
+    "primera_con_derecho": "2026-06-30",
+    "explicacion": "Cesar el 31/08/2026 paga $ 29.975,15 más por mes que la fecha cargada (27/11/2026), con los dos haberes llevados a 2026-12 por la movilidad legal. El 31/08/2026 toma el índice de 2026-09, que subió 7,90 % ese mes; la cargada, el índice de 2026-11, sin ajuste ese mes.",
+    "fechas": [
+      {
+        "fecha_cese": "2026-05-31",
+        "periodo_alta": "2026-06",
+        "cargada": false,
+        "mejor": false,
+        "indice": {
+          "periodo": "2026-06",
+          "valor": "219071.157285627",
+          "variacion": "8.70",
+          "norma": "Ley 27.609 art. 4 · Res. SSS 3/2021",
+          "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+          "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+        },
+        "promedio_actualizado": "1390221.56",
+        "anios": 36,
+        "haber_inicial": "935219.21",
+        "tope_aplicado": "ninguno",
+        "haber_comparable": "1052269.91",
+        "diferencia": "17101.68",
+        "cumple_requisitos": false,
+        "requisitos": [
+          {
+            "requisito": "Edad",
+            "cumple": false,
+            "detalle": "64 años al cese; se exigen 65 (varón)."
+          },
+          {
+            "requisito": "Servicios con aportes",
+            "cumple": true,
+            "detalle": "36 años; se exigen 30."
+          }
+        ],
+        "trazabilidad": [
+          {
+            "paso": "Promedio de remuneraciones actualizado",
+            "valor": "1390221.56",
+            "unidad": "pesos",
+            "formula": "Promedio de 30 remuneraciones de 2016-06 a 2026-05, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-06 (219071,157285627) / índice del mes devengado",
+            "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
+            "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+          },
+          {
+            "paso": "Años computados",
+            "valor": "36",
+            "unidad": "anios",
+            "formula": "4 años antes del 01/07/1994 (PC, hasta 35) + 32 años desde esa fecha (PAP, sin tope)",
+            "norma": "Ley 24.241 arts. 24 y 30 · Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+            "fuente": "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"
+          },
+          {
+            "paso": "Prestación Básica Universal (PBU)",
+            "valor": "184499.57",
+            "unidad": "pesos",
+            "formula": "Valor fijo mensual vigente en 2026-06",
+            "norma": "Ley 24.241 art. 20 · Res. ANSES 139/2026 art. 4",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-139-2026/"
+          },
+          {
+            "paso": "Prestación Compensatoria (PC)",
+            "valor": "83413.29",
+            "unidad": "pesos",
+            "formula": "0,015 × 4 años × $ 1.390.221,56",
+            "norma": "Ley 24.241 art. 24 inc. a)"
+          },
+          {
+            "paso": "Prestación Adicional por Permanencia (PAP)",
+            "valor": "667306.35",
+            "unidad": "pesos",
+            "formula": "0,015 × 32 años × $ 1.390.221,56",
+            "norma": "Ley 24.241 art. 30"
+          },
+          {
+            "paso": "Haber sin topes",
+            "valor": "935219.21",
+            "unidad": "pesos",
+            "formula": "PBU + PC + PAP",
+            "norma": "Ley 24.241 art. 17"
+          },
+          {
+            "paso": "Haber inicial",
+            "valor": "935219.21",
+            "unidad": "pesos",
+            "formula": "mín($ 2.713.948,17; máx($ 403.317,99; $ 935.219,21))",
+            "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 139/2026 arts. 1 y 2",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-139-2026/"
+          },
+          {
+            "paso": "Haber llevado a 2026-12",
+            "valor": "1052269.91",
+            "unidad": "pesos",
+            "formula": "$ 935.219,21 de 2026-06 con la movilidad legal de 2026-07 a 2026-12 (12,52 % acumulado)",
+            "norma": "DNU 274/2024 · Res. ANSES 186/2026; DNU 274/2024 · Res. ANSES 232/2026; DNU 274/2024 · Res. ANSES 257/2026; DNU 274/2024 · Res. ANSES 284/2026; DNU 274/2024 · Res. ANSES 304/2026; DNU 274/2024 · Res. ANSES 327/2026",
+            "fuente": "IPC INDEC, mayo 2026; IPC INDEC, junio 2026; IPC INDEC, julio 2026; IPC INDEC, agosto 2026; IPC INDEC, septiembre 2026; IPC INDEC, octubre 2026"
+          }
+        ],
+        "advertencias": [
+          "No se cumplen todos los requisitos: el haber se informa solo como referencia."
+        ]
+      },
+      {
+        "fecha_cese": "2026-06-30",
+        "periodo_alta": "2026-07",
+        "cargada": false,
+        "mejor": false,
+        "indice": {
+          "periodo": "2026-07",
+          "valor": "219071.157285627",
+          "variacion": "0.00",
+          "norma": "Ley 27.609 art. 4 · Res. SSS 3/2021",
+          "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+          "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+        },
+        "promedio_actualizado": "1390221.57",
+        "anios": 36,
+        "haber_inicial": "939185.96",
+        "tope_aplicado": "ninguno",
+        "haber_comparable": "1034491.55",
+        "diferencia": "-676.68",
+        "cumple_requisitos": true,
+        "requisitos": [
+          {
+            "requisito": "Edad",
+            "cumple": true,
+            "detalle": "65 años al cese; se exigen 65 (varón)."
+          },
+          {
+            "requisito": "Servicios con aportes",
+            "cumple": true,
+            "detalle": "36 años; se exigen 30."
+          }
+        ],
+        "trazabilidad": [
+          {
+            "paso": "Promedio de remuneraciones actualizado",
+            "valor": "1390221.57",
+            "unidad": "pesos",
+            "formula": "Promedio de 31 remuneraciones de 2016-07 a 2026-06, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-07 (219071,157285627) / índice del mes devengado",
+            "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
+            "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+          },
+          {
+            "paso": "Años computados",
+            "valor": "36",
+            "unidad": "anios",
+            "formula": "4 años antes del 01/07/1994 (PC, hasta 35) + 32 años desde esa fecha (PAP, sin tope)",
+            "norma": "Ley 24.241 arts. 24 y 30 · Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+            "fuente": "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"
+          },
+          {
+            "paso": "Prestación Básica Universal (PBU)",
+            "valor": "188466.31",
+            "unidad": "pesos",
+            "formula": "Valor fijo mensual vigente en 2026-07",
+            "norma": "Ley 24.241 art. 20 · Res. ANSES 186/2026 art. 4",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-186-2026/"
+          },
+          {
+            "paso": "Prestación Compensatoria (PC)",
+            "valor": "83413.29",
+            "unidad": "pesos",
+            "formula": "0,015 × 4 años × $ 1.390.221,57",
+            "norma": "Ley 24.241 art. 24 inc. a)"
+          },
+          {
+            "paso": "Prestación Adicional por Permanencia (PAP)",
+            "valor": "667306.36",
+            "unidad": "pesos",
+            "formula": "0,015 × 32 años × $ 1.390.221,57",
+            "norma": "Ley 24.241 art. 30"
+          },
+          {
+            "paso": "Haber sin topes",
+            "valor": "939185.96",
+            "unidad": "pesos",
+            "formula": "PBU + PC + PAP",
+            "norma": "Ley 24.241 art. 17"
+          },
+          {
+            "paso": "Haber inicial",
+            "valor": "939185.96",
+            "unidad": "pesos",
+            "formula": "mín($ 2.772.298,06; máx($ 411.989,33; $ 939.185,96))",
+            "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 186/2026 arts. 1 y 2",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-186-2026/"
+          },
+          {
+            "paso": "Haber llevado a 2026-12",
+            "valor": "1034491.55",
+            "unidad": "pesos",
+            "formula": "$ 939.185,96 de 2026-07 con la movilidad legal de 2026-08 a 2026-12 (10,15 % acumulado)",
+            "norma": "DNU 274/2024 · Res. ANSES 232/2026; DNU 274/2024 · Res. ANSES 257/2026; DNU 274/2024 · Res. ANSES 284/2026; DNU 274/2024 · Res. ANSES 304/2026; DNU 274/2024 · Res. ANSES 327/2026",
+            "fuente": "IPC INDEC, junio 2026; IPC INDEC, julio 2026; IPC INDEC, agosto 2026; IPC INDEC, septiembre 2026; IPC INDEC, octubre 2026"
+          }
+        ],
+        "advertencias": []
+      },
+      {
+        "fecha_cese": "2026-07-31",
+        "periodo_alta": "2026-08",
+        "cargada": false,
+        "mejor": false,
+        "indice": {
+          "periodo": "2026-08",
+          "valor": "219071.157285627",
+          "variacion": "0.00",
+          "norma": "Ley 27.609 art. 4 · Res. SSS 3/2021",
+          "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+          "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+        },
+        "promedio_actualizado": "1390221.59",
+        "anios": 36,
+        "haber_inicial": "942747.98",
+        "tope_aplicado": "ninguno",
+        "haber_comparable": "1019153.04",
+        "diferencia": "-16015.19",
+        "cumple_requisitos": true,
+        "requisitos": [
+          {
+            "requisito": "Edad",
+            "cumple": true,
+            "detalle": "65 años al cese; se exigen 65 (varón)."
+          },
+          {
+            "requisito": "Servicios con aportes",
+            "cumple": true,
+            "detalle": "36 años; se exigen 30."
+          }
+        ],
+        "trazabilidad": [
+          {
+            "paso": "Promedio de remuneraciones actualizado",
+            "valor": "1390221.59",
+            "unidad": "pesos",
+            "formula": "Promedio de 32 remuneraciones de 2016-08 a 2026-07, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-08 (219071,157285627) / índice del mes devengado",
+            "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
+            "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+          },
+          {
+            "paso": "Años computados",
+            "valor": "36",
+            "unidad": "anios",
+            "formula": "4 años antes del 01/07/1994 (PC, hasta 35) + 32 años desde esa fecha (PAP, sin tope)",
+            "norma": "Ley 24.241 arts. 24 y 30 · Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+            "fuente": "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"
+          },
+          {
+            "paso": "Prestación Básica Universal (PBU)",
+            "valor": "192028.32",
+            "unidad": "pesos",
+            "formula": "Valor fijo mensual vigente en 2026-08",
+            "norma": "Ley 24.241 art. 20 · Res. ANSES 232/2026 art. 4",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-232-2026/"
+          },
+          {
+            "paso": "Prestación Compensatoria (PC)",
+            "valor": "83413.30",
+            "unidad": "pesos",
+            "formula": "0,015 × 4 años × $ 1.390.221,59",
+            "norma": "Ley 24.241 art. 24 inc. a)"
+          },
+          {
+            "paso": "Prestación Adicional por Permanencia (PAP)",
+            "valor": "667306.36",
+            "unidad": "pesos",
+            "formula": "0,015 × 32 años × $ 1.390.221,59",
+            "norma": "Ley 24.241 art. 30"
+          },
+          {
+            "paso": "Haber sin topes",
+            "valor": "942747.98",
+            "unidad": "pesos",
+            "formula": "PBU + PC + PAP",
+            "norma": "Ley 24.241 art. 17"
+          },
+          {
+            "paso": "Haber inicial",
+            "valor": "942747.98",
+            "unidad": "pesos",
+            "formula": "mín($ 2.824.694,49; máx($ 419.775,93; $ 942.747,98))",
+            "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 232/2026 arts. 1 y 2",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-232-2026/"
+          },
+          {
+            "paso": "Haber llevado a 2026-12",
+            "valor": "1019153.04",
+            "unidad": "pesos",
+            "formula": "$ 942.747,98 de 2026-08 con la movilidad legal de 2026-09 a 2026-12 (8,10 % acumulado)",
+            "norma": "DNU 274/2024 · Res. ANSES 257/2026; DNU 274/2024 · Res. ANSES 284/2026; DNU 274/2024 · Res. ANSES 304/2026; DNU 274/2024 · Res. ANSES 327/2026",
+            "fuente": "IPC INDEC, julio 2026; IPC INDEC, agosto 2026; IPC INDEC, septiembre 2026; IPC INDEC, octubre 2026"
+          }
+        ],
+        "advertencias": []
+      },
+      {
+        "fecha_cese": "2026-08-31",
+        "periodo_alta": "2026-09",
+        "cargada": false,
+        "mejor": true,
+        "indice": {
+          "periodo": "2026-09",
+          "valor": "236370.027667255",
+          "variacion": "7.90",
+          "norma": "Ley 27.609 art. 4 · Res. SSS 3/2021",
+          "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+          "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+        },
+        "promedio_actualizado": "1499999.92",
+        "anios": 36,
+        "haber_inicial": "1006080.08",
+        "tope_aplicado": "ninguno",
+        "haber_comparable": "1065143.38",
+        "diferencia": "29975.15",
+        "cumple_requisitos": true,
+        "requisitos": [
+          {
+            "requisito": "Edad",
+            "cumple": true,
+            "detalle": "65 años al cese; se exigen 65 (varón)."
+          },
+          {
+            "requisito": "Servicios con aportes",
+            "cumple": true,
+            "detalle": "36 años; se exigen 30."
+          }
+        ],
+        "trazabilidad": [
+          {
+            "paso": "Promedio de remuneraciones actualizado",
+            "valor": "1499999.92",
+            "unidad": "pesos",
+            "formula": "Promedio de 33 remuneraciones de 2016-09 a 2026-08, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-09 (236370,027667255) / índice del mes devengado",
+            "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
+            "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+          },
+          {
+            "paso": "Años computados",
+            "valor": "36",
+            "unidad": "anios",
+            "formula": "4 años antes del 01/07/1994 (PC, hasta 35) + 32 años desde esa fecha (PAP, sin tope)",
+            "norma": "Ley 24.241 arts. 24 y 30 · Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+            "fuente": "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"
+          },
+          {
+            "paso": "Prestación Básica Universal (PBU)",
+            "valor": "196080.12",
+            "unidad": "pesos",
+            "formula": "Valor fijo mensual vigente en 2026-09",
+            "norma": "Ley 24.241 art. 20 · Res. ANSES 257/2026 art. 4",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-257-2026/"
+          },
+          {
+            "paso": "Prestación Compensatoria (PC)",
+            "valor": "90000.00",
+            "unidad": "pesos",
+            "formula": "0,015 × 4 años × $ 1.499.999,92",
+            "norma": "Ley 24.241 art. 24 inc. a)"
+          },
+          {
+            "paso": "Prestación Adicional por Permanencia (PAP)",
+            "valor": "719999.96",
+            "unidad": "pesos",
+            "formula": "0,015 × 32 años × $ 1.499.999,92",
+            "norma": "Ley 24.241 art. 30"
+          },
+          {
+            "paso": "Haber sin topes",
+            "valor": "1006080.08",
+            "unidad": "pesos",
+            "formula": "PBU + PC + PAP",
+            "norma": "Ley 24.241 art. 17"
+          },
+          {
+            "paso": "Haber inicial",
+            "valor": "1006080.08",
+            "unidad": "pesos",
+            "formula": "mín($ 2.884.295,54; máx($ 428.633,20; $ 1.006.080,08))",
+            "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 257/2026 arts. 1 y 2",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-257-2026/"
+          },
+          {
+            "paso": "Haber llevado a 2026-12",
+            "valor": "1065143.38",
+            "unidad": "pesos",
+            "formula": "$ 1.006.080,08 de 2026-09 con la movilidad legal de 2026-10 a 2026-12 (5,87 % acumulado)",
+            "norma": "DNU 274/2024 · Res. ANSES 284/2026; DNU 274/2024 · Res. ANSES 304/2026; DNU 274/2024 · Res. ANSES 327/2026",
+            "fuente": "IPC INDEC, agosto 2026; IPC INDEC, septiembre 2026; IPC INDEC, octubre 2026"
+          }
+        ],
+        "advertencias": []
+      },
+      {
+        "fecha_cese": "2026-09-30",
+        "periodo_alta": "2026-10",
+        "cargada": false,
+        "mejor": false,
+        "indice": {
+          "periodo": "2026-10",
+          "valor": "236370.027667255",
+          "variacion": "0.00",
+          "norma": "Ley 27.609 art. 4 · Res. SSS 3/2021",
+          "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+          "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+        },
+        "promedio_actualizado": "1499999.92",
+        "anios": 36,
+        "haber_inicial": "1009335.01",
+        "tope_aplicado": "ninguno",
+        "haber_comparable": "1051140.47",
+        "diferencia": "15972.24",
+        "cumple_requisitos": true,
+        "requisitos": [
+          {
+            "requisito": "Edad",
+            "cumple": true,
+            "detalle": "65 años al cese; se exigen 65 (varón)."
+          },
+          {
+            "requisito": "Servicios con aportes",
+            "cumple": true,
+            "detalle": "36 años; se exigen 30."
+          }
+        ],
+        "trazabilidad": [
+          {
+            "paso": "Promedio de remuneraciones actualizado",
+            "valor": "1499999.92",
+            "unidad": "pesos",
+            "formula": "Promedio de 34 remuneraciones de 2016-10 a 2026-09, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-10 (236370,027667255) / índice del mes devengado",
+            "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
+            "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+          },
+          {
+            "paso": "Años computados",
+            "valor": "36",
+            "unidad": "anios",
+            "formula": "4 años antes del 01/07/1994 (PC, hasta 35) + 32 años desde esa fecha (PAP, sin tope)",
+            "norma": "Ley 24.241 arts. 24 y 30 · Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+            "fuente": "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"
+          },
+          {
+            "paso": "Prestación Básica Universal (PBU)",
+            "valor": "199335.05",
+            "unidad": "pesos",
+            "formula": "Valor fijo mensual vigente en 2026-10",
+            "norma": "Ley 24.241 art. 20 · Res. ANSES 284/2026 art. 4",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-284-2026/"
+          },
+          {
+            "paso": "Prestación Compensatoria (PC)",
+            "valor": "90000.00",
+            "unidad": "pesos",
+            "formula": "0,015 × 4 años × $ 1.499.999,92",
+            "norma": "Ley 24.241 art. 24 inc. a)"
+          },
+          {
+            "paso": "Prestación Adicional por Permanencia (PAP)",
+            "valor": "719999.96",
+            "unidad": "pesos",
+            "formula": "0,015 × 32 años × $ 1.499.999,92",
+            "norma": "Ley 24.241 art. 30"
+          },
+          {
+            "paso": "Haber sin topes",
+            "valor": "1009335.01",
+            "unidad": "pesos",
+            "formula": "PBU + PC + PAP",
+            "norma": "Ley 24.241 art. 17"
+          },
+          {
+            "paso": "Haber inicial",
+            "valor": "1009335.01",
+            "unidad": "pesos",
+            "formula": "mín($ 2.932.174,85; máx($ 435.748,51; $ 1.009.335,01))",
+            "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 284/2026 arts. 1 y 2",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-284-2026/"
+          },
+          {
+            "paso": "Haber llevado a 2026-12",
+            "valor": "1051140.47",
+            "unidad": "pesos",
+            "formula": "$ 1.009.335,01 de 2026-10 con la movilidad legal de 2026-11 a 2026-12 (4,14 % acumulado)",
+            "norma": "DNU 274/2024 · Res. ANSES 304/2026; DNU 274/2024 · Res. ANSES 327/2026",
+            "fuente": "IPC INDEC, septiembre 2026; IPC INDEC, octubre 2026"
+          }
+        ],
+        "advertencias": []
+      },
+      {
+        "fecha_cese": "2026-10-31",
+        "periodo_alta": "2026-11",
+        "cargada": false,
+        "mejor": false,
+        "indice": {
+          "periodo": "2026-11",
+          "valor": "236370.027667255",
+          "variacion": "0.00",
+          "norma": "Ley 27.609 art. 4 · Res. SSS 3/2021",
+          "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+          "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+        },
+        "promedio_actualizado": "1499999.92",
+        "anios": 36,
+        "haber_inicial": "1013182.18",
+        "tope_aplicado": "ninguno",
+        "haber_comparable": "1035168.23",
+        "diferencia": "0.00",
+        "cumple_requisitos": true,
+        "requisitos": [
+          {
+            "requisito": "Edad",
+            "cumple": true,
+            "detalle": "65 años al cese; se exigen 65 (varón)."
+          },
+          {
+            "requisito": "Servicios con aportes",
+            "cumple": true,
+            "detalle": "36 años; se exigen 30."
+          }
+        ],
+        "trazabilidad": [
+          {
+            "paso": "Promedio de remuneraciones actualizado",
+            "valor": "1499999.92",
+            "unidad": "pesos",
+            "formula": "Promedio de 35 remuneraciones de 2016-11 a 2026-10, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-11 (236370,027667255) / índice del mes devengado",
+            "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
+            "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+          },
+          {
+            "paso": "Años computados",
+            "valor": "36",
+            "unidad": "anios",
+            "formula": "4 años antes del 01/07/1994 (PC, hasta 35) + 32 años desde esa fecha (PAP, sin tope)",
+            "norma": "Ley 24.241 arts. 24 y 30 · Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+            "fuente": "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"
+          },
+          {
+            "paso": "Prestación Básica Universal (PBU)",
+            "valor": "203182.22",
+            "unidad": "pesos",
+            "formula": "Valor fijo mensual vigente en 2026-11",
+            "norma": "Ley 24.241 art. 20 · Res. ANSES 304/2026 art. 4",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+          },
+          {
+            "paso": "Prestación Compensatoria (PC)",
+            "valor": "90000.00",
+            "unidad": "pesos",
+            "formula": "0,015 × 4 años × $ 1.499.999,92",
+            "norma": "Ley 24.241 art. 24 inc. a)"
+          },
+          {
+            "paso": "Prestación Adicional por Permanencia (PAP)",
+            "valor": "719999.96",
+            "unidad": "pesos",
+            "formula": "0,015 × 32 años × $ 1.499.999,92",
+            "norma": "Ley 24.241 art. 30"
+          },
+          {
+            "paso": "Haber sin topes",
+            "valor": "1013182.18",
+            "unidad": "pesos",
+            "formula": "PBU + PC + PAP",
+            "norma": "Ley 24.241 art. 17"
+          },
+          {
+            "paso": "Haber inicial",
+            "valor": "1013182.18",
+            "unidad": "pesos",
+            "formula": "mín($ 2.988.765,82; máx($ 444.158,46; $ 1.013.182,18))",
+            "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 304/2026 arts. 1 y 2",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+          },
+          {
+            "paso": "Haber llevado a 2026-12",
+            "valor": "1035168.23",
+            "unidad": "pesos",
+            "formula": "$ 1.013.182,18 de 2026-11 con la movilidad legal de 2026-12 a 2026-12 (2,17 % acumulado)",
+            "norma": "DNU 274/2024 · Res. ANSES 327/2026",
+            "fuente": "IPC INDEC, octubre 2026"
+          }
+        ],
+        "advertencias": []
+      },
+      {
+        "fecha_cese": "2026-11-27",
+        "periodo_alta": "2026-11",
+        "cargada": true,
+        "mejor": false,
+        "indice": {
+          "periodo": "2026-11",
+          "valor": "236370.027667255",
+          "variacion": "0.00",
+          "norma": "Ley 27.609 art. 4 · Res. SSS 3/2021",
+          "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+          "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+        },
+        "promedio_actualizado": "1499999.93",
+        "anios": 36,
+        "haber_inicial": "1013182.18",
+        "tope_aplicado": "ninguno",
+        "haber_comparable": "1035168.23",
+        "diferencia": "0.00",
+        "cumple_requisitos": true,
+        "requisitos": [
+          {
+            "requisito": "Edad",
+            "cumple": true,
+            "detalle": "65 años al cese; se exigen 65 (varón)."
+          },
+          {
+            "requisito": "Servicios con aportes",
+            "cumple": true,
+            "detalle": "36 años; se exigen 30."
+          }
+        ],
+        "trazabilidad": [
+          {
+            "paso": "Promedio de remuneraciones actualizado",
+            "valor": "1499999.93",
+            "unidad": "pesos",
+            "formula": "Promedio de 36 remuneraciones de 2016-12 a 2026-11, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-11 (236370,027667255) / índice del mes devengado",
+            "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
+            "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+          },
+          {
+            "paso": "Años computados",
+            "valor": "36",
+            "unidad": "anios",
+            "formula": "4 años antes del 01/07/1994 (PC, hasta 35) + 32 años desde esa fecha (PAP, sin tope)",
+            "norma": "Ley 24.241 arts. 24 y 30 · Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+            "fuente": "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"
+          },
+          {
+            "paso": "Prestación Básica Universal (PBU)",
+            "valor": "203182.22",
+            "unidad": "pesos",
+            "formula": "Valor fijo mensual vigente en 2026-11",
+            "norma": "Ley 24.241 art. 20 · Res. ANSES 304/2026 art. 4",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+          },
+          {
+            "paso": "Prestación Compensatoria (PC)",
+            "valor": "90000.00",
+            "unidad": "pesos",
+            "formula": "0,015 × 4 años × $ 1.499.999,93",
+            "norma": "Ley 24.241 art. 24 inc. a)"
+          },
+          {
+            "paso": "Prestación Adicional por Permanencia (PAP)",
+            "valor": "719999.96",
+            "unidad": "pesos",
+            "formula": "0,015 × 32 años × $ 1.499.999,93",
+            "norma": "Ley 24.241 art. 30"
+          },
+          {
+            "paso": "Haber sin topes",
+            "valor": "1013182.18",
+            "unidad": "pesos",
+            "formula": "PBU + PC + PAP",
+            "norma": "Ley 24.241 art. 17"
+          },
+          {
+            "paso": "Haber inicial",
+            "valor": "1013182.18",
+            "unidad": "pesos",
+            "formula": "mín($ 2.988.765,82; máx($ 444.158,46; $ 1.013.182,18))",
+            "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 304/2026 arts. 1 y 2",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+          },
+          {
+            "paso": "Haber llevado a 2026-12",
+            "valor": "1035168.23",
+            "unidad": "pesos",
+            "formula": "$ 1.013.182,18 de 2026-11 con la movilidad legal de 2026-12 a 2026-12 (2,17 % acumulado)",
+            "norma": "DNU 274/2024 · Res. ANSES 327/2026",
+            "fuente": "IPC INDEC, octubre 2026"
+          }
+        ],
+        "advertencias": []
+      },
+      {
+        "fecha_cese": "2026-11-30",
+        "periodo_alta": "2026-12",
+        "cargada": false,
+        "mejor": false,
+        "indice": {
+          "periodo": "2026-12",
+          "valor": "249492.7662",
+          "variacion": "5.55",
+          "norma": "Ley 27.609 art. 4 · Res. SSS 3/2021",
+          "fuente": "Disposición SSSS 15/2026 (DI-2026-15-APN-SSSS#MCH), anexo IF-2026-104938317-APN-DNPSS#MCH",
+          "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/430000-434999/431952/disp15-1.pdf"
+        },
+        "promedio_actualizado": "1583276.59",
+        "anios": 36,
+        "haber_inicial": "1062560.63",
+        "tope_aplicado": "ninguno",
+        "haber_comparable": "1062560.63",
+        "diferencia": "27392.40",
+        "cumple_requisitos": true,
+        "requisitos": [
+          {
+            "requisito": "Edad",
+            "cumple": true,
+            "detalle": "65 años al cese; se exigen 65 (varón)."
+          },
+          {
+            "requisito": "Servicios con aportes",
+            "cumple": true,
+            "detalle": "36 años; se exigen 30."
+          }
+        ],
+        "trazabilidad": [
+          {
+            "paso": "Promedio de remuneraciones actualizado",
+            "valor": "1583276.59",
+            "unidad": "pesos",
+            "formula": "Promedio de 36 remuneraciones de 2016-12 a 2026-11, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-12 (249492,7662) / índice del mes devengado",
+            "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
+            "fuente": "Disposición SSSS 15/2026 (DI-2026-15-APN-SSSS#MCH), anexo IF-2026-104938317-APN-DNPSS#MCH",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/430000-434999/431952/disp15-1.pdf"
+          },
+          {
+            "paso": "Años computados",
+            "valor": "36",
+            "unidad": "anios",
+            "formula": "4 años antes del 01/07/1994 (PC, hasta 35) + 32 años desde esa fecha (PAP, sin tope)",
+            "norma": "Ley 24.241 arts. 24 y 30 · Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+            "fuente": "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"
+          },
+          {
+            "paso": "Prestación Básica Universal (PBU)",
+            "valor": "207591.27",
+            "unidad": "pesos",
+            "formula": "Valor fijo mensual vigente en 2026-12",
+            "norma": "Ley 24.241 art. 20 · Res. ANSES 327/2026 art. 4",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351086/20261201"
+          },
+          {
+            "paso": "Prestación Compensatoria (PC)",
+            "valor": "94996.60",
+            "unidad": "pesos",
+            "formula": "0,015 × 4 años × $ 1.583.276,59",
+            "norma": "Ley 24.241 art. 24 inc. a)"
+          },
+          {
+            "paso": "Prestación Adicional por Permanencia (PAP)",
+            "valor": "759972.76",
+            "unidad": "pesos",
+            "formula": "0,015 × 32 años × $ 1.583.276,59",
+            "norma": "Ley 24.241 art. 30"
+          },
+          {
+            "paso": "Haber sin topes",
+            "valor": "1062560.63",
+            "unidad": "pesos",
+            "formula": "PBU + PC + PAP",
+            "norma": "Ley 24.241 art. 17"
+          },
+          {
+            "paso": "Haber inicial",
+            "valor": "1062560.63",
+            "unidad": "pesos",
+            "formula": "mín($ 3.053.622,04; máx($ 453.796,70; $ 1.062.560,63))",
+            "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 327/2026 arts. 1 y 2",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351086/20261201"
+          }
+        ],
+        "advertencias": []
+      }
+    ],
+    "advertencias": [
+      "Compara el haber ordinario de cada fecha, llevado a 2026-12 con la movilidad legal: no suma el suplemento del art. 125 bis, el bono ni la bonificación por zona austral.",
+      "Cada fecha usa los servicios y las remuneraciones cargados hasta ese día: no se proyectan meses que no están cargados. Para ver un mes posterior, cargá sus remuneraciones y mové la fecha de cese."
+    ],
+    "version_datos": "2026-12"
+  }
+}
