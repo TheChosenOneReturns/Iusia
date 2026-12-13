@@ -60,6 +60,7 @@
     "advertencias": [
       "El índice de remuneraciones da el coeficiente del haber inicial si el período de destino es el mes del día siguiente al cese (un cese el 30/11/2026 toma 2026-12). El haber inicial, además, topea cada remuneración con la base imponible máxima y no redondea el coeficiente, así que puede diferir en centavos. No es la movilidad del haber ya otorgado."
     ],
-    "version_datos": "2026-12"
+    "version_datos": "2026-12",
+    "criterios": []
   }
 }

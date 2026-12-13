@@ -18,6 +18,16 @@
         "bonificacion_zona_austral": "407720.00"
       }
     ],
-    "version_datos": "2026-12"
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "BONO_SIN_ZONA_AUSTRAL",
+        "nombre": "El bono no suma la bonificación por zona austral",
+        "descripcion": "El bono previsional se calcula sin la bonificación de la Ley 19.485: el decreto mira el haber previsional y la bonificación compensa la residencia.",
+        "norma": "Ley 19.485 art. 1 · decreto del bono de cada mes",
+        "estado": "pendiente",
+        "issue": 15
+      }
+    ]
   }
 }

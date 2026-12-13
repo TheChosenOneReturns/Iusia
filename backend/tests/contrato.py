@@ -48,4 +48,26 @@ def errores_contra(esquema: str, instancia: object) -> list[str]:
 def ejemplo(nombre: str) -> object:
     """Valor (`value`) de un ejemplo de contracts/ejemplos/."""
     with open(RAIZ_CONTRATOS / "ejemplos" / nombre, encoding="utf-8") as archivo:
-        return json.load(archivo)["value"]
+        return sin_criterios_t113(json.load(archivo)["value"])
+
+
+# Hasta T-113 (#322) el backend no informa los criterios aplicados (B-12): los ejemplos se comparan
+# sin `criterios` ni el aviso de los criterios pendientes.
+AVISO_CRITERIOS = "todavía no validó un previsionalista"
+
+
+def sin_criterios_t113(valor: object) -> object:
+    """El ejemplo sin lo que llega con T-113, para compararlo con el backend actual."""
+    if isinstance(valor, dict):
+        return {
+            k: sin_criterios_t113(v)
+            for k, v in valor.items()
+            if not (k == "criterios" and isinstance(v, list))
+        }
+    if isinstance(valor, list):
+        return [
+            sin_criterios_t113(v)
+            for v in valor
+            if not (isinstance(v, str) and AVISO_CRITERIOS in v)
+        ]
+    return valor

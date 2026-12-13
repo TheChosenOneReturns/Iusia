@@ -77,8 +77,19 @@
     ],
     "advertencias": [
       "La condición de aportante regular fue declarada por el usuario; la API no la verifica con los servicios.",
-      "Modo simulación: el ingreso base fue informado por el usuario y no se recalculó desde las remuneraciones."
+      "Modo simulación: el ingreso base fue informado por el usuario y no se recalculó desde las remuneraciones.",
+      "Usa un criterio de interpretación que todavía no validó un previsionalista: «Haber mínimo y máximo en el retiro y la pensión»."
     ],
-    "version_datos": "2026-12"
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "TOPES_EN_RETIRO_Y_PENSION",
+        "nombre": "Haber mínimo y máximo en el retiro y la pensión",
+        "descripcion": "El retiro por invalidez y la pensión se acotan con el haber mínimo y el máximo del alta, igual que la jubilación.",
+        "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3",
+        "estado": "pendiente",
+        "issue": 83
+      }
+    ]
   }
 }

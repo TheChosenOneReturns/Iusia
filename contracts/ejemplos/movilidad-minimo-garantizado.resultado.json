@@ -599,6 +599,17 @@
       }
     ],
     "version_datos": "2026-12",
-    "meses_con_minimo": 42
+    "meses_con_minimo": 42,
+    "criterios": [
+      {
+        "id": "MINIMO_GARANTIZADO",
+        "nombre": "Mínimo garantizado como comprobación del mes",
+        "descripcion": "Cada mes se compara el haber con el mínimo del mes y se paga el mayor; la movilidad sigue sobre el haber, sin arrastrar el mínimo. El derecho al mínimo lo declara el usuario.",
+        "norma": "Ley 24.241 art. 125",
+        "estado": "pendiente",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm",
+        "issue": 105
+      }
+    ]
   }
 }

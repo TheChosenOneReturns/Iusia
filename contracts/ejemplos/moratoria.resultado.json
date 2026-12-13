@@ -120,7 +120,42 @@
     ],
     "advertencias": [
       "La deuda de la Ley 24.476 no se calcula todavía: se valúa con el aporte de la categoría mínima de autónomos a junio de 1994, actualizado, y esos valores no están cargados. Los meses sí.",
-      "Los meses regularizados cuentan solo para el requisito de servicios: no suman a la PC ni a la PAP (Ley 27.705 arts. 7 y 17). Para la Ley 24.476 es un criterio provisorio, hasta cargar la renta de la categoría mínima de autónomos."
+      "Los meses regularizados cuentan solo para el requisito de servicios: no suman a la PC ni a la PAP (Ley 27.705 arts. 7 y 17). Para la Ley 24.476 es un criterio provisorio, hasta cargar la renta de la categoría mínima de autónomos.",
+      "Usa 4 criterios de interpretación que todavía no validó un previsionalista: «Moratoria desde los 18 años en todos los regímenes», «UCAP: «mayor de 50» con 50 años cumplidos», «Orden de los regímenes de moratoria» y «Meses de la Ley 24.476 solo para el requisito»."
+    ],
+    "criterios": [
+      {
+        "id": "MORATORIA_DESDE_LOS_18",
+        "nombre": "Moratoria desde los 18 años en todos los regímenes",
+        "descripcion": "Los meses que se pueden regularizar empiezan en el primer mes con 18 años cumplidos, también en la Ley 24.476 y en la Unidad de Pago, que no lo fijan.",
+        "norma": "Ley 27.705 art. 16 inc. c",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "UCAP_EDAD_CUMPLIDA",
+        "nombre": "UCAP: «mayor de 50» con 50 años cumplidos",
+        "descripcion": "La ventana de la UCAP se cuenta con la edad cumplida: desde los 50 años la mujer y los 55 el varón, hasta antes de los 60 o los 65.",
+        "norma": "Ley 27.705 art. 16 inc. a",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "MORATORIA_ORDEN_DE_REGIMENES",
+        "nombre": "Orden de los regímenes de moratoria",
+        "descripcion": "Cada régimen disponible toma, del mes más reciente hacia atrás, los meses libres que dejó el anterior, en este orden: Ley 24.476, Unidad de Pago y UCAP.",
+        "norma": "Sin norma expresa: orden que elige Iusia",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "LEY_24476_SOLO_REQUISITO",
+        "nombre": "Meses de la Ley 24.476 solo para el requisito",
+        "descripcion": "Los meses de la Ley 24.476 cuentan para el requisito de servicios y no para la PC ni la PAP, hasta cargar la renta de la categoría mínima de autónomos. Según su art. 5 son aportes y deberían sumar.",
+        "norma": "Ley 24.476 art. 5",
+        "estado": "pendiente",
+        "issue": 15
+      }
     ]
   }
 }

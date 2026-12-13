@@ -130,8 +130,28 @@
     ],
     "advertencias": [
       "Modo simulación: el promedio de remuneraciones fue informado por el usuario y no se recalculó desde la historia laboral.",
-      "La bonificación por zona austral exige residir en la zona: más de 90 días corridos fuera del país la hacen perder (Res. ANSES 918/2024 art. 4). La API no la suma al haber del bono (criterio)."
+      "La bonificación por zona austral exige residir en la zona: más de 90 días corridos fuera del país la hacen perder (Res. ANSES 918/2024 art. 4). La API no la suma al haber del bono (criterio).",
+      "Usa 2 criterios de interpretación que todavía no validó un previsionalista: «Julio de 1994 entero va a la PAP» y «El bono no suma la bonificación por zona austral»."
     ],
-    "version_datos": "2026-12"
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "PAP_DESDE_JULIO_1994",
+        "nombre": "Julio de 1994 entero va a la PAP",
+        "descripcion": "Los servicios hasta el 30/06/1994 cuentan para la PC y desde el 01/07/1994 para la PAP, aunque el Libro I de la Ley 24.241 rige desde el 15/07/1994: los aportes son mensuales y el Decreto 679/95 cuenta la PAP desde el mes de julio de 1994 inclusive.",
+        "norma": "Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+        "estado": "pendiente",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222",
+        "issue": 15
+      },
+      {
+        "id": "BONO_SIN_ZONA_AUSTRAL",
+        "nombre": "El bono no suma la bonificación por zona austral",
+        "descripcion": "El bono previsional se calcula sin la bonificación de la Ley 19.485: el decreto mira el haber previsional y la bonificación compensa la residencia.",
+        "norma": "Ley 19.485 art. 1 · decreto del bono de cada mes",
+        "estado": "pendiente",
+        "issue": 15
+      }
+    ]
   }
 }

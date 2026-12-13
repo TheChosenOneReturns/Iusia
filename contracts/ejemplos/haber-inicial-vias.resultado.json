@@ -182,6 +182,7 @@
       "Modo simulación: el promedio de remuneraciones fue informado por el usuario y no se recalculó desde la historia laboral.",
       "No se cumplen todos los requisitos: el haber se informa solo como referencia."
     ],
-    "version_datos": "2026-12"
+    "version_datos": "2026-12",
+    "criterios": []
   }
 }

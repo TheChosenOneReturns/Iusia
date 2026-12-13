@@ -139,6 +139,7 @@
       "La incapacidad de los hijos y la convivencia fueron declaradas por el usuario; la API no las verifica.",
       "Con varios beneficiarios con derecho, el bono se calculó solo con la pensión del grupo: la API no suma otras prestaciones de los copartícipes."
     ],
-    "version_datos": "2026-12"
+    "version_datos": "2026-12",
+    "criterios": []
   }
 }

@@ -208,8 +208,59 @@
     "advertencias": [
       "En 2024-02 los subsidios superan la diferencia: el excedente no se traslada a otros meses.",
       "En 2024-07, fuera de los tramos de la sentencia, los subsidios se informan y no se descuentan: el fallo concilia los pagos del lapso que manda recalcular.",
-      "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
+      "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos).",
+      "Usa 6 criterios de interpretación que todavía no validó un previsionalista: «Fórmula legal recalculada fuera de su vigencia», «La movilidad legal como piso de la sentencia», «Diferencia de aguinaldo proporcional al semestre», «Prescripción de dos años contada por mes», «Intereses desde el último día de cada mes» y «Tasa pasiva promedio del BCRA»."
     ],
-    "version_datos": "2026-12"
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "FORMULA_FUERA_DE_VIGENCIA",
+        "nombre": "Fórmula legal recalculada fuera de su vigencia",
+        "descripcion": "Un tramo de sentencia que aplica la Ley 27.426 o el DNU 274/2024 fuera de su período se recalcula con las series oficiales de IPC y RIPTE, con el mismo rezago y la misma periodicidad que la norma.",
+        "norma": "Ley 27.426 art. 1 · DNU 274/2024, aplicados por sentencia",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "PISO_LEGAL_DE_LA_SENTENCIA",
+        "nombre": "La movilidad legal como piso de la sentencia",
+        "descripcion": "Desde el primer tramo recalculado, cada mes se paga el mayor entre la curva de la sentencia y la movilidad legal aplicada al haber de la sentencia del mes anterior al tramo.",
+        "norma": "Sin norma expresa: alcance de la sentencia, como en Galleta",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "AGUINALDO_PROPORCIONAL",
+        "nombre": "Diferencia de aguinaldo proporcional al semestre",
+        "descripcion": "En junio y diciembre se suma el 50 % de la diferencia del mes, proporcional a los meses del semestre desde el alta.",
+        "norma": "Ley 23.041 (sueldo anual complementario)",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "PRESCRIPCION_POR_MES",
+        "nombre": "Prescripción de dos años contada por mes",
+        "descripcion": "Se pagan los meses desde el mayor entre el mes del alta y el mes del reclamo administrativo menos 24.",
+        "norma": "Ley 18.037 art. 82",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "INTERES_DESDE_FIN_DE_MES",
+        "nombre": "Intereses desde el último día de cada mes",
+        "descripcion": "Cada diferencia mensual genera intereses desde el último día de su mes hasta la fecha de liquidación.",
+        "norma": "Sin norma expresa: el haber se devenga por mes vencido",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "TASA_PASIVA_BCRA",
+        "nombre": "Tasa pasiva promedio del BCRA",
+        "descripcion": "Los intereses usan la tasa pasiva promedio del BCRA: el índice a la fecha de liquidación sobre el índice del día en que vence cada importe.",
+        "norma": "CSJN, Spitale (2004) · BCRA, Comunicado P 14.290",
+        "estado": "pendiente",
+        "issue": 15
+      }
+    ]
   }
 }

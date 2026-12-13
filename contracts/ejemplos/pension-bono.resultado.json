@@ -91,8 +91,19 @@
     ],
     "advertencias": [
       "La incapacidad de los hijos y la convivencia fueron declaradas por el usuario; la API no las verifica.",
-      "Con varios beneficiarios con derecho, el bono se calculó solo con la pensión del grupo: la API no suma otras prestaciones de los copartícipes."
+      "Con varios beneficiarios con derecho, el bono se calculó solo con la pensión del grupo: la API no suma otras prestaciones de los copartícipes.",
+      "Usa un criterio de interpretación que todavía no validó un previsionalista: «Suplemento y bono de la pensión, en proporción a cada parte»."
     ],
-    "version_datos": "2026-12"
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "REPARTO_DE_GARANTIAS_EN_PENSION",
+        "nombre": "Suplemento y bono de la pensión, en proporción a cada parte",
+        "descripcion": "El suplemento del 82 % del SMVM y el bono de la pensión son del grupo y se reparten en proporción a la parte de cada beneficiario, al centavo: el decreto no fija el reparto.",
+        "norma": "Res. SSS 25-E/2017 art. 2 inc. g · decreto del bono de cada mes",
+        "estado": "pendiente",
+        "issue": 110
+      }
+    ]
   }
 }

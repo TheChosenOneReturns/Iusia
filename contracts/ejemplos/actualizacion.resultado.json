@@ -52,6 +52,7 @@
     "advertencias": [
       "La actualización por índice es una herramienta de cálculo: no es la movilidad legal ni un criterio judicial. Para el haber, usá la movilidad o la liquidación."
     ],
-    "version_datos": "2026-12"
+    "version_datos": "2026-12",
+    "criterios": []
   }
 }

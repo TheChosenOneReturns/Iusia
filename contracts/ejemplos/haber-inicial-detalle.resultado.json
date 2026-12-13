@@ -869,7 +869,28 @@
         "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
       }
     ],
-    "advertencias": [],
-    "version_datos": "2026-12"
+    "advertencias": [
+      "Usa 2 criterios de interpretación que todavía no validó un previsionalista: «Julio de 1994 entero va a la PAP» y «El SAC informado no entra en el promedio»."
+    ],
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "PAP_DESDE_JULIO_1994",
+        "nombre": "Julio de 1994 entero va a la PAP",
+        "descripcion": "Los servicios hasta el 30/06/1994 cuentan para la PC y desde el 01/07/1994 para la PAP, aunque el Libro I de la Ley 24.241 rige desde el 15/07/1994: los aportes son mensuales y el Decreto 679/95 cuenta la PAP desde el mes de julio de 1994 inclusive.",
+        "norma": "Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+        "estado": "pendiente",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222",
+        "issue": 15
+      },
+      {
+        "id": "SAC_FUERA_DEL_PROMEDIO",
+        "nombre": "El SAC informado no entra en el promedio",
+        "descripcion": "El aguinaldo informado aparte en cada remuneración se resta antes de topear y promediar. El informe técnico cita el art. 24 inc. a de la Ley 24.241; no se leyó en el texto oficial la norma que excluye el SAC.",
+        "norma": "Ley 24.241 art. 24 inc. a (según el informe técnico)",
+        "estado": "pendiente",
+        "issue": 15
+      }
+    ]
   }
 }

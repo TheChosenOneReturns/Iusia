@@ -77,8 +77,27 @@
     ],
     "advertencias": [
       "Los intereses son simples sobre cada importe, con la tasa pasiva del BCRA (Spitale). No descuenta pagos a cuenta ni retenciones: para una sentencia, usá la liquidación.",
-      "El adicional mensual no tiene fuente legal propia: se suma porque lo ordena la sentencia citada (Juzgado Federal de la Seguridad Social N.º 0, autos ficticios «Pérez c/ ANSES s/ reajustes varios», 10/03/2026). Para las deudas previsionales, la Corte fijó la tasa pasiva del BCRA (Spitale, Fallos 327:3721), y la Cámara Federal de Córdoba, Sala B, revocó un 1 % mensual así por falta de fundamentación y de fuente legal (Wortley, 11/12/2018). Verificá que el título esté firme y desde qué fecha lo fija."
+      "El adicional mensual no tiene fuente legal propia: se suma porque lo ordena la sentencia citada (Juzgado Federal de la Seguridad Social N.º 0, autos ficticios «Pérez c/ ANSES s/ reajustes varios», 10/03/2026). Para las deudas previsionales, la Corte fijó la tasa pasiva del BCRA (Spitale, Fallos 327:3721), y la Cámara Federal de Córdoba, Sala B, revocó un 1 % mensual así por falta de fundamentación y de fuente legal (Wortley, 11/12/2018). Verificá que el título esté firme y desde qué fecha lo fija.",
+      "Usa 2 criterios de interpretación que todavía no validó un previsionalista: «Tasa pasiva promedio del BCRA» y «Adicional sobre la tasa pasiva solo si lo ordena la sentencia»."
     ],
-    "version_datos": "2026-12"
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "TASA_PASIVA_BCRA",
+        "nombre": "Tasa pasiva promedio del BCRA",
+        "descripcion": "Los intereses usan la tasa pasiva promedio del BCRA: el índice a la fecha de liquidación sobre el índice del día en que vence cada importe.",
+        "norma": "CSJN, Spitale (2004) · BCRA, Comunicado P 14.290",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "ADICIONAL_DE_LA_SENTENCIA",
+        "nombre": "Adicional sobre la tasa pasiva solo si lo ordena la sentencia",
+        "descripcion": "El porcentaje mensual que ordena la sentencia se suma como interés simple al coeficiente de la tasa pasiva, desde la fecha de cada importe o desde la que fije la sentencia. Iusia no lo ofrece como criterio propio: la Cámara Federal de Córdoba lo revocó en Wortley.",
+        "norma": "Sentencia del caso · Cám. Fed. Córdoba, Sala B, Wortley (2018)",
+        "estado": "pendiente",
+        "issue": 290
+      }
+    ]
   }
 }

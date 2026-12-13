@@ -171,8 +171,35 @@
     ],
     "advertencias": [
       "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos).",
-      "Las tasas de ARCA son las de las deudas impositivas y de la seguridad social con el fisco (Ley 11.683 arts. 37 y 52). Para una deuda previsional de ANSES, la Corte fijó la tasa pasiva del BCRA (Spitale): usalas solo si la sentencia o el caso las piden. Las obligaciones en dólares o que se pagan por el monto de la categoría vigente al pago (como los aportes de autónomos) tienen otra tasa (0,83 % y 1 % mensual, art. 3 de la Res. ME 3/2024), que la API no aplica."
+      "Las tasas de ARCA son las de las deudas impositivas y de la seguridad social con el fisco (Ley 11.683 arts. 37 y 52). Para una deuda previsional de ANSES, la Corte fijó la tasa pasiva del BCRA (Spitale): usalas solo si la sentencia o el caso las piden. Las obligaciones en dólares o que se pagan por el monto de la categoría vigente al pago (como los aportes de autónomos) tienen otra tasa (0,83 % y 1 % mensual, art. 3 de la Res. ME 3/2024), que la API no aplica.",
+      "Usa 3 criterios de interpretación que todavía no validó un previsionalista: «Diferencia de aguinaldo proporcional al semestre», «Intereses desde el último día de cada mes» y «Tasas de ARCA con la cuenta de su calculadora»."
     ],
-    "version_datos": "2026-12"
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "AGUINALDO_PROPORCIONAL",
+        "nombre": "Diferencia de aguinaldo proporcional al semestre",
+        "descripcion": "En junio y diciembre se suma el 50 % de la diferencia del mes, proporcional a los meses del semestre desde el alta.",
+        "norma": "Ley 23.041 (sueldo anual complementario)",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "INTERES_DESDE_FIN_DE_MES",
+        "nombre": "Intereses desde el último día de cada mes",
+        "descripcion": "Cada diferencia mensual genera intereses desde el último día de su mes hasta la fecha de liquidación.",
+        "norma": "Sin norma expresa: el haber se devenga por mes vencido",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "TASAS_DE_ARCA",
+        "nombre": "Tasas de ARCA con la cuenta de su calculadora",
+        "descripcion": "Con una tasa de ARCA, el interés es simple, por tramos de tasa, en meses calendario más días sobre 30, al centavo por tramo, como la calculadora oficial de ARCA.",
+        "norma": "Res. MH 598/2019 arts. 7 y 8",
+        "estado": "pendiente",
+        "issue": 15
+      }
+    ]
   }
 }

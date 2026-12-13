@@ -53,8 +53,27 @@
       }
     ],
     "advertencias": [
-      "Ejemplo ilustrativo: el coeficiente de interés es de muestra y no surge de la serie del BCRA."
+      "Ejemplo ilustrativo: el coeficiente de interés es de muestra y no surge de la serie del BCRA.",
+      "Usa 2 criterios de interpretación que todavía no validó un previsionalista: «Intereses desde el último día de cada mes» y «Tasa pasiva promedio del BCRA»."
     ],
-    "version_datos": "2026-12"
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "INTERES_DESDE_FIN_DE_MES",
+        "nombre": "Intereses desde el último día de cada mes",
+        "descripcion": "Cada diferencia mensual genera intereses desde el último día de su mes hasta la fecha de liquidación.",
+        "norma": "Sin norma expresa: el haber se devenga por mes vencido",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "TASA_PASIVA_BCRA",
+        "nombre": "Tasa pasiva promedio del BCRA",
+        "descripcion": "Los intereses usan la tasa pasiva promedio del BCRA: el índice a la fecha de liquidación sobre el índice del día en que vence cada importe.",
+        "norma": "CSJN, Spitale (2004) · BCRA, Comunicado P 14.290",
+        "estado": "pendiente",
+        "issue": 15
+      }
+    ]
   }
 }

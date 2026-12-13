@@ -165,8 +165,27 @@
       "Modo simulación: el promedio de remuneraciones fue informado por el usuario y no se recalculó desde la historia laboral.",
       "Régimen diferencial: el régimen de cada servicio fue declarado por el usuario; la API no verifica la actividad.",
       "Construcción: no hay 144 meses en la construcción dentro de los 180 meses calendario previos al cese, así que se prorratea con los demás servicios (Res. SSS 18/2009 anexo ap. 4, sustituido por la Res. SSS 37/2009).",
-      "La edad exigida se prorrateó con la misma proporción que los servicios: la fórmula está pendiente de revisión (issue #94)."
+      "La edad exigida se prorrateó con la misma proporción que los servicios: la fórmula está pendiente de revisión (issue #94).",
+      "Usa 2 criterios de interpretación que todavía no validó un previsionalista: «Edad prorrateada en los regímenes diferenciales» y «Construcción: 144 de los últimos 180 meses»."
     ],
-    "version_datos": "2026-12"
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "EDAD_PRORRATEADA",
+        "nombre": "Edad prorrateada en los regímenes diferenciales",
+        "descripcion": "Con servicios comunes y diferenciales, la edad exigida baja en proporción a los años diferenciales: E = E_gen − (E_gen − E_dif) × mín(1; años diferenciales / años del régimen), como el instructivo PREV-11-32 de ANSES.",
+        "norma": "Ley 24.241 art. 19 · instructivo ANSES PREV-11-32",
+        "estado": "pendiente",
+        "issue": 94
+      },
+      {
+        "id": "CONSTRUCCION_144_DE_180",
+        "nombre": "Construcción: 144 de los últimos 180 meses",
+        "descripcion": "Los 144 meses en la industria se cuentan sobre los 180 meses calendario que terminan en el cese o en la solicitud, la fecha que dé más. Si no llegan, rige el prorrateo subsidiario.",
+        "norma": "Ley 26.494 art. 1 · Res. SSS 18/2009",
+        "estado": "pendiente",
+        "issue": 94
+      }
+    ]
   }
 }

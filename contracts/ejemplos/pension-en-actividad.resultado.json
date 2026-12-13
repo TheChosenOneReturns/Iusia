@@ -89,6 +89,7 @@
       "Modo simulación: el ingreso base fue informado por el usuario y no se recalculó desde las remuneraciones.",
       "La incapacidad de los hijos y la convivencia fueron declaradas por el usuario; la API no las verifica."
     ],
-    "version_datos": "2026-12"
+    "version_datos": "2026-12",
+    "criterios": []
   }
 }

@@ -20,6 +20,8 @@ Zona compartida. Acá vive el contrato que ambos módulos respetan: [`openapi.ya
 
 Los montos viajan como texto para no perder exactitud en JSON. Todo cálculo devuelve `trazabilidad`: pasos con `paso`, `valor`, `unidad`, `formula`, `norma` y, si corresponde, `fuente` y `fuente_url`.
 
+Cada resultado de cálculo lista además en `criterios` los criterios de interpretación que usó, con su norma y su estado (`validado` o `pendiente`); `GET /v1/criterios` devuelve el registro completo (B-12).
+
 Los cálculos son públicos. Las cuentas, el estudio y los casos usan la cookie de sesión `iusia_sesion` y, en los métodos que escriben, el encabezado `X-CSRF-Token` con el `csrf` de la sesión. El cliente llama con `credentials: 'include'` y no guarda nada en `localStorage`.
 
 El ingreso con Google (T-88) no se llama con `fetch`: el navegador abre `GET /v1/cuentas/google?volver=…`, va a Google y vuelve a `GET /v1/cuentas/google/retorno`, que deja la misma cookie de sesión y redirige al frontend. `GET /v1/cuentas/metodos` dice si el servidor lo tiene configurado.
@@ -74,6 +76,7 @@ Cada archivo de `ejemplos/` es un Example Object de OpenAPI (`summary` + `value`
 | `moratoria.solicitud.json` / `.resultado.json` | Dorado | Mujer de 62 años con 183 meses con aportes en junio 2024: 90 meses de la Ley 24.476 y 87 Unidades de Pago a 29 % de la base imponible mínima ($ 20.211,36), $ 1.758.388,32 en 120 cuotas de $ 14.653,24 |
 | `comparativo.solicitud.json` / `.resultado.json` | Dorado | Cese en agosto 2015 con 120 remuneraciones ficticias, sin cobrado ni escenarios: la API propone cálculo legal, ISBIC y Ley 27.426 en 2020 y hasta 06/2024 (Badaro no aplica). Lo cobrado se estima con el cálculo legal, que da $ 0; ISBIC y Ley 27.426 en 2020 da el mayor total, $ 4.713.524,48 |
 | `fechas-de-cese.solicitud.json` / `.resultado.json` | Dorado | Fecha óptima de cese (T-97): varón nacido el 10/06/1961 con 36 remuneraciones ficticias que siguen al índice y cese cargado el 27/11/2026. Compara los ceses del último día de mayo a noviembre 2026, llevados a diciembre con la movilidad legal. Mayo no cumple la edad. El 31/08/2026 toma el índice de septiembre (+7,90 %) y es la mejor: $ 29.975,15 más por mes que la fecha cargada, que toma el de noviembre sin ajuste. El 30/11/2026 toma el escalón de diciembre (+5,55 %) y queda segunda |
+| `criterios.json` | Dorado | Registro de criterios de interpretación (T-112): los 43 que puede aplicar el motor, cada uno con su norma y su issue, todos `pendiente` hasta que un previsionalista los valide (#15). Cada resultado dorado lista en `criterios` los que usó y suma el aviso al final de `advertencias`; el caso dorado de haber inicial usa uno, «Julio de 1994 entero va a la PAP» |
 | `salud.json`, `error-*.json` | Forma | Estructura de la respuesta |
 | `sesion*.json`, `cuenta.solicitud.json`, `aviso-*.json`, `correo.solicitud.json`, `token.solicitud.json`, `nueva-contrasena.solicitud.json` | Forma | Sesión, alta de cuenta, verificación y recuperación, con credenciales y tokens ficticios |
 | `usuario.json`, `cuenta.modificacion.json`, `cambio-contrasena.solicitud.json`, `baja.solicitud.json` | Forma | Nombre, contraseña y baja de la cuenta (T-35) |
