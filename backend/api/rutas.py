@@ -8,6 +8,7 @@ from fastapi import APIRouter, Path, Query, Request
 from api.solicitudes import (
     ActualizacionEntrada,
     ComparativoEntrada,
+    FechasDeCeseEntrada,
     HaberInicialEntrada,
     InteresesEntrada,
     LiquidacionEntrada,
@@ -17,7 +18,10 @@ from api.solicitudes import (
     RetiroInvalidezEntrada,
 )
 from motor import VERSION_MOTOR, DatosFaltantes, ErrorDeSolicitud, calcular_haber_inicial
+from motor.actualizacion import CESES_DESDE
 from motor.comparativo import Calculadora, comparar_escenarios
+from motor.fechas_de_cese import Calculadora as CalculadoraFechas
+from motor.fechas_de_cese import IndiceDelCese, comparar_fechas_de_cese
 from motor.herramientas import actualizar_importes, calcular_intereses
 from motor.liquidacion import liquidar_sentencia
 from motor.moratoria import planificar_moratoria
@@ -170,6 +174,55 @@ def calcular_haber(request: Request, solicitud: HaberInicialEntrada):
         bono=request.app.state.bonos.de(solicitud.periodo_alta),
     )
     return resultado.a_contrato()
+
+
+@rutas.post("/haber-inicial/fechas-de-cese", tags=["calculos"], operation_id="compararFechasDeCese")
+def comparar_fechas(request: Request, solicitud: FechasDeCeseEntrada):
+    """Fecha óptima de cese (T-97): el mismo caso con el cese el último día de cada mes."""
+    estado = request.app.state
+    tabla = _tabla(request)
+    fuente = estado.fuente_actualizacion
+
+    def haber(s):
+        return calcular_haber_inicial(
+            s,
+            montos_del_mes(
+                s.periodo_alta, tabla, estado.montos_historicos, estado.montos_anteriores
+            ),
+            fuente=fuente,
+            version_datos=_version_datos(request),
+            smvm=estado.smvm.vigente(s.periodo_alta),
+            bono=estado.bonos.de(s.periodo_alta),
+        )
+
+    def movilidad(inicial, desde, hasta):
+        return calcular_movilidad(
+            inicial,
+            desde,
+            hasta,
+            tabla,
+            estado.movilidad_historica,
+            (),
+            estado.series,
+            estado.badaro,
+            version_datos=_version_datos(request),
+        )
+
+    def indice(fecha):
+        periodo, valor, variacion = fuente.indice_del_cese(fecha)
+        cita, enlace = fuente.cita_indice(fecha)
+        return IndiceDelCese(periodo, valor, variacion, fuente.norma_indice(fecha), cita, enlace)
+
+    calculadora = CalculadoraFechas(
+        haber_inicial=haber,
+        movilidad_legal=movilidad,
+        indice=indice,
+        primer_cese=CESES_DESDE,
+        ultimo_cese=fuente.ultimo_cese(),
+        ultimo_alta=tabla.ultimo_periodo,
+        version_datos=_version_datos(request),
+    )
+    return comparar_fechas_de_cese(solicitud.al_motor(), calculadora).a_contrato()
 
 
 @rutas.post("/retiro-invalidez", tags=["calculos"], operation_id="calcularRetiroInvalidez")

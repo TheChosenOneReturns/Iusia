@@ -113,6 +113,18 @@ class FuenteOficial:
         disposicion = disposicion_del_periodo(periodo_de_cese(fecha_cese))
         return disposicion.fuente, disposicion.fuente_url
 
+    def ultimo_cese(self) -> date:
+        """Último día de cese con índice cargado: el anterior al último día del último mes."""
+        anio, mes = int(self.indice.ultimo_periodo[:4]), int(self.indice.ultimo_periodo[5:])
+        primero_siguiente = date(anio + mes // 12, mes % 12 + 1, 1)
+        return date.fromordinal(primero_siguiente.toordinal() - 2)
+
+    def indice_del_cese(self, fecha_cese: date) -> tuple[str, Decimal, Decimal]:
+        """(mes, valor del índice, variación en % respecto del mes anterior) que toma un cese."""
+        periodo, valor = self._indice_del_cese(fecha_cese)
+        anterior = self.indice.valor(sumar_meses(periodo, -1))
+        return periodo, valor, (valor / anterior - 1) * 100
+
     def _indice_del_cese(self, fecha_cese: date) -> tuple[str, Decimal]:
         if fecha_cese < CESES_DESDE:
             raise DatosFaltantes(

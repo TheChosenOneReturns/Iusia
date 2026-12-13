@@ -26,6 +26,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-12 · claude/t98-backend-fechas-cese · backend de la fecha óptima de cese (T-98, #284)
+
+- **Decisión:** `motor/fechas_de_cese.py` compone cálculos que ya existen, con una `Calculadora` inyectada como el comparativo: `calcular_haber_inicial` por fecha y `calcular_movilidad` legal hasta `periodo_comparacion`. El motor sigue puro y el ejemplo dorado de T-97 sale exacto.
+- **Decisión:** `FuenteOficial` suma `indice_del_cese` (mes, valor y variación del mes) y `ultimo_cese`. Con ellos y el último mes de montos, el rango por defecto deja afuera los meses sin datos y lo advierte; un rango pedido con esos meses da 404.
+- **Decisión:** un error de una fecha (por ejemplo, ninguna remuneración en su ventana de 120 meses) responde como `/v1/haber-inicial`, con «Con el cese el DD/MM/AAAA:» al principio del mensaje y el mismo `campo`.
+- **Contratos:** sin cambios respecto de T-97. Se quita la ruta provisoria. `VERSION_MOTOR` no cambia: ninguna respuesta que ya existía cambia.
+- **Verificación:** 22 tests nuevos (`tests/test_fechas_de_cese.py`), la suite completa y ruff.
+- **Pendiente para la otra parte:** T-99 (#285) puede llamar al backend real.
+
 ### 2026-12-12 · claude/t97-contrato-fechas-cese · fecha óptima de cese (T-97, #283)
 
 - **Contexto:** BlueCorp ofrece la «fecha de cese según el coeficiente» (P1 de `docs/analisis-competitivo-bluecorp.md`). El coeficiente toma el índice del mes que sigue al cese, y desde 2018 el índice sube por escalones trimestrales: un cese el 31/08 toma el escalón de septiembre y uno el 30/08, no.
