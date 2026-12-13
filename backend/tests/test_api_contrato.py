@@ -7,13 +7,7 @@ import pytest
 
 from motor.pension import AVISO_CONCURRENCIA
 from motor.servicios import duracion
-from tests.contrato import (
-    contrato,
-    ejemplo,
-    errores_contra,
-    errores_de_montos_t95,
-    sin_campos_t95,
-)
+from tests.contrato import contrato, ejemplo, errores_contra
 
 METODOS = {"get", "post", "put", "patch", "delete"}
 
@@ -41,8 +35,8 @@ def test_montos_de_noviembre_2026_coinciden_con_el_ejemplo(cliente):
     respuesta = cliente.get("/v1/montos/2026-11")
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == sin_campos_t95(ejemplo("montos-2026-11.json"))
-    assert errores_de_montos_t95(respuesta.json()) == []
+    assert respuesta.json() == ejemplo("montos-2026-11.json")
+    assert errores_contra("Montos", respuesta.json()) == []
 
 
 def test_montos_de_julio_2024_ya_tienen_movilidad(cliente):
@@ -52,7 +46,12 @@ def test_montos_de_julio_2024_ya_tienen_movilidad(cliente):
     assert cuerpo["ipc_referencia"] == "2024-05"
     assert cuerpo["bono_previsional"]["norma"] == "Decreto 552/2024 art. 1"
     assert cuerpo["smvm"]["monto"] == "254231.91"  # Res. CNEPYSMVM 13/2024
-    assert errores_de_montos_t95(cuerpo) == []
+    assert cuerpo["normas"]["puam"] == {
+        "norma": "Res. ANSES 320/2024",
+        "fuente_url": cuerpo["fuente_url"],
+        "vigente_desde": "2024-07",
+    }
+    assert errores_contra("Montos", cuerpo) == []
 
 
 # --- Montos de cualquier mes desde 1995 (T-94) ------------------------------------------------
