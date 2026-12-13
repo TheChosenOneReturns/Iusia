@@ -1,0 +1,9 @@
+{
+  "summary": "Haber de $ 300,00 de enero 2004 a diciembre 2008 con el mínimo garantizado: desde julio 2005 la cadena queda debajo del mínimo y el mes paga el mínimo",
+  "value": {
+    "haber": "300.00",
+    "periodo_base": "2004-01",
+    "periodo_hasta": "2008-12",
+    "minimo_garantizado": true
+  }
+}
