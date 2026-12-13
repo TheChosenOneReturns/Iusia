@@ -5,6 +5,7 @@
  */
 import { Cierre } from '../../../src/features/landing/Cierre'
 import { CifraDictada } from '../../../src/features/landing/CifraDictada'
+import { ComoFunciona } from '../../../src/features/landing/ComoFunciona'
 import { ConstanciaDeEjemplo } from '../../../src/features/landing/ConstanciaDeEjemplo'
 import { DatosAlDia } from '../../../src/features/landing/DatosAlDia'
 import { Heroe } from '../../../src/features/landing/Heroe'
@@ -15,6 +16,10 @@ import { QueCalcula } from '../../../src/features/landing/QueCalcula'
 
 export function HeroeIsla() {
   return <ProveedorMotionLanding><Heroe /></ProveedorMotionLanding>
+}
+
+export function ComoFuncionaIsla() {
+  return <ProveedorMotionLanding><ComoFunciona /></ProveedorMotionLanding>
 }
 
 export function CifraDictadaIsla() {

@@ -1,42 +1,206 @@
 /*
- * La landing pública (DESIGN.md §11.17) · «La emisión»
- * La página se imprime como un documento de valor mientras se baja: cada sección es una pieza de un billete que pasa
- * por el rodillo. Alterna la noche (tinta) y el papel. Un momento de lujo por sección, nunca encima de los datos.
- * Va en el chunk de la landing: no suma nada al CSS del resto de la app.
+ * La landing pública · «La lámina viva» (frontend/sitio/DESIGN.md)
+ * Una lámina grabada, impresa en marfil: al bajar, sus grabados se dibujan línea por línea y la tinta se asienta.
+ * Dos bandas de noche en toda la portada («Oficial y judicial» y el cierre). Una sola landing en dos lugares: la raíz
+ * de la app y la portada del sitio. Va en el chunk de la landing: no suma nada al CSS del resto de la app.
  */
+@import "./tokens.css";
+@import "./obra.css";
 
 .landing {
-  --landing-gutter: clamp(1rem, 4vw, 2rem);
-  --landing-ancho: 72rem;
+  --landing-gutter: var(--s-margen);
+  --landing-ancho: var(--s-ancho);
   --landing-encabezado: 4rem;
   min-block-size: 100dvh;
   overflow-x: clip;
-  background: var(--surface-canvas);
-  color: var(--text-primary);
+  background: var(--s-papel);
+  color: var(--s-tinta);
+  font-size: var(--s-cuerpo);
+  line-height: 1.6;
 }
 
 .landing-main:focus { outline: none; }
 
-/* La noche: los tokens light-dark() resuelven a su par oscuro, así el jade, el azul de sello y el texto se leen sobre
-   la tinta en los dos temas. */
+.landing :focus-visible {
+  outline: 2px solid var(--s-violeta);
+  outline-offset: 3px;
+}
+
+/* ── Las tres superficies ─────────────────────────────────────── */
+.landing-seccion {
+  position: relative;
+  padding-block: var(--s-seccion);
+  scroll-margin-block-start: var(--landing-encabezado);
+}
+
+.landing-papel { background: var(--s-papel); }
+.landing-hondo { background: var(--s-papel-hondo); }
+
+/*
+ * La noche. La sección conserva el esquema de la página (así su fondo es el de §3 en claro y en oscuro) y lo de
+ * adentro pasa al oscuro: cada token light-dark() toma su par claro, que se lee sobre la tinta.
+ */
 .landing-noche {
-  color-scheme: dark;
-  color: var(--text-on-ink);
-  background:
-    var(--grano),
-    radial-gradient(70% 55% at 50% 0%, #3a1c86 0%, transparent 70%),
-    linear-gradient(180deg, #1d1046 0%, var(--ink-night) 60%);
+  background: var(--s-noche);
+  color: var(--s-noche-tinta);
 }
 
-.landing-noche :focus-visible { outline-color: var(--focus-ring-on-ink); }
+.landing-noche > * { color-scheme: dark; }
+.landing-noche :focus-visible { outline-color: var(--s-noche-lila); }
 
-.landing-papel {
-  background:
-    var(--grano-papel),
-    var(--surface-canvas);
+/* ── Retícula (§5): 12 columnas, 76rem, medianil de 1,5rem ──────── */
+.landing-contenedor {
+  inline-size: min(100% - 2 * var(--landing-gutter), var(--s-ancho));
+  margin-inline: auto;
 }
 
-/* ── Botones ───────────────────────────────────────────────────── */
+.s-reticula {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5rem var(--s-medianil);
+  align-items: center;
+}
+
+@media (width >= 64rem) {
+  .s-reticula { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .s-reticula > .s-texto { grid-column: 1 / span 5; }
+  .s-reticula > .s-pieza { grid-column: 7 / span 6; }
+  .s-reticula.is-invertida > .s-texto { grid-column: 8 / span 5; grid-row: 1; }
+  .s-reticula.is-invertida > .s-pieza { grid-column: 1 / span 6; grid-row: 1; }
+  .s-reticula > .s-ancha { grid-column: 1 / -1; }
+}
+
+/* ── Tipografía (§4) ──────────────────────────────────────────── */
+.landing-titulo {
+  max-inline-size: 15ch;
+  margin: 0;
+  color: var(--s-tinta);
+  font-family: var(--font-display);
+  font-size: var(--s-h1);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+/* La frase que pesa: en cursiva y en violeta. */
+.landing-titulo-acento {
+  color: var(--s-violeta);
+  font-style: italic;
+  font-weight: 450;
+}
+
+.landing-h2 {
+  max-inline-size: 22ch;
+  margin: 0;
+  color: inherit;
+  font-family: var(--font-display);
+  font-size: var(--s-h2);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.landing-h2 em {
+  color: var(--s-violeta-hondo);
+  font-style: italic;
+  font-weight: 450;
+}
+
+.landing-noche .landing-h2 em { color: var(--s-noche-lila); }
+
+.landing-lema {
+  max-inline-size: 30ch;
+  margin: 0;
+  color: var(--s-tinta-suave);
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-style: italic;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.landing-rotulo {
+  margin: 0;
+  color: var(--s-oro);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.14em;
+  line-height: 1.3;
+}
+
+/* El filete del rótulo: una línea en oro que se dibuja al entrar en vista (secciones.css, `filete-dibuja`). */
+.landing-rotulo::after {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  inline-size: 2.5rem;
+  block-size: 1px;
+  margin-inline-start: 0.75rem;
+  background: currentColor;
+  opacity: 0.6;
+  transform-origin: left center;
+}
+
+.landing-seccion-encabezado.is-centrado .landing-rotulo::after { display: none; }
+
+.landing-noche .landing-rotulo { color: var(--s-noche-oro); }
+
+.landing-bajada,
+.landing-cuerpo {
+  max-inline-size: var(--s-medida);
+  color: var(--s-tinta-suave);
+  font-size: var(--s-cuerpo);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.landing-noche :is(.landing-bajada, .landing-cuerpo) { color: color-mix(in srgb, var(--s-noche-tinta) 84%, transparent); }
+
+.landing-bajada > p { margin: 0; }
+.landing-bajada > p + p { margin-block-start: 0.75rem; }
+
+.landing-seccion-encabezado {
+  display: grid;
+  gap: 0.875rem;
+  justify-items: start;
+}
+
+.landing-seccion-encabezado.is-centrado {
+  justify-items: center;
+  text-align: center;
+}
+
+.landing-seccion-encabezado.is-centrado :is(.landing-h2, .landing-bajada) { margin-inline: auto; }
+
+.landing .tabular-amount,
+.s-cifra {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.s-cifra { font-family: var(--font-display); }
+
+.landing-codigo {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
+}
+
+/* sitio-enlace-filete: el subrayado se dibuja de izquierda a derecha con el puntero o con el foco. */
+.s-enlace {
+  color: var(--s-violeta-hondo);
+  font-weight: 600;
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size var(--dur-base) var(--ease-out);
+}
+
+.s-enlace:is(:hover, :focus-visible) { background-size: 100% 1px; }
+.landing-noche .s-enlace { color: var(--s-noche-lila); }
+
+/* ── Llamados ─────────────────────────────────────────────────── */
 .landing-cta,
 .landing-secundario {
   display: inline-flex;
@@ -46,7 +210,7 @@
   min-block-size: 2.75rem;
   padding: 0.5rem 1.125rem;
   border: 1px solid transparent;
-  border-radius: 0.5rem;
+  border-radius: 0.625rem;
   font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.2;
@@ -56,7 +220,8 @@
   transition:
     background-color var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out),
-    scale var(--dur-instant) var(--ease-out);
+    color var(--dur-fast) var(--ease-out),
+    scale var(--dur-instant, 90ms) var(--ease-out);
 }
 
 .landing-cta:active,
@@ -67,78 +232,78 @@
 .landing-cta:hover svg { translate: 0.1875rem 0; }
 .landing-secundario:hover svg { translate: 0 0.125rem; }
 
-.is-grande.landing-cta,
-.is-grande.landing-secundario {
+.is-grande:is(.landing-cta, .landing-secundario) {
   min-block-size: 3rem;
   padding: 0.75rem 1.375rem;
   font-size: 1rem;
 }
 
-/* Sobre la noche: lila con texto noche (11,71:1) y destello metálico diagonal al pasar el puntero. */
-.landing-cta.is-noche {
+/* sitio-boton-sella: el violeta de la marca y un brillo de aurora que lo cruza una vez al pasar el puntero. */
+.landing-cta {
   position: relative;
   overflow: hidden;
-  background: var(--text-on-ink-accent);
-  color: var(--ink-night);
+  isolation: isolate;
+  background: var(--s-violeta);
+  color: var(--s-sobre-violeta);
 }
 
-.landing-cta.is-noche::after {
+.landing-cta:hover { background: var(--s-violeta-hondo); }
+
+.landing-cta::after {
   content: "";
   position: absolute;
+  z-index: -1;
   inset: -40% auto -40% -60%;
-  inline-size: 42%;
-  background: linear-gradient(105deg, transparent, rgb(255 255 255 / 0.55), transparent);
-  transform: skewX(-18deg);
-  pointer-events: none;
+  inline-size: 46%;
+  background: var(--s-aurora);
   opacity: 0;
+  transform: skewX(-18deg);
+  mix-blend-mode: soft-light;
+  pointer-events: none;
 }
 
-.landing-cta.is-noche:hover { background: #e7defe; }
-
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .landing-cta.is-noche:hover::after {
-    animation: landing-cta-brillo 620ms var(--ease-out) both;
-  }
+  .landing-cta:hover::after { animation: landing-cta-brillo 680ms var(--ease-out) both; }
 }
 
 @keyframes landing-cta-brillo {
-  from { left: -60%; opacity: 0.9; }
+  from { left: -60%; opacity: 0.95; }
   to { left: 135%; opacity: 0; }
 }
+
+/* Sobre la noche: el lila con la tinta de la noche (9,6:1). */
+.landing-noche .landing-cta { background: var(--s-noche-lila); color: #1e1442; }
+.landing-noche .landing-cta:hover { background: #e2d8ff; }
+
+.landing-secundario {
+  border-color: var(--s-filete-fuerte);
+  background: transparent;
+  color: var(--s-tinta);
+}
+
+.landing-secundario:hover {
+  border-color: color-mix(in srgb, var(--s-tinta) 45%, transparent);
+  background: color-mix(in srgb, var(--s-tinta) 4%, transparent);
+}
+
+.landing-noche .landing-secundario {
+  border-color: rgb(201 184 255 / 0.42);
+  color: var(--s-noche-tinta);
+}
+
+.landing-noche .landing-secundario:hover { background: rgb(237 230 255 / 0.08); border-color: rgb(201 184 255 / 0.7); }
 
 .landing-magnetico {
   display: inline-flex;
   justify-content: center;
 }
 
-.landing-tarjeta-3d {
-  transform-style: preserve-3d;
-}
-
-/* Sobre el papel: la acción violeta de la casa. */
-.landing-cta.is-papel { background: var(--action-primary); color: var(--action-on-primary); }
-.landing-cta.is-papel:hover { background: var(--action-primary-hover); }
-
-.landing-secundario.is-noche {
-  border-color: rgb(201 181 255 / 0.45);
-  background: rgb(255 255 255 / 0.04);
-  color: var(--text-on-ink);
-}
-
-.landing-secundario.is-noche:hover { background: rgb(255 255 255 / 0.1); border-color: rgb(201 181 255 / 0.7); }
-
-.landing-secundario.is-papel {
-  border-color: var(--border-strong);
-  background: var(--surface-paper);
-  color: var(--text-primary);
-}
-
-.landing-secundario.is-papel:hover { background: var(--surface-recessed); }
+.landing-tarjeta-3d { transform-style: preserve-3d; }
 
 /* Lo que depende de la sesión espera sin ocupar otro lugar: no corre nada al llegar (CLS). */
 .landing [data-espera] { visibility: hidden; }
 
-/* ── Encabezado fijo, sobre la noche ──────────────────────────── */
+/* ── Encabezado: marfil translúcido ───────────────────────────── */
 .landing-encabezado {
   position: fixed;
   inset-block-start: 0;
@@ -149,32 +314,18 @@
   gap: clamp(0.75rem, 2.4vw, 2rem);
   block-size: var(--landing-encabezado);
   padding-inline: var(--landing-gutter);
-  color-scheme: dark;
-  color: var(--text-on-ink);
-  background: rgb(23 15 54 / 0.9);
+  color: var(--s-tinta);
+  background: color-mix(in srgb, var(--s-papel) 92%, transparent);
   backdrop-filter: blur(12px);
-  border-block-end: 1px solid rgb(201 181 255 / 0.12);
-}
-
-/* El borde inferior es una orla diminuta, como la microimpresión de un billete (igual que la barra de la app). */
-.landing-encabezado::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: -3px;
-  block-size: 5px;
-  background: var(--brand-lila);
-  opacity: 0.22;
-  pointer-events: none;
-  mask: url("../../assets/grabados/orla.svg") 0 0 / 25px 5px repeat-x;
+  border-block-end: 1px solid var(--s-filete);
 }
 
 .landing-progreso {
   position: absolute;
   inset-inline: 0;
-  inset-block-end: 0;
+  inset-block-end: -1px;
   block-size: 2px;
-  background: var(--iridiscente-lineal);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--s-oro) 50%, transparent), var(--s-oro));
   transform-origin: 0 50%;
   pointer-events: none;
 }
@@ -183,36 +334,44 @@
   position: absolute;
   inset-block: -1px;
   inset-inline-end: 0;
-  inline-size: 2.25rem;
-  background: linear-gradient(90deg, transparent, #fff);
-  filter: drop-shadow(0 0 4px rgb(255 255 255 / 0.85));
+  inline-size: 1.75rem;
+  background: linear-gradient(90deg, transparent, var(--s-noche-oro));
 }
 
-/* Arriba de todo el encabezado es transparente y deja ver los aros del héroe; al bajar toma la noche. Sigue al
-   desplazamiento: no es movimiento propio. Sin línea de tiempo de desplazamiento, queda siempre sólido. */
+/* El sitio no carga motion en el encabezado: la barra sigue al desplazamiento solo con CSS. */
+.landing-progreso.is-css { transform: scaleX(0); }
+
 @supports (animation-timeline: scroll()) {
-  .landing-encabezado { animation: landing-encabezado-fondo linear both; }
-  .landing-encabezado::after { animation: landing-encabezado-orla linear both; }
-  .landing-encabezado,
-  .landing-encabezado::after {
+  .landing-progreso.is-css {
+    animation: landing-progreso linear both;
     animation-timeline: scroll(root block);
-    animation-range: 0 5rem;
+  }
+}
+
+@supports not (animation-timeline: scroll()) {
+  .landing-progreso.is-css { display: none; }
+}
+
+@keyframes landing-progreso {
+  to { transform: scaleX(1); }
+}
+
+/* Arriba de todo el encabezado es transparente; al bajar toma el marfil y el desenfoque. Sigue al desplazamiento. */
+@supports (animation-timeline: scroll()) {
+  .landing-encabezado {
+    animation: landing-encabezado-fondo linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 4rem;
   }
 }
 
 @keyframes landing-encabezado-fondo {
   from {
-    background-color: rgb(23 15 54 / 0);
+    background-color: color-mix(in srgb, var(--s-papel) 0%, transparent);
     border-block-end-color: transparent;
     backdrop-filter: blur(0px);
   }
 }
-
-@keyframes landing-encabezado-orla {
-  from { opacity: 0; }
-}
-
-.landing-encabezado :focus-visible { outline-color: var(--focus-ring-on-ink); }
 
 .landing-marca {
   display: inline-flex;
@@ -225,9 +384,18 @@
 
 .landing-marca-nombre { font-size: 1.375rem; }
 
+/* El nombre de la casa sobre el marfil: IUS en violeta hondo e IA en la tinta (la app lo pinta para la tinta). */
+.landing :is(.landing-marca, .landing-pie-marca) .nombre-iusia-ius {
+  background: none;
+  color: var(--s-violeta-hondo);
+  -webkit-text-fill-color: currentColor;
+}
+
+.landing :is(.landing-marca, .landing-pie-marca) .nombre-iusia-ia { color: var(--s-tinta); }
+
 .landing-anclas {
   display: none;
-  gap: 0.25rem;
+  gap: 0.125rem;
   scroll-target-group: auto;
 }
 
@@ -237,30 +405,39 @@
   align-items: center;
   min-block-size: 2.75rem;
   padding-inline: 0.75rem;
-  border-radius: 0.375rem;
-  color: var(--text-on-ink-soft);
+  border-radius: 0.5rem;
+  color: var(--s-tinta-suave);
   font-size: 0.9375rem;
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
-  transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+  transition: color var(--dur-fast) var(--ease-out);
 }
 
-.landing-anclas a:hover { color: #fff; background: rgb(255 255 255 / 0.06); }
-
-.landing-anclas a:is(:target-current, .target-current) {
-  color: #fff;
-  font-weight: 600;
-}
-
-.landing-anclas a:is(:target-current, .target-current)::after {
+.landing-anclas a::after {
   content: "";
   position: absolute;
   inset-inline: 0.75rem;
-  inset-block-end: 0.35rem;
+  inset-block-end: 0.45rem;
+  block-size: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.landing-anclas a:is(:hover, :focus-visible) { color: var(--s-tinta); }
+.landing-anclas a:is(:hover, :focus-visible)::after { transform: none; }
+
+.landing-anclas a:is(:target-current, .target-current, [aria-current="page"]) {
+  color: var(--s-violeta-hondo);
+  font-weight: 600;
+}
+
+.landing-anclas a:is(:target-current, .target-current, [aria-current="page"])::after {
   block-size: 2px;
-  border-radius: 999px;
-  background: var(--text-on-ink-accent);
+  background: var(--s-oro);
+  transform: none;
 }
 
 .landing-acciones {
@@ -270,19 +447,21 @@
   margin-inline-start: auto;
 }
 
+.landing-enlace,
 .landing-enlace-noche {
   display: inline-flex;
   align-items: center;
   min-block-size: 2.75rem;
   padding-inline: 0.75rem;
-  border-radius: 0.375rem;
-  color: var(--text-on-ink);
+  border-radius: 0.5rem;
+  color: var(--s-tinta);
   font-size: 0.9375rem;
   font-weight: 600;
   text-decoration: none;
 }
 
-.landing-enlace-noche:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+.landing-enlace:hover,
+.landing-enlace-noche:hover { color: var(--s-violeta-hondo); }
 
 @media (width >= 62rem) {
   .landing-anclas { display: flex; }
@@ -291,7 +470,7 @@
 /* En el teléfono más angosto, la marca sola: el nombre lo dice el enlace. */
 @media (width < 24rem) {
   .landing-marca-nombre { display: none; }
-  .landing-enlace-noche { padding-inline: 0.5rem; }
+  :is(.landing-enlace, .landing-enlace-noche) { padding-inline: 0.5rem; }
   .landing-acciones .landing-cta { padding-inline: 0.875rem; }
 }
 
@@ -304,95 +483,165 @@
 .landing-heroe {
   position: relative;
   isolation: isolate;
-  display: grid;
-  align-content: start;
-  justify-items: center;
-  /* El palacio mide lo que mide su dibujo (2400 × 640) a todo el ancho, o más alto en pantallas altas. El texto
-     termina arriba del medallón del frontón: el sello está a 518 unidades del pie y mide 60, con la escala de
-     preserveAspectRatio="xMidYMax slice" (la mayor entre ancho / 2400 y alto / 640). */
-  --palacio-alto: clamp(13rem, max(26.67vw, 30svh), 36rem);
-  --palacio-unidad: max(100vw / 2400, var(--palacio-alto) / 640);
-  min-block-size: 100svh;
-  overflow: hidden;
-  padding:
-    calc(var(--landing-encabezado) + clamp(1.75rem, 6vh, 4.5rem))
-    var(--landing-gutter)
-    calc(var(--palacio-unidad) * 560 + 1.25rem);
-  text-align: center;
+  padding-block:
+    calc(var(--landing-encabezado) + clamp(1.75rem, 5vh, 4rem))
+    clamp(2.5rem, 5vw, 4.5rem);
   background:
-    var(--grano),
-    radial-gradient(60% 46% at 50% 22%, #4a24a3 0%, transparent 72%),
-    radial-gradient(70% 40% at 50% 100%, #2b1468 0%, transparent 72%),
-    linear-gradient(180deg, #22124f 0%, var(--ink-night) 70%);
+    radial-gradient(56% 60% at 78% 42%, color-mix(in srgb, var(--s-oro) 9%, transparent), transparent 72%),
+    var(--s-papel);
 }
 
-/* El palacio grabado va abajo, de borde a borde, y se desvanece hacia arriba (como en el acceso). */
-.landing-palacio-marco {
+.landing-heroe-grilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem var(--s-medianil);
+  align-items: center;
+}
+
+.landing-heroe-texto {
+  display: grid;
+  gap: 1.25rem;
+  justify-items: start;
+}
+
+.landing-heroe-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem 1rem;
+  margin-block-start: 0.5rem;
+}
+
+.landing-heroe-llamado {
+  display: grid;
+  gap: 0.375rem;
+  justify-items: start;
+}
+
+.landing-heroe-nota {
+  margin: 0;
+  color: var(--s-tinta-suave);
+  font-size: 0.875rem;
+}
+
+/* La pieza: la columna entre laureles, con el aro de guilloché detrás. */
+.landing-heroe-pieza {
+  position: relative;
+  justify-self: center;
+  inline-size: min(100%, 34rem);
+  aspect-ratio: 600 / 640;
+  max-block-size: min(62svh, 36rem);
+}
+
+.landing-heroe-aro {
   position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
-  block-size: var(--palacio-alto);
+  inset: 4% 9% 18%;
+  margin: auto;
+  aspect-ratio: 1;
+  max-inline-size: 100%;
+  background: var(--s-aurora);
+  opacity: 0.32;
+  mask: url("../../assets/grabados/landing/roseta-emision.svg") center / contain no-repeat;
   pointer-events: none;
 }
 
-.landing-palacio {
+.landing-heroe-capa {
   position: absolute;
   inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  pointer-events: none;
 }
 
-.landing-scroll-guia {
-  position: absolute;
-  z-index: 2;
-  inset-block-end: 1.125rem;
-  inset-inline-start: 50%;
-  inline-size: 2px;
-  block-size: 2.25rem;
-  translate: -50% 0;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgb(201 181 255 / 0.12), rgb(201 181 255 / 0.6));
-  pointer-events: none;
+.landing-heroe-capa > .s-obra { inline-size: 100%; block-size: 100%; }
+
+@media (width >= 64rem) {
+  .landing-heroe-grilla { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .landing-heroe-texto { grid-column: 1 / span 7; }
+  .landing-heroe-pieza { grid-column: 8 / span 5; justify-self: end; }
 }
 
-.landing-scroll-gota {
-  position: absolute;
-  inset-block-start: 0.25rem;
-  inset-inline-start: -2px;
-  inline-size: 6px;
-  block-size: 6px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 8px rgb(201 181 255 / 0.9);
+@media (width < 64rem) {
+  .landing-heroe-pieza { inline-size: min(100%, 24rem); max-block-size: 22rem; }
 }
 
+@media (width < 40rem) {
+  .landing-heroe-pieza { inline-size: min(78%, 18rem); }
+  .landing-heroe-acciones { inline-size: 100%; }
+  .landing-heroe-acciones > .landing-magnetico,
+  .landing-heroe-llamado { flex: 1 1 100%; }
+  .landing-heroe-acciones .landing-magnetico > *,
+  .landing-heroe-llamado .landing-magnetico,
+  .landing-heroe-llamado .landing-cta { inline-size: 100%; }
+}
+
+/* El aro gira a 120 s por vuelta, solo con la obra terminada y en vista. */
 @media (prefers-reduced-motion: no-preference) {
-  .landing-scroll-gota {
-    animation: landing-scroll-gota 1.9s var(--ease-in-out) infinite;
+  .landing-heroe[data-obra="lista"] .landing-heroe-aro {
+    will-change: transform;
+    animation: aro-gira 120s linear infinite;
   }
-  .landing-noche[data-paused] .landing-scroll-gota { animation-play-state: paused; }
+  .landing-heroe[data-paused] .landing-heroe-aro { animation-play-state: paused; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .landing-scroll-guia { display: none; }
+/* 1b · Tres garantías: se asientan escalonadas al terminar la obra. */
+.landing-garantias-heroe {
+  display: grid;
+  gap: 0.75rem var(--s-medianil);
+  margin: clamp(2rem, 4vw, 3.5rem) 0 0;
+  padding: 1.25rem 0 0;
+  list-style: none;
+  border-block-start: 1px solid var(--s-filete);
 }
 
-@keyframes landing-scroll-gota {
-  0% { transform: translateY(0); opacity: 0; }
-  25% { opacity: 1; }
-  80% { opacity: 1; }
-  100% { transform: translateY(1.375rem); opacity: 0; }
+.landing-garantias-heroe li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+  color: var(--s-tinta);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.45;
 }
 
-/* Banda guilloché tejida entre secciones noche y papel: solo ornamento en el corte de emisión. */
+.landing-garantias-heroe svg { color: var(--s-oro); margin-block-start: 0.1rem; }
+
+@media (width >= 48rem) {
+  .landing-garantias-heroe { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Solo si la columna se va a dibujar (la marca de <html>, puesta antes de pintar): nunca bajan después de verse. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-obra-heroe="dibujar"] .landing-garantias-heroe li {
+    transition: opacity 560ms var(--ease-out), translate 560ms var(--ease-out);
+    transition-delay: calc(var(--orden, 0) * var(--escalon) * 3);
+  }
+  [data-obra-heroe="dibujar"] .landing-heroe:not([data-obra="lista"]) .landing-garantias-heroe li {
+    opacity: 0.4;
+    translate: 0 8px;
+  }
+}
+
+/* sitio-paralaje: con la obra terminada, las capas siguen al puntero (rayos 4 px, laurel 8 px, columna 12 px). */
+.landing-heroe-pieza { --px: 0; --py: 0; }
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .landing-heroe[data-obra="lista"] .s-obra-capa {
+    transition: translate 420ms var(--ease-out);
+    will-change: translate;
+  }
+  .landing-heroe[data-obra="lista"] [data-capa="rayos"] { translate: calc(var(--px) * 8px) calc(var(--py) * 8px); }
+  .landing-heroe[data-obra="lista"] [data-capa="laurel"] { translate: calc(var(--px) * 16px) calc(var(--py) * 16px); }
+  .landing-heroe[data-obra="lista"] [data-capa="columna"] { translate: calc(var(--px) * 24px) calc(var(--py) * 24px); }
+}
+
+/* ── La cinta de los cortes hacia y desde la noche ──────────── */
 .landing-banda-emision {
   position: relative;
   block-size: 1.75rem;
-  background: var(--surface-canvas);
+  background: var(--s-papel);
 }
 
-.landing-banda-emision.is-noche { background: var(--ink-night); }
+.landing-banda-emision.is-hondo { background: var(--s-papel-hondo); }
+.landing-banda-emision.is-noche { background: var(--s-noche); }
 
 .landing-banda-emision::after {
   content: "";
@@ -400,130 +649,21 @@
   inset-block: 0.125rem;
   inset-inline: 0;
   margin-inline: auto;
-  inline-size: min(100%, var(--landing-ancho));
-  background: var(--iridiscente-lineal);
-  opacity: 0.28;
+  inline-size: min(100%, var(--s-ancho));
+  background: var(--s-oro);
+  opacity: 0.4;
   pointer-events: none;
   mask: url("../../assets/grabados/landing/banda-emision.svg") center / contain no-repeat;
 }
 
-.landing-heroe-contenido {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 1.125rem;
-  inline-size: min(100%, 60rem);
-}
-
-.landing-sello {
-  position: relative;
-  display: grid;
-  place-items: center;
-  margin-block-end: 0.5rem;
-}
-
-.landing-sello-roseta {
-  position: absolute;
-  z-index: 0;
-  inline-size: clamp(13rem, 19vw, 17rem);
-  aspect-ratio: 1;
-  background: var(--text-on-ink-accent);
-  opacity: 0.14;
-  mask: url("../../assets/grabados/landing/roseta-emision.svg") center / contain no-repeat;
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .landing-sello-roseta {
-    will-change: transform;
-    animation: aro-gira 75s linear infinite reverse;
-  }
-}
-
-.landing-sello .aros { inline-size: clamp(15rem, 21vw, 19rem); }
-
-.landing-titulo {
-  max-inline-size: 17ch;
-  margin: 0;
-  color: #fff;
-  font-family: var(--font-display);
-  font-size: min(clamp(2.6rem, 1.3rem + 4.2vw, 5.25rem), 10svh);
-  font-weight: 450;
-  letter-spacing: -0.03em;
-  line-height: 1.02;
-  text-wrap: balance;
-}
-
-/* «número por número» en la tinta de IUS: blanco que baja a lila (7:1 en lo más oscuro). */
-.landing-titulo-acento {
-  background: linear-gradient(180deg, #ffffff 18%, #e2d6ff 60%, #bba6ff 100%);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.landing-lema {
-  max-inline-size: 30ch;
-  margin: 0;
-  color: var(--text-on-ink-accent);
-  font-family: var(--font-display);
-  font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
-  line-height: 1.25;
-  text-wrap: balance;
-}
-
-.landing-heroe-acciones {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.75rem;
-  margin-block-start: 0.5rem;
-}
-
-.landing-heroe-alcance {
-  max-inline-size: 46ch;
-  margin: 0.25rem 0 0;
-  color: var(--text-on-ink-label);
-  font-size: 0.8125rem;
-  line-height: 1.45;
-  text-wrap: balance;
-}
-
-/* Cuando el sello del frontón se enciende, un destello cruza «número por número», como el que cruza IUS. */
-@media (prefers-reduced-motion: no-preference) {
-  .landing-heroe[data-obra] .landing-titulo-acento {
-    background:
-      linear-gradient(105deg, transparent 40%, rgb(196 244 228 / 0.9) 46%, #fff 50%, rgb(206 226 255 / 0.9) 54%, transparent 60%) 160% 0 / 250% 100% no-repeat,
-      linear-gradient(180deg, #ffffff 18%, #e2d6ff 60%, #bba6ff 100%);
-    background-clip: text;
-    -webkit-background-clip: text;
-    animation: landing-destello 1.4s cubic-bezier(0.45, 0.05, 0.4, 1) 5.2s both;
-  }
-}
-
-@keyframes landing-destello {
-  from { background-position: 160% 0, 0 0; }
-  to { background-position: -60% 0, 0 0; }
-}
-
-/* Los aros se pausan fuera de vista y con la pestaña oculta. */
-.landing-noche[data-paused] :is(.aro-giro, .sello-rueda, .landing-sello-roseta) { animation-play-state: paused; }
-
-@media (width < 48rem) {
-  .landing-heroe { --palacio-alto: clamp(10rem, 24svh, 16rem); }
-  .landing-sello .aros { inline-size: 15rem; }
-  .landing-sello .marca { inline-size: 4rem; block-size: 4rem; }
-  .landing-heroe-acciones { inline-size: 100%; }
-  .landing-heroe-acciones > *,
-  .landing-heroe-acciones .landing-magnetico { flex: 1 1 12rem; }
-  .landing-heroe-acciones .landing-magnetico > * { inline-size: 100%; }
-}
+.landing-banda-emision.is-noche::after { background: var(--s-noche-oro); opacity: 0.5; }
 
 /* ── Pie ──────────────────────────────────────────────────────── */
 .landing-pie {
-  padding: 2.5rem var(--landing-gutter) calc(2.25rem + env(safe-area-inset-bottom));
-  border-block-start: 1px solid rgb(201 181 255 / 0.12);
-  background: var(--ink-night);
+  padding: 2.75rem var(--landing-gutter) calc(2.25rem + env(safe-area-inset-bottom));
+  border-block-start: 1px solid var(--s-filete);
+  background: var(--s-papel-hondo);
+  color: var(--s-tinta);
 }
 
 .landing-pie-grilla {
@@ -552,7 +692,7 @@
 
 .landing-pie-desc {
   margin: 0;
-  color: var(--text-on-ink-soft);
+  color: var(--s-tinta-suave);
   font-size: 0.875rem;
   line-height: 1.45;
 }
@@ -567,57 +707,47 @@
   display: inline-flex;
   align-items: center;
   min-block-size: 2.75rem;
-  color: var(--text-on-ink-soft);
+  color: var(--s-tinta-suave);
   font-size: 0.9375rem;
   font-weight: 500;
   text-decoration: underline;
-  text-decoration-color: rgb(201 181 255 / 0.4);
+  text-decoration-color: var(--s-filete-fuerte);
   text-underline-offset: 0.25em;
 }
 
-.landing-pie-enlaces a:hover { color: #fff; text-decoration-color: currentColor; }
+.landing-pie-enlaces a:hover { color: var(--s-violeta-hondo); text-decoration-color: currentColor; }
 
 .landing-pie-nota {
   grid-column: 1 / -1;
   margin: 0;
   padding-block-start: 1.25rem;
-  border-block-start: 1px solid rgb(201 181 255 / 0.1);
-  color: var(--text-on-ink-label);
-  font-size: var(--text-xs, 0.8125rem);
+  border-block-start: 1px solid var(--s-filete);
+  color: var(--s-tinta-suave);
+  font-size: 0.8125rem;
 }
 
 /* ── Colores forzados e impresión ─────────────────────────────── */
 @media (forced-colors: active) {
-  .landing-titulo-acento {
-    background: none;
-    -webkit-text-fill-color: currentColor;
-  }
+  .landing-titulo-acento { color: CanvasText; }
 
   .landing-heroe,
-  .landing-encabezado { background-image: none; }
+  .landing-encabezado { background: Canvas; backdrop-filter: none; }
 
-  .landing-encabezado::after,
   .landing-progreso,
   .landing-banda-emision,
-  .landing-palacio,
-  .landing-palacio-marco,
-  .landing-scroll-guia,
-  .landing-sello-roseta,
-  .landing-sello .aros { display: none; }
+  .landing-heroe-aro,
+  .landing-heroe-pieza { display: none; }
 
   .landing-cta,
   .landing-secundario { border-color: ButtonText; }
+
+  .landing-cta::after { display: none; }
 }
 
 @media print {
-  .landing-encabezado { position: static; }
-  .landing-palacio,
-  .landing-palacio-marco,
-  .landing-scroll-guia,
-  .landing-sello-roseta,
-  .landing-sello .aros,
+  .landing-encabezado { position: static; background: none; backdrop-filter: none; }
   .landing-progreso,
   .landing-banda-emision,
-  .landing-encabezado::after { display: none; }
-  .landing-heroe { min-block-size: 0; padding-block: 2rem; }
+  .landing-heroe-aro { display: none; }
+  .landing-heroe { padding-block: 2rem; }
 }

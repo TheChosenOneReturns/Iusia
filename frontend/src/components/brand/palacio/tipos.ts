@@ -7,6 +7,8 @@ export interface FaseObra {
   guia: boolean
   /** Cada línea de la fase, aunque sea fina, se dibuja sola y con su luz (la gloria del frontón). */
   luz?: boolean
+  /** El color de la fase en las láminas del sitio (oro, jade, sello o lacre); sin él, la tinta del grabado. */
+  tinta?: string
   /** `largo`: lo que mide la ruta en unidades del lienzo, para la estela de la luz que la dibuja. */
   trazos: { ancho: number; largo: number; d: string }[]
 }

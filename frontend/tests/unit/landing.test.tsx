@@ -8,7 +8,6 @@ import haberDorado from '../../../contracts/ejemplos/haber-inicial.resultado.jso
 import liquidacionDorada from '../../../contracts/ejemplos/liquidacion-badaro.resultado.json'
 import constanciaDorada from '../../../contracts/ejemplos/constancia.json'
 import comparativoDorado from '../../../contracts/ejemplos/comparativo.resultado.json'
-import verificacionDorada from '../../../contracts/ejemplos/verificacion.json'
 import { AppRoutes } from '../../src/App'
 import { apiClient } from '../../src/api/client'
 import { formatPesos } from '../../src/lib/format'
@@ -61,16 +60,19 @@ class SinVista {
   takeRecords() { return [] }
 }
 
+// La landing va en su chunk, que con la suite completa en paralelo puede tardar más que el límite de 10 s.
 beforeAll(async () => {
   await preloadRoute('/')
-})
+}, 30_000)
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  // El héroe marca la raíz para dibujar la obra una vez por sesión: cada prueba empieza sin la marca.
+  delete document.documentElement.dataset.obraHeroe
 })
 
 describe('Landing pública', () => {
-  it('incluye los seis grabados calcográficos propios de la landing', () => {
+  it('incluye los grabados propios: los seis de la v4, la columna entre laureles y las cuatro láminas', () => {
     const dir = resolve(process.cwd(), 'src/assets/grabados/landing')
     for (const archivo of [
       'balanza-pliego.svg',
@@ -79,6 +81,12 @@ describe('Landing pública', () => {
       'banda-emision.svg',
       'pluma-expediente.svg',
       'roseta-emision.svg',
+      'columna-laurel.svg',
+      'lamina-carga.svg',
+      'lamina-calculo.svg',
+      'lamina-sentencia.svg',
+      'lamina-entrega.svg',
+      'banda-normas.svg',
     ]) {
       expect(existsSync(resolve(dir, archivo))).toBe(true)
     }
@@ -97,9 +105,11 @@ describe('Landing pública', () => {
     const anclas = within(within(encabezado).getByRole('navigation', { name: 'Secciones de la página' }))
       .getAllByRole('link')
       .map((link) => link.textContent)
-    expect(anclas).toEqual(['Trazabilidad', 'Oficial y judicial', 'Qué calcula', 'Constancias'])
+    expect(anclas).toEqual(['Funciones', 'Trazabilidad', 'Privacidad', 'Preguntas'])
+    expect(screen.getByRole('link', { name: /Ver cómo funciona/ })).toHaveAttribute('href', '#como-funciona')
     expect(screen.getByRole('link', { name: /Haber inicial/ })).toHaveAttribute('href', '/ingresar?volver=%2Fhaber-inicial')
-    expect(screen.getByText('Al crear la cuenta se abre tu estudio, con 30 días de prueba.')).toBeInTheDocument()
+    expect(screen.getByText('30 días de prueba')).toBeInTheDocument()
+    expect(screen.getByText('30 días de prueba. Al crear la cuenta se abre tu estudio.')).toBeInTheDocument()
   })
 
   it('con sesión ofrece un solo botón, «Abrir Iusia», y los billetes van directo al módulo', async () => {
@@ -111,62 +121,66 @@ describe('Landing pública', () => {
     expect(screen.queryByRole('link', { name: 'Ingresar' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Crear cuenta/ })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Haber inicial/ })).toHaveAttribute('href', '/haber-inicial')
-    expect(screen.queryByText(/30 días de prueba/)).not.toBeInTheDocument()
+    // La prueba se nombra en los llamados solo sin sesión (las preguntas frecuentes la siguen explicando).
+    expect(screen.queryByText('30 días de prueba')).not.toBeInTheDocument()
+    expect(screen.queryByText('30 días de prueba. Al crear la cuenta se abre tu estudio.')).not.toBeInTheDocument()
   })
 
-  it('sincroniza la barra PBU·PC·PAP con el pliego de trazabilidad y muestra los datos dorados', async () => {
-    const { container } = renderLanding()
+  it('cuenta el recorrido en cuatro pasos y agrupa los nueve cálculos en tres familias', async () => {
+    renderLanding()
+    await screen.findByRole('heading', { level: 1, name: TITULO })
+
+    const recorrido = screen.getByRole('region', { name: /Del legajo al juzgado/ })
+    expect(within(recorrido).getAllByRole('heading', { level: 3 }).map((h) => h.textContent))
+      .toEqual(['Cargás el caso', 'Iusia calcula', 'Comparás y liquidás', 'Entregás'])
+
+    const calcula = screen.getByRole('region', { name: /Qué calcula/ })
+    expect(within(calcula).getAllByRole('heading', { level: 3 }).map((h) => h.textContent))
+      .toEqual(['El primer haber', 'Reajuste y cobro', 'Herramientas'])
+    expect(within(calcula).getAllByRole('link')).toHaveLength(9)
+  })
+
+  it('la ecuación muestra los términos dorados y el elegido trae su fórmula y su norma', async () => {
+    renderLanding()
     await screen.findByRole('heading', { level: 1, name: TITULO })
 
     const haber = haberDorado.value
-    expect(screen.getAllByText(formatPesos(haber.haber_inicial)).length).toBeGreaterThan(0)
+    const ecuacion = screen.getByRole('group', { name: 'Composición del haber inicial' })
+    expect(within(ecuacion).getByText(formatPesos(haber.haber_inicial))).toBeInTheDocument()
     expect(screen.getByText(formatPesos(haber.neto_estimado.neto))).toBeInTheDocument()
-    expect(screen.getByText(new RegExp(formatPesos(haber.neto_estimado.aporte_inssjp).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeInTheDocument()
 
-    // El índice compacto lista los 7 pasos y el folio arranca en el paso 07 (Haber inicial).
+    const pbu = within(ecuacion).getByRole('button', { name: `Prestación Básica Universal (PBU): ${formatPesos(haber.componentes.pbu)}` })
+    fireEvent.click(pbu)
+    expect(pbu).toHaveAttribute('aria-pressed', 'true')
+    const pasoPbu = haber.trazabilidad.find((paso) => paso.paso.includes('(PBU)'))!
+    expect(await screen.findByText(pasoPbu.formula, { selector: '.s-ecuacion-detalle code' })).toBeInTheDocument()
+    // Elegirlo otra vez lo suelta.
+    fireEvent.click(pbu)
+    expect(pbu).toHaveAttribute('aria-pressed', 'false')
+
+    // El pliego lista los siete pasos; la foja arranca en el resultado.
     const indice = screen.getByRole('list', { name: 'Pasos del cálculo' })
     expect(within(indice).getAllByRole('button')).toHaveLength(haber.trazabilidad.length)
-    const getFolio = () => container.querySelector('.landing-lamina-folio') as HTMLElement
-    expect(within(getFolio()).getByRole('heading', { level: 4, name: 'Haber inicial' })).toBeInTheDocument()
-    expect(within(getFolio()).getByText(haber.trazabilidad[6].formula)).toBeInTheDocument()
-
-    // Al pulsar PBU en la barra de composición, el folio y el índice se sincronizan al paso 03.
-    const btnPbu = screen.getByRole('button', { name: /Prestación Básica Universal \(PBU\): \$ 203\.182,22/ })
-    fireEvent.click(btnPbu)
-    expect(btnPbu).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText(`Ver los ${haber.trazabilidad.length} pasos`)).toBeInTheDocument()
+    const ultimo = haber.trazabilidad[haber.trazabilidad.length - 1]
+    expect(screen.getByRole('heading', { level: 4, name: ultimo.paso })).toBeInTheDocument()
+    fireEvent.click(within(indice).getAllByRole('button')[0])
     await waitFor(() => {
-      expect(within(getFolio()).getByRole('heading', { level: 4, name: 'Prestación Básica Universal (PBU)' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 4, name: haber.trazabilidad[0].paso })).toBeInTheDocument()
     })
-    expect(within(getFolio()).getByText(formatPesos(haber.componentes.pbu))).toBeInTheDocument()
-
-    // Al pulsar PAP, sincroniza al paso 05.
-    const btnPap = screen.getByRole('button', { name: /Prestación Adicional por Permanencia \(PAP\): \$ 750\.000,00/ })
-    fireEvent.click(btnPap)
-    expect(btnPap).toHaveAttribute('aria-pressed', 'true')
-    await waitFor(() => {
-      expect(within(getFolio()).getByRole('heading', { level: 4, name: 'Prestación Adicional por Permanencia (PAP)' })).toBeInTheDocument()
-    })
-
-    // También existe el desplegable completo para lectura continua o A4.
-    expect(screen.getByText(`Ver los ${haber.trazabilidad.length} pasos desplegados`)).toBeInTheDocument()
 
     expect(screen.getByText(formatPesos(liquidacionDorada.value.totales.total))).toBeInTheDocument()
     expect(screen.getByText(constanciaDorada.value.codigo_verificacion)).toBeInTheDocument()
     expect(await screen.findByRole('img', { name: /Código QR para verificar la constancia/ })).toBeInTheDocument()
-    // La versión de los datos sale de /v1/salud.
-    expect(await screen.findByText('12/2026', { selector: 'strong' })).toBeInTheDocument()
   })
 
-  it('alterna al comparador de 4 escenarios, simula comprobación y refleja estado degradado', async () => {
+  it('el comparador, copiar el código y comprobar la firma del ejemplo en el navegador', async () => {
     conPreferencia(true)
     const writeText = vi.fn(async () => {})
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: { writeText },
     })
-    vi.mocked(apiClient.GET).mockResolvedValueOnce({
-      data: { estado: 'degradado', version_datos: '2026-12', version_motor: '1.1.0', huella_datos: 'sha256:2e78c9ca0000000000000000000000000000000000000000000000000749c30' },
-    } as never)
 
     const { container } = renderLanding()
     await screen.findByRole('heading', { level: 1, name: TITULO })
@@ -178,13 +192,9 @@ describe('Landing pública', () => {
     fireEvent.keyDown(lienzo, { key: 'ArrowLeft' })
     expect(within(lectura).getByText('02/2007')).toBeInTheDocument()
     expect(within(lectura).getByText(formatPesos(meses[meses.length - 2].interes))).toBeInTheDocument()
-    fireEvent.keyDown(lienzo, { key: 'ArrowRight' })
-    expect(within(lectura).getByText('03/2007')).toBeInTheDocument()
-    expect(within(lectura).getByText(formatPesos(meses[meses.length - 1].interes))).toBeInTheDocument()
     const tfoot = container.querySelector('.landing-meses tfoot') as HTMLElement
     expect(within(tfoot).getByText(formatPesos(liquidacionDorada.value.totales.capital))).toBeInTheDocument()
 
-    // Pestaña «Comparar 4 escenarios» con datos literales de comparativo.resultado.json.
     fireEvent.click(screen.getByRole('tab', { name: 'Comparar 4 escenarios' }))
     await waitFor(() => {
       expect(container.querySelector('.landing-comparativo')).toBeInTheDocument()
@@ -193,39 +203,45 @@ describe('Landing pública', () => {
     for (const escenario of comparativoDorado.value.escenarios) {
       expect(within(comparativo).getByText(formatPesos(escenario.totales.total))).toBeInTheDocument()
     }
-    expect(within(comparativo).getByText(comparativoDorado.value.escenarios[2].descripcion)).toBeInTheDocument()
-    // Al seleccionar otro escenario («ISBIC hasta 02/2009»), el desglose cambia a su descripción.
-    fireEvent.click(within(comparativo).getByRole('button', { name: /ISBIC hasta 02\/2009/ }))
-    await waitFor(() => {
-      expect(within(comparativo).getByText(comparativoDorado.value.escenarios[1].descripcion)).toBeInTheDocument()
-    })
-    expect(within(comparativo).getByText(/Badaro:/)).toBeInTheDocument()
-    expect(within(comparativo).getByText(/Sin tope del haber máximo:/)).toBeInTheDocument()
 
-    // Copiar código y simular comprobación en la constancia de ejemplo.
-    const btnCopiar = screen.getByRole('button', { name: 'Copiar código' })
-    fireEvent.click(btnCopiar)
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar código' }))
     expect(writeText).toHaveBeenCalledWith(constanciaDorada.value.codigo_verificacion)
     expect(await screen.findByRole('button', { name: 'Copiado' })).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Simular comprobación' }))
-    const resultado = container.querySelector('.landing-verificacion-resultado') as HTMLElement
-    expect(resultado).toHaveAttribute('role', 'status')
-    expect(within(resultado).getByText('Registro íntegro · Firma Ed25519 válida')).toBeInTheDocument()
-    expect(within(resultado).getByText(verificacionDorada.value.codigo_verificacion)).toBeInTheDocument()
-    expect(within(resultado).getByText(/v1\.1\.0/)).toBeInTheDocument()
-    expect(within(resultado).getByText(/Simulación local sobre el ejemplo ficticio/)).toBeInTheDocument()
-
-    // Con estado degradado, la franja marca el ícono con data-vencidos.
-    await screen.findByRole('heading', { name: /hay una tabla por actualizar/ })
-    expect(container.querySelector('.landing-datos-icono')).toHaveAttribute('data-vencidos')
+    // La firma se comprueba de verdad, con WebCrypto y la clave pública de ejemplo del contrato.
+    fireEvent.click(screen.getByRole('button', { name: 'Comprobar la firma de este ejemplo' }))
+    const resultado = await screen.findByText('La firma Ed25519 es válida')
+    expect(resultado.closest('[role="status"]')).toBeInTheDocument()
+    expect(container.querySelector('.landing-constancia-hoja')).toHaveAttribute('data-comprobacion', 'valida')
+    expect(screen.getByRole('button', { name: 'Comprobar otra vez' })).toBeInTheDocument()
   })
 
-  it('sin respuesta de /v1/salud, la franja de los datos no aparece', async () => {
+  it('los datos: lo que informa el servidor y el aviso cuando alguna tabla venció', async () => {
+    vi.mocked(apiClient.GET).mockResolvedValueOnce({
+      data: { estado: 'degradado', version_datos: '2026-12', version_motor: '1.1.0', huella_datos: 'sha256:2e78c9ca0000000000000000000000000000000000000000000000000749c30' },
+    } as never)
+    const { container } = renderLanding()
+    await screen.findByRole('heading', { level: 1, name: TITULO })
+
+    expect(await screen.findByText(/Alguna tabla pasó su fecha de actualización/)).toBeInTheDocument()
+    expect(container.querySelector('.landing-datos-sello')).toHaveAttribute('data-vencidos')
+  })
+
+  it('sin respuesta de /v1/salud, los datos muestran las versiones de los ejemplos', async () => {
     vi.mocked(apiClient.GET).mockResolvedValueOnce({ data: undefined } as never)
     renderLanding()
     await screen.findByRole('heading', { level: 1, name: TITULO })
-    expect(screen.queryByRole('heading', { name: /Datos oficiales/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Con los datos oficiales/ })).toBeInTheDocument()
+    expect(screen.getByText('Los datos con que se calcularon los ejemplos de esta página')).toBeInTheDocument()
+    expect(screen.getByText(constanciaDorada.value.version_motor)).toBeInTheDocument()
+  })
+
+  it('las preguntas: cinco a la vista y el resto a un clic', async () => {
+    const { container } = renderLanding()
+    await screen.findByRole('heading', { level: 1, name: TITULO })
+    const seccion = screen.getByRole('region', { name: /Lo que suelen preguntar/ })
+    expect(container.querySelectorAll('#preguntas details.s-pregunta')).toHaveLength(9)
+    expect(within(seccion).getByText('Ver todas las preguntas')).toBeInTheDocument()
   })
 
   it('con movimiento permitido, la cifra espera tapada al golpe del mazo', async () => {
@@ -247,5 +263,6 @@ describe('Landing pública', () => {
 
     expect(container.querySelector('.landing')).not.toHaveAttribute('data-emision')
     expect(container.querySelector('.landing-veredicto .verdict-amount')).not.toHaveAttribute('data-espera')
+    expect(document.documentElement).not.toHaveAttribute('data-obra-heroe')
   })
 })
