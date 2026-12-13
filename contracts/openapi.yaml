@@ -836,6 +836,10 @@ paths:
           tramo, monto × (coeficiente − 1) puede diferir del interés en centavos.
         La calculadora de ARCA cuenta en coma flotante: en un tramo cuyo interés termina justo en medio centavo
         puede dar un centavo menos. La API redondea mitad hacia arriba. Una fecha anterior al 01/04/1991 es 404.
+
+        Adicional del título (T-109): con `adicional_titulo`, el coeficiente de la tasa pasiva suma el porcentaje
+        mensual simple que ordena la sentencia (ver `AdicionalTitulo`), la trazabilidad suma «Adicional que ordena
+        la sentencia» y las advertencias, que no tiene fuente legal propia. Con una tasa de ARCA, 422.
       requestBody:
         required: true
         content:
@@ -847,6 +851,8 @@ paths:
                 $ref: './ejemplos/intereses.solicitud.json'
               arca_resarcitorio:
                 $ref: './ejemplos/intereses-arca.solicitud.json'
+              adicional_titulo:
+                $ref: './ejemplos/intereses-adicional-titulo.solicitud.json'
       responses:
         '200':
           description: Intereses de cada importe y totales.
@@ -864,6 +870,8 @@ paths:
                   $ref: './ejemplos/intereses.resultado.json'
                 arca_resarcitorio:
                   $ref: './ejemplos/intereses-arca.resultado.json'
+                adicional_titulo:
+                  $ref: './ejemplos/intereses-adicional-titulo.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -5020,6 +5028,11 @@ components:
           $ref: '#/components/schemas/TasaInteres'
           default: pasiva_bcra
           description: Tasa de los intereses (T-100). Sin el campo, la tasa pasiva del BCRA, como siempre.
+        adicional_titulo:
+          $ref: '#/components/schemas/AdicionalTitulo'
+          description: |
+            Adicional mensual que ordena la sentencia sobre la tasa pasiva (T-109). El `coeficiente_interes` de cada
+            mes lo incluye, y la trazabilidad suma «Adicional que ordena la sentencia» antes del capital.
         minimo_garantizado:
           type: boolean
           default: false
@@ -6614,6 +6627,39 @@ components:
           maxItems: 600
           items:
             $ref: '#/components/schemas/ImporteFechado'
+        adicional_titulo:
+          $ref: '#/components/schemas/AdicionalTitulo'
+
+    AdicionalTitulo:
+      type: object
+      additionalProperties: false
+      required: [porcentaje_mensual, sentencia]
+      description: |
+        Porcentaje mensual que una sentencia suma a la tasa pasiva del BCRA (T-109, criterio del issue #290), por
+        ejemplo «la tasa pasiva más el 1 % mensual». No es un criterio de Iusia: no tiene fuente legal propia y se
+        aplica solo porque lo ordena el título citado en `sentencia`. Para las deudas previsionales la Corte fijó
+        la tasa pasiva (Spitale, Fallos 327:3721), y la Cámara Federal de Córdoba, Sala B, revocó un 1 % mensual por
+        falta de fundamentación y de fuente legal (Wortley, FCB 11240001/2009/CA001, 11/12/2018).
+
+        Cuenta: interés simple, sin capitalizar. Corre desde la fecha de cada importe (en la liquidación, el último
+        día de cada mes) o desde `desde`, la posterior, hasta la fecha de liquidación; los días van en proporción
+        (meses calendario + días / 30, como las tasas de ARCA). Coeficiente = índice a la liquidación / índice a la
+        fecha + porcentaje × (meses + días / 30) / 100, con seis decimales; interés = monto × (coeficiente − 1).
+        Solo con `tasa` `pasiva_bcra`: con otra, 422.
+      properties:
+        porcentaje_mensual:
+          type: string
+          pattern: '^\d{1,2}(\.\d{1,4})?$'
+          description: Porcentaje mensual, mayor que 0 y hasta 10. "1" es el 1 % por mes.
+          examples: ['1']
+        sentencia:
+          type: string
+          minLength: 3
+          maxLength: 300
+          description: El fallo que ordena el adicional (tribunal, autos y fecha). Va como norma en la trazabilidad.
+        desde:
+          $ref: '#/components/schemas/Fecha'
+          description: Fecha desde la que la sentencia ordena el adicional. Sin el campo, desde la fecha de cada importe.
 
     TasaInteres:
       type: string

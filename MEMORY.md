@@ -26,6 +26,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-13 · claude/t110-backend-adicional-titulo · adicional de la sentencia sobre la tasa pasiva (T-109 #313, T-110 #314; criterio #290)
+
+- **Contexto:** el humano pidió resolver los criterios pendientes investigando por cuenta propia. Queda para su revisión.
+- **Decisión:** «la tasa pasiva más el 1 % mensual» no se ofrece como criterio de Iusia: no tiene fuente legal y la Cámara Federal de Córdoba, Sala B, la revocó por arbitraria (*Wortley*, 11/12/2018, leído en vLex). Se ofrece `adicional_titulo`, un parámetro que exige citar la sentencia que lo ordena.
+  - Cuenta: interés simple, sin capitalizar, sumado al coeficiente de la tasa pasiva: porcentaje × (meses + días / 30) / 100. Los meses y días se cuentan como en las tasas de ARCA (`meses_y_dias`).
+  - Corre desde la fecha de cada importe (en la liquidación, el último día de cada mes) o desde `desde`, la posterior. Así se cubren el fallo de Córdoba («a partir de enero de 2008») y el vencimiento de cada diferencia.
+  - Solo con la tasa pasiva; con una de ARCA, 422.
+  - La trazabilidad suma «Adicional que ordena la sentencia», con la sentencia como norma, y las advertencias citan *Spitale* y *Wortley*.
+- **Contratos:** cambio aditivo en v1. Ejemplo dorado `intereses-adicional-titulo`: los tres importes de siempre con el 1 % desde el 01/01/2025 dan $ 330.055,63.
+- **Pendiente para la otra parte:** la pantalla va en T-111 (#315).
+
 ### 2026-12-13 · claude/t107-backend-minimo-garantizado · haber mínimo garantizado (T-106 #307, T-107 #308; criterio #105 punto 4)
 
 - **Contexto:** el humano pidió resolver los criterios pendientes investigando por cuenta propia. Queda para su revisión.

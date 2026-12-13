@@ -21,6 +21,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from motor import formato
 from motor.criterios_interes import (
+    AVISO_ADICIONAL,
     AVISO_ARCA,
     FUENTE_ARCA,
     FUENTE_URL_ARCA,
@@ -28,8 +29,10 @@ from motor.criterios_interes import (
     NORMA_SPITALE,
     PASIVA_BCRA,
     TASAS,
+    AdicionalDelTitulo,
     TasaDeArca,
     normas_aplicadas,
+    paso_del_adicional,
     tasa_de_interes,
 )
 from motor.movilidad import nombre_de_periodo
@@ -97,6 +100,8 @@ class SolicitudIntereses:
     fecha_liquidacion: date
     importes: tuple[ImporteFechado, ...]
     tasa: str = "pasiva_bcra"
+    adicional: AdicionalDelTitulo | None = None
+    """El adicional mensual que ordena la sentencia, sobre la tasa pasiva (issue #290)."""
 
 
 @dataclass(frozen=True)
@@ -175,7 +180,9 @@ def calcular_intereses(
                 f"El importe {i + 1} es del {formato.fecha(importe.fecha)}, posterior a la "
                 f"liquidación ({formato.fecha(s.fecha_liquidacion)})."
             )
-    criterio = tasa_de_interes(s.tasa, tasa, tasas_arca)
+    if s.adicional is not None and s.tasa != PASIVA_BCRA:
+        raise ErrorDeSolicitud("El adicional de la sentencia va solo con la tasa pasiva del BCRA.")
+    criterio = tasa_de_interes(s.tasa, tasa, tasas_arca, s.adicional)
     for importe in s.importes:
         criterio.verificar(importe.fecha, s.fecha_liquidacion)
     calculados = tuple(
@@ -200,6 +207,15 @@ def calcular_intereses(
         pasos = _pasos_de_arca(s, criterio, resultado)
     else:
         pasos = _pasos_de_la_pasiva(s, tasa, resultado)
+    if s.adicional is not None:
+        pasos = (pasos[0], paso_del_adicional(s.adicional), *pasos[1:])
+        resultado = replace(
+            resultado,
+            advertencias=(
+                *resultado.advertencias,
+                AVISO_ADICIONAL.format(sentencia=s.adicional.sentencia),
+            ),
+        )
     return replace(resultado, trazabilidad=pasos)
 
 
@@ -228,6 +244,10 @@ def _pasos_de_la_pasiva(
             formula=(
                 "Por importe: monto × (índice a la liquidación / índice a su fecha − 1), con el "
                 "coeficiente a seis decimales y el interés al centavo"
+                if s.adicional is None
+                else "Por importe: monto × (coeficiente − 1), con el coeficiente de la tasa pasiva "
+                "más el adicional que ordena la sentencia, a seis decimales, y el interés al "
+                "centavo"
             ),
             norma=NORMA_SPITALE,
             fuente=FUENTE,

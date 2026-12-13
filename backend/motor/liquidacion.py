@@ -47,15 +47,18 @@ from decimal import ROUND_HALF_UP, Decimal
 from motor import formato
 from motor.actualizacion import DatosFaltantes
 from motor.criterios_interes import (
+    AVISO_ADICIONAL,
     AVISO_ARCA,
     FUENTE_ARCA,
     FUENTE_URL_ARCA,
     NORMA_ARCA,
     PASIVA_BCRA,
     TASAS,
+    AdicionalDelTitulo,
     Tasa,
     TasaDeArca,
     normas_aplicadas,
+    paso_del_adicional,
     tasa_de_interes,
 )
 from motor.movilidad import (
@@ -137,6 +140,8 @@ class SolicitudLiquidacion:
     """Zona de residencia: la diferencia de cada mes suma la bonificación de la Ley 19.485."""
     tasa: str = PASIVA_BCRA
     """Tasa de los intereses: la pasiva del BCRA (Spitale) o una de ARCA (criterios_interes)."""
+    adicional_titulo: AdicionalDelTitulo | None = None
+    """El adicional mensual que ordena la sentencia, sobre la tasa pasiva (issue #290)."""
     minimo_garantizado: bool = False
     """El beneficio tiene derecho al haber mínimo (Ley 24.241 art. 125): el haber de la sentencia
     de cada mes no baja del mínimo del mes (criterio del issue #105)."""
@@ -534,8 +539,10 @@ def liquidar_sentencia(
     desde = max(s.periodo_alta, sumar_meses(_periodo(s.fecha_reclamo), -MESES_PRESCRIPCION))
     if s.tasa not in TASAS:
         raise ErrorDeSolicitud(f"Tasa desconocida: {s.tasa}.")
+    if s.adicional_titulo is not None and s.tasa != PASIVA_BCRA:
+        raise ErrorDeSolicitud("El adicional de la sentencia va solo con la tasa pasiva del BCRA.")
     try:
-        criterio_interes = tasa_de_interes(s.tasa, tasa, tasas_arca)
+        criterio_interes = tasa_de_interes(s.tasa, tasa, tasas_arca, s.adicional_titulo)
         criterio_interes.verificar(
             min(ultimo_dia(primero), s.fecha_liquidacion), s.fecha_liquidacion
         )
@@ -683,6 +690,11 @@ def liquidar_sentencia(
     pasos[indice_capital:indice_capital] = _pasos_de_zona(s, vigentes) + _pasos_de_lo_pagado(
         s, vigentes
     )
+    if s.adicional_titulo is not None:
+        indice_capital = next(i for i, p in enumerate(pasos) if p.paso == "Capital")
+        pasos.insert(
+            indice_capital, paso_del_adicional(s.adicional_titulo, "el último día de cada mes")
+        )
     advertencias = _advertencias(
         s, meses, vigentes, mayor_quita, quita_maxima, supera_umbral, subsidios, pagos, suplementos
     )
@@ -710,6 +722,8 @@ def liquidar_sentencia(
         )
     if s.tasa != PASIVA_BCRA:
         advertencias.append(AVISO_ARCA)
+    if s.adicional_titulo is not None:
+        advertencias.append(AVISO_ADICIONAL.format(sentencia=s.adicional_titulo.sentencia))
 
     return ResultadoLiquidacion(
         meses=tuple(meses),
@@ -1231,6 +1245,11 @@ def _paso_de_intereses(
                 "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al "
                 f"{formato.fecha(s.fecha_liquidacion)} ({formato.decimal_coma(indice_final)}) / "
                 "índice al último día de cada mes"
+                + (
+                    ", más el adicional que ordena la sentencia"
+                    if s.adicional_titulo is not None
+                    else ""
+                )
             ),
             norma="CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
             fuente=f"{FUENTE}, API de estadísticas, variable {VARIABLE_BCRA}",

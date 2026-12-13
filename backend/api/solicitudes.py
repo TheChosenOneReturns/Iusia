@@ -19,6 +19,7 @@ from motor import (
     SolicitudHaberInicial,
 )
 from motor.comparativo import Escenario, SolicitudComparativo
+from motor.criterios_interes import AdicionalDelTitulo
 from motor.fechas_de_cese import SolicitudFechasDeCese
 from motor.herramientas import (
     MAXIMO_IMPORTES,
@@ -569,6 +570,28 @@ class PagoACuentaEntrada(_Estricto):
     concepto: str | None = Field(default=None, min_length=1, max_length=120)
 
 
+class AdicionalTituloEntrada(_Estricto):
+    """Adicional mensual que ordena la sentencia sobre la tasa pasiva (T-109, issue #290)."""
+
+    porcentaje_mensual: Annotated[str, Field(pattern=r"^\d{1,2}(\.\d{1,4})?$")]
+    sentencia: Annotated[str, Field(min_length=3, max_length=300)]
+    desde: date | None = None
+
+    @model_validator(mode="after")
+    def _porcentaje_razonable(self):
+        porcentaje = Decimal(self.porcentaje_mensual)
+        if not Decimal(0) < porcentaje <= Decimal(10):
+            raise ValueError("porcentaje_mensual tiene que ser mayor que 0 y hasta 10.")
+        if not self.sentencia.strip():
+            raise ValueError("sentencia tiene que citar el fallo que ordena el adicional.")
+        return self
+
+    def al_motor(self) -> AdicionalDelTitulo:
+        return AdicionalDelTitulo(
+            Decimal(self.porcentaje_mensual), self.sentencia.strip(), self.desde
+        )
+
+
 class LiquidacionEntrada(_Estricto):
     periodo_alta: Periodo
     fecha_reclamo: date
@@ -587,6 +610,8 @@ class LiquidacionEntrada(_Estricto):
     tasa: TasaInteres = "pasiva_bcra"
     minimo_garantizado: bool = False
     """Tasa de los intereses (T-100): sin el campo, la pasiva del BCRA, como siempre."""
+    adicional_titulo: AdicionalTituloEntrada | None = None
+    """Adicional mensual que ordena la sentencia, solo con la tasa pasiva (T-109)."""
 
     def al_motor(self) -> SolicitudLiquidacion:
         return SolicitudLiquidacion(
@@ -615,6 +640,7 @@ class LiquidacionEntrada(_Estricto):
             ),
             zona_austral=self.zona_austral,
             tasa=self.tasa,
+            adicional_titulo=self.adicional_titulo.al_motor() if self.adicional_titulo else None,
             minimo_garantizado=self.minimo_garantizado,
         )
 
@@ -711,11 +737,14 @@ class InteresesEntrada(_Estricto):
     fecha_liquidacion: date
     tasa: TasaInteres = "pasiva_bcra"
     importes: list[ImporteFechadoEntrada] = Field(min_length=1, max_length=MAXIMO_IMPORTES)
+    adicional_titulo: AdicionalTituloEntrada | None = None
+    """Adicional mensual que ordena la sentencia, solo con la tasa pasiva (T-109)."""
 
     def al_motor(self) -> SolicitudIntereses:
         return SolicitudIntereses(
             fecha_liquidacion=self.fecha_liquidacion,
             tasa=self.tasa,
+            adicional=self.adicional_titulo.al_motor() if self.adicional_titulo else None,
             importes=tuple(
                 ImporteFechado(i.fecha, Decimal(i.monto), i.concepto) for i in self.importes
             ),
