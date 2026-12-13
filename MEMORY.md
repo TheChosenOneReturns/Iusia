@@ -26,6 +26,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-12 · claude/t95-backend-montos-periodo · montos oficiales de cualquier mes (T-95, #281)
+
+- **Decisión:** `api/montos.py` arma `Montos` desde `montos_del_mes`, la misma función que da los montos del alta al haber inicial. Así la herramienta suelta y el cálculo no pueden separarse.
+- **Decisión:** `MontosHistoricos` suma `cita_bases_texto` y `origen` (por monto: primer mes y enlace), que solo llena `TablaMontosAnteriores` (antes de 2009). Desde 2009, cada monto cita la resolución vigente, con los artículos que ya usaba la trazabilidad (`cita_haberes` y `cita_pbu`).
+- **Decisión:** fuera de la cobertura, el 404 `SIN_DATOS` dice el rango cargado: «Los montos oficiales están cargados de 1995-04 a 2026-12; falta 1995-03.»
+- **Arreglo:** `tablas/montos.py` citaba el art. 13 de la Ley 27.260 para el 80 % de la PUAM; es el art. 14.
+- **Verificación:** 1383 tests y ruff. `test_montos_periodo.py` reproduce los tres dorados, revisa 1995-04, 2009-02, 2009-03, la PUAM de 2016, 2020-03, 2024-06 y 2024-07, y valida contra el contrato cada mes de 1995-04 al último cargado.
+- **Pendiente para la otra parte:** la pestaña «Montos de un período» de `/calculadoras` (T-96, #282) puede llamar al backend real.
+
 ### 2026-12-12 · claude/t94-contrato-montos-periodo · montos oficiales de cualquier mes (T-94, #280)
 
 - **Contexto:** BlueCorp tiene «haber mínimo y máximo de un período» como herramienta suelta (`docs/analisis-competitivo-bluecorp.md`, «Herramientas sueltas»). `GET /v1/montos/{periodo}` respondía solo desde 2024-07, porque `Montos` exigía la movilidad mensual del DNU 274/2024, aunque las tablas del haber inicial ya iban desde 1995-04.
