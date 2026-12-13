@@ -1,7 +1,7 @@
 ---
 /**
- * La portada de cada página interna: una franja de noche con la miga de pan, el rótulo, el `h1` y la bajada. El
- * encabezado fijo se lee sobre ella, igual que sobre el héroe de la portada.
+ * La portada de cada página interna, en marfil como el héroe (frontend/sitio/DESIGN.md §7): la miga de pan, el
+ * rótulo, el `h1` y la bajada. Lleva el nombre de la transición entre páginas (`sitio-hoja`).
  */
 import type { Miga } from '../contenido/sitio'
 
@@ -17,7 +17,7 @@ interface Props {
 const { migas, rotulo, titulo, bajada, modulo } = Astro.props
 ---
 
-<section class="sitio-portada landing-noche" aria-labelledby="pagina-titulo" data-seccion="portada" data-modulo={modulo}>
+<section class="sitio-portada landing-papel" aria-labelledby="pagina-titulo" data-seccion="portada" data-modulo={modulo}>
   <div class="landing-contenedor sitio-portada-contenido">
     <nav aria-label="Miga de pan" class="sitio-migas">
       <ol>
