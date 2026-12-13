@@ -2878,6 +2878,17 @@ export interface components {
              *     coeficiente de ese mes.
              */
             zona_austral?: components["schemas"]["ZonaAustral"];
+            /**
+             * @description El beneficio tiene derecho al haber mínimo garantizado (Ley 24.241 art. 125): ANSES paga al menos el haber
+             *     mínimo de cada mes. Lo declara el usuario: no corresponde, por ejemplo, a la PUAM. Con `true`, cada mes
+             *     informa `haber_minimo` y `haber_garantizado`, el mayor de los dos, y el resultado cuenta los meses en que
+             *     el haber quedó debajo (`meses_con_minimo`). Es una comprobación de cada mes y no entra en la cadena: la
+             *     movilidad sigue sobre `haber` (criterio del issue #105). El suplemento del art. 125 bis, el bono y la
+             *     bonificación por zona austral se calculan sobre el haber garantizado, que es el que se paga. Sirve, por
+             *     ejemplo, de 2004 a 2008, cuando el mínimo subió más que los aumentos generales.
+             * @default false
+             */
+            minimo_garantizado?: boolean;
         };
         MesMovilidad: {
             periodo: components["schemas"]["Periodo"];
@@ -2903,6 +2914,13 @@ export interface components {
              *     `BonificacionZonaAustral`. Se informa aparte y no se arrastra: la movilidad sigue sobre el haber.
              */
             bonificacion_zona_austral?: components["schemas"]["Monto"];
+            /** @description Con `minimo_garantizado`, el haber mínimo del mes, de las tablas de montos desde abril 1995. */
+            haber_minimo?: components["schemas"]["Monto"];
+            /**
+             * @description Con `minimo_garantizado`: máx(haber; haber_minimo). Es el haber que se paga en el mes; no se arrastra al
+             *     mes siguiente.
+             */
+            haber_garantizado?: components["schemas"]["Monto"];
         };
         MovilidadResultado: {
             periodo_base: components["schemas"]["Periodo"];
@@ -2912,6 +2930,8 @@ export interface components {
             variacion_acumulada: components["schemas"]["Porcentaje"];
             meses: components["schemas"]["MesMovilidad"][];
             version_datos: components["schemas"]["Periodo"];
+            /** @description Con `minimo_garantizado`, los meses en que el haber quedó debajo del mínimo y se paga el mínimo. */
+            meses_con_minimo?: number;
         };
         HaberCobrado: {
             periodo: components["schemas"]["Periodo"];
@@ -3006,6 +3026,15 @@ export interface components {
              * @default pasiva_bcra
              */
             tasa?: components["schemas"]["TasaInteres"];
+            /**
+             * @description El beneficio tiene derecho al haber mínimo garantizado (Ley 24.241 art. 125). Con `true`, el haber de la
+             *     sentencia de cada mes no baja del haber mínimo del mes, que el mes informa en `haber_minimo`, y la
+             *     trazabilidad suma «Haber mínimo garantizado» con los meses en que rigió. Se aplica antes del tope del
+             *     haber máximo. Si ANSES ya pagó el mínimo, lo cobrado lo incluye y la diferencia de ese mes es la que quede
+             *     sobre él (criterio del issue #105).
+             * @default false
+             */
+            minimo_garantizado?: boolean;
         };
         MesLiquidacion: {
             periodo: components["schemas"]["Periodo"];
@@ -3016,6 +3045,8 @@ export interface components {
              *     tramo hasta el último mes.
              */
             piso_legal?: components["schemas"]["Monto"];
+            /** @description Con `minimo_garantizado`, el haber mínimo del mes: el haber de la sentencia no baja de él, antes del tope. */
+            haber_minimo?: components["schemas"]["Monto"];
             /** @description Haber a pagar, máx(`haber_judicial`; `piso_legal`), después del tope si corresponde. */
             haber_reajustado: components["schemas"]["Monto"];
             /** @description El `monto` de `cobrado` del mes, el haber ordinario. */

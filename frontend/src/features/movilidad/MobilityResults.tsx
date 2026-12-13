@@ -83,6 +83,13 @@ function MovementTotal({
           {data.variacion_acumulada.replace('.', ',')} %
         </span>
       </p>
+      {data.meses_con_minimo !== undefined && (
+        <p className="m-0 text-sm text-slate-700">
+          {data.meses_con_minimo === 0
+            ? 'El haber no quedó debajo del mínimo en ningún mes.'
+            : `En ${data.meses_con_minimo} ${data.meses_con_minimo === 1 ? 'mes' : 'meses'} el haber quedó debajo del mínimo y se paga el mínimo.`}
+        </p>
+      )}
     </div>
   )
 }
@@ -121,7 +128,8 @@ export function MobilityResults({
   const hasSupplement = rows.some((row) => row.suplemento_smvm !== undefined)
   const hasBonus = rows.some((row) => row.bono_previsional !== undefined)
   const hasZone = rows.some((row) => row.bonificacion_zona_austral !== undefined)
-  const extraColumns = Number(hasSupplement) + Number(hasBonus) + Number(hasZone)
+  const hasMinimum = rows.some((row) => row.haber_garantizado !== undefined)
+  const extraColumns = Number(hasSupplement) + Number(hasBonus) + Number(hasZone) + Number(hasMinimum)
   const previousRows = useMemo(() => previous && buildRows(previous.legal, previous.judicial), [previous])
   const [anchored, setAnchored] = useState<string>()
 
@@ -257,6 +265,7 @@ export function MobilityResults({
                     <th scope="col" className="col-p2 text-start">Fórmula, norma y fuente</th>
                     <th scope="col" className="text-end whitespace-nowrap">Movilidad</th>
                     <th scope="col" className="col-total text-end">Haber</th>
+                    {hasMinimum && <th scope="col" className="col-p2 text-end">Haber garantizado</th>}
                     {hasSupplement && <th scope="col" className="col-p2 text-end">Suplemento 82 % SMVM</th>}
                     {hasBonus && <th scope="col" className="col-p2 text-end">Bono previsional</th>}
                     {hasZone && <th scope="col" className="col-p2 text-end">Zona austral</th>}
@@ -319,6 +328,13 @@ export function MobilityResults({
                             {row.suplemento_smvm ? <MoneyDisplay amount={row.suplemento_smvm} weight="normal" /> : <span className="text-slate-500">—</span>}
                           </td>
                         )}
+                        {hasMinimum && (
+                          <td className="col-p2 text-end whitespace-nowrap">
+                            {row.haber_garantizado && row.haber_garantizado !== row.haber
+                              ? <><MoneyDisplay amount={row.haber_garantizado} weight="normal" /><span className="block text-xs text-slate-600">el mínimo</span></>
+                              : <span className="text-slate-500">—</span>}
+                          </td>
+                        )}
                         {hasBonus && (
                           <td className="col-p2 text-end whitespace-nowrap">
                             {row.bono_previsional ? <MoneyDisplay amount={row.bono_previsional} weight="normal" /> : <span className="text-slate-500">—</span>}
@@ -357,6 +373,12 @@ export function MobilityResults({
                   { label: 'Fuente', value: detail.fuente },
                   { label: 'Movilidad', value: <span className="tabular-amount">{detail.movilidad.replace('.', ',')} %</span> },
                   { label: 'Haber', value: <MoneyDisplay amount={detail.haber} weight="semibold" />, emphasis: true },
+                  ...(detail.haber_minimo && detail.haber_garantizado
+                    ? [
+                        { label: 'Haber mínimo del mes', value: <MoneyDisplay amount={detail.haber_minimo} weight="medium" /> },
+                        { label: 'Haber garantizado', value: <MoneyDisplay amount={detail.haber_garantizado} weight="medium" /> },
+                      ]
+                    : []),
                   ...(detail.suplemento_smvm
                     ? [{ label: 'Suplemento 82 % SMVM', value: <MoneyDisplay amount={detail.suplemento_smvm} weight="medium" /> }]
                     : []),

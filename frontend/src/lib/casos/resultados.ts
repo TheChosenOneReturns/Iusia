@@ -180,8 +180,12 @@ export function corridas(etapa: Etapa, { solicitud, resultado }: ResultadoEntrad
     case 'liquidacion':
       return [{ calculo: etapa, solicitud, camino: null }]
     case 'movilidad': {
-      const { tramos_sentencia: tramos, treinta_anios_efectivos: treinta, ...campos } = solicitud
-      const base: Objeto = treinta === true ? { ...campos, treinta_anios_efectivos: true } : campos
+      const { tramos_sentencia: tramos, treinta_anios_efectivos: treinta, minimo_garantizado: minimo, ...campos } = solicitud
+      const base: Objeto = {
+        ...campos,
+        ...(treinta === true ? { treinta_anios_efectivos: true } : {}),
+        ...(minimo === true ? { minimo_garantizado: true } : {}),
+      }
       const lista: Corrida[] = []
       if (esObjeto(resultado.legal)) lista.push({ calculo: 'movilidad', solicitud: base, camino: 'legal' })
       if (esObjeto(resultado.judicial) && Array.isArray(tramos) && tramos.length > 0) {

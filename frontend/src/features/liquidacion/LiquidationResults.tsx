@@ -21,7 +21,7 @@ type LiquidationFilter = 'all' | 'active' | 'topped' | 'prescribed'
 type Month = LiquidationResult['meses'][number]
 
 type ColumnKey =
-  | 'periodo' | 'haber_cobrado' | 'haber_judicial' | 'piso_legal' | 'haber_reajustado' | 'descuento_suplemento'
+  | 'periodo' | 'haber_cobrado' | 'haber_judicial' | 'piso_legal' | 'haber_minimo' | 'haber_reajustado' | 'descuento_suplemento'
   | 'descuento_subsidios' | 'pago_reconocido' | 'diferencia' | 'coeficiente_interes' | 'interes' | 'total' | 'aporte_inssjp'
   | 'bonificacion_zona_austral' | 'condicion'
 
@@ -42,6 +42,7 @@ const columns: readonly Column[] = [
   { key: 'haber_cobrado', label: 'Percibido', priority: 'p3' },
   { key: 'haber_judicial', label: 'Curva de la sentencia', priority: 'p3', present: (month) => month.haber_judicial !== undefined },
   { key: 'piso_legal', label: 'Piso legal', priority: 'p3', present: (month) => month.piso_legal !== undefined },
+  { key: 'haber_minimo', label: 'Haber mínimo', priority: 'p3', present: (month) => month.haber_minimo !== undefined },
   { key: 'haber_reajustado', label: 'Reajustado', priority: 'p2' },
   {
     key: 'descuento_suplemento', label: 'Suplemento descontado', priority: 'p3',
@@ -67,7 +68,7 @@ const columns: readonly Column[] = [
 const priorityClass = (priority: string) => (priority === 'p1' ? '' : `col-${priority}`)
 
 const comparedFields = [
-  'haber_cobrado', 'haber_judicial', 'piso_legal', 'haber_reajustado', 'descuento_suplemento', 'descuento_subsidios',
+  'haber_cobrado', 'haber_judicial', 'piso_legal', 'haber_minimo', 'haber_reajustado', 'descuento_suplemento', 'descuento_subsidios',
   'pago_reconocido', 'diferencia', 'coeficiente_interes', 'interes', 'total', 'aporte_inssjp', 'bonificacion_zona_austral',
 ] as const
 
@@ -76,7 +77,9 @@ const comparedFields = [
  * o al piso legal y los dos difieren. No compara importes: con el tope aplicado no coincide con ninguno y no se dice.
  */
 function governingRule(month: Month) {
-  const { haber_judicial: curve, piso_legal: floor, haber_reajustado: paid } = month
+  const { haber_judicial: curve, piso_legal: floor, haber_reajustado: paid, haber_minimo: minimum } = month
+  // Mínimo garantizado (T-106): la API lleva el haber de la sentencia al mínimo del mes.
+  if (minimum !== undefined && paid === minimum && (curve === undefined || curve !== minimum)) return 'Rige el haber mínimo'
   if (curve === undefined || floor === undefined || curve === floor) return undefined
   if (paid === floor) return 'Rige el piso legal'
   if (paid === curve) return 'Rige la sentencia'
@@ -194,6 +197,7 @@ function MonthlyDifferences({
       case 'haber_cobrado': return amountCell(month, key, 'col-p3', 'normal')
       case 'haber_judicial': return amountCell(month, key, 'col-p3', 'normal')
       case 'piso_legal': return amountCell(month, key, 'col-p3', 'normal')
+      case 'haber_minimo': return amountCell(month, key, 'col-p3', 'normal')
       case 'haber_reajustado': {
         const change = cellChange(month, key)
         const rule = governingRule(month)

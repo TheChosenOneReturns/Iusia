@@ -1705,6 +1705,14 @@ Sobre el contrato T-97: la API recalcula el haber con el cese el último día de
 - **Después:** «Qué se compara» (las advertencias de la API, en ámbar) y «Trazabilidad de cada fecha», plegada, con los pasos de cada haber y el de «Haber llevado a AAAA-MM».
 - Si cambia la solicitud (otro cálculo), la sección vuelve al botón.
 
+### 21.1w Haber mínimo garantizado (T-108)
+
+Sobre el contrato T-106: el beneficio con derecho al haber mínimo (Ley 24.241 art. 125) cobra al menos el mínimo de cada mes. Es una comprobación del mes, fuera de la cadena de movilidad (criterio del issue #105).
+
+- **Movilidad:** la casilla «Tiene derecho al haber mínimo garantizado», debajo de la de los 30 años efectivos. Con ella, la tabla suma «Haber garantizado» (p2): el mínimo con la nota «el mínimo» en los meses en que la cadena queda debajo, y «—» en los demás. La tarjeta del escenario dice en cuántos meses se paga el mínimo, y el detalle del mes muestra el mínimo y el haber garantizado.
+- **Liquidación:** la casilla junto a la del tope. Con ella, la tabla suma «Haber mínimo» (p3) y el haber reajustado dice «Rige el haber mínimo» cuando la API lo llevó al mínimo.
+- La pantalla no compara importes: el mínimo y el haber garantizado vienen de la API.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |
