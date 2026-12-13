@@ -47,7 +47,19 @@
             "formula": "Promedio de 30 remuneraciones de 2016-06 a 2026-05, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-06 (219071,157285627) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
-            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+            "insumos": [
+              {
+                "concepto": "Índice del mes siguiente al cese",
+                "valor": "219071.157285627",
+                "unidad": "coeficiente",
+                "tabla": "indice_remuneraciones.csv",
+                "clave": "2026-06",
+                "campo": "indice",
+                "norma": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+                "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+              }
+            ]
           },
           {
             "paso": "Años computados",
@@ -65,7 +77,20 @@
             "formula": "Valor fijo mensual vigente en 2026-06",
             "norma": "Ley 24.241 art. 20 · Res. ANSES 139/2026 art. 4",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-139-2026/"
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-139-2026/",
+            "insumos": [
+              {
+                "concepto": "PBU",
+                "valor": "184499.57",
+                "unidad": "pesos",
+                "tabla": "montos_mensuales.csv",
+                "clave": "2026-06",
+                "campo": "pbu",
+                "norma": "Res. ANSES 139/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-139-2026/",
+                "publicado": "2026-05-29"
+              }
+            ]
           },
           {
             "paso": "Prestación Compensatoria (PC)",
@@ -95,7 +120,31 @@
             "formula": "mín($ 2.713.948,17; máx($ 403.317,99; $ 935.219,21))",
             "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 139/2026 arts. 1 y 2",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-139-2026/"
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-139-2026/",
+            "insumos": [
+              {
+                "concepto": "Haber mínimo",
+                "valor": "403317.99",
+                "unidad": "pesos",
+                "tabla": "montos_mensuales.csv",
+                "clave": "2026-06",
+                "campo": "haber_minimo",
+                "norma": "Res. ANSES 139/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-139-2026/",
+                "publicado": "2026-05-29"
+              },
+              {
+                "concepto": "Haber máximo",
+                "valor": "2713948.17",
+                "unidad": "pesos",
+                "tabla": "montos_mensuales.csv",
+                "clave": "2026-06",
+                "campo": "haber_maximo",
+                "norma": "Res. ANSES 139/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-139-2026/",
+                "publicado": "2026-05-29"
+              }
+            ]
           },
           {
             "paso": "Haber llevado a 2026-12",
@@ -150,7 +199,19 @@
             "formula": "Promedio de 31 remuneraciones de 2016-07 a 2026-06, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-07 (219071,157285627) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
-            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+            "insumos": [
+              {
+                "concepto": "Índice del mes siguiente al cese",
+                "valor": "219071.157285627",
+                "unidad": "coeficiente",
+                "tabla": "indice_remuneraciones.csv",
+                "clave": "2026-07",
+                "campo": "indice",
+                "norma": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+                "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+              }
+            ]
           },
           {
             "paso": "Años computados",
@@ -168,7 +229,20 @@
             "formula": "Valor fijo mensual vigente en 2026-07",
             "norma": "Ley 24.241 art. 20 · Res. ANSES 186/2026 art. 4",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-186-2026/"
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-186-2026/",
+            "insumos": [
+              {
+                "concepto": "PBU",
+                "valor": "188466.31",
+                "unidad": "pesos",
+                "tabla": "montos_mensuales.csv",
+                "clave": "2026-07",
+                "campo": "pbu",
+                "norma": "Res. ANSES 186/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-186-2026/",
+                "publicado": "2026-06-30"
+              }
+            ]
           },
           {
             "paso": "Prestación Compensatoria (PC)",
@@ -198,7 +272,31 @@
             "formula": "mín($ 2.772.298,06; máx($ 411.989,33; $ 939.185,96))",
             "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 186/2026 arts. 1 y 2",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-186-2026/"
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-186-2026/",
+            "insumos": [
+              {
+                "concepto": "Haber mínimo",
+                "valor": "411989.33",
+                "unidad": "pesos",
+                "tabla": "montos_mensuales.csv",
+                "clave": "2026-07",
+                "campo": "haber_minimo",
+                "norma": "Res. ANSES 186/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-186-2026/",
+                "publicado": "2026-06-30"
+              },
+              {
+                "concepto": "Haber máximo",
+                "valor": "2772298.06",
+                "unidad": "pesos",
+                "tabla": "montos_mensuales.csv",
+                "clave": "2026-07",
+                "campo": "haber_maximo",
+                "norma": "Res. ANSES 186/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-186-2026/",
+                "publicado": "2026-06-30"
+              }
+            ]
           },
           {
             "paso": "Haber llevado a 2026-12",
@@ -251,7 +349,19 @@
             "formula": "Promedio de 32 remuneraciones de 2016-08 a 2026-07, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-08 (219071,157285627) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
-            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+            "insumos": [
+              {
+                "concepto": "Índice del mes siguiente al cese",
+                "valor": "219071.157285627",
+                "unidad": "coeficiente",
+                "tabla": "indice_remuneraciones.csv",
+                "clave": "2026-08",
+                "campo": "indice",
+                "norma": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+                "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+              }
+            ]
           },
           {
             "paso": "Años computados",
@@ -269,7 +379,20 @@
             "formula": "Valor fijo mensual vigente en 2026-08",
             "norma": "Ley 24.241 art. 20 · Res. ANSES 232/2026 art. 4",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-232-2026/"
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-232-2026/",
+            "insumos": [
+              {
+                "concepto": "PBU",
+                "valor": "192028.32",
+                "unidad": "pesos",
+                "tabla": "montos_mensuales.csv",
+                "clave": "2026-08",
+                "campo": "pbu",
+                "norma": "Res. ANSES 232/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-232-2026/",
+                "publicado": "2026-07-30"
+              }
+            ]
           },
           {
             "paso": "Prestación Compensatoria (PC)",
@@ -299,7 +422,31 @@
             "formula": "mín($ 2.824.694,49; máx($ 419.775,93; $ 942.747,98))",
             "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 232/2026 arts. 1 y 2",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-232-2026/"
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-232-2026/",
+            "insumos": [
+              {
+                "concepto": "Haber mínimo",
+                "valor": "419775.93",
+                "unidad": "pesos",
+                "tabla": "montos_mensuales.csv",
+                "clave": "2026-08",
+                "campo": "haber_minimo",
+                "norma": "Res. ANSES 232/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-232-2026/",
+                "publicado": "2026-07-30"
+              },
+              {
+                "concepto": "Haber máximo",
+                "valor": "2824694.49",
+                "unidad": "pesos",
+                "tabla": "montos_mensuales.csv",
+                "clave": "2026-08",
+                "campo": "haber_maximo",
+                "norma": "Res. ANSES 232/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-232-2026/",
+                "publicado": "2026-07-30"
+              }
+            ]
           },
           {
             "paso": "Haber llevado a 2026-12",
@@ -352,7 +499,19 @@
             "formula": "Promedio de 33 remuneraciones de 2016-09 a 2026-08, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-09 (236370,027667255) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
-            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+            "insumos": [
+              {
+                "concepto": "Índice del mes siguiente al cese",
+                "valor": "236370.027667255",
+                "unidad": "coeficiente",
+                "tabla": "indice_remuneraciones.csv",
+                "clave": "2026-09",
+                "campo": "indice",
+                "norma": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+                "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+              }
+            ]
           },
           {
             "paso": "Años computados",
@@ -370,7 +529,20 @@
             "formula": "Valor fijo mensual vigente en 2026-09",
             "norma": "Ley 24.241 art. 20 · Res. ANSES 257/2026 art. 4",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-257-2026/"
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-257-2026/",
+            "insumos": [
+              {
+                "concepto": "PBU",
+                "valor": "196080.12",
+                "unidad": "pesos",
+                "tabla": "montos_mensuales.csv",
+                "clave": "2026-09",
+                "campo": "pbu",
+                "norma": "Res. ANSES 257/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-257-2026/",
+                "publicado": "2026-09-01"
+              }
+            ]
           },
           {
             "paso": "Prestación Compensatoria (PC)",
@@ -400,7 +572,31 @@
             "formula": "mín($ 2.884.295,54; máx($ 428.633,20; $ 1.006.080,08))",
             "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 257/2026 arts. 1 y 2",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-257-2026/"
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-257-2026/",
+            "insumos": [
+              {
+                "concepto": "Haber mínimo",
+                "valor": "428633.20",
+                "unidad": "pesos",
+                "tabla": "montos_mensuales.csv",
+                "clave": "2026-09",
+                "campo": "haber_minimo",
+                "norma": "Res. ANSES 257/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-257-2026/",
+                "publicado": "2026-09-01"
+              },
+              {
+                "concepto": "Haber máximo",
+                "valor": "2884295.54",
+                "unidad": "pesos",
+                "tabla": "montos_mensuales.csv",
+                "clave": "2026-09",
+                "campo": "haber_maximo",
+                "norma": "Res. ANSES 257/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-257-2026/",
+                "publicado": "2026-09-01"
+              }
+            ]
           },
           {
             "paso": "Haber llevado a 2026-12",
@@ -453,7 +649,19 @@
             "formula": "Promedio de 34 remuneraciones de 2016-10 a 2026-09, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-10 (236370,027667255) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
-            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+            "insumos": [
+              {
+                "concepto": "Índice del mes siguiente al cese",
+                "valor": "236370.027667255",
+                "unidad": "coeficiente",
+                "tabla": "indice_remuneraciones.csv",
+                "clave": "2026-10",
+                "campo": "indice",
+                "norma": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+                "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+              }
+            ]
           },
           {
             "paso": "Años computados",
@@ -471,7 +679,20 @@
             "formula": "Valor fijo mensual vigente en 2026-10",
             "norma": "Ley 24.241 art. 20 · Res. ANSES 284/2026 art. 4",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-284-2026/"
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-284-2026/",
+            "insumos": [
+              {
+                "concepto": "PBU",
+                "valor": "199335.05",
+                "unidad": "pesos",
+                "tabla": "montos_mensuales.csv",
+                "clave": "2026-10",
+                "campo": "pbu",
+                "norma": "Res. ANSES 284/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-284-2026/",
+                "publicado": "2026-09-23"
+              }
+            ]
           },
           {
             "paso": "Prestación Compensatoria (PC)",
@@ -501,7 +722,31 @@
             "formula": "mín($ 2.932.174,85; máx($ 435.748,51; $ 1.009.335,01))",
             "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 284/2026 arts. 1 y 2",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-284-2026/"
+            "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-284-2026/",
+            "insumos": [
+              {
+                "concepto": "Haber mínimo",
+                "valor": "435748.51",
+                "unidad": "pesos",
+                "tabla": "montos_mensuales.csv",
+                "clave": "2026-10",
+                "campo": "haber_minimo",
+                "norma": "Res. ANSES 284/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-284-2026/",
+                "publicado": "2026-09-23"
+              },
+              {
+                "concepto": "Haber máximo",
+                "valor": "2932174.85",
+                "unidad": "pesos",
+                "tabla": "montos_mensuales.csv",
+                "clave": "2026-10",
+                "campo": "haber_maximo",
+                "norma": "Res. ANSES 284/2026",
+                "fuente_url": "https://www.uart.org.ar/resolucion-anses-nro-284-2026/",
+                "publicado": "2026-09-23"
+              }
+            ]
           },
           {
             "paso": "Haber llevado a 2026-12",
@@ -554,7 +799,19 @@
             "formula": "Promedio de 35 remuneraciones de 2016-11 a 2026-10, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-11 (236370,027667255) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
-            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+            "insumos": [
+              {
+                "concepto": "Índice del mes siguiente al cese",
+                "valor": "236370.027667255",
+                "unidad": "coeficiente",
+                "tabla": "indice_remuneraciones.csv",
+                "clave": "2026-11",
+                "campo": "indice",
+                "norma": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+                "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+              }
+            ]
           },
           {
             "paso": "Años computados",
@@ -572,7 +829,20 @@
             "formula": "Valor fijo mensual vigente en 2026-11",
             "norma": "Ley 24.241 art. 20 · Res. ANSES 304/2026 art. 4",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+            "insumos": [
+              {
+                "concepto": "PBU",
+                "valor": "203182.22",
+                "unidad": "pesos",
+                "tabla": "montos_mensuales.csv",
+                "clave": "2026-11",
+                "campo": "pbu",
+                "norma": "Res. ANSES 304/2026",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+                "publicado": "2026-10-28"
+              }
+            ]
           },
           {
             "paso": "Prestación Compensatoria (PC)",
@@ -602,7 +872,31 @@
             "formula": "mín($ 2.988.765,82; máx($ 444.158,46; $ 1.013.182,18))",
             "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 304/2026 arts. 1 y 2",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+            "insumos": [
+              {
+                "concepto": "Haber mínimo",
+                "valor": "444158.46",
+                "unidad": "pesos",
+                "tabla": "montos_mensuales.csv",
+                "clave": "2026-11",
+                "campo": "haber_minimo",
+                "norma": "Res. ANSES 304/2026",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+                "publicado": "2026-10-28"
+              },
+              {
+                "concepto": "Haber máximo",
+                "valor": "2988765.82",
+                "unidad": "pesos",
+                "tabla": "montos_mensuales.csv",
+                "clave": "2026-11",
+                "campo": "haber_maximo",
+                "norma": "Res. ANSES 304/2026",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+                "publicado": "2026-10-28"
+              }
+            ]
           },
           {
             "paso": "Haber llevado a 2026-12",
@@ -655,7 +949,19 @@
             "formula": "Promedio de 36 remuneraciones de 2016-12 a 2026-11, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-11 (236370,027667255) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
-            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+            "insumos": [
+              {
+                "concepto": "Índice del mes siguiente al cese",
+                "valor": "236370.027667255",
+                "unidad": "coeficiente",
+                "tabla": "indice_remuneraciones.csv",
+                "clave": "2026-11",
+                "campo": "indice",
+                "norma": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+                "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+              }
+            ]
           },
           {
             "paso": "Años computados",
@@ -673,7 +979,20 @@
             "formula": "Valor fijo mensual vigente en 2026-11",
             "norma": "Ley 24.241 art. 20 · Res. ANSES 304/2026 art. 4",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+            "insumos": [
+              {
+                "concepto": "PBU",
+                "valor": "203182.22",
+                "unidad": "pesos",
+                "tabla": "montos_mensuales.csv",
+                "clave": "2026-11",
+                "campo": "pbu",
+                "norma": "Res. ANSES 304/2026",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+                "publicado": "2026-10-28"
+              }
+            ]
           },
           {
             "paso": "Prestación Compensatoria (PC)",
@@ -703,7 +1022,31 @@
             "formula": "mín($ 2.988.765,82; máx($ 444.158,46; $ 1.013.182,18))",
             "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 304/2026 arts. 1 y 2",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+            "insumos": [
+              {
+                "concepto": "Haber mínimo",
+                "valor": "444158.46",
+                "unidad": "pesos",
+                "tabla": "montos_mensuales.csv",
+                "clave": "2026-11",
+                "campo": "haber_minimo",
+                "norma": "Res. ANSES 304/2026",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+                "publicado": "2026-10-28"
+              },
+              {
+                "concepto": "Haber máximo",
+                "valor": "2988765.82",
+                "unidad": "pesos",
+                "tabla": "montos_mensuales.csv",
+                "clave": "2026-11",
+                "campo": "haber_maximo",
+                "norma": "Res. ANSES 304/2026",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+                "publicado": "2026-10-28"
+              }
+            ]
           },
           {
             "paso": "Haber llevado a 2026-12",
@@ -756,7 +1099,19 @@
             "formula": "Promedio de 36 remuneraciones de 2016-12 a 2026-11, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-12 (249492,7662) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
             "fuente": "Disposición SSSS 15/2026 (DI-2026-15-APN-SSSS#MCH), anexo IF-2026-104938317-APN-DNPSS#MCH",
-            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/430000-434999/431952/disp15-1.pdf"
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/430000-434999/431952/disp15-1.pdf",
+            "insumos": [
+              {
+                "concepto": "Índice del mes siguiente al cese",
+                "valor": "249492.7662",
+                "unidad": "coeficiente",
+                "tabla": "indice_remuneraciones.csv",
+                "clave": "2026-12",
+                "campo": "indice",
+                "norma": "Disposición SSSS 15/2026 (DI-2026-15-APN-SSSS#MCH), anexo IF-2026-104938317-APN-DNPSS#MCH",
+                "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/430000-434999/431952/disp15-1.pdf"
+              }
+            ]
           },
           {
             "paso": "Años computados",
@@ -774,7 +1129,20 @@
             "formula": "Valor fijo mensual vigente en 2026-12",
             "norma": "Ley 24.241 art. 20 · Res. ANSES 327/2026 art. 4",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351086/20261201"
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351086/20261201",
+            "insumos": [
+              {
+                "concepto": "PBU",
+                "valor": "207591.27",
+                "unidad": "pesos",
+                "tabla": "montos_mensuales.csv",
+                "clave": "2026-12",
+                "campo": "pbu",
+                "norma": "Res. ANSES 327/2026",
+                "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351086/20261201",
+                "publicado": "2026-12-01"
+              }
+            ]
           },
           {
             "paso": "Prestación Compensatoria (PC)",
@@ -804,7 +1172,31 @@
             "formula": "mín($ 3.053.622,04; máx($ 453.796,70; $ 1.062.560,63))",
             "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 327/2026 arts. 1 y 2",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351086/20261201"
+            "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351086/20261201",
+            "insumos": [
+              {
+                "concepto": "Haber mínimo",
+                "valor": "453796.70",
+                "unidad": "pesos",
+                "tabla": "montos_mensuales.csv",
+                "clave": "2026-12",
+                "campo": "haber_minimo",
+                "norma": "Res. ANSES 327/2026",
+                "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351086/20261201",
+                "publicado": "2026-12-01"
+              },
+              {
+                "concepto": "Haber máximo",
+                "valor": "3053622.04",
+                "unidad": "pesos",
+                "tabla": "montos_mensuales.csv",
+                "clave": "2026-12",
+                "campo": "haber_maximo",
+                "norma": "Res. ANSES 327/2026",
+                "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351086/20261201",
+                "publicado": "2026-12-01"
+              }
+            ]
           }
         ],
         "advertencias": []

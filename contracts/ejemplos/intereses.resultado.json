@@ -41,7 +41,19 @@
         "formula": "100 + porcentaje acumulado desde el 01/04/1991 al 30/11/2026",
         "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA para las deudas previsionales",
         "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia)",
-        "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+        "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43",
+        "insumos": [
+          {
+            "concepto": "Tasa pasiva acumulada a la liquidación",
+            "valor": "28094.8218",
+            "unidad": "porcentaje",
+            "tabla": "tasa_pasiva_bcra.csv",
+            "clave": "2026-11-30",
+            "campo": "valor",
+            "norma": "BCRA, Comunicado P 14.290",
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+          }
+        ]
       },
       {
         "paso": "Capital",

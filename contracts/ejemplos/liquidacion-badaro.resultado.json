@@ -277,7 +277,19 @@
         "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/06/2008 (427,0011) / índice al último día de cada mes",
         "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
         "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
-        "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+        "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43",
+        "insumos": [
+          {
+            "concepto": "Tasa pasiva acumulada a la liquidación",
+            "valor": "327.0011",
+            "unidad": "porcentaje",
+            "tabla": "tasa_pasiva_bcra.csv",
+            "clave": "2008-06-30",
+            "campo": "valor",
+            "norma": "BCRA, Comunicado P 14.290",
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+          }
+        ]
       },
       {
         "paso": "Total a cobrar",

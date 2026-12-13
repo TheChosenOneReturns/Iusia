@@ -116,6 +116,7 @@ jobs:
 
           # Constancias, verificación pública y manifiesto (T-58).
           curl -sf "$base/v1/salud" | jq -e '.version_motor == "1.2.0" and (.huella_datos | startswith("sha256:"))'
+          post /v1/haber-inicial haber-inicial.solicitud.json | jq -e '[.trazabilidad[] | select(.paso == "Prestación Básica Universal (PBU)") | .insumos[0] | .tabla, .clave, .campo] == ["montos_mensuales.csv", "2026-11", "pbu"]'
           curl -sf "$base/v1/criterios" | jq -e '(.criterios | length) == 43 and all(.criterios[]; .estado == "pendiente" and .issue > 0)'
           post /v1/haber-inicial haber-inicial.solicitud.json | jq -e '[.criterios[].id] == ["PAP_DESDE_JULIO_1994"] and (.advertencias[-1] | contains("todavía no validó un previsionalista"))'
           curl -sf "$base/v1/datos/manifiesto" | jq -e '(.tablas | length) > 0 and (.huella_datos | test("^sha256:[0-9a-f]{64}$"))'

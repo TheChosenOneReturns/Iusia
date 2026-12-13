@@ -45,7 +45,19 @@
         "formula": "Índice combinado de la Subsecretaría de Seguridad Social, con que el haber inicial actualiza cada remuneración (índice sin base fija: vale el cociente entre dos meses)",
         "norma": "Ley 24.241 art. 24 inc. a) · Ley 26.417 art. 2 (texto de la Ley 27.609 art. 4) · Res. SSS 2-E/2018 art. 3: índice del mes de adquisición del derecho / índice del mes devengado",
         "fuente": "Disposición SSSS 15/2026 (DI-2026-15-APN-SSSS#MCH), anexo IF-2026-104938317-APN-DNPSS#MCH",
-        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/430000-434999/431952/disp15-1.pdf"
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/430000-434999/431952/disp15-1.pdf",
+        "insumos": [
+          {
+            "concepto": "Valor de destino",
+            "valor": "249492.7662",
+            "unidad": "coeficiente",
+            "tabla": "indice_remuneraciones.csv",
+            "clave": "2026-12",
+            "campo": "indice",
+            "norma": "Ley 24.241 art. 24 inc. a) · Ley 26.417 art. 2 (texto de la Ley 27.609 art. 4) · Res. SSS 2-E/2018 art. 3: índice del mes de adquisición del derecho / índice del mes devengado",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/430000-434999/431952/disp15-1.pdf"
+          }
+        ]
       },
       {
         "paso": "Importes actualizados",

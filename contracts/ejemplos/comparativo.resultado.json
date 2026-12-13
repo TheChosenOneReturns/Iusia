@@ -36,7 +36,19 @@
             "formula": "Promedio de 120 remuneraciones de 2005-09 a 2015-08, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2015-09 (1717,80670789686) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 26.417 art. 2 · Res. SSS 6/2009 (índices de ANSES, Res. 176-E/2017)",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
-            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+            "insumos": [
+              {
+                "concepto": "Índice del mes siguiente al cese",
+                "valor": "1717.80670789686",
+                "unidad": "coeficiente",
+                "tabla": "indice_remuneraciones.csv",
+                "clave": "2015-09",
+                "campo": "indice",
+                "norma": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+                "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+              }
+            ]
           },
           {
             "paso": "Haber inicial",
@@ -45,7 +57,29 @@
             "formula": "mín($ 31.495,73; máx($ 4.299,06; $ 7.106,29))",
             "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 396/2015 arts. 5 y 6",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-250718/texto"
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-250718/texto",
+            "insumos": [
+              {
+                "concepto": "Haber mínimo",
+                "valor": "4299.06",
+                "unidad": "pesos",
+                "tabla": "montos_historicos.csv",
+                "clave": "2015-09",
+                "campo": "haber_minimo",
+                "norma": "Res. ANSES 396/2015 arts. 5 y 6",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-250718/texto"
+              },
+              {
+                "concepto": "Haber máximo",
+                "valor": "31495.73",
+                "unidad": "pesos",
+                "tabla": "montos_historicos.csv",
+                "clave": "2015-09",
+                "campo": "haber_maximo",
+                "norma": "Res. ANSES 396/2015 arts. 5 y 6",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-250718/texto"
+              }
+            ]
           },
           {
             "paso": "Haber inicial de la sentencia",
@@ -100,7 +134,19 @@
             "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/11/2026 (28194,8218) / índice al último día de cada mes",
             "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
             "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
-            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43",
+            "insumos": [
+              {
+                "concepto": "Tasa pasiva acumulada a la liquidación",
+                "valor": "28094.8218",
+                "unidad": "porcentaje",
+                "tabla": "tasa_pasiva_bcra.csv",
+                "clave": "2026-11-30",
+                "campo": "valor",
+                "norma": "BCRA, Comunicado P 14.290",
+                "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+              }
+            ]
           },
           {
             "paso": "Total a cobrar",
@@ -143,7 +189,19 @@
             "formula": "Promedio de 120 remuneraciones de 2005-09 a 2015-08, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2015-09 (1717,80670789686) / índice del mes devengado; hasta 2009-02: ISBIC(02/2009) / ISBIC del mes × índice de 2015-09 / índice de 02/2009 (Secretaría de Seguridad Social, ISBIC personal no calificado (septiembre 2016))",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 26.417 art. 2 · Res. SSS 6/2009 (índices de ANSES, Res. 176-E/2017) · ISBIC hasta 02/2009 (CSJN, Elliff y Blanco)",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
-            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+            "insumos": [
+              {
+                "concepto": "Índice del mes siguiente al cese",
+                "valor": "1717.80670789686",
+                "unidad": "coeficiente",
+                "tabla": "indice_remuneraciones.csv",
+                "clave": "2015-09",
+                "campo": "indice",
+                "norma": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+                "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+              }
+            ]
           },
           {
             "paso": "Haber inicial",
@@ -152,7 +210,29 @@
             "formula": "mín($ 31.495,73; máx($ 4.299,06; $ 7.854,64))",
             "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 396/2015 arts. 5 y 6",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-250718/texto"
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-250718/texto",
+            "insumos": [
+              {
+                "concepto": "Haber mínimo",
+                "valor": "4299.06",
+                "unidad": "pesos",
+                "tabla": "montos_historicos.csv",
+                "clave": "2015-09",
+                "campo": "haber_minimo",
+                "norma": "Res. ANSES 396/2015 arts. 5 y 6",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-250718/texto"
+              },
+              {
+                "concepto": "Haber máximo",
+                "valor": "31495.73",
+                "unidad": "pesos",
+                "tabla": "montos_historicos.csv",
+                "clave": "2015-09",
+                "campo": "haber_maximo",
+                "norma": "Res. ANSES 396/2015 arts. 5 y 6",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-250718/texto"
+              }
+            ]
           },
           {
             "paso": "Haber inicial de la sentencia",
@@ -207,7 +287,19 @@
             "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/11/2026 (28194,8218) / índice al último día de cada mes",
             "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
             "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
-            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43",
+            "insumos": [
+              {
+                "concepto": "Tasa pasiva acumulada a la liquidación",
+                "valor": "28094.8218",
+                "unidad": "porcentaje",
+                "tabla": "tasa_pasiva_bcra.csv",
+                "clave": "2026-11-30",
+                "campo": "valor",
+                "norma": "BCRA, Comunicado P 14.290",
+                "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+              }
+            ]
           },
           {
             "paso": "Total a cobrar",
@@ -256,7 +348,19 @@
             "formula": "Promedio de 120 remuneraciones de 2005-09 a 2015-08, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2015-09 (1717,80670789686) / índice del mes devengado; hasta 2009-02: ISBIC(02/2009) / ISBIC del mes × índice de 2015-09 / índice de 02/2009 (Secretaría de Seguridad Social, ISBIC personal no calificado (septiembre 2016))",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 26.417 art. 2 · Res. SSS 6/2009 (índices de ANSES, Res. 176-E/2017) · ISBIC hasta 02/2009 (CSJN, Elliff y Blanco)",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
-            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+            "insumos": [
+              {
+                "concepto": "Índice del mes siguiente al cese",
+                "valor": "1717.80670789686",
+                "unidad": "coeficiente",
+                "tabla": "indice_remuneraciones.csv",
+                "clave": "2015-09",
+                "campo": "indice",
+                "norma": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+                "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+              }
+            ]
           },
           {
             "paso": "Haber inicial",
@@ -265,7 +369,29 @@
             "formula": "mín($ 31.495,73; máx($ 4.299,06; $ 7.854,64))",
             "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 396/2015 arts. 5 y 6",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-250718/texto"
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-250718/texto",
+            "insumos": [
+              {
+                "concepto": "Haber mínimo",
+                "valor": "4299.06",
+                "unidad": "pesos",
+                "tabla": "montos_historicos.csv",
+                "clave": "2015-09",
+                "campo": "haber_minimo",
+                "norma": "Res. ANSES 396/2015 arts. 5 y 6",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-250718/texto"
+              },
+              {
+                "concepto": "Haber máximo",
+                "valor": "31495.73",
+                "unidad": "pesos",
+                "tabla": "montos_historicos.csv",
+                "clave": "2015-09",
+                "campo": "haber_maximo",
+                "norma": "Res. ANSES 396/2015 arts. 5 y 6",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-250718/texto"
+              }
+            ]
           },
           {
             "paso": "Haber inicial de la sentencia",
@@ -336,7 +462,19 @@
             "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/11/2026 (28194,8218) / índice al último día de cada mes",
             "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
             "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
-            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43",
+            "insumos": [
+              {
+                "concepto": "Tasa pasiva acumulada a la liquidación",
+                "valor": "28094.8218",
+                "unidad": "porcentaje",
+                "tabla": "tasa_pasiva_bcra.csv",
+                "clave": "2026-11-30",
+                "campo": "valor",
+                "norma": "BCRA, Comunicado P 14.290",
+                "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+              }
+            ]
           },
           {
             "paso": "Total a cobrar",
@@ -385,7 +523,19 @@
             "formula": "Promedio de 120 remuneraciones de 2005-09 a 2015-08, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2015-09 (1717,80670789686) / índice del mes devengado; hasta 2009-02: ISBIC(02/2009) / ISBIC del mes × índice de 2015-09 / índice de 02/2009 (Secretaría de Seguridad Social, ISBIC personal no calificado (septiembre 2016))",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 26.417 art. 2 · Res. SSS 6/2009 (índices de ANSES, Res. 176-E/2017) · ISBIC hasta 02/2009 (CSJN, Elliff y Blanco)",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
-            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf",
+            "insumos": [
+              {
+                "concepto": "Índice del mes siguiente al cese",
+                "valor": "1717.80670789686",
+                "unidad": "coeficiente",
+                "tabla": "indice_remuneraciones.csv",
+                "clave": "2015-09",
+                "campo": "indice",
+                "norma": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+                "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+              }
+            ]
           },
           {
             "paso": "Haber inicial",
@@ -394,7 +544,29 @@
             "formula": "mín($ 31.495,73; máx($ 4.299,06; $ 7.854,64))",
             "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 396/2015 arts. 5 y 6",
             "fuente": "Boletín Oficial",
-            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-250718/texto"
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-250718/texto",
+            "insumos": [
+              {
+                "concepto": "Haber mínimo",
+                "valor": "4299.06",
+                "unidad": "pesos",
+                "tabla": "montos_historicos.csv",
+                "clave": "2015-09",
+                "campo": "haber_minimo",
+                "norma": "Res. ANSES 396/2015 arts. 5 y 6",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-250718/texto"
+              },
+              {
+                "concepto": "Haber máximo",
+                "valor": "31495.73",
+                "unidad": "pesos",
+                "tabla": "montos_historicos.csv",
+                "clave": "2015-09",
+                "campo": "haber_maximo",
+                "norma": "Res. ANSES 396/2015 arts. 5 y 6",
+                "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-250718/texto"
+              }
+            ]
           },
           {
             "paso": "Haber inicial de la sentencia",
@@ -465,7 +637,19 @@
             "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/11/2026 (28194,8218) / índice al último día de cada mes",
             "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
             "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
-            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43",
+            "insumos": [
+              {
+                "concepto": "Tasa pasiva acumulada a la liquidación",
+                "valor": "28094.8218",
+                "unidad": "porcentaje",
+                "tabla": "tasa_pasiva_bcra.csv",
+                "clave": "2026-11-30",
+                "campo": "valor",
+                "norma": "BCRA, Comunicado P 14.290",
+                "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+              }
+            ]
           },
           {
             "paso": "Total a cobrar",

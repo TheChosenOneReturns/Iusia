@@ -22,6 +22,8 @@ Los montos viajan como texto para no perder exactitud en JSON. Todo cálculo dev
 
 Cada resultado de cálculo lista además en `criterios` los criterios de interpretación que usó, con su norma y su estado (`validado` o `pendiente`); `GET /v1/criterios` devuelve el registro completo (B-12).
 
+Cada paso que toma un valor de una tabla lo lista en `insumos`: el CSV de `backend/data/`, la fila (`clave`), la columna (`campo`), el valor y la norma que lo fijó. Los ejemplos dorados los traen; un test del backend busca cada uno en su CSV.
+
 Los cálculos son públicos. Las cuentas, el estudio y los casos usan la cookie de sesión `iusia_sesion` y, en los métodos que escriben, el encabezado `X-CSRF-Token` con el `csrf` de la sesión. El cliente llama con `credentials: 'include'` y no guarda nada en `localStorage`.
 
 El ingreso con Google (T-88) no se llama con `fetch`: el navegador abre `GET /v1/cuentas/google?volver=…`, va a Google y vuelve a `GET /v1/cuentas/google/retorno`, que deja la misma cookie de sesión y redirige al frontend. `GET /v1/cuentas/metodos` dice si el servidor lo tiene configurado.

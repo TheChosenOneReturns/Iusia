@@ -37,7 +37,19 @@
         "formula": "Índice de Precios al Consumidor, nivel general nacional (índice base diciembre 2016 = 100)",
         "norma": "Cálculo aritmético sobre la serie oficial; no aplica una norma propia",
         "fuente": "INDEC, vía Series de Tiempo de datos.gob.ar",
-        "fuente_url": "https://apis.datos.gob.ar/series/api/series/?ids=148.3_INIVELNAL_DICI_M_26&format=csv"
+        "fuente_url": "https://apis.datos.gob.ar/series/api/series/?ids=148.3_INIVELNAL_DICI_M_26&format=csv",
+        "insumos": [
+          {
+            "concepto": "Valor de destino",
+            "valor": "12785.9321",
+            "unidad": "coeficiente",
+            "tabla": "ipc_nacional.csv",
+            "clave": "2026-10",
+            "campo": "valor",
+            "norma": "Cálculo aritmético sobre la serie oficial; no aplica una norma propia",
+            "fuente_url": "https://apis.datos.gob.ar/series/api/series/?ids=148.3_INIVELNAL_DICI_M_26&format=csv"
+          }
+        ]
       },
       {
         "paso": "Importes actualizados",

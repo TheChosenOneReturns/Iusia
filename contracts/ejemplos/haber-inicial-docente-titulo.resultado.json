@@ -99,7 +99,20 @@
         "formula": "Valor fijo mensual vigente en 2026-11",
         "norma": "Ley 24.241 art. 20 · Res. ANSES 304/2026 art. 4",
         "fuente": "Boletín Oficial",
-        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+        "insumos": [
+          {
+            "concepto": "PBU",
+            "valor": "203182.22",
+            "unidad": "pesos",
+            "tabla": "montos_mensuales.csv",
+            "clave": "2026-11",
+            "campo": "pbu",
+            "norma": "Res. ANSES 304/2026",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto",
+            "publicado": "2026-10-28"
+          }
+        ]
       },
       {
         "paso": "Prestación Compensatoria (PC)",

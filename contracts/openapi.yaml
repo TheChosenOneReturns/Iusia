@@ -17,6 +17,7 @@ info:
     - Los cálculos son públicos y no usan sesión. Las cuentas, el estudio y los casos guardados (etiquetas `cuentas`, `estudio` y `casos`) usan la cookie de sesión `iusia_sesion` y, en los métodos que escriben, el encabezado `X-CSRF-Token`. Sus errores suman 401 (sin sesión), 402 (suscripción vencida), 403 (sin permiso o contraseña incorrecta), 404 `NO_ENCONTRADO`, 409 (conflicto de versión o de estado), 410 (enlace vencido), 428 (falta `If-Match`) y 429 (demasiados intentos).
     - **Ingreso con Google** (`iniciarIngresoGoogle` y `completarIngresoGoogle`): flujo Authorization Code del lado del servidor, con PKCE, `state` y `nonce`. El navegador va y vuelve por redirecciones; al final queda la misma cookie `iusia_sesion` que con la contraseña. `listarMetodosIngreso` dice si el servidor lo tiene configurado.
     - **Instantes**: ISO 8601 con zona horaria, por ejemplo `2026-12-01T18:40:00-03:00`.
+    - **Insumos de cada paso** (`Paso.insumos`): los valores de tabla que usó el paso, con el CSV, la fila, la columna y la norma que los fijó.
     - **Criterios** (`listarCriterios`): cada decisión de interpretación que la norma deja abierta o que sale de un fallo tiene un identificador estable, su norma y su estado (`validado` por un previsionalista o `pendiente`). Cada resultado de cálculo lista en `criterios` los que usó y, si tiene `advertencias`, avisa ahí los que no están validados.
     - **Constancias** (etiqueta `constancias`): un cálculo que se guarda en un caso lo hace el servidor y queda sellado, con la versión del motor, la huella de los datos, huellas encadenadas por estudio y una firma Ed25519. Cualquiera puede comprobar una constancia con su código, sin cuenta y sin ver datos personales. Una constancia se puede volver a correr y dos se pueden comparar, para explicar por qué dan distinto.
 
@@ -2676,6 +2677,51 @@ components:
           type: string
           format: uri
           description: Enlace a la fuente oficial, si existe.
+        insumos:
+          type: array
+          description: |
+            Los valores de tabla que usó el paso (B-12): de qué CSV de `backend/data/`, qué fila y qué columna salió
+            cada uno, con la norma que lo fijó. Así cada número de la fórmula se puede buscar en los datos versionados
+            (su huella está en `/v1/datos/manifiesto`) y en el texto oficial. Falta si el paso no usa ninguna tabla.
+          items:
+            $ref: '#/components/schemas/Insumo'
+
+    Insumo:
+      type: object
+      description: Un valor de tabla que usó un paso (B-12).
+      required: [concepto, valor, unidad, tabla, clave, campo]
+      properties:
+        concepto:
+          type: string
+          description: Qué es, para mostrar. Por ejemplo, «PBU», «Haber mínimo» o «Índice del mes siguiente al cese».
+        valor:
+          $ref: '#/components/schemas/Decimal'
+          description: El valor tal como está en la tabla.
+        unidad:
+          type: string
+          enum: [pesos, coeficiente, porcentaje]
+          description: Cómo leer `valor`. `porcentaje` va en puntos porcentuales, como la tasa pasiva acumulada.
+        tabla:
+          type: string
+          description: El CSV de `backend/data/`, por ejemplo `montos_mensuales.csv`.
+        clave:
+          type: string
+          description: |
+            El valor de la primera columna de la fila: un período (`AAAA-MM`), una fecha (`AAAA-MM-DD`) o un año. En
+            las tablas por norma es el primer mes en que rige el valor, que puede ser anterior al mes del cálculo.
+        campo:
+          type: string
+          description: La columna del CSV.
+        norma:
+          type: string
+          description: La norma que fijó el valor.
+        fuente_url:
+          type: string
+          format: uri
+          description: Enlace al texto oficial de esa norma o a la fuente del dato.
+        publicado:
+          $ref: '#/components/schemas/Fecha'
+          description: Fecha de publicación en el Boletín Oficial, si la tabla la guarda.
 
     Salud:
       type: object
