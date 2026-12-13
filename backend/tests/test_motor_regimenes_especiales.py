@@ -24,7 +24,6 @@ from motor.regimenes_especiales import (
     AVISO_PROMEDIO,
     AVISO_SIMULTANEIDAD,
     AVISO_SIN_LIMITE,
-    aviso_lectura_literal,
     aviso_menos_de_120,
     aviso_titulo,
     deduccion_art9,
@@ -740,23 +739,23 @@ def test_simultaneidad_suma_el_adicional_al_haber_general(noviembre):
         "regimen": "docente_universitario",
         "porcentaje": "82",
         "base": "700000.00",
-        "haber_regimen": "516593.70",
+        "haber_regimen": "423606.83",
         "haber_general": str(HABER_GENERAL),
-        "suplemento": "516593.70",
+        "suplemento": "423606.83",
         "deduccion": "0.00",
         "escala_deduccion": "res_sss_6_2009",
         "metodo": "simultaneidad",
         "simultaneidad": {
             "anios": 27,
-            "porcentaje": "73.7991",
+            "porcentaje": "60.515262",
             "remuneracion_mejor_cargo": "700000.00",
-            "adicional": "516593.70",
+            "adicional": "423606.83",
         },
     }
-    assert resultado.haber_inicial == HABER_GENERAL + Decimal("516593.70")
+    assert resultado.haber_inicial == HABER_GENERAL + Decimal("423606.83")
     assert AVISO_SIMULTANEIDAD in resultado.advertencias
     assert paso(resultado, "Adicional por servicios simultáneos").formula == (
-        "mín(27 × 2,7333 %; 82 %) = 73,7991 % × $ 700.000,00"
+        "mín(27 × 2,7333 % × 82 %; 82 %) = 60,515262 % × $ 700.000,00"
     )
     assert requisitos(resultado)["Dedicación simultánea de hasta 20 horas"] is True
     assert requisitos(resultado)["Mejor cargo con 60 meses continuos"] is True
@@ -799,9 +798,10 @@ def test_simultaneidad_sin_los_25_anios_universitarios_no_cumple(noviembre):
     assert requisitos(resultado)["Edad"] is True
 
 
-def test_simultaneidad_advierte_el_importe_de_la_lectura_literal(noviembre):
-    """Ejemplo de antigravity en #88: $ 1.000.000 y 10 años dan $ 273.330,00 con 2,7333 puntos
-    por año y $ 224.130,60 con 2,7333 % del 82 %."""
+def test_simultaneidad_es_el_2_7333_por_ciento_del_82(noviembre):
+    """Ley 26.508 art. 1 inc. b: «el 2.7333% del 82% del mejor cargo» por año. Con el ejemplo de
+    antigravity en #88 ($ 1.000.000 y 10 años) da $ 224.130,60, no los $ 273.330,00 de leer 2,7333
+    puntos del cargo por año; y sin aviso de otra lectura."""
     datos = replace(
         con_simultaneidad(desde="2016-03-01"),
         simultaneidad=replace(
@@ -812,18 +812,18 @@ def test_simultaneidad_advierte_el_importe_de_la_lectura_literal(noviembre):
 
     resultado = calcular_haber_inicial(solicitud("docente_universitario", datos), noviembre)
 
-    assert resultado.regimen_especial.simultaneidad.adicional == Decimal("273330.00")
-    aviso = aviso_lectura_literal(10, Decimal("22.41306"), Decimal("224130.60"))
-    assert aviso in resultado.advertencias
-    assert "$ 224.130,60" in aviso
+    assert resultado.regimen_especial.simultaneidad.adicional == Decimal("224130.60")
+    assert resultado.regimen_especial.simultaneidad.porcentaje == Decimal("22.41306")
+    assert not any("lectura literal" in aviso for aviso in resultado.advertencias)
 
 
 @pytest.mark.parametrize(
     ("desde", "anios", "porcentaje", "adicional"),
     [
-        ("1996-03-01", 30, "81.9990", "573993.00"),
-        ("1995-03-01", 31, "82", "574000.00"),  # 84,7323 % se acota al 82 %
-        ("2010-03-01", 16, "43.7328", "306129.60"),
+        ("1996-03-01", 30, "67.23918", "470674.26"),
+        ("1995-03-01", 31, "69.480486", "486363.40"),
+        ("1989-03-01", 37, "82", "574000.00"),  # 82,928322 % se acota al 82 %
+        ("2010-03-01", 16, "35.860896", "251026.27"),
     ],
 )
 def test_simultaneidad_hasta_el_82_por_ciento(noviembre, desde, anios, porcentaje, adicional):
@@ -898,7 +898,7 @@ def test_requisitos_de_la_simultaneidad(noviembre, horas, mejor_desde, dedicacio
 
 
 def test_simultaneidad_con_haber_general_sobre_el_maximo_paga_la_deduccion(noviembre):
-    """Haber general $ 2.993.182,22, otorgado al máximo; adicional 73,7991 % de $ 1.000.000."""
+    """Haber general $ 2.993.182,22, otorgado al máximo; adicional 60,515262 % de $ 1.000.000."""
     datos = replace(
         con_simultaneidad(),
         simultaneidad=replace(
@@ -913,10 +913,10 @@ def test_simultaneidad_con_haber_general_sobre_el_maximo_paga_la_deduccion(novie
 
     contrato = especial(resultado)
     assert contrato["haber_general_otorgado"] == str(MAXIMO)
-    assert contrato["suplemento"] == "737991.00"
-    assert resultado.haber_sin_topes == Decimal("3726756.82")
-    assert contrato["deduccion"] == "110698.65"  # 15 % × $ 737.991,00
-    assert resultado.haber_inicial == Decimal("3616058.17")
+    assert contrato["suplemento"] == "605152.62"
+    assert resultado.haber_sin_topes == Decimal("3593918.44")
+    assert contrato["deduccion"] == "90772.89"  # 15 % × $ 605.152,62
+    assert resultado.haber_inicial == Decimal("3503145.55")
 
 
 @pytest.mark.parametrize(
