@@ -37,6 +37,7 @@ Antes de abril 1995 no hay tablas (Ley 18.037, Chocobar, Sánchez): la movilidad
 período.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
@@ -185,6 +186,10 @@ class MesMovilidad:
     """Bono del mes sobre el haber más el suplemento; no integra el haber."""
     bonificacion_zona_austral: Decimal | None = None
     """Ley 19.485, con `zona_austral`: (haber + suplemento) × (coeficiente − 1). No se arrastra."""
+    haber_minimo: Decimal | None = None
+    """Con `minimo_garantizado`: el haber mínimo del mes (Ley 24.241 art. 125)."""
+    haber_garantizado: Decimal | None = None
+    """Con `minimo_garantizado`: máx(haber; haber mínimo). Es el que se paga; no se arrastra."""
 
     def a_contrato(self) -> dict:
         """Esquema MesMovilidad del contrato."""
@@ -202,6 +207,9 @@ class MesMovilidad:
             mes["bono_previsional"] = texto_monto(self.bono_previsional)
         if self.bonificacion_zona_austral is not None:
             mes["bonificacion_zona_austral"] = texto_monto(self.bonificacion_zona_austral)
+        if self.haber_minimo is not None:
+            mes["haber_minimo"] = texto_monto(self.haber_minimo)
+            mes["haber_garantizado"] = texto_monto(self.haber_garantizado)
         return mes
 
 
@@ -214,10 +222,12 @@ class ResultadoMovilidad:
     variacion_acumulada: Decimal
     meses: tuple[MesMovilidad, ...]
     version_datos: str
+    meses_con_minimo: int | None = None
+    """Con `minimo_garantizado`: los meses en que el haber quedó debajo del mínimo."""
 
     def a_contrato(self) -> dict:
         """Esquema MovilidadResultado de contracts/openapi.yaml."""
-        return {
+        resultado = {
             "periodo_base": self.periodo_base,
             "haber_base": texto_monto(self.haber_base),
             "periodo_final": self.periodo_final,
@@ -226,6 +236,9 @@ class ResultadoMovilidad:
             "meses": [m.a_contrato() for m in self.meses],
             "version_datos": self.version_datos,
         }
+        if self.meses_con_minimo is not None:
+            resultado["meses_con_minimo"] = self.meses_con_minimo
+        return resultado
 
 
 def _validar_titulo(tramo: Tramo) -> None:
@@ -485,13 +498,22 @@ def calcular_movilidad(
     treinta_anios_efectivos: bool = False,
     zona_austral: str | None = None,
     version_datos: str | None = None,
+    minimo_garantizado: bool = False,
+    haber_minimo: Callable[[str], Decimal] | None = None,
 ) -> ResultadoMovilidad:
     """Reajusta `haber`, vigente en `periodo_base`, mes a mes hasta `periodo_hasta`.
 
     Cada mes con decreto de bono informa el bono; con `treinta_anios_efectivos`, el suplemento
     del art. 125 bis, y con `zona_austral`, la bonificación de la Ley 19.485. Ninguno entra en
     la cadena: la movilidad sigue sobre el haber.
+
+    Con `minimo_garantizado`, cada mes compara el haber con el mínimo del mes (`haber_minimo`,
+    Ley 24.241 art. 125) e informa el haber garantizado, el mayor. Es una comprobación del mes,
+    fuera de la cadena (criterio del issue #105); el suplemento, el bono y la zona austral se
+    calculan sobre el haber garantizado, que es el que se paga.
     """
+    if minimo_garantizado and haber_minimo is None:
+        raise DatosFaltantes("Falta el haber mínimo de cada mes para el mínimo garantizado.")
     if periodo_hasta < periodo_base:
         raise ErrorDeSolicitud(
             f"periodo_hasta ({periodo_hasta}) es anterior a periodo_base ({periodo_base})."
@@ -506,6 +528,7 @@ def calcular_movilidad(
 
     actual = haber
     meses = []
+    con_minimo = 0
     periodo = periodo_base
     while periodo < periodo_hasta:
         periodo = sumar_meses(periodo, 1)
@@ -542,16 +565,34 @@ def calcular_movilidad(
                 norma = f"{norma}, sobre el haber con la {texto}"
                 fuente = f"{fuente} e {_fuente_badaro(indice)}"
         actual = nuevo
+        minimo = garantizado = None
+        pagado = actual
+        if minimo_garantizado:
+            minimo = haber_minimo(periodo)
+            garantizado = pagado = max(actual, minimo)
+            con_minimo += garantizado > actual
         suplemento, bono = _garantias_del_mes(
-            periodo, actual, montos, bonos, smvm, treinta_anios_efectivos
+            periodo, pagado, montos, bonos, smvm, treinta_anios_efectivos
         )
         zona = None
         if zona_austral is not None:
             zona = bonificacion_zona_austral(
-                zona_austral, periodo, actual, suplemento or Decimal(0)
+                zona_austral, periodo, pagado, suplemento or Decimal(0)
             ).monto
         meses.append(
-            MesMovilidad(periodo, formula, movilidad, actual, norma, fuente, suplemento, bono, zona)
+            MesMovilidad(
+                periodo,
+                formula,
+                movilidad,
+                actual,
+                norma,
+                fuente,
+                suplemento,
+                bono,
+                zona,
+                haber_minimo=minimo,
+                haber_garantizado=garantizado,
+            )
         )
 
     variacion = formato.redondear((actual / haber - 1) * 100) if haber else Decimal(0)
@@ -563,4 +604,5 @@ def calcular_movilidad(
         variacion_acumulada=variacion,
         meses=tuple(meses),
         version_datos=version_datos or montos.ultimo_periodo,
+        meses_con_minimo=con_minimo if minimo_garantizado else None,
     )

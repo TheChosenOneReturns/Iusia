@@ -250,6 +250,24 @@ def calcular_pension_por_fallecimiento(request: Request, solicitud: PensionEntra
     return resultado.a_contrato()
 
 
+def _haber_minimo(request: Request):
+    """El haber mínimo de cada mes desde abril 1995, de las tablas de montos."""
+    tabla = _tabla(request)
+
+    def haber_minimo(periodo: str) -> Decimal:
+        try:
+            return montos_del_mes(
+                periodo,
+                tabla,
+                request.app.state.montos_historicos,
+                request.app.state.montos_anteriores,
+            ).haber_minimo
+        except SinDatos as falta:
+            raise DatosFaltantes(f"Falta el haber mínimo de {periodo}: {falta}") from None
+
+    return haber_minimo
+
+
 @rutas.post("/movilidad", tags=["calculos"], operation_id="calcularMovilidad")
 def calcular_movilidad_legal(request: Request, solicitud: MovilidadEntrada):
     resultado = calcular_movilidad(
@@ -266,6 +284,8 @@ def calcular_movilidad_legal(request: Request, solicitud: MovilidadEntrada):
         treinta_anios_efectivos=solicitud.treinta_anios_efectivos,
         zona_austral=solicitud.zona_austral,
         version_datos=_version_datos(request),
+        minimo_garantizado=solicitud.minimo_garantizado,
+        haber_minimo=_haber_minimo(request),
     )
     return resultado.a_contrato()
 
@@ -273,17 +293,7 @@ def calcular_movilidad_legal(request: Request, solicitud: MovilidadEntrada):
 @rutas.post("/liquidacion", tags=["calculos"], operation_id="liquidarSentencia")
 def liquidar(request: Request, solicitud: LiquidacionEntrada):
     tabla = _tabla(request)
-
-    def haber_minimo(periodo: str) -> Decimal:
-        try:
-            return montos_del_mes(
-                periodo,
-                tabla,
-                request.app.state.montos_historicos,
-                request.app.state.montos_anteriores,
-            ).haber_minimo
-        except SinDatos as falta:
-            raise DatosFaltantes(f"Falta el haber mínimo de {periodo}: {falta}") from None
+    haber_minimo = _haber_minimo(request)
 
     resultado = liquidar_sentencia(
         solicitud.al_motor(),
