@@ -1,0 +1,77 @@
+{
+  "summary": "Calculadora de intereses (resultado): los mismos tres importes llevados al 30/11/2026 con la tasa resarcitoria de ARCA, interés simple por período de tasa (datos ficticios)",
+  "value": {
+    "tasa": "arca_resarcitorio",
+    "fecha_liquidacion": "2026-11-30",
+    "importes": [
+      {
+        "fecha": "2024-03-31",
+        "monto": "100000.00",
+        "concepto": "Diferencia de marzo 2024",
+        "coeficiente": "2.475817",
+        "interes": "147581.67",
+        "total": "247581.67"
+      },
+      {
+        "fecha": "2025-06-30",
+        "monto": "50000.00",
+        "concepto": "Diferencia de junio 2025",
+        "coeficiente": "1.467500",
+        "interes": "23375.00",
+        "total": "73375.00"
+      },
+      {
+        "fecha": "2026-01-15",
+        "monto": "25000.00",
+        "coeficiente": "1.288750",
+        "interes": "7218.75",
+        "total": "32218.75"
+      }
+    ],
+    "totales": {
+      "capital": "175000.00",
+      "intereses": "178175.42",
+      "total": "353175.42"
+    },
+    "trazabilidad": [
+      {
+        "paso": "Tasa resarcitoria de ARCA a la liquidación",
+        "valor": "2.75",
+        "unidad": "porcentaje",
+        "formula": "Mensual, vigente desde el 01/07/2025; la diaria es la mensual / 30. Cada período lleva su tasa",
+        "norma": "Ley 11.683 art. 37 (intereses resarcitorios) · Res. ME 3/2024 arts. 1 y 2, texto de la Res. ME 823/2025",
+        "fuente": "ARCA, cálculo de intereses resarcitorios y punitorios: evolución de tasas de intereses",
+        "fuente_url": "https://serviciosweb.afip.gob.ar/genericos/calculoInteres/punitorios.aspx"
+      },
+      {
+        "paso": "Capital",
+        "valor": "175000.00",
+        "unidad": "pesos",
+        "formula": "Suma de 3 importes",
+        "norma": "Dato de entrada",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Intereses",
+        "valor": "178175.42",
+        "unidad": "pesos",
+        "formula": "Interés simple. Por importe y por período de tasa: (meses + días / 30) × tasa mensual × monto / 100, al centavo, desde el día siguiente a su fecha hasta la liquidación. El coeficiente es 1 + Σ (meses + días / 30) × tasa / 100, a seis decimales",
+        "norma": "Ley 11.683 art. 37 (intereses resarcitorios); Res. MH 598/2019 arts. 7 y 8 y Res. ME 3/2024 art. 7 · Períodos: Res. ME 3/2024 arts. 1 y 2 (tasa del bimestre publicada por ARCA); Res. ME 3/2024 arts. 1 y 2, texto de la Res. ME 199/2025; Res. ME 3/2024 arts. 1 y 2, texto de la Res. ME 823/2025",
+        "fuente": "ARCA, cálculo de intereses resarcitorios y punitorios: evolución de tasas de intereses",
+        "fuente_url": "https://serviciosweb.afip.gob.ar/genericos/calculoInteres/punitorios.aspx"
+      },
+      {
+        "paso": "Total",
+        "valor": "353175.42",
+        "unidad": "pesos",
+        "formula": "Capital + intereses",
+        "norma": "Ley 11.683 art. 37 (intereses resarcitorios)"
+      }
+    ],
+    "advertencias": [
+      "Los intereses son simples sobre cada importe, con la tasa de ARCA de cada período, como en su calculadora oficial. Esa calculadora cuenta en coma flotante: en un período cuyo interés cae justo en medio centavo puede dar un centavo menos. No descuenta pagos a cuenta ni retenciones.",
+      "Las tasas de ARCA son las de las deudas impositivas y de la seguridad social con el fisco (Ley 11.683 arts. 37 y 52). Para una deuda previsional de ANSES, la Corte fijó la tasa pasiva del BCRA (Spitale): usalas solo si la sentencia o el caso las piden. Las obligaciones en dólares o que se pagan por el monto de la categoría vigente al pago (como los aportes de autónomos) tienen otra tasa (0,83 % y 1 % mensual, art. 3 de la Res. ME 3/2024), que la API no aplica."
+    ],
+    "version_datos": "2026-12"
+  }
+}

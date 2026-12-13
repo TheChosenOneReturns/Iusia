@@ -85,6 +85,9 @@ jobs:
           post /v1/moratoria moratoria.solicitud.json | jq -e '.meses_faltantes == 177'
           post /v1/comparativo comparativo.solicitud.json | jq -e '.mayor_total == "ISBIC y Ley 27.426 en 2020" and .escenarios[0].totales.total == "0.00"'
           post /v1/intereses intereses.solicitud.json | jq -e '.totales.total == "295964.03" and .importes[0].coeficiente == "1.970911"'
+          # T-100: tasas de ARCA en la calculadora y la liquidación.
+          jq -c .value contracts/ejemplos/intereses-arca.solicitud.json | curl -sf -X POST "$base/v1/intereses" -H 'Content-Type: application/json' -H 'Prefer: example=arca_resarcitorio' --data @- | jq -e '.tasa == "arca_resarcitorio" and .totales.intereses == "178175.42" and .importes[2].interes == "7218.75"'
+          jq -c .value contracts/ejemplos/liquidacion-arca.solicitud.json | curl -sf -X POST "$base/v1/liquidacion" -H 'Content-Type: application/json' -H 'Prefer: example=arca_resarcitorio' --data @- | jq -e '.meses[0].coeficiente_interes == "1.697927" and .totales.intereses == "659623.93"'
           post /v1/actualizacion actualizacion.solicitud.json | jq -e '.importes[0].actualizado == "441152.97" and .totales.actualizado == "983973.72"'
           post /v1/cuentas/invitacion token.solicitud.json | jq -e '.estudio == "Estudio Ficticio"'
           sesion POST /v1/cuentas/invitacion/aceptacion token.solicitud.json | jq -e '.rol == "integrante"'
