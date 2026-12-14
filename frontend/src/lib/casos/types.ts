@@ -202,6 +202,8 @@ export interface Repositorio {
     reproducir(casoId: string, constanciaId: string): Promise<Reproduccion>
     /** Qué cambia de la constancia `a` a la `b`, del mismo caso y del mismo cálculo (T-61). */
     comparar(casoId: string, a: string, b: string): Promise<Diferencias>
+    /** El documento de entrega que arma el servidor: el PDF/A sellado o el Excel con fórmulas (T-118). */
+    documento(casoId: string, constanciaId: string, formato: FormatoDocumento): Promise<DocumentoDescargado>
   }
 }
 
@@ -220,3 +222,8 @@ export function caseState(caso: Pick<CasoResumen, 'versiones' | 'estado'>, vigen
   if (vigente && caso.versiones.some((version) => version < vigente)) return 'desactualizado' as const
   return 'calculado' as const
 }
+
+export type FormatoDocumento = 'pdf' | 'xlsx'
+
+/** Un documento descargado: el archivo, su nombre y la huella con que el servidor lo registró para verificarlo. */
+export type DocumentoDescargado = { archivo: Blob; nombre: string; huella: string | null }

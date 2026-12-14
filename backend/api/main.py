@@ -173,6 +173,9 @@ def crear_app(
             "X-Request-ID",
             "X-Iusia-Motor",
             "X-Iusia-Datos",
+            # El documento de una constancia (B-15): el nombre del archivo y su huella.
+            "Content-Disposition",
+            "X-Iusia-Huella",
         ],
     )
     # Afuera de todo: registra también las respuestas de CORS y del tope de cuerpo.

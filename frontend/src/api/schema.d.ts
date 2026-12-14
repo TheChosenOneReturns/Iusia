@@ -1247,6 +1247,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/casos/{caso_id}/constancias/{constancia_id}/documento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * El documento de entrega de una constancia, en PDF o en Excel
+         * @description El anexo que vale ante un juzgado (guía del backend, B-15), hecho por el servidor con lo que selló la
+         *     constancia. Se puede con la suscripción vencida: no guarda nada del caso.
+         *
+         *     - `pdf`: PDF/A-3B. En cada hoja, el código de verificación y la dirección para comprobarlo; en la primera,
+         *       el QR. Lleva los sellos (versiones, huellas y firma), el resultado, la trazabilidad con sus valores de
+         *       tabla, los criterios, las advertencias y, si el cálculo es mes a mes, el detalle mensual. Adjunta
+         *       `constancia.json`: la constancia, la solicitud y la respuesta en JSON canónico (RFC 8785), las mismas
+         *       que dan sus huellas.
+         *     - `xlsx`: Excel con las mismas partes. Donde la cuenta se puede rehacer con una fórmula que da lo mismo al
+         *       centavo (el interés y el total de cada mes, el haber entre los topes), la celda lleva la fórmula; si no,
+         *       el valor. La hoja «Tablas usadas» lista cada valor de tabla con su fila y su norma.
+         *
+         *     La misma constancia da siempre el mismo archivo, byte a byte. El servidor guarda la huella SHA-256 de cada
+         *     documento que entrega, para `verificarDocumento`.
+         */
+        get: operations["descargarDocumentoConstancia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/casos/{caso_id}/constancias/{constancia_id}/reproduccion": {
         parameters: {
             query?: never;
@@ -1347,6 +1380,32 @@ export interface paths {
         get: operations["verificarConstancia"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/verificacion/{codigo}/documento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Comprueba que un archivo es el que Iusia emitió para una constancia
+         * @description Pública y sin sesión (guía del backend, B-13). Recibe el PDF o el Excel tal como se descargó y compara su
+         *     huella SHA-256 con las de los documentos que el servidor entregó para la constancia del código. Un archivo
+         *     editado, aunque sea en un carácter, no coincide. No devuelve datos personales ni importes.
+         *
+         *     El archivo puede pesar hasta 10 MB; vacío o más grande, 422 `SOLICITUD_INVALIDA`. Si el código no existe o
+         *     su control no coincide, 404 `NO_ENCONTRADO`. Comparte el límite de consultas por IP con
+         *     `verificarConstancia` (429 `DEMASIADOS_INTENTOS`).
+         */
+        post: operations["verificarDocumento"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1483,6 +1542,20 @@ export interface components {
         CriteriosAplicados: components["schemas"]["Criterio"][];
         RegistroCriterios: {
             criterios: components["schemas"]["Criterio"][];
+        };
+        VerificacionDocumento: {
+            codigo_verificacion: string;
+            /** @description SHA-256 del archivo recibido. */
+            huella: components["schemas"]["HuellaSha256"];
+            /** @description Si el archivo es, byte a byte, uno de los documentos que el servidor entregó para la constancia. */
+            coincide: boolean;
+            /**
+             * @description Solo si coincide.
+             * @enum {string}
+             */
+            formato?: "pdf" | "xlsx";
+            /** @description Solo si coincide. La primera vez que el servidor entregó ese archivo. */
+            emitido?: components["schemas"]["Instante"];
         };
         /**
          * @description Los montos oficiales que rigen en un mes (ver `obtenerMontos`). `movilidad`, `ipc_referencia` y `puam` vienen
@@ -5662,6 +5735,36 @@ export interface operations {
             404: components["responses"]["NoEncontrado"];
         };
     };
+    descargarDocumentoConstancia: {
+        parameters: {
+            query?: {
+                formato?: "pdf" | "xlsx";
+            };
+            header?: never;
+            path: {
+                caso_id: components["parameters"]["CasoEnRuta"];
+                constancia_id: components["parameters"]["ConstanciaEnRuta"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El documento, como adjunto (`Content-Disposition`), con su huella en `X-Iusia-Huella`. */
+            200: {
+                headers: {
+                    /** @description SHA-256 del archivo, con el prefijo `sha256:`. */
+                    "X-Iusia-Huella"?: components["schemas"]["HuellaSha256"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            401: components["responses"]["SinSesion"];
+            404: components["responses"]["NoEncontrado"];
+        };
+    };
     reproducirConstancia: {
         parameters: {
             query?: never;
@@ -5775,6 +5878,37 @@ export interface operations {
                 };
             };
             404: components["responses"]["NoEncontrado"];
+            429: components["responses"]["DemasiadosIntentos"];
+        };
+    };
+    verificarDocumento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description El código de verificación que trae el documento. */
+                codigo: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/pdf": string;
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+            };
+        };
+        responses: {
+            /** @description El resultado de la comparación. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificacionDocumento"];
+                };
+            };
+            404: components["responses"]["NoEncontrado"];
+            422: components["responses"]["SolicitudInvalida"];
             429: components["responses"]["DemasiadosIntentos"];
         };
     };

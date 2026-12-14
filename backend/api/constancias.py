@@ -15,7 +15,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Path, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ValidationError
 
 from api.casos import NO_ENCONTRADA, IdCaso, _buscar, citada
@@ -45,6 +45,8 @@ from api.solicitudes import (
     PensionEntrada,
     RetiroInvalidezEntrada,
 )
+from documentos.pdf import documento_pdf
+from documentos.planilla import documento_xlsx
 from motor import VERSION_MOTOR
 from persistencia import constancias as cadena
 from persistencia.base import instante
@@ -252,6 +254,51 @@ def obtener_constancia(request: Request, caso_id: IdCaso, constancia_id: IdConst
         return _detalle(srv, con, caso_id, constancia_id)
 
 
+DOCUMENTOS: dict[str, tuple[str, Callable[[dict], bytes]]] = {
+    "pdf": ("application/pdf", documento_pdf),
+    "xlsx": ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", documento_xlsx),
+}
+"""Cada formato del documento de entrega (B-15): su tipo y quién lo arma."""
+MAXIMO_DOCUMENTO = 10 * 1024 * 1024
+"""Lo más grande que acepta la verificación de un archivo: 10 MB."""
+
+
+@constancias.get(
+    "/casos/{caso_id}/constancias/{constancia_id}/documento",
+    operation_id="descargarDocumentoConstancia",
+)
+def descargar_documento(
+    request: Request,
+    caso_id: IdCaso,
+    constancia_id: IdConstancia,
+    formato: Literal["pdf", "xlsx"] = "pdf",
+):
+    """El PDF/A o el Excel de la constancia. Guarda su huella para `verificarDocumento`."""
+    srv = servicios(request)
+    with srv.almacen.transaccion() as con:
+        ctx = autenticar(request, con)
+        _buscar(con, ctx, caso_id)
+        detalle = _detalle(srv, con, caso_id, constancia_id)
+    tipo, armar = DOCUMENTOS[formato]
+    archivo = armar(detalle)
+    huella_archivo = huella(archivo)
+    with srv.almacen.transaccion() as con:
+        con.execute(
+            "INSERT OR IGNORE INTO documentos_emitidos (huella, constancia_id, formato, emitido) "
+            "VALUES (?, ?, ?, ?)",
+            (huella_archivo, constancia_id, formato, instante(srv.ahora())),
+        )
+    nombre = f"iusia-{detalle['codigo_verificacion']}.{formato}"
+    return Response(
+        archivo,
+        media_type=tipo,
+        headers={
+            "Content-Disposition": f'attachment; filename="{nombre}"',
+            "X-Iusia-Huella": huella_archivo,
+        },
+    )
+
+
 @constancias.post(
     "/casos/{caso_id}/constancias/{constancia_id}/reproduccion",
     operation_id="reproducirConstancia",
@@ -373,3 +420,43 @@ def verificar_constancia(
             "registro_integro": cadena.registro_integro(con, fila),
             "firma_valida": cadena.firma_valida(srv.sellador, fila),
         }
+
+
+@constancias.post("/verificacion/{codigo}/documento", operation_id="verificarDocumento")
+async def verificar_documento(
+    request: Request, codigo: Annotated[str, Path(min_length=8, max_length=40)]
+):
+    """¿Es este archivo, byte a byte, uno que el servidor entregó para la constancia? (B-13)"""
+    srv = servicios(request)
+    limitar(request, (f"verificacion-ip:{ip(request)}", VERIFICACIONES_POR_MINUTO, 60))
+    declarado = request.headers.get("content-length")
+    if declarado and declarado.isdigit() and int(declarado) > MAXIMO_DOCUMENTO:
+        raise ErrorApi(422, "SOLICITUD_INVALIDA", "El archivo pesa más de 10 MB.")
+    archivo = await request.body()
+    if not archivo or len(archivo) > MAXIMO_DOCUMENTO:
+        raise ErrorApi(
+            422, "SOLICITUD_INVALIDA", "Mandá el archivo descargado de Iusia, de hasta 10 MB."
+        )
+    constancia_id = srv.sellador.id_del_codigo(codigo)
+    huella_archivo = huella(archivo)
+    with srv.almacen.transaccion() as con:
+        existe = (
+            con.execute("SELECT 1 FROM constancias WHERE id = ?", (constancia_id,)).fetchone()
+            if constancia_id
+            else None
+        )
+        if existe is None:
+            raise ErrorApi(404, "NO_ENCONTRADO", CODIGO_INVALIDO)
+        emitido = con.execute(
+            "SELECT formato, emitido FROM documentos_emitidos "
+            "WHERE huella = ? AND constancia_id = ?",
+            (huella_archivo, constancia_id),
+        ).fetchone()
+    cuerpo = {
+        "codigo_verificacion": srv.sellador.codigo(constancia_id),
+        "huella": huella_archivo,
+        "coincide": emitido is not None,
+    }
+    if emitido is not None:
+        cuerpo |= {"formato": emitido["formato"], "emitido": emitido["emitido"]}
+    return cuerpo

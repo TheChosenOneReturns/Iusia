@@ -2,6 +2,12 @@ fastapi>=0.115,<1
 pydantic>=2.9,<3
 uvicorn[standard]>=0.32,<1
 cryptography>=44,<47
+# Documentos de entrega (B-15): PDF/A-3B, QR y Excel con fórmulas. Versiones fijas: la huella
+# del archivo depende de cómo lo escriben, y la misma constancia tiene que dar el mismo archivo.
+fpdf2==2.9.0
+pillow==13.0.0
+segno==1.6.6
+XlsxWriter==3.3.6
 # FastAPI 0.165 llama a opentelemetry._logs.get_logger con argumentos posicionales;
 # opentelemetry-api 1.46.0 los volvió keyword-only y todas las requests fallan (TypeError).
 opentelemetry-api<1.46

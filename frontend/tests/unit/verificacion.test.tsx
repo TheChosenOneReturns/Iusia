@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
 import verificacion from '../../../contracts/ejemplos/verificacion.json'
+import verificacionDocumento from '../../../contracts/ejemplos/verificacion-documento.json'
 import clavePublica from '../../../contracts/ejemplos/clave-publica.json'
 import { AppRoutes } from '../../src/App'
 import { createMockRepositorio } from '../../src/lib/casos/mock'
@@ -11,7 +12,11 @@ import { firmaEnElNavegador, normalizarCodigo } from '../../src/features/verific
 import { preloadRoute } from '../../src/routes'
 
 type Respuesta = { status: number; cuerpo?: unknown; headers?: Record<string, string> }
-const respuestas = vi.hoisted(() => ({ verificacion: { status: 200 } as { status: number; cuerpo?: unknown; headers?: Record<string, string> } }))
+const respuestas = vi.hoisted(() => ({
+  verificacion: { status: 200 } as { status: number; cuerpo?: unknown; headers?: Record<string, string> },
+  documento: { status: 200 } as { status: number; cuerpo?: unknown; headers?: Record<string, string> },
+}))
+const envios = vi.hoisted(() => [] as { ruta: string; opciones: { body?: unknown; headers?: Record<string, string> } }[])
 
 vi.mock('../../src/api/client', async (importOriginal) => {
   const original = await importOriginal<typeof import('../../src/api/client')>()
@@ -25,7 +30,12 @@ vi.mock('../../src/api/client', async (importOriginal) => {
     if (ruta === '/v1/constancias/clave-publica') return responder({ status: 200, cuerpo: (await import('../../../contracts/ejemplos/clave-publica.json')).default.value })
     return responder({ status: 200, cuerpo: { version_datos: '2026-12' } })
   })
-  return { ...original, apiClient: { ...original.apiClient, GET } }
+  const POST = vi.fn(async (ruta: string, opciones: { body?: unknown; headers?: Record<string, string> }) => {
+    envios.push({ ruta, opciones })
+    const { status, cuerpo, headers = {} } = respuestas.documento
+    return { data: status === 200 ? cuerpo : undefined, error: status === 200 ? undefined : cuerpo, response: new Response(null, { status, headers }) }
+  })
+  return { ...original, apiClient: { ...original.apiClient, GET, POST } }
 })
 
 const CODIGO = verificacion.value.codigo_verificacion
@@ -47,6 +57,8 @@ beforeAll(async () => {
 
 beforeEach(() => {
   respuestas.verificacion = { status: 200, cuerpo: verificacion.value }
+  respuestas.documento = { status: 200, cuerpo: verificacionDocumento.value }
+  envios.length = 0
 })
 
 describe('Código de verificación', () => {
@@ -106,5 +118,43 @@ describe('Verificación pública (T-58)', () => {
     await user.type(screen.getByRole('textbox', { name: 'Código de verificación' }), CODIGO.toLowerCase())
     await user.click(screen.getByRole('button', { name: 'Verificar' }))
     expect(await screen.findByRole('heading', { name: 'La constancia es auténtica' })).toBeInTheDocument()
+  })
+})
+
+describe('¿Es este el archivo? (T-120)', () => {
+  it('sube el PDF tal cual y dice que es el que entregó Iusia', async () => {
+    const user = userEvent.setup()
+    renderPagina(`/verificacion/${CODIGO}`)
+    const archivo = new File(['%PDF-1.7'], `iusia-${CODIGO}.pdf`, { type: 'application/pdf' })
+
+    await user.upload(await screen.findByLabelText('Elegir el archivo'), archivo)
+
+    expect(await screen.findByText(`iusia-${CODIGO}.pdf es el PDF que entregó Iusia`)).toBeInTheDocument()
+    expect(screen.getByText(verificacionDocumento.value.huella)).toBeInTheDocument()
+    expect(envios).toHaveLength(1)
+    expect(envios[0].ruta).toBe('/v1/verificacion/{codigo}/documento')
+    expect(new TextDecoder().decode(envios[0].opciones.body as ArrayBuffer)).toBe('%PDF-1.7')
+    expect(envios[0].opciones.headers).toEqual({ 'Content-Type': 'application/pdf' })
+  })
+
+  it('un archivo distinto no coincide', async () => {
+    const user = userEvent.setup()
+    respuestas.documento = { status: 200, cuerpo: { codigo_verificacion: CODIGO, huella: `sha256:${'1'.repeat(64)}`, coincide: false } }
+    renderPagina(`/verificacion/${CODIGO}`)
+
+    await user.upload(await screen.findByLabelText('Elegir el archivo'), new File(['x'], 'cambiado.xlsx'))
+
+    expect(await screen.findByText('cambiado.xlsx no es ninguno de los documentos que entregó Iusia')).toBeInTheDocument()
+    expect(envios[0].opciones.headers).toEqual({ 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+  })
+
+  it('otro tipo de archivo no se manda', async () => {
+    const user = userEvent.setup({ applyAccept: false })
+    renderPagina(`/verificacion/${CODIGO}`)
+
+    await user.upload(await screen.findByLabelText('Elegir el archivo'), new File(['x'], 'notas.txt'))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Subí el PDF o el Excel que descargaste de Iusia.')
+    expect(envios).toHaveLength(0)
   })
 })

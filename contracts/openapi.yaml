@@ -18,7 +18,7 @@ info:
     - **Ingreso con Google** (`iniciarIngresoGoogle` y `completarIngresoGoogle`): flujo Authorization Code del lado del servidor, con PKCE, `state` y `nonce`. El navegador va y vuelve por redirecciones; al final queda la misma cookie `iusia_sesion` que con la contraseña. `listarMetodosIngreso` dice si el servidor lo tiene configurado.
     - **Instantes**: ISO 8601 con zona horaria, por ejemplo `2026-12-01T18:40:00-03:00`.
     - **Criterios** (`listarCriterios`): cada decisión de interpretación que la norma deja abierta o que sale de un fallo tiene un identificador estable, su norma y su estado (`validado` por un previsionalista o `pendiente`). Cada resultado de cálculo lista en `criterios` los que usó y, si tiene `advertencias`, avisa ahí los que no están validados.
-    - **Constancias** (etiqueta `constancias`): un cálculo que se guarda en un caso lo hace el servidor y queda sellado, con la versión del motor, la huella de los datos, huellas encadenadas por estudio y una firma Ed25519. Cualquiera puede comprobar una constancia con su código, sin cuenta y sin ver datos personales. Una constancia se puede volver a correr y dos se pueden comparar, para explicar por qué dan distinto.
+    - **Constancias** (etiqueta `constancias`): un cálculo que se guarda en un caso lo hace el servidor y queda sellado, con la versión del motor, la huella de los datos, huellas encadenadas por estudio y una firma Ed25519. Cualquiera puede comprobar una constancia con su código, sin cuenta y sin ver datos personales. Una constancia se puede volver a correr y dos se pueden comparar, para explicar por qué dan distinto. Su documento de entrega (PDF/A con QR o Excel con fórmulas) lo hace el servidor, y cualquiera puede comprobar con `verificarDocumento` que un archivo es el que se emitió.
 
     Especificación funcional: `docs/informe-tecnico-haber-jubilatorio.md`.
 servers:
@@ -2222,6 +2222,60 @@ paths:
         '404':
           $ref: '#/components/responses/NoEncontrado'
 
+  /v1/casos/{caso_id}/constancias/{constancia_id}/documento:
+    get:
+      operationId: descargarDocumentoConstancia
+      tags: [constancias]
+      summary: El documento de entrega de una constancia, en PDF o en Excel
+      description: |
+        El anexo que vale ante un juzgado (guía del backend, B-15), hecho por el servidor con lo que selló la
+        constancia. Se puede con la suscripción vencida: no guarda nada del caso.
+
+        - `pdf`: PDF/A-3B. En cada hoja, el código de verificación y la dirección para comprobarlo; en la primera,
+          el QR. Lleva los sellos (versiones, huellas y firma), el resultado, la trazabilidad con sus valores de
+          tabla, los criterios, las advertencias y, si el cálculo es mes a mes, el detalle mensual. Adjunta
+          `constancia.json`: la constancia, la solicitud y la respuesta en JSON canónico (RFC 8785), las mismas
+          que dan sus huellas.
+        - `xlsx`: Excel con las mismas partes. Donde la cuenta se puede rehacer con una fórmula que da lo mismo al
+          centavo (el interés y el total de cada mes, el haber entre los topes), la celda lleva la fórmula; si no,
+          el valor. La hoja «Tablas usadas» lista cada valor de tabla con su fila y su norma.
+
+        La misma constancia da siempre el mismo archivo, byte a byte. El servidor guarda la huella SHA-256 de cada
+        documento que entrega, para `verificarDocumento`.
+      security:
+        - sesion: []
+      parameters:
+        - $ref: '#/components/parameters/CasoEnRuta'
+        - $ref: '#/components/parameters/ConstanciaEnRuta'
+        - name: formato
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pdf, xlsx]
+            default: pdf
+      responses:
+        '200':
+          description: El documento, como adjunto (`Content-Disposition`), con su huella en `X-Iusia-Huella`.
+          headers:
+            X-Iusia-Huella:
+              description: SHA-256 del archivo, con el prefijo `sha256:`.
+              schema:
+                $ref: '#/components/schemas/HuellaSha256'
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/SinSesion'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
   /v1/casos/{caso_id}/constancias/{constancia_id}/reproduccion:
     post:
       operationId: reproducirConstancia
@@ -2372,6 +2426,56 @@ paths:
                   $ref: './ejemplos/verificacion.json'
         '404':
           $ref: '#/components/responses/NoEncontrado'
+        '429':
+          $ref: '#/components/responses/DemasiadosIntentos'
+
+  /v1/verificacion/{codigo}/documento:
+    post:
+      operationId: verificarDocumento
+      tags: [constancias]
+      summary: Comprueba que un archivo es el que Iusia emitió para una constancia
+      description: |
+        Pública y sin sesión (guía del backend, B-13). Recibe el PDF o el Excel tal como se descargó y compara su
+        huella SHA-256 con las de los documentos que el servidor entregó para la constancia del código. Un archivo
+        editado, aunque sea en un carácter, no coincide. No devuelve datos personales ni importes.
+
+        El archivo puede pesar hasta 10 MB; vacío o más grande, 422 `SOLICITUD_INVALIDA`. Si el código no existe o
+        su control no coincide, 404 `NO_ENCONTRADO`. Comparte el límite de consultas por IP con
+        `verificarConstancia` (429 `DEMASIADOS_INTENTOS`).
+      parameters:
+        - name: codigo
+          in: path
+          required: true
+          description: El código de verificación que trae el documento.
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 40
+      requestBody:
+        required: true
+        content:
+          application/pdf:
+            schema:
+              type: string
+              format: binary
+          application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '200':
+          description: El resultado de la comparación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificacionDocumento'
+              examples:
+                coincide:
+                  $ref: './ejemplos/verificacion-documento.json'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
         '429':
           $ref: '#/components/responses/DemasiadosIntentos'
 
@@ -2806,6 +2910,26 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Criterio'
+
+    VerificacionDocumento:
+      type: object
+      required: [codigo_verificacion, huella, coincide]
+      properties:
+        codigo_verificacion:
+          type: string
+        huella:
+          $ref: '#/components/schemas/HuellaSha256'
+          description: SHA-256 del archivo recibido.
+        coincide:
+          type: boolean
+          description: Si el archivo es, byte a byte, uno de los documentos que el servidor entregó para la constancia.
+        formato:
+          type: string
+          enum: [pdf, xlsx]
+          description: Solo si coincide.
+        emitido:
+          $ref: '#/components/schemas/Instante'
+          description: Solo si coincide. La primera vez que el servidor entregó ese archivo.
 
     Montos:
       type: object

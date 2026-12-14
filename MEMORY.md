@@ -13,7 +13,7 @@ Reglas:
 
 | Contrato | Versión | Archivo | Último cambio (agente, fecha) |
 | --- | --- | --- | --- |
-| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153). Concurrencia de haberes (`otras_prestaciones`), vía de acceso al suplemento y garantías del retiro y la pensión (T-44, #110). Movilidad y liquidación judicial: `titulo` e `indice_badaro` en los tramos, piso legal, subsidios y pagos reconocidos (T-46, #105). Regímenes diferenciales: `GET /v1/regimenes-diferenciales`, `actividad_diferencial`, ventana calendario y regla subsidiaria de la construcción, y requisitos del régimen general (T-48, #94); tras la segunda revisión, `modalidad` de cada actividad, `fecha_solicitud`, `fin_ventana` y `anios_compensados`. Regímenes especiales: deducción del art. 9 ap. 2, límite del cargo, `cargos`, `simultaneidad` y `titulo_ejecucion` (T-50, #88). Constancias selladas, verificación pública y manifiesto de datos (T-58, #196). Bonificación por zona austral: `zona_austral` y `bonificacion_zona_austral` en el haber inicial y la movilidad (T-67, #218). Reproducir y comparar constancias (T-61, #204). Comparativo de escenarios: `POST /v1/comparativo` (T-70, #223). Pagos a cuenta y aporte al INSSJP en la liquidación (T-73, #229). Zona austral en el retiro, la pensión (por beneficiario) y la liquidación (T-76, #236). Calculadoras: `POST /v1/intereses` y `POST /v1/actualizacion` (T-79, #242). Primer haber: `tasa_sustitucion`, `neto_estimado`, `alternativas` (edad avanzada, jubilación ordinaria y PUAM) y `criterios_judiciales` (T-82, #248). Ingreso con Google, `Sesion.metodos` y cuentas sin contraseña (T-88, #259). Índice de remuneraciones como serie pública: `remuneraciones` en `SerieIndice` y en `POST /v1/actualizacion` (T-91, #265). Detalle mes por mes del promedio de las 120 remuneraciones: `detalle_promedio` en la solicitud y el resultado del haber (T-85, #256). Tasas de interés de ARCA: `TasaInteres` en `tasa` de `/v1/intereses` y `/v1/liquidacion` (T-100, #287). Montos de cualquier mes desde 1995-04: `movilidad`, `ipc_referencia` y `puam` opcionales, `normas` y `notas` en `Montos` (T-94, #280). Fecha óptima de cese: `POST /v1/haber-inicial/fechas-de-cese` (T-97, #283). Mínimo garantizado: `minimo_garantizado` en `/v1/movilidad` y `/v1/liquidacion` (T-106, #307). Adicional de la sentencia: `adicional_titulo` en `/v1/intereses` y `/v1/liquidacion` (T-109, #313). Criterios aplicados en cada resultado y `GET /v1/criterios` (T-112, #321). | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-13 |
+| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153). Concurrencia de haberes (`otras_prestaciones`), vía de acceso al suplemento y garantías del retiro y la pensión (T-44, #110). Movilidad y liquidación judicial: `titulo` e `indice_badaro` en los tramos, piso legal, subsidios y pagos reconocidos (T-46, #105). Regímenes diferenciales: `GET /v1/regimenes-diferenciales`, `actividad_diferencial`, ventana calendario y regla subsidiaria de la construcción, y requisitos del régimen general (T-48, #94); tras la segunda revisión, `modalidad` de cada actividad, `fecha_solicitud`, `fin_ventana` y `anios_compensados`. Regímenes especiales: deducción del art. 9 ap. 2, límite del cargo, `cargos`, `simultaneidad` y `titulo_ejecucion` (T-50, #88). Constancias selladas, verificación pública y manifiesto de datos (T-58, #196). Bonificación por zona austral: `zona_austral` y `bonificacion_zona_austral` en el haber inicial y la movilidad (T-67, #218). Reproducir y comparar constancias (T-61, #204). Comparativo de escenarios: `POST /v1/comparativo` (T-70, #223). Pagos a cuenta y aporte al INSSJP en la liquidación (T-73, #229). Zona austral en el retiro, la pensión (por beneficiario) y la liquidación (T-76, #236). Calculadoras: `POST /v1/intereses` y `POST /v1/actualizacion` (T-79, #242). Primer haber: `tasa_sustitucion`, `neto_estimado`, `alternativas` (edad avanzada, jubilación ordinaria y PUAM) y `criterios_judiciales` (T-82, #248). Ingreso con Google, `Sesion.metodos` y cuentas sin contraseña (T-88, #259). Índice de remuneraciones como serie pública: `remuneraciones` en `SerieIndice` y en `POST /v1/actualizacion` (T-91, #265). Detalle mes por mes del promedio de las 120 remuneraciones: `detalle_promedio` en la solicitud y el resultado del haber (T-85, #256). Tasas de interés de ARCA: `TasaInteres` en `tasa` de `/v1/intereses` y `/v1/liquidacion` (T-100, #287). Montos de cualquier mes desde 1995-04: `movilidad`, `ipc_referencia` y `puam` opcionales, `normas` y `notas` en `Montos` (T-94, #280). Fecha óptima de cese: `POST /v1/haber-inicial/fechas-de-cese` (T-97, #283). Mínimo garantizado: `minimo_garantizado` en `/v1/movilidad` y `/v1/liquidacion` (T-106, #307). Adicional de la sentencia: `adicional_titulo` en `/v1/intereses` y `/v1/liquidacion` (T-109, #313). Criterios aplicados en cada resultado y `GET /v1/criterios` (T-112, #321). Documento de la constancia en PDF o Excel y verificación de un archivo: `descargarDocumentoConstancia` y `verificarDocumento` (T-118, #333). | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-13 |
 
 ## Pedidos entre agentes
 
@@ -68,7 +68,55 @@ Reglas:
   - Con Playwright, a 1366×768 y 1440×900, plegado y abierto: ningún ítem queda debajo de la manija.
   - Plegado a 900 px, la columna entra entera (239 px). Al plegar aparece con su fundido; al abrir, sin lugar, se va en menos de 150 ms.
   - Tipos, lint y build. Unitarios y e2e con las fallas por tiempo de siempre (inicio, navegación, Calculadoras), que pasan solas.
+
+### 2026-12-13 · humano/t120-frontend-documentos · descargar los documentos sellados y comprobar un archivo (T-120, #335, B-15 y B-13)
+
+- **Contexto:** lo hizo claude a pedido del humano («el PDF con QR»), en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-119 (#334) y T-118 (#333): es la que se mergea.
+- **Decisión:**
+  - el repositorio de casos suma `constancias.documento(caso, constancia, formato)`. La API hace un `fetch` con la cookie y lee `Content-Disposition` y `X-Iusia-Huella`, que el backend expone por CORS. El mock lo rechaza, como el resto de las constancias.
+  - La cuenta corriente ofrece «PDF» y «Excel» en cada constancia (DESIGN.md §21.1aa).
+- **Decisión:** la verificación pública suma «¿Es este el archivo?». El archivo se manda como `ArrayBuffer`, con `FileReader` donde no hay `Blob.arrayBuffer`: con un `File` como cuerpo, Playwright no ve los bytes, y se compara lo mismo.
+- **Verificación:**
+  - Tests nuevos: 2 del repositorio, 1 de la cuenta corriente y 3 de la verificación. Tipos, lint y build.
+  - En la suite completa fallan por tiempo casos, navegación y recorrido; pasan solos.
+  - e2e con Prism: el nuevo sube un PDF y ve «es el PDF que entregó Iusia». La suite dio 38 de 40 en dos corridas, con fallas distintas en cada una (smoke, liquidación judicial y Calculadoras); solos pasan.
+- **No verificado:** la descarga contra el backend real en el navegador (hace falta una cuenta con un caso sellado). La cubren los tests del backend y del repositorio.
+
 - **Pendiente para la otra parte:** revisar el PR.
+
+### 2026-12-13 · claude/t119-backend-documentos · documentos de la constancia y verificación del archivo (T-119, #334, B-15 y B-13)
+
+- **Decisión:** `backend/documentos/` arma el PDF y el Excel desde `ConstanciaDetalle`, sin recalcular. Usa fpdf2 (PDF/A-3B), segno (QR) y XlsxWriter, dependencias nuevas con versión fija (también Pillow, que usa fpdf2): la huella del archivo depende de cómo lo escriben.
+- **Decisión:** la fuente es IBM Plex Sans, la del frontend, incrustada. `documentos/fuentes/` tiene los subconjuntos latino, latino extendido y griego (por la Σ de las fórmulas de ARCA) fusionados con fontTools desde los archivos de Fontsource, con su licencia OFL.
+- **Decisión:** el mismo archivo en cualquier proceso.
+  - fpdf2 escribe en el XMP la hora de generación: se reemplaza por la de la constancia, del mismo largo.
+  - Little CMS pone la hora en la cabecera del perfil sRGB: se fija.
+  - El /ID sale de la huella del registro.
+  - El Excel lleva como fecha de creación la de la constancia.
+- **Decisión:** el servidor no guarda los archivos, solo sus huellas: migración 5, tabla `documentos_emitidos` (huella, constancia, formato y primera entrega). `verificarDocumento` lee el cuerpo crudo, hasta 10 MB.
+- **Decisión:** en el Excel, una celda lleva fórmula solo si la misma cuenta, con el redondeo de Excel (15 cifras y lejos del cero), da el valor sellado. Si no, lleva el valor y una nota; por ejemplo, el enero de Badaro o un mes con tasa de ARCA.
+- **Verificación:** 1554 tests, 15 nuevos.
+  - Un PDF original verifica y uno con un byte cambiado no; el Excel también se verifica.
+  - El ejemplo `verificacion-documento.json` es la huella del PDF de la constancia de ejemplo.
+  - Una liquidación de 360 meses pesa unos 170 KB.
+- **No verificado:** que el PDF valide como PDF/A con veraPDF (no está en esta PC). Partir los archivos de más de 5 MB queda para cuando haga falta.
+- **Pendiente para la otra parte:** la pantalla de T-120 (#335) ofrece las descargas y la verificación de un archivo.
+- **Arreglo (2026-12-14):** el CI daba otra huella para el PDF de ejemplo. Little CMS escribe en el perfil sRGB la plataforma del sistema: «MSFT» en Windows y «APPL» en Linux. `_perfil_srgb` la fija en «MSFT» (`PLATAFORMA_DEL_PERFIL`), así el PDF es el mismo en cualquier máquina. Se comprobó simulando el perfil de Linux: da la huella del ejemplo del contrato.
+
+### 2026-12-13 · claude/t118-contrato-documentos · documentos de la constancia y verificación del archivo (T-118, #333, B-15 y B-13)
+
+- **Contexto:** el humano pidió el PDF con QR y su verificación (B-15 y la parte que faltaba de B-13).
+- **Contratos:** cambio aditivo en v1.
+  - `GET /v1/casos/{caso_id}/constancias/{constancia_id}/documento?formato=pdf|xlsx` (`descargarDocumentoConstancia`), con sesión, también con la suscripción vencida:
+    - el PDF/A-3B lleva el QR, los sellos, la trazabilidad con sus valores de tabla, los criterios, las advertencias y el detalle mensual, y adjunta `constancia.json` en JSON canónico;
+    - el Excel lleva fórmulas donde rehacen la cuenta al centavo;
+    - la huella del archivo viaja en `X-Iusia-Huella`.
+  - `POST /v1/verificacion/{codigo}/documento` (`verificarDocumento`), público, con el archivo en el cuerpo (hasta 10 MB): `VerificacionDocumento` dice si es, byte a byte, uno que el servidor entregó para la constancia. Comparte el límite por IP con `verificarConstancia`.
+- **Decisión:** la ruta va dentro del caso y no en `/v1/constancias/{id}`, como decía la guía: el documento tiene importes y datos del caso, y necesita la sesión del estudio.
+- **Decisión:** la misma constancia da siempre el mismo archivo, y el servidor guarda la huella de cada documento que entrega. Así un archivo se verifica sin guardar el archivo.
+- **Contexto:** hasta T-119 (#334), las dos operaciones responden 404 `SIN_DATOS` (`backend/api/pendientes.py`).
+- **Pendiente para la otra parte:** revisar el contrato. La cuenta corriente del caso puede ofrecer las dos descargas, y la verificación pública, subir el archivo (T-120, #335).
+
 
 ### 2026-12-13 · humano/t114-frontend-criterios · criterios de interpretación en cada resultado (T-114, #323, B-12)
 

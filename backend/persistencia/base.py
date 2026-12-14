@@ -164,6 +164,17 @@ MIGRACIONES: tuple[str | tuple[str, ...], ...] = (
         UNIQUE (usuario_id, proveedor)
     )
     """,
+    # 5 · Documentos de entrega (T-119, #334): la huella de cada PDF o Excel que entregó el
+    # servidor, para que cualquiera compruebe un archivo (B-13). No guarda el archivo: la misma
+    # constancia lo vuelve a dar idéntico.
+    """
+    CREATE TABLE documentos_emitidos (
+        huella TEXT PRIMARY KEY,
+        constancia_id TEXT NOT NULL REFERENCES constancias(id),
+        formato TEXT NOT NULL CHECK (formato IN ('pdf', 'xlsx')),
+        emitido TEXT NOT NULL
+    )
+    """,
 )
 """Cada elemento lleva el esquema de una versión a la siguiente. Solo se agregan al final.
 

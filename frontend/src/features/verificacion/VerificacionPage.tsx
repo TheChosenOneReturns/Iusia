@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, SearchX, ShieldCheck, ShieldX } from 'lucide-react'
+import { AlertTriangle, FileCheck2, FileX2, SearchX, ShieldCheck, ShieldX, Upload } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router'
 import { apiClient } from '../../api/client'
 import type { components } from '../../api/schema'
@@ -11,6 +11,7 @@ import { calculoLabels } from './calculos'
 import { firmaEnElNavegador, normalizarCodigo } from './codigo'
 
 type Verificacion = components['schemas']['VerificacionConstancia']
+type VerificacionDocumento = components['schemas']['VerificacionDocumento']
 type ClavePublica = components['schemas']['ClavePublica']
 
 const instante = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Argentina/Buenos_Aires' })
@@ -94,6 +95,105 @@ function Constancia({ resultado }: { resultado: Extract<Resultado, { estado: 'ok
   )
 }
 
+type Comprobacion =
+  | { estado: 'listo'; nombre: string; resultado: VerificacionDocumento }
+  | { estado: 'error'; mensaje: string }
+
+const TIPOS: Record<string, 'application/pdf' | 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'> = {
+  pdf: 'application/pdf',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+}
+const LIMITE = 10 * 1024 * 1024
+
+/** Los bytes del archivo, tal cual. `FileReader` queda para los entornos sin `Blob.arrayBuffer`. */
+function bytesDe(archivo: Blob): Promise<ArrayBuffer> {
+  if (typeof archivo.arrayBuffer === 'function') return archivo.arrayBuffer()
+  return new Promise((resolver, rechazar) => {
+    const lector = new FileReader()
+    lector.onload = () => resolver(lector.result as ArrayBuffer)
+    lector.onerror = () => rechazar(lector.error)
+    lector.readAsArrayBuffer(archivo)
+  })
+}
+
+async function comprobar(codigo: string, archivo: File): Promise<Comprobacion> {
+  const extension = archivo.name.split('.').pop()?.toLowerCase() ?? ''
+  if (!TIPOS[extension]) return { estado: 'error', mensaje: 'Subí el PDF o el Excel que descargaste de Iusia.' }
+  if (archivo.size === 0 || archivo.size > LIMITE) return { estado: 'error', mensaje: 'El archivo tiene que pesar entre 1 byte y 10 MB.' }
+  try {
+    const { data, error, response } = await apiClient.POST('/v1/verificacion/{codigo}/documento', {
+      params: { path: { codigo } },
+      // El servidor compara los bytes tal cual: el archivo viaja sin transformar.
+      body: (await bytesDe(archivo)) as unknown as string,
+      bodySerializer: (cuerpo) => cuerpo as unknown as BodyInit,
+      headers: { 'Content-Type': TIPOS[extension] },
+    })
+    if (response.status === 429) return { estado: 'error', mensaje: 'Hubo muchas consultas seguidas desde esta conexión. Esperá un momento y volvé a intentar.' }
+    if (!data) return { estado: 'error', mensaje: (error as { mensaje?: string } | undefined)?.mensaje ?? 'El servidor no pudo comprobar el archivo.' }
+    return { estado: 'listo', nombre: archivo.name, resultado: data }
+  } catch {
+    return { estado: 'error', mensaje: 'No pudimos conectar con el servidor. Revisá la conexión y volvé a intentar.' }
+  }
+}
+
+/**
+ * Comprobar el archivo (T-120, contrato T-118): el servidor compara la huella del PDF o del Excel con las de los
+ * documentos que entregó para esta constancia. Un carácter cambiado ya no coincide.
+ */
+function ComprobarArchivo({ codigo }: { codigo: string }) {
+  const campo = useId()
+  const [comprobacion, setComprobacion] = useState<Comprobacion | null>(null)
+  const [enCurso, setEnCurso] = useState(false)
+
+  async function elegir(archivo: File | undefined) {
+    if (!archivo) return
+    setEnCurso(true)
+    setComprobacion(await comprobar(codigo, archivo))
+    setEnCurso(false)
+  }
+
+  const resultado = comprobacion?.estado === 'listo' ? comprobacion.resultado : null
+  return (
+    <section className="verificacion-archivo" aria-labelledby={`${campo}-titulo`}>
+      <h2 id={`${campo}-titulo`} className="m-0 text-base font-semibold text-slate-950">¿Es este el archivo?</h2>
+      <p className="m-0 text-sm text-slate-700">
+        Subí el PDF o el Excel que recibiste. Iusia compara su huella con la de los documentos que entregó para esta constancia:
+        si alguien le cambió un solo carácter, no coincide. El archivo no se guarda.
+      </p>
+      <label htmlFor={campo} className="verificacion-archivo-campo">
+        <Upload aria-hidden="true" size={16} strokeWidth={1.9} />
+        <span>{enCurso ? 'Comprobando el archivo…' : 'Elegir el archivo'}</span>
+        <input id={campo} type="file" className="sr-only" disabled={enCurso}
+          accept=".pdf,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          onChange={(evento) => { void elegir(evento.target.files?.[0]); evento.target.value = '' }} />
+      </label>
+      {comprobacion?.estado === 'error' && <p role="alert" className="callout-banner is-danger m-0">{comprobacion.mensaje}</p>}
+      {resultado && comprobacion?.estado === 'listo' && (
+        <div role="status" className={resultado.coincide ? 'verificacion-archivo-resultado is-integra' : 'verificacion-archivo-resultado is-alterada'}>
+          {resultado.coincide
+            ? <FileCheck2 aria-hidden="true" size={22} strokeWidth={1.75} className="shrink-0" />
+            : <FileX2 aria-hidden="true" size={22} strokeWidth={1.75} className="shrink-0" />}
+          <div className="grid gap-1">
+            <p className="m-0 font-semibold">
+              {resultado.coincide
+                ? `${comprobacion.nombre} es el ${resultado.formato === 'xlsx' ? 'Excel' : 'PDF'} que entregó Iusia`
+                : `${comprobacion.nombre} no es ninguno de los documentos que entregó Iusia`}
+            </p>
+            <p className="m-0 text-sm">
+              {resultado.coincide
+                ? resultado.emitido
+                  ? `Nadie lo modificó desde que se descargó por primera vez, el ${instante.format(new Date(resultado.emitido))}`
+                  : 'Nadie lo modificó.'
+                : 'Puede haber sido modificado. Si lo abriste y lo guardaste de nuevo, también cambia: pedí el documento a quien lo emitió.'}
+            </p>
+            <p className="m-0 text-xs font-mono break-all text-slate-600">{resultado.huella}</p>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
+
 /**
  * Verificación pública de una constancia (contrato T-58, DESIGN.md §11.13). Sin cuenta: la usan un juzgado, un
  * perito o la contraparte con el código impreso en el expediente. No muestra datos de la persona ni importes.
@@ -158,6 +258,7 @@ export function VerificacionPage() {
 
         {consulta.isFetching && <p role="status" className="m-0 text-slate-700">Comprobando la constancia…</p>}
         {!consulta.isFetching && resultado?.estado === 'ok' && <Constancia resultado={resultado} />}
+        {!consulta.isFetching && resultado?.estado === 'ok' && <ComprobarArchivo key={codigo} codigo={codigo} />}
         {!consulta.isFetching && resultado?.estado === 'no-encontrada' && (
           <div role="status" className="callout-banner is-warning verificacion-aviso">
             <SearchX aria-hidden="true" size={18} className="shrink-0" />

@@ -22,6 +22,7 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt
 
 COPY api ./api
+COPY documentos ./documentos
 COPY motor ./motor
 COPY persistencia ./persistencia
 COPY tablas ./tablas

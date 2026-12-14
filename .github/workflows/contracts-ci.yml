@@ -124,6 +124,7 @@ jobs:
           curl -sf "$base/v1/casos/caso_7f3a9c2e41/constancias/cst_k3v9q2m8zt4a" -H "$C" | jq -e '.solicitud.periodo_alta == "2026-11"'
           curl -sf "$base/v1/constancias/clave-publica" | jq -e '.algoritmo == "ed25519"'
           curl -sf "$base/v1/verificacion/K3V9Q2M8ZT4A-P8ZBS996" | jq -e '.registro_integro and .firma_valida'
+          curl -sf -X POST "$base/v1/verificacion/K3V9Q2M8ZT4A-P8ZBS996/documento" -H 'Content-Type: application/pdf' --data-binary '%PDF-1.7' | jq -e '.coincide and .formato == "pdf"'
           curl -sf "$base/v1/casos/caso_7f3a9c2e41" -H "$C" | jq -e '.resultados.haber_inicial.constancias[0].id == "cst_k3v9q2m8zt4a"'
 
           # Reproducir y comparar constancias (T-61).
