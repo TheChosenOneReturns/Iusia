@@ -351,7 +351,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
                   <span>
                     Usar el {formatIsoDate(cesePropuesto)} como fecha de cese
                     <span className="block text-xs text-slate-600">
-                      Es el fin del último servicio con aportes. El promedio toma los 120 meses anteriores al cese{actual.cese ? `; hoy está el ${formatIsoDate(actual.cese)}` : ''}.
+                      Es el fin del último servicio con aportes. El promedio toma las últimas 120 remuneraciones hasta el cese{actual.cese ? `; hoy está el ${formatIsoDate(actual.cese)}` : ''}.
                     </span>
                   </span>
                 </label>

@@ -208,7 +208,9 @@ def _promedios(
     pasos = []
     detalle = None
     if "dependencia" in tipos:
-        dep = promedio_dependencia(s.remuneraciones, s.fecha_cese, fuente, s.criterio_actualizacion)
+        dep = promedio_dependencia(
+            s.remuneraciones, s.fecha_cese, fuente, s.criterio_actualizacion, s.modo_promedio
+        )
         por_tipo["dependencia"] = dep.valor
         detalle = dep.detalle
         topeados = (

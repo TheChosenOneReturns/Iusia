@@ -352,11 +352,66 @@ def test_los_montos_deben_ser_del_periodo_de_alta(noviembre):
         calcular_haber_inicial(caso(periodo_alta="2026-10"), noviembre)
 
 
-def test_dependencia_sin_remuneraciones_en_el_periodo(noviembre):
-    s = caso(remuneraciones=mensuales("2000-01", 12, "500000.00"), promedio_actualizado=None)
+def test_promedio_toma_ultimas_120_remuneraciones_aunque_haya_inactividad_al_cese(noviembre):
+    remuneraciones = (
+        *mensuales("2012-01", 24, "9999999.00"),  # anteriores a las últimas 120: se ignoran
+        *mensuales("2014-01", 120, "500000.00"),  # últimas 120 hasta 2023-12 (vacío 2024..2026)
+        Remuneracion("2026-11", Decimal("8888888.00")),  # posterior al cese 2026-10: se ignora
+    )
+    s = caso(
+        servicios=(Servicio(date(1994, 1, 1), date(2023, 12, 31), "dependencia"),),
+        remuneraciones=remuneraciones,
+        promedio_actualizado=None,
+        detalle_promedio=True,
+    )
+    r = calcular_haber_inicial(s, noviembre, FuenteFija(coeficiente="2", tope="1000000.00"))
 
+    assert r.promedio_actualizado == Decimal("1000000.00")
+    assert r.detalle_promedio is not None
+    assert (r.detalle_promedio.desde, r.detalle_promedio.hasta) == ("2014-01", "2023-12")
+    assert len(r.detalle_promedio.meses) == 120
+
+
+def test_dependencia_toma_remuneraciones_previas_y_falla_si_no_hay_hasta_el_cese(noviembre):
+    fuente = FuenteFija(coeficiente="1", tope="5000000.00")
+    s_previas = caso(
+        remuneraciones=mensuales("2000-01", 12, "500000.00"), promedio_actualizado=None
+    )
+    assert calcular_haber_inicial(s_previas, noviembre, fuente).promedio_actualizado == Decimal(
+        "500000.00"
+    )
+
+    s_vacia = caso(remuneraciones=(), promedio_actualizado=None)
     with pytest.raises(ErrorDeSolicitud, match="remuneraciones"):
-        calcular_haber_inicial(s, noviembre, FuenteFija(coeficiente="1", tope="5000000.00"))
+        calcular_haber_inicial(s_vacia, noviembre, fuente)
+
+    s_posterior = caso(
+        remuneraciones=mensuales("2026-11", 3, "500000.00"), promedio_actualizado=None
+    )
+    with pytest.raises(ErrorDeSolicitud, match="posterior al cese"):
+        calcular_haber_inicial(s_posterior, noviembre, fuente)
+
+
+def test_modo_ultimos_10_anios_calendario_ignora_anteriores_a_la_ventana_y_marca_vacios(noviembre):
+    remuneraciones = (
+        *mensuales("2012-01", 58, "9999999.00"),  # anteriores a 2016-11: se ignoran en este modo
+        *mensuales("2016-11", 86, "500000.00"),  # 2016-11 a 2023-12 dentro de los 10 años
+    )
+    s = caso(
+        servicios=(Servicio(date(1994, 1, 1), date(2023, 12, 31), "dependencia"),),
+        remuneraciones=remuneraciones,
+        promedio_actualizado=None,
+        detalle_promedio=True,
+        modo_promedio="ultimos_10_anios_calendario",
+    )
+    r = calcular_haber_inicial(s, noviembre, FuenteFija(coeficiente="2", tope="1000000.00"))
+
+    assert r.promedio_actualizado == Decimal("1000000.00")
+    assert r.detalle_promedio is not None
+    assert (r.detalle_promedio.desde, r.detalle_promedio.hasta) == ("2016-11", "2026-10")
+    assert len(r.detalle_promedio.meses) == 120
+    assert len(r.detalle_promedio.computados) == 86
+    assert r.detalle_promedio.meses[-1].computa is False
 
 
 # --- Suplemento del art. 125 bis y bono (T-45, #110) ------------------------------------------

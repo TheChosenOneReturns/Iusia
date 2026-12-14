@@ -11,7 +11,7 @@ export type PayInput = z.input<typeof paySchema>
 export type CaseDetails = z.input<typeof detailsSchema>
 
 // Las etiquetas viven aparte, sin zod, para que el marco y el inicio no carguen las reglas del formulario.
-export { benefits, criteria, serviceTypes } from './caseLabels'
+export { averageModes, benefits, criteria, serviceTypes } from './caseLabels'
 
 const serviceType = z.enum(['dependencia', 'autonomo'], {
   message: 'Elegí relación de dependencia o autónomo.',
@@ -108,6 +108,7 @@ export const payDetailsSchema = z.discriminatedUnion('modo', [
   z.object({
     modo: z.literal('mensual'),
     remuneraciones: z.array(paySchema),
+    modo_promedio: z.enum(['ultimas_120_remuneraciones', 'ultimos_10_anios_calendario']).optional(),
   }),
   z.object({
     modo: z.literal('simulacion'),
@@ -135,7 +136,11 @@ export function prepareCase(
     ...(services.requisitos_diferenciales ? { requisitos_diferenciales: services.requisitos_diferenciales } : {}),
     ...(services.fecha_solicitud ? { fecha_solicitud: services.fecha_solicitud } : {}),
     // Con remuneraciones, pide el promedio mes por mes para exportar los 120 meses (contrato T-85).
-    ...(pay.modo === 'mensual' && pay.remuneraciones.length > 0 ? { remuneraciones: pay.remuneraciones, detalle_promedio: true } : {}),
+    ...(pay.modo === 'mensual' && pay.remuneraciones.length > 0 ? {
+      remuneraciones: pay.remuneraciones,
+      detalle_promedio: true,
+      ...(pay.modo_promedio === 'ultimos_10_anios_calendario' ? { modo_promedio: pay.modo_promedio } : {}),
+    } : {}),
     ...(pay.modo === 'simulacion' ? { promedio_actualizado: pay.promedio_actualizado } : {}),
     ...(regimen !== 'general' ? { regimen, regimen_especial: special } : {}),
     ...(otherBenefits !== undefined ? { otras_prestaciones: otherBenefits } : {}),

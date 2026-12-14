@@ -20,6 +20,11 @@ export const criteria = {
   judicial_isbic: 'Criterio judicial ISBIC',
 } as const
 
+export const averageModes = {
+  ultimas_120_remuneraciones: 'Últimas 120 remuneraciones efectivas (Decreto 679/95)',
+  ultimos_10_anios_calendario: 'Últimos 10 años calendario previos al cese (120 meses)',
+} as const
+
 /** Vía de acceso al suplemento del art. 125 bis, tal como la informa la API (`SuplementoSmvm.via_acceso`). */
 /** Zonas con bonificación por zona austral (Ley 19.485 art. 1, contrato T-67). */
 export const zonasAustrales = {

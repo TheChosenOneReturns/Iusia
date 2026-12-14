@@ -3711,7 +3711,7 @@ components:
         remuneraciones:
           type: array
           description: |
-            `dependencia`: los 120 meses previos al cese (Ley 24.241 art. 24 inc. a); las filas anteriores se ignoran.
+            `dependencia`: las últimas 120 remuneraciones percibidas hasta el mes del cese (Ley 24.241 art. 24 inc. a y Decreto 679/95 art. 24 ap. 2), salteando meses inactivos o sin remuneración computable; las anteriores a esas 120 se ignoran.
             `autonomo`: todos los meses aportados en la vida laboral (art. 24 inc. b, CSJN Makler).
             Con servicios mixtos van las dos clases de filas; cada promedio se aplica a sus propios años.
           items:
@@ -3753,6 +3753,16 @@ components:
             Pide el detalle mes por mes del promedio de las remuneraciones en relación de dependencia
             (`HaberInicialResultado.detalle_promedio`), por ejemplo para exportarlo. No cambia ningún importe. Sin
             el campo, la respuesta es la de siempre.
+        modo_promedio:
+          type: string
+          enum: [ultimas_120_remuneraciones, ultimos_10_anios_calendario]
+          default: ultimas_120_remuneraciones
+          description: |
+            Cómo se eligen los 120 meses del promedio en relación de dependencia:
+            - `ultimas_120_remuneraciones`: hasta las últimas 120 remuneraciones computables hasta el cese, salteando
+              meses inactivos (Decreto 679/95 art. 24 ap. 2).
+            - `ultimos_10_anios_calendario`: la ventana fija de los 120 meses calendario previos al cese, informando los
+              meses sin remuneración con `computa: false`.
 
     Regimen:
       type: string
@@ -4155,8 +4165,9 @@ components:
       required: [desde, hasta, meses_computados, meses_con_tope, meses_con_sac, suma_actualizada, promedio, meses]
       description: |
         El promedio de las remuneraciones en relación de dependencia, mes por mes (Ley 24.241 art. 24 inc. a;
-        Res. SSS 3/2021). Llega solo si la solicitud pide `detalle_promedio` y el promedio sale de `remuneraciones`
-        en relación de dependencia; en el modo simulación (`promedio_actualizado` en la solicitud) no viene.
+        Decreto 679/95 art. 24 ap. 2; Res. SSS 3/2021). Llega solo si la solicitud pide `detalle_promedio` y el promedio
+        sale de `remuneraciones` en relación de dependencia; en el modo simulación (`promedio_actualizado` en la
+        solicitud) no viene.
 
         Cada mes trae los valores que usa el promedio: las remuneraciones del mes sumadas entre empleos, menos el
         SAC informado, con la base imponible máxima del mes desde 02/1994, multiplicadas por el coeficiente de
@@ -4165,10 +4176,10 @@ components:
       properties:
         desde:
           $ref: '#/components/schemas/Periodo'
-          description: Primer mes del período, 119 meses antes del cese.
+          description: Primer mes incluido en el promedio (el más antiguo entre hasta los últimos 120 meses con remuneración hasta el cese).
         hasta:
           $ref: '#/components/schemas/Periodo'
-          description: El mes del cese.
+          description: Último mes incluido en el promedio (el más reciente con remuneración hasta el mes del cese).
         meses_computados:
           type: integer
           minimum: 1
@@ -4190,9 +4201,9 @@ components:
           description: suma_actualizada / meses_computados. Es el promedio de dependencia, el que informa `promedio_actualizado`.
         meses:
           type: array
-          minItems: 120
+          minItems: 1
           maxItems: 120
-          description: Los 120 meses del período, del más antiguo al del cese.
+          description: Hasta los últimos 120 meses con remuneración computable hasta el mes del cese, del más antiguo al más reciente.
           items:
             $ref: '#/components/schemas/MesDelPromedio'
 

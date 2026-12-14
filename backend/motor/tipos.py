@@ -15,6 +15,7 @@ Sexo = Literal["mujer", "varon"]
 TipoServicio = Literal["dependencia", "autonomo"]
 Prestacion = Literal["jubilacion_ordinaria", "edad_avanzada"]
 CriterioActualizacion = Literal["oficial", "judicial_isbic"]
+ModoPromedio = Literal["ultimas_120_remuneraciones", "ultimos_10_anios_calendario"]
 Unidad = Literal["pesos", "anios", "coeficiente", "porcentaje", "texto"]
 TopeAplicado = Literal["ninguno", "minimo", "maximo"]
 Regimen = Literal[
@@ -198,6 +199,8 @@ class SolicitudHaberInicial:
     """Zona de residencia para la bonificación de la Ley 19.485 (T-67)."""
     detalle_promedio: bool = False
     """Pide el promedio de dependencia mes por mes en el resultado (T-85). No cambia importes."""
+    modo_promedio: ModoPromedio = "ultimas_120_remuneraciones"
+    """Cómo se eligen los 120 meses de dependencia: últimas 120 o últimos 10 años calendario."""
 
 
 @dataclass(frozen=True)

@@ -1,6 +1,5 @@
-"""Aviso cuando los 120 meses anteriores al cese no tienen remuneraciones (T-64): dice dónde están
-las que se cargaron y qué dato revisar, y lo informa en `detalles` para que la pantalla lleve al
-campo."""
+"""Aviso cuando no hay remuneraciones computables hasta el cese (T-64): dice qué dato revisar y
+lo informa en `detalles` para que la pantalla lleve al campo."""
 
 from datetime import date
 from decimal import Decimal
@@ -17,12 +16,30 @@ def _remuneraciones(*periodos: str, tipo: str = "dependencia") -> tuple[Remunera
     return tuple(Remuneracion(periodo=p, monto=Decimal("1000.00"), tipo=tipo) for p in periodos)
 
 
-def test_cese_posterior_a_la_ultima_remuneracion_lleva_a_la_fecha_de_cese(cliente):
+def test_cese_posterior_toma_las_ultimas_120_remuneraciones_cargadas(cliente):
     from tests.test_api_contrato import caso_cese_2015
 
-    # Remuneraciones de 2005-09 a 2015-08, pero el cese es de hoy: el caso típico de quien dejó de
-    # trabajar hace años y carga la fecha del pedido como fecha de cese.
-    solicitud = caso_cese_2015("oficial") | {"fecha_cese": "2026-11-30", "periodo_alta": "2026-12"}
+    # Remuneraciones de 2005-09 a 2015-08 y cese en 2026-11-30: toma las 120 cargadas y actualiza.
+    solicitud = caso_cese_2015("oficial") | {
+        "fecha_cese": "2026-11-30",
+        "periodo_alta": "2026-12",
+        "detalle_promedio": True,
+    }
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert respuesta.status_code == 200, respuesta.text
+    cuerpo = respuesta.json()
+    assert errores_contra("HaberInicialResultado", cuerpo) == []
+    detalle = cuerpo["detalle_promedio"]
+    assert (detalle["desde"], detalle["hasta"]) == ("2005-09", "2015-08")
+    assert detalle["meses_computados"] == len(detalle["meses"]) == 120
+
+
+def test_remuneraciones_solo_posteriores_al_cese_lleva_a_la_fecha_de_cese(cliente):
+    from tests.test_api_contrato import caso_cese_2015
+
+    solicitud = caso_cese_2015("oficial") | {"fecha_cese": "2004-12-31", "periodo_alta": "2005-01"}
 
     respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
 
@@ -31,9 +48,8 @@ def test_cese_posterior_a_la_ultima_remuneracion_lleva_a_la_fecha_de_cese(client
     assert errores_contra("Error", cuerpo) == []
     assert cuerpo["codigo"] == "SOLICITUD_INVALIDA"
     assert cuerpo["mensaje"] == (
-        "No hay remuneraciones en relación de dependencia entre 2016-12 y 2026-11, los 120 meses "
-        "anteriores al cese: la última es de 2015-08. "
-        "Si el cese fue entonces, corregí la fecha de cese."
+        "No hay remuneraciones en relación de dependencia hasta el cese (2004-12): "
+        "la primera es de 2005-09, posterior al cese. Revisá la fecha de cese."
     )
     assert cuerpo["detalles"] == [{"campo": "fecha_cese", "problema": cuerpo["mensaje"]}]
 
@@ -44,7 +60,8 @@ def test_remuneraciones_posteriores_al_cese():
             _remuneraciones("2016-03", "2016-04"), date(2004, 12, 31), None, "oficial"
         )
 
-    assert str(error.value).endswith(
+    assert str(error.value) == (
+        "No hay remuneraciones en relación de dependencia hasta el cese (2004-12): "
         "la primera es de 2016-03, posterior al cese. Revisá la fecha de cese."
     )
     assert error.value.campo == "fecha_cese"
@@ -57,8 +74,8 @@ def test_sin_remuneraciones_en_relacion_de_dependencia():
         )
 
     assert str(error.value) == (
-        "No hay remuneraciones en relación de dependencia entre 2010-07 y 2020-06, los 120 meses "
-        "anteriores al cese. Cargá las remuneraciones o calculá con el promedio ya actualizado."
+        "No hay remuneraciones en relación de dependencia hasta el cese (2020-06). "
+        "Cargá las remuneraciones o calculá con el promedio ya actualizado."
     )
     assert error.value.campo == "remuneraciones"
 

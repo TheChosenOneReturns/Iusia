@@ -229,3 +229,21 @@ def test_haber_inicial_con_historia_laboral(fuente, montos):
     assert "índice de 2026-11" in paso.formula
     assert "meses topeados" in paso.formula
     assert resultado.haber_inicial > montos.de("2026-11").haber_minimo
+
+
+def test_promedio_de_120_meses_salteando_inactividad_previa_al_cese(fuente):
+    remuneraciones = historia("2012-01", 144, "1000000.00")  # 2012-01 a 2023-12
+
+    promedio = promedio_dependencia(remuneraciones, CESE, fuente, "oficial")
+
+    ultimas_120 = remuneraciones[-120:]
+    esperado = (
+        sum(
+            min(r.monto, fuente.base_imponible_maxima(r.periodo))
+            * fuente.coeficiente(r.periodo, CESE, "oficial")
+            for r in ultimas_120
+        )
+        / 120
+    )
+    assert promedio.valor == esperado
+    assert (promedio.desde, promedio.hasta, promedio.meses) == ("2014-01", "2023-12", 120)

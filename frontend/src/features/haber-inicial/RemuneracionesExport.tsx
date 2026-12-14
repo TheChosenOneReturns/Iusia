@@ -1,22 +1,42 @@
 import { Download, FileSpreadsheet } from 'lucide-react'
 import { useState } from 'react'
+import { apiClient } from '../../api/client'
 import type { components } from '../../api/schema'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { useMarkStage } from '../../lib/caso/caseStore'
 import { formatPeriodo } from '../../lib/format'
 import { showToast } from '../../lib/toast'
+import type { VistaRemuneraciones } from '../exportacion/remuneracionesWorkbook'
 import { calculateInitial } from './initialCalculation'
 
 type Result = components['schemas']['HaberInicialResultado']
 type Request = components['schemas']['HaberInicialSolicitud']
 type Detalle = components['schemas']['DetallePromedio']
+type Moratoria = components['schemas']['MoratoriaResultado']
 
 const conDetalle = (result: Result): result is Result & { detalle_promedio: Detalle } => Boolean(result.detalle_promedio)
 
+const vistasExcel: { id: VistaRemuneraciones; titulo: string; detalle: string }[] = [
+  {
+    id: 'efectivas',
+    titulo: 'Últimas 120 remuneraciones efectivas',
+    detalle: 'Incluye únicamente los meses efectivamente remunerados desde el último trabajo hacia atrás.',
+  },
+  {
+    id: 'ultimos_10_anios',
+    titulo: 'Últimos 10 años calendario previos al cese',
+    detalle: 'Los 120 meses calendario previos a la fecha de cese, mostrando los meses vacíos sin computar.',
+  },
+  {
+    id: 'completo_baches',
+    titulo: 'Planilla completa: calendario, baches y moratoria',
+    detalle: 'Calendario mes a mes, análisis de faltantes por año/servicio y tramos posibles de moratoria.',
+  },
+]
+
 /**
- * Al final del resultado: los 120 meses del promedio en una planilla de Excel con la marca de Iusia (DESIGN.md §21.1t).
- * Cada importe es el que devolvió la API. Si el cálculo es de antes del detalle (un caso guardado), se pide a la API en
- * el momento, con la misma solicitud.
+ * Al final del resultado: las remuneraciones del promedio en una planilla de Excel con la marca de Iusia (DESIGN.md §21.1t).
+ * Cada importe es el que devolvió la API. Si el cálculo es de antes del detalle o cambia la vista pedida, se consulta a la API.
  */
 export function RemuneracionesExport({ result, request, nombre, criterio }: {
   result: Result
@@ -25,6 +45,10 @@ export function RemuneracionesExport({ result, request, nombre, criterio }: {
   criterio?: string
 }) {
   const [estado, setEstado] = useState<'listo' | 'armando' | 'error'>('listo')
+  const [mensajeError, setMensajeError] = useState<string>()
+  const [vista, setVista] = useState<VistaRemuneraciones>(
+    request?.modo_promedio === 'ultimos_10_anios_calendario' ? 'ultimos_10_anios' : 'efectivas',
+  )
   const markStage = useMarkStage()
   const conRemuneraciones = Boolean(request?.remuneraciones?.some(({ tipo }) => tipo === 'dependencia'))
   if (!conDetalle(result) && !conRemuneraciones) return null
@@ -33,16 +57,49 @@ export function RemuneracionesExport({ result, request, nombre, criterio }: {
   async function descargar() {
     if (estado === 'armando') return
     setEstado('armando')
+    setMensajeError(undefined)
     try {
-      let completo = conDetalle(result) ? result : undefined
+      const modoObjetivo = vista === 'ultimos_10_anios' ? 'ultimos_10_anios_calendario' : 'ultimas_120_remuneraciones'
+      const modoActual = request?.modo_promedio ?? 'ultimas_120_remuneraciones'
+      let completo = conDetalle(result) && modoActual === modoObjetivo ? result : undefined
       if (!completo && request) {
-        const { calculation } = await calculateInitial({ ...request, detalle_promedio: true }, false)
+        const { calculation, error } = await calculateInitial(
+          { ...request, ...(modoObjetivo === 'ultimos_10_anios_calendario' ? { modo_promedio: modoObjetivo } : { modo_promedio: undefined }), detalle_promedio: true },
+          false,
+        )
+        if (error) throw new Error(error.mensaje)
         if (calculation && conDetalle(calculation.result)) completo = calculation.result
       }
       if (!completo) throw new Error('Sin detalle')
+
+      let moratoria: Moratoria | undefined
+      if (vista === 'completo_baches' && request) {
+        try {
+          const { data } = await apiClient.POST('/v1/moratoria', {
+            body: {
+              fecha_solicitud: request.fecha_solicitud ?? request.fecha_cese,
+              afiliado: request.afiliado,
+              servicios: request.servicios,
+              cuotas: 120,
+              haber_estimado: completo.haber_inicial,
+            },
+          })
+          if (data) moratoria = data
+        } catch {
+          // Si no responde /v1/moratoria, descargamos igual el calendario y análisis por año/servicio.
+        }
+      }
+
       const { libroRemuneraciones, nombreDelArchivo } = await import('../exportacion/remuneracionesWorkbook')
-      const archivo = nombreDelArchivo(completo)
-      const url = URL.createObjectURL(await libroRemuneraciones({ result: completo, request, nombre, criterio }))
+      const archivo = nombreDelArchivo(completo, vista)
+      const url = URL.createObjectURL(await libroRemuneraciones({
+        result: completo,
+        request,
+        nombre,
+        criterio,
+        vista,
+        moratoria,
+      }))
       const enlace = document.createElement('a')
       enlace.href = url
       enlace.download = archivo
@@ -51,7 +108,10 @@ export function RemuneracionesExport({ result, request, nombre, criterio }: {
       showToast(`Planilla descargada: ${archivo}`)
       markStage('entrega', window.location.pathname)
       setEstado('listo')
-    } catch {
+    } catch (error) {
+      setMensajeError(error instanceof Error && error.message && error.message !== 'Sin detalle' && error.message !== 'falló'
+        ? error.message
+        : undefined)
       setEstado('error')
     }
   }
@@ -76,6 +136,26 @@ export function RemuneracionesExport({ result, request, nombre, criterio }: {
             <div><dt>Promedio</dt><dd><MoneyDisplay amount={detalle.promedio} /></dd></div>
           </dl>
         )}
+        <fieldset className="mt-2 grid gap-1.5 border-0 p-0">
+          <legend className="text-xs font-semibold uppercase tracking-wide text-slate-600">Formato de descarga en Excel</legend>
+          {vistasExcel.map((opcion) => (
+            <label key={opcion.id} className="flex items-start gap-2 text-sm">
+              <input
+                type="radio"
+                name="vista_excel_remuneraciones"
+                value={opcion.id}
+                checked={vista === opcion.id}
+                disabled={estado === 'armando' || (!request && opcion.id === 'ultimos_10_anios')}
+                className="mt-0.5 size-4 shrink-0 accent-accent"
+                onChange={() => { setVista(opcion.id); setEstado('listo'); setMensajeError(undefined) }}
+              />
+              <span>
+                <span className="font-medium text-slate-900">{opcion.titulo}</span>
+                <span className="block text-xs text-slate-600">{opcion.detalle}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
       </div>
       <div className="remuneraciones-export-accion">
         <button type="button" className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover aria-disabled:opacity-60" onClick={() => void descargar()} aria-disabled={estado === 'armando'}>
@@ -83,7 +163,9 @@ export function RemuneracionesExport({ result, request, nombre, criterio }: {
           {estado === 'armando' ? 'Armando la planilla…' : 'Descargar en Excel'}
         </button>
         {estado === 'error' && (
-          <p role="alert" className="m-0 text-sm text-danger">No se pudo armar la planilla. Probá de nuevo en un momento.</p>
+          <p role="alert" className="m-0 text-sm text-danger">
+            {mensajeError ?? 'No se pudo armar la planilla. Probá de nuevo en un momento.'}
+          </p>
         )}
       </div>
     </section>
