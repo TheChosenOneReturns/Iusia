@@ -1009,6 +1009,10 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **`/entrega`:** el expediente para imprimir (§16).
 - Cada hoja lleva el foliado «Hoja n de m» abajo a la derecha.
 - Bajo el título de cada hoja, el código de su constancia, su QR y la dirección para verificarla, en el tono positivo (gris al imprimir). Solo si el resultado en pantalla es el que se selló al guardar: un cálculo nuevo sin guardar no lleva el código del anterior, y la pantalla avisa que hay resultados sin constancia.
+- **Un resultado suelto** («Imprimir / Guardar PDF», o el panel con alcance «Este resultado»), desde el 2026-12-14: arriba, bajo el título, el mismo bloque de la constancia con su QR (`ConstanciaImpresa`, `.solo-impresion`). Va en haber inicial, retiro, pensión, movilidad y liquidación.
+  - En pantalla no se ve: el código está en la portada del caso.
+  - Dentro del expediente no se repite (`EnElExpediente`).
+  - Con cuentas reales, el menú «Entregar» lo dice: «con el QR de su constancia» si el resultado está sellado, o «Sin QR todavía: guardá el caso para que se selle». La demostración no sella y no dice nada.
 - Al descargar, Inés festeja (momento G).
 
 ### 11.12 Cuenta

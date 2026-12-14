@@ -26,6 +26,19 @@ Reglas:
 
 ## Claude
 
+### 2026-12-14 · humano/qr-en-el-resultado · el QR de la constancia al imprimir un resultado suelto (pedido por el humano)
+
+- **Contexto:** el humano guardó un resultado en PDF y no encontró el QR: solo lo llevaba el expediente completo (`/entrega`). Lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`.
+- **Decisión:** `ConstanciaImpresa` pone arriba de cada resultado (haber inicial, retiro, pensión, movilidad y liquidación) el mismo bloque del expediente: código, QR y dirección. Se ve solo al imprimir (`.solo-impresion`).
+  - Las reglas son las del expediente: solo con el caso abierto y si el resultado en memoria es el que se selló (`useConstanciasVigentes`, en `constanciasVigentes.ts`).
+  - Dentro de `/entrega` no se repite (`EnElExpediente`). `ConstanciasCitadas` es ahora el bloque compartido.
+- **Decisión:** con `IUSIA_CASOS=api`, «Imprimir / Guardar PDF» dice si el papel lleva el QR o si falta guardar el caso (prop `etapas` de `ExportToolbar`). Con la demostración, el texto no cambia.
+- **Verificación:**
+  - Contra el backend local con una cuenta de prueba, en Chrome sin ventana, con el PDF de impresión (`page.pdf`). Sin guardar: el menú pide guardar y el PDF no tiene constancia. Guardado: el menú lo confirma y la hoja 1 lleva «Constancia de cálculo», el código, el QR y la dirección. En pantalla, el bloque tiene `display: none`.
+  - Pruebas: tipos, lint y unitarios, con un test nuevo en `entrega.test.tsx`. Falla `inicio` por tiempo, como antes. e2e con Prism: 38 de 39; falla `calculadoras` por tiempo.
+- **Hallazgo (anterior a este cambio):** con «Gráficos de fondo» activado al imprimir, el veredicto sale con el fondo morado y el texto oscuro, casi ilegible. Con la opción apagada, que es como viene, se lee bien.
+- **Pendiente para la otra parte:** revisar el PR.
+
 ### 2026-12-14 · humano/animaciones-livianas · animaciones más livianas y modo liviano para equipos lentos (pedido por el humano)
 
 - **Contexto:** el humano notó animaciones que «colapsaban». Lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Medido en el build de producción con Chrome sin ventana y el procesador frenado por CDP: el acceso tenía más de 2.200 animaciones a la vez; cada cambio de pantalla, unas 70.

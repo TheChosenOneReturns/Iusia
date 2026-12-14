@@ -10877,3 +10877,10 @@ body { background-image: var(--grano-papel); }
 :root[data-movimiento="liviano"]::view-transition-new(contenido) {
   animation: hoja-fundido-entra 200ms ease both;
 }
+
+/* Lo que solo va en el papel: la constancia con su QR al imprimir un resultado suelto (DESIGN.md §11.11). */
+.solo-impresion { display: none; }
+
+@media print {
+  .solo-impresion { display: block; }
+}

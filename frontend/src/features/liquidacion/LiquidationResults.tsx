@@ -12,6 +12,7 @@ import { MoneyDisplay, StepTraceList } from '../../components/ui/TraceabilityPri
 import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { useChangedCells } from '../../lib/useChangedCells'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
+import { ConstanciaImpresa } from '../exportacion/ConstanciaImpresa'
 import { liquidationReport } from '../exportacion/reportData'
 import type { LiquidationResult } from './liquidationDraft'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
@@ -564,8 +565,10 @@ export function LiquidationResults({
         <h2 id="liquidacion-resultado" ref={title} tabIndex={-1} className="surface-heading m-0 scroll-mt-6 text-xl">
           Resultado de liquidación
         </h2>
-        <ExportToolbar buildReport={() => liquidationReport(result, apiEnv.mode === 'mock')} />
+        <ExportToolbar buildReport={() => liquidationReport(result, apiEnv.mode === 'mock')} etapas={['liquidacion']} />
       </div>
+
+      <ConstanciaImpresa etapas={['liquidacion']} />
 
       {apiEnv.mode === 'mock' && (
         <div className="callout-banner is-warning m-0">

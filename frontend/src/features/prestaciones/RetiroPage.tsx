@@ -24,6 +24,7 @@ import { hasMonthlyPayment, monthlyConcepts } from '../garantias/guarantees'
 import { MonthlyPayment } from '../garantias/MonthlyPayment'
 import { OtherBenefitsField } from '../garantias/OtherBenefitsField'
 import { ZonaAustralField } from '../garantias/ZonaAustralField'
+import { ConstanciaImpresa } from '../exportacion/ConstanciaImpresa'
 
 type Request = components['schemas']['RetiroInvalidezSolicitud']
 
@@ -55,6 +56,7 @@ export function RetiroResult({ result, focusResult, siguiente }: {
 
   return (
     <section className="grid min-w-0 gap-5" aria-labelledby="retiro-result">
+      <ConstanciaImpresa etapas={['retiro_invalidez']} />
       <div id="retiro-veredicto" className="surface min-w-0 overflow-hidden scroll-mt-16">
         <div className="result-primary grid gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
