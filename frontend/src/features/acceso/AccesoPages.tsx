@@ -18,7 +18,8 @@ import { IMPACTO_MS, movimientoPermitido } from '../../lib/movimiento'
 import { usePrimeraVez } from '../../components/elenco/entradas'
 
 // El palacio que se construye viaja aparte (90 KB de trazos) y no frena el formulario.
-const PalacioEnObra = lazy(() => import('../../components/brand/palacio/PalacioEnObra').then((m) => ({ default: m.PalacioEnObra })))
+const cargarPalacio = () => import('../../components/brand/palacio/PalacioEnObra')
+const PalacioEnObra = lazy(() => cargarPalacio().then((m) => ({ default: m.PalacioEnObra })))
 
 /** Solo rutas internas: `?volver=` nunca lleva a otro sitio. */
 function safeReturn(value: string | null) {
@@ -39,6 +40,9 @@ function AccessLayout({ title, intro, children, golpe = 0 }: { title: string; in
   const [palacio, setPalacio] = useState(false)
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return
+    // Su chunk se pide ya, junto con el formulario: cuando el navegador queda libre, el palacio está listo para montarse
+    // y no se ve el fondo vacío mientras se descarga.
+    void cargarPalacio()
     if (typeof window.requestIdleCallback === 'function') {
       const id = window.requestIdleCallback(() => setPalacio(true), { timeout: 600 })
       return () => window.cancelIdleCallback(id)

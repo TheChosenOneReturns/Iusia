@@ -1,6 +1,7 @@
 import { flushSync } from 'react-dom'
 import { allNavItems } from '../components/layout/navigation'
 import { preloadRoute } from '../routes'
+import { medirNavegacion, modoMovimiento } from './movimiento'
 
 /**
  * Con la raíz ya marcada, la barra de desplazamiento queda fija (index.css). Leer el ancho fuerza el layout
@@ -69,8 +70,8 @@ export function navigateWithTransition(
   }
 
   // El chunk de la pantalla se carga antes de la transición: si no, la captura
-  // nueva mostraría el estado de carga en vez de la pantalla.
-  if (tipo) root.dataset.transicion = tipo
+  // nueva mostraría el estado de carga en vez de la pantalla. En modo liviano, el acceso entra con un fundido.
+  if (tipo && modoMovimiento() === 'completo') root.dataset.transicion = tipo
   else delete root.dataset.transicion
   void preloadRoute(to.split(/[?#]/)[0]).then(() => {
     if (id !== transicionActiva) return
@@ -79,7 +80,7 @@ export function navigateWithTransition(
     const transition = document.startViewTransition(tipo === 'acceso'
       ? async () => { flushSync(update); await esperarPantalla('.app-content') }
       : () => flushSync(update))
-    void transition.ready?.catch(() => undefined)
+    void transition.ready?.then(medirNavegacion, () => undefined)
     void transition.finished.catch(() => undefined).finally(() => {
       if (id === transicionActiva) {
         delete root.dataset.navDirection
@@ -106,7 +107,7 @@ export function salirConTransicion(salir: () => Promise<void>, irAlAcceso: () =>
     void update()
     return
   }
-  root.dataset.transicion = 'acceso'
+  if (modoMovimiento() === 'completo') root.dataset.transicion = 'acceso'
   root.dataset.navDirection = 'up'
   void preloadRoute('/ingresar').then(() => {
     if (id !== transicionActiva) return

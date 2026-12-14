@@ -26,14 +26,16 @@ const GROSOR_CONTORNO = 1.4
 const DURACION_MINIMA = 0.22
 /** La línea más larga de cada tanda ocupa esta parte de su ventana; las demás, en proporción a su largo. */
 const PARTE_DE_LA_MAS_LARGA = 0.55
-/** Un contorno más corto que esto no lleva luz: serían chispas sueltas. */
-const LARGO_CON_LUZ = 40
+/**
+ * Un contorno más corto que esto no lleva luz. Con 40 eran 300 luces de tres capas, más de mil ochocientas animaciones
+ * a la vez, y un equipo lento se trababa; con 120 quedan las de los contornos largos, que son las que se ven.
+ */
+const LARGO_CON_LUZ = 120
 /**
  * Las líneas sin luz (el rayado y los detalles cortos) van de a tandas de este tamaño, seguidas, como una pasada de
- * la pluma. Pintar una pieza por línea serían más de tres mil rutas por cuadro; así son unas seiscientas, y el
- * dibujo va a más de 120 cuadros por segundo.
+ * la pluma. Pintar una pieza por línea serían más de tres mil rutas; de a 24 son unas trescientas.
  */
-const LINEAS_POR_PASADA = 12
+const LINEAS_POR_PASADA = 24
 
 /** El largo de un tramo de polilínea (solo M, L y Z, como las genera `scripts/generar-grabados.mjs`). */
 export function largoTramo(d: string) {

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { modoMovimiento } from './movimiento'
 
 /**
  * Tema de la interfaz (DESIGN.md §5.2).
@@ -85,8 +86,9 @@ function commit(next: ThemePreference) {
   notify()
 }
 
-const prefersReducedMotion = () =>
-  typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+/** Con movimiento reducido o en modo liviano (DESIGN.md §15.5), el tema cambia con un fundido. */
+const prefersReducedMotion = () => modoMovimiento() === 'liviano'
+  || (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
 
 /**
  * Cambia el tema. Si el resultado visible cambia y el navegador soporta View

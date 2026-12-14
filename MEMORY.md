@@ -26,6 +26,25 @@ Reglas:
 
 ## Claude
 
+### 2026-12-14 · humano/animaciones-livianas · animaciones más livianas y modo liviano para equipos lentos (pedido por el humano)
+
+- **Contexto:** el humano notó animaciones que «colapsaban». Lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Medido en el build de producción con Chrome sin ventana y el procesador frenado por CDP: el acceso tenía más de 2.200 animaciones a la vez; cada cambio de pantalla, unas 70.
+- **Decisión:** el cambio de pantalla solo se desliza y se funde: sin `filter: blur()` ni `clip-path` sobre la captura entera de la View Transition. El filete se abre con un solo recorte; antes eran 43 trazos. La viñeta arranca cuando la hoja ya entró. El fondo de seguridad entra enseguida, en 600 ms (antes, 1,4 s; el humano notó que tardaba). Plegado, los íconos del menú se achican con `scale`, no animando el ancho y el alto que sumé en #339.
+- **Decisión:** el palacio del acceso pone cometa solo en los contornos de 120 unidades o más (206 de 417 piezas, antes 312 de 625), y el rayado va de a 24 líneas. Su chunk se pide al montar el acceso.
+- **Decisión:** el modo liviano (`src/lib/movimiento.ts`, `:root[data-movimiento="liviano"]`, DESIGN.md §15.5):
+  - Deja los adornos como con movimiento reducido y las pantallas cambian con un fundido. `adornosPermitidos()` y `useAdornos()` reemplazan a `movimientoPermitido()` en el palacio y en los grabados de la landing.
+  - Se activa con dos núcleos o menos, 2 GB de memoria o menos, o el ahorro de datos pedido. También si se juntan 8 cuadros lentos midiendo los primeros 8 s y las primeras 6 navegaciones: de más de 50 ms al arrancar y de más de 100 ms al navegar.
+  - Los huecos de 900 ms o más no cuentan. Con la ventana tapada, Windows baja el dibujo a un cuadro por segundo y la pestaña sigue «visible»; sin esa regla, un equipo rápido pasaba a liviano.
+  - Se recuerda 30 días en `iusia-movimiento`; `{"modo":"completo"}` lo deja fijo con todo animado, sin medir.
+- **Verificación:**
+  - **Con el procesador 4 veces más lento**, el acceso pasó de 39 tirones a 21 con todo animado. En automático pasa a liviano a los 2,6 s y queda en 9 tirones.
+  - **Al cambiar de pantalla:** las animaciones a la vez bajaron de 72 a 30, y a velocidad normal, de 9 tirones a 0.
+  - **Detector:** a velocidad normal y con el procesador 2 veces más lento no se activa; con 4 y 6 veces, sí.
+  - **Capturas:** completas y livianas son iguales píxel a píxel en Inicio, Casos, Movilidad y Calculadoras. En el acceso solo difieren los aros, que en liviano no giran.
+  - **Pruebas:** tipos, lint, build y build del sitio. Unitarios, con 8 tests nuevos del detector. e2e con Prism: falla solo la de Calculadoras, que ya fallaba por tiempo y pasa sola.
+- **No resuelto:** con el procesador 4 veces más lento, el cambio de pantalla todavía tiene cuadros de unos 0,2 s: es el armado de la pantalla nueva, no las animaciones. No hay un interruptor visible para elegir el modo.
+- **Pendiente para la otra parte:** revisar el PR. Para un adorno nuevo, usar `adornosPermitidos()` y sumarlo a la regla del modo liviano en `index.css`.
+
 ### 2026-12-13 · humano/riel-plegado · manija, íconos y columna del riel (pedido por el humano)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Con el riel plegado, la manija a media altura tapaba el ítem que caía ahí, y al pie se veía un garabato que desaparecía de golpe al abrir.

@@ -2,7 +2,7 @@ import { ArrowDown, FileLock2, ScrollText, ShieldCheck } from 'lucide-react'
 import { m, useScroll, useTransform } from 'motion/react'
 import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import columnaQuietaUrl from '../../assets/grabados/landing/columna-laurel.svg?url'
-import { movimientoPermitido } from '../../lib/movimiento'
+import { adornosPermitidos } from '../../lib/movimiento'
 import { BotonMagnetico } from './MotionLanding'
 import { ObraGrabada, type EstadoObra } from './ObraGrabada'
 import { useAcceso } from './entorno'
@@ -53,7 +53,7 @@ export function Heroe() {
     } catch {
       dibujada = false
     }
-    if (!dibujada && movimientoPermitido()) raiz.dataset.obraHeroe = 'dibujar'
+    if (!dibujada && adornosPermitidos()) raiz.dataset.obraHeroe = 'dibujar'
   }, [])
 
   // sitio-paralaje: rayos 4 px, laurel 8 px y columna 12 px. Solo con puntero fino y la obra terminada.

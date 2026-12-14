@@ -13,7 +13,7 @@ const obra: Obra = {
       trazos: [
         { ancho: 0.9, largo: 300, d: 'M10 0L10 100M20 0L20 100M30 0L30 100' },
         { ancho: 1.4, largo: 40, d: 'M0 0L10 0L10 10L0 10Z' },
-        { ancho: 2.2, largo: 200, d: 'M5 0L5 100M35 0L35 100' },
+        { ancho: 2.2, largo: 300, d: 'M5 0L5 150M35 0L35 150' },
       ],
     },
   ],
@@ -25,9 +25,9 @@ describe('El dibujo del palacio', () => {
     expect(largoTramo('M0 0L10 0L10 10L0 10Z')).toBe(40)
   })
 
-  it('cada contorno con luz es una pieza propia, y el rayado va de a pasadas de hasta doce líneas', () => {
+  it('cada contorno con luz es una pieza propia, y el rayado va de a pasadas de hasta veinticuatro líneas', () => {
     const piezas = piezasDeLaObra(obra)
-    // Dos guías, tres contornos con luz y una pasada con las tres líneas del rayado.
+    // Dos guías, dos contornos largos con luz, el rectángulo corto en su pasada y una pasada con el rayado.
     expect(piezas).toHaveLength(6)
     expect(piezas.filter(({ conLuz }) => conLuz).every(({ d }) => (d.match(/M/g) ?? []).length === 1)).toBe(true)
     const rayado = piezas.find(({ ancho, guia }) => ancho === 0.9 && !guia)!
@@ -35,11 +35,12 @@ describe('El dibujo del palacio', () => {
     expect(rayado.conLuz).toBe(false)
 
     const palacio = piezasDeLaObra(PALACIO)
-    expect(palacio.every(({ d }) => (d.match(/M/g) ?? []).length <= 12)).toBe(true)
-    // Pocas piezas que pintar en cada cuadro, aunque el palacio tiene más de tres mil líneas.
+    expect(palacio.every(({ d }) => (d.match(/M/g) ?? []).length <= 24)).toBe(true)
+    // Pocas piezas y pocas luces, aunque el palacio tiene más de tres mil líneas: con más, un equipo lento se trababa.
     const lineas = PALACIO.fases.flatMap(({ trazos }) => trazos).reduce((suma, { d }) => suma + (d.match(/M/g) ?? []).length, 0)
     expect(lineas).toBeGreaterThan(3500)
-    expect(palacio.length).toBeLessThan(700)
+    expect(palacio.length).toBeLessThan(450)
+    expect(palacio.filter(({ conLuz }) => conLuz).length).toBeLessThan(220)
   })
 
   it('una fase con luz traza cada línea sola y con su luz, aunque sea fina: la gloria del frontón', () => {
@@ -80,8 +81,10 @@ describe('El dibujo del palacio', () => {
     const piezas = piezasDeLaObra(obra)
     expect(piezas.filter(({ guia }) => guia).every(({ conLuz }) => conLuz)).toBe(true)
     expect(piezas.filter(({ ancho, guia }) => !guia && ancho < 1.4).some(({ conLuz }) => conLuz)).toBe(false)
-    // El rectángulo de 40 unidades lleva luz; ninguna línea dura menos de lo que se ve como parpadeo.
-    expect(piezas.find(({ ancho }) => ancho === 1.4)?.conLuz).toBe(true)
+    // Los contornos de 150 unidades llevan luz; el rectángulo de 40 es corto y no. Ninguna línea dura menos de lo que
+    // se ve como parpadeo.
+    expect(piezas.filter(({ ancho }) => ancho === 2.2).every(({ conLuz }) => conLuz)).toBe(true)
+    expect(piezas.find(({ ancho }) => ancho === 1.4)?.conLuz).toBe(false)
     expect(Math.min(...piezas.map(({ duracion }) => duracion))).toBeGreaterThanOrEqual(0.22)
   })
 })
