@@ -88,7 +88,7 @@ Reglas:
   - Una liquidación de 360 meses pesa unos 170 KB.
 - **No verificado:** que el PDF valide como PDF/A con veraPDF (no está en esta PC). Partir los archivos de más de 5 MB queda para cuando haga falta.
 - **Pendiente para la otra parte:** la pantalla de T-120 (#335) ofrece las descargas y la verificación de un archivo.
-
+- **Arreglo (2026-12-14):** el CI daba otra huella para el PDF de ejemplo. Little CMS escribe en el perfil sRGB la plataforma del sistema: «MSFT» en Windows y «APPL» en Linux. `_perfil_srgb` la fija en «MSFT» (`PLATAFORMA_DEL_PERFIL`), así el PDF es el mismo en cualquier máquina. Se comprobó simulando el perfil de Linux: da la huella del ejemplo del contrato.
 
 ### 2026-12-13 · claude/t118-contrato-documentos · documentos de la constancia y verificación del archivo (T-118, #333, B-15 y B-13)
 

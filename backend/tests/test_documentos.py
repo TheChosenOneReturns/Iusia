@@ -233,6 +233,27 @@ def test_las_hojas_comunes_y_las_tablas_usadas():
     assert "Criterios" in nombres and "Advertencias" in nombres
 
 
+def test_el_perfil_de_color_no_depende_de_la_maquina(monkeypatch):
+    """Little CMS escribe la plataforma del sistema («MSFT», «APPL»): el PDF la lleva fija."""
+    from PIL import ImageCms
+
+    import documentos.pdf as pdf
+
+    original = ImageCms.ImageCmsProfile.tobytes
+
+    def como_en_linux(perfil):
+        crudo = bytearray(original(perfil))
+        crudo[40:44] = b"APPL"
+        return bytes(crudo)
+
+    pdf._perfil_srgb.cache_clear()
+    monkeypatch.setattr(ImageCms.ImageCmsProfile, "tobytes", como_en_linux)
+    try:
+        assert pdf._perfil_srgb()[40:44] == b"MSFT"
+    finally:
+        pdf._perfil_srgb.cache_clear()
+
+
 def test_el_ejemplo_del_contrato_es_la_huella_del_pdf_de_la_constancia_de_ejemplo():
     """verificacion-documento.json salió de este mismo PDF: si cambia el documento, cambia."""
     verificacion = _crudo("verificacion-documento.json")

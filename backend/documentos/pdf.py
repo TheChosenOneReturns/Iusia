@@ -37,18 +37,25 @@ MEDIA = 4.6
 FECHA_DEL_PERFIL = bytes.fromhex("07ea00010001000000000000")
 """01/01/2026 00:00:00 en el formato dateTimeNumber de ICC (seis enteros de 16 bits)."""
 
+PLATAFORMA_DEL_PERFIL = b"MSFT"
+"""La plataforma de la cabecera ICC, fija: Little CMS pone la del sistema donde corre."""
+
 
 @cache
 def _perfil_srgb() -> bytes:
     """El perfil sRGB del intento de salida que pide PDF/A, hecho por Little CMS (vía Pillow).
 
     Little CMS escribe en la cabecera (bytes 24 a 35) la hora en que arma el perfil: se fija, así
-    el PDF es el mismo en cualquier proceso. El identificador del perfil (bytes 84 a 99) va en cero,
-    que según ICC quiere decir «sin calcular», así que no hay que recalcularlo."""
+    el PDF es el mismo en cualquier proceso. También escribe la plataforma (bytes 40 a 43) del
+    sistema donde corre: «MSFT» en Windows y «APPL» en Linux. Se fija en «MSFT», así el PDF es el
+    mismo en cualquier máquina (con «APPL», el CI daba otra huella que la del ejemplo del contrato).
+    El identificador del perfil (bytes 84 a 99) va en cero, que según ICC quiere decir «sin
+    calcular», así que no hay que recalcularlo."""
     perfil = bytearray(ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes())
     if any(perfil[84:100]):
         raise ValueError("El perfil sRGB trae identificador: habría que recalcularlo.")
     perfil[24:36] = FECHA_DEL_PERFIL
+    perfil[40:44] = PLATAFORMA_DEL_PERFIL
     return bytes(perfil)
 
 
