@@ -1855,6 +1855,67 @@ a.case-thread-link:hover {
   background: var(--surface-recessed);
 }
 
+/* ── Comprobar el archivo de una constancia (B-13, T-120) ─────────
+   Debajo del veredicto: el campo para subir el PDF o el Excel y la respuesta con su huella. */
+
+.verificacion-archivo {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 0.75rem;
+  background: var(--surface-paper);
+}
+
+.verificacion-archivo-campo {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px dashed var(--color-slate-400);
+  border-radius: 0.625rem;
+  color: var(--color-slate-900);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.verificacion-archivo-campo:hover {
+  background: var(--color-slate-50);
+}
+
+.verificacion-archivo-campo:has(input:focus-visible) {
+  outline: 2px solid var(--color-link, currentColor);
+  outline-offset: 2px;
+}
+
+.verificacion-archivo-campo:has(input:disabled) {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.verificacion-archivo-resultado {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border-radius: 0.625rem;
+  border: 1px solid;
+}
+
+.verificacion-archivo-resultado.is-integra {
+  border-color: var(--tone-positive-border);
+  background: var(--tone-positive-bg);
+  color: var(--tone-positive-text);
+}
+
+.verificacion-archivo-resultado.is-alterada {
+  border-color: var(--tone-danger-border);
+  background: var(--tone-danger-bg);
+  color: var(--tone-danger-text);
+}
+
 /* ── Criterios de interpretación (B-12, T-114) ─────────────────────
    Al pie de la trazabilidad: cada criterio plegado como un paso. El filo dice su estado
    (ámbar sin validar, verde validado); el texto «Sin validar» o «Validado» va siempre escrito. */

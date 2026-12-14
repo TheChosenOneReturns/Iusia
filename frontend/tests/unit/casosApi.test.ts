@@ -502,3 +502,31 @@ describe('Ingreso con Google (T-88)', () => {
     ])
   })
 })
+
+describe('Documento de una constancia (T-120)', () => {
+  it('lo baja con la cookie de la sesión y lee el nombre y la huella', async () => {
+    const pedidos: { url: string; init?: RequestInit }[] = []
+    const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+      pedidos.push({ url, init })
+      return new Response('%PDF-1.7', {
+        status: 200,
+        headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="iusia-K3V9.pdf"', 'X-Iusia-Huella': 'sha256:abc' },
+      })
+    })
+    const repo = createApiRepositorio('https://api.test', fetcher as unknown as typeof fetch)
+
+    const documento = await repo.constancias.documento('caso 1', 'cst_1', 'pdf')
+
+    expect(pedidos[0].url).toBe('https://api.test/v1/casos/caso%201/constancias/cst_1/documento?formato=pdf')
+    expect(pedidos[0].init?.credentials).toBe('include')
+    expect([documento.nombre, documento.huella]).toEqual(['iusia-K3V9.pdf', 'sha256:abc'])
+    expect(await documento.archivo.text()).toBe('%PDF-1.7')
+  })
+
+  it('un error del servidor llega con su mensaje', async () => {
+    const fetcher = vi.fn(async () => new Response(JSON.stringify({ codigo: 'NO_ENCONTRADO', mensaje: 'No hay una constancia con ese id.' }), { status: 404 }))
+    const repo = createApiRepositorio('https://api.test', fetcher as unknown as typeof fetch)
+
+    await expect(repo.constancias.documento('caso', 'cst_x', 'xlsx')).rejects.toThrow('No hay una constancia con ese id.')
+  })
+})

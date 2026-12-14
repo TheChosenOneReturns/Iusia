@@ -20,3 +20,19 @@ test('comprueba una constancia sin cuenta y sin datos de la persona', async ({ p
   await page.getByText('Detalles técnicos').click()
   await expect(page.getByText('Huella del registro')).toBeVisible()
 })
+
+test('sube el PDF y dice si es el que entregó Iusia (T-120)', async ({ page }) => {
+  await page.goto('/verificacion/K3V9Q2M8ZT4A-P8ZBS996')
+  await expect(page.getByRole('heading', { name: 'La constancia es auténtica' })).toBeVisible()
+
+  const envio = page.waitForRequest((r) => r.url().endsWith('/v1/verificacion/K3V9Q2M8ZT4A-P8ZBS996/documento') && r.method() === 'POST')
+  await page.getByLabel('Elegir el archivo').setInputFiles({ name: 'iusia-K3V9Q2M8ZT4A-P8ZBS996.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7 de prueba') })
+
+  const pedido = await envio
+  expect(pedido.headers()['content-type']).toBe('application/pdf')
+  expect(pedido.postDataBuffer()?.toString()).toBe('%PDF-1.7 de prueba')
+  await expect(page.getByText('iusia-K3V9Q2M8ZT4A-P8ZBS996.pdf es el PDF que entregó Iusia')).toBeVisible()
+  if (process.env.CAPTURA_VERIFICACION) {
+    await page.locator('.verificacion-archivo').screenshot({ path: process.env.CAPTURA_VERIFICACION })
+  }
+})

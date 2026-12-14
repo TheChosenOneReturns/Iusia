@@ -380,6 +380,10 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         await requerirSesion()
         throw new CasosError('NO_ENCONTRADO', 'La demostración no sella cálculos.')
       },
+      async documento() {
+        await requerirSesion()
+        throw new CasosError('NO_ENCONTRADO', 'La demostración no sella cálculos.')
+      },
     },
   }
 }

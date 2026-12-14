@@ -238,6 +238,32 @@ describe('Cuenta y casos guardados', () => {
     expect(conSello.constancias.listar).toHaveBeenCalledWith('caso-calculado')
   })
 
+  it('cada constancia se descarga en PDF sellado o en Excel (T-120)', async () => {
+    const user = userEvent.setup()
+    const repo = fast()
+    await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
+    const constancia = {
+      id: 'cst_k3v9q2m8zt4a', codigo_verificacion: 'K3V9Q2M8ZT4A-P8ZBS996', verificacion_url: 'https://iusia.test/verificacion/K3V9Q2M8ZT4A-P8ZBS996',
+      calculo: 'haber_inicial' as const, secuencia: 1, creada: '2026-12-06T11:40:00-03:00', calculado_por: null,
+      version_motor: '1.3.0', commit: null, version_datos: '2026-12', huella_datos: `sha256:${'a'.repeat(64)}`, huella_registro: `sha256:${'b'.repeat(64)}`,
+    }
+    const documento = vi.fn(async () => ({ archivo: new Blob(['%PDF-1.7']), nombre: 'iusia-K3V9Q2M8ZT4A-P8ZBS996.pdf', huella: `sha256:${'c'.repeat(64)}` }))
+    const crear = vi.fn(() => 'blob:documento')
+    const revocar = vi.fn()
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: crear, revokeObjectURL: revocar }))
+    const conSello = { ...repo, constancias: { ...repo.constancias, sellado: true, listar: vi.fn(async () => [constancia]), documento } }
+    renderApp('/casos/caso-calculado', conSello)
+
+    const seccion = await screen.findByRole('region', { name: 'Constancias de cálculo' })
+    await user.click(await within(seccion).findByRole('button', { name: 'Descargar el PDF sellado de la constancia K3V9Q2M8ZT4A-P8ZBS996' }))
+
+    expect(documento).toHaveBeenCalledWith('caso-calculado', 'cst_k3v9q2m8zt4a', 'pdf')
+    expect(await within(seccion).findByText(/Descargaste el PDF sellado de K3V9Q2M8ZT4A-P8ZBS996/)).toBeInTheDocument()
+    expect(crear).toHaveBeenCalledTimes(1)
+    expect(within(seccion).getByRole('button', { name: 'Descargar el Excel con fórmulas de la constancia K3V9Q2M8ZT4A-P8ZBS996' })).toBeEnabled()
+    vi.unstubAllGlobals()
+  })
+
   it('en la demostración la portada explica que los cálculos no se sellan', async () => {
     const repo = fast()
     await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)

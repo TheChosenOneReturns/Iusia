@@ -55,6 +55,20 @@ Reglas:
   - Con Playwright, a 1366×768 y 1440×900, plegado y abierto: ningún ítem queda debajo de la manija.
   - Plegado a 900 px, la columna entra entera (239 px). Al plegar aparece con su fundido; al abrir, sin lugar, se va en menos de 150 ms.
   - Tipos, lint y build. Unitarios y e2e con las fallas por tiempo de siempre (inicio, navegación, Calculadoras), que pasan solas.
+
+### 2026-12-13 · humano/t120-frontend-documentos · descargar los documentos sellados y comprobar un archivo (T-120, #335, B-15 y B-13)
+
+- **Contexto:** lo hizo claude a pedido del humano («el PDF con QR»), en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-119 (#334) y T-118 (#333): es la que se mergea.
+- **Decisión:**
+  - el repositorio de casos suma `constancias.documento(caso, constancia, formato)`. La API hace un `fetch` con la cookie y lee `Content-Disposition` y `X-Iusia-Huella`, que el backend expone por CORS. El mock lo rechaza, como el resto de las constancias.
+  - La cuenta corriente ofrece «PDF» y «Excel» en cada constancia (DESIGN.md §21.1aa).
+- **Decisión:** la verificación pública suma «¿Es este el archivo?». El archivo se manda como `ArrayBuffer`, con `FileReader` donde no hay `Blob.arrayBuffer`: con un `File` como cuerpo, Playwright no ve los bytes, y se compara lo mismo.
+- **Verificación:**
+  - Tests nuevos: 2 del repositorio, 1 de la cuenta corriente y 3 de la verificación. Tipos, lint y build.
+  - En la suite completa fallan por tiempo casos, navegación y recorrido; pasan solos.
+  - e2e con Prism: el nuevo sube un PDF y ve «es el PDF que entregó Iusia». La suite dio 38 de 40 en dos corridas, con fallas distintas en cada una (smoke, liquidación judicial y Calculadoras); solos pasan.
+- **No verificado:** la descarga contra el backend real en el navegador (hace falta una cuenta con un caso sellado). La cubren los tests del backend y del repositorio.
+
 - **Pendiente para la otra parte:** revisar el PR.
 
 ### 2026-12-13 · claude/t119-backend-documentos · documentos de la constancia y verificación del archivo (T-119, #334, B-15 y B-13)

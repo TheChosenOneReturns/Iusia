@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { GitCompareArrows, RotateCcw, ShieldCheck, TriangleAlert, X } from 'lucide-react'
+import { FileSpreadsheet, FileText, GitCompareArrows, RotateCcw, ShieldCheck, TriangleAlert, X } from 'lucide-react'
 import { Link } from 'react-router'
 import { useSession } from '../../lib/casos/session'
-import type { Constancia, Diferencias, Reproduccion } from '../../lib/casos/types'
+import type { Constancia, Diferencias, FormatoDocumento, Reproduccion } from '../../lib/casos/types'
 import { formatPeriodo } from '../../lib/format'
 import { calculoLabels } from '../verificacion/calculos'
 import { VistaDiferencias } from './VistaDiferencias'
@@ -33,6 +33,20 @@ function parInicial(constancias: Constancia[], constancia: Constancia) {
   return anterior ? { a: anterior.id, b: constancia.id } : { a: constancia.id, b: mismas[lugar - 1].id }
 }
 
+/** Baja el archivo con el nombre que dio el servidor (`Content-Disposition`). */
+function guardarArchivo(archivo: Blob, nombre: string) {
+  const url = URL.createObjectURL(archivo)
+  const enlace = document.createElement('a')
+  enlace.href = url
+  enlace.download = nombre
+  document.body.append(enlace)
+  enlace.click()
+  enlace.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+const FORMATOS: Record<FormatoDocumento, string> = { pdf: 'el PDF sellado', xlsx: 'el Excel con fórmulas' }
+
 function rotuloDe(constancia: Constancia) {
   return `${instante.format(new Date(constancia.creada))} · ${constancia.codigo_verificacion}`
 }
@@ -56,6 +70,23 @@ export function CuentaCorriente({ casoId }: { casoId: string }) {
   /** Cada apertura desde una fila monta el panel de nuevo, así el foco va a su título; elegir otra constancia no. */
   const [apertura, setApertura] = useState(0)
   const disparador = useRef<HTMLElement | null>(null)
+  /** La descarga en curso y su resultado, para la línea de estado bajo la lista. */
+  const [descarga, setDescarga] = useState<{ id: string; formato: FormatoDocumento } | null>(null)
+  const [avisoDescarga, setAvisoDescarga] = useState<{ texto: string; error?: boolean } | null>(null)
+
+  async function descargar(constancia: Constancia, formato: FormatoDocumento) {
+    setDescarga({ id: constancia.id, formato })
+    setAvisoDescarga(null)
+    try {
+      const documento = await conSesion((repo) => repo.constancias.documento(casoId, constancia.id, formato))
+      guardarArchivo(documento.archivo, documento.nombre)
+      setAvisoDescarga({ texto: `Descargaste ${FORMATOS[formato]} de ${constancia.codigo_verificacion}. Cualquiera puede comprobarlo en la página de verificación.` })
+    } catch (problema) {
+      setAvisoDescarga({ texto: mensajeDe(problema, 'No pudimos armar el documento.'), error: true })
+    } finally {
+      setDescarga(null)
+    }
+  }
 
   useEffect(() => {
     let activo = true
@@ -113,6 +144,20 @@ export function CuentaCorriente({ casoId }: { casoId: string }) {
                   {constancia.codigo_verificacion}
                 </Link>
                 <span className="cuenta-corriente-acciones">
+                  {(['pdf', 'xlsx'] as const).map((formato) => {
+                    const bajando = descarga?.id === constancia.id && descarga.formato === formato
+                    return (
+                      <button key={formato} type="button" className="cuenta-corriente-accion" disabled={Boolean(descarga)}
+                        aria-busy={bajando || undefined}
+                        aria-label={`Descargar ${FORMATOS[formato]} de la constancia ${constancia.codigo_verificacion}`}
+                        onClick={() => void descargar(constancia, formato)}>
+                        {formato === 'pdf'
+                          ? <FileText aria-hidden="true" size={15} strokeWidth={1.9} />
+                          : <FileSpreadsheet aria-hidden="true" size={15} strokeWidth={1.9} />}
+                        {bajando ? 'Armando…' : formato === 'pdf' ? 'PDF' : 'Excel'}
+                      </button>
+                    )
+                  })}
                   <button type="button" className="cuenta-corriente-accion"
                     aria-label={`Reproducir la constancia ${constancia.codigo_verificacion} con los datos de hoy`}
                     onClick={(evento) => abrir({ tipo: 'reproduccion', id: constancia.id }, evento.currentTarget)}>
@@ -130,6 +175,9 @@ export function CuentaCorriente({ casoId }: { casoId: string }) {
             )
           })}
         </ol>
+        <p role="status" className={avisoDescarga?.error ? 'callout-banner is-danger m-0' : avisoDescarga ? 'm-0 text-sm text-slate-700' : 'sr-only'}>
+          {avisoDescarga?.texto ?? ''}
+        </p>
         {lista.length > VISIBLES && (
           <button type="button" className="inicio-secundario justify-self-start" onClick={() => setTodas(!todas)} aria-expanded={todas}>
             {todas ? 'Ver las últimas' : `Ver las ${lista.length} constancias`}

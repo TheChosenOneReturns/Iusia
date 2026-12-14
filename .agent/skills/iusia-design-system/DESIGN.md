@@ -1749,6 +1749,17 @@ Sobre el contrato T-112 (B-12): cada resultado lista en `criterios` las decision
 - **Impresión y Excel:** al imprimir, los criterios se abren como los pasos. Las planillas suman la hoja «Criterios», con el nombre, el estado, la norma, qué hace y la fuente.
 - La lista de pasos se llama «Pasos del cálculo», así se cuentan aparte de los criterios.
 
+### 21.1aa Documentos sellados y comprobar el archivo (T-120)
+
+Sobre el contrato T-118 (B-15 y B-13): el servidor arma el PDF/A y el Excel de cada constancia, y cualquiera puede comprobar que un archivo es el que se entregó.
+
+- **Cuenta corriente del caso:** cada constancia suma «PDF» y «Excel», antes de «Reproducir». Mientras el servidor arma el archivo, el botón dice «Armando…» y los demás se desactivan. El archivo se baja con el nombre que da el servidor (`iusia-CODIGO.pdf`), y una línea de estado debajo de la lista lo confirma, o muestra el error en rojo. En la demostración no aparecen: no hay constancias.
+- **Verificación pública:** debajo del veredicto, «¿Es este el archivo?», con un campo punteado para elegir el PDF o el Excel. El archivo viaja tal cual (sus bytes) y no se guarda.
+  - **Coincide:** banda verde con el nombre del archivo, «Nadie lo modificó desde que se descargó por primera vez, el…» y la huella en monoespaciada.
+  - **No coincide:** banda roja que dice que puede haber sido modificado, y que abrirlo y guardarlo de nuevo también lo cambia.
+  - Otro tipo de archivo no se manda.
+- La pantalla no calcula la huella: la compara el servidor.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

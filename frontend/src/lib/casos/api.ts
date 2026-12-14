@@ -324,6 +324,22 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
           'GET', `/v1/casos/${encodeURIComponent(casoId)}/constancias/${encodeURIComponent(a)}/diferencias/${encodeURIComponent(b)}`,
         )
       },
+      async documento(casoId, constanciaId, formato) {
+        const ruta = `/v1/casos/${encodeURIComponent(casoId)}/constancias/${encodeURIComponent(constanciaId)}/documento?formato=${formato}`
+        let respuesta: Response
+        try {
+          respuesta = await fetcher(`${baseUrl}${ruta}`, { credentials: 'include' })
+        } catch {
+          throw new CasosError('SIN_CONEXION', 'No pudimos conectar con el servidor. Revisá la conexión y volvé a intentar.')
+        }
+        if (!respuesta.ok) {
+          const error = ((await respuesta.json().catch(() => null)) ?? {}) as Partial<S['Error']>
+          throw new CasosError(error.codigo ?? 'ERROR', error.mensaje ?? 'El servidor no pudo armar el documento.')
+        }
+        const disposicion = respuesta.headers.get('Content-Disposition') ?? ''
+        const nombre = /filename="([^"]+)"/.exec(disposicion)?.[1] ?? `iusia-constancia.${formato}`
+        return { archivo: await respuesta.blob(), nombre, huella: respuesta.headers.get('X-Iusia-Huella') }
+      },
     },
   }
 }
