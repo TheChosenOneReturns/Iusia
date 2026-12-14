@@ -44,7 +44,7 @@
             "paso": "Promedio de remuneraciones actualizado",
             "valor": "1390221.56",
             "unidad": "pesos",
-            "formula": "Promedio de 30 remuneraciones de 2016-06 a 2026-05, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-06 (219071,157285627) / índice del mes devengado",
+            "formula": "Promedio de 30 remuneraciones de 2023-12 a 2026-05, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-06 (219071,157285627) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
             "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
@@ -147,7 +147,7 @@
             "paso": "Promedio de remuneraciones actualizado",
             "valor": "1390221.57",
             "unidad": "pesos",
-            "formula": "Promedio de 31 remuneraciones de 2016-07 a 2026-06, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-07 (219071,157285627) / índice del mes devengado",
+            "formula": "Promedio de 31 remuneraciones de 2023-12 a 2026-06, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-07 (219071,157285627) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
             "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
@@ -248,7 +248,7 @@
             "paso": "Promedio de remuneraciones actualizado",
             "valor": "1390221.59",
             "unidad": "pesos",
-            "formula": "Promedio de 32 remuneraciones de 2016-08 a 2026-07, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-08 (219071,157285627) / índice del mes devengado",
+            "formula": "Promedio de 32 remuneraciones de 2023-12 a 2026-07, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-08 (219071,157285627) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
             "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
@@ -349,7 +349,7 @@
             "paso": "Promedio de remuneraciones actualizado",
             "valor": "1499999.92",
             "unidad": "pesos",
-            "formula": "Promedio de 33 remuneraciones de 2016-09 a 2026-08, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-09 (236370,027667255) / índice del mes devengado",
+            "formula": "Promedio de 33 remuneraciones de 2023-12 a 2026-08, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-09 (236370,027667255) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
             "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
@@ -450,7 +450,7 @@
             "paso": "Promedio de remuneraciones actualizado",
             "valor": "1499999.92",
             "unidad": "pesos",
-            "formula": "Promedio de 34 remuneraciones de 2016-10 a 2026-09, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-10 (236370,027667255) / índice del mes devengado",
+            "formula": "Promedio de 34 remuneraciones de 2023-12 a 2026-09, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-10 (236370,027667255) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
             "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
@@ -551,7 +551,7 @@
             "paso": "Promedio de remuneraciones actualizado",
             "valor": "1499999.92",
             "unidad": "pesos",
-            "formula": "Promedio de 35 remuneraciones de 2016-11 a 2026-10, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-11 (236370,027667255) / índice del mes devengado",
+            "formula": "Promedio de 35 remuneraciones de 2023-12 a 2026-10, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-11 (236370,027667255) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
             "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
@@ -652,7 +652,7 @@
             "paso": "Promedio de remuneraciones actualizado",
             "valor": "1499999.93",
             "unidad": "pesos",
-            "formula": "Promedio de 36 remuneraciones de 2016-12 a 2026-11, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-11 (236370,027667255) / índice del mes devengado",
+            "formula": "Promedio de 36 remuneraciones de 2023-12 a 2026-11, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-11 (236370,027667255) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
             "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
             "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
@@ -753,7 +753,7 @@
             "paso": "Promedio de remuneraciones actualizado",
             "valor": "1583276.59",
             "unidad": "pesos",
-            "formula": "Promedio de 36 remuneraciones de 2016-12 a 2026-11, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-12 (249492,7662) / índice del mes devengado",
+            "formula": "Promedio de 36 remuneraciones de 2023-12 a 2026-11, con tope mensual (0 meses topeados por la base imponible máxima) y actualizadas al cese; coeficiente = índice de 2026-12 (249492,7662) / índice del mes devengado",
             "norma": "Ley 24.241 art. 24 inc. a) y art. 9 · Ley 27.609 art. 4 · Res. SSS 3/2021",
             "fuente": "Disposición SSSS 15/2026 (DI-2026-15-APN-SSSS#MCH), anexo IF-2026-104938317-APN-DNPSS#MCH",
             "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/430000-434999/431952/disp15-1.pdf"

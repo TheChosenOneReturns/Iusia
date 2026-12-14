@@ -35,21 +35,68 @@ def test_en_el_modo_simulacion_no_hay_detalle(cliente):
     assert "detalle_promedio" not in cuerpo
 
 
-def test_son_los_120_meses_del_periodo_y_el_promedio_es_el_del_haber(cliente):
+def test_son_los_meses_computables_del_promedio_y_coincide_con_el_haber(cliente):
     cuerpo = _haber(cliente, _detalle())
     detalle = cuerpo["detalle_promedio"]
     meses = detalle["meses"]
 
     assert [meses[0]["periodo"], meses[-1]["periodo"]] == [detalle["desde"], detalle["hasta"]]
-    assert len(meses) == len({m["periodo"] for m in meses}) == 120
+    assert [detalle["desde"], detalle["hasta"]] == ["2023-11", "2026-10"]
+    assert len(meses) == len({m["periodo"] for m in meses}) == 36
+    assert all(m["computa"] is True for m in meses)
     assert detalle["promedio"] == cuerpo["promedio_actualizado"]
-    # Un mes sin remuneración no trae importes y no entra en el divisor.
-    assert meses[0] == {"periodo": "2016-11", "computa": False}
-    computados = [m for m in meses if m["computa"]]
-    assert detalle["meses_computados"] == len(computados) == 36
+    assert detalle["meses_computados"] == 36
     # La columna redondeada al centavo da la suma exacta, con unos centavos de diferencia.
-    columna = sum(Decimal(m["actualizada"]) for m in computados)
+    columna = sum(Decimal(m["actualizada"]) for m in meses)
     assert abs(columna - Decimal(detalle["suma_actualizada"])) <= Decimal("0.36")
+
+
+def test_toma_las_ultimas_120_remuneraciones_aunque_el_cese_sea_posterior(cliente):
+    from tablas.periodos import sumar_meses
+
+    solicitud = _detalle()
+    solicitud["remuneraciones"] = [
+        {"periodo": sumar_meses("2012-01", i), "monto": "10000.00", "tipo": "dependencia"}
+        for i in range(144)
+    ]
+
+    cuerpo = _haber(cliente, solicitud)
+    detalle = cuerpo["detalle_promedio"]
+    meses = detalle["meses"]
+
+    assert [detalle["desde"], detalle["hasta"]] == ["2014-01", "2023-12"]
+    assert len(meses) == 120
+    assert detalle["meses_computados"] == 120
+    assert all(m["computa"] is True for m in meses)
+
+
+def test_saltea_baches_intermedios_y_periodos_sin_remuneracion_computable(cliente):
+    from tablas.periodos import sumar_meses
+
+    solicitud = _detalle()
+    solicitud["remuneraciones"] = [
+        *[
+            {"periodo": sumar_meses("2010-01", i), "monto": "5000.00", "tipo": "dependencia"}
+            for i in range(80)
+        ],
+        *[
+            {"periodo": sumar_meses("2019-01", i), "monto": "10000.00", "tipo": "dependencia"}
+            for i in range(60)
+        ],
+        # Meses con computable cero después del último trabajo: no deben ocupar cupos.
+        {"periodo": "2024-01", "monto": "0.00", "tipo": "dependencia"},
+        {"periodo": "2024-02", "monto": "1000.00", "sac": "1000.00", "tipo": "dependencia"},
+    ]
+
+    cuerpo = _haber(cliente, solicitud)
+    detalle = cuerpo["detalle_promedio"]
+    periodos = [m["periodo"] for m in detalle["meses"]]
+
+    assert [detalle["desde"], detalle["hasta"]] == ["2011-09", "2023-12"]
+    assert len(periodos) == 120
+    assert detalle["meses_computados"] == 120
+    assert periodos[0] == "2011-09" and periodos[59] == "2016-08"
+    assert periodos[60] == "2019-01" and periodos[-1] == "2023-12"
 
 
 def test_cada_mes_resta_el_sac_y_toma_el_tope(cliente):
@@ -103,3 +150,60 @@ def test_antes_de_febrero_de_1994_no_hay_tope(cliente):
     assert "tope" not in meses["1994-01"]
     assert meses["1994-01"]["topeada"] is False
     assert meses["1994-02"]["tope"] == "3660.00"
+
+
+def test_modo_ultimos_10_anios_calendario_devuelve_120_meses_con_vacios(cliente):
+    from tablas.periodos import sumar_meses
+
+    cuerpo = _haber(cliente, _detalle() | {"modo_promedio": "ultimos_10_anios_calendario"})
+    detalle = cuerpo["detalle_promedio"]
+
+    assert (detalle["desde"], detalle["hasta"]) == ("2016-11", "2026-10")
+    assert len(detalle["meses"]) == 120
+    assert detalle["meses"][0] == {"periodo": "2016-11", "computa": False}
+    assert detalle["meses_computados"] == 36
+
+    # Con remuneraciones hasta 2023-12 y cese en 2026-10, en 10 años calendario computa solo 86.
+    solicitud_144 = _detalle() | {
+        "remuneraciones": [
+            {"periodo": sumar_meses("2012-01", i), "monto": "10000.00", "tipo": "dependencia"}
+            for i in range(144)
+        ],
+    }
+    res_efectivas = _haber(cliente, solicitud_144)
+    res_10_anios = _haber(cliente, solicitud_144 | {"modo_promedio": "ultimos_10_anios_calendario"})
+
+    assert res_efectivas["detalle_promedio"]["meses_computados"] == 120
+    assert (
+        res_efectivas["detalle_promedio"]["desde"],
+        res_efectivas["detalle_promedio"]["hasta"],
+    ) == ("2014-01", "2023-12")
+    assert res_10_anios["detalle_promedio"]["meses_computados"] == 86
+    assert (
+        res_10_anios["detalle_promedio"]["desde"],
+        res_10_anios["detalle_promedio"]["hasta"],
+    ) == ("2016-11", "2026-10")
+    assert len(res_10_anios["detalle_promedio"]["meses"]) == 120
+    assert res_10_anios["detalle_promedio"]["meses"][-1] == {
+        "periodo": "2026-10",
+        "computa": False,
+    }
+
+
+def test_modo_ultimos_10_anios_falla_422_si_todas_las_remuneraciones_son_anteriores(cliente):
+    from tests.test_api_contrato import caso_cese_2015
+
+    solicitud = caso_cese_2015("oficial") | {
+        "fecha_cese": "2026-11-30",
+        "periodo_alta": "2026-12",
+        "modo_promedio": "ultimos_10_anios_calendario",
+    }
+
+    respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
+
+    assert respuesta.status_code == 422
+    cuerpo = respuesta.json()
+    assert errores_contra("Error", cuerpo) == []
+    assert cuerpo["codigo"] == "SOLICITUD_INVALIDA"
+    assert cuerpo["detalles"][0]["campo"] == "fecha_cese"
+    assert "últimas 120 remuneraciones efectivas" in cuerpo["mensaje"]

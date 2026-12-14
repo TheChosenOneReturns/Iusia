@@ -7,7 +7,7 @@ import { apiEnv } from '../../api/client'
 import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { calculateInitial, initialExample, type InitialCalculation } from '../haber-inicial/initialCalculation'
 import {
-  benefits, criteria, detailsSchema, normalizeServiceMoratoria, payDetailsSchema, prepareCase, serviceTypes,
+  averageModes, benefits, criteria, detailsSchema, normalizeServiceMoratoria, payDetailsSchema, prepareCase, serviceTypes,
   servicesSchema, type CaseDetails, type CaseRequest, type PayInput, type ServiceInput,
 } from './caseDraft'
 import { CaseInput, CaseSelect, FoldedField, PlanillaInput, secondaryButton } from './CaseFields'
@@ -169,6 +169,12 @@ function CaseReview({ request }: { request: CaseRequest }) {
                 : 'Remuneraciones pendientes'}
           </dd>
         </div>
+        {request.remuneraciones?.some((pay) => pay.tipo !== 'autonomo') && (
+          <div>
+            <dt className="text-sm text-slate-600">Criterio de los 120 meses</dt>
+            <dd className="m-0 font-medium">{averageModes[request.modo_promedio ?? 'ultimas_120_remuneraciones']}</dd>
+          </div>
+        )}
         {differential && (
           <div>
             <dt className="text-sm text-slate-600">Régimen diferencial</dt>
@@ -296,6 +302,7 @@ export function CaseWizard({
   const [requestDate, setRequestDate] = useCaseField('carga.fechaSolicitud', '')
   const [payRows, setPayRows] = useCaseField<Row<PayInput>[]>('carga.remuneraciones', [])
   const [mode, setMode] = useCaseField<'mensual' | 'simulacion'>('carga.modo', 'mensual')
+  const [modoPromedio, setModoPromedio] = useCaseField<'ultimas_120_remuneraciones' | 'ultimos_10_anios_calendario'>('carga.modo_promedio', 'ultimas_120_remuneraciones')
   const [average, setAverage] = useCaseField('carga.promedio', '')
   const [busy, setBusy] = useState(false)
   const [errors, setErrors] = useState<Errors>({})
@@ -561,7 +568,12 @@ export function CaseWizard({
         return
       }
       if (step === 2) {
-        const pay = payDetailsSchema.safeParse({ modo: mode, remuneraciones: payRows, promedio_actualizado: average })
+        const pay = payDetailsSchema.safeParse({
+          modo: mode,
+          remuneraciones: payRows,
+          modo_promedio: modoPromedio,
+          promedio_actualizado: average,
+        })
         if (!pay.success) {
           showErrors(pay.error.issues)
           return
@@ -811,6 +823,29 @@ export function CaseWizard({
               onChange={(value) => { setAverage(value); clearErrors('promedio_actualizado') }} />
           ) : (
             <>
+              <fieldset className="min-w-0 grid gap-2">
+                <legend className="text-sm font-bold text-slate-700">Criterio de los 120 meses (relación de dependencia)</legend>
+                <label className="flex min-h-11 items-start gap-2 text-sm">
+                  <input type="radio" name="modo_promedio" value="ultimas_120_remuneraciones"
+                    checked={modoPromedio === 'ultimas_120_remuneraciones'} disabled={busy}
+                    className="mt-0.5 size-5 shrink-0 accent-accent"
+                    onChange={() => { setModoPromedio('ultimas_120_remuneraciones'); setErrors({}) }} />
+                  <span>
+                    <span className="font-medium">Últimas 120 remuneraciones efectivas (Decreto 679/95)</span>
+                    <span className="block text-xs text-slate-600">Toma las últimas 120 remuneraciones cargadas hasta el cese, salteando meses sin aportes.</span>
+                  </span>
+                </label>
+                <label className="flex min-h-11 items-start gap-2 text-sm">
+                  <input type="radio" name="modo_promedio" value="ultimos_10_anios_calendario"
+                    checked={modoPromedio === 'ultimos_10_anios_calendario'} disabled={busy}
+                    className="mt-0.5 size-5 shrink-0 accent-accent"
+                    onChange={() => { setModoPromedio('ultimos_10_anios_calendario'); setErrors({}) }} />
+                  <span>
+                    <span className="font-medium">Últimos 10 años calendario previos al cese</span>
+                    <span className="block text-xs text-slate-600">Toma los 120 meses calendario previos a la fecha de cese e informa los meses vacíos sin computarlos.</span>
+                  </span>
+                </label>
+              </fieldset>
               <p className="m-0 text-sm text-slate-700">
                 Cargá remuneraciones sujetas a aportes sin aguinaldo para dependencia, y rentas de referencia de las categorías al cese para autónomos y monotributistas. Si faltan los importes, podés revisar primero los servicios.
               </p>

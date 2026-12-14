@@ -2071,7 +2071,7 @@ export interface components {
             afiliado: components["schemas"]["Afiliado"];
             servicios: components["schemas"]["Servicio"][];
             /**
-             * @description `dependencia`: los 120 meses previos al cese (Ley 24.241 art. 24 inc. a); las filas anteriores se ignoran.
+             * @description `dependencia`: las últimas 120 remuneraciones percibidas hasta el mes del cese (Ley 24.241 art. 24 inc. a y Decreto 679/95 art. 24 ap. 2), salteando meses inactivos o sin remuneración computable; las anteriores a esas 120 se ignoran.
              *     `autonomo`: todos los meses aportados en la vida laboral (art. 24 inc. b, CSJN Makler).
              *     Con servicios mixtos van las dos clases de filas; cada promedio se aplica a sus propios años.
              */
@@ -2108,6 +2108,16 @@ export interface components {
              * @default false
              */
             detalle_promedio?: boolean;
+            /**
+             * @description Cómo se eligen los 120 meses del promedio en relación de dependencia:
+             *     - `ultimas_120_remuneraciones`: hasta las últimas 120 remuneraciones computables hasta el cese, salteando
+             *       meses inactivos (Decreto 679/95 art. 24 ap. 2).
+             *     - `ultimos_10_anios_calendario`: la ventana fija de los 120 meses calendario previos al cese, informando los
+             *       meses sin remuneración con `computa: false`.
+             * @default ultimas_120_remuneraciones
+             * @enum {string}
+             */
+            modo_promedio?: "ultimas_120_remuneraciones" | "ultimos_10_anios_calendario";
         };
         /**
          * @description Régimen de la jubilación ordinaria. Fuera de `general`, exige `regimen_especial` y
@@ -2407,8 +2417,9 @@ export interface components {
         };
         /**
          * @description El promedio de las remuneraciones en relación de dependencia, mes por mes (Ley 24.241 art. 24 inc. a;
-         *     Res. SSS 3/2021). Llega solo si la solicitud pide `detalle_promedio` y el promedio sale de `remuneraciones`
-         *     en relación de dependencia; en el modo simulación (`promedio_actualizado` en la solicitud) no viene.
+         *     Decreto 679/95 art. 24 ap. 2; Res. SSS 3/2021). Llega solo si la solicitud pide `detalle_promedio` y el promedio
+         *     sale de `remuneraciones` en relación de dependencia; en el modo simulación (`promedio_actualizado` en la
+         *     solicitud) no viene.
          *
          *     Cada mes trae los valores que usa el promedio: las remuneraciones del mes sumadas entre empleos, menos el
          *     SAC informado, con la base imponible máxima del mes desde 02/1994, multiplicadas por el coeficiente de
@@ -2416,9 +2427,9 @@ export interface components {
          *     los valores sin redondear y después se redondean, así la suma de la columna puede diferir en centavos.
          */
         DetallePromedio: {
-            /** @description Primer mes del período, 119 meses antes del cese. */
+            /** @description Primer mes incluido en el promedio (el más antiguo entre hasta los últimos 120 meses con remuneración hasta el cese). */
             desde: components["schemas"]["Periodo"];
-            /** @description El mes del cese. */
+            /** @description Último mes incluido en el promedio (el más reciente con remuneración hasta el mes del cese). */
             hasta: components["schemas"]["Periodo"];
             /** @description Meses con remuneración en relación de dependencia. Es el divisor del promedio. */
             meses_computados: number;
@@ -2430,7 +2441,7 @@ export interface components {
             suma_actualizada: components["schemas"]["Monto"];
             /** @description suma_actualizada / meses_computados. Es el promedio de dependencia, el que informa `promedio_actualizado`. */
             promedio: components["schemas"]["Monto"];
-            /** @description Los 120 meses del período, del más antiguo al del cese. */
+            /** @description Hasta los últimos 120 meses con remuneración computable hasta el mes del cese, del más antiguo al más reciente. */
             meses: components["schemas"]["MesDelPromedio"][];
         };
         /**

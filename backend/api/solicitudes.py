@@ -39,6 +39,7 @@ from motor.tipos import (
     ActividadDiferencial,
     CargoEspecial,
     DatosRegimenEspecial,
+    ModoPromedio,
     RequisitosDiferenciales,
     Simultaneidad,
     TituloEjecucion,
@@ -218,6 +219,8 @@ class HaberInicialEntrada(_Estricto):
     """Solo la usa la ventana de la construcción (cese o solicitud, la que da más meses)."""
     detalle_promedio: bool = False
     """Pide el promedio de dependencia mes por mes en el resultado (T-85)."""
+    modo_promedio: ModoPromedio = "ultimas_120_remuneraciones"
+    """Últimas 120 remuneraciones efectivas o últimos 10 años calendario previos al cese."""
 
     @property
     def regimen_diferencial(self) -> str | None:
@@ -358,6 +361,7 @@ class HaberInicialEntrada(_Estricto):
             fecha_solicitud=self.fecha_solicitud,
             zona_austral=self.zona_austral,
             detalle_promedio=self.detalle_promedio,
+            modo_promedio=self.modo_promedio,
         )
 
     def _regimen_al_motor(self) -> DatosRegimenEspecial | None:

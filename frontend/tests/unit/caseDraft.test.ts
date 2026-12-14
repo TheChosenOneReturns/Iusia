@@ -43,6 +43,15 @@ describe('Solicitud de haber inicial', () => {
       remuneraciones: [{ periodo: '2026-10', monto: '850000', tipo: 'dependencia' }],
     })
     expect(prepareCase(details, services, mensual).detalle_promedio).toBe(true)
+    expect(prepareCase(details, services, mensual)).not.toHaveProperty('modo_promedio')
+
+    const diezAnios = payDetailsSchema.parse({
+      modo: 'mensual',
+      remuneraciones: [{ periodo: '2026-10', monto: '850000', tipo: 'dependencia' }],
+      modo_promedio: 'ultimos_10_anios_calendario',
+    })
+    expect(prepareCase(details, services, diezAnios).modo_promedio).toBe('ultimos_10_anios_calendario')
+
     const simulacion = payDetailsSchema.parse({ modo: 'simulacion', promedio_actualizado: '2000000' })
     expect(prepareCase(details, services, simulacion)).not.toHaveProperty('detalle_promedio')
   })

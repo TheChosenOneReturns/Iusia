@@ -7,7 +7,13 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Protocol
 
 from motor import criterios
-from motor.tipos import CriterioActualizacion, ErrorDeSolicitud, Remuneracion, texto_monto
+from motor.tipos import (
+    CriterioActualizacion,
+    ErrorDeSolicitud,
+    ModoPromedio,
+    Remuneracion,
+    texto_monto,
+)
 from tablas import SinDatos, TablaMontos
 from tablas.montos_historicos import TablaBasesAnteriores, TablaMontosHistoricos
 from tablas.periodos import sumar_meses
@@ -274,7 +280,8 @@ class MesDelPromedio:
 
 @dataclass(frozen=True)
 class DetallePromedio:
-    """El promedio de dependencia mes por mes: los 120 meses del período (DetallePromedio)."""
+    """El promedio de dependencia mes por mes: hasta los últimos 120 meses con remuneración
+    computable hasta el cese (DetallePromedio)."""
 
     desde: str
     hasta: str
@@ -325,74 +332,106 @@ def _sumar_por_periodo(remuneraciones: list[Remuneracion]) -> dict[str, Decimal]
     return dict(sorted(por_periodo.items()))
 
 
-def _sin_remuneraciones_en_periodo(
-    remuneraciones: tuple[Remuneracion, ...], desde: str, hasta: str
+def _sin_remuneraciones_hasta_cese(
+    remuneraciones: tuple[Remuneracion, ...], hasta_cese: str
 ) -> ErrorDeSolicitud:
-    """Explica por qué los 120 meses del cese quedaron vacíos y qué dato revisar: casi siempre es
-    la fecha de cese (por ejemplo, la del día de hoy para alguien que dejó de trabajar antes)."""
-    periodos = sorted(r.periodo for r in remuneraciones if r.tipo == "dependencia")
-    sin_datos = (
-        f"No hay remuneraciones en relación de dependencia entre {desde} y {hasta}, "
-        "los 120 meses anteriores al cese"
-    )
-    anteriores = [p for p in periodos if p < desde]
-    if anteriores:
+    """Explica por qué no hay remuneraciones computables hasta el cese y qué dato revisar."""
+    declarada_post: dict[str, Decimal] = defaultdict(Decimal)
+    sac_post: dict[str, Decimal] = defaultdict(Decimal)
+    for r in remuneraciones:
+        if r.tipo == "dependencia" and r.periodo > hasta_cese:
+            declarada_post[r.periodo] += r.monto
+            sac_post[r.periodo] += r.sac or Decimal(0)
+    posteriores = sorted(p for p in declarada_post if declarada_post[p] - sac_post[p] > 0)
+    if posteriores:
         return ErrorDeSolicitud(
-            f"{sin_datos}: la última es de {anteriores[-1]}. "
-            "Si el cese fue entonces, corregí la fecha de cese.",
-            "fecha_cese",
-        )
-    if periodos:
-        return ErrorDeSolicitud(
-            f"{sin_datos}: la primera es de {periodos[0]}, posterior al cese. "
-            "Revisá la fecha de cese.",
+            f"No hay remuneraciones en relación de dependencia hasta el cese ({hasta_cese}): "
+            f"la primera es de {posteriores[0]}, posterior al cese. Revisá la fecha de cese.",
             "fecha_cese",
         )
     return ErrorDeSolicitud(
-        f"{sin_datos}. Cargá las remuneraciones o calculá con el promedio ya actualizado.",
+        f"No hay remuneraciones en relación de dependencia hasta el cese ({hasta_cese}). "
+        "Cargá las remuneraciones o calculá con el promedio ya actualizado.",
         "remuneraciones",
     )
 
 
-def promedio_dependencia(
-    remuneraciones: tuple[Remuneracion, ...],
+def _sin_remuneraciones_en_ventana(
+    remuneraciones: tuple[Remuneracion, ...], desde: str, hasta: str
+) -> ErrorDeSolicitud:
+    """Explica por qué los 120 meses calendario previos al cese quedaron vacíos."""
+    declarada: dict[str, Decimal] = defaultdict(Decimal)
+    sac: dict[str, Decimal] = defaultdict(Decimal)
+    for r in remuneraciones:
+        if r.tipo == "dependencia":
+            declarada[r.periodo] += r.monto
+            sac[r.periodo] += r.sac or Decimal(0)
+    periodos = sorted(p for p in declarada if declarada[p] - sac[p] > 0)
+    anteriores = [p for p in periodos if p < desde]
+    if anteriores:
+        return ErrorDeSolicitud(
+            f"No hay remuneraciones en relación de dependencia entre {desde} y {hasta}, "
+            f"los 120 meses calendario previos al cese: la última es de {anteriores[-1]}. "
+            "Corregí la fecha de cese o elegí el modo «últimas 120 remuneraciones efectivas».",
+            "fecha_cese",
+        )
+    if periodos:
+        return ErrorDeSolicitud(
+            f"No hay remuneraciones en relación de dependencia entre {desde} y {hasta}, "
+            f"los 120 meses calendario previos al cese: la primera es de {periodos[0]}, "
+            "posterior al cese. Revisá la fecha de cese.",
+            "fecha_cese",
+        )
+    return ErrorDeSolicitud(
+        f"No hay remuneraciones en relación de dependencia entre {desde} y {hasta}. "
+        "Cargá las remuneraciones o calculá con el promedio ya actualizado.",
+        "remuneraciones",
+    )
+
+
+def _construir_detalle_promedio(
+    desde: str,
+    hasta: str,
+    elegidos: list[str],
+    declarada: dict[str, Decimal],
+    sac: dict[str, Decimal],
     fecha_cese: date,
     fuente: FuenteDeActualizacion,
     criterio: CriterioActualizacion,
+    con_vacios: bool,
 ) -> Promedio:
-    """Promedio de las remuneraciones de los 120 meses previos al cese, con tope mensual y
-    actualizadas al cese. Los meses sin remuneración no se computan."""
-    hasta = fecha_cese.strftime("%Y-%m")
-    desde = sumar_meses(hasta, -(MESES_PROMEDIO_DEPENDENCIA - 1))
-    en_periodo = [
-        r for r in remuneraciones if r.tipo == "dependencia" and desde <= r.periodo <= hasta
-    ]
-    if not en_periodo:
-        raise _sin_remuneraciones_en_periodo(remuneraciones, desde, hasta)
-    # Cada mes con sus mismos valores: la suma de los empleos, el SAC informado, el tope y el
-    # coeficiente. El promedio sale de este detalle, así el que se exporta (T-85) es el que se usó.
-    declarada: dict[str, Decimal] = defaultdict(Decimal)
-    sac: dict[str, Decimal] = defaultdict(Decimal)
-    for remuneracion in en_periodo:
-        declarada[remuneracion.periodo] += remuneracion.monto
-        sac[remuneracion.periodo] += remuneracion.sac or Decimal(0)
     meses = []
-    for i in range(MESES_PROMEDIO_DEPENDENCIA):
-        periodo = sumar_meses(desde, i)
-        if periodo not in declarada:
-            meses.append(MesDelPromedio(periodo))
-            continue
-        hay_tope = periodo >= INICIO_TOPE_REMUNERACIONES
-        tope = fuente.base_imponible_maxima(periodo) if hay_tope else None
-        meses.append(
-            MesDelPromedio(
-                periodo,
-                declarada[periodo],
-                sac[periodo],
-                tope,
-                fuente.coeficiente(periodo, fecha_cese, criterio),
+    if con_vacios:
+        presentes = set(elegidos)
+        for i in range(MESES_PROMEDIO_DEPENDENCIA):
+            periodo = sumar_meses(desde, i)
+            if periodo not in presentes:
+                meses.append(MesDelPromedio(periodo))
+                continue
+            hay_tope = periodo >= INICIO_TOPE_REMUNERACIONES
+            tope = fuente.base_imponible_maxima(periodo) if hay_tope else None
+            meses.append(
+                MesDelPromedio(
+                    periodo,
+                    declarada[periodo],
+                    sac[periodo],
+                    tope,
+                    fuente.coeficiente(periodo, fecha_cese, criterio),
+                )
             )
-        )
+    else:
+        for periodo in elegidos:
+            hay_tope = periodo >= INICIO_TOPE_REMUNERACIONES
+            tope = fuente.base_imponible_maxima(periodo) if hay_tope else None
+            meses.append(
+                MesDelPromedio(
+                    periodo,
+                    declarada[periodo],
+                    sac[periodo],
+                    tope,
+                    fuente.coeficiente(periodo, fecha_cese, criterio),
+                )
+            )
     detalle = DetallePromedio(desde, hasta, tuple(meses))
     computados = detalle.computados
     con_tope = sum(m.topeada for m in computados)
@@ -400,6 +439,69 @@ def promedio_dependencia(
     if con_sac:
         criterios.aplicar(criterios.SAC_FUERA_DEL_PROMEDIO)
     return Promedio(detalle.promedio, len(computados), desde, hasta, con_tope, con_sac, detalle)
+
+
+def promedio_dependencia(
+    remuneraciones: tuple[Remuneracion, ...],
+    fecha_cese: date,
+    fuente: FuenteDeActualizacion,
+    criterio: CriterioActualizacion,
+    modo: ModoPromedio = "ultimas_120_remuneraciones",
+) -> Promedio:
+    """Promedio de remuneraciones en relación de dependencia (Ley 24.241 art. 24 inc. a).
+
+    - `ultimas_120_remuneraciones`: toma hasta las últimas 120 remuneraciones computables hasta el
+      mes del cese, salteando meses inactivos o sin remuneración (Decreto 679/95 art. 24 ap. 2).
+    - `ultimos_10_anios_calendario`: toma la ventana fija de los 120 meses calendario previos al
+      cese, excluyendo del divisor los meses vacíos.
+    """
+    hasta_cese = fecha_cese.strftime("%Y-%m")
+    if modo == "ultimos_10_anios_calendario":
+        desde = sumar_meses(hasta_cese, -(MESES_PROMEDIO_DEPENDENCIA - 1))
+        declarada: dict[str, Decimal] = defaultdict(Decimal)
+        sac: dict[str, Decimal] = defaultdict(Decimal)
+        for remuneracion in remuneraciones:
+            if remuneracion.tipo == "dependencia" and desde <= remuneracion.periodo <= hasta_cese:
+                declarada[remuneracion.periodo] += remuneracion.monto
+                sac[remuneracion.periodo] += remuneracion.sac or Decimal(0)
+        con_remuneracion = sorted(p for p in declarada if declarada[p] - sac[p] > 0)
+        if not con_remuneracion:
+            raise _sin_remuneraciones_en_ventana(remuneraciones, desde, hasta_cese)
+        return _construir_detalle_promedio(
+            desde,
+            hasta_cese,
+            con_remuneracion,
+            declarada,
+            sac,
+            fecha_cese,
+            fuente,
+            criterio,
+            con_vacios=True,
+        )
+
+    # Cada mes con sus mismos valores: la suma de los empleos, el SAC informado, el tope y el
+    # coeficiente. El promedio sale de este detalle, así el que se exporta (T-85) es el que se usó.
+    declarada = defaultdict(Decimal)
+    sac = defaultdict(Decimal)
+    for remuneracion in remuneraciones:
+        if remuneracion.tipo == "dependencia" and remuneracion.periodo <= hasta_cese:
+            declarada[remuneracion.periodo] += remuneracion.monto
+            sac[remuneracion.periodo] += remuneracion.sac or Decimal(0)
+    con_remuneracion = sorted(p for p in declarada if declarada[p] - sac[p] > 0)
+    if not con_remuneracion:
+        raise _sin_remuneraciones_hasta_cese(remuneraciones, hasta_cese)
+    elegidos = con_remuneracion[-MESES_PROMEDIO_DEPENDENCIA:]
+    return _construir_detalle_promedio(
+        elegidos[0],
+        elegidos[-1],
+        elegidos,
+        declarada,
+        sac,
+        fecha_cese,
+        fuente,
+        criterio,
+        con_vacios=False,
+    )
 
 
 def promedio_autonomo(remuneraciones: tuple[Remuneracion, ...]) -> Promedio:
