@@ -1,0 +1,10 @@
+{
+  "summary": "El PDF que se subió es el que el servidor entregó para la constancia del caso dorado",
+  "value": {
+    "codigo_verificacion": "K3V9Q2M8ZT4A-P8ZBS996",
+    "huella": "sha256:3ca2e6d3394f7afba3a6e25bfa309136dd621b883973c505e0db1776ee191d56",
+    "coincide": true,
+    "formato": "pdf",
+    "emitido": "2026-12-06T11:41:05-03:00"
+  }
+}
