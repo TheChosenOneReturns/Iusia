@@ -668,8 +668,9 @@ flowchart TD
   - noche calcográfica con un halo violeta al pie, y arriba la marca;
   - grupos con rótulo en minúscula inicial: **Caso**, **Cálculo inicial** y **Reajuste y cobro**. El grupo de un solo ítem con su mismo nombre no lleva rótulo;
   - íconos neutros; solo la pantalla actual toma su denominación (`--hue-tinta`), con un fondo teñido de su tono y un filete;
-  - colapsable a íconos con una **manija** (`.app-rail-toggle`): una píldora vertical a **media altura del borde derecho**, fuera de la lista de navegación. La flecha gira hacia donde va el menú; al acercarse, la manija se ensancha, una línea de luz recorre el borde del riel y aparece su rótulo («Colapsar menú» o «Expandir menú»). Al tocarla, el ancho del riel se anima (440 ms) y la manija da un empujón. Colapsado, un punto de la denominación marca el ícono activo. La preferencia se recuerda en el equipo;
-  - al pie, la **columna grabada** (§3.3.1), al 30 %, desvanecida hacia arriba. Con menos de 44rem de alto no aparece.
+  - colapsable a íconos con una **manija** (`.app-rail-toggle`): un círculo de 1,5rem sobre el **borde derecho, a la altura de la marca**. Ahí no tapa ningún ítem; a media altura caía encima del que estuviera ahí. La flecha gira hacia donde va el menú; al acercarse, la manija crece un poco, una línea de luz recorre el borde del riel y aparece su rótulo («Colapsar menú» o «Expandir menú»). Al tocarla, el ancho del riel se anima (440 ms) y la manija da un empujón. La preferencia se recuerda en el equipo;
+  - colapsado, cada ícono va **más chico** (1rem en lugar de 1,125rem) en una pastilla centrada de 2,5rem, con aire hasta el borde. Un punto de la denominación marca el activo;
+  - al pie, la **columna grabada** (§3.3.1), al 30 %, desvanecida hacia arriba. Va **entera o no va**: el riel mide el lugar libre debajo del menú y la muestra solo si entra con al menos 9rem (hasta 17rem). Aparece con un fundido y una subida, cuando el riel ya casi terminó de moverse, y se va rápido. Abierto, los títulos de grupo suelen quitarle el lugar.
 - **Barra superior:**
   - miga de pan y chip del caso abierto o del período de alta;
   - **Buscar** (`Ctrl K`);
@@ -1495,7 +1496,7 @@ Sale del análisis de experiencia. **Alta:** molesta en cada uso; **media:** mol
 | Movilidad | Los dos haberes finales antes del gráfico, sin restarlos | §11.9 |
 | Pensión | Beneficiarios como tarjetas que se expanden al editar | §11.7 |
 | Moratoria | Regímenes no disponibles plegados, con su motivo en una línea | §11.8 |
-| Marco | Hilo con etapas propias en retiro y pensión; en tablet, una línea que lleva la etapa actual a la vista; manija para colapsar el riel en su borde; íconos del riel neutros salvo el actual; punto de la denominación con el riel colapsado | §9.3 |
+| Marco | Hilo con etapas propias en retiro y pensión; en tablet, una línea que lleva la etapa actual a la vista; manija para colapsar el riel en su borde, a la altura de la marca; íconos del riel neutros salvo el actual; punto de la denominación con el riel colapsado | §9.3 |
 | Cuenta | Pestañas Perfil, Estudio y Preferencias | §11.12 |
 | Entrega | Foliado «Hoja n de m» | §16.2 |
 | Acceso | En móvil, la franja de tinta sobre el formulario lleva la banda del holograma | §11.1 |
