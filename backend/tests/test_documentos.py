@@ -240,3 +240,11 @@ def test_el_ejemplo_del_contrato_es_la_huella_del_pdf_de_la_constancia_de_ejempl
     assert errores_contra("VerificacionDocumento", verificacion) == []
     assert verificacion["codigo_verificacion"] == _crudo("constancia.json")["codigo_verificacion"]
     assert verificacion["huella"] == huella(documento_pdf(_crudo("constancia.json")))
+
+
+def test_el_frontend_puede_leer_el_nombre_y_la_huella_del_documento(cliente):
+    """La descarga es un fetch con la sesión: sin exponerlos, el navegador no los deja leer."""
+    respuesta = cliente.get("/v1/salud", headers={"Origin": "http://localhost:5173"})
+
+    expuestas = respuesta.headers["Access-Control-Expose-Headers"].lower()
+    assert "content-disposition" in expuestas and "x-iusia-huella" in expuestas
