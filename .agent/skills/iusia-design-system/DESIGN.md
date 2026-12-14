@@ -275,7 +275,7 @@ Desde la v5.7, la interfaz se viste con las piezas chicas de un billete o un tí
 | **Grano de papel** (`--grano-papel`) | Un grano fino: oscuro en claro, claro en oscuro | El lienzo de la página | Ninguno |
 | **Tinta irregular** (`--tinta-irregular`) | Un ruido que, cruzado con la máscara, deja las líneas con la carga desigual de una plancha | Las viñetas y el tribunal de Inicio | Ninguno |
 | `fondo-seguridad.svg` | Dos familias de ondas que se cruzan: el fondo de seguridad del papel moneda, sin costuras | Arriba de cada pantalla de trabajo, en el color del módulo, desvanecido hacia abajo y los costados (no en Inicio ni en Cuenta, que tienen portada de tinta). En el riel, en tinta clara al 7 % | Entra una vez; al bajar, flota más lento que el contenido |
-| `filete.svg` | Una roseta de guilloché con rombos, volutas y líneas que se afinan | Bajo el título de cada pantalla (`PageHeader`, componente `Filete`) | Cada trazo se dibuja como con pluma (`stroke-dashoffset` sobre `pathLength="1"`), en 1,3 s: la roseta primero y los extremos hasta 450 ms después |
+| `filete.svg` | Una roseta de guilloché con rombos, volutas y líneas que se afinan | Bajo el título de cada pantalla (`PageHeader`, componente `Filete`) | Se abre desde la roseta hacia los extremos con un solo recorte (`clip-path`), en 1,1 s, cuando la hoja nueva ya entró (a los 420 ms). Hasta el 2026-12-14 cada uno de sus 43 trazos se dibujaba por su cuenta |
 | `orla.svg` | Un cordón de cinco ondas entre dos filetes | El canto superior del veredicto, el pórtico de Inicio y la portada de Cuenta; en miniatura, el borde inferior de la barra superior (microimpresión) | El brillo del holograma la recorre una vez al llegar |
 | `esquinero.svg` | Una escuadra doble con roseta, volutas y hojas | Las esquinas inferiores de la portada del expediente | Ninguno |
 
@@ -815,7 +815,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
       - Al terminar la obra, las piezas se reemplazan por las 102 rutas completas, que se ven igual. Se probó reemplazar cada fase al terminar, y no conviene: cada reemplazo obliga a volver a medir una ruta larga y deja cuadros de 400 ms con la CPU lenta.
       - Son unas 3 600 líneas en 625 piezas. En producción va a 132 cuadros por segundo, con el peor cuadro en 34 ms, y a 37 con la CPU cuatro veces más lenta. El único cuadro largo es el montaje inicial, cuando el formulario ya está listo. Sin canvas, sin filtros y sin bucles.
     - **La luz del lienzo:**
-      - Cada contorno se graba con un cometa en la punta de su propia línea: una estela lila tenue de 72 unidades, un núcleo blanco de 20 y un punto de luz de 6. Las tres terminan en la punta del trazo y se apagan cuando la línea termina. El rayado no lleva luz: serían chispas. En la gloria, los cometas salen del sello y se pierden donde el cielo se desvanece.
+      - Cada contorno se graba con un cometa en la punta de su propia línea: una estela lila tenue de 72 unidades, un núcleo blanco de 20 y un punto de luz de 6. Las tres terminan en la punta del trazo y se apagan cuando la línea termina. El rayado no lleva luz: serían chispas. Desde el 2026-12-14, solo llevan cometa los contornos de 120 unidades o más (206 de 417 piezas); con 40 eran 300 cometas y más de 1.800 animaciones a la vez, y un equipo lento se trababa. El rayado va de a pasadas de 24 líneas. En la gloria, los cometas salen del sello y se pierden donde el cielo se desvanece.
       - Una **luz rasante** cruza el lienzo en diagonal una vez, de 0,9 s a 5,9 s, y pasa por las columnas mientras se levantan. Son dos capas con el mismo recorrido: una en `overlay`, que hace brillar lo grabado, y un velo en `screen`, el aire iluminado.
       - Detrás del templo sube una **lumbre** lila a medida que crece la obra; queda encendida y tenue, más viva al pie de la puerta.
       - Cuando el sello del frontón termina de grabarse, se enciende y guarda un poco de luz. Enseguida, un destello cruza IUS en el nombre.
@@ -825,8 +825,8 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
         - El medallón se ubica sobre el dibujo con unidades de contenedor (`.sello-capa`, `container-type: size`), con la misma cuenta que `xMidYMax slice`: unidad = máx(ancho / 2400, alto / 640), centro horizontal y 518 unidades sobre el pie. Medido a 1440, 1920, 768, 844 y 390 px de ancho, cae justo sobre el sello (0 px de diferencia).
         - El contenedor no va en `.palacio-obra`: la contención armaría un contexto de apilado propio, el palacio pasaría por delante del texto y la luz rasante dejaría de mezclarse con el fondo.
         - Primero se probó girarlo dentro del SVG del palacio: costaba un 12 % del hilo principal con la página quieta, aun a pasos (`steps()`). En capas, 0,5 %.
-      - Las luces de los trazos solo existen mientras dura la obra. Con movimiento reducido no hay luces ni recorrido: la lumbre y el sello aparecen quietos.
-    - Se monta cuando el navegador queda libre, después del formulario, en su propio chunk (28 KB comprimido). Se graba la primera vez de la carga; al pasar entre «Ingresar» y «Crear cuenta», y con movimiento reducido, aparece terminado.
+      - Las luces de los trazos solo existen mientras dura la obra. Con movimiento reducido o en modo liviano (§15.5) no hay luces ni recorrido: el palacio aparece terminado, y la lumbre y el sello, quietos. Si el modo liviano se activa a mitad de la obra, el palacio se completa de una vez.
+    - Se monta cuando el navegador queda libre, después del formulario, en su propio chunk (28 KB comprimido), que se pide al montar el acceso: así está listo cuando llega su turno. Se graba la primera vez de la carga; al pasar entre «Ingresar» y «Crear cuenta», y con movimiento reducido, aparece terminado.
     - Sin cartel.
   - A la derecha, el formulario sobre papel, con **el mazo** junto al título. Cuando el sello se imprime, el mazo golpea en silencio; al ingresar, golpea con sonido y recién entonces empieza la transición.
   - El botón «Ingresar» ocupa todo el ancho del formulario.
@@ -1291,7 +1291,8 @@ Sombras internas con `animation-timeline: scroll()` (o con `IntersectionObserver
 
   Con movimiento reducido, un fundido de 160 ms.
 - **Entre pantallas** («el expediente cambia de hoja»):
-  - View Transitions iniciadas por la app (`navigateWithTransition`): la hoja vieja se aleja y la nueva entra desde el lado hacia el que se avanza;
+  - View Transitions iniciadas por la app (`navigateWithTransition`): la hoja vieja se aleja y la nueva entra desde el lado hacia el que se avanza. Solo se deslizan y se funden: sin desenfoque ni recorte sobre la captura de la pantalla entera, que trababa un equipo lento;
+  - el fondo de seguridad entra enseguida, en 600 ms (antes, 1,4 s); el filete y la viñeta arrancan cuando la hoja ya entró, a los 420 y 450 ms;
   - sin View Transition, `.pantalla[data-entra]` con un fundido corto;
   - nunca `view-transition-name` en el título.
 - **Acceso ⇄ plataforma:** el mazo golpea, el panel de tinta se vuelve el riel (720 ms) y el sello viaja al del riel.
@@ -1327,9 +1328,23 @@ Cada momento tiene un cuadro final estático que comunica lo mismo con movimient
 ### 15.5 Movimiento reducido y rendimiento
 
 - **Movimiento reducido** (`prefers-reduced-motion: reduce`): quita desplazamientos, escalas, trazos y escalonados, y conserva los fundidos de 120 a 160 ms y los cambios de color de estado. Los loops muestran un cuadro fijo.
+- **Modo liviano** (`src/lib/movimiento.ts`, `:root[data-movimiento="liviano"]`), desde el 2026-12-14. En un equipo lento, los adornos quedan como con movimiento reducido:
+  - el palacio y los aros del acceso aparecen terminados, con un fundido de 600 ms;
+  - el filete, la viñeta y el fondo ya están; el elenco no respira;
+  - las pantallas cambian con un fundido (160 y 200 ms), el acceso entra sin la transición del panel y el tema cambia con un fundido;
+  - el menú se pliega sin animar su ancho.
+
+  Lo que orienta sigue: el deslizador del menú, los diálogos, los avisos y la retroalimentación de los botones. Se activa solo:
+  - con dos núcleos o menos, 2 GB de memoria o menos, o el ahorro de datos pedido;
+  - o si, midiendo los primeros 8 s y las primeras seis navegaciones, se juntan ocho cuadros de más de 50 ms (al navegar, de más de 100 ms: los de 50 a 100 ms son el armado de la pantalla nueva). Los huecos de 900 ms o más no cuentan: son el sistema que dejó de dibujar la ventana.
+
+  Se recuerda 30 días en el equipo (`iusia-movimiento`). Guardar `{"modo":"completo"}` lo deja fijo con todo animado, sin medir.
 - **Rendimiento:**
   - 60 fps con la liquidación de 300 filas;
   - una sola animación costosa a la vez;
+  - un adorno es una sola animación, no una por trazo: el filete se abre con un recorte, no con 43 trazos;
+  - nunca `filter: blur()` ni `clip-path` sobre una captura de View Transition de la pantalla entera;
+  - no animar ancho ni alto para achicar algo: `scale`;
   - los loops se pausan fuera de pantalla.
 - **INP < 200 ms y CLS < 0,1:**
   - `scrollbar-gutter: stable`;

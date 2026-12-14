@@ -100,16 +100,15 @@ describe('Ficha en carga', () => {
 })
 
 describe('Filete', () => {
-  it('separa cada trazo para dibujarlo, con los del centro antes que los de los extremos', () => {
+  it('es un solo grabado decorativo, con sus dos trazos enteros: se abre con un recorte, no trazo por trazo', () => {
     const { container } = render(<Filete />)
     const svg = container.querySelector('svg.filete')!
     const trazos = [...svg.querySelectorAll('path')]
 
     expect(svg).toHaveAttribute('aria-hidden', 'true')
-    expect(trazos.length).toBeGreaterThan(20)
-    expect(trazos.every((trazo) => trazo.getAttribute('pathLength') === '1')).toBe(true)
-    const retrasos = trazos.map((trazo) => Number.parseInt(trazo.style.getPropertyValue('--retraso')))
-    expect(Math.min(...retrasos)).toBeLessThan(50)
-    expect(Math.max(...retrasos)).toBeGreaterThan(400)
+    // Las líneas finas y las gruesas, cada una con todos sus tramos: una animación para todo el filete (DESIGN.md §15.5).
+    expect(trazos).toHaveLength(2)
+    expect(trazos.every((trazo) => (trazo.getAttribute('d')?.match(/M/g) ?? []).length > 10)).toBe(true)
+    expect(trazos.some((trazo) => trazo.hasAttribute('pathLength') || trazo.style.getPropertyValue('--retraso'))).toBe(false)
   })
 })

@@ -2655,12 +2655,13 @@ a.case-thread-link:hover {
   background: var(--surface-canvas);
 }
 
+/* La hoja que sale y la que entra solo se deslizan y se funden: así la transición va entera en la tarjeta gráfica.
+   Con desenfoque y recorte sobre la captura de toda la pantalla, un equipo lento se trababa al cambiar de pantalla. */
 @keyframes hoja-sale {
   to {
     opacity: 0;
     translate: 0 -2.5rem;
     scale: 0.97;
-    filter: blur(6px);
   }
 }
 
@@ -2669,7 +2670,6 @@ a.case-thread-link:hover {
     opacity: 0;
     translate: 0 2.5rem;
     scale: 0.97;
-    filter: blur(6px);
   }
 }
 
@@ -2677,12 +2677,6 @@ a.case-thread-link:hover {
   from {
     opacity: 0;
     translate: 0 3rem;
-    filter: blur(8px);
-    clip-path: inset(0 0 35% 0 round 1rem);
-  }
-
-  to {
-    clip-path: inset(0 0 0 0 round 0);
   }
 }
 
@@ -2690,12 +2684,6 @@ a.case-thread-link:hover {
   from {
     opacity: 0;
     translate: 0 -3rem;
-    filter: blur(8px);
-    clip-path: inset(35% 0 0 0 round 1rem);
-  }
-
-  to {
-    clip-path: inset(0 0 0 0 round 0);
   }
 }
 
@@ -7740,10 +7728,9 @@ html {
     block-size: 1.125rem;
   }
 
-  .app-shell[data-rail="collapsed"] .app-rail .app-nav-link svg {
-    inline-size: 1rem;
-    block-size: 1rem;
-  }
+  /* 18 px a 16 px con una escala: no mueve nada alrededor. Animar el ancho y el alto de los doce íconos recalculaba
+     el diseño en cada cuadro del plegado. */
+  .app-shell[data-rail="collapsed"] .app-rail .app-nav-link svg { scale: 0.889; }
 
   .app-rail-toggle:is(:hover, :focus-visible) {
     color: #fff;
@@ -7815,7 +7802,7 @@ html {
 
 @media (min-width: 62rem) and (prefers-reduced-motion: no-preference) {
   .app-shell { transition: grid-template-columns 440ms cubic-bezier(0.32, 0.72, 0, 1); }
-  .app-rail .app-nav-link svg { transition: inline-size 300ms var(--ease-out), block-size 300ms var(--ease-out); }
+  .app-rail .app-nav-link svg { transition: scale 300ms var(--ease-out); }
   /* La columna se va rápido y vuelve cuando el riel ya casi terminó de moverse. */
   .app-rail-grabado { transition: opacity 240ms var(--ease-out), translate 240ms var(--ease-out); }
   .app-rail-inner[data-grabado="si"] .app-rail-grabado {
@@ -8933,13 +8920,14 @@ button.app-account[aria-expanded="true"] .app-account-chevron { rotate: 180deg; 
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .vineta { animation: vineta-revelar 1200ms var(--ease-out) 80ms both; }
-  .vineta::after { animation: vineta-brillo 1600ms cubic-bezier(0.45, 0, 0.2, 1) 700ms both; }
+  /* Arranca cuando la hoja nueva ya entró: así no se suma a la transición de la pantalla. */
+  .vineta { animation: vineta-revelar 1200ms var(--ease-out) 450ms both; }
+  .vineta::after { animation: vineta-brillo 1600ms cubic-bezier(0.45, 0, 0.2, 1) 1050ms both; }
 
   /* Al bajar, la viñeta flota más lento que el contenido y se desvanece (donde el navegador lo permite). */
   @supports (animation-timeline: scroll()) {
     .vineta {
-      animation: vineta-revelar 1200ms var(--ease-out) 80ms both, vineta-flota linear both;
+      animation: vineta-revelar 1200ms var(--ease-out) 450ms both, vineta-flota linear both;
       animation-timeline: auto, scroll(root);
       animation-range: normal, 0 26rem;
     }
@@ -9218,7 +9206,7 @@ body { background-image: var(--grano-papel); }
 
 /*
  * El filete: bajo el título de cada pantalla, una roseta con volutas y líneas que se afinan (componente `Filete`). Al
- * entrar, cada trazo se dibuja como con pluma: la roseta primero y los extremos después.
+ * entrar se abre desde la roseta hacia los extremos con un solo recorte, cuando la hoja nueva ya terminó de entrar.
  */
 .filete {
   display: block;
@@ -9232,7 +9220,6 @@ body { background-image: var(--grano-papel); }
 
 .filete-borde { stop-color: color-mix(in oklab, var(--hue, var(--brand)) 55%, var(--surface-paper)); }
 .filete-centro { stop-color: var(--hue, var(--brand)); }
-.filete path { stroke-dasharray: 1 1; }
 
 /*
  * La orla: el cordón de un billete en el canto superior de las superficies de tinta (el veredicto, el pórtico de
@@ -9305,24 +9292,25 @@ body { background-image: var(--grano-papel); }
 .entrega-portada::after { inset-inline-end: 0.75rem; scale: -1 -1; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .filete path { animation: filete-dibuja 1300ms cubic-bezier(0.45, 0.05, 0.25, 1) calc(250ms + var(--retraso, 0ms)) both; }
-  .pantalla::before { animation: fondo-entra 1400ms var(--ease-out) both; }
+  .filete { animation: filete-abre 1100ms cubic-bezier(0.45, 0.05, 0.25, 1) 420ms both; }
+  /* El fondo es lo primero que se ve: entra enseguida y rápido (va en la tarjeta gráfica, no estorba a la transición). */
+  .pantalla::before { animation: fondo-entra 600ms var(--ease-out) both; }
   :is(.result-primary, .cuenta-portada)::before,
   .inicio-portico::after { animation: orla-brillo 2200ms cubic-bezier(0.45, 0, 0.2, 1) 600ms both; }
 
   @supports (animation-timeline: scroll()) {
     .pantalla::before {
-      animation: fondo-entra 1400ms var(--ease-out) both, fondo-flota linear both;
+      animation: fondo-entra 600ms var(--ease-out) both, fondo-flota linear both;
       animation-timeline: auto, scroll(root);
       animation-range: normal, 0 30rem;
     }
   }
 }
 
-@keyframes filete-dibuja {
-  from { stroke-dashoffset: 1; opacity: 0; }
-  8% { opacity: 1; }
-  to { stroke-dashoffset: 0; }
+@keyframes filete-abre {
+  from { clip-path: inset(0 50% 0 50%); opacity: 0; }
+  10% { opacity: 0.85; }
+  to { clip-path: inset(0 0 0 0); }
 }
 
 @keyframes fondo-entra { from { opacity: 0; translate: 0 -0.75rem; } }
@@ -10851,4 +10839,41 @@ body { background-image: var(--grano-papel); }
   border-radius: 999px;
   background: var(--surface-recessed);
   color: var(--text-muted);
+}
+
+/* ══ Modo liviano (DESIGN.md §15.5) ═══════════════════════════════════════════════════════════════════════════════
+   En un equipo lento (src/lib/movimiento.ts), los adornos quedan quietos como con movimiento reducido: el palacio y
+   los aros del acceso aparecen terminados, el filete, la viñeta y el fondo ya están, y el elenco no respira. Las
+   pantallas cambian con un fundido y el menú se pliega sin animar su ancho. Lo que orienta sigue: el deslizador del
+   menú, los diálogos y los avisos. */
+:root[data-movimiento="liviano"] :is(
+  .palacio-obra, .palacio-obra *, .aros *, .acceso-roseta, .acceso-tinta .nombre-iusia-ius, .inicio-hero,
+  .filete, .vineta, .pantalla, .inicio-portico *, .elenco *, .personaje, .personaje *, .state-art *
+),
+:root[data-movimiento="liviano"] :is(
+  .pantalla, .vineta, .inicio-hero, .inicio-portico, .result-primary, .cuenta-portada, .nombre-iusia-ius
+)::before,
+:root[data-movimiento="liviano"] :is(
+  .pantalla, .vineta, .inicio-hero, .inicio-portico, .result-primary, .cuenta-portada, .nombre-iusia-ius
+)::after {
+  animation: none !important;
+}
+
+/* El palacio terminado aparece de una vez, con un fundido que va en la tarjeta gráfica. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-movimiento="liviano"] .palacio-obra { animation: hoja-fundido-entra 600ms ease both !important; }
+}
+
+:root[data-movimiento="liviano"] .palacio-luces { display: none; }
+
+:root[data-movimiento="liviano"] :is(.app-shell, .app-rail .app-nav-link svg, .app-rail-grabado) {
+  transition: none !important;
+}
+
+:root[data-movimiento="liviano"]::view-transition-old(contenido) {
+  animation: hoja-fundido-sale 160ms ease both;
+}
+
+:root[data-movimiento="liviano"]::view-transition-new(contenido) {
+  animation: hoja-fundido-entra 200ms ease both;
 }

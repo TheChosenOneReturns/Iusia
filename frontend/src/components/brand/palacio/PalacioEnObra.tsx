@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { movimientoPermitido } from '../../../lib/movimiento'
+import { adornosPermitidos, useAdornos } from '../../../lib/movimiento'
 import { piezasDeLaObra, type Pieza } from './dibujo'
 import { PALACIO } from './obra'
 
@@ -62,11 +62,14 @@ const cometa = (pieza: Pieza, capa: (typeof COMETA)[number]): CSSProperties =>
  * - detrás del templo sube una lumbre a medida que la obra crece, y al final se asienta en el sello del frontón.
  *
  * Al terminar, las piezas se reemplazan por las rutas completas, que se ven igual y pesan cien veces menos. `animar`
- * en falso, o con movimiento reducido, aparece terminado y con la lumbre quieta. Solo líneas y degradés.
+ * en falso, con movimiento reducido o en modo liviano, aparece terminado y con la lumbre quieta. Solo líneas y degradés.
  */
 export function PalacioEnObra({ animar, className }: { animar: boolean; className?: string }) {
   const { alto, fases } = PALACIO
-  const [enObra, setEnObra] = useState(() => animar && movimientoPermitido())
+  const [enObraInicial, setEnObra] = useState(() => animar && adornosPermitidos())
+  // Si el equipo resulta lento a mitad del dibujo (modo liviano), el palacio aparece terminado.
+  const adornos = useAdornos()
+  const enObra = enObraInicial && adornos
   useEffect(() => {
     if (!enObra) return
     const id = window.setTimeout(() => setEnObra(false), (FIN + 0.3) * 1000)

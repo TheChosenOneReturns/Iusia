@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { piezasDeLaObra, type Pieza } from '../../components/brand/palacio/dibujo'
 import type { FaseObra, Obra } from '../../components/brand/palacio/tipos'
-import { movimientoPermitido } from '../../lib/movimiento'
+import { adornosPermitidos } from '../../lib/movimiento'
 
 /** Lo que pide la pieza cuando se acerca a la vista: el módulo de su obra (`import()`), que llega en un chunk aparte. */
 export type CargarObra = () => Promise<Obra>
@@ -140,7 +140,7 @@ export function ObraGrabada({
     let vigente = true
     void pedir(cargar).then((llegada) => {
       if (!vigente) return
-      const animar = dibujar && movimientoPermitido() && !yaDibujada(sesion)
+      const animar = dibujar && adornosPermitidos() && !yaDibujada(sesion)
       setObra(llegada)
       setEnObra(animar)
       if (animar) marcarDibujada(sesion)
