@@ -72,9 +72,9 @@ frontend ──HTTP /v1──▶ api/ (FastAPI) ──▶ motor/ (cálculo puro,
 | B-10 | Constancia de cálculo en el servidor | 1 | P0 | Sí | No | Hecho (T-58, T-59) |
 | B-11 | Versión del motor y manifiesto de datos | 1 | P0 | Sí | No | Hecho (T-58, T-59) |
 | B-12 | Linaje por paso y registro de criterios | 1 | P1 | Sí | Estado de cada criterio | En curso (registro y criterios aplicados: T-112, T-113; faltan los insumos por paso) |
-| B-13 | Verificación pública | 1 | P1 | Sí | No | En curso (falta el documento, con B-15) |
+| B-13 | Verificación pública | 1 | P1 | Sí | No | Hecho (T-58 a T-60 y T-118 a T-120) |
 | B-14 | Reproducir y comparar constancias | 1 | P1 | Sí | No | Hecho (T-61, T-62; falta reproducir con la imagen de la versión sellada) |
-| B-15 | Documentos de entrega en el servidor | 1 | P1 | Sí | No | — |
+| B-15 | Documentos de entrega en el servidor | 1 | P1 | Sí | No | Hecho (T-118 a T-120; falta validar con veraPDF) |
 | B-16 | Conciliación con ANSES | 1 | P1 | Sí | No | — |
 | B-17 | Variantes de la Ley 27.609 | 2 | P0 comercial | Sí | **Sí** | — |
 | B-18 | Escenarios comparativos | 2 | P1 | Sí | No | — |
@@ -306,6 +306,15 @@ Es la pieza que diferencia a Iusia. Hoy el resultado explica cada paso. Después
   - el PDF valida como PDF/A;
   - la planilla recalculada por Excel da los mismos totales al centavo;
   - un expediente grande se parte en archivos de menos de 5 MB.
+- **Hecho (T-118 a T-120):**
+  - `GET /v1/casos/{caso_id}/constancias/{constancia_id}/documento?formato=pdf|xlsx`, en el caso y no en `/v1/constancias/{id}`, porque necesita la sesión del estudio. Lo arma `backend/documentos/` con fpdf2 (PDF/A-3B), segno (QR) y XlsxWriter, en versiones fijas.
+  - El PDF lleva IBM Plex Sans incrustada (licencia OFL) y adjunta `constancia.json`: los sellos, la solicitud y la respuesta en JSON canónico.
+  - La misma constancia da el mismo archivo byte a byte en cualquier proceso: la fecha del documento, la del adjunto y la del perfil sRGB son fijas, y el /ID sale de la huella del registro.
+  - El servidor guarda la huella de cada documento que entrega (tabla `documentos_emitidos`). `POST /v1/verificacion/{codigo}/documento` la compara (B-13).
+  - En el Excel, el interés y el total de cada mes, el haber de cada mes de la movilidad y el haber entre los topes llevan fórmula solo si la misma cuenta, con el redondeo de Excel, da el valor sellado. Si no, llevan el valor y una nota.
+- **Falta:**
+  - validar el PDF con veraPDF, que no está en esta PC;
+  - partir en archivos de menos de 5 MB, que hoy no hace falta: una liquidación de 360 meses pesa unos 170 KB.
 
 ### B-16 · Conciliación con ANSES
 

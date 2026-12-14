@@ -57,6 +57,25 @@ Reglas:
   - Tipos, lint y build. Unitarios y e2e con las fallas por tiempo de siempre (inicio, navegación, Calculadoras), que pasan solas.
 - **Pendiente para la otra parte:** revisar el PR.
 
+### 2026-12-13 · claude/t119-backend-documentos · documentos de la constancia y verificación del archivo (T-119, #334, B-15 y B-13)
+
+- **Decisión:** `backend/documentos/` arma el PDF y el Excel desde `ConstanciaDetalle`, sin recalcular. Usa fpdf2 (PDF/A-3B), segno (QR) y XlsxWriter, dependencias nuevas con versión fija (también Pillow, que usa fpdf2): la huella del archivo depende de cómo lo escriben.
+- **Decisión:** la fuente es IBM Plex Sans, la del frontend, incrustada. `documentos/fuentes/` tiene los subconjuntos latino, latino extendido y griego (por la Σ de las fórmulas de ARCA) fusionados con fontTools desde los archivos de Fontsource, con su licencia OFL.
+- **Decisión:** el mismo archivo en cualquier proceso.
+  - fpdf2 escribe en el XMP la hora de generación: se reemplaza por la de la constancia, del mismo largo.
+  - Little CMS pone la hora en la cabecera del perfil sRGB: se fija.
+  - El /ID sale de la huella del registro.
+  - El Excel lleva como fecha de creación la de la constancia.
+- **Decisión:** el servidor no guarda los archivos, solo sus huellas: migración 5, tabla `documentos_emitidos` (huella, constancia, formato y primera entrega). `verificarDocumento` lee el cuerpo crudo, hasta 10 MB.
+- **Decisión:** en el Excel, una celda lleva fórmula solo si la misma cuenta, con el redondeo de Excel (15 cifras y lejos del cero), da el valor sellado. Si no, lleva el valor y una nota; por ejemplo, el enero de Badaro o un mes con tasa de ARCA.
+- **Verificación:** 1554 tests, 15 nuevos.
+  - Un PDF original verifica y uno con un byte cambiado no; el Excel también se verifica.
+  - El ejemplo `verificacion-documento.json` es la huella del PDF de la constancia de ejemplo.
+  - Una liquidación de 360 meses pesa unos 170 KB.
+- **No verificado:** que el PDF valide como PDF/A con veraPDF (no está en esta PC). Partir los archivos de más de 5 MB queda para cuando haga falta.
+- **Pendiente para la otra parte:** la pantalla de T-120 (#335) ofrece las descargas y la verificación de un archivo.
+
+
 ### 2026-12-13 · claude/t118-contrato-documentos · documentos de la constancia y verificación del archivo (T-118, #333, B-15 y B-13)
 
 - **Contexto:** el humano pidió el PDF con QR y su verificación (B-15 y la parte que faltaba de B-13).
