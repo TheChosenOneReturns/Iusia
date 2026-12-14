@@ -13,6 +13,7 @@ import { criteria } from '../caso/caseDraft'
 import { appliesGeneralRules, differentialDetails, differentialLabels, type DifferentialDetail } from '../caso/differentialRegime'
 import { regimeDetails, regimeLabels, scopeLabels, type RegimeDetail } from '../caso/specialRegime'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
+import { ConstanciaImpresa } from '../exportacion/ConstanciaImpresa'
 import { initialReport } from '../exportacion/reportData'
 import { calculateInitial, comparisonAmounts, type InitialCalculation } from './initialCalculation'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
@@ -50,6 +51,9 @@ function scopeText(scopes: readonly (keyof typeof scopeLabels)[]) {
 }
 
 type HaberInicialResultado = components['schemas']['HaberInicialResultado']
+
+/** Las etapas del caso guardado que respaldan este resultado: el haber y, si se comparó, la comparación. */
+const ETAPAS_DEL_HABER = ['haber_inicial', 'comparacion'] as const
 
 const topeAplicado = {
   ninguno: 'Sin ajuste por mínimo o máximo',
@@ -258,11 +262,12 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
         <PageHeader icon={WalletCards} title="Resultado y trazabilidad del haber inicial" headingRef={heading} vineta="balanza"
           describedBy={comparison?.error ? 'comparison-error' : undefined}
           before={<Link to="/caso" className="pagina-volver no-print"><ArrowLeft aria-hidden="true" size={15} /> Ir a la carga del caso</Link>}
-          actions={calculation && result ? <ExportToolbar buildReport={() => initialReport(calculation, apiEnv.mode === 'mock')} /> : undefined} />
+          actions={calculation && result ? <ExportToolbar buildReport={() => initialReport(calculation, apiEnv.mode === 'mock')} etapas={ETAPAS_DEL_HABER} /> : undefined} />
       )}
 
       {calculation && result ? (
         <>
+          <ConstanciaImpresa etapas={ETAPAS_DEL_HABER} />
           {apiEnv.mode === 'mock' && (
             <div className="callout-banner is-warning m-0">
               <p className="m-0 font-medium">

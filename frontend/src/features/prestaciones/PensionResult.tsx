@@ -12,6 +12,7 @@ import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { hasMonthlyPayment, monthlyConcepts } from '../garantias/guarantees'
 import { zonasAustrales } from '../caso/caseLabels'
 import { MonthlyPayment } from '../garantias/MonthlyPayment'
+import { ConstanciaImpresa } from '../exportacion/ConstanciaImpresa'
 
 function percentage(value: string) {
   return value.replace('.', ',') + ' %'
@@ -44,6 +45,7 @@ export function PensionResult({ result, focusResult = true, siguiente }: {
 
   return (
     <section className="grid min-w-0 gap-5" aria-labelledby="pension-result">
+      <ConstanciaImpresa etapas={['pension']} />
       <div id="pension-veredicto" className="surface min-w-0 overflow-hidden scroll-mt-16">
         <div className="result-primary grid gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">

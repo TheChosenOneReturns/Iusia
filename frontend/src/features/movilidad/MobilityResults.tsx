@@ -12,6 +12,7 @@ import { formulaNames } from '../../lib/courtIntervals'
 import { formatPeriodo } from '../../lib/format'
 import { useChangedCells } from '../../lib/useChangedCells'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
+import { ConstanciaImpresa } from '../exportacion/ConstanciaImpresa'
 import { movementReport } from '../exportacion/reportData'
 import { MobilityChart } from './MobilityChart'
 import type { MovementResult } from './movementDraft'
@@ -202,8 +203,10 @@ export function MobilityResults({
             {' · '}Datos de <time dateTime={base.version_datos} className="tabular-amount">{formatPeriodo(base.version_datos)}</time>
           </p>
         </div>
-        <ExportToolbar buildReport={() => movementReport(legal, judicial, apiEnv.mode === 'mock')} />
+        <ExportToolbar buildReport={() => movementReport(legal, judicial, apiEnv.mode === 'mock')} etapas={['movilidad']} />
       </div>
+
+      <ConstanciaImpresa etapas={['movilidad']} />
 
       {apiEnv.mode === 'mock' && (
         <div className="callout-banner is-warning m-0">

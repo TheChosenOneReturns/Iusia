@@ -1,12 +1,13 @@
-import { ArrowLeft, Printer, Scale, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, Printer, Scale } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
 import { useSession } from '../../lib/casos/session'
-import { selloVigente, separar, type ConstanciaCitada, type Etapa } from '../../lib/casos/resultados'
+import { selloVigente, separar, type Etapa } from '../../lib/casos/resultados'
 import { formatPeriodo } from '../../lib/format'
 import { StateIllustration } from '../../components/ui/StateIllustration'
-import { CodigoQr } from '../../components/ui/CodigoQr'
+import { ConstanciasCitadas } from './ConstanciaImpresa'
+import { EnElExpediente } from './constanciasVigentes'
 import { Vineta } from '../../components/brand/Vineta'
 import { HaberInicialPage } from '../haber-inicial/HaberInicialPage'
 import { RetiroResult } from '../prestaciones/RetiroPage'
@@ -24,31 +25,6 @@ const etapasDeSeccion: Record<SectionKey, Etapa[]> = {
   pension: ['pension'],
   movilidad: ['movilidad'],
   liquidacion: ['liquidacion'],
-}
-
-/**
- * El código de cada constancia, su QR y dónde verificarla, para que quien reciba el papel lo compruebe sin cuenta:
- * con el teléfono, escaneando, o escribiendo la dirección.
- */
-function Constancias({ constancias }: { constancias: ConstanciaCitada[] }) {
-  if (constancias.length === 0) return null
-  return (
-    <div className="entrega-constancia">
-      <ShieldCheck aria-hidden="true" size={16} strokeWidth={1.9} className="shrink-0" />
-      <div className="grid min-w-0 gap-2">
-        <span className="font-semibold">{constancias.length === 1 ? 'Constancia de cálculo' : 'Constancias de cálculo'}</span>
-        {constancias.map((constancia) => (
-          <div key={constancia.id} className="entrega-constancia-fila">
-            <CodigoQr valor={constancia.verificacion_url} etiqueta={`QR para verificar la constancia ${constancia.codigo_verificacion}`} />
-            <span className="grid min-w-0 gap-0.5">
-              <code>{constancia.codigo_verificacion}</code>
-              <span>Escaneá el código o verificala en <span className="entrega-constancia-url">{constancia.verificacion_url}</span></span>
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
 }
 
 /**
@@ -136,8 +112,8 @@ export function EntregaPage() {
       {sections.map((key, index) => (
         <section key={key} id={`entrega-${key}`} className="entrega-seccion" data-seccion={key} aria-labelledby={`entrega-${key}-titulo`}>
           <h2 id={`entrega-${key}-titulo`} className="entrega-seccion-titulo">{index + 1}. {sectionTitles[key]}</h2>
-          <Constancias constancias={constanciasDe(key)} />
-          {body[key]()}
+          <ConstanciasCitadas constancias={constanciasDe(key)} />
+          <EnElExpediente.Provider value={true}>{body[key]()}</EnElExpediente.Provider>
         </section>
       ))}
     </div>

@@ -1,6 +1,9 @@
 import { ChevronDown, Download, FolderOutput, Printer, Send } from 'lucide-react'
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
 import type { WorkbookReport } from './reportData'
+import type { Etapa } from '../../lib/casos/resultados'
+import { casosModo } from '../../lib/casos'
+import { useConstanciasVigentes } from './constanciasVigentes'
 import { showToast } from '../../lib/toast'
 import { useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
 import { downloadWorkbook } from './download'
@@ -10,14 +13,24 @@ const DeliveryPanel = lazy(() => import('./DeliveryPanel').then((m) => ({ defaul
 /**
  * Una sola acción «Entregar», junto al título (DESIGN.md §11.6): abre el menú con imprimir, la planilla y el
  * expediente completo. Antes eran tres botones del mismo peso arriba del veredicto.
+ *
+ * `etapas`: las del caso guardado que respaldan este resultado. Con ellas, «Imprimir / Guardar PDF» dice si el papel
+ * lleva el QR de su constancia o si falta guardar el caso para que el servidor lo selle.
  */
-export function ExportToolbar({ buildReport }: { buildReport: () => WorkbookReport }) {
+export function ExportToolbar({ buildReport, etapas = [] }: { buildReport: () => WorkbookReport; etapas?: readonly Etapa[] }) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState(false)
   const [open, setOpen] = useState(false)
   const [panel, setPanel] = useState(false)
   const markStage = useMarkStage()
   const store = useCaseStore()
+  const constancias = useConstanciasVigentes(etapas)
+  // La demostración no sella: ahí no se promete ni se pide nada.
+  const detalleImpresion = etapas.length === 0 || casosModo !== 'api'
+    ? 'Este resultado, en A4'
+    : constancias.length > 0
+      ? 'Este resultado, en A4, con el QR de su constancia'
+      : 'Sin QR todavía: guardá el caso para que se selle'
   const menuId = useId()
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -75,7 +88,7 @@ export function ExportToolbar({ buildReport }: { buildReport: () => WorkbookRepo
             <Printer aria-hidden="true" size={16} />
             <span className="grid text-start">
               <span>Imprimir / Guardar PDF</span>
-              <small>Este resultado, en A4</small>
+              <small>{detalleImpresion}</small>
             </span>
           </button>
           <button type="button" data-menu-item className="entregar-opcion" aria-label={pending ? 'Preparando Excel…' : 'Descargar Excel'} aria-disabled={pending} onClick={() => void download()}>

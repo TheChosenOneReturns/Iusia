@@ -21,6 +21,8 @@ import { SessionContext, type SessionValue } from '../../src/lib/casos/session'
 
 const downloadWorkbook = vi.fn(async () => undefined)
 vi.mock('../../src/features/exportacion/download', () => ({ downloadWorkbook: (...args: unknown[]) => downloadWorkbook(...(args as [])) }))
+// Con cuentas reales el servidor sella: «Entregar» dice si el papel lleva el QR (la demostración no sella).
+vi.mock('../../src/lib/casos', async (original) => ({ ...(await original<typeof import('../../src/lib/casos')>()), casosModo: 'api' }))
 
 type Result = components['schemas']['HaberInicialResultado']
 const haber = haberResult.value as Result
@@ -123,6 +125,42 @@ describe('Expediente completo', () => {
     expect(screen.queryByText('M0V1L1D4D000-P8ZBS996')).not.toBeInTheDocument()
     expect(screen.getAllByRole('img', { name: /^QR para verificar/ })).toHaveLength(1)
     expect(screen.getByText(/Hay resultados sin constancia/)).toBeInTheDocument()
+  })
+
+  it('al imprimir un resultado suelto, su constancia vigente va arriba con el QR, solo en el papel', async () => {
+    const user = userEvent.setup()
+    const store = caseStore()
+    const actuales = separar(store.snapshot()).resultados
+    const constancia = {
+      id: 'cst_m0v1l1d4d000', codigo_verificacion: 'M0V1L1D4D000-P8ZBS996', verificacion_url: 'https://iusia.test/verificacion/M0V1L1D4D000-P8ZBS996',
+      calculo: 'movilidad' as const, creada: '2026-12-06T11:40:00-03:00',
+    }
+    const sesion = (firmaDeMovilidad: string) => ({
+      estado: 'activa', sesion: null, casoAbierto: {
+        id: 'caso_7f3a9c2e41', nombre: 'Pérez Ficticio, Juan', version: 4,
+        sellos: { movilidad: { firma: firmaDeMovilidad, constancias: [constancia] } },
+      },
+    }) as unknown as SessionValue
+    const pantalla = (valor: SessionValue) => (
+      <CaseStoreContext value={store}>
+        <SessionContext value={valor}>
+          <MemoryRouter><MobilityResults legal={movilidadResult.value as MovementResult} focusResult={false} /></MemoryRouter>
+        </SessionContext>
+      </CaseStoreContext>
+    )
+
+    const { rerender } = render(pantalla(sesion(firma(actuales.movilidad!))))
+    const qr = screen.getByRole('img', { name: 'QR para verificar la constancia M0V1L1D4D000-P8ZBS996' })
+    // En pantalla no se ve (`.solo-impresion`); al imprimir va arriba, con el código y la dirección.
+    expect(qr.closest('.solo-impresion')).not.toBeNull()
+    expect(screen.getByText('https://iusia.test/verificacion/M0V1L1D4D000-P8ZBS996')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Entregar' }))
+    expect(screen.getByRole('button', { name: 'Imprimir / Guardar PDF' })).toHaveTextContent('con el QR de su constancia')
+
+    // Recalculado sin guardar: el papel no lleva el código del cálculo anterior, y el menú pide guardar.
+    rerender(pantalla(sesion('otra')))
+    expect(screen.queryByRole('img', { name: /^QR para verificar/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Imprimir / Guardar PDF' })).toHaveTextContent('Sin QR todavía: guardá el caso para que se selle')
   })
 
   it('el panel de entrega muestra la portada y confirma la planilla con el momento G', async () => {
