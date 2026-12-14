@@ -1,0 +1,933 @@
+# Regímenes previsionales especiales y diferenciales: investigación y plan para Iusia
+
+**Estado:** borrador para revisión. No se implementó código.
+**Fecha:** 2026-12-14.
+**Autor:** claude, en la rama `claude/regimenes-especiales`.
+
+Este documento hace dos cosas. Primero reúne lo que dicen las normas y los fallos sobre los regímenes previsionales especiales y diferenciales del SIPA. Después propone cómo aplicarlos en Iusia, en etapas.
+
+Complementa, sin reemplazarlos, a:
+
+- [`informe-tecnico-haber-jubilatorio.md`](informe-tecnico-haber-jubilatorio.md);
+- [`primer-haber-variantes.md`](primer-haber-variantes.md), sección 5;
+- las guías del frontend para [especiales](guia-frontend-regimenes-especiales.md) y [diferenciales](guia-frontend-regimenes-diferenciales.md).
+
+## Índice
+
+1. [Resumen](#1-resumen)
+2. [Alcance, fuentes y cómo leer este documento](#2-alcance-fuentes-y-cómo-leer-este-documento)
+3. [Conceptos y fórmulas comunes](#3-conceptos-y-fórmulas-comunes)
+4. [Tabla comparativa](#4-tabla-comparativa)
+5. [Regímenes diferenciales](#5-regímenes-diferenciales)
+6. [Regímenes especiales](#6-regímenes-especiales)
+7. [Qué cubre hoy Iusia](#7-qué-cubre-hoy-iusia)
+8. [Diseño para Iusia](#8-diseño-para-iusia)
+9. [Plan por etapas](#9-plan-por-etapas)
+10. [Lo que no se verificó](#10-lo-que-no-se-verificó)
+11. [Fuentes](#11-fuentes)
+
+## 1. Resumen
+
+- **Dos familias.**
+  - Los **diferenciales** bajan la edad y los años de servicio por el tipo de tarea: insalubre, penosa o que envejece antes de tiempo. El haber es el del régimen general: PBU + PC + PAP.
+  - Los **especiales** cambian el haber: 82 % u 85 % de la remuneración del cargo, con movilidad propia. En el SIPA se pagan como un suplemento sobre el haber general.
+- **Lo que Iusia ya hace:**
+  - el haber inicial de los cinco regímenes especiales vigentes (docente, docente universitario, investigador, magistrado y Servicio Exterior);
+  - los requisitos de los diferenciales del catálogo: construcción, rural, Decreto 4257/68 arts. 1 y 2, discapacidad y ceguera.
+- **Lo que falta, en orden de prioridad:**
+  1. Ampliar el catálogo de diferenciales con las 19 actividades leídas del anexo del Decreto 633/2018 y afines. Hoy el usuario tiene que escribir la edad y los años a mano.
+  2. La movilidad propia de los especiales en la movilidad, la liquidación y el comparativo. Hoy una docente o un magistrado se liquidan con la movilidad general, que no es la suya.
+  3. La equivalencia de 1,2 años comunes por cada año diferencial (30/25) para la PC y la PAP. La aplicó la Cámara Federal de la Seguridad Social (*Nieva*, 2019; *López*, 2022). Se ofrecería como un reclamo posible, no como el haber de ANSES.
+  4. El prorrateo docente con servicios mixtos.
+  5. La jubilación especial de la Ley 27.675 (VIH y hepatitis B o C).
+  6. Aeronavegantes (bonificación por horas de vuelo), Antártida (cómputo doble) y dos regímenes diferenciales en un mismo caso.
+  7. Invalidez y pensión en los regímenes especiales.
+  8. Derechos adquiridos antes de la Ley 27.546 y regímenes derogados que todavía generan derechos, como la Ley 22.955.
+- **Cada etapa lleva tres PR:**
+  - el del contrato, aditivo en v1, que revisa antigravity;
+  - el del backend;
+  - el de la pantalla.
+- **Criterios pendientes:** los nuevos entran como `pendiente` en `data/criterios.csv` hasta que los valide un previsionalista.
+
+## 2. Alcance, fuentes y cómo leer este documento
+
+- **Alcance:** los regímenes del SIPA vigentes y los derogados que todavía generan derechos.
+  - Quedan fuera las Fuerzas Armadas y de seguridad, las cajas provinciales y municipales no transferidas y las cajas de profesionales. No se investigaron; solo importan para la reciprocidad.
+- **Fuentes oficiales:**
+  - normas: el portal de normativa de argentina.gob.ar (mismo número de InfoLEG), InfoLEG y el Boletín Oficial;
+  - fallos de la Corte Suprema: notas del Centro de Información Judicial (CIJ) y dictámenes de la Procuración General.
+  - Los fallos de cámara se leyeron en copias de vLex o de diarios jurídicos, que no son fuentes oficiales. Se dice en cada caso.
+- **Marcas:**
+  - **[no verificado]**: el dato no se pudo leer en una fuente oficial ni en una copia fiel del texto. Sale de un resumen, una nota periodística o un fragmento de búsqueda.
+  - **[releer]**: el dato se leyó, pero la redacción exacta conviene confirmarla antes de implementarlo.
+- **Enlaces:**
+  - `argentina.gob.ar/normativa/nacional/norma-N/texto` es la norma N de InfoLEG. También se abre en `servicios.infoleg.gob.ar/infolegInternet/verNorma.do?id=N`.
+  - Los enlaces se leyeron entre el 13 y el 14 de diciembre de 2026.
+- **Ejemplos:** todos son ficticios. Los montos no salen de ninguna persona ni de ninguna tabla real. Un «haber máximo» de un ejemplo es un número inventado para mostrar la cuenta.
+
+## 3. Conceptos y fórmulas comunes
+
+### 3.1 Diferencial, especial y edad reducida
+
+| Familia | Qué cambia | Haber | Ejemplos |
+| --- | --- | --- | --- |
+| Diferencial (tareas insalubres, penosas o de envejecimiento prematuro) | Menos edad y menos años de servicio | El del régimen general (Decreto 4257/68 art. 6) | Decreto 4257/68, Decreto 2136/74, Ley 20.740 |
+| Edad reducida por actividad o condición | Requisitos propios | El general, salvo lo que diga la ley | Construcción (Ley 26.494), rural (Ley 26.727), discapacidad (Ley 20.475), ceguera (Ley 20.888), VIH (Ley 27.675) |
+| Especial | Requisitos propios y haber como porcentaje del cargo, con movilidad propia | Suplemento sobre el haber general hasta el 82 % u 85 % | Docentes, universitarios, investigadores, Poder Judicial y Ministerio Público, Servicio Exterior |
+
+### 3.2 Prorrateo de servicios mixtos
+
+Lo usan los diferenciales que lo prevén: Decreto 4257/68 art. 7, Ley 26.727 art. 79, Res. SSS 18/2009 anexo ap. 4 y los decretos de cada actividad. Es la fórmula que ya aplica Iusia, documentada en `RegimenDiferencial` del contrato.
+
+```
+años equivalentes  n_eq = n_com + n_dif × N_gen / N_dif        (tiene que llegar a N_gen = 30)
+edad exigida       E    = E_gen − (E_gen − E_dif) × mín(1; n_dif / N_dif)
+```
+
+`E_gen` es 65 para el varón y 60 para la mujer.
+
+- **La fórmula de la edad no está leída en una norma.** El Decreto 4257/68 art. 7 remite al art. 65 del Decreto 55.211/35, que no se leyó. Es el criterio `EDAD_PRORRATEADA`, pendiente desde el issue #94.
+- **Si no se cumple el régimen**, se evalúa el régimen general con los servicios diferenciales como comunes. Rige la compensación de 2 años de edad excedente por cada año de servicio faltante (Ley 24.241 art. 19).
+- **Rural:** el exceso de edad también compensa contra la edad prorrateada. Es un criterio del instructivo PREV-11-32 de ANSES, que no se leyó en su texto oficial.
+
+**Ejemplo ficticio.** Varón con 15 años en minas subterráneas (Decreto 4257/68 art. 2 inc. b: 50 años de edad y 25 de servicios) y 12 años comunes.
+
+- n_eq = 12 + 15 × 30 / 25 = 12 + 18 = **30**: cumple los servicios.
+- E = 65 − (65 − 50) × 15 / 25 = 65 − 9 = **56 años**.
+
+### 3.3 Suplemento de los regímenes especiales
+
+Es el orden que ya documenta `Regimen` en el contrato:
+
+```
+H_gen      = mín(máx(PBU + PC + PAP; mínimo); máximo)        haber general otorgado
+H_reg      = porcentaje × base                               (con el límite del cargo en magistrados y Servicio Exterior)
+S          = máx(0; H_reg − H_gen)                           suplemento
+deducción  = 15 % × máx(0; H_gen + S − máximo del alta)      (docentes, universitarios e investigadores, desde 2009-03)
+haber      = H_gen + S − deducción
+```
+
+- **Deducción del art. 9 ap. 2 de la Ley 24.463:** desde 2009-03 rige la Res. SSS 6/2009 art. 9. Antes, la escala de la Ley 25.239 art. 25.
+- **Magistrados y Servicio Exterior:** no tienen deducción. Su límite es la remuneración del cargo neta del aporte del 18 %, es decir, el 82 % del cargo.
+
+**Ejemplos ficticios:**
+
+- **Docente.**
+  - H_gen = $ 900.000,00 y cargo al cese = $ 1.500.000,00.
+  - H_reg = 82 % × 1.500.000,00 = $ 1.230.000,00, así que S = $ 330.000,00.
+  - Con un máximo ficticio de $ 2.000.000,00 no hay excedente: haber = **$ 1.230.000,00**.
+- **Docente con deducción.**
+  - Cargo = $ 3.000.000,00, así que H_reg = $ 2.460.000,00 y S = $ 1.560.000,00.
+  - Excedente sobre el máximo ficticio: $ 460.000,00. Deducción: 15 % = $ 69.000,00.
+  - Haber = **$ 2.391.000,00**.
+- **Magistrado.**
+  - Promedio de 120 remuneraciones = $ 5.000.000,00, así que el 82 % = $ 4.100.000,00.
+  - Cargo al cese = $ 4.800.000,00, así que el límite = 82 % × 4.800.000,00 = $ 3.936.000,00.
+  - H_reg = $ 3.936.000,00. Con H_gen = $ 1.800.000,00, S = $ 2.136.000,00 y haber = **$ 3.936.000,00**.
+- **Investigador.**
+  - Cargo al cese con 24 meses consecutivos = $ 2.000.000,00, así que H_reg = 85 % = $ 1.700.000,00.
+  - Con H_gen = $ 1.100.000,00, S = $ 600.000,00. No supera el máximo ficticio: haber = **$ 1.700.000,00**.
+- **Simultaneidad universitaria** (Ley 26.508 art. 1 inc. b).
+  - 15 años × 2,7333 % × 82 % = 15 × 2,241306 % = 33,61959 % del mejor cargo.
+  - Con un cargo de $ 1.000.000,00, el adicional = **$ 336.195,90**.
+
+## 4. Tabla comparativa
+
+«Prorrateo» dice si la norma admite servicios comunes con prorrateo. «Iusia» dice qué cubre hoy: **R** = requisitos del haber inicial; **H** = haber inicial; **—** = nada (solo con `requisitos_diferenciales` manuales, cuando aplica).
+
+| Régimen | Norma | Edad V / M | Servicios | Prorrateo | Haber | Aporte o contribución adicional | Movilidad | Iusia |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Tareas penosas e insalubres, art. 1 (6 incisos) | Decreto 4257/68 | 55 / 52 | 30 | Sí (art. 7) | General | Contribución + 2 puntos (art. 9; Decreto 633/2018) | General | R |
+| Laminación, acería, fundición y minas subterráneas, art. 2 | Decreto 4257/68 y Decreto 2338/69 | 50 / 50 | 25 | Sí | General | + 2 | General | R |
+| Aeronavegantes, art. 3 | Decreto 4257/68 | 50 / 50 | 30, con bonificación por horas de vuelo | [releer] | General | + 2 | General | — |
+| Antártida e Islas del Atlántico Sur, art. 4 | Decreto 4257/68 | 55 / 55 | 30, con cómputo doble | [releer] | General | + 2 | General | — |
+| Insalubres declaradas por la autoridad laboral | Decreto 4257/68 art. 1 inc. f; Res. MTEySS 434/2002 | 55 / 52 | 30 | Sí | General | + 2 | General | R (art1_f) |
+| Luz y Fuerza | Decreto 937/74 (y 595/74) | 55 / 55 | 30 | Sí | General | Contribución + 2 | General | — |
+| Vidrio | Decreto 3176/71 | 50 / 50 | 25 | Sí | General | + 3 de aporte y contribución (texto original) | General | — |
+| Carne, chacinado y aves | Decretos 3555/72 y 8746/72; Res. MTEySS 759/2010 | 55 / 50 | V 30, M 27 | Sí | General | + 3 (texto original) | General | — |
+| Telefonistas (mujeres) | Decreto 4645/72 | — / 50 | 25 | Sí | General | + 3 | General | — |
+| Estibadores, capataces y guincheros | Decreto 5912/72 | 52 o 55 | Remite a la Ley 18.037 art. 27 inc. b [releer] | Sí | General | + 3 | General | — |
+| Ferroviarios, ramal Puerta Tastil–Socompa | Decreto 710/73 | 50 / 50 | 25 | Sí | General | + 3 | General | — |
+| Señaleros ferroviarios | Decreto 1851/73 | 55 / 55 | 30 | Sí | General | + 3 | General | — |
+| Telegrafistas | Decreto 2371/73 | 55 / 50 | V 30, M 25 | Sí | General | + 3 | General | — |
+| Policía de establecimientos navales | Decreto 1967/73 | 55 / 55 | 30 | Sí | General | + 3 | General | — |
+| Personal embarcado | Decreto 6730/68 | 52 / 52 | 25 | Sí (art. 4, remite al Decreto 55.211/35 art. 65) | General | Sin adicional | General | — |
+| Forja y fragua | Decreto 182/74 | 50 / 50 | 25 | Sí | General | Contribución + 2 | General | — |
+| Amarradores en barcazas de empuje | Decreto 2135/74 | 52 / 52 | 25 | Sí | General | + 2 | General | — |
+| Petroleros y gasíferos (exploración en campaña, boca de pozo) | Decreto 2136/74; Res. MTEySS 897/2015 | 50 / 50 | 25 | Sí | General | + 2 | General | — |
+| Ferroviarios (operador de trenes, cuadrilla, cambista y otros) | Decreto 2137/74 | 55 / 55 | 30 | Sí | General | + 2 | General | — |
+| Ferrobarcos | Decreto 992/75 | 52 / 52 | 25 | Sí | General | + 2 | General | — |
+| Dragado y balizamiento | Decreto 1852/75 | 52 / 52 | 25 | Sí | General | + 2 | General | — |
+| Camioneros en relación de dependencia | Ley 20.740 | 55 / 55 | 25 | Sí | General | Contribución + 2 | General | — |
+| Camioneros autónomos | Ley 20.740 | 60 / 60 | 30 de actividad | Sí | General | + 3 | General | — |
+| CENARESO | Decreto 14/87 | 55 / 52 | 30 | Sí | General | [no verificado] | General | — |
+| Construcción | Ley 26.494; Res. SSS 18/2009 | 55 / 55 | 300 meses, con 80 % de los últimos 180 en la industria | Subsidiario: 55 años y 25 de servicios (Res. SSS 37/2009) | General | Contribución + 2 % a + 5 % (art. 2) | General | R |
+| Rural | Ley 26.727 arts. 78 a 83 | 57 / 57 | 25 con aportes | Sí (art. 79) | General | Contribución + 2 % (art. 80) | General | R |
+| Discapacidad | Ley 20.475 | 45 (dep.) o 50 (aut.) | 20, con los 10 años previos en disminución | No | General, más 1 % por año sobre 20 (art. 5) [releer] | — | General | R (sin el art. 5) |
+| Ceguera | Ley 20.888 | 45 años o 20 de servicios | «y/o» | No | General | — | General | R |
+| VIH y hepatitis B o C | Ley 27.675 arts. 24 a 27 | 50 al pedirla | 20, y 10 desde el diagnóstico | No | General (PBU + PC + PAP) | — | General (Ley 24.241 art. 32) | — |
+| Docentes (inicial a superior no universitario) | Ley 24.016; Decreto 137/05; Res. SSS 33/2005 | 60 / 57 | 25 con 10 frente a alumnos, o 30 | Sí (art. 3 párr. 3; sin fórmula) | 82 % del cargo al cese | Aporte personal + 2 puntos (art. 8) | Propia (82 % móvil; *Gemelli*) | H |
+| Docentes universitarios | Ley 26.508; Res. SSS 33/2009 | 65 / 60 | 25 universitarios, 10 frente a alumnos | [no verificado] | 82 %; simultaneidad 2,7333 % del 82 % por año | [no verificado] | Propia [no verificado] | H |
+| Investigadores | Ley 22.929; Decreto 160/05; Res. SSS 41/2005 | 65 / 60 | 30, con 15 continuos o 20 discontinuos en investigación | [no verificado] | 85 % del cargo al cese (24 meses) | Aporte + 2 % [no verificado] | Personal en actividad (art. 7) | H |
+| Poder Judicial y Ministerio Público | Ley 24.018 (texto de la Ley 27.546); Res. SSS 10/2020 anexo I | V 60 a 64 (escala de 2020 a 2024), 65 después [releer]; M 60 | 30, con 10 continuos o 15 discontinuos en cargos del Anexo I | Art. 10 bis [releer] | 82 % del promedio de 120 remuneraciones, con el límite del cargo | Aporte 11 % + 7 puntos | Variación del salario del cargo (Ley 27.546 art. 17) | H |
+| Servicio Exterior | Ley 22.731 (texto de la Ley 27.546); Res. SSS 10/2020 anexo II | 65 / 65 | 30, con 15 continuos o 20 discontinuos | [no verificado] | 82 % del promedio de 120 remuneraciones, con el límite del cargo | Aporte 11 % + 7 puntos | Por la categoría (art. 6) | H |
+
+## 5. Regímenes diferenciales
+
+### 5.1 Marco general
+
+- **Ley 24.241 art. 157** ([texto actualizado](https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion)).
+  - Encarga al Poder Ejecutivo proponer, en un año, el listado de actividades con regímenes diferenciales.
+  - Mientras tanto mantiene la Ley 24.175 y prorroga sus plazos.
+  - Un párrafo fue sustituido por la Ley 26.222 art. 12.
+  - [releer] Según la lectura de esta tarea, admite hasta 10 años menos de edad y de servicios y un aporte o contribución adicional de hasta el 5 %. Es un resumen; conviene releer la redacción vigente.
+- **Ley 24.017** ([normas modificadas](https://www.argentina.gob.ar/normativa/nacional/norma-416/normas)).
+  - Prorroga por 180 días, desde el 01/01/1992, los regímenes diferenciales.
+  - Su página de normas modificadas lista unos 35 regímenes.
+- **Decreto 633/2018** (BO 10/07/2018, [Boletín Oficial](https://www.boletinoficial.gob.ar/detalleAviso/primera/187787/20180710)).
+  - Art. 1: restablece las contribuciones patronales adicionales «previstas en las respectivas normas».
+  - Sus considerandos citan el Decreto 688/76 art. 20, que las había unificado en 2 puntos (no leído).
+  - Art. 2: el anexo es enunciativo, no taxativo.
+  - Rige a los 30 días de su publicación.
+- **Anexo del Decreto 633/2018** (IF-2018-29746761-APN-SECSS#MT, leído). Treinta normas, todas con contribución adicional del 2 %:
+  - Decretos 4257/68, 3176/71, 3555/72, 4645/72, 5912/72, 8746/72, 710/73, 1805/73, 1851/73, 1967/73, 2371/73, 182/74, 937/74, 2135/74, 2136/74, 2137/74, 992/75, 1851/75, 1852/75 y 1825/87;
+  - Res. MTEySS 383/03, 864/04, 140/06, 1444/10, 759/10, 716/05 y 897/15;
+  - Res. SSS 321/80;
+  - Leyes 20.740 y 24.004.
+- **RG AFIP 4393/2019** [no verificado]: según la lectura de esta tarea, la contribución adicional se ingresa desde el devengado 11/2018 o 12/2018, según el empleador. No se guardó el enlace oficial.
+- **Importancia para Iusia:**
+  - La contribución adicional es del empleador: el motor no la calcula.
+  - Sirve como indicio de prueba: si el empleador la ingresó, el servicio figura como diferencial en sus declaraciones juradas.
+
+### 5.2 Decreto 4257/68
+
+[Texto actualizado](https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion).
+
+- **Art. 1:** 55 años (varón) o 52 (mujer) y 30 años de servicios, en tareas habituales:
+  - a) contacto directo con enfermos en leprosarios, salas de infecciosos y establecimientos psiquiátricos;
+  - b) cámaras frías declaradas insalubres;
+  - c) personal ferroviario de conducción;
+  - d) conductores de transporte colectivo de pasajeros;
+  - e) minería a cielo abierto;
+  - f) lugares declarados insalubres por la autoridad nacional, hoy la provincial (ver 5.3).
+- **Art. 2:** 50 años y 25 de servicios para:
+  - a) laminación, acería y fundición (Decreto 2338/69);
+  - b) minas subterráneas.
+- **Art. 3: aeronavegantes.** 50 años y 30 de servicios, con un año de bonificación:
+  - cada 400 horas de vuelo en trabajo aéreo;
+  - cada 600 como instructor o inspector;
+  - cada 620 como piloto solo;
+  - cada 775 en pilotos alternados y demás aeronavegantes;
+  - cada 1000 como auxiliar.
+
+  Los años bonificados no pueden pasar del 50 % del total computado. Las horas las certifica la autoridad aeronáutica. [releer] El tratamiento de las fracciones: la lectura de esta tarea anotó que «las fracciones de más de 6 meses no cuentan como año», que conviene confirmar en el texto.
+- **Art. 4:** Antártida e Islas del Atlántico Sur. 55 años y 30 de servicios, con cómputo doble de los servicios prestados allí.
+- **Art. 5:** solo en relación de dependencia.
+- **Art. 6:** el haber es el del régimen común.
+- **Art. 7:** tareas alternadas con comunes: remite al art. 65 del Decreto 55.211/35. Es el prorrateo.
+- **Art. 9:** contribución patronal más 2 puntos.
+- **Art. 10:** el carácter diferencial consta en la certificación de servicios.
+- **Lo modifican:**
+  - el Decreto 633/2018;
+  - el Decreto 2338/69;
+  - la Ley 24.017;
+  - la Res. SSS 54/2001, instructivo del verificador (no leída).
+
+**Ejemplos ficticios:**
+
+- **Art. 1 inc. d** (colectivero), mujer con 30 años de servicios todos en el régimen: cumple a los **52 años**.
+- **Art. 3**, piloto en vuelos de pilotos alternados con 7.750 horas: 7.750 / 775 = **10 años** de bonificación.
+  - Con 22 años de servicios, el total es 32. Cumple los 30.
+  - El tope: 10 no pasa del 50 % de 32, que es 16.
+- **Art. 4**, 6 años en la Antártida computados dobles: 12 años, más 18 comunes = **30**. Cómo juega la edad con servicios comunes no está resuelto [releer].
+
+### 5.3 Tareas insalubres declaradas por la autoridad laboral
+
+- **Quién declara.** La administración del trabajo de la provincia o de la Ciudad de Buenos Aires donde está el establecimiento.
+  - Res. MTEySS 434/2002 ([texto](https://www.argentina.gob.ar/normativa/nacional/norma-75332/texto)), con los textos de la Res. MTEySS 860/2002 ([texto](https://www.argentina.gob.ar/normativa/nacional/80946/texto)).
+  - La declaración es fundada y técnica, y el establecimiento tiene que estar en actividad en la primera inspección.
+  - Quedan exceptuadas las actuaciones ingresadas a ANSES antes del 01/01/2003.
+- **Impugnación.**
+  - Pueden impugnarla ANSES, el empleador, el trabajador o el sindicato.
+  - Se impugna ante el Consejo Federal del Trabajo, en 20 días hábiles y con efecto suspensivo, con dictamen de la SRT.
+  - Después sigue la Cámara Nacional de Apelaciones del Trabajo.
+- **Procedimiento.** Res. MTEySS 212/2003 ([texto](https://www.argentina.gob.ar/normativa/nacional/norma-84663/texto)): inspección, intimación, acto declarativo o de levantamiento, notificación a ANSES y registros provincial y nacional.
+- **Retroactividad.** Ninguna de las tres resoluciones fija si la declaración vale hacia atrás. Lo resolvieron los fallos de abajo.
+- **Enfermería.**
+  - Ley 24.004 art. 24 ([texto](https://www.argentina.gob.ar/normativa/nacional/ley-24004-1991-403/texto)): declara insalubres las tareas de enfermería en cuidados intensivos, neuropsiquiatría, infectocontagiosas, radiaciones, oncología y emergencias. No fija la edad.
+  - Res. SSS 70/1997 ([texto](https://www.argentina.gob.ar/normativa/nacional/norma-45652/texto)): para cuidados intensivos aplica por analogía el Decreto 4257/68 art. 1, incs. b y f.
+- **Prueba.**
+  - Decreto 863/2000 ([texto](https://www.argentina.gob.ar/normativa/nacional/norma-64556/texto)): observó en parte la Ley 25.322 sobre la acreditación de servicios diferenciales (la ley no se leyó).
+  - Cita la Ley 18.037 art. 71: el carácter diferencial no se prueba solo con testigos.
+
+**Fallos.**
+
+| Tribunal y carátula | Fecha | Qué resolvió | Fuente | Estado |
+| --- | --- | --- | --- | --- |
+| CSJN, *Moyano, Juan Carlos c/ ANSES s/ dependientes otras prestaciones* (Casa de Moneda) | [no verificado]. Por la integración que nombra la nota (Lorenzetti, Fayt, Petracchi, Zaffaroni y Maqueda, con disidencia de Highton de Nolasco), anterior a fines de 2014: es una inferencia | Con el dictamen de la Procuración, dejó sin efecto la sentencia: la falta de declaración previa de insalubridad «no resulta óbice» para el régimen diferencial | [Diario Judicial, «Imprimir billetes es insalubre»](https://www.diariojudicial.com/news-34823-imprimir-billetes-es-insalubre) | Fecha y Fallos no verificados |
+| CFSS Sala I, *Cabral, Jerónimo Vicente c/ ANSeS* | 30 de abril, año [no verificado] (nota de 2010) | Se computa todo el período trabajado en condiciones insalubres, no solo desde la declaración | Nota periodística; el PDF del fallo redirige a un sitio de pago y no se leyó | [no verificado] |
+| Cámara Federal de Salta Sala I, *Bazán, Oscar Eduardo c/ ANSES*, FSA 25000677/2007 | 25/04/2017 | Insalubridad declarada por resoluciones provinciales de Salta; otorga el beneficio. La parte dispositiva no se leyó | [vLex](https://ar.vlex.com/vid/bazan-oscar-eduardo-c-677923289) | Copia no oficial |
+| Cámara Federal de Mendoza Sala B, *Abraham Zarzur c/ ANSES*, FMZ 23043461/2009 | 19/09/2019 | YPF con resoluciones de Mendoza; ANSES alegó la incompetencia provincial. El resultado no se leyó | [vLex](https://ar.vlex.com/vid/abraham-zarzur-c-anses-819330397) | Copia no oficial |
+| Cámara Federal de Rosario Sala A, *Leguizamón, Ángel Serapio c/ ANSES* | 30/03/2023 | SOMISA (Res. PBA 7656/2009; Decreto 4257/68 art. 2 inc. a). El resultado no se leyó | [vLex](https://ar.vlex.com/vid/leguizamon-angel-serapio-c-927352292) | Copia no oficial |
+
+**Importancia para Iusia.**
+
+- Iusia no decide si una tarea es insalubre: computa los servicios que el usuario marca.
+- Lo que sí puede hacer es avisar cuando un servicio marcado con el art. 1 inc. f es anterior a la fecha de la declaración. Lo admitiría como criterio judicial (*Moyano*), con un criterio pendiente (ver 8.2).
+
+### 5.4 Actividades por decreto (anexo del Decreto 633/2018 y afines)
+
+- Todas son en relación de dependencia y con el haber general.
+- Salvo que se diga otra cosa, prevén prorrateo con servicios comunes en su art. 2.
+- Los enlaces son al texto en argentina.gob.ar.
+
+| Norma | Actividad | Edad y servicios | Adicional (texto original) | Texto |
+| --- | --- | --- | --- | --- |
+| Decreto 937/74 (modificado por el 595/74) | Luz y Fuerza: balancines a más de 4 m, alta tensión, trabajo con tensión, medidores y más de 85 dB | 55 años y 30 de servicios | Contribución + 2 | [norma-171007](https://www.argentina.gob.ar/normativa/nacional/norma-171007/texto) |
+| Res. MTEySS 1416/2023 | Nomenclador enunciativo de puestos del Decreto 937/74 (BO 10/11/2023; el anexo no se pudo leer) | — | — | [Boletín Oficial](https://www.boletinoficial.gob.ar/detalleAviso/primera/298213/20231110) |
+| Decreto 3176/71 | Vidrio | 50 y 25 | + 3 de aporte y contribución | [norma-171863](https://www.argentina.gob.ar/normativa/nacional/norma-171863/texto) |
+| Decreto 3555/72 | Carne | V 55 y 30; M 50 y 27 | + 3 | [norma-170525](https://www.argentina.gob.ar/normativa/nacional/norma-170525/texto) |
+| Decreto 8746/72 | Chacinado | V 55 y 30; M 50 y 27 | + 3 | [norma-170526](https://www.argentina.gob.ar/normativa/nacional/norma-170526/texto) |
+| Res. MTEySS 759/2010 | Equipara las procesadoras de aves con carne y chacinado | — | — | [norma-170524](https://www.argentina.gob.ar/normativa/nacional/norma-170524/texto) |
+| Decreto 4645/72 | Telefonistas mujeres | 50 y 25 | + 3 | [norma-171874](https://www.argentina.gob.ar/normativa/nacional/norma-171874/texto) |
+| Decreto 5912/72 | Estibadores (52 años), capataces y guincheros (55) | Servicios: remite a la Ley 18.037 art. 27 inc. b [releer] | + 3 | [norma-91666](https://www.argentina.gob.ar/normativa/nacional/norma-91666/texto) |
+| Decreto 710/73 | Ferroviarios del ramal Puerta Tastil–Socompa | 50 y 25 | + 3 | [norma-170952](https://www.argentina.gob.ar/normativa/nacional/norma-170952/texto) |
+| Decreto 1851/73 | Señaleros ferroviarios | 55 y 30 | + 3 | [norma-170961](https://www.argentina.gob.ar/normativa/nacional/norma-170961/texto) |
+| Decreto 2371/73 | Telegrafistas (mínimo de 1500 palabras por jornada) | V 55 y 30; M 50 y 25 | + 3 | [norma-171871](https://www.argentina.gob.ar/normativa/nacional/norma-171871/texto) |
+| Decreto 1967/73 | Policía de establecimientos navales | 55 y 30 | + 3 | [norma-171021](https://www.argentina.gob.ar/normativa/nacional/norma-171021/texto) |
+| Decreto 6730/68 | Personal embarcado (Decreto-Ley 6395/46) | 52 y 25 | Sin adicional; prorrateo por el art. 4, que remite al Decreto 55.211/35 art. 65 | [norma-170982](https://www.argentina.gob.ar/normativa/nacional/norma-170982/texto) |
+| Decreto 182/74 | Forja y fragua | 50 y 25 | Contribución + 2 | [norma-170998](https://www.argentina.gob.ar/normativa/nacional/norma-170998/texto) |
+| Decreto 2135/74 | Amarradores en barcazas de empuje | 52 y 25 | + 2 | [norma-170848](https://www.argentina.gob.ar/normativa/nacional/norma-170848/texto) |
+| Decreto 2136/74 | Petroleros y gasíferos: exploración en campaña y boca de pozo | 50 y 25 | + 2 | [norma-170905](https://www.argentina.gob.ar/normativa/nacional/norma-170905/texto) |
+| Res. MTEySS 897/2015 | Detalla las tareas del Decreto 2136/74 y obliga a consignar «servicios diferenciales» en las certificaciones y en las declaraciones juradas | — | — | [norma-252225](https://www.argentina.gob.ar/normativa/nacional/norma-252225/texto) |
+| Decreto 2137/74 | Ferroviarios: operador de trenes, cuadrilla, cambista y otros. Sustituye normas anteriores | 55 y 30 | + 2 | [norma-170963](https://www.argentina.gob.ar/normativa/nacional/norma-170963/texto) |
+| Decreto 992/75 | Ferrobarcos | 52 y 25 | + 2 | [norma-170943](https://www.argentina.gob.ar/normativa/nacional/norma-170943/texto) |
+| Decreto 1852/75 | Dragado y balizamiento | 52 y 25 | + 2 | [norma-171916](https://www.argentina.gob.ar/normativa/nacional/norma-171916/texto) |
+| Ley 20.740 | Camioneros: en relación de dependencia, 55 y 25; autónomos, 60 y 30 de actividad | Ver la columna anterior | Contribución + 2; autónomos + 3 | [norma-170785](https://www.argentina.gob.ar/normativa/nacional/norma-170785/texto) |
+| Decreto 14/87 | Personal del CENARESO | V 55 y 30; M 52 y 30 | [no verificado] | [norma-170824](https://www.argentina.gob.ar/normativa/nacional/norma-170824/texto) |
+
+**Sobre los adicionales.**
+
+- La columna «Adicional» es la del texto original de cada decreto.
+- El Decreto 633/2018 los lista a todos con el 2 %, por la unificación del Decreto 688/76 art. 20 que citan sus considerandos (no leído).
+
+**Del anexo, no se leyeron:**
+
+- Decreto 1805/73 (seguridad operativa industrial, según la lista; la URL `norma-109619` dio 404);
+- Decreto 1851/75;
+- Decreto 1825/87 (usina eléctrica de YPF, según un foro) [no verificado];
+- Res. SSS 321/80;
+- Res. MTEySS 383/03, 864/04, 716/05, 140/06 y 1444/10. Según un fragmento de búsqueda, la 1444/10 extiende el Decreto 5912/72 [no verificado].
+
+**Ejemplos ficticios:**
+
+- **Camionero en relación de dependencia** (Ley 20.740: 55 años y 25 de servicios), varón con 10 años camioneros y 18 comunes:
+  - n_eq = 18 + 10 × 30 / 25 = 18 + 12 = **30**;
+  - E = 65 − (65 − 55) × 10 / 25 = 65 − 4 = **61 años**.
+- **Empleada de un frigorífico** (Decreto 3555/72: mujer, 50 años y 27 de servicios) con 27 años todos en el régimen: cumple a los **50 años**.
+
+**Fallos sobre la prueba.** Cámara Federal de La Plata Sala III, *Gorosito, Eduardo Ramón c/ ANSES*, 21/09/2023 ([vLex](https://ar.vlex.com/vid/gorosito-eduardo-ramon-c-945612931)). Ley 20.740, prueba de las tareas de camionero; el resultado del recurso extraordinario no se pudo leer.
+
+### 5.5 Equivalencia del servicio diferencial para la PC y la PAP (fallos de cámara)
+
+- **El problema.** Iusia calcula hoy la PC y la PAP con los años reales. Un trabajador con 25 años en boca de pozo cumple los requisitos como si tuviera 30, pero cobra la PC y la PAP de 25.
+- **La respuesta de la Cámara Federal de la Seguridad Social.** En varias causas ordenó computar los años diferenciales con su equivalencia: 30/25, es decir, 1,2 años comunes por año diferencial.
+
+| Tribunal y carátula | Fecha | Qué resolvió | Fuente |
+| --- | --- | --- | --- |
+| CFSS Sala II, *Nieva, José Rolando c/ ANSES s/ reajustes varios*, expte. CSS 63656/2016 | 29/11/2019 | Decreto 2136/74. Equivalencia de 1,2 años comunes por cada año diferencial excedente, para la PC y la PAP. No aplica la Ley 27.260 sin adhesión | [vLex](https://ar.vlex.com/vid/nieva-jose-rolando-c-830240997) (copia no oficial) |
+| CFSS Sala I, *López, Lorenzo c/ ANSES s/ reajustes varios*, expte. 73083/2019 | 16/05/2022 | Equivalencia de 1,2 para la PBU, la PC y la PAP; ordena una nueva liquidación | [vLex](https://ar.vlex.com/vid/lopez-lorenzo-c-anses-904579967) (copia no oficial) |
+| Cámara Federal de Paraná, *Cucurullo, Jorge Ariel c/ ANSES*, FPA 24416/2018 | 30/07/2020 | Decreto 1852/75, 34 años diferenciales; ordena tratar el exceso (Ley 18.037 art. 3 y Decreto 8525/68 art. 16 inc. c) | [vLex](https://ar.vlex.com/vid/cucurullo-jorge-ariel-c-846892357) (copia no oficial) |
+| CFSS, *Von Diezelski*, y CFSS Sala III, *A.D.A.* | 28/04/2011 y 06/06/2014 | Citados en *Nieva* como precedentes de la equivalencia | [no verificado]: no se leyeron |
+
+- **La lectura abierta.** *Nieva* habla de los años diferenciales «excedentes». Hay dos lecturas posibles, y conviene que la valide un previsionalista:
+  - **Lectura A:** todos los años diferenciales valen 30/N_dif. Es la misma equivalencia que ya se usa para los requisitos.
+  - **Lectura B:** los N_dif años que cubren el requisito cuentan como reales, y solo el excedente vale 30/N_dif.
+- **La PBU.** *López* incluye la PBU. En Iusia la PBU es un monto fijo (Ley 24.241 art. 20, texto de la Ley 26.417), así que la equivalencia solo movería la PC y la PAP. Para altas con la PBU anterior, que sumaba años, sería otra cuestión [no verificado].
+
+**Ejemplo ficticio.** Varón con 30 años en boca de pozo (Decreto 2136/74: 25 años de servicios), sin servicios comunes, promedio de $ 1.000.000,00 y todos los años posteriores a 07/1994 (PAP del 1,5 % por año, Ley 24.241 art. 30).
+
+- **Hoy, con los años reales:** PAP = 1,5 % × 30 × 1.000.000,00 = **$ 450.000,00**.
+- **Lectura A:** 30 × 1,2 = 36 años, PAP = **$ 540.000,00**.
+- **Lectura B:** 25 + 5 × 1,2 = 31 años, PAP = **$ 465.000,00**.
+
+### 5.6 Construcción (Ley 26.494)
+
+[Texto](https://www.argentina.gob.ar/normativa/nacional/ley-26494-152510/texto); Res. SSS 18/2009 ([texto](https://servicios.infoleg.gob.ar/infolegInternet/anexos/150000-154999/154622/texact.htm)); Res. SSS 37/2009 ([texto](https://www.argentina.gob.ar/normativa/nacional/norma-160545/texto)).
+
+- **Requisitos (art. 1):** 55 años sin distinción de sexo y 300 meses con aportes, con el 80 % de los últimos 180 meses en la industria. Son 144 meses.
+- **Escala transitoria de los varones (art. 3):** 60, 57 y 56 años para ceses del 01/05/2009 al 30/04/2012.
+- **Contribución patronal adicional (art. 2):** 2 %, 3 %, 4 % y 5 % desde el cuarto año.
+- **Después de jubilarse (art. 4):** se puede seguir trabajando hasta los 60 años pagando el adicional.
+- **Prueba (Res. SSS 18/2009):**
+  - la constancia del IERIC y los registros de la UOCRA y de su obra social;
+  - como prueba supletoria, la libreta del fondo de desempleo hasta el 31/03/2009 y la credencial del IERIC después.
+- **Otras reglas de la Res. SSS 18/2009:**
+  - ap. 4, texto de la Res. SSS 37/2009: prorrateo subsidiario con 55 años y 25 de servicios;
+  - ap. 5: no reduce la edad de la jubilación por edad avanzada;
+  - ap. 8: hay que cesar en la construcción.
+- **Haber y movilidad:** sin haber ni movilidad propios.
+
+**Ejemplo ficticio.** Varón de 55 años con 300 meses con aportes y 150 en la construcción dentro de los 180 previos al cese. Como 150 ≥ 144, **cumple**.
+
+### 5.7 Rurales (Ley 26.727)
+
+[Texto](https://www.argentina.gob.ar/normativa/nacional/192152/texto).
+
+- **Requisitos (art. 78):** 57 años sin distinción de sexo y 25 años con aportes.
+- **Prorrateo (art. 79).**
+- **Contribución adicional (art. 80):** 2 %.
+- **Temporarios (art. 81):** reducción del 50 % por 24 meses.
+- **Ley supletoria (art. 82):** la Ley 24.241.
+- **Servicios anteriores (art. 83):** se reconocen con nuevos medios de prueba, con un cargo por aportes que se descuenta en cuotas.
+
+**Ejemplo ficticio.** Trabajador rural de 61 años con 23 años de aportes rurales.
+
+- Le faltan 2 años. El exceso de edad sobre 57 es de 4 años, que compensan 2 años de servicios (2 por 1).
+- Llega a 25 y **cumple**. Con 59 años, el exceso es de 2, compensa 1 y no llega.
+
+### 5.8 Discapacidad (Ley 20.475) y ceguera (Ley 20.888)
+
+**Ley 20.475** ([texto](https://www.argentina.gob.ar/normativa/nacional/norma-42429/texto)).
+
+- **Art. 1:** disminución de más del 33 %, certificada por una autoridad sanitaria oficial.
+- **Art. 2:** 45 años en relación de dependencia o 50 como autónomo, 20 años de servicios y los 10 años previos en estado de disminución.
+- **Art. 5:** bonificación del 1 % del promedio por cada año con aportes que pase de 20 (Ley 18.037 art. 45 inc. a). Iusia no la aplica. [releer] Falta saber cómo la liquida ANSES con la fórmula de la Ley 24.241.
+- **Art. 6:** leyes supletorias, las 18.037 y 18.038.
+
+**Ley 20.888** ([texto](https://www.argentina.gob.ar/normativa/nacional/ley-20888-109620/texto); [trámite](https://www.argentina.gob.ar/servicio/solicitar-la-jubilacion-para-trabajadores-con-ceguera)).
+
+- **Requisitos:** 45 años de edad «y/o» 20 de servicios.
+- **Ceguera adquirida (arts. 2 y 3).**
+- **Si recupera la vista (art. 4):** lo regula el art. 4.
+- **Compatibilidad (art. 5):** el beneficio es compatible con cualquier ingreso.
+- **Haber:** sin haber propio.
+
+**Ejemplos ficticios:**
+
+- **Discapacidad:** persona en relación de dependencia de 46 años con 21 de servicios y los últimos 120 meses en disminución. **Cumple**. Con el art. 5, el año 21 sumaría 1 % del promedio (pendiente).
+- **Ceguera:** persona de 40 años con 21 de servicios. **Cumple** por los servicios.
+
+### 5.9 VIH y hepatitis B o C (Ley 27.675)
+
+[Texto de la ley](https://www.argentina.gob.ar/normativa/nacional/norma-368130/texto).
+
+- **Arts. 24 y 25: jubilación especial excepcional.**
+  - 50 años al pedirla, 20 años de servicios computables en la reciprocidad y 10 años desde el diagnóstico.
+  - El haber es la PBU, la PC y la PAP de la Ley 24.241.
+- **Art. 26:** movilidad de la Ley 24.241 art. 32.
+- **Art. 27:** incompatible con la relación de dependencia.
+- **Arts. 30 a 35:** pensión no contributiva del 70 % del haber mínimo.
+- **Decreto 804/2022** ([texto](https://www.argentina.gob.ar/normativa/nacional/norma-375863/texto)): el Ministerio de Salud informa a ANSES.
+- **Res. SSS 42/2022** ([texto](https://www.argentina.gob.ar/normativa/nacional/norma-376498/texto)):
+  - no hay compensación por edad, salvo que se supere la edad ordinaria;
+  - no cuentan los servicios por declaración jurada (art. 38);
+  - admite los planes de regularización y la reciprocidad;
+  - es compatible con los suplementos de los regímenes especiales;
+  - el art. 4 trata la invalidez y la pensión.
+- **Res. ANSES 34/2023** ([texto](https://www.argentina.gob.ar/normativa/nacional/norma-379769/texto)): solo la pensión no contributiva. Topes de ingresos de 3 SMVM para el grupo y 1 SMVM para el solicitante; coeficiente de zona austral de 1,4.
+
+**Ejemplo ficticio.** Persona de 52 años con 22 años computables y el diagnóstico 12 años antes de la solicitud: **cumple**. El haber se calcula como en el régimen general.
+
+## 6. Regímenes especiales
+
+### 6.1 Docentes (Ley 24.016)
+
+**Normas.**
+
+- **Ley 24.016** ([texto](https://www.argentina.gob.ar/normativa/nacional/norma-415/texto)).
+  - Art. 1: personal comprendido en la Ley 14.473, desde el nivel inicial hasta el superior no universitario, público y privado.
+  - Art. 3: 60 años (varón) o 57 (mujer), y 25 años de servicios con 10 frente a alumnos; si no, 30.
+  - Art. 3: prorrateo con servicios no docentes. [releer] La lectura anotó que el prorrateo aplica cuando hay menos de 10 años docentes.
+  - Art. 3: [releer] bonificación de 4 años por cada 3 en escuelas de ubicación desfavorable o de educación especial.
+  - Art. 4: 82 % móvil de la remuneración del cargo al cese. Partes del texto fueron observadas por el Decreto 2601/91, según la página de la norma.
+  - Art. 8: aporte personal + 2 puntos.
+- **Decreto 137/05** ([texto](https://www.argentina.gob.ar/normativa/nacional/norma-103976/texto)): aporte diferencial del 2 % y suplemento, vigentes desde el 01/05/2005.
+- **Res. SSS 33/2005** ([texto](https://www.argentina.gob.ar/normativa/nacional/norma-105932/actualizacion)).
+  - Art. 4: requisitos y prorrateo, por la ley y por las reglas de cada régimen común.
+  - Art. 7: 82 % de la suma de cargos y horas al cese.
+  - Art. 8: deducción del art. 9 ap. 2 de la Ley 24.463.
+  - Art. 10: se paga desde la petición.
+  - Art. 11: incompatible con la relación de dependencia, salvo en la docencia universitaria o la investigación.
+- **Res. SSS 98/2006** ([texto](https://www.argentina.gob.ar/normativa/nacional/norma-120052/texto)).
+  - Sustituye los arts. 2 y 4 de la Res. 33/2005, pero no da una fórmula de prorrateo.
+  - Remite a la Ley 24.241 arts. 19, 37 y 38, a las Leyes 18.037 art. 28 y 18.038 art. 16, al Decreto 8525/68 art. 16 y al Decreto 679/95.
+- **Res. SSS 14/2009:** no se encontró.
+
+**Quién lo reconoce y cómo se prueba.**
+
+- Reconoce ANSES.
+- Se prueba con la certificación de servicios y remuneraciones del empleador, que discrimina los cargos y las horas al cese y los años frente a alumnos (Res. SSS 33/2005).
+
+**Fallos.**
+
+| Tribunal y carátula | Fecha | Qué resolvió | Fuente | Estado |
+| --- | --- | --- | --- | --- |
+| CSJN, *Gemelli, Esther Noemí c/ ANSeS s/ reajustes por movilidad*, G. 402. XXXVII. R.O. | 28/07/2005 | El régimen de la Ley 24.016 quedó fuera de la derogación general y rige con sus características, incluida su pauta de movilidad del 82 %. Confirmó la sentencia de la CFSS | [Texto en la base DESC de la SCJN de México](https://desc.scjn.gob.mx/sites/default/files/2020-11/ARG19-Sentencia.pdf); [Diario Judicial](https://www.diariojudicial.com/news-15492-reconocen-la-validez-de-los-regimenes-especiales) | Fecha y carátula verificadas en la copia. Fallos 328:2829 [no verificado] |
+| CSJN, docente provincial de Salta, jurisdicción adherida | Nota del CIJ del 02/03/2016 | La incorpora al régimen de la Ley 24.016 | [CIJ](https://www.csjn.gov.ar/archivo-cij/nota-20181-La-Corte-reconoci--a-un-maestro-provincial-jubilado-su-incorporaci-n-al-r-gimen-especial-de-los-docentes-nacionales.html) | Carátula y fecha de la sentencia [no verificado] |
+| Cámara Federal de Rosario Sala A, *Tagliotti, Mirta Edhit c/ ANSES s/ reajustes varios* | 08/10/2020 | 82 % de la Ley 24.016; declara desierta la apelación de ANSES | [vLex](https://ar.vlex.com/vid/tagliotti-mirta-edhit-c-850199337) | Copia no oficial |
+| Cámara Federal de Mendoza Sala A, *Liceaga, Ana María c/ ANSES* | 26/11/2021 | Doble movilidad docente | [vLex](https://ar.vlex.com/vid/liceaga-ana-maria-c-884373188) | Copia no oficial |
+| Cámara Federal de General Roca, *Catoira, María Teresa c/ ANSES* | 16/02/2016 | 82 % de los cargos del Estatuto Docente de Río Negro, con la movilidad del art. 4 | [vLex](https://ar.vlex.com/vid/catoira-maria-teresa-c-595012530) | Copia no oficial |
+| CFSS Sala III (carátula [no verificado]) | Nota de 2011 | 82 % móvil docente; el art. 9 de la Ley 24.463 es inoponible | [Diario Judicial](https://www.diariojudicial.com/news-28495-a-los-docentes-se-les-paga-el-82-movil) | [no verificado] |
+| CFSS Sala II (carátula [no verificado]) | Nota de 2011 | La movilidad docente exige los aportes diferenciales del art. 8, con la disidencia de Fernández | [Diario Judicial](https://www.diariojudicial.com/news-29298-movilidad-propia-pero-con-costos) | [no verificado] |
+
+**Movilidad.**
+
+- Por *Gemelli*, el haber sigue al 82 % del cargo en actividad.
+- En el SIPA, eso significa recalcular el suplemento cada vez que cambia la remuneración del cargo: S = 82 % × cargo del mes − H_gen del mes.
+- [no verificado] Cómo lo liquida ANSES mes a mes: no se leyó la norma que fija la periodicidad.
+
+**Ejemplo ficticio de movilidad.**
+
+- Jubilada con cargo al cese de $ 1.500.000,00: H_reg = $ 1.230.000,00.
+- El cargo sube 10 %, a $ 1.650.000,00, así que H_reg = $ 1.353.000,00.
+- Si el haber general subió 4 % por la movilidad general, de $ 900.000,00 a $ 936.000,00, el suplemento pasa a $ 417.000,00.
+- El haber es **$ 1.353.000,00**, sin deducción.
+
+### 6.2 Docentes universitarios (Ley 26.508)
+
+- **Normas:** la Ley 26.508 y la Res. SSS 33/2009 ([texto](https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-33-2009-160604/actualizacion)). La ley ya está modelada en Iusia (T-50 y T-104); no se releyó en esta tarea.
+- **Requisitos:** 65 años (varón) o 60 (mujer), 25 años docentes universitarios con 10 frente a alumnos, y el último cese en la universidad.
+- **Haber:** 82 % del cargo, o de la suma de cargos con 60 meses.
+- **Simultaneidad:** el adicional es mín(años × 2,7333 % × 82 %; 82 %) del mejor cargo. Ejemplo en 3.3.
+- **Aporte adicional y movilidad propia:** [no verificado]. No se leyeron en esta tarea.
+
+### 6.3 Investigadores (Ley 22.929)
+
+- **Ley 22.929** ([texto](https://www.argentina.gob.ar/normativa/nacional/norma-47999/actualizacion)).
+  - Arts. 3 y 4: requisitos.
+  - Art. 5: 85 % del cargo al cese, con 24 meses consecutivos.
+  - Art. 7: movilidad del personal en actividad.
+- **Aporte adicional:** del 2 %, por el Decreto 160/05, según un fragmento de búsqueda [no verificado]. La Res. 1383/2022 trata ese aporte y no se leyó.
+- **Ejemplo:** en 3.3.
+
+### 6.4 Poder Judicial y Ministerio Público (Ley 24.018, texto de la Ley 27.546)
+
+**Normas.**
+
+- **Ley 24.018** ([InfoLEG, texto actualizado](https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/417/texact.htm)).
+  - Art. 9: requisitos.
+  - Art. 10: 82 % del promedio de 120 remuneraciones, con el límite del cargo.
+  - Art. 10 bis: prorrata [releer].
+  - Art. 27: movilidad «cada vez que varíe la remuneración».
+  - Art. 30: invalidez [releer].
+  - Art. 31: aporte del art. 11 de la Ley 24.241 más 7 puntos.
+- **Ley 27.546** ([InfoLEG](https://servicios.infoleg.gob.ar/infolegInternet/anexos/335000-339999/336081/norma.htm)).
+  - Art. 15: escala de edad de los varones.
+  - Art. 16: los cargos del Anexo I con el texto anterior siguen en la Ley 24.018.
+  - Art. 17: movilidad. Lo otorgado antes sigue el art. 27 de la Ley 24.018 y el art. 6 de la Ley 22.731; lo nuevo, la variación del salario del cargo.
+- **Res. SSS 10/2020** ([InfoLEG](https://servicios.infoleg.gob.ar/infolegInternet/anexos/335000-339999/337512/texact.htm)).
+  - Pt. 3.c: el límite.
+  - Pt. 9: la movilidad.
+  - Pt. 11: derechos adquiridos, por la Ley 24.241 art. 161.
+  - Anexo II pt. 5: los designados después de la Ley 27.546 van al régimen general.
+  - La Res. SSS 30/2023 modificó puntos del anexo I.
+
+**Fallo.**
+
+| Tribunal y carátula | Fecha | Qué resolvió | Fuente | Estado |
+| --- | --- | --- | --- | --- |
+| CSJN, *Justo, Juan José c/ ANSES s/ amparos y sumarísimos*, CSS 18538/2023/CS1-CA1 | [no verificado] | Confirmó a la CFSS Sala III, que declaró inconstitucional el art. 1 inc. a del anexo I de la Res. SSS 10/2020: al excluir a un prosecretario administrativo de la Ley 24.018, la resolución modificó la ley que reglamentaba. Se remitió al dictamen del procurador Casal | [Dictamen](https://www.austral.edu.ar/wp-content/uploads/2026/08/JUSTO-JUAN-JOSE-c_-ANSES-s_AMPAROS-Y-SUMARISIMOS.pdf); [Diario Judicial](https://www.diariojudicial.com/news-103832-aval-supremo-al-prosecretario-que-se-quiera-jubilar) | Fecha de la sentencia [no verificado] |
+
+**Importancia para Iusia.**
+
+- Iusia no decide si un cargo está en el Anexo I: el usuario lo declara en `cargos`.
+- Conviene que la respuesta avise que la Corte, en *Justo*, admitió cargos que la Res. SSS 10/2020 excluía.
+
+### 6.5 Servicio Exterior (Ley 22.731, texto de la Ley 27.546)
+
+- **Ley 22.731** ([texto actualizado](https://www.argentina.gob.ar/normativa/nacional/ley-22731-79746/actualizacion)).
+  - Art. 3: 65 años, 30 de servicios y 15 continuos o 20 discontinuos en el Servicio Exterior.
+  - Art. 4: 82 %.
+  - Art. 6: movilidad por la categoría.
+  - Art. 7 bis: aporte + 7 puntos.
+- **Fallo:** CSJN, *Siri, Ricardo* (diplomático, 2005). 82 % móvil, como en *Gemelli*. Fecha exacta y Fallos [no verificado].
+
+### 6.6 Regímenes derogados que todavía generan derechos
+
+- **Ley 22.955** (personal civil de la Administración Pública Nacional, 82 %).
+  - CSJN, *Brochetta, Rafael Anselmo c/ ANSeS s/ reajustes varios* y *Redondo de Negri, Irme Haydée c/ ANSeS*, según una nota de 2010 [no verificado].
+  - Reafirman la doctrina de *Cassella*: quien se jubiló por la Ley 22.955 conserva el 82 % hasta el 30/03/1995.
+  - Y la de *Jaume* y *Martínez*: la Ley 24.019 no restableció la Ley 22.955.
+  - Carátulas, fechas y Fallos no se verificaron en una fuente oficial.
+- **Magistrados y Servicio Exterior con derecho adquirido antes de la Ley 27.546** (Res. SSS 10/2020 pt. 11; Ley 24.241 art. 161). Iusia responde 422 con un cese anterior al 07/04/2020.
+
+## 7. Qué cubre hoy Iusia
+
+**Leído en el código:**
+
+- `backend/motor/regimenes_diferenciales.py`;
+- `backend/motor/regimenes_especiales.py`;
+- `contracts/openapi.yaml`: `Servicio`, `RegimenDiferencial`, `ActividadDiferencial`, `Regimen`, `RegimenEspecialSolicitud` y `CriterioJudicialHaber`;
+- `contracts/ejemplos/`.
+
+| Tema | Haber inicial | Retiro por invalidez | Pensión | Movilidad | Liquidación | Comparativo | Fechas de cese |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Docente, universitario, investigador, magistrado y Servicio Exterior | Sí (`regimen`, `regimen_especial`) | No | No | No: usa la movilidad general | No | No | 422 |
+| Construcción y rural | Sí (requisitos) | — | — | General (correcto) | General (correcto) | Sí | Sí |
+| Decreto 4257/68 arts. 1 y 2, Ley 20.475 y Ley 20.888 | Sí (requisitos) | — | — | General (correcto) | General (correcto) | Sí | Sí |
+| Otras actividades diferenciales | Solo con `requisitos_diferenciales` manuales | — | — | General | General | Sí | Sí |
+| Decreto 4257/68 arts. 3 y 4 | No | — | — | — | — | — | — |
+| Dos regímenes diferenciales en un caso | 422 | — | — | — | — | — | — |
+| Equivalencia diferencial para la PC y la PAP | No: usa los años reales | — | — | — | — | — | — |
+| Bonificación de la Ley 20.475 art. 5 | No | — | — | — | — | — | — |
+| Ley 27.675 | No | — | — | — | — | — | — |
+| Prorrateo docente mixto | No | — | — | — | — | — | — |
+| Derechos adquiridos antes de la Ley 27.546; Ley 22.955 | No (422) | — | — | — | — | — | — |
+
+**Grep del motor.** Solo `fechas_de_cese.py` nombra el régimen, para rechazarlo. Ni `analisis_haber.py`, ni `comparativo.py`, ni `actualizacion.py`, ni `retiro_invalidez.py`, ni `pension.py`, ni `movilidad.py` (salvo sus fórmulas por período), ni `liquidacion.py` conocen los regímenes especiales.
+
+**Criterios ya registrados** (`backend/data/criterios.csv`, todos pendientes):
+
+- `EDAD_PRORRATEADA`;
+- `MORATORIA_SIN_TAREAS_DIFERENCIALES`;
+- `ESPECIAL_MENOS_DE_120_MESES`.
+
+## 8. Diseño para Iusia
+
+### 8.1 Principios
+
+- **El contrato primero.** Cada cambio es aditivo en v1 y va en un PR propio, que revisa antigravity. El backend y la pantalla van en PR aparte.
+- **El frontend no calcula.**
+  - Los años equivalentes, la bonificación, el suplemento de cada mes y la diferencia del reclamo llegan de la API, con fórmula, norma y fuente en cada paso.
+  - El catálogo dice qué pedirle al usuario.
+- **Lo que la norma deja abierto es un criterio.** Va como `pendiente` en `data/criterios.csv`, con su issue, y aparece en `criterios` de cada resultado que lo usa (T-112/T-113).
+- **Las tablas van en CSV.** Entran al manifiesto y a la huella de los datos, así una constancia dice con qué catálogo salió, y llevan su regla de frescura `por_norma`.
+- **Versión del motor.** Si cambia una respuesta que ya existía, sube `VERSION_MOTOR` y se regeneran los ejemplos de las constancias. Un campo nuevo que solo aparece si se pide no la sube.
+- **Datos ficticios** en los ejemplos dorados y en los tests.
+
+### 8.2 Propuesta por tema
+
+#### A. Catálogo ampliado de actividades diferenciales (etapa 1)
+
+**Contrato.**
+
+- `ActividadDiferencial` suma un código por actividad de 5.4:
+  - `decreto_937_74`, `decreto_3176_71`, `decreto_3555_72`, `decreto_8746_72`, `decreto_4645_72`;
+  - `decreto_710_73`, `decreto_1851_73`, `decreto_2371_73`, `decreto_1967_73`, `decreto_6730_68`;
+  - `decreto_182_74`, `decreto_2135_74`, `decreto_2136_74`, `decreto_2137_74`, `decreto_992_75`, `decreto_1852_75`;
+  - `ley_20740_dependencia`, `ley_20740_autonomo` y `decreto_14_87`.
+- **Se dejan afuera hasta releer:**
+  - `decreto_5912_72`, porque sus servicios remiten a la Ley 18.037;
+  - los no leídos de 5.4.
+
+  Siguen con `requisitos_diferenciales`.
+- **`ActividadDiferencialDetalle` suma:**
+  - `anios_servicios_mujer`, cuando difiere del varón (carne, chacinado y telegrafistas);
+  - `sexos`, cuando la norma es para un solo sexo, como las telefonistas. Otro sexo responde 422;
+  - `contribucion_adicional`, informativo: texto con su norma;
+  - `prueba`: lista de reglas (`ReglaDiferencial`) con cómo se acredita. Por ejemplo, el Decreto 4257/68 art. 10, la Res. MTEySS 897/2015 o la Res. SSS 18/2009;
+  - `equivalencias`: normas que extienden la actividad, como la Res. MTEySS 759/2010 para las aves.
+- **`Servicio.declaracion_insalubridad`** (opcional): `{ fecha, norma }`.
+  - Con `decreto_4257_art1_f` y un servicio anterior a la fecha, el servicio se computa igual.
+  - La respuesta avisa y marca el criterio `INSALUBRIDAD_ANTERIOR_A_LA_DECLARACION`, con *Moyano* como precedente.
+
+**Módulos y tablas.**
+
+- `backend/data/actividades_diferenciales.csv` (tabla nueva):
+  - columnas: `codigo`, `regimen`, `actividad`, `edad_varon`, `edad_mujer`, `anios_varon`, `anios_mujer`, `metodo`, `modalidad`, `sexos`, `contribucion_adicional`, `norma`, `fuente_url`;
+  - con `backend/tablas/actividades_diferenciales.py`.
+- `_CATALOGO` de `regimenes_diferenciales.py` pasa a leer la tabla.
+  - Las reglas largas (ventanas, escalas) siguen en Python, porque son lógica.
+  - La regla de frescura es `por_norma`.
+
+**Trazabilidad.** El paso de requisitos ya cita la actividad. Suma la norma de la actividad nueva y, si hay declaración de insalubridad, el paso «Servicios anteriores a la declaración de insalubridad».
+
+**Criterios nuevos (pendientes):** `INSALUBRIDAD_ANTERIOR_A_LA_DECLARACION`.
+
+**Tests y dorados.**
+
+- **Test parametrizado:** cada fila del CSV contra la tabla de 5.4 (edad, años y sexo).
+- **Prorrateo de una actividad de 25 años** (Decreto 2136/74): el ejemplo de 3.2 con boca de pozo.
+- **422:** telefonista varón; camionero autónomo con servicios en dependencia.
+- **Dorados:**
+  - `regimenes-diferenciales.json` regenerado;
+  - `haber-inicial-petrolero` (Decreto 2136/74 con servicios comunes);
+  - `haber-inicial-camionero-autonomo`.
+
+**Qué ve el usuario.**
+
+- Un selector de actividad agrupado por rubro: ferroviarios, marítimos y portuarios, industria, energía y minería, comunicaciones, transporte, salud y otros. Tiene buscador.
+- Cada opción muestra la edad, los años y la norma.
+- Al elegirla, aparece «Cómo se prueba» con la lista de `prueba`.
+- Con el art. 1 inc. f, el servicio pide la fecha de la declaración.
+
+#### B. Movilidad propia de los regímenes especiales (etapa 2)
+
+**Contrato.**
+
+- `MovilidadSolicitud.regimen_especial` (`MovilidadRegimenEspecial`, opcional):
+  - `regimen`: los de `Regimen`, sin `general`;
+  - `haber_general_inicial`: el H_gen otorgado, que sale del haber inicial;
+  - `remuneraciones_cargo`: `[{ periodo, monto }]`, la remuneración del cargo en cada mes en que cambia;
+  - `deduccion`, opcional, para un título que la excluya.
+- `MesMovilidad.regimen_especial`: por mes, `remuneracion_cargo`, `haber_regimen`, `haber_general`, `suplemento`, `deduccion` y `haber`.
+- `LiquidacionSolicitud.regimen_especial`: el mismo objeto. El haber debido de cada mes es el del régimen, y la diferencia es contra lo cobrado.
+- `/v1/comparativo`: con `regimen` distinto de `general`, propone el escenario `movilidad_regimen_especial` contra la movilidad general.
+
+**Módulos y tablas.**
+
+- `backend/motor/movilidad_especial.py`: para cada mes, el H_gen con la movilidad general (`movilidad.py`), H_reg = porcentaje × cargo del mes con su límite, y el suplemento y la deducción con las funciones de `regimenes_especiales.py`.
+- No hay una tabla oficial de salarios de cargos: la serie la carga el usuario, como en `cobrado`.
+  - Es el criterio `MOVILIDAD_ESPECIAL_SERIE_DEL_USUARIO`.
+  - Una tabla de escalas, por ejemplo las acordadas de la CSJN para magistrados, queda para después.
+
+**Trazabilidad.** Pasos «Haber del régimen en el mes» (82 % × remuneración del cargo; Ley 24.016 art. 4, *Gemelli*), «Haber general del mes», «Suplemento del mes» y «Deducción del mes».
+
+**Criterios nuevos (pendientes):**
+
+- `MOVILIDAD_ESPECIAL_SERIE_DEL_USUARIO`;
+- `SUPLEMENTO_MENSUAL_CONTRA_HABER_GENERAL_MOVIL`: el suplemento se recalcula cada mes contra el H_gen movilizado;
+- `APORTES_DIFERENCIALES_NO_VERIFICADOS`: la CFSS Sala II exigió los aportes del art. 8 para la movilidad docente, y Iusia no los verifica.
+
+**Tests y dorados.**
+
+- **Con el cargo constante,** el haber del régimen es constante.
+- **Con el cargo en suba,** el ejemplo de 6.1 da $ 1.353.000,00.
+- **Magistrado:** el límite del cargo en cada mes.
+- **Deducción en un mes:** cuando el haber pasa el máximo de ese mes.
+- **Liquidación:** contra lo que pagó ANSES con la movilidad general.
+- **Dorados:** `movilidad-docente`, `movilidad-magistrado` y `liquidacion-docente`.
+
+**Qué ve el usuario.**
+
+- En Movilidad y Liquidación, si el caso tiene régimen especial: «Movilidad del régimen especial», con la carga de la serie del cargo por planilla (`PlanillaInput`).
+- Una tabla mes por mes con el cargo, el haber general, el suplemento y el haber.
+- En el comparativo, el escenario con la diferencia que da la API.
+
+#### C. Equivalencia del servicio diferencial para la PC y la PAP (etapa 3)
+
+**Contrato.**
+
+- `CriterioJudicialHaber.criterio` suma `equivalencia_diferencial`, con precedente «CFSS Sala II, *Nieva*, 29/11/2019; CFSS Sala I, *López*, 16/05/2022».
+- La descripción del esquema hoy dice «que la Corte Suprema declaró inconstitucionales»: pasa a «o que una cámara federal ordenó en un caso».
+- Viene solo con servicios diferenciales con N_dif < 30, que son los únicos que cambian el haber.
+
+**Módulos.**
+
+- `motor/analisis_haber.py` arma el criterio: recalcula la PC y la PAP con los años equivalentes, con los mismos topes de siempre.
+- Usa la lectura A (5.5), la misma equivalencia que los requisitos, y nombra la B en la `descripcion`.
+
+**Trazabilidad.** Paso «Años equivalentes para la PC y la PAP», con `n_com + n_dif × 30 / N_dif` y *Nieva* como norma.
+
+**Criterios nuevos (pendientes):** `EQUIVALENCIA_DIFERENCIAL_PC_PAP` (lectura A o B).
+
+**Versión.** Cambia la respuesta de los casos diferenciales, que suman un criterio judicial: `VERSION_MOTOR` pasa a 1.3.0.
+
+**Tests y dorados.**
+
+- El ejemplo de 5.5: $ 450.000,00 contra $ 540.000,00.
+- Con N_dif = 30 no viene.
+- Con el tope de 35 años de la PC, el criterio respeta el tope y *Barrios* sigue aparte.
+- **Dorado:** `haber-inicial-petrolero` lo trae.
+
+**Qué ve el usuario.** Una fila más en «Reclamos posibles», con el haber y la diferencia de la API y el aviso de que es un criterio de cámara.
+
+#### D. Prorrateo docente con servicios mixtos (etapa 4)
+
+- **Antes de implementar:** releer la Ley 24.016 art. 3 (prorrateo y bonificación de 4 por 3) y las Res. SSS 98/2006, 58/2006 y 2/2007.
+- **Contrato:**
+  - `RegimenEspecialSolicitud.anios_escuelas_desfavorables`, opcional;
+  - `requisitos` suma «Prorrateo con servicios comunes».
+- **Módulo:** `requisitos_regimen_especial` usa la fórmula de 3.2 con N_dif = 25 o 30 y E_dif = 60 o 57. No está claro si el haber también se prorratea [releer].
+- **Criterio pendiente:** `PRORRATEO_DOCENTE_MIXTO`.
+- **Dorado:** `haber-inicial-docente-prorrateo`.
+
+#### E. Jubilación especial de la Ley 27.675 (etapa 5)
+
+- **Contrato:**
+  - `HaberInicialSolicitud.prestacion` suma `jubilacion_ley_27675`;
+  - campo `fecha_diagnostico`;
+  - `fecha_solicitud`, que ya existe.
+- **Requisitos que evalúa la respuesta:**
+  - 50 años a la solicitud;
+  - 20 años de servicios con aportes;
+  - 10 años desde el diagnóstico.
+- **Reglas de la Res. SSS 42/2022:**
+  - no hay compensación por exceso de edad;
+  - no cuentan los servicios por declaración jurada.
+- **Avisos:** la incompatibilidad con la relación de dependencia (art. 27).
+- **Haber y movilidad:** el general, con la movilidad del art. 32.
+- **Módulo:** `motor/ley_27675.py`, que reutiliza `calcular_haber_inicial` con otros requisitos.
+- **Dorado:** `haber-inicial-ley-27675`. Un test: con 49 años no cumple.
+- **Qué ve el usuario:** «Jubilación especial (Ley 27.675)» como prestación, con la fecha del diagnóstico. Iusia no guarda datos de salud fuera del caso cifrado.
+
+#### F. Aeronavegantes, Antártida y dos regímenes diferenciales (etapa 6)
+
+- **Antes de implementar:**
+  - leer el art. 65 del Decreto 55.211/35;
+  - releer los arts. 3 y 4 del Decreto 4257/68: fracciones, tope del 50 % y cómo se combinan con los servicios comunes.
+- **Contrato:**
+  - `Servicio.horas_vuelo`: `[{ categoria: trabajo_aereo | instructor_inspector | piloto_solo | pilotos_alternados | auxiliar, horas }]`, con la actividad `decreto_4257_art3`;
+  - `Servicio.antartida: true`, con la actividad `decreto_4257_art4`;
+  - `Servicio.actividad_diferencial`, por servicio, para mezclar actividades.
+- **Módulo:** un paso de bonificaciones antes del prorrateo en `regimenes_diferenciales.py`. Con dos actividades, el prorrateo encadenado:
+  - n_eq = n_com + Σ n_i × 30 / N_i;
+  - E = E_gen − Σ (E_gen − E_i) × n_i / N_i, sin bajar de la menor E_i.
+- **Criterios pendientes:**
+  - `BONIFICACION_HORAS_DE_VUELO`;
+  - `ANTARTIDA_CON_SERVICIOS_COMUNES`;
+  - `DOS_REGIMENES_DIFERENCIALES`, que ya estaba abierto desde el #94.
+- **Dorados:** `haber-inicial-aeronavegante` y `haber-inicial-antartida`.
+
+#### G. Invalidez y pensión en los regímenes especiales (etapa 7)
+
+- **Antes de implementar:** leer la Ley 24.018 art. 30 y el régimen de invalidez y pensión de las Leyes 24.016, 22.929 y 22.731 y de sus resoluciones.
+- **Contrato:** `RetiroInvalidezSolicitud` y `PensionSolicitud` suman `regimen` y `regimen_especial`, con el mismo esquema que el haber inicial.
+- **Módulo:** `retiro_invalidez.py` y `pension.py` aplican el suplemento con la base del régimen.
+
+#### H. Derechos adquiridos y regímenes derogados (etapa 8)
+
+- **Antes de implementar:** releer la Res. SSS 10/2020 pt. 11 y los fallos de la Ley 22.955.
+- **Contrato:**
+  - `RegimenEspecialSolicitud.texto_anterior_ley_27546: true`, para ceses anteriores al 07/04/2020 con el texto previo de las Leyes 24.018 y 22.731;
+  - para la Ley 22.955, solo un tramo de liquidación hasta el 30/03/1995 (*Cassella*).
+- Pocos casos y mucha investigación: queda al final.
+
+### 8.3 Lo que no cambia
+
+- **El haber de los diferenciales sigue siendo el general.** La equivalencia de C es un reclamo posible, no el haber que paga ANSES.
+- **Un régimen especial por solicitud**, como ya documenta `Regimen` (Ley 26.508 art. 1 inc. i).
+- **`fechas-de-cese` sigue con 422** en los especiales. Sumarlo es un pendiente aparte, que depende de B.
+
+## 9. Plan por etapas
+
+**Sobre los datos de casos.** No se leyeron estadísticas oficiales de beneficios por régimen. La prioridad usa tres señales:
+
+- si hoy Iusia da un resultado **incorrecto** o solo **incompleto**;
+- si afecta a **todos** los beneficiarios del régimen o a casos puntuales;
+- cuántos fallos aparecieron en la búsqueda.
+
+| Etapa | Qué | Hoy Iusia | Alcance | Fallos hallados | Dificultad | Lectura previa | PR |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Catálogo ampliado, prueba, contribución y aviso de insalubridad (A) | Incompleto: hay que cargar la edad y los años a mano | 19 actividades | *Moyano*, *Bazán*, *Abraham Zarzur*, *Leguizamón*, *Gorosito* | Baja | No | Contrato, backend y pantalla |
+| 2 | Movilidad y liquidación de los especiales (B) | Incorrecto: liquida con la movilidad general | Todos los jubilados de los 5 regímenes | *Gemelli*, *Siri*, *Tagliotti*, *Liceaga*, *Catoira*, CFSS 2011 | Media | No | Contrato, backend y pantalla |
+| 3 | Equivalencia 30/N_dif para la PC y la PAP (C) | Incompleto: no ofrece el reclamo | Diferenciales con N_dif < 30 | *Nieva*, *López*, *Cucurullo* | Baja | Validar lectura A o B | Contrato, backend y pantalla |
+| 4 | Prorrateo docente mixto (D) | Incompleto: el caso no cumple | Docentes con servicios comunes | — | Media | Sí | Contrato, backend y pantalla |
+| 5 | Ley 27.675 (E) | No existe | Casos puntuales | — | Baja | No | Contrato, backend y pantalla |
+| 6 | Aeronavegantes, Antártida y dos regímenes (F) | No existe o 422 | Casos puntuales | — | Media-alta | Sí | Contrato, backend y pantalla |
+| 7 | Invalidez y pensión en los especiales (G) | Incorrecto: calcula como general | Casos puntuales | — | Alta | Sí | Contrato, backend y pantalla |
+| 8 | Derechos adquiridos y regímenes derogados (H) | 422 | Pocos casos | *Justo*, *Brochetta*, *Cassella* | Alta | Sí | Contrato, backend y pantalla |
+
+**Cómo se ejecuta cada etapa.** Sigue el ciclo de `AGENTS.md`:
+
+1. Un issue con la etiqueta `agente:claude` para el contrato y el backend, y otro con `agente:antigravity` para la pantalla. Si la pantalla la hace claude a pedido del humano, va en una rama `humano/`.
+2. **PR del contrato.** Esquemas y ejemplos dorados ficticios, con 404 `SIN_DATOS` o 422 provisorios en `backend/api/pendientes.py` y la entrada en `MEMORY.md`. Lo revisa antigravity.
+3. **PR del backend.** Motor, tablas y criterios, con tests que reproducen los dorados exactos, ruff y la suite completa.
+4. **PR de la pantalla.** Muestra lo que llega de la API, con sus tests y un e2e contra Prism.
+5. Los criterios nuevos entran como `pendiente`, con su issue de etiqueta `criterio`.
+
+Las etapas 1, 2 y 3 son independientes entre sí, así que pueden ir en paralelo. Las demás empiezan con una tarea de lectura.
+
+## 10. Lo que no se verificó
+
+**Normas no leídas o leídas en parte:**
+
+- Decreto 55.211/35 art. 65 (prorrateo de tareas alternadas);
+- Decreto 688/76 art. 20 (unificación de las contribuciones);
+- Decretos 1805/73, 1851/75 y 1825/87;
+- Res. SSS 321/80 y 54/2001;
+- Res. MTEySS 383/03, 864/04, 716/05, 140/06 y 1444/10;
+- el anexo de la Res. MTEySS 1416/2023 (el PDF no se pudo extraer);
+- el PDF de petroleros de casarosada.gob.ar;
+- Ley 24.175;
+- Ley 25.322;
+- Res. SSS 14/2009, 58/2006 y 2/2007;
+- Res. 1383/2022;
+- Decreto 160/05 en cuanto al aporte;
+- RG AFIP 4393/2019 en su texto oficial;
+- el texto vigente de la Ley 24.016 en InfoLEG (la URL de la versión actualizada dio 404; se leyó `norma-415/texto`);
+- la Ley 26.508, que no se releyó en esta tarea.
+
+**Datos a releer:**
+
+- **Ley 24.241 art. 157:** el límite de 10 años y el 5 %.
+- **Decreto 4257/68 art. 3:** el tratamiento de las fracciones y el tope del 50 %.
+- **Decreto 4257/68 art. 4:** el cómputo doble con servicios comunes.
+- **Decreto 5912/72:** los años de servicio.
+- **Ley 24.016 art. 3:** el prorrateo con menos de 10 años y la bonificación de 4 por 3.
+- **Ley 24.018:** arts. 10 bis y 30.
+- **Ley 20.475 art. 5:** cómo se aplica con la Ley 24.241.
+
+**Fallos:**
+
+- **Fallos sin verificar:**
+  - *Moyano*: fecha de la sentencia y Fallos;
+  - *Gemelli*: la cita Fallos 328:2829;
+  - *Siri*: fecha y Fallos;
+  - *Justo*: fecha de la sentencia de la Corte;
+  - *Brochetta* y *Redondo de Negri*: fecha, Fallos y fuente oficial;
+  - CFSS Sala I, *Cabral*: carátula y año;
+  - las dos notas de la CFSS de 2011: carátulas;
+  - *Von Diezelski* y *A.D.A.*: no se leyeron.
+- **Copias no oficiales:** los fallos de cámara se leyeron en copias de vLex, que en algunos casos cortan antes de la parte dispositiva. Los textos oficiales están en la consulta de causas del Poder Judicial de la Nación, que no se usó.
+
+**Estadísticas:** no se leyeron datos oficiales de cantidad de beneficios por régimen.
+
+## 11. Fuentes
+
+**Normas, portal de normativa de argentina.gob.ar:**
+
+- Ley 24.241: https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion
+- Ley 24.017: https://www.argentina.gob.ar/normativa/nacional/norma-416/texto
+- Decreto 4257/68: https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion
+- Res. MTEySS 434/2002: https://www.argentina.gob.ar/normativa/nacional/norma-75332/texto
+- Res. MTEySS 860/2002: https://www.argentina.gob.ar/normativa/nacional/80946/texto
+- Res. MTEySS 212/2003: https://www.argentina.gob.ar/normativa/nacional/norma-84663/texto
+- Res. SSS 70/1997: https://www.argentina.gob.ar/normativa/nacional/norma-45652/texto
+- Ley 24.004: https://www.argentina.gob.ar/normativa/nacional/ley-24004-1991-403/texto
+- Decreto 863/2000: https://www.argentina.gob.ar/normativa/nacional/norma-64556/texto
+- Decretos de actividades: los enlaces de la tabla de 5.4.
+- Ley 26.494: https://www.argentina.gob.ar/normativa/nacional/ley-26494-152510/texto
+- Res. SSS 37/2009: https://www.argentina.gob.ar/normativa/nacional/norma-160545/texto
+- Ley 26.727: https://www.argentina.gob.ar/normativa/nacional/192152/texto
+- Ley 20.475: https://www.argentina.gob.ar/normativa/nacional/norma-42429/texto
+- Ley 20.888: https://www.argentina.gob.ar/normativa/nacional/ley-20888-109620/texto
+- Ley 27.675: https://www.argentina.gob.ar/normativa/nacional/norma-368130/texto
+- Decreto 804/2022: https://www.argentina.gob.ar/normativa/nacional/norma-375863/texto
+- Res. SSS 42/2022: https://www.argentina.gob.ar/normativa/nacional/norma-376498/texto
+- Res. ANSES 34/2023: https://www.argentina.gob.ar/normativa/nacional/norma-379769/texto
+- Ley 24.016: https://www.argentina.gob.ar/normativa/nacional/norma-415/texto
+- Decreto 137/05: https://www.argentina.gob.ar/normativa/nacional/norma-103976/texto
+- Res. SSS 33/2005: https://www.argentina.gob.ar/normativa/nacional/norma-105932/actualizacion
+- Res. SSS 98/2006: https://www.argentina.gob.ar/normativa/nacional/norma-120052/texto
+- Res. SSS 33/2009: https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-33-2009-160604/actualizacion
+- Ley 22.929: https://www.argentina.gob.ar/normativa/nacional/norma-47999/actualizacion
+- Ley 22.731: https://www.argentina.gob.ar/normativa/nacional/ley-22731-79746/actualizacion
+
+**Normas, InfoLEG:**
+
+- Res. SSS 18/2009: https://servicios.infoleg.gob.ar/infolegInternet/anexos/150000-154999/154622/texact.htm
+- Ley 24.018: https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/417/texact.htm
+- Ley 27.546: https://servicios.infoleg.gob.ar/infolegInternet/anexos/335000-339999/336081/norma.htm
+- Res. SSS 10/2020: https://servicios.infoleg.gob.ar/infolegInternet/anexos/335000-339999/337512/texact.htm
+- Res. SSS 6/2009: https://servicios.infoleg.gob.ar/infolegInternet/anexos/150000-154999/150950/texact.htm
+
+**Normas, Boletín Oficial:**
+
+- Decreto 633/2018: https://www.boletinoficial.gob.ar/detalleAviso/primera/187787/20180710
+- Res. MTEySS 1416/2023: https://www.boletinoficial.gob.ar/detalleAviso/primera/298213/20231110
+
+**Fallos:**
+
+- **Corte Suprema y Procuración:**
+  - CIJ, nota del 02/03/2016: https://www.csjn.gov.ar/archivo-cij/nota-20181-La-Corte-reconoci--a-un-maestro-provincial-jubilado-su-incorporaci-n-al-r-gimen-especial-de-los-docentes-nacionales.html
+  - *Gemelli*: https://desc.scjn.gob.mx/sites/default/files/2020-11/ARG19-Sentencia.pdf
+  - *Justo*, dictamen: https://www.austral.edu.ar/wp-content/uploads/2026/08/JUSTO-JUAN-JOSE-c_-ANSES-s_AMPAROS-Y-SUMARISIMOS.pdf
+- **Copias no oficiales en vLex:**
+  - *Nieva*: https://ar.vlex.com/vid/nieva-jose-rolando-c-830240997
+  - *López*: https://ar.vlex.com/vid/lopez-lorenzo-c-anses-904579967
+  - *Cucurullo*: https://ar.vlex.com/vid/cucurullo-jorge-ariel-c-846892357
+  - *Bazán*: https://ar.vlex.com/vid/bazan-oscar-eduardo-c-677923289
+  - *Abraham Zarzur*: https://ar.vlex.com/vid/abraham-zarzur-c-anses-819330397
+  - *Gorosito*: https://ar.vlex.com/vid/gorosito-eduardo-ramon-c-945612931
+  - *Leguizamón*: https://ar.vlex.com/vid/leguizamon-angel-serapio-c-927352292
+  - *Tagliotti*: https://ar.vlex.com/vid/tagliotti-mirta-edhit-c-850199337
+  - *Liceaga*: https://ar.vlex.com/vid/liceaga-ana-maria-c-884373188
+  - *Catoira*: https://ar.vlex.com/vid/catoira-maria-teresa-c-595012530
+- **Notas periodísticas (Diario Judicial):**
+  - *Moyano*: https://www.diariojudicial.com/news-34823-imprimir-billetes-es-insalubre
+  - *Gemelli*: https://www.diariojudicial.com/news-15492-reconocen-la-validez-de-los-regimenes-especiales
+  - CFSS 2011, docentes: https://www.diariojudicial.com/news-28495-a-los-docentes-se-les-paga-el-82-movil
+  - CFSS 2011, aportes diferenciales: https://www.diariojudicial.com/news-29298-movilidad-propia-pero-con-costos
+  - *Justo*: https://www.diariojudicial.com/news-103832-aval-supremo-al-prosecretario-que-se-quiera-jubilar
