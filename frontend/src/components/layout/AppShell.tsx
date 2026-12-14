@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import {
   AlertTriangle,
@@ -105,6 +105,38 @@ function useRailSlider(pathname: string, collapsed: boolean) {
   return nav
 }
 
+const GRABADO_MINIMO = 144
+const GRABADO_MAXIMO = 272
+
+/**
+ * La columna grabada al pie del riel (DESIGN.md §9.3.1) va entera o no va: mide el lugar libre debajo del menú y la
+ * muestra solo si entra con al menos 9rem. Al ocultarse conserva su tamaño, así se desvanece sin encogerse.
+ */
+function useGrabadoDelRiel(interior: RefObject<HTMLDivElement | null>, menu: RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const contenedor = interior.current
+    const navegacion = menu.current
+    if (!contenedor || !navegacion) return
+    const medir = () => {
+      const libre = contenedor.getBoundingClientRect().bottom - navegacion.getBoundingClientRect().bottom - 16
+      const alto = Math.min(Math.max(libre, 0), GRABADO_MAXIMO)
+      const entra = alto >= GRABADO_MINIMO
+      if (entra) contenedor.style.setProperty('--grabado-h', `${Math.round(alto)}px`)
+      contenedor.dataset.grabado = entra ? 'si' : 'no'
+    }
+    medir()
+    // Plegar o abrir el riel cambia el alto del menú (los títulos de grupo): se vuelve a medir.
+    const observador = typeof ResizeObserver === 'function' ? new ResizeObserver(medir) : undefined
+    observador?.observe(navegacion)
+    observador?.observe(contenedor)
+    window.addEventListener('resize', medir)
+    return () => {
+      observador?.disconnect()
+      window.removeEventListener('resize', medir)
+    }
+  }, [interior, menu])
+}
+
 function NavDrawer({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   useRestoreFocus()
@@ -180,6 +212,8 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const railNav = useRailSlider(pathname, railCollapsed)
+  const railInner = useRef<HTMLDivElement>(null)
+  useGrabadoDelRiel(railInner, railNav)
   // Las navegaciones sin View Transition (atrás y adelante del navegador, enlaces dentro de una pantalla) igual
   // cambian de hoja: la pantalla nueva entra con una animación propia. La primera carga no se anima.
   const [pantalla, setPantalla] = useState({ path: pathname, entra: false })
@@ -233,7 +267,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
       </a>
 
       <header className="app-rail">
-        <div className="app-rail-inner">
+        <div ref={railInner} className="app-rail-inner">
           <div className="app-rail-header">
             <ShellLink to="/inicio" className="app-brand" aria-label="Iusia, ir al inicio">
               <span className="brand-mark"><Marca tamano={38} /></span>
@@ -249,7 +283,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
           {/* La columna de ius, grabada, al pie del menú: llena el riel sin decir nada más. */}
           <span aria-hidden="true" className="app-rail-grabado" />
 
-          {/* La manija: a media altura del borde del riel; la flecha gira hacia donde va el menú. */}
+          {/* La manija: sobre el borde del riel, a la altura de la marca; la flecha gira hacia donde va el menú. */}
           <button
             type="button"
             className="app-rail-toggle"
@@ -258,7 +292,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
             aria-label={railCollapsed ? 'Expandir menú lateral' : 'Colapsar menú lateral'}
             data-label={railCollapsed ? 'Expandir menú' : 'Colapsar menú'}
           >
-            <ChevronLeft aria-hidden="true" size={16} strokeWidth={2.25} />
+            <ChevronLeft aria-hidden="true" size={14} strokeWidth={2.5} />
           </button>
         </div>
       </header>

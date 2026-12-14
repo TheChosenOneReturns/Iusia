@@ -26,6 +26,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-13 · humano/riel-plegado · manija, íconos y columna del riel (pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Con el riel plegado, la manija a media altura tapaba el ítem que caía ahí, y al pie se veía un garabato que desaparecía de golpe al abrir.
+- **Decisión:** la manija pasa a ser un círculo de 1,5rem sobre el borde, a la altura de la marca; ahí no hay ningún ítem. Crece con `scale` y no hacia el menú.
+- **Decisión:** plegado, los íconos bajan de 18 a 16 px, en pastillas centradas de 40 px.
+- **Decisión:** la columna grabada iba en el hueco que dejaba el menú y se encogía hasta volverse un garabato. Ahora va absoluta al pie, con un alto fijo (`--grabado-h`) que mide `useGrabadoDelRiel` en `AppShell`, y se muestra solo si entra con 144 px o más (hasta 272). Aparece con fundido y subida y se va rápido; al ocultarse conserva su alto, así no se encoge mientras se desvanece.
+- **Verificación:**
+  - Con Playwright, a 1366×768 y 1440×900, plegado y abierto: ningún ítem queda debajo de la manija.
+  - Plegado a 900 px, la columna entra entera (239 px). Al plegar aparece con su fundido; al abrir, sin lugar, se va en menos de 150 ms.
+  - Tipos, lint y build. Unitarios y e2e con las fallas por tiempo de siempre (inicio, navegación, Calculadoras), que pasan solas.
+- **Pendiente para la otra parte:** revisar el PR.
+
 ### 2026-12-13 · humano/t114-frontend-criterios · criterios de interpretación en cada resultado (T-114, #323, B-12)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Está apilada sobre T-113 (#325), que está sobre T-112 (#324): es la que se mergea.
