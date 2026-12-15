@@ -233,6 +233,15 @@
         "issue": 94
       },
       {
+        "id": "EQUIVALENCIA_DIFERENCIAL_PC_PAP",
+        "nombre": "Años diferenciales equivalentes en la PC y la PAP",
+        "descripcion": "Reclamo posible: en tareas penosas, cada año diferencial vale 30 / N años comunes para la PC y la PAP (1,2 con 25 años de servicios), no uno. Se informan dos lecturas: todos los años diferenciales, como la CFSS en López (Sala I, 2022) y Nieva (Sala II, 2019), o solo los que pasan de los que exige el régimen, como la disidencia de Von Diezelski (Sala I, 2011), cuya mayoría rechazó la equivalencia. Los años de más son los últimos trabajados. No es el haber que paga ANSES.",
+        "norma": "Ley 24.241 art. 156 · Ley 18.037 art. 32 · Decreto 8525/68 art. 16 inc. c)",
+        "estado": "pendiente",
+        "fuente_url": "https://ar.vlex.com/vid/lopez-lorenzo-c-anses-904579967",
+        "issue": 94
+      },
+      {
         "id": "FORMULA_FUERA_DE_VIGENCIA",
         "nombre": "Fórmula legal recalculada fuera de su vigencia",
         "descripcion": "Un tramo de sentencia que aplica la Ley 27.426 o el DNU 274/2024 fuera de su período se recalcula con las series oficiales de IPC y RIPTE, con el mismo rezago y la misma periodicidad que la norma.",
