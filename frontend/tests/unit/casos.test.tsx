@@ -4,11 +4,13 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
 import publishedAmounts from '../../../contracts/ejemplos/montos-2026-11.json'
+import haberRequest from '../../../contracts/ejemplos/haber-inicial.solicitud.json'
 import haberResult from '../../../contracts/ejemplos/haber-inicial.resultado.json'
 import { AppRoutes } from '../../src/App'
 import haberEjemplo from '../../src/lib/casos/haberEjemplo.json'
 import { CLAVE_SESION_DEMO, createMockRepositorio, ID_CUENTA_DEMO, MOCK_CUENTA } from '../../src/lib/casos/mock'
 import { caseState, CasosError } from '../../src/lib/casos/types'
+import { diasRestantesPapelera, estaVencidoEnPapelera } from '../../src/lib/casos/papelera'
 import { preloadRoute } from '../../src/routes'
 import { setThemePreference } from '../../src/lib/theme'
 
@@ -135,7 +137,8 @@ describe('Cuenta y casos guardados', () => {
     await signIn(user)
     expect(await screen.findByRole('button', { name: /Cuenta de Laura Ficticia/ })).toBeInTheDocument()
 
-    await user.click(await screen.findByRole('button', { name: 'Probar con un caso de ejemplo' }))
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
+    await user.upload(input, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
     await screen.findByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' }, { timeout: 5000 })
     await user.click(screen.getByRole('button', { name: 'Guardar caso' }))
     const dialog = await screen.findByRole('dialog', { name: 'Guardar el caso' })
@@ -182,7 +185,9 @@ describe('Cuenta y casos guardados', () => {
     const repo = fast()
     await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
     renderApp('/inicio', repo)
-    await user.click(await screen.findByRole('button', { name: 'Probar con un caso de ejemplo' }))
+    await screen.findByRole('heading', { name: '¿Qué caso trabajamos hoy?' })
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
+    await user.upload(input, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
     await screen.findByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' }, { timeout: 5000 })
     repo.sesion.vencer?.()
 
@@ -284,5 +289,70 @@ describe('Cuenta y casos guardados', () => {
     await user.click(screen.getAllByRole('link', { name: /Casos guardados/ })[0])
     const table = await screen.findByRole('table', { name: 'Casos del estudio' })
     expect(within(table).getByRole('link', { name: 'Pérez Ficticio, Juan' })).toHaveClass('is-private')
+  })
+
+  it('mueve un caso a la papelera, muestra los días restantes y permite restaurarlo', async () => {
+    const user = userEvent.setup()
+    const repo = fast()
+    await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
+    renderApp('/casos', repo)
+
+    const activosTable = await screen.findByRole('table', { name: 'Casos del estudio' })
+    expect(within(activosTable).getByRole('link', { name: 'Pérez Ficticio, Juan' })).toBeInTheDocument()
+
+    await user.click(within(activosTable).getByRole('button', { name: 'Más acciones de Pérez Ficticio, Juan' }))
+    await user.click(within(activosTable).getByRole('button', { name: 'Mover a la papelera Pérez Ficticio, Juan' }))
+
+    await waitFor(() => expect(within(activosTable).queryByRole('link', { name: 'Pérez Ficticio, Juan' })).not.toBeInTheDocument())
+    const tabPapelera = screen.getByRole('tab', { name: /Papelera/ })
+    await user.click(tabPapelera)
+
+    const papeleraTable = await screen.findByRole('table', { name: 'Papelera de casos' })
+    expect(within(papeleraTable).getByText('Pérez Ficticio, Juan')).toBeInTheDocument()
+    expect(within(papeleraTable).getByText('Se borra en 10 días')).toBeInTheDocument()
+
+    await user.click(within(papeleraTable).getByRole('button', { name: 'Restaurar Pérez Ficticio, Juan' }))
+    await waitFor(() => expect(screen.queryByRole('table', { name: 'Papelera de casos' })).not.toBeInTheDocument())
+
+    await user.click(screen.getByRole('tab', { name: /^Casos/ }))
+    const restauradoTable = await screen.findByRole('table', { name: 'Casos del estudio' })
+    expect(within(restauradoTable).getByRole('link', { name: 'Pérez Ficticio, Juan' })).toBeInTheDocument()
+  })
+
+  it('elimina definitivamente un caso desde la papelera', async () => {
+    const user = userEvent.setup()
+    const repo = fast()
+    await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
+    await repo.casos.archivar('caso-borrador', true)
+    renderApp('/casos', repo)
+
+    await user.click(await screen.findByRole('tab', { name: /Papelera/ }))
+    const papeleraTable = await screen.findByRole('table', { name: 'Papelera de casos' })
+    expect(within(papeleraTable).getByText('Gómez Ficticia, Ana')).toBeInTheDocument()
+
+    await user.click(within(papeleraTable).getByRole('button', { name: 'Eliminar definitivamente Gómez Ficticia, Ana' }))
+    expect(await screen.findByText('La papelera está vacía')).toBeInTheDocument()
+    expect(await repo.casos.listarPapelera()).toHaveLength(0)
+  })
+
+  it('borra automáticamente los casos que llevan más de 10 días sin tocarse en la papelera', async () => {
+    const base = new Date('2026-12-01T10:00:00-03:00').getTime()
+    expect(estaVencidoEnPapelera({ modificado: '2026-12-01T10:00:00-03:00' }, base + 9 * 86_400_000)).toBe(false)
+    expect(diasRestantesPapelera({ modificado: '2026-12-01T10:00:00-03:00' }, base + 9 * 86_400_000)).toBe(1)
+    expect(estaVencidoEnPapelera({ modificado: '2026-12-01T10:00:00-03:00' }, base + 11 * 86_400_000)).toBe(true)
+
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date('2026-12-01T10:00:00-03:00'))
+      const repo = fast()
+      await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
+      await repo.casos.archivar('caso-calculado', true)
+
+      vi.setSystemTime(new Date('2026-12-12T10:01:00-03:00'))
+      expect(await repo.casos.listarPapelera()).toHaveLength(0)
+      await expect(repo.casos.obtener('caso-calculado')).rejects.toMatchObject({ codigo: 'NO_ENCONTRADO' })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

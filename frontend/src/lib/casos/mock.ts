@@ -3,6 +3,7 @@ import {
   CasosError, puedeGuardar, snapshotVersions,
   type Caso, type Integrante, type Invitacion, type Repositorio, type Rol, type Sesion, type Usuario,
 } from './types'
+import { estaVencidoEnPapelera, fechaReferenciaPapelera } from './papelera'
 import { borradorParaAutoguardar, separar, unir, type Etapa } from './resultados'
 
 /**
@@ -183,6 +184,10 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
 
   const copia = <T>(value: T): T => structuredClone(value)
 
+  function purgarVencidos(ahora = Date.now()) {
+    casos = casos.filter((item) => !(item.archivado && estaVencidoEnPapelera(item, ahora)))
+  }
+
   return {
     sesion: {
       async ingresar(correo, contrasena) {
@@ -316,10 +321,18 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
     casos: {
       async listar() {
         await requerirSesion()
+        purgarVencidos()
         return copia(casos.filter((caso) => !caso.archivado)).sort((a, b) => b.modificado.localeCompare(a.modificado))
+      },
+      async listarPapelera() {
+        await requerirSesion()
+        purgarVencidos()
+        return copia(casos.filter((caso) => caso.archivado))
+          .sort((a, b) => fechaReferenciaPapelera(b).localeCompare(fechaReferenciaPapelera(a)))
       },
       async obtener(id) {
         await requerirSesion()
+        purgarVencidos()
         const caso = casos.find((item) => item.id === id)
         if (!caso) throw new CasosError('NO_ENCONTRADO', 'No encontramos ese caso.')
         return copia(caso)
@@ -361,7 +374,17 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
       },
       async archivar(id, archivado) {
         await requerirSesion()
-        casos = casos.map((item) => item.id === id ? { ...item, archivado } : item)
+        const ahora = new Date().toISOString()
+        casos = casos.map((item) =>
+          item.id === id
+            ? { ...item, archivado, modificado: ahora, eliminadoEn: archivado ? ahora : undefined }
+            : item,
+        )
+      },
+      async eliminarDefinitivo(id) {
+        await requerirSesion()
+        if (!casos.some((item) => item.id === id)) throw new CasosError('NO_ENCONTRADO', 'No encontramos ese caso.')
+        casos = casos.filter((item) => item.id !== id)
       },
     },
     // La demostración no sella: un código inventado no se podría verificar, y mostrarlo engañaría.
