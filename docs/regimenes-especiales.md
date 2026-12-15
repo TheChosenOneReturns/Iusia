@@ -37,7 +37,7 @@ Complementa, sin reemplazarlos, a:
 - **Lo que falta, en orden de prioridad:**
   1. Ampliar el catálogo de diferenciales con las 19 actividades leídas del anexo del Decreto 633/2018 y afines. Hoy el usuario tiene que escribir la edad y los años a mano.
   2. La movilidad propia de los especiales en la movilidad, la liquidación y el comparativo. Hoy una docente o un magistrado se liquidan con la movilidad general, que no es la suya.
-  3. La equivalencia de 1,2 años comunes por cada año diferencial (30/25) para la PC y la PAP. La aplicó la Cámara Federal de la Seguridad Social (*Nieva*, 2019; *López*, 2022). Se ofrecería como un reclamo posible, no como el haber de ANSES.
+  3. La equivalencia de 1,2 años comunes por cada año diferencial (30/25) para la PC y la PAP. La reconocieron salas de la Cámara Federal de la Seguridad Social (*Nieva*, 2019; *López*, 2022), y otra la rechazó (*Von Diezelski*, 2011). Se ofrece como un reclamo posible, no como el haber de ANSES.
   4. El prorrateo docente con servicios mixtos.
   5. La jubilación especial de la Ley 27.675 (VIH y hepatitis B o C).
   6. Aeronavegantes (bonificación por horas de vuelo), Antártida (cómputo doble) y dos regímenes diferenciales en un mismo caso.
@@ -331,25 +331,40 @@ haber      = H_gen + S − deducción
 ### 5.5 Equivalencia del servicio diferencial para la PC y la PAP (fallos de cámara)
 
 - **El problema.** Iusia calcula hoy la PC y la PAP con los años reales. Un trabajador con 25 años en boca de pozo cumple los requisitos como si tuviera 30, pero cobra la PC y la PAP de 25.
-- **La respuesta de la Cámara Federal de la Seguridad Social.** En varias causas ordenó computar los años diferenciales con su equivalencia: 30/25, es decir, 1,2 años comunes por año diferencial.
+- **La regla que invocan los fallos.** La Ley 24.241 no dice cómo convertir esos años, y su art. 156 aplica en forma supletoria la Ley 18.037. El Decreto 8525/68 art. 16 inc. c), que reglamenta su art. 32, manda establecer antes «la equivalencia del tiempo de servicios». La mayoría de *Von Diezelski* entiende que esa regla es solo para quien suma servicios de regímenes distintos. Con 25 años de servicios la proporción es 30 / 25: 1,2 años comunes por año diferencial.
+- **No hay una sola respuesta.** Para la etapa 3 se releyeron los fallos uno por uno. La primera versión de este documento le atribuía a *Nieva* la lectura del excedente, y no es así.
 
-| Tribunal y carátula | Fecha | Qué resolvió | Fuente |
-| --- | --- | --- | --- |
-| CFSS Sala II, *Nieva, José Rolando c/ ANSES s/ reajustes varios*, expte. CSS 63656/2016 | 29/11/2019 | Decreto 2136/74. Equivalencia de 1,2 años comunes por cada año diferencial excedente, para la PC y la PAP. No aplica la Ley 27.260 sin adhesión | [vLex](https://ar.vlex.com/vid/nieva-jose-rolando-c-830240997) (copia no oficial) |
-| CFSS Sala I, *López, Lorenzo c/ ANSES s/ reajustes varios*, expte. 73083/2019 | 16/05/2022 | Equivalencia de 1,2 para la PBU, la PC y la PAP; ordena una nueva liquidación | [vLex](https://ar.vlex.com/vid/lopez-lorenzo-c-anses-904579967) (copia no oficial) |
-| Cámara Federal de Paraná, *Cucurullo, Jorge Ariel c/ ANSES*, FPA 24416/2018 | 30/07/2020 | Decreto 1852/75, 34 años diferenciales; ordena tratar el exceso (Ley 18.037 art. 3 y Decreto 8525/68 art. 16 inc. c) | [vLex](https://ar.vlex.com/vid/cucurullo-jorge-ariel-c-846892357) (copia no oficial) |
-| CFSS, *Von Diezelski*, y CFSS Sala III, *A.D.A.* | 28/04/2011 y 06/06/2014 | Citados en *Nieva* como precedentes de la equivalencia | [no verificado]: no se leyeron |
+**Las dos lecturas.**
 
-- **La lectura abierta.** *Nieva* habla de los años diferenciales «excedentes». Hay dos lecturas posibles, y conviene que la valide un previsionalista:
-  - **Lectura A:** todos los años diferenciales valen 30/N_dif. Es la misma equivalencia que ya se usa para los requisitos.
-  - **Lectura B:** los N_dif años que cubren el requisito cuentan como reales, y solo el excedente vale 30/N_dif.
+- **Lectura A:** todos los años diferenciales valen 30 / N_dif. Es la misma proporción que ya se usa para los requisitos.
+- **Lectura B:** los N_dif años que cubren el requisito cuentan como reales, y solo los que pasan de ahí valen 30 / N_dif.
+
+| Tribunal y carátula | Fecha | Qué dice | Lectura | Fuente |
+| --- | --- | --- | --- | --- |
+| CFSS Sala I, *López, Lorenzo c/ ANSES s/ reajustes varios*, expte. 73083/2019 | 16/05/2022 | «1.2 años comunes por cada año laborado en actividades insalubres». Hace lugar a la demanda para la PBU, la PAP y la PC, y ordena una nueva liquidación | A | [vLex](https://ar.vlex.com/vid/lopez-lorenzo-c-anses-904579967) |
+| CFSS Sala II, *Nieva, José Rolando c/ ANSES s/ reajustes varios*, expte. CSS 63656/2016 | 29/11/2019 | Decreto 2136/74. «cada año de tareas diferenciales equivalen a 1.2 años de los comunes, a los efectos del cálculo de la PC y la PAP». Confirma en ese punto la sentencia de grado | A | [vLex](https://ar.vlex.com/vid/nieva-jose-rolando-c-830240997) |
+| CFSS Sala III, *A.D.A. c/ ANSES* | 06/06/2014 | La misma regla, con 25 años | A | Citado en *Nieva*; no se leyó aparte |
+| CFSS Sala III, *Broca, Belisario c/ ANSES* | 08/10/2018 | Cuenta 25 años, 7 meses y 13 días «a razón de 1,20» para la PC | A | [vLex](https://ar.vlex.com/vid/broca-belisario-c-anses-741603333); la copia corta antes de la parte resolutiva |
+| Cámara Federal de Rosario Sala B, *Arredondo* y *De los Santos* | 18/05/2018 y 05/09/2018 | Los fundamentos van por la equivalencia de todos los años | A | [vLex](https://ar.vlex.com/vid/arredondo-roman-alfredo-c-723852097) y [vLex](https://ar.vlex.com/vid/santos-hugo-oscar-c-738166341); cortan antes de la parte resolutiva |
+| CFSS Sala I, *Von Diezelski, Alfredo c/ ANSeS*, SD 139039 | 28/04/2011 | **La mayoría rechazó la equivalencia:** el actor no necesitó servicios comunes para jubilarse (31 años, 29 diferenciales). La disidencia de Pérez Tognola la daba para los años trabajados «en exceso» | Ninguna; B, en disidencia | [texto completo en un foro](https://portaldeabogados.com/foros/viewtopic.php?p=724493) |
+| Cámara Federal de Paraná, *Cucurullo, Jorge Ariel c/ ANSES*, FPA 24416/2018 | 30/07/2020 | Decreto 1852/75, 34 años diferenciales. La parte pidió la B y el tribunal hizo lugar al agravio por la omisión, con los «años en exceso prestados» | La parte pidió la B; la cuenta final no se pudo leer | [vLex](https://ar.vlex.com/vid/cucurullo-jorge-ariel-c-846892357) |
+| CFSS Sala II, *Gómez, Juan Carlos c/ ANSES* | 01/09/2022 | Considera correctos los años que computó ANSES | En contra | [vLex](https://ar.vlex.com/vid/gomez-juan-carlos-c-909798921); corta antes de la parte resolutiva |
+
+- **Qué respalda cada una.** La A tiene dos fallos de cámara leídos hasta la decisión del punto (*López* y *Nieva*). La B, solo un voto en disidencia. En contra de las dos está la mayoría de *Von Diezelski*, y su situación es la del ejemplo de abajo: quien se jubila solo con servicios diferenciales.
+- **No se encontró un fallo de la Corte Suprema** sobre el punto.
+- **Decisión (etapa 3).** Iusia informa las dos lecturas como reclamos separados, cada una con su importe, su respaldo, los fallos en contra y su cuenta. No elige: el criterio `EQUIVALENCIA_DIFERENCIAL_PC_PAP` queda pendiente de un previsionalista.
+- **Solo en tareas penosas.** Los fallos son de esos regímenes. En construcción, rural, discapacidad y ceguera no se encontró ninguno, y no se ofrece.
 - **La PBU.** *López* incluye la PBU. En Iusia la PBU es un monto fijo (Ley 24.241 art. 20, texto de la Ley 26.417), así que la equivalencia solo movería la PC y la PAP. Para altas con la PBU anterior, que sumaba años, sería otra cuestión [no verificado].
 
 **Ejemplo ficticio.** Varón con 30 años en boca de pozo (Decreto 2136/74: 25 años de servicios), sin servicios comunes, promedio de $ 1.000.000,00 y todos los años posteriores a 07/1994 (PAP del 1,5 % por año, Ley 24.241 art. 30).
 
-- **Hoy, con los años reales:** PAP = 1,5 % × 30 × 1.000.000,00 = **$ 450.000,00**.
-- **Lectura A:** 30 × 1,2 = 36 años, PAP = **$ 540.000,00**.
-- **Lectura B:** 25 + 5 × 1,2 = 31 años, PAP = **$ 465.000,00**.
+| | Años para la PAP | PAP | Haber con la PBU de 11/2026 ($ 203.182,22) | Diferencia por mes |
+| --- | --- | --- | --- | --- |
+| **ANSES, con los años reales** | 30 | $ 450.000,00 | $ 653.182,22 | — |
+| **Lectura A** | 30 × 1,2 = 36 | $ 540.000,00 | $ 743.182,22 | $ 90.000,00 |
+| **Lectura B** | 25 + 5 × 1,2 = 31 | $ 465.000,00 | $ 668.182,22 | $ 15.000,00 |
+
+Es el ejemplo dorado `haber-inicial-equivalencia-diferencial`.
 
 ### 5.6 Construcción (Ley 26.494)
 
@@ -569,7 +584,7 @@ haber      = H_gen + S − deducción
 | Otras actividades diferenciales | Solo con `requisitos_diferenciales` manuales | — | — | General | General | Sí | Sí |
 | Decreto 4257/68 arts. 3 y 4 | No | — | — | — | — | — | — |
 | Dos regímenes diferenciales en un caso | 422 | — | — | — | — | — | — |
-| Equivalencia diferencial para la PC y la PAP | No: usa los años reales | — | — | — | — | — | — |
+| Equivalencia diferencial para la PC y la PAP | Con la etapa 3, como reclamo posible; el haber usa los años reales | — | — | — | — | — | — |
 | Bonificación de la Ley 20.475 art. 5 | No | — | — | — | — | — | — |
 | Ley 27.675 | No | — | — | — | — | — | — |
 | Prorrateo docente mixto | No | — | — | — | — | — | — |
@@ -699,29 +714,37 @@ haber      = H_gen + S − deducción
 
 **Contrato.**
 
-- `CriterioJudicialHaber.criterio` suma `equivalencia_diferencial`, con precedente «CFSS Sala II, *Nieva*, 29/11/2019; CFSS Sala I, *López*, 16/05/2022».
-- La descripción del esquema hoy dice «que la Corte Suprema declaró inconstitucionales»: pasa a «o que una cámara federal ordenó en un caso».
-- Viene solo con servicios diferenciales con N_dif < 30, que son los únicos que cambian el haber.
+- `CriterioJudicialHaber.criterio` suma dos valores, uno por lectura (5.5): `equivalencia_diferencial` (A) y `equivalencia_diferencial_excedente` (B).
+- Campos opcionales nuevos, que solo vienen en esos dos:
+  - `respaldo`: `camara_federal` en la A y `voto_en_disidencia` en la B. Los tres topes no lo llevan, porque son de la Corte Suprema.
+  - `en_contra`: los fallos que rechazaron la equivalencia y, si los servicios diferenciales alcanzan solos los años del régimen, que el caso es el de *Von Diezelski*.
+  - `trazabilidad`: la cuenta de cada lectura, aparte de la del haber que paga ANSES.
+- La descripción del esquema decía «que la Corte Suprema declaró inconstitucionales»: ahora separa los topes de la equivalencia.
+- Vienen solo en tareas penosas con N_dif < 30 y si cambian el haber. La B, solo si los servicios diferenciales pasan de N_dif.
+
+**Por qué dos valores y no uno con la B en la descripción.** Era el diseño anterior. Cada lectura tiene otro importe y otro respaldo: en una sola fila, el abogado vería la cifra más alta sin saber que la otra existe, o al revés.
 
 **Módulos.**
 
-- `motor/analisis_haber.py` arma el criterio: recalcula la PC y la PAP con los años equivalentes, con los mismos topes de siempre.
-- Usa la lectura A (5.5), la misma equivalencia que los requisitos, y nombra la B en la `descripcion`.
+- `motor/equivalencia_diferencial.py` cuenta los años de cada lectura con los días de cada servicio. Un período simultáneo cuenta una vez, y en el régimen. Los años de más son los últimos trabajados.
+- `motor/haber_inicial.py` recalcula la PC y la PAP con esos años y los mismos topes de siempre.
+- El comparativo y las fechas de cese no muestran el reclamo, así que no marcan el criterio.
 
-**Trazabilidad.** Paso «Años equivalentes para la PC y la PAP», con `n_com + n_dif × 30 / N_dif` y *Nieva* como norma.
+**Trazabilidad.** Cuatro pasos por lectura: años equivalentes, PC, PAP y haber.
 
-**Criterios nuevos (pendientes):** `EQUIVALENCIA_DIFERENCIAL_PC_PAP` (lectura A o B).
+**Criterios nuevos (pendientes):** `EQUIVALENCIA_DIFERENCIAL_PC_PAP` (#94).
 
-**Versión.** Cambia la respuesta de los casos diferenciales, que suman un criterio judicial: `VERSION_MOTOR` pasa a 1.3.0.
+**Versión.** Cambia la respuesta de los casos de tareas penosas: `VERSION_MOTOR` pasa a 1.3.0.
 
 **Tests y dorados.**
 
-- El ejemplo de 5.5: $ 450.000,00 contra $ 540.000,00.
+- El ejemplo de 5.5, con las dos lecturas: `haber-inicial-equivalencia-diferencial`.
+- `haber-inicial-petrolero` (15 años en el régimen) y `haber-inicial-tareas-penosas` (12) traen solo la A.
 - Con N_dif = 30 no viene.
-- Con el tope de 35 años de la PC, el criterio respeta el tope y *Barrios* sigue aparte.
-- **Dorado:** `haber-inicial-petrolero` lo trae.
+- Con el tope de 35 años de la PC, el reclamo respeta el tope y *Barrios* sigue aparte.
+- Con el haber en el mínimo o en el máximo, si no cambia, no viene.
 
-**Qué ve el usuario.** Una fila más en «Reclamos posibles», con el haber y la diferencia de la API y el aviso de que es un criterio de cámara.
+**Qué ve el usuario.** Un grupo propio en «Reclamos posibles», con una tarjeta por lectura: el haber, la diferencia, los años, «Fallos de cámara» o «Voto en disidencia», los fallos a favor y en contra, y la cuenta.
 
 #### D. Prorrateo docente con servicios mixtos (etapa 4)
 
@@ -802,7 +825,7 @@ haber      = H_gen + S − deducción
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Catálogo ampliado, prueba, contribución y aviso de insalubridad (A) | Incompleto: hay que cargar la edad y los años a mano | 19 actividades | *Moyano*, *Bazán*, *Abraham Zarzur*, *Leguizamón*, *Gorosito* | Baja | No | Contrato, backend y pantalla |
 | 2 | Movilidad y liquidación de los especiales (B) | Incorrecto: liquida con la movilidad general | Todos los jubilados de los 5 regímenes | *Gemelli*, *Siri*, *Tagliotti*, *Liceaga*, *Catoira*, CFSS 2011 | Media | No | Contrato, backend y pantalla |
-| 3 | Equivalencia 30/N_dif para la PC y la PAP (C) | Incompleto: no ofrece el reclamo | Diferenciales con N_dif < 30 | *Nieva*, *López*, *Cucurullo* | Baja | Validar lectura A o B | Contrato, backend y pantalla |
+| 3 | Equivalencia 30/N_dif para la PC y la PAP (C) | Incompleto: no ofrece el reclamo | Diferenciales con N_dif < 30 | A favor: *López*, *Nieva*, *Broca*. En contra: *Von Diezelski* (mayoría), *Gómez* | Baja | Hecha: se informan las dos lecturas | Contrato, backend y pantalla |
 | 4 | Prorrateo docente mixto (D) | Incompleto: el caso no cumple | Docentes con servicios comunes | — | Media | Sí | Contrato, backend y pantalla |
 | 5 | Ley 27.675 (E) | No existe | Casos puntuales | — | Baja | No | Contrato, backend y pantalla |
 | 6 | Aeronavegantes, Antártida y dos regímenes (F) | No existe o 422 | Casos puntuales | — | Media-alta | Sí | Contrato, backend y pantalla |
@@ -837,7 +860,8 @@ Las etapas 1, 2 y 3 son independientes entre sí, así que pueden ir en paralelo
 - Decreto 160/05 en cuanto al aporte;
 - RG AFIP 4393/2019 en su texto oficial;
 - el texto vigente de la Ley 24.016 en InfoLEG (la URL de la versión actualizada dio 404; se leyó `norma-415/texto`);
-- la Ley 26.508, que no se releyó en esta tarea.
+- la Ley 26.508, que no se releyó en esta tarea;
+- Ley 18.037 arts. 3 y 32 y Decreto 8525/68 art. 16 inc. c): no se encontró un texto oficial; se toman de las citas de los fallos (5.5).
 
 **Datos a releer:**
 
@@ -859,7 +883,8 @@ Las etapas 1, 2 y 3 son independientes entre sí, así que pueden ir en paralelo
   - *Brochetta* y *Redondo de Negri*: fecha, Fallos y fuente oficial;
   - CFSS Sala I, *Cabral*: carátula y año;
   - las dos notas de la CFSS de 2011: carátulas;
-  - *Von Diezelski* y *A.D.A.*: no se leyeron.
+  - *A.D.A.*: se leyó solo la cita de *Nieva*;
+  - *Broca*, *Arredondo*, *De los Santos*, *Gómez* y *Cucurullo*: las copias cortan antes de la parte resolutiva o de la cuenta.
 - **Copias no oficiales:** los fallos de cámara se leyeron en copias de vLex, que en algunos casos cortan antes de la parte dispositiva. Los textos oficiales están en la consulta de causas del Poder Judicial de la Nación, que no se usó.
 
 **Estadísticas:** no se leyeron datos oficiales de cantidad de beneficios por régimen.
@@ -918,6 +943,10 @@ Las etapas 1, 2 y 3 son independientes entre sí, así que pueden ir en paralelo
   - *Nieva*: https://ar.vlex.com/vid/nieva-jose-rolando-c-830240997
   - *López*: https://ar.vlex.com/vid/lopez-lorenzo-c-anses-904579967
   - *Cucurullo*: https://ar.vlex.com/vid/cucurullo-jorge-ariel-c-846892357
+  - *Broca*: https://ar.vlex.com/vid/broca-belisario-c-anses-741603333
+  - *Arredondo*: https://ar.vlex.com/vid/arredondo-roman-alfredo-c-723852097
+  - *De los Santos*: https://ar.vlex.com/vid/santos-hugo-oscar-c-738166341
+  - *Gómez*: https://ar.vlex.com/vid/gomez-juan-carlos-c-909798921
   - *Bazán*: https://ar.vlex.com/vid/bazan-oscar-eduardo-c-677923289
   - *Abraham Zarzur*: https://ar.vlex.com/vid/abraham-zarzur-c-anses-819330397
   - *Gorosito*: https://ar.vlex.com/vid/gorosito-eduardo-ramon-c-945612931

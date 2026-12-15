@@ -33,7 +33,9 @@ Reglas:
   - El humano aprobó la etapa 1, el catálogo ampliado de tareas penosas: T-121 (contrato, #350) y T-122 (backend, #351).
   - También aprobó la etapa 2, la movilidad propia de los regímenes especiales: T-124 (contrato, #352) y T-125 (backend, #353).
   - Lo que no se pudo verificar está en la sección 10.
-- **Pendiente:** la etapa 3 (equivalencia del servicio diferencial en la PC y la PAP) espera que el humano elija la lectura A o B.
+  - La etapa 3, los años diferenciales equivalentes en la PC y la PAP: T-127 (contrato, #359), T-128 (backend, #360) y T-129 (pantalla, #361).
+- **Corrección (2026-12-15):** al releer los fallos para la etapa 3, *Nieva* equipara todos los años diferenciales, no solo los excedentes, y la mayoría de *Von Diezelski* rechazó la equivalencia. La sección 5.5 cita qué dice cada uno. Por eso Iusia informa las dos lecturas como reclamos separados, con su respaldo y lo que hay en contra.
+- **Pendiente:** que un previsionalista valide el criterio (#94), y las etapas 4 a 8.
 
 ### 2026-12-14 · humano/qr-en-el-resultado · el QR de la constancia al imprimir un resultado suelto (pedido por el humano)
 
