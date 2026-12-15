@@ -1,0 +1,26 @@
+{
+  "summary": "Dorado (datos ficticios): haber docente de febrero 2026 (Ley 24.016) a agosto 2026, con la remuneración del cargo de cada mes en que cambió",
+  "value": {
+    "haber": "2453616.24",
+    "periodo_base": "2026-02",
+    "periodo_hasta": "2026-08",
+    "regimen_especial": {
+      "regimen": "docente",
+      "haber_general_inicial": "1300000.00",
+      "remuneraciones_cargo": [
+        {
+          "periodo": "2026-02",
+          "monto": "3000000.00"
+        },
+        {
+          "periodo": "2026-05",
+          "monto": "3300000.00"
+        },
+        {
+          "periodo": "2026-08",
+          "monto": "3465000.00"
+        }
+      ]
+    }
+  }
+}

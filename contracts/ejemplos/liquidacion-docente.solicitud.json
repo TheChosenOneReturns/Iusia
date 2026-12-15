@@ -1,0 +1,101 @@
+{
+  "summary": "Dorado (datos ficticios): docente con alta en junio 2025 a la que se le pagó la movilidad general, reajustada con la remuneración del cargo",
+  "value": {
+    "periodo_alta": "2025-06",
+    "fecha_reclamo": "2025-08-01",
+    "fecha_liquidacion": "2026-09-30",
+    "haber_inicial_judicial": "1148000.00",
+    "cobrado": [
+      {
+        "periodo": "2025-06",
+        "monto": "1148000.00"
+      },
+      {
+        "periodo": "2025-07",
+        "monto": "1165220.00"
+      },
+      {
+        "periodo": "2025-08",
+        "monto": "1184096.56"
+      },
+      {
+        "periodo": "2025-09",
+        "monto": "1206594.39"
+      },
+      {
+        "periodo": "2025-10",
+        "monto": "1229278.36"
+      },
+      {
+        "periodo": "2025-11",
+        "monto": "1254847.35"
+      },
+      {
+        "periodo": "2025-12",
+        "monto": "1284210.78"
+      },
+      {
+        "periodo": "2026-01",
+        "monto": "1315930.79"
+      },
+      {
+        "periodo": "2026-02",
+        "monto": "1353434.82"
+      },
+      {
+        "periodo": "2026-03",
+        "monto": "1392413.74"
+      },
+      {
+        "periodo": "2026-04",
+        "monto": "1432793.74"
+      },
+      {
+        "periodo": "2026-05",
+        "monto": "1481222.17"
+      },
+      {
+        "periodo": "2026-06",
+        "monto": "1519437.70"
+      },
+      {
+        "periodo": "2026-07",
+        "monto": "1552105.61"
+      },
+      {
+        "periodo": "2026-08",
+        "monto": "1581440.41"
+      }
+    ],
+    "regimen_especial": {
+      "regimen": "docente",
+      "haber_general_inicial": "800000.00",
+      "remuneraciones_cargo": [
+        {
+          "periodo": "2025-06",
+          "monto": "1400000.00"
+        },
+        {
+          "periodo": "2025-07",
+          "monto": "1470000.00"
+        },
+        {
+          "periodo": "2025-10",
+          "monto": "1580000.00"
+        },
+        {
+          "periodo": "2026-01",
+          "monto": "1710000.00"
+        },
+        {
+          "periodo": "2026-04",
+          "monto": "1830000.00"
+        },
+        {
+          "periodo": "2026-07",
+          "monto": "1940000.00"
+        }
+      ]
+    }
+  }
+}

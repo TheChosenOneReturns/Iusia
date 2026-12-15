@@ -4,7 +4,9 @@ Cada escenario combina tres opciones que el motor ya calcula por separado:
 
 - el criterio de actualización de las remuneraciones (oficial o ISBIC hasta 02/2009);
 - el tope del haber máximo (Ley 24.463 art. 9 inc. 3): aplicado o invalidado por la sentencia;
-- los tramos de sentencia que reemplazan la movilidad legal (Badaro, Ley 27.426 recalculada).
+- los tramos de sentencia que reemplazan la movilidad legal (Badaro, Ley 27.426 recalculada);
+- en un régimen especial, la movilidad propia del régimen, que sigue la remuneración del cargo en
+  lugar de la movilidad general (T-125). Va con la serie `remuneraciones_cargo`.
 
 Para cada uno se calcula el haber inicial y se liquida la sentencia contra lo que pagó ANSES, con
 las mismas reglas de /v1/liquidacion: piso legal, tope, prescripción bienal, aguinaldo e
@@ -24,6 +26,8 @@ from motor import formato
 from motor.actualizacion import DatosFaltantes
 from motor.liquidacion import ResultadoLiquidacion, SolicitudLiquidacion
 from motor.movilidad import FIN_BADARO, ResultadoMovilidad, Tramo
+from motor.movilidad_especial import NORMAS, MovilidadRegimenEspecial
+from motor.regimenes_especiales import DEFINICIONES
 from motor.tipos import (
     ErrorDeSolicitud,
     Paso,
@@ -43,6 +47,22 @@ CORTE_ISBIC = "2009-03"
 """Las remuneraciones desde marzo 2009 se actualizan igual con los dos criterios (Ley 26.417)."""
 
 NORMA_TOPE_MAXIMO = "Ley 24.463 art. 9 inc. 3"
+MOVILIDAD_DEL_REGIMEN = "Movilidad del régimen especial"
+SIN_MOVILIDAD_DEL_REGIMEN = (
+    "El haber sale de la simultaneidad de la Ley 26.508: el adicional depende de los años y no hay "
+    "una regla leída para moverlo con la remuneración del cargo."
+)
+PAGO_DE_ANSES = {
+    "docente": (
+        "ANSES mueve el haber docente con el RIPDOC, un índice promedio del sector (Res. SSS "
+        "30/2011 art. 5)"
+    ),
+    "docente_universitario": (
+        "ANSES mueve el haber universitario con el aumento salarial acordado para el sector (Res. "
+        "SSS 33/2009 art. 2)"
+    ),
+}
+"""Cómo mueve ANSES el haber de los docentes, que no es la movilidad general."""
 CRITERIOS = {
     "oficial": "índice oficial de la SSSS (Ley 24.241 art. 24)",
     "judicial_isbic": "ISBIC hasta 02/2009 (CSJN, Elliff y Blanco)",
@@ -63,6 +83,8 @@ class Escenario:
     """False: la sentencia invalidó el tope del haber máximo (en el alta y en cada mes)."""
     tramos_sentencia: tuple[Tramo, ...] = ()
     descripcion: str = ""
+    movilidad_regimen_especial: bool = False
+    """El haber sigue la remuneración del cargo, con la movilidad propia del régimen especial."""
 
 
 @dataclass(frozen=True)
@@ -73,6 +95,8 @@ class SolicitudComparativo:
     cobrado: tuple[tuple[str, Decimal], ...] = ()
     escenarios: tuple[Escenario, ...] = ()
     incluir_aguinaldo: bool = True
+    remuneraciones_cargo: tuple[tuple[str, Decimal], ...] = ()
+    """(período, remuneración del cargo) de cada mes en que cambia, para el régimen especial."""
 
 
 @dataclass(frozen=True)
@@ -126,6 +150,8 @@ class EscenarioComparado:
             "tramos_sentencia": [_tramo_a_contrato(t) for t in e.tramos_sentencia],
             "disponible": self.disponible,
         }
+        if e.movilidad_regimen_especial:
+            datos["movilidad_regimen_especial"] = True
         if not self.disponible:
             datos["motivo"] = self.motivo
             return datos
@@ -215,8 +241,29 @@ def _isbic_cambia_algo(s: SolicitudHaberInicial) -> str | None:
     return None
 
 
-def proponer_escenarios(s: SolicitudHaberInicial) -> tuple[list[Escenario], list[NoAplica]]:
-    """Los escenarios que aplican al caso, con el cálculo legal primero."""
+def _del_regimen(s: SolicitudHaberInicial) -> Escenario:
+    norma, _ = NORMAS[s.regimen]
+    return Escenario(
+        MOVILIDAD_DEL_REGIMEN,
+        descripcion=(
+            f"El haber sigue la remuneración del cargo en actividad ({norma}), en lugar de la "
+            "movilidad general. Cada mes se recalcula el suplemento contra el haber general."
+        ),
+        movilidad_regimen_especial=True,
+    )
+
+
+def _es_simultaneidad(s: SolicitudHaberInicial) -> bool:
+    return s.regimen_especial is not None and s.regimen_especial.simultaneidad is not None
+
+
+def proponer_escenarios(
+    s: SolicitudHaberInicial, con_remuneraciones_cargo: bool = False
+) -> tuple[list[Escenario], list[NoAplica]]:
+    """Los escenarios que aplican al caso, con el cálculo legal primero.
+
+    `con_remuneraciones_cargo`: la solicitud trae la serie del cargo del régimen especial.
+    """
     alta = s.periodo_alta
     sin_isbic = _isbic_cambia_algo(s)
     judicial = "oficial" if sin_isbic else "judicial_isbic"
@@ -231,6 +278,10 @@ def proponer_escenarios(s: SolicitudHaberInicial) -> tuple[list[Escenario], list
         )
     ]
     no_aplican = []
+    if con_remuneraciones_cargo and _es_simultaneidad(s):
+        no_aplican.append(NoAplica(MOVILIDAD_DEL_REGIMEN, SIN_MOVILIDAD_DEL_REGIMEN))
+    elif con_remuneraciones_cargo:
+        escenarios.append(_del_regimen(s))
     if sin_isbic:
         no_aplican.append(NoAplica("ISBIC hasta 02/2009", sin_isbic))
     else:
@@ -323,6 +374,8 @@ def describir(e: Escenario) -> str:
             for t in e.tramos_sentencia
         )
         partes.append(f"Tramos de sentencia: {tramos}. Movilidad legal en el resto.")
+    elif e.movilidad_regimen_especial:
+        partes.append("Movilidad propia del régimen especial, con la remuneración del cargo.")
     else:
         partes.append("Movilidad legal de cada período.")
     if not e.tope_haber_maximo:
@@ -341,6 +394,38 @@ def _validar(s: SolicitudComparativo, calc: Calculadora) -> None:
         if e.criterio_actualizacion not in CRITERIOS:
             raise ErrorDeSolicitud(
                 f"criterio_actualizacion desconocido en «{e.nombre}»: {e.criterio_actualizacion}."
+            )
+    _validar_regimen_especial(s)
+
+
+def _validar_regimen_especial(s: SolicitudComparativo) -> None:
+    especial = s.haber_inicial.regimen in DEFINICIONES
+    if s.remuneraciones_cargo and not especial:
+        raise ErrorDeSolicitud(
+            "remuneraciones_cargo va solo con un régimen especial: el régimen general se mueve con "
+            "la movilidad de la ley."
+        )
+    for e in (e for e in s.escenarios if e.movilidad_regimen_especial):
+        if not especial:
+            raise ErrorDeSolicitud(
+                f"«{e.nombre}» pide la movilidad de un régimen especial y el caso es del régimen "
+                "general."
+            )
+        if not s.remuneraciones_cargo:
+            raise ErrorDeSolicitud(
+                f"«{e.nombre}» necesita remuneraciones_cargo: la movilidad del régimen sigue la "
+                "remuneración del cargo en actividad."
+            )
+        if e.tramos_sentencia:
+            raise ErrorDeSolicitud(
+                f"«{e.nombre}» combina movilidad_regimen_especial con tramos_sentencia: el haber "
+                "del régimen sigue la remuneración del cargo, no la movilidad que reemplazan los "
+                "tramos."
+            )
+        if not e.tope_haber_maximo:
+            raise ErrorDeSolicitud(
+                f"«{e.nombre}» combina movilidad_regimen_especial con tope_haber_maximo en false: "
+                "el haber máximo no se aplica al haber del régimen especial."
             )
 
 
@@ -400,6 +485,24 @@ def _cobrado_estimado(
     return cobrado
 
 
+def _movilidad_del_regimen(
+    e: Escenario, resultado: ResultadoHaberInicial, s: SolicitudComparativo
+) -> MovilidadRegimenEspecial | None:
+    """Los datos de la movilidad propia, tomados del haber inicial del régimen especial."""
+    if not e.movilidad_regimen_especial:
+        return None
+    r = resultado.regimen_especial
+    datos = MovilidadRegimenEspecial(
+        regimen=r.regimen,
+        haber_general_inicial=r.haber_general_otorgado,
+        remuneraciones_cargo=s.remuneraciones_cargo,
+        deduccion="sin_deduccion" not in r.titulo_ejecucion,
+    )
+    if datos.proporcional:
+        datos = replace(datos, haber_regimen_inicial=r.haber_regimen)
+    return datos
+
+
 def _comparar(
     e: Escenario,
     haberes: dict,
@@ -411,6 +514,8 @@ def _comparar(
     resultado = haberes[e.criterio_actualizacion]
     if isinstance(resultado, str):
         return EscenarioComparado(e, disponible=False, motivo=resultado)
+    if e.movilidad_regimen_especial and _es_simultaneidad(s.haber_inicial):
+        return EscenarioComparado(e, disponible=False, motivo=SIN_MOVILIDAD_DEL_REGIMEN)
     inicial = _inicial(resultado, e.tope_haber_maximo)
     fecha_reclamo, fecha_liquidacion = fechas
     try:
@@ -424,6 +529,7 @@ def _comparar(
                 tramos_sentencia=e.tramos_sentencia,
                 incluir_aguinaldo=s.incluir_aguinaldo,
                 tope_declarado_inconstitucional=not e.tope_haber_maximo,
+                regimen_especial=_movilidad_del_regimen(e, resultado, s),
             )
         )
     except DatosFaltantes as falta:
@@ -489,7 +595,7 @@ def comparar_escenarios(s: SolicitudComparativo, calc: Calculadora) -> Resultado
 
     propuestos = not s.escenarios
     if propuestos:
-        escenarios, no_aplican = proponer_escenarios(s.haber_inicial)
+        escenarios, no_aplican = proponer_escenarios(s.haber_inicial, bool(s.remuneraciones_cargo))
     else:
         escenarios = [
             e if e.descripcion else replace(e, descripcion=describir(e)) for e in s.escenarios
@@ -505,12 +611,14 @@ def comparar_escenarios(s: SolicitudComparativo, calc: Calculadora) -> Resultado
     fechas = (fecha_reclamo, fecha_liquidacion)
     comparados = [_comparar(e, haberes, s, cobrado, fechas, calc) for e in escenarios]
     disponibles = [c for c in comparados if c.disponible]
-    if propuestos and disponibles and len(comparados) < MAX_ESCENARIOS:
-        recorta = any(c.tope_aplicado for c in disponibles) or any(
+    # La movilidad del régimen no lleva el tope: «sin tope» sale de los demás escenarios.
+    con_tope = [c for c in disponibles if not c.escenario.movilidad_regimen_especial]
+    if propuestos and con_tope and len(comparados) < MAX_ESCENARIOS:
+        recorta = any(c.tope_aplicado for c in con_tope) or any(
             not isinstance(r, str) and r.tope_aplicado == "maximo" for r in haberes.values()
         )
         if recorta:
-            mejor = max(disponibles, key=lambda c: c.total)
+            mejor = max(con_tope, key=lambda c: c.total)
             comparados.append(_comparar(_sin_tope(mejor), haberes, s, cobrado, fechas, calc))
             disponibles = [c for c in comparados if c.disponible]
         else:
@@ -527,7 +635,8 @@ def comparar_escenarios(s: SolicitudComparativo, calc: Calculadora) -> Resultado
     cobrado_final = cobrado[hasta]
     base = escenarios[0]
     pasos = [_paso_cobrado(s, base, cobrado, alta, hasta)]
-    advertencias = _advertencias(s, base, haberes, fecha_liquidacion)
+    del_regimen = next((e for e in escenarios if e.movilidad_regimen_especial), None)
+    advertencias = _advertencias(s, base, haberes, fecha_liquidacion, del_regimen)
     return ResultadoComparativo(
         periodo_alta=alta,
         periodo_hasta=hasta,
@@ -573,7 +682,11 @@ def _paso_cobrado(
 
 
 def _advertencias(
-    s: SolicitudComparativo, base: Escenario, haberes: dict, fecha_liquidacion: date
+    s: SolicitudComparativo,
+    base: Escenario,
+    haberes: dict,
+    fecha_liquidacion: date,
+    del_regimen: Escenario | None,
 ) -> list[str]:
     avisos = []
     if not s.cobrado:
@@ -581,6 +694,14 @@ def _advertencias(
             f"Lo que pagó ANSES se estimó con «{base.nombre}»: su haber inicial con los topes y la "
             "movilidad legal de cada mes. Si ANSES paga otro haber, informá lo cobrado para un "
             "retroactivo exacto."
+        )
+    if not s.cobrado and del_regimen is not None:
+        pago = PAGO_DE_ANSES.get(
+            s.haber_inicial.regimen, "ANSES puede mover este haber con la remuneración del cargo"
+        )
+        avisos.append(
+            f"La diferencia de «{del_regimen.nombre}» es contra la movilidad general. {pago}: sin "
+            "lo cobrado, el retroactivo no es el que se reclamaría."
         )
     if s.fecha_reclamo is None:
         avisos.append(
