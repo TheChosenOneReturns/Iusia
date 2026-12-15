@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  CLAVE_ANIMACIONES,
   CLAVE_MOVIMIENTO,
   adornosPermitidos,
+  elegirAnimaciones,
   equipoModesto,
   iniciarMovimiento,
   medirCuadros,
@@ -14,13 +16,15 @@ import {
 /** Un `requestAnimationFrame` que avanza a mano: cada cuadro llega con el tiempo que diga el test. */
 function cuadrosManuales() {
   let pendiente: FrameRequestCallback | undefined
-  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+  const raf = vi.fn((cb: FrameRequestCallback) => {
     pendiente = cb
     return 1
   })
+  vi.stubGlobal('requestAnimationFrame', raf)
   return {
+    raf,
     /** Entrega cuadros separados por los huecos dados, empezando en `desde`. */
-    pasar(huecos: number[], desde = 1000) {
+    pasar(huecos: readonly number[], desde = 0) {
       let t = desde
       pendiente?.(t)
       for (const hueco of huecos) {
@@ -33,15 +37,19 @@ function cuadrosManuales() {
   }
 }
 
-const sinPreferencia = () => vi.stubGlobal('matchMedia', (consulta: string) => ({ matches: false, media: consulta }))
+const sinPreferenciaDelSistema = () => vi.stubGlobal('matchMedia', (consulta: string) => ({ matches: false, media: consulta }))
+const equipoNormal = () => vi.spyOn(navigator, 'hardwareConcurrency', 'get').mockReturnValue(8)
+const repetir = (n: number, hueco: number) => Array<number>(n).fill(hueco)
 
 beforeEach(() => {
+  vi.useFakeTimers()
+  vi.spyOn(performance, 'now').mockReturnValue(0)
   reiniciarMovimientoParaTests()
   window.localStorage.clear()
-  vi.spyOn(performance, 'now').mockReturnValue(0)
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   reiniciarMovimientoParaTests()
@@ -58,98 +66,119 @@ describe('Modo liviano (DESIGN.md §15.5)', () => {
     expect(equipoModesto(equipo({ connection: { saveData: true } }))).toBe(true)
   })
 
-  it('ocho tirones mientras algo se mueve lo activan, lo marcan en la raíz y lo recuerdan', () => {
-    sinPreferencia()
+  it('pasa a liviano si va lento buena parte del tiempo, lo marca en la raíz y lo recuerda una semana', () => {
+    sinPreferenciaDelSistema()
     const cuadros = cuadrosManuales()
     const oyente = vi.fn()
     suscribirMovimiento(oyente)
-    expect(adornosPermitidos()).toBe(true)
-
-    medirCuadros(10_000)
-    cuadros.pasar([16, 16, 120, 16, 90, 200, 16, 75, 60, 16, 300, 16, 110, 70])
+    medirCuadros(8000)
+    // Un equipo cuatro veces más lento: en cada medio segundo, uno de cada cinco cuadros tarda más de 45 ms.
+    const lento = [25, 30, 28, 60, 32]
+    cuadros.pasar(repetir(30, 0).flatMap(() => lento))
+    expect(modoMovimiento(), 'todavía no hay seis segundos medidos').toBe('completo')
+    cuadros.pasar(repetir(10, 0).flatMap(() => lento), 5250)
 
     expect(modoMovimiento()).toBe('liviano')
     expect(adornosPermitidos()).toBe(false)
     expect(document.documentElement.dataset.movimiento).toBe('liviano')
-    expect(oyente).toHaveBeenCalledTimes(1)
-    const guardado = JSON.parse(window.localStorage.getItem(CLAVE_MOVIMIENTO)!)
-    expect(guardado.modo).toBe('liviano')
-    expect(guardado.hasta).toBeGreaterThan(Date.now())
+    expect(oyente).toHaveBeenCalled()
+    const { hasta } = JSON.parse(window.localStorage.getItem(CLAVE_MOVIMIENTO)!)
+    expect(hasta - Date.now()).toBeLessThanOrEqual(7 * 24 * 60 * 60 * 1000)
   })
 
-  it('un equipo fluido o una ventana que el sistema dejó de dibujar no cuentan como lentos', () => {
-    sinPreferencia()
+  it('una carga pesada no hace lento a un equipo rápido: la primera visita con `npm run dev` (2026-12-15)', () => {
+    sinPreferenciaDelSistema()
     const cuadros = cuadrosManuales()
-    medirCuadros(60_000)
-    // Cuadros parejos y huecos de un segundo (la pantalla apagada o la ventana tapada).
-    cuadros.pasar([...Array(200).fill(16), ...Array(20).fill(1000), ...Array(5).fill(60)])
+    medirCuadros(8000)
+    // El servidor compila y la página se congela dos segundos; después, todo va fluido.
+    cuadros.pasar([703, 600, 485, 176, 91, ...repetir(1000, 6)])
     expect(modoMovimiento()).toBe('completo')
     expect(window.localStorage.getItem(CLAVE_MOVIMIENTO)).toBeNull()
   })
 
-  it('al navegar, solo los cuadros de más de 100 ms cuentan, y se suman entre navegaciones', () => {
-    sinPreferencia()
+  it('una ventana que el sistema dejó de dibujar no cuenta', () => {
+    sinPreferenciaDelSistema()
     const cuadros = cuadrosManuales()
-    medirNavegacion()
-    // Armar la pantalla nueva: cuadros de 50 a 100 ms que el modo liviano no evitaría.
-    cuadros.pasar([16, 80, 16, 90, 16, 70, 16, 80, 16, 60, 95, 85, 16], 0)
+    medirCuadros(60_000)
+    // Un cuadro por segundo con la ventana tapada, y cinco segundos lentos: no llega a doce tramos.
+    cuadros.pasar([...repetir(40, 1000), ...repetir(50, 100)])
     expect(modoMovimiento()).toBe('completo')
-    // Cuatro tirones de verdad en una navegación y cuatro en la siguiente: ocho.
-    vi.mocked(performance.now).mockReturnValue(5000)
-    medirNavegacion()
-    cuadros.pasar([16, 150, 16, 150, 16, 150, 16, 150, 16], 5000)
-    expect(modoMovimiento()).toBe('completo')
-    vi.mocked(performance.now).mockReturnValue(10_000)
-    medirNavegacion()
-    cuadros.pasar([16, 150, 16, 150, 16, 150, 16, 150, 16], 10_000)
+  })
+
+  it('los cuadros de las navegaciones se suman entre sí', () => {
+    sinPreferenciaDelSistema()
+    const cuadros = cuadrosManuales()
+    const navegar = (desde: number) => {
+      vi.mocked(performance.now).mockReturnValue(desde)
+      medirNavegacion()
+      cuadros.pasar(repetir(16, 100), desde)
+    }
+    // Cada navegación trae tres tramos: con cuatro navegaciones lentas hay doce.
+    for (const desde of [0, 10_000, 20_000]) {
+      navegar(desde)
+      expect(modoMovimiento()).toBe('completo')
+    }
+    navegar(30_000)
     expect(modoMovimiento()).toBe('liviano')
+  })
+
+  it('al arrancar espera a que la página cargue y borra lo que guardó la primera versión', () => {
+    sinPreferenciaDelSistema()
+    equipoNormal()
+    const { raf } = cuadrosManuales()
+    window.localStorage.setItem('iusia-movimiento', JSON.stringify({ modo: 'liviano', hasta: Date.now() + 864e5 }))
+    iniciarMovimiento()
+    expect(modoMovimiento()).toBe('completo')
+    expect(window.localStorage.getItem('iusia-movimiento')).toBeNull()
+    expect(raf).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(500)
+    expect(raf).toHaveBeenCalledOnce()
+  })
+
+  it('lo medido vale mientras no venza; vencido, se vuelve a medir', () => {
+    sinPreferenciaDelSistema()
+    equipoNormal()
+    cuadrosManuales()
+    window.localStorage.setItem(CLAVE_MOVIMIENTO, JSON.stringify({ hasta: Date.now() + 60_000 }))
+    iniciarMovimiento()
+    expect(modoMovimiento()).toBe('liviano')
+
+    reiniciarMovimientoParaTests()
+    window.localStorage.setItem(CLAVE_MOVIMIENTO, JSON.stringify({ hasta: Date.now() - 1 }))
+    iniciarMovimiento()
+    expect(modoMovimiento()).toBe('completo')
+    expect(window.localStorage.getItem(CLAVE_MOVIMIENTO)).toBeNull()
+  })
+
+  it('lo que elige la persona manda: completas no mide nunca, livianas vale ya, y automáticas vuelve a medir', () => {
+    sinPreferenciaDelSistema()
+    vi.spyOn(navigator, 'hardwareConcurrency', 'get').mockReturnValue(2)
+    const { raf } = cuadrosManuales()
+
+    elegirAnimaciones('completas')
+    expect(window.localStorage.getItem(CLAVE_ANIMACIONES)).toBe('completas')
+    iniciarMovimiento()
+    vi.advanceTimersByTime(1000)
+    medirNavegacion()
+    expect(modoMovimiento()).toBe('completo')
+    expect(raf).not.toHaveBeenCalled()
+
+    elegirAnimaciones('livianas')
+    expect(modoMovimiento()).toBe('liviano')
+
+    equipoNormal()
+    elegirAnimaciones('automaticas')
+    expect(modoMovimiento()).toBe('completo')
+    expect(window.localStorage.getItem(CLAVE_ANIMACIONES)).toBeNull()
+    medirNavegacion()
+    expect(raf).toHaveBeenCalled()
   })
 
   it('con movimiento reducido no mide nada: ya no hay adornos animados', () => {
     vi.stubGlobal('matchMedia', (consulta: string) => ({ matches: consulta.includes('reduce'), media: consulta }))
-    const raf = vi.fn()
-    vi.stubGlobal('requestAnimationFrame', raf)
+    const { raf } = cuadrosManuales()
     medirCuadros(8000)
     expect(raf).not.toHaveBeenCalled()
     expect(adornosPermitidos()).toBe(false)
-  })
-
-  it('al arrancar usa lo recordado si sigue vigente; vencido, lo borra y vuelve a medir', () => {
-    sinPreferencia()
-    vi.spyOn(navigator, 'hardwareConcurrency', 'get').mockReturnValue(8)
-    const raf = vi.fn()
-    vi.stubGlobal('requestAnimationFrame', raf)
-
-    window.localStorage.setItem(CLAVE_MOVIMIENTO, JSON.stringify({ modo: 'liviano', hasta: Date.now() + 60_000 }))
-    iniciarMovimiento()
-    expect(modoMovimiento()).toBe('liviano')
-    expect(raf).not.toHaveBeenCalled()
-
-    reiniciarMovimientoParaTests()
-    window.localStorage.setItem(CLAVE_MOVIMIENTO, JSON.stringify({ modo: 'liviano', hasta: Date.now() - 1 }))
-    iniciarMovimiento()
-    expect(modoMovimiento()).toBe('completo')
-    expect(window.localStorage.getItem(CLAVE_MOVIMIENTO)).toBeNull()
-    expect(raf).toHaveBeenCalledTimes(1)
-  })
-
-  it('«completo» recordado deja todo animado sin medir, aunque el equipo sea modesto', () => {
-    sinPreferencia()
-    vi.spyOn(navigator, 'hardwareConcurrency', 'get').mockReturnValue(2)
-    const raf = vi.fn()
-    vi.stubGlobal('requestAnimationFrame', raf)
-    window.localStorage.setItem(CLAVE_MOVIMIENTO, JSON.stringify({ modo: 'completo', hasta: Date.now() + 60_000 }))
-    iniciarMovimiento()
-    medirNavegacion()
-    expect(modoMovimiento()).toBe('completo')
-    expect(raf).not.toHaveBeenCalled()
-  })
-
-  it('un equipo modesto arranca liviano sin medir y sin recordarlo', () => {
-    sinPreferencia()
-    vi.spyOn(navigator, 'hardwareConcurrency', 'get').mockReturnValue(2)
-    iniciarMovimiento()
-    expect(modoMovimiento()).toBe('liviano')
-    expect(window.localStorage.getItem(CLAVE_MOVIMIENTO)).toBeNull()
   })
 })

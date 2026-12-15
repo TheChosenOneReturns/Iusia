@@ -26,6 +26,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-15 · humano/detector-de-movimiento · las animaciones se apagaban en una computadora normal (pedido por el humano)
+
+- **Contexto:** el humano vio en otra computadora, con un clon nuevo de `main`, que faltaban las transiciones y los SVG animados. Era el detector del modo liviano (#340): contaba ocho cuadros lentos y la carga de `npm run dev` ya los juntaba. Pasaba a liviano y lo recordaba 30 días. En el build no pasaba.
+  - Comparé las animaciones de `main` con las de `3efe383` en 12 pantallas: las del rediseño (#355) y la landing (#354) están. `hilo-traza` (momento C del hilo) y el brillo del pórtico de Inicio salieron con el rediseño.
+- **Decisión:** el detector mide con la página ya cargada y decide por tramos de medio segundo: pasa a liviano si el 40 % es lento (DESIGN.md §15.5). Lo medido vale una semana, en `iusia-movimiento-2`; al arrancar se borra la clave vieja, así quien quedó en liviano por error vuelve a las animaciones.
+- **Decisión:** Cuenta → Preferencias → Animaciones: Automáticas, Completas o Livianas (`iusia-animaciones`). La elección de la persona manda sobre el detector.
+- **Verificación:**
+  - Con Chrome sin ventana, el servidor de desarrollo y el build: a velocidad normal y dos veces más lenta no se activa, tampoco con el servidor recién arrancado y su caché borrada. Cuatro veces más lenta, se activa en la segunda visita al acceso; seis veces, en la primera.
+  - Pruebas: tipos, lint y unitarios, con 9 tests del detector y uno de la preferencia. Falla `inicio` por tiempo, como antes.
+  - e2e con Prism: 43 de 48. `comparativo`, `cuenta` y `recorrido` buscan «Probar con un caso de ejemplo», que el rediseño (#355) sacó de Inicio: fallan igual en `main`. `calculadoras` y `liquidacionJudicial`, por tiempo, pasan solas.
+- **Pendiente para la otra parte:** los e2e de Inicio esperan el botón del caso de ejemplo. Decidir si vuelve o si se actualizan las pruebas.
+
 ### 2026-12-15 · humano/landing-escenas · la landing con escenas que se mueven (pedido por el humano)
 
 - **Contexto:** los cambios los hizo el humano en su copia local. claude los pasó a una rama desde `main`, los verificó y abrió el PR. `Heroe.tsx` se fusionó con el modo liviano de #340.
