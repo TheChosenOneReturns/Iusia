@@ -1,13 +1,16 @@
 import { expect, type Page } from './fixtures'
 import constructionRequest from '../../../contracts/ejemplos/haber-inicial-construccion.solicitud.json' with { type: 'json' }
 import hazardousRequest from '../../../contracts/ejemplos/haber-inicial-tareas-penosas.solicitud.json' with { type: 'json' }
+import insalubrityRequest from '../../../contracts/ejemplos/haber-inicial-insalubre.solicitud.json' with { type: 'json' }
+import oilRequest from '../../../contracts/ejemplos/haber-inicial-petrolero.solicitud.json' with { type: 'json' }
+import truckerRequest from '../../../contracts/ejemplos/haber-inicial-camionero-autonomo.solicitud.json' with { type: 'json' }
 import { archivoDePlanilla } from './planilla'
 
 /**
- * Recorridos de T-55 (#175) con las solicitudes de los ejemplos de T-48. Los usan `regimenesDiferenciales.spec.ts`
+ * Recorridos de T-55 (#175) y T-123 (#346) con las solicitudes de los ejemplos de T-48 y T-121. Los usan `regimenesDiferenciales.spec.ts`
  * (Prism) y `regimenesDiferenciales.integration.ts` (FastAPI): cada uno carga el caso, calcula y devuelve la respuesta.
  */
-type Service = { desde: string; hasta: string; tipo: string; con_aportes: boolean; regimen_diferencial?: string }
+type Service = { desde: string; hasta: string; tipo: string; con_aportes: boolean; regimen_diferencial?: string; declaracion_insalubridad?: { fecha: string; norma: string } }
 type DifferentialExample = {
   periodo_alta: string
   fecha_cese: string
@@ -21,6 +24,9 @@ type DifferentialExample = {
 export const differentialExamples = {
   construction: constructionRequest.value as DifferentialExample,
   hazardous: hazardousRequest.value as DifferentialExample,
+  oil: oilRequest.value as DifferentialExample,
+  trucker: truckerRequest.value as DifferentialExample,
+  insalubrity: insalubrityRequest.value as DifferentialExample,
   /** Las mismas minas subterráneas, como una actividad que no está en el catálogo: 50 años y 25 de servicios. */
   manual: {
     ...Object.fromEntries(Object.entries(hazardousRequest.value).filter(([key]) => key !== 'actividad_diferencial')),
@@ -29,6 +35,15 @@ export const differentialExamples = {
 }
 
 const activitySelect = (page: Page) => page.getByLabel(/^Actividad del régimen/)
+const option = (page: Page, name: RegExp) => page.getByRole('listbox', { name: 'Catálogo de actividades' }).getByRole('option', { name })
+
+/** Busca la actividad en el selector de tareas penosas y la elige con el mouse. */
+async function pickActivity(page: Page, search: string, name: RegExp) {
+  await activitySelect(page).click()
+  await activitySelect(page).fill(search)
+  await option(page, name).click()
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+}
 const differentialRegion = (page: Page, regime: string) => page.getByRole('region', { name: 'Régimen diferencial · ' + regime })
 const kpi = (page: Page, regime: string, label: string) =>
   differentialRegion(page, regime).locator('.verdict-kpi').filter({ has: page.getByText(label, { exact: true }) }).locator('dd')
@@ -73,7 +88,7 @@ export async function calculateHazardous(page: Page) {
     // Sin elegir la actividad, no sigue.
     await page.getByRole('button', { name: 'Continuar' }).click()
     await expect(activitySelect(page)).toHaveAttribute('aria-invalid', 'true')
-    await activitySelect(page).selectOption('decreto_4257_art2_b')
+    await pickActivity(page, 'socavon', /^Minas subterráneas/)
     const rules = page.getByRole('region', { name: 'Reglas de la actividad: Minas subterráneas' })
     await expect(rules).toContainText('50 años')
     await expect(rules.getByRole('listitem').first()).toContainText('Decreto 4257/68 art. 2 inc. b)')
@@ -99,12 +114,64 @@ export async function calculateConstruction(page: Page) {
 export async function calculateManual(page: Page) {
   const input = differentialExamples.manual
   await loadCase(page, input, async () => {
-    await activitySelect(page).selectOption('otra')
+    // Una búsqueda sin resultados deja a la vista la salida: cargar los requisitos de la norma.
+    await activitySelect(page).click()
+    await activitySelect(page).fill('buzo')
+    await expect(page.getByText('Ninguna actividad del catálogo coincide con «buzo».')).toBeVisible()
+    await option(page, /^Otra actividad/).click()
     await page.getByLabel(/^Edad exigida por el régimen/).fill(String(input.requisitos_diferenciales!.edad))
     await page.getByLabel(/^Años de servicios exigidos/).fill(String(input.requisitos_diferenciales!.anios_servicios))
   })
   await expect(page.getByText('Requisitos declarados del régimen', { exact: true })).toBeVisible()
   return calculate(page, input)
+}
+
+/** Petrolero en boca de pozo (Decreto 2136/74), elegido con el teclado. */
+export async function calculateOil(page: Page) {
+  const input = differentialExamples.oil
+  await loadCase(page, input, async () => {
+    await activitySelect(page).focus()
+    await page.keyboard.type('petroleo pozo')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(activitySelect(page)).toHaveValue(/Decreto 2136\/74/)
+    const rules = page.getByRole('region', { name: /^Reglas de la actividad: Petrolero/ })
+    await expect(rules.getByRole('list', { name: 'Cómo se prueba' })).toBeVisible()
+    await expect(rules).toContainText('Contribución adicional')
+  })
+  return calculate(page, input)
+}
+
+/** Camionero como autónomo (Ley 20.740): la única actividad de tareas penosas que no es en relación de dependencia. */
+export async function calculateTrucker(page: Page) {
+  const input = differentialExamples.trucker
+  await loadCase(page, input, async () => {
+    await pickActivity(page, 'camion autonomo', /como autónomo/)
+    await expect(page.getByRole('region', { name: /^Reglas de la actividad: Conductor de camiones/ })).toContainText('Aporte adicional')
+  })
+  return calculate(page, input)
+}
+
+/** Un lugar declarado insalubre después de empezar el servicio: la fecha y el acto van en el servicio. */
+export async function calculateInsalubrity(page: Page) {
+  const input = differentialExamples.insalubrity
+  const { fecha, norma } = input.servicios[1].declaracion_insalubridad!
+  await loadCase(page, input, async () => {
+    await pickActivity(page, 'declarados insalubres', /^Lugares o ambientes/)
+    const declaration = page.getByRole('group', { name: /^Declaración del servicio 2/ })
+    await declaration.getByLabel('Fecha de la declaración').fill(fecha)
+    await declaration.getByLabel('Acto que la declaró').fill(norma)
+  })
+  await expect(page.getByText(`01/03/2010 · ${norma}`)).toBeVisible()
+  return calculate(page, input)
+}
+
+/** Los meses anteriores a la declaración se computan, con su paso y su aviso. */
+export async function expectInsalubrity(page: Page) {
+  const regime = 'Tareas penosas o insalubres'
+  await expect(kpi(page, regime, 'Actividad')).toHaveText('Lugares declarados insalubres (Decreto 4257/68 art. 1 inc. f)')
+  await expect(page.getByText('Servicios anteriores a la declaración de insalubridad').first()).toBeVisible()
+  await expect(page.getByText(/112 meses de servicios del régimen son anteriores a la declaración/).first()).toBeVisible()
 }
 
 /** Construcción sin los 144 meses: prorrateo subsidiario, con los meses de la ventana. */

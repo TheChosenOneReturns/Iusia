@@ -1,19 +1,11 @@
 import { useState, type ChangeEvent, type ComponentPropsWithoutRef, type ReactNode } from 'react'
 import { ChevronDown, FileSpreadsheet } from 'lucide-react'
 import { DateInput } from '../../components/ui/DateInput'
+import { controlStyle, describedBy, type FieldInfo } from './caseFieldInfo'
 
-const controlStyle = 'wizard-control min-h-12 w-full min-w-0 rounded-lg border px-3 py-2 text-base text-slate-950'
 export const secondaryButton = 'min-h-12 rounded-lg border border-slate-300 bg-paper px-4 py-2 text-sm font-semibold text-slate-800 hover:border-slate-500 hover:bg-slate-50 disabled:opacity-60'
 
-interface FieldInfo {
-  id: string
-  label: string
-  error?: string
-  hint?: string
-  required?: boolean
-}
-
-function FieldLabel({ id, label, required }: FieldInfo) {
+export function FieldLabel({ id, label, required }: FieldInfo) {
   return (
     <label htmlFor={id} className="text-sm font-semibold text-slate-900">
       {label}{required && <span aria-hidden="true" className="text-accent"> *</span>}
@@ -21,17 +13,13 @@ function FieldLabel({ id, label, required }: FieldInfo) {
   )
 }
 
-function FieldMessages({ id, error, hint }: FieldInfo) {
+export function FieldMessages({ id, error, hint }: FieldInfo) {
   return (
     <>
       {hint && <p id={id + '-hint'} className="m-0 text-sm text-slate-600">{hint}</p>}
       {error && <p id={id + '-error'} className="m-0 text-sm font-medium text-rose-900">{error}</p>}
     </>
   )
-}
-
-function describedBy({ id, hint, error }: FieldInfo) {
-  return [hint && id + '-hint', error && id + '-error'].filter(Boolean).join(' ') || undefined
 }
 
 type InputProps = FieldInfo & Pick<ComponentPropsWithoutRef<'input'>, 'inputMode' | 'type' | 'min' | 'step'> & {
@@ -81,15 +69,18 @@ export function CaseSelect<Key extends string>({ options, value, onChange, empty
   return (
     <div className="grid min-w-0 content-start gap-1">
       <FieldLabel {...info} />
-      <select
-        id={info.id} name={info.id} required={info.required}
-        aria-invalid={Boolean(info.error)} aria-describedby={describedBy(info)}
-        value={value} onChange={(event) => onChange(event.target.value as Key)}
-        className={controlStyle}
-      >
-        {emptyLabel && <option value="">{emptyLabel}</option>}
-        {(Object.keys(options) as Key[]).map((key) => <option key={key} value={key}>{options[key]}</option>)}
-      </select>
+      <div className="campo-desplegable">
+        <select
+          id={info.id} name={info.id} required={info.required}
+          aria-invalid={Boolean(info.error)} aria-describedby={describedBy(info)}
+          value={value} onChange={(event) => onChange(event.target.value as Key)}
+          className={controlStyle}
+        >
+          {emptyLabel && <option value="">{emptyLabel}</option>}
+          {(Object.keys(options) as Key[]).map((key) => <option key={key} value={key}>{options[key]}</option>)}
+        </select>
+        <ChevronDown aria-hidden="true" size={18} className="campo-desplegable-chevron" />
+      </div>
       <FieldMessages {...info} />
     </div>
   )

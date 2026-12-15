@@ -1,6 +1,7 @@
 import { expect, test } from './fixtures'
 import {
-  calculateConstruction, calculateHazardous, calculateManual, expectGeneralRules, expectSubsidiaryProration,
+  calculateConstruction, calculateHazardous, calculateInsalubrity, calculateManual, calculateOil, calculateTrucker, expectGeneralRules,
+  expectInsalubrity, expectSubsidiaryProration,
 } from './regimenesDiferenciales'
 
 // T-55 (#175) contra Prism: cada caso pide su ejemplo del contrato.
@@ -16,6 +17,25 @@ test('construcción sin los 144 meses se prorratea, también en un teléfono', a
   expect(response.request().headers().prefer).toBe('example=construccion_prorrateo_subsidiario')
   await expectSubsidiaryProration(page)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})
+
+// T-123 (#346): las actividades por decreto y la declaración de insalubridad.
+test('un petrolero se busca y se elige con el teclado', async ({ page }) => {
+  const response = await calculateOil(page)
+  expect(response.request().headers().prefer).toBe('example=tareas_penosas_petrolero')
+})
+
+test('un camionero autónomo, también en un teléfono', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const response = await calculateTrucker(page)
+  expect(response.request().headers().prefer).toBe('example=tareas_penosas_camionero_autonomo')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})
+
+test('un lugar declarado insalubre después avisa los meses anteriores', async ({ page }) => {
+  const response = await calculateInsalubrity(page)
+  expect(response.request().headers().prefer).toBe('example=insalubre_con_declaracion_posterior')
+  await expectInsalubrity(page)
 })
 
 test('una actividad fuera del catálogo manda solo los requisitos declarados', async ({ page }) => {

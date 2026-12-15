@@ -195,7 +195,10 @@ export interface paths {
          *     propios. Si no se cumplen, se evalúan los del régimen general (Ley 24.241 art. 19), con la
          *     compensación de 2 años de edad excedente por 1 de servicios faltantes. La respuesta trae los límites
          *     usados en `regimen_diferencial`. Solo con `prestacion: jubilacion_ordinaria` y `regimen: general`
-         *     (si no, 422). Criterios pendientes en el issue #94.
+         *     (si no, 422). Criterios pendientes en el issue #94. El catálogo suma las actividades por decreto del
+         *     anexo del Decreto 633/2018 y afines (ejemplos `tareas_penosas_petrolero` y
+         *     `tareas_penosas_camionero_autonomo`), y un servicio en un lugar declarado insalubre después puede
+         *     informar la declaración (`declaracion_insalubridad`, ejemplo `insalubre_con_declaracion_posterior`).
          *
          *     Además del haber, la respuesta trae la tasa de sustitución, el neto estimado (el total del mes menos el aporte
          *     al INSSJP), las otras vías de acceso cuando la prestación pedida no se cumple (edad avanzada y PUAM) y los topes
@@ -1835,6 +1838,28 @@ export interface components {
              * @enum {string}
              */
             regimen_moratoria?: "ley_24476" | "ley_27705";
+            declaracion_insalubridad?: components["schemas"]["DeclaracionInsalubridad"];
+        };
+        /**
+         * @description Acto de la administración del trabajo que declaró insalubre el lugar o el ambiente del servicio (Res.
+         *     MTEySS 434/2002, texto de la Res. MTEySS 860/2002: la dicta la provincia o la Ciudad de Buenos Aires
+         *     donde está el establecimiento). Solo en un servicio con `regimen_diferencial: tareas_penosas`, y con
+         *     `actividad_diferencial` `decreto_4257_art1_b` o `decreto_4257_art1_f`, o con `requisitos_diferenciales`
+         *     (si no, 422).
+         *
+         *     Los meses del servicio anteriores a `fecha` se computan igual en el régimen, como admitió la CSJN en
+         *     *Moyano* (la falta de declaración previa no impide el régimen); en sede administrativa pueden
+         *     computarse solo desde la declaración. La respuesta lo avisa, suma el paso «Servicios anteriores a la
+         *     declaración de insalubridad» y el criterio `INSALUBRIDAD_ANTERIOR_A_LA_DECLARACION` (pendiente, issue
+         *     #94). Si el servicio empieza en la fecha o después, el campo no cambia nada.
+         */
+        DeclaracionInsalubridad: {
+            fecha: components["schemas"]["Fecha"];
+            /**
+             * @description Acto que declara la insalubridad, para citarlo en la trazabilidad.
+             * @example Res. ST 123/2015 de la provincia
+             */
+            norma: string;
         };
         /**
          * @description Régimen diferencial o de edad reducida del servicio. Sin este campo, el servicio es común. El haber
@@ -1854,9 +1879,11 @@ export interface components {
          *       la prorrateada, compensa 2 años de edad por 1 de los años equivalentes que faltan (Ley 26.727 art. 82
          *       y Ley 24.241 art. 19). Es un criterio del instructivo PREV-11-32 de ANSES, que no se leyó en su texto
          *       oficial.
-         *     - `tareas_penosas` (Decreto 4257/68): la actividad del catálogo fija la edad y los años según el
-         *       artículo y el inciso; con servicios comunes, prorrateo (art. 7). Los servicios del régimen son en
-         *       relación de dependencia (criterio).
+         *     - `tareas_penosas` (Decreto 4257/68 y las actividades por decreto del anexo del Decreto 633/2018 y
+         *       afines, como la Ley 20.740): la actividad del catálogo fija la edad y los años; con servicios
+         *       comunes, prorrateo (Decreto 4257/68 art. 7, o el artículo de prorrateo de cada norma). Los servicios
+         *       del régimen son en relación de dependencia, salvo los del camionero autónomo (`ley_20740_autonomo`).
+         *       Con un lugar declarado insalubre después de los servicios, ver `DeclaracionInsalubridad`.
          *     - `discapacidad` (Ley 20.475 art. 2): 45 años en relación de dependencia o 50 como autónomo, 20 años
          *       de servicios con aportes y los 120 meses calendario previos al cese o a la solicitud (la ventana que
          *       da más meses) en servicios del régimen. Requisitos propios sobre todos los servicios, sin prorrateo.
@@ -1916,12 +1943,32 @@ export interface components {
          *       colectivo de pasajeros; e) minería a cielo abierto; f) lugares declarados insalubres.
          *     - `decreto_4257_art2_a` (laminación, acería y fundición; Decreto 2338/69) y `decreto_4257_art2_b`
          *       (minas subterráneas): 50 años y 25 de servicios.
+         *     - Actividades por decreto (régimen `tareas_penosas`, con prorrateo y en relación de dependencia), con
+         *       la edad y los años de su norma:
+         *       - 55 años y 30 de servicios: `decreto_937_74` (Luz y Fuerza), `decreto_1851_73` (señaleros
+         *         ferroviarios), `decreto_1967_73` (policía de establecimientos navales) y `decreto_2137_74`
+         *         (ferroviarios);
+         *       - 50 años y 25: `decreto_3176_71` (vidrio), `decreto_710_73` (ramal Puerta Tastil–Socompa),
+         *         `decreto_182_74` (forja y fragua) y `decreto_2136_74` (petroleros y gasíferos en exploración y
+         *         boca de pozo);
+         *       - 52 años y 25: `decreto_6730_68` (personal embarcado), `decreto_2135_74` (amarradores en
+         *         barcazas de empuje), `decreto_992_75` (ferrobarcos) y `decreto_1852_75` (dragado y
+         *         balizamiento);
+         *       - varón 55 y 30, mujer 50 y 27: `decreto_3555_72` (carne) y `decreto_8746_72` (chacinado);
+         *       - varón 55 y 30, mujer 50 y 25: `decreto_2371_73` (telegrafistas);
+         *       - varón 55, mujer 52, y 30 de servicios: `decreto_14_87` (CENARESO);
+         *       - solo mujeres, 50 y 25: `decreto_4645_72` (telefonistas). Con un afiliado varón, 422.
+         *     - `ley_20740_dependencia` (55 años y 25 de servicios, en relación de dependencia) y
+         *       `ley_20740_autonomo` (60 años y 30 de actividad, como autónomo): camioneros, con prorrateo.
+         *
+         *     Las actividades por decreto que todavía no se releyeron (por ejemplo, el Decreto 5912/72 de
+         *     estibadores) van con `requisitos_diferenciales`.
          *     - `ley_20475_dependencia` (45 años, servicios del régimen en relación de dependencia) y
          *       `ley_20475_autonomo` (50 años, como autónomo): 20 años de servicios.
          *     - `ley_20888`: 45 años de edad o 20 de servicios, con servicios con aportes, en cualquier modalidad.
          * @enum {string}
          */
-        ActividadDiferencial: "ley_26494" | "ley_26727" | "decreto_4257_art1_a" | "decreto_4257_art1_b" | "decreto_4257_art1_c" | "decreto_4257_art1_d" | "decreto_4257_art1_e" | "decreto_4257_art1_f" | "decreto_4257_art2_a" | "decreto_4257_art2_b" | "ley_20475_dependencia" | "ley_20475_autonomo" | "ley_20888";
+        ActividadDiferencial: "ley_26494" | "ley_26727" | "decreto_4257_art1_a" | "decreto_4257_art1_b" | "decreto_4257_art1_c" | "decreto_4257_art1_d" | "decreto_4257_art1_e" | "decreto_4257_art1_f" | "decreto_4257_art2_a" | "decreto_4257_art2_b" | "decreto_937_74" | "decreto_3176_71" | "decreto_3555_72" | "decreto_8746_72" | "decreto_4645_72" | "decreto_710_73" | "decreto_1851_73" | "decreto_2371_73" | "decreto_1967_73" | "decreto_6730_68" | "decreto_182_74" | "decreto_2135_74" | "decreto_2136_74" | "decreto_2137_74" | "decreto_992_75" | "decreto_1852_75" | "ley_20740_dependencia" | "ley_20740_autonomo" | "decreto_14_87" | "ley_20475_dependencia" | "ley_20475_autonomo" | "ley_20888";
         ReglaDiferencial: {
             regla: string;
             /** @example Ley 26.494 art. 3 */
@@ -1937,8 +1984,22 @@ export interface components {
             /** @description E_dif del varón. En construcción, la edad desde el 01/05/2012; la escala está en `reglas`. */
             edad_varon: number;
             edad_mujer: number;
-            /** @description N_dif. En construcción, 25 (300 meses). */
+            /**
+             * @description N_dif del varón, y de la mujer si no viene `anios_servicios_mujer`. En construcción, 25 (300
+             *     meses).
+             */
             anios_servicios: number;
+            /**
+             * @description N_dif de la mujer, solo cuando la norma fija otros años que para el varón (carne, chacinado y
+             *     telegrafistas).
+             */
+            anios_servicios_mujer?: number;
+            /**
+             * @description Solo si la norma es para un sexo: la actividad vale solo para esos afiliados, y con otro sexo la
+             *     solicitud responde 422 (las telefonistas del Decreto 4645/72). `edad_varon` y `edad_mujer`
+             *     repiten entonces la edad de la norma. Sin el campo, vale para los dos.
+             */
+            sexos?: ("mujer" | "varon")[];
             /**
              * @description Método con servicios comunes. Construcción usa `requisitos_propios` y, sin los 144 meses, la regla
              *     subsidiaria (`prorrateo_subsidiario` en la respuesta del haber inicial).
@@ -1962,6 +2023,20 @@ export interface components {
              *     en las demás, la del régimen general).
              */
             reglas: components["schemas"]["ReglaDiferencial"][];
+            /**
+             * @description Contribución adicional del empleador (o aporte adicional del autónomo) que fija la norma. Es
+             *     informativa: el motor no la calcula, pero si el empleador la ingresó, el servicio figura como
+             *     diferencial en sus declaraciones juradas. El Decreto 633/2018 restablece en 2 puntos las
+             *     contribuciones de las actividades de su anexo. Falta si la norma no la prevé o no se verificó.
+             */
+            contribucion_adicional?: components["schemas"]["ReglaDiferencial"];
+            /**
+             * @description Cómo se acreditan los servicios del régimen, donde la norma lo dice: la certificación del
+             *     empleador (Decreto 4257/68 art. 10), la declaración de insalubridad, los registros del IERIC en la
+             *     construcción, el certificado de la disminución (Ley 20.475 art. 1) o las tareas de la Res.
+             *     MTEySS 897/2015. Falta si no se verificó.
+             */
+            prueba?: components["schemas"]["ReglaDiferencial"][];
         };
         CatalogoRegimenesDiferenciales: {
             actividades: components["schemas"]["ActividadDiferencialDetalle"][];

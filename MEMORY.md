@@ -26,6 +26,21 @@ Reglas:
 
 ## Claude
 
+### 2026-12-15 · humano/t123-frontend-diferenciales · pantalla del catálogo ampliado de tareas penosas (T-123, #346, etapa 1 de #342)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Sale de `main` con el rediseño de #355 y lleva las dos etapas ya juntas: T-121 (#350), T-122 (#351), T-124 (#352) y T-125 (#353). Es la que se mergea, con «Create a merge commit».
+- **Decisión:** las 27 actividades de tareas penosas se eligen en un combobox propio, `ActivityPicker`, agrupadas por rubro y con buscador (DESIGN.md §21.1ab). Discapacidad y ceguera siguen con el desplegable nativo. El rubro y las palabras de búsqueda viven en `activitySectors.ts`; un test exige que cada actividad del catálogo tenga su rubro.
+- **Decisión:** la declaración de insalubridad se carga debajo de la tarjeta de la actividad, una por servicio del régimen, y no dentro de cada servicio: la actividad se elige después de los servicios, y ahí arriba no se vería aparecer. Viaja solo con `decreto_4257_art1_b`, `decreto_4257_art1_f` u «Otra actividad» y con algún dato cargado (`withInsalubrityDeclaration`). El borrador la conserva.
+- **Decisión:** el mock pide los ejemplos del petrolero, del camionero autónomo y del lugar insalubre según la solicitud.
+- **Arreglo:** en el indicador de pasos de #355, «Remuneraciones» se partía en dos renglones. Ahora cada paso mide lo que su nombre. Los `select` de la carga usan la flecha de la casa.
+- **Verificación:**
+  - Tipos, lint y build. Los cinco tests de `regimenesDiferenciales.test.tsx` que esperaban 10 opciones ahora recorren el selector nuevo, y hay 7 tests nuevos. En la suite completa fallan por tiempo entre 2 y 7 tests de 469, distintos en cada corrida, y pasan solos. En una copia limpia de `main`, en la misma PC, fallan entre 3 y 7 de las mismas familias.
+  - Las dos etapas juntas: 1670 tests del backend, ruff y Redocly.
+  - e2e en Chrome con Prism: 40 de 43. Contra FastAPI: 22 de 28. El petrolero, el camionero autónomo y el lugar insalubre dan los dorados de T-121 exactos.
+  - Los 9 e2e que fallan no son de este cambio: buscan «Probar con un caso de ejemplo» y los enlaces de la carga a retiro y pensión, que sacó #355, y «120 remuneraciones», que desde #343 aparece varias veces. Los seis de FastAPI se corrieron en una copia limpia de `main` y fallan igual.
+  - En el navegador, contra el backend de la rama, a 1440 px y en un teléfono, en claro y oscuro, sin desborde ni errores en la consola.
+- **Pendiente para la otra parte:** revisar el PR. Una actividad nueva en el catálogo necesita su nombre corto en `activityLabels` (lo exige `tsc`) y su rubro en `activitySectors.ts` (lo exige el test).
+
 ### 2026-12-14 · claude/t122-backend-catalogo-diferenciales · backend del catálogo ampliado de tareas penosas (T-122, #345)
 
 - **Decisión:** las 19 actividades por decreto van en `data/actividades_diferenciales.csv`, con regla de frescura `por_norma`. Cada fila trae la edad, los años, los sexos, la modalidad, la norma del prorrateo y la contribución.

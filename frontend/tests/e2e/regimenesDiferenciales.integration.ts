@@ -1,8 +1,12 @@
 import { expect, test } from './fixtures'
 import {
-  calculateConstruction, calculateHazardous, calculateManual, expectGeneralRules, expectSubsidiaryProration,
+  calculateConstruction, calculateHazardous, calculateInsalubrity, calculateManual, calculateOil, calculateTrucker, expectGeneralRules,
+  expectInsalubrity, expectSubsidiaryProration,
 } from './regimenesDiferenciales'
 import constructionResult from '../../../contracts/ejemplos/haber-inicial-construccion.resultado.json' with { type: 'json' }
+import insalubrityResult from '../../../contracts/ejemplos/haber-inicial-insalubre.resultado.json' with { type: 'json' }
+import oilResult from '../../../contracts/ejemplos/haber-inicial-petrolero.resultado.json' with { type: 'json' }
+import truckerResult from '../../../contracts/ejemplos/haber-inicial-camionero-autonomo.resultado.json' with { type: 'json' }
 import hazardousResult from '../../../contracts/ejemplos/haber-inicial-tareas-penosas.resultado.json' with { type: 'json' }
 
 // T-55 (#175) contra FastAPI: el backend devuelve exactos los ejemplos de T-48.
@@ -16,6 +20,20 @@ test('construcción sin los 144 meses se prorratea', async ({ page }) => {
   const response = await calculateConstruction(page)
   expect(await response.json()).toEqual(constructionResult.value)
   await expectSubsidiaryProration(page)
+})
+
+// T-123 (#346) contra FastAPI: los dorados de T-121.
+test('un petrolero da el ejemplo del contrato', async ({ page }) => {
+  expect(await (await calculateOil(page)).json()).toEqual(oilResult.value)
+})
+
+test('un camionero autónomo da el ejemplo del contrato', async ({ page }) => {
+  expect(await (await calculateTrucker(page)).json()).toEqual(truckerResult.value)
+})
+
+test('un lugar declarado insalubre después da el ejemplo del contrato', async ({ page }) => {
+  expect(await (await calculateInsalubrity(page)).json()).toEqual(insalubrityResult.value)
+  await expectInsalubrity(page)
 })
 
 test('los mismos requisitos declarados a mano dan el mismo haber, sin la actividad', async ({ page }) => {
