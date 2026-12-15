@@ -506,7 +506,7 @@ def test_construccion_antes_de_la_ley_26494_es_422():
 
 
 def test_cada_actividad_cita_su_norma_y_su_fuente():
-    assert len(CATALOGO) == 13
+    assert len(CATALOGO) == 32  # 13 con reglas propias y 19 de actividades_diferenciales.csv
     for actividad in CATALOGO.values():
         assert actividad.fuente_url.startswith("https://")
         assert "Ley 24.241 art. 19" in actividad.reglas[-1].norma
@@ -517,6 +517,7 @@ def test_cada_actividad_cita_su_norma_y_su_fuente():
     assert CATALOGO["decreto_4257_art2_b"].edad("mujer") == 50
     modalidades = {codigo: a.modalidad for codigo, a in CATALOGO.items()}
     assert modalidades.pop("ley_20475_autonomo") == "autonomo"
+    assert modalidades.pop("ley_20740_autonomo") == "autonomo"
     assert modalidades.pop("ley_20888") == "cualquiera"
     assert set(modalidades.values()) == {"dependencia"}
 

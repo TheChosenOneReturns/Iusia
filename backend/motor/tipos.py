@@ -35,6 +35,25 @@ ActividadDiferencial = Literal[
     "decreto_4257_art1_f",
     "decreto_4257_art2_a",
     "decreto_4257_art2_b",
+    "decreto_937_74",
+    "decreto_3176_71",
+    "decreto_3555_72",
+    "decreto_8746_72",
+    "decreto_4645_72",
+    "decreto_710_73",
+    "decreto_1851_73",
+    "decreto_2371_73",
+    "decreto_1967_73",
+    "decreto_6730_68",
+    "decreto_182_74",
+    "decreto_2135_74",
+    "decreto_2136_74",
+    "decreto_2137_74",
+    "decreto_992_75",
+    "decreto_1852_75",
+    "ley_20740_dependencia",
+    "ley_20740_autonomo",
+    "decreto_14_87",
     "ley_20475_dependencia",
     "ley_20475_autonomo",
     "ley_20888",
@@ -78,6 +97,15 @@ class Afiliado:
 
 
 @dataclass(frozen=True)
+class DeclaracionInsalubridad:
+    """Acto de la administración del trabajo que declaró insalubre el lugar del servicio (esquema
+    DeclaracionInsalubridad)."""
+
+    fecha: date
+    norma: str
+
+
+@dataclass(frozen=True)
 class Servicio:
     desde: date
     hasta: date
@@ -91,6 +119,9 @@ class Servicio:
     """Con régimen, los meses cuentan solo para el requisito de servicios, no para PC ni PAP
     (Ley 27.705 arts. 7 y 17). Para la Ley 24.476 es un criterio provisorio, hasta cargar la renta
     de la categoría mínima de autónomos."""
+    declaracion_insalubridad: DeclaracionInsalubridad | None = None
+    """Solo en tareas penosas: los meses anteriores a la declaración se computan igual en el
+    régimen, con un aviso (criterio INSALUBRIDAD_ANTERIOR_A_LA_DECLARACION, issue #94)."""
 
 
 @dataclass(frozen=True)
