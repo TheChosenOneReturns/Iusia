@@ -5,7 +5,6 @@ import columnaQuietaUrl from '../../assets/grabados/landing/columna-laurel.svg?u
 import { adornosPermitidos } from '../../lib/movimiento'
 import { BotonMagnetico } from './MotionLanding'
 import { ObraGrabada, type EstadoObra } from './ObraGrabada'
-import { useAcceso } from './entorno'
 import { EASE_IMPRENTA } from './movimientoLanding'
 import { LlamadoPrincipal } from './partes'
 import { usePausado, usePuedeAnimar } from './vista'
@@ -19,8 +18,8 @@ export const SESION_OBRA_HEROE = 'iusia-obra-heroe'
 /** Las capas del paralaje: al terminar la obra siguen al puntero, más cerca cuanto más adelante (§8). */
 const CAPAS = {
   rayos: ['rayos', 'aro'],
-  laurel: ['laurel-izq', 'laurel-der'],
   columna: ['basa', 'fuste', 'capitel'],
+  laurel: ['laurel-izq', 'laurel-der'],
 } as const
 
 const GARANTIAS = [
@@ -37,7 +36,6 @@ const GARANTIAS = [
 export function Heroe() {
   const ref = useRef<HTMLElement>(null)
   const pausado = usePausado(ref)
-  const acceso = useAcceso()
   const [estado, setEstado] = useState<EstadoObra>('espera')
   const puedeAnimar = usePuedeAnimar({ conObservador: false })
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] })
@@ -91,9 +89,6 @@ export function Heroe() {
             <div className="landing-heroe-acciones">
               <div className="landing-heroe-llamado">
                 <BotonMagnetico><LlamadoPrincipal grande /></BotonMagnetico>
-                {acceso !== 'abierta' && (
-                  <p className="landing-heroe-nota" data-espera={acceso === 'cargando' || undefined}>30 días de prueba</p>
-                )}
               </div>
               <BotonMagnetico>
                 <a href="#como-funciona" className="landing-secundario is-grande">

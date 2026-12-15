@@ -1,12 +1,73 @@
-import { useRef } from 'react'
-import plumaExpedienteSvg from '../../assets/grabados/landing/pluma-expediente.svg?raw'
+import { useRef, type CSSProperties } from 'react'
 import { formatPeriodo } from '../../lib/format'
-import { GrabadoTrazado } from './OrnamentosLanding'
 import { abreviarHuella } from './ayudas'
 import { useEntorno } from './entorno'
 import { CONSTANCIA } from './ejemplo'
 import { EncabezadoDeSeccion, Seccion } from './partes'
 import { useEntraEnVista, usePausado } from './vista'
+
+const GRAFICO_D = 'M54 94 L94 94 L94 84 L136 84 L136 72 L180 72 L180 58 L226 58 L226 44 L272 44'
+
+const EJE_PLUMA = 0.72
+const ESCALA_PLUMA = 0.74
+const ptPluma = (d: number, n = 0): [number, number] => [
+  Number(((d * Math.cos(EJE_PLUMA) - n * Math.sin(EJE_PLUMA)) * ESCALA_PLUMA).toFixed(1)),
+  Number(((-d * Math.sin(EJE_PLUMA) - n * Math.cos(EJE_PLUMA)) * ESCALA_PLUMA).toFixed(1)),
+]
+const poli = (pts: readonly [number, number][], cerrar = false) =>
+  'M' + pts.map(([x, y]) => `${x} ${y}`).join('L') + (cerrar ? 'Z' : '')
+
+const PLUMIN_CONTORNO = poli([ptPluma(0, 0), ptPluma(28, -9), ptPluma(40, -5), ptPluma(40, 5), ptPluma(28, 9)], true)
+const PLUMIN_HENDIDURA = poli([ptPluma(0, 0), ptPluma(21, 0)])
+const [ORIFICIO_X, ORIFICIO_Y] = ptPluma(23, 0)
+const COLLARIN = poli([ptPluma(40, -7.5), ptPluma(48, -8), ptPluma(48, 8), ptPluma(40, 7.5)], true)
+const CUERPO_PLUMA = poli([ptPluma(48, -7.5), ptPluma(148, -4.5), ptPluma(164, 0), ptPluma(148, 4.5), ptPluma(48, 7.5)], true)
+const ACHURADO_PLUMA = Array.from({ length: 9 }, (_, i) => {
+  const d = 58 + i * 9
+  const ancho = 6.2 - ((d - 48) / 100) * 2.4
+  return poli([ptPluma(d, -ancho), ptPluma(d + 5, ancho)])
+}).join('')
+
+/**
+ * Grabado del cálamo trazando un gráfico minimalista de movilidad: al entrar en vista, la lapicera recorre los
+ * escalones del gráfico sincronizada con la línea de tinta.
+ */
+function PlumaEscribiendo() {
+  return (
+    <svg
+      className="landing-grabado pluma-viva"
+      viewBox="0 0 380 120"
+      aria-hidden="true"
+      focusable="false"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {/* Ejes, marcas y grilla minimalista */}
+      <g opacity={0.38}>
+        <line x1={46} y1={22} x2={46} y2={100} strokeWidth={0.9} />
+        <line x1={46} y1={100} x2={290} y2={100} strokeWidth={0.9} />
+        {[44, 62, 80].map((y) => (
+          <line key={y} x1={46} y1={y} x2={284} y2={y} strokeWidth={0.75} />
+        ))}
+        {[94, 136, 180, 226, 272].map((x) => (
+          <line key={x} x1={x} y1={100} x2={x} y2={104} strokeWidth={0.85} />
+        ))}
+        <path d="M54 94 L272 82" strokeWidth={0.9} strokeDasharray="3 4" />
+      </g>
+      <path className="pluma-rubrica" d={GRAFICO_D} strokeWidth={1.6} pathLength={1} />
+      <g className="pluma-cuerpo" style={{ offsetPath: `path("${GRAFICO_D}")` } as CSSProperties}>
+        <path d={PLUMIN_CONTORNO} strokeWidth={1.9} />
+        <path d={PLUMIN_HENDIDURA} strokeWidth={1.2} />
+        <circle cx={ORIFICIO_X} cy={ORIFICIO_Y} r={2} strokeWidth={1.2} />
+        <path d={COLLARIN} strokeWidth={1.2} />
+        <path d={CUERPO_PLUMA} strokeWidth={1.9} />
+        <path d={ACHURADO_PLUMA} strokeWidth={0.85} />
+      </g>
+    </svg>
+  )
+}
 
 /**
  * De dónde sale cada tabla. Verificado en `backend/data/` y su README: cada fila guarda su norma y su fuente.
@@ -95,7 +156,7 @@ export function DatosAlDia() {
           </div>
           <div className="s-pieza">
             <div className="landing-datos-pluma" aria-hidden="true">
-              <GrabadoTrazado svgRaw={plumaExpedienteSvg} viewBox="0 0 380 120" />
+              <PlumaEscribiendo />
             </div>
             <table className="s-fuentes">
               <caption>De dónde sale cada tabla</caption>

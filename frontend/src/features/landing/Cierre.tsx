@@ -49,11 +49,6 @@ export function Cierre() {
               </BotonMagnetico>
             )}
           </div>
-          {acceso !== 'abierta' && (
-            <p className="landing-cierre-nota" data-espera={esperando || undefined}>
-              30 días de prueba. Al crear la cuenta se abre tu estudio.
-            </p>
-          )}
         </RevelaBloque>
       </div>
     </Seccion>
