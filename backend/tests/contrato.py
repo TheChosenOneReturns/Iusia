@@ -62,15 +62,3 @@ def ejemplo(nombre: str) -> object:
     """Valor (`value`) de un ejemplo de contracts/ejemplos/."""
     with open(RAIZ_CONTRATOS / "ejemplos" / nombre, encoding="utf-8") as archivo:
         return json.load(archivo)["value"]
-
-
-def sin_equivalencia(resultado: dict) -> dict:
-    """El resultado de T-127 como lo responde el backend hasta T-128: sin los reclamos de los años
-    diferenciales equivalentes, sin los criterios ni su aviso."""
-    copia = sin_criterios(resultado)
-    reclamos = [
-        r
-        for r in copia.pop("criterios_judiciales", [])
-        if not r["criterio"].startswith("equivalencia_diferencial")
-    ]
-    return copia | ({"criterios_judiciales": reclamos} if reclamos else {})

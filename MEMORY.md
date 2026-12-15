@@ -26,6 +26,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-15 · claude/t128-backend-equivalencia-diferencial · backend de los años diferenciales equivalentes (T-128, #360)
+
+- **Decisión:** `motor/equivalencia_diferencial.py` cuenta los años de cada lectura con los días de cada servicio, por tramo (PC y PAP) y tipo, y redondea al final con la regla del art. 24: una fracción mayor de seis meses es un año. Un período simultáneo cuenta una vez, y en el régimen. Los años de más son los últimos trabajados.
+- **Decisión:** el haber de cada lectura usa los mismos topes: 35 años y art. 26 en la PC, mínimo y máximo en el haber. Si el haber no cambia, el reclamo no viene. No se combina con *Barrios* ni con los otros reclamos.
+- **Decisión:** si los servicios diferenciales alcanzan solos los años del régimen, `en_contra` avisa que el caso es el de *Von Diezelski*.
+- **Decisión:** el comparativo y las fechas de cese no muestran el reclamo, así que no lo calculan ni marcan su criterio.
+- **Decisión:** `VERSION_MOTOR` pasa a 1.3.0, porque cambia la respuesta de los casos de tareas penosas. Se regeneraron los ejemplos de constancias, de salud y del manifiesto.
+- **Verificación:** 1707 tests, 34 nuevos en `tests/test_equivalencia_diferencial.py`, y ruff. Los tres dorados salen exactos.
+- **No verificado:** contra una sentencia con su liquidación. Las cuentas salen de lo que dicen los fallos.
+- **Pendiente:** las etapas 4 a 8 de `docs/regimenes-especiales.md`.
+- **Pendiente para la otra parte:** la pantalla de T-129 (#361) puede llamar al backend real.
+
 ### 2026-12-15 · claude/t127-contrato-equivalencia-diferencial · años diferenciales equivalentes en la PC y la PAP (T-127, #359, etapa 3 de #342)
 
 - **Contexto:** etapa 3 del plan de `docs/regimenes-especiales.md` (#342), que pidió el humano. ANSES cuenta cada año en tareas penosas como uno en la PC y la PAP; hay fallos de cámara que lo cuentan como 30 / N.

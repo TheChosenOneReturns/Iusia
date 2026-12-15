@@ -7,13 +7,7 @@ import pytest
 
 from motor.pension import AVISO_CONCURRENCIA
 from motor.servicios import duracion
-from tests.contrato import (
-    contrato,
-    ejemplo,
-    errores_contra,
-    sin_criterios,
-    sin_equivalencia,
-)
+from tests.contrato import contrato, ejemplo, errores_contra, sin_criterios
 
 METODOS = {"get", "post", "put", "patch", "delete"}
 
@@ -1145,7 +1139,7 @@ def test_diferenciales_del_catalogo_reproducen_el_ejemplo_dorado(cliente, nombre
     respuesta = cliente.post("/v1/haber-inicial", json=ejemplo(f"{nombre}.solicitud.json"))
 
     assert respuesta.status_code == 200
-    assert sin_criterios(respuesta.json()) == sin_equivalencia(ejemplo(f"{nombre}.resultado.json"))
+    assert respuesta.json() == ejemplo(f"{nombre}.resultado.json")
 
 
 def test_la_api_compensa_los_anios_rurales_y_usa_la_ventana_de_la_solicitud(cliente):
