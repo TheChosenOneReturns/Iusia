@@ -62,3 +62,18 @@ def ejemplo(nombre: str) -> object:
     """Valor (`value`) de un ejemplo de contracts/ejemplos/."""
     with open(RAIZ_CONTRATOS / "ejemplos" / nombre, encoding="utf-8") as archivo:
         return json.load(archivo)["value"]
+
+
+CAMPOS_T121 = ("anios_servicios_mujer", "sexos", "contribucion_adicional", "prueba")
+
+
+def catalogo_hasta_t122(catalogo: dict) -> dict:
+    """El catálogo de T-121 como lo responde el backend hasta T-122: sin las 19 actividades por
+    decreto, que van entre las 10 primeras y las 3 últimas, ni los campos nuevos."""
+    actividades = catalogo["actividades"]
+    return {
+        "actividades": [
+            {k: v for k, v in a.items() if k not in CAMPOS_T121}
+            for a in actividades[:10] + actividades[-3:]
+        ]
+    }
