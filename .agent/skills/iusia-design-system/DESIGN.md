@@ -905,7 +905,8 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   - el **título de ejecución**, con el tono judicial (borde, `legend` e ícono `Scale`), detrás de la casilla «Hay una sentencia firme que fija el haber»: tribunal, autos, fecha de la sentencia, fecha en que quedó firme, alcance y dónde lo dispone la sentencia.
 - **Paso 2 · Servicios:**
   - desde, hasta, tipo, aportes, régimen diferencial y moratoria. Al pie, plegado, «Desde una planilla» (§11.5b);
-  - con servicios diferenciales en tareas penosas, discapacidad o ceguera, se elige la **actividad del catálogo** (`GET /v1/regimenes-diferenciales`). Una tarjeta muestra la edad, los años, el método, la modalidad y cada regla con su norma y su fuente;
+  - con servicios diferenciales en tareas penosas, discapacidad o ceguera, se elige la **actividad del catálogo** (`GET /v1/regimenes-diferenciales`). Una tarjeta muestra la edad, los años, el método, la modalidad, cada regla con su norma y su fuente, «Cómo se prueba» y la contribución adicional;
+  - las 27 actividades de tareas penosas van por rubro, con un buscador (§21.1ab). Con cámaras frías, lugares insalubres u «Otra actividad» se puede cargar la declaración de insalubridad de cada servicio;
   - «Otra actividad» abre los requisitos declarados. Construcción y rural muestran las reglas de su única actividad;
   - la fecha de la solicitud aparece solo cuando define una ventana (construcción y discapacidad).
 - **Paso 3 · Remuneraciones:** mensuales (con el SAC aparte, en un libro de 12 filas y el resto a pedido) o simulación con promedio.
@@ -1122,7 +1123,9 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | **Campo opcional plegado** (`.campo-opcional`) | `<details>` con rótulo y propósito. Se abre solo con valor o error |
 | **Subformulario condicional** | Una casilla o una opción que abre un `fieldset` con su explicación arriba (título de ejecución, simultaneidad). Sus campos viajan solo si está activo |
 | **Grupo repetible** | Un `fieldset` por fila («Cargo 1», «Período simultáneo 2»), con «Quitar» y un botón «Agregar…» al pie |
-| **Tarjeta de reglas** | La actividad diferencial elegida: edad, años, método, modalidad y cada regla con su `NormBadge` |
+| **Tarjeta de reglas** | La actividad diferencial elegida: edad, años, método, modalidad y cada regla con su `NormBadge`. Si el catálogo los trae, «Cómo se prueba» y la contribución adicional |
+| **Selector con buscador** (`ActivityPicker`) | Combobox con lista agrupada: se escribe en el campo, se recorre con las flechas y se elige con Enter. Abre hacia arriba si abajo no entra |
+| **Desplegable** (`.campo-desplegable`) | Un `select` nativo con la flecha de la casa, la misma del selector con buscador |
 | **Desde una planilla** (`PlanillaInput`, `.planilla`) | Plegado al pie de la lista. Adentro, las columnas esperadas, un campo para pegar lo copiado de Excel o Google Sheets y, como alternativa, el botón de archivo CSV. El estado aparece debajo solo si hay mensaje |
 | **Atajo a datos del caso** (`.atajo-carga`) | Una fila con el ícono del módulo, qué hay y un botón: «Usar las de la carga», «Completar los haberes» |
 | **Importar la Historia Laboral** | Zona para soltar el archivo, lectura en el navegador con progreso cancelable y filas lista / para revisar / omitida |
@@ -1763,6 +1766,19 @@ Sobre el contrato T-118 (B-15 y B-13): el servidor arma el PDF/A y el Excel de c
   - **No coincide:** banda roja que dice que puede haber sido modificado, y que abrirlo y guardarlo de nuevo también lo cambia.
   - Otro tipo de archivo no se manda.
 - La pantalla no calcula la huella: la compara el servidor.
+
+### 21.1ab Catálogo ampliado de tareas penosas (T-123)
+
+Sobre el contrato T-121: el catálogo pasa de 13 a 32 actividades, 27 de ellas de tareas penosas. Los requisitos, las normas y la prueba vienen de la API; la pantalla solo agrupa y busca.
+
+- **Selector:** `ActivityPicker` agrupa las actividades por rubro, en orden alfabético (`activitySectors.ts`). Debajo de cada una, su norma y sus requisitos para el sexo del caso («55 años de edad y 30 de servicios»).
+  - Busca sin acentos en la descripción, la norma, el rubro y cómo le dice la gente («chofer», «frigorífico»).
+  - «Otra actividad» queda siempre a la vista al pie, también sin resultados.
+  - Una actividad que no admite al afiliado (telefonistas, solo mujeres) se ve en gris con su motivo y no se elige. Si el sexo del caso cambió después, se marca antes de enviar.
+  - Discapacidad y ceguera, con una o dos actividades, siguen con un desplegable común.
+- **Tarjeta:** suma «Cómo se prueba», con cada medio de prueba y su norma, y la «Contribución adicional» («Aporte adicional» en el camionero autónomo), que dice que es informativa. Sin esos datos en el catálogo, no hay bloque.
+- **Declaración de insalubridad:** la fecha y el acto de cada servicio del régimen, debajo de la tarjeta. A la vista con cámaras frías y lugares insalubres; plegada con «Otra actividad». Es opcional: vacía no viaja, y a medias se marca. Si el servicio empezó después de la declaración, lo dice. La revisión la muestra.
+- **Pulido de la carga:** los desplegables comparten la flecha, y cada paso del indicador mide lo que su nombre («Remuneraciones» se partía en dos renglones).
 
 ### 21.2 Pendiente
 

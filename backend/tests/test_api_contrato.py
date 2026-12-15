@@ -970,9 +970,16 @@ RESULTADO_CONSTRUCCION = "haber-inicial-construccion.resultado.json"
 SOLICITUD_TAREAS_PENOSAS = "haber-inicial-tareas-penosas.solicitud.json"
 RESULTADO_TAREAS_PENOSAS = "haber-inicial-tareas-penosas.resultado.json"
 CATALOGO_DIFERENCIALES = "regimenes-diferenciales.json"
+DORADOS_DEL_CATALOGO = [
+    "haber-inicial-construccion",
+    "haber-inicial-tareas-penosas",
+    "haber-inicial-petrolero",
+    "haber-inicial-camionero-autonomo",
+    "haber-inicial-insalubre",
+]
 
 
-@pytest.mark.parametrize("nombre", ["haber-inicial-construccion", "haber-inicial-tareas-penosas"])
+@pytest.mark.parametrize("nombre", DORADOS_DEL_CATALOGO)
 def test_ejemplos_de_diferenciales_del_catalogo_cumplen_el_contrato(nombre):
     assert errores_contra("HaberInicialSolicitud", ejemplo(f"{nombre}.solicitud.json")) == []
     assert errores_contra("HaberInicialResultado", ejemplo(f"{nombre}.resultado.json")) == []
@@ -1071,6 +1078,7 @@ def test_catalogo_de_diferenciales_es_coherente():
         assert any(r["norma"].startswith("Ley 27.705 arts. 7 y 17") for r in actividad["reglas"])
     modalidades = {codigo: a["modalidad"] for codigo, a in actividades.items()}
     assert modalidades.pop("ley_20475_autonomo") == "autonomo"
+    assert modalidades.pop("ley_20740_autonomo") == "autonomo"  # Ley 20.740 art. 2
     assert modalidades.pop("ley_20888") == "cualquiera"  # trámite de ANSES
     assert set(modalidades.values()) == {"dependencia"}
     assert "art. 82" in actividades["ley_26727"]["reglas"][-1]["norma"]
@@ -1081,6 +1089,23 @@ def test_catalogo_de_diferenciales_es_coherente():
     assert limites["ley_20475_dependencia"] == (45, 45, 20)  # Ley 20.475 art. 2
     assert limites["ley_20475_autonomo"] == (50, 50, 20)
     assert limites["ley_20888"] == (45, 45, 20)  # Ley 20.888 art. 1
+    assert limites["decreto_2136_74"] == (50, 50, 25)  # petroleros
+    assert limites["ley_20740_autonomo"] == (60, 60, 30)
+    assert actividades["decreto_3555_72"]["anios_servicios_mujer"] == 27
+    assert actividades["decreto_4645_72"]["sexos"] == ["mujer"]
+    for codigo, actividad in actividades.items():
+        assert ("anios_servicios_mujer" in actividad) == (
+            codigo in ("decreto_3555_72", "decreto_8746_72", "decreto_2371_73")
+        )
+        assert ("sexos" in actividad) == (codigo == "decreto_4645_72")
+    sin_contribucion = {c for c, a in actividades.items() if "contribucion_adicional" not in a}
+    assert sin_contribucion == {
+        "decreto_6730_68",  # la norma no la prevé
+        "decreto_14_87",  # no verificada
+        "ley_20475_dependencia",
+        "ley_20475_autonomo",
+        "ley_20888",
+    }
     normas = [r["norma"] for r in actividades["ley_26494"]["reglas"]]
     assert "Ley 26.494 art. 3" in normas
     assert "Res. SSS 18/2009 anexo ap. 4, sustituido por la Res. SSS 37/2009" in normas
@@ -1108,7 +1133,7 @@ def test_catalogo_de_diferenciales_reproduce_el_ejemplo(cliente):
     assert respuesta.json() == ejemplo(CATALOGO_DIFERENCIALES)
 
 
-@pytest.mark.parametrize("nombre", ["haber-inicial-construccion", "haber-inicial-tareas-penosas"])
+@pytest.mark.parametrize("nombre", DORADOS_DEL_CATALOGO)
 def test_diferenciales_del_catalogo_reproducen_el_ejemplo_dorado(cliente, nombre):
     respuesta = cliente.post("/v1/haber-inicial", json=ejemplo(f"{nombre}.solicitud.json"))
 
@@ -2585,3 +2610,36 @@ def test_ejemplo_de_actualizacion_es_coherente():
         assert Decimal(importe["variacion"]) == ((coeficiente - 1) * 100).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP
         )
+
+
+# --- Movilidad propia de los regímenes especiales (T-124) ---------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("nombre", "calculo"),
+    [
+        ("movilidad-docente", "Movilidad"),
+        ("movilidad-magistrado", "Movilidad"),
+        ("liquidacion-docente", "Liquidacion"),
+        ("comparativo-docente", "Comparativo"),
+    ],
+)
+def test_ejemplos_de_la_movilidad_especial_cumplen_el_contrato(nombre, calculo):
+    assert errores_contra(f"{calculo}Solicitud", ejemplo(f"{nombre}.solicitud.json")) == []
+    assert errores_contra(f"{calculo}Resultado", ejemplo(f"{nombre}.resultado.json")) == []
+
+
+@pytest.mark.parametrize(
+    "cambio",
+    [
+        {"regimen": "general"},
+        {"remuneraciones_cargo": []},
+        {"remuneraciones_cargo": [{"periodo": "2026-02"}]},
+        {"haber_general_inicial": None},
+        {"cargo": "Directora"},
+    ],
+)
+def test_el_contrato_rechaza_una_movilidad_especial_mal_formada(cambio):
+    solicitud = ejemplo("movilidad-docente.solicitud.json")
+    solicitud["regimen_especial"] = solicitud["regimen_especial"] | cambio
+    assert errores_contra("MovilidadSolicitud", solicitud) != []

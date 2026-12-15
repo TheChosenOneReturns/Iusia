@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { CornerDownLeft, Monitor, Moon, Printer, Search, Sun, type LucideIcon } from 'lucide-react'
 import { setThemePreference } from '../../lib/theme'
 import { navigateWithTransition } from '../../lib/viewTransition'
+import { coincide } from '../../lib/buscar'
 import { allNavItems } from './navigation'
 import { useRestoreFocus } from '../../lib/useRestoreFocus'
 import { useDialogExit } from '../../lib/useDialogExit'
@@ -15,9 +16,6 @@ interface Command {
   keywords?: string
   run: () => void
 }
-
-const normalize = (text: string) =>
-  text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 /**
  * Paleta de comandos (Ctrl+K / ⌘K, DESIGN.md §7.2): salta a pantallas y
@@ -47,14 +45,10 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
     { id: 'imprimir', label: 'Imprimir o guardar en PDF', group: 'Acciones', icon: Printer, keywords: 'a4 exportar', run: () => window.print() },
   ], [navigate, pathname])
 
-  const results = useMemo(() => {
-    const words = normalize(query).split(/\s+/).filter(Boolean)
-    if (words.length === 0) return commands
-    return commands.filter((command) => {
-      const haystack = normalize(`${command.label} ${command.keywords ?? ''}`)
-      return words.every((word) => haystack.includes(word))
-    })
-  }, [commands, query])
+  const results = useMemo(
+    () => commands.filter((command) => coincide(`${command.label} ${command.keywords ?? ''}`, query)),
+    [commands, query],
+  )
 
   useEffect(() => {
     const element = dialog.current
