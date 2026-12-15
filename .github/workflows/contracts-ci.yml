@@ -55,6 +55,8 @@ jobs:
           jq -c .value contracts/ejemplos/haber-inicial-petrolero.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=tareas_penosas_petrolero' --data @- | jq -e '.regimen_diferencial.actividad == "decreto_2136_74" and .regimen_diferencial.edad_exigida == "56.00"'
           jq -c .value contracts/ejemplos/haber-inicial-camionero-autonomo.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=tareas_penosas_camionero_autonomo' --data @- | jq -e '.regimen_diferencial.actividad == "ley_20740_autonomo" and .regimen_diferencial.edad_exigida == "61.67"'
           jq -c .value contracts/ejemplos/haber-inicial-insalubre.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=insalubre_con_declaracion_posterior' --data @- | jq -e 'any(.criterios[]; .id == "INSALUBRIDAD_ANTERIOR_A_LA_DECLARACION")'
+          # T-127: los años diferenciales equivalentes en la PC y la PAP, en las dos lecturas.
+          jq -c .value contracts/ejemplos/haber-inicial-equivalencia-diferencial.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=equivalencia_diferencial' --data @- | jq -e '.haber_inicial == "653182.22" and ([.criterios_judiciales[] | [.criterio, .respaldo, .haber]] == [["equivalencia_diferencial", "camara_federal", "743182.22"], ["equivalencia_diferencial_excedente", "voto_en_disidencia", "668182.22"]])'
           curl -sf "$base/v1/regimenes-diferenciales" | jq -e '(.actividades | length) == 32 and all(.actividades[]; (.reglas | length) > 0)'
           jq -c .value contracts/ejemplos/haber-inicial-docente-deduccion.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=docente_con_deduccion' --data @- | jq -e '.regimen_especial.deduccion == "43685.13" and .haber_inicial == "3236314.87"'
           jq -c .value contracts/ejemplos/haber-inicial-docente-titulo.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=docente_con_titulo' --data @- | jq -e '.regimen_especial.titulo_ejecucion == ["sin_deduccion"] and .haber_inicial == "3280000.00"'
@@ -123,8 +125,8 @@ jobs:
           sesion PUT /v1/casos/caso_7f3a9c2e41/resultados/haber_inicial caso-resultado.solicitud.json | jq -e '.etapas == ["haber_inicial"]'
 
           # Constancias, verificación pública y manifiesto (T-58).
-          curl -sf "$base/v1/salud" | jq -e '.version_motor == "1.2.0" and (.huella_datos | startswith("sha256:"))'
-          curl -sf "$base/v1/criterios" | jq -e '(.criterios | length) == 48 and all(.criterios[]; .estado == "pendiente" and .issue > 0)'
+          curl -sf "$base/v1/salud" | jq -e '.version_motor == "1.3.0" and (.huella_datos | startswith("sha256:"))'
+          curl -sf "$base/v1/criterios" | jq -e '(.criterios | length) == 49 and all(.criterios[]; .estado == "pendiente" and .issue > 0)'
           post /v1/haber-inicial haber-inicial.solicitud.json | jq -e '[.criterios[].id] == ["PAP_DESDE_JULIO_1994"] and (.advertencias[-1] | contains("todavía no validó un previsionalista"))'
           curl -sf "$base/v1/datos/manifiesto" | jq -e '(.tablas | length) > 0 and (.huella_datos | test("^sha256:[0-9a-f]{64}$"))'
           sesion POST /v1/casos/caso_7f3a9c2e41/constancias constancia.solicitud.json | jq -e '.resultado.haber_inicial == "1253182.22" and (.firma | startswith("ed25519:"))'

@@ -168,6 +168,7 @@ def comparar_fechas(request: Request, solicitud: FechasDeCeseEntrada):
             version_datos=_version_datos(request),
             smvm=estado.smvm.vigente(s.periodo_alta),
             bono=estado.bonos.de(s.periodo_alta),
+            con_equivalencia=False,
         )
 
     def movilidad(inicial, desde, hasta):
@@ -339,6 +340,7 @@ def comparar(request: Request, solicitud: ComparativoEntrada):
             version_datos=_version_datos(request),
             smvm=estado.smvm.vigente(s.periodo_alta),
             bono=estado.bonos.de(s.periodo_alta),
+            con_equivalencia=False,
         )
 
     def movilidad(inicial, desde, hasta):
