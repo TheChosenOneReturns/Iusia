@@ -1,5 +1,5 @@
 {
-  "summary": "Registro vigente: 43 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
+  "summary": "Registro vigente: 47 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
   "value": {
     "criterios": [
       {
@@ -155,6 +155,39 @@
         "nombre": "Servicio exterior designado antes del 07/04/2020",
         "descripcion": "Sin los cargos cargados, se supone una designación anterior al 07/04/2020. Los designados desde esa fecha van al régimen general.",
         "norma": "Ley 27.546 art. 13",
+        "estado": "pendiente",
+        "issue": 88
+      },
+      {
+        "id": "MOVILIDAD_ESPECIAL_SERIE_DEL_USUARIO",
+        "nombre": "Movilidad del régimen especial con la remuneración del cargo que informa el usuario",
+        "descripcion": "No hay una tabla oficial de la remuneración de cada cargo en actividad: la movilidad del régimen especial usa la serie que carga el usuario, con el valor de cada mes en que cambia.",
+        "norma": "Ley 24.016 art. 4 · Ley 22.929 art. 7 · Ley 26.508 art. 1 inc. c · Ley 24.018 art. 27 · Ley 22.731 art. 6",
+        "estado": "pendiente",
+        "issue": 88
+      },
+      {
+        "id": "MOVILIDAD_DOCENTE_POR_EL_CARGO",
+        "nombre": "Movilidad docente por la remuneración del cargo, no por el índice de ANSES",
+        "descripcion": "El haber docente sigue al 82 % de la remuneración del cargo en actividad, como dice la ley y confirmó la CSJN en Gemelli. ANSES lo mueve con un índice promedio del sector: el RIPDOC en la Ley 24.016 y el aumento salarial acordado en la Ley 26.508. Con servicios generales y universitarios no simultáneos, la Ley 26.508 manda la movilidad general: ese caso no va con esta regla.",
+        "norma": "Ley 24.016 art. 4 · CSJN, Gemelli (2005) · Ley 26.508 art. 1 inc. c · Res. SSS 30/2011 art. 5 · Res. SSS 33/2009 art. 2",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-190862/actualizacion",
+        "issue": 88
+      },
+      {
+        "id": "SUPLEMENTO_MENSUAL_CONTRA_HABER_GENERAL_MOVIL",
+        "nombre": "Suplemento de cada mes contra el haber general movilizado",
+        "descripcion": "Cada mes, el suplemento es el haber del régimen menos el haber general con la movilidad general, y la deducción del art. 9 ap. 2 usa el haber máximo de ese mes. Ninguna norma leída dice cómo lo recalcula ANSES: el Decreto 137/05 art. 2 define el suplemento como la diferencia entre los dos haberes. En magistrados y Servicio Exterior, el límite del cargo no se vuelve a aplicar: el haber sigue la variación porcentual del cargo.",
+        "norma": "Decreto 137/05 art. 2 · Res. SSS 6/2009 art. 9 · Res. SSS 10/2020 anexo I pt. 9",
+        "estado": "pendiente",
+        "issue": 88
+      },
+      {
+        "id": "APORTES_DIFERENCIALES_NO_VERIFICADOS",
+        "nombre": "Movilidad del régimen sin verificar los aportes diferenciales",
+        "descripcion": "La movilidad del régimen especial supone que se hicieron los aportes diferenciales: 2 puntos en docentes y 7 en magistrados y Servicio Exterior. Según una nota de 2011, la CFSS, Sala II, exigió los aportes del art. 8 de la Ley 24.016 para la movilidad docente; el fallo no se leyó.",
+        "norma": "Ley 24.016 art. 8 · Ley 24.018 art. 31 · Ley 22.731 art. 7 bis",
         "estado": "pendiente",
         "issue": 88
       },

@@ -2585,3 +2585,36 @@ def test_ejemplo_de_actualizacion_es_coherente():
         assert Decimal(importe["variacion"]) == ((coeficiente - 1) * 100).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP
         )
+
+
+# --- Movilidad propia de los regímenes especiales (T-124) ---------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("nombre", "calculo"),
+    [
+        ("movilidad-docente", "Movilidad"),
+        ("movilidad-magistrado", "Movilidad"),
+        ("liquidacion-docente", "Liquidacion"),
+        ("comparativo-docente", "Comparativo"),
+    ],
+)
+def test_ejemplos_de_la_movilidad_especial_cumplen_el_contrato(nombre, calculo):
+    assert errores_contra(f"{calculo}Solicitud", ejemplo(f"{nombre}.solicitud.json")) == []
+    assert errores_contra(f"{calculo}Resultado", ejemplo(f"{nombre}.resultado.json")) == []
+
+
+@pytest.mark.parametrize(
+    "cambio",
+    [
+        {"regimen": "general"},
+        {"remuneraciones_cargo": []},
+        {"remuneraciones_cargo": [{"periodo": "2026-02"}]},
+        {"haber_general_inicial": None},
+        {"cargo": "Directora"},
+    ],
+)
+def test_el_contrato_rechaza_una_movilidad_especial_mal_formada(cambio):
+    solicitud = ejemplo("movilidad-docente.solicitud.json")
+    solicitud["regimen_especial"] = solicitud["regimen_especial"] | cambio
+    assert errores_contra("MovilidadSolicitud", solicitud) != []

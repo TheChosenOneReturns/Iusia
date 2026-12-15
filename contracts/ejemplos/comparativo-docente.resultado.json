@@ -1,0 +1,357 @@
+{
+  "summary": "Dorado (datos ficticios): el cálculo legal, con la movilidad general, contra la movilidad del régimen especial",
+  "value": {
+    "periodo_alta": "2025-06",
+    "periodo_hasta": "2026-09",
+    "fecha_reclamo": "2025-08-01",
+    "fecha_liquidacion": "2026-09-30",
+    "cobrado": "estimado",
+    "cobrado_final": "1614808.80",
+    "escenarios": [
+      {
+        "nombre": "Cálculo legal",
+        "descripcion": "Remuneraciones con el índice oficial de la SSSS (Ley 24.241 art. 24), tope del haber máximo y movilidad legal de cada período: lo que liquida ANSES.",
+        "criterio_actualizacion": "oficial",
+        "tope_haber_maximo": true,
+        "tramos_sentencia": [],
+        "disponible": true,
+        "haber_inicial": "1148000.00",
+        "haber_final": "1614808.80",
+        "diferencia_mensual": "0.00",
+        "totales": {
+          "capital": "0.00",
+          "intereses": "0.00",
+          "total": "0.00"
+        },
+        "tope": {
+          "quita_maxima": "0.00",
+          "supera_umbral": false,
+          "aplicado": false
+        },
+        "trazabilidad": [
+          {
+            "paso": "Promedio de remuneraciones actualizado",
+            "valor": "1000000.00",
+            "unidad": "pesos",
+            "formula": "Informado por el usuario (modo simulación)",
+            "norma": "Ley 24.241 art. 24 inc. a)",
+            "fuente": "Dato de entrada"
+          },
+          {
+            "paso": "Haber inicial",
+            "valor": "1148000.00",
+            "unidad": "pesos",
+            "formula": "$ 1.148.000,00 − $ 0,00",
+            "norma": "Ley 24.463 art. 9 ap. 2 · Res. SSS 33/2005 art. 8"
+          },
+          {
+            "paso": "Haber inicial de la sentencia",
+            "valor": "1148000.00",
+            "unidad": "pesos",
+            "formula": "Fijado por la sentencia para junio 2025",
+            "norma": "Sentencia de reajuste",
+            "fuente": "Dato de entrada"
+          },
+          {
+            "paso": "Haber reajustado a septiembre 2026",
+            "valor": "1614808.80",
+            "unidad": "pesos",
+            "formula": "$ 1.148.000,00 × movilidad de 2025-07 a 2026-09 (+40,66 %), antes del tope",
+            "norma": "DNU 274/2024",
+            "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+          },
+          {
+            "paso": "Mayor quita del tope del haber máximo",
+            "valor": "0.00",
+            "unidad": "porcentaje",
+            "formula": "El haber de la sentencia no supera el haber máximo en los meses que se pagan",
+            "norma": "Ley 24.463 art. 9 inc. 3; umbral del 15 % (CSJN, Rapisarda)",
+            "fuente": "Haber máximo encadenado desde Decreto 1199/2004 art. 2 (suplemento del 10 %, sin superar $ 1.000) con la movilidad oficial",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-98600/texto"
+          },
+          {
+            "paso": "Primer período no prescripto",
+            "valor": "2025-06",
+            "unidad": "texto",
+            "formula": "max(alta 2025-06; reclamo 01/08/2025 − 24 meses = 2023-08)",
+            "norma": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo (01/08/2025), desde junio 2025."
+          },
+          {
+            "paso": "Diferencias de aguinaldo",
+            "valor": "0.00",
+            "unidad": "pesos",
+            "formula": "50 % de la diferencia de junio y de diciembre, proporcional a los meses del semestre desde el alta",
+            "norma": "Sueldo anual complementario: 50 % del mayor haber del semestre"
+          },
+          {
+            "paso": "Capital",
+            "valor": "0.00",
+            "unidad": "pesos",
+            "formula": "Suma de las diferencias de 2025-06 a 2026-09",
+            "norma": "Sentencia de reajuste"
+          },
+          {
+            "paso": "Intereses a tasa pasiva",
+            "valor": "0.00",
+            "unidad": "pesos",
+            "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/09/2026 (27345,1710) / índice al último día de cada mes",
+            "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
+            "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+          },
+          {
+            "paso": "Total a cobrar",
+            "valor": "0.00",
+            "unidad": "pesos",
+            "formula": "$ 0,00 + $ 0,00",
+            "norma": "Ley 24.463 art. 22: pago dentro de los 120 días hábiles de firme la sentencia"
+          }
+        ],
+        "advertencias": [
+          "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
+        ],
+        "diferencia_porcentual": "0.00"
+      },
+      {
+        "nombre": "Movilidad del régimen especial",
+        "descripcion": "El haber sigue la remuneración del cargo en actividad (Ley 24.016 art. 4 · CSJN, Gemelli (2005)), en lugar de la movilidad general. Cada mes se recalcula el suplemento contra el haber general.",
+        "criterio_actualizacion": "oficial",
+        "tope_haber_maximo": true,
+        "tramos_sentencia": [],
+        "disponible": true,
+        "movilidad_regimen_especial": true,
+        "haber_inicial": "1148000.00",
+        "haber_final": "1590800.00",
+        "diferencia_mensual": "-24008.80",
+        "totales": {
+          "capital": "465700.28",
+          "intereses": "67040.08",
+          "total": "532740.36"
+        },
+        "tope": {
+          "quita_maxima": "0.00",
+          "supera_umbral": false,
+          "aplicado": false
+        },
+        "trazabilidad": [
+          {
+            "paso": "Promedio de remuneraciones actualizado",
+            "valor": "1000000.00",
+            "unidad": "pesos",
+            "formula": "Informado por el usuario (modo simulación)",
+            "norma": "Ley 24.241 art. 24 inc. a)",
+            "fuente": "Dato de entrada"
+          },
+          {
+            "paso": "Haber inicial",
+            "valor": "1148000.00",
+            "unidad": "pesos",
+            "formula": "$ 1.148.000,00 − $ 0,00",
+            "norma": "Ley 24.463 art. 9 ap. 2 · Res. SSS 33/2005 art. 8"
+          },
+          {
+            "paso": "Haber inicial de la sentencia",
+            "valor": "1148000.00",
+            "unidad": "pesos",
+            "formula": "Fijado por la sentencia para junio 2025",
+            "norma": "Sentencia de reajuste",
+            "fuente": "Dato de entrada"
+          },
+          {
+            "paso": "Haber reajustado a septiembre 2026",
+            "valor": "1590800.00",
+            "unidad": "pesos",
+            "formula": "$ 871.261,50 del haber general + $ 719.538,50 de suplemento − $ 0,00 de deducción",
+            "norma": "Ley 24.016 art. 4 · CSJN, Gemelli (2005) · Decreto 137/05 art. 2",
+            "fuente": "Remuneración del cargo en actividad, informada por el usuario",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-415/texto"
+          },
+          {
+            "paso": "Haber del régimen en septiembre 2026",
+            "valor": "1590800.00",
+            "unidad": "pesos",
+            "formula": "82 % × $ 1.940.000,00",
+            "norma": "Ley 24.016 art. 4 · CSJN, Gemelli (2005)",
+            "fuente": "Remuneración del cargo en actividad, informada por el usuario",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-415/texto"
+          },
+          {
+            "paso": "Haber general en septiembre 2026",
+            "valor": "871261.50",
+            "unidad": "pesos",
+            "formula": "$ 619.397,29 × movilidad de 2025-07 a 2026-09 (+40,66 %)",
+            "norma": "DNU 274/2024",
+            "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+          },
+          {
+            "paso": "Suplemento del régimen en septiembre 2026",
+            "valor": "719538.50",
+            "unidad": "pesos",
+            "formula": "máx(0; $ 1.590.800,00 − $ 871.261,50)",
+            "norma": "Decreto 137/05 art. 2"
+          },
+          {
+            "paso": "Deducción del art. 9 ap. 2 en septiembre 2026",
+            "valor": "0.00",
+            "unidad": "pesos",
+            "formula": "15 % × máx(0; $ 1.590.800,00 − $ 2.884.295,54)",
+            "norma": "Ley 24.463 art. 9 ap. 2 · Res. SSS 6/2009 art. 9 · Res. SSS 33/2005 art. 8",
+            "fuente": "Boletín Oficial",
+            "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/150000-154999/150950/texact.htm"
+          },
+          {
+            "paso": "Primer período no prescripto",
+            "valor": "2025-06",
+            "unidad": "texto",
+            "formula": "max(alta 2025-06; reclamo 01/08/2025 − 24 meses = 2023-08)",
+            "norma": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo (01/08/2025), desde junio 2025."
+          },
+          {
+            "paso": "Diferencias de aguinaldo",
+            "valor": "5694.61",
+            "unidad": "pesos",
+            "formula": "50 % de la diferencia de junio y de diciembre, proporcional a los meses del semestre desde el alta",
+            "norma": "Sueldo anual complementario: 50 % del mayor haber del semestre"
+          },
+          {
+            "paso": "Capital",
+            "valor": "465700.28",
+            "unidad": "pesos",
+            "formula": "Suma de las diferencias de 2025-06 a 2026-09",
+            "norma": "Sentencia de reajuste"
+          },
+          {
+            "paso": "Intereses a tasa pasiva",
+            "valor": "67040.08",
+            "unidad": "pesos",
+            "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/09/2026 (27345,1710) / índice al último día de cada mes",
+            "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
+            "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
+            "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+          },
+          {
+            "paso": "Total a cobrar",
+            "valor": "532740.36",
+            "unidad": "pesos",
+            "formula": "$ 465.700,28 + $ 67.040,08",
+            "norma": "Ley 24.463 art. 22: pago dentro de los 120 días hábiles de firme la sentencia"
+          }
+        ],
+        "advertencias": [
+          "En 3 meses (el primero, 2025-09) lo cobrado supera el haber de la sentencia; esas diferencias se toman como cero.",
+          "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos).",
+          "El haber del régimen especial no lleva el tope del haber máximo (Ley 24.463 art. 9 inc. 3): el tope va sobre el haber general, antes de sumar el suplemento, como en el haber inicial."
+        ],
+        "diferencia_porcentual": "-1.49"
+      }
+    ],
+    "no_aplican": [
+      {
+        "nombre": "ISBIC hasta 02/2009",
+        "motivo": "El caso usa el promedio ya actualizado (modo simulación): el criterio de actualización no cambia nada."
+      },
+      {
+        "nombre": "Badaro",
+        "motivo": "El alta (06/2025) es posterior al tramo de Badaro (01/2002 a 12/2006)."
+      },
+      {
+        "nombre": "Ley 27.426 en 2020",
+        "motivo": "El alta (06/2025) es posterior a los aumentos por decreto de 2020."
+      },
+      {
+        "nombre": "Ley 27.426 hasta 06/2024",
+        "motivo": "El alta (06/2025) es posterior a la Ley 27.609 (hasta 03/2024)."
+      },
+      {
+        "nombre": "Sin tope del haber máximo",
+        "motivo": "El tope del haber máximo no recorta ningún mes en estos escenarios."
+      }
+    ],
+    "trazabilidad": [
+      {
+        "paso": "Lo que pagó ANSES (estimado)",
+        "valor": "1614808.80",
+        "unidad": "pesos",
+        "formula": "$ 1.148.000,00 en 06/2025, el haber inicial de «Cálculo legal» con los topes, movido con la movilidad legal hasta 09/2026: $ 1.614.808,80",
+        "norma": "Ley 24.241 art. 32 · movilidad legal de cada período"
+      }
+    ],
+    "advertencias": [
+      "Lo que pagó ANSES se estimó con «Cálculo legal»: su haber inicial con los topes y la movilidad legal de cada mes. Si ANSES paga otro haber, informá lo cobrado para un retroactivo exacto.",
+      "La diferencia de «Movilidad del régimen especial» es contra la movilidad general. ANSES mueve el haber docente con el RIPDOC, un índice promedio del sector (Res. SSS 30/2011 art. 5): sin lo cobrado, el retroactivo no es el que se reclamaría.",
+      "Modo simulación: el promedio de remuneraciones fue informado por el usuario y no se recalculó desde la historia laboral.",
+      "Régimen especial: las remuneraciones de los cargos fueron informadas por el usuario, al valor vigente al cese.",
+      "Usa 8 criterios de interpretación que todavía no validó un previsionalista: «Julio de 1994 entero va a la PAP», «Movilidad del régimen especial con la remuneración del cargo que informa el usuario», «Movilidad docente por la remuneración del cargo, no por el índice de ANSES», «Suplemento de cada mes contra el haber general movilizado», «Movilidad del régimen sin verificar los aportes diferenciales», «Diferencia de aguinaldo proporcional al semestre», «Intereses desde el último día de cada mes» y «Tasa pasiva promedio del BCRA»."
+    ],
+    "version_datos": "2026-12",
+    "mayor_total": "Movilidad del régimen especial",
+    "criterios": [
+      {
+        "id": "PAP_DESDE_JULIO_1994",
+        "nombre": "Julio de 1994 entero va a la PAP",
+        "descripcion": "Los servicios hasta el 30/06/1994 cuentan para la PC y desde el 01/07/1994 para la PAP, aunque el Libro I de la Ley 24.241 rige desde el 15/07/1994: los aportes son mensuales y el Decreto 679/95 cuenta la PAP desde el mes de julio de 1994 inclusive.",
+        "norma": "Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+        "estado": "pendiente",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222",
+        "issue": 15
+      },
+      {
+        "id": "MOVILIDAD_ESPECIAL_SERIE_DEL_USUARIO",
+        "nombre": "Movilidad del régimen especial con la remuneración del cargo que informa el usuario",
+        "descripcion": "No hay una tabla oficial de la remuneración de cada cargo en actividad: la movilidad del régimen especial usa la serie que carga el usuario, con el valor de cada mes en que cambia.",
+        "norma": "Ley 24.016 art. 4 · Ley 22.929 art. 7 · Ley 26.508 art. 1 inc. c · Ley 24.018 art. 27 · Ley 22.731 art. 6",
+        "estado": "pendiente",
+        "issue": 88
+      },
+      {
+        "id": "MOVILIDAD_DOCENTE_POR_EL_CARGO",
+        "nombre": "Movilidad docente por la remuneración del cargo, no por el índice de ANSES",
+        "descripcion": "El haber docente sigue al 82 % de la remuneración del cargo en actividad, como dice la ley y confirmó la CSJN en Gemelli. ANSES lo mueve con un índice promedio del sector: el RIPDOC en la Ley 24.016 y el aumento salarial acordado en la Ley 26.508. Con servicios generales y universitarios no simultáneos, la Ley 26.508 manda la movilidad general: ese caso no va con esta regla.",
+        "norma": "Ley 24.016 art. 4 · CSJN, Gemelli (2005) · Ley 26.508 art. 1 inc. c · Res. SSS 30/2011 art. 5 · Res. SSS 33/2009 art. 2",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-190862/actualizacion",
+        "issue": 88
+      },
+      {
+        "id": "SUPLEMENTO_MENSUAL_CONTRA_HABER_GENERAL_MOVIL",
+        "nombre": "Suplemento de cada mes contra el haber general movilizado",
+        "descripcion": "Cada mes, el suplemento es el haber del régimen menos el haber general con la movilidad general, y la deducción del art. 9 ap. 2 usa el haber máximo de ese mes. Ninguna norma leída dice cómo lo recalcula ANSES: el Decreto 137/05 art. 2 define el suplemento como la diferencia entre los dos haberes. En magistrados y Servicio Exterior, el límite del cargo no se vuelve a aplicar: el haber sigue la variación porcentual del cargo.",
+        "norma": "Decreto 137/05 art. 2 · Res. SSS 6/2009 art. 9 · Res. SSS 10/2020 anexo I pt. 9",
+        "estado": "pendiente",
+        "issue": 88
+      },
+      {
+        "id": "APORTES_DIFERENCIALES_NO_VERIFICADOS",
+        "nombre": "Movilidad del régimen sin verificar los aportes diferenciales",
+        "descripcion": "La movilidad del régimen especial supone que se hicieron los aportes diferenciales: 2 puntos en docentes y 7 en magistrados y Servicio Exterior. Según una nota de 2011, la CFSS, Sala II, exigió los aportes del art. 8 de la Ley 24.016 para la movilidad docente; el fallo no se leyó.",
+        "norma": "Ley 24.016 art. 8 · Ley 24.018 art. 31 · Ley 22.731 art. 7 bis",
+        "estado": "pendiente",
+        "issue": 88
+      },
+      {
+        "id": "AGUINALDO_PROPORCIONAL",
+        "nombre": "Diferencia de aguinaldo proporcional al semestre",
+        "descripcion": "En junio y diciembre se suma el 50 % de la diferencia del mes, proporcional a los meses del semestre desde el alta.",
+        "norma": "Ley 23.041 (sueldo anual complementario)",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "INTERES_DESDE_FIN_DE_MES",
+        "nombre": "Intereses desde el último día de cada mes",
+        "descripcion": "Cada diferencia mensual genera intereses desde el último día de su mes hasta la fecha de liquidación.",
+        "norma": "Sin norma expresa: el haber se devenga por mes vencido",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "TASA_PASIVA_BCRA",
+        "nombre": "Tasa pasiva promedio del BCRA",
+        "descripcion": "Los intereses usan la tasa pasiva promedio del BCRA: el índice a la fecha de liquidación sobre el índice del día en que vence cada importe.",
+        "norma": "CSJN, Spitale (2004) · BCRA, Comunicado P 14.290",
+        "estado": "pendiente",
+        "issue": 15
+      }
+    ]
+  }
+}
