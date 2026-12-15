@@ -2373,6 +2373,11 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-15 · antigravity/transiciones-de-navegacion · #365
+
+- **Decisión:** conservar el sistema de diseño de Iusia y distinguir el modo liviano automático de la preferencia de movimiento reducido. La navegación y el cambio de tema deben poder reconocerse aunque el equipo haya desactivado los adornos.
+- **Alcance:** navegación, acceso, menú de la cuenta y cambio de tema. Sin cambios en el contrato, el motor ni el contenido de Inicio.
+
 ### 2026-12-14 · humano/ultimas-120-remuneraciones · PR #343
 
 - **Contexto:** pedido del humano en rama `humano/` porque toca `backend/`, `contracts/` y `frontend/`. Cuando el afiliado dejaba de trabajar antes del cese (o tenía baches), la ventana calendario fija de 120 meses dejaba meses vacíos sin retroceder hasta completar las últimas 120 remuneraciones efectivas.
