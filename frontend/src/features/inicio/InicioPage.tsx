@@ -1,8 +1,8 @@
-import { useSession } from '../../lib/casos/session'
 import { lazy, Suspense, useRef, useState, type ChangeEvent } from 'react'
 import { useNavigate } from 'react-router'
 import {
   ArrowRight,
+  ArrowUpRight,
   ChartNoAxesCombined,
   FileCheck2,
   FileJson,
@@ -22,9 +22,9 @@ import { showToast } from '../../lib/toast'
 import { navigateWithTransition } from '../../lib/viewTransition'
 import { criteria } from '../caso/caseLabels'
 import { calculateInitial, type InitialCalculation } from '../haber-inicial/initialCalculation'
-import { useCaseStore } from '../../lib/caso/caseStore'
 import { usePrimeraVez } from '../../components/elenco/entradas'
 import { Vineta, type GrabadoVineta } from '../../components/brand/Vineta'
+import { PorticoIlustracion } from './PorticoIlustracion'
 
 type Request = components['schemas']['HaberInicialSolicitud']
 
@@ -56,68 +56,21 @@ function looksLikeRequest(value: unknown): value is Request {
   return typeof request.prestacion === 'string' && Array.isArray(request.servicios) && typeof request.afiliado === 'object'
 }
 
-/** Primer uso: recorre el expediente con el caso ficticio del contrato (DESIGN.md §3.8). */
-function TryExample({ onCalculated }: { onCalculated: (calculation: InitialCalculation) => void }) {
-  const navigate = useNavigate()
-  const store = useCaseStore()
-  const session = useSession()
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-
-  async function tryExample() {
-    if (busy) return
-    setBusy(true)
-    setError('')
-    try {
-      // El ejemplo y la carga del wizard viajan en su propio chunk, no en el paquete principal.
-      const { exampleRequest, loadIntoWizard } = await import('./quickCase')
-      const response = await calculateInitial(exampleRequest, false)
-      if (!('calculation' in response) || !response.calculation) {
-        setError(('error' in response && response.error?.mensaje) || 'El motor no pudo calcular el caso de ejemplo.')
-        return
-      }
-      // El ejemplo empieza un caso propio y marcado: no pisa el caso abierto ni se guarda solo (T-65).
-      store?.restore({ fields: {}, stages: {} })
-      session.setCasoAbierto(null)
-      loadIntoWizard(store, exampleRequest)
-      store?.set('carga.ejemplo', true)
-      onCalculated(response.calculation)
-      showToast('Caso de ejemplo ficticio: los datos no son de una persona real.')
-      navigateWithTransition((to) => void navigate(to), '/inicio', '/haber-inicial')
-    } catch {
-      setError('No pudimos comunicarnos con el servidor de cálculo.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <>
-      <button type="button" className="inicio-secundario is-on-ink" onClick={() => void tryExample()} aria-disabled={busy}>
-        {busy ? 'Calculando el ejemplo…' : 'Probar con un caso de ejemplo'}
-      </button>
-      {busy && <CalculatingState label="Calculando el caso de ejemplo" />}
-      {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
-    </>
-  )
-}
-
 /** El primer bloque del héroe: retomar el último haber o empezar (DESIGN.md §3.3). Va sobre la tinta. */
-function ContinueCase({ calculation, onCalculated }: { calculation?: InitialCalculation; onCalculated: (calculation: InitialCalculation) => void }) {
+function ContinueCase({ calculation }: { calculation?: InitialCalculation }) {
   if (!calculation) {
     return (
       <section aria-labelledby="inicio-continuar" className="inicio-continuar is-empty">
         <div className="grid gap-1">
           <h2 id="inicio-continuar" className="inicio-continuar-titulo">Todavía no calculaste un caso en esta sesión</h2>
           <p className="m-0 prose-measure">
-            Cargá los datos del afiliado, sus servicios y remuneraciones, o probá el recorrido con un caso ficticio.
+            Cargá los datos del afiliado, sus servicios y remuneraciones para comenzar el cálculo.
           </p>
         </div>
         <div className="inicio-continuar-acciones">
           <ShellLink to="/caso" className="inicio-primario is-on-ink">
             Cargar un caso <ArrowRight aria-hidden="true" size={16} />
           </ShellLink>
-          <TryExample onCalculated={onCalculated} />
         </div>
       </section>
     )
@@ -225,11 +178,13 @@ export function InicioPage({
   return (
     <div className="inicio">
       <header className="inicio-portico" data-entra={primeraVez || undefined}>
-        <div className="inicio-grabado" aria-hidden="true" />
         <div className="inicio-portico-texto">
           <Hoy />
           <h1 id="main-heading" tabIndex={-1} className="display-heading">¿Qué caso trabajamos hoy?</h1>
-          <ContinueCase calculation={calculation} onCalculated={onCalculated} />
+          <ContinueCase calculation={calculation} />
+        </div>
+        <div className="inicio-portico-arte" aria-hidden="true">
+          <PorticoIlustracion />
         </div>
       </header>
 
@@ -238,11 +193,17 @@ export function InicioPage({
         <ul role="list" className="atajos">
           {procedures.map(({ to, title, detail, icon: Icon, modulo, grabado }) => (
             <li key={to}>
-              <ShellLink to={to} className="atajo" data-modulo={modulo} title={detail}>
+              <ShellLink to={to} className="atajo" data-modulo={modulo}>
                 {/* La viñeta de la sección asoma al pasar el puntero (DESIGN.md §3.3.2). */}
                 <Vineta grabado={grabado} className="atajo-vineta" />
-                <span className="atajo-icono"><Icon aria-hidden="true" size={20} strokeWidth={1.75} /></span>
-                <span>{title}<span className="visually-hidden">. {detail}</span></span>
+                <span className="atajo-cabeza">
+                  <span className="atajo-icono"><Icon aria-hidden="true" size={21} strokeWidth={1.8} /></span>
+                  <span className="atajo-flecha" aria-hidden="true"><ArrowUpRight size={17} strokeWidth={1.9} /></span>
+                </span>
+                <span className="atajo-cuerpo">
+                  <span className="atajo-titulo">{title}</span>
+                  <span className="atajo-detalle">{detail}</span>
+                </span>
               </ShellLink>
             </li>
           ))}

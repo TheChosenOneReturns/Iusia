@@ -111,10 +111,13 @@ describe('Recorrido sin tipear dos veces (DESIGN.md §3.6 y §3.8)', () => {
     expect(screen.queryByRole('link', { name: /Cálculo rápido/ })).not.toBeInTheDocument()
   })
 
-  it('el caso de ejemplo calcula la solicitud dorada y abre el resultado', async () => {
+  it('abre una solicitud guardada desde Inicio y muestra el resultado con su hilo', async () => {
     const user = userEvent.setup()
     renderApp('/inicio')
-    await user.click(await screen.findByRole('button', { name: 'Probar con un caso de ejemplo' }))
+    await screen.findByRole('heading', { name: '¿Qué caso trabajamos hoy?' })
+    expect(screen.queryByRole('button', { name: 'Probar con un caso de ejemplo' })).not.toBeInTheDocument()
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
+    await user.upload(input, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
     expect(calculateInitial).toHaveBeenCalledWith(haberRequest.value, false)
     expect(await screen.findByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' }, { timeout: 5000 })).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Etapas del caso' })).toHaveTextContent('Movilidad')

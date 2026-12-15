@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent, type ComponentPropsWithoutRef, type ReactNode } from 'react'
 import { ChevronDown, FileSpreadsheet } from 'lucide-react'
+import { DateInput } from '../../components/ui/DateInput'
 
 const controlStyle = 'wizard-control min-h-12 w-full min-w-0 rounded-lg border px-3 py-2 text-base text-slate-950'
 export const secondaryButton = 'min-h-12 rounded-lg border border-slate-300 bg-paper px-4 py-2 text-sm font-semibold text-slate-800 hover:border-slate-500 hover:bg-slate-50 disabled:opacity-60'
@@ -42,13 +43,27 @@ export function CaseInput({ value, onChange, type = 'text', inputMode, min, step
   return (
     <div className="grid min-w-0 content-start gap-1">
       <FieldLabel {...info} />
-      <input
-        id={info.id} name={info.id} type={type} required={info.required}
-        inputMode={inputMode} min={min} step={step} autoComplete="off"
-        aria-invalid={Boolean(info.error)} aria-describedby={describedBy(info)}
-        value={value} onChange={(event) => onChange(event.target.value)}
-        className={controlStyle}
-      />
+      {type === 'date' ? (
+        <DateInput
+          id={info.id}
+          label={info.label}
+          value={value}
+          onChange={onChange}
+          required={info.required}
+          min={typeof min === 'string' ? min : undefined}
+          ariaInvalid={Boolean(info.error)}
+          ariaDescribedBy={describedBy(info)}
+          className={controlStyle}
+        />
+      ) : (
+        <input
+          id={info.id} name={info.id} type={type} required={info.required}
+          inputMode={inputMode} min={min} step={step} autoComplete="off"
+          aria-invalid={Boolean(info.error)} aria-describedby={describedBy(info)}
+          value={value} onChange={(event) => onChange(event.target.value)}
+          className={controlStyle}
+        />
+      )}
       <FieldMessages {...info} />
     </div>
   )

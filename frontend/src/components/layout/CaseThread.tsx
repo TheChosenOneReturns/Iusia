@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, ChevronDown } from 'lucide-react'
+import { AlertTriangle, Check, ChevronUp } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { caseStages, useCaseStages, type CaseStage, type StageRecord } from '../../lib/caso/caseStore'
 import { mainPath, stageInfo, threadStages } from '../../lib/caso/caseThreadRoutes'
@@ -13,8 +13,8 @@ function doneDetail(record: StageRecord) {
 }
 
 /**
- * Hilo del caso (DESIGN.md §3.5): qué etapas del expediente están hechas, dónde estoy y qué sigue. No obliga a un
- * orden: cada etapa hecha es un enlace y la siguiente natural se destaca. En móvil se despliega desde un chip.
+ * Hilo del caso (DESIGN.md §3.5): dock flotante compacto con el progreso de etapas y las acciones de guardado.
+ * No obliga a un orden: al desplegarse muestra cada etapa hecha como enlace y destaca la siguiente natural.
  */
 export function CaseThread({ pathname, vigente, actions }: {
   pathname: string
@@ -39,71 +39,101 @@ export function CaseThread({ pathname, vigente, actions }: {
   const visibleKeys = visible.map(({ stage }) => stage)
   const current = visibleKeys.find((stage) => stageInfo[stage].routes.includes(pathname))
   const listRef = useRef<HTMLOListElement>(null)
-  // En tablet el hilo es una sola línea que se desplaza: la etapa actual tiene que quedar a la vista sin mover la
-  // página (scrollIntoView también desplazaría en vertical).
+  const rootRef = useRef<HTMLElement>(null)
+
   useEffect(() => {
-    const list = listRef.current
-    const item = list?.querySelector<HTMLElement>('[aria-current="step"]')?.closest('li')
-    if (!list || !item || list.scrollWidth <= list.clientWidth) return
-    const start = item.getBoundingClientRect().left - list.getBoundingClientRect().left + list.scrollLeft
-    if (start < list.scrollLeft || start + item.offsetWidth > list.scrollLeft + list.clientWidth * 0.85) {
-      list.scrollLeft = Math.max(0, start - 16)
+    if (!open) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
     }
-  }, [pathname])
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open])
+
   const next = mainPath.find((stage) => visibleKeys.includes(stage) && !stages[stage] && stage !== current)
   const position = current ? visibleKeys.indexOf(current) + 1 : 0
   const doneCount = visibleKeys.filter((stage) => stages[stage]).length
   const labelOf = (stage: CaseStage) => visible.find((item) => item.stage === stage)?.label ?? stageInfo[stage].label
+  const ratio = visibleKeys.length > 0 ? Math.max(doneCount > 0 ? doneCount : position, 1) / visibleKeys.length : 0
+  const ringCircumference = 2 * Math.PI * 7
 
   return (
     <div className="case-bar no-print">
-    <nav aria-label="Etapas del caso" className="case-thread" data-open={open || undefined}>
-      <button type="button" className="case-thread-toggle" aria-expanded={open} aria-controls={listId}
-        onClick={() => setOpen(!open)}>
-        <span className="case-thread-toggle-label">
-          {current ? `${labelOf(current)} · ${position} de ${visibleKeys.length}` : `${doneCount} de ${visibleKeys.length} etapas`}
-        </span>
-        <ChevronDown aria-hidden="true" size={15} className="case-thread-chevron" />
-      </button>
-      <ol id={listId} ref={listRef} className="case-thread-list">
-        {visibleKeys.map((stage) => {
-          const record = stages[stage]
-          const info = stageInfo[stage]
-          const isCurrent = stage === current
-          const state = record ? 'done' : isCurrent ? 'current' : 'pending'
-          const target = record?.path ?? (stage === next ? info.path : undefined)
-          const outdated = Boolean(record?.versionDatos && vigente && record.versionDatos < vigente)
-          const content = (
-            <>
-              <span className="case-thread-mark" aria-hidden="true">
-                {record && <Check size={12} strokeWidth={2.5} />}
-              </span>
-              <span className="case-thread-label">{labelOf(stage)}</span>
-              {stage === next && <span className="case-thread-next">Siguiente</span>}
-              {outdated && (
-                <span className="case-thread-outdated"><AlertTriangle aria-hidden="true" size={11} /> Desactualizado</span>
-              )}
-              <span className="sr-only">
-                {record ? ` (hecha el ${doneDetail(record)}${outdated ? '; los datos oficiales cambiaron, conviene recalcular' : ''})` : isCurrent ? ' (en curso)' : ' (pendiente)'}
-              </span>
-            </>
-          )
-          return (
-            <li key={stage} className="case-thread-item" data-state={state} data-next={stage === next || undefined}
-              data-outdated={outdated || undefined}
-              data-arrive={tracked.arrived.includes(stage) || undefined}
-              title={record ? `Hecha el ${doneDetail(record)}` : undefined}>
-              {target && !isCurrent ? (
-                <ShellLink to={target} className="case-thread-link" onClick={() => setOpen(false)}>{content}</ShellLink>
-              ) : (
-                <span className="case-thread-link" aria-current={isCurrent ? 'step' : undefined}>{content}</span>
-              )}
-            </li>
-          )
-        })}
-      </ol>
-    </nav>
-    {actions && <div className="case-bar-actions">{actions}</div>}
+      <nav ref={rootRef} aria-label="Etapas del caso" className="case-thread" data-open={open || undefined}>
+        <button
+          type="button"
+          className="case-thread-toggle"
+          aria-expanded={open}
+          aria-controls={listId}
+          onClick={() => setOpen((value) => !value)}
+        >
+          <svg className="case-thread-ring" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+            <circle className="case-thread-ring-track" cx="10" cy="10" r="7" />
+            <circle
+              className="case-thread-ring-fill"
+              cx="10"
+              cy="10"
+              r="7"
+              strokeDasharray={ringCircumference}
+              strokeDashoffset={ringCircumference * (1 - ratio)}
+            />
+          </svg>
+          <span className="case-thread-toggle-label">
+            {current ? `${labelOf(current)} · ${position} de ${visibleKeys.length}` : `${doneCount} de ${visibleKeys.length} etapas`}
+          </span>
+          <ChevronUp aria-hidden="true" size={14} className="case-thread-chevron" />
+        </button>
+        <ol id={listId} ref={listRef} className="case-thread-list">
+          {visibleKeys.map((stage) => {
+            const record = stages[stage]
+            const info = stageInfo[stage]
+            const isCurrent = stage === current
+            const state = record ? 'done' : isCurrent ? 'current' : 'pending'
+            const target = record?.path ?? (stage === next ? info.path : undefined)
+            const outdated = Boolean(record?.versionDatos && vigente && record.versionDatos < vigente)
+            const content = (
+              <>
+                <span className="case-thread-mark" aria-hidden="true">
+                  {record && <Check size={12} strokeWidth={2.5} />}
+                </span>
+                <span className="case-thread-label">{labelOf(stage)}</span>
+                {stage === next && <span className="case-thread-next">Siguiente</span>}
+                {outdated && (
+                  <span className="case-thread-outdated"><AlertTriangle aria-hidden="true" size={11} /> Desactualizado</span>
+                )}
+                <span className="sr-only">
+                  {record ? ` (hecha el ${doneDetail(record)}${outdated ? '; los datos oficiales cambiaron, conviene recalcular' : ''})` : isCurrent ? ' (en curso)' : ' (pendiente)'}
+                </span>
+              </>
+            )
+            return (
+              <li
+                key={stage}
+                className="case-thread-item"
+                data-state={state}
+                data-next={stage === next || undefined}
+                data-outdated={outdated || undefined}
+                data-arrive={tracked.arrived.includes(stage) || undefined}
+                title={record ? `Hecha el ${doneDetail(record)}` : undefined}
+              >
+                {target && !isCurrent ? (
+                  <ShellLink to={target} className="case-thread-link" onClick={() => setOpen(false)}>{content}</ShellLink>
+                ) : (
+                  <span className="case-thread-link" aria-current={isCurrent ? 'step' : undefined}>{content}</span>
+                )}
+              </li>
+            )
+          })}
+        </ol>
+      </nav>
+      {actions && <div className="case-bar-actions">{actions}</div>}
     </div>
   )
 }

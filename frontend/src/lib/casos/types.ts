@@ -60,6 +60,8 @@ export interface CasoResumen {
   /** Versión de datos de cada resultado guardado. */
   versiones: string[]
   archivado: boolean
+  /** Fecha ISO en que se movió a la papelera (en memoria o derivada); nunca va a localStorage. */
+  eliminadoEn?: string
   version: number
   creado: string
   modificado: string
@@ -186,12 +188,14 @@ export interface Repositorio {
   }
   casos: {
     listar(): Promise<CasoResumen[]>
+    listarPapelera(): Promise<CasoResumen[]>
     obtener(id: string): Promise<Caso>
     crear(datos: { nombre: string; tramite: Tramite; snapshot: CaseSnapshot }): Promise<Caso>
     guardar(id: string, datos: { snapshot: CaseSnapshot; version: number }): Promise<Caso>
     /** Solo el borrador, sin sellar resultados: lo usa el autoguardado de la carga (T-65). Con `nombre`, lo renombra. */
     guardarBorrador(id: string, datos: { snapshot: CaseSnapshot; version: number; nombre?: string }): Promise<Caso>
     archivar(id: string, archivado: boolean): Promise<void>
+    eliminarDefinitivo(id: string): Promise<void>
   }
   constancias: {
     /** `false` en el mock: la demostración no sella cálculos ni tiene códigos que se puedan verificar. */

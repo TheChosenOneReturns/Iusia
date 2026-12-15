@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, FolderOpen } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useDataVersion } from '../../api/useDataVersion'
@@ -44,10 +44,15 @@ export function RecentCases() {
   if (!casos || casos.length === 0) return null
 
   return (
-    <section aria-labelledby="inicio-recientes" className="surface grid gap-3 p-4 sm:p-5" data-modulo="casos">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="inicio-recientes" className="surface-heading m-0">Casos recientes</h2>
-        <Link to="/casos" className="text-sm font-semibold text-link underline">Ver todos los casos</Link>
+    <section aria-labelledby="inicio-recientes" className="inicio-recientes" data-modulo="casos">
+      <div className="inicio-recientes-cabeza">
+        <div className="inicio-recientes-titulo-grupo">
+          <h2 id="inicio-recientes" className="inicio-seccion-titulo">Casos recientes</h2>
+          <span className="inicio-recientes-conteo" aria-hidden="true">{casos.length}</span>
+        </div>
+        <Link to="/casos" className="inicio-recientes-todos">
+          Ver todos los casos <ArrowRight aria-hidden="true" size={14} strokeWidth={2} />
+        </Link>
       </div>
       <ul role="list" className="recientes m-0 p-0">
         {casos.map((caso) => {
@@ -56,16 +61,30 @@ export function RecentCases() {
           const ajeno = session.privado && session.casoAbierto?.id !== caso.id
           return (
             <li key={caso.id}>
-              <button type="button" className="reciente" onClick={() => void conSesion((repo) => repo.casos.obtener(caso.id)).then(openCase)}
-                aria-label={`Abrir ${caso.nombre}`}>
-                <span className="grid min-w-0 gap-0.5 text-start">
+              <button
+                type="button"
+                className="reciente"
+                data-estado={estadoCaso}
+                onClick={() => void conSesion((repo) => repo.casos.obtener(caso.id)).then(openCase)}
+                aria-label={`Abrir ${caso.nombre}`}
+              >
+                <span className="reciente-icono" aria-hidden="true">
+                  <FolderOpen size={18} strokeWidth={1.75} />
+                </span>
+                <span className="reciente-cuerpo">
                   <span className={`reciente-nombre ${ajeno ? 'is-private' : ''}`}>{caso.nombre}</span>
                   <span className="reciente-detalle">
-                    {tramiteLabels[caso.tramite]} · {etapa ? stageInfo[etapa].label : 'Sin calcular'} · {whenModified(caso.modificado)}
+                    <span>{tramiteLabels[caso.tramite]}</span>
+                    <span className="reciente-sep" aria-hidden="true">·</span>
+                    <span>{etapa ? stageInfo[etapa].label : 'Sin calcular'}</span>
+                    <span className="reciente-sep" aria-hidden="true">·</span>
+                    <span className="reciente-tiempo">{whenModified(caso.modificado)}</span>
                   </span>
                 </span>
                 <StatusPill tone={stateTones[estadoCaso]}>{stateLabels[estadoCaso]}</StatusPill>
-                <ArrowRight aria-hidden="true" size={16} className="reciente-flecha" />
+                <span className="reciente-flecha" aria-hidden="true">
+                  <ArrowRight size={15} strokeWidth={2} />
+                </span>
               </button>
             </li>
           )

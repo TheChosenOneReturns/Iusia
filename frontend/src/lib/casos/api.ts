@@ -1,6 +1,7 @@
 import type { components } from '../../api/schema'
 import { borradorParaAutoguardar, conRespuesta, corridas, firma, separar, unir, etapasDe, type Etapa, type ResultadoEntrada, type SellosDelCaso } from './resultados'
 import { CasosError, type Caso, type CasoResumen, type Constancia, type Repositorio, type Sesion } from './types'
+import { estaVencidoEnPapelera } from './papelera'
 import { esperarAviso, mensajeErrorGoogle } from './google'
 
 /**
@@ -285,6 +286,32 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
         } while (cursor)
         return casos
       },
+      async listarPapelera() {
+        const archivados: CasoResumen[] = []
+        let cursor: string | null | undefined
+        do {
+          const consulta = new URLSearchParams({ estado: 'archivado', limite: '100', ...(cursor ? { cursor } : {}) })
+          const pagina = await pedir<S['ListaCasos']>('GET', `/v1/casos?${consulta}`)
+          archivados.push(...pagina.casos.map(resumen))
+          cursor = pagina.siguiente
+        } while (cursor)
+
+        const vigentes: CasoResumen[] = []
+        for (const caso of archivados) {
+          if (estaVencidoEnPapelera(caso)) {
+            try {
+              await pedir('DELETE', `/v1/casos/${encodeURIComponent(caso.id)}`)
+            } catch (error) {
+              if (!(error instanceof CasosError) || !['SIN_PERMISO', 'NO_ENCONTRADO', 'CONFLICTO'].includes(error.codigo)) {
+                throw error
+              }
+            }
+          } else {
+            vigentes.push(caso)
+          }
+        }
+        return vigentes
+      },
       async obtener(id) {
         return completo(await pedir<CasoApi>('GET', `/v1/casos/${encodeURIComponent(id)}`))
       },
@@ -306,6 +333,9 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
       },
       async archivar(id, archivado) {
         await pedir(archivado ? 'POST' : 'DELETE', `/v1/casos/${encodeURIComponent(id)}/archivo`)
+      },
+      async eliminarDefinitivo(id) {
+        await pedir('DELETE', `/v1/casos/${encodeURIComponent(id)}`)
       },
     },
     constancias: {

@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Check, Download } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import type { ZodIssue } from 'zod'
 import { apiEnv } from '../../api/client'
@@ -330,6 +330,7 @@ export function CaseWizard({
   const nextId = useRef(Math.max(-1, ...services.map(({ id }) => id), ...payRows.map(({ id }) => id)) + 1)
   const heading = useRef<HTMLHeadingElement>(null)
   const errorSummary = useRef<HTMLDivElement>(null)
+  const stepsWrapRef = useRef<HTMLDivElement>(null)
   const focusOnUpdate = useRef<'step' | 'errors' | null>(null)
   const showRegime = caseDetails.prestacion === 'jubilacion_ordinaria'
   const hasRegimeStep = showRegime && regime.regimen !== 'general'
@@ -396,6 +397,34 @@ export function CaseWizard({
     if (focusOnUpdate.current === 'errors') errorSummary.current?.focus()
     focusOnUpdate.current = null
   }, [step, errors])
+
+  useLayoutEffect(() => {
+    const wrap = stepsWrapRef.current
+    if (!wrap) return
+    const place = () => {
+      const active = wrap.querySelector<HTMLElement>('.wizard-step[aria-current="step"]')
+      if (!active) {
+        wrap.style.removeProperty('--slider-h')
+        return
+      }
+      const wrapBox = wrap.getBoundingClientRect()
+      const box = active.getBoundingClientRect()
+      wrap.style.setProperty('--slider-x', `${box.left - wrapBox.left}px`)
+      wrap.style.setProperty('--slider-y', `${box.top - wrapBox.top}px`)
+      wrap.style.setProperty('--slider-w', `${box.width}px`)
+      wrap.style.setProperty('--slider-h', `${box.height}px`)
+    }
+    place()
+    const frame = requestAnimationFrame(() => wrap.setAttribute('data-slider-ready', ''))
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : undefined
+    observer?.observe(wrap)
+    window.addEventListener('resize', place)
+    return () => {
+      cancelAnimationFrame(frame)
+      observer?.disconnect()
+      window.removeEventListener('resize', place)
+    }
+  }, [step, order.length])
 
   function changeStep(next: number) {
     calculation.reset()
@@ -589,18 +618,33 @@ export function CaseWizard({
       className="surface case-wizard grid min-w-0 gap-5 p-4 sm:p-6"
       data-direction={direction}
     >
-      <ol role="list" aria-label="Pasos de carga" className="wizard-steps">
-        {order.map((position, index) => (
-          <li key={position} aria-current={position === step ? 'step' : undefined}
-            className={position < step ? 'wizard-step is-complete' : 'wizard-step'}
-          >
-            <span className="wizard-step-number" aria-hidden="true">
-              {position < step ? <Check size={14} strokeWidth={2.5} /> : index + 1}
-            </span>
-            <span>{stepLabels[position]}{position < step && <span className="sr-only">, completo</span>}</span>
-          </li>
-        ))}
-      </ol>
+      <div
+        ref={stepsWrapRef}
+        className="wizard-steps-wrap"
+        style={{ '--step-progress': `${((stepIndex + 1) / order.length) * 100}%` } as CSSProperties}
+      >
+        <span aria-hidden="true" className="wizard-steps-slider" />
+        <ol role="list" aria-label="Pasos de carga" className="wizard-steps">
+          {order.map((position, index) => (
+            <li
+              key={position}
+              aria-current={position === step ? 'step' : undefined}
+              className={position < step ? 'wizard-step is-complete' : 'wizard-step'}
+            >
+              <span className="wizard-step-number" aria-hidden="true">
+                {position < step ? <Check size={14} strokeWidth={2.5} /> : index + 1}
+              </span>
+              <span className="wizard-step-label">
+                {stepLabels[position]}
+                {position < step && <span className="sr-only">, completo</span>}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <span aria-hidden="true" className="wizard-steps-progress">
+          <span className="wizard-steps-progress-fill" />
+        </span>
+      </div>
       <div className="wizard-heading border-t border-slate-200 pt-4">
         <h2 id="case-step-heading" tabIndex={-1} ref={heading} className="surface-heading m-0 scroll-mt-5">
           {stepLabels[step]}
