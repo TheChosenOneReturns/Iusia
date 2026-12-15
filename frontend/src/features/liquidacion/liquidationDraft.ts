@@ -7,6 +7,7 @@ import type { ZonaAustral } from '../caso/caseLabels'
 import { optionalZonaAustral } from '../garantias/zonaAustral'
 import { adicionalParaValidar, adicionalSchema, type AdicionalDraft } from '../intereses/adicionalTitulo'
 import { TASAS_INTERES, TASA_POR_DEFECTO, type TasaInteres } from '../intereses/tasasInteres'
+import { regimenMovilVacio, type RegimenMovilDraft } from '../movilidad/regimenMovil'
 
 export const paymentSchema = z.object({
   periodo: contractMonth,
@@ -65,7 +66,7 @@ export type SeparateAmount = (typeof separateAmounts)[number]
  * Borrador de la pantalla. Los campos de T-54 son opcionales porque un caso guardado antes no los trae.
  * `registrar` dice qué columnas aparte del haber se cargan: una columna apagada no valida ni viaja.
  */
-export type LiquidationDraft = Omit<LiquidationRequest, 'cobrado' | 'tramos_sentencia' | 'pagos_reconocidos' | 'pagos_a_cuenta' | 'aporte_inssjp' | 'zona_austral' | 'tasa' | 'adicional_titulo'> & {
+export type LiquidationDraft = Omit<LiquidationRequest, 'cobrado' | 'tramos_sentencia' | 'pagos_reconocidos' | 'pagos_a_cuenta' | 'aporte_inssjp' | 'zona_austral' | 'tasa' | 'adicional_titulo' | 'regimen_especial'> & {
   cobrado: PaymentRow[]
   tramos_sentencia: CourtIntervalRow[]
   registrar?: Partial<Record<SeparateAmount, boolean>>
@@ -79,6 +80,22 @@ export type LiquidationDraft = Omit<LiquidationRequest, 'cobrado' | 'tramos_sent
   tasa?: TasaInteres
   /** T-109: el adicional que ordena la sentencia sobre la tasa pasiva. Apagado no viaja. */
   adicional?: AdicionalDraft
+  /** T-126: la movilidad propia de un régimen especial. La serie del cargo es del caso, no de este borrador. */
+  especial?: RegimenMovilDraft
+}
+
+export const liquidacionVacia: LiquidationDraft = {
+  periodo_alta: '', fecha_reclamo: '', fecha_liquidacion: '', haber_inicial_judicial: '',
+  cobrado: [], tramos_sentencia: [], incluir_aguinaldo: true, tope_declarado_inconstitucional: false,
+  registrar: {}, fallo_abarca_subsidios: false, pagos_reconocidos: [], pagos_a_cuenta: [], aporte_inssjp: '', zona_austral: '',
+  especial: regimenMovilVacio,
+}
+
+/** El último mes que se liquida: el del último haber percibido cargado. Sin haberes, todavía no se sabe. */
+export function ultimoMesPercibido(cobrado: readonly { periodo: string }[]) {
+  return cobrado.reduce<string | undefined>(
+    (ultimo, { periodo }) => contractMonth.safeParse(periodo).success && (!ultimo || periodo > ultimo) ? periodo : ultimo, undefined,
+  )
 }
 
 /**
@@ -163,12 +180,18 @@ export const liquidationSchema = z.object({
   })
 }).transform(toRequest)
 
-/** Valida el borrador tal como se ve: lo que está en una columna apagada no cuenta. */
+/**
+ * Valida el borrador tal como se ve: lo que está en una columna apagada no cuenta. El régimen especial se lee aparte
+ * (`leerRegimenMovil`), porque la serie del cargo es del caso; con un régimen no viaja el tope inconstitucional, que
+ * ahí no se aplica (contrato T-124).
+ */
 export function parseLiquidation({
-  registrar = {}, pagos_reconocidos = [], pagos_a_cuenta = [], aporte_inssjp, zona_austral, tasa, fallo_abarca_subsidios, adicional, ...draft
+  registrar = {}, pagos_reconocidos = [], pagos_a_cuenta = [], aporte_inssjp, zona_austral, tasa, fallo_abarca_subsidios, adicional,
+  especial, ...draft
 }: LiquidationDraft) {
   return liquidationSchema.safeParse({
     ...draft,
+    tope_declarado_inconstitucional: draft.tope_declarado_inconstitucional && !especial?.regimen,
     cobrado: draft.cobrado.map(({ suplemento, subsidios, ...payment }) => ({
       ...payment,
       ...(registrar.suplemento ? { suplemento } : {}),
@@ -189,6 +212,7 @@ export function parseLiquidation({
  * ejemplo de siempre.
  */
 export function liquidationExample(request: LiquidationRequest) {
+  if (request.regimen_especial) return 'docente'
   if (request.tasa && request.tasa !== TASA_POR_DEFECTO) return 'arca_resarcitorio'
   if (request.pagos_a_cuenta?.length || request.aporte_inssjp) return 'pagos_y_aporte_inssjp'
   if (request.zona_austral) return 'zona_austral'
@@ -197,6 +221,19 @@ export function liquidationExample(request: LiquidationRequest) {
   if (request.cobrado.some(({ suplemento }) => suplemento !== undefined)) return 'galleta'
   if (request.fallo_abarca_subsidios || request.cobrado.some(({ subsidios }) => subsidios !== undefined)) return 'ley_27426_curva_judicial'
   return undefined
+}
+
+/**
+ * Suma haberes percibidos al borrador desde otra pantalla (el comparativo, T-126): un mes que ya estaba toma el importe
+ * nuevo y se ordenan por período, porque Liquidación los pide consecutivos. Las columnas que traen quedan encendidas.
+ */
+export function sumarHaberes(draft: LiquidationDraft, payments: readonly PaymentInput[]): LiquidationDraft {
+  const nuevos = new Set(payments.map(({ periodo }) => periodo))
+  let id = Math.max(-1, ...draft.cobrado.map((row) => row.id))
+  const cobrado = [...draft.cobrado.filter(({ periodo }) => !nuevos.has(periodo)), ...payments.map((payment) => ({ ...payment, id: ++id }))]
+    .sort((a, b) => a.periodo.localeCompare(b.periodo))
+  const columnas = separateAmounts.filter((key) => payments.some((payment) => payment[key] !== undefined))
+  return { ...draft, cobrado, registrar: { ...draft.registrar, ...Object.fromEntries(columnas.map((key) => [key, true])) } }
 }
 
 /** Lee la planilla de haberes: `periodo` y `monto`, y si vienen, `suplemento` y `subsidios`. */

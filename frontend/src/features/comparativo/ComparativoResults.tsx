@@ -6,6 +6,8 @@ import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { MoneyDisplay, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
+import type { SpecialRegime } from '../caso/specialRegime'
+import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import { paseALiquidacion, type ComparativoResultado, type EscenarioComparado } from './comparativoDraft'
 
 /** Cero va sin signo; lo demás, con «+» o «−» como llega de la API. Solo da formato: no calcula. */
@@ -61,8 +63,11 @@ function Fila({ escenario, mayor, esMayor, hasta }: { escenario: EscenarioCompar
   )
 }
 
-function Detalle({ resultado, escenario }: { resultado: ComparativoResultado; escenario: EscenarioComparado }) {
-  const pase = paseALiquidacion(resultado, escenario)
+/** El régimen del caso y el haber calculado: de ahí salen los importes que Liquidación necesita para moverlo (T-126). */
+type Caso = { regimen?: SpecialRegime; calculo?: InitialCalculation }
+
+function Detalle({ resultado, escenario, caso }: { resultado: ComparativoResultado; escenario: EscenarioComparado; caso: Caso }) {
+  const pase = paseALiquidacion(resultado, escenario, caso)
   if (!escenario.disponible || !pase) return null
   const { totales, tope } = escenario
   return (
@@ -107,14 +112,18 @@ function Detalle({ resultado, escenario }: { resultado: ComparativoResultado; es
           <ShellLink to="/liquidacion" state={pase} className="inicio-primario">
             Liquidar este escenario <ArrowRight aria-hidden="true" size={16} />
           </ShellLink>
-          <span className="text-xs text-slate-600">Lleva el haber inicial, los tramos, el tope y las fechas a Liquidación, para sumar lo cobrado y los pagos.</span>
+          <span className="text-xs text-slate-600">
+            {pase.regimen_especial
+              ? 'Lleva el haber inicial, la movilidad del régimen con la serie del cargo y las fechas a Liquidación. Ahí se ve cómo sale cada mes.'
+              : 'Lleva el haber inicial, los tramos, el tope y las fechas a Liquidación, para sumar lo cobrado y los pagos.'}
+          </span>
         </div>
       </div>
     </details>
   )
 }
 
-export function ComparativoResults({ resultado }: { resultado: ComparativoResultado }) {
+export function ComparativoResults({ resultado, caso = {} }: { resultado: ComparativoResultado; caso?: Caso }) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => heading.current?.focus(), [resultado])
   const disponibles = resultado.escenarios.filter((e) => e.disponible)
@@ -191,7 +200,7 @@ export function ComparativoResults({ resultado }: { resultado: ComparativoResult
 
       <section aria-labelledby="comparativo-detalles" className="grid gap-3">
         <h2 id="comparativo-detalles" className="surface-heading m-0">Detalle y trazabilidad de cada escenario</h2>
-        {resultado.escenarios.map((escenario) => <Detalle key={escenario.nombre} resultado={resultado} escenario={escenario} />)}
+        {resultado.escenarios.map((escenario) => <Detalle key={escenario.nombre} resultado={resultado} escenario={escenario} caso={caso} />)}
       </section>
 
       {resultado.advertencias.length > 0 && (

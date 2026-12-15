@@ -30,6 +30,7 @@ import { useSession } from '../../lib/casos/session'
 import type { CaseRequest } from '../caso/caseDraft'
 import { CaseSummary } from './CaseSummary'
 import { RemuneracionesExport } from './RemuneracionesExport'
+import { regimenDelResultado } from '../movilidad/regimenMovil'
 import { FechasDeCeseSection } from './FechasDeCeseSection'
 import { admiteFechasDeCese } from './fechasDeCese'
 
@@ -322,7 +323,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
               </p>
               <HaberChain result={result} />
               {!embedded && <div className="verdict-next no-print">
-                <ShellLink to="/movilidad" state={{ haber: result.haber_inicial, periodo_base: result.periodo_alta, treinta_anios_efectivos: result.suplemento_smvm?.aplica ?? false, zona_austral: result.bonificacion_zona_austral?.zona }} className="verdict-next-link">
+                <ShellLink to="/movilidad" state={{ haber: result.haber_inicial, periodo_base: result.periodo_alta, treinta_anios_efectivos: result.suplemento_smvm?.aplica ?? false, zona_austral: result.bonificacion_zona_austral?.zona, regimen_especial: regimenDelResultado(result) }} className="verdict-next-link">
                   Proyectar con movilidad <ArrowRight aria-hidden="true" size={15} />
                 </ShellLink>
                 <span className="text-xs text-white/75">Siguiente paso: actualizar este haber hasta hoy o hasta la fecha de una sentencia.</span>

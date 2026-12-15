@@ -167,7 +167,8 @@ export interface Corrida {
 
 /**
  * Las corridas de cada etapa, como las hizo cada pantalla. La comparación es el haber con el otro criterio; la
- * movilidad, el escenario legal (sin tramos) y, si hay tramos, el de la sentencia (`compareMovement`).
+ * movilidad, el escenario legal (sin tramos ni régimen) y, si los hay, el de la sentencia o el del régimen especial
+ * (`compareMovement`): la API no deja combinarlos.
  */
 export function corridas(etapa: Etapa, { solicitud, resultado }: ResultadoEntrada): Corrida[] {
   switch (etapa) {
@@ -180,7 +181,7 @@ export function corridas(etapa: Etapa, { solicitud, resultado }: ResultadoEntrad
     case 'liquidacion':
       return [{ calculo: etapa, solicitud, camino: null }]
     case 'movilidad': {
-      const { tramos_sentencia: tramos, treinta_anios_efectivos: treinta, minimo_garantizado: minimo, ...campos } = solicitud
+      const { tramos_sentencia: tramos, treinta_anios_efectivos: treinta, minimo_garantizado: minimo, regimen_especial: especial, ...campos } = solicitud
       const base: Objeto = {
         ...campos,
         ...(treinta === true ? { treinta_anios_efectivos: true } : {}),
@@ -188,7 +189,9 @@ export function corridas(etapa: Etapa, { solicitud, resultado }: ResultadoEntrad
       }
       const lista: Corrida[] = []
       if (esObjeto(resultado.legal)) lista.push({ calculo: 'movilidad', solicitud: base, camino: 'legal' })
-      if (esObjeto(resultado.judicial) && Array.isArray(tramos) && tramos.length > 0) {
+      if (esObjeto(resultado.judicial) && esObjeto(especial)) {
+        lista.push({ calculo: 'movilidad', solicitud: { ...base, regimen_especial: especial }, camino: 'judicial' })
+      } else if (esObjeto(resultado.judicial) && Array.isArray(tramos) && tramos.length > 0) {
         lista.push({ calculo: 'movilidad', solicitud: { ...base, tramos_sentencia: tramos }, camino: 'judicial' })
       }
       return lista

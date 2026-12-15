@@ -26,6 +26,23 @@ Reglas:
 
 ## Claude
 
+### 2026-12-15 · humano/t126-frontend-movilidad-especial · pantalla de la movilidad propia de los regímenes especiales (T-126, #349, etapa 2 de #342)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Sale de `humano/t123-frontend-diferenciales` (#356), que lleva T-121 a T-125: va después de ese PR.
+- **Decisión:** la serie del cargo es una sola por caso (`cargo.serie`), no de cada pantalla: se carga en Movilidad, Liquidación o Comparativo y vale en las tres (`useSerieDelCargo`). Cambiarla saca los resultados que salieron de ella. Las reglas están en `features/movilidad/regimenMovil.ts` y los campos en `RegimenMovilFields.tsx` (DESIGN.md §21.1ac).
+- **Decisión:** la pantalla valida antes de enviar lo que la API rechaza con 422: meses repetidos, sin la remuneración vigente en el mes base, un mes base anterior al régimen y los tramos de sentencia. Los meses posteriores al cálculo no viajan, y lo dice.
+- **Decisión:** en la movilidad, el régimen es el segundo escenario, en el lugar de la sentencia: no van juntos. Los nombres salen de la respuesta (`nombresDeEscenarios`), así también valen en un caso guardado. Al sellar, el escenario general va sin `regimen_especial`.
+- **Decisión:** del haber inicial se toman el haber general otorgado, el haber del régimen (magistrados y Servicio Exterior) y el título que excluye la deducción. La remuneración del cese se ofrece como primer mes de la serie. Con la simultaneidad de la Ley 26.508 no hay régimen que mover y el comparativo lo dice.
+- **Decisión:** en un docente, el comparativo avisa que lo cobrado no se puede estimar (RIPDOC) y deja pegar los recibos ahí mismo: quedan en Liquidación, que es donde viven.
+- **Arreglo:** la flecha de un plegado dentro de otro quedaba girada (`.campo-opcional-chevron`). `PlanillaInput` acepta `title`, para cuando hay dos en la misma pantalla.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio. 25 tests nuevos (`movilidadEspecial.test.tsx`). La suite completa da 492 de 494: inicio y navegación fallan por tiempo y pasan solos.
+  - e2e nuevos: 4 con Prism y 5 contra FastAPI. Desde las pantallas salen exactos los cuatro dorados de T-124, y la liquidación que nace del comparativo reproduce sus $ 532.740,36.
+  - Los demás e2e, en Chrome: con Prism fallan 3 y con FastAPI 6, los nueve viejos que ya fallaban en `main` desde #355 y #343 (entrada de T-123).
+  - En el navegador, contra el backend de la rama, a 1440, 820 y 390 px, en claro y oscuro: sin desborde ni errores en la consola. En la vista de impresión, la tabla nueva entra en A4.
+- **No verificado:** contra una liquidación real con recibos, como en T-125.
+- **Pendiente para la otra parte:** revisar el PR. Una pantalla nueva que mueva un haber especial usa `RegimenMovilFields` y `useSerieDelCargo`, y nunca calcula el 82 %.
+
 ### 2026-12-15 · humano/t123-frontend-diferenciales · pantalla del catálogo ampliado de tareas penosas (T-123, #346, etapa 1 de #342)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Sale de `main` con el rediseño de #355 y lleva las dos etapas ya juntas: T-121 (#350), T-122 (#351), T-124 (#352) y T-125 (#353). Es la que se mergea, con «Create a merge commit».

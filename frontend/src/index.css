@@ -3991,6 +3991,12 @@ a.case-thread-link:hover {
   overscroll-behavior: contain;
 }
 
+/* La serie del cargo es corta: hasta 12 filas se ve entera, sin desplazamiento propio que esconda la última. */
+.serie-cargo .payment-ledger-rows:not(:has(> :nth-child(13))) {
+  max-block-size: none;
+  overflow: visible;
+}
+
 .payment-ledger-row {
   padding: 0.25rem 0.5rem;
   border-radius: 0.5rem;
@@ -6642,7 +6648,8 @@ html {
 
 .campo-opcional-resumen::-webkit-details-marker { display: none; }
 .campo-opcional-chevron { flex: none; color: var(--text-muted); transition: rotate var(--dur-fast) var(--ease-out); }
-.campo-opcional[open] .campo-opcional-chevron { rotate: 180deg; }
+/* Solo la flecha del propio plegado: puede llevar otro adentro (la planilla de la serie del cargo). */
+.campo-opcional[open] > .campo-opcional-resumen .campo-opcional-chevron { rotate: 180deg; }
 
 /* Atajo a datos que el caso ya tiene (T-66): una fila con su botón. */
 .atajo-carga {

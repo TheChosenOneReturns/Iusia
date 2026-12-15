@@ -344,6 +344,8 @@ Muestra:
 
 El resultado compara el **criterio legal** con el **escenario de la sentencia**: un gráfico (la línea judicial va punteada), el haber final de cada uno, y el **detalle mensual** con la movilidad, la fórmula, la norma, el bono y el suplemento de cada mes. Los filtros cambian la vista sin recalcular. **Liquidar la sentencia** lleva el haber y los tramos a la liquidación.
 
+**Si el haber es de un régimen especial** (docentes, docentes universitarios, investigadores, magistrados o Servicio Exterior), abrí **Movilidad de un régimen especial** y elegí el régimen: el haber sigue la remuneración del cargo, no la movilidad general. Hacen falta el **haber general** del período base y la **remuneración del cargo** en cada mes en que cambió, a mano o pegada desde una planilla. No hay una tabla oficial por cargo: sale de la grilla salarial, de los recibos de alguien en actividad o de un informe del empleador. El resultado compara las dos movilidades y muestra **cómo sale el haber de cada mes**. No se combina con tramos de sentencia.
+
 ---
 
 ## Liquidación de sentencias (`/liquidacion`)
@@ -357,6 +359,8 @@ El resultado compara el **criterio legal** con el **escenario de la sentencia**:
 5. **Calcular liquidación.**
 
 El resultado muestra el **total de la liquidación**, el **capital retroactivo**, los **intereses acumulados** (tasa pasiva del BCRA), el corte de prescripción y si se aplicó el tope. La tabla mes a mes trae percibido, reajustado, diferencia, coeficiente de interés, intereses y condición (vigente, prescripto, tope aplicado). Si la quita por tope llega al 15 %, una advertencia cita *Rapisarda*. **Ver ese mes en Movilidad** marca el período en la otra pantalla.
+
+**En un régimen especial**, el primer paso pide los mismos datos que Movilidad; lo que ya cargaste ahí o en el comparativo no se tipea de nuevo. En un docente cargá lo que dicen los recibos: ANSES mueve su haber con el RIPDOC, un índice del sector, y lo cobrado no se puede estimar con la movilidad general.
 
 ---
 
