@@ -26,6 +26,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-14 · claude/regimenes-especiales · investigación y plan de los regímenes especiales y diferenciales (#342)
+
+- **Contexto:** el humano pidió investigar en fuentes oficiales los regímenes especiales y diferenciales, también las tareas insalubres, y diseñar cómo aplicarlos en Iusia.
+- **Decisión:** `docs/regimenes-especiales.md` reúne la investigación, la tabla comparativa, qué cubre hoy Iusia, el diseño y un plan en 8 etapas.
+  - El humano aprobó la etapa 1, el catálogo ampliado de tareas penosas: T-121 (contrato, #350) y T-122 (backend, #351).
+  - También aprobó la etapa 2, la movilidad propia de los regímenes especiales: T-124 (contrato, #352) y T-125 (backend, #353).
+  - Lo que no se pudo verificar está en la sección 10.
+- **Pendiente:** la etapa 3 (equivalencia del servicio diferencial en la PC y la PAP) espera que el humano elija la lectura A o B.
+
 ### 2026-12-14 · humano/qr-en-el-resultado · el QR de la constancia al imprimir un resultado suelto (pedido por el humano)
 
 - **Contexto:** el humano guardó un resultado en PDF y no encontró el QR: solo lo llevaba el expediente completo (`/entrega`). Lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`.
