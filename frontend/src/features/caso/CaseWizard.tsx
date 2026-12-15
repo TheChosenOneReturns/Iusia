@@ -57,6 +57,7 @@ const mockExampleNotes = {
   construccion_prorrateo_subsidiario: 'Con servicios en la construcción, muestra el ejemplo que no llega a los 144 meses de la ventana y se prorratea.',
   regimen_diferencial_rural: 'Para servicios rurales, muestra el ejemplo rural.',
   tareas_penosas_petrolero: 'Para petroleros y gasíferos, muestra el ejemplo del petrolero con 15 años en boca de pozo.',
+  equivalencia_diferencial: 'Para petroleros sin servicios comunes, muestra el ejemplo de 30 años en boca de pozo, con los años equivalentes.',
   tareas_penosas_camionero_autonomo: 'Para camioneros autónomos, muestra el ejemplo del camionero con 20 años de actividad.',
   insalubre_con_declaracion_posterior: 'Con la declaración de insalubridad, muestra el ejemplo de un servicio desde 2000 en un lugar declarado insalubre en 2010.',
   tareas_penosas_regimen_general: 'Para las demás tareas penosas, discapacidad o ceguera, muestra el ejemplo de minas subterráneas, que cumple por el régimen general.',

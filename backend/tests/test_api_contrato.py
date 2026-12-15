@@ -976,6 +976,7 @@ DORADOS_DEL_CATALOGO = [
     "haber-inicial-petrolero",
     "haber-inicial-camionero-autonomo",
     "haber-inicial-insalubre",
+    "haber-inicial-equivalencia-diferencial",
 ]
 
 

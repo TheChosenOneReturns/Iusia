@@ -3,7 +3,7 @@ import { formatIsoDate } from '../../lib/format'
 import { accessRoutes, criteria } from '../caso/caseLabels'
 import { differentialDetails, differentialLabels } from '../caso/differentialRegime'
 import { regimeDetails, regimeLabels, scopeLabels } from '../caso/specialRegime'
-import { criterionLabels, routeLabels } from '../haber-inicial/haberLabels'
+import { criterionLabels, equivalentYears, isEquivalence, routeLabels, supportLabels } from '../haber-inicial/haberLabels'
 import { tasasInteres } from '../intereses/tasasInteres'
 import { nombresDeEscenarios } from '../movilidad/movementDraft'
 import { unirCriterios } from '../../lib/criterios'
@@ -17,6 +17,7 @@ type LiquidationResult = components['schemas']['LiquidacionResultado']
 type InterestResult = components['schemas']['InteresesResultado']
 type UpdateResult = components['schemas']['ActualizacionResultado']
 type Criteria = components['schemas']['CriteriosAplicados']
+type Claim = components['schemas']['CriterioJudicialHaber']
 
 export type ReportSheet = {
   name: string
@@ -65,6 +66,10 @@ function summary(title: string, version: string, rows: Cell[][], mock: boolean):
     ],
   }
 }
+
+/** En la planilla no está el título de la sección: la equivalencia se nombra entera. */
+const claimName = (criterio: Claim) =>
+  (isEquivalence(criterio) ? 'Años diferenciales equivalentes: ' + criterionLabels[criterio.criterio].toLowerCase() : criterionLabels[criterio.criterio])
 
 function traceSheet(steps: Trace[], name = 'Trazabilidad'): ReportSheet {
   return {
@@ -202,14 +207,17 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
         ]),
       }] : []),
       ...(result.criterios_judiciales?.length ? [{
-        name: 'Reclamos', headers: ['Criterio', 'Precedente', 'Norma', 'Haber sin el tope', 'Diferencia por mes', 'Quita', 'Llega al 15 %', 'Descripción', 'URL de la fuente'],
-        widths: [34, 52, 44, 20, 20, 12, 14, 90, 62],
+        name: 'Reclamos', headers: ['Criterio', 'Precedente', 'Respaldo', 'En contra', 'Norma', 'Haber del reclamo', 'Diferencia por mes', 'Quita', 'Llega al 15 %', 'Años para la PC y la PAP', 'Descripción', 'URL de la fuente'],
+        widths: [52, 52, 20, 70, 44, 20, 20, 12, 14, 22, 90, 62],
         rows: result.criterios_judiciales.map((criterio) => [
-          criterionLabels[criterio.criterio], criterio.precedente, criterio.norma, money(criterio.haber), money(criterio.diferencia),
+          claimName(criterio), criterio.precedente, criterio.respaldo ? supportLabels[criterio.respaldo] : 'Corte Suprema',
+          criterio.en_contra ?? '', criterio.norma, money(criterio.haber), money(criterio.diferencia),
           exactPercentage(criterio.quita), criterio.alcanza_umbral === undefined ? '' : yes(criterio.alcanza_umbral),
-          criterio.descripcion, criterio.fuente_url ?? '',
+          equivalentYears(criterio) ?? '', criterio.descripcion, criterio.fuente_url ?? '',
         ]),
-      }] : []),
+      }, ...result.criterios_judiciales.filter(({ trazabilidad }) => trazabilidad?.length).map((criterio) => traceSheet(
+        criterio.trazabilidad!, criterio.criterio === 'equivalencia_diferencial' ? 'Equivalencia · todos' : 'Equivalencia · excedente',
+      ))] : []),
       ...(result.requisitos.length > 0 ? [{
         name: 'Requisitos', headers: ['Requisito', 'Cumple', 'Detalle'], widths: [34, 14, 75],
         rows: result.requisitos.map(({ requisito, cumple, detalle }) => [requisito, yes(cumple), detalle]),

@@ -1847,6 +1847,10 @@ a.case-thread-link:hover {
 .via-card[data-disponible] { box-shadow: inset 3px 0 0 var(--hue-haber), var(--panel-shadow); }
 .reclamo-card dd { white-space: nowrap; }
 
+/* Las dos lecturas de la equivalencia (T-127, §21.1ad): los fallos son texto corrido y la cuenta necesita más ancho. */
+.reclamo-fallos dd { white-space: normal; }
+.equivalencia-opciones { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+
 /*
  * Una sola tarjeta toma el diseño de la moratoria: el texto a la izquierda y las cifras a la derecha. Las cifras del
  * reclamo van una debajo de otra, y el haber de la vía, en la columna de las cifras.
@@ -4147,7 +4151,8 @@ a.case-thread-link:hover {
   gap: 0.75rem;
 }
 
-.moratoria-opciones > article:not([data-disponible]) {
+/* Un reclamo no es una opción sin disponer: va con el texto entero. */
+.moratoria-opciones > article:not([data-disponible], .reclamo-card) {
   opacity: 0.8;
 }
 

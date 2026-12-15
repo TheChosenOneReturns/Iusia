@@ -50,9 +50,11 @@ export function NormBadge({ norma, fuente, fuenteUrl }: NormBadgeProps) {
 
 interface StepTraceListProps {
   steps: readonly components['schemas']['Paso'][]
+  /** Nombre de la lista, para cuando hay otra en la misma pantalla. */
+  label?: string
 }
 
-export function StepTraceList({ steps }: StepTraceListProps) {
+export function StepTraceList({ steps, label = 'Pasos del cálculo' }: StepTraceListProps) {
   // v5: los pasos empiezan cerrados (nombre y valor a la vista); la fórmula y la norma, a un clic. Al imprimir se abren.
   const [openSteps, setOpenSteps] = useState<boolean[]>(() => steps.map(() => false))
   const normalizedOpen = steps.map((_, index) => openSteps[index] ?? false)
@@ -95,7 +97,7 @@ export function StepTraceList({ steps }: StepTraceListProps) {
         </div>
       )}
 
-      <ol role="list" aria-label="Pasos del cálculo" className="grid gap-2.5 list-none p-0 m-0">
+      <ol role="list" aria-label={label} className="grid gap-2.5 list-none p-0 m-0">
         {steps.map((step, index) => (
           <li key={`${step.paso}-${index}`} className="min-w-0">
             <details

@@ -1,6 +1,7 @@
 import { expect, type Page } from './fixtures'
 import constructionRequest from '../../../contracts/ejemplos/haber-inicial-construccion.solicitud.json' with { type: 'json' }
 import hazardousRequest from '../../../contracts/ejemplos/haber-inicial-tareas-penosas.solicitud.json' with { type: 'json' }
+import equivalenceRequest from '../../../contracts/ejemplos/haber-inicial-equivalencia-diferencial.solicitud.json' with { type: 'json' }
 import insalubrityRequest from '../../../contracts/ejemplos/haber-inicial-insalubre.solicitud.json' with { type: 'json' }
 import oilRequest from '../../../contracts/ejemplos/haber-inicial-petrolero.solicitud.json' with { type: 'json' }
 import truckerRequest from '../../../contracts/ejemplos/haber-inicial-camionero-autonomo.solicitud.json' with { type: 'json' }
@@ -27,6 +28,7 @@ export const differentialExamples = {
   oil: oilRequest.value as DifferentialExample,
   trucker: truckerRequest.value as DifferentialExample,
   insalubrity: insalubrityRequest.value as DifferentialExample,
+  equivalence: equivalenceRequest.value as DifferentialExample,
   /** Las mismas minas subterráneas, como una actividad que no está en el catálogo: 50 años y 25 de servicios. */
   manual: {
     ...Object.fromEntries(Object.entries(hazardousRequest.value).filter(([key]) => key !== 'actividad_diferencial')),
@@ -164,6 +166,28 @@ export async function calculateInsalubrity(page: Page) {
   })
   await expect(page.getByText(`01/03/2010 · ${norma}`)).toBeVisible()
   return calculate(page, input)
+}
+
+/** Petrolero con 30 años en boca de pozo: los 5 que pasan de 25 separan las dos lecturas de los años equivalentes (T-127). */
+export async function calculateEquivalence(page: Page) {
+  const input = differentialExamples.equivalence
+  await loadCase(page, input, () => pickActivity(page, 'petroleo pozo', /Decreto 2136\/74/))
+  return calculate(page, input)
+}
+
+/** Las dos lecturas, cada una con su respaldo y su cuenta, y el haber que paga ANSES sin tocar. */
+export async function expectEquivalence(page: Page) {
+  await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toContainText('$ 653.182,22')
+  const section = page.getByRole('region', { name: 'Años diferenciales equivalentes en la PC y la PAP' })
+  const all = section.getByRole('article', { name: 'Todos los años diferenciales' })
+  const excess = section.getByRole('article', { name: 'Solo los años por encima del mínimo' })
+  await expect(all).toContainText('$ 743.182,22')
+  await expect(all).toContainText('Fallos de cámara')
+  await expect(excess).toContainText('$ 668.182,22')
+  await expect(excess).toContainText('Voto en disidencia')
+  const steps = all.getByRole('list', { name: 'Pasos del reclamo: Todos los años diferenciales' })
+  await steps.getByText('PAP con los años equivalentes').click()
+  await expect(steps.getByText('0,015 × 36 años × $ 1.000.000,00')).toBeVisible()
 }
 
 /** Los meses anteriores a la declaración se computan, con su paso y su aviso. */

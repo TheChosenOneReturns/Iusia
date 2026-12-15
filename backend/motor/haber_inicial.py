@@ -21,11 +21,18 @@ from motor.analisis_haber import (
     CriterioJudicial,
     alternativa_calculada,
     alternativa_puam,
+    con_equivalencia_diferencial,
     neto_estimado,
     sin_tope_de_anios,
     sin_tope_de_la_pc,
     sin_tope_maximo,
     tasa_sustitucion,
+)
+from motor.equivalencia_diferencial import (
+    LECTURAS,
+    AniosEquivalentes,
+    anios_equivalentes,
+    paso_anios,
 )
 from motor.garantias import MOTIVO_VIA, ViaAcceso, garantias_del_alta, meses_aportes_efectivos
 from motor.regimenes_diferenciales import (
@@ -310,6 +317,33 @@ def _componente(
     return valor, formula
 
 
+@dataclass(frozen=True)
+class _PrestacionCompensatoria:
+    valor: Decimal
+    sin_tope: Decimal
+    """Sin el tope del art. 26."""
+    formula: str
+    norma: str
+
+
+def _prestacion_compensatoria(
+    anios: dict[TipoServicio, int], promedios: dict[TipoServicio, Decimal], haber_minimo: Decimal
+) -> _PrestacionCompensatoria:
+    """La PC de los años ya recortados a 35, con el tope del art. 26."""
+    valor, formula = _componente(anios, promedios)
+    norma = "Ley 24.241 art. 24 inc. a)"
+    total = sum(anios.values())
+    tope = _tope_pc(haber_minimo, total)
+    if valor <= tope:
+        return _PrestacionCompensatoria(valor, valor, formula, norma)
+    return _PrestacionCompensatoria(
+        tope,
+        valor,
+        f"mín({formula}; 0,208 × {formato.pesos(haber_minimo)} × {total} años)",
+        f"{norma} · Ley 24.241 art. 26 · Res. SSS 3/2021 ap. 8",
+    )
+
+
 def _con_generales(
     s: SolicitudHaberInicial, computo: Computo, propios: tuple[Requisito, ...] | list[Requisito]
 ) -> list[Requisito]:
@@ -420,6 +454,93 @@ def _criterios_judiciales(
     return tuple(criterios)
 
 
+def _reclamos_por_equivalencia(
+    s: SolicitudHaberInicial,
+    diferencial: DiferencialAplicado | None,
+    promedios: dict[TipoServicio, Decimal],
+    pbu: Decimal,
+    pc: Decimal,
+    pap: Decimal,
+    anios: int,
+    haber: Decimal,
+    montos: MontosMensuales | MontosHistoricos,
+) -> tuple[CriterioJudicial, ...]:
+    """El haber con los años diferenciales equivalentes en la PC y la PAP, en cada lectura.
+
+    Solo con tareas penosas, que es de lo que tratan los fallos (motor/equivalencia_diferencial.py).
+    Valen los mismos topes que en el cálculo: 35 años y art. 26 en la PC, mínimo y máximo en el
+    haber. Si con eso no cambia, la lectura no viene.
+    """
+    if diferencial is None or diferencial.resultado.regimen != "tareas_penosas":
+        return ()
+    reclamos = []
+    for lectura in LECTURAS:
+        equivalentes = anios_equivalentes(s.servicios, diferencial.resultado.anios_regimen, lectura)
+        if equivalentes is None:
+            continue
+        reclamo = _reclamo_por_equivalencia(
+            equivalentes, promedios, pbu, pc, pap, anios, haber, montos
+        )
+        if reclamo is not None:
+            reclamos.append(reclamo)
+    return tuple(reclamos)
+
+
+def _reclamo_por_equivalencia(
+    equivalentes: AniosEquivalentes,
+    promedios: dict[TipoServicio, Decimal],
+    pbu: Decimal,
+    pc: Decimal,
+    pap: Decimal,
+    anios: int,
+    haber: Decimal,
+    montos: MontosMensuales | MontosHistoricos,
+) -> CriterioJudicial | None:
+    # Un tipo de servicio sin años computables no tiene promedio, y acá tampoco suma.
+    computo = Computo(
+        pc={t: a for t, a in equivalentes.pc.items() if t in promedios},
+        pap={t: a for t, a in equivalentes.pap.items() if t in promedios},
+        anios_con_aportes=0,
+    )
+    anios_pc, anios_pap, _ = _aplicar_tope_de_anios(computo, promedios)
+    total_pc, total_pap = sum(anios_pc.values()), sum(anios_pap.values())
+    compensatoria = _prestacion_compensatoria(anios_pc, promedios, montos.haber_minimo)
+    pap_equivalente, formula_pap = _componente(anios_pap, promedios)
+    topes = aplicar_topes(
+        pbu + compensatoria.valor + pap_equivalente, montos, "Haber con los años equivalentes"
+    )
+    if topes.haber == haber:
+        return None
+    pasos = (
+        paso_anios(equivalentes, total_pc, total_pap),
+        Paso(
+            "PC con los años equivalentes",
+            str(compensatoria.valor),
+            "pesos",
+            compensatoria.formula,
+            compensatoria.norma,
+        ),
+        Paso(
+            "PAP con los años equivalentes",
+            str(pap_equivalente),
+            "pesos",
+            formula_pap,
+            "Ley 24.241 art. 30",
+        ),
+        topes.paso,
+    )
+    return con_equivalencia_diferencial(
+        equivalentes,
+        pasos,
+        anios,
+        total_pc + total_pap,
+        pc + pap,
+        compensatoria.valor + pap_equivalente,
+        topes.haber,
+        haber,
+    )
+
+
 def _alternativas(
     s: SolicitudHaberInicial,
     requisitos: list[Requisito],
@@ -458,6 +579,7 @@ def calcular_haber_inicial(
     smvm: SmvmMes | None = None,
     bono: BonoMes | None = None,
     con_alternativas: bool = True,
+    con_equivalencia: bool = True,
 ) -> ResultadoHaberInicial:
     """Calcula el haber inicial con la trazabilidad de cada paso.
 
@@ -466,7 +588,10 @@ def calcular_haber_inicial(
     es el último período de datos cargado (por defecto, el del alta). Con el `smvm` y el
     `bono` del mes de alta, el resultado suma el suplemento del art. 125 bis (desde enero 2018,
     según la vía de acceso) y el bono, cuyo H suma `otras_prestaciones`. Con `con_alternativas`
-    en falso no evalúa las otras vías (así se calculan ellas mismas, sin recursión).
+    en falso no evalúa las otras vías (así se calculan ellas mismas, sin recursión). Con
+    `con_equivalencia` en falso no evalúa el reclamo por los años diferenciales equivalentes: los
+    cálculos que componen este (fechas de cese y comparativo) no lo muestran, y su criterio
+    pendiente no tiene que figurar ahí.
     """
     if montos.periodo != s.periodo_alta:
         raise ErrorDeSolicitud(
@@ -490,16 +615,8 @@ def calcular_haber_inicial(
     anios_pc, anios_pap, recortado = _aplicar_tope_de_anios(computo, promedios.por_tipo)
     total_pc, total_pap = sum(anios_pc.values()), sum(anios_pap.values())
 
-    pc, formula_pc = _componente(anios_pc, promedios.por_tipo)
-    pc_sin_tope_26 = pc
-    tope_pc = _tope_pc(montos.haber_minimo, total_pc)
-    norma_pc = "Ley 24.241 art. 24 inc. a)"
-    if pc > tope_pc:
-        formula_pc = (
-            f"mín({formula_pc}; 0,208 × {formato.pesos(montos.haber_minimo)} × {total_pc} años)"
-        )
-        norma_pc += " · Ley 24.241 art. 26 · Res. SSS 3/2021 ap. 8"
-        pc = tope_pc
+    compensatoria = _prestacion_compensatoria(anios_pc, promedios.por_tipo, montos.haber_minimo)
+    pc = compensatoria.valor
     pap, formula_pap = _componente(anios_pap, promedios.por_tipo)
 
     norma_res = montos.norma.removeprefix("Res. ANSES ")
@@ -584,7 +701,13 @@ def calcular_haber_inicial(
         ),
         *(diferencial.pasos if diferencial else ()),
         paso_pbu,
-        Paso("Prestación Compensatoria (PC)", str(pc), "pesos", formula_pc, norma_pc),
+        Paso(
+            "Prestación Compensatoria (PC)",
+            str(pc),
+            "pesos",
+            compensatoria.formula,
+            compensatoria.norma,
+        ),
         Paso(
             "Prestación Adicional por Permanencia (PAP)",
             str(pap),
@@ -638,7 +761,7 @@ def calcular_haber_inicial(
             promedios.por_tipo,
             recortado,
             pc,
-            pc_sin_tope_26,
+            compensatoria.sin_tope,
             pbu,
             pap,
             haber,
@@ -649,6 +772,18 @@ def calcular_haber_inicial(
         if especial is None
         else ()
     )
+    if con_equivalencia:
+        judiciales += _reclamos_por_equivalencia(
+            s,
+            diferencial,
+            promedios.por_tipo,
+            pbu,
+            pc,
+            pap,
+            total_pc + total_pap,
+            haber,
+            montos,
+        )
     alternativas = ()
     if con_alternativas:
 
