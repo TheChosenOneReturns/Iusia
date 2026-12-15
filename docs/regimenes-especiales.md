@@ -1,7 +1,7 @@
 # Regímenes previsionales especiales y diferenciales: investigación y plan para Iusia
 
-**Estado:** borrador para revisión. No se implementó código.
-**Fecha:** 2026-12-14.
+**Estado (2026-12-15):** las etapas 1 (#356), 2 (#358) y 3 (#364) ya están en `main`. Faltan las etapas 4 a 8. El resumen, la sección 7 y la tabla de la sección 9 describen lo que hacía Iusia antes de la etapa 1.
+**Fecha:** 2026-12-14; corregido el 2026-12-15.
 **Autor:** claude, en la rama `claude/regimenes-especiales`.
 
 Este documento hace dos cosas. Primero reúne lo que dicen las normas y los fallos sobre los regímenes previsionales especiales y diferenciales del SIPA. Después propone cómo aplicarlos en Iusia, en etapas.
