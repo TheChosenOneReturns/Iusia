@@ -203,7 +203,9 @@ export interface paths {
          *     Además del haber, la respuesta trae la tasa de sustitución, el neto estimado (el total del mes menos el aporte
          *     al INSSJP), las otras vías de acceso cuando la prestación pedida no se cumple (edad avanzada y PUAM) y los topes
          *     aplicados que la Corte Suprema declaró inconstitucionales en algún caso, con el haber sin cada uno
-         *     (`criterios_judiciales`). La investigación está en `docs/primer-haber-variantes.md` (T-82).
+         *     (`criterios_judiciales`). La investigación está en `docs/primer-haber-variantes.md` (T-82). Con servicios de
+         *     tareas penosas, `criterios_judiciales` suma el haber con los años diferenciales equivalentes en la PC y la
+         *     PAP, en dos lecturas (T-127, ejemplo `equivalencia_diferencial`).
          */
         post: operations["calcularHaberInicial"];
         delete?: never;
@@ -2499,8 +2501,10 @@ export interface components {
             alternativas?: components["schemas"]["AlternativaPrestacion"][];
             /**
              * @description Los topes que se aplicaron a este haber y que la Corte Suprema declaró inconstitucionales en un caso
-             *     concreto, con el haber sin cada uno. Solo los que cambian el haber, y no en los regímenes especiales. No son
-             *     el haber que paga ANSES: sirven para evaluar un reclamo, que se resuelve caso por caso. Falta si no hay
+             *     concreto, con el haber sin cada uno. Con servicios de tareas penosas, además, el haber con los años
+             *     diferenciales equivalentes en la PC y la PAP, que ordenaron salas de la Cámara Federal de la Seguridad
+             *     Social. Solo los que cambian el haber, y no en los regímenes especiales. No son el haber que paga ANSES:
+             *     sirven para evaluar un reclamo, que se resuelve caso por caso, y no se suman entre sí. Falta si no hay
              *     ninguno. El criterio ISBIC (*Elliff*, *Blanco*) se compara aparte, con `criterio_actualizacion`.
              */
             criterios_judiciales?: components["schemas"]["CriterioJudicialHaber"][];
@@ -2635,8 +2639,8 @@ export interface components {
             fuente_url: string;
         };
         /**
-         * @description Un tope aplicado al haber que la Corte Suprema declaró inconstitucional en un caso concreto. Cada criterio quita
-         *     un solo tope y deja los demás.
+         * @description Un reclamo posible sobre el haber. Los tres primeros criterios quitan, cada uno, un solo tope que la Corte
+         *     Suprema declaró inconstitucional en un caso concreto, y dejan los demás.
          *     - `sin_tope_anios_pc`: la PC con todos los años anteriores al 01/07/1994, no solo 35 (Ley 24.241 art. 24;
          *       CSJN, *Barrios*, 21/08/2013). La PC sigue con el tope del art. 26, calculado con todos esos años.
          *       `quita`: la parte de la PC que se pierde.
@@ -2646,25 +2650,58 @@ export interface components {
          *       *Rapisarda*, es confiscatorio si la quita llega al 15 % (`alcanza_umbral`). `quita`: la parte del haber que
          *       se pierde.
          *     El haber sin el tope sigue acotado por los otros: si con eso no cambia, el criterio no viene.
+         *
+         *     Los otros dos son la equivalencia del servicio diferencial (T-127): en tareas penosas con N años de servicios
+         *     (menos de 30), cada año diferencial cuenta como 30 / N años comunes en la PC y la PAP, y no como uno (Ley
+         *     24.241 art. 156, Ley 18.037 art. 32 y Decreto 8525/68 art. 16 inc. c). Son dos lecturas de la misma regla:
+         *     se comparan, no se suman.
+         *     - `equivalencia_diferencial`: todos los años diferenciales. `respaldo: camara_federal`: CFSS, Sala I, *López*
+         *       (16/05/2022), y Sala II, *Nieva* (29/11/2019).
+         *     - `equivalencia_diferencial_excedente`: solo los que pasan de N, que son los últimos trabajados en el régimen.
+         *       `respaldo: voto_en_disidencia`: la disidencia de *Von Diezelski* (CFSS, Sala I, 28/04/2011). No viene si los
+         *       servicios diferenciales no pasan de N años.
+         *     - Los topes son los del cálculo: 35 años y art. 26 en la PC, mínimo y máximo en el haber. La PBU no cambia,
+         *       porque es un monto fijo. `quita`: la parte de la PC y la PAP que se pierde.
+         *     - `en_contra` nombra los fallos que rechazaron la equivalencia y `trazabilidad` trae la cuenta entera.
+         *     - No viene en construcción, en el régimen rural ni en discapacidad o ceguera: no se encontraron fallos.
          */
         CriterioJudicialHaber: {
             /** @enum {string} */
-            criterio: "sin_tope_anios_pc" | "sin_tope_pc" | "sin_tope_maximo";
-            /** @description Fallo de la Corte Suprema, con su carátula y fecha si se conocen. */
+            criterio: "sin_tope_anios_pc" | "sin_tope_pc" | "sin_tope_maximo" | "equivalencia_diferencial" | "equivalencia_diferencial_excedente";
+            /** @description Fallo que lo sostiene, con su tribunal, su carátula y su fecha si se conocen. */
             precedente: string;
-            /** @description La norma cuyo tope se cuestiona. */
+            /**
+             * @description Quién lo sostiene, si no es la Corte Suprema. Solo viene en la equivalencia del servicio diferencial.
+             *     `voto_en_disidencia`: ningún fallo encontrado lo aplicó por mayoría.
+             * @enum {string}
+             */
+            respaldo?: "camara_federal" | "voto_en_disidencia";
+            /** @description Fallos que rechazaron el planteo, y si el caso se parece. Solo en la equivalencia. */
+            en_contra?: string;
+            /** @description La norma cuyo tope se cuestiona o, en la equivalencia, la que la sostiene. */
             norma: string;
-            /** @description Haber inicial sin ese tope. */
+            /** @description Haber inicial sin ese tope o con los años equivalentes. */
             haber: components["schemas"]["Monto"];
             /** @description haber − `haber_inicial` del resultado. Siempre positiva. */
             diferencia: components["schemas"]["Monto"];
-            /** @description Qué porcentaje le quita el tope a la PC (los dos primeros) o al haber (el último). */
+            /**
+             * @description Qué porcentaje le quita el tope a la PC (los dos primeros) o al haber (`sin_tope_maximo`). En la
+             *     equivalencia, qué porcentaje de la PC y la PAP se pierde al contar cada año diferencial como uno.
+             */
             quita: components["schemas"]["Porcentaje"];
             /** @description Solo en `sin_tope_maximo`. La quita llega al 15 % de *Rapisarda*. */
             alcanza_umbral?: boolean;
             descripcion: string;
-            /** Format: uri */
+            /**
+             * Format: uri
+             * @description Dónde se leyó el fallo. En la equivalencia, una copia no oficial.
+             */
             fuente_url?: string;
+            /**
+             * @description Solo en la equivalencia: los años equivalentes, la PC, la PAP y el haber que salen de ellos. Va aparte de
+             *     la `trazabilidad` del resultado, que es la del haber que paga ANSES.
+             */
+            trazabilidad?: components["schemas"]["Paso"][];
         };
         /**
          * @description Solo viene con un régimen especial. El haber final sigue siendo `haber_inicial`. El orden del cálculo está en

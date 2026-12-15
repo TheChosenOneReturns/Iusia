@@ -8,6 +8,7 @@ import constructionResult from '../../../contracts/ejemplos/haber-inicial-constr
 import hazardousRequest from '../../../contracts/ejemplos/haber-inicial-tareas-penosas.solicitud.json'
 import hazardousResult from '../../../contracts/ejemplos/haber-inicial-tareas-penosas.resultado.json'
 import insalubrityRequest from '../../../contracts/ejemplos/haber-inicial-insalubre.solicitud.json'
+import equivalenceRequest from '../../../contracts/ejemplos/haber-inicial-equivalencia-diferencial.solicitud.json'
 import oilRequest from '../../../contracts/ejemplos/haber-inicial-petrolero.solicitud.json'
 import ruralResult from '../../../contracts/ejemplos/haber-inicial-rural.resultado.json'
 import { apiClient } from '../../src/api/client'
@@ -355,6 +356,7 @@ describe('T-55 · solicitud', () => {
     expect(initialExample(hazardousCase)).toBe('tareas_penosas_regimen_general')
     expect(initialExample(insalubrityCase)).toBe('insalubre_con_declaracion_posterior')
     expect(initialExample(oilRequest.value as CaseRequest)).toBe('tareas_penosas_petrolero')
+    expect(initialExample(equivalenceRequest.value as CaseRequest)).toBe('equivalencia_diferencial')
     expect(initialExample({ ...hazardousCase, actividad_diferencial: 'ley_20740_autonomo' })).toBe('tareas_penosas_camionero_autonomo')
     expect(initialExample(withRegime(undefined))).toBeUndefined()
   })

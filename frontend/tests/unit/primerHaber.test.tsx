@@ -103,7 +103,8 @@ describe('T-84 · primer haber: neto, sustitución, otras vías y reclamos', () 
 
     const reclamos = initialReport({ result: topes.value as Haber }, false).sheets.find(({ name }) => name === 'Reclamos')
     expect(reclamos?.rows[0][0]).toBe('Sin el haber máximo')
-    expect(reclamos?.rows[0][6]).toBe('Sí')
+    expect(reclamos?.rows[0][reclamos.headers.indexOf('Llega al 15 %')]).toBe('Sí')
+    expect(reclamos?.rows[0][reclamos.headers.indexOf('Respaldo')]).toBe('Corte Suprema')
   })
 })
 

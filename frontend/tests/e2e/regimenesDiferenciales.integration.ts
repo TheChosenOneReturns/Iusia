@@ -1,9 +1,10 @@
 import { expect, test } from './fixtures'
 import {
-  calculateConstruction, calculateHazardous, calculateInsalubrity, calculateManual, calculateOil, calculateTrucker, expectGeneralRules,
-  expectInsalubrity, expectSubsidiaryProration,
+  calculateConstruction, calculateEquivalence, calculateHazardous, calculateInsalubrity, calculateManual, calculateOil, calculateTrucker,
+  expectEquivalence, expectGeneralRules, expectInsalubrity, expectSubsidiaryProration,
 } from './regimenesDiferenciales'
 import constructionResult from '../../../contracts/ejemplos/haber-inicial-construccion.resultado.json' with { type: 'json' }
+import equivalenceResult from '../../../contracts/ejemplos/haber-inicial-equivalencia-diferencial.resultado.json' with { type: 'json' }
 import insalubrityResult from '../../../contracts/ejemplos/haber-inicial-insalubre.resultado.json' with { type: 'json' }
 import oilResult from '../../../contracts/ejemplos/haber-inicial-petrolero.resultado.json' with { type: 'json' }
 import truckerResult from '../../../contracts/ejemplos/haber-inicial-camionero-autonomo.resultado.json' with { type: 'json' }
@@ -42,4 +43,11 @@ test('los mismos requisitos declarados a mano dan el mismo haber, sin la activid
   expect(body.regimen_diferencial).not.toHaveProperty('actividad')
   expect(body.regimen_diferencial).toMatchObject({ metodo: 'prorrateo', requisitos_aplicados: 'regimen_general', edad_regimen: 50, anios_regimen: 25 })
   await expectGeneralRules(page, { activity: false })
+})
+
+// T-129 contra FastAPI: las dos lecturas de los años equivalentes, con los importes del dorado.
+test('30 años en boca de pozo dan el ejemplo del contrato, con las dos lecturas', async ({ page }) => {
+  const response = await calculateEquivalence(page)
+  expect(await response.json()).toEqual(equivalenceResult.value)
+  await expectEquivalence(page)
 })

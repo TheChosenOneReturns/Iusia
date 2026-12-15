@@ -1672,6 +1672,7 @@ Sobre el contrato T-82 (`docs/primer-haber-variantes.md`). La pantalla no calcul
   - Cada vía disponible es una tarjeta con el filo del módulo, su haber «por mes, sin el bono», los requisitos con ícono, las notas, lo que Iusia no puede comprobar (plegado) y el texto oficial.
   - Una vía no disponible queda en una línea, con el primer requisito que falta, y se despliega (§11.8, como la moratoria).
 - **Reclamos** (`#reclamos-section`, después del cobro del mes).
+  - Los años diferenciales equivalentes van en su propio grupo (§21.1ad).
   - Una tarjeta por tope, con el filo azul de sello: haber sin el tope, diferencia por mes en azul judicial y la quita.
   - Debajo, la descripción, el precedente con la pastilla judicial y la norma. *Rapisarda* suma la pastilla «Llega al 15 %» (advertencia) o «No llega al 15 %».
   - Una sola tarjeta usa el diseño de la moratoria: texto a la izquierda y cifras apiladas a la derecha, sin cortar los montos.
@@ -1794,6 +1795,17 @@ Sobre el contrato T-124: el haber de un docente, un investigador, un magistrado 
 - **«Cómo sale el haber de cada mes»:** `MesesDelRegimen`, una tabla propia con su ancla «Régimen»: cargo, haber del régimen, haber general, suplemento, deducción (solo si el régimen la tiene) y haber. El cargo resalta en el mes en que cambia. En el teléfono quedan período, suplemento y haber, y la fila abre el resto. En papel (`data-wide`) entran las siete columnas.
 - **Comparativo:** la serie es opcional; sin ella compara solo con la movilidad general. En un docente, estimar lo cobrado lleva un aviso (ANSES usa el RIPDOC) y al lado se pegan los recibos, que quedan en Liquidación.
 - **Planillas:** con dos en la misma pantalla, cada una dice qué trae («Lo que cobró, desde una planilla»). Un plegado dentro de otro gira solo su flecha.
+
+### 21.1ad Años diferenciales equivalentes (T-129)
+
+Sobre el contrato T-127: en tareas penosas, el haber si cada año diferencial contara como más de uno en la PC y la PAP. Es un grupo aparte dentro de «Reclamos posibles», porque no son topes de la Corte sino fallos de cámara, con otros en contra.
+
+- **Una tarjeta por lectura:** «Todos los años diferenciales» y «Solo los años por encima del mínimo». Con dos, el texto dice que se comparan y no se suman. Con una sola, la tarjeta usa el diseño ancho de los topes.
+- **Cifras:** haber con esa lectura, diferencia por mes, años para la PC y la PAP («36 en lugar de 30») y la quita. Todas vienen de la API.
+- **Respaldo, siempre escrito:** la pastilla dice «Fallos de cámara» (judicial) o «Voto en disidencia» (advertencia). Debajo, «A favor», con el enlace a la copia del fallo, y «En contra», con el mismo peso.
+- **La cuenta:** los cuatro pasos de la lectura van en su lista, «Pasos del reclamo», y no con los del haber. `StepTraceList` acepta `label` para eso.
+- **Excel:** la hoja «Reclamos» suma respaldo, en contra y años, y cada lectura tiene su hoja de pasos.
+- **Reclamos a tinta entera:** las tarjetas de reclamo tomaban la opacidad de una opción no disponible.
 
 ### 21.2 Pendiente
 

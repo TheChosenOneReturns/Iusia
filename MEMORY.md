@@ -26,6 +26,21 @@ Reglas:
 
 ## Claude
 
+### 2026-12-15 · humano/t129-frontend-equivalencia-diferencial · pantalla de los años diferenciales equivalentes (T-129, #361, etapa 3 de #342)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Sale de `humano/t126-frontend-movilidad-especial` (#358) y lleva T-127 y T-128: va después de #356 y de #358.
+- **Decisión:** en «Reclamos posibles», los años equivalentes van en un grupo aparte de los topes, con una tarjeta por lectura (DESIGN.md §21.1ad). El respaldo va siempre escrito («Fallos de cámara» o «Voto en disidencia»), y «En contra» pesa lo mismo que «A favor».
+- **Decisión:** la cuenta de cada lectura va en su tarjeta, con `StepTraceList` y su `label`, y no entre los pasos del haber. El Excel suma respaldo, en contra y años en «Reclamos», y una hoja de pasos por lectura.
+- **Decisión:** con la demostración, un petrolero sin servicios comunes pide el ejemplo nuevo.
+- **Arreglo:** las tarjetas de reclamo se veían con la opacidad de una opción no disponible.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio. 8 tests nuevos (`equivalenciaDiferencial.test.tsx`). La suite completa da 500 de 502: inicio y recorrido fallan por tiempo y pasan solos.
+  - Dos e2e nuevos, uno con Prism y otro contra FastAPI: desde la pantalla sale exacto el ejemplo de T-127, con $ 743.182,22 y $ 668.182,22.
+  - Los demás e2e, en Chrome: con Prism pasan 45 de 48 y con FastAPI, 26 de 34. Los once que fallan son los de la entrada de T-126: nueve vienen de #355 y #343, y dos tienen fijo el puerto 8000.
+  - En el navegador, contra el backend de la rama, a 1440, 820 y 390 px, en claro y oscuro: sin desborde ni errores en la consola. La vista de impresión muestra las dos lecturas con sus pasos abiertos.
+- **No verificado:** contra una sentencia con su liquidación, como en T-128.
+- **Pendiente para la otra parte:** revisar el PR.
+
 ### 2026-12-15 · claude/t128-backend-equivalencia-diferencial · backend de los años diferenciales equivalentes (T-128, #360)
 
 - **Decisión:** `motor/equivalencia_diferencial.py` cuenta los años de cada lectura con los días de cada servicio, por tramo (PC y PAP) y tipo, y redondea al final con la regla del art. 24: una fracción mayor de seis meses es un año. Un período simultáneo cuenta una vez, y en el régimen. Los años de más son los últimos trabajados.
