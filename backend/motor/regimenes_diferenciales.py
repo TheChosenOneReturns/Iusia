@@ -35,6 +35,7 @@ import calendar
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import ROUND_CEILING, ROUND_DOWN, ROUND_HALF_UP, ROUND_UP, Decimal
+from typing import get_args
 
 from motor import criterios, formato
 from motor.servicios import Periodo, sumar_periodos, unir_periodos
@@ -52,6 +53,7 @@ from motor.tipos import (
     SolicitudHaberInicial,
     texto_decimal,
 )
+from tablas.actividades_diferenciales import FilaActividad, tabla_actividades_diferenciales
 
 ANIOS_GENERALES = 30
 EDAD_GENERAL = {"mujer": 60, "varon": 65}
@@ -86,11 +88,21 @@ URL_TRAMITE_CEGUERA = (
     "https://www.argentina.gob.ar/servicio/solicitar-la-jubilacion-para-trabajadores-con-ceguera"
 )
 URL_LEY_27705 = "https://www.argentina.gob.ar/normativa/nacional/ley-27705-380615/texto"
+URL_RES_434_2002 = "https://www.argentina.gob.ar/normativa/nacional/norma-75332/texto"
+URL_RES_759_2010 = "https://www.argentina.gob.ar/normativa/nacional/norma-170524/texto"
+URL_RES_897_2015 = "https://www.argentina.gob.ar/normativa/nacional/norma-252225/texto"
+URL_RES_1416_2023 = "https://www.boletinoficial.gob.ar/detalleAviso/primera/298213/20231110"
 NOMBRE_MODALIDAD = {"dependencia": "en relación de dependencia", "autonomo": "como autónomo"}
 NORMA_MORATORIA = "Ley 27.705 arts. 7 y 17 (criterio, issue #94)"
 
 NORMA_SUBSIDIARIA = "Res. SSS 18/2009 anexo ap. 4, sustituido por la Res. SSS 37/2009"
 NORMA_VENTANA = "Ley 26.494 art. 1 · Res. SSS 18/2009 anexo ap. 4"
+NORMA_INSALUBRIDAD = (
+    "Decreto 4257/68 art. 1 · Res. MTEySS 434/2002 (criterio judicial: CSJN, Moyano; issue #94)"
+)
+CON_DECLARACION: tuple[ActividadDiferencial, ...] = ("decreto_4257_art1_b", "decreto_4257_art1_f")
+"""Actividades del catálogo que dependen de una declaración de insalubridad (Decreto 4257/68
+art. 1 incs. b y f). Sin actividad del catálogo, también vale con `requisitos_diferenciales`."""
 
 AVISO_DECLARADO = (
     "Régimen diferencial: el régimen de cada servicio fue declarado por el usuario; "
@@ -135,6 +147,11 @@ AVISO_NI_REGIMEN_GENERAL = (
     "Tampoco se cumplen los requisitos del régimen general (Ley 24.241 art. 19), ni con la "
     "compensación por exceso de edad."
 )
+AVISO_INSALUBRIDAD = (
+    "Insalubridad: {meses} de servicios del régimen son anteriores a la declaración de "
+    "insalubridad y se computaron igual, como admitió la CSJN en Moyano. En sede administrativa "
+    "pueden computarse solo desde la declaración (criterio, issue #94)."
+)
 
 
 # --- Catálogo ---------------------------------------------------------------------------------
@@ -166,24 +183,48 @@ class Actividad:
     reglas: tuple[Regla, ...]
     modalidad: ModalidadDiferencial = "dependencia"
     """Modalidad de los servicios del régimen (`Servicio.tipo`), o `cualquiera`."""
+    anios_mujer: int | None = None
+    """Años de la mujer, si difieren de `anios` (que son los del varón)."""
+    sexos: tuple[Sexo, ...] | None = None
+    """Solo para estos sexos; None, para los dos."""
+    contribucion: Regla | None = None
+    """Contribución adicional del empleador (o aporte del autónomo), informativa."""
+    prueba: tuple[Regla, ...] = ()
+    """Cómo se acreditan los servicios del régimen, donde la norma lo dice."""
+    norma_prorrateo: str | None = None
+    """Norma que cita el prorrateo; sin ella, `norma`."""
 
     def edad(self, sexo: Sexo) -> int:
         return self.edad_varon if sexo == "varon" else self.edad_mujer
 
+    def anios_de(self, sexo: Sexo) -> int:
+        return self.anios_mujer if sexo == "mujer" and self.anios_mujer else self.anios
+
     def a_contrato(self) -> dict:
-        return {
+        contrato = {
             "codigo": self.codigo,
             "regimen": self.regimen,
             "actividad": self.actividad,
             "edad_varon": self.edad_varon,
             "edad_mujer": self.edad_mujer,
             "anios_servicios": self.anios,
+        }
+        if self.anios_mujer is not None:
+            contrato["anios_servicios_mujer"] = self.anios_mujer
+        if self.sexos is not None:
+            contrato["sexos"] = list(self.sexos)
+        contrato |= {
             "metodo": self.metodo,
             "modalidad": self.modalidad,
             "norma": self.norma,
             "fuente_url": self.fuente_url,
             "reglas": [r.a_contrato() for r in self.reglas],
         }
+        if self.contribucion is not None:
+            contrato["contribucion_adicional"] = self.contribucion.a_contrato()
+        if self.prueba:
+            contrato["prueba"] = [r.a_contrato() for r in self.prueba]
+        return contrato
 
 
 def _sin_moratoria() -> Regla:
@@ -206,8 +247,27 @@ def _compensacion(norma: str = "Ley 24.241 art. 19") -> Regla:
     )
 
 
+PRUEBA_4257 = Regla(
+    "El carácter diferencial de los servicios consta en la certificación de servicios del "
+    "empleador",
+    "Decreto 4257/68 art. 10",
+    URL_DECRETO_4257,
+)
+PRUEBA_DECLARACION = Regla(
+    "La declaración de insalubridad la dicta la administración del trabajo de la provincia o de la "
+    "Ciudad de Buenos Aires donde está el establecimiento, con un dictamen técnico fundado",
+    "Res. MTEySS 434/2002, texto de la Res. MTEySS 860/2002",
+    URL_RES_434_2002,
+)
+
+
 def _tareas_penosas(
-    codigo: ActividadDiferencial, articulo: int, inciso: str, actividad: str, extra: str = ""
+    codigo: ActividadDiferencial,
+    articulo: int,
+    inciso: str,
+    actividad: str,
+    extra: str = "",
+    prueba: tuple[Regla, ...] = (),
 ) -> Actividad:
     edad_varon, edad_mujer, anios = (55, 52, 30) if articulo == 1 else (50, 50, 25)
     norma = f"Decreto 4257/68 art. {articulo} inc. {inciso}){extra}"
@@ -244,6 +304,13 @@ def _tareas_penosas(
             _sin_moratoria(),
             _compensacion(),
         ),
+        contribucion=Regla(
+            "Contribución patronal adicional de 2 puntos, que el Decreto 633/2018 restablece",
+            "Decreto 4257/68 art. 9 · Decreto 633/2018 art. 1 y anexo",
+            URL_DECRETO_4257,
+        ),
+        prueba=(PRUEBA_4257, *prueba),
+        norma_prorrateo=f"{norma} y art. 7",
     )
 
 
@@ -280,6 +347,132 @@ def _ley_20475(
             _compensacion(),
         ),
         modalidad=modalidad,
+        prueba=(
+            Regla(
+                "La disminución de más del 33 % de la capacidad la certifica una autoridad "
+                "sanitaria oficial",
+                "Ley 20.475 art. 1",
+                URL_LEY_20475,
+            ),
+        ),
+    )
+
+
+# Actividades por decreto de la tabla (anexo del Decreto 633/2018 y afines): reglas que no son
+# columnas de la tabla.
+REGLA_AVES = Regla(
+    "La Res. MTEySS 759/2010 equipara al personal de las plantas procesadoras de aves",
+    "Res. MTEySS 759/2010",
+    URL_RES_759_2010,
+)
+REGLAS_DE_TABLA: dict[str, tuple[Regla, ...]] = {
+    "decreto_937_74": (
+        Regla(
+            "La Res. MTEySS 1416/2023 aprueba un nomenclador enunciativo de los puestos "
+            "comprendidos",
+            "Res. MTEySS 1416/2023",
+            URL_RES_1416_2023,
+        ),
+    ),
+    "decreto_3555_72": (REGLA_AVES,),
+    "decreto_8746_72": (REGLA_AVES,),
+}
+PRUEBA_DE_TABLA: dict[str, tuple[Regla, ...]] = {
+    "decreto_2136_74": (
+        Regla(
+            "Las tareas comprendidas son las que detalla la Res. MTEySS 897/2015, y el empleador "
+            "consigna «servicios diferenciales» en las certificaciones de servicios y en las "
+            "declaraciones juradas",
+            "Res. MTEySS 897/2015",
+            URL_RES_897_2015,
+        ),
+    ),
+}
+
+
+def _familia(codigo: str) -> str:
+    """El código sin la modalidad: ley_20740_autonomo y ley_20740_dependencia son ley_20740."""
+    return codigo.removesuffix("_dependencia").removesuffix("_autonomo")
+
+
+def _limites_de_tabla(fila: FilaActividad) -> str:
+    v = f"{fila.edad_varon} años y {fila.anios_varon} de servicios"
+    m = f"{fila.edad_mujer} años y {fila.anios_mujer} de servicios"
+    if fila.sexos == ("mujer",):
+        return f"Solo mujeres: {m}"
+    if fila.sexos == ("varon",):
+        return f"Solo varones: {v}"
+    if fila.anios_varon != fila.anios_mujer:
+        return f"Varón: {v}; mujer: {m}"
+    if fila.edad_varon != fila.edad_mujer:
+        return (
+            f"{fila.edad_varon} años (varón) o {fila.edad_mujer} (mujer) y {fila.anios_varon} de "
+            "servicios"
+        )
+    return v
+
+
+def _de_tabla(fila: FilaActividad, filas: tuple[FilaActividad, ...]) -> Actividad:
+    """Una actividad de actividades_diferenciales.csv: tareas penosas, con prorrateo."""
+    if fila.codigo not in get_args(ActividadDiferencial):
+        raise ValueError(f"{fila.codigo} no está en ActividadDiferencial (motor/tipos.py).")
+    hermana = next(
+        (
+            f.codigo
+            for f in filas
+            if f.codigo != fila.codigo and _familia(f.codigo) == _familia(fila.codigo)
+        ),
+        None,
+    )
+    modalidad = NOMBRE_MODALIDAD[fila.modalidad]
+    regla_modalidad = f"Servicios del régimen {modalidad}"
+    if hermana is not None:
+        regla_modalidad += f"; los de la otra modalidad van con {hermana}"
+    else:
+        otra = "autonomo" if fila.modalidad == "dependencia" else "dependencia"
+        regla_modalidad += f": los servicios del régimen {NOMBRE_MODALIDAD[otra]} responden 422"
+    if fila.sexos is not None:
+        otro = "varón" if fila.sexos == ("mujer",) else "mujer"
+        regla_sexos = (
+            Regla(
+                f"Con un afiliado {otro}, la solicitud responde 422", fila.norma, fila.fuente_url
+            ),
+        )
+    else:
+        regla_sexos = ()
+    return Actividad(
+        codigo=fila.codigo,
+        regimen="tareas_penosas",
+        actividad=fila.actividad,
+        edad_varon=fila.edad_varon,
+        edad_mujer=fila.edad_mujer,
+        anios=fila.anios_varon,
+        anios_mujer=fila.anios_mujer if fila.anios_mujer != fila.anios_varon else None,
+        sexos=fila.sexos,
+        metodo="prorrateo",
+        norma=fila.norma,
+        fuente_url=fila.fuente_url,
+        modalidad=fila.modalidad,
+        reglas=(
+            Regla(f"{_limites_de_tabla(fila)}, en tareas habituales", fila.norma, fila.fuente_url),
+            *regla_sexos,
+            Regla(
+                "Con tareas de otra naturaleza, prorrateo de la edad y los servicios",
+                fila.norma_prorrateo,
+                fila.fuente_url,
+            ),
+            Regla(regla_modalidad, fila.norma, fila.fuente_url),
+            *REGLAS_DE_TABLA.get(fila.codigo, ()),
+            _sin_moratoria(),
+            _compensacion(),
+        ),
+        contribucion=(
+            Regla(fila.contribucion, fila.contribucion_norma, fila.contribucion_url)
+            if fila.contribucion
+            else None
+        ),
+        prueba=PRUEBA_DE_TABLA.get(fila.codigo, ()),
+        norma_prorrateo=fila.norma_prorrateo,
     )
 
 
@@ -328,6 +521,20 @@ _CATALOGO = (
             _sin_moratoria(),
             _compensacion(),
         ),
+        contribucion=Regla(
+            "Contribución patronal adicional escalonada: 2 %, 3 %, 4 % y, desde el cuarto año, 5 %",
+            "Ley 26.494 art. 2",
+            URL_LEY_26494,
+        ),
+        prueba=(
+            Regla(
+                "La constancia del IERIC y los registros de la UOCRA y de su obra social; como "
+                "prueba supletoria, la libreta del fondo de desempleo hasta el 31/03/2009 y la "
+                "credencial del IERIC después",
+                "Res. SSS 18/2009",
+                URL_RES_18_2009,
+            ),
+        ),
     ),
     Actividad(
         codigo="ley_26727",
@@ -365,6 +572,9 @@ _CATALOGO = (
                 URL_LEY_24241,
             ),
         ),
+        contribucion=Regla(
+            "Contribución patronal adicional de 2 puntos", "Ley 26.727 art. 80", URL_LEY_26727
+        ),
     ),
     _tareas_penosas(
         "decreto_4257_art1_a",
@@ -374,7 +584,11 @@ _CATALOGO = (
         "psiquiátricos",
     ),
     _tareas_penosas(
-        "decreto_4257_art1_b", 1, "b", "Cámaras frías, en tareas declaradas insalubres"
+        "decreto_4257_art1_b",
+        1,
+        "b",
+        "Cámaras frías, en tareas declaradas insalubres",
+        prueba=(PRUEBA_DECLARACION,),
     ),
     _tareas_penosas(
         "decreto_4257_art1_c",
@@ -400,6 +614,7 @@ _CATALOGO = (
         1,
         "f",
         "Lugares o ambientes declarados insalubres por la autoridad nacional",
+        prueba=(PRUEBA_DECLARACION,),
     ),
     _tareas_penosas(
         "decreto_4257_art2_a",
@@ -409,6 +624,10 @@ _CATALOGO = (
         ", sustituido por el Decreto 2338/69",
     ),
     _tareas_penosas("decreto_4257_art2_b", 2, "b", "Minas subterráneas"),
+    *(
+        _de_tabla(fila, tabla_actividades_diferenciales())
+        for fila in tabla_actividades_diferenciales()
+    ),
     _ley_20475("ley_20475_dependencia", 45, "en relación de dependencia", "dependencia"),
     _ley_20475("ley_20475_autonomo", 50, "como trabajador autónomo", "autonomo"),
     Actividad(
@@ -591,6 +810,7 @@ class _Limites:
     norma: str
     fuente: str
     fuente_url: str | None
+    norma_prorrateo: str
 
 
 def _validar_modalidad(actividad: Actividad, servicios) -> None:
@@ -612,7 +832,11 @@ def _validar_modalidad(actividad: Actividad, servicios) -> None:
             "requisitos rigen (issue #94)."
         )
     otra = next(
-        (a.codigo for a in _CATALOGO if a.regimen == actividad.regimen and a.modalidad == otros[0]),
+        (
+            a.codigo
+            for a in _CATALOGO
+            if _familia(a.codigo) == _familia(actividad.codigo) and a.modalidad == otros[0]
+        ),
         None,
     )
     raise ErrorDeSolicitud(
@@ -639,12 +863,32 @@ def _limites(s: SolicitudHaberInicial, regimen: RegimenDiferencial) -> _Limites:
         )
     declarados = s.requisitos_diferenciales
     codigo = s.actividad_diferencial or POR_DEFECTO.get(regimen)
+    if any(x.declaracion_insalubridad for x in s.servicios):
+        if regimen != "tareas_penosas" or any(
+            x.declaracion_insalubridad and x.regimen_diferencial != "tareas_penosas"
+            for x in s.servicios
+        ):
+            raise ErrorDeSolicitud(
+                "declaracion_insalubridad solo va en servicios con regimen_diferencial "
+                "tareas_penosas."
+            )
+        if codigo is not None and codigo not in CON_DECLARACION:
+            raise ErrorDeSolicitud(
+                f"declaracion_insalubridad va con {' o '.join(CON_DECLARACION)}, o con "
+                f"requisitos_diferenciales: la actividad {codigo} no depende de una declaración "
+                "de insalubridad."
+            )
     if codigo is not None:
         actividad = CATALOGO[codigo]
         if actividad.regimen != regimen:
             raise ErrorDeSolicitud(
                 f"La actividad {codigo} es del régimen {actividad.regimen} y los servicios son "
                 f"del régimen {regimen}."
+            )
+        if actividad.sexos is not None and s.afiliado.sexo not in actividad.sexos:
+            para = "mujeres" if actividad.sexos == ("mujer",) else "varones"
+            raise ErrorDeSolicitud(
+                f"La actividad {codigo} es solo para {para} ({actividad.norma})."
             )
         if declarados is not None:
             if s.actividad_diferencial is None:
@@ -663,7 +907,13 @@ def _limites(s: SolicitudHaberInicial, regimen: RegimenDiferencial) -> _Limites:
             else actividad.edad(s.afiliado.sexo)
         )
         return _Limites(
-            actividad, edad, actividad.anios, actividad.norma, FUENTE_BO, actividad.fuente_url
+            actividad,
+            edad,
+            actividad.anios_de(s.afiliado.sexo),
+            actividad.norma,
+            FUENTE_BO,
+            actividad.fuente_url,
+            actividad.norma_prorrateo or actividad.norma,
         )
     if declarados is None:
         raise ErrorDeSolicitud(
@@ -685,6 +935,7 @@ def _limites(s: SolicitudHaberInicial, regimen: RegimenDiferencial) -> _Limites:
         NORMA_DECLARADA[regimen],
         "Dato de entrada",
         None,
+        NORMA_DECLARADA[regimen],
     )
 
 
@@ -786,6 +1037,7 @@ def aplicar_regimen_diferencial(
         avisos.append(AVISO_SIMULTANEOS)
     if limites.actividad is None:
         avisos.append(AVISO_REQUISITOS_DECLARADOS)
+    paso_insalubridad = _anteriores_a_la_declaracion(con_aportes, avisos)
     caso = _Caso(
         regimen=regimen,
         limites=limites,
@@ -805,10 +1057,42 @@ def aplicar_regimen_diferencial(
         return _construccion(caso)
     if limites.actividad is not None and limites.actividad.metodo == "requisitos_propios":
         return _requisitos_propios(caso)
-    norma = f"Ley 24.241 art. 19 · {limites.norma}"
-    if limites.actividad is not None and regimen == "tareas_penosas":
-        norma += " y art. 7"
-    return _prorrateo(caso, norma, "prorrateo")
+    aplicado = _prorrateo(caso, f"Ley 24.241 art. 19 · {limites.norma_prorrateo}", "prorrateo")
+    if paso_insalubridad is None:
+        return aplicado
+    return replace(aplicado, pasos=(paso_insalubridad, *aplicado.pasos))
+
+
+def _anteriores_a_la_declaracion(servicios, avisos: list[str]) -> Paso | None:
+    """Meses del régimen anteriores a la declaración de insalubridad de su servicio: se computan
+    igual (CSJN, Moyano; criterio INSALUBRIDAD_ANTERIOR_A_LA_DECLARACION, issue #94)."""
+    anteriores = []
+    for x in servicios:
+        declaracion = x.declaracion_insalubridad
+        if declaracion is None or x.desde >= declaracion.fecha:
+            continue
+        hasta = min(x.hasta, declaracion.fecha - timedelta(days=1))
+        anteriores.append((x.desde, hasta, declaracion))
+    if not anteriores:
+        return None
+    criterios.aplicar(criterios.INSALUBRIDAD_ANTERIOR_A_LA_DECLARACION)
+    meses = _meses(unir_periodos([(desde, hasta) for desde, hasta, _ in anteriores]))
+    texto = f"{meses} {'mes' if meses == 1 else 'meses'}"
+    avisos.append(AVISO_INSALUBRIDAD.format(meses=texto))
+    tramos = "; ".join(
+        f"del {formato.fecha(desde)} al {formato.fecha(hasta)}, antes de la declaración del "
+        f"{formato.fecha(d.fecha)} ({d.norma})"
+        for desde, hasta, d in anteriores
+    )
+    return Paso(
+        "Servicios anteriores a la declaración de insalubridad",
+        texto,
+        "texto",
+        f"Servicios {tramos}: se computan en el régimen",
+        NORMA_INSALUBRIDAD,
+        FUENTE_BO,
+        URL_RES_434_2002,
+    )
 
 
 def _prorrateo(

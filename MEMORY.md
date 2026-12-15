@@ -26,6 +26,23 @@ Reglas:
 
 ## Claude
 
+### 2026-12-14 · claude/t122-backend-catalogo-diferenciales · backend del catálogo ampliado de tareas penosas (T-122, #345)
+
+- **Decisión:** las 19 actividades por decreto van en `data/actividades_diferenciales.csv`, con regla de frescura `por_norma`. Cada fila trae la edad, los años, los sexos, la modalidad, la norma del prorrateo y la contribución.
+  - `tablas/actividades_diferenciales.py` la valida y `_de_tabla` arma cada `Actividad`. Un código de la tabla tiene que estar en `ActividadDiferencial`.
+  - Las actividades con reglas propias siguen en Python: el Decreto 4257/68, construcción, rural, la Ley 20.475 y ceguera.
+- **Decisión:** el prorrateo cita la norma de cada actividad (`norma_prorrateo`).
+  - El Decreto 4257/68 sigue con «… y art. 7» y las de la tabla citan «Decreto N art. 2».
+  - Los dorados anteriores salen iguales y `VERSION_MOTOR` no cambia.
+- **Arreglo:** la sugerencia de modalidad de `_validar_modalidad` busca solo en la misma familia de códigos: `ley_20740_dependencia` sugiere `ley_20740_autonomo` y al revés. Antes buscaba en todo el régimen, y con el camionero autónomo en el catálogo, una actividad de tareas penosas con servicios como autónomo sugería al camionero.
+- **Decisión:** `declaracion_insalubridad` se valida en dos lugares:
+  - en la API (`ServicioEntrada`): solo con `regimen_diferencial: tareas_penosas`;
+  - en el motor (`_limites`): solo con `decreto_4257_art1_b`, `decreto_4257_art1_f` o `requisitos_diferenciales`.
+  - Los meses anteriores a la fecha se unen entre servicios y se informan en el paso «Servicios anteriores a la declaración de insalubridad», con el aviso y el criterio.
+- **Verificación:** 1609 tests, 39 nuevos (36 en `tests/test_actividades_diferenciales.py`), y ruff. Los tres dorados nuevos de T-121 salen exactos.
+- **Pendiente:** las etapas 2 a 8 de `docs/regimenes-especiales.md`. Para la etapa 3 (equivalencia del servicio diferencial en la PC y la PAP) falta que el humano elija la lectura.
+- **Pendiente para la otra parte:** la pantalla de T-123 (#346) puede llamar al backend real.
+
 ### 2026-12-14 · claude/t121-contrato-catalogo-diferenciales · catálogo ampliado de tareas penosas y declaración de insalubridad (T-121, #344, etapa 1 de #342)
 
 - **Contexto:** etapa 1 del plan de `docs/regimenes-especiales.md` (#342), que aprobó el humano. El catálogo tenía las actividades del Decreto 4257/68, y las demás actividades por decreto iban con `requisitos_diferenciales`.

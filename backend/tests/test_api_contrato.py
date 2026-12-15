@@ -7,13 +7,7 @@ import pytest
 
 from motor.pension import AVISO_CONCURRENCIA
 from motor.servicios import duracion
-from tests.contrato import (
-    catalogo_hasta_t122,
-    contrato,
-    ejemplo,
-    errores_contra,
-    sin_criterios,
-)
+from tests.contrato import contrato, ejemplo, errores_contra, sin_criterios
 
 METODOS = {"get", "post", "put", "patch", "delete"}
 
@@ -1136,10 +1130,10 @@ def test_catalogo_de_diferenciales_reproduce_el_ejemplo(cliente):
     respuesta = cliente.get("/v1/regimenes-diferenciales")
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == catalogo_hasta_t122(ejemplo(CATALOGO_DIFERENCIALES))
+    assert respuesta.json() == ejemplo(CATALOGO_DIFERENCIALES)
 
 
-@pytest.mark.parametrize("nombre", DORADOS_DEL_CATALOGO[:2])  # hasta T-122, solo los de antes
+@pytest.mark.parametrize("nombre", DORADOS_DEL_CATALOGO)
 def test_diferenciales_del_catalogo_reproducen_el_ejemplo_dorado(cliente, nombre):
     respuesta = cliente.post("/v1/haber-inicial", json=ejemplo(f"{nombre}.solicitud.json"))
 
