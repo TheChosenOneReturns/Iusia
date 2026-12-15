@@ -39,6 +39,7 @@ from motor.tipos import (
     ActividadDiferencial,
     CargoEspecial,
     DatosRegimenEspecial,
+    DeclaracionInsalubridad,
     ModoPromedio,
     RequisitosDiferenciales,
     Simultaneidad,
@@ -95,6 +96,14 @@ DIFERENCIALES_CON_REQUISITOS_FIJOS = {"construccion", "rural"}
 EDAD_GENERAL = {"mujer": 60, "varon": 65}
 
 
+class DeclaracionInsalubridadEntrada(_Estricto):
+    fecha: date
+    norma: str = Field(min_length=1, max_length=200)
+
+    def a_motor(self) -> DeclaracionInsalubridad:
+        return DeclaracionInsalubridad(self.fecha, self.norma.strip())
+
+
 class ServicioEntrada(_Estricto):
     desde: date
     hasta: date
@@ -104,11 +113,16 @@ class ServicioEntrada(_Estricto):
     moratoria: bool = False
     """No es aporte efectivo para el suplemento del art. 125 bis."""
     regimen_moratoria: Literal["ley_24476", "ley_27705"] | None = None
+    declaracion_insalubridad: DeclaracionInsalubridadEntrada | None = None
 
     @model_validator(mode="after")
     def _regimen_con_moratoria(self):
         if self.regimen_moratoria and not self.moratoria:
             raise ValueError("regimen_moratoria solo vale con moratoria: true.")
+        if self.declaracion_insalubridad and self.regimen_diferencial != "tareas_penosas":
+            raise ValueError(
+                "declaracion_insalubridad solo va con regimen_diferencial: tareas_penosas."
+            )
         return self
 
     def a_motor(self) -> Servicio:
@@ -120,6 +134,7 @@ class ServicioEntrada(_Estricto):
             self.regimen_diferencial,
             self.moratoria,
             self.regimen_moratoria,
+            self.declaracion_insalubridad.a_motor() if self.declaracion_insalubridad else None,
         )
 
 

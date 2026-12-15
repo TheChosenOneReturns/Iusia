@@ -1,5 +1,5 @@
 {
-  "summary": "Registro vigente: 43 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
+  "summary": "Registro vigente: 44 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
   "value": {
     "criterios": [
       {
@@ -188,6 +188,15 @@
         "descripcion": "Los meses de moratoria cuentan como servicios comunes: no acreditan actividad en un régimen diferencial.",
         "norma": "Ley 27.705 arts. 7 y 17",
         "estado": "pendiente",
+        "issue": 94
+      },
+      {
+        "id": "INSALUBRIDAD_ANTERIOR_A_LA_DECLARACION",
+        "nombre": "Servicios anteriores a la declaración de insalubridad",
+        "descripcion": "Los servicios en un lugar declarado insalubre se computan en el régimen diferencial también antes de la fecha de la declaración, como resolvieron la CSJN en Moyano (la falta de declaración previa no impide el régimen) y la CFSS, Sala I, en Cabral. En sede administrativa pueden computarse solo desde la declaración.",
+        "norma": "Decreto 4257/68 art. 1 inc. f) · Res. MTEySS 434/2002",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-75332/texto",
         "issue": 94
       },
       {

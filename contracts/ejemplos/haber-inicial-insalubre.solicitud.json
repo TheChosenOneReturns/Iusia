@@ -1,0 +1,34 @@
+{
+  "summary": "Dorado (datos ficticios): mujer de 54 años, 4 años comunes y 26 en un lugar declarado insalubre (Decreto 4257/68 art. 1 inc. f) recién el 01/03/2010, promedio actualizado de $1.100.000",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "prestacion": "jubilacion_ordinaria",
+    "criterio_actualizacion": "oficial",
+    "afiliado": {
+      "sexo": "mujer",
+      "fecha_nacimiento": "1972-03-20"
+    },
+    "servicios": [
+      {
+        "desde": "1996-11-01",
+        "hasta": "2000-10-31",
+        "tipo": "dependencia",
+        "con_aportes": true
+      },
+      {
+        "desde": "2000-11-01",
+        "hasta": "2026-10-31",
+        "tipo": "dependencia",
+        "con_aportes": true,
+        "regimen_diferencial": "tareas_penosas",
+        "declaracion_insalubridad": {
+          "fecha": "2010-03-01",
+          "norma": "Res. ST 45/2010 de la provincia (ficticia)"
+        }
+      }
+    ],
+    "promedio_actualizado": "1100000.00",
+    "actividad_diferencial": "decreto_4257_art1_f"
+  }
+}
