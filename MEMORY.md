@@ -26,6 +26,31 @@ Reglas:
 
 ## Claude
 
+### 2026-12-15 · humano/landing-escenas · la landing con escenas que se mueven (pedido por el humano)
+
+- **Contexto:** los cambios los hizo el humano en su copia local. claude los pasó a una rama desde `main`, los verificó y abrió el PR. `Heroe.tsx` se fusionó con el modo liviano de #340.
+- **Cambios:**
+  - **Héroe:** el laurel sube en doble hélice alrededor de la columna, en verde y con brillo. Sale la nota «30 días de prueba».
+  - **La cifra se dicta:** la balanza es una obra por fases (`balanza-pliego.ts`). El travesaño y los platillos oscilan al entrar en vista y se inclinan según el término elegido; el pedestal queda quieto.
+  - **Oficial y judicial:** el compás pasa a dos pliegos, «oficial» y «judicial», con un reloj de arena en el medio. El archivo sigue siendo `compas-escalas.svg`.
+  - **Confidencialidad:** cada promesa lleva una escena animada en lugar del ícono. Salen el título visible y el diagrama del PDF local; queda un `h2` para el lector de pantalla.
+  - **Los datos:** la pluma recorre un gráfico escalonado de movilidad.
+  - **Cierre:** un sol semicircular completo, con 37 rayos, arcos y una órbita. Sale la nota de los 30 días.
+  - **Banda de emisión:** un destello la recorre cada 9 s.
+- **Decisión:** cada bucle se detiene fuera de la vista (`usePausado`) y no corre con movimiento reducido.
+- **Verificación:**
+  - tipos, lint, los 11 tests de la landing, el build de la app y el del sitio, y `sitio:revisar`;
+  - e2e en Chrome: 26 de 26 del sitio. De la app, el de la landing falló una vez por tiempo junto con `smoke` y solo pasó 9 de 9;
+  - `generar-landing.mjs` reproduce los grabados sin diferencias;
+  - capturas a 1440 px en claro y oscuro y a 390 px, sin desborde ni errores en la consola.
+- **No verificado:** la suite unitaria completa y los cuadros por segundo en un equipo lento.
+- **Pendiente:**
+  - los bucles nuevos no siguen el modo liviano (la regla de `index.css` no nombra la landing);
+  - quedan sin uso los estilos `.s-pdf-local*` y `.landing-heroe-nota`, y el grabado `pluma-expediente.svg`;
+  - `frontend/sitio/DESIGN.md` §7 y §8 describe la versión anterior;
+  - «30 días de prueba» sigue en las preguntas frecuentes y en el llamado de las páginas internas del sitio.
+- **Pendiente para la otra parte:** revisar el PR.
+
 ### 2026-12-15 · humano/t129-frontend-equivalencia-diferencial · pantalla de los años diferenciales equivalentes (T-129, #361, etapa 3 de #342)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Sale de `humano/t126-frontend-movilidad-especial` (#358) y lleva T-127 y T-128: va después de #356 y de #358.

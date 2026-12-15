@@ -87,8 +87,7 @@ export function OficialYJudicial() {
   const pausado = usePausado(grillaRef)
   const puedeAnimar = usePuedeAnimar()
   const { scrollYProgress } = useScroll({ target: grillaRef, offset: ['start end', 'end start'] })
-  const yCompas = useTransform(scrollYProgress, [0, 1], [-14, 14])
-  const rotarCompas = useTransform(scrollYProgress, [0, 1], [-4.5, 4.5])
+  const yCompas = useTransform(scrollYProgress, [0, 1], [-12, 12])
 
   const [vista, setVista] = useState<VistaOficial>('liquidacion')
   const svgRef = useRef<SVGSVGElement>(null)
@@ -150,7 +149,7 @@ export function OficialYJudicial() {
           <m.div
             className="landing-oficial-compas"
             aria-hidden="true"
-            style={puedeAnimar ? { y: yCompas, rotate: rotarCompas } : undefined}
+            style={puedeAnimar ? { y: yCompas } : undefined}
           >
             <GrabadoTrazado svgRaw={compasEscalasSvg} viewBox="0 0 520 320" modo="revelado" />
           </m.div>

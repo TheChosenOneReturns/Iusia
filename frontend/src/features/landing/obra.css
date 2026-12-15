@@ -23,6 +23,13 @@
 .s-obra [data-tinta="jade"] { --obra-tinta: var(--s-jade); }
 .s-obra [data-tinta="sello"] { --obra-tinta: var(--s-sello); }
 .s-obra [data-tinta="lacre"] { --obra-tinta: var(--s-lacre); }
+.s-obra [data-tinta="violeta"] { --obra-tinta: color-mix(in srgb, var(--s-violeta) 72%, var(--s-tinta-suave)); }
+.s-obra [data-tinta="laurel"] {
+  --obra-tinta: light-dark(#14a37f, #4ef5b5);
+  filter:
+    drop-shadow(0 0 4px color-mix(in srgb, var(--obra-tinta) 70%, transparent))
+    drop-shadow(0 0 11px color-mix(in srgb, var(--obra-tinta) 42%, transparent));
+}
 
 .s-obra :is(.s-obra-contorno, .s-obra-pieza) { stroke: color-mix(in srgb, var(--obra-tinta) 70%, transparent); }
 .s-obra :is(.s-obra-rayado, .s-obra-pieza[data-rayado]) { stroke: color-mix(in srgb, var(--obra-tinta) 35%, transparent); }
@@ -88,9 +95,11 @@
   from { opacity: 0.6; }
 }
 
-/* Sobre la noche: la tinta de la noche y el oro de la noche. */
+/* Sobre la noche: la tinta de la noche, el oro, el violeta suave y el laurel en pátina clásica. */
 .landing-noche .s-obra { --obra-tinta: var(--s-noche-tinta); }
 .landing-noche .s-obra [data-tinta="oro"] { --obra-tinta: var(--s-noche-oro); }
+.landing-noche .s-obra [data-tinta="violeta"] { --obra-tinta: color-mix(in srgb, var(--s-noche-lila) 78%, var(--s-noche-tinta)); }
+.landing-noche .s-obra [data-tinta="laurel"] { --obra-tinta: #4ef5b5; }
 
 @media (forced-colors: active) {
   .s-obra { display: none; }

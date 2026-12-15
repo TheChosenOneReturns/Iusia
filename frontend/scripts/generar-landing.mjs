@@ -25,142 +25,83 @@ import { Grabado, campo, enPoligono, laurel, rayos } from './grabados/base.mjs'
 const TAU = Math.PI * 2
 mkdirSync(new URL('../src/assets/grabados/landing', import.meta.url), { recursive: true })
 
-// ── 1. balanza-pliego.svg (420 × 180)
-{
-  const W = 420
-  const H = 180
-  const g = new Grabado(W, H)
-  const cx = W / 2
-  const cy = 78
+// ── 1. balanza-pliego movida debajo como obra por fases (`guardarPieza`) ────────────────────────────────────
 
-  // Medallón guilloché detrás del fulcro
-  const R = 32
-  g.elipse('medio', cx, cy, R, R, { n: 48 })
-  g.elipse('fino', cx, cy, R - 4.5, R - 4.5, { n: 44 })
-  for (let k = 0; k < 12; k++) {
-    const a = (k / 12) * TAU
-    g.elipse('fino', cx + 11 * Math.cos(a), cy + 11 * Math.sin(a), 12.5, 12.5, { n: 28 })
-  }
-  const solidoMedallon = (x, y) => Math.hypot(x - cx, y - cy) <= R + 3
-  rayos(g, solidoMedallon, cx, cy, { rx: 64, ry: 48, ox: cx, oy: cy, paso: 6, desde: R + 5 })
-
-  // Astil central y pedestal escalonado
-  g.line('grueso', cx, 26, cx, 144)
-  g.line('medio', cx - 3.5, 48, cx - 3.5, 140)
-  g.line('medio', cx + 3.5, 48, cx + 3.5, 140)
-  g.elipse('medio', cx, 22, 4.5, 4.5, { n: 20 })
-  g.line('fino', cx, 11, cx, 17.5)
-  g.poly('grueso', [[cx - 28, 144], [cx + 28, 144], [cx + 34, 151], [cx - 34, 151]], true)
-  g.poly('medio', [[cx - 42, 151], [cx + 42, 151], [cx + 46, 159], [cx - 46, 159]], true)
-
-  // Travesaño equilibrado con volutas en los extremos
-  const yTrabe = 50
-  g.curva('grueso', (t) => {
-    const x = cx - 108 + 216 * t
-    const arco = Math.sin(Math.PI * t) * 4.5
-    return [x, yTrabe - arco]
-  }, 48)
-  g.curva('fino', (t) => [cx - 104 + 208 * t, yTrabe + 3 - Math.sin(Math.PI * t) * 2], 40)
-  for (const s of [-1, 1]) {
-    const px = cx + s * 102
-    g.elipse('medio', px, yTrabe + 1, 3.2, 3.2, { n: 16 })
-    // Cadenas y platillo
-    g.line('fino', px, yTrabe + 4, px - 26, 108)
-    g.line('fino', px, yTrabe + 4, px + 26, 108)
-    g.line('fino', px, yTrabe + 4, px, 108)
-    g.poly('medio', [[px - 31, 108], [px + 31, 108]], false)
-    g.curva('grueso', (t) => [px - 30 + 60 * t, 108 + 11 * Math.sin(Math.PI * t)], 24)
-    g.curva('fino', (t) => [px - 22 + 44 * t, 112 + 5 * Math.sin(Math.PI * t)], 18)
-  }
-
-  // Laureles simétricos abrazando la base
-  for (const s of [-1, 1]) {
-    laurel(
-      g,
-      (t) => [
-        cx + s * (26 + 112 * t),
-        156 - 24 * Math.sin(t * Math.PI * 0.68) - 20 * t * t,
-      ],
-      { hojas: 8, largo: 11.5, ancho: 2.7, abre: 0.78 },
-    )
-    // Filetes laterales que cierran la proporción de pliego
-    g.line('medio', cx + s * 142, 84, cx + s * 200, 84)
-    g.line('fino', cx + s * 148, 88.5, cx + s * 188, 88.5)
-    g.elipse('fino', cx + s * 204, 84, 1.5, 1.5, { n: 8 })
-  }
-
-  g.save('landing/balanza-pliego.svg')
-}
-
-// ── 2. compas-escalas.svg (520 × 320)
+// ── 2. compas-escalas.svg (520 × 320): díptico «Oficial y judicial, lado a lado» con reloj de arena
 {
   const W = 520
   const H = 320
   const g = new Grabado(W, H)
-  const px = W / 2
-  const py = 54
 
-  // Arcos graduados concéntricos (escala de contraste normativo)
-  const arcos = [
-    { r: 148, desde: 0.24 * Math.PI, hasta: 0.76 * Math.PI, grosor: 'fino' },
-    { r: 174, desde: 0.21 * Math.PI, hasta: 0.79 * Math.PI, grosor: 'medio' },
-    { r: 212, desde: 0.18 * Math.PI, hasta: 0.82 * Math.PI, grosor: 'medio' },
-    { r: 222, desde: 0.18 * Math.PI, hasta: 0.82 * Math.PI, grosor: 'fino' },
-  ]
-  for (const { r, desde, hasta, grosor } of arcos) {
-    g.elipse(grosor, px, py, r, r, { desde, hasta, n: 64 })
+  // Pliego izquierdo: «Oficial» (decreto/tabla de borde recto)
+  g.rect('grueso', 42, 58, 198, 264)
+  g.rect('fino', 50, 66, 190, 256)
+  g.line('medio', 50, 92, 190, 92)
+  g.line('fino', 50, 97, 190, 97)
+  // Emblema oficial en cabecera (rombo con centro)
+  g.poly('medio', [[120, 72], [128, 79], [120, 86], [112, 79]], true)
+  g.elipse('fino', 120, 79, 2.2, 2.2, { n: 12 })
+  // 7 renglones normativos tabulados
+  for (let i = 0; i < 7; i++) {
+    const y = 116 + i * 18
+    const fin = i === 6 ? 142 : i % 2 === 0 ? 176 : 162
+    g.line(i === 0 ? 'medio' : 'fino', 62, y, fin, y)
   }
+  // Borde de achurado fino al pie del pliego oficial
+  g.hatch('fino', (x, y) => x >= 56 && x <= 184 && y >= 238 && y <= 250, 56, 184, 238, 250, 4.5)
 
-  // Marcas radiales de graduación en el arco exterior
-  const angMin = 0.2 * Math.PI
-  const angMax = 0.8 * Math.PI
-  const pasos = 48
-  for (let i = 0; i <= pasos; i++) {
-    const a = angMin + ((angMax - angMin) * i) / pasos
-    const mayor = i % 6 === 0
-    const media = i % 3 === 0
-    const r0 = mayor ? 196 : media ? 203 : 207
-    const r1 = 212
-    g.line(mayor ? 'medio' : 'fino', px + r0 * Math.cos(a), py + r0 * Math.sin(a), px + r1 * Math.cos(a), py + r1 * Math.sin(a))
+  // Pliego derecho: «Judicial» (fallo con frontón neoclásico y sello lacrado)
+  const arco = Array.from({ length: 25 }, (_, i) => {
+    const t = i / 24
+    return [322 + 156 * t, 58 - 26 * Math.sin(Math.PI * t)]
+  })
+  const arcoInt = Array.from({ length: 21 }, (_, i) => {
+    const t = i / 20
+    return [330 + 140 * t, 64 - 20 * Math.sin(Math.PI * t)]
+  })
+  g.poly('grueso', [[322, 58], ...arco, [478, 58], [478, 264], [322, 264]], true)
+  g.poly('fino', [[330, 66], ...arcoInt, [470, 66], [470, 256], [330, 256]], true)
+  g.line('medio', 330, 92, 470, 92)
+  g.line('fino', 330, 97, 470, 97)
+  // 7 renglones del fallo judicial
+  for (let i = 0; i < 7; i++) {
+    const y = 116 + i * 18
+    const fin = i >= 5 ? 416 : i % 2 === 0 ? 454 : 440
+    g.line(i === 0 ? 'medio' : 'fino', 344, y, fin, y)
   }
+  // Sello circular de sentencia al pie derecho
+  g.elipse('medio', 442, 234, 14, 14, { n: 28 })
+  g.elipse('fino', 442, 234, 9.5, 9.5, { n: 20 })
+  g.elipse('fino', 442, 234, 3, 3, { n: 12 })
 
-  // Arco micrométrico interior del compás
-  g.elipse('medio', px, py, 96, 96, { desde: 0.34 * Math.PI, hasta: 0.66 * Math.PI, n: 32 })
-  g.elipse('fino', px, py, 102, 102, { desde: 0.36 * Math.PI, hasta: 0.64 * Math.PI, n: 28 })
-  // Tornillo micrométrico central en el arco
-  g.elipse('medio', px, py + 99, 5.5, 5.5, { n: 20 })
-  g.line('fino', px - 12, py + 99, px + 12, py + 99)
-
-  // Cabeza y perilla superior del compás
-  g.line('grueso', px, 14, px, 38)
-  g.poly('medio', [[px - 7, 16], [px + 7, 16], [px + 5, 28], [px - 5, 28]], true)
-  g.elipse('grueso', px, py, 15, 15, { n: 36 })
-  g.elipse('medio', px, py, 8.5, 8.5, { n: 24 })
-  g.elipse('fino', px, py, 3, 3, { n: 12 })
-
-  // Dos patas de precisión con bisel y achurado interior
+  // Reloj de arena clásico en el centro (movilidad mes a mes e intereses)
+  const cx = 260
+  const cy = 160
+  g.rect('grueso', cx - 34, 90, cx + 34, 98)
+  g.rect('grueso', cx - 34, 222, cx + 34, 230)
+  g.line('fino', cx - 28, 100, cx - 28, 220)
+  g.line('fino', cx + 28, 100, cx + 28, 220)
+  // Ampollas simétricas unidas en el cuello (cx, cy)
   for (const s of [-1, 1]) {
-    const base = Math.PI / 2 - s * 0.34
-    const ext = (dist, off) => [
-      px + dist * Math.cos(base) - off * Math.sin(base),
-      py + dist * Math.sin(base) + off * Math.cos(base),
-    ]
-    const pol = [
-      ext(15, s * 9),
-      ext(175, s * 6.5),
-      ext(236, 0),
-      ext(175, -s * 5),
-      ext(15, -s * 7),
-    ]
-    g.poly('grueso', pol, true)
-    // Nervadura central de la pata
-    g.line('medio', ...ext(20, 0), ...ext(218, 0))
-    // Remate de punta acerada
-    g.line('fino', ...ext(185, s * 4.5), ...ext(185, -s * 4))
-    // Líneas de achurado dentro del bisel exterior
-    for (let d = 32; d <= 164; d += 12) {
-      g.line('fino', ...ext(d, s * 1.5), ...ext(d + 5, s * 6.2))
-    }
+    g.curva('medio', (t) => {
+      const y = 98 + 124 * t
+      const ancho = 23 * Math.cos(Math.PI * t) ** 2 * (1 - 0.12 * Math.sin(Math.PI * t))
+      const a = 3 + 20 * Math.abs(Math.cos(Math.PI * t)) ** 1.35
+      return [cx + s * Math.max(a, Math.abs(ancho)), y]
+    }, 44)
+  }
+  // Arena superior, hilo central y montículo inferior
+  g.line('fino', cx - 14, 134, cx + 14, 134)
+  g.line('fino', cx, 136, cx, 218)
+  g.curva('fino', (t) => [cx - 20 + 40 * t, 220 - 18 * Math.sin(Math.PI * t)], 20)
+  g.hatch('fino', (x, y) => y > 205 && y < 220 && Math.abs(x - cx) < (y - 202) * 1.15, cx - 20, cx + 20, 205, 220, 3.8)
+
+  // Flechas bidireccionales de contraste (lado a lado)
+  for (const yFlecha of [132, 188]) {
+    g.line('medio', 206, yFlecha, 226, yFlecha)
+    g.poly('fino', [[211, yFlecha - 3.5], [206, yFlecha], [211, yFlecha + 3.5]])
+    g.line('medio', 294, yFlecha, 314, yFlecha)
+    g.poly('fino', [[309, yFlecha - 3.5], [314, yFlecha], [309, yFlecha + 3.5]])
   }
 
   g.save('landing/compas-escalas.svg')
@@ -429,6 +370,91 @@ function enHoja(cx, cy, w, h, grados) {
   }
 }
 
+// ── 6b. balanza-pliego (420 × 180): obra por fases estilo ObraGrabada («La cifra se dicta») ─────────────────────
+{
+  const W = 420
+  const H = 180
+  const g = new Grabado(W, H)
+  const cx = W / 2
+  const cy = 78
+  const R = 32
+  const yTrabe = 50
+
+  // 1. Guías de trazado del dibujante (quedan tenues)
+  g.fase('guias', 0, 0.32, { guia: true, soloObra: true })
+  g.line('fino', cx, 6, cx, 168)
+  g.line('fino', 84, yTrabe, 336, yTrabe)
+  g.line('fino', 124, 159, 296, 159)
+  g.elipse('fino', cx, cy, R, R, { n: 48 })
+
+  // 2. Contorno exterior calcográfico con esquinas ochavadas (sin laureles)
+  g.fase('contorno', 0.15, 0.48, { tinta: 'violeta' })
+  const marco = (m, c) => [
+    [m + c, m], [W - m - c, m], [W - m, m + c],
+    [W - m, H - m - c], [W - m - c, H - m], [m + c, H - m],
+    [m, H - m - c], [m, m + c],
+  ]
+  g.poly('medio', marco(14, 12), true)
+  g.poly('fino', marco(20, 9), true)
+  for (const sx of [-1, 1]) {
+    for (const sy of [-1, 1]) {
+      const vx = sx < 0 ? 22 : W - 22
+      const vy = sy < 0 ? 22 : H - 22
+      g.line('fino', vx, vy, vx + sx * 8, vy + sy * 8)
+    }
+  }
+
+  // 3. Astil central y pedestal escalonado (tinta base)
+  g.fase('pedestal', 0.35, 0.45)
+  g.line('grueso', cx, 26, cx, 144)
+  g.line('medio', cx - 3.5, 48, cx - 3.5, 140)
+  g.line('medio', cx + 3.5, 48, cx + 3.5, 140)
+  g.elipse('medio', cx, 22, 4.5, 4.5, { n: 20 })
+  g.line('fino', cx, 11, cx, 17.5)
+  g.poly('grueso', [[cx - 28, 144], [cx + 28, 144], [cx + 34, 151], [cx - 34, 151]], true)
+  g.poly('medio', [[cx - 42, 151], [cx + 42, 151], [cx + 46, 159], [cx - 46, 159]], true)
+
+  // 4. Medallón guilloché detrás del fulcro (violeta armónico)
+  g.fase('medallon', 0.7, 0.45, { tinta: 'violeta' })
+  g.elipse('medio', cx, cy, R, R, { n: 48 })
+  g.elipse('fino', cx, cy, R - 4.5, R - 4.5, { n: 44 })
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * TAU
+    g.elipse('fino', cx + 11 * Math.cos(a), cy + 11 * Math.sin(a), 12.5, 12.5, { n: 28 })
+  }
+
+  // 5. Rayos de gloria con destello de cometa (violeta armónico)
+  g.fase('rayos', 1.0, 0.5, { luz: true, tinta: 'violeta' })
+  const solidoMedallon = (x, y) => Math.hypot(x - cx, y - cy) <= R + 3
+  rayos(g, solidoMedallon, cx, cy, { rx: 64, ry: 48, ox: cx, oy: cy, paso: 6, desde: R + 5 })
+
+  // 6. Travesaño móvil con sus anillas de pivote (dorado equilibrado)
+  g.fase('travesano', 1.25, 0.45, { tinta: 'oro' })
+  g.curva('grueso', (t) => {
+    const x = cx - 108 + 216 * t
+    const arco = Math.sin(Math.PI * t) * 4.5
+    return [x, yTrabe - arco]
+  }, 48)
+  g.curva('fino', (t) => [cx - 104 + 208 * t, yTrabe + 3 - Math.sin(Math.PI * t) * 2], 40)
+  for (const s of [-1, 1]) {
+    g.elipse('medio', cx + s * 102, yTrabe + 1, 3.2, 3.2, { n: 16 })
+  }
+
+  // 7 y 8. Plataformas de pesaje izquierda y derecha independientes (dorado)
+  for (const [id, s] of [['platillo-izq', -1], ['platillo-der', 1]]) {
+    g.fase(id, 1.5, 0.48, { tinta: 'oro' })
+    const px = cx + s * 102
+    g.line('fino', px, yTrabe + 4, px - 26, 108)
+    g.line('fino', px, yTrabe + 4, px + 26, 108)
+    g.line('fino', px, yTrabe + 4, px, 108)
+    g.poly('medio', [[px - 31, 108], [px + 31, 108]], false)
+    g.curva('grueso', (t) => [px - 30 + 60 * t, 108 + 11 * Math.sin(Math.PI * t)], 24)
+    g.curva('fino', (t) => [px - 22 + 44 * t, 112 + 5 * Math.sin(Math.PI * t)], 18)
+  }
+
+  guardarPieza(g, 'balanza-pliego', 'BALANZA_PLIEGO')
+}
+
 // ── 7. columna-laurel (600 × 640): el héroe ──────────────────────────────────────────────────────────────────
 {
   const W = 600
@@ -451,10 +477,41 @@ function enHoja(cx, cy, w, h, grados) {
   const enColumna = (x, y) => Math.abs(x - cx) <= semiancho(y)
   const SOL = { x: cx, y: 181 }
 
-  // Las ramas de laurel: nacen cruzadas al pie y suben abrazando la columna hasta el capitel.
-  const ramas = [-1, 1].map((lado) => bezier([cx + lado * 16, 620], [cx + lado * 262, 604], [cx + lado * 198, 236]))
-  const tallos = ramas.map((f) => Array.from({ length: 90 }, (_, i) => f(i / 89)))
-  const enLaurel = cercaDe(tallos.flat(), 24)
+  /**
+   * Doble hélice de laurel griego clásico rodeando el pilar desde la basa hasta el capitel.
+   * `cos(theta)` indica profundidad: positivo adelante del fuste, negativo detrás del mármol.
+   */
+  function radioEnvolvente(y) {
+    const base = semiancho(y)
+    return (base > 0 ? base : 66) + 13
+  }
+  const helices = [
+    { id: 'laurel-izq', fase0: -0.48 * Math.PI, giro: 2.25 * Math.PI },
+    { id: 'laurel-der', fase0: 0.56 * Math.PI, giro: -2.25 * Math.PI },
+  ]
+  function puntoHelice(h, t) {
+    const theta = h.fase0 + h.giro * t
+    const yBase = 574 - 348 * t
+    const y = yBase + 7 * Math.cos(theta)
+    const r = radioEnvolvente(y)
+    const x = cx + r * Math.sin(theta)
+    const z = Math.cos(theta)
+    return { x, y, z, theta }
+  }
+
+  // Muestreo previo para recortar detrás de la columna y cortar las estrías detrás del laurel frontal.
+  const puntosLaurelTodos = []
+  const puntosLaurelFrente = []
+  for (const h of helices) {
+    const n = 120
+    for (let i = 0; i <= n; i++) {
+      const p = puntoHelice(h, i / n)
+      puntosLaurelTodos.push([p.x, p.y])
+      if (p.z >= -0.05) puntosLaurelFrente.push([p.x, p.y])
+    }
+  }
+  const enLaurel = cercaDe(puntosLaurelTodos, 22)
+  const enLaurelFrente = cercaDe(puntosLaurelFrente, 12)
 
   // Guías del dibujante: el eje, la línea de tierra, el ábaco y el círculo del aro. Quedan tenues.
   g.fase('guias', 0, 0.45, { guia: true, soloObra: true })
@@ -473,17 +530,20 @@ function enHoja(cx, cy, w, h, grados) {
     g.elipse('medio', cx + mitad - radio, (y1 + y2) / 2, radio, (y2 - y1) / 2, { desde: -Math.PI / 2, hasta: Math.PI / 2 })
   }
   g.curva('medio', (t) => [cx - 82 + 164 * t, 540 + 3 * Math.sin(Math.PI * t)], 24)
-  g.hatch('fino', (x, y) => x > cx + 8 && enColumna(x, y) && Math.abs(x - cx) < semiancho(y) - 3, cx, cx + 112, 520, 590, 4.2)
+  g.hatch('fino', (x, y) => x > cx + 8 && enColumna(x, y) && Math.abs(x - cx) < semiancho(y) - 3 && !enLaurelFrente(x, y), cx, cx + 112, 520, 590, 4.2)
 
-  // El fuste: los cantos y las estrías, de a una, de izquierda a derecha.
+  // El fuste: los cantos y las estrías recortadas detrás de las enredaderas frontales para lograr relieve 3D.
   g.fase('fuste', 0.82, 0.92)
-  g.line('grueso', cx - 58, 232, cx - 66, 516)
-  g.line('grueso', cx + 58, 232, cx + 66, 516)
+  g.trazo('grueso', Array.from({ length: 40 }, (_, i) => { const t = i / 39; return [cx - 58 - 8 * t, 232 + 284 * t] }), enLaurelFrente)
+  g.trazo('grueso', Array.from({ length: 40 }, (_, i) => { const t = i / 39; return [cx + 58 + 8 * t, 232 + 284 * t] }), enLaurelFrente)
   for (let k = 1; k <= 7; k++) {
     const u = k / 8
-    g.line('medio', cx - 58 + 116 * u, 238, cx - 66 + 132 * u, 510)
+    g.trazo('medio', Array.from({ length: 40 }, (_, i) => {
+      const t = i / 39
+      return [cx - 58 + 116 * u + (-8 + 16 * u) * t, 238 + 272 * t]
+    }), enLaurelFrente)
   }
-  g.vhatch('fino', (x, y) => y > 236 && y < 512 && x > cx + 26 && Math.abs(x - cx) < semiancho(y) - 4, cx + 26, cx + 66, 236, 512, 4.6)
+  g.vhatch('fino', (x, y) => y > 236 && y < 512 && x > cx + 26 && Math.abs(x - cx) < semiancho(y) - 4 && !enLaurelFrente(x, y), cx + 26, cx + 66, 236, 512, 4.6)
 
   // El capitel: collarino, equino curvo y ábaco.
   g.fase('capitel', 1.6, 0.7)
@@ -494,14 +554,63 @@ function enHoja(cx, cy, w, h, grados) {
   g.hatch('fino', (x, y) => x > cx + 20 && y > 177 && y < 192 && x < cx + 101, cx + 20, cx + 101, 178, 192, 3.6)
   g.dhatch('fino', (x, y) => y > 196 && y < 220 && x > cx + 10 && Math.abs(x - cx) < semiancho(y) - 3, cx, cx + 92, 195, 221, 4.4, -0.9)
 
-  // El laurel, en oro: las hojas de a pares, de abajo hacia arriba, las dos ramas a la vez.
-  ramas.forEach((f, i) => {
-    g.fase(i === 0 ? 'laurel-izq' : 'laurel-der', 2.0, 0.85, { tinta: 'oro' })
-    ramaDeLaurel(g, f, { hojas: 17, largo: 36, ancho: 6.5, abre: 0.5, oculto: enColumna })
+  // Los laureles griegos en pátina clásica: envuelven la columna en doble hélice, con nervadura y bayas.
+  helices.forEach((h) => {
+    g.fase(h.id, 2.0, 0.85, { tinta: 'laurel' })
+    const n = 96
+    const pts = Array.from({ length: n + 1 }, (_, i) => puntoHelice(h, i / n))
+    // Dibujar tramos del tallo según profundidad (delante vs. detrás del mármol)
+    let tramo = []
+    let frenteActual = pts[0].z >= -0.05
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i]
+      const esFrente = p.z >= -0.05
+      if (esFrente !== frenteActual) {
+        tramo.push([p.x, p.y])
+        g.trazo('medio', tramo, frenteActual ? undefined : enColumna)
+        tramo = [[p.x, p.y]]
+        frenteActual = esFrente
+      } else {
+        tramo.push([p.x, p.y])
+      }
+    }
+    if (tramo.length > 1) g.trazo('medio', tramo, frenteActual ? undefined : enColumna)
+
+    // Pares de hojas lanceoladas con nervadura central y bayas griegas
+    const hojas = 17
+    for (let j = 1; j <= hojas; j++) {
+      const idx = Math.round((j / (hojas + 0.5)) * (n - 4)) + 2
+      const p = pts[idx]
+      const prev = pts[idx - 1]
+      const rumbo = Math.atan2(p.y - prev.y, p.x - prev.x)
+      const oculto = p.z >= -0.05 ? undefined : enColumna
+      const escala = 0.94 - (j / hojas) * 0.28
+      const largo = 25 * escala
+      const ancho = 5.4 * escala
+      for (const lado of [-1, 1]) {
+        const a = rumbo + lado * 0.56
+        const [ux, uy] = [Math.cos(a), Math.sin(a)]
+        const [nx, ny] = [-uy, ux]
+        const contorno = []
+        for (const borde of [1, -1]) {
+          for (let k = 0; k <= 7; k++) {
+            const t = borde === 1 ? k / 7 : 1 - k / 7
+            const semi = ancho * Math.sin(Math.PI * t) ** 0.78 * (1 - 0.32 * t)
+            contorno.push([p.x + ux * largo * t + borde * nx * semi, p.y + uy * largo * t + borde * ny * semi])
+          }
+        }
+        g.trazo('medio', contorno, oculto, true)
+        g.trazo('fino', [[p.x + ux * 2, p.y + uy * 2], [p.x + ux * largo * 0.78, p.y + uy * largo * 0.78]], oculto)
+      }
+      if (j % 3 === 1 && p.z >= 0) {
+        const bAng = rumbo + (j % 2 ? 0.28 : -0.28)
+        g.elipse('fino', p.x + Math.cos(bAng) * 7, p.y + Math.sin(bAng) * 7, 2.2, 2.2, { n: 12 })
+      }
+    }
   })
 
-  // Los rayos de la gloria, detrás del capitel: uno largo y uno corto, cada uno con su luz.
-  g.fase('rayos', 2.45, 0.66, { luz: true, tinta: 'oro' })
+  // Los rayos detrás del capitel, en violeta-índigo armónico con la marca.
+  g.fase('rayos', 2.45, 0.66, { luz: true, tinta: 'violeta' })
   for (let grados = 196, i = 0; grados <= 344; grados += 4, i += 1) {
     const a = (grados * Math.PI) / 180
     const [desde, hasta] = [152, i % 2 ? 184 : 238]
@@ -512,8 +621,7 @@ function enHoja(cx, cy, w, h, grados) {
     g.trazo('fino', puntos, (x, y) => y < 4 || enLaurel(x, y) || enColumna(x, y))
   }
 
-  // El aro de guilloché detrás del capitel: la banda exterior de la roseta de la marca (radios 91 a 138), entre dos
-  // círculos y cortada en la silueta.
+  // El aro de guilloché detrás del capitel (primera línea de aros en tono dorado equilibrado).
   g.fase('aro', 2.8, 0.45, { tinta: 'oro' })
   const fueraDeLaColumna = (x, y) => enColumna(x, y) || enLaurel(x, y)
   for (const ruta of rutasDeRoseta().slice(4)) {

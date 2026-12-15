@@ -108,8 +108,8 @@ describe('Landing pública', () => {
     expect(anclas).toEqual(['Funciones', 'Trazabilidad', 'Privacidad', 'Preguntas'])
     expect(screen.getByRole('link', { name: /Ver cómo funciona/ })).toHaveAttribute('href', '#como-funciona')
     expect(screen.getByRole('link', { name: /Haber inicial/ })).toHaveAttribute('href', '/ingresar?volver=%2Fhaber-inicial')
-    expect(screen.getByText('30 días de prueba')).toBeInTheDocument()
-    expect(screen.getByText('30 días de prueba. Al crear la cuenta se abre tu estudio.')).toBeInTheDocument()
+    expect(screen.queryByText('30 días de prueba')).not.toBeInTheDocument()
+    expect(screen.queryByText('30 días de prueba. Al crear la cuenta se abre tu estudio.')).not.toBeInTheDocument()
   })
 
   it('con sesión ofrece un solo botón, «Abrir Iusia», y los billetes van directo al módulo', async () => {

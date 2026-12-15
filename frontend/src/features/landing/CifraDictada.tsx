@@ -1,12 +1,13 @@
 import { Check, ChevronDown, Gavel } from 'lucide-react'
 import { AnimatePresence, m } from 'motion/react'
 import { memo, startTransition, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import balanzaPliegoSvg from '../../assets/grabados/landing/balanza-pliego.svg?raw'
+import balanzaQuietaUrl from '../../assets/grabados/landing/balanza-pliego.svg?url'
 import { Mazo } from '../../components/brand/Mazo'
 import { SelloSvg } from '../../components/motion/svgAssets'
 import { NormBadge } from '../../components/ui/TraceabilityPrimitives'
 import { formatDecimal, formatPeriodo, formatPesos } from '../../lib/format'
-import { Esquineros, GrabadoTrazado } from './OrnamentosLanding'
+import { ObraGrabada, type EstadoObra } from './ObraGrabada'
+import { Esquineros } from './OrnamentosLanding'
 import { valorDelPaso } from './ayudas'
 import { HABER } from './ejemplo'
 import { EASE_IMPRENTA, RESORTE_TACTIL } from './movimientoLanding'
@@ -31,21 +32,56 @@ const PASO_RESULTADO = HABER.trazabilidad.length - 1
 const ESTAMPA_MS = 160
 const GOLPE_TRAS_ESTAMPAR_MS = ESTAMPA_MS * (TERMINOS.length + 0.5)
 
-function inclinacionBalanza(paso: number) {
-  if (paso === 2) return { rotate: -3, scale: 1 }
-  if (paso === 3) return { rotate: -1.4, scale: 1 }
-  if (paso === 4) return { rotate: 3, scale: 1 }
-  return { rotate: 0, scale: 1 }
+function inclinacionDePaso(paso: number) {
+  if (paso === 2) return 'izq'
+  if (paso === 3) return 'centro-izq'
+  if (paso === 4) return 'der'
+  return 'centro'
 }
 
-/** La balanza de la v4: se inclina hacia el término elegido. Se memoriza: el golpe del mazo no la vuelve a pintar. */
+const CAPAS_BALANZA = {
+  fijo: ['contorno', 'pedestal', 'medallon', 'rayos'],
+  travesano: ['travesano'],
+  platilloIzq: ['platillo-izq'],
+  platilloDer: ['platillo-der'],
+} as const
+
+const cargarBalanza = () =>
+  import('../../assets/grabados/landing/balanza-pliego').then((modulo) => modulo.BALANZA_PLIEGO)
+
+/**
+ * La balanza de la v4: el contorno y el pedestal quedan fijos mientras un platillo sube y el otro baja levemente
+ * hasta equilibrarse en el centro; al elegir un término, se inclina solo el travesaño con sus platillos.
+ */
 const Balanza = memo(function Balanza({ paso, moverse }: { paso: number; moverse: boolean }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const enVista = useEntraEnVista(ref, { umbral: 0.2 })
+  const [estado, setEstado] = useState<EstadoObra>('espera')
+  const [equilibrando, setEquilibrando] = useState(false)
+  const yaOscilo = useRef(false)
+
+  useEffect(() => {
+    if (paso !== PASO_RESULTADO) {
+      yaOscilo.current = true
+      setEquilibrando(false)
+      return
+    }
+    if (moverse && enVista && estado === 'lista' && !yaOscilo.current) {
+      yaOscilo.current = true
+      setEquilibrando(true)
+    }
+  }, [paso, moverse, enVista, estado])
+
   return (
-    <div className="landing-lamina-frontispicio" aria-hidden="true">
-      <m.div className="landing-balanza-viva" animate={moverse ? inclinacionBalanza(paso) : undefined}
-        transition={{ duration: 0.65, ease: EASE_IMPRENTA }}>
-        <GrabadoTrazado svgRaw={balanzaPliegoSvg} viewBox="0 0 420 180" className="landing-balanza-pliego" />
-      </m.div>
+    <div ref={ref} className="landing-lamina-frontispicio" aria-hidden="true">
+      <div
+        className="landing-balanza-viva"
+        data-equilibrando={equilibrando || undefined}
+        data-inclinacion={moverse ? inclinacionDePaso(paso) : undefined}
+      >
+        <ObraGrabada cargar={cargarBalanza} ancho={420} alto={180} activa={enVista} capas={CAPAS_BALANZA}
+          quieta={balanzaQuietaUrl} className="landing-balanza-pliego" onEstado={setEstado} />
+      </div>
     </div>
   )
 })

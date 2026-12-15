@@ -1,5 +1,6 @@
-import { useId, type CSSProperties } from 'react'
+import { useId, useRef, type CSSProperties } from 'react'
 import fileteSvg from '../../assets/grabados/filete.svg?raw'
+import { usePausado } from './vista'
 
 /** El centro del dibujo, en las coordenadas del grabado (viewBox 480 × 36). */
 const CENTRO_FILETE = 240
@@ -122,8 +123,12 @@ export function BandaEmision({ className = '', tono = 'papel' }: {
   className?: string
   tono?: 'papel' | 'hondo' | 'noche'
 }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const pausado = usePausado(ref)
   return (
     <div
+      ref={ref}
+      data-paused={pausado || undefined}
       className={['landing-banda-emision', `is-${tono}`, className].filter(Boolean).join(' ')}
       aria-hidden="true"
     />
