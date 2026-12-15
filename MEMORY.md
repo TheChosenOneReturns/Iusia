@@ -185,6 +185,17 @@ Reglas:
 - **Hallazgo (anterior a este cambio):** con «Gráficos de fondo» activado al imprimir, el veredicto sale con el fondo morado y el texto oscuro, casi ilegible. Con la opción apagada, que es como viene, se lee bien.
 - **Pendiente para la otra parte:** revisar el PR.
 
+### 2026-12-14 · claude/regimenes-especiales · investigación y plan de los regímenes especiales y diferenciales (#342)
+
+- **Contexto:** el humano pidió investigar en fuentes oficiales los regímenes especiales y diferenciales, también las tareas insalubres, y diseñar cómo aplicarlos en Iusia.
+- **Decisión:** `docs/regimenes-especiales.md` reúne la investigación, la tabla comparativa, qué cubre hoy Iusia, el diseño y un plan en 8 etapas.
+  - El humano aprobó la etapa 1, el catálogo ampliado de tareas penosas: T-121 (contrato, #350) y T-122 (backend, #351).
+  - También aprobó la etapa 2, la movilidad propia de los regímenes especiales: T-124 (contrato, #352) y T-125 (backend, #353).
+  - Lo que no se pudo verificar está en la sección 10.
+  - La etapa 3, los años diferenciales equivalentes en la PC y la PAP: T-127 (contrato, #362), T-128 (backend, #363) y T-129 (pantalla, #364).
+- **Corrección (2026-12-15):** al releer los fallos para la etapa 3, *Nieva* equipara todos los años diferenciales, no solo los excedentes, y la mayoría de *Von Diezelski* rechazó la equivalencia. La sección 5.5 cita qué dice cada uno. Por eso Iusia informa las dos lecturas como reclamos separados, con su respaldo y lo que hay en contra.
+- **Pendiente:** que un previsionalista valide el criterio (#94), y las etapas 4 a 8.
+
 ### 2026-12-14 · humano/animaciones-livianas · animaciones más livianas y modo liviano para equipos lentos (pedido por el humano)
 
 - **Contexto:** el humano notó animaciones que «colapsaban». Lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Medido en el build de producción con Chrome sin ventana y el procesador frenado por CDP: el acceso tenía más de 2.200 animaciones a la vez; cada cambio de pantalla, unas 70.
