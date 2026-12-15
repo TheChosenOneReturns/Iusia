@@ -389,6 +389,12 @@ export interface paths {
          *     Un tramo `badaro` fuera de 2002-01 a 2006-12 es una solicitud inválida (422).
          *     Antes de abril 1995 no hay tablas cargadas (Ley 18.037, Chocobar, Sánchez): esos meses necesitan un tramo `titulo` con la regla
          *     de la sentencia, su norma y su fuente. Sin ese tramo, la respuesta es 404.
+         *
+         *     Régimen especial (T-124). Sin el campo, la respuesta no cambia.
+         *     - `regimen_especial`: el haber sigue la movilidad propia de un régimen especial, que depende de la remuneración
+         *       del cargo en actividad, y no la movilidad general. Cada mes el haber es el haber general (con la movilidad
+         *       general) más el suplemento hasta el haber del régimen, menos la deducción del art. 9 ap. 2 de la Ley 24.463
+         *       si corresponde. Ver `MovilidadRegimenEspecial`. No va con `tramos_sentencia` (422).
          */
         post: operations["calcularMovilidad"];
         delete?: never;
@@ -474,6 +480,16 @@ export interface paths {
          *       se descuentan después, sin bonificar. `meses[].bonificacion_zona_austral` y
          *       `totales.bonificacion_zona_austral` la informan; ya está dentro de `diferencia` y `capital`.
          *     - Con `aporte_inssjp`, el aporte se calcula sobre el haber con la bonificación (criterio pendiente).
+         *
+         *     Régimen especial (T-124). Sin el campo, la respuesta no cambia.
+         *     - `regimen_especial`: el haber de la sentencia sigue la movilidad propia del régimen, como en `/v1/movilidad`,
+         *       desde `haber_inicial_judicial`, que es el haber total del alta (con suplemento y deducción). La diferencia es
+         *       contra `cobrado`, lo que pagó ANSES con su movilidad (en docentes, el RIPDOC; ver `MovilidadRegimenEspecial`).
+         *     - El haber del régimen no lleva el tope del haber máximo, como en el haber inicial: `tope.quita_maxima` es
+         *       cero y `tope_declarado_inconstitucional` responde 422. Para un título que excluye la deducción del art. 9
+         *       ap. 2, va `regimen_especial.deduccion` en false. No va con `tramos_sentencia` (422).
+         *     - La trazabilidad suma, para el último mes, el haber del régimen, el haber general, el suplemento y la
+         *       deducción, y no trae «Mayor quita del tope del haber máximo».
          */
         post: operations["liquidarSentencia"];
         delete?: never;
@@ -522,6 +538,18 @@ export interface paths {
          *     escenario no se puede calcular (por ejemplo, un cese anterior a 2009 con el índice oficial), la respuesta
          *     es 404 y pide `cobrado`. Un escenario que no se puede calcular por falta de datos viene con
          *     `disponible: false` y su `motivo`; los demás se calculan igual.
+         *
+         *     Régimen especial (T-124). Sin `remuneraciones_cargo`, la respuesta no cambia.
+         *     - Con `haber_inicial.regimen` distinto de `general` y `remuneraciones_cargo`, la propuesta suma «Movilidad del
+         *       régimen especial» después del cálculo legal: el haber sigue la remuneración del cargo, como en
+         *       `/v1/liquidacion` con `regimen_especial`. Toma del haber inicial el haber general otorgado, el haber del
+         *       régimen y si un título excluye la deducción.
+         *     - En un escenario propio, va con `movilidad_regimen_especial: true`. No se combina con `tramos_sentencia` ni
+         *       con `tope_haber_maximo: false` (422).
+         *     - Con `simultaneidad` (Ley 26.508), el escenario no aplica: el adicional depende de los años y no hay una regla
+         *       leída para moverlo con el cargo.
+         *     - Sin `cobrado`, la diferencia es contra la movilidad general. ANSES mueve el haber docente con el RIPDOC, así
+         *       que la respuesta avisa que hace falta lo cobrado para el retroactivo.
          */
         post: operations["compararEscenarios"];
         delete?: never;
@@ -3091,8 +3119,95 @@ export interface components {
             /** @description Ajuste del mes en puntos porcentuales, no negativo. */
             porcentaje: components["schemas"]["Porcentaje"];
         };
+        /**
+         * @description La remuneración del cargo en actividad (la suma, si son varios cargos) desde `periodo`. Rige hasta la
+         *     siguiente de la serie.
+         */
+        RemuneracionCargo: {
+            periodo: components["schemas"]["Periodo"];
+            /** @description Mayor que cero. */
+            monto: components["schemas"]["Monto"];
+        };
+        /**
+         * @description Movilidad propia de un régimen especial (T-124). Con H_gen el haber general del mes, que sigue la movilidad
+         *     general, y cargo la remuneración del cargo en actividad del mes:
+         *     - haber del régimen:
+         *       - `docente`: 82 % × cargo (Ley 24.016 art. 4; CSJN, *Gemelli*, 28/07/2005);
+         *       - `docente_universitario`: 82 % × cargo (Ley 26.508 art. 1 inc. c, que remite a la Ley 22.929);
+         *       - `investigador`: 85 % × cargo (Ley 22.929 art. 7);
+         *       - `magistrado` (Ley 24.018 art. 27; Ley 27.546 art. 17; Res. SSS 10/2020 anexo I pt. 9) y `servicio_exterior`
+         *         (Ley 22.731 art. 6; Ley 27.546 art. 17; Res. SSS 10/2020 anexo II pt. 6): `haber_regimen_inicial` × cargo /
+         *         cargo del mes base. El haber conserva la relación con el cargo, así que el límite del alta se sigue
+         *         cumpliendo;
+         *     - suplemento = máx(0; haber del régimen − H_gen);
+         *     - deducción del art. 9 ap. 2 de la Ley 24.463, en docente, docente universitario e investigador y solo si hay
+         *       suplemento: 15 % × máx(0; H_gen + suplemento − haber máximo del mes) desde marzo 2009 (Res. SSS 6/2009 art.
+         *       9); antes, la escala de la Ley 25.239 art. 25;
+         *     - haber = H_gen + suplemento − deducción. No lleva el tope del haber máximo.
+         *
+         *     Es la movilidad de la ley. No es la que paga ANSES a los docentes: la Ley 24.016 la mueve con el RIPDOC (Res.
+         *     SSS 30/2011 art. 5, texto de la Res. MTEySS 1567/2022) y la Ley 26.508, con el aumento salarial acordado (Res.
+         *     SSS 33/2009 art. 2, texto de la Res. MTEySS 1566/2022), que son índices promedio del sector.
+         *
+         *     Responde 422:
+         *     - un mes base anterior a la vigencia que se modela: 2005-05 en docente, 2009-10 en docente universitario,
+         *       2005-06 en investigador y 2020-04 en magistrado y servicio exterior;
+         *     - `haber_regimen_inicial` ausente en magistrado y servicio exterior, o presente en los demás;
+         *     - `deduccion: false` en magistrado y servicio exterior, que no la tienen;
+         *     - la serie del cargo sin el valor vigente en el mes base, desordenada, con meses repetidos o con meses
+         *       posteriores al último del cálculo.
+         *
+         *     Criterios pendientes (#88): la serie la informa el usuario, porque no hay una tabla oficial por cargo; el
+         *     suplemento se recalcula cada mes contra el haber general movilizado; la movilidad docente sigue al cargo y no
+         *     al índice de ANSES; y no se verifican los aportes diferenciales.
+         */
+        MovilidadRegimenEspecial: {
+            /** @enum {string} */
+            regimen: "docente" | "docente_universitario" | "investigador" | "magistrado" | "servicio_exterior";
+            /**
+             * @description H_gen del mes base: en `/v1/haber-inicial`, `regimen_especial.haber_general_otorgado` si viene (los topes
+             *     lo cambiaron); si no, `haber_general`. Mayor que cero.
+             */
+            haber_general_inicial: components["schemas"]["Monto"];
+            /**
+             * @description Solo en magistrado y servicio exterior, donde es obligatorio: el haber del régimen en el mes base, con el
+             *     límite del cargo (`haber_regimen` de `/v1/haber-inicial`).
+             */
+            haber_regimen_inicial?: components["schemas"]["Monto"];
+            /**
+             * @description La remuneración del cargo en cada mes en que cambia, en orden. La primera es del mes base o de uno
+             *     anterior.
+             */
+            remuneraciones_cargo: components["schemas"]["RemuneracionCargo"][];
+            /**
+             * @description false si un título de ejecución excluye la deducción del art. 9 ap. 2 de la Ley 24.463 (`sin_deduccion` en
+             *     `/v1/haber-inicial`).
+             * @default true
+             */
+            deduccion?: boolean;
+        };
+        /**
+         * @description Cómo sale el haber de un mes con la movilidad de un régimen especial: `haber_general` + `suplemento` −
+         *     `deduccion`.
+         */
+        MesRegimenEspecial: {
+            /** @description La que rige en el mes, de `remuneraciones_cargo`. */
+            remuneracion_cargo: components["schemas"]["Monto"];
+            haber_regimen: components["schemas"]["Monto"];
+            /** @description H_gen, con la movilidad general del mes. */
+            haber_general: components["schemas"]["Monto"];
+            /** @description máx(0; `haber_regimen` − `haber_general`). */
+            suplemento: components["schemas"]["Monto"];
+            /** @description El haber máximo del mes que usa la deducción. Viene junto con `deduccion`. */
+            haber_maximo?: components["schemas"]["Monto"];
+            /** @description Deducción del art. 9 ap. 2 de la Ley 24.463. Falta en magistrado y servicio exterior, que no la tienen. */
+            deduccion?: components["schemas"]["Monto"];
+        };
         MovilidadSolicitud: {
-            /** @description Haber vigente en `periodo_base`. */
+            /**
+             * @description Haber vigente en `periodo_base`. Con `regimen_especial`, el haber total de ese mes: haber general más
+             *     suplemento, menos la deducción.
+             */
             haber: components["schemas"]["Monto"];
             periodo_base: components["schemas"]["Periodo"];
             periodo_hasta: components["schemas"]["Periodo"];
@@ -3123,14 +3238,21 @@ export interface components {
              * @default false
              */
             minimo_garantizado?: boolean;
+            regimen_especial?: components["schemas"]["MovilidadRegimenEspecial"];
         };
         MesMovilidad: {
             periodo: components["schemas"]["Periodo"];
             formula: components["schemas"]["FormulaMovilidad"];
             movilidad: components["schemas"]["Porcentaje"];
+            /**
+             * @description El haber del mes. Con `regimen_especial`, es el haber general + suplemento − deducción; `formula`,
+             *     `movilidad`, `norma` y `fuente` son las del haber general.
+             */
             haber: components["schemas"]["Monto"];
             norma: string;
             fuente: string;
+            /** @description Solo si la solicitud trae `regimen_especial`. */
+            regimen_especial?: components["schemas"]["MesRegimenEspecial"];
             /**
              * @description Con `treinta_anios_efectivos`, desde enero 2018 (Res. SSS 25-E/2017 art. 1): máx(0; 0,82 × SMVM del mes −
              *     haber). Se informa aparte y no se arrastra al mes siguiente: la movilidad se aplica sobre el haber y puede
@@ -3275,6 +3397,11 @@ export interface components {
              * @default false
              */
             minimo_garantizado?: boolean;
+            /**
+             * @description El haber de la sentencia sigue la movilidad propia de un régimen especial desde `periodo_alta`, que es el
+             *     mes base. `haber_inicial_judicial` es el haber total del alta.
+             */
+            regimen_especial?: components["schemas"]["MovilidadRegimenEspecial"];
         };
         MesLiquidacion: {
             periodo: components["schemas"]["Periodo"];
@@ -3287,7 +3414,10 @@ export interface components {
             piso_legal?: components["schemas"]["Monto"];
             /** @description Con `minimo_garantizado`, el haber mínimo del mes: el haber de la sentencia no baja de él, antes del tope. */
             haber_minimo?: components["schemas"]["Monto"];
-            /** @description Haber a pagar, máx(`haber_judicial`; `piso_legal`), después del tope si corresponde. */
+            /**
+             * @description Haber a pagar, máx(`haber_judicial`; `piso_legal`), después del tope si corresponde. Con
+             *     `regimen_especial`, el haber del mes con la movilidad del régimen, sin el tope.
+             */
             haber_reajustado: components["schemas"]["Monto"];
             /** @description El `monto` de `cobrado` del mes, el haber ordinario. */
             haber_cobrado: components["schemas"]["Monto"];
@@ -3336,6 +3466,11 @@ export interface components {
              *     1,20, y 1,00 (cero) si la zona todavía no la tenía.
              */
             bonificacion_zona_austral?: components["schemas"]["Monto"];
+            /**
+             * @description Solo si la solicitud trae `regimen_especial`. Falta en el mes del alta, cuyo haber es
+             *     `haber_inicial_judicial`.
+             */
+            regimen_especial?: components["schemas"]["MesRegimenEspecial"];
         };
         PagoImputado: {
             fecha: components["schemas"]["Fecha"];
@@ -3438,6 +3573,12 @@ export interface components {
             escenarios?: components["schemas"]["EscenarioSolicitud"][];
             /** @default true */
             incluir_aguinaldo?: boolean;
+            /**
+             * @description Régimen especial: la remuneración del cargo en actividad en cada mes en que cambia, como en
+             *     `MovilidadRegimenEspecial`. Suma a la propuesta «Movilidad del régimen especial» y la usan los escenarios
+             *     con `movilidad_regimen_especial`. Con el régimen general, 422.
+             */
+            remuneraciones_cargo?: components["schemas"]["RemuneracionCargo"][];
         };
         HaberPercibido: {
             periodo: components["schemas"]["Periodo"];
@@ -3460,6 +3601,12 @@ export interface components {
             tope_haber_maximo?: boolean;
             /** @description Tramos donde la sentencia reemplaza la movilidad legal, como en `/v1/liquidacion`. */
             tramos_sentencia?: components["schemas"]["TramoMovilidad"][];
+            /**
+             * @description true si el haber sigue la movilidad propia del régimen especial. Exige `remuneraciones_cargo` y un régimen
+             *     especial en `haber_inicial`, y no va con `tramos_sentencia` ni con `tope_haber_maximo: false` (422).
+             * @default false
+             */
+            movilidad_regimen_especial?: boolean;
         };
         /**
          * @description Con `disponible: true` vienen los importes, `totales`, `tope`, `trazabilidad` y `advertencias`. Con
@@ -3473,8 +3620,13 @@ export interface components {
             criterio_actualizacion: "oficial" | "judicial_isbic";
             tope_haber_maximo: boolean;
             tramos_sentencia: components["schemas"]["TramoMovilidad"][];
+            /** @description true si el haber sigue la movilidad propia del régimen especial. Solo viene en esos escenarios. */
+            movilidad_regimen_especial?: boolean;
             disponible: boolean;
-            /** @description Por qué no se pudo calcular (faltan datos para ese criterio o ese tramo). */
+            /**
+             * @description Por qué no se pudo calcular (faltan datos para ese criterio o ese tramo, o el haber sale de la
+             *     simultaneidad de la Ley 26.508).
+             */
             motivo?: string;
             /** @description Haber inicial del escenario; sin el tope del haber máximo si `tope_haber_maximo` es false. */
             haber_inicial?: components["schemas"]["Monto"];

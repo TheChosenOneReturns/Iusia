@@ -90,8 +90,10 @@ export function CaseSelect<Key extends string>({ options, value, onChange, empty
  * «Desde una planilla» (T-66): pegar filas copiadas de Excel o Google Sheets, o elegir un archivo CSV. Va plegado,
  * como una alternativa a la Historia Laboral y a la carga a mano: nadie tiene que armar ni descargar un archivo.
  */
-export function PlanillaInput({ id, label, columns, example, onImport, onBusy }: {
+export function PlanillaInput({ id, title = 'Desde una planilla', label, columns, example, onImport, onBusy }: {
   id: string
+  /** Con más de una planilla en la misma pantalla, qué trae esta. */
+  title?: string
   /** El rótulo del campo de archivo, por ejemplo «Elegir un archivo CSV de servicios». */
   label: string
   /** Qué columnas lleva, en orden. */
@@ -143,7 +145,7 @@ export function PlanillaInput({ id, label, columns, example, onImport, onBusy }:
       <summary className="campo-opcional-resumen">
         <span className="planilla-icono" aria-hidden="true"><FileSpreadsheet size={18} strokeWidth={1.75} /></span>
         <span className="grid min-w-0 flex-1 gap-0.5">
-          <span className="font-semibold text-slate-900">Desde una planilla</span>
+          <span className="font-semibold text-slate-900">{title}</span>
           <span className="text-xs text-slate-600">Pegá filas copiadas de Excel o Google Sheets, o elegí un archivo CSV.</span>
         </span>
         <ChevronDown aria-hidden="true" size={16} className="campo-opcional-chevron" />

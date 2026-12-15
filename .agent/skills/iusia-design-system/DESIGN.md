@@ -1780,6 +1780,21 @@ Sobre el contrato T-121: el catálogo pasa de 13 a 32 actividades, 27 de ellas d
 - **Declaración de insalubridad:** la fecha y el acto de cada servicio del régimen, debajo de la tarjeta. A la vista con cámaras frías y lugares insalubres; plegada con «Otra actividad». Es opcional: vacía no viaja, y a medias se marca. Si el servicio empezó después de la declaración, lo dice. La revisión la muestra.
 - **Pulido de la carga:** los desplegables comparten la flecha, y cada paso del indicador mide lo que su nombre («Remuneraciones» se partía en dos renglones).
 
+### 21.1ac Movilidad propia de los regímenes especiales (T-126)
+
+Sobre el contrato T-124: el haber de un docente, un investigador, un magistrado o un diplomático sigue la remuneración del cargo. Los importes del régimen, el suplemento y la deducción vienen de la API; la pantalla no suma ni resta.
+
+- **La serie del cargo:** `SerieDelCargo` pide un importe por cada mes en que cambió, en el libro mensual, pegado desde una planilla o por CSV. Es una sola por caso: se carga en Movilidad, Liquidación o Comparativo y vale en las tres.
+  - Si el caso ya tiene la remuneración del cese, ofrece «Empezar con esa».
+  - Avisa los meses posteriores al cálculo, que no se usan. Cambiarla saca los resultados que salieron de ella.
+  - Hasta 12 filas se ve entera, sin desplazamiento propio.
+- **Movilidad y Liquidación:** «Movilidad de un régimen especial» va plegada, con «Movilidad general» como valor. Al elegir un régimen dice su regla con la norma. Desde el haber inicial o el comparativo llega completa.
+  - No admite tramos de sentencia: lo dice y ofrece quitarlos ahí mismo. En la liquidación, la casilla del tope queda apagada con el motivo.
+- **Resultado:** en la movilidad, los escenarios se llaman «Con la movilidad general» y «Con la movilidad del régimen». Con tramos siguen los nombres de siempre.
+- **«Cómo sale el haber de cada mes»:** `MesesDelRegimen`, una tabla propia con su ancla «Régimen»: cargo, haber del régimen, haber general, suplemento, deducción (solo si el régimen la tiene) y haber. El cargo resalta en el mes en que cambia. En el teléfono quedan período, suplemento y haber, y la fila abre el resto. En papel (`data-wide`) entran las siete columnas.
+- **Comparativo:** la serie es opcional; sin ella compara solo con la movilidad general. En un docente, estimar lo cobrado lleva un aviso (ANSES usa el RIPDOC) y al lado se pegan los recibos, que quedan en Liquidación.
+- **Planillas:** con dos en la misma pantalla, cada una dice qué trae («Lo que cobró, desde una planilla»). Un plegado dentro de otro gira solo su flecha.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

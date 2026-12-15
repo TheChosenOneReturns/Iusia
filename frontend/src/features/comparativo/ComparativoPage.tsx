@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Scale } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { apiClient } from '../../api/client'
+import { apiClient, apiEnv } from '../../api/client'
 import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
 import { PageHeader } from '../../components/ui/PageHeader'
@@ -10,12 +10,17 @@ import { CalculatingState } from '../../components/ui/StateIllustration'
 import { isNoData } from '../../lib/apiErrors'
 import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
 import { formatPeriodo } from '../../lib/format'
-import { CaseInput } from '../caso/CaseFields'
+import { CaseInput, PlanillaInput } from '../caso/CaseFields'
+import { regimeLabels } from '../caso/specialRegime'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
-import { paymentSchema, type LiquidationDraft } from '../liquidacion/liquidationDraft'
+import {
+  importPayments, liquidacionVacia, paymentSchema, sumarHaberes, ultimoMesPercibido, type LiquidationDraft, type LiquidationResult,
+} from '../liquidacion/liquidationDraft'
+import { avisoDePago, cargoDelCese, leerSerie, mesBaseSinRegla, useSerieDelCargo } from '../movilidad/regimenMovil'
+import { SerieDelCargo } from '../movilidad/RegimenMovilFields'
 import { ComparativoResults } from './ComparativoResults'
 import {
-  armarSolicitud, borradorVacio, validarBorrador,
+  armarSolicitud, borradorVacio, regimenDelCaso, validarBorrador,
   type ComparativoBorrador, type ComparativoResultado, type ComparativoSolicitud, type HaberInicialSolicitud,
 } from './comparativoDraft'
 
@@ -33,7 +38,9 @@ function haberesDeLiquidacion(borrador: LiquidationDraft | undefined) {
 export function ComparativoPage() {
   const [calculo] = useCaseField<InitialCalculation | undefined>('haber.calculo', undefined)
   const [solicitudCarga] = useCaseField<HaberInicialSolicitud | undefined>('carga.solicitud', undefined)
-  const [liquidacion] = useCaseField<LiquidationDraft | undefined>('liquidacion.borrador', undefined)
+  const [liquidacion, setLiquidacion] = useCaseField<LiquidationDraft | undefined>('liquidacion.borrador', undefined)
+  const [, setLiquidado] = useCaseField<LiquidationResult | undefined>('liquidacion.resultado', undefined)
+  const [serie, setSerie] = useSerieDelCargo()
   const [borrador, setBorrador] = useCaseField<ComparativoBorrador>('comparativo.borrador', borradorVacio)
   const [guardado, setGuardado] = useCaseField<ComparativoResultado | undefined>('comparativo.resultado', undefined)
   const [, setSolicitud] = useCaseField<ComparativoSolicitud | undefined>('comparativo.solicitud', undefined)
@@ -43,9 +50,19 @@ export function ComparativoPage() {
   // El caso tal como se calculó el haber; si todavía no se calculó, la solicitud que armó la carga.
   const caso = (calculo?.request ?? solicitudCarga) as HaberInicialSolicitud | undefined
   const haberes = haberesDeLiquidacion(liquidacion)
+  const { regimen, simultaneidad } = regimenDelCaso(caso)
+  const pago = avisoDePago(caso?.regimen)
+  // El último mes que se compara: el de lo cobrado o el de la liquidación. Sin ninguno de los dos, lo fija la API.
+  const hasta = borrador.cobrado === 'liquidacion' && haberes.validos.length > 0
+    ? ultimoMesPercibido(haberes.validos)
+    : borrador.fecha_liquidacion.slice(0, 7) || undefined
 
   const comparacion = useMutation({
-    mutationFn: (body: ComparativoSolicitud) => apiClient.POST('/v1/comparativo', { body }),
+    mutationFn: (body: ComparativoSolicitud) => apiClient.POST('/v1/comparativo', {
+      body,
+      // En la demostración, el ejemplo del contrato con la movilidad del régimen (T-124).
+      ...(apiEnv.mode === 'mock' && body.remuneraciones_cargo ? { headers: { Prefer: 'example=docente' } } : {}),
+    }),
     gcTime: 0,
     onSuccess: ({ data }, body) => {
       if (!data) return
@@ -69,9 +86,24 @@ export function ComparativoPage() {
     if (borrador.cobrado === 'liquidacion' && haberes.invalidos > 0) {
       siguientes.cobrado = `Hay ${haberes.invalidos} ${haberes.invalidos === 1 ? 'haber incompleto' : 'haberes incompletos'} en Liquidación. Corregilos o estimá lo cobrado.`
     }
+    // La serie del cargo es opcional: sin ella, la API compara los demás escenarios.
+    const conSerie = regimen && serie.length > 0
+    const cargo = conSerie ? leerSerie(serie, { base: caso.periodo_alta, hasta }) : undefined
+    const sinRegla = conSerie ? mesBaseSinRegla(regimen, caso.periodo_alta) : undefined
+    if (sinRegla) siguientes.remuneraciones_cargo = sinRegla
+    Object.assign(siguientes, cargo?.errors)
     setErrores(siguientes)
     if (Object.keys(siguientes).length) return
-    comparacion.mutate(armarSolicitud(caso, borrador, haberes.validos))
+    comparacion.mutate(armarSolicitud(caso, borrador, haberes.validos, cargo?.data))
+  }
+
+  /** Lo que cobró va a Liquidación, que es donde vive: el comparativo lo usa desde ahí. */
+  function sumarCobrado(text: string) {
+    const pagos = importPayments(text)
+    setLiquidacion(sumarHaberes(liquidacion ?? liquidacionVacia, pagos))
+    setLiquidado(undefined)
+    editar({ cobrado: 'liquidacion' })
+    return pagos.length
   }
 
   return (
@@ -106,7 +138,24 @@ export function ComparativoPage() {
               hint="Hasta cuándo corren los intereses. Vacía: el último día con tasa pasiva cargada." error={errores.fecha_liquidacion}
               onChange={(fecha_liquidacion) => editar({ fecha_liquidacion })} />
           </div>
-          <fieldset className="grid gap-2" aria-describedby={errores.cobrado ? 'comparativo-cobrado-error' : undefined}>
+          {regimen && (
+            <div className="grid min-w-0 gap-3 rounded-lg border border-slate-200 p-3 sm:p-4">
+              <p className="m-0 text-sm text-slate-700">
+                El caso es del régimen <strong>{regimeLabels[regimen].toLowerCase()}</strong>. Con la remuneración del cargo, la comparación suma
+                «Movilidad del régimen especial»; sin ella, compara solo con la movilidad general.
+              </p>
+              <SerieDelCargo id="comparativo-cargo" filas={serie} errors={errores} errorPath="remuneraciones_cargo"
+                disabled={comparacion.isPending} base={caso.periodo_alta} hasta={hasta} delCese={cargoDelCese(calculo)}
+                onChange={(filas) => { setSerie(filas); setErrores({}); comparacion.reset() }} />
+            </div>
+          )}
+          {simultaneidad && (
+            <p className="callout-banner is-warning m-0">
+              El haber sale de la simultaneidad de la Ley 26.508: no hay una regla leída para moverlo con la remuneración del cargo, así que
+              se compara solo con la movilidad general.
+            </p>
+          )}
+          <fieldset className="grid min-w-0 gap-2" aria-describedby={errores.cobrado ? 'comparativo-cobrado-error' : undefined}>
             <legend className="text-sm font-semibold text-slate-900">Lo que pagó ANSES</legend>
             <label className="comparativo-opcion">
               <input type="radio" name="comparativo-cobrado" className="size-4 accent-accent" checked={borrador.cobrado === 'estimado'}
@@ -128,6 +177,16 @@ export function ComparativoPage() {
                 </span>
               </span>
             </label>
+            {pago && borrador.cobrado === 'estimado' && (
+              <p className="callout-banner is-warning m-0">
+                {pago}. Estimado con la movilidad general, el retroactivo no es el que se reclamaría: cargá lo que dicen los recibos.
+              </p>
+            )}
+            {pago && (
+              <PlanillaInput id="comparativo-cobrado-csv" title="Lo que cobró, desde una planilla" label="Elegir un archivo CSV de lo cobrado"
+                columns="Columnas: período y monto de cada mes cobrado. Queda cargado en Liquidación."
+                example={'08/2026\t1.566.791,20'} onBusy={() => undefined} onImport={sumarCobrado} />
+            )}
             {errores.cobrado && <p id="comparativo-cobrado-error" role="alert" className="m-0 text-sm text-danger">{errores.cobrado}</p>}
           </fieldset>
           {errorApi && (isNoData(errorApi) ? (
@@ -143,6 +202,9 @@ export function ComparativoPage() {
           {comparacion.isError && !errorApi && (
             <p role="alert" className="callout-banner is-danger m-0">No pudimos comunicarnos con el servidor de cálculo. Volvé a intentar.</p>
           )}
+          {Object.keys(errores).some((campo) => campo.startsWith('remuneraciones_cargo')) && (
+            <p role="alert" className="m-0 text-sm font-medium text-rose-900">Revisá la remuneración del cargo antes de comparar.</p>
+          )}
           <button type="submit" className="inicio-primario justify-self-start" aria-disabled={comparacion.isPending}>
             {comparacion.isPending ? 'Comparando…' : 'Comparar escenarios'}
           </button>
@@ -150,7 +212,7 @@ export function ComparativoPage() {
       )}
 
       {comparacion.isPending && <CalculatingState label="Calculando cada escenario" />}
-      {resultado && !comparacion.isPending && <ComparativoResults resultado={resultado} />}
+      {resultado && !comparacion.isPending && <ComparativoResults resultado={resultado} caso={{ regimen, calculo }} />}
     </div>
   )
 }

@@ -14,6 +14,8 @@ import { useChangedCells } from '../../lib/useChangedCells'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { ConstanciaImpresa } from '../exportacion/ConstanciaImpresa'
 import { liquidationReport } from '../exportacion/reportData'
+import { MesesDelRegimen } from '../movilidad/MesesDelRegimen'
+import { detalleDelRegimen } from '../movilidad/regimenMovil'
 import type { LiquidationResult } from './liquidationDraft'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { StateIllustration } from '../../components/ui/StateIllustration'
@@ -386,6 +388,7 @@ function MonthlyDifferences({
             { label: 'Percibido', value: <MoneyDisplay amount={detail.haber_cobrado} weight="normal" /> },
             ...optionalAmount('Curva de la sentencia', detail.haber_judicial),
             ...optionalAmount('Piso legal', detail.piso_legal),
+            ...detalleDelRegimen(detail.regimen_especial).flatMap(([label, amount]) => optionalAmount(label, amount)),
             {
               label: 'Reajustado',
               value: (
@@ -547,6 +550,14 @@ export function LiquidationResults({
   const finalAmount = result.totales.neto ?? result.totales.saldo ?? result.totales.total
   const finalLabel = result.totales.neto ? 'Neto a cobrar' : result.totales.saldo ? 'Saldo a cobrar' : 'Total de liquidación'
 
+  // Con la movilidad de un régimen especial (T-126), cómo sale el haber de cada mes. El del alta no trae el detalle.
+  const regimeMonths = useMemo(() => result.meses.flatMap((month) => month.regimen_especial
+    ? [{
+        periodo: month.periodo, haber: month.haber_reajustado, regimen: month.regimen_especial,
+        ...(month.haber_minimo !== undefined && month.haber_minimo === month.haber_reajustado ? { nota: 'Rige el haber mínimo' } : {}),
+      }]
+    : []), [result.meses])
+
   const anchorItems = [
     { id: 'liquidacion-veredicto', label: 'Veredicto' },
     ...(result.advertencias.length > 0
@@ -556,6 +567,7 @@ export function LiquidationResults({
       ? [{ id: 'liquidacion-pagos', label: 'Pagos a cuenta', count: result.imputacion_pagos.pagos.length }]
       : []),
     { id: 'liquidacion-detalle', label: 'Detalle mensual', count: result.meses.length },
+    ...(regimeMonths.length > 0 ? [{ id: 'liquidacion-regimen', label: 'Régimen', count: regimeMonths.length }] : []),
     { id: 'liquidacion-trazabilidad', label: 'Trazabilidad', count: result.trazabilidad.length },
   ]
 
@@ -632,6 +644,9 @@ export function LiquidationResults({
               {result.tope.aplicado ? 'Aplica el tope' : 'Tope sin aplicar'} · Quita máxima{' '}
               <span className="tabular-amount whitespace-nowrap">{result.tope.quita_maxima.replace('.', ',')} %</span>
             </dd>
+            {regimeMonths.length > 0 && (
+              <dd className="m-0 text-xs text-slate-600">No recorta el haber del régimen especial.</dd>
+            )}
             {result.tope.supera_umbral && (
               <dd className="m-0 mt-0.5 text-xs font-semibold text-warning">
                 La quita alcanza el umbral informado por el motor.
@@ -666,6 +681,10 @@ export function LiquidationResults({
         cutoffPeriod={result.prescripcion.periodo_desde}
         totals={result.totales}
       />
+
+      <MesesDelRegimen id="liquidacion-regimen" meses={regimeMonths}>
+        En el mes del alta rige el haber inicial, sin este detalle.
+      </MesesDelRegimen>
 
       {/* Capa 3 · Trazabilidad progresiva */}
       <section aria-labelledby="liquidacion-trazabilidad" className="grid min-w-0 gap-3">

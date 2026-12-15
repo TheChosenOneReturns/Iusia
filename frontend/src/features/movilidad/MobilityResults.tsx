@@ -1,4 +1,4 @@
-import { Gavel, Landmark } from 'lucide-react'
+import { BriefcaseBusiness, Gavel, Landmark, Scale } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { apiEnv } from '../../api/client'
 import { DataTableControls } from '../../components/ui/DataTableControls'
@@ -14,14 +14,13 @@ import { useChangedCells } from '../../lib/useChangedCells'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { ConstanciaImpresa } from '../exportacion/ConstanciaImpresa'
 import { movementReport } from '../exportacion/reportData'
+import { MesesDelRegimen } from './MesesDelRegimen'
 import { MobilityChart } from './MobilityChart'
-import type { MovementResult } from './movementDraft'
+import { esDelRegimen, nombresDeEscenarios, type MovementResult } from './movementDraft'
+import { detalleDelRegimen } from './regimenMovil'
 import { StateIllustration } from '../../components/ui/StateIllustration'
 import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { unirCriterios } from '../../lib/criterios'
-
-const legalLabel = 'Criterio legal'
-const judicialLabel = 'Con tramos de sentencia'
 
 type MobilityFilter = 'all' | 'adjusted'
 
@@ -36,18 +35,19 @@ const rowKey = (row: MobilityRow) => row.periodo + row.scenario
  * y en la demostración Prism devuelve ejemplos de períodos distintos.
  */
 function buildRows(legal: MovementResult | undefined, judicial?: MovementResult): MobilityRow[] {
+  const { legalCorto, judicialCorto } = nombresDeEscenarios(judicial)
   const courtMonths = new Map(judicial?.meses.map((month) => [month.periodo, month]))
   const legalPeriods = new Set(legal?.meses.map(({ periodo }) => periodo))
   const rows = (legal?.meses ?? []).flatMap((legalMonth) => {
     const courtMonth = courtMonths.get(legalMonth.periodo)
-    const baseRow = { ...legalMonth, scenario: 'Legal', isJudicial: false }
+    const baseRow = { ...legalMonth, scenario: legalCorto, isJudicial: false }
     return courtMonth
-      ? [baseRow, { ...courtMonth, scenario: 'Sentencia', isJudicial: true }]
+      ? [baseRow, { ...courtMonth, scenario: judicialCorto, isJudicial: true }]
       : [baseRow]
   })
   const onlyCourt = (judicial?.meses ?? []).filter(({ periodo }) => !legalPeriods.has(periodo))
   if (onlyCourt.length === 0) return rows
-  return [...rows, ...onlyCourt.map((month) => ({ ...month, scenario: 'Sentencia', isJudicial: true }))]
+  return [...rows, ...onlyCourt.map((month) => ({ ...month, scenario: judicialCorto, isJudicial: true }))]
     .sort((a, b) => a.periodo.localeCompare(b.periodo))
 }
 
@@ -57,21 +57,25 @@ function isNonZeroAdjustment(value: string) {
 
 function MovementTotal({
   label,
+  stamp,
   data,
   variant,
+  special,
 }: {
   label: string
+  stamp: string
   data: MovementResult
   variant: 'official' | 'judicial'
+  /** La comparación es con la movilidad de un régimen especial (T-126), no con una sentencia. */
+  special: boolean
 }) {
   const isJudicial = variant === 'judicial'
+  const icon = special ? (isJudicial ? BriefcaseBusiness : Scale) : isJudicial ? Gavel : Landmark
   return (
     <div className={`surface scenario-card grid min-w-0 content-start gap-2.5 p-5 ${isJudicial ? 'is-judicial' : 'is-official'}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="m-0 text-sm font-semibold text-slate-800">{label}</h3>
-        <StatusPill tone={isJudicial ? 'judicial' : 'official'} icon={isJudicial ? Gavel : Landmark}>
-          {isJudicial ? 'Escenario sentencia' : 'Normativa vigente'}
-        </StatusPill>
+        <StatusPill tone={isJudicial ? 'judicial' : 'official'} icon={icon}>{stamp}</StatusPill>
       </div>
       <MoneyDisplay
         amount={data.haber_final}
@@ -120,6 +124,8 @@ export function MobilityResults({
   const base = (legal ?? judicial) as MovementResult
   // El gráfico recorre los meses del criterio legal: solo se dibuja si los dos escenarios cubren el mismo período.
   const showChart = Boolean(legal) && (!judicial || (judicial.periodo_base === legal?.periodo_base && judicial.periodo_final === legal?.periodo_final))
+  const special = esDelRegimen(judicial)
+  const names = nombresDeEscenarios(judicial)
   const title = useRef<HTMLHeadingElement>(null)
   const [filter, setFilter] = useState<MobilityFilter>('all')
   const [periodQuery, setPeriodQuery] = useState('')
@@ -128,6 +134,9 @@ export function MobilityResults({
   const [detail, setDetail] = useState<MobilityRow>()
 
   const rows = useMemo(() => buildRows(legal, judicial), [legal, judicial])
+  const regimeMonths = useMemo(() => (judicial?.meses ?? []).flatMap(({ periodo, haber, haber_garantizado, regimen_especial }) => regimen_especial
+    ? [{ periodo, haber, regimen: regimen_especial, ...(haber_garantizado && haber_garantizado !== haber ? { nota: 'Se paga el mínimo' } : {}) }]
+    : []), [judicial])
   const hasSupplement = rows.some((row) => row.suplemento_smvm !== undefined)
   const hasBonus = rows.some((row) => row.bono_previsional !== undefined)
   const hasZone = rows.some((row) => row.bonificacion_zona_austral !== undefined)
@@ -186,6 +195,7 @@ export function MobilityResults({
     ? [
         { id: 'movilidad-veredicto', label: legal && judicial ? 'Comparativa' : 'Resultado' },
         ...(showChart ? [{ id: 'movilidad-grafico', label: 'Gráfico' }] : []),
+        ...(regimeMonths.length > 0 ? [{ id: 'movilidad-regimen', label: 'Régimen', count: regimeMonths.length }] : []),
         { id: 'movilidad-detalle', label: 'Detalle mensual', count: rows.length },
       ]
     : []
@@ -217,8 +227,8 @@ export function MobilityResults({
       )}
 
       <div id="movilidad-veredicto" className={legal && judicial ? 'grid min-w-0 gap-4 sm:grid-cols-2 scroll-mt-16' : 'grid min-w-0 scroll-mt-16'}>
-        {legal && <MovementTotal label={legalLabel} data={legal} variant="official" />}
-        {judicial && <MovementTotal label={judicialLabel} data={judicial} variant="judicial" />}
+        {legal && <MovementTotal label={names.legal} stamp={names.legalSello} data={legal} variant="official" special={special} />}
+        {judicial && <MovementTotal label={names.judicial} stamp={names.judicialSello} data={judicial} variant="judicial" special={special} />}
       </div>
 
       {next}
@@ -227,6 +237,7 @@ export function MobilityResults({
         <>
           <SectionAnchorNav items={anchorItems} />
           {showChart && legal && <MobilityChart legal={legal} judicial={judicial} />}
+          <MesesDelRegimen id="movilidad-regimen" meses={regimeMonths} />
 
           <section
             className="report-print surface table-card grid min-w-0 gap-3.5 p-4 sm:p-6"
@@ -377,6 +388,8 @@ export function MobilityResults({
                   { label: 'Norma', value: detail.norma },
                   { label: 'Fuente', value: detail.fuente },
                   { label: 'Movilidad', value: <span className="tabular-amount">{detail.movilidad.replace('.', ',')} %</span> },
+                  ...detalleDelRegimen(detail.regimen_especial)
+                    .map(([label, amount]) => ({ label, value: <MoneyDisplay amount={amount} weight="normal" /> })),
                   { label: 'Haber', value: <MoneyDisplay amount={detail.haber} weight="semibold" />, emphasis: true },
                   ...(detail.haber_minimo && detail.haber_garantizado
                     ? [

@@ -16,12 +16,14 @@ type HaberCalculado = { result?: { haber_inicial?: string } } | undefined
  * calcula cada mes hasta la liquidación y los importes entran tal como llegan. Reemplaza armar una planilla de
  * cientos de meses, que es el caso habitual: lo cobrado es el haber administrativo con la movilidad de cada período.
  */
-export function CompletarConMovilidad({ periodoAlta, fechaLiquidacion, existentes, disabled, onAgregar }: {
+export function CompletarConMovilidad({ periodoAlta, fechaLiquidacion, existentes, disabled, aviso, onAgregar }: {
   periodoAlta: string
   fechaLiquidacion: string
   /** Los períodos que ya están cargados: no se repiten. */
   existentes: ReadonlySet<string>
   disabled?: boolean
+  /** En un régimen especial, por qué lo cobrado no sale de la movilidad general (T-126). */
+  aviso?: string
   onAgregar: (rows: PaymentInput[]) => number
 }) {
   const [calculado] = useCaseField<HaberCalculado>('haber.calculo', undefined)
@@ -70,6 +72,11 @@ export function CompletarConMovilidad({ periodoAlta, fechaLiquidacion, existente
             ? `Con el haber del alta, la API calcula la movilidad legal de cada mes, de ${formatPeriodo(periodoAlta)} a ${formatPeriodo(hasta)}.`
             : 'Completá el período de alta y la fecha de liquidación en el paso Sentencia.'}
         </p>
+        {aviso && (
+          <p className="m-0 text-sm font-medium text-slate-900">
+            {aviso}: cargá lo que dicen los recibos. Completá así solo si le pagaron la movilidad general.
+          </p>
+        )}
       </div>
       {listo && (
         <div className="completar-movilidad-campos">

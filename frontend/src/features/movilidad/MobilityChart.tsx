@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerE
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { formatPeriodo, formatPesos } from '../../lib/format'
 import { useResolvedTheme } from '../../lib/theme'
-import type { MovementResult } from './movementDraft'
+import { nombresDeEscenarios, type MovementResult } from './movementDraft'
 
 const padding = { top: 14, right: 12, bottom: 10, left: 12 }
 const drawMs = 900
@@ -36,6 +36,7 @@ const easeOut = (t: number) => 1 - (1 - t) ** 3
 export function MobilityChart({ legal, judicial }: { legal: MovementResult; judicial?: MovementResult }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const theme = useResolvedTheme()
+  const names = nombresDeEscenarios(judicial)
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [progress, setProgress] = useState(1)
   const [hover, setHover] = useState<number>()
@@ -230,7 +231,7 @@ export function MobilityChart({ legal, judicial }: { legal: MovementResult; judi
   const courtAmount = hover !== undefined ? plot.courtPoints[hover]?.amount : undefined
   const movement = hover !== undefined && hover > 0 ? legal.meses[hover - 1]?.movilidad : undefined
   const readout = hover !== undefined
-    ? `${formatPeriodo(periods[hover])}: criterio legal ${legalAmount ? formatPesos(legalAmount) : ''}${courtAmount ? `, con tramos de sentencia ${formatPesos(courtAmount)}` : ''}`
+    ? `${formatPeriodo(periods[hover])}: ${names.legal.toLowerCase()} ${legalAmount ? formatPesos(legalAmount) : ''}${courtAmount ? `, ${names.judicial.toLowerCase()} ${formatPesos(courtAmount)}` : ''}`
     : ''
 
   return (
@@ -269,12 +270,12 @@ export function MobilityChart({ legal, judicial }: { legal: MovementResult; judi
             >
               <time dateTime={periods[hover]} className="font-semibold text-slate-950">{formatPeriodo(periods[hover])}</time>
               <span className="mobility-tooltip-row">
-                <span className="mobility-swatch is-legal" /> Legal
+                <span className="mobility-swatch is-legal" /> {names.legalCorto}
                 <MoneyDisplay amount={legalAmount ?? ''} weight="semibold" />
               </span>
               {courtAmount && (
                 <span className="mobility-tooltip-row">
-                  <span className="mobility-swatch is-judicial" /> Sentencia
+                  <span className="mobility-swatch is-judicial" /> {names.judicialCorto}
                   <MoneyDisplay amount={courtAmount} weight="semibold" />
                 </span>
               )}
@@ -294,12 +295,12 @@ export function MobilityChart({ legal, judicial }: { legal: MovementResult; judi
       <ul role="list" className="m-0 flex flex-wrap gap-x-6 gap-y-2 p-0 text-sm font-medium text-slate-800">
         <li className="inline-flex items-center gap-2">
           <span aria-hidden="true" className="w-5 border-t-[3px] border-official-line" />
-          <span>Criterio legal</span>
+          <span>{names.legal}</span>
         </li>
         {judicial && (
           <li className="inline-flex items-center gap-2 text-judicial">
             <span aria-hidden="true" className="w-5 border-t-[3px] border-dashed border-judicial-line" />
-            <span>Con tramos de sentencia</span>
+            <span>{names.judicial}</span>
           </li>
         )}
       </ul>
