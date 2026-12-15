@@ -28,6 +28,10 @@ Ganancias"):
    fallo los abarca (solo en los meses de sus tramos, el lapso que manda recalcular y conciliar) y
    los pagos que ANSES ya reconoció por ese mes.
 4. Prescripción bienal (Ley 18.037, art. 82): se pagan los meses desde max(alta, reclamo − 24).
+   Régimen especial (T-125): con `regimen_especial`, el haber de cada mes es el haber general con su
+   movilidad más el suplemento hasta el haber del régimen, que sigue la remuneración del cargo
+   (motor/movilidad_especial.py). No lleva el tope del haber máximo, como en el haber inicial: en
+   docentes, universitarios e investigadores rige la deducción del art. 9 ap. 2.
 5. Intereses a tasa pasiva del BCRA (Spitale): cada diferencia se multiplica por el índice a la
    fecha de liquidación dividido por el índice al último día de su mes. Con `tasa` de ARCA, el
    interés es simple, con la tasa de cada período (motor/criterios_interes.py).
@@ -68,7 +72,15 @@ from motor.movilidad import (
     Tramo,
     calcular_movilidad,
     formula_legal,
+    haberes_maximos,
     nombre_de_periodo,
+)
+from motor.movilidad_especial import (
+    FUENTE_CARGO,
+    NORMAS,
+    MesRegimenEspecial,
+    MovilidadRegimenEspecial,
+    norma_deduccion,
 )
 from motor.pagos_a_cuenta import (
     FUENTE_INSSJP,
@@ -84,6 +96,7 @@ from motor.pagos_a_cuenta import (
     aporte_de_la_diferencia,
     imputar_pagos,
 )
+from motor.regimenes_especiales import DEFINICIONES
 from motor.tipos import ErrorDeSolicitud, Paso, texto_decimal, texto_monto
 from motor.zona_austral import AVISO_ZONA_LIQUIDACION
 from tablas import SinDatos, TablaMontos
@@ -101,8 +114,10 @@ UMBRAL_RAPISARDA = Decimal(15)
 MESES_PRESCRIPCION = 24
 DIGITOS_COEFICIENTE = Decimal("0.000001")
 MESES_AGUINALDO = {"06", "12"}
-INICIO_LEY_24463 = "1995-04"
-"""Desde abril 1995 rige el haber máximo de la Ley 24.463 (art. 9 inc. 3)."""
+AVISO_REGIMEN_ESPECIAL = (
+    "El haber del régimen especial no lleva el tope del haber máximo (Ley 24.463 art. 9 inc. 3): "
+    "el tope va sobre el haber general, antes de sumar el suplemento, como en el haber inicial."
+)
 
 
 @dataclass(frozen=True)
@@ -145,6 +160,8 @@ class SolicitudLiquidacion:
     minimo_garantizado: bool = False
     """El beneficio tiene derecho al haber mínimo (Ley 24.241 art. 125): el haber de la sentencia
     de cada mes no baja del mínimo del mes (criterio del issue #105)."""
+    regimen_especial: MovilidadRegimenEspecial | None = None
+    """El haber de la sentencia sigue la movilidad propia de un régimen especial (T-124)."""
 
     def en_la_sentencia(self, periodo: str) -> bool:
         """El mes está en un tramo de la sentencia; sin tramos, todos los meses lo están."""
@@ -192,6 +209,8 @@ class MesLiquidacion:
     fila_zona: ZonaAustralDesde | None = None
     haber_minimo: Decimal | None = None
     """Con `minimo_garantizado`: el haber mínimo del mes, piso del haber de la sentencia."""
+    regimen_especial: MesRegimenEspecial | None = None
+    """Con `regimen_especial`: el detalle del haber del régimen. Falta en el mes del alta."""
 
     def a_contrato(self) -> dict:
         """Esquema MesLiquidacion del contrato."""
@@ -230,6 +249,11 @@ class MesLiquidacion:
             | (
                 {"aporte_inssjp": texto_monto(self.aporte_inssjp)}
                 if self.aporte_inssjp is not None
+                else {}
+            )
+            | (
+                {"regimen_especial": self.regimen_especial.a_contrato()}
+                if self.regimen_especial is not None
                 else {}
             )
         )
@@ -298,41 +322,6 @@ class ResultadoLiquidacion:
         return resultado
 
 
-def haberes_maximos(
-    desde: str, hasta: str, montos: TablaMontos, historica: TablaMovilidadHistorica
-) -> dict[str, Decimal]:
-    """Haber máximo de cada mes entre `desde` y `hasta` (Ley 26.417, art. 9)."""
-    anclas = [a for a in historica if a.haber_maximo]
-    if not anclas or desde < INICIO_LEY_24463:
-        inicio = INICIO_LEY_24463 if anclas else INICIO_DNU_274
-        raise DatosFaltantes(
-            f"El haber máximo está cargado desde {inicio}; {desde} queda fuera de las tablas."
-        )
-    ancla = anclas[0]
-    maximos: dict[str, Decimal] = {}
-    # De abril 1995 al primer ajuste (septiembre 2004) no hubo movilidad: el máximo no cambió.
-    periodo = desde
-    while periodo < ancla.periodo and periodo <= hasta:
-        maximos[periodo] = ancla.haber_maximo
-        periodo = sumar_meses(periodo, 1)
-    desde = max(desde, ancla.periodo)
-    if desde > hasta:
-        return maximos
-    if desde < INICIO_DNU_274:
-        fin = min(hasta, sumar_meses(INICIO_DNU_274, -1))
-        cadena = calcular_movilidad(ancla.haber_maximo, ancla.periodo, fin, montos, historica)
-        valores = {ancla.periodo: ancla.haber_maximo} | {m.periodo: m.haber for m in cadena.meses}
-        maximos.update({p: v for p, v in valores.items() if p >= desde})
-    periodo = max(desde, INICIO_DNU_274)
-    while periodo <= hasta:
-        try:
-            maximos[periodo] = montos.de(periodo).haber_maximo
-        except SinDatos as falta:
-            raise DatosFaltantes(str(falta)) from None
-        periodo = sumar_meses(periodo, 1)
-    return maximos
-
-
 def _periodo(fecha: date) -> str:
     return f"{fecha:%Y-%m}"
 
@@ -399,6 +388,12 @@ def _validar(s: SolicitudLiquidacion) -> dict[str, Decimal]:
         if not pago.concepto.strip():
             raise ErrorDeSolicitud(f"El pago reconocido de {pago.periodo} necesita su concepto.")
         vistos.add(pago.periodo)
+    if s.regimen_especial is not None and s.tope_declarado_inconstitucional:
+        raise ErrorDeSolicitud(
+            "tope_declarado_inconstitucional no va con regimen_especial: el haber máximo no se "
+            "aplica al haber del régimen. Para excluir la deducción del art. 9 ap. 2, mandá "
+            "regimen_especial.deduccion en false."
+        )
     if s.aporte_inssjp is not None and s.aporte_inssjp not in REGIMENES_APORTE:
         raise ErrorDeSolicitud("aporte_inssjp tiene que ser «general» o «ex_autonomo».")
     if len(s.pagos_a_cuenta) > MAXIMO_PAGOS:
@@ -528,7 +523,9 @@ def liquidar_sentencia(
         s.tramos_sentencia,
         series,
         badaro,
+        regimen_especial=s.regimen_especial,
     )
+    del_regimen = {m.periodo: m.regimen_especial for m in movilidad.meses}
     reajustado = {s.periodo_alta: s.haber_inicial_judicial} | {
         m.periodo: m.haber for m in movilidad.meses
     }
@@ -567,8 +564,10 @@ def liquidar_sentencia(
         if minimo_mes is not None and minimo_mes > sentencia:
             sentencia = minimo_mes
             meses_al_minimo += 1
-        quita = (sentencia - maximo) / sentencia * 100 if sentencia > maximo else Decimal(0)
-        tope = sentencia > maximo and not s.tope_declarado_inconstitucional
+        # El haber máximo no recorta el haber de un régimen especial.
+        supera = sentencia > maximo and s.regimen_especial is None
+        quita = (sentencia - maximo) / sentencia * 100 if supera else Decimal(0)
+        tope = supera and not s.tope_declarado_inconstitucional
         a_pagar = maximo if tope else sentencia
         ordinaria = max(Decimal(0), a_pagar - haber_cobrado)
         aguinaldo = Decimal(0)
@@ -655,6 +654,7 @@ def liquidar_sentencia(
                 bonificacion_zona_austral=bonificacion,
                 coeficiente_zona=coeficiente_zona if zonas is not None else None,
                 fila_zona=fila_zona,
+                regimen_especial=del_regimen.get(periodo),
             )
         )
 
@@ -696,9 +696,11 @@ def liquidar_sentencia(
         quita_maxima,
         criterio_interes,
     )
-    pasos[2:2] = _pasos_de_la_sentencia(
-        s, movilidad, piso, montos, historica, vigentes, badaro
-    ) + _pasos_del_minimo(s, meses_al_minimo, len(meses))
+    pasos[2:2] = (
+        _pasos_del_regimen(s, movilidad)
+        + _pasos_de_la_sentencia(s, movilidad, piso, montos, historica, vigentes, badaro)
+        + _pasos_del_minimo(s, meses_al_minimo, len(meses))
+    )
     indice_capital = next(i for i, p in enumerate(pasos) if p.paso == "Capital")
     pasos[indice_capital:indice_capital] = _pasos_de_zona(s, vigentes) + _pasos_de_lo_pagado(
         s, vigentes
@@ -736,6 +738,8 @@ def liquidar_sentencia(
         zona_austral = sum(
             (m.bonificacion_zona_austral or Decimal(0) for m in vigentes), Decimal(0)
         )
+    if s.regimen_especial is not None:
+        advertencias.append(AVISO_REGIMEN_ESPECIAL)
     if s.tasa != PASIVA_BCRA:
         advertencias.append(AVISO_ARCA)
     if s.adicional_titulo is not None:
@@ -886,17 +890,70 @@ def _lista(aumentos: list[tuple[str, str, str]]) -> str:
 URL_LEY_24241 = "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
 
 
+def _pasos_del_regimen(s: SolicitudLiquidacion, movilidad: ResultadoMovilidad) -> list[Paso]:
+    """Cómo sale el haber del último mes con la movilidad propia del régimen especial."""
+    if s.regimen_especial is None or not movilidad.meses:
+        return []
+    regimen, inicial = s.regimen_especial.regimen, s.regimen_especial.haber_general_inicial
+    periodo, mes = movilidad.meses[-1].periodo, movilidad.meses[-1].regimen_especial
+    cuando = nombre_de_periodo(periodo)
+    norma, enlace = NORMAS[regimen]
+    variacion = formato.decimal_coma(formato.redondear((mes.haber_general / inicial - 1) * 100))
+    pasos = [
+        Paso(
+            f"Haber del régimen en {cuando}",
+            texto_monto(mes.haber_regimen),
+            "pesos",
+            mes.formula_regimen,
+            norma,
+            FUENTE_CARGO,
+            enlace,
+        ),
+        Paso(
+            f"Haber general en {cuando}",
+            texto_monto(mes.haber_general),
+            "pesos",
+            f"{formato.pesos(inicial)} × movilidad de {sumar_meses(s.periodo_alta, 1)} a {periodo} "
+            f"(+{variacion} %)",
+            _norma_movilidad(movilidad),
+            "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)",
+        ),
+        Paso(
+            f"Suplemento del régimen en {cuando}",
+            texto_monto(mes.suplemento),
+            "pesos",
+            f"máx(0; {formato.pesos(mes.haber_regimen)} − {formato.pesos(mes.haber_general)})",
+            DEFINICIONES[regimen].norma_suplemento,
+        ),
+    ]
+    if mes.deduccion is not None:
+        norma, enlace = norma_deduccion(regimen, periodo)
+        pasos.append(
+            Paso(
+                f"Deducción del art. 9 ap. 2 en {cuando}",
+                texto_monto(mes.deduccion),
+                "pesos",
+                mes.formula_deduccion,
+                norma,
+                "Boletín Oficial",
+                enlace,
+            )
+        )
+    return pasos
+
+
 def _pasos_del_minimo(s: SolicitudLiquidacion, al_minimo: int, total: int) -> list[Paso]:
     """El paso del mínimo garantizado, solo si se pidió (criterio del issue #105)."""
     if not s.minimo_garantizado:
         return []
+    antes_del_tope = ", antes del tope" if s.regimen_especial is None else ""
     return [
         Paso(
             "Haber mínimo garantizado",
             f"{al_minimo} de {total} meses",
             "texto",
-            "Haber de la sentencia = máx(haber de la sentencia; haber mínimo del mes), antes del "
-            f"tope; llega al mínimo en {al_minimo} de {total} meses",
+            "Haber de la sentencia = máx(haber de la sentencia; haber mínimo del mes)"
+            f"{antes_del_tope}; llega al mínimo en {al_minimo} de {total} meses",
             "Ley 24.241 art. 125",
             fuente_url=URL_LEY_24241,
         )
@@ -1126,6 +1183,61 @@ def _pasos_de_lo_pagado(s: SolicitudLiquidacion, vigentes: list[MesLiquidacion])
     return pasos
 
 
+def _paso_del_regimen_reajustado(
+    s: SolicitudLiquidacion, movilidad: ResultadoMovilidad, ultimo: str
+) -> Paso:
+    """El haber del último mes: haber general + suplemento − deducción."""
+    mes = movilidad.meses[-1].regimen_especial
+    norma, enlace = NORMAS[s.regimen_especial.regimen]
+    formula = (
+        f"{formato.pesos(mes.haber_general)} del haber general + "
+        f"{formato.pesos(mes.suplemento)} de suplemento"
+    )
+    if mes.deduccion is not None:
+        formula += f" − {formato.pesos(mes.deduccion)} de deducción"
+    return Paso(
+        paso=f"Haber reajustado a {nombre_de_periodo(ultimo)}",
+        valor=texto_monto(mes.haber),
+        unidad="pesos",
+        formula=formula,
+        norma=f"{norma} · {DEFINICIONES[s.regimen_especial.regimen].norma_suplemento}",
+        fuente=FUENTE_CARGO,
+        fuente_url=enlace,
+    )
+
+
+def _paso_del_tope(
+    s: SolicitudLiquidacion,
+    reajustado: dict[str, Decimal],
+    maximos: dict[str, Decimal],
+    mayor_quita: MesLiquidacion | None,
+    quita_maxima: Decimal,
+    historica: TablaMovilidadHistorica,
+) -> Paso:
+    ancla = next(a for a in historica if a.haber_maximo)
+    if mayor_quita and mayor_quita.quita_tope > 0:
+        p = mayor_quita.periodo
+        formula = (
+            f"(haber de la sentencia − haber máximo) / haber de la sentencia; en {p}: "
+            f"({formato.pesos(reajustado[p])} − {formato.pesos(maximos[p])}) / "
+            f"{formato.pesos(reajustado[p])}"
+        )
+    else:
+        formula = "El haber de la sentencia no supera el haber máximo en los meses que se pagan"
+    norma = "Ley 24.463 art. 9 inc. 3; umbral del 15 % (CSJN, Rapisarda)"
+    if s.tope_declarado_inconstitucional:
+        norma += "; la sentencia lo declaró inconstitucional y no se aplica"
+    return Paso(
+        paso="Mayor quita del tope del haber máximo",
+        valor=texto_decimal(quita_maxima),
+        unidad="porcentaje",
+        formula=formula,
+        norma=norma,
+        fuente=f"Haber máximo encadenado desde {ancla.norma} con la movilidad oficial",
+        fuente_url=ancla.fuente_url,
+    )
+
+
 def _trazabilidad(
     s,
     movilidad,
@@ -1144,7 +1256,6 @@ def _trazabilidad(
     criterio_interes: Tasa | None = None,
 ) -> list[Paso]:
     ultimo = meses[-1].periodo
-    ancla = next(a for a in historica if a.haber_maximo)
     piso_legal = any(m.piso_legal is not None for m in meses)
     pasos = [
         Paso(
@@ -1155,7 +1266,9 @@ def _trazabilidad(
             norma="Sentencia de reajuste",
             fuente="Dato de entrada",
         ),
-        Paso(
+        _paso_del_regimen_reajustado(s, movilidad, ultimo)
+        if s.regimen_especial is not None and movilidad.meses
+        else Paso(
             paso=f"Haber reajustado a {nombre_de_periodo(ultimo)}",
             valor=texto_monto(reajustado[ultimo]),
             unidad="pesos",
@@ -1171,30 +1284,9 @@ def _trazabilidad(
             fuente="Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)",
         ),
     ]
-    if mayor_quita and mayor_quita.quita_tope > 0:
-        p = mayor_quita.periodo
-        formula_tope = (
-            f"(haber de la sentencia − haber máximo) / haber de la sentencia; en {p}: "
-            f"({formato.pesos(reajustado[p])} − {formato.pesos(maximos[p])}) / "
-            f"{formato.pesos(reajustado[p])}"
-        )
-    else:
-        formula_tope = (
-            "El haber de la sentencia no supera el haber máximo en los meses que se pagan"
-        )
-    norma_tope = "Ley 24.463 art. 9 inc. 3; umbral del 15 % (CSJN, Rapisarda)"
-    if s.tope_declarado_inconstitucional:
-        norma_tope += "; la sentencia lo declaró inconstitucional y no se aplica"
+    if s.regimen_especial is None:
+        pasos.append(_paso_del_tope(s, reajustado, maximos, mayor_quita, quita_maxima, historica))
     pasos += [
-        Paso(
-            paso="Mayor quita del tope del haber máximo",
-            valor=texto_decimal(quita_maxima),
-            unidad="porcentaje",
-            formula=formula_tope,
-            norma=norma_tope,
-            fuente=f"Haber máximo encadenado desde {ancla.norma} con la movilidad oficial",
-            fuente_url=ancla.fuente_url,
-        ),
         Paso(
             paso="Primer período no prescripto",
             valor=desde,

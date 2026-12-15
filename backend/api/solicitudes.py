@@ -31,6 +31,7 @@ from motor.herramientas import (
 from motor.liquidacion import PagoReconocido, SolicitudLiquidacion
 from motor.moratoria import SolicitudMoratoria
 from motor.movilidad import Tramo
+from motor.movilidad_especial import MAXIMO_REMUNERACIONES, MovilidadRegimenEspecial
 from motor.pagos_a_cuenta import MAXIMO_PAGOS, PagoACuenta
 from motor.pension import Beneficiario, Causante, SolicitudPension
 from motor.regimenes_diferenciales import CATALOGO
@@ -150,6 +151,9 @@ class RemuneracionEntrada(_Estricto):
 
 Regimen = Literal[
     "general", "docente", "docente_universitario", "investigador", "magistrado", "servicio_exterior"
+]
+RegimenEspecial = Literal[
+    "docente", "docente_universitario", "investigador", "magistrado", "servicio_exterior"
 ]
 REGIMENES_CON_CARGO = {"docente", "docente_universitario", "investigador"}
 REGIMENES_DOCENTES = {"docente", "docente_universitario"}
@@ -541,6 +545,42 @@ class TramoEntrada(_Estricto):
         )
 
 
+class RemuneracionCargoEntrada(_Estricto):
+    """La remuneración del cargo en actividad desde un mes, hasta la siguiente de la serie."""
+
+    periodo: Periodo
+    monto: Monto
+
+
+def _serie_del_cargo(serie: list[RemuneracionCargoEntrada]) -> tuple[tuple[str, Decimal], ...]:
+    return tuple((r.periodo, Decimal(r.monto)) for r in serie)
+
+
+class MovilidadRegimenEspecialEntrada(_Estricto):
+    """Movilidad propia de un régimen especial (T-124): el haber sigue la remuneración del cargo."""
+
+    regimen: RegimenEspecial
+    haber_general_inicial: Monto
+    remuneraciones_cargo: list[RemuneracionCargoEntrada] = Field(
+        min_length=1, max_length=MAXIMO_REMUNERACIONES
+    )
+    haber_regimen_inicial: Monto | None = None
+    """Solo magistrado y servicio_exterior, que siguen la variación porcentual del cargo."""
+    deduccion: bool = True
+    """False: un título de ejecución excluye la deducción del art. 9 ap. 2 de la Ley 24.463."""
+
+    def al_motor(self) -> MovilidadRegimenEspecial:
+        return MovilidadRegimenEspecial(
+            regimen=self.regimen,
+            haber_general_inicial=Decimal(self.haber_general_inicial),
+            remuneraciones_cargo=_serie_del_cargo(self.remuneraciones_cargo),
+            haber_regimen_inicial=(
+                Decimal(self.haber_regimen_inicial) if self.haber_regimen_inicial else None
+            ),
+            deduccion=self.deduccion,
+        )
+
+
 class MovilidadEntrada(_Estricto):
     haber: Monto
     periodo_base: Periodo
@@ -551,6 +591,8 @@ class MovilidadEntrada(_Estricto):
     """Con `true`, cada mes informa el suplemento del art. 125 bis."""
     zona_austral: ZonaAustral | None = None
     """Zona de residencia: cada mes informa la bonificación de la Ley 19.485."""
+    regimen_especial: MovilidadRegimenEspecialEntrada | None = None
+    """El haber sigue la movilidad propia de un régimen especial, no la general (T-124)."""
 
 
 class HaberCobradoEntrada(_Estricto):
@@ -616,6 +658,8 @@ class LiquidacionEntrada(_Estricto):
     """Tasa de los intereses (T-100): sin el campo, la pasiva del BCRA, como siempre."""
     adicional_titulo: AdicionalTituloEntrada | None = None
     """Adicional mensual que ordena la sentencia, solo con la tasa pasiva (T-109)."""
+    regimen_especial: MovilidadRegimenEspecialEntrada | None = None
+    """El haber de la sentencia sigue la movilidad propia de un régimen especial (T-124)."""
 
     def al_motor(self) -> SolicitudLiquidacion:
         return SolicitudLiquidacion(
@@ -646,6 +690,7 @@ class LiquidacionEntrada(_Estricto):
             tasa=self.tasa,
             adicional_titulo=self.adicional_titulo.al_motor() if self.adicional_titulo else None,
             minimo_garantizado=self.minimo_garantizado,
+            regimen_especial=self.regimen_especial.al_motor() if self.regimen_especial else None,
         )
 
 
@@ -678,6 +723,8 @@ class EscenarioEntrada(_Estricto):
     tope_haber_maximo: bool = True
     """False: la sentencia invalidó el tope del haber máximo."""
     tramos_sentencia: list[TramoEntrada] = []
+    movilidad_regimen_especial: bool = False
+    """True: el haber sigue la remuneración del cargo del régimen especial (T-124)."""
 
     def al_motor(self) -> Escenario:
         return Escenario(
@@ -685,6 +732,7 @@ class EscenarioEntrada(_Estricto):
             criterio_actualizacion=self.criterio_actualizacion,
             tope_haber_maximo=self.tope_haber_maximo,
             tramos_sentencia=tuple(t.al_motor() for t in self.tramos_sentencia),
+            movilidad_regimen_especial=self.movilidad_regimen_especial,
         )
 
 
@@ -700,6 +748,10 @@ class ComparativoEntrada(_Estricto):
     cobrado: list[HaberPercibidoEntrada] = []
     escenarios: list[EscenarioEntrada] = Field(default=[], max_length=8)
     incluir_aguinaldo: bool = True
+    remuneraciones_cargo: list[RemuneracionCargoEntrada] = Field(
+        default=[], max_length=MAXIMO_REMUNERACIONES
+    )
+    """Serie del cargo en actividad: suma el escenario con la movilidad del régimen (T-124)."""
 
     def al_motor(self) -> SolicitudComparativo:
         self.haber_inicial.verificar_regimen()
@@ -711,6 +763,7 @@ class ComparativoEntrada(_Estricto):
             cobrado=tuple((c.periodo, Decimal(c.monto)) for c in self.cobrado),
             escenarios=tuple(e.al_motor() for e in self.escenarios),
             incluir_aguinaldo=self.incluir_aguinaldo,
+            remuneraciones_cargo=_serie_del_cargo(self.remuneraciones_cargo),
         )
 
 

@@ -296,6 +296,9 @@ def calcular_movilidad_legal(request: Request, solicitud: MovilidadEntrada):
             version_datos=_version_datos(request),
             minimo_garantizado=solicitud.minimo_garantizado,
             haber_minimo=_haber_minimo(request),
+            regimen_especial=(
+                solicitud.regimen_especial.al_motor() if solicitud.regimen_especial else None
+            ),
         )
     # MovilidadResultado no tiene advertencias: el estado de cada criterio va en `criterios`.
     return con_criterios(request, resultado.a_contrato(), usados, con_advertencias=False)

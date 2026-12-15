@@ -26,6 +26,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-15 · claude/t125-backend-movilidad-especial · backend de la movilidad propia de los regímenes especiales (T-125, #348)
+
+- **Decisión:** `motor/movilidad_especial.py` calcula el haber de cada mes desde la serie del cargo: haber general + suplemento − deducción. La movilidad y la liquidación usan la misma clase (`RegimenMovil`), y el comparativo compone la liquidación, como los demás escenarios.
+- **Decisión:** en la liquidación, el haber del régimen no lleva el tope del haber máximo, igual que en el haber inicial. `tope_declarado_inconstitucional` responde 422, porque ahí no hay tope que invalidar. El título que excluye la deducción va en `regimen_especial.deduccion`.
+- **Decisión:** el mínimo garantizado se compara con el haber del régimen y no con el haber general.
+- **Decisión:** en el comparativo, «Sin tope del haber máximo» sale solo de los escenarios que tienen tope. Con la simultaneidad de la Ley 26.508, el escenario del régimen no aplica: no hay una regla leída para mover el adicional con el cargo.
+- **Decisión:** `VERSION_MOTOR` no cambia: sin los campos nuevos, ninguna respuesta cambia.
+- **Verificación:** 1625 tests, 48 nuevos en `tests/test_movilidad_especial.py`, y ruff. Los cuatro dorados de T-124 salen exactos, y el retroactivo del comparativo docente es el de `liquidacion-docente`.
+- **No verificado:** contra una liquidación real. Las cuentas salen de las normas; falta un caso con recibos para contrastarlas.
+- **Pendiente:** el índice RIPDOC como serie, para estimar lo que pagó ANSES a un docente. Las etapas 3 a 8 de `docs/regimenes-especiales.md`.
+- **Pendiente para la otra parte:** la pantalla de T-126 (#349) puede llamar al backend real.
+
 ### 2026-12-15 · claude/t124-contrato-movilidad-especial · movilidad propia de los regímenes especiales (T-124, #347, etapa 2 de #342)
 
 - **Contexto:** etapa 2 del plan de `docs/regimenes-especiales.md` (#342), que pidió el humano. Iusia calculaba el haber inicial de un docente o de un magistrado y después lo movía con la movilidad general, que no es la de su ley.
