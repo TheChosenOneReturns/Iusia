@@ -3,6 +3,7 @@
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, timedelta
+from fractions import Fraction
 
 from motor import criterios
 from motor.tipos import ErrorDeSolicitud, Servicio, TipoServicio
@@ -38,10 +39,19 @@ class Duracion:
         return Duracion(anios, meses % 12, dias % 30)
 
     @property
+    def total_dias(self) -> int:
+        """Días, con años de 360 y meses de 30."""
+        return self.anios * 360 + self.meses * 30 + self.dias
+
+    @property
     def anios_computables(self) -> int:
-        """Cada año o fracción mayor de seis meses cuenta como un año (Ley 24.241 art. 24)."""
-        fraccion_mayor_de_seis_meses = self.meses > 6 or (self.meses == 6 and self.dias > 0)
-        return self.anios + (1 if fraccion_mayor_de_seis_meses else 0)
+        return anios_por_dias(self.total_dias)
+
+
+def anios_por_dias(dias: int | Fraction) -> int:
+    """Cada año o fracción mayor de seis meses cuenta como un año (Ley 24.241 art. 24)."""
+    anios, resto = divmod(dias, 360)
+    return int(anios) + (1 if resto > 180 else 0)
 
 
 def duracion(desde: date, hasta: date) -> Duracion:
@@ -124,6 +134,32 @@ def _hay_simultaneos_entre_clases(servicios: list[Servicio]) -> bool:
     )
 
 
+def computan_para_el_haber(servicio: Servicio) -> bool:
+    """Servicios que suman años a la PC y la PAP.
+
+    Los meses de una moratoria con régimen cuentan para el requisito, no para PC ni PAP (T-39).
+    """
+    return servicio.con_aportes and servicio.regimen_moratoria is None
+
+
+def duraciones_por_tramo(
+    computables: tuple[Servicio, ...], corte: date = FECHA_CORTE_PC
+) -> dict[str, dict[TipoServicio, Duracion]]:
+    """Duración de los servicios por tramo (`pc` antes del corte, `pap` desde el corte) y tipo."""
+    tramos: dict[str, dict[TipoServicio, Duracion]] = {
+        "pc": defaultdict(Duracion),
+        "pap": defaultdict(Duracion),
+    }
+    for tipo in sorted({s.tipo for s in computables}):
+        periodos = [(s.desde, s.hasta) for s in computables if s.tipo == tipo]
+        for desde, hasta in unir_periodos(periodos):
+            if desde < corte:
+                tramos["pc"][tipo] += duracion(desde, min(hasta, corte - timedelta(days=1)))
+            if hasta >= corte:
+                tramos["pap"][tipo] += duracion(max(desde, corte), hasta)
+    return tramos
+
+
 def computar(servicios: tuple[Servicio, ...], corte: date = FECHA_CORTE_PC) -> Computo:
     """Años por tramo y tipo, con los servicios simultáneos del mismo tipo contados una vez.
 
@@ -132,23 +168,12 @@ def computar(servicios: tuple[Servicio, ...], corte: date = FECHA_CORTE_PC) -> C
     (Decreto 679/95 art. 24 ap. 5 y anexo I) queda para un criterio aparte.
     """
     con_aportes = [s for s in servicios if s.con_aportes]
-    # Los meses de una moratoria con régimen cuentan para el requisito, no para PC ni PAP (T-39).
-    computables = [s for s in con_aportes if s.regimen_moratoria is None]
-    tramos: dict[str, dict[TipoServicio, Duracion]] = {
-        "pc": defaultdict(Duracion),
-        "pap": defaultdict(Duracion),
-    }
+    computables = [s for s in servicios if computan_para_el_haber(s)]
     if any(s.desde < INICIO_LIBRO_I and s.hasta >= corte for s in computables):
         criterios.aplicar(criterios.PAP_DESDE_JULIO_1994)
     if _hay_simultaneos_entre_clases(computables):
         criterios.aplicar(criterios.SIMULTANEOS_DEPENDENCIA_Y_AUTONOMO)
-    for tipo in sorted({s.tipo for s in computables}):
-        periodos = [(s.desde, s.hasta) for s in computables if s.tipo == tipo]
-        for desde, hasta in unir_periodos(periodos):
-            if desde < corte:
-                tramos["pc"][tipo] += duracion(desde, min(hasta, corte - timedelta(days=1)))
-            if hasta >= corte:
-                tramos["pap"][tipo] += duracion(max(desde, corte), hasta)
+    tramos = duraciones_por_tramo(tuple(computables), corte)
     total = sumar_periodos(unir_periodos([(s.desde, s.hasta) for s in con_aportes]))
     return Computo(
         pc={t: d.anios_computables for t, d in tramos["pc"].items()},

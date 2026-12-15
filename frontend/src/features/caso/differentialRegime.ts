@@ -19,7 +19,7 @@ export const differentialRegimeSchema = z.enum(['tareas_penosas', 'construccion'
 })
 
 /**
- * Nombre corto de cada actividad del catálogo (contrato T-48). La revisión, el resultado y el Excel lo usan sin
+ * Nombre corto de cada actividad del catálogo (contratos T-48 y T-121). La revisión, el resultado y el Excel lo usan sin
  * consultar `GET /v1/regimenes-diferenciales`; el selector de la carga muestra la descripción del catálogo.
  */
 export const activityLabels = {
@@ -33,6 +33,25 @@ export const activityLabels = {
   decreto_4257_art1_f: 'Lugares declarados insalubres (Decreto 4257/68 art. 1 inc. f)',
   decreto_4257_art2_a: 'Laminación, acería y fundición (Decreto 4257/68 art. 2 inc. a)',
   decreto_4257_art2_b: 'Minas subterráneas (Decreto 4257/68 art. 2 inc. b)',
+  decreto_937_74: 'Luz y Fuerza (Decreto 937/74)',
+  decreto_3176_71: 'Industria del vidrio (Decreto 3176/71)',
+  decreto_3555_72: 'Industria de la carne (Decreto 3555/72)',
+  decreto_8746_72: 'Industria del chacinado (Decreto 8746/72)',
+  decreto_4645_72: 'Telefonistas (Decreto 4645/72)',
+  decreto_710_73: 'Ramal ferroviario Puerta Tastil–Socompa (Decreto 710/73)',
+  decreto_1851_73: 'Señaleros ferroviarios (Decreto 1851/73)',
+  decreto_2371_73: 'Telegrafistas (Decreto 2371/73)',
+  decreto_1967_73: 'Policía de establecimientos navales (Decreto 1967/73)',
+  decreto_6730_68: 'Personal embarcado (Decreto 6730/68)',
+  decreto_182_74: 'Forja y fragua (Decreto 182/74)',
+  decreto_2135_74: 'Amarradores en barcazas de empuje (Decreto 2135/74)',
+  decreto_2136_74: 'Petroleros y gasíferos, en exploración o boca de pozo (Decreto 2136/74)',
+  decreto_2137_74: 'Personal ferroviario (Decreto 2137/74)',
+  decreto_992_75: 'Personal de ferrobarcos (Decreto 992/75)',
+  decreto_1852_75: 'Dragado y balizamiento (Decreto 1852/75)',
+  ley_20740_dependencia: 'Conducción de camiones, en relación de dependencia (Ley 20.740)',
+  ley_20740_autonomo: 'Conducción de camiones, como autónomo (Ley 20.740)',
+  decreto_14_87: 'CENARESO (Decreto 14/87)',
   ley_20475_dependencia: 'Discapacidad, en relación de dependencia (Ley 20.475)',
   ley_20475_autonomo: 'Discapacidad, como autónomo (Ley 20.475)',
   ley_20888: 'Ceguera (Ley 20.888)',
@@ -61,10 +80,46 @@ export const modalityLabels = {
   cualquiera: 'En relación de dependencia o como autónomo',
 } as const satisfies Record<ActivityDetail['modalidad'], string>
 
+const sexNames = { mujer: 'mujer', varon: 'varón' } as const
+
+/** Un requisito del régimen en años: el del sexo del caso o, si todavía no se eligió, los dos. */
+function yearsBySex(varon: number, mujer: number, sex: string) {
+  if (varon === mujer) return `${varon} años`
+  if (sex === 'mujer' || sex === 'varon') return `${sex === 'mujer' ? mujer : varon} años (${sexNames[sex]})`
+  return `${varon} años (varón) · ${mujer} (mujer)`
+}
+
+export const activityAge = ({ edad_varon, edad_mujer }: ActivityDetail, sex: string) => yearsBySex(edad_varon, edad_mujer, sex)
+/** Carne, chacinado y telegrafistas exigen menos años a la mujer (contrato T-121). */
+export const activityYears = ({ anios_servicios, anios_servicios_mujer }: ActivityDetail, sex: string) =>
+  yearsBySex(anios_servicios, anios_servicios_mujer ?? anios_servicios, sex)
+
+/** Los dos requisitos en una línea, para el selector: «55 años de edad y 30 de servicios». */
+export function activityRequirements(detail: ActivityDetail, sex: string) {
+  const { edad_varon, edad_mujer, anios_servicios, anios_servicios_mujer } = detail
+  if (sex === 'mujer') return `${edad_mujer} años de edad y ${anios_servicios_mujer ?? anios_servicios} de servicios`
+  if (sex === 'varon' || edad_varon === edad_mujer) return `${edad_varon} años de edad y ${anios_servicios} de servicios`
+  return `${activityAge(detail, sex)} y ${activityYears(detail, sex)} de servicios`
+}
+
 /** Tareas penosas, discapacidad y ceguera: la carga elige la actividad del catálogo o declara los requisitos. */
 export function requiresDeclaredThresholds(regime: DifferentialRegime | undefined) {
   return regime === 'tareas_penosas' || regime === 'discapacidad' || regime === 'ceguera'
 }
+
+/**
+ * Las cámaras frías y los lugares insalubres se acreditan con un acto de la autoridad laboral, que puede ser posterior al
+ * servicio. El servicio puede informarlo con esas actividades o con los requisitos declarados (contrato T-121).
+ */
+export function usesInsalubrityDeclaration(regime: DifferentialRegime | undefined, choice: ActivityChoice) {
+  return regime === 'tareas_penosas'
+    && (choice === 'decreto_4257_art1_b' || choice === 'decreto_4257_art1_f' || choice === manualActivity)
+}
+
+/** Las telefonistas del Decreto 4645/72 son solo mujeres: con otro sexo, la API responde 422 (contrato T-121). */
+export const admitsSex = ({ sexos }: ActivityDetail, sex: string) => !sexos || sexos.some((value) => value === sex)
+export const sexLimit = ({ sexos }: ActivityDetail) =>
+  sexos?.length === 1 ? (sexos[0] === 'mujer' ? 'Solo para mujeres' : 'Solo para varones') : undefined
 
 /** Construcción y la Ley 20.475 revisan una ventana que termina en el cese o en la solicitud (contrato T-48). */
 export function usesRequestDate(regime: DifferentialRegime | undefined) {

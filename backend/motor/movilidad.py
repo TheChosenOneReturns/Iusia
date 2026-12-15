@@ -45,6 +45,12 @@ from typing import Literal
 from motor import criterios, formato
 from motor.actualizacion import DatosFaltantes
 from motor.garantias import monto_por_tramos, monto_suplemento, rige_suplemento
+from motor.movilidad_especial import (
+    MesRegimenEspecial,
+    MovilidadRegimenEspecial,
+    RegimenMovil,
+    validar_regimen_especial,
+)
 from motor.tipos import ErrorDeSolicitud, texto_decimal, texto_monto
 from motor.zona_austral import bonificacion_zona_austral
 from tablas import SinDatos, TablaMontos
@@ -77,6 +83,8 @@ MESES = (
 )
 INICIO_DNU_274 = "2024-07"
 """Primera actualización mensual por IPC (DNU 274/2024, art. 2)."""
+INICIO_LEY_24463 = "1995-04"
+"""Primer mes de las tablas: el haber máximo de la Ley 24.463 art. 9 inc. 3."""
 
 REGIMENES = (
     ("1995-04", "2008-12", "ley_24463"),
@@ -190,6 +198,8 @@ class MesMovilidad:
     """Con `minimo_garantizado`: el haber mínimo del mes (Ley 24.241 art. 125)."""
     haber_garantizado: Decimal | None = None
     """Con `minimo_garantizado`: máx(haber; haber mínimo). Es el que se paga; no se arrastra."""
+    regimen_especial: MesRegimenEspecial | None = None
+    """Con `regimen_especial`: el haber del régimen, el general del mes y el suplemento (T-124)."""
 
     def a_contrato(self) -> dict:
         """Esquema MesMovilidad del contrato."""
@@ -210,6 +220,8 @@ class MesMovilidad:
         if self.haber_minimo is not None:
             mes["haber_minimo"] = texto_monto(self.haber_minimo)
             mes["haber_garantizado"] = texto_monto(self.haber_garantizado)
+        if self.regimen_especial is not None:
+            mes["regimen_especial"] = self.regimen_especial.a_contrato()
         return mes
 
 
@@ -510,6 +522,7 @@ def calcular_movilidad(
     version_datos: str | None = None,
     minimo_garantizado: bool = False,
     haber_minimo: Callable[[str], Decimal] | None = None,
+    regimen_especial: MovilidadRegimenEspecial | None = None,
 ) -> ResultadoMovilidad:
     """Reajusta `haber`, vigente en `periodo_base`, mes a mes hasta `periodo_hasta`.
 
@@ -529,6 +542,11 @@ def calcular_movilidad(
             f"periodo_hasta ({periodo_hasta}) es anterior a periodo_base ({periodo_base})."
         )
     _validar_tramos(tramos_sentencia)
+    if regimen_especial is not None and tramos_sentencia:
+        raise ErrorDeSolicitud(
+            "regimen_especial no va con tramos_sentencia: el haber del régimen sigue la "
+            "remuneración del cargo, no la movilidad general que reemplazan los tramos."
+        )
     historica = historica or cargar_movilidad_historica()
     series = series or cargar_series()
     if badaro is None:
@@ -536,7 +554,19 @@ def calcular_movilidad(
     bonos = bonos if bonos is not None else cargar_bonos()
     smvm = smvm if smvm is not None else cargar_smvm()
 
-    actual = haber
+    regimen = None
+    if regimen_especial is not None:
+        validar_regimen_especial(regimen_especial, periodo_base, periodo_hasta)
+        primero = sumar_meses(periodo_base, 1)
+        maximos = (
+            haberes_maximos(primero, periodo_hasta, montos, historica)
+            if regimen_especial.con_deduccion and primero <= periodo_hasta
+            else {}
+        )
+        regimen = RegimenMovil(regimen_especial, periodo_base, maximos)
+    # Con régimen especial, la cadena es la del haber general (H_gen); `haber` es el del régimen.
+    actual = haber if regimen is None else regimen_especial.haber_general_inicial
+    final = haber
     meses = []
     con_minimo = 0
     periodo = periodo_base
@@ -578,13 +608,15 @@ def calcular_movilidad(
                 norma = f"{norma}, sobre el haber con la {texto}"
                 fuente = f"{fuente} e {_fuente_badaro(indice)}"
         actual = nuevo
+        especial = regimen.mes(periodo, actual) if regimen is not None else None
+        final = especial.haber if especial is not None else actual
         minimo = garantizado = None
-        pagado = actual
+        pagado = final
         if minimo_garantizado:
             criterios.aplicar(criterios.MINIMO_GARANTIZADO)
             minimo = haber_minimo(periodo)
-            garantizado = pagado = max(actual, minimo)
-            con_minimo += garantizado > actual
+            garantizado = pagado = max(final, minimo)
+            con_minimo += garantizado > final
         suplemento, bono = _garantias_del_mes(
             periodo, pagado, montos, bonos, smvm, treinta_anios_efectivos
         )
@@ -600,7 +632,7 @@ def calcular_movilidad(
                 periodo,
                 formula,
                 movilidad,
-                actual,
+                final,
                 norma,
                 fuente,
                 suplemento,
@@ -608,17 +640,53 @@ def calcular_movilidad(
                 zona,
                 haber_minimo=minimo,
                 haber_garantizado=garantizado,
+                regimen_especial=especial,
             )
         )
 
-    variacion = formato.redondear((actual / haber - 1) * 100) if haber else Decimal(0)
+    variacion = formato.redondear((final / haber - 1) * 100) if haber else Decimal(0)
     return ResultadoMovilidad(
         periodo_base=periodo_base,
         haber_base=haber,
         periodo_final=periodo_hasta,
-        haber_final=actual,
+        haber_final=final,
         variacion_acumulada=variacion,
         meses=tuple(meses),
         version_datos=version_datos or montos.ultimo_periodo,
         meses_con_minimo=con_minimo if minimo_garantizado else None,
     )
+
+
+def haberes_maximos(
+    desde: str, hasta: str, montos: TablaMontos, historica: TablaMovilidadHistorica
+) -> dict[str, Decimal]:
+    """Haber máximo de cada mes entre `desde` y `hasta` (Ley 26.417, art. 9)."""
+    anclas = [a for a in historica if a.haber_maximo]
+    if not anclas or desde < INICIO_LEY_24463:
+        inicio = INICIO_LEY_24463 if anclas else INICIO_DNU_274
+        raise DatosFaltantes(
+            f"El haber máximo está cargado desde {inicio}; {desde} queda fuera de las tablas."
+        )
+    ancla = anclas[0]
+    maximos: dict[str, Decimal] = {}
+    # De abril 1995 al primer ajuste (septiembre 2004) no hubo movilidad: el máximo no cambió.
+    periodo = desde
+    while periodo < ancla.periodo and periodo <= hasta:
+        maximos[periodo] = ancla.haber_maximo
+        periodo = sumar_meses(periodo, 1)
+    desde = max(desde, ancla.periodo)
+    if desde > hasta:
+        return maximos
+    if desde < INICIO_DNU_274:
+        fin = min(hasta, sumar_meses(INICIO_DNU_274, -1))
+        cadena = calcular_movilidad(ancla.haber_maximo, ancla.periodo, fin, montos, historica)
+        valores = {ancla.periodo: ancla.haber_maximo} | {m.periodo: m.haber for m in cadena.meses}
+        maximos.update({p: v for p, v in valores.items() if p >= desde})
+    periodo = max(desde, INICIO_DNU_274)
+    while periodo <= hasta:
+        try:
+            maximos[periodo] = montos.de(periodo).haber_maximo
+        except SinDatos as falta:
+            raise DatosFaltantes(str(falta)) from None
+        periodo = sumar_meses(periodo, 1)
+    return maximos

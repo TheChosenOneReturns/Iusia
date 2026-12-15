@@ -25,7 +25,9 @@ export type InitialCalculation = {
  * Ejemplo del contrato que se le pide a Prism: el mock devuelve uno fijo para cualquier solicitud válida.
  * Regímenes especiales (T-50): simultaneidad, magistrado con cargos y límite, título de ejecución, docente con cargos y
  * deducción, o el docente con la remuneración del cargo. Con servicios diferenciales: construcción (T-48, prorrateo
- * subsidiario), rural y, para tareas penosas, discapacidad o ceguera, minas subterráneas, que cumple por el régimen general.
+ * subsidiario), rural, petroleros, camioneros autónomos y la declaración de insalubridad (T-121). Un petrolero sin servicios
+ * comunes pide el de los años equivalentes (T-127), que trae las dos lecturas. Para las demás tareas penosas, discapacidad o
+ * ceguera, minas subterráneas, que cumple por el régimen general.
  */
 export function initialExample(body: Request) {
   const differential = body.servicios.find((service) => service.regimen_diferencial)?.regimen_diferencial
@@ -39,6 +41,11 @@ export function initialExample(body: Request) {
   }
   if (differential === 'construccion') return 'construccion_prorrateo_subsidiario'
   if (differential === 'rural') return 'regimen_diferencial_rural'
+  if (body.servicios.some((service) => service.declaracion_insalubridad)) return 'insalubre_con_declaracion_posterior'
+  if (body.actividad_diferencial === 'decreto_2136_74') {
+    return body.servicios.every((service) => service.regimen_diferencial) ? 'equivalencia_diferencial' : 'tareas_penosas_petrolero'
+  }
+  if (body.actividad_diferencial === 'ley_20740_autonomo') return 'tareas_penosas_camionero_autonomo'
   if (differential) return 'tareas_penosas_regimen_general'
   if (body.otras_prestaciones !== undefined) return 'con_otra_prestacion'
   if (body.zona_austral) return 'zona_austral'

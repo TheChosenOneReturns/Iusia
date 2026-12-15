@@ -1,30 +1,37 @@
 import type { ReactNode } from 'react'
+import { BadgePercent, FileCheck2 } from 'lucide-react'
 import { NormBadge } from '../../components/ui/TraceabilityPrimitives'
+import { ActivityPicker } from './ActivityPicker'
 import { CaseSelect, secondaryButton } from './CaseFields'
 import {
-  catalogMethods, differentialLabels, manualActivity, modalityLabels, requiresDeclaredThresholds,
+  activityAge, activityYears, catalogMethods, differentialLabels, manualActivity, modalityLabels, requiresDeclaredThresholds, sexLimit,
   type ActivityChoice, type ActivityDetail, type DifferentialRegime,
 } from './differentialRegime'
 
-const sexNames = { mujer: 'mujer', varon: 'varón' } as const
+type Rule = ActivityDetail['reglas'][number]
 
-/** Edad del régimen: la del sexo del caso o, si todavía no se eligió, las dos. */
-function regimeAge({ edad_varon, edad_mujer }: ActivityDetail, sex: string) {
-  if (edad_varon === edad_mujer) return `${edad_varon} años`
-  if (sex === 'mujer' || sex === 'varon') return `${sex === 'mujer' ? edad_mujer : edad_varon} años (${sexNames[sex]})`
-  return `${edad_varon} años (varón) · ${edad_mujer} (mujer)`
+/** Una regla del catálogo, con su norma y el enlace al texto oficial. */
+function RuleText({ rule: { regla, norma, fuente_url } }: { rule: Rule }) {
+  return (
+    <>
+      <span>{regla}</span>
+      <span className="justify-self-start"><NormBadge norma={norma} fuente="Texto oficial" fuenteUrl={fuente_url} /></span>
+    </>
+  )
 }
 
 function ActivityCard({ detail, sex }: { detail: ActivityDetail; sex: string }) {
+  const limit = sexLimit(detail)
   const facts = [
-    ['Edad del régimen', regimeAge(detail, sex)],
-    ['Servicios del régimen', `${detail.anios_servicios} años`],
+    ['Edad del régimen', activityAge(detail, sex)],
+    ['Servicios del régimen', activityYears(detail, sex)],
     ['Con servicios comunes', catalogMethods[detail.metodo]],
     ['Modalidad de los servicios', modalityLabels[detail.modalidad]],
-  ] as const
+    ...(limit ? [['Afiliados', limit]] : []),
+  ]
   return (
     <section aria-label={'Reglas de la actividad: ' + detail.actividad}
-      className="grid min-w-0 gap-3 rounded-lg border border-slate-200 bg-slate-50/45 p-3 sm:p-4">
+      className="actividad-tarjeta grid min-w-0 gap-4 rounded-lg border border-slate-200 bg-slate-50/45 p-3 sm:p-4">
       <div className="grid gap-1.5">
         <p className="m-0 font-semibold text-slate-900">{detail.actividad}</p>
         <span className="justify-self-start"><NormBadge norma={detail.norma} fuente="Texto oficial" fuenteUrl={detail.fuente_url} /></span>
@@ -37,22 +44,48 @@ function ActivityCard({ detail, sex }: { detail: ActivityDetail; sex: string }) 
           </div>
         ))}
       </dl>
-      <ul aria-label="Reglas" className="m-0 grid gap-2.5 list-none p-0 text-sm text-slate-700">
-        {detail.reglas.map(({ regla, norma, fuente_url }) => (
-          <li key={regla} className="grid gap-1">
-            <span>{regla}</span>
-            <span className="justify-self-start"><NormBadge norma={norma} fuente="Texto oficial" fuenteUrl={fuente_url} /></span>
-          </li>
-        ))}
-      </ul>
+      <div className="grid gap-2">
+        <h3 className="m-0 text-sm font-semibold text-slate-900">Reglas</h3>
+        <ul aria-label="Reglas" className="m-0 grid gap-2.5 list-none p-0 text-sm text-slate-700">
+          {detail.reglas.map((rule) => <li key={rule.regla} className="grid gap-1"><RuleText rule={rule} /></li>)}
+        </ul>
+      </div>
+      {detail.prueba && (
+        <div className="actividad-dato">
+          <FileCheck2 aria-hidden="true" size={18} strokeWidth={1.75} className="actividad-dato-icono" />
+          <div className="grid min-w-0 gap-2">
+            <h3 className="m-0 text-sm font-semibold text-slate-900">Cómo se prueba</h3>
+            <ul aria-label="Cómo se prueba" className="m-0 grid gap-2.5 list-none p-0 text-sm text-slate-700">
+              {detail.prueba.map((rule) => <li key={rule.regla} className="grid gap-1"><RuleText rule={rule} /></li>)}
+            </ul>
+          </div>
+        </div>
+      )}
+      {detail.contribucion_adicional && (
+        <div className="actividad-dato">
+          <BadgePercent aria-hidden="true" size={18} strokeWidth={1.75} className="actividad-dato-icono" />
+          <div className="grid min-w-0 gap-1 text-sm text-slate-700">
+            <h3 className="m-0 text-sm font-semibold text-slate-900">
+              {detail.modalidad === 'autonomo' ? 'Aporte adicional' : 'Contribución adicional'}
+            </h3>
+            <RuleText rule={detail.contribucion_adicional} />
+            <p className="m-0 text-xs text-slate-600">
+              {detail.modalidad === 'autonomo'
+                ? 'Es un dato informativo: no entra en el cálculo.'
+                : 'Es un dato informativo: no entra en el cálculo. Si el empleador la ingresó, el servicio figura como diferencial en sus declaraciones juradas.'}
+            </p>
+          </div>
+        </div>
+      )}
     </section>
   )
 }
 
 /**
- * La actividad del régimen diferencial (contrato T-48). En tareas penosas, discapacidad y ceguera se elige del
- * catálogo o, si no está, se declaran los requisitos de su norma (los campos llegan como `children`). Construcción y
- * rural tienen una sola actividad, que la API aplica sin que llegue: se muestran sus reglas.
+ * La actividad del régimen diferencial (contratos T-48 y T-121). En tareas penosas, discapacidad y ceguera se elige del
+ * catálogo o, si no está, se declaran los requisitos de su norma (los campos llegan como `children`). Tareas penosas tiene
+ * 27 actividades y se buscan por rubro; las otras dos, una lista común. Construcción y rural tienen una sola actividad,
+ * que la API aplica sin que llegue: se muestran sus reglas.
  */
 export function DifferentialActivityFields({ regime, sex, activities, pending, failed, onRetry, choice, error, onChoice, children }: {
   regime: DifferentialRegime
@@ -73,18 +106,28 @@ export function DifferentialActivityFields({ regime, sex, activities, pending, f
     ...activities.map(({ codigo, actividad }) => [codigo, actividad]),
     [manualActivity, 'Otra actividad: cargar la edad y los años de su norma'],
   ]) as Record<Exclude<ActivityChoice, ''>, string>
+  const field = {
+    id: 'actividad_diferencial',
+    label: 'Actividad del régimen',
+    required: true,
+    error,
+    hint: pending ? 'Consultando el catálogo de actividades…'
+      : regime === 'tareas_penosas' && activities.length > 0
+        ? `${activities.length} actividades por rubro, cada una con sus requisitos, su norma y la fuente oficial.`
+        : 'Cada actividad del catálogo trae sus requisitos, con la norma y la fuente oficial.',
+  }
 
   return (
     <fieldset className="grid min-w-0 gap-3">
       <legend className="mb-2 text-sm font-bold text-slate-700">Actividad · {differentialLabels[regime]}</legend>
-      {declares ? (
-        <CaseSelect<Exclude<ActivityChoice, ''>> id="actividad_diferencial" label="Actividad del régimen" required emptyLabel="Elegí la actividad"
-          hint={pending ? 'Consultando el catálogo de actividades…' : 'Cada actividad del catálogo trae sus requisitos, con la norma y la fuente oficial.'}
-          options={options} value={choice} error={error} onChange={onChoice} />
-      ) : (
+      {!declares ? (
         <p className="m-0 text-sm text-slate-700">
           {differentialLabels[regime]} tiene una sola actividad en el catálogo, y el cálculo la aplica sin elegirla.
         </p>
+      ) : regime === 'tareas_penosas' ? (
+        <ActivityPicker {...field} activities={activities} sex={sex} choice={choice} onChoice={onChoice} />
+      ) : (
+        <CaseSelect<Exclude<ActivityChoice, ''>> {...field} emptyLabel="Elegí la actividad" options={options} value={choice} onChange={onChoice} />
       )}
       {failed && (
         <div role="status" className="callout-banner is-warning grid gap-2">

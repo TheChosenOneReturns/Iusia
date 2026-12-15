@@ -1,0 +1,114 @@
+{
+  "summary": "Dorado (datos ficticios): el haber sigue la variación porcentual de la remuneración del cargo, sin deducción ni haber máximo",
+  "value": {
+    "periodo_base": "2026-03",
+    "haber_base": "3690000.00",
+    "periodo_final": "2026-08",
+    "haber_final": "4261950.00",
+    "variacion_acumulada": "15.50",
+    "meses": [
+      {
+        "periodo": "2026-04",
+        "formula": "dnu_274_2024",
+        "movilidad": "2.90",
+        "haber": "3690000.00",
+        "norma": "DNU 274/2024 · Res. ANSES 74/2026",
+        "fuente": "IPC INDEC, febrero 2026",
+        "bono_previsional": "0.00",
+        "regimen_especial": {
+          "remuneracion_cargo": "4800000.00",
+          "haber_regimen": "3690000.00",
+          "haber_general": "1852200.00",
+          "suplemento": "1837800.00"
+        }
+      },
+      {
+        "periodo": "2026-05",
+        "formula": "dnu_274_2024",
+        "movilidad": "3.38",
+        "haber": "4059000.00",
+        "norma": "DNU 274/2024 · Res. ANSES 110/2026",
+        "fuente": "IPC INDEC, marzo 2026",
+        "bono_previsional": "0.00",
+        "regimen_especial": {
+          "remuneracion_cargo": "5280000.00",
+          "haber_regimen": "4059000.00",
+          "haber_general": "1914804.36",
+          "suplemento": "2144195.64"
+        }
+      },
+      {
+        "periodo": "2026-06",
+        "formula": "dnu_274_2024",
+        "movilidad": "2.58",
+        "haber": "4059000.00",
+        "norma": "DNU 274/2024 · Res. ANSES 139/2026",
+        "fuente": "IPC INDEC, abril 2026",
+        "bono_previsional": "0.00",
+        "regimen_especial": {
+          "remuneracion_cargo": "5280000.00",
+          "haber_regimen": "4059000.00",
+          "haber_general": "1964206.31",
+          "suplemento": "2094793.69"
+        }
+      },
+      {
+        "periodo": "2026-07",
+        "formula": "dnu_274_2024",
+        "movilidad": "2.15",
+        "haber": "4059000.00",
+        "norma": "DNU 274/2024 · Res. ANSES 186/2026",
+        "fuente": "IPC INDEC, mayo 2026",
+        "bono_previsional": "0.00",
+        "regimen_especial": {
+          "remuneracion_cargo": "5280000.00",
+          "haber_regimen": "4059000.00",
+          "haber_general": "2006436.75",
+          "suplemento": "2052563.25"
+        }
+      },
+      {
+        "periodo": "2026-08",
+        "formula": "dnu_274_2024",
+        "movilidad": "1.89",
+        "haber": "4261950.00",
+        "norma": "DNU 274/2024 · Res. ANSES 232/2026",
+        "fuente": "IPC INDEC, junio 2026",
+        "bono_previsional": "0.00",
+        "regimen_especial": {
+          "remuneracion_cargo": "5544000.00",
+          "haber_regimen": "4261950.00",
+          "haber_general": "2044358.40",
+          "suplemento": "2217591.60"
+        }
+      }
+    ],
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "MOVILIDAD_ESPECIAL_SERIE_DEL_USUARIO",
+        "nombre": "Movilidad del régimen especial con la remuneración del cargo que informa el usuario",
+        "descripcion": "No hay una tabla oficial de la remuneración de cada cargo en actividad: la movilidad del régimen especial usa la serie que carga el usuario, con el valor de cada mes en que cambia.",
+        "norma": "Ley 24.016 art. 4 · Ley 22.929 art. 7 · Ley 26.508 art. 1 inc. c · Ley 24.018 art. 27 · Ley 22.731 art. 6",
+        "estado": "pendiente",
+        "issue": 88
+      },
+      {
+        "id": "SUPLEMENTO_MENSUAL_CONTRA_HABER_GENERAL_MOVIL",
+        "nombre": "Suplemento de cada mes contra el haber general movilizado",
+        "descripcion": "Cada mes, el suplemento es el haber del régimen menos el haber general con la movilidad general, y la deducción del art. 9 ap. 2 usa el haber máximo de ese mes. Ninguna norma leída dice cómo lo recalcula ANSES: el Decreto 137/05 art. 2 define el suplemento como la diferencia entre los dos haberes. En magistrados y Servicio Exterior, el límite del cargo no se vuelve a aplicar: el haber sigue la variación porcentual del cargo.",
+        "norma": "Decreto 137/05 art. 2 · Res. SSS 6/2009 art. 9 · Res. SSS 10/2020 anexo I pt. 9",
+        "estado": "pendiente",
+        "issue": 88
+      },
+      {
+        "id": "APORTES_DIFERENCIALES_NO_VERIFICADOS",
+        "nombre": "Movilidad del régimen sin verificar los aportes diferenciales",
+        "descripcion": "La movilidad del régimen especial supone que se hicieron los aportes diferenciales: 2 puntos en docentes y 7 en magistrados y Servicio Exterior. Según una nota de 2011, la CFSS, Sala II, exigió los aportes del art. 8 de la Ley 24.016 para la movilidad docente; el fallo no se leyó.",
+        "norma": "Ley 24.016 art. 8 · Ley 24.018 art. 31 · Ley 22.731 art. 7 bis",
+        "estado": "pendiente",
+        "issue": 88
+      }
+    ]
+  }
+}

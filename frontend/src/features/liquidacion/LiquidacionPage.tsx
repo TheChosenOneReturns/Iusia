@@ -11,7 +11,11 @@ import type { CourtInterval } from '../../lib/courtIntervals'
 import { apiClient, apiEnv } from '../../api/client'
 import { CaseInput, PlanillaInput, secondaryButton } from '../caso/CaseFields'
 import { CompletarConMovilidad } from './CompletarConMovilidad'
+import { regimeLabels } from '../caso/specialRegime'
+import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import { CourtIntervals } from '../movilidad/CourtIntervals'
+import { avisoDePago, cargoDelCese, leerRegimenMovil, regimenMovilVacio, useSerieDelCargo, type RegimenMovilDraft } from '../movilidad/regimenMovil'
+import { RegimenMovilFields } from '../movilidad/RegimenMovilFields'
 import { LiquidationResults } from './LiquidationResults'
 import { PaymentLedger } from './PaymentLedger'
 import { RecognizedPayments } from './RecognizedPayments'
@@ -24,7 +28,7 @@ import { TASA_POR_DEFECTO, tasasInteres } from '../intereses/tasasInteres'
 import { zonasAustrales } from '../caso/caseLabels'
 import { usePreviousResult } from '../../lib/useChangedCells'
 import {
-  importPayments, liquidationExample, parseLiquidation, separateAmounts,
+  importPayments, liquidacionVacia, liquidationExample, parseLiquidation, separateAmounts, ultimoMesPercibido,
   type LiquidationDraft, type LiquidationRequest, type LiquidationResult, type PaymentInput, type SeparateAmount,
 } from './liquidationDraft'
 import { CalculatingState } from '../../components/ui/StateIllustration'
@@ -40,12 +44,6 @@ type Draft = LiquidationDraft
 /** «a», «a y b», «a, b y c». */
 const enumerar = (partes: string[]) =>
   partes.length < 2 ? partes.join('') : `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}`
-
-const initialDraft: Draft = {
-  periodo_alta: '', fecha_reclamo: '', fecha_liquidacion: '', haber_inicial_judicial: '',
-  cobrado: [], tramos_sentencia: [], incluir_aguinaldo: true, tope_declarado_inconstitucional: false,
-  registrar: {}, fallo_abarca_subsidios: false, pagos_reconocidos: [], pagos_a_cuenta: [], aporte_inssjp: '', zona_austral: '',
-}
 
 const checkbox = 'mt-0.5 size-5 shrink-0 accent-accent'
 
@@ -63,11 +61,13 @@ type Handoff = {
   tope_declarado_inconstitucional?: boolean
   fecha_reclamo?: string
   fecha_liquidacion?: string
+  /** T-126: la movilidad propia del régimen, desde Movilidad o desde su escenario del comparativo. */
+  regimen_especial?: RegimenMovilDraft
 }
 
 /** A qué paso pertenece cada campo: los errores llevan al primer paso que los tiene. */
 const liquidationStepOf = (field: string) =>
-  /^(periodo_alta|haber_inicial_judicial|fecha_reclamo|fecha_liquidacion)(\.|$)/.test(field) ? 0
+  /^(periodo_alta|haber_inicial_judicial|fecha_reclamo|fecha_liquidacion|regimen_especial)(\.|$)/.test(field) ? 0
     : /^(tramos_sentencia|pagos_reconocidos|pagos_a_cuenta|aporte_inssjp|zona_austral|tasa|adicional_titulo)(\.|$)/.test(field) ? 2
       : 1
 
@@ -75,7 +75,9 @@ export function LiquidacionPage() {
   const { state, key: locationKey } = useLocation()
   const handoff = state as Handoff | null
   // Borrador y resultado viven en el caso (DESIGN.md §3.2).
-  const [draft, setDraft] = useCaseField<Draft>('liquidacion.borrador', initialDraft)
+  const [draft, setDraft] = useCaseField<Draft>('liquidacion.borrador', liquidacionVacia)
+  const [serie, setSerie] = useSerieDelCargo()
+  const [calculo] = useCaseField<InitialCalculation | undefined>('haber.calculo', undefined)
   const [saved, setSaved] = useCaseField<LiquidationResult | undefined>('liquidacion.resultado', undefined)
   // La solicitud va con el resultado: el caso guardado conserva las dos, tal como se enviaron y llegaron.
   const [, setSolicitud] = useCaseField<LiquidationRequest | undefined>('liquidacion.solicitud', undefined)
@@ -115,6 +117,8 @@ export function LiquidacionPage() {
       tope_declarado_inconstitucional: handoff.tope_declarado_inconstitucional ?? current.tope_declarado_inconstitucional,
       fecha_reclamo: handoff.fecha_reclamo ?? current.fecha_reclamo,
       fecha_liquidacion: handoff.fecha_liquidacion ?? current.fecha_liquidacion,
+      // El haber que llega sin régimen se liquida con la movilidad general.
+      especial: handoff.regimen_especial ?? regimenMovilVacio,
     }))
   }, [handoff, locationKey, setDraft])
   const previousResult = usePreviousResult(result)
@@ -151,11 +155,20 @@ export function LiquidacionPage() {
   /** Valida los pasos hasta `upTo` (incluido) y devuelve los errores; si hay, vuelve al primer paso con alguno. */
   function check(upTo: number) {
     const parsed = parseLiquidation(draft)
-    const all = parsed.success ? {} : Object.fromEntries(parsed.error.issues.map(({ path, message }) => [path.join('.'), message]))
+    const regimen = leerRegimenMovil(draft.especial, serie, {
+      base: draft.periodo_alta, hasta: ultimoMes, conTramos: draft.tramos_sentencia.length > 0,
+    })
+    const all = {
+      ...(parsed.success ? {} : Object.fromEntries(parsed.error.issues.map(({ path, message }) => [path.join('.'), message]))),
+      ...regimen.errors,
+    }
     const pending = Object.fromEntries(Object.entries(all).filter(([field]) => liquidationStepOf(field) <= upTo))
     setErrors(pending)
     if (Object.keys(pending).length > 0) setStep(firstStepWithErrors(pending, liquidationStepOf))
-    return { parsed, ok: Object.keys(pending).length === 0 }
+    const body = parsed.success && !regimen.errors
+      ? { ...parsed.data, ...(regimen.data ? { regimen_especial: regimen.data } : {}) }
+      : undefined
+    return { body, ok: Object.keys(pending).length === 0 }
   }
 
   function goTo(next: number) {
@@ -171,11 +184,13 @@ export function LiquidacionPage() {
       goTo(1)
       return
     }
-    const { parsed, ok } = check(2)
-    if (ok && parsed.success) calculation.mutate(parsed.data)
+    const { body, ok } = check(2)
+    if (ok && body) calculation.mutate(body)
   }
 
   const registrar = draft.registrar ?? {}
+  const especial = draft.especial ?? regimenMovilVacio
+  const ultimoMes = ultimoMesPercibido(draft.cobrado)
   const contar = (n: number, uno: string, varios: string) => (n > 0 ? [`${n} ${n === 1 ? uno : varios}`] : [])
   const ajustes = [
     ...contar(draft.tramos_sentencia.length, 'tramo de sentencia', 'tramos de sentencia'),
@@ -207,7 +222,8 @@ export function LiquidacionPage() {
             <strong className="tabular-amount">{formatPesos(handoff.haber_inicial_judicial)}</strong> con alta en{' '}
             <strong className="tabular-amount">{formatPeriodo(handoff.periodo_alta)}</strong>
             {handoff.tramos_sentencia?.length ? ` y ${handoff.tramos_sentencia.length === 1 ? 'el tramo' : `los ${handoff.tramos_sentencia.length} tramos`} de la sentencia` : ''}
-            {handoff.tope_declarado_inconstitucional ? ', sin el tope del haber máximo' : ''}.
+            {handoff.tope_declarado_inconstitucional ? ', sin el tope del haber máximo' : ''}
+            {handoff.regimen_especial?.regimen ? `, con la movilidad del régimen ${regimeLabels[handoff.regimen_especial.regimen].toLowerCase()}` : ''}.
             {' '}{handoff.fecha_liquidacion ? 'Las fechas también vienen del comparativo. Completá los haberes percibidos.' : 'Completá las fechas y los haberes percibidos.'}{' '}
             {!handoff.fecha_liquidacion && (
               <ShellLink to="/movilidad" state={{ anclar: handoff.periodo_alta }} className="font-semibold underline">Ver ese mes en Movilidad</ShellLink>
@@ -215,7 +231,7 @@ export function LiquidacionPage() {
           </p>
         )}
         {Object.keys(errors).length > 0 && (
-          <ErrorSummary ref={validation} errors={errors} title={errors.cobrado ?? 'Revisá estos campos antes de liquidar'} />
+          <ErrorSummary ref={validation} errors={errors} title={errors.cobrado ?? errors['regimen_especial.remuneraciones_cargo'] ?? 'Revisá estos campos antes de liquidar'} />
         )}
         {step === 0 && <fieldset disabled={calculation.isPending} className="paso-panel grid min-w-0 gap-4 sm:grid-cols-2">
           <CaseInput id="liquidacion-alta" label="Período de alta" type="month" required value={draft.periodo_alta}
@@ -234,9 +250,17 @@ export function LiquidacionPage() {
             Incluir aguinaldo
           </label>
           <label className="inline-flex min-h-9 items-center gap-2 text-sm font-semibold">
-            <input type="checkbox" checked={draft.tope_declarado_inconstitucional} className="size-4 accent-accent"
+            <input type="checkbox" checked={draft.tope_declarado_inconstitucional && !especial.regimen} disabled={Boolean(especial.regimen)}
+              className="size-4 accent-accent" aria-describedby={especial.regimen ? 'liquidacion-tope-ayuda' : undefined}
               onChange={(event) => edit({ tope_declarado_inconstitucional: event.target.checked })} />
-            El fallo declaró inconstitucional el tope del haber máximo
+            <span className="grid gap-0.5">
+              El fallo declaró inconstitucional el tope del haber máximo
+              {especial.regimen && (
+                <span id="liquidacion-tope-ayuda" className="text-xs font-normal text-slate-600">
+                  El haber máximo no recorta el haber de un régimen especial: no hay tope que sacar.
+                </span>
+              )}
+            </span>
           </label>
           <label className="inline-flex min-h-9 items-center gap-2 text-sm font-semibold">
             <input type="checkbox" checked={draft.minimo_garantizado ?? false} className="size-4 accent-accent"
@@ -244,6 +268,14 @@ export function LiquidacionPage() {
             El beneficio tiene derecho al haber mínimo garantizado (Ley 24.241 art. 125)
           </label>
         </fieldset>}
+
+        {step === 0 && (
+          <RegimenMovilFields id="liquidacion-especial" value={especial} filas={serie} errors={errors}
+            disabled={reading || calculation.isPending} mesBase="el alta" base={draft.periodo_alta} hasta={ultimoMes}
+            delCese={cargoDelCese(calculo)} tramos={draft.tramos_sentencia.length} onQuitarTramos={() => edit({ tramos_sentencia: [] })}
+            onChange={(siguiente) => edit({ especial: siguiente })}
+            onSerie={(filas) => { setSerie(filas); edit({}) }} onBusy={setReading} />
+        )}
 
         {step === 1 && <fieldset disabled={reading || calculation.isPending}
           className="paso-panel grid min-w-0 gap-3 rounded-lg border border-slate-200 p-3 sm:p-4"
@@ -292,6 +324,7 @@ export function LiquidacionPage() {
           </fieldset>
           <CompletarConMovilidad periodoAlta={draft.periodo_alta} fechaLiquidacion={draft.fecha_liquidacion}
             existentes={new Set(draft.cobrado.map(({ periodo }) => periodo))} disabled={calculation.isPending}
+            aviso={avisoDePago(especial.regimen)}
             onAgregar={addPayments} />
           <PaymentLedger
             rows={draft.cobrado}

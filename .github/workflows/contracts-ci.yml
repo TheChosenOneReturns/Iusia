@@ -52,7 +52,12 @@ jobs:
           jq -c .value contracts/ejemplos/haber-inicial-otra-prestacion.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=con_otra_prestacion' --data @- | jq -e '.bono_previsional.haber_considerado == "474158.46" and .bono_previsional.monto == "40000.00"'
           jq -c .value contracts/ejemplos/haber-inicial-construccion.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=construccion_prorrateo_subsidiario' --data @- | jq -e '.regimen_diferencial.metodo == "prorrateo_subsidiario" and .regimen_diferencial.meses_en_ventana == 108'
           jq -c .value contracts/ejemplos/haber-inicial-tareas-penosas.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=tareas_penosas_regimen_general' --data @- | jq -e '.regimen_diferencial.requisitos_aplicados == "regimen_general"'
-          curl -sf "$base/v1/regimenes-diferenciales" | jq -e '(.actividades | length) == 13 and all(.actividades[]; (.reglas | length) > 0)'
+          jq -c .value contracts/ejemplos/haber-inicial-petrolero.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=tareas_penosas_petrolero' --data @- | jq -e '.regimen_diferencial.actividad == "decreto_2136_74" and .regimen_diferencial.edad_exigida == "56.00"'
+          jq -c .value contracts/ejemplos/haber-inicial-camionero-autonomo.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=tareas_penosas_camionero_autonomo' --data @- | jq -e '.regimen_diferencial.actividad == "ley_20740_autonomo" and .regimen_diferencial.edad_exigida == "61.67"'
+          jq -c .value contracts/ejemplos/haber-inicial-insalubre.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=insalubre_con_declaracion_posterior' --data @- | jq -e 'any(.criterios[]; .id == "INSALUBRIDAD_ANTERIOR_A_LA_DECLARACION")'
+          # T-127: los años diferenciales equivalentes en la PC y la PAP, en las dos lecturas.
+          jq -c .value contracts/ejemplos/haber-inicial-equivalencia-diferencial.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=equivalencia_diferencial' --data @- | jq -e '.haber_inicial == "653182.22" and ([.criterios_judiciales[] | [.criterio, .respaldo, .haber]] == [["equivalencia_diferencial", "camara_federal", "743182.22"], ["equivalencia_diferencial_excedente", "voto_en_disidencia", "668182.22"]])'
+          curl -sf "$base/v1/regimenes-diferenciales" | jq -e '(.actividades | length) == 32 and all(.actividades[]; (.reglas | length) > 0)'
           jq -c .value contracts/ejemplos/haber-inicial-docente-deduccion.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=docente_con_deduccion' --data @- | jq -e '.regimen_especial.deduccion == "43685.13" and .haber_inicial == "3236314.87"'
           jq -c .value contracts/ejemplos/haber-inicial-docente-titulo.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=docente_con_titulo' --data @- | jq -e '.regimen_especial.titulo_ejecucion == ["sin_deduccion"] and .haber_inicial == "3280000.00"'
           jq -c .value contracts/ejemplos/haber-inicial-magistrado.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=magistrado_por_cargos' --data @- | jq -e '.regimen_especial.limite == "9020000.00" and .haber_inicial == "8364000.00"'
@@ -68,6 +73,9 @@ jobs:
           jq -c .value contracts/ejemplos/movilidad-haber-minimo.solicitud.json | curl -sf -X POST "$base/v1/movilidad" -H 'Content-Type: application/json' -H 'Prefer: example=haber_minimo_con_bono' --data @- | jq -e '.meses[0].bono_previsional == "70000.00"'
           # T-106: el haber mínimo garantizado, fuera de la cadena.
           jq -c .value contracts/ejemplos/movilidad-minimo-garantizado.solicitud.json | curl -sf -X POST "$base/v1/movilidad" -H 'Content-Type: application/json' -H 'Prefer: example=minimo_garantizado' --data @- | jq -e '.meses_con_minimo == 42 and .haber_final == "538.12" and .meses[-1].haber_garantizado == "690.00"'
+          # T-124: la movilidad propia de los regímenes especiales.
+          jq -c .value contracts/ejemplos/movilidad-docente.solicitud.json | curl -sf -X POST "$base/v1/movilidad" -H 'Content-Type: application/json' -H 'Prefer: example=docente' --data @- | jq -e '.haber_final == "2838809.17" and .meses[-1].regimen_especial.deduccion == "2490.83"'
+          jq -c .value contracts/ejemplos/movilidad-magistrado.solicitud.json | curl -sf -X POST "$base/v1/movilidad" -H 'Content-Type: application/json' -H 'Prefer: example=magistrado' --data @- | jq -e '.haber_final == "4261950.00" and (.meses[-1].regimen_especial | has("deduccion") | not)'
           post /v1/liquidacion liquidacion.solicitud.json | jq -e '.totales.total == "102500.00"'
           jq -c .value contracts/ejemplos/movilidad-titulo.solicitud.json | curl -sf -X POST "$base/v1/movilidad" -H 'Content-Type: application/json' -H 'Prefer: example=regla_del_titulo' --data @- | jq -e '.haber_final == "464.76"'
           jq -c .value contracts/ejemplos/liquidacion-badaro.solicitud.json | curl -sf -X POST "$base/v1/liquidacion" -H 'Content-Type: application/json' -H 'Prefer: example=badaro_indec' --data @- | jq -e '.trazabilidad[] | select(.paso == "Variación de Badaro") | .valor == "88.57"'
@@ -89,6 +97,7 @@ jobs:
           post /v1/cuentas cuenta.solicitud.json | jq -e '.mensaje | length > 0'
           post /v1/moratoria moratoria.solicitud.json | jq -e '.meses_faltantes == 177'
           post /v1/comparativo comparativo.solicitud.json | jq -e '.mayor_total == "ISBIC y Ley 27.426 en 2020" and .escenarios[0].totales.total == "0.00"'
+          jq -c .value contracts/ejemplos/comparativo-docente.solicitud.json | curl -sf -X POST "$base/v1/comparativo" -H 'Content-Type: application/json' -H 'Prefer: example=docente' --data @- | jq -e '.escenarios[1].movilidad_regimen_especial and .escenarios[1].totales.total == "532740.36"'
           post /v1/haber-inicial/fechas-de-cese fechas-de-cese.solicitud.json | jq -e '.mejor == "2026-08-31" and (.fechas | length) == 8 and ([.fechas[] | select(.cargada)][0].diferencia == "0.00")'
           post /v1/intereses intereses.solicitud.json | jq -e '.totales.total == "295964.03" and .importes[0].coeficiente == "1.970911"'
           # T-100: tasas de ARCA en la calculadora y la liquidación.
@@ -96,6 +105,7 @@ jobs:
           # T-109: el adicional que ordena la sentencia sobre la tasa pasiva.
           jq -c .value contracts/ejemplos/intereses-adicional-titulo.solicitud.json | curl -sf -X POST "$base/v1/intereses" -H 'Content-Type: application/json' -H 'Prefer: example=adicional_titulo' --data @- | jq -e '.totales.total == "330055.63" and .importes[2].coeficiente == "1.285539" and (.trazabilidad[1].paso == "Adicional que ordena la sentencia")'
           jq -c .value contracts/ejemplos/liquidacion-arca.solicitud.json | curl -sf -X POST "$base/v1/liquidacion" -H 'Content-Type: application/json' -H 'Prefer: example=arca_resarcitorio' --data @- | jq -e '.meses[0].coeficiente_interes == "1.697927" and .totales.intereses == "659623.93"'
+          jq -c .value contracts/ejemplos/liquidacion-docente.solicitud.json | curl -sf -X POST "$base/v1/liquidacion" -H 'Content-Type: application/json' -H 'Prefer: example=docente' --data @- | jq -e '.totales.total == "532740.36" and .meses[-1].regimen_especial.haber_regimen == .meses[-1].haber_reajustado'
           post /v1/actualizacion actualizacion.solicitud.json | jq -e '.importes[0].actualizado == "441152.97" and .totales.actualizado == "983973.72"'
           post /v1/cuentas/invitacion token.solicitud.json | jq -e '.estudio == "Estudio Ficticio"'
           sesion POST /v1/cuentas/invitacion/aceptacion token.solicitud.json | jq -e '.rol == "integrante"'
@@ -115,8 +125,8 @@ jobs:
           sesion PUT /v1/casos/caso_7f3a9c2e41/resultados/haber_inicial caso-resultado.solicitud.json | jq -e '.etapas == ["haber_inicial"]'
 
           # Constancias, verificación pública y manifiesto (T-58).
-          curl -sf "$base/v1/salud" | jq -e '.version_motor == "1.2.0" and (.huella_datos | startswith("sha256:"))'
-          curl -sf "$base/v1/criterios" | jq -e '(.criterios | length) == 43 and all(.criterios[]; .estado == "pendiente" and .issue > 0)'
+          curl -sf "$base/v1/salud" | jq -e '.version_motor == "1.3.0" and (.huella_datos | startswith("sha256:"))'
+          curl -sf "$base/v1/criterios" | jq -e '(.criterios | length) == 49 and all(.criterios[]; .estado == "pendiente" and .issue > 0)'
           post /v1/haber-inicial haber-inicial.solicitud.json | jq -e '[.criterios[].id] == ["PAP_DESDE_JULIO_1994"] and (.advertencias[-1] | contains("todavía no validó un previsionalista"))'
           curl -sf "$base/v1/datos/manifiesto" | jq -e '(.tablas | length) > 0 and (.huella_datos | test("^sha256:[0-9a-f]{64}$"))'
           sesion POST /v1/casos/caso_7f3a9c2e41/constancias constancia.solicitud.json | jq -e '.resultado.haber_inicial == "1253182.22" and (.firma | startswith("ed25519:"))'

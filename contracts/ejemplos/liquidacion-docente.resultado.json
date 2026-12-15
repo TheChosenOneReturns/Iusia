@@ -1,0 +1,453 @@
+{
+  "summary": "Dorado (datos ficticios): la diferencia entre el 82 % móvil del cargo y lo que se pagó con la movilidad general, con su aguinaldo e intereses",
+  "value": {
+    "meses": [
+      {
+        "periodo": "2025-06",
+        "haber_reajustado": "1148000.00",
+        "haber_cobrado": "1148000.00",
+        "diferencia": "0.00",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.345386",
+        "interes": "0.00",
+        "total": "0.00"
+      },
+      {
+        "periodo": "2025-07",
+        "haber_reajustado": "1205400.00",
+        "haber_cobrado": "1165220.00",
+        "diferencia": "40180.00",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.316989",
+        "interes": "12736.62",
+        "total": "52916.62",
+        "regimen_especial": {
+          "remuneracion_cargo": "1470000.00",
+          "haber_regimen": "1205400.00",
+          "haber_general": "812000.00",
+          "suplemento": "393400.00",
+          "haber_maximo": "2081261.17",
+          "deduccion": "0.00"
+        }
+      },
+      {
+        "periodo": "2025-08",
+        "haber_reajustado": "1205400.00",
+        "haber_cobrado": "1184096.56",
+        "diferencia": "21303.44",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.278451",
+        "interes": "5931.96",
+        "total": "27235.40",
+        "regimen_especial": {
+          "remuneracion_cargo": "1470000.00",
+          "haber_regimen": "1205400.00",
+          "haber_general": "825154.40",
+          "suplemento": "380245.60",
+          "haber_maximo": "2114977.60",
+          "deduccion": "0.00"
+        }
+      },
+      {
+        "periodo": "2025-09",
+        "haber_reajustado": "1205400.00",
+        "haber_cobrado": "1206594.39",
+        "diferencia": "0.00",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.238878",
+        "interes": "0.00",
+        "total": "0.00",
+        "regimen_especial": {
+          "remuneracion_cargo": "1470000.00",
+          "haber_regimen": "1205400.00",
+          "haber_general": "840832.33",
+          "suplemento": "364567.67",
+          "haber_maximo": "2155162.17",
+          "deduccion": "0.00"
+        }
+      },
+      {
+        "periodo": "2025-10",
+        "haber_reajustado": "1295600.00",
+        "haber_cobrado": "1229278.36",
+        "diferencia": "66321.64",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.200941",
+        "interes": "13326.74",
+        "total": "79648.38",
+        "regimen_especial": {
+          "remuneracion_cargo": "1580000.00",
+          "haber_regimen": "1295600.00",
+          "haber_general": "856639.98",
+          "suplemento": "438960.02",
+          "haber_maximo": "2195679.22",
+          "deduccion": "0.00"
+        }
+      },
+      {
+        "periodo": "2025-11",
+        "haber_reajustado": "1295600.00",
+        "haber_cobrado": "1254847.35",
+        "diferencia": "40752.65",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.175161",
+        "interes": "7138.27",
+        "total": "47890.92",
+        "regimen_especial": {
+          "remuneracion_cargo": "1580000.00",
+          "haber_regimen": "1295600.00",
+          "haber_general": "874458.09",
+          "suplemento": "421141.91",
+          "haber_maximo": "2241349.35",
+          "deduccion": "0.00"
+        }
+      },
+      {
+        "periodo": "2025-12",
+        "haber_reajustado": "1295600.00",
+        "haber_cobrado": "1284210.78",
+        "diferencia": "17083.83",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.155245",
+        "interes": "2652.18",
+        "total": "19736.01",
+        "regimen_especial": {
+          "remuneracion_cargo": "1580000.00",
+          "haber_regimen": "1295600.00",
+          "haber_general": "894920.41",
+          "suplemento": "400679.59",
+          "haber_maximo": "2293796.92",
+          "deduccion": "0.00"
+        }
+      },
+      {
+        "periodo": "2026-01",
+        "haber_reajustado": "1402200.00",
+        "haber_cobrado": "1315930.79",
+        "diferencia": "86269.21",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.131970",
+        "interes": "11384.95",
+        "total": "97654.16",
+        "regimen_especial": {
+          "remuneracion_cargo": "1710000.00",
+          "haber_regimen": "1402200.00",
+          "haber_general": "917024.94",
+          "suplemento": "485175.06",
+          "haber_maximo": "2350453.70",
+          "deduccion": "0.00"
+        }
+      },
+      {
+        "periodo": "2026-02",
+        "haber_reajustado": "1402200.00",
+        "haber_cobrado": "1353434.82",
+        "diferencia": "48765.18",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.111678",
+        "interes": "5446.00",
+        "total": "54211.18",
+        "regimen_especial": {
+          "remuneracion_cargo": "1710000.00",
+          "haber_regimen": "1402200.00",
+          "haber_general": "943160.15",
+          "suplemento": "459039.85",
+          "haber_maximo": "2417441.63",
+          "deduccion": "0.00"
+        }
+      },
+      {
+        "periodo": "2026-03",
+        "haber_reajustado": "1402200.00",
+        "haber_cobrado": "1392413.74",
+        "diferencia": "9786.26",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.091545",
+        "interes": "895.88",
+        "total": "10682.14",
+        "regimen_especial": {
+          "remuneracion_cargo": "1710000.00",
+          "haber_regimen": "1402200.00",
+          "haber_general": "970323.16",
+          "suplemento": "431876.84",
+          "haber_maximo": "2487063.95",
+          "deduccion": "0.00"
+        }
+      },
+      {
+        "periodo": "2026-04",
+        "haber_reajustado": "1500600.00",
+        "haber_cobrado": "1432793.74",
+        "diferencia": "67806.26",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.074935",
+        "interes": "5081.06",
+        "total": "72887.32",
+        "regimen_especial": {
+          "remuneracion_cargo": "1830000.00",
+          "haber_regimen": "1500600.00",
+          "haber_general": "998462.53",
+          "suplemento": "502137.47",
+          "haber_maximo": "2559188.80",
+          "deduccion": "0.00"
+        }
+      },
+      {
+        "periodo": "2026-05",
+        "haber_reajustado": "1500600.00",
+        "haber_cobrado": "1481222.17",
+        "diferencia": "19377.83",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.059067",
+        "interes": "1144.59",
+        "total": "20522.42",
+        "regimen_especial": {
+          "remuneracion_cargo": "1830000.00",
+          "haber_regimen": "1500600.00",
+          "haber_general": "1032210.56",
+          "suplemento": "468389.44",
+          "haber_maximo": "2645689.38",
+          "deduccion": "0.00"
+        }
+      },
+      {
+        "periodo": "2026-06",
+        "haber_reajustado": "1500600.00",
+        "haber_cobrado": "1519437.70",
+        "diferencia": "0.00",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.044637",
+        "interes": "0.00",
+        "total": "0.00",
+        "regimen_especial": {
+          "remuneracion_cargo": "1830000.00",
+          "haber_regimen": "1500600.00",
+          "haber_general": "1058841.59",
+          "suplemento": "441758.41",
+          "haber_maximo": "2713948.17",
+          "deduccion": "0.00"
+        }
+      },
+      {
+        "periodo": "2026-07",
+        "haber_reajustado": "1590800.00",
+        "haber_cobrado": "1552105.61",
+        "diferencia": "38694.39",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.030093",
+        "interes": "1164.43",
+        "total": "39858.82",
+        "regimen_especial": {
+          "remuneracion_cargo": "1940000.00",
+          "haber_regimen": "1590800.00",
+          "haber_general": "1081606.68",
+          "suplemento": "509193.32",
+          "haber_maximo": "2772298.06",
+          "deduccion": "0.00"
+        }
+      },
+      {
+        "periodo": "2026-08",
+        "haber_reajustado": "1590800.00",
+        "haber_cobrado": "1581440.41",
+        "diferencia": "9359.59",
+        "prescripto": false,
+        "tope_aplicado": false,
+        "coeficiente_interes": "1.014680",
+        "interes": "137.40",
+        "total": "9496.99",
+        "regimen_especial": {
+          "remuneracion_cargo": "1940000.00",
+          "haber_regimen": "1590800.00",
+          "haber_general": "1102049.05",
+          "suplemento": "488750.95",
+          "haber_maximo": "2824694.49",
+          "deduccion": "0.00"
+        }
+      }
+    ],
+    "totales": {
+      "capital": "465700.28",
+      "intereses": "67040.08",
+      "total": "532740.36"
+    },
+    "prescripcion": {
+      "periodo_desde": "2025-06",
+      "criterio": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo (01/08/2025), desde junio 2025."
+    },
+    "tope": {
+      "quita_maxima": "0.00",
+      "supera_umbral": false,
+      "aplicado": false
+    },
+    "trazabilidad": [
+      {
+        "paso": "Haber inicial de la sentencia",
+        "valor": "1148000.00",
+        "unidad": "pesos",
+        "formula": "Fijado por la sentencia para junio 2025",
+        "norma": "Sentencia de reajuste",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Haber reajustado a agosto 2026",
+        "valor": "1590800.00",
+        "unidad": "pesos",
+        "formula": "$ 1.102.049,05 del haber general + $ 488.750,95 de suplemento − $ 0,00 de deducción",
+        "norma": "Ley 24.016 art. 4 · CSJN, Gemelli (2005) · Decreto 137/05 art. 2",
+        "fuente": "Remuneración del cargo en actividad, informada por el usuario",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-415/texto"
+      },
+      {
+        "paso": "Haber del régimen en agosto 2026",
+        "valor": "1590800.00",
+        "unidad": "pesos",
+        "formula": "82 % × $ 1.940.000,00",
+        "norma": "Ley 24.016 art. 4 · CSJN, Gemelli (2005)",
+        "fuente": "Remuneración del cargo en actividad, informada por el usuario",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-415/texto"
+      },
+      {
+        "paso": "Haber general en agosto 2026",
+        "valor": "1102049.05",
+        "unidad": "pesos",
+        "formula": "$ 800.000,00 × movilidad de 2025-07 a 2026-08 (+37,76 %)",
+        "norma": "DNU 274/2024",
+        "fuente": "Resoluciones de movilidad de ANSES y SSS (Boletín Oficial)"
+      },
+      {
+        "paso": "Suplemento del régimen en agosto 2026",
+        "valor": "488750.95",
+        "unidad": "pesos",
+        "formula": "máx(0; $ 1.590.800,00 − $ 1.102.049,05)",
+        "norma": "Decreto 137/05 art. 2"
+      },
+      {
+        "paso": "Deducción del art. 9 ap. 2 en agosto 2026",
+        "valor": "0.00",
+        "unidad": "pesos",
+        "formula": "15 % × máx(0; $ 1.590.800,00 − $ 2.824.694,49)",
+        "norma": "Ley 24.463 art. 9 ap. 2 · Res. SSS 6/2009 art. 9 · Res. SSS 33/2005 art. 8",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/150000-154999/150950/texact.htm"
+      },
+      {
+        "paso": "Primer período no prescripto",
+        "valor": "2025-06",
+        "unidad": "texto",
+        "formula": "max(alta 2025-06; reclamo 01/08/2025 − 24 meses = 2023-08)",
+        "norma": "Art. 82 Ley 18.037: se pagan los 2 años anteriores al reclamo administrativo (01/08/2025), desde junio 2025."
+      },
+      {
+        "paso": "Diferencias de aguinaldo",
+        "valor": "5694.61",
+        "unidad": "pesos",
+        "formula": "50 % de la diferencia de junio y de diciembre, proporcional a los meses del semestre desde el alta",
+        "norma": "Sueldo anual complementario: 50 % del mayor haber del semestre"
+      },
+      {
+        "paso": "Capital",
+        "valor": "465700.28",
+        "unidad": "pesos",
+        "formula": "Suma de las diferencias de 2025-06 a 2026-08",
+        "norma": "Sentencia de reajuste"
+      },
+      {
+        "paso": "Intereses a tasa pasiva",
+        "valor": "67040.08",
+        "unidad": "pesos",
+        "formula": "Suma de diferencia × (coeficiente − 1). Coeficiente = índice al 30/09/2026 (27345,1710) / índice al último día de cada mes",
+        "norma": "CSJN, Spitale (2004): tasa pasiva promedio del BCRA",
+        "fuente": "BCRA, Comunicado P 14.290 (tasa de interés para uso de la justicia), API de estadísticas, variable 43",
+        "fuente_url": "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/43"
+      },
+      {
+        "paso": "Total a cobrar",
+        "valor": "532740.36",
+        "unidad": "pesos",
+        "formula": "$ 465.700,28 + $ 67.040,08",
+        "norma": "Ley 24.463 art. 22: pago dentro de los 120 días hábiles de firme la sentencia"
+      }
+    ],
+    "advertencias": [
+      "En 2 meses (el primero, 2025-09) lo cobrado supera el haber de la sentencia; esas diferencias se toman como cero.",
+      "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos).",
+      "El haber del régimen especial no lleva el tope del haber máximo (Ley 24.463 art. 9 inc. 3): el tope va sobre el haber general, antes de sumar el suplemento, como en el haber inicial.",
+      "Usa 7 criterios de interpretación que todavía no validó un previsionalista: «Movilidad del régimen especial con la remuneración del cargo que informa el usuario», «Movilidad docente por la remuneración del cargo, no por el índice de ANSES», «Suplemento de cada mes contra el haber general movilizado», «Movilidad del régimen sin verificar los aportes diferenciales», «Diferencia de aguinaldo proporcional al semestre», «Intereses desde el último día de cada mes» y «Tasa pasiva promedio del BCRA»."
+    ],
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "MOVILIDAD_ESPECIAL_SERIE_DEL_USUARIO",
+        "nombre": "Movilidad del régimen especial con la remuneración del cargo que informa el usuario",
+        "descripcion": "No hay una tabla oficial de la remuneración de cada cargo en actividad: la movilidad del régimen especial usa la serie que carga el usuario, con el valor de cada mes en que cambia.",
+        "norma": "Ley 24.016 art. 4 · Ley 22.929 art. 7 · Ley 26.508 art. 1 inc. c · Ley 24.018 art. 27 · Ley 22.731 art. 6",
+        "estado": "pendiente",
+        "issue": 88
+      },
+      {
+        "id": "MOVILIDAD_DOCENTE_POR_EL_CARGO",
+        "nombre": "Movilidad docente por la remuneración del cargo, no por el índice de ANSES",
+        "descripcion": "El haber docente sigue al 82 % de la remuneración del cargo en actividad, como dice la ley y confirmó la CSJN en Gemelli. ANSES lo mueve con un índice promedio del sector: el RIPDOC en la Ley 24.016 y el aumento salarial acordado en la Ley 26.508. Con servicios generales y universitarios no simultáneos, la Ley 26.508 manda la movilidad general: ese caso no va con esta regla.",
+        "norma": "Ley 24.016 art. 4 · CSJN, Gemelli (2005) · Ley 26.508 art. 1 inc. c · Res. SSS 30/2011 art. 5 · Res. SSS 33/2009 art. 2",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-190862/actualizacion",
+        "issue": 88
+      },
+      {
+        "id": "SUPLEMENTO_MENSUAL_CONTRA_HABER_GENERAL_MOVIL",
+        "nombre": "Suplemento de cada mes contra el haber general movilizado",
+        "descripcion": "Cada mes, el suplemento es el haber del régimen menos el haber general con la movilidad general, y la deducción del art. 9 ap. 2 usa el haber máximo de ese mes. Ninguna norma leída dice cómo lo recalcula ANSES: el Decreto 137/05 art. 2 define el suplemento como la diferencia entre los dos haberes. En magistrados y Servicio Exterior, el límite del cargo no se vuelve a aplicar: el haber sigue la variación porcentual del cargo.",
+        "norma": "Decreto 137/05 art. 2 · Res. SSS 6/2009 art. 9 · Res. SSS 10/2020 anexo I pt. 9",
+        "estado": "pendiente",
+        "issue": 88
+      },
+      {
+        "id": "APORTES_DIFERENCIALES_NO_VERIFICADOS",
+        "nombre": "Movilidad del régimen sin verificar los aportes diferenciales",
+        "descripcion": "La movilidad del régimen especial supone que se hicieron los aportes diferenciales: 2 puntos en docentes y 7 en magistrados y Servicio Exterior. Según una nota de 2011, la CFSS, Sala II, exigió los aportes del art. 8 de la Ley 24.016 para la movilidad docente; el fallo no se leyó.",
+        "norma": "Ley 24.016 art. 8 · Ley 24.018 art. 31 · Ley 22.731 art. 7 bis",
+        "estado": "pendiente",
+        "issue": 88
+      },
+      {
+        "id": "AGUINALDO_PROPORCIONAL",
+        "nombre": "Diferencia de aguinaldo proporcional al semestre",
+        "descripcion": "En junio y diciembre se suma el 50 % de la diferencia del mes, proporcional a los meses del semestre desde el alta.",
+        "norma": "Ley 23.041 (sueldo anual complementario)",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "INTERES_DESDE_FIN_DE_MES",
+        "nombre": "Intereses desde el último día de cada mes",
+        "descripcion": "Cada diferencia mensual genera intereses desde el último día de su mes hasta la fecha de liquidación.",
+        "norma": "Sin norma expresa: el haber se devenga por mes vencido",
+        "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "TASA_PASIVA_BCRA",
+        "nombre": "Tasa pasiva promedio del BCRA",
+        "descripcion": "Los intereses usan la tasa pasiva promedio del BCRA: el índice a la fecha de liquidación sobre el índice del día en que vence cada importe.",
+        "norma": "CSJN, Spitale (2004) · BCRA, Comunicado P 14.290",
+        "estado": "pendiente",
+        "issue": 15
+      }
+    ]
+  }
+}

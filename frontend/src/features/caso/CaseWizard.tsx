@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Check, Download } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import type { ZodIssue } from 'zod'
 import { apiEnv } from '../../api/client'
@@ -8,15 +8,17 @@ import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { calculateInitial, initialExample, type InitialCalculation } from '../haber-inicial/initialCalculation'
 import {
   averageModes, benefits, criteria, detailsSchema, normalizeServiceMoratoria, payDetailsSchema, prepareCase, serviceTypes,
-  servicesSchema, type CaseDetails, type CaseRequest, type PayInput, type ServiceInput,
+  servicesSchema, withInsalubrityDeclaration, type CaseDetails, type CaseRequest, type PayInput, type ServiceInput,
 } from './caseDraft'
 import { CaseInput, CaseSelect, FoldedField, PlanillaInput, secondaryButton } from './CaseFields'
 import {
-  activityLabels, differentialLabels, manualActivity, modalityLabels, requiresDeclaredThresholds, usesRequestDate,
+  activityLabels, admitsSex, differentialLabels, manualActivity, modalityLabels, requiresDeclaredThresholds, sexLimit,
+  usesInsalubrityDeclaration, usesRequestDate,
   type ActivityChoice, type DifferentialRegime,
 } from './differentialRegime'
 import { activitiesOf, useDifferentialCatalog } from './differentialCatalog'
 import { DifferentialActivityFields } from './DifferentialActivityFields'
+import { InsalubrityDeclarationFields } from './InsalubrityDeclarationFields'
 import { importPayRows, importServiceRows } from './historyCsv'
 import { HistoryDocumentInput } from './HistoryDocumentInput'
 import { moratoriumRegimes, zonasAustrales, type ZonaAustral } from './caseLabels'
@@ -54,7 +56,11 @@ const mockExampleNotes = {
   universitaria_simultanea: 'Con simultaneidad, muestra el ejemplo de la profesora adjunta con 27 años simultáneos.',
   construccion_prorrateo_subsidiario: 'Con servicios en la construcción, muestra el ejemplo que no llega a los 144 meses de la ventana y se prorratea.',
   regimen_diferencial_rural: 'Para servicios rurales, muestra el ejemplo rural.',
-  tareas_penosas_regimen_general: 'Para tareas penosas, discapacidad o ceguera, muestra el ejemplo de minas subterráneas, que cumple por el régimen general.',
+  tareas_penosas_petrolero: 'Para petroleros y gasíferos, muestra el ejemplo del petrolero con 15 años en boca de pozo.',
+  equivalencia_diferencial: 'Para petroleros sin servicios comunes, muestra el ejemplo de 30 años en boca de pozo, con los años equivalentes.',
+  tareas_penosas_camionero_autonomo: 'Para camioneros autónomos, muestra el ejemplo del camionero con 20 años de actividad.',
+  insalubre_con_declaracion_posterior: 'Con la declaración de insalubridad, muestra el ejemplo de un servicio desde 2000 en un lugar declarado insalubre en 2010.',
+  tareas_penosas_regimen_general: 'Para las demás tareas penosas, discapacidad o ceguera, muestra el ejemplo de minas subterráneas, que cumple por el régimen general.',
   con_otra_prestacion: 'Con otras prestaciones, muestra el ejemplo de un haber mínimo que se cobra junto con una pensión.',
   zona_austral: 'Con zona austral, muestra el caso dorado en Chubut, con la bonificación del 40 %.',
   detalle_promedio: 'Con remuneraciones, muestra el ejemplo con el detalle de los 120 meses del promedio.',
@@ -110,6 +116,8 @@ function CaseReview({ request }: { request: CaseRequest }) {
   const special = request.regimen_especial
   const differential = request.servicios.find((service) => service.regimen_diferencial)?.regimen_diferencial
   const thresholds = request.requisitos_diferenciales
+  const declarations = new Set(request.servicios.flatMap(({ declaracion_insalubridad: declaration }) =>
+    declaration ? [`${formatIsoDate(declaration.fecha)} · ${declaration.norma}`] : []))
   const regime = request.regimen !== 'general' ? request.regimen : undefined
   const yesNo = (value?: boolean) => value === undefined ? undefined : value ? 'Sí' : 'No'
   const period = ({ desde, hasta }: { desde: string; hasta: string }) => formatIsoDate(desde) + ' a ' + formatIsoDate(hasta)
@@ -193,6 +201,12 @@ function CaseReview({ request }: { request: CaseRequest }) {
             <dd className="m-0 font-medium">Edad de {thresholds.edad} años · {thresholds.anios_servicios} años con aportes</dd>
           </div>
         )}
+        {declarations.size > 0 && (
+          <div>
+            <dt className="text-sm text-slate-600">Declaración de insalubridad</dt>
+            {[...declarations].map((declaration) => <dd key={declaration} className="m-0 font-medium break-words">{declaration}</dd>)}
+          </div>
+        )}
         {request.fecha_solicitud && (
           <div>
             <dt className="text-sm text-slate-600">Fecha de la solicitud</dt>
@@ -249,6 +263,7 @@ function CaseReview({ request }: { request: CaseRequest }) {
               {service.moratoria && ' · Por moratoria'}
               {service.moratoria && service.regimen_moratoria && ` (${moratoriumRegimes[service.regimen_moratoria]})`}
               {service.regimen_diferencial && ' · ' + differentialLabels[service.regimen_diferencial]}
+              {service.declaracion_insalubridad && ` · Declarado insalubre el ${formatIsoDate(service.declaracion_insalubridad.fecha)}`}
             </li>
           ))}
         </ul>
@@ -330,6 +345,7 @@ export function CaseWizard({
   const nextId = useRef(Math.max(-1, ...services.map(({ id }) => id), ...payRows.map(({ id }) => id)) + 1)
   const heading = useRef<HTMLHeadingElement>(null)
   const errorSummary = useRef<HTMLDivElement>(null)
+  const stepsWrapRef = useRef<HTMLDivElement>(null)
   const focusOnUpdate = useRef<'step' | 'errors' | null>(null)
   const showRegime = caseDetails.prestacion === 'jubilacion_ordinaria'
   const hasRegimeStep = showRegime && regime.regimen !== 'general'
@@ -350,6 +366,7 @@ export function CaseWizard({
   const declaresActivity = canUseDifferential && requiresDeclaredThresholds(differentialRegime)
   const activityDetail = declaresActivity ? regimeActivities.find(({ codigo }) => codigo === activityChoice) : regimeActivities[0]
   const showThresholds = declaresActivity && activityChoice === manualActivity
+  const showDeclaration = canUseDifferential && usesInsalubrityDeclaration(differentialRegime, activityChoice)
   const showRequestDate = canUseDifferential && usesRequestDate(differentialRegime)
   const mockExample = request && initialExample(request)
   const showCare = canUseDifferential && !differentialRegime && caseDetails.afiliado.sexo === 'mujer'
@@ -396,6 +413,34 @@ export function CaseWizard({
     if (focusOnUpdate.current === 'errors') errorSummary.current?.focus()
     focusOnUpdate.current = null
   }, [step, errors])
+
+  useLayoutEffect(() => {
+    const wrap = stepsWrapRef.current
+    if (!wrap) return
+    const place = () => {
+      const active = wrap.querySelector<HTMLElement>('.wizard-step[aria-current="step"]')
+      if (!active) {
+        wrap.style.removeProperty('--slider-h')
+        return
+      }
+      const wrapBox = wrap.getBoundingClientRect()
+      const box = active.getBoundingClientRect()
+      wrap.style.setProperty('--slider-x', `${box.left - wrapBox.left}px`)
+      wrap.style.setProperty('--slider-y', `${box.top - wrapBox.top}px`)
+      wrap.style.setProperty('--slider-w', `${box.width}px`)
+      wrap.style.setProperty('--slider-h', `${box.height}px`)
+    }
+    place()
+    const frame = requestAnimationFrame(() => wrap.setAttribute('data-slider-ready', ''))
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : undefined
+    observer?.observe(wrap)
+    window.addEventListener('resize', place)
+    return () => {
+      cancelAnimationFrame(frame)
+      observer?.disconnect()
+      window.removeEventListener('resize', place)
+    }
+  }, [step, order.length])
 
   function changeStep(next: number) {
     calculation.reset()
@@ -468,8 +513,14 @@ export function CaseWizard({
     setActivityByRegime((current) => ({ ...current, [differentialRegime]: choice }))
     clearErrors(
       'actividad_diferencial', 'requisitos_diferenciales.edad', 'requisitos_diferenciales.anios_servicios',
-      ...services.map((_, index) => 'servicios.' + index + '.regimen_diferencial'),
+      ...services.flatMap((_, index) => ['regimen_diferencial', 'declaracion_insalubridad.fecha', 'declaracion_insalubridad.norma']
+        .map((field) => 'servicios.' + index + '.' + field)),
     )
+  }
+
+  function changeDeclaration(index: number, declaracion_insalubridad: NonNullable<ServiceInput['declaracion_insalubridad']>) {
+    setServices((rows) => rows.map((row, i) => i === index ? { ...row, declaracion_insalubridad } : row))
+    clearErrors(...['fecha', 'norma'].map((field) => 'servicios.' + index + '.declaracion_insalubridad.' + field))
   }
 
   function changeThreshold(field: keyof typeof emptyThresholds, value: string) {
@@ -532,9 +583,17 @@ export function CaseWizard({
         }])
         return
       }
+      // La norma de las telefonistas es solo para mujeres: con otro sexo, la API responde 422 (contrato T-121).
+      if (activityDetail && !admitsSex(activityDetail, details.data.afiliado.sexo)) {
+        showErrors([{
+          code: 'custom', path: ['actividad_diferencial'],
+          message: `La norma de esta actividad es ${sexLimit(activityDetail)?.toLowerCase()}. Elegí otra o revisá el dato del caso.`,
+        }])
+        return
+      }
       // Solo viajan los campos de una vía: la actividad del catálogo o los requisitos declarados (si no, 422).
       const parsedServices = servicesSchema.safeParse({
-        servicios: services,
+        servicios: services.map((service) => withInsalubrityDeclaration(service, showDeclaration)),
         actividad_diferencial: declaresActivity && activityChoice !== manualActivity ? activityChoice : undefined,
         requisitos_diferenciales: showThresholds ? thresholds : undefined,
         fecha_solicitud: showRequestDate && requestDate ? requestDate : undefined,
@@ -589,18 +648,33 @@ export function CaseWizard({
       className="surface case-wizard grid min-w-0 gap-5 p-4 sm:p-6"
       data-direction={direction}
     >
-      <ol role="list" aria-label="Pasos de carga" className="wizard-steps">
-        {order.map((position, index) => (
-          <li key={position} aria-current={position === step ? 'step' : undefined}
-            className={position < step ? 'wizard-step is-complete' : 'wizard-step'}
-          >
-            <span className="wizard-step-number" aria-hidden="true">
-              {position < step ? <Check size={14} strokeWidth={2.5} /> : index + 1}
-            </span>
-            <span>{stepLabels[position]}{position < step && <span className="sr-only">, completo</span>}</span>
-          </li>
-        ))}
-      </ol>
+      <div
+        ref={stepsWrapRef}
+        className="wizard-steps-wrap"
+        style={{ '--step-progress': `${((stepIndex + 1) / order.length) * 100}%` } as CSSProperties}
+      >
+        <span aria-hidden="true" className="wizard-steps-slider" />
+        <ol role="list" aria-label="Pasos de carga" className="wizard-steps">
+          {order.map((position, index) => (
+            <li
+              key={position}
+              aria-current={position === step ? 'step' : undefined}
+              className={position < step ? 'wizard-step is-complete' : 'wizard-step'}
+            >
+              <span className="wizard-step-number" aria-hidden="true">
+                {position < step ? <Check size={14} strokeWidth={2.5} /> : index + 1}
+              </span>
+              <span className="wizard-step-label">
+                {stepLabels[position]}
+                {position < step && <span className="sr-only">, completo</span>}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <span aria-hidden="true" className="wizard-steps-progress">
+          <span className="wizard-steps-progress-fill" />
+        </span>
+      </div>
       <div className="wizard-heading border-t border-slate-200 pt-4">
         <h2 id="case-step-heading" tabIndex={-1} ref={heading} className="surface-heading m-0 scroll-mt-5">
           {stepLabels[step]}
@@ -790,6 +864,10 @@ export function CaseWizard({
                       onChange={(value) => changeThreshold('anios_servicios', value)} />
                   </div>
                 </fieldset>
+              )}
+              {showDeclaration && (
+                <InsalubrityDeclarationFields folded={activityChoice === manualActivity} errors={errors} onChange={changeDeclaration}
+                  rows={services.flatMap((service, index) => service.regimen_diferencial ? [{ index, id: service.id, service }] : [])} />
               )}
               {showRequestDate && (
                 <div className={fieldGrid}>

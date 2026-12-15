@@ -1,0 +1,24 @@
+{
+  "summary": "Dorado (datos ficticios): varón de 55 años con 30 en boca de pozo, todos desde 07/1994 (Decreto 2136/74), promedio actualizado de $1.000.000",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "prestacion": "jubilacion_ordinaria",
+    "criterio_actualizacion": "oficial",
+    "afiliado": {
+      "sexo": "varon",
+      "fecha_nacimiento": "1971-04-15"
+    },
+    "servicios": [
+      {
+        "desde": "1996-11-01",
+        "hasta": "2026-10-31",
+        "tipo": "dependencia",
+        "con_aportes": true,
+        "regimen_diferencial": "tareas_penosas"
+      }
+    ],
+    "promedio_actualizado": "1000000.00",
+    "actividad_diferencial": "decreto_2136_74"
+  }
+}

@@ -195,12 +195,17 @@ export interface paths {
          *     propios. Si no se cumplen, se evalúan los del régimen general (Ley 24.241 art. 19), con la
          *     compensación de 2 años de edad excedente por 1 de servicios faltantes. La respuesta trae los límites
          *     usados en `regimen_diferencial`. Solo con `prestacion: jubilacion_ordinaria` y `regimen: general`
-         *     (si no, 422). Criterios pendientes en el issue #94.
+         *     (si no, 422). Criterios pendientes en el issue #94. El catálogo suma las actividades por decreto del
+         *     anexo del Decreto 633/2018 y afines (ejemplos `tareas_penosas_petrolero` y
+         *     `tareas_penosas_camionero_autonomo`), y un servicio en un lugar declarado insalubre después puede
+         *     informar la declaración (`declaracion_insalubridad`, ejemplo `insalubre_con_declaracion_posterior`).
          *
          *     Además del haber, la respuesta trae la tasa de sustitución, el neto estimado (el total del mes menos el aporte
          *     al INSSJP), las otras vías de acceso cuando la prestación pedida no se cumple (edad avanzada y PUAM) y los topes
          *     aplicados que la Corte Suprema declaró inconstitucionales en algún caso, con el haber sin cada uno
-         *     (`criterios_judiciales`). La investigación está en `docs/primer-haber-variantes.md` (T-82).
+         *     (`criterios_judiciales`). La investigación está en `docs/primer-haber-variantes.md` (T-82). Con servicios de
+         *     tareas penosas, `criterios_judiciales` suma el haber con los años diferenciales equivalentes en la PC y la
+         *     PAP, en dos lecturas (T-127, ejemplo `equivalencia_diferencial`).
          */
         post: operations["calcularHaberInicial"];
         delete?: never;
@@ -386,6 +391,12 @@ export interface paths {
          *     Un tramo `badaro` fuera de 2002-01 a 2006-12 es una solicitud inválida (422).
          *     Antes de abril 1995 no hay tablas cargadas (Ley 18.037, Chocobar, Sánchez): esos meses necesitan un tramo `titulo` con la regla
          *     de la sentencia, su norma y su fuente. Sin ese tramo, la respuesta es 404.
+         *
+         *     Régimen especial (T-124). Sin el campo, la respuesta no cambia.
+         *     - `regimen_especial`: el haber sigue la movilidad propia de un régimen especial, que depende de la remuneración
+         *       del cargo en actividad, y no la movilidad general. Cada mes el haber es el haber general (con la movilidad
+         *       general) más el suplemento hasta el haber del régimen, menos la deducción del art. 9 ap. 2 de la Ley 24.463
+         *       si corresponde. Ver `MovilidadRegimenEspecial`. No va con `tramos_sentencia` (422).
          */
         post: operations["calcularMovilidad"];
         delete?: never;
@@ -471,6 +482,16 @@ export interface paths {
          *       se descuentan después, sin bonificar. `meses[].bonificacion_zona_austral` y
          *       `totales.bonificacion_zona_austral` la informan; ya está dentro de `diferencia` y `capital`.
          *     - Con `aporte_inssjp`, el aporte se calcula sobre el haber con la bonificación (criterio pendiente).
+         *
+         *     Régimen especial (T-124). Sin el campo, la respuesta no cambia.
+         *     - `regimen_especial`: el haber de la sentencia sigue la movilidad propia del régimen, como en `/v1/movilidad`,
+         *       desde `haber_inicial_judicial`, que es el haber total del alta (con suplemento y deducción). La diferencia es
+         *       contra `cobrado`, lo que pagó ANSES con su movilidad (en docentes, el RIPDOC; ver `MovilidadRegimenEspecial`).
+         *     - El haber del régimen no lleva el tope del haber máximo, como en el haber inicial: `tope.quita_maxima` es
+         *       cero y `tope_declarado_inconstitucional` responde 422. Para un título que excluye la deducción del art. 9
+         *       ap. 2, va `regimen_especial.deduccion` en false. No va con `tramos_sentencia` (422).
+         *     - La trazabilidad suma, para el último mes, el haber del régimen, el haber general, el suplemento y la
+         *       deducción, y no trae «Mayor quita del tope del haber máximo».
          */
         post: operations["liquidarSentencia"];
         delete?: never;
@@ -519,6 +540,18 @@ export interface paths {
          *     escenario no se puede calcular (por ejemplo, un cese anterior a 2009 con el índice oficial), la respuesta
          *     es 404 y pide `cobrado`. Un escenario que no se puede calcular por falta de datos viene con
          *     `disponible: false` y su `motivo`; los demás se calculan igual.
+         *
+         *     Régimen especial (T-124). Sin `remuneraciones_cargo`, la respuesta no cambia.
+         *     - Con `haber_inicial.regimen` distinto de `general` y `remuneraciones_cargo`, la propuesta suma «Movilidad del
+         *       régimen especial» después del cálculo legal: el haber sigue la remuneración del cargo, como en
+         *       `/v1/liquidacion` con `regimen_especial`. Toma del haber inicial el haber general otorgado, el haber del
+         *       régimen y si un título excluye la deducción.
+         *     - En un escenario propio, va con `movilidad_regimen_especial: true`. No se combina con `tramos_sentencia` ni
+         *       con `tope_haber_maximo: false` (422).
+         *     - Con `simultaneidad` (Ley 26.508), el escenario no aplica: el adicional depende de los años y no hay una regla
+         *       leída para moverlo con el cargo.
+         *     - Sin `cobrado`, la diferencia es contra la movilidad general. ANSES mueve el haber docente con el RIPDOC, así
+         *       que la respuesta avisa que hace falta lo cobrado para el retroactivo.
          */
         post: operations["compararEscenarios"];
         delete?: never;
@@ -1835,6 +1868,28 @@ export interface components {
              * @enum {string}
              */
             regimen_moratoria?: "ley_24476" | "ley_27705";
+            declaracion_insalubridad?: components["schemas"]["DeclaracionInsalubridad"];
+        };
+        /**
+         * @description Acto de la administración del trabajo que declaró insalubre el lugar o el ambiente del servicio (Res.
+         *     MTEySS 434/2002, texto de la Res. MTEySS 860/2002: la dicta la provincia o la Ciudad de Buenos Aires
+         *     donde está el establecimiento). Solo en un servicio con `regimen_diferencial: tareas_penosas`, y con
+         *     `actividad_diferencial` `decreto_4257_art1_b` o `decreto_4257_art1_f`, o con `requisitos_diferenciales`
+         *     (si no, 422).
+         *
+         *     Los meses del servicio anteriores a `fecha` se computan igual en el régimen, como admitió la CSJN en
+         *     *Moyano* (la falta de declaración previa no impide el régimen); en sede administrativa pueden
+         *     computarse solo desde la declaración. La respuesta lo avisa, suma el paso «Servicios anteriores a la
+         *     declaración de insalubridad» y el criterio `INSALUBRIDAD_ANTERIOR_A_LA_DECLARACION` (pendiente, issue
+         *     #94). Si el servicio empieza en la fecha o después, el campo no cambia nada.
+         */
+        DeclaracionInsalubridad: {
+            fecha: components["schemas"]["Fecha"];
+            /**
+             * @description Acto que declara la insalubridad, para citarlo en la trazabilidad.
+             * @example Res. ST 123/2015 de la provincia
+             */
+            norma: string;
         };
         /**
          * @description Régimen diferencial o de edad reducida del servicio. Sin este campo, el servicio es común. El haber
@@ -1854,9 +1909,11 @@ export interface components {
          *       la prorrateada, compensa 2 años de edad por 1 de los años equivalentes que faltan (Ley 26.727 art. 82
          *       y Ley 24.241 art. 19). Es un criterio del instructivo PREV-11-32 de ANSES, que no se leyó en su texto
          *       oficial.
-         *     - `tareas_penosas` (Decreto 4257/68): la actividad del catálogo fija la edad y los años según el
-         *       artículo y el inciso; con servicios comunes, prorrateo (art. 7). Los servicios del régimen son en
-         *       relación de dependencia (criterio).
+         *     - `tareas_penosas` (Decreto 4257/68 y las actividades por decreto del anexo del Decreto 633/2018 y
+         *       afines, como la Ley 20.740): la actividad del catálogo fija la edad y los años; con servicios
+         *       comunes, prorrateo (Decreto 4257/68 art. 7, o el artículo de prorrateo de cada norma). Los servicios
+         *       del régimen son en relación de dependencia, salvo los del camionero autónomo (`ley_20740_autonomo`).
+         *       Con un lugar declarado insalubre después de los servicios, ver `DeclaracionInsalubridad`.
          *     - `discapacidad` (Ley 20.475 art. 2): 45 años en relación de dependencia o 50 como autónomo, 20 años
          *       de servicios con aportes y los 120 meses calendario previos al cese o a la solicitud (la ventana que
          *       da más meses) en servicios del régimen. Requisitos propios sobre todos los servicios, sin prorrateo.
@@ -1916,12 +1973,32 @@ export interface components {
          *       colectivo de pasajeros; e) minería a cielo abierto; f) lugares declarados insalubres.
          *     - `decreto_4257_art2_a` (laminación, acería y fundición; Decreto 2338/69) y `decreto_4257_art2_b`
          *       (minas subterráneas): 50 años y 25 de servicios.
+         *     - Actividades por decreto (régimen `tareas_penosas`, con prorrateo y en relación de dependencia), con
+         *       la edad y los años de su norma:
+         *       - 55 años y 30 de servicios: `decreto_937_74` (Luz y Fuerza), `decreto_1851_73` (señaleros
+         *         ferroviarios), `decreto_1967_73` (policía de establecimientos navales) y `decreto_2137_74`
+         *         (ferroviarios);
+         *       - 50 años y 25: `decreto_3176_71` (vidrio), `decreto_710_73` (ramal Puerta Tastil–Socompa),
+         *         `decreto_182_74` (forja y fragua) y `decreto_2136_74` (petroleros y gasíferos en exploración y
+         *         boca de pozo);
+         *       - 52 años y 25: `decreto_6730_68` (personal embarcado), `decreto_2135_74` (amarradores en
+         *         barcazas de empuje), `decreto_992_75` (ferrobarcos) y `decreto_1852_75` (dragado y
+         *         balizamiento);
+         *       - varón 55 y 30, mujer 50 y 27: `decreto_3555_72` (carne) y `decreto_8746_72` (chacinado);
+         *       - varón 55 y 30, mujer 50 y 25: `decreto_2371_73` (telegrafistas);
+         *       - varón 55, mujer 52, y 30 de servicios: `decreto_14_87` (CENARESO);
+         *       - solo mujeres, 50 y 25: `decreto_4645_72` (telefonistas). Con un afiliado varón, 422.
+         *     - `ley_20740_dependencia` (55 años y 25 de servicios, en relación de dependencia) y
+         *       `ley_20740_autonomo` (60 años y 30 de actividad, como autónomo): camioneros, con prorrateo.
+         *
+         *     Las actividades por decreto que todavía no se releyeron (por ejemplo, el Decreto 5912/72 de
+         *     estibadores) van con `requisitos_diferenciales`.
          *     - `ley_20475_dependencia` (45 años, servicios del régimen en relación de dependencia) y
          *       `ley_20475_autonomo` (50 años, como autónomo): 20 años de servicios.
          *     - `ley_20888`: 45 años de edad o 20 de servicios, con servicios con aportes, en cualquier modalidad.
          * @enum {string}
          */
-        ActividadDiferencial: "ley_26494" | "ley_26727" | "decreto_4257_art1_a" | "decreto_4257_art1_b" | "decreto_4257_art1_c" | "decreto_4257_art1_d" | "decreto_4257_art1_e" | "decreto_4257_art1_f" | "decreto_4257_art2_a" | "decreto_4257_art2_b" | "ley_20475_dependencia" | "ley_20475_autonomo" | "ley_20888";
+        ActividadDiferencial: "ley_26494" | "ley_26727" | "decreto_4257_art1_a" | "decreto_4257_art1_b" | "decreto_4257_art1_c" | "decreto_4257_art1_d" | "decreto_4257_art1_e" | "decreto_4257_art1_f" | "decreto_4257_art2_a" | "decreto_4257_art2_b" | "decreto_937_74" | "decreto_3176_71" | "decreto_3555_72" | "decreto_8746_72" | "decreto_4645_72" | "decreto_710_73" | "decreto_1851_73" | "decreto_2371_73" | "decreto_1967_73" | "decreto_6730_68" | "decreto_182_74" | "decreto_2135_74" | "decreto_2136_74" | "decreto_2137_74" | "decreto_992_75" | "decreto_1852_75" | "ley_20740_dependencia" | "ley_20740_autonomo" | "decreto_14_87" | "ley_20475_dependencia" | "ley_20475_autonomo" | "ley_20888";
         ReglaDiferencial: {
             regla: string;
             /** @example Ley 26.494 art. 3 */
@@ -1937,8 +2014,22 @@ export interface components {
             /** @description E_dif del varón. En construcción, la edad desde el 01/05/2012; la escala está en `reglas`. */
             edad_varon: number;
             edad_mujer: number;
-            /** @description N_dif. En construcción, 25 (300 meses). */
+            /**
+             * @description N_dif del varón, y de la mujer si no viene `anios_servicios_mujer`. En construcción, 25 (300
+             *     meses).
+             */
             anios_servicios: number;
+            /**
+             * @description N_dif de la mujer, solo cuando la norma fija otros años que para el varón (carne, chacinado y
+             *     telegrafistas).
+             */
+            anios_servicios_mujer?: number;
+            /**
+             * @description Solo si la norma es para un sexo: la actividad vale solo para esos afiliados, y con otro sexo la
+             *     solicitud responde 422 (las telefonistas del Decreto 4645/72). `edad_varon` y `edad_mujer`
+             *     repiten entonces la edad de la norma. Sin el campo, vale para los dos.
+             */
+            sexos?: ("mujer" | "varon")[];
             /**
              * @description Método con servicios comunes. Construcción usa `requisitos_propios` y, sin los 144 meses, la regla
              *     subsidiaria (`prorrateo_subsidiario` en la respuesta del haber inicial).
@@ -1962,6 +2053,20 @@ export interface components {
              *     en las demás, la del régimen general).
              */
             reglas: components["schemas"]["ReglaDiferencial"][];
+            /**
+             * @description Contribución adicional del empleador (o aporte adicional del autónomo) que fija la norma. Es
+             *     informativa: el motor no la calcula, pero si el empleador la ingresó, el servicio figura como
+             *     diferencial en sus declaraciones juradas. El Decreto 633/2018 restablece en 2 puntos las
+             *     contribuciones de las actividades de su anexo. Falta si la norma no la prevé o no se verificó.
+             */
+            contribucion_adicional?: components["schemas"]["ReglaDiferencial"];
+            /**
+             * @description Cómo se acreditan los servicios del régimen, donde la norma lo dice: la certificación del
+             *     empleador (Decreto 4257/68 art. 10), la declaración de insalubridad, los registros del IERIC en la
+             *     construcción, el certificado de la disminución (Ley 20.475 art. 1) o las tareas de la Res.
+             *     MTEySS 897/2015. Falta si no se verificó.
+             */
+            prueba?: components["schemas"]["ReglaDiferencial"][];
         };
         CatalogoRegimenesDiferenciales: {
             actividades: components["schemas"]["ActividadDiferencialDetalle"][];
@@ -2396,8 +2501,10 @@ export interface components {
             alternativas?: components["schemas"]["AlternativaPrestacion"][];
             /**
              * @description Los topes que se aplicaron a este haber y que la Corte Suprema declaró inconstitucionales en un caso
-             *     concreto, con el haber sin cada uno. Solo los que cambian el haber, y no en los regímenes especiales. No son
-             *     el haber que paga ANSES: sirven para evaluar un reclamo, que se resuelve caso por caso. Falta si no hay
+             *     concreto, con el haber sin cada uno. Con servicios de tareas penosas, además, el haber con los años
+             *     diferenciales equivalentes en la PC y la PAP, que ordenaron salas de la Cámara Federal de la Seguridad
+             *     Social. Solo los que cambian el haber, y no en los regímenes especiales. No son el haber que paga ANSES:
+             *     sirven para evaluar un reclamo, que se resuelve caso por caso, y no se suman entre sí. Falta si no hay
              *     ninguno. El criterio ISBIC (*Elliff*, *Blanco*) se compara aparte, con `criterio_actualizacion`.
              */
             criterios_judiciales?: components["schemas"]["CriterioJudicialHaber"][];
@@ -2532,8 +2639,8 @@ export interface components {
             fuente_url: string;
         };
         /**
-         * @description Un tope aplicado al haber que la Corte Suprema declaró inconstitucional en un caso concreto. Cada criterio quita
-         *     un solo tope y deja los demás.
+         * @description Un reclamo posible sobre el haber. Los tres primeros criterios quitan, cada uno, un solo tope que la Corte
+         *     Suprema declaró inconstitucional en un caso concreto, y dejan los demás.
          *     - `sin_tope_anios_pc`: la PC con todos los años anteriores al 01/07/1994, no solo 35 (Ley 24.241 art. 24;
          *       CSJN, *Barrios*, 21/08/2013). La PC sigue con el tope del art. 26, calculado con todos esos años.
          *       `quita`: la parte de la PC que se pierde.
@@ -2543,25 +2650,58 @@ export interface components {
          *       *Rapisarda*, es confiscatorio si la quita llega al 15 % (`alcanza_umbral`). `quita`: la parte del haber que
          *       se pierde.
          *     El haber sin el tope sigue acotado por los otros: si con eso no cambia, el criterio no viene.
+         *
+         *     Los otros dos son la equivalencia del servicio diferencial (T-127): en tareas penosas con N años de servicios
+         *     (menos de 30), cada año diferencial cuenta como 30 / N años comunes en la PC y la PAP, y no como uno (Ley
+         *     24.241 art. 156, Ley 18.037 art. 32 y Decreto 8525/68 art. 16 inc. c). Son dos lecturas de la misma regla:
+         *     se comparan, no se suman.
+         *     - `equivalencia_diferencial`: todos los años diferenciales. `respaldo: camara_federal`: CFSS, Sala I, *López*
+         *       (16/05/2022), y Sala II, *Nieva* (29/11/2019).
+         *     - `equivalencia_diferencial_excedente`: solo los que pasan de N, que son los últimos trabajados en el régimen.
+         *       `respaldo: voto_en_disidencia`: la disidencia de *Von Diezelski* (CFSS, Sala I, 28/04/2011). No viene si los
+         *       servicios diferenciales no pasan de N años.
+         *     - Los topes son los del cálculo: 35 años y art. 26 en la PC, mínimo y máximo en el haber. La PBU no cambia,
+         *       porque es un monto fijo. `quita`: la parte de la PC y la PAP que se pierde.
+         *     - `en_contra` nombra los fallos que rechazaron la equivalencia y `trazabilidad` trae la cuenta entera.
+         *     - No viene en construcción, en el régimen rural ni en discapacidad o ceguera: no se encontraron fallos.
          */
         CriterioJudicialHaber: {
             /** @enum {string} */
-            criterio: "sin_tope_anios_pc" | "sin_tope_pc" | "sin_tope_maximo";
-            /** @description Fallo de la Corte Suprema, con su carátula y fecha si se conocen. */
+            criterio: "sin_tope_anios_pc" | "sin_tope_pc" | "sin_tope_maximo" | "equivalencia_diferencial" | "equivalencia_diferencial_excedente";
+            /** @description Fallo que lo sostiene, con su tribunal, su carátula y su fecha si se conocen. */
             precedente: string;
-            /** @description La norma cuyo tope se cuestiona. */
+            /**
+             * @description Quién lo sostiene, si no es la Corte Suprema. Solo viene en la equivalencia del servicio diferencial.
+             *     `voto_en_disidencia`: ningún fallo encontrado lo aplicó por mayoría.
+             * @enum {string}
+             */
+            respaldo?: "camara_federal" | "voto_en_disidencia";
+            /** @description Fallos que rechazaron el planteo, y si el caso se parece. Solo en la equivalencia. */
+            en_contra?: string;
+            /** @description La norma cuyo tope se cuestiona o, en la equivalencia, la que la sostiene. */
             norma: string;
-            /** @description Haber inicial sin ese tope. */
+            /** @description Haber inicial sin ese tope o con los años equivalentes. */
             haber: components["schemas"]["Monto"];
             /** @description haber − `haber_inicial` del resultado. Siempre positiva. */
             diferencia: components["schemas"]["Monto"];
-            /** @description Qué porcentaje le quita el tope a la PC (los dos primeros) o al haber (el último). */
+            /**
+             * @description Qué porcentaje le quita el tope a la PC (los dos primeros) o al haber (`sin_tope_maximo`). En la
+             *     equivalencia, qué porcentaje de la PC y la PAP se pierde al contar cada año diferencial como uno.
+             */
             quita: components["schemas"]["Porcentaje"];
             /** @description Solo en `sin_tope_maximo`. La quita llega al 15 % de *Rapisarda*. */
             alcanza_umbral?: boolean;
             descripcion: string;
-            /** Format: uri */
+            /**
+             * Format: uri
+             * @description Dónde se leyó el fallo. En la equivalencia, una copia no oficial.
+             */
             fuente_url?: string;
+            /**
+             * @description Solo en la equivalencia: los años equivalentes, la PC, la PAP y el haber que salen de ellos. Va aparte de
+             *     la `trazabilidad` del resultado, que es la del haber que paga ANSES.
+             */
+            trazabilidad?: components["schemas"]["Paso"][];
         };
         /**
          * @description Solo viene con un régimen especial. El haber final sigue siendo `haber_inicial`. El orden del cálculo está en
@@ -3016,8 +3156,95 @@ export interface components {
             /** @description Ajuste del mes en puntos porcentuales, no negativo. */
             porcentaje: components["schemas"]["Porcentaje"];
         };
+        /**
+         * @description La remuneración del cargo en actividad (la suma, si son varios cargos) desde `periodo`. Rige hasta la
+         *     siguiente de la serie.
+         */
+        RemuneracionCargo: {
+            periodo: components["schemas"]["Periodo"];
+            /** @description Mayor que cero. */
+            monto: components["schemas"]["Monto"];
+        };
+        /**
+         * @description Movilidad propia de un régimen especial (T-124). Con H_gen el haber general del mes, que sigue la movilidad
+         *     general, y cargo la remuneración del cargo en actividad del mes:
+         *     - haber del régimen:
+         *       - `docente`: 82 % × cargo (Ley 24.016 art. 4; CSJN, *Gemelli*, 28/07/2005);
+         *       - `docente_universitario`: 82 % × cargo (Ley 26.508 art. 1 inc. c, que remite a la Ley 22.929);
+         *       - `investigador`: 85 % × cargo (Ley 22.929 art. 7);
+         *       - `magistrado` (Ley 24.018 art. 27; Ley 27.546 art. 17; Res. SSS 10/2020 anexo I pt. 9) y `servicio_exterior`
+         *         (Ley 22.731 art. 6; Ley 27.546 art. 17; Res. SSS 10/2020 anexo II pt. 6): `haber_regimen_inicial` × cargo /
+         *         cargo del mes base. El haber conserva la relación con el cargo, así que el límite del alta se sigue
+         *         cumpliendo;
+         *     - suplemento = máx(0; haber del régimen − H_gen);
+         *     - deducción del art. 9 ap. 2 de la Ley 24.463, en docente, docente universitario e investigador y solo si hay
+         *       suplemento: 15 % × máx(0; H_gen + suplemento − haber máximo del mes) desde marzo 2009 (Res. SSS 6/2009 art.
+         *       9); antes, la escala de la Ley 25.239 art. 25;
+         *     - haber = H_gen + suplemento − deducción. No lleva el tope del haber máximo.
+         *
+         *     Es la movilidad de la ley. No es la que paga ANSES a los docentes: la Ley 24.016 la mueve con el RIPDOC (Res.
+         *     SSS 30/2011 art. 5, texto de la Res. MTEySS 1567/2022) y la Ley 26.508, con el aumento salarial acordado (Res.
+         *     SSS 33/2009 art. 2, texto de la Res. MTEySS 1566/2022), que son índices promedio del sector.
+         *
+         *     Responde 422:
+         *     - un mes base anterior a la vigencia que se modela: 2005-05 en docente, 2009-10 en docente universitario,
+         *       2005-06 en investigador y 2020-04 en magistrado y servicio exterior;
+         *     - `haber_regimen_inicial` ausente en magistrado y servicio exterior, o presente en los demás;
+         *     - `deduccion: false` en magistrado y servicio exterior, que no la tienen;
+         *     - la serie del cargo sin el valor vigente en el mes base, desordenada, con meses repetidos o con meses
+         *       posteriores al último del cálculo.
+         *
+         *     Criterios pendientes (#88): la serie la informa el usuario, porque no hay una tabla oficial por cargo; el
+         *     suplemento se recalcula cada mes contra el haber general movilizado; la movilidad docente sigue al cargo y no
+         *     al índice de ANSES; y no se verifican los aportes diferenciales.
+         */
+        MovilidadRegimenEspecial: {
+            /** @enum {string} */
+            regimen: "docente" | "docente_universitario" | "investigador" | "magistrado" | "servicio_exterior";
+            /**
+             * @description H_gen del mes base: en `/v1/haber-inicial`, `regimen_especial.haber_general_otorgado` si viene (los topes
+             *     lo cambiaron); si no, `haber_general`. Mayor que cero.
+             */
+            haber_general_inicial: components["schemas"]["Monto"];
+            /**
+             * @description Solo en magistrado y servicio exterior, donde es obligatorio: el haber del régimen en el mes base, con el
+             *     límite del cargo (`haber_regimen` de `/v1/haber-inicial`).
+             */
+            haber_regimen_inicial?: components["schemas"]["Monto"];
+            /**
+             * @description La remuneración del cargo en cada mes en que cambia, en orden. La primera es del mes base o de uno
+             *     anterior.
+             */
+            remuneraciones_cargo: components["schemas"]["RemuneracionCargo"][];
+            /**
+             * @description false si un título de ejecución excluye la deducción del art. 9 ap. 2 de la Ley 24.463 (`sin_deduccion` en
+             *     `/v1/haber-inicial`).
+             * @default true
+             */
+            deduccion?: boolean;
+        };
+        /**
+         * @description Cómo sale el haber de un mes con la movilidad de un régimen especial: `haber_general` + `suplemento` −
+         *     `deduccion`.
+         */
+        MesRegimenEspecial: {
+            /** @description La que rige en el mes, de `remuneraciones_cargo`. */
+            remuneracion_cargo: components["schemas"]["Monto"];
+            haber_regimen: components["schemas"]["Monto"];
+            /** @description H_gen, con la movilidad general del mes. */
+            haber_general: components["schemas"]["Monto"];
+            /** @description máx(0; `haber_regimen` − `haber_general`). */
+            suplemento: components["schemas"]["Monto"];
+            /** @description El haber máximo del mes que usa la deducción. Viene junto con `deduccion`. */
+            haber_maximo?: components["schemas"]["Monto"];
+            /** @description Deducción del art. 9 ap. 2 de la Ley 24.463. Falta en magistrado y servicio exterior, que no la tienen. */
+            deduccion?: components["schemas"]["Monto"];
+        };
         MovilidadSolicitud: {
-            /** @description Haber vigente en `periodo_base`. */
+            /**
+             * @description Haber vigente en `periodo_base`. Con `regimen_especial`, el haber total de ese mes: haber general más
+             *     suplemento, menos la deducción.
+             */
             haber: components["schemas"]["Monto"];
             periodo_base: components["schemas"]["Periodo"];
             periodo_hasta: components["schemas"]["Periodo"];
@@ -3048,14 +3275,21 @@ export interface components {
              * @default false
              */
             minimo_garantizado?: boolean;
+            regimen_especial?: components["schemas"]["MovilidadRegimenEspecial"];
         };
         MesMovilidad: {
             periodo: components["schemas"]["Periodo"];
             formula: components["schemas"]["FormulaMovilidad"];
             movilidad: components["schemas"]["Porcentaje"];
+            /**
+             * @description El haber del mes. Con `regimen_especial`, es el haber general + suplemento − deducción; `formula`,
+             *     `movilidad`, `norma` y `fuente` son las del haber general.
+             */
             haber: components["schemas"]["Monto"];
             norma: string;
             fuente: string;
+            /** @description Solo si la solicitud trae `regimen_especial`. */
+            regimen_especial?: components["schemas"]["MesRegimenEspecial"];
             /**
              * @description Con `treinta_anios_efectivos`, desde enero 2018 (Res. SSS 25-E/2017 art. 1): máx(0; 0,82 × SMVM del mes −
              *     haber). Se informa aparte y no se arrastra al mes siguiente: la movilidad se aplica sobre el haber y puede
@@ -3200,6 +3434,11 @@ export interface components {
              * @default false
              */
             minimo_garantizado?: boolean;
+            /**
+             * @description El haber de la sentencia sigue la movilidad propia de un régimen especial desde `periodo_alta`, que es el
+             *     mes base. `haber_inicial_judicial` es el haber total del alta.
+             */
+            regimen_especial?: components["schemas"]["MovilidadRegimenEspecial"];
         };
         MesLiquidacion: {
             periodo: components["schemas"]["Periodo"];
@@ -3212,7 +3451,10 @@ export interface components {
             piso_legal?: components["schemas"]["Monto"];
             /** @description Con `minimo_garantizado`, el haber mínimo del mes: el haber de la sentencia no baja de él, antes del tope. */
             haber_minimo?: components["schemas"]["Monto"];
-            /** @description Haber a pagar, máx(`haber_judicial`; `piso_legal`), después del tope si corresponde. */
+            /**
+             * @description Haber a pagar, máx(`haber_judicial`; `piso_legal`), después del tope si corresponde. Con
+             *     `regimen_especial`, el haber del mes con la movilidad del régimen, sin el tope.
+             */
             haber_reajustado: components["schemas"]["Monto"];
             /** @description El `monto` de `cobrado` del mes, el haber ordinario. */
             haber_cobrado: components["schemas"]["Monto"];
@@ -3261,6 +3503,11 @@ export interface components {
              *     1,20, y 1,00 (cero) si la zona todavía no la tenía.
              */
             bonificacion_zona_austral?: components["schemas"]["Monto"];
+            /**
+             * @description Solo si la solicitud trae `regimen_especial`. Falta en el mes del alta, cuyo haber es
+             *     `haber_inicial_judicial`.
+             */
+            regimen_especial?: components["schemas"]["MesRegimenEspecial"];
         };
         PagoImputado: {
             fecha: components["schemas"]["Fecha"];
@@ -3363,6 +3610,12 @@ export interface components {
             escenarios?: components["schemas"]["EscenarioSolicitud"][];
             /** @default true */
             incluir_aguinaldo?: boolean;
+            /**
+             * @description Régimen especial: la remuneración del cargo en actividad en cada mes en que cambia, como en
+             *     `MovilidadRegimenEspecial`. Suma a la propuesta «Movilidad del régimen especial» y la usan los escenarios
+             *     con `movilidad_regimen_especial`. Con el régimen general, 422.
+             */
+            remuneraciones_cargo?: components["schemas"]["RemuneracionCargo"][];
         };
         HaberPercibido: {
             periodo: components["schemas"]["Periodo"];
@@ -3385,6 +3638,12 @@ export interface components {
             tope_haber_maximo?: boolean;
             /** @description Tramos donde la sentencia reemplaza la movilidad legal, como en `/v1/liquidacion`. */
             tramos_sentencia?: components["schemas"]["TramoMovilidad"][];
+            /**
+             * @description true si el haber sigue la movilidad propia del régimen especial. Exige `remuneraciones_cargo` y un régimen
+             *     especial en `haber_inicial`, y no va con `tramos_sentencia` ni con `tope_haber_maximo: false` (422).
+             * @default false
+             */
+            movilidad_regimen_especial?: boolean;
         };
         /**
          * @description Con `disponible: true` vienen los importes, `totales`, `tope`, `trazabilidad` y `advertencias`. Con
@@ -3398,8 +3657,13 @@ export interface components {
             criterio_actualizacion: "oficial" | "judicial_isbic";
             tope_haber_maximo: boolean;
             tramos_sentencia: components["schemas"]["TramoMovilidad"][];
+            /** @description true si el haber sigue la movilidad propia del régimen especial. Solo viene en esos escenarios. */
+            movilidad_regimen_especial?: boolean;
             disponible: boolean;
-            /** @description Por qué no se pudo calcular (faltan datos para ese criterio o ese tramo). */
+            /**
+             * @description Por qué no se pudo calcular (faltan datos para ese criterio o ese tramo, o el haber sale de la
+             *     simultaneidad de la Ley 26.508).
+             */
             motivo?: string;
             /** @description Haber inicial del escenario; sin el tope del haber máximo si `tope_haber_maximo` es false. */
             haber_inicial?: components["schemas"]["Monto"];

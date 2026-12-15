@@ -176,6 +176,24 @@ Coeficiente de la bonificación por zona austral (Ley 19.485 art. 1), una fila p
 - **Meses de inicio:** la tabla toma el primer mes completo de vigencia. La Pampa y Patagones, diciembre 2004. El 1,40, octubre 2008: el decreto no fija vigencia, así que rige a los ocho días de publicado (Código Civil art. 2). No se verificó en qué mes lo liquidó ANSES.
 - **Fuera de la tabla:** la bonificación en el retiro por invalidez, la pensión y la liquidación de sentencias.
 
+## `actividades_diferenciales.csv`
+
+Actividades del régimen de tareas penosas que no son del Decreto 4257/68: una fila por actividad, con la edad y los años de su norma (`docs/regimenes-especiales.md`, 5.4). Todas usan prorrateo y el haber general. Las lee `tablas/actividades_diferenciales.py` y el motor las suma al catálogo después del Decreto 4257/68 (T-122). Las del Decreto 4257/68, construcción, rural, discapacidad y ceguera tienen reglas propias y siguen en `motor/regimenes_diferenciales.py`.
+
+| Columna | Contenido |
+| --- | --- |
+| `codigo` | El código del contrato (`ActividadDiferencial`); uno nuevo se suma también a `motor/tipos.py` y al enum del contrato, en el mismo orden |
+| `actividad` | Descripción para la pantalla |
+| `edad_varon`, `edad_mujer`, `anios_varon`, `anios_mujer` | Los límites de la norma, en años |
+| `sexos` | Vacío para los dos; `mujer` o `varon` si la norma es para uno solo (con el otro, 422) |
+| `modalidad` | `dependencia` o `autonomo`; el camionero tiene una fila por modalidad |
+| `norma`, `norma_prorrateo`, `fuente_url` | La norma, el artículo que prorratea y el texto en el portal de normativa |
+| `contribucion`, `contribucion_norma`, `contribucion_url` | La contribución adicional, informativa; vacías si la norma no la prevé o no se verificó |
+
+- **Textos leídos:** los decretos, en el portal de normativa de argentina.gob.ar (`norma-N/texto`), y el anexo del Decreto 633/2018 en el Boletín Oficial, que restablece en 2 puntos las contribuciones de las actividades que lista.
+- **Afuera por ahora:** el Decreto 5912/72 (estibadores) y las normas sin leer. Van con `requisitos_diferenciales`.
+- **Regla de frescura:** `por_norma`: cambia solo con una norma nueva.
+
 ## `ipc_nacional.csv` y `ripte.csv`
 
 Series mensuales desde diciembre 2016, con columnas `periodo`, `valor` y `fuente`.

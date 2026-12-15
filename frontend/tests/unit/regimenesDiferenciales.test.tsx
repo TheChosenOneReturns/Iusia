@@ -7,10 +7,16 @@ import constructionRequest from '../../../contracts/ejemplos/haber-inicial-const
 import constructionResult from '../../../contracts/ejemplos/haber-inicial-construccion.resultado.json'
 import hazardousRequest from '../../../contracts/ejemplos/haber-inicial-tareas-penosas.solicitud.json'
 import hazardousResult from '../../../contracts/ejemplos/haber-inicial-tareas-penosas.resultado.json'
+import insalubrityRequest from '../../../contracts/ejemplos/haber-inicial-insalubre.solicitud.json'
+import equivalenceRequest from '../../../contracts/ejemplos/haber-inicial-equivalencia-diferencial.solicitud.json'
+import oilRequest from '../../../contracts/ejemplos/haber-inicial-petrolero.solicitud.json'
 import ruralResult from '../../../contracts/ejemplos/haber-inicial-rural.resultado.json'
 import { apiClient } from '../../src/api/client'
 import type { components } from '../../src/api/schema'
-import { detailsSchema, payDetailsSchema, prepareCase, servicesSchema, type CaseRequest } from '../../src/features/caso/caseDraft'
+import {
+  detailsSchema, payDetailsSchema, prepareCase, servicesSchema, withInsalubrityDeclaration, type CaseRequest, type ServiceInput,
+} from '../../src/features/caso/caseDraft'
+import { bySector } from '../../src/features/caso/activitySectors'
 import { CaseWizard } from '../../src/features/caso/CaseWizard'
 import { initialReport } from '../../src/features/exportacion/reportData'
 import { HaberInicialPage } from '../../src/features/haber-inicial/HaberInicialPage'
@@ -35,6 +41,9 @@ vi.mock('../../src/api/client', async (importOriginal) => {
 const construction = constructionResult.value as Result
 const hazardous = hazardousResult.value as Result
 const hazardousCase = hazardousRequest.value as CaseRequest
+const insalubrityCase = insalubrityRequest.value as CaseRequest
+const hazardousActivities = (catalog.value.actividades as components['schemas']['ActividadDiferencialDetalle'][])
+  .filter(({ regimen }) => regimen === 'tareas_penosas')
 
 beforeEach(() => {
   vi.mocked(apiClient.GET).mockClear()
@@ -65,6 +74,20 @@ function renderServices(request: CaseRequest, fields: Record<string, unknown> = 
 }
 
 const activity = () => screen.getByLabelText(/^Actividad del régimen/)
+const optionNames = () => within(screen.getByRole('listbox', { name: 'Catálogo de actividades' })).getAllByRole('option')
+
+/** Espera el catálogo y abre el selector de tareas penosas: las 27 actividades por decreto y «Otra actividad». */
+async function openCatalog() {
+  expect(await screen.findByText(/^27 actividades por rubro/)).toBeInTheDocument()
+  fireEvent.click(activity())
+  expect(optionNames()).toHaveLength(28)
+}
+
+async function chooseActivity(name: RegExp) {
+  await openCatalog()
+  fireEvent.click(screen.getByRole('option', { name }))
+  expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+}
 const next = (name = 'Continuar') => fireEvent.click(screen.getByRole('button', { name: new RegExp('^' + name) }))
 
 /** Pasa de Servicios a la revisión con el promedio del ejemplo. */
@@ -79,21 +102,21 @@ async function reviewWithAverage() {
 describe('T-55 · actividad del régimen diferencial en la carga', () => {
   it('ofrece las actividades del catálogo con sus reglas, normas y fuentes, y manda el ejemplo de minas subterráneas', async () => {
     renderServices(hazardousCase)
-    // Las 8 actividades de tareas penosas del catálogo, más la carga manual.
-    await waitFor(() => expect(within(activity()).getAllByRole('option')).toHaveLength(10))
+    await openCatalog()
     expect(apiClient.GET).toHaveBeenCalledWith('/v1/regimenes-diferenciales', expect.anything())
-    expect(within(activity()).queryByRole('option', { name: /capacidad/ })).not.toBeInTheDocument()
+    expect(optionNames().filter(({ textContent }) => textContent?.includes('capacidad'))).toEqual([])
 
     next()
     expect(activity()).toHaveAccessibleDescription(/Elegí la actividad del catálogo o «Otra actividad»/)
 
-    fireEvent.change(activity(), { target: { value: 'decreto_4257_art2_b' } })
+    fireEvent.click(screen.getByRole('option', { name: /^Minas subterráneas/ }))
+    expect(activity()).toHaveValue('Minas subterráneas (Decreto 4257/68 art. 2 inc. b)')
     const rules = screen.getByRole('region', { name: 'Reglas de la actividad: Minas subterráneas' })
     expect(within(rules).getByText('50 años')).toBeInTheDocument()
     expect(within(rules).getByText('25 años')).toBeInTheDocument()
     expect(within(rules).getByText('Prorrateo con los servicios comunes')).toBeInTheDocument()
     const detail = catalog.value.actividades.find(({ codigo }) => codigo === 'decreto_4257_art2_b')!
-    const items = within(rules).getAllByRole('listitem')
+    const items = within(within(rules).getByRole('list', { name: 'Reglas' })).getAllByRole('listitem')
     expect(items).toHaveLength(detail.reglas.length)
     items.forEach((item, index) => {
       const { regla, norma, fuente_url } = detail.reglas[index]
@@ -117,8 +140,7 @@ describe('T-55 · actividad del régimen diferencial en la carga', () => {
 
   it('marca un servicio del régimen de otra modalidad antes de llamar a la API', async () => {
     renderServices(hazardousCase)
-    await waitFor(() => expect(within(activity()).getAllByRole('option')).toHaveLength(10))
-    fireEvent.change(activity(), { target: { value: 'decreto_4257_art2_b' } })
+    await chooseActivity(/^Minas subterráneas/)
     const service = screen.getByRole('group', { name: 'Servicio 2' })
     fireEvent.change(within(service).getByLabelText(/^Tipo de servicio/), { target: { value: 'autonomo' } })
     next()
@@ -133,8 +155,7 @@ describe('T-55 · actividad del régimen diferencial en la carga', () => {
   it('con «Otra actividad» manda solo los requisitos declarados', async () => {
     const manual = { ...hazardousCase, actividad_diferencial: undefined }
     renderServices(manual)
-    await waitFor(() => expect(within(activity()).getAllByRole('option')).toHaveLength(10))
-    fireEvent.change(activity(), { target: { value: 'otra' } })
+    await chooseActivity(/^Otra actividad/)
     expect(screen.queryByRole('region', { name: /^Reglas de la actividad/ })).not.toBeInTheDocument()
     fireEvent.change(screen.getByLabelText(/^Edad exigida por el régimen/), { target: { value: '52' } })
     fireEvent.change(screen.getByLabelText(/^Años de servicios exigidos/), { target: { value: '25' } })
@@ -150,8 +171,8 @@ describe('T-55 · actividad del régimen diferencial en la carga', () => {
 
   it('un borrador anterior con requisitos declarados sigue en la carga manual', async () => {
     renderServices(hazardousCase, { 'carga.requisitos': { tareas_penosas: { edad: '50', anios_servicios: '25' } } })
-    await waitFor(() => expect(within(activity()).getAllByRole('option')).toHaveLength(10))
-    expect(activity()).toHaveValue('otra')
+    await screen.findByText(/^27 actividades por rubro/)
+    expect(activity()).toHaveValue('Otra actividad')
     expect(screen.getByLabelText(/^Edad exigida por el régimen/)).toHaveValue('50')
   })
 
@@ -159,10 +180,11 @@ describe('T-55 · actividad del régimen diferencial en la carga', () => {
     vi.mocked(apiClient.GET).mockRejectedValueOnce(new TypeError('Failed to fetch'))
     renderServices(hazardousCase)
     expect(await screen.findByText(/No pudimos leer el catálogo de actividades/)).toBeInTheDocument()
-    expect(within(activity()).getAllByRole('option').map(({ textContent }) => textContent))
-      .toEqual(['Elegí la actividad', 'Otra actividad: cargar la edad y los años de su norma'])
+    fireEvent.click(activity())
+    expect(optionNames().map(({ textContent }) => textContent)).toEqual(['Otra actividad: cargar la edad y los años de su norma'])
+    fireEvent.blur(activity())
     fireEvent.click(screen.getByRole('button', { name: 'Volver a consultar el catálogo' }))
-    await waitFor(() => expect(within(activity()).getAllByRole('option')).toHaveLength(10))
+    await openCatalog()
   })
 
   it('construcción muestra sus reglas sin elegir actividad y manda la fecha de la solicitud solo si se completó', async () => {
@@ -181,6 +203,122 @@ describe('T-55 · actividad del régimen diferencial en la carga', () => {
     expect(apiClient.POST).toHaveBeenCalledWith('/v1/haber-inicial', {
       body: constructionRequest.value, headers: { Prefer: 'example=construccion_prorrateo_subsidiario' },
     })
+  })
+})
+
+describe('T-123 · catálogo ampliado y declaración de insalubridad', () => {
+  it('cada actividad de tareas penosas del catálogo tiene su rubro en el selector', () => {
+    const grouped = bySector(hazardousActivities)
+    expect(grouped.flatMap(({ activities }) => activities)).toHaveLength(hazardousActivities.length)
+    expect(grouped.map(({ sector }) => sector)).toEqual([...grouped.map(({ sector }) => sector)].sort((a, b) => a.localeCompare(b, 'es')))
+  })
+
+  it('busca por rubro, norma o cómo le dice la gente, y elige con el teclado sin mandar el formulario', async () => {
+    renderServices(hazardousCase)
+    await openCatalog()
+    expect(screen.getByRole('group', { name: 'Navegación y puertos' })).toBeInTheDocument()
+
+    const search = (value: string) => fireEvent.change(activity(), { target: { value } })
+    search('petroleo')
+    expect(optionNames().map(({ textContent }) => textContent)).toContainEqual(expect.stringMatching(/^Petrolero o gasífero.*Decreto 2136\/74 · 50 años de edad y 25 de servicios$/))
+    search('chofer')
+    expect(screen.getByRole('option', { name: /colectivo de pasajeros/ })).toBeInTheDocument()
+    expect(screen.getAllByRole('option', { name: /camionero/ })).toHaveLength(2)
+    search('buzo')
+    expect(screen.getByText('Ninguna actividad del catálogo coincide con «buzo».')).toBeInTheDocument()
+    expect(optionNames()).toHaveLength(1)
+
+    search('2136/74')
+    expect(optionNames()).toHaveLength(2)
+    fireEvent.keyDown(activity(), { key: 'ArrowDown' })
+    expect(activity()).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { name: /^Petrolero/ }).id)
+    fireEvent.keyDown(activity(), { key: 'Enter' })
+    expect(activity()).toHaveValue('Petroleros y gasíferos, en exploración o boca de pozo (Decreto 2136/74)')
+    expect(screen.queryByRole('group', { name: /^Revisá estos campos/ })).not.toBeInTheDocument()
+
+    // Escape cierra sin cambiar lo elegido.
+    fireEvent.click(activity())
+    search('vidrio')
+    fireEvent.keyDown(activity(), { key: 'Escape' })
+    expect(activity()).toHaveValue('Petroleros y gasíferos, en exploración o boca de pozo (Decreto 2136/74)')
+  })
+
+  it('la tarjeta dice cómo se prueba y la contribución adicional, con los años de la mujer', async () => {
+    renderServices({ ...hazardousCase, afiliado: { ...hazardousCase.afiliado, sexo: 'mujer' } })
+    await chooseActivity(/^Industria de la carne/)
+    const meat = screen.getByRole('region', { name: /^Reglas de la actividad: Industria de la carne/ })
+    expect(within(meat).getByText('50 años (mujer)')).toBeInTheDocument()
+    expect(within(meat).getByText('27 años (mujer)')).toBeInTheDocument()
+    expect(within(meat).getByRole('heading', { name: 'Contribución adicional' }).parentElement).toHaveTextContent('2 puntos')
+    // Sin prueba verificada en el catálogo, no hay bloque vacío.
+    expect(within(meat).queryByRole('heading', { name: 'Cómo se prueba' })).not.toBeInTheDocument()
+
+    fireEvent.click(activity())
+    fireEvent.click(screen.getByRole('option', { name: /^Cámaras frías/ }))
+    const cold = screen.getByRole('region', { name: /^Reglas de la actividad: Cámaras frías/ })
+    const { prueba } = hazardousActivities.find(({ codigo }) => codigo === 'decreto_4257_art1_b')!
+    const items = within(within(cold).getByRole('list', { name: 'Cómo se prueba' })).getAllByRole('listitem')
+    expect(items).toHaveLength(prueba!.length)
+    items.forEach((item, index) => expect(item).toHaveTextContent(prueba![index].regla))
+  })
+
+  it('una actividad solo para mujeres no se elige con un varón, y se marca si el dato cambió después', async () => {
+    renderServices(hazardousCase)
+    await openCatalog()
+    const operator = screen.getByRole('option', { name: /^Telefonista/ })
+    expect(operator).toHaveAttribute('aria-disabled', 'true')
+    expect(operator).toHaveTextContent('Solo para mujeres')
+    fireEvent.click(operator)
+    expect(activity()).toHaveValue('')
+  })
+
+  it('no deja seguir si la actividad guardada es de otro sexo', async () => {
+    renderServices(hazardousCase, { 'carga.actividad': { tareas_penosas: 'decreto_4645_72' } })
+    await screen.findByRole('region', { name: /^Reglas de la actividad: Telefonista/ })
+    next()
+    expect(activity()).toHaveAccessibleDescription(/La norma de esta actividad es solo para mujeres\./)
+  })
+
+  it('pide la declaración de insalubridad y manda el ejemplo del contrato', async () => {
+    const { store } = renderServices({
+      ...insalubrityCase,
+      servicios: insalubrityCase.servicios.map((service) => ({ ...service, declaracion_insalubridad: undefined })),
+    })
+    await chooseActivity(/^Minas subterráneas/)
+    expect(screen.queryByRole('group', { name: 'Declaración de insalubridad' })).not.toBeInTheDocument()
+    fireEvent.click(activity())
+    fireEvent.click(screen.getByRole('option', { name: /^Lugares o ambientes declarados insalubres/ }))
+
+    // Solo el servicio del régimen, con sus fechas.
+    expect(screen.getByRole('group', { name: 'Declaración del servicio 2 · 01/11/2000 al 31/10/2026' })).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: /^Declaración del servicio 1/ })).not.toBeInTheDocument()
+    const declaredOn = screen.getByLabelText('Fecha de la declaración')
+    fireEvent.change(declaredOn, { target: { value: '2000-11-01' } })
+    expect(declaredOn).toHaveAccessibleDescription(/el dato no cambia el cálculo/)
+    next()
+    expect(screen.getByLabelText('Acto que la declaró')).toHaveAccessibleDescription(/Ingresá el acto que declaró la insalubridad\./)
+
+    const { fecha, norma } = insalubrityCase.servicios[1].declaracion_insalubridad!
+    fireEvent.change(declaredOn, { target: { value: fecha } })
+    fireEvent.change(screen.getByLabelText('Acto que la declaró'), { target: { value: norma } })
+    await reviewWithAverage()
+    expect(screen.getByText('Declaración de insalubridad').nextElementSibling).toHaveTextContent('01/03/2010 · Res. ST 45/2010 de la provincia (ficticia)')
+    next('Calcular haber inicial')
+    await waitFor(() => expect(apiClient.POST).toHaveBeenCalledTimes(1))
+    expect(apiClient.POST).toHaveBeenCalledWith('/v1/haber-inicial', {
+      body: { ...insalubrityCase, promedio_actualizado: '1000000.00' }, headers: { Prefer: 'example=insalubre_con_declaracion_posterior' },
+    })
+    expect(store.get('carga.servicios')).toContainEqual(expect.objectContaining({ declaracion_insalubridad: { fecha, norma } }))
+  })
+
+  it('la declaración viaja solo con la actividad que la admite y algún dato cargado', () => {
+    const [common, declared] = insalubrityCase.servicios as ServiceInput[]
+    expect(withInsalubrityDeclaration(declared, true)).toBe(declared)
+    expect(withInsalubrityDeclaration(declared, false)).not.toHaveProperty('declaracion_insalubridad')
+    expect(withInsalubrityDeclaration({ ...common, declaracion_insalubridad: { fecha: '2010-03-01', norma: 'Res.' } }, true))
+      .not.toHaveProperty('declaracion_insalubridad')
+    expect(withInsalubrityDeclaration({ ...declared, declaracion_insalubridad: { fecha: '', norma: ' ' } }, true))
+      .not.toHaveProperty('declaracion_insalubridad')
   })
 })
 
@@ -216,6 +354,10 @@ describe('T-55 · solicitud', () => {
     expect(initialExample(withRegime('rural'))).toBe('regimen_diferencial_rural')
     expect(initialExample(withRegime('ceguera'))).toBe('tareas_penosas_regimen_general')
     expect(initialExample(hazardousCase)).toBe('tareas_penosas_regimen_general')
+    expect(initialExample(insalubrityCase)).toBe('insalubre_con_declaracion_posterior')
+    expect(initialExample(oilRequest.value as CaseRequest)).toBe('tareas_penosas_petrolero')
+    expect(initialExample(equivalenceRequest.value as CaseRequest)).toBe('equivalencia_diferencial')
+    expect(initialExample({ ...hazardousCase, actividad_diferencial: 'ley_20740_autonomo' })).toBe('tareas_penosas_camionero_autonomo')
     expect(initialExample(withRegime(undefined))).toBeUndefined()
   })
 })

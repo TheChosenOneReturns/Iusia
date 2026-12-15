@@ -3,8 +3,9 @@ import { formatIsoDate } from '../../lib/format'
 import { accessRoutes, criteria } from '../caso/caseLabels'
 import { differentialDetails, differentialLabels } from '../caso/differentialRegime'
 import { regimeDetails, regimeLabels, scopeLabels } from '../caso/specialRegime'
-import { criterionLabels, routeLabels } from '../haber-inicial/haberLabels'
+import { criterionLabels, equivalentYears, isEquivalence, routeLabels, supportLabels } from '../haber-inicial/haberLabels'
 import { tasasInteres } from '../intereses/tasasInteres'
+import { nombresDeEscenarios } from '../movilidad/movementDraft'
 import { unirCriterios } from '../../lib/criterios'
 import { comparisonAmounts, type InitialCalculation } from '../haber-inicial/initialCalculation'
 
@@ -16,6 +17,7 @@ type LiquidationResult = components['schemas']['LiquidacionResultado']
 type InterestResult = components['schemas']['InteresesResultado']
 type UpdateResult = components['schemas']['ActualizacionResultado']
 type Criteria = components['schemas']['CriteriosAplicados']
+type Claim = components['schemas']['CriterioJudicialHaber']
 
 export type ReportSheet = {
   name: string
@@ -64,6 +66,10 @@ function summary(title: string, version: string, rows: Cell[][], mock: boolean):
     ],
   }
 }
+
+/** En la planilla no está el título de la sección: la equivalencia se nombra entera. */
+const claimName = (criterio: Claim) =>
+  (isEquivalence(criterio) ? 'Años diferenciales equivalentes: ' + criterionLabels[criterio.criterio].toLowerCase() : criterionLabels[criterio.criterio])
 
 function traceSheet(steps: Trace[], name = 'Trazabilidad'): ReportSheet {
   return {
@@ -201,14 +207,17 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
         ]),
       }] : []),
       ...(result.criterios_judiciales?.length ? [{
-        name: 'Reclamos', headers: ['Criterio', 'Precedente', 'Norma', 'Haber sin el tope', 'Diferencia por mes', 'Quita', 'Llega al 15 %', 'Descripción', 'URL de la fuente'],
-        widths: [34, 52, 44, 20, 20, 12, 14, 90, 62],
+        name: 'Reclamos', headers: ['Criterio', 'Precedente', 'Respaldo', 'En contra', 'Norma', 'Haber del reclamo', 'Diferencia por mes', 'Quita', 'Llega al 15 %', 'Años para la PC y la PAP', 'Descripción', 'URL de la fuente'],
+        widths: [52, 52, 20, 70, 44, 20, 20, 12, 14, 22, 90, 62],
         rows: result.criterios_judiciales.map((criterio) => [
-          criterionLabels[criterio.criterio], criterio.precedente, criterio.norma, money(criterio.haber), money(criterio.diferencia),
+          claimName(criterio), criterio.precedente, criterio.respaldo ? supportLabels[criterio.respaldo] : 'Corte Suprema',
+          criterio.en_contra ?? '', criterio.norma, money(criterio.haber), money(criterio.diferencia),
           exactPercentage(criterio.quita), criterio.alcanza_umbral === undefined ? '' : yes(criterio.alcanza_umbral),
-          criterio.descripcion, criterio.fuente_url ?? '',
+          equivalentYears(criterio) ?? '', criterio.descripcion, criterio.fuente_url ?? '',
         ]),
-      }] : []),
+      }, ...result.criterios_judiciales.filter(({ trazabilidad }) => trazabilidad?.length).map((criterio) => traceSheet(
+        criterio.trazabilidad!, criterio.criterio === 'equivalencia_diferencial' ? 'Equivalencia · todos' : 'Equivalencia · excedente',
+      ))] : []),
       ...(result.requisitos.length > 0 ? [{
         name: 'Requisitos', headers: ['Requisito', 'Cumple', 'Detalle'], widths: [34, 14, 75],
         rows: result.requisitos.map(({ requisito, cumple, detalle }) => [requisito, yes(cumple), detalle]),
@@ -221,11 +230,37 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
   }
 }
 
+/** Cómo sale el haber de cada mes con la movilidad de un régimen especial (T-124), tal como lo informa la API. */
+function regimeSheets(
+  months: { periodo: string; haber: string; regimen_especial?: components['schemas']['MesRegimenEspecial'] }[],
+): ReportSheet[] {
+  const rows = months.flatMap(({ periodo, haber, regimen_especial: mes }) => mes ? [{ periodo, haber, mes }] : [])
+  if (rows.length === 0) return []
+  // Magistrados y Servicio Exterior no tienen la deducción del art. 9 ap. 2: sin ella, sus dos columnas no van.
+  const deduccion = rows.some(({ mes }) => mes.deduccion !== undefined)
+  return [{
+    name: 'Régimen especial',
+    headers: [
+      'Período', 'Remuneración del cargo', 'Haber del régimen', 'Haber general', 'Suplemento',
+      ...(deduccion ? ['Deducción del art. 9 ap. 2', 'Haber máximo usado'] : []), 'Haber',
+    ],
+    widths: [15, 25, 21, 21, 20, ...(deduccion ? [26, 21] : []), 21],
+    rows: rows.map(({ periodo, haber, mes }) => [
+      periodo, money(mes.remuneracion_cargo), money(mes.haber_regimen), money(mes.haber_general), money(mes.suplemento),
+      ...(deduccion
+        ? [mes.deduccion === undefined ? '' : money(mes.deduccion), mes.haber_maximo === undefined ? '' : money(mes.haber_maximo)]
+        : []),
+      money(haber),
+    ]),
+  }]
+}
+
 /** Uno de los dos escenarios puede faltar: antes de abril 1995 solo calcula la sentencia (regla del título, T-46). */
 export function movementReport(legal: MovementResult | undefined, judicial: MovementResult | undefined, mock: boolean): WorkbookReport {
   const scenarios = [] as [string, MovementResult][]
-  if (legal) scenarios.push(['Criterio legal', legal])
-  if (judicial) scenarios.push(['Con tramos de sentencia', judicial])
+  const names = nombresDeEscenarios(judicial)
+  if (legal) scenarios.push([names.legal, legal])
+  if (judicial) scenarios.push([names.judicial, judicial])
   const [[, base]] = scenarios
 
   return {
@@ -252,6 +287,7 @@ export function movementReport(legal: MovementResult | undefined, judicial: Move
           month.norma, month.fuente,
         ])),
       },
+      ...regimeSheets(judicial?.meses ?? []),
       ...criteriaSheets(unirCriterios(legal?.criterios, judicial?.criterios)),
     ],
   }
@@ -334,6 +370,7 @@ export function liquidationReport(result: LiquidationResult, mock: boolean): Wor
         ['La quita alcanza el umbral', yes(result.tope.supera_umbral)],
       ], mock),
       liquidationMonths(result.meses),
+      ...regimeSheets(result.meses.map((month) => ({ ...month, haber: month.haber_reajustado }))),
       ...(result.imputacion_pagos ? [paymentsOnAccountSheet(result.imputacion_pagos)] : []),
       traceSheet(result.trazabilidad),
       ...warningSheets(result.advertencias),

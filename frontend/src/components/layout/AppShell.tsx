@@ -307,15 +307,6 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
               <ShellLink to="/inicio" className="app-topbar-brand" aria-label="Iusia, ir al inicio">
                 <span className="brand-mark"><Marca tamano={32} /></span>
               </ShellLink>
-              <span className="app-breadcrumb">
-                {active?.group !== active?.label && (
-                  <>
-                    <span className="app-breadcrumb-group">{active?.group ?? 'Cálculo previsional'}</span>
-                    <span aria-hidden="true" className="app-breadcrumb-group">/</span>
-                  </>
-                )}
-                <strong>{active?.label ?? 'Inicio'}</strong>
-              </span>
               {session.casoAbierto && (
                 <ShellLink to={`/casos/${session.casoAbierto.id}`} className="app-case-chip">
                   <FolderCheck aria-hidden="true" size={13} strokeWidth={1.9} />

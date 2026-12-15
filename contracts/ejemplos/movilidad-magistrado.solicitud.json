@@ -1,0 +1,27 @@
+{
+  "summary": "Dorado (datos ficticios): haber de un magistrado de marzo 2026 (Ley 24.018) a agosto 2026, con la remuneración del cargo",
+  "value": {
+    "haber": "3690000.00",
+    "periodo_base": "2026-03",
+    "periodo_hasta": "2026-08",
+    "regimen_especial": {
+      "regimen": "magistrado",
+      "haber_general_inicial": "1800000.00",
+      "haber_regimen_inicial": "3690000.00",
+      "remuneraciones_cargo": [
+        {
+          "periodo": "2026-03",
+          "monto": "4800000.00"
+        },
+        {
+          "periodo": "2026-05",
+          "monto": "5280000.00"
+        },
+        {
+          "periodo": "2026-08",
+          "monto": "5544000.00"
+        }
+      ]
+    }
+  }
+}

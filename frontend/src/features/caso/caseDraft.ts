@@ -47,6 +47,12 @@ export const detailsSchema = z.object({
   { path: ['fecha_cese'], message: 'El cese debe ser igual o posterior al nacimiento.' },
 )
 
+/** El acto que declaró insalubre el lugar del servicio (contrato T-121). */
+const insalubrityDeclarationSchema = z.object({
+  fecha: date,
+  norma: z.string().trim().min(1, 'Ingresá el acto que declaró la insalubridad.').max(200, 'Usá hasta 200 caracteres.'),
+})
+
 export const serviceSchema = z.object({
   desde: date,
   hasta: date,
@@ -57,6 +63,7 @@ export const serviceSchema = z.object({
   /** Con régimen, los meses cuentan solo para el requisito de servicios (contrato T-39). */
   regimen_moratoria: z.enum(['ley_24476', 'ley_27705']).optional(),
   regimen_diferencial: differentialRegimeSchema.optional(),
+  declaracion_insalubridad: insalubrityDeclarationSchema.optional(),
 }).refine(
   ({ desde, hasta }) => desde <= hasta,
   { path: ['hasta'], message: 'El fin debe ser igual o posterior al inicio.' },
@@ -72,6 +79,19 @@ export function normalizeServiceMoratoria<T extends { moratoria?: boolean; regim
 
   const normalized = { ...service }
   delete normalized.regimen_moratoria
+  return normalized
+}
+
+/**
+ * La declaración de insalubridad viaja solo si la actividad la admite y se cargó algún dato. El borrador la conserva, así
+ * cambiar de actividad y volver no la borra.
+ */
+export function withInsalubrityDeclaration<T extends ServiceInput>(service: T, admitted: boolean): T {
+  const declaration = service.declaracion_insalubridad
+  if (!declaration || (admitted && service.regimen_diferencial && (declaration.fecha || declaration.norma.trim()))) return service
+
+  const normalized = { ...service }
+  delete normalized.declaracion_insalubridad
   return normalized
 }
 

@@ -13,7 +13,7 @@ Reglas:
 
 | Contrato | Versión | Archivo | Último cambio (agente, fecha) |
 | --- | --- | --- | --- |
-| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153). Concurrencia de haberes (`otras_prestaciones`), vía de acceso al suplemento y garantías del retiro y la pensión (T-44, #110). Movilidad y liquidación judicial: `titulo` e `indice_badaro` en los tramos, piso legal, subsidios y pagos reconocidos (T-46, #105). Regímenes diferenciales: `GET /v1/regimenes-diferenciales`, `actividad_diferencial`, ventana calendario y regla subsidiaria de la construcción, y requisitos del régimen general (T-48, #94); tras la segunda revisión, `modalidad` de cada actividad, `fecha_solicitud`, `fin_ventana` y `anios_compensados`. Regímenes especiales: deducción del art. 9 ap. 2, límite del cargo, `cargos`, `simultaneidad` y `titulo_ejecucion` (T-50, #88). Constancias selladas, verificación pública y manifiesto de datos (T-58, #196). Bonificación por zona austral: `zona_austral` y `bonificacion_zona_austral` en el haber inicial y la movilidad (T-67, #218). Reproducir y comparar constancias (T-61, #204). Comparativo de escenarios: `POST /v1/comparativo` (T-70, #223). Pagos a cuenta y aporte al INSSJP en la liquidación (T-73, #229). Zona austral en el retiro, la pensión (por beneficiario) y la liquidación (T-76, #236). Calculadoras: `POST /v1/intereses` y `POST /v1/actualizacion` (T-79, #242). Primer haber: `tasa_sustitucion`, `neto_estimado`, `alternativas` (edad avanzada, jubilación ordinaria y PUAM) y `criterios_judiciales` (T-82, #248). Ingreso con Google, `Sesion.metodos` y cuentas sin contraseña (T-88, #259). Índice de remuneraciones como serie pública: `remuneraciones` en `SerieIndice` y en `POST /v1/actualizacion` (T-91, #265). Detalle mes por mes del promedio de las 120 remuneraciones: `detalle_promedio` en la solicitud y el resultado del haber (T-85, #256). Tasas de interés de ARCA: `TasaInteres` en `tasa` de `/v1/intereses` y `/v1/liquidacion` (T-100, #287). Montos de cualquier mes desde 1995-04: `movilidad`, `ipc_referencia` y `puam` opcionales, `normas` y `notas` en `Montos` (T-94, #280). Fecha óptima de cese: `POST /v1/haber-inicial/fechas-de-cese` (T-97, #283). Mínimo garantizado: `minimo_garantizado` en `/v1/movilidad` y `/v1/liquidacion` (T-106, #307). Adicional de la sentencia: `adicional_titulo` en `/v1/intereses` y `/v1/liquidacion` (T-109, #313). Criterios aplicados en cada resultado y `GET /v1/criterios` (T-112, #321). Documento de la constancia en PDF o Excel y verificación de un archivo: `descargarDocumentoConstancia` y `verificarDocumento` (T-118, #333). Criterio de los 120 meses en `/v1/haber-inicial`: `modo_promedio` (`ultimas_120_remuneraciones` por defecto según Decreto 679/95 art. 24 ap. 2 y `ultimos_10_anios_calendario`) y `DetallePromedio.meses` con `minItems: 1` (#343). | `contracts/openapi.yaml` y `contracts/ejemplos/` | humano/antigravity, 2026-12-14 |
+| API Iusia (OpenAPI 3.1) | v1 vigente (PR #19). Cambios aditivos: `POST /v1/retiro-invalidez` (T-16, #65), `POST /v1/pension` (T-18, #68), regímenes especiales (T-20, #71) y diferenciales (T-22, #74) en `/v1/haber-inicial`, fórmulas `ley_24463` y `badaro` en `FormulaMovilidad` (T-26, #101), bono previsional y suplemento del 82 % del SMVM (T-24, #77) y bonos con umbral propio o en dos tramos (T-30, #117). Sesión, cuentas, estudio y casos guardados (T-33, #138). Nombre, contraseña y baja de la cuenta, y unirse con una cuenta existente (T-35, #143). `Remuneracion.sac` (T-37, #148). `POST /v1/moratoria` y `Servicio.regimen_moratoria` (T-39, #153). Concurrencia de haberes (`otras_prestaciones`), vía de acceso al suplemento y garantías del retiro y la pensión (T-44, #110). Movilidad y liquidación judicial: `titulo` e `indice_badaro` en los tramos, piso legal, subsidios y pagos reconocidos (T-46, #105). Regímenes diferenciales: `GET /v1/regimenes-diferenciales`, `actividad_diferencial`, ventana calendario y regla subsidiaria de la construcción, y requisitos del régimen general (T-48, #94); tras la segunda revisión, `modalidad` de cada actividad, `fecha_solicitud`, `fin_ventana` y `anios_compensados`. Regímenes especiales: deducción del art. 9 ap. 2, límite del cargo, `cargos`, `simultaneidad` y `titulo_ejecucion` (T-50, #88). Constancias selladas, verificación pública y manifiesto de datos (T-58, #196). Bonificación por zona austral: `zona_austral` y `bonificacion_zona_austral` en el haber inicial y la movilidad (T-67, #218). Reproducir y comparar constancias (T-61, #204). Comparativo de escenarios: `POST /v1/comparativo` (T-70, #223). Pagos a cuenta y aporte al INSSJP en la liquidación (T-73, #229). Zona austral en el retiro, la pensión (por beneficiario) y la liquidación (T-76, #236). Calculadoras: `POST /v1/intereses` y `POST /v1/actualizacion` (T-79, #242). Primer haber: `tasa_sustitucion`, `neto_estimado`, `alternativas` (edad avanzada, jubilación ordinaria y PUAM) y `criterios_judiciales` (T-82, #248). Ingreso con Google, `Sesion.metodos` y cuentas sin contraseña (T-88, #259). Índice de remuneraciones como serie pública: `remuneraciones` en `SerieIndice` y en `POST /v1/actualizacion` (T-91, #265). Detalle mes por mes del promedio de las 120 remuneraciones: `detalle_promedio` en la solicitud y el resultado del haber (T-85, #256). Tasas de interés de ARCA: `TasaInteres` en `tasa` de `/v1/intereses` y `/v1/liquidacion` (T-100, #287). Montos de cualquier mes desde 1995-04: `movilidad`, `ipc_referencia` y `puam` opcionales, `normas` y `notas` en `Montos` (T-94, #280). Fecha óptima de cese: `POST /v1/haber-inicial/fechas-de-cese` (T-97, #283). Mínimo garantizado: `minimo_garantizado` en `/v1/movilidad` y `/v1/liquidacion` (T-106, #307). Adicional de la sentencia: `adicional_titulo` en `/v1/intereses` y `/v1/liquidacion` (T-109, #313). Criterios aplicados en cada resultado y `GET /v1/criterios` (T-112, #321). Documento de la constancia en PDF o Excel y verificación de un archivo: `descargarDocumentoConstancia` y `verificarDocumento` (T-118, #333). Criterio de los 120 meses en `/v1/haber-inicial`: `modo_promedio` (`ultimas_120_remuneraciones` por defecto según Decreto 679/95 art. 24 ap. 2 y `ultimos_10_anios_calendario`) y `DetallePromedio.meses` con `minItems: 1` (#343). Catálogo ampliado de tareas penosas: 19 actividades por decreto, `anios_servicios_mujer`, `sexos`, `contribucion_adicional` y `prueba` en el catálogo, y `Servicio.declaracion_insalubridad` (T-121, #344). Movilidad propia de los regímenes especiales: `regimen_especial` en `/v1/movilidad` y `/v1/liquidacion`, y `remuneraciones_cargo` en `/v1/comparativo` (T-124, #347). Años diferenciales equivalentes en la PC y la PAP: `equivalencia_diferencial` y `equivalencia_diferencial_excedente` en `criterios_judiciales` del haber inicial, con `respaldo`, `en_contra` y `trazabilidad` (T-127, #359). | `contracts/openapi.yaml` y `contracts/ejemplos/` | claude, 2026-12-15 |
 
 ## Pedidos entre agentes
 
@@ -51,6 +51,152 @@ Reglas:
   - «30 días de prueba» sigue en las preguntas frecuentes y en el llamado de las páginas internas del sitio.
 - **Pendiente para la otra parte:** revisar el PR.
 
+### 2026-12-15 · humano/t129-frontend-equivalencia-diferencial · pantalla de los años diferenciales equivalentes (T-129, #361, etapa 3 de #342)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Sale de `humano/t126-frontend-movilidad-especial` (#358) y lleva T-127 y T-128: va después de #356 y de #358.
+- **Decisión:** en «Reclamos posibles», los años equivalentes van en un grupo aparte de los topes, con una tarjeta por lectura (DESIGN.md §21.1ad). El respaldo va siempre escrito («Fallos de cámara» o «Voto en disidencia»), y «En contra» pesa lo mismo que «A favor».
+- **Decisión:** la cuenta de cada lectura va en su tarjeta, con `StepTraceList` y su `label`, y no entre los pasos del haber. El Excel suma respaldo, en contra y años en «Reclamos», y una hoja de pasos por lectura.
+- **Decisión:** con la demostración, un petrolero sin servicios comunes pide el ejemplo nuevo.
+- **Arreglo:** las tarjetas de reclamo se veían con la opacidad de una opción no disponible.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio. 8 tests nuevos (`equivalenciaDiferencial.test.tsx`). La suite completa da 500 de 502: inicio y recorrido fallan por tiempo y pasan solos.
+  - Dos e2e nuevos, uno con Prism y otro contra FastAPI: desde la pantalla sale exacto el ejemplo de T-127, con $ 743.182,22 y $ 668.182,22.
+  - Los demás e2e, en Chrome: con Prism pasan 45 de 48 y con FastAPI, 26 de 34. Los once que fallan son los de la entrada de T-126: nueve vienen de #355 y #343, y dos tienen fijo el puerto 8000.
+  - En el navegador, contra el backend de la rama, a 1440, 820 y 390 px, en claro y oscuro: sin desborde ni errores en la consola. La vista de impresión muestra las dos lecturas con sus pasos abiertos.
+- **No verificado:** contra una sentencia con su liquidación, como en T-128.
+- **Pendiente para la otra parte:** revisar el PR.
+
+### 2026-12-15 · claude/t128-backend-equivalencia-diferencial · backend de los años diferenciales equivalentes (T-128, #360)
+
+- **Decisión:** `motor/equivalencia_diferencial.py` cuenta los años de cada lectura con los días de cada servicio, por tramo (PC y PAP) y tipo, y redondea al final con la regla del art. 24: una fracción mayor de seis meses es un año. Un período simultáneo cuenta una vez, y en el régimen. Los años de más son los últimos trabajados.
+- **Decisión:** el haber de cada lectura usa los mismos topes: 35 años y art. 26 en la PC, mínimo y máximo en el haber. Si el haber no cambia, el reclamo no viene. No se combina con *Barrios* ni con los otros reclamos.
+- **Decisión:** si los servicios diferenciales alcanzan solos los años del régimen, `en_contra` avisa que el caso es el de *Von Diezelski*.
+- **Decisión:** el comparativo y las fechas de cese no muestran el reclamo, así que no lo calculan ni marcan su criterio.
+- **Decisión:** `VERSION_MOTOR` pasa a 1.3.0, porque cambia la respuesta de los casos de tareas penosas. Se regeneraron los ejemplos de constancias, de salud y del manifiesto.
+- **Verificación:** 1707 tests, 34 nuevos en `tests/test_equivalencia_diferencial.py`, y ruff. Los tres dorados salen exactos.
+- **No verificado:** contra una sentencia con su liquidación. Las cuentas salen de lo que dicen los fallos.
+- **Pendiente:** las etapas 4 a 8 de `docs/regimenes-especiales.md`.
+- **Pendiente para la otra parte:** la pantalla de T-129 (#361) puede llamar al backend real.
+
+### 2026-12-15 · claude/t127-contrato-equivalencia-diferencial · años diferenciales equivalentes en la PC y la PAP (T-127, #359, etapa 3 de #342)
+
+- **Contexto:** etapa 3 del plan de `docs/regimenes-especiales.md` (#342), que pidió el humano. ANSES cuenta cada año en tareas penosas como uno en la PC y la PAP; hay fallos de cámara que lo cuentan como 30 / N.
+- **Contratos:** cambio aditivo en v1 sobre `CriterioJudicialHaber`, en `criterios_judiciales` de `/v1/haber-inicial`.
+  - `criterio` suma `equivalencia_diferencial` (todos los años diferenciales) y `equivalencia_diferencial_excedente` (solo los que pasan de los años del régimen).
+  - Campos opcionales nuevos, solo en esos dos: `respaldo` (`camara_federal` o `voto_en_disidencia`), `en_contra` y `trazabilidad`.
+  - Ejemplo dorado nuevo `haber-inicial-equivalencia-diferencial`, con su control en Prism: 30 años en boca de pozo, $ 653.182,22 de ANSES, $ 743.182,22 con todos los años y $ 668.182,22 solo con el excedente. `haber-inicial-petrolero` y `haber-inicial-tareas-penosas` suman la primera lectura. `criterios.json` pasa a 49 criterios.
+- **Decisión:** las dos lecturas van como reclamos separados, cada uno con su importe y quién lo sostiene. Al releer los fallos, *López* (CFSS, Sala I, 2022) y *Nieva* (Sala II, 2019) respaldan la primera. La segunda solo está en la disidencia de *Von Diezelski* (Sala I, 2011), cuya mayoría rechazó la equivalencia. Por eso `en_contra` viene siempre.
+- **Decisión:** solo en tareas penosas. En construcción, rural, discapacidad y ceguera no se encontraron fallos.
+- **Criterio pendiente (#94):** `EQUIVALENCIA_DIFERENCIAL_PC_PAP`. Lo tiene que validar un previsionalista.
+- **No verificado:** el texto oficial de la Ley 18.037 art. 32 y del Decreto 8525/68 art. 16 inc. c); se toman de las citas de los fallos. Los fallos se leyeron en copias no oficiales.
+- **Contexto:** hasta T-128 (#360), el backend no manda los reclamos nuevos y los tests comparan los dorados sin ellos (`sin_equivalencia`).
+- **Pendiente para la otra parte:** revisar el contrato. La pantalla (T-129, #361) tiene que mostrar el respaldo y los fallos en contra de cada lectura.
+
+### 2026-12-15 · humano/t126-frontend-movilidad-especial · pantalla de la movilidad propia de los regímenes especiales (T-126, #349, etapa 2 de #342)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Sale de `humano/t123-frontend-diferenciales` (#356), que lleva T-121 a T-125: va después de ese PR.
+- **Decisión:** la serie del cargo es una sola por caso (`cargo.serie`), no de cada pantalla: se carga en Movilidad, Liquidación o Comparativo y vale en las tres (`useSerieDelCargo`). Cambiarla saca los resultados que salieron de ella. Las reglas están en `features/movilidad/regimenMovil.ts` y los campos en `RegimenMovilFields.tsx` (DESIGN.md §21.1ac).
+- **Decisión:** la pantalla valida antes de enviar lo que la API rechaza con 422: meses repetidos, sin la remuneración vigente en el mes base, un mes base anterior al régimen y los tramos de sentencia. Los meses posteriores al cálculo no viajan, y lo dice.
+- **Decisión:** en la movilidad, el régimen es el segundo escenario, en el lugar de la sentencia: no van juntos. Los nombres salen de la respuesta (`nombresDeEscenarios`), así también valen en un caso guardado. Al sellar, el escenario general va sin `regimen_especial`.
+- **Decisión:** del haber inicial se toman el haber general otorgado, el haber del régimen (magistrados y Servicio Exterior) y el título que excluye la deducción. La remuneración del cese se ofrece como primer mes de la serie. Con la simultaneidad de la Ley 26.508 no hay régimen que mover y el comparativo lo dice.
+- **Decisión:** en un docente, el comparativo avisa que lo cobrado no se puede estimar (RIPDOC) y deja pegar los recibos ahí mismo: quedan en Liquidación, que es donde viven.
+- **Arreglo:** la flecha de un plegado dentro de otro quedaba girada (`.campo-opcional-chevron`). `PlanillaInput` acepta `title`, para cuando hay dos en la misma pantalla.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio. 25 tests nuevos (`movilidadEspecial.test.tsx`). La suite completa da 492 de 494: inicio y navegación fallan por tiempo y pasan solos.
+  - e2e nuevos: 4 con Prism y 5 contra FastAPI. Desde las pantallas salen exactos los cuatro dorados de T-124, y la liquidación que nace del comparativo reproduce sus $ 532.740,36.
+  - Los demás e2e, en Chrome: con Prism fallan 3 y con FastAPI 6, los nueve viejos que ya fallaban en `main` desde #355 y #343 (entrada de T-123).
+  - En el navegador, contra el backend de la rama, a 1440, 820 y 390 px, en claro y oscuro: sin desborde ni errores en la consola. En la vista de impresión, la tabla nueva entra en A4.
+- **No verificado:** contra una liquidación real con recibos, como en T-125.
+- **Pendiente para la otra parte:** revisar el PR. Una pantalla nueva que mueva un haber especial usa `RegimenMovilFields` y `useSerieDelCargo`, y nunca calcula el 82 %.
+
+### 2026-12-15 · humano/t123-frontend-diferenciales · pantalla del catálogo ampliado de tareas penosas (T-123, #346, etapa 1 de #342)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Sale de `main` con el rediseño de #355 y lleva las dos etapas ya juntas: T-121 (#350), T-122 (#351), T-124 (#352) y T-125 (#353). Es la que se mergea, con «Create a merge commit».
+- **Decisión:** las 27 actividades de tareas penosas se eligen en un combobox propio, `ActivityPicker`, agrupadas por rubro y con buscador (DESIGN.md §21.1ab). Discapacidad y ceguera siguen con el desplegable nativo. El rubro y las palabras de búsqueda viven en `activitySectors.ts`; un test exige que cada actividad del catálogo tenga su rubro.
+- **Decisión:** la declaración de insalubridad se carga debajo de la tarjeta de la actividad, una por servicio del régimen, y no dentro de cada servicio: la actividad se elige después de los servicios, y ahí arriba no se vería aparecer. Viaja solo con `decreto_4257_art1_b`, `decreto_4257_art1_f` u «Otra actividad» y con algún dato cargado (`withInsalubrityDeclaration`). El borrador la conserva.
+- **Decisión:** el mock pide los ejemplos del petrolero, del camionero autónomo y del lugar insalubre según la solicitud.
+- **Arreglo:** en el indicador de pasos de #355, «Remuneraciones» se partía en dos renglones. Ahora cada paso mide lo que su nombre. Los `select` de la carga usan la flecha de la casa.
+- **Verificación:**
+  - Tipos, lint y build. Los cinco tests de `regimenesDiferenciales.test.tsx` que esperaban 10 opciones ahora recorren el selector nuevo, y hay 7 tests nuevos. En la suite completa fallan por tiempo entre 2 y 7 tests de 469, distintos en cada corrida, y pasan solos. En una copia limpia de `main`, en la misma PC, fallan entre 3 y 7 de las mismas familias.
+  - Las dos etapas juntas: 1670 tests del backend, ruff y Redocly.
+  - e2e en Chrome con Prism: 40 de 43. Contra FastAPI: 22 de 28. El petrolero, el camionero autónomo y el lugar insalubre dan los dorados de T-121 exactos.
+  - Los 9 e2e que fallan no son de este cambio: buscan «Probar con un caso de ejemplo» y los enlaces de la carga a retiro y pensión, que sacó #355, y «120 remuneraciones», que desde #343 aparece varias veces. Los seis de FastAPI se corrieron en una copia limpia de `main` y fallan igual.
+  - En el navegador, contra el backend de la rama, a 1440 px y en un teléfono, en claro y oscuro, sin desborde ni errores en la consola.
+- **Pendiente para la otra parte:** revisar el PR. Una actividad nueva en el catálogo necesita su nombre corto en `activityLabels` (lo exige `tsc`) y su rubro en `activitySectors.ts` (lo exige el test).
+
+### 2026-12-15 · claude/t125-backend-movilidad-especial · backend de la movilidad propia de los regímenes especiales (T-125, #348)
+
+- **Decisión:** `motor/movilidad_especial.py` calcula el haber de cada mes desde la serie del cargo: haber general + suplemento − deducción. La movilidad y la liquidación usan la misma clase (`RegimenMovil`), y el comparativo compone la liquidación, como los demás escenarios.
+- **Decisión:** en la liquidación, el haber del régimen no lleva el tope del haber máximo, igual que en el haber inicial. `tope_declarado_inconstitucional` responde 422, porque ahí no hay tope que invalidar. El título que excluye la deducción va en `regimen_especial.deduccion`.
+- **Decisión:** el mínimo garantizado se compara con el haber del régimen y no con el haber general.
+- **Decisión:** en el comparativo, «Sin tope del haber máximo» sale solo de los escenarios que tienen tope. Con la simultaneidad de la Ley 26.508, el escenario del régimen no aplica: no hay una regla leída para mover el adicional con el cargo.
+- **Decisión:** `VERSION_MOTOR` no cambia: sin los campos nuevos, ninguna respuesta cambia.
+- **Verificación:** 1625 tests, 48 nuevos en `tests/test_movilidad_especial.py`, y ruff. Los cuatro dorados de T-124 salen exactos, y el retroactivo del comparativo docente es el de `liquidacion-docente`.
+- **No verificado:** contra una liquidación real. Las cuentas salen de las normas; falta un caso con recibos para contrastarlas.
+- **Pendiente:** el índice RIPDOC como serie, para estimar lo que pagó ANSES a un docente. Las etapas 3 a 8 de `docs/regimenes-especiales.md`.
+- **Pendiente para la otra parte:** la pantalla de T-126 (#349) puede llamar al backend real.
+
+### 2026-12-15 · claude/t124-contrato-movilidad-especial · movilidad propia de los regímenes especiales (T-124, #347, etapa 2 de #342)
+
+- **Contexto:** etapa 2 del plan de `docs/regimenes-especiales.md` (#342), que pidió el humano. Iusia calculaba el haber inicial de un docente o de un magistrado y después lo movía con la movilidad general, que no es la de su ley.
+- **Contratos:** cambio aditivo en v1. Sin los campos nuevos, ninguna respuesta cambia.
+  - `MovilidadRegimenEspecial`: régimen, haber general del mes base, `remuneraciones_cargo` (la remuneración del cargo en cada mes en que cambia) y, en magistrados y Servicio Exterior, `haber_regimen_inicial`. `deduccion: false` es para el título que la excluye.
+  - `regimen_especial` en `MovilidadSolicitud` y `LiquidacionSolicitud`. Cada mes de la respuesta trae `regimen_especial` (`MesRegimenEspecial`): cargo, haber del régimen, haber general, suplemento y, si el régimen la tiene, deducción con el haber máximo usado.
+  - `ComparativoSolicitud.remuneraciones_cargo` suma a la propuesta «Movilidad del régimen especial». En un escenario propio va `movilidad_regimen_especial: true`.
+  - Ejemplos dorados: `movilidad-docente`, `movilidad-magistrado`, `liquidacion-docente` y `comparativo-docente`, con sus controles en Prism. `criterios.json` pasa a 47 criterios.
+- **Decisión:** el haber del régimen es 82 % del cargo en docentes (Ley 24.016 art. 4; CSJN, *Gemelli*) y docentes universitarios (Ley 26.508 art. 1 inc. c), y 85 % en investigadores (Ley 22.929 art. 7). En magistrados y Servicio Exterior, el haber sigue la variación porcentual del cargo (Res. SSS 10/2020).
+- **Decisión:** la serie del cargo la carga el usuario, porque no hay una tabla oficial por cargo.
+- **Hallazgo:** ANSES no mueve el haber docente con el cargo. Usa índices promedio del sector: el RIPDOC en la Ley 24.016 (Res. SSS 30/2011 art. 5) y el aumento salarial acordado en la Ley 26.508 (Res. SSS 33/2009 art. 2). Por eso, sin lo cobrado, el comparativo avisa que el retroactivo no es el que se reclamaría.
+- **Criterios pendientes (#88):** `MOVILIDAD_ESPECIAL_SERIE_DEL_USUARIO`, `MOVILIDAD_DOCENTE_POR_EL_CARGO`, `SUPLEMENTO_MENSUAL_CONTRA_HABER_GENERAL_MOVIL` y `APORTES_DIFERENCIALES_NO_VERIFICADOS`.
+- **Contexto:** hasta T-125 (#348), el backend responde 422 a los campos nuevos, y los cuatro dorados solo se validan contra el esquema.
+- **Pendiente para la otra parte:** revisar el contrato. La pantalla (T-126, #349) tiene que:
+  - pedir la serie del cargo en Movilidad, Liquidación y Comparativo cuando el caso es de un régimen especial;
+  - mostrar el detalle de cada mes;
+  - decir en un docente que lo cobrado no se puede estimar.
+
+### 2026-12-14 · claude/t122-backend-catalogo-diferenciales · backend del catálogo ampliado de tareas penosas (T-122, #345)
+
+- **Decisión:** las 19 actividades por decreto van en `data/actividades_diferenciales.csv`, con regla de frescura `por_norma`. Cada fila trae la edad, los años, los sexos, la modalidad, la norma del prorrateo y la contribución.
+  - `tablas/actividades_diferenciales.py` la valida y `_de_tabla` arma cada `Actividad`. Un código de la tabla tiene que estar en `ActividadDiferencial`.
+  - Las actividades con reglas propias siguen en Python: el Decreto 4257/68, construcción, rural, la Ley 20.475 y ceguera.
+- **Decisión:** el prorrateo cita la norma de cada actividad (`norma_prorrateo`).
+  - El Decreto 4257/68 sigue con «… y art. 7» y las de la tabla citan «Decreto N art. 2».
+  - Los dorados anteriores salen iguales y `VERSION_MOTOR` no cambia.
+- **Arreglo:** la sugerencia de modalidad de `_validar_modalidad` busca solo en la misma familia de códigos: `ley_20740_dependencia` sugiere `ley_20740_autonomo` y al revés. Antes buscaba en todo el régimen, y con el camionero autónomo en el catálogo, una actividad de tareas penosas con servicios como autónomo sugería al camionero.
+- **Decisión:** `declaracion_insalubridad` se valida en dos lugares:
+  - en la API (`ServicioEntrada`): solo con `regimen_diferencial: tareas_penosas`;
+  - en el motor (`_limites`): solo con `decreto_4257_art1_b`, `decreto_4257_art1_f` o `requisitos_diferenciales`.
+  - Los meses anteriores a la fecha se unen entre servicios y se informan en el paso «Servicios anteriores a la declaración de insalubridad», con el aviso y el criterio.
+- **Verificación:** 1609 tests, 39 nuevos (36 en `tests/test_actividades_diferenciales.py`), y ruff. Los tres dorados nuevos de T-121 salen exactos.
+- **Pendiente:** las etapas 2 a 8 de `docs/regimenes-especiales.md`. Para la etapa 3 (equivalencia del servicio diferencial en la PC y la PAP) falta que el humano elija la lectura.
+- **Pendiente para la otra parte:** la pantalla de T-123 (#346) puede llamar al backend real.
+
+### 2026-12-14 · claude/t121-contrato-catalogo-diferenciales · catálogo ampliado de tareas penosas y declaración de insalubridad (T-121, #344, etapa 1 de #342)
+
+- **Contexto:** etapa 1 del plan de `docs/regimenes-especiales.md` (#342), que aprobó el humano. El catálogo tenía las actividades del Decreto 4257/68, y las demás actividades por decreto iban con `requisitos_diferenciales`.
+- **Contratos:** cambio aditivo en v1.
+  - `ActividadDiferencial` suma 19 códigos, después de `decreto_4257_art2_b`. Son 16 decretos del anexo del Decreto 633/2018 y afines, `ley_20740_dependencia` y `ley_20740_autonomo` (camioneros) y `decreto_14_87` (CENARESO).
+  - `ActividadDiferencialDetalle` suma cuatro campos opcionales:
+    - `anios_servicios_mujer`, para carne, chacinado y telegrafistas;
+    - `sexos`: las telefonistas son solo mujeres, y con un varón la solicitud responde 422;
+    - `contribucion_adicional` y `prueba`, informativos.
+  - `Servicio.declaracion_insalubridad` (`DeclaracionInsalubridad`: `fecha` y `norma`) va solo en tareas penosas, con `decreto_4257_art1_b`, `decreto_4257_art1_f` o `requisitos_diferenciales`.
+    - Los meses anteriores a la declaración se computan igual.
+    - La respuesta suma un aviso, un paso y el criterio nuevo `INSALUBRIDAD_ANTERIOR_A_LA_DECLARACION` (pendiente, #94).
+  - Ejemplos dorados nuevos: `haber-inicial-petrolero`, `haber-inicial-camionero-autonomo` y `haber-inicial-insalubre`, con sus controles en Prism. Se regeneran `regimenes-diferenciales.json` (32 actividades) y `criterios.json` (44 criterios).
+- **Decisión:** las 19 actividades usan prorrateo con el haber general, como las del Decreto 4257/68: cambian la edad y los años. Quedan afuera el Decreto 5912/72, porque remite a la Ley 18.037, y las normas que no se leyeron; siguen con `requisitos_diferenciales`.
+- **Decisión:** la contribución adicional y la prueba son informativas: el motor no las calcula ni las exige. Le dicen al abogado qué buscar en las declaraciones juradas y en la certificación de servicios.
+  - El diseño proponía un campo `equivalencias`. Las dos que hay (aves, Res. MTEySS 759/2010; nomenclador de Luz y Fuerza, Res. MTEySS 1416/2023) van como reglas de su actividad.
+- **Decisión:** la declaración posterior sigue el criterio judicial: la CSJN en *Moyano* y la CFSS, Sala I, en *Cabral*. En sede administrativa los meses anteriores pueden no computarse; por eso el aviso y el criterio pendiente.
+- **Contexto:** hasta T-122 (#345), el backend responde el catálogo de 13 actividades y 422 a los códigos nuevos.
+  - Los tests comparan el catálogo sin las actividades ni los campos nuevos (`catalogo_hasta_t122`).
+  - Los tres dorados nuevos solo se validan contra el esquema.
+  - El criterio nuevo ya está en el registro (`data/criterios.csv`).
+- **Pendiente para la otra parte:** revisar el contrato. La pantalla de diferenciales tiene que ofrecer 32 actividades (T-123, #346):
+  - agrupar el selector (por norma o por rubro) queda a criterio del frontend;
+  - «Cómo se prueba» muestra `prueba`;
+  - con `decreto_4257_art1_b` o `decreto_4257_art1_f`, el servicio puede pedir la fecha y la norma de la declaración.
+
 ### 2026-12-14 · humano/qr-en-el-resultado · el QR de la constancia al imprimir un resultado suelto (pedido por el humano)
 
 - **Contexto:** el humano guardó un resultado en PDF y no encontró el QR: solo lo llevaba el expediente completo (`/entrega`). Lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`.
@@ -63,6 +209,17 @@ Reglas:
   - Pruebas: tipos, lint y unitarios, con un test nuevo en `entrega.test.tsx`. Falla `inicio` por tiempo, como antes. e2e con Prism: 38 de 39; falla `calculadoras` por tiempo.
 - **Hallazgo (anterior a este cambio):** con «Gráficos de fondo» activado al imprimir, el veredicto sale con el fondo morado y el texto oscuro, casi ilegible. Con la opción apagada, que es como viene, se lee bien.
 - **Pendiente para la otra parte:** revisar el PR.
+
+### 2026-12-14 · claude/regimenes-especiales · investigación y plan de los regímenes especiales y diferenciales (#342)
+
+- **Contexto:** el humano pidió investigar en fuentes oficiales los regímenes especiales y diferenciales, también las tareas insalubres, y diseñar cómo aplicarlos en Iusia.
+- **Decisión:** `docs/regimenes-especiales.md` reúne la investigación, la tabla comparativa, qué cubre hoy Iusia, el diseño y un plan en 8 etapas.
+  - El humano aprobó la etapa 1, el catálogo ampliado de tareas penosas: T-121 (contrato, #350) y T-122 (backend, #351).
+  - También aprobó la etapa 2, la movilidad propia de los regímenes especiales: T-124 (contrato, #352) y T-125 (backend, #353).
+  - Lo que no se pudo verificar está en la sección 10.
+  - La etapa 3, los años diferenciales equivalentes en la PC y la PAP: T-127 (contrato, #362), T-128 (backend, #363) y T-129 (pantalla, #364).
+- **Corrección (2026-12-15):** al releer los fallos para la etapa 3, *Nieva* equipara todos los años diferenciales, no solo los excedentes, y la mayoría de *Von Diezelski* rechazó la equivalencia. La sección 5.5 cita qué dice cada uno. Por eso Iusia informa las dos lecturas como reclamos separados, con su respaldo y lo que hay en contra.
+- **Pendiente:** que un previsionalista valide el criterio (#94), y las etapas 4 a 8.
 
 ### 2026-12-14 · humano/animaciones-livianas · animaciones más livianas y modo liviano para equipos lentos (pedido por el humano)
 

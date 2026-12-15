@@ -14,14 +14,23 @@ reclamos.
 - Reclamos (`criterios_judiciales`): el haber sin cada tope que se aplicó y que la Corte Suprema
   declaró inconstitucional en un caso concreto: los 35 años de la PC (Barrios, 21/08/2013), el
   tope de la PC del art. 26 (Argento, 26/03/2013) y el haber máximo (umbral del 15 % de
-  Rapisarda). No son el haber que paga ANSES.
+  Rapisarda). Con tareas penosas, también el haber con los años diferenciales equivalentes en la
+  PC y la PAP (T-127, `motor/equivalencia_diferencial.py`), que ordenaron salas de la Cámara
+  Federal de la Seguridad Social. No son el haber que paga ANSES.
 """
 
 from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
+from typing import Literal
 
 from motor import criterios, formato
+from motor.equivalencia_diferencial import (
+    NORMA_EQUIVALENCIA,
+    AniosEquivalentes,
+    aplicar_criterio,
+    texto_anios,
+)
 from motor.pagos_a_cuenta import (
     APORTE_GENERAL,
     FUENTE_URL_INSSJP,
@@ -31,7 +40,7 @@ from motor.pagos_a_cuenta import (
     aporte,
 )
 from motor.servicios import edad_cumplida
-from motor.tipos import Requisito, SolicitudHaberInicial, texto_decimal, texto_monto
+from motor.tipos import Paso, Requisito, SolicitudHaberInicial, texto_decimal, texto_monto
 
 PORCENTAJE = Decimal("0.01")
 PROPORCION_PUAM = Decimal("0.80")
@@ -60,6 +69,21 @@ FUENTE_URL_ARGENTO = (
     "https://aldiaargentina.microjuris.com/2013/06/18/el-art-26-de-la-ley-24241-es-inconstitucional-"
     "dado-que-produce-una-merma-en-el-haber-previsional-que-resulta-confiscatoria/"
 )
+FUENTE_URL_LOPEZ = "https://ar.vlex.com/vid/lopez-lorenzo-c-anses-904579967"
+FUENTE_URL_VON_DIEZELSKI = "https://portaldeabogados.com/foros/viewtopic.php?p=724493"
+EN_CONTRA_DE_LA_EQUIVALENCIA = (
+    "CFSS, Sala I, «Von Diezelski» (28/04/2011): por mayoría rechazó la equivalencia, porque el "
+    "actor no necesitó servicios comunes para jubilarse. CFSS, Sala II, «Gómez» (01/09/2022): "
+    "consideró correctos los años que computó ANSES; la copia que leímos no llega a la parte "
+    "resolutiva."
+)
+EN_CONTRA_ES_EL_CASO = (
+    " Esta solicitud está en la situación de «Von Diezelski»: los servicios diferenciales alcanzan "
+    "solos los {regimen} años del régimen."
+)
+
+Respaldo = Literal["camara_federal", "voto_en_disidencia"]
+"""Quién sostiene un reclamo que no es de la Corte Suprema."""
 
 
 def porcentaje(parte: Decimal, total: Decimal) -> Decimal:
@@ -298,6 +322,10 @@ class CriterioJudicial:
     descripcion: str
     fuente_url: str | None = None
     alcanza_umbral: bool | None = None
+    respaldo: Respaldo | None = None
+    """Solo si no es de la Corte Suprema, como los tres topes."""
+    en_contra: str | None = None
+    trazabilidad: tuple[Paso, ...] = ()
 
     def a_contrato(self) -> dict:
         """Esquema CriterioJudicialHaber de contracts/openapi.yaml."""
@@ -312,8 +340,14 @@ class CriterioJudicial:
         }
         if self.alcanza_umbral is not None:
             datos["alcanza_umbral"] = self.alcanza_umbral
+        if self.respaldo is not None:
+            datos["respaldo"] = self.respaldo
+        if self.en_contra is not None:
+            datos["en_contra"] = self.en_contra
         if self.fuente_url:
             datos["fuente_url"] = self.fuente_url
+        if self.trazabilidad:
+            datos["trazabilidad"] = [p.a_contrato() for p in self.trazabilidad]
         return datos
 
 
@@ -392,4 +426,63 @@ def sin_tope_maximo(sin_topes: Decimal, haber_maximo: Decimal) -> CriterioJudici
             f"{conclusion}."
         ),
         alcanza_umbral=alcanza,
+    )
+
+
+def con_equivalencia_diferencial(
+    equivalentes: AniosEquivalentes,
+    pasos: tuple[Paso, ...],
+    anios: int,
+    anios_con_equivalencia: int,
+    prestaciones: Decimal,
+    prestaciones_con_equivalencia: Decimal,
+    haber: Decimal,
+    haber_actual: Decimal,
+) -> CriterioJudicial:
+    """La PC y la PAP con los años diferenciales equivalentes, en cada una de las dos lecturas.
+
+    `prestaciones` es PC + PAP. `fuente_url` es la copia del fallo que se leyó: ninguna es oficial.
+    """
+    aplicar_criterio()
+    regimen = equivalentes.anios_regimen
+    lleva = f"{anios_con_equivalencia} años para la PC y la PAP, en lugar de {anios}"
+    if equivalentes.lectura == "equivalencia_diferencial":
+        respaldo: Respaldo = "camara_federal"
+        precedente = (
+            "CFSS, Sala I, «López, Lorenzo c/ ANSES» (16/05/2022), y Sala II, «Nieva, José Rolando "
+            "c/ ANSES» (29/11/2019)"
+        )
+        descripcion = (
+            "ANSES cuenta cada año diferencial como uno. Con la proporción entre los 30 años del "
+            f"régimen general y los {regimen} de este, cada uno vale {equivalentes.factor} años "
+            f"comunes: {lleva}. Es jurisprudencia de cámara, no de la Corte Suprema, y hay fallos "
+            "en contra: se plantea caso por caso."
+        )
+        fuente_url = FUENTE_URL_LOPEZ
+    else:
+        respaldo = "voto_en_disidencia"
+        precedente = "CFSS, Sala I, «Von Diezelski, Alfredo c/ ANSeS» (28/04/2011), disidencia"
+        descripcion = (
+            f"La misma proporción, solo para los {texto_anios(equivalentes.dias_excedentes)} años "
+            f"trabajados por encima de los {regimen} que pide el régimen: {lleva}. La votó la "
+            "disidencia de «Von Diezelski» y la pidió la parte en «Cucurullo» (Cám. Fed. Paraná, "
+            "30/07/2020). No encontramos un fallo que la aplique por mayoría. Se plantea caso por "
+            "caso."
+        )
+        fuente_url = FUENTE_URL_VON_DIEZELSKI
+    return CriterioJudicial(
+        criterio=equivalentes.lectura,
+        precedente=precedente,
+        norma=NORMA_EQUIVALENCIA,
+        haber=haber,
+        diferencia=haber - haber_actual,
+        quita=porcentaje(
+            prestaciones_con_equivalencia - prestaciones, prestaciones_con_equivalencia
+        ),
+        descripcion=descripcion,
+        fuente_url=fuente_url,
+        respaldo=respaldo,
+        en_contra=EN_CONTRA_DE_LA_EQUIVALENCIA
+        + (EN_CONTRA_ES_EL_CASO.format(regimen=regimen) if equivalentes.alcanza_solo else ""),
+        trazabilidad=pasos,
     )
