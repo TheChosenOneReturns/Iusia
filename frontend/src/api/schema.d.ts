@@ -2267,7 +2267,8 @@ export interface components {
          *     Requisitos que evalúa la respuesta (edad al cese; servicios con aportes, de `servicios`; años en el
          *     régimen y cese, de `regimen_especial`):
          *     - `docente` (Ley 24.016 art. 3, Res. SSS 33/2005 art. 4): edad 60 (varón) o 57 (mujer); 30 años
-         *       docentes, o 25 con al menos 10 frente a alumnos.
+         *       docentes, o 25 con al menos 10 frente a alumnos. Si los años docentes no alcanzan, son 10 o más y hay al
+         *       menos 12 meses de otros servicios, se prorratean con los servicios comunes (ver abajo).
          *     - `docente_universitario` (Res. SSS 33/2009 anexo art. 1 inc. a): edad 65 (varón) o 60 (mujer); 25
          *       años docentes universitarios; 10 frente a alumnos; último cese en la universidad. Con
          *       `simultaneidad`, el adicional va con la jubilación ordinaria del régimen general (anexo art. 1 inc. b,
@@ -2289,6 +2290,26 @@ export interface components {
          *     Si falta un dato de `regimen_especial` para un requisito, ese requisito viene con `cumple: false` y el
          *     dato que falta en el `detalle`. Salvo con `simultaneidad`, los requisitos del art. 19 de la Ley 24.241 no
          *     se evalúan.
+         *
+         *     Prorrateo docente con servicios comunes (Ley 24.016 art. 3, antepenúltimo párrafo; Decreto 473/92 art. 2 inc.
+         *     4; Res. SSS 33/2005 art. 4 inc. 2, texto de la Res. SSS 98/2006, que remite al art. 16 del Decreto 8525/68,
+         *     t.o. 1975). N son los años docentes exigidos: 25 con 10 frente a alumnos, 30 sin ellos.
+         *     - Años docentes: `anios_servicios_regimen`, más un tercio de `anios_escuelas_desfavorables` (4 años por cada 3).
+         *     - Años comunes: los meses con aportes de `servicios`, sin contar dos veces un período simultáneo, menos los
+         *       años docentes sin la bonificación. Los meses de moratoria cuentan como comunes, con un aviso.
+         *     - Años equivalentes = comunes + docentes × 30 / N. Se exigen 30.
+         *     - Edad exigida = E_gen − (E_gen − E_doc) × docentes / N, con E_gen 65 (varón) o 60 (mujer) y E_doc 60 o 57.
+         *     - Los años equivalentes y la edad exigida van en meses enteros: las fracciones menores se desprecian (Decreto
+         *       8525/68 art. 16 inc. e).
+         *     - Si faltan años equivalentes, 2 años de edad por encima de la exigida por el prorrateo compensan 1
+         *       (Decreto 8525/68 art. 16 inc. d; Ley 24.241 art. 19). Sin prorrateo no hay compensación.
+         *     - `requisitos` trae "Edad", "Servicios docentes" (los 10 años) y "Prorrateo con servicios comunes", y
+         *       `trazabilidad`, los pasos "Años equivalentes (prorrateo docente)" y "Edad exigida (prorrateo docente)" y, si
+         *       se usa, "Compensación por exceso de edad".
+         *     - El haber no cambia: el suplemento llega al 82 % entero, porque el prorrateo es para otorgar el beneficio
+         *       (Ley 24.016 arts. 3 y 4). La respuesta lo advierte, con el criterio `PRORRATEO_DOCENTE_MIXTO`.
+         *     Con menos de 10 años docentes no hay prorrateo: cuentan como servicios comunes del régimen general (Decreto
+         *     473/92 art. 2 inc. 4), y la respuesta lo advierte.
          * @default general
          * @enum {string}
          */
@@ -2301,7 +2322,8 @@ export interface components {
          *     - `magistrado`, `servicio_exterior`: `promedio_remuneraciones` (con `remuneracion_cargo` opcional, la del
          *       cargo al cese, para el límite) o `cargos`.
          *     `anios_servicios_regimen` y `anios_frente_a_alumnos` son obligatorios en los dos regímenes docentes, y
-         *     `ultimo_cese_en_regimen`, en el universitario sin `simultaneidad`.
+         *     `ultimo_cese_en_regimen`, en el universitario sin `simultaneidad`. `anios_escuelas_desfavorables` va solo en
+         *     `docente`.
          */
         RegimenEspecialSolicitud: {
             /**
@@ -2357,6 +2379,18 @@ export interface components {
              *     si lo superan, responde 422.
              */
             anios_frente_a_alumnos?: number;
+            /**
+             * @description Docente (Ley 24.016). Años efectivos en escuelas de ubicación muy desfavorable o de educación especial: se
+             *     computan 4 por cada 3 (Ley 24.016 art. 3, último párrafo; Res. SSS 33/2005 art. 4). Son parte de
+             *     `anios_servicios_regimen`, que va sin la bonificación: si lo superan, responde 422. En los demás regímenes,
+             *     422.
+             *     La bonificación vale para los años docentes de los requisitos, también para el mínimo de 10 del prorrateo.
+             *     No suma años a la PC ni a la PAP. A los años frente a alumnos les suma un tercio de los que seguro lo
+             *     fueron: los que no caben en los demás años docentes. La respuesta trae el paso "Años docentes con la
+             *     bonificación de 4 por 3", un aviso con la prueba que pide ANSES y el criterio
+             *     `BONIFICACION_DOCENTE_4_POR_3`.
+             */
+            anios_escuelas_desfavorables?: number;
             /**
              * @description true si el último cese fue en el régimen: en la universidad (docente universitario, obligatorio sin
              *     `simultaneidad`, que no lo evalúa), en la

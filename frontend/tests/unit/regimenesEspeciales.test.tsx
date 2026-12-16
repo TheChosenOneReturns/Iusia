@@ -11,11 +11,15 @@ import magistrateResult from '../../../contracts/ejemplos/haber-inicial-magistra
 import simultaneityRequest from '../../../contracts/ejemplos/haber-inicial-universitaria-simultanea.solicitud.json'
 import simultaneityResult from '../../../contracts/ejemplos/haber-inicial-universitaria-simultanea.resultado.json'
 import teacherRequest from '../../../contracts/ejemplos/haber-inicial-docente.solicitud.json'
+import bonusRequest from '../../../contracts/ejemplos/haber-inicial-docente-bonificacion.solicitud.json'
+import bonusResult from '../../../contracts/ejemplos/haber-inicial-docente-bonificacion.resultado.json'
+import prorationRequest from '../../../contracts/ejemplos/haber-inicial-docente-prorrateo.solicitud.json'
+import prorationResult from '../../../contracts/ejemplos/haber-inicial-docente-prorrateo.resultado.json'
 import { apiClient } from '../../src/api/client'
 import type { components } from '../../src/api/schema'
 import { detailsSchema, payDetailsSchema, prepareCase, servicesSchema, type CaseRequest } from '../../src/features/caso/caseDraft'
 import { CaseWizard } from '../../src/features/caso/CaseWizard'
-import { initialRegimeDraft, parseRegime, type RegimeDraft } from '../../src/features/caso/specialRegime'
+import { initialRegimeDraft, normalizeRegimeDraft, parseRegime, type RegimeDraft } from '../../src/features/caso/specialRegime'
 import { initialReport } from '../../src/features/exportacion/reportData'
 import { HaberInicialPage } from '../../src/features/haber-inicial/HaberInicialPage'
 import { initialExample } from '../../src/features/haber-inicial/initialCalculation'
@@ -40,6 +44,8 @@ const requests = {
   title: titleRequest.value as CaseRequest,
   magistrate: magistrateRequest.value as CaseRequest,
   simultaneity: simultaneityRequest.value as CaseRequest,
+  proration: prorationRequest.value as CaseRequest,
+  bonus: bonusRequest.value as CaseRequest,
 }
 const special = (request: CaseRequest) => request.regimen_especial as Required<Special>
 const cargoRows = (request: CaseRequest) => special(request).cargos.map((cargo, id) => ({ id, ...cargo }))
@@ -66,6 +72,14 @@ const drafts = {
       cargo: 'Profesora adjunta, dedicación simple', desde: '2006-03-01', hasta: '2026-10-31', remuneracion: '700000',
       horas_semanales: '10', periodos: [{ id: 0, desde: '1999-03-01', hasta: '2026-10-31' }],
     },
+  },
+  proration: {
+    ...initialRegimeDraft, regimen: 'docente', remuneracion_cargo: '1600000',
+    anios_servicios_regimen: '15', anios_frente_a_alumnos: '12',
+  },
+  bonus: {
+    ...initialRegimeDraft, regimen: 'docente', remuneracion_cargo: '1600000',
+    anios_servicios_regimen: '23', anios_frente_a_alumnos: '23', anios_escuelas_desfavorables: '6',
   },
 } satisfies Record<keyof typeof requests, RegimeDraft>
 
@@ -165,6 +179,30 @@ describe('T-56 · solicitud del régimen especial', () => {
     expect(initialExample(requests.title)).toBe('docente_con_titulo')
     expect(initialExample(requests.magistrate)).toBe('magistrado_por_cargos')
     expect(initialExample(requests.simultaneity)).toBe('universitaria_simultanea')
+    expect(initialExample(requests.proration)).toBe('docente_con_prorrateo')
+    expect(initialExample(requests.bonus)).toBe('docente_con_bonificacion')
+  })
+})
+
+describe('T-132 · prorrateo docente y bonificación de 4 por 3', () => {
+  it('arma exactas las solicitudes de los dos ejemplos', () => {
+    expect(buildCase(requests.proration, drafts.proration)).toEqual(requests.proration)
+    expect(buildCase(requests.bonus, drafts.bonus)).toEqual(requests.bonus)
+  })
+
+  it('los años en escuelas muy desfavorables no superan los del régimen y viajan solo en el docente', () => {
+    expect(paths({ ...drafts.bonus, anios_escuelas_desfavorables: '24' }))
+      .toEqual([['anios_escuelas_desfavorables', 'Los años en esas escuelas no pueden superar los del régimen.']])
+    expect(paths({ ...drafts.bonus, anios_escuelas_desfavorables: '2,5' }))
+      .toEqual([['anios_escuelas_desfavorables', 'Ingresá años completos, mayores o iguales a cero.']])
+    const university = parseRegime({ ...drafts.bonus, regimen: 'docente_universitario', ultimo_cese_en_regimen: 'si' }, '2026-10-31')
+    expect(university).toMatchObject({ success: true })
+    expect(university.success && university.data).not.toHaveProperty('anios_escuelas_desfavorables')
+  })
+
+  it('un borrador anterior, sin el campo, se abre y se envía igual que antes', () => {
+    const old = Object.fromEntries(Object.entries(drafts.proration).filter(([key]) => key !== 'anios_escuelas_desfavorables'))
+    expect(buildCase(requests.proration, normalizeRegimeDraft(old))).toEqual(requests.proration)
   })
 })
 
@@ -241,6 +279,38 @@ describe('T-56 · régimen especial en la carga', () => {
     expect(screen.getByLabelText(/^Alcance de la sentencia/)).toHaveAccessibleDescription('Elegí qué excluye la sentencia.')
   })
 
+  it('pide los años en escuelas muy desfavorables solo al docente', async () => {
+    renderWizard({ 'carga.datos': caseData(requests.bonus), 'carga.regimen': { ...drafts.bonus, anios_escuelas_desfavorables: '24' } })
+    next()
+    expect(screen.getByLabelText(/^Años de servicios en el régimen/)).toHaveAccessibleDescription(/se prorratean con los demás servicios/)
+    const field = screen.getByLabelText(/^Años en escuelas muy desfavorables o de educación especial \(opcional\)/)
+    expect(field).toHaveAccessibleDescription(/4 por cada 3/)
+    next()
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    // Corregir los años del régimen también limpia el error de este campo.
+    fireEvent.change(screen.getByLabelText(/^Años de servicios en el régimen/), { target: { value: '25' } })
+    expect(field).not.toHaveAttribute('aria-invalid', 'true')
+    next()
+    expect(await screen.findByRole('heading', { name: 'Servicios' })).toBeInTheDocument()
+  })
+
+  it('el docente universitario no pide los años en escuelas muy desfavorables', () => {
+    renderWizard({
+      'carga.datos': caseData(requests.simultaneity),
+      'carga.regimen': { ...drafts.simultaneity, base: 'manual', remuneracion_cargo: '700000' },
+    })
+    next()
+    expect(screen.getByLabelText(/^Años frente a alumnos/)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^Años en escuelas muy desfavorables/)).not.toBeInTheDocument()
+  })
+
+  it('revisa los años bonificados y avisa qué ejemplo muestra la demostración', () => {
+    renderWizard({ 'carga.paso': 3, 'carga.datos': caseData(requests.bonus), 'carga.solicitud': requests.bonus })
+    expect(screen.getByText('Años en escuelas muy desfavorables o de educación especial', { exact: true }).nextElementSibling)
+      .toHaveTextContent('6')
+    expect(screen.getByText(/muestra el ejemplo de 23 años docentes que cuentan 25/)).toBeInTheDocument()
+  })
+
   it('revisa los cargos y el título, y pide a Prism el ejemplo con título', async () => {
     renderWizard({ 'carga.paso': 3, 'carga.datos': caseData(requests.title), 'carga.solicitud': requests.title })
     const review = (label: string) => screen.getByText(label, { exact: true }).nextElementSibling
@@ -263,6 +333,8 @@ const results = {
   title: titleResult.value as Result,
   magistrate: magistrateResult.value as Result,
   simultaneity: simultaneityResult.value as Result,
+  proration: prorationResult.value as Result,
+  bonus: bonusResult.value as Result,
 }
 
 function renderResult(result: Result) {
@@ -321,5 +393,27 @@ describe('T-56 · resultado del régimen especial', () => {
     ])
     expect(rows(results.simultaneity)).toContainEqual(['Método', 'Adicional por simultaneidad'])
     expect(rows(results.simultaneity)).toContainEqual(['Porcentaje del adicional', { decimal: '60.515262', format: '0.000000" %"' }])
+  })
+})
+
+describe('T-132 · resultado del prorrateo docente', () => {
+  it('muestra los requisitos, los pasos, el aviso del 82 % y el criterio pendiente', () => {
+    renderResult(results.proration)
+    const requirements = screen.getByRole('region', { name: 'Requisitos' })
+    expect(requirements).toHaveTextContent('14 comunes + 15 docentes × 30 / 25 = 32 años equivalentes; se exigen 30.')
+    expect(requirements).toHaveTextContent('se exigen 58 años y 2 meses por el prorrateo')
+    expect(requirements).not.toHaveTextContent('No cumple')
+    const steps = screen.getByRole('list', { name: 'Pasos del cálculo' })
+    expect(steps).toHaveTextContent('Años equivalentes (prorrateo docente)')
+    expect(steps).toHaveTextContent('Edad exigida (prorrateo docente)')
+    expect(screen.getByText(/Cambian los requisitos, no el porcentaje/)).toBeInTheDocument()
+    expect(screen.getAllByText('Prorrateo de servicios docentes y comunes').length).toBeGreaterThan(0)
+  })
+
+  it('lleva la bonificación de 4 por 3 al resultado y al Excel', () => {
+    renderResult(results.bonus)
+    expect(screen.getByRole('region', { name: 'Requisitos' })).toHaveTextContent('en escuelas muy desfavorables o de educación especial: 25 años')
+    const sheets = initialReport({ result: results.bonus }, true).sheets
+    expect(sheets.flatMap(({ rows }) => rows).flat()).toContain('Años docentes con la bonificación de 4 por 3')
   })
 })

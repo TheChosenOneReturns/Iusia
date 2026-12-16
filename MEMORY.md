@@ -26,6 +26,21 @@ Reglas:
 
 ## Claude
 
+### 2026-12-16 · humano/t132-frontend-prorrateo-docente · pantalla del prorrateo docente (T-132, #372, etapa 4 de #342)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-130 (#370) y T-131 (#371): es la que se mergea, con «Create a merge commit».
+- **Decisión:** la carga suma un solo campo, «Años en escuelas muy desfavorables o de educación especial (opcional)», y solo en el docente (DESIGN.md §21.1ae). Va sin bonificar: la cuenta de 4 por 3 la hace la API.
+- **Decisión:** el prorrateo no se pide ni se elige. La ayuda de «Años de servicios en el régimen» dice que, si no alcanzan, se prorratean con los demás servicios. Los requisitos, los pasos, los avisos y los criterios se muestran como vienen.
+- **Decisión:** con la demostración, un docente con menos años de los que pide la ley pide el ejemplo del prorrateo, y uno con años en esas escuelas, el de la bonificación.
+- **Arreglo:** un texto en un campo opcional de años mostraba «Invalid input», en inglés. Ahora dice qué cargar, en todos los regímenes.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio, y `sitio:revisar`. 8 tests nuevos en `regimenesEspeciales.test.tsx`. La suite completa da 512 de 513: uno de `casos.test.tsx` falla con toda la suite junta y pasa solo.
+  - Cuatro e2e nuevos, dos con Prism y dos contra FastAPI: desde la pantalla salen exactos los dos ejemplos de T-130.
+  - Los demás e2e, en Chrome: con Prism pasan 47 de 50 y con FastAPI, 28 de 36. Los once que fallan son los de la entrada de T-129: nueve vienen de #355 y #343, y dos tienen fijo el puerto 8000.
+  - En el navegador, contra el backend de la rama, a 1440, 820 y 390 px, en claro y oscuro: sin desborde ni errores en la consola. En la vista de impresión salen los requisitos y todos los pasos abiertos.
+- **No verificado:** contra un expediente resuelto por ANSES, como en T-131.
+- **Pendiente para la otra parte:** revisar el PR.
+
 ### 2026-12-16 · claude/t131-backend-prorrateo-docente · backend del prorrateo docente (T-131, #371)
 
 - **Decisión:** `motor/prorrateo_docente.py` evalúa los requisitos del docente. Los años comunes son los meses con aportes de `servicios`, sin contar dos veces un período simultáneo, menos los docentes sin bonificar.
