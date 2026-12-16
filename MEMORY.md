@@ -26,6 +26,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-16 · claude/t137-backend-invalidez-pension-especial · backend de la invalidez y la pensión en los regímenes especiales (T-137, #386)
+
+- **Decisión:** `motor/especial_en_contingencia.py` tiene las reglas de los cinco regímenes. `retiro_invalidez.py` y `pension.py` lo llaman solo si llega un régimen. El reparto al centavo, las garantías y la zona austral siguen igual y toman el haber que resulta.
+- **Decisión:** las bases y la deducción de `motor/regimenes_especiales.py` pasan a funciones públicas (`base_docente`, `base_investigador`, `base_120`, `deducir`), porque las usan la ordinaria y esta etapa.
+- **Decisión:** sin suplemento rige el cálculo general, con su haber máximo. Con suplemento, en la pensión, el grupo cobra la general más el suplemento, menos la deducción del art. 9 si el régimen la tiene.
+- **Decisión:** la pensión de un jubilado no baja del haber mínimo. La deducción se calcula de nuevo sobre la pensión, así que el haber del causante va sin ella: el aviso lo dice.
+- **Decisión:** `VERSION_MOTOR` no cambia. 16.000 casos ficticios de retiro y pensión sin régimen, y 6.000 ordinarias de los cinco regímenes, dan lo mismo que el motor de `main`.
+- **Verificación:** 1894 tests, 97 en `tests/test_especial_en_contingencia.py`, y ruff. Los cuatro dorados salen exactos.
+- **No verificado:** contra un expediente resuelto por ANSES.
+- **Pendiente:** la movilidad de una pensión especial, la pensión de un docente jubilado sin el suplemento y la simultaneidad universitaria en invalidez y pensión. Los 12 meses en el cargo que pide la circular no se controlan, tampoco en la jubilación ordinaria docente.
+- **Pendiente para la otra parte:** la pantalla de T-138 (#387) puede llamar al backend real.
+
 ### 2026-12-16 · claude/t136-contrato-invalidez-pension-especial · invalidez y pensión en los regímenes especiales (T-136, #385, etapa 7 de #342)
 
 - **Contexto:** etapa 7 de `docs/etapas-5-a-8-regimenes-especiales.md`, que pidió el humano. Iusia calculaba el retiro y la pensión de un docente, un investigador, un magistrado o un diplomático como si fueran del régimen general.

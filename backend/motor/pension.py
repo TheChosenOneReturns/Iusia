@@ -29,6 +29,9 @@ Zona austral (T-77): la residencia es de cada beneficiario, así que la bonifica
 va por parte, sobre su haber más su parte del suplemento (Res. SSS 25-E/2017 anexo punto 5). El
 total mensual del grupo suma las bonificaciones.
 
+Con un causante de un régimen especial, la pensión del grupo suma el suplemento hasta el porcentaje
+de su ley antes del reparto (`motor/especial_en_contingencia.py`, T-137).
+
 Ver docs/informe-tecnico-haber-jubilatorio.md, "Pensión (art. 98)". Contrato: POST /v1/pension
 (T-18, #68).
 """
@@ -40,6 +43,17 @@ from typing import Literal
 
 from motor import criterios, formato
 from motor.actualizacion import FuenteDeActualizacion, SinCoeficientesCargados
+from motor.especial_en_contingencia import (
+    PensionEspecial,
+    aviso_condicion,
+    aviso_en_funciones,
+    aviso_sin_funciones,
+    condicion_en_funciones,
+    pension_de_jubilado,
+    pension_en_actividad,
+    validar_en_actividad,
+    validar_jubilado,
+)
 from motor.garantias import Garantias, garantias_del_alta
 from motor.retiro_invalidez import (
     AVISO_SIMULACION,
@@ -50,9 +64,12 @@ from motor.retiro_invalidez import (
 from motor.servicios import edad_cumplida
 from motor.tipos import (
     CriterioActualizacion,
+    DatosContingencia,
     ErrorDeSolicitud,
     Paso,
+    Regimen,
     Remuneracion,
+    ResultadoRegimenEspecialPension,
     texto_monto,
 )
 from motor.topes import aplicar_topes
@@ -125,6 +142,8 @@ class Causante:
     ingreso_base: Decimal | None = None
     accedio_sin_moratoria: bool = False
     """Jubilado: su beneficio tenía derecho al suplemento del art. 125 bis."""
+    regimen: Regimen = "general"
+    regimen_especial: DatosContingencia | None = None
 
     @property
     def con_suplemento(self) -> bool:
@@ -211,6 +230,7 @@ class ResultadoPension:
     version_datos: str
     garantias: Garantias | None = None
     """Suplemento y bono del grupo; None si ningún beneficiario tiene derecho."""
+    regimen_especial: ResultadoRegimenEspecialPension | None = None
 
     @property
     def zona_austral(self) -> Decimal:
@@ -243,6 +263,11 @@ class ResultadoPension:
             "porcentaje_legal_total": texto_porcentaje(self.porcentaje_legal_total),
             "prorrata_aplicada": self.prorrata_aplicada,
             "total_pensiones": texto_monto(self.total_pensiones),
+            **(
+                {"regimen_especial": self.regimen_especial.a_contrato()}
+                if self.regimen_especial is not None
+                else {}
+            ),
             **(
                 self.garantias.a_contrato(self.total_pensiones)
                 if self.garantias is not None
@@ -357,20 +382,42 @@ def _derecho(b: Beneficiario, fallecimiento: date) -> tuple[bool, str]:
     )
 
 
+def _datos_del_regimen(s: SolicitudPension) -> DatosContingencia | None:
+    """El régimen especial que se aplica; None en el general o si el causante no estaba en
+    funciones."""
+    c = s.causante
+    if c.situacion == "jubilado":
+        return validar_jubilado(
+            c.regimen, c.regimen_especial, s.periodo_alta, s.fecha_fallecimiento
+        )
+    return validar_en_actividad(
+        c.regimen, c.regimen_especial, s.periodo_alta, s.fecha_fallecimiento, en_retiro=False
+    )
+
+
 def _haber_base(
     s: SolicitudPension,
     fuente: FuenteDeActualizacion,
     montos: MontosMensuales | MontosHistoricos,
+    datos_regimen: DatosContingencia | None,
 ) -> tuple[Decimal, Decimal | None, int | None, list[Paso], list[str]]:
     c = s.causante
     if c.situacion == "jubilado":
         assert c.haber is not None  # lo garantiza _validar
         haber = formato.redondear(c.haber)
+        formula = "Haber del jubilado al fallecimiento"
+        if datos_regimen is not None and datos_regimen.suplemento is not None:
+            suplemento = formato.redondear(datos_regimen.suplemento)
+            formula = (
+                f"Haber {formato.pesos(haber)} + suplemento del régimen especial "
+                f"{formato.pesos(suplemento)} que cobraba el jubilado al fallecer"
+            )
+            haber += suplemento
         paso = Paso(
             paso="Haber base",
             valor=str(haber),
             unidad="pesos",
-            formula="Haber del jubilado al fallecimiento",
+            formula=formula,
             norma="Ley 24.241 art. 98",
             fuente="Dato de entrada",
         )
@@ -402,7 +449,12 @@ def _haber_base(
         norma="Ley 24.241 arts. 97 y 98 ap. 2",
     )
     pasos = [paso_ib, paso]
-    advertencias = [AVISO_CONDICION.format(condicion=condicion)]
+    if datos_regimen is not None:
+        advertencias = [aviso_en_funciones(c.regimen, "fallecer")]
+    else:
+        advertencias = [AVISO_CONDICION.format(condicion=condicion)]
+        if c.regimen != "general":
+            advertencias.insert(0, aviso_sin_funciones(c.regimen))
     if c.ingreso_base is not None:
         advertencias.append(AVISO_SIMULACION)
     return haber, ib, meses, pasos, advertencias
@@ -437,9 +489,18 @@ def calcular_pension(
             f"Los montos son de {montos.periodo} y el alta es en {s.periodo_alta}."
         )
     _validar(s)
+    datos_regimen = _datos_del_regimen(s)
+    aviso_regularidad = None
+    if datos_regimen is not None and s.causante.situacion == "en_actividad":
+        declarada = s.causante.condicion_aportante
+        aviso_regularidad = aviso_condicion(s.causante.regimen, declarada)
+        regular = condicion_en_funciones(s.causante.regimen, declarada)
+        s = replace(s, causante=replace(s.causante, condicion_aportante=regular))
     haber_base, ib, meses, pasos, advertencias = _haber_base(
-        s, fuente or SinCoeficientesCargados(), montos
+        s, fuente or SinCoeficientesCargados(), montos, datos_regimen
     )
+    if aviso_regularidad is not None:
+        advertencias.insert(1, aviso_regularidad)
 
     derechos = [_derecho(b, s.fecha_fallecimiento) for b in s.beneficiarios]
     pareja = next(
@@ -466,10 +527,18 @@ def calcular_pension(
     divisor = total_legal if prorrata else CIEN
     porcentaje_grupo = min(total_legal, CIEN)
     grupo = aplicar_topes(formato.redondear(haber_base * porcentaje_grupo / CIEN), montos, "")
-    con_tope = total_legal > 0 and grupo.tope != "ninguno"
+    sin_topes, a_repartir, tope = grupo.sin_topes, grupo.haber, grupo.tope
+    especial = None
+    if datos_regimen is not None and total_legal > 0:
+        especial = _pension_especial(s, datos_regimen, haber_base, porcentaje_grupo, montos)
+        sin_topes, a_repartir, tope = especial.sin_topes, especial.total, especial.tope
+    con_tope = total_legal > 0 and tope != "ninguno"
     if con_tope:
         criterios.aplicar(criterios.TOPES_EN_RETIRO_Y_PENSION)
-    importes = formato.repartir(grupo.haber, legales)
+    del_grupo = f"con el haber {NOMBRE_TOPE[tope]}" if con_tope else None
+    if especial is not None and del_grupo is None:
+        del_grupo = especial.del_grupo
+    importes = formato.repartir(a_repartir, legales)
 
     partes = []
     for indice, (b, (ok, detalle), legal) in enumerate(
@@ -495,9 +564,9 @@ def calcular_pension(
         if b.tipo == "hijo" and not pareja_con_derecho:
             formula += f" ({_reparto(hijos)})"
         haber = importes[indice]
-        if con_tope:
-            formula += f" / {_porcentaje_coma(total_legal)} % × {formato.pesos(grupo.haber)}"
-            formula += f" (pensión del grupo con el haber {NOMBRE_TOPE[grupo.tope]})"
+        if del_grupo is not None:
+            formula += f" / {_porcentaje_coma(total_legal)} % × {formato.pesos(a_repartir)}"
+            formula += f" (pensión del grupo {del_grupo})"
         else:
             if prorrata:
                 formula += f" × 100 / {_porcentaje_coma(total_legal)}"
@@ -543,7 +612,10 @@ def calcular_pension(
                 norma="Ley 24.241 art. 98",
             )
         )
-    if total_legal > 0:
+    if especial is not None:
+        pasos.extend(especial.pasos)
+        advertencias.extend(especial.advertencias)
+    elif total_legal > 0:
         pasos.append(
             replace(
                 grupo.paso,
@@ -575,8 +647,8 @@ def calcular_pension(
     advertencias.append(AVISO_DECLARADOS)
     if con_tope:
         advertencias.append(
-            AVISO_TOPE_GRUPO[grupo.tope].format(
-                sin_topes=formato.pesos(grupo.sin_topes), con_tope=formato.pesos(grupo.haber)
+            AVISO_TOPE_GRUPO[tope].format(
+                sin_topes=formato.pesos(sin_topes), con_tope=formato.pesos(a_repartir)
             )
         )
     if con_derecho == 0:
@@ -625,6 +697,31 @@ def calcular_pension(
         advertencias=tuple(advertencias),
         version_datos=version_datos or montos.periodo,
         garantias=garantias,
+        regimen_especial=especial.resultado if especial is not None else None,
+    )
+
+
+def _pension_especial(
+    s: SolicitudPension,
+    datos: DatosContingencia,
+    haber_base: Decimal,
+    porcentaje_grupo: Decimal,
+    montos: MontosMensuales | MontosHistoricos,
+) -> PensionEspecial:
+    c = s.causante
+    if c.situacion == "jubilado":
+        haber = formato.redondear(c.haber)
+        return pension_de_jubilado(
+            c.regimen, datos, s.periodo_alta, haber, porcentaje_grupo, montos
+        )
+    return pension_en_actividad(
+        c.regimen,
+        datos,
+        s.periodo_alta,
+        s.fecha_fallecimiento,
+        haber_base,
+        porcentaje_grupo,
+        montos,
     )
 
 

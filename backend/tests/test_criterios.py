@@ -267,6 +267,24 @@ CASOS: dict[str, tuple[str, dict]] = {
         "/v1/liquidacion",
         ejemplo("liquidacion-zona-austral.solicitud.json") | {"aporte_inssjp": "general"},
     ),
+    criterios.INVESTIGADOR_SIN_24_MESES: (
+        "/v1/retiro-invalidez",
+        ejemplo("retiro-invalidez-docente.solicitud.json")
+        | {
+            "regimen": "investigador",
+            "regimen_especial": {
+                "en_funciones": True,
+                "cargos": [
+                    {
+                        "cargo": "Investigador asistente",
+                        "desde": "2025-10-01",
+                        "hasta": "2026-09-30",
+                        "remuneracion": "1300000.00",
+                    }
+                ],
+            },
+        },
+    ),
 }
 
 
@@ -320,11 +338,7 @@ def test_los_criterios_de_los_regimenes_especiales(noviembre, criterio):  # noqa
     assert criterio in usados
 
 
-SIN_BACKEND = {criterios.INVESTIGADOR_SIN_24_MESES}
-"""Del contrato T-136: lo usa el backend de T-137 (#386)."""
-
-
 def test_todos_los_criterios_tienen_un_caso():
     dorados = {c["id"] for ruta in _resultados_dorados() for c in _valor(ruta).get("criterios", [])}
 
-    assert dorados | set(CASOS) | set(ESPECIALES) == criterios.IDENTIFICADORES - SIN_BACKEND
+    assert dorados | set(CASOS) | set(ESPECIALES) == criterios.IDENTIFICADORES

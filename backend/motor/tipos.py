@@ -210,6 +210,23 @@ class DatosRegimenEspecial:
 
 
 @dataclass(frozen=True)
+class DatosContingencia:
+    """El régimen especial en la invalidez y la pensión (esquema RegimenEspecialContingencia).
+
+    En actividad, la base llega como `base` (remuneración del cargo o promedio, según el régimen) o
+    como `cargos`. De un causante jubilado solo llegan el suplemento que cobraba y el título.
+    """
+
+    en_funciones: bool | None = None
+    base: Decimal | None = None
+    cargos: tuple[CargoEspecial, ...] = ()
+    fecha_cese: date | None = None
+    """Retiro con `cargos`: último día con sueldo; sin ella, la fecha de la invalidez."""
+    suplemento: Decimal | None = None
+    titulo: TituloEjecucion | None = None
+
+
+@dataclass(frozen=True)
 class SolicitudHaberInicial:
     periodo_alta: str
     fecha_cese: date
@@ -336,6 +353,45 @@ class ResultadoRegimenEspecial:
             datos["escala_deduccion"] = self.escala_deduccion
         if self.simultaneidad is not None:
             datos["simultaneidad"] = self.simultaneidad.a_contrato()
+        if self.titulo_ejecucion:
+            datos["titulo_ejecucion"] = list(self.titulo_ejecucion)
+        return datos
+
+
+@dataclass(frozen=True)
+class ResultadoRegimenEspecialPension:
+    """Desglose de la pensión del grupo (esquema RegimenEspecialPensionResultado)."""
+
+    regimen: Regimen
+    haber_regimen: Decimal
+    porcentaje_grupo: Decimal
+    pension_regimen: Decimal
+    porcentaje: Decimal | None = None
+    """Con `base`, solo si el causante estaba en actividad."""
+    base: Decimal | None = None
+    pension_general: Decimal | None = None
+    suplemento: Decimal | None = None
+    deduccion: Decimal | None = None
+    escala_deduccion: EscalaDeduccion | None = None
+    titulo_ejecucion: tuple[AlcanceTitulo, ...] = ()
+
+    def a_contrato(self) -> dict:
+        datos: dict = {"regimen": self.regimen}
+        if self.porcentaje is not None:
+            datos["porcentaje"] = format(self.porcentaje, "f")
+        if self.base is not None:
+            datos["base"] = texto_monto(self.base)
+        datos |= {
+            "haber_regimen": texto_monto(self.haber_regimen),
+            "porcentaje_grupo": format(self.porcentaje_grupo.normalize(), "f"),
+            "pension_regimen": texto_monto(self.pension_regimen),
+        }
+        for campo in ("pension_general", "suplemento", "deduccion"):
+            valor = getattr(self, campo)
+            if valor is not None:
+                datos[campo] = texto_monto(valor)
+        if self.escala_deduccion is not None:
+            datos["escala_deduccion"] = self.escala_deduccion
         if self.titulo_ejecucion:
             datos["titulo_ejecucion"] = list(self.titulo_ejecucion)
         return datos

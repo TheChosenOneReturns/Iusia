@@ -39,6 +39,7 @@ from motor.retiro_invalidez import SolicitudRetiroInvalidez
 from motor.tipos import (
     ActividadDiferencial,
     CargoEspecial,
+    DatosContingencia,
     DatosRegimenEspecial,
     DeclaracionInsalubridad,
     ModoPromedio,
@@ -202,6 +203,44 @@ class TituloEjecucionEntrada(_Estricto):
     fecha_firmeza: date
     alcance: list[Literal["sin_deduccion", "sin_tope_maximo"]] = Field(min_length=1)
     fuente: str = Field(min_length=1)
+
+    def a_motor(self) -> TituloEjecucion:
+        return TituloEjecucion(
+            tribunal=self.tribunal,
+            autos=self.autos,
+            fecha_sentencia=self.fecha_sentencia,
+            fecha_firmeza=self.fecha_firmeza,
+            alcance=tuple(self.alcance),
+            fuente=self.fuente,
+        )
+
+
+class RegimenEspecialContingenciaEntrada(_Estricto):
+    """Régimen especial en el retiro por invalidez y en la pensión (T-137)."""
+
+    en_funciones: bool | None = None
+    remuneracion_cargo: Monto | None = None
+    promedio_remuneraciones: Monto | None = None
+    cargos: list[CargoEntrada] | None = Field(default=None, min_length=1)
+    fecha_cese: date | None = None
+    suplemento: Monto | None = None
+    titulo_ejecucion: TituloEjecucionEntrada | None = None
+
+    def a_motor(self, regimen: str) -> DatosContingencia:
+        con_cargo = regimen in REGIMENES_CON_CARGO
+        sobrante = "promedio_remuneraciones" if con_cargo else "remuneracion_cargo"
+        if regimen != "general" and getattr(self, sobrante) is not None:
+            propio = "remuneracion_cargo" if con_cargo else "promedio_remuneraciones"
+            raise ErrorDeSolicitud(f"El régimen {regimen} usa {propio} o cargos, no {sobrante}.")
+        base = self.remuneracion_cargo if con_cargo else self.promedio_remuneraciones
+        return DatosContingencia(
+            en_funciones=self.en_funciones,
+            base=Decimal(base) if base is not None else None,
+            cargos=tuple(c.a_motor() for c in self.cargos or ()),
+            fecha_cese=self.fecha_cese,
+            suplemento=Decimal(self.suplemento) if self.suplemento is not None else None,
+            titulo=self.titulo_ejecucion.a_motor() if self.titulo_ejecucion is not None else None,
+        )
 
 
 class RegimenEspecialEntrada(_Estricto):
@@ -416,18 +455,7 @@ class HaberInicialEntrada(_Estricto):
                 if simultaneidad is not None
                 else None
             ),
-            titulo=(
-                TituloEjecucion(
-                    tribunal=titulo.tribunal,
-                    autos=titulo.autos,
-                    fecha_sentencia=titulo.fecha_sentencia,
-                    fecha_firmeza=titulo.fecha_firmeza,
-                    alcance=tuple(titulo.alcance),
-                    fuente=titulo.fuente,
-                )
-                if titulo is not None
-                else None
-            ),
+            titulo=titulo.a_motor() if titulo is not None else None,
         )
 
 
@@ -449,6 +477,8 @@ class RetiroInvalidezEntrada(_Estricto):
     """Concurrencia de haberes: solo entra en el H del bono."""
     zona_austral: ZonaAustral | None = None
     """Zona de residencia: el resultado suma la bonificación de la Ley 19.485."""
+    regimen: Regimen = "general"
+    regimen_especial: RegimenEspecialContingenciaEntrada | None = None
 
     def al_motor(self) -> SolicitudRetiroInvalidez:
         return SolicitudRetiroInvalidez(
@@ -464,6 +494,12 @@ class RetiroInvalidezEntrada(_Estricto):
             criterio_actualizacion=self.criterio_actualizacion,
             otras_prestaciones=Decimal(self.otras_prestaciones or 0),
             zona_austral=self.zona_austral,
+            regimen=self.regimen,
+            regimen_especial=(
+                self.regimen_especial.a_motor(self.regimen)
+                if self.regimen_especial is not None
+                else None
+            ),
         )
 
 
@@ -476,6 +512,8 @@ class CausantePensionEntrada(_Estricto):
     ingreso_base: Monto | None = None
     accedio_sin_moratoria: bool = False
     """Jubilado: derecho al suplemento del art. 125 bis."""
+    regimen: Regimen = "general"
+    regimen_especial: RegimenEspecialContingenciaEntrada | None = None
 
     @model_validator(mode="after")
     def _sin_moratoria_solo_jubilado(self):
@@ -521,6 +559,12 @@ class PensionEntrada(_Estricto):
                 remuneraciones=tuple(r.a_motor() for r in c.remuneraciones),
                 ingreso_base=Decimal(c.ingreso_base) if c.ingreso_base is not None else None,
                 accedio_sin_moratoria=c.accedio_sin_moratoria,
+                regimen=c.regimen,
+                regimen_especial=(
+                    c.regimen_especial.a_motor(c.regimen)
+                    if c.regimen_especial is not None
+                    else None
+                ),
             ),
             beneficiarios=tuple(
                 Beneficiario(

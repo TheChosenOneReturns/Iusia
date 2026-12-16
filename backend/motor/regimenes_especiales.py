@@ -148,7 +148,7 @@ ESCALA_LEY_25239 = (
 
 
 @dataclass(frozen=True)
-class _Definicion:
+class Definicion:
     porcentaje: Decimal
     norma: str
     """Cita de la base y del haber del régimen."""
@@ -167,8 +167,8 @@ class _Definicion:
 REMUNERACION_CARGO = "Remuneración del cargo al cese"
 PROMEDIO_120 = "Promedio de las últimas 120 remuneraciones"
 FORMULA_PROMEDIO = "Ya actualizado al cese, informado por el usuario (modo simulación)"
-DEFINICIONES: dict[str, _Definicion] = {
-    "docente": _Definicion(
+DEFINICIONES: dict[str, Definicion] = {
+    "docente": Definicion(
         porcentaje=Decimal(82),
         norma="Ley 24.016 art. 4 · Res. SSS 33/2005 art. 7",
         norma_suplemento="Decreto 137/05 art. 2",
@@ -180,7 +180,7 @@ DEFINICIONES: dict[str, _Definicion] = {
         alta_desde="2005-05",
         norma_vigencia="Decreto 137/05 art. 6",
     ),
-    "docente_universitario": _Definicion(
+    "docente_universitario": Definicion(
         porcentaje=Decimal(82),
         norma="Ley 26.508 art. 1 · Res. SSS 33/2009 anexo art. 1 inc. b",
         norma_suplemento="Ley 26.508 art. 1",
@@ -194,7 +194,7 @@ DEFINICIONES: dict[str, _Definicion] = {
         alta_desde="2009-10",
         norma_vigencia="Res. SSS 33/2009 art. 8",
     ),
-    "investigador": _Definicion(
+    "investigador": Definicion(
         porcentaje=Decimal(85),
         norma="Ley 22.929 art. 5",
         norma_suplemento="Decreto 160/05 art. 2",
@@ -206,7 +206,7 @@ DEFINICIONES: dict[str, _Definicion] = {
         alta_desde="2005-06",
         norma_vigencia="Decreto 160/05 art. 6",
     ),
-    "magistrado": _Definicion(
+    "magistrado": Definicion(
         porcentaje=Decimal(82),
         norma="Ley 24.018 art. 10 · Res. SSS 10/2020 anexo I pt. 3",
         norma_suplemento="Ley 24.018 art. 10",
@@ -216,7 +216,7 @@ DEFINICIONES: dict[str, _Definicion] = {
         aviso_base=AVISO_PROMEDIO,
         norma_limite="Ley 24.018 arts. 10 y 31 · Res. SSS 10/2020 anexo I pt. 3.c",
     ),
-    "servicio_exterior": _Definicion(
+    "servicio_exterior": Definicion(
         porcentaje=Decimal(82),
         norma="Ley 22.731 art. 4 · Res. SSS 10/2020 anexo II pt. 1",
         norma_suplemento="Ley 22.731 art. 4",
@@ -246,7 +246,7 @@ class RegimenAplicado:
 
 
 @dataclass(frozen=True)
-class _Base:
+class Base:
     valor: Decimal
     pasos: tuple[Paso, ...]
     remuneracion_cese: Decimal | None
@@ -321,7 +321,7 @@ def _suma(montos: list[Decimal]) -> str:
 # --- Validación -------------------------------------------------------------------------------
 
 
-def _validar_cargos(cargos: tuple[CargoEspecial, ...], cese: date) -> None:
+def validar_cargos(cargos: tuple[CargoEspecial, ...], cese: date) -> None:
     for c in cargos:
         if c.hasta < c.desde:
             raise ErrorDeSolicitud(
@@ -414,7 +414,7 @@ def _validar(s: SolicitudHaberInicial) -> DatosRegimenEspecial:
             "ultimos_cinco_anios_en_el_pais solo va con el régimen investigador."
         )
     if datos.cargos:
-        _validar_cargos(datos.cargos, s.fecha_cese)
+        validar_cargos(datos.cargos, s.fecha_cese)
     if datos.simultaneidad is not None:
         mejor = datos.simultaneidad.mejor_cargo
         if mejor.hasta < mejor.desde or mejor.hasta > s.fecha_cese or mejor.remuneracion <= 0:
@@ -425,11 +425,11 @@ def _validar(s: SolicitudHaberInicial) -> DatosRegimenEspecial:
         if any(hasta > s.fecha_cese for _, hasta in datos.simultaneidad.periodos):
             raise ErrorDeSolicitud("Un período simultáneo termina después del cese.")
     if datos.titulo is not None:
-        _validar_titulo(datos.titulo, s.regimen, definicion)
+        validar_titulo(datos.titulo, s.regimen, definicion)
     return datos
 
 
-def _validar_titulo(titulo: TituloEjecucion, regimen: str, definicion: _Definicion) -> None:
+def validar_titulo(titulo: TituloEjecucion, regimen: str, definicion: Definicion) -> None:
     if titulo.fecha_firmeza < titulo.fecha_sentencia:
         raise ErrorDeSolicitud("La sentencia no puede quedar firme antes de dictarse.")
     if not titulo.alcance or len(set(titulo.alcance)) != len(titulo.alcance):
@@ -626,7 +626,12 @@ def _requisitos_simultaneidad(datos: DatosRegimenEspecial) -> list[Requisito]:
 # --- Base -------------------------------------------------------------------------------------
 
 
-def _base_docente(cargos: tuple[CargoEspecial, ...], cese: date, norma: str) -> _Base:
+def base_docente(
+    cargos: tuple[CargoEspecial, ...],
+    cese: date,
+    norma: str,
+    fuente_url: str = URL_RES_33_2005,
+) -> Base:
     """Res. SSS 33/2005 art. 7: suma de los cargos y horas asignados al cese."""
     al_cese = _al_cese(cargos, cese)
     valor = sum((c.remuneracion for c in al_cese), Decimal(0))
@@ -641,13 +646,13 @@ def _base_docente(cargos: tuple[CargoEspecial, ...], cese: date, norma: str) -> 
             "pesos",
             _suma([c.remuneracion for c in al_cese]),
             norma,
-            fuente_url=URL_RES_33_2005,
+            fuente_url=fuente_url,
         )
     )
-    return _Base(valor, tuple(pasos), None)
+    return Base(valor, tuple(pasos), None)
 
 
-def _base_universitario(cargos: tuple[CargoEspecial, ...], cese: date, norma: str) -> _Base:
+def _base_universitario(cargos: tuple[CargoEspecial, ...], cese: date, norma: str) -> Base:
     """Res. SSS 33/2009 anexo art. 1 inc. b: los cargos al cese con 60 meses o, si ninguno los
     tiene, el promedio de los últimos 60 meses (Circular GP 11/11 de ANSES)."""
     al_cese = _al_cese(cargos, cese)
@@ -684,7 +689,7 @@ def _base_universitario(cargos: tuple[CargoEspecial, ...], cese: date, norma: st
         )
         if sin_60:
             criterios.aplicar(criterios.CARGOS_CON_60_MESES)
-        return _Base(valor, tuple(pasos), None, (AVISO_CARGOS_SIN_60,) if sin_60 else ())
+        return Base(valor, tuple(pasos), None, (AVISO_CARGOS_SIN_60,) if sin_60 else ())
 
     ventana = set(range(_mes(cese) - MESES_CARGO_UNIVERSITARIO + 1, _mes(cese) + 1))
     terminos, pasos, con_cargo = [], [], set()
@@ -707,11 +712,16 @@ def _base_universitario(cargos: tuple[CargoEspecial, ...], cese: date, norma: st
             fuente_url=URL_RES_33_2009,
         )
     )
-    return _Base(valor, tuple(pasos), None)
+    return Base(valor, tuple(pasos), None)
 
 
-def _base_investigador(cargos: tuple[CargoEspecial, ...], cese: date, norma: str) -> _Base:
-    """Ley 22.929 art. 5: cargo al cese con 24 meses consecutivos, o el anterior que los tenga."""
+def base_investigador(
+    cargos: tuple[CargoEspecial, ...], cese: date, norma: str, exige_24_meses: bool = True
+) -> Base:
+    """Ley 22.929 art. 5: cargo al cese con 24 meses consecutivos, o el anterior que los tenga.
+
+    En la invalidez y la pensión (`exige_24_meses=False`), sin ninguno con 24 meses va el último: el
+    art. 8 no exige antigüedad (criterio)."""
     if len({c.cargo for c in _al_cese(cargos, cese)}) != 1:
         raise ErrorDeSolicitud("El investigador tiene un solo cargo al cese (Ley 22.929 art. 5).")
     corridas = _corridas(cargos)
@@ -727,15 +737,23 @@ def _base_investigador(cargos: tuple[CargoEspecial, ...], cese: date, norma: str
             for c in corridas
             if c is not actual and c.inicio < actual.inicio and c.meses >= MESES_CARGO_INVESTIGADOR
         ]
-        if not previas:
+        if previas:
+            elegida = max(previas, key=lambda c: c.fin)
+            detalle = (
+                f"El cargo al cese suma {actual.meses} meses consecutivos: se toma el anterior, "
+                f"con {elegida.meses} entre {_periodo(elegida.inicio)} y {_periodo(elegida.fin)}"
+            )
+        elif exige_24_meses:
             raise ErrorDeSolicitud(
                 "Ningún cargo acredita 24 meses consecutivos (Ley 22.929 art. 5)."
             )
-        elegida = max(previas, key=lambda c: c.fin)
-        detalle = (
-            f"El cargo al cese suma {actual.meses} meses consecutivos: se toma el anterior, con "
-            f"{elegida.meses} entre {_periodo(elegida.inicio)} y {_periodo(elegida.fin)}"
-        )
+        else:
+            criterios.aplicar(criterios.INVESTIGADOR_SIN_24_MESES)
+            elegida = actual
+            detalle = (
+                f"{actual.meses} meses consecutivos hasta el cese: ningún cargo llega a 24 y se "
+                "toma el último"
+            )
     paso = Paso(
         f"Cargo: {elegida.cargo}",
         str(formato.redondear(elegida.remuneracion)),
@@ -752,14 +770,23 @@ def _base_investigador(cargos: tuple[CargoEspecial, ...], cese: date, norma: str
         norma,
         fuente_url=URL_LEY_22929,
     )
-    return _Base(elegida.remuneracion, (paso, base), None)
+    return Base(elegida.remuneracion, (paso, base), None)
 
 
-def _base_120(cargos: tuple[CargoEspecial, ...], cese: date, regimen: str, norma: str) -> _Base:
+def base_120(
+    cargos: tuple[CargoEspecial, ...],
+    cese: date,
+    regimen: str,
+    norma: str,
+    en_contingencia: bool = False,
+) -> Base:
     """Promedio de los últimos 120 meses con cargo, cada uno al salario del cargo vigente al cese.
 
     Ley 27.546 art. 17 inc. b y Res. SSS 10/2020 anexo I pt. 3.b (anexo II pt. 1.b en el servicio
     exterior): los meses son continuos o discontinuos, desde el cese hacia atrás.
+
+    Con menos de 120 se promedian los que hay. En la invalidez y la pensión (`en_contingencia`) lo
+    dice la ley (Ley 24.018 art. 30, Ley 22.731 art. 5); en la ordinaria es un criterio.
     """
     por_mes: dict[int, Decimal] = defaultdict(Decimal)
     for c in cargos:
@@ -780,6 +807,7 @@ def _base_120(cargos: tuple[CargoEspecial, ...], cese: date, regimen: str, norma
                 )
             )
     total = sum((por_mes[m] for m in elegidos), Decimal(0))
+    incompleto = len(elegidos) < MESES_PROMEDIO
     valor = formato.redondear(total / len(elegidos))
     suma = " + ".join(f"{n} × {formato.pesos(r)}" for n, r in terminos)
     anexo = "anexo I pt. 3.b" if regimen == "magistrado" else "anexo II pt. 1.b"
@@ -788,19 +816,26 @@ def _base_120(cargos: tuple[CargoEspecial, ...], cese: date, regimen: str, norma
             PROMEDIO_120,
             str(valor),
             "pesos",
-            f"({suma}) / {len(elegidos)}",
-            f"Ley 27.546 art. 17 inc. b · Res. SSS 10/2020 {anexo}",
+            f"({suma}) / {len(elegidos)}"
+            + (
+                " meses: con menos de 120 se promedian los que hay"
+                if incompleto and en_contingencia
+                else ""
+            ),
+            f"{norma} · Ley 27.546 art. 17 inc. b"
+            if en_contingencia
+            else f"Ley 27.546 art. 17 inc. b · Res. SSS 10/2020 {anexo}",
             fuente_url=URL_RES_10_2020,
         )
     )
-    avisos = (aviso_menos_de_120(len(elegidos)),) if len(elegidos) < MESES_PROMEDIO else ()
+    avisos = (aviso_menos_de_120(len(elegidos)),) if incompleto and not en_contingencia else ()
     if avisos:
         criterios.aplicar(criterios.ESPECIAL_MENOS_DE_120_MESES)
     remuneracion_cese = sum((c.remuneracion for c in _al_cese(cargos, cese)), Decimal(0))
-    return _Base(valor, tuple(pasos), remuneracion_cese, avisos)
+    return Base(valor, tuple(pasos), remuneracion_cese, avisos)
 
 
-def _base(s: SolicitudHaberInicial, datos: DatosRegimenEspecial, definicion: _Definicion) -> _Base:
+def _base(s: SolicitudHaberInicial, datos: DatosRegimenEspecial, definicion: Definicion) -> Base:
     if datos.base is not None:
         paso = Paso(
             paso=definicion.paso_base,
@@ -810,21 +845,21 @@ def _base(s: SolicitudHaberInicial, datos: DatosRegimenEspecial, definicion: _De
             norma=definicion.norma,
             fuente="Dato de entrada",
         )
-        return _Base(
+        return Base(
             formato.redondear(datos.base),
             (paso,),
             datos.remuneracion_cargo_cese,
             (definicion.aviso_base,),
         )
     if s.regimen == "docente":
-        base = _base_docente(datos.cargos, s.fecha_cese, definicion.norma)
+        base = base_docente(datos.cargos, s.fecha_cese, definicion.norma)
     elif s.regimen == "docente_universitario":
         base = _base_universitario(datos.cargos, s.fecha_cese, definicion.norma)
     elif s.regimen == "investigador":
-        base = _base_investigador(datos.cargos, s.fecha_cese, definicion.norma)
+        base = base_investigador(datos.cargos, s.fecha_cese, definicion.norma)
     else:
-        base = _base_120(datos.cargos, s.fecha_cese, s.regimen, definicion.norma)
-    return _Base(
+        base = base_120(datos.cargos, s.fecha_cese, s.regimen, definicion.norma)
+    return Base(
         formato.redondear(base.valor),
         base.pasos,
         base.remuneracion_cese,
@@ -859,10 +894,55 @@ def deduccion_art9(
     return Decimal("0.00"), escala, f"{total} no supera {formato.pesos(Decimal(3100))}"
 
 
+@dataclass(frozen=True)
+class Deduccion:
+    """La deducción del art. 9 ap. 2 de un haber con suplemento, con su paso y su aviso."""
+
+    valor: Decimal
+    escala: EscalaDeduccion
+    pasos: tuple[Paso, ...] = ()
+    advertencias: tuple[str, ...] = ()
+
+
+def deducir(
+    total: Decimal,
+    suplemento: Decimal,
+    periodo_alta: str,
+    haber_maximo: Decimal,
+    definicion: Definicion,
+    alcance: tuple[AlcanceTitulo, ...],
+) -> Deduccion | None:
+    """Deducción sobre `total`; None si el régimen no la tiene. Sin suplemento es cero y no suma
+    ningún paso."""
+    if definicion.norma_deduccion is None:
+        return None
+    escala = escala_del_alta(periodo_alta)
+    if suplemento <= 0:
+        return Deduccion(Decimal("0.00"), escala)
+    avisos: tuple[str, ...] = ()
+    if "sin_deduccion" in alcance:
+        valor, formula = Decimal("0.00"), "Excluida por el título de ejecución"
+    else:
+        valor, escala, formula = deduccion_art9(total, periodo_alta, haber_maximo)
+        if escala == "ley_25239":
+            avisos = (AVISO_ESCALA_LEY_25239,)
+    norma_escala = "Res. SSS 6/2009 art. 9" if escala == "res_sss_6_2009" else "Ley 25.239 art. 25"
+    paso = Paso(
+        "Deducción del art. 9 ap. 2 de la Ley 24.463",
+        str(valor),
+        "pesos",
+        formula,
+        f"Ley 24.463 art. 9 ap. 2 · {norma_escala} · {definicion.norma_deduccion}",
+        FUENTE_BO,
+        URL_RES_6_2009 if escala == "res_sss_6_2009" else URL_LEY_25239,
+    )
+    return Deduccion(valor, escala, (paso,), avisos)
+
+
 # --- Cálculo ----------------------------------------------------------------------------------
 
 
-def _paso_titulo(titulo: TituloEjecucion) -> Paso:
+def paso_titulo(titulo: TituloEjecucion) -> Paso:
     efectos = "; ".join(TEXTO_ALCANCE[a] for a in titulo.alcance)
     return Paso(
         paso="Título de ejecución",
@@ -877,7 +957,7 @@ def _paso_titulo(titulo: TituloEjecucion) -> Paso:
     )
 
 
-def _haber_general_otorgado(
+def haber_general_otorgado(
     haber_general: Decimal, montos: MontosMensuales | MontosHistoricos, sin_maximo: bool
 ) -> tuple[Decimal, TopeAplicado, str]:
     minimo, maximo = montos.haber_minimo, montos.haber_maximo
@@ -889,6 +969,23 @@ def _haber_general_otorgado(
     if haber_general > maximo:
         return maximo, "maximo", f"mín({formato.pesos(maximo)}; {piso})"
     return haber_general, "ninguno", f"mín({formato.pesos(maximo)}; {piso})"
+
+
+def paso_otorgado(
+    otorgado: Decimal,
+    formula: str,
+    montos: MontosMensuales | MontosHistoricos,
+    paso: str = "Haber del régimen general otorgado",
+) -> Paso:
+    return Paso(
+        paso,
+        str(otorgado),
+        "pesos",
+        formula,
+        f"{NORMA_TOPES} · {cita_haberes(montos)}",
+        FUENTE_BO,
+        montos.fuente_url,
+    )
 
 
 def aplicar_regimen_especial(
@@ -906,24 +1003,14 @@ def aplicar_regimen_especial(
     propios = requisitos_regimen_especial(s, computo)
     avisos, pasos = list(propios.advertencias), list(propios.pasos)
     if titulo is not None:
-        pasos.append(_paso_titulo(titulo))
+        pasos.append(paso_titulo(titulo))
         avisos.append(aviso_titulo(alcance))
 
-    otorgado, tope_general, formula_otorgado = _haber_general_otorgado(
+    otorgado, tope_general, formula_otorgado = haber_general_otorgado(
         haber_general, montos, "sin_tope_maximo" in alcance
     )
     if otorgado != haber_general or "sin_tope_maximo" in alcance:
-        pasos.append(
-            Paso(
-                "Haber del régimen general otorgado",
-                str(otorgado),
-                "pesos",
-                formula_otorgado,
-                f"{NORMA_TOPES} · {cita_haberes(montos)}",
-                FUENTE_BO,
-                montos.fuente_url,
-            )
-        )
+        pasos.append(paso_otorgado(otorgado, formula_otorgado, montos))
     nombre_general = (
         "Haber del régimen general"
         if otorgado == haber_general
@@ -1008,33 +1095,12 @@ def aplicar_regimen_especial(
         )
     )
 
+    descuento = deducir(total, suplemento, s.periodo_alta, montos.haber_maximo, definicion, alcance)
     deduccion = escala = None
-    if definicion.norma_deduccion is not None:
-        escala = escala_del_alta(s.periodo_alta)
-        deduccion = Decimal("0.00")
-        if suplemento > 0:
-            if "sin_deduccion" in alcance:
-                formula = "Excluida por el título de ejecución"
-            else:
-                deduccion, escala, formula = deduccion_art9(
-                    total, s.periodo_alta, montos.haber_maximo
-                )
-                if escala == "ley_25239":
-                    avisos.append(AVISO_ESCALA_LEY_25239)
-            norma_escala = (
-                "Res. SSS 6/2009 art. 9" if escala == "res_sss_6_2009" else ("Ley 25.239 art. 25")
-            )
-            pasos.append(
-                Paso(
-                    "Deducción del art. 9 ap. 2 de la Ley 24.463",
-                    str(deduccion),
-                    "pesos",
-                    formula,
-                    f"Ley 24.463 art. 9 ap. 2 · {norma_escala} · {definicion.norma_deduccion}",
-                    FUENTE_BO,
-                    URL_RES_6_2009 if escala == "res_sss_6_2009" else URL_LEY_25239,
-                )
-            )
+    if descuento is not None:
+        deduccion, escala = descuento.valor, descuento.escala
+        pasos.extend(descuento.pasos)
+        avisos.extend(descuento.advertencias)
 
     haber = total - (deduccion or Decimal(0))
     if suplemento == 0:
@@ -1076,7 +1142,7 @@ def aplicar_regimen_especial(
 
 
 def _simultaneidad(
-    datos: DatosRegimenEspecial, definicion: _Definicion
+    datos: DatosRegimenEspecial, definicion: Definicion
 ) -> tuple[ResultadoSimultaneidad, list[Paso], str | None]:
     """Ley 26.508 art. 1 inc. b y Res. SSS 33/2009 anexo art. 1 inc. b: mín(años × 2,7333 % ×
     82 %; 82 %) del mejor cargo. Sin aviso: ya no hay otra lectura en juego (issue #88)."""
