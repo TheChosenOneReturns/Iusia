@@ -1,0 +1,46 @@
+{
+  "summary": "Ficticio: directora que murió en funciones el 15/10/2026, con dos cargos por $ 4.500.000,00. Cobran el cónyuge y dos hijos menores: el 90 %",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_fallecimiento": "2026-10-15",
+    "causante": {
+      "situacion": "en_actividad",
+      "condicion_aportante": "regular",
+      "ingreso_base": "3900000.00",
+      "regimen": "docente",
+      "regimen_especial": {
+        "en_funciones": true,
+        "cargos": [
+          {
+            "cargo": "Directora de escuela (ficticio)",
+            "desde": "2018-03-01",
+            "hasta": "2026-10-15",
+            "remuneracion": "3300000.00"
+          },
+          {
+            "cargo": "Profesora, 12 horas (ficticio)",
+            "desde": "2012-03-01",
+            "hasta": "2026-10-15",
+            "remuneracion": "1200000.00"
+          }
+        ]
+      }
+    },
+    "beneficiarios": [
+      {
+        "tipo": "conyuge",
+        "etiqueta": "Cónyuge"
+      },
+      {
+        "tipo": "hijo",
+        "etiqueta": "Hija mayor",
+        "fecha_nacimiento": "2012-05-20"
+      },
+      {
+        "tipo": "hijo",
+        "etiqueta": "Hijo menor",
+        "fecha_nacimiento": "2016-09-02"
+      }
+    ]
+  }
+}

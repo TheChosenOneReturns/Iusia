@@ -1,0 +1,33 @@
+{
+  "summary": "Ficticio: fiscal de 49 años incapacitado en funciones, con 78 meses en cargos del régimen: se promedian esos 78 y no 120. Siguió con licencia paga hasta octubre de 2026",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_invalidez": "2026-08-20",
+    "condicion_aportante": "regular",
+    "porcentaje_incapacidad": "80",
+    "afiliado": {
+      "sexo": "varon",
+      "fecha_nacimiento": "1977-02-11"
+    },
+    "ingreso_base": "3400000.00",
+    "regimen": "magistrado",
+    "regimen_especial": {
+      "en_funciones": true,
+      "fecha_cese": "2026-10-31",
+      "cargos": [
+        {
+          "cargo": "Prosecretario (ficticio)",
+          "desde": "2020-05-01",
+          "hasta": "2023-02-28",
+          "remuneracion": "4100000.00"
+        },
+        {
+          "cargo": "Fiscal (ficticio)",
+          "desde": "2023-03-01",
+          "hasta": "2026-10-31",
+          "remuneracion": "6800000.00"
+        }
+      ]
+    }
+  }
+}

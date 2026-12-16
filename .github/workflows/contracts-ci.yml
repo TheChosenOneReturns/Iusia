@@ -95,6 +95,11 @@ jobs:
           post /v1/pension pension.solicitud.json | jq -e '.total_pensiones == "1500000.00"'
           jq -c .value contracts/ejemplos/retiro-invalidez-bono.solicitud.json | curl -sf -X POST "$base/v1/retiro-invalidez" -H 'Content-Type: application/json' -H 'Prefer: example=con_otra_prestacion' --data @- | jq -e '.bono_previsional.haber_considerado == "761414.50"'
           jq -c .value contracts/ejemplos/pension-bono.solicitud.json | curl -sf -X POST "$base/v1/pension" -H 'Content-Type: application/json' -H 'Prefer: example=con_bono' --data @- | jq -e '.bono_previsional.monto == "24158.46"'
+          # T-136: el retiro por invalidez y la pensión en los regímenes especiales.
+          jq -c .value contracts/ejemplos/retiro-invalidez-docente.solicitud.json | curl -sf -X POST "$base/v1/retiro-invalidez" -H 'Content-Type: application/json' -H 'Prefer: example=regimen_docente' --data @- | jq -e '.haber_inicial == "1312000.00" and .condicion_aportante == "regular" and .regimen_especial.suplemento == "192000.00"'
+          jq -c .value contracts/ejemplos/retiro-invalidez-magistrado.solicitud.json | curl -sf -X POST "$base/v1/retiro-invalidez" -H 'Content-Type: application/json' -H 'Prefer: example=regimen_magistrado' --data @- | jq -e '.haber_inicial == "4610923.07" and (.regimen_especial | has("deduccion") | not)'
+          jq -c .value contracts/ejemplos/pension-docente.solicitud.json | curl -sf -X POST "$base/v1/pension" -H 'Content-Type: application/json' -H 'Prefer: example=regimen_docente' --data @- | jq -e '.total_pensiones == "3271164.87" and .regimen_especial.deduccion == "49835.13"'
+          jq -c .value contracts/ejemplos/pension-magistrado.solicitud.json | curl -sf -X POST "$base/v1/pension" -H 'Content-Type: application/json' -H 'Prefer: example=regimen_magistrado' --data @- | jq -e '.total_pensiones == "4200000.00" and .haber_maximo == "2988765.82"'
 
           # Sesión, estudio y casos (T-33): la cookie y el token CSRF son ficticios; Prism solo exige que lleguen.
           C='Cookie: iusia_sesion=ficticia'; X='X-CSRF-Token: ficticio'
@@ -132,7 +137,7 @@ jobs:
 
           # Constancias, verificación pública y manifiesto (T-58).
           curl -sf "$base/v1/salud" | jq -e '.version_motor == "1.4.0" and (.huella_datos | startswith("sha256:"))'
-          curl -sf "$base/v1/criterios" | jq -e '(.criterios | length) == 52 and all(.criterios[]; .estado == "pendiente" and .issue > 0)'
+          curl -sf "$base/v1/criterios" | jq -e '(.criterios | length) == 57 and all(.criterios[]; .estado == "pendiente" and .issue > 0)'
           post /v1/haber-inicial haber-inicial.solicitud.json | jq -e '[.criterios[].id] == ["PAP_DESDE_JULIO_1994"] and (.advertencias[-1] | contains("todavía no validó un previsionalista"))'
           curl -sf "$base/v1/datos/manifiesto" | jq -e '(.tablas | length) > 0 and (.huella_datos | test("^sha256:[0-9a-f]{64}$"))'
           sesion POST /v1/casos/caso_7f3a9c2e41/constancias constancia.solicitud.json | jq -e '.resultado.haber_inicial == "1253182.22" and (.firma | startswith("ed25519:"))'

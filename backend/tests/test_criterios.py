@@ -320,7 +320,11 @@ def test_los_criterios_de_los_regimenes_especiales(noviembre, criterio):  # noqa
     assert criterio in usados
 
 
+SIN_BACKEND = {criterios.INVESTIGADOR_SIN_24_MESES}
+"""Del contrato T-136: lo usa el backend de T-137 (#386)."""
+
+
 def test_todos_los_criterios_tienen_un_caso():
     dorados = {c["id"] for ruta in _resultados_dorados() for c in _valor(ruta).get("criterios", [])}
 
-    assert dorados | set(CASOS) | set(ESPECIALES) == criterios.IDENTIFICADORES
+    assert dorados | set(CASOS) | set(ESPECIALES) == criterios.IDENTIFICADORES - SIN_BACKEND

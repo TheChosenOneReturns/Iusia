@@ -1,5 +1,5 @@
 {
-  "summary": "Registro vigente: 52 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
+  "summary": "Registro vigente: 57 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
   "value": {
     "criterios": [
       {
@@ -216,6 +216,46 @@
         "norma": "Ley 24.016 art. 3, último párrafo · Res. SSS 33/2005 art. 4 (texto Res. SSS 98/2006)",
         "estado": "pendiente",
         "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-105932/actualizacion",
+        "issue": 88
+      },
+      {
+        "id": "SUPLEMENTO_EN_INVALIDEZ_Y_PENSION",
+        "nombre": "Suplemento en la invalidez y la pensión de los demás regímenes",
+        "descripcion": "En los docentes, la circular PREV-11-51 de ANSES suma a la prestación de la Ley 24.241 la diferencia hasta el 82 %. La misma cuenta se usa en los demás regímenes, que no la detallan: el total es el que fija cada ley.",
+        "norma": "Circular ANSES PREV-11-51 · Ley 26.508 art. 1 · Ley 22.929 art. 8 · Ley 24.018 arts. 30 y 32 · Ley 22.731 arts. 5 y 5 bis",
+        "estado": "pendiente",
+        "issue": 88
+      },
+      {
+        "id": "DEDUCCION_EN_LA_PENSION_DEL_GRUPO",
+        "nombre": "Deducción del art. 9 sobre la pensión del grupo",
+        "descripcion": "En la pensión de un docente, un docente universitario o un investigador, la deducción del art. 9 ap. 2 de la Ley 24.463 se calcula sobre la pensión de todo el grupo: no sobre cada beneficiario ni sobre el haber del causante.",
+        "norma": "Res. SSS 33/2005 art. 8 · Res. SSS 33/2009 art. 3 · Res. SSS 41/2005 art. 5",
+        "estado": "pendiente",
+        "issue": 88
+      },
+      {
+        "id": "PENSION_ESPECIAL_SIN_MAXIMO",
+        "nombre": "Pensión de magistrados y del Servicio Exterior sin haber máximo",
+        "descripcion": "La pensión que deja un magistrado o un funcionario del Servicio Exterior no se recorta con el haber máximo: ninguna norma leída lo aplica a estos regímenes.",
+        "norma": "Ley 24.018 art. 32 · Ley 22.731 art. 5 bis · Res. SSS 10/2020 anexo I pt. 8 y anexo II pt. 3",
+        "estado": "pendiente",
+        "issue": 88
+      },
+      {
+        "id": "LIMITE_DEL_CARGO_SOLO_EN_LA_ORDINARIA",
+        "nombre": "Límite del cargo solo en la jubilación ordinaria",
+        "descripcion": "En magistrados y en el Servicio Exterior, la ley dice que el haber de la jubilación ordinaria no puede superar la remuneración del cargo neta del aporte. Para la invalidez no lo dice: ahí, y en la pensión de quien estaba en actividad, no se aplica.",
+        "norma": "Ley 24.018 arts. 10 y 30 · Ley 22.731 arts. 4 y 5 · Res. SSS 10/2020 anexo I pts. 3.c y 6.c",
+        "estado": "pendiente",
+        "issue": 88
+      },
+      {
+        "id": "INVESTIGADOR_SIN_24_MESES",
+        "nombre": "Investigador sin 24 meses en un cargo",
+        "descripcion": "Si un investigador se incapacita o muere sin 24 meses consecutivos en ningún cargo, la base es la del último. La ley remite al cargo con 24 meses, pero para la invalidez no exige antigüedad.",
+        "norma": "Ley 22.929 arts. 5 y 8",
+        "estado": "pendiente",
         "issue": 88
       },
       {
