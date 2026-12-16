@@ -2385,6 +2385,11 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-15 · antigravity/inicio-herramientas · #368
+
+- Prueba de diseño de `/inicio`. Se mantienen los colores por módulo y las viñetas grabadas. El pórtico concentra las acciones del caso y el espacio de trabajo reúne seis trámites y los accesos a herramientas.
+- Se reutilizan las rutas y los flujos de importación existentes. Sin cambios de contratos, API ni cálculos.
+
 ### 2026-12-14 · humano/ultimas-120-remuneraciones · PR #343
 
 - **Contexto:** pedido del humano en rama `humano/` porque toca `backend/`, `contracts/` y `frontend/`. Cuando el afiliado dejaba de trabajar antes del cese (o tenía baches), la ventana calendario fija de 120 meses dejaba meses vacíos sin retroceder hasta completar las últimas 120 remuneraciones efectivas.
