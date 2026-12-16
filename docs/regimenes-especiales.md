@@ -148,7 +148,7 @@ haber      = H_gen + S − deducción
 | Aeronavegantes, art. 3 | Decreto 4257/68 | 50 / 50 | 30, con bonificación por horas de vuelo | Art. 7 (Decreto 55.211/35 art. 65) | General | + 2 | General | — |
 | Antártida e Islas del Atlántico Sur, art. 4 | Decreto 4257/68 | 55 / 55 | 30, con cómputo doble | Art. 7 (Decreto 55.211/35 art. 65) | General | + 2 | General | — |
 | Insalubres declaradas por la autoridad laboral | Decreto 4257/68 art. 1 inc. f; Res. MTEySS 434/2002 | 55 / 52 | 30 | Sí | General | + 2 | General | R (art1_f) |
-| Luz y Fuerza | Decreto 937/74 (y 595/74) | 55 / 55 | 30 | Sí | General | Contribución + 2 | General | — |
+| Luz y Fuerza | Decreto 937/74 (y 595/74); Res. MTEySS 268/2009 | 55 / 55 | 30 | Sí | General, más un suplemento hasta el 70 % del promedio de 12 meses (ver el [informe](informe-regimenes-y-fallos.md)) | Contribución + 2 y aporte + 2 | Índice propio de la SSS | R (sin el suplemento) |
 | Vidrio | Decreto 3176/71 | 50 / 50 | 25 | Sí | General | + 3 de aporte y contribución (texto original) | General | — |
 | Carne, chacinado y aves | Decretos 3555/72 y 8746/72; Res. MTEySS 759/2010 | 55 / 50 | V 30, M 27 | Sí | General | + 3 (texto original) | General | — |
 | Telefonistas (mujeres) | Decreto 4645/72 | — / 50 | 25 | Sí | General | + 3 | General | — |
@@ -286,6 +286,7 @@ haber      = H_gen + S − deducción
 ### 5.4 Actividades por decreto (anexo del Decreto 633/2018 y afines)
 
 - Todas son en relación de dependencia y con el haber general.
+  - **Corrección (2026-12-16):** Luz y Fuerza suma un suplemento hasta el 70 % del promedio de los últimos 12 meses (Res. MTEySS 268/2009), y Río Turbio, hasta el 82 % del cargo (Decreto 1474/2007). Iusia no los calcula. Están en el [informe de regímenes y fallos](informe-regimenes-y-fallos.md).
 - Salvo que se diga otra cosa, prevén prorrateo con servicios comunes en su art. 2.
 - Los enlaces son al texto en argentina.gob.ar.
 
