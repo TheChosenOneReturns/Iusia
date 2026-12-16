@@ -4,21 +4,16 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { useLocation, useNavigate } from 'react-router'
 import type { ZodIssue } from 'zod'
 import { apiEnv } from '../../api/client'
-import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
+import { formatDecimal, formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { calculateInitial, initialExample, type InitialCalculation } from '../haber-inicial/initialCalculation'
 import {
   averageModes, benefits, criteria, detailsSchema, normalizeServiceMoratoria, payDetailsSchema, prepareCase, serviceTypes,
-  servicesSchema, withInsalubrityDeclaration, type CaseDetails, type CaseRequest, type PayInput, type ServiceInput,
+  servicesSchema, type CaseDetails, type CaseRequest, type PayInput, type ServiceInput,
 } from './caseDraft'
 import { CaseInput, CaseSelect, FoldedField, PlanillaInput, secondaryButton } from './CaseFields'
-import {
-  activityLabels, admitsSex, differentialLabels, manualActivity, modalityLabels, requiresDeclaredThresholds, sexLimit,
-  usesInsalubrityDeclaration, usesRequestDate,
-  type ActivityChoice, type DifferentialRegime,
-} from './differentialRegime'
-import { activitiesOf, useDifferentialCatalog } from './differentialCatalog'
-import { DifferentialActivityFields } from './DifferentialActivityFields'
-import { InsalubrityDeclarationFields } from './InsalubrityDeclarationFields'
+import { activityLabels, differentialLabels, flightLabels, type DifferentialRegime } from './differentialRegime'
+import { DifferentialSection } from './DifferentialSection'
+import { useDifferentialDraft } from './useDifferentialDraft'
 import { importPayRows, importServiceRows } from './historyCsv'
 import { HistoryDocumentInput } from './HistoryDocumentInput'
 import { moratoriumRegimes, zonasAustrales, type ZonaAustral } from './caseLabels'
@@ -46,7 +41,6 @@ import { OtherBenefitsField } from '../garantias/OtherBenefitsField'
 const stepLabels: Record<number, string> = { 0: 'Datos del caso', 0.5: 'Régimen', 1: 'Servicios', 2: 'Remuneraciones', 3: 'Revisión' }
 const sexOptions = { mujer: 'Mujer', varon: 'Varón' }
 const serviceRegimeOptions = { '': 'Servicio común', ...differentialLabels }
-const emptyThresholds = { edad: '', anios_servicios: '' }
 /** Qué ejemplo del contrato devuelve Prism para la solicitud armada (`initialExample`). */
 const mockExampleNotes = {
   jubilacion_ley_27675: 'Con la jubilación de la Ley 27.675, muestra el ejemplo de un varón de 52 años con 22 de servicios.',
@@ -63,6 +57,9 @@ const mockExampleNotes = {
   tareas_penosas_petrolero: 'Para petroleros y gasíferos, muestra el ejemplo del petrolero con 15 años en boca de pozo.',
   equivalencia_diferencial: 'Para petroleros sin servicios comunes, muestra el ejemplo de 30 años en boca de pozo, con los años equivalentes.',
   tareas_penosas_camionero_autonomo: 'Para camioneros autónomos, muestra el ejemplo del camionero con 20 años de actividad.',
+  aeronavegante: 'Para aeronavegantes, muestra el ejemplo de 22 años de servicios y 7.750 horas de vuelo.',
+  antartida: 'Para la Antártida, muestra el ejemplo de 18 años comunes y 6 en la Antártida, que valen doble.',
+  dos_actividades_diferenciales: 'Con más de una actividad diferencial, muestra el ejemplo de 10 años como camionero y 10 en minas subterráneas.',
   insalubre_con_declaracion_posterior: 'Con la declaración de insalubridad, muestra el ejemplo de un servicio desde 2000 en un lugar declarado insalubre en 2010.',
   tareas_penosas_regimen_general: 'Para las demás tareas penosas, discapacidad o ceguera, muestra el ejemplo de minas subterráneas, que cumple por el régimen general.',
   con_otra_prestacion: 'Con otras prestaciones, muestra el ejemplo de un haber mínimo que se cobra junto con una pensión.',
@@ -90,7 +87,8 @@ export interface CaseDraftSnapshot {
   criterio: CaseDetails['criterio_actualizacion']
   periodoAlta: string
   regimen: RegimeDraft['regimen']
-  differential?: DifferentialRegime
+  /** Los regímenes diferenciales de los servicios, sin repetir. */
+  differential: DifferentialRegime[]
   servicesCount: number
   paySummary: string
 }
@@ -118,7 +116,13 @@ function downloadRequest(request: CaseRequest) {
 
 function CaseReview({ request }: { request: CaseRequest }) {
   const special = request.regimen_especial
-  const differential = request.servicios.find((service) => service.regimen_diferencial)?.regimen_diferencial
+  const unique = <T,>(values: T[]) => [...new Set(values)]
+  const differential = unique(request.servicios.flatMap(({ regimen_diferencial: regimen }) => regimen ?? []))
+  const activities = unique([
+    ...(request.actividad_diferencial ? [request.actividad_diferencial] : []),
+    ...request.servicios.flatMap(({ actividad_diferencial: activity }) => activity ?? []),
+  ])
+  const flights = request.servicios.flatMap(({ horas_vuelo: hours }) => hours ?? [])
   const thresholds = request.requisitos_diferenciales
   const declarations = new Set(request.servicios.flatMap(({ declaracion_insalubridad: declaration }) =>
     declaration ? [`${formatIsoDate(declaration.fecha)} · ${declaration.norma}`] : []))
@@ -188,16 +192,26 @@ function CaseReview({ request }: { request: CaseRequest }) {
             <dd className="m-0 font-medium">{averageModes[request.modo_promedio ?? 'ultimas_120_remuneraciones']}</dd>
           </div>
         )}
-        {differential && (
+        {differential.length > 0 && (
           <div>
-            <dt className="text-sm text-slate-600">Régimen diferencial</dt>
-            <dd className="m-0 font-medium">{differentialLabels[differential]}</dd>
+            <dt className="text-sm text-slate-600">{differential.length === 1 ? 'Régimen diferencial' : 'Regímenes diferenciales'}</dt>
+            {differential.map((regimen) => <dd key={regimen} className="m-0 font-medium">{differentialLabels[regimen]}</dd>)}
           </div>
         )}
-        {request.actividad_diferencial && (
+        {activities.length > 0 && (
           <div>
-            <dt className="text-sm text-slate-600">Actividad del régimen</dt>
-            <dd className="m-0 font-medium">{activityLabels[request.actividad_diferencial]}</dd>
+            <dt className="text-sm text-slate-600">{activities.length === 1 ? 'Actividad del régimen' : 'Actividades de los servicios'}</dt>
+            {activities.map((activity) => <dd key={activity} className="m-0 font-medium">{activityLabels[activity]}</dd>)}
+          </div>
+        )}
+        {flights.length > 0 && (
+          <div>
+            <dt className="text-sm text-slate-600">Horas de vuelo</dt>
+            {flights.map(({ categoria, horas }, index) => (
+              <dd key={index} className="m-0 font-medium">
+                <span className="tabular-amount">{formatDecimal(String(horas))}</span> · {flightLabels[categoria]}
+              </dd>
+            ))}
           </div>
         )}
         {thresholds && (
@@ -273,7 +287,8 @@ function CaseReview({ request }: { request: CaseRequest }) {
               {formatIsoDate(service.desde)} al {formatIsoDate(service.hasta)} · {serviceTypes[service.tipo]} · {service.con_aportes ? 'Con aportes' : 'Sin aportes'}
               {service.moratoria && ' · Por moratoria'}
               {service.moratoria && service.regimen_moratoria && ` (${moratoriumRegimes[service.regimen_moratoria]})`}
-              {service.regimen_diferencial && ' · ' + differentialLabels[service.regimen_diferencial]}
+              {service.regimen_diferencial && ' · '
+                + (service.actividad_diferencial ? activityLabels[service.actividad_diferencial] : differentialLabels[service.regimen_diferencial])}
               {service.declaracion_insalubridad && ` · Declarado insalubre el ${formatIsoDate(service.declaracion_insalubridad.fecha)}`}
             </li>
           ))}
@@ -323,8 +338,6 @@ export function CaseWizard({
   const [storedRegime, setRegime] = useCaseField('carga.regimen', initialRegimeDraft)
   const regime = normalizeRegimeDraft(storedRegime)
   const [services, setServices] = useCaseField<Row<ServiceInput>[]>('carga.servicios', [])
-  const [thresholdsByRegime, setThresholdsByRegime] = useCaseField<Partial<Record<DifferentialRegime, typeof emptyThresholds>>>('carga.requisitos', {})
-  const [activityByRegime, setActivityByRegime] = useCaseField<Partial<Record<DifferentialRegime, ActivityChoice>>>('carga.actividad', {})
   const [requestDate, setRequestDate] = useCaseField('carga.fechaSolicitud', '')
   const [payRows, setPayRows] = useCaseField<Row<PayInput>[]>('carga.remuneraciones', [])
   const [mode, setMode] = useCaseField<'mensual' | 'simulacion'>('carga.modo', 'mensual')
@@ -366,22 +379,11 @@ export function CaseWizard({
   const step = order.includes(storedStep) ? storedStep : Math.floor(storedStep)
   const stepIndex = order.indexOf(step)
   const canUseDifferential = showRegime && regime.regimen === 'general'
-  const differentialRegime = services.find((service) => service.regimen_diferencial)?.regimen_diferencial
-  const thresholds = differentialRegime ? thresholdsByRegime[differentialRegime] ?? emptyThresholds : emptyThresholds
-  const catalog = useDifferentialCatalog(canUseDifferential && differentialRegime !== undefined)
-  const regimeActivities = activitiesOf(catalog.data, differentialRegime)
-  const storedChoice = differentialRegime ? activityByRegime[differentialRegime] : undefined
-  const knownChoice = storedChoice === manualActivity || regimeActivities.some(({ codigo }) => codigo === storedChoice)
-  // Un borrador anterior a T-55 tiene los requisitos declarados y no la actividad: es la carga manual.
-  const activityChoice: ActivityChoice = knownChoice && storedChoice ? storedChoice
-    : storedChoice === undefined && (thresholds.edad || thresholds.anios_servicios) ? manualActivity : ''
-  const declaresActivity = canUseDifferential && requiresDeclaredThresholds(differentialRegime)
-  const activityDetail = declaresActivity ? regimeActivities.find(({ codigo }) => codigo === activityChoice) : regimeActivities[0]
-  const showThresholds = declaresActivity && activityChoice === manualActivity
-  const showDeclaration = canUseDifferential && usesInsalubrityDeclaration(differentialRegime, activityChoice)
-  const showRequestDate = canUseDifferential && usesRequestDate(differentialRegime)
+  const differential = useDifferentialDraft({ services, changeService, enabled: canUseDifferential })
+  const hasDifferential = differential.regimes.length > 0
+  const differentialKey = canUseDifferential ? differential.regimes.join() : ''
   const mockExample = request && initialExample(request)
-  const showCare = ((canUseDifferential && !differentialRegime) || isLey27675) && caseDetails.afiliado.sexo === 'mujer'
+  const showCare = ((canUseDifferential && !hasDifferential) || isLey27675) && caseDetails.afiliado.sexo === 'mujer'
   const emptyCase = services.length === 0 && payRows.length === 0 && !caseDetails.periodo_alta && !caseDetails.fecha_cese
   // El motor dice qué dato corregir (T-64): la fecha de cese lleva de vuelta a ese campo.
   const ceseProblem = apiError?.detalles?.find(({ campo }) => campo === 'fecha_cese')?.problema
@@ -401,7 +403,7 @@ export function CaseWizard({
       criterio: caseDetails.criterio_actualizacion,
       periodoAlta: caseDetails.periodo_alta,
       regimen: showRegime ? regime.regimen : 'general',
-      differential: canUseDifferential ? differentialRegime : undefined,
+      differential: differentialKey ? differentialKey.split(',') as DifferentialRegime[] : [],
       servicesCount: services.length,
       paySummary,
     })
@@ -412,8 +414,7 @@ export function CaseWizard({
     caseDetails.periodo_alta,
     showRegime,
     regime.regimen,
-    canUseDifferential,
-    differentialRegime,
+    differentialKey,
     services.length,
     mode,
     average,
@@ -539,37 +540,13 @@ export function CaseWizard({
 
   function changeService(index: number, change: Partial<ServiceInput>) {
     setServices((rows) => rows.map((row, i) => i === index ? { ...row, ...change } : row))
-    clearErrors(
+    clearErrorTrees(
       ...Object.keys(change).map((key) => 'servicios.' + index + '.' + key), 'servicios.' + index + '.hasta',
       // La moratoria y el tipo cambian lo que se le exige al régimen del servicio.
       'servicios.' + index + '.regimen_diferencial',
-      ...('regimen_diferencial' in change
-        ? ['servicios', 'actividad_diferencial', 'fecha_solicitud', 'requisitos_diferenciales.edad', 'requisitos_diferenciales.anios_servicios']
-        : []),
+      ...('regimen_diferencial' in change ? ['actividad_diferencial', 'fecha_solicitud', 'requisitos_diferenciales'] : []),
     )
-  }
-
-  function changeActivity(choice: ActivityChoice) {
-    if (!differentialRegime) return
-    setActivityByRegime((current) => ({ ...current, [differentialRegime]: choice }))
-    clearErrors(
-      'actividad_diferencial', 'requisitos_diferenciales.edad', 'requisitos_diferenciales.anios_servicios',
-      ...services.flatMap((_, index) => ['regimen_diferencial', 'declaracion_insalubridad.fecha', 'declaracion_insalubridad.norma']
-        .map((field) => 'servicios.' + index + '.' + field)),
-    )
-  }
-
-  function changeDeclaration(index: number, declaracion_insalubridad: NonNullable<ServiceInput['declaracion_insalubridad']>) {
-    setServices((rows) => rows.map((row, i) => i === index ? { ...row, declaracion_insalubridad } : row))
-    clearErrors(...['fecha', 'norma'].map((field) => 'servicios.' + index + '.declaracion_insalubridad.' + field))
-  }
-
-  function changeThreshold(field: keyof typeof emptyThresholds, value: string) {
-    if (!differentialRegime) return
-    setThresholdsByRegime((current) => ({
-      ...current, [differentialRegime]: { ...(current[differentialRegime] ?? emptyThresholds), [field]: value },
-    }))
-    clearErrors('requisitos_diferenciales.' + field)
+    if ('regimen_diferencial' in change) clearErrors('servicios')
   }
 
   function changePay(index: number, change: Partial<PayInput>) {
@@ -612,7 +589,7 @@ export function CaseWizard({
       return
     }
     if (step >= 1) {
-      if (differentialRegime && !canUseDifferential) {
+      if (hasDifferential && !canUseDifferential) {
         showErrors([{
           code: 'custom', path: ['servicios'],
           message: isLey27675
@@ -621,36 +598,16 @@ export function CaseWizard({
         }])
         return
       }
-      if (declaresActivity && activityChoice === '') {
-        showErrors([{
-          code: 'custom', path: ['actividad_diferencial'],
-          message: 'Elegí la actividad del catálogo o «Otra actividad» para cargar los requisitos de su norma.',
-        }])
+      const choiceIssues = differential.choiceIssues(details.data.afiliado.sexo)
+      if (choiceIssues.length > 0) {
+        showErrors(choiceIssues)
         return
       }
-      // La norma de las telefonistas es solo para mujeres: con otro sexo, la API responde 422 (contrato T-121).
-      if (activityDetail && !admitsSex(activityDetail, details.data.afiliado.sexo)) {
-        showErrors([{
-          code: 'custom', path: ['actividad_diferencial'],
-          message: `La norma de esta actividad es ${sexLimit(activityDetail)?.toLowerCase()}. Elegí otra o revisá el dato del caso.`,
-        }])
-        return
-      }
-      // Solo viajan los campos de una vía: la actividad del catálogo o los requisitos declarados (si no, 422).
       const parsedServices = servicesSchema.safeParse({
-        servicios: services.map((service) => withInsalubrityDeclaration(service, showDeclaration)),
-        actividad_diferencial: declaresActivity && activityChoice !== manualActivity ? activityChoice : undefined,
-        requisitos_diferenciales: showThresholds ? thresholds : undefined,
-        fecha_solicitud: showRequestDate && requestDate ? requestDate : undefined,
+        ...differential.payload(),
+        fecha_solicitud: differential.showsRequestDate && requestDate ? requestDate : undefined,
       })
-      // La modalidad sale del catálogo: un servicio del régimen de otro tipo da 422 (contrato T-48).
-      const modality = activityDetail?.modalidad
-      const modalityIssues: ZodIssue[] = modality && modality !== 'cualquiera'
-        ? services.flatMap((service, index) => service.regimen_diferencial && service.tipo !== modality ? [{
-          code: 'custom' as const, path: ['servicios', index, 'regimen_diferencial'],
-          message: `La actividad exige servicios ${modalityLabels[modality].toLowerCase()}.`,
-        }] : [])
-        : []
+      const modalityIssues = differential.modalityIssues()
       if (!parsedServices.success || modalityIssues.length > 0) {
         showErrors([...parsedServices.error?.issues ?? [], ...modalityIssues])
         return
@@ -904,38 +861,9 @@ export function CaseWizard({
             columns="Columnas: desde, hasta, tipo (dependencia o autónomo) y con aportes (sí o no); si hace falta, régimen diferencial y moratoria (sí o no)."
             example={'01/03/1990	31/12/1999	dependencia	sí'}
             onBusy={setBusy} onImport={(text) => addRows(importServiceRows(text), setServices)} />
-          {canUseDifferential && differentialRegime && (
-            <DifferentialActivityFields regime={differentialRegime} sex={caseDetails.afiliado.sexo}
-              activities={regimeActivities} pending={catalog.isPending} failed={catalog.isError} onRetry={() => void catalog.refetch()}
-              choice={activityChoice} error={errors.actividad_diferencial} onChoice={changeActivity}
-            >
-              {showThresholds && (
-                <fieldset className="min-w-0">
-                  <legend className="mb-2 text-sm font-bold text-slate-700">Requisitos declarados · {differentialLabels[differentialRegime]}</legend>
-                  <p className="mb-3 mt-0 text-sm text-slate-700">Ingresá la edad y los años de servicios que exige la norma de la actividad.</p>
-                  <div className={fieldGrid}>
-                    <CaseInput id="diferencial-edad" label="Edad exigida por el régimen" inputMode="numeric" required
-                      value={thresholds.edad} error={errors['requisitos_diferenciales.edad']}
-                      onChange={(value) => changeThreshold('edad', value)} />
-                    <CaseInput id="diferencial-anios" label="Años de servicios exigidos" inputMode="numeric" required
-                      value={thresholds.anios_servicios} error={errors['requisitos_diferenciales.anios_servicios']}
-                      onChange={(value) => changeThreshold('anios_servicios', value)} />
-                  </div>
-                </fieldset>
-              )}
-              {showDeclaration && (
-                <InsalubrityDeclarationFields folded={activityChoice === manualActivity} errors={errors} onChange={changeDeclaration}
-                  rows={services.flatMap((service, index) => service.regimen_diferencial ? [{ index, id: service.id, service }] : [])} />
-              )}
-              {showRequestDate && (
-                <div className={fieldGrid}>
-                  <CaseInput id="fecha_solicitud" label="Fecha de la solicitud" type="date"
-                    hint="Opcional. La ventana de meses termina en el cese o en la solicitud, la que dé más meses en el régimen."
-                    value={requestDate} error={errors.fecha_solicitud}
-                    onChange={(value) => { setRequestDate(value); clearErrors('fecha_solicitud') }} />
-                </div>
-              )}
-            </DifferentialActivityFields>
+          {canUseDifferential && hasDifferential && (
+            <DifferentialSection draft={differential} sex={caseDetails.afiliado.sexo} errors={errors} clearErrors={clearErrorTrees}
+              requestDate={requestDate} onService={changeService} onRequestDate={setRequestDate} />
           )}
         </>
       )}

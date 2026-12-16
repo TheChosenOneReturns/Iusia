@@ -1,4 +1,7 @@
 import { expect, type Page } from './fixtures'
+import flightRequest from '../../../contracts/ejemplos/haber-inicial-aeronavegante.solicitud.json' with { type: 'json' }
+import antarcticRequest from '../../../contracts/ejemplos/haber-inicial-antartida.solicitud.json' with { type: 'json' }
+import twoActivitiesRequest from '../../../contracts/ejemplos/haber-inicial-dos-diferenciales.solicitud.json' with { type: 'json' }
 import constructionRequest from '../../../contracts/ejemplos/haber-inicial-construccion.solicitud.json' with { type: 'json' }
 import hazardousRequest from '../../../contracts/ejemplos/haber-inicial-tareas-penosas.solicitud.json' with { type: 'json' }
 import equivalenceRequest from '../../../contracts/ejemplos/haber-inicial-equivalencia-diferencial.solicitud.json' with { type: 'json' }
@@ -8,10 +11,19 @@ import truckerRequest from '../../../contracts/ejemplos/haber-inicial-camionero-
 import { archivoDePlanilla } from './planilla'
 
 /**
- * Recorridos de T-55 (#175) y T-123 (#346) con las solicitudes de los ejemplos de T-48 y T-121. Los usan `regimenesDiferenciales.spec.ts`
- * (Prism) y `regimenesDiferenciales.integration.ts` (FastAPI): cada uno carga el caso, calcula y devuelve la respuesta.
+ * Recorridos de T-55 (#175), T-123 (#346) y T-141 (#393) con las solicitudes de los ejemplos de T-48, T-121 y T-139. Los usan
+ * `regimenesDiferenciales.spec.ts` (Prism) y `regimenesDiferenciales.integration.ts` (FastAPI): cada uno carga el caso, calcula y devuelve la respuesta.
  */
-type Service = { desde: string; hasta: string; tipo: string; con_aportes: boolean; regimen_diferencial?: string; declaracion_insalubridad?: { fecha: string; norma: string } }
+type Service = {
+  desde: string
+  hasta: string
+  tipo: string
+  con_aportes: boolean
+  regimen_diferencial?: string
+  declaracion_insalubridad?: { fecha: string; norma: string }
+  actividad_diferencial?: string
+  horas_vuelo?: { categoria: string; horas: number }[]
+}
 type DifferentialExample = {
   periodo_alta: string
   fecha_cese: string
@@ -29,6 +41,9 @@ export const differentialExamples = {
   trucker: truckerRequest.value as DifferentialExample,
   insalubrity: insalubrityRequest.value as DifferentialExample,
   equivalence: equivalenceRequest.value as DifferentialExample,
+  flight: flightRequest.value as DifferentialExample,
+  antarctic: antarcticRequest.value as DifferentialExample,
+  twoActivities: twoActivitiesRequest.value as DifferentialExample,
   /** Las mismas minas subterráneas, como una actividad que no está en el catálogo: 50 años y 25 de servicios. */
   manual: {
     ...Object.fromEntries(Object.entries(hazardousRequest.value).filter(([key]) => key !== 'actividad_diferencial')),
@@ -173,6 +188,76 @@ export async function calculateEquivalence(page: Page) {
   const input = differentialExamples.equivalence
   await loadCase(page, input, () => pickActivity(page, 'petroleo pozo', /Decreto 2136\/74/))
   return calculate(page, input)
+}
+
+/** Aeronavegante (Decreto 4257/68 art. 3): las horas de vuelo se cargan por función, con el punto de los miles. */
+export async function calculateFlight(page: Page) {
+  const input = differentialExamples.flight
+  await loadCase(page, input, async () => {
+    await pickActivity(page, 'azafata', /^Aeronavegante/)
+    const hours = page.getByRole('group', { name: /^Horas del servicio 1/ })
+    await expect(hours.getByRole('textbox')).toHaveCount(5)
+    await expect(hours).toContainText('Un año cada 775 horas · Decreto 4257/68 art. 3 inc. d)')
+    await hours.getByLabel(/^Pilotos que se alternan/).fill('7.750')
+  })
+  await expect(page.getByText('7.750 · Pilotos que se alternan')).toBeVisible()
+  return calculate(page, input)
+}
+
+/** Antártida (Decreto 4257/68 art. 4): el tiempo doble sale de la actividad, sin otro dato. */
+export async function calculateAntarctic(page: Page) {
+  const input = differentialExamples.antarctic
+  await loadCase(page, input, async () => {
+    await pickActivity(page, 'antartida', /^Personal que se desempeña/)
+    await expect(page.getByRole('region', { name: /^Reglas de la actividad: Personal/ })).toContainText('se computa como doble')
+  })
+  return calculate(page, input)
+}
+
+/** Camionero y después minero: cada servicio lleva su actividad. */
+export async function calculateTwoActivities(page: Page) {
+  const input = differentialExamples.twoActivities
+  await loadCase(page, input, async () => {
+    await page.getByLabel('Los servicios son de actividades distintas').check()
+    for (const [service, search, name] of [[2, 'camion dependencia', /en relación de dependencia/], [3, 'socavon', /^Minas subterráneas/]] as const) {
+      const field = page.getByLabel(new RegExp(`^Actividad del servicio ${service}`))
+      await field.click()
+      await field.fill(search)
+      await option(page, name).click()
+    }
+    await expect(page.getByText(/la edad y los servicios se prorratean entre todas/)).toBeVisible()
+  })
+  await expect(page.getByText('Actividades de los servicios', { exact: true })).toBeVisible()
+  return calculate(page, input)
+}
+
+const activityRow = (page: Page, regime: string, name: RegExp) =>
+  differentialRegion(page, regime).getByRole('table', { name: 'Tiempo computado en cada actividad' }).getByRole('row', { name })
+
+/** 22 años trabajados más 10 por las horas de vuelo: 32 para los requisitos y 22 para el haber. */
+export async function expectFlight(page: Page) {
+  const regime = 'Tareas penosas o insalubres'
+  await expect(kpi(page, regime, 'Edad exigida (años)')).toHaveText('50,00')
+  await expect(activityRow(page, regime, /^Aeronavegantes/).getByRole('cell')).toHaveText(['50 años de edad y 30 de servicios', '264', '120', '384', '32,00'])
+  await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toContainText('$ 698.182,22')
+}
+
+export async function expectAntarctic(page: Page) {
+  const regime = 'Tareas penosas o insalubres'
+  await expect(kpi(page, regime, 'Edad exigida (años)')).toHaveText('61,00')
+  await expect(activityRow(page, regime, /^Antártida/).getByRole('cell')).toHaveText(['55 años de edad y 30 de servicios', '72', '72', '144', '12,00'])
+  await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toContainText('$ 743.182,22')
+}
+
+/** Sin un régimen único, el detalle va por actividad; el reclamo por los años equivalentes también alcanza a la mezcla. */
+export async function expectTwoActivities(page: Page) {
+  const regime = '2 actividades'
+  await expect(kpi(page, regime, 'Edad exigida (años)')).toHaveText('55,00')
+  await expect(kpi(page, regime, 'Edad propia del régimen diferencial (años)')).toHaveCount(0)
+  await expect(activityRow(page, regime, /^Conducción de camiones/).getByRole('cell')).toHaveText(['55 años de edad y 25 de servicios', '120', '120', '12,00'])
+  await expect(activityRow(page, regime, /^Minas subterráneas/).getByRole('cell')).toHaveText(['50 años de edad y 25 de servicios', '120', '120', '12,00'])
+  await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toContainText('$ 788.182,22')
+  await expect(page.getByRole('article', { name: 'Todos los años diferenciales' })).toContainText('$ 878.182,22')
 }
 
 /** Las dos lecturas, cada una con su respaldo y su cuenta, y el haber que paga ANSES sin tocar. */

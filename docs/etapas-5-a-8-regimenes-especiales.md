@@ -2,7 +2,7 @@
 
 **Para:** antigravity, y quien siga con el plan. **Fecha:** 2026-12-16. **Preparado por:** claude, a pedido del humano.
 
-El plan tiene ocho etapas. Las cuatro primeras están en `main`, la 5 y la 7 están hechas y faltan la 6 y la 8. Este documento dice qué hay que hacer en cada una, qué falta leer antes y cuándo está terminada. La investigación completa, con fallos y fuentes, está en [`regimenes-especiales.md`](regimenes-especiales.md).
+El plan tiene ocho etapas. Las cuatro primeras están en `main`, la 5, la 6 y la 7 están hechas y falta la 8. Este documento dice qué hay que hacer en cada una, qué falta leer antes y cuándo está terminada. La investigación completa, con fallos y fuentes, está en [`regimenes-especiales.md`](regimenes-especiales.md).
 
 ## 1. Dónde estamos
 
@@ -13,13 +13,13 @@ El plan tiene ocho etapas. Las cuatro primeras están en `main`, la 5 y la 7 est
 | 3 | Años diferenciales equivalentes, como reclamo posible | En `main` (#364) |
 | 4 | Prorrateo docente con servicios comunes | En `main` (#375) |
 | **5** | **Jubilación especial por VIH o hepatitis (Ley 27.675)** | **Hecha: contrato (#379), backend (#380) y pantalla (#381)** |
-| **6** | **Aeronavegantes, Antártida y dos regímenes en un caso** | **Falta. Queda una norma sin leer** |
+| **6** | **Aeronavegantes, Antártida y dos regímenes en un caso** | **Hecha: contrato (#391), backend (#392) y pantalla (#393)** |
 | **7** | **Invalidez y pensión en los regímenes especiales** | **Hecha: contrato (#385), backend (#386) y pantalla (#387)** |
 | **8** | **Derechos adquiridos y regímenes derogados** | **Falta. Textos anteriores leídos en parte** |
 
-El motor está en la versión 1.4.0, con 57 criterios, todos pendientes de validación.
+El motor está en la versión 1.4.0, con 60 criterios, todos pendientes de validación.
 
-**Orden de lo que falta: 6 y 8.** La 7 se hizo antes que la 6 porque corregía un resultado equivocado: Iusia calculaba el retiro de un docente o de un magistrado como si fuera del régimen general. En la 6 no hay un resultado equivocado: Iusia rechaza el caso o no ofrece la actividad. La 8 alcanza a pocos casos.
+**Falta la 8**, que alcanza a pocos casos. La 7 se hizo antes que la 6 porque corregía un resultado equivocado: Iusia calculaba el retiro de un docente o de un magistrado como si fuera del régimen general.
 
 ## 2. Quién hace cada parte
 
@@ -93,7 +93,7 @@ Cada etapa lleva tres PR, en este orden. Los dominios son los de [`AGENTS.md`](.
 
 ## 4. Etapa 6: aeronavegantes, Antártida y dos regímenes en un caso
 
-**Hoy:** los arts. 3 y 4 del Decreto 4257/68 no están en el catálogo. Con servicios de dos regímenes diferenciales, la API responde 422 (`HaberInicialEntrada.regimen_diferencial`, en `backend/api/solicitudes.py`).
+**Hoy:** el catálogo tiene 34 actividades, con los arts. 3 y 4 del Decreto 4257/68. Cada servicio puede llevar su actividad, y la edad y los años se prorratean entre todas. Antes, la API respondía 422 a un caso con dos regímenes diferenciales.
 
 ### Qué dice la norma
 
@@ -114,45 +114,55 @@ Cada etapa lleva tres PR, en este orden. Los dominios son los de [`AGENTS.md`](.
   - Solo valen las horas que certifica la autoridad aeronáutica.
 - **Antártida e Islas del Atlántico Sur (art. 4):** 55 años y 30 de servicios. El tiempo se computa doble.
 - **Los dos:** solo en relación de dependencia (art. 5), con el haber del régimen común (art. 6).
-- **Con otras tareas (art. 7):** remite al art. 65 del Decreto 55.211/35, que nadie leyó todavía.
+- **Con otras tareas (art. 7):** remite al art. 65 del Decreto 55.211/35.
 
-### Antes de programar
+### Lo que había que averiguar
 
-- [ ] Leer el art. 65 del Decreto 55.211/35. En la etapa 4 apareció el art. 16 del Decreto 8525/68, que da el mismo procedimiento para docentes: ver si también reemplaza al 65.
-- [ ] Decidir si los años bonificados o dobles suman en la PC y la PAP. El art. 6 manda al régimen común y no lo aclara. En la etapa 4, la bonificación docente no suma.
-- [ ] Decidir si la edad de la Antártida baja con los años simples o con los dobles.
+- [x] **El art. 65 del Decreto 55.211/35.** Se leyó en el [Boletín Oficial del 29/01/1935](https://archive.org/details/Boletin_Oficial_Republica_Argentina_1ra_seccion_1935-01-29): se suma el porcentaje que cada tiempo es del que exige su régimen, y hay derecho desde el 100 %. Es la misma cuenta que el art. 16 del Decreto 8525/68, que además dice cómo baja la edad y de dónde se descuenta lo que sobra.
+- [x] **Si los años bonificados o dobles suman en la PC y la PAP.** No suman, como en la etapa 4: el haber es el del régimen común (art. 6). Ninguna norma leída lo aclara, así que es un criterio pendiente.
+- [x] **La edad de la Antártida.** Baja con los años dobles. El decreto no lo dice: también es un criterio pendiente.
+- [x] **El tope del 50 % de los aeronavegantes.** Sigue el ejemplo de la Circular ANSeS (GP) 62/93, leído en un trabajo de Guillermo Jáuregui y no en el texto oficial. Con la letra del decreto, el tope es menor. Si el tope actúa, el resultado muestra los dos.
+
+**El plan y lo que se hizo difieren en un punto:** no hay un campo `antartida`. Elegir la actividad del art. 4 ya dice que el tiempo vale doble.
 
 ### Qué hay que hacer
 
 **Contrato**
 
-- [ ] `Servicio.horas_vuelo`: lista de `{ categoria, horas }`, con la actividad `decreto_4257_art3`.
-- [ ] `Servicio.antartida: true`, con la actividad `decreto_4257_art4`.
-- [ ] `Servicio.actividad_diferencial`, por servicio, para mezclar actividades. La de la solicitud sigue valiendo.
-- [ ] Ejemplos dorados `haber-inicial-aeronavegante`, `haber-inicial-antartida` y `haber-inicial-dos-diferenciales`.
+- [x] `Servicio.horas_vuelo`: lista de `{ categoria, horas }`, con la actividad `decreto_4257_art3`.
+- [x] `Servicio.actividad_diferencial`, por servicio, para mezclar actividades. La de la solicitud sigue valiendo.
+- [x] `actividades` en el resultado: los meses trabajados, bonificados y computados de cada una.
+- [x] Ejemplos dorados `haber-inicial-aeronavegante`, `haber-inicial-antartida` y `haber-inicial-dos-diferenciales`.
 
 **Backend**
 
-- [ ] Un paso de bonificaciones antes del prorrateo, en `regimenes_diferenciales.py`.
-- [ ] El prorrateo con varias actividades, cada una con su edad E_i y sus años N_i:
+- [x] Las bonificaciones y el prorrateo, en `motor/computo_diferencial.py`. Los casos con varias actividades, en `motor/varias_actividades.py`.
+- [x] El prorrateo con varias actividades, cada una con su edad E_i y sus años N_i:
   - años equivalentes = comunes + Σ n_i × 30 / N_i;
   - edad = E_gen − Σ (E_gen − E_i) × n_i / N_i, sin bajar de la menor E_i.
-- [ ] Criterios pendientes `BONIFICACION_HORAS_DE_VUELO`, `ANTARTIDA_CON_SERVICIOS_COMUNES` y `DOS_REGIMENES_DIFERENCIALES`.
-- [ ] Revisar el reclamo de la etapa 3 con dos actividades. Con una sola de 30 años no corresponde: 30 / 30 = 1.
+- [x] Criterios pendientes `BONIFICACION_HORAS_DE_VUELO`, `ANTARTIDA_CON_SERVICIOS_COMUNES` y `DOS_REGIMENES_DIFERENCIALES`.
+- [x] El reclamo de la etapa 3 viene en la mezcla solo si las tareas penosas que exigen menos de 30 años exigen todas los mismos.
+- [x] Con ninguno o un régimen, el resultado es idéntico al anterior: 20.000 casos ficticios comparados.
 
 **Pantalla**
 
-- [ ] Las dos actividades en el selector. Cada una necesita su nombre en `activityLabels` (lo exige `tsc`) y su rubro en `activitySectors.ts` (lo exige el test).
-- [ ] Las horas por categoría y la marca de la Antártida, solo con esas actividades.
-- [ ] La actividad por servicio, sin complicar el caso común de una sola.
+- [x] Las dos actividades en el selector. Cada una necesita su nombre en `activityLabels` (lo exige `tsc`) y su rubro en `activitySectors.ts` (lo exige el test).
+- [x] Las horas por función, solo con aeronavegantes.
+- [x] La actividad por servicio, sin complicar el caso común de una sola: aparece al marcar «Los servicios son de actividades distintas».
 
 ### Casos que tienen que andar (ficticios)
 
 | Caso | Cuenta |
 | --- | --- |
 | Piloto que alterna, 22 años y 7.750 horas | 7.750 / 775 = 10 de bonificación; 32 años. El tope es 16: cumple los 30 |
-| 6 años en la Antártida y 18 comunes | 6 × 2 + 18 = 30 años. La edad depende de lo que se decida |
+| 6 años en la Antártida y 18 comunes | 6 × 2 + 18 = 30 años; edad 65 − 10 × 12 / 30 = 61 |
 | Varón: 10 años de camionero (55 y 25), 10 en mina subterránea (50 y 25) y 6 comunes | 6 + 12 + 12 = 30 años; edad 65 − 4 − 6 = 55 |
+
+### Lo que no cubre
+
+- **Discapacidad o ceguera con otra actividad.** Responde 422: sus leyes miran todos los servicios y no prorratean.
+- **La compensación con el exceso de edad**, desde la edad prorrateada. El Decreto 8525/68 art. 16 inc. d) la admite, pero Iusia la hace solo en rural y en docentes: ver la sección 7.
+- **Criterios pendientes** (#94): `BONIFICACION_HORAS_DE_VUELO`, `ANTARTIDA_CON_SERVICIOS_COMUNES` y `DOS_REGIMENES_DIFERENCIALES`.
 
 ## 5. Etapa 7: invalidez y pensión en los regímenes especiales
 
@@ -266,21 +276,24 @@ No entran en ninguna etapa, pero conviene no perderlos.
 - [ ] **Fechas de cese.** Sigue respondiendo 422 en los regímenes especiales.
 - [ ] **Los 12 meses en el cargo.** La circular PREV-11-51/16 los pide para el suplemento docente, también en la jubilación ordinaria. Iusia no los controla: en el retiro y la pensión lo avisa, en la ordinaria todavía no. Sumarlo cambia resultados que ya existen.
 - [ ] **La movilidad de una pensión especial**, con la parte del grupo (etapa 7).
+- [ ] **La compensación desde la edad prorrateada.** El Decreto 8525/68 art. 16 inc. d) la admite para cualquier prorrateo. Sumarla a los diferenciales cambia resultados que ya existen.
+- [ ] **Las fracciones de mes en la edad prorrateada.** El inc. e) las descarta. Con una sola actividad, Iusia las exige. También cambia resultados.
+- [ ] **La edad de los aeronavegantes.** Un comentario de la UNLP (*Barone*) sostiene que son 55 años por la Ley 24.241 art. 157. Iusia usa los 50 del decreto.
 
 **De validación: no los puede cerrar un agente**
 
-- [ ] Un previsionalista tiene que validar los criterios. De estos regímenes hay 21: 15 remiten al #88 y 6 al #94. Los dos issues figuran cerrados, pero los criterios siguen pendientes en `backend/data/criterios.csv`.
-- [ ] Comparar las etapas 2, 3, 4 y 7 con una liquidación, una sentencia y un expediente reales. Hasta ahora todo se probó con casos ficticios, y esos datos no pueden ir al repositorio.
+- [ ] Un previsionalista tiene que validar los criterios. De estos regímenes hay 24: 15 remiten al #88 y 9 al #94. Los dos issues figuran cerrados, pero los criterios siguen pendientes en `backend/data/criterios.csv`.
+- [ ] Comparar las etapas 2, 3, 4, 6 y 7 con una liquidación, una sentencia y un expediente reales. Hasta ahora todo se probó con casos ficticios, y esos datos no pueden ir al repositorio.
 
 **De la pantalla (antigravity)**
 
-- [ ] **#366 tiene conflictos, solo en `MEMORY.md`.** Es un borrador que todavía no trae código, y dice `Closes #365`: si se mergea así, cierra el issue sin el cambio. Para destrabarlo, tomar el `MEMORY.md` de `main` y volver a poner la entrada arriba en la sección de antigravity. Antes, revisar #367, que ya corrigió las animaciones que se apagaban.
+- [x] **#366** se mergeó el 2026-12-16.
 - [ ] **Siete recorridos de navegador fallan en `main` desde antes de la etapa 3:** 3 con la demostración y 4 contra el backend. Vienen de #355 y #343. Eran once: la etapa 7 arregló los de retiro y pensión, y otros dos pasan con el backend en el puerto 8000. Hay arreglos empezados y sin commitear en la rama `humano/e2e-al-dia`, en la PC de claude: coordinar antes de rehacerlos.
 - [ ] **Las seis tarjetas de «Empezar un trámite», en Inicio, son enlaces sin nombre accesible.** Un lector de pantalla no dice adónde llevan. Pasa desde #355: el `<article>` de adentro del enlace corta el nombre (`InicioPage.tsx`). Con un `<div>` se resuelve.
 
 ## 8. Cómo se trabaja cada etapa
 
-1. Partir de `origin/main` actualizado y leer los PR abiertos. La última tarea usada es T-138.
+1. Partir de `origin/main` actualizado y leer los PR abiertos. La última tarea usada es T-141.
 2. Abrir un issue por PR. Orden: contrato, backend, pantalla.
 3. Si una norma no respalda el diseño, parar y avisarle al humano antes de programar. Si hay dos lecturas con respaldo, mostrar las dos, como en la etapa 3.
 4. Todo criterio sin validar entra como `pendiente` en `backend/data/criterios.csv`, y el resultado lo avisa.

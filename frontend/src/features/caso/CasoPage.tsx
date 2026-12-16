@@ -32,6 +32,7 @@ export function CasoPage({ onCalculated }: {
     criterio: 'oficial',
     periodoAlta: '',
     regimen: 'general',
+    differential: [],
     servicesCount: 0,
     paySummary: 'Sin remuneraciones cargadas',
   })
@@ -117,14 +118,14 @@ export function CasoPage({ onCalculated }: {
                     <span>{criteria[snapshot.criterio]}</span>
                   </span>
                 </div>
-                {(snapshot.regimen !== 'general' || snapshot.differential) && (
+                {(snapshot.regimen !== 'general' || snapshot.differential.length > 0) && (
                   <div className="ficha-etiquetas">
                     {snapshot.regimen !== 'general' && (
                       <span className="ficha-etiqueta">Régimen especial · {regimeLabels[snapshot.regimen]}</span>
                     )}
-                    {snapshot.differential && (
-                      <span className="ficha-etiqueta">Diferencial · {differentialLabels[snapshot.differential]}</span>
-                    )}
+                    {snapshot.differential.map((regimen) => (
+                      <span key={regimen} className="ficha-etiqueta">Diferencial · {differentialLabels[regimen]}</span>
+                    ))}
                   </div>
                 )}
               </div>

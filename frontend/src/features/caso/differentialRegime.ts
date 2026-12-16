@@ -4,7 +4,9 @@ import type { components } from '../../api/schema'
 export type DifferentialRegime = components['schemas']['RegimenDiferencial']
 export type DifferentialActivity = components['schemas']['ActividadDiferencial']
 export type ActivityDetail = components['schemas']['ActividadDiferencialDetalle']
+export type FlightCategory = components['schemas']['CategoriaHorasVuelo']
 type DifferentialResult = components['schemas']['RegimenDiferencialResultado']
+export type ComputedActivity = components['schemas']['ActividadDiferencialComputada']
 
 export const differentialLabels = {
   tareas_penosas: 'Tareas penosas o insalubres',
@@ -33,6 +35,8 @@ export const activityLabels = {
   decreto_4257_art1_f: 'Lugares declarados insalubres (Decreto 4257/68 art. 1 inc. f)',
   decreto_4257_art2_a: 'Laminación, acería y fundición (Decreto 4257/68 art. 2 inc. a)',
   decreto_4257_art2_b: 'Minas subterráneas (Decreto 4257/68 art. 2 inc. b)',
+  decreto_4257_art3: 'Aeronavegantes (Decreto 4257/68 art. 3)',
+  decreto_4257_art4: 'Antártida e Islas del Atlántico Sur (Decreto 4257/68 art. 4)',
   decreto_937_74: 'Luz y Fuerza (Decreto 937/74)',
   decreto_3176_71: 'Industria del vidrio (Decreto 3176/71)',
   decreto_3555_72: 'Industria de la carne (Decreto 3555/72)',
@@ -58,6 +62,17 @@ export const activityLabels = {
 } as const satisfies Record<DifferentialActivity, string>
 
 export const differentialActivitySchema = z.enum(Object.keys(activityLabels) as [DifferentialActivity, ...DifferentialActivity[]])
+
+/** Nombre corto de cada función de las horas de vuelo (contrato T-139), para la revisión: la carga usa el del catálogo. */
+export const flightLabels = {
+  trabajo_aereo: 'Trabajo aéreo',
+  instructor_inspector: 'Instructor o inspector',
+  piloto_solo: 'Piloto que actúa solo',
+  pilotos_alternados: 'Pilotos que se alternan',
+  auxiliar: 'Auxiliar de a bordo',
+} as const satisfies Record<FlightCategory, string>
+
+export const flightCategorySchema = z.enum(Object.keys(flightLabels) as [FlightCategory, ...FlightCategory[]])
 
 /** Valor del selector cuando la actividad no está en el catálogo: se cargan la edad y los años de la norma. */
 export const manualActivity = 'otra'
@@ -116,6 +131,9 @@ export function usesInsalubrityDeclaration(regime: DifferentialRegime | undefine
     && (choice === 'decreto_4257_art1_b' || choice === 'decreto_4257_art1_f' || choice === manualActivity)
 }
 
+/** Solo los aeronavegantes suman años por sus horas de vuelo (Decreto 4257/68 art. 3, contrato T-139). */
+export const usesFlightHours = (choice: ActivityChoice) => choice === 'decreto_4257_art3'
+
 /** Las telefonistas del Decreto 4645/72 son solo mujeres: con otro sexo, la API responde 422 (contrato T-121). */
 export const admitsSex = ({ sexos }: ActivityDetail, sex: string) => !sexos || sexos.some((value) => value === sex)
 export const sexLimit = ({ sexos }: ActivityDetail) =>
@@ -139,6 +157,14 @@ export const appliesGeneralRules = (result: DifferentialResult) => result.requis
 
 export type DifferentialDetail = readonly [label: string, value: string | number, kind: 'text' | 'number' | 'decimal' | 'date']
 
+/** Con dos o más actividades prorrateadas no hay un solo régimen, y la API no lo informa (contrato T-139). */
+export const differentialTitle = ({ regimen, actividades = [] }: DifferentialResult) =>
+  regimen ? differentialLabels[regimen] : `${actividades.length} actividades`
+
+/** El nombre de una actividad del detalle: sin código, la edad y los años son los que declaró el usuario. */
+export const computedActivityName = ({ actividad, regimen }: ComputedActivity) =>
+  actividad ? activityLabels[actividad] : `${differentialLabels[regimen]}, con requisitos declarados`
+
 /** Lo que informa `regimen_diferencial`, en el orden en que lo muestran el resultado y el Excel. */
 export function differentialDetails(result: DifferentialResult): DifferentialDetail[] {
   return [
@@ -148,8 +174,8 @@ export function differentialDetails(result: DifferentialResult): DifferentialDet
     ['Edad exigida (años)', result.edad_exigida, 'decimal'],
     ['Edad de referencia general (años)', result.edad_general, 'number'],
     ['Servicios exigidos en el régimen general (años)', result.anios_generales, 'number'],
-    ['Edad propia del régimen diferencial (años)', result.edad_regimen, 'number'],
-    ['Servicios exigidos en el régimen diferencial (años)', result.anios_regimen, 'number'],
+    ...(result.edad_regimen !== undefined ? [['Edad propia del régimen diferencial (años)', result.edad_regimen, 'number'] as const] : []),
+    ...(result.anios_regimen !== undefined ? [['Servicios exigidos en el régimen diferencial (años)', result.anios_regimen, 'number'] as const] : []),
     ['Meses comunes', result.meses_comunes, 'number'],
     ['Meses en el régimen diferencial', result.meses_en_regimen, 'number'],
     ...(result.anios_equivalentes !== undefined ? [['Años equivalentes', result.anios_equivalentes, 'decimal'] as const] : []),

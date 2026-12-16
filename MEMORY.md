@@ -26,6 +26,23 @@ Reglas:
 
 ## Claude
 
+### 2026-12-16 · humano/t141-frontend-varias-actividades · pantalla de aeronavegantes, Antártida y varias actividades (T-141, #393, etapa 6)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-139 (#391) y T-140 (#392), y también las etapas 5 (#384) y 7 (#390), de las que sale: es la que se mergea, con «Create a merge commit».
+- **Decisión:** debajo de los servicios va un bloque por régimen diferencial, y los dos regímenes se pueden mezclar (DESIGN.md §21.1ah). Las reglas de qué viaja están en `features/caso/differentialDraft.ts`. Con un régimen y una actividad, la solicitud viaja igual que antes.
+- **Decisión:** en tareas penosas, la casilla «Los servicios son de actividades distintas» pasa de un selector único a uno por servicio. Solo aparece con dos servicios o más.
+- **Decisión:** las horas de vuelo se cargan por función y por servicio. Cada cuántas suma un año lo dice el catálogo, no la pantalla.
+- **Decisión:** el resultado y el Excel suman la tabla «Tiempo computado en cada actividad».
+- **Arreglo en el contrato:** el control de Prism de T-139 seguía esperando 57 criterios y son 60. Se corrigió en `claude/t139-contrato-varias-actividades`, y T-140 y esta rama lo traen.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio, y `sitio:revisar`. 11 tests nuevos en `regimenesDiferenciales.test.tsx`. La suite completa da 537 de 548: los 11 que fallan son de casos, cuentas, ingreso con Google, inicio, recorrido y transiciones. Sin paralelismo quedan 3, dos de casos y uno de inicio, que fallan igual en una copia sin estos cambios.
+  - Seis e2e nuevos, tres con Prism y tres contra FastAPI: desde la pantalla salen exactos los tres ejemplos de T-139.
+  - La suite e2e, en Chrome: con Prism pasan 54 de 59 y con FastAPI, 41 de 46. Siete de los diez que fallan son los de siempre: buscan «Probar con un caso de ejemplo» y «120 remuneraciones» (#355 y #343). `calculadoras`, `case` y el `comparativo` de FastAPI fallaron por tiempo y pasan solos.
+  - En Chrome, contra el backend de la rama, a 1440, 820 y 390 px, en claro y oscuro: sin desborde ni errores en la consola. En la vista de impresión, la tabla nueva entra en A4.
+- **No verificado:** contra un expediente resuelto por ANSES.
+- **Pendiente:** falta la etapa 8 y comparar con los cálculos que va a pasar el humano. Los hallazgos de T-140 están en la sección 7 de `docs/etapas-5-a-8-regimenes-especiales.md`.
+- **Pendiente para la otra parte:** revisar el PR. Una actividad nueva del catálogo necesita su nombre corto y su rubro, como en T-123.
+
 ### 2026-12-16 · claude/t140-backend-varias-actividades · backend de aeronavegantes, Antártida y varias actividades (T-140, #392)
 
 - **Decisión:** las cuentas (bonificación, tope y prorrateo entre actividades) van en `motor/computo_diferencial.py`, con fracciones exactas. `motor/varias_actividades.py` agrupa los servicios por actividad. Con una sola sigue `motor/regimenes_diferenciales.py`.

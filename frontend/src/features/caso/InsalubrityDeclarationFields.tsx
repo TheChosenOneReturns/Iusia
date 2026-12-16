@@ -1,17 +1,11 @@
-import { formatIsoDate } from '../../lib/format'
 import type { ServiceInput } from './caseDraft'
 import { CaseInput, FoldedField } from './CaseFields'
+import { serviceTitle, type ServiceRow } from './differentialDraft'
 
 type Declaration = NonNullable<ServiceInput['declaracion_insalubridad']>
-export interface DeclarationRow {
-  /** El lugar del servicio en la carga, desde 0. */
-  index: number
-  id: number
-  service: ServiceInput
-}
 
 const empty: Declaration = { fecha: '', norma: '' }
-const isLoaded = ({ service: { declaracion_insalubridad: declaration } }: DeclarationRow) =>
+const isLoaded = ({ service: { declaracion_insalubridad: declaration } }: ServiceRow) =>
   Boolean(declaration?.fecha || declaration?.norma)
 
 /**
@@ -19,7 +13,7 @@ const isLoaded = ({ service: { declaracion_insalubridad: declaration } }: Declar
  * insalubre después de empezar el servicio, la API computa igual los meses anteriores y lo avisa en el resultado.
  */
 export function InsalubrityDeclarationFields({ rows, errors, folded, onChange }: {
-  rows: readonly DeclarationRow[]
+  rows: readonly ServiceRow[]
   errors: Record<string, string>
   /** Con «Otra actividad» no se sabe si es una tarea insalubre: va plegada. */
   folded: boolean
@@ -33,15 +27,15 @@ export function InsalubrityDeclarationFields({ rows, errors, folded, onChange }:
         el acto. Los meses anteriores se computan igual, y el resultado avisa que en sede administrativa pueden computarse solo
         desde la declaración.
       </p>
-      {rows.map(({ index, id, service }) => {
+      {rows.map((row) => {
+        const { index, id, service } = row
         const declaration = service.declaracion_insalubridad ?? empty
         const change = (field: Partial<Declaration>) => onChange(index, { ...declaration, ...field })
         const noEffect = declaration.fecha !== '' && service.desde !== '' && service.desde >= declaration.fecha
         return (
           <fieldset key={id} className="min-w-0">
             <legend className="mb-2 text-sm font-medium text-slate-700">
-              Declaración del servicio {index + 1}
-              {service.desde && service.hasta && ` · ${formatIsoDate(service.desde)} al ${formatIsoDate(service.hasta)}`}
+              {serviceTitle('Declaración del servicio', row)}
             </legend>
             <div className="grid min-w-0 gap-4 sm:grid-cols-2">
               <CaseInput id={'insalubridad-fecha-' + id} label="Fecha de la declaración" type="date"

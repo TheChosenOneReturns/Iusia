@@ -10,7 +10,8 @@ import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { MoneyDisplay, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { formatIsoDate, formatPeriodo } from '../../lib/format'
 import { criteria } from '../caso/caseDraft'
-import { appliesGeneralRules, differentialDetails, differentialLabels, type DifferentialDetail } from '../caso/differentialRegime'
+import { appliesGeneralRules, differentialDetails, differentialTitle, type DifferentialDetail } from '../caso/differentialRegime'
+import { DifferentialActivities } from './DifferentialActivities'
 import { regimeDetails, regimeText } from '../caso/specialRegime'
 import { RegimeSection } from '../caso/RegimeSection'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
@@ -368,7 +369,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 id="haber-differential-heading" className="surface-heading m-0">
-                  Régimen diferencial · {differentialLabels[result.regimen_diferencial.regimen]}
+                  Régimen diferencial · {differentialTitle(result.regimen_diferencial)}
                 </h2>
                 <StatusPill tone="official">Cómputo diferencial</StatusPill>
               </div>
@@ -390,6 +391,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                   </div>
                 ))}
               </dl>
+              {result.regimen_diferencial.actividades && <DifferentialActivities activities={result.regimen_diferencial.actividades} />}
             </section>
           )}
 

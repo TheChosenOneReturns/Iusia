@@ -21,10 +21,11 @@ test('conserva la carga y muestra el ejemplo rural del contrato en Prism', async
   const common = page.getByRole('group', { name: 'Servicio 1', exact: true }).getByLabel('Régimen del servicio')
   const rural = page.getByRole('group', { name: 'Servicio 2', exact: true }).getByLabel('Régimen del servicio')
   await expect(rural).toHaveValue('rural')
+  // Dos regímenes en un caso se prorratean entre los dos (T-141); ceguera no se combina con otro.
   await common.selectOption('construccion')
-  await page.getByRole('button', { name: 'Continuar' }).click()
-  await expect(page.getByText('Elegí un mismo régimen para todos los servicios diferenciales.')).toBeVisible()
+  await expect(page.getByText(/la edad y los servicios se prorratean entre todas/)).toBeVisible()
   await common.selectOption('')
+  await expect(page.getByText(/la edad y los servicios se prorratean entre todas/)).toHaveCount(0)
   await rural.selectOption('ceguera')
   // Ceguera elige la actividad del catálogo o, como acá, declara los requisitos de otra (T-55).
   await page.getByLabel(/^Actividad del régimen/).selectOption('otra')

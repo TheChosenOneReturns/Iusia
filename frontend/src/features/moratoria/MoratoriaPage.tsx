@@ -12,7 +12,7 @@ import { useCaseField } from '../../lib/caso/caseStore'
 import { formatPeriodo, formatPesos } from '../../lib/format'
 import { showToast } from '../../lib/toast'
 import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
-import { normalizeServiceMoratoria, withInsalubrityDeclaration, type CaseDetails, type ServiceInput } from '../caso/caseDraft'
+import { normalizeServiceMoratoria, withDifferentialData, type CaseDetails, type ServiceInput } from '../caso/caseDraft'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
 
@@ -207,8 +207,8 @@ export function MoratoriaPage() {
     .map((row): ServiceInput => {
       const servicio: ServiceInput & { id?: number } = { ...row, con_aportes: row.con_aportes ?? true }
       delete servicio.id
-      // La declaración de insalubridad es del régimen diferencial: acá no hace falta, y a medio cargar daría 422.
-      return withInsalubrityDeclaration(normalizeServiceMoratoria(servicio), false)
+      // Los datos de la actividad diferencial acá no hacen falta, y a medio cargar darían 422.
+      return withDifferentialData(normalizeServiceMoratoria(servicio))
     })
 
   const plan = useMutation({

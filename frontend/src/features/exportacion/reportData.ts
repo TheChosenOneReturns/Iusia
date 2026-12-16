@@ -1,7 +1,7 @@
 import type { components } from '../../api/schema'
 import { formatIsoDate } from '../../lib/format'
 import { accessRoutes, criteria } from '../caso/caseLabels'
-import { differentialDetails, differentialLabels } from '../caso/differentialRegime'
+import { computedActivityName, differentialDetails, differentialTitle } from '../caso/differentialRegime'
 import { regimeDetails, regimeLabels, scopeLabels } from '../caso/specialRegime'
 import { criterionLabels, equivalentYears, isEquivalence, routeLabels, supportLabels } from '../haber-inicial/haberLabels'
 import { tasasInteres } from '../intereses/tasasInteres'
@@ -156,7 +156,7 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
             : []),
         ] : []),
         ...(differential ? [
-          ['Régimen diferencial', differentialLabels[differential.regimen]],
+          ['Régimen diferencial', differentialTitle(differential)],
           ...differentialDetails(differential).map(([label, value, kind]) => [
             label, kind === 'decimal' ? decimalCell(String(value)) : kind === 'date' ? formatIsoDate(String(value)) : value,
           ]),
@@ -170,6 +170,15 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
           ['Prestación Adicional por Permanencia (PAP)', money(result.componentes.pap), result.anios_computados.pap],
         ],
       },
+      ...(differential?.actividades ? [{
+        name: 'Actividades diferenciales',
+        headers: ['Actividad', 'Edad exigida', 'Años de servicios exigidos', 'Meses trabajados', 'Meses bonificados', 'Meses computados', 'Años equivalentes'],
+        widths: [64, 14, 26, 18, 19, 19, 19],
+        rows: differential.actividades.map((activity) => [
+          computedActivityName(activity), activity.edad, activity.anios_servicios, activity.meses, activity.meses_bonificados ?? '',
+          activity.meses_computados, decimalCell(activity.anios_equivalentes),
+        ]),
+      }] : []),
       ...(result.suplemento_smvm || result.bono_previsional || result.bonificacion_zona_austral || result.total_mensual ? [{
         name: 'Cobro del mes', headers: ['Concepto', 'Importe', 'Fórmula', 'Norma', 'URL de la fuente'], widths: [34, 20, 72, 52, 62],
         rows: [

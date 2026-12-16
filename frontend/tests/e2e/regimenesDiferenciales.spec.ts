@@ -1,7 +1,8 @@
 import { expect, test } from './fixtures'
 import {
-  calculateConstruction, calculateEquivalence, calculateHazardous, calculateInsalubrity, calculateManual, calculateOil, calculateTrucker,
-  expectEquivalence, expectGeneralRules, expectInsalubrity, expectSubsidiaryProration,
+  calculateAntarctic, calculateConstruction, calculateEquivalence, calculateFlight, calculateHazardous, calculateInsalubrity,
+  calculateManual, calculateOil, calculateTrucker, calculateTwoActivities, expectAntarctic, expectEquivalence, expectFlight,
+  expectGeneralRules, expectInsalubrity, expectSubsidiaryProration, expectTwoActivities,
 } from './regimenesDiferenciales'
 
 // T-55 (#175) contra Prism: cada caso pide su ejemplo del contrato.
@@ -51,5 +52,28 @@ test('30 años en boca de pozo muestran las dos lecturas, también en un teléfo
   const response = await calculateEquivalence(page)
   expect(response.request().headers().prefer).toBe('example=equivalencia_diferencial')
   await expectEquivalence(page)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})
+
+// T-141 (#393): horas de vuelo, tiempo doble y más de una actividad.
+test('un aeronavegante carga sus horas de vuelo, también en un teléfono', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const response = await calculateFlight(page)
+  expect(response.request().headers().prefer).toBe('example=aeronavegante')
+  await expectFlight(page)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})
+
+test('los años en la Antártida valen doble', async ({ page }) => {
+  const response = await calculateAntarctic(page)
+  expect(response.request().headers().prefer).toBe('example=antartida')
+  await expectAntarctic(page)
+})
+
+test('dos actividades en un mismo caso, también en un teléfono', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const response = await calculateTwoActivities(page)
+  expect(response.request().headers().prefer).toBe('example=dos_actividades_diferenciales')
+  await expectTwoActivities(page)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
