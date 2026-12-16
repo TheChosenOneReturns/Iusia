@@ -209,7 +209,10 @@ A la derecha, la **ficha en carga** resume lo cargado (prestación, criterio, pe
    - Un plan de pagos (moratoria) aparece como un aviso, no como cientos de filas.
    - Después, la importación queda como una línea con lo que agregaste y **Importar otra**.
    - Si al calcular el motor dice que no hay remuneraciones en los 120 meses anteriores al cese, **Corregir la fecha de cese** te lleva al campo. Pasa cuando la fecha de cese es la de hoy y la persona dejó de trabajar antes.
-2. **Prestación y fechas:** prestación (jubilación ordinaria o prestación por edad avanzada), criterio de actualización (**Coeficientes oficiales** o **ISBIC judicial**), período de alta y fecha de cese.
+2. **Prestación y fechas:** prestación (jubilación ordinaria, prestación por edad avanzada o jubilación especial de la Ley 27.675), criterio de actualización (**Coeficientes oficiales** o **ISBIC judicial**), período de alta y fecha de cese.
+   - Con la **jubilación especial (Ley 27.675)** se piden también la **fecha de la solicitud** y la **fecha del diagnóstico**. Exige 50 años de edad y 10 desde el diagnóstico, contados a la solicitud, y 20 de servicios. El haber es el general.
+   - No hace falta decir cuál es la enfermedad. La fecha del diagnóstico queda en la solicitud del caso: la llevan el archivo que descargás y el PDF sellado, como adjunto. Tenelo en cuenta antes de mandarlos a otra persona.
+   - No se combina con un régimen especial ni con servicios diferenciales.
 3. **Datos del afiliado:** sexo a efectos del régimen, fecha de nacimiento y, si corresponden, hijos (para el cómputo por hijos y las tareas de cuidado).
 4. **Régimen de jubilación:** general o especial (docente, docente universitario, investigador, Magistratura y Ministerio Público, Servicio Exterior). Un régimen especial pide sus datos propios:
    - la **base del haber del régimen**: la remuneración del cargo al cese (docente, universitario, investigador) o el promedio de las últimas 120 remuneraciones (magistratura y servicio exterior), con la remuneración del cargo al cese como límite opcional;

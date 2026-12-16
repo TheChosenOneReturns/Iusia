@@ -39,6 +39,20 @@ Reglas:
   - Leer el documento. El contrato de T-130 (#373) se mergeó sin la revisión de antigravity, a pedido del humano: si algo no cierra, abrir un pedido.
   - #366 quedó sin tocar. Tiene conflictos solo en `MEMORY.md`, y la sección 7 del documento dice cómo destrabarlo.
 
+### 2026-12-16 · humano/t135-frontend-ley-27675 · pantalla de la jubilación de la Ley 27.675 (T-135, #381, etapa 5)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-133 (#379) y T-134 (#380): es la que se mergea, con «Create a merge commit».
+- **Decisión:** «Jubilación especial (Ley 27.675)» es una prestación más de la carga (DESIGN.md §21.1af). Con ella aparecen la fecha de la solicitud y la del diagnóstico, y no aparecen el régimen especial ni el régimen de cada servicio, que la API rechaza. El resultado se muestra como viene.
+- **Decisión:** el diagnóstico es un dato de salud. La carga no pregunta ni nombra la enfermedad, y al cambiar de prestación la fecha sale del borrador y de la solicitud ya armada. La lista de casos sigue diciendo «Jubilación ordinaria».
+- **Hallazgo:** el PDF sellado lleva adjunta la solicitud entera (`constancia.json`), también con la fecha del diagnóstico. La ayuda del campo y la guía de usuario lo avisan. La verificación pública no la muestra.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio, y `sitio:revisar`. 9 tests nuevos en `ley27675.test.tsx`. La suite completa da 515 de 522: los 7 que fallan son de casos, cuentas, inicio y recorrido, por tiempo, y pasan al correr cada archivo solo.
+  - Cuatro e2e nuevos, dos con Prism y dos contra FastAPI: desde la pantalla salen exactos los dos ejemplos de T-133.
+  - Los e2e de la carga y de los regímenes, en Chrome: con Prism pasan 21 de 21 y con FastAPI, 16 de 19. Los tres que fallan buscan «120 remuneraciones», que desde #343 aparece dos veces.
+  - En Chrome, contra el backend de la rama, a 1440, 820 y 390 px, en claro y oscuro: sin desborde ni errores en la consola.
+- **No verificado:** contra un expediente resuelto por ANSES, la vista de impresión y el resto de los e2e.
+- **Pendiente para la otra parte:** revisar el PR.
+
 ### 2026-12-16 · claude/t134-backend-ley-27675 · backend de la jubilación de la Ley 27.675 (T-134, #380)
 
 - **Decisión:** `motor/ley_27675.py` evalúa los requisitos a `fecha_solicitud`, y el haber lo calcula `calcular_haber_inicial`, como en la ordinaria. Movilidad, liquidación y comparativo no cambian: rige la movilidad general (art. 26).

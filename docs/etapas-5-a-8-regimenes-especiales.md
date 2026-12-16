@@ -12,7 +12,7 @@ El plan tiene ocho etapas. Las cuatro primeras están en `main` y faltan cuatro.
 | 2 | Movilidad propia de los regímenes especiales | En `main` (#358) |
 | 3 | Años diferenciales equivalentes, como reclamo posible | En `main` (#364) |
 | 4 | Prorrateo docente con servicios comunes | En `main` (#375) |
-| **5** | **Jubilación especial por VIH o hepatitis (Ley 27.675)** | **Contrato (#379) y backend (#380) hechos. Falta la pantalla (#381)** |
+| **5** | **Jubilación especial por VIH o hepatitis (Ley 27.675)** | **Hecha: contrato (#379), backend (#380) y pantalla (#381)** |
 | **6** | **Aeronavegantes, Antártida y dos regímenes en un caso** | **Falta. Queda una norma sin leer** |
 | **7** | **Invalidez y pensión en los regímenes especiales** | **Falta. Leyes leídas; falta ver cómo lo paga ANSES** |
 | **8** | **Derechos adquiridos y regímenes derogados** | **Falta. Textos anteriores leídos en parte** |
@@ -39,7 +39,7 @@ Cada etapa lleva tres PR, en este orden. Los dominios son los de [`AGENTS.md`](.
 
 ## 3. Etapa 5: jubilación especial de la Ley 27.675
 
-**Hoy:** la API la calcula con `prestacion: jubilacion_ley_27675`. La pantalla todavía no la ofrece.
+**Hoy:** la API la calcula con `prestacion: jubilacion_ley_27675`, y la carga del caso la ofrece como «Jubilación especial (Ley 27.675)».
 
 ### Qué dice la norma
 
@@ -75,9 +75,9 @@ Cada etapa lleva tres PR, en este orden. Los dominios son los de [`AGENTS.md`](.
 
 **Pantalla**
 
-- [ ] «Jubilación especial (Ley 27.675)» en la lista de prestaciones de `CaseWizard.tsx`, con su nombre en `caseLabels.ts` y `haberLabels.ts`.
-- [ ] La fecha del diagnóstico y la de la solicitud, solo con esa prestación.
-- [ ] No pedir qué enfermedad es: para el cálculo alcanza la fecha. Es un dato de salud y queda solo en el caso cifrado. La verificación pública de una constancia hoy no muestra la solicitud, y tiene que seguir así.
+- [x] «Jubilación especial (Ley 27.675)» en la lista de prestaciones de `CaseWizard.tsx`, con su nombre en `caseLabels.ts`. `haberLabels.ts` no cambia: nombra las otras vías, y la API nunca ofrece esta como alternativa.
+- [x] La fecha del diagnóstico y la de la solicitud, solo con esa prestación.
+- [x] No pedir qué enfermedad es: para el cálculo alcanza la fecha. Es un dato de salud y queda solo en el caso cifrado. La verificación pública de una constancia hoy no muestra la solicitud, y tiene que seguir así. El PDF sellado sí la lleva adjunta, con la fecha del diagnóstico: la carga lo avisa.
 
 ### Casos que tienen que andar (ficticios)
 
