@@ -200,6 +200,11 @@ export interface paths {
          *     `tareas_penosas_camionero_autonomo`), y un servicio en un lugar declarado insalubre después puede
          *     informar la declaración (`declaracion_insalubridad`, ejemplo `insalubre_con_declaracion_posterior`).
          *
+         *     Jubilación especial de la Ley 27.675 (`prestacion: jubilacion_ley_27675`, ejemplos
+         *     `jubilacion_ley_27675` y `jubilacion_ley_27675_con_hijos`): el haber es el general, PBU + PC + PAP (art. 25),
+         *     y cambian los requisitos, que se miden a `fecha_solicitud`: 50 años de edad, 20 de servicios y 10 desde
+         *     `fecha_diagnostico`. La API no pide ni informa cuál es la enfermedad.
+         *
          *     Además del haber, la respuesta trae la tasa de sustitución, el neto estimado (el total del mes menos el aporte
          *     al INSSJP), las otras vías de acceso cuando la prestación pedida no se cumple (edad avanzada y PUAM) y los topes
          *     aplicados que la Corte Suprema declaró inconstitucionales en algún caso, con el haber sin cada uno
@@ -2165,8 +2170,16 @@ export interface components {
             periodo_alta: components["schemas"]["Periodo"];
             /** @description Fecha de cese: fija los coeficientes de actualización de remuneraciones. */
             fecha_cese: components["schemas"]["Fecha"];
-            /** @enum {string} */
-            prestacion: "jubilacion_ordinaria" | "edad_avanzada";
+            /**
+             * @description - `jubilacion_ordinaria`: Ley 24.241 art. 19. La única con un régimen especial o servicios diferenciales.
+             *     - `edad_avanzada`: Ley 24.241 art. 34 bis, con la PBU al 70 %.
+             *     - `jubilacion_ley_27675`: jubilación especial para personas con VIH o hepatitis B o C (Ley 27.675 arts. 24
+             *       a 28; Res. SSS 42/2022). Exige `fecha_solicitud` y `fecha_diagnostico` (si falta una, 422). Con
+             *       `regimen` distinto de `general` o con servicios diferenciales, 422: la Res. SSS 42/2022 art. 3 la hace
+             *       compatible con los suplementos especiales, pero la API todavía no los calcula juntos.
+             * @enum {string}
+             */
+            prestacion: "jubilacion_ordinaria" | "edad_avanzada" | "jubilacion_ley_27675";
             /**
              * @description oficial = coeficientes de la SSSS; judicial_isbic = ISBIC hasta 02/2009 (Elliff, Blanco).
              * @default oficial
@@ -2200,12 +2213,22 @@ export interface components {
             zona_austral?: components["schemas"]["ZonaAustral"];
             actividad_diferencial?: components["schemas"]["ActividadDiferencial"];
             /**
-             * @description Fecha de la solicitud del beneficio. Solo la usan las ventanas de construcción (180 meses) y de la
-             *     Ley 20.475 (120 meses), que terminan en el cese o en la solicitud, la que da más meses en el régimen
-             *     (Res. SSS 18/2009; Ley 20.475 art. 2). Sin el campo, el cese. Tiene que ser posterior a la fecha de
-             *     nacimiento (si no, 422).
+             * @description Fecha de la solicitud del beneficio. Tiene que ser posterior a la fecha de nacimiento (si no, 422). La usan:
+             *     - las ventanas de construcción (180 meses) y de la Ley 20.475 (120 meses), que terminan en el cese o en la
+             *       solicitud, la que da más meses en el régimen (Res. SSS 18/2009; Ley 20.475 art. 2). Sin el campo, el cese;
+             *     - la edad de la PUAM en `alternativas`. Sin el campo, el cese;
+             *     - los requisitos de la Ley 27.675, que se miden ese día (art. 25). Con `prestacion: jubilacion_ley_27675`
+             *       es obligatoria (si falta, 422).
              */
             fecha_solicitud?: components["schemas"]["Fecha"];
+            /**
+             * @description Fecha del diagnóstico. Obligatoria con `prestacion: jubilacion_ley_27675`, que exige 10 años desde el
+             *     diagnóstico al pedirla (Ley 27.675 art. 25 inc. c); con otra prestación, 422. No puede ser posterior a
+             *     `fecha_solicitud` ni anterior al nacimiento (si no, 422).
+             *     Es un dato de salud (Ley 27.675 art. 6 inc. c; Ley 25.326 art. 2): la API no pide cuál es la enfermedad y la
+             *     respuesta informa los años cumplidos, no la fecha.
+             */
+            fecha_diagnostico?: components["schemas"]["Fecha"];
             /**
              * @description Pide el detalle mes por mes del promedio de las remuneraciones en relación de dependencia
              *     (`HaberInicialResultado.detalle_promedio`), por ejemplo para exportarlo. No cambia ningún importe. Sin
@@ -2530,6 +2553,8 @@ export interface components {
              *     - Si no se cumplen los requisitos de la prestación pedida: la prestación por edad avanzada (cuando se pidió
              *       la jubilación ordinaria en el régimen general, sin servicios diferenciales) y la PUAM.
              *     - Si se pidió la edad avanzada: también la jubilación ordinaria, que no reduce la PBU.
+             *     - Si se pidió la de la Ley 27.675 y no se cumple: la jubilación ordinaria, la edad avanzada y la PUAM. Al
+             *       revés no se ofrece, porque la API no sabe si hay un diagnóstico.
              *     Cada una dice si está disponible con lo que la API puede evaluar; lo demás va en `a_confirmar`.
              */
             alternativas?: components["schemas"]["AlternativaPrestacion"][];
@@ -2549,6 +2574,18 @@ export interface components {
              *     (esquema `Regimen`); los generales no se evalúan. Con servicios diferenciales: los del régimen
              *     diferencial o, si no se cumplen y sí los del art. 19, los del régimen general
              *     (`regimen_diferencial.requisitos_aplicados`).
+             *
+             *     Con `prestacion: jubilacion_ley_27675`, los del art. 25 de esa ley, a `fecha_solicitud`:
+             *     - "Edad": 50 años, varón o mujer.
+             *     - "Servicios con aportes": 20 años. Cuentan los planes de regularización (Res. SSS 42/2022 art. 1 inc. c) y,
+             *       para la mujer, los años por hijos (Ley 24.241 art. 22 bis), con un aviso y el criterio
+             *       `HIJOS_EN_LA_LEY_27675`. El exceso de edad compensa servicios, 2 años por 1, solo por encima de la edad
+             *       de la jubilación ordinaria: 65 el varón, 60 la mujer (inc. a).
+             *     - "Antigüedad del diagnóstico": 10 años.
+             *     - "Vigencia": solo si la solicitud es anterior a la publicación de la ley, el 18/07/2022. No se cumple.
+             *     `advertencias` suma lo que la API no puede evaluar: la incompatibilidad con el trabajo en relación de
+             *     dependencia (art. 27), la condición de la hepatitis (art. 24) y los servicios que no valen o que paga otra
+             *     caja (Res. SSS 42/2022 arts. 1 inc. b y 2).
              */
             requisitos: components["schemas"]["Requisito"][];
             trazabilidad: components["schemas"]["Paso"][];

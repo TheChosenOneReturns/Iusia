@@ -34,6 +34,7 @@ const NOMBRES: Record<string, string> = {
   diferencia: 'Diferencia',
   fallo_abarca_subsidios: 'El fallo abarca los subsidios',
   fecha_cese: 'Cese',
+  fecha_diagnostico: 'Diagnóstico',
   fecha_fallecimiento: 'Fallecimiento',
   fecha_invalidez: 'Invalidez',
   fecha_liquidacion: 'Fecha de la liquidación',

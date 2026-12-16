@@ -13,6 +13,7 @@ export const moratoriumRegimes = {
 export const benefits = {
   jubilacion_ordinaria: 'Jubilación ordinaria',
   edad_avanzada: 'Prestación por edad avanzada',
+  jubilacion_ley_27675: 'Jubilación especial (Ley 27.675)',
 } as const
 
 export const criteria = {

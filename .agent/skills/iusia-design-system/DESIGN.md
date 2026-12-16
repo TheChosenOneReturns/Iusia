@@ -1819,6 +1819,15 @@ Sobre el contrato T-130. No hay componentes nuevos: los requisitos, los pasos, l
 - **El prorrateo no se pide:** la ayuda de «Años de servicios en el régimen» dice que, si no alcanzan, se prorratean con los demás servicios. La pantalla no decide ni calcula nada.
 - **Años opcionales mal escritos:** el error dice qué cargar. Antes mostraba «Invalid input», en inglés.
 
+### 21.1af Jubilación especial de la Ley 27.675 (T-135)
+
+Sobre el contrato T-133. No hay componentes nuevos: los requisitos, los avisos y los criterios ya se muestran como vienen de la API.
+
+- **Una prestación más:** «Jubilación especial (Ley 27.675)». Con ella aparecen, en «Prestación y fechas», la fecha de la solicitud y la del diagnóstico, las dos obligatorias. No aparecen el régimen especial ni el régimen de cada servicio, que la API no combina.
+- **Dato de salud:** la carga nunca pregunta ni nombra la enfermedad. La ayuda del campo dice dónde queda la fecha: en la solicitud del caso, que el PDF sellado lleva adjunta.
+- **El diagnóstico no se arrastra:** al cambiar de prestación sale del borrador, a diferencia de los demás campos.
+- **Lista de casos:** el trámite sigue siendo «Jubilación ordinaria», como en la edad avanzada. La lista no dice que el caso es de esta ley.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

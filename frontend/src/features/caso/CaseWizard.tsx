@@ -49,6 +49,8 @@ const serviceRegimeOptions = { '': 'Servicio común', ...differentialLabels }
 const emptyThresholds = { edad: '', anios_servicios: '' }
 /** Qué ejemplo del contrato devuelve Prism para la solicitud armada (`initialExample`). */
 const mockExampleNotes = {
+  jubilacion_ley_27675: 'Con la jubilación de la Ley 27.675, muestra el ejemplo de un varón de 52 años con 22 de servicios.',
+  jubilacion_ley_27675_con_hijos: 'Con la jubilación de la Ley 27.675 y tareas de cuidado, muestra el ejemplo de una mujer con 18 años de servicios y dos hijos.',
   regimen_docente: 'Con la remuneración del cargo al cese, muestra el ejemplo docente.',
   docente_con_prorrateo: 'Con menos años docentes de los que pide la ley, muestra el ejemplo de 15 años docentes y 14 en un comercio.',
   docente_con_bonificacion: 'Con años en educación especial, muestra el ejemplo de 23 años docentes que cuentan 25.',
@@ -216,6 +218,12 @@ function CaseReview({ request }: { request: CaseRequest }) {
             <dd className="m-0 font-medium tabular-amount">{formatIsoDate(request.fecha_solicitud)}</dd>
           </div>
         )}
+        {request.fecha_diagnostico && (
+          <div>
+            <dt className="text-sm text-slate-600">Fecha del diagnóstico</dt>
+            <dd className="m-0 font-medium tabular-amount">{formatIsoDate(request.fecha_diagnostico)}</dd>
+          </div>
+        )}
         {request.otras_prestaciones !== undefined && (
           <div>
             <dt className="text-sm text-slate-600">Otras prestaciones (solo para el bono)</dt>
@@ -351,6 +359,7 @@ export function CaseWizard({
   const stepsWrapRef = useRef<HTMLDivElement>(null)
   const focusOnUpdate = useRef<'step' | 'errors' | null>(null)
   const showRegime = caseDetails.prestacion === 'jubilacion_ordinaria'
+  const isLey27675 = caseDetails.prestacion === 'jubilacion_ley_27675'
   const hasRegimeStep = showRegime && regime.regimen !== 'general'
   const order = hasRegimeStep ? [0, 0.5, 1, 2, 3] : [0, 1, 2, 3]
   // Si el régimen volvió al general estando en su paso, la carga sigue en los datos del caso.
@@ -372,7 +381,7 @@ export function CaseWizard({
   const showDeclaration = canUseDifferential && usesInsalubrityDeclaration(differentialRegime, activityChoice)
   const showRequestDate = canUseDifferential && usesRequestDate(differentialRegime)
   const mockExample = request && initialExample(request)
-  const showCare = canUseDifferential && !differentialRegime && caseDetails.afiliado.sexo === 'mujer'
+  const showCare = ((canUseDifferential && !differentialRegime) || isLey27675) && caseDetails.afiliado.sexo === 'mujer'
   const emptyCase = services.length === 0 && payRows.length === 0 && !caseDetails.periodo_alta && !caseDetails.fecha_cese
   // El motor dice qué dato corregir (T-64): la fecha de cese lleva de vuelta a ese campo.
   const ceseProblem = apiError?.detalles?.find(({ campo }) => campo === 'fecha_cese')?.problema
@@ -491,6 +500,14 @@ export function CaseWizard({
     clearErrors(key)
   }
 
+  function changeBenefit(prestacion: CaseDetails['prestacion']) {
+    // El diagnóstico es un dato de salud: no queda en el borrador de otra prestación, tampoco en la solicitud ya armada.
+    const keepsDiagnosis = prestacion === 'jubilacion_ley_27675'
+    setCaseDetails((current) => ({ ...current, prestacion, fecha_diagnostico: keepsDiagnosis ? current.fecha_diagnostico : undefined }))
+    if (!keepsDiagnosis && savedRequest?.fecha_diagnostico) setRequest(undefined)
+    clearErrors('prestacion', 'fecha_solicitud', 'fecha_diagnostico')
+  }
+
   /** Borra las claves de error y sus subclaves: `cargos` borra también `cargos.0.hasta`. */
   function clearErrorTrees(...fields: string[]) {
     setErrors((current) => Object.fromEntries(Object.entries(current).filter(([key]) =>
@@ -578,6 +595,8 @@ export function CaseWizard({
     }
     const details = detailsSchema.safeParse({
       ...caseDetails,
+      fecha_solicitud: isLey27675 ? requestDate : undefined,
+      fecha_diagnostico: isLey27675 ? caseDetails.fecha_diagnostico ?? '' : undefined,
       afiliado: {
         ...caseDetails.afiliado,
         hijos: showCare ? caseDetails.afiliado.hijos : undefined,
@@ -596,7 +615,9 @@ export function CaseWizard({
       if (differentialRegime && !canUseDifferential) {
         showErrors([{
           code: 'custom', path: ['servicios'],
-          message: 'Los servicios diferenciales requieren jubilación ordinaria y régimen general.',
+          message: isLey27675
+            ? 'La jubilación de la Ley 27.675 no se combina con servicios diferenciales: dejalos como servicio común o cambiá la prestación.'
+            : 'Los servicios diferenciales requieren jubilación ordinaria y régimen general.',
         }])
         return
       }
@@ -747,13 +768,26 @@ export function CaseWizard({
             <legend className="mb-3 text-sm font-bold text-slate-700">Prestación y fechas</legend>
             <div className={fieldGrid}>
               <CaseSelect id="prestacion" label="Prestación" options={benefits} required
-                value={caseDetails.prestacion} onChange={(value) => changeDetails('prestacion', value)} />
+                hint={isLey27675 ? 'Pide 50 años de edad, 20 de servicios y 10 desde el diagnóstico. El haber es el general.' : undefined}
+                value={caseDetails.prestacion} onChange={changeBenefit} />
               <CaseSelect id="criterio_actualizacion" label="Criterio de actualización" options={criteria} required
                 value={caseDetails.criterio_actualizacion} onChange={(value) => changeDetails('criterio_actualizacion', value)} />
               <CaseInput id="periodo_alta" label="Período de alta" type="month" required hint="AAAA-MM, por ejemplo 2026-11."
                 value={caseDetails.periodo_alta} error={errors.periodo_alta} onChange={(value) => changeDetails('periodo_alta', value)} />
               <CaseInput id="fecha_cese" label="Fecha de cese" type="date" required
                 value={caseDetails.fecha_cese} error={errors.fecha_cese} onChange={(value) => changeDetails('fecha_cese', value)} />
+              {isLey27675 && (
+                <>
+                  <CaseInput id="fecha_solicitud" label="Fecha de la solicitud" type="date" required
+                    hint="La edad y los años desde el diagnóstico se cuentan a esta fecha, no al cese."
+                    value={requestDate} error={errors.fecha_solicitud}
+                    onChange={(value) => { setRequestDate(value); clearErrors('fecha_solicitud', 'fecha_diagnostico') }} />
+                  <CaseInput id="fecha_diagnostico" label="Fecha del diagnóstico" type="date" required
+                    hint="Alcanza con la fecha: no hace falta decir cuál es la enfermedad. Queda en la solicitud del caso, que el PDF sellado lleva adjunta."
+                    value={caseDetails.fecha_diagnostico ?? ''} error={errors.fecha_diagnostico}
+                    onChange={(value) => changeDetails('fecha_diagnostico', value)} />
+                </>
+              )}
             </div>
           </fieldset>
           <fieldset className="min-w-0">
