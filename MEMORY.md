@@ -26,6 +26,25 @@ Reglas:
 
 ## Claude
 
+### 2026-12-16 · humano/t138-frontend-invalidez-pension-especial · pantalla de la invalidez y la pensión en los regímenes especiales (T-138, #387, etapa 7)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-136 (#385) y T-137 (#386), y también la etapa 5 (T-133 a T-135, #384), de la que sale: es la que se mergea, con «Create a merge commit».
+- **Decisión:** el retiro y la pensión suman un selector de régimen y sus datos (DESIGN.md §21.1ag). Lo primero es si la persona estaba en funciones; con «No», el cálculo es el general y no se pide nada más. En el régimen general, las solicitudes viajan igual que antes.
+- **Decisión:** el bloque «Régimen especial» del resultado pasa a `RegimeSection`, que comparten el haber inicial, el retiro y la pensión.
+- **Decisión:** el retiro pasa a Movilidad con su régimen. La pensión especial no ofrece proyectarla y dice por qué: la API no mueve una parte del cargo.
+- **Decisión:** la ayuda de «Condición del aportante» suma la regla de la Ley 27.675 (Res. SSS 42/2022 art. 4), que faltaba de la etapa 5. La condición la sigue declarando el usuario.
+- **Arreglos de impresión, en todos los resultados:** los criterios tapaban el último paso cuando la trazabilidad pasaba de hoja; ahora los pasos y los criterios van en bloque. La tabla de beneficiarios entra en A4.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio, y `sitio:revisar`. 15 tests nuevos en `invalidezPensionEspecial.test.tsx`. La suite completa da 536 de 537 en dos corridas, con una falla distinta en cada una (casos guardados e importación de la Historia Laboral), que pasan solas.
+  - Nueve e2e nuevos, cuatro con Prism y cinco contra FastAPI: desde la pantalla salen exactos los cuatro ejemplos de T-136.
+  - La suite e2e, en Chrome: con Prism pasan 53 de 56 (dos de liquidación fallaron por tiempo y pasan solos) y con FastAPI, 39 de 43. Los siete que fallan son los de siempre: cuatro buscan «Probar con un caso de ejemplo» y tres, «120 remuneraciones» (#355 y #343).
+  - En Chrome, contra el backend de la rama, a 1440, 820 y 390 px, en claro y oscuro: sin desborde ni errores en la consola. Se revisó el PDF de impresión de una pensión.
+- **No verificado:** contra un expediente resuelto por ANSES.
+- **Arreglo:** los dos e2e viejos de retiro y pensión entran directo a su pantalla; buscaban enlaces que sacó #355.
+- **Hallazgo (anterior a este cambio):** las seis tarjetas de «Empezar un trámite», en Inicio, son enlaces sin nombre accesible en Chrome. El `<article>` de adentro del enlace corta el nombre.
+- **Pendiente:** lo que no cubre está en la sección 5 de `docs/etapas-5-a-8-regimenes-especiales.md`. Siguen las etapas 6 y 8. Falta comparar con los cálculos que va a pasar el humano.
+- **Pendiente para la otra parte:** revisar el PR, y cambiar ese `<article>` de `InicioPage.tsx` por un `<div>`.
+
 ### 2026-12-16 · claude/t137-backend-invalidez-pension-especial · backend de la invalidez y la pensión en los regímenes especiales (T-137, #386)
 
 - **Decisión:** `motor/especial_en_contingencia.py` tiene las reglas de los cinco regímenes. `retiro_invalidez.py` y `pension.py` lo llaman solo si llega un régimen. El reparto al centavo, las garantías y la zona austral siguen igual y toman el haber que resulta.

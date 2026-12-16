@@ -957,6 +957,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   1. el afiliado, la fecha de invalidez, la incapacidad dictaminada (un dato de salud, §17) y la condición del aportante, declarada;
   2. el ingreso base (60 meses o simulado) y la concurrencia, plegada.
   - El resultado trae el ingreso base, los meses, el porcentaje, el haber con sus topes, el cobro del mes y la trazabilidad.
+- **Régimen especial** del cargo o del causante, en las dos: §21.1ag.
 - **Pensión:**
   - el causante (jubilado o en actividad), las fechas y hasta 20 beneficiarios, con vínculo, nacimiento, convivencia o incapacidad. Cada beneficiario es una tarjeta compacta (vínculo y datos clave) que se expande al editar, y una con error queda abierta;
   - el resultado trae la pensión del grupo, la prorrata y, por beneficiario, el derecho y su fundamento, la parte legal, la parte aplicada y el importe («Ver la parte de cada uno»).
@@ -1827,6 +1828,21 @@ Sobre el contrato T-133. No hay componentes nuevos: los requisitos, los avisos y
 - **Dato de salud:** la carga nunca pregunta ni nombra la enfermedad. La ayuda del campo dice dónde queda la fecha: en la solicitud del caso, que el PDF sellado lleva adjunta.
 - **El diagnóstico no se arrastra:** al cambiar de prestación sale del borrador, a diferencia de los demás campos.
 - **Lista de casos:** el trámite sigue siendo «Jubilación ordinaria», como en la edad avanzada. La lista no dice que el caso es de esta ley.
+
+### 21.1ag Regímenes especiales en el retiro y la pensión (T-138)
+
+Sobre el contrato T-136. Con «Régimen general», las dos pantallas y sus solicitudes quedan como antes.
+
+- **Dónde va:** el régimen es un selector más. En el retiro, en el primer paso, y sus datos abren el segundo, antes del ingreso base. En la pensión, al lado de la situación del causante, con los datos debajo. Son `ContingencyRegimeSelect` y `ContingencyRegimeFields`, que reusan las filas de cargos y el título de ejecución de la carga del caso.
+- **Primero, si estaba en funciones.** De eso depende todo lo demás. Con «No», desaparecen la base y el título, y un aviso dice que el cálculo va a ser el general.
+- **La base es una sola:** un importe o los cargos con sus períodos. La regla escrita arriba de los cargos es la de la invalidez o la muerte, que no es la de la jubilación ordinaria.
+- **Con un causante jubilado** no se pide la base, sino el suplemento que cobraba: obligatorio donde el recibo lo separa (docente, universitario e investigador) y opcional en magistrados y Servicio Exterior. La ayuda del haber dice qué incluye.
+- **El título de ejecución** ofrece solo lo que se puede excluir en cada caso. Si no hay nada que excluir, no aparece.
+- **Otro régimen empieza de cero**, salvo «en funciones», que es un dato de la persona.
+- **El resultado** suma el bloque «Régimen especial» con su ancla. Es `RegimeSection`, el mismo del haber inicial. En la pensión es del grupo: la parte de cada uno sigue en su tabla.
+- **El paso siguiente:** el retiro pasa a Movilidad con su régimen. La pensión especial no se puede proyectar, y en lugar del enlace va una nota que dice por qué.
+- **La condición del aportante** sigue siendo del usuario. Su ayuda suma la regla de la Ley 27.675, sin nombrar enfermedades, y en un docente o un investigador en funciones avisa que el régimen lo cuenta como regular.
+- **En papel**, los pasos y los criterios van en bloque y no en grilla: partida entre dos hojas, la grilla dejaba los criterios encima del último paso. La regla vale para todos los resultados.
 
 ### 21.2 Pendiente
 
