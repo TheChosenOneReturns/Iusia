@@ -2441,6 +2441,10 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-15 · antigravity/transiciones-de-navegacion · #365
+
+- **Decisión:** conservar el sistema de diseño de Iusia y distinguir el modo liviano automático de la preferencia de movimiento reducido. La navegación y el cambio de tema deben poder reconocerse aunque el equipo haya desactivado los adornos.
+- **Alcance:** navegación, acceso, menú de la cuenta y cambio de tema. Sin cambios en el contrato, el motor ni el contenido de Inicio.
 ### 2026-12-15 · antigravity/inicio-herramientas · PR #369 · #368
 
 - Prueba de diseño de `/inicio`. Se mantienen los colores por módulo y las viñetas grabadas. El pórtico concentra las acciones del caso y el espacio de trabajo reúne seis trámites y los accesos a herramientas.
