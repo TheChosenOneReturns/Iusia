@@ -3,11 +3,17 @@ import { useNavigate } from 'react-router'
 import {
   ArrowRight,
   ArrowUpRight,
+  Calculator,
+  CalendarClock,
+  CalendarDays,
   ChartNoAxesCombined,
   FileCheck2,
   FileJson,
   FileSpreadsheet,
   HeartPulse,
+  Plus,
+  Scale,
+  TrendingUp,
   Users,
   WalletCards,
   type LucideIcon,
@@ -31,13 +37,21 @@ type Request = components['schemas']['HaberInicialSolicitud']
 // Los casos recientes viajan aparte: Inicio está en el paquete principal y no carga el código de casos.
 const RecentCases = lazy(() => import('../casos/RecentCases').then((m) => ({ default: m.RecentCases })))
 
-/** Los trámites, cada uno con su denominación de color (DESIGN.md §5.6). Una línea por trámite: el resto está en su pantalla. */
-const procedures: { to: string; title: string; detail: string; icon: LucideIcon; modulo: Modulo; grabado: GrabadoVineta }[] = [
-  { to: '/caso', title: 'Haber inicial', detail: 'Jubilación ordinaria o por edad avanzada, PUAM, neto y reclamos, con cada norma.', icon: WalletCards, modulo: 'haber', grabado: 'balanza' },
-  { to: '/retiro-invalidez', title: 'Retiro por invalidez', detail: 'Ingreso base de 60 meses y porcentaje según el aportante.', icon: HeartPulse, modulo: 'retiro', grabado: 'faro' },
-  { to: '/pension', title: 'Pensión por fallecimiento', detail: 'Reparto entre cónyuge, conviviente e hijos.', icon: Users, modulo: 'pension', grabado: 'arbol' },
-  { to: '/movilidad', title: 'Movilidad', detail: 'El haber mes a mes, con la ley vigente o los tramos de un fallo.', icon: ChartNoAxesCombined, modulo: 'movilidad', grabado: 'reloj' },
-  { to: '/liquidacion', title: 'Liquidación de sentencia', detail: 'Diferencias, intereses y prescripción mes a mes.', icon: FileCheck2, modulo: 'liquidacion', grabado: 'monedas' },
+type Shortcut = { to: string; title: string; detail: string; icon: LucideIcon; modulo: Modulo }
+
+const procedures: (Shortcut & { grabado: GrabadoVineta })[] = [
+  { to: '/caso', title: 'Haber inicial', detail: 'Calculá la jubilación o la PUAM.', icon: WalletCards, modulo: 'haber', grabado: 'balanza' },
+  { to: '/retiro-invalidez', title: 'Retiro por invalidez', detail: 'Calculá el ingreso base y el retiro.', icon: HeartPulse, modulo: 'retiro', grabado: 'faro' },
+  { to: '/pension', title: 'Pensión por fallecimiento', detail: 'Distribuí el haber entre beneficiarios.', icon: Users, modulo: 'pension', grabado: 'arbol' },
+  { to: '/moratoria', title: 'Moratoria', detail: 'Revisá qué meses podés regularizar.', icon: CalendarClock, modulo: 'moratoria', grabado: 'reloj-arena' },
+  { to: '/movilidad', title: 'Movilidad', detail: 'Actualizá el haber mes a mes.', icon: ChartNoAxesCombined, modulo: 'movilidad', grabado: 'reloj' },
+  { to: '/liquidacion', title: 'Liquidación de sentencia', detail: 'Calculá diferencias e intereses.', icon: FileCheck2, modulo: 'liquidacion', grabado: 'monedas' },
+]
+
+const tools: Shortcut[] = [
+  { to: '/comparativo', title: 'Comparar escenarios', detail: 'Haberes y retroactivos por criterio', icon: Scale, modulo: 'comparativo' },
+  { to: '/calculadoras', title: 'Calculadoras', detail: 'Intereses y actualización de montos', icon: Calculator, modulo: 'calculadoras' },
+  { to: '/indices', title: 'Índices oficiales', detail: 'Series históricas y sus fuentes', icon: TrendingUp, modulo: 'indices' },
 ]
 
 function readText(file: File) {
@@ -56,46 +70,37 @@ function looksLikeRequest(value: unknown): value is Request {
   return typeof request.prestacion === 'string' && Array.isArray(request.servicios) && typeof request.afiliado === 'object'
 }
 
-/** El primer bloque del héroe: retomar el último haber o empezar (DESIGN.md §3.3). Va sobre la tinta. */
+/** El resultado de la sesión se puede retomar sin perder el acceso a la importación. */
 function ContinueCase({ calculation }: { calculation?: InitialCalculation }) {
-  if (!calculation) {
-    return (
-      <section aria-labelledby="inicio-continuar" className="inicio-continuar is-empty">
-        <div className="grid gap-1">
-          <h2 id="inicio-continuar" className="inicio-continuar-titulo">Todavía no calculaste un caso en esta sesión</h2>
-          <p className="m-0 prose-measure">
-            Cargá los datos del afiliado, sus servicios y remuneraciones para comenzar el cálculo.
-          </p>
-        </div>
-        <div className="inicio-continuar-acciones">
-          <ShellLink to="/caso" className="inicio-primario is-on-ink">
-            Cargar un caso <ArrowRight aria-hidden="true" size={16} />
-          </ShellLink>
-        </div>
-      </section>
-    )
-  }
-
-  const { result, criterion } = calculation
+  const result = calculation?.result
   return (
-    <section aria-labelledby="inicio-continuar" className="inicio-continuar">
-      <div className="grid gap-1">
-        <h2 id="inicio-continuar" className="inicio-continuar-titulo">Continuar donde dejaste</h2>
-        <p className="m-0">
-          Haber inicial · alta <time dateTime={result.periodo_alta} className="tabular-amount">{formatPeriodo(result.periodo_alta)}</time>
-          {' · '}{criterion ? criteria[criterion] : 'Modo simulación'} · datos de {formatPeriodo(result.version_datos)}
-        </p>
-      </div>
-      <div className="inicio-continuar-monto">
-        <span className="inicio-continuar-etiqueta">Haber inicial</span>
-        <MoneyDisplay amount={result.haber_inicial} className="inicio-valor-facial" />
-      </div>
+    <div className="inicio-continuar">
+      {result && (
+        <section aria-labelledby="inicio-continuar" className="inicio-resumen">
+          <h2 id="inicio-continuar" className="inicio-continuar-titulo">Continuar donde dejaste</h2>
+          <p className="m-0">
+            Haber inicial · alta <time dateTime={result.periodo_alta}>{formatPeriodo(result.periodo_alta)}</time>
+            {' · '}{calculation.criterion ? criteria[calculation.criterion] : 'Modo simulación'} · datos de {formatPeriodo(result.version_datos)}
+          </p>
+          <MoneyDisplay amount={result.haber_inicial} className="inicio-valor-facial" />
+        </section>
+      )}
       <div className="inicio-continuar-acciones">
-        <ShellLink to="/haber-inicial" className="inicio-primario is-on-ink">
-          Ver resultado <ArrowRight aria-hidden="true" size={16} />
+        {result ? (
+          <ShellLink to="/haber-inicial" className="inicio-primario is-on-ink">
+            Ver resultado <ArrowRight aria-hidden="true" size={16} />
+          </ShellLink>
+        ) : (
+          <ShellLink to="/caso" className="inicio-primario is-on-ink">
+            <Plus aria-hidden="true" size={18} /> Cargar un caso
+          </ShellLink>
+        )}
+        <ShellLink to="/caso" state={{ importar: true }} className="inicio-secundario is-on-ink">
+          <FileSpreadsheet aria-hidden="true" size={17} />
+          <span>Importar historia<span className="inicio-complemento"> laboral</span></span>
         </ShellLink>
       </div>
-    </section>
+    </div>
   )
 }
 
@@ -142,8 +147,9 @@ function OpenSavedRequest({ onCalculated }: { onCalculated: (calculation: Initia
 
   return (
     <>
-      <button type="button" className="inicio-pie-enlace" onClick={() => input.current?.click()} disabled={busy}>
-        <FileJson aria-hidden="true" size={16} strokeWidth={1.75} /> Abrir una solicitud guardada
+      <button type="button" className="inicio-abrir" onClick={() => input.current?.click()} disabled={busy}>
+        <FileJson aria-hidden="true" size={17} strokeWidth={1.75} />
+        <span>Abrir solicitud<span className="inicio-complemento"> guardada</span></span>
       </button>
       <input ref={input} type="file" accept="application/json,.json" className="visually-hidden" tabIndex={-1} aria-hidden="true" onChange={(event) => void open(event)} />
       {busy && <CalculatingState label="Calculando la solicitud…" />}
@@ -159,14 +165,9 @@ function Hoy() {
   const [hoy] = useState(() => new Date())
   const texto = fechaLarga.format(hoy)
   const iso = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`
-  return <p className="inicio-fecha"><time dateTime={iso}>{texto.charAt(0).toUpperCase() + texto.slice(1)}</time></p>
+  return <p className="inicio-fecha"><CalendarDays aria-hidden="true" size={15} /><time dateTime={iso}>{texto}</time></p>
 }
 
-/**
- * Inicio, casi limpio (DESIGN.md §11.2): el pórtico con la pregunta del día y sus dos acciones, los trámites como
- * atajos, los casos recientes y, al pie, las dos entradas con datos que ya se tienen. El grabado del tribunal se
- * imprime una vez por sesión.
- */
 export function InicioPage({
   calculation,
   onCalculated,
@@ -180,30 +181,48 @@ export function InicioPage({
       <header className="inicio-portico" data-entra={primeraVez || undefined}>
         <div className="inicio-portico-texto">
           <Hoy />
-          <h1 id="main-heading" tabIndex={-1} className="display-heading">¿Qué caso trabajamos hoy?</h1>
+          <h1 id="main-heading" tabIndex={-1} className="display-heading">¿Qué caso trabajamos <em>hoy?</em></h1>
           <ContinueCase calculation={calculation} />
         </div>
-        <div className="inicio-portico-arte" aria-hidden="true">
-          <PorticoIlustracion />
-        </div>
+        <PorticoIlustracion />
       </header>
 
       <section aria-labelledby="inicio-empezar" className="inicio-atajos">
-        <h2 id="inicio-empezar" className="inicio-seccion-titulo">Empezar un trámite</h2>
+        <div className="inicio-atajos-cabeza">
+          <h2 id="inicio-empezar" className="inicio-seccion-titulo">Empezar un trámite</h2>
+          <OpenSavedRequest onCalculated={onCalculated} />
+        </div>
         <ul role="list" className="atajos">
           {procedures.map(({ to, title, detail, icon: Icon, modulo, grabado }) => (
             <li key={to}>
               <ShellLink to={to} className="atajo" data-modulo={modulo}>
-                {/* La viñeta de la sección asoma al pasar el puntero (DESIGN.md §3.3.2). */}
-                <Vineta grabado={grabado} className="atajo-vineta" />
-                <span className="atajo-cabeza">
-                  <span className="atajo-icono"><Icon aria-hidden="true" size={21} strokeWidth={1.8} /></span>
-                  <span className="atajo-flecha" aria-hidden="true"><ArrowUpRight size={17} strokeWidth={1.9} /></span>
-                </span>
-                <span className="atajo-cuerpo">
-                  <span className="atajo-titulo">{title}</span>
+                <article className="atajo-contenido">
+                  <Vineta grabado={grabado} className="atajo-vineta" />
+                  <div className="atajo-cabeza">
+                    <span className="atajo-icono"><Icon aria-hidden="true" size={21} strokeWidth={1.8} /></span>
+                    <span className="atajo-flecha" aria-hidden="true"><ArrowUpRight size={17} strokeWidth={1.9} /></span>
+                  </div>
+                  <h3 className="atajo-titulo">{title}</h3>
+                  <p className="atajo-detalle">{detail}</p>
+                </article>
+              </ShellLink>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="inicio-herramientas" className="inicio-herramientas">
+        <h2 id="inicio-herramientas" className="inicio-seccion-titulo">Herramientas</h2>
+        <ul role="list" className="herramientas-lista">
+          {tools.map(({ to, title, detail, icon: Icon, modulo }) => (
+            <li key={to}>
+              <ShellLink to={to} className="inicio-herramienta" data-modulo={modulo}>
+                <Icon aria-hidden="true" size={23} strokeWidth={1.7} />
+                <span>
+                  <strong>{title}</strong>
                   <span className="atajo-detalle">{detail}</span>
                 </span>
+                <ArrowRight aria-hidden="true" size={16} />
               </ShellLink>
             </li>
           ))}
@@ -214,14 +233,6 @@ export function InicioPage({
       <Suspense fallback={null}>
         <RecentCases />
       </Suspense>
-
-      <footer className="inicio-pie">
-        <span>¿Ya tenés datos?</span>
-        <OpenSavedRequest onCalculated={onCalculated} />
-        <ShellLink to="/caso" state={{ importar: true }} className="inicio-pie-enlace">
-          <FileSpreadsheet aria-hidden="true" size={16} strokeWidth={1.75} /> Importar la Historia Laboral
-        </ShellLink>
-      </footer>
     </div>
   )
 }
