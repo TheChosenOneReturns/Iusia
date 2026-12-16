@@ -14,11 +14,12 @@ const nextId = (rows: readonly { id: number }[]) => Math.max(-1, ...rows.map(({ 
 type Change = <K extends keyof RegimeDraft>(field: K, value: RegimeDraft[K], clear?: string[]) => void
 type Errors = Record<string, string>
 
-function CargoRows({ regimen, rows, errors, onChange }: {
-  regimen: SpecialRegime
+/** Los cargos del régimen. `rule`: cómo toma la base la API, que cambia en el retiro y la pensión. */
+export function CargoRows({ rule, rows, errors, onChange }: {
+  rule: string
   rows: RegimeDraft['cargos']
   errors: Errors
-  onChange: Change
+  onChange: (field: 'cargos', value: RegimeDraft['cargos'], clear?: string[]) => void
 }) {
   const change = (index: number, field: 'cargo' | 'desde' | 'hasta' | 'remuneracion', value: string) =>
     onChange('cargos', rows.map((row, i) => i === index ? { ...row, [field]: value } : row),
@@ -27,7 +28,7 @@ function CargoRows({ regimen, rows, errors, onChange }: {
     <fieldset className="grid min-w-0 gap-3">
       <legend className="mb-1 text-sm font-bold text-slate-700">Cargos del régimen</legend>
       <p className="m-0 text-sm text-slate-700">
-        {cargoRules[regimen]} Cargá cada cargo con su remuneración al valor vigente al cese, sin aguinaldo. Un mismo cargo en
+        {rule} Cargá cada cargo con su remuneración al valor vigente al cese, sin aguinaldo. Un mismo cargo en
         distintos períodos va en filas con el mismo nombre.
       </p>
       {rows.map((row, index) => (
@@ -115,11 +116,13 @@ function SimultaneityFields({ draft, errors, onChange }: {
   )
 }
 
-function TitleFields({ regimen, draft, errors, onChange }: {
+/** `sinMaximo`: la pensión de un jubilado del régimen, que no lleva haber máximo. */
+export function TitleFields({ regimen, draft, errors, onChange, sinMaximo = false }: {
   regimen: SpecialRegime
   draft: RegimeDraft['titulo_ejecucion']
   errors: Errors
-  onChange: Change
+  onChange: (field: 'titulo_ejecucion', value: RegimeDraft['titulo_ejecucion'], clear?: string[]) => void
+  sinMaximo?: boolean
 }) {
   const change = <K extends keyof RegimeDraft['titulo_ejecucion']>(field: K, value: RegimeDraft['titulo_ejecucion'][K]) =>
     onChange('titulo_ejecucion', { ...draft, [field]: value },
@@ -143,8 +146,9 @@ function TitleFields({ regimen, draft, errors, onChange }: {
         <CaseInput id="titulo-fecha-firmeza" label="Fecha en que quedó firme" type="date" required value={draft.fecha_firmeza}
           error={error('fecha_firmeza')} onChange={(value) => change('fecha_firmeza', value)} />
         <CaseSelect id="titulo-alcance" label="Alcance de la sentencia" required emptyLabel="Elegí qué excluye"
-          options={scopeOptions(regimen)} value={draft.alcance} error={error('alcance')} onChange={(value) => change('alcance', value)}
-          hint={usesCargo(regimen) ? undefined : 'Este régimen no tiene la deducción del art. 9 ap. 2.'} />
+          options={scopeOptions(regimen, sinMaximo)} value={draft.alcance} error={error('alcance')} onChange={(value) => change('alcance', value)}
+          hint={!usesCargo(regimen) ? 'Este régimen no tiene la deducción del art. 9 ap. 2.'
+            : sinMaximo ? 'Esta pensión no lleva haber máximo.' : undefined} />
         <CaseInput id="titulo-fuente" label="Dónde lo dispone la sentencia" required hint="Considerando o punto resolutivo."
           value={draft.fuente} error={error('fuente')} onChange={(value) => change('fuente', value)} />
       </div>
@@ -272,7 +276,7 @@ function RegimeData({ regimen, draft, errors, onChange }: {
             onChange={(value) => onChange('ultimos_cinco_anios_en_el_pais', value)} />
         )}
       </div>
-      {base === 'cargos' && <CargoRows regimen={regimen} rows={draft.cargos} errors={errors} onChange={onChange} />}
+      {base === 'cargos' && <CargoRows rule={cargoRules[regimen]} rows={draft.cargos} errors={errors} onChange={onChange} />}
       {base === 'simultaneidad' && <SimultaneityFields draft={draft.simultaneidad} errors={errors} onChange={onChange} />}
       {usesLimit(regimen) && base === 'cargos' && (
         <p className="m-0 text-sm text-slate-700">El límite del haber sale de la suma de los cargos al cese.</p>

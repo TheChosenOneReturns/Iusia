@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { contractDate, contractMoney, contractMonth, optionalNonNegativeMoney } from '../../lib/contractFields'
 import { optionalZonaAustral } from '../garantias/zonaAustral'
+import { contingencyExample, type ContingencyFields } from './contingencyRegime'
 import { incomeBaseSchema } from './incomeBase'
 
 export const situationLabels = { jubilado: 'Jubilado', en_actividad: 'En actividad' } as const
@@ -63,7 +64,12 @@ export const emptyBeneficiary: Omit<BeneficiaryDraft, 'id'> = {
 }
 
 /** Ejemplo del contrato que Prism devuelve para la solicitud (sin él, el primero). */
-export function pensionExample(body: { causante: { accedio_sin_moratoria?: boolean }; beneficiarios: { zona_austral?: string }[] }) {
+export function pensionExample(body: {
+  causante: ContingencyFields & { accedio_sin_moratoria?: boolean }
+  beneficiarios: { zona_austral?: string }[]
+}) {
+  const regimen = contingencyExample(body.causante)
+  if (regimen) return regimen
   if (body.beneficiarios.some(({ zona_austral }) => zona_austral)) return 'zona_austral'
   if (body.causante.accedio_sin_moratoria) return 'con_bono'
   return undefined

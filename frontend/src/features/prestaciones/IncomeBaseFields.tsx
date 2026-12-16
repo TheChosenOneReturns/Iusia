@@ -9,11 +9,17 @@ import { contributorLabels, type IncomeBaseDraft } from './incomeBase'
 import { MonthlyLedger } from '../../components/ui/MonthlyLedger'
 import { remunerationText } from '../../components/ui/ledgerTexts'
 
-export function IncomeBaseFields({ value, onChange, onBusy, errors }: {
+/** La regla general y la de quienes alcanza la Ley 27.675, que vale también para el retiro y la pensión. */
+const contributorHint = 'Indicá la condición documentada en el caso. En la Ley 27.675, con 20 años de servicios cuenta como regular; '
+  + 'con 10, los meses exigidos bajan a 12 en los últimos 60 (Res. SSS 42/2022 art. 4).'
+
+export function IncomeBaseFields({ value, onChange, onBusy, errors, regularidad }: {
   value: IncomeBaseDraft
   onChange: (patch: Partial<IncomeBaseDraft>) => void
   onBusy: (busy: boolean) => void
   errors: Record<string, string>
+  /** La norma del régimen especial que da por regular a quien estaba en funciones. */
+  regularidad?: string
 }) {
   const lastRow = useRef(Math.max(-1, ...value.remuneraciones.map(({ id }) => id)) + 1)
   // Las remuneraciones de la carga del caso (T-66): con un botón, sin volver a importarlas.
@@ -35,7 +41,9 @@ export function IncomeBaseFields({ value, onChange, onBusy, errors }: {
       <legend className="mb-3 text-sm font-bold text-slate-700">Ingreso base</legend>
       <CaseSelect id="condicion_aportante" label="Condición del aportante" required
         options={contributorLabels} emptyLabel="Seleccioná una opción"
-        hint="Indicá la condición documentada en el caso." error={errors.condicion_aportante}
+        hint={regularidad
+          ? `Indicá la condición documentada en el caso. En funciones, este régimen cuenta como regular (${regularidad}): el haber general va con el 70 %.`
+          : contributorHint} error={errors.condicion_aportante}
         value={value.condicion_aportante} onChange={(condicion_aportante) => onChange({ condicion_aportante })} />
       <fieldset className="min-w-0">
         <legend className="text-sm font-bold text-slate-700">Origen de los importes</legend>

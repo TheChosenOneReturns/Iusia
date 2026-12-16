@@ -10,7 +10,15 @@ import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { formatIsoDate, formatPeriodo } from '../../lib/format'
 import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
+import { RegimeSection } from '../caso/RegimeSection'
+import { regimeText } from '../caso/specialRegime'
+import { regimenDelResultado } from '../movilidad/regimenMovil'
 import { BenefitEvidence, BenefitMessages, submitBenefit } from './BenefitMessages'
+import { ContingencyRegimeFields, ContingencyRegimeSelect } from './ContingencyRegimeFields'
+import {
+  changeContingency, contingencyFields, initialContingencyDraft, parseContingency, regimeErrors, regimeIssues,
+  regularityNorm, retirementRegimeDetails, withoutRegimeErrors, type ContingencyChange,
+} from './contingencyRegime'
 import { IncomeBaseFields } from './IncomeBaseFields'
 import { contributorLabels, emptyIncomeBase } from './incomeBase'
 import { retiroDraftSchema, retiroExample } from './retiroDraft'
@@ -47,6 +55,7 @@ export function RetiroResult({ result, focusResult, siguiente }: {
   const anchorItems = [
     { id: 'retiro-veredicto', label: 'Veredicto' },
     ...(hasMonthlyPayment(result) ? [{ id: 'retiro-cobro-section', label: 'Cobro del mes' }] : []),
+    ...(result.regimen_especial ? [{ id: 'retiro-regimen-sec', label: 'Régimen especial' }] : []),
     { id: 'retiro-requirements', label: 'Requisitos', count: result.requisitos.length },
     ...(result.advertencias.length > 0
       ? [{ id: 'benefit-warnings', label: 'Advertencias', count: result.advertencias.length }]
@@ -122,6 +131,13 @@ export function RetiroResult({ result, focusResult, siguiente }: {
         base={{ label: 'Haber del retiro', amount: result.haber_inicial }}
         caption="Haber del retiro, suplemento del 82 % del SMVM, bonificación por zona austral y bono previsional del mes de alta" />
 
+      {result.regimen_especial && (
+        <RegimeSection id="retiro-regimen" as="h3" regimen={result.regimen_especial.regimen}
+          pill={regimeText(result.regimen_especial.porcentaje, 'percent') + ' móvil'}
+          titulo={result.regimen_especial.titulo_ejecucion} details={retirementRegimeDetails(result.regimen_especial)}
+          nota={result.regimen_especial.suplemento === '0.00' ? 'El haber general ya alcanza el importe del régimen especial.' : undefined} />
+      )}
+
       <section className="surface grid gap-3.5 p-4 sm:p-6 scroll-mt-16" aria-labelledby="retiro-requirements">
         <div className="flex items-center gap-2.5">
           <span className="surface-icon"><ListChecks aria-hidden="true" size={18} strokeWidth={1.75} /></span>
@@ -160,6 +176,7 @@ export function RetiroPage() {
     otras_prestaciones: '', zona_austral: '',
   })
   const [income, setIncome] = useCaseField('retiro.ingreso', emptyIncomeBase)
+  const [regime, setRegime] = useCaseField('retiro.regimen', initialContingencyDraft)
   const [saved, setSaved] = useCaseField<RetiroResultado | undefined>('retiro.resultado', undefined)
   // La solicitud va con el resultado: el caso guardado conserva las dos, tal como se enviaron y llegaron.
   const [, setSolicitud] = useCaseField<Request | undefined>('retiro.solicitud', undefined)
@@ -170,7 +187,7 @@ export function RetiroPage() {
   const [step, setStep] = useCaseField('retiro.paso', 0)
   const validation = useRef<HTMLDivElement>(null)
   const calculation = useMutation({
-    // Con Prism, una solicitud con zona austral u otras prestaciones muestra el ejemplo del contrato que las trae.
+    // Con Prism, un régimen especial, la zona austral u otras prestaciones muestran el ejemplo del contrato que los trae.
     mutationFn: (body: Request) => apiClient.POST('/v1/retiro-invalidez', {
       body, ...(apiEnv.mode === 'mock' && retiroExample(body) ? { headers: { Prefer: `example=${retiroExample(body)}` } } : {}),
     }), gcTime: 0,
@@ -191,11 +208,20 @@ export function RetiroPage() {
     setDetails((current) => ({ ...current, afiliado: { ...current.afiliado, [key]: value } }))
   }
 
+  const changeRegime: ContingencyChange = (field, value, clear = [field]) => {
+    setRegime((current) => changeContingency(current, field, value))
+    setErrors((current) => withoutRegimeErrors(current, field === 'regimen' ? contingencyFields : clear))
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy || calculation.isPending) return
     const parsed = retiroDraftSchema.safeParse({ details, income })
-    const all = parsed.success ? {} : Object.fromEntries(parsed.error.issues.map(({ path, message }) => [path.slice(1).join('.'), message]))
+    const special = parseContingency(regime, 'retiro', details.fecha_invalidez)
+    const all = {
+      ...(parsed.success ? {} : Object.fromEntries(parsed.error.issues.map(({ path, message }) => [path.slice(1).join('.'), message]))),
+      ...(special.success ? {} : regimeIssues(special.issues)),
+    }
     // En el primer paso se validan solo sus campos; al calcular, todo, y se vuelve al primer paso con errores.
     const pending = step === 0 ? Object.fromEntries(Object.entries(all).filter(([field]) => retiroStepOf(field) === 0)) : all
     if (Object.keys(pending).length > 0) {
@@ -210,13 +236,14 @@ export function RetiroPage() {
       setStep(1)
       return
     }
-    if (parsed.success) calculation.mutate(parsed.data)
+    if (parsed.success && special.success) calculation.mutate({ ...parsed.data, ...special.data })
   }
 
   return (
     <div className="report-print grid min-w-0 gap-6">
       <PageHeader icon={HeartPulse} title="Retiro por invalidez" vineta="faro">
-        Determiná el ingreso base de los últimos 60 meses y el haber según la condición de aportante (Ley 24.241 art. 97).
+        Determiná el ingreso base de los últimos 60 meses y el haber según la condición de aportante (Ley 24.241 art. 97) y, si
+        corresponde, el régimen especial del cargo.
       </PageHeader>
 
       <form
@@ -246,12 +273,20 @@ export function RetiroPage() {
           <CaseInput id="porcentaje_incapacidad" label="Incapacidad dictaminada (%)" inputMode="decimal" required
             value={details.porcentaje_incapacidad} error={errors.porcentaje_incapacidad}
             onChange={(value) => updateDetails('porcentaje_incapacidad', value)} />
+          <ContingencyRegimeSelect contingency="retiro" value={regime.regimen} onChange={changeRegime} />
         </fieldset>}
         {step === 1 && <div className="paso-panel grid min-w-0 gap-5">
+        {regime.regimen !== 'general' && (
+          <fieldset disabled={calculation.isPending || busy} className="min-w-0">
+            <legend className="sr-only">Régimen especial</legend>
+            <ContingencyRegimeFields contingency="retiro" draft={regime} errors={regimeErrors(errors)} onChange={changeRegime} />
+          </fieldset>
+        )}
         <fieldset disabled={calculation.isPending || busy} className="min-w-0">
           <legend className="sr-only">Base del cálculo</legend>
           <IncomeBaseFields value={income} onChange={(patch) => setIncome((current) => ({ ...current, ...patch }))}
-            onBusy={setBusy} errors={errors} />
+            onBusy={setBusy} errors={errors}
+            regularidad={regime.regimen !== 'general' && regime.en_funciones === 'si' ? regularityNorm[regime.regimen] : undefined} />
         </fieldset>
         {/* Un borrador guardado antes de T-53 no tiene el campo. */}
         <OtherBenefitsField disabled={calculation.isPending || busy} value={details.otras_prestaciones ?? ''}
@@ -278,8 +313,10 @@ export function RetiroPage() {
         <>
           <RetiroResult result={result} focusResult={!calculation.isIdle} siguiente={
             <NextStep to="/movilidad" label="Proyectar con movilidad"
-              state={{ haber: result.haber_inicial, periodo_base: result.periodo_alta, origen: 'haber del retiro' }}
-              hint="Siguiente paso: actualizar este haber hasta hoy o hasta la fecha de una sentencia." />
+              state={{ haber: result.haber_inicial, periodo_base: result.periodo_alta, origen: 'haber del retiro', regimen_especial: regimenDelResultado(result) }}
+              hint={result.regimen_especial
+                ? 'Siguiente paso: actualizar este haber con la movilidad de su régimen, que pide la remuneración del cargo de cada mes.'
+                : 'Siguiente paso: actualizar este haber hasta hoy o hasta la fecha de una sentencia.'} />
           } />
         </>
       )}

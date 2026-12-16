@@ -11,7 +11,8 @@ import { MoneyDisplay, StepTraceList } from '../../components/ui/TraceabilityPri
 import { formatIsoDate, formatPeriodo } from '../../lib/format'
 import { criteria } from '../caso/caseDraft'
 import { appliesGeneralRules, differentialDetails, differentialLabels, type DifferentialDetail } from '../caso/differentialRegime'
-import { regimeDetails, regimeLabels, scopeLabels, type RegimeDetail } from '../caso/specialRegime'
+import { regimeDetails, regimeText } from '../caso/specialRegime'
+import { RegimeSection } from '../caso/RegimeSection'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { ConstanciaImpresa } from '../exportacion/ConstanciaImpresa'
 import { initialReport } from '../exportacion/reportData'
@@ -39,16 +40,6 @@ function detailText(value: DifferentialDetail[1], kind: DifferentialDetail[2]) {
   if (kind === 'decimal') return String(value).replace('.', ',')
   if (kind === 'date') return formatIsoDate(String(value))
   return String(value)
-}
-
-function regimeText(value: RegimeDetail[1], kind: RegimeDetail[2]) {
-  return kind === 'percent' ? String(value).replace('.', ',') + ' %' : String(value)
-}
-
-/** «Sin la deducción … y sin el haber máximo», para el aviso del título de ejecución. */
-function scopeText(scopes: readonly (keyof typeof scopeLabels)[]) {
-  const text = scopes.map((scope) => scopeLabels[scope]).join(' y ')
-  return text[0].toLowerCase() + text.slice(1)
 }
 
 type HaberInicialResultado = components['schemas']['HaberInicialResultado']
@@ -360,40 +351,13 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
           {!embedded && <FechasDeCeseSection request={calculation.request} />}
 
           {result.regimen_especial && (
-            <section
-              id="haber-regime-sec"
-              className="surface print-keep grid min-w-0 gap-4 p-4 sm:p-6 scroll-mt-16"
-              aria-labelledby="haber-regime-heading"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="haber-regime-heading" className="surface-heading m-0">
-                  Régimen especial · {regimeLabels[result.regimen_especial.regimen]}
-                </h2>
-                <StatusPill tone="official">
-                  {result.regimen_especial.metodo === 'simultaneidad'
-                    ? 'Adicional por simultaneidad'
-                    : result.regimen_especial.porcentaje.replace('.', ',') + ' % móvil'}
-                </StatusPill>
-              </div>
-              {result.regimen_especial.titulo_ejecucion && (
-                <p className="callout-banner m-0">
-                  Título de ejecución: {scopeText(result.regimen_especial.titulo_ejecucion)}. El resto del cálculo sigue la ley.
-                </p>
-              )}
-              <dl className="m-0 grid gap-3.5 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                {regimeDetails(result.regimen_especial).map(([label, value, kind]) => (
-                  <div key={label} className={kind === 'percent' ? 'verdict-kpi is-official' : 'verdict-kpi'}>
-                    <dt className="text-xs font-medium text-slate-600">{label}</dt>
-                    {kind === 'money'
-                      ? <dd className="m-0 text-base"><MoneyDisplay amount={String(value)} /></dd>
-                      : <dd className="m-0 text-base font-semibold tabular-amount text-slate-950">{regimeText(value, kind)}</dd>}
-                  </div>
-                ))}
-              </dl>
-              {result.regimen_especial.metodo !== 'simultaneidad' && result.regimen_especial.suplemento === '0.00' && (
-                <p className="m-0 text-sm text-slate-700">El haber general ya alcanza el importe del régimen especial.</p>
-              )}
-            </section>
+            <RegimeSection id="haber-regime" regimen={result.regimen_especial.regimen}
+              pill={result.regimen_especial.metodo === 'simultaneidad'
+                ? 'Adicional por simultaneidad'
+                : regimeText(result.regimen_especial.porcentaje, 'percent') + ' móvil'}
+              titulo={result.regimen_especial.titulo_ejecucion} details={regimeDetails(result.regimen_especial)}
+              nota={result.regimen_especial.metodo !== 'simultaneidad' && result.regimen_especial.suplemento === '0.00'
+                ? 'El haber general ya alcanza el importe del régimen especial.' : undefined} />
           )}
 
           {result.regimen_diferencial && (

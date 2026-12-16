@@ -4988,6 +4988,19 @@ a.case-thread-link:hover {
     overflow: visible;
   }
 
+  /* Una grilla que se parte entre hojas no agranda su fila, y los criterios tapaban el último paso: en papel van en bloque. */
+  :has(> .criterios-aplicados),
+  :has(> ol > li > .trace-details),
+  ol:has(> li > .trace-details) {
+    display: block;
+  }
+
+  :has(> .criterios-aplicados) > * + *,
+  :has(> ol > li > .trace-details) > * + *,
+  ol:has(> li > .trace-details) > li + li {
+    margin-block-start: 0.625rem;
+  }
+
   .print-keep,
   figure,
   tr,

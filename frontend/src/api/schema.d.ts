@@ -289,6 +289,10 @@ export interface paths {
          *     Garantías del mes de alta: el suplemento del art. 125 bis de la Ley 24.241, que cubre el retiro con
          *     aportes regulares (Res. SSS 25-E/2017 art. 2 inc. b), y el bono extraordinario previsional, que suma
          *     `otras_prestaciones` si llegan. `total_mensual` es el haber más los dos.
+         *
+         *     Regímenes especiales (`regimen` y `regimen_especial`, ejemplos `regimen_docente` y `regimen_magistrado`): con
+         *     la persona en funciones, al haber general se le suma la diferencia hasta el 82 % o el 85 % de la base del
+         *     régimen. Las reglas están en `RegimenEspecialContingencia`. Sin `regimen`, nada cambia.
          */
         post: operations["calcularRetiroInvalidez"];
         delete?: never;
@@ -372,6 +376,10 @@ export interface paths {
          *     (por ejemplo, su jubilación propia) al H del bono. Con varios, la API no puede representarla: no sabe
          *     cómo imputa ANSES las otras prestaciones de cada copartícipe al grupo. Entonces `otras_prestaciones`
          *     responde 422, y la respuesta advierte que el bono se calculó solo con la pensión del grupo.
+         *
+         *     Regímenes especiales (`causante.regimen` y `causante.regimen_especial`, ejemplos `regimen_docente` y
+         *     `regimen_magistrado`): la pensión del grupo llega al mismo porcentaje del haber del régimen. Las reglas están
+         *     en `RegimenEspecialContingencia`. Sin `regimen`, nada cambia.
          */
         post: operations["calcularPension"];
         delete?: never;
@@ -2429,6 +2437,96 @@ export interface components {
             simultaneidad?: components["schemas"]["SimultaneidadUniversitaria"];
             titulo_ejecucion?: components["schemas"]["TituloEjecucionEspecial"];
         };
+        /**
+         * @description Datos del régimen especial en el retiro por invalidez y en la pensión por fallecimiento (T-136). Es más chico
+         *     que `RegimenEspecialSolicitud` porque acá la ley no exige los años ni la edad de la jubilación ordinaria.
+         *
+         *     **En funciones.** El haber del régimen va solo si la persona se incapacitó o murió mientras ejercía el cargo
+         *     (Ley 24.016 art. 6; Ley 22.929 art. 8; Res. SSS 33/2009 anexo art. 1 incs. f y g; Ley 24.018 art. 30; Ley 22.731
+         *     art. 5). Lo declara `en_funciones`. Con `false`, el cálculo es el general, sin `regimen_especial` en la
+         *     respuesta y con un aviso; la base no hace falta y, si llega, no se usa.
+         *
+         *     **Retiro por invalidez** (circular PREV-11-51 de ANSES, para los docentes):
+         *     1. Haber general otorgado: 70 % o 50 % del ingreso base, acotado por el haber mínimo y el máximo. En `docente` e
+         *        `investigador`, en funciones, la persona cuenta como aportante regular (Res. SSS 33/2005 art. 6; Res. SSS
+         *        41/2005 art. 4): va el 70 % aunque `condicion_aportante` diga otra cosa, y la respuesta lo avisa. En los
+         *        demás regímenes la regularidad no se exige: `condicion_aportante` solo cambia cuánto es general y cuánto
+         *        suplemento. Quien no llega a ninguna de las dos condiciones informa `irregular_con_derecho`.
+         *     2. Haber del régimen: 82 % de la base, u 85 % en `investigador`.
+         *     3. Suplemento: máx(0; haber del régimen − haber general otorgado).
+         *     4. Deducción del art. 9 ap. 2 de la Ley 24.463 sobre el total, si hay suplemento, en `docente` (Res. SSS 33/2005
+         *        art. 8), `docente_universitario` (Res. SSS 33/2009 art. 3) e `investigador` (Res. SSS 41/2005 art. 5), con la
+         *        escala del alta (ver `Regimen`). En `magistrado` y `servicio_exterior`, ni deducción ni haber máximo.
+         *
+         *     **Pensión de quien estaba en actividad:** los mismos pasos para el grupo. El general y el del régimen se
+         *     multiplican antes por la suma de los porcentajes del art. 98, hasta el 100 %. El haber general del grupo lleva el
+         *     mínimo y el máximo, y la deducción va sobre la pensión del grupo.
+         *
+         *     **Pensión de un jubilado:** los porcentajes van sobre el haber más el `suplemento` que cobraba, sin el haber
+         *     máximo. En los tres regímenes con deducción, esta se calcula de nuevo sobre la pensión del grupo. La pensión no
+         *     baja del haber mínimo.
+         *
+         *     **Base** (una sola forma; otra combinación, 422). Con un jubilado no va ninguna.
+         *     - `docente`: `remuneracion_cargo` o `cargos`. Suma de los cargos y horas al cese.
+         *     - `docente_universitario`: igual, sin exigir 60 meses en el cargo (Res. SSS 33/2009 anexo art. 1 inc. f).
+         *     - `investigador`: igual, con un solo cargo. Con `cargos`, el que tenga 24 meses consecutivos, como en la
+         *       ordinaria. Si ninguno los tiene, el último: la invalidez no exige antigüedad (Ley 22.929 art. 8). Es el
+         *       criterio `INVESTIGADOR_SIN_24_MESES`.
+         *     - `magistrado`, `servicio_exterior`: `promedio_remuneraciones` o `cargos`. Promedio de las últimas 120
+         *       remuneraciones o, con menos, de las que haya (Ley 24.018 art. 30; Ley 22.731 art. 5). El límite de la
+         *       remuneración del cargo, que la ley fija para la jubilación ordinaria, no se aplica: es el criterio
+         *       `LIMITE_DEL_CARGO_SOLO_EN_LA_ORDINARIA`.
+         *
+         *     **Otros 422:** la fecha de alta anterior a la vigencia del régimen (ver `Regimen`); en `magistrado` y
+         *     `servicio_exterior`, una invalidez o un fallecimiento anterior al 07/04/2020, que se rige por el texto previo a la
+         *     Ley 27.546, y en `servicio_exterior`, cargos que empiezan desde esa fecha: son del régimen general (Ley 27.546
+         *     art. 13).
+         *
+         *     **Criterios** que la respuesta marca, además de los dos de arriba: `SUPLEMENTO_EN_INVALIDEZ_Y_PENSION`,
+         *     `DEDUCCION_EN_LA_PENSION_DEL_GRUPO` y `PENSION_ESPECIAL_SIN_MAXIMO`.
+         */
+        RegimenEspecialContingencia: {
+            /**
+             * @description true si se incapacitó o murió mientras ejercía el cargo del régimen. Obligatorio en el retiro y con el
+             *     causante en actividad (si falta, 422). Con el causante jubilado, 422. La API no lo verifica y lo avisa.
+             */
+            en_funciones?: boolean;
+            /**
+             * @description `docente`, `docente_universitario` e `investigador`: remuneración sujeta a aportes del cargo, o suma de
+             *     cargos y horas, cuando dejó de cobrar el sueldo, sin SAC. Mayor que cero (si no, 422).
+             */
+            remuneracion_cargo?: components["schemas"]["Monto"];
+            /**
+             * @description `magistrado` y `servicio_exterior`: promedio de las últimas 120 remuneraciones, o de las que haya, ya
+             *     actualizado (modo simulación). Mayor que cero (si no, 422).
+             */
+            promedio_remuneraciones?: components["schemas"]["Monto"];
+            /**
+             * @description Cargos del régimen con sus períodos y la remuneración de cada uno al valor vigente al cese. Al menos uno
+             *     tiene que llegar al mes del cese: `fecha_cese` en el retiro y la fecha del fallecimiento en la pensión. Si
+             *     no, 422.
+             */
+            cargos?: components["schemas"]["CargoRegimenEspecial"][];
+            /**
+             * @description Solo en el retiro y con `cargos` (si no, 422): último día en que cobró el sueldo, que la circular toma para
+             *     el 82 %. Puede ser posterior a la invalidez, por ejemplo después de una licencia paga, pero no anterior (422).
+             *     Sin el campo, la fecha de la invalidez.
+             */
+            fecha_cese?: components["schemas"]["Fecha"];
+            /**
+             * @description Solo con el causante jubilado (si no, 422): suplemento del régimen que cobraba al fallecer, antes de la
+             *     deducción. En el recibo va aparte del haber. Obligatorio en `docente`, `docente_universitario` e
+             *     `investigador`: sin suplemento, la circular manda calcularlo con el cargo a la fecha del fallecimiento, y la
+             *     API todavía no lo hace. En `magistrado` y `servicio_exterior` es opcional, porque `haber` puede traer todo
+             *     junto. Mayor que cero (si no, 422).
+             */
+            suplemento?: components["schemas"]["Monto"];
+            /**
+             * @description Con `sin_deduccion`, la deducción es cero. `sin_tope_maximo` saca el haber máximo del haber general
+             *     otorgado; con un causante jubilado responde 422, porque esa pensión no lleva haber máximo.
+             */
+            titulo_ejecucion?: components["schemas"]["TituloEjecucionEspecial"];
+        };
         CargoRegimenEspecial: {
             /**
              * @description Denominación del cargo o de las horas. Varias filas con el mismo `cargo` son el mismo cargo en distintos
@@ -2776,7 +2874,8 @@ export interface components {
         };
         /**
          * @description Solo viene con un régimen especial. El haber final sigue siendo `haber_inicial`. El orden del cálculo está en
-         *     el esquema `Regimen`.
+         *     el esquema `Regimen`; en el retiro por invalidez, en `RegimenEspecialContingencia`: `haber_general` es el 70 % o el
+         *     50 % del ingreso base, y `limite`, `metodo` y `simultaneidad` no vienen.
          */
         RegimenEspecialResultado: {
             regimen: components["schemas"]["Regimen"];
@@ -2920,6 +3019,50 @@ export interface components {
              */
             edad_exigida: components["schemas"]["Decimal"];
         };
+        /**
+         * @description Solo viene si se aplica un régimen especial y alguien tiene derecho a la pensión. Cuenta cómo se llega a la
+         *     pensión del grupo, que se reparte entre los beneficiarios y es `total_pensiones`. Las reglas están en
+         *     `RegimenEspecialContingencia`.
+         */
+        RegimenEspecialPensionResultado: {
+            regimen: components["schemas"]["Regimen"];
+            /** @description Solo con el causante en actividad: "82" o "85" (investigador). */
+            porcentaje?: components["schemas"]["Porcentaje"];
+            /** @description Solo con el causante en actividad: la remuneración del cargo o el promedio, según el régimen. */
+            base?: components["schemas"]["Monto"];
+            /**
+             * @description Haber del régimen del causante. En actividad, porcentaje × base. Jubilado, el haber más el suplemento que
+             *     cobraba, antes de la deducción.
+             */
+            haber_regimen: components["schemas"]["Monto"];
+            /** @description Suma de los porcentajes legales de quienes tienen derecho, hasta 100. */
+            porcentaje_grupo: components["schemas"]["Porcentaje"];
+            /** @description porcentaje_grupo × haber_regimen, redondeado al centavo. */
+            pension_regimen: components["schemas"]["Monto"];
+            /**
+             * @description Parte de la Ley 24.241. En actividad, porcentaje_grupo × `haber_base`, acotado por el haber mínimo y el
+             *     máximo del alta. Jubilado, porcentaje_grupo × el haber sin el suplemento; falta si no se informó aparte.
+             */
+            pension_general?: components["schemas"]["Monto"];
+            /**
+             * @description máx(0; pension_regimen − pension_general): la parte del suplemento en la pensión del grupo. Falta con
+             *     `pension_general`.
+             */
+            suplemento?: components["schemas"]["Monto"];
+            /**
+             * @description Docente, docente universitario e investigador: deducción del art. 9 ap. 2 de la Ley 24.463 sobre la pensión
+             *     del grupo. "0.00" sin suplemento, si la pensión no supera el umbral o si un título de ejecución la excluye.
+             *     Falta en magistrado y servicio exterior.
+             */
+            deduccion?: components["schemas"]["Monto"];
+            /**
+             * @description Viene con `deduccion`, como en `RegimenEspecialResultado`.
+             * @enum {string}
+             */
+            escala_deduccion?: "res_sss_6_2009" | "ley_25239";
+            /** @description Solo con `titulo_ejecucion` en la solicitud: el alcance aplicado. */
+            titulo_ejecucion?: ("sin_deduccion" | "sin_tope_maximo")[];
+        };
         RetiroInvalidezSolicitud: {
             /** @description Período de alta: fija el haber mínimo y el máximo que informa la respuesta. */
             periodo_alta: components["schemas"]["Periodo"];
@@ -2967,11 +3110,21 @@ export interface components {
              *     prestación del SIPA, y lo advierte.
              */
             zona_austral?: components["schemas"]["ZonaAustral"];
+            /**
+             * @description Régimen del cargo que ejercía (T-136). Con `general`, que es el valor por defecto, `regimen_especial` no
+             *     corresponde (422). Con otro, es obligatorio.
+             */
+            regimen?: components["schemas"]["Regimen"];
+            regimen_especial?: components["schemas"]["RegimenEspecialContingencia"];
         };
         RetiroInvalidezResultado: {
             periodo_alta: components["schemas"]["Periodo"];
             fecha_invalidez: components["schemas"]["Fecha"];
-            /** @enum {string} */
+            /**
+             * @description La aplicada. Es la de la solicitud, salvo en un docente o un investigador en funciones, que cuenta como
+             *     regular.
+             * @enum {string}
+             */
             condicion_aportante: "regular" | "irregular_con_derecho";
             /** @description IB redondeado al centavo. El haber se calcula sobre este valor. */
             ingreso_base: components["schemas"]["Monto"];
@@ -2979,9 +3132,15 @@ export interface components {
             meses_computados?: number;
             /** @description "70" para el aportante regular, "50" para el irregular con derecho. */
             porcentaje_aplicado: components["schemas"]["Porcentaje"];
-            /** @description Haber del retiro, después de los topes si corresponden (ver `tope_aplicado`). */
+            /**
+             * @description Haber del retiro, después de los topes si corresponden (ver `tope_aplicado`). Con un régimen especial y
+             *     suplemento, el total menos la deducción.
+             */
             haber_inicial: components["schemas"]["Monto"];
-            /** @description porcentaje_aplicado × ingreso_base, redondeado al centavo. */
+            /**
+             * @description porcentaje_aplicado × ingreso_base, redondeado al centavo. Con un régimen especial y suplemento, el haber
+             *     general otorgado más el suplemento, antes de la deducción.
+             */
             haber_sin_topes: components["schemas"]["Monto"];
             /** @enum {string} */
             tope_aplicado: "ninguno" | "minimo" | "maximo";
@@ -3003,6 +3162,12 @@ export interface components {
              *     bonificación por zona austral y el bono, que no integra el haber.
              */
             total_mensual?: components["schemas"]["Monto"];
+            regimen_especial?: components["schemas"]["RegimenEspecialResultado"];
+            /**
+             * @description "Incapacidad" y "Edad". Si se aplica un régimen especial, también "En funciones". La edad no impide el retiro en
+             *     `docente_universitario`, `investigador` y `magistrado`, que admiten cualquiera (Res. SSS 33/2009 anexo art. 1
+             *     inc. f; Ley 22.929 art. 8; Ley 24.018 art. 30), y en `servicio_exterior` la ordinaria es 65 para los dos sexos.
+             */
             requisitos: components["schemas"]["Requisito"][];
             trazabilidad: components["schemas"]["Paso"][];
             advertencias: string[];
@@ -3040,7 +3205,12 @@ export interface components {
         CausantePension: {
             /** @enum {string} */
             situacion: "jubilado" | "en_actividad";
-            /** @description Jubilado: haber que cobraba al fallecer, sin el suplemento del art. 125 bis ni el bono. */
+            /**
+             * @description Jubilado: haber que cobraba al fallecer, sin el suplemento del art. 125 bis ni el bono. Con un régimen
+             *     especial, sin el suplemento del régimen, que va en `regimen_especial.suplemento`, y antes de la deducción del
+             *     art. 9 de la Ley 24.463. En `magistrado` y `servicio_exterior` puede ser el haber completo, sin informar el
+             *     suplemento.
+             */
             haber?: components["schemas"]["Monto"];
             /**
              * @description Jubilado: accedió a la jubilación sin moratoria (Leyes 24.476, 25.994 art. 6, 26.970 o 27.705), así que
@@ -3064,6 +3234,13 @@ export interface components {
             remuneraciones?: components["schemas"]["Remuneracion"][];
             /** @description En actividad, modo simulación: IB ya actualizado al fallecimiento. */
             ingreso_base?: components["schemas"]["Monto"];
+            /**
+             * @description Régimen del causante (T-136): el del cargo que ejercía o el de su jubilación. Con `general`, que es el valor
+             *     por defecto, `regimen_especial` no corresponde (422). Con otro, es obligatorio, salvo con el causante jubilado
+             *     de `magistrado` o `servicio_exterior`.
+             */
+            regimen?: components["schemas"]["Regimen"];
+            regimen_especial?: components["schemas"]["RegimenEspecialContingencia"];
         };
         BeneficiarioPensionSolicitud: {
             /** @enum {string} */
@@ -3098,7 +3275,9 @@ export interface components {
             /**
              * @description Haber del causante (jubilado) o prestación de referencia del art. 97 (en actividad, sin
              *     topes), redondeado al centavo. La pensión del grupo es la suma de los porcentajes, hasta el
-             *     100 %, sobre este valor, acotada con el haber mínimo y el máximo.
+             *     100 %, sobre este valor, acotada con el haber mínimo y el máximo. Con un jubilado de un régimen especial,
+             *     incluye el suplemento que cobraba; en actividad, es solo la referencia general, y `regimen_especial` trae
+             *     la del régimen.
              */
             haber_base: components["schemas"]["Monto"];
             /** @description Solo en actividad. IB redondeado al centavo. */
@@ -3110,8 +3289,9 @@ export interface components {
             porcentaje_legal_total: components["schemas"]["Porcentaje"];
             /** @description true si `porcentaje_legal_total` superó 100 y las partes se redujeron a prorrata. */
             prorrata_aplicada: boolean;
-            /** @description Suma de las partes: es la pensión del grupo, con prorrata o con tope, sin diferencias de centavos. */
+            /** @description Suma de las partes: es la pensión del grupo, con prorrata, con tope o con el régimen especial, sin diferencias de centavos. */
             total_pensiones: components["schemas"]["Monto"];
+            regimen_especial?: components["schemas"]["RegimenEspecialPensionResultado"];
             /**
              * @description Suplemento del art. 125 bis de la pensión del grupo, que es un solo beneficio: su haber es
              *     `total_pensiones`. Aplica si el causante jubilado accedió sin moratoria o, en actividad, era aportante
