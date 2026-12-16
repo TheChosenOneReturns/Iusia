@@ -12,15 +12,15 @@
       "id": "usr_4f8k2m9q",
       "nombre": "Laura Ficticia"
     },
-    "version_motor": "1.3.0",
+    "version_motor": "1.4.0",
     "commit": "87d2d87",
     "version_datos": "2026-12",
     "huella_datos": "sha256:ac73f880bd691d03ddd1de5d73013172c7fce99ade98390c0cbf5a4f1187e807",
     "huella_solicitud": "sha256:2986af54032c7bb209cba704cbc80bd31cf908d0de0eeeaf09830a7a6822dc6b",
     "huella_respuesta": "sha256:4b7ab0284c026ffcbbd7fbd641f4e67b1cce74783f6153c14af81752bff45832",
     "huella_anterior": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
-    "huella_registro": "sha256:f891a154b9feb8ad9bc76b09c48d2e018ff25de0a92198d541e3f4cac9040d3a",
-    "firma": "ed25519:go2vIphvdru3wDHjEo7YH05YNYycGI6jujbqXwvIywkyY5K8B_DwgnRzehWS0N3teQlz8wenSRKd9lANX3xDAw",
+    "huella_registro": "sha256:1d91b297b1ec62410d69bae392d212f52d38cdafef3d79029c10dabf0a4d3b9f",
+    "firma": "ed25519:voe7bs7uctACmzhBrAL_-Sby4mGTc_tyDspvkQl5F3w1WGHEYzy5Hp_ksyMA2bJ-CRbYOps8K_f59KAIs7eEBw",
     "solicitud": {
       "periodo_alta": "2026-11",
       "fecha_cese": "2026-10-31",

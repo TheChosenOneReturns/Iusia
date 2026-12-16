@@ -211,6 +211,7 @@ class RegimenEspecialEntrada(_Estricto):
     anios_servicios_regimen: int | None = Field(default=None, ge=0)
     anios_continuos_regimen: int | None = Field(default=None, ge=0)
     anios_frente_a_alumnos: int | None = Field(default=None, ge=0)
+    anios_escuelas_desfavorables: int | None = Field(default=None, ge=0)
     ultimo_cese_en_regimen: bool | None = None
     ultimos_cinco_anios_en_el_pais: bool | None = None
     simultaneidad: SimultaneidadEntrada | None = None
@@ -396,6 +397,7 @@ class HaberInicialEntrada(_Estricto):
             base=Decimal(base) if base is not None else None,
             anios_servicios_regimen=especial.anios_servicios_regimen,
             anios_frente_a_alumnos=especial.anios_frente_a_alumnos,
+            anios_escuelas_desfavorables=especial.anios_escuelas_desfavorables,
             ultimo_cese_en_regimen=especial.ultimo_cese_en_regimen,
             remuneracion_cargo_cese=Decimal(cese) if cese is not None else None,
             cargos=tuple(c.a_motor() for c in especial.cargos or ()),

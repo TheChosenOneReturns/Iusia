@@ -3,10 +3,12 @@ import deductionRequest from '../../../contracts/ejemplos/haber-inicial-docente-
 import titleRequest from '../../../contracts/ejemplos/haber-inicial-docente-titulo.solicitud.json' with { type: 'json' }
 import magistrateRequest from '../../../contracts/ejemplos/haber-inicial-magistrado.solicitud.json' with { type: 'json' }
 import simultaneityRequest from '../../../contracts/ejemplos/haber-inicial-universitaria-simultanea.solicitud.json' with { type: 'json' }
+import prorationRequest from '../../../contracts/ejemplos/haber-inicial-docente-prorrateo.solicitud.json' with { type: 'json' }
+import bonusRequest from '../../../contracts/ejemplos/haber-inicial-docente-bonificacion.solicitud.json' with { type: 'json' }
 import { archivoDePlanilla } from './planilla'
 
 /**
- * Recorridos de T-56 (#176) con las solicitudes de los ejemplos de T-50. Los usan `regimenesEspeciales.spec.ts`
+ * Recorridos de T-56 (#176) y T-132 con las solicitudes de los ejemplos de T-50 y T-130. Los usan `regimenesEspeciales.spec.ts`
  * (Prism) y `regimenesEspeciales.integration.ts` (FastAPI): cada uno carga el caso, calcula y devuelve la respuesta.
  */
 type Cargo = { cargo: string; desde: string; hasta: string; remuneracion: string }
@@ -20,8 +22,10 @@ type SpecialExample = {
   regimen: string
   regimen_especial: {
     cargos?: Cargo[]
+    remuneracion_cargo?: string
     anios_servicios_regimen: number
     anios_frente_a_alumnos?: number
+    anios_escuelas_desfavorables?: number
     anios_continuos_regimen?: number
     ultimo_cese_en_regimen?: boolean
     simultaneidad?: { mejor_cargo: Cargo; horas_semanales: number; periodos: { desde: string; hasta: string }[] }
@@ -34,6 +38,8 @@ export const specialExamples = {
   deduction: deductionRequest.value as SpecialExample,
   title: titleRequest.value as SpecialExample,
   magistrate: magistrateRequest.value as SpecialExample,
+  proration: prorationRequest.value as SpecialExample,
+  bonus: bonusRequest.value as SpecialExample,
   /** Con simultaneidad la API no evalúa el último cese, así que la carga no lo pide ni lo manda. */
   simultaneity: {
     ...simultaneity,
@@ -161,6 +167,43 @@ export async function calculateSimultaneity(page: Page) {
     await period.getByLabel(/^Período simultáneo hasta/).fill(periods[0].hasta)
   })
   return calculate(page, input)
+}
+
+/** 15 años docentes y 14 en un comercio: se carga como siempre, con todos los servicios. */
+export async function calculateProration(page: Page) {
+  const input = specialExamples.proration
+  await loadCase(page, input, async () => {
+    await page.getByLabel(/^Remuneración del cargo al cese/).fill(money(input.regimen_especial.remuneracion_cargo!))
+  })
+  return calculate(page, input)
+}
+
+/** 23 años docentes, 6 en educación especial. Antes, más años que los del régimen se marcan sin llamar a la API. */
+export async function calculateBonus(page: Page) {
+  const input = specialExamples.bonus
+  await loadCase(page, input, async () => {
+    await page.getByLabel(/^Remuneración del cargo al cese/).fill(money(input.regimen_especial.remuneracion_cargo!))
+    const hardship = page.getByLabel(/^Años en escuelas muy desfavorables/)
+    await hardship.fill('24')
+    await page.getByRole('button', { name: 'Continuar' }).click()
+    await expect(hardship).toHaveAttribute('aria-invalid', 'true')
+    await hardship.fill(String(input.regimen_especial.anios_escuelas_desfavorables))
+  })
+  return calculate(page, input)
+}
+
+export async function expectProration(page: Page) {
+  const requirements = page.getByRole('region', { name: 'Requisitos' })
+  await expect(requirements).toContainText('14 comunes + 15 docentes × 30 / 25 = 32 años equivalentes; se exigen 30.')
+  await expect(requirements).toContainText('se exigen 58 años y 2 meses por el prorrateo')
+  await expect(page.getByText(/Cambian los requisitos, no el porcentaje/)).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toContainText('$ 1.312.000,00')
+}
+
+export async function expectBonus(page: Page) {
+  await expect(page.getByRole('region', { name: 'Requisitos' }))
+    .toContainText('más 2 años por 6 años en escuelas muy desfavorables o de educación especial: 25 años')
+  await expect(page.getByRole('list', { name: 'Pasos del cálculo' })).toContainText('Años docentes con la bonificación de 4 por 3')
 }
 
 export async function expectDeduction(page: Page) {

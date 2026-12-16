@@ -25,6 +25,11 @@ from datetime import date
 from decimal import Decimal
 
 from motor import criterios, formato
+from motor.prorrateo_docente import (
+    ANIOS_FRENTE_A_ALUMNOS,
+    URL_RES_33_2005,
+    requisitos_docente,
+)
 from motor.servicios import Computo, duracion, edad_cumplida, sumar_periodos, unir_periodos
 from motor.tipos import (
     AlcanceTitulo,
@@ -34,6 +39,7 @@ from motor.tipos import (
     EscalaDeduccion,
     Paso,
     Requisito,
+    RequisitosPropios,
     ResultadoRegimenEspecial,
     ResultadoSimultaneidad,
     SolicitudHaberInicial,
@@ -45,7 +51,6 @@ from tablas import MontosMensuales
 from tablas.montos_historicos import MontosHistoricos
 
 URL_LEY_24016 = "https://www.argentina.gob.ar/normativa/nacional/norma-415/texto"
-URL_RES_33_2005 = "https://www.argentina.gob.ar/normativa/nacional/norma-105932/actualizacion"
 URL_RES_33_2009 = (
     "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-33-2009-160604/actualizacion"
 )
@@ -111,9 +116,6 @@ TEXTO_ALCANCE: dict[AlcanceTitulo, str] = {
     "sin_tope_maximo": "sin el haber máximo",
 }
 
-ANIOS_DOCENTE = 30
-ANIOS_DOCENTE_CON_ALUMNOS = 25
-ANIOS_FRENTE_A_ALUMNOS = 10
 ANIOS_UNIVERSITARIO = 25
 ANIOS_CON_APORTES = 30
 """Investigador (Ley 22.929 art. 4), magistrado (Ley 24.018 art. 9) y servicio exterior (Ley 22.731
@@ -400,6 +402,13 @@ def _validar(s: SolicitudHaberInicial) -> DatosRegimenEspecial:
             raise ErrorDeSolicitud(
                 "anios_continuos_regimen no puede superar a anios_servicios_regimen."
             )
+    if datos.anios_escuelas_desfavorables is not None:
+        if s.regimen != "docente":
+            raise ErrorDeSolicitud("anios_escuelas_desfavorables solo va con el régimen docente.")
+        if datos.anios_escuelas_desfavorables > datos.anios_servicios_regimen:
+            raise ErrorDeSolicitud(
+                "anios_escuelas_desfavorables no puede superar a anios_servicios_regimen."
+            )
     if datos.ultimos_cinco_anios_en_el_pais is not None and s.regimen != "investigador":
         raise ErrorDeSolicitud(
             "ultimos_cinco_anios_en_el_pais solo va con el régimen investigador."
@@ -472,10 +481,16 @@ def edad_magistrado(sexo: str, cese: date) -> tuple[int, str]:
     return 65, "varón"
 
 
-def requisitos_regimen_especial(
-    s: SolicitudHaberInicial, computo: Computo
-) -> tuple[list[Requisito], list[str]]:
-    """Requisitos propios del régimen (esquema Regimen) y avisos de los que se suponen."""
+def requisitos_regimen_especial(s: SolicitudHaberInicial, computo: Computo) -> RequisitosPropios:
+    """Requisitos propios del régimen (esquema Regimen), con sus avisos y sus pasos."""
+    if s.regimen == "docente":
+        return requisitos_docente(s)
+    requisitos, avisos = _requisitos(s, computo)
+    return RequisitosPropios(tuple(requisitos), advertencias=tuple(avisos))
+
+
+def _requisitos(s: SolicitudHaberInicial, computo: Computo) -> tuple[list[Requisito], list[str]]:
+    """Requisitos de los demás regímenes y avisos de los que se suponen."""
     datos = s.regimen_especial
     edad = edad_cumplida(s.afiliado.fecha_nacimiento, s.fecha_cese)
     mujer = s.afiliado.sexo == "mujer"
@@ -486,26 +501,6 @@ def requisitos_regimen_especial(
         con_aportes >= ANIOS_CON_APORTES,
         f"{con_aportes} años; se exigen {ANIOS_CON_APORTES}.",
     )
-
-    if s.regimen == "docente":
-        exigida = 57 if mujer else 60
-        anios, frente = datos.anios_servicios_regimen, datos.anios_frente_a_alumnos
-        return [
-            Requisito(
-                "Edad",
-                edad >= exigida,
-                f"{edad} años al cese; se exigen {exigida} ({genero}), "
-                "sin compensar con servicios.",
-            ),
-            Requisito(
-                "Servicios docentes",
-                anios >= ANIOS_DOCENTE
-                or (anios >= ANIOS_DOCENTE_CON_ALUMNOS and frente >= ANIOS_FRENTE_A_ALUMNOS),
-                f"{anios} años, {frente} frente a alumnos; se exigen {ANIOS_DOCENTE}, o "
-                f"{ANIOS_DOCENTE_CON_ALUMNOS} con al menos {ANIOS_FRENTE_A_ALUMNOS} frente a "
-                "alumnos.",
-            ),
-        ], []
 
     if s.regimen == "docente_universitario":
         exigida = 60 if mujer else 65
@@ -908,9 +903,8 @@ def aplicar_regimen_especial(
     p = definicion.porcentaje
     titulo = datos.titulo
     alcance = titulo.alcance if titulo is not None else ()
-    requisitos, avisos = requisitos_regimen_especial(s, computo)
-    avisos = list(avisos)
-    pasos: list[Paso] = []
+    propios = requisitos_regimen_especial(s, computo)
+    avisos, pasos = list(propios.advertencias), list(propios.pasos)
     if titulo is not None:
         pasos.append(_paso_titulo(titulo))
         avisos.append(aviso_titulo(alcance))
@@ -1072,7 +1066,7 @@ def aplicar_regimen_especial(
             simultaneidad=simultaneidad,
             titulo_ejecucion=alcance,
         ),
-        requisitos=tuple(requisitos),
+        requisitos=propios.requisitos,
         pasos=tuple(pasos),
         haber_sin_topes=total if suplemento > 0 else haber_general,
         haber=haber,

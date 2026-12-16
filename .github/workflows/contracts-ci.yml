@@ -62,6 +62,9 @@ jobs:
           jq -c .value contracts/ejemplos/haber-inicial-docente-titulo.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=docente_con_titulo' --data @- | jq -e '.regimen_especial.titulo_ejecucion == ["sin_deduccion"] and .haber_inicial == "3280000.00"'
           jq -c .value contracts/ejemplos/haber-inicial-magistrado.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=magistrado_por_cargos' --data @- | jq -e '.regimen_especial.limite == "9020000.00" and .haber_inicial == "8364000.00"'
           jq -c .value contracts/ejemplos/haber-inicial-universitaria-simultanea.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=universitaria_simultanea' --data @- | jq -e '.regimen_especial.simultaneidad.adicional == "423606.83"'
+          # T-130: el prorrateo docente con servicios comunes y la bonificación de 4 por 3.
+          jq -c .value contracts/ejemplos/haber-inicial-docente-prorrateo.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=docente_con_prorrateo' --data @- | jq -e '.haber_inicial == "1312000.00" and all(.requisitos[]; .cumple) and ([.trazabilidad[] | select(.paso | contains("prorrateo docente")) | .valor] == ["32.00", "58.17"])'
+          jq -c .value contracts/ejemplos/haber-inicial-docente-bonificacion.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=docente_con_bonificacion' --data @- | jq -e 'all(.requisitos[]; .cumple) and any(.criterios[]; .id == "BONIFICACION_DOCENTE_4_POR_3")'
           # T-82: otras vías, neto, tasa de sustitución y reclamos.
           post /v1/haber-inicial haber-inicial.solicitud.json | jq -e '.tasa_sustitucion == "62.66" and .neto_estimado.aporte_inssjp == "61866.18" and .neto_estimado.neto == "1191316.04"'
           jq -c .value contracts/ejemplos/haber-inicial-vias.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=otras_vias' --data @- | jq -e '[.alternativas[] | [.prestacion, .disponible, .haber]] == [["edad_avanzada", true, "484227.55"], ["puam", true, "355326.77"]]'
@@ -125,8 +128,8 @@ jobs:
           sesion PUT /v1/casos/caso_7f3a9c2e41/resultados/haber_inicial caso-resultado.solicitud.json | jq -e '.etapas == ["haber_inicial"]'
 
           # Constancias, verificación pública y manifiesto (T-58).
-          curl -sf "$base/v1/salud" | jq -e '.version_motor == "1.3.0" and (.huella_datos | startswith("sha256:"))'
-          curl -sf "$base/v1/criterios" | jq -e '(.criterios | length) == 49 and all(.criterios[]; .estado == "pendiente" and .issue > 0)'
+          curl -sf "$base/v1/salud" | jq -e '.version_motor == "1.4.0" and (.huella_datos | startswith("sha256:"))'
+          curl -sf "$base/v1/criterios" | jq -e '(.criterios | length) == 51 and all(.criterios[]; .estado == "pendiente" and .issue > 0)'
           post /v1/haber-inicial haber-inicial.solicitud.json | jq -e '[.criterios[].id] == ["PAP_DESDE_JULIO_1994"] and (.advertencias[-1] | contains("todavía no validó un previsionalista"))'
           curl -sf "$base/v1/datos/manifiesto" | jq -e '(.tablas | length) > 0 and (.huella_datos | test("^sha256:[0-9a-f]{64}$"))'
           sesion POST /v1/casos/caso_7f3a9c2e41/constancias constancia.solicitud.json | jq -e '.resultado.haber_inicial == "1253182.22" and (.firma | startswith("ed25519:"))'

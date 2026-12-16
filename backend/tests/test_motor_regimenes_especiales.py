@@ -965,10 +965,12 @@ def test_simultaneidad_incoherente(noviembre, regimen, datos, mensaje):
     ],
 )
 def test_requisitos_docente(noviembre, sexo, nacimiento, anios, frente, edad, servicios):
+    """Con servicios solo docentes; con otros servicios, `test_prorrateo_docente.py`."""
     datos = replace(DOCENTE, anios_servicios_regimen=anios, anios_frente_a_alumnos=frente)
+    servicio = Servicio(date(CESE.year - anios, 11, 1), CESE, "dependencia")
 
     resultado = calcular_haber_inicial(
-        solicitud(datos=datos, sexo=sexo, nacimiento=nacimiento), noviembre
+        solicitud(datos=datos, sexo=sexo, nacimiento=nacimiento, servicios=(servicio,)), noviembre
     )
 
     assert requisitos(resultado) == {"Edad": edad, "Servicios docentes": servicios}

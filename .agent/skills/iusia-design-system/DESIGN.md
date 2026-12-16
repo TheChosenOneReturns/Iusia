@@ -1811,6 +1811,14 @@ Sobre el contrato T-127: en tareas penosas, el haber si cada año diferencial co
 - **Excel:** la hoja «Reclamos» suma respaldo, en contra y años, y cada lectura tiene su hoja de pasos.
 - **Reclamos a tinta entera:** las tarjetas de reclamo tomaban la opacidad de una opción no disponible.
 
+### 21.1ae Prorrateo docente y bonificación de 4 por 3 (T-132)
+
+Sobre el contrato T-130. No hay componentes nuevos: los requisitos, los pasos, los avisos y los criterios ya se muestran como vienen de la API.
+
+- **Un campo más, solo en el docente:** «Años en escuelas muy desfavorables o de educación especial (opcional)». La ayuda dice que van sin bonificar: la cuenta de 4 por 3 la hace la API.
+- **El prorrateo no se pide:** la ayuda de «Años de servicios en el régimen» dice que, si no alcanzan, se prorratean con los demás servicios. La pantalla no decide ni calcula nada.
+- **Años opcionales mal escritos:** el error dice qué cargar. Antes mostraba «Invalid input», en inglés.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

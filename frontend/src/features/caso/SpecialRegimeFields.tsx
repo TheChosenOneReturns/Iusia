@@ -236,12 +236,20 @@ function RegimeData({ regimen, draft, errors, onChange }: {
         ))}
         <CaseInput id="anios_servicios_regimen"
           label={teaching ? 'Años de servicios en el régimen' : 'Años de servicios en el régimen (opcional)'}
-          inputMode="numeric" required={teaching} value={draft.anios_servicios_regimen} error={errors.anios_servicios_regimen}
+          inputMode="numeric" required={teaching}
+          hint={regimen === 'docente' ? 'Solo los docentes. Si no alcanzan, se prorratean con los demás servicios que cargues.' : undefined}
+          value={draft.anios_servicios_regimen} error={errors.anios_servicios_regimen}
           onChange={(value) => onChange('anios_servicios_regimen', value)} />
         {teaching && (
           <CaseInput id="anios_frente_a_alumnos" label="Años frente a alumnos" inputMode="numeric" required
             value={draft.anios_frente_a_alumnos} error={errors.anios_frente_a_alumnos}
             onChange={(value) => onChange('anios_frente_a_alumnos', value)} />
+        )}
+        {regimen === 'docente' && (
+          <CaseInput id="anios_escuelas_desfavorables" label="Años en escuelas muy desfavorables o de educación especial (opcional)"
+            inputMode="numeric" hint="Van dentro de los años del régimen, sin bonificar: en los requisitos cuentan 4 por cada 3."
+            value={draft.anios_escuelas_desfavorables} error={errors.anios_escuelas_desfavorables}
+            onChange={(value) => onChange('anios_escuelas_desfavorables', value)} />
         )}
         {usesContinuousYears(regimen) && (
           <CaseInput id="anios_continuos_regimen" label="Años continuos en el régimen (opcional)" inputMode="numeric"
