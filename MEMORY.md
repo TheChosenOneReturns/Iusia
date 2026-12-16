@@ -39,6 +39,17 @@ Reglas:
   - Leer el documento. El contrato de T-130 (#373) se mergeó sin la revisión de antigravity, a pedido del humano: si algo no cierra, abrir un pedido.
   - #366 quedó sin tocar. Tiene conflictos solo en `MEMORY.md`, y la sección 7 del documento dice cómo destrabarlo.
 
+### 2026-12-16 · claude/t134-backend-ley-27675 · backend de la jubilación de la Ley 27.675 (T-134, #380)
+
+- **Decisión:** `motor/ley_27675.py` evalúa los requisitos a `fecha_solicitud`, y el haber lo calcula `calcular_haber_inicial`, como en la ordinaria. Movilidad, liquidación y comparativo no cambian: rige la movilidad general (art. 26).
+- **Decisión:** la cuenta de los años que faltan (hijos y exceso de edad) sale de `_requisitos` a `acreditar_servicios`, en `motor/servicios.py`. La usan la jubilación ordinaria y esta.
+- **Decisión:** si la solicitud es anterior al 18/07/2022, el día en que se publicó la ley, se suma el requisito «Vigencia», que no se cumple.
+- **Decisión:** `VERSION_MOTOR` no cambia: 12.000 casos ficticios con la ordinaria y la edad avanzada dan lo mismo que el motor de `main`.
+- **Verificación:** 1792 tests, 37 nuevos en `tests/test_ley_27675.py`, y ruff. Los dos dorados salen exactos.
+- **No verificado:** contra un expediente resuelto por ANSES.
+- **Pendiente:** el retiro y la pensión de estas personas (Res. SSS 42/2022 art. 4), para la etapa 7. Las etapas 6, 7 y 8 esperan los cálculos que va a pasar el humano.
+- **Pendiente para la otra parte:** la pantalla de T-135 (#381) puede llamar al backend real.
+
 ### 2026-12-16 · claude/t133-contrato-ley-27675 · jubilación especial de la Ley 27.675 (T-133, #379, etapa 5)
 
 - **Contexto:** etapa 5 de `docs/etapas-5-a-8-regimenes-especiales.md`, que pidió el humano. Iusia no ofrecía la jubilación para personas con VIH o hepatitis B o C.

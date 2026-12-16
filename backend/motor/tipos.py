@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 Sexo = Literal["mujer", "varon"]
 TipoServicio = Literal["dependencia", "autonomo"]
-Prestacion = Literal["jubilacion_ordinaria", "edad_avanzada"]
+Prestacion = Literal["jubilacion_ordinaria", "edad_avanzada", "jubilacion_ley_27675"]
 CriterioActualizacion = Literal["oficial", "judicial_isbic"]
 ModoPromedio = Literal["ultimas_120_remuneraciones", "ultimos_10_anios_calendario"]
 Unidad = Literal["pesos", "anios", "coeficiente", "porcentaje", "texto"]
@@ -225,7 +225,10 @@ class SolicitudHaberInicial:
     actividad_diferencial: ActividadDiferencial | None = None
     """Actividad del catálogo: fija la edad y los años del régimen diferencial (#94)."""
     fecha_solicitud: date | None = None
-    """Solo la usa la ventana de la construcción (Res. SSS 18/2009: cese o solicitud)."""
+    """La usan la ventana de la construcción (Res. SSS 18/2009: cese o solicitud), la edad de la
+    PUAM y los requisitos de la Ley 27.675, que se miden ese día."""
+    fecha_diagnostico: date | None = None
+    """Solo con la jubilación de la Ley 27.675 (art. 25 inc. c). Nunca qué enfermedad es."""
     otras_prestaciones: Decimal = Decimal(0)
     """Concurrencia de haberes: solo entra en el H del bono (T-45)."""
     zona_austral: str | None = None

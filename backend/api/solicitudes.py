@@ -221,7 +221,7 @@ class RegimenEspecialEntrada(_Estricto):
 class HaberInicialEntrada(_Estricto):
     periodo_alta: Periodo
     fecha_cese: date
-    prestacion: Literal["jubilacion_ordinaria", "edad_avanzada"]
+    prestacion: Literal["jubilacion_ordinaria", "edad_avanzada", "jubilacion_ley_27675"]
     criterio_actualizacion: Literal["oficial", "judicial_isbic"] = "oficial"
     afiliado: AfiliadoEntrada
     servicios: list[ServicioEntrada] = Field(min_length=1)
@@ -236,7 +236,10 @@ class HaberInicialEntrada(_Estricto):
     zona_austral: ZonaAustral | None = None
     """Zona de residencia: suma la bonificación de la Ley 19.485."""
     fecha_solicitud: date | None = None
-    """Solo la usa la ventana de la construcción (cese o solicitud, la que da más meses)."""
+    """Ventana de la construcción (cese o solicitud, la que da más meses), edad de la PUAM y
+    requisitos de la Ley 27.675, que la exige."""
+    fecha_diagnostico: date | None = None
+    """Solo con la jubilación de la Ley 27.675: los 10 años desde el diagnóstico."""
     detalle_promedio: bool = False
     """Pide el promedio de dependencia mes por mes en el resultado (T-85)."""
     modo_promedio: ModoPromedio = "ultimas_120_remuneraciones"
@@ -379,6 +382,7 @@ class HaberInicialEntrada(_Estricto):
             actividad_diferencial=self.actividad_diferencial,
             otras_prestaciones=Decimal(self.otras_prestaciones or 0),
             fecha_solicitud=self.fecha_solicitud,
+            fecha_diagnostico=self.fecha_diagnostico,
             zona_austral=self.zona_austral,
             detalle_promedio=self.detalle_promedio,
             modo_promedio=self.modo_promedio,
