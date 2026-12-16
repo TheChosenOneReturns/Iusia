@@ -814,9 +814,9 @@ body {
   padding: 0.25rem;
   border: 1px solid light-dark(rgb(255 255 255 / 0.56), rgb(255 255 255 / 0.14));
   border-radius: 9999px;
-  background: light-dark(rgb(255 255 255 / 0.42), rgb(18 14 42 / 0.44));
-  backdrop-filter: blur(18px) saturate(1.4);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  background: light-dark(rgb(255 255 255 / 0.48), rgb(18 14 42 / 0.5));
+  backdrop-filter: blur(10px) saturate(1.2);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
   box-shadow:
     0 10px 30px -12px light-dark(rgb(20 24 60 / 0.18), rgb(0 0 0 / 0.55)),
     0 2px 8px -2px light-dark(rgb(20 24 60 / 0.08), rgb(0 0 0 / 0.34));
@@ -2120,6 +2120,7 @@ a.case-thread-link:hover {
 }
 
 .wizard-step-number {
+  position: relative;
   display: grid;
   flex: none;
   place-items: center;
@@ -2135,7 +2136,15 @@ a.case-thread-link:hover {
 .wizard-step[aria-current="step"] .wizard-step-number {
   background: var(--tone-accent-accent);
   color: var(--action-on-accent);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--tone-accent-accent) 20%, transparent);
+}
+
+.wizard-step[aria-current="step"] .wizard-step-number::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 2px solid color-mix(in oklab, var(--tone-accent-accent) 42%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
 }
 
 .wizard-step.is-complete .wizard-step-number {
@@ -2676,45 +2685,40 @@ a.case-thread-link:hover {
 
 /* ── Motion de la etapa 3 (DESIGN.md §9.3) ─────────────────────── */
 
-/* Entre pantallas (DESIGN.md §9.3): el expediente cambia de hoja. La hoja
-   vieja se aleja desenfocándose; la nueva entra desde el lado hacia el que
-   se avanza en el menú y el indicador del ítem activo se desliza. (Un título
-   con nombre propio frenaba la transición en Chromium: no se usa.) Durante el cambio de tema no hay nombres, para que el
-   círculo revele la página entera. */
-:root:not([data-theme-transition]) .app-content {
+/* Entre pantallas (DESIGN.md §9.3): el expediente cambia de hoja. Los nombres de View Transition se asignan
+   únicamente mientras navega ([data-nav-direction]), evitando capas compuestas permanentes en reposo. */
+:root[data-nav-direction]:not([data-theme-transition]) .app-content {
   view-transition-name: contenido;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Deslizadores: cada uno es una capa que la transición mueve de su lugar
-     viejo al nuevo; el texto del menú va en otra capa, por encima. */
-  :root:not([data-theme-transition]) .app-rail .app-nav-slider {
+  :root[data-nav-direction]:not([data-theme-transition]) .app-rail .app-nav-slider {
     view-transition-name: nav-deslizador;
   }
 
-  :root:not([data-theme-transition]) .app-rail .app-nav-groups {
+  :root[data-nav-direction]:not([data-theme-transition]) .app-rail .app-nav-groups {
     view-transition-name: nav-items;
   }
 
-  :root:not([data-theme-transition]) .app-bottom-slider {
+  :root[data-nav-direction]:not([data-theme-transition]) .app-bottom-slider {
     view-transition-name: inferior-deslizador;
   }
 
-  :root:not([data-theme-transition]) .app-bottom-items {
+  :root[data-nav-direction]:not([data-theme-transition]) .app-bottom-items {
     view-transition-name: inferior-items;
   }
 
   ::view-transition-group(nav-deslizador),
   ::view-transition-group(inferior-deslizador) {
-    animation-duration: 480ms;
-    animation-timing-function: var(--ease-in-out);
+    animation-duration: 260ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   ::view-transition-old(nav-items),
   ::view-transition-new(nav-items),
   ::view-transition-old(inferior-items),
   ::view-transition-new(inferior-items) {
-    animation-duration: 300ms;
+    animation-duration: 160ms;
   }
 
   ::view-transition-group(contenido) {
@@ -2722,11 +2726,11 @@ a.case-thread-link:hover {
   }
 
   ::view-transition-old(contenido) {
-    animation: hoja-sale 260ms var(--ease-exit) both;
+    animation: hoja-sale 150ms cubic-bezier(0.4, 0, 1, 1) both;
   }
 
   ::view-transition-new(contenido) {
-    animation: hoja-entra 560ms var(--ease-out) 60ms both;
+    animation: hoja-entra 280ms cubic-bezier(0.22, 1, 0.36, 1) 30ms both;
   }
 
   :root[data-nav-direction="up"]::view-transition-old(contenido) {
@@ -2833,20 +2837,20 @@ a.case-thread-link:hover {
 
 @media (prefers-reduced-motion: no-preference) {
   .pantalla[data-entra] {
-    animation: pantalla-entra 420ms var(--ease-out) both;
+    animation: pantalla-entra 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .pantalla[data-entra] {
-    animation: hoja-fundido-entra 240ms ease both;
+    animation: hoja-fundido-entra 200ms ease both;
   }
 }
 
 @keyframes pantalla-entra {
   from {
     opacity: 0;
-    translate: 0 0.75rem;
+    translate: 0 0.625rem;
   }
 }
 
@@ -2857,34 +2861,34 @@ a.case-thread-link:hover {
 }
 
 /* La hoja que sale y la que entra solo se deslizan y se funden: así la transición va entera en la tarjeta gráfica.
-   Con desenfoque y recorte sobre la captura de toda la pantalla, un equipo lento se trababa al cambiar de pantalla. */
+   Desplazamientos cortos y limpios evitan tirones y recorte pesado en cualquier navegador. */
 @keyframes hoja-sale {
   to {
     opacity: 0;
-    translate: 0 -2.5rem;
-    scale: 0.97;
+    translate: 0 -1rem;
+    scale: 0.99;
   }
 }
 
 @keyframes hoja-sale-abajo {
   to {
     opacity: 0;
-    translate: 0 2.5rem;
-    scale: 0.97;
+    translate: 0 1rem;
+    scale: 0.99;
   }
 }
 
 @keyframes hoja-entra {
   from {
     opacity: 0;
-    translate: 0 3rem;
+    translate: 0 1.25rem;
   }
 }
 
 @keyframes hoja-entra-arriba {
   from {
     opacity: 0;
-    translate: 0 -3rem;
+    translate: 0 -1.25rem;
   }
 }
 
@@ -2929,13 +2933,13 @@ a.case-thread-link:hover {
   background: transparent;
 }
 
-/* Sin View Transitions, el deslizador se mueve con una transición CSS. */
-@supports not (view-transition-name: none) {
-  .app-navigation[data-slider-ready] .app-nav-slider {
+/* Cuando no hay View Transition activa (atrás/adelante, plegado de riel o Firefox/Safari), el deslizador se mueve suavemente por CSS. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-nav-direction]) .app-navigation[data-slider-ready] .app-nav-slider {
     transition:
-      translate 440ms var(--ease-in-out),
-      block-size 440ms var(--ease-in-out),
-      inline-size 440ms var(--ease-in-out),
+      translate 300ms cubic-bezier(0.22, 1, 0.36, 1),
+      block-size 260ms var(--ease-out),
+      inline-size 280ms cubic-bezier(0.22, 1, 0.36, 1),
       opacity var(--dur-fast) var(--ease-out);
   }
 }
@@ -2977,10 +2981,10 @@ a.case-thread-link:hover {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-@supports not (view-transition-name: none) {
-  .app-bottom-slider {
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-nav-direction]) .app-bottom-slider {
     transition:
-      translate 440ms var(--ease-in-out),
+      translate 300ms cubic-bezier(0.22, 1, 0.36, 1),
       opacity var(--dur-fast) var(--ease-out);
   }
 }
@@ -3121,7 +3125,6 @@ a.case-thread-link:hover {
       background-color var(--dur-base) var(--ease-out),
       border-color var(--dur-base) var(--ease-out),
       color var(--dur-base) var(--ease-out),
-      box-shadow var(--dur-base) var(--ease-out),
       transform var(--dur-fast) var(--ease-out);
   }
 
@@ -3129,7 +3132,7 @@ a.case-thread-link:hover {
     transform: translateY(-1px);
   }
 
-  .wizard-step[aria-current="step"] .wizard-step-number {
+  .wizard-step[aria-current="step"] .wizard-step-number::after {
     animation: wizard-step-pulse 2.8s ease-in-out infinite;
   }
 
@@ -3141,10 +3144,12 @@ a.case-thread-link:hover {
 
 @keyframes wizard-step-pulse {
   0%, 100% {
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--tone-accent-accent) 20%, transparent);
+    opacity: 0.85;
+    scale: 1;
   }
   50% {
-    box-shadow: 0 0 0 6px color-mix(in oklab, var(--tone-accent-accent) 8%, transparent);
+    opacity: 0.25;
+    scale: 1.24;
   }
 }
 
@@ -4718,14 +4723,6 @@ a.case-thread-link:hover {
 }
 
 @media (min-width: 62rem) {
-  .app-shell {
-    grid-template-columns: minmax(14.25rem, 15.75rem) minmax(0, 1fr);
-  }
-
-  .app-shell[data-rail="collapsed"] {
-    grid-template-columns: 4.5rem minmax(0, 1fr);
-  }
-
   .app-rail {
     position: relative;
     z-index: 20;
@@ -6421,10 +6418,23 @@ html {
   background: rgb(255 255 255 / 0.11);
 }
 
+.inicio-primario.is-on-ink:active,
+.inicio-secundario.is-on-ink:active {
+  scale: 0.98;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .inicio-primario.is-on-ink:hover,
   .inicio-secundario.is-on-ink:hover {
     translate: 0 -1px;
+  }
+
+  .inicio-primario svg {
+    transition: translate var(--dur-fast) var(--ease-out);
+  }
+
+  .inicio-primario:hover svg {
+    translate: 2px 0;
   }
 }
 
@@ -7820,9 +7830,9 @@ html {
 
 /* ══ v5.4 · Identidad: la columna, el mazo y los grabados ═══════════ */
 
-/* Grano de papel de valores para las superficies de tinta: ruido fractal blanco, muy tenue. */
+/* Grano de papel de valores para las superficies de tinta: textura raster estática en GPU. */
 :root {
-  --grano: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .16 0'/></filter><rect width='180' height='180' filter='url(%23g)'/></svg>");
+  --grano: url("./assets/texturas/grano-oscuro.png") 0 0 / 128px 128px repeat;
   --grabado-tinta: linear-gradient(172deg, #f1ebff 0%, #c2acff 42%, #8d8cff 100%);
 }
 
@@ -8083,6 +8093,7 @@ html {
 .inicio-portico {
   position: relative;
   isolation: isolate;
+  contain: layout paint;
   padding: clamp(1.75rem, 3.6cqi, 2.75rem);
   overflow: hidden;
   border: 1px solid rgb(255 255 255 / 0.1);
@@ -8140,6 +8151,7 @@ html {
   inline-size: 54%;
   color: var(--text-on-ink-accent);
   mask-image: linear-gradient(to right, transparent, #000 32%);
+  transform: translateZ(0);
   pointer-events: none;
 }
 
@@ -8151,11 +8163,12 @@ html {
   mask-image: linear-gradient(#000 26%, transparent 70%);
 }
 
+/* Tamaño de máscara fijo en rem para que palacio.svg quede cacheado en GPU al animar el riel lateral. */
 .portico-palacio {
   position: absolute;
   inset: 0 -28% -4%;
   background: linear-gradient(160deg, var(--text-on-ink-soft) 36%, #fff 59%, var(--text-on-ink-accent));
-  mask: url("./assets/grabados/palacio.svg") center bottom / auto 81% no-repeat;
+  mask: url("./assets/grabados/palacio.svg") center bottom / auto 14.5rem no-repeat;
 }
 
 /* En escritorio la barra flotante comparte la franja superior del pórtico. */
@@ -8170,7 +8183,7 @@ html {
   .inicio-fecha { font-size: 0.6875rem; letter-spacing: 0.055em; }
   .inicio-portico .display-heading { max-inline-size: 9em; }
   .inicio-portico-arte { inline-size: 76%; inset-inline-end: -16%; opacity: 0.75; mask-image: linear-gradient(to right, transparent 20%, #000 64%); }
-  .portico-palacio { mask-size: auto 76%; }
+  .portico-palacio { mask-size: auto 11.5rem; }
   .inicio-resumen { max-inline-size: 80%; }
   .inicio-portico:has(.inicio-resumen) .inicio-portico-arte { opacity: 0.36; }
 }
@@ -8183,7 +8196,7 @@ html {
   .inicio-complemento { position: absolute; clip-path: inset(50%); inline-size: 1px; overflow: hidden; white-space: nowrap; }
   .inicio-portico-arte { inset: 0 -22% 0 auto; inline-size: 82%; mask-image: linear-gradient(to right, transparent 34%, #000 68%); }
   .portico-cielo { block-size: 72%; inset-block-end: 28%; }
-  .portico-palacio { inset-block-end: 12%; mask-size: auto 78%; }
+  .portico-palacio { inset-block-end: 12%; mask-size: auto 9.5rem; }
 }
 
 @container inicio (width < 20rem) {
@@ -8193,39 +8206,46 @@ html {
 
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-movimiento="liviano"]) .inicio-portico[data-entra] {
-    .inicio-portico-texto > * { animation: veredicto-dato 420ms var(--ease-out) backwards; }
-    .display-heading { animation-delay: 60ms; }
-    .inicio-continuar { animation-delay: 120ms; }
-    .portico-palacio { animation: grabado-entra 900ms var(--ease-out) 100ms backwards; }
-    .portico-cielo { animation: veredicto-dato 780ms var(--ease-out) 300ms backwards; }
-    .portico-estrella {
-      transform-box: fill-box;
-      transform-origin: center;
-      animation: portico-destello 1100ms ease-in-out 500ms backwards;
-    }
-    .portico-estrella:nth-child(2) { animation-delay: 700ms; }
-    .portico-estrella:nth-child(3) { animation-delay: 900ms; }
+    .inicio-portico-texto > * { animation: veredicto-dato 340ms var(--ease-out) backwards; }
+    .display-heading { animation-delay: 45ms; }
+    .inicio-continuar { animation-delay: 95ms; }
+    .portico-palacio { animation: grabado-entra 620ms cubic-bezier(0.22, 1, 0.36, 1) 80ms backwards; }
+    .portico-cielo { animation: veredicto-dato 540ms var(--ease-out) 200ms backwards; }
+  }
+
+  :root:not([data-movimiento="liviano"]) .inicio-portico .portico-estrella {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: estrella-respira 4.6s ease-in-out infinite;
+  }
+
+  :root:not([data-movimiento="liviano"]) .inicio-portico .portico-estrella:nth-child(2) {
+    animation-delay: 1.1s;
+  }
+
+  :root:not([data-movimiento="liviano"]) .inicio-portico .portico-estrella:nth-child(3) {
+    animation-delay: 2.2s;
   }
 
   :root:not([data-movimiento="liviano"]) .inicio-portico[data-entra] + .inicio-atajos li {
-    animation: veredicto-dato 400ms var(--ease-out) 100ms backwards;
-    &:nth-child(2) { animation-delay: 140ms; }
-    &:nth-child(3) { animation-delay: 180ms; }
-    &:nth-child(4) { animation-delay: 220ms; }
-    &:nth-child(5) { animation-delay: 260ms; }
-    &:nth-child(6) { animation-delay: 300ms; }
+    animation: veredicto-dato 320ms var(--ease-out) 60ms backwards;
+    &:nth-child(2) { animation-delay: 90ms; }
+    &:nth-child(3) { animation-delay: 120ms; }
+    &:nth-child(4) { animation-delay: 150ms; }
+    &:nth-child(5) { animation-delay: 180ms; }
+    &:nth-child(6) { animation-delay: 210ms; }
   }
 }
 
-@keyframes portico-destello {
-  from { opacity: 0; scale: 0.4; }
-  55% { scale: 1.55; }
+@keyframes estrella-respira {
+  0%, 100% { opacity: 0.55; scale: 0.9; }
+  50% { opacity: 1; scale: 1.18; }
 }
 
-/* El grabado se imprime de abajo hacia arriba, como una plancha que pasa por el rodillo. */
+/* El grabado entra en GPU con desplazamiento y opacidad (sin clip-path costoso sobre máscara SVG). */
 @keyframes grabado-entra {
-  from { opacity: 0; clip-path: inset(100% 0 0 0); }
-  to { opacity: 1; clip-path: inset(0); }
+  from { opacity: 0; translate: 0 1rem; scale: 0.98; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
 }
 
 .inicio-atajos,
@@ -8279,6 +8299,7 @@ html {
 .atajo {
   position: relative;
   isolation: isolate;
+  contain: layout paint;
   display: block;
   overflow: hidden;
   block-size: 100%;
@@ -8302,8 +8323,10 @@ html {
   inset: 0 0 auto;
   block-size: 2px;
   background: linear-gradient(90deg, var(--hue), color-mix(in oklab, var(--hue) 25%, transparent));
+  transform-origin: left center;
+  scale: 0 1;
   opacity: 0;
-  transition: opacity var(--dur-fast) var(--ease-out);
+  transition: scale 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity var(--dur-fast) var(--ease-out);
 }
 
 .atajo-cabeza {
@@ -8362,6 +8385,7 @@ html {
 }
 
 .atajo:is(:hover, :focus-visible)::before {
+  scale: 1 1;
   opacity: 1;
 }
 
@@ -8382,8 +8406,9 @@ html {
   :root:not([data-movimiento="liviano"]) .atajo {
     transition:
       border-color var(--dur-fast) var(--ease-out),
-      translate var(--dur-fast) var(--ease-out),
-      box-shadow var(--dur-fast) var(--ease-out);
+      translate 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      scale var(--dur-instant) var(--ease-out),
+      box-shadow 240ms var(--ease-out);
   }
 
   .atajo-icono {
@@ -8396,10 +8421,14 @@ html {
   }
 
   :root:not([data-movimiento="liviano"]) .atajo:is(:hover, :focus-visible) {
-    translate: 0 -4px;
+    translate: 0 -3px;
     box-shadow:
       0 18px 34px -20px color-mix(in oklab, var(--hue) 52%, transparent),
       0 4px 12px -6px light-dark(rgb(20 24 60 / 0.08), rgb(0 0 0 / 0.45));
+  }
+
+  :root:not([data-movimiento="liviano"]) .atajo:active {
+    scale: 0.985;
   }
 
   :root:not([data-movimiento="liviano"]) .atajo:is(:hover, :focus-visible) .atajo-icono {
@@ -8667,18 +8696,37 @@ html {
 .app-rail-grabado { display: none; }
 
 @media (min-width: 62rem) {
-  .app-shell { --rail-w: 15.75rem; grid-template-columns: var(--rail-w) minmax(0, 1fr); }
+  .app-shell {
+    --rail-w: 15.75rem;
+    grid-template-columns: var(--rail-w) minmax(0, 1fr);
+    overflow-x: clip;
+  }
   .app-shell[data-rail="collapsed"] { --rail-w: 4.5rem; }
-  .app-rail { padding-block: 0; }
+  .app-rail {
+    background: transparent;
+    padding-block: 0;
+  }
+
+  .app-rail-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: var(--surface-ink);
+    border-inline-end: 1px solid var(--rail-border);
+    transform-origin: left center;
+    pointer-events: none;
+  }
 
   .app-rail-inner {
     position: sticky;
+    z-index: 1;
     inset-block-start: 0;
     display: flex;
     flex-direction: column;
     block-size: 100dvh;
     max-block-size: 100dvh;
     padding-block: 1.125rem 0.75rem;
+    contain: layout style;
   }
 
   .app-rail .app-rail-header {
@@ -8850,16 +8898,12 @@ html {
 }
 
 @media (min-width: 62rem) and (prefers-reduced-motion: no-preference) {
-  .app-shell { transition: grid-template-columns 440ms cubic-bezier(0.32, 0.72, 0, 1); }
-  .app-rail .app-nav-link svg { transition: scale 300ms var(--ease-out); }
+  .app-rail .app-nav-link svg { transition: scale 240ms var(--ease-out); }
   /* La columna se va rápido y vuelve cuando el riel ya casi terminó de moverse. */
-  .app-rail-grabado { transition: opacity 240ms var(--ease-out), translate 240ms var(--ease-out); }
+  .app-rail-grabado { transition: opacity 200ms var(--ease-out), translate 200ms var(--ease-out); }
   .app-rail-inner[data-grabado="si"] .app-rail-grabado {
-    transition: opacity 420ms var(--ease-out) 260ms, translate 520ms cubic-bezier(0.32, 0.72, 0, 1) 260ms;
+    transition: opacity 320ms var(--ease-out) 180ms, translate 340ms cubic-bezier(0.22, 1, 0.36, 1) 180ms;
   }
-  .app-shell[data-rail-moving] :is(.app-navigation, .app-rail-header) { overflow: clip; }
-  .app-shell[data-rail-moving] :is(.app-nav-text, .app-brand-name, .app-nav-group-label) { white-space: nowrap; }
-  .app-shell[data-rail-moving] .app-rail-toggle { animation: manija-empuja 480ms cubic-bezier(0.34, 1.56, 0.64, 1); }
 }
 
 @keyframes manija-empuja {
@@ -9865,13 +9909,6 @@ button.app-account[aria-expanded="true"] .app-account-chevron { rotate: 180deg; 
 
 /* ══ v5.6 · Viñetas grabadas de cada pantalla (§3.3.2) ═══════════ */
 
-/* Radio de la tinta al entrar: se anima de 0 a 150 %. Sin @property, la viñeta aparece entera. */
-@property --revelado {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 150%;
-}
-
 .con-vineta {
   position: relative;
   isolation: isolate;
@@ -9884,8 +9921,8 @@ button.app-account[aria-expanded="true"] .app-account-chevron { rotate: 180deg; 
 }
 
 /*
- * La viñeta ocupa la derecha del encabezado y desborda un poco arriba y abajo. Se funde hacia el texto y, al entrar,
- * la tinta se asienta desde el objeto (un círculo que crece en la máscara).
+ * La viñeta ocupa la derecha del encabezado y desborda un poco arriba y abajo. Se funde hacia el texto con una
+ * única máscara estática y se anima exclusivamente con transform/opacity en la tarjeta gráfica.
  */
 .vineta {
   position: absolute;
@@ -9894,10 +9931,7 @@ button.app-account[aria-expanded="true"] .app-account-chevron { rotate: 180deg; 
   inset-inline-end: -0.25rem;
   inline-size: min(56%, 34rem);
   pointer-events: none;
-  mask-image:
-    linear-gradient(to left, #000 52%, transparent 96%),
-    radial-gradient(circle at 70% 55%, #000 calc(var(--revelado) - 30%), transparent var(--revelado));
-  mask-composite: intersect;
+  mask-image: linear-gradient(to left, #000 52%, transparent 96%);
 }
 
 .vineta::before,
@@ -9916,31 +9950,31 @@ button.app-account[aria-expanded="true"] .app-account-chevron { rotate: 180deg; 
   opacity: 0.56;
 }
 
-/* El brillo tornasolado de los hologramas de seguridad: cruza una vez al entrar. */
+/* El brillo tornasolado de los hologramas de seguridad: cruza una vez al entrar vía clip-path en GPU. */
 .vineta::after {
-  background: linear-gradient(104deg, transparent 38%, #ff8ad8 45%, #9b7dff 50%, #4fd0ee 55%, transparent 62%) 100% 0 / 300% 100% no-repeat;
+  background: linear-gradient(104deg, transparent 22%, #ff8ad8 40%, #9b7dff 50%, #4fd0ee 60%, transparent 78%);
   opacity: 0;
 }
 
-.vineta[data-grabado="abaco"]::before { mask-image: url("./assets/grabados/abaco.svg"), var(--tinta-irregular); }
+.vineta[data-grabado="abaco"]::before { mask-image: url("./assets/grabados/abaco.svg"); }
 .vineta[data-grabado="abaco"]::after { mask-image: url("./assets/grabados/abaco.svg"); }
-.vineta[data-grabado="arbol"]::before { mask-image: url("./assets/grabados/arbol.svg"), var(--tinta-irregular); }
+.vineta[data-grabado="arbol"]::before { mask-image: url("./assets/grabados/arbol.svg"); }
 .vineta[data-grabado="arbol"]::after { mask-image: url("./assets/grabados/arbol.svg"); }
-.vineta[data-grabado="balanza"]::before { mask-image: url("./assets/grabados/balanza.svg"), var(--tinta-irregular); }
+.vineta[data-grabado="balanza"]::before { mask-image: url("./assets/grabados/balanza.svg"); }
 .vineta[data-grabado="balanza"]::after { mask-image: url("./assets/grabados/balanza.svg"); }
-.vineta[data-grabado="faro"]::before { mask-image: url("./assets/grabados/faro.svg"), var(--tinta-irregular); }
+.vineta[data-grabado="faro"]::before { mask-image: url("./assets/grabados/faro.svg"); }
 .vineta[data-grabado="faro"]::after { mask-image: url("./assets/grabados/faro.svg"); }
-.vineta[data-grabado="legajos"]::before { mask-image: url("./assets/grabados/legajos.svg"), var(--tinta-irregular); }
+.vineta[data-grabado="legajos"]::before { mask-image: url("./assets/grabados/legajos.svg"); }
 .vineta[data-grabado="legajos"]::after { mask-image: url("./assets/grabados/legajos.svg"); }
-.vineta[data-grabado="monedas"]::before { mask-image: url("./assets/grabados/monedas.svg"), var(--tinta-irregular); }
+.vineta[data-grabado="monedas"]::before { mask-image: url("./assets/grabados/monedas.svg"); }
 .vineta[data-grabado="monedas"]::after { mask-image: url("./assets/grabados/monedas.svg"); }
-.vineta[data-grabado="pluma"]::before { mask-image: url("./assets/grabados/pluma.svg"), var(--tinta-irregular); }
+.vineta[data-grabado="pluma"]::before { mask-image: url("./assets/grabados/pluma.svg"); }
 .vineta[data-grabado="pluma"]::after { mask-image: url("./assets/grabados/pluma.svg"); }
-.vineta[data-grabado="reloj"]::before { mask-image: url("./assets/grabados/reloj.svg"), var(--tinta-irregular); }
+.vineta[data-grabado="reloj"]::before { mask-image: url("./assets/grabados/reloj.svg"); }
 .vineta[data-grabado="reloj"]::after { mask-image: url("./assets/grabados/reloj.svg"); }
-.vineta[data-grabado="reloj-arena"]::before { mask-image: url("./assets/grabados/reloj-arena.svg"), var(--tinta-irregular); }
+.vineta[data-grabado="reloj-arena"]::before { mask-image: url("./assets/grabados/reloj-arena.svg"); }
 .vineta[data-grabado="reloj-arena"]::after { mask-image: url("./assets/grabados/reloj-arena.svg"); }
-.vineta[data-grabado="sello"]::before { mask-image: url("./assets/grabados/sello.svg"), var(--tinta-irregular); }
+.vineta[data-grabado="sello"]::before { mask-image: url("./assets/grabados/sello.svg"); }
 .vineta[data-grabado="sello"]::after { mask-image: url("./assets/grabados/sello.svg"); }
 
 /* El título no se mete debajo de la viñeta: se parte antes, en dos renglones parejos. */
@@ -9974,26 +10008,31 @@ button.app-account[aria-expanded="true"] .app-account-chevron { rotate: 180deg; 
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Arranca cuando la hoja nueva ya entró: así no se suma a la transición de la pantalla. */
-  .vineta { animation: vineta-revelar 1200ms var(--ease-out) 450ms both; }
-  .vineta::after { animation: vineta-brillo 1600ms cubic-bezier(0.45, 0, 0.2, 1) 1050ms both; }
+  .vineta { animation: vineta-entra 480ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both; }
+  .vineta::after { animation: vineta-brillo 850ms ease-in-out 260ms both; }
 
   /* Al bajar, la viñeta flota más lento que el contenido y se desvanece (donde el navegador lo permite). */
   @supports (animation-timeline: scroll()) {
     .vineta {
-      animation: vineta-revelar 1200ms var(--ease-out) 450ms both, vineta-flota linear both;
+      animation: vineta-entra 480ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both, vineta-flota linear both;
       animation-timeline: auto, scroll(root);
       animation-range: normal, 0 26rem;
     }
   }
 }
 
-@keyframes vineta-revelar { from { --revelado: 0%; } }
+@keyframes vineta-entra {
+  from {
+    opacity: 0;
+    translate: 1.5rem 0;
+    scale: 0.96;
+  }
+}
 
 @keyframes vineta-brillo {
-  0% { background-position: 100% 0; opacity: 0; }
-  18%, 78% { opacity: 0.9; }
-  100% { background-position: 0% 0; opacity: 0; }
+  0% { opacity: 0; }
+  32% { opacity: 0.62; }
+  100% { opacity: 0; }
 }
 
 @keyframes vineta-flota { to { translate: 0 3rem; opacity: 0.35; } }
@@ -10200,27 +10239,26 @@ button.app-account .avatar[data-retrato] { inline-size: 2rem; block-size: 2rem; 
 /* ══ v5.7 · Ornamentos de imprenta de valores (§3.3.4) ═══════════════ */
 
 /*
- * El papel: un grano fino, oscuro en claro y claro en oscuro, en el lienzo de la página. Y la tinta irregular: un ruido
- * que, cruzado con la máscara de un grabado, deja las líneas con la carga desigual de una plancha impresa.
+ * El papel: un grano fino en el lienzo de la página usando textura raster cacheada en GPU (sin filtros SVG en CPU).
  */
 :root {
-  --grano-papel: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .12  0 0 0 0 .07  0 0 0 0 .3  0 0 0 .46 -.18'/></filter><rect width='200' height='200' filter='url(%23g)'/></svg>");
-  --tinta-irregular: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='t'><feTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.5 1.6'/></filter><rect width='220' height='220' filter='url(%23t)'/></svg>");
+  --grano-papel: url("./assets/texturas/grano-claro.png");
 }
 
 :root[data-theme="dark"] {
-  --grano-papel: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .86  0 0 0 0 .8  0 0 0 0 1  0 0 0 .34 -.14'/></filter><rect width='200' height='200' filter='url(%23g)'/></svg>");
+  --grano-papel: url("./assets/texturas/grano-oscuro.png");
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --grano-papel: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .86  0 0 0 0 .8  0 0 0 0 1  0 0 0 .34 -.14'/></filter><rect width='200' height='200' filter='url(%23g)'/></svg>");
+    --grano-papel: url("./assets/texturas/grano-oscuro.png");
   }
 }
 
-body { background-image: var(--grano-papel); }
-
-.vineta::before { mask-size: contain, 220px; mask-repeat: no-repeat, repeat; mask-position: right center, 0 0; mask-composite: intersect; }
+body {
+  background-image: var(--grano-papel);
+  background-size: 128px 128px;
+}
 
 /*
  * El fondo de seguridad: un enrejado de ondas arriba de cada pantalla, en el color del módulo, que se desvanece hacia
@@ -10240,11 +10278,11 @@ body { background-image: var(--grano-papel); }
   block-size: 24rem;
   background: color-mix(in oklab, var(--hue) 34%, transparent);
   opacity: 0.5;
+  contain: strict;
   pointer-events: none;
   mask:
     url("./assets/grabados/fondo-seguridad.svg") 0 0 / 240px 120px repeat,
-    linear-gradient(180deg, #000 0%, rgb(0 0 0 / 0.55) 45%, transparent 100%),
-    linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+    radial-gradient(ellipse 92% 95% at 50% 0%, #000 28%, transparent 100%);
   mask-composite: intersect;
 }
 
@@ -10295,9 +10333,10 @@ body { background-image: var(--grano-papel); }
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 0 calc(-1 * var(--rail-pad, 0.75rem));
+  inset: 0 -0.625rem;
   background: #c9b5ff;
   opacity: 0.07;
+  contain: strict;
   pointer-events: none;
   mask:
     url("./assets/grabados/fondo-seguridad.svg") 0 0 / 240px 120px repeat,
@@ -10323,14 +10362,17 @@ body { background-image: var(--grano-papel); }
 .entrega-portada::after { inset-inline-end: 0.75rem; scale: -1 -1; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .filete { animation: filete-abre 1100ms cubic-bezier(0.45, 0.05, 0.25, 1) 420ms both; }
+  .filete {
+    transform-origin: center;
+    animation: filete-abre 480ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+  }
   /* El fondo es lo primero que se ve: entra enseguida y rápido (va en la tarjeta gráfica, no estorba a la transición). */
-  .pantalla::before { animation: fondo-entra 600ms var(--ease-out) both; }
-  :is(.result-primary, .cuenta-portada)::before { animation: orla-brillo 2200ms cubic-bezier(0.45, 0, 0.2, 1) 600ms both; }
+  .pantalla::before { animation: fondo-entra 420ms var(--ease-out) both; }
+  :is(.result-primary, .cuenta-portada)::before { animation: orla-brillo 1800ms cubic-bezier(0.45, 0, 0.2, 1) 420ms both; }
 
   @supports (animation-timeline: scroll()) {
     .pantalla::before {
-      animation: fondo-entra 600ms var(--ease-out) both, fondo-flota linear both;
+      animation: fondo-entra 420ms var(--ease-out) both, fondo-flota linear both;
       animation-timeline: auto, scroll(root);
       animation-range: normal, 0 30rem;
     }
@@ -10338,9 +10380,8 @@ body { background-image: var(--grano-papel); }
 }
 
 @keyframes filete-abre {
-  from { clip-path: inset(0 50% 0 50%); opacity: 0; }
-  10% { opacity: 0.85; }
-  to { clip-path: inset(0 0 0 0); }
+  from { scale: 0.72 1; opacity: 0; }
+  to { scale: 1 1; opacity: 0.85; }
 }
 
 @keyframes fondo-entra { from { opacity: 0; translate: 0 -0.75rem; } }
@@ -10362,46 +10403,45 @@ body { background-image: var(--grano-papel); }
   :is(.result-primary, .cuenta-portada)::before { display: none; }
 }
 
-/* En Inicio queda una huella del grabado incluso en pantallas táctiles. El texto se mantiene sobre papel. */
+/* En Inicio queda una huella del grabado incluso en pantallas táctiles. El tamaño fijo en rem evita recalcular las máscaras SVG al redimensionar. */
 .atajo .atajo-vineta {
-  inset: -0.5rem 0 0 auto;
-  inline-size: 74%;
+  inset: -0.25rem 0 0 auto;
+  inline-size: 13.5rem;
   block-size: auto;
-  opacity: 0.53;
+  opacity: 0.44;
   animation: none;
-  mask-image: linear-gradient(to left, #000 29%, transparent 96%), linear-gradient(#000 32%, transparent 76%);
-  mask-composite: intersect;
+  mask-image: linear-gradient(125deg, transparent 14%, rgb(0 0 0 / 0.72) 52%, #000 100%);
 }
 
 .atajo .atajo-vineta::before,
 .atajo .atajo-vineta::after {
-  mask-size: auto 77%;
-  mask-position: 71% 15%;
+  mask-size: auto 8.25rem;
+  mask-position: right 0.5rem bottom -0.25rem;
   animation: none;
 }
 
 .atajo .atajo-vineta::before {
   opacity: 1;
-  mask-size: auto 77%, 220px;
-  mask-position: 71% 15%, 0 0;
 }
 
-.atajo:is(:hover, :focus-visible) .atajo-vineta { opacity: 0.96; }
+.atajo:is(:hover, :focus-visible) .atajo-vineta { opacity: 0.94; }
 
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-movimiento="liviano"]) .atajo {
     .atajo-vineta {
-      translate: 0.625rem 0.25rem;
-      scale: 0.92;
-      transition: opacity 320ms var(--ease-out), translate 480ms var(--ease-out), scale 480ms var(--ease-out);
+      translate: 0.5rem 0.25rem;
+      scale: 0.94;
+      transition: opacity 280ms var(--ease-out), translate 380ms cubic-bezier(0.22, 1, 0.36, 1), scale 380ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    &:is(:hover, :focus-visible) .atajo-vineta { translate: 0 0; scale: 1.03; }
-    &:is(:hover, :focus-visible) .atajo-vineta::after { animation: vineta-brillo 1150ms cubic-bezier(0.45, 0, 0.2, 1) 80ms both; }
+    &:is(:hover, :focus-visible) .atajo-vineta { translate: 0 0; scale: 1.02; }
+    &:is(:hover, :focus-visible) .atajo-vineta::after { animation: vineta-brillo 720ms ease-in-out 60ms both; }
   }
 }
 
 @container inicio (width < 31rem) {
-  .atajo .atajo-vineta { inline-size: 44%; mask-image: linear-gradient(to left, rgb(0 0 0 / 0.65), transparent 95%); }
+  .atajo .atajo-vineta { inline-size: 9.5rem; mask-image: linear-gradient(to left, rgb(0 0 0 / 0.65), transparent 95%); }
+  .atajo .atajo-vineta::before,
+  .atajo .atajo-vineta::after { mask-size: auto 6.5rem; }
 }
 
 /* ══ v5.7 · El palacio que se construye en el acceso (§11.1) ═══════
@@ -12545,7 +12585,7 @@ body { background-image: var(--grano-papel); }
 
 :root[data-movimiento="liviano"] .palacio-luces { display: none; }
 
-:root[data-movimiento="liviano"] :is(.app-shell, .app-rail .app-nav-link svg, .app-rail-grabado) {
+:root[data-movimiento="liviano"] :is(.app-rail .app-nav-link svg, .app-rail-grabado) {
   transition: none !important;
 }
 

@@ -417,28 +417,48 @@ export function CaseWizard({
   useLayoutEffect(() => {
     const wrap = stepsWrapRef.current
     if (!wrap) return
+    let last = ''
+    let observerRaf = 0
     const place = () => {
       const active = wrap.querySelector<HTMLElement>('.wizard-step[aria-current="step"]')
       if (!active) {
-        wrap.style.removeProperty('--slider-h')
+        if (last !== '') {
+          last = ''
+          wrap.style.removeProperty('--slider-h')
+        }
         return
       }
       const wrapBox = wrap.getBoundingClientRect()
       const box = active.getBoundingClientRect()
-      wrap.style.setProperty('--slider-x', `${box.left - wrapBox.left}px`)
-      wrap.style.setProperty('--slider-y', `${box.top - wrapBox.top}px`)
-      wrap.style.setProperty('--slider-w', `${box.width}px`)
-      wrap.style.setProperty('--slider-h', `${box.height}px`)
+      const x = Math.round(box.left - wrapBox.left)
+      const y = Math.round(box.top - wrapBox.top)
+      const w = Math.round(box.width)
+      const h = Math.round(box.height)
+      const key = `${x},${y},${w},${h}`
+      if (key === last) return
+      last = key
+      wrap.style.setProperty('--slider-x', `${x}px`)
+      wrap.style.setProperty('--slider-y', `${y}px`)
+      wrap.style.setProperty('--slider-w', `${w}px`)
+      wrap.style.setProperty('--slider-h', `${h}px`)
+    }
+    const schedulePlace = () => {
+      if (observerRaf) return
+      observerRaf = requestAnimationFrame(() => {
+        observerRaf = 0
+        place()
+      })
     }
     place()
     const frame = requestAnimationFrame(() => wrap.setAttribute('data-slider-ready', ''))
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : undefined
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(schedulePlace) : undefined
     observer?.observe(wrap)
-    window.addEventListener('resize', place)
+    window.addEventListener('resize', schedulePlace)
     return () => {
       cancelAnimationFrame(frame)
+      if (observerRaf) cancelAnimationFrame(observerRaf)
       observer?.disconnect()
-      window.removeEventListener('resize', place)
+      window.removeEventListener('resize', schedulePlace)
     }
   }, [step, order.length])
 

@@ -68,7 +68,11 @@ export function preloadRoute(path: string) {
   return loader ? loader().then(() => undefined, () => undefined) : Promise.resolve()
 }
 
-/** Precarga todas las pantallas cuando el navegador queda libre. */
+const publicRoutes = new Set<string>(['/', '/ingresar', '/verificacion'])
+
+/** Precarga solo las pantallas de trabajo cuando el navegador queda libre (sin bajar la landing ni acceso). */
 export function preloadAllRoutes() {
-  Object.values(loaders).forEach((loader) => void loader().catch(() => undefined))
+  Object.entries(loaders).forEach(([route, loader]) => {
+    if (!publicRoutes.has(route)) void loader().catch(() => undefined)
+  })
 }

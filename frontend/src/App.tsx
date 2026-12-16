@@ -55,9 +55,16 @@ export function AppRoutes({ repositorio }: { repositorio?: Repositorio } = {}) {
 
   useEffect(() => {
     // En la landing pública no: competiría con el palacio y descargaría la plataforma a quien todavía no entró.
+    // Dentro de la plataforma se espera a que pasen las primeras animaciones de entrada antes de precargar chunks.
     if (enLanding) return
-    const idle = window.requestIdleCallback ?? ((callback: () => void) => window.setTimeout(callback, 1200))
-    idle(() => preloadAllRoutes())
+    const timer = window.setTimeout(() => {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(() => preloadAllRoutes())
+      } else {
+        preloadAllRoutes()
+      }
+    }, 2500)
+    return () => window.clearTimeout(timer)
   }, [enLanding])
 
   return (
