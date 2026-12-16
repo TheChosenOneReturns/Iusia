@@ -26,6 +26,19 @@ Reglas:
 
 ## Claude
 
+### 2026-12-16 · claude/etapas-5-a-8-regimenes-especiales · qué falta de los regímenes especiales (etapas 5 a 8 de #342)
+
+- **Contexto:** el humano pidió dejar mergeada la etapa 4 y un documento con lo que sigue, para pasárselo a antigravity. La etapa 4 entró en `main` con #375, que lleva #373 y #374.
+- **Documento:** `docs/etapas-5-a-8-regimenes-especiales.md`. Cada etapa dice qué hace hoy Iusia, qué dice la norma, las tareas de contrato, backend y pantalla, los casos de prueba y lo que falta resolver. La sección 7 junta los pendientes sueltos.
+- **Decisión:** el orden recomendado es 5, 7, 6 y 8. La 7 va antes porque hoy el retiro y la pensión de un docente o de un magistrado se calculan como si fueran del régimen general.
+- **Correcciones al plan** (`docs/regimenes-especiales.md`), al releer las normas:
+  - Ley 27.675: el exceso de edad sí compensa servicios, pero solo desde la edad de la jubilación ordinaria (Res. SSS 42/2022 art. 1 inc. a).
+  - Ley 27.546: conserva el texto anterior quien ya reunía los requisitos al 07/04/2020, aunque haya cesado después (Res. SSS 10/2020 anexo I pt. 11). El diseño lo limitaba a los ceses anteriores.
+- **Verificación:** en `main` con la etapa 4 ya unida, 1753 tests del backend, ruff, los tipos del frontend y los 77 tests de pantalla de estos regímenes. No se corrieron los e2e ni la suite completa del frontend.
+- **Pendiente para la otra parte:**
+  - Leer el documento. El contrato de T-130 (#373) se mergeó sin la revisión de antigravity, a pedido del humano: si algo no cierra, abrir un pedido.
+  - #366 quedó sin tocar. Tiene conflictos solo en `MEMORY.md`, y la sección 7 del documento dice cómo destrabarlo.
+
 ### 2026-12-16 · humano/t132-frontend-prorrateo-docente · pantalla del prorrateo docente (T-132, #372, etapa 4 de #342)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-130 (#370) y T-131 (#371): es la que se mergea, con «Create a merge commit».

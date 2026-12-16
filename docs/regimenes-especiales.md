@@ -1,6 +1,6 @@
 # Regímenes previsionales especiales y diferenciales: investigación y plan para Iusia
 
-**Estado (2026-12-16):** las etapas 1 (#356), 2 (#358) y 3 (#364) ya están en `main`. La etapa 4, el prorrateo docente, son las tareas T-130 a T-132. Faltan las etapas 5 a 8. El resumen, la sección 7 y la tabla de la sección 9 describen lo que hacía Iusia antes de la etapa 1.
+**Estado (2026-12-16):** las etapas 1 (#356), 2 (#358), 3 (#364) y 4 (#375) ya están en `main`. Faltan las etapas 5 a 8: qué hay que hacer en cada una está en [`etapas-5-a-8-regimenes-especiales.md`](etapas-5-a-8-regimenes-especiales.md). El resumen, la sección 7 y la tabla de la sección 9 describen lo que hacía Iusia antes de la etapa 1.
 **Fecha:** 2026-12-14; corregido el 2026-12-15 y el 2026-12-16 (secciones 3.2, 6.1 y 8.2 D, tras leer las normas docentes).
 **Autor:** claude, en la rama `claude/regimenes-especiales`.
 
@@ -144,8 +144,8 @@ haber      = H_gen + S − deducción
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Tareas penosas e insalubres, art. 1 (6 incisos) | Decreto 4257/68 | 55 / 52 | 30 | Sí (art. 7) | General | Contribución + 2 puntos (art. 9; Decreto 633/2018) | General | R |
 | Laminación, acería, fundición y minas subterráneas, art. 2 | Decreto 4257/68 y Decreto 2338/69 | 50 / 50 | 25 | Sí | General | + 2 | General | R |
-| Aeronavegantes, art. 3 | Decreto 4257/68 | 50 / 50 | 30, con bonificación por horas de vuelo | [releer] | General | + 2 | General | — |
-| Antártida e Islas del Atlántico Sur, art. 4 | Decreto 4257/68 | 55 / 55 | 30, con cómputo doble | [releer] | General | + 2 | General | — |
+| Aeronavegantes, art. 3 | Decreto 4257/68 | 50 / 50 | 30, con bonificación por horas de vuelo | Art. 7, sin leer el art. 65 del Decreto 55.211/35 | General | + 2 | General | — |
+| Antártida e Islas del Atlántico Sur, art. 4 | Decreto 4257/68 | 55 / 55 | 30, con cómputo doble | Art. 7, sin leer el art. 65 del Decreto 55.211/35 | General | + 2 | General | — |
 | Insalubres declaradas por la autoridad laboral | Decreto 4257/68 art. 1 inc. f; Res. MTEySS 434/2002 | 55 / 52 | 30 | Sí | General | + 2 | General | R (art1_f) |
 | Luz y Fuerza | Decreto 937/74 (y 595/74) | 55 / 55 | 30 | Sí | General | Contribución + 2 | General | — |
 | Vidrio | Decreto 3176/71 | 50 / 50 | 25 | Sí | General | + 3 de aporte y contribución (texto original) | General | — |
@@ -174,7 +174,7 @@ haber      = H_gen + S − deducción
 | Docentes (inicial a superior no universitario) | Ley 24.016; Decreto 137/05; Res. SSS 33/2005 | 60 / 57 | 25 con 10 frente a alumnos, o 30 | Sí, desde 10 años docentes (art. 3 párr. 3; Decreto 8525/68 art. 16) | 82 % del cargo al cese | Aporte personal + 2 puntos (art. 8) | Propia (82 % móvil; *Gemelli*) | H |
 | Docentes universitarios | Ley 26.508; Res. SSS 33/2009 | 65 / 60 | 25 universitarios, 10 frente a alumnos | [no verificado] | 82 %; simultaneidad 2,7333 % del 82 % por año | [no verificado] | Propia [no verificado] | H |
 | Investigadores | Ley 22.929; Decreto 160/05; Res. SSS 41/2005 | 65 / 60 | 30, con 15 continuos o 20 discontinuos en investigación | [no verificado] | 85 % del cargo al cese (24 meses) | Aporte + 2 % [no verificado] | Personal en actividad (art. 7) | H |
-| Poder Judicial y Ministerio Público | Ley 24.018 (texto de la Ley 27.546); Res. SSS 10/2020 anexo I | V 60 a 64 (escala de 2020 a 2024), 65 después [releer]; M 60 | 30, con 10 continuos o 15 discontinuos en cargos del Anexo I | Art. 10 bis [releer] | 82 % del promedio de 120 remuneraciones, con el límite del cargo | Aporte 11 % + 7 puntos | Variación del salario del cargo (Ley 27.546 art. 17) | H |
+| Poder Judicial y Ministerio Público | Ley 24.018 (texto de la Ley 27.546); Res. SSS 10/2020 anexo I | V 60 a 64 (escala de 2020 a 2024), 65 después [releer]; M 60 | 30, con 10 continuos o 15 discontinuos en cargos del Anexo I | Art. 10 bis: la diferencia de haber, a prorrata | 82 % del promedio de 120 remuneraciones, con el límite del cargo | Aporte 11 % + 7 puntos | Variación del salario del cargo (Ley 27.546 art. 17) | H |
 | Servicio Exterior | Ley 22.731 (texto de la Ley 27.546); Res. SSS 10/2020 anexo II | 65 / 65 | 30, con 15 continuos o 20 discontinuos | [no verificado] | 82 % del promedio de 120 remuneraciones, con el límite del cargo | Aporte 11 % + 7 puntos | Por la categoría (art. 6) | H |
 
 ## 5. Regímenes diferenciales
@@ -225,7 +225,7 @@ haber      = H_gen + S − deducción
   - cada 775 en pilotos alternados y demás aeronavegantes;
   - cada 1000 como auxiliar.
 
-  Los años bonificados no pueden pasar del 50 % del total computado. Las horas las certifica la autoridad aeronáutica. [releer] El tratamiento de las fracciones: la lectura de esta tarea anotó que «las fracciones de más de 6 meses no cuentan como año», que conviene confirmar en el texto.
+  Los años bonificados no pueden pasar del 50 % del total computado. Las horas las certifica la autoridad aeronáutica. Releído el 2026-12-16: las fracciones de más de 6 meses tampoco «se computarán como años enteros».
 - **Art. 4:** Antártida e Islas del Atlántico Sur. 55 años y 30 de servicios, con cómputo doble de los servicios prestados allí.
 - **Art. 5:** solo en relación de dependencia.
 - **Art. 6:** el haber es el del régimen común.
@@ -244,7 +244,7 @@ haber      = H_gen + S − deducción
 - **Art. 3**, piloto en vuelos de pilotos alternados con 7.750 horas: 7.750 / 775 = **10 años** de bonificación.
   - Con 22 años de servicios, el total es 32. Cumple los 30.
   - El tope: 10 no pasa del 50 % de 32, que es 16.
-- **Art. 4**, 6 años en la Antártida computados dobles: 12 años, más 18 comunes = **30**. Cómo juega la edad con servicios comunes no está resuelto [releer].
+- **Art. 4**, 6 años en la Antártida computados dobles: 12 años, más 18 comunes = **30**. Cómo juega la edad con servicios comunes no está resuelto: el art. 4 no lo dice y el art. 7 remite al Decreto 55.211/35, sin leer.
 
 ### 5.3 Tareas insalubres declaradas por la autoridad laboral
 
@@ -440,7 +440,7 @@ Es el ejemplo dorado `haber-inicial-equivalencia-diferencial`.
 - **Arts. 30 a 35:** pensión no contributiva del 70 % del haber mínimo.
 - **Decreto 804/2022** ([texto](https://www.argentina.gob.ar/normativa/nacional/norma-375863/texto)): el Ministerio de Salud informa a ANSES.
 - **Res. SSS 42/2022** ([texto](https://www.argentina.gob.ar/normativa/nacional/norma-376498/texto)):
-  - no hay compensación por edad, salvo que se supere la edad ordinaria;
+  - no hay compensación por edad, salvo que se supere la edad ordinaria (art. 1 inc. a);
   - no cuentan los servicios por declaración jurada (art. 38);
   - admite los planes de regularización y la reciprocidad;
   - es compatible con los suplementos de los regímenes especiales;
@@ -567,9 +567,9 @@ Es el ejemplo dorado `haber-inicial-equivalencia-diferencial`.
 - **Ley 24.018** ([InfoLEG, texto actualizado](https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/417/texact.htm)).
   - Art. 9: requisitos.
   - Art. 10: 82 % del promedio de 120 remuneraciones, con el límite del cargo.
-  - Art. 10 bis: prorrata [releer].
+  - Art. 10 bis: a quien no reúne los años en el cargo se le reconoce, a prorrata, la diferencia entre el haber del art. 10 y el de la Ley 24.241.
   - Art. 27: movilidad «cada vez que varíe la remuneración».
-  - Art. 30: invalidez [releer].
+  - Art. 30: en la invalidez no se exigen la edad ni el tiempo de funciones.
   - Art. 31: aporte del art. 11 de la Ley 24.241 más 7 puntos.
 - **Ley 27.546** ([InfoLEG](https://servicios.infoleg.gob.ar/infolegInternet/anexos/335000-339999/336081/norma.htm)).
   - Art. 15: escala de edad de los varones.
@@ -578,7 +578,7 @@ Es el ejemplo dorado `haber-inicial-equivalencia-diferencial`.
 - **Res. SSS 10/2020** ([InfoLEG](https://servicios.infoleg.gob.ar/infolegInternet/anexos/335000-339999/337512/texact.htm)).
   - Pt. 3.c: el límite.
   - Pt. 9: la movilidad.
-  - Pt. 11: derechos adquiridos, por la Ley 24.241 art. 161.
+  - Pt. 11: conserva el texto anterior quien al entrar en vigencia la Ley 27.546 ya tenía la edad y los años (Ley 24.241 art. 161, segundo párrafo).
   - Anexo II pt. 5: los designados después de la Ley 27.546 van al régimen general.
   - La Res. SSS 30/2023 modificó puntos del anexo I.
 
@@ -818,7 +818,7 @@ Es el ejemplo dorado `haber-inicial-equivalencia-diferencial`.
   - 20 años de servicios con aportes;
   - 10 años desde el diagnóstico.
 - **Reglas de la Res. SSS 42/2022:**
-  - no hay compensación por exceso de edad;
+  - no hay compensación por exceso de edad, salvo que se haya pasado la edad de la jubilación ordinaria (art. 1 inc. a);
   - no cuentan los servicios por declaración jurada.
 - **Avisos:** la incompatibilidad con la relación de dependencia (art. 27).
 - **Haber y movilidad:** el general, con la movilidad del art. 32.
@@ -828,9 +828,7 @@ Es el ejemplo dorado `haber-inicial-equivalencia-diferencial`.
 
 #### F. Aeronavegantes, Antártida y dos regímenes diferenciales (etapa 6)
 
-- **Antes de implementar:**
-  - leer el art. 65 del Decreto 55.211/35;
-  - releer los arts. 3 y 4 del Decreto 4257/68: fracciones, tope del 50 % y cómo se combinan con los servicios comunes.
+- **Antes de implementar:** leer el art. 65 del Decreto 55.211/35, al que remite el art. 7 para combinar estas tareas con otras. Los arts. 3 y 4 se releyeron el 2026-12-16 (5.2).
 - **Contrato:**
   - `Servicio.horas_vuelo`: `[{ categoria: trabajo_aereo | instructor_inspector | piloto_solo | pilotos_alternados | auxiliar, horas }]`, con la actividad `decreto_4257_art3`;
   - `Servicio.antartida: true`, con la actividad `decreto_4257_art4`;
@@ -846,15 +844,15 @@ Es el ejemplo dorado `haber-inicial-equivalencia-diferencial`.
 
 #### G. Invalidez y pensión en los regímenes especiales (etapa 7)
 
-- **Antes de implementar:** leer la Ley 24.018 art. 30 y el régimen de invalidez y pensión de las Leyes 24.016, 22.929 y 22.731 y de sus resoluciones.
+- **Lectura previa:** hecha el 2026-12-16 en las leyes y sus resoluciones; la tabla está en [`etapas-5-a-8-regimenes-especiales.md`](etapas-5-a-8-regimenes-especiales.md), sección 5. Falta ver cómo lo liquida ANSES.
 - **Contrato:** `RetiroInvalidezSolicitud` y `PensionSolicitud` suman `regimen` y `regimen_especial`, con el mismo esquema que el haber inicial.
 - **Módulo:** `retiro_invalidez.py` y `pension.py` aplican el suplemento con la base del régimen.
 
 #### H. Derechos adquiridos y regímenes derogados (etapa 8)
 
-- **Antes de implementar:** releer la Res. SSS 10/2020 pt. 11 y los fallos de la Ley 22.955.
+- **Antes de implementar:** verificar en una fuente oficial los fallos de la Ley 22.955. La Res. SSS 10/2020 anexo I pt. 11 y anexo II pt. 7 se releyó el 2026-12-16.
 - **Contrato:**
-  - `RegimenEspecialSolicitud.texto_anterior_ley_27546: true`, para ceses anteriores al 07/04/2020 con el texto previo de las Leyes 24.018 y 22.731;
+  - `RegimenEspecialSolicitud.texto_anterior_ley_27546: true`, para quien ya reunía los requisitos del texto previo de las Leyes 24.018 y 22.731 al 07/04/2020, aunque haya cesado después;
   - para la Ley 22.955, solo un tramo de liquidación hasta el 30/03/1995 (*Cassella*).
 - Pocos casos y mucha investigación: queda al final.
 
@@ -880,7 +878,7 @@ Es el ejemplo dorado `haber-inicial-equivalencia-diferencial`.
 | 4 | Prorrateo docente mixto (D) | Incompleto: el caso no cumple | Docentes con servicios comunes | *Tacconi* (no trata el prorrateo) | Media | Hecha: las normas docentes dan la fórmula | Contrato, backend y pantalla |
 | 5 | Ley 27.675 (E) | No existe | Casos puntuales | — | Baja | No | Contrato, backend y pantalla |
 | 6 | Aeronavegantes, Antártida y dos regímenes (F) | No existe o 422 | Casos puntuales | — | Media-alta | Sí | Contrato, backend y pantalla |
-| 7 | Invalidez y pensión en los especiales (G) | Incorrecto: calcula como general | Casos puntuales | — | Alta | Sí | Contrato, backend y pantalla |
+| 7 | Invalidez y pensión en los especiales (G) | Incorrecto: calcula como general | Casos puntuales | — | Alta | Hecha en las leyes; falta la liquidación de ANSES | Contrato, backend y pantalla |
 | 8 | Derechos adquiridos y regímenes derogados (H) | 422 | Pocos casos | *Justo*, *Brochetta*, *Cassella* | Alta | Sí | Contrato, backend y pantalla |
 
 **Cómo se ejecuta cada etapa.** Sigue el ciclo de `AGENTS.md`:
@@ -919,10 +917,8 @@ Las etapas 1, 2 y 3 son independientes entre sí, así que pueden ir en paralelo
 **Datos a releer:**
 
 - **Ley 24.241 art. 157:** el límite de 10 años y el 5 %.
-- **Decreto 4257/68 art. 3:** el tratamiento de las fracciones y el tope del 50 %.
 - **Decreto 4257/68 art. 4:** el cómputo doble con servicios comunes.
 - **Decreto 5912/72:** los años de servicio.
-- **Ley 24.018:** arts. 10 bis y 30.
 - **Ley 20.475 art. 5:** cómo se aplica con la Ley 24.241.
 
 **Fallos:**

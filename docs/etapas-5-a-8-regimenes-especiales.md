@@ -1,0 +1,286 @@
+# Regímenes especiales: qué falta (etapas 5 a 8)
+
+**Para:** antigravity, y quien siga con el plan. **Fecha:** 2026-12-16. **Preparado por:** claude, a pedido del humano.
+
+El plan tiene ocho etapas. Las cuatro primeras están en `main` y faltan cuatro. Este documento dice qué hay que hacer en cada una, qué falta leer antes y cuándo está terminada. La investigación completa, con fallos y fuentes, está en [`regimenes-especiales.md`](regimenes-especiales.md).
+
+## 1. Dónde estamos
+
+| Etapa | Qué | Estado |
+| --- | --- | --- |
+| 1 | Catálogo de 32 actividades penosas o insalubres | En `main` (#356) |
+| 2 | Movilidad propia de los regímenes especiales | En `main` (#358) |
+| 3 | Años diferenciales equivalentes, como reclamo posible | En `main` (#364) |
+| 4 | Prorrateo docente con servicios comunes | En `main` (#375) |
+| **5** | **Jubilación especial por VIH o hepatitis (Ley 27.675)** | **Falta. Normas leídas: se puede empezar** |
+| **6** | **Aeronavegantes, Antártida y dos regímenes en un caso** | **Falta. Queda una norma sin leer** |
+| **7** | **Invalidez y pensión en los regímenes especiales** | **Falta. Leyes leídas; falta ver cómo lo paga ANSES** |
+| **8** | **Derechos adquiridos y regímenes derogados** | **Falta. Textos anteriores leídos en parte** |
+
+El motor está en la versión 1.4.0, con 51 criterios, todos pendientes de validación.
+
+**Orden recomendado: 5, 7, 6 y 8.**
+
+- La 5 es la más corta y no depende de nada.
+- La 7 va antes que la 6 porque corrige un resultado equivocado: hoy Iusia calcula el retiro de un docente o de un magistrado como si fuera del régimen general. En la 6 no hay un resultado equivocado: Iusia rechaza el caso o no ofrece la actividad.
+- La 8 alcanza a pocos casos.
+
+## 2. Quién hace cada parte
+
+Cada etapa lleva tres PR, en este orden. Los dominios son los de [`AGENTS.md`](../AGENTS.md):
+
+| PR | Rama | Quién |
+| --- | --- | --- |
+| Contrato: `contracts/`, con ejemplos ficticios | `claude/…` | claude; lo revisa antigravity |
+| Backend: motor, tablas y tests | `claude/…` | claude |
+| Pantalla: `frontend/`, con sus tests | `antigravity/…` | antigravity |
+
+**antigravity no puede escribir en `backend/`**: `agent-guard` rechaza el PR. Si el humano quiere que haga una etapa entera, tiene que pedirlo, y esa parte va en una rama `humano/…`.
+
+## 3. Etapa 5: jubilación especial de la Ley 27.675
+
+**Hoy:** Iusia no la ofrece. `prestacion` solo admite `jubilacion_ordinaria` y `edad_avanzada`.
+
+### Qué dice la norma
+
+- **Requisitos** ([Ley 27.675](https://www.argentina.gob.ar/normativa/nacional/norma-368130/texto) art. 25):
+  - 50 años al pedirla;
+  - 20 años de servicios en regímenes de la reciprocidad;
+  - 10 años desde el diagnóstico, también al pedirla.
+- **Hepatitis B o C:** solo si condiciona la vida o genera un impedimento (art. 24). El Ministerio de Salud se lo informa a ANSES ([Decreto 804/2022](https://www.argentina.gob.ar/normativa/nacional/norma-375863/texto), anexo pt. 1).
+- **Haber:** PBU, PC y PAP (art. 25), con la movilidad general (art. 26).
+- **Incompatible** con el trabajo en relación de dependencia (art. 27).
+- **[Res. SSS 42/2022](https://www.argentina.gob.ar/normativa/nacional/norma-376498/texto):**
+  - no se compensan servicios con exceso de edad, «a excepción de que se hubiera excedido la edad exigida por dicha ley para la obtención de la jubilación ordinaria» (art. 1 inc. a);
+  - no valen los servicios por declaración jurada, y sí los planes de regularización (art. 1 incs. b y c);
+  - es compatible con los suplementos de los regímenes especiales (art. 3).
+
+> **Corrección al plan.** El diseño decía que nunca hay compensación por exceso de edad. Hay una excepción: pasada la edad ordinaria (60 la mujer, 65 el varón), sí.
+
+### Qué hay que hacer
+
+**Contrato**
+
+- [ ] `HaberInicialSolicitud.prestacion` suma `jubilacion_ley_27675`.
+- [ ] Campo nuevo `fecha_diagnostico`, obligatorio solo con esa prestación. `fecha_solicitud` ya existe y pasa a ser obligatoria en este caso.
+- [ ] Ejemplo dorado `haber-inicial-ley-27675`, con su control en `contracts-ci.yml`.
+
+**Backend**
+
+- [ ] `motor/ley_27675.py` con los tres requisitos. El haber lo calcula `calcular_haber_inicial`, como siempre.
+- [ ] La edad y los años desde el diagnóstico se miden a la `fecha_solicitud`, no al cese.
+- [ ] La compensación de 2 años de edad por 1 de servicios, solo desde la edad ordinaria.
+- [ ] Avisos: la incompatibilidad, la condición de la hepatitis, la declaración jurada y la prorrata si otra caja otorga el beneficio (Res. SSS 42/2022 art. 2).
+- [ ] Responder 422 si llega junto con un régimen especial o con servicios diferenciales, hasta resolver el punto 2 de «Para resolver».
+
+**Pantalla**
+
+- [ ] «Jubilación especial (Ley 27.675)» en la lista de prestaciones de `CaseWizard.tsx`, con su nombre en `caseLabels.ts` y `haberLabels.ts`.
+- [ ] La fecha del diagnóstico y la de la solicitud, solo con esa prestación.
+- [ ] No pedir qué enfermedad es: para el cálculo alcanza la fecha. Es un dato de salud y queda solo en el caso cifrado. La verificación pública de una constancia hoy no muestra la solicitud, y tiene que seguir así.
+
+### Casos que tienen que andar (ficticios)
+
+| Caso | Resultado |
+| --- | --- |
+| 52 años, 22 de servicios, diagnóstico hace 12 | Cumple |
+| 49 años, 22 de servicios, diagnóstico hace 12 | No cumple la edad |
+| 52 años, 22 de servicios, diagnóstico hace 9 | No cumple la antigüedad del diagnóstico |
+| Varón de 64, 18 de servicios, diagnóstico hace 12 | No cumple: no pasó los 65 y no compensa |
+| Mujer de 64, 18 de servicios, diagnóstico hace 12 | Cumple: pasó los 60 por 4 años, que compensan 2 |
+
+### Para resolver
+
+1. Si los años por hijos del Decreto 475/2021 cuentan para los 20 años. Las normas leídas no lo dicen.
+2. Cómo se liquida junto con el suplemento de un régimen especial (art. 3 de la resolución).
+
+## 4. Etapa 6: aeronavegantes, Antártida y dos regímenes en un caso
+
+**Hoy:** los arts. 3 y 4 del Decreto 4257/68 no están en el catálogo. Con servicios de dos regímenes diferenciales, la API responde 422 (`HaberInicialEntrada.regimen_diferencial`, en `backend/api/solicitudes.py`).
+
+### Qué dice la norma
+
+[Decreto 4257/68](https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion), releído el 2026-12-16:
+
+- **Aeronavegantes (art. 3):** 50 años y 30 de servicios. El cómputo simple se bonifica con un año por cada:
+
+  | Horas de vuelo | Quién |
+  | --- | --- |
+  | 400 | Trabajo aéreo (no entran taxi, propaganda ni fotografía) |
+  | 600 | Instructor o inspector |
+  | 620 | Piloto que actúa solo, o que no entra en el primer grupo |
+  | 775 | Pilotos que alternan y demás aeronavegantes con función aeronáutica |
+  | 1.000 | Personal auxiliar |
+
+  - La bonificación no puede pasar del 50 % del total computado.
+  - Las fracciones de más de 6 meses no cuentan como años enteros.
+  - Solo valen las horas que certifica la autoridad aeronáutica.
+- **Antártida e Islas del Atlántico Sur (art. 4):** 55 años y 30 de servicios. El tiempo se computa doble.
+- **Los dos:** solo en relación de dependencia (art. 5), con el haber del régimen común (art. 6).
+- **Con otras tareas (art. 7):** remite al art. 65 del Decreto 55.211/35, que nadie leyó todavía.
+
+### Antes de programar
+
+- [ ] Leer el art. 65 del Decreto 55.211/35. En la etapa 4 apareció el art. 16 del Decreto 8525/68, que da el mismo procedimiento para docentes: ver si también reemplaza al 65.
+- [ ] Decidir si los años bonificados o dobles suman en la PC y la PAP. El art. 6 manda al régimen común y no lo aclara. En la etapa 4, la bonificación docente no suma.
+- [ ] Decidir si la edad de la Antártida baja con los años simples o con los dobles.
+
+### Qué hay que hacer
+
+**Contrato**
+
+- [ ] `Servicio.horas_vuelo`: lista de `{ categoria, horas }`, con la actividad `decreto_4257_art3`.
+- [ ] `Servicio.antartida: true`, con la actividad `decreto_4257_art4`.
+- [ ] `Servicio.actividad_diferencial`, por servicio, para mezclar actividades. La de la solicitud sigue valiendo.
+- [ ] Ejemplos dorados `haber-inicial-aeronavegante`, `haber-inicial-antartida` y `haber-inicial-dos-diferenciales`.
+
+**Backend**
+
+- [ ] Un paso de bonificaciones antes del prorrateo, en `regimenes_diferenciales.py`.
+- [ ] El prorrateo con varias actividades, cada una con su edad E_i y sus años N_i:
+  - años equivalentes = comunes + Σ n_i × 30 / N_i;
+  - edad = E_gen − Σ (E_gen − E_i) × n_i / N_i, sin bajar de la menor E_i.
+- [ ] Criterios pendientes `BONIFICACION_HORAS_DE_VUELO`, `ANTARTIDA_CON_SERVICIOS_COMUNES` y `DOS_REGIMENES_DIFERENCIALES`.
+- [ ] Revisar el reclamo de la etapa 3 con dos actividades. Con una sola de 30 años no corresponde: 30 / 30 = 1.
+
+**Pantalla**
+
+- [ ] Las dos actividades en el selector. Cada una necesita su nombre en `activityLabels` (lo exige `tsc`) y su rubro en `activitySectors.ts` (lo exige el test).
+- [ ] Las horas por categoría y la marca de la Antártida, solo con esas actividades.
+- [ ] La actividad por servicio, sin complicar el caso común de una sola.
+
+### Casos que tienen que andar (ficticios)
+
+| Caso | Cuenta |
+| --- | --- |
+| Piloto que alterna, 22 años y 7.750 horas | 7.750 / 775 = 10 de bonificación; 32 años. El tope es 16: cumple los 30 |
+| 6 años en la Antártida y 18 comunes | 6 × 2 + 18 = 30 años. La edad depende de lo que se decida |
+| Varón: 10 años de camionero (55 y 25), 10 en mina subterránea (50 y 25) y 6 comunes | 6 + 12 + 12 = 30 años; edad 65 − 4 − 6 = 55 |
+
+## 5. Etapa 7: invalidez y pensión en los regímenes especiales
+
+**Hoy:** `/v1/retiro-invalidez` y `/v1/pension` no tienen el campo `regimen`. El retiro sale siempre como 70 % o 50 % del ingreso base, y la pensión de quien murió en actividad parte de esa misma cuenta. Para un docente, un investigador, un magistrado o un diplomático, el resultado está mal.
+
+**Ejemplo ficticio.** Una docente con un cargo de $ 1.600.000,00 se incapacita en funciones, con 12 años docentes.
+
+- Ley 24.016 art. 6: 82 % × 1.600.000 = **$ 1.312.000,00**, aunque no llegue a los años.
+- Iusia hoy, con un ingreso base igual al cargo: 70 % × 1.600.000 = $ 1.120.000,00.
+
+### Qué dice la norma
+
+El plan pedía leer estas normas. Se leyeron el 2026-12-16 y son más claras de lo esperado:
+
+| Régimen | Invalidez | Pensión |
+| --- | --- | --- |
+| Docente ([Ley 24.016](https://www.argentina.gob.ar/normativa/nacional/norma-415/texto); [Res. SSS 33/2005](https://www.argentina.gob.ar/normativa/nacional/norma-105932/actualizacion)) | En funciones: igual a la ordinaria, 82 % del cargo, aunque no reúna edad ni años (art. 6) | Régimen general en lo no previsto (art. 2) |
+| Universitario ([Res. SSS 33/2009](https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-33-2009-160604/actualizacion), art. 1 incs. f y g) | En actividad y con 66 % o más: igual a la ordinaria, sin los 60 meses en el cargo | Beneficiarios del art. 53 y porcentajes del art. 98 inc. 3 de la Ley 24.241, sobre el haber del causante |
+| Investigador ([Ley 22.929](https://www.argentina.gob.ar/normativa/nacional/norma-47999/actualizacion)) | En actividad: igual a la ordinaria, 85 % del cargo, con cualquier edad o antigüedad (art. 8) | Normas generales en lo no previsto (art. 2) |
+| Magistrado ([Ley 24.018](https://www.argentina.gob.ar/normativa/nacional/norma-417/actualizacion) arts. 30 y 32; [Res. SSS 10/2020](https://www.argentina.gob.ar/normativa/nacional/norma-337512/actualizacion) anexo I pts. 6 y 8) | En funciones: 82 % del promedio de 120 remuneraciones, o de las que haya. Definitiva desde el inicio | Arts. 53 y 98 de la Ley 24.241 |
+| Servicio Exterior ([Ley 22.731](https://www.argentina.gob.ar/normativa/nacional/ley-22731-79746/actualizacion) arts. 5 y 5 bis; Res. SSS 10/2020 anexo II pts. 2 y 3) | Igual que el magistrado, por la categoría | Igual que el magistrado |
+
+**Regularidad de los aportes:**
+
+- universitario (invalidez), magistrado y Servicio Exterior: no se exige;
+- docente en funciones: cuenta como regular para la invalidez y la pensión (Res. SSS 33/2005 art. 6);
+- investigador: la ley no habla de regularidad, pero admite cualquier antigüedad para la invalidez.
+
+### Antes de programar
+
+- [ ] Ver cómo paga ANSES el retiro especial: si suma un suplemento sobre el retiro general, como en la ordinaria. Empezar por la circular PREV-11-51/16, enlazada en la sección 11 del plan.
+- [ ] Ver si el retiro de docentes, universitarios e investigadores es transitorio, como el general.
+- [ ] Ver si el haber máximo se aplica a estas pensiones. `pension.py` hoy lo aplica al grupo en todos los casos, también cuando el causante ya estaba jubilado.
+
+### Qué hay que hacer
+
+**Contrato**
+
+- [ ] `RetiroInvalidezSolicitud` y `PensionSolicitud` suman `regimen` y `regimen_especial`, con los mismos esquemas del haber inicial.
+- [ ] Un campo que diga si la persona estaba en funciones: de eso depende el haber especial.
+- [ ] Un ejemplo dorado de retiro y otro de pensión por cada forma de cálculo: del cargo y del promedio.
+
+**Backend**
+
+- [ ] `retiro_invalidez.py` y `pension.py` usan el haber del régimen, con las funciones que ya tiene `regimenes_especiales.py`.
+- [ ] En la pensión, la ley es la vigente a la fecha de la muerte (Ley 24.241 art. 161 inc. b).
+- [ ] Sin `regimen`, el resultado tiene que ser idéntico al de hoy.
+
+**Pantalla**
+
+- [ ] El régimen y sus campos en `RetiroPage.tsx` y `PensionPage.tsx`, con los componentes de la carga del caso (`SpecialRegimeFields.tsx`).
+- [ ] Los pasos, los avisos y los criterios, como vienen de la API.
+
+## 6. Etapa 8: derechos adquiridos y regímenes derogados
+
+**Hoy:** con un cese anterior al 07/04/2020, un magistrado o un diplomático recibe 422: «rige el régimen previo, que no se modela».
+
+### Qué dice la norma
+
+- **Quién conserva el texto anterior** ([Res. SSS 10/2020](https://www.argentina.gob.ar/normativa/nacional/norma-337512/actualizacion) anexo I pt. 11 y anexo II pt. 7): quien al entrar en vigencia la Ley 27.546 ya tenía la edad y los años del régimen anterior. Lo respalda la Ley 24.241 art. 161, segundo párrafo.
+
+> **Corrección al plan.** El diseño lo habilitaba solo para ceses anteriores al 07/04/2020. Lo que importa es haber cumplido los requisitos a esa fecha. Quien los cumplió en 2019 y cesó en 2023 también conserva el derecho, y hoy Iusia le calcula con el texto nuevo sin avisarle.
+
+- **Textos anteriores,** leídos en su versión original:
+
+| | Magistrado ([Ley 24.018](https://www.argentina.gob.ar/normativa/nacional/norma-417/texto) arts. 9 y 10) | Servicio Exterior ([Ley 22.731](https://www.argentina.gob.ar/normativa/nacional/ley-22731-79746/texto) arts. 3 y 4) |
+| --- | --- | --- |
+| Edad | 60 años, los dos sexos | 65 años, los dos sexos |
+| Servicios | 30, con 20 de aportes; y 15 continuos o 20 discontinuos en la Justicia, con 5 en los cargos del art. 8, o los últimos 10 en esos cargos | 30, con 15 continuos o 20 discontinuos en el Servicio Exterior |
+| Haber | 82 % de la remuneración del cargo al cese | 85 % de la categoría más alta, con 4 años en ella |
+
+### Antes de programar
+
+- [ ] Confirmar que esos artículos no cambiaron entre su sanción y abril de 2020.
+- [ ] Verificar en una fuente oficial los fallos de la Ley 22.955 (*Cassella*, *Brochetta* y *Redondo de Negri*). Hoy salen de una nota periodística de 2010.
+- [ ] Preguntarle al humano si la Ley 22.955 vale la pena: el 82 % llega hasta el 30/03/1995, y la movilidad de Iusia empieza en abril de 1995.
+
+### Qué hay que hacer
+
+- [ ] **Contrato:** `RegimenEspecialSolicitud.texto_anterior_ley_27546`, con un ejemplo dorado por régimen.
+- [ ] **Backend:** controlar que los requisitos estén cumplidos al 07/04/2020, calcular con el texto anterior y sacar el 422 para esos casos.
+- [ ] **Backend:** si los datos muestran que ya cumplía a esa fecha y no se pidió, avisarlo. Eso se puede adelantar a cualquier etapa.
+- [ ] **Pantalla:** la opción, solo en magistrados y Servicio Exterior, con una ayuda que diga a quién le sirve.
+
+## 7. Pendientes sueltos
+
+No entran en ninguna etapa, pero conviene no perderlos.
+
+**De los regímenes especiales**
+
+- [ ] **Docente sin otros servicios al que le faltan años.** Con 24 años docentes y 62 de edad, la Res. SSS 98/2006 le permitiría compensar. Iusia dice que no cumple.
+- [ ] **Magistrado al que le faltan años en el cargo.** La Ley 24.018 art. 10 bis le reconoce la diferencia en proporción a los servicios. Iusia no la calcula.
+- [ ] **Aviso por *Justo*.** La Corte admitió en la Ley 24.018 a un cargo que la Res. SSS 10/2020 excluía. El resultado no lo dice.
+- [ ] **Discapacidad (Ley 20.475 art. 5).** Falta el 1 % por cada año que pasa de 20. Hay que averiguar cómo lo paga ANSES.
+- [ ] **Fechas de cese.** Sigue respondiendo 422 en los regímenes especiales.
+
+**De validación: no los puede cerrar un agente**
+
+- [ ] Un previsionalista tiene que validar los criterios. De estos regímenes hay 16: 10 remiten al #88 y 6 al #94. Los dos issues figuran cerrados, pero los criterios siguen pendientes en `backend/data/criterios.csv`.
+- [ ] Comparar las etapas 2, 3 y 4 con una liquidación, una sentencia y un expediente reales. Hasta ahora todo se probó con casos ficticios, y esos datos no pueden ir al repositorio.
+
+**De la pantalla (antigravity)**
+
+- [ ] **#366 tiene conflictos, solo en `MEMORY.md`.** Es un borrador que todavía no trae código, y dice `Closes #365`: si se mergea así, cierra el issue sin el cambio. Para destrabarlo, tomar el `MEMORY.md` de `main` y volver a poner la entrada arriba en la sección de antigravity. Antes, revisar #367, que ya corrigió las animaciones que se apagaban.
+- [ ] **Once recorridos de navegador fallan en `main` desde antes de la etapa 3:** 3 con la demostración y 8 contra el backend. Nueve vienen de #355 y #343, y dos tienen fijo el puerto 8000. Hay arreglos empezados y sin commitear en la rama `humano/e2e-al-dia`, en la PC de claude: coordinar antes de rehacerlos.
+
+## 8. Cómo se trabaja cada etapa
+
+1. Partir de `origin/main` actualizado y leer los PR abiertos. La última tarea usada es T-132.
+2. Abrir un issue por PR. Orden: contrato, backend, pantalla.
+3. Si una norma no respalda el diseño, parar y avisarle al humano antes de programar. Si hay dos lecturas con respaldo, mostrar las dos, como en la etapa 3.
+4. Todo criterio sin validar entra como `pendiente` en `backend/data/criterios.csv`, y el resultado lo avisa.
+5. Si cambia algún resultado, subir `VERSION_MOTOR`, regenerar los ejemplos de constancias, salud y manifiesto, y actualizar en `contracts-ci.yml` la versión y la cantidad de criterios.
+6. Comparar con el motor de `main`: los casos que ya andaban tienen que dar lo mismo.
+7. El frontend no calcula montos: muestra lo que devuelve la API, con su fórmula, su norma y su fuente.
+8. Solo datos ficticios en el repositorio.
+9. Al cerrar, una entrada en `MEMORY.md` y el estado de la etapa en este documento y en el plan.
+
+**Pruebas antes de abrir cada PR:**
+
+| Parte | Comandos |
+| --- | --- |
+| Backend, en `backend/` | `ruff check .`, `ruff format --check .` y `pytest` |
+| Pantalla, en `frontend/` | `npm run typecheck`, `npm run lint`, `npm run test` y `npm run build` |
+| Navegador, en `frontend/` | `npm run test:e2e` (demostración) y `npm run test:e2e:integration` (backend en el puerto 8000) |
+| Tipos del contrato, en `frontend/` | `npm run generate:api` |
+
+**Una etapa está terminada** cuando los tres PR están en `main`, los ejemplos dorados salen exactos desde la pantalla, los casos de su tabla andan y lo que no se pudo verificar está escrito.
