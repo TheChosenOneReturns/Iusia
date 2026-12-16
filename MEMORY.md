@@ -2385,9 +2385,10 @@ Reglas:
 
 ## Antigravity
 
-### 2026-12-15 · antigravity/inicio-herramientas · #368
+### 2026-12-15 · antigravity/inicio-herramientas · PR #369 · #368
 
 - Prueba de diseño de `/inicio`. Se mantienen los colores por módulo y las viñetas grabadas. El pórtico concentra las acciones del caso y el espacio de trabajo reúne seis trámites y los accesos a herramientas.
+- La grilla responde al ancho disponible del panel. El grabado del palacio y los trámites entran una vez por sesión. Las viñetas se realzan con puntero y teclado, y quedan visibles en pantallas táctiles. Se respetan el modo liviano y el movimiento reducido.
 - Se reutilizan las rutas y los flujos de importación existentes. Sin cambios de contratos, API ni cálculos.
 
 ### 2026-12-14 · humano/ultimas-120-remuneraciones · PR #343
