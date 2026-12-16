@@ -7,7 +7,13 @@ import pytest
 
 from motor.pension import AVISO_CONCURRENCIA
 from motor.servicios import duracion
-from tests.contrato import contrato, ejemplo, errores_contra, sin_criterios
+from tests.contrato import (
+    catalogo_hasta_t140,
+    contrato,
+    ejemplo,
+    errores_contra,
+    sin_criterios,
+)
 
 METODOS = {"get", "post", "put", "patch", "delete"}
 
@@ -1087,6 +1093,14 @@ def test_catalogo_de_diferenciales_es_coherente():
     assert limites["ley_26727"] == (57, 57, 25)  # Ley 26.727 art. 78
     assert {limites[f"decreto_4257_art1_{i}"] for i in "abcdef"} == {(55, 52, 30)}
     assert {limites[f"decreto_4257_art2_{i}"] for i in "ab"} == {(50, 50, 25)}
+    assert limites["decreto_4257_art3"] == (50, 50, 30)  # aeronavegantes
+    assert limites["decreto_4257_art4"] == (55, 55, 30)  # Antártida
+    assert {c for c, a in actividades.items() if "bonificacion_horas_vuelo" in a} == {
+        "decreto_4257_art3"
+    }
+    assert [
+        c["horas_por_anio"] for c in actividades["decreto_4257_art3"]["bonificacion_horas_vuelo"]
+    ] == [400, 600, 620, 775, 1000]
     assert limites["ley_20475_dependencia"] == (45, 45, 20)  # Ley 20.475 art. 2
     assert limites["ley_20475_autonomo"] == (50, 50, 20)
     assert limites["ley_20888"] == (45, 45, 20)  # Ley 20.888 art. 1
@@ -1131,7 +1145,7 @@ def test_catalogo_de_diferenciales_reproduce_el_ejemplo(cliente):
     respuesta = cliente.get("/v1/regimenes-diferenciales")
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == ejemplo(CATALOGO_DIFERENCIALES)
+    assert respuesta.json() == catalogo_hasta_t140(ejemplo(CATALOGO_DIFERENCIALES))
 
 
 @pytest.mark.parametrize("nombre", DORADOS_DEL_CATALOGO)
@@ -1208,7 +1222,7 @@ def test_actividad_diferencial_incoherente_es_422(cliente, solicitud, mensaje):
 
 
 def test_actividad_que_no_esta_en_el_catalogo_es_422(cliente):
-    solicitud = _con_servicios(None, "tareas_penosas", actividad_diferencial="decreto_4257_art3")
+    solicitud = _con_servicios(None, "tareas_penosas", actividad_diferencial="decreto_4257_art8")
 
     assert cliente.post("/v1/haber-inicial", json=solicitud).status_code == 422
 

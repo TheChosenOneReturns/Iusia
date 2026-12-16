@@ -1,0 +1,30 @@
+{
+  "summary": "Dorado (datos ficticios): varón de 61 años, 18 años comunes y 6 en la Antártida, que valen doble (Decreto 4257/68 art. 4), promedio actualizado de $1.500.000",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "prestacion": "jubilacion_ordinaria",
+    "criterio_actualizacion": "oficial",
+    "afiliado": {
+      "sexo": "varon",
+      "fecha_nacimiento": "1965-03-10"
+    },
+    "servicios": [
+      {
+        "desde": "2002-11-01",
+        "hasta": "2020-10-31",
+        "tipo": "dependencia",
+        "con_aportes": true
+      },
+      {
+        "desde": "2020-11-01",
+        "hasta": "2026-10-31",
+        "tipo": "dependencia",
+        "con_aportes": true,
+        "regimen_diferencial": "tareas_penosas"
+      }
+    ],
+    "promedio_actualizado": "1500000.00",
+    "actividad_diferencial": "decreto_4257_art4"
+  }
+}
