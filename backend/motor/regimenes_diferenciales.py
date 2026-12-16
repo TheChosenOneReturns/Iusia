@@ -10,6 +10,9 @@ catálogo (`CATALOGO`) cita la norma de cada una de sus reglas:
 - Rural (Ley 26.727 arts. 78 y 79) y tareas penosas (Decreto 4257/68 arts. 1, 2 y 7): prorrateo
   entre servicios comunes y diferenciales, n_equiv = n_com + n_dif × N_gen / N_dif, que tiene que
   llegar a N_gen, y E = E_gen − (E_gen − E_dif) × mín(1; n_dif / N_dif).
+- Aeronavegantes y Antártida (Decreto 4257/68 arts. 3 y 4): el mismo prorrateo, con el tiempo
+  bonificado por las horas de vuelo o doble (motor/computo_diferencial.py). Ese tiempo vale para los
+  requisitos y no suma a la PC ni a la PAP (criterio, #94).
 - Discapacidad (Ley 20.475 art. 2) y ceguera (Ley 20.888 art. 1): requisitos propios sobre todos
   los servicios con aportes. En ceguera, 45 años de edad o 20 de servicios («y/o»), con servicios
   con aportes (trámite de ANSES).
@@ -29,6 +32,8 @@ que compensan 2 años de edad excedente por 1 de servicios faltantes.
 Cada día con aportes cuenta una sola vez, y un período común y diferencial simultáneo cuenta en el
 régimen. Sin una actividad del catálogo, tareas penosas, discapacidad y ceguera usan la edad y los
 años que declara el usuario, con prorrateo.
+
+Acá está el caso de una sola actividad. Con más de una, `motor/varias_actividades.py`.
 """
 
 import calendar
@@ -38,9 +43,19 @@ from decimal import ROUND_CEILING, ROUND_DOWN, ROUND_HALF_UP, ROUND_UP, Decimal
 from typing import get_args
 
 from motor import criterios, formato
+from motor.computo_diferencial import (
+    ANIOS_GENERALES,
+    CATEGORIAS_VUELO,
+    DIAS_POR_MES,
+    CategoriaVuelo,
+    anios_equivalentes_de,
+    bonificacion_por_vuelo,
+    texto_dias,
+)
 from motor.servicios import Periodo, sumar_periodos, unir_periodos
 from motor.tipos import (
     CENTAVO,
+    ActividadComputada,
     ActividadDiferencial,
     ErrorDeSolicitud,
     MetodoDiferencial,
@@ -49,13 +64,13 @@ from motor.tipos import (
     RegimenDiferencial,
     Requisito,
     ResultadoRegimenDiferencial,
+    Servicio,
     Sexo,
     SolicitudHaberInicial,
     texto_decimal,
 )
 from tablas.actividades_diferenciales import FilaActividad, tabla_actividades_diferenciales
 
-ANIOS_GENERALES = 30
 EDAD_GENERAL = {"mujer": 60, "varon": 65}
 MESES_CONSTRUCCION = 300
 VENTANA_CONSTRUCCION = 180
@@ -82,6 +97,10 @@ URL_LEY_26727 = "https://www.argentina.gob.ar/normativa/nacional/192152/texto"
 URL_DECRETO_4257 = (
     "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
 )
+URL_HORAS_DE_VUELO = (
+    "https://www.argentina.gob.ar/anac/personal-aeronautico/foliado-de-libro-de-vuelo/"
+    "certificaciones-de-horas-de-vuelo"
+)
 URL_LEY_20475 = "https://www.argentina.gob.ar/normativa/nacional/norma-42429/texto"
 URL_LEY_20888 = "https://www.argentina.gob.ar/normativa/nacional/ley-20888-109620/texto"
 URL_TRAMITE_CEGUERA = (
@@ -103,6 +122,10 @@ NORMA_INSALUBRIDAD = (
 CON_DECLARACION: tuple[ActividadDiferencial, ...] = ("decreto_4257_art1_b", "decreto_4257_art1_f")
 """Actividades del catálogo que dependen de una declaración de insalubridad (Decreto 4257/68
 art. 1 incs. b y f). Sin actividad del catálogo, también vale con `requisitos_diferenciales`."""
+AERONAVEGANTES: ActividadDiferencial = "decreto_4257_art3"
+ANTARTIDA: ActividadDiferencial = "decreto_4257_art4"
+NORMA_BONIFICACION = "Decreto 4257/68 art. 3"
+NORMA_ANTARTIDA = "Decreto 4257/68 art. 4"
 
 AVISO_DECLARADO = (
     "Régimen diferencial: el régimen de cada servicio fue declarado por el usuario; "
@@ -152,6 +175,27 @@ AVISO_INSALUBRIDAD = (
     "insalubridad y se computaron igual, como admitió la CSJN en Moyano. En sede administrativa "
     "pueden computarse solo desde la declaración (criterio, issue #94)."
 )
+AVISO_SIN_HORAS_DE_VUELO = (
+    "Aeronavegantes: no se cargaron horas de vuelo, así que no hay años de bonificación "
+    "(Decreto 4257/68 art. 3)."
+)
+AVISO_HORAS_DE_VUELO = (
+    "Aeronavegantes: solo valen las horas de vuelo que certifica la autoridad aeronáutica; la API "
+    "no las verifica. Los años que suman cuentan para los requisitos, no para la PC ni la PAP: el "
+    "haber es el del régimen común (Decreto 4257/68 art. 6). El certificado de horas para ANSES "
+    "separa las de antes y después del 30/06/1994, el corte entre la PC y la PAP: compará los años "
+    "con la liquidación (criterio, issue #94)."
+)
+AVISO_TOPE_DE_BONIFICACION = (
+    "La bonificación por horas de vuelo llegó al tope del 50 % y quedó en {dias}, como en el "
+    "ejemplo de la Circular ANSeS 62/93, que se leyó en una copia no oficial. Con la letra del "
+    "decreto serían {literal}, tanto como el tiempo simple (criterio, issue #94)."
+)
+AVISO_ANTARTIDA = (
+    "Antártida e Islas del Atlántico Sur: el tiempo doble cuenta para los requisitos, también para "
+    "prorratear la edad, y no suma a la PC ni a la PAP. Ninguna norma leída lo aclara (criterio, "
+    "issue #94)."
+)
 
 
 # --- Catálogo ---------------------------------------------------------------------------------
@@ -193,6 +237,8 @@ class Actividad:
     """Cómo se acreditan los servicios del régimen, donde la norma lo dice."""
     norma_prorrateo: str | None = None
     """Norma que cita el prorrateo; sin ella, `norma`."""
+    bonificacion: tuple[CategoriaVuelo, ...] = ()
+    """Solo en aeronavegantes: las horas de vuelo que suman un año, por función."""
 
     def edad(self, sexo: Sexo) -> int:
         return self.edad_varon if sexo == "varon" else self.edad_mujer
@@ -224,6 +270,8 @@ class Actividad:
             contrato["contribucion_adicional"] = self.contribucion.a_contrato()
         if self.prueba:
             contrato["prueba"] = [r.a_contrato() for r in self.prueba]
+        if self.bonificacion:
+            contrato["bonificacion_horas_vuelo"] = [c.a_contrato() for c in self.bonificacion]
         return contrato
 
 
@@ -251,6 +299,16 @@ PRUEBA_4257 = Regla(
     "El carácter diferencial de los servicios consta en la certificación de servicios del "
     "empleador",
     "Decreto 4257/68 art. 10",
+    URL_DECRETO_4257,
+)
+PRORRATEO_4257 = Regla(
+    "Con tareas de otra naturaleza, prorrateo de la edad y los servicios",
+    "Decreto 4257/68 art. 7",
+    URL_DECRETO_4257,
+)
+CONTRIBUCION_4257 = Regla(
+    "Contribución patronal adicional de 2 puntos, que el Decreto 633/2018 restablece",
+    "Decreto 4257/68 art. 9 · Decreto 633/2018 art. 1 y anexo",
     URL_DECRETO_4257,
 )
 PRUEBA_DECLARACION = Regla(
@@ -290,11 +348,7 @@ def _tareas_penosas(
             Regla(
                 f"{edades} y {anios} de servicios, en tareas habituales", norma, URL_DECRETO_4257
             ),
-            Regla(
-                "Con tareas de otra naturaleza, prorrateo de la edad y los servicios",
-                "Decreto 4257/68 art. 7",
-                URL_DECRETO_4257,
-            ),
+            PRORRATEO_4257,
             Regla(
                 "Tareas en relación de dependencia: los servicios del régimen como autónomo "
                 "responden 422 (criterio, issue #94)",
@@ -304,13 +358,56 @@ def _tareas_penosas(
             _sin_moratoria(),
             _compensacion(),
         ),
-        contribucion=Regla(
-            "Contribución patronal adicional de 2 puntos, que el Decreto 633/2018 restablece",
-            "Decreto 4257/68 art. 9 · Decreto 633/2018 art. 1 y anexo",
-            URL_DECRETO_4257,
-        ),
+        contribucion=CONTRIBUCION_4257,
         prueba=(PRUEBA_4257, *prueba),
         norma_prorrateo=f"{norma} y art. 7",
+    )
+
+
+def _con_tiempo_bonificado(
+    codigo: ActividadDiferencial,
+    articulo: int,
+    actividad: str,
+    edad: int,
+    reglas: tuple[Regla, ...],
+    prueba: tuple[Regla, ...] = (),
+    bonificacion: tuple[CategoriaVuelo, ...] = (),
+) -> Actividad:
+    """Los arts. 3 y 4 del Decreto 4257/68: 30 años de servicios, con un cómputo propio."""
+    norma = f"Decreto 4257/68 art. {articulo}"
+    return Actividad(
+        codigo=codigo,
+        regimen="tareas_penosas",
+        actividad=actividad,
+        edad_varon=edad,
+        edad_mujer=edad,
+        anios=30,
+        metodo="prorrateo",
+        norma=norma,
+        fuente_url=URL_DECRETO_4257,
+        reglas=(
+            Regla(f"{edad} años y 30 de servicios", norma, URL_DECRETO_4257),
+            *reglas,
+            PRORRATEO_4257,
+            Regla(
+                "El haber es el del régimen común: el tiempo bonificado no suma a la PC ni a la "
+                "PAP (criterio, issue #94)",
+                "Decreto 4257/68 art. 6",
+                URL_DECRETO_4257,
+            ),
+            Regla(
+                "Tareas en relación de dependencia: los servicios del régimen como autónomo "
+                "responden 422",
+                "Decreto 4257/68 art. 5",
+                URL_DECRETO_4257,
+            ),
+            _sin_moratoria(),
+            _compensacion(),
+        ),
+        contribucion=CONTRIBUCION_4257,
+        prueba=(PRUEBA_4257, *prueba),
+        norma_prorrateo=f"Decreto 4257/68 arts. {articulo} y 7",
+        bonificacion=bonificacion,
     )
 
 
@@ -624,6 +721,49 @@ _CATALOGO = (
         ", sustituido por el Decreto 2338/69",
     ),
     _tareas_penosas("decreto_4257_art2_b", 2, "b", "Minas subterráneas"),
+    _con_tiempo_bonificado(
+        "decreto_4257_art3",
+        3,
+        "Aeronavegante: tripulación con función aeronáutica, instructores, inspectores y personal "
+        "auxiliar de a bordo",
+        50,
+        (
+            Regla(
+                "Las horas de vuelo suman años de servicios: uno cada 400, 600, 620, 775 o 1.000 "
+                "horas, según la función",
+                "Decreto 4257/68 art. 3 incs. a) a e)",
+                URL_DECRETO_4257,
+            ),
+            Regla(
+                "La bonificación no puede pasar del 50 % del total computado, y una fracción mayor "
+                "de seis meses no vale un año. El tope se calcula como en el ejemplo de la "
+                "Circular ANSeS (GP) 62/93, leída en una copia no oficial (criterio, issue #94)",
+                "Decreto 4257/68 art. 3",
+                URL_DECRETO_4257,
+            ),
+        ),
+        prueba=(
+            Regla(
+                "Las horas de vuelo valen si las certifica la autoridad aeronáutica (ANAC)",
+                "Decreto 4257/68 art. 3",
+                URL_HORAS_DE_VUELO,
+            ),
+        ),
+        bonificacion=CATEGORIAS_VUELO,
+    ),
+    _con_tiempo_bonificado(
+        "decreto_4257_art4",
+        4,
+        "Personal que se desempeña en la Antártida e Islas del Atlántico Sur",
+        55,
+        (
+            Regla(
+                "El tiempo de servicios se computa como doble",
+                "Decreto 4257/68 art. 4",
+                URL_DECRETO_4257,
+            ),
+        ),
+    ),
     *(
         _de_tabla(fila, tabla_actividades_diferenciales())
         for fila in tabla_actividades_diferenciales()
@@ -684,17 +824,20 @@ class DiferencialAplicado:
     pasos: tuple[Paso, ...]
     """Van después de "Años computados" en la trazabilidad."""
     advertencias: tuple[str, ...]
+    equivalencia: tuple[tuple[Servicio, ...], int] | None = None
+    """Los servicios y los años del régimen para el reclamo por los años equivalentes en la PC y la
+    PAP (motor/equivalencia_diferencial.py); None si no corresponde."""
 
 
 # --- Períodos ---------------------------------------------------------------------------------
 
 
-def _meses(periodos: list[Periodo]) -> int:
+def meses_de(periodos: list[Periodo]) -> int:
     total = sumar_periodos(periodos)
     return total.anios * 12 + total.meses
 
 
-def _restar(base: list[Periodo], quitar: list[Periodo]) -> list[Periodo]:
+def restar(base: list[Periodo], quitar: list[Periodo]) -> list[Periodo]:
     """Partes de `base` que no están en `quitar` (las dos listas ordenadas y sin superponerse)."""
     resultado = []
     for desde, hasta in base:
@@ -712,7 +855,7 @@ def _restar(base: list[Periodo], quitar: list[Periodo]) -> list[Periodo]:
     return resultado
 
 
-def _intersecar(a: list[Periodo], b: list[Periodo]) -> list[Periodo]:
+def intersecar(a: list[Periodo], b: list[Periodo]) -> list[Periodo]:
     partes = []
     for a_desde, a_hasta in a:
         for b_desde, b_hasta in b:
@@ -736,17 +879,17 @@ def inicio_de_ventana(cese: date, meses: int) -> date:
 # --- Textos -----------------------------------------------------------------------------------
 
 
-def _anios(meses: int) -> str:
+def texto_anios(meses: int) -> str:
     """Años de unos meses, con hasta dos decimales y coma: "15", "15,5", "8,33"."""
     valor = (Decimal(meses) / 12).quantize(CENTAVO, ROUND_HALF_UP).normalize()
     return format(valor, "f").replace(".", ",")
 
 
-def _coma(valor: Decimal) -> str:
+def con_coma(valor: Decimal) -> str:
     return texto_decimal(valor).replace(".", ",")
 
 
-def _edad(meses: int) -> str:
+def texto_edad(meses: int) -> str:
     anios, resto = divmod(meses, 12)
     if resto == 0:
         return f"{anios} años"
@@ -761,15 +904,9 @@ def edad_en_meses(nacimiento: date, al: date) -> int:
 # --- Límites ----------------------------------------------------------------------------------
 
 
-def regimen_de(servicios) -> RegimenDiferencial | None:
-    """Régimen diferencial de los servicios marcados, o None si todos son comunes."""
-    marcados = {s.regimen_diferencial for s in servicios if s.regimen_diferencial}
-    if len(marcados) > 1:
-        raise ErrorDeSolicitud(
-            "Todos los servicios diferenciales tienen que ser del mismo régimen: "
-            f"llegaron {', '.join(sorted(marcados))}."
-        )
-    return next(iter(marcados), None)
+def tiene_diferenciales(servicios) -> bool:
+    """Si algún servicio está marcado en un régimen diferencial."""
+    return any(s.regimen_diferencial for s in servicios)
 
 
 def edad_construccion(sexo: Sexo, cese: date) -> int:
@@ -803,7 +940,7 @@ def _detalle_edad_construccion(sexo: Sexo, cese: date, edad: int) -> str:
 
 
 @dataclass(frozen=True)
-class _Limites:
+class Limites:
     actividad: Actividad | None
     edad: int
     anios: int
@@ -846,7 +983,7 @@ def _validar_modalidad(actividad: Actividad, servicios) -> None:
     )
 
 
-def _limites(s: SolicitudHaberInicial, regimen: RegimenDiferencial) -> _Limites:
+def limites_del_regimen(s: SolicitudHaberInicial, regimen: RegimenDiferencial) -> Limites:
     """Edad y años del régimen (E_dif, N_dif), validando la solicitud."""
     if s.prestacion != "jubilacion_ordinaria":
         raise ErrorDeSolicitud("Un régimen diferencial exige prestacion jubilacion_ordinaria.")
@@ -878,6 +1015,12 @@ def _limites(s: SolicitudHaberInicial, regimen: RegimenDiferencial) -> _Limites:
                 f"requisitos_diferenciales: la actividad {codigo} no depende de una declaración "
                 "de insalubridad."
             )
+    if codigo != AERONAVEGANTES and any(x.horas_vuelo for x in s.servicios):
+        raise ErrorDeSolicitud(
+            f"horas_vuelo solo va en servicios con la actividad {AERONAVEGANTES} (aeronavegantes)."
+        )
+    if any(x.horas_vuelo and not x.regimen_diferencial for x in s.servicios):
+        raise ErrorDeSolicitud("horas_vuelo solo va en servicios con regimen_diferencial.")
     if codigo is not None:
         actividad = CATALOGO[codigo]
         if actividad.regimen != regimen:
@@ -906,7 +1049,7 @@ def _limites(s: SolicitudHaberInicial, regimen: RegimenDiferencial) -> _Limites:
             if regimen == "construccion"
             else actividad.edad(s.afiliado.sexo)
         )
-        return _Limites(
+        return Limites(
             actividad,
             edad,
             actividad.anios_de(s.afiliado.sexo),
@@ -928,7 +1071,7 @@ def _limites(s: SolicitudHaberInicial, regimen: RegimenDiferencial) -> _Limites:
         raise ErrorDeSolicitud(
             f"Los años del régimen diferencial tienen que estar entre 1 y {ANIOS_GENERALES}."
         )
-    return _Limites(
+    return Limites(
         None,
         declarados.edad,
         declarados.anios_servicios,
@@ -939,11 +1082,97 @@ def _limites(s: SolicitudHaberInicial, regimen: RegimenDiferencial) -> _Limites:
     )
 
 
+# --- Tiempo computado --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class TiempoComputado:
+    """El tiempo de una actividad, con lo que suman las horas de vuelo o el tiempo doble."""
+
+    dias: int
+    bonificados: int | None = None
+    """Solo en aeronavegantes y en la Antártida (Decreto 4257/68 arts. 3 y 4)."""
+    pasos: tuple[Paso, ...] = ()
+
+    @property
+    def meses(self) -> int:
+        return self.dias // DIAS_POR_MES
+
+    @property
+    def meses_bonificados(self) -> int | None:
+        return None if self.bonificados is None else self.bonificados // DIAS_POR_MES
+
+    @property
+    def meses_computados(self) -> int:
+        return (self.dias + (self.bonificados or 0)) // DIAS_POR_MES
+
+
+def computar_tiempo(
+    codigo: ActividadDiferencial | None, periodos: list[Periodo], servicios, avisos: list[str]
+) -> TiempoComputado:
+    """El tiempo de los `periodos` de una actividad. `servicios` son los suyos, con las horas."""
+    dias = sumar_periodos(periodos).total_dias
+    if codigo == AERONAVEGANTES:
+        horas = [h for s in servicios for h in s.horas_vuelo]
+        bonificacion = bonificacion_por_vuelo(dias, horas) if dias else None
+        if bonificacion is None:
+            avisos.append(AVISO_SIN_HORAS_DE_VUELO)
+            return TiempoComputado(dias, 0)
+        criterios.aplicar(criterios.BONIFICACION_HORAS_DE_VUELO)
+        avisos.append(AVISO_HORAS_DE_VUELO)
+        if bonificacion.con_tope:
+            avisos.append(
+                AVISO_TOPE_DE_BONIFICACION.format(
+                    dias=texto_dias(bonificacion.dias),
+                    literal=texto_dias(bonificacion.limite_literal),
+                )
+            )
+        paso = Paso(
+            "Bonificación por horas de vuelo",
+            texto_dias(bonificacion.dias),
+            "texto",
+            bonificacion.formula,
+            bonificacion.norma,
+            FUENTE_BO,
+            URL_DECRETO_4257,
+        )
+        return TiempoComputado(dias, bonificacion.dias, (paso,))
+    if codigo == ANTARTIDA and dias:
+        criterios.aplicar(criterios.ANTARTIDA_CON_SERVICIOS_COMUNES)
+        avisos.append(AVISO_ANTARTIDA)
+        paso = Paso(
+            "Tiempo doble en la Antártida",
+            texto_dias(dias * 2),
+            "texto",
+            f"{texto_dias(dias)} × 2",
+            NORMA_ANTARTIDA,
+            FUENTE_BO,
+            URL_DECRETO_4257,
+        )
+        return TiempoComputado(dias, dias, (paso,))
+    return TiempoComputado(dias, 0 if codigo == ANTARTIDA else None)
+
+
+def actividad_computada(
+    regimen: RegimenDiferencial, limites: Limites, tiempo: TiempoComputado
+) -> ActividadComputada:
+    return ActividadComputada(
+        regimen=regimen,
+        actividad=limites.actividad.codigo if limites.actividad else None,
+        edad=limites.edad,
+        anios_servicios=limites.anios,
+        meses=tiempo.meses,
+        meses_bonificados=tiempo.meses_bonificados,
+        meses_computados=tiempo.meses_computados,
+        anios_equivalentes=anios_equivalentes_de(tiempo.meses_computados, limites.anios),
+    )
+
+
 # --- Cálculo ----------------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
-class _Ventana:
+class Ventana:
     desde: date
     fin: date
     meses_en: int
@@ -969,11 +1198,11 @@ class _Ventana:
 
 
 @dataclass(frozen=True)
-class _Caso:
+class Caso:
     """Lo que comparten los métodos: períodos, meses, edad y advertencias."""
 
     regimen: RegimenDiferencial
-    limites: _Limites
+    limites: Limites
     sexo: Sexo
     cese: date
     solicitud: date | None
@@ -985,8 +1214,16 @@ class _Caso:
     edad_meses: int
     avisos: list[str]
     actividad_pedida: ActividadDiferencial | None
+    tiempo: TiempoComputado | None = None
+    """Solo con tiempo bonificado: los requisitos usan sus meses computados."""
+
+    @property
+    def m_computados(self) -> int:
+        return self.tiempo.meses_computados if self.tiempo is not None else self.m_dif
 
     def resultado(self, metodo: MetodoDiferencial, edad_exigida: Decimal, **extra):
+        if self.tiempo is not None:
+            extra["actividades"] = (actividad_computada(self.regimen, self.limites, self.tiempo),)
         return ResultadoRegimenDiferencial(
             regimen=self.regimen,
             actividad=self.actividad_pedida,
@@ -1001,7 +1238,7 @@ class _Caso:
             **extra,
         )
 
-    def ventana(self, meses: int) -> _Ventana:
+    def ventana(self, meses: int) -> Ventana:
         """Los `meses` meses calendario previos al cese o a la solicitud: la ventana con más meses
         en el régimen y, con empate, la del cese (Res. SSS 18/2009; Ley 20.475 art. 2)."""
         candidatas = []
@@ -1009,36 +1246,42 @@ class _Caso:
             if fin is None or (candidatas and fin == self.cese):
                 continue
             desde = inicio_de_ventana(fin, meses)
-            en = _meses(_intersecar([(desde, fin)], self.en_regimen))
+            en = meses_de(intersecar([(desde, fin)], self.en_regimen))
             candidatas.append((referencia, desde, fin, en))
         elegida = max(candidatas, key=lambda c: c[3])  # max conserva la primera con empate
         otra = next(((c[0], c[3]) for c in candidatas if c is not elegida), None)
         referencia, desde, fin, en = elegida
-        return _Ventana(desde, fin, en, referencia, otra)
+        return Ventana(desde, fin, en, referencia, otra)
 
 
 def aplicar_regimen_diferencial(
     s: SolicitudHaberInicial, regimen: RegimenDiferencial
 ) -> DiferencialAplicado:
     """Requisitos de edad y servicios con servicios diferenciales, y su trazabilidad."""
-    limites = _limites(s, regimen)
+    limites = limites_del_regimen(s, regimen)
     con_aportes = [x for x in s.servicios if x.con_aportes]
     todos = unir_periodos([(x.desde, x.hasta) for x in con_aportes])
     en_regimen = unir_periodos([(x.desde, x.hasta) for x in con_aportes if x.regimen_diferencial])
     solo_comunes = unir_periodos(
         [(x.desde, x.hasta) for x in con_aportes if not x.regimen_diferencial]
     )
-    comunes = _restar(todos, en_regimen)
+    comunes = restar(todos, en_regimen)
 
     if any(x.moratoria for x in con_aportes):
         criterios.aplicar(criterios.MORATORIA_SIN_TAREAS_DIFERENCIALES)
     avisos = [AVISO_DECLARADO]
-    if _intersecar(solo_comunes, en_regimen):
+    if intersecar(solo_comunes, en_regimen):
         avisos.append(AVISO_SIMULTANEOS)
     if limites.actividad is None:
         avisos.append(AVISO_REQUISITOS_DECLARADOS)
-    paso_insalubridad = _anteriores_a_la_declaracion(con_aportes, avisos)
-    caso = _Caso(
+    paso_insalubridad = anteriores_a_la_declaracion(con_aportes, avisos)
+    codigo = limites.actividad.codigo if limites.actividad else None
+    tiempo = (
+        computar_tiempo(codigo, en_regimen, con_aportes, avisos)
+        if codigo in (AERONAVEGANTES, ANTARTIDA)
+        else None
+    )
+    caso = Caso(
         regimen=regimen,
         limites=limites,
         sexo=s.afiliado.sexo,
@@ -1047,23 +1290,31 @@ def aplicar_regimen_diferencial(
         e_gen=EDAD_GENERAL[s.afiliado.sexo],
         todos=todos,
         en_regimen=en_regimen,
-        m_com=_meses(comunes),
-        m_dif=_meses(en_regimen),
+        m_com=meses_de(comunes),
+        m_dif=meses_de(en_regimen),
         edad_meses=edad_en_meses(s.afiliado.fecha_nacimiento, s.fecha_cese),
         avisos=avisos,
         actividad_pedida=s.actividad_diferencial,
+        tiempo=tiempo,
     )
     if regimen == "construccion":
-        return _construccion(caso)
+        return requisitos_de_la_construccion(caso)
     if limites.actividad is not None and limites.actividad.metodo == "requisitos_propios":
         return _requisitos_propios(caso)
-    aplicado = _prorrateo(caso, f"Ley 24.241 art. 19 · {limites.norma_prorrateo}", "prorrateo")
+    aplicado = _prorrateo(
+        caso,
+        f"Ley 24.241 art. 19 · {limites.norma_prorrateo}",
+        "prorrateo",
+        tiempo.pasos if tiempo is not None else (),
+    )
+    if regimen == "tareas_penosas":
+        aplicado = replace(aplicado, equivalencia=(s.servicios, limites.anios))
     if paso_insalubridad is None:
         return aplicado
     return replace(aplicado, pasos=(paso_insalubridad, *aplicado.pasos))
 
 
-def _anteriores_a_la_declaracion(servicios, avisos: list[str]) -> Paso | None:
+def anteriores_a_la_declaracion(servicios, avisos: list[str]) -> Paso | None:
     """Meses del régimen anteriores a la declaración de insalubridad de su servicio: se computan
     igual (CSJN, Moyano; criterio INSALUBRIDAD_ANTERIOR_A_LA_DECLARACION, issue #94)."""
     anteriores = []
@@ -1076,7 +1327,7 @@ def _anteriores_a_la_declaracion(servicios, avisos: list[str]) -> Paso | None:
     if not anteriores:
         return None
     criterios.aplicar(criterios.INSALUBRIDAD_ANTERIOR_A_LA_DECLARACION)
-    meses = _meses(unir_periodos([(desde, hasta) for desde, hasta, _ in anteriores]))
+    meses = meses_de(unir_periodos([(desde, hasta) for desde, hasta, _ in anteriores]))
     texto = f"{meses} {'mes' if meses == 1 else 'meses'}"
     avisos.append(AVISO_INSALUBRIDAD.format(meses=texto))
     tramos = "; ".join(
@@ -1096,7 +1347,7 @@ def _anteriores_a_la_declaracion(servicios, avisos: list[str]) -> Paso | None:
 
 
 def _prorrateo(
-    caso: _Caso,
+    caso: Caso,
     norma: str,
     metodo: MetodoDiferencial,
     pasos_previos: tuple[Paso, ...] = (),
@@ -1105,7 +1356,7 @@ def _prorrateo(
 ) -> DiferencialAplicado:
     """Prorrateo entre servicios comunes y del régimen (informe técnico; Ley 26.727 art. 79)."""
     e_gen, e_dif, n_dif = caso.e_gen, caso.limites.edad, caso.limites.anios
-    m_com, m_dif, edad_meses = caso.m_com, caso.m_dif, caso.edad_meses
+    m_com, m_dif, edad_meses = caso.m_com, caso.m_computados, caso.edad_meses
     criterios.aplicar(criterios.EDAD_PRORRATEADA)
     fuente_url = fuente_url or caso.limites.fuente_url
     anios_dif = Decimal(m_dif) / 12
@@ -1117,23 +1368,24 @@ def _prorrateo(
     anios_equivalentes = equivalentes.quantize(CENTAVO, ROUND_DOWN)
     edad_exigida = edad_exacta.quantize(CENTAVO, ROUND_UP)
 
+    computados = " computados" if caso.tiempo is not None else ""
+    en_el_regimen = f"{texto_anios(m_dif)} años{computados} en el régimen"
     formula_servicios = (
-        f"{_anios(m_com)} años comunes + {_anios(m_dif)} años en el régimen × "
-        f"{ANIOS_GENERALES} / {n_dif}"
+        f"{texto_anios(m_com)} años comunes + {en_el_regimen} × {ANIOS_GENERALES} / {n_dif}"
     )
     if proporcion < 1:
-        formula_edad = f"{e_gen} − ({e_gen} − {e_dif}) × {_anios(m_dif)} / {n_dif}"
+        formula_edad = f"{e_gen} − ({e_gen} − {e_dif}) × {texto_anios(m_dif)} / {n_dif}"
         detalle_edad = (
-            f"{_edad(edad_meses)} al cese; se exigen {_coma(edad_exigida)} por el prorrateo: "
-            f"{formula_edad}."
+            f"{texto_edad(edad_meses)} al cese; se exigen {con_coma(edad_exigida)} por el "
+            f"prorrateo: {formula_edad}."
         )
         if proporcion > 0:
             caso.avisos.append(AVISO_EDAD_PRORRATEADA)
     else:
-        formula_edad = f"{e_dif}: {_anios(m_dif)} años en el régimen cubren los {n_dif} exigidos"
+        formula_edad = f"{e_dif}: {en_el_regimen} cubren los {n_dif} exigidos"
         detalle_edad = (
-            f"{_edad(edad_meses)} al cese; se exigen {e_dif} del régimen: {_anios(m_dif)} años "
-            f"en el régimen cubren los {n_dif} exigidos."
+            f"{texto_edad(edad_meses)} al cese; se exigen {e_dif} del régimen: {en_el_regimen} "
+            f"cubren los {n_dif} exigidos."
         )
 
     # Rural: el exceso sobre la edad exigida (también la prorrateada) compensa 2 × 1 los años
@@ -1141,19 +1393,19 @@ def _prorrateo(
     exceso = Decimal(edad_meses) - edad_exacta * 12
     compensados: int | None = None
     pasos_compensacion: tuple[Paso, ...] = ()
-    detalle_servicios = f"{formula_servicios} = {_coma(anios_equivalentes)} años equivalentes"
+    detalle_servicios = f"{formula_servicios} = {con_coma(anios_equivalentes)} años equivalentes"
     if caso.regimen == "rural" and equivalentes < ANIOS_GENERALES and exceso >= 0:
         faltan = int((ANIOS_GENERALES - equivalentes).to_integral_value(ROUND_CEILING))
         compensados = min(int(exceso // 24), faltan)
-        exceso_anios = _coma((exceso / 12).quantize(CENTAVO, ROUND_DOWN))
+        exceso_anios = con_coma((exceso / 12).quantize(CENTAVO, ROUND_DOWN))
         detalle_servicios += f", más {compensados} por exceso de edad"
         pasos_compensacion = (
             Paso(
                 "Compensación por exceso de edad",
                 texto_decimal(Decimal(compensados)),
                 "anios",
-                f"{exceso_anios} años de edad sobre los {_coma(edad_exigida)} exigidos: 1 año de "
-                "servicios por cada 2 de edad, hasta "
+                f"{exceso_anios} años de edad sobre los {con_coma(edad_exigida)} exigidos: 1 año "
+                "de servicios por cada 2 de edad, hasta "
                 + ("el año que falta" if faltan == 1 else f"los {faltan} que faltan"),
                 "Ley 26.727 art. 82 · Ley 24.241 art. 19",
                 FUENTE_BO,
@@ -1211,16 +1463,13 @@ def _prorrateo(
     )
 
 
-def _construccion(caso: _Caso) -> DiferencialAplicado:
-    """Ley 26.494 art. 1; sin los 144 meses, la regla subsidiaria de la Res. SSS 18/2009."""
+def ventana_de_la_construccion(caso: Caso) -> tuple[Ventana, Paso]:
+    """Los meses en la construcción dentro de los últimos 180 (Ley 26.494 art. 1)."""
     criterios.aplicar(criterios.CONSTRUCCION_144_DE_180)
-    e_dif = caso.limites.edad
-    m_total = _meses(caso.todos)
     v = caso.ventana(VENTANA_CONSTRUCCION)
-    en_ventana = v.meses_en
-    paso_ventana = Paso(
+    paso = Paso(
         "Servicios en la construcción",
-        f"{en_ventana} de {VENTANA_CONSTRUCCION} meses",
+        f"{v.meses_en} de {VENTANA_CONSTRUCCION} meses",
         "texto",
         f"Meses con servicios en la construcción {v.periodo}, "
         f"{v.descripcion(VENTANA_CONSTRUCCION)}; se exigen {MINIMO_EN_VENTANA} (80 %)",
@@ -1228,6 +1477,15 @@ def _construccion(caso: _Caso) -> DiferencialAplicado:
         FUENTE_BO,
         URL_RES_18_2009,
     )
+    return v, paso
+
+
+def requisitos_de_la_construccion(caso: Caso) -> DiferencialAplicado:
+    """Ley 26.494 art. 1; sin los 144 meses, la regla subsidiaria de la Res. SSS 18/2009."""
+    e_dif = caso.limites.edad
+    m_total = meses_de(caso.todos)
+    v, paso_ventana = ventana_de_la_construccion(caso)
+    en_ventana = v.meses_en
     ventana = v.contrato(VENTANA_CONSTRUCCION)
     if en_ventana < MINIMO_EN_VENTANA:
         caso.avisos.append(AVISO_SUBSIDIARIA)
@@ -1244,7 +1502,7 @@ def _construccion(caso: _Caso) -> DiferencialAplicado:
         Requisito(
             "Edad",
             caso.edad_meses >= e_dif * 12,
-            f"{_edad(caso.edad_meses)} al cese; "
+            f"{texto_edad(caso.edad_meses)} al cese; "
             f"{_detalle_edad_construccion(caso.sexo, caso.cese, e_dif)}.",
         ),
         Requisito(
@@ -1267,12 +1525,12 @@ def _construccion(caso: _Caso) -> DiferencialAplicado:
     )
 
 
-def _requisitos_propios(caso: _Caso) -> DiferencialAplicado:
+def _requisitos_propios(caso: Caso) -> DiferencialAplicado:
     """Ley 20.475 art. 2 y Ley 20.888 art. 1: edad y servicios totales, sin prorrateo."""
     actividad = caso.limites.actividad
     e_dif, n_dif = caso.limites.edad, caso.limites.anios
-    m_total = _meses(caso.todos)
-    edad = f"{_edad(caso.edad_meses)} al cese"
+    m_total = meses_de(caso.todos)
+    edad = f"{texto_edad(caso.edad_meses)} al cese"
     if caso.regimen == "ceguera":
         # Ley 20.888 art. 1: «y/o». Con la edad, alcanza con tener servicios con aportes (trámite).
         criterios.aplicar(criterios.CEGUERA_EDAD_O_SERVICIOS)

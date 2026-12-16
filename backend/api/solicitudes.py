@@ -39,14 +39,17 @@ from motor.retiro_invalidez import SolicitudRetiroInvalidez
 from motor.tipos import (
     ActividadDiferencial,
     CargoEspecial,
+    CategoriaHorasVuelo,
     DatosContingencia,
     DatosRegimenEspecial,
     DeclaracionInsalubridad,
+    HorasVuelo,
     ModoPromedio,
     RequisitosDiferenciales,
     Simultaneidad,
     TituloEjecucion,
 )
+from motor.varias_actividades import agrupar
 
 Monto = Annotated[str, Field(pattern=r"^-?\d+\.\d{2}$")]
 MontoNoNegativo = Annotated[str, Field(pattern=r"^\d+\.\d{2}$")]
@@ -106,6 +109,11 @@ class DeclaracionInsalubridadEntrada(_Estricto):
         return DeclaracionInsalubridad(self.fecha, self.norma.strip())
 
 
+class HorasVueloEntrada(_Estricto):
+    categoria: CategoriaHorasVuelo
+    horas: int = Field(ge=1, le=100_000)
+
+
 class ServicioEntrada(_Estricto):
     desde: date
     hasta: date
@@ -116,6 +124,10 @@ class ServicioEntrada(_Estricto):
     """No es aporte efectivo para el suplemento del art. 125 bis."""
     regimen_moratoria: Literal["ley_24476", "ley_27705"] | None = None
     declaracion_insalubridad: DeclaracionInsalubridadEntrada | None = None
+    actividad_diferencial: ActividadDiferencial | None = None
+    """La actividad de este servicio, en un caso con más de una (T-139)."""
+    horas_vuelo: list[HorasVueloEntrada] | None = Field(default=None, min_length=1)
+    """Solo en aeronavegantes: suman años para los requisitos (T-139)."""
 
     @model_validator(mode="after")
     def _regimen_con_moratoria(self):
@@ -125,6 +137,10 @@ class ServicioEntrada(_Estricto):
             raise ValueError(
                 "declaracion_insalubridad solo va con regimen_diferencial: tareas_penosas."
             )
+        if self.actividad_diferencial and not self.regimen_diferencial:
+            raise ValueError("actividad_diferencial solo va con regimen_diferencial.")
+        if self.horas_vuelo and self.regimen_diferencial != "tareas_penosas":
+            raise ValueError("horas_vuelo solo va con regimen_diferencial: tareas_penosas.")
         return self
 
     def a_motor(self) -> Servicio:
@@ -137,6 +153,8 @@ class ServicioEntrada(_Estricto):
             self.moratoria,
             self.regimen_moratoria,
             self.declaracion_insalubridad.a_motor() if self.declaracion_insalubridad else None,
+            self.actividad_diferencial,
+            tuple(HorasVuelo(h.categoria, h.horas) for h in self.horas_vuelo or ()),
         )
 
 
@@ -284,23 +302,12 @@ class HaberInicialEntrada(_Estricto):
     modo_promedio: ModoPromedio = "ultimas_120_remuneraciones"
     """Últimas 120 remuneraciones efectivas o últimos 10 años calendario previos al cese."""
 
-    @property
-    def regimen_diferencial(self) -> str | None:
-        """Régimen diferencial de los servicios marcados, o None si todos son comunes."""
-        marcados = {s.regimen_diferencial for s in self.servicios if s.regimen_diferencial}
-        if len(marcados) > 1:
-            raise ErrorDeSolicitud(
-                "Todos los servicios diferenciales tienen que ser del mismo régimen: "
-                f"llegaron {', '.join(sorted(marcados))}."
-            )
-        return marcados.pop() if marcados else None
-
     def verificar_diferencial(self) -> None:
         """Coherencia de los servicios diferenciales (ver RegimenDiferencial en el contrato)."""
-        diferencial = self.regimen_diferencial
+        regimenes = {s.regimen_diferencial for s in self.servicios if s.regimen_diferencial}
         requisitos = self.requisitos_diferenciales
         actividad = self.actividad_diferencial
-        if diferencial is None:
+        if not regimenes:
             for campo, valor in (
                 ("requisitos_diferenciales", requisitos),
                 ("actividad_diferencial", actividad),
@@ -314,6 +321,10 @@ class HaberInicialEntrada(_Estricto):
             raise ErrorDeSolicitud(
                 "Los servicios diferenciales no se combinan con un régimen especial."
             )
+        if len(regimenes) > 1 or any(s.actividad_diferencial for s in self.servicios):
+            agrupar(self.al_motor())  # la actividad de cada servicio la resuelve el motor
+            return
+        diferencial = regimenes.pop()
         if actividad is not None:
             if CATALOGO[actividad].regimen != diferencial:
                 raise ErrorDeSolicitud(

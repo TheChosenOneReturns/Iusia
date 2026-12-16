@@ -26,6 +26,23 @@ Reglas:
 
 ## Claude
 
+### 2026-12-16 · claude/t140-backend-varias-actividades · backend de aeronavegantes, Antártida y varias actividades (T-140, #392)
+
+- **Decisión:** las cuentas (bonificación, tope y prorrateo entre actividades) van en `motor/computo_diferencial.py`, con fracciones exactas. `motor/varias_actividades.py` agrupa los servicios por actividad. Con una sola sigue `motor/regimenes_diferenciales.py`.
+- **Decisión:** un día en dos actividades cuenta una vez, en la que más vale: la Antártida, después la que exige menos años y, a igual cantidad, menos edad.
+- **Decisión:** construcción con otra actividad: con 144 de los últimos 180 meses rigen los requisitos de la Ley 26.494 y lo demás cuenta como cualquier servicio. Sin ellos, entra en el prorrateo.
+- **Decisión:** discapacidad y ceguera miran todos los servicios: con otra actividad, 422. En la mezcla, el exceso de edad no compensa servicios, tampoco en rural.
+- **Decisión:** el reclamo por los años equivalentes (T-127) viene en la mezcla solo si las tareas penosas que exigen menos de 30 años exigen todas los mismos: con años distintos no hay un solo 30 / N.
+- **Decisión:** en las fechas de cese, las horas de un servicio cortado van en proporción a los días que quedan, con un aviso.
+- **Decisión:** `VERSION_MOTOR` no cambia. 20.000 casos ficticios con ninguno o un régimen dan lo mismo que el motor anterior, también los errores.
+- **Verificación:** 1976 tests, 79 en `tests/test_varias_actividades.py` y `tests/test_computo_diferencial.py`, y ruff. Los tres dorados salen exactos, y 9.764 casos mixtos al azar coinciden con una cuenta hecha por separado.
+- **No verificado:** contra un expediente resuelto por ANSES.
+- **Hallazgos, sin tocar porque cambiarían resultados que ya existen:**
+  - el Decreto 8525/68 art. 16 inc. d) compensa servicios con el exceso sobre la edad prorrateada; hoy Iusia lo hace solo en rural y en docentes;
+  - el inc. e) descarta las fracciones menores de un mes de la edad prorrateada; con una sola actividad Iusia las exige;
+  - un comentario de la UNLP (*Barone*) sostiene que los aeronavegantes necesitan 55 años por la Ley 24.241 art. 157. Se dejaron los 50 del decreto.
+- **Pendiente para la otra parte:** la pantalla de T-141 (#393) puede llamar al backend real.
+
 ### 2026-12-16 · claude/t139-contrato-varias-actividades · aeronavegantes, Antártida y más de una actividad diferencial (T-139, #391, etapa 6 de #342)
 
 - **Contexto:** etapa 6 de `docs/etapas-5-a-8-regimenes-especiales.md`, que pidió el humano. Iusia no ofrecía los arts. 3 y 4 del Decreto 4257/68 y respondía 422 a un caso con dos regímenes diferenciales.

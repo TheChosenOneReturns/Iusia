@@ -7,13 +7,7 @@ import pytest
 
 from motor.pension import AVISO_CONCURRENCIA
 from motor.servicios import duracion
-from tests.contrato import (
-    catalogo_hasta_t140,
-    contrato,
-    ejemplo,
-    errores_contra,
-    sin_criterios,
-)
+from tests.contrato import contrato, ejemplo, errores_contra, sin_criterios
 
 METODOS = {"get", "post", "put", "patch", "delete"}
 
@@ -897,7 +891,7 @@ def _con_servicios(*regimenes, servicios_extra: dict | None = None, **cambios) -
 @pytest.mark.parametrize(
     "solicitud",
     [
-        _con_servicios("construccion", "rural"),
+        _con_servicios("ceguera", "rural", actividad_diferencial="ley_20888"),
         _con_servicios(None, "rural", prestacion="edad_avanzada"),
         _con_servicios(
             None,
@@ -1145,7 +1139,7 @@ def test_catalogo_de_diferenciales_reproduce_el_ejemplo(cliente):
     respuesta = cliente.get("/v1/regimenes-diferenciales")
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == catalogo_hasta_t140(ejemplo(CATALOGO_DIFERENCIALES))
+    assert respuesta.json() == ejemplo(CATALOGO_DIFERENCIALES)
 
 
 @pytest.mark.parametrize("nombre", DORADOS_DEL_CATALOGO)

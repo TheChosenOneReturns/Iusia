@@ -45,13 +45,6 @@ def errores_contra(esquema: str, instancia: object) -> list[str]:
     ]
 
 
-def catalogo_hasta_t140(catalogo: dict) -> dict:
-    """El catálogo de T-139 como lo responde el backend hasta T-140 (#392): sin los aeronavegantes
-    ni la Antártida."""
-    nuevas = ("decreto_4257_art3", "decreto_4257_art4")
-    return {"actividades": [a for a in catalogo["actividades"] if a["codigo"] not in nuevas]}
-
-
 AVISO_CRITERIOS = "todavía no validó un previsionalista"
 """Parte fija del aviso que suma la API por los criterios pendientes (B-12)."""
 

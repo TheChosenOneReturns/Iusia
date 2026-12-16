@@ -18,7 +18,7 @@ resultado informa solo los años cumplidos.
 from datetime import date
 
 from motor import criterios, formato
-from motor.regimenes_diferenciales import EDAD_GENERAL, regimen_de
+from motor.regimenes_diferenciales import EDAD_GENERAL, tiene_diferenciales
 from motor.servicios import Computo, ServiciosAcreditados, acreditar_servicios, edad_cumplida
 from motor.tipos import ErrorDeSolicitud, Requisito, SolicitudHaberInicial
 
@@ -60,7 +60,7 @@ def verificar(s: SolicitudHaberInicial) -> None:
                 f"fecha_diagnostico solo va con prestacion {PRESTACION}.", "fecha_diagnostico"
             )
         return
-    if s.regimen != "general" or regimen_de(s.servicios) is not None:
+    if s.regimen != "general" or tiene_diferenciales(s.servicios):
         raise ErrorDeSolicitud(
             f"La prestacion {PRESTACION} no se combina con un régimen especial ni con servicios "
             "diferenciales.",

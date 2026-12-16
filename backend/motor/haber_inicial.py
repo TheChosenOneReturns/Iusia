@@ -37,9 +37,8 @@ from motor.equivalencia_diferencial import (
 from motor.garantias import MOTIVO_VIA, ViaAcceso, garantias_del_alta, meses_aportes_efectivos
 from motor.regimenes_diferenciales import (
     DiferencialAplicado,
-    aplicar_regimen_diferencial,
     con_regimen_general,
-    regimen_de,
+    tiene_diferenciales,
 )
 from motor.regimenes_especiales import aplicar_regimen_especial, requisitos_regimen_especial
 from motor.servicios import (
@@ -63,6 +62,7 @@ from motor.tipos import (
     TipoServicio,
 )
 from motor.topes import FUENTE_BO, aplicar_topes
+from motor.varias_actividades import aplicar_diferenciales
 from motor.zona_austral import AVISO_ZONA_AUSTRAL, bonificacion_zona_austral
 from tablas import MontosMensuales
 from tablas.garantias import BonoMes, SmvmMes
@@ -340,10 +340,10 @@ def _con_generales(
 
 
 def _requisitos_diferenciales(
-    s: SolicitudHaberInicial, computo: Computo, regimen: str
+    s: SolicitudHaberInicial, computo: Computo
 ) -> tuple[list[Requisito], DiferencialAplicado]:
     """Los del régimen diferencial o, si no se cumplen, los del régimen general (art. 19)."""
-    aplicado = aplicar_regimen_diferencial(s, regimen)
+    aplicado = aplicar_diferenciales(s)
     requisitos, aplicado = con_regimen_general(aplicado, _requisitos(s, computo))
     return list(requisitos), aplicado
 
@@ -361,9 +361,8 @@ def _requisitos_sin_moratoria(
     if s.regimen != "general":
         propios = requisitos_regimen_especial(sin_moratoria, computo).requisitos
         return tuple(_con_generales(sin_moratoria, computo, propios))
-    regimen = regimen_de(servicios)
-    if regimen is not None:
-        return tuple(_requisitos_diferenciales(sin_moratoria, computo, regimen)[0])
+    if tiene_diferenciales(servicios):
+        return tuple(_requisitos_diferenciales(sin_moratoria, computo)[0])
     return tuple(_requisitos(sin_moratoria, computo))
 
 
@@ -438,7 +437,6 @@ def _criterios_judiciales(
 
 
 def _reclamos_por_equivalencia(
-    s: SolicitudHaberInicial,
     diferencial: DiferencialAplicado | None,
     promedios: dict[TipoServicio, Decimal],
     pbu: Decimal,
@@ -454,11 +452,11 @@ def _reclamos_por_equivalencia(
     Valen los mismos topes que en el cálculo: 35 años y art. 26 en la PC, mínimo y máximo en el
     haber. Si con eso no cambia, la lectura no viene.
     """
-    if diferencial is None or diferencial.resultado.regimen != "tareas_penosas":
+    if diferencial is None or diferencial.equivalencia is None:
         return ()
     reclamos = []
     for lectura in LECTURAS:
-        equivalentes = anios_equivalentes(s.servicios, diferencial.resultado.anios_regimen, lectura)
+        equivalentes = anios_equivalentes(*diferencial.equivalencia, lectura)
         if equivalentes is None:
             continue
         reclamo = _reclamo_por_equivalencia(
@@ -544,7 +542,7 @@ def _alternativas(
         "edad_avanzada": ("jubilacion_ordinaria",),
         ley_27675.PRESTACION: ("jubilacion_ordinaria", "edad_avanzada"),
     }.get(s.prestacion, ("edad_avanzada",))
-    general = s.regimen == "general" and regimen_de(s.servicios) is None
+    general = s.regimen == "general" and not tiene_diferenciales(s.servicios)
     if general and (s.prestacion == "edad_avanzada" or not cumple):
         for otra in otras:
             try:
@@ -594,11 +592,8 @@ def calcular_haber_inicial(
     ley_27675.verificar(s)
 
     computo = computar(s.servicios)
-    regimen_diferencial = regimen_de(s.servicios)
     requisitos_diferenciales, diferencial = (
-        _requisitos_diferenciales(s, computo, regimen_diferencial)
-        if regimen_diferencial
-        else ([], None)
+        _requisitos_diferenciales(s, computo) if tiene_diferenciales(s.servicios) else ([], None)
     )
     promedios = _promedios(s, computo, fuente or SinCoeficientesCargados())
     anios_pc, anios_pap, recortado = _aplicar_tope_de_anios(computo, promedios.por_tipo)
@@ -766,7 +761,6 @@ def calcular_haber_inicial(
     )
     if con_equivalencia:
         judiciales += _reclamos_por_equivalencia(
-            s,
             diferencial,
             promedios.por_tipo,
             pbu,

@@ -35,6 +35,8 @@ ActividadDiferencial = Literal[
     "decreto_4257_art1_f",
     "decreto_4257_art2_a",
     "decreto_4257_art2_b",
+    "decreto_4257_art3",
+    "decreto_4257_art4",
     "decreto_937_74",
     "decreto_3176_71",
     "decreto_3555_72",
@@ -59,6 +61,10 @@ ActividadDiferencial = Literal[
     "ley_20888",
 ]
 """Actividades del catálogo de regímenes diferenciales (motor/regimenes_diferenciales.py)."""
+CategoriaHorasVuelo = Literal[
+    "trabajo_aereo", "instructor_inspector", "piloto_solo", "pilotos_alternados", "auxiliar"
+]
+"""Funciones del Decreto 4257/68 art. 3 (motor/computo_diferencial.py)."""
 RequisitosAplicados = Literal["regimen_diferencial", "regimen_general"]
 AlcanceTitulo = Literal["sin_deduccion", "sin_tope_maximo"]
 """Efectos de un título de ejecución sobre el haber de un régimen especial (#88)."""
@@ -106,6 +112,14 @@ class DeclaracionInsalubridad:
 
 
 @dataclass(frozen=True)
+class HorasVuelo:
+    """Horas de vuelo efectivo de un servicio, en una función (esquema HorasVuelo)."""
+
+    categoria: CategoriaHorasVuelo
+    horas: int
+
+
+@dataclass(frozen=True)
 class Servicio:
     desde: date
     hasta: date
@@ -122,6 +136,11 @@ class Servicio:
     declaracion_insalubridad: DeclaracionInsalubridad | None = None
     """Solo en tareas penosas: los meses anteriores a la declaración se computan igual en el
     régimen, con un aviso (criterio INSALUBRIDAD_ANTERIOR_A_LA_DECLARACION, issue #94)."""
+    actividad_diferencial: ActividadDiferencial | None = None
+    """La actividad de este servicio, en un caso con más de una. Sin ella vale la de la solicitud,
+    si es del mismo régimen (T-140)."""
+    horas_vuelo: tuple[HorasVuelo, ...] = ()
+    """Solo en aeronavegantes (`decreto_4257_art3`): suman años para los requisitos."""
 
 
 @dataclass(frozen=True)
@@ -416,15 +435,48 @@ class ResultadoSimultaneidad:
 
 
 @dataclass(frozen=True)
+class ActividadComputada:
+    """Una actividad diferencial y el tiempo que se le computó (esquema
+    ActividadDiferencialComputada)."""
+
+    regimen: RegimenDiferencial
+    actividad: ActividadDiferencial | None
+    """None si la edad y los años salen de `requisitos_diferenciales`."""
+    edad: int
+    anios_servicios: int
+    meses: int
+    meses_bonificados: int | None
+    """Solo en aeronavegantes y en la Antártida."""
+    meses_computados: int
+    anios_equivalentes: Decimal
+
+    def a_contrato(self) -> dict:
+        datos: dict = {"regimen": self.regimen}
+        if self.actividad is not None:
+            datos["actividad"] = self.actividad
+        datos |= {
+            "edad": self.edad,
+            "anios_servicios": self.anios_servicios,
+            "meses": self.meses,
+        }
+        if self.meses_bonificados is not None:
+            datos["meses_bonificados"] = self.meses_bonificados
+        datos["meses_computados"] = self.meses_computados
+        datos["anios_equivalentes"] = texto_decimal(self.anios_equivalentes)
+        return datos
+
+
+@dataclass(frozen=True)
 class ResultadoRegimenDiferencial:
     """Límites usados para los requisitos diferenciales (esquema RegimenDiferencialResultado)."""
 
-    regimen: RegimenDiferencial
+    regimen: RegimenDiferencial | None
+    """None con dos o más actividades prorrateadas, como `edad_regimen` y `anios_regimen`."""
     metodo: MetodoDiferencial
     edad_general: int
     anios_generales: int
-    edad_regimen: int
-    anios_regimen: int
+    edad_regimen: int | None
+    anios_regimen: int | None
     meses_comunes: int
     meses_en_regimen: int
     edad_exigida: Decimal
@@ -439,9 +491,13 @@ class ResultadoRegimenDiferencial:
     """Último día de la ventana: el cese o, en construcción, la solicitud si da más meses."""
     anios_compensados: int | None = None
     """Años de servicios que compensa el exceso de edad en el prorrateo rural (2 × 1)."""
+    actividades: tuple[ActividadComputada, ...] = ()
+    """Con dos o más actividades, o con tiempo bonificado."""
 
     def a_contrato(self) -> dict:
-        datos: dict = {"regimen": self.regimen}
+        datos: dict = {}
+        if self.regimen is not None:
+            datos["regimen"] = self.regimen
         if self.actividad is not None:
             datos["actividad"] = self.actividad
         datos["metodo"] = self.metodo
@@ -450,11 +506,15 @@ class ResultadoRegimenDiferencial:
         datos |= {
             "edad_general": self.edad_general,
             "anios_generales": self.anios_generales,
-            "edad_regimen": self.edad_regimen,
-            "anios_regimen": self.anios_regimen,
+        }
+        if self.regimen is not None:
+            datos |= {"edad_regimen": self.edad_regimen, "anios_regimen": self.anios_regimen}
+        datos |= {
             "meses_comunes": self.meses_comunes,
             "meses_en_regimen": self.meses_en_regimen,
         }
+        if self.actividades:
+            datos["actividades"] = [a.a_contrato() for a in self.actividades]
         if self.meses_ventana is not None:
             datos["meses_ventana"] = self.meses_ventana
             datos["meses_en_ventana"] = self.meses_en_ventana
