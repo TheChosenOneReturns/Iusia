@@ -1,7 +1,7 @@
 # Regímenes previsionales especiales y diferenciales: investigación y plan para Iusia
 
-**Estado (2026-12-15):** las etapas 1 (#356), 2 (#358) y 3 (#364) ya están en `main`. Faltan las etapas 4 a 8. El resumen, la sección 7 y la tabla de la sección 9 describen lo que hacía Iusia antes de la etapa 1.
-**Fecha:** 2026-12-14; corregido el 2026-12-15.
+**Estado (2026-12-16):** las etapas 1 (#356), 2 (#358) y 3 (#364) ya están en `main`. La etapa 4, el prorrateo docente, son las tareas T-130 a T-132. Faltan las etapas 5 a 8. El resumen, la sección 7 y la tabla de la sección 9 describen lo que hacía Iusia antes de la etapa 1.
+**Fecha:** 2026-12-14; corregido el 2026-12-15 y el 2026-12-16 (secciones 3.2, 6.1 y 8.2 D, tras leer las normas docentes).
 **Autor:** claude, en la rama `claude/regimenes-especiales`.
 
 Este documento hace dos cosas. Primero reúne lo que dicen las normas y los fallos sobre los regímenes previsionales especiales y diferenciales del SIPA. Después propone cómo aplicarlos en Iusia, en etapas.
@@ -77,7 +77,7 @@ Complementa, sin reemplazarlos, a:
 
 ### 3.2 Prorrateo de servicios mixtos
 
-Lo usan los diferenciales que lo prevén: Decreto 4257/68 art. 7, Ley 26.727 art. 79, Res. SSS 18/2009 anexo ap. 4 y los decretos de cada actividad. Es la fórmula que ya aplica Iusia, documentada en `RegimenDiferencial` del contrato.
+Lo usan los diferenciales que lo prevén (Decreto 4257/68 art. 7, Ley 26.727 art. 79, Res. SSS 18/2009 anexo ap. 4 y los decretos de cada actividad) y los docentes (Ley 24.016 art. 3; ver 6.1). Es la fórmula que ya aplica Iusia, documentada en `RegimenDiferencial` y en `Regimen` del contrato.
 
 ```
 años equivalentes  n_eq = n_com + n_dif × N_gen / N_dif        (tiene que llegar a N_gen = 30)
@@ -86,7 +86,12 @@ edad exigida       E    = E_gen − (E_gen − E_dif) × mín(1; n_dif / N_dif)
 
 `E_gen` es 65 para el varón y 60 para la mujer.
 
-- **La fórmula de la edad no está leída en una norma.** El Decreto 4257/68 art. 7 remite al art. 65 del Decreto 55.211/35, que no se leyó. Es el criterio `EDAD_PRORRATEADA`, pendiente desde el issue #94.
+- **De dónde sale.** El procedimiento está en el art. 16 del Decreto 8525/68 (t.o. 1975), reglamentario de las Leyes 18.037 y 18.038. Se leyó el texto original, que salió como art. 18 en el [Boletín Oficial del 10/01/1969](https://archive.org/details/Boletin_Oficial_Republica_Argentina_1ra_seccion_1969-01-10), págs. 15 y 16. La equivalencia entre los dos números se dedujo del contenido.
+  - Inc. a: la diferencia entre las edades baja en proporción a los servicios computados, sin contar los que pasan del mínimo.
+  - Inc. c: antes hay que llevar los servicios a un mismo tiempo exigido.
+  - Inc. d: el exceso de edad que compensa servicios se cuenta desde la edad que dio el prorrateo.
+  - Inc. e: «En los cómputos finales se despreciarán en todos los casos las fracciones menores de un mes».
+- **Para quién vale la remisión.** Las normas docentes remiten a ese artículo en forma expresa (6.1). El Decreto 4257/68 art. 7 remite al art. 65 del Decreto 55.211/35, que no se leyó. Por eso, en los diferenciales, `EDAD_PRORRATEADA` (#94) sigue pendiente, ahora con este respaldo.
 - **Si no se cumple el régimen**, se evalúa el régimen general con los servicios diferenciales como comunes. Rige la compensación de 2 años de edad excedente por cada año de servicio faltante (Ley 24.241 art. 19).
 - **Rural:** el exceso de edad también compensa contra la edad prorrateada. Es un criterio del instructivo PREV-11-32 de ANSES, que no se leyó en su texto oficial.
 
@@ -166,7 +171,7 @@ haber      = H_gen + S − deducción
 | Discapacidad | Ley 20.475 | 45 (dep.) o 50 (aut.) | 20, con los 10 años previos en disminución | No | General, más 1 % por año sobre 20 (art. 5) [releer] | — | General | R (sin el art. 5) |
 | Ceguera | Ley 20.888 | 45 años o 20 de servicios | «y/o» | No | General | — | General | R |
 | VIH y hepatitis B o C | Ley 27.675 arts. 24 a 27 | 50 al pedirla | 20, y 10 desde el diagnóstico | No | General (PBU + PC + PAP) | — | General (Ley 24.241 art. 32) | — |
-| Docentes (inicial a superior no universitario) | Ley 24.016; Decreto 137/05; Res. SSS 33/2005 | 60 / 57 | 25 con 10 frente a alumnos, o 30 | Sí (art. 3 párr. 3; sin fórmula) | 82 % del cargo al cese | Aporte personal + 2 puntos (art. 8) | Propia (82 % móvil; *Gemelli*) | H |
+| Docentes (inicial a superior no universitario) | Ley 24.016; Decreto 137/05; Res. SSS 33/2005 | 60 / 57 | 25 con 10 frente a alumnos, o 30 | Sí, desde 10 años docentes (art. 3 párr. 3; Decreto 8525/68 art. 16) | 82 % del cargo al cese | Aporte personal + 2 puntos (art. 8) | Propia (82 % móvil; *Gemelli*) | H |
 | Docentes universitarios | Ley 26.508; Res. SSS 33/2009 | 65 / 60 | 25 universitarios, 10 frente a alumnos | [no verificado] | 82 %; simultaneidad 2,7333 % del 82 % por año | [no verificado] | Propia [no verificado] | H |
 | Investigadores | Ley 22.929; Decreto 160/05; Res. SSS 41/2005 | 65 / 60 | 30, con 15 continuos o 20 discontinuos en investigación | [no verificado] | 85 % del cargo al cese (24 meses) | Aporte + 2 % [no verificado] | Personal en actividad (art. 7) | H |
 | Poder Judicial y Ministerio Público | Ley 24.018 (texto de la Ley 27.546); Res. SSS 10/2020 anexo I | V 60 a 64 (escala de 2020 a 2024), 65 después [releer]; M 60 | 30, con 10 continuos o 15 discontinuos en cargos del Anexo I | Art. 10 bis [releer] | 82 % del promedio de 120 remuneraciones, con el límite del cargo | Aporte 11 % + 7 puntos | Variación del salario del cargo (Ley 27.546 art. 17) | H |
@@ -453,21 +458,59 @@ Es el ejemplo dorado `haber-inicial-equivalencia-diferencial`.
 - **Ley 24.016** ([texto](https://www.argentina.gob.ar/normativa/nacional/norma-415/texto)).
   - Art. 1: personal comprendido en la Ley 14.473, desde el nivel inicial hasta el superior no universitario, público y privado.
   - Art. 3: 60 años (varón) o 57 (mujer), y 25 años de servicios con 10 frente a alumnos; si no, 30.
-  - Art. 3: prorrateo con servicios no docentes. [releer] La lectura anotó que el prorrateo aplica cuando hay menos de 10 años docentes.
-  - Art. 3: [releer] bonificación de 4 años por cada 3 en escuelas de ubicación desfavorable o de educación especial.
+  - Art. 3: prorrateo con otros servicios, desde 10 años docentes. La versión anterior de este documento lo tenía al revés.
+  - Art. 3: bonificación de 4 años por cada 3 en escuelas de ubicación muy desfavorable o de educación especial.
   - Art. 4: 82 % móvil de la remuneración del cargo al cese. Partes del texto fueron observadas por el Decreto 2601/91, según la página de la norma.
   - Art. 8: aporte personal + 2 puntos.
 - **Decreto 137/05** ([texto](https://www.argentina.gob.ar/normativa/nacional/norma-103976/texto)): aporte diferencial del 2 % y suplemento, vigentes desde el 01/05/2005.
 - **Res. SSS 33/2005** ([texto](https://www.argentina.gob.ar/normativa/nacional/norma-105932/actualizacion)).
-  - Art. 4: requisitos y prorrateo, por la ley y por las reglas de cada régimen común.
+  - Art. 4: requisitos y prorrateo, en el texto de la Res. SSS 98/2006.
   - Art. 7: 82 % de la suma de cargos y horas al cese.
   - Art. 8: deducción del art. 9 ap. 2 de la Ley 24.463.
   - Art. 10: se paga desde la petición.
   - Art. 11: incompatible con la relación de dependencia, salvo en la docencia universitaria o la investigación.
 - **Res. SSS 98/2006** ([texto](https://www.argentina.gob.ar/normativa/nacional/norma-120052/texto)).
-  - Sustituye los arts. 2 y 4 de la Res. 33/2005, pero no da una fórmula de prorrateo.
-  - Remite a la Ley 24.241 arts. 19, 37 y 38, a las Leyes 18.037 art. 28 y 18.038 art. 16, al Decreto 8525/68 art. 16 y al Decreto 679/95.
+  - Sustituye los arts. 2 y 4 de la Res. 33/2005. No escribe la fórmula del prorrateo: remite al procedimiento del Decreto 8525/68 art. 16.
+  - Para los servicios comunes remite a la Ley 24.241 arts. 19, 37 y 38, y para los diferenciales, a sus propios límites.
+- **Decreto 473/92** ([texto](https://www.argentina.gob.ar/normativa/nacional/norma-8511/texto)): reglamenta la Ley 24.016.
+  - Art. 2 inc. 2: 60 o 57 años y 25 (10 frente a alumnos) o 30 de servicios docentes.
+  - Art. 2 inc. 3: sin esos requisitos, rige el régimen general.
+  - Art. 2 inc. 4: el prorrateo.
+- **Decreto 2601/91:** observó partes de los arts. 4, 5 y 7 de la ley. El art. 3 no.
+- **Res. SSS 58/2006 y 2/2007:** no tratan el prorrateo.
 - **Res. SSS 14/2009:** no se encontró.
+
+**Prorrateo con servicios comunes** (leído para la etapa 4).
+
+1. **Cuándo corresponde.**
+   - Ley 24.016 art. 3, antepenúltimo párrafo: «Cuando se acrediten servicios de los mencionados por un tiempo inferior al estipulado con un mínimo de diez (10) años, y alternadamente otros de cualquier naturaleza, a los fines del otorgamiento del beneficio se efectuará un prorrateo en función de los límites de antigüedad y edad requeridas para cada clase de servicios».
+   - Los 10 años son docentes, estén o no frente a alumnos. Con menos, cuentan como servicios comunes (Decreto 473/92 art. 2 inc. 4).
+   - La Ley 18.037 (t.o.) art. 29 ya preveía un prorrateo docente.
+2. **Con qué fórmula.** La de 3.2, con N = 25 (con 10 años frente a alumnos) o 30, y las edades 65 o 60 (general) y 60 o 57 (docente). El Decreto 473/92 y la Res. SSS 98/2006 remiten al art. 16 del Decreto 8525/68, así que no se aplica por analogía. Un [caso resuelto por un estudio jurídico](https://www.garciacaroabogados.com/abogado-de-jubilaciones/tramite-jubilacion-ordinaria/), que no es fuente oficial, hace la misma cuenta.
+3. **Exceso de edad.** Compensa servicios, 2 años por 1 (Ley 24.241 art. 19), desde la edad prorrateada.
+   - El texto original de la Res. SSS 33/2005 art. 4 lo negaba: «no pudiendo la falta de servicios ser compensada con el exceso de edad».
+   - La Res. SSS 98/2006 sacó esa frase, y sus considerandos dicen que la Ley 24.016 la permite.
+   - La circular PREV-11-51 de ANSES siguió negándola hasta el 18/01/2016 (PREV-11-51/16).
+4. **El 82 % no se reduce.**
+   - El art. 3 prorratea «a los fines del otorgamiento del beneficio», y el art. 4 fija el 82 % sin proporción. El Decreto 137/05 art. 2 y la Res. SSS 98/2006 ponen el prorrateo entre los requisitos. La circular PREV-11-51/16 no prevé una reducción.
+   - No se encontró un fallo que lo resuelva. El más cercano es *Tacconi* (abajo).
+   - Lectura contraria posible: el Decreto 473/92 art. 2 inc. 3 manda al régimen general a quien no reúne los requisitos del inc. 2.
+5. **Bonificación de 4 por 3.** Ley 24.016 art. 3, último párrafo, y Res. SSS 98/2006: «Los servicios en escuelas de ubicación muy desfavorable o de educación especial se computarán a razón de cuatro (4) años por cada tres (3) de servicios efectivos».
+   - Sigue vigente para ANSES (PREV-11-51/16 y PREV-11-53/23).
+   - Los años bonificados conservan su carácter: ANSES los carga con un código para los docentes frente a alumnos y otro para los comunes.
+   - Se prueba con la certificación de servicios, que tiene que decir la tarea y «Muy desfavorable». Con otro nombre de zona, ANSES pide una nota o norma del Ministerio de Educación provincial.
+   - Es distinta del régimen del Decreto 538/75 (zonas de frontera y educación diferenciada), que Iusia no cubre.
+
+**Lo que ninguna norma leída aclara.** Iusia toma una decisión y la avisa en el resultado:
+
+- si los meses de moratoria entran en el prorrateo: se cuentan como comunes;
+- si la bonificación vale para el mínimo de 10 años docentes: se cuenta.
+
+**Ejemplo ficticio del prorrateo.** Mujer de 59 años y 5 meses, con 15 años docentes (12 frente a alumnos) y 14 en un comercio. Remuneración del cargo, $ 1.600.000,00.
+
+- n_eq = 14 + 15 × 30 / 25 = **32 años**: cumple los 30.
+- E = 60 − (60 − 57) × 15 / 25 = 58,2 años: **58 años y 2 meses**, sin la fracción de mes. Cumple.
+- Haber: 82 % × $ 1.600.000,00 = **$ 1.312.000,00**. Sin el prorrateo, Iusia daba el mismo importe, pero decía que no cumplía los requisitos.
 
 **Quién lo reconoce y cómo se prueba.**
 
@@ -480,6 +523,7 @@ Es el ejemplo dorado `haber-inicial-equivalencia-diferencial`.
 | --- | --- | --- | --- | --- |
 | CSJN, *Gemelli, Esther Noemí c/ ANSeS s/ reajustes por movilidad*, G. 402. XXXVII. R.O. | 28/07/2005 | El régimen de la Ley 24.016 quedó fuera de la derogación general y rige con sus características, incluida su pauta de movilidad del 82 %. Confirmó la sentencia de la CFSS | [Texto en la base DESC de la SCJN de México](https://desc.scjn.gob.mx/sites/default/files/2020-11/ARG19-Sentencia.pdf); [Diario Judicial](https://www.diariojudicial.com/news-15492-reconocen-la-validez-de-los-regimenes-especiales) | Fecha y carátula verificadas en la copia. Fallos 328:2829 [no verificado] |
 | CSJN, docente provincial de Salta, jurisdicción adherida | Nota del CIJ del 02/03/2016 | La incorpora al régimen de la Ley 24.016 | [CIJ](https://www.csjn.gov.ar/archivo-cij/nota-20181-La-Corte-reconoci--a-un-maestro-provincial-jubilado-su-incorporaci-n-al-r-gimen-especial-de-los-docentes-nacionales.html) | Carátula y fecha de la sentencia [no verificado] |
+| CSJN, *Tacconi, Norma Hebe Adela c/ ANSeS s/ reajustes varios*, CSS 22124/2007/9/RH1 | 03/08/2023 | Docente con 27 años de servicios, 24 años y 3 meses docentes, y 73 años al pedir el suplemento. Las dos instancias le negaron el 82 % por no llegar a 25. La Corte dejó sin efecto la sentencia porque ANSES, al pagar el suplemento, ya había reconocido el derecho. Lo resolvió por arbitrariedad: no trata el prorrateo | [Boletín 82 de la CFSS](https://www.aadtyss.org.ar/files/documentos/4529/BOLETIN%20DE%20JURISPRUDENCIA%20CFSS%20Nro.%2082.pdf); [comentario de A. Paz](http://estudioanibalpaz.com.ar/2023/11/) | Se leyeron el resumen y el comentario, no el fallo completo |
 | Cámara Federal de Rosario Sala A, *Tagliotti, Mirta Edhit c/ ANSES s/ reajustes varios* | 08/10/2020 | 82 % de la Ley 24.016; declara desierta la apelación de ANSES | [vLex](https://ar.vlex.com/vid/tagliotti-mirta-edhit-c-850199337) | Copia no oficial |
 | Cámara Federal de Mendoza Sala A, *Liceaga, Ana María c/ ANSES* | 26/11/2021 | Doble movilidad docente | [vLex](https://ar.vlex.com/vid/liceaga-ana-maria-c-884373188) | Copia no oficial |
 | Cámara Federal de General Roca, *Catoira, María Teresa c/ ANSES* | 16/02/2016 | 82 % de los cargos del Estatuto Docente de Río Negro, con la movilidad del art. 4 | [vLex](https://ar.vlex.com/vid/catoira-maria-teresa-c-595012530) | Copia no oficial |
@@ -587,7 +631,7 @@ Es el ejemplo dorado `haber-inicial-equivalencia-diferencial`.
 | Equivalencia diferencial para la PC y la PAP | Con la etapa 3, como reclamo posible; el haber usa los años reales | — | — | — | — | — | — |
 | Bonificación de la Ley 20.475 art. 5 | No | — | — | — | — | — | — |
 | Ley 27.675 | No | — | — | — | — | — | — |
-| Prorrateo docente mixto | No | — | — | — | — | — | — |
+| Prorrateo docente mixto | Con la etapa 4 | — | — | — | — | — | — |
 | Derechos adquiridos antes de la Ley 27.546; Ley 22.955 | No (422) | — | — | — | — | — | — |
 
 **Grep del motor.** Solo `fechas_de_cese.py` nombra el régimen, para rechazarlo. Ni `analisis_haber.py`, ni `comparativo.py`, ni `actualizacion.py`, ni `retiro_invalidez.py`, ni `pension.py`, ni `movilidad.py` (salvo sus fórmulas por período), ni `liquidacion.py` conocen los regímenes especiales.
@@ -748,13 +792,20 @@ Es el ejemplo dorado `haber-inicial-equivalencia-diferencial`.
 
 #### D. Prorrateo docente con servicios mixtos (etapa 4)
 
-- **Antes de implementar:** releer la Ley 24.016 art. 3 (prorrateo y bonificación de 4 por 3) y las Res. SSS 98/2006, 58/2006 y 2/2007.
+**Hecha en las tareas T-130 (contrato), T-131 (backend) y T-132 (pantalla).** La lectura previa está en 6.1.
+
 - **Contrato:**
-  - `RegimenEspecialSolicitud.anios_escuelas_desfavorables`, opcional;
-  - `requisitos` suma «Prorrateo con servicios comunes».
-- **Módulo:** `requisitos_regimen_especial` usa la fórmula de 3.2 con N_dif = 25 o 30 y E_dif = 60 o 57. No está claro si el haber también se prorratea [releer].
-- **Criterio pendiente:** `PRORRATEO_DOCENTE_MIXTO`.
-- **Dorado:** `haber-inicial-docente-prorrateo`.
+  - `RegimenEspecialSolicitud.anios_escuelas_desfavorables`, opcional y solo en `docente`. Son años efectivos, dentro de `anios_servicios_regimen`;
+  - con prorrateo, `requisitos` trae «Edad», «Servicios docentes» (los 10 años) y «Prorrateo con servicios comunes»;
+  - `trazabilidad` suma los años equivalentes, la edad exigida y, si se usan, la bonificación y la compensación.
+- **Módulo:** `motor/prorrateo_docente.py`. Los años comunes son los de `servicios` menos los docentes.
+  - Solo se prorratea si los años docentes no alcanzan. Quien ya cumplía da exactamente lo mismo.
+  - Hacen falta 12 meses de servicios comunes. Los años docentes llegan enteros, así que una diferencia menor puede ser su propia fracción.
+- **El haber no cambia:** el suplemento llega al 82 % entero, con un aviso.
+- **Criterios pendientes (#88):** `PRORRATEO_DOCENTE_MIXTO` y `BONIFICACION_DOCENTE_4_POR_3`.
+- **Dorados:** `haber-inicial-docente-prorrateo` y `haber-inicial-docente-bonificacion`.
+- **Versión:** cambia la respuesta de los casos docentes que no cumplían. `VERSION_MOTOR` pasa a 1.4.0.
+- **Queda afuera:** un docente sin servicios comunes al que le faltan años, por ejemplo con 24 docentes y 60 de edad. La Res. SSS 98/2006 también le permitiría compensar con el exceso de edad, pero Iusia todavía dice «sin compensar con servicios».
 
 #### E. Jubilación especial de la Ley 27.675 (etapa 5)
 
@@ -826,7 +877,7 @@ Es el ejemplo dorado `haber-inicial-equivalencia-diferencial`.
 | 1 | Catálogo ampliado, prueba, contribución y aviso de insalubridad (A) | Incompleto: hay que cargar la edad y los años a mano | 19 actividades | *Moyano*, *Bazán*, *Abraham Zarzur*, *Leguizamón*, *Gorosito* | Baja | No | Contrato, backend y pantalla |
 | 2 | Movilidad y liquidación de los especiales (B) | Incorrecto: liquida con la movilidad general | Todos los jubilados de los 5 regímenes | *Gemelli*, *Siri*, *Tagliotti*, *Liceaga*, *Catoira*, CFSS 2011 | Media | No | Contrato, backend y pantalla |
 | 3 | Equivalencia 30/N_dif para la PC y la PAP (C) | Incompleto: no ofrece el reclamo | Diferenciales con N_dif < 30 | A favor: *López*, *Nieva*, *Broca*. En contra: *Von Diezelski* (mayoría), *Gómez* | Baja | Hecha: se informan las dos lecturas | Contrato, backend y pantalla |
-| 4 | Prorrateo docente mixto (D) | Incompleto: el caso no cumple | Docentes con servicios comunes | — | Media | Sí | Contrato, backend y pantalla |
+| 4 | Prorrateo docente mixto (D) | Incompleto: el caso no cumple | Docentes con servicios comunes | *Tacconi* (no trata el prorrateo) | Media | Hecha: las normas docentes dan la fórmula | Contrato, backend y pantalla |
 | 5 | Ley 27.675 (E) | No existe | Casos puntuales | — | Baja | No | Contrato, backend y pantalla |
 | 6 | Aeronavegantes, Antártida y dos regímenes (F) | No existe o 422 | Casos puntuales | — | Media-alta | Sí | Contrato, backend y pantalla |
 | 7 | Invalidez y pensión en los especiales (G) | Incorrecto: calcula como general | Casos puntuales | — | Alta | Sí | Contrato, backend y pantalla |
@@ -855,13 +906,15 @@ Las etapas 1, 2 y 3 son independientes entre sí, así que pueden ir en paralelo
 - el PDF de petroleros de casarosada.gob.ar;
 - Ley 24.175;
 - Ley 25.322;
-- Res. SSS 14/2009, 58/2006 y 2/2007;
+- Res. SSS 14/2009;
 - Res. 1383/2022;
 - Decreto 160/05 en cuanto al aporte;
 - RG AFIP 4393/2019 en su texto oficial;
 - el texto vigente de la Ley 24.016 en InfoLEG (la URL de la versión actualizada dio 404; se leyó `norma-415/texto`);
 - la Ley 26.508, que no se releyó en esta tarea;
-- Ley 18.037 arts. 3 y 32 y Decreto 8525/68 art. 16 inc. c): no se encontró un texto oficial; se toman de las citas de los fallos (5.5).
+- Ley 18.037 arts. 3 y 32: no se encontró un texto oficial; se toman de las citas de los fallos (5.5);
+- el texto ordenado en 1975 del Decreto 8525/68: se leyó el original, en el Boletín Oficial de 1969 (3.2);
+- la circular PREV-11-32 de ANSES, a la que remite la PREV-11-53 para la prorrata, y el Decreto 679/95 en ese punto.
 
 **Datos a releer:**
 
@@ -869,7 +922,6 @@ Las etapas 1, 2 y 3 son independientes entre sí, así que pueden ir en paralelo
 - **Decreto 4257/68 art. 3:** el tratamiento de las fracciones y el tope del 50 %.
 - **Decreto 4257/68 art. 4:** el cómputo doble con servicios comunes.
 - **Decreto 5912/72:** los años de servicio.
-- **Ley 24.016 art. 3:** el prorrateo con menos de 10 años y la bonificación de 4 por 3.
 - **Ley 24.018:** arts. 10 bis y 30.
 - **Ley 20.475 art. 5:** cómo se aplica con la Ley 24.241.
 
@@ -884,6 +936,7 @@ Las etapas 1, 2 y 3 son independientes entre sí, así que pueden ir en paralelo
   - CFSS Sala I, *Cabral*: carátula y año;
   - las dos notas de la CFSS de 2011: carátulas;
   - *A.D.A.*: se leyó solo la cita de *Nieva*;
+  - *Tacconi*: se leyeron el resumen del boletín de la CFSS y un comentario;
   - *Broca*, *Arredondo*, *De los Santos*, *Gómez* y *Cucurullo*: las copias cortan antes de la parte resolutiva o de la cuenta.
 - **Copias no oficiales:** los fallos de cámara se leyeron en copias de vLex, que en algunos casos cortan antes de la parte dispositiva. Los textos oficiales están en la consulta de causas del Poder Judicial de la Nación, que no se usó.
 
@@ -916,6 +969,7 @@ Las etapas 1, 2 y 3 son independientes entre sí, así que pueden ir en paralelo
 - Decreto 137/05: https://www.argentina.gob.ar/normativa/nacional/norma-103976/texto
 - Res. SSS 33/2005: https://www.argentina.gob.ar/normativa/nacional/norma-105932/actualizacion
 - Res. SSS 98/2006: https://www.argentina.gob.ar/normativa/nacional/norma-120052/texto
+- Decreto 473/92: https://www.argentina.gob.ar/normativa/nacional/norma-8511/texto
 - Res. SSS 33/2009: https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-33-2009-160604/actualizacion
 - Ley 22.929: https://www.argentina.gob.ar/normativa/nacional/norma-47999/actualizacion
 - Ley 22.731: https://www.argentina.gob.ar/normativa/nacional/ley-22731-79746/actualizacion
@@ -932,12 +986,20 @@ Las etapas 1, 2 y 3 son independientes entre sí, así que pueden ir en paralelo
 
 - Decreto 633/2018: https://www.boletinoficial.gob.ar/detalleAviso/primera/187787/20180710
 - Res. MTEySS 1416/2023: https://www.boletinoficial.gob.ar/detalleAviso/primera/298213/20231110
+- Decreto 8525/68, Boletín Oficial del 10/01/1969, págs. 15 y 16 (copia en archive.org): https://archive.org/details/Boletin_Oficial_Republica_Argentina_1ra_seccion_1969-01-10
+
+**Circulares de ANSES, en copias de gremios y escuelas:**
+
+- PREV-11-51/16: https://www.unterseccionalroca.org.ar/imagenes/documentos/leg/Circular%20%20prev%2011-51-16%20%28ANSES%20-%20DECRETO%20137-05%29.pdf
+- PREV-11-53/17: https://agduba.org.ar/wp-content/uploads/PREV-11-53-17-ANSeS.pdf
+- PREV-11-53/23: https://ejbombellisuarez.com.ar/ok/index.php/es/normativa/599-prev-11-53-23-ansesdecreto-538-75-docentes-de-escuelas-en-areas-de-frontera-y-de-educacion-diferenciada
 
 **Fallos:**
 
 - **Corte Suprema y Procuración:**
   - CIJ, nota del 02/03/2016: https://www.csjn.gov.ar/archivo-cij/nota-20181-La-Corte-reconoci--a-un-maestro-provincial-jubilado-su-incorporaci-n-al-r-gimen-especial-de-los-docentes-nacionales.html
   - *Gemelli*: https://desc.scjn.gob.mx/sites/default/files/2020-11/ARG19-Sentencia.pdf
+  - *Tacconi*, resumen: https://www.aadtyss.org.ar/files/documentos/4529/BOLETIN%20DE%20JURISPRUDENCIA%20CFSS%20Nro.%2082.pdf
   - *Justo*, dictamen: https://www.austral.edu.ar/wp-content/uploads/2026/08/JUSTO-JUAN-JOSE-c_-ANSES-s_AMPAROS-Y-SUMARISIMOS.pdf
 - **Copias no oficiales en vLex:**
   - *Nieva*: https://ar.vlex.com/vid/nieva-jose-rolando-c-830240997

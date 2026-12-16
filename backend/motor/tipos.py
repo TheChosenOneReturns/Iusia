@@ -197,6 +197,8 @@ class DatosRegimenEspecial:
     base: Decimal | None = None
     anios_servicios_regimen: int | None = None
     anios_frente_a_alumnos: int | None = None
+    anios_escuelas_desfavorables: int | None = None
+    """Docente: años en escuelas muy desfavorables o de educación especial (4 por 3)."""
     ultimo_cese_en_regimen: bool | None = None
     remuneracion_cargo_cese: Decimal | None = None
     """Magistrado y servicio exterior con `base`: la remuneración del cargo al cese (límite)."""
@@ -264,6 +266,15 @@ class Requisito:
     requisito: str
     cumple: bool
     detalle: str
+
+
+@dataclass(frozen=True)
+class RequisitosPropios:
+    """Requisitos de un régimen especial, con los pasos y los avisos que los explican."""
+
+    requisitos: tuple[Requisito, ...]
+    pasos: tuple[Paso, ...] = ()
+    advertencias: tuple[str, ...] = ()
 
 
 def texto_decimal(valor: Decimal) -> str:

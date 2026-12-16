@@ -26,6 +26,20 @@ Reglas:
 
 ## Claude
 
+### 2026-12-16 · claude/t131-backend-prorrateo-docente · backend del prorrateo docente (T-131, #371)
+
+- **Decisión:** `motor/prorrateo_docente.py` evalúa los requisitos del docente. Los años comunes son los meses con aportes de `servicios`, sin contar dos veces un período simultáneo, menos los docentes sin bonificar.
+- **Decisión:** solo prorratea si los años docentes no alcanzan. En 16.720 casos ficticios comparados con el motor de `main`, los 2.880 que cumplían salen idénticos y el haber no cambia en ninguno. Otros 3.248 pasan a cumplir.
+- **Decisión:** hacen falta 12 meses de servicios comunes. Los años docentes llegan enteros, así que una diferencia menor puede ser su propia fracción.
+- **Decisión:** el exceso de edad compensa servicios, 2 años por 1, desde la edad prorrateada. El texto original de la Res. SSS 33/2005 lo negaba; la Res. SSS 98/2006 sacó esa frase. El aviso lo cuenta.
+- **Decisión:** lo que ninguna norma leída aclara se avisa en el resultado: los meses de moratoria cuentan como comunes, y la bonificación vale para el mínimo de 10 años docentes.
+- **Decisión:** `VERSION_MOTOR` pasa a 1.4.0, porque cambia la respuesta de los docentes que no cumplían. Se regeneraron los ejemplos de constancias, de salud y del manifiesto.
+- **Corrección:** las secciones 3.2, 6.1 y 8.2 D de `docs/regimenes-especiales.md`. Los 10 años docentes son el mínimo para prorratear; el documento lo tenía al revés.
+- **Verificación:** 1753 tests, 44 nuevos en `tests/test_prorrateo_docente.py`, y ruff. Los dos dorados salen exactos.
+- **No verificado:** contra un expediente resuelto por ANSES.
+- **Pendiente:** un docente sin servicios comunes al que le faltan años también podría compensar con el exceso de edad (Res. SSS 98/2006). Iusia todavía dice que no. Siguen las etapas 5 a 8.
+- **Pendiente para la otra parte:** la pantalla de T-132 (#372) puede llamar al backend real.
+
 ### 2026-12-16 · claude/t130-contrato-prorrateo-docente · prorrateo docente con servicios comunes (T-130, #370, etapa 4 de #342)
 
 - **Contexto:** etapa 4 del plan de `docs/regimenes-especiales.md` (#342), que pidió el humano. Un docente con 10 años o más, pero menos de 25 o 30, y otros servicios se jubila por la Ley 24.016 art. 3 con un prorrateo. Iusia decía que no cumplía.

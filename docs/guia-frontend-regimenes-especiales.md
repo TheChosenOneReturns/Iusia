@@ -39,6 +39,7 @@ El resto de la solicitud es la del haber inicial de siempre: fechas, afiliado, `
 | `regimen_especial.promedio_remuneraciones` | Monto | Magistrado y servicio exterior (obligatorio) | Promedio de las últimas 120 remuneraciones, ya actualizado |
 | `regimen_especial.anios_servicios_regimen` | entero ≥ 0 | Obligatorio en los dos docentes; opcional en los demás | Años de servicios en el régimen |
 | `regimen_especial.anios_frente_a_alumnos` | entero ≥ 0 | Obligatorio en los dos docentes | Años frente a alumnos; **no pueden superar** a los del régimen |
+| `regimen_especial.anios_escuelas_desfavorables` | entero ≥ 0 | Opcional, solo en `docente` (T-130) | Años efectivos en escuelas muy desfavorables o de educación especial: la API cuenta 4 por cada 3. **No pueden superar** a los del régimen |
 | `regimen_especial.ultimo_cese_en_regimen` | booleano | Obligatorio en el universitario | ¿El último cese fue en la universidad? |
 
 Conviene que el formulario muestre solo los campos del régimen elegido: un campo que no corresponde responde 422 (por ejemplo, `remuneracion_cargo` con `magistrado`).
@@ -65,6 +66,7 @@ Requisitos que devuelve cada régimen, en este orden:
 | `regimen` | `requisito` |
 | --- | --- |
 | `docente` | "Edad" (60 varón, 57 mujer, sin compensar con servicios) y "Servicios docentes" (30 años, o 25 con al menos 10 frente a alumnos) |
+| `docente`, prorrateado con servicios comunes (T-130) | "Edad" (la que exige el prorrateo), "Servicios docentes" (al menos 10 años) y "Prorrateo con servicios comunes" (30 años equivalentes) |
 | `docente_universitario` | "Edad" (65 varón, 60 mujer), "Servicios docentes universitarios" (25), "Servicios frente a alumnos" (10) y "Último cese en la universidad" |
 | `magistrado` | "Edad" (65, **solo varones**) y "Servicios con aportes" (30, de `servicios`) |
 | `investigador`, `servicio_exterior` | Ninguno: la lista llega vacía y una advertencia explica por qué |
@@ -106,6 +108,7 @@ Advertencias que pueden llegar, además de las de siempre (por ejemplo, el modo 
 | 422 | Campo de base que no corresponde al régimen | "El régimen magistrado usa promedio_remuneraciones, no remuneracion_cargo." |
 | 422 | Docentes sin años del régimen o sin años frente a alumnos | "Los regímenes docentes exigen anios_servicios_regimen y anios_frente_a_alumnos." |
 | 422 | Más años frente a alumnos que en el régimen | "anios_frente_a_alumnos no puede superar a anios_servicios_regimen." |
+| 422 | Más años en escuelas muy desfavorables que en el régimen | "anios_escuelas_desfavorables no puede superar a anios_servicios_regimen." |
 | 422 | Universitario sin `ultimo_cese_en_regimen` | "El régimen docente_universitario exige ultimo_cese_en_regimen." |
 | 404 `SIN_DATOS` | Faltan tablas para el haber general, por ejemplo un cese fuera de la cobertura del modo mensual | El mismo de siempre |
 
@@ -124,7 +127,7 @@ Todos parten del ejemplo dorado `haber-inicial-docente.solicitud.json`. Es una d
 | Requisito incumplido | `anios_servicios_regimen` 25 y `anios_frente_a_alumnos` 9 | "Servicios docentes" con `cumple: false` y la advertencia de requisitos |
 | 422 | `anios_frente_a_alumnos` 28 con 27 en el régimen | `SOLICITUD_INVALIDA` |
 
-Con Prism, el ejemplo del régimen docente se pide con el header `Prefer: example=regimen_docente`. Los demás casos necesitan el backend real (`IUSIA_API_URL=http://localhost:8000`).
+Con Prism, el ejemplo del régimen docente se pide con el header `Prefer: example=regimen_docente`; el del prorrateo, con `docente_con_prorrateo`, y el de la bonificación, con `docente_con_bonificacion`. Los demás casos necesitan el backend real (`IUSIA_API_URL=http://localhost:8000`).
 
 ## Pendiente (issue #88)
 
