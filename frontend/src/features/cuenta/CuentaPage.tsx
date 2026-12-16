@@ -1,6 +1,7 @@
 import {
   Building2,
   CircleUserRound,
+  Clapperboard,
   Clock3,
   EyeOff,
   KeyRound,
@@ -11,10 +12,10 @@ import {
   SlidersHorizontal,
   SunMoon,
   Trash2,
+  type LucideIcon,
   UserRound,
   Users,
   Volume2,
-  type LucideIcon,
 } from 'lucide-react'
 import { useCallback, useEffect, useId, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
@@ -23,6 +24,7 @@ import { Avatar } from '../../components/ui/Avatar'
 import { Mazo } from '../../components/brand/Mazo'
 import { centerOf, themeOptions } from '../../lib/themeOptions'
 import { useSonido } from '../../lib/sonido'
+import { elegirAnimaciones, movimientoPermitido, useModoMovimiento, usePreferenciaAnimaciones, type PreferenciaAnimaciones } from '../../lib/movimiento'
 import { retratoPorDefecto, retratos, setRetrato, useMiRetrato } from '../../lib/retrato'
 import { setThemePreference, useThemePreference } from '../../lib/theme'
 import { useSession } from '../../lib/casos/session'
@@ -438,6 +440,45 @@ function ElegirTema() {
   )
 }
 
+const animaciones: ReadonlyArray<{ valor: PreferenciaAnimaciones; rotulo: string; detalle: string }> = [
+  { valor: 'automaticas', rotulo: 'Automáticas', detalle: 'Completas, salvo que esta computadora vaya lenta.' },
+  { valor: 'completas', rotulo: 'Completas', detalle: 'Siempre con los dibujos y las transiciones.' },
+  { valor: 'livianas', rotulo: 'Livianas', detalle: 'Sin adornos animados, para un equipo viejo o si te distraen.' },
+]
+
+/** Las animaciones (DESIGN.md §15.5): automáticas, completas o livianas en este equipo. En automático dice cómo están. */
+function ElegirAnimaciones() {
+  const elegida = usePreferenciaAnimaciones()
+  const modo = useModoMovimiento()
+  const nombre = useId()
+  return (
+    <div className="grid gap-3">
+      <fieldset className="cuenta-temas cuenta-animaciones">
+        <legend className="visually-hidden">Animaciones</legend>
+        {animaciones.map(({ valor, rotulo, detalle }) => (
+          <label key={valor} className="cuenta-tema">
+            <input type="radio" name={nombre} value={valor} checked={elegida === valor} className="cuenta-tema-radio"
+              onChange={() => elegirAnimaciones(valor)} />
+            <span className="cuenta-tema-texto">
+              <span className="font-semibold text-slate-900">{rotulo}</span>
+              <span className="text-xs text-slate-600">{detalle}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      {!movimientoPermitido() ? (
+        <p role="status" className="m-0 text-xs text-slate-600">Tu sistema pide reducir el movimiento: las animaciones quedan quietas igual.</p>
+      ) : elegida === 'automaticas' && (
+        <p role="status" className="m-0 text-xs text-slate-600">
+          {modo === 'liviano'
+            ? 'Ahora están livianas: esta computadora va lenta con los dibujos. Elegí «Completas» si los querés igual.'
+            : 'Ahora están completas.'}
+        </p>
+      )}
+    </div>
+  )
+}
+
 /** El retrato de la persona (DESIGN.md §3.3.3): seis bustos grabados o las iniciales, con la vista de cada uno. */
 function ElegirRetrato({ id, nombre, actual }: { id: string; nombre: string; actual: ReturnType<typeof useMiRetrato> }) {
   const grupo = useId()
@@ -482,7 +523,7 @@ type Pestana = 'perfil' | 'estudio' | 'preferencias'
 const pestanas: { clave: Pestana; rotulo: string; detalle: string; icono: LucideIcon }[] = [
   { clave: 'perfil', rotulo: 'Perfil', detalle: 'Nombre, contraseña y sesión', icono: UserRound },
   { clave: 'estudio', rotulo: 'Estudio', detalle: 'Integrantes y suscripción', icono: Building2 },
-  { clave: 'preferencias', rotulo: 'Preferencias', detalle: 'Tema, sonido y privacidad', icono: SlidersHorizontal },
+  { clave: 'preferencias', rotulo: 'Preferencias', detalle: 'Tema, animaciones y sonido', icono: SlidersHorizontal },
 ]
 const esPestana = (valor: string): valor is Pestana => pestanas.some(({ clave }) => clave === valor)
 
@@ -618,6 +659,9 @@ export function CuentaPage() {
         <div role="tabpanel" id="panel-preferencias" aria-labelledby="pestana-preferencias" hidden={pestana !== 'preferencias'} className="cuenta-panel">
           <Seccion id="cuenta-tema" titulo="Tema" icono={SunMoon} detalle="Cómo se ve Iusia en este equipo. También está junto a tu nombre, arriba.">
             <ElegirTema />
+          </Seccion>
+          <Seccion id="cuenta-animaciones" titulo="Animaciones" icono={Clapperboard} detalle="Los dibujos que se trazan y los cambios de pantalla, en este equipo.">
+            <ElegirAnimaciones />
           </Seccion>
           <Seccion id="cuenta-sonido" titulo="Sonido" icono={Volume2} detalle="El mazo golpea cuando llega un resultado.">
             <PreferenciaSonido />

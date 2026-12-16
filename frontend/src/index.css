@@ -9726,6 +9726,11 @@ button.app-account[aria-expanded="true"] .app-account-chevron { rotate: 180deg; 
   outline-offset: 3px;
 }
 
+/* Sin la muestra del tema, el círculo queda al lado del rótulo: se le deja lugar. */
+.cuenta-animaciones .cuenta-tema { padding: 0.875rem 1rem; }
+.cuenta-animaciones .cuenta-tema-texto { padding-inline-end: 1.75rem; }
+.cuenta-animaciones .cuenta-tema .cuenta-tema-radio { inset-block-start: 1rem; inset-inline-end: 1rem; }
+
 .cuenta-tema .cuenta-tema-radio {
   position: absolute;
   z-index: 1;
