@@ -1,0 +1,209 @@
+{
+  "summary": "Dorado (datos ficticios): 15 años docentes no alcanzan solos; con los 14 comunes suman 32 años equivalentes y la edad exigida baja a 58 años y 2 meses. El haber llega al 82 % entero, $ 1.312.000,00",
+  "value": {
+    "periodo_alta": "2026-11",
+    "haber_inicial": "1312000.00",
+    "haber_sin_topes": "1312000.00",
+    "tope_aplicado": "ninguno",
+    "regimen_especial": {
+      "regimen": "docente",
+      "porcentaje": "82",
+      "base": "1600000.00",
+      "haber_regimen": "1312000.00",
+      "haber_general": "768682.22",
+      "suplemento": "543317.78",
+      "deduccion": "0.00",
+      "escala_deduccion": "res_sss_6_2009"
+    },
+    "componentes": {
+      "pbu": "203182.22",
+      "pc": "0.00",
+      "pap": "565500.00"
+    },
+    "anios_computados": {
+      "pc": 0,
+      "pap": 29,
+      "total": 29
+    },
+    "promedio_actualizado": "1300000.00",
+    "haber_minimo": "444158.46",
+    "haber_maximo": "2988765.82",
+    "suplemento_smvm": {
+      "aplica": true,
+      "via_acceso": "aportes",
+      "meses_aportes_efectivos": 348,
+      "smvm": "398800.00",
+      "piso": "327016.00",
+      "monto": "0.00",
+      "formula": "máx(0; 82 % × $ 398.800,00 − $ 1.312.000,00) = $ 0,00",
+      "norma": "Ley 24.241 art. 125 bis · Res. SSS 25-E/2017 · Res. CNEPYSMVM 4/2026 art. 1 inc. c",
+      "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm"
+    },
+    "bono_previsional": {
+      "monto": "0.00",
+      "haber_considerado": "1312000.00",
+      "maximo": "70000.00",
+      "formula": "máx(0; mín($ 70.000,00; $ 444.158,46 + $ 70.000,00 − $ 1.312.000,00)) = $ 0,00",
+      "norma": "Decreto 1296/2026 arts. 1, 3 y 4",
+      "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/349760/20261029"
+    },
+    "total_mensual": "1312000.00",
+    "tasa_sustitucion": "100.92",
+    "neto_estimado": {
+      "total_mensual": "1312000.00",
+      "base_aporte": "1312000.00",
+      "aporte_inssjp": "65395.25",
+      "neto": "1246604.75",
+      "formula": "$ 1.312.000,00 − aporte al INSSJP sobre el haber inicial: 3 % × $ 444.158,46 + 6 % × $ 867.841,54 = $ 65.395,25",
+      "norma": "Ley 19.032 art. 8 inc. a y art. 9 (texto según la Ley 25.615 art. 6)",
+      "fuente_url": "https://biblioteca.afip.gob.ar/dcp/LEY_C_019032_1971_05_13",
+      "advertencias": []
+    },
+    "requisitos": [
+      {
+        "requisito": "Edad",
+        "cumple": true,
+        "detalle": "59 años y 5 meses al cese; se exigen 58 años y 2 meses por el prorrateo: 60 − (60 − 57) × 15 / 25, sin la fracción de mes."
+      },
+      {
+        "requisito": "Servicios docentes",
+        "cumple": true,
+        "detalle": "15 años, 12 frente a alumnos. No llegan a 25; para prorratear se exigen 10."
+      },
+      {
+        "requisito": "Prorrateo con servicios comunes",
+        "cumple": true,
+        "detalle": "14 comunes + 15 docentes × 30 / 25 = 32 años equivalentes; se exigen 30."
+      }
+    ],
+    "trazabilidad": [
+      {
+        "paso": "Promedio de remuneraciones actualizado",
+        "valor": "1300000.00",
+        "unidad": "pesos",
+        "formula": "Informado por el usuario (modo simulación)",
+        "norma": "Ley 24.241 art. 24 inc. a)",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Años computados",
+        "valor": "29",
+        "unidad": "anios",
+        "formula": "0 años antes del 01/07/1994 (PC, hasta 35) + 29 años desde esa fecha (PAP, sin tope)",
+        "norma": "Ley 24.241 arts. 24 y 30 · Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+        "fuente": "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"
+      },
+      {
+        "paso": "Prestación Básica Universal (PBU)",
+        "valor": "203182.22",
+        "unidad": "pesos",
+        "formula": "Valor fijo mensual vigente en 2026-11",
+        "norma": "Ley 24.241 art. 20 · Res. ANSES 304/2026 art. 4",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+      },
+      {
+        "paso": "Prestación Compensatoria (PC)",
+        "valor": "0.00",
+        "unidad": "pesos",
+        "formula": "Sin años computables en este tramo",
+        "norma": "Ley 24.241 art. 24 inc. a)"
+      },
+      {
+        "paso": "Prestación Adicional por Permanencia (PAP)",
+        "valor": "565500.00",
+        "unidad": "pesos",
+        "formula": "0,015 × 29 años × $ 1.300.000,00",
+        "norma": "Ley 24.241 art. 30"
+      },
+      {
+        "paso": "Haber del régimen general",
+        "valor": "768682.22",
+        "unidad": "pesos",
+        "formula": "PBU + PC + PAP",
+        "norma": "Ley 24.241 art. 17"
+      },
+      {
+        "paso": "Años equivalentes (prorrateo docente)",
+        "valor": "32.00",
+        "unidad": "anios",
+        "formula": "14 comunes + 15 docentes × 30 / 25 = 32 años",
+        "norma": "Ley 24.016 art. 3 · Res. SSS 33/2005 art. 4 (texto Res. SSS 98/2006) · Decreto 8525/68 art. 16 (t.o. 1975)",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-105932/actualizacion"
+      },
+      {
+        "paso": "Edad exigida (prorrateo docente)",
+        "valor": "58.17",
+        "unidad": "anios",
+        "formula": "60 − (60 − 57) × 15 / 25 = 58 años y 2 meses, sin la fracción de mes",
+        "norma": "Ley 24.016 art. 3 · Res. SSS 33/2005 art. 4 (texto Res. SSS 98/2006) · Decreto 8525/68 art. 16 (t.o. 1975)",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-105932/actualizacion"
+      },
+      {
+        "paso": "Remuneración del cargo al cese",
+        "valor": "1600000.00",
+        "unidad": "pesos",
+        "formula": "Suma de cargos y horas al cese, informada por el usuario",
+        "norma": "Ley 24.016 art. 4 · Res. SSS 33/2005 art. 7",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Haber del régimen especial",
+        "valor": "1312000.00",
+        "unidad": "pesos",
+        "formula": "82 % × $ 1.600.000,00",
+        "norma": "Ley 24.016 art. 4 · Res. SSS 33/2005 art. 7",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-415/texto"
+      },
+      {
+        "paso": "Suplemento del régimen especial",
+        "valor": "543317.78",
+        "unidad": "pesos",
+        "formula": "máx(0; $ 1.312.000,00 − $ 768.682,22)",
+        "norma": "Decreto 137/05 art. 2"
+      },
+      {
+        "paso": "Haber total",
+        "valor": "1312000.00",
+        "unidad": "pesos",
+        "formula": "Haber del régimen general + suplemento",
+        "norma": "Decreto 137/05 art. 2"
+      },
+      {
+        "paso": "Deducción del art. 9 ap. 2 de la Ley 24.463",
+        "valor": "0.00",
+        "unidad": "pesos",
+        "formula": "15 % × máx(0; $ 1.312.000,00 − $ 2.988.765,82)",
+        "norma": "Ley 24.463 art. 9 ap. 2 · Res. SSS 6/2009 art. 9 · Res. SSS 33/2005 art. 8",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/150000-154999/150950/texact.htm"
+      },
+      {
+        "paso": "Haber inicial",
+        "valor": "1312000.00",
+        "unidad": "pesos",
+        "formula": "$ 1.312.000,00 − $ 0,00",
+        "norma": "Ley 24.463 art. 9 ap. 2 · Res. SSS 33/2005 art. 8"
+      }
+    ],
+    "advertencias": [
+      "Modo simulación: el promedio de remuneraciones fue informado por el usuario y no se recalculó desde la historia laboral.",
+      "Los años docentes no alcanzan solos y se prorratearon con los demás servicios (Ley 24.016 art. 3). Cambian los requisitos, no el porcentaje: el suplemento llega al 82 % entero.",
+      "Régimen especial: la remuneración del cargo fue informada por el usuario.",
+      "Usa un criterio de interpretación que todavía no validó un previsionalista: «Prorrateo de servicios docentes y comunes»."
+    ],
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "PRORRATEO_DOCENTE_MIXTO",
+        "nombre": "Prorrateo de servicios docentes y comunes",
+        "descripcion": "Si los años docentes no alcanzan y son 10 o más, se suman a los comunes como 30 / N años cada uno (N: 25 con 10 frente a alumnos, o 30) y la edad baja en la misma proporción. El exceso de edad compensa servicios (2 × 1) y el 82 % no se reduce.",
+        "norma": "Ley 24.016 arts. 3 y 4 · Res. SSS 33/2005 art. 4 (texto Res. SSS 98/2006) · Decreto 8525/68 art. 16 (t.o. 1975)",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-105932/actualizacion",
+        "issue": 88
+      }
+    ]
+  }
+}
