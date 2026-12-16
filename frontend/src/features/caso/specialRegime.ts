@@ -52,6 +52,7 @@ export const initialRegimeDraft = {
   promedio_remuneraciones: '',
   anios_servicios_regimen: '',
   anios_frente_a_alumnos: '',
+  anios_escuelas_desfavorables: '',
   anios_continuos_regimen: '',
   ultimo_cese_en_regimen: '',
   ultimos_cinco_anios_en_el_pais: '',
@@ -111,7 +112,9 @@ const positiveMoney = contractMoney.pipe(z.string().refine((value) => Number(val
 const optionalPositiveMoney = z.literal('').transform(() => undefined).or(positiveMoney)
 const years = z.string().trim().regex(/^\d+$/, 'Ingresá años completos, mayores o iguales a cero.')
   .transform(Number).pipe(z.number().int())
-const optionalYears = z.literal('').transform(() => undefined).or(years)
+/** Sin `.or()`: en una unión, zod cambia el mensaje propio por «Invalid input». */
+const optionalYears = z.string().trim().regex(/^\d*$/, 'Ingresá años completos, mayores o iguales a cero.')
+  .transform((value) => value === '' ? undefined : Number(value))
 const required = (message: string) => z.string().trim().min(1, message)
 const yesNo = z.enum(['si', 'no'], { message: 'Indicá dónde ocurrió el último cese.' }).transform((value) => value === 'si')
 const optionalYesNo = z.enum(['si', 'no', '']).transform((value) => value === '' ? undefined : value === 'si')
@@ -161,6 +164,8 @@ function shapeFor({ regimen, base }: { regimen: SpecialRegime; base: BaseMode })
     ...(base === 'simultaneidad' ? { simultaneidad: simultaneitySchema } : {}),
     anios_servicios_regimen: teaching ? years : optionalYears,
     ...(teaching ? { anios_frente_a_alumnos: years } : {}),
+    // La bonificación de 4 por 3 es de la Ley 24.016: en el universitario, la API responde 422.
+    ...(regimen === 'docente' ? { anios_escuelas_desfavorables: optionalYears } : {}),
     ...(usesContinuousYears(regimen) ? { anios_continuos_regimen: optionalYears } : {}),
     // Con simultaneidad, la API no evalúa el último cese: no se pide ni viaja.
     ...(regimen === 'docente_universitario' && base !== 'simultaneidad' ? { ultimo_cese_en_regimen: yesNo } : {}),
@@ -175,9 +180,15 @@ const issue = (path: (string | number)[], message: string): ZodIssue => ({ code:
 /** Las reglas entre campos que la API controla con 422 (`_validar` y `_validar_cargos` del backend). */
 function crossIssues(special: SpecialRequest, fechaCese: string | undefined): ZodIssue[] {
   const issues: ZodIssue[] = []
-  const { anios_servicios_regimen: inRegime, anios_frente_a_alumnos: teaching, anios_continuos_regimen: continuous } = special
+  const {
+    anios_servicios_regimen: inRegime, anios_frente_a_alumnos: teaching, anios_continuos_regimen: continuous,
+    anios_escuelas_desfavorables: hardship,
+  } = special
   if (inRegime !== undefined && teaching !== undefined && teaching > inRegime) {
     issues.push(issue(['anios_frente_a_alumnos'], 'Los años frente a alumnos no pueden superar los del régimen.'))
+  }
+  if (inRegime !== undefined && hardship !== undefined && hardship > inRegime) {
+    issues.push(issue(['anios_escuelas_desfavorables'], 'Los años en esas escuelas no pueden superar los del régimen.'))
   }
   if (inRegime !== undefined && continuous !== undefined && continuous > inRegime) {
     issues.push(issue(['anios_continuos_regimen'], 'Los años continuos no pueden superar los del régimen.'))

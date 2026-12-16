@@ -21,13 +21,19 @@ export type InitialCalculation = {
   request?: Request
 }
 
+/** Con 10 años docentes o más, pero menos de los que pide la Ley 24.016 art. 3: solo elige el ejemplo del mock. */
+function proratesTeaching({ anios_servicios_regimen: years = 0, anios_frente_a_alumnos: teaching = 0 }: NonNullable<Request['regimen_especial']>) {
+  return years >= 10 && years < (teaching >= 10 ? 25 : 30)
+}
+
 /**
  * Ejemplo del contrato que se le pide a Prism: el mock devuelve uno fijo para cualquier solicitud válida.
  * Regímenes especiales (T-50): simultaneidad, magistrado con cargos y límite, título de ejecución, docente con cargos y
- * deducción, o el docente con la remuneración del cargo. Con servicios diferenciales: construcción (T-48, prorrateo
- * subsidiario), rural, petroleros, camioneros autónomos y la declaración de insalubridad (T-121). Un petrolero sin servicios
- * comunes pide el de los años equivalentes (T-127), que trae las dos lecturas. Para las demás tareas penosas, discapacidad o
- * ceguera, minas subterráneas, que cumple por el régimen general.
+ * deducción, con la bonificación de 4 por 3, prorrateado con servicios comunes (T-130) o con la remuneración del cargo.
+ * Con servicios diferenciales: construcción (T-48, prorrateo subsidiario), rural, petroleros, camioneros autónomos y la
+ * declaración de insalubridad (T-121). Un petrolero sin servicios comunes pide el de los años equivalentes (T-127), que
+ * trae las dos lecturas. Para las demás tareas penosas, discapacidad o ceguera, minas subterráneas, que cumple por el
+ * régimen general.
  */
 export function initialExample(body: Request) {
   const differential = body.servicios.find((service) => service.regimen_diferencial)?.regimen_diferencial
@@ -37,6 +43,8 @@ export function initialExample(body: Request) {
     if (body.regimen === 'magistrado' || body.regimen === 'servicio_exterior') return 'magistrado_por_cargos'
     if (special.titulo_ejecucion) return 'docente_con_titulo'
     if (special.cargos) return 'docente_con_deduccion'
+    if (special.anios_escuelas_desfavorables) return 'docente_con_bonificacion'
+    if (body.regimen === 'docente' && proratesTeaching(special)) return 'docente_con_prorrateo'
     return 'regimen_docente'
   }
   if (differential === 'construccion') return 'construccion_prorrateo_subsidiario'

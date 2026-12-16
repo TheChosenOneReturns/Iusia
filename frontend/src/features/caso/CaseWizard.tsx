@@ -50,6 +50,8 @@ const emptyThresholds = { edad: '', anios_servicios: '' }
 /** Qué ejemplo del contrato devuelve Prism para la solicitud armada (`initialExample`). */
 const mockExampleNotes = {
   regimen_docente: 'Con la remuneración del cargo al cese, muestra el ejemplo docente.',
+  docente_con_prorrateo: 'Con menos años docentes de los que pide la ley, muestra el ejemplo de 15 años docentes y 14 en un comercio.',
+  docente_con_bonificacion: 'Con años en educación especial, muestra el ejemplo de 23 años docentes que cuentan 25.',
   docente_con_deduccion: 'Con cargos, muestra el ejemplo docente con dos cargos al cese, que paga la deducción del art. 9 ap. 2.',
   docente_con_titulo: 'Con título de ejecución, muestra el ejemplo docente cuya sentencia excluye la deducción.',
   magistrado_por_cargos: 'Para magistratura y servicio exterior, muestra el ejemplo del magistrado con dos cargos y el límite del cargo.',
@@ -131,6 +133,7 @@ function CaseReview({ request }: { request: CaseRequest }) {
     ['Promedio de las últimas 120 remuneraciones', special.promedio_remuneraciones && formatPesos(special.promedio_remuneraciones)],
     ['Años de servicios en el régimen', special.anios_servicios_regimen],
     ['Años frente a alumnos', special.anios_frente_a_alumnos],
+    ['Años en escuelas muy desfavorables o de educación especial', special.anios_escuelas_desfavorables],
     ['Años continuos en el régimen', special.anios_continuos_regimen],
     [lastCessationReview[regime] ?? 'Último cese en el régimen', yesNo(special.ultimo_cese_en_regimen)],
     ['Los cinco años previos al cese, en el país', yesNo(special.ultimos_cinco_anios_en_el_pais)],
@@ -417,28 +420,48 @@ export function CaseWizard({
   useLayoutEffect(() => {
     const wrap = stepsWrapRef.current
     if (!wrap) return
+    let last = ''
+    let observerRaf = 0
     const place = () => {
       const active = wrap.querySelector<HTMLElement>('.wizard-step[aria-current="step"]')
       if (!active) {
-        wrap.style.removeProperty('--slider-h')
+        if (last !== '') {
+          last = ''
+          wrap.style.removeProperty('--slider-h')
+        }
         return
       }
       const wrapBox = wrap.getBoundingClientRect()
       const box = active.getBoundingClientRect()
-      wrap.style.setProperty('--slider-x', `${box.left - wrapBox.left}px`)
-      wrap.style.setProperty('--slider-y', `${box.top - wrapBox.top}px`)
-      wrap.style.setProperty('--slider-w', `${box.width}px`)
-      wrap.style.setProperty('--slider-h', `${box.height}px`)
+      const x = Math.round(box.left - wrapBox.left)
+      const y = Math.round(box.top - wrapBox.top)
+      const w = Math.round(box.width)
+      const h = Math.round(box.height)
+      const key = `${x},${y},${w},${h}`
+      if (key === last) return
+      last = key
+      wrap.style.setProperty('--slider-x', `${x}px`)
+      wrap.style.setProperty('--slider-y', `${y}px`)
+      wrap.style.setProperty('--slider-w', `${w}px`)
+      wrap.style.setProperty('--slider-h', `${h}px`)
+    }
+    const schedulePlace = () => {
+      if (observerRaf) return
+      observerRaf = requestAnimationFrame(() => {
+        observerRaf = 0
+        place()
+      })
     }
     place()
     const frame = requestAnimationFrame(() => wrap.setAttribute('data-slider-ready', ''))
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : undefined
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(schedulePlace) : undefined
     observer?.observe(wrap)
-    window.addEventListener('resize', place)
+    window.addEventListener('resize', schedulePlace)
     return () => {
       cancelAnimationFrame(frame)
+      if (observerRaf) cancelAnimationFrame(observerRaf)
       observer?.disconnect()
-      window.removeEventListener('resize', place)
+      window.removeEventListener('resize', schedulePlace)
     }
   }, [step, order.length])
 
@@ -480,7 +503,8 @@ export function CaseWizard({
       clearErrorTrees(...Object.keys(initialRegimeDraft))
     } else {
       setRegime((current) => ({ ...normalizeRegimeDraft(current), [key]: value }))
-      clearErrorTrees(...clear, ...(key === 'anios_servicios_regimen' ? ['anios_frente_a_alumnos', 'anios_continuos_regimen'] : []))
+      clearErrorTrees(...clear, ...(key === 'anios_servicios_regimen'
+        ? ['anios_frente_a_alumnos', 'anios_escuelas_desfavorables', 'anios_continuos_regimen'] : []))
     }
   }
 

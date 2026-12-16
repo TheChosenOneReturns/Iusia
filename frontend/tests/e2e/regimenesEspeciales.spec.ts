@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures'
 import {
-  calculateDeduction, calculateMagistrate, calculateSimultaneity, calculateTitle,
-  expectDeduction, expectMagistrate, expectSimultaneity, expectTitle,
+  calculateBonus, calculateDeduction, calculateMagistrate, calculateProration, calculateSimultaneity, calculateTitle,
+  expectBonus, expectDeduction, expectMagistrate, expectProration, expectSimultaneity, expectTitle,
 } from './regimenesEspeciales'
 
 // T-56 (#176) contra Prism: cada modalidad pide su ejemplo del contrato.
@@ -29,4 +29,19 @@ test('la simultaneidad universitaria desglosa el adicional, también en un telé
   expect(response.request().headers().prefer).toBe('example=universitaria_simultanea')
   await expectSimultaneity(page)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})
+
+// T-132: el prorrateo docente y la bonificación de 4 por 3 (ejemplos de T-130).
+test('15 años docentes se prorratean con los servicios comunes, también en un teléfono', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const response = await calculateProration(page)
+  expect(response.request().headers().prefer).toBe('example=docente_con_prorrateo')
+  await expectProration(page)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})
+
+test('los años en educación especial cuentan 4 por cada 3', async ({ page }) => {
+  const response = await calculateBonus(page)
+  expect(response.request().headers().prefer).toBe('example=docente_con_bonificacion')
+  await expectBonus(page)
 })

@@ -376,7 +376,7 @@ def _requisitos_sin_moratoria(
         sin_moratoria = replace(sin_moratoria, afiliado=replace(s.afiliado, hijos=Hijos()))
     computo = computar(servicios)
     if s.regimen != "general":
-        propios = requisitos_regimen_especial(sin_moratoria, computo)[0]
+        propios = requisitos_regimen_especial(sin_moratoria, computo).requisitos
         return tuple(_con_generales(sin_moratoria, computo, propios))
     regimen = regimen_de(servicios)
     if regimen is not None:

@@ -1023,7 +1023,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Tarjetas** con ícono, título y una línea de propósito:
   - **Perfil:** nombre; **cómo ingresás** (correo y contraseña, Google, cada uno con su estado); contraseña (actual y nueva, a dos columnas; sin contraseña, «Crear una contraseña» con un solo campo); sesión (cuándo vence); y la baja, en una tarjeta de riesgo con contraseña (o, sin contraseña, el correo de la cuenta escrito) y confirmación explícita, sin deshacer.
   - **Estudio:** la suscripción (estado, fecha y, en la prueba, los días que quedan en una barra); el estudio con sus integrantes (iniciales, nombre, correo y rol); y las invitaciones.
-  - **Preferencias:** el tema con una muestra de cada uno, el sonido del mazo con «Probar» y el modo privado, con interruptores.
+  - **Preferencias:** el tema con una muestra de cada uno; las **animaciones** (Automáticas, Completas o Livianas, §15.5), con una línea que dice cómo están en automático; el sonido del mazo con «Probar», y el modo privado, con interruptores.
 
 ### 11.13 Verificación de constancias
 
@@ -1341,11 +1341,15 @@ Cada momento tiene un cuadro final estático que comunica lo mismo con movimient
   - las pantallas cambian con un fundido (160 y 200 ms), el acceso entra sin la transición del panel y el tema cambia con un fundido;
   - el menú se pliega sin animar su ancho.
 
-  Lo que orienta sigue: el deslizador del menú, los diálogos, los avisos y la retroalimentación de los botones. Se activa solo:
-  - con dos núcleos o menos, 2 GB de memoria o menos, o el ahorro de datos pedido;
-  - o si, midiendo los primeros 8 s y las primeras seis navegaciones, se juntan ocho cuadros de más de 50 ms (al navegar, de más de 100 ms: los de 50 a 100 ms son el armado de la pantalla nueva). Los huecos de 900 ms o más no cuentan: son el sistema que dejó de dibujar la ventana.
+  Lo que orienta sigue: el deslizador del menú, los diálogos, los avisos y la retroalimentación de los botones.
 
-  Se recuerda 30 días en el equipo (`iusia-movimiento`). Guardar `{"modo":"completo"}` lo deja fijo con todo animado, sin medir.
+  **Manda la persona** (Cuenta → Preferencias → Animaciones: `iusia-animaciones`). En automático, que es lo que viene, se activa:
+  - con dos núcleos o menos, 2 GB de memoria o menos, o el ahorro de datos pedido;
+  - o si va lento buena parte del tiempo. Se miden 8 s desde medio segundo después de cargar, y las primeras seis navegaciones. El tiempo se parte en tramos de 500 ms: un tramo es lento si el 15 % de sus cuadros tarda más de 45 ms. Con doce tramos o más, si el 40 % es lento, pasa a liviano.
+
+  Medido con el procesador frenado (2026-12-15), los tramos lentos son hasta el 6 % en una computadora normal o dos veces más lenta; el 44 % en una cuatro veces más lenta, y del 69 al 88 % en una seis veces. La primera versión contaba ocho cuadros lentos: la carga de `npm run dev` en un clon nuevo ya los juntaba, y apagaba las animaciones 30 días en una computadora rápida. Los huecos de 900 ms o más no cuentan: son el sistema que dejó de dibujar la ventana.
+
+  Lo medido se recuerda una semana (`iusia-movimiento-2`).
 - **Rendimiento:**
   - 60 fps con la liquidación de 300 filas;
   - una sola animación costosa a la vez;
@@ -1806,6 +1810,14 @@ Sobre el contrato T-127: en tareas penosas, el haber si cada año diferencial co
 - **La cuenta:** los cuatro pasos de la lectura van en su lista, «Pasos del reclamo», y no con los del haber. `StepTraceList` acepta `label` para eso.
 - **Excel:** la hoja «Reclamos» suma respaldo, en contra y años, y cada lectura tiene su hoja de pasos.
 - **Reclamos a tinta entera:** las tarjetas de reclamo tomaban la opacidad de una opción no disponible.
+
+### 21.1ae Prorrateo docente y bonificación de 4 por 3 (T-132)
+
+Sobre el contrato T-130. No hay componentes nuevos: los requisitos, los pasos, los avisos y los criterios ya se muestran como vienen de la API.
+
+- **Un campo más, solo en el docente:** «Años en escuelas muy desfavorables o de educación especial (opcional)». La ayuda dice que van sin bonificar: la cuenta de 4 por 3 la hace la API.
+- **El prorrateo no se pide:** la ayuda de «Años de servicios en el régimen» dice que, si no alcanzan, se prorratean con los demás servicios. La pantalla no decide ni calcula nada.
+- **Años opcionales mal escritos:** el error dice qué cargar. Antes mostraba «Invalid input», en inglés.
 
 ### 21.2 Pendiente
 

@@ -216,6 +216,7 @@ A la derecha, la **ficha en carga** resume lo cargado (prestación, criterio, pe
    - los **cargos del régimen**, uno por fila, con su nombre, desde y hasta (**Agregar cargo**). La ayuda dice la regla del régimen;
    - en el docente universitario, la **simultaneidad**: el mejor cargo, su remuneración actual, las horas semanales del cargo simultáneo y los períodos simultáneos;
    - los **requisitos propios**: años de servicios en el régimen, años frente a alumnos (docentes), años continuos, último cese y si los cinco años previos al cese fueron en el país (investigador). Los opcionales que dejes vacíos no viajan;
+   - en el docente, los **años en escuelas muy desfavorables o de educación especial**, opcionales y sin bonificar: cuentan 4 por cada 3. Si los años docentes no alcanzan y son 10 o más, se **prorratean con los demás servicios** que cargues en el paso siguiente: el resultado muestra los años equivalentes y la edad exigida. El 82 % no cambia;
    - si **hay una sentencia firme que fija el haber** (título de ejecución), tildá la casilla y completá tribunal, autos (carátula y número de expediente), fecha de la sentencia, fecha en que quedó firme, alcance y dónde lo dispone (considerando o punto resolutivo). Iusia aplica solo lo que excluye la sentencia; el resto sigue la ley.
 
    Si cambiás de base o de régimen y volvés, lo cargado sigue ahí: solo viaja la modalidad elegida. Antes de calcular, Iusia marca lo que el motor rechazaría (importes en cero, cargos que se superponen o terminan después del cese, años parciales mayores que los totales).

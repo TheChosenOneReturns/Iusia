@@ -1,5 +1,5 @@
 {
-  "summary": "Registro vigente: 48 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
+  "summary": "Registro vigente: 51 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
   "value": {
     "criterios": [
       {
@@ -189,6 +189,24 @@
         "descripcion": "La movilidad del régimen especial supone que se hicieron los aportes diferenciales: 2 puntos en docentes y 7 en magistrados y Servicio Exterior. Según una nota de 2011, la CFSS, Sala II, exigió los aportes del art. 8 de la Ley 24.016 para la movilidad docente; el fallo no se leyó.",
         "norma": "Ley 24.016 art. 8 · Ley 24.018 art. 31 · Ley 22.731 art. 7 bis",
         "estado": "pendiente",
+        "issue": 88
+      },
+      {
+        "id": "PRORRATEO_DOCENTE_MIXTO",
+        "nombre": "Prorrateo de servicios docentes y comunes",
+        "descripcion": "Si los años docentes no alcanzan y son 10 o más, se suman a los comunes como 30 / N años cada uno (N: 25 con 10 frente a alumnos, o 30) y la edad baja en la misma proporción. El exceso de edad compensa servicios (2 × 1) y el 82 % no se reduce.",
+        "norma": "Ley 24.016 arts. 3 y 4 · Res. SSS 33/2005 art. 4 (texto Res. SSS 98/2006) · Decreto 8525/68 art. 16 (t.o. 1975)",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-105932/actualizacion",
+        "issue": 88
+      },
+      {
+        "id": "BONIFICACION_DOCENTE_4_POR_3",
+        "nombre": "Bonificación docente de 4 años por cada 3",
+        "descripcion": "Los años en escuelas muy desfavorables o de educación especial cuentan 4 por cada 3 en los requisitos docentes: los 25 o 30 años, los 10 frente a alumnos (solo los que seguro lo fueron) y los 10 del prorrateo. No suman años a la PC ni a la PAP.",
+        "norma": "Ley 24.016 art. 3, último párrafo · Res. SSS 33/2005 art. 4 (texto Res. SSS 98/2006)",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-105932/actualizacion",
         "issue": 88
       },
       {

@@ -9,6 +9,7 @@ import haberResult from '../../../contracts/ejemplos/haber-inicial.resultado.jso
 import { AppRoutes } from '../../src/App'
 import haberEjemplo from '../../src/lib/casos/haberEjemplo.json'
 import { CLAVE_SESION_DEMO, createMockRepositorio, ID_CUENTA_DEMO, MOCK_CUENTA } from '../../src/lib/casos/mock'
+import { CLAVE_ANIMACIONES, reiniciarMovimientoParaTests } from '../../src/lib/movimiento'
 import { caseState, CasosError } from '../../src/lib/casos/types'
 import { diasRestantesPapelera, estaVencidoEnPapelera } from '../../src/lib/casos/papelera'
 import { preloadRoute } from '../../src/routes'
@@ -289,6 +290,32 @@ describe('Cuenta y casos guardados', () => {
     await user.click(screen.getAllByRole('link', { name: /Casos guardados/ })[0])
     const table = await screen.findByRole('table', { name: 'Casos del estudio' })
     expect(within(table).getByRole('link', { name: 'Pérez Ficticio, Juan' })).toHaveClass('is-private')
+  })
+
+  it('en Preferencias se eligen las animaciones de este equipo, y en automático dice cómo están', async () => {
+    vi.stubGlobal('matchMedia', (consulta: string) => ({ matches: false, media: consulta, addEventListener: () => undefined, removeEventListener: () => undefined }))
+    try {
+      const user = userEvent.setup()
+      const repo = fast()
+      await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
+      renderApp('/cuenta', repo)
+      await user.click(await screen.findByRole('tab', { name: 'Preferencias' }))
+      const grupo = screen.getByRole('group', { name: 'Animaciones' })
+      expect(within(grupo).getByRole('radio', { name: /^Automáticas/ })).toBeChecked()
+      expect(screen.getByText('Ahora están completas.')).toBeInTheDocument()
+
+      await user.click(within(grupo).getByRole('radio', { name: /^Livianas/ }))
+      expect(document.documentElement.dataset.movimiento).toBe('liviano')
+      expect(window.localStorage.getItem(CLAVE_ANIMACIONES)).toBe('livianas')
+
+      await user.click(within(grupo).getByRole('radio', { name: /^Completas/ }))
+      expect(document.documentElement.dataset.movimiento).toBeUndefined()
+      await user.click(within(grupo).getByRole('radio', { name: /^Automáticas/ }))
+      expect(window.localStorage.getItem(CLAVE_ANIMACIONES)).toBeNull()
+    } finally {
+      reiniciarMovimientoParaTests()
+      vi.unstubAllGlobals()
+    }
   })
 
   it('mueve un caso a la papelera, muestra los días restantes y permite restaurarlo', async () => {
