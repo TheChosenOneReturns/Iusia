@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import { Outlet, useLocation } from 'react-router'
 import {
   AlertTriangle,
@@ -28,6 +29,7 @@ import { useRestoreFocus } from '../../lib/useRestoreFocus'
 import { useDialogExit } from '../../lib/useDialogExit'
 import { CalculatingState } from '../ui/StateIllustration'
 import { useSession } from '../../lib/casos/session'
+import { movimientoPermitido } from '../../lib/movimiento'
 import { useDataVersion, useDatosVencidos, useVersionesDelServidor } from '../../api/useDataVersion'
 import { SaveCase } from '../../features/casos/SaveCase'
 import { useAutoguardado } from '../../lib/casos/autoguardado'
@@ -77,29 +79,48 @@ function useRailSlider(pathname: string, collapsed: boolean) {
   useLayoutEffect(() => {
     const element = nav.current
     if (!element) return
+    let last = ''
+    let raf = 0
     const place = () => {
       const active = element.querySelector<HTMLElement>('.app-nav-link[aria-current="page"]')
       if (!active) {
-        element.style.removeProperty('--slider-h')
+        if (last !== '') {
+          last = ''
+          element.style.removeProperty('--slider-h')
+        }
         return
       }
       const navBox = element.getBoundingClientRect()
       const box = active.getBoundingClientRect()
-      element.style.setProperty('--slider-y', `${box.top - navBox.top + element.scrollTop}px`)
-      element.style.setProperty('--slider-x', `${box.left - navBox.left}px`)
-      element.style.setProperty('--slider-w', `${box.width}px`)
-      element.style.setProperty('--slider-h', `${box.height}px`)
+      const y = Math.round(box.top - navBox.top + element.scrollTop)
+      const x = Math.round(box.left - navBox.left)
+      const w = Math.round(box.width)
+      const h = Math.round(box.height)
+      const key = `${x},${y},${w},${h}`
+      if (key === last) return
+      last = key
+      element.style.setProperty('--slider-y', `${y}px`)
+      element.style.setProperty('--slider-x', `${x}px`)
+      element.style.setProperty('--slider-w', `${w}px`)
+      element.style.setProperty('--slider-h', `${h}px`)
+    }
+    const schedulePlace = () => {
+      if (raf) return
+      raf = requestAnimationFrame(() => {
+        raf = 0
+        place()
+      })
     }
     place()
     const frame = requestAnimationFrame(() => element.setAttribute('data-slider-ready', ''))
-    // El ancho del rail se anima al colapsar: el deslizador se vuelve a medir mientras cambia.
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : undefined
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(schedulePlace) : undefined
     observer?.observe(element)
-    window.addEventListener('resize', place)
+    window.addEventListener('resize', schedulePlace)
     return () => {
       cancelAnimationFrame(frame)
+      if (raf) cancelAnimationFrame(raf)
       observer?.disconnect()
-      window.removeEventListener('resize', place)
+      window.removeEventListener('resize', schedulePlace)
     }
   }, [pathname, collapsed])
   return nav
@@ -117,22 +138,38 @@ function useGrabadoDelRiel(interior: RefObject<HTMLDivElement | null>, menu: Ref
     const contenedor = interior.current
     const navegacion = menu.current
     if (!contenedor || !navegacion) return
+    let lastHeight = -1
+    let lastEntra = ''
+    let raf = 0
     const medir = () => {
       const libre = contenedor.getBoundingClientRect().bottom - navegacion.getBoundingClientRect().bottom - 16
-      const alto = Math.min(Math.max(libre, 0), GRABADO_MAXIMO)
-      const entra = alto >= GRABADO_MINIMO
-      if (entra) contenedor.style.setProperty('--grabado-h', `${Math.round(alto)}px`)
-      contenedor.dataset.grabado = entra ? 'si' : 'no'
+      const alto = Math.round(Math.min(Math.max(libre, 0), GRABADO_MAXIMO))
+      const entra = alto >= GRABADO_MINIMO ? 'si' : 'no'
+      if (entra === 'si' && alto !== lastHeight) {
+        lastHeight = alto
+        contenedor.style.setProperty('--grabado-h', `${alto}px`)
+      }
+      if (entra !== lastEntra) {
+        lastEntra = entra
+        contenedor.dataset.grabado = entra
+      }
+    }
+    const programar = () => {
+      if (raf) return
+      raf = requestAnimationFrame(() => {
+        raf = 0
+        medir()
+      })
     }
     medir()
-    // Plegar o abrir el riel cambia el alto del menú (los títulos de grupo): se vuelve a medir.
-    const observador = typeof ResizeObserver === 'function' ? new ResizeObserver(medir) : undefined
+    const observador = typeof ResizeObserver === 'function' ? new ResizeObserver(programar) : undefined
     observador?.observe(navegacion)
     observador?.observe(contenedor)
-    window.addEventListener('resize', medir)
+    window.addEventListener('resize', programar)
     return () => {
+      if (raf) cancelAnimationFrame(raf)
       observador?.disconnect()
-      window.removeEventListener('resize', medir)
+      window.removeEventListener('resize', programar)
     }
   }, [interior, menu])
 }
@@ -238,25 +275,70 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
   }, [])
 
   const shell = useRef<HTMLDivElement>(null)
+  const railRef = useRef<HTMLElement>(null)
+  const railBgRef = useRef<HTMLSpanElement>(null)
+  const railToggleRef = useRef<HTMLButtonElement>(null)
+  const contentRef = useRef<HTMLElement>(null)
+  const railAnimsRef = useRef<Animation[]>([])
+
   const toggleRail = () => {
-    // Mientras el ancho se anima, el rail recorta su contenido y la manija da su empujón (DESIGN.md §7.2).
-    const element = shell.current
-    if (element) {
-      element.dataset.railMoving = ''
-      window.clearTimeout(Number(element.dataset.railTimer))
-      element.dataset.railTimer = String(window.setTimeout(() => {
-        delete element.dataset.railMoving
-        delete element.dataset.railTimer
-      }, 480))
+    for (const anim of railAnimsRef.current) anim.cancel()
+    railAnimsRef.current = []
+
+    const next = !railCollapsed
+    try {
+      window.localStorage.setItem(railStorageKey, next ? 'colapsado' : 'expandido')
+    } catch {
+      // Sin almacenamiento: el estado vale para esta visita.
     }
-    setRailCollapsed((collapsed) => {
-      const next = !collapsed
-      try {
-        window.localStorage.setItem(railStorageKey, next ? 'colapsado' : 'expandido')
-      } catch {
-        // Sin almacenamiento: el estado vale para esta visita.
+
+    const rail = railRef.current
+    const canFlip = movimientoPermitido()
+      && typeof window !== 'undefined'
+      && (typeof window.matchMedia !== 'function' || window.matchMedia('(min-width: 62rem)').matches)
+      && rail
+      && typeof rail.animate === 'function'
+
+    if (!canFlip) {
+      setRailCollapsed(next)
+      return
+    }
+
+    const oldWidth = rail.getBoundingClientRect().width
+    flushSync(() => setRailCollapsed(next))
+    const newWidth = rail.getBoundingClientRect().width
+    const delta = oldWidth - newWidth
+    if (Math.abs(delta) < 1 || newWidth <= 0) return
+
+    const timing: KeyframeAnimationOptions = { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+    const anims: Animation[] = []
+    const track = (anim: Animation | undefined) => {
+      if (anim) anims.push(anim)
+    }
+
+    track(railBgRef.current?.animate({ transform: [`scaleX(${oldWidth / newWidth})`, 'scaleX(1)'] }, timing))
+    track(railToggleRef.current?.animate({ transform: [`translateX(${delta}px)`, 'translateX(0px)'] }, timing))
+    track(contentRef.current?.animate({ transform: [`translateX(${delta}px)`, 'translateX(0px)'] }, timing))
+
+    if (!next) {
+      const labels = rail.querySelectorAll<HTMLElement>('.app-nav-text, .app-brand-name, .app-nav-group-label')
+      for (const label of labels) {
+        track(label.animate(
+          {
+            opacity: [0, 0, 1],
+            transform: ['translateX(-8px)', 'translateX(-4px)', 'translateX(0px)'],
+            offset: [0, 0.35, 1],
+          },
+          { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+        ))
       }
-      return next
+    } else {
+      track(railNav.current?.animate({ transform: ['translateX(6px)', 'translateX(0px)'] }, { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }))
+    }
+
+    railAnimsRef.current = anims
+    Promise.allSettled(anims.map((anim) => anim.finished)).then(() => {
+      if (railAnimsRef.current === anims) railAnimsRef.current = []
     })
   }
 
@@ -266,7 +348,8 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
         Saltar al contenido principal
       </a>
 
-      <header className="app-rail">
+      <header ref={railRef} className="app-rail">
+        <span ref={railBgRef} aria-hidden="true" className="app-rail-bg" />
         <div ref={railInner} className="app-rail-inner">
           <div className="app-rail-header">
             <ShellLink to="/inicio" className="app-brand" aria-label="Iusia, ir al inicio">
@@ -285,6 +368,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
 
           {/* La manija: sobre el borde del riel, a la altura de la marca; la flecha gira hacia donde va el menú. */}
           <button
+            ref={railToggleRef}
             type="button"
             className="app-rail-toggle"
             aria-pressed={railCollapsed}
@@ -373,7 +457,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
 
         {caseThreadRoutes.has(pathname) && <CaseThread pathname={pathname} vigente={vigente} actions={<SaveCase />} />}
 
-        <main className="app-frame app-content">
+        <main ref={contentRef} className="app-frame app-content">
           {datosVencidos && (
             <p role="status" className="callout-banner is-warning aviso-datos-vencidos no-print">
               <AlertTriangle aria-hidden="true" size={16} className="shrink-0" />
