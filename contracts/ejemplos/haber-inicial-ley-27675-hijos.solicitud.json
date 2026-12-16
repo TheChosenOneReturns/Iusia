@@ -1,0 +1,27 @@
+{
+  "summary": "Dorado: Ley 27.675 con años por hijos. Mujer de 53 años con 18 de servicios, dos hijos y 15 desde el diagnóstico, al pedirla (datos ficticios)",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "prestacion": "jubilacion_ley_27675",
+    "criterio_actualizacion": "oficial",
+    "afiliado": {
+      "sexo": "mujer",
+      "fecha_nacimiento": "1973-05-20",
+      "hijos": {
+        "nacidos": 2
+      }
+    },
+    "servicios": [
+      {
+        "desde": "2008-11-01",
+        "hasta": "2026-10-31",
+        "tipo": "dependencia",
+        "con_aportes": true
+      }
+    ],
+    "promedio_actualizado": "1200000.00",
+    "fecha_solicitud": "2026-10-31",
+    "fecha_diagnostico": "2011-03-15"
+  }
+}

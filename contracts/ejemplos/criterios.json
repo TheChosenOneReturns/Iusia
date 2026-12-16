@@ -1,5 +1,5 @@
 {
-  "summary": "Registro vigente: 51 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
+  "summary": "Registro vigente: 52 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
   "value": {
     "criterios": [
       {
@@ -67,6 +67,15 @@
         "descripcion": "El neto estimado descuenta el aporte al INSSJP sobre el haber y la bonificación por zona austral, sin el suplemento del art. 125 bis: no se encontró una regla que lo incluya.",
         "norma": "Ley 19.032 art. 8 inc. a",
         "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "HIJOS_EN_LA_LEY_27675",
+        "nombre": "Años por hijos en la jubilación de la Ley 27.675",
+        "descripcion": "Los años por hijos cuentan para los 20 años de servicios de la Ley 27.675. El art. 22 bis los admite para llegar a la PBU, que integra esta jubilación, y la Ley 24.241 rige en lo no previsto. Ninguna norma leída lo dice en forma expresa.",
+        "norma": "Ley 24.241 art. 22 bis (Decreto 475/2021) · Ley 27.675 arts. 25 y 28",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-368130/texto",
         "issue": 15
       },
       {

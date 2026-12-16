@@ -1,0 +1,157 @@
+{
+  "summary": "Dorado: 18 años de servicios + 2 por hijos llegan a los 20, con un aviso y el criterio HIJOS_EN_LA_LEY_27675. PBU $ 203.182,22 + PAP de 18 años $ 324.000,00 = $ 527.182,22",
+  "value": {
+    "periodo_alta": "2026-11",
+    "haber_inicial": "527182.22",
+    "haber_sin_topes": "527182.22",
+    "tope_aplicado": "ninguno",
+    "componentes": {
+      "pbu": "203182.22",
+      "pc": "0.00",
+      "pap": "324000.00"
+    },
+    "anios_computados": {
+      "pc": 0,
+      "pap": 18,
+      "total": 18
+    },
+    "promedio_actualizado": "1200000.00",
+    "haber_minimo": "444158.46",
+    "haber_maximo": "2988765.82",
+    "suplemento_smvm": {
+      "aplica": false,
+      "via_acceso": "computo_por_hijos",
+      "meses_aportes_efectivos": 216,
+      "smvm": "398800.00",
+      "piso": "327016.00",
+      "monto": "0.00",
+      "formula": "Cumple los requisitos sin moratoria solo con los años por hijos: la Res. SSS 17/2021 los trata como un cómputo ficto, no como aportes efectivos (criterio)",
+      "norma": "Ley 24.241 art. 125 bis · Res. SSS 25-E/2017 · Res. CNEPYSMVM 4/2026 art. 1 inc. c",
+      "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm"
+    },
+    "bono_previsional": {
+      "monto": "0.00",
+      "haber_considerado": "527182.22",
+      "maximo": "70000.00",
+      "formula": "máx(0; mín($ 70.000,00; $ 444.158,46 + $ 70.000,00 − $ 527.182,22)) = $ 0,00",
+      "norma": "Decreto 1296/2026 arts. 1, 3 y 4",
+      "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/349760/20261029"
+    },
+    "total_mensual": "527182.22",
+    "tasa_sustitucion": "43.93",
+    "neto_estimado": {
+      "total_mensual": "527182.22",
+      "base_aporte": "527182.22",
+      "aporte_inssjp": "18306.18",
+      "neto": "508876.04",
+      "formula": "$ 527.182,22 − aporte al INSSJP sobre el haber inicial: 3 % × $ 444.158,46 + 6 % × $ 83.023,76 = $ 18.306,18",
+      "norma": "Ley 19.032 art. 8 inc. a y art. 9 (texto según la Ley 25.615 art. 6)",
+      "fuente_url": "https://biblioteca.afip.gob.ar/dcp/LEY_C_019032_1971_05_13",
+      "advertencias": []
+    },
+    "requisitos": [
+      {
+        "requisito": "Edad",
+        "cumple": true,
+        "detalle": "53 años al 31/10/2026; se exigen 50 al pedirla (Ley 27.675 art. 25 inc. a)."
+      },
+      {
+        "requisito": "Servicios con aportes",
+        "cumple": true,
+        "detalle": "18 años + 2 por hijos; se exigen 20 (inc. b)."
+      },
+      {
+        "requisito": "Antigüedad del diagnóstico",
+        "cumple": true,
+        "detalle": "15 años al 31/10/2026; se exigen 10 al pedirla (inc. c)."
+      }
+    ],
+    "trazabilidad": [
+      {
+        "paso": "Promedio de remuneraciones actualizado",
+        "valor": "1200000.00",
+        "unidad": "pesos",
+        "formula": "Informado por el usuario (modo simulación)",
+        "norma": "Ley 24.241 art. 24 inc. a)",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Años computados",
+        "valor": "18",
+        "unidad": "anios",
+        "formula": "0 años antes del 01/07/1994 (PC, hasta 35) + 18 años desde esa fecha (PAP, sin tope)",
+        "norma": "Ley 24.241 arts. 24 y 30 · Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+        "fuente": "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"
+      },
+      {
+        "paso": "Prestación Básica Universal (PBU)",
+        "valor": "203182.22",
+        "unidad": "pesos",
+        "formula": "Valor fijo mensual vigente en 2026-11",
+        "norma": "Ley 24.241 art. 20 · Res. ANSES 304/2026 art. 4",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+      },
+      {
+        "paso": "Prestación Compensatoria (PC)",
+        "valor": "0.00",
+        "unidad": "pesos",
+        "formula": "Sin años computables en este tramo",
+        "norma": "Ley 24.241 art. 24 inc. a)"
+      },
+      {
+        "paso": "Prestación Adicional por Permanencia (PAP)",
+        "valor": "324000.00",
+        "unidad": "pesos",
+        "formula": "0,015 × 18 años × $ 1.200.000,00",
+        "norma": "Ley 24.241 art. 30"
+      },
+      {
+        "paso": "Haber sin topes",
+        "valor": "527182.22",
+        "unidad": "pesos",
+        "formula": "PBU + PC + PAP",
+        "norma": "Ley 27.675 art. 25 · Ley 24.241 art. 17"
+      },
+      {
+        "paso": "Haber inicial",
+        "valor": "527182.22",
+        "unidad": "pesos",
+        "formula": "mín($ 2.988.765,82; máx($ 444.158,46; $ 527.182,22))",
+        "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 304/2026 arts. 1 y 2",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+      }
+    ],
+    "advertencias": [
+      "Modo simulación: el promedio de remuneraciones fue informado por el usuario y no se recalculó desde la historia laboral.",
+      "La jubilación de la Ley 27.675 es incompatible con el trabajo en relación de dependencia (art. 27).",
+      "Si el diagnóstico es hepatitis B o C, además tiene que condicionar la vida o generar un impedimento (Ley 27.675 art. 24), según los criterios de la Res. 3298/2023 del Ministerio de Salud. Iusia no lo evalúa ni pide cuál es la enfermedad.",
+      "Para los 20 años no valen los servicios por declaración jurada (Res. SSS 42/2022 art. 1 inc. b): no los cargues. Si el beneficio lo otorga otra caja de la reciprocidad, ANSES paga solo su parte, sin la garantía del haber mínimo (art. 2).",
+      "Los 20 años se completan con años por hijos (Ley 24.241 art. 22 bis). La ley los admite para llegar a la PBU, que integra esta jubilación, pero ninguna norma leída dice si ANSES los acepta en la Ley 27.675: confirmalo antes de iniciar el trámite.",
+      "Usa 2 criterios de interpretación que todavía no validó un previsionalista: «Años por hijos en la jubilación de la Ley 27.675» y «Los años por hijos no son aportes efectivos»."
+    ],
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "HIJOS_EN_LA_LEY_27675",
+        "nombre": "Años por hijos en la jubilación de la Ley 27.675",
+        "descripcion": "Los años por hijos cuentan para los 20 años de servicios de la Ley 27.675. El art. 22 bis los admite para llegar a la PBU, que integra esta jubilación, y la Ley 24.241 rige en lo no previsto. Ninguna norma leída lo dice en forma expresa.",
+        "norma": "Ley 24.241 art. 22 bis (Decreto 475/2021) · Ley 27.675 arts. 25 y 28",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-368130/texto",
+        "issue": 15
+      },
+      {
+        "id": "HIJOS_NO_SON_APORTES_EFECTIVOS",
+        "nombre": "Los años por hijos no son aportes efectivos",
+        "descripcion": "Para el suplemento del 82 % del SMVM, quien cumple los años de servicio solo con el cómputo por hijos del Decreto 475/2021 no tiene aportes efectivos: la Res. SSS 17/2021 lo trata como un cómputo ficto.",
+        "norma": "Ley 24.241 art. 125 bis · Res. SSS 17/2021",
+        "estado": "pendiente",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm",
+        "issue": 110
+      }
+    ]
+  }
+}
