@@ -906,7 +906,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 - **Paso 2 · Servicios:**
   - desde, hasta, tipo, aportes, régimen diferencial y moratoria. Al pie, plegado, «Desde una planilla» (§11.5b);
   - con servicios diferenciales en tareas penosas, discapacidad o ceguera, se elige la **actividad del catálogo** (`GET /v1/regimenes-diferenciales`). Una tarjeta muestra la edad, los años, el método, la modalidad, cada regla con su norma y su fuente, «Cómo se prueba» y la contribución adicional;
-  - las 27 actividades de tareas penosas van por rubro, con un buscador (§21.1ab). Con cámaras frías, lugares insalubres u «Otra actividad» se puede cargar la declaración de insalubridad de cada servicio;
+  - las 29 actividades de tareas penosas van por rubro, con un buscador (§21.1ab). Si los servicios son de actividades distintas, se elige una por servicio (§21.1ah). Con cámaras frías, lugares insalubres u «Otra actividad» se puede cargar la declaración de insalubridad de cada servicio;
   - «Otra actividad» abre los requisitos declarados. Construcción y rural muestran las reglas de su única actividad;
   - la fecha de la solicitud aparece solo cuando define una ventana (construcción y discapacidad).
 - **Paso 3 · Remuneraciones:** mensuales (con el SAC aparte, en un libro de 12 filas y el resto a pedido) o simulación con promedio.
@@ -1843,6 +1843,19 @@ Sobre el contrato T-136. Con «Régimen general», las dos pantallas y sus solic
 - **El paso siguiente:** el retiro pasa a Movilidad con su régimen. La pensión especial no se puede proyectar, y en lugar del enlace va una nota que dice por qué.
 - **La condición del aportante** sigue siendo del usuario. Su ayuda suma la regla de la Ley 27.675, sin nombrar enfermedades, y en un docente o un investigador en funciones avisa que el régimen lo cuenta como regular.
 - **En papel**, los pasos y los criterios van en bloque y no en grilla: partida entre dos hojas, la grilla dejaba los criterios encima del último paso. La regla vale para todos los resultados.
+
+### 21.1ah Aeronavegantes, Antártida y más de una actividad diferencial (T-141)
+
+Sobre el contrato T-139. El caso común, un régimen con una actividad, se carga igual que antes.
+
+- **Un bloque por régimen**, debajo de los servicios: su actividad, sus reglas y los datos que pide. `DifferentialSection` los arma con `useDifferentialDraft`; las reglas de qué viaja están en `differentialDraft.ts`.
+- **La actividad de cada servicio:** en tareas penosas, con dos servicios o más, la casilla «Los servicios son de actividades distintas» cambia el selector único por uno por servicio, con sus fechas en el nombre. Al marcarla, cada servicio arranca con la actividad que ya tenía. Va arriba de los selectores, así no se mueve al marcarla.
+- **Con más de una actividad**, una nota dice que la edad y los años se prorratean entre todas. Las tarjetas de reglas van plegadas, con sus requisitos y su norma a la vista.
+- **Horas de vuelo:** un campo por función, por servicio. La ayuda de cada uno dice cada cuántas horas suma un año y su inciso, como vienen del catálogo. Se escriben enteras, con o sin el punto de los miles. Las vacías no viajan.
+- **Antártida:** es una actividad más, sin otro dato.
+- **Lo que no se combina** (discapacidad o ceguera con otra, y «Otra actividad» en dos regímenes) se marca en su campo antes de enviar.
+- **Lo que no viaja se conserva:** las horas, la declaración y la actividad de un servicio quedan en el borrador aunque se elija otra actividad.
+- **El resultado** suma la tabla «Tiempo computado en cada actividad», con más de una o con horas o tiempo doble. «Meses bonificados» aparece solo si hay. Con varias actividades, el título dice cuántas son, porque no hay un régimen único. Los encabezados parten en dos renglones: en una tableta entran todas las columnas. El Excel lleva la tabla en su hoja.
 
 ### 21.2 Pendiente
 

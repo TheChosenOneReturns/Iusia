@@ -13,7 +13,7 @@ type Choice = Exclude<ActivityChoice, ''>
 const manualLabel = 'Otra actividad: cargar la edad y los años de su norma'
 
 /**
- * El selector de la actividad de tareas penosas (T-123): 27 actividades agrupadas por rubro, con un buscador por tarea,
+ * El selector de la actividad de tareas penosas (T-123): 29 actividades agrupadas por rubro, con un buscador por tarea,
  * rubro o norma. Es un combobox con lista: se escribe en el mismo campo, se recorre con las flechas y se elige con Enter.
  * «Otra actividad» queda siempre a la vista, también cuando la búsqueda no encuentra nada.
  */

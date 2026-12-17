@@ -91,7 +91,8 @@ edad exigida       E    = E_gen − (E_gen − E_dif) × mín(1; n_dif / N_dif)
   - Inc. c: antes hay que llevar los servicios a un mismo tiempo exigido.
   - Inc. d: el exceso de edad que compensa servicios se cuenta desde la edad que dio el prorrateo.
   - Inc. e: «En los cómputos finales se despreciarán en todos los casos las fracciones menores de un mes».
-- **Para quién vale la remisión.** Las normas docentes remiten a ese artículo en forma expresa (6.1). El Decreto 4257/68 art. 7 remite al art. 65 del Decreto 55.211/35, que no se leyó. Por eso, en los diferenciales, `EDAD_PRORRATEADA` (#94) sigue pendiente, ahora con este respaldo.
+- **Para quién vale la remisión.** Las normas docentes remiten a ese artículo en forma expresa (6.1). El Decreto 4257/68 art. 7 remite al art. 65 del Decreto 55.211/35, leído en el [Boletín Oficial del 29/01/1935](https://archive.org/details/Boletin_Oficial_Republica_Argentina_1ra_seccion_1935-01-29): se suma el porcentaje que cada tiempo es del que exige su régimen, y hay derecho desde el 100 %. Es la misma cuenta, pero no dice cómo baja la edad. Por eso `EDAD_PRORRATEADA` (#94) sigue pendiente.
+- **Con más de una actividad diferencial**, cada tiempo se lleva a 30 años con su propio N_dif y la edad baja por cada una. Lo que pasa de 30 se descuenta del régimen que exige más años (incs. a y c).
 - **Si no se cumple el régimen**, se evalúa el régimen general con los servicios diferenciales como comunes. Rige la compensación de 2 años de edad excedente por cada año de servicio faltante (Ley 24.241 art. 19).
 - **Rural:** el exceso de edad también compensa contra la edad prorrateada. Es un criterio del instructivo PREV-11-32 de ANSES, que no se leyó en su texto oficial.
 
@@ -144,8 +145,8 @@ haber      = H_gen + S − deducción
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Tareas penosas e insalubres, art. 1 (6 incisos) | Decreto 4257/68 | 55 / 52 | 30 | Sí (art. 7) | General | Contribución + 2 puntos (art. 9; Decreto 633/2018) | General | R |
 | Laminación, acería, fundición y minas subterráneas, art. 2 | Decreto 4257/68 y Decreto 2338/69 | 50 / 50 | 25 | Sí | General | + 2 | General | R |
-| Aeronavegantes, art. 3 | Decreto 4257/68 | 50 / 50 | 30, con bonificación por horas de vuelo | Art. 7, sin leer el art. 65 del Decreto 55.211/35 | General | + 2 | General | — |
-| Antártida e Islas del Atlántico Sur, art. 4 | Decreto 4257/68 | 55 / 55 | 30, con cómputo doble | Art. 7, sin leer el art. 65 del Decreto 55.211/35 | General | + 2 | General | — |
+| Aeronavegantes, art. 3 | Decreto 4257/68 | 50 / 50 | 30, con bonificación por horas de vuelo | Art. 7 (Decreto 55.211/35 art. 65) | General | + 2 | General | — |
+| Antártida e Islas del Atlántico Sur, art. 4 | Decreto 4257/68 | 55 / 55 | 30, con cómputo doble | Art. 7 (Decreto 55.211/35 art. 65) | General | + 2 | General | — |
 | Insalubres declaradas por la autoridad laboral | Decreto 4257/68 art. 1 inc. f; Res. MTEySS 434/2002 | 55 / 52 | 30 | Sí | General | + 2 | General | R (art1_f) |
 | Luz y Fuerza | Decreto 937/74 (y 595/74) | 55 / 55 | 30 | Sí | General | Contribución + 2 | General | — |
 | Vidrio | Decreto 3176/71 | 50 / 50 | 25 | Sí | General | + 3 de aporte y contribución (texto original) | General | — |
@@ -226,10 +227,12 @@ haber      = H_gen + S − deducción
   - cada 1000 como auxiliar.
 
   Los años bonificados no pueden pasar del 50 % del total computado. Las horas las certifica la autoridad aeronáutica. Releído el 2026-12-16: las fracciones de más de 6 meses tampoco «se computarán como años enteros».
+
+  El tope del 50 % tiene dos lecturas. La Circular ANSeS (GP) 62/93, citada en un trabajo de Guillermo Jáuregui, toma como total la suma del tiempo simple y las horas. Con la letra del decreto, la bonificación no pasaría del tiempo simple. Iusia usa la primera y muestra las dos cuando el tope actúa.
 - **Art. 4:** Antártida e Islas del Atlántico Sur. 55 años y 30 de servicios, con cómputo doble de los servicios prestados allí.
 - **Art. 5:** solo en relación de dependencia.
 - **Art. 6:** el haber es el del régimen común.
-- **Art. 7:** tareas alternadas con comunes: remite al art. 65 del Decreto 55.211/35. Es el prorrateo.
+- **Art. 7:** tareas alternadas con comunes: remite al art. 65 del Decreto 55.211/35. Es el prorrateo (3.2).
 - **Art. 9:** contribución patronal más 2 puntos.
 - **Art. 10:** el carácter diferencial consta en la certificación de servicios.
 - **Lo modifican:**
@@ -244,7 +247,7 @@ haber      = H_gen + S − deducción
 - **Art. 3**, piloto en vuelos de pilotos alternados con 7.750 horas: 7.750 / 775 = **10 años** de bonificación.
   - Con 22 años de servicios, el total es 32. Cumple los 30.
   - El tope: 10 no pasa del 50 % de 32, que es 16.
-- **Art. 4**, 6 años en la Antártida computados dobles: 12 años, más 18 comunes = **30**. Cómo juega la edad con servicios comunes no está resuelto: el art. 4 no lo dice y el art. 7 remite al Decreto 55.211/35, sin leer.
+- **Art. 4**, 6 años en la Antártida computados dobles: 12 años, más 18 comunes = **30**. Un varón necesita 65 − (65 − 55) × 12 / 30 = **61 años**. El decreto no dice si la edad baja con los años simples o con los dobles: Iusia usa los dobles, como criterio pendiente.
 
 ### 5.3 Tareas insalubres declaradas por la autoridad laboral
 
@@ -626,8 +629,8 @@ Es el ejemplo dorado `haber-inicial-equivalencia-diferencial`.
 | Construcción y rural | Sí (requisitos) | — | — | General (correcto) | General (correcto) | Sí | Sí |
 | Decreto 4257/68 arts. 1 y 2, Ley 20.475 y Ley 20.888 | Sí (requisitos) | — | — | General (correcto) | General (correcto) | Sí | Sí |
 | Otras actividades diferenciales | Solo con `requisitos_diferenciales` manuales | — | — | General | General | Sí | Sí |
-| Decreto 4257/68 arts. 3 y 4 | No | — | — | — | — | — | — |
-| Dos regímenes diferenciales en un caso | 422 | — | — | — | — | — | — |
+| Decreto 4257/68 arts. 3 y 4 | Con la etapa 6 (requisitos) | — | — | General (correcto) | General (correcto) | Sí | Sí |
+| Dos regímenes diferenciales en un caso | Con la etapa 6 (`Servicio.actividad_diferencial`) | — | — | General (correcto) | General (correcto) | Sí | Sí |
 | Equivalencia diferencial para la PC y la PAP | Con la etapa 3, como reclamo posible; el haber usa los años reales | — | — | — | — | — | — |
 | Bonificación de la Ley 20.475 art. 5 | No | — | — | — | — | — | — |
 | Ley 27.675 | Con la etapa 5 (`prestacion: jubilacion_ley_27675`) | — | — | General (correcto) | General (correcto) | Sí | Sí |
@@ -829,19 +832,21 @@ Es el ejemplo dorado `haber-inicial-equivalencia-diferencial`.
 
 #### F. Aeronavegantes, Antártida y dos regímenes diferenciales (etapa 6)
 
-- **Antes de implementar:** leer el art. 65 del Decreto 55.211/35, al que remite el art. 7 para combinar estas tareas con otras. Los arts. 3 y 4 se releyeron el 2026-12-16 (5.2).
+- **Lectura previa:** hecha el 2026-12-16. El art. 65 del Decreto 55.211/35, al que remite el art. 7 para combinar estas tareas con otras, da la misma cuenta que el Decreto 8525/68 art. 16 (3.2).
 - **Contrato:**
   - `Servicio.horas_vuelo`: `[{ categoria: trabajo_aereo | instructor_inspector | piloto_solo | pilotos_alternados | auxiliar, horas }]`, con la actividad `decreto_4257_art3`;
-  - `Servicio.antartida: true`, con la actividad `decreto_4257_art4`;
-  - `Servicio.actividad_diferencial`, por servicio, para mezclar actividades.
-- **Módulo:** un paso de bonificaciones antes del prorrateo en `regimenes_diferenciales.py`. Con dos actividades, el prorrateo encadenado:
+  - la Antártida es la actividad `decreto_4257_art4`, sin otro campo;
+  - `Servicio.actividad_diferencial`, por servicio, para mezclar actividades;
+  - `regimen_diferencial.actividades` en el resultado, con el tiempo de cada una.
+- **Módulos:** `computo_diferencial.py`, con las bonificaciones y las cuentas, y `varias_actividades.py`, con los casos de más de una actividad:
   - n_eq = n_com + Σ n_i × 30 / N_i;
   - E = E_gen − Σ (E_gen − E_i) × n_i / N_i, sin bajar de la menor E_i.
 - **Criterios pendientes:**
   - `BONIFICACION_HORAS_DE_VUELO`;
   - `ANTARTIDA_CON_SERVICIOS_COMUNES`;
   - `DOS_REGIMENES_DIFERENCIALES`, que ya estaba abierto desde el #94.
-- **Dorados:** `haber-inicial-aeronavegante` y `haber-inicial-antartida`.
+- **Dorados:** `haber-inicial-aeronavegante`, `haber-inicial-antartida` y `haber-inicial-dos-diferenciales`.
+- **Qué ve el usuario:** las dos actividades en el catálogo, las horas de vuelo por función y, si los servicios son de actividades distintas, una para cada servicio.
 
 #### G. Invalidez y pensión en los regímenes especiales (etapa 7)
 
@@ -878,7 +883,7 @@ Es el ejemplo dorado `haber-inicial-equivalencia-diferencial`.
 | 3 | Equivalencia 30/N_dif para la PC y la PAP (C) | Incompleto: no ofrece el reclamo | Diferenciales con N_dif < 30 | A favor: *López*, *Nieva*, *Broca*. En contra: *Von Diezelski* (mayoría), *Gómez* | Baja | Hecha: se informan las dos lecturas | Contrato, backend y pantalla |
 | 4 | Prorrateo docente mixto (D) | Incompleto: el caso no cumple | Docentes con servicios comunes | *Tacconi* (no trata el prorrateo) | Media | Hecha: las normas docentes dan la fórmula | Contrato, backend y pantalla |
 | 5 | Ley 27.675 (E) | No existe | Casos puntuales | — | Baja | Hecha | Contrato, backend y pantalla |
-| 6 | Aeronavegantes, Antártida y dos regímenes (F) | No existe o 422 | Casos puntuales | — | Media-alta | Sí | Contrato, backend y pantalla |
+| 6 | Aeronavegantes, Antártida y dos regímenes (F) | No existe o 422 | Casos puntuales | — | Media-alta | Hecha: el Decreto 55.211/35 y el Decreto 8525/68 | Contrato, backend y pantalla |
 | 7 | Invalidez y pensión en los especiales (G) | Incorrecto: calcula como general | Casos puntuales | — | Alta | Hecha: las leyes y la circular de ANSES | Contrato, backend y pantalla |
 | 8 | Derechos adquiridos y regímenes derogados (H) | 422 | Pocos casos | *Justo*, *Brochetta*, *Cassella* | Alta | Sí | Contrato, backend y pantalla |
 
@@ -896,7 +901,7 @@ Las etapas 1, 2 y 3 son independientes entre sí, así que pueden ir en paralelo
 
 **Normas no leídas o leídas en parte:**
 
-- Decreto 55.211/35 art. 65 (prorrateo de tareas alternadas);
+- la Circular ANSeS (GP) 62/93, sobre el tope de las horas de vuelo: se leyó en un trabajo de Guillermo Jáuregui (5.2);
 - Decreto 688/76 art. 20 (unificación de las contribuciones);
 - Decretos 1805/73, 1851/75 y 1825/87;
 - Res. SSS 321/80 y 54/2001;
@@ -918,7 +923,6 @@ Las etapas 1, 2 y 3 son independientes entre sí, así que pueden ir en paralelo
 **Datos a releer:**
 
 - **Ley 24.241 art. 157:** el límite de 10 años y el 5 %.
-- **Decreto 4257/68 art. 4:** el cómputo doble con servicios comunes.
 - **Decreto 5912/72:** los años de servicio.
 - **Ley 20.475 art. 5:** cómo se aplica con la Ley 24.241.
 
@@ -946,6 +950,8 @@ Las etapas 1, 2 y 3 son independientes entre sí, así que pueden ir en paralelo
 - Ley 24.241: https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion
 - Ley 24.017: https://www.argentina.gob.ar/normativa/nacional/norma-416/texto
 - Decreto 4257/68: https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion
+- Decreto 55.211/35 (Boletín Oficial del 29/01/1935): https://archive.org/details/Boletin_Oficial_Republica_Argentina_1ra_seccion_1935-01-29
+- Decreto 8525/68 (Boletín Oficial del 10/01/1969): https://archive.org/details/Boletin_Oficial_Republica_Argentina_1ra_seccion_1969-01-10
 - Res. MTEySS 434/2002: https://www.argentina.gob.ar/normativa/nacional/norma-75332/texto
 - Res. MTEySS 860/2002: https://www.argentina.gob.ar/normativa/nacional/80946/texto
 - Res. MTEySS 212/2003: https://www.argentina.gob.ar/normativa/nacional/norma-84663/texto

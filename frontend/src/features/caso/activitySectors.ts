@@ -2,8 +2,8 @@ import { activityLabels, type ActivityDetail, type DifferentialActivity } from '
 
 /** Los rubros del selector de tareas penosas, en el orden en que se muestran. */
 const sectors = [
-  'Comunicaciones', 'Ferrocarril', 'Industria', 'Lugares insalubres', 'Minería, petróleo y energía', 'Navegación y puertos',
-  'Salud', 'Transporte automotor',
+  'Antártida y Atlántico Sur', 'Aviación', 'Comunicaciones', 'Ferrocarril', 'Industria', 'Lugares insalubres',
+  'Minería, petróleo y energía', 'Navegación y puertos', 'Salud', 'Transporte automotor',
 ] as const
 type Sector = typeof sectors[number]
 
@@ -20,6 +20,8 @@ const activitySectors: Partial<Record<DifferentialActivity, readonly [sector: Se
   decreto_4257_art1_f: ['Lugares insalubres', 'insalubridad'],
   decreto_4257_art2_a: ['Industria', 'metalúrgico siderurgia horno'],
   decreto_4257_art2_b: ['Minería, petróleo y energía', 'minero socavón'],
+  decreto_4257_art3: ['Aviación', 'piloto azafata comisario avión helicóptero vuelo aerolínea'],
+  decreto_4257_art4: ['Antártida y Atlántico Sur', 'base polar Orcadas'],
   decreto_937_74: ['Minería, petróleo y energía', 'electricista electricidad'],
   decreto_3176_71: ['Industria', 'vidriero cristal'],
   decreto_3555_72: ['Industria', 'frigorífico matadero'],

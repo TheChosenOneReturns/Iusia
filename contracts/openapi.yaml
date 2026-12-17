@@ -259,6 +259,9 @@ paths:
         anexo del Decreto 633/2018 y afines (ejemplos `tareas_penosas_petrolero` y
         `tareas_penosas_camionero_autonomo`), y un servicio en un lugar declarado insalubre después puede
         informar la declaración (`declaracion_insalubridad`, ejemplo `insalubre_con_declaracion_posterior`).
+        Los aeronavegantes suman años por sus horas de vuelo (`horas_vuelo`, ejemplo `aeronavegante`) y el
+        tiempo en la Antártida vale doble (ejemplo `antartida`). Con más de una actividad, cada servicio lleva
+        la suya (`Servicio.actividad_diferencial`, ejemplo `dos_actividades_diferenciales`).
 
         Jubilación especial de la Ley 27.675 (`prestacion: jubilacion_ley_27675`, ejemplos
         `jubilacion_ley_27675` y `jubilacion_ley_27675_con_hijos`): el haber es el general, PBU + PC + PAP (art. 25),
@@ -298,6 +301,12 @@ paths:
                 $ref: './ejemplos/haber-inicial-insalubre.solicitud.json'
               equivalencia_diferencial:
                 $ref: './ejemplos/haber-inicial-equivalencia-diferencial.solicitud.json'
+              aeronavegante:
+                $ref: './ejemplos/haber-inicial-aeronavegante.solicitud.json'
+              antartida:
+                $ref: './ejemplos/haber-inicial-antartida.solicitud.json'
+              dos_actividades_diferenciales:
+                $ref: './ejemplos/haber-inicial-dos-diferenciales.solicitud.json'
               docente_con_deduccion:
                 $ref: './ejemplos/haber-inicial-docente-deduccion.solicitud.json'
               docente_con_titulo:
@@ -355,6 +364,12 @@ paths:
                   $ref: './ejemplos/haber-inicial-insalubre.resultado.json'
                 equivalencia_diferencial:
                   $ref: './ejemplos/haber-inicial-equivalencia-diferencial.resultado.json'
+                aeronavegante:
+                  $ref: './ejemplos/haber-inicial-aeronavegante.resultado.json'
+                antartida:
+                  $ref: './ejemplos/haber-inicial-antartida.resultado.json'
+                dos_actividades_diferenciales:
+                  $ref: './ejemplos/haber-inicial-dos-diferenciales.resultado.json'
                 docente_con_deduccion:
                   $ref: './ejemplos/haber-inicial-docente-deduccion.resultado.json'
                 docente_con_titulo:
@@ -400,7 +415,8 @@ paths:
           (`cargada`), aunque no sea fin de mes.
         - Cada fecha es el cálculo de `/v1/haber-inicial` con ese cese: los servicios se cortan en esa fecha y las
           remuneraciones son las cargadas. No se proyectan meses que no están cargados: el rango termina, como
-          mucho, en el mes del cese cargado.
+          mucho, en el mes del cese cargado. Las horas de vuelo de un servicio cortado se toman en proporción a los
+          días que quedan, con un aviso.
         - El alta de cada fecha conserva la distancia entre el mes que sigue al cese y `periodo_alta` de la
           solicitud. Con el alta en el mes que sigue al cese, cada fecha tiene el alta en el mes que sigue a ella,
           y la fecha cargada da el mismo haber que `/v1/haber-inicial`.
@@ -3434,6 +3450,48 @@ components:
             campo, la moratoria cuenta como hasta ahora.
         declaracion_insalubridad:
           $ref: '#/components/schemas/DeclaracionInsalubridad'
+        actividad_diferencial:
+          $ref: '#/components/schemas/ActividadDiferencial'
+          description: |
+            Actividad del catálogo de este servicio, para un caso con más de una. Solo con `regimen_diferencial`, y
+            tiene que ser de ese régimen (si no, 422). Sin el campo vale la de la solicitud, si es del mismo
+            régimen; en construcción y rural, la propia; y si no, `requisitos_diferenciales`. Con dos o más
+            actividades, la edad y los servicios se prorratean entre todas (ver `RegimenDiferencial`).
+        horas_vuelo:
+          type: array
+          minItems: 1
+          description: |
+            Horas de vuelo efectivo de este servicio, por función. Solo con la actividad `decreto_4257_art3` (si no,
+            422). Cada `horas_por_anio` de la categoría suma un año de servicios para los requisitos (Decreto 4257/68
+            art. 3). Son las que certifica la autoridad aeronáutica. Si una categoría viene dos veces, se suman.
+          items:
+            $ref: '#/components/schemas/HorasVuelo'
+
+    HorasVuelo:
+      type: object
+      additionalProperties: false
+      required: [categoria, horas]
+      properties:
+        categoria:
+          $ref: '#/components/schemas/CategoriaHorasVuelo'
+        horas:
+          type: integer
+          minimum: 1
+          maximum: 100000
+          description: Horas enteras de vuelo efectivo.
+
+    CategoriaHorasVuelo:
+      type: string
+      enum: [trabajo_aereo, instructor_inspector, piloto_solo, pilotos_alternados, auxiliar]
+      description: |
+        Función en las horas de vuelo (Decreto 4257/68 art. 3):
+        - `trabajo_aereo` (inc. a): función aeronáutica en trabajo aéreo, sin taxi, propaganda ni fotografía.
+          Un año cada 400 horas.
+        - `instructor_inspector` (inc. b): un año cada 600.
+        - `piloto_solo` (inc. c): pilotos que actúan solos, o que no entran en el inciso a. Un año cada 620.
+        - `pilotos_alternados` (inc. d): pilotos que se alternan con otros y demás aeronavegantes con función
+          aeronáutica. Un año cada 775.
+        - `auxiliar` (inc. e): comisario, auxiliar de a bordo o similar. Un año cada 1.000.
 
     DeclaracionInsalubridad:
       type: object
@@ -3467,8 +3525,9 @@ components:
       description: |
         Régimen diferencial o de edad reducida del servicio. Sin este campo, el servicio es común. El haber
         no cambia (PBU + PC + PAP con los años reales); cambian los requisitos de edad y servicios.
-        Todos los servicios marcados de una solicitud tienen que ser del mismo régimen (si no, 422). Las
-        reglas de cada actividad, con su norma y su fuente, están en `GET /v1/regimenes-diferenciales`.
+        Una solicitud puede tener servicios de más de un régimen o de más de una actividad (ver «Más de una
+        actividad»). Las reglas de cada actividad, con su norma y su fuente, están en
+        `GET /v1/regimenes-diferenciales`.
         - `construccion` (Ley 26.494 arts. 1 y 3; Res. SSS 18/2009): 55 años sin distinción de sexo y 300
           meses con aportes, con 144 meses en la construcción dentro de los 180 meses calendario previos al
           cese o a la solicitud (`fecha_solicitud`), la ventana que da más meses; los meses sin servicios
@@ -3494,8 +3553,9 @@ components:
           con aportes, en relación de dependencia o como autónomo. Sobre todos los servicios y sin prorrateo.
 
         Modalidad: cada actividad del catálogo dice en `modalidad` de qué tipo (`Servicio.tipo`) tienen que ser
-        los servicios marcados. Un servicio marcado de otra modalidad responde 422, y con servicios del régimen
-        en las dos modalidades la API no decide qué edad rige (422). También responde 422 un servicio con
+        los servicios marcados. Un servicio marcado de otra modalidad responde 422, y con servicios de una misma
+        actividad en las dos modalidades la API no decide qué edad rige (422): si la norma tiene una actividad para
+        cada una, como la Ley 20.740, cada servicio lleva la suya. También responde 422 un servicio con
         `moratoria` y régimen diferencial: los meses regularizados no acreditan tareas del régimen.
 
         Con `tareas_penosas`, `discapacidad` o `ceguera`, la solicitud trae `actividad_diferencial` o, para una
@@ -3507,6 +3567,29 @@ components:
         meses con aportes de cada clase de servicio. La fórmula de la edad está pendiente de revisión
         (issue #94).
 
+        Tiempo bonificado (Decreto 4257/68 arts. 3 y 4), antes del prorrateo:
+        - Aeronavegantes (`decreto_4257_art3`): un año más por cada tantas horas de vuelo (`Servicio.horas_vuelo`).
+          Las fracciones valen como tales y no se redondean a un año. Si la bonificación pasa del 50 % del total,
+          queda en la mitad de la suma del tiempo simple y la bonificación, como el ejemplo de la Circular ANSeS
+          62/93, que se leyó en una copia no oficial. Con la letra del decreto, no pasaría del tiempo simple; el
+          resultado avisa cuando el tope actúa.
+        - Antártida e Islas del Atlántico Sur (`decreto_4257_art4`): el tiempo vale doble.
+        - Los años así computados valen para los servicios y para prorratear la edad. No suman a la PC ni a la PAP:
+          el haber es el del régimen común (art. 6) y ninguna norma leída lo aclara (criterios, issue #94).
+
+        Más de una actividad (Decreto 8525/68 art. 16 t.o. 1975 y, para el Decreto 4257/68, Decreto 55.211/35
+        art. 65), con E_i y N_i la edad y los años de cada una y n_i sus años computados:
+        - años equivalentes = años comunes + Σ n_i × N_gen / N_i, que tienen que llegar a N_gen;
+        - si pasan de N_gen, lo que sobra no entra en la edad: se descuenta del régimen que exige más años y, a igual
+          cantidad, del que exige más edad, así que primero salen los servicios comunes;
+        - edad exigida = E_gen − Σ (E_gen − E_i) × n_i / N_i, con los n_i que quedaron y sin las fracciones menores de
+          un mes;
+        - con construcción, si hay 144 de los últimos 180 meses rigen sus requisitos propios y los demás servicios
+          cuentan como cualquier otro; si no, entra en el prorrateo;
+        - las actividades con requisitos propios y sin prorrateo (`ley_20475_*` y `ley_20888`) no se combinan con
+          otra (422);
+        - el exceso de edad no compensa servicios, tampoco con rural.
+
         Régimen general: salvo rural, esas normas no compensan el exceso de edad con la falta de servicios.
         Si no se cumplen los requisitos del régimen (en rural, ni con la compensación), se evalúan los del
         régimen general con los servicios diferenciales como comunes: 65 años (varón) o 60 (mujer) y 30 de
@@ -3517,8 +3600,9 @@ components:
         Servicios simultáneos: cada día con aportes cuenta una sola vez, aunque haya varios servicios en el
         mismo período. Si un período tiene a la vez un servicio común y uno diferencial, cuenta en el régimen
         diferencial. Los meses salen de esos períodos con el cómputo de siempre (meses de 30 días). Así, un
-        servicio superpuesto a otro no suma meses. El criterio de atribución está pendiente de revisión
-        (issue #94).
+        servicio superpuesto a otro no suma meses. Si se superponen dos actividades diferenciales, cuenta en la
+        que más vale: Antártida, después la que exige menos años y, a igual cantidad, la que exige menos edad. El
+        criterio de atribución está pendiente de revisión (issue #94).
 
     RequisitosDiferencialesSolicitud:
       type: object
@@ -3528,8 +3612,10 @@ components:
         Edad y años de servicios que exige el régimen diferencial del caso, según la norma de la actividad,
         para una actividad que no está en el catálogo. Con `tareas_penosas`, `discapacidad` y `ceguera`, la
         solicitud trae este campo o `actividad_diferencial`, no los dos (si no, 422). Con `construccion`,
-        `rural` o sin servicios diferenciales, responde 422. La edad no puede superar la del régimen general
-        del sexo (60 o 65), y los años no pueden superar 30 (si no, 422). Se aplica con prorrateo.
+        `rural` o sin servicios diferenciales, responde 422. Con `Servicio.actividad_diferencial`, vale para los
+        servicios diferenciales que no traen la suya, que tienen que ser de un mismo régimen. La edad no puede superar
+        la del régimen general del sexo (60 o 65), y los años no pueden superar 30 (si no, 422). Se aplica con
+        prorrateo.
       properties:
         edad:
           type: integer
@@ -3554,6 +3640,8 @@ components:
         - decreto_4257_art1_f
         - decreto_4257_art2_a
         - decreto_4257_art2_b
+        - decreto_4257_art3
+        - decreto_4257_art4
         - decreto_937_74
         - decreto_3176_71
         - decreto_3555_72
@@ -3579,7 +3667,8 @@ components:
       description: |
         Actividad del catálogo (`GET /v1/regimenes-diferenciales`). Fija la edad y los años del régimen
         diferencial; tiene que ser del régimen de los servicios marcados (si no, 422) y no va con
-        `requisitos_diferenciales` (422). Sin servicios diferenciales, 422.
+        `requisitos_diferenciales` (422). Sin servicios diferenciales, 422. En la solicitud vale para todos los
+        servicios del régimen; con más de una actividad, cada servicio lleva la suya.
         - `ley_26494`: construcción. `ley_26727`: rural. Las dos se aplican aunque no lleguen.
         - `decreto_4257_art1_a` a `decreto_4257_art1_f`: 55 años (varón) o 52 (mujer) y 30 de servicios.
           a) contacto directo con enfermos en leprosarios, salas de infecciosos o establecimientos
@@ -3587,6 +3676,8 @@ components:
           colectivo de pasajeros; e) minería a cielo abierto; f) lugares declarados insalubres.
         - `decreto_4257_art2_a` (laminación, acería y fundición; Decreto 2338/69) y `decreto_4257_art2_b`
           (minas subterráneas): 50 años y 25 de servicios.
+        - `decreto_4257_art3` (aeronavegantes): 50 años y 30 de servicios, con la bonificación por horas de vuelo.
+          `decreto_4257_art4` (Antártida e Islas del Atlántico Sur): 55 años y 30 de servicios, con el tiempo doble.
         - Actividades por decreto (régimen `tareas_penosas`, con prorrateo y en relación de dependencia), con
           la edad y los años de su norma:
           - 55 años y 30 de servicios: `decreto_937_74` (Luz y Fuerza), `decreto_1851_73` (señaleros
@@ -3718,6 +3809,26 @@ components:
             MTEySS 897/2015. Falta si no se verificó.
           items:
             $ref: '#/components/schemas/ReglaDiferencial'
+        bonificacion_horas_vuelo:
+          type: array
+          minItems: 1
+          description: |
+            Solo en `decreto_4257_art3`: las categorías de `Servicio.horas_vuelo`, con las horas que suman un año de
+            servicios y el inciso del Decreto 4257/68 art. 3 que las fija.
+          items:
+            type: object
+            required: [categoria, nombre, horas_por_anio, norma]
+            properties:
+              categoria:
+                $ref: '#/components/schemas/CategoriaHorasVuelo'
+              nombre:
+                type: string
+                description: La función, para mostrar.
+              horas_por_anio:
+                type: integer
+              norma:
+                type: string
+                examples: ['Decreto 4257/68 art. 3 inc. d)']
 
     CatalogoRegimenesDiferenciales:
       type: object
@@ -4740,7 +4851,9 @@ components:
         - Los topes son los del cálculo: 35 años y art. 26 en la PC, mínimo y máximo en el haber. La PBU no cambia,
           porque es un monto fijo. `quita`: la parte de la PC y la PAP que se pierde.
         - `en_contra` nombra los fallos que rechazaron la equivalencia y `trazabilidad` trae la cuenta entera.
-        - No viene en construcción, en el régimen rural ni en discapacidad o ceguera: no se encontraron fallos.
+        - No viene en construcción, en el régimen rural ni en discapacidad o ceguera: no se encontraron fallos. Con
+          más de una actividad, alcanza a los servicios en tareas penosas que exigen menos de 30 años, y solo si todos
+          exigen los mismos.
       properties:
         criterio:
           type: string
@@ -4882,13 +4995,13 @@ components:
       description: |
         Solo viene con servicios en régimen diferencial. Resume los límites de edad y servicios que se usaron
         para los `requisitos`; el haber no cambia.
+
+        Con dos o más actividades prorrateadas no hay un solo régimen: faltan `regimen`, `edad_regimen` y
+        `anios_regimen`, y cada actividad va en `actividades`.
       required:
-        - regimen
         - metodo
         - edad_general
         - anios_generales
-        - edad_regimen
-        - anios_regimen
         - meses_comunes
         - meses_en_regimen
         - edad_exigida
@@ -4898,8 +5011,8 @@ components:
         actividad:
           $ref: '#/components/schemas/ActividadDiferencial'
           description: |
-            La actividad del catálogo que llegó en `actividad_diferencial`. Falta si no llegó, aunque
-            construcción y rural usen siempre la suya.
+            La actividad del catálogo que llegó en `actividad_diferencial`, de la solicitud o de los servicios. Falta si
+            no llegó, aunque construcción y rural usen siempre la suya, y con dos o más actividades.
         metodo:
           type: string
           enum: [prorrateo, requisitos_propios, prorrateo_subsidiario]
@@ -4936,7 +5049,18 @@ components:
             de los servicios es diferencial, van a `meses_en_regimen`.
         meses_en_regimen:
           type: integer
-          description: Meses con aportes en servicios del régimen diferencial, sin contar dos veces los simultáneos.
+          description: |
+            Meses con aportes en servicios del régimen diferencial, sin contar dos veces los simultáneos ni sumar el
+            tiempo bonificado. Con dos o más actividades, la suma de todas, salvo en construcción con los 144 meses:
+            son los de la construcción y los demás van en `meses_comunes`.
+        actividades:
+          type: array
+          minItems: 1
+          description: |
+            El detalle de cada actividad, con dos o más o con tiempo bonificado (aeronavegantes y Antártida). Falta en
+            los demás casos.
+          items:
+            $ref: '#/components/schemas/ActividadDiferencialComputada'
         meses_ventana:
           type: integer
           description: |
@@ -4956,7 +5080,8 @@ components:
           $ref: '#/components/schemas/Decimal'
           description: |
             Solo con `prorrateo` o `prorrateo_subsidiario`: (meses comunes + meses en el régimen × N_gen /
-            N_dif) / 12, con dos decimales. Tiene que llegar a `anios_generales`; en rural, sumando
+            N_dif) / 12, con dos decimales; con `actividades`, la suma de los meses comunes y los
+            `meses_computados` de cada una × N_gen / N_i. Tiene que llegar a `anios_generales`; en rural, sumando
             `anios_compensados`.
         anios_compensados:
           type: integer
@@ -4970,8 +5095,42 @@ components:
           $ref: '#/components/schemas/Decimal'
           description: |
             Edad en años, con dos decimales. Con `prorrateo` o `prorrateo_subsidiario`: E_gen − (E_gen − E_dif)
-            × mín(1; años en el régimen / N_dif). Con `requisitos_propios`: E_dif; en ceguera alcanza también
+            × mín(1; años en el régimen / N_dif), con el tiempo bonificado; con dos o más actividades, la de
+            «Más de una actividad» en `RegimenDiferencial`. Con `requisitos_propios`: E_dif; en ceguera alcanza también
             con los 20 años de servicios (requisito «Edad o servicios»).
+
+    ActividadDiferencialComputada:
+      type: object
+      description: Una actividad diferencial del caso, con el tiempo que se le computó.
+      required: [regimen, edad, anios_servicios, meses, meses_computados, anios_equivalentes]
+      properties:
+        regimen:
+          $ref: '#/components/schemas/RegimenDiferencial'
+        actividad:
+          $ref: '#/components/schemas/ActividadDiferencial'
+          description: Falta si la edad y los años salen de `requisitos_diferenciales`.
+        edad:
+          type: integer
+          description: E_i, la edad que exige la actividad.
+        anios_servicios:
+          type: integer
+          description: N_i, los años de servicios que exige la actividad.
+        meses:
+          type: integer
+          description: Meses con aportes en la actividad, sin los que se superponen con otra que vale más.
+        meses_bonificados:
+          type: integer
+          minimum: 0
+          description: |
+            Solo en aeronavegantes y en la Antártida: los meses que suman las horas de vuelo, con su tope, o el tiempo
+            doble.
+        meses_computados:
+          type: integer
+          description: |
+            `meses` más el tiempo bonificado. La suma se hace en días: puede pasar en un mes a la de los dos campos.
+        anios_equivalentes:
+          $ref: '#/components/schemas/Decimal'
+          description: meses_computados × N_gen / N_i / 12, con dos decimales hacia abajo.
 
     RegimenEspecialPensionResultado:
       type: object

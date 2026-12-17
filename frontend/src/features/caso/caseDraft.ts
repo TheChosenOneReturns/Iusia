@@ -3,10 +3,15 @@ import type { components } from '../../api/schema'
 import { contractDate as date, contractMoney as money, contractMonth as month, optionalNonNegativeMoney } from '../../lib/contractFields'
 import type { ValidatedRegime } from './specialRegime'
 import { zonasAustrales, type ZonaAustral } from './caseLabels'
-import { differentialActivitySchema, differentialRegimeSchema, differentialThresholdSchema, requiresDeclaredThresholds } from './differentialRegime'
+import {
+  differentialActivitySchema, differentialRegimeSchema, differentialThresholdSchema, flightCategorySchema, requiresDeclaredThresholds,
+  type ActivityChoice,
+} from './differentialRegime'
 
 export type CaseRequest = components['schemas']['HaberInicialSolicitud']
-export type ServiceInput = z.input<typeof serviceSchema>
+/** En la carga, la actividad del servicio también puede ser «Otra actividad» o estar sin elegir. */
+export type ServiceInput = Omit<z.input<typeof serviceSchema>, 'actividad_diferencial'> & { actividad_diferencial?: ActivityChoice }
+export type FlightHoursInput = NonNullable<ServiceInput['horas_vuelo']>
 export type PayInput = z.input<typeof paySchema>
 export type CaseDetails = z.input<typeof detailsSchema>
 
@@ -68,6 +73,25 @@ const insalubrityDeclarationSchema = z.object({
   norma: z.string().trim().min(1, 'Ingresá el acto que declaró la insalubridad.').max(200, 'Usá hasta 200 caracteres.'),
 })
 
+/** Las horas como las escribe una persona: «7.750» o «7750». Una función sin horas no viaja. */
+const flightHours = z.union([z.number(), z.string()]).transform((value, context) => {
+  const text = String(value).trim()
+  if (text === '') return undefined
+  const hours = /^(\d+|\d{1,3}(\.\d{3})+)$/.test(text) ? Number(text.replaceAll('.', '')) : undefined
+  const message = hours === undefined ? 'Ingresá las horas enteras, sin minutos.'
+    : hours < 1 ? 'Ingresá al menos 1 hora.'
+      : hours > 100_000 ? 'El máximo es 100.000 horas.' : undefined
+  if (!message) return hours
+  context.addIssue({ code: 'custom', message })
+  return z.NEVER
+})
+
+/** Horas de vuelo del servicio por función, solo con los aeronavegantes (contrato T-139). */
+const flightHoursSchema = z.array(z.object({ categoria: flightCategorySchema, horas: flightHours })).transform((rows) => {
+  const loaded = rows.flatMap(({ categoria, horas }) => horas === undefined ? [] : [{ categoria, horas }])
+  return loaded.length > 0 ? loaded : undefined
+})
+
 export const serviceSchema = z.object({
   desde: date,
   hasta: date,
@@ -79,6 +103,9 @@ export const serviceSchema = z.object({
   regimen_moratoria: z.enum(['ley_24476', 'ley_27705']).optional(),
   regimen_diferencial: differentialRegimeSchema.optional(),
   declaracion_insalubridad: insalubrityDeclarationSchema.optional(),
+  /** Solo en un caso con más de una actividad diferencial: si hay una sola, va en la solicitud (contrato T-139). */
+  actividad_diferencial: differentialActivitySchema.optional(),
+  horas_vuelo: flightHoursSchema.optional(),
 }).refine(
   ({ desde, hasta }) => desde <= hasta,
   { path: ['hasta'], message: 'El fin debe ser igual o posterior al inicio.' },
@@ -110,6 +137,22 @@ export function withInsalubrityDeclaration<T extends ServiceInput>(service: T, a
   return normalized
 }
 
+/**
+ * Los datos diferenciales del servicio que viajan: los que admite su actividad. El borrador los conserva, así cambiar de
+ * actividad y volver no los borra; a medio cargar o con otra actividad, la API responde 422.
+ */
+export function withDifferentialData<T extends ServiceInput>(service: T, { declaration = false, flightHours = false, activity }: {
+  declaration?: boolean
+  flightHours?: boolean
+  /** La actividad del servicio, si el caso tiene más de una. */
+  activity?: ActivityChoice
+} = {}): T {
+  const normalized = { ...withInsalubrityDeclaration(service, declaration) }
+  if (!flightHours) delete normalized.horas_vuelo
+  delete normalized.actividad_diferencial
+  return activity ? { ...normalized, actividad_diferencial: activity } : normalized
+}
+
 export const paySchema = z.object({
   periodo: month,
   monto: money,
@@ -126,15 +169,15 @@ export const servicesSchema = z.object({
   /** Solo para las ventanas de construcción y de la Ley 20.475. */
   fecha_solicitud: date.optional(),
 }).superRefine(({ servicios, actividad_diferencial, requisitos_diferenciales }, context) => {
-  const regimes = new Set(servicios.flatMap((row) => row.regimen_diferencial ? [row.regimen_diferencial] : []))
-  const [selected] = regimes
-  if (regimes.size > 1) {
-    context.addIssue({ code: 'custom', path: ['servicios'], message: 'Elegí un mismo régimen para todos los servicios diferenciales.' })
-    return
-  }
+  const differential = servicios.filter((row) => row.regimen_diferencial)
+  // Los servicios que no traen su actividad toman la de la solicitud o los requisitos declarados, que valen para un solo
+  // régimen. Construcción y rural tienen una sola actividad, y la API la aplica sola (contrato T-139).
+  const pending = new Set(differential
+    .filter((row) => requiresDeclaredThresholds(row.regimen_diferencial) && !row.actividad_diferencial)
+    .map((row) => row.regimen_diferencial))
   const declared = requisitos_diferenciales !== undefined
   const activity = actividad_diferencial !== undefined
-  if (requiresDeclaredThresholds(selected) ? declared === activity : declared || (activity && !selected)) {
+  if (pending.size > 0 ? pending.size > 1 || declared === activity : declared || (activity && differential.length === 0)) {
     context.addIssue({ code: 'custom', path: ['servicios'], message: 'Revisá los requisitos declarados para el régimen diferencial.' })
   }
 })

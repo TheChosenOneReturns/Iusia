@@ -3,6 +3,11 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import catalog from '../../../contracts/ejemplos/regimenes-diferenciales.json'
+import flightRequest from '../../../contracts/ejemplos/haber-inicial-aeronavegante.solicitud.json'
+import flightResult from '../../../contracts/ejemplos/haber-inicial-aeronavegante.resultado.json'
+import antarcticRequest from '../../../contracts/ejemplos/haber-inicial-antartida.solicitud.json'
+import twoActivitiesRequest from '../../../contracts/ejemplos/haber-inicial-dos-diferenciales.solicitud.json'
+import twoActivitiesResult from '../../../contracts/ejemplos/haber-inicial-dos-diferenciales.resultado.json'
 import constructionRequest from '../../../contracts/ejemplos/haber-inicial-construccion.solicitud.json'
 import constructionResult from '../../../contracts/ejemplos/haber-inicial-construccion.resultado.json'
 import hazardousRequest from '../../../contracts/ejemplos/haber-inicial-tareas-penosas.solicitud.json'
@@ -14,7 +19,8 @@ import ruralResult from '../../../contracts/ejemplos/haber-inicial-rural.resulta
 import { apiClient } from '../../src/api/client'
 import type { components } from '../../src/api/schema'
 import {
-  detailsSchema, payDetailsSchema, prepareCase, servicesSchema, withInsalubrityDeclaration, type CaseRequest, type ServiceInput,
+  detailsSchema, payDetailsSchema, prepareCase, servicesSchema, withDifferentialData, withInsalubrityDeclaration, type CaseRequest,
+  type ServiceInput,
 } from '../../src/features/caso/caseDraft'
 import { bySector } from '../../src/features/caso/activitySectors'
 import { CaseWizard } from '../../src/features/caso/CaseWizard'
@@ -76,11 +82,11 @@ function renderServices(request: CaseRequest, fields: Record<string, unknown> = 
 const activity = () => screen.getByLabelText(/^Actividad del régimen/)
 const optionNames = () => within(screen.getByRole('listbox', { name: 'Catálogo de actividades' })).getAllByRole('option')
 
-/** Espera el catálogo y abre el selector de tareas penosas: las 27 actividades por decreto y «Otra actividad». */
+/** Espera el catálogo y abre el selector de tareas penosas: las 29 actividades por decreto y «Otra actividad». */
 async function openCatalog() {
-  expect(await screen.findByText(/^27 actividades por rubro/)).toBeInTheDocument()
+  expect(await screen.findByText(/^29 actividades por rubro/)).toBeInTheDocument()
   fireEvent.click(activity())
-  expect(optionNames()).toHaveLength(28)
+  expect(optionNames()).toHaveLength(30)
 }
 
 async function chooseActivity(name: RegExp) {
@@ -171,7 +177,7 @@ describe('T-55 · actividad del régimen diferencial en la carga', () => {
 
   it('un borrador anterior con requisitos declarados sigue en la carga manual', async () => {
     renderServices(hazardousCase, { 'carga.requisitos': { tareas_penosas: { edad: '50', anios_servicios: '25' } } })
-    await screen.findByText(/^27 actividades por rubro/)
+    await screen.findByText(/^29 actividades por rubro/)
     expect(activity()).toHaveValue('Otra actividad')
     expect(screen.getByLabelText(/^Edad exigida por el régimen/)).toHaveValue('50')
   })
@@ -322,6 +328,181 @@ describe('T-123 · catálogo ampliado y declaración de insalubridad', () => {
   })
 })
 
+describe('T-141 · horas de vuelo y más de una actividad', () => {
+  const flightCase = flightRequest.value as CaseRequest
+  const twoActivities = twoActivitiesRequest.value as CaseRequest
+  const sent = () => (vi.mocked(apiClient.POST).mock.calls[0][1] as { body: CaseRequest }).body
+  const bare = (request: CaseRequest): CaseRequest => ({
+    ...request,
+    servicios: request.servicios.map((service) => ({ ...service, actividad_diferencial: undefined, horas_vuelo: undefined })),
+  })
+  const perService = () => screen.getByLabelText('Los servicios son de actividades distintas')
+  /** Elige en el selector de un servicio o del régimen. */
+  function pick(field: HTMLElement, name: RegExp) {
+    fireEvent.click(field)
+    fireEvent.click(within(screen.getByRole('listbox', { name: 'Catálogo de actividades' })).getByRole('option', { name }))
+  }
+
+  it('un aeronavegante carga sus horas por función y manda el ejemplo del contrato', async () => {
+    renderServices(bare(flightCase))
+    await openCatalog()
+    fireEvent.change(activity(), { target: { value: 'azafata' } })
+    fireEvent.click(screen.getByRole('option', { name: /^Aeronavegante/ }))
+
+    const hours = screen.getByRole('group', { name: 'Horas del servicio 1 · 01/11/2004 al 31/10/2026' })
+    const detail = hazardousActivities.find(({ codigo }) => codigo === 'decreto_4257_art3')!
+    for (const { nombre, norma } of detail.bonificacion_horas_vuelo!) {
+      expect(within(hours).getByLabelText(nombre)).toHaveAccessibleDescription(expect.stringContaining(norma))
+    }
+    expect(within(hours).getByLabelText(/^Auxiliar/)).toHaveAccessibleDescription(/Un año cada 1\.000 horas/)
+
+    const alternating = within(hours).getByLabelText(/^Pilotos que se alternan/)
+    fireEvent.change(alternating, { target: { value: '7750,5' } })
+    next()
+    expect(alternating).toHaveAccessibleDescription(/Ingresá las horas enteras, sin minutos\./)
+    fireEvent.change(alternating, { target: { value: '7.750' } })
+    expect(alternating).not.toHaveAttribute('aria-invalid', 'true')
+    // Una función que se borra no viaja.
+    fireEvent.change(within(hours).getByLabelText(/^Instructor/), { target: { value: '10' } })
+    fireEvent.change(within(hours).getByLabelText(/^Instructor/), { target: { value: '' } })
+
+    await reviewWithAverage()
+    expect(screen.getByText('Horas de vuelo').nextElementSibling).toHaveTextContent('7.750 · Pilotos que se alternan')
+    expect(screen.getByText(/muestra el ejemplo de 22 años de servicios y 7\.750 horas/)).toBeInTheDocument()
+    next('Calcular haber inicial')
+    await waitFor(() => expect(apiClient.POST).toHaveBeenCalledTimes(1))
+    expect(sent()).toEqual({ ...flightCase, promedio_actualizado: '1000000.00' })
+  })
+
+  it('la Antártida se elige como una actividad más, sin horas de vuelo', async () => {
+    const antarctic = antarcticRequest.value as CaseRequest
+    renderServices(antarctic)
+    await chooseActivity(/^Personal que se desempeña en la Antártida/)
+    expect(screen.getByRole('region', { name: /^Reglas de la actividad: Personal/ })).toHaveTextContent('El tiempo de servicios se computa como doble')
+    expect(screen.queryByRole('group', { name: 'Horas de vuelo' })).not.toBeInTheDocument()
+    await reviewWithAverage()
+    next('Calcular haber inicial')
+    await waitFor(() => expect(apiClient.POST).toHaveBeenCalledTimes(1))
+    expect(sent()).toEqual({ ...antarctic, promedio_actualizado: '1000000.00' })
+  })
+
+  it('dos actividades de tareas penosas: cada servicio lleva la suya y sale el ejemplo del contrato', async () => {
+    const { store } = renderServices(bare(twoActivities))
+    await chooseActivity(/^Conductor de camiones.*dependencia/)
+    expect(screen.queryByText(/se prorratean entre todas/)).not.toBeInTheDocument()
+
+    // Al separar, los dos servicios arrancan con la actividad que ya tenían.
+    fireEvent.click(perService())
+    expect(screen.queryByLabelText(/^Actividad del régimen/)).not.toBeInTheDocument()
+    const first = screen.getByLabelText(/^Actividad del servicio 2 · 01\/11\/2006 al 31\/10\/2016/)
+    const second = screen.getByLabelText(/^Actividad del servicio 3/)
+    expect(first).toHaveValue('Conducción de camiones, en relación de dependencia (Ley 20.740)')
+    expect(second).toHaveValue('Conducción de camiones, en relación de dependencia (Ley 20.740)')
+
+    pick(second, /^Minas subterráneas/)
+    expect(screen.getByText(/la edad y los servicios se prorratean entre todas \(Decreto 8525\/68 art\. 16\)/)).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Reglas de la actividad: Minas subterráneas', hidden: true })).toBeInTheDocument()
+
+    await reviewWithAverage()
+    expect(screen.getByText('Actividades de los servicios').parentElement).toHaveTextContent(/Conducción de camiones.*Minas subterráneas/)
+    expect(screen.getByText(/muestra el ejemplo de 10 años como camionero/)).toBeInTheDocument()
+    next('Calcular haber inicial')
+    await waitFor(() => expect(apiClient.POST).toHaveBeenCalledTimes(1))
+    expect(apiClient.POST).toHaveBeenCalledWith('/v1/haber-inicial', {
+      body: { ...twoActivities, promedio_actualizado: '1000000.00' }, headers: { Prefer: 'example=dos_actividades_diferenciales' },
+    })
+    expect(store.get('carga.actividadPorServicio')).toBe(true)
+  })
+
+  it('un caso que ya trae la actividad en sus servicios la muestra, y volver a una sola la manda en la solicitud', async () => {
+    renderServices(twoActivities)
+    await screen.findByText(/^29 actividades por rubro/)
+    expect(screen.getByLabelText(/^Actividad del servicio 2/)).toHaveValue('Conducción de camiones, en relación de dependencia (Ley 20.740)')
+    fireEvent.click(perService())
+    expect(activity()).toHaveValue('Conducción de camiones, en relación de dependencia (Ley 20.740)')
+    await reviewWithAverage()
+    next('Calcular haber inicial')
+    await waitFor(() => expect(apiClient.POST).toHaveBeenCalledTimes(1))
+    expect(sent()).toMatchObject({ actividad_diferencial: 'ley_20740_dependencia' })
+    expect(sent().servicios.every((service) => service.actividad_diferencial === undefined)).toBe(true)
+  })
+
+  it('marca el servicio que quedó sin actividad', async () => {
+    renderServices(bare(twoActivities))
+    await screen.findByText(/^29 actividades por rubro/)
+    fireEvent.click(perService())
+    pick(screen.getByLabelText(/^Actividad del servicio 2/), /^Minas subterráneas/)
+    next()
+    expect(screen.getByLabelText(/^Actividad del servicio 3/)).toHaveAccessibleDescription(/Elegí la actividad del catálogo o «Otra actividad»/)
+    expect(screen.getByLabelText(/^Actividad del servicio 2/)).not.toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('mezcla dos regímenes: construcción aplica la suya y el otro servicio lleva su actividad', async () => {
+    const [common, trucker, miner] = bare(twoActivities).servicios
+    renderServices({ ...twoActivities, servicios: [common, { ...trucker, regimen_diferencial: 'construccion' }, miner] })
+    await screen.findByText(/^29 actividades por rubro/)
+    expect(screen.getByText(/Si la construcción reúne 144 meses/)).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Actividad · Construcción' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Los servicios son de actividades distintas')).not.toBeInTheDocument()
+    pick(activity(), /^Minas subterráneas/)
+    expect(screen.getAllByLabelText(/^Fecha de la solicitud/)).toHaveLength(1)
+    await reviewWithAverage()
+    expect(screen.getByText('Regímenes diferenciales').parentElement).toHaveTextContent('ConstrucciónTareas penosas o insalubres')
+    next('Calcular haber inicial')
+    await waitFor(() => expect(apiClient.POST).toHaveBeenCalledTimes(1))
+    expect(sent()).not.toHaveProperty('actividad_diferencial', expect.anything())
+    expect(sent().servicios.map((service) => service.actividad_diferencial)).toEqual([undefined, undefined, 'decreto_4257_art2_b'])
+  })
+
+  it('«Otra actividad» en un servicio manda los requisitos declarados y la actividad del otro', async () => {
+    renderServices(bare(twoActivities))
+    await chooseActivity(/^Otra actividad/)
+    fireEvent.click(perService())
+    pick(screen.getByLabelText(/^Actividad del servicio 3/), /^Minas subterráneas/)
+    fireEvent.change(screen.getByLabelText(/^Edad exigida por el régimen/), { target: { value: '52' } })
+    fireEvent.change(screen.getByLabelText(/^Años de servicios exigidos/), { target: { value: '25' } })
+    await reviewWithAverage()
+    next('Calcular haber inicial')
+    await waitFor(() => expect(apiClient.POST).toHaveBeenCalledTimes(1))
+    expect(sent().requisitos_diferenciales).toEqual({ edad: 52, anios_servicios: 25 })
+    expect(sent().servicios.map((service) => service.actividad_diferencial)).toEqual([undefined, undefined, 'decreto_4257_art2_b'])
+  })
+
+  it('avisa antes de enviar lo que no se combina: ceguera con otra actividad y dos regímenes con requisitos declarados', async () => {
+    const [common, trucker, miner] = bare(twoActivities).servicios
+    renderServices({ ...twoActivities, servicios: [common, { ...trucker, regimen_diferencial: 'ceguera' }, miner] })
+    await screen.findByText(/^29 actividades por rubro/)
+    const blindness = within(screen.getByRole('group', { name: 'Actividad · Ceguera' })).getByLabelText(/^Actividad del régimen/)
+    const hazardousField = within(screen.getByRole('group', { name: 'Actividad · Tareas penosas o insalubres' })).getByLabelText(/^Actividad del régimen/)
+    fireEvent.change(blindness, { target: { value: 'ley_20888' } })
+    pick(hazardousField, /^Minas subterráneas/)
+    next()
+    expect(blindness).toHaveAccessibleDescription(/Ceguera tiene requisitos propios sobre todos los servicios y no se combina/)
+
+    fireEvent.change(blindness, { target: { value: 'otra' } })
+    pick(hazardousField, /^Otra actividad/)
+    next()
+    expect(blindness).not.toHaveAttribute('aria-invalid', 'true')
+    expect(hazardousField).toHaveAccessibleDescription(/valen para un solo régimen, y ya los usa Ceguera/)
+  })
+
+  it('los datos de otra actividad quedan en el borrador y no viajan', () => {
+    const [service] = flightCase.servicios as ServiceInput[]
+    expect(withDifferentialData(service, { flightHours: true })).toHaveProperty('horas_vuelo')
+    expect(withDifferentialData({ ...service, actividad_diferencial: 'otra' })).toEqual({
+      desde: service.desde, hasta: service.hasta, tipo: service.tipo, con_aportes: true, regimen_diferencial: 'tareas_penosas',
+    })
+    const parse = (horas: string) => servicesSchema.safeParse({
+      servicios: [{ ...service, horas_vuelo: [{ categoria: 'auxiliar', horas }] }], actividad_diferencial: 'decreto_4257_art3',
+    })
+    expect(parse('100.000').data?.servicios[0].horas_vuelo).toEqual([{ categoria: 'auxiliar', horas: 100000 }])
+    expect(parse(' ').data?.servicios[0].horas_vuelo).toBeUndefined()
+    expect(parse('100001').error?.issues[0]).toMatchObject({ path: ['servicios', 0, 'horas_vuelo', 0, 'horas'], message: 'El máximo es 100.000 horas.' })
+    expect(parse('0').error?.issues[0].message).toBe('Ingresá al menos 1 hora.')
+    expect(parse('7.75').error?.issues[0].message).toBe('Ingresá las horas enteras, sin minutos.')
+  })
+})
+
 describe('T-55 · solicitud', () => {
   const details = detailsSchema.parse(hazardousCase)
   const pay = payDetailsSchema.parse({ modo: 'simulacion', promedio_actualizado: '1000000' })
@@ -359,6 +540,9 @@ describe('T-55 · solicitud', () => {
     expect(initialExample(equivalenceRequest.value as CaseRequest)).toBe('equivalencia_diferencial')
     expect(initialExample({ ...hazardousCase, actividad_diferencial: 'ley_20740_autonomo' })).toBe('tareas_penosas_camionero_autonomo')
     expect(initialExample(withRegime(undefined))).toBeUndefined()
+    expect(initialExample(flightRequest.value as CaseRequest)).toBe('aeronavegante')
+    expect(initialExample(antarcticRequest.value as CaseRequest)).toBe('antartida')
+    expect(initialExample(twoActivitiesRequest.value as CaseRequest)).toBe('dos_actividades_diferenciales')
   })
 })
 
@@ -399,6 +583,38 @@ describe('T-55 · resultado', () => {
     const rows = initialReport({ result: hazardous }, true).sheets[0].rows
     expect(rows).toContainEqual(['Actividad', 'Minas subterráneas (Decreto 4257/68 art. 2 inc. b)'])
     expect(rows).toContainEqual(['Requisitos aplicados', 'Del régimen general (Ley 24.241 art. 19)'])
+  })
+
+  it('un aeronavegante: los meses que suman las horas de vuelo', () => {
+    const flight = flightResult.value as Result
+    renderResult(flight)
+    const region = screen.getByRole('region', { name: 'Régimen diferencial · Tareas penosas o insalubres' })
+    const table = within(region).getByRole('table', { name: 'Tiempo computado en cada actividad' })
+    expect(within(table).getAllByRole('columnheader').map(({ textContent }) => textContent)).toEqual([
+      'Actividad', 'Qué exige', 'Meses trabajados', 'Meses bonificados', 'Meses computados', 'Años equivalentes',
+    ])
+    expect(within(table).getAllByRole('row')[1]).toHaveTextContent('Aeronavegantes (Decreto 4257/68 art. 3)50 años de edad y 30 de servicios26412038432,00')
+
+    const sheet = initialReport({ result: flight }, true).sheets.find(({ name }) => name === 'Actividades diferenciales')!
+    expect(sheet.rows).toEqual([['Aeronavegantes (Decreto 4257/68 art. 3)', 50, 30, 264, 120, 384, expect.objectContaining({ decimal: '32.00' })]])
+  })
+
+  it('dos actividades: sin un régimen único, con el detalle de cada una', () => {
+    const two = twoActivitiesResult.value as Result
+    renderResult(two)
+    const region = screen.getByRole('region', { name: 'Régimen diferencial · 2 actividades' })
+    expect(kpi(region, 'Edad exigida (años)')).toHaveTextContent(/^55,00$/)
+    expect(within(region).queryByText('Edad propia del régimen diferencial (años)')).not.toBeInTheDocument()
+    const rows = within(within(region).getByRole('table')).getAllByRole('row').slice(1)
+    expect(rows.map(({ textContent }) => textContent)).toEqual([
+      'Conducción de camiones, en relación de dependencia (Ley 20.740)55 años de edad y 25 de servicios12012012,00',
+      'Minas subterráneas (Decreto 4257/68 art. 2 inc. b)50 años de edad y 25 de servicios12012012,00',
+    ])
+
+    const { sheets } = initialReport({ result: two }, true)
+    expect(sheets[0].rows).toContainEqual(['Régimen diferencial', '2 actividades'])
+    expect(sheets[0].rows.map(([label]) => label)).not.toContain('Edad propia del régimen diferencial (años)')
+    expect(sheets.find(({ name }) => name === 'Actividades diferenciales')!.rows).toHaveLength(2)
   })
 
   it('rural: los años que compensa el exceso de edad', () => {

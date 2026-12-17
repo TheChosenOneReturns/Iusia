@@ -526,6 +526,170 @@
         ]
       },
       {
+        "codigo": "decreto_4257_art3",
+        "regimen": "tareas_penosas",
+        "actividad": "Aeronavegante: tripulación con función aeronáutica, instructores, inspectores y personal auxiliar de a bordo",
+        "edad_varon": 50,
+        "edad_mujer": 50,
+        "anios_servicios": 30,
+        "metodo": "prorrateo",
+        "modalidad": "dependencia",
+        "norma": "Decreto 4257/68 art. 3",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion",
+        "reglas": [
+          {
+            "regla": "50 años y 30 de servicios",
+            "norma": "Decreto 4257/68 art. 3",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Las horas de vuelo suman años de servicios: uno cada 400, 600, 620, 775 o 1.000 horas, según la función",
+            "norma": "Decreto 4257/68 art. 3 incs. a) a e)",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "La bonificación no puede pasar del 50 % del total computado, y una fracción mayor de seis meses no vale un año. El tope se calcula como en el ejemplo de la Circular ANSeS (GP) 62/93, leída en una copia no oficial (criterio, issue #94)",
+            "norma": "Decreto 4257/68 art. 3",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Con tareas de otra naturaleza, prorrateo de la edad y los servicios",
+            "norma": "Decreto 4257/68 art. 7",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "El haber es el del régimen común: el tiempo bonificado no suma a la PC ni a la PAP (criterio, issue #94)",
+            "norma": "Decreto 4257/68 art. 6",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Tareas en relación de dependencia: los servicios del régimen como autónomo responden 422",
+            "norma": "Decreto 4257/68 art. 5",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Los meses regularizados por moratoria no acreditan servicios en el régimen: un servicio con moratoria y régimen diferencial responde 422. Esos meses cuentan solo para el mínimo de servicios del régimen general",
+            "norma": "Ley 27.705 arts. 7 y 17 (criterio, issue #94)",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27705-380615/texto"
+          },
+          {
+            "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
+            "norma": "Ley 24.241 art. 19",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
+          }
+        ],
+        "contribucion_adicional": {
+          "regla": "Contribución patronal adicional de 2 puntos, que el Decreto 633/2018 restablece",
+          "norma": "Decreto 4257/68 art. 9 · Decreto 633/2018 art. 1 y anexo",
+          "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+        },
+        "prueba": [
+          {
+            "regla": "El carácter diferencial de los servicios consta en la certificación de servicios del empleador",
+            "norma": "Decreto 4257/68 art. 10",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Las horas de vuelo valen si las certifica la autoridad aeronáutica (ANAC)",
+            "norma": "Decreto 4257/68 art. 3",
+            "fuente_url": "https://www.argentina.gob.ar/anac/personal-aeronautico/foliado-de-libro-de-vuelo/certificaciones-de-horas-de-vuelo"
+          }
+        ],
+        "bonificacion_horas_vuelo": [
+          {
+            "categoria": "trabajo_aereo",
+            "nombre": "Trabajo aéreo, sin taxi, propaganda ni fotografía",
+            "horas_por_anio": 400,
+            "norma": "Decreto 4257/68 art. 3 inc. a)"
+          },
+          {
+            "categoria": "instructor_inspector",
+            "nombre": "Instructor o inspector de vuelo",
+            "horas_por_anio": 600,
+            "norma": "Decreto 4257/68 art. 3 inc. b)"
+          },
+          {
+            "categoria": "piloto_solo",
+            "nombre": "Piloto que actúa solo",
+            "horas_por_anio": 620,
+            "norma": "Decreto 4257/68 art. 3 inc. c)"
+          },
+          {
+            "categoria": "pilotos_alternados",
+            "nombre": "Pilotos que se alternan y demás aeronavegantes con función aeronáutica",
+            "horas_por_anio": 775,
+            "norma": "Decreto 4257/68 art. 3 inc. d)"
+          },
+          {
+            "categoria": "auxiliar",
+            "nombre": "Auxiliar: comisario, auxiliar de a bordo o similar",
+            "horas_por_anio": 1000,
+            "norma": "Decreto 4257/68 art. 3 inc. e)"
+          }
+        ]
+      },
+      {
+        "codigo": "decreto_4257_art4",
+        "regimen": "tareas_penosas",
+        "actividad": "Personal que se desempeña en la Antártida e Islas del Atlántico Sur",
+        "edad_varon": 55,
+        "edad_mujer": 55,
+        "anios_servicios": 30,
+        "metodo": "prorrateo",
+        "modalidad": "dependencia",
+        "norma": "Decreto 4257/68 art. 4",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion",
+        "reglas": [
+          {
+            "regla": "55 años y 30 de servicios",
+            "norma": "Decreto 4257/68 art. 4",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "El tiempo de servicios se computa como doble",
+            "norma": "Decreto 4257/68 art. 4",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Con tareas de otra naturaleza, prorrateo de la edad y los servicios",
+            "norma": "Decreto 4257/68 art. 7",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "El haber es el del régimen común: el tiempo bonificado no suma a la PC ni a la PAP (criterio, issue #94)",
+            "norma": "Decreto 4257/68 art. 6",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Tareas en relación de dependencia: los servicios del régimen como autónomo responden 422",
+            "norma": "Decreto 4257/68 art. 5",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          },
+          {
+            "regla": "Los meses regularizados por moratoria no acreditan servicios en el régimen: un servicio con moratoria y régimen diferencial responde 422. Esos meses cuentan solo para el mínimo de servicios del régimen general",
+            "norma": "Ley 27.705 arts. 7 y 17 (criterio, issue #94)",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27705-380615/texto"
+          },
+          {
+            "regla": "La norma del régimen no compensa el exceso de edad con la falta de servicios. Si no se cumplen sus requisitos, se evalúa el régimen general: 65 años (varón) o 60 (mujer) y 30 de servicios, con 2 años de edad excedente por 1 de servicios faltantes.",
+            "norma": "Ley 24.241 art. 19",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
+          }
+        ],
+        "contribucion_adicional": {
+          "regla": "Contribución patronal adicional de 2 puntos, que el Decreto 633/2018 restablece",
+          "norma": "Decreto 4257/68 art. 9 · Decreto 633/2018 art. 1 y anexo",
+          "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+        },
+        "prueba": [
+          {
+            "regla": "El carácter diferencial de los servicios consta en la certificación de servicios del empleador",
+            "norma": "Decreto 4257/68 art. 10",
+            "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-4257-1968-170834/actualizacion"
+          }
+        ]
+      },
+      {
         "codigo": "decreto_937_74",
         "regimen": "tareas_penosas",
         "actividad": "Luz y Fuerza: trabajos en balancines a más de 4 metros, en alta tensión, con tensión, en medidores y con más de 85 dB",

@@ -2,9 +2,11 @@ import type { ReactNode } from 'react'
 import { BadgePercent, FileCheck2 } from 'lucide-react'
 import { NormBadge } from '../../components/ui/TraceabilityPrimitives'
 import { ActivityPicker } from './ActivityPicker'
-import { CaseSelect, secondaryButton } from './CaseFields'
+import { CaseSelect, FoldedField, secondaryButton } from './CaseFields'
+import { serviceTitle, type DifferentialRow } from './differentialDraft'
 import {
-  activityAge, activityYears, catalogMethods, differentialLabels, manualActivity, modalityLabels, requiresDeclaredThresholds, sexLimit,
+  activityAge, activityRequirements, activityYears, catalogMethods, differentialLabels, manualActivity, modalityLabels,
+  requiresDeclaredThresholds, sexLimit,
   type ActivityChoice, type ActivityDetail, type DifferentialRegime,
 } from './differentialRegime'
 
@@ -82,12 +84,14 @@ function ActivityCard({ detail, sex }: { detail: ActivityDetail; sex: string }) 
 }
 
 /**
- * La actividad del régimen diferencial (contratos T-48 y T-121). En tareas penosas, discapacidad y ceguera se elige del
- * catálogo o, si no está, se declaran los requisitos de su norma (los campos llegan como `children`). Tareas penosas tiene
- * 27 actividades y se buscan por rubro; las otras dos, una lista común. Construcción y rural tienen una sola actividad,
- * que la API aplica sin que llegue: se muestran sus reglas.
+ * La actividad del régimen diferencial (contratos T-48, T-121 y T-139). En tareas penosas, discapacidad y ceguera se elige
+ * del catálogo o, si no está, se declaran los requisitos de su norma (los campos llegan como `children`). Las de tareas
+ * penosas se buscan por rubro y, si los servicios son de actividades distintas, cada uno lleva la suya; las otras dos, una
+ * lista común. Construcción y rural tienen una sola actividad, que la API aplica sin que llegue: se muestran sus reglas.
  */
-export function DifferentialActivityFields({ regime, sex, activities, pending, failed, onRetry, choice, error, onChoice, children }: {
+export function DifferentialActivityFields({
+  regime, sex, activities, pending, failed, onRetry, rows, folded, perService, choice, errors, onChoice, children,
+}: {
   regime: DifferentialRegime
   sex: string
   /** Las actividades del régimen, ya filtradas. */
@@ -95,22 +99,28 @@ export function DifferentialActivityFields({ regime, sex, activities, pending, f
   pending: boolean
   failed: boolean
   onRetry: () => void
+  /** Los servicios del régimen. */
+  rows: readonly DifferentialRow[]
+  /** Con más de una actividad en el caso, las reglas van plegadas. */
+  folded: boolean
+  /** Solo en tareas penosas con más de un servicio: si cada uno lleva su actividad. */
+  perService?: { active: boolean; onToggle: (active: boolean) => void; onChoice: (index: number, choice: ActivityChoice) => void }
   choice: ActivityChoice
-  error?: string
+  errors: Record<string, string>
   onChoice: (choice: ActivityChoice) => void
   children?: ReactNode
 }) {
   const declares = requiresDeclaredThresholds(regime)
-  const detail = declares ? activities.find(({ codigo }) => codigo === choice) : activities[0]
+  const details = [...new Set(rows.flatMap((row) => row.detail ?? []))]
   const options = Object.fromEntries([
     ...activities.map(({ codigo, actividad }) => [codigo, actividad]),
     [manualActivity, 'Otra actividad: cargar la edad y los años de su norma'],
   ]) as Record<Exclude<ActivityChoice, ''>, string>
   const field = {
-    id: 'actividad_diferencial',
+    id: 'actividad-' + regime,
     label: 'Actividad del régimen',
     required: true,
-    error,
+    error: errors['actividad_diferencial.' + regime],
     hint: pending ? 'Consultando el catálogo de actividades…'
       : regime === 'tareas_penosas' && activities.length > 0
         ? `${activities.length} actividades por rubro, cada una con sus requisitos, su norma y la fuente oficial.`
@@ -120,10 +130,26 @@ export function DifferentialActivityFields({ regime, sex, activities, pending, f
   return (
     <fieldset className="grid min-w-0 gap-3">
       <legend className="mb-2 text-sm font-bold text-slate-700">Actividad · {differentialLabels[regime]}</legend>
+      {perService && (
+        <label className="flex min-h-12 items-center gap-2">
+          <input name="actividad-por-servicio" type="checkbox" checked={perService.active} className="size-5 shrink-0 accent-accent"
+            onChange={(event) => perService.onToggle(event.target.checked)} />
+          Los servicios son de actividades distintas
+        </label>
+      )}
       {!declares ? (
         <p className="m-0 text-sm text-slate-700">
           {differentialLabels[regime]} tiene una sola actividad en el catálogo, y el cálculo la aplica sin elegirla.
         </p>
+      ) : perService?.active ? (
+        <>
+          <p className="m-0 text-sm text-slate-600">{field.hint}</p>
+          {rows.map((row) => (
+            <ActivityPicker key={row.id} id={'actividad-servicio-' + row.id} label={serviceTitle('Actividad del servicio', row)} required
+              error={errors[`servicios.${row.index}.actividad_diferencial`]} activities={activities} sex={sex} choice={row.choice}
+              onChoice={(value) => perService.onChoice(row.index, value)} />
+          ))}
+        </>
       ) : regime === 'tareas_penosas' ? (
         <ActivityPicker {...field} activities={activities} sex={sex} choice={choice} onChoice={onChoice} />
       ) : (
@@ -138,7 +164,11 @@ export function DifferentialActivityFields({ regime, sex, activities, pending, f
           <button type="button" className={secondaryButton + ' justify-self-start'} onClick={onRetry}>Volver a consultar el catálogo</button>
         </div>
       )}
-      {detail && <ActivityCard detail={detail} sex={sex} />}
+      {details.map((detail) => folded ? (
+        <FoldedField key={detail.codigo} title={detail.actividad} value={`${activityRequirements(detail, sex)} · ${detail.norma}`} open={false}>
+          <ActivityCard detail={detail} sex={sex} />
+        </FoldedField>
+      ) : <ActivityCard key={detail.codigo} detail={detail} sex={sex} />)}
       {children}
     </fieldset>
   )

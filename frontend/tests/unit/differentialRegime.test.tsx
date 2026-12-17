@@ -22,10 +22,8 @@ it('importa el régimen y conserva los servicios simultáneos', () => {
   expect(servicesSchema.parse({ servicios: rows }).servicios).toEqual(rows)
 })
 
-it('rechaza dos regímenes y valida los requisitos declarados según el contrato', () => {
-  expect(servicesSchema.safeParse({
-    servicios: [rows[0], { ...rows[1], regimen_diferencial: 'construccion' }],
-  }).error?.issues[0].message).toBe('Elegí un mismo régimen para todos los servicios diferenciales.')
+it('admite dos regímenes y valida los requisitos declarados según el contrato', () => {
+  expect(servicesSchema.safeParse({ servicios: [rows[0], { ...rows[1], regimen_diferencial: 'construccion' }] }).success).toBe(true)
   const input = { servicios: [{ ...rows[0], regimen_diferencial: 'ceguera' }] }
   expect(servicesSchema.safeParse(input).success).toBe(false)
   expect(servicesSchema.parse({ ...input, requisitos_diferenciales: { edad: '45', anios_servicios: '20' } }))

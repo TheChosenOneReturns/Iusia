@@ -1,0 +1,30 @@
+{
+  "summary": "Dorado (datos ficticios): mujer de 51 años, 22 años en vuelos con pilotos que se alternan y 7.750 horas de vuelo (Decreto 4257/68 art. 3), promedio actualizado de $1.500.000",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "prestacion": "jubilacion_ordinaria",
+    "criterio_actualizacion": "oficial",
+    "afiliado": {
+      "sexo": "mujer",
+      "fecha_nacimiento": "1975-05-20"
+    },
+    "servicios": [
+      {
+        "desde": "2004-11-01",
+        "hasta": "2026-10-31",
+        "tipo": "dependencia",
+        "con_aportes": true,
+        "regimen_diferencial": "tareas_penosas",
+        "horas_vuelo": [
+          {
+            "categoria": "pilotos_alternados",
+            "horas": 7750
+          }
+        ]
+      }
+    ],
+    "promedio_actualizado": "1500000.00",
+    "actividad_diferencial": "decreto_4257_art3"
+  }
+}

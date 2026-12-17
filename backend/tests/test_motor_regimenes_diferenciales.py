@@ -506,7 +506,7 @@ def test_construccion_antes_de_la_ley_26494_es_422():
 
 
 def test_cada_actividad_cita_su_norma_y_su_fuente():
-    assert len(CATALOGO) == 32  # 13 con reglas propias y 19 de actividades_diferenciales.csv
+    assert len(CATALOGO) == 34  # 15 con reglas propias y 19 de actividades_diferenciales.csv
     for actividad in CATALOGO.values():
         assert actividad.fuente_url.startswith("https://")
         assert "Ley 24.241 art. 19" in actividad.reglas[-1].norma
@@ -731,7 +731,11 @@ DECLARADOS = RequisitosDiferenciales(edad=45, anios_servicios=20)
 @pytest.mark.parametrize(
     ("servicios", "otros", "mensaje"),
     [
-        ((replace(COMUN_12, regimen_diferencial="construccion"), RURAL_15), {}, "mismo régimen"),
+        (
+            (replace(COMUN_12, regimen_diferencial="ceguera"), RURAL_15),
+            {"actividad_diferencial": "ley_20888"},
+            "no se prorratea con otra",
+        ),
         ((COMUN_12, RURAL_15), {"prestacion": "edad_avanzada"}, "jubilacion_ordinaria"),
         (
             (COMUN_12, RURAL_15),

@@ -81,7 +81,7 @@ def paso(resultado, nombre):
 def test_la_tabla_trae_19_actividades_del_tipo_en_el_orden_del_contrato():
     filas = tabla_actividades_diferenciales()
     codigos = [a.codigo for a in _CATALOGO]
-    inicio = codigos.index("decreto_4257_art2_b") + 1
+    inicio = codigos.index("decreto_4257_art4") + 1
 
     assert len(filas) == 19
     assert codigos[inicio : inicio + 19] == [f.codigo for f in filas]
@@ -199,7 +199,8 @@ def test_la_prueba_solo_donde_la_norma_la_dice():
 
     assert {c for c in con_prueba if c.startswith("decreto_4257")} == {
         f"decreto_4257_art{a}_{i}" for a, incisos in ((1, "abcdef"), (2, "ab")) for i in incisos
-    }
+    } | {"decreto_4257_art3", "decreto_4257_art4"}
+    assert con_prueba["decreto_4257_art3"][1] == "Decreto 4257/68 art. 3"  # las horas de la ANAC
     assert con_prueba["decreto_4257_art1_f"][1].startswith("Res. MTEySS 434/2002")
     assert con_prueba["ley_26494"] == ["Res. SSS 18/2009"]
     assert con_prueba["decreto_2136_74"] == ["Res. MTEySS 897/2015"]

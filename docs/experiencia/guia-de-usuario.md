@@ -229,6 +229,9 @@ A la derecha, la **ficha en carga** resume lo cargado (prestación, criterio, pe
 
 - Cada servicio tiene desde, hasta, tipo (relación de dependencia, autónomo, casas particulares), si tiene aportes y, si corresponde, un **régimen diferencial** (tareas penosas, construcción, rural, discapacidad, ceguera) o la marca **por moratoria**.
 - Con servicios de **tareas penosas, discapacidad o ceguera**, elegí la **actividad del régimen** del catálogo oficial. La tarjeta de la actividad muestra la edad, los años, el método, la modalidad de los servicios y cada regla con su norma y su fuente. Si la actividad no está, **Otra actividad** te deja cargar la edad y los años de su norma. Si el catálogo no responde, queda «Otra actividad» y **Volver a consultar el catálogo**.
+- Si la persona trabajó en **dos tareas penosas distintas**, por ejemplo como camionero y después en una mina, marcá **Los servicios son de actividades distintas** y elegí la de cada servicio. También podés mezclar regímenes, por ejemplo construcción y tareas penosas. La edad y los años se prorratean entre todas. Discapacidad y ceguera no se combinan con otra.
+- **Aeronavegantes:** cargá las horas de vuelo que certifica la ANAC, en la función que correspondió. Suman años para llegar a los requisitos, no para el haber.
+- **Antártida e Islas del Atlántico Sur:** el tiempo vale doble para los requisitos. No hay que cargar nada más.
 - **Construcción** y **rural** muestran las reglas de su única actividad, sin elegir.
 - En construcción y discapacidad aparece la **fecha de la solicitud** (opcional), porque la ventana de servicios puede terminar en el cese o en la solicitud.
 - Los servicios simultáneos se cargan tal cual: el motor cuenta cada día una sola vez.
@@ -274,7 +277,7 @@ El haber, el **suplemento del 82 % del SMVM** (si aplica) y el **bono previsiona
 ### Régimen especial o diferencial
 
 - **Régimen especial:** el porcentaje, la base, el haber general otorgado, el suplemento, el límite del cargo y, si corresponde, la **deducción del art. 9 ap. 2** con su escala. Con simultaneidad universitaria, los años, el porcentaje y el adicional. Si cargaste un título de ejecución, un aviso dice su alcance.
-- **Régimen diferencial:** la actividad, el método, los años equivalentes, la edad exigida, los años compensados (rural) y los meses dentro de la ventana («108 de 180»). Si no se cumplen los requisitos propios y se aplican los del régimen general, un aviso lo dice y la sección se llama «Requisitos del régimen general (art. 19)».
+- **Régimen diferencial:** la actividad, el método, los años equivalentes, la edad exigida, los años compensados (rural) y los meses dentro de la ventana («108 de 180»). Con más de una actividad, o con horas de vuelo o tiempo doble, una tabla muestra los meses trabajados, los bonificados y los años equivalentes de cada una. Si no se cumplen los requisitos propios y se aplican los del régimen general, un aviso lo dice y la sección se llama «Requisitos del régimen general (art. 19)».
 
 ### Requisitos y advertencias
 

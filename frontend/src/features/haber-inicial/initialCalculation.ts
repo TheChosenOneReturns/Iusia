@@ -32,11 +32,13 @@ function proratesTeaching({ anios_servicios_regimen: years = 0, anios_frente_a_a
  * deducción, con la bonificación de 4 por 3, prorrateado con servicios comunes (T-130) o con la remuneración del cargo.
  * Con servicios diferenciales: construcción (T-48, prorrateo subsidiario), rural, petroleros, camioneros autónomos y la
  * declaración de insalubridad (T-121). Un petrolero sin servicios comunes pide el de los años equivalentes (T-127), que
- * trae las dos lecturas. Para las demás tareas penosas, discapacidad o ceguera, minas subterráneas, que cumple por el
- * régimen general. La jubilación de la Ley 27.675 (T-133) tiene dos: con y sin años por hijos.
+ * trae las dos lecturas. Aeronavegantes, la Antártida y un caso con más de una actividad tienen el suyo (T-139). Para las
+ * demás tareas penosas, discapacidad o ceguera, minas subterráneas, que cumple por el régimen general. La jubilación de la
+ * Ley 27.675 (T-133) tiene dos: con y sin años por hijos.
  */
 export function initialExample(body: Request) {
-  const differential = body.servicios.find((service) => service.regimen_diferencial)?.regimen_diferencial
+  const regimes = new Set(body.servicios.flatMap((service) => service.regimen_diferencial ?? []))
+  const [differential] = regimes
   const special = body.regimen_especial
   if (body.prestacion === 'jubilacion_ley_27675') {
     return body.afiliado.hijos ? 'jubilacion_ley_27675_con_hijos' : 'jubilacion_ley_27675'
@@ -50,6 +52,9 @@ export function initialExample(body: Request) {
     if (body.regimen === 'docente' && proratesTeaching(special)) return 'docente_con_prorrateo'
     return 'regimen_docente'
   }
+  if (regimes.size > 1 || body.servicios.some((service) => service.actividad_diferencial)) return 'dos_actividades_diferenciales'
+  if (body.actividad_diferencial === 'decreto_4257_art3') return 'aeronavegante'
+  if (body.actividad_diferencial === 'decreto_4257_art4') return 'antartida'
   if (differential === 'construccion') return 'construccion_prorrateo_subsidiario'
   if (differential === 'rural') return 'regimen_diferencial_rural'
   if (body.servicios.some((service) => service.declaracion_insalubridad)) return 'insalubre_con_declaracion_posterior'

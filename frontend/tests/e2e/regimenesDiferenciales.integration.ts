@@ -1,8 +1,12 @@
 import { expect, test } from './fixtures'
 import {
-  calculateConstruction, calculateEquivalence, calculateHazardous, calculateInsalubrity, calculateManual, calculateOil, calculateTrucker,
-  expectEquivalence, expectGeneralRules, expectInsalubrity, expectSubsidiaryProration,
+  calculateAntarctic, calculateConstruction, calculateEquivalence, calculateFlight, calculateHazardous, calculateInsalubrity,
+  calculateManual, calculateOil, calculateTrucker, calculateTwoActivities, expectAntarctic, expectEquivalence, expectFlight,
+  expectGeneralRules, expectInsalubrity, expectSubsidiaryProration, expectTwoActivities,
 } from './regimenesDiferenciales'
+import flightResult from '../../../contracts/ejemplos/haber-inicial-aeronavegante.resultado.json' with { type: 'json' }
+import antarcticResult from '../../../contracts/ejemplos/haber-inicial-antartida.resultado.json' with { type: 'json' }
+import twoActivitiesResult from '../../../contracts/ejemplos/haber-inicial-dos-diferenciales.resultado.json' with { type: 'json' }
 import constructionResult from '../../../contracts/ejemplos/haber-inicial-construccion.resultado.json' with { type: 'json' }
 import equivalenceResult from '../../../contracts/ejemplos/haber-inicial-equivalencia-diferencial.resultado.json' with { type: 'json' }
 import insalubrityResult from '../../../contracts/ejemplos/haber-inicial-insalubre.resultado.json' with { type: 'json' }
@@ -50,4 +54,20 @@ test('30 años en boca de pozo dan el ejemplo del contrato, con las dos lecturas
   const response = await calculateEquivalence(page)
   expect(await response.json()).toEqual(equivalenceResult.value)
   await expectEquivalence(page)
+})
+
+// T-141 (#393) contra FastAPI: los dorados de T-139.
+test('un aeronavegante da el ejemplo del contrato', async ({ page }) => {
+  expect(await (await calculateFlight(page)).json()).toEqual(flightResult.value)
+  await expectFlight(page)
+})
+
+test('la Antártida da el ejemplo del contrato', async ({ page }) => {
+  expect(await (await calculateAntarctic(page)).json()).toEqual(antarcticResult.value)
+  await expectAntarctic(page)
+})
+
+test('dos actividades dan el ejemplo del contrato', async ({ page }) => {
+  expect(await (await calculateTwoActivities(page)).json()).toEqual(twoActivitiesResult.value)
+  await expectTwoActivities(page)
 })

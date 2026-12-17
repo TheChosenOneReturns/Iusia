@@ -26,6 +26,7 @@ from decimal import Decimal
 from motor import criterios, formato
 from motor.actualizacion import DatosFaltantes
 from motor.movilidad import ResultadoMovilidad
+from motor.servicios import duracion
 from motor.tipos import (
     ErrorDeSolicitud,
     Paso,
@@ -35,6 +36,7 @@ from motor.tipos import (
     texto_decimal,
     texto_monto,
 )
+from motor.varias_actividades import sin_actividad_ausente
 from tablas import SinDatos
 from tablas.periodos import sumar_meses
 from tablas.remuneraciones import periodo_de_cese
@@ -50,6 +52,10 @@ AVISO_SIN_PROYECCION = (
     "Cada fecha usa los servicios y las remuneraciones cargados hasta ese día: no se proyectan "
     "meses que no están cargados. Para ver un mes posterior, cargá sus remuneraciones y mové la "
     "fecha de cese."
+)
+AVISO_HORAS_DE_VUELO = (
+    "Horas de vuelo: si la fecha corta un servicio, sus horas se toman en proporción a los días "
+    "que quedan. Las reales salen del certificado de la autoridad aeronáutica."
 )
 AVISO_RECORTE = "El rango se recortó a los meses que cubren el índice y los montos cargados."
 
@@ -208,10 +214,17 @@ def _validar(s: SolicitudHaberInicial) -> None:
         )
 
 
+def _cortado(sv: Servicio, fecha: date) -> Servicio:
+    """El servicio hasta `fecha`, con las horas de vuelo en proporción a los días que quedan."""
+    if sv.hasta <= fecha:
+        return sv
+    dias, total = duracion(sv.desde, fecha).total_dias, duracion(sv.desde, sv.hasta).total_dias
+    horas = (replace(h, horas=h.horas * dias // total) for h in sv.horas_vuelo)
+    return replace(sv, hasta=fecha, horas_vuelo=tuple(h for h in horas if h.horas))
+
+
 def _servicios_hasta(servicios: tuple[Servicio, ...], fecha: date) -> tuple[Servicio, ...]:
-    cortados = tuple(
-        replace(sv, hasta=min(sv.hasta, fecha)) for sv in servicios if sv.desde <= fecha
-    )
+    cortados = tuple(_cortado(sv, fecha) for sv in servicios if sv.desde <= fecha)
     if not cortados:
         raise ErrorDeSolicitud(
             f"Con el cese el {formato.fecha(fecha)} no queda ningún servicio: todos empiezan "
@@ -259,13 +272,9 @@ def _calcular(
     s: SolicitudHaberInicial, fecha: date, alta: str, calc: Calculadora
 ) -> ResultadoHaberInicial:
     cargada = fecha == s.fecha_cese
-    otra = replace(
-        s,
-        fecha_cese=fecha,
-        periodo_alta=alta,
-        servicios=s.servicios if fecha >= s.fecha_cese else _servicios_hasta(s.servicios, fecha),
-        detalle_promedio=False,
-    )
+    otra = replace(s, fecha_cese=fecha, periodo_alta=alta, detalle_promedio=False)
+    if fecha < s.fecha_cese:
+        otra = sin_actividad_ausente(replace(otra, servicios=_servicios_hasta(s.servicios, fecha)))
     prefijo = f"Con el cese el {formato.fecha(fecha)}{' (el cargado)' if cargada else ''}"
     try:
         return calc.haber_inicial(otra)
@@ -400,6 +409,8 @@ def comparar_fechas_de_cese(
         )
     if recortado:
         advertencias.append(AVISO_RECORTE)
+    if any(sv.horas_vuelo and fechas[0] < sv.hasta for sv in s.servicios):
+        advertencias.append(AVISO_HORAS_DE_VUELO)
     return ResultadoFechasDeCese(
         fecha_cese_cargada=s.fecha_cese,
         periodo_comparacion=periodo,
