@@ -33,11 +33,14 @@ function proratesTeaching({ anios_servicios_regimen: years = 0, anios_frente_a_a
  * Con servicios diferenciales: construcción (T-48, prorrateo subsidiario), rural, petroleros, camioneros autónomos y la
  * declaración de insalubridad (T-121). Un petrolero sin servicios comunes pide el de los años equivalentes (T-127), que
  * trae las dos lecturas. Para las demás tareas penosas, discapacidad o ceguera, minas subterráneas, que cumple por el
- * régimen general.
+ * régimen general. La jubilación de la Ley 27.675 (T-133) tiene dos: con y sin años por hijos.
  */
 export function initialExample(body: Request) {
   const differential = body.servicios.find((service) => service.regimen_diferencial)?.regimen_diferencial
   const special = body.regimen_especial
+  if (body.prestacion === 'jubilacion_ley_27675') {
+    return body.afiliado.hijos ? 'jubilacion_ley_27675_con_hijos' : 'jubilacion_ley_27675'
+  }
   if (special) {
     if (special.simultaneidad) return 'universitaria_simultanea'
     if (body.regimen === 'magistrado' || body.regimen === 'servicio_exterior') return 'magistrado_por_cargos'

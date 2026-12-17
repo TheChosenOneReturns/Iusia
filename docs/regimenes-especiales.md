@@ -630,7 +630,7 @@ Es el ejemplo dorado `haber-inicial-equivalencia-diferencial`.
 | Dos regímenes diferenciales en un caso | 422 | — | — | — | — | — | — |
 | Equivalencia diferencial para la PC y la PAP | Con la etapa 3, como reclamo posible; el haber usa los años reales | — | — | — | — | — | — |
 | Bonificación de la Ley 20.475 art. 5 | No | — | — | — | — | — | — |
-| Ley 27.675 | No | — | — | — | — | — | — |
+| Ley 27.675 | Con la etapa 5 (`prestacion: jubilacion_ley_27675`) | — | — | General (correcto) | General (correcto) | Sí | Sí |
 | Prorrateo docente mixto | Con la etapa 4 | — | — | — | — | — | — |
 | Derechos adquiridos antes de la Ley 27.546; Ley 22.955 | No (422) | — | — | — | — | — | — |
 
@@ -823,7 +823,8 @@ Es el ejemplo dorado `haber-inicial-equivalencia-diferencial`.
 - **Avisos:** la incompatibilidad con la relación de dependencia (art. 27).
 - **Haber y movilidad:** el general, con la movilidad del art. 32.
 - **Módulo:** `motor/ley_27675.py`, que reutiliza `calcular_haber_inicial` con otros requisitos.
-- **Dorado:** `haber-inicial-ley-27675`. Un test: con 49 años no cumple.
+- **Dorados:** `haber-inicial-ley-27675` y `haber-inicial-ley-27675-hijos`. Un test: con 49 años no cumple.
+- **Años por hijos:** cuentan para los 20, con un aviso y el criterio pendiente `HIJOS_EN_LA_LEY_27675`. El art. 22 bis de la Ley 24.241 los admite para llegar a la PBU, que integra esta jubilación; ninguna norma leída lo dice en forma expresa.
 - **Qué ve el usuario:** «Jubilación especial (Ley 27.675)» como prestación, con la fecha del diagnóstico. Iusia no guarda datos de salud fuera del caso cifrado.
 
 #### F. Aeronavegantes, Antártida y dos regímenes diferenciales (etapa 6)
@@ -876,7 +877,7 @@ Es el ejemplo dorado `haber-inicial-equivalencia-diferencial`.
 | 2 | Movilidad y liquidación de los especiales (B) | Incorrecto: liquida con la movilidad general | Todos los jubilados de los 5 regímenes | *Gemelli*, *Siri*, *Tagliotti*, *Liceaga*, *Catoira*, CFSS 2011 | Media | No | Contrato, backend y pantalla |
 | 3 | Equivalencia 30/N_dif para la PC y la PAP (C) | Incompleto: no ofrece el reclamo | Diferenciales con N_dif < 30 | A favor: *López*, *Nieva*, *Broca*. En contra: *Von Diezelski* (mayoría), *Gómez* | Baja | Hecha: se informan las dos lecturas | Contrato, backend y pantalla |
 | 4 | Prorrateo docente mixto (D) | Incompleto: el caso no cumple | Docentes con servicios comunes | *Tacconi* (no trata el prorrateo) | Media | Hecha: las normas docentes dan la fórmula | Contrato, backend y pantalla |
-| 5 | Ley 27.675 (E) | No existe | Casos puntuales | — | Baja | No | Contrato, backend y pantalla |
+| 5 | Ley 27.675 (E) | No existe | Casos puntuales | — | Baja | Hecha | Contrato, backend y pantalla |
 | 6 | Aeronavegantes, Antártida y dos regímenes (F) | No existe o 422 | Casos puntuales | — | Media-alta | Sí | Contrato, backend y pantalla |
 | 7 | Invalidez y pensión en los especiales (G) | Incorrecto: calcula como general | Casos puntuales | — | Alta | Hecha en las leyes; falta la liquidación de ANSES | Contrato, backend y pantalla |
 | 8 | Derechos adquiridos y regímenes derogados (H) | 422 | Pocos casos | *Justo*, *Brochetta*, *Cassella* | Alta | Sí | Contrato, backend y pantalla |

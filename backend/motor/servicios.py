@@ -6,7 +6,7 @@ from datetime import date, timedelta
 from fractions import Fraction
 
 from motor import criterios
-from motor.tipos import ErrorDeSolicitud, Servicio, TipoServicio
+from motor.tipos import Afiliado, ErrorDeSolicitud, Servicio, TipoServicio
 
 FECHA_CORTE_PC = date(1994, 7, 1)
 """Primer día del tramo PAP. Los servicios anteriores computan para la PC (Ley 24.241 arts. 23 y 24)
@@ -180,6 +180,44 @@ def computar(servicios: tuple[Servicio, ...], corte: date = FECHA_CORTE_PC) -> C
         pap={t: d.anios_computables for t, d in tramos["pap"].items()},
         anios_con_aportes=total.anios,
     )
+
+
+@dataclass(frozen=True)
+class ServiciosAcreditados:
+    """Cómo se llega a los años de servicio exigidos y cuántos faltan."""
+
+    faltan: int
+    por_hijos: int
+    por_edad: int
+    detalle: str
+
+
+def acreditar_servicios(
+    anios: int, exigidos: int, afiliado: Afiliado, edad: int, edad_ordinaria: int
+) -> ServiciosAcreditados:
+    """Los años con aportes más los que completan el requisito, en este orden: por hijos (Ley
+    24.241 art. 22 bis, solo la mujer) y por exceso de edad sobre `edad_ordinaria` (art. 19)."""
+    faltan = max(0, exigidos - anios)
+    hijos = afiliado.hijos
+    anios_por_hijos = 0
+    if afiliado.sexo == "mujer":
+        # Decreto 475/2021: 1 año por hijo, 2 por adopción, +1 por discapacidad, +2 por AUH.
+        anios_por_hijos = (
+            hijos.nacidos + 2 * hijos.adoptados + hijos.con_discapacidad + 2 * hijos.con_auh
+        )
+    por_hijos = min(anios_por_hijos, faltan)
+    faltan -= por_hijos
+
+    # Ley 24.241 art. 19: 2 años de edad excedente compensan 1 año de servicio faltante.
+    por_edad = min(max(0, edad - edad_ordinaria) // 2, faltan)
+    faltan -= por_edad
+
+    partes = [f"{anios} años"]
+    if por_hijos:
+        partes.append(f"{por_hijos} por hijos")
+    if por_edad:
+        partes.append(f"{por_edad} por exceso de edad")
+    return ServiciosAcreditados(faltan, por_hijos, por_edad, " + ".join(partes))
 
 
 def servicios_en_los_ultimos_anios(servicios: tuple[Servicio, ...], cese: date, anios: int) -> int:

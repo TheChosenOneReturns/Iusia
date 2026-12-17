@@ -7,7 +7,7 @@ antes de los topes. Ver docs/informe-tecnico-haber-jubilatorio.md, secciones 3, 
 from dataclasses import dataclass, replace
 from decimal import Decimal
 
-from motor import criterios, formato
+from motor import criterios, formato, ley_27675
 from motor.actualizacion import (
     DetallePromedio,
     FuenteDeActualizacion,
@@ -48,6 +48,7 @@ from motor.servicios import (
     FUENTE_URL_CORTE_PC,
     NORMA_CORTE_PC,
     Computo,
+    acreditar_servicios,
     computar,
     edad_cumplida,
     servicios_en_los_ultimos_anios,
@@ -133,6 +134,8 @@ def _afiliacion_autonomo(s: SolicitudHaberInicial) -> list[Requisito]:
 
 
 def _requisitos(s: SolicitudHaberInicial, computo: Computo) -> list[Requisito]:
+    if s.prestacion == ley_27675.PRESTACION:
+        return ley_27675.requisitos(s, computo)
     edad = edad_cumplida(s.afiliado.fecha_nacimiento, s.fecha_cese)
     genero = "varón" if s.afiliado.sexo == "varon" else "mujer"
     anios = computo.anios_con_aportes
@@ -160,27 +163,7 @@ def _requisitos(s: SolicitudHaberInicial, computo: Computo) -> list[Requisito]:
         ]
 
     edad_exigida = EDAD_JUBILACION[s.afiliado.sexo]
-    faltan = max(0, ANIOS_SERVICIO - anios)
-
-    hijos = s.afiliado.hijos
-    anios_por_hijos = 0
-    if s.afiliado.sexo == "mujer":
-        # Decreto 475/2021: 1 año por hijo, 2 por adopción, +1 por discapacidad, +2 por AUH.
-        anios_por_hijos = (
-            hijos.nacidos + 2 * hijos.adoptados + hijos.con_discapacidad + 2 * hijos.con_auh
-        )
-    usados_por_hijos = min(anios_por_hijos, faltan)
-    faltan -= usados_por_hijos
-
-    # Ley 24.241 art. 19: 2 años de edad excedente compensan 1 año de servicio faltante.
-    compensacion = min(max(0, edad - edad_exigida) // 2, faltan)
-    faltan -= compensacion
-
-    partes = [f"{anios} años"]
-    if usados_por_hijos:
-        partes.append(f"{usados_por_hijos} por hijos")
-    if compensacion:
-        partes.append(f"{compensacion} por exceso de edad")
+    acreditados = acreditar_servicios(anios, ANIOS_SERVICIO, s.afiliado, edad, edad_exigida)
     return [
         Requisito(
             "Edad",
@@ -189,8 +172,8 @@ def _requisitos(s: SolicitudHaberInicial, computo: Computo) -> list[Requisito]:
         ),
         Requisito(
             "Servicios con aportes",
-            faltan == 0,
-            f"{' + '.join(partes)}; se exigen {ANIOS_SERVICIO}.",
+            acreditados.faltan == 0,
+            f"{acreditados.detalle}; se exigen {ANIOS_SERVICIO}.",
         ),
     ]
 
@@ -551,18 +534,23 @@ def _alternativas(
 
     Sin los requisitos de la prestación pedida: la edad avanzada (si se pidió la ordinaria, en el
     régimen general y sin servicios diferenciales, que solo admiten la ordinaria) y la PUAM. Con la
-    edad avanzada pedida, también la jubilación ordinaria, que no reduce la PBU.
+    edad avanzada pedida, también la jubilación ordinaria, que no reduce la PBU. Sin los de la Ley
+    27.675, la ordinaria, la edad avanzada y la PUAM; al revés no se sugiere, porque la API no sabe
+    si hay un diagnóstico.
     """
     cumple = all(r.cumple for r in requisitos)
     alternativas = []
-    otra = "jubilacion_ordinaria" if s.prestacion == "edad_avanzada" else "edad_avanzada"
+    otras = {
+        "edad_avanzada": ("jubilacion_ordinaria",),
+        ley_27675.PRESTACION: ("jubilacion_ordinaria", "edad_avanzada"),
+    }.get(s.prestacion, ("edad_avanzada",))
     general = s.regimen == "general" and regimen_de(s.servicios) is None
     if general and (s.prestacion == "edad_avanzada" or not cumple):
-        try:
-            resultado = calcular(replace(s, prestacion=otra))
-        except ErrorDeSolicitud:
-            resultado = None
-        if resultado is not None:
+        for otra in otras:
+            try:
+                resultado = calcular(replace(s, prestacion=otra, fecha_diagnostico=None))
+            except ErrorDeSolicitud:
+                continue
             alternativas.append(
                 alternativa_calculada(otra, resultado.requisitos, resultado.haber_inicial)
             )
@@ -603,6 +591,7 @@ def calcular_haber_inicial(
         raise ErrorDeSolicitud("otras_prestaciones no puede ser negativo.")
     if s.fecha_solicitud is not None and s.fecha_solicitud <= s.afiliado.fecha_nacimiento:
         raise ErrorDeSolicitud("fecha_solicitud tiene que ser posterior a la fecha de nacimiento.")
+    ley_27675.verificar(s)
 
     computo = computar(s.servicios)
     regimen_diferencial = regimen_de(s.servicios)
@@ -650,10 +639,11 @@ def calcular_haber_inicial(
         # Con servicios diferenciales cambian los requisitos; el haber sigue las reglas generales.
         requisitos = requisitos_diferenciales if diferencial else _requisitos(s, computo)
         sin_topes = haber_general
+        norma_haber = (
+            ley_27675.NORMA_HABER if s.prestacion == ley_27675.PRESTACION else "Ley 24.241 art. 17"
+        )
         pasos_haber = (
-            Paso(
-                "Haber sin topes", str(sin_topes), "pesos", "PBU + PC + PAP", "Ley 24.241 art. 17"
-            ),
+            Paso("Haber sin topes", str(sin_topes), "pesos", "PBU + PC + PAP", norma_haber),
         )
     else:
         # Regímenes especiales (#88): suplemento sobre el haber general otorgado y, según el
@@ -730,6 +720,8 @@ def calcular_haber_inicial(
         advertencias.extend(especial.advertencias)
     if diferencial is not None:
         advertencias.extend(diferencial.advertencias)
+    if s.prestacion == ley_27675.PRESTACION:
+        advertencias.extend(ley_27675.avisos(s, computo))
     if not all(r.cumple for r in requisitos):
         advertencias.append(AVISO_REQUISITOS)
 

@@ -1,0 +1,24 @@
+{
+  "summary": "Dorado: jubilación especial de la Ley 27.675. Varón de 52 años con 22 de servicios y 12 desde el diagnóstico, al pedirla (datos ficticios)",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "prestacion": "jubilacion_ley_27675",
+    "criterio_actualizacion": "oficial",
+    "afiliado": {
+      "sexo": "varon",
+      "fecha_nacimiento": "1974-05-20"
+    },
+    "servicios": [
+      {
+        "desde": "2004-11-01",
+        "hasta": "2026-10-31",
+        "tipo": "dependencia",
+        "con_aportes": true
+      }
+    ],
+    "promedio_actualizado": "1200000.00",
+    "fecha_solicitud": "2026-10-31",
+    "fecha_diagnostico": "2014-03-15"
+  }
+}

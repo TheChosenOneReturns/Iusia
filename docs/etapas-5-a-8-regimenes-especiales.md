@@ -12,12 +12,12 @@ El plan tiene ocho etapas. Las cuatro primeras están en `main` y faltan cuatro.
 | 2 | Movilidad propia de los regímenes especiales | En `main` (#358) |
 | 3 | Años diferenciales equivalentes, como reclamo posible | En `main` (#364) |
 | 4 | Prorrateo docente con servicios comunes | En `main` (#375) |
-| **5** | **Jubilación especial por VIH o hepatitis (Ley 27.675)** | **Falta. Normas leídas: se puede empezar** |
+| **5** | **Jubilación especial por VIH o hepatitis (Ley 27.675)** | **Hecha: contrato (#379), backend (#380) y pantalla (#381)** |
 | **6** | **Aeronavegantes, Antártida y dos regímenes en un caso** | **Falta. Queda una norma sin leer** |
 | **7** | **Invalidez y pensión en los regímenes especiales** | **Falta. Leyes leídas; falta ver cómo lo paga ANSES** |
 | **8** | **Derechos adquiridos y regímenes derogados** | **Falta. Textos anteriores leídos en parte** |
 
-El motor está en la versión 1.4.0, con 51 criterios, todos pendientes de validación.
+El motor está en la versión 1.4.0, con 52 criterios, todos pendientes de validación.
 
 **Orden recomendado: 5, 7, 6 y 8.**
 
@@ -39,7 +39,7 @@ Cada etapa lleva tres PR, en este orden. Los dominios son los de [`AGENTS.md`](.
 
 ## 3. Etapa 5: jubilación especial de la Ley 27.675
 
-**Hoy:** Iusia no la ofrece. `prestacion` solo admite `jubilacion_ordinaria` y `edad_avanzada`.
+**Hoy:** la API la calcula con `prestacion: jubilacion_ley_27675`, y la carga del caso la ofrece como «Jubilación especial (Ley 27.675)».
 
 ### Qué dice la norma
 
@@ -61,23 +61,23 @@ Cada etapa lleva tres PR, en este orden. Los dominios son los de [`AGENTS.md`](.
 
 **Contrato**
 
-- [ ] `HaberInicialSolicitud.prestacion` suma `jubilacion_ley_27675`.
-- [ ] Campo nuevo `fecha_diagnostico`, obligatorio solo con esa prestación. `fecha_solicitud` ya existe y pasa a ser obligatoria en este caso.
-- [ ] Ejemplo dorado `haber-inicial-ley-27675`, con su control en `contracts-ci.yml`.
+- [x] `HaberInicialSolicitud.prestacion` suma `jubilacion_ley_27675`.
+- [x] Campo nuevo `fecha_diagnostico`, obligatorio solo con esa prestación. `fecha_solicitud` ya existe y pasa a ser obligatoria en este caso.
+- [x] Ejemplos dorados `haber-inicial-ley-27675` y `haber-inicial-ley-27675-hijos`, con su control en `contracts-ci.yml`.
 
 **Backend**
 
-- [ ] `motor/ley_27675.py` con los tres requisitos. El haber lo calcula `calcular_haber_inicial`, como siempre.
-- [ ] La edad y los años desde el diagnóstico se miden a la `fecha_solicitud`, no al cese.
-- [ ] La compensación de 2 años de edad por 1 de servicios, solo desde la edad ordinaria.
-- [ ] Avisos: la incompatibilidad, la condición de la hepatitis, la declaración jurada y la prorrata si otra caja otorga el beneficio (Res. SSS 42/2022 art. 2).
-- [ ] Responder 422 si llega junto con un régimen especial o con servicios diferenciales, hasta resolver el punto 2 de «Para resolver».
+- [x] `motor/ley_27675.py` con los tres requisitos. El haber lo calcula `calcular_haber_inicial`, como siempre.
+- [x] La edad y los años desde el diagnóstico se miden a la `fecha_solicitud`, no al cese.
+- [x] La compensación de 2 años de edad por 1 de servicios, solo desde la edad ordinaria.
+- [x] Avisos: la incompatibilidad, la condición de la hepatitis, la declaración jurada y la prorrata si otra caja otorga el beneficio (Res. SSS 42/2022 art. 2).
+- [x] Responder 422 si llega junto con un régimen especial o con servicios diferenciales, hasta resolver el punto 2 de «Para resolver».
 
 **Pantalla**
 
-- [ ] «Jubilación especial (Ley 27.675)» en la lista de prestaciones de `CaseWizard.tsx`, con su nombre en `caseLabels.ts` y `haberLabels.ts`.
-- [ ] La fecha del diagnóstico y la de la solicitud, solo con esa prestación.
-- [ ] No pedir qué enfermedad es: para el cálculo alcanza la fecha. Es un dato de salud y queda solo en el caso cifrado. La verificación pública de una constancia hoy no muestra la solicitud, y tiene que seguir así.
+- [x] «Jubilación especial (Ley 27.675)» en la lista de prestaciones de `CaseWizard.tsx`, con su nombre en `caseLabels.ts`. `haberLabels.ts` no cambia: nombra las otras vías, y la API nunca ofrece esta como alternativa.
+- [x] La fecha del diagnóstico y la de la solicitud, solo con esa prestación.
+- [x] No pedir qué enfermedad es: para el cálculo alcanza la fecha. Es un dato de salud y queda solo en el caso cifrado. La verificación pública de una constancia hoy no muestra la solicitud, y tiene que seguir así. El PDF sellado sí la lleva adjunta, con la fecha del diagnóstico: la carga lo avisa.
 
 ### Casos que tienen que andar (ficticios)
 
@@ -91,8 +91,9 @@ Cada etapa lleva tres PR, en este orden. Los dominios son los de [`AGENTS.md`](.
 
 ### Para resolver
 
-1. Si los años por hijos del Decreto 475/2021 cuentan para los 20 años. Las normas leídas no lo dicen.
+1. Si los años por hijos del Decreto 475/2021 cuentan para los 20 años. Las normas leídas no lo dicen en forma expresa. Iusia los cuenta, con un aviso y el criterio pendiente `HIJOS_EN_LA_LEY_27675`: el art. 22 bis de la Ley 24.241 los admite para llegar a la PBU, que integra esta jubilación.
 2. Cómo se liquida junto con el suplemento de un régimen especial (art. 3 de la resolución).
+3. El retiro y la pensión de estas personas (art. 4 de la resolución). Con 20 años de servicios son aportantes regulares; con 10, alcanzan 12 meses de aportes en los últimos 60. Iusia todavía aplica la regla general: conviene sumarlo en la etapa 7.
 
 ## 4. Etapa 6: aeronavegantes, Antártida y dos regímenes en un caso
 
@@ -264,7 +265,7 @@ No entran en ninguna etapa, pero conviene no perderlos.
 
 ## 8. Cómo se trabaja cada etapa
 
-1. Partir de `origin/main` actualizado y leer los PR abiertos. La última tarea usada es T-132.
+1. Partir de `origin/main` actualizado y leer los PR abiertos. La última tarea usada es T-135.
 2. Abrir un issue por PR. Orden: contrato, backend, pantalla.
 3. Si una norma no respalda el diseño, parar y avisarle al humano antes de programar. Si hay dos lecturas con respaldo, mostrar las dos, como en la etapa 3.
 4. Todo criterio sin validar entra como `pendiente` en `backend/data/criterios.csv`, y el resultado lo avisa.

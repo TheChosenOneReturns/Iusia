@@ -25,7 +25,7 @@ const childCount = z.string()
 export const detailsSchema = z.object({
   periodo_alta: month,
   fecha_cese: date,
-  prestacion: z.enum(['jubilacion_ordinaria', 'edad_avanzada']),
+  prestacion: z.enum(['jubilacion_ordinaria', 'edad_avanzada', 'jubilacion_ley_27675']),
   criterio_actualizacion: z.enum(['oficial', 'judicial_isbic']),
   afiliado: z.object({
     sexo: z.string().pipe(z.enum(['mujer', 'varon'], { message: 'Elegí el dato que figura en el caso.' })),
@@ -42,10 +42,25 @@ export const detailsSchema = z.object({
   /** Zona de residencia para la bonificación de la Ley 19.485 (contrato T-67). Vacío no viaja. */
   zona_austral: z.string().optional().transform((value) => value || undefined)
     .pipe(z.enum(Object.keys(zonasAustrales) as [ZonaAustral, ...ZonaAustral[]]).optional()),
+  /**
+   * Solo con la jubilación de la Ley 27.675, que las exige (contrato T-133). En el borrador, la de la solicitud es la
+   * misma de las ventanas diferenciales (`carga.fechaSolicitud`).
+   */
+  fecha_solicitud: date.optional(),
+  fecha_diagnostico: date.optional(),
 }).refine(
   ({ afiliado, fecha_cese }) => afiliado.fecha_nacimiento <= fecha_cese,
   { path: ['fecha_cese'], message: 'El cese debe ser igual o posterior al nacimiento.' },
-)
+).superRefine(({ prestacion, afiliado, fecha_solicitud: requested, fecha_diagnostico: diagnosed }, context) => {
+  if (prestacion !== 'jubilacion_ley_27675') return
+  const issue = (field: 'fecha_solicitud' | 'fecha_diagnostico', message: string) =>
+    context.addIssue({ code: 'custom', path: [field], message })
+  if (!requested) issue('fecha_solicitud', 'Ingresá la fecha de la solicitud.')
+  else if (requested <= afiliado.fecha_nacimiento) issue('fecha_solicitud', 'La solicitud debe ser posterior al nacimiento.')
+  if (!diagnosed) issue('fecha_diagnostico', 'Ingresá la fecha del diagnóstico.')
+  else if (diagnosed < afiliado.fecha_nacimiento) issue('fecha_diagnostico', 'El diagnóstico no puede ser anterior al nacimiento.')
+  else if (requested && diagnosed > requested) issue('fecha_diagnostico', 'El diagnóstico no puede ser posterior a la solicitud.')
+})
 
 /** El acto que declaró insalubre el lugar del servicio (contrato T-121). */
 const insalubrityDeclarationSchema = z.object({
