@@ -5,6 +5,9 @@ derecho. El IB es el promedio mensual de las remuneraciones de los 60 meses prev
 (el mes de la invalidez y los 59 anteriores), con el tope de la base imponible máxima de cada mes y
 actualizadas con el mismo índice que el haber inicial, tomando la fecha de invalidez como cese.
 
+Con un régimen especial y la persona en funciones, a ese haber se le suma el suplemento hasta el
+82 % u 85 % de la base del régimen (`motor/especial_en_contingencia.py`, T-137).
+
 Garantías del alta (T-45, #110): el suplemento del art. 125 bis cubre el retiro con aportes
 regulares (Res. SSS 25-E/2017 art. 2 inc. b) y el bono suma las otras prestaciones del titular.
 
@@ -23,16 +26,29 @@ from motor.actualizacion import (
     SinCoeficientesCargados,
     texto_sin_sac,
 )
+from motor.especial_en_contingencia import (
+    aviso_condicion,
+    aviso_en_funciones,
+    aviso_sin_funciones,
+    condicion_en_funciones,
+    requisito_edad,
+    requisito_en_funciones,
+    retiro_especial,
+    validar_en_actividad,
+)
 from motor.garantias import Garantias, garantias_del_alta
 from motor.haber_inicial import EDAD_JUBILACION
 from motor.servicios import edad_cumplida
 from motor.tipos import (
     Afiliado,
     CriterioActualizacion,
+    DatosContingencia,
     ErrorDeSolicitud,
     Paso,
+    Regimen,
     Remuneracion,
     Requisito,
+    ResultadoRegimenEspecial,
     TopeAplicado,
     texto_monto,
 )
@@ -81,6 +97,8 @@ class SolicitudRetiroInvalidez:
     """Concurrencia de haberes: solo entra en el H del bono."""
     zona_austral: str | None = None
     """Zona de residencia: suma la bonificación de la Ley 19.485 (criterio: AVISO_ZONA_RETIRO)."""
+    regimen: Regimen = "general"
+    regimen_especial: DatosContingencia | None = None
 
 
 @dataclass(frozen=True)
@@ -101,6 +119,7 @@ class ResultadoRetiroInvalidez:
     advertencias: tuple[str, ...]
     version_datos: str
     garantias: Garantias = Garantias(None, None)
+    regimen_especial: ResultadoRegimenEspecial | None = None
 
     @property
     def total_mensual(self) -> Decimal:
@@ -124,6 +143,11 @@ class ResultadoRetiroInvalidez:
             "haber_minimo": texto_monto(self.haber_minimo),
             "haber_maximo": texto_monto(self.haber_maximo),
             **self.garantias.a_contrato(self.haber_inicial),
+            **(
+                {"regimen_especial": self.regimen_especial.a_contrato()}
+                if self.regimen_especial is not None
+                else {}
+            ),
             "requisitos": [
                 {"requisito": r.requisito, "cumple": r.cumple, "detalle": r.detalle}
                 for r in self.requisitos
@@ -195,25 +219,30 @@ def ingreso_base(
     )
 
 
-def _requisitos(s: SolicitudRetiroInvalidez) -> list[Requisito]:
+def _requisitos(s: SolicitudRetiroInvalidez, regimen: str | None) -> list[Requisito]:
+    """`regimen` es el especial que se aplica; None en el general."""
     edad = edad_cumplida(s.afiliado.fecha_nacimiento, s.fecha_invalidez)
     exigida = EDAD_JUBILACION[s.afiliado.sexo]
     genero = "varón" if s.afiliado.sexo == "varon" else "mujer"
     alcanzo = "ya alcanzó" if edad >= exigida else "no alcanzó"
     incapacidad = formato.decimal_coma(s.porcentaje_incapacidad.normalize())
-    return [
+    requisitos = [
         Requisito(
             "Incapacidad",
             s.porcentaje_incapacidad >= INCAPACIDAD_MINIMA,
             f"{incapacidad} % de incapacidad; se exige {INCAPACIDAD_MINIMA} % o más.",
         ),
-        Requisito(
+        (requisito_edad(regimen, edad) if regimen is not None else None)
+        or Requisito(
             "Edad",
             edad < exigida,
             f"{edad} años a la invalidez; {alcanzo} los {exigida} de la jubilación ordinaria "
             f"({genero}).",
         ),
     ]
+    if regimen is not None:
+        requisitos.append(requisito_en_funciones(regimen))
+    return requisitos
 
 
 def _con(preposicion: str, momento: str) -> str:
@@ -320,6 +349,12 @@ def calcular_retiro_invalidez(
         raise ErrorDeSolicitud(f"Condición de aportante desconocida: {s.condicion_aportante}.")
     if s.otras_prestaciones < 0:
         raise ErrorDeSolicitud("otras_prestaciones no puede ser negativo.")
+    datos_regimen = validar_en_actividad(
+        s.regimen, s.regimen_especial, s.periodo_alta, s.fecha_invalidez, en_retiro=True
+    )
+    condicion_declarada = s.condicion_aportante
+    if datos_regimen is not None:
+        s = replace(s, condicion_aportante=condicion_en_funciones(s.regimen, s.condicion_aportante))
 
     ib, meses, paso_ib = paso_ingreso_base(
         s.remuneraciones,
@@ -332,8 +367,14 @@ def calcular_retiro_invalidez(
     proporcion = porcentaje / 100
     haber = formato.redondear(proporcion * ib)
     topes = aplicar_topes(haber, montos, "Haber inicial")
-    if topes.tope != "ninguno":
+    especial = None
+    if datos_regimen is not None:
+        especial = retiro_especial(
+            s.regimen, datos_regimen, s.periodo_alta, s.fecha_invalidez, haber, montos
+        )
+    elif topes.tope != "ninguno":
         criterios.aplicar(criterios.TOPES_EN_RETIRO_Y_PENSION)
+    haber_inicial = especial.haber if especial is not None else topes.haber
 
     if s.condicion_aportante == "regular":
         formula_porcentaje = "Aportante regular: 70 % (irregular con derecho: 50 %)"
@@ -356,11 +397,20 @@ def calcular_retiro_invalidez(
             formula=f"{formato.decimal_coma(formato.redondear(proporcion))} × {formato.pesos(ib)}",
             norma="Ley 24.241 arts. 48 y 97",
         ),
-        topes.paso,
+        *(especial.pasos if especial is not None else (topes.paso,)),
     )
 
-    requisitos = _requisitos(s)
-    advertencias = [AVISO_CONDICION.format(condicion=NOMBRE_CONDICION[s.condicion_aportante])]
+    requisitos = _requisitos(s, s.regimen if especial is not None else None)
+    if especial is not None:
+        advertencias = [
+            aviso_en_funciones(s.regimen, "incapacitarse"),
+            aviso_condicion(s.regimen, condicion_declarada),
+            *especial.advertencias,
+        ]
+    else:
+        advertencias = [AVISO_CONDICION.format(condicion=NOMBRE_CONDICION[s.condicion_aportante])]
+        if s.regimen != "general":
+            advertencias.insert(0, aviso_sin_funciones(s.regimen))
     if s.ingreso_base is not None:
         advertencias.append(AVISO_SIMULACION)
     if aviso := getattr(montos, "advertencia", ""):
@@ -370,7 +420,7 @@ def calcular_retiro_invalidez(
         advertencias.append(AVISO_REQUISITOS)
 
     garantias = garantias_del_alta(
-        topes.haber,
+        haber_inicial,
         s.periodo_alta,
         montos.haber_minimo,
         smvm,
@@ -383,7 +433,9 @@ def calcular_retiro_invalidez(
         suplemento = garantias.suplemento.monto if garantias.suplemento else Decimal(0)
         garantias = replace(
             garantias,
-            zona=bonificacion_zona_austral(s.zona_austral, s.periodo_alta, topes.haber, suplemento),
+            zona=bonificacion_zona_austral(
+                s.zona_austral, s.periodo_alta, haber_inicial, suplemento
+            ),
         )
         advertencias += [AVISO_ZONA_AUSTRAL, AVISO_ZONA_RETIRO]
         criterios.aplicar(criterios.ZONA_AUSTRAL_EN_RETIRO)
@@ -397,9 +449,9 @@ def calcular_retiro_invalidez(
         ingreso_base=ib,
         meses_computados=meses,
         porcentaje_aplicado=porcentaje,
-        haber_inicial=topes.haber,
-        haber_sin_topes=haber,
-        tope_aplicado=topes.tope,
+        haber_inicial=haber_inicial,
+        haber_sin_topes=especial.haber_sin_topes if especial is not None else haber,
+        tope_aplicado=especial.tope if especial is not None else topes.tope,
         haber_minimo=montos.haber_minimo,
         haber_maximo=montos.haber_maximo,
         requisitos=tuple(requisitos),
@@ -407,4 +459,5 @@ def calcular_retiro_invalidez(
         advertencias=tuple(advertencias),
         version_datos=version_datos or montos.periodo,
         garantias=garantias,
+        regimen_especial=especial.resultado if especial is not None else None,
     )

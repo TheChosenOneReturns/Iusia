@@ -6,7 +6,10 @@ import { DataTableRegion } from '../../components/ui/DataTableRegion'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { formatIsoDate, formatPeriodo } from '../../lib/format'
+import { RegimeSection } from '../caso/RegimeSection'
+import { regimeText } from '../caso/specialRegime'
 import { BenefitEvidence } from './BenefitMessages'
+import { pensionRegimeDetails } from './contingencyRegime'
 import { beneficiaryLabels, situationLabels } from './pensionDraft'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { hasMonthlyPayment, monthlyConcepts } from '../garantias/guarantees'
@@ -33,9 +36,11 @@ export function PensionResult({ result, focusResult = true, siguiente }: {
     bonus: result.beneficiarios.some((person) => person.bono_previsional !== undefined),
     zone: result.beneficiarios.some((person) => person.bonificacion_zona_austral !== undefined),
   }
+  const wide = shares.supplement || shares.bonus || shares.zone
   const anchorItems = [
     { id: 'pension-veredicto', label: 'Veredicto' },
     ...(hasMonthlyPayment(result) ? [{ id: 'pension-cobro-section', label: 'Cobro del mes' }] : []),
+    ...(result.regimen_especial ? [{ id: 'pension-regimen-sec', label: 'Régimen especial' }] : []),
     { id: 'pension-beneficiarios-sec', label: 'Beneficiarios', count: result.beneficiarios.length },
     ...(result.advertencias.length > 0
       ? [{ id: 'benefit-warnings', label: 'Advertencias', count: result.advertencias.length }]
@@ -118,7 +123,7 @@ export function PensionResult({ result, focusResult = true, siguiente }: {
       <MonthlyPayment id="pension-cobro" periodo={result.periodo_alta} guarantees={result}
         base={{ label: 'Pensión del grupo', amount: result.total_pensiones }}
         caption="Pensión del grupo, suplemento del 82 % del SMVM, bonificación por zona austral y bono previsional del mes de alta">
-        {(shares.supplement || shares.bonus || shares.zone) && (
+        {wide && (
           <p className="m-0 text-sm text-slate-700">
             {shares.supplement || shares.bonus
               ? 'El suplemento y el bono son del grupo: la API los reparte entre los beneficiarios en proporción a su parte.'
@@ -128,9 +133,19 @@ export function PensionResult({ result, focusResult = true, siguiente }: {
         )}
       </MonthlyPayment>
 
+      {result.regimen_especial && (
+        <RegimeSection id="pension-regimen" as="h3" regimen={result.regimen_especial.regimen}
+          pill={result.regimen_especial.porcentaje === undefined
+            ? 'Sobre el haber que cobraba' : regimeText(result.regimen_especial.porcentaje, 'percent') + ' de la base'}
+          titulo={result.regimen_especial.titulo_ejecucion} details={pensionRegimeDetails(result.regimen_especial)}
+          nota={result.regimen_especial.suplemento === '0.00'
+            ? 'La pensión general del grupo ya alcanza la del régimen especial.' : undefined} />
+      )}
+
       <div id="pension-beneficiarios-sec" className="surface table-card min-w-0 p-4 sm:p-6 scroll-mt-16">
-        <DataTableRegion labelledBy="pension-beneficiarios" minWidth={shares.supplement || shares.bonus || shares.zone ? '56rem' : '44rem'}>
-          <table className="data-table is-stackable">
+        <DataTableRegion labelledBy="pension-beneficiarios" minWidth={wide ? '56rem' : '44rem'}>
+          {/* `data-wide`: en A4 entran todas las columnas, con letra y márgenes más chicos. */}
+          <table className="data-table is-stackable" data-wide={wide || undefined}>
             <caption id="pension-beneficiarios" className="px-3 pt-3 pb-2.5 text-start text-sm font-semibold text-slate-900">
               Importe y derecho por beneficiario
             </caption>

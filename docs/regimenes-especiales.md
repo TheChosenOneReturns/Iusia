@@ -622,7 +622,7 @@ Es el ejemplo dorado `haber-inicial-equivalencia-diferencial`.
 
 | Tema | Haber inicial | Retiro por invalidez | Pensión | Movilidad | Liquidación | Comparativo | Fechas de cese |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Docente, universitario, investigador, magistrado y Servicio Exterior | Sí (`regimen`, `regimen_especial`) | No | No | No: usa la movilidad general | No | No | 422 |
+| Docente, universitario, investigador, magistrado y Servicio Exterior | Sí (`regimen`, `regimen_especial`) | Con la etapa 7 | Con la etapa 7 | No: usa la movilidad general | No | No | 422 |
 | Construcción y rural | Sí (requisitos) | — | — | General (correcto) | General (correcto) | Sí | Sí |
 | Decreto 4257/68 arts. 1 y 2, Ley 20.475 y Ley 20.888 | Sí (requisitos) | — | — | General (correcto) | General (correcto) | Sí | Sí |
 | Otras actividades diferenciales | Solo con `requisitos_diferenciales` manuales | — | — | General | General | Sí | Sí |
@@ -845,9 +845,9 @@ Es el ejemplo dorado `haber-inicial-equivalencia-diferencial`.
 
 #### G. Invalidez y pensión en los regímenes especiales (etapa 7)
 
-- **Lectura previa:** hecha el 2026-12-16 en las leyes y sus resoluciones; la tabla está en [`etapas-5-a-8-regimenes-especiales.md`](etapas-5-a-8-regimenes-especiales.md), sección 5. Falta ver cómo lo liquida ANSES.
-- **Contrato:** `RetiroInvalidezSolicitud` y `PensionSolicitud` suman `regimen` y `regimen_especial`, con el mismo esquema que el haber inicial.
-- **Módulo:** `retiro_invalidez.py` y `pension.py` aplican el suplemento con la base del régimen.
+- **Lectura previa:** hecha el 2026-12-16 en las leyes y sus resoluciones; la tabla está en [`etapas-5-a-8-regimenes-especiales.md`](etapas-5-a-8-regimenes-especiales.md), sección 5. Cómo lo liquida ANSES sale de la circular PREV-11-51/16: la prestación general más un suplemento.
+- **Contrato:** `RetiroInvalidezSolicitud` y `CausantePension` suman `regimen` y `regimen_especial`, con un esquema propio (`RegimenEspecialContingencia`) que no pide años ni edad.
+- **Módulo:** `especial_en_contingencia.py`, que usan `retiro_invalidez.py` y `pension.py`.
 
 #### H. Derechos adquiridos y regímenes derogados (etapa 8)
 
@@ -879,7 +879,7 @@ Es el ejemplo dorado `haber-inicial-equivalencia-diferencial`.
 | 4 | Prorrateo docente mixto (D) | Incompleto: el caso no cumple | Docentes con servicios comunes | *Tacconi* (no trata el prorrateo) | Media | Hecha: las normas docentes dan la fórmula | Contrato, backend y pantalla |
 | 5 | Ley 27.675 (E) | No existe | Casos puntuales | — | Baja | Hecha | Contrato, backend y pantalla |
 | 6 | Aeronavegantes, Antártida y dos regímenes (F) | No existe o 422 | Casos puntuales | — | Media-alta | Sí | Contrato, backend y pantalla |
-| 7 | Invalidez y pensión en los especiales (G) | Incorrecto: calcula como general | Casos puntuales | — | Alta | Hecha en las leyes; falta la liquidación de ANSES | Contrato, backend y pantalla |
+| 7 | Invalidez y pensión en los especiales (G) | Incorrecto: calcula como general | Casos puntuales | — | Alta | Hecha: las leyes y la circular de ANSES | Contrato, backend y pantalla |
 | 8 | Derechos adquiridos y regímenes derogados (H) | 422 | Pocos casos | *Justo*, *Brochetta*, *Cassella* | Alta | Sí | Contrato, backend y pantalla |
 
 **Cómo se ejecuta cada etapa.** Sigue el ciclo de `AGENTS.md`:

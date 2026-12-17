@@ -170,11 +170,12 @@ export function importarSerie(text: string): Omit<FilaDelCargo, 'id'>[] {
   })
 }
 
-type HaberEspecial = components['schemas']['HaberInicialResultado']
+/** El haber inicial y el retiro por invalidez informan el régimen con el mismo esquema. */
+type HaberEspecial = { regimen_especial?: components['schemas']['RegimenEspecialResultado'] }
 
 /**
- * Lo que la movilidad del régimen toma del haber inicial, tal como llegó. Sin valor en el régimen general y con la
- * simultaneidad de la Ley 26.508, que no tiene una regla leída para moverse con el cargo.
+ * Lo que la movilidad del régimen toma del haber inicial o del retiro, tal como llegó. Sin valor en el régimen general y
+ * con la simultaneidad de la Ley 26.508, que no tiene una regla leída para moverse con el cargo.
  */
 export function regimenDelResultado(resultado: HaberEspecial | undefined): RegimenMovilDraft | undefined {
   const especial = resultado?.regimen_especial

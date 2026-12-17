@@ -300,13 +300,22 @@ Si cargaste remuneraciones mes a mes en relación de dependencia, podés compara
 
 **Para qué:** calcular el retiro según el art. 97 de la Ley 24.241.
 
-1. **Afiliado y fecha de invalidez:** período de alta, fecha de invalidez, sexo, fecha de nacimiento y **incapacidad dictaminada** (%).
-2. **Ingreso base:** la **condición del aportante** (regular o irregular con derecho), tal como surge del caso. Iusia no la deduce de los servicios.
+1. **Afiliado y fecha de invalidez:** período de alta, fecha de invalidez, sexo, fecha de nacimiento, **incapacidad dictaminada** (%) y **régimen del cargo**: general, docente, docente universitario, investigador, magistratura o Servicio Exterior.
+2. **Ingreso base:** la **condición del aportante** (regular o irregular con derecho), tal como surge del caso. Iusia no la deduce de los servicios. En la Ley 27.675 la regla es otra, y la ayuda del campo la explica.
 3. **Origen de los importes:** las remuneraciones de los 60 meses anteriores a la invalidez (a mano o por CSV) o **simular con un ingreso base informado**.
 4. **Cobra otras jubilaciones o pensiones** (plegado), solo para el bono.
 5. **Calcular retiro.**
 
 El resultado muestra el ingreso base, los meses computados, el porcentaje aplicado, el haber con sus topes, el cobro del mes y la trazabilidad. **Proyectar con movilidad** lleva el haber a Movilidad.
+
+**Con un régimen especial**, el segundo paso empieza con los datos del régimen:
+
+- **¿Se incapacitó en funciones?** Es lo que da derecho al haber del régimen (82 % u 85 % del cargo), aunque no llegue a la edad ni a los años. Con «No», el cálculo es el general.
+- **Base del haber del régimen:** la remuneración del cargo al cese (o el promedio, en magistrados y Servicio Exterior) o los **cargos con sus períodos**.
+- **Último día en que cobró el sueldo** (opcional, con los cargos): si siguió cobrando después de la invalidez, por ejemplo con una licencia paga.
+- **Título de ejecución**, si una sentencia firme excluye la deducción o el haber máximo.
+
+El resultado suma el bloque **Régimen especial**, con el haber general, el del régimen y el suplemento que los iguala. La cuenta sigue una circular de ANSES leída en una copia del gremio docente, y usa criterios que todavía no revisó un previsionalista: el resultado dice cuáles. Comprobalo antes de presentarlo.
 
 ## Pensión por fallecimiento (`/pension`)
 
@@ -317,6 +326,13 @@ El resultado muestra el ingreso base, los meses computados, el porcentaje aplica
 3. **Calcular pensión.**
 
 El resultado muestra la **pensión del grupo**, si hubo **prorrata** (cuando la suma de partes legales supera el 100 %), y por beneficiario: si tiene derecho y por qué, su parte legal, la parte aplicada y el importe. **Ver la parte de cada uno** despliega el detalle. El cobro del mes suma suplemento y bono por beneficiario.
+
+**Con un régimen especial**, elegí el **régimen del causante**:
+
+- **En actividad:** si falleció en funciones y la base del haber, igual que en el retiro.
+- **Jubilado:** el **suplemento del régimen** que cobraba. En docentes, universitarios e investigadores es obligatorio, porque en el recibo va aparte del haber. En magistrados y Servicio Exterior, cargalo solo si el recibo lo separa.
+
+El bloque **Régimen especial** es de todo el grupo. Iusia todavía no proyecta la movilidad de estas pensiones, y el resultado lo avisa.
 
 ---
 

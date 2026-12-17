@@ -18,8 +18,7 @@ function calculation(page: Page) {
 test('muestra la prorrata de la pensión de un jubilado contra FastAPI', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const input = pension.value
-  await page.goto('/caso')
-  await page.getByRole('link', { name: 'Calcular pensión por fallecimiento' }).click()
+  await page.goto('/pension')
   await dates(page, input)
   await page.getByLabel(/^Haber al fallecimiento/).fill(input.causante.haber)
   for (const [index, beneficiary] of input.beneficiarios.entries()) {

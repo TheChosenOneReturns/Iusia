@@ -1,0 +1,19 @@
+{
+  "summary": "Ficticio: maestra de 43 años incapacitada en funciones el 30/09/2026, con 70 % de incapacidad y un cargo de $ 1.600.000,00. Los aportes no alcanzan para ser regular, pero la Res. SSS 33/2005 la cuenta como si lo fuera",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_invalidez": "2026-09-30",
+    "condicion_aportante": "irregular_con_derecho",
+    "porcentaje_incapacidad": "70",
+    "afiliado": {
+      "sexo": "mujer",
+      "fecha_nacimiento": "1983-04-18"
+    },
+    "ingreso_base": "1600000.00",
+    "regimen": "docente",
+    "regimen_especial": {
+      "en_funciones": true,
+      "remuneracion_cargo": "1600000.00"
+    }
+  }
+}

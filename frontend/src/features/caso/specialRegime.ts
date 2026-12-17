@@ -90,8 +90,9 @@ export function baseModes(regimen: SpecialRegime) {
   } as Partial<Record<BaseMode, string>>
 }
 
-export const scopeOptions = (regimen: SpecialRegime): Partial<Record<ScopeChoice, string>> =>
-  hasDeduction(regimen) ? scopeChoices : { sin_tope_maximo: scopeChoices.sin_tope_maximo }
+export const scopeOptions = (regimen: SpecialRegime, sinMaximo = false): Partial<Record<ScopeChoice, string>> =>
+  !hasDeduction(regimen) ? { sin_tope_maximo: scopeChoices.sin_tope_maximo }
+    : sinMaximo ? { sin_deduccion: scopeChoices.sin_deduccion } : scopeChoices
 
 export const lastCessationLabels: Partial<Record<Regime, string>> = {
   docente_universitario: '¿El último cese fue en la universidad?',
@@ -108,8 +109,8 @@ export const cargoRules: Record<SpecialRegime, string> = {
   servicio_exterior: 'Se promedian los últimos 120 meses con cargo, cada uno al salario vigente al cese (Ley 27.546 art. 17 inc. b).',
 }
 
-const positiveMoney = contractMoney.pipe(z.string().refine((value) => Number(value) > 0, 'Ingresá un importe mayor que cero.'))
-const optionalPositiveMoney = z.literal('').transform(() => undefined).or(positiveMoney)
+export const positiveMoney = contractMoney.pipe(z.string().refine((value) => Number(value) > 0, 'Ingresá un importe mayor que cero.'))
+export const optionalPositiveMoney = z.literal('').transform(() => undefined).or(positiveMoney)
 const years = z.string().trim().regex(/^\d+$/, 'Ingresá años completos, mayores o iguales a cero.')
   .transform(Number).pipe(z.number().int())
 /** Sin `.or()`: en una unión, zod cambia el mensaje propio por «Invalid input». */
@@ -119,7 +120,7 @@ const required = (message: string) => z.string().trim().min(1, message)
 const yesNo = z.enum(['si', 'no'], { message: 'Indicá dónde ocurrió el último cese.' }).transform((value) => value === 'si')
 const optionalYesNo = z.enum(['si', 'no', '']).transform((value) => value === '' ? undefined : value === 'si')
 
-const cargoSchema = z.object({
+export const cargoSchema = z.object({
   cargo: required('Ingresá el nombre del cargo o de las horas.'),
   desde: contractDate,
   hasta: contractDate,
@@ -147,10 +148,15 @@ const titleSchema = z.object({
     .transform((value): Scope[] => value === 'ambos' ? ['sin_deduccion', 'sin_tope_maximo'] : [value]),
   fuente: required('Indicá dónde lo dispone la sentencia.'),
 })
-/** Magistrado y servicio exterior no tienen deducción: la sentencia solo puede excluir el haber máximo (si no, 422). */
-const titleFor = (regimen: SpecialRegime) => hasDeduction(regimen) ? titleSchema : titleSchema.extend({
-  alcance: z.enum(['sin_tope_maximo'], { message: 'Elegí qué excluye la sentencia.' }).transform((): Scope[] => ['sin_tope_maximo']),
+const titleWithOnly = (scope: Scope) => titleSchema.extend({
+  alcance: z.enum([scope], { message: 'Elegí qué excluye la sentencia.' }).transform((): Scope[] => [scope]),
 })
+/**
+ * Lo que puede excluir la sentencia (si no, 422): magistrado y servicio exterior no tienen deducción, y la pensión de
+ * un jubilado del régimen no lleva haber máximo.
+ */
+export const titleFor = (regimen: SpecialRegime, sinMaximo = false) =>
+  !hasDeduction(regimen) ? titleWithOnly('sin_tope_maximo') : sinMaximo ? titleWithOnly('sin_deduccion') : titleSchema
 
 /** Los campos de la solicitud según el régimen y la modalidad: lo que no está acá no viaja. */
 function shapeFor({ regimen, base }: { regimen: SpecialRegime; base: BaseMode }) {
@@ -177,8 +183,11 @@ function shapeFor({ regimen, base }: { regimen: SpecialRegime; base: BaseMode })
 const month = (date: string) => date.slice(0, 7)
 const issue = (path: (string | number)[], message: string): ZodIssue => ({ code: 'custom', path, message })
 
-/** Las reglas entre campos que la API controla con 422 (`_validar` y `_validar_cargos` del backend). */
-function crossIssues(special: SpecialRequest, fechaCese: string | undefined): ZodIssue[] {
+/**
+ * Las reglas entre campos que la API controla con 422 (`_validar` y `validar_cargos` del backend). `momento` nombra la
+ * fecha a la que tienen que llegar los cargos: en el retiro y la pensión no es un cese.
+ */
+export function crossIssues(special: SpecialRequest, fechaCese: string | undefined, momento = 'del cese'): ZodIssue[] {
   const issues: ZodIssue[] = []
   const {
     anios_servicios_regimen: inRegime, anios_frente_a_alumnos: teaching, anios_continuos_regimen: continuous,
@@ -196,14 +205,14 @@ function crossIssues(special: SpecialRequest, fechaCese: string | undefined): Zo
   const afterCessation = (date: string) => fechaCese !== undefined && date > fechaCese
   special.cargos?.forEach(({ cargo, desde, hasta }, index) => {
     if (hasta < desde) issues.push(issue(['cargos', index, 'hasta'], 'El cargo tiene que terminar después de empezar.'))
-    else if (afterCessation(hasta)) issues.push(issue(['cargos', index, 'hasta'], 'El cargo no puede terminar después del cese.'))
+    else if (afterCessation(hasta)) issues.push(issue(['cargos', index, 'hasta'], `El cargo no puede terminar después ${momento}.`))
     const overlaps = special.cargos!.some((other, otherIndex) => otherIndex < index && other.cargo === cargo
       && month(desde) <= month(other.hasta) && month(other.desde) <= month(hasta))
     if (overlaps) issues.push(issue(['cargos', index, 'desde'], 'Otra fila del mismo cargo comparte meses con esta.'))
   })
   if (special.cargos && fechaCese && issues.length === 0 && !special.cargos.some(({ hasta }) => month(hasta) === month(fechaCese))) {
     const latest = special.cargos.reduce((best, row, index) => row.hasta > special.cargos![best].hasta ? index : best, 0)
-    issues.push(issue(['cargos', latest, 'hasta'], 'Ningún cargo llega al mes del cese: al menos uno tiene que terminar ese mes.'))
+    issues.push(issue(['cargos', latest, 'hasta'], `Ningún cargo llega al mes ${momento}: al menos uno tiene que terminar ese mes.`))
   }
   const simultaneity = special.simultaneidad
   if (simultaneity) {
@@ -244,11 +253,26 @@ export function parseRegime(draft: RegimeDraft, fechaCese?: string):
 
 export type RegimeDetail = readonly [label: string, value: string | number, kind: 'money' | 'percent' | 'number' | 'text']
 
+export function regimeText(value: RegimeDetail[1], kind: RegimeDetail[2]) {
+  return kind === 'percent' ? String(value).replace('.', ',') + ' %' : String(value)
+}
+
+/** «sin la deducción … y sin el haber máximo», para el aviso del título de ejecución. */
+export function scopeText(scopes: readonly Scope[]) {
+  const text = scopes.map((scope) => scopeLabels[scope]).join(' y ')
+  return text[0].toLowerCase() + text.slice(1)
+}
+
+/** Cómo se llama la base del régimen. Por invalidez o muerte se promedian las remuneraciones que haya, hasta 120. */
+export const baseLabel = (regimen: Regime, enContingencia = false) =>
+  usesCargo(regimen) ? 'Remuneración del cargo al cese'
+    : enContingencia ? 'Promedio de las remuneraciones (hasta 120)' : 'Promedio de las últimas 120 remuneraciones'
+
 /**
  * Lo que informa la API del régimen especial, en orden, para el resultado y el Excel. El frontend no calcula: cada
- * importe es un campo de `RegimenEspecialResultado`.
+ * importe es un campo de `RegimenEspecialResultado`. Con `enRetiro`, el del retiro por invalidez.
  */
-export function regimeDetails(result: SpecialResult): RegimeDetail[] {
+export function regimeDetails(result: SpecialResult, enRetiro = false): RegimeDetail[] {
   const simultaneity = result.metodo === 'simultaneidad' ? result.simultaneidad : undefined
   return [
     ...(simultaneity ? [
@@ -257,7 +281,7 @@ export function regimeDetails(result: SpecialResult): RegimeDetail[] {
       ['Remuneración del mejor cargo', simultaneity.remuneracion_mejor_cargo, 'money'],
     ] as const : [
       ['Porcentaje del régimen', result.porcentaje, 'percent'],
-      [usesCargo(result.regimen) ? 'Remuneración del cargo al cese' : 'Promedio de las últimas 120 remuneraciones', result.base, 'money'],
+      [baseLabel(result.regimen, enRetiro), result.base, 'money'],
     ] as const),
     ['Haber del régimen general', result.haber_general, 'money'],
     ...(result.haber_general_otorgado ? [['Haber general otorgado, con el mínimo y el máximo', result.haber_general_otorgado, 'money'] as const] : []),

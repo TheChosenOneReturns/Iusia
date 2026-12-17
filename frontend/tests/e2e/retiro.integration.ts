@@ -5,8 +5,7 @@ import { archivoDePlanilla } from './planilla'
 
 test('calcula el retiro con las 60 remuneraciones del ejemplo de FastAPI', async ({ page }) => {
   const input = fixture.value
-  await page.goto('/caso')
-  await page.getByRole('link', { name: 'Calcular retiro por invalidez' }).click()
+  await page.goto('/retiro-invalidez')
   await page.getByRole('form', { name: 'Datos del retiro' }).getByLabel(/^Período de alta/).fill(input.periodo_alta)
   await page.getByLabel(/^Fecha de invalidez/).fill(input.fecha_invalidez)
   await page.getByLabel(/^Sexo a efectos/).selectOption(input.afiliado.sexo)

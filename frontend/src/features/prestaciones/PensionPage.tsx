@@ -8,6 +8,11 @@ import { apiClient, apiEnv } from '../../api/client'
 import type { components } from '../../api/schema'
 import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
 import { BenefitMessages, submitBenefit } from './BenefitMessages'
+import { ContingencyRegimeFields, ContingencyRegimeSelect } from './ContingencyRegimeFields'
+import {
+  changeContingency, contingencyFields, initialContingencyDraft, needsSupplement, parseContingency, regimeErrors,
+  regimeIssues, regularityNorm, withoutRegimeErrors, type ContingencyChange,
+} from './contingencyRegime'
 import { IncomeBaseFields } from './IncomeBaseFields'
 import { emptyIncomeBase } from './incomeBase'
 import { beneficiaryLabels, emptyBeneficiary, pensionDraftSchema, pensionExample, situationLabels, type BeneficiaryDraft } from './pensionDraft'
@@ -43,6 +48,7 @@ export function PensionPage() {
   const [sinMoratoria, setSinMoratoria] = useCaseField('pension.sin_moratoria', false)
   const [otrasPrestaciones, setOtrasPrestaciones] = useCaseField('pension.otras_prestaciones', '')
   const [income, setIncome] = useCaseField('pension.ingreso', emptyIncomeBase)
+  const [regime, setRegime] = useCaseField('pension.regimen', initialContingencyDraft)
   const [beneficiarios, setBeneficiarios] = useCaseField<BeneficiaryDraft[]>('pension.beneficiarios', [{ ...emptyBeneficiary, id: 0 }])
   const [saved, setSaved] = useCaseField<PensionResultado | undefined>('pension.resultado', undefined)
   // La solicitud va con el resultado: el caso guardado conserva las dos, tal como se enviaron y llegaron.
@@ -55,8 +61,8 @@ export function PensionPage() {
   const [editing, setEditing] = useState<number | null>(() => beneficiarios[beneficiarios.length - 1]?.id ?? null)
   const validation = useRef<HTMLDivElement>(null)
   const calculation = useMutation({
-    // Con Prism, un beneficiario en la zona austral o un causante que accedió sin moratoria muestran el ejemplo del
-    // contrato que los trae.
+    // Con Prism, un régimen especial, un beneficiario en la zona austral o un causante que accedió sin moratoria muestran
+    // el ejemplo del contrato que los trae.
     mutationFn: (body: Request) => apiClient.POST('/v1/pension', {
       body, ...(apiEnv.mode === 'mock' && pensionExample(body) ? { headers: { Prefer: `example=${pensionExample(body)}` } } : {}),
     }), gcTime: 0,
@@ -82,6 +88,11 @@ export function PensionPage() {
     setEditing(id)
   }
 
+  const changeRegime: ContingencyChange = (field, value, clear = [field]) => {
+    setRegime((current) => changeContingency(current, field, value))
+    setErrors((current) => withoutRegimeErrors(current, field === 'regimen' ? contingencyFields : clear))
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy || calculation.isPending) return
@@ -89,14 +100,18 @@ export function PensionPage() {
       ...dates, causante: { situacion, haber, income, accedio_sin_moratoria: sinMoratoria }, beneficiarios,
       otras_prestaciones: otrasPrestaciones,
     })
-    if (!parsed.success) {
+    const special = parseContingency(regime, situacion, dates.fecha_fallecimiento)
+    if (!parsed.success || !special.success) {
       calculation.reset()
-      setErrors(Object.fromEntries(parsed.error.issues.map(({ path, message }) => [path.join('.'), message])))
+      setErrors({
+        ...(parsed.success ? {} : Object.fromEntries(parsed.error.issues.map(({ path, message }) => [path.join('.'), message]))),
+        ...(special.success ? {} : regimeIssues(special.issues)),
+      })
       requestAnimationFrame(() => validation.current?.focus())
       return
     }
     setErrors({})
-    calculation.mutate(parsed.data)
+    calculation.mutate({ ...parsed.data, causante: { ...parsed.data.causante, ...special.data } })
   }
 
   return (
@@ -119,9 +134,13 @@ export function PensionPage() {
               error={errors.fecha_fallecimiento} onChange={(fecha_fallecimiento) => setDates((current) => ({ ...current, fecha_fallecimiento }))} />
             <CaseSelect<keyof typeof situationLabels> id="situacion" label="Situación del causante" required options={situationLabels} value={situacion}
               onChange={setSituacion} />
+            <ContingencyRegimeSelect contingency={situacion} value={regime.regimen} onChange={changeRegime} />
             {situacion === 'jubilado' && (
               <>
                 <CaseInput id="haber" label="Haber al fallecimiento" inputMode="decimal" required
+                  hint={regime.regimen === 'general' ? undefined
+                    : needsSupplement(regime.regimen) ? 'Sin el suplemento del régimen, que se carga aparte, ni la deducción del art. 9.'
+                      : 'El haber completo o, si el recibo lo separa, sin el suplemento del régimen.'}
                   value={haber} error={errors['causante.haber']} onChange={setHaber} />
                 <div className="grid min-w-0 content-start gap-1 sm:col-span-2">
                   <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
@@ -136,9 +155,11 @@ export function PensionPage() {
               </>
             )}
           </div>
+          <ContingencyRegimeFields contingency={situacion} draft={regime} errors={regimeErrors(errors)} onChange={changeRegime} />
           {situacion === 'en_actividad' && (
             <IncomeBaseFields value={income} onChange={(patch) => setIncome((current) => ({ ...current, ...patch }))}
-              onBusy={setBusy} errors={incomeErrors} />
+              onBusy={setBusy} errors={incomeErrors}
+              regularidad={regime.regimen !== 'general' && regime.en_funciones === 'si' ? regularityNorm[regime.regimen] : undefined} />
           )}
         </fieldset>
         <fieldset disabled={calculation.isPending || busy} className="grid min-w-0 gap-4">
@@ -228,11 +249,16 @@ export function PensionPage() {
       </form>
       {result && (
         <>
-          <PensionResult result={result} focusResult={!calculation.isIdle} siguiente={
+          <PensionResult result={result} focusResult={!calculation.isIdle} siguiente={result.regimen_especial ? (
+            <p className="next-step no-print m-0 text-sm text-slate-700">
+              Iusia todavía no proyecta la movilidad de una pensión de un régimen especial: sigue a una parte de la remuneración
+              del cargo, y la API solo mueve el haber entero.
+            </p>
+          ) : (
             <NextStep to="/movilidad" label="Proyectar con movilidad"
               state={{ haber: result.haber_base, periodo_base: result.periodo_alta, origen: 'haber base de la pensión' }}
               hint="Siguiente paso: actualizar el haber base, del que salen las partes de cada beneficiario." />
-          } />
+          )} />
         </>
       )}
     </div>

@@ -2,7 +2,7 @@
 
 **Para:** antigravity, y quien siga con el plan. **Fecha:** 2026-12-16. **Preparado por:** claude, a pedido del humano.
 
-El plan tiene ocho etapas. Las cuatro primeras están en `main` y faltan cuatro. Este documento dice qué hay que hacer en cada una, qué falta leer antes y cuándo está terminada. La investigación completa, con fallos y fuentes, está en [`regimenes-especiales.md`](regimenes-especiales.md).
+El plan tiene ocho etapas. Las cuatro primeras están en `main`, la 5 y la 7 están hechas y faltan la 6 y la 8. Este documento dice qué hay que hacer en cada una, qué falta leer antes y cuándo está terminada. La investigación completa, con fallos y fuentes, está en [`regimenes-especiales.md`](regimenes-especiales.md).
 
 ## 1. Dónde estamos
 
@@ -14,16 +14,12 @@ El plan tiene ocho etapas. Las cuatro primeras están en `main` y faltan cuatro.
 | 4 | Prorrateo docente con servicios comunes | En `main` (#375) |
 | **5** | **Jubilación especial por VIH o hepatitis (Ley 27.675)** | **Hecha: contrato (#379), backend (#380) y pantalla (#381)** |
 | **6** | **Aeronavegantes, Antártida y dos regímenes en un caso** | **Falta. Queda una norma sin leer** |
-| **7** | **Invalidez y pensión en los regímenes especiales** | **Falta. Leyes leídas; falta ver cómo lo paga ANSES** |
+| **7** | **Invalidez y pensión en los regímenes especiales** | **Hecha: contrato (#385), backend (#386) y pantalla (#387)** |
 | **8** | **Derechos adquiridos y regímenes derogados** | **Falta. Textos anteriores leídos en parte** |
 
-El motor está en la versión 1.4.0, con 52 criterios, todos pendientes de validación.
+El motor está en la versión 1.4.0, con 57 criterios, todos pendientes de validación.
 
-**Orden recomendado: 5, 7, 6 y 8.**
-
-- La 5 es la más corta y no depende de nada.
-- La 7 va antes que la 6 porque corrige un resultado equivocado: hoy Iusia calcula el retiro de un docente o de un magistrado como si fuera del régimen general. En la 6 no hay un resultado equivocado: Iusia rechaza el caso o no ofrece la actividad.
-- La 8 alcanza a pocos casos.
+**Orden de lo que falta: 6 y 8.** La 7 se hizo antes que la 6 porque corregía un resultado equivocado: Iusia calculaba el retiro de un docente o de un magistrado como si fuera del régimen general. En la 6 no hay un resultado equivocado: Iusia rechaza el caso o no ofrece la actividad. La 8 alcanza a pocos casos.
 
 ## 2. Quién hace cada parte
 
@@ -93,7 +89,7 @@ Cada etapa lleva tres PR, en este orden. Los dominios son los de [`AGENTS.md`](.
 
 1. Si los años por hijos del Decreto 475/2021 cuentan para los 20 años. Las normas leídas no lo dicen en forma expresa. Iusia los cuenta, con un aviso y el criterio pendiente `HIJOS_EN_LA_LEY_27675`: el art. 22 bis de la Ley 24.241 los admite para llegar a la PBU, que integra esta jubilación.
 2. Cómo se liquida junto con el suplemento de un régimen especial (art. 3 de la resolución).
-3. El retiro y la pensión de estas personas (art. 4 de la resolución). Con 20 años de servicios son aportantes regulares; con 10, alcanzan 12 meses de aportes en los últimos 60. Iusia todavía aplica la regla general: conviene sumarlo en la etapa 7.
+3. El retiro y la pensión de estas personas (art. 4 de la resolución). Con 20 años de servicios son aportantes regulares; con 10, alcanzan 12 meses de aportes en los últimos 60. Resuelto en la etapa 7: la condición del aportante la declara el usuario, y la ayuda del campo le dice esta regla.
 
 ## 4. Etapa 6: aeronavegantes, Antártida y dos regímenes en un caso
 
@@ -160,12 +156,12 @@ Cada etapa lleva tres PR, en este orden. Los dominios son los de [`AGENTS.md`](.
 
 ## 5. Etapa 7: invalidez y pensión en los regímenes especiales
 
-**Hoy:** `/v1/retiro-invalidez` y `/v1/pension` no tienen el campo `regimen`. El retiro sale siempre como 70 % o 50 % del ingreso base, y la pensión de quien murió en actividad parte de esa misma cuenta. Para un docente, un investigador, un magistrado o un diplomático, el resultado está mal.
+**Hoy:** `/v1/retiro-invalidez` y `/v1/pension` reciben `regimen` y `regimen_especial`, y las dos pantallas piden el régimen del cargo. Antes, el retiro salía siempre como 70 % o 50 % del ingreso base, y la pensión de quien murió en actividad partía de esa misma cuenta.
 
 **Ejemplo ficticio.** Una docente con un cargo de $ 1.600.000,00 se incapacita en funciones, con 12 años docentes.
 
 - Ley 24.016 art. 6: 82 % × 1.600.000 = **$ 1.312.000,00**, aunque no llegue a los años.
-- Iusia hoy, con un ingreso base igual al cargo: 70 % × 1.600.000 = $ 1.120.000,00.
+- Iusia antes de esta etapa, con un ingreso base igual al cargo: 70 % × 1.600.000 = $ 1.120.000,00.
 
 ### Qué dice la norma
 
@@ -183,32 +179,48 @@ El plan pedía leer estas normas. Se leyeron el 2026-12-16 y son más claras de 
 
 - universitario (invalidez), magistrado y Servicio Exterior: no se exige;
 - docente en funciones: cuenta como regular para la invalidez y la pensión (Res. SSS 33/2005 art. 6);
-- investigador: la ley no habla de regularidad, pero admite cualquier antigüedad para la invalidez.
+- investigador: cuenta como regular si se incapacita o muere en actividad (Res. SSS 41/2005 art. 4).
 
-### Antes de programar
+### Lo que había que averiguar
 
-- [ ] Ver cómo paga ANSES el retiro especial: si suma un suplemento sobre el retiro general, como en la ordinaria. Empezar por la circular PREV-11-51/16, enlazada en la sección 11 del plan.
-- [ ] Ver si el retiro de docentes, universitarios e investigadores es transitorio, como el general.
-- [ ] Ver si el haber máximo se aplica a estas pensiones. `pension.py` hoy lo aplica al grupo en todos los casos, también cuando el causante ya estaba jubilado.
+- [x] **Cómo lo paga ANSES.** Como en la ordinaria: la prestación de la Ley 24.241 más un suplemento hasta el 82 % del cargo. En la pensión, las dos partes se multiplican antes por el porcentaje del grupo. Si el causante ya cobraba la jubilación docente, los porcentajes van sobre el haber y el suplemento. Es la circular PREV-11-51/16, leída en el [instructivo de UNTER](https://www.unter.org.ar/wp-content/uploads/2023/02/instructivo-jub_compressed.pdf) (págs. 24 a 26): una copia del sindicato, no del sitio de ANSES.
+- [x] **Si es transitorio.** El del docente, como el general. El del magistrado y el del Servicio Exterior, definitivo desde el inicio (Res. SSS 10/2020 anexo I pt. 6.a). De universitarios e investigadores, las normas leídas no lo dicen, y el resultado lo avisa.
+- [x] **Si se aplica el haber máximo.** En docentes, universitarios e investigadores, no: va la deducción del art. 9 ap. 2 de la Ley 24.463 (Res. SSS 33/2005 art. 8, 33/2009 art. 3 y 41/2005 art. 5). En magistrados y Servicio Exterior, ninguna norma leída lo aplica. Si el haber general ya alcanza al del régimen, rige el cálculo general, con su haber máximo.
+
+**El plan y lo que se hizo difieren en tres puntos:**
+
+- el régimen de la pensión va en el causante, no en la solicitud, porque es suyo;
+- el esquema es propio (`RegimenEspecialContingencia`) y más chico que el de la ordinaria: no pide años ni edad, porque acá no se exigen;
+- la ley de la pensión es la vigente a la muerte, así que un magistrado o un diplomático con invalidez o muerte anterior al 07/04/2020 responde 422, como en la ordinaria.
 
 ### Qué hay que hacer
 
 **Contrato**
 
-- [ ] `RetiroInvalidezSolicitud` y `PensionSolicitud` suman `regimen` y `regimen_especial`, con los mismos esquemas del haber inicial.
-- [ ] Un campo que diga si la persona estaba en funciones: de eso depende el haber especial.
-- [ ] Un ejemplo dorado de retiro y otro de pensión por cada forma de cálculo: del cargo y del promedio.
+- [x] `RetiroInvalidezSolicitud` y `CausantePension` suman `regimen` y `regimen_especial`.
+- [x] `en_funciones` dice si la persona estaba en funciones: de eso depende el haber especial. Lo declara el usuario.
+- [x] Ejemplos dorados `retiro-invalidez-docente`, `retiro-invalidez-magistrado`, `pension-docente` y `pension-magistrado`.
 
 **Backend**
 
-- [ ] `retiro_invalidez.py` y `pension.py` usan el haber del régimen, con las funciones que ya tiene `regimenes_especiales.py`.
-- [ ] En la pensión, la ley es la vigente a la fecha de la muerte (Ley 24.241 art. 161 inc. b).
-- [ ] Sin `regimen`, el resultado tiene que ser idéntico al de hoy.
+- [x] `motor/especial_en_contingencia.py`, con las bases y la deducción que ya tenía `regimenes_especiales.py`.
+- [x] En la pensión, la ley es la vigente a la fecha de la muerte (Ley 24.241 art. 161 inc. b).
+- [x] Sin `regimen`, el resultado es idéntico al del motor de `main`: 16.000 casos ficticios comparados.
 
 **Pantalla**
 
-- [ ] El régimen y sus campos en `RetiroPage.tsx` y `PensionPage.tsx`, con los componentes de la carga del caso (`SpecialRegimeFields.tsx`).
-- [ ] Los pasos, los avisos y los criterios, como vienen de la API.
+- [x] El régimen y sus campos en `RetiroPage.tsx` y `PensionPage.tsx`, con los componentes de la carga del caso (`SpecialRegimeFields.tsx`).
+- [x] Los pasos, los avisos y los criterios, como vienen de la API.
+- [x] El retiro sigue en Movilidad con su régimen. La pensión especial no se puede proyectar, y la pantalla lo dice.
+
+### Lo que no cubre
+
+- **La movilidad de una pensión especial.** Sigue a una parte de la remuneración del cargo, y la API solo mueve el haber entero.
+- **La pensión de un docente, un universitario o un investigador jubilado sin el suplemento.** Responde 422.
+- **La simultaneidad universitaria** en el retiro y la pensión.
+- **Los 12 meses en el cargo** que pide la circular: ver la sección 7.
+- **El Excel** del retiro y de la pensión, que no existe en ningún régimen.
+- **Criterios pendientes** (#88): `SUPLEMENTO_EN_INVALIDEZ_Y_PENSION`, `DEDUCCION_EN_LA_PENSION_DEL_GRUPO`, `PENSION_ESPECIAL_SIN_MAXIMO`, `LIMITE_DEL_CARGO_SOLO_EN_LA_ORDINARIA` e `INVESTIGADOR_SIN_24_MESES`.
 
 ## 6. Etapa 8: derechos adquiridos y regímenes derogados
 
@@ -252,20 +264,23 @@ No entran en ninguna etapa, pero conviene no perderlos.
 - [ ] **Aviso por *Justo*.** La Corte admitió en la Ley 24.018 a un cargo que la Res. SSS 10/2020 excluía. El resultado no lo dice.
 - [ ] **Discapacidad (Ley 20.475 art. 5).** Falta el 1 % por cada año que pasa de 20. Hay que averiguar cómo lo paga ANSES.
 - [ ] **Fechas de cese.** Sigue respondiendo 422 en los regímenes especiales.
+- [ ] **Los 12 meses en el cargo.** La circular PREV-11-51/16 los pide para el suplemento docente, también en la jubilación ordinaria. Iusia no los controla: en el retiro y la pensión lo avisa, en la ordinaria todavía no. Sumarlo cambia resultados que ya existen.
+- [ ] **La movilidad de una pensión especial**, con la parte del grupo (etapa 7).
 
 **De validación: no los puede cerrar un agente**
 
-- [ ] Un previsionalista tiene que validar los criterios. De estos regímenes hay 16: 10 remiten al #88 y 6 al #94. Los dos issues figuran cerrados, pero los criterios siguen pendientes en `backend/data/criterios.csv`.
-- [ ] Comparar las etapas 2, 3 y 4 con una liquidación, una sentencia y un expediente reales. Hasta ahora todo se probó con casos ficticios, y esos datos no pueden ir al repositorio.
+- [ ] Un previsionalista tiene que validar los criterios. De estos regímenes hay 21: 15 remiten al #88 y 6 al #94. Los dos issues figuran cerrados, pero los criterios siguen pendientes en `backend/data/criterios.csv`.
+- [ ] Comparar las etapas 2, 3, 4 y 7 con una liquidación, una sentencia y un expediente reales. Hasta ahora todo se probó con casos ficticios, y esos datos no pueden ir al repositorio.
 
 **De la pantalla (antigravity)**
 
 - [ ] **#366 tiene conflictos, solo en `MEMORY.md`.** Es un borrador que todavía no trae código, y dice `Closes #365`: si se mergea así, cierra el issue sin el cambio. Para destrabarlo, tomar el `MEMORY.md` de `main` y volver a poner la entrada arriba en la sección de antigravity. Antes, revisar #367, que ya corrigió las animaciones que se apagaban.
-- [ ] **Once recorridos de navegador fallan en `main` desde antes de la etapa 3:** 3 con la demostración y 8 contra el backend. Nueve vienen de #355 y #343, y dos tienen fijo el puerto 8000. Hay arreglos empezados y sin commitear en la rama `humano/e2e-al-dia`, en la PC de claude: coordinar antes de rehacerlos.
+- [ ] **Siete recorridos de navegador fallan en `main` desde antes de la etapa 3:** 3 con la demostración y 4 contra el backend. Vienen de #355 y #343. Eran once: la etapa 7 arregló los de retiro y pensión, y otros dos pasan con el backend en el puerto 8000. Hay arreglos empezados y sin commitear en la rama `humano/e2e-al-dia`, en la PC de claude: coordinar antes de rehacerlos.
+- [ ] **Las seis tarjetas de «Empezar un trámite», en Inicio, son enlaces sin nombre accesible.** Un lector de pantalla no dice adónde llevan. Pasa desde #355: el `<article>` de adentro del enlace corta el nombre (`InicioPage.tsx`). Con un `<div>` se resuelve.
 
 ## 8. Cómo se trabaja cada etapa
 
-1. Partir de `origin/main` actualizado y leer los PR abiertos. La última tarea usada es T-135.
+1. Partir de `origin/main` actualizado y leer los PR abiertos. La última tarea usada es T-138.
 2. Abrir un issue por PR. Orden: contrato, backend, pantalla.
 3. Si una norma no respalda el diseño, parar y avisarle al humano antes de programar. Si hay dos lecturas con respaldo, mostrar las dos, como en la etapa 3.
 4. Todo criterio sin validar entra como `pendiente` en `backend/data/criterios.csv`, y el resultado lo avisa.

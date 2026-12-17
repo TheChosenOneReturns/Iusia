@@ -1,0 +1,163 @@
+{
+  "summary": "Resultado con régimen de magistrados: 82 % del promedio de 78 meses, sin haber máximo ni deducción (datos ficticios)",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_invalidez": "2026-08-20",
+    "condicion_aportante": "regular",
+    "ingreso_base": "3400000.00",
+    "porcentaje_aplicado": "70",
+    "haber_inicial": "4610923.07",
+    "haber_sin_topes": "4610923.07",
+    "tope_aplicado": "ninguno",
+    "haber_minimo": "444158.46",
+    "haber_maximo": "2988765.82",
+    "suplemento_smvm": {
+      "aplica": true,
+      "smvm": "398800.00",
+      "piso": "327016.00",
+      "monto": "0.00",
+      "formula": "máx(0; 82 % × $ 398.800,00 − $ 4.610.923,07) = $ 0,00",
+      "norma": "Ley 24.241 art. 125 bis · Res. SSS 25-E/2017 · Res. CNEPYSMVM 4/2026 art. 1 inc. c",
+      "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm"
+    },
+    "bono_previsional": {
+      "monto": "0.00",
+      "haber_considerado": "4610923.07",
+      "maximo": "70000.00",
+      "formula": "máx(0; mín($ 70.000,00; $ 444.158,46 + $ 70.000,00 − $ 4.610.923,07)) = $ 0,00",
+      "norma": "Decreto 1296/2026 arts. 1, 3 y 4",
+      "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/349760/20261029"
+    },
+    "total_mensual": "4610923.07",
+    "regimen_especial": {
+      "regimen": "magistrado",
+      "porcentaje": "82",
+      "base": "5623076.92",
+      "haber_regimen": "4610923.07",
+      "haber_general": "2380000.00",
+      "suplemento": "2230923.07"
+    },
+    "requisitos": [
+      {
+        "requisito": "Incapacidad",
+        "cumple": true,
+        "detalle": "80 % de incapacidad; se exige 66 % o más."
+      },
+      {
+        "requisito": "Edad",
+        "cumple": true,
+        "detalle": "49 años a la invalidez; el régimen admite cualquier edad (Ley 24.018 art. 30)."
+      },
+      {
+        "requisito": "En funciones",
+        "cumple": true,
+        "detalle": "Se incapacitó mientras ejercía el cargo, según el usuario (Ley 24.018 art. 30)."
+      }
+    ],
+    "trazabilidad": [
+      {
+        "paso": "Ingreso base (IB)",
+        "valor": "3400000.00",
+        "unidad": "pesos",
+        "formula": "Informado por el usuario (modo simulación)",
+        "norma": "Ley 24.241 art. 97",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Porcentaje del ingreso base",
+        "valor": "70",
+        "unidad": "porcentaje",
+        "formula": "Aportante regular: 70 % (irregular con derecho: 50 %)",
+        "norma": "Ley 24.241 art. 97",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Haber del retiro por invalidez",
+        "valor": "2380000.00",
+        "unidad": "pesos",
+        "formula": "0,70 × $ 3.400.000,00",
+        "norma": "Ley 24.241 arts. 48 y 97"
+      },
+      {
+        "paso": "Cargo: Prosecretario (ficticio)",
+        "valor": "4100000.00",
+        "unidad": "pesos",
+        "formula": "34 meses entre 2020-05 y 2023-02, al salario del cargo vigente al cese",
+        "norma": "Ley 24.018 art. 30 · Res. SSS 10/2020 anexo I pt. 6.c",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Cargo: Fiscal (ficticio)",
+        "valor": "6800000.00",
+        "unidad": "pesos",
+        "formula": "44 meses entre 2023-03 y 2026-10, al salario del cargo vigente al cese",
+        "norma": "Ley 24.018 art. 30 · Res. SSS 10/2020 anexo I pt. 6.c",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Promedio de las últimas 120 remuneraciones",
+        "valor": "5623076.92",
+        "unidad": "pesos",
+        "formula": "(34 × $ 4.100.000,00 + 44 × $ 6.800.000,00) / 78 meses: con menos de 120 se promedian los que hay",
+        "norma": "Ley 24.018 art. 30 · Res. SSS 10/2020 anexo I pt. 6.c · Ley 27.546 art. 17 inc. b",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/335000-339999/337512/texact.htm"
+      },
+      {
+        "paso": "Haber del régimen especial",
+        "valor": "4610923.07",
+        "unidad": "pesos",
+        "formula": "82 % × $ 5.623.076,92",
+        "norma": "Ley 24.018 art. 30 · Res. SSS 10/2020 anexo I pt. 6.c",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/417/texact.htm"
+      },
+      {
+        "paso": "Suplemento del régimen especial",
+        "valor": "2230923.07",
+        "unidad": "pesos",
+        "formula": "máx(0; $ 4.610.923,07 − $ 2.380.000,00)",
+        "norma": "Ley 24.018 art. 30"
+      },
+      {
+        "paso": "Haber total",
+        "valor": "4610923.07",
+        "unidad": "pesos",
+        "formula": "Haber del retiro por invalidez + suplemento",
+        "norma": "Ley 24.018 art. 30"
+      },
+      {
+        "paso": "Haber inicial",
+        "valor": "4610923.07",
+        "unidad": "pesos",
+        "formula": "Haber total, sin haber máximo ni deducción",
+        "norma": "Ley 24.018 art. 30 · Res. SSS 10/2020 anexo I pt. 6.c"
+      }
+    ],
+    "advertencias": [
+      "Que la persona estaba en funciones al incapacitarse lo declaró el usuario; la API no lo verifica. Sin eso no corresponde el régimen de magistrados y funcionarios judiciales.",
+      "El régimen de magistrados y funcionarios judiciales no exige la regularidad de los aportes: la condición de aportante que declaró el usuario solo cambia cuánto es haber general y cuánto suplemento.",
+      "Régimen especial: las remuneraciones de los cargos fueron informadas por el usuario, al valor vigente al cese.",
+      "La jubilación por invalidez de este régimen es definitiva desde el comienzo (Res. SSS 10/2020 anexo I pt. 6.a).",
+      "Modo simulación: el ingreso base fue informado por el usuario y no se recalculó desde las remuneraciones.",
+      "Usa 2 criterios de interpretación que todavía no validó un previsionalista: «Suplemento en la invalidez y la pensión de los demás regímenes» y «Límite del cargo solo en la jubilación ordinaria»."
+    ],
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "SUPLEMENTO_EN_INVALIDEZ_Y_PENSION",
+        "nombre": "Suplemento en la invalidez y la pensión de los demás regímenes",
+        "descripcion": "En los docentes, la circular PREV-11-51 de ANSES suma a la prestación de la Ley 24.241 la diferencia hasta el 82 %. La misma cuenta se usa en los demás regímenes, que no la detallan: el total es el que fija cada ley.",
+        "norma": "Circular ANSES PREV-11-51 · Ley 26.508 art. 1 · Ley 22.929 art. 8 · Ley 24.018 arts. 30 y 32 · Ley 22.731 arts. 5 y 5 bis",
+        "estado": "pendiente",
+        "issue": 88
+      },
+      {
+        "id": "LIMITE_DEL_CARGO_SOLO_EN_LA_ORDINARIA",
+        "nombre": "Límite del cargo solo en la jubilación ordinaria",
+        "descripcion": "En magistrados y en el Servicio Exterior, la ley dice que el haber de la jubilación ordinaria no puede superar la remuneración del cargo neta del aporte. Para la invalidez no lo dice: ahí, y en la pensión de quien estaba en actividad, no se aplica.",
+        "norma": "Ley 24.018 arts. 10 y 30 · Ley 22.731 arts. 4 y 5 · Res. SSS 10/2020 anexo I pts. 3.c y 6.c",
+        "estado": "pendiente",
+        "issue": 88
+      }
+    ]
+  }
+}
