@@ -124,6 +124,20 @@ Reglas:
 - **Contexto:** hasta T-137 (#386), el backend responde 422 a los campos nuevos y los cuatro dorados solo se validan contra el esquema.
 - **Pendiente para la otra parte:** revisar el contrato. La pantalla va en T-138 (#387).
 
+### 2026-12-16 · claude/informe-regimenes-y-fallos · regímenes más usados, Mendoza y fallos de movilidad
+
+- **Contexto:** el humano pidió reafirmar por internet cómo se calculan los regímenes especiales, con Mendoza, *Galletta*, *Cortés* y los demás fallos, y decir dónde está implementado cada uno. Va a pasar un PDF con los cálculos para compararlos.
+- **Documento:** `docs/informe-regimenes-y-fallos.md`. La sección 7 tiene lo que conviene agregar. Nada está decidido.
+- **Hallazgos:**
+  - Las fórmulas de los cinco regímenes especiales se mantienen.
+  - Luz y Fuerza (31.020 beneficios) y Río Turbio suman un suplemento al haber general: hasta el 70 % del promedio de 12 meses y hasta el 82 % del cargo. El plan decía que cobraban el haber general. Iusia no los calcula.
+  - *Cortés* (Cámara Federal de Mendoza) toma cada trimestre el mayor entre la Ley 27.609 y el IPC: 64,47 % más que la ley en 03/2024. No está como fórmula, pero se puede cargar como regla del título.
+  - *Galletta*, con la fórmula literal desde 2021, queda 6,77 % debajo de la ley en 06/2024, y rige el piso. La Sala hizo lugar a una aclaratoria en diciembre, que no se encontró.
+  - *Guzmán* (CSJN, 2016) saca la deducción del art. 9 inc. 2 a los docentes. Iusia la saca solo con una sentencia cargada: no la muestra como reclamo.
+- **Verificación:** con las series del repositorio se reproducen exactos el 553,55 % y el 1.129,07 % de *Galletta*. El segundo es el IPC de 03/2021 a 03/2024, no la Ley 27.426.
+- **No verificado:** la Res. MTEySS 268/2009, el Decreto-Ley 4176/77 de Mendoza y la aclaratoria. Seis de los fallos de cámara salen de un comparativo.
+- **Pendiente para la otra parte:** nada todavía.
+
 ### 2026-12-16 · claude/etapas-5-a-8-regimenes-especiales · qué falta de los regímenes especiales (etapas 5 a 8 de #342)
 
 - **Contexto:** el humano pidió dejar mergeada la etapa 4 y un documento con lo que sigue, para pasárselo a antigravity. La etapa 4 entró en `main` con #375, que lleva #373 y #374.
