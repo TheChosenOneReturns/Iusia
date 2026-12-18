@@ -345,11 +345,11 @@ export function CaseWizard({
   const [average, setAverage] = useCaseField('carga.promedio', '')
   const [busy, setBusy] = useState(false)
   const [errors, setErrors] = useState<Errors>({})
-  const [storedRequest, setRequest] = useCaseField<CaseRequest | undefined>('carga.solicitud', undefined)
-  const savedRequest = solicitudRevisable(storedRequest)
-  const request = savedRequest?.servicios.some((service) => !service.moratoria && service.regimen_moratoria)
-    ? { ...savedRequest, servicios: savedRequest.servicios.map(normalizeServiceMoratoria) }
-    : savedRequest
+  const [savedRequest, setRequest] = useCaseField<CaseRequest | undefined>('carga.solicitud', undefined)
+  const revisable = solicitudRevisable(savedRequest)
+  const request = revisable?.servicios.some((service) => !service.moratoria && service.regimen_moratoria)
+    ? { ...revisable, servicios: revisable.servicios.map(normalizeServiceMoratoria) }
+    : revisable
   const [compare, setCompare] = useCaseField('carga.comparar', false)
   // El nombre elegido al importar la Historia Laboral (nombra el caso al guardarlo) y lo último que se importó.
   const [caseName, setCaseName] = useCaseField<string | undefined>('carga.nombre', undefined)

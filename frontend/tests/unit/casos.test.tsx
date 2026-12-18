@@ -143,7 +143,7 @@ describe('Cuenta y casos guardados', () => {
     await screen.findByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' }, { timeout: 5000 })
     const borrador = await screen.findByRole('link', { name: /^Borrador del / }, { timeout: 6000 })
     const nombre = borrador.textContent!
-    await user.click(screen.getByRole('button', { name: 'Guardar', exact: true }))
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(await screen.findByText(`Caso guardado: ${nombre}`)).toBeInTheDocument()
     expect(borrador).toHaveAttribute('href', expect.stringMatching(/^\/casos\//))
 

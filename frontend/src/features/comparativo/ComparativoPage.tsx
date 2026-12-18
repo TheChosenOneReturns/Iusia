@@ -109,7 +109,7 @@ export function ComparativoPage() {
   }
 
   return (
-    <div className="grid min-w-0 gap-6">
+    <div className="grid min-w-0 gap-6 pt-4 sm:pt-0">
       <PageHeader icon={Scale} title="Comparar escenarios" vineta="sello">
         Qué paga cada criterio y cada fallo para el mismo caso: el haber de hoy, la diferencia con lo que paga ANSES y el
         retroactivo con intereses de cada escenario.
