@@ -1,3 +1,4 @@
+import simulacion from '../../../contracts/ejemplos/haber-inicial.solicitud.json' with { type: 'json' }
 import solicitud from '../../../contracts/ejemplos/comparativo.solicitud.json' with { type: 'json' }
 import { expect, test } from './fixtures'
 
@@ -42,4 +43,26 @@ test('compara los escenarios con el backend real y Liquidación reproduce el tot
   await page.getByRole('button', { name: 'Calcular liquidación' }).click()
   expect((await liquidacion).status()).toBe(200)
   await expect(page.getByRole('region', { name: 'Resultado de liquidación' })).toContainText('4.713.524,48')
+})
+
+// E1-01. La simulación reabierta debe conservar la misma solicitud que produjo el haber.
+test('retoma la simulación guardada en Casos y pasa el escenario a Liquidación', async ({ page }) => {
+  await page.goto('/casos')
+  await page.getByRole('button', { name: 'Abrir Pérez Ficticio, Juan' }).click()
+  await page.getByRole('main').getByRole('link', { name: 'Comparar escenarios' }).click()
+  await expect(page.getByRole('form', { name: 'Datos del comparativo' })).toContainText('modo simulación')
+
+  const comparacion = page.waitForResponse((r) => r.url().endsWith('/v1/comparativo') && r.request().method() === 'POST')
+  await page.getByRole('button', { name: 'Comparar escenarios' }).click()
+  const respuesta = await comparacion
+  expect(respuesta.request().postDataJSON()).toEqual({ haber_inicial: simulacion.value })
+  expect(respuesta.status()).toBe(200)
+  const datos = await respuesta.json()
+  expect(datos.periodo_alta).toBe(simulacion.value.periodo_alta)
+  await expect(page.getByText(/Tu caso tiene alta en/)).toHaveCount(0)
+  const detalle = page.locator('details.comparativo-detalle').first()
+  await detalle.locator(':scope > summary').click()
+  await detalle.getByRole('link', { name: /Liquidar este escenario/ }).click()
+  await expect(page.getByLabel(/^Período de alta/)).toHaveValue(datos.periodo_alta)
+  await expect(page.getByLabel(/^Haber inicial judicial/)).toHaveValue(datos.escenarios[0].haber_inicial)
 })
