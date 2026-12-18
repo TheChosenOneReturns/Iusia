@@ -26,6 +26,19 @@ Reglas:
 
 ## Claude
 
+### 2026-12-18 · claude/combinacion-de-regimenes · cómo se combinan los regímenes (pedido por el humano)
+
+- **Contexto:** el humano pidió investigar cómo se afectan entre sí todos los regímenes, para que el primer haber encuadre el caso según los servicios y muestre el cálculo de cada vía.
+- **Documento:** `docs/combinacion-de-regimenes.md`. Tiene la matriz de cada combinación, con la norma, lo que hace hoy Iusia y lo que tendría que hacer. También trae el diseño del encuadre por servicios, el contrato propuesto y un plan en 6 etapas.
+- **Hallazgo:** cuatro errores, probados contra `main` (`b28717d`):
+  - un docente o un universitario que no cumple su régimen recibe «no cumple» y solo la PUAM, aunque cumpla el régimen general (Decreto 473/92 art. 2 inc. 3; Res. SSS 33/2009);
+  - un docente con servicios diferenciales recibe 422, y la Res. SSS 98/2006 los prorratea;
+  - un magistrado, un diplomático o un investigador con servicios diferenciales recibe 422, y sus leyes piden 30 años en cualquier régimen de la reciprocidad;
+  - la Ley 27.675 y la edad avanzada rechazan los regímenes especiales y los servicios diferenciales.
+- **Decisión propuesta:** `POST /v1/encuadre`, aparte de `/v1/haber-inicial`, para que los dorados no cambien y cada vía traiga su solicitud lista. Antes, la etapa 1 suma la vía general a `alternativas`.
+- **No verificado:** si ANSES tiene que otorgar la vía que más paga, la edad prorrateada con tres clases y la reglamentación vigente de la reciprocidad.
+- **Pendiente para la otra parte:** leer el documento. La pantalla de la etapa 3 es nueva («En qué régimen encuadra»).
+
 ### 2026-12-16 · humano/t141-frontend-varias-actividades · pantalla de aeronavegantes, Antártida y varias actividades (T-141, #393, etapa 6)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-139 (#391) y T-140 (#392), y también las etapas 5 (#384) y 7 (#390), de las que sale: es la que se mergea, con «Create a merge commit».
