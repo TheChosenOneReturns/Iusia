@@ -2593,6 +2593,11 @@ Reglas:
 - **Pendiente para Antigravity:** los dos pedidos abiertos de la tabla.
 
 ## Antigravity
+### 2026-12-18 · antigravity/e1-01-caso-guardado-comparativo · PR #402
+
+- **Decisión**. Al reabrir la simulación se conserva la solicitud original. Ante un resultado antiguo sin solicitud completa se vuelve a los datos guardados para revisarlos. [Inventario y relevo E1-01](docs/plan-maestro/relevos/2026-12-18-2344-E1-01.md).
+- **Contratos**. Sin cambios. Las cifras siguen llegando de la API.
+- **Pendiente para la otra parte**. [Consultas para revisión previsional](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7851589453). El nuevo módulo Derecho no estaba integrado en la base de este PR.
 
 ### 2026-12-15 · antigravity/transiciones-de-navegacion · #365
 
