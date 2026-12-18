@@ -8,7 +8,7 @@ import { formatDecimal, formatIsoDate, formatPeriodo, formatPesos } from '../../
 import { calculateInitial, initialExample, type InitialCalculation } from '../haber-inicial/initialCalculation'
 import {
   averageModes, benefits, criteria, detailsSchema, normalizeServiceMoratoria, payDetailsSchema, prepareCase, serviceTypes,
-  servicesSchema, type CaseDetails, type CaseRequest, type PayInput, type ServiceInput,
+  servicesSchema, solicitudRevisable, type CaseDetails, type CaseRequest, type PayInput, type ServiceInput,
 } from './caseDraft'
 import { CaseInput, CaseSelect, FoldedField, PlanillaInput, secondaryButton } from './CaseFields'
 import { activityLabels, differentialLabels, flightLabels, type DifferentialRegime } from './differentialRegime'
@@ -345,7 +345,8 @@ export function CaseWizard({
   const [average, setAverage] = useCaseField('carga.promedio', '')
   const [busy, setBusy] = useState(false)
   const [errors, setErrors] = useState<Errors>({})
-  const [savedRequest, setRequest] = useCaseField<CaseRequest | undefined>('carga.solicitud', undefined)
+  const [storedRequest, setRequest] = useCaseField<CaseRequest | undefined>('carga.solicitud', undefined)
+  const savedRequest = solicitudRevisable(storedRequest)
   const request = savedRequest?.servicios.some((service) => !service.moratoria && service.regimen_moratoria)
     ? { ...savedRequest, servicios: savedRequest.servicios.map(normalizeServiceMoratoria) }
     : savedRequest
@@ -376,7 +377,9 @@ export function CaseWizard({
   const hasRegimeStep = showRegime && regime.regimen !== 'general'
   const order = hasRegimeStep ? [0, 0.5, 1, 2, 3] : [0, 1, 2, 3]
   // Si el régimen volvió al general estando en su paso, la carga sigue en los datos del caso.
-  const step = order.includes(storedStep) ? storedStep : Math.floor(storedStep)
+  const availableStep = order.includes(storedStep) ? storedStep : Math.floor(storedStep)
+  // Un caso antiguo puede apuntar a Revisión sin solicitud. Conservá el borrador y volvé a validarlo.
+  const step = availableStep === 3 && !request ? 0 : availableStep
   const stepIndex = order.indexOf(step)
   const canUseDifferential = showRegime && regime.regimen === 'general'
   const differential = useDifferentialDraft({ services, changeService, enabled: canUseDifferential })

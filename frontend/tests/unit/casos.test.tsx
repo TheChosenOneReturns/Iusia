@@ -141,20 +141,20 @@ describe('Cuenta y casos guardados', () => {
     const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
     await user.upload(input, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
     await screen.findByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' }, { timeout: 5000 })
-    await user.click(screen.getByRole('button', { name: 'Guardar caso' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Guardar el caso' })
-    await user.type(within(dialog).getByLabelText('Nombre del caso'), 'Caso de prueba ficticio')
-    await user.click(within(dialog).getByRole('button', { name: 'Guardar' }))
-    expect(await screen.findByText('Caso guardado: Caso de prueba ficticio')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Caso de prueba ficticio' })).toHaveAttribute('href', expect.stringMatching(/^\/casos\//))
+    const borrador = await screen.findByRole('link', { name: /^Borrador del / }, { timeout: 6000 })
+    const nombre = borrador.textContent!
+    await user.click(screen.getByRole('button', { name: 'Guardar', exact: true }))
+    expect(await screen.findByText(`Caso guardado: ${nombre}`)).toBeInTheDocument()
+    expect(borrador).toHaveAttribute('href', expect.stringMatching(/^\/casos\//))
 
     await user.click(screen.getAllByRole('link', { name: /Casos guardados/ })[0])
     const table = await screen.findByRole('table', { name: 'Casos del estudio' })
-    expect(within(table).getByRole('link', { name: 'Caso de prueba ficticio' })).toBeInTheDocument()
+    expect(within(table).getByRole('link', { name: nombre })).toBeInTheDocument()
     expect(within(table).getByRole('row', { name: /Rodríguez Ficticio, Marta/ })).toHaveTextContent('Desactualizado')
 
     const stored = Object.keys(window.localStorage).filter((key) => !['iusia-tema', 'iusia-densidad', 'iusia-rail', 'iusia-pista-columnas'].includes(key))
     expect(stored).toEqual([])
+    expect(JSON.stringify(window.localStorage)).not.toContain(nombre)
     expect(JSON.stringify(window.localStorage)).not.toContain('ficticio')
     // En la pestaña solo queda el id de la sesión, nunca datos del caso.
     expect(Object.keys(window.sessionStorage)).toEqual([CLAVE_SESION_DEMO])
@@ -172,6 +172,49 @@ describe('Cuenta y casos guardados', () => {
     expect(screen.getByRole('region', { name: 'Cobro del mes de alta' })).toHaveTextContent('$ 1.253.182,22')
   })
 
+  it('conserva en ambas simulaciones la solicitud original sin identificadores de la grilla', async () => {
+    const repo = fast()
+    await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
+    for (const id of ['caso-calculado', 'caso-desactualizado']) {
+      const { snapshot: { fields } } = await repo.casos.obtener(id)
+      expect(fields['carga.solicitud']).toEqual(haberRequest.value)
+      expect(fields['haber.calculo']).toMatchObject({
+        request: haberRequest.value,
+        result: { promedio_actualizado: haberRequest.value.promedio_actualizado, periodo_alta: haberRequest.value.periodo_alta },
+      })
+      expect(fields['carga.promedio']).toBe(haberRequest.value.promedio_actualizado)
+    }
+    const borrador = await repo.casos.obtener('caso-borrador')
+    expect(borrador.snapshot.fields['carga.solicitud']).toBeUndefined()
+  })
+
+  it('un resultado antiguo sin solicitud vuelve a los datos y permite revisarlos sin recalcular al abrir', async () => {
+    const user = userEvent.setup()
+    const repo = fast()
+    await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
+    const { id, version, snapshot } = await repo.casos.obtener('caso-calculado')
+    snapshot.fields['haber.calculo'] = { result: haberEjemplo }
+    delete snapshot.fields['carga.solicitud']
+    snapshot.fields['carga.promedio'] = '1789012.34'
+    await repo.casos.guardar(id, { version, snapshot })
+    renderApp('/casos', repo)
+    await user.click(await screen.findByRole('button', { name: 'Abrir Pérez Ficticio, Juan' }))
+    const main = within(screen.getByRole('main'))
+    await user.click(await main.findByRole('link', { name: 'Comparar escenarios' }, { timeout: 5000 }))
+    expect(await screen.findByText('Falta la solicitud completa del haber inicial.')).toBeVisible()
+    expect(screen.queryByRole('form', { name: 'Datos del comparativo' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Revisar los datos guardados' }))
+    expect(await screen.findByLabelText(/^Fecha de cese/)).toHaveValue('2026-10-31')
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+    expect(screen.getByLabelText(/^Promedio actualizado/)).toHaveValue('1789012.34')
+    await user.click(screen.getByRole('button', { name: 'Revisar solicitud' }))
+    expect(screen.getByRole('button', { name: 'Calcular haber inicial' })).toBeEnabled()
+    expect(calculateInitial).not.toHaveBeenCalled()
+    const guardado = await repo.casos.obtener(id)
+    expect(guardado.snapshot.fields['haber.calculo']).toEqual({ result: haberEjemplo })
+  }, 15000)
+
   it('sin sesión, Casos lleva a ingresar y vuelve', async () => {
     window.sessionStorage.clear()
     const user = userEvent.setup()
@@ -187,10 +230,11 @@ describe('Cuenta y casos guardados', () => {
     await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
     renderApp('/inicio', repo)
     await screen.findByRole('heading', { name: '¿Qué caso trabajamos hoy?' })
+    // La sesión debe vencer antes de que el autoguardado alcance a crear un borrador.
+    repo.sesion.vencer?.()
     const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
     await user.upload(input, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
     await screen.findByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' }, { timeout: 5000 })
-    repo.sesion.vencer?.()
 
     await user.click(await screen.findByRole('button', { name: 'Guardar caso' }))
     const naming = await screen.findByRole('dialog', { name: 'Guardar el caso' })
