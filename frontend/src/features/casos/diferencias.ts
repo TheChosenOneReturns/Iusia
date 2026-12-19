@@ -23,6 +23,7 @@ const NOMBRES: Record<string, string> = {
   coeficiente_interes: 'Coeficiente de interés',
   cobrado: 'Haberes cobrados',
   componentes: 'Componentes',
+  condicion_aportante: 'Condición del aportante',
   con_aportes: 'Con aportes',
   criterio: 'Criterio',
   criterio_actualizacion: 'Criterio de actualización',
@@ -58,8 +59,11 @@ const NOMBRES: Record<string, string> = {
   haber_regimen: 'Haber del régimen',
   haber_regimen_inicial: 'Haber del régimen en el alta',
   haber_sin_topes: 'Haber sin topes',
+  hijos: 'Hijos',
   hasta: 'Hasta',
+  importes: 'Importes',
   incluir_aguinaldo: 'Incluir aguinaldo',
+  ingreso_base: 'Ingreso base',
   interes: 'Interés',
   intereses: 'Intereses',
   meses_computados: 'Meses computados',
@@ -70,6 +74,7 @@ const NOMBRES: Record<string, string> = {
   pap: 'PAP',
   pbu: 'PBU',
   pc: 'PC',
+  periodo: 'Período',
   periodo_alta: 'Alta',
   periodo_base: 'Período base',
   periodo_desde: 'Desde',
@@ -109,6 +114,9 @@ const NOMBRES: Record<string, string> = {
 
 /** Datos en puntos porcentuales: con dos decimales parecen montos, pero no lo son. */
 const PORCENTAJES = new Set(['movilidad', 'variacion_acumulada', 'porcentaje', 'porcentaje_aplicado', 'porcentaje_incapacidad', 'porcentaje_legal_total', 'quita_maxima'])
+
+/** El nombre de un dato de la API si está en la lista; para textos donde no conviene inventar uno. */
+export const nombreConocido = (clave: string): string | undefined => NOMBRES[clave]
 
 function nombreDe(clave: string) {
   if (NOMBRES[clave]) return NOMBRES[clave]

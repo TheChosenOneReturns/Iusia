@@ -1139,6 +1139,9 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | **Pill de estado** (`StatusPill`) | Ícono más texto, en los seis tonos semánticos |
 | **NormBadge** | Norma compacta y enlace a la fuente oficial |
 | **Resumen de errores** | Recibe el foco y lista los campos por su nombre, con enlaces. El mensaje queda junto al campo |
+| **Datos rechazados** (`DatosRechazados`) | Lo que el motor no aceptó: el nombre del dato como lo ve la persona, el motivo en español y «Corregir «…»», que cambia de paso si hace falta y deja el foco en el campo. Nunca la ruta interna ni un mensaje en inglés |
+| **Ayuda de campo** (`ayuda` en `CaseInput` y `CaseSelect`) | Un «?» junto a la etiqueta, con 44 px de área de toque. Abre debajo qué cambia con el dato y un ejemplo, y queda abierta. Solo en los campos que mueven el resultado; los textos están en `features/caso/ayudas.ts` |
+| **Ver fundamento** (`VerFundamento`) | Botón junto a cada importe final. Un diálogo con la fórmula, la norma y su fuente, el período, los datos y si los criterios están validados. El paso sale de la trazabilidad por su valor: si la respuesta no lo trae, se dice |
 | **Veredicto** (`VerdictAmount`) | Valor facial, rúbrica, sello de la versión, datos clave, chips y siguiente paso |
 | **Paso de trazabilidad** | `<details>` numerado, cerrado por defecto |
 | **Cobro del mes** | Haber, suplemento, bono y total del mes de la API. Sin `total_mensual`, no hay fila de total |
@@ -1154,7 +1157,7 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | **Siguiente paso** | Botón al pie del veredicto (`.verdict-next`) y aviso en el destino (`.handoff-note`) |
 | **Comparación de criterios** | Columnas oficial y judicial con su color y su rótulo, pasos alineados y la marca «Cambia» |
 | **Panel de entrega** | Formato, alcance y vista previa de la portada |
-| **Diálogo** | `<dialog>` nativo, solo para acciones destructivas o para reingresar a la sesión. Nunca la primera opción |
+| **Diálogo** (`Dialogo`) | `<dialog>` nativo, para acciones destructivas, reingresar a la sesión, resolver un conflicto o ver el fundamento. Nunca la primera opción |
 | **Botón de Google** (`BotonGoogle`) | «Continuar con Google» con los colores de las pautas de Google (claro u oscuro según el tema) y la «G» sin tocar. Ancho completo en el acceso, debajo del principal; en el diálogo de reingreso, para las cuentas con Google |
 | **Hoja inferior** (`xs`) y **panel lateral** | Detalle de fila, menú «Más» y entrega |
 | **Toast** | Éxito, información y error, con acción opcional («Deshacer»). `role="status"` |
@@ -1173,7 +1176,8 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 - **Opcional plegado, obligatorio marcado** con `*` y explicado una vez. Un opcional sin dato no viaja.
 - **Marcar antes de enviar lo que el contrato rechazaría:** importes en cero o negativos, un período que termina antes de empezar o después del cese, filas del mismo cargo que comparten meses, años parciales por encima de los totales, una sentencia firme antes de dictarse, una modalidad que no coincide con la actividad. Es validación de forma: nunca se calcula un monto.
 - **Validar al salir del campo y al enviar.** El resumen de errores recibe el foco.
-- **Nunca se borra lo cargado** ante un error del motor: el formulario queda como estaba, con el motivo arriba.
+- **Nunca se borra lo cargado** ante un error del motor: el formulario queda como estaba, con el motivo arriba y un botón que lleva al campo.
+- **Nada desactivado sin motivo a la vista (E1-07).** Si una acción no se puede hacer, al tocarla dice qué falta, o el motivo está escrito al lado. Un `title` no alcanza: no existe en el teléfono. Mientras calcula, sí se desactiva.
 - **Importar antes que tipear:** la Historia Laboral, lo que el caso ya tiene y lo que calcula la API son la vía rápida, y lo importado se revisa antes de entrar. Nadie arma ni descarga un archivo para cargar datos: una planilla se pega.
 
 ### 12.3 Modo privado

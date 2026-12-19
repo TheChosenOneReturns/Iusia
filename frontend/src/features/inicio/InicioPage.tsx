@@ -27,6 +27,8 @@ import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { formatPeriodo } from '../../lib/format'
 import { showToast } from '../../lib/toast'
 import { navigateWithTransition } from '../../lib/viewTransition'
+import { useSession } from '../../lib/casos/session'
+import { useEmpezarCaso } from '../casos/caseActions'
 import { criteria } from '../caso/caseLabels'
 import { calculateInitial, type InitialCalculation } from '../haber-inicial/initialCalculation'
 import { usePrimeraVez } from '../../lib/entradas'
@@ -75,6 +77,7 @@ function looksLikeRequest(value: unknown): value is Request {
 /** El resultado de la sesión se puede retomar sin perder el acceso a la importación. */
 function ContinueCase({ calculation }: { calculation?: InitialCalculation }) {
   const result = calculation?.result
+  const abierto = useSession().casoAbierto
   return (
     <div className="inicio-continuar">
       {result && (
@@ -94,7 +97,7 @@ function ContinueCase({ calculation }: { calculation?: InitialCalculation }) {
           </ShellLink>
         ) : (
           <ShellLink to="/caso" className="inicio-primario is-on-ink">
-            <Plus aria-hidden="true" size={18} /> Cargar un caso
+            {abierto ? <>Seguir con «{abierto.nombre}» <ArrowRight aria-hidden="true" size={16} /></> : <><Plus aria-hidden="true" size={18} /> Cargar un caso</>}
           </ShellLink>
         )}
         <ShellLink to="/derecho" className="inicio-secundario is-on-ink">
@@ -112,6 +115,7 @@ function ContinueCase({ calculation }: { calculation?: InitialCalculation }) {
 
 function OpenSavedRequest({ onCalculated }: { onCalculated: (calculation: InitialCalculation) => void }) {
   const navigate = useNavigate()
+  const empezarCaso = useEmpezarCaso()
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -141,11 +145,13 @@ function OpenSavedRequest({ onCalculated }: { onCalculated: (calculation: Initia
         setError(apiError?.mensaje ?? 'El motor no pudo calcular esa solicitud.')
         return
       }
+      // El archivo es otro caso: antes su resultado quedaba dentro del que estaba abierto (E1-07).
+      if (!(await empezarCaso())) return
       onCalculated(calculation)
       showToast(`Solicitud abierta: ${file.name}`)
       navigateWithTransition((to) => void navigate(to), '/inicio', '/haber-inicial')
     } catch {
-      setError('No pudimos comunicarnos con el servidor de cálculo.')
+      setError('No pudimos comunicarnos con el servidor de cálculo. Volvé a elegir el archivo en un momento.')
     } finally {
       setBusy(false)
     }

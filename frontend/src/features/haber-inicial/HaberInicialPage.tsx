@@ -37,6 +37,8 @@ import { ConstanciaImpresa } from '../exportacion/ConstanciaImpresa'
 import { initialReport } from '../exportacion/reportData'
 import { calculateInitial, comparisonAmounts, type InitialCalculation } from './initialCalculation'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
+import { VerFundamento } from '../../components/ui/VerFundamento'
+import { pasoDelImporte } from '../../lib/fundamento'
 import { StateIllustration } from '../../components/ui/StateIllustration'
 import { PersonajeGrabado } from '../../components/brand/PersonajeGrabado'
 import { ShellLink } from '../../components/layout/ShellLink'
@@ -627,6 +629,12 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                     </p>
                   )}
                   <VerdictAmount amount={result.haber_inicial} source={result} seal={`Datos de ${formatPeriodo(result.version_datos)}`} />
+                  {!embedded && (
+                    <VerFundamento titulo="Haber inicial" importe={result.haber_inicial} paso={pasoDelImporte(result.trazabilidad, result.haber_inicial)}
+                      nota={cumpleRequisitos ? undefined : 'Importe de referencia: no confirma el cobro. Faltan requisitos, o la respuesta no los informa.'}
+                      periodo={`Alta en ${formatPeriodo(result.periodo_alta)}`} versionDatos={result.version_datos} criterios={result.criterios}
+                      pasos={result.trazabilidad.length} onVerPasos={() => openAndScroll('trace-section')} />
+                  )}
                   <p className="m-0 text-sm text-white/85">
                     Alta en <time dateTime={result.periodo_alta} className="font-semibold tabular-amount">{formatPeriodo(result.periodo_alta)}</time>
                     {' · '}Datos de <time dateTime={result.version_datos} className="tabular-amount">{formatPeriodo(result.version_datos)}</time>

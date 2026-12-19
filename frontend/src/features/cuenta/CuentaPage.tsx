@@ -94,7 +94,7 @@ function Renombrar({ id, label, inicial, onGuardar }: { id: string; label: strin
         <input id={id} value={nombre} autoComplete="off" aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined}
           onChange={(event) => { setNombre(event.target.value); setError('') }} className={control} />
       </label>
-      <button type="submit" className="inicio-secundario" aria-disabled={busy || nombre.trim() === inicial}>{busy ? 'Guardando…' : 'Guardar'}</button>
+      <button type="submit" className="inicio-secundario" aria-disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button>
       {error && <p id={`${id}-error`} role="alert" className="m-0 w-full text-sm text-red-800">{error}</p>}
     </form>
   )

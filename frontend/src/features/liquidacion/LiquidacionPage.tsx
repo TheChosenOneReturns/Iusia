@@ -22,6 +22,7 @@ import { AvisoResultadosDesactualizados, OrigenDeBase, PropuestaDeBase } from '.
 import { formatPeriodo, formatPesos } from '../../lib/format'
 import { apiClient, apiEnv } from '../../api/client'
 import { CaseInput, PlanillaInput, secondaryButton } from '../caso/CaseFields'
+import { ayudas } from '../caso/ayudas'
 import { CompletarConMovilidad } from './CompletarConMovilidad'
 import { regimeLabels } from '../caso/specialRegime'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
@@ -45,7 +46,9 @@ import {
 } from './liquidationDraft'
 import { CalculatingState } from '../../components/ui/StateIllustration'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
+import { DatosRechazados } from '../../components/ui/DatosRechazados'
 import { isNoData } from '../../lib/apiErrors'
+import { mensajeLegible } from '../../lib/erroresDelMotor'
 import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { FormSteps } from '../../components/ui/FormSteps'
@@ -89,6 +92,13 @@ const liquidationStepOf = (field: string) =>
   /^(periodo_alta|haber_inicial_judicial|fecha_reclamo|fecha_liquidacion|regimen_especial)(\.|$)/.test(field) ? 0
     : /^(tramos_sentencia|pagos_reconocidos|pagos_a_cuenta|aporte_inssjp|zona_austral|tasa|adicional_titulo)(\.|$)/.test(field) ? 2
       : 1
+
+/** Los campos que el motor puede señalar y esta pantalla muestra (E1-07). */
+const camposPropios = [
+  'periodo_alta', 'haber_inicial_judicial', 'fecha_reclamo', 'fecha_liquidacion', 'cobrado', 'tramos_sentencia', 'pagos_reconocidos', 'pagos_a_cuenta',
+  'zona_austral', 'regimen_especial',
+]
+const nombresPropios = { periodo_alta: 'Período de alta', haber_inicial_judicial: 'Haber inicial judicial' }
 
 export function LiquidacionPage() {
   const { state, key: locationKey } = useLocation()
@@ -316,12 +326,12 @@ export function LiquidacionPage() {
           <ErrorSummary ref={validation} errors={errors} title={errors.cobrado ?? errors['regimen_especial.remuneraciones_cargo'] ?? 'Revisá estos campos antes de liquidar'} />
         )}
         {step === 0 && <fieldset disabled={calculation.isPending} className="paso-panel grid min-w-0 gap-4 sm:grid-cols-2">
-          <CaseInput id="liquidacion-alta" label="Período de alta" type="month" required value={draft.periodo_alta}
+          <CaseInput id="liquidacion-alta" label="Período de alta" type="month" required value={draft.periodo_alta} ayuda={ayudas.periodoAlta}
             error={errors.periodo_alta} onChange={(periodo_alta) => edit({ periodo_alta })} />
-          <CaseInput id="liquidacion-haber" label="Haber inicial judicial" inputMode="decimal" required
+          <CaseInput id="liquidacion-haber" label="Haber inicial judicial" inputMode="decimal" required ayuda={ayudas.haberJudicial}
             hint="Importe en pesos calculado según el fallo, sin separador de miles." value={draft.haber_inicial_judicial}
             error={errors.haber_inicial_judicial} onChange={(haber_inicial_judicial) => edit({ haber_inicial_judicial })} />
-          <CaseInput id="liquidacion-reclamo" label="Fecha del reclamo administrativo" type="date" required
+          <CaseInput id="liquidacion-reclamo" label="Fecha del reclamo administrativo" type="date" required ayuda={ayudas.fechaReclamo}
             value={draft.fecha_reclamo} error={errors.fecha_reclamo} onChange={(fecha_reclamo) => edit({ fecha_reclamo })} />
           <CaseInput id="liquidacion-fecha" label="Fecha de liquidación" type="date" required value={draft.fecha_liquidacion}
             hint="Último día hasta el que se calculan los intereses." error={errors.fecha_liquidacion}
@@ -467,14 +477,11 @@ export function LiquidacionPage() {
               <p className="m-0">{errorMessage}</p>
             </NoDataNotice>
           )}
-          {errorMessage && !isNoData(apiError) && <p className="m-0 font-semibold">{errorMessage}</p>}
-          {!!apiError?.detalles?.length && (
-            <ul className="m-0 grid gap-1 ps-5">
-              {apiError.detalles.map(({ campo, problema }, index) => (
-                <li key={index}>{campo} · {problema}</li>
-              ))}
-            </ul>
-          )}
+          {errorMessage && !isNoData(apiError) && <p className="m-0 font-semibold">{mensajeLegible(errorMessage)}</p>}
+          <DatosRechazados error={apiError} nombres={nombresPropios} puedeCorregir={camposPropios} onCorregir={(campo, problema) => {
+            setStep(liquidationStepOf(campo))
+            setErrors({ [campo]: problema })
+          }} />
           <CodigoSolicitud error={apiError} />
         </div>
         {calculation.isPending && <CalculatingState label="Calculando la liquidación" />}

@@ -1,16 +1,36 @@
-import { useState, type ChangeEvent, type ComponentPropsWithoutRef, type ReactNode } from 'react'
-import { ChevronDown, FileSpreadsheet } from 'lucide-react'
+import { useRef, useState, type ChangeEvent, type ComponentPropsWithoutRef, type ReactNode } from 'react'
+import { ChevronDown, CircleHelp, FileSpreadsheet } from 'lucide-react'
 import { DateInput } from '../../components/ui/DateInput'
 import { MonthInput } from '../../components/ui/MonthInput'
 import { controlStyle, describedBy, type FieldInfo } from './caseFieldInfo'
 
 export const secondaryButton = 'min-h-12 rounded-lg border border-slate-300 bg-paper px-4 py-2 text-sm font-semibold text-slate-800 hover:border-slate-500 hover:bg-slate-50 disabled:opacity-60'
 
-export function FieldLabel({ id, label, required }: FieldInfo) {
-  return (
-    <label htmlFor={id} className="text-sm font-semibold text-slate-900">
+export function FieldLabel({ id, label, required, ayuda }: FieldInfo) {
+  const [abierta, setAbierta] = useState(false)
+  const rotulo = (
+    <label id={ayuda && id + '-rotulo'} htmlFor={id} className="text-sm font-semibold text-slate-900">
       {label}{required && <span aria-hidden="true" className="text-accent"> *</span>}
     </label>
+  )
+  if (!ayuda) return rotulo
+  return (
+    <>
+      <div className="campo-rotulo">
+        {rotulo}
+        {/* Se abre con un toque o con el teclado, y queda abierta: un globo que aparece al pasar el mouse no sirve en el teléfono. */}
+        <button type="button" className="campo-ayuda-boton" aria-label="Qué cambia con este dato" aria-describedby={id + '-rotulo'}
+          aria-expanded={abierta} aria-controls={abierta ? id + '-ayuda' : undefined} onClick={() => setAbierta(!abierta)}>
+          <CircleHelp aria-hidden="true" size={16} strokeWidth={1.9} />
+        </button>
+      </div>
+      {abierta && (
+        <div id={id + '-ayuda'} className="campo-ayuda">
+          <p className="m-0">{ayuda.efecto}</p>
+          {ayuda.ejemplo && <p className="m-0"><strong>Ejemplo:</strong> {ayuda.ejemplo}</p>}
+        </div>
+      )}
+    </>
   )
 }
 
@@ -120,6 +140,18 @@ export function PlanillaInput({ id, title = 'Desde una planilla', label, columns
   const [message, setMessage] = useState('')
   const [failed, setFailed] = useState(false)
   const [reading, setReading] = useState(false)
+  const pegar = useRef<HTMLTextAreaElement>(null)
+
+  function agregarPegadas() {
+    if (reading) return
+    if (!pasted.trim()) {
+      setFailed(true)
+      setMessage('Primero pegá las filas en el recuadro.')
+      pegar.current?.focus()
+      return
+    }
+    if (importText(pasted)) setPasted('')
+  }
 
   function importText(text: string) {
     setFailed(false)
@@ -169,14 +201,13 @@ export function PlanillaInput({ id, title = 'Desde una planilla', label, columns
         </p>
         <div className="grid min-w-0 gap-1">
           <label htmlFor={id + '-pegar'} className="text-sm font-semibold text-slate-900">Pegá las filas</label>
-          <textarea id={id + '-pegar'} name={id + '-pegar'} rows={4} value={pasted} spellCheck={false}
+          <textarea ref={pegar} id={id + '-pegar'} name={id + '-pegar'} rows={4} value={pasted} spellCheck={false}
             aria-describedby={id + '-columnas'} placeholder={example}
             className="wizard-control planilla-pegar w-full min-w-0 rounded-lg border px-3 py-2 text-slate-950"
             onChange={(event) => setPasted(event.target.value)} />
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" className={secondaryButton} aria-disabled={!pasted.trim() || reading}
-            onClick={() => { if (pasted.trim() && importText(pasted)) setPasted('') }}>
+          <button type="button" className={secondaryButton} aria-disabled={reading} onClick={agregarPegadas}>
             Agregar las filas pegadas
           </button>
           <span className="text-sm text-slate-600">o</span>

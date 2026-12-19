@@ -12,6 +12,8 @@ import { BenefitEvidence } from './BenefitMessages'
 import { pensionRegimeDetails } from './contingencyRegime'
 import { beneficiaryLabels, situationLabels } from './pensionDraft'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
+import { VerFundamento } from '../../components/ui/VerFundamento'
+import { pasoDelImporte } from '../../lib/fundamento'
 import { hasMonthlyPayment, monthlyConcepts } from '../garantias/guarantees'
 import { zonasAustrales } from '../caso/caseLabels'
 import { MonthlyPayment } from '../garantias/MonthlyPayment'
@@ -63,6 +65,9 @@ export function PensionResult({ result, focusResult = true, siguiente }: {
             </div>
           </div>
           <VerdictAmount amount={result.total_pensiones} source={result} seal={`Datos de ${formatPeriodo(result.version_datos)}`} />
+          <VerFundamento titulo="Total de pensiones" importe={result.total_pensiones} paso={pasoDelImporte(result.trazabilidad, result.total_pensiones)}
+            periodo={`Alta en ${formatPeriodo(result.periodo_alta)}`} versionDatos={result.version_datos} criterios={result.criterios}
+            pasos={result.trazabilidad.length} onVerPasos={() => document.getElementById('benefit-trace')?.scrollIntoView?.({ block: 'start' })} />
           <p className="m-0 text-sm text-white/85">
             Fallecimiento <time dateTime={result.fecha_fallecimiento} className="tabular-amount">{formatIsoDate(result.fecha_fallecimiento)}</time>
             {' · '}Alta <time dateTime={result.periodo_alta} className="tabular-amount">{formatPeriodo(result.periodo_alta)}</time>

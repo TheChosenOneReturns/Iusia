@@ -26,6 +26,16 @@ Reglas:
 
 ## Claude
 
+### 2026-12-19 · humano/e1-07-acciones-errores-fundamento · E1-07 del Plan maestro (#415, PR #416, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Apilada sobre E1-06 (#414). [Relevamiento y decisiones](docs/plan-maestro/acciones-y-fundamento-e1-07.md) y [relevo](docs/plan-maestro/relevos/2026-12-19-0755-E1-07.md).
+- **Decisión:** los errores del motor se muestran con `DatosRechazados`, nunca con `campo · problema` crudo. `lib/erroresDelMotor.ts` nombra el dato y traduce los rechazos de formato.
+- **Decisión:** «Ver fundamento» (`VerFundamento`) va junto a cada importe final. El paso se busca por el valor del importe en la trazabilidad (`lib/fundamento.ts`); si no está, se dice.
+- **Decisión:** la ayuda de un campo es la propiedad `ayuda` de `CaseInput` y `CaseSelect`, con los textos en `features/caso/ayudas.ts`. El botón no repite la etiqueta en su nombre, para que `getByLabel` siga encontrando un solo campo.
+- **Decisión:** los diálogos nuevos usan `components/ui/Dialogo.tsx`.
+- **Contratos:** sin cambios.
+- **Pendiente para la otra parte (motor):** los rechazos de Pydantic llegan en inglés y casi ningún `ErrorDeSolicitud` informa `campo`. El contrato ya lo admite en `detalles`.
+
 ### 2026-12-19 · humano/e1-06-borrador-sesion-versiones · E1-06 del Plan maestro (#413, PR #414, pedido por el humano)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. [Diagnóstico y política](docs/plan-maestro/guardado-y-versiones-e1-06.md) y [relevo](docs/plan-maestro/relevos/2026-12-19-0725-E1-06.md).

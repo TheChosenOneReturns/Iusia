@@ -1,6 +1,7 @@
 import { FileWarning, GitCompareArrows } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { useLocation } from 'react-router'
+import { Dialogo } from '../../components/ui/Dialogo'
 import { StatusPill, type StatusTone } from '../../components/ui/StatusPill'
 import { useCaseStore } from '../../lib/caso/caseStore'
 import {
@@ -10,29 +11,8 @@ import { usePreguntaDeSalida, type PreguntaDeSalida } from '../../lib/casos/sali
 import { useSession } from '../../lib/casos/session'
 import { CasosError, puedeGuardar } from '../../lib/casos/types'
 import { showToast } from '../../lib/toast'
-import { useDialogExit } from '../../lib/useDialogExit'
 import { compararCaso, type Lado } from './cambiosDelCaso'
 import { tramiteFor } from './caseActions'
-
-function Dialogo({ id, ancho, onClose, children }: { id: string; ancho?: boolean; onClose: () => void; children: (cerrar: () => void) => ReactNode }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const { closing, requestClose } = useDialogExit(dialog, onClose)
-  useEffect(() => {
-    const element = dialog.current
-    if (!element) return
-    if (typeof element.showModal === 'function') {
-      if (!element.open) element.showModal()
-    } else {
-      element.setAttribute('open', '')
-    }
-  }, [])
-  return (
-    <dialog ref={dialog} className={`reauth-dialog ${ancho ? 'is-ancho' : ''}`} aria-labelledby={`${id}-titulo`} aria-describedby={`${id}-detalle`}
-      data-closing={closing || undefined} onCancel={(event) => { event.preventDefault(); requestClose() }}>
-      {children(requestClose)}
-    </dialog>
-  )
-}
 
 const lados: Record<Lado, { texto: string; tono: StatusTone }> = {
   alla: { texto: 'Cambió en la otra sesión', tono: 'warning' },
