@@ -3,6 +3,7 @@ import type { components } from '../../api/schema'
 import { contractDate, contractMoney, contractMonth, optionalNonNegativeMoney } from '../../lib/contractFields'
 import { courtIntervalSchema, type CourtIntervalRow } from '../../lib/courtIntervals'
 import { importeDePlanilla, periodoDePlanilla, readCsvRows } from '../../lib/readCsvRows'
+import type { OrigenBase } from '../../lib/caso/baseDelCaso'
 import type { ZonaAustral } from '../caso/caseLabels'
 import { optionalZonaAustral } from '../garantias/zonaAustral'
 import { adicionalParaValidar, adicionalSchema, type AdicionalDraft } from '../intereses/adicionalTitulo'
@@ -82,6 +83,8 @@ export type LiquidationDraft = Omit<LiquidationRequest, 'cobrado' | 'tramos_sent
   adicional?: AdicionalDraft
   /** T-126: la movilidad propia de un régimen especial. La serie del cargo es del caso, no de este borrador. */
   especial?: RegimenMovilDraft
+  /** E1-05: procedencia de la base y período cargados. Solo para trazabilidad de pantalla; no viaja a la API. */
+  origen?: OrigenBase
 }
 
 export const liquidacionVacia: LiquidationDraft = {
@@ -185,10 +188,13 @@ export const liquidationSchema = z.object({
  * (`leerRegimenMovil`), porque la serie del cargo es del caso; con un régimen no viaja el tope inconstitucional, que
  * ahí no se aplica (contrato T-124).
  */
-export function parseLiquidation({
-  registrar = {}, pagos_reconocidos = [], pagos_a_cuenta = [], aporte_inssjp, zona_austral, tasa, fallo_abarca_subsidios, adicional,
-  especial, ...draft
-}: LiquidationDraft) {
+export function parseLiquidation(fullDraft: LiquidationDraft) {
+  const {
+    registrar = {}, pagos_reconocidos = [], pagos_a_cuenta = [], aporte_inssjp, zona_austral, tasa, fallo_abarca_subsidios, adicional,
+    especial, ...rest
+  } = fullDraft
+  const draft = { ...rest }
+  delete draft.origen
   return liquidationSchema.safeParse({
     ...draft,
     tope_declarado_inconstitucional: draft.tope_declarado_inconstitucional && !especial?.regimen,

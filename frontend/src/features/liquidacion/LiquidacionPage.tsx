@@ -5,16 +5,28 @@ import { ArrowRight, Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation } from 'react-router'
 import { ShellLink } from '../../components/layout/ShellLink'
-import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
+import { useCaseField, useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
+import {
+  borradorLiquidacionTieneDatos,
+  firmaPropuestaLiquidacion,
+  liquidacionCoincideConPropuesta,
+  mismoMonto,
+  propuestaLiquidacionDesdeCaso,
+  propuestaLiquidacionDesdeHandoff,
+  resumenBorradorLiquidacion,
+  useResultadosDesactualizados,
+  type LiquidacionHandoff,
+  type PropuestaLiquidacion,
+} from '../../lib/caso/baseDelCaso'
+import { AvisoResultadosDesactualizados, OrigenDeBase, PropuestaDeBase } from '../../components/ui/PropuestaDeBase'
 import { formatPeriodo, formatPesos } from '../../lib/format'
-import type { CourtInterval } from '../../lib/courtIntervals'
 import { apiClient, apiEnv } from '../../api/client'
 import { CaseInput, PlanillaInput, secondaryButton } from '../caso/CaseFields'
 import { CompletarConMovilidad } from './CompletarConMovilidad'
 import { regimeLabels } from '../caso/specialRegime'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import { CourtIntervals } from '../movilidad/CourtIntervals'
-import { avisoDePago, cargoDelCese, leerRegimenMovil, regimenMovilVacio, useSerieDelCargo, type RegimenMovilDraft } from '../movilidad/regimenMovil'
+import { avisoDePago, cargoDelCese, leerRegimenMovil, regimenMovilVacio, useSerieDelCargo } from '../movilidad/regimenMovil'
 import { RegimenMovilFields } from '../movilidad/RegimenMovilFields'
 import { LiquidationResults } from './LiquidationResults'
 import { PaymentLedger } from './PaymentLedger'
@@ -53,16 +65,23 @@ function sendLiquidation(body: LiquidationRequest) {
   return apiClient.POST('/v1/liquidacion', { body, ...(example ? { headers: { Prefer: 'example=' + example } } : {}) })
 }
 
-type Handoff = {
-  haber_inicial_judicial?: string
-  periodo_alta?: string
-  tramos_sentencia?: CourtInterval[]
-  /** Desde el comparativo (T-72): el escenario elegido trae también el tope y las fechas. */
-  tope_declarado_inconstitucional?: boolean
-  fecha_reclamo?: string
-  fecha_liquidacion?: string
-  /** T-126: la movilidad propia del régimen, desde Movilidad o desde su escenario del comparativo. */
-  regimen_especial?: RegimenMovilDraft
+function aplicarPropuestaLiquidacion(current: Draft, propuesta: PropuestaLiquidacion): Draft {
+  return {
+    ...current,
+    haber_inicial_judicial: propuesta.haber_inicial_judicial,
+    periodo_alta: propuesta.periodo_alta,
+    tramos_sentencia: propuesta.tramos_sentencia
+      ? propuesta.tramos_sentencia.map((interval, index) => ({ ...interval, id: index }))
+      : current.tramos_sentencia,
+    tope_declarado_inconstitucional: propuesta.tope_declarado_inconstitucional ?? current.tope_declarado_inconstitucional,
+    fecha_reclamo: propuesta.fecha_reclamo ?? current.fecha_reclamo,
+    fecha_liquidacion: propuesta.fecha_liquidacion ?? current.fecha_liquidacion,
+    zona_austral: propuesta.zona_austral ?? current.zona_austral,
+    minimo_garantizado: propuesta.minimo_garantizado ?? current.minimo_garantizado,
+    // El haber que llega sin régimen se liquida con la movilidad general.
+    especial: propuesta.regimen_especial ?? regimenMovilVacio,
+    origen: { ...propuesta.origen, modificado: undefined },
+  }
 }
 
 /** A qué paso pertenece cada campo: los errores llevan al primer paso que los tiene. */
@@ -73,9 +92,13 @@ const liquidationStepOf = (field: string) =>
 
 export function LiquidacionPage() {
   const { state, key: locationKey } = useLocation()
-  const handoff = state as Handoff | null
+  const store = useCaseStore()
+  const handoff = state as LiquidacionHandoff | null
+  const propuestaHandoff = propuestaLiquidacionDesdeHandoff(handoff)
   // Borrador y resultado viven en el caso (DESIGN.md §3.2).
-  const [draft, setDraft] = useCaseField<Draft>('liquidacion.borrador', liquidacionVacia)
+  const [draft, setDraft] = useCaseField<Draft>('liquidacion.borrador', () => (
+    propuestaHandoff ? aplicarPropuestaLiquidacion(liquidacionVacia, propuestaHandoff) : liquidacionVacia
+  ))
   const [serie, setSerie] = useSerieDelCargo()
   const [calculo] = useCaseField<InitialCalculation | undefined>('haber.calculo', undefined)
   const [saved, setSaved] = useCaseField<LiquidationResult | undefined>('liquidacion.resultado', undefined)
@@ -84,11 +107,21 @@ export function LiquidacionPage() {
   const markStage = useMarkStage()
   const [reading, setReading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [descartada, setDescartada] = useState<string>()
   // Tres pasos (DESIGN.md §11.10): la sentencia, los haberes percibidos y los ajustes opcionales.
   const [step, setStep] = useCaseField('liquidacion.paso', 0)
   const validation = useRef<HTMLDivElement>(null)
   const nextId = useRef(Math.max(-1, ...draft.cobrado.map(({ id }) => id)) + 1)
   const appliedHandoff = useRef<string | null>(null)
+  const desactualizados = useResultadosDesactualizados().filter((item) => item.etapa === 'liquidacion' || item.etapa === 'comparacion')
+
+  const propuestaCaso = propuestaLiquidacionDesdeCaso(store)
+  const propuesta = propuestaHandoff ?? propuestaCaso
+  const firmaPropuesta = propuesta ? firmaPropuestaLiquidacion(propuesta) : undefined
+  const tieneDatos = borradorLiquidacionTieneDatos(draft)
+  const coincide = propuesta ? liquidacionCoincideConPropuesta(draft, propuesta) : true
+  const mostrarPropuesta = Boolean(propuesta && !coincide && descartada !== firmaPropuesta)
+  const hayPropuestaDescartada = Boolean(propuesta && !coincide && descartada === firmaPropuesta)
   const calculation = useMutation({
     mutationFn: sendLiquidation,
     gcTime: 0,
@@ -103,24 +136,18 @@ export function LiquidacionPage() {
   const result = calculation.data?.data ?? (calculation.isIdle ? saved : undefined)
 
   // Desde Movilidad llegan el haber de la sentencia, el período de alta y los tramos; desde el comparativo, también
-  // el tope y las fechas (DESIGN.md §3.6).
+  // el tope y las fechas (DESIGN.md §3.6). Solo se aplica directo si Liquidación está vacía: si ya hay datos cargados,
+  // se ofrece reemplazar mediante PropuestaDeBase sin sobrescribir en silencio.
   useEffect(() => {
-    if (!handoff?.haber_inicial_judicial || appliedHandoff.current === locationKey) return
+    if (!propuestaHandoff || appliedHandoff.current === locationKey) return
     appliedHandoff.current = locationKey
-    setDraft((current) => ({
-      ...current,
-      haber_inicial_judicial: handoff.haber_inicial_judicial ?? current.haber_inicial_judicial,
-      periodo_alta: handoff.periodo_alta ?? current.periodo_alta,
-      tramos_sentencia: handoff.tramos_sentencia
-        ? handoff.tramos_sentencia.map((interval, index) => ({ ...interval, id: index }))
-        : current.tramos_sentencia,
-      tope_declarado_inconstitucional: handoff.tope_declarado_inconstitucional ?? current.tope_declarado_inconstitucional,
-      fecha_reclamo: handoff.fecha_reclamo ?? current.fecha_reclamo,
-      fecha_liquidacion: handoff.fecha_liquidacion ?? current.fecha_liquidacion,
-      // El haber que llega sin régimen se liquida con la movilidad general.
-      especial: handoff.regimen_especial ?? regimenMovilVacio,
-    }))
-  }, [handoff, locationKey, setDraft])
+    setDescartada(undefined)
+    setDraft((current) => (
+      borradorLiquidacionTieneDatos(current)
+        ? current
+        : aplicarPropuestaLiquidacion(current, propuestaHandoff)
+    ))
+  }, [propuestaHandoff, locationKey, setDraft])
   const previousResult = usePreviousResult(result)
   const errorMessage = apiError?.mensaje ?? (calculation.isError || (calculation.isSuccess && !result)
     ? 'No pudimos obtener la liquidación. Verificá la conexión y volvé a intentar.'
@@ -131,10 +158,31 @@ export function LiquidacionPage() {
   }, [errors])
 
   function edit(change: Partial<Draft>) {
-    setDraft((previous) => ({ ...previous, ...change }))
+    setDraft((previous) => {
+      const next = { ...previous, ...change }
+      if (previous.origen && ('haber_inicial_judicial' in change || 'periodo_alta' in change)) {
+        const modificado = !mismoMonto(next.haber_inicial_judicial, previous.origen.haber) || next.periodo_alta !== previous.origen.periodo
+        next.origen = { ...previous.origen, modificado: modificado || undefined }
+      }
+      return next
+    })
     setErrors({})
     calculation.reset()
     setSaved(undefined)
+  }
+
+  function aplicarPropuesta() {
+    if (!propuesta) return
+    setDraft((current) => aplicarPropuestaLiquidacion(current, propuesta))
+    setErrors({})
+    setDescartada(undefined)
+    calculation.reset()
+    setSaved(undefined)
+    setStep(0)
+  }
+
+  function cancelarPropuesta() {
+    if (firmaPropuesta) setDescartada(firmaPropuesta)
   }
 
   function addPayments(payments: PaymentInput[]) {
@@ -210,26 +258,60 @@ export function LiquidacionPage() {
         Cargá los datos del fallo y los haberes percibidos para obtener las diferencias e intereses por mes.
       </PageHeader>
 
+      <AvisoResultadosDesactualizados items={desactualizados} rutaActual="/liquidacion" />
+
+      {mostrarPropuesta && propuesta && (
+        <PropuestaDeBase
+          origen={propuesta.origen}
+          tieneDatosPrevios={tieneDatos}
+          resumenActual={resumenBorradorLiquidacion(draft)}
+          detalleExtra={[
+            propuesta.tramos_sentencia?.length
+              ? `${propuesta.tramos_sentencia.length} ${propuesta.tramos_sentencia.length === 1 ? 'tramo de sentencia' : 'tramos de sentencia'}`
+              : '',
+            propuesta.tope_declarado_inconstitucional ? 'sin tope máximo' : '',
+            propuesta.regimen_especial?.regimen ? `régimen ${regimeLabels[propuesta.regimen_especial.regimen].toLowerCase()}` : '',
+          ].filter(Boolean).join(' · ')}
+          notaConservacion="Los haberes percibidos y los pagos cargados se conservan."
+          onAplicar={aplicarPropuesta}
+          onCancelar={cancelarPropuesta}
+        />
+      )}
+
       <form method="post" onSubmit={submit} noValidate aria-labelledby="liquidacion-parametros"
         className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6"
       >
         <h2 id="liquidacion-parametros" className="surface-heading m-0">Datos de la sentencia</h2>
         <FormSteps label="Pasos de la liquidación" current={step}
           labels={['Sentencia', 'Haberes percibidos', 'Ajustes (opcional)']} />
-        {handoff?.haber_inicial_judicial && handoff.periodo_alta && (
-          <p className="handoff-note m-0">
-            {handoff.fecha_liquidacion ? 'Usamos el escenario del comparativo' : 'Usamos la movilidad calculada'}: haber de{' '}
-            <strong className="tabular-amount">{formatPesos(handoff.haber_inicial_judicial)}</strong> con alta en{' '}
-            <strong className="tabular-amount">{formatPeriodo(handoff.periodo_alta)}</strong>
-            {handoff.tramos_sentencia?.length ? ` y ${handoff.tramos_sentencia.length === 1 ? 'el tramo' : `los ${handoff.tramos_sentencia.length} tramos`} de la sentencia` : ''}
-            {handoff.tope_declarado_inconstitucional ? ', sin el tope del haber máximo' : ''}
-            {handoff.regimen_especial?.regimen ? `, con la movilidad del régimen ${regimeLabels[handoff.regimen_especial.regimen].toLowerCase()}` : ''}.
-            {' '}{handoff.fecha_liquidacion ? 'Las fechas también vienen del comparativo. Completá los haberes percibidos.' : 'Completá las fechas y los haberes percibidos.'}{' '}
-            {!handoff.fecha_liquidacion && (
-              <ShellLink to="/movilidad" state={{ anclar: handoff.periodo_alta }} className="font-semibold underline">Ver ese mes en Movilidad</ShellLink>
-            )}
-          </p>
-        )}
+        <OrigenDeBase
+          modificado={draft.origen?.modificado}
+          etiquetaOrigen={draft.origen?.etiqueta}
+          hayPropuestaDescartada={hayPropuestaDescartada}
+          onVerPropuesta={() => setDescartada(undefined)}
+        >
+          {draft.origen && (
+            <>
+              {draft.origen.fuente === 'comparativo'
+                ? 'Usamos el escenario del comparativo'
+                : draft.origen.fuente === 'movilidad'
+                  ? 'Usamos la movilidad calculada'
+                  : `Usamos ${draft.origen.etiqueta}`}: haber de{' '}
+              <strong className="tabular-amount">{formatPesos(draft.origen.haber)}</strong> con alta en{' '}
+              <strong className="tabular-amount">{formatPeriodo(draft.origen.periodo)}</strong>
+              {draft.origen.tramos ? ` y ${draft.origen.tramos === 1 ? 'el tramo' : `los ${draft.origen.tramos} tramos`} de la sentencia` : ''}
+              {draft.origen.sinTope ? ', sin el tope del haber máximo' : ''}
+              {draft.origen.regimen ? `, con la movilidad del régimen ${regimeLabels[draft.origen.regimen as keyof typeof regimeLabels].toLowerCase()}` : ''}.
+              {' '}{draft.origen.conFechas ? 'Las fechas también vienen del comparativo.' : 'Completá las fechas y los haberes percibidos.'}{' '}
+              {draft.origen.fuente === 'movilidad' && (
+                <ShellLink to="/movilidad" state={{ anclar: draft.origen.periodo }} className="font-semibold underline">Ver ese mes en Movilidad</ShellLink>
+              )}
+              {draft.origen.fuente !== 'movilidad' && draft.origen.ruta && (
+                <ShellLink to={draft.origen.ruta} className="font-semibold underline">Ver origen</ShellLink>
+              )}
+            </>
+          )}
+        </OrigenDeBase>
         {Object.keys(errors).length > 0 && (
           <ErrorSummary ref={validation} errors={errors} title={errors.cobrado ?? errors['regimen_especial.remuneraciones_cargo'] ?? 'Revisá estos campos antes de liquidar'} />
         )}

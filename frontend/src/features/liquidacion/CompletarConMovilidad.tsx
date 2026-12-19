@@ -9,7 +9,11 @@ import { CaseInput, secondaryButton } from '../caso/CaseFields'
 import { importeDePlanilla } from '../../lib/readCsvRows'
 import type { PaymentInput } from './liquidationDraft'
 
-type HaberCalculado = { result?: { haber_inicial?: string } } | undefined
+type HaberCalculado = {
+  criterion?: 'oficial' | 'judicial_isbic'
+  result?: { haber_inicial?: string }
+  comparison?: { criterion?: 'oficial' | 'judicial_isbic'; result?: { haber_inicial?: string } }
+} | undefined
 
 /**
  * Completar los haberes percibidos con la movilidad legal (T-66): con el haber que otorgó ANSES al alta, la API
@@ -27,7 +31,12 @@ export function CompletarConMovilidad({ periodoAlta, fechaLiquidacion, existente
   onAgregar: (rows: PaymentInput[]) => number
 }) {
   const [calculado] = useCaseField<HaberCalculado>('haber.calculo', undefined)
-  const sugerido = calculado?.result?.haber_inicial ?? ''
+  // Si el haber principal se calculó con ISBIC y existe la comparación oficial, lo que pagó ANSES es el oficial.
+  const sugerido = (
+    calculado?.criterion === 'judicial_isbic' && calculado.comparison?.criterion === 'oficial'
+      ? calculado.comparison.result?.haber_inicial
+      : calculado?.result?.haber_inicial
+  ) ?? ''
   const [haber, setHaber] = useState(sugerido)
   const [error, setError] = useState('')
   const [estado, setEstado] = useState('')

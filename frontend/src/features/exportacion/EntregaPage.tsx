@@ -2,6 +2,8 @@ import { ArrowLeft, Printer, Scale } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
+import { useResultadosDesactualizados } from '../../lib/caso/baseDelCaso'
+import { AvisoResultadosDesactualizados } from '../../components/ui/PropuestaDeBase'
 import { useSession } from '../../lib/casos/session'
 import { selloVigente, separar, type Etapa } from '../../lib/casos/resultados'
 import { formatPeriodo } from '../../lib/format'
@@ -36,9 +38,16 @@ export function EntregaPage() {
   const store = useCaseStore()
   const session = useSession()
   const markStage = useMarkStage()
+  const desactualizados = useResultadosDesactualizados()
   // El caso no cambia mientras se mira el expediente: se lee una vez al render.
   const file = readCaseFile(store)
   const sections = sectionsOf(file)
+  const desactualizadosEnExpediente = desactualizados.filter((item) => {
+    if (item.etapa === 'haber') return sections.includes('haber') || Boolean(store?.get('haber.calculo'))
+    if (item.etapa === 'movilidad') return sections.includes('movilidad') || Boolean(store?.get('movilidad.solicitud'))
+    if (item.etapa === 'liquidacion') return sections.includes('liquidacion') || Boolean(store?.get('liquidacion.solicitud'))
+    return false
+  })
   const nombre = session.casoAbierto?.nombre ?? 'Caso sin guardar'
   const version = dataVersionOf(file)
   const hoy = fecha.format(new Date())
@@ -107,6 +116,7 @@ export function EntregaPage() {
             Hay resultados sin constancia: guardá el caso para que el servidor los selle y el expediente lleve sus códigos.
           </p>
         )}
+        <AvisoResultadosDesactualizados items={desactualizadosEnExpediente} rutaActual="/entrega" />
       </section>
 
       {sections.map((key, index) => (

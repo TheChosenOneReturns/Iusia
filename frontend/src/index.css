@@ -4622,6 +4622,48 @@ a.case-thread-link:hover {
   font-size: 0.875rem;
 }
 
+.base-propuesta {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--tone-accent-border);
+  border-radius: 0.75rem;
+  background: color-mix(in oklab, var(--tone-accent-bg) 78%, var(--surface-paper));
+  color: var(--text-strong);
+}
+
+.base-propuesta-cuerpo {
+  display: grid;
+  gap: 0.3125rem;
+  min-width: 0;
+}
+
+.base-propuesta-titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+  color: var(--tone-accent-text);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.base-propuesta-actual {
+  overflow-wrap: anywhere;
+}
+
+.base-propuesta-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.base-desactualizada-lista {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+}
+
 @media (max-width: 39.99rem) {
   .result-primary::after {
     inline-size: 12rem;

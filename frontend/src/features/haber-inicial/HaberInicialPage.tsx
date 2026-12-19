@@ -47,6 +47,8 @@ import { FechasDeCeseSection } from './FechasDeCeseSection'
 import { HaberCompositionChart, HaberCriteriaChart } from './HaberCharts'
 import { AccessRoutes, HaberChain, JudicialCriteria } from './HaberAnalysis'
 import { useCaseField } from '../../lib/caso/caseStore'
+import { useResultadosDesactualizados } from '../../lib/caso/baseDelCaso'
+import { AvisoResultadosDesactualizados } from '../../components/ui/PropuestaDeBase'
 import { useSession } from '../../lib/casos/session'
 import { NameDialog } from '../casos/SaveCase'
 import { useSaveCaseAction } from '../casos/useSaveCaseAction'
@@ -443,6 +445,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
   const [comparing, setComparing] = useState(false)
   const [compareError, setCompareError] = useState('')
   const otherCriterion = criterion === 'oficial' ? 'judicial_isbic' : 'oficial'
+  const desactualizados = useResultadosDesactualizados().filter((item) => item.etapa !== 'haber')
   const cumpleRequisitos = Boolean(result?.requisitos.length && result.requisitos.every((r) => r.cumple))
 
   const [openModules, setOpenModules] = useState<Record<string, boolean>>(() => ({
@@ -559,6 +562,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
       {calculation && result ? (
         <>
           <ConstanciaImpresa etapas={ETAPAS_DEL_HABER} />
+          {!embedded && <AvisoResultadosDesactualizados items={desactualizados} rutaActual="/haber-inicial" />}
           {apiEnv.mode === 'mock' && (
             <div className="callout-banner is-warning m-0">
               <p className="m-0 font-medium">
@@ -642,7 +646,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
               </div>
               <HaberChain result={result} onCobroClick={() => openAndScroll('cobro-mensual-section')} />
               {!embedded && <div className="verdict-next no-print">
-                <ShellLink to="/movilidad" state={{ haber: result.haber_inicial, periodo_base: result.periodo_alta, treinta_anios_efectivos: result.suplemento_smvm?.aplica ?? false, zona_austral: result.bonificacion_zona_austral?.zona, regimen_especial: regimenDelResultado(result) }} className="verdict-next-link">
+                <ShellLink to="/movilidad" state={{ haber: result.haber_inicial, periodo_base: result.periodo_alta, origen: criterion ? `haber inicial (${criteria[criterion]})` : 'haber inicial', treinta_anios_efectivos: result.suplemento_smvm?.aplica ?? false, zona_austral: result.bonificacion_zona_austral?.zona, regimen_especial: regimenDelResultado(result) }} className="verdict-next-link">
                   Proyectar con movilidad <ArrowRight aria-hidden="true" size={15} />
                 </ShellLink>
                 <span className="text-xs text-white/75">Siguiente paso: actualizar este haber hasta hoy o hasta la fecha de una sentencia.</span>
