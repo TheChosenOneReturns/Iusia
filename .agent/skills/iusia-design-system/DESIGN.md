@@ -1268,7 +1268,8 @@ Sombras internas con `animation-timeline: scroll()` (o con `IntersectionObserver
 
 - Los componentes internos responden a su contenedor (`@container`, `auto-fit`), no a la ventana.
 - **Sin desplazamiento horizontal de página** en ningún tamaño: solo las tablas se desplazan, dentro de su región.
-- En móvil hay una barra de acción fija para el wizard y el veredicto, por encima de la barra inferior.
+- En móvil, las acciones del wizard van al final del formulario, no fijas (E1-08): fijas quedaban detrás del pie del caso y tapaban media pantalla. Nada fijo puede tapar el control que recibe el foco: lo cuidan `scroll-padding` y el espacio al pie.
+- **Zoom al 200 %** equivale a 640 px de ancho. Las acciones del encabezado pasan debajo del título y el grabado se atenúa, para que el texto se lea.
 - En móvil, la roseta del héroe se achica y baja su opacidad para no tapar el texto.
 - Se verifica en 390, 768, 1280 y 1440 px, y con texto al 200 % en 640 px.
 
@@ -1410,7 +1411,9 @@ Lo que Iusia imprime termina en un expediente judicial o administrativo, en mano
 - **Todo abierto:** la trazabilidad, los cálculos del cobro del mes, los montos con su norma y el título de ejecución con sus datos.
 - **Tablas completas**, sin `sticky` ni virtualización, con el `<thead>` repetido en cada hoja y filas que no se parten.
 - **Lo que distingue con color distingue también sin color:** lo judicial va con patrón punteado y rótulo; lo prescripto, con pill y texto.
-- **Cada hoja dice de qué es:** un encabezado repetido con el caso, el resultado y la versión de datos (`position: fixed` en impresión).
+- **Cada hoja dice de qué es:** el caso, el resultado y la fecha de emisión, en el margen de la página (`EncabezadoDeHoja`, con `@page`). Vale para el expediente y para un resultado suelto. La versión de datos va junto al importe.
+- **El veredicto va en negro sobre blanco**, sin el fondo violeta, se impriman o no los gráficos de fondo.
+- **Lo que se toca no se imprime:** formularios, botones, selectores de gráfico y ayudas. La dirección de cada fuente va escrita.
 - **Las normas se imprimen con su cita completa** y, si hay espacio, con su URL oficial.
 
 ### 16.2 El expediente (`/entrega`)
@@ -1423,6 +1426,7 @@ Lo que Iusia imprime termina en un expediente judicial o administrativo, en mano
 
 ### 16.3 Excel
 
+- **Cada resumen empieza con el caso, la fecha de emisión y la moneda** (`conCaso`): una planilla suelta tiene que poder atribuirse.
 - Un libro con una hoja por resultado («Haber ·», «Movilidad ·», «Liquidación ·»), con las mismas filas del régimen especial o diferencial que la pantalla.
 - Los montos que exceden la precisión de Excel viajan como texto.
 - El encabezado de la planilla va en el violeta de la marca `#6B2FD6`, con texto blanco (6,9:1).
@@ -1454,6 +1458,8 @@ Los casos contienen **datos personales** del afiliado (nombre, CUIL, fechas, rem
   - regiones con `aria-label`;
   - anuncios en vivo de los resultados («Haber inicial calculado: $ 1.253.182,22») y de los filtros;
   - títulos que reciben el foco al llegar.
+- **Sin depender del color:** en los gráficos, lo judicial lleva línea cortada o trama; en papel va hueco con borde, porque el PDF pierde la trama. Verde y azul son el mismo gris en una fotocopia.
+- **Lo que está plegado no recibe el foco** (`visibility: hidden` o `inert`).
 - **Colores forzados:** bordes y estados con `Highlight` y `CanvasText`. El holograma y el elenco se ocultan, y queda el dibujo de línea.
 - **Reflow** sin desplazamiento horizontal a 320 px y con texto al 200 %.
 - **Vara de calidad:** Lighthouse 100 de accesibilidad en todas las pantallas.

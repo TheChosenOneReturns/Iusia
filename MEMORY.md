@@ -26,6 +26,16 @@ Reglas:
 
 ## Claude
 
+### 2026-12-19 · humano/e1-08-movil-teclado-impresion · E1-08 del Plan maestro (#417, PR #418, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Apilada sobre E1-07 (#416). [Auditoría y decisiones](docs/plan-maestro/movil-teclado-impresion-e1-08.md) y [relevo](docs/plan-maestro/relevos/2026-12-19-0815-E1-08.md).
+- **Decisión:** `EncabezadoDeHoja`, montado en el marco, escribe el caso, el resultado y la fecha en el margen de cada hoja con `@page`. Una pantalla nueva no tiene que hacer nada.
+- **Decisión:** lo que se toca lleva `no-print`. Un plegado con datos tiene que salir abierto en papel: las reglas están en el bloque «E1-08» de `index.css`.
+- **Decisión:** en los gráficos, lo judicial no depende del color: línea cortada o trama en pantalla, y hueco con borde en papel.
+- **Decisión:** toda planilla pasa por `conCaso`, que agrega caso, emisión y moneda al resumen.
+- **Para probar impresión:** mirar el PDF con un visor. `emulateMedia({ media: 'print' })` no alcanza: ahí la trama se veía y en el PDF no estaba.
+- **Contratos:** sin cambios.
+
 ### 2026-12-19 · humano/e1-07-acciones-errores-fundamento · E1-07 del Plan maestro (#415, PR #416, pedido por el humano)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Apilada sobre E1-06 (#414). [Relevamiento y decisiones](docs/plan-maestro/acciones-y-fundamento-e1-07.md) y [relevo](docs/plan-maestro/relevos/2026-12-19-0755-E1-07.md).
