@@ -104,4 +104,6 @@ npm run test:e2e
 
 Para probar el haber inicial, la liquidación, el retiro y la pensión contra FastAPI, iniciá el backend de `main` con las instrucciones de [backend](../backend/README.md) en el puerto 8000 y ejecutá `npm run test:e2e:integration` desde `frontend/`. Si ya hay una instancia de Vite en el puerto 5173, las pruebas la reutilizan y verifican que esté en modo integración.
 
+El piloto del Plan maestro (`npm run test:piloto`) hace 20 recorridos con cuenta, guardado y reapertura contra FastAPI. Levanta sus propios servidores, con una base temporal. Cómo se lee: [informe del piloto](../docs/plan-maestro/piloto-e1-09.md).
+
 Podés usar un navegador instalado si la descarga de Chromium no está disponible. En PowerShell, configurá `$env:PLAYWRIGHT_CHANNEL = 'msedge'` antes de ejecutar Playwright.
