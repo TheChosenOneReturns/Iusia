@@ -17,6 +17,7 @@ import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
 import { DatosRechazados } from '../../components/ui/DatosRechazados'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
+import type { OtraPantalla } from '../../lib/corregir'
 import { mensajeLegible } from '../../lib/erroresDelMotor'
 
 type Solicitud = components['schemas']['MoratoriaSolicitud']
@@ -205,8 +206,8 @@ export function MoratoriaPage() {
   const [errores, setErrores] = useState<Record<string, string>>({})
   const [resultado, setResultado] = useState<Resultado>()
 
-  const servicios = services
-    .filter((row) => row.desde && row.hasta)
+  const conFechas = services.filter((row) => row.desde && row.hasta)
+  const servicios = conFechas
     .map((row): ServiceInput => {
       const servicio: ServiceInput & { id?: number } = { ...row, con_aportes: row.con_aportes ?? true }
       delete servicio.id
@@ -263,6 +264,13 @@ export function MoratoriaPage() {
     fecha_solicitud: 'fecha', 'afiliado.fecha_nacimiento': 'nacimiento', 'afiliado.sexo': 'sexo', cuotas: 'cuotas',
   }
 
+  /** Los servicios son los de la carga. Acá viajan solo los que tienen las dos fechas: el orden puede ser otro. */
+  function enLaCarga(campo: string): OtraPantalla | undefined {
+    const servicio = /^servicios\.(\d+)(.*)$/.exec(campo)
+    const fila = servicio && services.indexOf(conFechas[Number(servicio[1])])
+    return servicio && fila !== null && fila >= 0 ? { to: '/caso', campo: `servicios.${fila}${servicio[2]}`, lugar: 'en la carga' } : undefined
+  }
+
   return (
     <div className="grid min-w-0 gap-6">
       <PageHeader icon={CalendarClock} title="Planificador de moratoria" vineta="reloj-arena">
@@ -294,7 +302,7 @@ export function MoratoriaPage() {
           <div role="alert" className="callout-banner is-danger m-0 grid gap-1">
             <p className="m-0">{mensajeLegible(errorApi.mensaje)}</p>
             <DatosRechazados error={errorApi} puedeCorregir={Object.keys(campoDe)}
-              onCorregir={(campo, problema) => setErrores({ [campoDe[campo]]: problema })} />
+              onCorregir={(campo, problema) => setErrores({ [campoDe[campo]]: problema })} enOtraPantalla={enLaCarga} />
             <CodigoSolicitud error={errorApi} />
           </div>
         )}

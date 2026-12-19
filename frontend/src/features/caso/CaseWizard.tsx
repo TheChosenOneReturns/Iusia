@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { useLocation, useNavigate } from 'react-router'
 import type { ZodIssue } from 'zod'
 import { apiEnv } from '../../api/client'
+import { useLlegaPorCorregir } from '../../lib/corregir'
 import { mensajeLegible } from '../../lib/erroresDelMotor'
 import { formatDecimal, formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { calculateInitial, initialExample, type InitialCalculation } from '../haber-inicial/initialCalculation'
@@ -12,6 +13,7 @@ import {
   servicesSchema, solicitudRevisable, type CaseDetails, type CaseRequest, type PayInput, type ServiceInput,
 } from './caseDraft'
 import { ayudas } from './ayudas'
+import { camposDeLaCarga, pasoDeLaCarga } from './camposDeLaCarga'
 import { CaseInput, CaseSelect, FoldedField, PlanillaInput, secondaryButton } from './CaseFields'
 import { activityLabels, differentialLabels, flightLabels, type DifferentialRegime } from './differentialRegime'
 import { DifferentialSection } from './DifferentialSection'
@@ -324,16 +326,6 @@ const fieldLabels: Record<string, string> = {
   fecha_cese: 'Fecha de cese',
   periodo_alta: 'Período de alta',
 }
-const ownFields = [
-  'fecha_cese', 'periodo_alta', 'prestacion', 'criterio_actualizacion', 'afiliado', 'fecha_solicitud', 'fecha_diagnostico', 'zona_austral',
-  'servicios', 'remuneraciones', 'promedio_actualizado',
-]
-
-/** En qué paso de la carga se corrige cada campo. */
-function stepOfField(field: string) {
-  if (/^servicios(\.|$)/.test(field)) return 1
-  return /^(remuneraciones|promedio_actualizado)(\.|$)/.test(field) ? 2 : 0
-}
 
 const emptyCaseDetails: CaseDetails = {
   periodo_alta: '', fecha_cese: '', prestacion: 'jubilacion_ordinaria', criterio_actualizacion: 'oficial',
@@ -582,6 +574,14 @@ export function CaseWizard({
     setMaxVisitedStep((current) => Math.max(current, next))
     setStep(next)
   }
+
+  /** Vuelve al paso del dato que rechazó el motor y lo marca, también si el rechazo fue en otra pantalla. */
+  function correctField(field: string, problem: string) {
+    changeStep(pasoDeLaCarga(field))
+    setErrors({ [field]: problem })
+    focusOnUpdate.current = 'errors'
+  }
+  useLlegaPorCorregir(correctField)
 
   function showErrors(issues: ZodIssue[]) {
     focusOnUpdate.current = 'errors'
@@ -1285,11 +1285,7 @@ export function CaseWizard({
             )}
             {calculationError && !isNoData(apiError) && <p className="m-0 font-semibold">{mensajeLegible(calculationError)}</p>}
             {/* El motor dice qué dato corregir (T-64): vuelve al paso, con el aviso en el campo. */}
-            <DatosRechazados error={apiError} nombres={fieldLabels} puedeCorregir={ownFields} onCorregir={(field, problem) => {
-              changeStep(stepOfField(field))
-              setErrors({ [field]: problem })
-              focusOnUpdate.current = 'errors'
-            }} />
+            <DatosRechazados error={apiError} nombres={fieldLabels} puedeCorregir={camposDeLaCarga} onCorregir={correctField} />
             <CodigoSolicitud error={apiError} />
           </div>
           {calculation.isPending && (

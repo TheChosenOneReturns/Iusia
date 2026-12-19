@@ -11,8 +11,10 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { CalculatingState } from '../../components/ui/StateIllustration'
 import { isNoData } from '../../lib/apiErrors'
 import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
+import type { OtraPantalla } from '../../lib/corregir'
 import { mensajeLegible } from '../../lib/erroresDelMotor'
 import { formatPeriodo } from '../../lib/format'
+import { esDeLaCarga } from '../caso/camposDeLaCarga'
 import { solicitudRevisable } from '../caso/caseDraft'
 import { CaseInput, PlanillaInput } from '../caso/CaseFields'
 import { regimeLabels } from '../caso/specialRegime'
@@ -37,6 +39,13 @@ function haberesDeLiquidacion(borrador: LiquidationDraft | undefined) {
     return leido.success ? [{ periodo: leido.data.periodo, monto: leido.data.monto }] : []
   })
   return { validos, invalidos: filas.length - validos.length }
+}
+
+/** Lo cobrado se carga en Liquidación y el caso, en la carga: un rechazo de esos datos lleva ahí. */
+function dondeSeCorrige(campo: string): OtraPantalla | undefined {
+  if (/^cobrado(\.|$)/.test(campo)) return { to: '/liquidacion', campo, lugar: 'en Liquidación' }
+  const delCaso = /^haber_inicial\.(.+)/.exec(campo)?.[1]
+  return delCaso && esDeLaCarga(delCaso) ? { to: '/caso', campo: delCaso, lugar: 'en la carga' } : undefined
 }
 
 /** Comparativo de escenarios (contrato T-70): qué paga cada criterio y cada fallo para el caso cargado. */
@@ -215,7 +224,7 @@ export function ComparativoPage() {
             <div role="alert" className="callout-banner is-danger m-0 grid gap-1">
               <p className="m-0">{mensajeLegible(errorApi.mensaje)}</p>
               <DatosRechazados error={errorApi} puedeCorregir={['fecha_reclamo', 'fecha_liquidacion', 'remuneraciones_cargo']}
-                onCorregir={(campo, problema) => setErrores({ [campo]: problema })} />
+                onCorregir={(campo, problema) => setErrores({ [campo]: problema })} enOtraPantalla={dondeSeCorrige} />
               <CodigoSolicitud error={errorApi} />
             </div>
           ))}

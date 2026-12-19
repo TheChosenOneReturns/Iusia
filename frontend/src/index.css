@@ -13269,7 +13269,7 @@ body:has(.case-bar) {
 .error-summary-list {
   display: grid;
   gap: 0.3125rem;
-  max-block-size: 12.5rem;
+  max-block-size: min(12.5rem, 30dvh);
   overflow-y: auto;
   list-style: none;
 }
@@ -15184,11 +15184,9 @@ body:has(.case-bar) {
   overflow-wrap: anywhere;
 }
 
-/* En el teléfono, el aviso de errores flota sobre el final de la página: este margen deja correr los botones por encima. */
-@media (max-width: 39.99rem) {
-  body:has(.error-summary-floating) .app-workspace .app-content.app-frame { padding-block-end: calc(22rem + env(safe-area-inset-bottom)); }
-  html:has(.error-summary-floating) { scroll-padding-block-end: calc(20rem + env(safe-area-inset-bottom)); }
-}
+/* El aviso de errores flota sobre el final de la página, donde están los botones: este margen deja correrlos por encima. */
+body:has(.error-summary-floating) .app-workspace .app-content.app-frame { padding-block-end: calc(22rem + env(safe-area-inset-bottom)); }
+html:has(.error-summary-floating) { scroll-padding-block-end: calc(min(20rem, 60dvh) + env(safe-area-inset-bottom)); }
 
 /* ══ E1-08 · Móvil, teclado, impresión y exportación ═════════════ */
 
