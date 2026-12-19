@@ -1479,7 +1479,7 @@ def _advertencias(
             "recalculan a la fecha en que se pagaron."
         )
     advertencias.append(
-        "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en "
-        "pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
+        "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como "
+        "pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
     )
     return advertencias

@@ -125,7 +125,8 @@ def formula_legal(periodo: str) -> str:
     raise DatosFaltantes(
         f"La movilidad anterior a abril 1995 (Ley 18.037, Ley 24.241 y criterios Chocobar y "
         f"Sánchez) no está cargada; {periodo} queda fuera de las tablas. Si la sentencia fija la "
-        "regla de ese período, cargala como tramo titulo, con sus ajustes, su norma y su fuente."
+        "regla de ese período, cargala como una regla del título, con sus ajustes, su norma y su "
+        "fuente."
     )
 
 
@@ -472,7 +473,7 @@ def _ajuste_recalculado(periodo: str, formula: str, series: dict[str, Serie]) ->
         raise DatosFaltantes(str(falta)) from None
     raise DatosFaltantes(
         f"{LEYES[formula]} no se puede recalcular fuera de su vigencia ({periodo}): depende de la "
-        "recaudación de ANSES o de decisiones discrecionales. Usá ley_27426 o dnu_274_2024."
+        "recaudación de ANSES o de decisiones discrecionales. Usá la Ley 27.426 o el DNU 274/2024."
     )
 
 

@@ -35,7 +35,7 @@ DOCE_DECIMALES = Decimal("0.000000000001")
 INICIO_TOPE_REMUNERACIONES = "1994-02"
 """Las remuneraciones anteriores al 01/02/1994 no tienen tope (Res. SSS 3/2021, ap. 4 y 5)."""
 
-GUIA_SIMULACION = "Usá promedio_actualizado (modo simulación)."
+GUIA_SIMULACION = "Usá el promedio ya actualizado (modo simulación)."
 
 
 class DatosFaltantes(LookupError):

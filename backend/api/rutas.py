@@ -44,6 +44,16 @@ SerieIndice = Literal[
     "ipc", "ripte", "salarios_indec", "isbic", "tasa_pasiva_bcra", "remuneraciones"
 ]
 
+NOMBRE_SERIE = {
+    "ipc": "del IPC",
+    "ripte": "del RIPTE",
+    "salarios_indec": "de salarios del INDEC",
+    "isbic": "del ISBIC",
+    "tasa_pasiva_bcra": "de la tasa pasiva del BCRA",
+    "remuneraciones": "del índice de remuneraciones",
+}
+"""Cómo se nombra cada serie en un mensaje."""
+
 rutas = APIRouter(prefix="/v1")
 
 
@@ -84,7 +94,7 @@ def obtener_indice(
 ):
     cargada = request.app.state.series.get(serie)
     if cargada is None:
-        raise DatosFaltantes(f"La serie {serie} todavía no está cargada en el backend.")
+        raise DatosFaltantes(f"La serie {NOMBRE_SERIE[serie]} todavía no está cargada.")
     if desde and hasta and hasta < desde:
         raise ErrorDeSolicitud(f"hasta ({hasta}) es anterior a desde ({desde}).")
     periodos = [
@@ -92,7 +102,7 @@ def obtener_indice(
     ]
     if not periodos:
         raise DatosFaltantes(
-            f"La serie {serie} no tiene datos en el rango pedido "
+            f"La serie {NOMBRE_SERIE[serie]} no tiene datos en el rango pedido "
             f"(cubre {cargada.primer_periodo} a {cargada.ultimo_periodo})."
         )
     puntos = []

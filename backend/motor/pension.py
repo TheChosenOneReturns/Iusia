@@ -123,7 +123,8 @@ AVISO_CONCURRENCIA = (
 )
 SIN_SUPLEMENTO = {
     "jubilado": (
-        "La jubilación del causante no daba derecho al suplemento (accedio_sin_moratoria: false)"
+        "La jubilación del causante no daba derecho al suplemento: no se informó que hubiera "
+        "accedido a ella sin moratoria"
     ),
     "en_actividad": (
         "Causante aportante irregular con derecho: la Res. SSS 25-E/2017 art. 2 inc. g) cubre la "

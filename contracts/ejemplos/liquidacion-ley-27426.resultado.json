@@ -197,7 +197,7 @@
     ],
     "advertencias": [
       "En 2024-07, fuera de los tramos de la sentencia, los subsidios se informan y no se descuentan: el fallo concilia los pagos del lapso que manda recalcular.",
-      "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos).",
+      "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos).",
       "Usa 6 criterios de interpretación que todavía no validó un previsionalista: «Fórmula legal recalculada fuera de su vigencia», «La movilidad legal como piso de la sentencia», «Diferencia de aguinaldo proporcional al semestre», «Prescripción de dos años contada por mes», «Intereses desde el último día de cada mes» y «Tasa pasiva promedio del BCRA»."
     ],
     "version_datos": "2026-12",

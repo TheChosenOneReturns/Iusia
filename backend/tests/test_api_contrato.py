@@ -197,7 +197,7 @@ def test_haber_inicial_con_cese_anterior_a_2009_pide_el_modo_simulacion(cliente)
 
     assert respuesta.status_code == 404
     assert respuesta.json()["codigo"] == "SIN_DATOS"
-    assert "promedio_actualizado" in respuesta.json()["mensaje"]
+    assert "Usá el promedio ya actualizado" in respuesta.json()["mensaje"]
 
 
 def caso_cese_2015(criterio: str) -> dict:
@@ -2159,7 +2159,7 @@ def test_movilidad_antes_de_abril_1995_sin_tramo_titulo(cliente):
     respuesta = cliente.post("/v1/movilidad", json=solicitud)
 
     assert respuesta.status_code == 404
-    assert "tramo titulo" in respuesta.json()["mensaje"]
+    assert "regla del título" in respuesta.json()["mensaje"]
     assert errores_contra("Error", respuesta.json()) == []
 
 

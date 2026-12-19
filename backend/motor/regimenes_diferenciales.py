@@ -513,21 +513,15 @@ def _de_tabla(fila: FilaActividad, filas: tuple[FilaActividad, ...]) -> Activida
     """Una actividad de actividades_diferenciales.csv: tareas penosas, con prorrateo."""
     if fila.codigo not in get_args(ActividadDiferencial):
         raise ValueError(f"{fila.codigo} no está en ActividadDiferencial (motor/tipos.py).")
-    hermana = next(
-        (
-            f.codigo
-            for f in filas
-            if f.codigo != fila.codigo and _familia(f.codigo) == _familia(fila.codigo)
-        ),
-        None,
+    con_hermana = any(
+        f.codigo != fila.codigo and _familia(f.codigo) == _familia(fila.codigo) for f in filas
     )
-    modalidad = NOMBRE_MODALIDAD[fila.modalidad]
-    regla_modalidad = f"Servicios del régimen {modalidad}"
-    if hermana is not None:
-        regla_modalidad += f"; los de la otra modalidad van con {hermana}"
+    otra = NOMBRE_MODALIDAD["autonomo" if fila.modalidad == "dependencia" else "dependencia"]
+    regla_modalidad = f"Servicios del régimen {NOMBRE_MODALIDAD[fila.modalidad]}"
+    if con_hermana:
+        regla_modalidad += f"; los prestados {otra} van con la actividad de esa modalidad"
     else:
-        otra = "autonomo" if fila.modalidad == "dependencia" else "dependencia"
-        regla_modalidad += f": los servicios del régimen {NOMBRE_MODALIDAD[otra]} responden 422"
+        regla_modalidad += f": los servicios del régimen {otra} responden 422"
     if fila.sexos is not None:
         otro = "varón" if fila.sexos == ("mujer",) else "mujer"
         regla_sexos = (

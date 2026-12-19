@@ -1038,7 +1038,7 @@ def test_requisitos_investigador(noviembre, sexo, nacimiento, edad):
             19,
             None,
             False,
-            "19 años y falta anios_continuos_regimen",
+            "19 años y falta cuántos son continuos",
         ),
         (
             "investigador",
@@ -1046,7 +1046,7 @@ def test_requisitos_investigador(noviembre, sexo, nacimiento, edad):
             None,
             None,
             False,
-            "Falta anios_servicios_regimen",
+            "Faltan los años de servicios en el régimen",
         ),
         ("magistrado", "Servicios en cargos del régimen", 15, None, True, "15 años"),
         ("magistrado", "Servicios en cargos del régimen", 14, 10, True, "14 años, 10 continuos"),
@@ -1093,8 +1093,8 @@ def test_anios_en_el_regimen_continuos_o_discontinuos(
             "Últimos 5 años en el país",
             "ultimos_cinco_anios_en_el_pais",
             None,
-            "Falta ultimos_cinco_anios_en_el_pais; la Ley 22.929 art. 3 exige que los 5 años "
-            "previos al cese sean en el país.",
+            "Falta indicar si los últimos 5 años fueron en el país; la Ley 22.929 art. 3 exige "
+            "que los 5 años previos al cese sean en el país.",
         ),
         (
             "investigador",
@@ -1108,16 +1108,16 @@ def test_anios_en_el_regimen_continuos_o_discontinuos(
             "Cese en la investigación",
             "ultimo_cese_en_regimen",
             None,
-            "Falta ultimo_cese_en_regimen; la Res. SSS 41/2005 art. 2 exige el cese en esa "
-            "actividad.",
+            "Falta indicar si cesó en la actividad de investigación; la Res. SSS 41/2005 art. 2 "
+            "exige el cese en esa actividad.",
         ),
         (
             "magistrado",
             "Último cese en los cargos del régimen",
             "ultimo_cese_en_regimen",
             None,
-            "Falta ultimo_cese_en_regimen; la Ley 24.018 art. 9 y la Res. SSS 10/2020 (anexo I "
-            "pt. 2) lo exigen.",
+            "Falta indicar si el último cese fue en un cargo del régimen; la Ley 24.018 art. 9 y "
+            "la Res. SSS 10/2020 (anexo I pt. 2) lo exigen.",
         ),
         (
             "magistrado",

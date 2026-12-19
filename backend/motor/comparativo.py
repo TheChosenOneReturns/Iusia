@@ -474,8 +474,8 @@ def _cobrado_estimado(
     resultado = haberes[base.criterio_actualizacion]
     if isinstance(resultado, str):
         raise DatosFaltantes(
-            f"Sin cobrado, lo que pagó ANSES se estima con el escenario «{base.nombre}», que no se "
-            f"puede calcular: {resultado} Informá lo que cobró en cobrado."
+            "Sin los haberes cobrados, lo que pagó ANSES se estima con el escenario "
+            f"«{base.nombre}», que no se puede calcular: {resultado} Cargá los haberes cobrados."
         )
     inicial = resultado.haber_inicial
     cobrado = {alta: inicial}

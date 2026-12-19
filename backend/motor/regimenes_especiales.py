@@ -76,7 +76,7 @@ AVISO_CARGOS = (
 )
 AVISO_SIN_LIMITE = (
     "No se aplicó el límite del haber del régimen (la remuneración del cargo al cese, neta del "
-    "aporte personal): falta remuneracion_cargo."
+    "aporte personal): falta cargar esa remuneración."
 )
 AVISO_DESIGNACION = (
     "Servicio exterior: se supone una designación anterior al 07/04/2020. Los designados desde "
@@ -453,20 +453,20 @@ def _anios_regimen(
     anios, seguidos = datos.anios_servicios_regimen, datos.anios_continuos_regimen
     exigencia = f"se exigen {continuos} continuos o {discontinuos} discontinuos"
     if anios is None:
-        return Requisito(nombre, False, f"Falta anios_servicios_regimen; {exigencia}.")
+        return Requisito(nombre, False, f"Faltan los años de servicios en el régimen; {exigencia}.")
     acreditados = f"{anios} años" + (f", {seguidos} continuos" if seguidos is not None else "")
     if anios >= discontinuos:
         return Requisito(nombre, True, f"{acreditados}; {exigencia}.")
     if seguidos is None:
         return Requisito(
-            nombre, False, f"{acreditados} y falta anios_continuos_regimen; {exigencia}."
+            nombre, False, f"{acreditados} y falta cuántos son continuos; {exigencia}."
         )
     return Requisito(nombre, seguidos >= continuos, f"{acreditados}; {exigencia}.")
 
 
-def _dato_si_no(nombre: str, valor: bool | None, campo: str, si: str, no: str) -> Requisito:
+def _dato_si_no(nombre: str, valor: bool | None, pregunta: str, si: str, no: str) -> Requisito:
     if valor is None:
-        return Requisito(nombre, False, f"Falta {campo}; {no}")
+        return Requisito(nombre, False, f"Falta indicar si {pregunta}; {no}")
     return Requisito(nombre, valor, si if valor else f"No; {no}")
 
 
@@ -548,14 +548,14 @@ def _requisitos(s: SolicitudHaberInicial, computo: Computo) -> tuple[list[Requis
             _dato_si_no(
                 "Últimos 5 años en el país",
                 datos.ultimos_cinco_anios_en_el_pais,
-                "ultimos_cinco_anios_en_el_pais",
+                "los últimos 5 años fueron en el país",
                 "Los 5 años previos al cese fueron en el país.",
                 "la Ley 22.929 art. 3 exige que los 5 años previos al cese sean en el país.",
             ),
             _dato_si_no(
                 "Cese en la investigación",
                 datos.ultimo_cese_en_regimen,
-                "ultimo_cese_en_regimen",
+                "cesó en la actividad de investigación",
                 "Cesó en la actividad de investigación.",
                 "la Res. SSS 41/2005 art. 2 exige el cese en esa actividad.",
             ),
@@ -572,7 +572,7 @@ def _requisitos(s: SolicitudHaberInicial, computo: Computo) -> tuple[list[Requis
             _dato_si_no(
                 "Último cese en los cargos del régimen",
                 datos.ultimo_cese_en_regimen,
-                "ultimo_cese_en_regimen",
+                "el último cese fue en un cargo del régimen",
                 "El último cese fue en un cargo del Anexo I.",
                 "la Ley 24.018 art. 9 y la Res. SSS 10/2020 (anexo I pt. 2) lo exigen.",
             ),

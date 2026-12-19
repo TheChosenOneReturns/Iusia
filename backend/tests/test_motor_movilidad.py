@@ -114,7 +114,7 @@ def test_regimen_legal_de_cada_periodo():
 
 
 def test_antes_de_abril_1995_faltan_datos(montos, historica):
-    with pytest.raises(DatosFaltantes, match="anterior a abril 1995.*tramo titulo"):
+    with pytest.raises(DatosFaltantes, match="anterior a abril 1995.*regla del título"):
         mover("1000.00", "1995-01", "1995-06", montos, historica)
 
 

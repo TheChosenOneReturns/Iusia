@@ -98,7 +98,7 @@
       "smvm": "398800.00",
       "piso": "327016.00",
       "monto": "0.00",
-      "formula": "La jubilación del causante no daba derecho al suplemento (accedio_sin_moratoria: false)",
+      "formula": "La jubilación del causante no daba derecho al suplemento: no se informó que hubiera accedido a ella sin moratoria",
       "norma": "Ley 24.241 art. 125 bis · Res. SSS 25-E/2017 · Res. CNEPYSMVM 4/2026 art. 1 inc. c",
       "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm"
     },

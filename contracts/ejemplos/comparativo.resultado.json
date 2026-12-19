@@ -111,7 +111,7 @@
           }
         ],
         "advertencias": [
-          "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
+          "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
         ],
         "diferencia_porcentual": "0.00"
       },
@@ -218,7 +218,7 @@
           }
         ],
         "advertencias": [
-          "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
+          "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
         ],
         "diferencia_porcentual": "9.91"
       },
@@ -347,7 +347,7 @@
           }
         ],
         "advertencias": [
-          "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
+          "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
         ],
         "diferencia_porcentual": "20.60"
       },
@@ -476,7 +476,7 @@
           }
         ],
         "advertencias": [
-          "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
+          "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
         ],
         "diferencia_porcentual": "12.43"
       }

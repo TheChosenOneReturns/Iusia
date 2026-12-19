@@ -385,7 +385,7 @@
     ],
     "advertencias": [
       "En 2 meses (el primero, 2025-09) lo cobrado supera el haber de la sentencia; esas diferencias se toman como cero.",
-      "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos).",
+      "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos).",
       "El haber del régimen especial no lleva el tope del haber máximo (Ley 24.463 art. 9 inc. 3): el tope va sobre el haber general, antes de sumar el suplemento, como en el haber inicial.",
       "Usa 7 criterios de interpretación que todavía no validó un previsionalista: «Movilidad del régimen especial con la remuneración del cargo que informa el usuario», «Movilidad docente por la remuneración del cargo, no por el índice de ANSES», «Suplemento de cada mes contra el haber general movilizado», «Movilidad del régimen sin verificar los aportes diferenciales», «Diferencia de aguinaldo proporcional al semestre», «Intereses desde el último día de cada mes» y «Tasa pasiva promedio del BCRA»."
     ],
