@@ -1139,7 +1139,7 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | **Pill de estado** (`StatusPill`) | Ícono más texto, en los seis tonos semánticos |
 | **NormBadge** | Norma compacta y enlace a la fuente oficial |
 | **Resumen de errores** | Recibe el foco y lista los campos por su nombre, con enlaces. El mensaje queda junto al campo |
-| **Datos rechazados** (`DatosRechazados`) | Lo que el motor no aceptó: el nombre del dato como lo ve la persona, el motivo en español y «Corregir «…»», que cambia de paso si hace falta y deja el foco en el campo. Nunca la ruta interna ni un mensaje en inglés |
+| **Datos rechazados** (`DatosRechazados`) | Lo que el motor no aceptó: el nombre del dato como lo ve la persona, el motivo en español y «Corregir «…»», que cambia de paso si hace falta y deja el foco en el campo. Nunca la ruta interna ni un mensaje en inglés Si el dato se carga en otra pantalla, «Corregir «…» en Liquidación» lleva ahí con el dato marcado (`enOtraPantalla` y `useLlegaPorCorregir`). |
 | **Ayuda de campo** (`ayuda` en `CaseInput` y `CaseSelect`) | Un «?» junto a la etiqueta, con 44 px de área de toque. Abre debajo qué cambia con el dato y un ejemplo, y queda abierta. Solo en los campos que mueven el resultado; los textos están en `features/caso/ayudas.ts` |
 | **Ver fundamento** (`VerFundamento`) | Botón junto a cada importe final. Un diálogo con la fórmula, la norma y su fuente, el período, los datos y si los criterios están validados. El paso sale de la trazabilidad por su valor: si la respuesta no lo trae, se dice |
 | **Veredicto** (`VerdictAmount`) | Valor facial, rúbrica, sello de la versión, datos clave, chips y siguiente paso |

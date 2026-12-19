@@ -26,6 +26,16 @@ Reglas:
 
 ## Claude
 
+### 2026-12-19 · humano/errores-a-la-vista · corregir un rechazo aunque el dato esté en otra pantalla (pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Completa E1-07 con los rechazos de T-143 (#422) y T-144 (#424).
+- **Decisión:** `DatosRechazados` acepta `enOtraPantalla`, que dice dónde se corrige un dato que la pantalla usa y no muestra. Comparar escenarios lleva a Liquidación (lo cobrado) o a la carga (el caso); Moratoria, a la carga.
+- **Decisión:** el dato viaja en el estado de la navegación (`corregir`), no en la dirección. La pantalla de destino lo aplica una vez con `useLlegaPorCorregir` y lo borra del historial: volver atrás no marca algo ya corregido.
+- **Decisión:** Inicio nombra los datos que el motor no aceptó al abrir una solicitud guardada, hasta cinco.
+- **Arreglo:** con el aviso de errores a la vista, toda pantalla deja margen al final para correr los botones por encima. Antes, solo en el teléfono.
+- **Contratos:** sin cambios.
+- **Para una pantalla nueva:** si manda datos que se cargan en otra, pasarle `enOtraPantalla`.
+
 ### 2026-12-19 · claude/t144-datos-incoherentes · mes cobrado repetido y servicio al revés (T-144, #423)
 
 - **Contexto:** se vio en T-143 (#422), y va sobre esa rama. La API aceptaba dos datos incoherentes y calculaba igual.
