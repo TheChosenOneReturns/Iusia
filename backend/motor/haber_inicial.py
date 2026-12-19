@@ -585,7 +585,7 @@ def calcular_haber_inicial(
         )
     if not s.servicios:
         raise ErrorDeSolicitud("La solicitud no tiene servicios.", "servicios")
-    if s.otras_prestaciones < 0:
+    if s.otras_prestaciones is not None and s.otras_prestaciones < 0:
         raise ErrorDeSolicitud(
             "El importe de las otras prestaciones no puede ser negativo.", "otras_prestaciones"
         )
@@ -736,7 +736,7 @@ def calcular_haber_inicial(
         bono,
         aplica=via == "aportes",
         motivo=MOTIVO_VIA.get(via, ""),
-        otras_prestaciones=s.otras_prestaciones,
+        otras_prestaciones=s.otras_prestaciones or Decimal(0),
         via_acceso=via,
         meses=meses_aportes_efectivos(s.servicios),
     )

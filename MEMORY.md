@@ -26,6 +26,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-19 · claude/t146-backend-puam-a-confirmar · la PUAM como vía por confirmar (T-146, #404)
+
+- **Decisión:** `motor/puam.py` tiene los controles y los textos de la PUAM. Los usan Derecho y las otras vías del haber inicial, que antes tenían cada uno su copia. Los dos dicen lo mismo, y una prueba lo controla.
+- **Decisión:** `otras_prestaciones` pasa a `None` si la solicitud no lo trae. El control de la PUAM distingue el dato que falta, la declaración de que no cobra y el importe. El bono sigue igual: sin el dato, suma cero.
+- **Decisión:** sin el dato no hay requisito «Sin otra jubilación, pensión o retiro». Antes venía cumplido, aunque nadie lo hubiera dicho.
+- **Decisión:** el paso final de la trazabilidad cita la norma de la vía que queda. Con la PUAM citaba la Ley 24.241.
+- **Decisión:** `VERSION_MOTOR` pasa a 1.4.2. No cambia ningún importe, pero sí un texto del haber inicial y con él su huella. Se volvieron a sellar los ejemplos de constancias, con la clave de ejemplo.
+- **Verificación:** suite completa y ruff. 6.155 solicitudes ficticias que calculan (derecho, haber inicial, moratoria, retiro y pensión) dan lo mismo que el motor de `main`, salvo los textos de la PUAM.
+- **No verificado:** qué constancia pide ANSES para acreditar cada condición (consulta abierta en #15).
+- **Pendiente para la otra parte:** la pantalla de T-147 puede dejar de corregir los incisos y de repetir la condición de las otras prestaciones.
+
 ### 2026-12-19 · claude/t145-contrato-puam-a-confirmar · Derecho no afirma la PUAM (T-145, #404)
 
 - **Contexto:** pedido de antigravity en E1-02, que volvió a aparecer en el piloto (E1-09, I1). La API decía que la persona «califica para» la PUAM sin saber si vive en el país, si tiene derecho a otra prestación o si trabaja.

@@ -201,7 +201,7 @@ def test_un_motor_nuevo_que_cambia_el_haber_muestra_que_cambio(monkeypatch, titu
     cuerpo = _reproducir(titular, caso["id"], constancia["id"]).json()
 
     assert cuerpo["identica"] is False
-    assert cuerpo["motor"] == {"igual": False, "antes": "1.4.1", "despues": "1.5.0"}
+    assert cuerpo["motor"] == {"igual": False, "antes": "1.4.2", "despues": "1.5.0"}
     assert cuerpo["actual"]["version_motor"] == "1.5.0"
     assert cuerpo["actual"]["huella_respuesta"] == huella(canonico(cuerpo["resultado"]))
     assert cuerpo["respuesta"]["total"] == {

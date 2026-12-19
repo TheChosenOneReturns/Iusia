@@ -119,7 +119,8 @@ def test_la_puam_es_incompatible_con_otra_prestacion(cliente):
     puam = _alternativa(_haber(cliente, solicitud), "puam")
 
     assert puam["disponible"] is False
-    assert "art. 13 inc. 4" in puam["requisitos"][1]["detalle"]
+    assert "art. 13 inc. 2" in puam["requisitos"][1]["detalle"]
+    assert any("art. 13 inc. 4" in condicion for condicion in puam["a_confirmar"])
 
 
 def test_sin_puam_antes_de_julio_2016(cliente):

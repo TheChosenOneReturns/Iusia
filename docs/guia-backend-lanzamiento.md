@@ -604,7 +604,7 @@ El borrado definitivo de B-09 no choca con la regla de solo agregar: se borra el
   "etapa": "liquidacion",
   "endpoint": "/v1/liquidacion",
   "creada": "2027-01-15T14:03:22Z",
-  "version_motor": "1.4.1",
+  "version_motor": "1.4.2",
   "commit_motor": "4ac9e5e",
   "version_datos": "2027-01",
   "huella_datos": "sha256:…",
