@@ -255,7 +255,7 @@ def _promedios(
             )
         )
     if not por_tipo:
-        raise ErrorDeSolicitud("No hay servicios con aportes para calcular el haber.")
+        raise ErrorDeSolicitud("No hay servicios con aportes para calcular el haber.", "servicios")
     return _Promedios(por_tipo, tuple(pasos), (), detalle)
 
 
@@ -581,14 +581,19 @@ def calcular_haber_inicial(
     """
     if montos.periodo != s.periodo_alta:
         raise ErrorDeSolicitud(
-            f"Los montos son de {montos.periodo} y el alta es en {s.periodo_alta}."
+            f"Los montos son de {montos.periodo} y el alta es en {s.periodo_alta}.", "periodo_alta"
         )
     if not s.servicios:
-        raise ErrorDeSolicitud("La solicitud no tiene servicios.")
+        raise ErrorDeSolicitud("La solicitud no tiene servicios.", "servicios")
     if s.otras_prestaciones < 0:
-        raise ErrorDeSolicitud("otras_prestaciones no puede ser negativo.")
+        raise ErrorDeSolicitud(
+            "El importe de las otras prestaciones no puede ser negativo.", "otras_prestaciones"
+        )
     if s.fecha_solicitud is not None and s.fecha_solicitud <= s.afiliado.fecha_nacimiento:
-        raise ErrorDeSolicitud("fecha_solicitud tiene que ser posterior a la fecha de nacimiento.")
+        raise ErrorDeSolicitud(
+            "La fecha de la solicitud tiene que ser posterior a la de nacimiento.",
+            "fecha_solicitud",
+        )
     ley_27675.verificar(s)
 
     computo = computar(s.servicios)

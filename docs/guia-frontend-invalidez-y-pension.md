@@ -78,14 +78,14 @@ Ejemplo completo: `contracts/ejemplos/retiro-invalidez.resultado.json`. El backe
 
 | Situación | Respuesta | Qué hacer |
 | --- | --- | --- |
-| Falta un campo obligatorio, sobra uno o un valor no cumple el formato | 422 `SOLICITUD_INVALIDA` con `detalles: [{ campo, mensaje }]` | Marcar los campos y conservar el formulario |
-| No llegan ni `remuneraciones` ni `ingreso_base` | 422, mensaje "Falta ingreso_base o remuneraciones." | Pedir una de las dos |
+| Falta un campo obligatorio, sobra uno o un valor no cumple el formato | 422 `SOLICITUD_INVALIDA` con `detalles: [{ campo, problema }]` | Marcar los campos y conservar el formulario |
+| No llegan ni `remuneraciones` ni `ingreso_base` | 422, mensaje "Faltan las remuneraciones o el ingreso base." | Pedir una de las dos |
 | `porcentaje_incapacidad` fuera de 0 a 100 | 422 | Validar también en el formulario |
 | Ninguna remuneración cae en los 60 meses | 422, mensaje "No hay remuneraciones entre 2021-10 y 2026-09." (con la ventana del caso) | Mostrar la ventana esperada |
 | Invalidez posterior al índice cargado (hoy, después del 29/11/2026), o anterior al 28/02/2009 con criterio `oficial` | 404 `SIN_DATOS` | Sugerir el modo simulación, como en el haber inicial |
 | `periodo_alta` sin montos cargados | 404 `SIN_DATOS` | Igual que en el haber inicial |
 
-Los 422 por formato traen `detalles`. Los 422 de coherencia (las tres filas siguientes de la tabla) traen solo `mensaje`.
+Los 422 traen en `detalles` el dato que hay que corregir, con su ruta (`remuneraciones.3.monto`). Un 422 de coherencia que depende de varios datos a la vez trae solo `mensaje`.
 
 ### Casos para los tests de F7
 
@@ -192,11 +192,11 @@ Cada fila de `beneficiarios`:
 | Situación | Respuesta |
 | --- | --- |
 | Falta un campo obligatorio, sobra uno, `beneficiarios` vacío o con más de 20 | 422 con `detalles` |
-| `jubilado` sin `haber`, o con `condicion_aportante`, `remuneraciones` o `ingreso_base` | 422, mensaje "Con situacion jubilado…" |
-| `en_actividad` con `haber`, sin `condicion_aportante`, o sin `remuneraciones` ni `ingreso_base` | 422, mensaje "Con situacion en_actividad…" |
+| `jubilado` sin `haber`, o con `condicion_aportante`, `remuneraciones` o `ingreso_base` | 422, mensaje "Falta el haber del causante jubilado." o "Con un causante jubilado no corresponde informar…" |
+| `en_actividad` con `haber`, sin `condicion_aportante`, o sin `remuneraciones` ni `ingreso_base` | 422, mensaje "Con un causante en actividad no corresponde informar el haber." o "Falta…" |
 | `haber` cero o negativo | 422 |
 | Un cónyuge y un conviviente a la vez, o dos cónyuges | 422, mensaje "Hay más de un cónyuge o conviviente…" |
-| Hijo sin `fecha_nacimiento`, o conviviente sin `anios_convivencia` | 422, el mensaje dice la posición |
+| Hijo sin `fecha_nacimiento`, o conviviente sin `anios_convivencia` | 422, el mensaje dice qué beneficiario es y `detalles`, el dato que falta |
 | En actividad con remuneraciones, sin ninguna en los 60 meses | 422 con la ventana esperada |
 | En actividad con fallecimiento fuera del índice cargado | 404 `SIN_DATOS` |
 

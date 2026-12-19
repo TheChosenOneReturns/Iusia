@@ -170,7 +170,7 @@
       }
     ],
     "advertencias": [
-      "No descuenta retenciones de Ganancias ni pagos a cuenta que no estén en pagos_reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos).",
+      "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos).",
       "Las tasas de ARCA son las de las deudas impositivas y de la seguridad social con el fisco (Ley 11.683 arts. 37 y 52). Para una deuda previsional de ANSES, la Corte fijó la tasa pasiva del BCRA (Spitale): usalas solo si la sentencia o el caso las piden. Las obligaciones en dólares o que se pagan por el monto de la categoría vigente al pago (como los aportes de autónomos) tienen otra tasa (0,83 % y 1 % mensual, art. 3 de la Res. ME 3/2024), que la API no aplica.",
       "Usa 3 criterios de interpretación que todavía no validó un previsionalista: «Diferencia de aguinaldo proporcional al semestre», «Intereses desde el último día de cada mes» y «Tasas de ARCA con la cuenta de su calculadora»."
     ],

@@ -6860,14 +6860,22 @@ components:
           description: Explicación para mostrar al usuario.
         detalles:
           type: array
+          description: |
+            En un 422 `SOLICITUD_INVALIDA`, los datos que hay que corregir. Falta si el rechazo depende de varios
+            datos a la vez y no hay uno solo para señalar.
           items:
             type: object
             required: [campo, problema]
             properties:
               campo:
                 type: string
+                description: |
+                  Ruta del dato en la solicitud: los nombres del esquema separados por puntos y, en las listas, la
+                  posición desde 0 (`remuneraciones.3.monto`, `regimen_especial.cargos.0.hasta`). Un dato que falta se
+                  nombra con la ruta que tendría. Al emitir o reproducir una constancia, empieza con `solicitud.`.
               problema:
                 type: string
+                description: Qué pasa con ese dato, en español y para mostrar al usuario.
 
     Identificador:
       type: string

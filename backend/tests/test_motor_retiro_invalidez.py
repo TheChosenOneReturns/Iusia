@@ -206,7 +206,7 @@ def test_incapacidad_fuera_de_rango(noviembre, porcentaje):
 
 
 def test_sin_ingreso_base_ni_remuneraciones(noviembre):
-    with pytest.raises(ErrorDeSolicitud, match="ingreso_base o remuneraciones"):
+    with pytest.raises(ErrorDeSolicitud, match="remuneraciones o el ingreso base"):
         calcular_retiro_invalidez(caso(ingreso_base=None), noviembre)
 
 
@@ -252,7 +252,7 @@ def test_la_otra_prestacion_entra_en_el_bono_del_retiro(noviembre):
 
 
 def test_otras_prestaciones_negativas_son_un_error_en_el_retiro(noviembre):
-    with pytest.raises(ErrorDeSolicitud, match="otras_prestaciones no puede ser negativo"):
+    with pytest.raises(ErrorDeSolicitud, match="otras prestaciones no puede ser negativo"):
         calcular_retiro_invalidez(caso(otras_prestaciones=Decimal("-0.01")), noviembre)
 
 

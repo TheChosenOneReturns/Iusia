@@ -1444,7 +1444,7 @@
             "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-170785/texto"
           },
           {
-            "regla": "Servicios del régimen en relación de dependencia; los de la otra modalidad van con ley_20740_autonomo",
+            "regla": "Servicios del régimen en relación de dependencia; los prestados como autónomo van con la actividad de esa modalidad",
             "norma": "Ley 20.740",
             "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-170785/texto"
           },
@@ -1488,7 +1488,7 @@
             "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-170785/texto"
           },
           {
-            "regla": "Servicios del régimen como autónomo; los de la otra modalidad van con ley_20740_dependencia",
+            "regla": "Servicios del régimen como autónomo; los prestados en relación de dependencia van con la actividad de esa modalidad",
             "norma": "Ley 20.740",
             "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-170785/texto"
           },

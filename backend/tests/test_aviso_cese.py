@@ -9,7 +9,7 @@ import pytest
 from motor import ErrorDeSolicitud
 from motor.actualizacion import promedio_dependencia
 from motor.tipos import Remuneracion
-from tests.contrato import errores_contra
+from tests.contrato import ejemplo, errores_contra
 
 
 def _remuneraciones(*periodos: str, tipo: str = "dependencia") -> tuple[Remuneracion, ...]:
@@ -80,11 +80,10 @@ def test_sin_remuneraciones_en_relacion_de_dependencia():
     assert error.value.campo == "remuneraciones"
 
 
-def test_un_error_sin_campo_no_trae_detalles(cliente):
-    from tests.test_api_contrato import caso_cese_2015
-
-    solicitud = caso_cese_2015("oficial")
-    solicitud["servicios"][0] |= {"desde": "2000-01-01", "hasta": "1999-01-01"}
+def test_un_error_que_depende_de_varios_datos_no_trae_detalles(cliente):
+    solicitud = ejemplo("haber-inicial-docente-deduccion.solicitud.json")
+    assert solicitud["regimen_especial"]["cargos"]
+    solicitud["regimen_especial"]["remuneracion_cargo"] = "1600000.00"  # dos bases: ¿cuál sobra?
 
     cuerpo = cliente.post("/v1/haber-inicial", json=solicitud).json()
 

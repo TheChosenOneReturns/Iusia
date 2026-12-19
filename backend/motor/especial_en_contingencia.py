@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from motor import criterios, formato
+from motor import criterios, formato, nombres
 from motor.regimenes_especiales import (
     AVISO_CARGOS,
     AVISO_DESIGNACION,
@@ -38,6 +38,7 @@ from motor.regimenes_especiales import (
     base_120,
     base_docente,
     base_investigador,
+    campo_base,
     deducir,
     haber_general_otorgado,
     paso_otorgado,
@@ -53,6 +54,7 @@ from motor.tipos import (
     ResultadoRegimenEspecial,
     ResultadoRegimenEspecialPension,
     TopeAplicado,
+    dentro_de,
 )
 from motor.topes import FUENTE_BO, NORMA_TOPES, cita_haberes
 from tablas import MontosMensuales
@@ -194,18 +196,27 @@ def condicion_en_funciones(regimen: str, condicion: str) -> str:
 
 # --- Validación -------------------------------------------------------------------------------
 
+SIN_REGIMEN_ESPECIAL = "Los datos del régimen especial no van con el régimen general."
+UNA_SOLA_BASE = (
+    "La base del régimen especial llega de una sola forma: la remuneración o el promedio, o los "
+    "cargos con sus períodos."
+)
 
-def _verificar_vigencia(regimen: str, periodo_alta: str, fecha: date, contingencia: str) -> None:
-    definicion = DEFINICIONES[regimen]
+
+def _verificar_vigencia(regimen: str, periodo_alta: str, fecha: date, en_retiro: bool) -> None:
+    definicion, nombre = DEFINICIONES[regimen], nombres.regimen(regimen)
     if definicion.alta_desde is not None and periodo_alta < definicion.alta_desde:
         raise ErrorDeSolicitud(
-            f"El régimen {regimen} rige para altas desde {definicion.alta_desde} "
-            f"({definicion.norma_vigencia})."
+            f"El régimen {nombre} rige para altas desde {definicion.alta_desde} "
+            f"({definicion.norma_vigencia}).",
+            "periodo_alta",
         )
     if regimen in CON_LIMITE and fecha < VIGENCIA_LEY_27546:
+        contingencia = "una invalidez" if en_retiro else "un fallecimiento"
         raise ErrorDeSolicitud(
-            f"El régimen {regimen} se calcula con la Ley 27.546, vigente desde el 07/04/2020: con "
-            f"{contingencia} anterior rige el régimen previo, que no se modela."
+            f"El régimen {nombre} se calcula con la Ley 27.546, vigente desde el 07/04/2020: con "
+            f"{contingencia} anterior rige el régimen previo, que no se modela.",
+            "fecha_invalidez" if en_retiro else "fecha_fallecimiento",
         )
 
 
@@ -219,46 +230,63 @@ def validar_en_actividad(
     """Los datos del régimen si corresponde aplicarlo; None en el general o fuera de funciones."""
     if regimen == "general":
         if datos is not None:
-            raise ErrorDeSolicitud("regimen_especial solo va con un régimen distinto de general.")
+            raise ErrorDeSolicitud(SIN_REGIMEN_ESPECIAL, "regimen_especial")
         return None
     if regimen not in DEFINICIONES:
-        raise ErrorDeSolicitud(f"Régimen desconocido: {regimen}.")
+        raise ErrorDeSolicitud(f"Régimen desconocido: {regimen}.", "regimen")
     if datos is None:
-        raise ErrorDeSolicitud(f"El régimen {regimen} exige regimen_especial.")
+        raise ErrorDeSolicitud(
+            f"Faltan los datos del régimen {nombres.regimen(regimen)}.", "regimen_especial"
+        )
     if datos.en_funciones is None:
-        raise ErrorDeSolicitud("Falta en_funciones: si ejercía el cargo del régimen.")
+        raise ErrorDeSolicitud(
+            "Falta indicar si la persona ejercía el cargo del régimen.",
+            "regimen_especial.en_funciones",
+        )
     if datos.suplemento is not None:
-        raise ErrorDeSolicitud("suplemento solo va con un causante jubilado.")
+        raise ErrorDeSolicitud(
+            "El suplemento que cobraba solo va con un causante jubilado.",
+            "regimen_especial.suplemento",
+        )
     if datos.fecha_cese is not None and not (en_retiro and datos.cargos):
-        raise ErrorDeSolicitud("fecha_cese solo va en el retiro por invalidez y con cargos.")
+        raise ErrorDeSolicitud(
+            "La fecha de cese en el cargo solo va en el retiro por invalidez y con los cargos.",
+            "regimen_especial.fecha_cese",
+        )
     if not datos.en_funciones:
         return None
 
-    contingencia = "una invalidez" if en_retiro else "un fallecimiento"
-    _verificar_vigencia(regimen, periodo_alta, fecha, contingencia)
-    if (datos.base is not None) == bool(datos.cargos):
-        raise ErrorDeSolicitud(
-            "La base del régimen especial llega de una sola forma: remuneración o promedio, o "
-            "cargos."
-        )
+    _verificar_vigencia(regimen, periodo_alta, fecha, en_retiro)
+    if datos.base is None and not datos.cargos:
+        raise ErrorDeSolicitud(UNA_SOLA_BASE, f"regimen_especial.{campo_base(regimen)}")
+    if datos.base is not None and datos.cargos:
+        raise ErrorDeSolicitud(UNA_SOLA_BASE, None)
     if datos.base is not None and datos.base <= 0:
-        raise ErrorDeSolicitud("La base del régimen especial debe ser mayor que cero.")
+        raise ErrorDeSolicitud(
+            "La base del régimen especial tiene que ser mayor que cero.",
+            f"regimen_especial.{campo_base(regimen)}",
+        )
     if datos.cargos:
         if datos.fecha_cese is not None and datos.fecha_cese < fecha:
             raise ErrorDeSolicitud(
-                "fecha_cese es anterior a la invalidez: la persona no estaba en funciones."
+                "La fecha de cese en el cargo es anterior a la invalidez: la persona no estaba en "
+                "funciones.",
+                "regimen_especial.fecha_cese",
             )
-        validar_cargos(datos.cargos, datos.fecha_cese or fecha)
+        with dentro_de("regimen_especial"):
+            validar_cargos(datos.cargos, datos.fecha_cese or fecha)
         if (
             regimen == "servicio_exterior"
             and min(c.desde for c in datos.cargos) >= VIGENCIA_LEY_27546
         ):
             raise ErrorDeSolicitud(
                 "Los designados en el Servicio Exterior desde el 07/04/2020 van al régimen general "
-                "(Ley 27.546 art. 13)."
+                "(Ley 27.546 art. 13).",
+                "regimen",
             )
     if datos.titulo is not None:
-        validar_titulo(datos.titulo, regimen, DEFINICIONES[regimen])
+        with dentro_de("regimen_especial"):
+            validar_titulo(datos.titulo, regimen, DEFINICIONES[regimen])
     return datos
 
 
@@ -268,36 +296,47 @@ def validar_jubilado(
     """Los datos del régimen de un causante jubilado; None en el general."""
     if regimen == "general":
         if datos is not None:
-            raise ErrorDeSolicitud("regimen_especial solo va con un régimen distinto de general.")
+            raise ErrorDeSolicitud(SIN_REGIMEN_ESPECIAL, "regimen_especial")
         return None
     if regimen not in DEFINICIONES:
-        raise ErrorDeSolicitud(f"Régimen desconocido: {regimen}.")
+        raise ErrorDeSolicitud(f"Régimen desconocido: {regimen}.", "regimen")
     datos = datos or DatosContingencia()
     sobrantes = [
-        nombre
-        for nombre, valor in (
-            ("en_funciones", datos.en_funciones is not None),
-            ("la base del régimen", datos.base is not None or bool(datos.cargos)),
-            ("fecha_cese", datos.fecha_cese is not None),
+        (campo, nombre)
+        for campo, nombre, valor in (
+            ("en_funciones", "si estaba en funciones", datos.en_funciones is not None),
+            (campo_base(regimen), "la base del régimen", datos.base is not None),
+            ("cargos", "los cargos", bool(datos.cargos)),
+            ("fecha_cese", "la fecha de cese en el cargo", datos.fecha_cese is not None),
         )
         if valor
     ]
     if sobrantes:
-        raise ErrorDeSolicitud(f"Con un causante jubilado no corresponde: {', '.join(sobrantes)}.")
-    _verificar_vigencia(regimen, periodo_alta, fecha, "un fallecimiento")
+        raise ErrorDeSolicitud(
+            "Con un causante jubilado no corresponde informar "
+            f"{' ni '.join(nombre for _, nombre in sobrantes)}.",
+            f"regimen_especial.{sobrantes[0][0]}",
+        )
+    _verificar_vigencia(regimen, periodo_alta, fecha, en_retiro=False)
     if datos.suplemento is None and regimen not in CON_LIMITE:
         raise ErrorDeSolicitud(
-            f"Con un causante jubilado del régimen {regimen} falta suplemento: el que cobraba, "
-            "aparte del haber. La jubilación otorgada sin suplemento no se modela."
+            f"Con un causante jubilado del régimen {nombres.regimen(regimen)} falta el suplemento "
+            "que cobraba, aparte del haber. La jubilación otorgada sin suplemento no se modela.",
+            "regimen_especial.suplemento",
         )
     if datos.suplemento is not None and datos.suplemento <= 0:
-        raise ErrorDeSolicitud("El suplemento del causante debe ser mayor que cero.")
+        raise ErrorDeSolicitud(
+            "El suplemento del causante tiene que ser mayor que cero.",
+            "regimen_especial.suplemento",
+        )
     if datos.titulo is not None:
-        validar_titulo(datos.titulo, regimen, DEFINICIONES[regimen])
+        with dentro_de("regimen_especial"):
+            validar_titulo(datos.titulo, regimen, DEFINICIONES[regimen])
         if "sin_tope_maximo" in datos.titulo.alcance:
             raise ErrorDeSolicitud(
-                "El alcance sin_tope_maximo no corresponde: la pensión de un jubilado del régimen "
-                "especial no lleva haber máximo."
+                "El título no puede excluir el haber máximo: la pensión de un jubilado del régimen "
+                "especial no lo lleva.",
+                "regimen_especial.titulo_ejecucion.alcance",
             )
     return datos
 

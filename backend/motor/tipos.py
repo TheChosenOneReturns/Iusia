@@ -1,5 +1,7 @@
 """Entradas y salidas del motor. Reflejan los esquemas de contracts/openapi.yaml."""
 
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
@@ -77,12 +79,33 @@ CENTAVO = Decimal("0.01")
 class ErrorDeSolicitud(ValueError):
     """La solicitud no permite calcular (datos incoherentes o faltantes).
 
-    `campo` es el dato de la solicitud que hay que corregir, cuando se sabe cuál es: la API lo
-    informa en `detalles` para que la pantalla lleve a ese campo."""
+    `campo` es el dato que hay que corregir, con su ruta en la solicitud del contrato: puntos y la
+    posición desde 0 (`servicios.2.hasta`). La API lo informa en `detalles` para que la pantalla
+    lleve a ese campo. No tiene valor por defecto a propósito: si el rechazo depende de varios datos
+    y no hay uno solo para señalar, va `None`.
 
-    def __init__(self, mensaje: str, campo: str | None = None) -> None:
+    El mensaje lo lee el usuario: nombra los datos como lo diría un abogado, no con su clave."""
+
+    def __init__(self, mensaje: str, campo: str | None) -> None:
         super().__init__(mensaje)
         self.campo = campo
+
+
+@contextmanager
+def ubicar(ruta: Callable[[str], str | None]) -> Iterator[None]:
+    """Pasa el campo de un rechazo a la solicitud que se procesa, cuando el cálculo que lo da
+    trabaja con una parte de ella o con datos tomados de otro lado."""
+    try:
+        yield
+    except ErrorDeSolicitud as error:
+        if error.campo is not None:
+            error.campo = ruta(error.campo)
+        raise
+
+
+def dentro_de(grupo: str, salvo: tuple[str, ...] = ()) -> AbstractContextManager[None]:
+    """Los campos de los rechazos son de `grupo` (`causante.haber`), menos los de `salvo`."""
+    return ubicar(lambda campo: campo if campo in salvo else f"{grupo}.{campo}")
 
 
 @dataclass(frozen=True)

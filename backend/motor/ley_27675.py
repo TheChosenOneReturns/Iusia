@@ -57,28 +57,32 @@ def verificar(s: SolicitudHaberInicial) -> None:
     if s.prestacion != PRESTACION:
         if s.fecha_diagnostico is not None:
             raise ErrorDeSolicitud(
-                f"fecha_diagnostico solo va con prestacion {PRESTACION}.", "fecha_diagnostico"
+                "La fecha del diagnóstico solo va con la jubilación de la Ley 27.675.",
+                "fecha_diagnostico",
             )
         return
     if s.regimen != "general" or tiene_diferenciales(s.servicios):
         raise ErrorDeSolicitud(
-            f"La prestacion {PRESTACION} no se combina con un régimen especial ni con servicios "
-            "diferenciales.",
+            "La jubilación de la Ley 27.675 no se combina con un régimen especial ni con "
+            "servicios diferenciales.",
             "prestacion",
         )
-    for campo, fecha in (
-        ("fecha_solicitud", s.fecha_solicitud),
-        ("fecha_diagnostico", s.fecha_diagnostico),
-    ):
-        if fecha is None:
-            raise ErrorDeSolicitud(f"La prestacion {PRESTACION} exige {campo}.", campo)
+    if s.fecha_solicitud is None:
+        raise ErrorDeSolicitud(
+            "La jubilación de la Ley 27.675 exige la fecha de la solicitud.", "fecha_solicitud"
+        )
+    if s.fecha_diagnostico is None:
+        raise ErrorDeSolicitud(
+            "La jubilación de la Ley 27.675 exige la fecha del diagnóstico.", "fecha_diagnostico"
+        )
     if s.fecha_diagnostico > s.fecha_solicitud:
         raise ErrorDeSolicitud(
-            "fecha_diagnostico no puede ser posterior a fecha_solicitud.", "fecha_diagnostico"
+            "La fecha del diagnóstico no puede ser posterior a la de la solicitud.",
+            "fecha_diagnostico",
         )
     if s.fecha_diagnostico < s.afiliado.fecha_nacimiento:
         raise ErrorDeSolicitud(
-            "fecha_diagnostico no puede ser anterior a la fecha de nacimiento.",
+            "La fecha del diagnóstico no puede ser anterior a la de nacimiento.",
             "fecha_diagnostico",
         )
 

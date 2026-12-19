@@ -337,12 +337,15 @@ def test_en_actividad_debajo_del_piso_cobra_el_minimo(noviembre):
 @pytest.mark.parametrize(
     ("causante", "mensaje"),
     [
-        (Causante("jubilado"), "falta el haber"),
+        (Causante("jubilado"), "Falta el haber"),
         (Causante("jubilado", haber=Decimal(1), ingreso_base=Decimal(1)), "no corresponde"),
         (Causante("jubilado", haber=Decimal(0)), "mayor que cero"),
-        (Causante("en_actividad", haber=Decimal(1)), "no corresponde: haber"),
-        (Causante("en_actividad", ingreso_base=Decimal(1)), "falta condicion_aportante"),
-        (Causante("en_actividad", condicion_aportante="regular"), "ingreso_base o remuneraciones"),
+        (Causante("en_actividad", haber=Decimal(1)), "no corresponde informar el haber"),
+        (Causante("en_actividad", ingreso_base=Decimal(1)), "Falta la condición de aportante"),
+        (
+            Causante("en_actividad", condicion_aportante="regular"),
+            "remuneraciones o el ingreso base",
+        ),
     ],
 )
 def test_causante_incoherente(noviembre, causante, mensaje):
@@ -354,8 +357,8 @@ def test_causante_incoherente(noviembre, causante, mensaje):
     ("beneficiarios", "mensaje"),
     [
         ((CONYUGE, Beneficiario("conviviente", anios_convivencia=6)), "más de un cónyuge"),
-        ((Beneficiario("hijo"),), "fecha_nacimiento"),
-        ((Beneficiario("conviviente"),), "anios_convivencia"),
+        ((Beneficiario("hijo"),), "le falta la fecha de nacimiento"),
+        ((Beneficiario("conviviente"),), "le faltan los años de convivencia"),
         ((), "beneficiarios"),
     ],
 )
@@ -459,7 +462,7 @@ def test_otras_prestaciones_con_varios_beneficiarios_con_derecho_es_un_error(nov
 
 
 def test_otras_prestaciones_negativas_en_la_pension_son_un_error(noviembre):
-    with pytest.raises(ErrorDeSolicitud, match="otras_prestaciones no puede ser negativo"):
+    with pytest.raises(ErrorDeSolicitud, match="otras prestaciones no puede ser negativo"):
         con_garantias(noviembre, CONYUGE, otras_prestaciones=Decimal("-0.01"))
 
 

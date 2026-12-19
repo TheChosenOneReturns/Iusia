@@ -279,16 +279,11 @@ def test_el_camionero_autonomo_prorratea_con_60_anios_y_30(noviembre):
 
 
 @pytest.mark.parametrize(
-    ("actividad", "tipo", "sugerida"),
-    [
-        ("ley_20740_autonomo", "dependencia", "ley_20740_dependencia"),
-        ("ley_20740_dependencia", "autonomo", "ley_20740_autonomo"),
-    ],
+    ("actividad", "tipo"),
+    [("ley_20740_autonomo", "dependencia"), ("ley_20740_dependencia", "autonomo")],
 )
-def test_el_camionero_con_la_otra_modalidad_sugiere_la_hermana(
-    noviembre, actividad, tipo, sugerida
-):
-    with pytest.raises(ErrorDeSolicitud, match=f"corresponde {sugerida}"):
+def test_el_camionero_con_la_otra_modalidad_sugiere_la_hermana(noviembre, actividad, tipo):
+    with pytest.raises(ErrorDeSolicitud, match="corresponde la actividad de esa modalidad"):
         calcular(
             noviembre,
             COMUN_12,
@@ -298,7 +293,7 @@ def test_el_camionero_con_la_otra_modalidad_sugiere_la_hermana(
 
 
 def test_otra_actividad_de_la_tabla_como_autonomo_no_sugiere_al_camionero(noviembre):
-    with pytest.raises(ErrorDeSolicitud, match="esos servicios son comunes"):
+    with pytest.raises(ErrorDeSolicitud, match="cargalos como servicios comunes"):
         calcular(
             noviembre,
             COMUN_12,
@@ -379,7 +374,7 @@ def test_la_declaracion_vale_con_requisitos_declarados(noviembre):
 
 
 def test_la_declaracion_no_va_con_una_actividad_que_no_la_necesita(noviembre):
-    with pytest.raises(ErrorDeSolicitud, match="no depende de una declaración"):
+    with pytest.raises(ErrorDeSolicitud, match="no depende de ella"):
         calcular(
             noviembre,
             COMUN_4,
@@ -408,19 +403,19 @@ def _insalubre(**cambios_del_servicio) -> dict:
 @pytest.mark.parametrize(
     ("solicitud", "mensaje"),
     [
-        (_insalubre(regimen_diferencial="rural"), "solo va con regimen_diferencial"),
+        (_insalubre(regimen_diferencial="rural"), "solo va en servicios de tareas penosas"),
         (
             _insalubre(declaracion_insalubridad={"fecha": "2010-03-01", "norma": ""}),
-            "at least 1 character",
+            "No puede quedar vacío.",
         ),
         (
             _insalubre(declaracion_insalubridad={"fecha": "2010-03-01"}),
-            "Field required",
+            "Falta este dato.",
         ),
         (
             ejemplo("haber-inicial-insalubre.solicitud.json")
             | {"actividad_diferencial": "decreto_937_74"},
-            "no depende de una declaración",
+            "no depende de ella",
         ),
         (
             ejemplo("haber-inicial-petrolero.solicitud.json")
