@@ -27,7 +27,7 @@ import { avisoDePago, cargoDelCese, leerSerie, mesBaseSinRegla, useSerieDelCargo
 import { SerieDelCargo } from '../movilidad/RegimenMovilFields'
 import { ComparativoResults } from './ComparativoResults'
 import {
-  armarSolicitud, borradorVacio, regimenDelCaso, validarBorrador,
+  armarSolicitud, borradorConLiquidacion, borradorVacio, regimenDelCaso, validarBorrador,
   type ComparativoBorrador, type ComparativoResultado, type ComparativoSolicitud, type HaberInicialSolicitud,
 } from './comparativoDraft'
 
@@ -55,7 +55,7 @@ export function ComparativoPage() {
   const [liquidacion, setLiquidacion] = useCaseField<LiquidationDraft | undefined>('liquidacion.borrador', undefined)
   const [, setLiquidado] = useCaseField<LiquidationResult | undefined>('liquidacion.resultado', undefined)
   const [serie, setSerie] = useSerieDelCargo()
-  const [borrador, setBorrador] = useCaseField<ComparativoBorrador>('comparativo.borrador', borradorVacio)
+  const [elegido, setBorrador] = useCaseField<ComparativoBorrador>('comparativo.borrador', borradorVacio)
   const [guardado, setGuardado] = useCaseField<ComparativoResultado | undefined>('comparativo.resultado', undefined)
   const [, setSolicitud] = useCaseField<ComparativoSolicitud | undefined>('comparativo.solicitud', undefined)
   const markStage = useMarkStage()
@@ -65,6 +65,7 @@ export function ComparativoPage() {
   const caso = solicitudRevisable(calculo?.request) ?? solicitudRevisable(solicitudCarga)
   const incompleto = Boolean(calculo?.result || solicitudCarga)
   const haberes = haberesDeLiquidacion(liquidacion)
+  const borrador = borradorConLiquidacion(elegido, liquidacion, haberes)
   const { regimen, simultaneidad } = regimenDelCaso(caso)
   const pago = avisoDePago(caso?.regimen)
   // El último mes que se compara: el de lo cobrado o el de la liquidación. Sin ninguno de los dos, lo fija la API.
@@ -90,7 +91,7 @@ export function ComparativoPage() {
   const resultado = comparacion.data?.data ?? (comparacion.isIdle ? guardado : undefined)
 
   function editar(cambio: Partial<ComparativoBorrador>) {
-    setBorrador((actual) => ({ ...actual, ...cambio }))
+    setBorrador({ ...borrador, ...cambio, propio: true })
     setErrores({})
   }
 
@@ -109,8 +110,13 @@ export function ComparativoPage() {
     Object.assign(siguientes, cargo?.errors)
     setErrores(siguientes)
     if (Object.keys(siguientes).length) return
+    // Con lo que se comparó queda fijo: si Liquidación cambia después, se avisa que la comparación quedó vieja.
+    setBorrador({ ...borrador, propio: true })
     comparacion.mutate(armarSolicitud(caso, borrador, haberes.validos, cargo?.data))
   }
+
+  const igualQueEnLiquidacion = (campo: 'fecha_reclamo' | 'fecha_liquidacion') =>
+    Boolean(borrador[campo]) && borrador[campo] === liquidacion?.[campo]
 
   /** Lo que cobró va a Liquidación, que es donde vive: el comparativo lo usa desde ahí. */
   function sumarCobrado(text: string) {
@@ -154,10 +160,14 @@ export function ComparativoPage() {
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <CaseInput id="comparativo-reclamo" label="Fecha del reclamo administrativo" type="date" value={borrador.fecha_reclamo} ayuda={ayudas.fechaReclamo}
-              hint="Fija los dos años que no prescriben. Vacía: lo que se reclamaría hoy." error={errores.fecha_reclamo}
+              hint={igualQueEnLiquidacion('fecha_reclamo')
+                ? 'La misma que en Liquidación. Fija los dos años que no prescriben.'
+                : 'Fija los dos años que no prescriben. Vacía: lo que se reclamaría hoy.'} error={errores.fecha_reclamo}
               onChange={(fecha_reclamo) => editar({ fecha_reclamo })} />
             <CaseInput id="comparativo-liquidacion" label="Fecha de liquidación" type="date" value={borrador.fecha_liquidacion}
-              hint="Hasta cuándo corren los intereses. Vacía: el último día con tasa pasiva cargada." error={errores.fecha_liquidacion}
+              hint={igualQueEnLiquidacion('fecha_liquidacion')
+                ? 'La misma que en Liquidación. Hasta cuándo corren los intereses.'
+                : 'Hasta cuándo corren los intereses. Vacía: el último día con tasa pasiva cargada.'} error={errores.fecha_liquidacion}
               onChange={(fecha_liquidacion) => editar({ fecha_liquidacion })} />
           </div>
           {regimen && (
@@ -247,6 +257,12 @@ export function ComparativoPage() {
             <p className="callout-banner is-warning m-0" role="note">
               Tu caso tiene alta en {formatPeriodo(caso.periodo_alta)}. En la demostración, los importes y el pase a
               Liquidación corresponden al ejemplo con alta en {formatPeriodo(resultado.periodo_alta)}.
+            </p>
+          )}
+          {resultado.cobrado === 'estimado' && haberes.validos.length > 0 && (
+            <p className="callout-banner is-warning no-print m-0" role="note">
+              Esta comparación estima lo que pagó ANSES. En Liquidación hay {haberes.validos.length === 1 ? '1 mes' : `${haberes.validos.length} meses`} con
+              lo que cobró: elegí «Usar los haberes cargados en Liquidación» para que el retroactivo sea el del caso.
             </p>
           )}
           <ComparativoResults resultado={resultado} caso={{ regimen, calculo }} />

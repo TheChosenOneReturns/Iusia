@@ -1,0 +1,152 @@
+{
+  "G1": {
+    "promedio_actualizado": "2643013.61",
+    "pbu": "203182.22",
+    "pc": "158580.82",
+    "pap": "1268646.53",
+    "haber_sin_topes": "1630409.57",
+    "haber_inicial": "1630409.57",
+    "tope": "ninguno",
+    "bono": "0.00"
+  },
+  "G2": {
+    "promedio_actualizado": "456145.76",
+    "pbu": "86981.11",
+    "pc": "0.00",
+    "pap": "191581.22",
+    "haber_sin_topes": "278562.33",
+    "haber_inicial": "278562.33",
+    "tope": "ninguno",
+    "bono": "0.00"
+  },
+  "G3": {
+    "promedio_actualizado": "310000.00",
+    "pbu": "203182.22",
+    "pc": "0.00",
+    "pap": "148800.00",
+    "haber_sin_topes": "351982.22",
+    "haber_inicial": "444158.46",
+    "tope": "minimo",
+    "bono": "70000.00"
+  },
+  "G4": {
+    "promedio_actualizado": "4600000.00",
+    "pbu": "203182.22",
+    "pc": "966000.00",
+    "pap": "2208000.00",
+    "haber_sin_topes": "3377182.22",
+    "haber_inicial": "2988765.82",
+    "tope": "maximo",
+    "bono": "0.00"
+  },
+  "G5": {
+    "promedio_actualizado": "2050000.00",
+    "pbu": "142227.55",
+    "pc": "0.00",
+    "pap": "461250.00",
+    "haber_sin_topes": "603477.55",
+    "haber_inicial": "603477.55",
+    "tope": "ninguno",
+    "bono": "0.00"
+  },
+  "G6": {
+    "oficial": {
+      "promedio_actualizado": "17471.09",
+      "pbu": "2031.04",
+      "pc": "3668.93",
+      "pap": "5503.39",
+      "haber_sin_topes": "11203.36",
+      "haber_inicial": "11203.36",
+      "tope": "ninguno"
+    },
+    "judicial_isbic": {
+      "promedio_actualizado": "18918.38",
+      "pbu": "2031.04",
+      "pc": "3972.86",
+      "pap": "5959.29",
+      "haber_sin_topes": "11963.19",
+      "haber_inicial": "11963.19",
+      "tope": "ninguno"
+    }
+  },
+  "M1": {
+    "legal": "453796.70"
+  },
+  "M2": {
+    "legal": "1132531.84",
+    "judicial": "1055793.37"
+  },
+  "M3": {
+    "primer_mes": "2023-06",
+    "capital": "7568366.59",
+    "intereses": "3195425.28",
+    "total": "10763791.87"
+  },
+  "M4": {
+    "primer_mes": "2025-09",
+    "capital": "4707717.10",
+    "intereses": "523131.11",
+    "total": "5230848.21",
+    "pagos_a_cuenta": "1550000.00",
+    "saldo": "3560745.12",
+    "aporte_inssjp": "282463.04",
+    "neto": "3278282.08"
+  },
+  "M5": {
+    "haber_inicial": "871997.29",
+    "movilidad": "1298583.50",
+    "liquidacion": {
+      "primer_mes": "2025-06",
+      "capital": "6054291.47",
+      "intereses": "876610.16",
+      "total": "6930901.63"
+    }
+  },
+  "E1": {
+    "haber_general": "842182.22",
+    "suplemento": "605117.78",
+    "haber_inicial": "1447300.00"
+  },
+  "E2": {
+    "promedio_actualizado": "1930000.00",
+    "pbu": "203182.22",
+    "pc": "0.00",
+    "pap": "781650.00",
+    "haber_sin_topes": "984832.22",
+    "haber_inicial": "984832.22",
+    "tope": "ninguno",
+    "bono": "0.00",
+    "anios_equivalentes": "30.60",
+    "edad_exigida": "54.20"
+  },
+  "E3": {
+    "total_pensiones": "983450.77",
+    "partes": [
+      "447023.08",
+      "178809.23",
+      "178809.23",
+      "178809.23",
+      "0.00"
+    ]
+  },
+  "I2": {
+    "promedio_actualizado": "2166128.60",
+    "pbu": "159788.50",
+    "pc": "32491.93",
+    "pap": "1007249.80",
+    "haber_sin_topes": "1199530.23",
+    "haber_inicial": "1199530.23",
+    "tope": "ninguno",
+    "bono": "0.00"
+  },
+  "R3": {
+    "promedio_actualizado": "1720000.00",
+    "pbu": "203182.22",
+    "pc": "77400.00",
+    "pap": "825600.00",
+    "haber_sin_topes": "1106182.22",
+    "haber_inicial": "1106182.22",
+    "tope": "ninguno",
+    "bono": "0.00"
+  }
+}

@@ -2,6 +2,7 @@ import type { components } from '../../api/schema'
 import type { CourtInterval } from '../../lib/courtIntervals'
 import type { SpecialRegime } from '../caso/specialRegime'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
+import type { LiquidationDraft } from '../liquidacion/liquidationDraft'
 import { regimenDelEscenario, type RegimenMovilDraft, type RemuneracionCargo } from '../movilidad/regimenMovil'
 
 export type ComparativoSolicitud = components['schemas']['ComparativoSolicitud']
@@ -16,11 +17,30 @@ export type ComparativoBorrador = {
   fecha_reclamo: string
   fecha_liquidacion: string
   cobrado: FuenteCobrado
+  /** La persona ya eligió algo acá: desde ese momento no se completa con lo de Liquidación. */
+  propio?: boolean
 }
 
 export const borradorVacio: ComparativoBorrador = { fecha_reclamo: '', fecha_liquidacion: '', cobrado: 'estimado' }
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/
+
+/**
+ * Lo que se ve en el formulario: mientras nadie eligió nada acá, las fechas y lo cobrado que el caso ya tiene en
+ * Liquidación (E1-09). Estimar lo cobrado con los recibos cargados al lado daba otro retroactivo para el mismo caso.
+ */
+export function borradorConLiquidacion(
+  borrador: ComparativoBorrador,
+  liquidacion: Pick<LiquidationDraft, 'fecha_reclamo' | 'fecha_liquidacion'> | undefined,
+  haberes: { validos: unknown[]; invalidos: number },
+): ComparativoBorrador {
+  if (borrador.propio || borrador.fecha_reclamo || borrador.fecha_liquidacion || borrador.cobrado === 'liquidacion') return borrador
+  return {
+    fecha_reclamo: liquidacion?.fecha_reclamo ?? '',
+    fecha_liquidacion: liquidacion?.fecha_liquidacion ?? '',
+    cobrado: haberes.validos.length > 0 && haberes.invalidos === 0 ? 'liquidacion' : 'estimado',
+  }
+}
 
 export function validarBorrador(borrador: ComparativoBorrador): Record<string, string> {
   const errores: Record<string, string> = {}

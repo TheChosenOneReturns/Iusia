@@ -1,0 +1,185 @@
+{
+  "aviso": "Personas, importes y expedientes ficticios. Ningún dato sale de un caso real.",
+  "casos": [
+    {
+      "id": "G1", "grupo": "general", "calculo": "general",
+      "titulo": "Jubilación ordinaria de un varón con 120 remuneraciones, dos de ellas topeadas",
+      "sexo": "varon", "nacimiento": "1961-05-20", "cese": "2026-10-31", "alta": "2026-11",
+      "servicios": [{ "desde": "1990-03-01", "hasta": "2026-10-31" }],
+      "remuneraciones": [
+        { "desde": "2016-11", "hasta": "2017-10", "monto": "22000.00" },
+        { "desde": "2017-11", "hasta": "2018-10", "monto": "29500.00" },
+        { "desde": "2018-11", "hasta": "2019-08", "monto": "42300.00" },
+        { "desde": "2019-09", "hasta": "2019-10", "monto": "210000.00" },
+        { "desde": "2019-11", "hasta": "2020-10", "monto": "64800.50" },
+        { "desde": "2020-11", "hasta": "2021-10", "monto": "91250.00" },
+        { "desde": "2021-11", "hasta": "2022-10", "monto": "148700.25" },
+        { "desde": "2022-11", "hasta": "2023-10", "monto": "276400.00" },
+        { "desde": "2023-11", "hasta": "2024-10", "monto": "815000.00" },
+        { "desde": "2024-11", "hasta": "2025-10", "monto": "1540000.00" },
+        { "desde": "2025-11", "hasta": "2026-10", "monto": "2310000.75" }
+      ]
+    },
+    {
+      "id": "G2", "grupo": "general", "calculo": "general",
+      "titulo": "Jubilación ordinaria de una mujer que llega a 30 años con dos por hijos",
+      "sexo": "mujer", "nacimiento": "1963-08-10", "hijos": 2, "cese": "2024-04-30", "alta": "2024-05",
+      "servicios": [{ "desde": "1996-05-01", "hasta": "2024-04-30" }],
+      "remuneraciones": [
+        { "desde": "2014-05", "hasta": "2015-04", "monto": "7800.00" },
+        { "desde": "2015-05", "hasta": "2016-04", "monto": "10400.00" },
+        { "desde": "2016-05", "hasta": "2017-04", "monto": "14100.00" },
+        { "desde": "2017-05", "hasta": "2018-04", "monto": "18650.00" },
+        { "desde": "2018-05", "hasta": "2019-04", "monto": "24900.00" },
+        { "desde": "2019-05", "hasta": "2020-04", "monto": "37200.00" },
+        { "desde": "2020-05", "hasta": "2021-04", "monto": "52600.00" },
+        { "desde": "2021-05", "hasta": "2022-04", "monto": "83100.00" },
+        { "desde": "2022-05", "hasta": "2023-04", "monto": "152900.00" },
+        { "desde": "2023-05", "hasta": "2024-04", "monto": "431000.00" }
+      ]
+    },
+    {
+      "id": "G3", "grupo": "general", "calculo": "general",
+      "titulo": "Promedio bajo: rige el haber mínimo y corresponde el bono completo",
+      "sexo": "varon", "nacimiento": "1960-09-03", "cese": "2026-10-31", "alta": "2026-11",
+      "servicios": [{ "desde": "1994-08-01", "hasta": "2026-10-31" }],
+      "promedio": "310000.00"
+    },
+    {
+      "id": "G4", "grupo": "general", "calculo": "general",
+      "titulo": "Promedio alto: rige el haber máximo",
+      "sexo": "varon", "nacimiento": "1958-01-22", "cese": "2026-10-31", "alta": "2026-11",
+      "servicios": [{ "desde": "1980-11-01", "hasta": "2026-10-31" }],
+      "promedio": "4600000.00"
+    },
+    {
+      "id": "G5", "grupo": "general", "calculo": "general",
+      "titulo": "Prestación por edad avanzada, con la PBU al 70 %",
+      "prestacion": "edad_avanzada",
+      "sexo": "varon", "nacimiento": "1955-02-01", "cese": "2026-10-31", "alta": "2026-11",
+      "servicios": [{ "desde": "2012-03-01", "hasta": "2026-10-31" }],
+      "promedio": "2050000.00"
+    },
+    {
+      "id": "G6", "grupo": "general", "calculo": "comparacion",
+      "titulo": "Cese de 2015: comparar los coeficientes oficiales con el ISBIC",
+      "sexo": "varon", "nacimiento": "1950-03-15", "cese": "2015-08-31", "alta": "2015-09",
+      "servicios": [{ "desde": "1980-01-01", "hasta": "2015-08-31" }],
+      "remuneraciones": [
+        { "desde": "2005-09", "hasta": "2007-08", "monto": "1850.00" },
+        { "desde": "2007-09", "hasta": "2010-08", "monto": "2900.00" },
+        { "desde": "2010-09", "hasta": "2015-08", "monto": "7600.00" }
+      ]
+    },
+    {
+      "id": "M1", "grupo": "movilidad y liquidación", "calculo": "movilidad",
+      "titulo": "El haber mínimo de marzo 2009, llevado a diciembre 2026",
+      "haber": "770.66", "base": "2009-03", "hasta": "2026-12",
+      "publicado": { "legal": "453796.70", "fuente": "Haber mínimo de la Res. ANSES 327/2026" }
+    },
+    {
+      "id": "M2", "grupo": "movilidad y liquidación", "calculo": "movilidad",
+      "titulo": "Ley 27.426 ordenada por sentencia de enero 2021 a junio 2024, frente al criterio legal",
+      "haber": "100000.00", "base": "2020-12", "hasta": "2024-07",
+      "tramo": { "desde": "2021-01", "hasta": "2024-06", "formula": "ley_27426" }
+    },
+    {
+      "id": "M3", "grupo": "movilidad y liquidación", "calculo": "liquidacion",
+      "titulo": "Liquidación con meses prescriptos y lo cobrado completado por Iusia",
+      "alta": "2023-01", "hasta": "2026-11", "haber_judicial": "128500.00", "cobrado_al_alta": "96400.00",
+      "reclamo": "2025-06-15", "liquidacion": "2026-11-30"
+    },
+    {
+      "id": "M4", "grupo": "movilidad y liquidación", "calculo": "liquidacion",
+      "titulo": "Liquidación con dos pagos a cuenta y el aporte al INSSJP",
+      "alta": "2025-09", "hasta": "2026-11", "haber_judicial": "905000.00", "cobrado_al_alta": "655000.00",
+      "reclamo": "2025-10-20", "liquidacion": "2026-11-30",
+      "pagos": [{ "fecha": "2026-03-10", "monto": "600000.00" }, { "fecha": "2026-09-15", "monto": "950000.00" }]
+    },
+    {
+      "id": "M5", "grupo": "movilidad y liquidación", "calculo": "completo",
+      "titulo": "De la carga a la liquidación y la comparación, sin volver a escribir el haber ni el período",
+      "sexo": "varon", "nacimiento": "1959-11-30", "cese": "2025-05-31", "alta": "2025-06",
+      "servicios": [{ "desde": "1992-06-01", "hasta": "2025-05-31" }],
+      "promedio": "1480000.00",
+      "movilidad_hasta": "2026-12",
+      "liquidacion": { "hasta": "2026-11", "cobrado_al_alta": "610000.00", "reclamo": "2025-12-01", "liquidacion": "2026-11-30" }
+    },
+    {
+      "id": "E1", "grupo": "especiales", "calculo": "docente",
+      "titulo": "Docente: 82 % de la remuneración del cargo",
+      "sexo": "mujer", "nacimiento": "1967-04-02", "cese": "2026-10-31", "alta": "2026-11",
+      "servicios": [{ "desde": "1997-03-01", "hasta": "2026-10-31" }],
+      "promedio": "1420000.00", "remuneracion_cargo": "1765000.00",
+      "anios_docentes": 29, "anios_frente_a_alumnos": 20
+    },
+    {
+      "id": "E2", "grupo": "especiales", "calculo": "diferencial",
+      "titulo": "Minas subterráneas con servicios comunes: prorrateo de edad y de años",
+      "sexo": "varon", "nacimiento": "1971-07-01", "cese": "2026-10-31", "alta": "2026-11",
+      "servicios": [
+        { "desde": "1999-11-01", "hasta": "2008-10-31" },
+        { "desde": "2008-11-01", "hasta": "2026-10-31", "regimen_diferencial": "tareas_penosas" }
+      ],
+      "actividad": "minas subterráneas", "regla_diferencial": { "edad": 50, "anios": 25 },
+      "promedio": "1930000.00"
+    },
+    {
+      "id": "E3", "grupo": "especiales", "calculo": "pension",
+      "titulo": "Pensión de una cónyuge con tres hijos menores y uno mayor, a prorrata",
+      "alta": "2026-11", "fallecimiento": "2026-10-15", "haber_causante": "983450.77",
+      "beneficiarios": [
+        { "tipo": "conyuge" },
+        { "tipo": "hijo", "nacimiento": "2011-03-08" },
+        { "tipo": "hijo", "nacimiento": "2013-12-19" },
+        { "tipo": "hijo", "nacimiento": "2018-06-27" },
+        { "tipo": "hijo", "nacimiento": "2003-02-14" }
+      ]
+    },
+    {
+      "id": "I1", "grupo": "datos incompletos",
+      "titulo": "Derecho sin servicios cargados: PUAM a confirmar, sin prometer el beneficio",
+      "sexo": "varon", "nacimiento": "1960-01-15", "evaluacion": "2026-10-31"
+    },
+    {
+      "id": "I2", "grupo": "datos incompletos", "calculo": "general",
+      "titulo": "Fecha de cese equivocada: el error lleva al campo y conserva la carga",
+      "cese_equivocado": "2006-10-31", "alta_equivocada": "2006-11",
+      "sexo": "varon", "nacimiento": "1960-12-01", "cese": "2025-12-31", "alta": "2026-01",
+      "servicios": [{ "desde": "1993-01-01", "hasta": "2025-12-31" }],
+      "remuneraciones": [
+        { "desde": "2021-01", "hasta": "2022-12", "monto": "121000.00" },
+        { "desde": "2023-01", "hasta": "2023-12", "monto": "340000.00" },
+        { "desde": "2024-01", "hasta": "2025-12", "monto": "1150000.00" }
+      ]
+    },
+    {
+      "id": "I3", "grupo": "datos incompletos",
+      "titulo": "Caso antiguo con resultado y sin solicitud: Comparar escenarios pide revisarlo",
+      "sexo": "varon", "nacimiento": "1961-05-20", "cese": "2026-10-31", "alta": "2026-11",
+      "servicios": [{ "desde": "1994-08-01", "hasta": "2026-10-31" }],
+      "promedio": "1250000.00"
+    },
+    {
+      "id": "R1", "grupo": "recuperación o conflicto",
+      "titulo": "Recargar la página, retomar y reingresar con un cambio pendiente",
+      "sexo": "mujer", "nacimiento": "1965-02-11", "cese": "2026-10-31", "alta": "2026-11",
+      "servicios": [{ "desde": "1995-01-01", "hasta": "2026-10-31" }],
+      "promedio": "1100000.00"
+    },
+    {
+      "id": "R2", "grupo": "recuperación o conflicto",
+      "titulo": "Dos sesiones cambian el mismo caso: se comparan las versiones antes de escribir",
+      "sexo": "varon", "nacimiento": "1960-06-06", "cese": "2026-10-31", "alta": "2026-11",
+      "servicios": [{ "desde": "1994-01-01", "hasta": "2026-10-31" }],
+      "promedio": "1300000.00"
+    },
+    {
+      "id": "R3", "grupo": "recuperación o conflicto", "calculo": "general",
+      "titulo": "Respaldo, pérdida de la base y restauración en otro servidor",
+      "sexo": "varon", "nacimiento": "1959-03-19", "cese": "2026-10-31", "alta": "2026-11",
+      "servicios": [{ "desde": "1991-07-01", "hasta": "2026-10-31" }],
+      "promedio": "1720000.00"
+    }
+  ]
+}
