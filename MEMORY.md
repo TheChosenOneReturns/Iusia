@@ -26,7 +26,7 @@ Reglas:
 
 ## Claude
 
-### 2026-12-19 · humano/e1-09-piloto · E1-09 del Plan maestro y cierre de la etapa 1 (#426, pedido por el humano)
+### 2026-12-19 · humano/e1-09-piloto · E1-09 del Plan maestro y cierre de la etapa 1 (#426, PR #427, pedido por el humano)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/` y `backend/`. [Informe del piloto](docs/plan-maestro/piloto-e1-09.md) y [relevo con el cierre de la etapa](docs/plan-maestro/relevos/2026-12-19-2312-E1-09.md).
 - **Decisión:** el importe esperado de cada recorrido sale de `docs/plan-maestro/piloto/control.py`, que no importa nada del motor. `backend/tests/test_piloto.py` los compara en cada PR. Si difieren, se explica: no alcanza con regenerar `esperado.json`.
