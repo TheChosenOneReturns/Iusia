@@ -2504,13 +2504,9 @@
 .s-escena-svg .es-tacha { stroke: var(--s-lacre); opacity: 0.82; }
 .s-escena-svg .es-flecha-baja { stroke: var(--s-violeta); }
 .s-escena-svg .es-tilde { stroke: var(--s-jade); opacity: 0.9; }
-.s-escena-svg .es-prefijo-caja { stroke: var(--s-violeta); fill: color-mix(in srgb, var(--s-violeta) 12%, transparent); }
-.s-escena-svg .es-prefijo-txt { fill: var(--s-tinta); font-family: var(--font-mono); font-size: 11px; font-weight: 700; }
 .s-escena-svg .es-dni-txt { fill: var(--s-tinta-suave); font-family: var(--font-mono); font-size: 10px; }
 .s-escena-svg .es-tacha-dni { stroke: var(--s-lacre); }
-.s-escena-svg .es-flecha-prefijo { stroke: var(--s-violeta); }
-.s-escena-svg .es-sexo-pill { stroke: var(--s-jade); fill: color-mix(in srgb, var(--s-jade) 12%, transparent); }
-.s-escena-svg .es-sexo-txt { fill: var(--s-jade); font-size: 9px; font-weight: 700; }
+.s-escena-svg .es-nombre-opcional { stroke: var(--s-jade); fill: color-mix(in srgb, var(--s-jade) 12%, transparent); }
 .s-escena-svg .es-lupa { stroke: var(--s-jade); }
 .s-escena-svg .es-nombre-caso { fill: var(--s-tinta); font-size: 9.5px; font-weight: 600; }
 .s-escena-svg .es-bloque-cifrado { fill: color-mix(in srgb, var(--s-violeta) 44%, transparent); }
@@ -2530,7 +2526,7 @@
   .landing-privacidad-grilla[data-en-vista] .es-tilde { animation: esc-tilde 5.2s ease-in-out infinite; }
 
   .landing-privacidad-grilla[data-en-vista] .es-dni-descarta { animation: esc-dni-fuera 5.2s ease-in-out infinite; }
-  .landing-privacidad-grilla[data-en-vista] .es-sexo-pill { animation: esc-sexo-activa 5.2s ease-in-out infinite; }
+  .landing-privacidad-grilla[data-en-vista] .es-nombre-opcional { animation: esc-nombre-opcional 5.2s ease-in-out infinite; }
 
   .landing-privacidad-grilla[data-en-vista] .es-contenido-plano { animation: esc-plano-oculta 5.2s ease-in-out infinite; }
   .landing-privacidad-grilla[data-en-vista] .es-contenido-cifrado { animation: esc-cifrado-muestra 5.2s ease-in-out infinite; }
@@ -2592,7 +2588,7 @@
   46%, 84% { opacity: 0.26; }
   95%, 100% { opacity: 0.95; }
 }
-@keyframes esc-sexo-activa {
+@keyframes esc-nombre-opcional {
   0%, 28% { opacity: 0.55; }
   46%, 84% { opacity: 1; }
   95%, 100% { opacity: 0.55; }

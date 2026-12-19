@@ -2613,6 +2613,11 @@ Reglas:
 - La grilla responde al ancho disponible del panel. El grabado del palacio y los trámites entran una vez por sesión. Las viñetas se realzan con puntero y teclado, y quedan visibles en pantallas táctiles. Se respetan el modo liviano y el movimiento reducido.
 - Se reutilizan las rutas y los flujos de importación existentes. Sin cambios de contratos, API ni cálculos.
 
+### 2026-12-19 · antigravity/e1-03-historia-laboral-privacidad · PR #407 · #406
+
+- [Historia Laboral, ayuda y privacidad](docs/plan-maestro/relevos/2026-12-19-0503-E1-03.md). PDF y fotos se leen en el navegador. Al agregar datos, el autoguardado puede enviar el borrador al servidor antes de calcular. El nombre requiere selección explícita. El prefijo del CUIL deja de usarse para proponer el sexo.
+- Sin cambios de API. La adaptación del diálogo local se probó aparte. [Criterio para revisar en Visor Humano](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7861211937). Próximo turno E1-04.
+
 ### 2026-12-14 · humano/ultimas-120-remuneraciones · PR #343
 
 - **Contexto:** pedido del humano en rama `humano/` porque toca `backend/`, `contracts/` y `frontend/`. Cuando el afiliado dejaba de trabajar antes del cese (o tenía baches), la ventana calendario fija de 120 meses dejaba meses vacíos sin retroceder hasta completar las últimas 120 remuneraciones efectivas.

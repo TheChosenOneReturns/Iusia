@@ -31,7 +31,7 @@ const TEXTOS: Record<SlugDeModulo, Texto> = {
       'Regímenes diferenciales: construcción, rural, tareas penosas, discapacidad y ceguera.',
       'Índice oficial o actualización judicial con el ISBIC hasta 02/2009 (Elliff, Blanco).',
       'Suplemento del art. 125 bis, bono previsional, bonificación por zona austral y neto estimado.',
-      'Lectura de la Historia Laboral de ANSES en PDF, en el navegador.',
+      'Lectura de la Historia Laboral de ANSES en PDF o fotos, con revisión antes de agregar los datos.',
     ],
     preguntas: [
       {

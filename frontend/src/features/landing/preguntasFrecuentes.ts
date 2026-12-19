@@ -38,7 +38,7 @@ export const PREGUNTAS_GENERALES: readonly Pregunta[] = [
   {
     pregunta: '¿Qué pasa con la Historia Laboral que cargo?',
     respuesta:
-      'Se lee en el navegador: el PDF no se sube. Al servidor solo van los servicios y las remuneraciones que elegís sumar al caso, para calcular. Iusia no pide la clave de la Seguridad Social.',
+      'Tu navegador lee el PDF o las fotos sin subir el archivo. Podés cancelar o descartar la lectura sin cambiar el caso. Al confirmar, se incorporan las filas elegidas y, si los marcás, el nombre y la fecha de cese. El autoguardado puede enviar el borrador al servidor de Iusia antes de calcular. Iusia no pide la clave de la Seguridad Social.',
   },
   {
     pregunta: '¿Cómo se entregan los resultados?',
