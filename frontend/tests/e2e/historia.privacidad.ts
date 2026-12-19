@@ -49,7 +49,7 @@ test('la lectura es local y el borrador solo incorpora los datos confirmados', a
       const crea = pedido.method() === 'POST' && ruta === '/v1/casos'
       const edita = pedido.method() === 'PATCH' && ruta === '/v1/casos/' + caso.value.id
       if (crea || edita) {
-        const json = { ...caso.value, ...pedido.postDataJSON(), version: crea ? 1 : 2 }
+        const json = { ...caso.value, ...pedido.postDataJSON(), version: escrituras.length }
         return route.fulfill({ status: crea ? 201 : 200, json })
       }
     }
@@ -97,7 +97,9 @@ test('la lectura es local y el borrador solo incorpora los datos confirmados', a
   await page.getByLabel(/^Fecha de nacimiento/).fill('1960-01-16')
   await expect.poll(() => escrituras.length).toBe(2)
   expect(inesperadas).toEqual([])
-  expect(escrituras.map((r) => r.method())).toEqual(['POST', 'PATCH'])
+  await page.getByRole('button', { name: /^Guardar( caso)?$/ }).first().click()
+  await expect.poll(() => escrituras.length).toBe(3)
+  expect(escrituras.map((r) => r.method())).toEqual(['POST', 'PATCH', 'PATCH'])
   for (const pedido of escrituras) {
     expect(pedido.headers()['content-type']).toContain('application/json')
     expect(pedido.postData()).not.toMatch(/original-e103|%PDF-|00000000|30-22222222-2|Persona Ficticia|EMPRESA DOS|1500000\.00|mujer/i)
