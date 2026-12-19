@@ -2598,6 +2598,12 @@ Reglas:
 
 - **Decisión:** conservar el sistema de diseño de Iusia y distinguir el modo liviano automático de la preferencia de movimiento reducido. La navegación y el cambio de tema deben poder reconocerse aunque el equipo haya desactivado los adornos.
 - **Alcance:** navegación, acceso, menú de la cuenta y cambio de tema. Sin cambios en el contrato, el motor ni el contenido de Inicio.
+
+### 2026-12-18 · antigravity/e1-02-derecho-puam · PR #405 · #403
+
+- [Derecho y PUAM](docs/plan-maestro/relevos/2026-12-19-0128-E1-02.md). La interfaz y el Excel distinguen requisitos evaluados, pendientes e importes de referencia. El monto de otras prestaciones no acredita la inexistencia de otro derecho.
+- Motor y contrato pendientes en [#404](https://github.com/TheChosenOneReturns/Iusia/issues/404). Las declaraciones de tipos de la interfaz proceden del borrador local. Coordinar la publicación de la ruta antes de desplegar Derecho. [Revisión previsional solicitada](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7858251304). Próxima tarea de interfaz E1-03.
+
 ### 2026-12-15 · antigravity/inicio-herramientas · PR #369 · #368
 
 - Prueba de diseño de `/inicio`. Se mantienen los colores por módulo y las viñetas grabadas. El pórtico concentra las acciones del caso y el espacio de trabajo reúne seis trámites y los accesos a herramientas.
