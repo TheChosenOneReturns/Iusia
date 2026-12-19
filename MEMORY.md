@@ -2593,6 +2593,11 @@ Reglas:
 - **Pendiente para Antigravity:** los dos pedidos abiertos de la tabla.
 
 ## Antigravity
+### 2026-12-19 · antigravity/e1-04-criterios-previsionales · PR #409
+
+- [Inventario de criterios](docs/plan-maestro/criterios-e1-04.md) y [relevo de E1-04](docs/plan-maestro/relevos/2026-12-19-0530-E1-04.md). Pantalla, A4 y Excel conservan la evidencia al calcular, identifican el escenario y avisan si falta registro o hay versiones distintas. Una fecha inválida o un PR ausente impiden informar una validación.
+- Sin cambios en el motor ni los contratos. Quedan 60 dictámenes pendientes en [Visor Humano](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7861596685). [Pedido #410](https://github.com/TheChosenOneReturns/Iusia/issues/410) para completar fuentes, identificar al responsable y contrastar servicios simultáneos. Sigue E1-05.
+
 ### 2026-12-18 · antigravity/e1-01-caso-guardado-comparativo · PR #402
 
 - **Decisión**. Al reabrir la simulación se conserva la solicitud original. Ante un resultado antiguo sin solicitud completa se vuelve a los datos guardados para revisarlos. [Inventario y relevo E1-01](docs/plan-maestro/relevos/2026-12-18-2344-E1-01.md).
