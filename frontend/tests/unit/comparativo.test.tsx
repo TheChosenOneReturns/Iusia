@@ -7,9 +7,12 @@ import solicitud from '../../../contracts/ejemplos/comparativo.solicitud.json'
 import resultadoDorado from '../../../contracts/ejemplos/comparativo.resultado.json'
 import { apiClient } from '../../src/api/client'
 import { ComparativoPage } from '../../src/features/comparativo/ComparativoPage'
+import { CaseThread } from '../../src/components/layout/CaseThread'
 import { LiquidacionPage } from '../../src/features/liquidacion/LiquidacionPage'
+import { liquidacionVacia } from '../../src/features/liquidacion/liquidationDraft'
+import { caseThreadRoutes } from '../../src/lib/caso/caseThreadRoutes'
 import {
-  armarSolicitud, borradorVacio, paseALiquidacion, validarBorrador,
+  armarSolicitud, borradorConLiquidacion, borradorVacio, paseALiquidacion, validarBorrador,
   type ComparativoResultado, type HaberInicialSolicitud,
 } from '../../src/features/comparativo/comparativoDraft'
 import { CaseStore, CaseStoreContext } from '../../src/lib/caso/caseStore'
@@ -121,6 +124,66 @@ describe('Pantalla del comparativo (T-72)', () => {
 
     const fila = await screen.findByRole('row', { name: /Cálculo legal/ })
     expect(fila).toHaveTextContent('No se pudo calcular. Faltan los coeficientes de 1995.')
+  })
+})
+
+describe('Lo que el caso ya tiene en Liquidación (E1-09)', () => {
+  const liquidacion = {
+    ...liquidacionVacia, periodo_alta: '2015-09', fecha_reclamo: '2026-03-31', fecha_liquidacion: '2026-11-30',
+    cobrado: [{ id: 1, periodo: '2026-10', monto: '700000.00' }, { id: 2, periodo: '2026-11', monto: '706811.90' }],
+  }
+  const cobrado = liquidacion.cobrado.map(({ periodo, monto }) => ({ periodo, monto }))
+  const abrir = (campos: Record<string, unknown> = {}) => {
+    const store = new CaseStore()
+    store.load({ 'haber.calculo': { result: { haber_inicial: '7106.29' }, request: caso }, 'liquidacion.borrador': liquidacion, ...campos })
+    render(conProveedores(store))
+    return store
+  }
+
+  it('propone las fechas y lo cobrado, y compara contra eso', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiClient.POST).mockResolvedValueOnce({ data: { ...resultado, cobrado: 'informado' }, response: new Response() } as never)
+    const store = abrir()
+    expect(screen.getByLabelText(/^Fecha del reclamo administrativo/)).toHaveValue('2026-03-31')
+    expect(screen.getByLabelText(/^Fecha de liquidación/)).toHaveValue('2026-11-30')
+    expect(screen.getAllByText(/^La misma que en Liquidación/)).toHaveLength(2)
+    expect(screen.getByRole('radio', { name: /Usar los haberes cargados en Liquidación/ })).toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Comparar escenarios' }))
+    expect(apiClient.POST).toHaveBeenLastCalledWith('/v1/comparativo', {
+      body: { haber_inicial: caso, fecha_reclamo: '2026-03-31', fecha_liquidacion: '2026-11-30', cobrado },
+    })
+    // Lo comparado queda en el caso: si Liquidación cambia después, se sabe que la comparación es anterior.
+    expect(store.get('comparativo.borrador')).toMatchObject({ fecha_reclamo: '2026-03-31', cobrado: 'liquidacion' })
+  })
+
+  it('no vuelve a completar lo que la persona vació', async () => {
+    const user = userEvent.setup()
+    abrir()
+    await user.clear(screen.getByLabelText(/^Fecha del reclamo administrativo/))
+    await user.clear(screen.getByLabelText(/^Fecha de liquidación/))
+    await user.click(screen.getByRole('radio', { name: /Estimarlo con el cálculo legal/ }))
+    expect(screen.getByLabelText(/^Fecha del reclamo administrativo/)).toHaveValue('')
+    expect(screen.getByLabelText(/^Fecha de liquidación/)).toHaveValue('')
+    expect(screen.getByRole('radio', { name: /Estimarlo con el cálculo legal/ })).toBeChecked()
+  })
+
+  it('respeta lo elegido antes y no usa haberes incompletos', () => {
+    const previo = { fecha_reclamo: '2025-01-10', fecha_liquidacion: '', cobrado: 'estimado' as const }
+    expect(borradorConLiquidacion(previo, liquidacion, { validos: cobrado, invalidos: 0 })).toBe(previo)
+    expect(borradorConLiquidacion(borradorVacio, liquidacion, { validos: cobrado, invalidos: 1 }).cobrado).toBe('estimado')
+    expect(borradorConLiquidacion(borradorVacio, undefined, { validos: [], invalidos: 0 })).toEqual(borradorVacio)
+  })
+
+  it('avisa si compara con lo cobrado estimado y los recibos están en Liquidación', () => {
+    abrir({ 'comparativo.resultado': resultado })
+    expect(resultado.cobrado).toBe('estimado')
+    expect(screen.getByText(/Esta comparación estima lo que pagó ANSES/)).toHaveTextContent('En Liquidación hay 2 meses con lo que cobró')
+  })
+
+  it('tiene la barra del caso, con la etapa de comparación', () => {
+    expect(caseThreadRoutes.has('/comparativo')).toBe(true)
+    render(<CaseStoreContext value={new CaseStore()}><MemoryRouter><CaseThread pathname="/comparativo" /></MemoryRouter></CaseStoreContext>)
+    expect(screen.getByRole('button', { name: 'Comparación · 3 de 6' })).toBeInTheDocument()
   })
 })
 
