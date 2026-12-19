@@ -27,6 +27,7 @@ import { useSonido } from '../../lib/sonido'
 import { elegirAnimaciones, movimientoPermitido, useModoMovimiento, usePreferenciaAnimaciones, type PreferenciaAnimaciones } from '../../lib/movimiento'
 import { retratoPorDefecto, retratos, setRetrato, useMiRetrato } from '../../lib/retrato'
 import { setThemePreference, useThemePreference } from '../../lib/theme'
+import { antesDeDejarElCaso } from '../../lib/casos/salida'
 import { useSession } from '../../lib/casos/session'
 import { puedeGuardar, tieneContrasena, type Integrante, type Invitacion } from '../../lib/casos/types'
 import { formatIsoDate } from '../../lib/format'
@@ -573,10 +574,13 @@ export function CuentaPage() {
   const vencida = !puedeGuardar(sesion)
   const venceSesion = horaDeVencimiento(sesion.vence)
 
-  const salir = () => salirConTransicion(
-    () => session.salir().then(() => { showToast('Saliste de tu cuenta.', 'info') }),
-    () => void navigate('/ingresar', { replace: true }),
-  )
+  const salir = async () => {
+    if (!(await antesDeDejarElCaso())) return
+    salirConTransicion(
+      () => session.salir().then(() => { showToast('Saliste de tu cuenta.', 'info') }),
+      () => void navigate('/ingresar', { replace: true }),
+    )
+  }
 
   return (
     <div className="cuenta">
@@ -594,7 +598,7 @@ export function CuentaPage() {
             </li>
           </ul>
         </div>
-        <button type="button" className="cuenta-portada-salir" onClick={salir}>
+        <button type="button" className="cuenta-portada-salir" onClick={() => void salir()}>
           <LogOut aria-hidden="true" size={16} strokeWidth={1.9} /> Salir
         </button>
       </header>

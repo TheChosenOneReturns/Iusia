@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { KeyRound } from 'lucide-react'
+import { useCaseStore } from '../caso/caseStore'
 import { useDialogExit } from '../useDialogExit'
 import { BotonGoogle } from '../../components/ui/BotonGoogle'
 import { crearRepositorio, casosModo } from '.'
@@ -115,6 +116,7 @@ function ReauthDialog({ sesion, motivo, onSubmit, onGoogle, onCancel }: {
  * exige cuenta: sin sesión, `RequireSession` lleva al acceso.
  */
 export function SessionProvider({ children, repositorio }: { children: ReactNode; repositorio?: Repositorio }) {
+  const store = useCaseStore()
   const [repo, setRepo] = useState<Repositorio | null>(repositorio ?? null)
   const [estado, setEstado] = useState<SessionValue['estado']>('cargando')
   const [sesion, setSesion] = useState<Sesion | null>(null)
@@ -146,6 +148,7 @@ export function SessionProvider({ children, repositorio }: { children: ReactNode
     const inicio = generacion.current
     void obtenerRepo().then((created) => created.sesion.actual()).then((actual) => {
       if (!active || generacion.current !== inicio) return
+      cuenta.current = actual?.usuario.id ?? null
       setSesion(actual)
       setEstado(actual ? 'activa' : 'sin-sesion')
     }).catch(() => {
@@ -168,12 +171,21 @@ export function SessionProvider({ children, repositorio }: { children: ReactNode
     }
   }, [obtenerRepo])
 
+  /** El caso en memoria es de la cuenta que lo abrió: la siguiente no lo ve ni lo guarda en su estudio (E1-06). */
+  const cerrarCaso = useCallback(() => {
+    store?.restore({ fields: {}, stages: {} })
+    setCasoAbierto(null)
+  }, [store])
+
+  const cuenta = useRef<string | null>(null)
   const establecer = useCallback((nueva: Sesion) => {
     generacion.current += 1
+    if (cuenta.current && cuenta.current !== nueva.usuario.id) cerrarCaso()
+    cuenta.current = nueva.usuario.id
     setSesion(nueva)
     setSalio(false)
     setEstado('activa')
-  }, [])
+  }, [cerrarCaso])
 
   const ingresar = useCallback(async (correo: string, contrasena: string) => {
     const created = await obtenerRepo()
@@ -188,10 +200,10 @@ export function SessionProvider({ children, repositorio }: { children: ReactNode
   const terminar = useCallback(() => {
     generacion.current += 1
     setSesion(null)
-    setCasoAbierto(null)
+    cerrarCaso()
     setSalio(true)
     setEstado('sin-sesion')
-  }, [])
+  }, [cerrarCaso])
 
   const salir = useCallback(async () => {
     const created = await obtenerRepo()
@@ -240,12 +252,13 @@ export function SessionProvider({ children, repositorio }: { children: ReactNode
             try {
               const created = await obtenerRepo()
               const nueva = await created.google.ingresar({ volver: RUTA_VENTANA_GOOGLE, correo: sesion.usuario.correo, ventana: true, cancelar })
-              establecer(nueva)
+              // Con otra cuenta no se sigue: lo de la pantalla es de la primera y no puede guardarse en otro estudio.
               if (nueva.usuario.id !== sesion.usuario.id) {
-                pendiente.reject(new CasosError('SESION_VENCIDA', `Ingresaste con ${nueva.usuario.correo}, otra cuenta: la acción quedó sin hacer.`))
-              } else {
-                pendiente.resolve()
+                await created.sesion.salir()
+                return `Elegiste ${nueva.usuario.correo}, que es otra cuenta. Volvé a intentar con ${sesion.usuario.correo}: lo que cargaste sigue acá.`
               }
+              establecer(nueva)
+              pendiente.resolve()
               setPendiente(null)
               return null
             } catch (error) {

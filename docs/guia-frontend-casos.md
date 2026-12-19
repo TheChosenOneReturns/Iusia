@@ -80,7 +80,10 @@ Si la persona vuelve a ingresar en otra pestaña, la cookie cambia y el `csrf` q
 
 Cada respuesta de un caso trae `version` y el encabezado `ETag` (`"4"`). `PATCH` exige `If-Match: "4"`:
 
-- 409 `CONFLICTO`: otra persona lo cambió. Mostrar el mensaje y ofrecer volver a abrirlo; el cambio no se guardó.
+- 409 `CONFLICTO`: otra sesión lo cambió y el cambio no se guardó. Pedir `GET /v1/casos/{id}` y comparar con la última versión que se vio (E1-06, `docs/plan-maestro/guardado-y-versiones-e1-06.md`):
+  - si nada de lo otro se perdería (solo cambió el nombre, las dos hicieron lo mismo o era un envío propio sin respuesta), repetir el guardado con la versión nueva;
+  - si se perdería algo, mostrar los cambios de cada lado y dejar elegir. Nunca reemplazar sin preguntar.
+- Guardar un caso con resultados son varias escrituras. Si una falla, la versión ya subió: seguir desde la última respuesta que llegó, no desde la primera.
 - 428 `PRECONDICION_REQUERIDA`: faltó el encabezado (un error del cliente).
 
 En `PUT` y `DELETE` de resultados, `If-Match` es opcional: mandarlo evita pisar un cálculo que otra persona guardó mientras tanto.
