@@ -236,7 +236,10 @@ def _alternativa_puam(s: SolicitudDerecho) -> AlternativaDerecho:
             "social (art. 16, texto según la Ley 27.467).",
         ),
         notas=(
-            "Paga el 80 % del haber mínimo vigente y se actualiza con la movilidad (Ley 27.260 art. 14).",
+            (
+                "Paga el 80 % del haber mínimo vigente y se actualiza con la movilidad "
+                "(Ley 27.260 art. 14)."
+            ),
             "No genera derecho a pensión: es personalísima (art. 15 inc. a).",
         ),
         norma=NORMA_PUAM,
@@ -263,7 +266,10 @@ def _alternativas(
             if otra == "edad_avanzada":
                 notas = (
                     "La PBU entra al 70 % (art. 34 bis ap. 3); la PC y la PAP, completas.",
-                    "Es incompatible con cualquier jubilación, pensión o retiro, salvo que opte por esta (art. 34 bis ap. 4).",
+                    (
+                        "Es incompatible con cualquier jubilación, pensión o retiro, "
+                        "salvo que opte por esta (art. 34 bis ap. 4)."
+                    ),
                 )
                 norma = NORMA_EDAD_AVANZADA
             else:
@@ -297,7 +303,10 @@ def _acreditacion_servicios(
     anios_pc = sum(computo.pc.values())
     anios_pap = sum(computo.pap.values())
 
-    if diferencial is not None and diferencial.resultado.requisitos_aplicados == "regimen_diferencial":
+    if (
+        diferencial is not None
+        and diferencial.resultado.requisitos_aplicados == "regimen_diferencial"
+    ):
         res_dif = diferencial.resultado
         anios_exigidos = (
             res_dif.anios_regimen
@@ -317,7 +326,9 @@ def _acreditacion_servicios(
         servicios_ok = all(r.cumple for r in requisitos if r.requisito != "Edad")
         faltan_anios = 0 if servicios_ok else max(0, anios_exigidos - total_acreditado)
     else:
-        exigidos = ley_27675.ANIOS_SERVICIO if s.prestacion == ley_27675.PRESTACION else ANIOS_SERVICIO
+        exigidos = (
+            ley_27675.ANIOS_SERVICIO if s.prestacion == ley_27675.PRESTACION else ANIOS_SERVICIO
+        )
         anios_exigidos = exigidos
         acreditados = acreditar_servicios(
             computo.anios_con_aportes,
@@ -380,7 +391,9 @@ def evaluar_derecho(s: SolicitudDerecho) -> ResultadoDerecho:
     meses_con_aportes = duracion_total.anios * 12 + duracion_total.meses
 
     requisitos_diferenciales, diferencial = (
-        _requisitos_diferenciales(sintetica, computo) if tiene_diferenciales(s.servicios) else ([], None)
+        _requisitos_diferenciales(sintetica, computo)
+        if tiene_diferenciales(s.servicios)
+        else ([], None)
     )
     requisitos = requisitos_diferenciales if diferencial else _requisitos(sintetica, computo)
 
@@ -391,7 +404,10 @@ def evaluar_derecho(s: SolicitudDerecho) -> ResultadoDerecho:
     elif s.prestacion == "edad_avanzada":
         edad_exigida = Decimal(EDAD_AVANZADA)
         norma_edad = NORMA_EDAD_AVANZADA
-    elif diferencial is not None and diferencial.resultado.requisitos_aplicados == "regimen_diferencial":
+    elif (
+        diferencial is not None
+        and diferencial.resultado.requisitos_aplicados == "regimen_diferencial"
+    ):
         edad_exigida = diferencial.resultado.edad_exigida
         norma_edad = "Ley 24.241 art. 19 · Régimen diferencial aplicable"
     else:
@@ -418,7 +434,10 @@ def evaluar_derecho(s: SolicitudDerecho) -> ResultadoDerecho:
         estado_derecho = "cumple"
         tiene_derecho = True
         via_recomendada: str | None = s.prestacion
-        resumen = f"Cumple los requisitos de {NOMBRE_PRESTACION[s.prestacion]} al {formato.fecha(s.fecha_evaluacion)}."
+        resumen = (
+            f"Cumple los requisitos de {NOMBRE_PRESTACION[s.prestacion]} "
+            f"al {formato.fecha(s.fecha_evaluacion)}."
+        )
     elif disponibles:
         estado_derecho = "solo_alternativa"
         tiene_derecho = True
@@ -434,13 +453,14 @@ def evaluar_derecho(s: SolicitudDerecho) -> ResultadoDerecho:
         faltantes_txt = []
         if anios_faltantes_edad > 0 and fecha_cumple is not None:
             faltantes_txt.append(
-                f"faltan {anios_faltantes_edad} año(s) de edad (la cumple el {formato.fecha(fecha_cumple)})"
+                f"faltan {anios_faltantes_edad} año(s) de edad "
+                f"(la cumple el {formato.fecha(fecha_cumple)})"
             )
         if servicios_derecho.meses_faltantes > 0:
-            faltantes_txt.append(
-                f"faltan {servicios_derecho.meses_faltantes} mes(es) con aportes"
-            )
-        detalle_falta = " y ".join(faltantes_txt) if faltantes_txt else "revisá los requisitos incumplidos"
+            faltantes_txt.append(f"faltan {servicios_derecho.meses_faltantes} mes(es) con aportes")
+        detalle_falta = (
+            " y ".join(faltantes_txt) if faltantes_txt else "revisá los requisitos incumplidos"
+        )
         resumen = f"Aún no tiene derecho a {NOMBRE_PRESTACION[s.prestacion]}: {detalle_falta}."
 
     puede_analizar_moratoria = (not cumple_prestacion) and servicios_derecho.meses_faltantes > 0
@@ -474,14 +494,19 @@ def evaluar_derecho(s: SolicitudDerecho) -> ResultadoDerecho:
             unidad="anios",
             formula=(
                 f"{' + '.join(partes_serv)} = {servicios_derecho.anios_acreditados_total} años "
-                f"(de {servicios_derecho.anios_exigidos} exigidos · {meses_con_aportes} meses efectivos)"
+                f"(de {servicios_derecho.anios_exigidos} exigidos · "
+                f"{meses_con_aportes} meses efectivos)"
             ),
             norma=NORMA_DERECHO_GENERAL,
         ),
         *(diferencial.pasos if diferencial else ()),
         Paso(
             paso="Evaluación final del derecho",
-            valor={"cumple": "cumple", "solo_alternativa": "solo alternativa", "sin_derecho": "sin derecho"}[estado_derecho],
+            valor={
+                "cumple": "cumple",
+                "solo_alternativa": "solo alternativa",
+                "sin_derecho": "sin derecho",
+            }[estado_derecho],
             unidad="texto",
             formula=resumen,
             norma=NORMA_DERECHO_GENERAL,

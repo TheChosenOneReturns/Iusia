@@ -30,7 +30,12 @@ def test_sin_derecho_informa_fecha_cumple_edad_y_meses_faltantes(cliente):
         "prestacion": "jubilacion_ordinaria",
         "afiliado": {"sexo": "varon", "fecha_nacimiento": "1968-05-20"},
         "servicios": [
-            {"desde": "2018-01-01", "hasta": "2024-12-31", "tipo": "dependencia", "con_aportes": True},
+            {
+                "desde": "2018-01-01",
+                "hasta": "2024-12-31",
+                "tipo": "dependencia",
+                "con_aportes": True,
+            },
         ],
     }
 
@@ -74,7 +79,12 @@ def test_mujer_completa_con_tareas_de_cuidado_por_hijos(cliente):
             "hijos": {"nacidos": 2},
         },
         "servicios": [
-            {"desde": "1998-01-01", "hasta": "2025-12-31", "tipo": "dependencia", "con_aportes": True},
+            {
+                "desde": "1998-01-01",
+                "hasta": "2025-12-31",
+                "tipo": "dependencia",
+                "con_aportes": True,
+            },
         ],
     }
 
@@ -91,7 +101,12 @@ def test_varon_con_exceso_de_edad_compensa_dos_por_uno(cliente):
         "fecha_evaluacion": "2026-10-31",
         "afiliado": {"sexo": "varon", "fecha_nacimiento": "1957-01-10"},
         "servicios": [
-            {"desde": "1998-01-01", "hasta": "2025-12-31", "tipo": "dependencia", "con_aportes": True},
+            {
+                "desde": "1998-01-01",
+                "hasta": "2025-12-31",
+                "tipo": "dependencia",
+                "con_aportes": True,
+            },
         ],
     }
 
@@ -108,7 +123,12 @@ def test_edad_avanzada_disponible_como_alternativa_y_directa(cliente):
         "prestacion": "jubilacion_ordinaria",
         "afiliado": {"sexo": "varon", "fecha_nacimiento": "1955-02-01"},
         "servicios": [
-            {"desde": "2014-01-01", "hasta": "2025-12-31", "tipo": "dependencia", "con_aportes": True},
+            {
+                "desde": "2014-01-01",
+                "hasta": "2025-12-31",
+                "tipo": "dependencia",
+                "con_aportes": True,
+            },
         ],
     }
 
