@@ -19,7 +19,7 @@ export async function calculateInitialWithOtherBenefit(page: Page) {
   await page.getByLabel(/^Fecha de cese/).fill(input.fecha_cese)
   await page.getByLabel(/^Sexo a efectos/).selectOption(input.afiliado.sexo)
   await page.getByLabel(/^Fecha de nacimiento/).fill(input.afiliado.fecha_nacimiento)
-  await page.getByText('Otras jubilaciones, pensiones o retiros').click()
+  await page.getByText('Otras jubilaciones, pensiones o retiros', { exact: true }).click()
   await expect(page.getByText(/Puede afectar la evaluación de la PUAM/)).toBeVisible()
   await page.getByLabel(/^Otras prestaciones que cobra/).fill('-30000')
   await page.getByRole('button', { name: 'Continuar' }).click()

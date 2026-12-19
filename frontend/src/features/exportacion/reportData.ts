@@ -4,6 +4,7 @@ import { accessRoutes, criteria } from '../caso/caseLabels'
 import { computedActivityName, differentialDetails, differentialTitle } from '../caso/differentialRegime'
 import { regimeDetails, regimeLabels, scopeLabels } from '../caso/specialRegime'
 import { criterionLabels, equivalentYears, isEquivalence, routeLabels, supportLabels } from '../haber-inicial/haberLabels'
+import { condicionesDeVia, estadoVia, importeDeVia, otrasPrestacionesPuam, requisitosDeVia } from '../derecho/evaluacionVia'
 import { tasasInteres } from '../intereses/tasasInteres'
 import { nombresDeEscenarios } from '../movilidad/movementDraft'
 import { unirCriterios } from '../../lib/criterios'
@@ -136,6 +137,8 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
         ['Período de alta', result.periodo_alta],
         ...(!mock && criterion ? [['Criterio de actualización', criteria[criterion]]] : []),
         ...(comparison?.error ? [['Comparación incompleta', criteria[comparison.criterion] + ' · ' + comparison.error]] : []),
+        ...(!result.requisitos.length || result.requisitos.some((r) => !r.cumple)
+          ? [['Alcance', 'Importe de referencia. La consulta no acredita todos los requisitos.']] : []),
         ['Haber inicial bruto', money(result.haber_inicial)],
         ...(result.total_mensual ? [['Cobro del mes de alta, con suplemento y bono', money(result.total_mensual)]] : []),
         ['Haber sin topes', money(result.haber_sin_topes)],
@@ -207,13 +210,21 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
         ] as Cell[][],
       }] : []),
       ...(result.alternativas?.length ? [{
-        name: 'Otras vías', headers: ['Prestación', 'Disponible', 'Haber', 'Requisitos', 'A confirmar', 'Notas', 'Norma', 'URL de la fuente'],
-        widths: [36, 12, 18, 80, 80, 70, 44, 62],
-        rows: result.alternativas.map((via) => [
-          routeLabels[via.prestacion].titulo, yes(via.disponible), via.haber ? money(via.haber) : '',
-          via.requisitos.map((r) => `${r.cumple ? 'Cumple' : 'No cumple'} · ${r.requisito}: ${r.detalle}`).join(' '),
-          via.a_confirmar.join(' '), via.notas.join(' '), via.norma, via.fuente_url,
-        ]),
+        name: 'Otras vías', headers: ['Prestación', 'Evaluación', 'Haber de referencia', 'Requisitos evaluados', 'A confirmar', 'Notas', 'Norma', 'URL de la fuente'],
+        widths: [36, 25, 24, 80, 80, 70, 44, 62],
+        rows: result.alternativas.map((via) => {
+          const estado = estadoVia(via)
+          const importe = importeDeVia(via)
+          const pendientes = condicionesDeVia(via)
+          if (via.prestacion === 'puam') pendientes.push(otrasPrestacionesPuam)
+          return [
+            routeLabels[via.prestacion].titulo,
+            estado === 'pendiente' ? 'A confirmar' : estado === 'evaluada' ? 'Cumple lo evaluado' : 'Faltan requisitos',
+            importe ? money(importe) : '',
+            requisitosDeVia(via).map((r) => `${r.cumple ? 'Cumple' : 'No cumple'} · ${r.requisito}: ${r.detalle}`).join(' '),
+            pendientes.join(' '), via.notas.join(' '), via.norma, via.fuente_url,
+          ]
+        }),
       }] : []),
       ...(result.criterios_judiciales?.length ? [{
         name: 'Reclamos', headers: ['Criterio', 'Precedente', 'Respaldo', 'En contra', 'Norma', 'Haber del reclamo', 'Diferencia por mes', 'Quita', 'Llega al 15 %', 'Años para la PC y la PAP', 'Descripción', 'URL de la fuente'],

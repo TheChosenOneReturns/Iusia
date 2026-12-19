@@ -31,7 +31,8 @@ import { useCaseField } from '../../lib/caso/caseStore'
 import { contractDate, optionalNonNegativeMoney } from '../../lib/contractFields'
 import { formatIsoDate } from '../../lib/format'
 import { navigateWithTransition } from '../../lib/viewTransition'
-import { CondicionesVia, estadoVia, requisitosDeVia } from './CondicionesVia'
+import { CondicionesVia } from './CondicionesVia'
+import { estadoVia, requisitosDeVia } from './evaluacionVia'
 import { ReferenciaPuam } from './ReferenciaPuam'
 import { EscudoDerechoSvg } from './EscudoDerechoSvg'
 import { CaseInput, CaseSelect, FoldedField, PlanillaInput, secondaryButton } from '../caso/CaseFields'
@@ -290,7 +291,7 @@ function DerechoKpis({ result }: { result: DerechoResultado }) {
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="surface-icon" aria-hidden="true"><Briefcase size={17} strokeWidth={1.8} /></span>
-            <h3 className="m-0 text-sm font-bold text-slate-900">Servicios acreditados</h3>
+            <h3 className="m-0 text-sm font-bold text-slate-900">Servicios computados</h3>
           </div>
           <StatusPill tone={srv.anios_faltantes === 0 ? 'positive' : 'danger'}>
             {srv.anios_faltantes === 0 ? 'Cumple servicios' : `Faltan ${plural(srv.meses_faltantes, 'mes', 'meses')}`}
@@ -306,7 +307,7 @@ function DerechoKpis({ result }: { result: DerechoResultado }) {
           </span>
         </div>
 
-        <div className="derecho-barra" role="img" aria-label={`Servicios acreditados: ${pctAportes + pctCreditos} %`}>
+        <div className="derecho-barra" role="img" aria-label={`Servicios computados: ${pctAportes + pctCreditos} %`}>
           <span className="derecho-barra-ok" style={{ width: `${pctAportes}%` }} />
           {pctCreditos > 0 && <span className="derecho-barra-credito" style={{ width: `${pctCreditos}%` }} />}
         </div>
@@ -595,7 +596,7 @@ export function DerechoPage() {
   return (
     <div className="grid min-w-0 gap-6">
       <PageHeader icon={ShieldCheck} title="Derecho a jubilarse" vineta="escudo">
-        Verificá edad, servicios acreditados y vías posibles antes de liquidar el primer haber.
+        Verificá edad, servicios declarados y vías posibles antes de liquidar el primer haber.
       </PageHeader>
 
       <HistoryDocumentInput
@@ -650,7 +651,7 @@ export function DerechoPage() {
             </div>
             <p className="m-0 text-xs text-slate-600">
               {mutation.isPending
-                ? 'Verificando edad legal, años acreditados y vías alternativas…'
+                ? 'Verificando edad legal, años computados y vías alternativas…'
                 : 'Se verifican edad a la fecha elegida, servicios con o sin aportes y alternativas legales.'}
             </p>
           </div>

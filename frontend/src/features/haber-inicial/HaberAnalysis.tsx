@@ -1,6 +1,7 @@
 import { CheckCircle2, ChevronDown, Clock3, ExternalLink, Gavel, Signpost, XCircle } from 'lucide-react'
 import type { components } from '../../api/schema'
-import { CondicionesVia, estadoVia, requisitosDeVia } from '../derecho/CondicionesVia'
+import { CondicionesVia } from '../derecho/CondicionesVia'
+import { estadoVia, importeDeVia, requisitosDeVia } from '../derecho/evaluacionVia'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay, NormBadge, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { formatPesos } from '../../lib/format'
@@ -83,6 +84,7 @@ function ViaCard({ via }: { via: Alternativa }) {
   const estado = estadoVia(via)
   const pendiente = estado === 'pendiente'
   const requisitos = requisitosDeVia(via)
+  const importe = importeDeVia(via)
   if (estado === 'no_cumple') {
     const motivo = requisitos.find((r) => !r.cumple)
     return (
@@ -97,8 +99,8 @@ function ViaCard({ via }: { via: Alternativa }) {
         </summary>
         <div className="grid gap-2.5 px-4 pb-4 text-sm text-slate-700">
           <span className="text-xs text-slate-600">{subtitulo}</span>
-          {via.prestacion !== 'puam' && via.haber && (
-            <p className="m-0">Haber de referencia, si llegara a cumplirlos: <MoneyDisplay amount={via.haber} weight="semibold" className="whitespace-nowrap" /></p>
+          {importe && (
+            <p className="m-0">Haber de referencia, si llegara a cumplirlos: <MoneyDisplay amount={importe} weight="semibold" className="whitespace-nowrap" /></p>
           )}
           <Requisitos requisitos={requisitos} />
           <CondicionesVia via={via} />
@@ -118,10 +120,13 @@ function ViaCard({ via }: { via: Alternativa }) {
           {pendiente ? 'A confirmar' : 'Cumple lo evaluado'}
         </StatusPill>
       </div>
-      {via.haber && (
+      {via.prestacion === 'puam' && !importe && (
+        <p className="m-0 text-sm text-slate-700">Falta el importe de referencia para este período. Revisá los montos publicados.</p>
+      )}
+      {importe && (
         <p className="via-haber m-0">
           {pendiente && <span className="text-sm font-normal text-slate-600">Importe de referencia · </span>}
-          <MoneyDisplay amount={via.haber} weight="semibold" />
+          <MoneyDisplay amount={importe} weight="semibold" />
           <span className="text-sm font-normal text-slate-600"> por mes, sin el bono</span>
         </p>
       )}
@@ -144,7 +149,7 @@ function ViaCard({ via }: { via: Alternativa }) {
 export function AccessRoutes({ result }: { result: HaberInicialResultado }) {
   const vias = result.alternativas
   if (!vias?.length) return null
-  const cumple = result.requisitos.every((r) => r.cumple)
+  const cumple = result.requisitos.length > 0 && result.requisitos.every((r) => r.cumple)
   return (
     <section id="vias-section" aria-labelledby="vias-heading" className="grid min-w-0 gap-3 scroll-mt-16">
       <div className="grid gap-1">
@@ -155,7 +160,7 @@ export function AccessRoutes({ result }: { result: HaberInicialResultado }) {
         <p className="m-0 text-sm text-slate-700 prose-measure">
           {cumple
             ? 'Revisá qué requisitos se evaluaron para cada vía y cuáles faltan confirmar.'
-            : 'El haber de la prestación solicitada es de referencia porque faltan requisitos. Revisá las alternativas y sus condiciones.'}
+            : 'El haber de la prestación solicitada es de referencia. La consulta no acredita todos los requisitos. Revisá las alternativas y sus condiciones.'}
         </p>
       </div>
       <div className="moratoria-opciones">
