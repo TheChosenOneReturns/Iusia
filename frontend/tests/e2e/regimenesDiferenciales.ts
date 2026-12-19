@@ -270,6 +270,8 @@ export async function expectEquivalence(page: Page) {
   await expect(all).toContainText('Fallos de cámara')
   await expect(excess).toContainText('$ 668.182,22')
   await expect(excess).toContainText('Voto en disidencia')
+  // El módulo de reclamos llega plegado (#411).
+  await page.getByRole('button', { name: /^Reclamos posibles/ }).click()
   const steps = all.getByRole('list', { name: 'Pasos del reclamo: Todos los años diferenciales' })
   await steps.getByText('PAP con los años equivalentes').click()
   await expect(steps.getByText('0,015 × 36 años × $ 1.000.000,00')).toBeVisible()
