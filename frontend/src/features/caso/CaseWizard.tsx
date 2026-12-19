@@ -4,12 +4,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { useLocation, useNavigate } from 'react-router'
 import type { ZodIssue } from 'zod'
 import { apiEnv } from '../../api/client'
+import { mensajeLegible } from '../../lib/erroresDelMotor'
 import { formatDecimal, formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { calculateInitial, initialExample, type InitialCalculation } from '../haber-inicial/initialCalculation'
 import {
   averageModes, benefits, criteria, detailsSchema, normalizeServiceMoratoria, payDetailsSchema, prepareCase, serviceTypes,
   servicesSchema, solicitudRevisable, type CaseDetails, type CaseRequest, type PayInput, type ServiceInput,
 } from './caseDraft'
+import { ayudas } from './ayudas'
 import { CaseInput, CaseSelect, FoldedField, PlanillaInput, secondaryButton } from './CaseFields'
 import { activityLabels, differentialLabels, flightLabels, type DifferentialRegime } from './differentialRegime'
 import { DifferentialSection } from './DifferentialSection'
@@ -23,6 +25,7 @@ import {
   usesLimit, type RegimeDraft,
 } from './specialRegime'
 import { CalculatingState } from '../../components/ui/StateIllustration'
+import { DatosRechazados } from '../../components/ui/DatosRechazados'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
 import { isNoData } from '../../lib/apiErrors'
 import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
@@ -316,12 +319,20 @@ function CaseReview({ request }: { request: CaseRequest }) {
   )
 }
 
-/** Nombre de cada campo que el motor puede señalar en `detalles`, como lo ve la persona. */
+/** Los campos que el motor puede señalar, con el nombre que tienen en la carga si no es el general. */
 const fieldLabels: Record<string, string> = {
   fecha_cese: 'Fecha de cese',
   periodo_alta: 'Período de alta',
-  remuneraciones: 'Remuneraciones',
-  servicios: 'Servicios',
+}
+const ownFields = [
+  'fecha_cese', 'periodo_alta', 'prestacion', 'criterio_actualizacion', 'afiliado', 'fecha_solicitud', 'fecha_diagnostico', 'zona_austral',
+  'servicios', 'remuneraciones', 'promedio_actualizado',
+]
+
+/** En qué paso de la carga se corrige cada campo. */
+function stepOfField(field: string) {
+  if (/^servicios(\.|$)/.test(field)) return 1
+  return /^(remuneraciones|promedio_actualizado)(\.|$)/.test(field) ? 2 : 0
 }
 
 const emptyCaseDetails: CaseDetails = {
@@ -411,9 +422,6 @@ export function CaseWizard({
   const mockExample = request && initialExample(request)
   const showCare = ((canUseDifferential && !hasDifferential) || isLey27675) && caseDetails.afiliado.sexo === 'mujer'
   const emptyCase = services.length === 0 && payRows.length === 0 && !caseDetails.periodo_alta && !caseDetails.fecha_cese
-  // El motor dice qué dato corregir (T-64): la fecha de cese lleva de vuelta a ese campo.
-  const ceseProblem = apiError?.detalles?.find(({ campo }) => campo === 'fecha_cese')?.problema
-
   const hasServiceErrors = Object.keys(errors).some((key) => key.startsWith('servicios.'))
   const hasPayErrors = Object.keys(errors).some((key) => key.startsWith('remuneraciones.'))
   const showServicesList = servicesOpen || services.length <= 2 || hasServiceErrors
@@ -740,7 +748,11 @@ export function CaseWizard({
       return
     }
     const nextStep = order[stepIndex + 1]
-    if (target > effectiveMaxStep && target !== nextStep) return
+    // Un paso más adelante del que sigue: avanza hasta donde se puede y, si falta algo, dice qué (E1-07).
+    if (target > effectiveMaxStep && target !== nextStep) {
+      if (validateThroughStep(step)) changeStep(nextStep)
+      return
+    }
     const checkUntil = Math.max(step, order[order.indexOf(target) - 1] ?? step)
     if (!validateThroughStep(checkUntil)) return
     pendingFieldFocus.current = fieldId
@@ -799,7 +811,7 @@ export function CaseWizard({
               >
                 <button
                   type="button"
-                  disabled={!canClick && !isCurrent}
+                  disabled={busy || calculation.isPending}
                   aria-current={isCurrent ? 'step' : undefined}
                   className="wizard-step-btn"
                   onClick={() => { if (!isCurrent) jumpToStep(position) }}
@@ -860,14 +872,14 @@ export function CaseWizard({
           <fieldset className="min-w-0">
             <legend className="mb-3 text-sm font-bold text-slate-700">Prestación y fechas</legend>
             <div className={fieldGrid}>
-              <CaseSelect id="prestacion" label="Prestación" options={benefits} required
+              <CaseSelect id="prestacion" label="Prestación" options={benefits} required ayuda={ayudas.prestacion}
                 hint={isLey27675 ? 'Pide 50 años de edad, 20 de servicios y 10 desde el diagnóstico. El haber es el general.' : undefined}
                 value={caseDetails.prestacion} onChange={changeBenefit} />
-              <CaseSelect id="criterio_actualizacion" label="Criterio de actualización" options={criteria} required
+              <CaseSelect id="criterio_actualizacion" label="Criterio de actualización" options={criteria} required ayuda={ayudas.criterio}
                 value={caseDetails.criterio_actualizacion} onChange={(value) => changeDetails('criterio_actualizacion', value)} />
-              <CaseInput id="periodo_alta" label="Período de alta" type="month" required
+              <CaseInput id="periodo_alta" label="Período de alta" type="month" required ayuda={ayudas.periodoAlta}
                 value={caseDetails.periodo_alta} error={errors.periodo_alta} onChange={(value) => changeDetails('periodo_alta', value)} />
-              <CaseInput id="fecha_cese" label="Fecha de cese" type="date" required
+              <CaseInput id="fecha_cese" label="Fecha de cese" type="date" required ayuda={ayudas.fechaCese}
                 value={caseDetails.fecha_cese} error={errors.fecha_cese} onChange={(value) => changeDetails('fecha_cese', value)} />
               {isLey27675 && (
                 <>
@@ -886,7 +898,7 @@ export function CaseWizard({
           <fieldset className="min-w-0">
             <legend className="mb-3 text-sm font-bold text-slate-700">Datos del afiliado</legend>
             <div className={fieldGrid}>
-              <CaseSelect id="sexo" label="Sexo a efectos del régimen" options={sexOptions} emptyLabel="Seleccioná una opción" required
+              <CaseSelect id="sexo" label="Sexo a efectos del régimen" options={sexOptions} emptyLabel="Seleccioná una opción" required ayuda={ayudas.sexo}
                 value={caseDetails.afiliado.sexo} error={errors['afiliado.sexo']} onChange={(value) => changeAffiliate('sexo', value)} />
               <CaseInput id="fecha_nacimiento" label="Fecha de nacimiento" type="date" required
                 value={caseDetails.afiliado.fecha_nacimiento} error={errors['afiliado.fecha_nacimiento']}
@@ -1110,7 +1122,7 @@ export function CaseWizard({
             </div>
           </fieldset>
           {mode === 'simulacion' ? (
-            <CaseInput id="promedio_actualizado" label="Promedio actualizado" inputMode="decimal" required
+            <CaseInput id="promedio_actualizado" label="Promedio actualizado" inputMode="decimal" required ayuda={ayudas.promedio}
               hint="Importe en pesos sin separador de miles. Admite coma o punto decimal."
               value={average} error={errors.promedio_actualizado}
               onChange={(value) => { setAverage(value); clearErrors('promedio_actualizado') }} />
@@ -1271,25 +1283,13 @@ export function CaseWizard({
                 <p className="m-0">{calculationError}</p>
               </NoDataNotice>
             )}
-            {calculationError && !isNoData(apiError) && <p className="m-0 font-semibold">{calculationError}</p>}
-            {/* Un detalle que repite el mensaje no se lista otra vez. */}
-            {!!apiError?.detalles?.some(({ problema }) => problema !== apiError.mensaje) && (
-              <ul className="m-0 grid gap-1 ps-5 break-words">
-                {apiError.detalles.filter(({ problema }) => problema !== apiError.mensaje).map(({ campo, problema }, index) => (
-                  <li key={index}>{fieldLabels[campo] ?? campo} · {problema}</li>
-                ))}
-              </ul>
-            )}
-            {ceseProblem && (
-              <button type="button" className={secondaryButton + ' mt-2 justify-self-start'} onClick={() => {
-                changeStep(0)
-                // Después del cambio de paso: el error queda en el campo y el resumen recibe el foco.
-                setErrors({ fecha_cese: ceseProblem })
-                focusOnUpdate.current = 'errors'
-              }}>
-                Corregir la fecha de cese
-              </button>
-            )}
+            {calculationError && !isNoData(apiError) && <p className="m-0 font-semibold">{mensajeLegible(calculationError)}</p>}
+            {/* El motor dice qué dato corregir (T-64): vuelve al paso, con el aviso en el campo. */}
+            <DatosRechazados error={apiError} nombres={fieldLabels} puedeCorregir={ownFields} onCorregir={(field, problem) => {
+              changeStep(stepOfField(field))
+              setErrors({ [field]: problem })
+              focusOnUpdate.current = 'errors'
+            }} />
             <CodigoSolicitud error={apiError} />
           </div>
           {calculation.isPending && (

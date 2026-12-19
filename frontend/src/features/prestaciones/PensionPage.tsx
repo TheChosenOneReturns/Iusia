@@ -9,6 +9,7 @@ import { NextStep } from '../../components/ui/NextStep'
 import { apiClient, apiEnv } from '../../api/client'
 import type { components } from '../../api/schema'
 import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
+import { ayudas } from '../caso/ayudas'
 import { BenefitMessages, submitBenefit } from './BenefitMessages'
 import { ContingencyRegimeFields, ContingencyRegimeSelect } from './ContingencyRegimeFields'
 import {
@@ -131,9 +132,9 @@ export function PensionPage() {
         <fieldset disabled={calculation.isPending || busy} className="grid min-w-0 gap-4">
           <legend className="mb-3 text-sm font-bold text-slate-700">Causante y fechas</legend>
           <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-            <CaseInput id="periodo_alta" label="Período de alta" type="month" required value={dates.periodo_alta}
+            <CaseInput id="periodo_alta" label="Período de alta" type="month" required value={dates.periodo_alta} ayuda={ayudas.periodoAlta}
               error={errors.periodo_alta} onChange={(periodo_alta) => setDates((current) => ({ ...current, periodo_alta }))} />
-            <CaseInput id="fecha_fallecimiento" label="Fecha de fallecimiento" type="date" required value={dates.fecha_fallecimiento}
+            <CaseInput id="fecha_fallecimiento" label="Fecha de fallecimiento" type="date" required value={dates.fecha_fallecimiento} ayuda={ayudas.fechaFallecimiento}
               error={errors.fecha_fallecimiento} onChange={(fecha_fallecimiento) => setDates((current) => ({ ...current, fecha_fallecimiento }))} />
             <CaseSelect<keyof typeof situationLabels> id="situacion" label="Situación del causante" required options={situationLabels} value={situacion}
               onChange={setSituacion} />
@@ -245,7 +246,11 @@ export function PensionPage() {
           error={errors.otras_prestaciones} onChange={setOtrasPrestaciones}
           label="Otras prestaciones del beneficiario con derecho (opcional)"
           hint="Solo si un único beneficiario tiene derecho: por ejemplo, su jubilación propia. Cuenta solo para el bono previsional. Con dos o más beneficiarios con derecho, la API no la admite." />
-        <BenefitMessages error={calculation.data?.error} failed={calculation.isError || (calculation.isSuccess && !result)} />
+        <BenefitMessages error={calculation.data?.error} failed={calculation.isError || (calculation.isSuccess && !result)}
+          nombres={{ periodo_alta: 'Período de alta', fecha_fallecimiento: 'Fecha de fallecimiento', 'causante.haber': 'Haber al fallecimiento' }}
+          puedeCorregir={['periodo_alta', 'fecha_fallecimiento', 'causante.haber', 'causante.ingreso_base', 'causante.remuneraciones', 'causante.condicion_aportante', 'beneficiarios', 'otras_prestaciones']}
+          // La base del causante en actividad vive en su propio bloque del formulario.
+          onCorregir={(campo, problema) => setErrors({ [campo.replace(/^causante\.(?=ingreso_base|remuneraciones|condicion_aportante)/, 'causante.income.')]: problema })} />
         <button type="submit" className={submitBenefit + ' justify-self-end'} disabled={busy || calculation.isPending}>
           {calculation.isPending ? 'Calculando…' : 'Calcular pensión'}
         </button>

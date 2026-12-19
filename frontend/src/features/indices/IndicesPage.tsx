@@ -169,7 +169,7 @@ function IndicesGraficoPanel({
             className="segmented-btn"
             aria-pressed={effectiveMetrica === 'nivel'}
             disabled={comparadas.length > 1}
-            title={comparadas.length > 1 ? 'Con 3 o más series se compara la variación mensual (%)' : undefined}
+            aria-describedby={comparadas.length > 1 ? 'indices-metrica-motivo' : undefined}
             onClick={() => onMetrica('nivel')}
           >
             {allowDualLevel ? 'Nivel (doble eje)' : 'Nivel del índice'}
@@ -210,6 +210,11 @@ function IndicesGraficoPanel({
         </div>
       </div>
 
+      {comparadas.length > 1 && (
+        <p id="indices-metrica-motivo" className="m-0 text-xs text-slate-600">
+          Con tres series o más se compara la variación mensual, porque los niveles tienen bases distintas. Para volver al nivel, quitá una.
+        </p>
+      )}
       {anyExtraPending && (
         <p role="status" className="m-0 text-xs text-slate-600">Cargando serie para comparar…</p>
       )}

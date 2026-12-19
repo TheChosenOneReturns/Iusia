@@ -2,17 +2,14 @@ import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
 import { useCaseStore } from '../../lib/caso/caseStore'
 import {
-  anotarVersion,
-  enOrden,
   esBorradorAutomatico,
-  marcarCasoNombrado,
-  marcarResultadosGuardados,
+  guardarCaso,
+  revisarConflicto,
   useEsBorradorAutomatico,
   useResultadosSinGuardar,
-  versionVigente,
 } from '../../lib/casos/autoguardado'
 import { useSession } from '../../lib/casos/session'
-import { puedeGuardar, type Caso } from '../../lib/casos/types'
+import { CasosError, puedeGuardar } from '../../lib/casos/types'
 import { showToast } from '../../lib/toast'
 import { tramiteFor } from './caseActions'
 
@@ -34,29 +31,20 @@ export function useSaveCaseAction() {
     return () => window.clearTimeout(timer)
   }, [saved])
 
-  const confirm = ({ version, id, nombre, sellos }: Caso) => {
-    anotarVersion(id, version)
-    marcarCasoNombrado(id)
-    if (store) marcarResultadosGuardados(id, store.snapshot())
-    session.setCasoAbierto({ id, nombre, version, sellos })
-    setSaved(true)
-    showToast(`Caso guardado: ${nombre}`)
+  /** Guarda y confirma. Un conflicto abre la revisión de los cambios en lugar de un error (E1-06). */
+  async function guardar(nombre?: string) {
+    if (!store) return
+    try {
+      const caso = await guardarCaso(session, store, { nombre, tramite: tramiteFor(pathname) })
+      setSaved(true)
+      showToast(`Caso guardado: ${caso.nombre}`)
+    } catch (problem) {
+      if (problem instanceof CasosError && problem.codigo === 'CONFLICTO') return revisarConflicto()
+      throw problem
+    }
   }
 
-  async function create(nombre: string) {
-    if (!store) return
-    const abierto = session.casoAbierto
-    const caso = await enOrden(() => session.conSesion((repo) => (
-      abierto && esBorradorAutomatico(abierto.id)
-        ? repo.casos.guardar(abierto.id, {
-            snapshot: store.snapshot(),
-            version: versionVigente(abierto.id, abierto.version),
-            nombre,
-          })
-        : repo.casos.crear({ nombre, tramite: tramiteFor(pathname), snapshot: store.snapshot() })
-    )))
-    confirm(caso)
-  }
+  const create = (nombre: string) => guardar(nombre)
 
   async function save() {
     if (!store) return
@@ -72,16 +60,20 @@ export function useSaveCaseAction() {
     }
     setBusy(true)
     try {
-      // En orden con el autoguardado, y con la versión que dejó: los dos escriben el mismo caso.
-      const caso = await enOrden(() => session.conSesion((repo) => repo.casos.guardar(abierto.id, {
-        snapshot: store.snapshot(), version: versionVigente(abierto.id, abierto.version),
-      })))
-      confirm(caso)
+      await guardar()
     } catch (problem) {
+      if (problem instanceof CasosError && problem.codigo === 'NO_ENCONTRADO') return guardarComoNuevo()
       showToast(problem instanceof Error ? problem.message : 'No pudimos guardar el caso.', 'error')
     } finally {
       setBusy(false)
     }
+  }
+
+  /** El caso abierto ya no está en el estudio: lo de la pantalla se guarda como otro. */
+  function guardarComoNuevo() {
+    session.setCasoAbierto(null)
+    showToast('Este caso ya no está en el estudio. Ponele un nombre para guardarlo como uno nuevo.', 'info')
+    setNaming(true)
   }
 
   return {
@@ -94,6 +86,7 @@ export function useSaveCaseAction() {
     busy,
     save,
     create,
+    guardarComoNuevo,
     necesitaNombre,
     tieneResultadosSinGuardar,
     canSave: puedeGuardar(session.sesion),

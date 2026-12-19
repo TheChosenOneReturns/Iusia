@@ -10,6 +10,10 @@ import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
 import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { MoneyDisplay, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
+import { VerFundamento } from '../../components/ui/VerFundamento'
+import { pasoDelImporte } from '../../lib/fundamento'
+import { DatosRechazados } from '../../components/ui/DatosRechazados'
+import { mensajeLegible } from '../../lib/erroresDelMotor'
 import { isNoData } from '../../lib/apiErrors'
 import { useCaseField } from '../../lib/caso/caseStore'
 import { formatDecimal, formatIsoDate, formatPeriodo } from '../../lib/format'
@@ -65,17 +69,20 @@ export function CalculadorasPage() {
 }
 
 /** Mensaje de la API, con la nota de datos faltantes cuando corresponde (404 `SIN_DATOS`). */
-function ApiMessage({ error, failed, suggestion }: { error?: ApiError; failed: boolean; suggestion: string }) {
-  const message = error?.mensaje ?? (failed ? 'No pudimos calcular. Verificá la conexión y volvé a intentar.' : undefined)
+function ApiMessage({ error, failed, suggestion, onCorregir }: {
+  error?: ApiError
+  failed: boolean
+  suggestion: string
+  onCorregir: (campo: string, problema: string) => void
+}) {
+  const message = error
+    ? mensajeLegible(error.mensaje)
+    : failed ? 'No pudimos calcular. Lo que cargaste sigue acá: verificá la conexión y volvé a intentar.' : undefined
   return (
     <div role="status" className={!message ? 'sr-only' : isNoData(error) ? 'no-data-region' : 'callout-banner is-danger'}>
       {message && isNoData(error) && <NoDataNotice suggestion={suggestion}><p className="m-0">{message}</p></NoDataNotice>}
       {message && !isNoData(error) && <p className="m-0 font-semibold">{message}</p>}
-      {!!error?.detalles?.length && (
-        <ul className="m-0 grid gap-1 ps-5">
-          {error.detalles.map(({ campo, problema }, index) => <li key={index}>{campo} · {problema}</li>)}
-        </ul>
-      )}
+      <DatosRechazados error={error} puedeCorregir={['fecha_liquidacion', 'importes', 'serie', 'periodo_destino', 'adicional']} onCorregir={onCorregir} />
       <CodigoSolicitud error={error} />
     </div>
   )
@@ -110,11 +117,12 @@ function RowsEditor<Row extends { id: number; monto: string; concepto?: string }
               value={row.concepto ?? ''} error={errors[`importes.${index}.concepto`]}
               onChange={(concepto) => edit(row.id, { concepto } as Partial<Row>)} />
           </div>
-          <button type="button" aria-label={`Quitar importe ${index + 1}`} title="Quitar importe" disabled={rows.length === 1}
+          {/* Con una sola fila no hay nada que quitar: el botón aparece con la segunda (E1-07). */}
+          {rows.length > 1 && <button type="button" aria-label={`Quitar importe ${index + 1}`} title="Quitar importe"
             className="col-span-2 inline-flex min-h-11 items-center gap-2 justify-self-start rounded-md px-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 sm:col-span-1 sm:mt-6 sm:size-12 sm:justify-center sm:px-0"
             onClick={() => onChange(rows.filter(({ id }) => id !== row.id))}>
             <X aria-hidden="true" size={16} /> <span className="sm:sr-only">Quitar</span>
-          </button>
+          </button>}
         </div>
       ))}
       <div className="flex flex-wrap items-center gap-3">
@@ -203,7 +211,8 @@ function InterestCalculator() {
             setDraft((current) => ({ ...current, importes: appendRows(current.importes, added) }))
             return added.length
           }} />
-        <ApiMessage error={calculation.data?.error} failed={calculation.isError || (calculation.isSuccess && !result)}
+        <ApiMessage onCorregir={(campo, problema) => setErrors({ [campo]: problema })}
+          error={calculation.data?.error} failed={calculation.isError || (calculation.isSuccess && !result)}
           suggestion={tasa === TASA_POR_DEFECTO
             ? 'La tasa pasiva está cargada desde el 01/04/1991 hasta la última publicación del BCRA.'
             : 'Las tasas de ARCA están cargadas desde el 02/04/1991.'} />
@@ -278,7 +287,8 @@ function UpdateCalculator() {
             setDraft((current) => ({ ...current, importes: appendRows(current.importes, added) }))
             return added.length
           }} />
-        <ApiMessage error={calculation.data?.error} failed={calculation.isError || (calculation.isSuccess && !result)}
+        <ApiMessage onCorregir={(campo, problema) => setErrors({ [campo]: problema })}
+          error={calculation.data?.error} failed={calculation.isError || (calculation.isSuccess && !result)}
           suggestion="Revisá que los meses estén en la serie: en Índices oficiales está la cobertura de cada una." />
         <div className="flex justify-end">
           <button type="submit" className={submitButton} aria-disabled={calculation.isPending || reading}>
@@ -292,10 +302,12 @@ function UpdateCalculator() {
 }
 
 /** Veredicto, tabla, advertencias y trazabilidad: la misma estructura en las dos calculadoras. */
-function ResultLayout({ id, title, amount, source, seal, kpis, report, table, warnings, trace, criterios }: {
+function ResultLayout({ id, title, amount, periodo, versionDatos, source, seal, kpis, report, table, warnings, trace, criterios }: {
   id: string
   title: string
   amount: string
+  periodo: string
+  versionDatos: string
   source: object
   seal: string
   kpis: ReactNode
@@ -318,6 +330,8 @@ function ResultLayout({ id, title, amount, source, seal, kpis, report, table, wa
         <div className="result-primary grid gap-2.5">
           <h3 className="m-0 text-sm font-semibold text-white/90">{title}</h3>
           <VerdictAmount amount={amount} source={source} seal={seal} />
+          <VerFundamento titulo={title} importe={amount} paso={pasoDelImporte(trace, amount)} periodo={periodo} versionDatos={versionDatos}
+            criterios={criterios} pasos={trace.length} onVerPasos={() => document.getElementById(`${id}-traza`)?.scrollIntoView?.({ block: 'start' })} />
         </div>
         <dl className="verdict-kpis m-0 sm:grid-cols-3">{kpis}</dl>
       </div>
@@ -355,6 +369,7 @@ function selloDeLaTasa(result: InterestResult) {
 export function InterestResults({ result }: { result: InterestResult }) {
   return (
     <ResultLayout id="calc-resultado-intereses" title="Total con intereses" amount={result.totales.total} source={result}
+      periodo={`Al ${formatIsoDate(result.fecha_liquidacion)}`} versionDatos={result.version_datos}
       seal={`${selloDeLaTasa(result)} al ${formatIsoDate(result.fecha_liquidacion)}`}
       report={<ExportToolbar buildReport={() => interestReport(result, apiEnv.mode === 'mock')} />}
       warnings={result.advertencias} trace={result.trazabilidad} criterios={result.criterios}
@@ -407,6 +422,7 @@ export function InterestResults({ result }: { result: InterestResult }) {
 export function UpdateResults({ result }: { result: UpdateResult }) {
   return (
     <ResultLayout id="calc-resultado-actualizacion" title="Total actualizado" amount={result.totales.actualizado} source={result}
+      periodo={`A valores de ${formatPeriodo(result.periodo_destino)}`} versionDatos={result.version_datos}
       seal={`${updateSeries[result.serie].label} de ${formatPeriodo(result.periodo_destino)}`}
       report={<ExportToolbar buildReport={() => updateReport(result, apiEnv.mode === 'mock')} />}
       warnings={result.advertencias} trace={result.trazabilidad} criterios={result.criterios}

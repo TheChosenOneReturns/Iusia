@@ -23,12 +23,14 @@ import { apiClient, apiEnv } from '../../api/client'
 import type { components } from '../../api/schema'
 import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
 import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
+import { DatosRechazados } from '../../components/ui/DatosRechazados'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { useCaseField } from '../../lib/caso/caseStore'
 import { contractDate, optionalNonNegativeMoney } from '../../lib/contractFields'
+import { mensajeLegible } from '../../lib/erroresDelMotor'
 import { formatIsoDate } from '../../lib/format'
 import { navigateWithTransition } from '../../lib/viewTransition'
 import { CondicionesVia } from './CondicionesVia'
@@ -941,7 +943,9 @@ export function DerechoPage() {
         )}
         {errorApi && !sinRespuesta && (
           <div role="alert" className="callout-banner is-danger m-0 grid gap-1">
-            <p className="m-0">{errorApi.mensaje}</p>
+            <p className="m-0">{mensajeLegible(errorApi.mensaje)}</p>
+            <DatosRechazados error={errorApi} puedeCorregir={['fecha_evaluacion', 'afiliado', 'fecha_diagnostico', 'otras_prestaciones', 'servicios']}
+              onCorregir={(campo, problema) => setErrors({ [campo]: problema })} />
             <CodigoSolicitud error={errorApi} />
           </div>
         )}

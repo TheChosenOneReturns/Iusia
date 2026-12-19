@@ -151,7 +151,11 @@ export function RemuneracionesExport({ result, request, nombre, criterio }: {
               />
               <span>
                 <span className="font-medium text-slate-900">{opcion.titulo}</span>
-                <span className="block text-xs text-slate-600">{opcion.detalle}</span>
+                <span className="block text-xs text-slate-600">
+                  {!request && opcion.id === 'ultimos_10_anios'
+                    ? 'No disponible: este resultado se abrió sin su carga. Volvé a calcular desde la carga del caso.'
+                    : opcion.detalle}
+                </span>
               </span>
             </label>
           ))}

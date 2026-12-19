@@ -137,6 +137,9 @@ export type CasosErrorCode =
   | 'NO_DISPONIBLE'
 
 export class CasosError extends Error {
+  /** El caso como quedó cuando un guardado se cortó a la mitad: ya tiene otra versión en el servidor (E1-06). */
+  avance?: Caso
+
   constructor(readonly codigo: CasosErrorCode | (string & {}), mensaje: string, readonly reintentarEn?: number) {
     super(mensaje)
   }
