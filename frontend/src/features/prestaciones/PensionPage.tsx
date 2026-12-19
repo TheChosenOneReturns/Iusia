@@ -3,6 +3,8 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { useMutation } from '@tanstack/react-query'
 import { useRef, useState, type FormEvent } from 'react'
 import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
+import { useResultadosDesactualizados } from '../../lib/caso/baseDelCaso'
+import { AvisoResultadosDesactualizados } from '../../components/ui/PropuestaDeBase'
 import { NextStep } from '../../components/ui/NextStep'
 import { apiClient, apiEnv } from '../../api/client'
 import type { components } from '../../api/schema'
@@ -54,6 +56,7 @@ export function PensionPage() {
   // La solicitud va con el resultado: el caso guardado conserva las dos, tal como se enviaron y llegaron.
   const [, setSolicitud] = useCaseField<Request | undefined>('pension.solicitud', undefined)
   const markStage = useMarkStage()
+  const desactualizados = useResultadosDesactualizados().filter((item) => item.etapa === 'movilidad' || item.etapa === 'liquidacion')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const nextId = useRef(Math.max(0, ...beneficiarios.map(({ id }) => id)) + 1)
@@ -249,6 +252,7 @@ export function PensionPage() {
       </form>
       {result && (
         <>
+          <AvisoResultadosDesactualizados items={desactualizados} rutaActual="/pension" />
           <PensionResult result={result} focusResult={!calculation.isIdle} siguiente={result.regimen_especial ? (
             <p className="next-step no-print m-0 text-sm text-slate-700">
               Iusia todavía no proyecta la movilidad de una pensión de un régimen especial: sigue a una parte de la remuneración

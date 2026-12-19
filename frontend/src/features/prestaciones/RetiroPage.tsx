@@ -27,6 +27,8 @@ import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { FormSteps } from '../../components/ui/FormSteps'
 import { firstStepWithErrors } from '../../lib/formSteps'
 import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
+import { useResultadosDesactualizados } from '../../lib/caso/baseDelCaso'
+import { AvisoResultadosDesactualizados } from '../../components/ui/PropuestaDeBase'
 import { NextStep } from '../../components/ui/NextStep'
 import { hasMonthlyPayment, monthlyConcepts } from '../garantias/guarantees'
 import { MonthlyPayment } from '../garantias/MonthlyPayment'
@@ -181,6 +183,7 @@ export function RetiroPage() {
   // La solicitud va con el resultado: el caso guardado conserva las dos, tal como se enviaron y llegaron.
   const [, setSolicitud] = useCaseField<Request | undefined>('retiro.solicitud', undefined)
   const markStage = useMarkStage()
+  const desactualizados = useResultadosDesactualizados().filter((item) => item.etapa === 'movilidad' || item.etapa === 'liquidacion')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   // Dos pasos (DESIGN.md §11.7): el afiliado y la invalidez, y después el ingreso base.
@@ -311,9 +314,10 @@ export function RetiroPage() {
       </form>
       {result && (
         <>
+          <AvisoResultadosDesactualizados items={desactualizados} rutaActual="/retiro-invalidez" />
           <RetiroResult result={result} focusResult={!calculation.isIdle} siguiente={
             <NextStep to="/movilidad" label="Proyectar con movilidad"
-              state={{ haber: result.haber_inicial, periodo_base: result.periodo_alta, origen: 'haber del retiro', regimen_especial: regimenDelResultado(result) }}
+              state={{ haber: result.haber_inicial, periodo_base: result.periodo_alta, origen: 'haber del retiro', ...(result.bonificacion_zona_austral?.zona ? { zona_austral: result.bonificacion_zona_austral.zona } : {}), regimen_especial: regimenDelResultado(result) }}
               hint={result.regimen_especial
                 ? 'Siguiente paso: actualizar este haber con la movilidad de su régimen, que pide la remuneración del cargo de cada mes.'
                 : 'Siguiente paso: actualizar este haber hasta hoy o hasta la fecha de una sentencia.'} />

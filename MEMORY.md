@@ -2593,6 +2593,13 @@ Reglas:
 - **Pendiente para Antigravity:** los dos pedidos abiertos de la tabla.
 
 ## Antigravity
+### 2026-12-19 · antigravity/e1-05-movilidad-liquidacion · E1-05
+
+- [Diagnóstico y verificación de E1-05](docs/plan-maestro/movilidad-liquidacion-e1-05.md) y [relevo de E1-05](docs/plan-maestro/relevos/2026-12-19-0639-E1-05.md). Unificada la continuidad de base y período entre accesos guiados y navegación lateral hacia Movilidad y Liquidación mediante `frontend/src/lib/caso/estadoBase.ts` (liviano, sin `zod`, usado por `CaseThread`), `frontend/src/lib/caso/baseDelCaso.ts` y `PropuestaDeBase.tsx`.
+- **Decisión:** si el destino está vacío y el acceso es guiado, precarga y persiste `origen`; si ya hay datos previos (en cualquier acceso), no sobrescribe en silencio y cancelar conserva borrador, paso y resultados. Reemplazar en Liquidación preserva `cobrado`, pagos, tasa y aporte INSSJP. `origen` nunca viaja a la API.
+- **Desactualización:** `resultadosDesactualizadosPorBase` compara contra `solicitud` (sin falsos positivos en Prism ni en cargas desvinculadas manualmente) y avisa en `MovilidadPage`, `LiquidacionPage`, `HaberInicialPage`, `RetiroPage`, `PensionPage`, `EntregaPage` y `CaseThread`.
+- **Verificación:** `typecheck`, `lint`, `build` (`index` 498,50 kB sin advertencia) y 8 suites unitarias clave (98/98). Sin cambios en `backend/` ni `contracts/`. `#15`, `#404` y `#410` siguen separados. Sigue E1-06.
+
 ### 2026-12-19 · antigravity/e1-04-criterios-previsionales · PR #409
 
 - [Inventario de criterios](docs/plan-maestro/criterios-e1-04.md) y [relevo de E1-04](docs/plan-maestro/relevos/2026-12-19-0530-E1-04.md). Pantalla, A4 y Excel conservan la evidencia al calcular, identifican el escenario y avisan si falta registro o hay versiones distintas. Una fecha inválida o un PR ausente impiden informar una validación.

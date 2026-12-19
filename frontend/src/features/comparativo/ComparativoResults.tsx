@@ -110,7 +110,7 @@ function Detalle({ resultado, escenario, caso }: { resultado: ComparativoResulta
         )}
         <StepTraceList steps={escenario.trazabilidad ?? []} />
         <div className="flex flex-wrap items-center gap-3">
-          <ShellLink to="/liquidacion" state={pase} className="inicio-primario">
+          <ShellLink to="/liquidacion" state={{ ...pase, escenario: escenario.nombre }} className="inicio-primario">
             Liquidar este escenario <ArrowRight aria-hidden="true" size={16} />
           </ShellLink>
           <span className="text-xs text-slate-600">
