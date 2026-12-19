@@ -330,6 +330,7 @@ function ResultLayout({ id, title, amount, periodo, versionDatos, source, seal, 
         <div className="result-primary grid gap-2.5">
           <h3 className="m-0 text-sm font-semibold text-white/90">{title}</h3>
           <VerdictAmount amount={amount} source={source} seal={seal} />
+          <p className="m-0 text-sm text-white/85">{periodo} · datos oficiales de {formatPeriodo(versionDatos)}</p>
           <VerFundamento titulo={title} importe={amount} paso={pasoDelImporte(trace, amount)} periodo={periodo} versionDatos={versionDatos}
             criterios={criterios} pasos={trace.length} onVerPasos={() => document.getElementById(`${id}-traza`)?.scrollIntoView?.({ block: 'start' })} />
         </div>

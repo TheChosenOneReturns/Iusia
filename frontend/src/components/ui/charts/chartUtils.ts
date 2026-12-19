@@ -7,7 +7,7 @@ import {
 } from 'react'
 
 export type ChartTone = 'primary' | 'official' | 'judicial' | 'amber' | 'rose' | 'muted'
-export type StrokePattern = 'solid' | 'dashed' | 'dotted'
+export type StrokePattern = 'solid' | 'dashed' | 'dotted' | 'dashdot'
 
 /**
  * Tokens visuales del sistema de diseño Iusia para gráficos SVG.
@@ -28,6 +28,7 @@ export const STROKE_DASH: Record<StrokePattern, string | undefined> = {
   solid: undefined,
   dashed: '7 5',
   dotted: '2.5 4',
+  dashdot: '10 4 2 4',
 }
 
 export interface Point2D {

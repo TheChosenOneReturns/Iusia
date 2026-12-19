@@ -72,7 +72,6 @@ export function CriteriosAplicados({ criterios, escenarios }: CriteriosAplicados
                 <div className="min-w-0 justify-self-start">
                   <NormBadge norma={criterio.norma} fuenteUrl={revision.fuente} fuente={revision.fuente ? 'Consultar fuente' : 'Sin enlace a la fuente'} />
                 </div>
-                {revision.fuente && <span className="hidden text-xs [overflow-wrap:anywhere] print:block">{revision.fuente}</span>}
                 <p className="m-0 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600">
                   <code className="min-w-0 [overflow-wrap:anywhere]">{criterio.id}</code>
                   {revision.issue && <span>Consulta #{revision.issue}</span>}
