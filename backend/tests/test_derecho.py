@@ -24,6 +24,15 @@ def test_reproduce_el_ejemplo_dorado_y_cumple_el_contrato(cliente):
     assert resultado["via_recomendada"] == "jubilacion_ordinaria"
 
 
+def test_el_ejemplo_de_la_puam_cumple_el_contrato():
+    """Las condiciones de la respuesta son las de su alternativa (T-145)."""
+    resultado = ejemplo("derecho-puam.resultado.json")
+    assert errores_contra("DerechoSolicitud", ejemplo("derecho-puam.solicitud.json")) == []
+    assert errores_contra("DerechoResultado", resultado) == []
+    puam = next(a for a in resultado["alternativas"] if a["prestacion"] == "puam")
+    assert resultado["a_confirmar"] == puam["a_confirmar"]
+
+
 def test_sin_derecho_informa_fecha_cumple_edad_y_meses_faltantes(cliente):
     solicitud = {
         "fecha_evaluacion": "2026-10-31",
