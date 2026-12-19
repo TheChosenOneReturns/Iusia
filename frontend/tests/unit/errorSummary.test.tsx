@@ -22,11 +22,16 @@ describe('Resumen de errores', () => {
     render(<Form errors={{ alta: 'Ingresá un período AAAA-MM válido.', importe: 'Ingresá un importe.' }} />)
 
     const summary = screen.getByRole('group', { name: 'Revisá estos campos antes de seguir (2)' })
+    expect(summary.className).toContain('error-summary-floating')
+    expect(document.querySelector('form')).not.toContainElement(summary)
     const link = screen.getByRole('link', { name: 'Período de alta' })
     expect(summary).toContainElement(link)
     expect(screen.getByRole('link', { name: 'Importe percibido 3' })).toBeInTheDocument()
 
     await user.click(link)
     expect(document.getElementById('alta')).toHaveFocus()
+
+    await user.click(screen.getByRole('button', { name: 'Cerrar aviso de errores' }))
+    expect(screen.queryByRole('group', { name: /Revisá estos campos/ })).not.toBeInTheDocument()
   })
 })

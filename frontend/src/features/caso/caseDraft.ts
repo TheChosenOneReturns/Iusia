@@ -54,7 +54,7 @@ export const detailsSchema = z.object({
       con_auh: childCount,
     }).optional(),
   }),
-  /** Concurrencia de haberes (contrato T-44): va en la raíz y solo entra en el H del bono. Vacío no viaja. */
+  /** Concurrencia de haberes (contrato T-44): se usa en el bono y en la evaluación de la PUAM. Vacío no viaja. */
   otras_prestaciones: optionalNonNegativeMoney,
   /** Zona de residencia para la bonificación de la Ley 19.485 (contrato T-67). Vacío no viaja. */
   zona_austral: z.string().optional().transform((value) => value || undefined)

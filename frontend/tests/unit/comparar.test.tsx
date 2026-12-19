@@ -19,7 +19,7 @@ vi.mock('../../src/features/haber-inicial/initialCalculation', async (importOrig
 }))
 
 const result = haberResult.value as components['schemas']['HaberInicialResultado']
-const request = {
+const request: components['schemas']['HaberInicialSolicitud'] = {
   periodo_alta: '2026-11', fecha_cese: '2026-10-31', prestacion: 'jubilacion_ordinaria', criterio_actualizacion: 'oficial',
   afiliado: { sexo: 'varon', fecha_nacimiento: '1961-05-20' },
   servicios: [{ desde: '1990-01-01', hasta: '2026-10-31', tipo: 'dependencia', con_aportes: true }],
@@ -53,5 +53,49 @@ describe('Comparar criterios desde el resultado (DESIGN.md §3.6)', () => {
       </CaseStoreContext>,
     )
     expect(screen.queryByRole('button', { name: /Comparar con/ })).not.toBeInTheDocument()
+  })
+
+  it('muestra la comparativa modular Oficial vs Judicial ISBIC, explica por qué coinciden en el mínimo y alterna pestañas', async () => {
+    const user = userEvent.setup()
+    const oficialMin: components['schemas']['HaberInicialResultado'] = {
+      ...result,
+      haber_inicial: '453796.70',
+      promedio_actualizado: '70721.15',
+      haber_minimo: '453796.70',
+      haber_sin_topes: '215016.99',
+      tope_aplicado: 'minimo',
+    }
+    const judicialMin: components['schemas']['HaberInicialResultado'] = {
+      ...result,
+      haber_inicial: '453796.70',
+      promedio_actualizado: '91890.17',
+      haber_minimo: '453796.70',
+      haber_sin_topes: '217239.73',
+      tope_aplicado: 'minimo',
+    }
+    render(
+      <MemoryRouter>
+        <HaberInicialPage
+          calculation={{
+            result: oficialMin,
+            criterion: 'oficial',
+            comparison: { criterion: 'judicial_isbic', result: judicialMin },
+            request,
+          }}
+        />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText(/Mismo haber inicial por aplicación del haber mínimo/)).toBeInTheDocument()
+    expect(screen.getByText(/eleva el promedio actualizado de \$ 70\.721,15 a \$ 91\.890,17/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'Importes' }))
+    expect(screen.getByRole('table', { name: 'Importes para la misma historia laboral' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'Paso a paso' }))
+    expect(screen.getByRole('table', { name: 'Trazabilidad de los dos criterios, paso por paso' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'Trazabilidad ISBIC' }))
+    expect(screen.getByRole('list', { name: 'Trazabilidad · Criterio judicial ISBIC' })).toBeInTheDocument()
   })
 })

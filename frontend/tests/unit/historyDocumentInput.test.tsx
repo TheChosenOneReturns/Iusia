@@ -1,4 +1,4 @@
-import { createEvent, fireEvent, render, screen, within } from '@testing-library/react'
+import { createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { HistoryDocumentInput } from '../../src/features/caso/HistoryDocumentInput'
@@ -207,5 +207,73 @@ describe('Importar la Historia Laboral', () => {
     const avisos = await screen.findByRole('list', { name: 'Avisos de la lectura' })
     expect(within(avisos).getByText(/«foto-1.jpg»: No se pudo leer la página 2/)).toBeVisible()
     expect(within(avisos).getByText(/«foto-2.jpg» no es un PDF/)).toBeVisible()
+  })
+
+  it('navega entre las pestañas del diálogo modal y permite minimizar y volver a abrir', async () => {
+    const user = userEvent.setup()
+    render(<HistoryDocumentInput existing={vacio} onAdd={vi.fn()} />)
+
+    await user.upload(screen.getByLabelText('Elegir el archivo'), pdf())
+    const dialog = await screen.findByRole('dialog', { name: 'Historia Laboral de ANSES' })
+    expect(dialog).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('tab', { name: /Servicios/ }))
+    expect(within(dialog).getByRole('region', { name: 'Servicios reconocidos' })).toBeVisible()
+
+    await user.click(within(dialog).getByRole('tab', { name: /Remuneraciones/ }))
+    expect(within(dialog).getByRole('region', { name: 'Remuneraciones reconocidas' })).toBeVisible()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Minimizar revisión' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Historia Laboral de ANSES' })).not.toBeInTheDocument())
+    const abrir = await screen.findByRole('button', { name: 'Abrir revisión' })
+    await user.click(abrir)
+    expect(await screen.findByRole('dialog', { name: 'Historia Laboral de ANSES' })).toBeInTheDocument()
+  })
+
+  it('muestra un único menú de navegación en el encabezado y maneja muchos empleadores con expandir/contraer', async () => {
+    const user = userEvent.setup()
+    const base = historiaFicticia()
+    const muchos = Array.from({ length: 6 }, (_, empIdx) => {
+      const cuit = `30-4444444${empIdx}-1`
+      const anio = 2010 + empIdx
+      return Array.from({ length: 6 }, (_, mIdx) => ({
+        page: 2,
+        text: `EMPRESA FICTICIA ${empIdx + 1}  ${cuit}  C  0${mIdx + 1}/${anio}  30  0  500.000,00  500.000,00  0,00  0,00`,
+        origen: 'texto' as const,
+      }))
+    }).flat()
+    const headerIdx = base.findIndex((l) => l.page === 2 && l.text.startsWith('EMPRESA DOS FICTICIA'))
+    lectura.fn.mockResolvedValueOnce({
+      lines: [...base.slice(0, headerIdx), ...muchos, ...base.slice(headerIdx)],
+      problems: [],
+    })
+
+    render(<HistoryDocumentInput existing={vacio} onAdd={vi.fn()} />)
+    await user.upload(screen.getByLabelText('Elegir el archivo'), pdf())
+    const dialog = await screen.findByRole('dialog', { name: 'Historia Laboral de ANSES' })
+
+    const header = dialog.querySelector('.historia-dialog-header')!
+    expect(within(header as HTMLElement).getAllByRole('tablist')).toHaveLength(1)
+    expect(header.querySelector('.historia-contadores')).toBeNull()
+    expect(dialog.querySelectorAll('.historia-resumen-cards')).toHaveLength(0)
+
+    await user.click(within(dialog).getByRole('tab', { name: /Remuneraciones/ }))
+    const region = within(dialog).getByRole('region', { name: 'Remuneraciones reconocidas' })
+    expect(region).toHaveClass('historia-empleadores-lista')
+
+    const grupos = Array.from(region.querySelectorAll('details.historia-empleador')) as HTMLDetailsElement[]
+    expect(grupos.length).toBeGreaterThanOrEqual(7)
+    expect(grupos[0].open).toBe(true)
+    expect(grupos[1].open).toBe(false)
+
+    await user.click(within(dialog).getByRole('button', { name: /Expandir todos/ }))
+    expect(grupos.every((g) => g.open)).toBe(true)
+
+    await user.click(within(dialog).getByRole('button', { name: 'Contraer todos' }))
+    expect(grupos.every((g) => !g.open)).toBe(true)
+
+    const buscar = within(dialog).getByLabelText('Filtrar remuneraciones por empleador o período')
+    await user.type(buscar, '2012')
+    expect(within(dialog).getByRole('button', { name: /Quitar visibles \(6\)/ })).toBeInTheDocument()
   })
 })

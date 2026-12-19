@@ -1,6 +1,6 @@
 import { Vineta } from '../../components/brand/Vineta'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { ArrowRight, Check, Clock, FolderOpen, MoreHorizontal, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, Clock, FolderOpen, MoreHorizontal, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { useDataVersion } from '../../api/useDataVersion'
@@ -14,7 +14,7 @@ import { diasRestantesPapelera, DIAS_RETENCION_PAPELERA, etiquetaVencimientoPape
 import { etapaDelHilo, type Etapa } from '../../lib/casos/resultados'
 import { formatPeriodo } from '../../lib/format'
 import { showToast } from '../../lib/toast'
-import { lastStage, tramiteLabels, useOpenCase } from './caseActions'
+import { lastStage, caseEntryPath, tramiteLabels, useOpenCase } from './caseActions'
 import { CuentaCorriente } from './CuentaCorriente'
 
 const stateLabels = { borrador: 'Borrador', calculado: 'Calculado', desactualizado: 'Desactualizado' } as const
@@ -201,11 +201,14 @@ export function CasosPage() {
           {vista === 'activos' && (
             <label className="grid gap-1 text-sm font-semibold text-slate-800" htmlFor="casos-estado">
               Estado
-              <select id="casos-estado" value={filtro} onChange={(event) => setFiltro(event.target.value as typeof filtro)}
-                className="wizard-control min-h-11 rounded-md border px-3 py-2 text-sm font-normal text-slate-950">
-                <option value="todos">Todos</option>
-                {Object.entries(stateLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-              </select>
+              <div className="campo-desplegable">
+                <select id="casos-estado" value={filtro} onChange={(event) => setFiltro(event.target.value as typeof filtro)}
+                  className="wizard-control min-h-11 w-full min-w-0 rounded-md border px-3 py-2 text-sm font-normal text-slate-950">
+                  <option value="todos">Todos</option>
+                  {Object.entries(stateLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                </select>
+                <ChevronDown aria-hidden="true" size={17} className="campo-desplegable-chevron" />
+              </div>
             </label>
           )}
           <p role="status" className="m-0 self-end text-xs text-slate-600">
@@ -259,7 +262,7 @@ export function CasosPage() {
                       <td>
                         <span className="flex flex-wrap items-center justify-end gap-1.5">
                           <button type="button" className="casos-accion" onClick={() => void open(caso)} aria-label={`Abrir ${caso.nombre}`}>
-                            <FolderOpen aria-hidden="true" size={15} /> Abrir
+                            <FolderOpen aria-hidden="true" size={15} /> {estado === 'borrador' ? 'Continuar carga' : 'Ver resultado'}
                           </button>
                           <RowMenu label={`Más acciones de ${caso.nombre}`}>
                             <button type="button" className="fila-menu-opcion" onClick={() => void moveToTrash(caso)} aria-label={`Mover a la papelera ${caso.nombre}`}>
@@ -407,6 +410,7 @@ export function CasoPortadaPage() {
   if (!caso) return <CalculatingState label="Abriendo el caso" />
 
   const estado = caseState(caso, vigente)
+  const entry = caseEntryPath(caso)
   const nextStage = mainPath.find((stage) => !caso.snapshot.stages[stage])
   const sealedStages = new Set(Object.keys(caso.sellos ?? {}).map((etapa) => etapaDelHilo[etapa as Etapa].stage))
   return (
@@ -453,13 +457,26 @@ export function CasoPortadaPage() {
                   <span className="portada-etapa-sello"><ShieldCheck aria-hidden="true" size={13} strokeWidth={2} /> Con constancia</span>
                 )}
                 {outdated && <StatusPill tone="warning">Desactualizado</StatusPill>}
+                {record && (record.path ?? stageInfo[stage].path) && (
+                  <button
+                    type="button"
+                    className="casos-accion ms-auto"
+                    onClick={() => openCase(caso, record.path ?? stageInfo[stage].path)}
+                  >
+                    Abrir
+                  </button>
+                )}
               </li>
             )
           })}
         </ol>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="inicio-primario" onClick={() => openCase(caso)}>
-            {nextStage ? `Abrir y seguir con ${stageInfo[nextStage].label.toLowerCase()}` : 'Abrir y continuar'} <ArrowRight aria-hidden="true" size={16} />
+          <button type="button" className="inicio-primario" onClick={() => openCase(caso, entry)}>
+            {entry !== '/caso'
+              ? 'Ver resultado'
+              : nextStage
+                ? `Abrir y seguir con ${stageInfo[nextStage].label.toLowerCase()}`
+                : 'Abrir y continuar'} <ArrowRight aria-hidden="true" size={16} />
           </button>
           <button type="button" className="inicio-secundario" onClick={() => openCase(caso, '/caso')}>Ir a la carga</button>
         </div>

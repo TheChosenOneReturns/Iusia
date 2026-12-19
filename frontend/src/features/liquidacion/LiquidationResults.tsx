@@ -16,6 +16,7 @@ import { ConstanciaImpresa } from '../exportacion/ConstanciaImpresa'
 import { liquidationReport } from '../exportacion/reportData'
 import { MesesDelRegimen } from '../movilidad/MesesDelRegimen'
 import { detalleDelRegimen } from '../movilidad/regimenMovil'
+import { LiquidationChart } from './LiquidationChart'
 import type { LiquidationResult } from './liquidationDraft'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { StateIllustration } from '../../components/ui/StateIllustration'
@@ -566,6 +567,7 @@ export function LiquidationResults({
     ...(result.imputacion_pagos
       ? [{ id: 'liquidacion-pagos', label: 'Pagos a cuenta', count: result.imputacion_pagos.pagos.length }]
       : []),
+    ...(result.meses.length > 1 ? [{ id: 'liquidacion-grafico', label: 'Gráfico' }] : []),
     { id: 'liquidacion-detalle', label: 'Detalle mensual', count: result.meses.length },
     ...(regimeMonths.length > 0 ? [{ id: 'liquidacion-regimen', label: 'Régimen', count: regimeMonths.length }] : []),
     { id: 'liquidacion-trazabilidad', label: 'Trazabilidad', count: result.trazabilidad.length },
@@ -673,6 +675,8 @@ export function LiquidationResults({
       {result.imputacion_pagos && (
         <PaymentsOnAccount imputacion={result.imputacion_pagos} totalPagado={result.totales.pagos_a_cuenta} />
       )}
+
+      {result.meses.length > 1 && <LiquidationChart result={result} />}
 
       {/* Capa 2 · Tabla mensual inteligente */}
       <MonthlyDifferences

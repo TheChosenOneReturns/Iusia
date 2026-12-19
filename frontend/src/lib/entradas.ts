@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-/** La entrada del elenco (arco, subida, saludo) se ve una vez por sesión; al volver, el personaje ya está ahí. */
+/** La entrada de pantalla se muestra una vez por sesión; al volver, el estado ya está asentado. */
 const yaEntraron = new Set<string>()
 
 export function usePrimeraVez(clave?: string) {
@@ -9,9 +9,4 @@ export function usePrimeraVez(clave?: string) {
     if (clave) yaEntraron.add(clave)
   }, [clave])
   return primera
-}
-
-/** Solo para la galería de desarrollo: vuelve a mostrar las entradas. */
-export function reiniciarEntradas() {
-  yaEntraron.clear()
 }

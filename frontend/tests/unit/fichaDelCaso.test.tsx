@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import dorado from '../../../contracts/ejemplos/haber-inicial.resultado.json'
@@ -96,6 +97,46 @@ describe('Ficha en carga', () => {
 
     expect(ficha.getByText('Al calcular el haber')).toBeInTheDocument()
     expect(ficha.queryByText('$ 2.000.000,00')).not.toBeInTheDocument()
+    expect(ficha.queryByText('Avance del expediente')).not.toBeInTheDocument()
+    expect(screen.queryByText('Montos publicados')).not.toBeInTheDocument()
+  })
+
+  it('permite volver de Servicios a Datos del caso tocando el paso o una fila de la ficha', async () => {
+    const user = userEvent.setup()
+    renderCaso({ 'carga.datos': datos, 'carga.paso': 1 })
+    expect(screen.getByRole('heading', { name: 'Servicios' })).toBeInTheDocument()
+
+    const pasos = screen.getByRole('list', { name: 'Pasos de carga' })
+    await user.click(within(pasos).getByRole('button', { name: /Datos del caso/ }))
+    expect(screen.getByRole('heading', { name: 'Datos del caso' })).toBeInTheDocument()
+
+    await user.click(within(pasos).getByRole('button', { name: /Servicios/ }))
+    expect(screen.getByRole('heading', { name: 'Servicios' })).toBeInTheDocument()
+
+    const ficha = screen.getByRole('region', { name: 'Ficha en carga' })
+    await user.click(within(ficha).getByRole('button', { name: /Período de alta/ }))
+    expect(screen.getByRole('heading', { name: 'Datos del caso' })).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Período de alta/)).toHaveFocus()
+  })
+
+  it('con más de dos servicios cargados, Servicios arranca plegado para dejar visible Continuar y se despliega al tocarlo', async () => {
+    const user = userEvent.setup()
+    renderCaso({
+      'carga.datos': datos,
+      'carga.paso': 1,
+      'carga.servicios': [
+        { id: 0, desde: '2000-01-01', hasta: '2005-12-31', tipo: 'dependencia', con_aportes: true },
+        { id: 1, desde: '2006-01-01', hasta: '2012-12-31', tipo: 'dependencia', con_aportes: true },
+        { id: 2, desde: '2013-01-01', hasta: '2020-12-31', tipo: 'dependencia', con_aportes: true },
+      ],
+    })
+
+    const toggle = screen.getByRole('button', { name: 'Mostrar servicios (3)' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeVisible()
+
+    await user.click(toggle)
+    expect(screen.getByRole('button', { name: 'Ocultar servicios' })).toHaveAttribute('aria-expanded', 'true')
   })
 })
 

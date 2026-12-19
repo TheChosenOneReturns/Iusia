@@ -10,6 +10,7 @@ from api.montos import montos_a_contrato
 from api.solicitudes import (
     ActualizacionEntrada,
     ComparativoEntrada,
+    DerechoEntrada,
     FechasDeCeseEntrada,
     HaberInicialEntrada,
     InteresesEntrada,
@@ -23,6 +24,7 @@ from motor import VERSION_MOTOR, DatosFaltantes, ErrorDeSolicitud, calcular_habe
 from motor.actualizacion import CESES_DESDE
 from motor.comparativo import Calculadora, comparar_escenarios
 from motor.criterios import registrar
+from motor.derecho import evaluar_derecho
 from motor.fechas_de_cese import Calculadora as CalculadoraFechas
 from motor.fechas_de_cese import IndiceDelCese, comparar_fechas_de_cese
 from motor.herramientas import actualizar_importes, calcular_intereses
@@ -200,6 +202,15 @@ def comparar_fechas(request: Request, solicitud: FechasDeCeseEntrada):
     )
     with registrar() as usados:
         resultado = comparar_fechas_de_cese(solicitud.al_motor(), calculadora)
+    return con_criterios(request, resultado.a_contrato(), usados)
+
+
+@rutas.post("/derecho", tags=["calculos"], operation_id="evaluarDerecho")
+def evaluar_el_derecho(request: Request, solicitud: DerechoEntrada):
+    """Evalúa edad, servicios acreditados y vías posibles antes de calcular el primer haber."""
+    solicitud.verificar_diferencial()
+    with registrar() as usados:
+        resultado = evaluar_derecho(solicitud.al_motor())
     return con_criterios(request, resultado.a_contrato(), usados)
 
 

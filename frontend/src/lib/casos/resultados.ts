@@ -97,7 +97,12 @@ export function borradorParaAutoguardar(snapshot: CaseSnapshot, guardadas: Reado
   for (const [clave, valor] of Object.entries(borrador.fields)) {
     if (esObjeto(valor) && typeof valor[MARCA] === 'string' && !guardadas.has(valor[MARCA] as Etapa)) delete borrador.fields[clave]
   }
-  return borrador
+  const stages: CaseStages = { ...borrador.stages }
+  if (!guardadas.has('haber_inicial') && !guardadas.has('retiro_invalidez') && !guardadas.has('pension')) delete stages.haber
+  if (!guardadas.has('comparacion')) delete stages.comparacion
+  if (!guardadas.has('movilidad')) delete stages.movilidad
+  if (!guardadas.has('liquidacion')) delete stages.liquidacion
+  return { fields: borrador.fields, stages }
 }
 
 /** Arma el caso en memoria con el borrador y los resultados guardados. */

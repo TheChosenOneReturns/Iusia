@@ -11,6 +11,8 @@ import haberEjemplo from '../../src/lib/casos/haberEjemplo.json'
 import { CLAVE_SESION_DEMO, createMockRepositorio, ID_CUENTA_DEMO, MOCK_CUENTA } from '../../src/lib/casos/mock'
 import { CLAVE_ANIMACIONES, reiniciarMovimientoParaTests } from '../../src/lib/movimiento'
 import { caseState, CasosError } from '../../src/lib/casos/types'
+import { reiniciarAutoguardado } from '../../src/lib/casos/autoguardado'
+import { caseEntryPath } from '../../src/features/casos/caseActions'
 import { diasRestantesPapelera, estaVencidoEnPapelera } from '../../src/lib/casos/papelera'
 import { preloadRoute } from '../../src/routes'
 import { setThemePreference } from '../../src/lib/theme'
@@ -55,6 +57,7 @@ beforeAll(async () => {
 })
 
 beforeEach(() => {
+  reiniciarAutoguardado()
   calculateInitial.mockReset()
   calculateInitial.mockResolvedValue({ calculation: { result: haberResult.value } })
   window.localStorage.clear()
@@ -141,11 +144,16 @@ describe('Cuenta y casos guardados', () => {
     const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
     await user.upload(input, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
     await screen.findByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' }, { timeout: 5000 })
-    const borrador = await screen.findByRole('link', { name: /^Borrador del / }, { timeout: 6000 })
-    const nombre = borrador.textContent!
-    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    await screen.findByRole('link', { name: /^Borrador del / }, { timeout: 6000 })
+    const nombre = 'Expediente 12'
+    await user.click(screen.getByRole('button', { name: 'Guardar resultado' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Guardar el caso' })
+    const nombreInput = within(dialog).getByLabelText('Nombre del caso')
+    await user.clear(nombreInput)
+    await user.type(nombreInput, nombre)
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar' }))
     expect(await screen.findByText(`Caso guardado: ${nombre}`)).toBeInTheDocument()
-    expect(borrador).toHaveAttribute('href', expect.stringMatching(/^\/casos\//))
+    expect(screen.getByRole('link', { name: nombre })).toHaveAttribute('href', expect.stringMatching(/^\/casos\//))
 
     await user.click(screen.getAllByRole('link', { name: /Casos guardados/ })[0])
     const table = await screen.findByRole('table', { name: 'Casos del estudio' })
@@ -426,4 +434,28 @@ describe('Cuenta y casos guardados', () => {
       vi.useRealTimers()
     }
   })
+
+  it('guarda el resultado desde Haber inicial dentro del caso y caseEntryPath lleva directo al último resultado', async () => {
+    expect(caseEntryPath({ snapshot: { fields: {}, stages: {} } })).toBe('/caso')
+    expect(caseEntryPath({ snapshot: { fields: { 'haber.calculo': { result: haberResult.value } }, stages: { carga: { at: '2026-12-01T10:00:00Z', path: '/caso' } } } })).toBe('/haber-inicial')
+    expect(caseEntryPath({ snapshot: { fields: { 'haber.calculo': {}, 'movilidad.resultado': {} }, stages: {} } })).toBe('/movilidad')
+    expect(caseEntryPath({ snapshot: { fields: { 'movilidad.resultado': {}, 'liquidacion.resultado': {} }, stages: {} } })).toBe('/liquidacion')
+
+    const user = userEvent.setup()
+    const repo = fast()
+    await repo.sesion.ingresar(MOCK_CUENTA.correo, MOCK_CUENTA.contrasena)
+    renderApp('/inicio', repo)
+    await screen.findByRole('heading', { name: '¿Qué caso trabajamos hoy?' })
+
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
+    await user.upload(input, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
+    await screen.findByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' }, { timeout: 5000 })
+
+    await user.click(screen.getByRole('button', { name: 'Guardar resultado' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Guardar el caso' })
+    await user.type(within(dialog).getByLabelText('Nombre del caso'), 'Jofre Directo')
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+
+    expect(await screen.findByText('Guardado en «Jofre Directo»')).toBeInTheDocument()
+  }, 15000)
 })

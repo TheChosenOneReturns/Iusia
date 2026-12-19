@@ -1,5 +1,7 @@
-import { CheckCircle2, ChevronDown, CircleHelp, ExternalLink, Gavel, Signpost, XCircle } from 'lucide-react'
+import { CheckCircle2, ChevronDown, Clock3, ExternalLink, Gavel, Signpost, XCircle } from 'lucide-react'
 import type { components } from '../../api/schema'
+import { CondicionesVia } from '../derecho/CondicionesVia'
+import { estadoVia, importeDeVia, requisitosDeVia } from '../derecho/evaluacionVia'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay, NormBadge, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { formatPesos } from '../../lib/format'
@@ -13,7 +15,7 @@ type Criterio = components['schemas']['CriterioJudicialHaber']
  * Del cobro del mes a lo que llega al bolsillo, sobre la tinta del veredicto (DESIGN.md §21.1r). Cada eslabón es un dato
  * de la API: el frontend no resta.
  */
-export function HaberChain({ result }: { result: HaberInicialResultado }) {
+export function HaberChain({ result, onCobroClick }: { result: HaberInicialResultado; onCobroClick?: () => void }) {
   const neto = result.neto_estimado
   const links = [
     ...(result.total_mensual ? [{ label: 'Cobro del mes', amount: result.total_mensual, sign: '' }] : []),
@@ -31,7 +33,20 @@ export function HaberChain({ result }: { result: HaberInicialResultado }) {
           <dd className="tabular-amount">
             {sign && <span aria-hidden="true">{sign} </span>}
             {label === 'Cobro del mes'
-              ? <a href="#cobro-mensual-section" className="text-white"><MoneyDisplay amount={amount} weight="medium" /></a>
+              ? (
+                <a
+                  href="#cobro-mensual-section"
+                  className="text-white"
+                  onClick={onCobroClick
+                    ? (event) => {
+                      event.preventDefault()
+                      onCobroClick()
+                    }
+                    : undefined}
+                >
+                  <MoneyDisplay amount={amount} weight="medium" />
+                </a>
+              )
               : <MoneyDisplay amount={amount} weight="medium" />}
           </dd>
         </div>
@@ -79,8 +94,12 @@ function ViaCard({ via }: { via: Alternativa }) {
   const { titulo, subtitulo } = routeLabels[via.prestacion]
   const id = `via-${via.prestacion}`
   // Una vía no disponible no ocupa una tarjeta entera: su nombre y por qué, en una línea que se despliega (DESIGN.md §11.8).
-  if (!via.disponible) {
-    const motivo = via.requisitos.find((r) => !r.cumple)
+  const estado = estadoVia(via)
+  const pendiente = estado === 'pendiente'
+  const requisitos = requisitosDeVia(via)
+  const importe = importeDeVia(via)
+  if (estado === 'no_cumple') {
+    const motivo = requisitos.find((r) => !r.cumple)
     return (
       <details className="surface moratoria-no-disponible" aria-labelledby={id}>
         <summary className="moratoria-no-disponible-resumen">
@@ -93,47 +112,44 @@ function ViaCard({ via }: { via: Alternativa }) {
         </summary>
         <div className="grid gap-2.5 px-4 pb-4 text-sm text-slate-700">
           <span className="text-xs text-slate-600">{subtitulo}</span>
-          {via.haber && (
-            <p className="m-0">Haber de referencia, si llegara a cumplirlos: <MoneyDisplay amount={via.haber} weight="semibold" className="whitespace-nowrap" /></p>
+          {importe && (
+            <p className="m-0">Haber de referencia, si llegara a cumplirlos: <MoneyDisplay amount={importe} weight="semibold" className="whitespace-nowrap" /></p>
           )}
-          <Requisitos requisitos={via.requisitos} />
+          <Requisitos requisitos={requisitos} />
+          <CondicionesVia via={via} />
           <Fuente norma={via.norma} url={via.fuente_url} />
         </div>
       </details>
     )
   }
   return (
-    <article className="surface via-card grid content-start gap-3 p-4" aria-labelledby={id} data-disponible>
+    <article className="surface via-card grid content-start gap-3 p-4" aria-labelledby={id} data-disponible={!pendiente || undefined}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="grid gap-0.5">
           <h3 id={id} className="m-0 text-base font-semibold text-slate-900">{titulo}</h3>
           <span className="text-xs text-slate-600">{subtitulo}</span>
         </div>
-        <StatusPill tone="positive" icon={CheckCircle2}>Disponible</StatusPill>
+        <StatusPill tone={pendiente ? 'warning' : 'positive'} icon={pendiente ? Clock3 : CheckCircle2}>
+          {pendiente ? 'A confirmar' : 'Cumple lo evaluado'}
+        </StatusPill>
       </div>
-      {via.haber && (
+      {via.prestacion === 'puam' && !importe && (
+        <p className="m-0 text-sm text-slate-700">Falta el importe de referencia para este período. Revisá los montos publicados.</p>
+      )}
+      {importe && (
         <p className="via-haber m-0">
-          <MoneyDisplay amount={via.haber} weight="semibold" />
+          {pendiente && <span className="text-sm font-normal text-slate-600">Importe de referencia · </span>}
+          <MoneyDisplay amount={importe} weight="semibold" />
           <span className="text-sm font-normal text-slate-600"> por mes, sin el bono</span>
         </p>
       )}
-      <Requisitos requisitos={via.requisitos} />
+      <Requisitos requisitos={requisitos} />
       {via.notas.length > 0 && (
         <ul className="m-0 grid gap-1 ps-5 text-sm text-slate-700">
           {via.notas.map((nota) => <li key={nota}>{nota}</li>)}
         </ul>
       )}
-      {via.a_confirmar.length > 0 && (
-        <details className="text-sm">
-          <summary className="cursor-pointer text-slate-800">
-            <CircleHelp aria-hidden="true" size={14} className="me-1 inline align-[-2px]" />
-            Lo que exige y Iusia no puede comprobar ({via.a_confirmar.length})
-          </summary>
-          <ul className="mt-1.5 grid gap-1 ps-5 text-slate-700">
-            {via.a_confirmar.map((item) => <li key={item}>{item}</li>)}
-          </ul>
-        </details>
-      )}
+      <CondicionesVia via={via} />
       <Fuente norma={via.norma} url={via.fuente_url} />
     </article>
   )
@@ -146,7 +162,7 @@ function ViaCard({ via }: { via: Alternativa }) {
 export function AccessRoutes({ result }: { result: HaberInicialResultado }) {
   const vias = result.alternativas
   if (!vias?.length) return null
-  const cumple = result.requisitos.every((r) => r.cumple)
+  const cumple = result.requisitos.length > 0 && result.requisitos.every((r) => r.cumple)
   return (
     <section id="vias-section" aria-labelledby="vias-heading" className="grid min-w-0 gap-3 scroll-mt-16">
       <div className="grid gap-1">
@@ -156,8 +172,8 @@ export function AccessRoutes({ result }: { result: HaberInicialResultado }) {
         </div>
         <p className="m-0 text-sm text-slate-700 prose-measure">
           {cumple
-            ? 'Con los mismos datos, también se puede pedir:'
-            : 'No se cumplen los requisitos de la prestación pedida: el haber de arriba es solo una referencia. Con los mismos datos:'}
+            ? 'Revisá qué requisitos se evaluaron para cada vía y cuáles faltan confirmar.'
+            : 'El haber de la prestación solicitada es de referencia. La consulta no acredita todos los requisitos. Revisá las alternativas y sus condiciones.'}
         </p>
       </div>
       <div className="moratoria-opciones">

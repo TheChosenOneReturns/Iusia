@@ -520,7 +520,15 @@ describe('Documento de una constancia (T-120)', () => {
     expect(pedidos[0].url).toBe('https://api.test/v1/casos/caso%201/constancias/cst_1/documento?formato=pdf')
     expect(pedidos[0].init?.credentials).toBe('include')
     expect([documento.nombre, documento.huella]).toEqual(['iusia-K3V9.pdf', 'sha256:abc'])
-    expect(await documento.archivo.text()).toBe('%PDF-1.7')
+    const text = typeof documento.archivo.text === 'function'
+      ? await documento.archivo.text()
+      : await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = () => resolve(String(reader.result ?? ''))
+          reader.onerror = () => reject(reader.error)
+          reader.readAsText(documento.archivo)
+        })
+    expect(text).toBe('%PDF-1.7')
   })
 
   it('un error del servidor llega con su mensaje', async () => {

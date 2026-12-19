@@ -1,22 +1,35 @@
 import { useEffect, useId, useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { ExternalLink, TrendingUp } from 'lucide-react'
+import { useQueries, useQuery } from '@tanstack/react-query'
+import { ChevronDown, ExternalLink, Plus, TrendingUp } from 'lucide-react'
 import { apiClient } from '../../api/client'
 import type { components } from '../../api/schema'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { InteractiveBarChart, type BarItem } from '../../components/ui/charts/InteractiveBarChart'
+import { InteractiveLineChart, type LineSeries } from '../../components/ui/charts/InteractiveLineChart'
+import { TONE_COLORS, type ChartTone, type StrokePattern } from '../../components/ui/charts/chartUtils'
 import { formatDecimal, formatPeriodo } from '../../lib/format'
 
 type Serie = components['schemas']['SerieIndice']
 type SerieDeIndice = components['schemas']['SerieDeIndice']
 type Punto = SerieDeIndice['puntos'][number]
+type Metrica = 'nivel' | 'variacion'
 
 /** Las series que el motor usa y para qué; `salarios_indec` todavía no está cargada (responde 404). */
-const series: { serie: Serie; nombre: string; usa: string }[] = [
-  { serie: 'ipc', nombre: 'IPC', usa: 'La movilidad mensual del DNU 274/2024 y la fórmula de la Ley 27.426.' },
-  { serie: 'ripte', nombre: 'RIPTE', usa: 'Las fórmulas de las Leyes 27.426 y 27.609.' },
-  { serie: 'tasa_pasiva_bcra', nombre: 'Tasa pasiva', usa: 'Los intereses de las sentencias, desde el último día de cada mes.' },
-  { serie: 'isbic', nombre: 'ISBIC', usa: 'La actualización judicial de las remuneraciones (Elliff, Blanco).' },
+const series: {
+  serie: Serie
+  nombre: string
+  usa: string
+  tone: ChartTone
+  pattern: StrokePattern
+}[] = [
+  { serie: 'ipc', nombre: 'IPC', usa: 'La movilidad mensual del DNU 274/2024 y la fórmula de la Ley 27.426.', tone: 'primary', pattern: 'solid' },
+  { serie: 'ripte', nombre: 'RIPTE', usa: 'Las fórmulas de las Leyes 27.426 y 27.609.', tone: 'official', pattern: 'solid' },
+  { serie: 'tasa_pasiva_bcra', nombre: 'Tasa pasiva', usa: 'Los intereses de las sentencias, desde el último día de cada mes.', tone: 'judicial', pattern: 'dashed' },
+  { serie: 'isbic', nombre: 'ISBIC', usa: 'La actualización judicial de las remuneraciones (Elliff, Blanco).', tone: 'amber', pattern: 'dotted' },
+  { serie: 'remuneraciones', nombre: 'Remuneraciones', usa: 'El índice combinado de la SSSS con el que el haber inicial actualiza los sueldos.', tone: 'rose', pattern: 'dashed' },
 ]
+
+const SERIES_BY_KEY = Object.fromEntries(series.map((s) => [s.serie, s])) as Record<Serie, (typeof series)[number]>
 
 const RANGOS = [
   { meses: 12, etiqueta: '12 meses' },
@@ -32,38 +45,224 @@ async function pedirSerie(serie: Serie, signal: AbortSignal) {
   return data
 }
 
-/** Dibuja los valores que devolvió la API en coordenadas de la pantalla. No calcula nada: solo los ubica. */
-function Grafico({ puntos, nombre }: { puntos: Punto[]; nombre: string }) {
-  const ancho = 640
-  const alto = 160
-  const valores = puntos.map((punto) => Number(punto.valor))
-  const minimo = Math.min(...valores)
-  const maximo = Math.max(...valores)
-  const escala = maximo - minimo || 1
-  const linea = valores
-    .map((valor, i) => `${((i / Math.max(valores.length - 1, 1)) * ancho).toFixed(1)},${(alto - 8 - ((valor - minimo) / escala) * (alto - 16)).toFixed(1)}`)
-    .join(' ')
+const formatPercent = (raw: string) => `${formatDecimal(raw)} %`
+
+function mapByPeriod(puntos: readonly Punto[]) {
+  const map = new Map<string, Punto>()
+  for (const punto of puntos) map.set(punto.periodo, punto)
+  return map
+}
+
+function IndicesGraficoPanel({
+  seriePrincipal,
+  enRango,
+  comparadas,
+  extras,
+  meses,
+  metrica,
+  onMetrica,
+  onToggleComparada,
+}: {
+  seriePrincipal: Serie
+  enRango: readonly Punto[]
+  comparadas: readonly Serie[]
+  extras: Partial<Record<Serie, { data?: SerieDeIndice; isPending: boolean; isError: boolean }>>
+  meses: number
+  metrica: Metrica
+  onMetrica: (metrica: Metrica) => void
+  onToggleComparada: (serie: Serie) => void
+}) {
+  const elegida = SERIES_BY_KEY[seriePrincipal]
+  const activeExtras = comparadas.filter((s) => extras[s]?.data)
+  const isComparing = comparadas.length > 0
+  const allowDualLevel = comparadas.length === 1
+  const effectiveMetrica: Metrica = comparadas.length > 1 ? 'variacion' : metrica
+  const canCompareChart = enRango.length > 1
+
+  const aligned = useMemo(() => {
+    if (!canCompareChart) return null
+    const primaryMap = mapByPeriod(enRango)
+    if (activeExtras.length === 0) {
+      return {
+        periods: enRango.map((p) => p.periodo),
+        maps: new Map<Serie, Map<string, Punto>>([[seriePrincipal, primaryMap]]),
+        missingOverlap: [] as string[],
+      }
+    }
+
+    const start = enRango[0].periodo
+    const end = enRango[enRango.length - 1].periodo
+    const periodSet = new Set<string>(enRango.map((p) => p.periodo))
+    const maps = new Map<Serie, Map<string, Punto>>([[seriePrincipal, primaryMap]])
+    const missingOverlap: string[] = []
+
+    for (const extraKey of activeExtras) {
+      const extraData = extras[extraKey]?.data
+      if (!extraData) continue
+      const fullMap = mapByPeriod(extraData.puntos)
+      maps.set(extraKey, fullMap)
+      let hits = 0
+      for (const pt of extraData.puntos) {
+        if (meses === 0 || (pt.periodo >= start && pt.periodo <= end)) {
+          periodSet.add(pt.periodo)
+          hits += 1
+        }
+      }
+      if (hits === 0) missingOverlap.push(SERIES_BY_KEY[extraKey].nombre)
+    }
+
+    const periods = Array.from(periodSet).sort()
+    return { periods, maps, missingOverlap }
+  }, [canCompareChart, enRango, activeExtras, extras, seriePrincipal, meses])
+
+  const lineSeries: LineSeries[] = useMemo(() => {
+    if (!aligned) return []
+    const keys: Serie[] = [seriePrincipal, ...activeExtras]
+    return keys.map((key, idx) => {
+      const meta = SERIES_BY_KEY[key]
+      const map = aligned.maps.get(key)
+      const isVariacion = effectiveMetrica === 'variacion'
+      return {
+        id: key,
+        label: meta.nombre,
+        shortLabel: meta.nombre,
+        tone: meta.tone,
+        pattern: meta.pattern,
+        area: idx === 0 && !isVariacion && activeExtras.length === 0,
+        formatValue: isVariacion ? formatPercent : formatDecimal,
+        values: aligned.periods.map((periodo) => {
+          const punto = map?.get(periodo)
+          if (!punto) return undefined
+          return isVariacion ? punto.variacion_mensual : punto.valor
+        }),
+      }
+    })
+  }, [aligned, seriePrincipal, activeExtras, effectiveMetrica])
+
+  const singleVariationBars: BarItem[] = useMemo(() => {
+    if (isComparing || effectiveMetrica !== 'variacion') return []
+    return enRango.flatMap((punto) =>
+      punto.variacion_mensual !== undefined
+        ? [{
+            id: punto.periodo,
+            label: formatPeriodo(punto.periodo),
+            shortLabel: formatPeriodo(punto.periodo),
+            value: punto.variacion_mensual,
+            tooltipRows: [{ label: 'Valor', value: formatDecimal(punto.valor) }],
+          }]
+        : [],
+    )
+  }, [enRango, isComparing, effectiveMetrica])
+
+  if (!canCompareChart) return null
+
+  const showBars = !isComparing && effectiveMetrica === 'variacion' && singleVariationBars.length > 0
+  const anyExtraPending = comparadas.some((s) => extras[s]?.isPending)
+  const failedExtras = comparadas.filter((s) => extras[s]?.isError).map((s) => SERIES_BY_KEY[s].nombre)
+
   return (
-    <figure className="indices-grafico m-0" aria-label={`${nombre}: de ${formatPeriodo(puntos[0].periodo)} a ${formatPeriodo(puntos.at(-1)!.periodo)}`}>
-      <svg viewBox={`0 0 ${ancho} ${alto}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <polyline points={`0,${alto} ${linea} ${ancho},${alto}`} className="indices-grafico-area" />
-        <polyline points={linea} className="indices-grafico-linea" vectorEffect="non-scaling-stroke" />
-      </svg>
-      <figcaption className="indices-grafico-pie">
-        <span>{formatPeriodo(puntos[0].periodo)}</span>
-        <span>{formatPeriodo(puntos.at(-1)!.periodo)}</span>
-      </figcaption>
-    </figure>
+    <div className="indices-grafico grid gap-3">
+      <div className="indices-grafico-controles">
+        <div role="group" aria-label="Métrica del gráfico" className="segmented-group indices-metrica">
+          <button
+            type="button"
+            className="segmented-btn"
+            aria-pressed={effectiveMetrica === 'nivel'}
+            disabled={comparadas.length > 1}
+            title={comparadas.length > 1 ? 'Con 3 o más series se compara la variación mensual (%)' : undefined}
+            onClick={() => onMetrica('nivel')}
+          >
+            {allowDualLevel ? 'Nivel (doble eje)' : 'Nivel del índice'}
+          </button>
+          <button
+            type="button"
+            className="segmented-btn"
+            aria-pressed={effectiveMetrica === 'variacion'}
+            onClick={() => onMetrica('variacion')}
+          >
+            Variación mensual (%)
+          </button>
+        </div>
+
+        <div role="group" aria-label="Comparar en el gráfico" className="indices-comparar-chips">
+          <span className="text-xs font-semibold text-slate-600">Comparar con:</span>
+          {series
+            .filter((item) => item.serie !== seriePrincipal)
+            .map((item) => {
+              const active = comparadas.includes(item.serie)
+              return (
+                <button
+                  key={item.serie}
+                  type="button"
+                  aria-label={`Comparar con ${item.nombre}`}
+                  aria-pressed={active}
+                  className="indices-chip"
+                  data-active={active || undefined}
+                  onClick={() => onToggleComparada(item.serie)}
+                >
+                  {active
+                    ? <span aria-hidden="true" className="iusia-chart-dot-chip" style={{ background: TONE_COLORS[item.tone] }} />
+                    : <Plus aria-hidden="true" size={13} strokeWidth={2.2} />}
+                  <span>{item.nombre}</span>
+                </button>
+              )
+            })}
+        </div>
+      </div>
+
+      {anyExtraPending && (
+        <p role="status" className="m-0 text-xs text-slate-600">Cargando serie para comparar…</p>
+      )}
+      {failedExtras.length > 0 && (
+        <p role="status" className="m-0 text-xs text-danger">
+          No se pudo cargar para comparar: {failedExtras.join(', ')}.
+        </p>
+      )}
+      {aligned && aligned.missingOverlap.length > 0 && (
+        <p role="status" className="m-0 text-xs text-slate-600">
+          En este rango ({formatPeriodo(enRango[0].periodo)} a {formatPeriodo(enRango[enRango.length - 1].periodo)}) no hay períodos superpuestos para {aligned.missingOverlap.join(', ')}. Probá «Toda la serie» en el selector de período.
+        </p>
+      )}
+
+      {showBars ? (
+        <InteractiveBarChart
+          mode="divergent"
+          items={singleVariationBars}
+          formatValue={formatPercent}
+          ariaLabel={`Variación mensual porcentual de ${elegida.nombre}. Usá las flechas para recorrer los períodos.`}
+          legend={[{ label: `${elegida.nombre} (variación mensual)`, tone: elegida.tone }]}
+          chartKey={`bar-${seriePrincipal}-${meses}`}
+        />
+      ) : aligned ? (
+        <InteractiveLineChart
+          periods={aligned.periods}
+          series={lineSeries}
+          dualAxis={allowDualLevel && effectiveMetrica === 'nivel' && lineSeries.length === 2}
+          zeroBaseline={effectiveMetrica === 'variacion'}
+          ariaLabel={`Gráfico comparativo de ${lineSeries.map((s) => s.label).join(' y ')}. Usá las flechas para recorrer los períodos.`}
+          chartKey={`line-${seriePrincipal}-${activeExtras.join(',')}-${meses}-${effectiveMetrica}`}
+          tooltipExtras={!isComparing && effectiveMetrica === 'nivel'
+            ? (idx) => {
+                const v = enRango[idx]?.variacion_mensual
+                return v !== undefined ? [{ label: 'Variación del mes', value: formatPercent(v) }] : []
+              }
+            : undefined}
+        />
+      ) : null}
+    </div>
   )
 }
 
 /**
  * Índices oficiales (DESIGN.md §11.14): las series con que calcula el motor, con su fuente, para explicar de dónde
- * sale un coeficiente. Muestra los valores y las variaciones tal como los devuelve `GET /v1/indices/{serie}`.
+ * sale un coeficiente. Muestra los valores y las variaciones tal como los devuelve `GET /v1/indices/{serie}`, y
+ * permite superponer series para compararlas bajo demanda.
  */
 export function IndicesPage() {
   const [serie, setSerie] = useState<Serie>('ipc')
   const [meses, setMeses] = useState<number>(24)
+  const [comparadas, setComparadas] = useState<Serie[]>([])
+  const [metrica, setMetrica] = useState<Metrica>('nivel')
   const [todas, setTodas] = useState(false)
   const grupo = useId()
 
@@ -75,7 +274,41 @@ export function IndicesPage() {
     staleTime: 10 * 60 * 1000,
     retry: false,
   })
-  const elegida = series.find((item) => item.serie === serie)!
+
+  const extraQueries = useQueries({
+    queries: comparadas.map((extraSerie) => ({
+      queryKey: ['indice', extraSerie],
+      queryFn: ({ signal }: { signal: AbortSignal }) => pedirSerie(extraSerie, signal),
+      staleTime: 10 * 60 * 1000,
+      retry: false,
+    })),
+  })
+
+  const extrasBySerie = useMemo(() => {
+    const out: Partial<Record<Serie, { data?: SerieDeIndice; isPending: boolean; isError: boolean }>> = {}
+    comparadas.forEach((s, index) => {
+      const q = extraQueries[index]
+      if (q) out[s] = { data: q.data, isPending: q.isPending, isError: q.isError }
+    })
+    return out
+  }, [comparadas, extraQueries])
+
+  function selectMainSerie(next: Serie) {
+    setSerie(next)
+    setComparadas((current) => current.filter((s) => s !== next))
+  }
+
+  function toggleComparada(target: Serie) {
+    setComparadas((current) => {
+      const exists = current.includes(target)
+      const next = exists ? current.filter((s) => s !== target) : [...current, target]
+      if (current.length === 0 && next.length > 0) setMetrica('variacion')
+      else if (next.length === 0 && current.length > 0) setMetrica('nivel')
+      return next
+    })
+  }
+
+  const elegida = SERIES_BY_KEY[serie]
   const datos = consulta.data
   const enRango = useMemo(() => (datos ? (meses ? datos.puntos.slice(-meses) : datos.puntos) : []), [datos, meses])
   const filas = useMemo(() => [...enRango].reverse(), [enRango])
@@ -93,16 +326,19 @@ export function IndicesPage() {
           <span id={`${grupo}-serie`} className="visually-hidden">Serie</span>
           {series.map((item) => (
             <button key={item.serie} type="button" aria-pressed={serie === item.serie} className="segmented-btn"
-              onClick={() => setSerie(item.serie)}>
+              onClick={() => selectMainSerie(item.serie)}>
               {item.nombre}
             </button>
           ))}
         </div>
         <label className="indices-rango">
           <span className="text-sm font-semibold text-slate-800">Período</span>
-          <select value={meses} onChange={(event) => setMeses(Number(event.target.value))} className="wizard-control min-h-11 rounded-md border px-3 py-2 text-base">
-            {RANGOS.map((rango) => <option key={rango.meses} value={rango.meses}>{rango.etiqueta}</option>)}
-          </select>
+          <div className="campo-desplegable min-w-44">
+            <select value={meses} onChange={(event) => setMeses(Number(event.target.value))} className="wizard-control min-h-11 w-full min-w-0 rounded-md border px-3 py-2 text-base">
+              {RANGOS.map((rango) => <option key={rango.meses} value={rango.meses}>{rango.etiqueta}</option>)}
+            </select>
+            <ChevronDown aria-hidden="true" size={17} className="campo-desplegable-chevron" />
+          </div>
         </label>
       </div>
 
@@ -130,7 +366,16 @@ export function IndicesPage() {
                 </dd>
               </div>
             </dl>
-            {enRango.length > 1 && <Grafico key={`${serie}-${meses}`} puntos={enRango} nombre={elegida.nombre} />}
+            <IndicesGraficoPanel
+              seriePrincipal={serie}
+              enRango={enRango}
+              comparadas={comparadas}
+              extras={extrasBySerie}
+              meses={meses}
+              metrica={metrica}
+              onMetrica={setMetrica}
+              onToggleComparada={toggleComparada}
+            />
           </section>
 
           <section aria-labelledby="indices-tabla" className="surface grid gap-3 p-4 sm:p-6">

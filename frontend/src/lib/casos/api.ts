@@ -321,9 +321,10 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
         guardados.set(creado.id, new Map())
         return sincronizar(creado, resultados)
       },
-      async guardar(id, { snapshot, version }) {
+      async guardar(id, { snapshot, version, nombre }) {
         const { borrador, resultados } = separar(snapshot)
-        const modificado = await pedir<CasoApi>('PATCH', `/v1/casos/${encodeURIComponent(id)}`, { cuerpo: { borrador }, ifMatch: version })
+        const cuerpo = { borrador, ...(nombre?.trim() ? { nombre: nombre.trim() } : {}) }
+        const modificado = await pedir<CasoApi>('PATCH', `/v1/casos/${encodeURIComponent(id)}`, { cuerpo, ifMatch: version })
         return sincronizar(modificado, resultados)
       },
       async guardarBorrador(id, { snapshot, version, nombre }) {

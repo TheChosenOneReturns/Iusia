@@ -90,11 +90,11 @@ describe('Gráfico de movilidad', () => {
     await user.keyboard('{End}')
     const last = legal.meses[legal.meses.length - 1]
     const [year, month] = last.periodo.split('-')
-    expect(within(chart).getByText(new RegExp(`^${month}/${year}: criterio legal \\$ `))).toBeInTheDocument()
+    expect(within(chart).getByText(new RegExp(`^${month}/${year}: (?:Legal|criterio legal) \\$ `))).toBeInTheDocument()
 
     await user.keyboard('{Home}')
     const [baseYear, baseMonth] = legal.periodo_base.split('-')
-    expect(within(chart).getByText(new RegExp(`^${baseMonth}/${baseYear}: criterio legal`))).toBeInTheDocument()
+    expect(within(chart).getByText(new RegExp(`^${baseMonth}/${baseYear}: (?:Legal|criterio legal)`))).toBeInTheDocument()
   })
 })
 

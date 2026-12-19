@@ -1,6 +1,7 @@
-import { CheckCircle2, Circle, Eye, EyeOff } from 'lucide-react'
+import { CheckCircle2, Circle, Eye, EyeOff, Lock, Mail, Scale, ShieldCheck, TrendingUp, User, type LucideIcon } from 'lucide-react'
 import { lazy, Suspense, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { ThemeSwitcher } from '../../components/ui/ThemeSwitcher'
 import { olvidarToken, tokenDelEnlace, type RutaDeEnlace } from '../../lib/casos/enlace'
 import { avisarALaPestana, errorDelFragmento, mensajeErrorGoogle, RUTA_VENTANA_GOOGLE } from '../../lib/casos/google'
 import { BotonGoogle } from '../../components/ui/BotonGoogle'
@@ -15,7 +16,7 @@ import { Marca } from '../../components/brand/Marca'
 import { Mazo } from '../../components/brand/Mazo'
 import { NombreIusia } from '../../components/brand/NombreIusia'
 import { IMPACTO_MS, movimientoPermitido } from '../../lib/movimiento'
-import { usePrimeraVez } from '../../components/elenco/entradas'
+import { usePrimeraVez } from '../../lib/entradas'
 
 // El palacio que se construye viaja aparte (90 KB de trazos) y no frena el formulario.
 const cargarPalacio = () => import('../../components/brand/palacio/PalacioEnObra')
@@ -26,13 +27,20 @@ function safeReturn(value: string | null) {
   return value && value.startsWith('/') && !value.startsWith('//') ? value : '/inicio'
 }
 
+const PILARES_ACCESO = [
+  { icono: Scale, titulo: 'Haber inicial', texto: 'Ley 24.241 y criterio judicial ISBIC' },
+  { icono: TrendingUp, titulo: 'Movilidad y liquidación', texto: 'Mes a mes con intereses' },
+  { icono: ShieldCheck, titulo: 'Trazabilidad auditable', texto: 'Cada fórmula con su norma oficial' },
+] as const
+
 /**
- * Dos mitades en escritorio (DESIGN.md §11.1): la noche violeta con el tribunal grabado, la marca y el mazo, y el
- * formulario sobre papel. Al llegar, la columna se levanta y el mazo golpea en silencio cuando el sello se imprime;
- * `golpe` lo hace golpear de nuevo, con sonido (al ingresar).
+ * Dos mitades en escritorio (DESIGN.md §11.1): la noche violeta con el tribunal grabado, aurora sutil, pilares que
+ * rotan, la marca y el mazo, y la tarjeta del formulario sobre papel. Al llegar, la columna se levanta y el mazo golpea
+ * en silencio cuando el sello se imprime; `golpe` lo hace golpear de nuevo, con sonido (al ingresar).
  */
 function AccessLayout({ title, intro, children, golpe = 0 }: { title: string; intro: ReactNode; children: ReactNode; golpe?: number }) {
   const [hidden, setHidden] = useState(false)
+  const [pilarActivo, setPilarActivo] = useState(0)
   // Se construye la primera vez de la carga; al pasar de «Ingresar» a «Crear cuenta» aparece ya construido.
   const primeraVez = usePrimeraVez('acceso-palacio')
   // El palacio llega cuando el navegador queda libre: primero el formulario, que es lo que se usa. Sin un motor que
@@ -56,6 +64,13 @@ function AccessLayout({ title, intro, children, golpe = 0 }: { title: string; in
     const golpeInicial = window.setTimeout(() => setLlegada(1), 840)
     return () => window.clearTimeout(golpeInicial)
   }, [])
+  useEffect(() => {
+    if (hidden || !movimientoPermitido()) return
+    const timer = window.setInterval(() => {
+      setPilarActivo((actual) => (actual + 1) % PILARES_ACCESO.length)
+    }, 4800)
+    return () => window.clearInterval(timer)
+  }, [hidden])
   // Fuera del marco nadie pone el título de la pestaña: lo pone cada pantalla de acceso.
   useEffect(() => {
     document.title = `${title} | Iusia`
@@ -69,6 +84,7 @@ function AccessLayout({ title, intro, children, golpe = 0 }: { title: string; in
   return (
     <div className="acceso">
       <aside className="acceso-tinta" data-paused={hidden || undefined} data-obra={primeraVez || undefined} aria-hidden="true">
+        <span className="acceso-aurora" />
         {/* El palacio que se construye (DESIGN.md §11.1), en su propio chunk. */}
         {palacio && (
           <Suspense fallback={null}>
@@ -84,12 +100,30 @@ function AccessLayout({ title, intro, children, golpe = 0 }: { title: string; in
             </span>
             <p className="acceso-nombre-grande"><NombreIusia /></p>
           </div>
-          <p className="acceso-lema">Cada monto, con su fórmula, su norma y su fuente.</p>
+          <p className="acceso-lema">Cálculos previsionales con trazabilidad normativa paso a paso.</p>
+          <div className="acceso-pilares">
+            {PILARES_ACCESO.map(({ icono: Icono, titulo, texto }, index) => (
+              <div key={titulo} className="acceso-pilar" data-activo={index === pilarActivo || undefined}>
+                <span className="acceso-pilar-icono"><Icono size={16} strokeWidth={1.85} /></span>
+                <span className="acceso-pilar-texto">
+                  <strong>{titulo}</strong>
+                  <span>{texto}</span>
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       </aside>
       <main className="acceso-papel">
-        <div className="acceso-formulario">
-          <Mazo golpe={golpe > 0 ? golpe + 1 : llegada} sonar={golpe > 0} tamano={112} className="acceso-mazo" />
+        <span className="acceso-papel-fondo" aria-hidden="true" />
+        <div className="acceso-papel-tema">
+          <ThemeSwitcher barra />
+        </div>
+        <div className="acceso-formulario acceso-card">
+          <div className="acceso-cabecera">
+            <Mazo golpe={golpe > 0 ? golpe + 1 : llegada} sonar={golpe > 0} tamano={104} className="acceso-mazo" />
+            <span className="acceso-eyebrow">Acceso profesional</span>
+          </div>
           <h1 id="main-heading" tabIndex={-1} className="display-heading m-0">{title}</h1>
           <p className="m-0 text-slate-700">{intro}</p>
           {children}
@@ -99,7 +133,7 @@ function AccessLayout({ title, intro, children, golpe = 0 }: { title: string; in
   )
 }
 
-function Field({ id, label, type = 'text', autoComplete, inputMode, value, onChange, error, describedBy, children }: {
+function Field({ id, label, type = 'text', autoComplete, inputMode, value, onChange, error, describedBy, icon: Icon, children }: {
   id: string
   label: string
   type?: string
@@ -109,12 +143,18 @@ function Field({ id, label, type = 'text', autoComplete, inputMode, value, onCha
   onChange: (value: string) => void
   error?: string
   describedBy?: string
+  icon?: LucideIcon
   children?: ReactNode
 }) {
   return (
     <div className="grid gap-1">
       <label htmlFor={id} className="text-sm font-semibold text-slate-800">{label}</label>
-      <div className="acceso-campo">
+      <div className="acceso-campo" data-con-icono={Boolean(Icon) || undefined}>
+        {Icon && (
+          <span className="acceso-campo-icono" aria-hidden="true">
+            <Icon size={17} strokeWidth={1.85} />
+          </span>
+        )}
         <input id={id} name={id} type={type} autoComplete={autoComplete} inputMode={inputMode} required value={value}
           aria-invalid={Boolean(error)} aria-describedby={[error && `${id}-error`, describedBy].filter(Boolean).join(' ') || undefined}
           onChange={(event) => onChange(event.target.value)}
@@ -252,9 +292,9 @@ export function IngresarPage() {
       <form method="post" noValidate onSubmit={(event) => void submit(event)} className="grid gap-4" aria-label="Ingresar">
         {errorGoogle && <p role="alert" className="callout-banner is-danger m-0">{mensajeErrorGoogle(errorGoogle)}</p>}
         {Object.keys(errors).length > 0 && <ErrorSummary errors={errors} title="Revisá estos campos" />}
-        <Field id="correo" label="Correo" type="email" autoComplete="email" inputMode="email" value={correo}
+        <Field id="correo" label="Correo" type="email" autoComplete="email" inputMode="email" value={correo} icon={Mail}
           onChange={(value) => { setCorreo(value); setErrors({}) }} error={errors.correo} />
-        <Field id="contrasena" label="Contraseña" type={visible ? 'text' : 'password'} autoComplete="current-password"
+        <Field id="contrasena" label="Contraseña" type={visible ? 'text' : 'password'} autoComplete="current-password" icon={Lock}
           value={contrasena} onChange={(value) => { setContrasena(value); setErrors({}) }} error={errors.contrasena}>
           <PasswordToggle visible={visible} onToggle={() => setVisible(!visible)} />
         </Field>
@@ -288,7 +328,7 @@ export function NewPassword({ id = 'contrasena', label = 'Contraseña', value, o
   const [visible, setVisible] = useState(false)
   return (
     <>
-      <Field id={id} label={label} type={visible ? 'text' : 'password'} autoComplete="new-password"
+      <Field id={id} label={label} type={visible ? 'text' : 'password'} autoComplete="new-password" icon={Lock}
         value={value} onChange={onChange} error={error} describedBy={requirementsId}>
         <PasswordToggle visible={visible} onToggle={() => setVisible(!visible)} />
       </Field>
@@ -367,8 +407,8 @@ export function CrearCuentaPage() {
     <AccessLayout title="Crear una cuenta" intro="Con tu cuenta usás Iusia y guardás tus casos y los de tu estudio.">
       <form method="post" noValidate onSubmit={(event) => void submit(event)} className="grid gap-4" aria-label="Crear una cuenta">
         {Object.keys(errors).length > 0 && <ErrorSummary errors={errors} title="Revisá estos campos" />}
-        <Field id="nombre" label="Nombre y apellido" autoComplete="name" value={datos.nombre} onChange={(nombre) => edit({ nombre })} error={errors.nombre} />
-        <Field id="correo" label="Correo" type="email" autoComplete="email" inputMode="email" value={datos.correo}
+        <Field id="nombre" label="Nombre y apellido" autoComplete="name" icon={User} value={datos.nombre} onChange={(nombre) => edit({ nombre })} error={errors.nombre} />
+        <Field id="correo" label="Correo" type="email" autoComplete="email" inputMode="email" icon={Mail} value={datos.correo}
           onChange={(correo) => edit({ correo })} error={errors.correo} />
         <NewPassword value={datos.contrasena} onChange={(contrasena) => edit({ contrasena })} error={errors.contrasena} />
         <label className="flex min-h-11 items-start gap-3 text-sm">
@@ -408,7 +448,7 @@ function PedirEnlace({ label, accion }: { label: string; accion: (correo: string
   if (sent) return <p role="status" className="callout-banner m-0">Si hay una cuenta con ese correo, te enviamos un enlace. Revisá también la carpeta de correo no deseado.</p>
   return (
     <form method="post" noValidate onSubmit={(event) => void submit(event)} className="grid gap-4" aria-label={label}>
-      <Field id="correo" label="Correo" type="email" autoComplete="email" inputMode="email" value={correo}
+      <Field id="correo" label="Correo" type="email" autoComplete="email" inputMode="email" icon={Mail} value={correo}
         onChange={(value) => { setCorreo(value); setError('') }} error={error} />
       <button type="submit" className="inicio-primario justify-self-stretch justify-center">Enviar el enlace</button>
     </form>
@@ -667,7 +707,7 @@ export function InvitacionPage() {
           <span className="text-sm font-semibold text-slate-800">Correo</span>
           <span className="text-base text-slate-950">{invitacion.correo}</span>
         </div>
-        <Field id="nombre" label="Nombre y apellido" autoComplete="name" value={datos.nombre}
+        <Field id="nombre" label="Nombre y apellido" autoComplete="name" icon={User} value={datos.nombre}
           onChange={(nombre) => { setDatos({ ...datos, nombre }); setErrors({}) }} error={errors.nombre} />
         <NewPassword value={datos.contrasena} onChange={(contrasena) => { setDatos({ ...datos, contrasena }); setErrors({}) }} error={errors.contrasena} />
         <label className="flex min-h-11 items-start gap-3 text-sm">

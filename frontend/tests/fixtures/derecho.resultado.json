@@ -1,0 +1,96 @@
+{
+  "summary": "Varón de 65 años con 31 años con aportes: cumple todos los requisitos para jubilación ordinaria",
+  "value": {
+    "estado_derecho": "cumple",
+    "tiene_derecho": true,
+    "cumple_prestacion": true,
+    "prestacion": "jubilacion_ordinaria",
+    "via_acceso": "aportes",
+    "resumen": "Cumple los requisitos de jubilación ordinaria al 31/10/2026.",
+    "fecha_evaluacion": "2026-10-31",
+    "edad_actual": 65,
+    "edad_exigida": "65.00",
+    "anios_faltantes_edad": 0,
+    "servicios": {
+      "anios_con_aportes": 31,
+      "meses_con_aportes": 374,
+      "anios_pc": 6,
+      "anios_pap": 25,
+      "anios_por_hijos": 0,
+      "anios_por_exceso_edad": 0,
+      "anios_acreditados_total": 31,
+      "anios_exigidos": 30,
+      "anios_faltantes": 0,
+      "meses_faltantes": 0
+    },
+    "requisitos": [
+      {
+        "requisito": "Edad",
+        "cumple": true,
+        "detalle": "65 años al cese; se exigen 65 (varón)."
+      },
+      {
+        "requisito": "Servicios con aportes",
+        "cumple": true,
+        "detalle": "31 años; se exigen 30."
+      }
+    ],
+    "alternativas": [
+      {
+        "prestacion": "edad_avanzada",
+        "disponible": false,
+        "requisitos": [
+          {
+            "requisito": "Edad",
+            "cumple": false,
+            "detalle": "65 años al cese; se exigen 70 (edad avanzada)."
+          },
+          {
+            "requisito": "Servicios con aportes",
+            "cumple": true,
+            "detalle": "31 años; se exigen 10."
+          },
+          {
+            "requisito": "Aportes recientes",
+            "cumple": true,
+            "detalle": "7 años con aportes en los 8 años previos al cese; se exigen 5."
+          }
+        ],
+        "a_confirmar": [],
+        "notas": [
+          "La PBU entra al 70 % (art. 34 bis ap. 3); la PC y la PAP, completas.",
+          "Es incompatible con cualquier jubilación, pensión o retiro, salvo que opte por esta (art. 34 bis ap. 4)."
+        ],
+        "norma": "Ley 24.241 art. 34 bis",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
+      }
+    ],
+    "puede_analizar_moratoria": false,
+    "trazabilidad": [
+      {
+        "paso": "Edad al evaluar el derecho",
+        "valor": "65",
+        "unidad": "anios",
+        "formula": "65 años al 31/10/2026; se exigen 65 años",
+        "norma": "Ley 24.241 art. 19"
+      },
+      {
+        "paso": "Servicios y acreditación",
+        "valor": "31",
+        "unidad": "anios",
+        "formula": "31 años con aportes = 31 años (de 30 exigidos · 374 meses efectivos)",
+        "norma": "Ley 24.241 arts. 19, 22 bis y 38 · Decreto 475/2021"
+      },
+      {
+        "paso": "Evaluación final del derecho",
+        "valor": "cumple",
+        "unidad": "texto",
+        "formula": "Cumple los requisitos de jubilación ordinaria al 31/10/2026.",
+        "norma": "Ley 24.241 arts. 19, 22 bis y 38 · Decreto 475/2021"
+      }
+    ],
+    "advertencias": [],
+    "via_recomendada": "jubilacion_ordinaria",
+    "criterios": []
+  }
+}

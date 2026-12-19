@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, Check, Download } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
+import { ArrowLeft, ArrowRight, Briefcase, Check, ChevronDown, Coins, Download, Plus, Search } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import type { ZodIssue } from 'zod'
 import { apiEnv } from '../../api/client'
@@ -81,6 +81,12 @@ const careFields = {
 const primaryButton = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary shadow-xs hover:bg-primary-hover cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-colors'
 const fieldGrid = 'grid min-w-0 gap-4 sm:grid-cols-2'
 const rowBox = 'grid min-w-0 gap-3 rounded-lg border border-slate-200 bg-slate-50/45 p-3 sm:p-4'
+
+export interface WizardNavigationRequest {
+  step: number
+  fieldId?: string
+  seq: number
+}
 
 export interface CaseDraftSnapshot {
   prestacion: CaseDetails['prestacion']
@@ -240,7 +246,7 @@ function CaseReview({ request }: { request: CaseRequest }) {
         )}
         {request.otras_prestaciones !== undefined && (
           <div>
-            <dt className="text-sm text-slate-600">Otras prestaciones (solo para el bono)</dt>
+            <dt className="text-sm text-slate-600">Otras prestaciones declaradas para el bono y la evaluación de la PUAM</dt>
             <dd className="m-0 font-medium tabular-amount">{formatPesos(request.otras_prestaciones)}</dd>
           </div>
         )}
@@ -326,9 +332,11 @@ const emptyCaseDetails: CaseDetails = {
 export function CaseWizard({
   onCalculated,
   onSnapshotChange,
+  navigationRequest,
 }: {
   onCalculated: (calculation: InitialCalculation) => void
   onSnapshotChange?: (snapshot: CaseDraftSnapshot) => void
+  navigationRequest?: WizardNavigationRequest
 }) {
   const navigate = useNavigate()
   // El borrador vive en el caso (lib/caso): volver a la carga desde un resultado no borra nada (DESIGN.md §3.2).
@@ -345,6 +353,10 @@ export function CaseWizard({
   const [average, setAverage] = useCaseField('carga.promedio', '')
   const [busy, setBusy] = useState(false)
   const [errors, setErrors] = useState<Errors>({})
+  const [servicesOpen, setServicesOpen] = useState(false)
+  const [serviceFilter, setServiceFilter] = useState<'todos' | 'con_aportes' | 'sin_aportes' | 'especiales'>('todos')
+  const [paysOpen, setPaysOpen] = useState(false)
+  const [payFilter, setPayFilter] = useState('')
   const [savedRequest, setRequest] = useCaseField<CaseRequest | undefined>('carga.solicitud', undefined)
   const revisable = solicitudRevisable(savedRequest)
   const request = revisable?.servicios.some((service) => !service.moratoria && service.regimen_moratoria)
@@ -372,6 +384,8 @@ export function CaseWizard({
   const errorSummary = useRef<HTMLDivElement>(null)
   const stepsWrapRef = useRef<HTMLDivElement>(null)
   const focusOnUpdate = useRef<'step' | 'errors' | null>(null)
+  const pendingFieldFocus = useRef<string | undefined>(undefined)
+  const lastNavSeq = useRef(0)
   const showRegime = caseDetails.prestacion === 'jubilacion_ordinaria'
   const isLey27675 = caseDetails.prestacion === 'jubilacion_ley_27675'
   const hasRegimeStep = showRegime && regime.regimen !== 'general'
@@ -381,6 +395,15 @@ export function CaseWizard({
   // Un caso antiguo puede apuntar a Revisión sin solicitud. Conservá el borrador y volvé a validarlo.
   const step = availableStep === 3 && !request ? 0 : availableStep
   const stepIndex = order.indexOf(step)
+  const inferredMaxStep = request
+    ? 3
+    : payRows.length > 0 || average.trim() !== ''
+      ? 2
+      : services.length > 0
+        ? 1
+        : 0
+  const [maxVisitedStep, setMaxVisitedStep] = useState(() => Math.max(step, inferredMaxStep))
+  const effectiveMaxStep = Math.max(maxVisitedStep, step, inferredMaxStep)
   const canUseDifferential = showRegime && regime.regimen === 'general'
   const differential = useDifferentialDraft({ services, changeService, enabled: canUseDifferential })
   const hasDifferential = differential.regimes.length > 0
@@ -390,6 +413,60 @@ export function CaseWizard({
   const emptyCase = services.length === 0 && payRows.length === 0 && !caseDetails.periodo_alta && !caseDetails.fecha_cese
   // El motor dice qué dato corregir (T-64): la fecha de cese lleva de vuelta a ese campo.
   const ceseProblem = apiError?.detalles?.find(({ campo }) => campo === 'fecha_cese')?.problema
+
+  const hasServiceErrors = Object.keys(errors).some((key) => key.startsWith('servicios.'))
+  const hasPayErrors = Object.keys(errors).some((key) => key.startsWith('remuneraciones.'))
+  const showServicesList = servicesOpen || services.length <= 2 || hasServiceErrors
+  const showPaysList = paysOpen || payRows.length <= 3 || hasPayErrors
+
+  const servicesOverview = useMemo(() => {
+    const validDates = services.flatMap((s) => [s.desde, s.hasta]).filter(Boolean).sort()
+    const conAportes = services.filter((s) => s.con_aportes).length
+    const sinAportes = services.length - conAportes
+    const moratorias = services.filter((s) => s.moratoria).length
+    const diferenciales = services.filter((s) => Boolean(s.regimen_diferencial)).length
+    return {
+      rango: validDates.length > 1 ? `${formatIsoDate(validDates[0])} al ${formatIsoDate(validDates[validDates.length - 1])}` : undefined,
+      conAportes,
+      sinAportes,
+      moratorias,
+      diferenciales,
+    }
+  }, [services])
+
+  const paysOverview = useMemo(() => {
+    const validPeriods = payRows.map((p) => p.periodo).filter(Boolean).sort()
+    const conSac = payRows.filter((p) => Boolean(p.sac)).length
+    return {
+      rango: validPeriods.length > 1
+        ? `${formatPeriodo(validPeriods[0])} a ${formatPeriodo(validPeriods[validPeriods.length - 1])}`
+        : validPeriods.length === 1
+          ? formatPeriodo(validPeriods[0])
+          : undefined,
+      conSac,
+    }
+  }, [payRows])
+
+  const visibleServices = useMemo(() => {
+    return services
+      .map((service, index) => ({ service, index }))
+      .filter(({ service }) => {
+        if (hasServiceErrors || serviceFilter === 'todos') return true
+        if (serviceFilter === 'con_aportes') return service.con_aportes
+        if (serviceFilter === 'sin_aportes') return !service.con_aportes
+        return Boolean(service.moratoria || service.regimen_diferencial)
+      })
+  }, [services, serviceFilter, hasServiceErrors])
+
+  const visiblePayRows = useMemo(() => {
+    const q = hasPayErrors ? '' : payFilter.trim().toLowerCase()
+    if (!q) return payRows
+    return payRows.filter((row) =>
+      formatPeriodo(row.periodo).includes(q)
+      || row.periodo.includes(q)
+      || (row.tipo ?? 'dependencia').includes(q),
+    )
+  }, [payRows, payFilter, hasPayErrors])
 
   useEffect(() => {
     if (!onSnapshotChange) return
@@ -425,6 +502,17 @@ export function CaseWizard({
   ])
 
   useLayoutEffect(() => {
+    const fieldId = pendingFieldFocus.current
+    if (fieldId) {
+      pendingFieldFocus.current = undefined
+      focusOnUpdate.current = null
+      const target = document.getElementById(fieldId)
+      if (target) {
+        target.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+        target.focus()
+        return
+      }
+    }
     if (focusOnUpdate.current === 'step') heading.current?.focus()
     if (focusOnUpdate.current === 'errors') errorSummary.current?.focus()
     focusOnUpdate.current = null
@@ -483,6 +571,7 @@ export function CaseWizard({
     focusOnUpdate.current = 'step'
     setErrors({})
     setDirection(next > step ? 'forward' : 'back')
+    setMaxVisitedStep((current) => Math.max(current, next))
     setStep(next)
   }
 
@@ -557,6 +646,113 @@ export function CaseWizard({
     clearErrors(...Object.keys(change).map((key) => 'remuneraciones.' + index + '.' + key))
   }
 
+  function validateThroughStep(checkUntilStep: number) {
+    const details = detailsSchema.safeParse({
+      ...caseDetails,
+      fecha_solicitud: isLey27675 ? requestDate : undefined,
+      fecha_diagnostico: isLey27675 ? caseDetails.fecha_diagnostico ?? '' : undefined,
+      afiliado: {
+        ...caseDetails.afiliado,
+        hijos: showCare ? caseDetails.afiliado.hijos : undefined,
+      },
+    })
+    // Con régimen especial, sus datos se validan en su propio paso: en los datos del caso todavía no se cargaron.
+    const validatesRegimeNow = showRegime && (checkUntilStep > 0 || !hasRegimeStep)
+    const validatedRegime = parseRegime(validatesRegimeNow ? regime : initialRegimeDraft, details.data?.fecha_cese)
+    if (!details.success || !validatedRegime.success) {
+      showErrors([
+        ...(!details.success ? details.error.issues : []),
+        ...(!validatedRegime.success ? validatedRegime.issues : []),
+      ])
+      return false
+    }
+    if (checkUntilStep >= 1) {
+      if (hasDifferential && !canUseDifferential) {
+        showErrors([{
+          code: 'custom', path: ['servicios'],
+          message: isLey27675
+            ? 'La jubilación de la Ley 27.675 no se combina con servicios diferenciales: dejalos como servicio común o cambiá la prestación.'
+            : 'Los servicios diferenciales requieren jubilación ordinaria y régimen general.',
+        }])
+        return false
+      }
+      const choiceIssues = differential.choiceIssues(details.data.afiliado.sexo)
+      if (choiceIssues.length > 0) {
+        showErrors(choiceIssues)
+        return false
+      }
+      const parsedServices = servicesSchema.safeParse({
+        ...differential.payload(),
+        fecha_solicitud: differential.showsRequestDate && requestDate ? requestDate : undefined,
+      })
+      const modalityIssues = differential.modalityIssues()
+      if (!parsedServices.success || modalityIssues.length > 0) {
+        showErrors([...parsedServices.error?.issues ?? [], ...modalityIssues])
+        return false
+      }
+      const declaredAge = parsedServices.data.requisitos_diferenciales?.edad
+      const generalAge = details.data.afiliado.sexo === 'mujer' ? 60 : 65
+      const requestedOn = parsedServices.data.fecha_solicitud
+      const dateIssues: ZodIssue[] = [
+        ...(declaredAge !== undefined && declaredAge > generalAge ? [{
+          code: 'custom' as const, path: ['requisitos_diferenciales', 'edad'],
+          message: `La edad declarada debe ser como máximo de ${generalAge} años para este caso.`,
+        }] : []),
+        ...(requestedOn !== undefined && requestedOn <= details.data.afiliado.fecha_nacimiento ? [{
+          code: 'custom' as const, path: ['fecha_solicitud'], message: 'La solicitud debe ser posterior al nacimiento.',
+        }] : []),
+      ]
+      if (dateIssues.length > 0) {
+        showErrors(dateIssues)
+        return false
+      }
+      if (checkUntilStep >= 2) {
+        const pay = payDetailsSchema.safeParse({
+          modo: mode,
+          remuneraciones: payRows,
+          modo_promedio: modoPromedio,
+          promedio_actualizado: average,
+        })
+        if (!pay.success) {
+          showErrors(pay.error.issues)
+          return false
+        }
+        setRequest(prepareCase(details.data, parsedServices.data, pay.data, validatedRegime.data))
+      }
+    }
+    return true
+  }
+
+  function jumpToStep(target: number, fieldId?: string) {
+    if (busy || calculation.isPending) return
+    if (!order.includes(target)) return
+    if (target === step) {
+      if (fieldId) {
+        const el = document.getElementById(fieldId)
+        el?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+        el?.focus()
+      }
+      return
+    }
+    if (target < step) {
+      pendingFieldFocus.current = fieldId
+      changeStep(target)
+      return
+    }
+    const nextStep = order[stepIndex + 1]
+    if (target > effectiveMaxStep && target !== nextStep) return
+    const checkUntil = Math.max(step, order[order.indexOf(target) - 1] ?? step)
+    if (!validateThroughStep(checkUntil)) return
+    pendingFieldFocus.current = fieldId
+    changeStep(target)
+  }
+
+  useEffect(() => {
+    if (!navigationRequest || navigationRequest.seq === lastNavSeq.current) return
+    lastNavSeq.current = navigationRequest.seq
+    jumpToStep(navigationRequest.step, navigationRequest.fieldId)
+  })
+
   function advance(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy || calculation.isPending) return
@@ -573,78 +769,7 @@ export function CaseWizard({
       }
       return
     }
-    const details = detailsSchema.safeParse({
-      ...caseDetails,
-      fecha_solicitud: isLey27675 ? requestDate : undefined,
-      fecha_diagnostico: isLey27675 ? caseDetails.fecha_diagnostico ?? '' : undefined,
-      afiliado: {
-        ...caseDetails.afiliado,
-        hijos: showCare ? caseDetails.afiliado.hijos : undefined,
-      },
-    })
-    // Con régimen especial, sus datos se validan en su propio paso: en los datos del caso todavía no se cargaron.
-    const validatedRegime = parseRegime(showRegime && (step > 0 || !hasRegimeStep) ? regime : initialRegimeDraft, details.data?.fecha_cese)
-    if (!details.success || !validatedRegime.success) {
-      showErrors([
-        ...(!details.success ? details.error.issues : []),
-        ...(!validatedRegime.success ? validatedRegime.issues : []),
-      ])
-      return
-    }
-    if (step >= 1) {
-      if (hasDifferential && !canUseDifferential) {
-        showErrors([{
-          code: 'custom', path: ['servicios'],
-          message: isLey27675
-            ? 'La jubilación de la Ley 27.675 no se combina con servicios diferenciales: dejalos como servicio común o cambiá la prestación.'
-            : 'Los servicios diferenciales requieren jubilación ordinaria y régimen general.',
-        }])
-        return
-      }
-      const choiceIssues = differential.choiceIssues(details.data.afiliado.sexo)
-      if (choiceIssues.length > 0) {
-        showErrors(choiceIssues)
-        return
-      }
-      const parsedServices = servicesSchema.safeParse({
-        ...differential.payload(),
-        fecha_solicitud: differential.showsRequestDate && requestDate ? requestDate : undefined,
-      })
-      const modalityIssues = differential.modalityIssues()
-      if (!parsedServices.success || modalityIssues.length > 0) {
-        showErrors([...parsedServices.error?.issues ?? [], ...modalityIssues])
-        return
-      }
-      const declaredAge = parsedServices.data.requisitos_diferenciales?.edad
-      const generalAge = details.data.afiliado.sexo === 'mujer' ? 60 : 65
-      const requestedOn = parsedServices.data.fecha_solicitud
-      const dateIssues: ZodIssue[] = [
-        ...(declaredAge !== undefined && declaredAge > generalAge ? [{
-          code: 'custom' as const, path: ['requisitos_diferenciales', 'edad'],
-          message: `La edad declarada debe ser como máximo de ${generalAge} años para este caso.`,
-        }] : []),
-        ...(requestedOn !== undefined && requestedOn <= details.data.afiliado.fecha_nacimiento ? [{
-          code: 'custom' as const, path: ['fecha_solicitud'], message: 'La solicitud debe ser posterior al nacimiento.',
-        }] : []),
-      ]
-      if (dateIssues.length > 0) {
-        showErrors(dateIssues)
-        return
-      }
-      if (step === 2) {
-        const pay = payDetailsSchema.safeParse({
-          modo: mode,
-          remuneraciones: payRows,
-          modo_promedio: modoPromedio,
-          promedio_actualizado: average,
-        })
-        if (!pay.success) {
-          showErrors(pay.error.issues)
-          return
-        }
-        setRequest(prepareCase(details.data, parsedServices.data, pay.data, validatedRegime.data))
-      }
-    }
+    if (!validateThroughStep(step)) return
     changeStep(order[stepIndex + 1])
   }
 
@@ -656,29 +781,41 @@ export function CaseWizard({
       <div
         ref={stepsWrapRef}
         className="wizard-steps-wrap"
-        style={{ '--step-progress': `${((stepIndex + 1) / order.length) * 100}%` } as CSSProperties}
+        style={{ '--step-ratio': `${(stepIndex + 1) / order.length}` } as CSSProperties}
       >
+        <span aria-hidden="true" className="wizard-steps-fill" />
         <span aria-hidden="true" className="wizard-steps-slider" />
         <ol role="list" aria-label="Pasos de carga" className="wizard-steps">
-          {order.map((position, index) => (
-            <li
-              key={position}
-              aria-current={position === step ? 'step' : undefined}
-              className={position < step ? 'wizard-step is-complete' : 'wizard-step'}
-            >
-              <span className="wizard-step-number" aria-hidden="true">
-                {position < step ? <Check size={14} strokeWidth={2.5} /> : index + 1}
-              </span>
-              <span className="wizard-step-label">
-                {stepLabels[position]}
-                {position < step && <span className="sr-only">, completo</span>}
-              </span>
-            </li>
-          ))}
+          {order.map((position, index) => {
+            const isCurrent = position === step
+            const isComplete = position < step
+            const nextStep = order[stepIndex + 1]
+            const canClick = !busy && !calculation.isPending && !isCurrent && (position < step || position === nextStep || position <= effectiveMaxStep)
+            return (
+              <li
+                key={position}
+                aria-current={isCurrent ? 'step' : undefined}
+                className={isComplete ? 'wizard-step is-complete' : isCurrent ? 'wizard-step' : canClick ? 'wizard-step is-reachable' : 'wizard-step'}
+              >
+                <button
+                  type="button"
+                  disabled={!canClick && !isCurrent}
+                  aria-current={isCurrent ? 'step' : undefined}
+                  className="wizard-step-btn"
+                  onClick={() => { if (!isCurrent) jumpToStep(position) }}
+                >
+                  <span className="wizard-step-number" aria-hidden="true">
+                    {isComplete ? <Check size={14} strokeWidth={2.5} /> : index + 1}
+                  </span>
+                  <span className="wizard-step-label">
+                    {stepLabels[position]}
+                    {isComplete && <span className="sr-only">, completo</span>}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
         </ol>
-        <span aria-hidden="true" className="wizard-steps-progress">
-          <span className="wizard-steps-progress-fill" />
-        </span>
       </div>
       <div className="wizard-heading border-t border-slate-200 pt-4">
         <h2 id="case-step-heading" tabIndex={-1} ref={heading} className="surface-heading m-0 scroll-mt-5">
@@ -728,7 +865,7 @@ export function CaseWizard({
                 value={caseDetails.prestacion} onChange={changeBenefit} />
               <CaseSelect id="criterio_actualizacion" label="Criterio de actualización" options={criteria} required
                 value={caseDetails.criterio_actualizacion} onChange={(value) => changeDetails('criterio_actualizacion', value)} />
-              <CaseInput id="periodo_alta" label="Período de alta" type="month" required hint="AAAA-MM, por ejemplo 2026-11."
+              <CaseInput id="periodo_alta" label="Período de alta" type="month" required
                 value={caseDetails.periodo_alta} error={errors.periodo_alta} onChange={(value) => changeDetails('periodo_alta', value)} />
               <CaseInput id="fecha_cese" label="Fecha de cese" type="date" required
                 value={caseDetails.fecha_cese} error={errors.fecha_cese} onChange={(value) => changeDetails('fecha_cese', value)} />
@@ -766,7 +903,6 @@ export function CaseWizard({
               open={careSummary(caseDetails.afiliado.hijos) !== 'Sin hijos declarados' || Object.keys(errors).some((key) => key.startsWith('afiliado.hijos'))}>
             <fieldset className="min-w-0">
               <legend className="visually-hidden">Tareas de cuidado</legend>
-              <p className="mb-3 mt-0 text-sm text-slate-600">Completá únicamente los datos documentados que correspondan al caso.</p>
               <div className={fieldGrid}>
                 {(Object.keys(careFields) as (keyof typeof careFields)[]).map((key) => (
                   <CaseInput key={key} id={key} label={careFields[key]} inputMode="numeric"
@@ -785,7 +921,7 @@ export function CaseWizard({
             </FoldedField>
           )}
           {/* Un borrador guardado antes de T-53 no tiene el campo. */}
-          <OtherBenefitsField value={caseDetails.otras_prestaciones ?? ''} error={errors.otras_prestaciones}
+          <OtherBenefitsField consultaPuam value={caseDetails.otras_prestaciones ?? ''} error={errors.otras_prestaciones}
             onChange={(value) => changeDetails('otras_prestaciones', value)} />
           {/* Zona austral (T-67): suma la bonificación de la Ley 19.485 al cobro del mes. Vacío no viaja. */}
           <FoldedField title="Zona austral"
@@ -794,7 +930,7 @@ export function CaseWizard({
             <div className={fieldGrid}>
               <CaseSelect<ZonaAustral | ''> id="zona_austral" label="Zona de residencia" options={zonasAustrales}
                 emptyLabel="No reside en la zona austral" error={errors.zona_austral}
-                hint="Suma la bonificación por zona austral (hoy, el 40 %) al cobro del mes. Iusia no verifica la residencia."
+                hint="Suma el 40 % al cobro del mes (Ley 19.485)."
                 value={caseDetails.zona_austral ?? ''} onChange={(value) => changeDetails('zona_austral', value || undefined)} />
             </div>
           </FoldedField>
@@ -807,59 +943,151 @@ export function CaseWizard({
 
       {step === 1 && (
         <>
-          {services.map((service, index) => (
-            <fieldset key={service.id} className={rowBox}>
-              <legend className="px-1 text-sm font-bold text-slate-700">Servicio {index + 1}</legend>
-              <div className={fieldGrid}>
-                <CaseInput id={'servicio-desde-' + service.id} label="Servicio desde" type="date" required
-                  value={service.desde} error={errors['servicios.' + index + '.desde']} onChange={(desde) => changeService(index, { desde })} />
-                <CaseInput id={'servicio-hasta-' + service.id} label="Servicio hasta" type="date" required
-                  value={service.hasta} error={errors['servicios.' + index + '.hasta']} onChange={(hasta) => changeService(index, { hasta })} />
-                <CaseSelect id={'servicio-tipo-' + service.id} label="Tipo de servicio" options={serviceTypes} required
-                  value={service.tipo} onChange={(tipo) => changeService(index, { tipo })} />
-                {(canUseDifferential || service.regimen_diferencial) && (
-                  <CaseSelect<DifferentialRegime | ''> id={'servicio-regimen-' + service.id} label="Régimen del servicio" options={serviceRegimeOptions}
-                    value={service.regimen_diferencial ?? ''} error={errors['servicios.' + index + '.regimen_diferencial']}
-                    onChange={(value) => changeService(index, { regimen_diferencial: value || undefined })} />
-                )}
-                <label className="flex min-h-12 items-center gap-2 self-end">
-                  <input name={'con-aportes-' + service.id} type="checkbox" checked={service.con_aportes}
-                    className="size-5 accent-accent"
-                    onChange={(event) => changeService(index, { con_aportes: event.target.checked })} />
-                  Con aportes
-                </label>
-                <label className="flex min-h-12 items-center gap-2 self-end">
-                  <input name={'moratoria-' + service.id} type="checkbox" checked={service.moratoria ?? false}
-                    className="size-5 accent-accent"
-                    onChange={(event) => changeService(index, {
-                      moratoria: event.target.checked || undefined,
-                      regimen_moratoria: undefined,
-                    })} />
-                  Por moratoria
-                </label>
-                {service.moratoria && (
-                  <CaseSelect<keyof typeof moratoriumRegimes | ''> id={'servicio-moratoria-' + service.id} label="Régimen de la moratoria"
-                    options={moratoriumRegimes} emptyLabel="Sin indicar" error={errors['servicios.' + index + '.regimen_moratoria']}
-                    hint="Con un régimen, los meses cuentan solo para el requisito de servicios: no suman años a la PC ni a la PAP."
-                    value={service.regimen_moratoria ?? ''} onChange={(value) => changeService(index, { regimen_moratoria: value || undefined })} />
-                )}
+          {services.length > 0 ? (
+            <section className="wizard-collection-panel" data-open={showServicesList || undefined} aria-label="Servicios cargados">
+              <div className="wizard-collection-head">
+                <div className="wizard-collection-info">
+                  <span className="surface-icon"><Briefcase aria-hidden="true" size={18} strokeWidth={1.75} /></span>
+                  <div className="grid min-w-0 gap-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="m-0 text-sm font-bold text-slate-950">
+                        Servicios cargados ({services.length})
+                      </h3>
+                      {servicesOverview.rango && (
+                        <span className="text-xs text-slate-600 tabular-amount">{servicesOverview.rango}</span>
+                      )}
+                    </div>
+                    <div className="wizard-collection-chips">
+                      <span className="wizard-chip is-positive">{servicesOverview.conAportes} con aportes</span>
+                      {servicesOverview.sinAportes > 0 && (
+                        <span className="wizard-chip is-warning">{servicesOverview.sinAportes} sin aportes</span>
+                      )}
+                      {servicesOverview.moratorias > 0 && (
+                        <span className="wizard-chip">{servicesOverview.moratorias} moratoria</span>
+                      )}
+                      {servicesOverview.diferenciales > 0 && (
+                        <span className="wizard-chip">{servicesOverview.diferenciales} diferencial</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="wizard-collection-actions">
+                  <button
+                    type="button"
+                    className={secondaryButton + ' inline-flex items-center gap-1.5'}
+                    onClick={() => {
+                      addRows([{ desde: '', hasta: '', tipo: 'dependencia', con_aportes: false }], setServices)
+                      setServiceFilter('todos')
+                      setServicesOpen(true)
+                    }}
+                  >
+                    <Plus aria-hidden="true" size={15} /> Agregar servicio
+                  </button>
+                  <button
+                    type="button"
+                    className="wizard-collection-toggle"
+                    aria-expanded={showServicesList}
+                    onClick={() => setServicesOpen(!showServicesList)}
+                  >
+                    <span>{showServicesList ? 'Ocultar servicios' : `Mostrar servicios (${services.length})`}</span>
+                    <ChevronDown aria-hidden="true" size={16} className="wizard-collection-chevron" />
+                  </button>
+                </div>
               </div>
-              <button type="button" className={secondaryButton + ' justify-self-start'}
-                onClick={() => { setServices((rows) => rows.filter((row) => row.id !== service.id)); setErrors({}) }}
-              >
-                Quitar servicio {index + 1}
-              </button>
-            </fieldset>
-          ))}
-          <button type="button" className={secondaryButton + ' justify-self-start'}
-            onClick={() => addRows([{ desde: '', hasta: '', tipo: 'dependencia', con_aportes: false }], setServices)}
-          >
-            Agregar servicio
-          </button>
+
+              <div className="wizard-collection-collapse" data-open={showServicesList || undefined}>
+                <div className="wizard-collection-collapse-inner" inert={!showServicesList ? true : undefined}>
+                  {services.length > 4 && !hasServiceErrors && (
+                    <div className="wizard-collection-filters" role="group" aria-label="Filtrar servicios">
+                      {([
+                        ['todos', `Todos (${services.length})`],
+                        ['con_aportes', `Con aportes (${servicesOverview.conAportes})`],
+                        ...(servicesOverview.sinAportes > 0 ? [['sin_aportes', `Sin aportes (${servicesOverview.sinAportes})`]] : []),
+                        ...((servicesOverview.moratorias + servicesOverview.diferenciales) > 0
+                          ? [['especiales', 'Moratoria / Diferencial']]
+                          : []),
+                      ] as const).map(([key, label]) => (
+                        <button
+                          key={key}
+                          type="button"
+                          className="wizard-filter-pill"
+                          aria-pressed={serviceFilter === key}
+                          onClick={() => setServiceFilter(key as typeof serviceFilter)}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="wizard-collection-scroll">
+                    {visibleServices.map(({ service, index }) => (
+                      <fieldset key={service.id} className={rowBox}>
+                        <legend className="px-1 text-sm font-bold text-slate-700">Servicio {index + 1}</legend>
+                        <div className={fieldGrid}>
+                          <CaseInput id={'servicio-desde-' + service.id} label="Servicio desde" type="date" required
+                            value={service.desde} error={errors['servicios.' + index + '.desde']} onChange={(desde) => changeService(index, { desde })} />
+                          <CaseInput id={'servicio-hasta-' + service.id} label="Servicio hasta" type="date" required
+                            value={service.hasta} error={errors['servicios.' + index + '.hasta']} onChange={(hasta) => changeService(index, { hasta })} />
+                          <CaseSelect id={'servicio-tipo-' + service.id} label="Tipo de servicio" options={serviceTypes} required
+                            value={service.tipo} onChange={(tipo) => changeService(index, { tipo })} />
+                          {(canUseDifferential || service.regimen_diferencial) && (
+                            <CaseSelect<DifferentialRegime | ''> id={'servicio-regimen-' + service.id} label="Régimen del servicio" options={serviceRegimeOptions}
+                              value={service.regimen_diferencial ?? ''} error={errors['servicios.' + index + '.regimen_diferencial']}
+                              onChange={(value) => changeService(index, { regimen_diferencial: value || undefined })} />
+                          )}
+                          <label className="flex min-h-12 items-center gap-2 self-end">
+                            <input name={'con-aportes-' + service.id} type="checkbox" checked={service.con_aportes}
+                              className="size-5 accent-accent"
+                              onChange={(event) => changeService(index, { con_aportes: event.target.checked })} />
+                            Con aportes
+                          </label>
+                          <label className="flex min-h-12 items-center gap-2 self-end">
+                            <input name={'moratoria-' + service.id} type="checkbox" checked={service.moratoria ?? false}
+                              className="size-5 accent-accent"
+                              onChange={(event) => changeService(index, {
+                                moratoria: event.target.checked || undefined,
+                                regimen_moratoria: undefined,
+                              })} />
+                            Por moratoria
+                          </label>
+                          {service.moratoria && (
+                            <CaseSelect<keyof typeof moratoriumRegimes | ''> id={'servicio-moratoria-' + service.id} label="Régimen de la moratoria"
+                              options={moratoriumRegimes} emptyLabel="Sin indicar" error={errors['servicios.' + index + '.regimen_moratoria']}
+                              hint="Con un régimen, los meses cuentan solo para el requisito de servicios: no suman años a la PC ni a la PAP."
+                              value={service.regimen_moratoria ?? ''} onChange={(value) => changeService(index, { regimen_moratoria: value || undefined })} />
+                          )}
+                        </div>
+                        <button type="button" className={secondaryButton + ' justify-self-start'}
+                          onClick={() => { setServices((rows) => rows.filter((row) => row.id !== service.id)); setErrors({}) }}
+                        >
+                          Quitar servicio {index + 1}
+                        </button>
+                      </fieldset>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </section>
+          ) : (
+            <button type="button" className={secondaryButton + ' inline-flex items-center gap-2 justify-self-start'}
+              onClick={() => {
+                addRows([{ desde: '', hasta: '', tipo: 'dependencia', con_aportes: false }], setServices)
+                setServicesOpen(true)
+              }}
+            >
+              <Plus aria-hidden="true" size={16} /> Agregar servicio
+            </button>
+          )}
           <PlanillaInput id="csv-servicios" label="Elegir un archivo CSV de servicios"
             columns="Columnas: desde, hasta, tipo (dependencia o autónomo) y con aportes (sí o no); si hace falta, régimen diferencial y moratoria (sí o no)."
             example={'01/03/1990	31/12/1999	dependencia	sí'}
-            onBusy={setBusy} onImport={(text) => addRows(importServiceRows(text), setServices)} />
+            onBusy={setBusy} onImport={(text) => {
+              const count = addRows(importServiceRows(text), setServices)
+              if (count > 0 && count <= 2) setServicesOpen(true)
+              return count
+            }} />
           {canUseDifferential && hasDifferential && (
             <DifferentialSection draft={differential} sex={caseDetails.afiliado.sexo} errors={errors} clearErrors={clearErrorTrees}
               requestDate={requestDate} onService={changeService} onRequestDate={setRequestDate} />
@@ -869,15 +1097,17 @@ export function CaseWizard({
 
       {step === 2 && (
         <>
-          <fieldset className="min-w-0">
+          <fieldset className="min-w-0 grid gap-2">
             <legend className="text-sm font-bold text-slate-700">Origen de los importes</legend>
-            {([['mensual', 'Remuneraciones mensuales'], ['simulacion', 'Simular con promedio ya actualizado']] as const).map(([key, text]) => (
-              <label key={key} className="flex min-h-12 items-center gap-2 font-medium">
-                <input type="radio" name="modo" value={key} checked={mode === key} disabled={busy}
-                  className="size-5 accent-accent" onChange={() => { setMode(key); setErrors({}) }} />
-                {text}
-              </label>
-            ))}
+            <div className="wizard-radio-grid">
+              {([['mensual', 'Remuneraciones mensuales'], ['simulacion', 'Simular con promedio ya actualizado']] as const).map(([key, text]) => (
+                <label key={key} className="wizard-radio-card" data-activo={mode === key || undefined}>
+                  <input type="radio" name="modo" value={key} checked={mode === key} disabled={busy}
+                    className="size-4.5 shrink-0 accent-accent" onChange={() => { setMode(key); setErrors({}) }} />
+                  <span className="font-medium text-slate-900">{text}</span>
+                </label>
+              ))}
+            </div>
           </fieldset>
           {mode === 'simulacion' ? (
             <CaseInput id="promedio_actualizado" label="Promedio actualizado" inputMode="decimal" required
@@ -888,51 +1118,132 @@ export function CaseWizard({
             <>
               <fieldset className="min-w-0 grid gap-2">
                 <legend className="text-sm font-bold text-slate-700">Criterio de los 120 meses (relación de dependencia)</legend>
-                <label className="flex min-h-11 items-start gap-2 text-sm">
-                  <input type="radio" name="modo_promedio" value="ultimas_120_remuneraciones"
-                    checked={modoPromedio === 'ultimas_120_remuneraciones'} disabled={busy}
-                    className="mt-0.5 size-5 shrink-0 accent-accent"
-                    onChange={() => { setModoPromedio('ultimas_120_remuneraciones'); setErrors({}) }} />
-                  <span>
-                    <span className="font-medium">Últimas 120 remuneraciones efectivas (Decreto 679/95)</span>
-                    <span className="block text-xs text-slate-600">Toma las últimas 120 remuneraciones cargadas hasta el cese, salteando meses sin aportes.</span>
-                  </span>
-                </label>
-                <label className="flex min-h-11 items-start gap-2 text-sm">
-                  <input type="radio" name="modo_promedio" value="ultimos_10_anios_calendario"
-                    checked={modoPromedio === 'ultimos_10_anios_calendario'} disabled={busy}
-                    className="mt-0.5 size-5 shrink-0 accent-accent"
-                    onChange={() => { setModoPromedio('ultimos_10_anios_calendario'); setErrors({}) }} />
-                  <span>
-                    <span className="font-medium">Últimos 10 años calendario previos al cese</span>
-                    <span className="block text-xs text-slate-600">Toma los 120 meses calendario previos a la fecha de cese e informa los meses vacíos sin computarlos.</span>
-                  </span>
-                </label>
+                <div className="wizard-radio-grid">
+                  <label className="wizard-radio-card items-start" data-activo={modoPromedio === 'ultimas_120_remuneraciones' || undefined}>
+                    <input type="radio" name="modo_promedio" value="ultimas_120_remuneraciones"
+                      checked={modoPromedio === 'ultimas_120_remuneraciones'} disabled={busy}
+                      className="mt-0.5 size-4.5 shrink-0 accent-accent"
+                      onChange={() => { setModoPromedio('ultimas_120_remuneraciones'); setErrors({}) }} />
+                    <span>
+                      <span className="font-medium text-slate-900">Últimas 120 remuneraciones efectivas (Decreto 679/95)</span>
+                      <span className="block text-xs text-slate-600">Saltea meses sin aportes desde la última remuneración.</span>
+                    </span>
+                  </label>
+                  <label className="wizard-radio-card items-start" data-activo={modoPromedio === 'ultimos_10_anios_calendario' || undefined}>
+                    <input type="radio" name="modo_promedio" value="ultimos_10_anios_calendario"
+                      checked={modoPromedio === 'ultimos_10_anios_calendario'} disabled={busy}
+                      className="mt-0.5 size-4.5 shrink-0 accent-accent"
+                      onChange={() => { setModoPromedio('ultimos_10_anios_calendario'); setErrors({}) }} />
+                    <span>
+                      <span className="font-medium text-slate-900">Últimos 10 años calendario previos al cese</span>
+                      <span className="block text-xs text-slate-600">Toma los últimos 10 años al cese; informa meses vacíos.</span>
+                    </span>
+                  </label>
+                </div>
               </fieldset>
               <p className="m-0 text-sm text-slate-700">
-                Cargá remuneraciones sujetas a aportes sin aguinaldo para dependencia, y rentas de referencia de las categorías al cese para autónomos y monotributistas. Si faltan los importes, podés revisar primero los servicios.
+                Remuneraciones mensuales sin aguinaldo para relación de dependencia, o categorías al cese para autónomos y monotributistas.
               </p>
-              <MonthlyLedger
-                rows={payRows}
-                errors={errors}
-                errorPath="remuneraciones"
-                idPrefix="remuneracion"
-                text={remunerationText}
-                hint="Importes en pesos, sin separador de miles."
-                typeOptions={serviceTypes}
-                onEdit={(id, change) => changePay(payRows.findIndex((row) => row.id === id), change as Parameters<typeof changePay>[1])}
-                onRemove={(id) => { setPayRows((rows) => rows.filter((row) => row.id !== id)); setErrors({}) }}
-                onRemoveAll={() => { setPayRows([]); setErrors({}) }}
-              />
-              <button type="button" className={secondaryButton + ' justify-self-start'}
-                onClick={() => addRows([{ periodo: '', monto: '', tipo: 'dependencia' }], setPayRows)}
-              >
-                Agregar remuneración
-              </button>
+              {payRows.length > 0 ? (
+                <section className="wizard-collection-panel" data-open={showPaysList || undefined} aria-label="Remuneraciones cargadas">
+                  <div className="wizard-collection-head">
+                    <div className="wizard-collection-info">
+                      <span className="surface-icon"><Coins aria-hidden="true" size={18} strokeWidth={1.75} /></span>
+                      <div className="grid min-w-0 gap-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="m-0 text-sm font-bold text-slate-950">
+                            Remuneraciones cargadas ({payRows.length})
+                          </h3>
+                          {paysOverview.rango && (
+                            <span className="text-xs text-slate-600 tabular-amount">{paysOverview.rango}</span>
+                          )}
+                        </div>
+                        <div className="wizard-collection-chips">
+                          <span className="wizard-chip is-positive">{payRows.length} meses cargados</span>
+                          {paysOverview.conSac > 0 && (
+                            <span className="wizard-chip">{paysOverview.conSac} con S.A.C.</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="wizard-collection-actions">
+                      <button
+                        type="button"
+                        className={secondaryButton + ' inline-flex items-center gap-1.5'}
+                        onClick={() => {
+                          addRows([{ periodo: '', monto: '', tipo: 'dependencia' }], setPayRows)
+                          setPayFilter('')
+                          setPaysOpen(true)
+                        }}
+                      >
+                        <Plus aria-hidden="true" size={15} /> Agregar remuneración
+                      </button>
+                      <button
+                        type="button"
+                        className="wizard-collection-toggle"
+                        aria-expanded={showPaysList}
+                        onClick={() => setPaysOpen(!showPaysList)}
+                      >
+                        <span>{showPaysList ? 'Ocultar remuneraciones' : `Mostrar remuneraciones (${payRows.length})`}</span>
+                        <ChevronDown aria-hidden="true" size={16} className="wizard-collection-chevron" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="wizard-collection-collapse" data-open={showPaysList || undefined}>
+                    <div className="wizard-collection-collapse-inner" inert={!showPaysList ? true : undefined}>
+                      {payRows.length > 12 && !hasPayErrors && (
+                        <div className="wizard-collection-filters">
+                          <label className="historia-buscar">
+                            <Search aria-hidden="true" size={14} className="text-slate-500" />
+                            <input
+                              type="search"
+                              value={payFilter}
+                              onChange={(event) => setPayFilter(event.target.value)}
+                              placeholder="Filtrar por mes o año (ej. 2022)…"
+                              aria-label="Filtrar remuneraciones cargadas"
+                              className="wizard-control min-h-9 rounded-md border px-2.5 py-1 text-sm"
+                            />
+                          </label>
+                        </div>
+                      )}
+
+                      <div className="wizard-collection-scroll">
+                        <MonthlyLedger
+                          rows={visiblePayRows}
+                          errors={errors}
+                          errorPath="remuneraciones"
+                          idPrefix="remuneracion"
+                          text={remunerationText}
+                          hint="Importes en pesos, sin separador de miles."
+                          typeOptions={serviceTypes}
+                          onEdit={(id, change) => changePay(payRows.findIndex((row) => row.id === id), change as Parameters<typeof changePay>[1])}
+                          onRemove={(id) => { setPayRows((rows) => rows.filter((row) => row.id !== id)); setErrors({}) }}
+                          onRemoveAll={() => { setPayRows([]); setErrors({}) }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              ) : (
+                <button type="button" className={secondaryButton + ' inline-flex items-center gap-2 justify-self-start'}
+                  onClick={() => {
+                    addRows([{ periodo: '', monto: '', tipo: 'dependencia' }], setPayRows)
+                    setPaysOpen(true)
+                  }}
+                >
+                  <Plus aria-hidden="true" size={16} /> Agregar remuneración
+                </button>
+              )}
               <PlanillaInput id="csv-remuneraciones" label="Elegir un archivo CSV de remuneraciones"
                 columns="Columnas: período, monto y, si hace falta, tipo (si falta, dependencia)."
                 example={'10/2026	1.250.000,00'}
-                onBusy={setBusy} onImport={(text) => addRows(importPayRows(text), setPayRows)} />
+                onBusy={setBusy} onImport={(text) => {
+                  const count = addRows(importPayRows(text), setPayRows)
+                  if (count > 0 && count <= 3) setPaysOpen(true)
+                  return count
+                }} />
             </>
           )}
         </>

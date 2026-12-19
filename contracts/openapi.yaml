@@ -461,6 +461,42 @@ paths:
         '422':
           $ref: '#/components/responses/SolicitudInvalida'
 
+  /v1/derecho:
+    post:
+      operationId: evaluarDerecho
+      tags: [calculos]
+      summary: Evalúa el derecho a jubilarse antes de calcular el primer haber
+      description: |
+        Verifica edad, servicios acreditados (incluyendo años por hijos y compensación 2 × 1 por exceso de edad)
+        y otras vías posibles (edad avanzada, PUAM) a la fecha de evaluación informada, sin depender de las tablas
+        de montos ni de remuneraciones. Funciona incluso con fechas futuras o sin servicios cargados.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DerechoSolicitud'
+            examples:
+              con_derecho:
+                $ref: './ejemplos/derecho.solicitud.json'
+      responses:
+        '200':
+          description: Veredicto de derecho previsional, requisitos, alternativas y trazabilidad normativa.
+          headers:
+            X-Iusia-Motor:
+              $ref: '#/components/headers/VersionMotor'
+            X-Iusia-Datos:
+              $ref: '#/components/headers/HuellaDatosEncabezado'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DerechoResultado'
+              examples:
+                con_derecho:
+                  $ref: './ejemplos/derecho.resultado.json'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
   /v1/retiro-invalidez:
     post:
       operationId: calcularRetiroInvalidez
@@ -3986,6 +4022,186 @@ components:
           description: Los meses del plan como servicios con `moratoria`, listos para sumarlos a la carga y recalcular el haber.
           items:
             $ref: '#/components/schemas/Servicio'
+        trazabilidad:
+          type: array
+          items:
+            $ref: '#/components/schemas/Paso'
+        advertencias:
+          type: array
+          items:
+            type: string
+        criterios:
+          $ref: '#/components/schemas/CriteriosAplicados'
+
+    ViaAcceso:
+      type: string
+      enum: [aportes, computo_por_hijos, moratoria, sin_requisitos]
+
+    DerechoSolicitud:
+      type: object
+      additionalProperties: false
+      required: [fecha_evaluacion, afiliado]
+      properties:
+        fecha_evaluacion:
+          $ref: '#/components/schemas/Fecha'
+        prestacion:
+          type: string
+          enum: [jubilacion_ordinaria, edad_avanzada, jubilacion_ley_27675]
+          default: jubilacion_ordinaria
+        afiliado:
+          $ref: '#/components/schemas/Afiliado'
+        servicios:
+          type: array
+          items:
+            $ref: '#/components/schemas/Servicio'
+          default: []
+        requisitos_diferenciales:
+          $ref: '#/components/schemas/RequisitosDiferencialesSolicitud'
+        actividad_diferencial:
+          $ref: '#/components/schemas/ActividadDiferencial'
+        otras_prestaciones:
+          $ref: '#/components/schemas/MontoNoNegativo'
+        fecha_diagnostico:
+          $ref: '#/components/schemas/Fecha'
+
+    ServiciosDerecho:
+      type: object
+      additionalProperties: false
+      required:
+        - anios_con_aportes
+        - meses_con_aportes
+        - anios_pc
+        - anios_pap
+        - anios_por_hijos
+        - anios_por_exceso_edad
+        - anios_acreditados_total
+        - anios_exigidos
+        - anios_faltantes
+        - meses_faltantes
+      properties:
+        anios_con_aportes:
+          type: integer
+          minimum: 0
+        meses_con_aportes:
+          type: integer
+          minimum: 0
+        anios_pc:
+          type: integer
+          minimum: 0
+        anios_pap:
+          type: integer
+          minimum: 0
+        anios_por_hijos:
+          type: integer
+          minimum: 0
+        anios_por_exceso_edad:
+          type: integer
+          minimum: 0
+        anios_acreditados_total:
+          type: integer
+          minimum: 0
+        anios_exigidos:
+          type: integer
+          minimum: 0
+        anios_faltantes:
+          type: integer
+          minimum: 0
+        meses_faltantes:
+          type: integer
+          minimum: 0
+
+    AlternativaDerecho:
+      type: object
+      additionalProperties: false
+      required: [prestacion, disponible, requisitos, a_confirmar, notas, norma, fuente_url]
+      properties:
+        prestacion:
+          type: string
+          enum: [jubilacion_ordinaria, edad_avanzada, puam]
+        disponible:
+          type: boolean
+        requisitos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Requisito'
+        a_confirmar:
+          type: array
+          items:
+            type: string
+        notas:
+          type: array
+          items:
+            type: string
+        norma:
+          type: string
+        fuente_url:
+          type: string
+          format: uri
+
+    DerechoResultado:
+      type: object
+      additionalProperties: false
+      required:
+        - estado_derecho
+        - tiene_derecho
+        - cumple_prestacion
+        - prestacion
+        - via_acceso
+        - resumen
+        - fecha_evaluacion
+        - edad_actual
+        - edad_exigida
+        - anios_faltantes_edad
+        - servicios
+        - requisitos
+        - alternativas
+        - puede_analizar_moratoria
+        - trazabilidad
+        - advertencias
+      properties:
+        estado_derecho:
+          type: string
+          enum: [cumple, solo_alternativa, sin_derecho]
+        tiene_derecho:
+          type: boolean
+        cumple_prestacion:
+          type: boolean
+        prestacion:
+          type: string
+          enum: [jubilacion_ordinaria, edad_avanzada, jubilacion_ley_27675]
+        via_recomendada:
+          type: string
+          enum: [jubilacion_ordinaria, edad_avanzada, jubilacion_ley_27675, puam]
+        via_acceso:
+          $ref: '#/components/schemas/ViaAcceso'
+        resumen:
+          type: string
+        fecha_evaluacion:
+          $ref: '#/components/schemas/Fecha'
+        edad_actual:
+          type: integer
+          minimum: 0
+        edad_exigida:
+          $ref: '#/components/schemas/Decimal'
+        anios_faltantes_edad:
+          type: integer
+          minimum: 0
+        fecha_cumple_edad:
+          $ref: '#/components/schemas/Fecha'
+        servicios:
+          $ref: '#/components/schemas/ServiciosDerecho'
+        requisitos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Requisito'
+        alternativas:
+          type: array
+          items:
+            $ref: '#/components/schemas/AlternativaDerecho'
+        puede_analizar_moratoria:
+          type: boolean
+        regimen_diferencial:
+          $ref: '#/components/schemas/RegimenDiferencialResultado'
         trazabilidad:
           type: array
           items:

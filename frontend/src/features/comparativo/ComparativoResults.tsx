@@ -8,6 +8,7 @@ import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import type { SpecialRegime } from '../caso/specialRegime'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
+import { ComparativoChart } from './ComparativoChart'
 import { paseALiquidacion, type ComparativoResultado, type EscenarioComparado } from './comparativoDraft'
 
 /** Cero va sin signo; lo demás, con «+» o «−» como llega de la API. Solo da formato: no calcula. */
@@ -170,6 +171,7 @@ export function ComparativoResults({ resultado, caso = {} }: { resultado: Compar
             {resultado.cobrado === 'estimado' ? ', estimado con el cálculo legal.' : ', según los haberes informados.'}
           </p>
         </div>
+        <ComparativoChart resultado={resultado} />
         <div className="comparativo-tabla-wrap">
           <table className="data-table comparativo-tabla" aria-labelledby="comparativo-escenarios">
             <thead>

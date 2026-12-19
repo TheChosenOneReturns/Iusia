@@ -5,6 +5,7 @@ import { StatusPill } from '../../components/ui/StatusPill'
 import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
+import { FechasDeCeseChart } from './HaberCharts'
 import { admiteFechasDeCese, compararFechasDeCese, type FechaDeCese, type FechasDeCese } from './fechasDeCese'
 
 type Request = components['schemas']['HaberInicialSolicitud']
@@ -87,10 +88,11 @@ function Resultado({ resultado }: { resultado: FechasDeCese }) {
         )}
       </div>
 
-      <div className="grid gap-2">
+      <div className="grid gap-3">
         <p id="fechas-cese-tabla-titulo" className="m-0 text-sm font-semibold text-slate-900">
           Haber con cada fecha de cese, llevado a {comparacion} con la movilidad legal
         </p>
+        <FechasDeCeseChart resultado={resultado} />
         <div className="fechas-cese-tabla-wrap">
           <table className="data-table fechas-cese-tabla" aria-labelledby="fechas-cese-tabla-titulo">
             <thead>
