@@ -7,9 +7,10 @@ import { DataTableRegion } from '../../components/ui/DataTableRegion'
 import { RowDetailSheet, RowDetailTrigger } from '../../components/ui/RowDetailSheet'
 import { SectionAnchorNav } from '../../components/ui/SectionAnchorNav'
 import { StatusPill } from '../../components/ui/StatusPill'
+import { VerFundamento } from '../../components/ui/VerFundamento'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { formulaNames } from '../../lib/courtIntervals'
-import { formatPeriodo } from '../../lib/format'
+import { formatPeriodo, formatPesos } from '../../lib/format'
 import { useChangedCells } from '../../lib/useChangedCells'
 import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { ConstanciaImpresa } from '../exportacion/ConstanciaImpresa'
@@ -69,6 +70,7 @@ function MovementTotal({
   special: boolean
 }) {
   const isJudicial = variant === 'judicial'
+  const ultimoMes = data.meses.at(-1)
   const icon = special ? (isJudicial ? BriefcaseBusiness : Scale) : isJudicial ? Gavel : Landmark
   return (
     <div className={`surface scenario-card grid min-w-0 content-start gap-2.5 p-5 ${isJudicial ? 'is-judicial' : 'is-official'}`}>
@@ -82,6 +84,20 @@ function MovementTotal({
           isJudicial ? 'text-judicial' : 'text-teal-950'
         }`}
       />
+      <VerFundamento tono="papel" titulo={`Haber · ${label}`} importe={data.haber_final}
+        paso={ultimoMes && {
+          paso: `De ${formatPeriodo(data.periodo_base)} a ${formatPeriodo(data.periodo_final)}, mes a mes`,
+          formula: `${formatPesos(data.haber_base)} con la movilidad de cada mes: ${data.variacion_acumulada.replace('.', ',')} % acumulado`,
+          norma: ultimoMes.norma,
+          fuente: ultimoMes.fuente,
+        }}
+        nota={data.meses.length > 1 ? `La norma es la de ${formatPeriodo(data.periodo_final)}. La de cada mes está en el detalle mensual.` : undefined}
+        periodo={`Haber de ${formatPeriodo(data.periodo_final)}`} versionDatos={data.version_datos} criterios={data.criterios}
+        onVerPasos={() => {
+          const detalle = document.getElementById('movilidad-detalle')
+          detalle?.scrollIntoView?.({ block: 'start' })
+          detalle?.focus({ preventScroll: true })
+        }} />
       <p className="m-0 text-sm text-slate-700">
         Haber al <time dateTime={data.periodo_final}>{formatPeriodo(data.periodo_final)}</time>
         {' · '}Variación acumulada{' '}

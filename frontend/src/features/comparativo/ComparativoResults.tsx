@@ -5,6 +5,8 @@ import { StatusPill } from '../../components/ui/StatusPill'
 import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { MoneyDisplay, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
+import { VerFundamento } from '../../components/ui/VerFundamento'
+import { pasoDelImporte } from '../../lib/fundamento'
 import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import type { SpecialRegime } from '../caso/specialRegime'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
@@ -148,6 +150,12 @@ export function ComparativoResults({ resultado, caso = {} }: { resultado: Compar
           {mayor ? (
             <>
               <VerdictAmount amount={mayor.totales!.total} source={resultado} />
+              <VerFundamento titulo={`Retroactivo · ${mayor.nombre}`} importe={mayor.totales!.total}
+                paso={pasoDelImporte(mayor.trazabilidad ?? [], mayor.totales!.total)}
+                nota={resultado.cobrado === 'estimado' ? 'Lo que pagó ANSES está estimado con el cálculo legal. Con los recibos, la diferencia puede cambiar.' : undefined}
+                periodo={`Hasta ${hasta}, con intereses al ${formatIsoDate(resultado.fecha_liquidacion)}`} versionDatos={resultado.version_datos}
+                criterios={resultado.criterios} pasos={mayor.trazabilidad?.length}
+                onVerPasos={() => document.getElementById('comparativo-detalles')?.scrollIntoView?.({ block: 'start' })} />
               <p className="m-0 text-base font-semibold text-white">{mayor.nombre}</p>
               <p className="m-0 text-sm text-white/85">
                 {conSigno(mayor.diferencia_mensual!)} por mes en {hasta}

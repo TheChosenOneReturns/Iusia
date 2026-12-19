@@ -19,6 +19,8 @@ import { detalleDelRegimen } from '../movilidad/regimenMovil'
 import { LiquidationChart } from './LiquidationChart'
 import type { LiquidationResult } from './liquidationDraft'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
+import { VerFundamento } from '../../components/ui/VerFundamento'
+import { pasoDelImporte } from '../../lib/fundamento'
 import { StateIllustration } from '../../components/ui/StateIllustration'
 
 type LiquidationFilter = 'all' | 'active' | 'topped' | 'prescribed'
@@ -607,6 +609,10 @@ export function LiquidationResults({
             </div>
           </div>
           <VerdictAmount amount={finalAmount} source={result} />
+          <VerFundamento titulo={finalLabel} importe={finalAmount} paso={pasoDelImporte(result.trazabilidad, finalAmount)}
+            periodo={`${formatPeriodo(result.meses[0].periodo)} a ${formatPeriodo(result.meses.at(-1)!.periodo)}`}
+            versionDatos={result.version_datos} criterios={result.criterios} pasos={result.trazabilidad.length}
+            onVerPasos={() => document.getElementById('liquidacion-trazabilidad')?.scrollIntoView?.({ block: 'start' })} />
           <NetChain totales={result.totales} />
           <p className="m-0 text-sm text-white/85">
             Liquidación sobre {result.meses.length} {result.meses.length === 1 ? 'período mensual' : 'períodos mensuales'} · Vigente desde{' '}
