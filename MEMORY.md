@@ -26,6 +26,20 @@ Reglas:
 
 ## Claude
 
+### 2026-12-19 · claude/t144-datos-incoherentes · mes cobrado repetido y servicio al revés (T-144, #423)
+
+- **Contexto:** se vio en T-143 (#422), y va sobre esa rama. La API aceptaba dos datos incoherentes y calculaba igual.
+- **Decisión:** `/v1/comparativo` rechaza un mes repetido en `cobrado`, como ya hacía `/v1/liquidacion`. Antes usaba el importe mayor. El campo es el de la segunda fila cargada.
+- **Decisión:** `/v1/moratoria` rechaza un servicio que termina antes de empezar. La regla está en `verificar_fechas` (`motor/servicios.py`), que usan todos los cálculos con servicios.
+- **Decisión:** también se rechaza si el servicio no tiene aportes, en todos los cálculos. No suma años, pero no es inofensivo:
+  - en la moratoria ocupa meses. Con 18 años cargados al revés, la Unidad de Pago ofrecía 273 meses en lugar de 57;
+  - marcado en un régimen diferencial, cambia las reglas del caso;
+  - la carga del caso ya lo rechaza, con aportes o sin ellos.
+- **Decisión:** `VERSION_MOTOR` no sube: ninguna respuesta de un caso válido cambia. Reproducir una constancia de moratoria sellada con un servicio al revés ahora da 422.
+- **Contratos:** sin cambios.
+- **Verificación:** suite completa y ruff. En 2.637 solicitudes comparadas con el motor anterior, las 1.916 coherentes que calculan dan lo mismo, también los 57 ejemplos. Las 308 incoherentes que antes calculaban ahora dan 422.
+- **Pendiente para la otra parte:** Moratoria y Comparativo mandan esos datos sin controlarlos. El mensaje ya se lee, pero falta llevar al servicio o al mes que hay que corregir. Moratoria saca los servicios sin fechas antes de enviar, así que la posición puede no ser la de la carga.
+
 ### 2026-12-19 · claude/t143-backend-rechazos-con-campo · rechazos 422 en español y con su campo (T-143, #420)
 
 - **Contexto:** en E1-07 la pantalla tuvo que traducir los errores del motor (`erroresDelMotor.ts`). Va sobre T-142 (#421) y la incluye.

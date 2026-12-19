@@ -67,6 +67,7 @@ def del_regimen(**datos) -> dict:
 CASOS: dict[str, list[tuple[dict, str | None]]] = {
     "haber-inicial": [
         ({"servicios.1.hasta": "1999-01-01"}, IGUAL),
+        ({"servicios.1.hasta": "1999-01-01", "servicios.1.con_aportes": False}, IGUAL),
         ({"fecha_solicitud": "1950-01-01"}, IGUAL),
         ({"fecha_diagnostico": "2014-03-15"}, IGUAL),
         ({ESPECIAL: {}}, IGUAL),
@@ -445,6 +446,12 @@ CASOS: dict[str, list[tuple[dict, str | None]]] = {
         ),
         ({"cobrado": [mes("2014-06")]}, IGUAL),
         ({"cobrado": [mes("2015-11"), mes("2015-09")]}, IGUAL),
+        # Un mes repetido: es la segunda fila cargada, sea cual sea el importe mayor.
+        ({"cobrado": [mes("2015-09", "5000.00"), mes("2015-09", "9000.00")]}, "cobrado.1.periodo"),
+        (
+            {"cobrado": [mes("2015-10", "9000.00"), mes("2015-09"), mes("2015-10", "5000.00")]},
+            "cobrado.2.periodo",
+        ),
         (  # La liquidación de cada escenario ordena los meses: la posición es la cargada.
             {"cobrado": [mes("2015-11"), mes("2015-09"), mes("2015-10", "-1.00")]},
             "cobrado.2.monto",
@@ -483,6 +490,11 @@ CASOS: dict[str, list[tuple[dict, str | None]]] = {
     "moratoria": [
         ({"fecha_solicitud": "1950-01-01"}, IGUAL),
         ({"haber_estimado": CERO}, IGUAL),
+        ({"servicios.1.hasta": "2010-12-31"}, IGUAL),
+        # Dentro del mismo mes, y sin aportes: ocupa meses que no se pueden regularizar.
+        ({"servicios.1": SERVICIO | {"desde": "2010-05-20", "hasta": "2010-05-10"}},
+         "servicios.1.hasta"),
+        ({"servicios.1.hasta": "2010-12-31", "servicios.1.con_aportes": False}, IGUAL),
     ],
 }
 # fmt: on

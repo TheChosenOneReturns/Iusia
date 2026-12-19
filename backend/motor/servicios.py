@@ -138,6 +138,18 @@ def _hay_simultaneos_entre_clases(servicios: list[Servicio]) -> bool:
     )
 
 
+def verificar_fechas(servicios: tuple[Servicio, ...]) -> None:
+    """Ningún servicio termina antes de empezar, tampoco uno sin aportes.
+
+    Sin aportes no suma años, pero igual cuenta: marcado en un régimen diferencial cambia los
+    requisitos, y en la moratoria ocupa meses que no se pueden regularizar. Con las fechas al revés
+    el cálculo no avisaría nada, y lo más probable es un error de carga.
+    """
+    for i, s in enumerate(servicios):
+        if s.hasta < s.desde:
+            raise ErrorDeSolicitud(_invertido(s.desde, s.hasta), f"servicios.{i}.hasta")
+
+
 def computan_para_el_haber(servicio: Servicio) -> bool:
     """Servicios que suman años a la PC y la PAP.
 
@@ -171,9 +183,7 @@ def computar(servicios: tuple[Servicio, ...], corte: date = FECHA_CORTE_PC) -> C
     dependencia y como autónomo sigue contando en cada clase para PC y PAP: el reparto entre clases
     (Decreto 679/95 art. 24 ap. 5 y anexo I) queda para un criterio aparte.
     """
-    for i, s in enumerate(servicios):
-        if s.con_aportes and s.hasta < s.desde:
-            raise ErrorDeSolicitud(_invertido(s.desde, s.hasta), f"servicios.{i}.hasta")
+    verificar_fechas(servicios)
     con_aportes = [s for s in servicios if s.con_aportes]
     computables = [s for s in servicios if computan_para_el_haber(s)]
     if any(s.desde < INICIO_LIBRO_I and s.hasta >= corte for s in computables):

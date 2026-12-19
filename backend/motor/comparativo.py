@@ -405,6 +405,14 @@ def _validar(s: SolicitudComparativo, calc: Calculadora) -> None:
                 f"{e.criterio_actualizacion}.",
                 f"escenarios.{i}.criterio_actualizacion",
             )
+    cobrados: set[str] = set()
+    for i, (periodo, _) in enumerate(s.cobrado):
+        # Va acá porque la liquidación de cada escenario ya recibe un solo importe por mes.
+        if periodo in cobrados:
+            raise ErrorDeSolicitud(
+                f"Los haberes cobrados repiten el período {periodo}.", f"cobrado.{i}.periodo"
+            )
+        cobrados.add(periodo)
     _validar_regimen_especial(s)
 
 
@@ -540,9 +548,8 @@ def _en_el_comparativo(
         if raiz == "cobrado" and s.cobrado:
             if not resto:
                 return raiz
-            # La liquidación recibe los meses ordenados y sin repetir.
-            orden = sorted(range(len(s.cobrado)), key=lambda i: s.cobrado[i])
-            posiciones = list({s.cobrado[i][0]: i for i in orden}.values())
+            # La liquidación recibe los meses ordenados.
+            posiciones = sorted(range(len(s.cobrado)), key=lambda i: s.cobrado[i])
             mes, _, dato = resto.partition(".")
             return f"cobrado.{posiciones[int(mes)]}.{dato}"
         return None
