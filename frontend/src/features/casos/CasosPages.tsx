@@ -2,19 +2,21 @@ import { Vineta } from '../../components/brand/Vineta'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { ArrowRight, Check, ChevronDown, Clock, FolderOpen, MoreHorizontal, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Link, Navigate, useParams } from 'react-router'
+import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { useDataVersion } from '../../api/useDataVersion'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { CalculatingState, StateIllustration } from '../../components/ui/StateIllustration'
 import { caseStages } from '../../lib/caso/caseStore'
 import { mainPath, stageInfo } from '../../lib/caso/caseThreadRoutes'
+import { antesDeDejarElCaso } from '../../lib/casos/salida'
 import { useSession } from '../../lib/casos/session'
 import { caseState, puedeGuardar, type Caso, type CasoResumen } from '../../lib/casos/types'
 import { diasRestantesPapelera, DIAS_RETENCION_PAPELERA, etiquetaVencimientoPapelera } from '../../lib/casos/papelera'
 import { etapaDelHilo, type Etapa } from '../../lib/casos/resultados'
 import { formatPeriodo } from '../../lib/format'
 import { showToast } from '../../lib/toast'
-import { lastStage, caseEntryPath, tramiteLabels, useOpenCase } from './caseActions'
+import { navigateWithTransition } from '../../lib/viewTransition'
+import { lastStage, caseEntryPath, tramiteLabels, useEmpezarCaso, useOpenCase } from './caseActions'
 import { CuentaCorriente } from './CuentaCorriente'
 
 const stateLabels = { borrador: 'Borrador', calculado: 'Calculado', desactualizado: 'Desactualizado' } as const
@@ -45,6 +47,8 @@ export function CasosPage() {
   const gate = useRequireSession('/casos')
   const vigente = useDataVersion()
   const openCase = useOpenCase()
+  const empezarCaso = useEmpezarCaso()
+  const navigate = useNavigate()
   const [casos, setCasos] = useState<CasoResumen[]>()
   const [papelera, setPapelera] = useState<CasoResumen[]>()
   const [vista, setVista] = useState<'activos' | 'papelera'>('activos')
@@ -86,16 +90,23 @@ export function CasosPage() {
   /** La lista trae solo el resumen: el caso completo (borrador y resultados) se pide al abrirlo. */
   async function open(caso: CasoResumen) {
     try {
-      openCase(await conSesion((repo) => repo.casos.obtener(caso.id)))
+      await openCase(await conSesion((repo) => repo.casos.obtener(caso.id)))
     } catch (problem) {
       showToast(problem instanceof Error ? problem.message : 'No pudimos abrir el caso.', 'error')
     }
   }
 
+  /** «Nuevo caso» arranca vacío: antes la carga seguía escribiendo sobre el caso que estaba abierto (E1-06). */
+  async function nuevo() {
+    if (await empezarCaso()) navigateWithTransition((to) => void navigate(to), '/casos', '/caso')
+  }
+
   async function moveToTrash(caso: CasoResumen) {
+    const abierto = session.casoAbierto?.id === caso.id
+    if (abierto && !(await antesDeDejarElCaso())) return
     try {
       await conSesion((repo) => repo.casos.archivar(caso.id, true))
-      if (session.casoAbierto?.id === caso.id) session.setCasoAbierto(null)
+      if (abierto) await empezarCaso({ descartar: true })
       load()
       showToast(`Caso movido a la papelera: ${caso.nombre}`, 'info', {
         label: 'Deshacer',
@@ -119,7 +130,7 @@ export function CasosPage() {
   async function deleteForever(caso: CasoResumen) {
     try {
       await conSesion((repo) => repo.casos.eliminarDefinitivo(caso.id))
-      if (session.casoAbierto?.id === caso.id) session.setCasoAbierto(null)
+      if (session.casoAbierto?.id === caso.id) await empezarCaso({ descartar: true })
       load()
       showToast(`Caso eliminado definitivamente: ${caso.nombre}`, 'info')
     } catch (problem) {
@@ -148,7 +159,7 @@ export function CasosPage() {
 
   return (
     <div className="grid min-w-0 gap-6">
-      <PageHeader icon={FolderOpen} title="Casos" vineta="legajos" actions={<Link to="/caso" className="inicio-primario">Nuevo caso <ArrowRight aria-hidden="true" size={16} /></Link>}>
+      <PageHeader icon={FolderOpen} title="Casos" vineta="legajos" actions={<button type="button" className="inicio-primario" onClick={() => void nuevo()}>Nuevo caso <ArrowRight aria-hidden="true" size={16} /></button>}>
         Los casos de {session.sesion?.estudio.nombre ?? 'tu estudio'}: buscalos, abrilos donde quedaron o envialos a la papelera.
       </PageHeader>
       {!puedeGuardar(session.sesion) && (
@@ -223,7 +234,7 @@ export function CasosPage() {
           <div className="state-empty grid justify-items-start gap-3 p-4">
             <StateIllustration name="expediente-vacio" size={112} />
             <p className="m-0 font-semibold text-slate-900">Todavía no guardaste casos</p>
-            <Link to="/caso" className="inicio-primario">Cargar el primero</Link>
+            <button type="button" className="inicio-primario" onClick={() => void nuevo()}>Cargar el primero</button>
           </div>
         )}
 
@@ -430,7 +441,7 @@ export function CasoPortadaPage() {
           <p className="m-0 font-medium">
             Este caso se calculó con datos anteriores a los vigentes ({formatPeriodo(vigente)}). Iusia no lo recalcula solo: revisá la carga y volvé a calcular.
           </p>
-          <button type="button" className="inicio-primario justify-self-start" onClick={() => openCase(caso, '/caso', { 'carga.paso': 3 })}>
+          <button type="button" className="inicio-primario justify-self-start" onClick={() => void openCase(caso, '/caso', { 'carga.paso': 3 })}>
             <RotateCcw aria-hidden="true" size={16} /> Recalcular desde la revisión
           </button>
         </div>
@@ -461,7 +472,7 @@ export function CasoPortadaPage() {
                   <button
                     type="button"
                     className="casos-accion ms-auto"
-                    onClick={() => openCase(caso, record.path ?? stageInfo[stage].path)}
+                    onClick={() => void openCase(caso, record.path ?? stageInfo[stage].path)}
                   >
                     Abrir
                   </button>
@@ -471,14 +482,14 @@ export function CasoPortadaPage() {
           })}
         </ol>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="inicio-primario" onClick={() => openCase(caso, entry)}>
+          <button type="button" className="inicio-primario" onClick={() => void openCase(caso, entry)}>
             {entry !== '/caso'
               ? 'Ver resultado'
               : nextStage
                 ? `Abrir y seguir con ${stageInfo[nextStage].label.toLowerCase()}`
                 : 'Abrir y continuar'} <ArrowRight aria-hidden="true" size={16} />
           </button>
-          <button type="button" className="inicio-secundario" onClick={() => openCase(caso, '/caso')}>Ir a la carga</button>
+          <button type="button" className="inicio-secundario" onClick={() => void openCase(caso, '/caso')}>Ir a la carga</button>
         </div>
       </section>
 
