@@ -2594,6 +2594,10 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-18 · antigravity/plan-maestro-iusia · #399 · PR #400
+
+[Plan maestro](docs/plan-maestro/README.md) de cuatro etapas con [protocolo de relevo](docs/plan-maestro/continuidad.md) y matriz de 65 observaciones. Al cambiar de herramienta, leer el último archivo de [relevos](docs/plan-maestro/relevos/) y el PR activo con la marca PM-IUSIA. Primer paso previsto en E1-00 y E1-01, verificar el caso guardado en Comparativo contra la versión integrada. Se conservan los dominios y los turnos vigentes. Sin cambios de API ni de producto.
+
 ### 2026-12-15 · antigravity/transiciones-de-navegacion · #365
 
 - **Decisión:** conservar el sistema de diseño de Iusia y distinguir el modo liviano automático de la preferencia de movimiento reducido. La navegación y el cambio de tema deben poder reconocerse aunque el equipo haya desactivado los adornos.
