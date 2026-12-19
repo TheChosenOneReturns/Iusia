@@ -1,3 +1,4 @@
+import { abrirEjemplo } from './abrirEjemplo'
 import { expect, test, type Page } from './fixtures'
 
 // Cuenta de prueba del repositorio en memoria (src/lib/casos/mock.ts, MOCK_CUENTA). Datos ficticios.
@@ -18,13 +19,14 @@ test('guarda un caso con cuenta, sale y lo retoma', async ({ page }) => {
   await ingresar(page)
   await expect(page.getByRole('button', { name: /Cuenta de Laura Ficticia/ })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Probar con un caso de ejemplo' }).click()
+  await abrirEjemplo(page)
   await expect(page.getByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' })).toBeVisible()
-  await page.getByRole('button', { name: 'Guardar caso' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Guardar el caso' })
-  await dialog.getByLabel('Nombre del caso').fill('Caso e2e ficticio')
-  await dialog.getByRole('button', { name: 'Guardar' }).click()
-  await expect(page.getByText('Caso guardado: Caso e2e ficticio')).toBeVisible()
+  // La solicitud importada crea su propio borrador. Esperar su nombre evita competir con el autoguardado.
+  const borrador = page.getByRole('link', { name: /^Borrador del / })
+  await expect(borrador).toBeVisible()
+  const nombre = await borrador.innerText()
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await expect(page.getByText(`Caso guardado: ${nombre}`)).toBeVisible()
 
   // El menú de la cuenta (v5.5) tiene «Salir».
   await page.getByRole('button', { name: /Cuenta de Laura Ficticia/ }).click()
@@ -36,9 +38,11 @@ test('guarda un caso con cuenta, sale y lo retoma', async ({ page }) => {
   await ingresar(page)
   await page.getByRole('link', { name: /Casos guardados/ }).first().click()
   const table = page.getByRole('table', { name: 'Casos del estudio' })
-  await table.getByRole('button', { name: 'Abrir Caso e2e ficticio' }).click()
+  await table.getByRole('button', { name: `Abrir ${nombre}` }).click()
   await expect(page.getByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Caso e2e ficticio' })).toBeVisible()
+  await expect(page.getByRole('link', { name: nombre })).toBeVisible()
+  await page.getByRole('main').getByRole('link', { name: 'Comparar escenarios' }).click()
+  await expect(page.getByRole('form', { name: 'Datos del comparativo' })).toContainText('modo simulación')
   expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => !key.startsWith('iusia-')))).toEqual([])
 })
 

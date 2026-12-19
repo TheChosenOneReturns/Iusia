@@ -1,10 +1,11 @@
+import { abrirEjemplo } from './abrirEjemplo'
 import { expect, test } from './fixtures'
 
 // DESIGN.md §3.6 contra FastAPI: carga → haber inicial → movilidad → liquidación sin tipear dos veces un monto.
 test('lleva el haber del caso de ejemplo hasta la liquidación con el backend real', async ({ page }) => {
   await page.goto('/inicio')
   await expect(page.getByLabel('Modo Integración', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Probar con un caso de ejemplo' }).click()
+  await abrirEjemplo(page)
   await expect(page.getByRole('region', { name: 'Cobro del mes de alta' })).toBeVisible()
 
   await page.getByRole('link', { name: 'Proyectar con movilidad' }).click()
@@ -31,6 +32,7 @@ test('lleva el haber del caso de ejemplo hasta la liquidación con el backend re
   await expect(page.getByRole('region', { name: 'Resultado de liquidación' })).toBeVisible()
 
   const thread = page.getByRole('navigation', { name: 'Etapas del caso' })
+  await thread.getByRole('button', { expanded: false }).click()
   for (const stage of ['Carga', 'Haber inicial', 'Movilidad', 'Liquidación']) {
     await expect(thread.getByText(stage, { exact: true })).toBeVisible()
   }
