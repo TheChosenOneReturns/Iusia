@@ -26,6 +26,16 @@ Reglas:
 
 ## Claude
 
+### 2026-12-19 · humano/e1-09-piloto · E1-09 del Plan maestro y cierre de la etapa 1 (#426, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/` y `backend/`. [Informe del piloto](docs/plan-maestro/piloto-e1-09.md) y [relevo con el cierre de la etapa](docs/plan-maestro/relevos/2026-12-19-2312-E1-09.md).
+- **Decisión:** el importe esperado de cada recorrido sale de `docs/plan-maestro/piloto/control.py`, que no importa nada del motor. `backend/tests/test_piloto.py` los compara en cada PR. Si difieren, se explica: no alcanza con regenerar `esperado.json`.
+- **Decisión:** `npm run test:piloto` hace los 20 recorridos en Chrome contra FastAPI, con su propia base temporal y una cuenta que crea desde la pantalla. No corre en el CI.
+- **Arreglo:** Comparar escenarios toma de Liquidación las fechas y lo cobrado mientras nadie eligió nada, y tiene la barra del caso. Antes estimaba lo cobrado y podía decir «Ningún escenario da retroactivo» en un caso con retroactivo.
+- **Contratos:** sin cambios.
+- **Pendiente:** #404 (el resumen de la API afirma la PUAM), los dictámenes de #15 y que la API informe si es un entorno de prueba o de producción, antes de publicar.
+- **Para una pantalla nueva del caso:** sumar su ruta en `caseThreadRoutes.ts`. Sin eso no aparece la barra y no se puede guardar ahí.
+
 ### 2026-12-19 · humano/errores-a-la-vista · corregir un rechazo aunque el dato esté en otra pantalla (pedido por el humano)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Completa E1-07 con los rechazos de T-143 (#422) y T-144 (#424).
