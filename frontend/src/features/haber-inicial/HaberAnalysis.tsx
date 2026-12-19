@@ -13,7 +13,7 @@ type Criterio = components['schemas']['CriterioJudicialHaber']
  * Del cobro del mes a lo que llega al bolsillo, sobre la tinta del veredicto (DESIGN.md §21.1r). Cada eslabón es un dato
  * de la API: el frontend no resta.
  */
-export function HaberChain({ result }: { result: HaberInicialResultado }) {
+export function HaberChain({ result, onCobroClick }: { result: HaberInicialResultado; onCobroClick?: () => void }) {
   const neto = result.neto_estimado
   const links = [
     ...(result.total_mensual ? [{ label: 'Cobro del mes', amount: result.total_mensual, sign: '' }] : []),
@@ -31,7 +31,20 @@ export function HaberChain({ result }: { result: HaberInicialResultado }) {
           <dd className="tabular-amount">
             {sign && <span aria-hidden="true">{sign} </span>}
             {label === 'Cobro del mes'
-              ? <a href="#cobro-mensual-section" className="text-white"><MoneyDisplay amount={amount} weight="medium" /></a>
+              ? (
+                <a
+                  href="#cobro-mensual-section"
+                  className="text-white"
+                  onClick={onCobroClick
+                    ? (event) => {
+                      event.preventDefault()
+                      onCobroClick()
+                    }
+                    : undefined}
+                >
+                  <MoneyDisplay amount={amount} weight="medium" />
+                </a>
+              )
               : <MoneyDisplay amount={amount} weight="medium" />}
           </dd>
         </div>

@@ -268,6 +268,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/derecho": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Evalúa el derecho a jubilarse antes de calcular el primer haber
+         * @description Verifica edad, servicios acreditados (incluyendo años por hijos y compensación 2 × 1 por exceso de edad)
+         *     y otras vías posibles (edad avanzada, PUAM) a la fecha de evaluación informada, sin depender de las tablas
+         *     de montos ni de remuneraciones. Funciona incluso con fechas futuras o sin servicios cargados.
+         */
+        post: operations["evaluarDerecho"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/retiro-invalidez": {
         parameters: {
             query?: never;
@@ -2241,6 +2263,71 @@ export interface components {
             meses_faltantes_tras_el_plan: number;
             /** @description Los meses del plan como servicios con `moratoria`, listos para sumarlos a la carga y recalcular el haber. */
             servicios_propuestos: components["schemas"]["Servicio"][];
+            trazabilidad: components["schemas"]["Paso"][];
+            advertencias: string[];
+            criterios?: components["schemas"]["CriteriosAplicados"];
+        };
+        /** @enum {string} */
+        ViaAcceso: "aportes" | "computo_por_hijos" | "moratoria" | "sin_requisitos";
+        DerechoSolicitud: {
+            fecha_evaluacion: components["schemas"]["Fecha"];
+            /**
+             * @default jubilacion_ordinaria
+             * @enum {string}
+             */
+            prestacion?: "jubilacion_ordinaria" | "edad_avanzada" | "jubilacion_ley_27675";
+            afiliado: components["schemas"]["Afiliado"];
+            /** @default [] */
+            servicios?: components["schemas"]["Servicio"][];
+            requisitos_diferenciales?: components["schemas"]["RequisitosDiferencialesSolicitud"];
+            actividad_diferencial?: components["schemas"]["ActividadDiferencial"];
+            otras_prestaciones?: components["schemas"]["MontoNoNegativo"];
+            fecha_diagnostico?: components["schemas"]["Fecha"];
+        };
+        ServiciosDerecho: {
+            anios_con_aportes: number;
+            meses_con_aportes: number;
+            anios_pc: number;
+            anios_pap: number;
+            anios_por_hijos: number;
+            anios_por_exceso_edad: number;
+            anios_acreditados_total: number;
+            anios_exigidos: number;
+            anios_faltantes: number;
+            meses_faltantes: number;
+        };
+        AlternativaDerecho: {
+            /** @enum {string} */
+            prestacion: "jubilacion_ordinaria" | "edad_avanzada" | "puam";
+            disponible: boolean;
+            requisitos: components["schemas"]["Requisito"][];
+            a_confirmar: string[];
+            notas: string[];
+            norma: string;
+            /** Format: uri */
+            fuente_url: string;
+        };
+        DerechoResultado: {
+            /** @enum {string} */
+            estado_derecho: "cumple" | "solo_alternativa" | "sin_derecho";
+            tiene_derecho: boolean;
+            cumple_prestacion: boolean;
+            /** @enum {string} */
+            prestacion: "jubilacion_ordinaria" | "edad_avanzada" | "jubilacion_ley_27675";
+            /** @enum {string} */
+            via_recomendada?: "jubilacion_ordinaria" | "edad_avanzada" | "jubilacion_ley_27675" | "puam";
+            via_acceso: components["schemas"]["ViaAcceso"];
+            resumen: string;
+            fecha_evaluacion: components["schemas"]["Fecha"];
+            edad_actual: number;
+            edad_exigida: components["schemas"]["Decimal"];
+            anios_faltantes_edad: number;
+            fecha_cumple_edad?: components["schemas"]["Fecha"];
+            servicios: components["schemas"]["ServiciosDerecho"];
+            requisitos: components["schemas"]["Requisito"][];
+            alternativas: components["schemas"]["AlternativaDerecho"][];
+            puede_analizar_moratoria: boolean;
+            regimen_diferencial?: components["schemas"]["RegimenDiferencialResultado"];
             trazabilidad: components["schemas"]["Paso"][];
             advertencias: string[];
             criterios?: components["schemas"]["CriteriosAplicados"];
@@ -5179,6 +5266,33 @@ export interface operations {
                 };
             };
             404: components["responses"]["SinDatos"];
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    evaluarDerecho: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DerechoSolicitud"];
+            };
+        };
+        responses: {
+            /** @description Veredicto de derecho previsional, requisitos, alternativas y trazabilidad normativa. */
+            200: {
+                headers: {
+                    "X-Iusia-Motor": components["headers"]["VersionMotor"];
+                    "X-Iusia-Datos": components["headers"]["HuellaDatosEncabezado"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DerechoResultado"];
+                };
+            };
             422: components["responses"]["SolicitudInvalida"];
         };
     };

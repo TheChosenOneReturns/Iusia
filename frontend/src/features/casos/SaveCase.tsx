@@ -1,16 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link } from 'react-router'
 import { AnimatedAsset } from '../../components/motion/AnimatedAsset'
-import { useCaseStore } from '../../lib/caso/caseStore'
-import { anotarVersion, enOrden, useEstadoAutoguardado, versionVigente, type EstadoAutoguardado } from '../../lib/casos/autoguardado'
-import { useSession } from '../../lib/casos/session'
-import { puedeGuardar, type Caso } from '../../lib/casos/types'
+import { useEstadoAutoguardado, type EstadoAutoguardado } from '../../lib/casos/autoguardado'
 import { useDialogExit } from '../../lib/useDialogExit'
 import { showToast } from '../../lib/toast'
-import { tramiteFor } from './caseActions'
+import { useSaveCaseAction } from './useSaveCaseAction'
 
 /** Nombre del caso nuevo, en un diálogo corto: es la única pregunta que hace guardar por primera vez. */
-function NameDialog({ inicial, onSave, onClose }: { inicial: string; onSave: (nombre: string) => Promise<void>; onClose: () => void }) {
+export function NameDialog({ inicial, onSave, onClose }: { inicial: string; onSave: (nombre: string) => Promise<void>; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   // El nombre de la Historia Laboral, si la persona lo eligió al importarla.
   const [nombre, setNombre] = useState(inicial)
@@ -70,8 +67,20 @@ function NameDialog({ inicial, onSave, onClose }: { inicial: string; onSave: (no
 
 const hora = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit' })
 
-/** El estado del autoguardado junto a «Guardar»: qué pasó con el borrador, sin interrumpir. */
-function EstadoBorrador({ estado }: { estado: EstadoAutoguardado }) {
+/** El estado del autoguardado junto a «Guardar»: qué pasó con el borrador o si falta guardar un resultado nuevo. */
+function EstadoBorrador({ estado, resultadoSinGuardar }: { estado: EstadoAutoguardado; resultadoSinGuardar: boolean }) {
+  if (resultadoSinGuardar && estado.estado !== 'guardando') {
+    return (
+      <span
+        className="case-autosave"
+        role="status"
+        data-estado="pendiente"
+        title="Hay un resultado calculado en pantalla que todavía no se guardó dentro del caso."
+      >
+        Resultado sin guardar
+      </span>
+    )
+  }
   const texto = estado.estado === 'guardando' ? 'Guardando el borrador…'
     : estado.estado === 'guardado' ? 'Borrador guardado'
       : estado.estado === 'inactivo' ? '' : 'Borrador sin guardar'
@@ -89,12 +98,7 @@ function EstadoBorrador({ estado }: { estado: EstadoAutoguardado }) {
  * guarda el caso en memoria tal como está: campos de cada pantalla, resultados y etapas.
  */
 export function SaveCase() {
-  const session = useSession()
-  const store = useCaseStore()
-  const { pathname } = useLocation()
-  const [naming, setNaming] = useState(false)
-  const [saved, setSaved] = useState(false)
-  const [busy, setBusy] = useState(false)
+  const { session, store, pathname, naming, setNaming, saved, busy, save, create, necesitaNombre, tieneResultadosSinGuardar, canSave, defaultName } = useSaveCaseAction()
   const autoguardado = useEstadoAutoguardado()
   const avisado = useRef('')
 
@@ -104,12 +108,6 @@ export function SaveCase() {
     avisado.current = autoguardado.mensaje
     showToast(autoguardado.mensaje, 'error')
   }, [autoguardado])
-
-  useEffect(() => {
-    if (!saved) return
-    const timer = window.setTimeout(() => setSaved(false), 1500)
-    return () => window.clearTimeout(timer)
-  }, [saved])
 
   if (!store) return null
   // Mientras carga la sesión se reserva el lugar, así el hilo no se reacomoda (CLS).
@@ -122,52 +120,16 @@ export function SaveCase() {
     )
   }
 
-  const confirm = ({ version, id, nombre, sellos }: Caso) => {
-    anotarVersion(id, version)
-    session.setCasoAbierto({ id, nombre, version, sellos })
-    setSaved(true)
-    showToast(`Caso guardado: ${nombre}`)
-  }
-
-  async function create(nombre: string) {
-    const caso = await enOrden(() => session.conSesion((repo) => repo.casos.crear({ nombre, tramite: tramiteFor(pathname), snapshot: store!.snapshot() })))
-    confirm(caso)
-  }
-
-  async function save() {
-    // Se avisa antes de intentar: con la suscripción vencida el servidor no guarda (402).
-    if (!puedeGuardar(session.sesion)) {
-      showToast('La suscripción del estudio está vencida: podés ver los casos, pero no guardar cambios.', 'error')
-      return
-    }
-    const abierto = session.casoAbierto
-    if (!abierto) {
-      setNaming(true)
-      return
-    }
-    setBusy(true)
-    try {
-      // En orden con el autoguardado, y con la versión que dejó: los dos escriben el mismo caso.
-      const caso = await enOrden(() => session.conSesion((repo) => repo.casos.guardar(abierto.id, {
-        snapshot: store!.snapshot(), version: versionVigente(abierto.id, abierto.version),
-      })))
-      confirm(caso)
-    } catch (problem) {
-      showToast(problem instanceof Error ? problem.message : 'No pudimos guardar el caso.', 'error')
-    } finally {
-      setBusy(false)
-    }
-  }
-
   return (
     <>
-      <button type="button" className="case-save" onClick={() => void save()} aria-disabled={busy || !puedeGuardar(session.sesion)}
-        title={puedeGuardar(session.sesion) ? undefined : 'Con la suscripción vencida no se guardan cambios.'}>
+      <button type="button" className="case-save" onClick={() => void save()} aria-disabled={busy || !canSave}
+        data-pendiente={tieneResultadosSinGuardar || undefined}
+        title={canSave ? undefined : 'Con la suscripción vencida no se guardan cambios.'}>
         <AnimatedAsset name="guardado" state={saved ? 'check' : 'nube'} />
-        {busy ? 'Guardando…' : session.casoAbierto ? 'Guardar' : 'Guardar caso'}
+        {busy ? 'Guardando…' : necesitaNombre ? 'Guardar caso' : 'Guardar'}
       </button>
-      <EstadoBorrador estado={autoguardado} />
-      {naming && <NameDialog inicial={store.get<string | undefined>('carga.nombre') ?? ''} onSave={create} onClose={() => setNaming(false)} />}
+      <EstadoBorrador estado={autoguardado} resultadoSinGuardar={tieneResultadosSinGuardar} />
+      {naming && <NameDialog inicial={defaultName} onSave={create} onClose={() => setNaming(false)} />}
     </>
   )
 }

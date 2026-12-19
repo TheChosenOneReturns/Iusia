@@ -13,6 +13,7 @@ import {
   HeartPulse,
   Plus,
   Scale,
+  ShieldCheck,
   TrendingUp,
   Users,
   WalletCards,
@@ -28,7 +29,7 @@ import { showToast } from '../../lib/toast'
 import { navigateWithTransition } from '../../lib/viewTransition'
 import { criteria } from '../caso/caseLabels'
 import { calculateInitial, type InitialCalculation } from '../haber-inicial/initialCalculation'
-import { usePrimeraVez } from '../../components/elenco/entradas'
+import { usePrimeraVez } from '../../lib/entradas'
 import { Vineta, type GrabadoVineta } from '../../components/brand/Vineta'
 import { PorticoIlustracion } from './PorticoIlustracion'
 
@@ -48,10 +49,11 @@ const procedures: (Shortcut & { grabado: GrabadoVineta })[] = [
   { to: '/liquidacion', title: 'Liquidación de sentencia', detail: 'Calculá diferencias e intereses.', icon: FileCheck2, modulo: 'liquidacion', grabado: 'monedas' },
 ]
 
-const tools: Shortcut[] = [
-  { to: '/comparativo', title: 'Comparar escenarios', detail: 'Haberes y retroactivos por criterio', icon: Scale, modulo: 'comparativo' },
-  { to: '/calculadoras', title: 'Calculadoras', detail: 'Intereses y actualización de montos', icon: Calculator, modulo: 'calculadoras' },
-  { to: '/indices', title: 'Índices oficiales', detail: 'Series históricas y sus fuentes', icon: TrendingUp, modulo: 'indices' },
+const tools: (Shortcut & { grabado: GrabadoVineta })[] = [
+  { to: '/derecho', title: 'Derecho a jubilarse', detail: 'Verificá edad y aportes antes del haber', icon: ShieldCheck, modulo: 'derecho', grabado: 'escudo' },
+  { to: '/comparativo', title: 'Comparar escenarios', detail: 'Haberes y retroactivos por criterio', icon: Scale, modulo: 'comparativo', grabado: 'sello' },
+  { to: '/calculadoras', title: 'Calculadoras', detail: 'Intereses y actualización de montos', icon: Calculator, modulo: 'calculadoras', grabado: 'abaco' },
+  { to: '/indices', title: 'Índices oficiales', detail: 'Series históricas y sus fuentes', icon: TrendingUp, modulo: 'indices', grabado: 'abaco' },
 ]
 
 function readText(file: File) {
@@ -95,6 +97,10 @@ function ContinueCase({ calculation }: { calculation?: InitialCalculation }) {
             <Plus aria-hidden="true" size={18} /> Cargar un caso
           </ShellLink>
         )}
+        <ShellLink to="/derecho" className="inicio-secundario is-on-ink">
+          <ShieldCheck aria-hidden="true" size={17} />
+          <span>Verificar derecho</span>
+        </ShellLink>
         <ShellLink to="/caso" state={{ importar: true }} className="inicio-secundario is-on-ink">
           <FileSpreadsheet aria-hidden="true" size={17} />
           <span>Importar historia<span className="inicio-complemento"> laboral</span></span>
@@ -214,9 +220,10 @@ export function InicioPage({
       <section aria-labelledby="inicio-herramientas" className="inicio-herramientas">
         <h2 id="inicio-herramientas" className="inicio-seccion-titulo">Herramientas</h2>
         <ul role="list" className="herramientas-lista">
-          {tools.map(({ to, title, detail, icon: Icon, modulo }) => (
+          {tools.map(({ to, title, detail, icon: Icon, modulo, grabado }) => (
             <li key={to}>
               <ShellLink to={to} className="inicio-herramienta" data-modulo={modulo}>
+                <Vineta grabado={grabado} className="herramienta-vineta" />
                 <Icon aria-hidden="true" size={23} strokeWidth={1.7} />
                 <span>
                   <strong>{title}</strong>

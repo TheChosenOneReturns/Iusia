@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { FileSpreadsheet, FileText, GitCompareArrows, RotateCcw, ShieldCheck, TriangleAlert, X } from 'lucide-react'
+import { ChevronDown, FileSpreadsheet, FileText, GitCompareArrows, RotateCcw, ShieldCheck, TriangleAlert, X } from 'lucide-react'
 import { Link } from 'react-router'
 import { useSession } from '../../lib/casos/session'
 import type { Constancia, Diferencias, FormatoDocumento, Reproduccion } from '../../lib/casos/types'
@@ -342,17 +342,23 @@ function PanelComparacion({ casoId, constancias, a, b, onElegir, onCerrar }: {
       <div className="cuenta-corriente-eleccion">
         <label className="grid gap-1 text-sm font-semibold text-slate-800">
           Constancia A
-          <select value={a} onChange={(evento) => onElegir(evento.target.value, b)}
-            className="wizard-control min-h-11 rounded-md border px-3 py-2 text-sm font-normal text-slate-950">
-            {opciones.map((c) => <option key={c.id} value={c.id}>{rotuloDe(c)}</option>)}
-          </select>
+          <div className="campo-desplegable">
+            <select value={a} onChange={(evento) => onElegir(evento.target.value, b)}
+              className="wizard-control min-h-11 w-full min-w-0 rounded-md border px-3 py-2 text-sm font-normal text-slate-950">
+              {opciones.map((c) => <option key={c.id} value={c.id}>{rotuloDe(c)}</option>)}
+            </select>
+            <ChevronDown aria-hidden="true" size={17} className="campo-desplegable-chevron" />
+          </div>
         </label>
         <label className="grid gap-1 text-sm font-semibold text-slate-800">
           Constancia B
-          <select value={b} onChange={(evento) => onElegir(a, evento.target.value)}
-            className="wizard-control min-h-11 rounded-md border px-3 py-2 text-sm font-normal text-slate-950">
-            {opciones.map((c) => <option key={c.id} value={c.id}>{rotuloDe(c)}</option>)}
-          </select>
+          <div className="campo-desplegable">
+            <select value={b} onChange={(evento) => onElegir(a, evento.target.value)}
+              className="wizard-control min-h-11 w-full min-w-0 rounded-md border px-3 py-2 text-sm font-normal text-slate-950">
+              {opciones.map((c) => <option key={c.id} value={c.id}>{rotuloDe(c)}</option>)}
+            </select>
+            <ChevronDown aria-hidden="true" size={17} className="campo-desplegable-chevron" />
+          </div>
         </label>
       </div>
       <p className="m-0 text-xs text-slate-600">

@@ -347,13 +347,18 @@ export function createMockRepositorio({ latencia = [150, 400] as [number, number
         casos = [...casos, caso]
         return copia(caso)
       },
-      async guardar(id, { snapshot, version }) {
+      async guardar(id, { snapshot, version, nombre }) {
         await requerirGuardar()
         const caso = casos.find((item) => item.id === id)
         if (!caso) throw new CasosError('NO_ENCONTRADO', 'No encontramos ese caso.')
         if (caso.version !== version) throw new CasosError('CONFLICTO', 'Otra persona del estudio cambió este caso. Abrilo de nuevo antes de guardar.')
         const actualizado: Caso = {
-          ...caso, snapshot: copia(snapshot), versiones: snapshotVersions(snapshot), version: caso.version + 1, modificado: new Date().toISOString(),
+          ...caso,
+          nombre: nombre?.trim() || caso.nombre,
+          snapshot: copia(snapshot),
+          versiones: snapshotVersions(snapshot),
+          version: caso.version + 1,
+          modificado: new Date().toISOString(),
         }
         casos = casos.map((item) => item.id === id ? actualizado : item)
         return copia(actualizado)

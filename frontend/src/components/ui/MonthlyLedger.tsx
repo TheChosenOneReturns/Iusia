@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { ChevronDown, Trash2, X } from 'lucide-react'
+import { MonthInput } from './MonthInput'
 import { formatPeriodo, formatPesos } from '../../lib/format'
 
 export interface LedgerRow {
@@ -135,15 +136,15 @@ export function MonthlyLedger({
             <li key={row.id}>
               <div role="group" aria-label={`${text.group} ${n}`} className="payment-ledger-row" data-invalid={message ? '' : undefined}>
                 <span className="payment-ledger-index tabular-amount" aria-hidden="true">{n}</span>
-                <input
+                <MonthInput
                   id={`${idPrefix}-periodo-${row.id}`}
-                  type="month"
+                  label={`${text.period} ${n}`}
+                  ariaLabel={`${text.period} ${n}`}
                   required
-                  aria-label={`${text.period} ${n}`}
-                  aria-invalid={Boolean(periodError)}
-                  aria-describedby={periodError ? errorId : undefined}
+                  ariaInvalid={Boolean(periodError)}
+                  ariaDescribedBy={periodError ? errorId : undefined}
                   value={row.periodo}
-                  onChange={(event) => onEdit(row.id, { periodo: event.target.value })}
+                  onChange={(periodo) => onEdit(row.id, { periodo })}
                   className={`${control} tabular-amount`}
                 />
                 <input
@@ -159,18 +160,21 @@ export function MonthlyLedger({
                   className={`${control} tabular-amount text-end`}
                 />
                 {typeOptions && (
-                  <select
-                    id={`${idPrefix}-tipo-${row.id}`}
-                    required
-                    aria-label={`${text.type ?? 'Tipo'} ${n}`}
-                    aria-invalid={Boolean(typeError)}
-                    aria-describedby={typeError ? errorId : undefined}
-                    value={row.tipo ?? ''}
-                    onChange={(event) => onEdit(row.id, { tipo: event.target.value })}
-                    className={`${control} payment-ledger-type`}
-                  >
-                    {Object.entries(typeOptions).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-                  </select>
+                  <div className="campo-desplegable payment-ledger-type">
+                    <select
+                      id={`${idPrefix}-tipo-${row.id}`}
+                      required
+                      aria-label={`${text.type ?? 'Tipo'} ${n}`}
+                      aria-invalid={Boolean(typeError)}
+                      aria-describedby={typeError ? errorId : undefined}
+                      value={row.tipo ?? ''}
+                      onChange={(event) => onEdit(row.id, { tipo: event.target.value })}
+                      className={control}
+                    >
+                      {Object.entries(typeOptions).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                    </select>
+                    <ChevronDown aria-hidden="true" size={17} className="campo-desplegable-chevron" />
+                  </div>
                 )}
                 {amountColumns.map(({ key, head, label }, column) => (
                   <div key={key} className="payment-ledger-extra" data-column={column}>

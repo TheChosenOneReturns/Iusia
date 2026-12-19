@@ -20,6 +20,7 @@ from motor import (
 )
 from motor.comparativo import Escenario, SolicitudComparativo
 from motor.criterios_interes import AdicionalDelTitulo
+from motor.derecho import SolicitudDerecho
 from motor.fechas_de_cese import SolicitudFechasDeCese
 from motor.herramientas import (
     MAXIMO_IMPORTES,
@@ -275,6 +276,66 @@ class RegimenEspecialEntrada(_Estricto):
     titulo_ejecucion: TituloEjecucionEntrada | None = None
 
 
+def _verificar_servicios_diferenciales(
+    *,
+    prestacion: str,
+    regimen: str,
+    servicios: list[ServicioEntrada],
+    requisitos: RequisitosDiferencialesEntrada | None,
+    actividad: ActividadDiferencial | None,
+    sexo: Literal["mujer", "varon"],
+    solicitud_motor,
+) -> None:
+    """Coherencia de los servicios diferenciales (ver RegimenDiferencial en el contrato)."""
+    regimenes = {s.regimen_diferencial for s in servicios if s.regimen_diferencial}
+    if not regimenes:
+        for campo, valor in (
+            ("requisitos_diferenciales", requisitos),
+            ("actividad_diferencial", actividad),
+        ):
+            if valor is not None:
+                raise ErrorDeSolicitud(f"{campo} solo va con servicios en régimen diferencial.")
+        return
+    if prestacion != "jubilacion_ordinaria":
+        raise ErrorDeSolicitud("Un régimen diferencial exige prestacion jubilacion_ordinaria.")
+    if regimen != "general":
+        raise ErrorDeSolicitud(
+            "Los servicios diferenciales no se combinan con un régimen especial."
+        )
+    if len(regimenes) > 1 or any(s.actividad_diferencial for s in servicios):
+        agrupar(solicitud_motor())  # la actividad de cada servicio la resuelve el motor
+        return
+    diferencial = regimenes.pop()
+    if actividad is not None:
+        if CATALOGO[actividad].regimen != diferencial:
+            raise ErrorDeSolicitud(
+                f"La actividad {actividad} es del régimen {CATALOGO[actividad].regimen} y los "
+                f"servicios son del régimen {diferencial}."
+            )
+        if requisitos is not None:
+            raise ErrorDeSolicitud(
+                "Con actividad_diferencial, la edad y los años salen del catálogo: "
+                "requisitos_diferenciales no corresponde."
+            )
+        return
+    if diferencial in DIFERENCIALES_CON_REQUISITOS_FIJOS:
+        if requisitos is not None:
+            raise ErrorDeSolicitud(
+                f"El régimen {diferencial} tiene requisitos fijos: "
+                "requisitos_diferenciales no corresponde."
+            )
+        return
+    if requisitos is None:
+        raise ErrorDeSolicitud(
+            f"El régimen {diferencial} exige actividad_diferencial o requisitos_diferenciales."
+        )
+    if requisitos.edad > EDAD_GENERAL[sexo]:
+        raise ErrorDeSolicitud(
+            "La edad del régimen diferencial no puede superar la del régimen general "
+            f"({EDAD_GENERAL[sexo]})."
+        )
+
+
 class HaberInicialEntrada(_Estricto):
     periodo_alta: Periodo
     fecha_cese: date
@@ -303,56 +364,15 @@ class HaberInicialEntrada(_Estricto):
     """Últimas 120 remuneraciones efectivas o últimos 10 años calendario previos al cese."""
 
     def verificar_diferencial(self) -> None:
-        """Coherencia de los servicios diferenciales (ver RegimenDiferencial en el contrato)."""
-        regimenes = {s.regimen_diferencial for s in self.servicios if s.regimen_diferencial}
-        requisitos = self.requisitos_diferenciales
-        actividad = self.actividad_diferencial
-        if not regimenes:
-            for campo, valor in (
-                ("requisitos_diferenciales", requisitos),
-                ("actividad_diferencial", actividad),
-            ):
-                if valor is not None:
-                    raise ErrorDeSolicitud(f"{campo} solo va con servicios en régimen diferencial.")
-            return
-        if self.prestacion != "jubilacion_ordinaria":
-            raise ErrorDeSolicitud("Un régimen diferencial exige prestacion jubilacion_ordinaria.")
-        if self.regimen != "general":
-            raise ErrorDeSolicitud(
-                "Los servicios diferenciales no se combinan con un régimen especial."
-            )
-        if len(regimenes) > 1 or any(s.actividad_diferencial for s in self.servicios):
-            agrupar(self.al_motor())  # la actividad de cada servicio la resuelve el motor
-            return
-        diferencial = regimenes.pop()
-        if actividad is not None:
-            if CATALOGO[actividad].regimen != diferencial:
-                raise ErrorDeSolicitud(
-                    f"La actividad {actividad} es del régimen {CATALOGO[actividad].regimen} y los "
-                    f"servicios son del régimen {diferencial}."
-                )
-            if requisitos is not None:
-                raise ErrorDeSolicitud(
-                    "Con actividad_diferencial, la edad y los años salen del catálogo: "
-                    "requisitos_diferenciales no corresponde."
-                )
-            return
-        if diferencial in DIFERENCIALES_CON_REQUISITOS_FIJOS:
-            if requisitos is not None:
-                raise ErrorDeSolicitud(
-                    f"El régimen {diferencial} tiene requisitos fijos: "
-                    "requisitos_diferenciales no corresponde."
-                )
-            return
-        if requisitos is None:
-            raise ErrorDeSolicitud(
-                f"El régimen {diferencial} exige actividad_diferencial o requisitos_diferenciales."
-            )
-        if requisitos.edad > EDAD_GENERAL[self.afiliado.sexo]:
-            raise ErrorDeSolicitud(
-                "La edad del régimen diferencial no puede superar la del régimen general "
-                f"({EDAD_GENERAL[self.afiliado.sexo]})."
-            )
+        _verificar_servicios_diferenciales(
+            prestacion=self.prestacion,
+            regimen=self.regimen,
+            servicios=self.servicios,
+            requisitos=self.requisitos_diferenciales,
+            actividad=self.actividad_diferencial,
+            sexo=self.afiliado.sexo,
+            solicitud_motor=self.al_motor,
+        )
 
     def verificar_regimen(self) -> None:
         """Coherencia entre `regimen` y `regimen_especial` (ver RegimenEspecialSolicitud)."""
@@ -790,6 +810,74 @@ class MoratoriaEntrada(_Estricto):
             servicios=tuple(s.a_motor() for s in self.servicios),
             cuotas=self.cuotas,
             haber_estimado=Decimal(self.haber_estimado) if self.haber_estimado else None,
+        )
+
+
+class DerechoEntrada(_Estricto):
+    fecha_evaluacion: date
+    prestacion: Literal["jubilacion_ordinaria", "edad_avanzada", "jubilacion_ley_27675"] = (
+        "jubilacion_ordinaria"
+    )
+    afiliado: AfiliadoEntrada
+    servicios: list[ServicioEntrada] = []
+    requisitos_diferenciales: RequisitosDiferencialesEntrada | None = None
+    actividad_diferencial: ActividadDiferencial | None = None
+    otras_prestaciones: MontoNoNegativo | None = None
+    fecha_diagnostico: date | None = None
+
+    def _solicitud_haber(self) -> SolicitudHaberInicial:
+        hijos = self.afiliado.hijos or HijosEntrada()
+        return SolicitudHaberInicial(
+            periodo_alta=f"{self.fecha_evaluacion.year}-{self.fecha_evaluacion.month:02d}",
+            fecha_cese=self.fecha_evaluacion,
+            prestacion=self.prestacion,
+            afiliado=Afiliado(
+                sexo=self.afiliado.sexo,
+                fecha_nacimiento=self.afiliado.fecha_nacimiento,
+                hijos=Hijos(**hijos.model_dump()),
+            ),
+            servicios=tuple(s.a_motor() for s in self.servicios),
+            requisitos_diferenciales=(
+                RequisitosDiferenciales(**self.requisitos_diferenciales.model_dump())
+                if self.requisitos_diferenciales
+                else None
+            ),
+            actividad_diferencial=self.actividad_diferencial,
+            otras_prestaciones=Decimal(self.otras_prestaciones or 0),
+            fecha_solicitud=self.fecha_evaluacion,
+            fecha_diagnostico=self.fecha_diagnostico,
+        )
+
+    def verificar_diferencial(self) -> None:
+        _verificar_servicios_diferenciales(
+            prestacion=self.prestacion,
+            regimen="general",
+            servicios=self.servicios,
+            requisitos=self.requisitos_diferenciales,
+            actividad=self.actividad_diferencial,
+            sexo=self.afiliado.sexo,
+            solicitud_motor=self._solicitud_haber,
+        )
+
+    def al_motor(self) -> SolicitudDerecho:
+        hijos = self.afiliado.hijos or HijosEntrada()
+        return SolicitudDerecho(
+            fecha_evaluacion=self.fecha_evaluacion,
+            prestacion=self.prestacion,
+            afiliado=Afiliado(
+                sexo=self.afiliado.sexo,
+                fecha_nacimiento=self.afiliado.fecha_nacimiento,
+                hijos=Hijos(**hijos.model_dump()),
+            ),
+            servicios=tuple(s.a_motor() for s in self.servicios),
+            requisitos_diferenciales=(
+                RequisitosDiferenciales(**self.requisitos_diferenciales.model_dump())
+                if self.requisitos_diferenciales
+                else None
+            ),
+            actividad_diferencial=self.actividad_diferencial,
+            otras_prestaciones=Decimal(self.otras_prestaciones or 0),
+            fecha_diagnostico=self.fecha_diagnostico,
         )
 
 

@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type ComponentPropsWithoutRef, type ReactNode } from 'react'
 import { ChevronDown, FileSpreadsheet } from 'lucide-react'
 import { DateInput } from '../../components/ui/DateInput'
+import { MonthInput } from '../../components/ui/MonthInput'
 import { controlStyle, describedBy, type FieldInfo } from './caseFieldInfo'
 
 export const secondaryButton = 'min-h-12 rounded-lg border border-slate-300 bg-paper px-4 py-2 text-sm font-semibold text-slate-800 hover:border-slate-500 hover:bg-slate-50 disabled:opacity-60'
@@ -33,6 +34,18 @@ export function CaseInput({ value, onChange, type = 'text', inputMode, min, step
       <FieldLabel {...info} />
       {type === 'date' ? (
         <DateInput
+          id={info.id}
+          label={info.label}
+          value={value}
+          onChange={onChange}
+          required={info.required}
+          min={typeof min === 'string' ? min : undefined}
+          ariaInvalid={Boolean(info.error)}
+          ariaDescribedBy={describedBy(info)}
+          className={controlStyle}
+        />
+      ) : type === 'month' ? (
+        <MonthInput
           id={info.id}
           label={info.label}
           value={value}

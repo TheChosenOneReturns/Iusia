@@ -12,6 +12,7 @@
 //   - abaco.svg: un ábaco que marca 1.253.182, el haber del caso de ejemplo. Cálculo rápido.
 //   - pluma.svg: una pluma en el tintero sobre una hoja escrita. Carga del caso.
 //   - sello.svg: un sobre cerrado con un sello de lacre y sus cintas. Entrega.
+//   - escudo.svg: un escudo heráldico laureado con medallón de guilloché y tilde de habilitación. Derecho a jubilarse.
 // Todo es dibujo propio hecho con líneas: ninguna viñeta copia una imagen ni un objeto real.
 
 import { Grabado, campo, enPoligono, laurel, rayos, semilla } from './grabados/base.mjs'
@@ -847,4 +848,132 @@ const bezier = ([x0, y0], [x1, y1], [x2, y2]) => (t) => [
   g.hatch('fino', (x, y) => Math.hypot(x - scx, y - scy) < 25.5 && !enColumna(x, y), scx - 26, scx + 26, scy - 25, scy + 25, 2.8)
   columnaI(g, scx, scy, 34)
   g.save('sello.svg')
+}
+
+// ── escudo.svg: escudo heráldico laureado con medallón de guilloché y tilde grabada (Derecho a jubilarse).
+{
+  const g = new Grabado(W, H)
+  const cx = 300
+  const cy = 166
+  const yTop = 58
+  const yShoulder = 166
+  const yBot = 284
+  const hw = 90
+
+  // Mitad del ancho del escudo a una altura `y` (arriba forma un arco suave con vértice central; abajo cierra en ojiva)
+  const medioAncho = (y, inset = 0) => {
+    const tY = yTop + inset
+    const bY = yBot - inset * 1.15
+    const sY = yShoulder
+    const wMax = hw - inset
+    if (y < tY || y > bY) return 0
+    if (y <= sY) {
+      const topEdge = tY + 14 * (1 - ((Math.min(Math.abs(0), wMax)) / wMax))
+      void topEdge
+      const u = (y - tY) / Math.max(1, sY - tY)
+      return wMax * (0.94 + 0.06 * Math.sin(u * Math.PI * 0.5))
+    }
+    const v = (y - sY) / Math.max(1, bY - sY)
+    return wMax * Math.cos(v * Math.PI * 0.5) ** 0.72
+  }
+
+  // Borde superior en arco con suave cúspide central
+  const techoY = (x, inset = 0) => {
+    const wMax = Math.max(1, hw - inset)
+    const u = Math.min(1, Math.abs(x - cx) / wMax)
+    return yTop + inset + 12 * (u ** 1.4)
+  }
+
+  const enEscudo = (x, y, margen = 0) => {
+    const dx = Math.abs(x - cx)
+    const w = medioAncho(y, -margen)
+    if (dx > w) return false
+    return y >= techoY(x, -margen) - margen * 0.4 && y <= yBot + margen * 1.1
+  }
+
+  // Polilínea cerrada del contorno heráldico con `inset` px hacia adentro
+  const contornoEscudo = (inset = 0) => {
+    const pts = []
+    const wMax = hw - inset
+    const stepsTop = 24
+    for (let i = 0; i <= stepsTop; i++) {
+      const x = cx - wMax * 0.94 + (wMax * 1.88 * i) / stepsTop
+      pts.push([x, techoY(x, inset)])
+    }
+    const stepsSide = 28
+    for (let i = 1; i <= stepsSide; i++) {
+      const y = techoY(cx + wMax * 0.94, inset) + ((yBot - inset * 1.15 - techoY(cx + wMax * 0.94, inset)) * i) / stepsSide
+      pts.push([cx + medioAncho(y, inset), y])
+    }
+    for (let i = stepsSide - 1; i >= 1; i--) {
+      const y = techoY(cx - wMax * 0.94, inset) + ((yBot - inset * 1.15 - techoY(cx - wMax * 0.94, inset)) * i) / stepsSide
+      pts.push([cx - medioAncho(y, inset), y])
+    }
+    return pts
+  }
+
+  // Zona aproximada de los laureles laterales para recortar los rayos del fondo
+  const enLaurel = (x, y) => {
+    const dx = Math.abs(x - cx)
+    const dy = y - (cy + 14)
+    const r = Math.hypot(dx * 0.95, dy)
+    return r >= 86 && r <= 128 && dy > -34 && dy < 126 && dx >= medioAncho(y, -4)
+  }
+
+  const solido = (x, y) => enEscudo(x, y, 7) || enLaurel(x, y) || (Math.abs(x - cx) <= 18 && y >= 34 && y <= yTop + 6)
+  rayos(g, solido, cx, cy, { rx: OVALO.rx, ry: OVALO.ry, ox: OVALO.cx, oy: OVALO.cy, paso: 2.3, desde: 56 })
+
+  // Contorno doble del escudo y guarda perlada entre ambos
+  g.poly('grueso', contornoEscudo(0), true)
+  g.poly('medio', contornoEscudo(9), true)
+  const ptsPerl = contornoEscudo(4.5)
+  for (let i = 0; i < ptsPerl.length; i += 2) {
+    const [px, py] = ptsPerl[i]
+    g.elipse('fino', px, py, 1.3, 1.3, { n: 8 })
+  }
+
+  // Cimera ornamental superior sobre la cúspide
+  g.elipse('medio', cx, yTop - 9, 6, 6, { n: 16 })
+  g.elipse('fino', cx, yTop - 9, 3, 3, { n: 12 })
+  for (const a of [-55, -28, 0, 28, 55]) {
+    const rad = (a * Math.PI) / 180
+    g.line('fino', cx + 7 * Math.sin(rad), yTop - 9 - 7 * Math.cos(rad), cx + 16 * Math.sin(rad), yTop - 9 - 16 * Math.cos(rad))
+  }
+
+  // Rayado en cuadrantes dentro del escudo, por fuera del medallón central
+  const mcx = cx
+  const mcy = cy - 4
+  const mR = 48
+  const enMedallon = (x, y, pad = 2) => Math.hypot(x - mcx, y - mcy) <= mR + pad
+  const dentroCampo = (x, y) => enEscudo(x, y, -12) && !enMedallon(x, y, 2)
+  g.dhatch('fino', (x, y) => dentroCampo(x, y) && ((x < mcx && y < mcy) || (x > mcx && y > mcy)), cx - hw, cx + hw, yTop, yBot, 3.4, Math.PI * 0.22)
+  g.hatch('fino', (x, y) => dentroCampo(x, y) && ((x > mcx && y < mcy) || (x < mcx && y > mcy)), cx - hw, cx + hw, yTop, yBot, 3.4)
+  g.line('fino', cx, yTop + 12, cx, mcy - mR - 2)
+  g.line('fino', cx, mcy + mR + 2, cx, yBot - 14)
+
+  // Medallón central con roseta epitrocoide y tilde doble de habilitación
+  g.elipse('medio', mcx, mcy, 46, 46, { n: 64 })
+  g.elipse('fino', mcx, mcy, 42, 42, { n: 56 })
+  g.poly('fino', Array.from({ length: 181 }, (_, i) => {
+    const t = (i / 180) * Math.PI * 2
+    const rad = 34.5 + 3.2 * Math.cos(12 * t)
+    return [mcx + rad * Math.cos(t), mcy + rad * Math.sin(t)]
+  }), true)
+  g.elipse('medio', mcx, mcy, 27, 27, { n: 48 })
+
+  // Tilde grabada (contorno + línea interna)
+  const tilde = [[mcx - 15, mcy + 2], [mcx - 5, mcy + 12], [mcx + 17, mcy - 11]]
+  g.poly('grueso', tilde)
+  g.poly('fino', [[mcx - 13.5, mcy - 0.5], [mcx - 5, mcy + 8.5], [mcx + 15, mcy - 12.5]])
+
+  // Laureles gemelos abrazando la ojiva inferior
+  for (const s of [-1, 1]) {
+    laurel(g, (t) => {
+      const y = yBot - 4 - t * 138
+      const x = cx + s * (medioAncho(y, -10) + 12 * Math.sin(t * Math.PI * 0.85))
+      return [x, y]
+    }, { hojas: 10, largo: 15, ancho: 3.6, abre: 0.82 })
+  }
+
+  g.save('escudo.svg')
 }

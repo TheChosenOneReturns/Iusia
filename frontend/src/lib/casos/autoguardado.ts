@@ -3,7 +3,7 @@ import { useLocation } from 'react-router'
 import { useCaseStore, type CaseStore } from '../caso/caseStore'
 import { borradorParaAutoguardar, separar } from './resultados'
 import { useSession, type SessionValue } from './session'
-import { CasosError, puedeGuardar, type Tramite } from './types'
+import { CasosError, puedeGuardar, type CaseSnapshot, type Tramite } from './types'
 
 /** Espera desde el último cambio antes de guardar: escribir un importe no dispara un guardado por tecla. */
 export const ESPERA_AUTOGUARDADO = 1500
@@ -142,6 +142,13 @@ export function useAutoguardado() {
         const siguiente = { id: guardado.id, nombre: guardado.nombre, version: guardado.version, sellos: guardado.sellos ?? caso?.sellos }
         abierto.current = siguiente
         anotarVersion(guardado.id, guardado.version)
+        if (!caso && !elegido) {
+          borradoresAutomaticos.add(guardado.id)
+          emitirResultados()
+        } else if (renombre) {
+          borradoresAutomaticos.delete(guardado.id)
+          emitirResultados()
+        }
         sesion.current.setCasoAbierto(siguiente)
         ultimo.current = { cuerpo, caso: guardado.id }
         cambiar({ estado: 'guardado', hora: new Date() })
@@ -168,9 +175,81 @@ export function useAutoguardado() {
   }, [session.casoAbierto?.id])
 }
 
+const versionCero = () => 0
+const sinCambio = () => () => undefined
+const resultadosGuardados = new Map<string, string>()
+const borradoresAutomaticos = new Set<string>()
+const resultadoOyentes = new Set<() => void>()
+let resultadosVersion = 0
+
+function emitirResultados() {
+  resultadosVersion += 1
+  for (const oyente of resultadoOyentes) oyente()
+}
+
+/** Indica si el caso abierto fue creado automáticamente con el nombre genérico «Borrador del …». */
+export function esBorradorAutomatico(casoId?: string | null) {
+  return Boolean(casoId && borradoresAutomaticos.has(casoId))
+}
+
+/** Marca un caso como nombrado explícitamente por la persona (sale del estado «Borrador del …»). */
+export function marcarCasoNombrado(casoId: string) {
+  if (!borradoresAutomaticos.delete(casoId)) return
+  emitirResultados()
+}
+
+/** Hook reactivo para saber si el caso abierto sigue siendo un borrador automático sin nombre elegido. */
+export function useEsBorradorAutomatico(casoId?: string | null) {
+  useSyncExternalStore(
+    (oyente) => {
+      resultadoOyentes.add(oyente)
+      return () => resultadoOyentes.delete(oyente)
+    },
+    () => resultadosVersion,
+    () => resultadosVersion,
+  )
+  return esBorradorAutomatico(casoId)
+}
+
+/** Firma de los resultados presentes en el caso en memoria; vacía si aún no se calculó ninguno. */
+export function firmaResultados(snapshot: CaseSnapshot) {
+  const { resultados } = separar(snapshot)
+  const claves = Object.keys(resultados).sort()
+  if (claves.length === 0) return ''
+  return JSON.stringify(claves.map((clave) => [clave, resultados[clave as keyof typeof resultados]]))
+}
+
+/** Registra que los resultados del snapshot actual ya quedaron guardados explícitamente en `casoId`. */
+export function marcarResultadosGuardados(casoId: string, snapshot: CaseSnapshot) {
+  resultadosGuardados.set(casoId, firmaResultados(snapshot))
+  emitirResultados()
+}
+
+/** Indica si hay resultados calculados en memoria que aún no se guardaron en el caso abierto. */
+export function useResultadosSinGuardar(casoId?: string | null) {
+  const store = useCaseStore()
+  useSyncExternalStore(store?.subscribe ?? sinCambio, store?.getVersion ?? versionCero, store?.getVersion ?? versionCero)
+  useSyncExternalStore(
+    (oyente) => {
+      resultadoOyentes.add(oyente)
+      return () => resultadoOyentes.delete(oyente)
+    },
+    () => resultadosVersion,
+    () => resultadosVersion,
+  )
+  if (!store) return false
+  const firma = firmaResultados(store.snapshot())
+  if (!firma) return false
+  if (!casoId) return true
+  return resultadosGuardados.get(casoId) !== firma
+}
+
 /** Para los tests: vuelve al estado inicial entre casos. */
 export function reiniciarAutoguardado() {
   cola = Promise.resolve()
   versiones.clear()
+  resultadosGuardados.clear()
+  borradoresAutomaticos.clear()
+  emitirResultados()
   cambiar({ estado: 'inactivo' })
 }

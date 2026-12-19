@@ -1,0 +1,25 @@
+{
+  "summary": "Ficticio: varón de 65 años con 31 años con aportes al 31/10/2026; cumple jubilación ordinaria",
+  "value": {
+    "fecha_evaluacion": "2026-10-31",
+    "prestacion": "jubilacion_ordinaria",
+    "afiliado": {
+      "sexo": "varon",
+      "fecha_nacimiento": "1961-05-20"
+    },
+    "servicios": [
+      {
+        "desde": "1988-01-01",
+        "hasta": "1994-06-30",
+        "tipo": "dependencia",
+        "con_aportes": true
+      },
+      {
+        "desde": "2001-11-01",
+        "hasta": "2026-06-30",
+        "tipo": "dependencia",
+        "con_aportes": true
+      }
+    ]
+  }
+}
