@@ -456,7 +456,10 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
               <h2 id="trace-heading" className="surface-heading m-0">Trazabilidad del cálculo</h2>
             </div>
             <StepTraceList steps={result.trazabilidad} />
-            <CriteriosAplicados criterios={result.criterios} />
+            <CriteriosAplicados escenarios={[
+              [criterion ? criteria[criterion] : 'Principal', result],
+              [comparison ? criteria[comparison.criterion] : 'Alternativa', comparison?.result],
+            ]} />
           </section>
 
           {comparison?.result && (
@@ -477,7 +480,6 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                 </div>
               )}
               <StepTraceList steps={comparison.result.trazabilidad} />
-              <CriteriosAplicados criterios={comparison.result.criterios} />
             </section>
           )}
 

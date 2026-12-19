@@ -20,7 +20,6 @@ import { esDelRegimen, nombresDeEscenarios, type MovementResult } from './moveme
 import { detalleDelRegimen } from './regimenMovil'
 import { StateIllustration } from '../../components/ui/StateIllustration'
 import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
-import { unirCriterios } from '../../lib/criterios'
 
 type MobilityFilter = 'all' | 'adjusted'
 
@@ -410,22 +409,15 @@ export function MobilityResults({
               />
             )}
           </section>
-
-          <CriteriosDeLaMovilidad criterios={unirCriterios(legal?.criterios, judicial?.criterios)} />
         </>
       ) : (
         <p className="m-0 text-sm text-slate-700">El período base coincide con el período final.</p>
       )}
+      {[legal, judicial].some(result => result && result.criterios?.length !== 0) && (
+        <div className="surface grid min-w-0 gap-3 p-4 sm:p-6">
+          <CriteriosAplicados escenarios={[[names.legal, legal], [names.judicial, judicial]]} />
+        </div>
+      )}
     </section>
-  )
-}
-
-/** Los criterios de los dos escenarios juntos: la movilidad no tiene advertencias, así que el estado va solo acá. */
-function CriteriosDeLaMovilidad({ criterios }: { criterios: Parameters<typeof CriteriosAplicados>[0]['criterios'] }) {
-  if (!criterios?.length) return null
-  return (
-    <div className="surface grid gap-3 p-4 sm:p-6">
-      <CriteriosAplicados criterios={criterios} />
-    </div>
   )
 }
