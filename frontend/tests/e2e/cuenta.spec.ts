@@ -21,11 +21,12 @@ test('guarda un caso con cuenta, sale y lo retoma', async ({ page }) => {
 
   await abrirEjemplo(page)
   await expect(page.getByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' })).toBeVisible()
-  // La solicitud importada crea su propio borrador. Esperar su nombre evita competir con el autoguardado.
-  const borrador = page.getByRole('link', { name: /^Borrador del / })
-  await expect(borrador).toBeVisible()
-  const nombre = await borrador.innerText()
-  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+  // La solicitud importada crea su propio borrador, sin nombre elegido: «Guardar» lo pide.
+  await expect(page.getByRole('link', { name: /^Borrador del / })).toBeVisible()
+  const nombre = 'Expediente ficticio 12'
+  await page.getByRole('button', { name: 'Guardar caso' }).click()
+  await page.getByLabel('Nombre del caso').fill(nombre)
+  await page.getByRole('dialog', { name: 'Guardar el caso' }).getByRole('button', { name: 'Guardar' }).click()
   await expect(page.getByText(`Caso guardado: ${nombre}`)).toBeVisible()
 
   // El menú de la cuenta (v5.5) tiene «Salir».
@@ -36,6 +37,8 @@ test('guarda un caso con cuenta, sale y lo retoma', async ({ page }) => {
   await expect(page).toHaveURL(/\/ingresar$/)
 
   await ingresar(page)
+  // Nada del caso anterior quedó en la pestaña (E1-06).
+  await expect(page.getByRole('link', { name: nombre })).toHaveCount(0)
   await page.getByRole('link', { name: /Casos guardados/ }).first().click()
   const table = page.getByRole('table', { name: 'Casos del estudio' })
   await table.getByRole('button', { name: `Abrir ${nombre}` }).click()

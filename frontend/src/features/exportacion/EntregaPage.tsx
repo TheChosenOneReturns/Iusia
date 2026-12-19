@@ -77,18 +77,12 @@ export function EntregaPage() {
   return (
     <div className="entrega report-print grid min-w-0 gap-6">
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <Link to="/inicio" className="inline-flex items-center gap-1.5 text-sm font-semibold text-link underline">
+        <Link to="/inicio" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-link underline">
           <ArrowLeft aria-hidden="true" size={15} /> Volver
         </Link>
         <button type="button" className="inicio-primario" onClick={() => { markStage('entrega', '/entrega'); window.print() }}>
           <Printer aria-hidden="true" size={16} /> Imprimir o guardar PDF
         </button>
-      </div>
-
-      {/* En la impresión se repite arriba de cada hoja (position: fixed). */}
-      <div className="entrega-encabezado" aria-hidden="true">
-        <span>Iusia · {nombre}</span>
-        <span>{version ? `Datos de ${formatPeriodo(version)}` : ''} · {hoy}</span>
       </div>
 
       <section className="entrega-portada con-vineta" aria-labelledby="main-heading">

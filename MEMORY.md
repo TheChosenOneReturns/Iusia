@@ -26,6 +26,36 @@ Reglas:
 
 ## Claude
 
+### 2026-12-19 · humano/e1-08-movil-teclado-impresion · E1-08 del Plan maestro (#417, PR #418, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Apilada sobre E1-07 (#416). [Auditoría y decisiones](docs/plan-maestro/movil-teclado-impresion-e1-08.md) y [relevo](docs/plan-maestro/relevos/2026-12-19-0815-E1-08.md).
+- **Decisión:** `EncabezadoDeHoja`, montado en el marco, escribe el caso, el resultado y la fecha en el margen de cada hoja con `@page`. Una pantalla nueva no tiene que hacer nada.
+- **Decisión:** lo que se toca lleva `no-print`. Un plegado con datos tiene que salir abierto en papel: las reglas están en el bloque «E1-08» de `index.css`.
+- **Decisión:** en los gráficos, lo judicial no depende del color: línea cortada o trama en pantalla, y hueco con borde en papel.
+- **Decisión:** toda planilla pasa por `conCaso`, que agrega caso, emisión y moneda al resumen.
+- **Para probar impresión:** mirar el PDF con un visor. `emulateMedia({ media: 'print' })` no alcanza: ahí la trama se veía y en el PDF no estaba.
+- **Contratos:** sin cambios.
+
+### 2026-12-19 · humano/e1-07-acciones-errores-fundamento · E1-07 del Plan maestro (#415, PR #416, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Apilada sobre E1-06 (#414). [Relevamiento y decisiones](docs/plan-maestro/acciones-y-fundamento-e1-07.md) y [relevo](docs/plan-maestro/relevos/2026-12-19-0755-E1-07.md).
+- **Decisión:** los errores del motor se muestran con `DatosRechazados`, nunca con `campo · problema` crudo. `lib/erroresDelMotor.ts` nombra el dato y traduce los rechazos de formato.
+- **Decisión:** «Ver fundamento» (`VerFundamento`) va junto a cada importe final. El paso se busca por el valor del importe en la trazabilidad (`lib/fundamento.ts`); si no está, se dice.
+- **Decisión:** la ayuda de un campo es la propiedad `ayuda` de `CaseInput` y `CaseSelect`, con los textos en `features/caso/ayudas.ts`. El botón no repite la etiqueta en su nombre, para que `getByLabel` siga encontrando un solo campo.
+- **Decisión:** los diálogos nuevos usan `components/ui/Dialogo.tsx`.
+- **Contratos:** sin cambios.
+- **Pendiente para la otra parte (motor):** los rechazos de Pydantic llegan en inglés y casi ningún `ErrorDeSolicitud` informa `campo`. El contrato ya lo admite en `detalles`.
+
+### 2026-12-19 · humano/e1-06-borrador-sesion-versiones · E1-06 del Plan maestro (#413, PR #414, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. [Diagnóstico y política](docs/plan-maestro/guardado-y-versiones-e1-06.md) y [relevo](docs/plan-maestro/relevos/2026-12-19-0725-E1-06.md).
+- **Decisión:** el autoguardado y «Guardar» escriben por la misma función (`sinPisar`, en `lib/casos/autoguardado.ts`). Ante un 409 compara por campo con la última versión en común (`lib/casos/contenido.ts`): si nada de la otra sesión se perdería, sigue; si se perdería algo, no escribe y muestra los cambios. No los une solos.
+- **Decisión:** para reemplazar o cerrar el caso en memoria hay que pasar por `antesDeDejarElCaso()` (`lib/casos/salida.ts`), `useOpenCase` o `useEmpezarCaso`. Llamar a `store.restore()` directo vuelve a perder lo pendiente.
+- **Decisión:** salir de la cuenta vacía el caso. Antes quedaba en memoria para la cuenta siguiente.
+- **Decisión:** `CaseStore.snapshot()` no incluye las pantallas que solo tienen sus valores iniciales, y `getIniciales()` dice qué campos nadie tocó. Mirar un caso ya no crea versiones.
+- **Contratos:** sin cambios.
+- **Pendiente para la otra parte:** el borrador no tiene historial en el servidor: lo reemplazado se pierde, salvo las constancias. Se decide con el piloto (E1-09).
+
 ### 2026-12-16 · humano/t141-frontend-varias-actividades · pantalla de aeronavegantes, Antártida y varias actividades (T-141, #393, etapa 6)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-139 (#391) y T-140 (#392), y también las etapas 5 (#384) y 7 (#390), de las que sale: es la que se mergea, con «Create a merge commit».

@@ -89,9 +89,10 @@ export function StackedComparisonChart({
                     <span
                       key={seg.label}
                       className="iusia-stack-segment"
+                      data-tono={seg.tone}
                       style={{
                         inlineSize: `${Math.max(1.5, width).toFixed(2)}%`,
-                        background: TONE_COLORS[seg.tone],
+                        backgroundColor: TONE_COLORS[seg.tone],
                       }}
                       title={`${seg.label}: ${formatValue(seg.value)}`}
                     />
@@ -120,7 +121,7 @@ export function StackedComparisonChart({
                 <span className="flex flex-wrap gap-x-3 gap-y-0.5">
                   {row.segments.map((seg) => (
                     <span key={seg.label} className="inline-flex items-center gap-1.5">
-                      <span aria-hidden="true" className="iusia-chart-dot-chip" style={{ background: TONE_COLORS[seg.tone] }} />
+                      <span aria-hidden="true" className="iusia-chart-dot-chip" data-tono={seg.tone} style={{ backgroundColor: TONE_COLORS[seg.tone] }} />
                       <span>{seg.label}: <strong className="font-medium tabular-amount text-slate-800">{formatValue(seg.value)}</strong></span>
                     </span>
                   ))}
@@ -138,7 +139,7 @@ export function StackedComparisonChart({
             <ul role="list" className="m-0 flex flex-wrap gap-x-4 gap-y-1 p-0">
               {legend.map((entry) => (
                 <li key={entry.label} className="iusia-chart-legend-item">
-                  <span aria-hidden="true" className="iusia-chart-swatch-box" style={{ background: TONE_COLORS[entry.tone] }} />
+                  <span aria-hidden="true" className="iusia-chart-swatch-box" data-tono={entry.tone} style={{ backgroundColor: TONE_COLORS[entry.tone] }} />
                   <span>{entry.label}</span>
                 </li>
               ))}

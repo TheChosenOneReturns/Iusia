@@ -15,6 +15,9 @@ import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
 import { normalizeServiceMoratoria, withDifferentialData, type CaseDetails, type ServiceInput } from '../caso/caseDraft'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
+import { DatosRechazados } from '../../components/ui/DatosRechazados'
+import { ErrorSummary } from '../../components/ui/ErrorSummary'
+import { mensajeLegible } from '../../lib/erroresDelMotor'
 
 type Solicitud = components['schemas']['MoratoriaSolicitud']
 type Resultado = components['schemas']['MoratoriaResultado']
@@ -254,6 +257,11 @@ export function MoratoriaPage() {
   }
 
   const errorApi = plan.data?.error
+  const cambiar = (guardar: (valor: string) => void) => (valor: string) => { guardar(valor); setErrores({}) }
+  /** La ruta de cada dato en la solicitud y el campo del formulario que la carga. */
+  const campoDe: Record<string, string> = {
+    fecha_solicitud: 'fecha', 'afiliado.fecha_nacimiento': 'nacimiento', 'afiliado.sexo': 'sexo', cuotas: 'cuotas',
+  }
 
   return (
     <div className="grid min-w-0 gap-6">
@@ -261,7 +269,8 @@ export function MoratoriaPage() {
         Cuántos meses con aportes faltan para los 30 años y cuáles se pueden regularizar con cada régimen, con la deuda y la cuota cuando la ley las define.
       </PageHeader>
 
-      <form noValidate onSubmit={submit} className="surface grid gap-4 p-4 sm:p-6" aria-label="Datos para la moratoria">
+      <form noValidate onSubmit={submit} className="surface no-print grid gap-4 p-4 sm:p-6" aria-label="Datos para la moratoria">
+        {Object.keys(errores).length > 0 && <ErrorSummary errors={errores} title="Revisá estos campos antes de seguir" />}
         <p className="m-0 text-sm text-slate-700">
           {servicios.length
             ? servicios.length === 1 ? 'Usa el servicio de la carga del caso.' : `Usa los ${servicios.length} servicios de la carga del caso.`
@@ -270,22 +279,27 @@ export function MoratoriaPage() {
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           <CaseInput id="moratoria-fecha" label="Fecha de la solicitud" type="date" required value={fecha}
-            error={errores.fecha} onChange={setFecha} />
+            error={errores.fecha} onChange={cambiar(setFecha)} />
           <CaseInput id="moratoria-nacimiento" label="Fecha de nacimiento" type="date" required value={nacimiento}
-            error={errores.nacimiento} onChange={setNacimiento} />
+            error={errores.nacimiento} onChange={cambiar(setNacimiento)} />
           <CaseSelect id="moratoria-sexo" label="Sexo a efectos del régimen" required value={sexo} options={sexos}
-            emptyLabel="Elegí una opción" error={errores.sexo} onChange={setSexo} />
+            emptyLabel="Elegí una opción" error={errores.sexo} onChange={cambiar(setSexo)} />
           <CaseInput id="moratoria-cuotas" label="Cuotas de la Unidad de Pago" inputMode="numeric" value={cuotas}
-            hint="Hasta 120; ANSES fija cuántas según la evaluación." error={errores.cuotas} onChange={setCuotas} />
+            hint="Hasta 120; ANSES fija cuántas según la evaluación." error={errores.cuotas} onChange={cambiar(setCuotas)} />
         </div>
         {calculo?.result.haber_inicial && (
           <p className="m-0 text-xs text-slate-600">La cuota se compara con el haber calculado del caso ({formatPesos(calculo.result.haber_inicial)}).</p>
         )}
         {errorApi && (
           <div role="alert" className="callout-banner is-danger m-0 grid gap-1">
-            <p className="m-0">{errorApi.mensaje}</p>
+            <p className="m-0">{mensajeLegible(errorApi.mensaje)}</p>
+            <DatosRechazados error={errorApi} puedeCorregir={Object.keys(campoDe)}
+              onCorregir={(campo, problema) => setErrores({ [campoDe[campo]]: problema })} />
             <CodigoSolicitud error={errorApi} />
           </div>
+        )}
+        {plan.isError && (
+          <p role="alert" className="callout-banner is-danger m-0">No pudimos comunicarnos con el servidor de cálculo. Lo que cargaste sigue acá: volvé a intentar.</p>
         )}
         <button type="submit" className="inicio-primario justify-self-start" aria-disabled={plan.isPending}>
           {plan.isPending ? 'Calculando…' : 'Ver la moratoria'}

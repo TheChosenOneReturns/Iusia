@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { ClipboardList } from 'lucide-react'
 import { CaseInput, CaseSelect, PlanillaInput, secondaryButton } from '../caso/CaseFields'
+import { ayudas } from '../caso/ayudas'
 import { HistoryDocumentInput } from '../caso/HistoryDocumentInput'
 import { useCaseField } from '../../lib/caso/caseStore'
 import { criteria, serviceTypes, type PayInput } from '../caso/caseDraft'
@@ -39,7 +40,7 @@ export function IncomeBaseFields({ value, onChange, onBusy, errors, regularidad 
   return (
     <fieldset className="grid min-w-0 gap-4">
       <legend className="mb-3 text-sm font-bold text-slate-700">Ingreso base</legend>
-      <CaseSelect id="condicion_aportante" label="Condición del aportante" required
+      <CaseSelect id="condicion_aportante" label="Condición del aportante" required ayuda={ayudas.condicionAportante}
         options={contributorLabels} emptyLabel="Seleccioná una opción"
         hint={regularidad
           ? `Indicá la condición documentada en el caso. En funciones, este régimen cuenta como regular (${regularidad}): el haber general va con el 70 %.`

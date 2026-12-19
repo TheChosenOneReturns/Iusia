@@ -10,6 +10,7 @@ import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
 import { formatIsoDate, formatPeriodo } from '../../lib/format'
 import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
+import { ayudas } from '../caso/ayudas'
 import { RegimeSection } from '../caso/RegimeSection'
 import { regimeText } from '../caso/specialRegime'
 import { regimenDelResultado } from '../movilidad/regimenMovil'
@@ -23,6 +24,8 @@ import { IncomeBaseFields } from './IncomeBaseFields'
 import { contributorLabels, emptyIncomeBase } from './incomeBase'
 import { retiroDraftSchema, retiroExample } from './retiroDraft'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
+import { VerFundamento } from '../../components/ui/VerFundamento'
+import { pasoDelImporte } from '../../lib/fundamento'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { FormSteps } from '../../components/ui/FormSteps'
 import { firstStepWithErrors } from '../../lib/formSteps'
@@ -80,6 +83,10 @@ export function RetiroResult({ result, focusResult, siguiente }: {
             </div>
           </div>
           <VerdictAmount amount={result.haber_inicial} source={result} seal={`Datos de ${formatPeriodo(result.version_datos)}`} />
+          <VerFundamento titulo="Haber del retiro" importe={result.haber_inicial} paso={pasoDelImporte(result.trazabilidad, result.haber_inicial)}
+            nota={result.requisitos.some(({ cumple }) => !cumple) ? 'Importe de referencia: faltan requisitos de la prestación. No confirma el cobro.' : undefined}
+            periodo={`Alta en ${formatPeriodo(result.periodo_alta)}`} versionDatos={result.version_datos} criterios={result.criterios}
+            pasos={result.trazabilidad.length} onVerPasos={() => document.getElementById('benefit-trace')?.scrollIntoView?.({ block: 'start' })} />
           <p className="m-0 text-sm text-white/85">
             Invalidez <time dateTime={result.fecha_invalidez} className="tabular-amount">{formatIsoDate(result.fecha_invalidez)}</time>
             {' · '}Alta <time dateTime={result.periodo_alta} className="tabular-amount">{formatPeriodo(result.periodo_alta)}</time>
@@ -263,9 +270,9 @@ export function RetiroPage() {
         )}
         {step === 0 && <fieldset disabled={calculation.isPending || busy} className="paso-panel grid min-w-0 gap-4 sm:grid-cols-2">
           <legend className="mb-3 text-sm font-bold text-slate-700">Afiliado y fecha de invalidez</legend>
-          <CaseInput id="periodo_alta" label="Período de alta" type="month" required value={details.periodo_alta}
+          <CaseInput id="periodo_alta" label="Período de alta" type="month" required value={details.periodo_alta} ayuda={ayudas.periodoAlta}
             error={errors.periodo_alta} onChange={(value) => updateDetails('periodo_alta', value)} />
-          <CaseInput id="fecha_invalidez" label="Fecha de invalidez" type="date" required value={details.fecha_invalidez}
+          <CaseInput id="fecha_invalidez" label="Fecha de invalidez" type="date" required value={details.fecha_invalidez} ayuda={ayudas.fechaInvalidez}
             error={errors.fecha_invalidez} onChange={(value) => updateDetails('fecha_invalidez', value)} />
           <CaseSelect id="sexo" label="Sexo a efectos del régimen" options={sexOptions} emptyLabel="Seleccioná una opción"
             required value={details.afiliado.sexo} error={errors['afiliado.sexo']}
@@ -298,7 +305,13 @@ export function RetiroPage() {
         <ZonaAustralField id="retiro-zona-austral" disabled={calculation.isPending || busy} value={details.zona_austral ?? ''}
           error={errors.zona_austral} onChange={(value) => updateDetails('zona_austral', value)}
           hint="Suma la bonificación por zona austral (hoy, el 40 %) al cobro del mes. La ley nombra jubilaciones y pensiones: aplicarla al retiro es un criterio que el resultado advierte. Iusia no verifica la residencia." />
-        <BenefitMessages error={calculation.data?.error} failed={calculation.isError || (calculation.isSuccess && !result)} />
+        <BenefitMessages error={calculation.data?.error} failed={calculation.isError || (calculation.isSuccess && !result)}
+          nombres={{ periodo_alta: 'Período de alta', fecha_invalidez: 'Fecha de invalidez' }}
+          puedeCorregir={['periodo_alta', 'fecha_invalidez', 'afiliado', 'porcentaje_incapacidad', 'condicion_aportante', 'ingreso_base', 'remuneraciones', 'otras_prestaciones', 'zona_austral']}
+          onCorregir={(campo, problema) => {
+            setStep(retiroStepOf(campo))
+            setErrors({ [campo]: problema })
+          }} />
         </div>}
         <div className="flex flex-wrap items-center justify-end gap-3">
           {step === 1 && (

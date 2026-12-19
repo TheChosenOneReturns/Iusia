@@ -66,7 +66,8 @@ export function LiquidationChart({ result }: { result: LiquidationResult }) {
         label: 'Reajustado',
         shortLabel: 'Reajustado',
         tone: 'judicial',
-        pattern: 'solid',
+        // En una fotocopia el verde y el azul son el mismo gris: el trazo los separa (E1-08).
+        pattern: 'dashed',
         values: meses.map((m) => m.haber_reajustado),
         formatValue: formatPesos,
         highlights: meses.map((m) => (m.tope_aplicado ? 'Tope aplicado' : undefined)),
@@ -78,7 +79,7 @@ export function LiquidationChart({ result }: { result: LiquidationResult }) {
         label: 'Curva de la sentencia',
         shortLabel: 'Sentencia',
         tone: 'primary',
-        pattern: 'dashed',
+        pattern: 'dashdot',
         values: meses.map((m) => m.haber_judicial),
         formatValue: formatPesos,
       })
@@ -140,7 +141,7 @@ export function LiquidationChart({ result }: { result: LiquidationResult }) {
             Compará lo percibido contra el reajuste, el corte de prescripción y la composición de capital e intereses.
           </p>
         </div>
-        <a href="#liquidacion-detalle" className="text-xs font-semibold text-link underline">
+        <a href="#liquidacion-detalle" className="no-print inline-flex min-h-11 items-center text-xs font-semibold text-link underline">
           Ver tabla mes a mes
         </a>
       </div>

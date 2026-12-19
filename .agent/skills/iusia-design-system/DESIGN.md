@@ -840,7 +840,7 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
   - Es el único lugar con colores que no son de la casa: sigue las pautas de marca de Google. En claro, relleno blanco, borde #747775 y texto #1F1F1F; en oscuro, relleno #131314, borde #8E918F y texto #E3E3E3. La «G» va en sus cuatro colores, sin cambiarla, y el texto es la versión en castellano de «Continue with Google». La letra es Google Sans Medium 14/20 si está instalada; si no, la de la interfaz (no se suma una fuente para un botón).
   - Al tocarlo, el navegador se va a Google y vuelve a `volver` con la sesión abierta. Si algo falla, vuelve a `/ingresar#error=…`: el aviso va arriba del formulario, en tono de peligro, y el fragmento sale de la barra.
   - En crear cuenta, debajo dice que con Google no hace falta contraseña y que continuar es aceptar los términos.
-  - En el reingreso con la sesión vencida, una cuenta sin contraseña ve solo este botón. Google se abre en una ventana aparte (`/ingreso-google` avisa y se cierra), porque ir y volver recargaría la pantalla y se perdería lo cargado.
+  - En el reingreso con la sesión vencida, una cuenta sin contraseña ve solo este botón. Google se abre en una ventana aparte (`/ingreso-google` avisa y se cierra), porque ir y volver recargaría la pantalla y se perdería lo cargado. Si se elige otra cuenta no sigue: lo dice, cierra esa sesión y espera la cuenta del caso.
 - **Transición al ingresar:** el mazo golpea (380 ms), el panel de tinta se encoge hasta volverse el riel y el sello viaja al del riel (§15).
 - Hay un lugar reservado para las passkeys.
 
@@ -883,10 +883,15 @@ Cada ficha dice qué tiene que lograr la pantalla, qué muestra en orden y sus r
 
 - **Propósito:** cargar una sola vez lo que necesita el cálculo, con la menor fricción posible.
 - **Arriba:** un encabezado compacto, con **Caso nuevo** a la derecha, y la línea «¿Es otra prestación?», con accesos a retiro y pensión.
-- **Caso nuevo** pide confirmación. Un caso guardado queda guardado (con la casilla «Archivarlo también»); uno sin guardar se descarta. La carga vuelve a empezar vacía.
+- **Caso nuevo** pide confirmación. Un caso guardado queda guardado (con la casilla «Archivarlo también»); uno sin guardar se descarta. La carga vuelve a empezar vacía. «Nuevo caso», en Casos, también la vacía.
+- **Dejar un caso nunca pierde nada en silencio (E1-06):** abrir otro, empezar uno nuevo, archivarlo o salir de la cuenta guarda antes el borrador. Si queda algo sin guardar, pregunta: «Volver al caso», «Seguir sin guardar» o «Guardar y seguir». Cerrar o recargar la pestaña muestra el aviso del navegador.
 - **Borrador automático:** con sesión, la carga se guarda sola como borrador 1,5 s después del último cambio, sin sellar resultados (cada sello es una constancia para siempre: se sella con «Guardar»).
   - Sin caso abierto, se crea en cuanto hay datos: servicios, remuneraciones, fechas o un resultado. Lleva el nombre elegido de la Historia Laboral o «Borrador del 6 de diciembre». Pasar de paso no crea nada, y el caso de ejemplo no se guarda.
   - Junto a «Guardar», el estado: «Guardando el borrador…», «Borrador guardado» o «Borrador sin guardar», con un punto del color del estado. Un conflicto o una sesión vencida lo pausan y se avisan una vez, sin abrir el reingreso.
+  - En pausa, el estado es un botón con la salida, también en móvil: «Revisar cambios», «Volver a ingresar» o «Guardar como nuevo». Sin conexión vuelve a intentar solo.
+  - Mirar un caso no es cambiarlo: pasar de paso o entrar a otra pantalla no crea una versión.
+- **Dos sesiones sobre el mismo caso:** si lo de la otra se perdería, no se guarda encima. El diálogo «… cambió en otra sesión» muestra por sección el dato en tu pantalla, el guardado y de qué lado cambió (con texto, no solo con color). Tres salidas: «Guardar lo mío aparte» (la primera, porque no pierde nada), «Reemplazar con lo mío» y «Usar la guardada». «Decidir después» no cambia nada.
+- **Después de recargar o reingresar**, la pantalla arranca vacía y, junto a «Guardar», ofrece **Retomar** el último caso propio de las últimas 12 horas. Lo trae del servidor: nada del caso queda en el navegador.
 - **Paso 1 · Datos del caso:**
   - **Importar la Historia Laboral:** PDF o fotos, leídos en el navegador. Con el caso vacío es la primera opción, destacada; con datos, una línea con lo importado y **Importar otra** (en los pasos 1 a 3; nunca en la revisión). Cada fila queda *lista*, *para revisar* (con su motivo) u *omitida*.
     - Propone, cada uno con su casilla, el **nombre del caso** (el apellido y nombre del documento) y la **fecha de cese** (el fin del último servicio listo con aportes). Marcadas si el caso no los tiene; sin marcar si tiene otro.
@@ -1134,6 +1139,9 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | **Pill de estado** (`StatusPill`) | Ícono más texto, en los seis tonos semánticos |
 | **NormBadge** | Norma compacta y enlace a la fuente oficial |
 | **Resumen de errores** | Recibe el foco y lista los campos por su nombre, con enlaces. El mensaje queda junto al campo |
+| **Datos rechazados** (`DatosRechazados`) | Lo que el motor no aceptó: el nombre del dato como lo ve la persona, el motivo en español y «Corregir «…»», que cambia de paso si hace falta y deja el foco en el campo. Nunca la ruta interna ni un mensaje en inglés |
+| **Ayuda de campo** (`ayuda` en `CaseInput` y `CaseSelect`) | Un «?» junto a la etiqueta, con 44 px de área de toque. Abre debajo qué cambia con el dato y un ejemplo, y queda abierta. Solo en los campos que mueven el resultado; los textos están en `features/caso/ayudas.ts` |
+| **Ver fundamento** (`VerFundamento`) | Botón junto a cada importe final. Un diálogo con la fórmula, la norma y su fuente, el período, los datos y si los criterios están validados. El paso sale de la trazabilidad por su valor: si la respuesta no lo trae, se dice |
 | **Veredicto** (`VerdictAmount`) | Valor facial, rúbrica, sello de la versión, datos clave, chips y siguiente paso |
 | **Paso de trazabilidad** | `<details>` numerado, cerrado por defecto |
 | **Cobro del mes** | Haber, suplemento, bono y total del mes de la API. Sin `total_mensual`, no hay fila de total |
@@ -1149,7 +1157,7 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 | **Siguiente paso** | Botón al pie del veredicto (`.verdict-next`) y aviso en el destino (`.handoff-note`) |
 | **Comparación de criterios** | Columnas oficial y judicial con su color y su rótulo, pasos alineados y la marca «Cambia» |
 | **Panel de entrega** | Formato, alcance y vista previa de la portada |
-| **Diálogo** | `<dialog>` nativo, solo para acciones destructivas o para reingresar a la sesión. Nunca la primera opción |
+| **Diálogo** (`Dialogo`) | `<dialog>` nativo, para acciones destructivas, reingresar a la sesión, resolver un conflicto o ver el fundamento. Nunca la primera opción |
 | **Botón de Google** (`BotonGoogle`) | «Continuar con Google» con los colores de las pautas de Google (claro u oscuro según el tema) y la «G» sin tocar. Ancho completo en el acceso, debajo del principal; en el diálogo de reingreso, para las cuentas con Google |
 | **Hoja inferior** (`xs`) y **panel lateral** | Detalle de fila, menú «Más» y entrega |
 | **Toast** | Éxito, información y error, con acción opcional («Deshacer»). `role="status"` |
@@ -1168,7 +1176,8 @@ Todo componente interactivo implementa reposo, hover, foco visible, presionado, 
 - **Opcional plegado, obligatorio marcado** con `*` y explicado una vez. Un opcional sin dato no viaja.
 - **Marcar antes de enviar lo que el contrato rechazaría:** importes en cero o negativos, un período que termina antes de empezar o después del cese, filas del mismo cargo que comparten meses, años parciales por encima de los totales, una sentencia firme antes de dictarse, una modalidad que no coincide con la actividad. Es validación de forma: nunca se calcula un monto.
 - **Validar al salir del campo y al enviar.** El resumen de errores recibe el foco.
-- **Nunca se borra lo cargado** ante un error del motor: el formulario queda como estaba, con el motivo arriba.
+- **Nunca se borra lo cargado** ante un error del motor: el formulario queda como estaba, con el motivo arriba y un botón que lleva al campo.
+- **Nada desactivado sin motivo a la vista (E1-07).** Si una acción no se puede hacer, al tocarla dice qué falta, o el motivo está escrito al lado. Un `title` no alcanza: no existe en el teléfono. Mientras calcula, sí se desactiva.
 - **Importar antes que tipear:** la Historia Laboral, lo que el caso ya tiene y lo que calcula la API son la vía rápida, y lo importado se revisa antes de entrar. Nadie arma ni descarga un archivo para cargar datos: una planilla se pega.
 
 ### 12.3 Modo privado
@@ -1259,7 +1268,8 @@ Sombras internas con `animation-timeline: scroll()` (o con `IntersectionObserver
 
 - Los componentes internos responden a su contenedor (`@container`, `auto-fit`), no a la ventana.
 - **Sin desplazamiento horizontal de página** en ningún tamaño: solo las tablas se desplazan, dentro de su región.
-- En móvil hay una barra de acción fija para el wizard y el veredicto, por encima de la barra inferior.
+- En móvil, las acciones del wizard van al final del formulario, no fijas (E1-08): fijas quedaban detrás del pie del caso y tapaban media pantalla. Nada fijo puede tapar el control que recibe el foco: lo cuidan `scroll-padding` y el espacio al pie.
+- **Zoom al 200 %** equivale a 640 px de ancho. Las acciones del encabezado pasan debajo del título y el grabado se atenúa, para que el texto se lea.
 - En móvil, la roseta del héroe se achica y baja su opacidad para no tapar el texto.
 - Se verifica en 390, 768, 1280 y 1440 px, y con texto al 200 % en 640 px.
 
@@ -1401,7 +1411,9 @@ Lo que Iusia imprime termina en un expediente judicial o administrativo, en mano
 - **Todo abierto:** la trazabilidad, los cálculos del cobro del mes, los montos con su norma y el título de ejecución con sus datos.
 - **Tablas completas**, sin `sticky` ni virtualización, con el `<thead>` repetido en cada hoja y filas que no se parten.
 - **Lo que distingue con color distingue también sin color:** lo judicial va con patrón punteado y rótulo; lo prescripto, con pill y texto.
-- **Cada hoja dice de qué es:** un encabezado repetido con el caso, el resultado y la versión de datos (`position: fixed` en impresión).
+- **Cada hoja dice de qué es:** el caso, el resultado y la fecha de emisión, en el margen de la página (`EncabezadoDeHoja`, con `@page`). Vale para el expediente y para un resultado suelto. La versión de datos va junto al importe.
+- **El veredicto va en negro sobre blanco**, sin el fondo violeta, se impriman o no los gráficos de fondo.
+- **Lo que se toca no se imprime:** formularios, botones, selectores de gráfico y ayudas. La dirección de cada fuente va escrita.
 - **Las normas se imprimen con su cita completa** y, si hay espacio, con su URL oficial.
 
 ### 16.2 El expediente (`/entrega`)
@@ -1414,6 +1426,7 @@ Lo que Iusia imprime termina en un expediente judicial o administrativo, en mano
 
 ### 16.3 Excel
 
+- **Cada resumen empieza con el caso, la fecha de emisión y la moneda** (`conCaso`): una planilla suelta tiene que poder atribuirse.
 - Un libro con una hoja por resultado («Haber ·», «Movilidad ·», «Liquidación ·»), con las mismas filas del régimen especial o diferencial que la pantalla.
 - Los montos que exceden la precisión de Excel viajan como texto.
 - El encabezado de la planilla va en el violeta de la marca `#6B2FD6`, con texto blanco (6,9:1).
@@ -1445,6 +1458,8 @@ Los casos contienen **datos personales** del afiliado (nombre, CUIL, fechas, rem
   - regiones con `aria-label`;
   - anuncios en vivo de los resultados («Haber inicial calculado: $ 1.253.182,22») y de los filtros;
   - títulos que reciben el foco al llegar.
+- **Sin depender del color:** en los gráficos, lo judicial lleva línea cortada o trama; en papel va hueco con borde, porque el PDF pierde la trama. Verde y azul son el mismo gris en una fotocopia.
+- **Lo que está plegado no recibe el foco** (`visibility: hidden` o `inert`).
 - **Colores forzados:** bordes y estados con `Highlight` y `CanvasText`. El holograma y el elenco se ocultan, y queda el dibujo de línea.
 - **Reflow** sin desplazamiento horizontal a 320 px y con texto al 200 %.
 - **Vara de calidad:** Lighthouse 100 de accesibilidad en todas las pantallas.

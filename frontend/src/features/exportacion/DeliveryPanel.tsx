@@ -12,7 +12,7 @@ import { useRestoreFocus } from '../../lib/useRestoreFocus'
 import { navigateWithTransition } from '../../lib/viewTransition'
 import { downloadWorkbook } from './download'
 import { caseFileWorkbook, dataVersionOf, readCaseFile, sectionsOf, sectionTitles } from './expediente'
-import type { WorkbookReport } from './reportData'
+import { conCaso, type WorkbookReport } from './reportData'
 
 const fecha = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long' })
 
@@ -64,9 +64,9 @@ export function DeliveryPanel({ buildReport, onClose }: { buildReport: () => Wor
     }
     setBusy(true)
     try {
-      const report = alcance === 'resultado'
+      const report = conCaso(alcance === 'resultado'
         ? buildReport()
-        : caseFileWorkbook(file, apiEnv.mode === 'mock', `iusia-expediente-${version ?? 'sin-datos'}.xlsx`)
+        : caseFileWorkbook(file, apiEnv.mode === 'mock', `iusia-expediente-${version ?? 'sin-datos'}.xlsx`), session.casoAbierto?.nombre)
       await downloadWorkbook(report)
       markStage('entrega', window.location.pathname)
       showToast(`Planilla descargada: ${report.filename}`)

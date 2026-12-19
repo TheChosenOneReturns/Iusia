@@ -1,8 +1,9 @@
 import { ChevronDown, Download, FolderOutput, Printer, Send } from 'lucide-react'
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
-import type { WorkbookReport } from './reportData'
+import { conCaso, type WorkbookReport } from './reportData'
 import type { Etapa } from '../../lib/casos/resultados'
 import { casosModo } from '../../lib/casos'
+import { useSession } from '../../lib/casos/session'
 import { useConstanciasVigentes } from './constanciasVigentes'
 import { showToast } from '../../lib/toast'
 import { useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
@@ -24,6 +25,7 @@ export function ExportToolbar({ buildReport, etapas = [] }: { buildReport: () =>
   const [panel, setPanel] = useState(false)
   const markStage = useMarkStage()
   const store = useCaseStore()
+  const caso = useSession().casoAbierto?.nombre
   const constancias = useConstanciasVigentes(etapas)
   // La demostración no sella: ahí no se promete ni se pide nada.
   const detalleImpresion = etapas.length === 0 || casosModo !== 'api'
@@ -62,7 +64,7 @@ export function ExportToolbar({ buildReport, etapas = [] }: { buildReport: () =>
     setPending(true)
     setError(false)
     try {
-      const report = buildReport()
+      const report = conCaso(buildReport(), caso)
       await downloadWorkbook(report)
       showToast(`Planilla descargada: ${report.filename}`)
       delivered()

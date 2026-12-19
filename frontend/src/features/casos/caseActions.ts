@@ -2,7 +2,8 @@ import { useCallback } from 'react'
 import { useNavigate } from 'react-router'
 import { caseStages, useCaseStore } from '../../lib/caso/caseStore'
 import { stageInfo } from '../../lib/caso/caseThreadRoutes'
-import { marcarResultadosGuardados } from '../../lib/casos/autoguardado'
+import { enOrden, guardarYa, loPendiente, seguirCaso, versionVigente } from '../../lib/casos/autoguardado'
+import { antesDeDejarElCaso } from '../../lib/casos/salida'
 import { useSession } from '../../lib/casos/session'
 import type { Caso, Tramite } from '../../lib/casos/types'
 import { navigateWithTransition } from '../../lib/viewTransition'
@@ -39,16 +40,51 @@ export function caseEntryPath(caso: Pick<Caso, 'snapshot'>) {
   return (stage ? caso.snapshot.stages[stage]?.path ?? stageInfo[stage].path : undefined) ?? '/caso'
 }
 
-/** Abre un caso guardado: reemplaza el caso en memoria y lleva directo a su resultado o última etapa. */
+/**
+ * Abre un caso guardado: reemplaza el caso en memoria y lleva directo a su resultado o última etapa. Antes guarda lo
+ * pendiente del que estaba abierto (E1-06). Si es el mismo caso, sigue con lo que hay en pantalla, que es lo más
+ * nuevo, salvo que otra sesión haya guardado después y acá no falte guardar nada.
+ */
 export function useOpenCase() {
   const store = useCaseStore()
   const session = useSession()
   const navigate = useNavigate()
-  return useCallback((caso: Caso, destino?: string, fields?: Record<string, unknown>) => {
-    store?.restore({ fields: { ...caso.snapshot.fields, ...fields }, stages: caso.snapshot.stages })
-    marcarResultadosGuardados(caso.id, caso.snapshot)
-    session.setCasoAbierto({ id: caso.id, nombre: caso.nombre, version: caso.version, sellos: caso.sellos })
+  return useCallback(async (caso: Caso, destino?: string, fields?: Record<string, unknown>) => {
+    const abierto = session.casoAbierto
+    let reemplazar = abierto?.id !== caso.id
+    if (reemplazar) {
+      if (!(await antesDeDejarElCaso())) return
+    } else {
+      await guardarYa()
+      const { borrador, resultados } = loPendiente()
+      reemplazar = !borrador && !resultados && caso.version > versionVigente(caso.id, abierto!.version)
+    }
+    if (reemplazar) {
+      store?.restore({ fields: { ...caso.snapshot.fields, ...fields }, stages: caso.snapshot.stages })
+      seguirCaso(caso)
+      session.setCasoAbierto({ id: caso.id, nombre: caso.nombre, version: caso.version, sellos: caso.sellos })
+    } else if (fields) {
+      store?.load(fields)
+    }
     const to = destino ?? caseEntryPath(caso)
     navigateWithTransition((path) => void navigate(path), window.location.pathname, to)
   }, [store, session, navigate])
+}
+
+/**
+ * Vacía la carga para empezar otro caso, después de guardar lo pendiente. Con `descartar`, la persona ya dijo que no
+ * quiere guardarlo. Devuelve `false` si prefirió quedarse.
+ */
+export function useEmpezarCaso() {
+  const store = useCaseStore()
+  const session = useSession()
+  return useCallback(async ({ descartar = false } = {}) => {
+    if (!descartar && !(await antesDeDejarElCaso())) return false
+    // Después de cualquier guardado en curso, así no vuelve a abrir el anterior.
+    await enOrden(async () => {
+      store?.restore({ fields: {}, stages: {} }, { enPantalla: true })
+      session.setCasoAbierto(null)
+    })
+    return true
+  }, [store, session])
 }

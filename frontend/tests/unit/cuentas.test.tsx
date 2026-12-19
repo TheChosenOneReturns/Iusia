@@ -215,7 +215,7 @@ describe('Cuenta y estudio', () => {
     renderApp('/casos', repo)
 
     expect(await screen.findByText(/La suscripción del estudio está vencida: podés ver, archivar y borrar/)).toBeInTheDocument()
-    await user.click(await screen.findByRole('link', { name: /Nuevo caso/ }))
+    await user.click(await screen.findByRole('button', { name: /Nuevo caso/ }))
     await user.click(await screen.findByRole('button', { name: /Guardar caso/ }))
 
     expect(await screen.findByText(/no guardar cambios/)).toBeInTheDocument()

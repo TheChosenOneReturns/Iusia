@@ -4,15 +4,19 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { apiClient, apiEnv } from '../../api/client'
 import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
+import { DatosRechazados } from '../../components/ui/DatosRechazados'
+import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { CalculatingState } from '../../components/ui/StateIllustration'
 import { isNoData } from '../../lib/apiErrors'
 import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
+import { mensajeLegible } from '../../lib/erroresDelMotor'
 import { formatPeriodo } from '../../lib/format'
 import { solicitudRevisable } from '../caso/caseDraft'
 import { CaseInput, PlanillaInput } from '../caso/CaseFields'
 import { regimeLabels } from '../caso/specialRegime'
+import { ayudas } from '../caso/ayudas'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import {
   importPayments, liquidacionVacia, paymentSchema, sumarHaberes, ultimoMesPercibido, type LiquidationDraft, type LiquidationResult,
@@ -130,7 +134,8 @@ export function ComparativoPage() {
           </Link>
         </div>
       ) : (
-        <form noValidate onSubmit={enviar} className="surface grid gap-4 p-4 sm:p-6" aria-label="Datos del comparativo">
+        <form noValidate onSubmit={enviar} className="surface no-print grid gap-4 p-4 sm:p-6" aria-label="Datos del comparativo">
+          {Object.keys(errores).length > 0 && <ErrorSummary errors={errores} title={errores.cobrado ?? 'Revisá estos campos antes de comparar'} />}
           <p className="m-0 text-sm text-slate-700">
             Caso con alta en <span className="font-semibold tabular-amount">{formatPeriodo(caso.periodo_alta)}</span>
             {caso.remuneraciones?.length
@@ -139,7 +144,7 @@ export function ComparativoPage() {
             <Link to="/caso" className="font-semibold text-link underline">Revisar la carga</Link>
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <CaseInput id="comparativo-reclamo" label="Fecha del reclamo administrativo" type="date" value={borrador.fecha_reclamo}
+            <CaseInput id="comparativo-reclamo" label="Fecha del reclamo administrativo" type="date" value={borrador.fecha_reclamo} ayuda={ayudas.fechaReclamo}
               hint="Fija los dos años que no prescriben. Vacía: lo que se reclamaría hoy." error={errores.fecha_reclamo}
               onChange={(fecha_reclamo) => editar({ fecha_reclamo })} />
             <CaseInput id="comparativo-liquidacion" label="Fecha de liquidación" type="date" value={borrador.fecha_liquidacion}
@@ -185,6 +190,11 @@ export function ComparativoPage() {
                 </span>
               </span>
             </label>
+            {haberes.validos.length === 0 && (
+              <p className="m-0 text-xs text-slate-700">
+                Para usar lo que cobró, <Link to="/liquidacion" className="font-semibold text-link underline">cargá los haberes en Liquidación</Link> y volvé: esta pantalla queda como está.
+              </p>
+            )}
             {pago && borrador.cobrado === 'estimado' && (
               <p className="callout-banner is-warning m-0">
                 {pago}. Estimado con la movilidad general, el retroactivo no es el que se reclamaría: cargá lo que dicen los recibos.
@@ -203,12 +213,14 @@ export function ComparativoPage() {
             </NoDataNotice>
           ) : (
             <div role="alert" className="callout-banner is-danger m-0 grid gap-1">
-              <p className="m-0">{errorApi.mensaje}</p>
+              <p className="m-0">{mensajeLegible(errorApi.mensaje)}</p>
+              <DatosRechazados error={errorApi} puedeCorregir={['fecha_reclamo', 'fecha_liquidacion', 'remuneraciones_cargo']}
+                onCorregir={(campo, problema) => setErrores({ [campo]: problema })} />
               <CodigoSolicitud error={errorApi} />
             </div>
           ))}
           {comparacion.isError && !errorApi && (
-            <p role="alert" className="callout-banner is-danger m-0">No pudimos comunicarnos con el servidor de cálculo. Volvé a intentar.</p>
+            <p role="alert" className="callout-banner is-danger m-0">No pudimos comunicarnos con el servidor de cálculo. Lo que cargaste sigue acá: volvé a intentar.</p>
           )}
           {Object.keys(errores).some((campo) => campo.startsWith('remuneraciones_cargo')) && (
             <p role="alert" className="m-0 text-sm font-medium text-rose-900">Revisá la remuneración del cargo antes de comparar.</p>

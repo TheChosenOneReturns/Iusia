@@ -12,6 +12,8 @@ test('compara las fechas de cese del caso y destaca la que más paga', async ({ 
   })
   await expect(page.getByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' })).toBeVisible()
 
+  // El módulo llega plegado (#411).
+  await page.getByRole('button', { name: /^¿Conviene cesar otro mes\?/ }).click()
   const seccion = page.getByRole('region', { name: '¿Conviene cesar otro mes?' })
   const pedido = page.waitForRequest((request) => request.url().endsWith('/v1/haber-inicial/fechas-de-cese') && request.method() === 'POST')
   await seccion.getByRole('button', { name: 'Comparar fechas de cese' }).click()

@@ -97,10 +97,11 @@ describe('Carga del caso con la Historia Laboral (T-65)', () => {
     // El detalle repite el mensaje: no se lista dos veces.
     expect(screen.getAllByText(new RegExp(aviso.slice(0, 40)))).toHaveLength(1)
 
-    await user.click(screen.getByRole('button', { name: 'Corregir la fecha de cese' }))
+    await user.click(screen.getByRole('button', { name: 'Corregir «Fecha de cese»' }))
     expect(screen.getByRole('heading', { name: 'Datos del caso' })).toBeInTheDocument()
     const resumen = await screen.findByRole('group', { name: /Revisá estos campos/ })
-    await waitFor(() => expect(resumen).toHaveFocus())
+    // El foco termina en el campo, con el motivo al lado; el resumen queda a la vista.
+    await waitFor(() => expect(screen.getByLabelText(/^Fecha de cese/)).toHaveFocus())
     expect(within(resumen).getByRole('link', { name: /Fecha de cese/ })).toBeVisible()
   })
 })

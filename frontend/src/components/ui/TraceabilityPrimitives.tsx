@@ -33,7 +33,7 @@ interface NormBadgeProps {
 
 export function NormBadge({ norma, fuente, fuenteUrl }: NormBadgeProps) {
   return (
-    <span className="inline-flex flex-wrap items-center gap-1.5 rounded-md border border-accent/25 bg-accent-bg px-2.5 py-1 text-xs font-medium text-accent-text min-h-6">
+    <span className="norma-insignia inline-flex flex-wrap items-center gap-1.5 rounded-md border border-accent/25 bg-accent-bg px-2.5 py-1 text-xs font-medium text-accent-text min-h-6">
       <span className="font-semibold">{norma}</span>
       {fuenteUrl?.startsWith('https://') ? (
         <>

@@ -155,18 +155,26 @@ export function createApiRepositorio(baseUrl: string, fetcher: typeof fetch = (.
     return ids.length ? { ...sellada, constancias: ids } : entrada
   }
 
-  /** Envía los resultados que cambiaron y quita los que ya no están. Cada escritura sube la versión. */
+  /**
+   * Envía los resultados que cambiaron y quita los que ya no están. Cada escritura sube la versión: si una falla, el
+   * error lleva el caso como quedó (`avance`), para que el próximo intento siga desde ahí (E1-06).
+   */
   async function sincronizar(caso: CasoApi, resultados: Partial<Record<Etapa, ResultadoEntrada>>) {
     const previos = guardados.get(caso.id) ?? new Map<Etapa, string>()
     let actual = caso
-    for (const [etapa, entrada] of Object.entries(resultados) as [Etapa, ResultadoEntrada][]) {
-      if (previos.get(etapa) === firma(entrada)) continue
-      const cuerpo = await sellar(actual.id, etapa, entrada)
-      actual = await pedir<CasoApi>('PUT', `/v1/casos/${actual.id}/resultados/${etapa}`, { cuerpo, ifMatch: actual.version })
-    }
-    for (const etapa of previos.keys()) {
-      if (resultados[etapa]) continue
-      actual = await pedir<CasoApi>('DELETE', `/v1/casos/${actual.id}/resultados/${etapa}`, { ifMatch: actual.version })
+    try {
+      for (const [etapa, entrada] of Object.entries(resultados) as [Etapa, ResultadoEntrada][]) {
+        if (previos.get(etapa) === firma(entrada)) continue
+        const cuerpo = await sellar(actual.id, etapa, entrada)
+        actual = await pedir<CasoApi>('PUT', `/v1/casos/${actual.id}/resultados/${etapa}`, { cuerpo, ifMatch: actual.version })
+      }
+      for (const etapa of previos.keys()) {
+        if (resultados[etapa]) continue
+        actual = await pedir<CasoApi>('DELETE', `/v1/casos/${actual.id}/resultados/${etapa}`, { ifMatch: actual.version })
+      }
+    } catch (error) {
+      if (error instanceof CasosError) error.avance = completo(actual)
+      throw error
     }
     return completo(actual)
   }

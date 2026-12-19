@@ -24,6 +24,7 @@ import type { MovementResult } from './movementDraft'
 import type { components } from '../../api/schema'
 import { handOffInterval, type CourtIntervalRow } from '../../lib/courtIntervals'
 import { CaseInput, CaseSelect } from '../caso/CaseFields'
+import { ayudas } from '../caso/ayudas'
 import { zonasAustrales, type ZonaAustral } from '../caso/caseLabels'
 import { regimeLabels } from '../caso/specialRegime'
 import { CourtIntervals } from './CourtIntervals'
@@ -34,7 +35,9 @@ import { usePreviousResult } from '../../lib/useChangedCells'
 import { compareMovement, movementSchema, type MovementComparison } from './movementDraft'
 import { CalculatingState } from '../../components/ui/StateIllustration'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
+import { DatosRechazados } from '../../components/ui/DatosRechazados'
 import { isNoData } from '../../lib/apiErrors'
+import { mensajeLegible } from '../../lib/erroresDelMotor'
 import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { useLocation } from 'react-router'
@@ -57,17 +60,14 @@ type Draft = {
   origen?: OrigenBase
 }
 
-function CalculationError({ label, error }: { label: string; error: ContractError }) {
+const camposPropios = ['haber', 'periodo_base', 'periodo_hasta', 'zona_austral', 'tramos_sentencia', 'regimen_especial']
+const nombresPropios = { haber: 'Haber de partida', periodo_hasta: 'Período final' }
+
+function CalculationError({ label, error, onCorregir }: { label: string; error: ContractError; onCorregir: (campo: string, problema: string) => void }) {
   return (
     <div>
-      <p className="m-0 font-semibold">{label} · {error.mensaje}</p>
-      {!!error.detalles?.length && (
-        <ul className="m-0 mt-1 ps-5">
-          {error.detalles.map(({ campo, problema }, index) => (
-            <li key={index}>{campo} · {problema}</li>
-          ))}
-        </ul>
-      )}
+      <p className="m-0 font-semibold">{label} · {mensajeLegible(error.mensaje)}</p>
+      <DatosRechazados error={error} nombres={nombresPropios} puedeCorregir={camposPropios} onCorregir={onCorregir} />
       <CodigoSolicitud error={error} />
     </div>
   )
@@ -191,6 +191,8 @@ export function MovilidadPage() {
     if (firmaPropuesta) setDescartada(firmaPropuesta)
   }
 
+  const corregir = (campo: string, problema: string) => setErrors({ [campo]: problema })
+
   function calculate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (calculation.isPending) return
@@ -257,9 +259,9 @@ export function MovilidadPage() {
             title={errors['regimen_especial.remuneraciones_cargo'] ?? 'Revisá estos campos antes de calcular'} />
         )}
         <fieldset disabled={calculation.isPending} className="grid min-w-0 gap-4 sm:grid-cols-3">
-          <CaseInput id="movilidad-haber" label="Haber de partida" inputMode="decimal" required value={draft.haber}
+          <CaseInput id="movilidad-haber" label="Haber de partida" inputMode="decimal" required value={draft.haber} ayuda={ayudas.haberMovilidad}
             hint="Importe en pesos, sin separador de miles." error={errors.haber} onChange={(haber) => edit({ haber })} />
-          <CaseInput id="movilidad-base" label="Período base" type="month" required value={draft.periodo_base}
+          <CaseInput id="movilidad-base" label="Período base" type="month" required value={draft.periodo_base} ayuda={ayudas.periodoBase}
             hint="Mes al que pertenece el haber." error={errors.periodo_base}
             onChange={(periodo_base) => edit({ periodo_base })} />
           <CaseInput id="movilidad-hasta" label="Período final" type="month" required value={draft.periodo_hasta}
@@ -312,13 +314,13 @@ export function MovilidadPage() {
         <div role="status" className={!(legalError || courtError) ? 'sr-only' : isNoData(legalError, courtError) ? 'no-data-region' : 'callout-banner is-danger'}>
           {isNoData(legalError, courtError) ? (
             <NoDataNotice suggestion="Revisá el período base y el final, o los tramos y fórmulas de la sentencia.">
-              {legalError && <CalculationError label={errorLegal} error={legalError} />}
-              {courtError && <CalculationError label={errorJudicial} error={courtError} />}
+              {legalError && <CalculationError label={errorLegal} error={legalError} onCorregir={corregir} />}
+              {courtError && <CalculationError label={errorJudicial} error={courtError} onCorregir={corregir} />}
             </NoDataNotice>
           ) : (
             <>
-              {legalError && <CalculationError label={errorLegal} error={legalError} />}
-              {courtError && <CalculationError label={errorJudicial} error={courtError} />}
+              {legalError && <CalculationError label={errorLegal} error={legalError} onCorregir={corregir} />}
+              {courtError && <CalculationError label={errorJudicial} error={courtError} onCorregir={corregir} />}
             </>
           )}
         </div>
