@@ -70,8 +70,9 @@ export function CriteriosAplicados({ criterios, escenarios }: CriteriosAplicados
                 {revision.motivo && <p className="callout-banner is-warning m-0">{revision.motivo}</p>}
                 <p className="m-0 text-sm text-slate-800">{criterio.descripcion}</p>
                 <div className="min-w-0 justify-self-start">
-                  <NormBadge norma={criterio.norma} fuenteUrl={revision.fuente} fuente={revision.fuente ? 'Texto oficial' : 'Sin enlace a la fuente'} />
+                  <NormBadge norma={criterio.norma} fuenteUrl={revision.fuente} fuente={revision.fuente ? 'Consultar fuente' : 'Sin enlace a la fuente'} />
                 </div>
+                {revision.fuente && <span className="hidden text-xs [overflow-wrap:anywhere] print:block">{revision.fuente}</span>}
                 <p className="m-0 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600">
                   <code className="min-w-0 [overflow-wrap:anywhere]">{criterio.id}</code>
                   {revision.issue && <span>Consulta #{revision.issue}</span>}

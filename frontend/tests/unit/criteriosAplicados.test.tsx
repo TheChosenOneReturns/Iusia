@@ -52,7 +52,7 @@ describe('Criterios de interpretación (T-114)', () => {
     await user.click(within(grupo).getByText('Julio de 1994 entero va a la PAP'))
     expect(within(grupo).getByText(/cuentan para la PC y desde el 01\/07\/1994 para la PAP/)).toBeVisible()
     expect(within(grupo).getByText('Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III')).toBeVisible()
-    expect(within(grupo).getByRole('link', { name: 'Texto oficial' })).toHaveAttribute(
+    expect(within(grupo).getByRole('link', { name: 'Consultar fuente' })).toHaveAttribute(
       'href', 'https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222',
     )
   })

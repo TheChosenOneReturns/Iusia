@@ -566,7 +566,10 @@ export async function libroRemuneraciones(datos: DatosDelDetalle) {
     { ...primeraHoja, ...(imagen ? { images: [imagen] } : {}) },
     ...(datos.vista === 'completo_baches' ? [hojaBachesYMoratoria(datos)] : []),
     hojaTrazabilidad(datos.result),
-    ...criteriaSheets(['Haber inicial', datos.result], ['Moratoria', datos.vista === 'completo_baches' ? datos.moratoria : undefined]).map(workbookSheet),
+    ...criteriaSheets(
+      [datos.criterio ?? 'Haber inicial', datos.result],
+      ['Moratoria', datos.vista === 'completo_baches' ? datos.moratoria : undefined],
+    ).map(workbookSheet),
   ]
   return writeExcelFile(hojas, { fontFamily: 'Calibri', fontSize: 11 }).toBlob()
 }

@@ -13,7 +13,7 @@ El [catálogo del motor](../../backend/data/criterios.csv) identifica las decisi
 
 Los 60 criterios de [GET /v1/criterios](../../contracts/ejemplos/criterios.json) están pendientes. No hay fecha de validación, profesional designado ni PR de aprobación para ninguno. El responsable del dictamen es el **previsionalista a designar en H-02**. El equipo del motor mantiene el catálogo. El número de consulta identifica el hilo original de cada criterio. Centralizar los dictámenes en [#15](https://github.com/TheChosenOneReturns/Iusia/issues/15).
 
-Hay 14 enlaces en el registro. Los otros 46 criterios vienen sin URL. Para 40 de ellos se agregó contexto documental en esta guía y para 6 se detalla el respaldo que falta. «Contexto» indica material de cotejo, que puede ser parcial o histórico. Las sentencias de juzgado y cámara citan precedentes, y el bono de diciembre de 2024 ilustra un solo mes. Verificar siempre la norma aplicable al período y el alcance del título.
+Hay 14 enlaces en el registro. Dos remiten a vLex y a una copia de Internet Archive. Cotejarlos con una publicación oficial antes de fundar un dictamen. Los otros 46 criterios vienen sin URL. Para 40 de ellos se agregó contexto documental en esta guía y para 6 se detalla el respaldo que falta. «Contexto» indica material de cotejo, que puede ser parcial o histórico. Las sentencias de juzgado y cámara citan precedentes, y el bono de diciembre de 2024 ilustra un solo mes. Verificar siempre la norma aplicable al período y el alcance del título.
 
 ### Hallazgos para reproducir primero
 
