@@ -10,6 +10,7 @@ import { CalculatingState } from '../../components/ui/StateIllustration'
 import { isNoData } from '../../lib/apiErrors'
 import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
 import { formatPeriodo } from '../../lib/format'
+import { solicitudRevisable } from '../caso/caseDraft'
 import { CaseInput, PlanillaInput } from '../caso/CaseFields'
 import { regimeLabels } from '../caso/specialRegime'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
@@ -48,7 +49,8 @@ export function ComparativoPage() {
   const [errores, setErrores] = useState<Record<string, string>>({})
 
   // El caso tal como se calculó el haber; si todavía no se calculó, la solicitud que armó la carga.
-  const caso = (calculo?.request ?? solicitudCarga) as HaberInicialSolicitud | undefined
+  const caso = solicitudRevisable(calculo?.request) ?? solicitudRevisable(solicitudCarga)
+  const incompleto = Boolean(calculo?.result || solicitudCarga)
   const haberes = haberesDeLiquidacion(liquidacion)
   const { regimen, simultaneidad } = regimenDelCaso(caso)
   const pago = avisoDePago(caso?.regimen)
@@ -107,7 +109,7 @@ export function ComparativoPage() {
   }
 
   return (
-    <div className="grid min-w-0 gap-6">
+    <div className="grid min-w-0 gap-6 pt-4 sm:pt-0">
       <PageHeader icon={Scale} title="Comparar escenarios" vineta="sello">
         Qué paga cada criterio y cada fallo para el mismo caso: el haber de hoy, la diferencia con lo que paga ANSES y el
         retroactivo con intereses de cada escenario.
@@ -115,11 +117,17 @@ export function ComparativoPage() {
 
       {!caso ? (
         <div className="surface grid gap-3 p-4 sm:p-6">
-          <p className="m-0 text-base font-semibold text-slate-900">Primero cargá el caso.</p>
-          <p className="m-0 text-sm text-slate-700">
-            El comparativo usa la misma solicitud que el haber inicial: los datos del afiliado, los servicios y las remuneraciones.
+          <p className="m-0 text-base font-semibold text-slate-900">
+            {incompleto ? 'Falta la solicitud completa del haber inicial.' : 'Primero cargá el caso.'}
           </p>
-          <Link to="/caso" className="inicio-primario justify-self-start">Ir a la carga del caso</Link>
+          <p className="m-0 text-sm text-slate-700">
+            {incompleto
+              ? 'Revisá los datos del afiliado, los servicios y las remuneraciones o el promedio. Conservamos los datos guardados para que completes lo que falta.'
+              : 'El comparativo usa la misma solicitud que el haber inicial: los datos del afiliado, los servicios y las remuneraciones.'}
+          </p>
+          <Link to="/caso" className="inicio-primario justify-self-start">
+            {incompleto ? 'Revisar los datos guardados' : 'Ir a la carga del caso'}
+          </Link>
         </div>
       ) : (
         <form noValidate onSubmit={enviar} className="surface grid gap-4 p-4 sm:p-6" aria-label="Datos del comparativo">
@@ -212,7 +220,17 @@ export function ComparativoPage() {
       )}
 
       {comparacion.isPending && <CalculatingState label="Calculando cada escenario" />}
-      {resultado && !comparacion.isPending && <ComparativoResults resultado={resultado} caso={{ regimen, calculo }} />}
+      {resultado && !comparacion.isPending && (
+        <>
+          {apiEnv.mode === 'mock' && caso && caso.periodo_alta !== resultado.periodo_alta && (
+            <p className="callout-banner is-warning m-0" role="note">
+              Tu caso tiene alta en {formatPeriodo(caso.periodo_alta)}. En la demostración, los importes y el pase a
+              Liquidación corresponden al ejemplo con alta en {formatPeriodo(resultado.periodo_alta)}.
+            </p>
+          )}
+          <ComparativoResults resultado={resultado} caso={{ regimen, calculo }} />
+        </>
+      )}
     </div>
   )
 }

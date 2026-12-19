@@ -24,7 +24,7 @@ const PASOS = [
     lamina: 'carga',
     quieta: cargaQuietaUrl,
     titulo: 'Cargás el caso',
-    texto: 'La Historia Laboral de Mi ANSES se lee en tu equipo, también la escaneada, y propone servicios, remuneraciones, nombre y fecha de cese. También se carga a mano o pegando desde Excel o Google Sheets. El borrador se guarda solo.',
+    texto: 'El navegador lee el PDF o las fotos de Mi ANSES. Revisás qué agregar antes de que se guarde el borrador en tu cuenta. También podés cargar a mano o pegar desde Excel o Google Sheets.',
   },
   {
     lamina: 'calculo',

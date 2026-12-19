@@ -9,6 +9,18 @@ import {
 } from './differentialRegime'
 
 export type CaseRequest = components['schemas']['HaberInicialSolicitud']
+
+/** Las versiones antiguas pueden conservar un resultado sin la solicitud completa.
+ * Solo comprueba los datos mínimos para abrir la revisión. El motor valida el cálculo.
+ */
+export function solicitudRevisable(solicitud?: CaseRequest): CaseRequest | undefined {
+  if (!solicitud?.periodo_alta || !solicitud.fecha_cese || !solicitud.prestacion
+    || !solicitud.afiliado?.fecha_nacimiento || !solicitud.afiliado.sexo
+    || !Array.isArray(solicitud.servicios) || !solicitud.servicios.length
+    || !solicitud.servicios.every((servicio) => servicio?.desde && servicio.hasta && servicio.tipo)) return undefined
+  return solicitud
+}
+
 /** En la carga, la actividad del servicio también puede ser «Otra actividad» o estar sin elegir. */
 export type ServiceInput = Omit<z.input<typeof serviceSchema>, 'actividad_diferencial'> & { actividad_diferencial?: ActivityChoice }
 export type FlightHoursInput = NonNullable<ServiceInput['horas_vuelo']>

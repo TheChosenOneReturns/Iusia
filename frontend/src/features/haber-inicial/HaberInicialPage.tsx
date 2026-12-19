@@ -900,7 +900,10 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
               <section aria-labelledby="trace-heading" className="grid min-w-0 gap-3 p-4 sm:p-6">
                 <h2 id="trace-heading" className="surface-heading m-0">Trazabilidad del cálculo</h2>
                 <StepTraceList steps={result.trazabilidad} />
-                <CriteriosAplicados criterios={result.criterios} />
+                <CriteriosAplicados escenarios={[
+                  [criterion ? criteria[criterion] : 'Principal', result],
+                  [comparison ? criteria[comparison.criterion] : 'Alternativa', comparison?.result],
+                ]} />
               </section>
             </HaberModulo>
 

@@ -6,7 +6,7 @@ import { regimeDetails, regimeLabels, scopeLabels } from '../caso/specialRegime'
 import { criterionLabels, equivalentYears, isEquivalence, routeLabels, supportLabels } from '../haber-inicial/haberLabels'
 import { tasasInteres } from '../intereses/tasasInteres'
 import { nombresDeEscenarios } from '../movilidad/movementDraft'
-import { unirCriterios } from '../../lib/criterios'
+import { criteriosDeEscenarios, revisionDe, sinRegistro, type Escenario } from '../../lib/criterios'
 import { comparisonAmounts, type InitialCalculation } from '../haber-inicial/initialCalculation'
 
 type DecimalCell = { decimal: string; format: string }
@@ -16,7 +16,6 @@ type MovementResult = components['schemas']['MovilidadResultado']
 type LiquidationResult = components['schemas']['LiquidacionResultado']
 type InterestResult = components['schemas']['InteresesResultado']
 type UpdateResult = components['schemas']['ActualizacionResultado']
-type Criteria = components['schemas']['CriteriosAplicados']
 type Claim = components['schemas']['CriterioJudicialHaber']
 
 export type ReportSheet = {
@@ -94,22 +93,25 @@ function warningSheets(warnings: string[], name = 'Advertencias'): ReportSheet[]
   }] : []
 }
 
-/** Los criterios de interpretación que usó el cálculo (B-12), con su estado tal como lo informa la API. */
-function criteriaSheets(criterios: Criteria | undefined): ReportSheet[] {
-  return criterios?.length ? [{
+export function criteriaSheets(...escenarios: Escenario[]): ReportSheet[] {
+  const { criterios, faltantes } = criteriosDeEscenarios(...escenarios)
+  if (!criterios.length && !faltantes.length) return []
+  return [{
     name: 'Criterios',
-    headers: ['Criterio de interpretación', 'Estado', 'Norma', 'Qué hace', 'Fuente'],
-    widths: [48, 22, 52, 100, 62],
-    rows: criterios.map((criterio) => [
-      criterio.nombre,
-      criterio.estado === 'validado'
-        ? `Validado${criterio.validado ? ` el ${formatIsoDate(criterio.validado)}` : ''}`
-        : 'Sin validar',
-      criterio.norma,
-      criterio.descripcion,
-      criterio.fuente_url ?? '',
-    ]),
-  }] : []
+    headers: ['Criterio de interpretación', 'Estado', 'Norma', 'Qué hace', 'Fuente', 'ID', 'Escenario', 'Responsable', 'Fecha informada', 'Consulta', 'PR', 'Observación'],
+    widths: [48, 22, 52, 100, 62, 48, 36, 42, 22, 16, 12, 60],
+    rows: [
+      ...criterios.map(c => {
+        const r = revisionDe(c)
+        return [
+          c.nombre, r.validado ? 'Validado' : 'Sin validar', c.norma, c.descripcion,
+          r.fuente ?? 'Sin enlace a la fuente', c.id, c.escenarios.join(' · '), r.responsable,
+          r.fecha ?? '', r.issue ? `#${r.issue}` : '', r.pr ? `#${r.pr}` : '', r.motivo ?? '',
+        ]
+      }),
+      ...faltantes.map(nombre => ['', 'Sin registro', '', '', '', '', nombre, '', '', '', '', sinRegistro]),
+    ],
+  }]
 }
 
 export function initialReport({ result, criterion, comparison }: InitialCalculation, mock: boolean): WorkbookReport {
@@ -233,7 +235,10 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
       }] : []),
       traceSheet(result.trazabilidad),
       ...warningSheets(result.advertencias),
-      ...criteriaSheets(result.criterios),
+      ...criteriaSheets(
+        [criterion ? criteria[criterion] : 'Principal', result],
+        [comparison ? criteria[comparison.criterion] : 'Alternativa', comparison?.result],
+      ),
       ...sheets,
     ],
   }
@@ -297,7 +302,7 @@ export function movementReport(legal: MovementResult | undefined, judicial: Move
         ])),
       },
       ...regimeSheets(judicial?.meses ?? []),
-      ...criteriaSheets(unirCriterios(legal?.criterios, judicial?.criterios)),
+      ...criteriaSheets(...scenarios),
     ],
   }
 }
@@ -383,7 +388,7 @@ export function liquidationReport(result: LiquidationResult, mock: boolean): Wor
       ...(result.imputacion_pagos ? [paymentsOnAccountSheet(result.imputacion_pagos)] : []),
       traceSheet(result.trazabilidad),
       ...warningSheets(result.advertencias),
-      ...criteriaSheets(result.criterios),
+      ...criteriaSheets(['Liquidación', result]),
     ],
   }
 }
@@ -414,7 +419,7 @@ export function interestReport(result: InterestResult, mock: boolean): WorkbookR
       },
       traceSheet(result.trazabilidad),
       ...warningSheets(result.advertencias),
-      ...criteriaSheets(result.criterios),
+      ...criteriaSheets(['Intereses', result]),
     ],
   }
 }
@@ -446,7 +451,7 @@ export function updateReport(result: UpdateResult, mock: boolean): WorkbookRepor
       },
       traceSheet(result.trazabilidad),
       ...warningSheets(result.advertencias),
-      ...criteriaSheets(result.criterios),
+      ...criteriaSheets(['Actualización', result]),
     ],
   }
 }

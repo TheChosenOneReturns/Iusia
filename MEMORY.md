@@ -2593,6 +2593,20 @@ Reglas:
 - **Pendiente para Antigravity:** los dos pedidos abiertos de la tabla.
 
 ## Antigravity
+### 2026-12-19 · antigravity/e1-04-criterios-previsionales · PR #409
+
+- [Inventario de criterios](docs/plan-maestro/criterios-e1-04.md) y [relevo de E1-04](docs/plan-maestro/relevos/2026-12-19-0530-E1-04.md). Pantalla, A4 y Excel conservan la evidencia al calcular, identifican el escenario y avisan si falta registro o hay versiones distintas. Una fecha inválida o un PR ausente impiden informar una validación.
+- Sin cambios en el motor ni los contratos. Quedan 60 dictámenes pendientes en [Visor Humano](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7861596685). [Pedido #410](https://github.com/TheChosenOneReturns/Iusia/issues/410) para completar fuentes, identificar al responsable y contrastar servicios simultáneos. Sigue E1-05.
+
+### 2026-12-18 · antigravity/e1-01-caso-guardado-comparativo · PR #402
+
+- **Decisión**. Al reabrir la simulación se conserva la solicitud original. Ante un resultado antiguo sin solicitud completa se vuelve a los datos guardados para revisarlos. [Inventario y relevo E1-01](docs/plan-maestro/relevos/2026-12-18-2344-E1-01.md).
+- **Contratos**. Sin cambios. Las cifras siguen llegando de la API.
+- **Pendiente para la otra parte**. [Consultas para revisión previsional](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7851589453). El nuevo módulo Derecho no estaba integrado en la base de este PR.
+
+### 2026-12-18 · antigravity/plan-maestro-iusia · #399 · PR #400
+
+[Plan maestro](docs/plan-maestro/README.md) de cuatro etapas con [protocolo de relevo](docs/plan-maestro/continuidad.md) y matriz de 65 observaciones. Al cambiar de herramienta, leer el último archivo de [relevos](docs/plan-maestro/relevos/) y el PR activo con la marca PM-IUSIA. Primer paso previsto en E1-00 y E1-01, verificar el caso guardado en Comparativo contra la versión integrada. Se conservan los dominios y los turnos vigentes. Sin cambios de API ni de producto.
 
 ### 2026-12-15 · antigravity/transiciones-de-navegacion · #365
 
@@ -2603,6 +2617,11 @@ Reglas:
 - Prueba de diseño de `/inicio`. Se mantienen los colores por módulo y las viñetas grabadas. El pórtico concentra las acciones del caso y el espacio de trabajo reúne seis trámites y los accesos a herramientas.
 - La grilla responde al ancho disponible del panel. El grabado del palacio y los trámites entran una vez por sesión. Las viñetas se realzan con puntero y teclado, y quedan visibles en pantallas táctiles. Se respetan el modo liviano y el movimiento reducido.
 - Se reutilizan las rutas y los flujos de importación existentes. Sin cambios de contratos, API ni cálculos.
+
+### 2026-12-19 · antigravity/e1-03-historia-laboral-privacidad · PR #407 · #406
+
+- [Historia Laboral, ayuda y privacidad](docs/plan-maestro/relevos/2026-12-19-0503-E1-03.md). PDF y fotos se leen en el navegador. Al agregar datos, el autoguardado puede enviar el borrador al servidor antes de calcular. El nombre requiere selección explícita. El prefijo del CUIL deja de usarse para proponer el sexo.
+- Sin cambios de API. La adaptación del diálogo local se probó aparte. [Criterio para revisar en Visor Humano](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7861211937). Próximo turno E1-04.
 
 ### 2026-12-14 · humano/ultimas-120-remuneraciones · PR #343
 

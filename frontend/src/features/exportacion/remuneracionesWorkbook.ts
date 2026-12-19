@@ -2,6 +2,8 @@ import type { CellObject, Row } from 'write-excel-file/browser'
 import type { components } from '../../api/schema'
 import { formatIsoDate, formatPeriodo } from '../../lib/format'
 import { aniosCumplidos } from '../haber-inicial/caseSummaryData'
+import { criteriaSheets } from './reportData'
+import { workbookSheet } from './writeWorkbook'
 import { ALTO_LOGO, ANCHO_LOGO, logoIusiaPng } from './logoIusia'
 
 type Result = components['schemas']['HaberInicialResultado']
@@ -564,6 +566,10 @@ export async function libroRemuneraciones(datos: DatosDelDetalle) {
     { ...primeraHoja, ...(imagen ? { images: [imagen] } : {}) },
     ...(datos.vista === 'completo_baches' ? [hojaBachesYMoratoria(datos)] : []),
     hojaTrazabilidad(datos.result),
+    ...criteriaSheets(
+      [datos.criterio ?? 'Haber inicial', datos.result],
+      ['Moratoria', datos.vista === 'completo_baches' ? datos.moratoria : undefined],
+    ).map(workbookSheet),
   ]
   return writeExcelFile(hojas, { fontFamily: 'Calibri', fontSize: 11 }).toBlob()
 }

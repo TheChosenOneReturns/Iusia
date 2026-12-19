@@ -54,7 +54,7 @@ export function NameDialog({ inicial, onSave, onClose }: { inicial: string; onSa
             onChange={(event) => { setNombre(event.target.value); setError('') }}
             className="wizard-control min-h-11 rounded-md border px-3 py-2 text-base font-normal text-slate-950" />
         </label>
-        <p id="caso-nombre-ayuda" className="m-0 text-xs text-slate-600">Por ejemplo, el apellido y el nombre del cliente.</p>
+        <p id="caso-nombre-ayuda" className="m-0 text-xs text-slate-600">Usá una referencia interna, por ejemplo «Expediente 12». El título queda visible para tu estudio.</p>
         {error && <p id="caso-nombre-error" role="alert" className="callout-banner is-danger m-0">{error}</p>}
         <div className="flex flex-wrap justify-end gap-2">
           <button type="button" className="inicio-secundario" onClick={requestClose}>Cancelar</button>

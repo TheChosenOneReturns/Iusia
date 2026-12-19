@@ -64,6 +64,16 @@ describe('Pantalla del comparativo (T-72)', () => {
     expect(screen.getByRole('link', { name: 'Ir a la carga del caso' })).toHaveAttribute('href', '/caso')
   })
 
+  it('rechaza una solicitud incompleta y conserva el resultado aunque la carga apunte a revisión', () => {
+    const store = new CaseStore()
+    const calculo = { result: { haber_inicial: '7106.29' }, request: { periodo_alta: '2015-09' } }
+    store.load({ 'haber.calculo': calculo, 'carga.solicitud': {}, 'carga.paso': 3 })
+    render(conProveedores(store))
+    expect(screen.getByRole('link', { name: 'Revisar los datos guardados' })).toHaveAttribute('href', '/caso')
+    expect(screen.queryByRole('button', { name: 'Comparar escenarios' })).not.toBeInTheDocument()
+    expect(store.get('haber.calculo')).toEqual(calculo)
+  })
+
   it('compara el caso calculado y muestra cada escenario con los importes de la API', async () => {
     const user = userEvent.setup()
     vi.mocked(apiClient.POST).mockResolvedValueOnce({ data: resultado, response: new Response() } as never)

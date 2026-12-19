@@ -1,3 +1,4 @@
+import { exampleRequest } from '../../features/inicio/quickCase'
 import haberEjemplo from './haberEjemplo.json'
 import {
   CasosError, puedeGuardar, snapshotVersions,
@@ -59,23 +60,17 @@ const recordada = {
 /** `contrasena: null` es una cuenta creada con Google. */
 type Cuenta = Usuario & { contrasena: string | null; google?: boolean; rol: Rol; desde: string }
 
-const solicitudEjemplo = {
-  periodo_alta: '2026-11', fecha_cese: '2026-10-31', prestacion: 'jubilacion_ordinaria', criterio_actualizacion: 'oficial',
-  afiliado: { sexo: 'varon', fecha_nacimiento: '1961-05-20' },
-}
-
-const serviciosEjemplo = [
-  { id: 0, desde: '1984-07-15', hasta: '1994-07-14', tipo: 'dependencia', con_aportes: true },
-  { id: 1, desde: '2001-11-01', hasta: '2026-10-31', tipo: 'dependencia', con_aportes: true },
-]
-
-function wizardFields(promedio: string) {
+// El alta, los servicios y el promedio salen del mismo ejemplo que prueba el contrato.
+// Los identificadores de las filas son exclusivos del formulario.
+function wizardFields(calculado: boolean) {
+  const { servicios, promedio_actualizado, ...datos } = exampleRequest
   return {
-    'carga.paso': 3,
-    'carga.datos': solicitudEjemplo,
-    'carga.servicios': serviciosEjemplo,
+    'carga.paso': calculado ? 3 : 1,
+    'carga.datos': datos,
+    'carga.servicios': servicios.map((service, id) => ({ ...service, id })),
     'carga.modo': 'simulacion',
-    'carga.promedio': promedio,
+    'carga.promedio': calculado ? promedio_actualizado : '',
+    ...(calculado ? { 'carga.solicitud': exampleRequest } : {}),
   }
 }
 
@@ -87,13 +82,13 @@ function seed(responsable: Usuario): Caso[] {
     {
       ...base, id: 'caso-borrador', nombre: 'Gómez Ficticia, Ana', tramite: 'jubilacion_ordinaria',
       creado: '2026-11-30T09:12:00-03:00', modificado: '2026-12-01T16:20:00-03:00',
-      snapshot: { fields: { ...wizardFields(''), 'carga.paso': 1 }, stages: {} },
+      snapshot: { fields: wizardFields(false), stages: {} },
     },
     {
       ...base, id: 'caso-calculado', nombre: 'Pérez Ficticio, Juan', tramite: 'jubilacion_ordinaria',
       creado: '2026-11-28T10:15:00-03:00', modificado: '2026-12-02T11:40:00-03:00',
       snapshot: {
-        fields: { ...wizardFields('2000000.00'), 'haber.calculo': { result: calculado } },
+        fields: { ...wizardFields(true), 'haber.calculo': { result: calculado, request: exampleRequest } },
         stages: {
           carga: { at: '2026-12-02T11:39:00-03:00', path: '/caso' },
           haber: { at: '2026-12-02T11:40:00-03:00', path: '/haber-inicial', versionDatos: calculado.version_datos },
@@ -104,7 +99,7 @@ function seed(responsable: Usuario): Caso[] {
       ...base, id: 'caso-desactualizado', nombre: 'Rodríguez Ficticio, Marta', tramite: 'jubilacion_ordinaria',
       creado: '2026-10-20T08:30:00-03:00', modificado: '2026-10-21T12:05:00-03:00',
       snapshot: {
-        fields: { ...wizardFields('1850000.00'), 'haber.calculo': { result: anterior } },
+        fields: { ...wizardFields(true), 'haber.calculo': { result: anterior, request: exampleRequest } },
         stages: {
           carga: { at: '2026-10-21T12:04:00-03:00', path: '/caso' },
           haber: { at: '2026-10-21T12:05:00-03:00', path: '/haber-inicial', versionDatos: anterior.version_datos },

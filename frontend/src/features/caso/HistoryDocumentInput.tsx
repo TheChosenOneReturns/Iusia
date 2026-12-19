@@ -12,6 +12,7 @@ import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { useDialogExit } from '../../lib/useDialogExit'
 import type { PayInput, ServiceInput } from './caseDraft'
 import { secondaryButton } from './CaseFields'
+import { HistoryConfirmation, HistoryPrivacyHelp } from './HistoryPrivacy'
 import type { DocumentLine, Estado, FilaDocumento, HistoryDocument, TipoEmpleo } from './documentHistory'
 
 const fileLimit = 12
@@ -78,7 +79,8 @@ function Contador({
 
 /** Lo que la importación propone además de las filas: cada dato con su casilla, y se aplica solo si queda marcado. */
 export interface DatosImportados {
-  sexo?: 'mujer' | 'varon'
+  /** Compatibilidad con consumidores anteriores. El importador nunca infiere este dato. */
+  sexo?: never
   /** Nombre del caso, del encabezado del documento. */
   nombre?: string
   /** Fecha de cese (AAAA-MM-DD): el fin del último servicio con aportes. */
@@ -95,8 +97,7 @@ function HistoriaReviewDialog({
   onUsarNombreChange,
   usarCese,
   onUsarCeseChange,
-  usarSexo,
-  onUsarSexoChange,
+  confirmId,
   onSelect,
   onConfirm,
   onDiscard,
@@ -111,8 +112,7 @@ function HistoriaReviewDialog({
   onUsarNombreChange: (checked: boolean) => void
   usarCese: boolean
   onUsarCeseChange: (checked: boolean) => void
-  usarSexo: boolean
-  onUsarSexoChange: (checked: boolean) => void
+  confirmId: string
   onSelect: (grupo: Grupo, ids: string[], checked: boolean) => void
   onConfirm: () => void
   onDiscard: () => void
@@ -155,7 +155,6 @@ function HistoriaReviewDialog({
   const revisar = (soloRemuneraciones ? 0 : serviciosRevisar) + pagosRevisar
   const nombrePropuesto = !soloRemuneraciones && doc.nombre && doc.nombre !== actual.nombre ? doc.nombre : undefined
   const cesePropuesto = !soloRemuneraciones && doc.ceseSugerido && doc.ceseSugerido !== actual.cese ? doc.ceseSugerido : undefined
-  const sexoPropuesto = soloRemuneraciones ? undefined : doc.sexoSugerido
 
   const serviciosVisibles = useMemo(() => {
     const q = busquedaServicios.trim().toLowerCase()
@@ -226,7 +225,6 @@ function HistoriaReviewDialog({
   }
 
   const nothingSelected = serviciosElegidos.length + pagosElegidos.length === 0
-    && !(sexoPropuesto && usarSexo)
     && !(nombrePropuesto && usarNombre)
     && !(cesePropuesto && usarCese)
 
@@ -326,7 +324,7 @@ function HistoriaReviewDialog({
                 </ul>
               )}
 
-              {(nombrePropuesto || cesePropuesto || sexoPropuesto) && (
+              {(nombrePropuesto || cesePropuesto) && (
                 <div className="historia-propuestas">
                   <h5 className="m-0 text-xs font-semibold uppercase tracking-wide text-slate-600">Datos del caso detectados</h5>
                   {nombrePropuesto && (
@@ -334,7 +332,7 @@ function HistoriaReviewDialog({
                       <input type="checkbox" className={checkStyle + ' mt-0.5'} checked={usarNombre} onChange={(event) => onUsarNombreChange(event.target.checked)} />
                       <span>
                         <strong className="font-semibold text-slate-900">Nombrar el caso «{nombrePropuesto}»</strong>
-                        <span className="block text-xs text-slate-600">{actual.nombre ? `Hoy se llama «${actual.nombre}».` : 'Es el apellido y nombre del documento. El CUIL y el DNI no se guardan.'}</span>
+                        <span className="block text-xs text-slate-600">{actual.nombre ? `Hoy se llama «${actual.nombre}».` : 'Es opcional. Para identificar el caso sin exponer el nombre, podés usar una referencia interna.'}</span>
                       </span>
                     </label>
                   )}
@@ -349,16 +347,13 @@ function HistoriaReviewDialog({
                       </span>
                     </label>
                   )}
-                  {sexoPropuesto && (
-                    <label className="flex min-h-10 items-start gap-2.5 text-sm">
-                      <input type="checkbox" className={checkStyle + ' mt-0.5'} checked={usarSexo} onChange={(event) => onUsarSexoChange(event.target.checked)} />
-                      <span>
-                        <strong className="font-semibold text-slate-900">Usar «{sexoPropuesto === 'mujer' ? 'Mujer' : 'Varón'}» en los datos del afiliado</strong>
-                        <span className="block text-xs text-slate-600">El CUIL empieza con {sexoPropuesto === 'mujer' ? '27' : '20'}.</span>
-                      </span>
-                    </label>
-                  )}
                 </div>
+              )}
+
+              {!soloRemuneraciones && (
+                <p className="m-0 text-sm text-slate-700">
+                  Revisá el sexo en los datos del afiliado. El prefijo del CUIL no lo determina.
+                </p>
               )}
 
               {doc.empleos.length > 0 && (
@@ -583,19 +578,22 @@ function HistoriaReviewDialog({
           )}
         </div>
 
-        <footer className="historia-dialog-footer">
-          <p className="m-0 text-xs font-medium text-slate-700 tabular-amount">
-            {soloRemuneraciones
-              ? `${pagosElegidos.length} ${pagosElegidos.length === 1 ? 'remuneración elegida' : 'remuneraciones elegidas'}`
-              : `${serviciosElegidos.length} servicios · ${pagosElegidos.length} remuneraciones elegidas`}
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className={secondaryButton} onClick={onDiscard}>
-              Descartar la lectura
-            </button>
-            <button type="button" disabled={nothingSelected} className="inicio-primario" onClick={onConfirm}>
-              {soloRemuneraciones ? 'Agregar las remuneraciones' : 'Agregar al caso'}
-            </button>
+        <footer className="historia-dialog-footer grid gap-2.5">
+          <HistoryConfirmation id={confirmId} soloRemuneraciones={soloRemuneraciones} conNombre={Boolean(nombrePropuesto && usarNombre)} />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="m-0 text-xs font-medium text-slate-700 tabular-amount">
+              {soloRemuneraciones
+                ? `${pagosElegidos.length} ${pagosElegidos.length === 1 ? 'remuneración elegida' : 'remuneraciones elegidas'}`
+                : `${serviciosElegidos.length} servicios · ${pagosElegidos.length} remuneraciones elegidas`}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" className={secondaryButton} onClick={onDiscard}>
+                Descartar la lectura
+              </button>
+              <button type="button" aria-describedby={confirmId} disabled={nothingSelected} className="inicio-primario" onClick={onConfirm}>
+                {soloRemuneraciones ? 'Agregar las remuneraciones' : 'Agregar al caso'}
+              </button>
+            </div>
           </div>
         </footer>
       </div>
@@ -621,7 +619,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
   actual?: { nombre?: string; cese?: string }
   /**
    * Retiro por invalidez y pensión (T-66): solo se toman las remuneraciones. No se proponen servicios, nombre, cese
-   * ni sexo, porque esas pantallas no los usan.
+   * ni otros datos de la persona.
    */
   soloRemuneraciones?: boolean
   onAdd: (services: ServiceInput[], payments: PayInput[], datos: DatosImportados) => void
@@ -633,8 +631,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
   const [review, setReview] = useState<Revision>()
   const [modalOpen, setModalOpen] = useState(false)
   const [soloRevisar, setSoloRevisar] = useState(false)
-  const [usarSexo, setUsarSexo] = useState(true)
-  const [usarNombre, setUsarNombre] = useState(true)
+  const [usarNombre, setUsarNombre] = useState(false)
   const [usarCese, setUsarCese] = useState(true)
   const [expandido, setExpandido] = useState(abierto)
   const reader = useRef<AbortController | null>(null)
@@ -644,6 +641,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
   const compactButton = useRef<HTMLButtonElement>(null)
   const focusCompact = useRef(false)
   const helpId = useId()
+  const confirmId = useId()
 
   useEffect(() => () => reader.current?.abort(), [])
   useEffect(() => {
@@ -701,9 +699,8 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
       const doc = parseDocumentHistory(lines)
       marcarRepetidas(doc, existing)
       setSoloRevisar(false)
-      setUsarSexo(true)
       // Un dato que el caso ya tiene distinto se propone sin marcar: no se pisa lo que la persona cargó.
-      setUsarNombre(!actual.nombre)
+      setUsarNombre(false)
       setUsarCese(!actual.cese)
       setReview({ doc, seleccion: seleccionInicial(doc), paginas, problemas })
       setModalOpen(true)
@@ -758,19 +755,18 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
   const pagos = useMemo(() => doc?.payments.filter((fila) => review?.seleccion.payments.has(fila.id)) ?? [], [doc, review])
   const nombrePropuesto = !soloRemuneraciones && doc?.nombre && doc.nombre !== actual.nombre ? doc.nombre : undefined
   const cesePropuesto = !soloRemuneraciones && doc?.ceseSugerido && doc.ceseSugerido !== actual.cese ? doc.ceseSugerido : undefined
-  const sexoPropuesto = soloRemuneraciones ? undefined : doc?.sexoSugerido
   const elegidos = soloRemuneraciones ? [] : servicios
 
   function confirmReview() {
     if (!review) return
     const datos: DatosImportados = {
-      ...(usarSexo && sexoPropuesto ? { sexo: sexoPropuesto } : {}),
       ...(usarNombre && nombrePropuesto ? { nombre: nombrePropuesto } : {}),
       ...(usarCese && cesePropuesto ? { cese: cesePropuesto } : {}),
     }
     onAdd(elegidos.map((fila) => fila.row), pagos.map((fila) => fila.row), datos)
     setReview(undefined)
     setModalOpen(false)
+    setUsarNombre(false)
     setExpandido(false)
     focusCompact.current = true
     fileInput.current?.focus()
@@ -783,6 +779,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
   function discardReview() {
     setReview(undefined)
     setModalOpen(false)
+    setUsarNombre(false)
     setExpandido(false)
     focusCompact.current = true
     fileInput.current?.focus()
@@ -819,11 +816,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
         <span className="surface-icon"><FileUp aria-hidden="true" size={20} strokeWidth={1.75} /></span>
         <div className="grid min-w-0 gap-1">
           <h3 id="historia-laboral-titulo" className="m-0 font-semibold text-slate-900">Importar la Historia Laboral</h3>
-          <p id={helpId} className="m-0 text-sm text-slate-700">
-            {dragging
-              ? 'Soltá el archivo para leerlo.'
-              : 'Arrastrá el PDF de Mi ANSES o fotos (JPG, PNG, WebP). Se procesa en la nube para proponer servicios y remuneraciones.'}
-          </p>
+          <HistoryPrivacyHelp id={helpId} dragging={dragging} soloRemuneraciones={soloRemuneraciones} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <input ref={fileInput} id="historia-laboral-archivo" type="file" multiple disabled={reading}
@@ -866,8 +859,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
           onUsarNombreChange={setUsarNombre}
           usarCese={usarCese}
           onUsarCeseChange={setUsarCese}
-          usarSexo={usarSexo}
-          onUsarSexoChange={setUsarSexo}
+          confirmId={confirmId}
           onSelect={select}
           onConfirm={confirmReview}
           onDiscard={discardReview}

@@ -1,10 +1,11 @@
+import { abrirEjemplo } from './abrirEjemplo'
 import { expect, test } from './fixtures'
 
 // T-72 contra Prism: del haber inicial al comparativo y, con un escenario, a Liquidación sin tipear montos.
 // Prism devuelve siempre el ejemplo dorado del contrato (contracts/ejemplos/comparativo.resultado.json).
 test('compara los escenarios del caso y liquida el que más paga', async ({ page }) => {
   await page.goto('/inicio')
-  await page.getByRole('button', { name: 'Probar con un caso de ejemplo' }).click()
+  await abrirEjemplo(page)
   await expect(page.getByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' })).toBeVisible()
 
   await page.getByRole('main').getByRole('link', { name: 'Comparar escenarios' }).click()
@@ -16,6 +17,7 @@ test('compara los escenarios del caso y liquida el que más paga', async ({ page
   // Sin fechas ni haberes cobrados, solo viaja el caso: la API propone los escenarios.
   expect(Object.keys((await pedido).postDataJSON())).toEqual(['haber_inicial'])
 
+  await expect(page.getByText(/Tu caso tiene alta en 11\/2026/)).toContainText('ejemplo con alta en 09/2015')
   const veredicto = page.getByRole('region', { name: 'El escenario que más paga' })
   await expect(veredicto).toContainText('ISBIC y Ley 27.426 en 2020')
   const tabla = page.getByRole('table', { name: 'Escenarios' })

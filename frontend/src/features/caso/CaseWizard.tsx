@@ -8,7 +8,7 @@ import { formatDecimal, formatIsoDate, formatPeriodo, formatPesos } from '../../
 import { calculateInitial, initialExample, type InitialCalculation } from '../haber-inicial/initialCalculation'
 import {
   averageModes, benefits, criteria, detailsSchema, normalizeServiceMoratoria, payDetailsSchema, prepareCase, serviceTypes,
-  servicesSchema, type CaseDetails, type CaseRequest, type PayInput, type ServiceInput,
+  servicesSchema, solicitudRevisable, type CaseDetails, type CaseRequest, type PayInput, type ServiceInput,
 } from './caseDraft'
 import { CaseInput, CaseSelect, FoldedField, PlanillaInput, secondaryButton } from './CaseFields'
 import { activityLabels, differentialLabels, flightLabels, type DifferentialRegime } from './differentialRegime'
@@ -358,9 +358,10 @@ export function CaseWizard({
   const [paysOpen, setPaysOpen] = useState(false)
   const [payFilter, setPayFilter] = useState('')
   const [savedRequest, setRequest] = useCaseField<CaseRequest | undefined>('carga.solicitud', undefined)
-  const request = savedRequest?.servicios.some((service) => !service.moratoria && service.regimen_moratoria)
-    ? { ...savedRequest, servicios: savedRequest.servicios.map(normalizeServiceMoratoria) }
-    : savedRequest
+  const revisable = solicitudRevisable(savedRequest)
+  const request = revisable?.servicios.some((service) => !service.moratoria && service.regimen_moratoria)
+    ? { ...revisable, servicios: revisable.servicios.map(normalizeServiceMoratoria) }
+    : revisable
   const [compare, setCompare] = useCaseField('carga.comparar', false)
   // El nombre elegido al importar la Historia Laboral (nombra el caso al guardarlo) y lo último que se importó.
   const [caseName, setCaseName] = useCaseField<string | undefined>('carga.nombre', undefined)
@@ -390,7 +391,9 @@ export function CaseWizard({
   const hasRegimeStep = showRegime && regime.regimen !== 'general'
   const order = hasRegimeStep ? [0, 0.5, 1, 2, 3] : [0, 1, 2, 3]
   // Si el régimen volvió al general estando en su paso, la carga sigue en los datos del caso.
-  const step = order.includes(storedStep) ? storedStep : Math.floor(storedStep)
+  const availableStep = order.includes(storedStep) ? storedStep : Math.floor(storedStep)
+  // Un caso antiguo puede apuntar a Revisión sin solicitud. Conservá el borrador y volvé a validarlo.
+  const step = availableStep === 3 && !request ? 0 : availableStep
   const stepIndex = order.indexOf(step)
   const inferredMaxStep = request
     ? 3
@@ -835,19 +838,15 @@ export function CaseWizard({
           abierto={wantsImport}
           resumen={lastImport}
           actual={{ nombre: caseName ?? session.casoAbierto?.nombre, cese: caseDetails.fecha_cese || undefined }}
-          onAdd={(importedServices, importedPayments, { sexo, nombre, cese }) => {
+          onAdd={(importedServices, importedPayments, { nombre, cese }) => {
             if (importedServices.length > 0) addRows(importedServices, setServices)
             if (importedPayments.length > 0) {
               addRows(importedPayments, setPayRows)
               setMode('mensual')
             }
-            if (sexo || cese) {
-              setCaseDetails((current) => ({
-                ...current,
-                ...(cese ? { fecha_cese: cese } : {}),
-                afiliado: { ...current.afiliado, ...(sexo ? { sexo } : {}) },
-              }))
-              if (cese) clearErrors('fecha_cese')
+            if (cese) {
+              setCaseDetails((current) => ({ ...current, fecha_cese: cese }))
+              clearErrors('fecha_cese')
             }
             if (nombre) setCaseName(nombre)
             setLastImport(`Importaste ${importedServices.length} ${importedServices.length === 1 ? 'servicio' : 'servicios'} y ${importedPayments.length} ${importedPayments.length === 1 ? 'remuneración' : 'remuneraciones'}.`)

@@ -1,11 +1,13 @@
+import { abrirEjemplo } from './abrirEjemplo'
 import { expect, test } from './fixtures'
 
 // DESIGN.md §3.6: del haber inicial a la liquidación sin volver a tipear un monto (Prism devuelve los ejemplos fijos).
 test('recorre el caso de ejemplo hasta la liquidación sin tipear montos', async ({ page }) => {
   await page.goto('/inicio')
-  await page.getByRole('button', { name: 'Probar con un caso de ejemplo' }).click()
+  await abrirEjemplo(page)
   await expect(page.getByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' })).toBeVisible()
   const thread = page.getByRole('navigation', { name: 'Etapas del caso' })
+  await thread.getByRole('button', { expanded: false }).click()
   await expect(thread).toBeVisible()
   await expect(thread.getByRole('link', { name: /^Movilidad/ })).toContainText('Siguiente')
 
@@ -23,6 +25,7 @@ test('recorre el caso de ejemplo hasta la liquidación sin tipear montos', async
   await expect(page.getByLabel(/^Período de alta/)).toHaveValue('2026-10')
 
   // Volver a Movilidad encuentra el resultado como quedó (DESIGN.md §3.2).
+  await thread.getByRole('button', { expanded: false }).click()
   await thread.getByRole('link', { name: /^Movilidad/ }).click()
   await expect(page.getByRole('heading', { name: 'Resultado de movilidad' })).toBeVisible()
 })

@@ -62,8 +62,6 @@ export interface HistoryDocument {
   formato: 'anses' | 'generico' | 'desconocido'
   /** Fecha de emisión del documento (AAAA-MM-DD). */
   emitido?: string
-  /** Por el prefijo del CUIL (27 mujer, 20 varón); otros prefijos no lo dicen. */
-  sexoSugerido?: 'mujer' | 'varon'
   /** «Apellido y nombre» del encabezado, en mayúsculas y minúsculas: para nombrar el caso si la persona lo elige. */
   nombre?: string
   /** Fin del último servicio listo con aportes (AAAA-MM-DD): la fecha de cese probable. */
@@ -286,9 +284,8 @@ function leerAnses(lineas: Linea[], doc: HistoryDocument) {
     if (clave.startsWith('apellido y nombre')) {
       const nombre = text.match(filaNombre)?.[1]?.replace(/[:/]+$/, '').trim()
       if (nombre && /\p{L}{2}/u.test(nombre) && !/\d/.test(nombre)) doc.nombre ??= nombrePropio(nombre)
-      const prefijo = text.match(/(\d{2})-\d{8}-\d/)?.[1]
-      if (prefijo === '27') doc.sexoSugerido ??= 'mujer'
-      if (prefijo === '20') doc.sexoSugerido ??= 'varon'
+      // No inferir el sexo a partir del CUIL. Resolución MTEySS 286/2021, art. 1.
+      // https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-286-2021-350568/texto
       continue
     }
     if (seccion === 'inicio' && !doc.emitido) {

@@ -219,7 +219,7 @@ export function ComparativoResults({ resultado, caso = {} }: { resultado: Compar
         <StepTraceList steps={resultado.trazabilidad} />
       </section>
 
-      {resultado.criterios?.length ? (
+      {resultado.criterios?.length !== 0 ? (
         <div className="surface grid gap-3 p-4 sm:p-6">
           <CriteriosAplicados criterios={resultado.criterios} />
         </div>
