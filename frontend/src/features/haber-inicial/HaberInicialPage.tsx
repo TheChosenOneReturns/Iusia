@@ -455,7 +455,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
     setOpenModules((current) => ({
       ...current,
       'comparacion-section': true,
-      'requisitos-section': !Boolean(result?.requisitos.length && result.requisitos.every((r) => r.cumple)),
+      'requisitos-section': !(result?.requisitos.length && result.requisitos.every((r) => r.cumple)),
     }))
   }
 

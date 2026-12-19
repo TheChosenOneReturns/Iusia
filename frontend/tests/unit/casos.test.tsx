@@ -144,11 +144,16 @@ describe('Cuenta y casos guardados', () => {
     const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
     await user.upload(input, new File([JSON.stringify(haberRequest.value)], 'caso.json', { type: 'application/json' }))
     await screen.findByRole('heading', { name: 'Resultado y trazabilidad del haber inicial' }, { timeout: 5000 })
-    const borrador = await screen.findByRole('link', { name: /^Borrador del / }, { timeout: 6000 })
-    const nombre = borrador.textContent!
-    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    await screen.findByRole('link', { name: /^Borrador del / }, { timeout: 6000 })
+    const nombre = 'Expediente 12'
+    await user.click(screen.getByRole('button', { name: 'Guardar resultado' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Guardar el caso' })
+    const nombreInput = within(dialog).getByLabelText('Nombre del caso')
+    await user.clear(nombreInput)
+    await user.type(nombreInput, nombre)
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar' }))
     expect(await screen.findByText(`Caso guardado: ${nombre}`)).toBeInTheDocument()
-    expect(borrador).toHaveAttribute('href', expect.stringMatching(/^\/casos\//))
+    expect(screen.getByRole('link', { name: nombre })).toHaveAttribute('href', expect.stringMatching(/^\/casos\//))
 
     await user.click(screen.getAllByRole('link', { name: /Casos guardados/ })[0])
     const table = await screen.findByRole('table', { name: 'Casos del estudio' })
