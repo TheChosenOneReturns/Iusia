@@ -15,6 +15,7 @@ import {
   CasosPage,
   CrearCuentaPage,
   CuentaPage,
+  DerechoPage,
   EntregaPage,
   IngresarPage,
   IngresoGooglePage,
@@ -119,6 +120,7 @@ function CaseRoutes({ store }: { store: CaseStore }) {
           <Route path="/inicio" element={<InicioPage calculation={haberInicial} onCalculated={onCalculated} />} />
           {/* El cálculo rápido se retiró: hacía lo mismo que el modo simulación de la carga. Los enlaces viejos van ahí. */}
           <Route path="/calculo-rapido" element={<Navigate to="/caso" replace />} />
+          <Route path="/derecho" element={<DerechoPage />} />
           <Route path="/caso" element={<CasoPage onCalculated={onCalculated} />} />
           <Route path="/haber-inicial" element={<HaberInicialPage calculation={haberInicial} onCalculated={onCalculated} />} />
           <Route path="/retiro-invalidez" element={<RetiroPage />} />

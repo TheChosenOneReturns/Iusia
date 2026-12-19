@@ -240,7 +240,7 @@ function CaseReview({ request }: { request: CaseRequest }) {
         )}
         {request.otras_prestaciones !== undefined && (
           <div>
-            <dt className="text-sm text-slate-600">Otras prestaciones (solo para el bono)</dt>
+            <dt className="text-sm text-slate-600">Otras prestaciones declaradas para el bono y la evaluación de la PUAM</dt>
             <dd className="m-0 font-medium tabular-amount">{formatPesos(request.otras_prestaciones)}</dd>
           </div>
         )}
@@ -786,7 +786,7 @@ export function CaseWizard({
             </FoldedField>
           )}
           {/* Un borrador guardado antes de T-53 no tiene el campo. */}
-          <OtherBenefitsField value={caseDetails.otras_prestaciones ?? ''} error={errors.otras_prestaciones}
+          <OtherBenefitsField consultaPuam value={caseDetails.otras_prestaciones ?? ''} error={errors.otras_prestaciones}
             onChange={(value) => changeDetails('otras_prestaciones', value)} />
           {/* Zona austral (T-67): suma la bonificación de la Ley 19.485 al cobro del mes. Vacío no viaja. */}
           <FoldedField title="Zona austral"

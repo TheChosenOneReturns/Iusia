@@ -19,7 +19,8 @@ export async function calculateInitialWithOtherBenefit(page: Page) {
   await page.getByLabel(/^Fecha de cese/).fill(input.fecha_cese)
   await page.getByLabel(/^Sexo a efectos/).selectOption(input.afiliado.sexo)
   await page.getByLabel(/^Fecha de nacimiento/).fill(input.afiliado.fecha_nacimiento)
-  await page.getByText('Cobra otras jubilaciones o pensiones').click()
+  await page.getByText('Otras jubilaciones, pensiones o retiros').click()
+  await expect(page.getByText(/Puede afectar la evaluación de la PUAM/)).toBeVisible()
   await page.getByLabel(/^Otras prestaciones que cobra/).fill('-30000')
   await page.getByRole('button', { name: 'Continuar' }).click()
   await expect(page.getByLabel(/^Otras prestaciones que cobra/)).toHaveAttribute('aria-invalid', 'true')
@@ -35,7 +36,7 @@ export async function calculateInitialWithOtherBenefit(page: Page) {
   await page.getByLabel('Simular con promedio ya actualizado').check()
   await page.getByLabel(/^Promedio actualizado/).fill(input.promedio_actualizado)
   await page.getByRole('button', { name: 'Revisar solicitud' }).click()
-  await expect(page.getByText('Otras prestaciones (solo para el bono)')).toBeVisible()
+  await expect(page.getByText('Otras prestaciones declaradas para el bono y la evaluación de la PUAM')).toBeVisible()
 
   const waiting = calculation(page, '/v1/haber-inicial')
   await page.getByRole('button', { name: 'Calcular haber inicial' }).click()
