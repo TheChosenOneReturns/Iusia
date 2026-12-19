@@ -1,19 +1,20 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { describe, expect, it, vi } from 'vitest'
-import derechoResultadoEjemplo from '../../../contracts/ejemplos/derecho.resultado.json'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import derechoResultadoEjemplo from '../fixtures/derecho.resultado.json'
 import type { components } from '../../src/api/schema'
 import { DerechoPage } from '../../src/features/derecho/DerechoPage'
 import { CaseStore, CaseStoreContext } from '../../src/lib/caso/caseStore'
 
 type DerechoResultado = components['schemas']['DerechoResultado']
 
+const get = vi.hoisted(() => vi.fn())
 const post = vi.hoisted(() => vi.fn())
 vi.mock('../../src/api/client', async (importOriginal) => {
   const original = await importOriginal<typeof import('../../src/api/client')>()
-  return { ...original, apiClient: { ...original.apiClient, POST: post } }
+  return { ...original, apiEnv: { mode: 'backend' }, apiClient: { ...original.apiClient, GET: get, POST: post } }
 })
 
 function renderDerecho(store: CaseStore) {
@@ -108,8 +109,26 @@ const ejemploPuam: DerechoResultado = {
   puede_analizar_moratoria: true,
 }
 
+function consulta(otras?: string) {
+  const store = new CaseStore()
+  store.load({
+    'derecho.fecha': '2026-10-31',
+    'carga.datos': {
+      periodo_alta: '', fecha_cese: '', prestacion: 'jubilacion_ordinaria', criterio_actualizacion: 'oficial',
+      afiliado: { sexo: 'varon', fecha_nacimiento: '1960-01-15' }, otras_prestaciones: otras,
+    },
+    'carga.servicios': [],
+  })
+  return store
+}
+
+beforeEach(() => {
+  post.mockReset()
+  get.mockReset().mockResolvedValue({ data: undefined })
+})
+
 describe('Derecho a jubilarse (/derecho)', () => {
-  it('muestra veredicto afirmativo, sincroniza CaseStore y lleva al primer haber al confirmar el derecho', async () => {
+  it('acota los requisitos al caso evaluado y conserva los datos al ir al primer haber', async () => {
     const user = userEvent.setup()
     post.mockReset()
     post.mockResolvedValueOnce({ data: ejemploCumple })
@@ -140,9 +159,10 @@ describe('Derecho a jubilarse (/derecho)', () => {
         prestacion: 'jubilacion_ordinaria',
       }),
     }))
-    expect(await screen.findByText('Sí, tiene derecho')).toBeInTheDocument()
+    expect(await screen.findByText('Cumple lo evaluado')).toBeInTheDocument()
+    expect(screen.getByText(/Para estimar el haber, cargá las remuneraciones/)).toBeVisible()
     expect(document.querySelector('.derecho-svg[data-estado="cumple"]')).not.toBeNull()
-    expect(screen.getByRole('heading', { name: /Cumple el derecho a jubilación ordinaria/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Cumple los requisitos evaluados para jubilación ordinaria/ })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /Calcular primer haber con estos datos/ }))
     expect(await screen.findByRole('heading', { name: 'Pantalla carga del caso' })).toBeInTheDocument()
@@ -174,7 +194,7 @@ describe('Derecho a jubilarse (/derecho)', () => {
     renderDerecho(store)
 
     await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
-    expect(await screen.findByText('No tiene derecho aún')).toBeInTheDocument()
+    expect(await screen.findByText('Requiere revisión')).toBeInTheDocument()
     expect(screen.getByText('20/05/2033')).toBeInTheDocument()
     expect(screen.getByText('Faltan 276 meses')).toBeInTheDocument()
 
@@ -182,7 +202,7 @@ describe('Derecho a jubilarse (/derecho)', () => {
     expect(await screen.findByRole('heading', { name: 'Pantalla moratoria' })).toBeInTheDocument()
   })
 
-  it('permite evaluar sin servicios cargados y muestra PUAM disponible por otra vía', async () => {
+  it('permite evaluar sin servicios cargados y muestra los controles pendientes de PUAM sin habilitar el haber ordinario', async () => {
     const user = userEvent.setup()
     post.mockReset()
     post.mockResolvedValueOnce({ data: ejemploPuam })
@@ -205,7 +225,126 @@ describe('Derecho a jubilarse (/derecho)', () => {
     expect(post).toHaveBeenCalledWith('/v1/derecho', expect.objectContaining({
       body: expect.objectContaining({ servicios: [] }),
     }))
-    expect(await screen.findByText('Derecho por otra vía')).toBeInTheDocument()
-    expect(screen.getByText('Disponible')).toBeInTheDocument()
+    expect(await screen.findByText('Posible alternativa')).toBeVisible()
+    expect(screen.getByRole('heading', { name: /PUAM.*a confirmar/ })).toBeVisible()
+    expect(screen.getByText('Residencia legal en el país.')).toBeVisible()
+    expect(screen.getByText('Otras prestaciones por verificar.')).toBeVisible()
+    expect(screen.queryByText(/No declara otras jubilaciones/)).not.toBeInTheDocument()
+    const modulo = screen.getByRole('button', { name: /Otras vías/ })
+    await user.click(modulo)
+    expect(modulo).toHaveAttribute('aria-expanded', 'false')
+    await user.click(screen.getByRole('button', { name: 'Revisar condiciones de la PUAM' }))
+    expect(modulo).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.queryByText('Disponible')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /primer haber/i })).not.toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/accede a|califica para|sí, tiene derecho/i)
+    expect(await screen.findByText(/Sin importe de referencia verificable/)).toBeVisible()
+  })
+
+  it('muestra la referencia publicada del mes con su norma, separada de la decisión', async () => {
+    const user = userEvent.setup()
+    post.mockResolvedValueOnce({ data: ejemploPuam })
+    get.mockResolvedValueOnce({ data: {
+      periodo: '2026-10', puam: '320000.00',
+      normas: { puam: { norma: 'Resolución de prueba', fuente_url: 'https://example.test/resolucion' } },
+    } })
+    renderDerecho(consulta())
+    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    expect(await screen.findByText(/PUAM de referencia/)).toHaveTextContent('10/2026')
+    expect(get).toHaveBeenCalledWith('/v1/montos/{periodo}', expect.objectContaining({ params: { path: { periodo: '2026-10' } } }))
+    expect(screen.getByText('$ 320.000,00')).toBeVisible()
+    expect(screen.getByText('Resolución de prueba')).toBeVisible()
+    expect(screen.getByText(/El otorgamiento sigue sujeto/)).toBeVisible()
+  })
+
+  it('no toma importes de otro mes ni convierte una traza afirmativa en un otorgamiento', async () => {
+    const user = userEvent.setup()
+    post.mockResolvedValueOnce({ data: {
+      ...ejemploPuam, alternativas: [{ ...ejemploPuam.alternativas[0], a_confirmar: [] }],
+      trazabilidad: [{ paso: 'Evaluación final del derecho', valor: 'solo alternativa', unidad: 'texto', formula: ejemploPuam.resumen, norma: 'Ley 27.260' }],
+    } })
+    get.mockResolvedValueOnce({ data: { periodo: '2026-11', puam: '450000.00', normas: { puam: { norma: 'Otra norma' } } } })
+    renderDerecho(consulta('0'))
+    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    expect(await screen.findByText(/Sin importe de referencia verificable/)).toBeVisible()
+    expect(screen.queryByText('$ 450.000,00')).not.toBeInTheDocument()
+    expect(screen.getByText(/Verificá residencia/)).toBeVisible()
+    expect(document.body.textContent).not.toContain(ejemploPuam.resumen)
+  })
+
+  it('otra prestación afecta el control y no se interpreta su importe como número de beneficios', async () => {
+    const user = userEvent.setup()
+    const puam = ejemploPuam.alternativas[0]
+    post.mockResolvedValueOnce({ data: {
+      ...ejemploSinDerecho,
+      alternativas: [{ ...puam, disponible: false, requisitos: [{ requisito: 'Otras prestaciones', cumple: false, detalle: 'Declara otra prestación.' }] }],
+    } })
+    renderDerecho(consulta('200000'))
+    expect(screen.getByText(/Puede afectar la evaluación de la PUAM/)).toBeVisible()
+    expect(screen.queryByText(/Solo cambia el bono/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    expect(await screen.findByText('Faltan requisitos')).toBeVisible()
+    expect(post.mock.calls[0][1].body.otras_prestaciones).toBe('200000.00')
+    expect(screen.getByText(/Si cobra una única prestación/)).toBeVisible()
+    expect(get).not.toHaveBeenCalled()
+    expect(screen.queryByText('Posible alternativa')).not.toBeInTheDocument()
+  })
+
+  it('oculta una evaluación anterior si cambia la fecha y permite volver a evaluar', async () => {
+    const user = userEvent.setup()
+    const store = consulta()
+    post.mockResolvedValueOnce({ data: ejemploPuam })
+    renderDerecho(store)
+    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    expect(await screen.findByText('Posible alternativa')).toBeVisible()
+    act(() => store.set('derecho.fecha', '2026-11-01'))
+    expect(screen.getByText(/Volvé a evaluar el derecho/)).toBeVisible()
+    expect(screen.queryByText('Posible alternativa')).not.toBeInTheDocument()
+    post.mockResolvedValueOnce({ data: { ...ejemploPuam, fecha_evaluacion: '2026-11-01' } })
+    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    expect(await screen.findByText(/Evaluado al 01\/11\/2026/)).toBeVisible()
+  })
+
+  it('una respuesta tardía tras una edición no habilita el pase al haber', async () => {
+    const user = userEvent.setup()
+    const store = consulta()
+    let completar!: (value: unknown) => void
+    post.mockImplementationOnce(() => new Promise((resolve) => { completar = resolve }))
+    renderDerecho(store)
+    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    act(() => store.set('carga.servicios', [{ id: 1, desde: '2001-01-01', hasta: '2020-01-01', tipo: 'dependencia', con_aportes: true }]))
+    await act(async () => completar({ data: ejemploCumple }))
+    expect(await screen.findByText(/Volvé a evaluar el derecho/)).toBeVisible()
+    expect(screen.queryByRole('button', { name: /Calcular primer haber/ })).not.toBeInTheDocument()
+  })
+
+  it('no habilita el cálculo si los indicadores de derecho se contradicen', async () => {
+    const user = userEvent.setup()
+    post.mockResolvedValueOnce({ data: { ...ejemploCumple, tiene_derecho: false } })
+    renderDerecho(consulta())
+    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    const titulo = await screen.findByRole('heading', { name: 'Revisá los requisitos de jubilación ordinaria' })
+    expect(titulo.closest('section')).toHaveTextContent('La respuesta no permite confirmar una vía')
+    expect(screen.queryByRole('button', { name: /Calcular primer haber/ })).not.toBeInTheDocument()
+  })
+
+  it('no usa el monto del mes si falta la fuente y no deduce que cero descarta otro derecho', async () => {
+    const user = userEvent.setup()
+    post.mockResolvedValueOnce({ data: ejemploPuam })
+    get.mockResolvedValueOnce({ data: { periodo: '2026-10', puam: '450000.00', normas: { puam: {} } } })
+    renderDerecho(consulta('0'))
+    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    expect(await screen.findByText(/Sin importe de referencia verificable/)).toBeVisible()
+    expect(screen.getByText('Otras prestaciones por verificar.')).toBeVisible()
+    expect(screen.queryByText('$ 450.000,00')).not.toBeInTheDocument()
+  })
+
+  it('una evaluación no disponible no informa una denegación', async () => {
+    const user = userEvent.setup()
+    post.mockResolvedValueOnce({ response: new Response(null, { status: 404 }) })
+    renderDerecho(consulta())
+    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    expect(await screen.findByText(/No se pudo verificar el derecho/)).toBeVisible()
+    expect(screen.queryByText('Requiere revisión')).not.toBeInTheDocument()
   })
 })

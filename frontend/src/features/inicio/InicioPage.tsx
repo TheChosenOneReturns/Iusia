@@ -41,7 +41,7 @@ const RecentCases = lazy(() => import('../casos/RecentCases').then((m) => ({ def
 type Shortcut = { to: string; title: string; detail: string; icon: LucideIcon; modulo: Modulo }
 
 const procedures: (Shortcut & { grabado: GrabadoVineta })[] = [
-  { to: '/caso', title: 'Haber inicial', detail: 'Calculá la jubilación o la PUAM.', icon: WalletCards, modulo: 'haber', grabado: 'balanza' },
+  { to: '/caso', title: 'Haber inicial', detail: 'Calculá el haber y revisá otras vías.', icon: WalletCards, modulo: 'haber', grabado: 'balanza' },
   { to: '/retiro-invalidez', title: 'Retiro por invalidez', detail: 'Calculá el ingreso base y el retiro.', icon: HeartPulse, modulo: 'retiro', grabado: 'faro' },
   { to: '/pension', title: 'Pensión por fallecimiento', detail: 'Distribuí el haber entre beneficiarios.', icon: Users, modulo: 'pension', grabado: 'arbol' },
   { to: '/moratoria', title: 'Moratoria', detail: 'Revisá qué meses podés regularizar.', icon: CalendarClock, modulo: 'moratoria', grabado: 'reloj-arena' },

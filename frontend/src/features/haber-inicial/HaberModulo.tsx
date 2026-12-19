@@ -60,7 +60,7 @@ export function HaberModulo({
           <ChevronDown aria-hidden="true" size={18} className="haber-modulo-chevron" />
         </button>
       )}
-      <div id={bodyId} className="haber-modulo-cuerpo">
+      <div id={bodyId} inert={!expanded} className="haber-modulo-cuerpo">
         <div className="haber-modulo-inner">{children}</div>
       </div>
     </div>

@@ -443,7 +443,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
   const [comparing, setComparing] = useState(false)
   const [compareError, setCompareError] = useState('')
   const otherCriterion = criterion === 'oficial' ? 'judicial_isbic' : 'oficial'
-  const cumpleRequisitos = result?.requisitos.every((r) => r.cumple) ?? true
+  const cumpleRequisitos = Boolean(result?.requisitos.length && result.requisitos.every((r) => r.cumple))
 
   const [openModules, setOpenModules] = useState<Record<string, boolean>>(() => ({
     'comparacion-section': true,
@@ -455,7 +455,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
     setOpenModules((current) => ({
       ...current,
       'comparacion-section': true,
-      'requisitos-section': !(result?.requisitos.every((r) => r.cumple) ?? true),
+      'requisitos-section': !Boolean(result?.requisitos.length && result.requisitos.every((r) => r.cumple)),
     }))
   }
 
@@ -474,7 +474,6 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
     const target = document.querySelector<HTMLElement>(`[data-anchor="${CSS.escape(id)}"]`) ?? document.getElementById(id)
     target?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
   }
-
   // La comparación solo cambia algo con remuneraciones en relación de dependencia (ISBIC hasta 02/2009).
   const activeRequest = request ?? calculation?.request
   const canCompare = Boolean(
@@ -594,7 +593,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                       Haber inicial bruto informado
                     </h2>
                     <div className="flex flex-wrap gap-1.5">
-                      {!cumpleRequisitos && (
+                      {!cumpleRequisitos && result.requisitos.length > 0 && (
                         <a
                           href="#requisitos-section"
                           className="no-underline"
@@ -616,6 +615,13 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                       )}
                     </div>
                   </div>
+                  {!cumpleRequisitos && (
+                    <p className="m-0 text-sm text-white">
+                      <strong>Importe de referencia.</strong> {result.requisitos.length
+                        ? 'Faltan requisitos de la prestación solicitada. Este importe no confirma el cobro.'
+                        : 'La respuesta no informa requisitos evaluados. Revisá el derecho antes de usar este importe.'}
+                    </p>
+                  )}
                   <VerdictAmount amount={result.haber_inicial} source={result} seal={`Datos de ${formatPeriodo(result.version_datos)}`} />
                   <p className="m-0 text-sm text-white/85">
                     Alta en <time dateTime={result.periodo_alta} className="font-semibold tabular-amount">{formatPeriodo(result.periodo_alta)}</time>

@@ -19,7 +19,7 @@ import {
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { z, type ZodIssue } from 'zod'
-import { apiClient } from '../../api/client'
+import { apiClient, apiEnv } from '../../api/client'
 import type { components } from '../../api/schema'
 import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
 import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
@@ -31,6 +31,9 @@ import { useCaseField } from '../../lib/caso/caseStore'
 import { contractDate, optionalNonNegativeMoney } from '../../lib/contractFields'
 import { formatIsoDate } from '../../lib/format'
 import { navigateWithTransition } from '../../lib/viewTransition'
+import { CondicionesVia } from './CondicionesVia'
+import { estadoVia, requisitosDeVia } from './evaluacionVia'
+import { ReferenciaPuam } from './ReferenciaPuam'
 import { EscudoDerechoSvg } from './EscudoDerechoSvg'
 import { CaseInput, CaseSelect, FoldedField, PlanillaInput, secondaryButton } from '../caso/CaseFields'
 import {
@@ -133,34 +136,52 @@ function careSummary(hijos?: Partial<Record<keyof typeof careFields, string>>) {
   return total === 0 ? 'Sin hijos declarados' : total === 1 ? '1 hijo declarado' : `${total} hijos declarados`
 }
 
+function lecturaDerecho(result: DerechoResultado) {
+  const cumple = result.estado_derecho === 'cumple' && result.tiene_derecho && result.cumple_prestacion
+    && result.requisitos.length > 0 && result.requisitos.every((item) => item.cumple)
+  const alternativa = result.estado_derecho === 'solo_alternativa' && !result.cumple_prestacion
+    ? result.alternativas.find((via) => via.prestacion === result.via_recomendada && estadoVia(via) !== 'no_cumple')
+    : undefined
+  const pendiente = alternativa && estadoVia(alternativa) === 'pendiente'
+  const prestacion = benefits[result.prestacion].toLowerCase()
+  if (cumple) return {
+    estado: 'cumple' as const, titulo: `Cumple los requisitos evaluados para ${prestacion}`,
+    detalle: 'El resultado se basa en los datos declarados. La acreditación de los servicios y el otorgamiento corresponden al organismo previsional.',
+  }
+  if (alternativa) return {
+    estado: 'solo_alternativa' as const,
+    titulo: `${altNames[alternativa.prestacion]} ${pendiente ? 'a confirmar' : 'para evaluar'}`,
+    detalle: `La vía solicitada (${prestacion}) no reúne los requisitos evaluados. ${pendiente ? 'Falta verificar las condiciones indicadas en Otras vías. La consulta no confirma el otorgamiento.' : 'Podés revisar los requisitos de la alternativa antes de simular el haber.'}`,
+    alternativa,
+  }
+  return {
+    estado: 'sin_derecho' as const,
+    titulo: `Revisá los requisitos de ${prestacion}`,
+    detalle: result.estado_derecho === 'sin_derecho'
+      ? 'Con los datos ingresados no se acreditan todos los requisitos a esta fecha. Revisá el detalle antes de descartar otras vías.'
+      : 'La respuesta no permite confirmar una vía. Revisá los datos y volvé a evaluar.',
+  }
+}
+
 function DerechoVerdict({
   result,
   onGoToHaber,
   onGoToMoratoria,
+  onRevisarPuam,
+  sinBase,
 }: {
   result: DerechoResultado
-  onGoToHaber: (via?: AlternativaDerecho['prestacion']) => void
+  onGoToHaber: (via?: 'edad_avanzada' | 'jubilacion_ordinaria') => void
   onGoToMoratoria: () => void
+  onRevisarPuam: () => void
+  sinBase: boolean
 }) {
-  const variant = result.estado_derecho === 'cumple'
-    ? 'is-cumple'
-    : result.estado_derecho === 'solo_alternativa'
-      ? 'is-alternativa'
-      : 'is-sin-derecho'
-
-  const pill = result.estado_derecho === 'cumple'
-    ? { tone: 'positive' as const, icon: CheckCircle2, label: 'Sí, tiene derecho' }
-    : result.estado_derecho === 'solo_alternativa'
-      ? { tone: 'warning' as const, icon: Route, label: 'Derecho por otra vía' }
-      : { tone: 'danger' as const, icon: ShieldAlert, label: 'No tiene derecho aún' }
-
-  const title = result.estado_derecho === 'cumple'
-    ? `Cumple el derecho a ${benefits[result.prestacion].toLowerCase()}`
-    : result.estado_derecho === 'solo_alternativa' && result.via_recomendada && result.via_recomendada in altNames
-      ? `No cumple la vía pedida, pero accede a ${altNames[result.via_recomendada as AlternativaDerecho['prestacion']]}`
-      : 'Todavía no alcanza los requisitos para jubilarse'
-
-  const PillIcon = pill.icon
+  const { estado, titulo, detalle, alternativa } = lecturaDerecho(result)
+  const revisarPuam = alternativa?.prestacion === 'puam'
+  const cumple = estado === 'cumple'
+  const variant = cumple ? 'is-cumple' : alternativa ? 'is-alternativa' : 'is-sin-derecho'
+  const via = alternativa?.prestacion
+  const simular = via === 'edad_avanzada' || via === 'jubilacion_ordinaria' ? via : undefined
 
   return (
     <section className={`surface derecho-veredicto ${variant}`} aria-labelledby="derecho-veredicto-titulo">
@@ -168,9 +189,11 @@ function DerechoVerdict({
         <div className="grid min-w-0 gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <StatusPill tone={pill.tone} icon={PillIcon}>{pill.label}</StatusPill>
+              <StatusPill tone={cumple ? 'positive' : 'warning'} icon={cumple ? CheckCircle2 : ShieldAlert}>
+                {cumple ? 'Cumple lo evaluado' : alternativa ? 'Posible alternativa' : 'Requiere revisión'}
+              </StatusPill>
               <StatusPill tone="ink">{benefits[result.prestacion]}</StatusPill>
-              <StatusPill tone="ink">{viaLabels[result.via_acceso]}</StatusPill>
+              {!alternativa && <StatusPill tone="ink">{viaLabels[result.via_acceso]}</StatusPill>}
             </div>
             <span className="text-xs font-medium text-white/80 tabular-amount">
               Evaluado al {formatIsoDate(result.fecha_evaluacion)}
@@ -179,60 +202,39 @@ function DerechoVerdict({
 
           <div className="grid gap-1.5">
             <h2 id="derecho-veredicto-titulo" className="m-0 font-serif text-xl font-normal text-white sm:text-2xl">
-              {title}
+              {titulo}
             </h2>
-            <p className="m-0 text-sm text-white/90">{result.resumen}</p>
+            <p className="m-0 text-sm text-white/90">{detalle}</p>
           </div>
 
-          <div className="derecho-acciones">
-            {result.estado_derecho === 'cumple' && (
+          {sinBase && (cumple || simular) && (
+            <p className="m-0 text-sm text-white">Para estimar el haber, cargá las remuneraciones o un promedio actualizado en el siguiente paso.</p>
+          )}
+          {apiEnv.mode === 'backend' && <div className="derecho-acciones no-print">
+            {revisarPuam && (
+              <button type="button" className="verdict-next-link is-principal" onClick={onRevisarPuam}>
+                Revisar condiciones de la PUAM <ChevronDown aria-hidden="true" size={16} />
+              </button>
+            )}
+            {cumple && (
               <button type="button" className="verdict-next-link is-principal" onClick={() => onGoToHaber()}>
                 Calcular primer haber con estos datos <ArrowRight aria-hidden="true" size={16} />
               </button>
             )}
-
-            {result.estado_derecho === 'solo_alternativa' && (
-              <>
-                {result.puede_analizar_moratoria && (
-                  <button type="button" className="verdict-next-link is-principal" onClick={onGoToMoratoria}>
-                    <CalendarClock aria-hidden="true" size={15} /> Analizar moratoria para llegar a la ordinaria
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="verdict-next-link"
-                  onClick={() => onGoToHaber(
-                    result.via_recomendada === 'edad_avanzada' || result.via_recomendada === 'jubilacion_ordinaria'
-                      ? result.via_recomendada
-                      : undefined,
-                  )}
-                >
-                  Continuar al primer haber <ArrowRight aria-hidden="true" size={15} />
-                </button>
-              </>
+            {simular && (
+              <button type="button" className="verdict-next-link" onClick={() => onGoToHaber(simular)}>
+                Simular {altNames[simular].toLowerCase()} <ArrowRight aria-hidden="true" size={15} />
+              </button>
             )}
-
-            {result.estado_derecho === 'sin_derecho' && (
-              <>
-                {result.puede_analizar_moratoria && (
-                  <button type="button" className="verdict-next-link is-principal" onClick={onGoToMoratoria}>
-                    <CalendarClock aria-hidden="true" size={15} /> Analizar moratoria con estos datos
-                  </button>
-                )}
-                <button type="button" className="verdict-next-link" onClick={() => onGoToHaber()}>
-                  Simular primer haber de referencia <ArrowRight aria-hidden="true" size={15} />
-                </button>
-              </>
+            {!cumple && result.puede_analizar_moratoria && (
+              <button type="button" className="verdict-next-link" onClick={onGoToMoratoria}>
+                <CalendarClock aria-hidden="true" size={15} /> Analizar moratoria con estos datos
+              </button>
             )}
-          </div>
+          </div>}
         </div>
 
-        <EscudoDerechoSvg
-          key={`${result.estado_derecho}-${result.fecha_evaluacion}-${result.prestacion}`}
-          variant="veredicto"
-          estado={result.estado_derecho}
-          className="no-print justify-self-center"
-        />
+        <EscudoDerechoSvg variant="veredicto" estado={estado} className="no-print justify-self-center" />
       </div>
     </section>
   )
@@ -289,7 +291,7 @@ function DerechoKpis({ result }: { result: DerechoResultado }) {
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="surface-icon" aria-hidden="true"><Briefcase size={17} strokeWidth={1.8} /></span>
-            <h3 className="m-0 text-sm font-bold text-slate-900">Servicios acreditados</h3>
+            <h3 className="m-0 text-sm font-bold text-slate-900">Servicios computados</h3>
           </div>
           <StatusPill tone={srv.anios_faltantes === 0 ? 'positive' : 'danger'}>
             {srv.anios_faltantes === 0 ? 'Cumple servicios' : `Faltan ${plural(srv.meses_faltantes, 'mes', 'meses')}`}
@@ -305,7 +307,7 @@ function DerechoKpis({ result }: { result: DerechoResultado }) {
           </span>
         </div>
 
-        <div className="derecho-barra" role="img" aria-label={`Servicios acreditados: ${pctAportes + pctCreditos} %`}>
+        <div className="derecho-barra" role="img" aria-label={`Servicios computados: ${pctAportes + pctCreditos} %`}>
           <span className="derecho-barra-ok" style={{ width: `${pctAportes}%` }} />
           {pctCreditos > 0 && <span className="derecho-barra-credito" style={{ width: `${pctCreditos}%` }} />}
         </div>
@@ -321,58 +323,63 @@ function DerechoKpis({ result }: { result: DerechoResultado }) {
   )
 }
 
-function DerechoAlternativas({ alternativas }: { alternativas: AlternativaDerecho[] }) {
+function DerechoAlternativas({ alternativas, periodo }: { alternativas: AlternativaDerecho[]; periodo: string }) {
   if (!alternativas.length) {
     return (
       <p className="m-0 p-4 text-sm text-slate-600 sm:p-6">
-        No hay prestaciones alternativas aplicables para los regímenes cargados en esta evaluación.
+        La evaluación no informa otras vías para este caso. Revisá el alcance del régimen antes de sacar conclusiones.
       </p>
     )
   }
 
   return (
-    <div className="derecho-alt-grid p-4 sm:p-6">
-      {alternativas.map((alt) => (
-        <article key={alt.prestacion} className="surface via-card grid content-start gap-2.5 p-4" data-disponible={alt.disponible || undefined}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="m-0 text-sm font-bold text-slate-950">{altNames[alt.prestacion]}</h4>
-            <StatusPill tone={alt.disponible ? 'positive' : 'prescribed'} icon={alt.disponible ? CheckCircle2 : XCircle}>
-              {alt.disponible ? 'Disponible' : 'No disponible'}
-            </StatusPill>
-          </div>
-          <ul className="m-0 grid gap-1.5 ps-0 text-xs">
-            {alt.requisitos.map((req) => (
-              <li key={req.requisito} className="flex list-none items-start gap-2">
-                {req.cumple
-                  ? <CheckCircle2 aria-hidden="true" size={14} className="mt-0.5 shrink-0 text-positive" />
-                  : <XCircle aria-hidden="true" size={14} className="mt-0.5 shrink-0 text-danger" />}
-                <span><strong>{req.requisito}:</strong> {req.detalle}</span>
-              </li>
-            ))}
-          </ul>
-          {alt.notas.length > 0 && (
-            <ul className="m-0 grid gap-1 ps-4 text-xs text-slate-600">
-              {alt.notas.map((nota) => <li key={nota}>{nota}</li>)}
+    <div className="derecho-alt-grid items-start p-4 sm:p-6">
+      {alternativas.map((alt) => {
+        const estado = estadoVia(alt)
+        const evaluada = estado === 'evaluada'
+        const pendiente = estado === 'pendiente'
+        return (
+          <article key={alt.prestacion} id={`derecho-via-${alt.prestacion}`} aria-label={altNames[alt.prestacion]} tabIndex={-1} className="surface via-card grid scroll-mt-24 content-start gap-2.5 p-4" data-disponible={evaluada || undefined}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="m-0 text-sm font-bold text-slate-950">{altNames[alt.prestacion]}</h4>
+              <StatusPill tone={evaluada ? 'positive' : pendiente ? 'warning' : 'prescribed'}
+                icon={evaluada ? CheckCircle2 : pendiente ? Clock3 : XCircle}>
+                {evaluada ? 'Cumple lo evaluado' : pendiente ? 'A confirmar' : 'Faltan requisitos'}
+              </StatusPill>
+            </div>
+            <ul className="m-0 grid gap-1.5 ps-0 text-xs">
+              {requisitosDeVia(alt).map((req) => (
+                <li key={req.requisito} className="flex list-none items-start gap-2">
+                  {req.cumple
+                    ? <CheckCircle2 aria-hidden="true" size={14} className="mt-0.5 shrink-0 text-positive" />
+                    : <XCircle aria-hidden="true" size={14} className="mt-0.5 shrink-0 text-danger" />}
+                  <span>
+                    <span className="sr-only">{req.cumple ? 'Cumple: ' : 'No cumple: '}</span>
+                    <strong>{req.requisito}.</strong> {req.detalle}
+                  </span>
+                </li>
+              ))}
             </ul>
-          )}
-          {alt.a_confirmar.length > 0 && (
-            <details className="text-xs text-slate-700">
-              <summary className="cursor-pointer font-medium">A confirmar ante ANSES ({alt.a_confirmar.length})</summary>
-              <ul className="mt-1 grid gap-1 ps-4">
-                {alt.a_confirmar.map((item) => <li key={item}>{item}</li>)}
+            {alt.notas.length > 0 && (
+              <ul className="m-0 grid list-disc gap-1 ps-4 text-xs text-slate-600">
+                {alt.notas.map((nota) => <li key={nota}>{nota}</li>)}
               </ul>
-            </details>
-          )}
-          <p className="m-0 text-xs text-slate-600">
-            {alt.norma}
-            {alt.fuente_url && (
-              <> · <a href={alt.fuente_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">
-                Texto oficial <ExternalLink aria-hidden="true" size={11} />
-              </a></>
             )}
-          </p>
-        </article>
-      ))}
+            {pendiente && alt.prestacion === 'puam' && apiEnv.mode === 'backend' && (
+              <ReferenciaPuam periodo={periodo} />
+            )}
+            <CondicionesVia via={alt} />
+            {alt.prestacion !== 'puam' && <p className="m-0 text-xs text-slate-600">
+              {alt.norma}
+              {alt.fuente_url?.startsWith('https://') && (
+                <> · <a href={alt.fuente_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">
+                  Texto oficial <ExternalLink aria-hidden="true" size={11} />
+                </a></>
+              )}
+            </p>}
+          </article>
+        )
+      })}
     </div>
   )
 }
@@ -389,15 +396,17 @@ export function DerechoPage() {
   const [caseName, setCaseName] = useCaseField<string | undefined>('carga.nombre', undefined)
   const [, setWizardStep] = useCaseField('carga.paso', 0)
   const [, setSavedRequest] = useCaseField<unknown>('carga.solicitud', undefined)
-  const [, setCaseMode] = useCaseField<'mensual' | 'simulacion'>('carga.modo', 'mensual')
+  const [average] = useCaseField('carga.promedio', '')
+  const [caseMode, setCaseMode] = useCaseField<'mensual' | 'simulacion'>('carga.modo', 'mensual')
   const [fechaEval, setFechaEval] = useCaseField<string>('derecho.fecha', () => caseDetails.fecha_cese || hoyIso())
-  const [resultado, setResultado] = useCaseField<DerechoResultado | undefined>('derecho.resultado', undefined)
+  const [guardado, setResultado] = useCaseField<DerechoResultado | undefined>('derecho.resultado', undefined)
+  const [solicitud, setSolicitud] = useCaseField<DerechoSolicitud | undefined>('derecho.solicitud', undefined)
   const [servicesOpen, setServicesOpen] = useState<boolean | null>(null)
   const [busyImport, setBusyImport] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [openModules, setOpenModules] = useState<Record<string, boolean>>({
     requisitos: true,
-    alternativas: false,
+    alternativas: true,
     trazabilidad: false,
   })
   const errorSummary = useRef<HTMLDivElement>(null)
@@ -413,20 +422,17 @@ export function DerechoPage() {
   const mutation = useMutation({
     mutationFn: (body: DerechoSolicitud) => apiClient.POST('/v1/derecho', { body }),
     gcTime: 0,
-    onSuccess: ({ data }) => {
-      if (!data) return
+    onSuccess: ({ data }, body) => {
+      if (!data || data.fecha_evaluacion !== body.fecha_evaluacion || data.prestacion !== body.prestacion) return
+      setSolicitud(body)
       setResultado(data)
       setOpenModules({
-        requisitos: !data.cumple_prestacion,
-        alternativas: data.estado_derecho === 'solo_alternativa',
+        requisitos: lecturaDerecho(data).estado !== 'cumple',
+        alternativas: data.alternativas.length > 0,
         trazabilidad: false,
       })
     },
   })
-
-  useEffect(() => {
-    if (resultado) resultRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' })
-  }, [resultado])
 
   const hasServiceErrors = Object.keys(errors).some((key) => key.startsWith('servicios.'))
   const showServicesList = servicesOpen ?? (services.length <= 2 || hasServiceErrors)
@@ -470,8 +476,7 @@ export function DerechoPage() {
     window.setTimeout(() => errorSummary.current?.focus(), 0)
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  function prepararConsulta(): { issues: ZodIssue[]; body?: DerechoSolicitud } {
     const parsedDetails = rightSchema.safeParse({
       fecha_evaluacion: fechaEval,
       prestacion: caseDetails.prestacion,
@@ -497,13 +502,8 @@ export function DerechoPage() {
       ...(parsedDiff && !parsedDiff.success ? parsedDiff.error.issues : []),
       ...(useDiff ? differential.modalityIssues() : []),
     ]
-    if (issues.length) {
-      showIssues(issues)
-      return
-    }
-    if (!parsedDetails.success || !parsedList.success) return
+    if (issues.length || !parsedDetails.success || !parsedList.success) return { issues }
 
-    setErrors({})
     const { afiliado, fecha_evaluacion, prestacion, otras_prestaciones, fecha_diagnostico } = parsedDetails.data
     const { hijos, ...baseAfiliado } = afiliado
     const hayHijos = !hasDifferential && baseAfiliado.sexo === 'mujer' && hijos && Object.values(hijos).some((v) => v !== undefined)
@@ -519,36 +519,71 @@ export function DerechoPage() {
       ...(diffData?.actividad_diferencial ? { actividad_diferencial: diffData.actividad_diferencial } : {}),
       ...(diffData?.requisitos_diferenciales ? { requisitos_diferenciales: diffData.requisitos_diferenciales } : {}),
     }
+    return { issues: [], body }
+  }
+
+  // La carga se comparte con otros módulos. Una respuesta tardía o de otra versión del caso
+  // no debe habilitar acciones para los datos actuales, ni siquiera al reabrir el expediente.
+  const vigente = guardado && solicitud && guardado.fecha_evaluacion === solicitud.fecha_evaluacion
+    && guardado.prestacion === solicitud.prestacion
+    && JSON.stringify(solicitud) === JSON.stringify(prepararConsulta().body)
+  const resultado = vigente ? guardado : undefined
+  useEffect(() => {
+    if (!resultado) return
+    resultRef.current?.focus({ preventScroll: true })
+    resultRef.current?.scrollIntoView?.({ block: 'start' })
+  }, [resultado])
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (mutation.isPending || busyImport) return
+    const { body, issues } = prepararConsulta()
+    if (!body) {
+      showIssues(issues)
+      return
+    }
+    setErrors({})
+    setResultado(undefined)
+    setSolicitud(undefined)
     mutation.mutate(body)
   }
 
-  function goToHaber(overridePrestacion?: AlternativaDerecho['prestacion']) {
+  function goToHaber(overridePrestacion?: 'edad_avanzada' | 'jubilacion_ordinaria') {
     const nextPrestacion = overridePrestacion === 'jubilacion_ordinaria' || overridePrestacion === 'edad_avanzada'
       ? overridePrestacion
       : caseDetails.prestacion
     setCaseDetails((current) => ({
       ...current,
       prestacion: nextPrestacion,
-      fecha_cese: fechaEval || current.fecha_cese,
+      fecha_cese: current.fecha_cese || fechaEval,
       periodo_alta: current.periodo_alta || (fechaEval ? fechaEval.slice(0, 7) : ''),
       ...(nextPrestacion === 'jubilacion_ley_27675' && fechaEval ? { fecha_solicitud: fechaEval } : {}),
     }))
     setSavedRequest(undefined)
-    if (services.length > 0 && payRows.length > 0) setWizardStep(3)
-    else if (services.length > 0) setWizardStep(2)
-    else setWizardStep(0)
+    // Al invalidar la solicitud primero hay que revisar la base, incluso si ya se importaron remuneraciones.
+    setWizardStep(services.length > 0 ? 2 : 0)
     navigateWithTransition((to) => void navigate(to), '/derecho', '/caso')
+  }
+
+  function revisarPuam() {
+    setOpenModules((current) => ({ ...current, alternativas: true }))
+    requestAnimationFrame(() => {
+      const via = document.getElementById('derecho-via-puam')
+      via?.focus({ preventScroll: true })
+      via?.scrollIntoView?.({ block: 'start' })
+    })
   }
 
   function goToMoratoria() {
     setCaseDetails((current) => ({
       ...current,
-      fecha_cese: fechaEval || current.fecha_cese,
+      fecha_cese: current.fecha_cese || fechaEval,
     }))
     navigateWithTransition((to) => void navigate(to), '/derecho', '/moratoria')
   }
 
   const errorApi = mutation.data?.error
+  const sinRespuesta = mutation.isError || (mutation.isSuccess && !guardado && !errorApi) || mutation.data?.response?.status === 404
   const toggleModule = (id: string) => setOpenModules((cur) => ({ ...cur, [id]: !cur[id] }))
 
   const servicesSummary = useMemo(() => {
@@ -561,7 +596,7 @@ export function DerechoPage() {
   return (
     <div className="grid min-w-0 gap-6">
       <PageHeader icon={ShieldCheck} title="Derecho a jubilarse" vineta="escudo">
-        Verificá edad, servicios acreditados y vías posibles antes de liquidar el primer haber.
+        Verificá edad, servicios declarados y vías posibles antes de liquidar el primer haber.
       </PageHeader>
 
       <HistoryDocumentInput
@@ -588,7 +623,7 @@ export function DerechoPage() {
 
       {payRows.length > 0 && (
         <p className="m-0 rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-700">
-          Tenés <strong className="tabular-amount">{plural(payRows.length, 'remuneración cargada', 'remuneraciones cargadas')}</strong> listas para el cálculo del primer haber una vez confirmado el derecho.
+          Tenés <strong className="tabular-amount">{plural(payRows.length, 'remuneración cargada', 'remuneraciones cargadas')}</strong> para revisar antes de calcular el primer haber.
         </p>
       )}
 
@@ -616,7 +651,7 @@ export function DerechoPage() {
             </div>
             <p className="m-0 text-xs text-slate-600">
               {mutation.isPending
-                ? 'Verificando edad legal, años acreditados y vías alternativas…'
+                ? 'Verificando edad legal, años computados y vías alternativas…'
                 : 'Se verifican edad a la fecha elegida, servicios con o sin aportes y alternativas legales.'}
             </p>
           </div>
@@ -713,7 +748,7 @@ export function DerechoPage() {
           </FoldedField>
         )}
 
-        <OtherBenefitsField
+        <OtherBenefitsField consultaPuam
           value={caseDetails.otras_prestaciones ?? ''}
           error={errors.otras_prestaciones}
           onChange={(value) => changeDetails('otras_prestaciones', value)}
@@ -898,7 +933,13 @@ export function DerechoPage() {
           )}
         </div>
 
-        {errorApi && (
+        {sinRespuesta && (
+          <p role="alert" className="callout-banner is-warning m-0">
+            No se pudo verificar el derecho para estos datos. El servicio puede no estar disponible en esta versión.
+            Conservamos la carga para que puedas volver a evaluarla.
+          </p>
+        )}
+        {errorApi && !sinRespuesta && (
           <div role="alert" className="callout-banner is-danger m-0 grid gap-1">
             <p className="m-0">{errorApi.mensaje}</p>
             <CodigoSolicitud error={errorApi} />
@@ -906,16 +947,33 @@ export function DerechoPage() {
         )}
 
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" className="inicio-primario" aria-disabled={mutation.isPending || busyImport}>
+          <button type="submit" className="inicio-primario" disabled={mutation.isPending || busyImport}>
             <ShieldCheck aria-hidden="true" size={17} />
             {mutation.isPending ? 'Evaluando derecho…' : 'Evaluar derecho'}
           </button>
         </div>
       </form>
 
+      {guardado && !vigente && (
+        <p role="status" className="callout-banner is-warning m-0">
+          La evaluación anterior no corresponde a los datos actuales. Volvé a evaluar el derecho para ver las vías posibles.
+        </p>
+      )}
       {resultado && (
-        <div ref={resultRef} className="grid min-w-0 gap-5">
-          <DerechoVerdict result={resultado} onGoToHaber={goToHaber} onGoToMoratoria={goToMoratoria} />
+        <div ref={resultRef} tabIndex={-1} className="grid min-w-0 scroll-mt-24 gap-5">
+          {apiEnv.mode === 'mock' && (
+            <p role="note" className="callout-banner is-warning m-0">Demostración con respuesta de ejemplo. No acredita el derecho de la persona consultada.</p>
+          )}
+          <DerechoVerdict
+            result={resultado}
+            onGoToHaber={goToHaber}
+            onGoToMoratoria={goToMoratoria}
+            onRevisarPuam={revisarPuam}
+            sinBase={caseMode === 'simulacion' ? !average.trim() : !payRows.length}
+          />
+          <h3 className="m-0 text-base font-semibold text-slate-900">
+            Edad y servicios · {benefits[resultado.prestacion]}
+          </h3>
           <DerechoKpis result={resultado} />
 
           <div className="haber-modulos">
@@ -925,7 +983,7 @@ export function DerechoPage() {
               title="Requisitos evaluados"
               summary={resultado.requisitos.map((r) => `${r.requisito}: ${r.cumple ? 'cumple' : 'no cumple'}`).join(' · ')}
               icon={ListChecks}
-              tone={resultado.cumple_prestacion ? 'positive' : 'warning'}
+              tone={lecturaDerecho(resultado).estado === 'cumple' ? 'positive' : 'warning'}
               open={openModules.requisitos}
               onToggle={() => toggleModule('requisitos')}
             >
@@ -947,15 +1005,15 @@ export function DerechoPage() {
               id="derecho-alternativas"
               anchorTarget="derecho-alternativas"
               title="Otras vías con estos mismos datos"
-              summary={resultado.alternativas.some((a) => a.disponible)
-                ? `Disponible: ${resultado.alternativas.filter((a) => a.disponible).map((a) => altNames[a.prestacion]).join(', ')}`
+              summary={resultado.alternativas.some((a) => estadoVia(a) === 'pendiente')
+                ? 'Hay condiciones que debés confirmar ante ANSES'
                 : `${resultado.alternativas.length} vías evaluadas`}
               icon={Route}
-              tone={resultado.alternativas.some((a) => a.disponible) ? 'positive' : 'default'}
+              tone={resultado.alternativas.some((a) => estadoVia(a) === 'pendiente') ? 'warning' : 'default'}
               open={openModules.alternativas}
               onToggle={() => toggleModule('alternativas')}
             >
-              <DerechoAlternativas alternativas={resultado.alternativas} />
+              <DerechoAlternativas alternativas={resultado.alternativas} periodo={resultado.fecha_evaluacion.slice(0, 7)} />
             </HaberModulo>
 
             <HaberModulo
@@ -973,7 +1031,11 @@ export function DerechoPage() {
                     {resultado.advertencias.map((aviso) => <li key={aviso}>{aviso}</li>)}
                   </ul>
                 )}
-                <StepTraceList steps={resultado.trazabilidad} />
+                <StepTraceList steps={resultado.trazabilidad.map((paso) =>
+                  paso.paso === 'Evaluación final del derecho' && paso.unidad === 'texto'
+                    ? { ...paso, paso: 'Lectura orientativa de Iusia', formula: lecturaDerecho(resultado).detalle, valor: lecturaDerecho(resultado).titulo }
+                    : paso
+                )} />
                 <CriteriosAplicados criterios={resultado.criterios} />
               </div>
             </HaberModulo>
@@ -981,7 +1043,7 @@ export function DerechoPage() {
 
           <div className="flex items-center gap-2 text-xs text-slate-600">
             <Clock3 aria-hidden="true" size={14} />
-            <span>Esta verificación no reemplaza la vista administrativa ni genera costo ni constancia hasta calcular y guardar el haber.</span>
+            <span>Consulta orientativa. ANSES verifica la documentación y resuelve el otorgamiento.</span>
           </div>
         </div>
       )}
