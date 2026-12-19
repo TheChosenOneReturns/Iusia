@@ -14,8 +14,8 @@ function bodyCell(value: ReportSheet['rows'][number][number]): CellObject {
   return { ...style, value: value.decimal, type: String }
 }
 
-export function writeWorkbook(report: WorkbookReport) {
-  return writeExcelFile(report.sheets.map((sheet) => ({
+export function workbookSheet(sheet: ReportSheet) {
+  return {
     sheet: sheet.name,
     columns: sheet.widths.map((width) => ({ width })),
     stickyRowsCount: 1,
@@ -26,5 +26,9 @@ export function writeWorkbook(report: WorkbookReport) {
       })),
       ...sheet.rows.map((row) => row.map(bodyCell)),
     ],
-  }))).toBlob()
+  }
+}
+
+export function writeWorkbook(report: WorkbookReport) {
+  return writeExcelFile(report.sheets.map(workbookSheet)).toBlob()
 }
