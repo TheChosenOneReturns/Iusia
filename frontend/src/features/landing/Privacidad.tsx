@@ -8,7 +8,7 @@ import { useEntraEnVista, usePausado, usePuedeAnimar } from './vista'
 
 /**
  * Escena 1 («El PDF se lee en tu equipo»):
- * La Historia Laboral se abre y escanea dentro del navegador; el PDF no sale y solo viajan al servidor las filas elegidas.
+ * La Historia Laboral se abre y escanea dentro del navegador; el borrador puede enviarse luego de confirmar.
  */
 function EscenaPdfLocal() {
   return (
@@ -30,7 +30,7 @@ function EscenaPdfLocal() {
       <line x1={98} y1={48} x2={150} y2={48} className="es-puente" strokeWidth={1.2} strokeDasharray="3 3" />
       <rect x={76} y={43} width={14} height={4} rx={2} className="es-fila es-fila-1" />
       <rect x={76} y={53} width={14} height={4} rx={2} className="es-fila es-fila-2" />
-      {/* Servidor a la derecha recibiendo solo las filas */}
+      {/* Servidor a la derecha recibiendo los datos incorporados */}
       <rect x={152} y={24} width={56} height={48} rx={7} className="es-servidor" strokeWidth={1.3} />
       <text x={180} y={40} textAnchor="middle" className="es-etiqueta-suave">Servidor</text>
       <rect x={162} y={48} width={36} height={5} rx={2.5} className="es-recibe es-recibe-1" />
@@ -69,28 +69,19 @@ function EscenaSinClave() {
 }
 
 /**
- * Escena 3 («El CUIL y el DNI no se guardan»):
- * Del CUIL solo se toma el prefijo para proponer el sexo; el DNI se tacha y desaparece.
+ * Escena 3. El nombre es opcional y los identificadores quedan fuera del caso.
  */
-function EscenaCuilPrefijo() {
+function EscenaNombreOpcional() {
   return (
     <svg className="s-escena-svg" viewBox="0 0 220 96" aria-hidden="true" focusable="false" fill="none">
-      {/* Prefijo del CUIL (se toma) */}
-      <rect x={28} y={18} width={30} height={22} rx={5} className="es-prefijo-caja" strokeWidth={1.5} />
-      <text x={43} y={33} textAnchor="middle" className="es-prefijo-txt">27</text>
-      {/* Resto del CUIL / DNI (no se guarda: se tacha y desvanece) */}
       <g className="es-dni-descarta">
-        <rect x={63} y={18} width={128} height={22} rx={5} className="es-suave" strokeWidth={1.1} />
-        <text x={127} y={33} textAnchor="middle" className="es-dni-txt">- 34567890 - 4</text>
-        <line x1={68} y1={29} x2={186} y2={29} className="es-tacha-dni" strokeWidth={1.5} strokeLinecap="round" />
+        <rect x={42} y={10} width={136} height={26} rx={5} className="es-suave" strokeWidth={1.1} />
+        <text x={110} y={26} textAnchor="middle" className="es-dni-txt">CUIL · DNI</text>
+        <line x1={60} y1={23} x2={160} y2={23} className="es-tacha-dni" strokeWidth={1.5} strokeLinecap="round" />
       </g>
-      {/* Flecha únicamente desde el prefijo hacia la propuesta de sexo */}
-      <path d="M43 43 V57 M39 53 L43 58 L47 53" className="es-flecha-prefijo" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
-      <rect x={22} y={62} width={84} height={22} rx={11} className="es-sexo-pill" strokeWidth={1.3} />
-      <text x={64} y={76.5} textAnchor="middle" className="es-sexo-txt">Propone sexo</text>
-      {/* Nota visual mínima del nombre opcional del archivo */}
-      <rect x={118} y={62} width={74} height={22} rx={5} className="es-suave" strokeWidth={1.1} strokeDasharray="3 3" />
-      <text x={155} y={76.5} textAnchor="middle" className="es-etiqueta-suave">Nombre opcional</text>
+      <rect x={25} y={51} width={170} height={33} rx={7} className="es-nombre-opcional" strokeWidth={1.3} />
+      <rect x={41} y={61} width={13} height={13} rx={3} className="es-suave" strokeWidth={1.3} />
+      <text x={119} y={71} textAnchor="middle" className="es-nombre-caso">Usar el nombre</text>
     </svg>
   )
 }
@@ -135,14 +126,14 @@ function EscenaCifrado() {
  * Las cuatro promesas de la confidencialidad. Cada frase dice solo lo que hace el código:
  * - el PDF se lee en el navegador con PDF.js y el OCR con su modelo, servidos por Iusia (features/caso/readHistoryDocument.ts);
  * - la carga no tiene ningún campo para la clave de ANSES;
- * - el CUIL solo propone el sexo y no se guarda, igual que el DNI (features/caso/HistoryDocumentInput.tsx);
+ * - el importador no agrega el CUIL ni el DNI al caso (features/caso/HistoryDocumentInput.tsx);
  * - el contenido de los casos se cifra con AES-256-GCM y el nombre queda legible para buscar (backend/persistencia/cifrado.py).
  */
 const PROMESAS = [
   {
     Escena: EscenaPdfLocal,
     titulo: 'El PDF se lee en tu equipo',
-    texto: 'Iusia abre la Historia Laboral de ANSES en el navegador, también la escaneada: el archivo no se sube. Al servidor solo van los servicios y las remuneraciones que elegís sumar al caso, para calcular.',
+    texto: 'Tu navegador lee el PDF o las fotos sin subirlos. Al confirmar, el autoguardado puede enviar al servidor de Iusia el borrador con los datos elegidos, incluso antes de calcular.',
   },
   {
     Escena: EscenaSinClave,
@@ -150,9 +141,9 @@ const PROMESAS = [
     texto: 'Iusia no la pide. El PDF se descarga desde Mi ANSES y se suelta en la carga del caso.',
   },
   {
-    Escena: EscenaCuilPrefijo,
-    titulo: 'El CUIL y el DNI no se guardan',
-    texto: 'Del CUIL solo se toma el prefijo, para proponer el sexo. El nombre del documento se usa solo si lo elegís para nombrar el caso.',
+    Escena: EscenaNombreOpcional,
+    titulo: 'Vos elegís cómo nombrar el caso',
+    texto: 'El importador deja fuera el CUIL y el DNI. El nombre de la persona queda desmarcado. Podés usar una referencia interna que reconozca tu estudio.',
   },
   {
     Escena: EscenaCifrado,

@@ -4,6 +4,7 @@ import { StatusPill } from '../../components/ui/StatusPill'
 import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import type { PayInput, ServiceInput } from './caseDraft'
 import { secondaryButton } from './CaseFields'
+import { HistoryConfirmation, HistoryPrivacyHelp } from './HistoryPrivacy'
 import type { DocumentLine, Estado, FilaDocumento, HistoryDocument, TipoEmpleo } from './documentHistory'
 
 const fileLimit = 12
@@ -61,7 +62,8 @@ function Contador({ valor, children, tono }: { valor: number; children: ReactNod
 
 /** Lo que la importación propone además de las filas: cada dato con su casilla, y se aplica solo si queda marcado. */
 export interface DatosImportados {
-  sexo?: 'mujer' | 'varon'
+  /** Compatibilidad con consumidores anteriores. El importador nunca infiere este dato. */
+  sexo?: never
   /** Nombre del caso, del encabezado del documento. */
   nombre?: string
   /** Fecha de cese (AAAA-MM-DD): el fin del último servicio con aportes. */
@@ -87,7 +89,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
   actual?: { nombre?: string; cese?: string }
   /**
    * Retiro por invalidez y pensión (T-66): solo se toman las remuneraciones. No se proponen servicios, nombre, cese
-   * ni sexo, porque esas pantallas no los usan.
+   * ni otros datos de la persona.
    */
   soloRemuneraciones?: boolean
   onAdd: (services: ServiceInput[], payments: PayInput[], datos: DatosImportados) => void
@@ -98,8 +100,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
   const [dragging, setDragging] = useState(false)
   const [review, setReview] = useState<Revision>()
   const [soloRevisar, setSoloRevisar] = useState(false)
-  const [usarSexo, setUsarSexo] = useState(true)
-  const [usarNombre, setUsarNombre] = useState(true)
+  const [usarNombre, setUsarNombre] = useState(false)
   const [usarCese, setUsarCese] = useState(true)
   const [expandido, setExpandido] = useState(abierto)
   const reader = useRef<AbortController | null>(null)
@@ -111,6 +112,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
   const compactButton = useRef<HTMLButtonElement>(null)
   const focusCompact = useRef(false)
   const helpId = useId()
+  const confirmId = useId()
 
   useEffect(() => () => reader.current?.abort(), [])
   useEffect(() => {
@@ -174,9 +176,8 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
       marcarRepetidas(doc, existing)
       wantsFocus.current = true
       setSoloRevisar(false)
-      setUsarSexo(true)
       // Un dato que el caso ya tiene distinto se propone sin marcar: no se pisa lo que la persona cargó.
-      setUsarNombre(!actual.nombre)
+      setUsarNombre(false)
       setUsarCese(!actual.cese)
       setReview({ doc, seleccion: seleccionInicial(doc), paginas, problemas })
       setMessage('Lectura terminada.')
@@ -238,10 +239,9 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
     return [...grupos.values()]
   }, [doc, soloRevisar])
 
-  const revisar = doc ? doc.services.filter((fila) => fila.estado === 'revisar').length + doc.payments.filter((fila) => fila.estado === 'revisar').length : 0
+  const revisar = doc ? (soloRemuneraciones ? 0 : doc.services.filter((fila) => fila.estado === 'revisar').length) + doc.payments.filter((fila) => fila.estado === 'revisar').length : 0
   const nombrePropuesto = !soloRemuneraciones && doc?.nombre && doc.nombre !== actual.nombre ? doc.nombre : undefined
   const cesePropuesto = !soloRemuneraciones && doc?.ceseSugerido && doc.ceseSugerido !== actual.cese ? doc.ceseSugerido : undefined
-  const sexoPropuesto = soloRemuneraciones ? undefined : doc?.sexoSugerido
   const elegidos = soloRemuneraciones ? [] : servicios
 
   if (compacto && !expandido && !review && !reading && !error) {
@@ -274,12 +274,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
         <span className="surface-icon"><FileUp aria-hidden="true" size={20} strokeWidth={1.75} /></span>
         <div className="grid min-w-0 gap-1">
           <h3 id="historia-laboral-titulo" className="m-0 font-semibold text-slate-900">Importar la Historia Laboral</h3>
-          {destacado && <p className="historia-destacado-guia m-0">La forma más rápida de empezar: Iusia propone los servicios y las remuneraciones, y vos revisás cada fila.</p>}
-          <p id={helpId} className="m-0 text-sm text-slate-700">
-            {dragging
-              ? 'Soltá el archivo para leerlo.'
-              : 'Arrastrá acá el PDF de Mi ANSES, o fotos de sus páginas (JPG, PNG o WebP). Se lee en tu navegador: el archivo no sale de tu equipo.'}
-          </p>
+          <HistoryPrivacyHelp id={helpId} dragging={dragging} soloRemuneraciones={soloRemuneraciones} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <input ref={fileInput} id="historia-laboral-archivo" type="file" multiple disabled={reading}
@@ -341,7 +336,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
                   <input type="checkbox" className={checkStyle + ' mt-0.5'} checked={usarNombre} onChange={(event) => setUsarNombre(event.target.checked)} />
                   <span>
                     Nombrar el caso «{nombrePropuesto}»
-                    <span className="block text-xs text-slate-600">{actual.nombre ? `Hoy se llama «${actual.nombre}».` : 'Es el apellido y nombre del documento. El CUIL y el DNI no se guardan.'}</span>
+                    <span className="block text-xs text-slate-600">{actual.nombre ? `Hoy se llama «${actual.nombre}».` : 'Es opcional. Para identificar el caso sin exponer el nombre, podés usar una referencia interna.'}</span>
                   </span>
                 </label>
               )}
@@ -359,14 +354,10 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
             </div>
           )}
 
-          {sexoPropuesto && (
-            <label className="flex min-h-10 items-start gap-2 text-sm">
-              <input type="checkbox" className={checkStyle + ' mt-0.5'} checked={usarSexo} onChange={(event) => setUsarSexo(event.target.checked)} />
-              <span>
-                Usar «{sexoPropuesto === 'mujer' ? 'Mujer' : 'Varón'}» en los datos del afiliado
-                <span className="block text-xs text-slate-600">El CUIL empieza con {sexoPropuesto === 'mujer' ? '27' : '20'}.</span>
-              </span>
-            </label>
+          {!soloRemuneraciones && (
+            <p className="m-0 text-sm text-slate-700">
+              Revisá el sexo en los datos del afiliado. El prefijo del CUIL no lo determina.
+            </p>
           )}
 
           {doc.empleos.length > 0 && (
@@ -505,10 +496,10 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
             </details>
           )}
 
+          <HistoryConfirmation id={confirmId} soloRemuneraciones={soloRemuneraciones} conNombre={Boolean(nombrePropuesto && usarNombre)} />
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={elegidos.length + pagos.length === 0 && !(sexoPropuesto && usarSexo) && !(nombrePropuesto && usarNombre) && !(cesePropuesto && usarCese)} className="inicio-primario" onClick={() => {
+            <button type="button" aria-describedby={confirmId} disabled={elegidos.length + pagos.length === 0 && !(nombrePropuesto && usarNombre) && !(cesePropuesto && usarCese)} className="inicio-primario" onClick={() => {
               const datos: DatosImportados = {
-                ...(usarSexo && sexoPropuesto ? { sexo: sexoPropuesto } : {}),
                 ...(usarNombre && nombrePropuesto ? { nombre: nombrePropuesto } : {}),
                 ...(usarCese && cesePropuesto ? { cese: cesePropuesto } : {}),
               }

@@ -34,6 +34,8 @@ const SECCIONES = [
     titulo: 'Los casos guardados',
     puntos: [
       'La carga, los resultados y el contenido de las constancias se cifran con AES-256-GCM antes de guardarse. El nombre del caso queda legible, para poder buscarlo.',
+      'Podés cancelar o descartar la lectura de la Historia Laboral sin incorporar datos. Al confirmar, el borrador incluye los servicios y las remuneraciones que elegiste y, si los marcaste, el nombre y la fecha de cese.',
+      'El autoguardado puede enviar ese borrador al servidor antes de calcular. Para el cálculo se envían los datos que requiere la prestación. El PDF o la foto de la Historia Laboral no se adjuntan.',
       'Todos los integrantes del estudio ven los casos del estudio. Solo el titular invita y quita integrantes.',
       'Los casos se guardan hasta que se borran: no hay borrado automático.',
     ],
@@ -94,6 +96,6 @@ const SECCIONES = [
 
   <Llamado
     titulo="Probalo con un caso real"
-    bajada="El PDF de la Historia Laboral se lee en tu equipo: al servidor solo va lo que elegís sumar al caso."
+    bajada="El archivo se lee en tu equipo. Al confirmar la selección, tu cuenta puede guardar el borrador automáticamente."
   />
 </Sitio>

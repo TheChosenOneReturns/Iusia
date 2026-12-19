@@ -290,6 +290,7 @@ export async function fileKind(file: File): Promise<'pdf' | 'image' | undefined>
 }
 
 export async function readHistoryDocument(file: File, onProgress: Progress, signal: AbortSignal): Promise<DocumentReading> {
+  signal.throwIfAborted()
   if (!file.size) throw new ReadingError(`«${file.name}» está vacío.`)
   if (file.size > maxBytes) throw new ReadingError(`«${file.name}» pesa más de 25 MB.`)
   const kind = await fileKind(file)

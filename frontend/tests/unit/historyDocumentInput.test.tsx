@@ -44,8 +44,8 @@ describe('Importar la Historia Laboral', () => {
     expect(servicios).toHaveLength(4)
     expect(pagos).toHaveLength(10)
     expect(pagos).toContainEqual({ periodo: '2026-06', monto: '1500000.00', tipo: 'dependencia', sac: '500000.00' })
-    // T-65: con el caso sin nombre ni cese, la importación los propone marcados.
-    expect(afiliado).toEqual({ sexo: 'mujer', nombre: 'Persona Ficticia', cese: '2026-10-31' })
+    expect(afiliado).toEqual({ cese: '2026-10-31' })
+    expect(JSON.stringify(onAdd.mock.calls)).not.toMatch(/Persona Ficticia|00000000|empresa|historia-ficticia|sexo/i)
     expect(screen.getByRole('status')).toHaveTextContent('Se agregaron 4 servicios y 10 remuneraciones al caso. La fecha de cese quedó en el 31/10/2026.')
     // Las remuneraciones entran directo al caso: no hay que bajar un CSV para volver a subirlo.
     expect(screen.queryByRole('button', { name: /CSV/ })).not.toBeInTheDocument()
@@ -65,7 +65,63 @@ describe('Importar la Historia Laboral', () => {
     expect(cese).not.toBeChecked()
     await user.click(cese)
     await user.click(screen.getByRole('button', { name: 'Agregar al caso' }))
-    expect(onAdd.mock.calls[0][2]).toEqual({ sexo: 'mujer', cese: '2026-10-31' })
+    expect(onAdd.mock.calls[0][2]).toEqual({ cese: '2026-10-31' })
+  })
+
+  it('explica el destino del archivo y de la selección antes de confirmar', async () => {
+    const user = userEvent.setup()
+    render(<HistoryDocumentInput existing={vacio} onAdd={vi.fn()} />)
+    const archivo = screen.getByLabelText('Elegir el archivo')
+    expect(archivo).toHaveAccessibleDescription(/se lee en tu navegador.*no sube el original.*demostración/i)
+    await user.click(screen.getByText('¿Qué datos se guardan?'))
+    expect(screen.getByText(/Al calcular, Iusia envía/)).toBeVisible()
+    await user.upload(archivo, pdf())
+    expect(await screen.findByRole('checkbox', { name: /Nombrar el caso/ })).not.toBeChecked()
+    expect(screen.getByRole('button', { name: 'Agregar al caso' })).toHaveAccessibleDescription(/solo los datos marcados.*temporal/)
+    expect(screen.queryByRole('checkbox', { name: /Usar «Mujer»/ })).not.toBeInTheDocument()
+  })
+
+  it('al descartar o volver a elegir el PDF no conserva el permiso de usar el nombre', async () => {
+    const user = userEvent.setup()
+    const onAdd = vi.fn()
+    render(<HistoryDocumentInput existing={vacio} onAdd={onAdd} />)
+    const archivo = screen.getByLabelText('Elegir el archivo')
+    await user.upload(archivo, pdf())
+    await user.click(await screen.findByRole('checkbox', { name: /Nombrar el caso/ }))
+    expect(screen.getByText(/visible como título/)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Descartar la lectura' }))
+    expect(onAdd).not.toHaveBeenCalled()
+    expect(screen.queryByText(/Persona Ficticia/)).not.toBeInTheDocument()
+    await user.upload(archivo, pdf())
+    expect(await screen.findByRole('checkbox', { name: /Nombrar el caso/ })).not.toBeChecked()
+  })
+
+  it('cancelar descarta incluso la respuesta tardía de un lector', async () => {
+    const user = userEvent.setup()
+    const onAdd = vi.fn()
+    let resolver!: (valor: unknown) => void
+    lectura.fn.mockImplementationOnce(() => new Promise((resolve) => { resolver = resolve }))
+    render(<HistoryDocumentInput existing={vacio} onAdd={onAdd} />)
+    await user.upload(screen.getByLabelText('Elegir el archivo'), pdf())
+    await vi.waitFor(() => expect(lectura.fn).toHaveBeenCalledOnce())
+    await user.click(screen.getByRole('button', { name: 'Cancelar la lectura' }))
+    resolver({ lines: historiaFicticia(), problems: [] })
+    expect(await screen.findByText('Lectura cancelada.')).toBeVisible()
+    expect(screen.queryByText(/Persona Ficticia/)).not.toBeInTheDocument()
+    expect(onAdd).not.toHaveBeenCalled()
+  })
+
+  it('en retiro y pensión incorpora solo remuneraciones', async () => {
+    const user = userEvent.setup()
+    const onAdd = vi.fn()
+    render(<HistoryDocumentInput existing={vacio} onAdd={onAdd} soloRemuneraciones />)
+    await user.upload(screen.getByLabelText('Elegir el archivo'), pdf())
+    const boton = await screen.findByRole('button', { name: 'Agregar las remuneraciones' })
+    expect(boton).toHaveAccessibleDescription(/solo las remuneraciones elegidas/)
+    expect(screen.queryByRole('checkbox', { name: /Nombrar el caso|como fecha de cese/ })).not.toBeInTheDocument()
+    await user.click(boton)
+    expect(onAdd).toHaveBeenCalledWith([], expect.any(Array), {})
+    expect(onAdd.mock.calls[0][1]).toHaveLength(10)
   })
 
   it('con el caso cargado es una línea con lo importado, que se abre para importar otra', async () => {

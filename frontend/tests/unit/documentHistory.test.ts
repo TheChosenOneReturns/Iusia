@@ -8,14 +8,18 @@ const resumenServicio = ({ row, estado, tipoEmpleo }: { row: { desde: string; ha
 describe('Historia Laboral de ANSES', () => {
   const doc = parseDocumentHistory(historiaFicticia())
 
-  it('reconoce el formato, la emisión, el nombre y el sexo del CUIL, sin guardar el CUIL', () => {
+  it('lee la emisión y el nombre sin deducir el sexo del CUIL', () => {
     expect(doc.formato).toBe('anses')
     expect(doc.emitido).toBe('2026-11-15')
-    expect(doc.sexoSugerido).toBe('mujer')
+    expect(doc).not.toHaveProperty('sexoSugerido')
     expect(doc.ocr).toBe(false)
-    // T-65: el nombre sirve para nombrar el caso; el CUIL solo dice el sexo y no queda.
     expect(doc.nombre).toBe('Persona Ficticia')
     expect(JSON.stringify(doc)).not.toContain('27-00000000-1')
+  })
+
+  it.each(['20', '23', '24', '27'])('no usa el prefijo %s como dato del afiliado', (prefijo) => {
+    const lines = historiaFicticia().map((line) => ({ ...line, text: line.text.replaceAll('27-00000000-1', prefijo + '-00000000-1') }))
+    expect(parseDocumentHistory(lines)).not.toHaveProperty('sexoSugerido')
   })
 
   it('propone como cese el fin del último servicio listo con aportes', () => {

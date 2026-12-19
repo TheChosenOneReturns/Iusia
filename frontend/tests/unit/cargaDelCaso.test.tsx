@@ -55,15 +55,26 @@ describe('Carga del caso con la Historia Laboral (T-65)', () => {
     const store = renderWizard()
 
     await user.upload(screen.getByLabelText('Elegir el archivo'), new File(['%PDF'], 'historia.pdf', { type: 'application/pdf' }))
-    await user.click(await screen.findByRole('button', { name: 'Agregar al caso' }))
+    await user.click(await screen.findByRole('checkbox', { name: /Nombrar el caso/ }))
+    await user.click(screen.getByRole('button', { name: 'Agregar al caso' }))
 
     expect(store.get('carga.servicios')).toHaveLength(4)
     expect(store.get('carga.remuneraciones')).toHaveLength(10)
     expect(store.get('carga.nombre')).toBe('Persona Ficticia')
-    expect(store.get<{ fecha_cese: string; afiliado: { sexo: string } }>('carga.datos')).toMatchObject({ fecha_cese: '2026-10-31', afiliado: { sexo: 'mujer' } })
+    expect(store.get<{ fecha_cese: string; afiliado: { sexo: string } }>('carga.datos')).toMatchObject({ fecha_cese: '2026-10-31', afiliado: { sexo: '' } })
     expect(screen.getByLabelText(/^Fecha de cese/)).toHaveValue('2026-10-31')
     expect(screen.getByRole('button', { name: 'Importar otra' })).toHaveFocus()
     expect(screen.queryByLabelText('Elegir el archivo')).not.toBeInTheDocument()
+  })
+
+  it('conserva el sexo ya elegido y no asigna el nombre si queda desmarcado', async () => {
+    const user = userEvent.setup()
+    const store = renderWizard()
+    await user.selectOptions(screen.getByLabelText(/^Sexo a efectos/), 'varon')
+    await user.upload(screen.getByLabelText('Elegir el archivo'), new File(['%PDF'], 'historia.pdf', { type: 'application/pdf' }))
+    await user.click(await screen.findByRole('button', { name: 'Agregar al caso' }))
+    expect(store.get('carga.nombre')).toBeUndefined()
+    expect(store.get('carga.datos')).toMatchObject({ afiliado: { sexo: 'varon' } })
   })
 
   it('en la revisión no aparece la importación', () => {
