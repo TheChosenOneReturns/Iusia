@@ -8,7 +8,7 @@ import {
 } from '../../src/lib/casos/autoguardado'
 import { createMockRepositorio, MOCK_CUENTA } from '../../src/lib/casos/mock'
 import { SessionContext, type CasoAbierto, type SessionValue } from '../../src/lib/casos/session'
-import { CasosError, type Repositorio, type Sesion } from '../../src/lib/casos/types'
+import type { Repositorio, Sesion } from '../../src/lib/casos/types'
 
 const servicio = { id: 0, desde: '2000-01-01', hasta: '2010-12-31', tipo: 'dependencia', con_aportes: true }
 const haberCalculado = { result: { haber_inicial: '1253182.22', version_datos: '2026-12' }, request: { fecha_cese: '2010-12-31' } }
@@ -130,12 +130,16 @@ describe('Borrador automático de la carga (T-65)', () => {
     const { repo, store } = await montar()
     act(() => store.set('carga.servicios', [servicio]))
     await esperar()
+    // Otra sesión guarda algo que acá no está: escribir encima lo borraría.
+    const vigente = await repo.casos.obtener(casoAbierto!.id)
+    await repo.casos.guardarBorrador(vigente.id, {
+      version: vigente.version, snapshot: { ...vigente.snapshot, fields: { ...vigente.snapshot.fields, 'carga.promedio': '5000.00' } },
+    })
     const espia = vi.spyOn(repo.casos, 'guardarBorrador')
-      .mockRejectedValue(new CasosError('CONFLICTO', 'Otra persona del estudio cambió este caso.'))
 
     act(() => store.set('carga.remuneraciones', [{ id: 1, periodo: '2010-12', monto: '1000.00', tipo: 'dependencia' }]))
     await esperar()
-    expect(screen.getByTestId('estado')).toHaveTextContent('pausado: Otra persona cambió este caso: abrilo de nuevo para seguir guardando.')
+    expect(screen.getByTestId('estado')).toHaveTextContent('pausado: Este caso cambió en otra sesión. Lo tuyo sigue en pantalla: revisá los cambios antes de guardar.')
 
     // Pausado, otro cambio no vuelve a intentar.
     act(() => store.set('carga.modo', 'simulacion'))

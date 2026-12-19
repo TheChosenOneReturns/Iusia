@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { apiEnv } from '../../api/client'
 import { useDataVersion } from '../../api/useDataVersion'
+import { antesDeDejarElCaso } from '../../lib/casos/salida'
 import { useSession } from '../../lib/casos/session'
 import { useMiRetrato } from '../../lib/retrato'
 import { formatPeriodo } from '../../lib/format'
@@ -164,8 +165,9 @@ export function AccountMenu({ onSearch }: { onSearch: () => void }) {
   const rol = sesion.rol === 'titular' ? 'Titular' : 'Integrante'
   const tema = themeOptions.find(({ value }) => value === preference) ?? themeOptions[2]
 
-  const salir = () => {
+  const salir = async () => {
     setAbierto(false)
+    if (!(await antesDeDejarElCaso())) return
     salirConTransicion(
       () => session.salir().then(() => { showToast('Saliste de tu cuenta.', 'info') }),
       () => void navigate('/ingresar', { replace: true }),
@@ -217,7 +219,7 @@ export function AccountMenu({ onSearch }: { onSearch: () => void }) {
                 <Renglon icono={Search} titulo="Buscar en Iusia" kbd="Ctrl K" onClick={() => { cerrar(false); onSearch() }} />
               </ul>
               <ul role="list" className="cuenta-menu-lista is-final">
-                <Renglon icono={LogOut} titulo="Salir" onClick={salir} />
+                <Renglon icono={LogOut} titulo="Salir" onClick={() => void salir()} />
               </ul>
               <p className="cuenta-menu-pie">
                 {vigente ? <>Datos oficiales a {formatPeriodo(vigente)}</> : 'Datos oficiales'}

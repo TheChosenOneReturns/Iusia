@@ -50,6 +50,14 @@ export const IndicesPage = lazy(() => loaders['/indices']().then((m) => ({ defau
 export const ComparativoPage = lazy(() => loaders['/comparativo']().then((m) => ({ default: m.ComparativoPage })))
 export const CalculadorasPage = lazy(() => loaders['/calculadoras']().then((m) => ({ default: m.CalculadorasPage })))
 
+/** Los diálogos que cuidan el caso (conflicto y salida, E1-06): se precargan, porque hacen falta justo sin conexión. */
+const dialogosDelCaso = () => import('./features/casos/DialogosDelCaso')
+export const DialogosDelCaso = lazy(() => dialogosDelCaso().then((m) => ({ default: m.DialogosDelCaso })))
+
+/** Guardar, al pie del caso: aparte del paquete principal, con su lugar reservado mientras llega. */
+const guardarCasoAlPie = () => import('./features/casos/SaveCase')
+export const SaveCase = lazy(() => guardarCasoAlPie().then((m) => ({ default: m.SaveCase })))
+
 const routeAliases: Record<string, keyof typeof loaders> = {
   '/crear-cuenta': '/ingresar',
   '/recuperar': '/ingresar',
@@ -77,4 +85,6 @@ export function preloadAllRoutes() {
   Object.entries(loaders).forEach(([route, loader]) => {
     if (!publicRoutes.has(route)) void loader().catch(() => undefined)
   })
+  void dialogosDelCaso().catch(() => undefined)
+  void guardarCasoAlPie().catch(() => undefined)
 }

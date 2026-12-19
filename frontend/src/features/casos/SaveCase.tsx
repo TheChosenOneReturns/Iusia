@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { AnimatedAsset } from '../../components/motion/AnimatedAsset'
-import { useEstadoAutoguardado, type EstadoAutoguardado } from '../../lib/casos/autoguardado'
+import { guardarYa, revisarConflicto, useEstadoAutoguardado, type EstadoAutoguardado } from '../../lib/casos/autoguardado'
 import { useDialogExit } from '../../lib/useDialogExit'
 import { showToast } from '../../lib/toast'
+import { RetomarCaso } from './RetomarCaso'
 import { useSaveCaseAction } from './useSaveCaseAction'
 
 /** Nombre del caso nuevo, en un diálogo corto: es la única pregunta que hace guardar por primera vez. */
@@ -98,15 +99,30 @@ function EstadoBorrador({ estado, resultadoSinGuardar }: { estado: EstadoAutogua
  * guarda el caso en memoria tal como está: campos de cada pantalla, resultados y etapas.
  */
 export function SaveCase() {
-  const { session, store, pathname, naming, setNaming, saved, busy, save, create, necesitaNombre, tieneResultadosSinGuardar, canSave, defaultName } = useSaveCaseAction()
+  const { session, store, pathname, naming, setNaming, saved, busy, save, create, guardarComoNuevo, necesitaNombre, tieneResultadosSinGuardar, canSave, defaultName } = useSaveCaseAction()
   const autoguardado = useEstadoAutoguardado()
   const avisado = useRef('')
 
-  // Una pausa del autoguardado (conflicto, sesión vencida) se avisa una vez, con el motivo entero.
+  /** Cada pausa tiene una salida que no pierde nada (E1-06); la suscripción se resuelve en otro lado. */
+  const salidas = {
+    conflicto: { label: 'Revisar cambios', onClick: revisarConflicto },
+    sesion: { label: 'Volver a ingresar', onClick: () => void guardarYa({ reingresar: true }) },
+    borrado: { label: 'Guardar como nuevo', onClick: guardarComoNuevo },
+    suscripcion: undefined,
+  }
+  const salida = autoguardado.estado === 'pausado' ? salidas[autoguardado.causa] : undefined
+  const ultimaSalida = useRef(salida)
+  ultimaSalida.current = salida
+
+  // Una pausa del autoguardado (conflicto, sesión vencida) se avisa una vez, con el motivo entero y cómo seguir.
   useEffect(() => {
-    if (autoguardado.estado !== 'pausado' || avisado.current === autoguardado.mensaje) return
+    if (autoguardado.estado !== 'pausado') {
+      if (autoguardado.estado === 'guardado') avisado.current = ''
+      return
+    }
+    if (avisado.current === autoguardado.mensaje) return
     avisado.current = autoguardado.mensaje
-    showToast(autoguardado.mensaje, 'error')
+    showToast(autoguardado.mensaje, 'error', ultimaSalida.current)
   }, [autoguardado])
 
   if (!store) return null
@@ -128,7 +144,10 @@ export function SaveCase() {
         <AnimatedAsset name="guardado" state={saved ? 'check' : 'nube'} />
         {busy ? 'Guardando…' : necesitaNombre ? 'Guardar caso' : 'Guardar'}
       </button>
-      <EstadoBorrador estado={autoguardado} resultadoSinGuardar={tieneResultadosSinGuardar} />
+      {salida
+        ? <button type="button" className="case-autosave is-accion" data-estado="pausado" title={autoguardado.estado === 'pausado' ? autoguardado.mensaje : undefined} onClick={salida.onClick}>{salida.label}</button>
+        : <EstadoBorrador estado={autoguardado} resultadoSinGuardar={tieneResultadosSinGuardar} />}
+      <RetomarCaso pathname={pathname} />
       {naming && <NameDialog inicial={defaultName} onSave={create} onClose={() => setNaming(false)} />}
     </>
   )

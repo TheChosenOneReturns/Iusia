@@ -1,18 +1,26 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { useLocation } from 'react-router'
 import { useCaseStore, type CaseStore } from '../caso/caseStore'
+import { contenidoDe, firmaDelBorrador, firmaEstable, pisadas, type Contenido } from './contenido'
 import { borradorParaAutoguardar, separar } from './resultados'
-import { useSession, type SessionValue } from './session'
-import { CasosError, puedeGuardar, type CaseSnapshot, type Tramite } from './types'
+import { useSession, type CasoAbierto, type SessionValue } from './session'
+import { CasosError, puedeGuardar, type CaseSnapshot, type Caso, type Repositorio, type Tramite } from './types'
 
 /** Espera desde el último cambio antes de guardar: escribir un importe no dispara un guardado por tecla. */
 export const ESPERA_AUTOGUARDADO = 1500
+/** Sin conexión se vuelve a intentar solo: a los 5 s y cada vez más espaciado, hasta una vez por minuto (E1-06). */
+const PRIMER_REINTENTO = 5_000
+const REINTENTO_MAXIMO = 60_000
+
+/** Por qué se detuvo el autoguardado: cada causa tiene su salida (revisar, reingresar o guardar como nuevo). */
+export type CausaDePausa = 'conflicto' | 'sesion' | 'suscripcion' | 'borrado'
 
 export type EstadoAutoguardado =
   | { estado: 'inactivo' }
   | { estado: 'guardando' }
   | { estado: 'guardado'; hora: Date }
-  | { estado: 'pausado' | 'error'; mensaje: string }
+  | { estado: 'pausado'; causa: CausaDePausa; mensaje: string }
+  | { estado: 'error'; mensaje: string }
 
 let actual: EstadoAutoguardado = { estado: 'inactivo' }
 const oyentes = new Set<() => void>()
@@ -32,6 +40,68 @@ export function useEstadoAutoguardado() {
     () => actual,
     () => actual,
   )
+}
+
+/** Otra sesión cambió el caso abierto: lo que quedó guardado y lo último que las dos tenían igual (E1-06). */
+export interface Conflicto {
+  vigente: Caso
+  base: Contenido
+}
+
+let conflicto: Conflicto | null = null
+let revisando = false
+
+function cambiarConflicto(siguiente: Conflicto | null, revisar = revisando) {
+  conflicto = siguiente
+  revisando = Boolean(siguiente) && revisar
+  for (const oyente of oyentes) oyente()
+}
+
+/** Abre la revisión de los cambios del conflicto pendiente, si hay uno. */
+export function revisarConflicto() {
+  if (conflicto) cambiarConflicto(conflicto, true)
+}
+
+/** Cierra la revisión sin decidir: el autoguardado sigue en pausa y nada se reemplaza. */
+export function posponerConflicto() {
+  cambiarConflicto(conflicto, false)
+}
+
+/** El conflicto que se está revisando; `null` si no hay ninguno o la persona lo dejó para después. */
+export function useConflictoEnRevision() {
+  const leer = () => (revisando ? conflicto : null)
+  return useSyncExternalStore(
+    (oyente) => {
+      oyentes.add(oyente)
+      return () => oyentes.delete(oyente)
+    },
+    leer,
+    leer,
+  )
+}
+
+const SIN_CONTENIDO: Contenido = new Map()
+
+/**
+ * Lo que esta pestaña sabe del caso abierto: la firma del último borrador guardado, el contenido de la última versión
+ * que vio del servidor y el envío en curso, por si la respuesta se pierde.
+ */
+const seguimiento: { abierto: CasoAbierto | null; caso: string | null; firma: string; base: Contenido; enviado?: Contenido } = {
+  abierto: null, caso: null, firma: '', base: SIN_CONTENIDO,
+}
+
+/** El caso que se acaba de abrir del servidor: de acá en más, guardar compara contra esta versión. */
+export function seguirCaso(caso: Caso) {
+  anotarVersion(caso.id, caso.version)
+  Object.assign(seguimiento, {
+    abierto: aAbierto(caso), caso: caso.id, firma: firmaDelBorrador(caso.snapshot), base: contenidoDe(caso.snapshot), enviado: undefined,
+  })
+  cambiarConflicto(null)
+  marcarResultadosGuardados(caso.id, caso.snapshot)
+}
+
+function aAbierto({ id, nombre, version, sellos }: Caso): CasoAbierto {
+  return { id, nombre, version, sellos }
 }
 
 let cola: Promise<unknown> = Promise.resolve()
@@ -81,19 +151,169 @@ function tramiteDe(pathname: string): Tramite {
   return 'jubilacion_ordinaria'
 }
 
-function mensajeDe(error: unknown) {
-  if (error instanceof CasosError) {
-    if (error.codigo === 'CONFLICTO') return 'Otra persona cambió este caso: abrilo de nuevo para seguir guardando.'
-    if (error.codigo === 'SESION_VENCIDA' || error.codigo === 'SIN_SESION') return 'Tu sesión venció: ingresá de nuevo para guardar el borrador.'
-    if (error.codigo === 'SUSCRIPCION_VENCIDA') return error.message
+function causaDe(error: unknown): CausaDePausa | undefined {
+  if (!(error instanceof CasosError)) return undefined
+  if (error.codigo === 'CONFLICTO') return 'conflicto'
+  if (error.codigo === 'SESION_VENCIDA' || error.codigo === 'SIN_SESION') return 'sesion'
+  if (error.codigo === 'SUSCRIPCION_VENCIDA') return 'suscripcion'
+  if (error.codigo === 'NO_ENCONTRADO') return 'borrado'
+  return undefined
+}
+
+const MENSAJES: Record<Exclude<CausaDePausa, 'suscripcion'>, string> = {
+  conflicto: 'Este caso cambió en otra sesión. Lo tuyo sigue en pantalla: revisá los cambios antes de guardar.',
+  sesion: 'Tu sesión venció: ingresá de nuevo para guardar el borrador.',
+  borrado: 'Este caso ya no está en el estudio. Lo tuyo sigue en pantalla: guardalo como un caso nuevo.',
+}
+
+/** Deja el estado que corresponde a un guardado que falló. Devuelve si vale la pena volver a intentar solo. */
+function anotarFallo(error: unknown) {
+  const causa = causaDe(error)
+  if (causa) {
+    cambiar({ estado: 'pausado', causa, mensaje: causa === 'suscripcion' ? (error as Error).message : MENSAJES[causa] })
+    return false
   }
-  return 'No pudimos guardar el borrador. Lo vamos a intentar con el próximo cambio.'
+  const invalida = error instanceof CasosError && error.codigo === 'SOLICITUD_INVALIDA'
+  cambiar({
+    estado: 'error',
+    mensaje: invalida ? `No pudimos guardar el borrador: ${error.message}` : 'No pudimos guardar el borrador. Lo volvemos a intentar solos.',
+  })
+  return !invalida
+}
+
+type Conexion = Pick<SessionValue, 'conSesion' | 'setCasoAbierto' | 'casoAbierto'>
+
+/**
+ * Escribe sobre la versión vigente del caso. Si otra sesión lo cambió, mira qué: cuando nada de lo suyo se perdería
+ * (renombró el caso, hicieron lo mismo, o era un envío propio que se cortó), toma esa versión y sigue. Si se
+ * perdería algo, no escribe: deja el conflicto para revisar (E1-06).
+ */
+async function sinPisar(
+  session: Conexion, store: CaseStore, caso: CasoAbierto, reingresar: boolean,
+  escribir: (repo: Repositorio, version: number) => Promise<Caso>,
+): Promise<Caso> {
+  for (let intento = 0; ; intento += 1) {
+    try {
+      return await session.conSesion((repo) => escribir(repo, versionVigente(caso.id, caso.version)), { reingresar })
+    } catch (error) {
+      if (!(error instanceof CasosError)) throw error
+      if (error.avance) {
+        // Se guardó una parte: la próxima escritura sigue desde ahí, sin chocar con uno mismo.
+        anotarVersion(caso.id, error.avance.version)
+        seguimiento.base = contenidoDe(error.avance.snapshot)
+      }
+      if (error.codigo !== 'CONFLICTO') throw error
+      const vigente = await session.conSesion((repo) => repo.casos.obtener(caso.id), { reingresar })
+      const cambios = pisadas({
+        base: seguimiento.base, vigente: contenidoDe(vigente.snapshot), local: contenidoDe(store.snapshot()), enviado: seguimiento.enviado,
+      })
+      if (cambios.length > 0 || intento >= 2) {
+        cambiarConflicto({ vigente, base: seguimiento.base })
+        throw error
+      }
+      anotarVersion(caso.id, vigente.version)
+      seguimiento.base = contenidoDe(vigente.snapshot)
+      if (vigente.nombre !== caso.nombre) {
+        seguimiento.abierto = { ...caso, nombre: vigente.nombre, version: vigente.version }
+        session.setCasoAbierto(seguimiento.abierto)
+      }
+    }
+  }
+}
+
+/** Un guardado que llegó entero: la base, la versión y el estado pasan a ser los de esa respuesta. */
+function anotarGuardado(session: Conexion, caso: Caso, firma: string) {
+  const anterior = seguimiento.abierto
+  const siguiente = { ...aAbierto(caso), sellos: caso.sellos ?? (anterior?.id === caso.id ? anterior.sellos : undefined) }
+  anotarVersion(caso.id, caso.version)
+  Object.assign(seguimiento, { abierto: siguiente, caso: caso.id, firma, base: contenidoDe(caso.snapshot), enviado: undefined })
+  cambiarConflicto(null)
+  session.setCasoAbierto(siguiente)
+  cambiar({ estado: 'guardado', hora: new Date() })
+}
+
+/** Guarda el caso entero, con sus resultados: sobre el abierto, o como uno nuevo si no hay o se pide `aparte`. */
+async function escribirTodo(session: Conexion, store: CaseStore, { nombre, tramite, aparte }: { nombre?: string; tramite: Tramite; aparte?: boolean }) {
+  // Lo que se calcule mientras se guarda no entró en este envío: queda como «sin guardar».
+  const snapshot = store.snapshot()
+  const firma = firmaDelBorrador(snapshot, store.getIniciales())
+  const abierto = aparte ? null : controlador ? seguimiento.abierto : session.casoAbierto
+  if (!aparte) seguimiento.enviado = contenidoDe(snapshot)
+  try {
+    const caso = abierto
+      ? await sinPisar(session, store, abierto, true, (repo, version) => repo.casos.guardar(abierto.id, { snapshot, version, nombre }))
+      : await session.conSesion((repo) => repo.casos.crear({ nombre: nombre ?? nombreDelBorrador(store), tramite, snapshot }))
+    anotarGuardado(session, caso, firma)
+    if (nombre) marcarCasoNombrado(caso.id)
+    marcarResultadosGuardados(caso.id, snapshot)
+    return caso
+  } catch (error) {
+    // El caso nuevo llegó a crearse: el próximo intento sigue con ese, en lugar de crear otro igual.
+    if (!abierto && error instanceof CasosError && error.avance) {
+      anotarGuardado(session, error.avance, firma)
+      if (nombre) marcarCasoNombrado(error.avance.id)
+    }
+    if (causaDe(error)) anotarFallo(error)
+    throw error
+  }
+}
+
+/** «Guardar»: el borrador y los resultados, en orden con el autoguardado. */
+export function guardarCaso(session: Conexion, store: CaseStore, opciones: { nombre?: string; tramite: Tramite }) {
+  return enOrden(() => escribirTodo(session, store, opciones))
+}
+
+/**
+ * La decisión de la persona ante un conflicto, después de ver los cambios. `guardado` trae lo del servidor y descarta
+ * lo de la pantalla; `aparte` deja los dos, cada uno en su caso; `mio` reemplaza lo guardado. Si mientras tanto
+ * volvió a cambiar, `mio` no escribe y deja el conflicto nuevo a la vista.
+ */
+export function resolverConflicto(session: Conexion, store: CaseStore, eleccion: 'guardado' | 'aparte' | 'mio', nombre?: string) {
+  return enOrden(async () => {
+    if (!conflicto) return undefined
+    const { vigente } = conflicto
+    if (eleccion === 'guardado') {
+      store.restore(vigente.snapshot, { enPantalla: true })
+      seguirCaso(vigente)
+      session.setCasoAbierto(aAbierto(vigente))
+      cambiar({ estado: 'inactivo' })
+      return vigente
+    }
+    if (eleccion === 'aparte') return escribirTodo(session, store, { nombre, tramite: vigente.tramite, aparte: true })
+    anotarVersion(vigente.id, vigente.version)
+    seguimiento.base = contenidoDe(vigente.snapshot)
+    return escribirTodo(session, store, { tramite: vigente.tramite })
+  })
+}
+
+/** Lo que se perdería al cerrar el caso ahora: cambios de la carga o resultados calculados. */
+export interface Pendiente {
+  borrador: boolean
+  resultados: boolean
+}
+
+interface Controlador {
+  guardarYa(opciones?: { reingresar?: boolean }): Promise<void>
+  pendiente(): Pendiente
+}
+
+/** El autoguardado de la plataforma, mientras está a la vista. */
+let controlador: Controlador | null = null
+
+/** Guarda el borrador ahora, sin esperar. Con `reingresar`, si la sesión venció, pide ingresar y sigue. */
+export function guardarYa(opciones?: { reingresar?: boolean }) {
+  return controlador?.guardarYa(opciones) ?? Promise.resolve()
+}
+
+export function loPendiente(): Pendiente {
+  return controlador?.pendiente() ?? { borrador: false, resultados: false }
 }
 
 /**
  * Guarda solo la carga como borrador, sin sellar (T-65). Con sesión y un caso abierto, guarda cada cambio; sin caso
  * abierto, crea uno en cuanto hay datos, con el nombre de la Historia Laboral o «Borrador del …». El caso de ejemplo
- * no se guarda. Un conflicto o una sesión vencida pausan el autoguardado sin interrumpir: lo dice el estado.
+ * no se guarda. Un conflicto o una sesión vencida lo pausan sin interrumpir: lo dice el estado. Se reanuda al
+ * reingresar, al resolver el conflicto o al abrir otro caso, y sin conexión vuelve a intentar solo (E1-06).
  */
 export function useAutoguardado() {
   const store = useCaseStore()
@@ -101,78 +321,116 @@ export function useAutoguardado() {
   const { pathname } = useLocation()
   const sesion = useRef<SessionValue>(session)
   const ruta = useRef(pathname)
-  // El caso abierto más reciente: el que acaba de crear el autoguardado todavía no llegó al estado de React.
-  const abierto = useRef(session.casoAbierto)
-  // Lo último guardado (o abierto): lo que es igual no se vuelve a mandar.
-  const ultimo = useRef({ cuerpo: '', caso: null as string | null })
   sesion.current = session
   ruta.current = pathname
 
   useEffect(() => {
-    abierto.current = session.casoAbierto
-    // Un caso que se acaba de abrir ya está guardado tal como quedó en memoria.
     const id = session.casoAbierto?.id ?? null
-    if (store && id && ultimo.current.caso !== id) {
-      ultimo.current = { cuerpo: JSON.stringify(borradorParaAutoguardar(store.snapshot(), new Set())), caso: id }
-    }
+    seguimiento.abierto = session.casoAbierto
+    if (!store || seguimiento.caso === id) return
+    // Un caso abierto sin pasar por `seguirCaso` ya está guardado tal como quedó en memoria.
+    const snapshot = store.snapshot()
+    Object.assign(seguimiento, id
+      ? { caso: id, firma: firmaDelBorrador(snapshot, store.getIniciales()), base: contenidoDe(snapshot), enviado: undefined }
+      : { caso: null, firma: '', base: SIN_CONTENIDO, enviado: undefined })
   }, [session.casoAbierto, store])
 
   useEffect(() => {
     if (!store) return
     let temporizador: number | undefined
+    let fallos = 0
 
-    const guardar = () => enOrden(async () => {
+    const programar = (espera: number) => {
+      window.clearTimeout(temporizador)
+      temporizador = window.setTimeout(() => void guardar(), espera)
+    }
+
+    const guardar = ({ reingresar = false } = {}) => enOrden(async () => {
+      window.clearTimeout(temporizador)
       const s = sesion.current
       if (s.estado !== 'activa' || !puedeGuardar(s.sesion) || store.get('carga.ejemplo')) return
       const snapshot = store.snapshot()
-      const caso = abierto.current
+      const caso = seguimiento.abierto
       if (!caso && !tieneContenido(snapshot.fields)) return
-      const cuerpo = JSON.stringify(borradorParaAutoguardar(snapshot, new Set()))
-      // El nombre que se eligió al importar la Historia Laboral renombra el caso abierto (por ejemplo, «Borrador del …»).
+      const firma = firmaDelBorrador(snapshot, store.getIniciales())
+      // El nombre que se eligió al importar la Historia Laboral renombra el caso abierto (por ejemplo, «Borrador del …»),
+      // salvo que ya estuviera en la versión guardada: ahí el nombre del caso se cambió después, a propósito.
       const elegido = store.get<string | undefined>('carga.nombre')?.trim()
-      const renombre = caso && elegido && elegido !== caso.nombre ? elegido : undefined
-      if (!renombre && cuerpo === ultimo.current.cuerpo && ultimo.current.caso === (caso?.id ?? null)) return
-      if (actual.estado === 'pausado' && caso && caso.id === ultimo.current.caso) return
+      const renombre = caso && elegido && elegido !== caso.nombre && seguimiento.base.get('carga.nombre') !== firmaEstable(store.get('carga.nombre'))
+        ? elegido
+        : undefined
+      if (!renombre && firma === seguimiento.firma && seguimiento.caso === (caso?.id ?? null)) return
+      if (actual.estado === 'pausado' && !reingresar && seguimiento.caso === (caso?.id ?? null)) return
       cambiar({ estado: 'guardando' })
+      const borrador = borradorParaAutoguardar(snapshot, new Set())
+      seguimiento.enviado = contenidoDe(borrador)
       try {
-        const guardado = await s.conSesion((repo) => caso
-          ? repo.casos.guardarBorrador(caso.id, { snapshot, version: versionVigente(caso.id, caso.version), nombre: renombre })
-          : repo.casos.crear({ nombre: nombreDelBorrador(store), tramite: tramiteDe(ruta.current), snapshot: borradorParaAutoguardar(snapshot, new Set()) }),
-        { reingresar: false })
-        const siguiente = { id: guardado.id, nombre: guardado.nombre, version: guardado.version, sellos: guardado.sellos ?? caso?.sellos }
-        abierto.current = siguiente
-        anotarVersion(guardado.id, guardado.version)
+        const guardado = caso
+          ? await sinPisar(s, store, caso, reingresar, (repo, version) => repo.casos.guardarBorrador(caso.id, { snapshot, version, nombre: renombre }))
+          : await s.conSesion((repo) => repo.casos.crear({ nombre: nombreDelBorrador(store), tramite: tramiteDe(ruta.current), snapshot: borrador }), { reingresar })
+        fallos = 0
+        anotarGuardado(sesion.current, guardado, firma)
         if (!caso && !elegido) {
           borradoresAutomaticos.add(guardado.id)
           emitirResultados()
         } else if (renombre) {
-          borradoresAutomaticos.delete(guardado.id)
-          emitirResultados()
+          marcarCasoNombrado(guardado.id)
         }
-        sesion.current.setCasoAbierto(siguiente)
-        ultimo.current = { cuerpo, caso: guardado.id }
-        cambiar({ estado: 'guardado', hora: new Date() })
       } catch (error) {
-        const pausa = error instanceof CasosError && ['CONFLICTO', 'SESION_VENCIDA', 'SIN_SESION', 'SUSCRIPCION_VENCIDA'].includes(error.codigo)
-        cambiar({ estado: pausa ? 'pausado' : 'error', mensaje: mensajeDe(error) })
+        if (anotarFallo(error)) {
+          programar(Math.min(REINTENTO_MAXIMO, PRIMER_REINTENTO * 2 ** fallos))
+          fallos += 1
+        }
       }
     })
 
-    const programar = () => {
-      window.clearTimeout(temporizador)
-      temporizador = window.setTimeout(() => void guardar(), ESPERA_AUTOGUARDADO)
+    const pendiente = (): Pendiente => {
+      if (sesion.current.estado !== 'activa' || store.get('carga.ejemplo')) return { borrador: false, resultados: false }
+      const snapshot = store.snapshot()
+      const caso = seguimiento.abierto
+      const resultados = firmaResultados(snapshot)
+      return {
+        borrador: Boolean(caso || tieneContenido(snapshot.fields)) && firmaDelBorrador(snapshot, store.getIniciales()) !== seguimiento.firma,
+        resultados: resultados !== '' && (!caso || resultadosGuardados.get(caso.id) !== resultados),
+      }
     }
-    const quitar = store.subscribe(programar)
+
+    // Cerrar o recargar con algo sin guardar: el navegador pregunta antes (y no deja elegir el texto).
+    const alCerrar = (event: BeforeUnloadEvent) => {
+      const { borrador, resultados } = pendiente()
+      if (borrador || resultados) event.preventDefault()
+    }
+    // Al pasar a otra pestaña o guardar el teléfono no se espera: quizás no vuelva.
+    const alOcultar = () => { if (document.visibilityState === 'hidden') void guardar() }
+    const alConectar = () => { if (actual.estado === 'error') void guardar() }
+
+    controlador = { guardarYa: guardar, pendiente }
+    const quitar = store.subscribe(() => programar(ESPERA_AUTOGUARDADO))
+    window.addEventListener('beforeunload', alCerrar)
+    window.addEventListener('online', alConectar)
+    document.addEventListener('visibilitychange', alOcultar)
     return () => {
+      controlador = null
       quitar()
       window.clearTimeout(temporizador)
+      window.removeEventListener('beforeunload', alCerrar)
+      window.removeEventListener('online', alConectar)
+      document.removeEventListener('visibilitychange', alOcultar)
     }
   }, [store])
 
-  // Abrir otro caso, o cerrar el actual, reanuda el autoguardado.
+  // Abrir otro caso, o cerrar el actual, reanuda el autoguardado y deja atrás el conflicto del anterior.
   useEffect(() => {
+    if (conflicto && conflicto.vigente.id !== session.casoAbierto?.id) cambiarConflicto(null)
     if (actual.estado === 'pausado' || actual.estado === 'error') cambiar({ estado: 'inactivo' })
   }, [session.casoAbierto?.id])
+
+  // Con la sesión renovada, lo que quedó en pausa se guarda enseguida.
+  useEffect(() => {
+    if (actual.estado !== 'pausado' || (actual.causa !== 'sesion' && actual.causa !== 'suscripcion')) return
+    cambiar({ estado: 'inactivo' })
+    void guardarYa()
+  }, [session.sesion])
 }
 
 const versionCero = () => 0
@@ -250,6 +508,8 @@ export function reiniciarAutoguardado() {
   versiones.clear()
   resultadosGuardados.clear()
   borradoresAutomaticos.clear()
+  Object.assign(seguimiento, { abierto: null, caso: null, firma: '', base: SIN_CONTENIDO, enviado: undefined })
+  cambiarConflicto(null)
   emitirResultados()
   cambiar({ estado: 'inactivo' })
 }
