@@ -454,7 +454,7 @@ export function InteractiveLineChart({
               {tooltipValues.map(({ series: s, formatted }) => (
                 <span key={s.id} className="mobility-tooltip-row">
                   <span
-                    className={`iusia-chart-swatch ${s.pattern === 'dashed' ? 'is-dashed' : s.pattern === 'dotted' ? 'is-dotted' : ''}`}
+                    className={`iusia-chart-swatch ${s.pattern && s.pattern !== 'solid' ? `is-${s.pattern}` : ''}`}
                     style={{ borderColor: TONE_COLORS[s.tone] }}
                   />
                   <span>{s.shortLabel ?? s.label}</span>
@@ -506,7 +506,7 @@ export function InteractiveLineChart({
               >
                 <span
                   aria-hidden="true"
-                  className={`iusia-chart-swatch ${s.pattern === 'dashed' ? 'is-dashed' : s.pattern === 'dotted' ? 'is-dotted' : ''}`}
+                  className={`iusia-chart-swatch ${s.pattern && s.pattern !== 'solid' ? `is-${s.pattern}` : ''}`}
                   style={{ borderColor: TONE_COLORS[s.tone] }}
                 />
                 <span>{s.label}</span>

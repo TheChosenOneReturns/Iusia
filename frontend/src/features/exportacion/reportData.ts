@@ -31,6 +31,18 @@ export type WorkbookReport = {
   sheets: ReportSheet[]
 }
 
+const emision = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long' })
+
+/** De qué caso es la planilla y cuándo se emitió, arriba de cada resumen: suelta, tiene que poder atribuirse (E1-08). */
+export function conCaso(report: WorkbookReport, caso: string | undefined): WorkbookReport {
+  return {
+    ...report,
+    sheets: report.sheets.map((sheet) => (/(^|· )Resumen/.test(sheet.name)
+      ? { ...sheet, rows: [['Caso', caso ?? 'Caso sin guardar'], ['Emitido', emision.format(new Date())], ['Moneda', 'Pesos argentinos'], ...sheet.rows] }
+      : sheet)),
+  }
+}
+
 const money = (decimal: string): DecimalCell => ({ decimal, format: '"$" #,##0.00' })
 const percentage = (decimal: string): DecimalCell => ({ decimal, format: '0.00" %"' })
 /** Con los decimales que trae la API, como el 60,515262 % de la simultaneidad. */

@@ -601,6 +601,7 @@ export function DerechoPage() {
         Verificá edad, servicios declarados y vías posibles antes de liquidar el primer haber.
       </PageHeader>
 
+      <div className="no-print grid min-w-0 gap-6">
       <HistoryDocumentInput
         existing={{ services, payments: payRows }}
         compacto={services.length > 0}
@@ -622,14 +623,15 @@ export function DerechoPage() {
           if (resumen) setLastImport(resumen)
         }}
       />
+      </div>
 
       {payRows.length > 0 && (
-        <p className="m-0 rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-700">
+        <p className="no-print m-0 rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-700">
           Tenés <strong className="tabular-amount">{plural(payRows.length, 'remuneración cargada', 'remuneraciones cargadas')}</strong> para revisar antes de calcular el primer haber.
         </p>
       )}
 
-      <form noValidate onSubmit={submit} className="surface grid min-w-0 gap-5 p-4 sm:p-6" aria-label="Evaluación de derecho previsional">
+      <form noValidate onSubmit={submit} className="surface no-print grid min-w-0 gap-5 p-4 sm:p-6" aria-label="Evaluación de derecho previsional">
         {Object.keys(errors).length > 0 && (
           <ErrorSummary ref={errorSummary} title="Revisá estos campos antes de seguir" errors={errors} />
         )}
@@ -975,6 +977,11 @@ export function DerechoPage() {
             onRevisarPuam={revisarPuam}
             sinBase={caseMode === 'simulacion' ? !average.trim() : !payRows.length}
           />
+          {/* En papel no va el formulario: estos son los datos con que se evaluó. */}
+          <p className="solo-impresion m-0 text-sm">
+            Datos declarados: {solicitud?.afiliado.sexo === 'mujer' ? 'mujer' : 'varón'}, nacimiento {formatIsoDate(solicitud!.afiliado.fecha_nacimiento)}
+            {' · '}{plural(solicitud?.servicios?.length ?? 0, 'servicio declarado', 'servicios declarados')}
+          </p>
           <h3 className="m-0 text-base font-semibold text-slate-900">
             Edad y servicios · {benefits[resultado.prestacion]}
           </h3>

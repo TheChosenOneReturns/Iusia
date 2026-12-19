@@ -24,6 +24,7 @@ import { AccountMenu } from './AccountMenu'
 import { allNavItems, navGroups, type Modulo } from './navigation'
 import { ShellLink, ShellNavLink } from './ShellLink'
 import { CaseThread } from './CaseThread'
+import { EncabezadoDeHoja } from './EncabezadoDeHoja'
 import { useGeneracionDelCaso } from '../../lib/caso/caseStore'
 import { caseThreadRoutes } from '../../lib/caso/caseThreadRoutes'
 import { useRestoreFocus } from '../../lib/useRestoreFocus'
@@ -463,6 +464,7 @@ export function AppShell({ activeCalculation }: { activeCalculation?: InitialCal
           <Suspense fallback={<span className="case-save is-placeholder" aria-hidden="true">Guardar caso</span>}><SaveCase /></Suspense>
         )} />}
 
+        <EncabezadoDeHoja caso={session.casoAbierto?.nombre} titulo={pageTitle} />
         <main ref={contentRef} className="app-frame app-content">
           {datosVencidos && (
             <p role="status" className="callout-banner is-warning aviso-datos-vencidos no-print">

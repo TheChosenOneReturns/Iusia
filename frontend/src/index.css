@@ -242,8 +242,13 @@
   scrollbar-color: var(--color-slate-400) transparent;
 }
 
+/* Lo que recibe el foco o un enlace queda a la vista, entre la barra de arriba y el pie del caso (E1-08). */
 html {
-  scroll-padding-block-start: 4.5rem;
+  scroll-padding-block: 5.5rem 1.5rem;
+}
+
+html:has(.case-bar) {
+  scroll-padding-block-end: 6.5rem;
 }
 
 ::selection {
@@ -4673,25 +4678,13 @@ a.case-thread-link:hover {
   }
 }
 
-/* Wizard en móvil: acciones siempre a mano y héroe compacto (DESIGN.md §7.3). */
+/* Las acciones del wizard van al final del formulario, también en móvil (E1-08): fijas, quedaban detrás del pie del
+   caso y tapaban media pantalla. */
 @media (max-width: 39.99rem) {
   /* Las barras fijas de abajo no tapan lo que recibe el foco. */
-  html {
+  html,
+  html:has(.case-bar) {
     scroll-padding-block-end: calc(9rem + env(safe-area-inset-bottom));
-  }
-
-  .case-wizard .wizard-actions {
-    position: sticky;
-    z-index: 6;
-    inset-block-end: calc(3.5rem + 1px + env(safe-area-inset-bottom));
-    margin-inline: -1rem;
-    margin-block-end: -1rem;
-    padding: 0.75rem 1rem;
-    border-block-start: 1px solid var(--border-subtle);
-    border-end-start-radius: 0.875rem;
-    border-end-end-radius: 0.875rem;
-    background: var(--surface-topbar-translucent);
-    backdrop-filter: blur(12px);
   }
 }
 
@@ -5803,22 +5796,6 @@ a.case-thread-link:hover {
 }
 
 @media print {
-  .entrega-encabezado {
-    position: fixed;
-    inset: 0 0 auto;
-    display: flex;
-    justify-content: space-between;
-    padding: 0 0 0.25rem;
-    border-block-end: 1px solid #d3d6e4;
-    background: #fff;
-    color: #414868;
-    font-size: 8pt;
-  }
-
-  .entrega {
-    padding-block-start: 1.25rem;
-  }
-
   .entrega-portada {
     min-block-size: 24cm;
     align-content: center;
@@ -12615,12 +12592,15 @@ body {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
-  transition: grid-template-rows 280ms var(--ease-out), opacity 200ms var(--ease-out);
+  /* Plegada, sus enlaces tampoco reciben el foco (E1-08). */
+  visibility: hidden;
+  transition: grid-template-rows 280ms var(--ease-out), opacity 200ms var(--ease-out), visibility 280ms;
 }
 
 .ficha-carga[data-abierta] .ficha-carga-plegable {
   grid-template-rows: 1fr;
   opacity: 1;
+  visibility: visible;
 }
 
 .ficha-carga-plegable-inner {
@@ -12636,6 +12616,7 @@ body {
   .ficha-carga-plegable {
     grid-template-rows: 1fr;
     opacity: 1;
+    visibility: visible;
   }
 }
 
@@ -15207,4 +15188,119 @@ body:has(.case-bar) {
 @media (max-width: 39.99rem) {
   body:has(.error-summary-floating) .app-workspace .app-content.app-frame { padding-block-end: calc(22rem + env(safe-area-inset-bottom)); }
   html:has(.error-summary-floating) { scroll-padding-block-end: calc(20rem + env(safe-area-inset-bottom)); }
+}
+
+/* ══ E1-08 · Móvil, teclado, impresión y exportación ═════════════ */
+
+/* Con zoom al 200 % las acciones pasan debajo del título: al lado, lo dejaban en una columna de dos letras. */
+@media (40rem <= width < 62rem) {
+  .pagina-encabezado.con-acciones { grid-template-columns: auto minmax(0, 1fr); }
+  .pagina-encabezado.con-acciones > :last-child { grid-column: 1 / -1; justify-self: start; }
+  .app-context { flex-wrap: nowrap; }
+  .app-case-chip { max-inline-size: 9rem; }
+  :is(.app-menu-btn, .app-topbar-brand) { flex: none; }
+  .app-account-name { white-space: nowrap; }
+  /* El grabado queda detrás del texto secundario: más tenue, para que se lea (B35). */
+  .vineta::before { opacity: 0.2; }
+
+  .app-case-chip > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.haber-subdetalle-resumen { min-block-size: 2.75rem; }
+.haber-subdetalle { padding-block: 0.125rem; }
+.haber-subdetalle[open] { padding-block-end: 0.875rem; }
+.pagina-volver { min-block-size: 2.75rem; }
+
+/* Dentro de una tabla o de las pestañas, la columna, el encabezado y los totales fijos tampoco tapan lo que recibe el foco. */
+.table-region > * { scroll-padding: 3rem 1rem 3.25rem 8.5rem; }
+.section-anchors-links { scroll-padding-inline: 1rem 9rem; }
+
+/* Lo judicial lleva trama además de color: se separa en una fotocopia y para quien no distingue verde de azul. */
+:is(.iusia-stack-segment, .iusia-chart-swatch-box, .iusia-chart-dot-chip)[data-tono="judicial"] {
+  background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.5) 0 1.5px, transparent 1.5px 5px);
+}
+
+.iusia-chart-swatch.is-dashdot {
+  block-size: 3px;
+  border: 0;
+  background: linear-gradient(90deg, currentColor 0 9px, transparent 9px 12px, currentColor 12px 14px, transparent 14px);
+}
+
+@media print {
+  /* El veredicto, en tinta negra sobre papel: con «Gráficos de fondo» el importe quedaba negro sobre violeta. */
+  :is(.result-primary, .derecho-veredicto) {
+    border: 1px solid #414868;
+    background: none !important;
+  }
+
+  :is(.result-primary, .derecho-veredicto) * {
+    border-color: #8a90a8;
+    color: #000 !important;
+  }
+
+  :is(.mazo, .verdict-rubrica, .verdict-seal, .con-vineta > .vineta) { display: none !important; }
+
+  /* Fuera los controles: en papel no se tocan. */
+  :is(.indices-grafico-controles, .segmented-group, .indices-comparar-chips, .campo-ayuda-boton, .rechazos) { display: none !important; }
+  .haber-modulo:not(:has(.haber-modulo-inner > :not(.no-print))) { display: none; }
+
+  /* Todo abierto. */
+  :is(.haber-subdetalle, .comparativo-detalle)::details-content { content-visibility: visible; block-size: auto; }
+  .haber-subdetalle { border: 0; padding: 0; background: none; }
+  :is(.haber-subdetalle-resumen, .comparativo-detalle .campo-opcional-chevron, .trace-chevron) { display: none !important; }
+
+  /* En bloque, las secciones se parten entre hojas en lugar de saltar enteras y dejar media en blanco. */
+  .pagina-encabezado,
+  .pagina-encabezado.con-vineta { display: block; min-block-size: 0; padding: 0 0 0.5rem; }
+  .callout-banner { display: block; break-inside: avoid; }
+  .callout-banner > * + * { margin-block-start: 0.375rem; }
+  .haber-subdetalle { break-inside: avoid; }
+  .haber-modulos,
+  .haber-modulos > *,
+  .haber-modulo-cuerpo,
+  .haber-modulo-inner,
+  .pantalla > .grid { display: block; }
+  .haber-modulos > * + *,
+  .pantalla > .grid > * + * { margin-block-start: 0.875rem; }
+
+  /* La fuente se puede buscar desde el papel: la dirección va escrita. */
+  .norma-insignia { display: block; inline-size: fit-content; max-inline-size: 100%; }
+  .norma-insignia > *,
+  .norma-insignia a { display: inline; }
+  .norma-insignia > * + * { margin-inline-start: 0.35em; }
+  .norma-insignia a[href^="https://"]::after { content: " (" attr(href) ")"; font-weight: 400; overflow-wrap: anywhere; }
+  .norma-insignia a svg { display: none; }
+
+  /* Los escenarios, en tabla: la ficha del teléfono se encimaba con lo que sigue. */
+  .comparativo-tabla-wrap { container: none; overflow: visible; }
+  .surface:has(> .comparativo-tabla-wrap) { display: block; }
+  .surface:has(> .comparativo-tabla-wrap) > * + * { margin-block-start: 0.75rem; }
+  .comparativo-tabla { table-layout: fixed; inline-size: 100%; }
+  .comparativo-tabla.data-table thead th { white-space: normal; overflow-wrap: normal; }
+  .comparativo-tabla thead th:first-child { inline-size: 34%; }
+  .comparativo-tabla th[scope="row"] { min-inline-size: 0; }
+  .comparativo-tabla .comparativo-total { display: table-cell; }
+  .comparativo-tabla :is(th, td) { padding: 0.375rem 0.5rem; font-size: 0.75rem; white-space: normal; }
+  .comparativo-no-aplican { break-inside: avoid; }
+
+  .table-region > * { min-inline-size: 0 !important; }
+
+  /* Una fecha no se parte al medio. */
+  .data-table tbody th[scope="row"]:not(.whitespace-nowrap) { overflow-wrap: break-word; }
+
+  :is(.iusia-stack-track, .iusia-stack-segment, .iusia-chart-swatch-box, .iusia-chart-dot-chip, .iusia-chart-swatch, .status-pill) {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  /* En papel, lo judicial va hueco con borde: el PDF de Chrome pierde el degradado que dibuja la trama. */
+  :is(.iusia-stack-segment, .iusia-chart-swatch-box, .iusia-chart-dot-chip)[data-tono="judicial"] {
+    box-sizing: border-box;
+    border: 1.5pt solid #2f5bd3;
+    background: #fff !important;
+  }
 }

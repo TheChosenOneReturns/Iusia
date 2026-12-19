@@ -269,7 +269,7 @@ export function MoratoriaPage() {
         Cuántos meses con aportes faltan para los 30 años y cuáles se pueden regularizar con cada régimen, con la deuda y la cuota cuando la ley las define.
       </PageHeader>
 
-      <form noValidate onSubmit={submit} className="surface grid gap-4 p-4 sm:p-6" aria-label="Datos para la moratoria">
+      <form noValidate onSubmit={submit} className="surface no-print grid gap-4 p-4 sm:p-6" aria-label="Datos para la moratoria">
         {Object.keys(errores).length > 0 && <ErrorSummary errors={errores} title="Revisá estos campos antes de seguir" />}
         <p className="m-0 text-sm text-slate-700">
           {servicios.length

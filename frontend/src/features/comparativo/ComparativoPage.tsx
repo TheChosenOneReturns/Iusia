@@ -134,7 +134,7 @@ export function ComparativoPage() {
           </Link>
         </div>
       ) : (
-        <form noValidate onSubmit={enviar} className="surface grid gap-4 p-4 sm:p-6" aria-label="Datos del comparativo">
+        <form noValidate onSubmit={enviar} className="surface no-print grid gap-4 p-4 sm:p-6" aria-label="Datos del comparativo">
           {Object.keys(errores).length > 0 && <ErrorSummary errors={errores} title={errores.cobrado ?? 'Revisá estos campos antes de comparar'} />}
           <p className="m-0 text-sm text-slate-700">
             Caso con alta en <span className="font-semibold tabular-amount">{formatPeriodo(caso.periodo_alta)}</span>

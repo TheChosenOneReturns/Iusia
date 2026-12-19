@@ -171,7 +171,7 @@ export function FechasDeCeseSection({ request }: { request?: Request }) {
   }
 
   return (
-    <section id="fechas-cese-section" aria-labelledby="fechas-cese-heading" className="surface grid min-w-0 gap-4 p-4 sm:p-6 scroll-mt-16">
+    <section id="fechas-cese-section" aria-labelledby="fechas-cese-heading" className={`surface ${estado.fase === 'hecho' ? '' : 'no-print'} grid min-w-0 gap-4 p-4 sm:p-6 scroll-mt-16`}>
       <div className="flex items-center gap-2.5">
         <span className="surface-icon"><CalendarClock aria-hidden="true" size={18} strokeWidth={1.75} /></span>
         <h2 id="fechas-cese-heading" className="surface-heading m-0">¿Conviene cesar otro mes?</h2>
