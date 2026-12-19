@@ -37,6 +37,7 @@ from motor.tipos import (
     Servicio,
     SolicitudHaberInicial,
     texto_decimal,
+    ubicar,
 )
 
 VIGENCIA_PUAM = date(2016, 7, 22)
@@ -361,15 +362,24 @@ def _acreditacion_servicios(
     )
 
 
+def _en_la_evaluacion(campo: str) -> str:
+    """El derecho se evalúa como un haber con el cese, el alta y la solicitud en la misma fecha."""
+    fechas = ("fecha_cese", "periodo_alta", "fecha_solicitud")
+    return "fecha_evaluacion" if campo in fechas else campo
+
+
+@ubicar(_en_la_evaluacion)
 def evaluar_derecho(s: SolicitudDerecho) -> ResultadoDerecho:
     """Determina si la persona cumple el derecho previsional antes de liquidar el haber inicial."""
     if s.fecha_evaluacion <= s.afiliado.fecha_nacimiento:
         raise ErrorDeSolicitud(
-            "fecha_evaluacion tiene que ser posterior a la fecha de nacimiento.",
+            "La fecha de evaluación tiene que ser posterior a la de nacimiento.",
             "fecha_evaluacion",
         )
     if s.otras_prestaciones < 0:
-        raise ErrorDeSolicitud("otras_prestaciones no puede ser negativo.", "otras_prestaciones")
+        raise ErrorDeSolicitud(
+            "El importe de las otras prestaciones no puede ser negativo.", "otras_prestaciones"
+        )
 
     sintetica = SolicitudHaberInicial(
         periodo_alta=f"{s.fecha_evaluacion.year}-{s.fecha_evaluacion.month:02d}",

@@ -22,7 +22,7 @@ from dataclasses import dataclass, replace
 from decimal import ROUND_DOWN, ROUND_UP, Decimal
 from fractions import Fraction
 
-from motor import criterios
+from motor import criterios, nombres
 from motor.computo_diferencial import (
     ANIOS_GENERALES,
     Prorrateo,
@@ -59,6 +59,7 @@ from motor.regimenes_diferenciales import (
     meses_de,
     requisitos_de_la_construccion,
     restar,
+    ruta_del_servicio,
     texto_anios,
     texto_edad,
     ventana_de_la_construccion,
@@ -135,8 +136,10 @@ def _codigo(servicio: Servicio, s: SolicitudHaberInicial) -> ActividadDiferencia
     if propia is not None:
         if CATALOGO[propia].regimen != regimen:
             raise ErrorDeSolicitud(
-                f"La actividad {propia} es del régimen {CATALOGO[propia].regimen} y el servicio es "
-                f"del régimen {regimen}."
+                f"La actividad del servicio ({CATALOGO[propia].norma}) es del régimen "
+                f"{nombres.regimen(CATALOGO[propia].regimen)} y el servicio es del régimen "
+                f"{nombres.regimen(regimen)}.",
+                ruta_del_servicio(s, servicio, "actividad_diferencial"),
             )
         return propia
     general = s.actividad_diferencial
@@ -150,7 +153,8 @@ def agrupar(s: SolicitudHaberInicial) -> tuple[Grupo, ...]:
     for servicio in s.servicios:
         if servicio.actividad_diferencial is not None and servicio.regimen_diferencial is None:
             raise ErrorDeSolicitud(
-                "actividad_diferencial solo va en servicios con regimen_diferencial."
+                "La actividad solo va en servicios de un régimen diferencial.",
+                ruta_del_servicio(s, servicio, "actividad_diferencial"),
             )
     marcados = [x for x in s.servicios if x.regimen_diferencial]
     por_actividad: dict[tuple, list[Servicio]] = {}
@@ -163,30 +167,33 @@ def agrupar(s: SolicitudHaberInicial) -> tuple[Grupo, ...]:
         regimen = CATALOGO[general].regimen
         if all(x.regimen_diferencial != regimen for x in marcados):
             raise ErrorDeSolicitud(
-                f"La actividad {general} es del régimen {regimen} y no hay servicios de ese "
-                "régimen."
+                f"La actividad elegida ({CATALOGO[general].norma}) es del régimen "
+                f"{nombres.regimen(regimen)} y no hay servicios de ese régimen.",
+                "actividad_diferencial",
             )
         if declarados is not None:
             raise ErrorDeSolicitud(
-                "Con actividad_diferencial, la edad y los años salen del catálogo: "
-                "requisitos_diferenciales no corresponde. Para mezclar, cargá la actividad en cada "
-                "servicio."
+                "Con una actividad del catálogo, la edad y los años salen de su norma: no se "
+                "declaran. Para mezclar, cargá la actividad en cada servicio.",
+                "requisitos_diferenciales",
             )
     sin_codigo = [regimen for regimen, codigo in por_actividad if codigo is None]
-    if sin_codigo and declarados is None:
+    if sin_codigo and (declarados is None or len(sin_codigo) > 1):
+        primero = por_actividad[(sin_codigo[0], None)][0]
         raise ErrorDeSolicitud(
-            f"Los servicios del régimen {sin_codigo[0]} exigen actividad_diferencial o "
-            "requisitos_diferenciales."
-        )
-    if len(sin_codigo) > 1:
-        raise ErrorDeSolicitud(
-            "requisitos_diferenciales vale para un solo régimen y hay servicios sin actividad en "
-            f"{' y '.join(sin_codigo)}: cargá la actividad de cada uno."
+            f"Los servicios del régimen {nombres.regimen(sin_codigo[0])} exigen elegir la "
+            "actividad o declarar la edad y los años que pide."
+            if declarados is None
+            else "La edad y los años declarados valen para un solo régimen y hay servicios sin "
+            f"actividad en el {' y en el '.join(nombres.regimen(r) for r in sin_codigo)}: cargá la "
+            "actividad de cada uno.",
+            ruta_del_servicio(s, primero, "actividad_diferencial"),
         )
     if declarados is not None and not sin_codigo:
         raise ErrorDeSolicitud(
-            "Todos los servicios diferenciales tienen su actividad: requisitos_diferenciales no "
-            "corresponde."
+            "Todos los servicios diferenciales tienen su actividad: la edad y los años no se "
+            "declaran.",
+            "requisitos_diferenciales",
         )
     return tuple(
         Grupo(regimen, codigo, tuple(servicios))
@@ -217,7 +224,7 @@ def aplicar_diferenciales(s: SolicitudHaberInicial) -> DiferencialAplicado:
     if len(grupos) == 1:
         # Todos los servicios son de la misma actividad: es el caso de siempre.
         return aplicar_regimen_diferencial(
-            replace(s, actividad_diferencial=grupos[0].codigo), grupos[0].regimen
+            replace(s, actividad_diferencial=grupos[0].codigo), grupos[0].regimen, s
         )
     return _varias(s, grupos)
 
@@ -240,13 +247,14 @@ def _valor(grupo: Grupo, limites: Limites) -> tuple:
 
 
 def _varias(s: SolicitudHaberInicial, grupos: tuple[Grupo, ...]) -> DiferencialAplicado:
-    limites = [limites_del_regimen(_solo(s, g), g.regimen) for g in grupos]
+    limites = [limites_del_regimen(_solo(s, g), g.regimen, s) for g in grupos]
     for grupo, limite in zip(grupos, limites, strict=True):
         if grupo.regimen in SIN_PRORRATEO and limite.actividad is not None:
             raise ErrorDeSolicitud(
-                f"La actividad {grupo.codigo} tiene requisitos propios sobre todos los servicios y "
-                f"no se prorratea con otra ({limite.norma}). Para evaluarla, dejá los demás "
-                "servicios como comunes."
+                f"La actividad del régimen {nombres.regimen(grupo.regimen)} ({limite.norma}) tiene "
+                "requisitos propios sobre todos los servicios y no se prorratea con otra. Para "
+                "evaluarla, dejá los demás servicios como comunes.",
+                None,
             )
 
     con_aportes = [x for x in s.servicios if x.con_aportes]

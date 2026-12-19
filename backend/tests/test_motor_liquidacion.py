@@ -242,7 +242,7 @@ def test_tramo_de_sentencia_cambia_el_haber_reajustado(liquidar, montos, histori
             "consecutivos",
         ),
         ({"cobrado": (("2026-12", Decimal("1.00")),)}, "posterior a la fecha de liquidación"),
-        ({"fecha_reclamo": date(2026, 12, 1)}, "posterior a fecha_liquidacion"),
+        ({"fecha_reclamo": date(2026, 12, 1)}, "posterior a la de la liquidación"),
         ({"haber_inicial_judicial": Decimal("0.00")}, "mayor que cero"),
     ],
 )
@@ -389,11 +389,11 @@ def _pago(periodo, monto="1.00", concepto="Pago (ficticio)"):
 @pytest.mark.parametrize(
     ("cambios", "mensaje"),
     [
-        ({"pagos_reconocidos": (_pago("2026-09"), _pago("2026-09"))}, "repite 2026-09"),
-        ({"pagos_reconocidos": (_pago("2026-08"),)}, "fuera de los meses de cobrado"),
+        ({"pagos_reconocidos": (_pago("2026-09"), _pago("2026-09"))}, "repiten 2026-09"),
+        ({"pagos_reconocidos": (_pago("2026-08"),)}, "fuera de los meses cobrados"),
         ({"pagos_reconocidos": (_pago("2026-09", "0.00"),)}, "mayor que cero"),
         ({"pagos_reconocidos": (_pago("2026-09", concepto=" "),)}, "necesita su concepto"),
-        ({"subsidios": (("2026-08", Decimal(1)),)}, "fuera de los meses de cobrado"),
+        ({"subsidios": (("2026-08", Decimal(1)),)}, "fuera de los meses cobrados"),
         ({"subsidios": (("2026-09", Decimal(-1)),)}, "no pueden ser negativos"),
     ],
 )
@@ -554,7 +554,7 @@ def test_el_suplemento_mayor_que_la_diferencia_no_pasa_al_aguinaldo(liquidar):
 @pytest.mark.parametrize(
     ("suplementos", "mensaje"),
     [
-        ((("2026-05", Decimal(1)),), "fuera de los meses de cobrado"),
+        ((("2026-05", Decimal(1)),), "fuera de los meses cobrados"),
         ((("2026-06", Decimal(-1)),), "no puede ser negativo"),
     ],
 )

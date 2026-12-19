@@ -107,13 +107,13 @@ def test_los_dorados_salen_exactos(cliente, nombre):
 @pytest.mark.parametrize(
     ("regimen", "datos", "mensaje"),
     [
-        ("docente", {"anios_escuelas_desfavorables": 16}, "no puede superar"),
+        ("docente", {"anios_escuelas_desfavorables": 16}, "no pueden superar"),
         ("docente", {"anios_escuelas_desfavorables": -1}, None),
         ("docente", {"anios_escuelas_desfavorables": 2.5}, None),
         (
             "docente_universitario",
             {"anios_escuelas_desfavorables": 3, "ultimo_cese_en_regimen": True},
-            "solo va con el régimen docente",
+            "solo van con el régimen docente",
         ),
     ],
 )
@@ -131,7 +131,9 @@ def test_anios_en_escuelas_desfavorables_incoherentes(cliente, regimen, datos, m
 
 
 def test_el_motor_tambien_rechaza_mas_anios_desfavorables_que_docentes(noviembre):
-    with pytest.raises(ErrorDeSolicitud, match="no puede superar a anios_servicios_regimen"):
+    with pytest.raises(
+        ErrorDeSolicitud, match="no pueden superar los años de servicios en el régimen"
+    ):
         calcular_haber_inicial(caso(15, 14, desfavorables=16), noviembre)
 
 

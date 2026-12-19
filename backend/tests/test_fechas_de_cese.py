@@ -234,7 +234,7 @@ def test_el_modo_simulacion_da_422(cliente):
     respuesta = cliente.post(RUTA, json=solicitud)
 
     assert respuesta.status_code == 422
-    assert respuesta.json()["detalles"][0]["campo"] == "promedio_actualizado"
+    assert respuesta.json()["detalles"][0]["campo"] == "haber_inicial.promedio_actualizado"
 
 
 def test_con_rentas_de_autonomos_da_422(cliente):
@@ -246,7 +246,7 @@ def test_con_rentas_de_autonomos_da_422(cliente):
     respuesta = cliente.post(RUTA, json=solicitud)
 
     assert respuesta.status_code == 422
-    assert respuesta.json()["detalles"][0]["campo"] == "remuneraciones"
+    assert respuesta.json()["detalles"][0]["campo"] == "haber_inicial.remuneraciones"
 
 
 def test_un_regimen_especial_da_422(cliente):
@@ -255,7 +255,7 @@ def test_un_regimen_especial_da_422(cliente):
     respuesta = cliente.post(RUTA, json={"haber_inicial": haber})
 
     assert respuesta.status_code == 422
-    assert respuesta.json()["detalles"][0]["campo"] == "regimen"
+    assert respuesta.json()["detalles"][0]["campo"] == "haber_inicial.regimen"
 
 
 def test_rechaza_campos_que_no_estan_en_el_contrato(cliente):

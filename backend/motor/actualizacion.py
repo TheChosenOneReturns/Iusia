@@ -509,7 +509,9 @@ def promedio_autonomo(remuneraciones: tuple[Remuneracion, ...]) -> Promedio:
     vigentes al cese (Ley 24.241 art. 24 inc. b, Res. SSS 3/2021 ap. 6, CSJN Makler)."""
     por_periodo = _sumar_por_periodo([r for r in remuneraciones if r.tipo == "autonomo"])
     if not por_periodo:
-        raise ErrorDeSolicitud("Hay servicios autónomos pero ninguna renta de referencia.")
+        raise ErrorDeSolicitud(
+            "Hay servicios autónomos pero ninguna renta de referencia.", "remuneraciones"
+        )
     periodos = list(por_periodo)
     return Promedio(
         sum(por_periodo.values()) / len(por_periodo), len(por_periodo), periodos[0], periodos[-1]

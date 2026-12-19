@@ -12,7 +12,8 @@ import pytest
 from tests.contrato import RAIZ_CONTRATOS
 from tests.textos import RAIZ_BACKEND, nombres_internos, textos_de
 
-RECHAZOS = {"ErrorDeSolicitud", "ValueError"}
+INTERNOS = {"ValueError"}
+"""Errores de programación: no llegan al usuario."""
 
 
 def test_reconoce_un_nombre_interno():
@@ -35,14 +36,14 @@ def test_los_ejemplos_del_contrato_no_muestran_nombres_internos(archivo):
 
 
 def _textos_del_motor():
-    """Cada texto escrito en el motor, sin la documentación del código ni los rechazos (T-143)."""
+    """Cada texto escrito en el motor, sin la documentación del código."""
     for archivo in sorted((RAIZ_BACKEND / "motor").glob("*.py")):
         arbol = ast.parse(archivo.read_text(encoding="utf-8"))
         aparte = {
             id(hijo)
             for nodo in ast.walk(arbol)
             if isinstance(nodo, ast.Expr)
-            or (isinstance(nodo, ast.Call) and getattr(nodo.func, "id", "") in RECHAZOS)
+            or (isinstance(nodo, ast.Call) and getattr(nodo.func, "id", "") in INTERNOS)
             for hijo in ast.walk(nodo)
         }
         for nodo in ast.walk(arbol):

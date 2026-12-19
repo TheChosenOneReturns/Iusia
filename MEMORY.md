@@ -26,6 +26,22 @@ Reglas:
 
 ## Claude
 
+### 2026-12-19 · claude/t143-backend-rechazos-con-campo · rechazos 422 en español y con su campo (T-143, #420)
+
+- **Contexto:** en E1-07 la pantalla tuvo que traducir los errores del motor (`erroresDelMotor.ts`). Va sobre T-142 (#421) y la incluye.
+- **Decisión:** los errores de formato se traducen en `api/problemas.py` por el tipo de error de Pydantic. Uno que no esté previsto dice «El valor no es válido.».
+- **Decisión:** `ErrorDeSolicitud` pide siempre el campo, sin valor por defecto. Va `None` solo si el rechazo depende de varios datos, por ejemplo dos bases en un régimen especial.
+  - Si hay un dato de más, que falta o fuera de rango, el campo es ese.
+  - Si dos fechas están en el orden equivocado, es la primera que nombra el mensaje.
+- **Decisión:** la ruta es siempre la de la solicitud que mandó el usuario, también cuando un cálculo usa otro adentro o reordena las filas: `causante.…`, `haber_inicial.…`, `escenarios.1.tramos_sentencia.0.hasta`, `solicitud.…` en las constancias.
+  - En las fechas de cese, los campos del caso ahora llevan `haber_inicial.` adelante. Antes llegaban sin él.
+- **Decisión:** `VERSION_MOTOR` no sube respecto de T-142: no cambia ninguna respuesta de un cálculo.
+- **Verificación:** suite completa y ruff.
+  - `tests/test_rechazos.py` manda 217 solicitudes que la API rechaza y controla que el campo exista en el contrato. `tests/test_rechazos_en_el_codigo.py` revisa los demás leyendo el código.
+  - 5.496 solicitudes ficticias comparadas con el motor de `main`: el mismo estado en todas y los mismos importes en las 3.602 que calculan.
+- **Pendiente para la otra parte:** `erroresDelMotor.ts` puede dejar de traducir del inglés y de buscar el campo en el mensaje.
+  - Con las rutas nuevas, Comparativo y Fechas de cese pueden llevar al dato del caso.
+
 ### 2026-12-19 · claude/t142-contrato-textos-claros · textos sin nombres internos (T-142, #419)
 
 - **Contexto:** sale de E1-07 y E1-08: una advertencia con `pagos_reconocidos` llegaba hasta el papel impreso.

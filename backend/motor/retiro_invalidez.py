@@ -198,7 +198,7 @@ def ingreso_base(
             destino[r.periodo] = destino.get(r.periodo, Decimal(0)) + r.computable
     meses = sorted(set(dependencia) | set(autonomo))
     if not meses:
-        raise ErrorDeSolicitud(f"No hay remuneraciones entre {desde} y {hasta}.")
+        raise ErrorDeSolicitud(f"No hay remuneraciones entre {desde} y {hasta}.", "remuneraciones")
 
     suma = Decimal(0)
     con_tope = 0
@@ -339,16 +339,22 @@ def calcular_retiro_invalidez(
     """
     if montos.periodo != s.periodo_alta:
         raise ErrorDeSolicitud(
-            f"Los montos son de {montos.periodo} y el alta es en {s.periodo_alta}."
+            f"Los montos son de {montos.periodo} y el alta es en {s.periodo_alta}.", "periodo_alta"
         )
     if not Decimal(0) <= s.porcentaje_incapacidad <= Decimal(100):
-        raise ErrorDeSolicitud("porcentaje_incapacidad tiene que estar entre 0 y 100.")
+        raise ErrorDeSolicitud(
+            "El porcentaje de incapacidad tiene que estar entre 0 y 100.", "porcentaje_incapacidad"
+        )
     if s.ingreso_base is None and not s.remuneraciones:
-        raise ErrorDeSolicitud("Falta ingreso_base o remuneraciones.")
+        raise ErrorDeSolicitud("Faltan las remuneraciones o el ingreso base.", "remuneraciones")
     if s.condicion_aportante not in PORCENTAJE_DEL_IB:
-        raise ErrorDeSolicitud(f"Condición de aportante desconocida: {s.condicion_aportante}.")
+        raise ErrorDeSolicitud(
+            f"Condición de aportante desconocida: {s.condicion_aportante}.", "condicion_aportante"
+        )
     if s.otras_prestaciones < 0:
-        raise ErrorDeSolicitud("otras_prestaciones no puede ser negativo.")
+        raise ErrorDeSolicitud(
+            "El importe de las otras prestaciones no puede ser negativo.", "otras_prestaciones"
+        )
     datos_regimen = validar_en_actividad(
         s.regimen, s.regimen_especial, s.periodo_alta, s.fecha_invalidez, en_retiro=True
     )

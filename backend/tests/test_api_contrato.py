@@ -809,7 +809,7 @@ def test_limite_con_remuneracion_del_cargo_que_no_supera_cero_es_422(
     respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
 
     assert respuesta.status_code == 422
-    assert "cargo al cese debe ser mayor que cero" in respuesta.text
+    assert "cargo al cese tiene que ser mayor que cero" in respuesta.text
 
 
 def test_titulo_sin_deduccion_en_magistrado_es_422(cliente):
@@ -820,7 +820,7 @@ def test_titulo_sin_deduccion_en_magistrado_es_422(cliente):
     respuesta = cliente.post("/v1/haber-inicial", json=solicitud)
 
     assert respuesta.status_code == 422
-    assert "no tiene deducción" in respuesta.text
+    assert "no tiene la deducción" in respuesta.text
 
 
 # --- Regímenes diferenciales ------------------------------------------------------------------
@@ -1194,7 +1194,7 @@ def test_actividades_del_catalogo_cumplen_el_contrato(cliente, solicitud):
         (_con_servicios(None, None, actividad_diferencial="ley_20888"), "solo va con servicios"),
         (
             _con_servicios(None, "rural", actividad_diferencial="ley_20888"),
-            "es del régimen ceguera",
+            "es del régimen de ceguera",
         ),
         (
             _con_servicios(
@@ -1203,9 +1203,9 @@ def test_actividades_del_catalogo_cumplen_el_contrato(cliente, solicitud):
                 actividad_diferencial="ley_20888",
                 requisitos_diferenciales={"edad": 45, "anios_servicios": 20},
             ),
-            "salen del catálogo",
+            "salen de su norma",
         ),
-        (_con_servicios(None, "tareas_penosas"), "exige actividad_diferencial"),
+        (_con_servicios(None, "tareas_penosas"), "exige elegir la actividad"),
     ],
 )
 def test_actividad_diferencial_incoherente_es_422(cliente, solicitud, mensaje):

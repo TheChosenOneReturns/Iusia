@@ -43,6 +43,8 @@ Con el servidor levantado: `http://localhost:8000/v1/salud` y la documentación 
 
 Los errores siguen el esquema `Error` del contrato: 422 `SOLICITUD_INVALIDA` (esquema o datos incoherentes) y 404 `SIN_DATOS` (faltan tablas oficiales).
 
+Un 422 dice en `detalles` qué dato corregir, con su ruta en la solicitud (`servicios.2.hasta`). En el motor, `ErrorDeSolicitud(mensaje, campo)` pide siempre el campo: `None` solo si el rechazo depende de varios datos. El mensaje nombra los datos como lo diría un abogado, sin claves de la API. Si un cálculo trabaja con una parte de la solicitud, `dentro_de("causante")` o `ubicar(...)` completan la ruta. Los errores de formato se traducen en `api/problemas.py`. `tests/test_rechazos.py` y `tests/test_rechazos_en_el_codigo.py` lo controlan: un rechazo nuevo suma su caso en el primero.
+
 ## Verificación
 
 ```bash

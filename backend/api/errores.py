@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from api.esquemas import DetalleError, Error
+from api.problemas import campo_de, problema_de
 from motor import DatosFaltantes, ErrorDeSolicitud
 from tablas import SinDatos
 
@@ -27,14 +28,8 @@ def _respuesta(estado: int, error: Error) -> JSONResponse:
     return JSONResponse(status_code=estado, content=error.model_dump(exclude_none=True))
 
 
-def _campo(ubicacion: tuple | list) -> str:
-    # FastAPI antepone "body", "path" o "query"; el contrato nombra solo el campo.
-    partes = [str(p) for p in ubicacion if p not in ("body", "path", "query")]
-    return ".".join(partes) or "solicitud"
-
-
 async def _validacion(_: Request, exc: RequestValidationError) -> JSONResponse:
-    detalles = [DetalleError(campo=_campo(e["loc"]), problema=e["msg"]) for e in exc.errors()]
+    detalles = [DetalleError(campo=campo_de(e), problema=problema_de(e)) for e in exc.errors()]
     error = Error(
         codigo="SOLICITUD_INVALIDA",
         mensaje="La solicitud no cumple el contrato.",

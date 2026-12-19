@@ -163,6 +163,18 @@ def test_una_solicitud_invalida_responde_como_el_endpoint(titular, caso):
     assert titular.get(f"/v1/casos/{caso['id']}/constancias").json()["constancias"] == []
 
 
+def test_un_rechazo_del_motor_senala_el_dato_dentro_de_la_solicitud(titular, caso):
+    solicitud = ejemplo("haber-inicial.solicitud.json")
+    solicitud["servicios"][1]["hasta"] = "1999-01-01"
+
+    respuesta = _emitir(titular, caso["id"], "haber_inicial", solicitud)
+
+    assert respuesta.status_code == 422
+    detalles = respuesta.json()["detalles"]
+    assert [d["campo"] for d in detalles] == ["solicitud.servicios.1.hasta"]
+    assert titular.get(f"/v1/casos/{caso['id']}/constancias").json()["constancias"] == []
+
+
 def test_sin_datos_para_calcular_no_queda_constancia(titular, caso):
     solicitud = {**ejemplo("haber-inicial.solicitud.json"), "periodo_alta": "2031-01"}
 

@@ -10,6 +10,14 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from api.problemas import (
+    PATRON_MONTO,
+    PATRON_MONTO_NO_NEGATIVO,
+    PATRON_PERIODO,
+    PATRON_PORCENTAJE,
+    PATRON_PORCENTAJE_MENSUAL,
+    incoherente,
+)
 from motor import (
     Afiliado,
     ErrorDeSolicitud,
@@ -17,6 +25,7 @@ from motor import (
     Remuneracion,
     Servicio,
     SolicitudHaberInicial,
+    nombres,
 )
 from motor.comparativo import Escenario, SolicitudComparativo
 from motor.criterios_interes import AdicionalDelTitulo
@@ -36,6 +45,7 @@ from motor.movilidad_especial import MAXIMO_REMUNERACIONES, MovilidadRegimenEspe
 from motor.pagos_a_cuenta import MAXIMO_PAGOS, PagoACuenta
 from motor.pension import Beneficiario, Causante, SolicitudPension
 from motor.regimenes_diferenciales import CATALOGO
+from motor.regimenes_especiales import campo_base
 from motor.retiro_invalidez import SolicitudRetiroInvalidez
 from motor.tipos import (
     ActividadDiferencial,
@@ -49,13 +59,14 @@ from motor.tipos import (
     RequisitosDiferenciales,
     Simultaneidad,
     TituloEjecucion,
+    dentro_de,
 )
 from motor.varias_actividades import agrupar
 
-Monto = Annotated[str, Field(pattern=r"^-?\d+\.\d{2}$")]
-MontoNoNegativo = Annotated[str, Field(pattern=r"^\d+\.\d{2}$")]
+Monto = Annotated[str, Field(pattern=PATRON_MONTO)]
+MontoNoNegativo = Annotated[str, Field(pattern=PATRON_MONTO_NO_NEGATIVO)]
 """Esquema MontoNoNegativo del contrato: cero o más."""
-Periodo = Annotated[str, Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
+Periodo = Annotated[str, Field(pattern=PATRON_PERIODO)]
 ZonaAustral = Literal[
     "rio_negro",
     "neuquen",
@@ -133,15 +144,24 @@ class ServicioEntrada(_Estricto):
     @model_validator(mode="after")
     def _regimen_con_moratoria(self):
         if self.regimen_moratoria and not self.moratoria:
-            raise ValueError("regimen_moratoria solo vale con moratoria: true.")
+            raise incoherente(
+                "regimen_moratoria",
+                "El régimen de la moratoria solo va en un servicio por moratoria.",
+            )
         if self.declaracion_insalubridad and self.regimen_diferencial != "tareas_penosas":
-            raise ValueError(
-                "declaracion_insalubridad solo va con regimen_diferencial: tareas_penosas."
+            raise incoherente(
+                "declaracion_insalubridad",
+                "La declaración de insalubridad solo va en servicios de tareas penosas.",
             )
         if self.actividad_diferencial and not self.regimen_diferencial:
-            raise ValueError("actividad_diferencial solo va con regimen_diferencial.")
+            raise incoherente(
+                "actividad_diferencial",
+                "La actividad solo va en servicios de un régimen diferencial.",
+            )
         if self.horas_vuelo and self.regimen_diferencial != "tareas_penosas":
-            raise ValueError("horas_vuelo solo va con regimen_diferencial: tareas_penosas.")
+            raise incoherente(
+                "horas_vuelo", "Las horas de vuelo solo van en servicios de tareas penosas."
+            )
         return self
 
     def a_motor(self) -> Servicio:
@@ -175,9 +195,13 @@ class RemuneracionEntrada(_Estricto):
         """T-37: el SAC es parte del monto de una remuneración en relación de dependencia."""
         if self.sac is not None:
             if self.tipo != "dependencia":
-                raise ValueError("sac solo vale con tipo dependencia.")
+                raise incoherente(
+                    "sac", "El SAC solo va en remuneraciones en relación de dependencia."
+                )
             if not Decimal(0) <= Decimal(self.sac) <= Decimal(self.monto):
-                raise ValueError("sac tiene que estar entre 0 y monto.")
+                raise incoherente(
+                    "sac", "El SAC tiene que estar entre cero y el monto de la remuneración."
+                )
         return self
 
     def a_motor(self) -> Remuneracion:
@@ -234,6 +258,21 @@ class TituloEjecucionEntrada(_Estricto):
         )
 
 
+NOMBRE_BASE = {
+    "remuneracion_cargo": "la remuneración del cargo",
+    "promedio_remuneraciones": "el promedio de remuneraciones",
+}
+
+
+def _base_de_otro_regimen(regimen: str) -> str:
+    propia = campo_base(regimen)
+    ajena = next(base for base in NOMBRE_BASE if base != propia)
+    return (
+        f"El régimen {nombres.regimen(regimen)} se calcula con {NOMBRE_BASE[propia]} o con los "
+        f"cargos y sus períodos, no con {NOMBRE_BASE[ajena]}."
+    )
+
+
 class RegimenEspecialContingenciaEntrada(_Estricto):
     """Régimen especial en el retiro por invalidez y en la pensión (T-137)."""
 
@@ -246,11 +285,11 @@ class RegimenEspecialContingenciaEntrada(_Estricto):
     titulo_ejecucion: TituloEjecucionEntrada | None = None
 
     def a_motor(self, regimen: str) -> DatosContingencia:
+        """Los datos para el motor. El campo de su rechazo es de estos datos."""
         con_cargo = regimen in REGIMENES_CON_CARGO
         sobrante = "promedio_remuneraciones" if con_cargo else "remuneracion_cargo"
         if regimen != "general" and getattr(self, sobrante) is not None:
-            propio = "remuneracion_cargo" if con_cargo else "promedio_remuneraciones"
-            raise ErrorDeSolicitud(f"El régimen {regimen} usa {propio} o cargos, no {sobrante}.")
+            raise ErrorDeSolicitud(_base_de_otro_regimen(regimen), sobrante)
         base = self.remuneracion_cargo if con_cargo else self.promedio_remuneraciones
         return DatosContingencia(
             en_funciones=self.en_funciones,
@@ -289,18 +328,24 @@ def _verificar_servicios_diferenciales(
     """Coherencia de los servicios diferenciales (ver RegimenDiferencial en el contrato)."""
     regimenes = {s.regimen_diferencial for s in servicios if s.regimen_diferencial}
     if not regimenes:
-        for campo, valor in (
-            ("requisitos_diferenciales", requisitos),
-            ("actividad_diferencial", actividad),
-        ):
-            if valor is not None:
-                raise ErrorDeSolicitud(f"{campo} solo va con servicios en régimen diferencial.")
+        if requisitos is not None:
+            raise ErrorDeSolicitud(
+                "La edad y los años declarados solo van con servicios en un régimen diferencial.",
+                "requisitos_diferenciales",
+            )
+        if actividad is not None:
+            raise ErrorDeSolicitud(
+                "La actividad solo va con servicios en un régimen diferencial.",
+                "actividad_diferencial",
+            )
         return
     if prestacion != "jubilacion_ordinaria":
-        raise ErrorDeSolicitud("Un régimen diferencial exige prestacion jubilacion_ordinaria.")
+        raise ErrorDeSolicitud(
+            "Los servicios en un régimen diferencial van con la jubilación ordinaria.", "prestacion"
+        )
     if regimen != "general":
         raise ErrorDeSolicitud(
-            "Los servicios diferenciales no se combinan con un régimen especial."
+            "Los servicios diferenciales no se combinan con un régimen especial.", None
         )
     if len(regimenes) > 1 or any(s.actividad_diferencial for s in servicios):
         agrupar(solicitud_motor())  # la actividad de cada servicio la resuelve el motor
@@ -309,30 +354,37 @@ def _verificar_servicios_diferenciales(
     if actividad is not None:
         if CATALOGO[actividad].regimen != diferencial:
             raise ErrorDeSolicitud(
-                f"La actividad {actividad} es del régimen {CATALOGO[actividad].regimen} y los "
-                f"servicios son del régimen {diferencial}."
+                f"La actividad elegida ({CATALOGO[actividad].norma}) es del régimen "
+                f"{nombres.regimen(CATALOGO[actividad].regimen)} y los servicios son del régimen "
+                f"{nombres.regimen(diferencial)}.",
+                "actividad_diferencial",
             )
         if requisitos is not None:
             raise ErrorDeSolicitud(
-                "Con actividad_diferencial, la edad y los años salen del catálogo: "
-                "requisitos_diferenciales no corresponde."
+                "Con una actividad del catálogo, la edad y los años salen de su norma: no se "
+                "declaran.",
+                "requisitos_diferenciales",
             )
         return
     if diferencial in DIFERENCIALES_CON_REQUISITOS_FIJOS:
         if requisitos is not None:
             raise ErrorDeSolicitud(
-                f"El régimen {diferencial} tiene requisitos fijos: "
-                "requisitos_diferenciales no corresponde."
+                f"El régimen {nombres.regimen(diferencial)} tiene la edad y los años fijos: no se "
+                "declaran.",
+                "requisitos_diferenciales",
             )
         return
     if requisitos is None:
         raise ErrorDeSolicitud(
-            f"El régimen {diferencial} exige actividad_diferencial o requisitos_diferenciales."
+            f"El régimen {nombres.regimen(diferencial)} exige elegir la actividad o declarar la "
+            "edad y los años que pide.",
+            "actividad_diferencial",
         )
     if requisitos.edad > EDAD_GENERAL[sexo]:
         raise ErrorDeSolicitud(
             "La edad del régimen diferencial no puede superar la del régimen general "
-            f"({EDAD_GENERAL[sexo]})."
+            f"({EDAD_GENERAL[sexo]}).",
+            "requisitos_diferenciales.edad",
         )
 
 
@@ -379,36 +431,49 @@ class HaberInicialEntrada(_Estricto):
         especial = self.regimen_especial
         if self.regimen == "general":
             if especial is not None:
-                raise ErrorDeSolicitud("regimen_especial solo va con un régimen especial.")
+                raise ErrorDeSolicitud(
+                    "Los datos del régimen especial no van con el régimen general.",
+                    "regimen_especial",
+                )
             return
+        nombre = nombres.regimen(self.regimen)
         if especial is None:
-            raise ErrorDeSolicitud(f"El régimen {self.regimen} exige regimen_especial.")
+            raise ErrorDeSolicitud(f"Faltan los datos del régimen {nombre}.", "regimen_especial")
         if self.prestacion != "jubilacion_ordinaria":
-            raise ErrorDeSolicitud("Un régimen especial exige prestacion jubilacion_ordinaria.")
+            raise ErrorDeSolicitud(
+                "Un régimen especial va con la jubilación ordinaria.", "prestacion"
+            )
         cargos, simultaneidad = especial.cargos is not None, especial.simultaneidad is not None
         if self.regimen in REGIMENES_CON_CARGO:
             if especial.promedio_remuneraciones is not None:
                 raise ErrorDeSolicitud(
-                    f"El régimen {self.regimen} usa remuneracion_cargo o cargos, no "
-                    "promedio_remuneraciones."
+                    _base_de_otro_regimen(self.regimen), "regimen_especial.promedio_remuneraciones"
                 )
-            if (especial.remuneracion_cargo is not None) + cargos + simultaneidad != 1:
+            bases = (especial.remuneracion_cargo is not None) + cargos + simultaneidad
+            if bases != 1:
                 raise ErrorDeSolicitud(
-                    f"El régimen {self.regimen} lleva una sola base: remuneracion_cargo, cargos o "
-                    "simultaneidad (docente universitario)."
+                    f"El régimen {nombre} lleva una sola base: la remuneración del cargo, los "
+                    "cargos con sus períodos o la simultaneidad (docente universitario).",
+                    None if bases else "regimen_especial.remuneracion_cargo",
                 )
         elif (especial.promedio_remuneraciones is not None) + cargos != 1 or (
             cargos and especial.remuneracion_cargo is not None
         ):
+            hay_base = cargos or especial.promedio_remuneraciones is not None
             raise ErrorDeSolicitud(
-                f"El régimen {self.regimen} lleva promedio_remuneraciones (con remuneracion_cargo "
-                "opcional, la del cargo al cese) o cargos."
+                f"El régimen {nombre} lleva el promedio de remuneraciones (y, si se quiere, la "
+                "remuneración del cargo al cese) o los cargos con sus períodos.",
+                None if hay_base else "regimen_especial.promedio_remuneraciones",
             )
         if self.regimen in REGIMENES_DOCENTES and (
             especial.anios_servicios_regimen is None or especial.anios_frente_a_alumnos is None
         ):
             raise ErrorDeSolicitud(
-                "Los regímenes docentes exigen anios_servicios_regimen y anios_frente_a_alumnos."
+                "Los regímenes docentes exigen los años de servicios en el régimen y los años "
+                "frente a alumnos.",
+                "regimen_especial.anios_servicios_regimen"
+                if especial.anios_servicios_regimen is None
+                else "regimen_especial.anios_frente_a_alumnos",
             )
         if (
             especial.anios_servicios_regimen is not None
@@ -416,14 +481,19 @@ class HaberInicialEntrada(_Estricto):
             and especial.anios_frente_a_alumnos > especial.anios_servicios_regimen
         ):
             raise ErrorDeSolicitud(
-                "anios_frente_a_alumnos no puede superar a anios_servicios_regimen."
+                "Los años frente a alumnos no pueden superar los años de servicios en el régimen.",
+                "regimen_especial.anios_frente_a_alumnos",
             )
         if (
             self.regimen == "docente_universitario"
             and especial.simultaneidad is None
             and especial.ultimo_cese_en_regimen is None
         ):
-            raise ErrorDeSolicitud("El régimen docente_universitario exige ultimo_cese_en_regimen.")
+            raise ErrorDeSolicitud(
+                "El régimen docente universitario exige indicar si el último cese fue en el "
+                "régimen.",
+                "regimen_especial.ultimo_cese_en_regimen",
+            )
 
     def al_motor(self) -> SolicitudHaberInicial:
         hijos = self.afiliado.hijos or HijosEntrada()
@@ -490,7 +560,7 @@ class HaberInicialEntrada(_Estricto):
         )
 
 
-Porcentaje = Annotated[str, Field(pattern=r"^-?\d+(\.\d+)?$")]
+Porcentaje = Annotated[str, Field(pattern=PATRON_PORCENTAJE)]
 
 
 class RetiroInvalidezEntrada(_Estricto):
@@ -512,6 +582,8 @@ class RetiroInvalidezEntrada(_Estricto):
     regimen_especial: RegimenEspecialContingenciaEntrada | None = None
 
     def al_motor(self) -> SolicitudRetiroInvalidez:
+        with dentro_de("regimen_especial"):
+            especial = self.regimen_especial and self.regimen_especial.a_motor(self.regimen)
         return SolicitudRetiroInvalidez(
             periodo_alta=self.periodo_alta,
             fecha_invalidez=self.fecha_invalidez,
@@ -526,11 +598,7 @@ class RetiroInvalidezEntrada(_Estricto):
             otras_prestaciones=Decimal(self.otras_prestaciones or 0),
             zona_austral=self.zona_austral,
             regimen=self.regimen,
-            regimen_especial=(
-                self.regimen_especial.a_motor(self.regimen)
-                if self.regimen_especial is not None
-                else None
-            ),
+            regimen_especial=especial,
         )
 
 
@@ -549,9 +617,10 @@ class CausantePensionEntrada(_Estricto):
     @model_validator(mode="after")
     def _sin_moratoria_solo_jubilado(self):
         if self.accedio_sin_moratoria and self.situacion != "jubilado":
-            raise ValueError(
-                "accedio_sin_moratoria va solo con situacion jubilado; en actividad decide "
-                "condicion_aportante."
+            raise incoherente(
+                "accedio_sin_moratoria",
+                "Si accedió sin moratoria se informa solo de un causante jubilado; en actividad "
+                "decide la condición de aportante.",
             )
         return self
 
@@ -579,6 +648,8 @@ class PensionEntrada(_Estricto):
 
     def al_motor(self) -> SolicitudPension:
         c = self.causante
+        with dentro_de("causante.regimen_especial"):
+            especial = c.regimen_especial and c.regimen_especial.a_motor(c.regimen)
         return SolicitudPension(
             periodo_alta=self.periodo_alta,
             fecha_fallecimiento=self.fecha_fallecimiento,
@@ -591,11 +662,7 @@ class PensionEntrada(_Estricto):
                 ingreso_base=Decimal(c.ingreso_base) if c.ingreso_base is not None else None,
                 accedio_sin_moratoria=c.accedio_sin_moratoria,
                 regimen=c.regimen,
-                regimen_especial=(
-                    c.regimen_especial.a_motor(c.regimen)
-                    if c.regimen_especial is not None
-                    else None
-                ),
+                regimen_especial=especial,
             ),
             beneficiarios=tuple(
                 Beneficiario(
@@ -715,7 +782,7 @@ class PagoACuentaEntrada(_Estricto):
 class AdicionalTituloEntrada(_Estricto):
     """Adicional mensual que ordena la sentencia sobre la tasa pasiva (T-109, issue #290)."""
 
-    porcentaje_mensual: Annotated[str, Field(pattern=r"^\d{1,2}(\.\d{1,4})?$")]
+    porcentaje_mensual: Annotated[str, Field(pattern=PATRON_PORCENTAJE_MENSUAL)]
     sentencia: Annotated[str, Field(min_length=3, max_length=300)]
     desde: date | None = None
 
@@ -723,9 +790,11 @@ class AdicionalTituloEntrada(_Estricto):
     def _porcentaje_razonable(self):
         porcentaje = Decimal(self.porcentaje_mensual)
         if not Decimal(0) < porcentaje <= Decimal(10):
-            raise ValueError("porcentaje_mensual tiene que ser mayor que 0 y hasta 10.")
+            raise incoherente(
+                "porcentaje_mensual", "El adicional mensual tiene que ser mayor que 0 y hasta 10."
+            )
         if not self.sentencia.strip():
-            raise ValueError("sentencia tiene que citar el fallo que ordena el adicional.")
+            raise incoherente("sentencia", "Falta citar el fallo que ordena el adicional.")
         return self
 
     def al_motor(self) -> AdicionalDelTitulo:
@@ -799,9 +868,13 @@ class MoratoriaEntrada(_Estricto):
 
     def al_motor(self) -> SolicitudMoratoria:
         if self.afiliado.fecha_nacimiento >= self.fecha_solicitud:
-            raise ErrorDeSolicitud("La fecha de solicitud tiene que ser posterior al nacimiento.")
+            raise ErrorDeSolicitud(
+                "La fecha de solicitud tiene que ser posterior al nacimiento.", "fecha_solicitud"
+            )
         if self.haber_estimado is not None and Decimal(self.haber_estimado) <= 0:
-            raise ErrorDeSolicitud("haber_estimado tiene que ser mayor que cero.")
+            raise ErrorDeSolicitud(
+                "El haber estimado tiene que ser mayor que cero.", "haber_estimado"
+            )
         return SolicitudMoratoria(
             fecha_solicitud=self.fecha_solicitud,
             afiliado=Afiliado(
@@ -918,8 +991,9 @@ class ComparativoEntrada(_Estricto):
     """Serie del cargo en actividad: suma el escenario con la movilidad del régimen (T-124)."""
 
     def al_motor(self) -> SolicitudComparativo:
-        self.haber_inicial.verificar_regimen()
-        self.haber_inicial.verificar_diferencial()
+        with dentro_de("haber_inicial"):
+            self.haber_inicial.verificar_regimen()
+            self.haber_inicial.verificar_diferencial()
         return SolicitudComparativo(
             haber_inicial=self.haber_inicial.al_motor(),
             fecha_reclamo=self.fecha_reclamo,
@@ -939,8 +1013,9 @@ class FechasDeCeseEntrada(_Estricto):
     """Último mes de cese del rango: no posterior al del cese cargado."""
 
     def al_motor(self) -> SolicitudFechasDeCese:
-        self.haber_inicial.verificar_regimen()
-        self.haber_inicial.verificar_diferencial()
+        with dentro_de("haber_inicial"):
+            self.haber_inicial.verificar_regimen()
+            self.haber_inicial.verificar_diferencial()
         return SolicitudFechasDeCese(
             haber_inicial=self.haber_inicial.al_motor(), desde=self.desde, hasta=self.hasta
         )

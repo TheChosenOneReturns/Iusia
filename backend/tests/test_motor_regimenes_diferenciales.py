@@ -736,7 +736,7 @@ DECLARADOS = RequisitosDiferenciales(edad=45, anios_servicios=20)
             {"actividad_diferencial": "ley_20888"},
             "no se prorratea con otra",
         ),
-        ((COMUN_12, RURAL_15), {"prestacion": "edad_avanzada"}, "jubilacion_ordinaria"),
+        ((COMUN_12, RURAL_15), {"prestacion": "edad_avanzada"}, "con la jubilación ordinaria"),
         (
             (COMUN_12, RURAL_15),
             {
@@ -745,17 +745,21 @@ DECLARADOS = RequisitosDiferenciales(edad=45, anios_servicios=20)
             },
             "régimen especial",
         ),
-        ((COMUN_12, RURAL_15), {"requisitos_diferenciales": DECLARADOS}, "requisitos fijos"),
+        (
+            (COMUN_12, RURAL_15),
+            {"requisitos_diferenciales": DECLARADOS},
+            "la edad y los años fijos",
+        ),
         (
             (COMUN_12, replace(RURAL_15, regimen_diferencial="ceguera")),
             {},
-            "exige actividad_diferencial o requisitos_diferenciales",
+            "exige elegir la actividad o declarar",
         ),
-        ((COMUN_12, RURAL_15), {"actividad_diferencial": "ley_20888"}, "es del régimen ceguera"),
+        ((COMUN_12, RURAL_15), {"actividad_diferencial": "ley_20888"}, "es del régimen de ceguera"),
         (
             (COMUN_12, replace(RURAL_15, regimen_diferencial="ceguera")),
             {"actividad_diferencial": "ley_20888", "requisitos_diferenciales": DECLARADOS},
-            "salen del catálogo",
+            "salen de su norma",
         ),
         (
             (COMUN_12, replace(RURAL_15, regimen_diferencial="ceguera")),
@@ -778,12 +782,12 @@ DECLARADOS = RequisitosDiferenciales(edad=45, anios_servicios=20)
             (servicio((2006, 11, 1), (2026, 10, 31), "discapacidad", "autonomo"),),
             {"actividad_diferencial": "ley_20475_dependencia"},
             "es para servicios en relación de dependencia y hay servicios del régimen como "
-            "autónomo: corresponde ley_20475_autonomo",
+            "autónomo: corresponde la actividad de esa modalidad",
         ),
         (
             (servicio((2006, 11, 1), (2026, 10, 31), "discapacidad"),),
             {"actividad_diferencial": "ley_20475_autonomo"},
-            "corresponde ley_20475_dependencia",
+            "corresponde la actividad de esa modalidad",
         ),
         (
             (
@@ -791,24 +795,28 @@ DECLARADOS = RequisitosDiferenciales(edad=45, anios_servicios=20)
                 servicio((2016, 11, 1), (2026, 10, 31), "discapacidad"),
             ),
             {"actividad_diferencial": "ley_20475_dependencia"},
-            "en las dos modalidades, la API no decide",
+            "en las dos modalidades, Iusia no decide",
         ),
         (
             (COMUN_12, replace(RURAL_15, tipo="autonomo")),
             {},
-            "esos servicios son comunes",
+            "cargalos como servicios comunes",
         ),
         (
             (servicio((2001, 11, 1), (2026, 10, 31), "construccion", "autonomo"),),
             {},
-            "ley_26494 es para servicios en relación de dependencia",
+            "Ley 26.494 art. 1\\) es para servicios en relación de dependencia",
         ),
         (
             (COMUN_12, replace(RURAL_15, regimen_diferencial="tareas_penosas", tipo="autonomo")),
             {"actividad_diferencial": "decreto_4257_art2_b"},
-            "esos servicios son comunes",
+            "cargalos como servicios comunes",
         ),
-        ((COMUN_12, RURAL_15), {"fecha_solicitud": date(1960, 1, 1)}, "posterior a la fecha"),
+        (
+            (COMUN_12, RURAL_15),
+            {"fecha_solicitud": date(1960, 1, 1)},
+            "posterior a la de nacimiento",
+        ),
     ],
 )
 def test_solicitud_incoherente(noviembre, servicios, otros, mensaje):

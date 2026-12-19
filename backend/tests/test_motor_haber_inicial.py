@@ -541,5 +541,5 @@ def test_las_otras_prestaciones_solo_bajan_el_bono(noviembre, garantias_noviembr
 
 
 def test_otras_prestaciones_negativas_son_un_error(noviembre):
-    with pytest.raises(ErrorDeSolicitud, match="otras_prestaciones no puede ser negativo"):
+    with pytest.raises(ErrorDeSolicitud, match="otras prestaciones no puede ser negativo"):
         calcular_haber_inicial(caso(otras_prestaciones=Decimal("-0.01")), noviembre)

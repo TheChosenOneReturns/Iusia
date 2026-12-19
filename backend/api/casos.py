@@ -445,7 +445,8 @@ def guardar_resultado(
     declarada = datos.resultado.get("version_datos")
     if isinstance(declarada, str) and declarada != datos.version_datos:
         raise _invalida(
-            f"version_datos ({datos.version_datos}) no coincide con la del resultado ({declarada})."
+            f"La versión de los datos ({datos.version_datos}) no coincide con la del resultado "
+            f"({declarada})."
         )
     if len(set(datos.constancias)) != len(datos.constancias):
         raise _invalida("Una constancia está repetida en constancias.")

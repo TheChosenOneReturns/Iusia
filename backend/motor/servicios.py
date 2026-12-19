@@ -54,10 +54,14 @@ def anios_por_dias(dias: int | Fraction) -> int:
     return int(anios) + (1 if resto > 180 else 0)
 
 
+def _invertido(desde: date, hasta: date) -> str:
+    return f"El servicio termina ({hasta}) antes de empezar ({desde})."
+
+
 def duracion(desde: date, hasta: date) -> Duracion:
     """Duración entre dos fechas, ambas incluidas."""
     if hasta < desde:
-        raise ErrorDeSolicitud(f"El servicio termina ({hasta}) antes de empezar ({desde}).")
+        raise ErrorDeSolicitud(_invertido(desde, hasta), None)
     fin = hasta + timedelta(days=1)
     anios = fin.year - desde.year
     meses = fin.month - desde.month
@@ -106,7 +110,7 @@ def unir_periodos(periodos: list[Periodo]) -> list[Periodo]:
     unidos: list[Periodo] = []
     for desde, hasta in sorted(periodos):
         if hasta < desde:
-            raise ErrorDeSolicitud(f"El servicio termina ({hasta}) antes de empezar ({desde}).")
+            raise ErrorDeSolicitud(_invertido(desde, hasta), None)
         if unidos and desde <= unidos[-1][1]:
             unidos[-1] = (unidos[-1][0], max(unidos[-1][1], hasta))
         else:
@@ -167,6 +171,9 @@ def computar(servicios: tuple[Servicio, ...], corte: date = FECHA_CORTE_PC) -> C
     dependencia y como autónomo sigue contando en cada clase para PC y PAP: el reparto entre clases
     (Decreto 679/95 art. 24 ap. 5 y anexo I) queda para un criterio aparte.
     """
+    for i, s in enumerate(servicios):
+        if s.con_aportes and s.hasta < s.desde:
+            raise ErrorDeSolicitud(_invertido(s.desde, s.hasta), f"servicios.{i}.hasta")
     con_aportes = [s for s in servicios if s.con_aportes]
     computables = [s for s in servicios if computan_para_el_haber(s)]
     if any(s.desde < INICIO_LIBRO_I and s.hasta >= corte for s in computables):

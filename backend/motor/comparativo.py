@@ -33,8 +33,10 @@ from motor.tipos import (
     Paso,
     ResultadoHaberInicial,
     SolicitudHaberInicial,
+    dentro_de,
     texto_decimal,
     texto_monto,
+    ubicar,
 )
 from tablas.periodos import sumar_meses
 
@@ -385,15 +387,23 @@ def describir(e: Escenario) -> str:
 
 def _validar(s: SolicitudComparativo, calc: Calculadora) -> None:
     if len(s.escenarios) > MAX_ESCENARIOS:
-        raise ErrorDeSolicitud(f"Se comparan hasta {MAX_ESCENARIOS} escenarios por solicitud.")
+        raise ErrorDeSolicitud(
+            f"Se comparan hasta {MAX_ESCENARIOS} escenarios por solicitud.", "escenarios"
+        )
     nombres = [e.nombre for e in s.escenarios]
     repetidos = sorted({n for n in nombres if nombres.count(n) > 1})
     if repetidos:
-        raise ErrorDeSolicitud(f"Hay escenarios con el mismo nombre: {', '.join(repetidos)}.")
-    for e in s.escenarios:
+        segundo = next(i for i, n in enumerate(nombres) if n in nombres[:i])
+        raise ErrorDeSolicitud(
+            f"Hay escenarios con el mismo nombre: {', '.join(repetidos)}.",
+            f"escenarios.{segundo}.nombre",
+        )
+    for i, e in enumerate(s.escenarios):
         if e.criterio_actualizacion not in CRITERIOS:
             raise ErrorDeSolicitud(
-                f"criterio_actualizacion desconocido en «{e.nombre}»: {e.criterio_actualizacion}."
+                f"Criterio de actualización desconocido en «{e.nombre}»: "
+                f"{e.criterio_actualizacion}.",
+                f"escenarios.{i}.criterio_actualizacion",
             )
     _validar_regimen_especial(s)
 
@@ -402,30 +412,37 @@ def _validar_regimen_especial(s: SolicitudComparativo) -> None:
     especial = s.haber_inicial.regimen in DEFINICIONES
     if s.remuneraciones_cargo and not especial:
         raise ErrorDeSolicitud(
-            "remuneraciones_cargo va solo con un régimen especial: el régimen general se mueve con "
-            "la movilidad de la ley."
+            "Las remuneraciones del cargo van solo con un régimen especial: el régimen general se "
+            "mueve con la movilidad de la ley.",
+            "remuneraciones_cargo",
         )
-    for e in (e for e in s.escenarios if e.movilidad_regimen_especial):
+    for i, e in enumerate(s.escenarios):
+        if not e.movilidad_regimen_especial:
+            continue
         if not especial:
             raise ErrorDeSolicitud(
                 f"«{e.nombre}» pide la movilidad de un régimen especial y el caso es del régimen "
-                "general."
+                "general.",
+                f"escenarios.{i}.movilidad_regimen_especial",
             )
         if not s.remuneraciones_cargo:
             raise ErrorDeSolicitud(
-                f"«{e.nombre}» necesita remuneraciones_cargo: la movilidad del régimen sigue la "
-                "remuneración del cargo en actividad."
+                f"«{e.nombre}» necesita las remuneraciones del cargo: la movilidad del régimen "
+                "sigue la remuneración del cargo en actividad.",
+                "remuneraciones_cargo",
             )
         if e.tramos_sentencia:
             raise ErrorDeSolicitud(
-                f"«{e.nombre}» combina movilidad_regimen_especial con tramos_sentencia: el haber "
-                "del régimen sigue la remuneración del cargo, no la movilidad que reemplazan los "
-                "tramos."
+                f"«{e.nombre}» combina la movilidad del régimen especial con tramos de la "
+                "sentencia: el haber del régimen sigue la remuneración del cargo, no la movilidad "
+                "que reemplazan los tramos.",
+                f"escenarios.{i}.tramos_sentencia",
             )
         if not e.tope_haber_maximo:
             raise ErrorDeSolicitud(
-                f"«{e.nombre}» combina movilidad_regimen_especial con tope_haber_maximo en false: "
-                "el haber máximo no se aplica al haber del régimen especial."
+                f"«{e.nombre}» quita el tope del haber máximo y pide la movilidad del régimen "
+                "especial: ese tope no se aplica al haber del régimen.",
+                f"escenarios.{i}.tope_haber_maximo",
             )
 
 
@@ -434,7 +451,8 @@ def _haberes(s: SolicitudHaberInicial, calc: Calculadora, criterios: set[str]) -
     haberes: dict[str, ResultadoHaberInicial | str] = {}
     for criterio in sorted(criterios):
         try:
-            haberes[criterio] = calc.haber_inicial(replace(s, criterio_actualizacion=criterio))
+            with dentro_de("haber_inicial"):
+                haberes[criterio] = calc.haber_inicial(replace(s, criterio_actualizacion=criterio))
         except DatosFaltantes as falta:
             haberes[criterio] = str(falta)
     return haberes
@@ -503,6 +521,35 @@ def _movilidad_del_regimen(
     return datos
 
 
+def _en_el_comparativo(
+    s: SolicitudComparativo, posicion: int | None
+) -> Callable[[str], str | None]:
+    """De dónde sale cada dato de la liquidación de un escenario. `posicion` es la del escenario en
+    la solicitud; None si lo propone la API. Un dato que calcula el comparativo no tiene campo."""
+
+    def ruta(campo: str) -> str | None:
+        raiz, _, resto = campo.partition(".")
+        if raiz == "periodo_alta":
+            return "haber_inicial.periodo_alta"
+        if raiz in ("fecha_reclamo", "fecha_liquidacion"):
+            return raiz
+        if raiz == "tramos_sentencia" and posicion is not None:
+            return f"escenarios.{posicion}.{campo}"
+        if raiz == "regimen_especial" and resto.startswith("remuneraciones_cargo"):
+            return resto
+        if raiz == "cobrado" and s.cobrado:
+            if not resto:
+                return raiz
+            # La liquidación recibe los meses ordenados y sin repetir.
+            orden = sorted(range(len(s.cobrado)), key=lambda i: s.cobrado[i])
+            posiciones = list({s.cobrado[i][0]: i for i in orden}.values())
+            mes, _, dato = resto.partition(".")
+            return f"cobrado.{posiciones[int(mes)]}.{dato}"
+        return None
+
+    return ruta
+
+
 def _comparar(
     e: Escenario,
     haberes: dict,
@@ -510,6 +557,7 @@ def _comparar(
     cobrado: dict[str, Decimal],
     fechas: tuple[date, date],
     calc: Calculadora,
+    posicion: int | None = None,
 ) -> EscenarioComparado:
     resultado = haberes[e.criterio_actualizacion]
     if isinstance(resultado, str):
@@ -518,20 +566,20 @@ def _comparar(
         return EscenarioComparado(e, disponible=False, motivo=SIN_MOVILIDAD_DEL_REGIMEN)
     inicial = _inicial(resultado, e.tope_haber_maximo)
     fecha_reclamo, fecha_liquidacion = fechas
+    solicitud = SolicitudLiquidacion(
+        periodo_alta=s.haber_inicial.periodo_alta,
+        fecha_reclamo=fecha_reclamo,
+        fecha_liquidacion=fecha_liquidacion,
+        haber_inicial_judicial=inicial,
+        cobrado=tuple(cobrado.items()),
+        tramos_sentencia=e.tramos_sentencia,
+        incluir_aguinaldo=s.incluir_aguinaldo,
+        tope_declarado_inconstitucional=not e.tope_haber_maximo,
+        regimen_especial=_movilidad_del_regimen(e, resultado, s),
+    )
     try:
-        liquidacion = calc.liquidar(
-            SolicitudLiquidacion(
-                periodo_alta=s.haber_inicial.periodo_alta,
-                fecha_reclamo=fecha_reclamo,
-                fecha_liquidacion=fecha_liquidacion,
-                haber_inicial_judicial=inicial,
-                cobrado=tuple(cobrado.items()),
-                tramos_sentencia=e.tramos_sentencia,
-                incluir_aguinaldo=s.incluir_aguinaldo,
-                tope_declarado_inconstitucional=not e.tope_haber_maximo,
-                regimen_especial=_movilidad_del_regimen(e, resultado, s),
-            )
-        )
+        with ubicar(_en_el_comparativo(s, posicion)):
+            liquidacion = calc.liquidar(solicitud)
     except DatosFaltantes as falta:
         return EscenarioComparado(e, disponible=False, motivo=str(falta))
     ultimo = liquidacion.meses[-1]
@@ -581,16 +629,19 @@ def comparar_escenarios(s: SolicitudComparativo, calc: Calculadora) -> Resultado
     fecha_reclamo = s.fecha_reclamo or fecha_liquidacion
     if fecha_reclamo > fecha_liquidacion:
         raise ErrorDeSolicitud(
-            f"fecha_reclamo ({formato.fecha(fecha_reclamo)}) es posterior a fecha_liquidacion "
-            f"({formato.fecha(fecha_liquidacion)})."
+            f"La fecha del reclamo ({formato.fecha(fecha_reclamo)}) es posterior a la de la "
+            f"liquidación ({formato.fecha(fecha_liquidacion)}).",
+            "fecha_reclamo",
         )
     if s.cobrado:
         hasta = max(p for p, _ in s.cobrado)
     else:
         hasta = min(f"{fecha_liquidacion:%Y-%m}", calc.ultimo_periodo)
     if hasta < alta:
+        fin = "cobrado" if s.cobrado else "fecha_liquidacion"
         raise ErrorDeSolicitud(
-            f"La liquidación ({_mm_aaaa(hasta)}) es anterior al alta ({_mm_aaaa(alta)})."
+            f"La liquidación ({_mm_aaaa(hasta)}) es anterior al alta ({_mm_aaaa(alta)}).",
+            fin if s.cobrado or s.fecha_liquidacion else "haber_inicial.periodo_alta",
         )
 
     propuestos = not s.escenarios
@@ -609,7 +660,10 @@ def comparar_escenarios(s: SolicitudComparativo, calc: Calculadora) -> Resultado
         cobrado = _cobrado_estimado(escenarios[0], haberes, alta, hasta, calc)
 
     fechas = (fecha_reclamo, fecha_liquidacion)
-    comparados = [_comparar(e, haberes, s, cobrado, fechas, calc) for e in escenarios]
+    comparados = [
+        _comparar(e, haberes, s, cobrado, fechas, calc, posicion=None if propuestos else i)
+        for i, e in enumerate(escenarios)
+    ]
     disponibles = [c for c in comparados if c.disponible]
     # La movilidad del régimen no lleva el tope: «sin tope» sale de los demás escenarios.
     con_tope = [c for c in disponibles if not c.escenario.movilidad_regimen_especial]

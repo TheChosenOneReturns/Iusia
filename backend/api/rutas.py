@@ -96,7 +96,9 @@ def obtener_indice(
     if cargada is None:
         raise DatosFaltantes(f"La serie {NOMBRE_SERIE[serie]} todavía no está cargada.")
     if desde and hasta and hasta < desde:
-        raise ErrorDeSolicitud(f"hasta ({hasta}) es anterior a desde ({desde}).")
+        raise ErrorDeSolicitud(
+            f"El último mes ({hasta}) es anterior al primero ({desde}).", "hasta"
+        )
     periodos = [
         p for p in cargada.valores if (not desde or p >= desde) and (not hasta or p <= hasta)
     ]

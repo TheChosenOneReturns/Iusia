@@ -706,11 +706,11 @@ NUEVOS = (cargo("Secretario de embajada", "2021-03-01", "2026-09-30", "1600000.0
 @pytest.mark.parametrize(
     ("regimen", "datos", "mensaje"),
     [
-        ("general", CARGO, "distinto de general"),
-        ("docente", None, "exige regimen_especial"),
-        ("docente", DatosContingencia(base=Decimal(1)), "Falta en_funciones"),
+        ("general", CARGO, "no van con el régimen general"),
+        ("docente", None, "Faltan los datos del régimen docente"),
+        ("docente", DatosContingencia(base=Decimal(1)), "si la persona ejercía el cargo"),
         ("docente", replace(CARGO, suplemento=Decimal(1)), "causante jubilado"),
-        ("docente", replace(CARGO, fecha_cese=INVALIDEZ), "con cargos"),
+        ("docente", replace(CARGO, fecha_cese=INVALIDEZ), "con los cargos"),
         ("docente", replace(CARGO, cargos=CARGOS), "una sola forma"),
         ("docente", DatosContingencia(en_funciones=True), "una sola forma"),
         ("docente", replace(CARGO, base=Decimal(0)), "mayor que cero"),
@@ -727,10 +727,10 @@ def test_datos_del_retiro_que_no_corresponden(noviembre, regimen, datos, mensaje
 @pytest.mark.parametrize(
     ("causante", "mensaje"),
     [
-        (jubilado("general", "1000000.00", "1.00"), "distinto de general"),
-        (jubilado("docente", "1000000.00"), "falta suplemento"),
+        (jubilado("general", "1000000.00", "1.00"), "no van con el régimen general"),
+        (jubilado("docente", "1000000.00"), "falta el suplemento"),
         (jubilado("docente", "1000000.00", "0.00"), "mayor que cero"),
-        (jubilado("docente", "1000000.00", "1.00", en_funciones=True), "en_funciones"),
+        (jubilado("docente", "1000000.00", "1.00", en_funciones=True), "si estaba en funciones"),
         (jubilado("docente", "1000000.00", "1.00", base=Decimal(1)), "la base del régimen"),
         (
             jubilado(
@@ -739,7 +739,7 @@ def test_datos_del_retiro_que_no_corresponden(noviembre, regimen, datos, mensaje
                 "1.00",
                 titulo=replace(TITULO, alcance=("sin_tope_maximo",)),
             ),
-            "no lleva haber máximo",
+            "no puede excluir el haber máximo",
         ),
         (activo(datos=con_cargos(*CARGOS, fecha_cese=MUERTE)), "solo va en el retiro"),
     ],

@@ -57,7 +57,7 @@ Advertencias que pueden llegar:
 - dos regímenes diferenciales en la misma solicitud;
 - un régimen diferencial con `edad_avanzada` o con un régimen especial;
 - `requisitos_diferenciales` con construcción o rural, o sin servicios diferenciales;
-- falta de `requisitos_diferenciales` en tareas penosas, discapacidad o ceguera ("El régimen ceguera exige requisitos_diferenciales.");
+- falta de `requisitos_diferenciales` en tareas penosas, discapacidad o ceguera ("El régimen de ceguera exige elegir la actividad o declarar la edad y los años que pide.");
 - una edad declarada mayor que la general (60 o 65), o años fuera de 1 a 30.
 
 ## Casos para los tests

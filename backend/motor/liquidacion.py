@@ -97,7 +97,7 @@ from motor.pagos_a_cuenta import (
     imputar_pagos,
 )
 from motor.regimenes_especiales import DEFINICIONES
-from motor.tipos import ErrorDeSolicitud, Paso, texto_decimal, texto_monto
+from motor.tipos import ErrorDeSolicitud, Paso, texto_decimal, texto_monto, ubicar
 from motor.zona_austral import AVISO_ZONA_LIQUIDACION
 from tablas import SinDatos, TablaMontos
 from tablas.badaro import FUENTE as FUENTE_PAUTA
@@ -328,92 +328,133 @@ def _periodo(fecha: date) -> str:
 
 def _validar(s: SolicitudLiquidacion) -> dict[str, Decimal]:
     if s.haber_inicial_judicial <= 0:
-        raise ErrorDeSolicitud("haber_inicial_judicial debe ser mayor que cero.")
+        raise ErrorDeSolicitud(
+            "El haber inicial de la sentencia tiene que ser mayor que cero.",
+            "haber_inicial_judicial",
+        )
     if s.fecha_reclamo > s.fecha_liquidacion:
         raise ErrorDeSolicitud(
-            f"fecha_reclamo ({formato.fecha(s.fecha_reclamo)}) es posterior a fecha_liquidacion "
-            f"({formato.fecha(s.fecha_liquidacion)})."
+            f"La fecha del reclamo ({formato.fecha(s.fecha_reclamo)}) es posterior a la de la "
+            f"liquidación ({formato.fecha(s.fecha_liquidacion)}).",
+            "fecha_reclamo",
         )
     cobrado: dict[str, Decimal] = {}
-    for periodo, monto in sorted(s.cobrado):
+    posicion: dict[str, int] = {}
+    for i, (periodo, monto) in sorted(enumerate(s.cobrado), key=lambda fila: fila[1]):
         if periodo in cobrado:
-            raise ErrorDeSolicitud(f"cobrado repite el período {periodo}.")
+            raise ErrorDeSolicitud(
+                f"Los haberes cobrados repiten el período {periodo}.", f"cobrado.{i}.periodo"
+            )
         if monto < 0:
-            raise ErrorDeSolicitud(f"El haber cobrado de {periodo} no puede ser negativo.")
+            raise ErrorDeSolicitud(
+                f"El haber cobrado de {periodo} no puede ser negativo.", f"cobrado.{i}.monto"
+            )
         cobrado[periodo] = monto
+        posicion[periodo] = i
     periodos = list(cobrado)
     if periodos[0] < s.periodo_alta:
         raise ErrorDeSolicitud(
-            f"cobrado incluye {periodos[0]}, anterior al alta ({s.periodo_alta})."
+            f"Los haberes cobrados incluyen {periodos[0]}, anterior al alta ({s.periodo_alta}).",
+            f"cobrado.{posicion[periodos[0]]}.periodo",
         )
     if periodos[-1] > _periodo(s.fecha_liquidacion):
         raise ErrorDeSolicitud(
-            f"cobrado incluye {periodos[-1]}, posterior a la fecha de liquidación."
+            f"Los haberes cobrados incluyen {periodos[-1]}, posterior a la fecha de liquidación.",
+            f"cobrado.{posicion[periodos[-1]]}.periodo",
         )
     for indice, periodo in enumerate(periodos):
         if periodo != sumar_meses(periodos[0], indice):
             raise ErrorDeSolicitud(
-                f"Los meses de cobrado deben ser consecutivos: falta "
-                f"{sumar_meses(periodos[0], indice)}."
+                "Los meses de los haberes cobrados tienen que ser consecutivos: falta "
+                f"{sumar_meses(periodos[0], indice)}.",
+                "cobrado",
             )
+    # En el contrato, los subsidios y el suplemento son datos de cada mes cobrado.
     for periodo, monto in s.subsidios:
         if periodo not in cobrado:
-            raise ErrorDeSolicitud(f"Hay subsidios en {periodo}, fuera de los meses de cobrado.")
+            raise ErrorDeSolicitud(
+                f"Hay subsidios en {periodo}, fuera de los meses cobrados.", "cobrado"
+            )
         if monto < 0:
-            raise ErrorDeSolicitud(f"Los subsidios de {periodo} no pueden ser negativos.")
+            raise ErrorDeSolicitud(
+                f"Los subsidios de {periodo} no pueden ser negativos.",
+                f"cobrado.{posicion[periodo]}.subsidios",
+            )
     if len({p for p, _ in s.subsidios}) != len(s.subsidios):
-        raise ErrorDeSolicitud("subsidios repite un período.")
+        raise ErrorDeSolicitud("Los subsidios repiten un período.", "cobrado")
     for periodo, monto in s.suplementos:
         if periodo not in cobrado:
             raise ErrorDeSolicitud(
-                f"Hay suplemento cobrado en {periodo}, fuera de los meses de cobrado."
+                f"Hay suplemento cobrado en {periodo}, fuera de los meses cobrados.", "cobrado"
             )
         if monto < 0:
-            raise ErrorDeSolicitud(f"El suplemento cobrado de {periodo} no puede ser negativo.")
+            raise ErrorDeSolicitud(
+                f"El suplemento cobrado de {periodo} no puede ser negativo.",
+                f"cobrado.{posicion[periodo]}.suplemento",
+            )
     if len({p for p, _ in s.suplementos}) != len(s.suplementos):
-        raise ErrorDeSolicitud("suplementos repite un período.")
+        raise ErrorDeSolicitud("Los suplementos cobrados repiten un período.", "cobrado")
     vistos = set()
-    for pago in s.pagos_reconocidos:
+    for i, pago in enumerate(s.pagos_reconocidos):
         if pago.periodo not in cobrado:
             raise ErrorDeSolicitud(
-                f"El pago reconocido de {pago.periodo} está fuera de los meses de cobrado."
+                f"El pago reconocido de {pago.periodo} está fuera de los meses cobrados.",
+                f"pagos_reconocidos.{i}.periodo",
             )
         if pago.periodo in vistos:
             raise ErrorDeSolicitud(
-                f"pagos_reconocidos repite {pago.periodo}: sumá los importes del mes en uno solo, "
-                "para descontarlo una sola vez."
+                f"Los pagos reconocidos repiten {pago.periodo}: sumá los importes del mes en uno "
+                "solo, para descontarlo una sola vez.",
+                f"pagos_reconocidos.{i}.periodo",
             )
         if pago.monto <= 0:
-            raise ErrorDeSolicitud(f"El pago reconocido de {pago.periodo} debe ser mayor que cero.")
+            raise ErrorDeSolicitud(
+                f"El pago reconocido de {pago.periodo} tiene que ser mayor que cero.",
+                f"pagos_reconocidos.{i}.monto",
+            )
         if not pago.concepto.strip():
-            raise ErrorDeSolicitud(f"El pago reconocido de {pago.periodo} necesita su concepto.")
+            raise ErrorDeSolicitud(
+                f"El pago reconocido de {pago.periodo} necesita su concepto.",
+                f"pagos_reconocidos.{i}.concepto",
+            )
         vistos.add(pago.periodo)
     if s.regimen_especial is not None and s.tope_declarado_inconstitucional:
         raise ErrorDeSolicitud(
-            "tope_declarado_inconstitucional no va con regimen_especial: el haber máximo no se "
-            "aplica al haber del régimen. Para excluir la deducción del art. 9 ap. 2, mandá "
-            "regimen_especial.deduccion en false."
+            "La inconstitucionalidad del tope no va con un régimen especial: el haber máximo no se "
+            "aplica a ese haber. Si el título excluye la deducción del art. 9 ap. 2, indicalo en "
+            "los datos del régimen.",
+            "tope_declarado_inconstitucional",
         )
     if s.aporte_inssjp is not None and s.aporte_inssjp not in REGIMENES_APORTE:
-        raise ErrorDeSolicitud("aporte_inssjp tiene que ser «general» o «ex_autonomo».")
+        raise ErrorDeSolicitud(
+            "El aporte al INSSJP tiene que ser el general o el de ex autónomo.", "aporte_inssjp"
+        )
     if len(s.pagos_a_cuenta) > MAXIMO_PAGOS:
-        raise ErrorDeSolicitud(f"pagos_a_cuenta admite hasta {MAXIMO_PAGOS} pagos.")
-    for pago in s.pagos_a_cuenta:
+        raise ErrorDeSolicitud(f"Se admiten hasta {MAXIMO_PAGOS} pagos a cuenta.", "pagos_a_cuenta")
+    for i, pago in enumerate(s.pagos_a_cuenta):
         if pago.monto <= 0:
             raise ErrorDeSolicitud(
-                f"El pago a cuenta del {formato.fecha(pago.fecha)} debe ser mayor que cero."
+                f"El pago a cuenta del {formato.fecha(pago.fecha)} tiene que ser mayor que cero.",
+                f"pagos_a_cuenta.{i}.monto",
             )
         if pago.fecha > s.fecha_liquidacion:
             raise ErrorDeSolicitud(
                 f"El pago a cuenta del {formato.fecha(pago.fecha)} es posterior a la fecha de "
-                f"liquidación ({formato.fecha(s.fecha_liquidacion)})."
+                f"liquidación ({formato.fecha(s.fecha_liquidacion)}).",
+                f"pagos_a_cuenta.{i}.fecha",
             )
         if pago.fecha < ultimo_dia(s.periodo_alta).replace(day=1):
             raise ErrorDeSolicitud(
                 f"El pago a cuenta del {formato.fecha(pago.fecha)} es anterior al alta "
-                f"({s.periodo_alta})."
+                f"({s.periodo_alta}).",
+                f"pagos_a_cuenta.{i}.fecha",
             )
     return cobrado
+
+
+def _de_la_movilidad(campo: str) -> str:
+    """La movilidad del haber de la sentencia empieza en el mes del alta."""
+    return "periodo_alta" if campo == "periodo_base" else campo
 
 
 def _meses_del_semestre(periodo: str, periodo_alta: str) -> int:
@@ -514,17 +555,18 @@ def liquidar_sentencia(
     if badaro is None:
         badaro = cargar_badaro()
 
-    movilidad = calcular_movilidad(
-        s.haber_inicial_judicial,
-        s.periodo_alta,
-        ultimo,
-        montos,
-        historica,
-        s.tramos_sentencia,
-        series,
-        badaro,
-        regimen_especial=s.regimen_especial,
-    )
+    with ubicar(_de_la_movilidad):
+        movilidad = calcular_movilidad(
+            s.haber_inicial_judicial,
+            s.periodo_alta,
+            ultimo,
+            montos,
+            historica,
+            s.tramos_sentencia,
+            series,
+            badaro,
+            regimen_especial=s.regimen_especial,
+        )
     del_regimen = {m.periodo: m.regimen_especial for m in movilidad.meses}
     reajustado = {s.periodo_alta: s.haber_inicial_judicial} | {
         m.periodo: m.haber for m in movilidad.meses
@@ -541,9 +583,11 @@ def liquidar_sentencia(
     if desde > s.periodo_alta:
         criterios.aplicar(criterios.PRESCRIPCION_POR_MES)
     if s.tasa not in TASAS:
-        raise ErrorDeSolicitud(f"Tasa desconocida: {s.tasa}.")
+        raise ErrorDeSolicitud(f"Tasa desconocida: {s.tasa}.", "tasa")
     if s.adicional_titulo is not None and s.tasa != PASIVA_BCRA:
-        raise ErrorDeSolicitud("El adicional de la sentencia va solo con la tasa pasiva del BCRA.")
+        raise ErrorDeSolicitud(
+            "El adicional de la sentencia va solo con la tasa pasiva del BCRA.", "adicional_titulo"
+        )
     try:
         criterio_interes = tasa_de_interes(s.tasa, tasa, tasas_arca, s.adicional_titulo)
         criterio_interes.verificar(

@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from motor import criterios, formato
+from motor import criterios, formato, nombres
 from motor.prorrateo_docente import (
     ANIOS_FRENTE_A_ALUMNOS,
     URL_RES_33_2005,
@@ -45,6 +45,7 @@ from motor.tipos import (
     SolicitudHaberInicial,
     TituloEjecucion,
     TopeAplicado,
+    dentro_de,
 )
 from motor.topes import FUENTE_BO, NORMA_TOPES, cita_haberes
 from tablas import MontosMensuales
@@ -321,125 +322,192 @@ def _suma(montos: list[Decimal]) -> str:
 # --- Validación -------------------------------------------------------------------------------
 
 
+def campo_base(regimen: str) -> str:
+    """El dato con la base del régimen cuando no llega por cargos."""
+    return "promedio_remuneraciones" if regimen in CON_LIMITE else "remuneracion_cargo"
+
+
 def validar_cargos(cargos: tuple[CargoEspecial, ...], cese: date) -> None:
-    for c in cargos:
+    """Los campos de sus rechazos son de los datos del régimen (`cargos.0.hasta`)."""
+    for i, c in enumerate(cargos):
         if c.hasta < c.desde:
             raise ErrorDeSolicitud(
-                f"El cargo {c.cargo} termina ({c.hasta}) antes de empezar ({c.desde})."
+                f"El cargo {c.cargo} termina ({c.hasta}) antes de empezar ({c.desde}).",
+                f"cargos.{i}.hasta",
             )
         if c.hasta > cese:
-            raise ErrorDeSolicitud(f"El cargo {c.cargo} termina después del cese ({c.hasta}).")
+            raise ErrorDeSolicitud(
+                f"El cargo {c.cargo} termina después del cese ({c.hasta}).", f"cargos.{i}.hasta"
+            )
         if c.remuneracion <= 0:
-            raise ErrorDeSolicitud(f"La remuneración del cargo {c.cargo} debe ser mayor que cero.")
+            raise ErrorDeSolicitud(
+                f"La remuneración del cargo {c.cargo} tiene que ser mayor que cero.",
+                f"cargos.{i}.remuneracion",
+            )
     for nombre in {c.cargo for c in cargos}:
-        filas = sorted((c for c in cargos if c.cargo == nombre), key=lambda c: c.desde)
-        for anterior, siguiente in zip(filas, filas[1:], strict=False):
+        filas = sorted(
+            ((i, c) for i, c in enumerate(cargos) if c.cargo == nombre), key=lambda f: f[1].desde
+        )
+        for (_, anterior), (i, siguiente) in zip(filas, filas[1:], strict=False):
             if _mes(siguiente.desde) <= _mes(anterior.hasta):
-                raise ErrorDeSolicitud(f"El cargo {nombre} tiene filas que comparten meses.")
+                raise ErrorDeSolicitud(
+                    f"El cargo {nombre} tiene filas que comparten meses.", f"cargos.{i}.desde"
+                )
     if not _al_cese(cargos, cese):
-        raise ErrorDeSolicitud("Ningún cargo llega al mes del cese.")
+        raise ErrorDeSolicitud("Ningún cargo llega al mes del cese.", "cargos")
 
 
 def _validar(s: SolicitudHaberInicial) -> DatosRegimenEspecial:
     datos = s.regimen_especial
     if s.regimen not in DEFINICIONES:
-        raise ErrorDeSolicitud(f"Régimen desconocido: {s.regimen}.")
+        raise ErrorDeSolicitud(f"Régimen desconocido: {s.regimen}.", "regimen")
+    nombre = nombres.regimen(s.regimen)
     if datos is None:
-        raise ErrorDeSolicitud(f"El régimen {s.regimen} exige regimen_especial.")
+        raise ErrorDeSolicitud(f"Faltan los datos del régimen {nombre}.", "regimen_especial")
     if s.prestacion != "jubilacion_ordinaria":
-        raise ErrorDeSolicitud("Un régimen especial exige prestacion jubilacion_ordinaria.")
+        raise ErrorDeSolicitud("Un régimen especial va con la jubilación ordinaria.", "prestacion")
     definicion = DEFINICIONES[s.regimen]
     if definicion.alta_desde is not None and s.periodo_alta < definicion.alta_desde:
         raise ErrorDeSolicitud(
-            f"El régimen {s.regimen} rige para altas desde {definicion.alta_desde} "
-            f"({definicion.norma_vigencia})."
+            f"El régimen {nombre} rige para altas desde {definicion.alta_desde} "
+            f"({definicion.norma_vigencia}).",
+            "periodo_alta",
         )
     if s.regimen in CON_LIMITE and s.fecha_cese < VIGENCIA_LEY_27546:
         raise ErrorDeSolicitud(
-            f"El régimen {s.regimen} se calcula con la Ley 27.546, vigente desde el 07/04/2020: "
-            "con un cese anterior rige el régimen previo, que no se modela."
+            f"El régimen {nombre} se calcula con la Ley 27.546, vigente desde el 07/04/2020: "
+            "con un cese anterior rige el régimen previo, que no se modela.",
+            "fecha_cese",
         )
     formas = (datos.base is not None, bool(datos.cargos), datos.simultaneidad is not None)
     if sum(formas) != 1:
         raise ErrorDeSolicitud(
-            "La base del régimen especial llega de una sola forma: remuneración o promedio, "
-            "cargos o simultaneidad."
+            "La base del régimen especial llega de una sola forma: la remuneración o el promedio, "
+            "los cargos con sus períodos o la simultaneidad.",
+            None if any(formas) else f"regimen_especial.{campo_base(s.regimen)}",
         )
     if datos.base is not None and datos.base <= 0:
-        raise ErrorDeSolicitud("La base del régimen especial debe ser mayor que cero.")
+        raise ErrorDeSolicitud(
+            "La base del régimen especial tiene que ser mayor que cero.",
+            f"regimen_especial.{campo_base(s.regimen)}",
+        )
     if datos.remuneracion_cargo_cese is not None and datos.remuneracion_cargo_cese <= 0:
-        raise ErrorDeSolicitud("La remuneración del cargo al cese debe ser mayor que cero.")
+        raise ErrorDeSolicitud(
+            "La remuneración del cargo al cese tiene que ser mayor que cero.",
+            "regimen_especial.remuneracion_cargo",
+        )
     if datos.simultaneidad is not None and s.regimen != "docente_universitario":
-        raise ErrorDeSolicitud("simultaneidad solo va con el régimen docente_universitario.")
+        raise ErrorDeSolicitud(
+            "La simultaneidad solo va con el régimen docente universitario.",
+            "regimen_especial.simultaneidad",
+        )
     if datos.remuneracion_cargo_cese is not None and (
         s.regimen not in CON_LIMITE or datos.base is None
     ):
         raise ErrorDeSolicitud(
             "La remuneración del cargo al cese para el límite solo va con el promedio de "
-            "magistrado o servicio exterior."
+            "magistrados o del Servicio Exterior.",
+            "regimen_especial.remuneracion_cargo",
         )
     if s.regimen in DOCENTES and (
         datos.anios_servicios_regimen is None or datos.anios_frente_a_alumnos is None
     ):
         raise ErrorDeSolicitud(
-            "Los regímenes docentes exigen anios_servicios_regimen y anios_frente_a_alumnos."
+            "Los regímenes docentes exigen los años de servicios en el régimen y los años frente a "
+            "alumnos.",
+            "regimen_especial.anios_servicios_regimen"
+            if datos.anios_servicios_regimen is None
+            else "regimen_especial.anios_frente_a_alumnos",
         )
     if (
         s.regimen == "docente_universitario"
         and datos.simultaneidad is None
         and datos.ultimo_cese_en_regimen is None
     ):
-        raise ErrorDeSolicitud("El régimen docente_universitario exige ultimo_cese_en_regimen.")
+        raise ErrorDeSolicitud(
+            "El régimen docente universitario exige indicar si el último cese fue en el régimen.",
+            "regimen_especial.ultimo_cese_en_regimen",
+        )
     if datos.ultimo_cese_en_regimen is not None and s.regimen in ("docente", "servicio_exterior"):
-        raise ErrorDeSolicitud(f"ultimo_cese_en_regimen no va con el régimen {s.regimen}.")
+        raise ErrorDeSolicitud(
+            f"En el régimen {nombre} no se informa si el último cese fue en el régimen.",
+            "regimen_especial.ultimo_cese_en_regimen",
+        )
     if datos.anios_continuos_regimen is not None:
         if s.regimen not in CON_ANIOS_CONTINUOS:
-            raise ErrorDeSolicitud(f"anios_continuos_regimen no va con el régimen {s.regimen}.")
+            raise ErrorDeSolicitud(
+                f"En el régimen {nombre} no se informan los años continuos.",
+                "regimen_especial.anios_continuos_regimen",
+            )
         if (
             datos.anios_servicios_regimen is not None
             and datos.anios_continuos_regimen > datos.anios_servicios_regimen
         ):
             raise ErrorDeSolicitud(
-                "anios_continuos_regimen no puede superar a anios_servicios_regimen."
+                "Los años continuos no pueden superar los años de servicios en el régimen.",
+                "regimen_especial.anios_continuos_regimen",
             )
     if datos.anios_escuelas_desfavorables is not None:
         if s.regimen != "docente":
-            raise ErrorDeSolicitud("anios_escuelas_desfavorables solo va con el régimen docente.")
+            raise ErrorDeSolicitud(
+                "Los años en escuelas muy desfavorables o de educación especial solo van con el "
+                "régimen docente.",
+                "regimen_especial.anios_escuelas_desfavorables",
+            )
         if datos.anios_escuelas_desfavorables > datos.anios_servicios_regimen:
             raise ErrorDeSolicitud(
-                "anios_escuelas_desfavorables no puede superar a anios_servicios_regimen."
+                "Los años en escuelas muy desfavorables o de educación especial no pueden superar "
+                "los años de servicios en el régimen.",
+                "regimen_especial.anios_escuelas_desfavorables",
             )
     if datos.ultimos_cinco_anios_en_el_pais is not None and s.regimen != "investigador":
         raise ErrorDeSolicitud(
-            "ultimos_cinco_anios_en_el_pais solo va con el régimen investigador."
+            "Si los últimos 5 años fueron en el país se informa solo en el régimen de "
+            "investigadores.",
+            "regimen_especial.ultimos_cinco_anios_en_el_pais",
         )
     if datos.cargos:
-        validar_cargos(datos.cargos, s.fecha_cese)
+        with dentro_de("regimen_especial"):
+            validar_cargos(datos.cargos, s.fecha_cese)
     if datos.simultaneidad is not None:
         mejor = datos.simultaneidad.mejor_cargo
         if mejor.hasta < mejor.desde or mejor.hasta > s.fecha_cese or mejor.remuneracion <= 0:
             raise ErrorDeSolicitud(
                 "El mejor cargo de la simultaneidad tiene que terminar después de empezar y no "
-                "después del cese, con remuneración mayor que cero."
+                "después del cese, con remuneración mayor que cero.",
+                "regimen_especial.simultaneidad.mejor_cargo.hasta"
+                if mejor.hasta < mejor.desde or mejor.hasta > s.fecha_cese
+                else "regimen_especial.simultaneidad.mejor_cargo.remuneracion",
             )
-        if any(hasta > s.fecha_cese for _, hasta in datos.simultaneidad.periodos):
-            raise ErrorDeSolicitud("Un período simultáneo termina después del cese.")
+        for i, (_, hasta) in enumerate(datos.simultaneidad.periodos):
+            if hasta > s.fecha_cese:
+                raise ErrorDeSolicitud(
+                    "Un período simultáneo termina después del cese.",
+                    f"regimen_especial.simultaneidad.periodos.{i}.hasta",
+                )
     if datos.titulo is not None:
-        validar_titulo(datos.titulo, s.regimen, definicion)
+        with dentro_de("regimen_especial"):
+            validar_titulo(datos.titulo, s.regimen, definicion)
     return datos
 
 
 def validar_titulo(titulo: TituloEjecucion, regimen: str, definicion: Definicion) -> None:
+    """Los campos de sus rechazos son de los datos del régimen."""
     if titulo.fecha_firmeza < titulo.fecha_sentencia:
-        raise ErrorDeSolicitud("La sentencia no puede quedar firme antes de dictarse.")
+        raise ErrorDeSolicitud(
+            "La sentencia no puede quedar firme antes de dictarse.",
+            "titulo_ejecucion.fecha_firmeza",
+        )
     if not titulo.alcance or len(set(titulo.alcance)) != len(titulo.alcance):
         raise ErrorDeSolicitud(
-            "El alcance del título de ejecución no puede estar vacío ni repetido."
+            "El alcance del título de ejecución no puede estar vacío ni repetido.",
+            "titulo_ejecucion.alcance",
         )
     if "sin_deduccion" in titulo.alcance and definicion.norma_deduccion is None:
         raise ErrorDeSolicitud(
-            f"El régimen {regimen} no tiene deducción del art. 9 ap. 2: el alcance sin_deduccion "
-            "no corresponde."
+            f"El régimen {nombres.regimen(regimen)} no tiene la deducción del art. 9 ap. 2: el "
+            "título no tiene qué excluir.",
+            "titulo_ejecucion.alcance",
         )
 
 
@@ -723,7 +791,10 @@ def base_investigador(
     En la invalidez y la pensión (`exige_24_meses=False`), sin ninguno con 24 meses va el último: el
     art. 8 no exige antigüedad (criterio)."""
     if len({c.cargo for c in _al_cese(cargos, cese)}) != 1:
-        raise ErrorDeSolicitud("El investigador tiene un solo cargo al cese (Ley 22.929 art. 5).")
+        raise ErrorDeSolicitud(
+            "El investigador tiene un solo cargo al cese (Ley 22.929 art. 5).",
+            "regimen_especial.cargos",
+        )
     corridas = _corridas(cargos)
     actual = next(c for c in corridas if c.fin == _mes(cese))
     if actual.meses >= MESES_CARGO_INVESTIGADOR:
@@ -745,7 +816,8 @@ def base_investigador(
             )
         elif exige_24_meses:
             raise ErrorDeSolicitud(
-                "Ningún cargo acredita 24 meses consecutivos (Ley 22.929 art. 5)."
+                "Ningún cargo acredita 24 meses consecutivos (Ley 22.929 art. 5).",
+                "regimen_especial.cargos",
             )
         else:
             criterios.aplicar(criterios.INVESTIGADOR_SIN_24_MESES)

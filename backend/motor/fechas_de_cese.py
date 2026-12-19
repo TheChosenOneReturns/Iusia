@@ -192,25 +192,25 @@ def _validar(s: SolicitudHaberInicial) -> None:
         raise ErrorDeSolicitud(
             "La fecha óptima de cese se calcula en el régimen general: en un régimen especial, la "
             "base es la del cargo al cese, que cambia con la fecha.",
-            "regimen",
+            "haber_inicial.regimen",
         )
     if s.promedio_actualizado is not None:
         raise ErrorDeSolicitud(
             "La fecha óptima de cese necesita las remuneraciones mes a mes: el promedio ya "
             "actualizado vale para una sola fecha de cese.",
-            "promedio_actualizado",
+            "haber_inicial.promedio_actualizado",
         )
     if any(r.tipo == "autonomo" for r in s.remuneraciones):
         raise ErrorDeSolicitud(
             "Con rentas de autónomos no se comparan fechas: cada renta vale a la fecha del cese "
             "cargado y cambia con otra fecha.",
-            "remuneraciones",
+            "haber_inicial.remuneraciones",
         )
     if not any(r.tipo == "dependencia" for r in s.remuneraciones):
         raise ErrorDeSolicitud(
             "La fecha óptima de cese necesita remuneraciones en relación de dependencia: son las "
             "que se actualizan con el índice del cese.",
-            "remuneraciones",
+            "haber_inicial.remuneraciones",
         )
 
 
@@ -246,12 +246,15 @@ def _rango(s: SolicitudFechasDeCese, cubierta: Callable[[date], bool]) -> tuple[
     desde = s.desde or sumar_meses(hasta, -(MESES_POR_DEFECTO - 1))
     if hasta > mes_cargado:
         raise ErrorDeSolicitud(
-            f"hasta ({hasta}) no puede ser posterior al mes del cese cargado ({mes_cargado}): para "
-            "un mes posterior hacen falta sus remuneraciones. Cargalas y mové la fecha de cese.",
+            f"El último mes del rango ({hasta}) no puede ser posterior al del cese cargado "
+            f"({mes_cargado}): para un mes posterior hacen falta sus remuneraciones. Cargalas y "
+            "mové la fecha de cese.",
             "hasta",
         )
     if desde > hasta:
-        raise ErrorDeSolicitud(f"desde ({desde}) es posterior a hasta ({hasta}).", "desde")
+        raise ErrorDeSolicitud(
+            f"El primer mes del rango ({desde}) es posterior al último ({hasta}).", "desde"
+        )
     cantidad = _meses_entre(desde, hasta) + 1
     if cantidad > MAX_MESES:
         raise ErrorDeSolicitud(
@@ -268,6 +271,22 @@ def _rango(s: SolicitudFechasDeCese, cubierta: Callable[[date], bool]) -> tuple[
     return meses, False
 
 
+def _en_el_caso(campo: str | None, s: SolicitudHaberInicial, fecha: date) -> str | None:
+    """El campo de un rechazo del haber con el cese en `fecha`, en la solicitud de la comparación.
+
+    En una fecha que no es la cargada, el cese y el alta salen del rango, y los servicios son los
+    que empiezan hasta ese día: su posición es la de la solicitud, no la de los que quedan."""
+    if campo is None:
+        return None
+    if fecha != s.fecha_cese and campo in ("fecha_cese", "periodo_alta"):
+        return "desde"
+    partes = campo.split(".")
+    if fecha < s.fecha_cese and partes[0] == "servicios" and len(partes) > 1:
+        quedan = [i for i, sv in enumerate(s.servicios) if sv.desde <= fecha]
+        partes[1] = str(quedan[int(partes[1])])
+    return ".".join(("haber_inicial", *partes))
+
+
 def _calcular(
     s: SolicitudHaberInicial, fecha: date, alta: str, calc: Calculadora
 ) -> ResultadoHaberInicial:
@@ -279,7 +298,7 @@ def _calcular(
     try:
         return calc.haber_inicial(otra)
     except ErrorDeSolicitud as error:
-        raise ErrorDeSolicitud(f"{prefijo}: {error}", error.campo) from None
+        raise ErrorDeSolicitud(f"{prefijo}: {error}", _en_el_caso(error.campo, s, fecha)) from None
     except (DatosFaltantes, SinDatos) as falta:
         raise DatosFaltantes(f"{prefijo}: {falta}") from None
 

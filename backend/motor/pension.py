@@ -70,6 +70,7 @@ from motor.tipos import (
     Regimen,
     Remuneracion,
     ResultadoRegimenEspecialPension,
+    dentro_de,
     texto_monto,
 )
 from motor.topes import aplicar_topes
@@ -306,47 +307,64 @@ def _validar(s: SolicitudPension) -> None:
     c = s.causante
     if c.situacion == "jubilado":
         if c.haber is None:
-            raise ErrorDeSolicitud("Con situacion jubilado, falta el haber del causante.")
+            raise ErrorDeSolicitud("Falta el haber del causante jubilado.", "causante.haber")
         sobrantes = [
-            nombre
-            for nombre, valor in (
-                ("condicion_aportante", c.condicion_aportante),
-                ("remuneraciones", c.remuneraciones),
-                ("ingreso_base", c.ingreso_base),
+            (campo, nombre)
+            for campo, nombre, valor in (
+                ("condicion_aportante", "la condición de aportante", c.condicion_aportante),
+                ("remuneraciones", "las remuneraciones", c.remuneraciones),
+                ("ingreso_base", "el ingreso base", c.ingreso_base),
             )
             if valor
         ]
         if sobrantes:
             raise ErrorDeSolicitud(
-                f"Con situacion jubilado no corresponde: {', '.join(sobrantes)}."
+                "Con un causante jubilado no corresponde informar "
+                f"{' ni '.join(nombre for _, nombre in sobrantes)}.",
+                f"causante.{sobrantes[0][0]}",
             )
         if c.haber <= 0:
-            raise ErrorDeSolicitud("El haber del causante tiene que ser mayor que cero.")
+            raise ErrorDeSolicitud(
+                "El haber del causante tiene que ser mayor que cero.", "causante.haber"
+            )
     else:
         if c.haber is not None:
-            raise ErrorDeSolicitud("Con situacion en_actividad no corresponde: haber.")
+            raise ErrorDeSolicitud(
+                "Con un causante en actividad no corresponde informar el haber.", "causante.haber"
+            )
         if c.condicion_aportante not in PORCENTAJE_DEL_IB:
-            raise ErrorDeSolicitud("Con situacion en_actividad, falta condicion_aportante.")
+            raise ErrorDeSolicitud(
+                "Falta la condición de aportante del causante en actividad.",
+                "causante.condicion_aportante",
+            )
         if c.ingreso_base is None and not c.remuneraciones:
             raise ErrorDeSolicitud(
-                "Con situacion en_actividad, falta ingreso_base o remuneraciones."
+                "Faltan las remuneraciones o el ingreso base del causante en actividad.",
+                "causante.remuneraciones",
             )
 
     if s.otras_prestaciones is not None and s.otras_prestaciones < 0:
-        raise ErrorDeSolicitud("otras_prestaciones no puede ser negativo.")
+        raise ErrorDeSolicitud(
+            "El importe de las otras prestaciones no puede ser negativo.", "otras_prestaciones"
+        )
     if not s.beneficiarios:
-        raise ErrorDeSolicitud("La solicitud no tiene beneficiarios.")
-    parejas = [b for b in s.beneficiarios if b.tipo in ("conyuge", "conviviente")]
+        raise ErrorDeSolicitud("La solicitud no tiene beneficiarios.", "beneficiarios")
+    parejas = [i for i, b in enumerate(s.beneficiarios) if b.tipo in ("conyuge", "conviviente")]
     if len(parejas) > 1:
         raise ErrorDeSolicitud(
-            "Hay más de un cónyuge o conviviente; el reparto entre ellos no está implementado."
+            "Hay más de un cónyuge o conviviente; el reparto entre ellos no está implementado.",
+            f"beneficiarios.{parejas[1]}.tipo",
         )
-    for indice, b in enumerate(s.beneficiarios):
+    for i, b in enumerate(s.beneficiarios):
         if b.tipo == "hijo" and b.fecha_nacimiento is None:
-            raise ErrorDeSolicitud(f"Al hijo de la posición {indice} le falta fecha_nacimiento.")
+            raise ErrorDeSolicitud(
+                f"Al beneficiario {i + 1}, un hijo, le falta la fecha de nacimiento.",
+                f"beneficiarios.{i}.fecha_nacimiento",
+            )
         if b.tipo == "conviviente" and b.anios_convivencia is None:
             raise ErrorDeSolicitud(
-                f"Al conviviente de la posición {indice} le falta anios_convivencia."
+                f"Al beneficiario {i + 1}, conviviente, le faltan los años de convivencia.",
+                f"beneficiarios.{i}.anios_convivencia",
             )
 
 
@@ -387,13 +405,14 @@ def _datos_del_regimen(s: SolicitudPension) -> DatosContingencia | None:
     """El régimen especial que se aplica; None en el general o si el causante no estaba en
     funciones."""
     c = s.causante
-    if c.situacion == "jubilado":
-        return validar_jubilado(
-            c.regimen, c.regimen_especial, s.periodo_alta, s.fecha_fallecimiento
+    with dentro_de("causante", salvo=("periodo_alta", "fecha_fallecimiento")):
+        if c.situacion == "jubilado":
+            return validar_jubilado(
+                c.regimen, c.regimen_especial, s.periodo_alta, s.fecha_fallecimiento
+            )
+        return validar_en_actividad(
+            c.regimen, c.regimen_especial, s.periodo_alta, s.fecha_fallecimiento, en_retiro=False
         )
-    return validar_en_actividad(
-        c.regimen, c.regimen_especial, s.periodo_alta, s.fecha_fallecimiento, en_retiro=False
-    )
 
 
 def _haber_base(
@@ -425,14 +444,15 @@ def _haber_base(
         return haber, None, None, [paso], []
 
     assert c.condicion_aportante is not None  # lo garantiza _validar
-    ib, meses, paso_ib = paso_ingreso_base(
-        c.remuneraciones,
-        c.ingreso_base,
-        s.fecha_fallecimiento,
-        c.criterio_actualizacion,
-        fuente,
-        momento="el fallecimiento",
-    )
+    with dentro_de("causante"):
+        ib, meses, paso_ib = paso_ingreso_base(
+            c.remuneraciones,
+            c.ingreso_base,
+            s.fecha_fallecimiento,
+            c.criterio_actualizacion,
+            fuente,
+            momento="el fallecimiento",
+        )
     proporcion = PORCENTAJE_DEL_IB[c.condicion_aportante] / CIEN
     haber = formato.redondear(proporcion * ib)
     condicion = NOMBRE_CONDICION[c.condicion_aportante]
@@ -487,7 +507,7 @@ def calcular_pension(
     """
     if montos.periodo != s.periodo_alta:
         raise ErrorDeSolicitud(
-            f"Los montos son de {montos.periodo} y el alta es en {s.periodo_alta}."
+            f"Los montos son de {montos.periodo} y el alta es en {s.periodo_alta}.", "periodo_alta"
         )
     _validar(s)
     datos_regimen = _datos_del_regimen(s)
@@ -531,7 +551,8 @@ def calcular_pension(
     sin_topes, a_repartir, tope = grupo.sin_topes, grupo.haber, grupo.tope
     especial = None
     if datos_regimen is not None and total_legal > 0:
-        especial = _pension_especial(s, datos_regimen, haber_base, porcentaje_grupo, montos)
+        with dentro_de("causante"):
+            especial = _pension_especial(s, datos_regimen, haber_base, porcentaje_grupo, montos)
         sin_topes, a_repartir, tope = especial.sin_topes, especial.total, especial.tope
     con_tope = total_legal > 0 and tope != "ninguno"
     if con_tope:
@@ -656,8 +677,9 @@ def calcular_pension(
         advertencias.append(AVISO_SIN_DERECHO)
     if s.otras_prestaciones is not None and con_derecho > 1:
         raise ErrorDeSolicitud(
-            f"otras_prestaciones va solo con un beneficiario con derecho y hay {con_derecho}: la "
-            "API no sabe cómo se imputan al grupo las otras prestaciones de cada copartícipe."
+            f"Las otras prestaciones van solo con un beneficiario con derecho y hay {con_derecho}: "
+            "Iusia no sabe cómo se imputan al grupo las de cada copartícipe.",
+            "otras_prestaciones",
         )
 
     garantias = None
