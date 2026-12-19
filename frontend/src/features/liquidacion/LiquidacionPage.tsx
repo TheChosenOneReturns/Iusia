@@ -48,6 +48,7 @@ import { CalculatingState } from '../../components/ui/StateIllustration'
 import { NoDataNotice } from '../../components/ui/NoDataNotice'
 import { DatosRechazados } from '../../components/ui/DatosRechazados'
 import { isNoData } from '../../lib/apiErrors'
+import { useLlegaPorCorregir } from '../../lib/corregir'
 import { mensajeLegible } from '../../lib/erroresDelMotor'
 import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
@@ -180,6 +181,13 @@ export function LiquidacionPage() {
     calculation.reset()
     setSaved(undefined)
   }
+
+  /** Va al paso del dato que rechazó el motor y lo marca, también si el rechazo fue en Comparar escenarios. */
+  function corregir(campo: string, problema: string) {
+    setStep(liquidationStepOf(campo))
+    setErrors({ [campo]: problema })
+  }
+  useLlegaPorCorregir(corregir)
 
   function aplicarPropuesta() {
     if (!propuesta) return
@@ -478,10 +486,7 @@ export function LiquidacionPage() {
             </NoDataNotice>
           )}
           {errorMessage && !isNoData(apiError) && <p className="m-0 font-semibold">{mensajeLegible(errorMessage)}</p>}
-          <DatosRechazados error={apiError} nombres={nombresPropios} puedeCorregir={camposPropios} onCorregir={(campo, problema) => {
-            setStep(liquidationStepOf(campo))
-            setErrors({ [campo]: problema })
-          }} />
+          <DatosRechazados error={apiError} nombres={nombresPropios} puedeCorregir={camposPropios} onCorregir={corregir} />
           <CodigoSolicitud error={apiError} />
         </div>
         {calculation.isPending && <CalculatingState label="Calculando la liquidación" />}
