@@ -36,7 +36,7 @@ from motor.regimenes_diferenciales import (
     edad_en_meses,
     tiene_diferenciales,
 )
-from motor.servicios import edad_cumplida, sumar_periodos, unir_periodos
+from motor.servicios import edad_cumplida, sumar_periodos, texto_tiempo, unir_periodos
 from motor.tipos import (
     ErrorDeSolicitud,
     Paso,
@@ -144,9 +144,10 @@ class _Servicios:
         texto = f"{self.anios} años, {self.frente} frente a alumnos"
         if self.desfavorables:
             texto += (
-                f", más {_tiempo(self.desfavorables * 4)} por {_tiempo(self.desfavorables * 12)} "
+                f", más {texto_tiempo(self.desfavorables * 4)} por "
+                f"{texto_tiempo(self.desfavorables * 12)} "
                 "en escuelas muy desfavorables o de educación especial: "
-                f"{_tiempo(self.meses)}"
+                f"{texto_tiempo(self.meses)}"
             )
         return texto
 
@@ -159,17 +160,6 @@ def _anios(meses: int) -> str:
     """Para las fórmulas: "16", "10,33"."""
     anios, resto = divmod(meses, 12)
     return formato.decimal_coma(Decimal(_valor(meses))) if resto else str(anios)
-
-
-def _tiempo(meses: int) -> str:
-    """Para los textos: "1 año", "58 años y 2 meses", "4 meses"."""
-    anios, resto = divmod(meses, 12)
-    partes = []
-    if anios or not resto:
-        partes.append("1 año" if anios == 1 else f"{anios} años")
-    if resto:
-        partes.append("1 mes" if resto == 1 else f"{resto} meses")
-    return " y ".join(partes)
 
 
 def requisitos_docente(s: SolicitudHaberInicial) -> RequisitosPropios:
@@ -301,7 +291,7 @@ def _prorrateo(
         f"{_anios(a.tiempo.meses_computados)} diferenciales" + _a_30(a.limites.anios)
         for a in actividades
     ]
-    cuenta_servicios = f"{' + '.join(sumandos)} = {_tiempo(equivalentes)}"
+    cuenta_servicios = f"{' + '.join(sumandos)} = {texto_tiempo(equivalentes)}"
 
     # Inc. a: la edad baja en proporción a los años de cada régimen.
     exigida = cuenta.edad_meses
@@ -328,21 +318,21 @@ def _prorrateo(
             PASO_EDAD,
             _valor(exigida),
             "anios",
-            f"{cuenta_edad} = {_tiempo(exigida)}" + ("" if sin_sobra else sin_fraccion),
+            f"{cuenta_edad} = {texto_tiempo(exigida)}" + ("" if sin_sobra else sin_fraccion),
             NORMA_PRORRATEO,
             fuente_url=URL_RES_33_2005,
         ),
     ]
     detalle = f"{cuenta_servicios} equivalentes"
     if compensados:
-        avisos.append(AVISO_COMPENSACION.format(anios=_tiempo(compensados * 12)))
+        avisos.append(AVISO_COMPENSACION.format(anios=texto_tiempo(compensados * 12)))
         detalle += f", más {compensados} por exceso de edad"
         pasos.append(
             Paso(
                 PASO_COMPENSACION,
                 str(compensados),
                 "anios",
-                f"{_tiempo(edad - exigida)} de edad sobre los exigidos: 1 año de servicios "
+                f"{texto_tiempo(edad - exigida)} de edad sobre los exigidos: 1 año de servicios "
                 f"por cada 2 de edad, hasta "
                 + ("el año que falta" if faltan == 1 else f"los {faltan} que faltan"),
                 f"Ley 24.241 art. 19 · {NORMA_PRORRATEO}",
@@ -354,7 +344,7 @@ def _prorrateo(
             Requisito(
                 "Edad",
                 edad >= exigida,
-                f"{_tiempo(edad)} al cese; se exigen {_tiempo(exigida)} por el "
+                f"{texto_tiempo(edad)} al cese; se exigen {texto_tiempo(exigida)} por el "
                 f"prorrateo: {cuenta_edad}" + ("." if sin_sobra else f"{sin_fraccion}."),
             ),
             Requisito(

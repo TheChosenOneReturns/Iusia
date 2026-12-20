@@ -26,6 +26,20 @@ Reglas:
 
 ## Claude
 
+### 2026-12-20 · claude/t173-backend-caja-otorgante · qué caja otorga y qué parte paga ANSES (T-173, #468)
+
+- **Decisión:** `motor/reciprocidad.py` decide quién otorga antes de calcular. Con una caja provincial, el cálculo no cambia: solo se suma el requisito. Si otorga la provincia, el haber queda como referencia y no hay alternativas.
+- **Decisión:** la parte de ANSES es la PBU en proporción más la PC y la PAP de los años en ANSES. Es lo mismo que el haber con todos los años como propios, multiplicado por la proporción (Res. SSS 363/81 arts. 5 y 7). No rige el haber mínimo y el máximo va en proporción.
+- **Decisión:** si los requisitos se cumplen sin la caja profesional, ANSES paga el haber completo (art. 13) y esos servicios no se cuentan.
+- **Criterios pendientes (#15):** `CAJA_OTORGANTE_POR_TIEMPO` y `PRORRATA_CAJA_PROFESIONAL`.
+- **Versión del motor 1.11.0.** Sin servicios en otra caja, ninguna respuesta cambia.
+- **Verificación:** 2.968 pruebas y ruff. 8.000 casos al azar sin otra caja responden idéntico a 1.10.0. Otros 4.000 con varias cajas coinciden con una cuenta hecha aparte.
+- **No verificado:**
+  - contra un expediente resuelto por ANSES;
+  - la edad de la caja profesional, que se prorratea con la de ANSES (art. 6): Iusia evalúa la de ANSES y lo avisa;
+  - el bono y el suplemento del 82 % del SMVM en un haber en proporción: ninguna norma leída lo dice, así que no se calculan.
+- **Pendiente:** el retiro por invalidez y la pensión con otra caja. El convenio de la Res. 363/81 también los alcanza.
+
 ### 2026-12-20 · claude/t172-contrato-caja-otorgante · servicios en otra caja (T-172, #468)
 
 - **Contexto:** pedido por el humano. Iusia trataba todos los servicios como si fueran de ANSES. Es la etapa 5 de `docs/combinacion-de-regimenes.md` (#397).

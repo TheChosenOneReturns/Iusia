@@ -157,6 +157,29 @@ class ServicioEntrada(_Estricto):
     """El régimen especial en el que se prestó: de acá salen sus años (T-169)."""
     frente_a_alumnos: bool = False
     escuela_desfavorable: bool = False
+    caja: Literal["anses", "provincial", "profesional"] = "anses"
+    """Dónde se hicieron los aportes (T-172)."""
+    caja_nombre: str | None = Field(default=None, min_length=1, max_length=80)
+
+    @model_validator(mode="after")
+    def _otra_caja(self):
+        if self.caja == "anses":
+            if self.caja_nombre is not None:
+                raise incoherente("caja_nombre", "El nombre de la caja va solo si no es ANSES.")
+            return self
+        if self.moratoria:
+            raise incoherente(
+                "caja", "Un período por moratoria de ANSES no es un servicio en otra caja."
+            )
+        if self.caja == "profesional":
+            if self.tipo != "autonomo":
+                raise incoherente("caja", "Los servicios en una caja profesional son autónomos.")
+            if self.regimen_diferencial:
+                raise incoherente(
+                    "caja",
+                    "Los servicios en una caja profesional no son de un régimen diferencial.",
+                )
+        return self
 
     @model_validator(mode="after")
     def _regimen_con_moratoria(self):
@@ -221,6 +244,8 @@ class ServicioEntrada(_Estricto):
             self.regimen_especial,
             self.frente_a_alumnos,
             self.escuela_desfavorable,
+            self.caja,
+            " ".join(self.caja_nombre.split()) if self.caja_nombre else None,
         )
 
 
