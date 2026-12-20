@@ -132,6 +132,9 @@ export function RemuneracionesExport({ result, request, nombre, criterio }: {
             <div><dt>Período</dt><dd className="tabular-amount">{formatPeriodo(detalle.desde)} a {formatPeriodo(detalle.hasta)}</dd></div>
             <div><dt>Meses computados</dt><dd className="tabular-amount">{detalle.meses_computados} de 120</dd></div>
             <div><dt>Con tope</dt><dd className="tabular-amount">{detalle.meses_con_tope}</dd></div>
+            {Boolean(detalle.meses_con_tope_al_cese) && (
+              <div><dt>Con tope al cese</dt><dd className="tabular-amount">{detalle.meses_con_tope_al_cese}</dd></div>
+            )}
             <div><dt>Con SAC</dt><dd className="tabular-amount">{detalle.meses_con_sac}</dd></div>
             <div><dt>Promedio</dt><dd><MoneyDisplay amount={detalle.promedio} /></dd></div>
           </dl>

@@ -26,6 +26,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-20 · humano/t153-frontend-tope-al-cese · el tope a la remuneración actualizada en pantalla (T-153, #437, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-151 y T-152: es la que se mergea, con «Create a merge commit». [Relevo](docs/plan-maestro/relevos/2026-12-20-0655-E1-04.md).
+- **Decisión:** la tarjeta del reclamo dice «Fallos de cámara» y suma «Con condiciones» (DESIGN.md §21.1ak). Antes, la sección decía que todos los topes los había invalidado la Corte.
+- **Decisión:** en la planilla de las 120 remuneraciones, «¿Topeada?» distingue el tope del mes («Sí») del tope al cese («Al cese»).
+- **Medido, sin cambiar (#410, punto 2):** los servicios simultáneos en dependencia y como autónomo. Si la suma pasa la base máxima, el haber de Iusia queda hasta un 9,3 % por encima de la norma en los casos probados. [Documento](docs/servicios-simultaneos.md).
+- **Verificación:** 694 unitarias, 67 e2e con Prism, las de FastAPI de este cambio y el piloto, 20 de 20.
+- **Pendiente:** aplicar la fórmula de los simultáneos, en un PR propio, y el punto 4 de #410.
+
 ### 2026-12-20 · claude/t152-backend-tope-al-cese · el motor aplica el tope a la remuneración actualizada (T-152, #437)
 
 - **Decisión:** el tope va en `motor/actualizacion.py`, con la base del mes en que se adquiere el derecho, el mismo del coeficiente. También rige en el ingreso base del retiro y de la pensión en actividad (ap. 9), sobre la suma del mes con la renta de autónomo.

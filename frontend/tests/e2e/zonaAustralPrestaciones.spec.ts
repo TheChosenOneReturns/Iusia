@@ -17,7 +17,7 @@ test('el retiro manda la zona y muestra la bonificación en el cobro del mes', a
   await form.getByRole('button', { name: 'Continuar' }).click()
   await form.getByLabel(/^Condición del aportante/).selectOption('regular')
   await form.getByLabel('Simular con ingreso base informado').check()
-  await form.getByLabel(/^Ingreso base informado/).fill('2283962.89')
+  await form.getByLabel(/^Ingreso base informado/).fill('2265345.52')
   await form.locator('summary', { hasText: 'Zona austral' }).click()
   await form.getByLabel(/^Zona de residencia/).selectOption('santa_cruz')
 
@@ -28,8 +28,8 @@ test('el retiro manda la zona y muestra la bonificación en el cobro del mes', a
   expect(request.postDataJSON()).toMatchObject({ zona_austral: 'santa_cruz' })
 
   const cobro = page.getByRole('region', { name: 'Haber del retiro por invalidez' }).getByRole('region', { name: 'Cobro del mes de alta' })
-  await expect(cobro.getByRole('row', { name: /Bonificación por zona austral/ })).toContainText('$ 639.509,61')
-  await expect(cobro.getByRole('row', { name: /Total del mes/ })).toContainText('$ 2.238.283,63')
+  await expect(cobro.getByRole('row', { name: /Bonificación por zona austral/ })).toContainText('$ 634.296,74')
+  await expect(cobro.getByRole('row', { name: /Total del mes/ })).toContainText('$ 2.220.038,60')
 })
 
 test('la pensión manda la zona de cada beneficiario y muestra su bonificación', async ({ page }) => {

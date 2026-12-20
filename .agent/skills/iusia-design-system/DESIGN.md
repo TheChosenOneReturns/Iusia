@@ -1891,6 +1891,14 @@ Sobre el contrato T-139. El caso común, un régimen con una actividad, se carga
 - **El pie dice en qué está la cuenta:** el haber cobrado, si da el neto y qué falta resolver. Mientras se vuelve a controlar, el importe anterior no se muestra y no se puede sumar.
 - **La primera consulta la pide la persona.** Antes de eso, el pie dice qué se va a enviar.
 
+### 21.1ak El tope a la remuneración actualizada (T-153)
+
+- **Dónde:** en «Reclamos posibles» del haber inicial, en el resumen de las 120 remuneraciones y en su planilla.
+- **La tarjeta dice quién lo sostiene.** Con `respaldo`, la etiqueta es «Fallos de cámara» y no «Precedente». Con `en_contra`, una segunda línea con la etiqueta «Con condiciones». Ninguna depende solo del color.
+- **El umbral se escribe como lo pide cada fallo** (`thresholdText`): «Llega al 15 %» en *Rapisarda*, «Supera el 15 %» en *Torre*. Lo evalúa la API.
+- **En la planilla, la columna «¿Topeada?» distingue los dos topes:** «Sí» es el del mes; «Al cese», el de la remuneración ya actualizada; «Mes y cese», los dos. Una nota al pie lo explica solo si hay algún mes.
+- **Un resultado guardado con un motor anterior** no trae el tope y se muestra como siempre.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

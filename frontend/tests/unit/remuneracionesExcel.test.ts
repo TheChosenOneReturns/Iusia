@@ -48,7 +48,7 @@ describe('Excel de las 120 remuneraciones (DESIGN.md §21.1t)', () => {
     const arriba = hoja.data.slice(0, encabezado).flatMap(textos)
     expect(arriba).toEqual(expect.arrayContaining([
       'Caso ficticio', 'Varón · 65 años al cese', '31/10/2026', '11/2026', '11/2023 a 10/2026',
-      '36 de 120 · 1 con tope · 6 con SAC', 'Coeficientes oficiales', Number(detalle.promedio),
+      '36 de 120 · 1 con tope · 1 con tope al cese · 6 con SAC', 'Coeficientes oficiales', Number(detalle.promedio),
     ]))
   })
 

@@ -285,6 +285,12 @@ El haber, el **suplemento del 82 % del SMVM** (si aplica) y el **bono previsiona
 
 Cada requisito (edad, servicios con aportes y los propios del régimen) dice qué se exige y si **cumple** o **no cumple**. Si no se cumplen los servicios, el resultado ofrece **Ver qué meses se pueden regularizar con moratoria**. Las advertencias (simulación, criterio ANSES anterior a 2009, topes pendientes) van en un recuadro ámbar.
 
+### Reclamos posibles
+
+Aparece cuando un tope le bajó el haber y hay fallos que lo cuestionaron. Cada tarjeta muestra el haber sin ese tope, la diferencia por mes, la quita y el fallo. No es lo que paga ANSES: sirve para evaluar un reclamo.
+
+Si el fallo no es de la Corte Suprema, la tarjeta dice **Fallos de cámara**. Si otro tribunal lo admite con alguna condición, la agrega como **Con condiciones** y dice si el caso la cumple. Es lo que pasa con **Sin el tope a la remuneración actualizada**: ANSES no deja que una remuneración, ya actualizada, pase la base imponible máxima del cese.
+
 ### Trazabilidad del cálculo
 
 Los pasos normativos, numerados. Cada paso muestra su nombre y su valor; **abrilo** para ver la fórmula, la norma y el enlace a la fuente oficial. **Expandir fórmulas** los abre todos. Al imprimir, todos salen abiertos.

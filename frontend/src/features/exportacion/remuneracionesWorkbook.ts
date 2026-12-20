@@ -1,6 +1,6 @@
 import type { CellObject, Row } from 'write-excel-file/browser'
 import type { components } from '../../api/schema'
-import { formatIsoDate, formatPeriodo } from '../../lib/format'
+import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { aniosCumplidos } from '../haber-inicial/caseSummaryData'
 import { criteriaSheets } from './reportData'
 import { workbookSheet } from './writeWorkbook'
@@ -78,7 +78,9 @@ function filaDeMes(mes: Mes, par: boolean, motivoVacio = 'Sin remuneración en r
       ...Array.from({ length: COLUMNAS - 2 }, () => null),
     ]
   }
-  const topeada = Boolean(mes.topeada)
+  // Dos topes distintos: el de cada mes, antes de actualizar, y el del cese, sobre lo ya actualizado (T-151).
+  const alCese = mes.actualizada_sin_tope !== undefined
+  const tope = mes.topeada && alCese ? 'Mes y cese' : mes.topeada ? 'Sí' : alCese ? 'Al cese' : undefined
   return [
     periodo,
     pesos(mes.remuneracion, fondo),
@@ -87,8 +89,8 @@ function filaDeMes(mes: Mes, par: boolean, motivoVacio = 'Sin remuneración en r
     mes.tope === undefined
       ? { ...fondo, value: 'Sin tope', fontStyle: 'italic', textColor: GRIS, align: 'right' }
       : pesos(mes.tope, fondo),
-    topeada
-      ? { ...fondo, value: 'Sí', align: 'center', fontWeight: 'bold', backgroundColor: AMBAR, textColor: AMBAR_TEXTO }
+    tope
+      ? { ...fondo, value: tope, align: 'center', fontWeight: 'bold', backgroundColor: AMBAR, textColor: AMBAR_TEXTO }
       : { ...fondo, value: 'No', align: 'center', textColor: GRIS },
     pesos(mes.tomada, fondo),
     // El coeficiente llega con 12 decimales: la celda los guarda todos y muestra 6.
@@ -285,6 +287,12 @@ export function analizarBaches(request: Request): { desde: string; hasta: string
   return { desde, hasta, anios, tramos }
 }
 
+/** Qué quiere decir «Al cese» en la columna «¿Topeada?». */
+function notaDelTopeAlCese({ meses_con_tope_al_cese: meses, tope_al_cese: tope }: Detalle) {
+  if (!meses || !tope) return ''
+  return `«Al cese»: la remuneración ya actualizada pasaba la base imponible máxima del cese (${formatPesos(tope)}) y se tomó esa base. Es el tope de la Res. SSS 3/2021 art. 4 (antes, Res. SSS 6/2009 art. 14).`
+}
+
 /** La hoja «Remuneraciones»: el promedio mes por mes, con la marca, los datos del caso y las notas. */
 export function hojaRemuneraciones({ result, request, nombre, criterio, vista }: DatosDelDetalle, hoy = new Date()) {
   const detalle = result.detalle_promedio
@@ -295,6 +303,7 @@ export function hojaRemuneraciones({ result, request, nombre, criterio, vista }:
   const resumen = [
     `${detalle.meses_computados} de 120`,
     detalle.meses_con_tope ? `${detalle.meses_con_tope} con tope` : '',
+    detalle.meses_con_tope_al_cese ? `${detalle.meses_con_tope_al_cese} con tope al cese` : '',
     detalle.meses_con_sac ? `${detalle.meses_con_sac} con SAC` : '',
   ].filter(Boolean).join(' · ')
   const subtitulo = vista === 'ultimos_10_anios'
@@ -333,6 +342,7 @@ export function hojaRemuneraciones({ result, request, nombre, criterio, vista }:
       paso?.formula ? `Cómo se actualiza: ${paso.formula}.` : '',
       'Cada importe está redondeado al centavo. La suma y el promedio se calculan con los valores sin redondear, así la columna puede diferir en unos centavos.',
       'Un mes sin remuneración en relación de dependencia no entra en el promedio. Desde 02/1994, cada mes se toma hasta la base imponible máxima.',
+      notaDelTopeAlCese(detalle),
       `Generado con Iusia el ${hoy.toLocaleDateString('es-AR')} · Datos de ${formatPeriodo(result.version_datos)}. Cada valor lo calculó Iusia; la planilla no recalcula nada.`,
     ].filter(Boolean).map((nota) => filaEntera({ value: nota, fontStyle: 'italic', fontSize: 9, textColor: GRIS, wrap: true, height: 28 })),
   ]
@@ -367,6 +377,7 @@ export function hojaCalendarioRemuneraciones({ result, request, nombre, criterio
   const resumen = [
     `${detalle.meses_computados} de 120 (${periodos.length} meses en calendario)`,
     detalle.meses_con_tope ? `${detalle.meses_con_tope} con tope` : '',
+    detalle.meses_con_tope_al_cese ? `${detalle.meses_con_tope_al_cese} con tope al cese` : '',
     detalle.meses_con_sac ? `${detalle.meses_con_sac} con SAC` : '',
   ].filter(Boolean).join(' · ')
 
@@ -400,6 +411,7 @@ export function hojaCalendarioRemuneraciones({ result, request, nombre, criterio
     ...[
       paso?.formula ? `Cómo se actualiza: ${paso.formula}.` : '',
       'Los meses sin remuneración en relación de dependencia no entran en el promedio y muestran si corresponden a otro régimen, falta de carga o bache de servicios.',
+      notaDelTopeAlCese(detalle),
       `Generado con Iusia el ${hoy.toLocaleDateString('es-AR')} · Datos de ${formatPeriodo(result.version_datos)}. Cada valor lo calculó Iusia; la planilla no recalcula nada.`,
     ].filter(Boolean).map((nota) => filaEntera({ value: nota, fontStyle: 'italic', fontSize: 9, textColor: GRIS, wrap: true, height: 28 })),
   ]

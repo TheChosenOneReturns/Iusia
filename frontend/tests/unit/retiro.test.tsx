@@ -33,18 +33,18 @@ it('muestra el ejemplo de Prism con el importe, el ingreso base y sus fuentes', 
   fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
   fill(/^Condición del aportante/, 'regular')
   fireEvent.click(screen.getByLabelText('Simular con ingreso base informado'))
-  fill(/^Ingreso base informado/, '2283962,89')
+  fill(/^Ingreso base informado/, '2265345,52')
   fireEvent.click(screen.getByRole('button', { name: 'Calcular retiro' }))
 
   const result = await screen.findByRole('region', { name: 'Haber del retiro por invalidez' })
-  expect(within(result).getAllByText('$ 1.598.774,02').length).toBeGreaterThan(0)
-  expect(within(result).getAllByText('$ 2.283.962,89').length).toBeGreaterThan(0)
+  expect(within(result).getAllByText('$ 1.585.741,86').length).toBeGreaterThan(0)
+  expect(within(result).getAllByText('$ 2.265.345,52').length).toBeGreaterThan(0)
   expect(within(result).getByRole('region', { name: 'Trazabilidad del cálculo' })).toHaveTextContent('Ley 24.241 art. 97')
   expect(apiClient.POST).toHaveBeenCalledWith('/v1/retiro-invalidez', {
     body: {
       periodo_alta: '2026-11', fecha_invalidez: '2026-09-30', porcentaje_incapacidad: '70',
       afiliado: { sexo: 'varon', fecha_nacimiento: '1975-03-10' },
-      condicion_aportante: 'regular', ingreso_base: '2283962.89',
+      condicion_aportante: 'regular', ingreso_base: '2265345.52',
     },
   })
 })

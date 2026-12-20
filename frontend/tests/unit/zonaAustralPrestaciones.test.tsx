@@ -29,7 +29,7 @@ describe('T-78 · solicitudes', () => {
   it('el retiro manda la zona solo si se eligió y pide a Prism su ejemplo', () => {
     const details: Partial<typeof retiroRequest.value> = { ...retiroRequest.value }
     delete details.remuneraciones
-    const income = { ...emptyIncomeBase, condicion_aportante: 'regular', ingreso_base: '2283962.89', mode: 'simulacion' }
+    const income = { ...emptyIncomeBase, condicion_aportante: 'regular', ingreso_base: '2265345.52', mode: 'simulacion' }
     const parsed = retiroDraftSchema.safeParse({ details, income })
     expect(parsed.success && parsed.data.zona_austral).toBe('santa_cruz')
     const sinZona = retiroDraftSchema.safeParse({ details: { ...details, zona_austral: '' }, income })
@@ -77,8 +77,8 @@ describe('T-78 · resultados', () => {
   it('el retiro muestra la bonificación en el cobro del mes', () => {
     render(<MemoryRouter><RetiroResult result={retiroResult.value as Retiro} focusResult={false} /></MemoryRouter>)
     const cobro = screen.getByRole('table', { name: /bonificación por zona austral/ })
-    expect(within(cobro).getByRole('row', { name: /Bonificación por zona austral/ })).toHaveTextContent('$ 639.509,61')
-    expect(within(cobro).getByRole('row', { name: /Total del mes/ })).toHaveTextContent('$ 2.238.283,63')
+    expect(within(cobro).getByRole('row', { name: /Bonificación por zona austral/ })).toHaveTextContent('$ 634.296,74')
+    expect(within(cobro).getByRole('row', { name: /Total del mes/ })).toHaveTextContent('$ 2.220.038,60')
     expect(screen.getByText('Cobro del mes de alta, con suplemento, bono y zona austral')).toBeInTheDocument()
   })
 

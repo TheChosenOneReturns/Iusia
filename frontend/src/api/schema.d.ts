@@ -308,7 +308,8 @@ export interface paths {
          * @description Ley 24.241, arts. 48, 49 y 97. El haber es el 70 % del ingreso base (IB) para el aportante regular
          *     o el 50 % para el irregular con derecho. El IB es el promedio mensual de las remuneraciones de los
          *     60 meses previos a la invalidez, con el tope de la base imponible máxima de cada mes y actualizadas
-         *     con el mismo índice que el haber inicial, tomando la fecha de invalidez como fecha de cese.
+         *     con el mismo índice que el haber inicial, tomando la fecha de invalidez como fecha de cese. La suma de
+         *     cada mes, ya actualizada, tampoco pasa la base imponible máxima de la invalidez (Res. SSS 3/2021 art. 4).
          *     Si llega `ingreso_base`, el cálculo usa ese valor (modo simulación) y no recalcula desde `remuneraciones`.
          *     Si no llega ninguno de los dos, responde 422. Igual que el haber inicial, responde 200 aunque no se
          *     cumplan los requisitos y los informa en `requisitos` con `cumple: false`.
@@ -2933,8 +2934,10 @@ export interface components {
          *
          *     Cada mes trae los valores que usa el promedio: las remuneraciones del mes sumadas entre empleos, menos el
          *     SAC informado, con la base imponible máxima del mes desde 02/1994, multiplicadas por el coeficiente de
-         *     actualización al cese. `actualizada` se redondea al centavo; `suma_actualizada` y `promedio` se calculan con
-         *     los valores sin redondear y después se redondean, así la suma de la columna puede diferir en centavos.
+         *     actualización al cese. Desde 02/1994, la remuneración ya actualizada tampoco pasa la base imponible máxima del
+         *     cese, `tope_al_cese` (Res. SSS 3/2021 art. 4 ap. 4 y 5; antes, Res. SSS 6/2009 art. 14). `actualizada` se
+         *     redondea al centavo; `suma_actualizada` y `promedio` se calculan con los valores sin redondear y después se
+         *     redondean, así la suma de la columna puede diferir en centavos.
          */
         DetallePromedio: {
             /** @description Primer mes incluido en el promedio (el más antiguo entre hasta los últimos 120 meses con remuneración hasta el cese). */
@@ -2947,6 +2950,14 @@ export interface components {
             meses_con_tope: number;
             /** @description Meses en que se restó el SAC informado. */
             meses_con_sac: number;
+            /**
+             * @description Base imponible máxima del mes en que se adquiere el derecho (el del día siguiente al cese, el mismo que fija
+             *     el coeficiente): la remuneración ya actualizada no la supera. No alcanza a las anteriores a 02/1994. Falta
+             *     en los resultados guardados con un motor anterior al 1.5.0, que no aplicaba este tope.
+             */
+            tope_al_cese?: components["schemas"]["Monto"];
+            /** @description Meses en que rigió `tope_al_cese`. Viene con él. */
+            meses_con_tope_al_cese?: number;
             /** @description Suma de las remuneraciones actualizadas de los meses computados. */
             suma_actualizada: components["schemas"]["Monto"];
             /** @description suma_actualizada / meses_computados. Es el promedio de dependencia, el que informa `promedio_actualizado`. */
@@ -2976,11 +2987,13 @@ export interface components {
             tomada?: components["schemas"]["Monto"];
             /**
              * @description Coeficiente de actualización del mes al cese, con 12 decimales: alcanzan para que tomada × coeficiente
-             *     dé `actualizada` al centavo. Su fórmula está en el paso «Promedio de remuneraciones actualizado» de
-             *     `trazabilidad`.
+             *     dé `actualizada` (o `actualizada_sin_tope`, si vino) al centavo. Su fórmula está en el paso «Promedio de
+             *     remuneraciones actualizado» de `trazabilidad`.
              */
             coeficiente?: components["schemas"]["Decimal"];
-            /** @description tomada × coeficiente. */
+            /** @description tomada × coeficiente. Viene solo si superó `DetallePromedio.tope_al_cese`. */
+            actualizada_sin_tope?: components["schemas"]["Monto"];
+            /** @description tomada × coeficiente o, si lo supera, `DetallePromedio.tope_al_cese`. Es lo que entra en el promedio. */
             actualizada?: components["schemas"]["Monto"];
         };
         /**
@@ -3044,8 +3057,8 @@ export interface components {
             fuente_url: string;
         };
         /**
-         * @description Un reclamo posible sobre el haber. Los tres primeros criterios quitan, cada uno, un solo tope que la Corte
-         *     Suprema declaró inconstitucional en un caso concreto, y dejan los demás.
+         * @description Un reclamo posible sobre el haber. Los criterios `sin_tope_anios_pc`, `sin_tope_pc` y `sin_tope_maximo` quitan,
+         *     cada uno, un solo tope que la Corte Suprema declaró inconstitucional en un caso concreto, y dejan los demás.
          *     - `sin_tope_anios_pc`: la PC con todos los años anteriores al 01/07/1994, no solo 35 (Ley 24.241 art. 24;
          *       CSJN, *Barrios*, 21/08/2013). La PC sigue con el tope del art. 26, calculado con todos esos años.
          *       `quita`: la parte de la PC que se pierde.
@@ -3054,12 +3067,18 @@ export interface components {
          *     - `sin_tope_maximo`: el haber sin el haber máximo (Ley 24.463 art. 9 inc. 3). Según la doctrina de
          *       *Rapisarda*, es confiscatorio si la quita llega al 15 % (`alcanza_umbral`). `quita`: la parte del haber que
          *       se pierde.
+         *     - `sin_tope_remuneracion_actualizada` (T-151): el promedio sin el tope a la remuneración ya actualizada
+         *       (`DetallePromedio.tope_al_cese`), que agrega una resolución y no está en la ley. El tope de cada mes sigue:
+         *       es el del art. 25 de la Ley 24.241, que la Corte sostuvo en *Gualtieri* (Fallos 340:411).
+         *       `respaldo: camara_federal`: CF La Plata, Sala I, *Scataglini* (16/05/2023). `en_contra`: CFSS, Sala II,
+         *       *Torre* (23/06/2021), lo admite solo si la quita supera el 15 % (`alcanza_umbral`). `quita`: la parte del
+         *       haber que se pierde. Solo en el régimen general y con `remuneraciones`.
          *     El haber sin el tope sigue acotado por los otros: si con eso no cambia, el criterio no viene.
          *
-         *     Los otros dos son la equivalencia del servicio diferencial (T-127): en tareas penosas con N años de servicios
-         *     (menos de 30), cada año diferencial cuenta como 30 / N años comunes en la PC y la PAP, y no como uno (Ley
-         *     24.241 art. 156, Ley 18.037 art. 32 y Decreto 8525/68 art. 16 inc. c). Son dos lecturas de la misma regla:
-         *     se comparan, no se suman.
+         *     `equivalencia_diferencial` y `equivalencia_diferencial_excedente` son la equivalencia del servicio diferencial
+         *     (T-127): en tareas penosas con N años de servicios (menos de 30), cada año diferencial cuenta como 30 / N años
+         *     comunes en la PC y la PAP, y no como uno (Ley 24.241 art. 156, Ley 18.037 art. 32 y Decreto 8525/68 art. 16
+         *     inc. c). Son dos lecturas de la misma regla: se comparan, no se suman.
          *     - `equivalencia_diferencial`: todos los años diferenciales. `respaldo: camara_federal`: CFSS, Sala I, *López*
          *       (16/05/2022), y Sala II, *Nieva* (29/11/2019).
          *     - `equivalencia_diferencial_excedente`: solo los que pasan de N, que son los últimos trabajados en el régimen.
@@ -3074,16 +3093,20 @@ export interface components {
          */
         CriterioJudicialHaber: {
             /** @enum {string} */
-            criterio: "sin_tope_anios_pc" | "sin_tope_pc" | "sin_tope_maximo" | "equivalencia_diferencial" | "equivalencia_diferencial_excedente";
+            criterio: "sin_tope_anios_pc" | "sin_tope_pc" | "sin_tope_maximo" | "sin_tope_remuneracion_actualizada" | "equivalencia_diferencial" | "equivalencia_diferencial_excedente";
             /** @description Fallo que lo sostiene, con su tribunal, su carátula y su fecha si se conocen. */
             precedente: string;
             /**
-             * @description Quién lo sostiene, si no es la Corte Suprema. Solo viene en la equivalencia del servicio diferencial.
+             * @description Quién lo sostiene, si no es la Corte Suprema: en la equivalencia del servicio diferencial y en
+             *     `sin_tope_remuneracion_actualizada`.
              *     `voto_en_disidencia`: ningún fallo encontrado lo aplicó por mayoría.
              * @enum {string}
              */
             respaldo?: "camara_federal" | "voto_en_disidencia";
-            /** @description Fallos que rechazaron el planteo, y si el caso se parece. Solo en la equivalencia. */
+            /**
+             * @description Fallos que rechazaron el planteo o lo admiten con condiciones, y si el caso las cumple. En la equivalencia y
+             *     en `sin_tope_remuneracion_actualizada`.
+             */
             en_contra?: string;
             /** @description La norma cuyo tope se cuestiona o, en la equivalencia, la que la sostiene. */
             norma: string;
@@ -3092,11 +3115,14 @@ export interface components {
             /** @description haber − `haber_inicial` del resultado. Siempre positiva. */
             diferencia: components["schemas"]["Monto"];
             /**
-             * @description Qué porcentaje le quita el tope a la PC (los dos primeros) o al haber (`sin_tope_maximo`). En la
+             * @description Qué porcentaje le quita el tope a la PC (los dos primeros) o al haber (los otros dos topes). En la
              *     equivalencia, qué porcentaje de la PC y la PAP se pierde al contar cada año diferencial como uno.
              */
             quita: components["schemas"]["Porcentaje"];
-            /** @description Solo en `sin_tope_maximo`. La quita llega al 15 % de *Rapisarda*. */
+            /**
+             * @description En `sin_tope_maximo`, la quita llega al 15 % de *Rapisarda*. En `sin_tope_remuneracion_actualizada`, supera
+             *     el 15 % que pide *Torre*.
+             */
             alcanza_umbral?: boolean;
             descripcion: string;
             /**
