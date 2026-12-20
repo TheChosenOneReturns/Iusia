@@ -22,7 +22,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
-from motor import formato
+from motor import criterios, formato
 from motor.actualizacion import DatosFaltantes
 from motor.liquidacion import ResultadoLiquidacion, SolicitudLiquidacion
 from motor.movilidad import FIN_BADARO, ResultadoMovilidad, Tramo
@@ -141,6 +141,8 @@ class EscenarioComparado:
     tope_aplicado: bool | None = None
     trazabilidad: tuple[Paso, ...] = ()
     advertencias: tuple[str, ...] = ()
+    criterios_aplicados: frozenset[str] = frozenset()
+    """Los criterios de interpretación de su haber inicial y de su liquidación."""
 
     def a_contrato(self) -> dict:
         e = self.escenario
@@ -173,6 +175,7 @@ class EscenarioComparado:
             },
             "trazabilidad": [p.a_contrato() for p in self.trazabilidad],
             "advertencias": list(self.advertencias),
+            "criterios_aplicados": sorted(self.criterios_aplicados),
         }
         if self.diferencia_porcentual is not None:
             datos["diferencia_porcentual"] = texto_decimal(self.diferencia_porcentual)
@@ -454,16 +457,24 @@ def _validar_regimen_especial(s: SolicitudComparativo) -> None:
             )
 
 
-def _haberes(s: SolicitudHaberInicial, calc: Calculadora, criterios: set[str]) -> dict:
-    """Haber inicial de cada criterio, o el motivo por el que no se puede calcular."""
+def _haberes(
+    s: SolicitudHaberInicial, calc: Calculadora, actualizaciones: set[str]
+) -> tuple[dict, dict[str, frozenset[str]]]:
+    """Haber inicial con cada criterio de actualización, o el motivo por el que no se puede
+    calcular, y los criterios de interpretación que usó cada uno."""
     haberes: dict[str, ResultadoHaberInicial | str] = {}
-    for criterio in sorted(criterios):
-        try:
-            with dentro_de("haber_inicial"):
-                haberes[criterio] = calc.haber_inicial(replace(s, criterio_actualizacion=criterio))
-        except DatosFaltantes as falta:
-            haberes[criterio] = str(falta)
-    return haberes
+    aplicados: dict[str, frozenset[str]] = {}
+    for actualizacion in sorted(actualizaciones):
+        with criterios.registrar() as usados:
+            try:
+                with dentro_de("haber_inicial"):
+                    haberes[actualizacion] = calc.haber_inicial(
+                        replace(s, criterio_actualizacion=actualizacion)
+                    )
+            except DatosFaltantes as falta:
+                haberes[actualizacion] = str(falta)
+        aplicados[actualizacion] = frozenset(usados)
+    return haberes, aplicados
 
 
 def _inicial(resultado: ResultadoHaberInicial, tope: bool) -> Decimal:
@@ -560,6 +571,7 @@ def _en_el_comparativo(
 def _comparar(
     e: Escenario,
     haberes: dict,
+    aplicados: dict[str, frozenset[str]],
     s: SolicitudComparativo,
     cobrado: dict[str, Decimal],
     fechas: tuple[date, date],
@@ -585,7 +597,7 @@ def _comparar(
         regimen_especial=_movilidad_del_regimen(e, resultado, s),
     )
     try:
-        with ubicar(_en_el_comparativo(s, posicion)):
+        with ubicar(_en_el_comparativo(s, posicion)), criterios.registrar() as usados:
             liquidacion = calc.liquidar(solicitud)
     except DatosFaltantes as falta:
         return EscenarioComparado(e, disponible=False, motivo=str(falta))
@@ -611,6 +623,7 @@ def _comparar(
         tope_aplicado=liquidacion.tope_aplicado,
         trazabilidad=tuple(_pasos_del_haber(resultado, e)) + liquidacion.trazabilidad,
         advertencias=liquidacion.advertencias,
+        criterios_aplicados=aplicados[e.criterio_actualizacion] | usados,
     )
 
 
@@ -659,7 +672,9 @@ def comparar_escenarios(s: SolicitudComparativo, calc: Calculadora) -> Resultado
             e if e.descripcion else replace(e, descripcion=describir(e)) for e in s.escenarios
         ]
         no_aplican = []
-    haberes = _haberes(s.haber_inicial, calc, {e.criterio_actualizacion for e in escenarios})
+    haberes, aplicados = _haberes(
+        s.haber_inicial, calc, {e.criterio_actualizacion for e in escenarios}
+    )
 
     if s.cobrado:
         cobrado = dict(sorted(s.cobrado))
@@ -668,7 +683,9 @@ def comparar_escenarios(s: SolicitudComparativo, calc: Calculadora) -> Resultado
 
     fechas = (fecha_reclamo, fecha_liquidacion)
     comparados = [
-        _comparar(e, haberes, s, cobrado, fechas, calc, posicion=None if propuestos else i)
+        _comparar(
+            e, haberes, aplicados, s, cobrado, fechas, calc, posicion=None if propuestos else i
+        )
         for i, e in enumerate(escenarios)
     ]
     disponibles = [c for c in comparados if c.disponible]
@@ -680,7 +697,9 @@ def comparar_escenarios(s: SolicitudComparativo, calc: Calculadora) -> Resultado
         )
         if recorta:
             mejor = max(con_tope, key=lambda c: c.total)
-            comparados.append(_comparar(_sin_tope(mejor), haberes, s, cobrado, fechas, calc))
+            comparados.append(
+                _comparar(_sin_tope(mejor), haberes, aplicados, s, cobrado, fechas, calc)
+            )
             disponibles = [c for c in comparados if c.disponible]
         else:
             no_aplican.append(

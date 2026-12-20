@@ -113,6 +113,13 @@
         "advertencias": [
           "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
         ],
+        "criterios_aplicados": [
+          "AGUINALDO_PROPORCIONAL",
+          "INTERES_DESDE_FIN_DE_MES",
+          "PAP_DESDE_JULIO_1994",
+          "PRESCRIPCION_POR_MES",
+          "TASA_PASIVA_BCRA"
+        ],
         "diferencia_porcentual": "0.00"
       },
       {
@@ -219,6 +226,14 @@
         ],
         "advertencias": [
           "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
+        ],
+        "criterios_aplicados": [
+          "AGUINALDO_PROPORCIONAL",
+          "INTERES_DESDE_FIN_DE_MES",
+          "ISBIC_HASTA_FEBRERO_2009",
+          "PAP_DESDE_JULIO_1994",
+          "PRESCRIPCION_POR_MES",
+          "TASA_PASIVA_BCRA"
         ],
         "diferencia_porcentual": "9.91"
       },
@@ -349,6 +364,16 @@
         "advertencias": [
           "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
         ],
+        "criterios_aplicados": [
+          "AGUINALDO_PROPORCIONAL",
+          "FORMULA_FUERA_DE_VIGENCIA",
+          "INTERES_DESDE_FIN_DE_MES",
+          "ISBIC_HASTA_FEBRERO_2009",
+          "PAP_DESDE_JULIO_1994",
+          "PISO_LEGAL_DE_LA_SENTENCIA",
+          "PRESCRIPCION_POR_MES",
+          "TASA_PASIVA_BCRA"
+        ],
         "diferencia_porcentual": "20.60"
       },
       {
@@ -477,6 +502,16 @@
         ],
         "advertencias": [
           "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
+        ],
+        "criterios_aplicados": [
+          "AGUINALDO_PROPORCIONAL",
+          "FORMULA_FUERA_DE_VIGENCIA",
+          "INTERES_DESDE_FIN_DE_MES",
+          "ISBIC_HASTA_FEBRERO_2009",
+          "PAP_DESDE_JULIO_1994",
+          "PISO_LEGAL_DE_LA_SENTENCIA",
+          "PRESCRIPCION_POR_MES",
+          "TASA_PASIVA_BCRA"
         ],
         "diferencia_porcentual": "12.43"
       }

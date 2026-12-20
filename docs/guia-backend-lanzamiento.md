@@ -269,7 +269,7 @@ Es la pieza que diferencia a Iusia. Hoy el resultado explica cada paso. Después
   - `GET /v1/criterios` devuelve el registro.
   - Un test recorre los ejemplos dorados: cada criterio usado está en el registro y cada paso tiene norma. Cada criterio tiene un caso que lo dispara.
 - **Falta:** `Paso.insumos` (los valores de tabla de cada paso).
-- **Para validar un criterio:** su fila pasa a `validado`, con la fecha y el PR, y el aviso deja de nombrarlo.
+- **Para validar un criterio:** su fila pasa a `validado`, con la fecha, el PR y el enlace público al dictamen (`dictamen_url`, T-158), y el aviso deja de nombrarlo. El nombre del profesional no va en la tabla: figura en el dictamen.
 
 ### B-13 · Verificación pública
 

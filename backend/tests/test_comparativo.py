@@ -254,3 +254,40 @@ def test_el_isbic_entra_solo_con_remuneraciones_de_dependencia_anteriores_a_marz
         escenarios, no_aplican = proponer_escenarios(_solicitud("2015-09", remuneraciones))
         assert all(e.criterio_actualizacion == "oficial" for e in escenarios)
         assert "marzo 2009" in {n.nombre: n.motivo for n in no_aplican}["ISBIC hasta 02/2009"]
+
+
+# --- Criterios de cada escenario (T-157) ------------------------------------------------------
+
+
+def test_cada_escenario_dice_que_criterios_uso(cliente):
+    """El ISBIC y los cuestionamientos al tope son de algunos escenarios, no de todos."""
+    cuerpo = cliente.post("/v1/comparativo", json=ejemplo("comparativo.solicitud.json")).json()
+    del_calculo = {c["id"] for c in cuerpo["criterios"]}
+    por_escenario = {
+        e["nombre"]: set(e["criterios_aplicados"]) for e in cuerpo["escenarios"] if e["disponible"]
+    }
+
+    assert all(usados and usados <= del_calculo for usados in por_escenario.values())
+    assert len({frozenset(u) for u in por_escenario.values()}) > 1
+    isbic = {n for n, usados in por_escenario.items() if "ISBIC_HASTA_FEBRERO_2009" in usados}
+    assert isbic == {
+        e["nombre"] for e in cuerpo["escenarios"] if e["criterio_actualizacion"] == "judicial_isbic"
+    }
+
+
+def test_los_criterios_de_un_escenario_son_los_de_calcularlo_solo(cliente):
+    """Pedirlo solo o junto con otros da los mismos: no se mezclan entre escenarios."""
+    solicitud = ejemplo("comparativo.solicitud.json")
+    todos = cliente.post("/v1/comparativo", json=solicitud).json()
+    for escenario in (e for e in todos["escenarios"] if e["disponible"]):
+        propio = {
+            k: escenario[k]
+            for k in ("nombre", "criterio_actualizacion", "tope_haber_maximo", "tramos_sentencia")
+        }
+        cobrado = [{"periodo": todos["periodo_alta"], "monto": "1.00"}]
+        solo = cliente.post(
+            "/v1/comparativo", json=solicitud | {"escenarios": [propio], "cobrado": cobrado}
+        ).json()
+        esperados = set(solo["escenarios"][0]["criterios_aplicados"])
+
+        assert esperados <= set(escenario["criterios_aplicados"])

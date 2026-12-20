@@ -54,9 +54,12 @@ def test_listar_criterios_coincide_con_el_ejemplo(cliente):
     assert errores_contra("RegistroCriterios", respuesta.json()) == []
 
 
-def test_un_criterio_validado_lleva_fecha_y_pr():
+DICTAMEN = "https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-1"
+
+
+def test_un_criterio_validado_lleva_fecha_pr_y_el_enlace_a_su_dictamen():
     validado = Criterio(
-        "X", "validado", "Nombre", "Qué hace", "Norma", "", None, date(2027, 1, 15), 400
+        "X", "validado", "Nombre", "Qué hace", "Norma", "", None, date(2027, 1, 15), 400, DICTAMEN
     )
 
     assert validado.a_contrato() == {
@@ -67,6 +70,7 @@ def test_un_criterio_validado_lleva_fecha_y_pr():
         "estado": "validado",
         "validado": "2027-01-15",
         "pr": 400,
+        "dictamen_url": DICTAMEN,
     }
     assert errores_contra("Criterio", validado.a_contrato()) == []
 
@@ -74,18 +78,22 @@ def test_un_criterio_validado_lleva_fecha_y_pr():
 @pytest.mark.parametrize(
     ("contenido", "mensaje"),
     [
-        ("X,pendiente,N,D,No,,,,\n", "lleva su issue"),
-        ("X,validado,N,D,No,,15,,\n", "lleva la fecha y el PR"),
-        ("X,pendiente,N,D,No,,15,2027-01-15,400\n", "no lleva fecha ni PR"),
-        ("x,pendiente,N,D,No,,15,,\n", "id inválido"),
-        ("X,dudoso,N,D,No,,15,,\n", "estado"),
-        ("X,pendiente,N,D,No,,15,,\nX,pendiente,N,D,No,,15,,\n", "repetido"),
+        ("X,pendiente,N,D,No,,,,,\n", "lleva su issue"),
+        ("X,validado,N,D,No,,15,,,\n", "lleva la fecha, el PR y el enlace"),
+        ("X,validado,N,D,No,,15,2027-01-15,400,\n", "el enlace a su dictamen"),
+        ("X,validado,N,D,No,,15,2027-01-15,400,http://x.ar\n", "dictamen_url tiene que ser https"),
+        ("X,pendiente,N,D,No,,15,2027-01-15,400,\n", "no lleva fecha, PR ni dictamen"),
+        (f"X,pendiente,N,D,No,,15,,,{DICTAMEN}\n", "no lleva fecha, PR ni dictamen"),
+        ("x,pendiente,N,D,No,,15,,,\n", "id inválido"),
+        ("X,dudoso,N,D,No,,15,,,\n", "estado"),
+        ("X,pendiente,N,D,No,,15,,,\nX,pendiente,N,D,No,,15,,,\n", "repetido"),
     ],
 )
 def test_el_registro_rechaza_filas_incoherentes(tmp_path, contenido, mensaje):
     ruta = tmp_path / "criterios.csv"
     ruta.write_text(
-        "id,estado,nombre,descripcion,norma,fuente_url,issue,validado,pr\n" + contenido,
+        "id,estado,nombre,descripcion,norma,fuente_url,issue,validado,pr,dictamen_url\n"
+        + contenido,
         encoding="utf-8",
     )
 

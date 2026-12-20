@@ -26,6 +26,13 @@ Reglas:
 
 ## Claude
 
+### 2026-12-20 · claude/t158-backend-dictamen · el registro exige el dictamen y el comparativo separa los criterios (T-158, #410)
+
+- **Decisión:** `data/criterios.csv` suma la columna `dictamen_url`. Para pasar a `validado`, una fila necesita la fecha, el PR y ese enlace: sin el dictamen, la API no arranca. Los 62 criterios siguen pendientes.
+- **Decisión:** en el comparativo, los criterios de un escenario son los de su haber inicial y los de su liquidación. Uno que no está en ninguno se usó solo para estimar lo cobrado.
+- **Decisión:** `VERSION_MOTOR` no cambia: el comparativo no se sella y ningún importe cambia.
+- **Verificación:** 2.831 pruebas y ruff.
+
 ### 2026-12-20 · claude/t157-contrato-dictamen · el dictamen de un criterio y los criterios de cada escenario (T-157, #410)
 
 - **Contexto:** #410, punto 4. Sale de la rama de T-156.
