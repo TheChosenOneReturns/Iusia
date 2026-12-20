@@ -14,7 +14,7 @@
       {
         "id": "SIMULTANEOS_DEPENDENCIA_Y_AUTONOMO",
         "nombre": "Servicios simultáneos en dependencia y como autónomo",
-        "descripcion": "Un período con servicios en relación de dependencia y como autónomo a la vez cuenta una sola vez para el requisito de años, pero en cada clase para la PC y la PAP, como en la fórmula del anexo. Iusia todavía no descuenta el excedente cuando la remuneración y la renta de un mes suman más que la base imponible máxima, y redondea los años de cada clase por separado.",
+        "descripcion": "Un período con servicios en relación de dependencia y como autónomo a la vez cuenta una sola vez para los años, y el promedio de cada clase pesa según el tiempo trabajado en ella, como en la fórmula del anexo. La PAP usa la misma fórmula. Si en un mes la remuneración y la renta suman más que la base imponible máxima del cese, el excedente se descuenta de las dos en proporción. El tiempo se mide en días, y si la PC pasa de 35 años salen primero los meses de la clase de menor promedio y al final los simultáneos.",
         "norma": "Res. SSS 3/2021 art. 4 (ap. 7) y anexo III · Decreto 679/95 art. 24 (ap. 5) y anexo I",
         "estado": "pendiente",
         "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222",

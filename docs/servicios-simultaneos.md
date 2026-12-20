@@ -1,34 +1,24 @@
-# Servicios simultáneos en dependencia y como autónomo (#410, punto 2)
+# Trabajo en dependencia y como autónomo (T-154 a T-156)
 
-Qué hace hoy Iusia, qué dice la norma y cuánto cambia el haber. **La fórmula todavía no se tocó:** el pedido es medir antes de cambiar.
+Cómo se calcula el haber cuando la persona trabajó de las dos formas, una después de la otra o a la vez. Hasta el motor 1.5.0, Iusia sumaba los años de cada clase por separado y no descontaba el excedente. Sale de [#410](https://github.com/TheChosenOneReturns/Iusia/issues/410), punto 2.
 
-## Qué dice la norma
+## La regla
 
-Res. SSS 3/2021 art. 4 ap. 7 y anexo III, que es la regla del Decreto 679/95 art. 24 ap. 5 y anexo I:
+Ley 24.241 art. 24 inc. c), Decreto 679/95 art. 24 ap. 5 y anexo I. La repiten la Res. SSS 6/2009 (art. 14 ap. 5) y la [Res. SSS 3/2021](https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222) (art. 4 ap. 7 y anexo III). Es la misma para todos los ceses.
 
 1. Se actualizan las 120 remuneraciones en dependencia y se toman las rentas de autónomo a valores del cese.
-2. En los meses en que se trabajó de las dos formas, se suman. Si la suma pasa la base imponible máxima del cese, **el excedente se descuenta de cada una en proporción**.
+2. En los meses de esas 120 en que también aportó como autónomo, se suman las dos. Si pasan la base imponible máxima del cese, **el excedente se descuenta de cada una en proporción**. Los meses anteriores a 02/1994 no tienen tope.
 3. Se promedia cada clase por separado: W, dependencia; R, autónomo.
-4. La PC es 1,5 % × N × [(n + p) × W + (m + p) × R] / (n + m + p). Los meses son n solo en dependencia, m solo como autónomo y p de las dos formas. N son los años de la suma n + m + p, **con cada mes contado una vez**.
-5. La suma de los meses no pasa de 420; se quitan los menos favorables.
+4. **PC = 1,5 % × N × [(n + p) × W + (m + p) × R] / (n + m + p)**. Los meses son n solo en dependencia, m solo como autónomo y p de las dos formas. N son los años de n + m + p: **cada mes cuenta una vez**.
+5. Los meses de la PC no pasan de 420. Salen primero los menos favorables.
 
-La PAP se calcula «en igual forma y metodología» (Ley 24.241 art. 30), sin el límite de 420.
+La PAP se calcula «en igual forma y metodología» (art. 30), sin el límite de 420.
 
-## Qué hace Iusia
+## Cuánto cambió
 
-Cuenta los años de cada clase y suma: 1,5 % × (años en dependencia × W + años como autónomo × R). Un mes simultáneo cuenta en las dos clases. **Eso coincide con la fórmula**, porque el mes simultáneo también está en (n + p) y en (m + p). Las diferencias son tres:
+Varón, cese el 31/10/2026, alta en 11/2026, importes a valores del cese. La cuenta de la norma está escrita aparte en [`servicios_simultaneos.py`](servicios_simultaneos.py), sin usar el motor. El motor actual da esos importes.
 
-| Diferencia | Efecto |
-| --- | --- |
-| No descuenta el excedente sobre la base máxima del cese | El haber de Iusia queda más alto |
-| Redondea los años de cada clase por separado, no los del total | Unos pocos décimos por ciento, para cualquiera de los dos lados |
-| Para el tope de 35 años de la PC, cuenta dos veces los meses simultáneos | El haber de Iusia queda más bajo |
-
-## Cuánto cambia
-
-Varón, cese el 31/10/2026, alta en 11/2026, importes a valores del cese. La cuenta de la norma está escrita aparte en [`servicios_simultaneos.py`](servicios_simultaneos.py), sin usar el motor.
-
-| Caso | Dependencia | Autónomo | Iusia | Norma | Diferencia |
+| Caso | Dependencia | Autónomo | Motor 1.5.0 | Norma y motor 1.6.0 | Cambio |
 | --- | --- | --- | --- | --- | --- |
 | Sucesivos, sin meses simultáneos | $ 1.500.000, 07/1990 a 06/2010 | $ 1.000.000, desde 07/2010 | $ 893.182,40 | $ 891.945,11 | −0,14 % |
 | Todo simultáneo, la suma no llega a la base | $ 1.500.000, desde 07/1990 | $ 1.000.000, desde 07/1990 | $ 1.553.182,22 | $ 1.553.182,22 | 0 % |
@@ -38,16 +28,35 @@ Varón, cese el 31/10/2026, alta en 11/2026, importes a valores del cese. La cue
 | Autónomo 6 años y 6 meses, no pasa la base | $ 2.000.000, desde 07/1990 | $ 1.500.000, desde 05/2020 | $ 1.418.182,23 | $ 1.427.924,49 | +0,69 % |
 | Las dos actividades desde 07/1976 (18 + 18 años en la PC) | $ 600.000 | $ 500.000 | $ 1.020.682,25 | $ 1.028.182,22 | +0,73 % |
 
-En el tercer caso, el haber de Iusia ya está en el haber máximo; sin ese límite, la diferencia sería mayor.
+En el tercer caso, el motor anterior ya llegaba al haber máximo; sin ese límite, la diferencia era mayor.
 
-La base imponible máxima de noviembre de 2026 es $ 4.861.685,38. El excedente importa solo si la suma de las dos actividades la pasa, que es un caso de ingresos altos. Ahí el error es grande y **a favor de la persona**: prometería un haber que ANSES no va a reconocer.
+Con una sola clase de servicio **no cambia nada**.
 
-## Qué conviene hacer
+## El reclamo: *Lohle*
 
-1. Aplicar la fórmula del anexo III en la PC y la PAP, con los años del total y cada mes una sola vez.
-2. Descontar el excedente en proporción, en los meses de dependencia que entran en el promedio.
-3. Mostrar el haber sin ese descuento como reclamo posible, si el previsionalista confirma que los fallos del [tope a la remuneración actualizada](tope-remuneracion-actualizada.md) también alcanzan a este caso.
+El 15/10/2015, la Corte Suprema confirmó en [*Lohle*](https://repositorio.mpd.gov.ar/documentos/Lohle%2C%20Mar%C3%ADa%20Teresa%20In%C3%A9s%20c.%20ANSES.pdf) que **no se puede limitar la suma de trabajos simultáneos a quien aportó por cada uno por separado**. Para aportar, cada trabajo se miró solo; para el haber, se sumaron. Los aportes que quedaron afuera no dieron ninguna prestación, y eso los convierte en un impuesto.
 
-Cambia importes de casos guardados con las dos actividades, así que sube la versión del motor. El criterio sigue pendiente en [#15](https://github.com/TheChosenOneReturns/Iusia/issues/15).
+El causante tenía dos empleos en dependencia y, unos años, aportes como autónomo. Por eso el reclamo vale para los dos casos:
 
-**Para confirmar con un previsionalista:** si la resolución divide por 120 meses o por los que tienen remuneración cuando son menos, y qué meses son «los menos favorables» cuando hay que quitar de los 420.
+- dependencia y autónomo a la vez;
+- dos o más empleos en dependencia a la vez.
+
+Iusia lo informa en «Reclamos posibles»: cada remuneración y cada renta con su propio tope, sin limitar la suma. Los demás topes siguen. No es lo que paga ANSES. **Hay que acreditar que se aportó por cada trabajo.**
+
+Cada remuneración cargada se toma como un trabajo. La importación de la Historia Laboral ya separa a los empleadores de un mismo mes.
+
+## Decisiones de cálculo
+
+- **El tiempo se mide en días**, con meses de 30, como el resto del cómputo. La norma habla de meses. Con períodos de meses enteros da lo mismo.
+- **Los meses menos favorables** de la PC: primero los de la clase de menor promedio, después los de la otra y al final los simultáneos, que valen la suma de las dos.
+- **El tope a la remuneración actualizada** ([documento](tope-remuneracion-actualizada.md)) se aplica antes de sumar la renta.
+- **Unos meses sueltos sin importe.** Si una clase tiene menos de siete meses y no hay ningún importe cargado, no entra en el haber y el resultado lo avisa. Con siete meses o más, el importe es obligatorio.
+- **En el retiro y la pensión en actividad**, la suma del mes ya se limita a la base máxima (T-152). El reclamo de *Lohle* todavía no se informa ahí, aunque el fallo es de una pensión.
+
+## Qué falta confirmar
+
+El criterio `SIMULTANEOS_DEPENDENCIA_Y_AUTONOMO` sigue pendiente en [#15](https://github.com/TheChosenOneReturns/Iusia/issues/15). Para el previsionalista:
+
+- El ap. 5 c) de la Res. SSS 3/2021 divide «por 120 meses». Iusia divide por los meses con remuneración cuando son menos, como la ley (art. 24 inc. a).
+- Si *Lohle* alcanza también al tope del cese sobre cada trabajo, que Iusia mantiene.
+- Contra una liquidación real de ANSES con las dos actividades. No hay ninguna verificada.
