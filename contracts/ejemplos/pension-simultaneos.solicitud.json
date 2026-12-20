@@ -1,0 +1,320 @@
+{
+  "summary": "Ficticio: el causante tenía dos empleos y, el último año, también era autónomo",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_fallecimiento": "2026-09-30",
+    "causante": {
+      "situacion": "en_actividad",
+      "condicion_aportante": "regular",
+      "remuneraciones": [
+        {
+          "periodo": "2024-10",
+          "monto": "1558645.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2024-11",
+          "monto": "1558645.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2024-12",
+          "monto": "1795763.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-01",
+          "monto": "1795763.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-02",
+          "monto": "1795763.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-03",
+          "monto": "2009193.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-04",
+          "monto": "2009193.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-05",
+          "monto": "2009193.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-06",
+          "monto": "2277406.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-07",
+          "monto": "2277406.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-08",
+          "monto": "2277406.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-09",
+          "monto": "2452156.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-10",
+          "monto": "2452156.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-11",
+          "monto": "2452156.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-12",
+          "monto": "2591950.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2026-01",
+          "monto": "2591950.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2026-02",
+          "monto": "2591950.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2026-03",
+          "monto": "2728435.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2026-04",
+          "monto": "2728435.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2026-05",
+          "monto": "2728435.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2026-06",
+          "monto": "2965806.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2026-07",
+          "monto": "2965806.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2026-08",
+          "monto": "2965806.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2026-09",
+          "monto": "3200000.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2024-10",
+          "monto": "1168984.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2024-11",
+          "monto": "1168984.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2024-12",
+          "monto": "1346822.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-01",
+          "monto": "1346822.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-02",
+          "monto": "1346822.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-03",
+          "monto": "1506894.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-04",
+          "monto": "1506894.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-05",
+          "monto": "1506894.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-06",
+          "monto": "1708054.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-07",
+          "monto": "1708054.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-08",
+          "monto": "1708054.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-09",
+          "monto": "1839117.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-10",
+          "monto": "1839117.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-11",
+          "monto": "1839117.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-12",
+          "monto": "1943962.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2026-01",
+          "monto": "1943962.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2026-02",
+          "monto": "1943962.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2026-03",
+          "monto": "2046326.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2026-04",
+          "monto": "2046326.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2026-05",
+          "monto": "2046326.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2026-06",
+          "monto": "2224355.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2026-07",
+          "monto": "2224355.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2026-08",
+          "monto": "2224355.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2026-09",
+          "monto": "2400000.00",
+          "tipo": "dependencia"
+        },
+        {
+          "periodo": "2025-10",
+          "monto": "900000.00",
+          "tipo": "autonomo"
+        },
+        {
+          "periodo": "2025-11",
+          "monto": "900000.00",
+          "tipo": "autonomo"
+        },
+        {
+          "periodo": "2025-12",
+          "monto": "900000.00",
+          "tipo": "autonomo"
+        },
+        {
+          "periodo": "2026-01",
+          "monto": "900000.00",
+          "tipo": "autonomo"
+        },
+        {
+          "periodo": "2026-02",
+          "monto": "900000.00",
+          "tipo": "autonomo"
+        },
+        {
+          "periodo": "2026-03",
+          "monto": "900000.00",
+          "tipo": "autonomo"
+        },
+        {
+          "periodo": "2026-04",
+          "monto": "900000.00",
+          "tipo": "autonomo"
+        },
+        {
+          "periodo": "2026-05",
+          "monto": "900000.00",
+          "tipo": "autonomo"
+        },
+        {
+          "periodo": "2026-06",
+          "monto": "900000.00",
+          "tipo": "autonomo"
+        },
+        {
+          "periodo": "2026-07",
+          "monto": "900000.00",
+          "tipo": "autonomo"
+        },
+        {
+          "periodo": "2026-08",
+          "monto": "900000.00",
+          "tipo": "autonomo"
+        },
+        {
+          "periodo": "2026-09",
+          "monto": "900000.00",
+          "tipo": "autonomo"
+        }
+      ]
+    },
+    "beneficiarios": [
+      {
+        "tipo": "conviviente",
+        "etiqueta": "Conviviente",
+        "anios_convivencia": 6
+      }
+    ]
+  }
+}
