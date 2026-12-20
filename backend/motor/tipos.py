@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from motor.actualizacion import DetallePromedio
     from motor.analisis_haber import Alternativa, CriterioJudicial, NetoEstimado
     from motor.garantias import BonoPrevisional, SuplementoSmvm
+    from motor.reciprocidad import Reciprocidad
     from motor.zona_austral import BonificacionZonaAustral
 
 Sexo = Literal["mujer", "varon"]
@@ -26,6 +27,9 @@ Regimen = Literal[
 RegimenEspecial = Literal[
     "docente", "docente_universitario", "investigador", "magistrado", "servicio_exterior"
 ]
+Caja = Literal["anses", "provincial", "profesional"]
+"""`provincial` es una caja provincial o municipal de la reciprocidad; `profesional`, la de una
+profesión (abogados, médicos)."""
 RegimenDiferencial = Literal["tareas_penosas", "construccion", "rural", "discapacidad", "ceguera"]
 MetodoDiferencial = Literal["prorrateo", "requisitos_propios", "prorrateo_subsidiario"]
 ModalidadDiferencial = Literal["dependencia", "autonomo", "cualquiera"]
@@ -172,6 +176,10 @@ class Servicio:
     frente_a_alumnos: bool = False
     escuela_desfavorable: bool = False
     """Muy desfavorable o de educación especial: 4 años por cada 3, solo en el docente."""
+    caja: Caja = "anses"
+    """Dónde se hicieron los aportes (T-172): decide qué caja otorga o qué parte paga ANSES."""
+    caja_nombre: str | None = None
+    """Distingue dos cajas del mismo tipo."""
 
 
 @dataclass(frozen=True)
@@ -588,6 +596,8 @@ class ResultadoHaberInicial:
     alternativas: tuple["Alternativa", ...] = ()
     criterios_judiciales: tuple["CriterioJudicial", ...] = ()
     detalle_promedio: "DetallePromedio | None" = None
+    reciprocidad: "Reciprocidad | None" = None
+    """Solo con servicios con aportes en otra caja."""
 
     @property
     def cumple_requisitos(self) -> bool:
@@ -612,6 +622,8 @@ class ResultadoHaberInicial:
             especial["regimen_especial"] = self.regimen_especial.a_contrato()
         if self.regimen_diferencial is not None:
             especial["regimen_diferencial"] = self.regimen_diferencial.a_contrato()
+        if self.reciprocidad is not None:
+            especial["reciprocidad"] = self.reciprocidad.a_contrato()
         garantias = {}
         if self.suplemento_smvm is not None:
             garantias["suplemento_smvm"] = self.suplemento_smvm.a_contrato()

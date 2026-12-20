@@ -4,6 +4,8 @@ import { accessRoutes, criteria } from '../caso/caseLabels'
 import { computedActivityName, differentialDetails, differentialTitle } from '../caso/differentialRegime'
 import { regimeDetails, regimeLabels, scopeLabels } from '../caso/specialRegime'
 import { criterionLabels, equivalentYears, isEquivalence, supportLabels, viaLabel } from '../haber-inicial/haberLabels'
+import { fundName } from '../caso/serviceFund'
+import { resumenDeCajas } from '../reciprocidad/reciprocidad'
 import { condicionesDeVia, estadoVia, importeDeVia, requisitosDeVia } from '../derecho/evaluacionVia'
 import { tasasInteres } from '../intereses/tasasInteres'
 import { nombresDeEscenarios } from '../movilidad/movementDraft'
@@ -154,6 +156,7 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
         ...(!result.requisitos.length || result.requisitos.some((r) => !r.cumple)
           ? [['Alcance', 'Importe de referencia. La consulta no acredita todos los requisitos.']] : []),
         ['Haber inicial bruto', money(result.haber_inicial)],
+        ...(result.reciprocidad ? [['Servicios en otras cajas', `${resumenDeCajas(result.reciprocidad)}. ${result.reciprocidad.explicacion}`]] : []),
         ...(result.total_mensual ? [['Cobro del mes de alta, con suplemento y bono', money(result.total_mensual)]] : []),
         ['Haber sin topes', money(result.haber_sin_topes)],
         ['Haber mínimo', money(result.haber_minimo)],
@@ -187,6 +190,12 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
           ['Prestación Adicional por Permanencia (PAP)', money(result.componentes.pap), result.anios_computados.pap],
         ],
       },
+      ...(result.reciprocidad ? [{
+        name: 'Cajas', headers: ['Caja', 'Meses con aportes', 'Puede otorgar', 'Norma', 'URL de la fuente'], widths: [52, 20, 16, 62, 62],
+        rows: result.reciprocidad.cajas.map(({ caja, nombre, meses, puede_otorgar }) => [
+          fundName(caja, nombre), meses, yes(puede_otorgar), result.reciprocidad!.norma, result.reciprocidad!.fuente_url,
+        ]),
+      }] : []),
       ...(differential?.actividades ? [{
         name: 'Actividades diferenciales',
         headers: ['Actividad', 'Edad exigida', 'Años de servicios exigidos', 'Meses trabajados', 'Meses bonificados', 'Meses computados', 'Años equivalentes'],

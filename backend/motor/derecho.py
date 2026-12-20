@@ -19,7 +19,9 @@ from motor.haber_inicial import (
     EDAD_JUBILACION,
     _via_acceso,
     requisitos_del_general,
+    reune_los_de_anses,
 )
+from motor.reciprocidad import con_la_caja, repartir_entre_cajas
 from motor.regimenes_diferenciales import tiene_diferenciales
 from motor.servicios import computar, edad_cumplida, sumar_periodos, unir_periodos
 from motor.tipos import (
@@ -215,8 +217,7 @@ def _alternativa_puam(s: SolicitudDerecho) -> AlternativaDerecho:
 
 def _alternativas(
     s: SolicitudDerecho,
-    sintetica: SolicitudHaberInicial,
-    computo,
+    cargada: SolicitudHaberInicial,
     cumple_prestacion: bool,
     con_diferencial: bool,
 ) -> tuple[AlternativaDerecho, ...]:
@@ -229,11 +230,12 @@ def _alternativas(
     if not (con_diferencial and cumple_prestacion):
         for otra in otras:
             try:
-                reqs = tuple(
-                    requisitos_del_general(
-                        replace(sintetica, prestacion=otra, fecha_diagnostico=None), computo
-                    )[0]
+                # Cada vía decide qué hace con los servicios de otra caja.
+                contada, reciprocidad = repartir_entre_cajas(
+                    replace(cargada, prestacion=otra, fecha_diagnostico=None), reune_los_de_anses
                 )
+                propios, _ = requisitos_del_general(contada, computar(contada.servicios))
+                reqs = tuple(con_la_caja(propios, reciprocidad))
             except ErrorDeSolicitud:
                 # Los límites diferenciales pueden rechazar un dato que la prestación no mira.
                 continue
@@ -367,6 +369,10 @@ def evaluar_derecho(s: SolicitudDerecho) -> ResultadoDerecho:
         actividad_diferencial=s.actividad_diferencial,
     )
     ley_27675.verificar(sintetica)
+    # Los servicios que cuentan para la ley de ANSES, y qué caja otorga (T-173).
+    cargada = sintetica
+    sintetica, reciprocidad = repartir_entre_cajas(cargada, reune_los_de_anses)
+    s = replace(s, servicios=sintetica.servicios)
 
     computo = computar(s.servicios)
     con_aportes = [(sv.desde, sv.hasta) for sv in s.servicios if sv.con_aportes]
@@ -374,6 +380,9 @@ def evaluar_derecho(s: SolicitudDerecho) -> ResultadoDerecho:
     meses_con_aportes = duracion_total.anios * 12 + duracion_total.meses
 
     requisitos, diferencial = requisitos_del_general(sintetica, computo)
+    cumple_los_de_anses = all(r.cumple for r in requisitos)
+    requisitos = con_la_caja(requisitos, reciprocidad)
+    otorga_otra = cumple_los_de_anses and not all(r.cumple for r in requisitos)
 
     edad_actual = edad_cumplida(s.afiliado.fecha_nacimiento, s.fecha_evaluacion)
     if s.prestacion == ley_27675.PRESTACION:
@@ -405,9 +414,10 @@ def evaluar_derecho(s: SolicitudDerecho) -> ResultadoDerecho:
     )
     via_acceso = _via_acceso(sintetica, list(requisitos), Decimal(0))
     cumple_prestacion = all(r.cumple for r in requisitos)
-    alternativas = _alternativas(s, sintetica, computo, cumple_prestacion, diferencial is not None)
+    alternativas = _alternativas(s, cargada, cumple_prestacion, diferencial is not None)
 
-    alternativa = next((alt for alt in alternativas if alt.disponible), None)
+    # Si el beneficio lo otorga otra caja, una alternativa de ANSES no es lo que corresponde.
+    alternativa = next((alt for alt in alternativas if alt.disponible and not otorga_otra), None)
     a_confirmar: tuple[str, ...] = ()
     paso_final = {"norma": NORMA_DERECHO_GENERAL}
     if cumple_prestacion:
@@ -450,7 +460,11 @@ def evaluar_derecho(s: SolicitudDerecho) -> ResultadoDerecho:
         detalle_falta = (
             " y ".join(faltantes_txt) if faltantes_txt else "revisá los requisitos incumplidos"
         )
-        resumen = f"Aún no tiene derecho a {NOMBRE_PRESTACION[s.prestacion]}: {detalle_falta}."
+        resumen = (
+            f"ANSES no otorga la {NOMBRE_PRESTACION[s.prestacion]}. {reciprocidad.explicacion}"
+            if otorga_otra
+            else f"Aún no tiene derecho a {NOMBRE_PRESTACION[s.prestacion]}: {detalle_falta}."
+        )
 
     puede_analizar_moratoria = (not cumple_prestacion) and servicios_derecho.meses_faltantes > 0
 
@@ -461,6 +475,8 @@ def evaluar_derecho(s: SolicitudDerecho) -> ResultadoDerecho:
         advertencias.append(AVISO_DIFERENCIALES_COMUNES)
     if s.prestacion == ley_27675.PRESTACION:
         advertencias.extend(ley_27675.avisos(sintetica, computo))
+    if reciprocidad is not None:
+        advertencias.extend(reciprocidad.advertencias)
 
     partes_serv = [f"{servicios_derecho.anios_con_aportes} años con aportes"]
     if servicios_derecho.anios_por_hijos:
@@ -491,6 +507,7 @@ def evaluar_derecho(s: SolicitudDerecho) -> ResultadoDerecho:
             norma=NORMA_DERECHO_GENERAL,
         ),
         *(diferencial.pasos if diferencial else ()),
+        *([reciprocidad.paso] if reciprocidad is not None else []),
         Paso(
             paso="Evaluación final del derecho",
             valor={

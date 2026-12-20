@@ -24,6 +24,8 @@ MINIMO_EN_EDAD_AVANZADA = "MINIMO_EN_EDAD_AVANZADA"
 AFILIACION_AUTONOMO = "AFILIACION_AUTONOMO"
 INSSJP_SIN_SUPLEMENTO = "INSSJP_SIN_SUPLEMENTO"
 HIJOS_EN_LA_LEY_27675 = "HIJOS_EN_LA_LEY_27675"
+CAJA_OTORGANTE_POR_TIEMPO = "CAJA_OTORGANTE_POR_TIEMPO"
+PRORRATA_CAJA_PROFESIONAL = "PRORRATA_CAJA_PROFESIONAL"
 TOPE_MAXIMO_RAPISARDA = "TOPE_MAXIMO_RAPISARDA"
 
 # Suplemento del 82 % del SMVM, bono y zona austral
@@ -112,10 +114,11 @@ def aplicar(criterio: str) -> None:
 
 
 @contextmanager
-def registrar() -> Iterator[set[str]]:
+def registrar(aislado: bool = False) -> Iterator[set[str]]:
     """Junta los criterios que aplica el cálculo hecho dentro del bloque.
 
-    Si ya hay un registro abierto (un cálculo que compone otros), al salir le pasa los suyos.
+    Si ya hay un registro abierto (un cálculo que compone otros), al salir le pasa los suyos. Con
+    `aislado` no: es una prueba y el resultado no la muestra.
     """
     anteriores = _usados.get()
     usados: set[str] = set()
@@ -124,5 +127,5 @@ def registrar() -> Iterator[set[str]]:
         yield usados
     finally:
         _usados.reset(token)
-        if anteriores is not None:
+        if anteriores is not None and not aislado:
             anteriores.update(usados)

@@ -65,7 +65,8 @@ La PUAM siempre es menor que una jubilación, que garantiza el haber mínimo. Co
 
 ## 6. Varias cajas y otros países
 
-- **Reciprocidad (Decreto-Ley 9316/46).** Con servicios en cajas provinciales, municipales o profesionales, otorga la caja donde se tienen más años, y se prorratean los requisitos.
+- **Cajas provinciales y municipales (Decreto-Ley 9316/46).** Otorga la caja con más años con aportes y computa todos los servicios como propios (Ley 24.241 art. 168).
+- **Cajas profesionales (Res. SSS 363/81).** Cada caja paga su parte, según los años que reconoce. La edad y los años se prorratean entre las cajas.
 - **Convenios internacionales.** Argentina tiene convenios bilaterales con:
   - Bélgica, Chile, Colombia, Ecuador, Eslovenia, España, Francia, Grecia, Italia, Luxemburgo, Portugal y Perú;
   - el Acuerdo Multilateral del Mercosur;
@@ -102,7 +103,8 @@ Cada uno se plantea caso por caso; ninguno cambia el haber que paga ANSES sin un
 | Autónomos y monotributo | Con la renta de referencia cargada | `remuneraciones` con `tipo: autonomo` |
 | Casas particulares | No: falta el método de la PAP | — |
 | Regímenes especiales y diferenciales | Cubiertos | `regimen`, `regimen_diferencial` |
-| Reciprocidad y convenios internacionales | No | — |
+| Servicios en cajas provinciales, municipales o profesionales | Sí: quién otorga y la parte de ANSES, no lo que paga la otra caja | T-172 |
+| Convenios internacionales | No | — |
 | ISBIC (*Elliff*, *Blanco*) | Cubierto | `criterio_actualizacion` |
 | *Barrios*, *Argento* y *Rapisarda* | Desde T-83 | `criterios_judiciales` |
 | Neto con el aporte al INSSJP | Desde T-83; Ganancias y la cuota de moratoria solo se avisan | `neto_estimado` |
@@ -123,8 +125,7 @@ Cada uno se plantea caso por caso; ninguno cambia el haber que paga ANSES sin un
 
 **Funciones nuevas:**
 
-- calcular la retención de Ganancias;
-- la reciprocidad entre cajas.
+- calcular la retención de Ganancias.
 
 ## Fuentes consultadas
 

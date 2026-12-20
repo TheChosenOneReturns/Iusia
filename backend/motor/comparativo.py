@@ -798,7 +798,8 @@ def _advertencias(
     for resultado in haberes.values():
         if isinstance(resultado, str):
             continue
-        for aviso in resultado.advertencias:
+        caja = [resultado.reciprocidad.explicacion] if resultado.reciprocidad else []
+        for aviso in (*caja, *resultado.advertencias):
             if aviso not in vistos:
                 vistos.add(aviso)
                 avisos.append(aviso)

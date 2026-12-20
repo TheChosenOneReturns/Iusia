@@ -54,6 +54,7 @@ import { HistoryDocumentInput } from '../caso/HistoryDocumentInput'
 import { importServiceRows } from '../caso/historyCsv'
 import { differentialNote } from '../caso/differentialDraft'
 import { ServiceClassField } from '../caso/ServiceClassField'
+import { ServiceFundField } from '../caso/ServiceFundField'
 import { useDifferentialDraft } from '../caso/useDifferentialDraft'
 import { OtherBenefitsField } from '../garantias/OtherBenefitsField'
 import { HaberModulo } from '../haber-inicial/HaberModulo'
@@ -831,6 +832,13 @@ export function DerechoPage() {
                             value={service.tipo}
                             onChange={(tipo) => setServices((rows) => rows.map((r, p) => (p === index ? { ...r, tipo } : r)))}
                           />
+                          <ServiceFundField
+                            id={`derecho-srv-caja-${service.id}`}
+                            service={service}
+                            errors={errors}
+                            path={`servicios.${index}`}
+                            onChange={(change) => setServices((rows) => rows.map((r, p) => (p === index ? { ...r, ...change } : r)))}
+                          />
                           <ServiceClassField
                             id={`derecho-srv-regimen-${service.id}`}
                             service={service}
@@ -849,17 +857,19 @@ export function DerechoPage() {
                             />
                             Con aportes
                           </label>
-                          <label className="flex min-h-11 items-center gap-2 text-sm">
-                            <input
-                              type="checkbox"
-                              checked={service.moratoria ?? false}
-                              className="size-4.5 accent-accent"
-                              onChange={(event) => setServices((rows) => rows.map((r, p) => (p === index
-                                ? { ...r, moratoria: event.target.checked || undefined, regimen_moratoria: undefined }
-                                : r)))}
-                            />
-                            Por moratoria
-                          </label>
+                          {!service.caja && (
+                            <label className="flex min-h-11 items-center gap-2 text-sm">
+                              <input
+                                type="checkbox"
+                                checked={service.moratoria ?? false}
+                                className="size-4.5 accent-accent"
+                                onChange={(event) => setServices((rows) => rows.map((r, p) => (p === index
+                                  ? { ...r, moratoria: event.target.checked || undefined, regimen_moratoria: undefined }
+                                  : r)))}
+                              />
+                              Por moratoria
+                            </label>
+                          )}
                           {service.moratoria && (
                             <CaseSelect<keyof typeof moratoriumRegimes | ''>
                               id={`derecho-srv-moratoria-${service.id}`}

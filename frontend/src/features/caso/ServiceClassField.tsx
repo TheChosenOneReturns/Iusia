@@ -11,6 +11,8 @@ export function ServiceClassField({ id, service, errors, path, onChange }: {
   path: string
   onChange: (change: Partial<ServiceInput>) => void
 }) {
+  // Una caja profesional no tiene servicios de un régimen de ANSES.
+  if (service.caja === 'profesional') return null
   const teaching = service.regimen_especial === 'docente' || service.regimen_especial === 'docente_universitario'
   return (
     <div className="grid min-w-0 content-start gap-1">

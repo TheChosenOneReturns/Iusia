@@ -1940,6 +1940,15 @@ Sobre el contrato T-169. Pantalla `/encuadre`, «Comparar regímenes» en el men
 - **«Ver el cálculo completo»** manda la solicitud que trae la vía y deja la carga en ese régimen, con los años que se contaron.
 - **La comparación no se guarda con el caso:** se rehace con un botón. Se guarda lo que se tipeó.
 
+### 21.1aq Servicios en otra caja (T-174)
+
+Sobre el contrato T-172.
+
+- **«Caja» va en cada servicio,** después del tipo: ANSES, provincial o municipal, o de una profesión. El nombre se pide solo si no es ANSES. Con una profesión no se pregunta el régimen ni la moratoria, que la API rechaza.
+- **El resultado suma el módulo «Servicios en más de una caja»,** abierto: la explicación de la API, una tabla con los meses de cada una y quién puede otorgar. Solo aparece si hay otra caja.
+- **Si otorga otra caja,** el veredicto es un importe de referencia y dice por qué. Es el requisito «Caja otorgante» sin cumplir: no hay un estado nuevo.
+- **Si ANSES paga una parte,** la nota va debajo de la cifra, en el mismo bloque. El importe nunca aparece sin ella: solo, se leería como el haber completo.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

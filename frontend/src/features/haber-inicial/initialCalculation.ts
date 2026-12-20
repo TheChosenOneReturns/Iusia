@@ -55,6 +55,9 @@ export function initialExample(body: Request) {
     if (body.regimen === 'docente' && (special.anios_servicios_regimen ?? 0) < 10) return 'docente_por_el_regimen_general'
     return 'regimen_docente'
   }
+  const cajas = new Set(body.servicios.map(({ caja }) => caja))
+  if (cajas.has('profesional')) return 'caja_profesional'
+  if (cajas.has('provincial')) return 'caja_provincial'
   if (regimes.size > 1 || body.servicios.some((service) => service.actividad_diferencial)) return 'dos_actividades_diferenciales'
   if (body.actividad_diferencial === 'decreto_4257_art3') return 'aeronavegante'
   if (body.actividad_diferencial === 'decreto_4257_art4') return 'antartida'

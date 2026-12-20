@@ -49,6 +49,13 @@ from motor.equivalencia_diferencial import (
     paso_anios,
 )
 from motor.garantias import MOTIVO_VIA, ViaAcceso, garantias_del_alta, meses_aportes_efectivos
+from motor.reciprocidad import (
+    NORMA_363,
+    REQUISITO_CAJA,
+    con_la_caja,
+    repartir_entre_cajas,
+    solo_de_anses,
+)
 from motor.regimenes_diferenciales import (
     DiferencialAplicado,
     con_regimen_general,
@@ -488,6 +495,12 @@ def requisitos_del_general(
     return _requisitos(s, computo), None
 
 
+def reune_los_de_anses(s: SolicitudHaberInicial) -> bool:
+    """Si se cumplen los requisitos del régimen general. Es una prueba: no deja sus criterios."""
+    with criterios.registrar(aislado=True):
+        return all(r.cumple for r in requisitos_del_general(s, computar(s.servicios))[0])
+
+
 def _requisitos_sin_moratoria(
     s: SolicitudHaberInicial, haber_general: Decimal, con_hijos: bool = True
 ) -> tuple[Requisito, ...]:
@@ -804,9 +817,15 @@ def calcular_haber_inicial(
             "fecha_solicitud",
         )
     ley_27675.verificar(s)
-    s = completar(s)
+    cargada = completar(s)
+    s, reciprocidad = repartir_entre_cajas(cargada, reune_los_de_anses)
+    prorrata = reciprocidad.prorrata if reciprocidad is not None else None
 
     computo = computar(s.servicios)
+    if prorrata is not None:
+        # Los años de todas las cajas cuentan para el requisito; en el haber, solo los de ANSES.
+        acreditados = computo.anios_con_aportes
+        computo = replace(computar(solo_de_anses(s.servicios)), anios_con_aportes=acreditados)
     generales, diferencial = (
         requisitos_del_general(s, computo) if s.regimen == "general" else ([], None)
     )
@@ -846,6 +865,17 @@ def calcular_haber_inicial(
             fuente=FUENTE_BO,
             fuente_url=montos.fuente_url,
         )
+    if prorrata is not None:
+        pbu = prorrata.de(montos.pbu)
+        paso_pbu = Paso(
+            paso="Prestación Básica Universal (PBU) en proporción",
+            valor=str(pbu),
+            unidad="pesos",
+            formula=f"{formato.pesos(montos.pbu)} × {prorrata.cuenta}",
+            norma=f"Ley 24.241 art. 20 · {cita_pbu} · {NORMA_363}",
+            fuente=FUENTE_BO,
+            fuente_url=montos.fuente_url,
+        )
 
     haber_general = pbu + pc + pap
     if s.regimen == "general":
@@ -876,12 +906,17 @@ def calcular_haber_inicial(
             *especial.pasos,
         )
     if especial is None:
-        topes = aplicar_topes(sin_topes, montos, "Haber inicial")
+        topes = (
+            prorrata.topes(sin_topes, montos)
+            if prorrata is not None
+            else aplicar_topes(sin_topes, montos, "Haber inicial")
+        )
         haber, tope, paso_final = topes.haber, topes.tope, (topes.paso,)
         if s.prestacion == "edad_avanzada" and tope == "minimo":
             criterios.aplicar(criterios.MINIMO_EN_EDAD_AVANZADA)
     else:
         haber, tope, paso_final = especial.haber, especial.tope, ()
+    requisitos = con_la_caja(requisitos, reciprocidad)
 
     corte = formato.fecha(FECHA_CORTE_PC)
     norma_anios = f"Ley 24.241 arts. 24 y 30 · {NORMA_CORTE_PC}"
@@ -910,6 +945,8 @@ def calcular_haber_inicial(
             fuente_url=FUENTE_URL_CORTE_PC,
         ),
         *(diferencial.pasos if diferencial else ()),
+        *([reciprocidad.paso] if reciprocidad is not None else []),
+        *([prorrata.paso()] if prorrata is not None else []),
         paso_pbu,
         Paso(
             "Prestación Compensatoria (PC)",
@@ -944,8 +981,13 @@ def calcular_haber_inicial(
         advertencias.append(AVISO_DIFERENCIALES_COMUNES)
     if s.prestacion == ley_27675.PRESTACION:
         advertencias.extend(ley_27675.avisos(s, computo))
+    if reciprocidad is not None:
+        advertencias.extend(reciprocidad.advertencias)
     if not all(r.cumple for r in requisitos):
         advertencias.append(AVISO_REQUISITOS)
+    if prorrata is not None:
+        # Ninguna norma leída dice cómo van el suplemento y el bono en un haber en proporción.
+        smvm = bono = None
 
     via = _via_acceso(s, requisitos, haber_general)
     if via == "computo_por_hijos":
@@ -984,10 +1026,10 @@ def calcular_haber_inicial(
             montos,
         )
         + _reclamos_por_los_topes_del_promedio(s, promedios, del_haber, pbu, haber, montos)
-        if especial is None
+        if especial is None and prorrata is None
         else ()
     )
-    if con_equivalencia:
+    if con_equivalencia and prorrata is None:
         judiciales += _reclamos_por_equivalencia(
             diferencial,
             promedios.por_tipo,
@@ -1000,7 +1042,8 @@ def calcular_haber_inicial(
             s.fecha_cese,
         )
     alternativas = ()
-    if con_alternativas:
+    otorga_otra = any(r.requisito == REQUISITO_CAJA and not r.cumple for r in requisitos)
+    if con_alternativas and not otorga_otra:
 
         def calcular(otra: SolicitudHaberInicial) -> ResultadoHaberInicial:
             # Una vía muestra su haber y sus requisitos, no sus reclamos.
@@ -1015,7 +1058,8 @@ def calcular_haber_inicial(
                 con_equivalencia=False,
             )
 
-        alternativas = _alternativas(s, requisitos, montos, calcular)
+        # Con todos los servicios: cada vía decide qué hace con los de otra caja.
+        alternativas = _alternativas(cargada, requisitos, montos, calcular)
         if alternativas and alternativas[0].regimen == "general" and alternativas[0].disponible:
             advertencias.append(aviso_cumple_el_general(alternativas[0].haber))
     resultado = ResultadoHaberInicial(
@@ -1044,6 +1088,7 @@ def calcular_haber_inicial(
         version_datos=version_datos or montos.periodo,
         regimen_especial=especial.resultado if especial is not None else None,
         regimen_diferencial=diferencial.resultado if diferencial is not None else None,
+        reciprocidad=reciprocidad,
     )
     neto = neto_estimado(
         haber,

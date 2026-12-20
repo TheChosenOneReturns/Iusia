@@ -21,7 +21,14 @@ from typing import Literal
 from motor import formato, ley_27675, nombres
 from motor.analisis_haber import Alternativa, alternativa_calculada, alternativa_puam
 from motor.clases_especiales import REGIMENES, completar, en_el_regimen, marcados, periodos_de
+from motor.haber_inicial import reune_los_de_anses
 from motor.prorrateo_docente import REQUISITO_PRORRATEO, REQUISITO_PRORRATEO_CON_DIFERENCIALES
+from motor.reciprocidad import (
+    REQUISITO_CAJA,
+    Reciprocidad,
+    con_la_caja,
+    repartir_entre_cajas,
+)
 from motor.regimenes_diferenciales import meses_de, restar
 from motor.regimenes_especiales import (
     CON_LIMITE,
@@ -255,11 +262,18 @@ def _de_alternativa(
         haber=resultado.haber_inicial,
         total_mensual=resultado.total_mensual,
         a_confirmar=(),
-        notas=alternativa.notas,
+        notas=(*_de_las_cajas(resultado.reciprocidad), *alternativa.notas),
         norma=alternativa.norma,
         fuente_url=alternativa.fuente_url,
         solicitud=solicitud,
     )
+
+
+def _de_las_cajas(reciprocidad: Reciprocidad | None) -> tuple[str, ...]:
+    """Cómo entra la otra caja en la vía. Con una provincial ya lo dice el requisito."""
+    if reciprocidad is None or reciprocidad.sistema == "decreto_ley_9316":
+        return ()
+    return (reciprocidad.explicacion,)
 
 
 def _de_puam(alternativa: Alternativa) -> Via:
@@ -332,11 +346,9 @@ def _especial(
     if sin_base:
         verificar_datos_docentes(propia)
         faltan.insert(0, campo_base(regimen))
-        requisitos, haber, total = (
-            requisitos_regimen_especial(propia, computar(s.servicios)).requisitos,
-            None,
-            None,
-        )
+        contados, reciprocidad = repartir_entre_cajas(propia, reune_los_de_anses)
+        propios = requisitos_regimen_especial(contados, computar(contados.servicios)).requisitos
+        requisitos, haber, total = con_la_caja(propios, reciprocidad), None, None
     else:
         resultado = calcular(propia)
         requisitos, haber, total = (
@@ -344,11 +356,13 @@ def _especial(
             resultado.haber_inicial,
             resultado.total_mensual,
         )
+        reciprocidad = resultado.reciprocidad
     porcentaje = formato.decimal_coma(definicion.porcentaje).rstrip("0").rstrip(",")
     que_base = "promedio de las 120 remuneraciones" if regimen in CON_LIMITE else "cargo"
     notas = [f"Paga el haber general más un suplemento hasta el {porcentaje} % del {que_base}."]
     if en_el_regimen(s.servicios, regimen):
         notas.append(NOTA_DE_LOS_SERVICIOS.format(anios=_anios_en_palabras(propia)))
+    notas.extend(_de_las_cajas(reciprocidad))
     if regimen == "docente":
         notas.append(NOTA_DOCENTE)
         if not _termina_en(s.servicios, regimen):
@@ -385,7 +399,10 @@ def _ley_27675(s: SolicitudHaberInicial, calcular) -> Via:
         haber=resultado.haber_inicial,
         total_mensual=resultado.total_mensual,
         a_confirmar=(),
-        notas=tuple(ley_27675.avisos(solicitud, computar(s.servicios))),
+        notas=(
+            *_de_las_cajas(resultado.reciprocidad),
+            *ley_27675.avisos(solicitud, computar(s.servicios)),
+        ),
         norma="Ley 27.675 arts. 24 a 28 · Res. SSS 42/2022",
         fuente_url=ley_27675.FUENTE_URL,
         solicitud=solicitud,
@@ -432,6 +449,8 @@ def encuadrar(
         advertencias.append(
             AVISO_VARIOS_ESPECIALES.format(regimenes=" y ".join([", ".join(lista[:-1]), lista[-1]]))
         )
+    if general.reciprocidad is not None:
+        advertencias.extend(general.reciprocidad.advertencias)
     meses, clases = clases_de(s.servicios)
     resultado = ResultadoEncuadre(
         periodo_alta=s.periodo_alta,
@@ -463,6 +482,10 @@ def _resumen(r: ResultadoEncuadre) -> str:
         f" Falta un dato para evaluar la {v.nombre}." for v in r.vias if v.sin_evaluar
     )
     if not cumplen:
+        general = next(v for v in r.vias if v.codigo == "general")
+        otra = next((q for q in general.requisitos if q.requisito == REQUISITO_CAJA), None)
+        if otra is not None and not otra.cumple:
+            return f"ANSES no otorga ninguna jubilación con estos servicios. {otra.detalle}"
         return (
             "Con estos datos no se cumplen los requisitos de ninguna jubilación."
             + (" Queda la PUAM, a confirmar." if puam.disponible else "")

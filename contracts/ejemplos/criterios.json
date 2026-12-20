@@ -1,5 +1,5 @@
 {
-  "summary": "Registro vigente: 63 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
+  "summary": "Registro vigente: 65 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
   "value": {
     "criterios": [
       {
@@ -90,6 +90,24 @@
         "norma": "Ley 24.241 art. 22 bis (Decreto 475/2021) · Ley 27.675 arts. 25 y 28",
         "estado": "pendiente",
         "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-368130/texto",
+        "issue": 15
+      },
+      {
+        "id": "CAJA_OTORGANTE_POR_TIEMPO",
+        "nombre": "Caja otorgante por el tiempo exacto",
+        "descripcion": "Con servicios en una caja provincial o municipal otorga la que tiene más tiempo con aportes, en meses y días; solo con el mismo tiempo elige el afiliado. Los meses de la Ley 24.476 cuentan en ANSES (Res. SSS 16/2010 art. 2) y los de la Ley 27.705 no. La norma habla de «cantidad de años».",
+        "norma": "Ley 24.241 art. 168 · Decreto-Ley 9316/46 · Decreto 78/94 ap. 3",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-639/actualizacion",
+        "issue": 15
+      },
+      {
+        "id": "PRORRATA_CAJA_PROFESIONAL",
+        "nombre": "Parte de ANSES con una caja profesional",
+        "descripcion": "El haber teórico de ANSES cuenta todos los años como propios, y ANSES paga la proporción de los suyos: la PBU en proporción más la PC y la PAP de los años en ANSES. No rige el haber mínimo y el máximo va en proporción. La norma, de 1981, no nombra la PBU, la PC ni la PAP.",
+        "norma": "Res. SSS 363/81 arts. 5 y 7",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-61660/texto",
         "issue": 15
       },
       {

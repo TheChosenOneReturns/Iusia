@@ -24,6 +24,8 @@ import { HistoryDocumentInput } from './HistoryDocumentInput'
 import { moratoriumRegimes, zonasAustrales, type ZonaAustral } from './caseLabels'
 import { ControlDeServicios } from './ControlDeServicios'
 import { ServiceClassField } from './ServiceClassField'
+import { ServiceFundField } from './ServiceFundField'
+import { fundName } from './serviceFund'
 import { ShellLink } from '../../components/layout/ShellLink'
 import { controlarServicios, esTipoDeServicio } from './coberturaDeServicios'
 import { SpecialRegimeFields } from './SpecialRegimeFields'
@@ -54,6 +56,8 @@ const sexOptions = { mujer: 'Mujer', varon: 'Varón' }
 const mockExampleNotes = {
   jubilacion_ley_27675: 'Con la jubilación de la Ley 27.675, muestra el ejemplo de un varón de 52 años con 22 de servicios.',
   jubilacion_ley_27675_con_hijos: 'Con la jubilación de la Ley 27.675 y tareas de cuidado, muestra el ejemplo de una mujer con 18 años de servicios y dos hijos.',
+  caja_provincial: 'Con servicios en una caja provincial, muestra el ejemplo de 20 años en ANSES y 12 en la provincia.',
+  caja_profesional: 'Con servicios en la caja de una profesión, muestra el ejemplo de 20 años en ANSES y 12 en esa caja.',
   regimen_docente: 'Con la remuneración del cargo al cese, muestra el ejemplo docente.',
   docente_con_prorrateo: 'Con menos años docentes de los que pide la ley, muestra el ejemplo de 15 años docentes y 14 en un comercio.',
   docente_con_diferenciales: 'Con años docentes y servicios diferenciales, muestra el ejemplo de 12 años docentes, 10 en una mina y 8 en un comercio.',
@@ -303,6 +307,7 @@ function CaseReview({ request }: { request: CaseRequest }) {
           {request.servicios.map((service, index) => (
             <li key={index}>
               {formatIsoDate(service.desde)} al {formatIsoDate(service.hasta)} · {serviceTypes[service.tipo]} · {service.con_aportes ? 'Con aportes' : 'Sin aportes'}
+              {service.caja && ` · ${fundName(service.caja, service.caja_nombre)}`}
               {service.moratoria && ' · Por moratoria'}
               {service.moratoria && service.regimen_moratoria && ` (${moratoriumRegimes[service.regimen_moratoria]})`}
               {service.regimen_diferencial && ' · '
@@ -663,6 +668,7 @@ export function CaseWizard({
       ...Object.keys(change).map((key) => 'servicios.' + index + '.' + key), 'servicios.' + index + '.hasta',
       // La moratoria y el tipo cambian lo que se le exige al régimen del servicio.
       'servicios.' + index + '.regimen_diferencial', 'servicios.' + index + '.regimen_especial',
+      'servicios.' + index + '.caja', 'servicios.' + index + '.caja_nombre',
       ...('regimen_diferencial' in change ? ['actividad_diferencial', 'fecha_solicitud', 'requisitos_diferenciales'] : []),
     )
     if ('regimen_diferencial' in change) clearErrors('servicios')
@@ -1059,6 +1065,8 @@ export function CaseWizard({
                             value={esTipoDeServicio(service.tipo) ? service.tipo : ''}
                             emptyLabel={esTipoDeServicio(service.tipo) ? undefined : 'Elegí el tipo de servicio'}
                             error={errors['servicios.' + index + '.tipo']} onChange={(tipo) => changeService(index, { tipo })} />
+                          <ServiceFundField id={'servicio-caja-' + service.id} service={service} errors={errors} path={'servicios.' + index}
+                            onChange={(change) => changeService(index, change)} />
                           <ServiceClassField id={'servicio-regimen-' + service.id} service={service} errors={errors} path={'servicios.' + index}
                             onChange={(change) => changeService(index, change)} />
                           <label className="flex min-h-12 items-center gap-2 self-end">
@@ -1067,15 +1075,17 @@ export function CaseWizard({
                               onChange={(event) => changeService(index, { con_aportes: event.target.checked })} />
                             Con aportes
                           </label>
-                          <label className="flex min-h-12 items-center gap-2 self-end">
-                            <input name={'moratoria-' + service.id} type="checkbox" checked={service.moratoria ?? false}
-                              className="size-5 accent-accent"
-                              onChange={(event) => changeService(index, {
-                                moratoria: event.target.checked || undefined,
-                                regimen_moratoria: undefined,
-                              })} />
-                            Por moratoria
-                          </label>
+                          {!service.caja && (
+                            <label className="flex min-h-12 items-center gap-2 self-end">
+                              <input name={'moratoria-' + service.id} type="checkbox" checked={service.moratoria ?? false}
+                                className="size-5 accent-accent"
+                                onChange={(event) => changeService(index, {
+                                  moratoria: event.target.checked || undefined,
+                                  regimen_moratoria: undefined,
+                                })} />
+                              Por moratoria
+                            </label>
+                          )}
                           {service.moratoria && (
                             <CaseSelect<keyof typeof moratoriumRegimes | ''> id={'servicio-moratoria-' + service.id} label="Régimen de la moratoria"
                               options={moratoriumRegimes} emptyLabel="Sin indicar" error={errors['servicios.' + index + '.regimen_moratoria']}

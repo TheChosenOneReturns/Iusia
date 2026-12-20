@@ -113,6 +113,9 @@ export const serviceSchema = z.object({
   regimen_especial: z.enum(['docente', 'docente_universitario', 'investigador', 'magistrado', 'servicio_exterior']).optional(),
   frente_a_alumnos: z.literal(true).optional(),
   escuela_desfavorable: z.literal(true).optional(),
+  /** Dónde se hicieron los aportes: solo viaja si no es ANSES (contrato T-172). */
+  caja: z.enum(['provincial', 'profesional']).optional(),
+  caja_nombre: z.string().trim().min(1, 'Escribí el nombre de la caja o dejalo vacío.').max(80, 'El nombre de la caja puede tener hasta 80 letras.').optional(),
 }).refine(
   ({ desde, hasta }) => desde <= hasta,
   { path: ['hasta'], message: 'El fin debe ser igual o posterior al inicio.' },
@@ -126,6 +129,12 @@ export const serviceSchema = z.object({
 ).refine(
   ({ tipo, regimen_especial }) => !regimen_especial || tipo === 'dependencia',
   { path: ['regimen_especial'], message: 'Los servicios de un régimen especial son en relación de dependencia.' },
+).refine(
+  ({ caja, moratoria }) => !(caja && moratoria),
+  { path: ['caja'], message: 'Un período por moratoria de ANSES no es un servicio en otra caja.' },
+).refine(
+  ({ caja, tipo, regimen_diferencial }) => caja !== 'profesional' || (tipo === 'autonomo' && !regimen_diferencial),
+  { path: ['caja'], message: 'Los servicios en una caja profesional son autónomos y sin régimen diferencial.' },
 )
 
 /** Repara borradores que guardaron el régimen después de desmarcar el período. */

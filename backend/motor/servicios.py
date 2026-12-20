@@ -69,6 +69,17 @@ def texto_meses(dias: int | Fraction) -> str:
     return f"{texto} {'mes' if valor == 1 else 'meses'}"
 
 
+def texto_tiempo(meses: int) -> str:
+    """Para los textos: "1 año", "58 años y 2 meses", "4 meses"."""
+    anios, resto = divmod(meses, 12)
+    partes = []
+    if anios or not resto:
+        partes.append("1 año" if anios == 1 else f"{anios} años")
+    if resto:
+        partes.append("1 mes" if resto == 1 else f"{resto} meses")
+    return " y ".join(partes)
+
+
 def anios_por_dias(dias: int | Fraction) -> int:
     """Cada año o fracción mayor de seis meses cuenta como un año (Ley 24.241 art. 24)."""
     anios, resto = divmod(dias, 360)

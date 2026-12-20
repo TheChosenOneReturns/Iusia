@@ -244,6 +244,15 @@ A la derecha, la **ficha en carga** resume lo cargado (prestación, criterio, pe
 - **Qué cubren los servicios** muestra, antes de calcular, los meses con aportes, los huecos, los meses con más de un trabajo y los importes que faltan. Un hueco puede ser un trabajo sin cargar: revisalo, o mirá en Moratoria si se puede regularizar. Cuenta meses cargados; si alcanzan para jubilarse lo dice el cálculo.
 - **Importar servicios desde CSV** suma filas desde un archivo con columnas `desde`, `hasta`, `tipo` y `con_aportes` (sí o no); `regimen_diferencial` y `moratoria` son opcionales.
 
+#### Aportes en otra caja
+
+Si una parte de los servicios fue en una caja que no es ANSES, elegí la **caja** en cada servicio.
+
+- **Provincial o municipal.** Otorga una sola caja: la que tiene más tiempo con aportes. Si es ANSES, computa todos los años, así que cargá también las remuneraciones de la otra caja. Si es la provincia, el haber de Iusia es solo una referencia. Si la provincia le transfirió su caja a la Nación, elegí ANSES.
+- **De una profesión,** como abogados o médicos. Cada caja paga su parte. Iusia calcula la de ANSES y dice qué porcentaje es. Si los años de ANSES alcanzan solos, ANSES paga el haber completo y esos servicios no se cuentan.
+
+El resultado lo explica en **Servicios en más de una caja**.
+
 ### Paso 3 · Remuneraciones
 
 Elegí el **origen de los importes**:

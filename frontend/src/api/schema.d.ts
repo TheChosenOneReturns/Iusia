@@ -2018,6 +2018,12 @@ export interface components {
              * @default false
              */
             escuela_desfavorable?: boolean;
+            caja?: components["schemas"]["Caja"];
+            /**
+             * @description Nombre de la caja, para mostrarlo y para distinguir dos del mismo tipo: los servicios con el mismo tipo y
+             *     el mismo nombre son de una sola caja. Solo con una `caja` que no sea `anses` (si no, 422).
+             */
+            caja_nombre?: string;
             /**
              * @description Horas de vuelo efectivo de este servicio, por función. Solo con la actividad `decreto_4257_art3` (si no,
              *     422). Cada `horas_por_anio` de la categoría suma un año de servicios para los requisitos (Decreto 4257/68
@@ -2025,6 +2031,20 @@ export interface components {
              */
             horas_vuelo?: components["schemas"]["HorasVuelo"][];
         };
+        /**
+         * @description Caja en la que se hicieron los aportes del servicio (T-172).
+         *     - `anses`: la Nación, y las provincias que le transfirieron su régimen. Es la de todo servicio que no diga otra.
+         *     - `provincial`: una caja provincial o municipal de la reciprocidad (Decreto-Ley 9316/46). Otorga una sola caja,
+         *       la que tiene más tiempo con aportes, y computa todos los servicios como propios (Ley 24.241 art. 168).
+         *     - `profesional`: la caja de una profesión, como abogados o médicos. Cada caja paga su parte (Res. SSS 363/81). Solo con
+         *       `tipo: autonomo` y sin `regimen_diferencial` (si no, 422).
+         *
+         *     Con `moratoria`, solo `anses` (si no, 422). Si ningún servicio con aportes es de ANSES, 422. `/v1/moratoria` cuenta los
+         *     servicios de todas las cajas, sin distinguirlas.
+         * @default anses
+         * @enum {string}
+         */
+        Caja: "anses" | "provincial" | "profesional";
         HorasVuelo: {
             categoria: components["schemas"]["CategoriaHorasVuelo"];
             /** @description Horas enteras de vuelo efectivo. */
@@ -3032,6 +3052,55 @@ export interface components {
             /** @description Dónde lo dispone la sentencia (considerando o punto resolutivo). */
             fuente: string;
         };
+        /**
+         * @description Cómo se reparte el beneficio entre las cajas (T-172). Solo viene con servicios con aportes fuera de ANSES. Los dos
+         *     sistemas rigen hasta que opere el Convenio 49/05 (Res. MTEySS 833/2006) y se excluyen entre sí.
+         */
+        Reciprocidad: {
+            /**
+             * @description - `decreto_ley_9316`: hay una caja provincial o municipal. Otorga una sola, y `requisitos` suma "Caja otorgante".
+             *     - `resolucion_363`: hay una caja profesional y sus años hacen falta. Cada caja paga su parte. `haber_inicial` es
+             *       la de ANSES, en `prorrata`: la PBU en proporción más la PC y la PAP de los años en ANSES, sin haber mínimo y
+             *       con el máximo en proporción (criterio `PRORRATA_CAJA_PROFESIONAL`). `anios_computados` trae solo los de
+             *       ANSES. No vienen el suplemento del art. 125 bis, el bono ni `criterios_judiciales`.
+             *     - `sin_convenio`: hay una caja profesional y sus servicios no se cuentan, porque los requisitos se cumplen sin
+             *       ella (art. 13) o porque la prestación no es la jubilación ordinaria del régimen general (art. 1). ANSES paga
+             *       el haber completo con sus años.
+             * @enum {string}
+             */
+            sistema: "decreto_ley_9316" | "resolucion_363" | "sin_convenio";
+            /**
+             * @description Quién dicta el beneficio. Con `decreto_ley_9316`, la caja con más tiempo con aportes; con el mismo, `a_opcion`
+             *     (criterio `CAJA_OTORGANTE_POR_TIEMPO`). Con `resolucion_363`, cualquiera con 10 años o más y, sin ninguna, la de
+             *     más tiempo (art. 3): ahí solo dice dónde se hace el trámite, y ANSES paga su parte igual.
+             * @enum {string}
+             */
+            otorga: "anses" | "otra_caja" | "a_opcion";
+            /** @description ANSES primero. */
+            cajas: {
+                caja: components["schemas"]["Caja"];
+                /** @description El `caja_nombre` de sus servicios, si se cargó. */
+                nombre?: string;
+                /**
+                 * @description Meses con aportes en la caja, cada uno una sola vez. Un mes en dos cajas figura en las dos. Con
+                 *     `decreto_ley_9316`, sin los de la Ley 27.705.
+                 */
+                meses: number;
+                puede_otorgar: boolean;
+            }[];
+            /** @description Texto para mostrar tal cual. */
+            explicacion: string;
+            /** @description Solo con `resolucion_363`. */
+            prorrata?: {
+                meses_anses: number;
+                /** @description Los de todas las cajas, cada mes una sola vez. */
+                meses_total: number;
+                porcentaje: components["schemas"]["Porcentaje"];
+            };
+            norma: string;
+            /** Format: uri */
+            fuente_url: string;
+        };
         HaberInicialResultado: {
             periodo_alta: components["schemas"]["Periodo"];
             /** @description Haber final, ya acotado por los topes. */
@@ -3050,6 +3119,7 @@ export interface components {
             tope_aplicado: "ninguno" | "minimo" | "maximo";
             regimen_especial?: components["schemas"]["RegimenEspecialResultado"];
             regimen_diferencial?: components["schemas"]["RegimenDiferencialResultado"];
+            reciprocidad?: components["schemas"]["Reciprocidad"];
             componentes: {
                 pbu: components["schemas"]["Monto"];
                 pc: components["schemas"]["Monto"];
@@ -3129,6 +3199,9 @@ export interface components {
              *     `advertencias` suma lo que la API no puede evaluar: la incompatibilidad con el trabajo en relación de
              *     dependencia (art. 27), la condición de la hepatitis (art. 24) y los servicios que no valen o que paga otra
              *     caja (Res. SSS 42/2022 arts. 1 inc. b y 2).
+             *
+             *     Con servicios en una caja provincial o municipal se suma "Caja otorgante" en cualquier prestación. No se cumple
+             *     si otorga esa caja: el haber queda como referencia y no hay `alternativas`.
              */
             requisitos: components["schemas"]["Requisito"][];
             trazabilidad: components["schemas"]["Paso"][];

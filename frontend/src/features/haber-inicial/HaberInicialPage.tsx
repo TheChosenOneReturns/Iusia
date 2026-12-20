@@ -9,6 +9,7 @@ import {
   CloudUpload,
   FileSpreadsheet,
   Gavel,
+  Building2,
   Landmark,
   ListChecks,
   Route,
@@ -62,6 +63,8 @@ import { RemuneracionesExport } from './RemuneracionesExport'
 import { regimenDelResultado } from '../movilidad/regimenMovil'
 import { admiteFechasDeCese } from './fechasDeCese'
 import { HaberModulo } from './HaberModulo'
+import { CajasSection } from '../reciprocidad/CajasSection'
+import { notaDelImporte, otorgaOtraCaja, resumenDeCajas } from '../reciprocidad/reciprocidad'
 
 /** Cada dato de `regimen_diferencial` con el formato de su tipo: decimales con coma y fechas DD/MM/AAAA. */
 function detailText(value: DifferentialDetail[1], kind: DifferentialDetail[2]) {
@@ -457,6 +460,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
     'comparacion-section': true,
     'requisitos-section': !cumpleRequisitos,
     'vias-section': Boolean(viaDelRegimenGeneral(result?.alternativas)),
+    'cajas-section': true,
   }))
   const [prevResult, setPrevResult] = useState(result)
   if (prevResult !== result) {
@@ -553,6 +557,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
       ...(result.requisitos.length > 0 || result.advertencias.length > 0
         ? [{ id: 'requisitos-section', label: 'Requisitos y avisos', count: result.requisitos.length || result.advertencias.length }]
         : []),
+      ...(result.reciprocidad ? [{ id: 'cajas-section', label: 'Otras cajas', count: result.reciprocidad.cajas.length }] : []),
       ...(hasMonthlyPayment(result) ? [{ id: 'cobro-mensual-section', label: 'Cobro del mes' }] : []),
       ...(result.alternativas?.length ? [{ id: 'vias-section', label: 'Otras vías', count: result.alternativas.length }] : []),
       ...(result.criterios_judiciales?.length
@@ -659,7 +664,9 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                   </div>
                   {!cumpleRequisitos && (
                     <p className="m-0 text-sm text-white">
-                      <strong>Importe de referencia.</strong> {result.requisitos.length
+                      <strong>Importe de referencia.</strong> {otorgaOtraCaja(result.reciprocidad)
+                        ? 'El beneficio lo otorga otra caja, con su propia ley. ANSES solo reconoce sus servicios.'
+                        : result.requisitos.length
                         ? 'Faltan requisitos de la prestación solicitada. Este importe no confirma el cobro.'
                         : 'La respuesta no informa requisitos evaluados. Revisá el derecho antes de usar este importe.'}
                     </p>
@@ -679,6 +686,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                     </div>
                   )}
                   <VerdictAmount amount={result.haber_inicial} source={result} seal={`Datos de ${formatPeriodo(result.version_datos)}`} />
+                  {notaDelImporte(result.reciprocidad) && <p className="m-0 text-sm font-semibold text-white">{notaDelImporte(result.reciprocidad)}</p>}
                   {!embedded && (
                     <VerFundamento titulo="Haber inicial" importe={result.haber_inicial} paso={pasoDelImporte(result.trazabilidad, result.haber_inicial)}
                       nota={cumpleRequisitos ? undefined : 'Importe de referencia: no confirma el cobro. Faltan requisitos, o la respuesta no los informa.'}
@@ -810,6 +818,21 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                     </div>
                   )}
                 </section>
+              </HaberModulo>
+            )}
+
+            {result.reciprocidad && (
+              <HaberModulo
+                anchorTarget="cajas-section"
+                title="Servicios en más de una caja"
+                summary={resumenDeCajas(result.reciprocidad)}
+                icon={Building2}
+                badge={<StatusPill tone={otorgaOtraCaja(result.reciprocidad) || result.reciprocidad.prorrata ? 'warning' : 'official'}>{result.reciprocidad.cajas.length}</StatusPill>}
+                open={isModuleOpen('cajas-section')}
+                onToggle={() => toggleModule('cajas-section')}
+                embedded={embedded}
+              >
+                <CajasSection reciprocidad={result.reciprocidad} />
               </HaberModulo>
             )}
 
