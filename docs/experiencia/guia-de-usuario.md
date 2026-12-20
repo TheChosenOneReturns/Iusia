@@ -205,6 +205,8 @@ A la derecha, la **ficha en carga** resume lo cargado (prestación, criterio, pe
 1. **Importar la Historia Laboral** (opcional): soltá el PDF de Mi ANSES o fotos de sus páginas. Se lee en tu navegador: el archivo no sale de tu equipo.
    - Iusia propone servicios y remuneraciones sacados de la evidencia de aportes, cada uno marcado como **listo**, **para revisar** (con su motivo) u **omitido**.
    - Revisá la lista, elegí qué incorporar y tocá **Agregar al caso**: los servicios y las remuneraciones entran directo, sin bajar ni subir ningún CSV. Nada entra solo si está para revisar.
+   - **Compará con el original sin salir:** tocá **pág. 2** al lado de un dato y vas a ver esa página con el renglón resaltado. **Ver el original** recorre el documento entero. En el teléfono, **Volver a los datos** te devuelve a la lista. El archivo no se guarda: al cerrar la revisión deja de verse.
+   - Una foto girada se endereza sola y Iusia te lo avisa. Si un archivo no se puede leer, tocá **Volver a intentar** o **Cargar los datos a mano**.
    - Iusia propone el **nombre del caso** (el apellido y nombre del documento) y la **fecha de cese** (el fin del último servicio con aportes). Destildá lo que no quieras usar. El DNI y el CUIL no se guardan.
    - Un plan de pagos (moratoria) aparece como un aviso, no como cientos de filas.
    - Después, la importación queda como una línea con lo que agregaste y **Importar otra**.

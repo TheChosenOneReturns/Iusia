@@ -51,6 +51,17 @@ Reglas:
 - **Contexto:** hasta T-149, la operación responde 404 `SIN_DATOS`.
 - **Pendiente para la otra parte:** revisar el contrato.
 
+### 2026-12-19 · humano/e2-01-lector-documentos · E2-01, el original al lado de lo leído (#431, PR #432, pedido por el humano)
+
+- **Contexto:** primera tarea de la etapa 2 del Plan maestro, en una rama `humano/` porque toca `frontend/`. [Documento](docs/plan-maestro/lector-documentos-e2-01.md) y [relevo](docs/plan-maestro/relevos/2026-12-20-0121-E2-01.md).
+- **Decisión:** el lector pasa de `features/caso/readHistoryDocument.ts` a `lib/documentos/leerDocumento.ts`. Cada renglón trae su lugar en la página, y cada servicio, remuneración y omitido, los renglones de los que sale (`lineas`). `VisorDeDocumento` los muestra resaltados. Una pantalla nueva que lea documentos usa estas piezas.
+- **Decisión:** nada del original ni de las posiciones entra al caso ni viaja. Se dibuja desde el archivo elegido y se libera al cerrar.
+- **Decisión:** una foto girada se detecta por la forma de las palabras. Tesseract lee igual una página acostada hacia la derecha, pero con las palabras más altas que anchas: la confianza sola no alcanza para saberlo.
+- **Arreglo:** en el teléfono, la revisión de la Historia Laboral no dejaba lugar para la lista. Ahora ocupa toda la pantalla.
+- **Arreglo:** la prueba de privacidad de E1-03 (`playwright.historia.config.ts`) fallaba en `main`. El CI no la corre: hay que correrla al tocar la importación.
+- **Verificación:** 669 unitarias, 67 e2e con Prism y 8 de 8 con el lector real en Chrome (PDF, fotos giradas, archivo dañado, cancelación, privacidad y 360 px).
+- **Pendiente:** E2-02 necesita contrato y motor. El haber ordinario de un recibo es una suma de renglones (PBU, PC, PAP, complemento) menos la quita del art. 9, y el frontend no calcula importes.
+
 ### 2026-12-19 · humano/t147-frontend-puam-a-confirmar · la pantalla usa las condiciones de la API (T-147, #404)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-145 (#428) y T-146 (#429): es la que se mergea, con «Create a merge commit». [Relevo](docs/plan-maestro/relevos/2026-12-20-0006-E1-02.md).

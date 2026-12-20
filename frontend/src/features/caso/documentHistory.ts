@@ -1,3 +1,4 @@
+import type { DocumentLine } from '../../lib/documentos/tipos'
 import type { PayInput, ServiceInput } from './caseDraft'
 
 /**
@@ -17,7 +18,7 @@ import type { PayInput, ServiceInput } from './caseDraft'
  * Lo que el resumen informa sin evidencia de aportes queda como servicio sin aportes, para revisar.
  */
 
-export type DocumentLine = { page: number; text: string; origen?: 'texto' | 'ocr' }
+export type { DocumentLine }
 
 export type Estado = 'lista' | 'revisar'
 export type TipoEmpleo = 'dependencia' | 'casas_particulares' | 'autonomo' | 'moratoria'
@@ -25,6 +26,8 @@ export type TipoEmpleo = 'dependencia' | 'casas_particulares' | 'autonomo' | 'mo
 export interface FilaDocumento<T> {
   id: string
   page: number
+  /** Los renglones de los que sale el dato, por su lugar en la lectura: sirven para mostrarlos en el original. */
+  lineas: number[]
   /** Empleador o actividad, tal como figura en el documento. */
   origen: string
   cuit?: string
@@ -36,6 +39,7 @@ export interface FilaDocumento<T> {
 
 export interface Omitida {
   page: number
+  lineas: number[]
   seccion: string
   texto: string
   motivo: string
@@ -220,6 +224,7 @@ const pareceDato = new RegExp(`${PERIODO}|${CUIT}`)
 
 interface Mensual {
   page: number
+  linea: number
   nombre: string
   cuit: string
   codigos: string[]
@@ -229,11 +234,11 @@ interface Mensual {
   sac: string
 }
 
-interface Resumen { page: number; nombre: string; id: string; desde: string; hasta?: string; tipo: TipoEmpleo }
-interface Anterior { page: number; cuenta: string; desde: string; hasta: string; meses: number }
-interface Pago { page: number; contexto: Contexto; periodo: string }
-interface Moratoria { page: number; nombre: string; desde: string; hasta?: string; etiqueta: string }
-interface CuotaPlan { periodo: string; acreditada: boolean }
+interface Resumen { page: number; linea: number; nombre: string; id: string; desde: string; hasta?: string; tipo: TipoEmpleo }
+interface Anterior { page: number; linea: number; cuenta: string; desde: string; hasta: string; meses: number }
+interface Pago { page: number; linea: number; contexto: Contexto; periodo: string }
+interface Moratoria { page: number; linea: number; nombre: string; desde: string; hasta?: string; etiqueta: string }
+interface CuotaPlan { linea: number; periodo: string; acreditada: boolean }
 
 /**
  * Moratorias de la Ley 27.705 por el nombre del resumen (cortado a 30 caracteres). Las dos van al servicio como
@@ -259,7 +264,7 @@ export const notaAguinaldoSinSeparar = 'Junio o diciembre con REM. IMP. SS cerca
 
 // --- ANSES -----------------------------------------------------------------------------------------
 
-type Linea = { page: number; text: string; clave: string }
+type Linea = { page: number; linea: number; text: string; clave: string }
 
 function leerAnses(lineas: Linea[], doc: HistoryDocument) {
   const resumen: Resumen[] = []
@@ -274,12 +279,14 @@ function leerAnses(lineas: Linea[], doc: HistoryDocument) {
   let columnasMensuales = false
   // Secciones informativas (plan de pagos, desempleo…): se resumen en un renglón por sección, no uno por fila.
   let tituloInformativo = ''
-  const informativos = new Map<string, { page: number; filas: number; periodos: string[] }>()
+  const informativos = new Map<string, { page: number; lineas: number[]; periodos: string[] }>()
+  let actual = 0
 
   const omitir = (page: number, texto: string, motivo: string) =>
-    doc.omitidas.push({ page, seccion: nombresSeccion[seccion === 'pagos' ? contexto : seccion], texto, motivo })
+    doc.omitidas.push({ page, lineas: [actual], seccion: nombresSeccion[seccion === 'pagos' ? contexto : seccion], texto, motivo })
 
-  for (const { page, text, clave } of lineas) {
+  for (const { page, linea, text, clave } of lineas) {
+    actual = linea
     if (/^\d+ ?\/ ?\d+$/.test(text)) continue // número de página
     if (clave.startsWith('apellido y nombre')) {
       const nombre = text.match(filaNombre)?.[1]?.replace(/[:/]+$/, '').trim()
@@ -318,9 +325,9 @@ function leerAnses(lineas: Linea[], doc: HistoryDocument) {
         const hasta = fila?.hasta && fila.hasta !== '-' ? periodo(fila.hasta) : undefined
         const etiqueta = fila && moratoriaDelResumen(fila.nombre)
         if (fila && desde && etiqueta) {
-          moratorias.push({ page, nombre: fila.nombre, desde, hasta, etiqueta })
+          moratorias.push({ page, linea, nombre: fila.nombre, desde, hasta, etiqueta })
         } else if (partes && desde) {
-          resumen.push({ page, nombre: partes[1], id: partes[2], desde, hasta, tipo: tipoDelResumen(partes[1]) })
+          resumen.push({ page, linea, nombre: partes[1], id: partes[2], desde, hasta, tipo: tipoDelResumen(partes[1]) })
         } else if (pareceDato.test(text)) {
           omitir(page, text, 'No se pudieron separar las columnas del resumen.')
         }
@@ -346,7 +353,7 @@ function leerAnses(lineas: Linea[], doc: HistoryDocument) {
         const [, cuenta, anio, , d1, m1, d2, m2, meses] = partes
         const desde = fecha(`${d1}/${m1}/${anio}`)
         const hasta = fecha(`${d2}/${m2}/${anio}`)
-        if (desde && hasta && desde <= hasta) anteriores.push({ page, cuenta, desde, hasta, meses: Number(meses) })
+        if (desde && hasta && desde <= hasta) anteriores.push({ page, linea, cuenta, desde, hasta, meses: Number(meses) })
         else omitir(page, text, 'Fechas del año ilegibles o fuera de orden.')
         break
       }
@@ -364,14 +371,14 @@ function leerAnses(lineas: Linea[], doc: HistoryDocument) {
         } else if (!mes || !imponible || !especial || !sac || Number(dias) > 31) {
           omitir(page, text, 'Período o importes ilegibles.')
         } else {
-          mensuales.push({ page, nombre, cuit, codigos: codigos.trim().split(' ').filter(Boolean), periodo: mes, imponible, especial, sac })
+          mensuales.push({ page, linea, nombre, cuit, codigos: codigos.trim().split(' ').filter(Boolean), periodo: mes, imponible, especial, sac })
         }
         break
       }
       case 'pagos': {
         const partes = text.match(filaPago)
         const mes = partes && periodo(partes[2])
-        if (partes && mes) pagos.push({ page, contexto, periodo: mes })
+        if (partes && mes) pagos.push({ page, linea, contexto, periodo: mes })
         else if (pareceDato.test(text)) omitir(page, text, 'No se pudieron separar las columnas del pago.')
         break
       }
@@ -388,10 +395,10 @@ function leerAnses(lineas: Linea[], doc: HistoryDocument) {
         if (seccion === 'plan') {
           const partes = text.match(filaPlan)
           const mes = partes && periodo(partes[1])
-          if (partes && mes) cuotas.push({ periodo: mes, acreditada: /\bacreditad/.test(palabras(partes[6])) })
+          if (partes && mes) cuotas.push({ linea, periodo: mes, acreditada: /\bacreditad/.test(palabras(partes[6])) })
         }
-        const seccionInformativa = informativos.get(tituloInformativo) ?? { page, filas: 0, periodos: [] }
-        seccionInformativa.filas += 1
+        const seccionInformativa = informativos.get(tituloInformativo) ?? { page, lineas: [], periodos: [] }
+        seccionInformativa.lineas.push(linea)
         for (const [, mes, anio] of text.matchAll(/\b(\d{1,2})\/(\d{4})\b/g)) seccionInformativa.periodos.push(`${anio}-${mes.padStart(2, '0')}`)
         informativos.set(tituloInformativo, seccionInformativa)
         break
@@ -403,12 +410,13 @@ function leerAnses(lineas: Linea[], doc: HistoryDocument) {
   }
 
   const planUsado = armarAnses(doc, { resumen, altas, anteriores, mensuales, pagos, moratorias, cuotas })
-  for (const [titulo, { page, filas, periodos }] of informativos) {
+  for (const [titulo, { page, lineas: renglones, periodos }] of informativos) {
+    const filas = renglones.length
     // El plan de una moratoria del resumen ya se incorporó con sus meses.
     if (planUsado && /^plan de pagos/i.test(titulo)) continue
     periodos.sort()
     const rango = periodos.length ? ` de ${formatoMes(periodos[0])} a ${formatoMes(periodos.at(-1)!)}` : ''
-    doc.omitidas.push({ page, seccion: titulo || nombresSeccion.otra, texto: `${plural(filas, 'renglón', 'renglones')}${rango}`, motivo: 'Registro informativo: no se incorpora solo. Revisalo con el original.' })
+    doc.omitidas.push({ page, lineas: renglones, seccion: titulo || nombresSeccion.otra, texto: `${plural(filas, 'renglón', 'renglones')}${rango}`, motivo: 'Registro informativo: no se incorpora solo. Revisalo con el original.' })
     if (/^plan de pagos/i.test(titulo)) {
       // Los renglones mezclan los meses regularizados y las cuotas: se dice el rango de períodos, sin llamarlos cuotas.
       doc.avisos.push({ nivel: 'info', texto: `Registra un plan de pagos de ${plural(filas, 'renglón', 'renglones')}${rango ? `, con períodos${rango}` : ''}: es una moratoria o una deuda regularizada, no remuneraciones. Si es una moratoria, revisala en Moratoria.` })
@@ -458,14 +466,14 @@ function armarAnses(doc: HistoryDocument, datos: {
     const origen = nombre(cuit, filas[0].nombre)
     for (const mensual of filas) {
       if (esCero(mensual.imponible) && esCero(mensual.especial)) {
-        doc.omitidas.push({ page: mensual.page, seccion: nombresSeccion.posteriores, texto: `${origen} · ${formatoMes(mensual.periodo)}`, motivo: 'REM. IMP. SS en cero: el mes no tiene remuneración sujeta a aportes.' })
+        doc.omitidas.push({ page: mensual.page, lineas: [mensual.linea], seccion: nombresSeccion.posteriores, texto: `${origen} · ${formatoMes(mensual.periodo)}`, motivo: 'REM. IMP. SS en cero: el mes no tiene remuneración sujeta a aportes.' })
         continue
       }
       if (esCero(mensual.imponible)) {
         // El empleador declaró el mes en un régimen especial: el aporte existe, pero el importe no es REM. IMP. SS.
         soloEspecial += 1
         doc.payments.push({
-          id: id('r'), page: mensual.page, origen, cuit, tipoEmpleo: 'dependencia', estado: 'revisar',
+          id: id('r'), page: mensual.page, lineas: [mensual.linea], origen, cuit, tipoEmpleo: 'dependencia', estado: 'revisar',
           row: {
             periodo: mensual.periodo, monto: mensual.especial, tipo: 'dependencia',
             ...(!esCero(mensual.sac) && centavos(mensual.sac) <= centavos(mensual.especial) ? { sac: mensual.sac } : {}),
@@ -475,7 +483,7 @@ function armarAnses(doc: HistoryDocument, datos: {
         continue
       }
       const fila: FilaDocumento<PayInput> = {
-        id: id('r'), page: mensual.page, origen, cuit, tipoEmpleo: 'dependencia', estado: 'lista',
+        id: id('r'), page: mensual.page, lineas: [mensual.linea], origen, cuit, tipoEmpleo: 'dependencia', estado: 'lista',
         row: { periodo: mensual.periodo, monto: mensual.imponible, tipo: 'dependencia' },
       }
       const otros = mensual.codigos.filter((codigo) => codigo !== 'C')
@@ -526,8 +534,9 @@ function armarAnses(doc: HistoryDocument, datos: {
       const fin = ultimo && relacion?.baja?.startsWith(hasta) ? relacion.baja : ultimoDia(hasta)
       const vigente = ultimo && !relacion?.baja && tope !== undefined && hasta >= mesAnterior(tope)
       const enEspecial = mesesEntre(desde, hasta).filter((mes) => especiales.has(mes)).length
+      const propias = filas.filter((fila) => fila.periodo >= desde && fila.periodo <= hasta)
       doc.services.push({
-        id: id('s'), page: filas[0].page, origen, cuit, tipoEmpleo: 'dependencia', estado: 'lista',
+        id: id('s'), page: propias[0].page, lineas: propias.map((fila) => fila.linea), origen, cuit, tipoEmpleo: 'dependencia', estado: 'lista',
         row: { desde: inicio, hasta: fin, tipo: 'dependencia', con_aportes: true },
         nota: [
           `${plural(mesesEntre(desde, hasta).length, 'mes', 'meses')} con aportes en el detalle mensual.`,
@@ -542,7 +551,7 @@ function armarAnses(doc: HistoryDocument, datos: {
 
   for (const anterior of anteriores) {
     doc.services.push({
-      id: id('s'), page: anterior.page, origen: nombre(anterior.cuenta, `Cuenta ${anterior.cuenta}`), cuit: anterior.cuenta,
+      id: id('s'), page: anterior.page, lineas: [anterior.linea], origen: nombre(anterior.cuenta, `Cuenta ${anterior.cuenta}`), cuit: anterior.cuenta,
       tipoEmpleo: 'dependencia', estado: 'lista',
       row: { desde: anterior.desde, hasta: anterior.hasta, tipo: 'dependencia', con_aportes: true },
       nota: `Año ${anterior.desde.slice(0, 4)} en la tabla anterior a 07/1994: ${plural(anterior.meses, 'mes trabajado', 'meses trabajados')}.`,
@@ -556,8 +565,9 @@ function armarAnses(doc: HistoryDocument, datos: {
     const { origen, tipo, clave } = etiquetas[contexto]
     for (const [desde, hasta] of tramos(propios.map((pago) => pago.periodo))) {
       const cantidad = mesesEntre(desde, hasta).length
+      const delTramo = propios.filter((pago) => pago.periodo >= desde && pago.periodo <= hasta)
       doc.services.push({
-        id: id('s'), page: propios[0].page, origen, tipoEmpleo: tipo,
+        id: id('s'), page: delTramo[0].page, lineas: delTramo.map((pago) => pago.linea), origen, tipoEmpleo: tipo,
         estado: tipo === 'autonomo' ? 'revisar' : 'lista',
         row: { desde: `${desde}-01`, hasta: ultimoDia(hasta), tipo: tipo === 'autonomo' ? 'autonomo' : 'dependencia', con_aportes: true },
         nota: tipo === 'autonomo'
@@ -580,13 +590,14 @@ function armarAnses(doc: HistoryDocument, datos: {
     })
     for (const [desde, hasta] of tramos(pagados)) {
       doc.services.push({
-        id: id('s'), page: entrada.page, origen: entrada.nombre, tipoEmpleo: 'moratoria', estado: 'lista', row: row(desde, hasta),
+        id: id('s'), page: entrada.page, lineas: [entrada.linea, ...cuotas.filter((cuota) => cuota.acreditada && cuota.periodo >= desde && cuota.periodo <= hasta).map((cuota) => cuota.linea)],
+        origen: entrada.nombre, tipoEmpleo: 'moratoria', estado: 'lista', row: row(desde, hasta),
         nota: `${plural(mesesEntre(desde, hasta).length, 'mes regularizado', 'meses regularizados')} con la ${entrada.etiqueta}, con el pago acreditado en el plan de pagos. Cuentan para el requisito de servicios, no para la PC ni la PAP (Ley 27.705, arts. 7 y 17).`,
       })
     }
     for (const [desde, hasta] of tramos(meses.filter((mes) => !acreditados.has(mes)))) {
       doc.services.push({
-        id: id('s'), page: entrada.page, origen: entrada.nombre, tipoEmpleo: 'moratoria', estado: 'revisar', row: row(desde, hasta),
+        id: id('s'), page: entrada.page, lineas: [entrada.linea], origen: entrada.nombre, tipoEmpleo: 'moratoria', estado: 'revisar', row: row(desde, hasta),
         nota: `El resumen lo informa como ${entrada.etiqueta}, pero el plan de pagos no muestra el pago acreditado de esos meses. Elegilo solo si está pago.`,
       })
     }
@@ -602,7 +613,7 @@ function armarAnses(doc: HistoryDocument, datos: {
     const sinEvidencia = mesesEntre(entrada.desde, fin).filter((mes) => !cubiertos.get(claveDe(entrada))?.has(mes))
     for (const [desde, hasta] of tramos(sinEvidencia)) {
       doc.services.push({
-        id: id('s'), page: entrada.page, origen: entrada.nombre, cuit: entrada.id.includes('-') ? entrada.id : undefined,
+        id: id('s'), page: entrada.page, lineas: [entrada.linea], origen: entrada.nombre, cuit: entrada.id.includes('-') ? entrada.id : undefined,
         tipoEmpleo: entrada.tipo, estado: 'revisar',
         row: { desde: `${desde}-01`, hasta: ultimoDia(hasta), tipo: entrada.tipo === 'autonomo' ? 'autonomo' : 'dependencia', con_aportes: false },
         nota: `El resumen lo informa de ${formatoMes(desde)} a ${formatoMes(hasta)}, pero el documento no detalla aportes para esos meses.`,
@@ -707,11 +718,11 @@ function periodoGenerico(texto: string): string | undefined {
 function leerGenerico(lineas: Linea[], doc: HistoryDocument) {
   let numero = 0
   const fechaGlobal = new RegExp(FECHA, 'g')
-  for (const { page, text } of lineas) {
+  for (const { page, linea, text } of lineas) {
     const fechas = [...text.matchAll(fechaGlobal)].map((match) => fecha(match[0])).filter((valor): valor is string => !!valor)
     if (fechas.length >= 2 && fechas[0] < fechas[1]) {
       doc.services.push({
-        id: `s-${++numero}`, page, origen: text.slice(0, 60), tipoEmpleo: 'dependencia', estado: 'revisar',
+        id: `s-${++numero}`, page, lineas: [linea], origen: text.slice(0, 60), tipoEmpleo: 'dependencia', estado: 'revisar',
         row: { desde: fechas[0], hasta: fechas[1], tipo: 'dependencia', con_aportes: false },
         nota: 'Formato no reconocido: confirmá que son las fechas del servicio y si hubo aportes.',
       })
@@ -726,7 +737,7 @@ function leerGenerico(lineas: Linea[], doc: HistoryDocument) {
       .filter((valor): valor is string => !!valor && !esCero(valor))
     if (!montos.length) continue
     doc.payments.push({
-      id: `r-${++numero}`, page, origen: text.slice(0, 60), tipoEmpleo: 'dependencia', estado: 'revisar',
+      id: `r-${++numero}`, page, lineas: [linea], origen: text.slice(0, 60), tipoEmpleo: 'dependencia', estado: 'revisar',
       row: { periodo: mes, monto: montos[0], tipo: 'dependencia' },
       nota: montos.length > 1
         ? `Formato no reconocido: se tomó el primero de ${montos.length} importes. Confirmá que sea la remuneración sujeta a aportes, sin aguinaldo.`
@@ -746,10 +757,10 @@ const marcasAnses = /^(?:resumen (?:de (?:la )?)?historia laboral|aportes en rel
 /** Lee los renglones de una Historia Laboral. Una fila dudosa nunca queda lista sola. */
 export function parseDocumentHistory(lines: readonly DocumentLine[]): HistoryDocument {
   const doc: HistoryDocument = { formato: 'desconocido', ocr: false, empleos: [], services: [], payments: [], omitidas: [], avisos: [] }
-  const lineas = lines.flatMap(({ page, text, origen }) => {
+  const lineas = lines.flatMap(({ page, text, origen }, linea) => {
     if (origen === 'ocr') doc.ocr = true
     const limpio = limpiar(text)
-    return limpio ? [{ page, text: limpio, clave: palabras(limpio) }] : []
+    return limpio ? [{ page, linea, text: limpio, clave: palabras(limpio) }] : []
   })
 
   if (lineas.some(({ clave }) => marcasAnses.test(clave))) {
