@@ -26,6 +26,16 @@ Reglas:
 
 ## Claude
 
+### 2026-12-19 · claude/t149-backend-recibo · el motor que clasifica el recibo (T-149, #433)
+
+- **Contexto:** apilado sobre T-148. `motor/recibo.py` tiene las reglas en orden: vale la primera que coincide.
+- **Decisión:** cada regla dice con qué signo define ANSES el concepto. Si en el recibo está al revés, queda sin clasificar: así se nota un signo mal leído.
+- **Decisión:** dos nombres de ANSES engañan y tienen su regla antes que las demás. «Retro Suplemento dinerario» es el suplemento del mes, no un retroactivo. «Descuento prestación anual complementaria» es obra social, no aguinaldo.
+- **Decisión:** un concepto que parece un total («Total haberes», «Neto») queda sin clasificar y pide quitarlo, para no contarlo dos veces.
+- **Decisión:** `VERSION_MOTOR` no cambia: ninguna respuesta que ya existía cambia.
+- **Verificación:** 2.782 pruebas y ruff. Los dos dorados salen exactos, y 300 recibos al azar coinciden con una suma hecha aparte en centavos. El `cobrado` de la respuesta se manda a la liquidación sin tocarlo.
+- **No verificado:** ningún recibo real.
+
 ### 2026-12-19 · claude/t148-contrato-recibo · lo cobrado en un mes, desde el recibo (T-148, #433)
 
 - **Contexto:** E2-02 del Plan maestro, pedido por el humano. El haber de un recibo casi nunca viene en un renglón: es la PBU, la PC, la PAP y el complemento al mínimo, menos la quita por el máximo. Sumarlos es calcular, así que lo hace la API.

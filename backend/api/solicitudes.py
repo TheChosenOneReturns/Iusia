@@ -44,6 +44,7 @@ from motor.movilidad import Tramo
 from motor.movilidad_especial import MAXIMO_REMUNERACIONES, MovilidadRegimenEspecial
 from motor.pagos_a_cuenta import MAXIMO_PAGOS, PagoACuenta
 from motor.pension import Beneficiario, Causante, SolicitudPension
+from motor.recibo import MAXIMO_CONCEPTOS, ConceptoDelRecibo, SolicitudRecibo
 from motor.regimenes_diferenciales import CATALOGO
 from motor.regimenes_especiales import campo_base
 from motor.retiro_invalidez import SolicitudRetiroInvalidez
@@ -1070,4 +1071,44 @@ class ActualizacionEntrada(_Estricto):
             importes=tuple(
                 ImporteMensual(i.periodo, Decimal(i.monto), i.concepto) for i in self.importes
             ),
+        )
+
+
+class ConceptoReciboEntrada(_Estricto):
+    codigo: str | None = Field(default=None, min_length=1, max_length=12)
+    descripcion: str = Field(min_length=1, max_length=160)
+    monto: MontoNoNegativo
+    signo: Literal["suma", "resta"]
+    destino: (
+        Literal[
+            "haber_ordinario",
+            "suplemento",
+            "subsidios",
+            "aguinaldo",
+            "zona_austral",
+            "asignaciones",
+            "retroactivos",
+            "otros",
+            "descuentos",
+        ]
+        | None
+    ) = None
+    """El que eligió la persona: vale sobre el que propone el motor."""
+
+
+class ReciboEntrada(_Estricto):
+    """Los renglones de un recibo de ANSES, tal como figuran (E2-02)."""
+
+    periodo: Periodo
+    conceptos: list[ConceptoReciboEntrada] = Field(min_length=1, max_length=MAXIMO_CONCEPTOS)
+    neto: Monto | None = None
+
+    def al_motor(self) -> SolicitudRecibo:
+        return SolicitudRecibo(
+            periodo=self.periodo,
+            conceptos=tuple(
+                ConceptoDelRecibo(c.descripcion, Decimal(c.monto), c.signo, c.codigo, c.destino)
+                for c in self.conceptos
+            ),
+            neto=None if self.neto is None else Decimal(self.neto),
         )
