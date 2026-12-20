@@ -144,7 +144,8 @@ function lecturaDerecho(result: DerechoResultado) {
   const alternativa = result.estado_derecho === 'solo_alternativa' && !result.cumple_prestacion
     ? result.alternativas.find((via) => via.prestacion === result.via_recomendada && estadoVia(via) !== 'no_cumple')
     : undefined
-  const pendiente = alternativa && estadoVia(alternativa) === 'pendiente'
+  // `a_confirmar` (T-145) dice que la vía es posible y no acreditada; un resultado guardado antes no lo trae.
+  const pendiente = alternativa && (Boolean(result.a_confirmar?.length) || estadoVia(alternativa) === 'pendiente')
   const prestacion = benefits[result.prestacion].toLowerCase()
   if (cumple) return {
     estado: 'cumple' as const, titulo: `Cumple los requisitos evaluados para ${prestacion}`,

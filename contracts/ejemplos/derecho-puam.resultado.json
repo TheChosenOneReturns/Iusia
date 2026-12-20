@@ -1,0 +1,128 @@
+{
+  "summary": "No cumple la jubilación ordinaria y queda la PUAM, con sus condiciones por confirmar",
+  "value": {
+    "estado_derecho": "solo_alternativa",
+    "tiene_derecho": true,
+    "cumple_prestacion": false,
+    "prestacion": "jubilacion_ordinaria",
+    "via_acceso": "sin_requisitos",
+    "resumen": "No cumple los requisitos de la jubilación ordinaria al 31/10/2026. Queda la Pensión Universal para el Adulto Mayor (PUAM), sin confirmar: tiene la edad, y falta verificar la residencia, las otras prestaciones, el desempleo, el trabajo y la evaluación de ANSES.",
+    "fecha_evaluacion": "2026-10-31",
+    "edad_actual": 66,
+    "edad_exigida": "65.00",
+    "anios_faltantes_edad": 0,
+    "servicios": {
+      "anios_con_aportes": 0,
+      "meses_con_aportes": 0,
+      "anios_pc": 0,
+      "anios_pap": 0,
+      "anios_por_hijos": 0,
+      "anios_por_exceso_edad": 0,
+      "anios_acreditados_total": 0,
+      "anios_exigidos": 30,
+      "anios_faltantes": 30,
+      "meses_faltantes": 360
+    },
+    "requisitos": [
+      {
+        "requisito": "Edad",
+        "cumple": true,
+        "detalle": "66 años al cese; se exigen 65 (varón)."
+      },
+      {
+        "requisito": "Servicios con aportes",
+        "cumple": false,
+        "detalle": "0 años; se exigen 30."
+      }
+    ],
+    "alternativas": [
+      {
+        "prestacion": "edad_avanzada",
+        "disponible": false,
+        "requisitos": [
+          {
+            "requisito": "Edad",
+            "cumple": false,
+            "detalle": "66 años al cese; se exigen 70 (edad avanzada)."
+          },
+          {
+            "requisito": "Servicios con aportes",
+            "cumple": false,
+            "detalle": "0 años; se exigen 10."
+          },
+          {
+            "requisito": "Aportes recientes",
+            "cumple": false,
+            "detalle": "0 años con aportes en los 8 años previos al cese; se exigen 5."
+          }
+        ],
+        "a_confirmar": [],
+        "notas": [
+          "La PBU entra al 70 % (art. 34 bis ap. 3); la PC y la PAP, completas.",
+          "Es incompatible con cualquier jubilación, pensión o retiro, salvo que opte por esta (art. 34 bis ap. 4)."
+        ],
+        "norma": "Ley 24.241 art. 34 bis",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
+      },
+      {
+        "prestacion": "puam",
+        "disponible": true,
+        "requisitos": [
+          {
+            "requisito": "Edad",
+            "cumple": true,
+            "detalle": "66 años al 31/10/2026; se exigen 65 (Ley 27.260 art. 13)."
+          }
+        ],
+        "a_confirmar": [
+          "Residencia: sin plazo para quien es argentino nativo o por opción; 10 años de residencia legal antes de la solicitud si es naturalizado; 20 años si es extranjero, 10 de ellos inmediatamente anteriores (art. 13 inc. 1). Después hay que mantener la residencia en el país (inc. 5).",
+          "Otras prestaciones: falta saber si cobra una jubilación, una pensión o un retiro, o si tiene derecho a una aunque no la cobre. Cuentan las contributivas y las no contributivas, también las de cajas provinciales, municipales y profesionales (art. 13 inc. 2 y Decreto 110/2018, anexo II art. 1).",
+          "Desempleo: no cobrar la prestación por desempleo (art. 13 inc. 3).",
+          "Trabajo: no trabajar en relación de dependencia ni por cuenta propia. La excepción es el monotributo con inscripción en el Registro Nacional de Efectores de Desarrollo Local y Economía Social (art. 16, texto según la Ley 27.467).",
+          "Evaluación de ANSES: socioeconómica y patrimonial, antes del otorgamiento (art. 13, último párrafo, incorporado por la Ley 27.467)."
+        ],
+        "notas": [
+          "Paga el 80 % del haber mínimo vigente y se actualiza con la movilidad (Ley 27.260 art. 14).",
+          "No genera derecho a pensión: es personalísima (art. 15 inc. a)."
+        ],
+        "norma": "Ley 27.260 arts. 13 a 16 (texto según la Ley 27.467) · Decreto 110/2018 anexo II",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27260-263691/actualizacion"
+      }
+    ],
+    "puede_analizar_moratoria": true,
+    "trazabilidad": [
+      {
+        "paso": "Edad al evaluar el derecho",
+        "valor": "66",
+        "unidad": "anios",
+        "formula": "66 años al 31/10/2026; se exigen 65 años",
+        "norma": "Ley 24.241 art. 19"
+      },
+      {
+        "paso": "Servicios y acreditación",
+        "valor": "0",
+        "unidad": "anios",
+        "formula": "0 años con aportes = 0 años (de 30 exigidos · 0 meses efectivos)",
+        "norma": "Ley 24.241 arts. 19, 22 bis y 38 · Decreto 475/2021"
+      },
+      {
+        "paso": "Evaluación final del derecho",
+        "valor": "alternativa a confirmar",
+        "unidad": "texto",
+        "formula": "No cumple los requisitos de la jubilación ordinaria al 31/10/2026. Queda la Pensión Universal para el Adulto Mayor (PUAM), sin confirmar: tiene la edad, y falta verificar la residencia, las otras prestaciones, el desempleo, el trabajo y la evaluación de ANSES.",
+        "norma": "Ley 27.260 arts. 13 a 16 (texto según la Ley 27.467) · Decreto 110/2018 anexo II",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27260-263691/actualizacion"
+      }
+    ],
+    "advertencias": [],
+    "via_recomendada": "puam",
+    "a_confirmar": [
+      "Residencia: sin plazo para quien es argentino nativo o por opción; 10 años de residencia legal antes de la solicitud si es naturalizado; 20 años si es extranjero, 10 de ellos inmediatamente anteriores (art. 13 inc. 1). Después hay que mantener la residencia en el país (inc. 5).",
+      "Otras prestaciones: falta saber si cobra una jubilación, una pensión o un retiro, o si tiene derecho a una aunque no la cobre. Cuentan las contributivas y las no contributivas, también las de cajas provinciales, municipales y profesionales (art. 13 inc. 2 y Decreto 110/2018, anexo II art. 1).",
+      "Desempleo: no cobrar la prestación por desempleo (art. 13 inc. 3).",
+      "Trabajo: no trabajar en relación de dependencia ni por cuenta propia. La excepción es el monotributo con inscripción en el Registro Nacional de Efectores de Desarrollo Local y Economía Social (art. 16, texto según la Ley 27.467).",
+      "Evaluación de ANSES: socioeconómica y patrimonial, antes del otorgamiento (art. 13, último párrafo, incorporado por la Ley 27.467)."
+    ],
+    "criterios": []
+  }
+}

@@ -20,11 +20,10 @@ reclamos.
 """
 
 from dataclasses import dataclass
-from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
-from motor import criterios, formato
+from motor import criterios, formato, puam
 from motor.equivalencia_diferencial import (
     NORMA_EQUIVALENCIA,
     AniosEquivalentes,
@@ -39,19 +38,12 @@ from motor.pagos_a_cuenta import (
     TASA_HASTA_MINIMO,
     aporte,
 )
-from motor.servicios import edad_cumplida
 from motor.tipos import Paso, Requisito, SolicitudHaberInicial, texto_decimal, texto_monto
 
 PORCENTAJE = Decimal("0.01")
-PROPORCION_PUAM = Decimal("0.80")
-EDAD_PUAM = 65
-INICIO_PUAM = "2016-07"
-"""La Ley 27.260 se publicó en el Boletín Oficial el 22/07/2016."""
 HABERES_MINIMOS_GANANCIAS = 8
 UMBRAL_RAPISARDA = Decimal(15)
 
-NORMA_PUAM = "Ley 27.260 arts. 13 a 16 (texto según la Ley 27.467)"
-FUENTE_URL_PUAM = "https://biblioteca.arca.gob.ar/dcp/LEY_C_027260_2016_06_29"
 NORMA_EDAD_AVANZADA = "Ley 24.241 art. 34 bis"
 NORMA_ORDINARIA = "Ley 24.241 arts. 17, 19 y 20"
 FUENTE_URL_LEY_24241 = "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
@@ -208,77 +200,31 @@ class Alternativa:
         }
 
 
-def _fecha_puam(s: SolicitudHaberInicial) -> date:
-    return s.fecha_solicitud or s.fecha_cese
-
-
 def alternativa_puam(s: SolicitudHaberInicial, haber_minimo: Decimal) -> Alternativa:
-    """PUAM: 80 % del haber mínimo del alta (Ley 27.260 art. 14), con la edad y otros beneficios.
+    """PUAM: 80 % del haber mínimo del alta (Ley 27.260 art. 14), con los controles de `puam`.
 
     Con el haber mínimo de $ 444.158,46, la PUAM es de $ 355.326,77.
     """
-    al = _fecha_puam(s)
-    edad = edad_cumplida(s.afiliado.fecha_nacimiento, al)
-    requisitos = [
-        Requisito(
-            "Edad",
-            edad >= EDAD_PUAM,
-            f"{edad} años al {formato.fecha(al)}; se exigen {EDAD_PUAM} (Ley 27.260 art. 13).",
-        ),
-    ]
-    if s.otras_prestaciones > 0:
-        requisitos.append(
-            Requisito(
-                "Sin otra jubilación, pensión o retiro",
-                False,
-                f"Declara otras prestaciones por {formato.pesos(s.otras_prestaciones)}. Si cobra "
-                "una "
-                "sola, puede optar por la PUAM (Ley 27.260 art. 13 inc. 4).",
-            )
-        )
-    else:
-        requisitos.append(
-            Requisito(
-                "Sin otra jubilación, pensión o retiro",
-                True,
-                "No declara otras jubilaciones, pensiones ni retiros (Ley 27.260 art. 13 inc. 3).",
-            )
-        )
-    haber = None
-    if s.periodo_alta < INICIO_PUAM:
-        requisitos.append(
-            Requisito(
-                "Vigencia",
-                False,
-                "La PUAM rige desde la Ley 27.260, publicada el 22/07/2016: el alta es anterior.",
-            )
-        )
-    else:
-        haber = formato.redondear(PROPORCION_PUAM * haber_minimo)
+    vigente = s.periodo_alta >= puam.INICIO_PUAM
+    control = puam.controlar(
+        s.afiliado.fecha_nacimiento,
+        s.fecha_solicitud or s.fecha_cese,
+        s.otras_prestaciones,
+        vigente=vigente,
+        que="el alta",
+    )
     return Alternativa(
         prestacion="puam",
-        requisitos=tuple(requisitos),
-        haber=haber,
-        a_confirmar=(
-            "Residencia: nativos y por opción, sin plazo; naturalizados, 10 años de residencia "
-            "legal "
-            "antes de la solicitud; extranjeros, 20 años, de los cuales 10 inmediatamente "
-            "anteriores "
-            "(art. 13 inc. 2). Hay que mantener la residencia en el país (inc. 5).",
-            "No cobrar la prestación por desempleo y pasar la evaluación socioeconómica y "
-            "patrimonial "
-            "de ANSES (art. 13).",
-            "No trabajar en relación de dependencia ni por cuenta propia, salvo el monotributo "
-            "social "
-            "(art. 16, texto según la Ley 27.467).",
-        ),
+        requisitos=control.requisitos,
+        haber=formato.redondear(puam.PROPORCION_PUAM * haber_minimo) if vigente else None,
+        a_confirmar=control.a_confirmar,
         notas=(
             f"Es el 80 % del haber mínimo ({formato.pesos(haber_minimo)}) y se actualiza con la "
             "movilidad (art. 14): menos que cualquier jubilación, que garantiza el haber mínimo.",
             "No genera derecho a pensión: es personalísima (art. 15 inc. a).",
         ),
-        norma=NORMA_PUAM,
-        fuente_url=FUENTE_URL_PUAM,
+        norma=puam.NORMA_PUAM,
+        fuente_url=puam.FUENTE_URL_PUAM,
     )
 
 

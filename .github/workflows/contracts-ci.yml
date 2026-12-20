@@ -57,6 +57,9 @@ jobs:
           jq -c .value contracts/ejemplos/haber-inicial-insalubre.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=insalubre_con_declaracion_posterior' --data @- | jq -e 'any(.criterios[]; .id == "INSALUBRIDAD_ANTERIOR_A_LA_DECLARACION")'
           # T-127: los años diferenciales equivalentes en la PC y la PAP, en las dos lecturas.
           jq -c .value contracts/ejemplos/haber-inicial-equivalencia-diferencial.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=equivalencia_diferencial' --data @- | jq -e '.haber_inicial == "653182.22" and ([.criterios_judiciales[] | [.criterio, .respaldo, .haber]] == [["equivalencia_diferencial", "camara_federal", "743182.22"], ["equivalencia_diferencial_excedente", "voto_en_disidencia", "668182.22"]])'
+          # T-145: en Derecho, la PUAM queda por confirmar y la respuesta lista las condiciones.
+          post /v1/derecho derecho.solicitud.json | jq -e '.estado_derecho == "cumple" and (has("a_confirmar") | not)'
+          jq -c .value contracts/ejemplos/derecho-puam.solicitud.json | curl -sf -X POST "$base/v1/derecho" -H 'Content-Type: application/json' -H 'Prefer: example=puam_a_confirmar' --data @- | jq -e '.via_recomendada == "puam" and (.a_confirmar | length) == 5 and ([.alternativas[] | select(.prestacion == "puam") | .a_confirmar] == [.a_confirmar])'
           # T-139: aeronavegantes, Antártida y dos actividades diferenciales en un mismo caso.
           jq -c .value contracts/ejemplos/haber-inicial-aeronavegante.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=aeronavegante' --data @- | jq -e '.haber_inicial == "698182.22" and .regimen_diferencial.edad_exigida == "50.00" and ([.regimen_diferencial.actividades[] | [.meses, .meses_bonificados, .meses_computados]] == [[264, 120, 384]])'
           jq -c .value contracts/ejemplos/haber-inicial-antartida.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=antartida' --data @- | jq -e '.haber_inicial == "743182.22" and .regimen_diferencial.anios_equivalentes == "30.00" and .regimen_diferencial.edad_exigida == "61.00"'
@@ -140,7 +143,9 @@ jobs:
           sesion PUT /v1/casos/caso_7f3a9c2e41/resultados/haber_inicial caso-resultado.solicitud.json | jq -e '.etapas == ["haber_inicial"]'
 
           # Constancias, verificación pública y manifiesto (T-58).
-          curl -sf "$base/v1/salud" | jq -e '.version_motor == "1.4.1" and (.huella_datos | startswith("sha256:"))'
+          # La versión sale del motor: si sube y no se rehacen los ejemplos, este control falla.
+          version=$(sed -n 's/^VERSION_MOTOR = "\(.*\)"/\1/p' backend/motor/__init__.py)
+          curl -sf "$base/v1/salud" | jq -e --arg v "$version" '$v != "" and .version_motor == $v and (.huella_datos | startswith("sha256:"))'
           curl -sf "$base/v1/criterios" | jq -e '(.criterios | length) == 60 and all(.criterios[]; .estado == "pendiente" and .issue > 0)'
           post /v1/haber-inicial haber-inicial.solicitud.json | jq -e '[.criterios[].id] == ["PAP_DESDE_JULIO_1994"] and (.advertencias[-1] | contains("todavía no validó un previsionalista"))'
           curl -sf "$base/v1/datos/manifiesto" | jq -e '(.tablas | length) > 0 and (.huella_datos | test("^sha256:[0-9a-f]{64}$"))'

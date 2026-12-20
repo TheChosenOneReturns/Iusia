@@ -264,6 +264,11 @@ NOMBRE_BASE = {
 }
 
 
+def _declarado(monto: str | None) -> Decimal | None:
+    """Un importe opcional, sin confundir el cero que se declaró con el dato que falta."""
+    return None if monto is None else Decimal(monto)
+
+
 def _base_de_otro_regimen(regimen: str) -> str:
     propia = campo_base(regimen)
     ajena = next(base for base in NOMBRE_BASE if base != propia)
@@ -520,7 +525,7 @@ class HaberInicialEntrada(_Estricto):
                 else None
             ),
             actividad_diferencial=self.actividad_diferencial,
-            otras_prestaciones=Decimal(self.otras_prestaciones or 0),
+            otras_prestaciones=_declarado(self.otras_prestaciones),
             fecha_solicitud=self.fecha_solicitud,
             fecha_diagnostico=self.fecha_diagnostico,
             zona_austral=self.zona_austral,
@@ -676,9 +681,7 @@ class PensionEntrada(_Estricto):
                 )
                 for b in self.beneficiarios
             ),
-            otras_prestaciones=(
-                Decimal(self.otras_prestaciones) if self.otras_prestaciones is not None else None
-            ),
+            otras_prestaciones=_declarado(self.otras_prestaciones),
         )
 
 
@@ -916,7 +919,7 @@ class DerechoEntrada(_Estricto):
                 else None
             ),
             actividad_diferencial=self.actividad_diferencial,
-            otras_prestaciones=Decimal(self.otras_prestaciones or 0),
+            otras_prestaciones=_declarado(self.otras_prestaciones),
             fecha_solicitud=self.fecha_evaluacion,
             fecha_diagnostico=self.fecha_diagnostico,
         )
@@ -949,7 +952,7 @@ class DerechoEntrada(_Estricto):
                 else None
             ),
             actividad_diferencial=self.actividad_diferencial,
-            otras_prestaciones=Decimal(self.otras_prestaciones or 0),
+            otras_prestaciones=_declarado(self.otras_prestaciones),
             fecha_diagnostico=self.fecha_diagnostico,
         )
 

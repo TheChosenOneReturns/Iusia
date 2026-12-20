@@ -282,6 +282,10 @@ export interface paths {
          * @description Verifica edad, servicios acreditados (incluyendo años por hijos y compensación 2 × 1 por exceso de edad)
          *     y otras vías posibles (edad avanzada, PUAM) a la fecha de evaluación informada, sin depender de las tablas
          *     de montos ni de remuneraciones. Funciona incluso con fechas futuras o sin servicios cargados.
+         *
+         *     No acredita un derecho: evalúa lo que declara la solicitud. La PUAM depende de condiciones que la API no puede
+         *     comprobar (residencia, derecho a otra prestación, desempleo, trabajo y la evaluación de ANSES). Cuando es la vía
+         *     que queda, la respuesta las lista en `a_confirmar` y el `resumen` dice que falta confirmarlas.
          */
         post: operations["evaluarDerecho"];
         delete?: never;
@@ -2281,6 +2285,15 @@ export interface components {
             servicios?: components["schemas"]["Servicio"][];
             requisitos_diferenciales?: components["schemas"]["RequisitosDiferencialesSolicitud"];
             actividad_diferencial?: components["schemas"]["ActividadDiferencial"];
+            /**
+             * @description Lo que la persona declara que cobra por mes de otras jubilaciones, pensiones o retiros. Solo cuenta para la
+             *     PUAM (Ley 27.260 art. 13 inc. 2):
+             *     - sin el campo, no se sabe: queda en `a_confirmar`;
+             *     - con cero, la persona declara que no cobra otra;
+             *     - con un importe, la PUAM no está disponible. El importe no dice cuántas prestaciones son ni de qué tipo.
+             *     Tener derecho a otra prestación sin cobrarla también la impide (Decreto 110/2018, anexo II art. 1), así que
+             *     eso va siempre en `a_confirmar`.
+             */
             otras_prestaciones?: components["schemas"]["MontoNoNegativo"];
             fecha_diagnostico?: components["schemas"]["Fecha"];
         };
@@ -2299,8 +2312,10 @@ export interface components {
         AlternativaDerecho: {
             /** @enum {string} */
             prestacion: "jubilacion_ordinaria" | "edad_avanzada" | "puam";
+            /** @description Se cumplen todos los `requisitos`, que son los que la API pudo evaluar. No incluye lo que va en `a_confirmar`. */
             disponible: boolean;
             requisitos: components["schemas"]["Requisito"][];
+            /** @description Condiciones que la API no puede comprobar con los datos de la solicitud. */
             a_confirmar: string[];
             notas: string[];
             norma: string;
@@ -2308,15 +2323,36 @@ export interface components {
             fuente_url: string;
         };
         DerechoResultado: {
-            /** @enum {string} */
+            /**
+             * @description Con los requisitos que la API puede evaluar:
+             *     - `cumple`: se cumplen los de la prestación pedida;
+             *     - `solo_alternativa`: no se cumplen, y los de `via_recomendada` sí. Si viene `a_confirmar`, esa vía es posible,
+             *       no confirmada;
+             *     - `sin_derecho`: no se cumplen los de ninguna vía.
+             * @enum {string}
+             */
             estado_derecho: "cumple" | "solo_alternativa" | "sin_derecho";
+            /**
+             * @description `true` si se cumplen los requisitos evaluados de alguna vía. No es una acreditación: si viene `a_confirmar`,
+             *     faltan condiciones que pueden impedirla.
+             */
             tiene_derecho: boolean;
             cumple_prestacion: boolean;
             /** @enum {string} */
             prestacion: "jubilacion_ordinaria" | "edad_avanzada" | "jubilacion_ley_27675";
-            /** @enum {string} */
+            /**
+             * @description La prestación pedida si se cumple; si no, la primera alternativa disponible. Falta en `sin_derecho`.
+             * @enum {string}
+             */
             via_recomendada?: "jubilacion_ordinaria" | "edad_avanzada" | "jubilacion_ley_27675" | "puam";
+            /**
+             * @description Las condiciones de `via_recomendada` que la API no puede comprobar, iguales a las de su alternativa. Viene solo
+             *     si hay alguna (hoy, con la PUAM). Con este campo, ningún otro dato de la respuesta alcanza para decir que la
+             *     persona tiene derecho.
+             */
+            a_confirmar?: string[];
             via_acceso: components["schemas"]["ViaAcceso"];
+            /** @description El resultado en una frase, para mostrar tal cual. Con `a_confirmar`, dice que la vía está sin confirmar. */
             resumen: string;
             fecha_evaluacion: components["schemas"]["Fecha"];
             edad_actual: number;
@@ -2948,8 +2984,10 @@ export interface components {
          *       bis): mismos servicios, promedio, topes y garantías. La edad avanzada paga el 70 % de la PBU.
          *     - `puam`: Pensión Universal para el Adulto Mayor (Ley 27.260 arts. 13 a 16, texto según la Ley 27.467): el 80 %
          *       del haber mínimo del alta, redondeado al centavo, con movilidad. No genera pensión. Rige desde julio 2016.
-         *       La edad se cuenta a `fecha_solicitud` o, sin ella, a `fecha_cese`. La API evalúa la edad y si se declaran
-         *       otras prestaciones; la residencia, la evaluación socioeconómica y no trabajar van en `a_confirmar`.
+         *       La edad se cuenta a `fecha_solicitud` o, sin ella, a `fecha_cese`. La API evalúa la edad y lo que se declara en
+         *       `otras_prestaciones` (sin el campo, no se sabe y va en `a_confirmar`). La residencia, el derecho a otra
+         *       prestación aunque no se cobre, el desempleo, la evaluación socioeconómica y no trabajar van siempre en
+         *       `a_confirmar`: `disponible` no las incluye.
          */
         AlternativaPrestacion: {
             /** @enum {string} */
@@ -4252,8 +4290,18 @@ export interface components {
             codigo: string;
             /** @description Explicación para mostrar al usuario. */
             mensaje: string;
+            /**
+             * @description En un 422 `SOLICITUD_INVALIDA`, los datos que hay que corregir. Falta si el rechazo depende de varios
+             *     datos a la vez y no hay uno solo para señalar.
+             */
             detalles?: {
+                /**
+                 * @description Ruta del dato en la solicitud: los nombres del esquema separados por puntos y, en las listas, la
+                 *     posición desde 0 (`remuneraciones.3.monto`, `regimen_especial.cargos.0.hasta`). Un dato que falta se
+                 *     nombra con la ruta que tendría. Al emitir o reproducir una constancia, empieza con `solicitud.`.
+                 */
                 campo: string;
+                /** @description Qué pasa con ese dato, en español y para mostrar al usuario. */
                 problema: string;
             }[];
         };

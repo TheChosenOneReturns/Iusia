@@ -408,8 +408,8 @@ def planificar_moratoria(
         )
     elif restantes:
         advertencias.append(
-            f"Aun con los regímenes disponibles faltan {restantes} meses. A partir de los 65 años "
-            "queda la PUAM (Ley 27.260)."
+            f"Aun con los regímenes disponibles faltan {restantes} meses. Desde los 65 años se "
+            "puede consultar la PUAM, que tiene sus propias condiciones (Ley 27.260 arts. 13 a 16)."
         )
 
     return ResultadoMoratoria(

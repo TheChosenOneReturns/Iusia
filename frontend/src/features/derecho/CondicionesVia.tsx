@@ -1,5 +1,5 @@
 import { CircleHelp, ExternalLink } from 'lucide-react'
-import { condicionesDeVia, leyPuam, otrasPrestacionesPuam, reglamentacion, tramitePuam, type Via } from './evaluacionVia'
+import { condicionesDeVia, leyPuam, reglamentacion, temaYDetalle, tramitePuam, type Via } from './evaluacionVia'
 
 export function CondicionesVia({ via }: { via: Via }) {
   const puam = via.prestacion === 'puam'
@@ -14,20 +14,20 @@ export function CondicionesVia({ via }: { via: Via }) {
       </p>
       {condiciones.length > 0 && (
         <ul className="m-0 grid list-disc gap-1 ps-5">
-          {condiciones.map((item) => <li key={item}>{item}</li>)}
+          {condiciones.map((item) => {
+            const [tema, detalle] = temaYDetalle(item)
+            return <li key={item}>{tema && <strong className="font-semibold text-slate-900">{tema}. </strong>}{detalle}</li>
+          })}
         </ul>
       )}
       {puam && (
-        <>
-          <p className="m-0"><strong>Otras prestaciones por verificar.</strong> {otrasPrestacionesPuam}</p>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-link">
-            <a href={leyPuam} target="_blank" rel="noreferrer" className="underline">Ley 27.260 · arts. 13 a 16</a>
-            <a href={reglamentacion} target="_blank" rel="noreferrer" className="underline">Decreto 110/2018 · anexo II</a>
-            <a href={tramitePuam} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">
-              Requisitos del trámite <ExternalLink aria-hidden="true" size={12} />
-            </a>
-          </div>
-        </>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-link">
+          <a href={leyPuam} target="_blank" rel="noreferrer" className="underline">Ley 27.260 · arts. 13 a 16</a>
+          <a href={reglamentacion} target="_blank" rel="noreferrer" className="underline">Decreto 110/2018 · anexo II</a>
+          <a href={tramitePuam} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">
+            Requisitos del trámite <ExternalLink aria-hidden="true" size={12} />
+          </a>
+        </div>
       )}
     </div>
   )

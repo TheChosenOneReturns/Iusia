@@ -288,8 +288,9 @@ class SolicitudHaberInicial:
     PUAM y los requisitos de la Ley 27.675, que se miden ese día."""
     fecha_diagnostico: date | None = None
     """Solo con la jubilación de la Ley 27.675 (art. 25 inc. c). Nunca qué enfermedad es."""
-    otras_prestaciones: Decimal = Decimal(0)
-    """Concurrencia de haberes: solo entra en el H del bono (T-45)."""
+    otras_prestaciones: Decimal | None = None
+    """Lo que declara cobrar de otras prestaciones: entra en el H del bono (T-45) y en el control de
+    la PUAM, que distingue un cero de un dato que falta (`None`)."""
     zona_austral: str | None = None
     """Zona de residencia para la bonificación de la Ley 19.485 (T-67)."""
     detalle_promedio: bool = False

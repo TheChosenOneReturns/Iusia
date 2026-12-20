@@ -4,14 +4,11 @@ from dataclasses import dataclass, replace
 from datetime import date
 from decimal import ROUND_CEILING, Decimal
 
-from motor import formato, ley_27675
+from motor import formato, ley_27675, puam
 from motor.analisis_haber import (
-    EDAD_PUAM,
     FUENTE_URL_LEY_24241,
-    FUENTE_URL_PUAM,
     NORMA_EDAD_AVANZADA,
     NORMA_ORDINARIA,
-    NORMA_PUAM,
 )
 from motor.garantias import ViaAcceso
 from motor.haber_inicial import (
@@ -40,15 +37,12 @@ from motor.tipos import (
     ubicar,
 )
 
-VIGENCIA_PUAM = date(2016, 7, 22)
-"""Publicación de la Ley 27.260 en el Boletín Oficial."""
-
 NORMA_DERECHO_GENERAL = "Ley 24.241 arts. 19, 22 bis y 38 · Decreto 475/2021"
 NOMBRE_PRESTACION = {
     "jubilacion_ordinaria": "jubilación ordinaria",
     "edad_avanzada": "prestación por edad avanzada",
     ley_27675.PRESTACION: "jubilación especial de la Ley 27.675",
-    "puam": "Pensión Universal para el Adulto Mayor (PUAM)",
+    "puam": puam.NOMBRE_PUAM,
 }
 
 
@@ -73,7 +67,8 @@ class SolicitudDerecho:
     servicios: tuple[Servicio, ...] = ()
     requisitos_diferenciales: RequisitosDiferenciales | None = None
     actividad_diferencial: ActividadDiferencial | None = None
-    otras_prestaciones: Decimal = Decimal(0)
+    otras_prestaciones: Decimal | None = None
+    """Lo que declara cobrar de otras prestaciones; `None` si la solicitud no lo dice."""
     fecha_diagnostico: date | None = None
 
 
@@ -160,6 +155,8 @@ class ResultadoDerecho:
     regimen_diferencial: ResultadoRegimenDiferencial | None
     trazabilidad: tuple[Paso, ...]
     advertencias: tuple[str, ...]
+    a_confirmar: tuple[str, ...] = ()
+    """Las condiciones de `via_recomendada` que la API no puede comprobar (#404)."""
 
     def a_contrato(self) -> dict:
         datos: dict = {
@@ -185,6 +182,8 @@ class ResultadoDerecho:
         }
         if self.via_recomendada is not None:
             datos["via_recomendada"] = self.via_recomendada
+        if self.a_confirmar:
+            datos["a_confirmar"] = list(self.a_confirmar)
         if self.fecha_cumple is not None:
             datos["fecha_cumple_edad"] = self.fecha_cumple.isoformat()
         if self.regimen_diferencial is not None:
@@ -193,58 +192,24 @@ class ResultadoDerecho:
 
 
 def _alternativa_puam(s: SolicitudDerecho) -> AlternativaDerecho:
-    al = s.fecha_evaluacion
-    edad = edad_cumplida(s.afiliado.fecha_nacimiento, al)
-    requisitos = [
-        Requisito(
-            "Edad",
-            edad >= EDAD_PUAM,
-            f"{edad} años al {formato.fecha(al)}; se exigen {EDAD_PUAM} (Ley 27.260 art. 13).",
-        ),
-        (
-            Requisito(
-                "Sin otra jubilación, pensión o retiro",
-                False,
-                f"Declara otras prestaciones por {formato.pesos(s.otras_prestaciones)}. Si cobra "
-                "una sola, puede optar por la PUAM (Ley 27.260 art. 13 inc. 4).",
-            )
-            if s.otras_prestaciones > 0
-            else Requisito(
-                "Sin otra jubilación, pensión o retiro",
-                True,
-                "No declara otras jubilaciones, pensiones ni retiros (Ley 27.260 art. 13 inc. 3).",
-            )
-        ),
-    ]
-    if al < VIGENCIA_PUAM:
-        requisitos.append(
-            Requisito(
-                "Vigencia",
-                False,
-                "La PUAM rige desde el 22/07/2016 (Ley 27.260): la fecha evaluada es anterior.",
-            )
-        )
+    control = puam.controlar(
+        s.afiliado.fecha_nacimiento,
+        s.fecha_evaluacion,
+        s.otras_prestaciones,
+        vigente=s.fecha_evaluacion >= puam.VIGENCIA_PUAM,
+        que="la fecha evaluada",
+    )
     return AlternativaDerecho(
         prestacion="puam",
-        requisitos=tuple(requisitos),
-        a_confirmar=(
-            "Residencia: nativos y por opción, sin plazo; naturalizados, 10 años de residencia "
-            "legal antes de la solicitud; extranjeros, 20 años, de los cuales 10 inmediatamente "
-            "anteriores (art. 13 inc. 2). Hay que mantener la residencia en el país (inc. 5).",
-            "No cobrar la prestación por desempleo y pasar la evaluación socioeconómica y "
-            "patrimonial de ANSES (art. 13).",
-            "No trabajar en relación de dependencia ni por cuenta propia, salvo el monotributo "
-            "social (art. 16, texto según la Ley 27.467).",
-        ),
+        requisitos=control.requisitos,
+        a_confirmar=control.a_confirmar,
         notas=(
-            (
-                "Paga el 80 % del haber mínimo vigente y se actualiza con la movilidad "
-                "(Ley 27.260 art. 14)."
-            ),
+            "Paga el 80 % del haber mínimo vigente y se actualiza con la movilidad (Ley 27.260 "
+            "art. 14).",
             "No genera derecho a pensión: es personalísima (art. 15 inc. a).",
         ),
-        norma=NORMA_PUAM,
-        fuente_url=FUENTE_URL_PUAM,
+        norma=puam.NORMA_PUAM,
+        fuente_url=puam.FUENTE_URL_PUAM,
     )
 
 
@@ -376,7 +341,7 @@ def evaluar_derecho(s: SolicitudDerecho) -> ResultadoDerecho:
             "La fecha de evaluación tiene que ser posterior a la de nacimiento.",
             "fecha_evaluacion",
         )
-    if s.otras_prestaciones < 0:
+    if s.otras_prestaciones is not None and s.otras_prestaciones < 0:
         raise ErrorDeSolicitud(
             "El importe de las otras prestaciones no puede ser negativo.", "otras_prestaciones"
         )
@@ -439,7 +404,9 @@ def evaluar_derecho(s: SolicitudDerecho) -> ResultadoDerecho:
     cumple_prestacion = all(r.cumple for r in requisitos)
     alternativas = _alternativas(s, sintetica, computo, cumple_prestacion)
 
-    disponibles = [alt.prestacion for alt in alternativas if alt.disponible]
+    alternativa = next((alt for alt in alternativas if alt.disponible), None)
+    a_confirmar: tuple[str, ...] = ()
+    paso_final = {"norma": NORMA_DERECHO_GENERAL}
     if cumple_prestacion:
         estado_derecho = "cumple"
         tiene_derecho = True
@@ -448,13 +415,22 @@ def evaluar_derecho(s: SolicitudDerecho) -> ResultadoDerecho:
             f"Cumple los requisitos de {NOMBRE_PRESTACION[s.prestacion]} "
             f"al {formato.fecha(s.fecha_evaluacion)}."
         )
-    elif disponibles:
+    elif alternativa is not None:
         estado_derecho = "solo_alternativa"
         tiene_derecho = True
-        via_recomendada = disponibles[0]
+        via_recomendada = alternativa.prestacion
+        a_confirmar = alternativa.a_confirmar
+        paso_final = {"norma": alternativa.norma, "fuente_url": alternativa.fuente_url}
+        pedida = (
+            f"No cumple los requisitos de la {NOMBRE_PRESTACION[s.prestacion]} "
+            f"al {formato.fecha(s.fecha_evaluacion)}"
+        )
         resumen = (
-            f"No cumple {NOMBRE_PRESTACION[s.prestacion]}, pero califica para "
-            f"{NOMBRE_PRESTACION[via_recomendada]} con estos mismos datos."
+            f"{pedida}. Queda la {NOMBRE_PRESTACION[via_recomendada]}, sin confirmar: tiene la "
+            "edad, y falta verificar la residencia, las otras prestaciones, el desempleo, el "
+            "trabajo y la evaluación de ANSES."
+            if a_confirmar
+            else f"{pedida}, pero sí los de la {NOMBRE_PRESTACION[via_recomendada]}."
         )
     else:
         estado_derecho = "sin_derecho"
@@ -514,12 +490,14 @@ def evaluar_derecho(s: SolicitudDerecho) -> ResultadoDerecho:
             paso="Evaluación final del derecho",
             valor={
                 "cumple": "cumple",
-                "solo_alternativa": "solo alternativa",
+                "solo_alternativa": (
+                    "alternativa a confirmar" if a_confirmar else "solo alternativa"
+                ),
                 "sin_derecho": "sin derecho",
             }[estado_derecho],
             unidad="texto",
             formula=resumen,
-            norma=NORMA_DERECHO_GENERAL,
+            **paso_final,
         ),
     )
 
@@ -543,4 +521,5 @@ def evaluar_derecho(s: SolicitudDerecho) -> ResultadoDerecho:
         regimen_diferencial=diferencial.resultado if diferencial is not None else None,
         trazabilidad=trazabilidad,
         advertencias=tuple(advertencias),
+        a_confirmar=a_confirmar,
     )

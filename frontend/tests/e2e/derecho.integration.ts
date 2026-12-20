@@ -31,7 +31,7 @@ test('Derecho distingue una PUAM pendiente, otra prestación y una fecha fuera d
   await page.getByRole('button', { name: 'Revisar condiciones de la PUAM' }).press('Enter')
   const via = page.locator('#derecho-via-puam')
   await expect(via).toBeFocused()
-  await expect(via).toContainText('Otras prestaciones por verificar')
+  await expect(via).toContainText('Otras prestaciones. Falta saber si cobra')
   await expect(via).not.toContainText('No declara otras jubilaciones')
   await page.getByRole('button', { name: /Trazabilidad normativa/ }).click()
   await expect(page.locator('main')).not.toContainText(/califica para|accede a|solo cambia el bono/i)
@@ -42,7 +42,8 @@ test('Derecho distingue una PUAM pendiente, otra prestación y una fecha fuera d
   await expect(page.getByText(/Volvé a evaluar el derecho/)).toBeVisible()
   expect((await evaluar()).ok()).toBe(true)
   await expect(via).toContainText('Faltan requisitos')
-  await expect(via).toContainText(/Declara otras prestaciones/)
+  await expect(via).toContainText('Declara $ 50.000,00 por mes de otras prestaciones')
+  await expect(via).toContainText('Opción. Si cobra una sola prestación')
   await expect(via).not.toContainText('PUAM de referencia')
 
   await page.locator('#otras_prestaciones').fill('')
