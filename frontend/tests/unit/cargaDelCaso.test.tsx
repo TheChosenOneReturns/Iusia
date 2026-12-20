@@ -13,14 +13,14 @@ import { reiniciarAutoguardado } from '../../src/lib/casos/autoguardado'
 import { createMockRepositorio, MOCK_CUENTA } from '../../src/lib/casos/mock'
 import { SessionContext, type CasoAbierto, type SessionValue } from '../../src/lib/casos/session'
 import type { Repositorio } from '../../src/lib/casos/types'
-import { historiaFicticia } from './historiaFicticia'
+import { lecturaFicticia } from './historiaFicticia'
 
 const lectura = vi.hoisted(() => ({ fn: vi.fn() }))
-vi.mock('../../src/features/caso/readHistoryDocument', () => {
+vi.mock('../../src/lib/documentos/leerDocumento', () => {
   class ReadingError extends Error {
     override name = 'ReadingError'
   }
-  return { ReadingError, readHistoryDocument: (...args: unknown[]) => lectura.fn(...args) }
+  return { ReadingError, leerDocumento: (...args: unknown[]) => lectura.fn(...args) }
 })
 vi.mock('../../src/api/client', async (importOriginal) => ({
   ...await importOriginal<typeof import('../../src/api/client')>(),
@@ -33,7 +33,7 @@ const aviso = 'No hay remuneraciones en relación de dependencia entre 2016-12 y
 beforeEach(() => {
   reiniciarAutoguardado()
   lectura.fn.mockReset()
-  lectura.fn.mockResolvedValue({ lines: historiaFicticia(), problems: [] })
+  lectura.fn.mockResolvedValue(lecturaFicticia())
 })
 
 function renderWizard(fields: Record<string, unknown> = {}) {

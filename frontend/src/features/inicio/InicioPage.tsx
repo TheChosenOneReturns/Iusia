@@ -12,6 +12,7 @@ import {
   FileSpreadsheet,
   HeartPulse,
   Plus,
+  ReceiptText,
   Scale,
   ShieldCheck,
   TrendingUp,
@@ -41,7 +42,7 @@ type Request = components['schemas']['HaberInicialSolicitud']
 // Los casos recientes viajan aparte: Inicio está en el paquete principal y no carga el código de casos.
 const RecentCases = lazy(() => import('../casos/RecentCases').then((m) => ({ default: m.RecentCases })))
 
-type Shortcut = { to: string; title: string; detail: string; icon: LucideIcon; modulo: Modulo }
+type Shortcut = { to: string; state?: object; title: string; detail: string; icon: LucideIcon; modulo: Modulo }
 
 const procedures: (Shortcut & { grabado: GrabadoVineta })[] = [
   { to: '/caso', title: 'Haber inicial', detail: 'Calculá el haber y revisá otras vías.', icon: WalletCards, modulo: 'haber', grabado: 'balanza' },
@@ -53,6 +54,7 @@ const procedures: (Shortcut & { grabado: GrabadoVineta })[] = [
 ]
 
 const tools: (Shortcut & { grabado: GrabadoVineta })[] = [
+  { to: '/liquidacion', state: { recibo: true }, title: 'Tengo un recibo', detail: 'Leelo y sumá lo cobrado a la liquidación', icon: ReceiptText, modulo: 'liquidacion', grabado: 'monedas' },
   { to: '/derecho', title: 'Derecho a jubilarse', detail: 'Verificá edad y aportes antes del haber', icon: ShieldCheck, modulo: 'derecho', grabado: 'escudo' },
   { to: '/comparativo', title: 'Comparar escenarios', detail: 'Haberes y retroactivos por criterio', icon: Scale, modulo: 'comparativo', grabado: 'sello' },
   { to: '/calculadoras', title: 'Calculadoras', detail: 'Intereses y actualización de montos', icon: Calculator, modulo: 'calculadoras', grabado: 'abaco' },
@@ -250,9 +252,9 @@ export function InicioPage({
       <section aria-labelledby="inicio-herramientas" className="inicio-herramientas">
         <h2 id="inicio-herramientas" className="inicio-seccion-titulo">Herramientas</h2>
         <ul role="list" className="herramientas-lista">
-          {tools.map(({ to, title, detail, icon: Icon, modulo, grabado }) => (
+          {tools.map(({ to, state, title, detail, icon: Icon, modulo, grabado }) => (
             <li key={to}>
-              <ShellLink to={to} className="inicio-herramienta" data-modulo={modulo}>
+              <ShellLink to={to} state={state} className="inicio-herramienta" data-modulo={modulo}>
                 <Vineta grabado={grabado} className="herramienta-vineta" />
                 <Icon aria-hidden="true" size={23} strokeWidth={1.7} />
                 <span>

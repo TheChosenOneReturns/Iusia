@@ -87,7 +87,7 @@ describe('Historia Laboral de ANSES', () => {
     const conPlan = parseDocumentHistory([...lineas.slice(0, plan + 1), ...cuotas, ...lineas.slice(plan + 2)])
 
     expect(conPlan.omitidas.filter(({ seccion }) => seccion === 'Plan de pagos')).toEqual([
-      { page: lineas[plan].page, seccion: 'Plan de pagos', texto: '3 renglones de 01/2010 a 04/2010', motivo: 'Registro informativo: no se incorpora solo. Revisalo con el original.' },
+      { page: lineas[plan].page, lineas: [plan + 1, plan + 2, plan + 3], seccion: 'Plan de pagos', texto: '3 renglones de 01/2010 a 04/2010', motivo: 'Registro informativo: no se incorpora solo. Revisalo con el original.' },
     ])
     expect(conPlan.avisos).toContainEqual({
       nivel: 'info',

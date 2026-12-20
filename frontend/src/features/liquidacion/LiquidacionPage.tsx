@@ -31,6 +31,7 @@ import { avisoDePago, cargoDelCese, leerRegimenMovil, regimenMovilVacio, useSeri
 import { RegimenMovilFields } from '../movilidad/RegimenMovilFields'
 import { LiquidationResults } from './LiquidationResults'
 import { PaymentLedger } from './PaymentLedger'
+import { ReciboInput } from '../recibo/ReciboInput'
 import { RecognizedPayments } from './RecognizedPayments'
 import { AporteInssjpSelector, PagosACuenta } from './PagosYAporte'
 import { ZonaAustralField } from '../garantias/ZonaAustralField'
@@ -41,7 +42,7 @@ import { TASA_POR_DEFECTO, tasasInteres } from '../intereses/tasasInteres'
 import { zonasAustrales } from '../caso/caseLabels'
 import { usePreviousResult } from '../../lib/useChangedCells'
 import {
-  importPayments, liquidacionVacia, liquidationExample, parseLiquidation, separateAmounts, ultimoMesPercibido,
+  importPayments, liquidacionVacia, liquidationExample, parseLiquidation, separateAmounts, sumarHaberes, ultimoMesPercibido,
   type LiquidationDraft, type LiquidationRequest, type LiquidationResult, type PaymentInput, type SeparateAmount,
 } from './liquidationDraft'
 import { CalculatingState } from '../../components/ui/StateIllustration'
@@ -159,6 +160,11 @@ export function LiquidacionPage() {
         : aplicarPropuestaLiquidacion(current, propuestaHandoff)
     ))
   }, [propuestaHandoff, locationKey, setDraft])
+  // «Tengo un recibo» llega al paso de los haberes: la sentencia se puede completar después.
+  const desdeRecibo = Boolean(handoff?.recibo)
+  useEffect(() => {
+    if (desdeRecibo) setStep(1)
+  }, [desdeRecibo, locationKey, setStep])
   const previousResult = usePreviousResult(result)
   const errorMessage = apiError?.mensaje ?? (calculation.isError || (calculation.isSuccess && !result)
     ? 'No pudimos obtener la liquidación. Verificá la conexión y volvé a intentar.'
@@ -212,6 +218,15 @@ export function LiquidacionPage() {
       ...(imported.length > 0 ? { registrar: { ...registrar, ...Object.fromEntries(imported.map((key) => [key, true])) } } : {}),
     })
     return rows.length
+  }
+
+  /** Un mes leído de su recibo: si ya estaba, la revisión avisó que se reemplaza. */
+  function sumarRecibo(cobrado: LiquidationRequest['cobrado'][number]) {
+    const { cobrado: filas, registrar: columnas } = sumarHaberes(draft, [cobrado])
+    // Un renglón que se agregó y quedó vacío no es un mes: no se mezcla con los que se van sumando.
+    const cargadas = filas.filter(({ periodo, monto }) => periodo || monto)
+    nextId.current = Math.max(nextId.current, ...cargadas.map(({ id }) => id + 1))
+    edit({ cobrado: cargadas, registrar: columnas })
   }
 
   function editPayment(id: number, change: Partial<PaymentInput>) {
@@ -426,6 +441,8 @@ export function LiquidacionPage() {
             existentes={new Set(draft.cobrado.map(({ periodo }) => periodo))} disabled={calculation.isPending}
             aviso={avisoDePago(especial.regimen)}
             onAgregar={addPayments} />
+          <ReciboInput existentes={draft.cobrado} periodoAlta={draft.periodo_alta || undefined} destacado={desdeRecibo}
+            disabled={calculation.isPending} onSumar={sumarRecibo} />
           <PaymentLedger
             rows={draft.cobrado}
             errors={errors}

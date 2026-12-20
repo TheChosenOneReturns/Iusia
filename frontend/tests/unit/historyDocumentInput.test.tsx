@@ -2,23 +2,32 @@ import { createEvent, fireEvent, render, screen, waitFor, within } from '@testin
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { HistoryDocumentInput } from '../../src/features/caso/HistoryDocumentInput'
-import { historiaFicticia } from './historiaFicticia'
+import { historiaFicticia, lecturaFicticia } from './historiaFicticia'
 
 const lectura = vi.hoisted(() => ({ fn: vi.fn() }))
 
-vi.mock('../../src/features/caso/readHistoryDocument', () => {
+vi.mock('../../src/lib/documentos/leerDocumento', () => {
   class ReadingError extends Error {
     override name = 'ReadingError'
   }
-  return { ReadingError, readHistoryDocument: (...args: unknown[]) => lectura.fn(...args) }
+  return { ReadingError, leerDocumento: (...args: unknown[]) => lectura.fn(...args) }
 })
+
+const dibujar = vi.hoisted(() => vi.fn())
+vi.mock('../../src/lib/documentos/original', () => ({
+  Original: class {
+    dibujar = dibujar
+    cerrar = vi.fn()
+  },
+}))
 
 const pdf = () => new File(['%PDF-1.7 ficticio'], 'historia-ficticia.pdf', { type: 'application/pdf' })
 const vacio = { services: [], payments: [] }
 
 beforeEach(() => {
   lectura.fn.mockReset()
-  lectura.fn.mockResolvedValue({ lines: historiaFicticia(), problems: [] })
+  dibujar.mockReset().mockImplementation(async () => document.createElement('canvas'))
+  lectura.fn.mockResolvedValue(lecturaFicticia())
 })
 
 describe('Importar la Historia Laboral', () => {
@@ -105,7 +114,7 @@ describe('Importar la Historia Laboral', () => {
     await user.upload(screen.getByLabelText('Elegir el archivo'), pdf())
     await vi.waitFor(() => expect(lectura.fn).toHaveBeenCalledOnce())
     await user.click(screen.getByRole('button', { name: 'Cancelar la lectura' }))
-    resolver({ lines: historiaFicticia(), problems: [] })
+    resolver(lecturaFicticia())
     expect(await screen.findByText('Lectura cancelada.')).toBeVisible()
     expect(screen.queryByText(/Persona Ficticia/)).not.toBeInTheDocument()
     expect(onAdd).not.toHaveBeenCalled()
@@ -170,7 +179,7 @@ describe('Importar la Historia Laboral', () => {
 
   it('muestra el error de lectura tal cual y deja elegir otro archivo', async () => {
     const user = userEvent.setup()
-    const { ReadingError } = await import('../../src/features/caso/readHistoryDocument')
+    const { ReadingError } = await import('../../src/lib/documentos/leerDocumento')
     lectura.fn.mockRejectedValueOnce(new ReadingError('El PDF está protegido con contraseña. Descargalo de nuevo desde Mi ANSES o guardá una copia sin contraseña.'))
     render(<HistoryDocumentInput existing={vacio} onAdd={vi.fn()} />)
 
@@ -178,6 +187,42 @@ describe('Importar la Historia Laboral', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('El PDF está protegido con contraseña.')
     expect(screen.getByLabelText('Elegir el archivo')).toBeEnabled()
+  })
+
+  it('un archivo que falla se puede volver a leer sin buscarlo, o dejar para cargar a mano', async () => {
+    const user = userEvent.setup()
+    const { ReadingError } = await import('../../src/lib/documentos/leerDocumento')
+    const onAdd = vi.fn()
+    lectura.fn.mockRejectedValueOnce(new ReadingError('El PDF está dañado o incompleto. Descargalo de nuevo y volvé a intentar.'))
+    render(<HistoryDocumentInput existing={vacio} onAdd={onAdd} />)
+    const archivo = pdf()
+    await user.upload(screen.getByLabelText('Elegir el archivo'), archivo)
+    await user.click(await screen.findByRole('button', { name: 'Volver a intentar' }))
+    expect(await screen.findByRole('dialog', { name: 'Historia Laboral de ANSES' })).toBeVisible()
+    expect(lectura.fn.mock.calls.map(([file]) => file)).toEqual([archivo, archivo])
+
+    await user.click(screen.getByRole('button', { name: 'Descartar la lectura' }))
+    lectura.fn.mockRejectedValueOnce(new ReadingError('El PDF está dañado o incompleto. Descargalo de nuevo y volvé a intentar.'))
+    await user.upload(screen.getByLabelText('Elegir el archivo'), pdf())
+    await user.click(await screen.findByRole('button', { name: 'Cargar los datos a mano' }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Volver a intentar' })).not.toBeInTheDocument()
+    expect(onAdd).not.toHaveBeenCalled()
+  })
+
+  it('muestra por qué página va la lectura', async () => {
+    const user = userEvent.setup()
+    let terminar!: (value: unknown) => void
+    lectura.fn.mockImplementationOnce((_: File, avisar: (m: string, a: object) => void) => {
+      avisar('Leyendo la página 2 de 3…', { pagina: 2, total: 3 })
+      return new Promise((resolve) => { terminar = resolve })
+    })
+    render(<HistoryDocumentInput existing={vacio} onAdd={vi.fn()} />)
+    await user.upload(screen.getByLabelText('Elegir el archivo'), pdf())
+    expect(await screen.findByRole('progressbar', { name: 'Páginas leídas' })).toHaveAttribute('value', '2')
+    terminar(lecturaFicticia())
+    await screen.findByRole('dialog', { name: 'Historia Laboral de ANSES' })
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   })
 
   it('un error interno no se muestra crudo', async () => {
@@ -193,9 +238,9 @@ describe('Importar la Historia Laboral', () => {
 
   it('con varios archivos, uno que falla no tira los demás', async () => {
     const user = userEvent.setup()
-    const { ReadingError } = await import('../../src/features/caso/readHistoryDocument')
+    const { ReadingError } = await import('../../src/lib/documentos/leerDocumento')
     lectura.fn
-      .mockResolvedValueOnce({ lines: historiaFicticia(), problems: ['No se pudo leer la página 2: revisala a mano en el original.'] })
+      .mockResolvedValueOnce({ ...lecturaFicticia(), problems: ['No se pudo leer la página 2: revisala a mano en el original.'] })
       .mockRejectedValueOnce(new ReadingError('«foto-2.jpg» no es un PDF ni una imagen JPG, PNG o WebP.'))
     render(<HistoryDocumentInput existing={vacio} onAdd={vi.fn()} />)
 
@@ -244,6 +289,7 @@ describe('Importar la Historia Laboral', () => {
     }).flat()
     const headerIdx = base.findIndex((l) => l.page === 2 && l.text.startsWith('EMPRESA DOS FICTICIA'))
     lectura.fn.mockResolvedValueOnce({
+      ...lecturaFicticia(),
       lines: [...base.slice(0, headerIdx), ...muchos, ...base.slice(headerIdx)],
       problems: [],
     })

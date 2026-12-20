@@ -32,6 +32,7 @@ RUTAS = {
     "intereses": "/v1/intereses",
     "actualizacion": "/v1/actualizacion",
     "moratoria": "/v1/moratoria",
+    "recibo": "/v1/recibo",
 }
 """La operación de cada ejemplo, por el principio de su nombre."""
 

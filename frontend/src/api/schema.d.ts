@@ -689,6 +689,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/recibo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Arma lo cobrado en un mes con los renglones del recibo de ANSES
+         * @description Recibe los renglones de un recibo tal como figuran (T-148) y dice adónde va cada uno. Si ninguno quedó sin
+         *     clasificar, `cobrado` es lo que pide `cobrado` en `/v1/liquidacion` y en `/v1/comparativo`.
+         *
+         *     El haber ordinario es la suma de la PBU, la PC, la PAP y el complemento al haber mínimo, menos la quita por el
+         *     haber máximo (Ley 24.463 art. 9). El suplemento del 82 % y los bonos van aparte, y no entran el aguinaldo, la
+         *     zona austral, las asignaciones, los retroactivos ni los descuentos.
+         *
+         *     La clasificación mira la descripción y el signo. No usa `codigo`: ANSES define los conceptos en su página del
+         *     recibo, pero no publica una lista oficial de códigos. Un concepto que no se reconoce, o que figura con el
+         *     signo contrario al que define ANSES, queda en `sin_clasificar` con el motivo, y lo resuelve `destino` en una
+         *     nueva solicitud. La Reparación Histórica también queda para que decida la persona.
+         *
+         *     Con `neto`, la respuesta controla la lectura: los cobros menos los descuentos tienen que dar el neto.
+         *
+         *     No lee archivos: el documento se lee en el navegador y acá llegan solo los renglones.
+         */
+        post: operations["leerRecibo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sesion": {
         parameters: {
             query?: never;
@@ -4839,6 +4873,118 @@ export interface components {
             importes: components["schemas"]["ImporteFechado"][];
             adicional_titulo?: components["schemas"]["AdicionalTitulo"];
         };
+        ReciboSolicitud: {
+            /** @description Mes que paga el recibo. */
+            periodo: components["schemas"]["Periodo"];
+            /**
+             * @description Los renglones del recibo, sin los totales. Un total cargado como concepto se contaría dos veces: si la
+             *     descripción lo parece («Total haberes», «Neto a cobrar»), queda sin clasificar.
+             */
+            conceptos: components["schemas"]["ConceptoRecibo"][];
+            /** @description El neto a cobrar que dice el recibo. Sirve para controlar la lectura. */
+            neto?: components["schemas"]["Monto"];
+        };
+        ConceptoRecibo: {
+            /** @description El código del renglón, si figura. Vuelve igual; no se usa para clasificar. */
+            codigo?: string;
+            /** @description Como figura en el recibo, por ejemplo «P.A.P.» o «Obra social». */
+            descripcion: string;
+            /** @description El importe sin signo. */
+            monto: components["schemas"]["MontoNoNegativo"];
+            signo: components["schemas"]["SignoConcepto"];
+            /**
+             * @description El que elige la persona. Vale sobre el que propone la API. `sin_clasificar` responde 422: para volver a la
+             *     propuesta, se omite.
+             */
+            destino?: components["schemas"]["DestinoConcepto"];
+        };
+        /**
+         * @description `suma` si aumenta lo que se cobra y `resta` si lo baja (columna de descuentos o importe negativo).
+         * @enum {string}
+         */
+        SignoConcepto: "suma" | "resta";
+        /**
+         * @description Adónde va un concepto:
+         *     - `haber_ordinario`: PBU, PC, PAP, complemento al haber mínimo, edad avanzada, retiro o pensión, menos la quita
+         *       de la Ley 24.463 art. 9. Es `HaberCobrado.monto`;
+         *     - `suplemento`: diferencia hasta el 82 % del salario mínimo (Ley 24.241 art. 125 bis). Es
+         *       `HaberCobrado.suplemento`. ANSES lo llama «Retro Suplemento dinerario»;
+         *     - `subsidios`: bono extraordinario o ayuda económica previsional. Es `HaberCobrado.subsidios`;
+         *     - `aguinaldo`, `zona_austral`, `asignaciones` y `retroactivos`: se cobran, pero no son el haber del mes;
+         *     - `otros`: un cobro que la persona deja afuera. La API no lo propone;
+         *     - `descuentos`: obra social, moratoria, créditos, entidades o Ganancias. No bajan el haber;
+         *     - `sin_clasificar`: falta que la persona elija.
+         * @enum {string}
+         */
+        DestinoConcepto: "haber_ordinario" | "suplemento" | "subsidios" | "aguinaldo" | "zona_austral" | "asignaciones" | "retroactivos" | "otros" | "descuentos" | "sin_clasificar";
+        ReciboResultado: {
+            periodo: components["schemas"]["Periodo"];
+            /** @description Los de la solicitud, en el mismo orden. */
+            conceptos: components["schemas"]["ConceptoClasificado"][];
+            totales: components["schemas"]["TotalesRecibo"];
+            /**
+             * @description Lo cobrado del mes, listo para `cobrado` en la liquidación. Falta mientras haya un concepto sin clasificar,
+             *     o si el haber ordinario no da un importe mayor que cero. `suplemento` y `subsidios` vienen solo si el
+             *     recibo los trae.
+             */
+            cobrado?: components["schemas"]["HaberCobrado"];
+            control_neto?: components["schemas"]["ControlNeto"];
+            /**
+             * @description Lo que hay que resolver o mirar antes de usar el resultado, para mostrar tal cual: cada concepto sin
+             *     clasificar con su motivo, un renglón repetido, un neto que no coincide o que falta. Vacía si no hay nada.
+             *     Sin `cobrado`, dice por qué.
+             */
+            a_confirmar: string[];
+            trazabilidad: components["schemas"]["Paso"][];
+            advertencias: string[];
+            criterios: components["schemas"]["CriteriosAplicados"];
+            version_datos: components["schemas"]["Periodo"];
+        };
+        ConceptoClasificado: {
+            codigo?: string;
+            descripcion: string;
+            monto: components["schemas"]["MontoNoNegativo"];
+            signo: components["schemas"]["SignoConcepto"];
+            destino: components["schemas"]["DestinoConcepto"];
+            /** @description `true` si el destino lo propone la API y `false` si llegó en la solicitud. */
+            propuesto: boolean;
+            /** @description Por qué va ahí, o qué falta decidir. Para mostrar tal cual. */
+            motivo: string;
+            /** @description Norma del concepto, si tiene una propia. */
+            norma?: string;
+        };
+        /**
+         * @description La suma de cada destino con su signo. `descuentos` va en positivo. `haber_ordinario` es parcial mientras haya
+         *     conceptos en `sin_clasificar`: para la liquidación vale `cobrado`.
+         */
+        TotalesRecibo: {
+            haber_ordinario: components["schemas"]["Monto"];
+            suplemento: components["schemas"]["Monto"];
+            subsidios: components["schemas"]["Monto"];
+            aguinaldo: components["schemas"]["Monto"];
+            zona_austral: components["schemas"]["Monto"];
+            asignaciones: components["schemas"]["Monto"];
+            retroactivos: components["schemas"]["Monto"];
+            otros: components["schemas"]["Monto"];
+            descuentos: components["schemas"]["Monto"];
+            sin_clasificar: components["schemas"]["Monto"];
+        };
+        /**
+         * @description Control de la lectura: los importes que suman menos los que restan, contra el neto del recibo. Viene solo si
+         *     la solicitud trae `neto`. No depende de los destinos.
+         */
+        ControlNeto: {
+            cobros: components["schemas"]["MontoNoNegativo"];
+            /** @description Todo lo que resta, también la quita por el haber máximo. */
+            descuentos: components["schemas"]["MontoNoNegativo"];
+            /** @description Cobros menos descuentos. */
+            calculado: components["schemas"]["Monto"];
+            /** @description El `neto` de la solicitud. */
+            informado: components["schemas"]["Monto"];
+            /** @description Informado menos calculado. */
+            diferencia: components["schemas"]["Monto"];
+            coincide: boolean;
+        };
         /**
          * @description Porcentaje mensual que una sentencia suma a la tasa pasiva del BCRA (T-109, criterio del issue #290), por
          *     ejemplo «la tasa pasiva más el 1 % mensual». No es un criterio de Iusia: no tiene fuente legal propia y se
@@ -5563,6 +5709,33 @@ export interface operations {
                 };
             };
             404: components["responses"]["SinDatos"];
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    leerRecibo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReciboSolicitud"];
+            };
+        };
+        responses: {
+            /** @description Destino de cada concepto y lo cobrado del mes. */
+            200: {
+                headers: {
+                    "X-Iusia-Motor": components["headers"]["VersionMotor"];
+                    "X-Iusia-Datos": components["headers"]["HuellaDatosEncabezado"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReciboResultado"];
+                };
+            };
             422: components["responses"]["SolicitudInvalida"];
         };
     };

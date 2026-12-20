@@ -18,6 +18,7 @@ from api.solicitudes import (
     MoratoriaEntrada,
     MovilidadEntrada,
     PensionEntrada,
+    ReciboEntrada,
     RetiroInvalidezEntrada,
 )
 from motor import VERSION_MOTOR, DatosFaltantes, ErrorDeSolicitud, calcular_haber_inicial
@@ -32,6 +33,7 @@ from motor.liquidacion import liquidar_sentencia
 from motor.moratoria import planificar_moratoria
 from motor.movilidad import calcular_movilidad
 from motor.pension import calcular_pension
+from motor.recibo import leer_recibo
 from motor.regimenes_diferenciales import CATALOGO
 from motor.retiro_invalidez import calcular_retiro_invalidez
 from motor.tipos import texto_decimal
@@ -422,4 +424,12 @@ def actualizacion(request: Request, solicitud: ActualizacionEntrada):
     serie = request.app.state.series[solicitud.serie]
     with registrar() as usados:
         resultado = actualizar_importes(solicitud.al_motor(), serie, _version_datos(request))
+    return con_criterios(request, resultado.a_contrato(), usados)
+
+
+@rutas.post("/recibo", tags=["calculos"], operation_id="leerRecibo")
+def recibo(request: Request, solicitud: ReciboEntrada):
+    """Lo cobrado en un mes, desde los renglones del recibo de ANSES (E2-02)."""
+    with registrar() as usados:
+        resultado = leer_recibo(solicitud.al_motor(), _version_datos(request))
     return con_criterios(request, resultado.a_contrato(), usados)

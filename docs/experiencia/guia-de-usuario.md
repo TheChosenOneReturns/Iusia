@@ -205,6 +205,8 @@ A la derecha, la **ficha en carga** resume lo cargado (prestación, criterio, pe
 1. **Importar la Historia Laboral** (opcional): soltá el PDF de Mi ANSES o fotos de sus páginas. Se lee en tu navegador: el archivo no sale de tu equipo.
    - Iusia propone servicios y remuneraciones sacados de la evidencia de aportes, cada uno marcado como **listo**, **para revisar** (con su motivo) u **omitido**.
    - Revisá la lista, elegí qué incorporar y tocá **Agregar al caso**: los servicios y las remuneraciones entran directo, sin bajar ni subir ningún CSV. Nada entra solo si está para revisar.
+   - **Compará con el original sin salir:** tocá **pág. 2** al lado de un dato y vas a ver esa página con el renglón resaltado. **Ver el original** recorre el documento entero. En el teléfono, **Volver a los datos** te devuelve a la lista. El archivo no se guarda: al cerrar la revisión deja de verse.
+   - Una foto girada se endereza sola y Iusia te lo avisa. Si un archivo no se puede leer, tocá **Volver a intentar** o **Cargar los datos a mano**.
    - Iusia propone el **nombre del caso** (el apellido y nombre del documento) y la **fecha de cese** (el fin del último servicio con aportes). Destildá lo que no quieras usar. El DNI y el CUIL no se guardan.
    - Un plan de pagos (moratoria) aparece como un aviso, no como cientos de filas.
    - Después, la importación queda como una línea con lo que agregaste y **Importar otra**.
@@ -377,6 +379,11 @@ El resultado compara el **criterio legal** con el **escenario de la sentencia**:
 
 1. **Datos de la sentencia:** período de alta, **haber inicial judicial**, fecha del reclamo administrativo (fija la prescripción bienal) y **fecha de liquidación** (último día de intereses). Tildá si se incluye el aguinaldo y si el fallo declaró inconstitucional el tope del haber máximo.
 2. **Haberes percibidos:** lo que cobró cada mes, sin suplemento ni bonos. A mano o **importados desde CSV**. Si además cobró el suplemento del art. 125 bis o subsidios y bonos, tildalo y aparecen las columnas.
+   - **Desde el recibo:** tocá **Elegir el recibo** y soltá el PDF o la foto de un mes. También llegás desde Inicio, con **Tengo un recibo**.
+   - Compará cada concepto con el original y tocá **Clasificar los conceptos**. Iusia arma el haber cobrado (PBU, PC, PAP y complemento, menos la quita por el máximo) y pone aparte el suplemento, el bono, el aguinaldo y los descuentos.
+   - Si no reconoce un concepto, te pide que elijas adónde va. Si los importes no dan el neto del recibo, te avisa.
+   - **Sumar a los haberes percibidos** agrega el mes. Si ya estaba, lo reemplaza y te lo dice antes.
+   - El archivo, el nombre y el CUIL no salen de tu navegador. A Iusia le llegan solo los conceptos, el mes y el neto.
 3. **Tramos de sentencia** (opcional), igual que en Movilidad.
 4. **Pagos ya reconocidos** (opcional): lo que ANSES ya pagó a cuenta de la diferencia de un mes.
 5. **Calcular liquidación.**

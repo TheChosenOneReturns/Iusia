@@ -124,7 +124,7 @@ function EscenaCifrado() {
 
 /**
  * Las cuatro promesas de la confidencialidad. Cada frase dice solo lo que hace el código:
- * - el PDF se lee en el navegador con PDF.js y el OCR con su modelo, servidos por Iusia (features/caso/readHistoryDocument.ts);
+ * - el PDF se lee en el navegador con PDF.js y el OCR con su modelo, servidos por Iusia (lib/documentos/leerDocumento.ts);
  * - la carga no tiene ningún campo para la clave de ANSES;
  * - el importador no agrega el CUIL ni el DNI al caso (features/caso/HistoryDocumentInput.tsx);
  * - el contenido de los casos se cifra con AES-256-GCM y el nombre queda legible para buscar (backend/persistencia/cifrado.py).

@@ -11,6 +11,8 @@ const lecturas: Record<string, unknown> = {
   '/v1/cuentas/metodos': metodos.value,
   '/v1/salud': salud.value,
   '/v1/montos/2026-11': montos.value,
+  // «Retomar el caso» busca al llegar si hay uno reciente.
+  '/v1/casos': { casos: [], siguiente: null },
 }
 
 test('la lectura es local y el borrador solo incorpora los datos confirmados', async ({ page, context, browser, baseURL }) => {
@@ -89,6 +91,7 @@ test('la lectura es local y el borrador solo incorpora los datos confirmados', a
 
   await archivo.setInputFiles(pdf)
   await expect(nombre).not.toBeChecked()
+  await page.getByRole('tab', { name: /^Remuneraciones/ }).click()
   await page.getByRole('checkbox', { name: /^Elegir 06\/2026/ }).uncheck()
   await expect(confirmar).toHaveAccessibleDescription(/antes de calcular/)
   await sinEnvios()
@@ -97,7 +100,11 @@ test('la lectura es local y el borrador solo incorpora los datos confirmados', a
   await page.getByLabel(/^Fecha de nacimiento/).fill('1960-01-16')
   await expect.poll(() => escrituras.length).toBe(2)
   expect(inesperadas).toEqual([])
-  await page.getByRole('button', { name: /^Guardar( caso)?$/ }).first().click()
+  // El borrador automático no tiene nombre: «Guardar caso» lo pide antes (E1-06).
+  await page.getByRole('button', { name: 'Guardar caso' }).click()
+  const guardar = page.getByRole('dialog', { name: 'Guardar el caso' })
+  await guardar.getByLabel('Nombre del caso').fill('Expediente 12')
+  await guardar.getByRole('button', { name: 'Guardar' }).click()
   await expect.poll(() => escrituras.length).toBe(3)
   expect(escrituras.map((r) => r.method())).toEqual(['POST', 'PATCH', 'PATCH'])
   for (const pedido of escrituras) {

@@ -4,12 +4,14 @@ import modelUrl from '@tesseract.js-data/spa/4.0.0_best_int/spa.traineddata.gz?u
 import ocrWorkerUrl from 'tesseract.js/dist/worker.min.js?url'
 import ocrCoreUrl from 'tesseract.js-core/tesseract-core-lstm.wasm.js?url'
 import type { Worker as OcrWorker } from 'tesseract.js'
-import type { DocumentLine } from './documentHistory'
+import type { Caja, DocumentLine, Giro, PaginaLeida } from './tipos'
 
 /**
  * Convierte un PDF o una foto en renglones de texto, en el navegador: el archivo no sale del equipo.
  * - PDF con texto: PDF.js, con las coordenadas de la página tal como se ve (respeta páginas rotadas).
- * - Página escaneada, o con una capa de texto ilegible (fuentes sin tabla de caracteres): OCR en español.
+ * - Página escaneada, o con una capa de texto ilegible (fuentes sin tabla de caracteres): OCR en español. Una
+ *   página girada se endereza: la foto no trae nada que avise cómo está, pero lo reconocido sí.
+ * - Cada renglón dice dónde está en la página, para mostrarlo sobre el original.
  * - Una página que falla no corta la lectura: queda informada para revisarla a mano.
  */
 
@@ -20,14 +22,18 @@ const maxOcrSide = 2600
 /** Con menos caracteres útiles la página se trata como imagen. */
 const minTextChars = 100
 
-type Progress = (message: string) => void
+/** Qué se está haciendo y, si se sabe, por qué página va. */
+export type Progress = (message: string, avance?: { pagina: number; total: number }) => void
 
 export interface DocumentReading {
   lines: DocumentLine[]
+  /** Todas las páginas del archivo, también las que no se pudieron leer. */
+  paginas: PaginaLeida[]
   /** Páginas que no se pudieron leer o que se leyeron con reservas. */
   problems: string[]
 }
 
+/** `x` desde la izquierda e `y` desde abajo, en las medidas de la página. */
 interface Fragment {
   text: string
   x: number
@@ -62,8 +68,31 @@ function abortable<T>(operation: Promise<T>, signal: AbortSignal, cancel?: () =>
   })
 }
 
+interface Medidas {
+  ancho: number
+  alto: number
+}
+
+/**
+ * El rectángulo de un renglón. La `y` de un fragmento es su base: las letras con cola bajan un poco más. El OCR a
+ * veces le da a una palabra un recuadro de varios renglones de alto: no cuenta para la altura.
+ */
+function cajaDe(row: readonly Fragment[], { ancho, alto }: Medidas): Caja {
+  const entre = (valor: number) => Math.min(1, Math.max(0, valor))
+  const izquierda = entre(Math.min(...row.map(({ x }) => x)) / ancho)
+  const derecha = entre(Math.max(...row.map(({ x, width }) => x + width)) / ancho)
+  const alturas = row.map(({ height }) => height).sort((a, b) => a - b)
+  const comun = alturas[Math.floor((alturas.length - 1) / 2)]
+  const parejos = row.filter(({ height }) => height <= comun * 2)
+  const arriba = entre(1 - Math.max(...parejos.map(({ y, height }) => y + height)) / alto)
+  const abajo = entre(1 - Math.min(...parejos.map(({ y, height }) => y - height * 0.25)) / alto)
+  return { izquierda, arriba, ancho: derecha - izquierda, alto: abajo - arriba }
+}
+
 /** Agrupa fragmentos en renglones por altura y los ordena de izquierda a derecha. `y` crece hacia arriba. */
-export function composeLines(fragments: Fragment[], page: number, origen: 'texto' | 'ocr', separatedWords = false): DocumentLine[] {
+export function composeLines(
+  fragments: Fragment[], page: number, origen: 'texto' | 'ocr', separatedWords = false, medidas?: Medidas,
+): DocumentLine[] {
   const rows: Fragment[][] = []
   for (const fragment of [...fragments].sort((a, b) => b.y - a.y || a.x - b.x)) {
     const row = rows.at(-1)
@@ -88,7 +117,7 @@ export function composeLines(fragments: Fragment[], page: number, origen: 'texto
       text += fragment.text.trim()
       previous = fragment
     }
-    return { page, text, origen }
+    return { page, text, origen, ...(medidas ? { caja: cajaDe(row, medidas) } : {}) }
   }).filter(({ text }) => text.length > 0)
 }
 
@@ -129,17 +158,60 @@ function pdfFragment(item: TextItem, viewport: { transform: number[]; height: nu
   }
 }
 
-function ocrFragments(tsv: string): { fragments: Fragment[]; confidence: number } {
+interface LecturaOcr {
+  fragments: Fragment[]
+  confidence: number
+  /** Letras y números en palabras que el reconocimiento da por seguras. */
+  seguras: number
+  /** Palabras de tres letras o más, y cuántas de ellas son más altas que anchas. */
+  largas: number
+  dePie: number
+}
+
+export function ocrFragments(tsv: string, alto = 0): LecturaOcr {
   let total = 0
   let words = 0
+  let seguras = 0
+  let largas = 0
+  let dePie = 0
   const fragments = tsv.split(/\r?\n/).flatMap((line) => {
     const [level, , , , , , left, top, width, height, conf, text] = line.split('\t')
     if (level !== '5' || !text?.trim()) return []
     total += Math.max(0, Number(conf) || 0)
     words += 1
-    return [{ text, x: +left, y: -(+top + +height), width: +width, height: +height }]
+    const util = text.match(/[\p{L}\p{N}]/gu)?.length ?? 0
+    if (util >= 3) {
+      largas += 1
+      if (+height > +width) dePie += 1
+      if (Number(conf) >= 70) seguras += util
+    }
+    return [{ text, x: +left, y: alto - (+top + +height), width: +width, height: +height }]
   })
-  return { fragments, confidence: words ? total / words : 0 }
+  return { fragments, confidence: words ? total / words : 0, seguras, largas, dePie }
+}
+
+/** Pocas palabras seguras: puede estar girada, borrosa o no tener texto. */
+const pareceIlegible = ({ confidence, seguras }: LecturaOcr) => seguras < 60 || confidence < 55
+
+/**
+ * En qué posiciones conviene volver a leer, según lo que dio la primera lectura. Tesseract lee igual una página
+ * acostada hacia la derecha, pero con las palabras «de pie» (más altas que anchas), y los renglones se arman mal:
+ * esas palabras dicen de qué lado está, y si además se entienden, hacia cuál enderezarla.
+ */
+function posicionesPosibles(lectura: LecturaOcr): Giro[] {
+  if (lectura.largas < 5) return [90, 270, 180]
+  if (lectura.dePie > lectura.largas / 2) return pareceIlegible(lectura) ? [90] : [270]
+  return pareceIlegible(lectura) ? [180] : []
+}
+
+/** Lee la página y, si está girada, la endereza. Si ninguna posición se entiende mejor, queda la original. */
+export async function leerDerecha(leer: (giro: Giro) => Promise<LecturaOcr>): Promise<{ giro: Giro; lectura: LecturaOcr }> {
+  const original = await leer(0)
+  for (const giro of posicionesPosibles(original)) {
+    const lectura = await leer(giro)
+    if (!pareceIlegible(lectura) && lectura.dePie <= lectura.largas / 2) return { giro, lectura }
+  }
+  return { giro: 0, lectura: original }
 }
 
 async function startOcr(signal: AbortSignal): Promise<OcrWorker> {
@@ -173,7 +245,7 @@ async function startOcr(signal: AbortSignal): Promise<OcrWorker> {
   }
 }
 
-function createCanvas(width: number, height: number): HTMLCanvasElement {
+export function createCanvas(width: number, height: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
   canvas.width = Math.max(1, Math.ceil(width))
   canvas.height = Math.max(1, Math.ceil(height))
@@ -186,7 +258,18 @@ function canvasContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   return context
 }
 
-async function readImage(file: File): Promise<HTMLCanvasElement> {
+/** La misma imagen girada. Sin giro devuelve otra copia igual: quien la pide la puede descartar. */
+export function girar(origen: HTMLCanvasElement, giro: Giro): HTMLCanvasElement {
+  const deCostado = giro === 90 || giro === 270
+  const canvas = createCanvas(deCostado ? origen.height : origen.width, deCostado ? origen.width : origen.height)
+  const context = canvasContext(canvas)
+  context.translate(canvas.width / 2, canvas.height / 2)
+  context.rotate((giro * Math.PI) / 180)
+  context.drawImage(origen, -origen.width / 2, -origen.height / 2)
+  return canvas
+}
+
+export async function readImage(file: File): Promise<HTMLCanvasElement> {
   let bitmap: ImageBitmap
   try {
     bitmap = await createImageBitmap(file)
@@ -223,19 +306,26 @@ export function pdfError(error: unknown): unknown {
   return error
 }
 
-async function readPdf(
-  file: File,
-  onProgress: Progress,
-  signal: AbortSignal,
-  recognize: (canvas: HTMLCanvasElement, page: number) => Promise<DocumentLine[]>,
-): Promise<DocumentReading> {
+type Reconocida = { lines: DocumentLine[]; giro: Giro }
+
+/** Abre el PDF con el lector propio de Iusia. Quien lo abre lo tiene que cerrar con `destroy`. */
+export async function abrirPdf(file: File, signal: AbortSignal) {
   const pdfjs = await import('pdfjs-dist')
   const data = new Uint8Array(await file.arrayBuffer())
   signal.throwIfAborted()
   pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
-  const loading = pdfjs.getDocument({ data, isEvalSupported: false, useWasm: false })
+  return pdfjs.getDocument({ data, isEvalSupported: false, useWasm: false })
+}
+
+async function readPdf(
+  file: File,
+  onProgress: Progress,
+  signal: AbortSignal,
+  recognize: (canvas: HTMLCanvasElement, page: number) => Promise<Reconocida>,
+): Promise<DocumentReading> {
+  const loading = await abrirPdf(file, signal)
   const destroy = () => { void loading.destroy().catch(() => {}) }
-  const reading: DocumentReading = { lines: [], problems: [] }
+  const reading: DocumentReading = { lines: [], paginas: [], problems: [] }
   try {
     const pdf = await abortable(loading.promise, signal, destroy)
     if (pdf.numPages > maxPages) {
@@ -243,7 +333,9 @@ async function readPdf(
     }
     for (let number = 1; number <= pdf.numPages; number += 1) {
       signal.throwIfAborted()
-      onProgress(`Leyendo la página ${number} de ${pdf.numPages}…`)
+      onProgress(`Leyendo la página ${number} de ${pdf.numPages}…`, { pagina: number, total: pdf.numPages })
+      const pagina: PaginaLeida = { numero: number, giro: 0 }
+      reading.paginas.push(pagina)
       try {
         const page = await abortable(pdf.getPage(number), signal, destroy)
         const viewport = page.getViewport({ scale: 1 })
@@ -252,7 +344,7 @@ async function readPdf(
           .filter((item): item is TextItem => 'str' in item && !!item.str.trim())
           .flatMap((item) => pdfFragment(item, viewport) ?? [])
         if (usableText(fragments)) {
-          reading.lines.push(...composeLines(fragments, number, 'texto'))
+          reading.lines.push(...composeLines(fragments, number, 'texto', false, { ancho: viewport.width, alto: viewport.height }))
         } else {
           const scale = Math.min(3, maxOcrSide / Math.max(viewport.width, viewport.height))
           const scaled = page.getViewport({ scale })
@@ -260,7 +352,9 @@ async function readPdf(
           try {
             const render = page.render({ canvas, canvasContext: canvasContext(canvas), viewport: scaled })
             await abortable(render.promise, signal, () => render.cancel())
-            reading.lines.push(...await recognize(canvas, number))
+            const { lines, giro } = await recognize(canvas, number)
+            reading.lines.push(...lines)
+            pagina.giro = giro
           } finally {
             canvas.width = 0
           }
@@ -289,7 +383,7 @@ export async function fileKind(file: File): Promise<'pdf' | 'image' | undefined>
   return new TextDecoder().decode(prefix).includes('%PDF-') ? 'pdf' : undefined
 }
 
-export async function readHistoryDocument(file: File, onProgress: Progress, signal: AbortSignal): Promise<DocumentReading> {
+export async function leerDocumento(file: File, onProgress: Progress, signal: AbortSignal): Promise<DocumentReading> {
   signal.throwIfAborted()
   if (!file.size) throw new ReadingError(`«${file.name}» está vacío.`)
   if (file.size > maxBytes) throw new ReadingError(`«${file.name}» pesa más de 25 MB.`)
@@ -299,27 +393,39 @@ export async function readHistoryDocument(file: File, onProgress: Progress, sign
 
   let ocr: Promise<OcrWorker> | undefined
   const problems: string[] = []
-  const recognize = async (canvas: HTMLCanvasElement, page: number) => {
+  const recognize = async (canvas: HTMLCanvasElement, page: number): Promise<Reconocida> => {
     onProgress(`Reconociendo el texto de la página ${page} (OCR)…`)
     ocr ??= startOcr(signal)
     const worker = await abortable(ocr, signal)
-    const { data } = await abortable(worker.recognize(canvas, undefined, { tsv: true, text: false }), signal)
-    const { fragments, confidence } = ocrFragments(data.tsv ?? '')
-    if (!fragments.length) problems.push(`La página ${page} no tiene texto reconocible: probá con una imagen más nítida.`)
-    else if (confidence < 70) problems.push(`La página ${page} se leyó con poca nitidez: revisá sus importes con especial cuidado.`)
-    return composeLines(fragments, page, 'ocr', true)
+    const medidas = { ancho: canvas.width, alto: canvas.height }
+    const { giro, lectura } = await leerDerecha(async (giro) => {
+      if (giro) onProgress(`La página ${page} parece girada: probando otra posición…`)
+      const derecha = giro ? girar(canvas, giro) : canvas
+      const alto = derecha.height
+      try {
+        const { data } = await abortable(worker.recognize(derecha, undefined, { tsv: true, text: false }), signal)
+        return ocrFragments(data.tsv ?? '', alto)
+      } finally {
+        if (giro) derecha.width = 0
+      }
+    })
+    if (!lectura.fragments.length) problems.push(`La página ${page} no tiene texto reconocible: probá con una imagen más nítida.`)
+    else if (lectura.confidence < 70) problems.push(`La página ${page} se leyó con poca nitidez: revisá sus importes con especial cuidado.`)
+    if (giro) problems.push(`La página ${page} estaba girada: la enderezamos para leerla.`)
+    const leidas = giro === 90 || giro === 270 ? { ancho: medidas.alto, alto: medidas.ancho } : medidas
+    return { lines: composeLines(lectura.fragments, page, 'ocr', true, leidas), giro }
   }
 
   try {
     if (kind === 'pdf') {
       const reading = await readPdf(file, onProgress, signal, recognize)
-      return { lines: reading.lines, problems: [...reading.problems, ...problems] }
+      return { ...reading, problems: [...reading.problems, ...problems] }
     }
     const canvas = await readImage(file)
     try {
       signal.throwIfAborted()
-      const lines = await recognize(canvas, 1)
-      return { lines, problems }
+      const { lines, giro } = await recognize(canvas, 1)
+      return { lines, paginas: [{ numero: 1, giro }], problems }
     } finally {
       canvas.width = 0
     }

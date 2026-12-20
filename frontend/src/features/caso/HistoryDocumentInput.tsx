@@ -1,22 +1,27 @@
 import {
   AlertTriangle,
   ChevronDown,
+  FileSearch,
   FileUp,
   Info,
   Search,
   X,
 } from 'lucide-react'
-import { useEffect, useId, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { useVisor } from '../../components/documentos/useVisor'
+import { VerEnElOriginal } from '../../components/documentos/VerEnElOriginal'
 import { StatusPill } from '../../components/ui/StatusPill'
+import { ARCHIVOS_ACEPTADOS, useLectura, type Lectura } from '../../lib/documentos/useLectura'
 import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { useDialogExit } from '../../lib/useDialogExit'
 import type { PayInput, ServiceInput } from './caseDraft'
 import { secondaryButton } from './CaseFields'
 import { HistoryConfirmation, HistoryPrivacyHelp } from './HistoryPrivacy'
-import type { DocumentLine, Estado, FilaDocumento, HistoryDocument, TipoEmpleo } from './documentHistory'
+import type { Estado, FilaDocumento, HistoryDocument, TipoEmpleo } from './documentHistory'
 
-const fileLimit = 12
-const uploadLimit = 25 * 1024 * 1024
+// El visor trae el dibujo de PDF y fotos: se pide al abrir el original por primera vez.
+const VisorDeDocumento = lazy(() => import('../../components/documentos/VisorDeDocumento').then((m) => ({ default: m.VisorDeDocumento })))
+
 const cell = 'border-b border-slate-200 px-2 py-2 text-start align-top'
 const checkStyle = 'size-4 shrink-0 accent-primary'
 
@@ -34,12 +39,10 @@ type Seleccion = Record<Grupo, Set<string>>
 interface Revision {
   doc: HistoryDocument
   seleccion: Seleccion
-  paginas: number
+  /** Lo leído y las páginas del original, solo mientras dura la revisión. */
+  lineas: Lectura['lineas']
+  paginas: Lectura['paginas']
   problemas: string[]
-}
-
-function pageNumber(file: File) {
-  return Number(file.name.match(/(\d+)(?=\.[^.]+$)/)?.[1] ?? Infinity)
 }
 
 /** Marca para revisar lo que el borrador ya tiene, así una segunda importación no duplica filas. */
@@ -129,6 +132,8 @@ function HistoriaReviewDialog({
   const [busquedaServicios, setBusquedaServicios] = useState('')
   const [busquedaPagos, setBusquedaPagos] = useState('')
   const [empleadoresAbiertos, setEmpleadoresAbiertos] = useState<Record<string, boolean>>({})
+  const original = useVisor(review)
+  const { visor } = original
 
   useEffect(() => {
     const element = dialog.current
@@ -233,6 +238,7 @@ function HistoriaReviewDialog({
       ref={dialog}
       className="historia-dialog"
       aria-labelledby={titleId}
+      data-visor={visor ? '' : undefined}
       data-closing={closing || undefined}
       onCancel={(event) => {
         event.preventDefault()
@@ -252,7 +258,7 @@ function HistoriaReviewDialog({
               <p className="m-0 text-sm text-slate-700">
                 {[
                   doc.emitido && `Emitida el ${formatIsoDate(doc.emitido)}`,
-                  review.paginas && `${review.paginas} ${review.paginas === 1 ? 'página' : 'páginas'}`,
+                  review.paginas.length > 0 && `${review.paginas.length} ${review.paginas.length === 1 ? 'página' : 'páginas'}`,
                   doc.ocr ? 'leída en parte con OCR' : 'texto digital',
                 ].filter(Boolean).join(' · ')}
               </p>
@@ -281,6 +287,12 @@ function HistoriaReviewDialog({
               ))}
             </div>
 
+            {review.paginas.length > 0 && (
+              <button type="button" className="historia-ver-original" aria-pressed={Boolean(visor)}
+                onClick={original.alternar}>
+                <FileSearch aria-hidden="true" size={15} strokeWidth={1.9} /> {visor ? 'Ocultar el original' : 'Ver el original'}
+              </button>
+            )}
             {revisar > 0 && (
               <label className="historia-revisar-toggle">
                 <input type="checkbox" className={checkStyle} checked={soloRevisar} onChange={(event) => toggleSoloRevisar(event.target.checked)} />
@@ -291,6 +303,13 @@ function HistoriaReviewDialog({
           </div>
         </header>
 
+        <div className="historia-dialog-partes">
+        {visor && (
+          <Suspense fallback={<p role="status" className="visor-documento visor-aviso m-0">Abriendo el original…</p>}>
+            <VisorDeDocumento paginas={review.paginas} pagina={visor.pagina} lugar={visor.lugar}
+              onPagina={original.irA} onCerrar={original.cerrar} />
+          </Suspense>
+        )}
         <div className="historia-dialog-body">
           {tab === 'resumen' && (
             <div id={`${panelBaseId}-panel-resumen`} role="tabpanel" aria-labelledby={`${panelBaseId}-tab-resumen`} className="grid gap-4">
@@ -414,7 +433,11 @@ function HistoriaReviewDialog({
                         checked={seleccion.services.has(fila.id)} onChange={(event) => onSelect('services', [fila.id], event.target.checked)} /></td>
                       <th scope="row" className={cell + ' font-medium'}>
                         {fila.origen}
-                        <span className="block text-xs font-normal text-slate-600">{tipoLabels[fila.tipoEmpleo]} · pág. {fila.page}</span>
+                        <span className="flex flex-wrap items-center gap-x-1.5 text-xs font-normal text-slate-600">
+                          {tipoLabels[fila.tipoEmpleo]} ·{' '}
+                          <VerEnElOriginal pagina={fila.page} elegido={visor?.id === fila.id} dato={`servicio de ${fila.origen} desde ${formatIsoDate(fila.row.desde)}`}
+                            onVer={original.verDato({ ...fila, titulo: `${fila.origen}, ${formatIsoDate(fila.row.desde)} a ${formatIsoDate(fila.row.hasta)}` })} />
+                        </span>
                         {fila.nota && <span className="block text-xs font-normal text-slate-700">{fila.nota}</span>}
                       </th>
                       <td className={cell + ' whitespace-nowrap tabular-amount'}>{formatIsoDate(fila.row.desde)}</td>
@@ -533,7 +556,10 @@ function HistoriaReviewDialog({
                                   checked={seleccion.payments.has(fila.id)} onChange={(event) => onSelect('payments', [fila.id], event.target.checked)} /></td>
                                 <th scope="row" className={cell + ' whitespace-nowrap font-medium tabular-amount'}>
                                   {formatPeriodo(fila.row.periodo)}
-                                  <span className="block text-xs font-normal text-slate-600">pág. {fila.page}</span>
+                                  <span className="block">
+                                    <VerEnElOriginal pagina={fila.page} elegido={visor?.id === fila.id} dato={`${formatPeriodo(fila.row.periodo)} de ${fila.origen}`}
+                                      onVer={original.verDato({ ...fila, titulo: `${formatPeriodo(fila.row.periodo)} de ${fila.origen}` })} />
+                                  </span>
                                 </th>
                                 <td className={cell + ' whitespace-nowrap tabular-amount'}>{formatPesos(fila.row.monto)}</td>
                                 <td className={cell + ' whitespace-nowrap tabular-amount'}>{fila.row.sac ? formatPesos(fila.row.sac) : '—'}</td>
@@ -567,7 +593,13 @@ function HistoriaReviewDialog({
                   <thead className="bg-slate-50/80"><tr>{['Sección', 'Renglón', 'Motivo'].map((title) => <th scope="col" key={title} className={cell}>{title}</th>)}</tr></thead>
                   <tbody>{doc.omitidas.map((omitida, index) => (
                     <tr key={index}>
-                      <td className={cell}>{omitida.seccion}<span className="block text-xs text-slate-600">pág. {omitida.page}</span></td>
+                      <td className={cell}>
+                        {omitida.seccion}
+                        <span className="block">
+                          <VerEnElOriginal pagina={omitida.page} elegido={visor?.id === `o-${index}`} dato={`${omitida.seccion}, ${omitida.texto}`}
+                            onVer={original.verDato({ ...omitida, id: `o-${index}`, titulo: omitida.texto })} />
+                        </span>
+                      </td>
                       <th scope="row" className={cell + ' font-normal'}>{omitida.texto}</th>
                       <td className={cell}>{omitida.motivo}</td>
                     </tr>
@@ -578,6 +610,8 @@ function HistoriaReviewDialog({
           )}
         </div>
 
+        </div>
+
         <footer className="historia-dialog-footer grid gap-2.5">
           <HistoryConfirmation id={confirmId} soloRemuneraciones={soloRemuneraciones} conNombre={Boolean(nombrePropuesto && usarNombre)} />
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -586,7 +620,7 @@ function HistoriaReviewDialog({
                 ? `${pagosElegidos.length} ${pagosElegidos.length === 1 ? 'remuneración elegida' : 'remuneraciones elegidas'}`
                 : `${serviciosElegidos.length} servicios · ${pagosElegidos.length} remuneraciones elegidas`}
             </p>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="historia-acciones">
               <button type="button" className={secondaryButton} onClick={onDiscard}>
                 Descartar la lectura
               </button>
@@ -624,9 +658,6 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
   soloRemuneraciones?: boolean
   onAdd: (services: ServiceInput[], payments: PayInput[], datos: DatosImportados) => void
 }) {
-  const [reading, setReading] = useState(false)
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
   const [review, setReview] = useState<Revision>()
   const [modalOpen, setModalOpen] = useState(false)
@@ -634,7 +665,6 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
   const [usarNombre, setUsarNombre] = useState(false)
   const [usarCese, setUsarCese] = useState(true)
   const [expandido, setExpandido] = useState(abierto)
-  const reader = useRef<AbortController | null>(null)
   const dragDepth = useRef(0)
   const fileInput = useRef<HTMLInputElement>(null)
   // Al cerrar la revisión en modo compacto, el foco va al botón de la línea (el campo del archivo ya no está).
@@ -643,7 +673,6 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
   const helpId = useId()
   const confirmId = useId()
 
-  useEffect(() => () => reader.current?.abort(), [])
   useEffect(() => {
     if (focusCompact.current && compactButton.current) {
       focusCompact.current = false
@@ -651,74 +680,34 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
     }
   })
 
-  async function readFiles(files: File[]) {
-    if (files.length === 0 || reader.current) return
-    setError('')
-    setMessage('')
+  const {
+    leyendo: reading, mensaje: message, avance, error, setMensaje: setMessage, leer, cancelar, reintentar, olvidar,
+  } = useLectura(async ({ lineas, paginas, problemas }) => {
+    const { parseDocumentHistory } = await import('./documentHistory')
+    const doc = parseDocumentHistory(lineas)
+    marcarRepetidas(doc, existing)
+    setSoloRevisar(false)
+    // Un dato que el caso ya tiene distinto se propone sin marcar: no se pisa lo que la persona cargó.
+    setUsarNombre(false)
+    setUsarCese(!actual.cese)
+    setReview({ doc, seleccion: seleccionInicial(doc), lineas, paginas, problemas })
+    setModalOpen(true)
+  })
+
+  function readFiles(files: File[]) {
+    if (files.length === 0 || reading) return
     setReview(undefined)
     setModalOpen(false)
-    if (files.length > fileLimit || files.reduce((total, file) => total + file.size, 0) > uploadLimit) {
-      setError(`Elegí hasta ${fileLimit} archivos, con un máximo de 25 MB en total.`)
-      return
-    }
-    // El selector del navegador no conserva el orden en todos los equipos: «página 2.jpg» va después de «página 1.jpg».
-    if (files.every((file) => Number.isFinite(pageNumber(file)))) files.sort((a, b) => pageNumber(a) - pageNumber(b))
+    leer(files)
+  }
 
-    const controller = new AbortController()
-    reader.current = controller
-    setReading(true)
-    setMessage('Preparando la lectura…')
-    try {
-      const [{ readHistoryDocument, ReadingError }, { parseDocumentHistory }] = await Promise.all([
-        import('./readHistoryDocument'),
-        import('./documentHistory'),
-      ])
-      const lines: DocumentLine[] = []
-      const problemas: string[] = []
-      let paginas = 0
-      for (const [index, file] of files.entries()) {
-        controller.signal.throwIfAborted()
-        const prefix = files.length > 1 ? `Archivo ${index + 1} de ${files.length}. ` : ''
-        try {
-          const leido = await readHistoryDocument(file, (status) => setMessage(prefix + status), controller.signal)
-          const desplazamiento = paginas
-          const ultima = Math.max(0, ...leido.lines.map(({ page }) => page))
-          lines.push(...leido.lines.map((line) => ({ ...line, page: line.page + desplazamiento })))
-          paginas += ultima
-          problemas.push(...leido.problems.map((problema) => (files.length > 1 ? `«${file.name}»: ` : '') + problema))
-        } catch (cause) {
-          // Con varios archivos, uno que falla no tira los demás.
-          if (controller.signal.aborted || files.length === 1 || !(cause instanceof ReadingError)) throw cause
-          problemas.push(cause.message)
-        }
-      }
-      controller.signal.throwIfAborted()
-      if (!lines.length) {
-        throw new ReadingError(problemas[0] ?? 'No encontramos texto en el archivo. Si es una foto, probá con más luz y la página completa.')
-      }
-      const doc = parseDocumentHistory(lines)
-      marcarRepetidas(doc, existing)
-      setSoloRevisar(false)
-      // Un dato que el caso ya tiene distinto se propone sin marcar: no se pisa lo que la persona cargó.
-      setUsarNombre(false)
-      setUsarCese(!actual.cese)
-      setReview({ doc, seleccion: seleccionInicial(doc), paginas, problemas })
-      setModalOpen(true)
-      setMessage('Lectura terminada.')
-    } catch (cause) {
-      if (controller.signal.aborted) {
-        setMessage('Lectura cancelada.')
-      } else {
-        setMessage('')
-        // Solo se muestran los mensajes escritos para la persona; un error interno no dice nada útil.
-        setError(cause instanceof Error && cause.name === 'ReadingError'
-          ? cause.message
-          : 'No pudimos leer este archivo. Probá de nuevo, con otro archivo, o cargá los datos a mano.')
-      }
-    } finally {
-      reader.current = null
-      setReading(false)
-    }
+  /** Dejar la importación y cargar en los campos: nada de lo leído queda. */
+  function seguirAMano() {
+    olvidar()
+    setMessage('Podés cargar los datos a mano en los campos de esta pantalla.')
+    setExpandido(false)
+    focusCompact.current = true
+    fileInput.current?.focus()
   }
 
   function onDrag(event: DragEvent<HTMLDivElement>) {
@@ -735,7 +724,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
     event.preventDefault()
     dragDepth.current = 0
     setDragging(false)
-    void readFiles(Array.from(event.dataTransfer.files))
+    readFiles(Array.from(event.dataTransfer.files))
   }
 
   function select(grupo: Grupo, ids: string[], checked: boolean) {
@@ -759,6 +748,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
 
   function confirmReview() {
     if (!review) return
+    olvidar()
     const datos: DatosImportados = {
       ...(usarNombre && nombrePropuesto ? { nombre: nombrePropuesto } : {}),
       ...(usarCese && cesePropuesto ? { cese: cesePropuesto } : {}),
@@ -777,6 +767,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
   }
 
   function discardReview() {
+    olvidar()
     setReview(undefined)
     setModalOpen(false)
     setUsarNombre(false)
@@ -820,21 +811,32 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <input ref={fileInput} id="historia-laboral-archivo" type="file" multiple disabled={reading}
-            accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+            accept={ARCHIVOS_ACEPTADOS}
             aria-describedby={helpId} className="peer sr-only"
             onChange={(event) => {
               const files = Array.from(event.currentTarget.files ?? [])
               event.currentTarget.value = ''
-              void readFiles(files)
+              readFiles(files)
             }} />
           <label htmlFor="historia-laboral-archivo" className={secondaryButton + ' inline-flex cursor-pointer items-center peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2'} aria-disabled={reading}>
             Elegir el archivo
           </label>
-          {reading && <button type="button" className={secondaryButton} onClick={() => reader.current?.abort()}>Cancelar la lectura</button>}
+          {reading && <button type="button" className={secondaryButton} onClick={cancelar}>Cancelar la lectura</button>}
         </div>
       </div>
+      {reading && avance && avance.total > 1 && (
+        <progress className="historia-avance" max={avance.total} value={avance.pagina} aria-label="Páginas leídas">{avance.pagina} de {avance.total}</progress>
+      )}
       <p role="status" className="m-0 text-sm text-slate-700">{message}</p>
-      {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
+      {error && (
+        <div className="callout-banner is-danger m-0 grid gap-2.5">
+          <p role="alert" className="m-0">{error}</p>
+          <div className="flex flex-wrap gap-2">
+            {reintentar && <button type="button" className={secondaryButton} onClick={reintentar}>Volver a intentar</button>}
+            <button type="button" className={secondaryButton} onClick={seguirAMano}>Cargar los datos a mano</button>
+          </div>
+        </div>
+      )}
 
       {review && doc && !modalOpen && (
         <div className="historia-pendiente-bar">
