@@ -26,6 +26,12 @@ Reglas:
 
 ## Claude
 
+### 2026-12-20 · humano/t177-frontend-cajas-retiro-pension · otras cajas en la pantalla del retiro y la pensión (T-177, #472, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-175 y T-176: es la que se mergea, con «Create a merge commit».
+- **Decisión:** `OtrasCajasFields` es el bloque plegado de los meses en cada caja, compartido por el retiro y la pensión en actividad. La pensión de un jubilado pide el porcentaje que pagaba ANSES (DESIGN.md §21.1ar).
+- **Verificación:** 783 unitarias, 78 e2e con Prism, 60 con FastAPI y el piloto, 20 de 20.
+
 ### 2026-12-20 · claude/t176-backend-cajas-retiro-pension · el motor reparte el retiro y la pensión entre cajas (T-176, #472)
 
 - **Decisión:** `motor/reciprocidad.py` suma `de_los_meses`, que arma el reparto con los meses declarados. El cálculo de quién otorga y de la proporción es el mismo de T-173.

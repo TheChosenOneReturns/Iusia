@@ -23,6 +23,8 @@ import { zonasAustrales, type ZonaAustral } from '../caso/caseLabels'
 import { PensionResult } from './PensionResult'
 import { ErrorSummary } from '../../components/ui/ErrorSummary'
 import { OtherBenefitsField } from '../garantias/OtherBenefitsField'
+import { OtrasCajasFields } from '../reciprocidad/OtrasCajasFields'
+import { otrasCajasSchema, sinOtrasCajas, type OtrasCajasDraft } from '../reciprocidad/otrasCajasDraft'
 
 type Request = components['schemas']['PensionSolicitud']
 
@@ -52,6 +54,8 @@ export function PensionPage() {
   const [otrasPrestaciones, setOtrasPrestaciones] = useCaseField('pension.otras_prestaciones', '')
   const [income, setIncome] = useCaseField('pension.ingreso', emptyIncomeBase)
   const [regime, setRegime] = useCaseField('pension.regimen', initialContingencyDraft)
+  const [otrasCajas, setOtrasCajas] = useCaseField<OtrasCajasDraft>('pension.otras_cajas', sinOtrasCajas)
+  const [porcentajeAnses, setPorcentajeAnses] = useCaseField('pension.porcentaje_anses', '')
   const [beneficiarios, setBeneficiarios] = useCaseField<BeneficiaryDraft[]>('pension.beneficiarios', [{ ...emptyBeneficiary, id: 0 }])
   const [saved, setSaved] = useCaseField<PensionResultado | undefined>('pension.resultado', undefined)
   // La solicitud va con el resultado: el caso guardado conserva las dos, tal como se enviaron y llegaron.
@@ -100,22 +104,29 @@ export function PensionPage() {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy || calculation.isPending) return
+    const general = regime.regimen === 'general'
     const parsed = pensionDraftSchema.safeParse({
-      ...dates, causante: { situacion, haber, income, accedio_sin_moratoria: sinMoratoria }, beneficiarios,
+      ...dates, causante: {
+        situacion, haber, income, accedio_sin_moratoria: sinMoratoria, porcentaje_anses: general ? porcentajeAnses : '',
+      }, beneficiarios,
       otras_prestaciones: otrasPrestaciones,
     })
     const special = parseContingency(regime, situacion, dates.fecha_fallecimiento)
-    if (!parsed.success || !special.success) {
+    // Las otras cajas son del causante en actividad, y no van con un régimen especial (contrato T-175).
+    const cajas = otrasCajasSchema.safeParse(situacion === 'en_actividad' && general ? otrasCajas : sinOtrasCajas)
+    if (!parsed.success || !special.success || !cajas.success) {
       calculation.reset()
       setErrors({
         ...(parsed.success ? {} : Object.fromEntries(parsed.error.issues.map(({ path, message }) => [path.join('.'), message]))),
         ...(special.success ? {} : regimeIssues(special.issues)),
+        ...(cajas.success ? {} : Object.fromEntries(cajas.error.issues.map(({ path, message }) => [
+          ['causante', ...(path[0] === 'cajas' ? ['otras_cajas', ...path.slice(1)] : path)].join('.'), message]))),
       })
       requestAnimationFrame(() => validation.current?.focus())
       return
     }
     setErrors({})
-    calculation.mutate({ ...parsed.data, causante: { ...parsed.data.causante, ...special.data } })
+    calculation.mutate({ ...parsed.data, causante: { ...parsed.data.causante, ...special.data, ...cajas.data } })
   }
 
   return (
@@ -164,6 +175,14 @@ export function PensionPage() {
             <IncomeBaseFields value={income} onChange={(patch) => setIncome((current) => ({ ...current, ...patch }))}
               onBusy={setBusy} errors={incomeErrors}
               regularidad={regime.regimen !== 'general' && regime.en_funciones === 'si' ? regularityNorm[regime.regimen] : undefined} />
+          )}
+          {situacion === 'en_actividad' && regime.regimen === 'general' && (
+            <OtrasCajasFields value={otrasCajas} onChange={setOtrasCajas} errors={errors} prefijo="causante." />
+          )}
+          {situacion === 'jubilado' && regime.regimen === 'general' && (
+            <CaseInput id="causante.porcentaje_anses" label="Parte que pagaba ANSES (%, opcional)" inputMode="decimal"
+              hint="Solo si cobraba una jubilación en proporción con la caja de una profesión: el porcentaje de la resolución. Entonces el haber es lo que pagaba ANSES."
+              value={porcentajeAnses} error={errors['causante.porcentaje_anses']} onChange={setPorcentajeAnses} />
           )}
         </fieldset>
         <fieldset disabled={calculation.isPending || busy} className="grid min-w-0 gap-4">
@@ -248,7 +267,7 @@ export function PensionPage() {
           hint="Solo si un único beneficiario tiene derecho: por ejemplo, su jubilación propia. Cuenta solo para el bono previsional. Con dos o más beneficiarios con derecho, la API no la admite." />
         <BenefitMessages error={calculation.data?.error} failed={calculation.isError || (calculation.isSuccess && !result)}
           nombres={{ periodo_alta: 'Período de alta', fecha_fallecimiento: 'Fecha de fallecimiento', 'causante.haber': 'Haber al fallecimiento' }}
-          puedeCorregir={['periodo_alta', 'fecha_fallecimiento', 'causante.haber', 'causante.ingreso_base', 'causante.remuneraciones', 'causante.condicion_aportante', 'beneficiarios', 'otras_prestaciones']}
+          puedeCorregir={['periodo_alta', 'fecha_fallecimiento', 'causante.haber', 'causante.ingreso_base', 'causante.remuneraciones', 'causante.condicion_aportante', 'beneficiarios', 'otras_prestaciones', 'causante.meses_anses', 'causante.otras_cajas', 'causante.porcentaje_anses']}
           // La base del causante en actividad vive en su propio bloque del formulario.
           onCorregir={(campo, problema) => setErrors({ [campo.replace(/^causante\.(?=ingreso_base|remuneraciones|condicion_aportante)/, 'causante.income.')]: problema })} />
         <button type="submit" className={submitBenefit + ' justify-self-end'} disabled={busy || calculation.isPending}>

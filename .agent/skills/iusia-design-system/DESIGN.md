@@ -1949,6 +1949,14 @@ Sobre el contrato T-172.
 - **Si otorga otra caja,** el veredicto es un importe de referencia y dice por qué. Es el requisito «Caja otorgante» sin cumplir: no hay un estado nuevo.
 - **Si ANSES paga una parte,** la nota va debajo de la cifra, en el mismo bloque. El importe nunca aparece sin ella: solo, se leería como el haber completo.
 
+### 21.1ar Otras cajas en el retiro y la pensión (T-177)
+
+Sobre el contrato T-175. El retiro y la pensión no reciben servicios, así que se cargan meses.
+
+- **«Aportes en otra caja (opcional)»** es un bloque plegado, en el paso del ingreso base del retiro y en la pensión de un afiliado en actividad: los meses en ANSES y, por cada caja, su tipo, su nombre y sus meses. Hasta cinco. Con un régimen especial no aparece, porque la API lo rechaza.
+- **La pensión de un jubilado** pide «Parte que pagaba ANSES (%, opcional)», con la resolución de su beneficio como fuente.
+- **El resultado** reusa `CajasSection` y la nota «Es la parte de ANSES» debajo de la cifra, como el haber inicial (§21.1aq).
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

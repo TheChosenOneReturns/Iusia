@@ -2045,6 +2045,28 @@ export interface components {
          * @enum {string}
          */
         Caja: "anses" | "provincial" | "profesional";
+        /** @description Meses con aportes en ANSES. Va con `otras_cajas`, y solo con ellas (si no, 422). */
+        MesesEnAnses: number;
+        /**
+         * @description Retiro por invalidez y pensión de un afiliado en actividad, que no reciben servicios (T-175): los meses con aportes en
+         *     cada caja que no es ANSES. Cada mes va en una sola caja: los simultáneos se cargan en una. Las reglas son las de
+         *     `Caja`, y la respuesta trae `reciprocidad`:
+         *     - con una caja provincial o municipal, otorga la de más meses. El retiro suma el requisito "Caja otorgante"; la pensión, que
+         *       no tiene `requisitos`, lo dice en `advertencias`;
+         *     - con una caja profesional, ANSES paga su parte: la prestación de referencia del art. 97 por sus meses sobre el total, sin haber
+         *       mínimo, con el máximo en proporción y sin el suplemento del art. 125 bis, el bono ni `criterios_judiciales` (criterio
+         *       `PRORRATA_EN_INVALIDEZ_Y_PENSION`). Si con los meses en ANSES ya hay derecho, ANSES paga el haber completo (art. 13): en ese
+         *       caso no se cargan.
+         *
+         *     Con un régimen especial, 422.
+         */
+        OtrasCajas: {
+            /** @enum {string} */
+            caja: "provincial" | "profesional";
+            /** @description Dos con el mismo tipo y el mismo nombre son una sola caja. */
+            nombre?: string;
+            meses: number;
+        }[];
         HorasVuelo: {
             categoria: components["schemas"]["CategoriaHorasVuelo"];
             /** @description Horas enteras de vuelo efectivo. */
@@ -3736,6 +3758,8 @@ export interface components {
              */
             regimen?: components["schemas"]["Regimen"];
             regimen_especial?: components["schemas"]["RegimenEspecialContingencia"];
+            meses_anses?: components["schemas"]["MesesEnAnses"];
+            otras_cajas?: components["schemas"]["OtrasCajas"];
         };
         RetiroInvalidezResultado: {
             periodo_alta: components["schemas"]["Periodo"];
@@ -3783,6 +3807,8 @@ export interface components {
              */
             total_mensual?: components["schemas"]["Monto"];
             regimen_especial?: components["schemas"]["RegimenEspecialResultado"];
+            /** @description Solo con `otras_cajas`. Con una caja profesional, `haber_inicial` es la parte de ANSES. */
+            reciprocidad?: components["schemas"]["Reciprocidad"];
             /**
              * @description "Incapacidad" y "Edad". Si se aplica un régimen especial, también "En funciones". La edad no impide el retiro en
              *     `docente_universitario`, `investigador` y `magistrado`, que admiten cualquiera (Res. SSS 33/2009 anexo art. 1
@@ -3868,6 +3894,16 @@ export interface components {
              */
             regimen?: components["schemas"]["Regimen"];
             regimen_especial?: components["schemas"]["RegimenEspecialContingencia"];
+            meses_anses?: components["schemas"]["MesesEnAnses"];
+            otras_cajas?: components["schemas"]["OtrasCajas"];
+            /**
+             * @description Jubilado que cobraba una jubilación en proporción con una caja profesional (T-175): el porcentaje que pagaba
+             *     ANSES, que dice la resolución del beneficio (Res. SSS 363/81 art. 9). `haber` es entonces lo que pagaba ANSES.
+             *     La pensión sigue el mismo porcentaje (arts. 1 y 8): sin haber mínimo, con el máximo en proporción y sin el
+             *     suplemento del art. 125 bis ni el bono (criterio `PRORRATA_EN_INVALIDEZ_Y_PENSION`). Mayor que 0 y menor que 100;
+             *     con `en_actividad` o con un régimen especial, 422.
+             */
+            porcentaje_anses?: components["schemas"]["Porcentaje"];
         };
         BeneficiarioPensionSolicitud: {
             /** @enum {string} */
@@ -3943,6 +3979,13 @@ export interface components {
              *     beneficiario con derecho informa `zona_austral`.
              */
             total_zona_austral?: components["schemas"]["Monto"];
+            /** @description Solo con `causante.otras_cajas`. */
+            reciprocidad?: components["schemas"]["Reciprocidad"];
+            /**
+             * @description Con una caja profesional, el porcentaje que paga ANSES: el de `reciprocidad.prorrata` o el `porcentaje_anses` del
+             *     jubilado. `haber_base` y la pensión del grupo ya son la parte de ANSES.
+             */
+            parte_de_anses?: components["schemas"]["Porcentaje"];
             /** @description Haber mínimo del período de alta. */
             haber_minimo: components["schemas"]["Monto"];
             /** @description Haber máximo del período de alta. */

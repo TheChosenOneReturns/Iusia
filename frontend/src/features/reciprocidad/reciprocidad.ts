@@ -14,8 +14,8 @@ export function resumenDeCajas(r: Reciprocidad) {
   return { anses: 'Otorga ANSES', otra_caja: 'Otorga otra caja', a_opcion: 'Elige el afiliado' }[r.otorga]
 }
 
-/** La nota junto al importe, cuando no es el haber completo de ANSES. */
-export function notaDelImporte(r?: Reciprocidad) {
-  if (!r?.prorrata) return undefined
-  return `Es la parte de ANSES, el ${porcentaje(r.prorrata.porcentaje)} de su haber. Falta la de la otra caja.`
+/** La nota junto al importe, cuando no es el haber completo de ANSES. La pensión trae el porcentaje aparte. */
+export function notaDelImporte(r?: Reciprocidad, parte = r?.prorrata?.porcentaje) {
+  if (!parte) return undefined
+  return `Es la parte de ANSES, el ${porcentaje(parte)} de su haber. Falta la de la otra caja.`
 }
