@@ -18,11 +18,13 @@ export interface LugarEnElDocumento {
  * La página original con el renglón resaltado (E2-01), para comparar lo leído con lo que dice el documento. Debajo
  * va el texto leído: quien no ve la imagen también puede revisarlo.
  */
-export function VisorDeDocumento({ paginas, pagina, lugar, onPagina, onCerrar }: {
+export function VisorDeDocumento({ paginas, pagina, lugar, enfocar = true, onPagina, onCerrar }: {
   paginas: readonly PaginaDelDocumento[]
   /** Página que se muestra, desde 1. */
   pagina: number
   lugar?: LugarEnElDocumento
+  /** Al abrirse lleva el foco al título. `false` si se abre junto con el resto de la pantalla. */
+  enfocar?: boolean
   onPagina: (pagina: number) => void
   onCerrar: () => void
 }) {
@@ -42,8 +44,11 @@ export function VisorDeDocumento({ paginas, pagina, lugar, onPagina, onCerrar }:
 
   useEffect(() => {
     original.current = new Original()
-    titulo.current?.focus({ preventScroll: true })
     return () => original.current?.cerrar()
+  }, [])
+  const enfocarAlAbrir = useRef(enfocar)
+  useEffect(() => {
+    if (enfocarAlAbrir.current) titulo.current?.focus({ preventScroll: true })
   }, [])
 
   useEffect(() => {

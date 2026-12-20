@@ -81,6 +81,8 @@ export type LiquidacionHandoff = {
   minimo_garantizado?: boolean
   regimen_especial?: RegimenMovilDraft
   escenario?: string
+  /** Desde «Tengo un recibo»: abre el paso de los haberes percibidos (E2-02). No trae una base. */
+  recibo?: boolean
 }
 
 type MovilidadDraftMinimo = {

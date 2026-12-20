@@ -7,7 +7,7 @@ const port = 5336
 const url = `http://localhost:${port}`
 export default defineConfig({
   ...base,
-  testMatch: ['**/historia.privacidad.ts', '**/lector.documentos.ts'],
+  testMatch: ['**/historia.privacidad.ts', '**/*.documentos.ts'],
   // El OCR ocupa un procesador entero: con varias lecturas a la vez, las esperas se cumplen antes que el trabajo.
   workers: 2,
   timeout: 120_000,
