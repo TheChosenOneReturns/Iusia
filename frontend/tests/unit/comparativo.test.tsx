@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
@@ -10,6 +10,7 @@ import { ComparativoPage } from '../../src/features/comparativo/ComparativoPage'
 import { CaseThread } from '../../src/components/layout/CaseThread'
 import { LiquidacionPage } from '../../src/features/liquidacion/LiquidacionPage'
 import { liquidacionVacia } from '../../src/features/liquidacion/liquidationDraft'
+import { resultadosDesactualizadosPorBase } from '../../src/lib/caso/estadoBase'
 import { caseThreadRoutes } from '../../src/lib/caso/caseThreadRoutes'
 import {
   armarSolicitud, borradorConLiquidacion, borradorVacio, paseALiquidacion, validarBorrador,
@@ -77,6 +78,25 @@ describe('Pantalla del comparativo (T-72)', () => {
     expect(store.get('haber.calculo')).toEqual(calculo)
   })
 
+  it('identifica el promedio ausente en una simulación antigua sin descartar el borrador', () => {
+    const store = new CaseStore()
+    store.load({
+      'haber.calculo': { result: { haber_inicial: '7106.29' } },
+      'carga.datos': caso, 'carga.servicios': caso.servicios,
+      'carga.modo': 'simulacion', 'carga.promedio': '', 'carga.paso': 3,
+    })
+    render(conProveedores(store))
+    expect(screen.getByText(/Falta el promedio actualizado/)).toBeVisible()
+    expect(store.get('carga.servicios')).toEqual(caso.servicios)
+  })
+
+  it('señala la fecha de cese ausente en los datos guardados', () => {
+    const store = new CaseStore()
+    store.load({ 'carga.solicitud': { ...caso, fecha_cese: '' } })
+    render(conProveedores(store))
+    expect(screen.getByText(/Falta la fecha de cese/)).toBeVisible()
+  })
+
   it('compara el caso calculado y muestra cada escenario con los importes de la API', async () => {
     const user = userEvent.setup()
     vi.mocked(apiClient.POST).mockResolvedValueOnce({ data: resultado, response: new Response() } as never)
@@ -140,6 +160,40 @@ describe('Lo que el caso ya tiene en Liquidación (E1-09)', () => {
     return store
   }
 
+  it('si desaparecen los haberes elegidos no envía una estimación en su lugar', async () => {
+    const store = new CaseStore()
+    store.load({
+      'carga.solicitud': caso, 'comparativo.borrador': { ...borradorVacio, cobrado: 'liquidacion', propio: true },
+    })
+    render(conProveedores(store))
+    vi.mocked(apiClient.POST).mockClear()
+    await userEvent.click(screen.getByRole('button', { name: 'Comparar escenarios' }))
+    expect(apiClient.POST).not.toHaveBeenCalled()
+    expect(screen.getAllByText(/No hay haberes cargados/).length).toBeGreaterThan(0)
+  })
+
+  it('marca la comparación vieja al cambiar la fuente o la fecha y permite recuperar la original', async () => {
+    const user = userEvent.setup()
+    const store = new CaseStore()
+    store.load({
+      'carga.solicitud': caso, 'liquidacion.borrador': liquidacion,
+      'comparativo.borrador': { ...borradorVacio, propio: true },
+      'comparativo.solicitud': { haber_inicial: caso }, 'comparativo.resultado': resultado,
+    })
+    render(conProveedores(store))
+    const pase = () => screen.queryAllByRole('link', { name: /Liquidar este escenario/ })
+    expect(pase().length).toBeGreaterThan(0)
+    await user.click(screen.getByRole('radio', { name: /Usar los haberes cargados/ }))
+    expect(screen.getByText(/Cambió el origen de lo cobrado/)).toBeVisible()
+    expect(pase()).toHaveLength(0)
+    await user.click(screen.getByRole('radio', { name: /Estimarlo con el cálculo legal/ }))
+    expect(pase().length).toBeGreaterThan(0)
+    fireEvent.change(screen.getByLabelText(/^Fecha de liquidación/), { target: { value: '2026-11-30' } })
+    expect(screen.getByText(/Cambiaron las fechas de la comparación/)).toBeVisible()
+    expect(pase()).toHaveLength(0)
+    expect(store.get('comparativo.resultado')).toEqual(resultado)
+  })
+
   it('propone las fechas y lo cobrado, y compara contra eso', async () => {
     const user = userEvent.setup()
     vi.mocked(apiClient.POST).mockResolvedValueOnce({ data: { ...resultado, cobrado: 'informado' }, response: new Response() } as never)
@@ -188,6 +242,48 @@ describe('Lo que el caso ya tiene en Liquidación (E1-09)', () => {
 })
 
 describe('Liquidación con el escenario del comparativo (T-72)', () => {
+  it('al volver a comparar con otra fecha advierte sobre la liquidación anterior hasta recalcularla', () => {
+    const store = new CaseStore()
+    const escenario = resultado.escenarios[0]
+    const pase = paseALiquidacion(resultado, escenario)!
+    store.load({
+      'comparativo.resultado': { ...resultado, fecha_reclamo: '2025-11-01' },
+      'liquidacion.solicitud': pase,
+      'liquidacion.resultado': { version_datos: resultado.version_datos },
+      'liquidacion.borrador': {
+        ...liquidacionVacia, ...pase,
+        origen: { fuente: 'comparativo', escenario: escenario.nombre, conFechas: true },
+      },
+    })
+    store.markStage('liquidacion', { at: '2026-12-19T05:00:00Z', path: '/liquidacion' })
+    store.markStage('comparacion', { at: '2026-12-19T06:00:00Z', path: '/comparativo' })
+    expect(resultadosDesactualizadosPorBase(store)).toMatchObject([{ etapa: 'liquidacion' }])
+    store.markStage('liquidacion', { at: '2026-12-19T07:00:00Z', path: '/liquidacion' })
+    expect(resultadosDesactualizadosPorBase(store)).toEqual([])
+  })
+
+  it.each(['lateral', 'historial'])('no propone ni aplica un comparativo vencido desde el acceso %s', (acceso) => {
+    const store = new CaseStore()
+    store.load({
+      'comparativo.solicitud': { haber_inicial: caso },
+      'comparativo.resultado': resultado,
+      'comparativo.borrador': { ...borradorVacio, fecha_reclamo: '2025-10-10' },
+    })
+    const state = acceso === 'historial' ? paseALiquidacion(resultado, resultado.escenarios[0]) : undefined
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <CaseStoreContext value={store}>
+          <MemoryRouter initialEntries={[{ pathname: '/liquidacion', state }]}>
+            <LiquidacionPage />
+          </MemoryRouter>
+        </CaseStoreContext>
+      </QueryClientProvider>,
+    )
+    expect(screen.getByText(/Cambiaron las fechas de la comparación/)).toBeVisible()
+    expect(screen.getByLabelText(/^Haber inicial judicial/)).toHaveValue('')
+    expect(screen.queryByRole('region', { name: 'Propuesta de base y período' })).not.toBeInTheDocument()
+  })
+
   it('recibe el haber, el alta, el tope y las fechas, y lo dice', () => {
     const escenario = resultado.escenarios.find(({ nombre }) => nombre === 'ISBIC y Ley 27.426 en 2020')!
     const pase = { ...paseALiquidacion(resultado, escenario)!, tope_declarado_inconstitucional: true }

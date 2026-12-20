@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { components } from '../../api/schema'
-import type { HaberInicialSolicitud } from '../../features/comparativo/comparativoDraft'
+import { solicitudRevisable } from './solicitudRevisable'
+import type { ComparativoBorrador, HaberInicialSolicitud } from '../../features/comparativo/comparativoDraft'
 import type { InitialCalculation } from '../../features/haber-inicial/initialCalculation'
 import type { LiquidationDraft, LiquidationRequest, LiquidationResult } from '../../features/liquidacion/liquidationDraft'
 import type { MovementComparison, MovementResult } from '../../features/movilidad/movementDraft'
@@ -18,7 +19,6 @@ type RetiroResultado = components['schemas']['RetiroInvalidezResultado']
 type PensionResultado = components['schemas']['PensionResultado']
 type ComparativoResultado = components['schemas']['ComparativoResultado']
 type ComparativoSolicitud = components['schemas']['ComparativoSolicitud']
-type ComparativoBorrador = { cobrado?: 'estimado' | 'liquidacion' }
 type SavedMovement = { legal?: MovementResult; judicial?: MovementResult }
 
 type MovilidadDraftMinimo = {
@@ -135,14 +135,6 @@ function regimenDeSolicitudMovil(
   }
 }
 
-function solicitudRevisableLigera(solicitud?: HaberInicialSolicitud): HaberInicialSolicitud | undefined {
-  if (!solicitud?.periodo_alta || !solicitud.fecha_cese || !solicitud.prestacion
-    || !solicitud.afiliado?.fecha_nacimiento || !solicitud.afiliado.sexo
-    || !Array.isArray(solicitud.servicios) || !solicitud.servicios.length
-    || !solicitud.servicios.every((servicio) => servicio?.desde && servicio.hasta && servicio.tipo)) return undefined
-  return solicitud
-}
-
 function haberesValidosLigeros(draft: LiquidationDraft | undefined) {
   return (draft?.cobrado ?? []).flatMap((fila) => {
     const periodo = fila.periodo?.trim() ?? ''
@@ -202,8 +194,8 @@ export function resultadosDesactualizadosPorBase(store: CaseStore | null): Resul
 
   const haberCalculo = store.get<InitialCalculation | undefined>('haber.calculo')
   const cargaSolicitud = store.get<HaberInicialSolicitud | undefined>('carga.solicitud')
-  const reqCalculo = solicitudRevisableLigera(haberCalculo?.request)
-  const reqCarga = solicitudRevisableLigera(cargaSolicitud)
+  const reqCalculo = solicitudRevisable(haberCalculo?.request)
+  const reqCarga = solicitudRevisable(cargaSolicitud)
   if (reqCalculo && reqCarga && JSON.stringify(reqCalculo) !== JSON.stringify(reqCarga)) {
     items.push({
       etapa: 'haber',
@@ -220,22 +212,22 @@ export function resultadosDesactualizadosPorBase(store: CaseStore | null): Resul
   let comparacionDesactualizada = false
   if (compRes && compSol) {
     const casoActual = reqCalculo ?? reqCarga
+    let motivo: string | undefined
     if (casoActual && JSON.stringify(casoActual) !== JSON.stringify(compSol.haber_inicial)) {
+      motivo = 'Cambió la solicitud del caso respecto de la que se usó al comparar escenarios.'
+    } else if (compDraft && (
+      (compDraft.fecha_reclamo ?? '') !== (compSol.fecha_reclamo ?? '')
+      || (compDraft.fecha_liquidacion ?? '') !== (compSol.fecha_liquidacion ?? '')
+    )) {
+      motivo = 'Cambiaron las fechas de la comparación.'
+    } else if (compDraft && (compDraft.cobrado === 'liquidacion') !== Boolean(compSol.cobrado?.length)) {
+      motivo = 'Cambió el origen de lo cobrado.'
+    } else if (compSol.cobrado?.length && !mismaListaCobrado(haberesValidosLigeros(liqDraft), compSol.cobrado)) {
+      motivo = 'Cambiaron los haberes percibidos cargados en Liquidación.'
+    }
+    if (motivo) {
       comparacionDesactualizada = true
-      items.push({
-        etapa: 'comparacion',
-        titulo: 'Comparar escenarios',
-        ruta: '/comparativo',
-        motivo: 'Cambió la solicitud del caso respecto de la que se usó al comparar escenarios.',
-      })
-    } else if (compDraft?.cobrado === 'liquidacion' && !mismaListaCobrado(haberesValidosLigeros(liqDraft), compSol.cobrado)) {
-      comparacionDesactualizada = true
-      items.push({
-        etapa: 'comparacion',
-        titulo: 'Comparar escenarios',
-        ruta: '/comparativo',
-        motivo: 'Cambiaron los haberes percibidos cargados en Liquidación.',
-      })
+      items.push({ etapa: 'comparacion', titulo: 'Comparar escenarios', ruta: '/comparativo', motivo })
     }
   }
 
@@ -347,7 +339,18 @@ export function resultadosDesactualizadosPorBase(store: CaseStore | null): Resul
             || (compRes && compRes.periodo_alta !== liqSol.periodo_alta)
           ),
         )
-        if (comparacionDesactualizada || escenarioCambio) {
+        // Una liquidación posterior puede tener fechas propias. Solo contrastar las del pase
+        // si se volvió a comparar después de liquidar.
+        const seVolvioAComparar = stages.comparacion?.at && stages.liquidacion?.at
+          && stages.comparacion.at > stages.liquidacion.at
+        const cambioElPase = seVolvioAComparar && compRes && (
+          (nombreEscenario && !escenarioActual)
+          || (liqDraft?.origen?.conFechas && (
+            compRes.fecha_reclamo !== liqSol.fecha_reclamo
+            || compRes.fecha_liquidacion !== liqSol.fecha_liquidacion
+          ))
+        )
+        if (comparacionDesactualizada || escenarioCambio || cambioElPase) {
           items.push({
             etapa: 'liquidacion',
             titulo: 'Liquidación de sentencias',

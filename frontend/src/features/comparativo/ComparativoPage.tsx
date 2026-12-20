@@ -10,12 +10,13 @@ import { NoDataNotice } from '../../components/ui/NoDataNotice'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { CalculatingState } from '../../components/ui/StateIllustration'
 import { isNoData } from '../../lib/apiErrors'
-import { useCaseField, useMarkStage } from '../../lib/caso/caseStore'
+import { useResultadosDesactualizados } from '../../lib/caso/estadoBase'
+import { useCaseField, useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
 import type { OtraPantalla } from '../../lib/corregir'
 import { mensajeLegible } from '../../lib/erroresDelMotor'
 import { formatPeriodo } from '../../lib/format'
 import { esDeLaCarga } from '../caso/camposDeLaCarga'
-import { solicitudRevisable } from '../caso/caseDraft'
+import { datoPorRecuperar, solicitudRevisable } from '../../lib/caso/solicitudRevisable'
 import { CaseInput, PlanillaInput } from '../caso/CaseFields'
 import { regimeLabels } from '../caso/specialRegime'
 import { ayudas } from '../caso/ayudas'
@@ -63,7 +64,10 @@ export function ComparativoPage() {
 
   // El caso tal como se calculó el haber; si todavía no se calculó, la solicitud que armó la carga.
   const caso = solicitudRevisable(calculo?.request) ?? solicitudRevisable(solicitudCarga)
+  const store = useCaseStore()
   const incompleto = Boolean(calculo?.result || solicitudCarga)
+  const faltante = !caso && incompleto ? datoPorRecuperar(store, solicitudCarga ?? calculo?.request) : undefined
+  const desactualizado = useResultadosDesactualizados().find(item => item.etapa === 'comparacion')
   const haberes = haberesDeLiquidacion(liquidacion)
   const borrador = borradorConLiquidacion(elegido, liquidacion, haberes)
   const { regimen, simultaneidad } = regimenDelCaso(caso)
@@ -99,6 +103,9 @@ export function ComparativoPage() {
     event.preventDefault()
     if (!caso) return
     const siguientes = validarBorrador(borrador)
+    if (borrador.cobrado === 'liquidacion' && !haberes.validos.length && !haberes.invalidos) {
+      siguientes.cobrado = 'No hay haberes cargados en Liquidación. Cargalos o elegí estimar lo cobrado.'
+    }
     if (borrador.cobrado === 'liquidacion' && haberes.invalidos > 0) {
       siguientes.cobrado = `Hay ${haberes.invalidos} ${haberes.invalidos === 1 ? 'haber incompleto' : 'haberes incompletos'} en Liquidación. Corregilos o estimá lo cobrado.`
     }
@@ -144,7 +151,8 @@ export function ComparativoPage() {
               ? 'Revisá los datos del afiliado, los servicios y las remuneraciones o el promedio. Conservamos los datos guardados para que completes lo que falta.'
               : 'El comparativo usa la misma solicitud que el haber inicial: los datos del afiliado, los servicios y las remuneraciones.'}
           </p>
-          <Link to="/caso" className="inicio-primario justify-self-start">
+          {faltante && <p className="m-0 text-sm font-semibold text-slate-900">{faltante.problema}</p>}
+          <Link to="/caso" state={faltante ? { corregir: faltante } : undefined} className="inicio-primario justify-self-start">
             {incompleto ? 'Revisar los datos guardados' : 'Ir a la carga del caso'}
           </Link>
         </div>
@@ -260,12 +268,17 @@ export function ComparativoPage() {
             </p>
           )}
           {resultado.cobrado === 'estimado' && haberes.validos.length > 0 && (
-            <p className="callout-banner is-warning no-print m-0" role="note">
+            <p className="callout-banner is-warning m-0" role="note">
               Esta comparación estima lo que pagó ANSES. En Liquidación hay {haberes.validos.length === 1 ? '1 mes' : `${haberes.validos.length} meses`} con
               lo que cobró: elegí «Usar los haberes cargados en Liquidación» para que el retroactivo sea el del caso.
             </p>
           )}
-          <ComparativoResults resultado={resultado} caso={{ regimen, calculo }} />
+          {desactualizado && (
+            <p className="callout-banner is-warning m-0" role="status">
+              {desactualizado.motivo} Estos resultados corresponden a la comparación anterior. Volvé a comparar antes de liquidar.
+            </p>
+          )}
+          <ComparativoResults resultado={resultado} caso={{ regimen, calculo }} desactualizado={Boolean(desactualizado)} />
         </>
       )}
     </div>

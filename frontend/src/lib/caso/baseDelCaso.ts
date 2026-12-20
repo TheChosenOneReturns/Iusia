@@ -308,13 +308,13 @@ export function propuestaLiquidacionDesdeHandoff(handoff: LiquidacionHandoff | n
   }
 }
 
-export function propuestaLiquidacionDesdeCaso(store: CaseStore | null): PropuestaLiquidacion | undefined {
+export function propuestaLiquidacionDesdeCaso(store: CaseStore | null, comparacionVencida = false): PropuestaLiquidacion | undefined {
   if (!store) return undefined
   const stages = store.getStages()
   const movRes = store.get<SavedMovement | undefined>('movilidad.resultado')
   const movSol = store.get<MovementComparison | undefined>('movilidad.solicitud')
   const movDraft = store.get<MovilidadDraftMinimo | undefined>('movilidad.borrador')
-  const compRes = store.get<ComparativoResultado | undefined>('comparativo.resultado')
+  const compRes = comparacionVencida ? undefined : store.get<ComparativoResultado | undefined>('comparativo.resultado')
   const calculo = store.get<InitialCalculation | undefined>('haber.calculo')
 
   const desdeMovilidad = (): PropuestaLiquidacion | undefined => {
