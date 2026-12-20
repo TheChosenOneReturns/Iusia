@@ -26,6 +26,14 @@ Reglas:
 
 ## Claude
 
+### 2026-12-20 · claude/t161-backend-reclamos-contingencias · el motor los calcula sobre el ingreso base (T-161, #441)
+
+- **Decisión:** `ingreso_base` arma, mes por mes, el promedio sin cada tope, y `reclamos_posibles` rehace el haber del retiro o la pensión del grupo. Las dos prestaciones usan lo mismo.
+- **Decisión:** cada reclamo quita un solo tope. En un mes con renta de autónomo, sin el tope a la remuneración actualizada sigue el de la suma.
+- **Decisión:** solo en el régimen general. Sin remuneraciones (simulación, o la pensión de un jubilado) solo se mira el haber máximo. Sin beneficiarios con derecho no hay reclamos.
+- **Decisión:** `VERSION_MOTOR` pasa a 1.7.0, porque cambia la respuesta de dos cálculos que se sellan. Ningún importe de los que ya venían cambia.
+- **Verificación:** 2.847 pruebas y ruff. 2.500 retiros al azar dan lo mismo, al centavo, que una cuenta escrita aparte: el haber y los dos reclamos.
+
 ### 2026-12-20 · claude/t160-contrato-reclamos-contingencias · reclamos posibles en el retiro y la pensión (T-160, #441)
 
 - **Contexto:** *Lohle* (CSJN, 15/10/2015) es de una pensión, y los reclamos solo se informaban en el haber inicial. Sale de la rama de T-159.

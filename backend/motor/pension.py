@@ -43,6 +43,7 @@ from typing import Literal
 
 from motor import criterios, formato
 from motor.actualizacion import FuenteDeActualizacion, SinCoeficientesCargados
+from motor.analisis_haber import CriterioJudicial
 from motor.especial_en_contingencia import (
     PensionEspecial,
     aviso_condicion,
@@ -59,7 +60,9 @@ from motor.retiro_invalidez import (
     AVISO_SIMULACION,
     NOMBRE_CONDICION,
     PORCENTAJE_DEL_IB,
+    IngresoBase,
     paso_ingreso_base,
+    reclamos_posibles,
 )
 from motor.servicios import edad_cumplida
 from motor.tipos import (
@@ -73,7 +76,7 @@ from motor.tipos import (
     dentro_de,
     texto_monto,
 )
-from motor.topes import aplicar_topes
+from motor.topes import ConTopes, aplicar_topes
 from motor.zona_austral import (
     AVISO_ZONA_AUSTRAL,
     BonificacionZonaAustral,
@@ -233,6 +236,7 @@ class ResultadoPension:
     garantias: Garantias | None = None
     """Suplemento y bono del grupo; None si ningún beneficiario tiene derecho."""
     regimen_especial: ResultadoRegimenEspecialPension | None = None
+    criterios_judiciales: tuple[CriterioJudicial, ...] = ()
 
     @property
     def zona_austral(self) -> Decimal:
@@ -286,6 +290,11 @@ class ResultadoPension:
             "trazabilidad": [p.a_contrato() for p in self.trazabilidad],
             "advertencias": list(self.advertencias),
             "version_datos": self.version_datos,
+            **(
+                {"criterios_judiciales": [c.a_contrato() for c in self.criterios_judiciales]}
+                if self.criterios_judiciales
+                else {}
+            ),
         }
 
 
@@ -420,7 +429,7 @@ def _haber_base(
     fuente: FuenteDeActualizacion,
     montos: MontosMensuales | MontosHistoricos,
     datos_regimen: DatosContingencia | None,
-) -> tuple[Decimal, Decimal | None, int | None, list[Paso], list[str]]:
+) -> tuple[Decimal, Decimal | None, IngresoBase | None, list[Paso], list[str]]:
     c = s.causante
     if c.situacion == "jubilado":
         assert c.haber is not None  # lo garantiza _validar
@@ -445,7 +454,7 @@ def _haber_base(
 
     assert c.condicion_aportante is not None  # lo garantiza _validar
     with dentro_de("causante"):
-        ib, meses, paso_ib = paso_ingreso_base(
+        ib, del_ib, paso_ib = paso_ingreso_base(
             c.remuneraciones,
             c.ingreso_base,
             s.fecha_fallecimiento,
@@ -478,7 +487,7 @@ def _haber_base(
             advertencias.insert(0, aviso_sin_funciones(c.regimen))
     if c.ingreso_base is not None:
         advertencias.append(AVISO_SIMULACION)
-    return haber, ib, meses, pasos, advertencias
+    return haber, ib, del_ib, pasos, advertencias
 
 
 def _texto_hijos(n: int) -> str:
@@ -517,7 +526,7 @@ def calcular_pension(
         aviso_regularidad = aviso_condicion(s.causante.regimen, declarada)
         regular = condicion_en_funciones(s.causante.regimen, declarada)
         s = replace(s, causante=replace(s.causante, condicion_aportante=regular))
-    haber_base, ib, meses, pasos, advertencias = _haber_base(
+    haber_base, ib, del_ib, pasos, advertencias = _haber_base(
         s, fuente or SinCoeficientesCargados(), montos, datos_regimen
     )
     if aviso_regularidad is not None:
@@ -709,7 +718,7 @@ def calcular_pension(
         situacion_causante=s.causante.situacion,
         haber_base=haber_base,
         ingreso_base=ib,
-        meses_computados=meses,
+        meses_computados=del_ib.meses if del_ib is not None else None,
         partes=tuple(partes),
         porcentaje_legal_total=total_legal,
         prorrata_aplicada=prorrata,
@@ -721,6 +730,39 @@ def calcular_pension(
         version_datos=version_datos or montos.periodo,
         garantias=garantias,
         regimen_especial=especial.resultado if especial is not None else None,
+        criterios_judiciales=_reclamos(s, del_ib, porcentaje_grupo, grupo, montos)
+        if especial is None and con_derecho
+        else (),
+    )
+
+
+def _reclamos(
+    s: SolicitudPension,
+    del_ib: IngresoBase | None,
+    porcentaje_grupo: Decimal,
+    grupo: ConTopes,
+    montos: MontosMensuales | MontosHistoricos,
+) -> tuple[CriterioJudicial, ...]:
+    """La pensión del grupo sin cada tope cuestionado que rigió (T-161).
+
+    Los del promedio solo rigen con el causante en actividad, que es el caso de «Lohle»; el del
+    haber máximo, también con un jubilado.
+    """
+
+    def pension_del_grupo(ingreso_base: Decimal) -> Decimal:
+        proporcion = PORCENTAJE_DEL_IB[s.causante.condicion_aportante] / CIEN
+        base = formato.redondear(proporcion * ingreso_base)
+        return aplicar_topes(formato.redondear(base * porcentaje_grupo / CIEN), montos, "").haber
+
+    return reclamos_posibles(
+        del_ib,
+        pension_del_grupo,
+        grupo.haber,
+        grupo.sin_topes,
+        grupo.tope,
+        montos.haber_maximo,
+        s.fecha_fallecimiento,
+        "el fallecimiento",
     )
 
 

@@ -51,7 +51,7 @@ Cada remuneración cargada se toma como un trabajo. La importación de la Histor
 - **Los meses menos favorables** de la PC: primero los de la clase de menor promedio, después los de la otra y al final los simultáneos, que valen la suma de las dos.
 - **El tope a la remuneración actualizada** ([documento](tope-remuneracion-actualizada.md)) se aplica antes de sumar la renta.
 - **Unos meses sueltos sin importe.** Si una clase tiene menos de siete meses y no hay ningún importe cargado, no entra en el haber y el resultado lo avisa. Con siete meses o más, el importe es obligatorio.
-- **En el retiro y la pensión en actividad**, la suma del mes ya se limita a la base máxima (T-152). El reclamo de *Lohle* todavía no se informa ahí, aunque el fallo es de una pensión.
+- **En el retiro y la pensión en actividad**, la suma del mes se limita a la base máxima de la invalidez o del fallecimiento. El reclamo de *Lohle* también se informa ahí (T-161): en la pensión, sobre la pensión del grupo.
 
 ## Qué falta confirmar
 

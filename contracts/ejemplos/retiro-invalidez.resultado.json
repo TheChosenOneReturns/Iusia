@@ -81,6 +81,21 @@
       "La condición de aportante regular fue declarada por el usuario; la API no la verifica con los servicios."
     ],
     "version_datos": "2026-12",
+    "criterios_judiciales": [
+      {
+        "criterio": "sin_tope_remuneracion_actualizada",
+        "precedente": "CF La Plata, Sala I, «Scataglini, Pedro Antonio c/ ANSES» (16/05/2023)",
+        "norma": "Res. SSS 3/2021 art. 4 (ap. 4 y 5)",
+        "haber": "1598774.02",
+        "diferencia": "13032.16",
+        "quita": "0.82",
+        "descripcion": "En 1 mes, la remuneración actualizada se limitó a la base imponible máxima de la invalidez ($ 4.769.631,49), y eso le quita el 0,82 % al haber. La Cámara Federal de La Plata declaró inconstitucional ese tope porque lo agrega una resolución y no está en la ley. Se plantea caso por caso.",
+        "alcanza_umbral": false,
+        "respaldo": "camara_federal",
+        "en_contra": "CFSS, Sala II, «Torre, Félix c/ ANSES» (23/06/2021): solo es inconstitucional si la quita sobre el haber supera el 15 %. Esta no lo supera. El tope de cada mes (Ley 24.241 art. 25) es otro, y la Corte lo sostuvo en «Gualtieri» (Fallos 340:411).",
+        "fuente_url": "https://ar.vlex.com/vid/scataglini-pedro-antonio-c-931709968"
+      }
+    ],
     "criterios": []
   }
 }

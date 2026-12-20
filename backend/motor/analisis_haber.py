@@ -353,7 +353,12 @@ def sin_tope_de_la_pc(
 
 
 def sin_tope_al_cese(
-    haber: Decimal, haber_actual: Decimal, meses: int, base: Decimal, norma: str
+    haber: Decimal,
+    haber_actual: Decimal,
+    meses: int,
+    base: Decimal,
+    norma: str,
+    del_momento: str = "del cese",
 ) -> CriterioJudicial:
     """El haber sin el tope a la remuneración ya actualizada; queda el de cada mes (art. 25)."""
     quita = porcentaje(haber - haber_actual, haber)
@@ -367,10 +372,10 @@ def sin_tope_al_cese(
         diferencia=haber - haber_actual,
         quita=quita,
         descripcion=(
-            f"En {cuantos}, la remuneración actualizada se limitó a la base imponible máxima del "
-            f"cese ({formato.pesos(base)}), y eso le quita el {_coma(quita)} % al haber. La Cámara "
-            "Federal de La Plata declaró inconstitucional ese tope porque lo agrega una resolución "
-            "y no está en la ley. Se plantea caso por caso."
+            f"En {cuantos}, la remuneración actualizada se limitó a la base imponible máxima "
+            f"{del_momento} ({formato.pesos(base)}), y eso le quita el {_coma(quita)} % al haber. "
+            "La Cámara Federal de La Plata declaró inconstitucional ese tope porque lo agrega una "
+            "resolución y no está en la ley. Se plantea caso por caso."
         ),
         fuente_url=FUENTE_URL_SCATAGLINI,
         alcanza_umbral=supera,
