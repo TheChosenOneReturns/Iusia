@@ -100,6 +100,7 @@
         "descripcion": "El bono previsional se calcula sin la bonificación de la Ley 19.485: el decreto mira el haber previsional y la bonificación compensa la residencia.",
         "norma": "Ley 19.485 art. 1 · decreto del bono de cada mes",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-19485-144653/actualizacion",
         "issue": 15
       },
       {
@@ -108,6 +109,7 @@
         "descripcion": "La Ley 19.485 nombra las jubilaciones y las pensiones; la bonificación se aplica también al retiro por invalidez, otra prestación del SIPA.",
         "norma": "Ley 19.485 art. 1 (texto del Decreto 1472/2008 art. 15)",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-19485-144653/actualizacion",
         "issue": 15
       }
     ]

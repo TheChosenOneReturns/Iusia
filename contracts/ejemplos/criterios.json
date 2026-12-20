@@ -14,9 +14,10 @@
       {
         "id": "SIMULTANEOS_DEPENDENCIA_Y_AUTONOMO",
         "nombre": "Servicios simultáneos en dependencia y como autónomo",
-        "descripcion": "Un período con servicios en relación de dependencia y como autónomo a la vez cuenta una sola vez para el requisito de años, pero en cada clase para la PC y la PAP. El reparto entre clases del Decreto 679/95 (art. 24 ap. 5 y anexo I) no se leyó.",
-        "norma": "Decreto 679/95 art. 24",
+        "descripcion": "Un período con servicios en relación de dependencia y como autónomo a la vez cuenta una sola vez para el requisito de años, pero en cada clase para la PC y la PAP, como en la fórmula del anexo. Iusia todavía no descuenta el excedente cuando la remuneración y la renta de un mes suman más que la base imponible máxima, y redondea los años de cada clase por separado.",
+        "norma": "Res. SSS 3/2021 art. 4 (ap. 7) y anexo III · Decreto 679/95 art. 24 (ap. 5) y anexo I",
         "estado": "pendiente",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222",
         "issue": 15
       },
       {
@@ -25,14 +26,16 @@
         "descripcion": "Con el criterio judicial, las remuneraciones hasta 02/2009 se actualizan con el índice de salarios básicos de la industria y la construcción (personal no calificado) y desde ahí con los índices oficiales.",
         "norma": "CSJN, Elliff y Blanco",
         "estado": "pendiente",
+        "fuente_url": "https://repositorio.mpd.gov.ar/documentos/Elliff%20Alberto%20Jos%C3%A9%20c.%20Anses%20s.%20reajustes%20varios.pdf",
         "issue": 15
       },
       {
         "id": "SAC_FUERA_DEL_PROMEDIO",
         "nombre": "El SAC informado no entra en el promedio",
-        "descripcion": "El aguinaldo informado aparte en cada remuneración se resta antes de topear y promediar. El informe técnico cita el art. 24 inc. a de la Ley 24.241; no se leyó en el texto oficial la norma que excluye el SAC.",
-        "norma": "Ley 24.241 art. 24 inc. a (según el informe técnico)",
+        "descripcion": "El aguinaldo informado aparte en cada remuneración se resta antes de topear, actualizar y promediar: la ley dice que para establecer el promedio no se considera el sueldo anual complementario. Si viene dentro del importe sin informarlo, Iusia no lo puede separar.",
+        "norma": "Ley 24.241 art. 25",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion",
         "issue": 15
       },
       {
@@ -41,6 +44,7 @@
         "descripcion": "Para altas de 04/1995 a 02/2009, la PBU y los haberes mínimo y máximo son los que liquidaba ANSES: PBU de 2,5 AMPO/MOPRE sin actualizar, sin el suplemento del Decreto 1199/2004 ni los complementos de 2006 a 2008.",
         "norma": "Decretos de cada período · Res. ANSES 135/2009",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-151401/texto",
         "issue": 15
       },
       {
@@ -67,6 +71,7 @@
         "descripcion": "El neto estimado descuenta el aporte al INSSJP sobre el haber y la bonificación por zona austral, sin el suplemento del art. 125 bis: no se encontró una regla que lo incluya.",
         "norma": "Ley 19.032 art. 8 inc. a",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/16081/actualizacion",
         "issue": 15
       },
       {
@@ -84,6 +89,7 @@
         "descripcion": "Cuando el haber máximo recorta el haber, se informa la quita y se avisa si llega al 15 %, el umbral de confiscatoriedad del fallo Rapisarda. El tope se aplica salvo que la sentencia lo haya invalidado.",
         "norma": "Ley 24.463 art. 9 inc. 3 · CSJN, Rapisarda",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24463-16102/actualizacion",
         "issue": 15
       },
       {
@@ -109,6 +115,7 @@
         "descripcion": "El bono previsional se calcula sin la bonificación de la Ley 19.485: el decreto mira el haber previsional y la bonificación compensa la residencia.",
         "norma": "Ley 19.485 art. 1 · decreto del bono de cada mes",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-19485-144653/actualizacion",
         "issue": 15
       },
       {
@@ -117,6 +124,7 @@
         "descripcion": "La Ley 19.485 nombra las jubilaciones y las pensiones; la bonificación se aplica también al retiro por invalidez, otra prestación del SIPA.",
         "norma": "Ley 19.485 art. 1 (texto del Decreto 1472/2008 art. 15)",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-19485-144653/actualizacion",
         "issue": 15
       },
       {
@@ -125,6 +133,7 @@
         "descripcion": "El suplemento del 82 % del SMVM y el bono de la pensión son del grupo y se reparten en proporción a la parte de cada beneficiario, al centavo: el decreto no fija el reparto.",
         "norma": "Res. SSS 25-E/2017 art. 2 inc. g · decreto del bono de cada mes",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-25-2017-305749/actualizacion",
         "issue": 110
       },
       {
@@ -133,6 +142,7 @@
         "descripcion": "El retiro por invalidez y la pensión se acotan con el haber mínimo y el máximo del alta, igual que la jubilación.",
         "norma": "Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion",
         "issue": 83
       },
       {
@@ -141,6 +151,7 @@
         "descripcion": "El adicional por servicios simultáneos es el 2,7333 % del 82 % del mejor cargo por cada año, con tope en el 82 %, como dice la letra de la ley.",
         "norma": "Ley 26.508 art. 1 inc. b · Res. SSS 33/2009",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-26508-157398/texto",
         "issue": 88
       },
       {
@@ -149,6 +160,7 @@
         "descripcion": "Si hay menos de 120 meses con cargo del régimen, el promedio usa esos meses. La Res. SSS 10/2020 solo prevé un período menor en la invalidez.",
         "norma": "Res. SSS 10/2020 anexo I pt. 6.c",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-10-2020-337512/actualizacion",
         "issue": 88
       },
       {
@@ -165,6 +177,7 @@
         "descripcion": "Sin los cargos cargados, se supone una designación anterior al 07/04/2020. Los designados desde esa fecha van al régimen general.",
         "norma": "Ley 27.546 art. 13",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27546-336081/texto",
         "issue": 88
       },
       {
@@ -173,6 +186,7 @@
         "descripcion": "No hay una tabla oficial de la remuneración de cada cargo en actividad: la movilidad del régimen especial usa la serie que carga el usuario, con el valor de cada mes en que cambia.",
         "norma": "Ley 24.016 art. 4 · Ley 22.929 art. 7 · Ley 26.508 art. 1 inc. c · Ley 24.018 art. 27 · Ley 22.731 art. 6",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24016-415/texto",
         "issue": 88
       },
       {
@@ -190,6 +204,7 @@
         "descripcion": "Cada mes, el suplemento es el haber del régimen menos el haber general con la movilidad general, y la deducción del art. 9 ap. 2 usa el haber máximo de ese mes. Ninguna norma leída dice cómo lo recalcula ANSES: el Decreto 137/05 art. 2 define el suplemento como la diferencia entre los dos haberes. En magistrados y Servicio Exterior, el límite del cargo no se vuelve a aplicar: el haber sigue la variación porcentual del cargo.",
         "norma": "Decreto 137/05 art. 2 · Res. SSS 6/2009 art. 9 · Res. SSS 10/2020 anexo I pt. 9",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/103976/texto",
         "issue": 88
       },
       {
@@ -198,6 +213,7 @@
         "descripcion": "La movilidad del régimen especial supone que se hicieron los aportes diferenciales: 2 puntos en docentes y 7 en magistrados y Servicio Exterior. Según una nota de 2011, la CFSS, Sala II, exigió los aportes del art. 8 de la Ley 24.016 para la movilidad docente; el fallo no se leyó.",
         "norma": "Ley 24.016 art. 8 · Ley 24.018 art. 31 · Ley 22.731 art. 7 bis",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24016-415/texto",
         "issue": 88
       },
       {
@@ -232,6 +248,7 @@
         "descripcion": "En la pensión de un docente, un docente universitario o un investigador, la deducción del art. 9 ap. 2 de la Ley 24.463 se calcula sobre la pensión de todo el grupo: no sobre cada beneficiario ni sobre el haber del causante.",
         "norma": "Res. SSS 33/2005 art. 8 · Res. SSS 33/2009 art. 3 · Res. SSS 41/2005 art. 5",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-33-2005-105932/actualizacion",
         "issue": 88
       },
       {
@@ -240,6 +257,7 @@
         "descripcion": "La pensión que deja un magistrado o un funcionario del Servicio Exterior no se recorta con el haber máximo: ninguna norma leída lo aplica a estos regímenes.",
         "norma": "Ley 24.018 art. 32 · Ley 22.731 art. 5 bis · Res. SSS 10/2020 anexo I pt. 8 y anexo II pt. 3",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24018-417/actualizacion",
         "issue": 88
       },
       {
@@ -248,6 +266,7 @@
         "descripcion": "En magistrados y en el Servicio Exterior, la ley dice que el haber de la jubilación ordinaria no puede superar la remuneración del cargo neta del aporte. Para la invalidez no lo dice: ahí, y en la pensión de quien estaba en actividad, no se aplica.",
         "norma": "Ley 24.018 arts. 10 y 30 · Ley 22.731 arts. 4 y 5 · Res. SSS 10/2020 anexo I pts. 3.c y 6.c",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24018-417/actualizacion",
         "issue": 88
       },
       {
@@ -256,6 +275,7 @@
         "descripcion": "Si un investigador se incapacita o muere sin 24 meses consecutivos en ningún cargo, la base es la del último. La ley remite al cargo con 24 meses, pero para la invalidez no exige antigüedad.",
         "norma": "Ley 22.929 arts. 5 y 8",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-22929-47999/actualizacion",
         "issue": 88
       },
       {
@@ -272,6 +292,7 @@
         "descripcion": "Los 144 meses en la industria se cuentan sobre los 180 meses calendario que terminan en el cese o en la solicitud, la fecha que dé más. Si no llegan, rige el prorrateo subsidiario.",
         "norma": "Ley 26.494 art. 1 · Res. SSS 18/2009",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-26494-152510/texto",
         "issue": 94
       },
       {
@@ -280,6 +301,7 @@
         "descripcion": "Alcanza con 45 años de edad o 20 de servicios, además de los servicios con aportes, como dicen la Ley 20.888 («y/o») y el trámite de ANSES.",
         "norma": "Ley 20.888 art. 1",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-20888-109620/texto",
         "issue": 94
       },
       {
@@ -288,6 +310,7 @@
         "descripcion": "Los meses de moratoria cuentan como servicios comunes: no acreditan actividad en un régimen diferencial.",
         "norma": "Ley 27.705 arts. 7 y 17",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27705-380615/texto",
         "issue": 94
       },
       {
@@ -341,6 +364,7 @@
         "descripcion": "Un tramo de sentencia que aplica la Ley 27.426 o el DNU 274/2024 fuera de su período se recalcula con las series oficiales de IPC y RIPTE, con el mismo rezago y la misma periodicidad que la norma.",
         "norma": "Ley 27.426 art. 1 · DNU 274/2024, aplicados por sentencia",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27426-305214/texto",
         "issue": 15
       },
       {
@@ -382,6 +406,7 @@
         "descripcion": "En junio y diciembre se suma el 50 % de la diferencia del mes, proporcional a los meses del semestre desde el alta.",
         "norma": "Ley 23.041 (sueldo anual complementario)",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-23041-28165/texto",
         "issue": 15
       },
       {
@@ -390,6 +415,7 @@
         "descripcion": "Se pagan los meses desde el mayor entre el mes del alta y el mes del reclamo administrativo menos 24.",
         "norma": "Ley 18.037 art. 82",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-522-1976-154617/actualizacion",
         "issue": 15
       },
       {
@@ -406,6 +432,7 @@
         "descripcion": "Los intereses usan la tasa pasiva promedio del BCRA: el índice a la fecha de liquidación sobre el índice del día en que vence cada importe.",
         "norma": "CSJN, Spitale (2004) · BCRA, Comunicado P 14.290",
         "estado": "pendiente",
+        "fuente_url": "https://www.bcra.gob.ar/archivos/Pdfs/comytexord/P14290.pdf",
         "issue": 15
       },
       {
@@ -414,6 +441,7 @@
         "descripcion": "Con una tasa de ARCA, el interés es simple, por tramos de tasa, en meses calendario más días sobre 30, al centavo por tramo, como la calculadora oficial de ARCA.",
         "norma": "Res. MH 598/2019 arts. 7 y 8",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-598-2019-325290/texto",
         "issue": 15
       },
       {
@@ -438,6 +466,7 @@
         "descripcion": "Cada pago a cuenta se imputa primero a los intereses devengados a su fecha y después al capital, a prorrata de cada diferencia.",
         "norma": "Código Civil y Comercial art. 903",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/c%C3%B3digo-civil-y-comercial-de-la-naci%C3%B3n-235975/actualizacion",
         "issue": 15
       },
       {
@@ -446,6 +475,7 @@
         "descripcion": "En la liquidación, el aporte al INSSJP se calcula sobre la diferencia con la bonificación por zona austral.",
         "norma": "Ley 19.032 art. 8",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/16081/actualizacion",
         "issue": 15
       },
       {
@@ -463,6 +493,7 @@
         "descripcion": "Los meses que se pueden regularizar empiezan en el primer mes con 18 años cumplidos, también en la Ley 24.476 y en la Unidad de Pago, que no lo fijan.",
         "norma": "Ley 27.705 art. 16 inc. c",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27705-380615/texto",
         "issue": 15
       },
       {
@@ -471,6 +502,7 @@
         "descripcion": "La ventana de la UCAP se cuenta con la edad cumplida: desde los 50 años la mujer y los 55 el varón, hasta antes de los 60 o los 65.",
         "norma": "Ley 27.705 art. 16 inc. a",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27705-380615/texto",
         "issue": 15
       },
       {
@@ -479,6 +511,7 @@
         "descripcion": "La Unidad de Pago se ofrece solo para solicitudes del 23/03/2023 al 23/03/2025: la prórroga de la Ley 27.792 fue vetada por el Decreto 534/2025. No se leyó si hubo insistencia del Congreso.",
         "norma": "Ley 27.705 art. 4 · Decreto 534/2025",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27705-380615/texto",
         "issue": 15
       },
       {
@@ -495,6 +528,7 @@
         "descripcion": "Los meses de la Ley 24.476 cuentan para el requisito de servicios y no para la PC ni la PAP, hasta cargar la renta de la categoría mínima de autónomos. Según su art. 5 son aportes y deberían sumar.",
         "norma": "Ley 24.476 art. 5",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24476-30341/actualizacion",
         "issue": 15
       },
       {
@@ -503,6 +537,7 @@
         "descripcion": "Cada fecha de cese se compara con su haber llevado con la movilidad legal al alta de la fecha más tardía, sin suplemento, bono ni zona austral.",
         "norma": "Ley 24.241 art. 24 inc. a · movilidad legal de cada mes",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion",
         "issue": 15
       }
     ]

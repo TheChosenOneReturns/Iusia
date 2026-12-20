@@ -308,6 +308,7 @@
         "descripcion": "En junio y diciembre se suma el 50 % de la diferencia del mes, proporcional a los meses del semestre desde el alta.",
         "norma": "Ley 23.041 (sueldo anual complementario)",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-23041-28165/texto",
         "issue": 15
       },
       {
@@ -316,6 +317,7 @@
         "descripcion": "Se pagan los meses desde el mayor entre el mes del alta y el mes del reclamo administrativo menos 24.",
         "norma": "Ley 18.037 art. 82",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-522-1976-154617/actualizacion",
         "issue": 15
       },
       {
@@ -332,6 +334,7 @@
         "descripcion": "Los intereses usan la tasa pasiva promedio del BCRA: el índice a la fecha de liquidación sobre el índice del día en que vence cada importe.",
         "norma": "CSJN, Spitale (2004) · BCRA, Comunicado P 14.290",
         "estado": "pendiente",
+        "fuente_url": "https://www.bcra.gob.ar/archivos/Pdfs/comytexord/P14290.pdf",
         "issue": 15
       },
       {

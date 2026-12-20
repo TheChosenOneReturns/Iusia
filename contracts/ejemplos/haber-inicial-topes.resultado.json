@@ -152,6 +152,7 @@
         "descripcion": "Cuando el haber máximo recorta el haber, se informa la quita y se avisa si llega al 15 %, el umbral de confiscatoriedad del fallo Rapisarda. El tope se aplica salvo que la sentencia lo haya invalidado.",
         "norma": "Ley 24.463 art. 9 inc. 3 · CSJN, Rapisarda",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24463-16102/actualizacion",
         "issue": 15
       }
     ]

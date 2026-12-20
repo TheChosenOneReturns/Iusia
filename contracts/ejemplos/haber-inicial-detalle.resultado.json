@@ -550,9 +550,10 @@
       {
         "id": "SAC_FUERA_DEL_PROMEDIO",
         "nombre": "El SAC informado no entra en el promedio",
-        "descripcion": "El aguinaldo informado aparte en cada remuneración se resta antes de topear y promediar. El informe técnico cita el art. 24 inc. a de la Ley 24.241; no se leyó en el texto oficial la norma que excluye el SAC.",
-        "norma": "Ley 24.241 art. 24 inc. a (según el informe técnico)",
+        "descripcion": "El aguinaldo informado aparte en cada remuneración se resta antes de topear, actualizar y promediar: la ley dice que para establecer el promedio no se considera el sueldo anual complementario. Si viene dentro del importe sin informarlo, Iusia no lo puede separar.",
+        "norma": "Ley 24.241 art. 25",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion",
         "issue": 15
       }
     ]
