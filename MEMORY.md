@@ -2792,6 +2792,13 @@ Reglas:
 - **Pendiente para Antigravity:** los dos pedidos abiertos de la tabla.
 
 ## Antigravity
+
+### 2026-12-20 · PM-IUSIA · revisión de E1-00 a E1-09 (#442, PR #443)
+
+- En Comparativo, los casos antiguos indican qué recuperar. Se evita reemplazar haberes vacíos por una estimación implícita y pasar escenarios desactualizados a Liquidación desde el detalle, la barra lateral o el historial. Impresión y planillas conservan las advertencias.
+- [Revisión por ID](docs/plan-maestro/revision-e1.md) y [relevo](docs/plan-maestro/relevos/2026-12-20-0741-E1-revision.md). Piloto local con motor 1.5.0, 20/20 recorridos correctos. Para no sobrescribir otro registro, definir `IUSIA_PILOTO_CSV` con una ruta nueva al repetirlo.
+- Sin cambios en contratos, motor ni E2. Dictámenes pendientes en #15. Seguimiento de fuentes y revisión en #410, servicios simultáneos en #441.
+
 ### 2026-12-19 · antigravity/e1-05-movilidad-liquidacion · E1-05
 
 - [Diagnóstico y verificación de E1-05](docs/plan-maestro/movilidad-liquidacion-e1-05.md) y [relevo de E1-05](docs/plan-maestro/relevos/2026-12-19-0639-E1-05.md). Unificada la continuidad de base y período entre accesos guiados y navegación lateral hacia Movilidad y Liquidación mediante `frontend/src/lib/caso/estadoBase.ts` (liviano, sin `zod`, usado por `CaseThread`), `frontend/src/lib/caso/baseDelCaso.ts` y `PropuestaDeBase.tsx`.
