@@ -111,18 +111,18 @@ export function criteriaSheets(...escenarios: Escenario[]): ReportSheet[] {
   if (!criterios.length && !faltantes.length) return []
   return [{
     name: 'Criterios',
-    headers: ['Criterio de interpretación', 'Estado', 'Norma', 'Qué hace', 'Fuente', 'ID', 'Escenario', 'Responsable', 'Fecha informada', 'Consulta', 'PR', 'Observación'],
-    widths: [48, 22, 52, 100, 62, 48, 36, 42, 22, 16, 12, 60],
+    headers: ['Criterio de interpretación', 'Estado', 'Norma', 'Qué hace', 'Fuente', 'ID', 'Escenario', 'Responsable', 'Fecha informada', 'Consulta', 'PR', 'Observación', 'Dictamen'],
+    widths: [48, 22, 52, 100, 62, 48, 36, 42, 22, 16, 12, 60, 62],
     rows: [
       ...criterios.map(c => {
         const r = revisionDe(c)
         return [
           c.nombre, r.validado ? 'Validado' : 'Sin validar', c.norma, c.descripcion,
           r.fuente ?? 'Sin enlace a la fuente', c.id, c.escenarios.join(' · '), r.responsable,
-          r.fecha ?? '', r.issue ? `#${r.issue}` : '', r.pr ? `#${r.pr}` : '', r.motivo ?? '',
+          r.fecha ?? '', r.issue ? `#${r.issue}` : '', r.pr ? `#${r.pr}` : '', r.motivo ?? '', r.dictamen ?? '',
         ]
       }),
-      ...faltantes.map(nombre => ['', 'Sin registro', '', '', '', '', nombre, '', '', '', '', sinRegistro]),
+      ...faltantes.map(nombre => ['', 'Sin registro', '', '', '', '', nombre, '', '', '', '', sinRegistro, '']),
     ],
   }]
 }

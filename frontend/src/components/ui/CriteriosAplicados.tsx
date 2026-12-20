@@ -1,4 +1,4 @@
-import { BadgeCheck, ChevronDown, CircleDashed, Scale } from 'lucide-react'
+import { BadgeCheck, ChevronDown, CircleDashed, ExternalLink, Scale } from 'lucide-react'
 import { useId } from 'react'
 import { criteriosDeEscenarios, revisionDe, sinRegistro, type Criterio, type Escenario } from '../../lib/criterios'
 import { formatIsoDate } from '../../lib/format'
@@ -77,7 +77,12 @@ export function CriteriosAplicados({ criterios, escenarios }: CriteriosAplicados
                   {revision.issue && <span>Consulta #{revision.issue}</span>}
                   {revision.pr && <span>PR #{revision.pr}</span>}
                   {revision.fecha && <span>Fecha informada · {formatIsoDate(revision.fecha)}</span>}
-                  {revision.validado && <span>{revision.responsable}</span>}
+                  {revision.dictamen ? (
+                    <a href={revision.dictamen} target="_blank" rel="noreferrer" className="text-link inline-flex items-center gap-1 font-semibold">
+                      Ver el dictamen <ExternalLink aria-hidden="true" size={12} />
+                      <span className="solo-impresion">{revision.dictamen}</span>
+                    </a>
+                  ) : revision.validado && <span>{revision.responsable}</span>}
                 </p>
               </div>
             </details>

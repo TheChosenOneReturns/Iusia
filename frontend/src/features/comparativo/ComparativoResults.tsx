@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import { ShellLink } from '../../components/layout/ShellLink'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
+import { escenariosDelComparativo } from '../../lib/criterios'
 import { MoneyDisplay, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { VerFundamento } from '../../components/ui/VerFundamento'
@@ -229,7 +230,7 @@ export function ComparativoResults({ resultado, caso = {} }: { resultado: Compar
 
       {resultado.criterios?.length !== 0 ? (
         <div className="surface grid gap-3 p-4 sm:p-6">
-          <CriteriosAplicados criterios={resultado.criterios} />
+          <CriteriosAplicados criterios={resultado.criterios} escenarios={escenariosDelComparativo(resultado)} />
         </div>
       ) : null}
     </div>

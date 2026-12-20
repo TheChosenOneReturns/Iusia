@@ -137,7 +137,7 @@ describe('Criterios de interpretación (T-114)', () => {
     const liquidacion = liquidationReport(liquidacionFixture.value as LiquidationResult, false)
     const hoja = liquidacion.sheets.find((sheet) => sheet.name === 'Criterios')
 
-    expect(hoja?.headers).toEqual(['Criterio de interpretación', 'Estado', 'Norma', 'Qué hace', 'Fuente', 'ID', 'Escenario', 'Responsable', 'Fecha informada', 'Consulta', 'PR', 'Observación'])
+    expect(hoja?.headers).toEqual(['Criterio de interpretación', 'Estado', 'Norma', 'Qué hace', 'Fuente', 'ID', 'Escenario', 'Responsable', 'Fecha informada', 'Consulta', 'PR', 'Observación', 'Dictamen'])
     expect(hoja?.rows.map((row) => [row[0], row[1]])).toEqual(
       (liquidacionFixture.value.criterios as Criterio[]).map((c) => [c.nombre, 'Sin validar']),
     )

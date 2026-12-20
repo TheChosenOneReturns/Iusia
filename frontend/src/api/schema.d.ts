@@ -1640,6 +1640,13 @@ export interface components {
             validado?: components["schemas"]["Fecha"];
             /** @description PR que lo marcó validado. Solo con `estado` `validado`. */
             pr?: number;
+            /**
+             * Format: uri
+             * @description Enlace público al dictamen del profesional que lo validó, por ejemplo su comentario en el issue. Solo con
+             *     `estado` `validado`. El registro no guarda su nombre: quien firma figura en el dictamen. Falta en los
+             *     resultados guardados antes de T-157.
+             */
+            dictamen_url?: string;
         };
         /**
          * @description Los criterios de interpretación que usó este cálculo, en el orden del registro (`listarCriterios`), cada uno
@@ -4227,8 +4234,8 @@ export interface components {
             movilidad_regimen_especial?: boolean;
         };
         /**
-         * @description Con `disponible: true` vienen los importes, `totales`, `tope`, `trazabilidad` y `advertencias`. Con
-         *     `false`, solo `motivo`.
+         * @description Con `disponible: true` vienen los importes, `totales`, `tope`, `trazabilidad`, `advertencias` y
+         *     `criterios_aplicados`. Con `false`, solo `motivo`.
          */
         EscenarioComparado: {
             nombre: string;
@@ -4273,6 +4280,12 @@ export interface components {
             trazabilidad?: components["schemas"]["Paso"][];
             /** @description Las advertencias de su liquidación. */
             advertencias?: string[];
+            /**
+             * @description Los `id` de `ComparativoResultado.criterios` que usó este escenario, en su haber inicial o en su
+             *     liquidación (T-157). Uno que no está en ningún escenario se usó solo para estimar lo que pagó ANSES. Falta
+             *     en los resultados guardados antes.
+             */
+            criterios_aplicados?: string[];
         };
         EscenarioNoAplicable: {
             nombre: string;

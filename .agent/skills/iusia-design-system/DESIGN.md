@@ -1906,6 +1906,12 @@ Sobre el contrato T-139. El caso común, un régimen con una actividad, se carga
 - **En la planilla,** las columnas «Renta de autónomo» y «Excedente descontado» aparecen solo si algún mes tiene renta. Sin autónomo siguen siendo nueve columnas.
 - **En el resumen de las remuneraciones,** «Con excedente descontado» aparece solo si es mayor que cero.
 
+### 21.1am El dictamen y los criterios de cada escenario (T-159)
+
+- **Un criterio validado** lleva «Ver el dictamen», con el ícono de enlace externo. Al imprimir sale la dirección. Solo se enlaza un `https` de un criterio validado.
+- **Sin el enlace** (un resultado guardado antes) dice «Profesional no identificado en el registro». Nunca se muestra un nombre: la API no lo manda.
+- **En el comparativo,** cada criterio dice, dentro de su detalle, en qué escenarios se usó. Si el resultado no trae ese dato, van todos juntos.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

@@ -26,6 +26,14 @@ Reglas:
 
 ## Claude
 
+### 2026-12-20 · humano/t159-frontend-dictamen · el dictamen y los criterios de cada escenario, en pantalla (T-159, #410, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-157 y T-158, y sale de T-156 (#446): va después de ese PR.
+- **Decisión:** un criterio validado muestra «Ver el dictamen». Sin ese enlace (un resultado guardado antes) sigue diciendo «Profesional no identificado en el registro».
+- **Decisión:** en el comparativo, cada criterio dice en qué escenarios se usó. En un resultado guardado antes van todos juntos: la pantalla no inventa el reparto. La planilla del caso suma la columna «Dictamen» al final.
+- **Verificación:** 708 unitarias, 68 e2e con Prism y los del comparativo con FastAPI.
+- **Con esto, los cuatro puntos de #410 están hechos.** Los criterios siguen sin dictamen (#15).
+
 ### 2026-12-20 · claude/t158-backend-dictamen · el registro exige el dictamen y el comparativo separa los criterios (T-158, #410)
 
 - **Decisión:** `data/criterios.csv` suma la columna `dictamen_url`. Para pasar a `validado`, una fila necesita la fecha, el PR y ese enlace: sin el dictamen, la API no arranca. Los 62 criterios siguen pendientes.
