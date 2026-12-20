@@ -1,0 +1,27 @@
+{
+  "summary": "Dorado: 20 años en ANSES y 12 en la caja de una profesión (datos ficticios)",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "prestacion": "jubilacion_ordinaria",
+    "afiliado": {
+      "sexo": "varon",
+      "fecha_nacimiento": "1960-03-10"
+    },
+    "servicios": [
+      {
+        "desde": "1994-11-01",
+        "hasta": "2006-10-31",
+        "tipo": "autonomo",
+        "caja": "profesional",
+        "caja_nombre": "Caja de Abogados"
+      },
+      {
+        "desde": "2006-11-01",
+        "hasta": "2026-10-31",
+        "tipo": "dependencia"
+      }
+    ],
+    "promedio_actualizado": "1300000.00"
+  }
+}
