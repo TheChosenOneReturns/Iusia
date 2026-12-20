@@ -3,6 +3,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import puamPorConfirmar from '../../../contracts/ejemplos/derecho-puam.resultado.json'
 import derechoResultadoEjemplo from '../fixtures/derecho.resultado.json'
 import type { components } from '../../src/api/schema'
 import { DerechoPage } from '../../src/features/derecho/DerechoPage'
@@ -228,7 +229,7 @@ describe('Derecho a jubilarse (/derecho)', () => {
     expect(await screen.findByText('Posible alternativa')).toBeVisible()
     expect(screen.getByRole('heading', { name: /PUAM.*a confirmar/ })).toBeVisible()
     expect(screen.getByText('Residencia legal en el país.')).toBeVisible()
-    expect(screen.getByText('Otras prestaciones por verificar.')).toBeVisible()
+    expect(screen.getByText('Otras prestaciones.').closest('li')).toHaveTextContent('incluso sin cobrarlo')
     expect(screen.queryByText(/No declara otras jubilaciones/)).not.toBeInTheDocument()
     const modulo = screen.getByRole('button', { name: /Otras vías/ })
     await user.click(modulo)
@@ -239,6 +240,34 @@ describe('Derecho a jubilarse (/derecho)', () => {
     expect(screen.queryByRole('button', { name: /primer haber/i })).not.toBeInTheDocument()
     expect(document.body.textContent).not.toMatch(/accede a|califica para|sí, tiene derecho/i)
     expect(await screen.findByText(/Sin importe de referencia verificable/)).toBeVisible()
+  })
+
+  it('con la respuesta de la API que lista lo que falta, no repite condiciones ni corrige citas', async () => {
+    const user = userEvent.setup()
+    post.mockResolvedValueOnce({ data: puamPorConfirmar.value })
+    renderDerecho(consulta())
+    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    expect(await screen.findByRole('heading', { name: /PUAM.*a confirmar/ })).toBeVisible()
+    const via = document.querySelector<HTMLElement>('#derecho-via-puam')!
+    const condiciones = [...via.querySelectorAll('li')].map((li) => li.textContent ?? '').filter((t) => /art\. 1[36]/.test(t) && !/años al/.test(t))
+    expect(condiciones.map((t) => t.split('. ')[0])).toEqual([
+      'Residencia', 'Otras prestaciones', 'Desempleo', 'Trabajo', 'Evaluación de ANSES',
+    ])
+    expect(via).not.toHaveTextContent('incluso sin cobrarlo')
+    expect(document.body.textContent).not.toMatch(/califica para|accede a/i)
+  })
+
+  it('muestra como declaración, y no como un control cumplido, que no cobra otra prestación', async () => {
+    const user = userEvent.setup()
+    const [edad] = puamPorConfirmar.value.alternativas.filter((v) => v.prestacion === 'puam').flatMap((v) => v.requisitos)
+    const declara = { requisito: 'Sin otra jubilación, pensión o retiro', cumple: true, detalle: 'Declara que no cobra otra (Ley 27.260 art. 13 inc. 2). Es una declaración, sin comprobar.' }
+    post.mockResolvedValueOnce({ data: {
+      ...puamPorConfirmar.value,
+      alternativas: puamPorConfirmar.value.alternativas.map((v) => v.prestacion === 'puam' ? { ...v, requisitos: [edad, declara] } : v),
+    } })
+    renderDerecho(consulta('0'))
+    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    expect(await screen.findByText(/Es una declaración, sin comprobar/)).toBeVisible()
   })
 
   it('muestra la referencia publicada del mes con su norma, separada de la decisión', async () => {
@@ -335,7 +364,7 @@ describe('Derecho a jubilarse (/derecho)', () => {
     renderDerecho(consulta('0'))
     await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
     expect(await screen.findByText(/Sin importe de referencia verificable/)).toBeVisible()
-    expect(screen.getByText('Otras prestaciones por verificar.')).toBeVisible()
+    expect(screen.getByText('Otras prestaciones.').closest('li')).toHaveTextContent('incluso sin cobrarlo')
     expect(screen.queryByText('$ 450.000,00')).not.toBeInTheDocument()
   })
 

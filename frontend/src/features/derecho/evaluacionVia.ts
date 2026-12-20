@@ -13,36 +13,48 @@ export function estadoVia(via: Via) {
   return 'evaluada'
 }
 
-// En el prototipo este control solo pregunta el importe. Si da positivo, se
-// explica en el bloque pendiente. Nunca se lo muestra como ausencia verificada.
+/**
+ * Hasta el motor 1.4.1, sin el dato este control venía cumplido («No declara otras…»), y así quedó en los casos
+ * guardados: nunca se lo muestra como ausencia verificada. Desde T-146 viene solo si la persona lo declaró.
+ */
 export function requisitosDeVia(via: Via) {
   if (via.prestacion !== 'puam') return via.requisitos
   return via.requisitos
-    .filter((r) => !(r.cumple && r.requisito === 'Sin otra jubilación, pensión o retiro'))
+    .filter((r) => !(r.cumple && r.requisito === 'Sin otra jubilación, pensión o retiro' && !r.detalle.startsWith('Declara ')))
     .map((r) => ({
       ...r,
       detalle: r.detalle.replace('Si cobra una sola, puede optar por la PUAM', 'Si cobra una sola, consultá con ANSES si corresponde la opción por la PUAM'),
     }))
 }
 
+/** Corrige las citas y la excepción de los resultados guardados con un motor anterior al 1.4.2 (#404). */
 function condicion(via: Via, texto: string) {
   if (via.prestacion !== 'puam') return texto
-  // La cita de residencia del prototipo está desplazada en un inciso (#404).
   if (texto.startsWith('Residencia:')) return texto.replace('art. 13 inc. 2)', 'art. 13 inc. 1)')
   return texto.replace('salvo el monotributo social', 'salvo la excepción para monotributistas inscriptos en el Registro Nacional de Efectores de Desarrollo Local y Economía Social')
 }
 
-export const otrasPrestacionesPuam = 'Consultá si hay derecho a otra jubilación, pensión o retiro, incluso sin cobrarlo (art. 13, inc. 2 y Decreto 110/2018). Incluí cajas provinciales, municipales y profesionales. Si cobra una única prestación, revisá con ANSES si corresponde la opción prevista en el artículo 13, inciso 4.'
+const otrasPrestacionesPuam = 'Otras prestaciones: consultá si hay derecho a otra jubilación, pensión o retiro, incluso sin cobrarlo (art. 13, inc. 2 y Decreto 110/2018). Incluí cajas provinciales, municipales y profesionales. Si cobra una única prestación, revisá con ANSES si corresponde la opción prevista en el artículo 13, inciso 4.'
 
 export function condicionesDeVia(via: Via) {
   const condiciones = via.a_confirmar.map((item) => condicion(via, item))
   if (via.prestacion === 'puam' && !condiciones.length) {
     condiciones.push('Verificá residencia, prestación por desempleo, compatibilidad laboral y evaluación socioeconómica y patrimonial.')
   }
+  // Desde T-146 la API dice qué falta saber de las otras prestaciones; un resultado guardado antes no lo trae.
+  if (via.prestacion === 'puam' && !condiciones.some((texto) => /^(Otras prestaciones|Derecho a otra prestación|Opción):/.test(texto))) {
+    condiciones.push(otrasPrestacionesPuam)
+  }
   if (!via.requisitos.length && !condiciones.length) {
     condiciones.push('El motor no informó requisitos evaluados. Revisá la documentación de esta vía.')
   }
   return condiciones
+}
+
+/** «Residencia: sin plazo…» se lee con su tema resaltado. */
+export function temaYDetalle(condicion: string): [string, string] {
+  const [, tema, detalle] = /^([^:.(]{3,40}): (.+)$/s.exec(condicion) ?? []
+  return tema ? [tema, detalle.charAt(0).toUpperCase() + detalle.slice(1)] : ['', condicion]
 }
 
 export function importeDeVia(via: components['schemas']['AlternativaPrestacion']) {

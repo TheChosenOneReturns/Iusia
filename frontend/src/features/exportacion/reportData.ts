@@ -4,7 +4,7 @@ import { accessRoutes, criteria } from '../caso/caseLabels'
 import { computedActivityName, differentialDetails, differentialTitle } from '../caso/differentialRegime'
 import { regimeDetails, regimeLabels, scopeLabels } from '../caso/specialRegime'
 import { criterionLabels, equivalentYears, isEquivalence, routeLabels, supportLabels } from '../haber-inicial/haberLabels'
-import { condicionesDeVia, estadoVia, importeDeVia, otrasPrestacionesPuam, requisitosDeVia } from '../derecho/evaluacionVia'
+import { condicionesDeVia, estadoVia, importeDeVia, requisitosDeVia } from '../derecho/evaluacionVia'
 import { tasasInteres } from '../intereses/tasasInteres'
 import { nombresDeEscenarios } from '../movilidad/movementDraft'
 import { criteriosDeEscenarios, revisionDe, sinRegistro, type Escenario } from '../../lib/criterios'
@@ -229,14 +229,12 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
         rows: result.alternativas.map((via) => {
           const estado = estadoVia(via)
           const importe = importeDeVia(via)
-          const pendientes = condicionesDeVia(via)
-          if (via.prestacion === 'puam') pendientes.push(otrasPrestacionesPuam)
           return [
             routeLabels[via.prestacion].titulo,
             estado === 'pendiente' ? 'A confirmar' : estado === 'evaluada' ? 'Cumple lo evaluado' : 'Faltan requisitos',
             importe ? money(importe) : '',
             requisitosDeVia(via).map((r) => `${r.cumple ? 'Cumple' : 'No cumple'} · ${r.requisito}: ${r.detalle}`).join(' '),
-            pendientes.join(' '), via.notas.join(' '), via.norma, via.fuente_url,
+            condicionesDeVia(via).join(' '), via.notas.join(' '), via.norma, via.fuente_url,
           ]
         }),
       }] : []),
