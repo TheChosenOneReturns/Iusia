@@ -1,5 +1,5 @@
 {
-  "summary": "Registro vigente: 62 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
+  "summary": "Registro vigente: 63 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
   "value": {
     "criterios": [
       {
@@ -230,6 +230,15 @@
         "nombre": "Prorrateo de servicios docentes y comunes",
         "descripcion": "Si los años docentes no alcanzan y son 10 o más, se suman a los comunes como 30 / N años cada uno (N: 25 con 10 frente a alumnos, o 30) y la edad baja en la misma proporción. El exceso de edad compensa servicios (2 × 1) y el 82 % no se reduce.",
         "norma": "Ley 24.016 arts. 3 y 4 · Res. SSS 33/2005 art. 4 (texto Res. SSS 98/2006) · Decreto 8525/68 art. 16 (t.o. 1975)",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-105932/actualizacion",
+        "issue": 88
+      },
+      {
+        "id": "PRORRATEO_DOCENTE_CON_DIFERENCIALES",
+        "nombre": "Prorrateo de servicios docentes, diferenciales y comunes",
+        "descripcion": "Si hay también servicios diferenciales, cada clase entra con los límites de edad y de años de su régimen, como manda la Res. SSS 98/2006. Los años de cada una se llevan a 30 y la edad baja por cada una; lo que pasa de 30 se descuenta del régimen que exige más años, como con varias actividades diferenciales. Ningún caso resuelto leído combina las tres clases.",
+        "norma": "Res. SSS 33/2005 art. 4 (texto Res. SSS 98/2006) · Decreto 8525/68 art. 16 (t.o. 1975)",
         "estado": "pendiente",
         "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-105932/actualizacion",
         "issue": 88
