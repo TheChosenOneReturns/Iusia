@@ -26,6 +26,13 @@ Reglas:
 
 ## Claude
 
+### 2026-12-20 · humano/t174-frontend-caja-otorgante · pantalla de los servicios en otra caja (T-174, #468, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-172 y T-173: es la que se mergea, con «Create a merge commit».
+- **Decisión:** la caja se elige en cada servicio, en la carga y en Derecho (`ServiceFundField`). La planilla de servicios acepta `caja` y `caja_nombre`.
+- **Decisión:** la nota «Es la parte de ANSES» va pegada al importe (DESIGN.md §21.1aq).
+- **Verificación:** 775 unitarias, 78 e2e con Prism, 58 con FastAPI y el piloto, 20 de 20.
+
 ### 2026-12-20 · claude/t173-backend-caja-otorgante · qué caja otorga y qué parte paga ANSES (T-173, #468)
 
 - **Decisión:** `motor/reciprocidad.py` decide quién otorga antes de calcular. Con una caja provincial, el cálculo no cambia: solo se suma el requisito. Si otorga la provincia, el haber queda como referencia y no hay alternativas.

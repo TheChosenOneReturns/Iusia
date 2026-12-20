@@ -1,10 +1,11 @@
 import type { components } from '../../api/schema'
+import type { Fund } from './serviceFund'
 
 // E2-05: qué cubren los servicios cargados, mes por mes. Cuenta meses; no calcula importes ni decide derechos: los años
 // que valen para el haber y para el requisito los dice la API.
 
 type Tipo = components['schemas']['Servicio']['tipo']
-export interface ServicioDelControl { desde: string; hasta: string; tipo: Tipo; con_aportes: boolean; moratoria?: boolean }
+export interface ServicioDelControl { desde: string; hasta: string; tipo: Tipo; con_aportes: boolean; moratoria?: boolean; caja?: Fund }
 export interface ImporteDelControl { periodo: string; monto: string; tipo?: Tipo }
 
 /** Meses seguidos en la misma situación, ambos incluidos (`AAAA-MM`). */
@@ -86,8 +87,8 @@ export function controlarServicios(
       const mes = conAportes.get(n) ?? { dependencia: 0, autonomo: 0 }
       mes[servicio.tipo] += 1
       conAportes.set(n, mes)
-      // Los meses de una moratoria cuentan como aportes, pero no llevan un importe que cargar.
-      if (!servicio.moratoria) propios[servicio.tipo].add(n)
+      // Los meses de una moratoria o de una caja profesional cuentan como aportes, pero no llevan un importe que cargar.
+      if (!servicio.moratoria && servicio.caja !== 'profesional') propios[servicio.tipo].add(n)
     }
   }
   for (const { periodo, monto, tipo } of importes ?? []) {
