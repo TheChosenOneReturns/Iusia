@@ -29,7 +29,8 @@ function proratesTeaching({ anios_servicios_regimen: years = 0, anios_frente_a_a
 /**
  * Ejemplo del contrato que se le pide a Prism: el mock devuelve uno fijo para cualquier solicitud válida.
  * Regímenes especiales (T-50): simultaneidad, magistrado con cargos y límite, título de ejecución, docente con cargos y
- * deducción, con la bonificación de 4 por 3, prorrateado con servicios comunes (T-130) o con la remuneración del cargo.
+ * deducción, con la bonificación de 4 por 3, prorrateado con servicios comunes (T-130), sin los años del régimen (T-163)
+ * o con la remuneración del cargo.
  * Con servicios diferenciales: construcción (T-48, prorrateo subsidiario), rural, petroleros, camioneros autónomos y la
  * declaración de insalubridad (T-121). Un petrolero sin servicios comunes pide el de los años equivalentes (T-127), que
  * trae las dos lecturas. Aeronavegantes, la Antártida y un caso con más de una actividad tienen el suyo (T-139). Para las
@@ -50,6 +51,7 @@ export function initialExample(body: Request) {
     if (special.cargos) return 'docente_con_deduccion'
     if (special.anios_escuelas_desfavorables) return 'docente_con_bonificacion'
     if (body.regimen === 'docente' && proratesTeaching(special)) return 'docente_con_prorrateo'
+    if (body.regimen === 'docente' && (special.anios_servicios_regimen ?? 0) < 10) return 'docente_por_el_regimen_general'
     return 'regimen_docente'
   }
   if (regimes.size > 1 || body.servicios.some((service) => service.actividad_diferencial)) return 'dos_actividades_diferenciales'

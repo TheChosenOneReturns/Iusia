@@ -3,7 +3,7 @@ import { formatIsoDate } from '../../lib/format'
 import { accessRoutes, criteria } from '../caso/caseLabels'
 import { computedActivityName, differentialDetails, differentialTitle } from '../caso/differentialRegime'
 import { regimeDetails, regimeLabels, scopeLabels } from '../caso/specialRegime'
-import { criterionLabels, equivalentYears, isEquivalence, routeLabels, supportLabels } from '../haber-inicial/haberLabels'
+import { criterionLabels, equivalentYears, isEquivalence, supportLabels, viaLabel } from '../haber-inicial/haberLabels'
 import { condicionesDeVia, estadoVia, importeDeVia, requisitosDeVia } from '../derecho/evaluacionVia'
 import { tasasInteres } from '../intereses/tasasInteres'
 import { nombresDeEscenarios } from '../movilidad/movementDraft'
@@ -230,7 +230,7 @@ export function initialReport({ result, criterion, comparison }: InitialCalculat
           const estado = estadoVia(via)
           const importe = importeDeVia(via)
           return [
-            routeLabels[via.prestacion].titulo,
+            viaLabel(via).titulo,
             estado === 'pendiente' ? 'A confirmar' : estado === 'evaluada' ? 'Cumple lo evaluado' : 'Faltan requisitos',
             importe ? money(importe) : '',
             requisitosDeVia(via).map((r) => `${r.cumple ? 'Cumple' : 'No cumple'} · ${r.requisito}: ${r.detalle}`).join(' '),

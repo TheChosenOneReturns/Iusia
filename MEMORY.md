@@ -26,6 +26,13 @@ Reglas:
 
 ## Claude
 
+### 2026-12-20 · humano/t165-frontend-via-general · del «no cumple» al régimen general (T-165, #456, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-163 y T-164: es la que se mergea, con «Create a merge commit».
+- **Decisión:** si por el régimen general sí se cumple, el veredicto lo dice con su importe, y «Calcular por el régimen general» rehace el caso con los mismos datos (DESIGN.md §21.1r). La carga queda en el régimen general, con los datos del especial guardados.
+- **Decisión:** el nombre de cada vía sale de `viaLabel` (`haberLabels.ts`), en la pantalla y en el Excel.
+- **Verificación:** 740 unitarias, 73 e2e con Prism, 53 con FastAPI y el piloto, 20 de 20.
+
 ### 2026-12-20 · claude/t164-backend-via-general · el motor ofrece el régimen general (T-164, #456)
 
 - **Decisión:** la vía es el mismo cálculo sin el régimen: todos los servicios cuentan como comunes. La edad avanzada se suma solo si esa tampoco se cumple. Si se cumple, una advertencia lo dice con su haber.

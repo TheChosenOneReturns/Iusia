@@ -10,6 +10,18 @@ export const routeLabels: Record<Alternativa['prestacion'], { titulo: string; su
   puam: { titulo: 'Pensión Universal para el Adulto Mayor', subtitulo: 'PUAM · 80 % del haber mínimo · Ley 27.260' },
 }
 
+/** Sin los requisitos de un régimen especial, la vía va por el régimen general (T-163) y el nombre lo dice. */
+export function viaLabel({ prestacion, regimen }: Pick<Alternativa, 'prestacion' | 'regimen'>) {
+  const label = routeLabels[prestacion]
+  return regimen === 'general' && prestacion === 'jubilacion_ordinaria'
+    ? { titulo: 'Jubilación ordinaria del régimen general', subtitulo: 'Todos los servicios como comunes, sin el suplemento · Ley 24.241 art. 19' }
+    : label
+}
+
+/** La jubilación ordinaria del régimen general, si no se cumple el especial que se pidió y esta sí. */
+export const viaDelRegimenGeneral = (vias?: Alternativa[]) =>
+  vias?.find((via) => via.regimen === 'general' && via.prestacion === 'jubilacion_ordinaria' && via.disponible)
+
 /** Nombre de cada reclamo: el tope que se quita (T-82) o los años diferenciales que se cuentan como más (T-127). */
 export const criterionLabels: Record<Criterio['criterio'], string> = {
   sin_tope_anios_pc: 'Sin el tope de 35 años de la PC',

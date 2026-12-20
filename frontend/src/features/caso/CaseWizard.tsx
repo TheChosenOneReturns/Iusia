@@ -54,6 +54,7 @@ const mockExampleNotes = {
   jubilacion_ley_27675_con_hijos: 'Con la jubilación de la Ley 27.675 y tareas de cuidado, muestra el ejemplo de una mujer con 18 años de servicios y dos hijos.',
   regimen_docente: 'Con la remuneración del cargo al cese, muestra el ejemplo docente.',
   docente_con_prorrateo: 'Con menos años docentes de los que pide la ley, muestra el ejemplo de 15 años docentes y 14 en un comercio.',
+  docente_por_el_regimen_general: 'Con menos de 10 años docentes, muestra el ejemplo de quien se jubila por el régimen general.',
   docente_con_bonificacion: 'Con años en educación especial, muestra el ejemplo de 23 años docentes que cuentan 25.',
   docente_con_deduccion: 'Con cargos, muestra el ejemplo docente con dos cargos al cese, que paga la deducción del art. 9 ap. 2.',
   docente_con_titulo: 'Con título de ejecución, muestra el ejemplo docente cuya sentencia excluye la deducción.',

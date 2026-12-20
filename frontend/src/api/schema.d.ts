@@ -2896,6 +2896,10 @@ export interface components {
              * @description Otras prestaciones con los mismos datos, para elegir la vía de acceso. Falta si no hay ninguna.
              *     - Si no se cumplen los requisitos de la prestación pedida: la prestación por edad avanzada (cuando se pidió
              *       la jubilación ordinaria en el régimen general, sin servicios diferenciales) y la PUAM.
+             *     - Si no se cumplen los de un régimen especial (T-163): primero la jubilación ordinaria del régimen general
+             *       (`regimen: general`), con todos los `servicios` como comunes y sin el suplemento; después, la edad
+             *       avanzada, si la ordinaria tampoco se cumple, y la PUAM. Si la ordinaria está disponible, una advertencia lo
+             *       dice con su haber.
              *     - Si se pidió la edad avanzada: también la jubilación ordinaria, que no reduce la PBU.
              *     - Si se pidió la de la Ley 27.675 y no se cumple: la jubilación ordinaria, la edad avanzada y la PUAM. Al
              *       revés no se ofrece, porque la API no sabe si hay un diagnóstico.
@@ -3059,7 +3063,7 @@ export interface components {
             advertencias: string[];
         };
         /**
-         * @description Otra prestación con los mismos datos de la solicitud.
+         * @description Otra prestación con los mismos datos de la solicitud, u otra vía para la misma.
          *     - `edad_avanzada` y `jubilacion_ordinaria`: el mismo cálculo con la otra prestación (Ley 24.241 arts. 19 y 34
          *       bis): mismos servicios, promedio, topes y garantías. La edad avanzada paga el 70 % de la PBU.
          *     - `puam`: Pensión Universal para el Adulto Mayor (Ley 27.260 arts. 13 a 16, texto según la Ley 27.467): el 80 %
@@ -3072,6 +3076,13 @@ export interface components {
         AlternativaPrestacion: {
             /** @enum {string} */
             prestacion: "jubilacion_ordinaria" | "edad_avanzada" | "puam";
+            /**
+             * @description Solo si se pidió un régimen especial y la alternativa es la jubilación ordinaria o la edad avanzada: se calculan
+             *     por el régimen general. Para el resultado completo, la misma solicitud sin `regimen` ni `regimen_especial` y con
+             *     esta `prestacion`.
+             * @enum {string}
+             */
+            regimen?: "general";
             /** @description Se cumplen todos los `requisitos`. No incluye lo que va en `a_confirmar`. */
             disponible: boolean;
             /**

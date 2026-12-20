@@ -1,10 +1,11 @@
 import { CheckCircle2, ChevronDown, Clock3, ExternalLink, Signpost, XCircle } from 'lucide-react'
+import type { ReactNode } from 'react'
 import type { components } from '../../api/schema'
 import { CondicionesVia } from '../derecho/CondicionesVia'
 import { estadoVia, importeDeVia, requisitosDeVia } from '../derecho/evaluacionVia'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
-import { percentText, routeLabels } from './haberLabels'
+import { percentText, viaDelRegimenGeneral, viaLabel } from './haberLabels'
 
 type HaberInicialResultado = components['schemas']['HaberInicialResultado']
 type Alternativa = components['schemas']['AlternativaPrestacion']
@@ -88,8 +89,8 @@ function Fuente({ norma, url }: { norma: string; url: string }) {
   )
 }
 
-function ViaCard({ via }: { via: Alternativa }) {
-  const { titulo, subtitulo } = routeLabels[via.prestacion]
+function ViaCard({ via, onUsarGeneral }: { via: Alternativa; onUsarGeneral?: ReactNode }) {
+  const { titulo, subtitulo } = viaLabel(via)
   const id = `via-${via.prestacion}`
   // Una vía no disponible no ocupa una tarjeta entera: su nombre y por qué, en una línea que se despliega (DESIGN.md §11.8).
   const estado = estadoVia(via)
@@ -148,6 +149,7 @@ function ViaCard({ via }: { via: Alternativa }) {
         </ul>
       )}
       <CondicionesVia via={via} />
+      {onUsarGeneral}
       <Fuente norma={via.norma} url={via.fuente_url} />
     </article>
   )
@@ -157,7 +159,11 @@ function ViaCard({ via }: { via: Alternativa }) {
  * Otras vías de acceso con los mismos datos (T-82): la edad avanzada, la jubilación ordinaria y la PUAM, con lo que dice la
  * API de cada una. No compara importes: cada vía muestra el suyo.
  */
-export function AccessRoutes({ result }: { result: HaberInicialResultado }) {
+export function AccessRoutes({ result, usarGeneral }: {
+  result: HaberInicialResultado
+  /** El botón que recalcula el caso por el régimen general (T-165); va en la tarjeta de esa vía. */
+  usarGeneral?: ReactNode
+}) {
   const vias = result.alternativas
   if (!vias?.length) return null
   const cumple = result.requisitos.length > 0 && result.requisitos.every((r) => r.cumple)
@@ -175,7 +181,9 @@ export function AccessRoutes({ result }: { result: HaberInicialResultado }) {
         </p>
       </div>
       <div className="moratoria-opciones">
-        {vias.map((via) => <ViaCard key={via.prestacion} via={via} />)}
+        {vias.map((via) => (
+          <ViaCard key={via.prestacion} via={via} onUsarGeneral={via === viaDelRegimenGeneral(vias) ? usarGeneral : undefined} />
+        ))}
       </div>
     </section>
   )

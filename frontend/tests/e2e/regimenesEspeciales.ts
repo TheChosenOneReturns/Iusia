@@ -4,6 +4,7 @@ import titleRequest from '../../../contracts/ejemplos/haber-inicial-docente-titu
 import magistrateRequest from '../../../contracts/ejemplos/haber-inicial-magistrado.solicitud.json' with { type: 'json' }
 import simultaneityRequest from '../../../contracts/ejemplos/haber-inicial-universitaria-simultanea.solicitud.json' with { type: 'json' }
 import prorationRequest from '../../../contracts/ejemplos/haber-inicial-docente-prorrateo.solicitud.json' with { type: 'json' }
+import generalRequest from '../../../contracts/ejemplos/haber-inicial-docente-general.solicitud.json' with { type: 'json' }
 import bonusRequest from '../../../contracts/ejemplos/haber-inicial-docente-bonificacion.solicitud.json' with { type: 'json' }
 import { archivoDePlanilla } from './planilla'
 
@@ -39,6 +40,7 @@ export const specialExamples = {
   title: titleRequest.value as SpecialExample,
   magistrate: magistrateRequest.value as SpecialExample,
   proration: prorationRequest.value as SpecialExample,
+  general: generalRequest.value as SpecialExample,
   bonus: bonusRequest.value as SpecialExample,
   /** Con simultaneidad la API no evalúa el último cese, así que la carga no lo pide ni lo manda. */
   simultaneity: {
@@ -178,6 +180,15 @@ export async function calculateProration(page: Page) {
   return calculate(page, input)
 }
 
+/** 36 años en total y solo 5 docentes: no cumple el régimen docente y sí el general (T-163). */
+export async function calculateGeneral(page: Page) {
+  const input = specialExamples.general
+  await loadCase(page, input, async () => {
+    await page.getByLabel(/^Remuneración del cargo al cese/).fill(money(input.regimen_especial.remuneracion_cargo!))
+  })
+  return calculate(page, input)
+}
+
 /** 23 años docentes, 6 en educación especial. Antes, más años que los del régimen se marcan sin llamar a la API. */
 export async function calculateBonus(page: Page) {
   const input = specialExamples.bonus
@@ -198,6 +209,19 @@ export async function expectProration(page: Page) {
   await expect(requirements).toContainText('se exigen 58 años y 2 meses por el prorrateo')
   await expect(page.getByText(/Cambian los requisitos, no el porcentaje/)).toBeVisible()
   await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toContainText('$ 1.312.000,00')
+}
+
+export async function expectGeneral(page: Page) {
+  const verdict = page.getByRole('region', { name: 'Haber inicial bruto informado' })
+  await expect(verdict).toContainText('No cumple los requisitos')
+  await expect(verdict).toContainText('Por el régimen general sí cumple lo evaluado: $ 905.182,22 por mes.')
+  // El importe va sobre la tinta: en el tema claro tiene que heredar el blanco del renglón.
+  const sameColor = await verdict.getByRole('note').locator('.tabular-amount')
+    .evaluate((amount) => getComputedStyle(amount).color === getComputedStyle(amount.parentElement!).color)
+  expect(sameColor).toBe(true)
+  const via = page.getByRole('article', { name: 'Jubilación ordinaria del régimen general' })
+  await expect(via).toContainText('Los servicios del régimen especial cuentan como comunes')
+  await expect(via).toContainText('Decreto 473/92 art. 2 inc. 3')
 }
 
 export async function expectBonus(page: Page) {
