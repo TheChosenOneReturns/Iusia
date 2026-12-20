@@ -69,28 +69,4 @@ El CI no la corre. **Hay que correrla al tocar la importación:** la parte de pr
 
 ## Lo que sigue: el recibo (E2-02)
 
-### Qué trae un recibo de ANSES
-
-La [página oficial de ANSES sobre el recibo](https://www.argentina.gob.ar/node/38916) define los conceptos. La [app de ANSES](https://www.argentina.gob.ar/node/504450) muestra los recibos desde 2021.
-
-| Grupo | Conceptos que nombra ANSES | Adónde va en Iusia |
-| --- | --- | --- |
-| Haber | PBU, PC, PAP, complemento al haber mínimo, reparación histórica | Haber ordinario |
-| Aguinaldo | Prestación anual complementaria | Aparte: no es el haber del mes |
-| Suplementos y bonos | Diferencia hasta el 82 % del SMVM, bono extraordinario | `suplemento` y `subsidios` |
-| Otros cobros | Zona austral, asignaciones familiares, retroactivos | Fuera del haber ordinario |
-| Descuentos | Obra social, moratoria, créditos, mutuales, Ganancias | No restan del haber |
-
-### Por qué hace falta la API
-
-El haber ordinario no viene en un renglón. Hay que sumar la PBU, la PC, la PAP y el complemento al mínimo, y restar la quita por el haber máximo (Ley 24.463, art. 9). **Eso es calcular un importe, y el frontend no calcula.** Propuesta para el contrato:
-
-- **Entra:** el período, los conceptos (código, descripción, importe y signo) y el neto que dice el recibo.
-- **Sale:** el destino de cada concepto y, solo si ninguno quedó sin clasificar, el haber cobrado listo para la liquidación. También si los haberes menos los descuentos dan el neto: si no da, algo se leyó mal.
-- **Con trazabilidad** y un criterio pendiente de validar en [#15](https://github.com/TheChosenOneReturns/Iusia/issues/15).
-
-### Qué no está confirmado
-
-- **Los códigos.** No hay una lista oficial publicada. Las dos que se encontraron ([InfoZona](https://www.infozona.com.ar/comprender-recibo-de-sueldo-jubilados-anses/) y [Jubipen](https://jubipen.wordpress.com/anses-listado-de-codigos-de-haberes-y-descuentos/)) no son de ANSES y no coinciden: una usa tres cifras y la otra, seis. Conviene clasificar por la descripción y mostrar el código como dato.
-- **La reparación histórica** y el complemento al mínimo: si integran el haber que se compara en una liquidación. Es una consulta para #15.
-- **El formato.** No se vio un recibo real. Hace falta uno con los datos personales tachados.
+El recibo usa este mismo lector. Qué conceptos trae, adónde va cada uno y qué falta confirmar está en [su documento](recibo-e2-02.md).

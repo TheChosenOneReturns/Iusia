@@ -1882,6 +1882,15 @@ Sobre el contrato T-139. El caso común, un régimen con una actividad, se carga
 - **La hoja es blanca también en el tema oscuro:** es una imagen del documento, no parte de la interfaz.
 - **Nada del original se guarda ni viaja** (§17). Una pantalla nueva que lea documentos usa `leerDocumento` y este visor.
 
+### 21.1aj Leer un recibo de ANSES (E2-02)
+
+- **Dónde:** en Liquidación › Haberes percibidos (`ReciboInput`) y en Inicio › Herramientas, «Tengo un recibo». Usa el mismo diálogo, lector y visor que la Historia Laboral (§21.1ai).
+- **Desde 992 px el original se abre solo.** Al enfocar un campo, el visor va a su renglón sin mover el foco.
+- **Cada concepto es un grupo** «Concepto N» con cuatro campos: concepto, importe, si suma o resta, y adónde va. El último aparece después de clasificar.
+- **Pendiente:** fondo y borde de advertencia, el ícono y el motivo escrito. El color nunca va solo.
+- **El pie dice en qué está la cuenta:** el haber cobrado, si da el neto y qué falta resolver. Mientras se vuelve a controlar, el importe anterior no se muestra y no se puede sumar.
+- **La primera consulta la pide la persona.** Antes de eso, el pie dice qué se va a enviar.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

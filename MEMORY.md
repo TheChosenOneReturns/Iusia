@@ -26,6 +26,16 @@ Reglas:
 
 ## Claude
 
+### 2026-12-19 · humano/t150-frontend-recibo · leer un recibo y sumarlo a la liquidación (T-150, #433, PR #436, pedido por el humano)
+
+- **Contexto:** E2-02 del Plan maestro, en una rama `humano/` porque toca `frontend/`. Lleva T-148 (#434), T-149 (#435) y E2-01 (#432): es la que se mergea, con «Create a merge commit». [Documento](docs/plan-maestro/recibo-e2-02.md) y [relevo](docs/plan-maestro/relevos/2026-12-20-0157-E2-02.md).
+- **Decisión:** `features/recibo/leerRenglones.ts` solo transcribe. Admite los descuentos en otra columna, en otra sección o con el signo menos, y deja afuera los totales y los datos de la persona.
+- **Decisión:** la primera consulta a la API la pide la persona, después de ver qué se leyó. Desde ahí, cada corrección se controla sola. Mientras tanto, el importe anterior no se muestra ni se puede sumar.
+- **Decisión:** leer documentos pasa a dos ganchos comunes, `lib/documentos/useLectura.ts` y `components/documentos/useVisor.ts`. Los usan la Historia Laboral y el recibo.
+- **Verificación:** 689 unitarias, 67 e2e con Prism, 11 de 11 con el lector real, las de FastAPI (del PDF a la liquidación) y el piloto, 20 de 20.
+- **No verificado:** ningún recibo real. El de la prueba es inventado.
+- **Pendiente:** E2-03, varios recibos juntos.
+
 ### 2026-12-19 · claude/t149-backend-recibo · el motor que clasifica el recibo (T-149, #433)
 
 - **Contexto:** apilado sobre T-148. `motor/recibo.py` tiene las reglas en orden: vale la primera que coincide.

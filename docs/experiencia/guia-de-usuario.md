@@ -379,6 +379,11 @@ El resultado compara el **criterio legal** con el **escenario de la sentencia**:
 
 1. **Datos de la sentencia:** período de alta, **haber inicial judicial**, fecha del reclamo administrativo (fija la prescripción bienal) y **fecha de liquidación** (último día de intereses). Tildá si se incluye el aguinaldo y si el fallo declaró inconstitucional el tope del haber máximo.
 2. **Haberes percibidos:** lo que cobró cada mes, sin suplemento ni bonos. A mano o **importados desde CSV**. Si además cobró el suplemento del art. 125 bis o subsidios y bonos, tildalo y aparecen las columnas.
+   - **Desde el recibo:** tocá **Elegir el recibo** y soltá el PDF o la foto de un mes. También llegás desde Inicio, con **Tengo un recibo**.
+   - Compará cada concepto con el original y tocá **Clasificar los conceptos**. Iusia arma el haber cobrado (PBU, PC, PAP y complemento, menos la quita por el máximo) y pone aparte el suplemento, el bono, el aguinaldo y los descuentos.
+   - Si no reconoce un concepto, te pide que elijas adónde va. Si los importes no dan el neto del recibo, te avisa.
+   - **Sumar a los haberes percibidos** agrega el mes. Si ya estaba, lo reemplaza y te lo dice antes.
+   - El archivo, el nombre y el CUIL no salen de tu navegador. A Iusia le llegan solo los conceptos, el mes y el neto.
 3. **Tramos de sentencia** (opcional), igual que en Movilidad.
 4. **Pagos ya reconocidos** (opcional): lo que ANSES ya pagó a cuenta de la diferencia de un mes.
 5. **Calcular liquidación.**
