@@ -26,6 +26,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-20 · claude/t176-backend-cajas-retiro-pension · el motor reparte el retiro y la pensión entre cajas (T-176, #472)
+
+- **Decisión:** `motor/reciprocidad.py` suma `de_los_meses`, que arma el reparto con los meses declarados. El cálculo de quién otorga y de la proporción es el mismo de T-173.
+- **Decisión:** en el retiro, la parte de ANSES es la prestación de referencia del art. 97 por la proporción. En la pensión en actividad, se reparte la referencia antes de los porcentajes; la del jubilado ya es la parte de ANSES. En las tres no rige el haber mínimo, el máximo va en proporción y no se calculan el bono, el suplemento ni los reclamos.
+- **Decisión:** con un régimen especial, las otras cajas responden 422.
+- **Versión del motor 1.12.0.** Sin otras cajas, ninguna respuesta cambia.
+- **Verificación:** 3.001 pruebas y ruff. 3.000 retiros y pensiones y 8.000 haberes iniciales al azar responden idéntico a 1.11.0. Otros 2.000 retiros y pensiones con otras cajas coinciden con una cuenta hecha aparte.
+- **No verificado:** contra un expediente resuelto por ANSES.
+
 ### 2026-12-20 · claude/t175-contrato-cajas-retiro-pension · otras cajas en el retiro y la pensión (T-175, #472)
 
 - **Contexto:** sigue a T-172 (#468), a pedido del humano. El retiro y la pensión no reciben servicios, así que la caja no podía salir de ellos.

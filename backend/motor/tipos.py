@@ -30,6 +30,17 @@ RegimenEspecial = Literal[
 Caja = Literal["anses", "provincial", "profesional"]
 """`provincial` es una caja provincial o municipal de la reciprocidad; `profesional`, la de una
 profesión (abogados, médicos)."""
+
+
+@dataclass(frozen=True)
+class OtraCaja:
+    """Meses con aportes en otra caja, para el retiro y la pensión, que no reciben servicios."""
+
+    caja: Literal["provincial", "profesional"]
+    meses: int
+    nombre: str | None = None
+
+
 RegimenDiferencial = Literal["tareas_penosas", "construccion", "rural", "discapacidad", "ceguera"]
 MetodoDiferencial = Literal["prorrateo", "requisitos_propios", "prorrateo_subsidiario"]
 ModalidadDiferencial = Literal["dependencia", "autonomo", "cualquiera"]

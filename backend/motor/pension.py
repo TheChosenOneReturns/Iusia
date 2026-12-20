@@ -56,6 +56,7 @@ from motor.especial_en_contingencia import (
     validar_jubilado,
 )
 from motor.garantias import Garantias, garantias_del_alta
+from motor.reciprocidad import AVISO_SOLO_ANSES, Prorrata, Reciprocidad, de_los_meses
 from motor.retiro_invalidez import (
     AVISO_SIMULACION,
     NOMBRE_CONDICION,
@@ -69,11 +70,13 @@ from motor.tipos import (
     CriterioActualizacion,
     DatosContingencia,
     ErrorDeSolicitud,
+    OtraCaja,
     Paso,
     Regimen,
     Remuneracion,
     ResultadoRegimenEspecialPension,
     dentro_de,
+    texto_decimal,
     texto_monto,
 )
 from motor.topes import ConTopes, aplicar_topes
@@ -149,6 +152,11 @@ class Causante:
     """Jubilado: su beneficio tenía derecho al suplemento del art. 125 bis."""
     regimen: Regimen = "general"
     regimen_especial: DatosContingencia | None = None
+    meses_anses: int | None = None
+    """En actividad, con `otras_cajas`: los meses con aportes en ANSES (T-176)."""
+    otras_cajas: tuple[OtraCaja, ...] = ()
+    porcentaje_anses: Decimal | None = None
+    """Jubilado que cobraba en proporción (Res. SSS 363/81): la parte de ANSES, y `haber` es esa."""
 
     @property
     def con_suplemento(self) -> bool:
@@ -237,6 +245,9 @@ class ResultadoPension:
     """Suplemento y bono del grupo; None si ningún beneficiario tiene derecho."""
     regimen_especial: ResultadoRegimenEspecialPension | None = None
     criterios_judiciales: tuple[CriterioJudicial, ...] = ()
+    reciprocidad: Reciprocidad | None = None
+    parte_de_anses: Decimal | None = None
+    """Con una caja profesional: el porcentaje que paga ANSES."""
 
     @property
     def zona_austral(self) -> Decimal:
@@ -275,6 +286,16 @@ class ResultadoPension:
                 else {}
             ),
             **(
+                {"reciprocidad": self.reciprocidad.a_contrato()}
+                if self.reciprocidad is not None
+                else {}
+            ),
+            **(
+                {"parte_de_anses": texto_decimal(self.parte_de_anses)}
+                if self.parte_de_anses is not None
+                else {}
+            ),
+            **(
                 self.garantias.a_contrato(self.total_pensiones)
                 if self.garantias is not None
                 else {}
@@ -310,6 +331,12 @@ def texto_porcentaje(valor: Decimal) -> str:
 def _porcentaje_coma(valor: Decimal) -> str:
     """Porcentaje para las fórmulas: "50", "36,6667"."""
     return texto_porcentaje(valor).replace(".", ",")
+
+
+AVISO_JUBILADO_EN_PROPORCION = (
+    "El causante cobraba una jubilación en proporción: ANSES paga la pensión sobre su parte, en el "
+    "mismo porcentaje, y cada caja la suya (Res. SSS 363/81 arts. 1 y 8)."
+)
 
 
 def _validar(s: SolicitudPension) -> None:
@@ -529,6 +556,7 @@ def calcular_pension(
     haber_base, ib, del_ib, pasos, advertencias = _haber_base(
         s, fuente or SinCoeficientesCargados(), montos, datos_regimen
     )
+    haber_base, reciprocidad, de_anses = _parte_de_anses(s, haber_base, pasos, advertencias)
     if aviso_regularidad is not None:
         advertencias.insert(1, aviso_regularidad)
 
@@ -556,7 +584,12 @@ def calcular_pension(
     prorrata = total_legal > CIEN
     divisor = total_legal if prorrata else CIEN
     porcentaje_grupo = min(total_legal, CIEN)
-    grupo = aplicar_topes(formato.redondear(haber_base * porcentaje_grupo / CIEN), montos, "")
+    del_grupo_sin_topes = formato.redondear(haber_base * porcentaje_grupo / CIEN)
+    grupo = (
+        de_anses.topes(del_grupo_sin_topes, montos, "Pensión del grupo")
+        if de_anses is not None
+        else aplicar_topes(del_grupo_sin_topes, montos, "")
+    )
     sin_topes, a_repartir, tope = grupo.sin_topes, grupo.haber, grupo.tope
     especial = None
     if datos_regimen is not None and total_legal > 0:
@@ -692,6 +725,9 @@ def calcular_pension(
         )
 
     garantias = None
+    if de_anses is not None:
+        # Ninguna norma leída dice cómo van el suplemento y el bono en un haber en proporción.
+        smvm = bono = None
     if con_derecho:
         garantias = garantias_del_alta(
             total,
@@ -731,9 +767,45 @@ def calcular_pension(
         garantias=garantias,
         regimen_especial=especial.resultado if especial is not None else None,
         criterios_judiciales=_reclamos(s, del_ib, porcentaje_grupo, grupo, montos)
-        if especial is None and con_derecho
+        if especial is None and con_derecho and de_anses is None
         else (),
+        reciprocidad=reciprocidad,
+        parte_de_anses=de_anses.porcentaje if de_anses is not None else None,
     )
+
+
+def _parte_de_anses(
+    s: SolicitudPension, haber_base: Decimal, pasos: list[Paso], advertencias: list[str]
+) -> tuple[Decimal, Reciprocidad | None, Prorrata | None]:
+    """Con otra caja, el haber base que corresponde a ANSES (T-176). El de un jubilado que cobraba
+    en proporción ya es la parte de ANSES; en actividad, se reparte la prestación de referencia."""
+    c = s.causante
+    if c.porcentaje_anses is not None:
+        criterios.aplicar(criterios.PRORRATA_EN_INVALIDEZ_Y_PENSION)
+        advertencias += [AVISO_JUBILADO_EN_PROPORCION, AVISO_SOLO_ANSES]
+        return haber_base, None, Prorrata.del_porcentaje(c.porcentaje_anses)
+    if not c.otras_cajas:
+        return haber_base, None, None
+    reciprocidad = de_los_meses(c.meses_anses or 0, c.otras_cajas)
+    pasos.append(reciprocidad.paso)
+    advertencias.extend(reciprocidad.advertencias)
+    if reciprocidad.otorga == "otra_caja" and reciprocidad.prorrata is None:
+        advertencias.append(f"ANSES no otorga la pensión. {reciprocidad.explicacion}")
+    if (prorrata := reciprocidad.prorrata) is None:
+        return haber_base, reciprocidad, None
+    parte = prorrata.de(haber_base)
+    pasos += [
+        prorrata.paso(),
+        Paso(
+            paso="Haber base (parte de ANSES)",
+            valor=str(parte),
+            unidad="pesos",
+            formula=f"{formato.pesos(haber_base)} × {prorrata.cuenta}",
+            norma=reciprocidad.norma,
+            fuente_url=reciprocidad.fuente_url,
+        ),
+    ]
+    return parte, reciprocidad, prorrata
 
 
 def _reclamos(

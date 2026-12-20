@@ -14,15 +14,15 @@
           "id": "usr_4f8k2m9q",
           "nombre": "Laura Ficticia"
         },
-        "version_motor": "1.11.0",
+        "version_motor": "1.12.0",
         "commit": "87d2d87",
         "version_datos": "2026-12",
         "huella_datos": "sha256:ac73f880bd691d03ddd1de5d73013172c7fce99ade98390c0cbf5a4f1187e807",
         "huella_solicitud": "sha256:2986af54032c7bb209cba704cbc80bd31cf908d0de0eeeaf09830a7a6822dc6b",
         "huella_respuesta": "sha256:4b7ab0284c026ffcbbd7fbd641f4e67b1cce74783f6153c14af81752bff45832",
         "huella_anterior": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
-        "huella_registro": "sha256:dec9afe31c927ec8a63178e7d7ffa7a4eeb607e66f8f878b5175dc3b0707442e",
-        "firma": "ed25519:31NSFEz7v3JvmswgJ1kuvIsATdPtn9EjJNFpsy2aUCSHPyfScJla_cKVL9nIhcr-gBZGjHYqcQNxXu03PnynBw"
+        "huella_registro": "sha256:ac0608e7e557761d1e47886beda7b46331d9a9fd79429f9af34307add6fa9ba1",
+        "firma": "ed25519:ZgTC9Gv2RQLgdpErC20m69Xho_rtvHA9CHl7vkFr3c5_dl4rXQPjfaHViwt3eHQ2K6eeRIHj9VtGoPYZoWvoBQ"
       }
     ]
   }

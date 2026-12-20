@@ -52,12 +52,14 @@ from motor.especial_en_contingencia import (
 )
 from motor.garantias import Garantias, garantias_del_alta
 from motor.haber_inicial import EDAD_JUBILACION
+from motor.reciprocidad import Reciprocidad, con_la_caja, de_los_meses
 from motor.servicios import edad_cumplida
 from motor.tipos import (
     Afiliado,
     CriterioActualizacion,
     DatosContingencia,
     ErrorDeSolicitud,
+    OtraCaja,
     Paso,
     Regimen,
     Remuneracion,
@@ -113,6 +115,9 @@ class SolicitudRetiroInvalidez:
     """Zona de residencia: suma la bonificación de la Ley 19.485 (criterio: AVISO_ZONA_RETIRO)."""
     regimen: Regimen = "general"
     regimen_especial: DatosContingencia | None = None
+    meses_anses: int | None = None
+    """Con `otras_cajas`: los meses con aportes en ANSES (T-176)."""
+    otras_cajas: tuple[OtraCaja, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -135,6 +140,7 @@ class ResultadoRetiroInvalidez:
     garantias: Garantias = Garantias(None, None)
     regimen_especial: ResultadoRegimenEspecial | None = None
     criterios_judiciales: tuple[CriterioJudicial, ...] = ()
+    reciprocidad: Reciprocidad | None = None
 
     @property
     def total_mensual(self) -> Decimal:
@@ -161,6 +167,11 @@ class ResultadoRetiroInvalidez:
             **(
                 {"regimen_especial": self.regimen_especial.a_contrato()}
                 if self.regimen_especial is not None
+                else {}
+            ),
+            **(
+                {"reciprocidad": self.reciprocidad.a_contrato()}
+                if self.reciprocidad is not None
                 else {}
             ),
             "requisitos": [
@@ -495,6 +506,17 @@ def calcular_retiro_invalidez(
     datos_regimen = validar_en_actividad(
         s.regimen, s.regimen_especial, s.periodo_alta, s.fecha_invalidez, en_retiro=True
     )
+    reciprocidad = None
+    if s.otras_cajas:
+        # Con otra caja, el reparto de la Res. SSS 363/81 o del Decreto-Ley 9316/46 (T-176).
+        if s.regimen != "general":
+            raise ErrorDeSolicitud(
+                "Las otras cajas no se combinan con un régimen especial: Iusia no sabe cómo se "
+                "reparte el suplemento del régimen.",
+                "otras_cajas",
+            )
+        reciprocidad = de_los_meses(s.meses_anses or 0, s.otras_cajas)
+    prorrata = reciprocidad.prorrata if reciprocidad is not None else None
     condicion_declarada = s.condicion_aportante
     if datos_regimen is not None:
         s = replace(s, condicion_aportante=condicion_en_funciones(s.regimen, s.condicion_aportante))
@@ -508,8 +530,13 @@ def calcular_retiro_invalidez(
     )
     porcentaje = PORCENTAJE_DEL_IB[s.condicion_aportante]
     proporcion = porcentaje / 100
-    haber = formato.redondear(proporcion * ib)
-    topes = aplicar_topes(haber, montos, "Haber inicial")
+    teorico = formato.redondear(proporcion * ib)
+    haber = prorrata.de(teorico) if prorrata is not None else teorico
+    topes = (
+        prorrata.topes(haber, montos)
+        if prorrata is not None
+        else aplicar_topes(haber, montos, "Haber inicial")
+    )
     especial = None
     if datos_regimen is not None:
         especial = retiro_especial(
@@ -535,15 +562,18 @@ def calcular_retiro_invalidez(
         ),
         Paso(
             paso="Haber del retiro por invalidez",
-            valor=str(haber),
+            valor=str(teorico),
             unidad="pesos",
             formula=f"{formato.decimal_coma(formato.redondear(proporcion))} × {formato.pesos(ib)}",
             norma="Ley 24.241 arts. 48 y 97",
         ),
+        *(_pasos_de_la_parte(reciprocidad, teorico, haber) if reciprocidad is not None else ()),
         *(especial.pasos if especial is not None else (topes.paso,)),
     )
 
-    requisitos = _requisitos(s, s.regimen if especial is not None else None)
+    requisitos = con_la_caja(
+        _requisitos(s, s.regimen if especial is not None else None), reciprocidad
+    )
     if especial is not None:
         advertencias = [
             aviso_en_funciones(s.regimen, "incapacitarse"),
@@ -559,8 +589,13 @@ def calcular_retiro_invalidez(
     if aviso := getattr(montos, "advertencia", ""):
         criterios.aplicar(criterios.MONTOS_DEL_ALTA_ANSES_1995_2009)
         advertencias.append(aviso)
+    if reciprocidad is not None:
+        advertencias.extend(reciprocidad.advertencias)
     if not all(r.cumple for r in requisitos):
         advertencias.append(AVISO_REQUISITOS)
+    if prorrata is not None:
+        # Ninguna norma leída dice cómo van el suplemento y el bono en un haber en proporción.
+        smvm = bono = None
 
     garantias = garantias_del_alta(
         haber_inicial,
@@ -603,6 +638,7 @@ def calcular_retiro_invalidez(
         version_datos=version_datos or montos.periodo,
         garantias=garantias,
         regimen_especial=especial.resultado if especial is not None else None,
+        reciprocidad=reciprocidad,
         criterios_judiciales=reclamos_posibles(
             detalle,
             lambda otro: aplicar_topes(formato.redondear(proporcion * otro), montos, "").haber,
@@ -612,6 +648,24 @@ def calcular_retiro_invalidez(
             montos.haber_maximo,
             s.fecha_invalidez,
         )
-        if especial is None
+        if especial is None and prorrata is None
         else (),
     )
+
+
+def _pasos_de_la_parte(reciprocidad: Reciprocidad, teorico: Decimal, haber: Decimal) -> list[Paso]:
+    """Quién otorga y, con una caja profesional, la proporción y la parte de ANSES."""
+    pasos = [reciprocidad.paso]
+    if (prorrata := reciprocidad.prorrata) is not None:
+        pasos += [
+            prorrata.paso(),
+            Paso(
+                paso="Parte de ANSES",
+                valor=str(haber),
+                unidad="pesos",
+                formula=f"{formato.pesos(teorico)} × {prorrata.cuenta}",
+                norma=reciprocidad.norma,
+                fuente_url=reciprocidad.fuente_url,
+            ),
+        ]
+    return pasos
