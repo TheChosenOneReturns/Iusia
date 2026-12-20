@@ -2877,6 +2877,12 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-20 · E2-05 · recuperar filas antiguas y revisar la etapa 2 (#454, PR #455)
+
+- Sobre #453 y #443 integrados, el control de servicios omite filas sin tipo reconocible y mantiene pendientes los importes incompletos. Se puede corregir el tipo en la carga sin perder lo ya guardado. Sin cambios de API ni fórmulas.
+- [Revisión por objetivo](docs/plan-maestro/revision-e2.md) y [relevo](docs/plan-maestro/relevos/2026-12-20-1649-E2-revision.md). Próximo punto común de E2-03 y E2-05, acordar la procedencia persistente por mes y servicio. Dictámenes pendientes en #15.
+
+
 ### 2026-12-20 · PM-IUSIA · revisión de E1-00 a E1-09 (#442, PR #443)
 
 - En Comparativo, los casos antiguos indican qué recuperar. Se evita reemplazar haberes vacíos por una estimación implícita y pasar escenarios desactualizados a Liquidación desde el detalle, la barra lateral o el historial. Impresión y planillas conservan las advertencias.

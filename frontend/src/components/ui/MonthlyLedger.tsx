@@ -129,6 +129,7 @@ export function MonthlyLedger({
           const periodError = errorOf(index, 'periodo')
           const amountError = errorOf(index, 'monto')
           const typeError = errorOf(index, 'tipo')
+          const tipoValido = typeOptions && row.tipo && Object.hasOwn(typeOptions, row.tipo)
           const errorId = `${idPrefix}-fila-${row.id}-error`
           const extraErrors = amountColumns.map(({ key }) => errorOf(index, key))
           const message = [periodError, amountError, typeError, ...extraErrors].filter(Boolean).join(' ')
@@ -155,7 +156,7 @@ export function MonthlyLedger({
                   aria-label={`${text.amount} ${n}`}
                   aria-invalid={Boolean(amountError)}
                   aria-describedby={[amountError && errorId, hint && hintId].filter(Boolean).join(' ') || undefined}
-                  value={row.monto}
+                  value={row.monto ?? ''}
                   onChange={(event) => onEdit(row.id, { monto: event.target.value })}
                   className={`${control} tabular-amount text-end`}
                 />
@@ -167,10 +168,11 @@ export function MonthlyLedger({
                       aria-label={`${text.type ?? 'Tipo'} ${n}`}
                       aria-invalid={Boolean(typeError)}
                       aria-describedby={typeError ? errorId : undefined}
-                      value={row.tipo ?? ''}
+                      value={tipoValido ? row.tipo : ''}
                       onChange={(event) => onEdit(row.id, { tipo: event.target.value })}
                       className={control}
                     >
+                      {!tipoValido && <option value="">Elegí el tipo</option>}
                       {Object.entries(typeOptions).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
                     </select>
                     <ChevronDown aria-hidden="true" size={17} className="campo-desplegable-chevron" />
