@@ -9,6 +9,7 @@ import { formatIsoDate, formatPeriodo } from '../../lib/format'
 import { RegimeSection } from '../caso/RegimeSection'
 import { regimeText } from '../caso/specialRegime'
 import { BenefitEvidence } from './BenefitMessages'
+import { ReclamosPosibles } from '../reclamos/ReclamosPosibles'
 import { pensionRegimeDetails } from './contingencyRegime'
 import { beneficiaryLabels, situationLabels } from './pensionDraft'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
@@ -46,6 +47,9 @@ export function PensionResult({ result, focusResult = true, siguiente }: {
     { id: 'pension-beneficiarios-sec', label: 'Beneficiarios', count: result.beneficiarios.length },
     ...(result.advertencias.length > 0
       ? [{ id: 'benefit-warnings', label: 'Advertencias', count: result.advertencias.length }]
+      : []),
+    ...(result.criterios_judiciales?.length
+      ? [{ id: 'pension-reclamos-section', label: 'Reclamos', count: result.criterios_judiciales.length }]
       : []),
     { id: 'benefit-trace', label: 'Trazabilidad', count: result.trazabilidad.length },
   ]
@@ -225,6 +229,8 @@ export function PensionResult({ result, focusResult = true, siguiente }: {
           </table>
         </DataTableRegion>
       </div>
+
+      <ReclamosPosibles criterios={result.criterios_judiciales} id="pension-reclamos" sobre="pension" />
 
       <BenefitEvidence result={result} />
     </section>

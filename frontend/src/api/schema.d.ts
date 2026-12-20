@@ -3090,7 +3090,11 @@ export interface components {
             fuente_url: string;
         };
         /**
-         * @description Un reclamo posible sobre el haber. Los criterios `sin_tope_anios_pc`, `sin_tope_pc` y `sin_tope_maximo` quitan,
+         * @description Un reclamo posible sobre el haber inicial, el haber del retiro por invalidez o la pensión del grupo. En las dos
+         *     últimas (T-160) solo vienen `sin_tope_maximo`, `sin_tope_remuneracion_actualizada` y
+         *     `sin_tope_servicios_simultaneos`, siempre en el régimen general; los dos últimos, sobre el ingreso base.
+         *
+         *     Los criterios `sin_tope_anios_pc`, `sin_tope_pc` y `sin_tope_maximo` quitan,
          *     cada uno, un solo tope que la Corte Suprema declaró inconstitucional en un caso concreto, y dejan los demás.
          *     - `sin_tope_anios_pc`: la PC con todos los años anteriores al 01/07/1994, no solo 35 (Ley 24.241 art. 24;
          *       CSJN, *Barrios*, 21/08/2013). La PC sigue con el tope del art. 26, calculado con todos esos años.
@@ -3148,9 +3152,9 @@ export interface components {
             en_contra?: string;
             /** @description La norma cuyo tope se cuestiona o, en la equivalencia, la que la sostiene. */
             norma: string;
-            /** @description Haber inicial sin ese tope o con los años equivalentes. */
+            /** @description El haber inicial, el del retiro o la pensión del grupo, sin ese tope o con los años equivalentes. */
             haber: components["schemas"]["Monto"];
-            /** @description haber − `haber_inicial` del resultado. Siempre positiva. */
+            /** @description haber − `haber_inicial` del resultado (en la pensión, − `total_pensiones`). Siempre positiva. */
             diferencia: components["schemas"]["Monto"];
             /**
              * @description Qué porcentaje le quita el tope a la PC (los dos primeros) o al haber (los otros tres topes). En la
@@ -3507,6 +3511,13 @@ export interface components {
              */
             requisitos: components["schemas"]["Requisito"][];
             trazabilidad: components["schemas"]["Paso"][];
+            /**
+             * @description Los topes que se aplicaron a este haber y que la Corte Suprema o una cámara declararon inconstitucionales en
+             *     un caso concreto, con el haber sin cada uno (T-160). Solo en el régimen general y si cambian el haber; los del
+             *     ingreso base, solo con `remuneraciones`. No son lo que paga ANSES y no se suman entre sí. Falta si no hay
+             *     ninguno.
+             */
+            criterios_judiciales?: components["schemas"]["CriterioJudicialHaber"][];
             advertencias: string[];
             criterios?: components["schemas"]["CriteriosAplicados"];
             version_datos: components["schemas"]["Periodo"];
@@ -3658,6 +3669,13 @@ export interface components {
             /** @description Haber máximo del período de alta. */
             haber_maximo: components["schemas"]["Monto"];
             trazabilidad: components["schemas"]["Paso"][];
+            /**
+             * @description Los topes que se aplicaron a la pensión del grupo y que la Corte Suprema o una cámara declararon
+             *     inconstitucionales en un caso concreto, con la pensión del grupo sin cada uno (T-160). Los del ingreso base,
+             *     solo con el causante en actividad y con `remuneraciones`; el del haber máximo, también con un jubilado. Solo
+             *     en el régimen general. No son lo que paga ANSES y no se suman entre sí. Falta si no hay ninguno.
+             */
+            criterios_judiciales?: components["schemas"]["CriterioJudicialHaber"][];
             advertencias: string[];
             criterios?: components["schemas"]["CriteriosAplicados"];
             version_datos: components["schemas"]["Periodo"];

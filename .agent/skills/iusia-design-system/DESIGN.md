@@ -1912,6 +1912,13 @@ Sobre el contrato T-139. El caso común, un régimen con una actividad, se carga
 - **Sin el enlace** (un resultado guardado antes) dice «Profesional no identificado en el registro». Nunca se muestra un nombre: la API no lo manda.
 - **En el comparativo,** cada criterio dice, dentro de su detalle, en qué escenarios se usó. Si el resultado no trae ese dato, van todos juntos.
 
+### 21.1an Reclamos posibles en el retiro y la pensión (T-162)
+
+- **Un solo componente:** `features/reclamos/ReclamosPosibles.tsx`, para el haber inicial, el retiro y la pensión. Va antes de las advertencias y la trazabilidad, con su ancla.
+- **`id` distinto en cada resultado:** en `/entrega` conviven varios y no pueden repetir identificadores.
+- **`sobre`:** con `pension`, las cifras dicen «Pensión del grupo sin el tope» y «Quita sobre la pensión».
+- **Sin reclamos no hay sección,** ni ancla, ni un aviso vacío.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

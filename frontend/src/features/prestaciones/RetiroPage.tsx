@@ -15,6 +15,7 @@ import { RegimeSection } from '../caso/RegimeSection'
 import { regimeText } from '../caso/specialRegime'
 import { regimenDelResultado } from '../movilidad/regimenMovil'
 import { BenefitEvidence, BenefitMessages, submitBenefit } from './BenefitMessages'
+import { ReclamosPosibles } from '../reclamos/ReclamosPosibles'
 import { ContingencyRegimeFields, ContingencyRegimeSelect } from './ContingencyRegimeFields'
 import {
   changeContingency, contingencyFields, initialContingencyDraft, parseContingency, regimeErrors, regimeIssues,
@@ -64,6 +65,9 @@ export function RetiroResult({ result, focusResult, siguiente }: {
     { id: 'retiro-requirements', label: 'Requisitos', count: result.requisitos.length },
     ...(result.advertencias.length > 0
       ? [{ id: 'benefit-warnings', label: 'Advertencias', count: result.advertencias.length }]
+      : []),
+    ...(result.criterios_judiciales?.length
+      ? [{ id: 'retiro-reclamos-section', label: 'Reclamos', count: result.criterios_judiciales.length }]
       : []),
     { id: 'benefit-trace', label: 'Trazabilidad', count: result.trazabilidad.length },
   ]
@@ -166,6 +170,8 @@ export function RetiroResult({ result, focusResult, siguiente }: {
           ))}
         </ul>
       </section>
+
+      <ReclamosPosibles criterios={result.criterios_judiciales} id="retiro-reclamos" />
 
       <BenefitEvidence result={result} />
     </section>

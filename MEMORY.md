@@ -26,6 +26,13 @@ Reglas:
 
 ## Claude
 
+### 2026-12-20 · humano/t162-frontend-reclamos-contingencias · reclamos posibles en las tres prestaciones (T-162, #441, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-160 y T-161, y sale de T-159 (#449): es la que se mergea, con «Create a merge commit». [Relevo](docs/plan-maestro/relevos/2026-12-20-0814-E1-04.md).
+- **Decisión:** los reclamos pasan a `features/reclamos/ReclamosPosibles.tsx`, que usan el haber inicial, el retiro y la pensión (DESIGN.md §21.1an). Cada resultado le da su `id`: en el expediente conviven varios.
+- **Verificación:** 713 unitarias, 69 e2e con Prism, 52 con FastAPI y el piloto, 20 de 20.
+- **Para tener en cuenta:** el reclamo por trabajos simultáneos necesita cada trabajo en su propia fila. Dos empleos sumados a mano no se pueden separar.
+
 ### 2026-12-20 · claude/t161-backend-reclamos-contingencias · el motor los calcula sobre el ingreso base (T-161, #441)
 
 - **Decisión:** `ingreso_base` arma, mes por mes, el promedio sin cada tope, y `reclamos_posibles` rehace el haber del retiro o la pensión del grupo. Las dos prestaciones usan lo mismo.

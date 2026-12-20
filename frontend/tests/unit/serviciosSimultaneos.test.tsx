@@ -6,7 +6,7 @@ import detalle from '../../../contracts/ejemplos/haber-inicial-detalle.resultado
 import type { components } from '../../src/api/schema'
 import { hojaCalendarioRemuneraciones, hojaRemuneraciones, type DatosDelDetalle } from '../../src/features/exportacion/remuneracionesWorkbook'
 import { initialReport } from '../../src/features/exportacion/reportData'
-import { JudicialCriteria } from '../../src/features/haber-inicial/HaberAnalysis'
+import { ReclamosPosibles } from '../../src/features/reclamos/ReclamosPosibles'
 import { initialExample } from '../../src/features/haber-inicial/initialCalculation'
 
 // T-156: dependencia y autónomo a la vez, con el ejemplo del contrato.
@@ -20,7 +20,7 @@ const texto = (celda: unknown) => (celda as { value?: unknown } | null)?.value
 
 describe('Dependencia y autónomo a la vez', () => {
   it('el reclamo es de la Corte, sobre el haber y sin umbral', () => {
-    render(<JudicialCriteria result={result} />)
+    render(<ReclamosPosibles criterios={result.criterios_judiciales} />)
     const tarjeta = screen.getByRole('article', { name: TITULO })
     const reclamo = result.criterios_judiciales!.find(({ criterio }) => criterio === 'sin_tope_servicios_simultaneos')!
     expect(within(tarjeta).getByText(/«Lohle, María Teresa Inés c\/ ANSES»/)).toBeVisible()

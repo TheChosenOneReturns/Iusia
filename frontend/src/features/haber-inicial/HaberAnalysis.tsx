@@ -1,15 +1,13 @@
-import { CheckCircle2, ChevronDown, Clock3, ExternalLink, Gavel, Scale, Signpost, XCircle } from 'lucide-react'
+import { CheckCircle2, ChevronDown, Clock3, ExternalLink, Signpost, XCircle } from 'lucide-react'
 import type { components } from '../../api/schema'
 import { CondicionesVia } from '../derecho/CondicionesVia'
 import { estadoVia, importeDeVia, requisitosDeVia } from '../derecho/evaluacionVia'
 import { StatusPill } from '../../components/ui/StatusPill'
-import { MoneyDisplay, NormBadge, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
-import { formatPesos } from '../../lib/format'
-import { criterionLabels, equivalentYears, isEquivalence, lossLabel, percentText, routeLabels, supportLabels, thresholdText } from './haberLabels'
+import { MoneyDisplay } from '../../components/ui/TraceabilityPrimitives'
+import { percentText, routeLabels } from './haberLabels'
 
 type HaberInicialResultado = components['schemas']['HaberInicialResultado']
 type Alternativa = components['schemas']['AlternativaPrestacion']
-type Criterio = components['schemas']['CriterioJudicialHaber']
 
 /**
  * Del cobro del mes a lo que llega al bolsillo, sobre la tinta del veredicto (DESIGN.md §21.1r). Cada eslabón es un dato
@@ -179,170 +177,6 @@ export function AccessRoutes({ result }: { result: HaberInicialResultado }) {
       <div className="moratoria-opciones">
         {vias.map((via) => <ViaCard key={via.prestacion} via={via} />)}
       </div>
-    </section>
-  )
-}
-
-function ReclamoCard({ criterio }: { criterio: Criterio }) {
-  const id = `reclamo-${criterio.criterio}`
-  return (
-    <article className="surface reclamo-card grid content-start gap-3 p-4" aria-labelledby={id}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 id={id} className="m-0 text-base font-semibold text-slate-900">{criterionLabels[criterio.criterio]}</h3>
-        {criterio.alcanza_umbral !== undefined && (
-          <StatusPill tone={criterio.alcanza_umbral ? 'warning' : 'prescribed'}>
-            {thresholdText(criterio)}
-          </StatusPill>
-        )}
-      </div>
-      <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
-        <div>
-          <dt className="text-xs text-slate-600">Haber sin el tope</dt>
-          <dd className="m-0"><MoneyDisplay amount={criterio.haber} /></dd>
-        </div>
-        <div>
-          <dt className="text-xs text-slate-600">Diferencia por mes</dt>
-          <dd className="m-0 font-semibold tabular-amount text-judicial">+ {formatPesos(criterio.diferencia)}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-slate-600">{lossLabel(criterio)}</dt>
-          <dd className="m-0 font-semibold tabular-amount">{percentText(criterio.quita)}</dd>
-        </div>
-      </dl>
-      <p className="m-0 text-sm text-slate-700">{criterio.descripcion}</p>
-      <p className="m-0 flex flex-wrap items-center gap-2 text-sm">
-        <StatusPill tone="judicial" icon={Gavel}>{criterio.respaldo ? supportLabels[criterio.respaldo] : 'Precedente'}</StatusPill>
-        <span className="text-slate-800">{criterio.precedente}</span>
-      </p>
-      {criterio.en_contra && (
-        <p className="m-0 flex flex-wrap items-center gap-2 text-sm">
-          <StatusPill tone="warning" icon={Scale}>Con condiciones</StatusPill>
-          <span className="text-slate-800">{criterio.en_contra}</span>
-        </p>
-      )}
-      <div><NormBadge norma={criterio.norma} fuenteUrl={criterio.fuente_url} /></div>
-    </article>
-  )
-}
-
-/**
- * Una lectura de la equivalencia (T-127): los años, el haber, quién la sostiene, los fallos en contra y la cuenta entera.
- * Lo que no es de la Corte se dice siempre, porque cambia cuánto vale el reclamo.
- */
-function EquivalenciaCard({ criterio, anios }: { criterio: Criterio; anios: number }) {
-  const id = `reclamo-${criterio.criterio}`
-  const equivalentes = equivalentYears(criterio)
-  return (
-    <article className="surface reclamo-card grid content-start gap-3 p-4" aria-labelledby={id}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <h4 id={id} className="m-0 text-base font-semibold text-slate-900">{criterionLabels[criterio.criterio]}</h4>
-        {criterio.respaldo && (
-          <StatusPill tone={criterio.respaldo === 'camara_federal' ? 'judicial' : 'warning'} icon={Gavel}>
-            {supportLabels[criterio.respaldo]}
-          </StatusPill>
-        )}
-      </div>
-      <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-        <div>
-          <dt className="text-xs text-slate-600">Haber con esta lectura</dt>
-          <dd className="m-0"><MoneyDisplay amount={criterio.haber} /></dd>
-        </div>
-        <div>
-          <dt className="text-xs text-slate-600">Diferencia por mes</dt>
-          <dd className="m-0 font-semibold tabular-amount text-judicial">+ {formatPesos(criterio.diferencia)}</dd>
-        </div>
-        {equivalentes && (
-          <div>
-            <dt className="text-xs text-slate-600">Años para la PC y la PAP</dt>
-            <dd className="m-0 font-semibold tabular-amount">
-              {equivalentes} <span className="text-xs font-normal text-slate-600">en lugar de {anios}</span>
-            </dd>
-          </div>
-        )}
-        <div>
-          <dt className="text-xs text-slate-600">Quita sobre la PC y la PAP</dt>
-          <dd className="m-0 font-semibold tabular-amount">{percentText(criterio.quita)}</dd>
-        </div>
-      </dl>
-      <p className="m-0 text-sm text-slate-700">{criterio.descripcion}</p>
-      {/* En un div: con una sola tarjeta, la lista que es hija directa toma el diseño de las cifras. */}
-      <div>
-        <dl className="reclamo-fallos m-0 grid gap-2 text-sm">
-          <div>
-            <dt className="font-semibold text-slate-900">A favor</dt>
-            <dd className="m-0 text-slate-700">
-              {criterio.precedente}{' '}
-              {criterio.fuente_url?.startsWith('https://') && (
-                <a className="inline-flex items-center gap-1 text-link underline hover:text-link-hover" href={criterio.fuente_url}>
-                  Leer el fallo (copia no oficial)
-                  <ExternalLink aria-hidden="true" size={11} className="shrink-0" />
-                </a>
-              )}
-            </dd>
-          </div>
-          {criterio.en_contra && (
-            <div>
-              <dt className="font-semibold text-slate-900">En contra</dt>
-              <dd className="m-0 text-slate-700">{criterio.en_contra}</dd>
-            </div>
-          )}
-        </dl>
-      </div>
-      <div><NormBadge norma={criterio.norma} /></div>
-      {criterio.trazabilidad && (
-        <StepTraceList steps={criterio.trazabilidad} label={`Pasos del reclamo: ${criterionLabels[criterio.criterio]}`} />
-      )}
-    </article>
-  )
-}
-
-/**
- * Los reclamos posibles con el haber de cada uno: los topes que la Corte (T-82) o una cámara (T-151) declararon inconstitucionales en algún caso y,
- * aparte, los años diferenciales equivalentes en la PC y la PAP, que son de cámara y tienen fallos en contra (T-127).
- */
-export function JudicialCriteria({ result }: { result: HaberInicialResultado }) {
-  const criterios = result.criterios_judiciales
-  if (!criterios?.length) return null
-  const topes = criterios.filter((criterio) => !isEquivalence(criterio))
-  const equivalencias = criterios.filter(isEquivalence)
-  return (
-    <section id="reclamos-section" aria-labelledby="reclamos-heading" className="grid min-w-0 gap-3 scroll-mt-16">
-      <div className="grid gap-1">
-        <div className="flex items-center gap-2.5">
-          <span className="surface-icon"><Gavel aria-hidden="true" size={18} strokeWidth={1.75} /></span>
-          <h2 id="reclamos-heading" className="surface-heading m-0">Reclamos posibles</h2>
-        </div>
-        <p className="m-0 text-sm text-slate-700 prose-measure">
-          {topes.length > 0 && (topes.some(({ respaldo }) => respaldo)
-            ? 'Topes que se aplicaron a este haber y que la Corte Suprema o una cámara federal declararon inconstitucionales en algún caso: cada tarjeta dice quién. '
-            : 'Topes que se aplicaron a este haber y que la Corte Suprema declaró inconstitucionales en algún caso. ')}
-          No es lo que paga ANSES: sirve para evaluar un reclamo, que se resuelve caso por caso.
-        </p>
-      </div>
-      {topes.length > 0 && (
-        <div className="moratoria-opciones">
-          {topes.map((criterio) => <ReclamoCard key={criterio.criterio} criterio={criterio} />)}
-        </div>
-      )}
-      {equivalencias.length > 0 && (
-        <section aria-labelledby="equivalencia-heading" className="grid min-w-0 gap-3">
-          <div className="grid gap-1">
-            <h3 id="equivalencia-heading" className="m-0 text-base font-semibold text-slate-900">
-              Años diferenciales equivalentes en la PC y la PAP
-            </h3>
-            <p className="m-0 text-sm text-slate-700 prose-measure">
-              ANSES usa la proporción entre los años del régimen y los 30 del régimen general para dar el derecho, pero no para
-              calcular la PC y la PAP. No hay un fallo de la Corte Suprema que conozcamos, y los de cámara no coinciden.
-              {equivalencias.length > 1 && ' Son dos lecturas de la misma regla: se comparan, no se suman.'}
-            </p>
-          </div>
-          <div className="moratoria-opciones equivalencia-opciones">
-            {equivalencias.map((criterio) => (
-              <EquivalenciaCard key={criterio.criterio} criterio={criterio} anios={result.anios_computados.total} />
-            ))}
-          </div>
-        </section>
-      )}
     </section>
   )
 }
