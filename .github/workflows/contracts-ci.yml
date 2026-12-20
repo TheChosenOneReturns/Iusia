@@ -143,7 +143,9 @@ jobs:
           sesion PUT /v1/casos/caso_7f3a9c2e41/resultados/haber_inicial caso-resultado.solicitud.json | jq -e '.etapas == ["haber_inicial"]'
 
           # Constancias, verificación pública y manifiesto (T-58).
-          curl -sf "$base/v1/salud" | jq -e '.version_motor == "1.4.1" and (.huella_datos | startswith("sha256:"))'
+          # La versión sale del motor: si sube y no se rehacen los ejemplos, este control falla.
+          version=$(sed -n 's/^VERSION_MOTOR = "\(.*\)"/\1/p' backend/motor/__init__.py)
+          curl -sf "$base/v1/salud" | jq -e --arg v "$version" '$v != "" and .version_motor == $v and (.huella_datos | startswith("sha256:"))'
           curl -sf "$base/v1/criterios" | jq -e '(.criterios | length) == 60 and all(.criterios[]; .estado == "pendiente" and .issue > 0)'
           post /v1/haber-inicial haber-inicial.solicitud.json | jq -e '[.criterios[].id] == ["PAP_DESDE_JULIO_1994"] and (.advertencias[-1] | contains("todavía no validó un previsionalista"))'
           curl -sf "$base/v1/datos/manifiesto" | jq -e '(.tablas | length) > 0 and (.huella_datos | test("^sha256:[0-9a-f]{64}$"))'
