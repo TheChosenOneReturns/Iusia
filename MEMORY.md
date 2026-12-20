@@ -26,6 +26,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-20 · humano/t180-frontend-ley-27675-especial · pantalla de la Ley 27.675 con un régimen especial (T-180, #476)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-178 y T-179: es la que se mergea, con «Create a merge commit».
+- **Decisión:** «Régimen de jubilación» aparece también con la Ley 27.675, con el mismo paso «Régimen» (DESIGN.md §21.1as). Los servicios diferenciales siguen contando como cualquier otro.
+- **Decisión:** el resultado no cambia de forma. Los requisitos, el aviso y el criterio pendiente vienen de la API.
+- **Decisión:** la demostración pide el ejemplo del docente cuando la Ley 27.675 trae un régimen especial.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio, y `sitio:revisar`. 784 tests unitarios, uno nuevo en `ley27675.test.tsx`.
+  - e2e en Chrome: 79 de 79 con Prism y 61 de 61 contra FastAPI. Desde la pantalla sale exacto el ejemplo del docente de T-178. Piloto: 20 de 20.
+  - Capturas a 1440 px en claro y oscuro, y a 390 px.
+- **No verificado:** contra un caso resuelto por ANSES.
+- **Pendiente para la otra parte:** revisar el PR.
 ### 2026-12-20 · claude/t179-motor-ley-27675-especial · motor de la Ley 27.675 con un régimen especial (T-179, #476)
 
 - **Decisión:** `ley_27675.con_regimen_especial` arma los requisitos: los de la ley y los del régimen sin «Edad». El haber es el de `aplicar_regimen_especial`, igual que en la ordinaria del régimen.

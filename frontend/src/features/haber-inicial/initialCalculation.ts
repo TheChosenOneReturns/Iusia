@@ -35,13 +35,14 @@ function proratesTeaching({ anios_servicios_regimen: years = 0, anios_frente_a_a
  * declaración de insalubridad (T-121). Un petrolero sin servicios comunes pide el de los años equivalentes (T-127), que
  * trae las dos lecturas. Aeronavegantes, la Antártida y un caso con más de una actividad tienen el suyo (T-139). Para las
  * demás tareas penosas, discapacidad o ceguera, minas subterráneas, que cumple por el régimen general. La jubilación de la
- * Ley 27.675 (T-133) tiene dos: con y sin años por hijos.
+ * Ley 27.675 (T-133) tiene dos: con y sin años por hijos; con un régimen especial, el del docente (T-178).
  */
 export function initialExample(body: Request) {
   const regimes = new Set(body.servicios.flatMap((service) => service.regimen_diferencial ?? []))
   const [differential] = regimes
   const special = body.regimen_especial
   if (body.prestacion === 'jubilacion_ley_27675') {
+    if (special) return 'jubilacion_ley_27675_docente'
     return body.afiliado.hijos ? 'jubilacion_ley_27675_con_hijos' : 'jubilacion_ley_27675'
   }
   if (special) {

@@ -206,7 +206,8 @@ export interface paths {
          *     Jubilación especial de la Ley 27.675 (`prestacion: jubilacion_ley_27675`, ejemplos
          *     `jubilacion_ley_27675` y `jubilacion_ley_27675_con_hijos`): el haber es el general, PBU + PC + PAP (art. 25),
          *     y cambian los requisitos, que se miden a `fecha_solicitud`: 50 años de edad, 20 de servicios y 10 desde
-         *     `fecha_diagnostico`. La API no pide ni informa cuál es la enfermedad.
+         *     `fecha_diagnostico`. La API no pide ni informa cuál es la enfermedad. Con un régimen especial suma su suplemento
+         *     (ejemplo `jubilacion_ley_27675_docente`).
          *
          *     Además del haber, la respuesta trae la tasa de sustitución, el neto estimado (el total del mes menos el aporte
          *     al INSSJP), las otras vías de acceso cuando la prestación pedida no se cumple (edad avanzada y PUAM) y los topes
@@ -2642,13 +2643,15 @@ export interface components {
             /** @description Fecha de cese: fija los coeficientes de actualización de remuneraciones. */
             fecha_cese: components["schemas"]["Fecha"];
             /**
-             * @description - `jubilacion_ordinaria`: Ley 24.241 art. 19. La única con un régimen especial, y la única en la que un
-             *       régimen diferencial baja la edad y los años.
+             * @description - `jubilacion_ordinaria`: Ley 24.241 art. 19. La única en la que un régimen diferencial baja la edad y los
+             *       años.
              *     - `edad_avanzada`: Ley 24.241 art. 34 bis, con la PBU al 70 %.
              *     - `jubilacion_ley_27675`: jubilación especial para personas con VIH o hepatitis B o C (Ley 27.675 arts. 24
-             *       a 28; Res. SSS 42/2022). Exige `fecha_solicitud` y `fecha_diagnostico` (si falta una, 422). Con
-             *       `regimen` distinto de `general`, 422: la Res. SSS 42/2022 art. 3 la hace compatible con los
-             *       suplementos especiales, pero la API todavía no los calcula juntos.
+             *       a 28; Res. SSS 42/2022). Exige `fecha_solicitud` y `fecha_diagnostico` (si falta una, 422). Con un
+             *       `regimen` especial (T-178) suma el suplemento del régimen, que la Res. SSS 42/2022 art. 3 hace compatible
+             *       «cuando ello sea procedente». Los requisitos son los de la ley y los del régimen salvo la edad, que reemplaza
+             *       la de la ley (criterio `LEY_27675_CON_SUPLEMENTO_ESPECIAL`). Si no se cumplen, `alternativas` trae primero
+             *       la jubilación ordinaria del mismo régimen. Con una caja profesional rige la Res. SSS 363/81 (art. 2).
              *     En las dos últimas, los servicios diferenciales cuentan como cualquier otro servicio con aportes (T-166),
              *     y una advertencia lo dice.
              * @enum {string}
@@ -3369,7 +3372,8 @@ export interface components {
             /**
              * @description Solo si se pidió un régimen especial y la alternativa es la jubilación ordinaria o la edad avanzada: se calculan
              *     por el régimen general. Para el resultado completo, la misma solicitud sin `regimen` ni `regimen_especial` y con
-             *     esta `prestacion`.
+             *     esta `prestacion`. Sin el campo, la alternativa es del mismo régimen que la solicitud: así viene la jubilación
+             *     ordinaria del régimen especial cuando no se cumple la de la Ley 27.675 con ese régimen (T-178).
              * @enum {string}
              */
             regimen?: "general";

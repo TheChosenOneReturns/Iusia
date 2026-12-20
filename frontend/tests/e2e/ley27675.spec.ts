@@ -16,3 +16,10 @@ test('los años por hijos completan los 20 de la Ley 27.675, con su aviso', asyn
   await expectLaw(page, '527.182,22', '18 años + 2 por hijos; se exigen 20')
   await expect(page.getByText(/confirmalo antes de iniciar el trámite/)).toBeVisible()
 })
+
+test('con un régimen especial suma el suplemento del régimen (T-178)', async ({ page }) => {
+  const response = await calculateLaw(page, lawExamples.teacher)
+  expect(response.request().headers().prefer).toBe('example=jubilacion_ley_27675_docente')
+  await expectLaw(page, '1.312.000,00', '12 años al 31/10/2026')
+  await expect(page.getByRole('region', { name: 'Requisitos', exact: true })).toContainText('Servicios docentes')
+})
