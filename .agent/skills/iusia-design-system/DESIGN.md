@@ -1692,6 +1692,7 @@ Sobre el contrato T-82 (`docs/primer-haber-variantes.md`). La pantalla no calcul
 - **Otras vías** (`#vias-section`, después del veredicto).
   - Cada vía disponible es una tarjeta con el filo del módulo, su haber «por mes, sin el bono», los requisitos con ícono, las notas, lo que Iusia no puede comprobar (plegado) y el texto oficial.
   - Una vía no disponible queda en una línea, con el primer requisito que falta, y se despliega (§11.8, como la moratoria).
+  - **Régimen especial que no se cumple, y el general sí (T-165).** El veredicto lo dice en una franja con filo verde, antes del importe de referencia: «Por el régimen general sí cumple lo evaluado: $ …». El botón «Calcular por el régimen general» recalcula el caso con los mismos datos y deja la carga en ese régimen, sin borrar los años del especial. La sección de vías ya viene abierta. En papel queda el dato, sin el botón.
 - **Reclamos** (`#reclamos-section`, después del cobro del mes).
   - Los años diferenciales equivalentes van en su propio grupo (§21.1ad).
   - Una tarjeta por tope, con el filo azul de sello: haber sin el tope, diferencia por mes en azul judicial y la quita.

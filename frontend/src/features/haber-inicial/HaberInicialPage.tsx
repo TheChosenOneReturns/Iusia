@@ -48,6 +48,7 @@ import { ComparisonSteps } from './ComparisonSteps'
 import { FechasDeCeseSection } from './FechasDeCeseSection'
 import { HaberCompositionChart, HaberCriteriaChart } from './HaberCharts'
 import { AccessRoutes, HaberChain } from './HaberAnalysis'
+import { viaDelRegimenGeneral } from './haberLabels'
 import { ReclamosPosibles } from '../reclamos/ReclamosPosibles'
 import { useCaseField } from '../../lib/caso/caseStore'
 import { useResultadosDesactualizados } from '../../lib/caso/baseDelCaso'
@@ -442,7 +443,8 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
   const criterion = calculation?.criterion
   const comparison = calculation?.comparison
   const heading = useRef<HTMLHeadingElement>(null)
-  const [request] = useCaseField<CaseRequest | undefined>('carga.solicitud', undefined)
+  const [request, setRequest] = useCaseField<CaseRequest | undefined>('carga.solicitud', undefined)
+  const [regimenEnCarga, setRegimenEnCarga] = useCaseField<{ regimen?: string } | undefined>('carga.regimen', undefined)
   const [caseName] = useCaseField<string | undefined>('carga.nombre', undefined)
   const session = useSession()
   const [comparing, setComparing] = useState(false)
@@ -454,6 +456,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
   const [openModules, setOpenModules] = useState<Record<string, boolean>>(() => ({
     'comparacion-section': true,
     'requisitos-section': !cumpleRequisitos,
+    'vias-section': Boolean(viaDelRegimenGeneral(result?.alternativas)),
   }))
   const [prevResult, setPrevResult] = useState(result)
   if (prevResult !== result) {
@@ -462,6 +465,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
       ...current,
       'comparacion-section': true,
       'requisitos-section': !(result?.requisitos.length && result.requisitos.every((r) => r.cumple)),
+      'vias-section': Boolean(viaDelRegimenGeneral(result?.alternativas)),
     }))
   }
 
@@ -509,6 +513,37 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
       setComparing(false)
     }
   }
+
+  // T-165: sin los requisitos del régimen especial, la jubilación ordinaria del general, si esa sí se cumple.
+  const viaGeneral = viaDelRegimenGeneral(result?.alternativas)
+  const [cambiando, setCambiando] = useState(false)
+  const [errorDelCambio, setErrorDelCambio] = useState('')
+
+  /** Recalcula el mismo caso por el régimen general. La carga queda igual, salvo el régimen elegido. */
+  async function usarRegimenGeneral() {
+    const solicitud = calculation?.request ?? request
+    if (!solicitud || cambiando) return
+    const general = { ...solicitud }
+    delete general.regimen
+    delete general.regimen_especial
+    setCambiando(true)
+    setErrorDelCambio('')
+    try {
+      const response = await calculateInitial(general, Boolean(comparison))
+      if ('calculation' in response && response.calculation) {
+        if (request) setRequest(general as CaseRequest)
+        if (regimenEnCarga?.regimen === solicitud.regimen) setRegimenEnCarga({ ...regimenEnCarga, regimen: 'general' })
+        onCalculated?.(response.calculation)
+      } else {
+        setErrorDelCambio(('error' in response && response.error?.mensaje) || 'El motor no pudo calcular el régimen general.')
+      }
+    } catch {
+      setErrorDelCambio('No pudimos comunicarnos con el servidor de cálculo.')
+    } finally {
+      setCambiando(false)
+    }
+  }
+  const puedeUsarGeneral = Boolean(viaGeneral && onCalculated && !embedded && (calculation?.request ?? request))
 
   const anchorItems = useMemo(() => {
     if (!result) return []
@@ -628,6 +663,20 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                         ? 'Faltan requisitos de la prestación solicitada. Este importe no confirma el cobro.'
                         : 'La respuesta no informa requisitos evaluados. Revisá el derecho antes de usar este importe.'}
                     </p>
+                  )}
+                  {viaGeneral?.haber && (
+                    <div className="verdict-via" role="note">
+                      <p className="m-0">
+                        <CheckCircle2 aria-hidden="true" size={16} className="shrink-0" />
+                        <span>Por el régimen general sí cumple lo evaluado: <MoneyDisplay amount={viaGeneral.haber} weight="semibold" /> por mes.</span>
+                      </p>
+                      {puedeUsarGeneral && (
+                        <button type="button" className="verdict-next-link no-print" aria-disabled={cambiando} onClick={() => void usarRegimenGeneral()}>
+                          {cambiando ? 'Calculando…' : 'Calcular por el régimen general'} <ArrowRight aria-hidden="true" size={15} />
+                        </button>
+                      )}
+                      {errorDelCambio && <p role="alert" className="m-0 text-sm">{errorDelCambio}</p>}
+                    </div>
                   )}
                   <VerdictAmount amount={result.haber_inicial} source={result} seal={`Datos de ${formatPeriodo(result.version_datos)}`} />
                   {!embedded && (
@@ -799,7 +848,11 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                 embedded={embedded}
               >
                 <div className="p-4 sm:p-6">
-                  <AccessRoutes result={result} />
+                  <AccessRoutes result={result} usarGeneral={puedeUsarGeneral && (
+                    <button type="button" className="inline-flex min-h-11 items-center gap-2 justify-self-start rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover aria-disabled:opacity-60" aria-disabled={cambiando} onClick={() => void usarRegimenGeneral()}>
+                      {cambiando ? 'Calculando…' : 'Calcular por el régimen general'}
+                    </button>
+                  )} />
                 </div>
               </HaberModulo>
             )}

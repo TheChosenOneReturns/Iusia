@@ -4,7 +4,7 @@ reclamos.
 - Vías de acceso (`alternativas`): si no se cumplen los requisitos de la prestación pedida, las
   otras con los mismos datos: la prestación por edad avanzada (Ley 24.241 art. 34 bis) y la PUAM
   (Ley 27.260 arts. 13 a 16, texto según la Ley 27.467). Con la edad avanzada pedida, también la
-  jubilación ordinaria.
+  jubilación ordinaria. Sin los de un régimen especial, la ordinaria del régimen general (T-163).
 - Neto estimado: el total del mes menos el aporte al INSSJP (Ley 19.032 art. 8 inc. a: 3 % hasta
   el haber mínimo y 6 % sobre lo que lo excede), sobre el haber y la bonificación por zona
   austral, la misma base que la liquidación (T-74 y T-77). Un beneficio del SIPA paga el inc. a;
@@ -38,7 +38,14 @@ from motor.pagos_a_cuenta import (
     TASA_HASTA_MINIMO,
     aporte,
 )
-from motor.tipos import Paso, Requisito, SolicitudHaberInicial, texto_decimal, texto_monto
+from motor.tipos import (
+    Paso,
+    Regimen,
+    Requisito,
+    SolicitudHaberInicial,
+    texto_decimal,
+    texto_monto,
+)
 
 PORCENTAJE = Decimal("0.01")
 HABERES_MINIMOS_GANANCIAS = 8
@@ -46,6 +53,25 @@ UMBRAL_RAPISARDA = Decimal(15)
 
 NORMA_EDAD_AVANZADA = "Ley 24.241 art. 34 bis"
 NORMA_ORDINARIA = "Ley 24.241 arts. 17, 19 y 20"
+NORMA_PASE_AL_GENERAL: dict[Regimen, str] = {
+    "docente": "Decreto 473/92 art. 2 inc. 3",
+    "docente_universitario": "Res. SSS 33/2009 anexo art. 1 inc. a ap. 1",
+}
+"""La norma que manda al régimen general a quien no reúne los requisitos del especial. Los otros
+regímenes no tienen una propia: rige la Ley 24.241, que pide 30 años en uno o más regímenes."""
+NOTA_SIN_SUPLEMENTO = (
+    "Los servicios del régimen especial cuentan como comunes y no hay suplemento{norma}."
+)
+NOTA_ART_10_BIS = (
+    "A quien no reúne los años en el cargo, la Ley 24.018 art. 10 bis le reconoce la diferencia "
+    "con el haber del régimen, en proporción a ese tiempo. Este importe no la incluye: Iusia "
+    "todavía no la calcula."
+)
+NOTA_REMUNERACIONES_SIMULTANEAS = (
+    "El promedio sale de las remuneraciones o del importe cargados. Si no incluyen las del cargo "
+    "simultáneo, hay que sumarlas: se excluyen solo para pagar la prestación por simultaneidad "
+    "(Res. SSS 33/2009 anexo art. 1 inc. b)."
+)
 FUENTE_URL_LEY_24241 = "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion"
 FUENTE_URL_GANANCIAS = (
     "https://www.arca.gob.ar/gananciasYBienes/ganancias/personas-humanas-sucesiones-indivisas/"
@@ -183,6 +209,8 @@ class Alternativa:
     notas: tuple[str, ...]
     norma: str
     fuente_url: str
+    regimen: Regimen | None = None
+    """`general` si se pidió un régimen especial y esta vía va por el general (T-163)."""
 
     @property
     def disponible(self) -> bool:
@@ -190,7 +218,10 @@ class Alternativa:
 
     def a_contrato(self) -> dict:
         """Esquema AlternativaPrestacion de contracts/openapi.yaml."""
-        datos: dict = {"prestacion": self.prestacion, "disponible": self.disponible}
+        datos: dict = {"prestacion": self.prestacion}
+        if self.regimen is not None:
+            datos["regimen"] = self.regimen
+        datos["disponible"] = self.disponible
         if self.haber is not None:
             datos["haber"] = texto_monto(self.haber)
         return datos | {
@@ -233,10 +264,35 @@ def alternativa_puam(s: SolicitudHaberInicial, haber_minimo: Decimal) -> Alterna
     )
 
 
+def _notas_del_pase(s: SolicitudHaberInicial) -> tuple[str, ...]:
+    """Qué cambia al pasar de un régimen especial al general."""
+    norma = NORMA_PASE_AL_GENERAL.get(s.regimen)
+    notas = [NOTA_SIN_SUPLEMENTO.format(norma=f" ({norma})" if norma else "")]
+    if s.regimen == "magistrado":
+        notas.append(NOTA_ART_10_BIS)
+    if s.regimen_especial is not None and s.regimen_especial.simultaneidad is not None:
+        notas.append(NOTA_REMUNERACIONES_SIMULTANEAS)
+    return tuple(notas)
+
+
+def aviso_cumple_el_general(haber: Decimal) -> str:
+    return (
+        "Con los mismos servicios se cumplen los requisitos del régimen general: el haber de esa "
+        f"vía es de {formato.pesos(haber)}, sin el suplemento del régimen especial."
+    )
+
+
 def alternativa_calculada(
-    prestacion: str, requisitos: tuple[Requisito, ...], haber: Decimal
+    prestacion: str,
+    requisitos: tuple[Requisito, ...],
+    haber: Decimal,
+    desde_especial: SolicitudHaberInicial | None = None,
 ) -> Alternativa:
-    """Edad avanzada o jubilación ordinaria, calculadas con la misma solicitud."""
+    """Edad avanzada o jubilación ordinaria, calculadas con la misma solicitud.
+
+    `desde_especial` es la solicitud de un régimen especial que no se cumple: la vía va por el
+    régimen general y lo dice.
+    """
     if prestacion == "edad_avanzada":
         notas = (
             "La PBU entra al 70 % (art. 34 bis ap. 3); la PC y la PAP, completas.",
@@ -248,6 +304,10 @@ def alternativa_calculada(
     else:
         notas = ("La PBU entra completa y el haber genera derecho a pensión.",)
         norma = NORMA_ORDINARIA
+    if desde_especial is not None:
+        notas = (*_notas_del_pase(desde_especial), *notas)
+        if pase := NORMA_PASE_AL_GENERAL.get(desde_especial.regimen):
+            norma = f"{norma} · {pase}"
     return Alternativa(
         prestacion=prestacion,
         requisitos=requisitos,
@@ -256,6 +316,7 @@ def alternativa_calculada(
         notas=notas,
         norma=norma,
         fuente_url=FUENTE_URL_LEY_24241,
+        regimen="general" if desde_especial is not None else None,
     )
 
 

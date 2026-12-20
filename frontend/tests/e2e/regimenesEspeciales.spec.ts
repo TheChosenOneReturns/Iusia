@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures'
 import {
-  calculateBonus, calculateDeduction, calculateMagistrate, calculateProration, calculateSimultaneity, calculateTitle,
-  expectBonus, expectDeduction, expectMagistrate, expectProration, expectSimultaneity, expectTitle,
+  calculateBonus, calculateDeduction, calculateGeneral, calculateMagistrate, calculateProration, calculateSimultaneity, calculateTitle,
+  expectBonus, expectDeduction, expectGeneral, expectMagistrate, expectProration, expectSimultaneity, expectTitle,
 } from './regimenesEspeciales'
 
 // T-56 (#176) contra Prism: cada modalidad pide su ejemplo del contrato.
@@ -44,4 +44,13 @@ test('los años en educación especial cuentan 4 por cada 3', async ({ page }) =
   const response = await calculateBonus(page)
   expect(response.request().headers().prefer).toBe('example=docente_con_bonificacion')
   await expectBonus(page)
+})
+
+// T-165: sin los años docentes, el veredicto dice que por el régimen general sí cumple.
+test('sin los años docentes ofrece el régimen general, también en un teléfono', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  const response = await calculateGeneral(page)
+  expect(response.request().headers().prefer).toBe('example=docente_por_el_regimen_general')
+  await expectGeneral(page)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 })

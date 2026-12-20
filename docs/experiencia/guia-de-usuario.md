@@ -280,6 +280,7 @@ El haber, el **suplemento del 82 % del SMVM** (si aplica) y el **bono previsiona
 ### Régimen especial o diferencial
 
 - **Régimen especial:** el porcentaje, la base, el haber general otorgado, el suplemento, el límite del cargo y, si corresponde, la **deducción del art. 9 ap. 2** con su escala. Con simultaneidad universitaria, los años, el porcentaje y el adicional. Si cargaste un título de ejecución, un aviso dice su alcance.
+  - **Si no cumple su régimen, pero sí el general,** el veredicto lo dice con ese haber. Tocá **Calcular por el régimen general** para rehacer el caso por esa vía: usa los mismos datos, y los del régimen especial no se borran. El importe del régimen que no se cumple es solo de referencia.
 - **Régimen diferencial:** la actividad, el método, los años equivalentes, la edad exigida, los años compensados (rural) y los meses dentro de la ventana («108 de 180»). Con más de una actividad, o con horas de vuelo o tiempo doble, una tabla muestra los meses trabajados, los bonificados y los años equivalentes de cada una. Si no se cumplen los requisitos propios y se aplican los del régimen general, un aviso lo dice y la sección se llama «Requisitos del régimen general (art. 19)».
 
 ### Requisitos y advertencias
