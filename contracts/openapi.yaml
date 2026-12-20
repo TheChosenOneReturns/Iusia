@@ -3115,6 +3115,13 @@ components:
           type: integer
           minimum: 1
           description: PR que lo marcó validado. Solo con `estado` `validado`.
+        dictamen_url:
+          type: string
+          format: uri
+          description: |
+            Enlace público al dictamen del profesional que lo validó, por ejemplo su comentario en el issue. Solo con
+            `estado` `validado`. El registro no guarda su nombre: quien firma figura en el dictamen. Falta en los
+            resultados guardados antes de T-157.
 
     CriteriosAplicados:
       type: array
@@ -6747,8 +6754,8 @@ components:
       type: object
       required: [nombre, descripcion, criterio_actualizacion, tope_haber_maximo, tramos_sentencia, disponible]
       description: |
-        Con `disponible: true` vienen los importes, `totales`, `tope`, `trazabilidad` y `advertencias`. Con
-        `false`, solo `motivo`.
+        Con `disponible: true` vienen los importes, `totales`, `tope`, `trazabilidad`, `advertencias` y
+        `criterios_aplicados`. Con `false`, solo `motivo`.
       properties:
         nombre:
           type: string
@@ -6821,6 +6828,16 @@ components:
           description: Las advertencias de su liquidación.
           items:
             type: string
+        criterios_aplicados:
+          type: array
+          description: |
+            Los `id` de `ComparativoResultado.criterios` que usó este escenario, en su haber inicial o en su
+            liquidación (T-157). Uno que no está en ningún escenario se usó solo para estimar lo que pagó ANSES. Falta
+            en los resultados guardados antes.
+          uniqueItems: true
+          items:
+            type: string
+            pattern: '^[A-Z][A-Z0-9_]*$'
 
     EscenarioNoAplicable:
       type: object
