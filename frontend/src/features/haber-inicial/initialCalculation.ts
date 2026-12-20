@@ -49,6 +49,7 @@ export function initialExample(body: Request) {
     if (body.regimen === 'magistrado' || body.regimen === 'servicio_exterior') return 'magistrado_por_cargos'
     if (special.titulo_ejecucion) return 'docente_con_titulo'
     if (special.cargos) return 'docente_con_deduccion'
+    if (body.regimen === 'docente' && proratesTeaching(special) && regimes.size > 0) return 'docente_con_diferenciales'
     if (special.anios_escuelas_desfavorables) return 'docente_con_bonificacion'
     if (body.regimen === 'docente' && proratesTeaching(special)) return 'docente_con_prorrateo'
     if (body.regimen === 'docente' && (special.anios_servicios_regimen ?? 0) < 10) return 'docente_por_el_regimen_general'

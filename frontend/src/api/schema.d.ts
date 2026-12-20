@@ -2013,6 +2013,13 @@ export interface components {
         /**
          * @description Régimen diferencial o de edad reducida del servicio. Sin este campo, el servicio es común. El haber
          *     no cambia (PBU + PC + PAP con los años reales); cambian los requisitos de edad y servicios.
+         *
+         *     Esos requisitos son de la jubilación ordinaria del régimen general. En las demás (T-166):
+         *     - edad avanzada, Ley 27.675 y regímenes especiales, salvo el docente: el servicio cuenta como cualquier otro
+         *       con aportes. Las normas piden años «en uno o más regímenes» de la reciprocidad (Ley 24.241 art. 34 bis; Ley
+         *       24.018 art. 9; Ley 22.929 art. 4);
+         *     - `docente`: si se prorratea, cada régimen entra con su edad y sus años (ver `Regimen`).
+         *
          *     Una solicitud puede tener servicios de más de un régimen o de más de una actividad (ver «Más de una
          *     actividad»). Las reglas de cada actividad, con su norma y su fuente, están en
          *     `GET /v1/regimenes-diferenciales`.
@@ -2425,12 +2432,15 @@ export interface components {
             /** @description Fecha de cese: fija los coeficientes de actualización de remuneraciones. */
             fecha_cese: components["schemas"]["Fecha"];
             /**
-             * @description - `jubilacion_ordinaria`: Ley 24.241 art. 19. La única con un régimen especial o servicios diferenciales.
+             * @description - `jubilacion_ordinaria`: Ley 24.241 art. 19. La única con un régimen especial, y la única en la que un
+             *       régimen diferencial baja la edad y los años.
              *     - `edad_avanzada`: Ley 24.241 art. 34 bis, con la PBU al 70 %.
              *     - `jubilacion_ley_27675`: jubilación especial para personas con VIH o hepatitis B o C (Ley 27.675 arts. 24
              *       a 28; Res. SSS 42/2022). Exige `fecha_solicitud` y `fecha_diagnostico` (si falta una, 422). Con
-             *       `regimen` distinto de `general` o con servicios diferenciales, 422: la Res. SSS 42/2022 art. 3 la hace
-             *       compatible con los suplementos especiales, pero la API todavía no los calcula juntos.
+             *       `regimen` distinto de `general`, 422: la Res. SSS 42/2022 art. 3 la hace compatible con los
+             *       suplementos especiales, pero la API todavía no los calcula juntos.
+             *     En las dos últimas, los servicios diferenciales cuentan como cualquier otro servicio con aportes (T-166),
+             *     y una advertencia lo dice.
              * @enum {string}
              */
             prestacion: "jubilacion_ordinaria" | "edad_avanzada" | "jubilacion_ley_27675";
@@ -2587,6 +2597,20 @@ export interface components {
          *       (Ley 24.016 arts. 3 y 4). La respuesta lo advierte, con el criterio `PRORRATEO_DOCENTE_MIXTO`.
          *     Con menos de 10 años docentes no hay prorrateo: cuentan como servicios comunes del régimen general (Decreto
          *     473/92 art. 2 inc. 4), y la respuesta lo advierte.
+         *
+         *     Prorrateo docente con servicios diferenciales (T-166). La Res. SSS 98/2006 manda tener en cuenta «los límites de
+         *     edad y servicios» de cada régimen: cada actividad entra como una clase más, con E_i y N_i su edad y sus años y
+         *     n_i sus años computados (con la bonificación de los aeronavegantes o el tiempo doble de la Antártida).
+         *     - Años equivalentes = comunes + docentes × 30 / N + Σ n_i × 30 / N_i. Se exigen 30.
+         *     - Edad exigida = E_gen − (E_gen − E_doc) × docentes / N − Σ (E_gen − E_i) × n_i / N_i. Si los equivalentes pasan
+         *       de 30, lo que sobra no entra en la edad: se descuenta como con varias actividades (`RegimenDiferencial`).
+         *     - Años comunes: los meses con aportes que no son docentes ni diferenciales. Si los docentes y los diferenciales
+         *       suman un año o más por encima de los servicios con aportes, 422: un período simultáneo cuenta una sola vez.
+         *     - La construcción entra con los límites de su regla subsidiaria (55 años y 25 de servicios). Las actividades con
+         *       requisitos sobre todos los servicios (`ley_20475_*` y `ley_20888`) no se prorratean: cuentan como comunes.
+         *     - El requisito se llama "Prorrateo con los demás servicios". `trazabilidad` suma "Servicios diferenciales" y, si
+         *       corresponde, "Años que pasan de los exigidos". No viene `regimen_diferencial`.
+         *     Ningún caso resuelto leído combina las tres clases: criterio `PRORRATEO_DOCENTE_CON_DIFERENCIALES`.
          * @default general
          * @enum {string}
          */
@@ -2895,12 +2919,14 @@ export interface components {
             /**
              * @description Otras prestaciones con los mismos datos, para elegir la vía de acceso. Falta si no hay ninguna.
              *     - Si no se cumplen los requisitos de la prestación pedida: la prestación por edad avanzada (cuando se pidió
-             *       la jubilación ordinaria en el régimen general, sin servicios diferenciales) y la PUAM.
+             *       la jubilación ordinaria en el régimen general) y la PUAM.
              *     - Si no se cumplen los de un régimen especial (T-163): primero la jubilación ordinaria del régimen general
-             *       (`regimen: general`), con todos los `servicios` como comunes y sin el suplemento; después, la edad
+             *       (`regimen: general`), con los servicios del régimen como comunes y sin el suplemento; después, la edad
              *       avanzada, si la ordinaria tampoco se cumple, y la PUAM. Si la ordinaria está disponible, una advertencia lo
              *       dice con su haber.
              *     - Si se pidió la edad avanzada: también la jubilación ordinaria, que no reduce la PBU.
+             *     - Con servicios diferenciales, la jubilación ordinaria se evalúa con los límites de su régimen y, si no se
+             *       cumplen, con los del general. Una nota dice cuáles.
              *     - Si se pidió la de la Ley 27.675 y no se cumple: la jubilación ordinaria, la edad avanzada y la PUAM. Al
              *       revés no se ofrece, porque la API no sabe si hay un diagnóstico.
              *     Cada una dice si está disponible con lo que la API puede evaluar; lo demás va en `a_confirmar`.
@@ -2919,9 +2945,9 @@ export interface components {
              * @description Régimen general: los del art. 19 de la Ley 24.241. Con `prestacion: edad_avanzada`, los del art. 34 bis:
              *     edad, servicios, aportes recientes y, con servicios como autónomo, 5 años de afiliación (ap. 2 c), que
              *     la API cuenta desde el primer servicio como autónomo cargado. Régimen especial: los propios del régimen
-             *     (esquema `Regimen`); los generales no se evalúan. Con servicios diferenciales: los del régimen
-             *     diferencial o, si no se cumplen y sí los del art. 19, los del régimen general
-             *     (`regimen_diferencial.requisitos_aplicados`).
+             *     (esquema `Regimen`); los generales no se evalúan. Jubilación ordinaria del régimen general con servicios
+             *     diferenciales: los del régimen diferencial o, si no se cumplen y sí los del art. 19, los del régimen
+             *     general (`regimen_diferencial.requisitos_aplicados`).
              *
              *     Con `prestacion: jubilacion_ley_27675`, los del art. 25 de esa ley, a `fecha_solicitud`:
              *     - "Edad": 50 años, varón o mujer.
@@ -3258,7 +3284,7 @@ export interface components {
             adicional: components["schemas"]["Monto"];
         };
         /**
-         * @description Solo viene con servicios en régimen diferencial. Resume los límites de edad y servicios que se usaron
+         * @description Solo viene en la jubilación ordinaria del régimen general con servicios en régimen diferencial. Resume los límites de edad y servicios que se usaron
          *     para los `requisitos`; el haber no cambia.
          *
          *     Con dos o más actividades prorrateadas no hay un solo régimen: faltan `regimen`, `edad_regimen` y

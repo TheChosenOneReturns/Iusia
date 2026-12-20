@@ -17,6 +17,7 @@ import { camposDeLaCarga, pasoDeLaCarga } from './camposDeLaCarga'
 import { CaseInput, CaseSelect, FoldedField, PlanillaInput, secondaryButton } from './CaseFields'
 import { activityLabels, differentialLabels, flightLabels, type DifferentialRegime } from './differentialRegime'
 import { DifferentialSection } from './DifferentialSection'
+import { differentialNote } from './differentialDraft'
 import { useDifferentialDraft } from './useDifferentialDraft'
 import { importPayRows, importServiceRows } from './historyCsv'
 import { HistoryDocumentInput } from './HistoryDocumentInput'
@@ -54,6 +55,7 @@ const mockExampleNotes = {
   jubilacion_ley_27675_con_hijos: 'Con la jubilación de la Ley 27.675 y tareas de cuidado, muestra el ejemplo de una mujer con 18 años de servicios y dos hijos.',
   regimen_docente: 'Con la remuneración del cargo al cese, muestra el ejemplo docente.',
   docente_con_prorrateo: 'Con menos años docentes de los que pide la ley, muestra el ejemplo de 15 años docentes y 14 en un comercio.',
+  docente_con_diferenciales: 'Con años docentes y servicios diferenciales, muestra el ejemplo de 12 años docentes, 10 en una mina y 8 en un comercio.',
   docente_por_el_regimen_general: 'Con menos de 10 años docentes, muestra el ejemplo de quien se jubila por el régimen general.',
   docente_con_bonificacion: 'Con años en educación especial, muestra el ejemplo de 23 años docentes que cuentan 25.',
   docente_con_deduccion: 'Con cargos, muestra el ejemplo docente con dos cargos al cese, que paga la deducción del art. 9 ap. 2.',
@@ -411,12 +413,13 @@ export function CaseWizard({
         : 0
   const [maxVisitedStep, setMaxVisitedStep] = useState(() => Math.max(step, inferredMaxStep))
   const effectiveMaxStep = Math.max(maxVisitedStep, step, inferredMaxStep)
-  const canUseDifferential = showRegime && regime.regimen === 'general'
-  const differential = useDifferentialDraft({ services, changeService, enabled: canUseDifferential })
+  // Solo ahí un régimen diferencial baja la edad y los años; en las demás, sus servicios cuentan como comunes (T-166).
+  const appliesDifferential = showRegime && regime.regimen === 'general'
+  const differential = useDifferentialDraft({ services, changeService, proratesAll: appliesDifferential })
   const hasDifferential = differential.regimes.length > 0
-  const differentialKey = canUseDifferential ? differential.regimes.join() : ''
+  const differentialKey = differential.regimes.join()
   const mockExample = request && initialExample(request)
-  const showCare = ((canUseDifferential && !hasDifferential) || isLey27675) && caseDetails.afiliado.sexo === 'mujer'
+  const showCare = ((appliesDifferential && !hasDifferential) || isLey27675) && caseDetails.afiliado.sexo === 'mujer'
   const emptyCase = services.length === 0 && payRows.length === 0 && !caseDetails.periodo_alta && !caseDetails.fecha_cese
   const hasServiceErrors = Object.keys(errors).some((key) => key.startsWith('servicios.'))
   const hasPayErrors = Object.keys(errors).some((key) => key.startsWith('remuneraciones.'))
@@ -687,15 +690,6 @@ export function CaseWizard({
       return false
     }
     if (checkUntilStep >= 1) {
-      if (hasDifferential && !canUseDifferential) {
-        showErrors([{
-          code: 'custom', path: ['servicios'],
-          message: isLey27675
-            ? 'La jubilación de la Ley 27.675 no se combina con servicios diferenciales: dejalos como servicio común o cambiá la prestación.'
-            : 'Los servicios diferenciales requieren jubilación ordinaria y régimen general.',
-        }])
-        return false
-      }
       const choiceIssues = differential.choiceIssues(details.data.afiliado.sexo)
       if (choiceIssues.length > 0) {
         showErrors(choiceIssues)
@@ -1058,11 +1052,9 @@ export function CaseWizard({
                             value={esTipoDeServicio(service.tipo) ? service.tipo : ''}
                             emptyLabel={esTipoDeServicio(service.tipo) ? undefined : 'Elegí el tipo de servicio'}
                             error={errors['servicios.' + index + '.tipo']} onChange={(tipo) => changeService(index, { tipo })} />
-                          {(canUseDifferential || service.regimen_diferencial) && (
-                            <CaseSelect<DifferentialRegime | ''> id={'servicio-regimen-' + service.id} label="Régimen del servicio" options={serviceRegimeOptions}
-                              value={service.regimen_diferencial ?? ''} error={errors['servicios.' + index + '.regimen_diferencial']}
-                              onChange={(value) => changeService(index, { regimen_diferencial: value || undefined })} />
-                          )}
+                          <CaseSelect<DifferentialRegime | ''> id={'servicio-regimen-' + service.id} label="Régimen del servicio" options={serviceRegimeOptions}
+                            value={service.regimen_diferencial ?? ''} error={errors['servicios.' + index + '.regimen_diferencial']}
+                            onChange={(value) => changeService(index, { regimen_diferencial: value || undefined })} />
                           <label className="flex min-h-12 items-center gap-2 self-end">
                             <input name={'con-aportes-' + service.id} type="checkbox" checked={service.con_aportes}
                               className="size-5 accent-accent"
@@ -1115,8 +1107,8 @@ export function CaseWizard({
               if (count > 0 && count <= 2) setServicesOpen(true)
               return count
             }} />
-          {canUseDifferential && hasDifferential && (
-            <DifferentialSection draft={differential} sex={caseDetails.afiliado.sexo} errors={errors} clearErrors={clearErrorTrees}
+          {hasDifferential && (
+            <DifferentialSection note={differentialNote(caseDetails.prestacion, regime.regimen)} draft={differential} sex={caseDetails.afiliado.sexo} errors={errors} clearErrors={clearErrorTrees}
               requestDate={requestDate} onService={changeService} onRequestDate={setRequestDate} />
           )}
         </>

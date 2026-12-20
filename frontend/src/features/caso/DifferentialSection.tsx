@@ -11,7 +11,9 @@ import type { DifferentialDraft } from './useDifferentialDraft'
  * Lo que la carga pide debajo de los servicios diferenciales: un bloque por régimen, con su actividad, sus reglas y los
  * datos de cada servicio (horas de vuelo y declaración de insalubridad), y la fecha de la solicitud si alguno la usa.
  */
-export function DifferentialSection({ draft, sex, errors, requestDate, onService, onRequestDate, clearErrors }: {
+export function DifferentialSection({ note, draft, sex, errors, requestDate, onService, onRequestDate, clearErrors }: {
+  /** Qué efecto tienen estos servicios, si no es el de la jubilación ordinaria del régimen general (T-166). */
+  note?: string
   draft: DifferentialDraft
   sex: string
   errors: Record<string, string>
@@ -32,7 +34,8 @@ export function DifferentialSection({ draft, sex, errors, requestDate, onService
 
   return (
     <>
-      {mixed && (
+      {note && <p className="m-0 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700 sm:px-4">{note}</p>}
+      {!note && mixed && (
         <p className="m-0 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700 sm:px-4">
           Con más de una actividad diferencial, la edad y los servicios se prorratean entre todas (Decreto 8525/68 art. 16).
           {regimes.includes('construccion') && ' Si la construcción reúne 144 meses en los últimos 180, rigen los requisitos de la Ley 26.494.'}

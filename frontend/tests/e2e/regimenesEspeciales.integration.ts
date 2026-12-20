@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures'
 import {
-  calculateBonus, calculateDeduction, calculateGeneral, calculateMagistrate, calculateProration, calculateSimultaneity, calculateTitle,
-  expectBonus, expectDeduction, expectGeneral, expectMagistrate, expectProration, expectSimultaneity, expectTitle,
+  calculateBonus, calculateDeduction, calculateDifferential, calculateGeneral, calculateMagistrate, calculateProration, calculateSimultaneity, calculateTitle,
+  expectBonus, expectDeduction, expectDifferential, expectGeneral, expectMagistrate, expectProration, expectSimultaneity, expectTitle,
 } from './regimenesEspeciales'
 import deductionResult from '../../../contracts/ejemplos/haber-inicial-docente-deduccion.resultado.json' with { type: 'json' }
 import titleResult from '../../../contracts/ejemplos/haber-inicial-docente-titulo.resultado.json' with { type: 'json' }
@@ -9,6 +9,7 @@ import magistrateResult from '../../../contracts/ejemplos/haber-inicial-magistra
 import simultaneityResult from '../../../contracts/ejemplos/haber-inicial-universitaria-simultanea.resultado.json' with { type: 'json' }
 import prorationResult from '../../../contracts/ejemplos/haber-inicial-docente-prorrateo.resultado.json' with { type: 'json' }
 import generalResult from '../../../contracts/ejemplos/haber-inicial-docente-general.resultado.json' with { type: 'json' }
+import differentialResult from '../../../contracts/ejemplos/haber-inicial-docente-diferencial.resultado.json' with { type: 'json' }
 import bonusResult from '../../../contracts/ejemplos/haber-inicial-docente-bonificacion.resultado.json' with { type: 'json' }
 
 // T-56 (#176) contra FastAPI: el backend devuelve exactos los ejemplos de T-50.
@@ -67,4 +68,11 @@ test('sin los años docentes recalcula el caso por el régimen general', async (
   await page.getByRole('link', { name: 'Carga del caso' }).first().click()
   await page.getByRole('button', { name: /Datos del caso/ }).first().click()
   await expect(page.getByText('Régimen general').first()).toBeVisible()
+})
+
+// T-168: el backend devuelve exacto el ejemplo de T-166.
+test('12 años docentes, 10 en una mina y 8 comunes se prorratean entre los tres', async ({ page }) => {
+  const response = await calculateDifferential(page)
+  expect(await response.json()).toEqual(differentialResult.value)
+  await expectDifferential(page)
 })

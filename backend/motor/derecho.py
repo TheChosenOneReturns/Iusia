@@ -14,11 +14,11 @@ from motor.garantias import ViaAcceso
 from motor.haber_inicial import (
     ANIOS_SERVICIO,
     ANIOS_SERVICIO_EDAD_AVANZADA,
+    AVISO_DIFERENCIALES_COMUNES,
     EDAD_AVANZADA,
     EDAD_JUBILACION,
-    _requisitos,
-    _requisitos_diferenciales,
     _via_acceso,
+    requisitos_del_general,
 )
 from motor.regimenes_diferenciales import tiene_diferenciales
 from motor.servicios import computar, edad_cumplida, sumar_periodos, unir_periodos
@@ -218,17 +218,25 @@ def _alternativas(
     sintetica: SolicitudHaberInicial,
     computo,
     cumple_prestacion: bool,
+    con_diferencial: bool,
 ) -> tuple[AlternativaDerecho, ...]:
     otras = {
         "edad_avanzada": ("jubilacion_ordinaria",),
         ley_27675.PRESTACION: ("jubilacion_ordinaria", "edad_avanzada"),
     }.get(s.prestacion, ("edad_avanzada",))
     evaluadas: list[AlternativaDerecho] = []
-    if not tiene_diferenciales(s.servicios):
+    # Con los límites de un régimen diferencial cumplidos, la edad avanzada no agrega nada.
+    if not (con_diferencial and cumple_prestacion):
         for otra in otras:
-            reqs = tuple(
-                _requisitos(replace(sintetica, prestacion=otra, fecha_diagnostico=None), computo)
-            )
+            try:
+                reqs = tuple(
+                    requisitos_del_general(
+                        replace(sintetica, prestacion=otra, fecha_diagnostico=None), computo
+                    )[0]
+                )
+            except ErrorDeSolicitud:
+                # Los límites diferenciales pueden rechazar un dato que la prestación no mira.
+                continue
             if otra == "edad_avanzada":
                 notas = (
                     "La PBU entra al 70 % (art. 34 bis ap. 3); la PC y la PAP, completas.",
@@ -365,12 +373,7 @@ def evaluar_derecho(s: SolicitudDerecho) -> ResultadoDerecho:
     duracion_total = sumar_periodos(unir_periodos(con_aportes))
     meses_con_aportes = duracion_total.anios * 12 + duracion_total.meses
 
-    requisitos_diferenciales, diferencial = (
-        _requisitos_diferenciales(sintetica, computo)
-        if tiene_diferenciales(s.servicios)
-        else ([], None)
-    )
-    requisitos = requisitos_diferenciales if diferencial else _requisitos(sintetica, computo)
+    requisitos, diferencial = requisitos_del_general(sintetica, computo)
 
     edad_actual = edad_cumplida(s.afiliado.fecha_nacimiento, s.fecha_evaluacion)
     if s.prestacion == ley_27675.PRESTACION:
@@ -402,7 +405,7 @@ def evaluar_derecho(s: SolicitudDerecho) -> ResultadoDerecho:
     )
     via_acceso = _via_acceso(sintetica, list(requisitos), Decimal(0))
     cumple_prestacion = all(r.cumple for r in requisitos)
-    alternativas = _alternativas(s, sintetica, computo, cumple_prestacion)
+    alternativas = _alternativas(s, sintetica, computo, cumple_prestacion, diferencial is not None)
 
     alternativa = next((alt for alt in alternativas if alt.disponible), None)
     a_confirmar: tuple[str, ...] = ()
@@ -454,6 +457,8 @@ def evaluar_derecho(s: SolicitudDerecho) -> ResultadoDerecho:
     advertencias: list[str] = []
     if diferencial is not None:
         advertencias.extend(diferencial.advertencias)
+    elif tiene_diferenciales(s.servicios):
+        advertencias.append(AVISO_DIFERENCIALES_COMUNES)
     if s.prestacion == ley_27675.PRESTACION:
         advertencias.extend(ley_27675.avisos(sintetica, computo))
 

@@ -1836,6 +1836,7 @@ Sobre el contrato T-130. No hay componentes nuevos: los requisitos, los pasos, l
 - **Un campo más, solo en el docente:** «Años en escuelas muy desfavorables o de educación especial (opcional)». La ayuda dice que van sin bonificar: la cuenta de 4 por 3 la hace la API.
 - **El prorrateo no se pide:** la ayuda de «Años de servicios en el régimen» dice que, si no alcanzan, se prorratean con los demás servicios. La pantalla no decide ni calcula nada.
 - **Años opcionales mal escritos:** el error dice qué cargar. Antes mostraba «Invalid input», en inglés.
+- **Con servicios diferenciales (T-168):** el régimen del servicio se elige en cualquier prestación. Si no es la jubilación ordinaria del régimen general, una nota arriba de las actividades dice qué efecto tienen: el docente los prorratea y las demás los cuentan como cualquier otro servicio. El texto sale de `differentialNote`.
 
 ### 21.1af Jubilación especial de la Ley 27.675 (T-135)
 
