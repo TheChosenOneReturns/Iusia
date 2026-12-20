@@ -26,6 +26,14 @@ Reglas:
 
 ## Claude
 
+### 2026-12-20 · humano/e2-05-control-de-servicios · qué cubren los servicios, antes de calcular (E2-05, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Sale de T-162 (#452). [Documento](docs/plan-maestro/control-servicios-e2-05.md) y [relevo](docs/plan-maestro/relevos/2026-12-20-1115-E2-05.md).
+- **Decisión:** la carga muestra los meses con aportes, los huecos, los meses con más de un trabajo y los importes que faltan (DESIGN.md §21.1ao). La cuenta está en `features/caso/coberturaDeServicios.ts`, una función pura. Cuenta meses; no calcula importes ni dice si alcanza para jubilarse.
+- **Decisión:** hasta llegar a Remuneraciones, o en la simulación, no reclama importes. Los meses de moratoria cubren, pero no piden uno.
+- **Verificación:** 726 unitarias, 71 e2e con Prism, 52 con FastAPI, 11 con el lector real y el piloto, 20 de 20.
+- **Pendiente:** los certificados, hasta tener uno de muestra, y guardar de qué documento salió cada servicio, junto con E2-03.
+
 ### 2026-12-20 · humano/t162-frontend-reclamos-contingencias · reclamos posibles en las tres prestaciones (T-162, #441, pedido por el humano)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-160 y T-161, y sale de T-159 (#449): es la que se mergea, con «Create a merge commit». [Relevo](docs/plan-maestro/relevos/2026-12-20-0814-E1-04.md).

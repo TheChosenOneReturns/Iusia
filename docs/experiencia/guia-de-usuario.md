@@ -237,6 +237,7 @@ A la derecha, la **ficha en carga** resume lo cargado (prestación, criterio, pe
 - **Construcción** y **rural** muestran las reglas de su única actividad, sin elegir.
 - En construcción y discapacidad aparece la **fecha de la solicitud** (opcional), porque la ventana de servicios puede terminar en el cese o en la solicitud.
 - Los servicios simultáneos se cargan tal cual: el motor cuenta cada día una sola vez.
+- **Qué cubren los servicios** muestra, antes de calcular, los meses con aportes, los huecos, los meses con más de un trabajo y los importes que faltan. Un hueco puede ser un trabajo sin cargar: revisalo, o mirá en Moratoria si se puede regularizar. Cuenta meses cargados; si alcanzan para jubilarse lo dice el cálculo.
 - **Importar servicios desde CSV** suma filas desde un archivo con columnas `desde`, `hasta`, `tipo` y `con_aportes` (sí o no); `regimen_diferencial` y `moratoria` son opcionales.
 
 ### Paso 3 · Remuneraciones

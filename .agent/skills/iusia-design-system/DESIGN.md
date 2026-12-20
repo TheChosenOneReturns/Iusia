@@ -1919,6 +1919,14 @@ Sobre el contrato T-139. El caso común, un régimen con una actividad, se carga
 - **`sobre`:** con `pension`, las cifras dicen «Pensión del grupo sin el tope» y «Quita sobre la pensión».
 - **Sin reclamos no hay sección,** ni ancla, ni un aviso vacío.
 
+### 21.1ao Qué cubren los servicios (E2-05)
+
+- **Dónde:** en Servicios, debajo de la lista; en Remuneraciones, solo si falta algún importe. `ControlDeServicios` dibuja y `coberturaDeServicios.ts` cuenta.
+- **Línea de tiempo:** un carril por clase, en jade la dependencia y en violeta el autónomo. El hueco va rayado sobre ámbar. Es `aria-hidden`: las listas dicen lo mismo con palabras. Un tramo nunca mide menos de 2 px.
+- **El detalle se abre solo si falta un importe.** Los huecos y los trabajos a la vez quedan plegados, con su cuenta en el título.
+- **Cada lista muestra seis tramos** y cuenta el resto.
+- **Cuenta meses, no años ni importes.** Nunca dice si alcanza para jubilarse: eso lo responde la API.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |
