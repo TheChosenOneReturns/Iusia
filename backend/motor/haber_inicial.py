@@ -41,6 +41,7 @@ from motor.analisis_haber import (
     sin_tope_maximo,
     tasa_sustitucion,
 )
+from motor.clases_especiales import completar
 from motor.equivalencia_diferencial import (
     LECTURAS,
     AniosEquivalentes,
@@ -803,6 +804,7 @@ def calcular_haber_inicial(
             "fecha_solicitud",
         )
     ley_27675.verificar(s)
+    s = completar(s)
 
     computo = computar(s.servicios)
     generales, diferencial = (

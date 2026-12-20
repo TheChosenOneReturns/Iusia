@@ -30,6 +30,7 @@ ANIOS_DIAGNOSTICO = 10
 PUBLICACION = date(2022, 7, 18)
 """Publicación de la ley en el Boletín Oficial: antes no había beneficio que pedir."""
 
+FUENTE_URL = "https://www.argentina.gob.ar/normativa/nacional/norma-368130/texto"
 NORMA_HABER = "Ley 27.675 art. 25 · Ley 24.241 art. 17"
 
 AVISO_INCOMPATIBLE = (

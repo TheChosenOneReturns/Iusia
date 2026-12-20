@@ -26,6 +26,16 @@ Reglas:
 
 ## Claude
 
+### 2026-12-20 · claude/t170-backend-encuadre · el motor compara todas las vías (T-170, #464)
+
+- **Decisión:** `motor/encuadre.py` no agrega reglas: cada vía es el haber inicial con otra prestación u otro régimen, y recibe el cálculo ya armado, como el comparativo.
+- **Decisión:** `motor/clases_especiales.py` cuenta los años de los servicios marcados: cada día una sola vez, enteros y hacia abajo. Los años seguidos se cortan con un día de interrupción.
+- **Decisión:** sin la base de un régimen se evalúan sus requisitos y se dice qué falta. Un régimen que no rige para el alta o el cese va en `no_aplican`, con el motivo.
+- **Versión del motor 1.10.0.** Sin servicios marcados, ninguna respuesta cambia.
+- **Verificación:** 2.913 pruebas y ruff. En 8.000 casos al azar, el haber inicial responde idéntico a 1.9.0. En otros 1.635 encuadres, las 4.999 vías con solicitud dan lo mismo que el haber inicial, y 1.108 cómputos de años coinciden con una cuenta aparte.
+- **No verificado:** contra un expediente resuelto por ANSES. Tampoco si el suplemento docente corresponde cuando el último trabajo no fue docente: el resultado lo avisa.
+- **Pendiente:** la caja que otorga el beneficio (reciprocidad), la Ley 27.675 con un suplemento especial y el art. 10 bis de la Ley 24.018, en #397.
+
 ### 2026-12-20 · claude/t169-contrato-encuadre · en qué régimen encuadra el caso (T-169, #464)
 
 - **Contexto:** pedido por el humano. Iusia pedía elegir el régimen antes de calcular y evaluaba uno por vez. Son las etapas 2 y 3 de `docs/combinacion-de-regimenes.md` (#397).

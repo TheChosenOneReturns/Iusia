@@ -4,15 +4,15 @@
     "codigo_verificacion": "K3V9Q2M8ZT4A-P8ZBS996",
     "calculo": "haber_inicial",
     "creada": "2026-12-06T11:40:00-03:00",
-    "version_motor": "1.9.0",
+    "version_motor": "1.10.0",
     "commit": "87d2d87",
     "version_datos": "2026-12",
     "huella_datos": "sha256:ac73f880bd691d03ddd1de5d73013172c7fce99ade98390c0cbf5a4f1187e807",
     "huella_solicitud": "sha256:2986af54032c7bb209cba704cbc80bd31cf908d0de0eeeaf09830a7a6822dc6b",
     "huella_respuesta": "sha256:4b7ab0284c026ffcbbd7fbd641f4e67b1cce74783f6153c14af81752bff45832",
     "huella_anterior": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
-    "huella_registro": "sha256:46f0a7a516063b0a18dd74388dc219ccf8626a8c97efa4fe889bae6f20776e44",
-    "firma": "ed25519:VYQT8o6w4Cqsu1_vgyS2DWyfBcGJYbpUMk5Pk_Hg9K9Pu99vBOG9EAMVH4Uxl3uZ7vDzMPQuhefo3S0xKFXLBQ",
+    "huella_registro": "sha256:615ef06dc852d87e6ab764bd9e149740d89a715ad065a9346fe0e233d1a0a29b",
+    "firma": "ed25519:ME0yGmdhTv1K8hN7Xbz4kbp8YXBE84Ui4YziZrFKH9vs2dPROASbqKLtwsA4hthx6VFHxALkrXMtFy4nlur5Bw",
     "registro_integro": true,
     "firma_valida": true
   }

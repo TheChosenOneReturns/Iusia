@@ -11,6 +11,7 @@ from api.solicitudes import (
     ActualizacionEntrada,
     ComparativoEntrada,
     DerechoEntrada,
+    EncuadreEntrada,
     FechasDeCeseEntrada,
     HaberInicialEntrada,
     InteresesEntrada,
@@ -26,6 +27,7 @@ from motor.actualizacion import CESES_DESDE
 from motor.comparativo import Calculadora, comparar_escenarios
 from motor.criterios import registrar
 from motor.derecho import evaluar_derecho
+from motor.encuadre import encuadrar
 from motor.fechas_de_cese import Calculadora as CalculadoraFechas
 from motor.fechas_de_cese import IndiceDelCese, comparar_fechas_de_cese
 from motor.herramientas import actualizar_importes, calcular_intereses
@@ -227,6 +229,36 @@ def evaluar_el_derecho(request: Request, solicitud: DerechoEntrada):
     with registrar() as usados:
         resultado = evaluar_derecho(solicitud.al_motor())
     return con_criterios(request, resultado.a_contrato(), usados)
+
+
+@rutas.post("/encuadre", tags=["calculos"], operation_id="encuadrarCaso")
+def encuadrar_caso(request: Request, solicitud: EncuadreEntrada):
+    """Todas las vías posibles para los servicios cargados, con sus requisitos y su haber."""
+    estado = request.app.state
+    montos = montos_del_mes(
+        solicitud.periodo_alta, _tabla(request), estado.montos_historicos, estado.montos_anteriores
+    )
+
+    def calcular(s):
+        return calcular_haber_inicial(
+            s,
+            montos,
+            fuente=estado.fuente_actualizacion,
+            version_datos=_version_datos(request),
+            smvm=estado.smvm.vigente(s.periodo_alta),
+            bono=estado.bonos.de(s.periodo_alta),
+            con_alternativas=False,
+            con_equivalencia=False,
+        )
+
+    caso, datos = solicitud.al_motor()
+    with registrar() as usados:
+        resultado = encuadrar(caso, datos, montos.haber_minimo, calcular)
+    respuesta = resultado.a_contrato()
+    for via, contrato in zip(resultado.vias, respuesta["vias"], strict=True):
+        if (propia := solicitud.solicitud_de(via)) is not None:
+            contrato["solicitud"] = propia
+    return con_criterios(request, respuesta, usados)
 
 
 @rutas.post("/retiro-invalidez", tags=["calculos"], operation_id="calcularRetiroInvalidez")
