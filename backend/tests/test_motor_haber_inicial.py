@@ -197,7 +197,11 @@ def test_con_servicios_mixtos_la_pc_descarta_primero_los_de_menor_promedio(novie
 
     assert (r.anios_pc, r.anios_pap) == (35, 10)
     paso_pc = next(p for p in r.trazabilidad if p.paso.startswith("Prestación Compensatoria"))
-    assert paso_pc.formula == "0,015 × (15 años × $ 400.000,00 + 20 años × $ 1.000.000,00)"
+    assert paso_pc.formula == (
+        "0,015 × 35 años × (240 meses en dependencia × $ 1.000.000,00 + "
+        "180 meses como autónomo × $ 400.000,00) / 420 meses"
+    )
+    assert paso_pc.norma.startswith("Ley 24.241 art. 24 inc. c)")
     assert r.pc == Decimal("390000.00")
     assert r.pap == Decimal("150000.00")  # 0,015 × 10 × 1.000.000
 

@@ -26,6 +26,16 @@ Reglas:
 
 ## Claude
 
+### 2026-12-20 · claude/t155-backend-simultaneos · la fórmula del anexo III en el motor (T-155, #441)
+
+- **Decisión:** `motor/servicios.py` pasa de años por clase a `TiempoDelTramo`: el tiempo total, con cada día una vez, y el de cada clase. La PC, la PAP, los 35 años, los años diferenciales equivalentes y Derecho usan lo mismo.
+- **Decisión:** el excedente se descuenta mes por mes en `MesDelPromedio`, así el detalle que se exporta es el que se usó.
+- **Decisión:** unos meses sueltos de una clase (menos de siete) sin ningún importe cargado no frenan el cálculo: no entran en el haber y el resultado lo avisa. Antes se ignoraban sin decirlo.
+- **Decisión:** `VERSION_MOTOR` pasa a 1.6.0. Cambian los importes de quien tiene las dos clases. Con una sola, nada cambia.
+- **Verificación:** 2.826 pruebas y ruff. 3.992 casos al azar dan, al centavo, lo mismo que una cuenta de la norma escrita aparte. Los 1.017 de una sola clase salen idénticos al motor anterior.
+- **Arreglo:** la PC de quien solo fue autónomo cita el inc. b) del art. 24, y no el a).
+- **No verificado:** contra una liquidación real de ANSES con las dos actividades.
+
 ### 2026-12-20 · claude/t154-contrato-simultaneos · trabajo en dependencia y como autónomo (T-154, #441)
 
 - **Contexto:** #410, punto 2. La PC y la PAP de quien trabajó de las dos formas siguen la fórmula del anexo III de la Res. SSS 3/2021 (anexo I del Decreto 679/95), que Iusia no aplicaba entera. [Documento](docs/servicios-simultaneos.md).

@@ -212,7 +212,7 @@ def test_un_periodo_simultaneo_cuenta_una_vez_y_en_el_regimen():
 
     equivalentes = anios_equivalentes(servicios, 25, TODOS)
 
-    assert equivalentes.pap == {"dependencia": 24}
+    assert equivalentes.pap.anios == 24
     assert equivalentes.dias_en_regimen == 20 * 360
     assert anios_equivalentes(servicios, 25, EXCEDENTE) is None
 
@@ -224,8 +224,13 @@ def test_el_excedente_se_cuenta_sobre_todo_el_regimen_aunque_haya_dos_tipos_de_s
         ("2015-01-01", "2024-12-31", "tareas_penosas", "autonomo"),
     )
 
-    assert anios_equivalentes(servicios, 25, EXCEDENTE).pap == {"dependencia": 20, "autonomo": 11}
-    assert anios_equivalentes(servicios, 25, TODOS).pap == {"dependencia": 24, "autonomo": 12}
+    excedente = anios_equivalentes(servicios, 25, EXCEDENTE).pap
+    assert excedente.por_clase == {"dependencia": 20 * 360, "autonomo": 11 * 360}
+    assert excedente.anios == 31
+    todos = anios_equivalentes(servicios, 25, TODOS)
+    assert todos.pap.por_clase == {"dependencia": 24 * 360, "autonomo": 12 * 360}
+    assert todos.pap.anios == 36
+    assert todos.formula.endswith("en total, con cada mes una vez, 36 años")
 
 
 def test_los_servicios_sin_aportes_o_de_una_moratoria_no_suman():
@@ -234,7 +239,7 @@ def test_los_servicios_sin_aportes_o_de_una_moratoria_no_suman():
         date(2020, 1, 1), date(2024, 12, 31), "dependencia", False, "tareas_penosas"
     )
 
-    assert anios_equivalentes((*comunes, sin_aportes), 25, TODOS).pap == {"dependencia": 24}
+    assert anios_equivalentes((*comunes, sin_aportes), 25, TODOS).pap.anios == 24
 
 
 def test_con_27_anios_la_proporcion_es_30_sobre_27(cliente):

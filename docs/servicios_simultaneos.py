@@ -1,4 +1,4 @@
-"""Cuánto cambia el haber con servicios simultáneos en dependencia y como autónomo (#410, punto 2).
+"""Control aparte del haber con trabajo en dependencia y como autónomo (#410, punto 2).
 
 Compara el motor con la Res. SSS 3/2021 art. 4 ap. 7 y su anexo III, que es la regla del Decreto
 679/95 art. 24 ap. 5 y anexo I. La cuenta de la norma está escrita acá, sin usar el motor.
@@ -181,7 +181,7 @@ def main():
             dep, aut = rango(*d), rango(*a)
             motor = con_el_motor(cliente, dep, aut, D(w), D(r))
             norma = segun_la_norma(dep, aut, D(w), D(r))
-            dif = (norma / motor - 1) * 100
+            dif = ((norma / motor - 1) * 100).quantize(CENTAVO) + 0
             print(f"| {titulo} | $ {pesos(motor)} | $ {pesos(norma)} | {pesos(dif)} % |")
 
 

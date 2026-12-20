@@ -4,18 +4,25 @@ Con un régimen especial suma el suplemento hasta el 82 % u 85 % (motor/regimene
 antes de los topes. Ver docs/informe-tecnico-haber-jubilatorio.md, secciones 3, 4 y 6.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass, replace
+from datetime import date
 from decimal import Decimal
+from fractions import Fraction
 
 from motor import criterios, formato, ley_27675
 from motor.actualizacion import (
     DetallePromedio,
     FuenteDeActualizacion,
+    MesDelPromedio,
     SinCoeficientesCargados,
     con_norma_del_tope,
+    norma_servicios_simultaneos,
     norma_tope_al_cese,
     promedio_autonomo,
     promedio_dependencia,
+    rentas_por_periodo,
+    texto_excedente,
     texto_sin_sac,
     texto_tope_al_cese,
 )
@@ -26,6 +33,7 @@ from motor.analisis_haber import (
     alternativa_puam,
     con_equivalencia_diferencial,
     neto_estimado,
+    sin_tope_a_la_suma,
     sin_tope_al_cese,
     sin_tope_de_anios,
     sin_tope_de_la_pc,
@@ -46,15 +54,20 @@ from motor.regimenes_diferenciales import (
 )
 from motor.regimenes_especiales import aplicar_regimen_especial, requisitos_regimen_especial
 from motor.servicios import (
+    DIAS_POR_ANIO,
     FECHA_CORTE_PC,
     FUENTE_CORTE_PC,
     FUENTE_URL_CORTE_PC,
+    NOMBRE_CLASE,
     NORMA_CORTE_PC,
     Computo,
+    TiempoDelTramo,
     acreditar_servicios,
+    anios_por_dias,
     computar,
     edad_cumplida,
     servicios_en_los_ultimos_anios,
+    texto_meses,
 )
 from motor.tipos import (
     ErrorDeSolicitud,
@@ -96,6 +109,17 @@ AVISO_TOPE_ANIOS = (
     "descartando primero los de menor promedio (Ley 24.241 art. 24 · Decreto 679/95 art. 24 "
     "ap. 5 d). La PAP computa todos los años desde esa fecha, sin tope (Decreto 679/95 art. 30)."
 )
+AVISO_CLASE_SIN_IMPORTE: dict[TipoServicio, str] = {
+    "autonomo": (
+        "Los servicios como autónomo no entran en el haber: son menos de siete meses y no hay "
+        "ninguna renta de referencia cargada. Cargala para sumarlos."
+    ),
+    "dependencia": (
+        "Los servicios en relación de dependencia no entran en el haber: son menos de siete meses "
+        "y no hay ninguna remuneración cargada. Cargala para sumarlos."
+    ),
+}
+"""Unos meses sueltos de una clase, sin importe (Ley 24.241 art. 24 y Decreto 679/95 ap. 5)."""
 AVISO_REQUISITOS = "No se cumplen todos los requisitos: el haber se informa solo como referencia."
 
 
@@ -106,8 +130,10 @@ class _Promedios:
     advertencias: tuple[str, ...]
     detalle: DetallePromedio | None = None
     """El promedio de dependencia mes por mes, cuando sale de remuneraciones (T-85)."""
-    sin_tope_al_cese: Decimal | None = None
-    """El de dependencia sin el tope a la remuneración actualizada, si rigió (T-151)."""
+    sin_tope_al_cese: dict[TipoServicio, Decimal] | None = None
+    """Los mismos sin el tope a la remuneración ya actualizada, si rigió (T-151)."""
+    por_separado: dict[TipoServicio, Decimal] | None = None
+    """Los mismos con cada empleo y cada renta por separado, sin el tope a la suma (T-154)."""
 
     @property
     def general(self) -> Decimal:
@@ -187,7 +213,7 @@ def _requisitos(s: SolicitudHaberInicial, computo: Computo) -> list[Requisito]:
 def _promedios(
     s: SolicitudHaberInicial, computo: Computo, fuente: FuenteDeActualizacion
 ) -> _Promedios:
-    tipos = {t for t, a in computo.pc.items() if a} | {t for t, a in computo.pap.items() if a}
+    tipos = {*computo.pc.clases, *computo.pap.clases}
     if s.promedio_actualizado is not None:
         paso = Paso(
             paso="Promedio de remuneraciones actualizado",
@@ -200,17 +226,23 @@ def _promedios(
         por_tipo = {t: s.promedio_actualizado for t in tipos or {"dependencia"}}
         return _Promedios(por_tipo, (paso,), (AVISO_SIMULACION,))
 
+    if not computo.total:
+        raise ErrorDeSolicitud("No hay servicios con aportes para calcular el haber.", "servicios")
+    advertencias = []
+    for tipo in sorted(tipos):
+        if _sin_importe_y_sin_peso(tipo, s, computo):
+            tipos.remove(tipo)
+            advertencias.append(AVISO_CLASE_SIN_IMPORTE[tipo])
     por_tipo: dict[TipoServicio, Decimal] = {}
     pasos = []
     detalle = None
-    sin_tope = None
+    rentas = rentas_por_periodo(s.remuneraciones) if "autonomo" in tipos else {}
     if "dependencia" in tipos:
         dep = promedio_dependencia(
             s.remuneraciones, s.fecha_cese, fuente, s.criterio_actualizacion, s.modo_promedio
         )
-        por_tipo["dependencia"] = dep.valor
-        detalle = dep.detalle
-        sin_tope = dep.sin_tope_al_cese
+        detalle = dep.detalle.con_rentas(rentas)
+        por_tipo["dependencia"] = detalle.promedio
         topeados = (
             "1 mes topeado" if dep.meses_con_tope == 1 else f"{dep.meses_con_tope} meses topeados"
         )
@@ -218,7 +250,8 @@ def _promedios(
             f"Promedio de {dep.meses} remuneraciones de {dep.desde} a {dep.hasta}, con tope "
             f"mensual ({topeados} por la base imponible máxima) y actualizadas al cese"
             f"{texto_sin_sac(dep.meses_con_sac)}"
-            f"{texto_tope_al_cese(dep.meses_con_tope_al_cese, detalle and detalle.tope_al_cese)}"
+            f"{texto_tope_al_cese(dep.meses_con_tope_al_cese, detalle.tope_al_cese)}"
+            f"{texto_excedente(detalle.meses_con_excedente, detalle.tope_al_cese)}"
         )
         if describir := getattr(fuente, "descripcion_coeficientes", None):
             formula += f"; {describir(s.fecha_cese, s.criterio_actualizacion)}"
@@ -227,8 +260,9 @@ def _promedios(
         norma = f"Ley 24.241 art. 24 inc. a) y art. 9 · {indice}"
         if s.criterio_actualizacion == "judicial_isbic" and "ISBIC" not in indice:
             norma += " · ISBIC hasta 02/2009 (CSJN, Elliff y Blanco)"
-        if dep.meses_con_tope_al_cese:
-            norma = con_norma_del_tope(norma, s.fecha_cese)
+        norma = con_norma_del_tope(
+            norma, s.fecha_cese, bool(dep.meses_con_tope_al_cese), bool(detalle.meses_con_excedente)
+        )
         cita = getattr(fuente, "cita_indice", None)
         texto_fuente, fuente_url = (
             cita(s.fecha_cese)
@@ -241,7 +275,7 @@ def _promedios(
         pasos.append(
             Paso(
                 paso="Promedio de remuneraciones actualizado",
-                valor=str(formato.redondear(dep.valor)),
+                valor=str(formato.redondear(detalle.promedio)),
                 unidad="pesos",
                 formula=formula,
                 norma=norma,
@@ -250,8 +284,9 @@ def _promedios(
             )
         )
     if "autonomo" in tipos:
-        aut = promedio_autonomo(s.remuneraciones)
+        aut = promedio_autonomo(rentas, _rentas(detalle, lambda m: m.renta_computada))
         por_tipo["autonomo"] = aut.valor
+        con_excedente = detalle.meses_con_excedente if detalle else 0
         pasos.append(
             Paso(
                 paso="Promedio de rentas de referencia (autónomos)",
@@ -260,55 +295,119 @@ def _promedios(
                 formula=(
                     f"Promedio de {aut.meses} meses de {aut.desde} a {aut.hasta}, "
                     "con las categorías a valores del cese"
+                    + (
+                        "; sin su parte del excedente en los meses simultáneos"
+                        * bool(con_excedente)
+                    )
                 ),
-                norma="Ley 24.241 art. 24 inc. b) · Res. SSS 3/2021 ap. 6",
+                norma="Ley 24.241 art. 24 inc. b) · Res. SSS 3/2021 ap. 6"
+                + (f" · {norma_servicios_simultaneos(s.fecha_cese)}" if con_excedente else ""),
                 fuente="Dato de entrada",
             )
         )
-    if not por_tipo:
-        raise ErrorDeSolicitud("No hay servicios con aportes para calcular el haber.", "servicios")
-    return _Promedios(por_tipo, tuple(pasos), (), detalle, sin_tope)
+    return _Promedios(
+        por_tipo,
+        tuple(pasos),
+        tuple(advertencias),
+        detalle,
+        *_promedios_alternativos(detalle, rentas),
+    )
+
+
+def _sin_importe_y_sin_peso(tipo: TipoServicio, s: SolicitudHaberInicial, computo: Computo) -> bool:
+    """Una clase sin ningún importe cargado que, sola, no llega a una fracción computable.
+
+    Para unos meses sueltos como autónomo no hace falta cargar las rentas: no entran en el haber, y
+    el resultado lo avisa. Con más tiempo, el importe es obligatorio.
+    """
+    if any(r.tipo == tipo for r in s.remuneraciones):
+        return False
+    return not any(anios_por_dias(t.por_clase.get(tipo, 0)) for t in (computo.pc, computo.pap))
+
+
+def _rentas(
+    detalle: DetallePromedio | None, de_cada_mes: Callable[[MesDelPromedio], Decimal]
+) -> dict[str, Decimal]:
+    """La renta de autónomo de los meses del promedio, según cómo se reparta el tope."""
+    meses = detalle.computados if detalle else ()
+    return {m.periodo: de_cada_mes(m) for m in meses if m.renta_autonoma is not None}
+
+
+def _promedios_alternativos(
+    detalle: DetallePromedio | None, rentas: dict[str, Decimal]
+) -> tuple[dict[TipoServicio, Decimal] | None, dict[TipoServicio, Decimal] | None]:
+    """Los promedios de los dos reclamos sobre los topes del promedio, si alguno rigió."""
+    if detalle is None:
+        return None, None
+    sin_tope = por_separado = None
+    if detalle.meses_con_tope_al_cese:
+        sin_tope = {"dependencia": detalle.promedio_sin_tope_al_cese}
+    if detalle.meses_con_tope_a_la_suma:
+        por_separado = {"dependencia": detalle.promedio_por_separado}
+    if rentas:
+        if sin_tope is not None:
+            sin_tope["autonomo"] = promedio_autonomo(
+                rentas, _rentas(detalle, lambda m: m.sin_tope_al_cese[1])
+            ).valor
+        if por_separado is not None:
+            por_separado["autonomo"] = promedio_autonomo(rentas).valor
+    return sin_tope, por_separado
 
 
 def _aplicar_tope_de_anios(
     computo: Computo, promedios: dict[TipoServicio, Decimal]
-) -> tuple[dict[TipoServicio, int], dict[TipoServicio, int], bool]:
-    """Limita la PC a sus 35 años más favorables; la PAP conserva todos los suyos.
+) -> tuple[TiempoDelTramo, bool]:
+    """Limita el tiempo de la PC a sus 35 años más favorables, y dice si hubo que recortarlos.
 
     La PC llega hasta 35 años (Ley 24.241 art. 24) y, si hay más, se eliminan los meses menos
-    favorables para el cálculo (Decreto 679/95, reglamentación del art. 24, ap. 5 d): primero
-    los del tipo de servicio de menor promedio. La PAP computa el total de meses con aportes desde
-    julio de 1994, "sin limitación en cuanto al tiempo" (Decreto 679/95, considerandos y
-    reglamentación del art. 30).
+    favorables para el cálculo (Decreto 679/95, reglamentación del art. 24, ap. 5 d). La PAP computa
+    el total de meses con aportes desde julio de 1994, "sin limitación en cuanto al tiempo" (Decreto
+    679/95, considerandos y reglamentación del art. 30).
     """
-    pc, pap = dict(computo.pc), dict(computo.pap)
-    exceso = sum(pc.values()) - TOPE_ANIOS
-    if exceso <= 0:
-        return pc, pap, False
-    for tipo in sorted(pc, key=lambda t: promedios.get(t, Decimal(0))):
-        quita = min(exceso, pc[tipo])
-        pc[tipo] -= quita
-        exceso -= quita
-        if exceso == 0:
-            break
-    return pc, pap, True
+    pc = computo.pc.hasta(TOPE_ANIOS * DIAS_POR_ANIO, promedios)
+    return pc, computo.pc.anios > TOPE_ANIOS
 
 
 def _componente(
-    anios: dict[TipoServicio, int], promedios: dict[TipoServicio, Decimal]
+    tiempo: TiempoDelTramo, promedios: dict[TipoServicio, Decimal]
 ) -> tuple[Decimal, str]:
-    terminos = [(a, promedios[t]) for t, a in sorted(anios.items()) if a]
-    valor = formato.redondear(TASA_POR_ANIO * sum(a * p for a, p in terminos))
+    """1,5 % por cada año del tramo sobre el promedio de cada clase, según su tiempo.
+
+    Con una sola clase, los años por su promedio. Con las dos, la fórmula del anexo III de la Res.
+    SSS 3/2021 (anexo I del Decreto 679/95): 0,015 × N × [(n + p) × W + (m + p) × R] / (n + m + p).
+    La PAP va "en igual forma y metodología" (Ley 24.241 art. 30).
+    """
+    anios, clases = tiempo.anios, tiempo.clases
     tasa = formato.decimal_coma(TASA_POR_ANIO)
-    if len(terminos) == 1:
-        a, p = terminos[0]
-        formula = f"{tasa} × {a} años × {formato.pesos(p)}"
-    elif terminos:
-        suma = " + ".join(f"{a} años × {formato.pesos(p)}" for a, p in terminos)
-        formula = f"{tasa} × ({suma})"
-    else:
-        formula = "Sin años computables en este tramo"
-    return valor, formula
+    if not anios:
+        return formato.redondear(Decimal(0)), "Sin años computables en este tramo"
+    if len(clases) == 1:
+        promedio = promedios[clases[0]]
+        valor = formato.redondear(TASA_POR_ANIO * anios * promedio)
+        return valor, f"{tasa} × {anios} años × {formato.pesos(promedio)}"
+    ponderada = sum(Fraction(promedios[t]) * Fraction(tiempo.por_clase[t]) for t in clases)
+    exacto = Fraction(TASA_POR_ANIO) * anios * ponderada / Fraction(tiempo.total)
+    terminos = " + ".join(
+        f"{texto_meses(tiempo.por_clase[t])} {NOMBRE_CLASE[t]} × {formato.pesos(promedios[t])}"
+        for t in clases
+    )
+    return (
+        formato.redondear(Decimal(exacto.numerator) / Decimal(exacto.denominator)),
+        f"{tasa} × {anios} años × ({terminos}) / {texto_meses(tiempo.total)}",
+    )
+
+
+def _norma_del_tramo(tiempo: TiempoDelTramo, articulo: str, fecha_cese: date) -> str:
+    """La norma de la PC o la PAP, con la de los servicios en las dos clases si las hay."""
+    if len(tiempo.clases) < 2:
+        return f"Ley 24.241 {articulo}"
+    return f"Ley 24.241 {articulo} · {norma_servicios_simultaneos(fecha_cese)}"
+
+
+def _norma_pc(tiempo: TiempoDelTramo, fecha_cese: date) -> str:
+    """El inciso del art. 24 según la clase: a) dependencia, b) autónomo y c) las dos."""
+    inciso = "c" if len(tiempo.clases) > 1 else "b" if tiempo.clases == ("autonomo",) else "a"
+    return _norma_del_tramo(tiempo, f"art. 24 inc. {inciso})", fecha_cese)
 
 
 @dataclass(frozen=True)
@@ -321,19 +420,21 @@ class _PrestacionCompensatoria:
 
 
 def _prestacion_compensatoria(
-    anios: dict[TipoServicio, int], promedios: dict[TipoServicio, Decimal], haber_minimo: Decimal
+    tiempo: TiempoDelTramo,
+    promedios: dict[TipoServicio, Decimal],
+    haber_minimo: Decimal,
+    fecha_cese: date,
 ) -> _PrestacionCompensatoria:
-    """La PC de los años ya recortados a 35, con el tope del art. 26."""
-    valor, formula = _componente(anios, promedios)
-    norma = "Ley 24.241 art. 24 inc. a)"
-    total = sum(anios.values())
-    tope = _tope_pc(haber_minimo, total)
+    """La PC del tiempo ya recortado a 35 años, con el tope del art. 26."""
+    valor, formula = _componente(tiempo, promedios)
+    norma = _norma_pc(tiempo, fecha_cese)
+    tope = _tope_pc(haber_minimo, tiempo.anios)
     if valor <= tope:
         return _PrestacionCompensatoria(valor, valor, formula, norma)
     return _PrestacionCompensatoria(
         tope,
         valor,
-        f"mín({formula}; 0,208 × {formato.pesos(haber_minimo)} × {total} años)",
+        f"mín({formula}; 0,208 × {formato.pesos(haber_minimo)} × {tiempo.anios} años)",
         f"{norma} · Ley 24.241 art. 26 · Res. SSS 3/2021 ap. 8",
     )
 
@@ -432,7 +533,7 @@ def _criterios_judiciales(
         return aplicar_topes(pbu + pc_alternativa + pap, montos, "").haber
 
     if recortado:
-        anios = sum(computo.pc.values())
+        anios = computo.pc.anios
         todos, _ = _componente(computo.pc, promedios)
         pc_todos = min(todos, _tope_pc(montos.haber_minimo, anios))
         alternativo = con_topes(pc_todos)
@@ -447,37 +548,56 @@ def _criterios_judiciales(
     return tuple(criterios)
 
 
-def _reclamo_por_el_tope_al_cese(
+def _reclamos_por_los_topes_del_promedio(
     s: SolicitudHaberInicial,
     promedios: _Promedios,
-    anios_pc: dict[TipoServicio, int],
-    anios_pap: dict[TipoServicio, int],
+    computo: Computo,
     pbu: Decimal,
     haber: Decimal,
     montos: MontosMensuales | MontosHistoricos,
 ) -> tuple[CriterioJudicial, ...]:
-    """El haber con el promedio sin el tope a la remuneración actualizada, si eso lo cambia.
+    """El haber sin cada uno de los topes del promedio que rigieron, si eso lo cambia.
 
-    Los demás topes siguen: el de cada mes, el de la PC y los del haber.
+    Son el tope a la remuneración ya actualizada y el de la suma de servicios simultáneos. Cada
+    reclamo quita uno; los demás siguen: el de cada mes, el de la PC y los del haber.
     """
     detalle = promedios.detalle
-    if promedios.sin_tope_al_cese is None or detalle is None or detalle.tope_al_cese is None:
+    if detalle is None or detalle.tope_al_cese is None:
         return ()
-    otros = promedios.por_tipo | {"dependencia": promedios.sin_tope_al_cese}
-    pc = _prestacion_compensatoria(anios_pc, otros, montos.haber_minimo).valor
-    pap, _ = _componente(anios_pap, otros)
-    alternativo = aplicar_topes(pbu + pc + pap, montos, "").haber
-    if alternativo <= haber:
-        return ()
-    return (
-        sin_tope_al_cese(
-            alternativo,
-            haber,
-            detalle.meses_con_tope_al_cese,
-            detalle.tope_al_cese,
-            norma_tope_al_cese(s.fecha_cese),
-        ),
-    )
+
+    def con(otros: dict[TipoServicio, Decimal] | None) -> Decimal | None:
+        if otros is None:
+            return None
+        tiempo_pc, _ = _aplicar_tope_de_anios(computo, promedios.por_tipo | otros)
+        pc = _prestacion_compensatoria(
+            tiempo_pc, promedios.por_tipo | otros, montos.haber_minimo, s.fecha_cese
+        ).valor
+        pap, _ = _componente(computo.pap, promedios.por_tipo | otros)
+        alternativo = aplicar_topes(pbu + pc + pap, montos, "").haber
+        return alternativo if alternativo > haber else None
+
+    reclamos = []
+    if (alternativo := con(promedios.sin_tope_al_cese)) is not None:
+        reclamos.append(
+            sin_tope_al_cese(
+                alternativo,
+                haber,
+                detalle.meses_con_tope_al_cese,
+                detalle.tope_al_cese,
+                norma_tope_al_cese(s.fecha_cese),
+            )
+        )
+    if (alternativo := con(promedios.por_separado)) is not None:
+        reclamos.append(
+            sin_tope_a_la_suma(
+                alternativo, haber, detalle.meses_con_tope_a_la_suma, _norma_de_la_suma(s)
+            )
+        )
+    return tuple(reclamos)
+
+
+def _norma_de_la_suma(s: SolicitudHaberInicial) -> str:
+    return f"Ley 24.241 arts. 9, 24 y 25 · {norma_servicios_simultaneos(s.fecha_cese)}"
 
 
 def _reclamos_por_equivalencia(
@@ -489,6 +609,7 @@ def _reclamos_por_equivalencia(
     anios: int,
     haber: Decimal,
     montos: MontosMensuales | MontosHistoricos,
+    fecha_cese: date,
 ) -> tuple[CriterioJudicial, ...]:
     """El haber con los años diferenciales equivalentes en la PC y la PAP, en cada lectura.
 
@@ -504,7 +625,7 @@ def _reclamos_por_equivalencia(
         if equivalentes is None:
             continue
         reclamo = _reclamo_por_equivalencia(
-            equivalentes, promedios, pbu, pc, pap, anios, haber, montos
+            equivalentes, promedios, pbu, pc, pap, anios, haber, montos, fecha_cese
         )
         if reclamo is not None:
             reclamos.append(reclamo)
@@ -520,17 +641,14 @@ def _reclamo_por_equivalencia(
     anios: int,
     haber: Decimal,
     montos: MontosMensuales | MontosHistoricos,
+    fecha_cese: date,
 ) -> CriterioJudicial | None:
-    # Un tipo de servicio sin años computables no tiene promedio, y acá tampoco suma.
-    computo = Computo(
-        pc={t: a for t, a in equivalentes.pc.items() if t in promedios},
-        pap={t: a for t, a in equivalentes.pap.items() if t in promedios},
-        anios_con_aportes=0,
-    )
-    anios_pc, anios_pap, _ = _aplicar_tope_de_anios(computo, promedios)
-    total_pc, total_pap = sum(anios_pc.values()), sum(anios_pap.values())
-    compensatoria = _prestacion_compensatoria(anios_pc, promedios, montos.haber_minimo)
-    pap_equivalente, formula_pap = _componente(anios_pap, promedios)
+    # Una clase de servicio sin promedio (unos meses sueltos sin importe) acá tampoco suma.
+    computo = Computo(equivalentes.pc, equivalentes.pap, 0).solo_con(promedios)
+    tiempo_pc, _ = _aplicar_tope_de_anios(computo, promedios)
+    total_pc, total_pap = tiempo_pc.anios, computo.pap.anios
+    compensatoria = _prestacion_compensatoria(tiempo_pc, promedios, montos.haber_minimo, fecha_cese)
+    pap_equivalente, formula_pap = _componente(computo.pap, promedios)
     topes = aplicar_topes(
         pbu + compensatoria.valor + pap_equivalente, montos, "Haber con los años equivalentes"
     )
@@ -550,7 +668,7 @@ def _reclamo_por_equivalencia(
             str(pap_equivalente),
             "pesos",
             formula_pap,
-            "Ley 24.241 art. 30",
+            _norma_del_tramo(computo.pap, "art. 30", fecha_cese),
         ),
         topes.paso,
     )
@@ -645,12 +763,16 @@ def calcular_haber_inicial(
         _requisitos_diferenciales(s, computo) if tiene_diferenciales(s.servicios) else ([], None)
     )
     promedios = _promedios(s, computo, fuente or SinCoeficientesCargados())
-    anios_pc, anios_pap, recortado = _aplicar_tope_de_anios(computo, promedios.por_tipo)
-    total_pc, total_pap = sum(anios_pc.values()), sum(anios_pap.values())
+    # El tiempo del haber: sin una clase que no entra por no tener importes (ver `_promedios`).
+    del_haber = computo.solo_con(promedios.por_tipo)
+    tiempo_pc, recortado = _aplicar_tope_de_anios(del_haber, promedios.por_tipo)
+    total_pc, total_pap = tiempo_pc.anios, del_haber.pap.anios
 
-    compensatoria = _prestacion_compensatoria(anios_pc, promedios.por_tipo, montos.haber_minimo)
+    compensatoria = _prestacion_compensatoria(
+        tiempo_pc, promedios.por_tipo, montos.haber_minimo, s.fecha_cese
+    )
     pc = compensatoria.valor
-    pap, formula_pap = _componente(anios_pap, promedios.por_tipo)
+    pap, formula_pap = _componente(del_haber.pap, promedios.por_tipo)
 
     norma_res = montos.norma.removeprefix("Res. ANSES ")
     cita_pbu = getattr(montos, "cita_pbu", None) or f"Res. ANSES {norma_res} art. 4"
@@ -716,12 +838,18 @@ def calcular_haber_inicial(
     corte = formato.fecha(FECHA_CORTE_PC)
     norma_anios = f"Ley 24.241 arts. 24 y 30 · {NORMA_CORTE_PC}"
     if recortado:
-        pc_antes = f"{total_pc} de los {sum(computo.pc.values())} años antes del {corte}"
+        pc_antes = f"{total_pc} de los {del_haber.pc.anios} años antes del {corte}"
         formula_anios = f"{pc_antes} (PC, los más favorables)"
         norma_anios += " · Decreto 679/95 art. 24 ap. 5 d)"
     else:
         formula_anios = f"{total_pc} años antes del {corte} (PC, hasta {TOPE_ANIOS})"
     formula_anios += f" + {total_pap} años desde esa fecha (PAP, sin tope)"
+    if simultaneo := del_haber.pc.simultaneo + del_haber.pap.simultaneo:
+        formula_anios += (
+            f"; {texto_meses(simultaneo)} en dependencia y como autónomo a la vez, contados una "
+            "sola vez"
+        )
+        norma_anios += f" · {norma_servicios_simultaneos(s.fecha_cese)}"
     trazabilidad = (
         *promedios.pasos,
         Paso(
@@ -747,7 +875,7 @@ def calcular_haber_inicial(
             str(pap),
             "pesos",
             formula_pap,
-            "Ley 24.241 art. 30",
+            _norma_del_tramo(del_haber.pap, "art. 30", s.fecha_cese),
         ),
         *pasos_haber,
         *paso_final,
@@ -793,7 +921,7 @@ def calcular_haber_inicial(
             criterios.aplicar(criterios.BONO_SIN_ZONA_AUSTRAL)
     judiciales = (
         _criterios_judiciales(
-            computo,
+            del_haber,
             promedios.por_tipo,
             recortado,
             pc,
@@ -805,7 +933,7 @@ def calcular_haber_inicial(
             tope,
             montos,
         )
-        + _reclamo_por_el_tope_al_cese(s, promedios, anios_pc, anios_pap, pbu, haber, montos)
+        + _reclamos_por_los_topes_del_promedio(s, promedios, del_haber, pbu, haber, montos)
         if especial is None
         else ()
     )
@@ -819,6 +947,7 @@ def calcular_haber_inicial(
             total_pc + total_pap,
             haber,
             montos,
+            s.fecha_cese,
         )
     alternativas = ()
     if con_alternativas:
