@@ -1,5 +1,5 @@
 {
-  "summary": "Registro vigente: 60 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
+  "summary": "Registro vigente: 61 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
   "value": {
     "criterios": [
       {
@@ -446,6 +446,15 @@
         "descripcion": "En la liquidación, el aporte al INSSJP se calcula sobre la diferencia con la bonificación por zona austral.",
         "norma": "Ley 19.032 art. 8",
         "estado": "pendiente",
+        "issue": 15
+      },
+      {
+        "id": "HABER_COBRADO_DEL_RECIBO",
+        "nombre": "Qué renglones del recibo forman el haber cobrado",
+        "descripcion": "El haber cobrado de un mes suma la PBU, la PC, la PAP y el complemento al haber mínimo, y resta la quita por el haber máximo (Ley 24.463 art. 9). Quedan afuera el suplemento del 82 %, los bonos, el aguinaldo, la zona austral, las asignaciones, los retroactivos y los descuentos. La Reparación Histórica la ubica la persona.",
+        "norma": "Ley 24.241 arts. 17 y 125 · Ley 24.463 art. 9",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/node/38916",
         "issue": 15
       },
       {

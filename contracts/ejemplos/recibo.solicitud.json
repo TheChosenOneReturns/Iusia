@@ -1,0 +1,37 @@
+{
+  "summary": "Recibo de noviembre de 2026 con los tres componentes del haber, la obra social y un crédito (datos ficticios)",
+  "value": {
+    "periodo": "2026-11",
+    "conceptos": [
+      {
+        "codigo": "001001",
+        "descripcion": "PRESTACIÓN BÁSICA UNIVERSAL",
+        "monto": "203182.22",
+        "signo": "suma"
+      },
+      {
+        "codigo": "001002",
+        "descripcion": "PRESTACIÓN COMPENSATORIA",
+        "monto": "250000.00",
+        "signo": "suma"
+      },
+      {
+        "codigo": "001003",
+        "descripcion": "PREST. ADICIONAL POR PERMANENCIA",
+        "monto": "155000.00",
+        "signo": "suma"
+      },
+      {
+        "descripcion": "OBRA SOCIAL",
+        "monto": "23166.18",
+        "signo": "resta"
+      },
+      {
+        "descripcion": "CRÉDITO ANSES",
+        "monto": "20000.00",
+        "signo": "resta"
+      }
+    ],
+    "neto": "565016.04"
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "summary": "Recibo de junio de 2026 con quita por el máximo, aguinaldo, Reparación Histórica, una entidad desconocida y el neto mal leído (datos ficticios)",
+  "value": {
+    "periodo": "2026-06",
+    "conceptos": [
+      {
+        "descripcion": "P.B.U.",
+        "monto": "180000.00",
+        "signo": "suma"
+      },
+      {
+        "descripcion": "P.C.",
+        "monto": "1900000.00",
+        "signo": "suma"
+      },
+      {
+        "descripcion": "P.A.P.",
+        "monto": "900000.00",
+        "signo": "suma"
+      },
+      {
+        "descripcion": "LEY 24.463 ART. 9",
+        "monto": "310000.00",
+        "signo": "resta"
+      },
+      {
+        "descripcion": "REPARACIÓN HISTÓRICA",
+        "monto": "120000.00",
+        "signo": "suma"
+      },
+      {
+        "descripcion": "PRESTACIÓN ANUAL COMPLEMENTARIA",
+        "monto": "1335000.00",
+        "signo": "suma"
+      },
+      {
+        "descripcion": "OBRA SOCIAL",
+        "monto": "148000.00",
+        "signo": "resta"
+      },
+      {
+        "descripcion": "DESCUENTO PRESTACIÓN ANUAL COMPLEMENTARIA",
+        "monto": "80100.00",
+        "signo": "resta"
+      },
+      {
+        "descripcion": "ENTIDAD FICTICIA 0123",
+        "monto": "15000.00",
+        "signo": "resta"
+      }
+    ],
+    "neto": "3888900.00"
+  }
+}

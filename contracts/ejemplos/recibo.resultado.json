@@ -1,0 +1,114 @@
+{
+  "summary": "Haber cobrado de $ 608.182,22: PBU, PC y PAP. El neto coincide",
+  "value": {
+    "periodo": "2026-11",
+    "conceptos": [
+      {
+        "codigo": "001001",
+        "descripcion": "PRESTACIÓN BÁSICA UNIVERSAL",
+        "monto": "203182.22",
+        "signo": "suma",
+        "destino": "haber_ordinario",
+        "propuesto": true,
+        "motivo": "Prestación Básica Universal: integra el haber.",
+        "norma": "Ley 24.241 art. 19"
+      },
+      {
+        "codigo": "001002",
+        "descripcion": "PRESTACIÓN COMPENSATORIA",
+        "monto": "250000.00",
+        "signo": "suma",
+        "destino": "haber_ordinario",
+        "propuesto": true,
+        "motivo": "Prestación Compensatoria: integra el haber.",
+        "norma": "Ley 24.241 art. 23"
+      },
+      {
+        "codigo": "001003",
+        "descripcion": "PREST. ADICIONAL POR PERMANENCIA",
+        "monto": "155000.00",
+        "signo": "suma",
+        "destino": "haber_ordinario",
+        "propuesto": true,
+        "motivo": "Prestación Adicional por Permanencia: integra el haber.",
+        "norma": "Ley 24.241 art. 30"
+      },
+      {
+        "descripcion": "OBRA SOCIAL",
+        "monto": "23166.18",
+        "signo": "resta",
+        "destino": "descuentos",
+        "propuesto": true,
+        "motivo": "Aporte a la obra social: baja lo que se cobra, no el haber.",
+        "norma": "Ley 19.032 art. 8"
+      },
+      {
+        "descripcion": "CRÉDITO ANSES",
+        "monto": "20000.00",
+        "signo": "resta",
+        "destino": "descuentos",
+        "propuesto": true,
+        "motivo": "Descuento sobre lo que se cobra: no baja el haber."
+      }
+    ],
+    "totales": {
+      "haber_ordinario": "608182.22",
+      "suplemento": "0.00",
+      "subsidios": "0.00",
+      "aguinaldo": "0.00",
+      "zona_austral": "0.00",
+      "asignaciones": "0.00",
+      "retroactivos": "0.00",
+      "otros": "0.00",
+      "descuentos": "43166.18",
+      "sin_clasificar": "0.00"
+    },
+    "cobrado": {
+      "periodo": "2026-11",
+      "monto": "608182.22"
+    },
+    "control_neto": {
+      "cobros": "608182.22",
+      "descuentos": "43166.18",
+      "calculado": "565016.04",
+      "informado": "565016.04",
+      "diferencia": "0.00",
+      "coincide": true
+    },
+    "a_confirmar": [],
+    "trazabilidad": [
+      {
+        "paso": "Haber ordinario cobrado en noviembre 2026",
+        "valor": "608182.22",
+        "unidad": "pesos",
+        "formula": "PRESTACIÓN BÁSICA UNIVERSAL $ 203.182,22 + PRESTACIÓN COMPENSATORIA $ 250.000,00 + PREST. ADICIONAL POR PERMANENCIA $ 155.000,00",
+        "norma": "Ley 24.241 art. 19 · Ley 24.241 art. 23 · Ley 24.241 art. 30",
+        "fuente": "ANSES, Consultar el recibo de jubilación o pensión",
+        "fuente_url": "https://www.argentina.gob.ar/node/38916"
+      },
+      {
+        "paso": "Control con el neto del recibo",
+        "valor": "565016.04",
+        "unidad": "pesos",
+        "formula": "cobros $ 608.182,22 − descuentos $ 43.166,18; el recibo dice $ 565.016,04",
+        "norma": "Suma de los renglones del recibo; no aplica una norma propia"
+      }
+    ],
+    "advertencias": [
+      "El destino de cada concepto sale de su descripción: ANSES no publica una lista oficial de códigos. Comparalo con el recibo antes de usarlo.",
+      "Usa un criterio de interpretación que todavía no validó un previsionalista: «Qué renglones del recibo forman el haber cobrado»."
+    ],
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "HABER_COBRADO_DEL_RECIBO",
+        "nombre": "Qué renglones del recibo forman el haber cobrado",
+        "descripcion": "El haber cobrado de un mes suma la PBU, la PC, la PAP y el complemento al haber mínimo, y resta la quita por el haber máximo (Ley 24.463 art. 9). Quedan afuera el suplemento del 82 %, los bonos, el aguinaldo, la zona austral, las asignaciones, los retroactivos y los descuentos. La Reparación Histórica la ubica la persona.",
+        "norma": "Ley 24.241 arts. 17 y 125 · Ley 24.463 art. 9",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/node/38916",
+        "issue": 15
+      }
+    ]
+  }
+}

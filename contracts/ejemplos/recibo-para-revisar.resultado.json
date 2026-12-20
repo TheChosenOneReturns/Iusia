@@ -1,0 +1,146 @@
+{
+  "summary": "Dos conceptos sin clasificar y un neto que no coincide por $ 7.000,00: todavía no hay haber cobrado",
+  "value": {
+    "periodo": "2026-06",
+    "conceptos": [
+      {
+        "descripcion": "P.B.U.",
+        "monto": "180000.00",
+        "signo": "suma",
+        "destino": "haber_ordinario",
+        "propuesto": true,
+        "motivo": "Prestación Básica Universal: integra el haber.",
+        "norma": "Ley 24.241 art. 19"
+      },
+      {
+        "descripcion": "P.C.",
+        "monto": "1900000.00",
+        "signo": "suma",
+        "destino": "haber_ordinario",
+        "propuesto": true,
+        "motivo": "Prestación Compensatoria: integra el haber.",
+        "norma": "Ley 24.241 art. 23"
+      },
+      {
+        "descripcion": "P.A.P.",
+        "monto": "900000.00",
+        "signo": "suma",
+        "destino": "haber_ordinario",
+        "propuesto": true,
+        "motivo": "Prestación Adicional por Permanencia: integra el haber.",
+        "norma": "Ley 24.241 art. 30"
+      },
+      {
+        "descripcion": "LEY 24.463 ART. 9",
+        "monto": "310000.00",
+        "signo": "resta",
+        "destino": "haber_ordinario",
+        "propuesto": true,
+        "motivo": "Quita por el haber máximo: el haber cobrado es el que queda después de restarla.",
+        "norma": "Ley 24.463 art. 9"
+      },
+      {
+        "descripcion": "REPARACIÓN HISTÓRICA",
+        "monto": "120000.00",
+        "signo": "suma",
+        "destino": "sin_clasificar",
+        "propuesto": true,
+        "motivo": "La Reparación Histórica ajusta el haber por un acuerdo. Elegí si integra el haber que comparás: depende de qué se reclama.",
+        "norma": "Ley 27.260"
+      },
+      {
+        "descripcion": "PRESTACIÓN ANUAL COMPLEMENTARIA",
+        "monto": "1335000.00",
+        "signo": "suma",
+        "destino": "aguinaldo",
+        "propuesto": true,
+        "motivo": "Aguinaldo: la liquidación calcula su diferencia sobre el haber ordinario."
+      },
+      {
+        "descripcion": "OBRA SOCIAL",
+        "monto": "148000.00",
+        "signo": "resta",
+        "destino": "descuentos",
+        "propuesto": true,
+        "motivo": "Aporte a la obra social: baja lo que se cobra, no el haber.",
+        "norma": "Ley 19.032 art. 8"
+      },
+      {
+        "descripcion": "DESCUENTO PRESTACIÓN ANUAL COMPLEMENTARIA",
+        "monto": "80100.00",
+        "signo": "resta",
+        "destino": "descuentos",
+        "propuesto": true,
+        "motivo": "Descuento sobre lo que se cobra: no baja el haber."
+      },
+      {
+        "descripcion": "ENTIDAD FICTICIA 0123",
+        "monto": "15000.00",
+        "signo": "resta",
+        "destino": "sin_clasificar",
+        "propuesto": true,
+        "motivo": "Resta y no se reconoce: puede ser el descuento de una entidad o una quita del haber. Elegí cuál es."
+      }
+    ],
+    "totales": {
+      "haber_ordinario": "2670000.00",
+      "suplemento": "0.00",
+      "subsidios": "0.00",
+      "aguinaldo": "1335000.00",
+      "zona_austral": "0.00",
+      "asignaciones": "0.00",
+      "retroactivos": "0.00",
+      "otros": "0.00",
+      "descuentos": "228100.00",
+      "sin_clasificar": "105000.00"
+    },
+    "control_neto": {
+      "cobros": "4435000.00",
+      "descuentos": "553100.00",
+      "calculado": "3881900.00",
+      "informado": "3888900.00",
+      "diferencia": "7000.00",
+      "coincide": false
+    },
+    "a_confirmar": [
+      "«REPARACIÓN HISTÓRICA»: La Reparación Histórica ajusta el haber por un acuerdo. Elegí si integra el haber que comparás: depende de qué se reclama.",
+      "«ENTIDAD FICTICIA 0123»: Resta y no se reconoce: puede ser el descuento de una entidad o una quita del haber. Elegí cuál es.",
+      "Los cobros menos los descuentos dan $ 3.881.900,00 y el recibo dice $ 3.888.900,00: $ 7.000,00 de diferencia. Revisá los importes o si falta un renglón."
+    ],
+    "trazabilidad": [
+      {
+        "paso": "Haber ordinario cobrado en junio 2026",
+        "valor": "2670000.00",
+        "unidad": "pesos",
+        "formula": "P.B.U. $ 180.000,00 + P.C. $ 1.900.000,00 + P.A.P. $ 900.000,00 − LEY 24.463 ART. 9 $ 310.000,00",
+        "norma": "Ley 24.241 art. 19 · Ley 24.241 art. 23 · Ley 24.241 art. 30 · Ley 24.463 art. 9",
+        "fuente": "ANSES, Consultar el recibo de jubilación o pensión",
+        "fuente_url": "https://www.argentina.gob.ar/node/38916"
+      },
+      {
+        "paso": "Control con el neto del recibo",
+        "valor": "3881900.00",
+        "unidad": "pesos",
+        "formula": "cobros $ 4.435.000,00 − descuentos $ 553.100,00; el recibo dice $ 3.888.900,00",
+        "norma": "Suma de los renglones del recibo; no aplica una norma propia"
+      }
+    ],
+    "advertencias": [
+      "El destino de cada concepto sale de su descripción: ANSES no publica una lista oficial de códigos. Comparalo con el recibo antes de usarlo.",
+      "El aguinaldo ($ 1.335.000,00) no entra en el haber cobrado: la liquidación calcula su diferencia sobre el haber ordinario.",
+      "Usa un criterio de interpretación que todavía no validó un previsionalista: «Qué renglones del recibo forman el haber cobrado»."
+    ],
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "HABER_COBRADO_DEL_RECIBO",
+        "nombre": "Qué renglones del recibo forman el haber cobrado",
+        "descripcion": "El haber cobrado de un mes suma la PBU, la PC, la PAP y el complemento al haber mínimo, y resta la quita por el haber máximo (Ley 24.463 art. 9). Quedan afuera el suplemento del 82 %, los bonos, el aguinaldo, la zona austral, las asignaciones, los retroactivos y los descuentos. La Reparación Histórica la ubica la persona.",
+        "norma": "Ley 24.241 arts. 17 y 125 · Ley 24.463 art. 9",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/node/38916",
+        "issue": 15
+      }
+    ]
+  }
+}
