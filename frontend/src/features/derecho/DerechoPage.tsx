@@ -53,6 +53,7 @@ import { DifferentialSection } from '../caso/DifferentialSection'
 import { differentialLabels, type DifferentialRegime } from '../caso/differentialRegime'
 import { HistoryDocumentInput } from '../caso/HistoryDocumentInput'
 import { importServiceRows } from '../caso/historyCsv'
+import { differentialNote } from '../caso/differentialDraft'
 import { useDifferentialDraft } from '../caso/useDifferentialDraft'
 import { OtherBenefitsField } from '../garantias/OtherBenefitsField'
 import { HaberModulo } from '../haber-inicial/HaberModulo'
@@ -419,7 +420,7 @@ export function DerechoPage() {
   const differential = useDifferentialDraft({
     services,
     changeService: (index, change) => setServices((rows) => rows.map((row, pos) => (pos === index ? { ...row, ...change } : row))),
-    enabled: caseDetails.prestacion === 'jubilacion_ordinaria',
+    proratesAll: caseDetails.prestacion === 'jubilacion_ordinaria',
   })
 
   const mutation = useMutation({
@@ -440,7 +441,6 @@ export function DerechoPage() {
   const hasServiceErrors = Object.keys(errors).some((key) => key.startsWith('servicios.'))
   const showServicesList = servicesOpen ?? (services.length <= 2 || hasServiceErrors)
   const hasDifferential = services.some((row) => row.regimen_diferencial)
-  const canUseDifferential = caseDetails.prestacion === 'jubilacion_ordinaria'
 
   function addServiceRows<T>(added: T[], set: (update: (rows: Row<T>[]) => Row<T>[]) => void) {
     set((rows) => {
@@ -487,7 +487,7 @@ export function DerechoPage() {
       otras_prestaciones: caseDetails.otras_prestaciones,
       fecha_diagnostico: caseDetails.prestacion === 'jubilacion_ley_27675' ? caseDetails.fecha_diagnostico : undefined,
     })
-    const useDiff = hasDifferential && canUseDifferential
+    const useDiff = hasDifferential
     const normalizedServices = services.map((row): ServiceInput => {
       const clean: ServiceInput & { id?: number } = normalizeServiceMoratoria({ ...row })
       delete clean.id
@@ -924,8 +924,9 @@ export function DerechoPage() {
             }}
           />
 
-          {canUseDifferential && hasDifferential && (
+          {hasDifferential && (
             <DifferentialSection
+              note={differentialNote(caseDetails.prestacion, 'general')}
               draft={differential}
               sex={caseDetails.afiliado.sexo}
               errors={errors}

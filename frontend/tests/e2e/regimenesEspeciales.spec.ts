@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures'
 import {
-  calculateBonus, calculateDeduction, calculateGeneral, calculateMagistrate, calculateProration, calculateSimultaneity, calculateTitle,
-  expectBonus, expectDeduction, expectGeneral, expectMagistrate, expectProration, expectSimultaneity, expectTitle,
+  calculateBonus, calculateDeduction, calculateDifferential, calculateGeneral, calculateMagistrate, calculateProration, calculateSimultaneity, calculateTitle,
+  expectBonus, expectDeduction, expectDifferential, expectGeneral, expectMagistrate, expectProration, expectSimultaneity, expectTitle,
 } from './regimenesEspeciales'
 
 // T-56 (#176) contra Prism: cada modalidad pide su ejemplo del contrato.
@@ -53,4 +53,13 @@ test('sin los años docentes ofrece el régimen general, también en un teléfon
   expect(response.request().headers().prefer).toBe('example=docente_por_el_regimen_general')
   await expectGeneral(page)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+})
+
+// T-168: docente con servicios diferenciales, desde un teléfono.
+test('12 años docentes, 10 en una mina y 8 comunes se prorratean entre los tres', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const response = await calculateDifferential(page)
+  expect(response.request().headers().prefer).toBe('example=docente_con_diferenciales')
+  await expectDifferential(page)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })

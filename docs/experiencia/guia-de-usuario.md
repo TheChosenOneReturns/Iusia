@@ -214,7 +214,7 @@ A la derecha, la **ficha en carga** resume lo cargado (prestación, criterio, pe
 2. **Prestación y fechas:** prestación (jubilación ordinaria, prestación por edad avanzada o jubilación especial de la Ley 27.675), criterio de actualización (**Coeficientes oficiales** o **ISBIC judicial**), período de alta y fecha de cese.
    - Con la **jubilación especial (Ley 27.675)** se piden también la **fecha de la solicitud** y la **fecha del diagnóstico**. Exige 50 años de edad y 10 desde el diagnóstico, contados a la solicitud, y 20 de servicios. El haber es el general.
    - No hace falta decir cuál es la enfermedad. La fecha del diagnóstico queda en la solicitud del caso: la llevan el archivo que descargás y el PDF sellado, como adjunto. Tenelo en cuenta antes de mandarlos a otra persona.
-   - No se combina con un régimen especial ni con servicios diferenciales.
+   - No se combina con un régimen especial. Los servicios diferenciales cuentan como cualquier otro con aportes.
 3. **Datos del afiliado:** sexo a efectos del régimen, fecha de nacimiento y, si corresponden, hijos (para el cómputo por hijos y las tareas de cuidado).
 4. **Régimen de jubilación:** general o especial (docente, docente universitario, investigador, Magistratura y Ministerio Público, Servicio Exterior). Un régimen especial pide sus datos propios:
    - la **base del haber del régimen**: la remuneración del cargo al cese (docente, universitario, investigador) o el promedio de las últimas 120 remuneraciones (magistratura y servicio exterior), con la remuneración del cargo al cese como límite opcional;
@@ -237,6 +237,9 @@ A la derecha, la **ficha en carga** resume lo cargado (prestación, criterio, pe
 - **Construcción** y **rural** muestran las reglas de su única actividad, sin elegir.
 - En construcción y discapacidad aparece la **fecha de la solicitud** (opcional), porque la ventana de servicios puede terminar en el cese o en la solicitud.
 - Los servicios simultáneos se cargan tal cual: el motor cuenta cada día una sola vez.
+- **Servicios diferenciales en otras prestaciones.** Marcalos igual:
+  - en la **edad avanzada**, la **Ley 27.675** y los regímenes de **universitarios, investigadores, magistrados y Servicio Exterior**, cuentan como cualquier otro servicio con aportes;
+  - en el **docente**, si los años docentes no alcanzan, se prorratean con ellos: cada régimen entra con su edad y sus años. En «Años de servicios en el régimen» poné solo los docentes, sin los diferenciales.
 - **Qué cubren los servicios** muestra, antes de calcular, los meses con aportes, los huecos, los meses con más de un trabajo y los importes que faltan. Un hueco puede ser un trabajo sin cargar: revisalo, o mirá en Moratoria si se puede regularizar. Cuenta meses cargados; si alcanzan para jubilarse lo dice el cálculo.
 - **Importar servicios desde CSV** suma filas desde un archivo con columnas `desde`, `hasta`, `tipo` y `con_aportes` (sí o no); `regimen_diferencial` y `moratoria` son opcionales.
 

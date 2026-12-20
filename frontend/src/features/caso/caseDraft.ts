@@ -209,7 +209,7 @@ export function prepareCase(
   const differential = services.servicios.some((row) => row.regimen_diferencial)
   return {
     ...caseDetails,
-    afiliado: !differential && affiliate.sexo === 'mujer' && hijos && Object.values(hijos).some((value) => value !== undefined)
+    afiliado: (!differential || caseDetails.prestacion === 'jubilacion_ley_27675') && affiliate.sexo === 'mujer' && hijos && Object.values(hijos).some((value) => value !== undefined)
       ? { ...affiliate, hijos }
       : affiliate,
     servicios: services.servicios.map(normalizeServiceMoratoria),

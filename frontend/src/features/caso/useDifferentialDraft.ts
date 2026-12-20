@@ -10,16 +10,17 @@ import { manualActivity, usesRequestDate, type ActivityChoice, type Differential
  * Las actividades diferenciales de la carga (contratos T-48, T-121 y T-139): qué régimen y qué actividad tiene cada
  * servicio, y lo que viaja a la API. La actividad se elige para todo el régimen o, en tareas penosas, para cada servicio.
  */
-export function useDifferentialDraft({ services, changeService, enabled }: {
+export function useDifferentialDraft({ services, changeService, proratesAll }: {
   services: readonly (ServiceInput & { id: number })[]
   changeService: (index: number, change: Partial<ServiceInput>) => void
-  enabled: boolean
+  /** La jubilación ordinaria del régimen general: la única que evalúa discapacidad y ceguera sobre todos los servicios. */
+  proratesAll: boolean
 }) {
   const [thresholdsByRegime, setThresholdsByRegime] = useCaseField<Partial<Record<DifferentialRegime, Thresholds>>>('carga.requisitos', {})
   const [activityByRegime, setActivityByRegime] = useCaseField<Partial<Record<DifferentialRegime, ActivityChoice>>>('carga.actividad', {})
   const [storedPerService, setPerService] = useCaseField<boolean | undefined>('carga.actividadPorServicio', undefined)
   const regimes = [...new Set(services.flatMap((service) => service.regimen_diferencial ? [service.regimen_diferencial] : []))]
-  const catalog = useDifferentialCatalog(enabled && regimes.length > 0)
+  const catalog = useDifferentialCatalog(regimes.length > 0)
 
   const thresholdsOf = (regime: DifferentialRegime) => thresholdsByRegime[regime] ?? emptyThresholds
   function choiceOf(regime: DifferentialRegime): ActivityChoice {
@@ -65,7 +66,7 @@ export function useDifferentialDraft({ services, changeService, enabled }: {
       }
       setPerService(next)
     },
-    choiceIssues: (sex: string) => choiceIssues(rows, { perService, sex }),
+    choiceIssues: (sex: string) => choiceIssues(rows, { perService, sex, proratesAll }),
     modalityIssues: () => modalityIssues(rows),
     payload: () => differentialPayload(services, rows, thresholdsOf),
   }

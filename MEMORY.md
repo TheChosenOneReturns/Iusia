@@ -26,6 +26,13 @@ Reglas:
 
 ## Claude
 
+### 2026-12-20 · humano/t168-frontend-combinaciones · cargar servicios diferenciales en cualquier prestación (T-168, #460, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-166 y T-167: es la que se mergea, con «Create a merge commit».
+- **Decisión:** el régimen del servicio se elige siempre, también en Derecho. Una nota dice qué efecto tiene en lo que se pidió (`differentialNote`, DESIGN.md §21.1ae).
+- **Arreglo:** con servicios diferenciales, los años por hijos viajan en la Ley 27.675, que los cuenta.
+- **Verificación:** 751 unitarias, 74 e2e con Prism, 54 con FastAPI y el piloto, 20 de 20.
+
 ### 2026-12-20 · claude/t167-backend-combinaciones · el motor combina diferenciales con los demás regímenes (T-167, #460)
 
 - **Decisión:** el prorrateo docente usa la cuenta de varias actividades (`motor/computo_diferencial.py`): el docente es una clase más, con 60 o 57 años y 25 o 30 de servicios. Ejemplo: 8 años comunes, 12 docentes y 10 en una mina son 34 años y 4 meses equivalentes, y la edad exigida a una mujer baja a 54 años y 6 meses.

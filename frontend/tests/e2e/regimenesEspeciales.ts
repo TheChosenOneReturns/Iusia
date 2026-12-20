@@ -5,8 +5,10 @@ import magistrateRequest from '../../../contracts/ejemplos/haber-inicial-magistr
 import simultaneityRequest from '../../../contracts/ejemplos/haber-inicial-universitaria-simultanea.solicitud.json' with { type: 'json' }
 import prorationRequest from '../../../contracts/ejemplos/haber-inicial-docente-prorrateo.solicitud.json' with { type: 'json' }
 import generalRequest from '../../../contracts/ejemplos/haber-inicial-docente-general.solicitud.json' with { type: 'json' }
+import differentialRequest from '../../../contracts/ejemplos/haber-inicial-docente-diferencial.solicitud.json' with { type: 'json' }
 import bonusRequest from '../../../contracts/ejemplos/haber-inicial-docente-bonificacion.solicitud.json' with { type: 'json' }
 import { archivoDePlanilla } from './planilla'
+import { pickActivity } from './regimenesDiferenciales'
 
 /**
  * Recorridos de T-56 (#176) y T-132 con las solicitudes de los ejemplos de T-50 y T-130. Los usan `regimenesEspeciales.spec.ts`
@@ -18,7 +20,8 @@ type SpecialExample = {
   periodo_alta: string
   fecha_cese: string
   afiliado: { sexo: string; fecha_nacimiento: string }
-  servicios: { desde: string; hasta: string; tipo: string; con_aportes: boolean }[]
+  servicios: { desde: string; hasta: string; tipo: string; con_aportes: boolean; regimen_diferencial?: string }[]
+  actividad_diferencial?: string
   promedio_actualizado: string
   regimen: string
   regimen_especial: {
@@ -41,6 +44,7 @@ export const specialExamples = {
   magistrate: magistrateRequest.value as SpecialExample,
   proration: prorationRequest.value as SpecialExample,
   general: generalRequest.value as SpecialExample,
+  differential: differentialRequest.value as SpecialExample,
   bonus: bonusRequest.value as SpecialExample,
   /** Con simultaneidad la API no evalúa el último cese, así que la carga no lo pide ni lo manda. */
   simultaneity: {
@@ -56,7 +60,7 @@ const kpi = (page: Page, regime: string, label: string) =>
   specialRegion(page, regime).locator('.verdict-kpi').filter({ has: page.getByText(label, { exact: true }) }).locator('dd')
 
 /** Carga el caso: datos, régimen (con `fillRegime`), servicios por CSV y el promedio. */
-async function loadCase(page: Page, input: SpecialExample, fillRegime: () => Promise<void>) {
+async function loadCase(page: Page, input: SpecialExample, fillRegime: () => Promise<void>, fillServices?: () => Promise<void>) {
   await page.goto('/caso')
   await page.getByLabel(/^Período de alta/).fill(input.periodo_alta)
   await page.getByLabel(/^Fecha de cese/).fill(input.fecha_cese)
@@ -76,10 +80,11 @@ async function loadCase(page: Page, input: SpecialExample, fillRegime: () => Pro
 
   await (await archivoDePlanilla(page, 'servicios')).setInputFiles({
     name: 'servicios.csv', mimeType: 'text/csv',
-    buffer: Buffer.from(['desde;hasta;tipo;con_aportes', ...input.servicios.map(({ desde, hasta, tipo, con_aportes }) =>
-      [desde, hasta, tipo, con_aportes ? 'sí' : 'no'].join(';'))].join('\n')),
+    buffer: Buffer.from(['desde;hasta;tipo;con_aportes;regimen_diferencial', ...input.servicios.map(({ desde, hasta, tipo, con_aportes, regimen_diferencial }) =>
+      [desde, hasta, tipo, con_aportes ? 'sí' : 'no', regimen_diferencial ?? ''].join(';'))].join('\n')),
   })
-  await expect(page.getByRole('group', { name: `Servicio ${input.servicios.length}`, exact: true })).toBeVisible()
+  if (input.servicios.length <= 2) await expect(page.getByRole('group', { name: `Servicio ${input.servicios.length}`, exact: true })).toBeVisible()
+  await fillServices?.()
   await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByLabel('Simular con promedio ya actualizado').check()
   await page.getByLabel(/^Promedio actualizado/).fill(money(input.promedio_actualizado))
@@ -189,6 +194,18 @@ export async function calculateGeneral(page: Page) {
   return calculate(page, input)
 }
 
+/** 12 años docentes, 10 en una mina y 8 en un comercio: cada clase entra con los límites de su régimen (T-166). */
+export async function calculateDifferential(page: Page) {
+  const input = specialExamples.differential
+  await loadCase(page, input, async () => {
+    await page.getByLabel(/^Remuneración del cargo al cese/).fill(money(input.regimen_especial.remuneracion_cargo!))
+  }, async () => {
+    await expect(page.getByText(/se prorratean con ellos, con la edad y los años de su régimen/)).toBeVisible()
+    await pickActivity(page, 'socavon', /^Minas subterráneas/)
+  })
+  return calculate(page, input)
+}
+
 /** 23 años docentes, 6 en educación especial. Antes, más años que los del régimen se marcan sin llamar a la API. */
 export async function calculateBonus(page: Page) {
   const input = specialExamples.bonus
@@ -209,6 +226,13 @@ export async function expectProration(page: Page) {
   await expect(requirements).toContainText('se exigen 58 años y 2 meses por el prorrateo')
   await expect(page.getByText(/Cambian los requisitos, no el porcentaje/)).toBeVisible()
   await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toContainText('$ 1.312.000,00')
+}
+
+export async function expectDifferential(page: Page) {
+  const requirements = page.getByRole('region', { name: 'Requisitos' })
+  await expect(requirements).toContainText('8 comunes + 12 docentes × 30 / 25 + 10 diferenciales × 30 / 25 = 34 años y 4 meses equivalentes; se exigen 30.')
+  await expect(requirements).toContainText('se exigen 54 años y 6 meses por el prorrateo')
+  await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).not.toContainText('No cumple los requisitos')
 }
 
 export async function expectGeneral(page: Page) {

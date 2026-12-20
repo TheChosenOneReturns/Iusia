@@ -88,7 +88,14 @@ const caseData = (request: CaseRequest, prestacion: CaseRequest['prestacion'] = 
 const services = (request: CaseRequest) => request.servicios.map((service, id) => ({ ...service, id }))
 const benefit = () => screen.getByLabelText(/^Prestación/, { selector: 'select' })
 const next = (name = 'Continuar') => fireEvent.click(screen.getByRole('button', { name: new RegExp('^' + name) }))
-const fill = (label: RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+
+describe('T-168 · años por hijos con un servicio diferencial', () => {
+  it('viajan en la Ley 27.675, que los cuenta, y no en la ordinaria diferencial', () => {
+    const rural = { ...children, servicios: children.servicios.map((service) => ({ ...service, regimen_diferencial: 'rural' as const })) }
+    expect(build(rural).afiliado.hijos).toEqual(children.afiliado.hijos)
+    expect(build({ ...rural, prestacion: 'jubilacion_ordinaria', fecha_diagnostico: undefined }).afiliado.hijos).toBeUndefined()
+  })
+})
 
 describe('T-135 · carga de la jubilación de la Ley 27.675', () => {
   it('pide las dos fechas solo con esa prestación y esconde los regímenes que la API no combina', () => {
@@ -123,16 +130,13 @@ describe('T-135 · carga de la jubilación de la Ley 27.675', () => {
     expect(screen.getByLabelText(/^Fecha del diagnóstico/)).not.toHaveDisplayValue(/2014/)
   })
 
-  it('rechaza un servicio que quedó como diferencial', async () => {
+  it('acepta un servicio diferencial y dice que cuenta como cualquier otro (T-168)', async () => {
     renderWizard({
       'carga.paso': 1, 'carga.datos': { ...caseData(plain), fecha_diagnostico: plain.fecha_diagnostico },
       'carga.fechaSolicitud': plain.fecha_solicitud,
       'carga.servicios': [{ ...services(plain)[0], regimen_diferencial: 'rural' }],
     })
-    next()
-    expect(await screen.findByText(/no se combina con servicios diferenciales/)).toBeInTheDocument()
-    fill(/^Régimen del servicio/, '')
-    expect(screen.queryByLabelText(/^Régimen del servicio/)).not.toBeInTheDocument()
+    expect(screen.getByText(/estos servicios cuentan como cualquier otro con aportes/)).toBeInTheDocument()
     next()
     expect(await screen.findByRole('heading', { name: 'Remuneraciones' })).toBeInTheDocument()
   })
