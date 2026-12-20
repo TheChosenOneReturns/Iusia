@@ -409,6 +409,12 @@ def _ley_27675(s: SolicitudHaberInicial, calcular) -> Via:
     )
 
 
+NOTA_27675_CON_REGIMEN = (
+    "Con los años de un régimen especial también puede cobrar su suplemento (Res. SSS 42/2022 "
+    "art. 3): calculalo en la carga con la Ley 27.675 y ese régimen."
+)
+
+
 def encuadrar(
     s: SolicitudHaberInicial,
     datos: Mapping[RegimenEspecial, DatosRegimenEspecial],
@@ -437,7 +443,10 @@ def encuadrar(
                 raise
             no_aplican.append(NoAplica(regimen, str(error)))
     if s.fecha_diagnostico is not None:
-        vias.append(_ley_27675(s, calcular))
+        via = _ley_27675(s, calcular)
+        if especiales:
+            via = replace(via, notas=(*via.notas, NOTA_27675_CON_REGIMEN))
+        vias.append(via)
     avanzada = replace(ordinaria, prestacion="edad_avanzada")
     vias.append(_de_alternativa("edad_avanzada", avanzada, calcular(avanzada)))
     vias.append(_de_puam(alternativa_puam(ordinaria, haber_minimo)))

@@ -25,7 +25,7 @@ from motor.ley_27675 import (
     AVISO_SERVICIOS,
     PRESTACION,
 )
-from motor.tipos import DatosRegimenEspecial, Hijos
+from motor.tipos import Hijos
 from tablas import cargar_montos
 from tests.contrato import ejemplo, errores_contra
 
@@ -201,18 +201,6 @@ def test_la_ordinaria_no_sugiere_la_ley_27675(noviembre):
         ({"fecha_diagnostico": date(1974, 5, 19)}, "fecha_diagnostico", "nacimiento"),
         ({"prestacion": "jubilacion_ordinaria"}, "fecha_diagnostico", "solo va con"),
         ({"prestacion": "edad_avanzada"}, "fecha_diagnostico", "solo va con"),
-        (
-            {
-                "regimen": "docente",
-                "regimen_especial": DatosRegimenEspecial(
-                    base=Decimal("1600000.00"),
-                    anios_servicios_regimen=25,
-                    anios_frente_a_alumnos=25,
-                ),
-            },
-            "prestacion",
-            "no se combina",
-        ),
     ],
 )
 def test_rechaza_datos_incoherentes(noviembre, cambios, campo, mensaje):
@@ -240,14 +228,6 @@ def test_reproduce_los_ejemplos_dorados(cliente, nombre):
     [
         {"fecha_diagnostico": None},
         {"prestacion": "jubilacion_ordinaria"},
-        {
-            "regimen": "docente",
-            "regimen_especial": {
-                "remuneracion_cargo": "1600000.00",
-                "anios_servicios_regimen": 25,
-                "anios_frente_a_alumnos": 25,
-            },
-        },
     ],
 )
 def test_la_api_rechaza_datos_incoherentes(cliente, cambios):

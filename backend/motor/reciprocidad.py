@@ -53,6 +53,9 @@ NORMA_POR_SU_CUENTA = "Res. SSS 363/81 art. 13"
 URL_363 = "https://www.argentina.gob.ar/normativa/nacional/norma-61660/texto"
 
 REQUISITO_CAJA = "Caja otorgante"
+CON_EL_CONVENIO = ("jubilacion_ordinaria", "jubilacion_ley_27675")
+"""Las jubilaciones del régimen general en que rige la Res. SSS 363/81: la ordinaria (art. 1) y la
+de la Ley 27.675, que la Res. SSS 42/2022 art. 2 remite a ese convenio."""
 PASO_CAJA = "Caja otorgante"
 PASO_PROPORCION = "Proporción a cargo de ANSES"
 ANIOS_PARA_OTORGAR = 10
@@ -441,12 +444,13 @@ def repartir_entre_cajas(
         return s, _la_de_mas_anios(s.servicios)
     sin = replace(s, servicios=sin_aportes(s.servicios, lambda x: x.caja != "profesional"))
     por_anios = _la_de_mas_anios(sin.servicios)
-    if s.prestacion != "jubilacion_ordinaria" or s.regimen != "general":
+    if s.prestacion not in CON_EL_CONVENIO or s.regimen != "general":
         return sin, _sin_la_profesional(
             s.servicios,
             por_anios,
             "Los servicios en la caja profesional no se cuentan: el convenio de la Res. SSS 363/81 "
-            "es para la jubilación ordinaria (art. 1).",
+            "es para la jubilación ordinaria (art. 1), también la de la Ley 27.675 (Res. SSS "
+            "42/2022 art. 2), y no para la edad avanzada ni un régimen especial.",
         )
     if (por_anios is None or por_anios.otorga != "otra_caja") and cumple(sin):
         return sin, _sin_la_profesional(

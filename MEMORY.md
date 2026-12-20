@@ -26,6 +26,19 @@ Reglas:
 
 ## Claude
 
+### 2026-12-20 · claude/t179-motor-ley-27675-especial · motor de la Ley 27.675 con un régimen especial (T-179, #476)
+
+- **Decisión:** `ley_27675.con_regimen_especial` arma los requisitos: los de la ley y los del régimen sin «Edad». El haber es el de `aplicar_regimen_especial`, igual que en la ordinaria del régimen.
+- **Decisión:** si no se cumple, las alternativas empiezan por la ordinaria del mismo régimen. Si esa se cumple, sigue solo la PUAM; si no, las del régimen general.
+- **Decisión:** con una caja profesional, la Ley 27.675 usa el convenio de la Res. SSS 363/81 (Res. SSS 42/2022 art. 2). Antes contaba solo los servicios de la reciprocidad. Es lo único que cambia respuestas que ya existían.
+- **Decisión:** el encuadre suma una nota en la vía de la Ley 27.675 cuando hay regímenes especiales. No calcula la vía combinada.
+- **Decisión:** `VERSION_MOTOR` pasa a 1.13.0.
+- **Verificación:**
+  - 3.008 pruebas y ruff.
+  - 8.000 haberes iniciales y 3.000 retiros y pensiones al azar dan lo mismo que el motor 1.12.0.
+  - 3.000 casos al azar de la Ley 27.675 con los cinco regímenes: el haber es el de la ordinaria del régimen, y los requisitos, los de la ley más los del régimen sin la edad.
+- **No verificado:** contra un caso resuelto por ANSES.
+- **Pendiente para la otra parte:** la pantalla de T-180 puede llamar al backend real.
 ### 2026-12-20 · claude/t178-contrato-ley-27675-especial · la Ley 27.675 con un régimen especial (T-178, #476)
 
 - **Contexto:** sigue el plan de `docs/combinacion-de-regimenes.md` (#397), a pedido del humano. La Ley 27.675 con un régimen especial respondía 422.
