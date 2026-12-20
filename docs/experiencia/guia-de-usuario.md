@@ -230,6 +230,7 @@ A la derecha, la **ficha en carga** resume lo cargado (prestación, criterio, pe
 ### Paso 2 · Servicios
 
 - Cada servicio tiene desde, hasta, tipo (relación de dependencia, autónomo, casas particulares), si tiene aportes y, si corresponde, un **régimen diferencial** (tareas penosas, construcción, rural, discapacidad, ceguera) o la marca **por moratoria**.
+- **Régimen del servicio** también tiene los regímenes especiales: docente, docente universitario, investigador, Magistratura y Ministerio Público, y Servicio Exterior. Marcalo aunque todavía no sepas qué régimen conviene. En los docentes, indicá si fue **frente a alumnos**.
 - Con servicios de **tareas penosas, discapacidad o ceguera**, elegí la **actividad del régimen** del catálogo oficial. La tarjeta de la actividad muestra la edad, los años, el método, la modalidad de los servicios y cada regla con su norma y su fuente. Si la actividad no está, **Otra actividad** te deja cargar la edad y los años de su norma. Si el catálogo no responde, queda «Otra actividad» y **Volver a consultar el catálogo**.
 - Si la persona trabajó en **dos tareas penosas distintas**, por ejemplo como camionero y después en una mina, marcá **Los servicios son de actividades distintas** y elegí la de cada servicio. También podés mezclar regímenes, por ejemplo construcción y tareas penosas. La edad y los años se prorratean entre todas. Discapacidad y ceguera no se combinan con otra.
 - **Aeronavegantes:** cargá las horas de vuelo que certifica la ANAC, en la función que correspondió. Suman años para llegar a los requisitos, no para el haber.
@@ -257,6 +258,22 @@ Muestra la solicitud completa tal como viajará al motor. Desde ahí podés **de
 **Si algo falla:** el resumen de errores te lleva al campo. Si el motor rechaza la solicitud, el formulario queda como estaba y muestra el motivo.
 
 ---
+
+## Comparar regímenes (`/encuadre`)
+
+Sirve cuando no sabés qué régimen conviene, o cuando la persona trabajó en más de uno.
+
+1. En la carga, marcá el **régimen del servicio** en cada servicio y dejá **Régimen general** en los datos del caso.
+2. Llegá hasta la **revisión** y tocá **Compará todas las vías con estos mismos datos**. También está en el menú.
+3. Si hay servicios docentes, judiciales u otros especiales, Iusia pide la **remuneración del cargo** o el **promedio**. Es opcional: sin ese importe evalúa los requisitos, pero no el haber.
+4. Tocá **Comparar regímenes**.
+
+Cada tarjeta es una vía: el régimen general (con los límites de los servicios diferenciales, si hay), cada régimen especial, la Ley 27.675 si cargaste un diagnóstico, la edad avanzada y la PUAM.
+
+- **La que más paga** es la de mayor haber entre las que se cumplen. Es un dato, no una recomendación: ninguna norma que leímos obliga a ANSES a otorgarla, y las notas dicen con qué es incompatible cada una.
+- **Falta un dato** no quiere decir que no cumpla: cargalo y volvé a comparar.
+- **Los años de cada régimen** salen de los servicios marcados, enteros y hacia abajo. La tarjeta dice cuántos contó.
+- **Ver el cálculo completo** abre el haber de esa vía con toda su trazabilidad y deja la carga en ese régimen.
 
 ## Haber inicial (`/haber-inicial`)
 

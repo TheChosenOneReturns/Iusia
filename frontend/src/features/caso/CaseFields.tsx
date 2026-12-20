@@ -96,9 +96,12 @@ type SelectProps<Key extends string> = FieldInfo & {
   value: string
   onChange: (value: Key) => void
   emptyLabel?: string
+  /** Las opciones en grupos. Sin nombre, van sueltas. */
+  groups?: { label?: string; keys: Key[] }[]
 }
 
-export function CaseSelect<Key extends string>({ options, value, onChange, emptyLabel, ...info }: SelectProps<Key>) {
+export function CaseSelect<Key extends string>({ options, value, onChange, emptyLabel, groups, ...info }: SelectProps<Key>) {
+  const option = (key: Key) => <option key={key} value={key}>{options[key]}</option>
   return (
     <div className="grid min-w-0 content-start gap-1">
       <FieldLabel {...info} />
@@ -110,7 +113,9 @@ export function CaseSelect<Key extends string>({ options, value, onChange, empty
           className={controlStyle}
         >
           {emptyLabel && <option value="">{emptyLabel}</option>}
-          {(Object.keys(options) as Key[]).map((key) => <option key={key} value={key}>{options[key]}</option>)}
+          {groups
+            ? groups.map(({ label, keys }) => label ? <optgroup key={label} label={label}>{keys.map(option)}</optgroup> : keys.map(option))
+            : (Object.keys(options) as Key[]).map(option)}
         </select>
         <ChevronDown aria-hidden="true" size={18} className="campo-desplegable-chevron" />
       </div>

@@ -23,6 +23,8 @@ import { importPayRows, importServiceRows } from './historyCsv'
 import { HistoryDocumentInput } from './HistoryDocumentInput'
 import { moratoriumRegimes, zonasAustrales, type ZonaAustral } from './caseLabels'
 import { ControlDeServicios } from './ControlDeServicios'
+import { ServiceClassField } from './ServiceClassField'
+import { ShellLink } from '../../components/layout/ShellLink'
 import { controlarServicios, esTipoDeServicio } from './coberturaDeServicios'
 import { SpecialRegimeFields } from './SpecialRegimeFields'
 import {
@@ -48,7 +50,6 @@ import { OtherBenefitsField } from '../garantias/OtherBenefitsField'
  */
 const stepLabels: Record<number, string> = { 0: 'Datos del caso', 0.5: 'Régimen', 1: 'Servicios', 2: 'Remuneraciones', 3: 'Revisión' }
 const sexOptions = { mujer: 'Mujer', varon: 'Varón' }
-const serviceRegimeOptions = { '': 'Servicio común', ...differentialLabels }
 /** Qué ejemplo del contrato devuelve Prism para la solicitud armada (`initialExample`). */
 const mockExampleNotes = {
   jubilacion_ley_27675: 'Con la jubilación de la Ley 27.675, muestra el ejemplo de un varón de 52 años con 22 de servicios.',
@@ -306,6 +307,7 @@ function CaseReview({ request }: { request: CaseRequest }) {
               {service.moratoria && service.regimen_moratoria && ` (${moratoriumRegimes[service.regimen_moratoria]})`}
               {service.regimen_diferencial && ' · '
                 + (service.actividad_diferencial ? activityLabels[service.actividad_diferencial] : differentialLabels[service.regimen_diferencial])}
+              {service.regimen_especial && ` · ${regimeLabels[service.regimen_especial]}${service.frente_a_alumnos ? ' (frente a alumnos)' : ''}`}
               {service.declaracion_insalubridad && ` · Declarado insalubre el ${formatIsoDate(service.declaracion_insalubridad.fecha)}`}
             </li>
           ))}
@@ -432,12 +434,14 @@ export function CaseWizard({
     const sinAportes = services.length - conAportes
     const moratorias = services.filter((s) => s.moratoria).length
     const diferenciales = services.filter((s) => Boolean(s.regimen_diferencial)).length
+    const especiales = services.filter((s) => Boolean(s.regimen_especial)).length
     return {
       rango: validDates.length > 1 ? `${formatIsoDate(validDates[0])} al ${formatIsoDate(validDates[validDates.length - 1])}` : undefined,
       conAportes,
       sinAportes,
       moratorias,
       diferenciales,
+      especiales,
     }
   }, [services])
 
@@ -658,7 +662,7 @@ export function CaseWizard({
     clearErrorTrees(
       ...Object.keys(change).map((key) => 'servicios.' + index + '.' + key), 'servicios.' + index + '.hasta',
       // La moratoria y el tipo cambian lo que se le exige al régimen del servicio.
-      'servicios.' + index + '.regimen_diferencial',
+      'servicios.' + index + '.regimen_diferencial', 'servicios.' + index + '.regimen_especial',
       ...('regimen_diferencial' in change ? ['actividad_diferencial', 'fecha_solicitud', 'requisitos_diferenciales'] : []),
     )
     if ('regimen_diferencial' in change) clearErrors('servicios')
@@ -986,6 +990,9 @@ export function CaseWizard({
                       {servicesOverview.diferenciales > 0 && (
                         <span className="wizard-chip">{servicesOverview.diferenciales} diferencial</span>
                       )}
+                      {servicesOverview.especiales > 0 && (
+                        <span className="wizard-chip">{servicesOverview.especiales} de un régimen especial</span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1052,9 +1059,8 @@ export function CaseWizard({
                             value={esTipoDeServicio(service.tipo) ? service.tipo : ''}
                             emptyLabel={esTipoDeServicio(service.tipo) ? undefined : 'Elegí el tipo de servicio'}
                             error={errors['servicios.' + index + '.tipo']} onChange={(tipo) => changeService(index, { tipo })} />
-                          <CaseSelect<DifferentialRegime | ''> id={'servicio-regimen-' + service.id} label="Régimen del servicio" options={serviceRegimeOptions}
-                            value={service.regimen_diferencial ?? ''} error={errors['servicios.' + index + '.regimen_diferencial']}
-                            onChange={(value) => changeService(index, { regimen_diferencial: value || undefined })} />
+                          <ServiceClassField id={'servicio-regimen-' + service.id} service={service} errors={errors} path={'servicios.' + index}
+                            onChange={(change) => changeService(index, change)} />
                           <label className="flex min-h-12 items-center gap-2 self-end">
                             <input name={'con-aportes-' + service.id} type="checkbox" checked={service.con_aportes}
                               className="size-5 accent-accent"
@@ -1274,6 +1280,10 @@ export function CaseWizard({
       {step === 3 && request && (
         <>
           <CaseReview request={request} />
+          <p className="m-0 text-sm text-slate-700">
+            ¿No sabés qué régimen conviene?{' '}
+            <ShellLink to="/encuadre" className="text-link font-semibold">Compará todas las vías con estos mismos datos</ShellLink>
+          </p>
           {canCompare && (
             <label className="flex min-h-12 items-center gap-3 rounded-md border border-slate-200 p-3 text-sm font-medium">
               <input type="checkbox" checked={compare} disabled={calculation.isPending}

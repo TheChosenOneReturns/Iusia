@@ -26,6 +26,14 @@ Reglas:
 
 ## Claude
 
+### 2026-12-20 · humano/t171-frontend-encuadre · pantalla para comparar regímenes (T-171, #464, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-169 y T-170: es la que se mergea, con «Create a merge commit».
+- **Decisión:** «Régimen del servicio» reúne comunes, diferenciales y especiales en un solo campo (`ServiceClassField`), también en Derecho. La planilla de servicios acepta `regimen_especial` y `frente_a_alumnos`.
+- **Decisión:** la pantalla `/encuadre` (DESIGN.md §21.1ap) usa el caso de la carga y pregunta solo la base de cada régimen marcado. «Ver el cálculo completo» deja la carga en el régimen elegido.
+- **Decisión:** la comparación no se guarda con el caso: cada vía lleva la solicitud entera y el borrador crecería varias veces.
+- **Verificación:** 765 unitarias, 76 e2e con Prism, 55 con FastAPI y el piloto, 20 de 20.
+
 ### 2026-12-20 · claude/t170-backend-encuadre · el motor compara todas las vías (T-170, #464)
 
 - **Decisión:** `motor/encuadre.py` no agrega reglas: cada vía es el haber inicial con otra prestación u otro régimen, y recibe el cálculo ya armado, como el comparativo.
