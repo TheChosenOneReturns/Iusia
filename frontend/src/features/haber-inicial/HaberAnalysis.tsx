@@ -5,7 +5,7 @@ import { estadoVia, importeDeVia, requisitosDeVia } from '../derecho/evaluacionV
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay, NormBadge, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { formatPesos } from '../../lib/format'
-import { criterionLabels, equivalentYears, isEquivalence, percentText, routeLabels, supportLabels, thresholdText } from './haberLabels'
+import { criterionLabels, equivalentYears, isEquivalence, lossLabel, percentText, routeLabels, supportLabels, thresholdText } from './haberLabels'
 
 type HaberInicialResultado = components['schemas']['HaberInicialResultado']
 type Alternativa = components['schemas']['AlternativaPrestacion']
@@ -205,7 +205,7 @@ function ReclamoCard({ criterio }: { criterio: Criterio }) {
           <dd className="m-0 font-semibold tabular-amount text-judicial">+ {formatPesos(criterio.diferencia)}</dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-600">{criterio.criterio === 'sin_tope_maximo' || criterio.criterio === 'sin_tope_remuneracion_actualizada' ? 'Quita sobre el haber' : 'Quita sobre la PC'}</dt>
+          <dt className="text-xs text-slate-600">{lossLabel(criterio)}</dt>
           <dd className="m-0 font-semibold tabular-amount">{percentText(criterio.quita)}</dd>
         </div>
       </dl>

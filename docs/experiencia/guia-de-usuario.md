@@ -291,6 +291,8 @@ Aparece cuando un tope le bajó el haber y hay fallos que lo cuestionaron. Cada 
 
 Si el fallo no es de la Corte Suprema, la tarjeta dice **Fallos de cámara**. Si otro tribunal lo admite con alguna condición, la agrega como **Con condiciones** y dice si el caso la cumple. Es lo que pasa con **Sin el tope a la remuneración actualizada**: ANSES no deja que una remuneración, ya actualizada, pase la base imponible máxima del cese.
 
+**Sin el tope a la suma de trabajos simultáneos** aparece cuando en un mismo mes hubo dos empleos, o un empleo y aportes como autónomo, y ANSES limita la suma. La Corte Suprema lo rechazó para quien aportó por cada trabajo. Antes de usarlo, juntá los aportes de cada uno.
+
 ### Trazabilidad del cálculo
 
 Los pasos normativos, numerados. Cada paso muestra su nombre y su valor; **abrilo** para ver la fórmula, la norma y el enlace a la fuente oficial. **Expandir fórmulas** los abre todos. Al imprimir, todos salen abiertos.

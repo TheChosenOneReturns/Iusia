@@ -56,6 +56,7 @@ const mockExampleNotes = {
   docente_con_deduccion: 'Con cargos, muestra el ejemplo docente con dos cargos al cese, que paga la deducción del art. 9 ap. 2.',
   docente_con_titulo: 'Con título de ejecución, muestra el ejemplo docente cuya sentencia excluye la deducción.',
   magistrado_por_cargos: 'Para magistratura y servicio exterior, muestra el ejemplo del magistrado con dos cargos y el límite del cargo.',
+  servicios_simultaneos: 'Con trabajo en dependencia y como autónomo, muestra el ejemplo de 24 meses con las dos actividades.',
   universitaria_simultanea: 'Con simultaneidad, muestra el ejemplo de la profesora adjunta con 27 años simultáneos.',
   construccion_prorrateo_subsidiario: 'Con servicios en la construcción, muestra el ejemplo que no llega a los 144 meses de la ventana y se prorratea.',
   regimen_diferencial_rural: 'Para servicios rurales, muestra el ejemplo rural.',

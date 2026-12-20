@@ -26,6 +26,14 @@ Reglas:
 
 ## Claude
 
+### 2026-12-20 · humano/t156-frontend-simultaneos · dependencia y autónomo a la vez, en pantalla (T-156, #441, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-154 y T-155: es la que se mergea, con «Create a merge commit». [Relevo](docs/plan-maestro/relevos/2026-12-20-0748-E1-04.md).
+- **Decisión:** la planilla de las remuneraciones suma «Renta de autónomo» y «Excedente descontado» solo si algún mes tiene renta (DESIGN.md §21.1al).
+- **Decisión:** el reclamo de *Lohle* usa la tarjeta de los demás topes. Con la Historia Laboral importada ya funciona: separa a los empleadores de un mismo mes.
+- **Verificación:** 700 unitarias, 68 e2e con Prism, 51 con FastAPI y el piloto, 20 de 20.
+- **Pendiente:** informar el reclamo en el retiro y la pensión, y el punto 4 de #410.
+
 ### 2026-12-20 · claude/t155-backend-simultaneos · la fórmula del anexo III en el motor (T-155, #441)
 
 - **Decisión:** `motor/servicios.py` pasa de años por clase a `TiempoDelTramo`: el tiempo total, con cada día una vez, y el de cada clase. La PC, la PAP, los 35 años, los años diferenciales equivalentes y Derecho usan lo mismo.

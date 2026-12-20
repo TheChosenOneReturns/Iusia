@@ -1899,6 +1899,13 @@ Sobre el contrato T-139. El caso común, un régimen con una actividad, se carga
 - **En la planilla, la columna «¿Topeada?» distingue los dos topes:** «Sí» es el del mes; «Al cese», el de la remuneración ya actualizada; «Mes y cese», los dos. Una nota al pie lo explica solo si hay algún mes.
 - **Un resultado guardado con un motor anterior** no trae el tope y se muestra como siempre.
 
+### 21.1al Dependencia y autónomo a la vez (T-156)
+
+- **La fórmula nombra cada clase:** «388 meses en dependencia × $ … + 24 meses como autónomo × $ …». Llega así de la API y se muestra tal cual.
+- **El reclamo de *Lohle*** usa la misma tarjeta que los demás topes. Es de la Corte, así que lleva «Precedente» y no tiene umbral.
+- **En la planilla,** las columnas «Renta de autónomo» y «Excedente descontado» aparecen solo si algún mes tiene renta. Sin autónomo siguen siendo nueve columnas.
+- **En el resumen de las remuneraciones,** «Con excedente descontado» aparece solo si es mayor que cero.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |
