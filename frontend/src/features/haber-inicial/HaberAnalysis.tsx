@@ -1,11 +1,11 @@
-import { CheckCircle2, ChevronDown, Clock3, ExternalLink, Gavel, Signpost, XCircle } from 'lucide-react'
+import { CheckCircle2, ChevronDown, Clock3, ExternalLink, Gavel, Scale, Signpost, XCircle } from 'lucide-react'
 import type { components } from '../../api/schema'
 import { CondicionesVia } from '../derecho/CondicionesVia'
 import { estadoVia, importeDeVia, requisitosDeVia } from '../derecho/evaluacionVia'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { MoneyDisplay, NormBadge, StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { formatPesos } from '../../lib/format'
-import { criterionLabels, equivalentYears, isEquivalence, percentText, routeLabels, supportLabels } from './haberLabels'
+import { criterionLabels, equivalentYears, isEquivalence, percentText, routeLabels, supportLabels, thresholdText } from './haberLabels'
 
 type HaberInicialResultado = components['schemas']['HaberInicialResultado']
 type Alternativa = components['schemas']['AlternativaPrestacion']
@@ -191,7 +191,7 @@ function ReclamoCard({ criterio }: { criterio: Criterio }) {
         <h3 id={id} className="m-0 text-base font-semibold text-slate-900">{criterionLabels[criterio.criterio]}</h3>
         {criterio.alcanza_umbral !== undefined && (
           <StatusPill tone={criterio.alcanza_umbral ? 'warning' : 'prescribed'}>
-            {criterio.alcanza_umbral ? 'Llega al 15 %' : 'No llega al 15 %'}
+            {thresholdText(criterio)}
           </StatusPill>
         )}
       </div>
@@ -205,15 +205,21 @@ function ReclamoCard({ criterio }: { criterio: Criterio }) {
           <dd className="m-0 font-semibold tabular-amount text-judicial">+ {formatPesos(criterio.diferencia)}</dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-600">{criterio.criterio === 'sin_tope_maximo' ? 'Quita sobre el haber' : 'Quita sobre la PC'}</dt>
+          <dt className="text-xs text-slate-600">{criterio.criterio === 'sin_tope_maximo' || criterio.criterio === 'sin_tope_remuneracion_actualizada' ? 'Quita sobre el haber' : 'Quita sobre la PC'}</dt>
           <dd className="m-0 font-semibold tabular-amount">{percentText(criterio.quita)}</dd>
         </div>
       </dl>
       <p className="m-0 text-sm text-slate-700">{criterio.descripcion}</p>
       <p className="m-0 flex flex-wrap items-center gap-2 text-sm">
-        <StatusPill tone="judicial" icon={Gavel}>Precedente</StatusPill>
+        <StatusPill tone="judicial" icon={Gavel}>{criterio.respaldo ? supportLabels[criterio.respaldo] : 'Precedente'}</StatusPill>
         <span className="text-slate-800">{criterio.precedente}</span>
       </p>
+      {criterio.en_contra && (
+        <p className="m-0 flex flex-wrap items-center gap-2 text-sm">
+          <StatusPill tone="warning" icon={Scale}>Con condiciones</StatusPill>
+          <span className="text-slate-800">{criterio.en_contra}</span>
+        </p>
+      )}
       <div><NormBadge norma={criterio.norma} fuenteUrl={criterio.fuente_url} /></div>
     </article>
   )
@@ -291,7 +297,7 @@ function EquivalenciaCard({ criterio, anios }: { criterio: Criterio; anios: numb
 }
 
 /**
- * Los reclamos posibles con el haber de cada uno: los topes que la Corte declaró inconstitucionales en algún caso (T-82) y,
+ * Los reclamos posibles con el haber de cada uno: los topes que la Corte (T-82) o una cámara (T-151) declararon inconstitucionales en algún caso y,
  * aparte, los años diferenciales equivalentes en la PC y la PAP, que son de cámara y tienen fallos en contra (T-127).
  */
 export function JudicialCriteria({ result }: { result: HaberInicialResultado }) {
@@ -307,7 +313,9 @@ export function JudicialCriteria({ result }: { result: HaberInicialResultado }) 
           <h2 id="reclamos-heading" className="surface-heading m-0">Reclamos posibles</h2>
         </div>
         <p className="m-0 text-sm text-slate-700 prose-measure">
-          {topes.length > 0 && 'Topes que se aplicaron a este haber y que la Corte Suprema declaró inconstitucionales en algún caso. '}
+          {topes.length > 0 && (topes.some(({ respaldo }) => respaldo)
+            ? 'Topes que se aplicaron a este haber y que la Corte Suprema o una cámara federal declararon inconstitucionales en algún caso: cada tarjeta dice quién. '
+            : 'Topes que se aplicaron a este haber y que la Corte Suprema declaró inconstitucionales en algún caso. ')}
           No es lo que paga ANSES: sirve para evaluar un reclamo, que se resuelve caso por caso.
         </p>
       </div>

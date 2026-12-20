@@ -222,6 +222,21 @@ CASOS: dict[str, tuple[str, dict]] = {
             servicios=[_dependencia("1970-01-01", "2004-12-31")],
         ),
     ),
+    criterios.TOPE_AL_CESE_ANTES_DE_2009: (
+        "/v1/haber-inicial",
+        {
+            k: v
+            for k, v in _haber(
+                periodo_alta="2004-01",
+                fecha_cese="2003-12-31",
+                criterio_actualizacion="judicial_isbic",
+                afiliado={"sexo": "varon", "fecha_nacimiento": "1938-05-20"},
+                servicios=[_dependencia("1970-01-01", "2003-12-31")],
+                remuneraciones=[{"periodo": "1995-01", "monto": "4800.00"}],
+            ).items()
+            if k != "promedio_actualizado"
+        },
+    ),
     criterios.MINIMO_EN_EDAD_AVANZADA: (
         "/v1/haber-inicial",
         _haber(prestacion="edad_avanzada", promedio_actualizado="100000.00"),

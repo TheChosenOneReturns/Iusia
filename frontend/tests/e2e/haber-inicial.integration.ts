@@ -46,6 +46,8 @@ test('muestra el caso dorado y su trazabilidad contra FastAPI', async ({ page, r
   await expect(page).toHaveURL('/haber-inicial')
   const total = page.getByRole('region', { name: 'Haber inicial bruto informado' })
   await expect(total).toContainText('$ 1.253.182,22')
+  // La trazabilidad y las remuneraciones llegan plegadas (#411).
+  await page.getByRole('button', { name: /Trazabilidad del cálculo/ }).click()
   const traceRegion = page.getByRole('region', { name: 'Trazabilidad del cálculo' })
   const trace = traceRegion.getByRole('list', { name: 'Pasos del cálculo' }).getByRole('listitem')
   await expect(trace).toHaveCount(resultFixture.value.trazabilidad.length)
@@ -94,7 +96,8 @@ async function prepareHistoricalComparison(page: Page) {
     mimeType: 'text/csv',
     buffer: Buffer.from(['periodo;monto', ...salaries].join('\n')),
   })
-  await expect(page.getByRole('form', { name: 'Remuneraciones' }).getByText('120 remuneraciones')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Remuneraciones cargadas (120)' })).toBeVisible()
+  await page.getByRole('button', { name: 'Mostrar remuneraciones (120)' }).click()
   await page.getByRole('button', { name: 'Mostrar las 108 remuneraciones restantes' }).click()
   await expect(page.getByRole('group', { name: 'Remuneración 120', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Revisar solicitud' }).click()
@@ -122,15 +125,21 @@ test('compara el cese de 2015 con los mismos datos y permite exportarlo', async 
   const officialResult = await officialResponse?.json()
   expect(officialResult.anios_computados).toEqual({ pc: 14, pap: 21, total: 35 })
   expect(officialResult.advertencias.join(' ')).not.toContain('más de 35 años')
+  // La comparación es una sección con vistas: los importes y la trazabilidad del otro criterio (#411).
+  const toggle = page.getByRole('button', { name: /Comparación de criterios · Oficial ANSES vs Judicial ISBIC/ })
+  if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click()
+  await page.getByRole('tab', { name: /Importes/ }).click()
   const comparison = page.getByRole('table', { name: 'Importes para la misma historia laboral' })
   const total = comparison.getByRole('row', { name: /^Haber inicial bruto/ })
   await expect(total.getByRole('cell')).toHaveText(['$ 7.106,29', '$ 7.854,64'])
-  const judicialTrace = page.getByRole('region', { name: 'Trazabilidad · Criterio judicial ISBIC' })
+  await page.getByRole('tab', { name: 'Trazabilidad ISBIC' }).click()
+  const judicialTrace = page.getByRole('list', { name: 'Trazabilidad · Criterio judicial ISBIC' })
   await expect(judicialTrace).toContainText('Ley 26.417 art. 2')
   await expect(judicialTrace).toContainText('14 años antes del 01/07/1994 (PC, hasta 35) + 21 años desde esa fecha (PAP, sin tope)')
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Entregar', exact: true }).click()
-  await page.getByRole('button', { name: 'Descargar Excel' }).click()
+  // El detalle de las 120 remuneraciones tiene su propio «Descargar Excel».
+  await page.getByRole('group', { name: 'Exportar informe' }).getByRole('button', { name: 'Descargar Excel' }).click()
   const workbook = await download
   expect(workbook.suggestedFilename()).toBe('iusia-haber-inicial-2015-09.xlsx')
   await workbook.saveAs(testInfo.outputPath(workbook.suggestedFilename()))

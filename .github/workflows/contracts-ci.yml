@@ -96,9 +96,9 @@ jobs:
           jq -c .value contracts/ejemplos/liquidacion-ley-27426.solicitud.json | curl -sf -X POST "$base/v1/liquidacion" -H 'Content-Type: application/json' -H 'Prefer: example=ley_27426_curva_judicial' --data @- | jq -e '.meses[] | select(.periodo == "2024-03") | .haber_reajustado == .haber_judicial'
           jq -c .value contracts/ejemplos/liquidacion-pagos.solicitud.json | curl -sf -X POST "$base/v1/liquidacion" -H 'Content-Type: application/json' -H 'Prefer: example=pagos_y_aporte_inssjp' --data @- | jq -e '.totales.neto == "788734.46" and .imputacion_pagos.pagos[0].a_intereses == "44091.70"'
           jq -c .value contracts/ejemplos/liquidacion-zona-austral.solicitud.json | curl -sf -X POST "$base/v1/liquidacion" -H 'Content-Type: application/json' -H 'Prefer: example=zona_austral' --data @- | jq -e '.totales.bonificacion_zona_austral == "567493.37" and .meses[5].bonificacion_zona_austral == "104403.80"'
-          jq -c .value contracts/ejemplos/retiro-invalidez-zona-austral.solicitud.json | curl -sf -X POST "$base/v1/retiro-invalidez" -H 'Content-Type: application/json' -H 'Prefer: example=zona_austral' --data @- | jq -e '.bonificacion_zona_austral.monto == "639509.61" and .total_mensual == "2238283.63"'
+          jq -c .value contracts/ejemplos/retiro-invalidez-zona-austral.solicitud.json | curl -sf -X POST "$base/v1/retiro-invalidez" -H 'Content-Type: application/json' -H 'Prefer: example=zona_austral' --data @- | jq -e '.bonificacion_zona_austral.monto == "634296.74" and .total_mensual == "2220038.60"'
           jq -c .value contracts/ejemplos/pension-zona-austral.solicitud.json | curl -sf -X POST "$base/v1/pension" -H 'Content-Type: application/json' -H 'Prefer: example=zona_austral' --data @- | jq -e '.beneficiarios[0].bonificacion_zona_austral.monto == "272727.27" and (.beneficiarios[2] | has("bonificacion_zona_austral") | not)'
-          post /v1/retiro-invalidez retiro-invalidez.solicitud.json | jq -e '.haber_inicial == "1598774.02"'
+          post /v1/retiro-invalidez retiro-invalidez.solicitud.json | jq -e '.haber_inicial == "1585741.86"'
           post /v1/pension pension.solicitud.json | jq -e '.total_pensiones == "1500000.00"'
           jq -c .value contracts/ejemplos/retiro-invalidez-bono.solicitud.json | curl -sf -X POST "$base/v1/retiro-invalidez" -H 'Content-Type: application/json' -H 'Prefer: example=con_otra_prestacion' --data @- | jq -e '.bono_previsional.haber_considerado == "761414.50"'
           jq -c .value contracts/ejemplos/pension-bono.solicitud.json | curl -sf -X POST "$base/v1/pension" -H 'Content-Type: application/json' -H 'Prefer: example=con_bono' --data @- | jq -e '.bono_previsional.monto == "24158.46"'
@@ -149,7 +149,7 @@ jobs:
           # La versión sale del motor: si sube y no se rehacen los ejemplos, este control falla.
           version=$(sed -n 's/^VERSION_MOTOR = "\(.*\)"/\1/p' backend/motor/__init__.py)
           curl -sf "$base/v1/salud" | jq -e --arg v "$version" '$v != "" and .version_motor == $v and (.huella_datos | startswith("sha256:"))'
-          curl -sf "$base/v1/criterios" | jq -e '(.criterios | length) == 61 and all(.criterios[]; .estado == "pendiente" and .issue > 0)'
+          curl -sf "$base/v1/criterios" | jq -e '(.criterios | length) == 62 and all(.criterios[]; .estado == "pendiente" and .issue > 0)'
           post /v1/haber-inicial haber-inicial.solicitud.json | jq -e '[.criterios[].id] == ["PAP_DESDE_JULIO_1994"] and (.advertencias[-1] | contains("todavía no validó un previsionalista"))'
           curl -sf "$base/v1/datos/manifiesto" | jq -e '(.tablas | length) > 0 and (.huella_datos | test("^sha256:[0-9a-f]{64}$"))'
           sesion POST /v1/casos/caso_7f3a9c2e41/constancias constancia.solicitud.json | jq -e '.resultado.haber_inicial == "1253182.22" and (.firma | startswith("ed25519:"))'

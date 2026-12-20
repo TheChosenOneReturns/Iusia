@@ -23,6 +23,9 @@ from tablas.remuneraciones import (
 )
 
 CESE = date(2026, 10, 31)
+AL_CESE = Decimal("4861685.38")
+"""Base imponible máxima de noviembre de 2026, el mes en que adquiere el derecho quien cesa el
+31/10 (Res. ANSES 304/2026)."""
 
 
 @pytest.fixture(scope="module")
@@ -196,8 +199,11 @@ def test_promedio_de_120_meses_con_tope_y_actualizacion(fuente):
 
     esperado = (
         sum(
-            min(r.monto, fuente.base_imponible_maxima(r.periodo))
-            * fuente.coeficiente(r.periodo, CESE, "oficial")
+            min(
+                min(r.monto, fuente.base_imponible_maxima(r.periodo))
+                * fuente.coeficiente(r.periodo, CESE, "oficial"),
+                AL_CESE,
+            )
             for r in remuneraciones
         )
         / 120
@@ -239,8 +245,11 @@ def test_promedio_de_120_meses_salteando_inactividad_previa_al_cese(fuente):
     ultimas_120 = remuneraciones[-120:]
     esperado = (
         sum(
-            min(r.monto, fuente.base_imponible_maxima(r.periodo))
-            * fuente.coeficiente(r.periodo, CESE, "oficial")
+            min(
+                min(r.monto, fuente.base_imponible_maxima(r.periodo))
+                * fuente.coeficiente(r.periodo, CESE, "oficial"),
+                AL_CESE,
+            )
             for r in ultimas_120
         )
         / 120

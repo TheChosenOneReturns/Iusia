@@ -24,6 +24,9 @@ from motor.actualizacion import (
     INICIO_TOPE_REMUNERACIONES,
     FuenteDeActualizacion,
     SinCoeficientesCargados,
+    base_al_cese,
+    con_norma_del_tope,
+    marcar_tope_al_cese,
     texto_sin_sac,
 )
 from motor.especial_en_contingencia import (
@@ -173,6 +176,10 @@ class IngresoBase:
     meses_con_tope: int
     meses_autonomos: int
     meses_con_sac: int = 0
+    meses_con_tope_al_cese: int = 0
+    tope_al_cese: Decimal | None = None
+    sin_tope_al_cese: Decimal | None = None
+    """El IB sin el tope a la remuneración ya actualizada, si rigió en algún mes."""
 
 
 def ingreso_base(
@@ -200,8 +207,8 @@ def ingreso_base(
     if not meses:
         raise ErrorDeSolicitud(f"No hay remuneraciones entre {desde} y {hasta}.", "remuneraciones")
 
-    suma = Decimal(0)
     con_tope = 0
+    totales: dict[str, Decimal] = {}
     for periodo in meses:
         if periodo in dependencia:
             monto = dependencia[periodo]
@@ -209,13 +216,36 @@ def ingreso_base(
                 maxima = fuente.base_imponible_maxima(periodo)
                 if monto > maxima:
                     monto, con_tope = maxima, con_tope + 1
-            suma += monto * fuente.coeficiente(periodo, fecha_invalidez, criterio)
-        suma += autonomo.get(periodo, Decimal(0))
+            actualizado = monto * fuente.coeficiente(periodo, fecha_invalidez, criterio)
+        else:
+            actualizado = Decimal(0)
+        totales[periodo] = actualizado + autonomo.get(periodo, Decimal(0))
+
+    # La suma del mes ya actualizada tampoco pasa la base máxima de la fecha de la invalidez
+    # (Res. SSS 3/2021 art. 4 ap. 9, que lleva estas pautas al ingreso base).
+    topeables = [p for p in meses if p >= INICIO_TOPE_REMUNERACIONES]
+    al_cese = base_al_cese(fuente, fecha_invalidez) if topeables else None
+    limitados = [p for p in topeables if al_cese is not None and totales[p] > al_cese]
+    sin_tope = sum(totales.values(), Decimal(0))
+    suma = sin_tope - sum(
+        (totales[p] - al_cese for p in limitados if al_cese is not None), Decimal(0)
+    )
     con_sac = len({r.periodo for r in remuneraciones if r.sac and desde <= r.periodo <= hasta})
     if con_sac:
         criterios.aplicar(criterios.SAC_FUERA_DEL_PROMEDIO)
+    if limitados:
+        marcar_tope_al_cese(fecha_invalidez)
     return IngresoBase(
-        suma / len(meses), len(meses), desde, hasta, con_tope, len(autonomo), con_sac
+        suma / len(meses),
+        len(meses),
+        desde,
+        hasta,
+        con_tope,
+        len(autonomo),
+        con_sac,
+        len(limitados),
+        al_cese,
+        sin_tope / len(meses) if limitados else None,
     )
 
 
@@ -291,6 +321,14 @@ def paso_ingreso_base(
             f" ({ib.meses_autonomos} con rentas de referencia de autónomos, a valores "
             f"{_con('de', momento)} y sin actualizar)"
         )
+    if ib.sin_tope_al_cese is not None and ib.tope_al_cese is not None:
+        cuantos = ib.meses_con_tope_al_cese
+        formula += (
+            f"; en {'1 mes' if cuantos == 1 else f'{cuantos} meses'} lo actualizado se limitó a la "
+            f"base imponible máxima de la fecha {_con('de', momento)} "
+            f"({formato.pesos(ib.tope_al_cese)}); sin ese tope, "
+            f"{formato.pesos(ib.sin_tope_al_cese)}"
+        )
     if describir := getattr(fuente, "descripcion_coeficientes", None):
         formula += f"; {describir(fecha, criterio)}"
     norma_indice = getattr(fuente, "norma_indice", None)
@@ -298,6 +336,8 @@ def paso_ingreso_base(
     norma = f"Ley 24.241 arts. 97 y 9 · {indice}"
     if criterio == "judicial_isbic" and "ISBIC" not in indice:
         norma += " · ISBIC hasta 02/2009 (CSJN, Elliff y Blanco)"
+    if ib.meses_con_tope_al_cese:
+        norma = con_norma_del_tope(norma, fecha)
     valor = formato.redondear(ib.valor)
     cita = getattr(fuente, "cita_indice", None)
     texto_fuente, fuente_url = (

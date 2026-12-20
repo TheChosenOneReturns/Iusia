@@ -130,6 +130,7 @@
         "descripcion": "Los meses que se pueden regularizar empiezan en el primer mes con 18 años cumplidos, también en la Ley 24.476 y en la Unidad de Pago, que no lo fijan.",
         "norma": "Ley 27.705 art. 16 inc. c",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27705-380615/texto",
         "issue": 15
       },
       {
@@ -138,6 +139,7 @@
         "descripcion": "La ventana de la UCAP se cuenta con la edad cumplida: desde los 50 años la mujer y los 55 el varón, hasta antes de los 60 o los 65.",
         "norma": "Ley 27.705 art. 16 inc. a",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27705-380615/texto",
         "issue": 15
       },
       {
@@ -154,6 +156,7 @@
         "descripcion": "Los meses de la Ley 24.476 cuentan para el requisito de servicios y no para la PC ni la PAP, hasta cargar la renta de la categoría mínima de autónomos. Según su art. 5 son aportes y deberían sumar.",
         "norma": "Ley 24.476 art. 5",
         "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24476-30341/actualizacion",
         "issue": 15
       }
     ]

@@ -91,11 +91,16 @@ def anios(servicios, desde, hasta):
 
 
 def promedio_de(caso, criterio="oficial"):
-    """Promedio de las últimas 120 remuneraciones, con tope mensual y actualizadas al cese."""
+    """Promedio de las últimas 120 remuneraciones, con los dos topes y actualizadas al cese.
+
+    El primero es el de cada mes (Ley 24.241 art. 25). El segundo, sobre lo ya actualizado, es la base
+    imponible máxima del mes en que se adquiere el derecho (Res. SSS 3/2021 art. 4 ap. 5).
+    """
     if "promedio" in caso:
         return D(caso["promedio"])
     cese = caso["cese"][:7]
-    destino = INDICE[mes(num(cese) + 1)]
+    adquisicion = mes(num(cese) + 1)
+    destino, techo = INDICE[adquisicion], vigente(BASES, adquisicion, "base_imponible_maxima")
     total, cuenta = D(0), 0
     por_mes = {p: D(t["monto"]) for t in caso["remuneraciones"] for p in rango(t["desde"], t["hasta"])}
     for periodo in sorted(por_mes)[-120:]:
@@ -104,7 +109,7 @@ def promedio_de(caso, criterio="oficial"):
             coeficiente = ISBIC["2009-02"] / ISBIC[periodo] * destino / INDICE["2009-02"]
         else:
             coeficiente = destino / INDICE[periodo]
-        total += tomada * coeficiente
+        total += min(tomada * coeficiente, techo)
         cuenta += 1
     return total / cuenta
 

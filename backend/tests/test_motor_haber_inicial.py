@@ -290,9 +290,9 @@ def test_anios_computados_citan_el_corte_del_01_07_1994(noviembre):
 
 def test_promedio_de_dependencia_actualiza_topea_y_usa_solo_120_meses(noviembre):
     remuneraciones = (
-        *mensuales("2016-11", 120, "500000.00"),
+        *mensuales("2016-11", 120, "400000.00"),
         Remuneracion("2016-10", Decimal("9999999.00")),  # fuera de los 120 meses
-        Remuneracion("2026-10", Decimal("800000.00")),  # empleo simultáneo: 1.300.000 > tope
+        Remuneracion("2026-10", Decimal("800000.00")),  # empleo simultáneo: 1.200.000 > tope
     )
     s = caso(
         servicios=(Servicio(date(1996, 11, 1), date(2026, 10, 31), "dependencia"),),
@@ -301,9 +301,9 @@ def test_promedio_de_dependencia_actualiza_topea_y_usa_solo_120_meses(noviembre)
     )
     r = calcular_haber_inicial(s, noviembre, FuenteFija(coeficiente="2", tope="1000000.00"))
 
-    # (119 × 500.000 + 1.000.000) × 2 / 120
-    assert r.promedio_actualizado == Decimal("1008333.33")
-    assert r.pap == Decimal("453750.00")
+    # 119 × 400.000 × 2; octubre, 1.000.000 × 2, queda en el tope del cese: 1.000.000
+    assert r.promedio_actualizado == Decimal("801666.67")
+    assert r.pap == Decimal("360750.00")  # 0,015 × 30 × 801.666,67
     assert r.advertencias == ()
 
 
