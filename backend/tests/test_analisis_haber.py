@@ -151,15 +151,6 @@ def test_con_la_edad_avanzada_pedida_ofrece_la_ordinaria(cliente):
     assert [a["prestacion"] for a in cuerpo["alternativas"]] == ["jubilacion_ordinaria"]
 
 
-def test_sin_edad_avanzada_en_un_regimen_especial(cliente):
-    solicitud = ejemplo("haber-inicial-docente.solicitud.json")
-    solicitud["afiliado"] = {**solicitud["afiliado"], "fecha_nacimiento": "1980-01-01"}
-
-    cuerpo = _haber(cliente, solicitud)
-
-    assert [a["prestacion"] for a in cuerpo["alternativas"]] == ["puam"]
-
-
 def test_edad_avanzada_de_autonomos_pide_5_anios_de_afiliacion(cliente):
     solicitud = ejemplo("haber-inicial-vias.solicitud.json") | {
         "prestacion": "edad_avanzada",

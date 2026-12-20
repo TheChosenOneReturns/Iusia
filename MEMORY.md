@@ -26,6 +26,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-20 · claude/t164-backend-via-general · el motor ofrece el régimen general (T-164, #456)
+
+- **Decisión:** la vía es el mismo cálculo sin el régimen: todos los servicios cuentan como comunes. La edad avanzada se suma solo si esa tampoco se cumple. Si se cumple, una advertencia lo dice con su haber.
+- **Decisión:** en la magistratura, una nota avisa que la Ley 24.018 art. 10 bis reconoce una parte proporcional del suplemento, que Iusia no calcula. Con simultaneidad universitaria, otra avisa que faltan las remuneraciones de ese cargo.
+- **Decisión:** el comparativo y las fechas de cese ya no evalúan otras vías: no las muestran, y sus criterios figuraban igual.
+- **Versión del motor 1.8.0.** Quien cumple su régimen recibe lo mismo que antes.
+- **Verificación:** 2.861 pruebas y ruff. En 6.000 casos al azar, ningún importe ni requisito cambia respecto de 1.7.0. De los que no cumplían su régimen, 734 sí cumplían el general.
+- **Pendiente:** las combinaciones que todavía dan 422 (docente, magistratura o Ley 27.675 con servicios diferenciales): `docs/combinacion-de-regimenes.md`, en #397.
+
 ### 2026-12-20 · claude/t163-contrato-via-general · sin los requisitos de un régimen especial, la vía general (T-163, #456)
 
 - **Contexto:** pedido por el humano. Un docente, universitario, investigador, magistrado o diplomático que no cumplía su régimen recibía «no cumple» y solo la PUAM, aunque pudiera jubilarse por el general.

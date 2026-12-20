@@ -31,6 +31,7 @@ from motor.analisis_haber import (
     CriterioJudicial,
     alternativa_calculada,
     alternativa_puam,
+    aviso_cumple_el_general,
     con_equivalencia_diferencial,
     neto_estimado,
     sin_tope_a_la_suma,
@@ -697,15 +698,21 @@ def _alternativas(
     edad avanzada pedida, también la jubilación ordinaria, que no reduce la PBU. Sin los de la Ley
     27.675, la ordinaria, la edad avanzada y la PUAM; al revés no se sugiere, porque la API no sabe
     si hay un diagnóstico.
+
+    Sin los de un régimen especial, primero la ordinaria del régimen general, con los mismos
+    servicios como comunes (T-163). Ejemplo: 36 años con aportes y solo 5 docentes no alcanzan para
+    la Ley 24.016, pero sí para la Ley 24.241. La edad avanzada va solo si esa tampoco se cumple.
     """
     cumple = all(r.cumple for r in requisitos)
+    if s.regimen != "general":
+        return () if cumple else _alternativas_al_especial(s, montos, calcular)
     alternativas = []
     otras = {
         "edad_avanzada": ("jubilacion_ordinaria",),
         ley_27675.PRESTACION: ("jubilacion_ordinaria", "edad_avanzada"),
     }.get(s.prestacion, ("edad_avanzada",))
-    general = s.regimen == "general" and not tiene_diferenciales(s.servicios)
-    if general and (s.prestacion == "edad_avanzada" or not cumple):
+    comunes = not tiene_diferenciales(s.servicios)
+    if comunes and (s.prestacion == "edad_avanzada" or not cumple):
         for otra in otras:
             try:
                 resultado = calcular(replace(s, prestacion=otra, fecha_diagnostico=None))
@@ -717,6 +724,22 @@ def _alternativas(
     if not cumple:
         alternativas.append(alternativa_puam(s, montos.haber_minimo))
     return tuple(alternativas)
+
+
+def _alternativas_al_especial(
+    s: SolicitudHaberInicial, montos: MontosMensuales | MontosHistoricos, calcular
+) -> tuple[Alternativa, ...]:
+    alternativas = []
+    for otra in ("jubilacion_ordinaria", "edad_avanzada"):
+        resultado = calcular(replace(s, prestacion=otra, regimen="general", regimen_especial=None))
+        alternativas.append(
+            alternativa_calculada(
+                otra, resultado.requisitos, resultado.haber_inicial, desde_especial=s
+            )
+        )
+        if alternativas[-1].disponible:
+            break
+    return (*alternativas, alternativa_puam(s, montos.haber_minimo))
 
 
 def calcular_haber_inicial(
@@ -737,9 +760,9 @@ def calcular_haber_inicial(
     `bono` del mes de alta, el resultado suma el suplemento del art. 125 bis (desde enero 2018,
     según la vía de acceso) y el bono, cuyo H suma `otras_prestaciones`. Con `con_alternativas`
     en falso no evalúa las otras vías (así se calculan ellas mismas, sin recursión). Con
-    `con_equivalencia` en falso no evalúa el reclamo por los años diferenciales equivalentes: los
-    cálculos que componen este (fechas de cese y comparativo) no lo muestran, y su criterio
-    pendiente no tiene que figurar ahí.
+    `con_equivalencia` en falso no evalúa el reclamo por los años diferenciales equivalentes. Los
+    cálculos que componen este (fechas de cese y comparativo) no muestran ninguna de las dos cosas,
+    y sus criterios pendientes no tienen que figurar ahí.
     """
     if montos.periodo != s.periodo_alta:
         raise ErrorDeSolicitud(
@@ -958,6 +981,8 @@ def calcular_haber_inicial(
             )
 
         alternativas = _alternativas(s, requisitos, montos, calcular)
+        if alternativas and alternativas[0].regimen == "general" and alternativas[0].disponible:
+            advertencias.append(aviso_cumple_el_general(alternativas[0].haber))
     resultado = ResultadoHaberInicial(
         suplemento_smvm=garantias.suplemento,
         bono_previsional=garantias.bono,
