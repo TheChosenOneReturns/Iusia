@@ -67,6 +67,17 @@ describe('Comparación de criterios paso a paso', () => {
 })
 
 describe('Expediente completo', () => {
+  it('la planilla conserva el motivo de desactualización solo en el resumen afectado', () => {
+    const motivo = 'Cambió el escenario del comparativo del que proviene esta liquidación.'
+    const report = caseFileWorkbook({
+      haber: { result: haber, criterion: 'oficial' },
+      liquidacion: liquidacionResult.value as LiquidationResult,
+    }, false, 'expediente.xlsx', [{ etapa: 'liquidacion', titulo: 'Liquidación', ruta: '/liquidacion', motivo }])
+    const avisos = report.sheets.filter(({ rows }) => rows.some(([campo]) => campo === 'Resultado desactualizado'))
+    expect(avisos.map(({ name }) => name)).toEqual(['Liquidación · Resumen'])
+    expect(avisos[0].rows[0]).toEqual(['Resultado desactualizado', motivo])
+  })
+
   it('une las planillas con hojas de nombre único y de hasta 31 caracteres', () => {
     const report = caseFileWorkbook({
       haber: { result: haber, criterion: 'oficial' },
