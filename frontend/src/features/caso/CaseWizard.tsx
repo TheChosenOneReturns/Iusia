@@ -21,6 +21,8 @@ import { useDifferentialDraft } from './useDifferentialDraft'
 import { importPayRows, importServiceRows } from './historyCsv'
 import { HistoryDocumentInput } from './HistoryDocumentInput'
 import { moratoriumRegimes, zonasAustrales, type ZonaAustral } from './caseLabels'
+import { ControlDeServicios } from './ControlDeServicios'
+import { controlarServicios } from './coberturaDeServicios'
 import { SpecialRegimeFields } from './SpecialRegimeFields'
 import {
   baseModes, initialRegimeDraft, normalizeRegimeDraft, parseRegime, regimeLabels, scopeLabels,
@@ -56,6 +58,7 @@ const mockExampleNotes = {
   docente_con_deduccion: 'Con cargos, muestra el ejemplo docente con dos cargos al cese, que paga la deducción del art. 9 ap. 2.',
   docente_con_titulo: 'Con título de ejecución, muestra el ejemplo docente cuya sentencia excluye la deducción.',
   magistrado_por_cargos: 'Para magistratura y servicio exterior, muestra el ejemplo del magistrado con dos cargos y el límite del cargo.',
+  servicios_simultaneos: 'Con trabajo en dependencia y como autónomo, muestra el ejemplo de 24 meses con las dos actividades.',
   universitaria_simultanea: 'Con simultaneidad, muestra el ejemplo de la profesora adjunta con 27 años simultáneos.',
   construccion_prorrateo_subsidiario: 'Con servicios en la construcción, muestra el ejemplo que no llega a los 144 meses de la ventana y se prorratea.',
   regimen_diferencial_rural: 'Para servicios rurales, muestra el ejemplo rural.',
@@ -446,6 +449,14 @@ export function CaseWizard({
       conSac,
     }
   }, [payRows])
+
+  // E2-05: qué meses cubren los servicios y qué importes faltan. Antes de llegar a Remuneraciones todavía no falta
+  // ninguno, y en la simulación no se cargan.
+  const esperaImportes = mode !== 'simulacion' && (payRows.length > 0 || effectiveMaxStep >= 2)
+  const control = useMemo(
+    () => controlarServicios(services, esperaImportes ? payRows : undefined, caseDetails.fecha_cese, modoPromedio),
+    [services, payRows, esperaImportes, caseDetails.fecha_cese, modoPromedio],
+  )
 
   const visibleServices = useMemo(() => {
     return services
@@ -1092,6 +1103,7 @@ export function CaseWizard({
               <Plus aria-hidden="true" size={16} /> Agregar servicio
             </button>
           )}
+          <ControlDeServicios control={control} onCargarImportes={() => changeStep(2)} />
           <PlanillaInput id="csv-servicios" label="Elegir un archivo CSV de servicios"
             columns="Columnas: desde, hasta, tipo (dependencia o autónomo) y con aportes (sí o no); si hace falta, régimen diferencial y moratoria (sí o no)."
             example={'01/03/1990	31/12/1999	dependencia	sí'}
@@ -1247,6 +1259,9 @@ export function CaseWizard({
                 >
                   <Plus aria-hidden="true" size={16} /> Agregar remuneración
                 </button>
+              )}
+              {control && (control.rentasPendientes.length > 0 || control.remuneracionesPendientes.length > 0) && (
+                <ControlDeServicios control={control} />
               )}
               <PlanillaInput id="csv-remuneraciones" label="Elegir un archivo CSV de remuneraciones"
                 columns="Columnas: período, monto y, si hace falta, tipo (si falta, dependencia)."

@@ -1899,6 +1899,34 @@ Sobre el contrato T-139. El caso común, un régimen con una actividad, se carga
 - **En la planilla, la columna «¿Topeada?» distingue los dos topes:** «Sí» es el del mes; «Al cese», el de la remuneración ya actualizada; «Mes y cese», los dos. Una nota al pie lo explica solo si hay algún mes.
 - **Un resultado guardado con un motor anterior** no trae el tope y se muestra como siempre.
 
+### 21.1al Dependencia y autónomo a la vez (T-156)
+
+- **La fórmula nombra cada clase:** «388 meses en dependencia × $ … + 24 meses como autónomo × $ …». Llega así de la API y se muestra tal cual.
+- **El reclamo de *Lohle*** usa la misma tarjeta que los demás topes. Es de la Corte, así que lleva «Precedente» y no tiene umbral.
+- **En la planilla,** las columnas «Renta de autónomo» y «Excedente descontado» aparecen solo si algún mes tiene renta. Sin autónomo siguen siendo nueve columnas.
+- **En el resumen de las remuneraciones,** «Con excedente descontado» aparece solo si es mayor que cero.
+
+### 21.1am El dictamen y los criterios de cada escenario (T-159)
+
+- **Un criterio validado** lleva «Ver el dictamen», con el ícono de enlace externo. Al imprimir sale la dirección. Solo se enlaza un `https` de un criterio validado.
+- **Sin el enlace** (un resultado guardado antes) dice «Profesional no identificado en el registro». Nunca se muestra un nombre: la API no lo manda.
+- **En el comparativo,** cada criterio dice, dentro de su detalle, en qué escenarios se usó. Si el resultado no trae ese dato, van todos juntos.
+
+### 21.1an Reclamos posibles en el retiro y la pensión (T-162)
+
+- **Un solo componente:** `features/reclamos/ReclamosPosibles.tsx`, para el haber inicial, el retiro y la pensión. Va antes de las advertencias y la trazabilidad, con su ancla.
+- **`id` distinto en cada resultado:** en `/entrega` conviven varios y no pueden repetir identificadores.
+- **`sobre`:** con `pension`, las cifras dicen «Pensión del grupo sin el tope» y «Quita sobre la pensión».
+- **Sin reclamos no hay sección,** ni ancla, ni un aviso vacío.
+
+### 21.1ao Qué cubren los servicios (E2-05)
+
+- **Dónde:** en Servicios, debajo de la lista; en Remuneraciones, solo si falta algún importe. `ControlDeServicios` dibuja y `coberturaDeServicios.ts` cuenta.
+- **Línea de tiempo:** un carril por clase, en jade la dependencia y en violeta el autónomo. El hueco va rayado sobre ámbar. Es `aria-hidden`: las listas dicen lo mismo con palabras. Un tramo nunca mide menos de 2 px.
+- **El detalle se abre solo si falta un importe.** Los huecos y los trabajos a la vez quedan plegados, con su cuenta en el título.
+- **Cada lista muestra seis tramos** y cuenta el resto.
+- **Cuenta meses, no años ni importes.** Nunca dice si alcanza para jubilarse: eso lo responde la API.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

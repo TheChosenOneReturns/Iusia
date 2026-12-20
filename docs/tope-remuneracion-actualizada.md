@@ -47,7 +47,7 @@ ANSES aplica el tope, así que es el cálculo oficial. El resultado informa apar
 - **A favor:** CF La Plata, Sala I, [*Scataglini*](https://ar.vlex.com/vid/scataglini-pedro-antonio-c-931709968) (16/05/2023). Es inconstitucional: una resolución agrega un tope que la ley no tiene. Cita en el mismo sentido a CF Rosario, Sala B, *Collomb* (25/02/2020), y a CF General Roca (03/02/2020).
 - **Con condiciones:** CFSS, Sala II, [*Torre*](https://ar.vlex.com/vid/torre-felix-c-anses-869604002) (23/06/2021). Solo si la quita **sobre el haber** supera el 15 %.
 
-El tope de cada mes sigue en ese cálculo.
+El tope de cada mes sigue en ese cálculo. El retiro por invalidez y la pensión en actividad informan el mismo reclamo (T-161).
 
 ## Qué falta revisar
 

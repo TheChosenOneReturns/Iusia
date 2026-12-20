@@ -15,9 +15,12 @@ Ver docs/informe-tecnico-haber-jubilatorio.md, "Ingreso base para invalidez y pe
 activo (art. 97)". Contrato: POST /v1/retiro-invalidez (T-16, #65).
 """
 
+from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
+from typing import Literal
 
 from motor import criterios, formato
 from motor.actualizacion import (
@@ -27,7 +30,15 @@ from motor.actualizacion import (
     base_al_cese,
     con_norma_del_tope,
     marcar_tope_al_cese,
+    norma_servicios_simultaneos,
+    norma_tope_al_cese,
     texto_sin_sac,
+)
+from motor.analisis_haber import (
+    CriterioJudicial,
+    sin_tope_a_la_suma,
+    sin_tope_al_cese,
+    sin_tope_maximo,
 )
 from motor.especial_en_contingencia import (
     aviso_condicion,
@@ -123,6 +134,7 @@ class ResultadoRetiroInvalidez:
     version_datos: str
     garantias: Garantias = Garantias(None, None)
     regimen_especial: ResultadoRegimenEspecial | None = None
+    criterios_judiciales: tuple[CriterioJudicial, ...] = ()
 
     @property
     def total_mensual(self) -> Decimal:
@@ -159,6 +171,8 @@ class ResultadoRetiroInvalidez:
             "advertencias": list(self.advertencias),
             "version_datos": self.version_datos,
         }
+        if self.criterios_judiciales:
+            datos["criterios_judiciales"] = [c.a_contrato() for c in self.criterios_judiciales]
         return datos
 
 
@@ -179,7 +193,17 @@ class IngresoBase:
     meses_con_tope_al_cese: int = 0
     tope_al_cese: Decimal | None = None
     sin_tope_al_cese: Decimal | None = None
-    """El IB sin el tope a la remuneración ya actualizada, si rigió en algún mes."""
+    """El IB sin ningún tope a lo ya actualizado, si rigió en algún mes."""
+    reclamos: tuple["IngresoBaseReclamado", ...] = ()
+
+
+@dataclass(frozen=True)
+class IngresoBaseReclamado:
+    """El IB sin uno de los topes del promedio, para los reclamos posibles (T-161)."""
+
+    criterio: Literal["sin_tope_remuneracion_actualizada", "sin_tope_servicios_simultaneos"]
+    valor: Decimal
+    meses: int
 
 
 def ingreso_base(
@@ -199,10 +223,13 @@ def ingreso_base(
     desde = sumar_meses(hasta, -(MESES_INGRESO_BASE - 1))
     dependencia: dict[str, Decimal] = {}
     autonomo: dict[str, Decimal] = {}
+    empleos: dict[str, list[Decimal]] = defaultdict(list)
     for r in remuneraciones:
         if desde <= r.periodo <= hasta:
             destino = dependencia if r.tipo == "dependencia" else autonomo
             destino[r.periodo] = destino.get(r.periodo, Decimal(0)) + r.computable
+            if r.tipo == "dependencia":
+                empleos[r.periodo].append(r.computable)
     meses = sorted(set(dependencia) | set(autonomo))
     if not meses:
         raise ErrorDeSolicitud(f"No hay remuneraciones entre {desde} y {hasta}.", "remuneraciones")
@@ -230,6 +257,31 @@ def ingreso_base(
     suma = sin_tope - sum(
         (totales[p] - al_cese for p in limitados if al_cese is not None), Decimal(0)
     )
+    reclamos = ()
+    if al_cese is not None:
+        # Cada reclamo quita un tope y deja los demás. Sin el de la remuneración ya actualizada,
+        # sigue el de la suma con la renta de autónomo; sin el de la suma, cada trabajo tiene el de
+        # su mes y el de la invalidez.
+        computados = {p: al_cese if p in limitados else totales[p] for p in meses}
+        separados = dict(computados)
+        for p in topeables:
+            if len(empleos[p]) + (p in autonomo) > 1:
+                coeficiente = fuente.coeficiente(p, fecha_invalidez, criterio)
+                maxima = fuente.base_imponible_maxima(p)
+                separados[p] = autonomo.get(p, Decimal(0)) + sum(
+                    (min(min(e, maxima) * coeficiente, al_cese) for e in empleos[p]), Decimal(0)
+                )
+        reclamos = tuple(
+            _reclamado(nombre, computados, alternativos)
+            for nombre, alternativos in (
+                (
+                    "sin_tope_remuneracion_actualizada",
+                    computados | {p: totales[p] for p in limitados if p not in autonomo},
+                ),
+                ("sin_tope_servicios_simultaneos", separados),
+            )
+            if any(alternativos[p] > computados[p] for p in meses)
+        )
     con_sac = len({r.periodo for r in remuneraciones if r.sac and desde <= r.periodo <= hasta})
     if con_sac:
         criterios.aplicar(criterios.SAC_FUERA_DEL_PROMEDIO)
@@ -246,7 +298,52 @@ def ingreso_base(
         len(limitados),
         al_cese,
         sin_tope / len(meses) if limitados else None,
+        reclamos,
     )
+
+
+def _reclamado(
+    criterio: str, computados: dict[str, Decimal], alternativos: dict[str, Decimal]
+) -> IngresoBaseReclamado:
+    return IngresoBaseReclamado(
+        criterio,
+        sum(alternativos.values(), Decimal(0)) / len(alternativos),
+        sum(alternativos[p] > computados[p] for p in computados),
+    )
+
+
+def reclamos_posibles(
+    ib: IngresoBase | None,
+    con_ingreso_base: Callable[[Decimal], Decimal],
+    haber: Decimal,
+    sin_topes: Decimal,
+    tope: TopeAplicado,
+    haber_maximo: Decimal,
+    fecha: date,
+    momento: str = "la invalidez",
+) -> tuple[CriterioJudicial, ...]:
+    """El haber del retiro, o la pensión del grupo, sin cada tope cuestionado que rigió.
+
+    `con_ingreso_base` rehace el haber, con sus topes, desde otro IB ya redondeado. `ib` falta en
+    el modo simulación y en la pensión de un jubilado: ahí solo se mira el haber máximo.
+    """
+    reclamos = []
+    for r in ib.reclamos if ib is not None else ():
+        alternativo = con_ingreso_base(formato.redondear(r.valor))
+        if alternativo <= haber:
+            continue
+        if r.criterio == "sin_tope_servicios_simultaneos":
+            norma = f"Ley 24.241 arts. 9, 25 y 97 · {norma_servicios_simultaneos(fecha)}"
+            reclamos.append(sin_tope_a_la_suma(alternativo, haber, r.meses, norma))
+        else:
+            norma = norma_tope_al_cese(fecha)
+            base = ib.tope_al_cese or Decimal(0)
+            reclamos.append(
+                sin_tope_al_cese(alternativo, haber, r.meses, base, norma, _con("de", momento))
+            )
+    if tope == "maximo":
+        reclamos.append(sin_tope_maximo(sin_topes, haber_maximo))
+    return tuple(reclamos)
 
 
 def _requisitos(s: SolicitudRetiroInvalidez, regimen: str | None) -> list[Requisito]:
@@ -289,8 +386,8 @@ def paso_ingreso_base(
     criterio: CriterioActualizacion,
     fuente: FuenteDeActualizacion,
     momento: str = "la invalidez",
-) -> tuple[Decimal, int | None, Paso]:
-    """IB redondeado, meses computados (None en modo simulación) y su paso de trazabilidad.
+) -> tuple[Decimal, IngresoBase | None, Paso]:
+    """IB redondeado, su detalle (None en modo simulación) y su paso de trazabilidad.
 
     También lo usa la pensión de un afiliado en actividad, con la fecha de fallecimiento.
     """
@@ -350,7 +447,7 @@ def paso_ingreso_base(
     )
     return (
         valor,
-        ib.meses,
+        ib,
         Paso(
             paso="Ingreso base (IB)",
             valor=str(valor),
@@ -402,7 +499,7 @@ def calcular_retiro_invalidez(
     if datos_regimen is not None:
         s = replace(s, condicion_aportante=condicion_en_funciones(s.regimen, s.condicion_aportante))
 
-    ib, meses, paso_ib = paso_ingreso_base(
+    ib, detalle, paso_ib = paso_ingreso_base(
         s.remuneraciones,
         s.ingreso_base,
         s.fecha_invalidez,
@@ -493,7 +590,7 @@ def calcular_retiro_invalidez(
         fecha_invalidez=s.fecha_invalidez,
         condicion_aportante=s.condicion_aportante,
         ingreso_base=ib,
-        meses_computados=meses,
+        meses_computados=detalle.meses if detalle is not None else None,
         porcentaje_aplicado=porcentaje,
         haber_inicial=haber_inicial,
         haber_sin_topes=especial.haber_sin_topes if especial is not None else haber,
@@ -506,4 +603,15 @@ def calcular_retiro_invalidez(
         version_datos=version_datos or montos.periodo,
         garantias=garantias,
         regimen_especial=especial.resultado if especial is not None else None,
+        criterios_judiciales=reclamos_posibles(
+            detalle,
+            lambda otro: aplicar_topes(formato.redondear(proporcion * otro), montos, "").haber,
+            haber_inicial,
+            haber,
+            topes.tope,
+            montos.haber_maximo,
+            s.fecha_invalidez,
+        )
+        if especial is None
+        else (),
     )

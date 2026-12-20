@@ -130,8 +130,8 @@
         "paso": "Prestación Adicional por Permanencia (PAP)",
         "valor": "540000.00",
         "unidad": "pesos",
-        "formula": "0,015 × (20 años × $ 1.200.000,00 + 10 años × $ 1.200.000,00)",
-        "norma": "Ley 24.241 art. 30"
+        "formula": "0,015 × 30 años × (120 meses en dependencia × $ 1.200.000,00 + 240 meses como autónomo × $ 1.200.000,00) / 360 meses",
+        "norma": "Ley 24.241 art. 30 · Res. SSS 3/2021 art. 4 (ap. 7)"
       },
       {
         "paso": "Haber sin topes",

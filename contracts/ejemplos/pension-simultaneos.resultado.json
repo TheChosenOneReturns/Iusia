@@ -1,0 +1,121 @@
+{
+  "summary": "Ficticio: pensión de $ 2.331.190,62 y, sin el tope a la suma de los trabajos, $ 2.964.499,90",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_fallecimiento": "2026-09-30",
+    "situacion_causante": "en_actividad",
+    "haber_base": "3330272.32",
+    "ingreso_base": "4757531.89",
+    "meses_computados": 24,
+    "beneficiarios": [
+      {
+        "indice": 0,
+        "tipo": "conviviente",
+        "etiqueta": "Conviviente",
+        "tiene_derecho": true,
+        "detalle": "6 años de convivencia; se exigen 5 (o 2 con hijos en común).",
+        "porcentaje_legal": "70",
+        "porcentaje_aplicado": "70",
+        "haber": "2331190.62",
+        "formula": "70 % × $ 3.330.272,32",
+        "suplemento_smvm": "0.00",
+        "bono_previsional": "0.00"
+      }
+    ],
+    "porcentaje_legal_total": "70",
+    "prorrata_aplicada": false,
+    "total_pensiones": "2331190.62",
+    "suplemento_smvm": {
+      "aplica": true,
+      "smvm": "398800.00",
+      "piso": "327016.00",
+      "monto": "0.00",
+      "formula": "máx(0; 82 % × $ 398.800,00 − $ 2.331.190,62) = $ 0,00",
+      "norma": "Ley 24.241 art. 125 bis · Res. SSS 25-E/2017 · Res. CNEPYSMVM 4/2026 art. 1 inc. c",
+      "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm"
+    },
+    "bono_previsional": {
+      "monto": "0.00",
+      "haber_considerado": "2331190.62",
+      "maximo": "70000.00",
+      "formula": "máx(0; mín($ 70.000,00; $ 444.158,46 + $ 70.000,00 − $ 2.331.190,62)) = $ 0,00",
+      "norma": "Decreto 1296/2026 arts. 1, 3 y 4",
+      "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/349760/20261029"
+    },
+    "total_mensual": "2331190.62",
+    "haber_minimo": "444158.46",
+    "haber_maximo": "2988765.82",
+    "trazabilidad": [
+      {
+        "paso": "Ingreso base (IB)",
+        "valor": "4757531.89",
+        "unidad": "pesos",
+        "formula": "Promedio de 24 remuneraciones de 2021-10 a 2026-09, con tope mensual (23 meses topeados por la base imponible máxima) y actualizadas al fallecimiento (12 con rentas de referencia de autónomos, a valores del fallecimiento y sin actualizar); en 21 meses lo actualizado se limitó a la base imponible máxima de la fecha del fallecimiento ($ 4.769.631,49); sin ese tope, $ 5.370.431,57; coeficiente = índice de 2026-10 (236370,027667255) / índice del mes devengado",
+        "norma": "Ley 24.241 arts. 97 y 9 · Ley 27.609 art. 4 · Res. SSS 3/2021 art. 4 (ap. 4 y 5)",
+        "fuente": "Disposición SSSS 10/2026 (DI-2026-10-APN-SSSS#MCH), anexo IF-2026-73017425-APN-DNPSS#MCH",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/425000-429999/428831/disp10ss.pdf"
+      },
+      {
+        "paso": "Haber base",
+        "valor": "3330272.32",
+        "unidad": "pesos",
+        "formula": "Prestación de referencia del causante, sin topes: 0,70 × $ 4.757.531,89 (aportante regular)",
+        "norma": "Ley 24.241 arts. 97 y 98 ap. 2"
+      },
+      {
+        "paso": "Porcentajes legales",
+        "valor": "70",
+        "unidad": "porcentaje",
+        "formula": "Conviviente 70 % (sin hijos con derecho)",
+        "norma": "Ley 24.241 arts. 53 y 98"
+      },
+      {
+        "paso": "Pensión del grupo con topes",
+        "valor": "2331190.62",
+        "unidad": "pesos",
+        "formula": "70 % × $ 3.330.272,32 = $ 2.331.190,62; mín($ 2.988.765,82; máx($ 444.158,46; $ 2.331.190,62))",
+        "norma": "Ley 24.241 art. 98 · Ley 24.241 art. 125 · Ley 24.463 art. 9 inc. 3 · Res. ANSES 304/2026 arts. 1 y 2",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+      },
+      {
+        "paso": "Total de pensiones",
+        "valor": "2331190.62",
+        "unidad": "pesos",
+        "formula": "Una parte con derecho: la pensión del grupo",
+        "norma": "Ley 24.241 art. 98"
+      }
+    ],
+    "advertencias": [
+      "La condición de aportante regular del causante fue declarada por el usuario; la API no la verifica con los servicios.",
+      "La incapacidad de los hijos y la convivencia fueron declaradas por el usuario; la API no las verifica."
+    ],
+    "version_datos": "2026-12",
+    "criterios_judiciales": [
+      {
+        "criterio": "sin_tope_remuneracion_actualizada",
+        "precedente": "CF La Plata, Sala I, «Scataglini, Pedro Antonio c/ ANSES» (16/05/2023)",
+        "norma": "Res. SSS 3/2021 art. 4 (ap. 4 y 5)",
+        "haber": "2404525.73",
+        "diferencia": "73335.11",
+        "quita": "3.05",
+        "descripcion": "En 9 meses, la remuneración actualizada se limitó a la base imponible máxima del fallecimiento ($ 4.769.631,49), y eso le quita el 3,05 % al haber. La Cámara Federal de La Plata declaró inconstitucional ese tope porque lo agrega una resolución y no está en la ley. Se plantea caso por caso.",
+        "alcanza_umbral": false,
+        "respaldo": "camara_federal",
+        "en_contra": "CFSS, Sala II, «Torre, Félix c/ ANSES» (23/06/2021): solo es inconstitucional si la quita sobre el haber supera el 15 %. Esta no lo supera. El tope de cada mes (Ley 24.241 art. 25) es otro, y la Corte lo sostuvo en «Gualtieri» (Fallos 340:411).",
+        "fuente_url": "https://ar.vlex.com/vid/scataglini-pedro-antonio-c-931709968"
+      },
+      {
+        "criterio": "sin_tope_servicios_simultaneos",
+        "precedente": "CSJN, «Lohle, María Teresa Inés c/ ANSES» (15/10/2015)",
+        "norma": "Ley 24.241 arts. 9, 25 y 97 · Res. SSS 3/2021 art. 4 (ap. 7)",
+        "haber": "2964499.90",
+        "diferencia": "633309.28",
+        "quita": "21.36",
+        "descripcion": "En 24 meses hubo más de un trabajo a la vez y la suma se limitó a la base imponible máxima, lo que le quita el 21,36 % al haber. La Corte confirmó que ese límite no vale si se aportó por cada trabajo por separado: esos aportes quedarían sin ninguna contraprestación. Acá cada remuneración y cada renta tiene su propio tope. Hay que acreditar los aportes de cada una, y se plantea caso por caso.",
+        "fuente_url": "https://repositorio.mpd.gov.ar/documentos/Lohle%2C%20Mar%C3%ADa%20Teresa%20In%C3%A9s%20c.%20ANSES.pdf"
+      }
+    ],
+    "criterios": []
+  }
+}

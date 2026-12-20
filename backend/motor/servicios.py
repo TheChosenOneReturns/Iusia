@@ -1,8 +1,10 @@
 """Cómputo de años de servicio: edad, años con aportes y su división entre PC y PAP."""
 
 from collections import defaultdict
-from dataclasses import dataclass
+from collections.abc import Collection, Mapping
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 from fractions import Fraction
 
 from motor import criterios
@@ -22,6 +24,14 @@ INICIO_LIBRO_I = date(1994, 7, 15)
 NORMA_CORTE_PC = "Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III"
 FUENTE_CORTE_PC = "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)"
 FUENTE_URL_CORTE_PC = "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"
+
+
+NOMBRE_CLASE: dict[TipoServicio, str] = {
+    "dependencia": "en dependencia",
+    "autonomo": "como autónomo",
+}
+DIAS_POR_ANIO = 360
+"""Años de doce meses de 30 días, como `Duracion`."""
 
 
 @dataclass(frozen=True)
@@ -46,6 +56,17 @@ class Duracion:
     @property
     def anios_computables(self) -> int:
         return anios_por_dias(self.total_dias)
+
+
+def texto_meses(dias: int | Fraction) -> str:
+    """«388 meses», «6,5 meses», «1 mes»: unos días en meses de 30, con hasta dos decimales."""
+    meses = Fraction(dias) / 30
+    valor = (Decimal(meses.numerator) / Decimal(meses.denominator)).quantize(
+        Decimal("0.01"), ROUND_HALF_UP
+    )
+    entero = valor == valor.to_integral_value()
+    texto = str(int(valor)) if entero else format(valor.normalize(), "f").replace(".", ",")
+    return f"{texto} {'mes' if valor == 1 else 'meses'}"
 
 
 def anios_por_dias(dias: int | Fraction) -> int:
@@ -83,17 +104,72 @@ def edad_cumplida(nacimiento: date, al: date) -> int:
 
 
 @dataclass(frozen=True)
-class Computo:
-    """Años computables por tramo (PC antes del corte, PAP desde el corte) y tipo de servicio."""
+class TiempoDelTramo:
+    """Tiempo con aportes de un tramo, en días (meses de 30), total y por clase de servicio.
 
-    pc: dict[TipoServicio, int]
-    pap: dict[TipoServicio, int]
+    Es el n, m y p del anexo III de la Res. SSS 3/2021 (anexo I del Decreto 679/95): `por_clase`
+    tiene n + p en dependencia y m + p como autónomo, y `total`, n + m + p. Un día trabajado de las
+    dos formas está en las dos clases y una sola vez en el total.
+    """
+
+    por_clase: Mapping[TipoServicio, int | Fraction] = field(default_factory=dict)
+    total: int | Fraction = 0
+
+    @property
+    def anios(self) -> int:
+        """N: los años del total, donde una fracción mayor de seis meses es un año."""
+        return anios_por_dias(self.total)
+
+    @property
+    def clases(self) -> tuple[TipoServicio, ...]:
+        """Las que tienen algún tiempo en el tramo, en el orden W y R de la fórmula."""
+        return tuple(tipo for tipo in NOMBRE_CLASE if self.por_clase.get(tipo))
+
+    @property
+    def simultaneo(self) -> int | Fraction:
+        """p: los días trabajados de las dos formas."""
+        return max(0, sum(self.por_clase.values()) - self.total)
+
+    def solo_con(self, clases: Collection[TipoServicio]) -> "TiempoDelTramo":
+        """El tramo sin las demás clases: el tiempo que era solo de ellas sale del total."""
+        quedan = {tipo: dias for tipo, dias in self.por_clase.items() if tipo in clases}
+        if len(quedan) == len(self.por_clase):
+            return self
+        return TiempoDelTramo(quedan, sum(quedan.values()))
+
+    def hasta(self, dias: int, promedios: Mapping[TipoServicio, Decimal]) -> "TiempoDelTramo":
+        """El tramo limitado a unos días, sin los menos favorables (art. 24 ap. 5 d).
+
+        Un mes de una sola clase vale su promedio, y uno simultáneo, la suma de los dos: primero
+        salen los de la clase de menor promedio, después los de la otra y al final los simultáneos.
+        """
+        exceso = self.total - dias
+        if exceso <= 0:
+            return self
+        quedan = dict(self.por_clase)
+        for tipo in sorted(quedan, key=lambda t: promedios.get(t, Decimal(0))):
+            solo = self.total - sum(d for otro, d in self.por_clase.items() if otro != tipo)
+            quita = min(exceso, max(0, solo))
+            quedan[tipo] -= quita
+            exceso -= quita
+        return TiempoDelTramo({t: d - exceso for t, d in quedan.items()}, dias)
+
+
+@dataclass(frozen=True)
+class Computo:
+    """Tiempo computable de la PC (antes del corte) y de la PAP (desde el corte)."""
+
+    pc: TiempoDelTramo
+    pap: TiempoDelTramo
     anios_con_aportes: int
     """Años completos con aportes, para el requisito de servicios."""
 
     @property
     def total(self) -> int:
-        return sum(self.pc.values()) + sum(self.pap.values())
+        return self.pc.anios + self.pap.anios
+
+    def solo_con(self, clases: Collection[TipoServicio]) -> "Computo":
+        return replace(self, pc=self.pc.solo_con(clases), pap=self.pap.solo_con(clases))
 
 
 Periodo = tuple[date, date]
@@ -162,26 +238,45 @@ def duraciones_por_tramo(
     computables: tuple[Servicio, ...], corte: date = FECHA_CORTE_PC
 ) -> dict[str, dict[TipoServicio, Duracion]]:
     """Duración de los servicios por tramo (`pc` antes del corte, `pap` desde el corte) y tipo."""
-    tramos: dict[str, dict[TipoServicio, Duracion]] = {
-        "pc": defaultdict(Duracion),
-        "pap": defaultdict(Duracion),
-    }
+    tramos: dict[str, dict[TipoServicio, Duracion]] = {"pc": {}, "pap": {}}
     for tipo in sorted({s.tipo for s in computables}):
-        periodos = [(s.desde, s.hasta) for s in computables if s.tipo == tipo]
-        for desde, hasta in unir_periodos(periodos):
-            if desde < corte:
-                tramos["pc"][tipo] += duracion(desde, min(hasta, corte - timedelta(days=1)))
-            if hasta >= corte:
-                tramos["pap"][tipo] += duracion(max(desde, corte), hasta)
+        del_tipo = _partir([s for s in computables if s.tipo == tipo], corte)
+        for tramo, tiempo in del_tipo.items():
+            tramos[tramo][tipo] = tiempo
     return tramos
 
 
-def computar(servicios: tuple[Servicio, ...], corte: date = FECHA_CORTE_PC) -> Computo:
-    """Años por tramo y tipo, con los servicios simultáneos del mismo tipo contados una vez.
+def _partir(servicios: list[Servicio], corte: date) -> dict[str, Duracion]:
+    """La duración de unos servicios antes y desde el corte, con cada día contado una vez."""
+    tramos: dict[str, Duracion] = defaultdict(Duracion)
+    for desde, hasta in unir_periodos([(s.desde, s.hasta) for s in servicios]):
+        if desde < corte:
+            tramos["pc"] += duracion(desde, min(hasta, corte - timedelta(days=1)))
+        if hasta >= corte:
+            tramos["pap"] += duracion(max(desde, corte), hasta)
+    return tramos
 
-    El requisito de servicios usa todos los períodos con aportes unidos. Un período simultáneo en
-    dependencia y como autónomo sigue contando en cada clase para PC y PAP: el reparto entre clases
-    (Decreto 679/95 art. 24 ap. 5 y anexo I) queda para un criterio aparte.
+
+def tiempo_por_tramo(
+    computables: tuple[Servicio, ...], corte: date = FECHA_CORTE_PC
+) -> dict[str, TiempoDelTramo]:
+    """El tiempo de cada tramo, por clase y en total."""
+    todos = _partir(list(computables), corte)
+    tiempos = {}
+    for tramo, clases in duraciones_por_tramo(computables, corte).items():
+        dias = {tipo: d.total_dias for tipo, d in clases.items()}
+        # Los meses de 30 días pueden correr un día la unión de dos períodos.
+        total = max([todos[tramo].total_dias, *dias.values()])
+        tiempos[tramo] = TiempoDelTramo(dias, total)
+    return tiempos
+
+
+def computar(servicios: tuple[Servicio, ...], corte: date = FECHA_CORTE_PC) -> Computo:
+    """Tiempo por tramo, con cada día contado una vez aunque haya varios servicios.
+
+    El requisito de servicios usa todos los períodos con aportes unidos. En la PC y la PAP, un
+    período simultáneo en dependencia y como autónomo pesa en las dos clases y suma una sola vez a
+    los años (Decreto 679/95 art. 24 ap. 5 y anexo I).
     """
     verificar_fechas(servicios)
     con_aportes = [s for s in servicios if s.con_aportes]
@@ -190,11 +285,11 @@ def computar(servicios: tuple[Servicio, ...], corte: date = FECHA_CORTE_PC) -> C
         criterios.aplicar(criterios.PAP_DESDE_JULIO_1994)
     if _hay_simultaneos_entre_clases(computables):
         criterios.aplicar(criterios.SIMULTANEOS_DEPENDENCIA_Y_AUTONOMO)
-    tramos = duraciones_por_tramo(tuple(computables), corte)
+    tramos = tiempo_por_tramo(tuple(computables), corte)
     total = sumar_periodos(unir_periodos([(s.desde, s.hasta) for s in con_aportes]))
     return Computo(
-        pc={t: d.anios_computables for t, d in tramos["pc"].items()},
-        pap={t: d.anios_computables for t, d in tramos["pap"].items()},
+        pc=tramos["pc"],
+        pap=tramos["pap"],
         anios_con_aportes=total.anios,
     )
 

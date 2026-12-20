@@ -1640,6 +1640,13 @@ export interface components {
             validado?: components["schemas"]["Fecha"];
             /** @description PR que lo marcó validado. Solo con `estado` `validado`. */
             pr?: number;
+            /**
+             * Format: uri
+             * @description Enlace público al dictamen del profesional que lo validó, por ejemplo su comentario en el issue. Solo con
+             *     `estado` `validado`. El registro no guarda su nombre: quien firma figura en el dictamen. Falta en los
+             *     resultados guardados antes de T-157.
+             */
+            dictamen_url?: string;
         };
         /**
          * @description Los criterios de interpretación que usó este cálculo, en el orden del registro (`listarCriterios`), cada uno
@@ -1918,9 +1925,13 @@ export interface components {
          * @description Período de servicios. Los servicios simultáneos del mismo tipo cuentan una sola vez: cada día con
          *     aportes suma una vez a los años de PC y PAP y al requisito de servicios. Así lo hace el Decreto 679/95,
          *     que cuenta en meses con aportes (art. 19 ap. 2 y art. 30) y suma las remuneraciones simultáneas
-         *     dentro de cada mes (art. 24 ap. 3). Un período simultáneo en dependencia y como autónomo cuenta
-         *     una vez para el requisito y en cada clase para PC y PAP. El reparto entre clases (art. 24 ap. 5 y
-         *     anexo I) está pendiente de revisión.
+         *     dentro de cada mes (art. 24 ap. 3).
+         *
+         *     Con servicios en dependencia y como autónomo, sucesivos o a la vez, la PC y la PAP siguen la fórmula del
+         *     anexo III de la Res. SSS 3/2021 (anexo I del Decreto 679/95): los años son los del tiempo total, con cada mes
+         *     una vez, y el promedio de cada clase pesa según los meses trabajados en ella. Un mes simultáneo pesa en las
+         *     dos. Si una clase tiene menos de siete meses y ningún importe en `remuneraciones`, no entra en el haber y
+         *     `advertencias` lo dice.
          */
         Servicio: {
             desde: components["schemas"]["Fecha"];
@@ -2852,9 +2863,9 @@ export interface components {
                 pap: components["schemas"]["Monto"];
             };
             anios_computados: {
-                /** @description Años con aportes anteriores al 01/07/1994 (Decreto 679/95 art. 30 y Res. SSS 3/2021 anexo III; julio de 1994 entero va a la PAP) que usa la PC. Llega hasta 35; si hay más, se descartan primero los de menor promedio (Ley 24.241 art. 24 · Decreto 679/95 art. 24 ap. 5 d). */
+                /** @description Años con aportes anteriores al 01/07/1994 (Decreto 679/95 art. 30 y Res. SSS 3/2021 anexo III; julio de 1994 entero va a la PAP) que usa la PC, con cada mes contado una vez. Llega hasta 35; si hay más, se descartan primero los de menor promedio (Ley 24.241 art. 24 · Decreto 679/95 art. 24 ap. 5 d). */
                 pc: number;
-                /** @description Años con aportes desde el 01/07/1994, todos. La PAP no tiene tope de años (Decreto 679/95, considerandos y reglamentación del art. 30). */
+                /** @description Años con aportes desde el 01/07/1994, todos, con cada mes contado una vez. La PAP no tiene tope de años (Decreto 679/95, considerandos y reglamentación del art. 30). */
                 pap: number;
                 /** @description pc + pap. Puede pasar de 35, porque solo la PC tiene tope. No es el cómputo del art. 19, que está en `requisitos`. */
                 total: number;
@@ -2938,6 +2949,10 @@ export interface components {
          *     cese, `tope_al_cese` (Res. SSS 3/2021 art. 4 ap. 4 y 5; antes, Res. SSS 6/2009 art. 14). `actualizada` se
          *     redondea al centavo; `suma_actualizada` y `promedio` se calculan con los valores sin redondear y después se
          *     redondean, así la suma de la columna puede diferir en centavos.
+         *
+         *     En un mes con aportes también como autónomo, si la remuneración actualizada y la renta suman más que
+         *     `tope_al_cese`, el excedente se descuenta de las dos en proporción (Decreto 679/95 art. 24 ap. 5 c; Res. SSS
+         *     3/2021 art. 4 ap. 7). El promedio de las rentas usa la parte que les queda.
          */
         DetallePromedio: {
             /** @description Primer mes incluido en el promedio (el más antiguo entre hasta los últimos 120 meses con remuneración hasta el cese). */
@@ -2958,6 +2973,11 @@ export interface components {
             tope_al_cese?: components["schemas"]["Monto"];
             /** @description Meses en que rigió `tope_al_cese`. Viene con él. */
             meses_con_tope_al_cese?: number;
+            /**
+             * @description Meses en que la suma con la renta de autónomo pasó `tope_al_cese` y se descontó el excedente. Viene si algún
+             *     mes del promedio tiene renta de autónomo.
+             */
+            meses_con_excedente?: number;
             /** @description Suma de las remuneraciones actualizadas de los meses computados. */
             suma_actualizada: components["schemas"]["Monto"];
             /** @description suma_actualizada / meses_computados. Es el promedio de dependencia, el que informa `promedio_actualizado`. */
@@ -2987,13 +3007,26 @@ export interface components {
             tomada?: components["schemas"]["Monto"];
             /**
              * @description Coeficiente de actualización del mes al cese, con 12 decimales: alcanzan para que tomada × coeficiente
-             *     dé `actualizada` (o `actualizada_sin_tope`, si vino) al centavo. Su fórmula está en el paso «Promedio de
-             *     remuneraciones actualizado» de `trazabilidad`.
+             *     dé al centavo `actualizada` más `excedente_descontado`, o `actualizada_sin_tope` si vino. Su fórmula está en
+             *     el paso «Promedio de remuneraciones actualizado» de `trazabilidad`.
              */
             coeficiente?: components["schemas"]["Decimal"];
             /** @description tomada × coeficiente. Viene solo si superó `DetallePromedio.tope_al_cese`. */
             actualizada_sin_tope?: components["schemas"]["Monto"];
-            /** @description tomada × coeficiente o, si lo supera, `DetallePromedio.tope_al_cese`. Es lo que entra en el promedio. */
+            /**
+             * @description Renta de referencia del mismo mes como autónomo, a valores del cese. Falta si en el mes no hubo aportes como
+             *     autónomo.
+             */
+            renta_autonoma?: components["schemas"]["Monto"];
+            /**
+             * @description La parte de la remuneración que se descuenta porque, con `renta_autonoma`, pasa el tope al cese. Falta si no
+             *     lo pasa.
+             */
+            excedente_descontado?: components["schemas"]["Monto"];
+            /**
+             * @description tomada × coeficiente o, si lo supera, `DetallePromedio.tope_al_cese`, menos `excedente_descontado`. Es lo
+             *     que entra en el promedio.
+             */
             actualizada?: components["schemas"]["Monto"];
         };
         /**
@@ -3057,7 +3090,11 @@ export interface components {
             fuente_url: string;
         };
         /**
-         * @description Un reclamo posible sobre el haber. Los criterios `sin_tope_anios_pc`, `sin_tope_pc` y `sin_tope_maximo` quitan,
+         * @description Un reclamo posible sobre el haber inicial, el haber del retiro por invalidez o la pensión del grupo. En las dos
+         *     últimas (T-160) solo vienen `sin_tope_maximo`, `sin_tope_remuneracion_actualizada` y
+         *     `sin_tope_servicios_simultaneos`, siempre en el régimen general; los dos últimos, sobre el ingreso base.
+         *
+         *     Los criterios `sin_tope_anios_pc`, `sin_tope_pc` y `sin_tope_maximo` quitan,
          *     cada uno, un solo tope que la Corte Suprema declaró inconstitucional en un caso concreto, y dejan los demás.
          *     - `sin_tope_anios_pc`: la PC con todos los años anteriores al 01/07/1994, no solo 35 (Ley 24.241 art. 24;
          *       CSJN, *Barrios*, 21/08/2013). La PC sigue con el tope del art. 26, calculado con todos esos años.
@@ -3072,6 +3109,11 @@ export interface components {
          *       es el del art. 25 de la Ley 24.241, que la Corte sostuvo en *Gualtieri* (Fallos 340:411).
          *       `respaldo: camara_federal`: CF La Plata, Sala I, *Scataglini* (16/05/2023). `en_contra`: CFSS, Sala II,
          *       *Torre* (23/06/2021), lo admite solo si la quita supera el 15 % (`alcanza_umbral`). `quita`: la parte del
+         *       haber que se pierde. Solo en el régimen general y con `remuneraciones`.
+         *     - `sin_tope_servicios_simultaneos` (T-154): cada empleo y cada renta de autónomo con su propio tope, sin
+         *       limitar la suma del mes. La Corte lo confirmó en *Lohle* (15/10/2015) para quien aportó por cada trabajo por
+         *       separado: si no, esos aportes quedan sin contraprestación. Cada elemento de `remuneraciones` se toma como un
+         *       trabajo. Viene si en algún mes del promedio hubo más de uno y la suma quedó limitada. `quita`: la parte del
          *       haber que se pierde. Solo en el régimen general y con `remuneraciones`.
          *     El haber sin el tope sigue acotado por los otros: si con eso no cambia, el criterio no viene.
          *
@@ -3093,7 +3135,7 @@ export interface components {
          */
         CriterioJudicialHaber: {
             /** @enum {string} */
-            criterio: "sin_tope_anios_pc" | "sin_tope_pc" | "sin_tope_maximo" | "sin_tope_remuneracion_actualizada" | "equivalencia_diferencial" | "equivalencia_diferencial_excedente";
+            criterio: "sin_tope_anios_pc" | "sin_tope_pc" | "sin_tope_maximo" | "sin_tope_remuneracion_actualizada" | "sin_tope_servicios_simultaneos" | "equivalencia_diferencial" | "equivalencia_diferencial_excedente";
             /** @description Fallo que lo sostiene, con su tribunal, su carátula y su fecha si se conocen. */
             precedente: string;
             /**
@@ -3110,12 +3152,12 @@ export interface components {
             en_contra?: string;
             /** @description La norma cuyo tope se cuestiona o, en la equivalencia, la que la sostiene. */
             norma: string;
-            /** @description Haber inicial sin ese tope o con los años equivalentes. */
+            /** @description El haber inicial, el del retiro o la pensión del grupo, sin ese tope o con los años equivalentes. */
             haber: components["schemas"]["Monto"];
-            /** @description haber − `haber_inicial` del resultado. Siempre positiva. */
+            /** @description haber − `haber_inicial` del resultado (en la pensión, − `total_pensiones`). Siempre positiva. */
             diferencia: components["schemas"]["Monto"];
             /**
-             * @description Qué porcentaje le quita el tope a la PC (los dos primeros) o al haber (los otros dos topes). En la
+             * @description Qué porcentaje le quita el tope a la PC (los dos primeros) o al haber (los otros tres topes). En la
              *     equivalencia, qué porcentaje de la PC y la PAP se pierde al contar cada año diferencial como uno.
              */
             quita: components["schemas"]["Porcentaje"];
@@ -3469,6 +3511,13 @@ export interface components {
              */
             requisitos: components["schemas"]["Requisito"][];
             trazabilidad: components["schemas"]["Paso"][];
+            /**
+             * @description Los topes que se aplicaron a este haber y que la Corte Suprema o una cámara declararon inconstitucionales en
+             *     un caso concreto, con el haber sin cada uno (T-160). Solo en el régimen general y si cambian el haber; los del
+             *     ingreso base, solo con `remuneraciones`. No son lo que paga ANSES y no se suman entre sí. Falta si no hay
+             *     ninguno.
+             */
+            criterios_judiciales?: components["schemas"]["CriterioJudicialHaber"][];
             advertencias: string[];
             criterios?: components["schemas"]["CriteriosAplicados"];
             version_datos: components["schemas"]["Periodo"];
@@ -3620,6 +3669,13 @@ export interface components {
             /** @description Haber máximo del período de alta. */
             haber_maximo: components["schemas"]["Monto"];
             trazabilidad: components["schemas"]["Paso"][];
+            /**
+             * @description Los topes que se aplicaron a la pensión del grupo y que la Corte Suprema o una cámara declararon
+             *     inconstitucionales en un caso concreto, con la pensión del grupo sin cada uno (T-160). Los del ingreso base,
+             *     solo con el causante en actividad y con `remuneraciones`; el del haber máximo, también con un jubilado. Solo
+             *     en el régimen general. No son lo que paga ANSES y no se suman entre sí. Falta si no hay ninguno.
+             */
+            criterios_judiciales?: components["schemas"]["CriterioJudicialHaber"][];
             advertencias: string[];
             criterios?: components["schemas"]["CriteriosAplicados"];
             version_datos: components["schemas"]["Periodo"];
@@ -4196,8 +4252,8 @@ export interface components {
             movilidad_regimen_especial?: boolean;
         };
         /**
-         * @description Con `disponible: true` vienen los importes, `totales`, `tope`, `trazabilidad` y `advertencias`. Con
-         *     `false`, solo `motivo`.
+         * @description Con `disponible: true` vienen los importes, `totales`, `tope`, `trazabilidad`, `advertencias` y
+         *     `criterios_aplicados`. Con `false`, solo `motivo`.
          */
         EscenarioComparado: {
             nombre: string;
@@ -4242,6 +4298,12 @@ export interface components {
             trazabilidad?: components["schemas"]["Paso"][];
             /** @description Las advertencias de su liquidación. */
             advertencias?: string[];
+            /**
+             * @description Los `id` de `ComparativoResultado.criterios` que usó este escenario, en su haber inicial o en su
+             *     liquidación (T-157). Uno que no está en ningún escenario se usó solo para estimar lo que pagó ANSES. Falta
+             *     en los resultados guardados antes.
+             */
+            criterios_aplicados?: string[];
         };
         EscenarioNoAplicable: {
             nombre: string;

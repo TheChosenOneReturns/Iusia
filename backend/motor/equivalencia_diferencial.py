@@ -31,13 +31,17 @@ from typing import Literal, get_args
 from motor import criterios, formato
 from motor.regimenes_diferenciales import ANIOS_GENERALES
 from motor.servicios import (
+    DIAS_POR_ANIO,
     FECHA_CORTE_PC,
+    NOMBRE_CLASE,
     Duracion,
     Periodo,
+    TiempoDelTramo,
     anios_por_dias,
     computan_para_el_haber,
     duracion,
     duraciones_por_tramo,
+    tiempo_por_tramo,
     unir_periodos,
 )
 from motor.tipos import CENTAVO, Paso, Servicio, TipoServicio
@@ -45,21 +49,18 @@ from motor.tipos import CENTAVO, Paso, Servicio, TipoServicio
 Lectura = Literal["equivalencia_diferencial", "equivalencia_diferencial_excedente"]
 LECTURAS: tuple[Lectura, ...] = get_args(Lectura)
 
-DIAS_POR_ANIO = 360
-"""Años de doce meses de 30 días, como `Duracion`."""
-
 NORMA_EQUIVALENCIA = "Ley 24.241 art. 156 · Ley 18.037 art. 32 · Decreto 8525/68 art. 16 inc. c)"
 PASO_ANIOS = "Años equivalentes para la PC y la PAP"
 
 
 @dataclass(frozen=True)
 class AniosEquivalentes:
-    """Los años de cada tramo y tipo de servicio con la equivalencia, antes del tope de la PC."""
+    """El tiempo de cada tramo con la equivalencia, antes del tope de la PC."""
 
     lectura: Lectura
     anios_regimen: int
-    pc: dict[TipoServicio, int]
-    pap: dict[TipoServicio, int]
+    pc: TiempoDelTramo
+    pap: TiempoDelTramo
     dias_en_regimen: int
     dias_excedentes: int
     formula: str
@@ -132,28 +133,47 @@ def anios_equivalentes(
         return None
 
     reales = duraciones_por_tramo(tuple(computables))
-    anios: dict[str, dict[TipoServicio, int]] = {"pc": {}, "pap": {}}
+    tiempos: dict[str, TiempoDelTramo] = {}
+    totales = tiempo_por_tramo(tuple(computables))
     partes: list[str] = []
     for tramo, nombre in (
         ("pc", f"antes del {formato.fecha(FECHA_CORTE_PC)} (PC)"),
         ("pap", f"desde el {formato.fecha(FECHA_CORTE_PC)} (PAP)"),
     ):
-        for tipo, real in sorted(reales[tramo].items()):
+        dias: dict[TipoServicio, int | Fraction] = {}
+        de_mas: int | Fraction = 0
+        cuentas: list[str] = []
+        clases = [tipo for tipo in NOMBRE_CLASE if tipo in reales[tramo]]
+        for tipo in clases:
+            real = reales[tramo][tipo]
             clave = (tramo, tipo)
             sobre = contados.get(clave, 0)
-            equivalente = real.total_dias + Fraction(
-                sobre * (ANIOS_GENERALES - anios_regimen), anios_regimen
+            extra = Fraction(sobre * (ANIOS_GENERALES - anios_regimen), anios_regimen)
+            dias[tipo] = real.total_dias + extra
+            de_mas += extra
+            cuentas.append(
+                _cuenta(real, en_regimen.get(clave, 0), sobre, dias[tipo], anios_regimen)
             )
-            anios[tramo][tipo] = anios_por_dias(equivalente)
+        # Un día simultáneo está en las dos clases y una sola vez en el total, y los años de más se
+        # suman a los dos: lo que se equipara es ese tiempo de servicios.
+        tiempos[tramo] = TiempoDelTramo(dias, totales[tramo].total + de_mas)
+        if len(cuentas) == 1:
+            partes.append(f"{nombre}: {_con_computo(cuentas[0], tiempos[tramo].total)}")
+        elif cuentas:
+            por_clase = "; ".join(
+                f"{NOMBRE_CLASE[tipo]}, {cuenta}"
+                for tipo, cuenta in zip(clases, cuentas, strict=True)
+            )
+            total = tiempos[tramo].total
             partes.append(
-                f"{nombre}: "
-                + _cuenta(real, en_regimen.get(clave, 0), sobre, equivalente, anios_regimen)
+                f"{nombre}: {por_clase}; en total, con cada mes una vez, "
+                + _con_computo(f"{texto_anios(total)} años", total)
             )
     return AniosEquivalentes(
         lectura=lectura,
         anios_regimen=anios_regimen,
-        pc=anios["pc"],
-        pap=anios["pap"],
+        pc=tiempos["pc"],
+        pap=tiempos["pap"],
         dias_en_regimen=_dias_hasta(linea, date.max),
         dias_excedentes=max(0, _dias_hasta(linea, date.max) - umbral),
         formula="; ".join(partes),
@@ -163,7 +183,7 @@ def anios_equivalentes(
 def _cuenta(
     real: Duracion, en_regimen: int, sobre: int, equivalente: Fraction, anios_regimen: int
 ) -> str:
-    """«12 años comunes + 15 años en el régimen × 30 / 25 = 30 años»."""
+    """«12 años comunes + 15 años en el régimen × 30 / 25 = 30 años», sin redondear."""
     sin_factor = real.total_dias - sobre
     terminos = []
     if en_regimen == sobre:
@@ -176,15 +196,21 @@ def _cuenta(
     if sobre:
         terminos.append(f"{texto_anios(sobre)} {nombre} × {ANIOS_GENERALES} / {anios_regimen}")
     cuenta = " + ".join(terminos)
-    computan = anios_por_dias(equivalente)
-    if equivalente == computan * DIAS_POR_ANIO:
-        return f"{cuenta} = {computan} años" if sobre else f"{computan} años"
-    return f"{cuenta} = {texto_anios(equivalente)}, que computan {computan} años"
+    anios = f"{texto_anios(equivalente)} años"
+    return f"{cuenta} = {anios}" if sobre else anios
+
+
+def _con_computo(cuenta: str, dias: int | Fraction) -> str:
+    """«… = 29,4, que computan 29 años»: los años que cuentan, si el tiempo no da justo."""
+    computan = anios_por_dias(dias)
+    if dias == computan * DIAS_POR_ANIO:
+        return cuenta
+    return f"{cuenta.removesuffix(' años')}, que computan {computan} años"
 
 
 def paso_anios(equivalentes: AniosEquivalentes, total_pc: int, total_pap: int) -> Paso:
     """El paso de los años, con el tope de 35 de la PC ya aplicado."""
-    sin_tope = sum(equivalentes.pc.values())
+    sin_tope = equivalentes.pc.anios
     formula = equivalentes.formula[0].upper() + equivalentes.formula[1:]
     if sin_tope > total_pc:
         formula += f"; la PC toma {total_pc}"

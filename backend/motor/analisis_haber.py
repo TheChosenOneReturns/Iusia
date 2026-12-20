@@ -61,6 +61,10 @@ FUENTE_URL_ARGENTO = (
     "https://aldiaargentina.microjuris.com/2013/06/18/el-art-26-de-la-ley-24241-es-inconstitucional-"
     "dado-que-produce-una-merma-en-el-haber-previsional-que-resulta-confiscatoria/"
 )
+FUENTE_URL_LOHLE = (
+    "https://repositorio.mpd.gov.ar/documentos/"
+    "Lohle%2C%20Mar%C3%ADa%20Teresa%20In%C3%A9s%20c.%20ANSES.pdf"
+)
 FUENTE_URL_SCATAGLINI = "https://ar.vlex.com/vid/scataglini-pedro-antonio-c-931709968"
 FUENTE_URL_LOPEZ = "https://ar.vlex.com/vid/lopez-lorenzo-c-anses-904579967"
 FUENTE_URL_VON_DIEZELSKI = "https://portaldeabogados.com/foros/viewtopic.php?p=724493"
@@ -349,7 +353,12 @@ def sin_tope_de_la_pc(
 
 
 def sin_tope_al_cese(
-    haber: Decimal, haber_actual: Decimal, meses: int, base: Decimal, norma: str
+    haber: Decimal,
+    haber_actual: Decimal,
+    meses: int,
+    base: Decimal,
+    norma: str,
+    del_momento: str = "del cese",
 ) -> CriterioJudicial:
     """El haber sin el tope a la remuneración ya actualizada; queda el de cada mes (art. 25)."""
     quita = porcentaje(haber - haber_actual, haber)
@@ -363,10 +372,10 @@ def sin_tope_al_cese(
         diferencia=haber - haber_actual,
         quita=quita,
         descripcion=(
-            f"En {cuantos}, la remuneración actualizada se limitó a la base imponible máxima del "
-            f"cese ({formato.pesos(base)}), y eso le quita el {_coma(quita)} % al haber. La Cámara "
-            "Federal de La Plata declaró inconstitucional ese tope porque lo agrega una resolución "
-            "y no está en la ley. Se plantea caso por caso."
+            f"En {cuantos}, la remuneración actualizada se limitó a la base imponible máxima "
+            f"{del_momento} ({formato.pesos(base)}), y eso le quita el {_coma(quita)} % al haber. "
+            "La Cámara Federal de La Plata declaró inconstitucional ese tope porque lo agrega una "
+            "resolución y no está en la ley. Se plantea caso por caso."
         ),
         fuente_url=FUENTE_URL_SCATAGLINI,
         alcanza_umbral=supera,
@@ -377,6 +386,30 @@ def sin_tope_al_cese(
             ". El tope de cada mes (Ley 24.241 art. 25) es otro, y la Corte lo sostuvo en "
             "«Gualtieri» (Fallos 340:411)."
         ),
+    )
+
+
+def sin_tope_a_la_suma(
+    haber: Decimal, haber_actual: Decimal, meses: int, norma: str
+) -> CriterioJudicial:
+    """«Lohle»: cada empleo y cada renta de autónomo con su propio tope, sin el de la suma."""
+    quita = porcentaje(haber - haber_actual, haber)
+    cuantos = "1 mes" if meses == 1 else f"{meses} meses"
+    return CriterioJudicial(
+        criterio="sin_tope_servicios_simultaneos",
+        precedente="CSJN, «Lohle, María Teresa Inés c/ ANSES» (15/10/2015)",
+        norma=norma,
+        haber=haber,
+        diferencia=haber - haber_actual,
+        quita=quita,
+        descripcion=(
+            f"En {cuantos} hubo más de un trabajo a la vez y la suma se limitó a la base imponible "
+            f"máxima, lo que le quita el {_coma(quita)} % al haber. La Corte confirmó que ese "
+            "límite no vale si se aportó por cada trabajo por separado: esos aportes quedarían sin "
+            "ninguna contraprestación. Acá cada remuneración y cada renta tiene su propio tope. "
+            "Hay que acreditar los aportes de cada una, y se plantea caso por caso."
+        ),
+        fuente_url=FUENTE_URL_LOHLE,
     )
 
 

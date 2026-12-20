@@ -47,7 +47,8 @@ import { MonthlyPayment } from '../garantias/MonthlyPayment'
 import { ComparisonSteps } from './ComparisonSteps'
 import { FechasDeCeseSection } from './FechasDeCeseSection'
 import { HaberCompositionChart, HaberCriteriaChart } from './HaberCharts'
-import { AccessRoutes, HaberChain, JudicialCriteria } from './HaberAnalysis'
+import { AccessRoutes, HaberChain } from './HaberAnalysis'
+import { ReclamosPosibles } from '../reclamos/ReclamosPosibles'
 import { useCaseField } from '../../lib/caso/caseStore'
 import { useResultadosDesactualizados } from '../../lib/caso/baseDelCaso'
 import { AvisoResultadosDesactualizados } from '../../components/ui/PropuestaDeBase'
@@ -816,7 +817,7 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                 embedded={embedded}
               >
                 <div className="p-4 sm:p-6">
-                  <JudicialCriteria result={result} />
+                  <ReclamosPosibles criterios={result.criterios_judiciales} anios={result.anios_computados.total} />
                 </div>
               </HaberModulo>
             )}

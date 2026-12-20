@@ -65,7 +65,11 @@ export function initialExample(body: Request) {
   if (differential) return 'tareas_penosas_regimen_general'
   if (body.otras_prestaciones !== undefined) return 'con_otra_prestacion'
   if (body.zona_austral) return 'zona_austral'
-  if (body.detalle_promedio) return 'detalle_promedio'
+  if (body.detalle_promedio) {
+    // Con trabajo en dependencia y como autónomo, el ejemplo del anexo III (T-154).
+    const tipos = new Set(body.servicios.map(({ tipo }) => tipo))
+    return tipos.size > 1 ? 'servicios_simultaneos' : 'detalle_promedio'
+  }
 }
 
 function requestInitial(body: Request) {

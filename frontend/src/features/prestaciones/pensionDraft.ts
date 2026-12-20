@@ -65,12 +65,15 @@ export const emptyBeneficiary: Omit<BeneficiaryDraft, 'id'> = {
 
 /** Ejemplo del contrato que Prism devuelve para la solicitud (sin él, el primero). */
 export function pensionExample(body: {
-  causante: ContingencyFields & { accedio_sin_moratoria?: boolean }
+  causante: ContingencyFields & { accedio_sin_moratoria?: boolean; remuneraciones?: { periodo: string }[] }
   beneficiarios: { zona_austral?: string }[]
 }) {
   const regimen = contingencyExample(body.causante)
   if (regimen) return regimen
   if (body.beneficiarios.some(({ zona_austral }) => zona_austral)) return 'zona_austral'
   if (body.causante.accedio_sin_moratoria) return 'con_bono'
+  // Más de un trabajo en el mismo mes: el ejemplo de «Lohle» (T-160).
+  const periodos = body.causante.remuneraciones?.map(({ periodo }) => periodo) ?? []
+  if (new Set(periodos).size < periodos.length) return 'dos_trabajos_simultaneos'
   return undefined
 }

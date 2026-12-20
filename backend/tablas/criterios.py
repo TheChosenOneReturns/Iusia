@@ -1,8 +1,11 @@
 """Registro de criterios de interpretación (B-12): data/criterios.csv.
 
-Una fila por criterio, en el orden en que se listan. `estado` es `validado` (con la fecha y el PR
-que lo marcó) o `pendiente` (con el issue donde se discutió o se valida). El motor solo conoce los
-identificadores (motor/criterios.py); la API completa cada uno con esta tabla.
+Una fila por criterio, en el orden en que se listan. `estado` es `validado` (con la fecha, el PR
+que lo marcó y el enlace público al dictamen) o `pendiente` (con el issue donde se discutió o se
+valida). El nombre del profesional no va en la tabla: figura en su dictamen.
+
+El motor solo conoce los identificadores (motor/criterios.py); la API completa cada uno con esta
+tabla.
 """
 
 import csv
@@ -24,6 +27,7 @@ COLUMNAS = (
     "issue",
     "validado",
     "pr",
+    "dictamen_url",
 )
 PATRON_ID = re.compile(r"^[A-Z][A-Z0-9_]*$")
 ESTADOS = ("validado", "pendiente")
@@ -40,6 +44,7 @@ class Criterio:
     issue: int | None
     validado: date | None
     pr: int | None
+    dictamen_url: str = ""
 
     def a_contrato(self) -> dict:
         """Esquema Criterio de contracts/openapi.yaml."""
@@ -58,6 +63,8 @@ class Criterio:
             datos["validado"] = self.validado.isoformat()
         if self.pr is not None:
             datos["pr"] = self.pr
+        if self.dictamen_url:
+            datos["dictamen_url"] = self.dictamen_url
         return datos
 
 
@@ -115,18 +122,24 @@ def cargar_criterios(ruta: Path = CARPETA_DATOS / "criterios.csv") -> RegistroDe
             for columna in ("nombre", "descripcion", "norma"):
                 if not fila[columna].strip():
                     raise ErrorDeTabla(f"criterios.csv, fila {numero}: falta {columna}.")
-            if fila["fuente_url"] and not fila["fuente_url"].startswith("https://"):
-                raise ErrorDeTabla(f"criterios.csv, fila {numero}: fuente_url tiene que ser https.")
+            for columna in ("fuente_url", "dictamen_url"):
+                if fila[columna] and not fila[columna].startswith("https://"):
+                    raise ErrorDeTabla(
+                        f"criterios.csv, fila {numero}: {columna} tiene que ser https."
+                    )
             validado = date.fromisoformat(fila["validado"]) if fila["validado"] else None
             pr = _entero(fila["pr"], "pr", numero)
             issue = _entero(fila["issue"], "issue", numero)
-            if estado == "validado" and (validado is None or pr is None):
+            dictamen = fila["dictamen_url"]
+            if estado == "validado" and (validado is None or pr is None or not dictamen):
                 raise ErrorDeTabla(
-                    f"criterios.csv, fila {numero}: un criterio validado lleva la fecha y el PR."
+                    f"criterios.csv, fila {numero}: un criterio validado lleva la fecha, el PR y "
+                    "el enlace a su dictamen."
                 )
-            if estado == "pendiente" and (validado is not None or pr is not None):
+            if estado == "pendiente" and (validado is not None or pr is not None or dictamen):
                 raise ErrorDeTabla(
-                    f"criterios.csv, fila {numero}: un criterio pendiente no lleva fecha ni PR."
+                    f"criterios.csv, fila {numero}: un criterio pendiente no lleva fecha, PR ni "
+                    "dictamen."
                 )
             if estado == "pendiente" and issue is None:
                 raise ErrorDeTabla(
@@ -143,6 +156,7 @@ def cargar_criterios(ruta: Path = CARPETA_DATOS / "criterios.csv") -> RegistroDe
                     issue,
                     validado,
                     pr,
+                    dictamen,
                 )
             )
     return RegistroDeCriterios(criterios)

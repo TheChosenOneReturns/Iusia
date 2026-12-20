@@ -135,6 +135,9 @@ export function RemuneracionesExport({ result, request, nombre, criterio }: {
             {Boolean(detalle.meses_con_tope_al_cese) && (
               <div><dt>Con tope al cese</dt><dd className="tabular-amount">{detalle.meses_con_tope_al_cese}</dd></div>
             )}
+            {Boolean(detalle.meses_con_excedente) && (
+              <div><dt>Con excedente descontado</dt><dd className="tabular-amount">{detalle.meses_con_excedente}</dd></div>
+            )}
             <div><dt>Con SAC</dt><dd className="tabular-amount">{detalle.meses_con_sac}</dd></div>
             <div><dt>Promedio</dt><dd><MoneyDisplay amount={detalle.promedio} /></dd></div>
           </dl>

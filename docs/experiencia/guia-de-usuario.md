@@ -237,6 +237,7 @@ A la derecha, la **ficha en carga** resume lo cargado (prestación, criterio, pe
 - **Construcción** y **rural** muestran las reglas de su única actividad, sin elegir.
 - En construcción y discapacidad aparece la **fecha de la solicitud** (opcional), porque la ventana de servicios puede terminar en el cese o en la solicitud.
 - Los servicios simultáneos se cargan tal cual: el motor cuenta cada día una sola vez.
+- **Qué cubren los servicios** muestra, antes de calcular, los meses con aportes, los huecos, los meses con más de un trabajo y los importes que faltan. Un hueco puede ser un trabajo sin cargar: revisalo, o mirá en Moratoria si se puede regularizar. Cuenta meses cargados; si alcanzan para jubilarse lo dice el cálculo.
 - **Importar servicios desde CSV** suma filas desde un archivo con columnas `desde`, `hasta`, `tipo` y `con_aportes` (sí o no); `regimen_diferencial` y `moratoria` son opcionales.
 
 ### Paso 3 · Remuneraciones
@@ -290,6 +291,10 @@ Cada requisito (edad, servicios con aportes y los propios del régimen) dice qu�
 Aparece cuando un tope le bajó el haber y hay fallos que lo cuestionaron. Cada tarjeta muestra el haber sin ese tope, la diferencia por mes, la quita y el fallo. No es lo que paga ANSES: sirve para evaluar un reclamo.
 
 Si el fallo no es de la Corte Suprema, la tarjeta dice **Fallos de cámara**. Si otro tribunal lo admite con alguna condición, la agrega como **Con condiciones** y dice si el caso la cumple. Es lo que pasa con **Sin el tope a la remuneración actualizada**: ANSES no deja que una remuneración, ya actualizada, pase la base imponible máxima del cese.
+
+**Sin el tope a la suma de trabajos simultáneos** aparece cuando en un mismo mes hubo dos empleos, o un empleo y aportes como autónomo, y ANSES limita la suma. La Corte Suprema lo rechazó para quien aportó por cada trabajo. Antes de usarlo, juntá los aportes de cada uno.
+
+**En el retiro por invalidez y la pensión** también aparecen los reclamos posibles, si cargaste las remuneraciones mes a mes. En la pensión, el importe es el del grupo, antes de repartirlo. Cargá cada trabajo de un mismo mes en su propia fila: si los sumás, Iusia no puede separarlos.
 
 ### Trazabilidad del cálculo
 

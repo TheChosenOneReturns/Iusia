@@ -6,7 +6,7 @@ import topes from '../../../contracts/ejemplos/haber-inicial-topes.resultado.jso
 import type { components } from '../../src/api/schema'
 import { initialReport } from '../../src/features/exportacion/reportData'
 import { hojaRemuneraciones } from '../../src/features/exportacion/remuneracionesWorkbook'
-import { JudicialCriteria } from '../../src/features/haber-inicial/HaberAnalysis'
+import { ReclamosPosibles } from '../../src/features/reclamos/ReclamosPosibles'
 
 // T-153: el tope a la remuneración ya actualizada, con el ejemplo del contrato.
 
@@ -16,7 +16,7 @@ const TITULO = 'Sin el tope a la remuneración actualizada'
 
 describe('El tope a la remuneración actualizada', () => {
   it('el reclamo dice quién lo sostiene, con qué condición y cuánto cambia el haber', () => {
-    render(<JudicialCriteria result={result} />)
+    render(<ReclamosPosibles criterios={result.criterios_judiciales} />)
     // No todos son de la Corte: la sección lo dice.
     expect(screen.getByText(/la Corte Suprema o una cámara federal/)).toBeVisible()
     const tarjeta = screen.getByRole('article', { name: TITULO })
@@ -32,7 +32,7 @@ describe('El tope a la remuneración actualizada', () => {
   })
 
   it('los demás topes siguen con el umbral de Rapisarda', () => {
-    render(<JudicialCriteria result={topes.value as unknown as Result} />)
+    render(<ReclamosPosibles criterios={(topes.value as unknown as Result).criterios_judiciales} />)
     expect(screen.getByText('Llega al 15 %')).toBeVisible()
     expect(screen.getByText(/que la Corte Suprema declaró inconstitucionales/)).toBeVisible()
     expect(screen.queryByText('Con condiciones')).not.toBeInTheDocument()

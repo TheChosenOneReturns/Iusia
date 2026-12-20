@@ -110,6 +110,12 @@
         "advertencias": [
           "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos)."
         ],
+        "criterios_aplicados": [
+          "AGUINALDO_PROPORCIONAL",
+          "INTERES_DESDE_FIN_DE_MES",
+          "PAP_DESDE_JULIO_1994",
+          "TASA_PASIVA_BCRA"
+        ],
         "diferencia_porcentual": "0.00"
       },
       {
@@ -241,6 +247,16 @@
           "En 3 meses (el primero, 2025-09) lo cobrado supera el haber de la sentencia; esas diferencias se toman como cero.",
           "No descuenta retenciones de Ganancias ni pagos a cuenta que no se hayan cargado como pagos reconocidos (Reparación Histórica u otros acuerdos por los mismos períodos).",
           "El haber del régimen especial no lleva el tope del haber máximo (Ley 24.463 art. 9 inc. 3): el tope va sobre el haber general, antes de sumar el suplemento, como en el haber inicial."
+        ],
+        "criterios_aplicados": [
+          "AGUINALDO_PROPORCIONAL",
+          "APORTES_DIFERENCIALES_NO_VERIFICADOS",
+          "INTERES_DESDE_FIN_DE_MES",
+          "MOVILIDAD_DOCENTE_POR_EL_CARGO",
+          "MOVILIDAD_ESPECIAL_SERIE_DEL_USUARIO",
+          "PAP_DESDE_JULIO_1994",
+          "SUPLEMENTO_MENSUAL_CONTRA_HABER_GENERAL_MOVIL",
+          "TASA_PASIVA_BCRA"
         ],
         "diferencia_porcentual": "-1.49"
       }

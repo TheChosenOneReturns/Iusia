@@ -16,9 +16,14 @@ export const criterionLabels: Record<Criterio['criterio'], string> = {
   sin_tope_pc: 'Sin el tope de la PC del art. 26',
   sin_tope_maximo: 'Sin el haber máximo',
   sin_tope_remuneracion_actualizada: 'Sin el tope a la remuneración actualizada',
+  sin_tope_servicios_simultaneos: 'Sin el tope a la suma de trabajos simultáneos',
   equivalencia_diferencial: 'Todos los años diferenciales',
   equivalencia_diferencial_excedente: 'Solo los años por encima del mínimo',
 }
+
+/** Sobre qué se mide la quita: los topes propios de la PC, o el haber entero. */
+export const lossLabel = ({ criterio }: Criterio) =>
+  criterio === 'sin_tope_anios_pc' || criterio === 'sin_tope_pc' ? 'Quita sobre la PC' : 'Quita sobre el haber'
 
 /** Quién sostiene el reclamo, si no es la Corte Suprema (T-127 y T-151). */
 export const supportLabels: Record<NonNullable<Criterio['respaldo']>, string> = {

@@ -266,8 +266,8 @@ def _acreditacion_servicios(
 ) -> ServiciosDerecho:
     from motor.servicios import acreditar_servicios
 
-    anios_pc = sum(computo.pc.values())
-    anios_pap = sum(computo.pap.values())
+    anios_pc = computo.pc.anios
+    anios_pap = computo.pap.anios
 
     if (
         diferencial is not None
