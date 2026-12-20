@@ -4,7 +4,8 @@ El haber es el general: PBU, PC y PAP (art. 25), con la movilidad de la Ley 24.2
 Cambian los requisitos, que se miden al pedir el beneficio y no al cese:
 
 - 50 años de edad;
-- 20 años de servicios computables en regímenes de la reciprocidad;
+- 20 años de servicios computables en regímenes de la reciprocidad: los diferenciales cuentan como
+  cualquier otro (T-167);
 - 10 años desde el diagnóstico.
 
 Res. SSS 42/2022 art. 1: los planes de regularización valen (inc. c), los servicios por declaración
@@ -18,7 +19,7 @@ resultado informa solo los años cumplidos.
 from datetime import date
 
 from motor import criterios, formato
-from motor.regimenes_diferenciales import EDAD_GENERAL, tiene_diferenciales
+from motor.regimenes_diferenciales import EDAD_GENERAL
 from motor.servicios import Computo, ServiciosAcreditados, acreditar_servicios, edad_cumplida
 from motor.tipos import ErrorDeSolicitud, Requisito, SolicitudHaberInicial
 
@@ -61,11 +62,9 @@ def verificar(s: SolicitudHaberInicial) -> None:
                 "fecha_diagnostico",
             )
         return
-    if s.regimen != "general" or tiene_diferenciales(s.servicios):
+    if s.regimen != "general":
         raise ErrorDeSolicitud(
-            "La jubilación de la Ley 27.675 no se combina con un régimen especial ni con "
-            "servicios diferenciales.",
-            "prestacion",
+            "La jubilación de la Ley 27.675 no se combina con un régimen especial.", "prestacion"
         )
     if s.fecha_solicitud is None:
         raise ErrorDeSolicitud(

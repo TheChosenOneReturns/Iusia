@@ -97,12 +97,10 @@ CASOS: dict[str, list[tuple[dict, str | None]]] = {
         ({"fecha_diagnostico": QUITAR}, IGUAL),
         ({"fecha_diagnostico": "2026-11-01"}, IGUAL),
         ({"fecha_diagnostico": "1970-01-01"}, IGUAL),
-        ({"servicios.0.regimen_diferencial": "rural"}, "prestacion"),
     ],
     "haber-inicial-docente": [
         ({"prestacion": "edad_avanzada"}, IGUAL),
         ({"periodo_alta": "2004-01"}, IGUAL),
-        ({"servicios.0.regimen_diferencial": "rural"}, None),
         ({f"{ESPECIAL}.promedio_remuneraciones": "1.00"}, IGUAL),
         ({f"{ESPECIAL}.remuneracion_cargo": QUITAR}, IGUAL),
         ({f"{ESPECIAL}.remuneracion_cargo": CERO}, IGUAL),
@@ -171,7 +169,6 @@ CASOS: dict[str, list[tuple[dict, str | None]]] = {
         ),
     ],
     "haber-inicial-rural": [
-        ({"prestacion": "edad_avanzada"}, IGUAL),
         ({"actividad_diferencial": "ley_20888"}, IGUAL),
         ({"requisitos_diferenciales": DECLARADOS}, IGUAL),
         ({"servicios.1.moratoria": True}, "servicios.1.regimen_diferencial"),

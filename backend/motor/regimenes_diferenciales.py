@@ -1005,14 +1005,6 @@ def limites_del_regimen(
     Con varias actividades, `s` tiene solo los servicios de una y `pedida` es la solicitud entera:
     de ahí sale la ruta del dato que hay que corregir."""
     pedida = pedida or s
-    if s.prestacion != "jubilacion_ordinaria":
-        raise ErrorDeSolicitud(
-            "Los servicios en un régimen diferencial van con la jubilación ordinaria.", "prestacion"
-        )
-    if s.regimen != "general":
-        raise ErrorDeSolicitud(
-            "Los servicios diferenciales no se combinan con un régimen especial.", None
-        )
     marcados = [x for x in s.servicios if x.regimen_diferencial]
     for x in marcados:
         if x.moratoria:

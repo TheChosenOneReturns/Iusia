@@ -26,6 +26,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-20 · claude/t167-backend-combinaciones · el motor combina diferenciales con los demás regímenes (T-167, #460)
+
+- **Decisión:** el prorrateo docente usa la cuenta de varias actividades (`motor/computo_diferencial.py`): el docente es una clase más, con 60 o 57 años y 25 o 30 de servicios. Ejemplo: 8 años comunes, 12 docentes y 10 en una mina son 34 años y 4 meses equivalentes, y la edad exigida a una mujer baja a 54 años y 6 meses.
+- **Decisión:** la construcción entra con su regla subsidiaria (55 y 25). Discapacidad y ceguera no se prorratean con los docentes: cuentan como comunes.
+- **Decisión:** si los años docentes y los diferenciales suman un año o más por encima de los servicios con aportes, 422: un período simultáneo cuenta una sola vez.
+- **Criterio pendiente (#88):** `PRORRATEO_DOCENTE_CON_DIFERENCIALES`. La resolución manda usar los límites de cada régimen, pero ningún caso resuelto leído combina las tres clases.
+- **Versión del motor 1.9.0.** Una jubilación ordinaria diferencial que no se cumple ofrece también la edad avanzada.
+- **Verificación:** 2.874 pruebas y ruff. En 8.000 casos al azar, los 6.182 que ya se calculaban conservan sus importes y requisitos. Otros 1.807 pasan de rechazados a calculados, y los 489 prorrateos docentes dan lo mismo que una cuenta escrita aparte.
+- **No verificado:** contra un expediente resuelto por ANSES.
+- **Pendiente:** la Ley 27.675 con un régimen especial, y el encuadre por servicios (`POST /v1/encuadre`), en #397.
+
 ### 2026-12-20 · claude/t166-contrato-combinaciones · servicios diferenciales en las demás prestaciones (T-166, #460)
 
 - **Contexto:** pedido por el humano. La API respondía 422 a un docente, un magistrado, un investigador, la edad avanzada o la Ley 27.675 con servicios rurales, mineros u otros diferenciales.

@@ -33,7 +33,7 @@ from motor.regimenes_diferenciales import (
     edad_en_meses,
     inicio_de_ventana,
 )
-from motor.tipos import DatosRegimenEspecial, RequisitosDiferenciales
+from motor.tipos import RequisitosDiferenciales
 from tablas import cargar_montos
 from tests.contrato import errores_contra
 
@@ -735,15 +735,6 @@ DECLARADOS = RequisitosDiferenciales(edad=45, anios_servicios=20)
             (replace(COMUN_12, regimen_diferencial="ceguera"), RURAL_15),
             {"actividad_diferencial": "ley_20888"},
             "no se prorratea con otra",
-        ),
-        ((COMUN_12, RURAL_15), {"prestacion": "edad_avanzada"}, "con la jubilación ordinaria"),
-        (
-            (COMUN_12, RURAL_15),
-            {
-                "regimen": "investigador",
-                "regimen_especial": DatosRegimenEspecial(base=Decimal("1000000.00")),
-            },
-            "régimen especial",
         ),
         (
             (COMUN_12, RURAL_15),

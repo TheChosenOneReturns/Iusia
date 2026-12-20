@@ -42,6 +42,7 @@ from motor.tipos import (
     Paso,
     Regimen,
     Requisito,
+    ResultadoHaberInicial,
     SolicitudHaberInicial,
     texto_decimal,
     texto_monto,
@@ -61,6 +62,12 @@ NORMA_PASE_AL_GENERAL: dict[Regimen, str] = {
 regímenes no tienen una propia: rige la Ley 24.241, que pide 30 años en uno o más regímenes."""
 NOTA_SIN_SUPLEMENTO = (
     "Los servicios del régimen especial cuentan como comunes y no hay suplemento{norma}."
+)
+NOTA_LIMITES_DIFERENCIALES = (
+    "La edad y los años son los del régimen diferencial de los servicios cargados."
+)
+NOTA_DIFERENCIALES_COMUNES = (
+    "Los servicios diferenciales cuentan como comunes: no se cumplen los requisitos de su régimen."
 )
 NOTA_ART_10_BIS = (
     "A quien no reúne los años en el cargo, la Ley 24.018 art. 10 bis le reconoce la diferencia "
@@ -284,11 +291,10 @@ def aviso_cumple_el_general(haber: Decimal) -> str:
 
 def alternativa_calculada(
     prestacion: str,
-    requisitos: tuple[Requisito, ...],
-    haber: Decimal,
+    resultado: ResultadoHaberInicial,
     desde_especial: SolicitudHaberInicial | None = None,
 ) -> Alternativa:
-    """Edad avanzada o jubilación ordinaria, calculadas con la misma solicitud.
+    """Edad avanzada o jubilación ordinaria: el `resultado` de la misma solicitud con esa vía.
 
     `desde_especial` es la solicitud de un régimen especial que no se cumple: la vía va por el
     régimen general y lo dice.
@@ -304,14 +310,17 @@ def alternativa_calculada(
     else:
         notas = ("La PBU entra completa y el haber genera derecho a pensión.",)
         norma = NORMA_ORDINARIA
+    if (diferencial := resultado.regimen_diferencial) is not None:
+        propio = diferencial.requisitos_aplicados == "regimen_diferencial"
+        notas = (NOTA_LIMITES_DIFERENCIALES if propio else NOTA_DIFERENCIALES_COMUNES, *notas)
     if desde_especial is not None:
         notas = (*_notas_del_pase(desde_especial), *notas)
         if pase := NORMA_PASE_AL_GENERAL.get(desde_especial.regimen):
             norma = f"{norma} · {pase}"
     return Alternativa(
         prestacion=prestacion,
-        requisitos=requisitos,
-        haber=haber,
+        requisitos=resultado.requisitos,
+        haber=resultado.haber_inicial,
         a_confirmar=(),
         notas=notas,
         norma=norma,

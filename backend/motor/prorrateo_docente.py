@@ -16,21 +16,36 @@ del Decreto 8525/68 (t.o. 1975; art. 18 en el Boletín Oficial del 10/01/1969):
 
 El prorrateo es «a los fines del otorgamiento del beneficio»: no reduce el 82 % del art. 4. La
 investigación está en `docs/regimenes-especiales.md`, sección 6.1.
+
+Si hay también servicios diferenciales (T-167), la Res. SSS 98/2006 manda tener en cuenta «los
+límites de edad y servicios» de cada régimen: cada actividad entra como una clase más, con su edad y
+sus años. Ejemplo: 8 años comunes, 12 docentes y 10 en una mina (50 años de edad y 25 de servicios)
+son 8 + 12 × 30 / 25 + 10 × 30 / 25 = 34,4 años, y a una mujer se le exigen
+60 − (60 − 57) × 12 / 25 − (60 − 50) × 10 / 25 = 54 años y 6 meses.
 """
 
 from dataclasses import dataclass
 from decimal import Decimal
+from fractions import Fraction
 
 from motor import criterios, formato
-from motor.regimenes_diferenciales import ANIOS_GENERALES, EDAD_GENERAL, edad_en_meses
+from motor.computo_diferencial import Prorrateo, Tramo, prorratear, texto_fraccion
+from motor.regimenes_diferenciales import (
+    ANIOS_GENERALES,
+    EDAD_GENERAL,
+    edad_en_meses,
+    tiene_diferenciales,
+)
 from motor.servicios import edad_cumplida, sumar_periodos, unir_periodos
 from motor.tipos import (
+    ErrorDeSolicitud,
     Paso,
     Requisito,
     RequisitosPropios,
     SolicitudHaberInicial,
     texto_decimal,
 )
+from motor.varias_actividades import ClasesDiferenciales, clases_diferenciales
 
 EDAD_DOCENTE = {"mujer": 57, "varon": 60}
 ANIOS_DOCENTE = 30
@@ -54,11 +69,18 @@ PASO_BONIFICACION = "Años docentes con la bonificación de 4 por 3"
 PASO_EQUIVALENTES = "Años equivalentes (prorrateo docente)"
 PASO_EDAD = "Edad exigida (prorrateo docente)"
 PASO_COMPENSACION = "Compensación por exceso de edad"
+PASO_EXCEDENTE = "Años que pasan de los exigidos"
 REQUISITO_PRORRATEO = "Prorrateo con servicios comunes"
+REQUISITO_PRORRATEO_CON_DIFERENCIALES = "Prorrateo con los demás servicios"
 
 AVISO_PRORRATEO = (
     "Los años docentes no alcanzan solos y se prorratearon con los demás servicios (Ley 24.016 "
     "art. 3). Cambian los requisitos, no el porcentaje: el suplemento llega al 82 % entero."
+)
+AVISO_CON_DIFERENCIALES = (
+    "Los servicios diferenciales entraron en el prorrateo docente con la edad y los años de su "
+    "régimen (Res. SSS 98/2006). Ningún caso resuelto leído combina docentes, diferenciales y "
+    "comunes: es un criterio pendiente de revisión (issue #88)."
 )
 AVISO_COMPENSACION = (
     "Prorrateo docente: el exceso de edad compensa {anios} de servicios (2 × 1). La Res. SSS "
@@ -185,7 +207,11 @@ def requisitos_docente(s: SolicitudHaberInicial) -> RequisitosPropios:
         if docentes.meses >= MINIMO_PARA_PRORRATEAR * 12:
             if docentes.anios < MINIMO_PARA_PRORRATEAR:
                 avisos.append(AVISO_MINIMO_CON_BONIFICACION)
-            return _prorrateo(s, docentes, comunes, pasos, avisos)
+            clases = None
+            if tiene_diferenciales(s.servicios):
+                clases = clases_diferenciales(s)
+                comunes = _comunes_con_diferenciales(clases, docentes)
+            return _prorrateo(s, docentes, comunes, clases, pasos, avisos)
         avisos.append(AVISO_MENOS_DE_10)
 
     edad = edad_cumplida(s.afiliado.fecha_nacimiento, s.fecha_cese)
@@ -211,32 +237,77 @@ def requisitos_docente(s: SolicitudHaberInicial) -> RequisitosPropios:
     )
 
 
+def _comunes_con_diferenciales(clases: ClasesDiferenciales, docentes: _Servicios) -> int:
+    """Los meses que no son docentes ni diferenciales. Los años docentes llegan enteros: si por
+    menos de un año no entran, es su redondeo; si no, hay períodos contados dos veces."""
+    comunes = clases.meses_fuera - docentes.anios * 12
+    if comunes <= -MESES_COMUNES_MINIMOS:
+        raise ErrorDeSolicitud(
+            "Los años docentes y los servicios diferenciales suman más que los servicios con "
+            "aportes. Un período simultáneo cuenta una sola vez: informá como docentes solo los "
+            "años que no coinciden con los diferenciales.",
+            "regimen_especial.anios_servicios_regimen",
+        )
+    return max(0, comunes)
+
+
+def _cuenta_de_la_edad(
+    e_gen: int, clases: list[tuple[int, int]], cuenta: Prorrateo
+) -> tuple[str, bool]:
+    """«60 − (60 − 57) × 12 / 25 − (60 − 50) × 10 / 25», y si la cuenta da meses enteros. `clases`
+    son la edad y los años que exige cada régimen."""
+    texto, exacta = str(e_gen), Fraction(e_gen * 12)
+    for (edad, anios), tiempo in zip(clases, cuenta.considerados, strict=True):
+        if tiempo and edad != e_gen:
+            meses = tiempo * 12
+            suyos = _anios(int(meses)) if meses.denominator == 1 else texto_fraccion(tiempo)
+            texto += f" − ({e_gen} − {edad}) × {suyos} / {anios}"
+            exacta -= (e_gen - edad) * meses / anios
+    return texto, exacta == cuenta.edad_meses
+
+
 def _prorrateo(
     s: SolicitudHaberInicial,
     docentes: _Servicios,
     comunes: int,
+    clases: ClasesDiferenciales | None,
     pasos: list[Paso],
     avisos: list[str],
 ) -> RequisitosPropios:
     criterios.aplicar(criterios.PRORRATEO_DOCENTE_MIXTO)
     avisos.append(AVISO_PRORRATEO)
+    actividades = clases.actividades if clases is not None else ()
+    if clases is not None:
+        avisos.extend(clases.avisos)
+        pasos += clases.pasos
+    if actividades:
+        criterios.aplicar(criterios.PRORRATEO_DOCENTE_CON_DIFERENCIALES)
+        avisos.append(AVISO_CON_DIFERENCIALES)
     if any(x.moratoria and x.con_aportes for x in s.servicios):
         avisos.append(AVISO_MORATORIA)
     n = docentes.exigidos
     e_gen, e_doc = EDAD_GENERAL[s.afiliado.sexo], EDAD_DOCENTE[s.afiliado.sexo]
 
     # Inc. c: años equivalentes a los 30 del régimen general. Inc. e: sin las fracciones de mes.
-    equivalentes = comunes + docentes.meses * ANIOS_GENERALES // n
+    cuenta = prorratear(
+        [Tramo(e_doc, n, docentes.meses), *(a.tramo for a in actividades)], comunes, e_gen
+    )
+    equivalentes = int(cuenta.equivalentes * 12)
     sin_fraccion = ", sin la fracción de mes"
-    exactos = docentes.meses * ANIOS_GENERALES % n == 0
-    cuenta_servicios = f"{_anios(comunes)} comunes + {_anios(docentes.meses)} docentes"
-    if n != ANIOS_GENERALES:
-        cuenta_servicios += f" × {ANIOS_GENERALES} / {n}"
-    cuenta_servicios += f" = {_tiempo(equivalentes)}"
+    exactos = cuenta.equivalentes * 12 == equivalentes
+    sumandos = [f"{_anios(comunes)} comunes"] if comunes or not actividades else []
+    sumandos.append(f"{_anios(docentes.meses)} docentes" + _a_30(n))
+    sumandos += [
+        f"{_anios(a.tiempo.meses_computados)} diferenciales" + _a_30(a.limites.anios)
+        for a in actividades
+    ]
+    cuenta_servicios = f"{' + '.join(sumandos)} = {_tiempo(equivalentes)}"
 
-    # Inc. a: la edad baja en proporción a los años docentes.
-    exigida, sobra = divmod(e_gen * 12 * n - (e_gen - e_doc) * docentes.meses, n)
-    cuenta_edad = f"{e_gen} − ({e_gen} − {e_doc}) × {_anios(docentes.meses)} / {n}"
+    # Inc. a: la edad baja en proporción a los años de cada régimen.
+    exigida = cuenta.edad_meses
+    cuenta_edad, sin_sobra = _cuenta_de_la_edad(
+        e_gen, [(e_doc, n), *((a.limites.edad, a.limites.anios) for a in actividades)], cuenta
+    )
     edad = edad_en_meses(s.afiliado.fecha_nacimiento, s.fecha_cese)
 
     # Inc. d y Ley 24.241 art. 19: 2 años de edad sobre la prorrateada compensan 1 de servicios.
@@ -252,11 +323,12 @@ def _prorrateo(
             NORMA_PRORRATEO,
             fuente_url=URL_RES_33_2005,
         ),
+        *_paso_del_excedente(docentes, actividades, cuenta),
         Paso(
             PASO_EDAD,
             _valor(exigida),
             "anios",
-            f"{cuenta_edad} = {_tiempo(exigida)}" + (sin_fraccion if sobra else ""),
+            f"{cuenta_edad} = {_tiempo(exigida)}" + ("" if sin_sobra else sin_fraccion),
             NORMA_PRORRATEO,
             fuente_url=URL_RES_33_2005,
         ),
@@ -283,7 +355,7 @@ def _prorrateo(
                 "Edad",
                 edad >= exigida,
                 f"{_tiempo(edad)} al cese; se exigen {_tiempo(exigida)} por el "
-                f"prorrateo: {cuenta_edad}" + (f"{sin_fraccion}." if sobra else "."),
+                f"prorrateo: {cuenta_edad}" + ("." if sin_sobra else f"{sin_fraccion}."),
             ),
             Requisito(
                 "Servicios docentes",
@@ -292,11 +364,44 @@ def _prorrateo(
                 f"{MINIMO_PARA_PRORRATEAR}.",
             ),
             Requisito(
-                REQUISITO_PRORRATEO,
+                REQUISITO_PRORRATEO_CON_DIFERENCIALES if actividades else REQUISITO_PRORRATEO,
                 equivalentes + compensados * 12 >= ANIOS_GENERALES * 12,
                 f"{detalle}; se exigen {ANIOS_GENERALES}.",
             ),
         ),
         tuple(pasos),
         tuple(avisos),
+    )
+
+
+def _a_30(anios: int) -> str:
+    """El factor que lleva los años de un régimen a los 30 del general."""
+    return "" if anios == ANIOS_GENERALES else f" × {ANIOS_GENERALES} / {anios}"
+
+
+def _paso_del_excedente(docentes: _Servicios, actividades, cuenta: Prorrateo) -> tuple[Paso, ...]:
+    """Con diferenciales, los años que pasan de 30 pueden salir también de ellos o de los docentes
+    (Decreto 8525/68 art. 16 incs. a y c), y la edad baja menos."""
+    computados = [docentes.meses, *(a.tiempo.meses_computados for a in actividades)]
+    if all(
+        Fraction(meses, 12) == anios
+        for meses, anios in zip(computados, cuenta.considerados, strict=True)
+    ):
+        return ()
+    quedan = [f"{texto_fraccion(cuenta.considerados[0])} docentes"] + [
+        f"{texto_fraccion(anios)} de {a.nombre[0].lower()}{a.nombre[1:]}"
+        for a, anios in zip(actividades, cuenta.considerados[1:], strict=True)
+    ]
+    sobran = int(cuenta.excedente * 12)
+    return (
+        Paso(
+            PASO_EXCEDENTE,
+            _valor(sobran),
+            "anios",
+            f"{texto_fraccion(cuenta.equivalentes)} − {ANIOS_GENERALES}. Para la edad se "
+            "descuentan de los servicios comunes y después del régimen que exige más años y más "
+            f"edad. Quedan {'; '.join(quedan)}",
+            NORMA_PRORRATEO,
+            fuente_url=URL_RES_33_2005,
+        ),
     )

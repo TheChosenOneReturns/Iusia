@@ -323,8 +323,6 @@ class RegimenEspecialEntrada(_Estricto):
 
 def _verificar_servicios_diferenciales(
     *,
-    prestacion: str,
-    regimen: str,
     servicios: list[ServicioEntrada],
     requisitos: RequisitosDiferencialesEntrada | None,
     actividad: ActividadDiferencial | None,
@@ -345,14 +343,6 @@ def _verificar_servicios_diferenciales(
                 "actividad_diferencial",
             )
         return
-    if prestacion != "jubilacion_ordinaria":
-        raise ErrorDeSolicitud(
-            "Los servicios en un régimen diferencial van con la jubilación ordinaria.", "prestacion"
-        )
-    if regimen != "general":
-        raise ErrorDeSolicitud(
-            "Los servicios diferenciales no se combinan con un régimen especial.", None
-        )
     if len(regimenes) > 1 or any(s.actividad_diferencial for s in servicios):
         agrupar(solicitud_motor())  # la actividad de cada servicio la resuelve el motor
         return
@@ -423,8 +413,6 @@ class HaberInicialEntrada(_Estricto):
 
     def verificar_diferencial(self) -> None:
         _verificar_servicios_diferenciales(
-            prestacion=self.prestacion,
-            regimen=self.regimen,
             servicios=self.servicios,
             requisitos=self.requisitos_diferenciales,
             actividad=self.actividad_diferencial,
@@ -927,8 +915,6 @@ class DerechoEntrada(_Estricto):
 
     def verificar_diferencial(self) -> None:
         _verificar_servicios_diferenciales(
-            prestacion=self.prestacion,
-            regimen="general",
             servicios=self.servicios,
             requisitos=self.requisitos_diferenciales,
             actividad=self.actividad_diferencial,

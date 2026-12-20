@@ -892,17 +892,6 @@ def _con_servicios(*regimenes, servicios_extra: dict | None = None, **cambios) -
     "solicitud",
     [
         _con_servicios("ceguera", "rural", actividad_diferencial="ley_20888"),
-        _con_servicios(None, "rural", prestacion="edad_avanzada"),
-        _con_servicios(
-            None,
-            "rural",
-            regimen="docente",
-            regimen_especial={
-                "remuneracion_cargo": "1600000.00",
-                "anios_servicios_regimen": 27,
-                "anios_frente_a_alumnos": 18,
-            },
-        ),
         _con_servicios(None, "rural", requisitos_diferenciales={"edad": 55, "anios_servicios": 25}),
         _con_servicios(None, "tareas_penosas"),
         _con_servicios(None, None, requisitos_diferenciales={"edad": 55, "anios_servicios": 25}),

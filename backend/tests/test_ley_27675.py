@@ -213,17 +213,6 @@ def test_la_ordinaria_no_sugiere_la_ley_27675(noviembre):
             "prestacion",
             "no se combina",
         ),
-        (
-            {
-                "servicios": (
-                    Servicio(
-                        date(2004, 11, 1), CESE, "dependencia", regimen_diferencial="construccion"
-                    ),
-                )
-            },
-            "prestacion",
-            "no se combina",
-        ),
     ],
 )
 def test_rechaza_datos_incoherentes(noviembre, cambios, campo, mensaje):

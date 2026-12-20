@@ -121,6 +121,10 @@ AVISO_CLASE_SIN_IMPORTE: dict[TipoServicio, str] = {
     ),
 }
 """Unos meses sueltos de una clase, sin importe (Ley 24.241 art. 24 y Decreto 679/95 ap. 5)."""
+AVISO_DIFERENCIALES_COMUNES = (
+    "Los servicios diferenciales cuentan como cualquier otro servicio con aportes. La edad y los "
+    "años de su régimen son para la jubilación ordinaria del régimen general, no para esta."
+)
 AVISO_REQUISITOS = "No se cumplen todos los requisitos: el haber se informa solo como referencia."
 
 
@@ -461,6 +465,28 @@ def _requisitos_diferenciales(
     return list(requisitos), aplicado
 
 
+def con_limites_diferenciales(s: SolicitudHaberInicial) -> bool:
+    """Los límites de edad y de años de un régimen diferencial son de la jubilación ordinaria del
+    régimen general. En las demás prestaciones sus servicios cuentan como cualquier otro: la edad
+    avanzada (Ley 24.241 art. 34 bis) y los regímenes especiales (Ley 24.018 art. 9, Ley 22.929
+    art. 4) los admiten «en uno o más regímenes» de la reciprocidad. El docente los prorratea por su
+    cuenta (motor/prorrateo_docente.py)."""
+    return (
+        s.prestacion == "jubilacion_ordinaria"
+        and s.regimen == "general"
+        and tiene_diferenciales(s.servicios)
+    )
+
+
+def requisitos_del_general(
+    s: SolicitudHaberInicial, computo: Computo
+) -> tuple[list[Requisito], DiferencialAplicado | None]:
+    """Los de una prestación del régimen general y, si corresponde, los límites diferenciales."""
+    if con_limites_diferenciales(s):
+        return _requisitos_diferenciales(s, computo)
+    return _requisitos(s, computo), None
+
+
 def _requisitos_sin_moratoria(
     s: SolicitudHaberInicial, haber_general: Decimal, con_hijos: bool = True
 ) -> tuple[Requisito, ...]:
@@ -474,9 +500,7 @@ def _requisitos_sin_moratoria(
     if s.regimen != "general":
         propios = requisitos_regimen_especial(sin_moratoria, computo).requisitos
         return tuple(_con_generales(sin_moratoria, computo, propios))
-    if tiene_diferenciales(servicios):
-        return tuple(_requisitos_diferenciales(sin_moratoria, computo)[0])
-    return tuple(_requisitos(sin_moratoria, computo))
+    return tuple(requisitos_del_general(sin_moratoria, computo)[0])
 
 
 def _via_acceso(
@@ -693,9 +717,9 @@ def _alternativas(
 ) -> tuple[Alternativa, ...]:
     """Otras vías con los mismos datos (motor/analisis_haber.py).
 
-    Sin los requisitos de la prestación pedida: la edad avanzada (si se pidió la ordinaria, en el
-    régimen general y sin servicios diferenciales, que solo admiten la ordinaria) y la PUAM. Con la
-    edad avanzada pedida, también la jubilación ordinaria, que no reduce la PBU. Sin los de la Ley
+    Sin los requisitos de la prestación pedida: la edad avanzada (si se pidió la ordinaria en el
+    régimen general) y la PUAM. Con la edad avanzada pedida, también la jubilación ordinaria, que no
+    reduce la PBU; con servicios diferenciales, con los límites de su régimen. Sin los de la Ley
     27.675, la ordinaria, la edad avanzada y la PUAM; al revés no se sugiere, porque la API no sabe
     si hay un diagnóstico.
 
@@ -711,16 +735,13 @@ def _alternativas(
         "edad_avanzada": ("jubilacion_ordinaria",),
         ley_27675.PRESTACION: ("jubilacion_ordinaria", "edad_avanzada"),
     }.get(s.prestacion, ("edad_avanzada",))
-    comunes = not tiene_diferenciales(s.servicios)
-    if comunes and (s.prestacion == "edad_avanzada" or not cumple):
+    if s.prestacion == "edad_avanzada" or not cumple:
         for otra in otras:
             try:
                 resultado = calcular(replace(s, prestacion=otra, fecha_diagnostico=None))
             except ErrorDeSolicitud:
                 continue
-            alternativas.append(
-                alternativa_calculada(otra, resultado.requisitos, resultado.haber_inicial)
-            )
+            alternativas.append(alternativa_calculada(otra, resultado))
     if not cumple:
         alternativas.append(alternativa_puam(s, montos.haber_minimo))
     return tuple(alternativas)
@@ -731,12 +752,14 @@ def _alternativas_al_especial(
 ) -> tuple[Alternativa, ...]:
     alternativas = []
     for otra in ("jubilacion_ordinaria", "edad_avanzada"):
-        resultado = calcular(replace(s, prestacion=otra, regimen="general", regimen_especial=None))
-        alternativas.append(
-            alternativa_calculada(
-                otra, resultado.requisitos, resultado.haber_inicial, desde_especial=s
+        try:
+            resultado = calcular(
+                replace(s, prestacion=otra, regimen="general", regimen_especial=None)
             )
-        )
+        except ErrorDeSolicitud:
+            # Los límites diferenciales pueden rechazar un dato que el régimen pedido no mira.
+            continue
+        alternativas.append(alternativa_calculada(otra, resultado, desde_especial=s))
         if alternativas[-1].disponible:
             break
     return (*alternativas, alternativa_puam(s, montos.haber_minimo))
@@ -782,8 +805,8 @@ def calcular_haber_inicial(
     ley_27675.verificar(s)
 
     computo = computar(s.servicios)
-    requisitos_diferenciales, diferencial = (
-        _requisitos_diferenciales(s, computo) if tiene_diferenciales(s.servicios) else ([], None)
+    generales, diferencial = (
+        requisitos_del_general(s, computo) if s.regimen == "general" else ([], None)
     )
     promedios = _promedios(s, computo, fuente or SinCoeficientesCargados())
     # El tiempo del haber: sin una clase que no entra por no tener importes (ver `_promedios`).
@@ -826,7 +849,7 @@ def calcular_haber_inicial(
     if s.regimen == "general":
         especial = None
         # Con servicios diferenciales cambian los requisitos; el haber sigue las reglas generales.
-        requisitos = requisitos_diferenciales if diferencial else _requisitos(s, computo)
+        requisitos = generales
         sin_topes = haber_general
         norma_haber = (
             ley_27675.NORMA_HABER if s.prestacion == ley_27675.PRESTACION else "Ley 24.241 art. 17"
@@ -915,6 +938,8 @@ def calcular_haber_inicial(
         advertencias.extend(especial.advertencias)
     if diferencial is not None:
         advertencias.extend(diferencial.advertencias)
+    elif tiene_diferenciales(s.servicios) and s.regimen != "docente":
+        advertencias.append(AVISO_DIFERENCIALES_COMUNES)
     if s.prestacion == ley_27675.PRESTACION:
         advertencias.extend(ley_27675.avisos(s, computo))
     if not all(r.cumple for r in requisitos):
@@ -976,8 +1001,16 @@ def calcular_haber_inicial(
     if con_alternativas:
 
         def calcular(otra: SolicitudHaberInicial) -> ResultadoHaberInicial:
+            # Una vía muestra su haber y sus requisitos, no sus reclamos.
             return calcular_haber_inicial(
-                otra, montos, fuente, version_datos, smvm, bono, con_alternativas=False
+                otra,
+                montos,
+                fuente,
+                version_datos,
+                smvm,
+                bono,
+                con_alternativas=False,
+                con_equivalencia=False,
             )
 
         alternativas = _alternativas(s, requisitos, montos, calcular)
