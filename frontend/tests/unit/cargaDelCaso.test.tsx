@@ -49,6 +49,34 @@ function renderWizard(fields: Record<string, unknown> = {}) {
   return store
 }
 
+describe('Recuperación de filas antiguas en el control de servicios (E2-05)', () => {
+  it('permite completar el tipo del servicio conservando las fechas y los aportes', async () => {
+    const user = userEvent.setup()
+    const fila = { id: 4, desde: '2021-01-01', hasta: '2021-12-31', con_aportes: true }
+    const store = renderWizard({ 'carga.paso': 1, 'carga.servicios': [fila] })
+    const tipo = screen.getByRole('combobox', { name: /Tipo de servicio/ })
+    expect(tipo).toHaveValue('')
+    expect(store.get('carga.servicios')).toEqual([fila])
+    await user.selectOptions(tipo, 'dependencia')
+    expect(store.get('carga.servicios')).toEqual([{ ...fila, tipo: 'dependencia' }])
+  })
+
+  it('deja corregir el tipo y el importe del mes sin perder el período', async () => {
+    const user = userEvent.setup()
+    const fila = { id: 9, periodo: '2021-01', tipo: '' }
+    const store = renderWizard({
+      'carga.paso': 2,
+      'carga.servicios': [{ id: 0, desde: '2021-01-01', hasta: '2021-01-31', tipo: 'autonomo', con_aportes: true }],
+      'carga.remuneraciones': [fila],
+    })
+    const tipo = document.getElementById('remuneracion-tipo-9')!
+    expect(tipo).toHaveValue('')
+    await user.selectOptions(tipo, 'autonomo')
+    await user.type(document.getElementById('remuneracion-monto-9')!, '12000')
+    expect(store.get('carga.remuneraciones')).toEqual([{ ...fila, monto: '12000', tipo: 'autonomo' }])
+  })
+})
+
 describe('Carga del caso con la Historia Laboral (T-65)', () => {
   it('agrega servicios, remuneraciones, el cese y el nombre, y después queda como una línea', async () => {
     const user = userEvent.setup()

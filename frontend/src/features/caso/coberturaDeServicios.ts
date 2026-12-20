@@ -31,6 +31,9 @@ export interface ControlDeServicios {
 }
 
 export type ModoDelPromedio = 'ultimas_120_remuneraciones' | 'ultimos_10_anios_calendario'
+// Los borradores se leen antes de que el formulario valide sus campos.
+export const esTipoDeServicio = (valor: unknown): valor is Tipo => valor === 'dependencia' || valor === 'autonomo'
+
 const MESES_DEL_PROMEDIO = 120
 /** Un año a medio escribir llega como «0020»: todavía no es una fecha. */
 const FECHA = /^(19|20)\d{2}-(0[1-9]|1[0-2])-\d{2}$/
@@ -64,7 +67,8 @@ export function controlarServicios(
   servicios: readonly ServicioDelControl[], importes: readonly ImporteDelControl[] | undefined, fechaCese?: string,
   modo: ModoDelPromedio = 'ultimas_120_remuneraciones',
 ): ControlDeServicios | undefined {
-  const completos = servicios.filter(({ desde, hasta }) => FECHA.test(desde) && FECHA.test(hasta) && desde <= hasta)
+  const completos = servicios.filter(({ desde, hasta, tipo, con_aportes }) =>
+    esTipoDeServicio(tipo) && typeof con_aportes === 'boolean' && FECHA.test(desde) && FECHA.test(hasta) && desde <= hasta)
   if (!completos.length) return undefined
   const desde = Math.min(...completos.map((s) => indice(s.desde)))
   const ultimo = Math.max(...completos.map((s) => indice(s.hasta)))
@@ -87,7 +91,9 @@ export function controlarServicios(
     }
   }
   for (const { periodo, monto, tipo } of importes ?? []) {
-    if (PERIODO.test(periodo) && monto.trim()) conImporte[tipo ?? 'dependencia'].add(indice(periodo))
+    if (esTipoDeServicio(tipo) && PERIODO.test(periodo) && typeof monto === 'string' && monto.trim()) {
+      conImporte[tipo].add(indice(periodo))
+    }
   }
 
   const todos = Array.from({ length: cese - desde + 1 }, (_, i) => desde + i)

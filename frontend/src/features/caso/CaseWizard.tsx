@@ -22,7 +22,7 @@ import { importPayRows, importServiceRows } from './historyCsv'
 import { HistoryDocumentInput } from './HistoryDocumentInput'
 import { moratoriumRegimes, zonasAustrales, type ZonaAustral } from './caseLabels'
 import { ControlDeServicios } from './ControlDeServicios'
-import { controlarServicios } from './coberturaDeServicios'
+import { controlarServicios, esTipoDeServicio } from './coberturaDeServicios'
 import { SpecialRegimeFields } from './SpecialRegimeFields'
 import {
   baseModes, initialRegimeDraft, normalizeRegimeDraft, parseRegime, regimeLabels, scopeLabels,
@@ -1054,7 +1054,9 @@ export function CaseWizard({
                           <CaseInput id={'servicio-hasta-' + service.id} label="Servicio hasta" type="date" required
                             value={service.hasta} error={errors['servicios.' + index + '.hasta']} onChange={(hasta) => changeService(index, { hasta })} />
                           <CaseSelect id={'servicio-tipo-' + service.id} label="Tipo de servicio" options={serviceTypes} required
-                            value={service.tipo} onChange={(tipo) => changeService(index, { tipo })} />
+                            value={esTipoDeServicio(service.tipo) ? service.tipo : ''}
+                            emptyLabel={esTipoDeServicio(service.tipo) ? undefined : 'Elegí el tipo de servicio'}
+                            error={errors['servicios.' + index + '.tipo']} onChange={(tipo) => changeService(index, { tipo })} />
                           {(canUseDifferential || service.regimen_diferencial) && (
                             <CaseSelect<DifferentialRegime | ''> id={'servicio-regimen-' + service.id} label="Régimen del servicio" options={serviceRegimeOptions}
                               value={service.regimen_diferencial ?? ''} error={errors['servicios.' + index + '.regimen_diferencial']}

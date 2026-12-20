@@ -17,6 +17,27 @@ const importes = (desde: number, cantidad: number, tipo: 'dependencia' | 'autono
 const mes = (anio: number, numero: number) => anio * 12 + numero - 1
 
 describe('Control de los servicios', () => {
+  it('no atribuye meses de un servicio sin tipo a los demás servicios', () => {
+    const incompleto = { desde: '2000-01-01', hasta: '2000-03-31', con_aportes: true }
+    const control = controlarServicios([
+      incompleto as ServicioDelControl, servicio('2000-02-01', '2000-02-29'),
+    ], [])!
+    expect(control).toMatchObject({ conAportes: 1, simultaneos: [], total: 1 })
+  })
+
+  it.each([
+    { periodo: '2000-01', tipo: 'dependencia' },
+    { periodo: '2000-01', tipo: '', monto: '123' },
+    { periodo: '2000-01', tipo: 'desconocido', monto: '123' },
+    { periodo: '2000-01', monto: '123' },
+  ])('mantiene pendiente el mes si el borrador está incompleto ($tipo, $monto)', (fila) => {
+    const control = controlarServicios(
+      [servicio('2000-01-01', '2000-02-29')],
+      [fila as ImporteDelControl, { periodo: '2000-02', tipo: 'dependencia', monto: '123' }],
+    )!
+    expect(control.remuneracionesPendientes).toEqual([{ desde: '2000-01', hasta: '2000-01', meses: 1 }])
+  })
+
   it('cada mes cuenta una vez, y dice dónde hubo más de un trabajo', () => {
     const control = controlarServicios([
       servicio('2000-01-01', '2009-12-31'),
