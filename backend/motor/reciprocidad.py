@@ -36,6 +36,7 @@ from motor.servicios import (
 from motor.tipos import (
     Caja,
     ErrorDeSolicitud,
+    OtraCaja,
     Paso,
     Requisito,
     Servicio,
@@ -80,10 +81,19 @@ AVISO_SOLO_ANSES = (
     "ley. No incluye el bono ni el suplemento del 82 % del SMVM, y no se evalúan reclamos: ninguna "
     "norma leída dice cómo van en un haber en proporción."
 )
+AVISO_POR_SU_CUENTA = (
+    "Si con los aportes en ANSES ya tiene derecho, ANSES paga el haber completo por su cuenta "
+    "(Res. SSS 363/81 art. 13): en ese caso no cargues la otra caja."
+)
 AVISO_MATRICULA = (
     "El convenio exige cancelar la matrícula profesional en todo el país (Res. SSS 363/81 art. 11) "
     "y alcanza a las cajas adheridas (art. 1): confirmá que la caja lo esté."
 )
+
+Tiempos = dict[tuple[str, str], tuple[str | None, int]]
+"""Cada caja, por (tipo, nombre normalizado): el nombre cargado y sus días con aportes."""
+AVISOS_DE_LA_JUBILACION = (AVISO_SOLO_ANSES, AVISO_EDAD_PRORRATEADA, AVISO_MATRICULA)
+AVISOS_DE_LA_CONTINGENCIA = (AVISO_SOLO_ANSES, AVISO_POR_SU_CUENTA, AVISO_MATRICULA)
 
 
 @dataclass(frozen=True)
@@ -102,14 +112,27 @@ class CajaComputada:
 
 @dataclass(frozen=True)
 class Prorrata:
-    """La parte de ANSES en la Res. SSS 363/81: su tiempo sobre el total, cada día una vez."""
+    """La parte de ANSES en la Res. SSS 363/81: su tiempo sobre el total, cada mes una vez. En la
+    pensión de un jubilado que ya cobraba en proporción, el porcentaje de su beneficio."""
 
-    dias_anses: int
-    dias_total: int
+    fraccion: Fraction
+    cuenta: str
+    """Cómo se llega a la fracción, para las fórmulas."""
+    meses_anses: int | None = None
+    meses_total: int | None = None
 
-    @property
-    def fraccion(self) -> Fraction:
-        return Fraction(self.dias_anses, self.dias_total)
+    @classmethod
+    def de_los_dias(cls, dias_anses: int, dias_total: int) -> "Prorrata":
+        return cls(
+            Fraction(dias_anses, dias_total),
+            f"{texto_meses(dias_anses)} / {texto_meses(dias_total)}",
+            dias_anses // 30,
+            dias_total // 30,
+        )
+
+    @classmethod
+    def del_porcentaje(cls, porcentaje: Decimal) -> "Prorrata":
+        return cls(Fraction(porcentaje) / 100, f"{formato.decimal_coma(porcentaje)} %")
 
     def de(self, monto: Decimal) -> Decimal:
         exacto = Fraction(monto) * self.fraccion
@@ -118,10 +141,6 @@ class Prorrata:
     @property
     def porcentaje(self) -> Decimal:
         return self.de(Decimal(100))
-
-    @property
-    def cuenta(self) -> str:
-        return f"{texto_meses(self.dias_anses)} / {texto_meses(self.dias_total)}"
 
     def paso(self) -> Paso:
         return Paso(
@@ -133,7 +152,7 @@ class Prorrata:
             fuente_url=URL_363,
         )
 
-    def topes(self, sin_topes: Decimal, montos) -> ConTopes:
+    def topes(self, sin_topes: Decimal, montos, paso: str = "Haber inicial") -> ConTopes:
         """El máximo en proporción. El haber mínimo no rige (art. 7 inc. a)."""
         maximo = self.de(montos.haber_maximo)
         haber = min(maximo, sin_topes)
@@ -142,7 +161,7 @@ class Prorrata:
             haber=haber,
             tope="maximo" if sin_topes > maximo else "ninguno",
             paso=Paso(
-                paso="Haber inicial (parte de ANSES)",
+                paso=f"{paso} (parte de ANSES)",
                 valor=str(haber),
                 unidad="pesos",
                 formula=(
@@ -157,8 +176,8 @@ class Prorrata:
 
     def a_contrato(self) -> dict:
         return {
-            "meses_anses": self.dias_anses // 30,
-            "meses_total": self.dias_total // 30,
+            "meses_anses": self.meses_anses,
+            "meses_total": self.meses_total,
             "porcentaje": texto_decimal(self.porcentaje),
         }
 
@@ -221,7 +240,7 @@ def _dias(servicios) -> int:
     return sumar_periodos(periodos).total_dias
 
 
-def _tiempos(servicios) -> dict[tuple[str, str], tuple[str | None, int]]:
+def _tiempos(servicios) -> Tiempos:
     """El nombre cargado y los días con aportes de cada caja; ANSES, primero."""
     grupos: dict[tuple[str, str], list[Servicio]] = {("anses", ""): []}
     for s in servicios:
@@ -259,6 +278,17 @@ def _la_de_mas_anios(servicios: tuple[Servicio, ...]) -> Reciprocidad | None:
     tiempos = _tiempos([s for s in servicios if _acredita_servicios(s)])
     if len(tiempos) == 1:
         return None
+    reciprocidad = _por_anios(tiempos)
+    de_anses, de_otra = tiempos[("anses", "")][1], max(c.dias for c in reciprocidad.cajas[1:])
+    con_moratoria = _dias([s for s in servicios if s.caja == "anses"])
+    if (con_moratoria > de_otra) != (de_anses > de_otra):
+        reciprocidad = replace(
+            reciprocidad, advertencias=(*reciprocidad.advertencias, AVISO_MORATORIA)
+        )
+    return reciprocidad
+
+
+def _por_anios(tiempos: Tiempos) -> Reciprocidad:
     criterios.aplicar(criterios.CAJA_OTORGANTE_POR_TIEMPO)
     de_anses = tiempos[("anses", "")][1]
     otra, (nombre, de_otra) = max(
@@ -292,9 +322,6 @@ def _la_de_mas_anios(servicios: tuple[Servicio, ...]) -> Reciprocidad | None:
             f"En años enteros, ANSES y {quien} empatan. Iusia compara el tiempo exacto; la Ley "
             "24.241 art. 168 habla de «cantidad de años»: confirmá si se puede elegir."
         )
-    con_moratoria = _dias([s for s in servicios if s.caja == "anses"])
-    if (con_moratoria > de_otra) != (de_anses > de_otra):
-        avisos.append(AVISO_MORATORIA)
     return Reciprocidad(
         sistema="decreto_ley_9316",
         otorga=otorga,
@@ -309,8 +336,9 @@ def _la_de_mas_anios(servicios: tuple[Servicio, ...]) -> Reciprocidad | None:
     )
 
 
-def _las_del_convenio(servicios: tuple[Servicio, ...]) -> tuple[CajaComputada, ...]:
-    tiempos = _tiempos(servicios)
+def _las_del_convenio(
+    tiempos: Tiempos,
+) -> tuple[CajaComputada, ...]:
     minimo = ANIOS_PARA_OTORGAR * DIAS_DEL_ANIO
     mayor = max(dias for _, dias in tiempos.values())
     alguna = mayor >= minimo
@@ -328,7 +356,7 @@ def _sin_la_profesional(
     return Reciprocidad(
         sistema="sin_convenio",
         otorga="anses",
-        cajas=_las_del_convenio(servicios),
+        cajas=_las_del_convenio(_tiempos(servicios)),
         explicacion=motivo,
         norma=NORMA_POR_SU_CUENTA,
         fuente_url=URL_363,
@@ -337,29 +365,31 @@ def _sin_la_profesional(
 
 def _en_proporcion(servicios: tuple[Servicio, ...]) -> Reciprocidad:
     criterios.aplicar(criterios.PRORRATA_CAJA_PROFESIONAL)
-    cajas = _las_del_convenio(servicios)
-    de_anses, total = cajas[0].dias, _dias(servicios)
-    prorrata = Prorrata(de_anses, total)
+    reciprocidad = _proporcion(_tiempos(servicios), _dias(servicios), AVISOS_DE_LA_JUBILACION)
+    if simultaneos := sum(c.dias for c in reciprocidad.cajas) - _dias(servicios):
+        aviso = (
+            f"Hay {texto_meses(simultaneos)} con aportes en más de una caja a la vez. En el total "
+            "cuentan una sola vez, y acá van a la parte de ANSES. Si son cinco años seguidos o "
+            "más, también aumentan la parte de la otra caja (Res. SSS 363/81 art. 7 inc. a)."
+        )
+        reciprocidad = replace(reciprocidad, advertencias=(*reciprocidad.advertencias, aviso))
+    return reciprocidad
+
+
+def _proporcion(tiempos: Tiempos, total: int, avisos: tuple[str, ...]) -> Reciprocidad:
+    cajas = _las_del_convenio(tiempos)
+    de_anses = cajas[0].dias
+    prorrata = Prorrata.de_los_dias(de_anses, total)
     eligen = [nombre_de(c.caja, c.nombre) for c in cajas if c.puede_otorgar]
     inicio = (
         f"El trámite se inicia en {eligen[0]}"
         if len(eligen) == 1
         else f"El trámite se puede iniciar en {', en '.join(eligen[:-1])} o en {eligen[-1]}"
     )
-    avisos = [AVISO_SOLO_ANSES, AVISO_EDAD_PRORRATEADA, AVISO_MATRICULA]
-    if simultaneos := sum(c.dias for c in cajas) - total:
-        avisos.append(
-            f"Hay {texto_meses(simultaneos)} con aportes en más de una caja a la vez. En el total "
-            "cuentan una sola vez, y acá van a la parte de ANSES. Si son cinco años seguidos o "
-            "más, también aumentan la parte de la otra caja (Res. SSS 363/81 art. 7 inc. a)."
-        )
+    otorga = "a_opcion" if len(eligen) > 1 else "anses" if cajas[0].puede_otorgar else "otra_caja"
     return Reciprocidad(
         sistema="resolucion_363",
-        otorga="a_opcion"
-        if len(eligen) > 1
-        else "anses"
-        if cajas[0].puede_otorgar
-        else "otra_caja",
+        otorga=otorga,
         cajas=cajas,
         explicacion=(
             f"Cada caja paga su parte. La de ANSES es el "
@@ -369,8 +399,24 @@ def _en_proporcion(servicios: tuple[Servicio, ...]) -> Reciprocidad:
         norma=NORMA_DEL_REPARTO,
         fuente_url=URL_363,
         prorrata=prorrata,
-        advertencias=tuple(avisos),
+        advertencias=avisos,
     )
+
+
+def de_los_meses(meses_anses: int, otras: tuple[OtraCaja, ...]) -> Reciprocidad:
+    """El reparto con los meses declarados de cada caja, sin simultáneos: el retiro por invalidez
+    y la pensión no reciben servicios. Con una caja profesional rige la Res. 363/81, que alcanza a
+    la invalidez y a la pensión (art. 1); si no, el Decreto-Ley 9316/46."""
+    tiempos: Tiempos = {("anses", ""): (None, meses_anses * 30)}
+    for otra in otras:
+        clave = (otra.caja, " ".join((otra.nombre or "").casefold().split()))
+        nombre, dias = tiempos.get(clave, (otra.nombre, 0))
+        tiempos[clave] = (nombre or otra.nombre, dias + otra.meses * 30)
+    if all(otra.caja != "profesional" for otra in otras):
+        return _por_anios(tiempos)
+    criterios.aplicar(criterios.PRORRATA_EN_INVALIDEZ_Y_PENSION)
+    total = sum(dias for _, dias in tiempos.values())
+    return _proporcion(tiempos, total, AVISOS_DE_LA_CONTINGENCIA)
 
 
 def repartir_entre_cajas(

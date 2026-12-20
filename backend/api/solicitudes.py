@@ -58,6 +58,7 @@ from motor.tipos import (
     DeclaracionInsalubridad,
     HorasVuelo,
     ModoPromedio,
+    OtraCaja,
     RequisitosDiferenciales,
     Simultaneidad,
     TituloEjecucion,
@@ -722,7 +723,33 @@ ANIOS_DEL_REGIMEN = (
 Porcentaje = Annotated[str, Field(pattern=PATRON_PORCENTAJE)]
 
 
-class RetiroInvalidezEntrada(_Estricto):
+class OtraCajaEntrada(_Estricto):
+    caja: Literal["provincial", "profesional"]
+    nombre: str | None = Field(default=None, min_length=1, max_length=80)
+    meses: int = Field(ge=1, le=900)
+
+    def a_motor(self) -> OtraCaja:
+        return OtraCaja(
+            self.caja, self.meses, " ".join(self.nombre.split()) if self.nombre else None
+        )
+
+
+class _ConOtrasCajas(_Estricto):
+    """Los meses con aportes en ANSES y en cada otra caja (T-175): van juntos."""
+
+    meses_anses: int | None = Field(default=None, ge=1, le=900)
+    otras_cajas: list[OtraCajaEntrada] = Field(default=[], max_length=5)
+
+    @model_validator(mode="after")
+    def _meses_con_cajas(self):
+        if self.otras_cajas and self.meses_anses is None:
+            raise incoherente("meses_anses", "Con otras cajas van los meses con aportes en ANSES.")
+        if self.meses_anses is not None and not self.otras_cajas:
+            raise incoherente("otras_cajas", "Los meses en ANSES van solo con otras cajas.")
+        return self
+
+
+class RetiroInvalidezEntrada(_ConOtrasCajas):
     """Retiro por invalidez (Ley 24.241 arts. 48, 49 y 97)."""
 
     periodo_alta: Periodo
@@ -758,10 +785,12 @@ class RetiroInvalidezEntrada(_Estricto):
             zona_austral=self.zona_austral,
             regimen=self.regimen,
             regimen_especial=especial,
+            meses_anses=self.meses_anses,
+            otras_cajas=tuple(o.a_motor() for o in self.otras_cajas),
         )
 
 
-class CausantePensionEntrada(_Estricto):
+class CausantePensionEntrada(_ConOtrasCajas):
     situacion: Literal["jubilado", "en_actividad"]
     haber: Monto | None = None
     condicion_aportante: Literal["regular", "irregular_con_derecho"] | None = None
@@ -772,6 +801,33 @@ class CausantePensionEntrada(_Estricto):
     """Jubilado: derecho al suplemento del art. 125 bis."""
     regimen: Regimen = "general"
     regimen_especial: RegimenEspecialContingenciaEntrada | None = None
+    porcentaje_anses: Porcentaje | None = None
+    """Jubilado que cobraba en proporción: la parte de ANSES (T-175)."""
+
+    @model_validator(mode="after")
+    def _cajas_segun_la_situacion(self):
+        if self.otras_cajas and self.situacion == "jubilado":
+            raise incoherente(
+                "otras_cajas",
+                "Las otras cajas van con un causante en actividad. De un jubilado que cobraba en "
+                "proporción se informa el porcentaje que pagaba ANSES.",
+            )
+        if self.porcentaje_anses is not None:
+            if self.situacion != "jubilado":
+                raise incoherente(
+                    "porcentaje_anses", "El porcentaje de ANSES va solo con un causante jubilado."
+                )
+            if not Decimal(0) < Decimal(self.porcentaje_anses) < Decimal(100):
+                raise incoherente(
+                    "porcentaje_anses", "El porcentaje de ANSES tiene que estar entre 0 y 100."
+                )
+        if (self.otras_cajas or self.porcentaje_anses is not None) and self.regimen != "general":
+            raise incoherente(
+                "otras_cajas" if self.otras_cajas else "porcentaje_anses",
+                "Las otras cajas no se combinan con un régimen especial: Iusia no sabe cómo se "
+                "reparte el suplemento del régimen.",
+            )
+        return self
 
     @model_validator(mode="after")
     def _sin_moratoria_solo_jubilado(self):
@@ -822,6 +878,11 @@ class PensionEntrada(_Estricto):
                 accedio_sin_moratoria=c.accedio_sin_moratoria,
                 regimen=c.regimen,
                 regimen_especial=especial,
+                meses_anses=c.meses_anses,
+                otras_cajas=tuple(o.a_motor() for o in c.otras_cajas),
+                porcentaje_anses=(
+                    Decimal(c.porcentaje_anses) if c.porcentaje_anses is not None else None
+                ),
             ),
             beneficiarios=tuple(
                 Beneficiario(

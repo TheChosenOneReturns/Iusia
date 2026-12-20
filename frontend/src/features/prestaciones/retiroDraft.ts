@@ -3,6 +3,7 @@ import { contractDate, contractMonth, optionalNonNegativeMoney } from '../../lib
 import { optionalZonaAustral } from '../garantias/zonaAustral'
 import { contingencyExample, type ContingencyFields } from './contingencyRegime'
 import { incomeBaseSchema } from './incomeBase'
+import { conProfesional } from '../reciprocidad/otrasCajasDraft'
 
 export const retiroDetailsSchema = z.object({
   periodo_alta: contractMonth,
@@ -31,9 +32,10 @@ export const retiroDraftSchema = z.object({ details: retiroDetailsSchema, income
   .transform(({ details, income }) => ({ ...details, ...income }))
 
 /** Ejemplo del contrato que Prism devuelve para la solicitud (sin él, el primero). */
-export function retiroExample(body: ContingencyFields & { otras_prestaciones?: string; zona_austral?: string }) {
+export function retiroExample(body: ContingencyFields & { otras_prestaciones?: string; zona_austral?: string; otras_cajas?: { caja: string }[] }) {
   const regimen = contingencyExample(body)
   if (regimen) return regimen
+  if (conProfesional(body.otras_cajas)) return 'caja_profesional'
   if (body.zona_austral) return 'zona_austral'
   if (body.otras_prestaciones !== undefined) return 'con_otra_prestacion'
   return undefined

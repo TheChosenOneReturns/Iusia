@@ -253,6 +253,8 @@ Si una parte de los servicios fue en una caja que no es ANSES, elegí la **caja*
 
 El resultado lo explica en **Servicios en más de una caja**.
 
+En el **retiro por invalidez** y la **pensión de un afiliado en actividad**, abrí **Aportes en otra caja** y cargá los meses con aportes en ANSES y en cada caja. En la **pensión de un jubilado** que cobraba en proporción con la caja de una profesión, cargá en **Parte que pagaba ANSES** el porcentaje de su resolución.
+
 ### Paso 3 · Remuneraciones
 
 Elegí el **origen de los importes**:

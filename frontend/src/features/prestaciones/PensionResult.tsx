@@ -19,6 +19,8 @@ import { hasMonthlyPayment, monthlyConcepts } from '../garantias/guarantees'
 import { zonasAustrales } from '../caso/caseLabels'
 import { MonthlyPayment } from '../garantias/MonthlyPayment'
 import { ConstanciaImpresa } from '../exportacion/ConstanciaImpresa'
+import { CajasSection } from '../reciprocidad/CajasSection'
+import { notaDelImporte, otorgaOtraCaja } from '../reciprocidad/reciprocidad'
 
 function percentage(value: string) {
   return value.replace('.', ',') + ' %'
@@ -44,6 +46,7 @@ export function PensionResult({ result, focusResult = true, siguiente }: {
     { id: 'pension-veredicto', label: 'Veredicto' },
     ...(hasMonthlyPayment(result) ? [{ id: 'pension-cobro-section', label: 'Cobro del mes' }] : []),
     ...(result.regimen_especial ? [{ id: 'pension-regimen-sec', label: 'Régimen especial' }] : []),
+    ...(result.reciprocidad ? [{ id: 'pension-cajas', label: 'Otras cajas', count: result.reciprocidad.cajas.length }] : []),
     { id: 'pension-beneficiarios-sec', label: 'Beneficiarios', count: result.beneficiarios.length },
     ...(result.advertencias.length > 0
       ? [{ id: 'benefit-warnings', label: 'Advertencias', count: result.advertencias.length }]
@@ -69,6 +72,12 @@ export function PensionResult({ result, focusResult = true, siguiente }: {
             </div>
           </div>
           <VerdictAmount amount={result.total_pensiones} source={result} seal={`Datos de ${formatPeriodo(result.version_datos)}`} />
+          {notaDelImporte(result.reciprocidad, result.parte_de_anses) && (
+            <p className="m-0 text-sm font-semibold text-white">{notaDelImporte(result.reciprocidad, result.parte_de_anses)}</p>
+          )}
+          {otorgaOtraCaja(result.reciprocidad) && (
+            <p className="m-0 text-sm text-white"><strong>Importe de referencia.</strong> La pensión la otorga otra caja, con su propia ley.</p>
+          )}
           <VerFundamento titulo="Total de pensiones" importe={result.total_pensiones} paso={pasoDelImporte(result.trazabilidad, result.total_pensiones)}
             periodo={`Alta en ${formatPeriodo(result.periodo_alta)}`} versionDatos={result.version_datos} criterios={result.criterios}
             pasos={result.trazabilidad.length} onVerPasos={() => document.getElementById('benefit-trace')?.scrollIntoView?.({ block: 'start' })} />
@@ -128,6 +137,10 @@ export function PensionResult({ result, focusResult = true, siguiente }: {
       {siguiente}
 
       <SectionAnchorNav items={anchorItems} />
+
+      {result.reciprocidad && (
+        <div id="pension-cajas" className="surface min-w-0 scroll-mt-16"><CajasSection reciprocidad={result.reciprocidad} /></div>
+      )}
 
       <MonthlyPayment id="pension-cobro" periodo={result.periodo_alta} guarantees={result}
         base={{ label: 'Pensión del grupo', amount: result.total_pensiones }}

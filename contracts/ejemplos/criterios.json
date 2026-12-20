@@ -1,5 +1,5 @@
 {
-  "summary": "Registro vigente: 65 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
+  "summary": "Registro vigente: 66 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
   "value": {
     "criterios": [
       {
@@ -106,6 +106,15 @@
         "nombre": "Parte de ANSES con una caja profesional",
         "descripcion": "El haber teórico de ANSES cuenta todos los años como propios, y ANSES paga la proporción de los suyos: la PBU en proporción más la PC y la PAP de los años en ANSES. No rige el haber mínimo y el máximo va en proporción. La norma, de 1981, no nombra la PBU, la PC ni la PAP.",
         "norma": "Res. SSS 363/81 arts. 5 y 7",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-61660/texto",
+        "issue": 15
+      },
+      {
+        "id": "PRORRATA_EN_INVALIDEZ_Y_PENSION",
+        "nombre": "Parte de ANSES en la invalidez y la pensión",
+        "descripcion": "Con una caja profesional, en el retiro por invalidez y en la pensión de un afiliado en actividad, ANSES paga la proporción de sus meses sobre el total, aunque no lleguen a los años de la jubilación ordinaria. El art. 7 inc. a) habla de la antigüedad necesaria para la jubilación ordinaria: leído al pie de la letra, con menos de 30 años cada caja pagaría su parte de 30. La pensión de un jubilado que cobraba en proporción sigue el mismo porcentaje.",
+        "norma": "Res. SSS 363/81 arts. 1 y 7",
         "estado": "pendiente",
         "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-61660/texto",
         "issue": 15

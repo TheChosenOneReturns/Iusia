@@ -39,6 +39,10 @@ import { MonthlyPayment } from '../garantias/MonthlyPayment'
 import { OtherBenefitsField } from '../garantias/OtherBenefitsField'
 import { ZonaAustralField } from '../garantias/ZonaAustralField'
 import { ConstanciaImpresa } from '../exportacion/ConstanciaImpresa'
+import { OtrasCajasFields } from '../reciprocidad/OtrasCajasFields'
+import { otrasCajasSchema, sinOtrasCajas, type OtrasCajasDraft } from '../reciprocidad/otrasCajasDraft'
+import { CajasSection } from '../reciprocidad/CajasSection'
+import { notaDelImporte, otorgaOtraCaja } from '../reciprocidad/reciprocidad'
 
 type Request = components['schemas']['RetiroInvalidezSolicitud']
 
@@ -62,6 +66,7 @@ export function RetiroResult({ result, focusResult, siguiente }: {
     { id: 'retiro-veredicto', label: 'Veredicto' },
     ...(hasMonthlyPayment(result) ? [{ id: 'retiro-cobro-section', label: 'Cobro del mes' }] : []),
     ...(result.regimen_especial ? [{ id: 'retiro-regimen-sec', label: 'Régimen especial' }] : []),
+    ...(result.reciprocidad ? [{ id: 'retiro-cajas', label: 'Otras cajas', count: result.reciprocidad.cajas.length }] : []),
     { id: 'retiro-requirements', label: 'Requisitos', count: result.requisitos.length },
     ...(result.advertencias.length > 0
       ? [{ id: 'benefit-warnings', label: 'Advertencias', count: result.advertencias.length }]
@@ -87,6 +92,10 @@ export function RetiroResult({ result, focusResult, siguiente }: {
             </div>
           </div>
           <VerdictAmount amount={result.haber_inicial} source={result} seal={`Datos de ${formatPeriodo(result.version_datos)}`} />
+          {notaDelImporte(result.reciprocidad) && <p className="m-0 text-sm font-semibold text-white">{notaDelImporte(result.reciprocidad)}</p>}
+          {otorgaOtraCaja(result.reciprocidad) && (
+            <p className="m-0 text-sm text-white"><strong>Importe de referencia.</strong> El retiro lo otorga otra caja, con su propia ley.</p>
+          )}
           <VerFundamento titulo="Haber del retiro" importe={result.haber_inicial} paso={pasoDelImporte(result.trazabilidad, result.haber_inicial)}
             nota={result.requisitos.some(({ cumple }) => !cumple) ? 'Importe de referencia: faltan requisitos de la prestación. No confirma el cobro.' : undefined}
             periodo={`Alta en ${formatPeriodo(result.periodo_alta)}`} versionDatos={result.version_datos} criterios={result.criterios}
@@ -151,6 +160,10 @@ export function RetiroResult({ result, focusResult, siguiente }: {
           nota={result.regimen_especial.suplemento === '0.00' ? 'El haber general ya alcanza el importe del régimen especial.' : undefined} />
       )}
 
+      {result.reciprocidad && (
+        <div id="retiro-cajas" className="surface min-w-0 scroll-mt-16"><CajasSection reciprocidad={result.reciprocidad} /></div>
+      )}
+
       <section className="surface grid gap-3.5 p-4 sm:p-6 scroll-mt-16" aria-labelledby="retiro-requirements">
         <div className="flex items-center gap-2.5">
           <span className="surface-icon"><ListChecks aria-hidden="true" size={18} strokeWidth={1.75} /></span>
@@ -192,6 +205,7 @@ export function RetiroPage() {
   })
   const [income, setIncome] = useCaseField('retiro.ingreso', emptyIncomeBase)
   const [regime, setRegime] = useCaseField('retiro.regimen', initialContingencyDraft)
+  const [otrasCajas, setOtrasCajas] = useCaseField<OtrasCajasDraft>('retiro.otras_cajas', sinOtrasCajas)
   const [saved, setSaved] = useCaseField<RetiroResultado | undefined>('retiro.resultado', undefined)
   // La solicitud va con el resultado: el caso guardado conserva las dos, tal como se enviaron y llegaron.
   const [, setSolicitud] = useCaseField<Request | undefined>('retiro.solicitud', undefined)
@@ -234,9 +248,12 @@ export function RetiroPage() {
     if (busy || calculation.isPending) return
     const parsed = retiroDraftSchema.safeParse({ details, income })
     const special = parseContingency(regime, 'retiro', details.fecha_invalidez)
+    const cajas = otrasCajasSchema.safeParse(otrasCajas)
     const all = {
       ...(parsed.success ? {} : Object.fromEntries(parsed.error.issues.map(({ path, message }) => [path.slice(1).join('.'), message]))),
       ...(special.success ? {} : regimeIssues(special.issues)),
+      ...(cajas.success ? {} : Object.fromEntries(cajas.error.issues.map(({ path, message }) => [
+        path[0] === 'cajas' ? ['otras_cajas', ...path.slice(1)].join('.') : path.join('.'), message]))),
     }
     // En el primer paso se validan solo sus campos; al calcular, todo, y se vuelve al primer paso con errores.
     const pending = step === 0 ? Object.fromEntries(Object.entries(all).filter(([field]) => retiroStepOf(field) === 0)) : all
@@ -252,7 +269,7 @@ export function RetiroPage() {
       setStep(1)
       return
     }
-    if (parsed.success && special.success) calculation.mutate({ ...parsed.data, ...special.data })
+    if (parsed.success && special.success && cajas.success) calculation.mutate({ ...parsed.data, ...special.data, ...cajas.data })
   }
 
   return (
@@ -307,13 +324,19 @@ export function RetiroPage() {
         {/* Un borrador guardado antes de T-53 no tiene el campo. */}
         <OtherBenefitsField disabled={calculation.isPending || busy} value={details.otras_prestaciones ?? ''}
           error={errors.otras_prestaciones} onChange={(value) => updateDetails('otras_prestaciones', value)} />
+        {regime.regimen === 'general' && (
+          <fieldset disabled={calculation.isPending || busy} className="min-w-0">
+            <legend className="sr-only">Aportes en otra caja</legend>
+            <OtrasCajasFields value={otrasCajas} onChange={setOtrasCajas} errors={errors} />
+          </fieldset>
+        )}
         {/* Zona austral (T-76). Un borrador guardado antes no tiene el campo. */}
         <ZonaAustralField id="retiro-zona-austral" disabled={calculation.isPending || busy} value={details.zona_austral ?? ''}
           error={errors.zona_austral} onChange={(value) => updateDetails('zona_austral', value)}
           hint="Suma la bonificación por zona austral (hoy, el 40 %) al cobro del mes. La ley nombra jubilaciones y pensiones: aplicarla al retiro es un criterio que el resultado advierte. Iusia no verifica la residencia." />
         <BenefitMessages error={calculation.data?.error} failed={calculation.isError || (calculation.isSuccess && !result)}
           nombres={{ periodo_alta: 'Período de alta', fecha_invalidez: 'Fecha de invalidez' }}
-          puedeCorregir={['periodo_alta', 'fecha_invalidez', 'afiliado', 'porcentaje_incapacidad', 'condicion_aportante', 'ingreso_base', 'remuneraciones', 'otras_prestaciones', 'zona_austral']}
+          puedeCorregir={['periodo_alta', 'fecha_invalidez', 'afiliado', 'porcentaje_incapacidad', 'condicion_aportante', 'ingreso_base', 'remuneraciones', 'otras_prestaciones', 'zona_austral', 'meses_anses', 'otras_cajas']}
           onCorregir={(campo, problema) => {
             setStep(retiroStepOf(campo))
             setErrors({ [campo]: problema })
