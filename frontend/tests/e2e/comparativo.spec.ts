@@ -34,3 +34,17 @@ test('compara los escenarios del caso y liquida el que más paga', async ({ page
   await expect(page.getByLabel(/^Fecha del reclamo administrativo/)).toHaveValue('2026-03-31')
   await expect(page.getByLabel(/^Fecha de liquidación/)).toHaveValue('2026-11-30')
 })
+
+test('al cambiar una fecha conserva el aviso al imprimir y retira los pases a Liquidación', async ({ page }) => {
+  await page.goto('/inicio')
+  await abrirEjemplo(page)
+  await page.getByRole('main').getByRole('link', { name: 'Comparar escenarios' }).click()
+  await page.getByRole('button', { name: 'Comparar escenarios' }).click()
+  await expect(page.getByRole('table', { name: 'Escenarios' })).toBeVisible()
+  await page.locator('#comparativo-liquidacion').fill('2026-11-30')
+  const aviso = page.getByRole('status').filter({ hasText: /Cambiaron las fechas de la comparación/ })
+  await expect(aviso).toBeVisible()
+  await expect(page.getByRole('link', { name: /Liquidar este escenario/, includeHidden: true })).toHaveCount(0)
+  await page.emulateMedia({ media: 'print' })
+  await expect(aviso).toBeVisible()
+})

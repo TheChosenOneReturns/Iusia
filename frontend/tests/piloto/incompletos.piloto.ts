@@ -63,7 +63,7 @@ test('I3 · caso antiguo sin solicitud', async ({ page, recorrido }) => {
     nombre: `${r.nombre} antiguo`, tramite: 'jubilacion_ordinaria',
     borrador: {
       fields: {
-        'carga.paso': 2, 'carga.modo': 'simulacion', 'carga.promedio': '',
+        'carga.paso': 3, 'carga.modo': 'simulacion', 'carga.promedio': '',
         'carga.datos': { periodo_alta: alta, fecha_cese: cese, prestacion: 'jubilacion_ordinaria', criterio_actualizacion: 'oficial', afiliado: { sexo, fecha_nacimiento: nacimiento } },
         'carga.servicios': servicios.map((s, id) => ({ ...s, id, tipo: 'dependencia', con_aportes: true })),
         'haber.calculo': { result: haber },
@@ -82,6 +82,7 @@ test('I3 · caso antiguo sin solicitud', async ({ page, recorrido }) => {
   await page.waitForURL((url) => url.pathname !== '/casos')
   await r.ir('Comparar escenarios')
   await expect(page.getByText('Falta la solicitud completa del haber inicial.')).toBeVisible()
+  await expect(page.getByText('Falta el promedio actualizado de la simulación.')).toBeVisible()
   await page.getByRole('link', { name: 'Revisar los datos guardados' }).click()
   // Se recupera lo disponible y se pide lo único que falta.
   await r.campo(/^Promedio actualizado/, promedio!)

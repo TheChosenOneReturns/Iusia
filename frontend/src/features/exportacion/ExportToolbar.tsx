@@ -1,5 +1,7 @@
 import { ChevronDown, Download, FolderOutput, Printer, Send } from 'lucide-react'
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
+import { resultadosDesactualizadosPorBase } from '../../lib/caso/estadoBase'
+import { conVigencia } from './expediente'
 import { conCaso, type WorkbookReport } from './reportData'
 import type { Etapa } from '../../lib/casos/resultados'
 import { casosModo } from '../../lib/casos'
@@ -25,6 +27,12 @@ export function ExportToolbar({ buildReport, etapas = [] }: { buildReport: () =>
   const [panel, setPanel] = useState(false)
   const markStage = useMarkStage()
   const store = useCaseStore()
+  function planillaActual() {
+    // La comparación ISBIC del haber es independiente de la pantalla Comparar escenarios.
+    const aviso = resultadosDesactualizadosPorBase(store).find(({ etapa }) =>
+      etapa !== 'comparacion' && etapas.includes(etapa === 'haber' ? 'haber_inicial' : etapa))
+    return conVigencia(buildReport(), aviso)
+  }
   const caso = useSession().casoAbierto?.nombre
   const constancias = useConstanciasVigentes(etapas)
   // La demostración no sella: ahí no se promete ni se pide nada.
@@ -64,7 +72,7 @@ export function ExportToolbar({ buildReport, etapas = [] }: { buildReport: () =>
     setPending(true)
     setError(false)
     try {
-      const report = conCaso(buildReport(), caso)
+      const report = conCaso(planillaActual(), caso)
       await downloadWorkbook(report)
       showToast(`Planilla descargada: ${report.filename}`)
       delivered()
@@ -117,7 +125,7 @@ export function ExportToolbar({ buildReport, etapas = [] }: { buildReport: () =>
       </p>
       {panel && (
         <Suspense fallback={null}>
-          <DeliveryPanel buildReport={buildReport} onClose={() => setPanel(false)} />
+          <DeliveryPanel buildReport={planillaActual} onClose={() => setPanel(false)} />
         </Suspense>
       )}
     </div>

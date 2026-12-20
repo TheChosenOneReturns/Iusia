@@ -1,4 +1,5 @@
 import type { components } from '../../api/schema'
+import type { ResultadoDesactualizado } from '../../lib/caso/estadoBase'
 import type { CaseStore } from '../../lib/caso/caseStore'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import type { MovementResult } from '../movilidad/movementDraft'
@@ -54,21 +55,37 @@ export function dataVersionOf(file: CaseFile) {
 
 const prefixes = { haber: 'Haber', movilidad: 'Movilidad', liquidacion: 'Liquidación' } as const
 
+/** Cada resumen puede circular por separado. Mantener el aviso junto a los importes afectados. */
+export function conVigencia(report: WorkbookReport, aviso?: ResultadoDesactualizado): WorkbookReport {
+  if (!aviso) return report
+  return {
+    ...report,
+    sheets: report.sheets.map((sheet) => sheet.name === 'Resumen'
+      ? { ...sheet, rows: [['Resultado desactualizado', aviso.motivo], ...sheet.rows] }
+      : sheet),
+  }
+}
+
 /**
  * Un solo libro con las planillas de cada resultado. Excel admite nombres de hoja de hasta 31 caracteres y únicos:
  * cada hoja lleva el prefijo de su resultado. Retiro y pensión todavía no tienen planilla propia.
  */
-export function caseFileWorkbook(file: CaseFile, mock: boolean, filename: string): WorkbookReport {
+export function caseFileWorkbook(
+  file: CaseFile, mock: boolean, filename: string, avisos: readonly ResultadoDesactualizado[] = [],
+): WorkbookReport {
   const parts: [keyof typeof prefixes, WorkbookReport][] = []
   if (file.haber) parts.push(['haber', initialReport(file.haber, mock)])
   if (file.movilidad) parts.push(['movilidad', movementReport(file.movilidad.legal, file.movilidad.judicial, mock)])
   if (file.liquidacion) parts.push(['liquidacion', liquidationReport(file.liquidacion, mock)])
   const used = new Set<string>()
-  const sheets = parts.flatMap(([key, report]) => report.sheets.map((sheet) => {
-    let name = `${prefixes[key]} · ${sheet.name}`.slice(0, 31)
-    for (let index = 2; used.has(name); index++) name = `${name.slice(0, 28)} ${index}`
-    used.add(name)
-    return { ...sheet, name }
-  }))
+  const sheets = parts.flatMap(([key, original]) => {
+    const report = conVigencia(original, avisos.find((item) => item.etapa === key))
+    return report.sheets.map((sheet) => {
+      let name = `${prefixes[key]} · ${sheet.name}`.slice(0, 31)
+      for (let index = 2; used.has(name); index++) name = `${name.slice(0, 28)} ${index}`
+      used.add(name)
+      return { ...sheet, name }
+    })
+  })
   return { filename, sheets }
 }

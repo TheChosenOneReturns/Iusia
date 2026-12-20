@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 
 export const ADJUNTO = 'piloto'
-const DESTINO = fileURLToPath(new URL('../../../docs/plan-maestro/piloto/resultados.csv', import.meta.url))
+// Un control de otra versión puede conservar el registro anterior sin sobrescribirlo.
+const DESTINO = process.env.IUSIA_PILOTO_CSV || fileURLToPath(new URL('../../../docs/plan-maestro/piloto/resultados.csv', import.meta.url))
 
 export interface Fila {
   id: string

@@ -128,7 +128,7 @@ export function AvisoResultadosDesactualizados({
 }) {
   if (items.length === 0) return null
   return (
-    <div role="status" className={`callout-banner is-warning no-print ${className}`.trim()}>
+    <div role="status" className={`callout-banner is-warning print-keep ${className}`.trim()}>
       <p className="m-0 flex items-center gap-2 font-semibold">
         <AlertTriangle aria-hidden="true" size={16} className="shrink-0" />
         <span>
@@ -144,7 +144,7 @@ export function AvisoResultadosDesactualizados({
             {rutaActual !== item.ruta && (
               <>
                 {' '}
-                <ShellLink to={item.ruta} className="font-semibold underline">
+                <ShellLink to={item.ruta} className="no-print font-semibold underline">
                   Revisar {item.titulo}
                 </ShellLink>
               </>

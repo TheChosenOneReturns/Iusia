@@ -10,6 +10,7 @@ import { showToast } from '../../lib/toast'
 import { useDialogExit } from '../../lib/useDialogExit'
 import { useRestoreFocus } from '../../lib/useRestoreFocus'
 import { navigateWithTransition } from '../../lib/viewTransition'
+import { resultadosDesactualizadosPorBase } from '../../lib/caso/estadoBase'
 import { downloadWorkbook } from './download'
 import { caseFileWorkbook, dataVersionOf, readCaseFile, sectionsOf, sectionTitles } from './expediente'
 import { conCaso, type WorkbookReport } from './reportData'
@@ -66,7 +67,7 @@ export function DeliveryPanel({ buildReport, onClose }: { buildReport: () => Wor
     try {
       const report = conCaso(alcance === 'resultado'
         ? buildReport()
-        : caseFileWorkbook(file, apiEnv.mode === 'mock', `iusia-expediente-${version ?? 'sin-datos'}.xlsx`), session.casoAbierto?.nombre)
+        : caseFileWorkbook(file, apiEnv.mode === 'mock', `iusia-expediente-${version ?? 'sin-datos'}.xlsx`, resultadosDesactualizadosPorBase(store)), session.casoAbierto?.nombre)
       await downloadWorkbook(report)
       markStage('entrega', window.location.pathname)
       showToast(`Planilla descargada: ${report.filename}`)

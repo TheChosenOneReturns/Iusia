@@ -106,7 +106,11 @@ export function LiquidacionPage() {
   const { state, key: locationKey } = useLocation()
   const store = useCaseStore()
   const handoff = state as LiquidacionHandoff | null
-  const propuestaHandoff = propuestaLiquidacionDesdeHandoff(handoff)
+  const desactualizados = useResultadosDesactualizados().filter((item) => item.etapa === 'liquidacion' || item.etapa === 'comparacion')
+  const comparacionVencida = desactualizados.some((item) => item.etapa === 'comparacion')
+  // El historial puede conservar el pase incluso después de editar la comparación.
+  const pase = propuestaLiquidacionDesdeHandoff(handoff)
+  const propuestaHandoff = comparacionVencida && pase?.origen.fuente === 'comparativo' ? undefined : pase
   // Borrador y resultado viven en el caso (DESIGN.md §3.2).
   const [draft, setDraft] = useCaseField<Draft>('liquidacion.borrador', () => (
     propuestaHandoff ? aplicarPropuestaLiquidacion(liquidacionVacia, propuestaHandoff) : liquidacionVacia
@@ -125,9 +129,7 @@ export function LiquidacionPage() {
   const validation = useRef<HTMLDivElement>(null)
   const nextId = useRef(Math.max(-1, ...draft.cobrado.map(({ id }) => id)) + 1)
   const appliedHandoff = useRef<string | null>(null)
-  const desactualizados = useResultadosDesactualizados().filter((item) => item.etapa === 'liquidacion' || item.etapa === 'comparacion')
-
-  const propuestaCaso = propuestaLiquidacionDesdeCaso(store)
+  const propuestaCaso = propuestaLiquidacionDesdeCaso(store, comparacionVencida)
   const propuesta = propuestaHandoff ?? propuestaCaso
   const firmaPropuesta = propuesta ? firmaPropuestaLiquidacion(propuesta) : undefined
   const tieneDatos = borradorLiquidacionTieneDatos(draft)
