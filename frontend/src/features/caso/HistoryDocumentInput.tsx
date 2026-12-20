@@ -1,19 +1,25 @@
 import {
   AlertTriangle,
   ChevronDown,
+  FileSearch,
   FileUp,
   Info,
   Search,
   X,
 } from 'lucide-react'
-import { useEffect, useId, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import type { LugarEnElDocumento } from '../../components/documentos/VisorDeDocumento'
 import { StatusPill } from '../../components/ui/StatusPill'
+import type { DocumentLine, PaginaDelDocumento } from '../../lib/documentos/tipos'
 import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import { useDialogExit } from '../../lib/useDialogExit'
 import type { PayInput, ServiceInput } from './caseDraft'
 import { secondaryButton } from './CaseFields'
 import { HistoryConfirmation, HistoryPrivacyHelp } from './HistoryPrivacy'
-import type { DocumentLine, Estado, FilaDocumento, HistoryDocument, TipoEmpleo } from './documentHistory'
+import type { Estado, FilaDocumento, HistoryDocument, TipoEmpleo } from './documentHistory'
+
+// El visor trae el dibujo de PDF y fotos: se pide al abrir el original por primera vez.
+const VisorDeDocumento = lazy(() => import('../../components/documentos/VisorDeDocumento').then((m) => ({ default: m.VisorDeDocumento })))
 
 const fileLimit = 12
 const uploadLimit = 25 * 1024 * 1024
@@ -34,7 +40,9 @@ type Seleccion = Record<Grupo, Set<string>>
 interface Revision {
   doc: HistoryDocument
   seleccion: Seleccion
-  paginas: number
+  /** Lo leído y las páginas del original, solo mientras dura la revisión. */
+  lineas: readonly DocumentLine[]
+  paginas: PaginaDelDocumento[]
   problemas: string[]
 }
 
@@ -74,6 +82,16 @@ function Contador({
       <strong className="tabular-amount">{valor}</strong>
       <span>{children}</span>
     </div>
+  )
+}
+
+/** Muestra de qué parte del documento sale un dato. */
+function VerEnElOriginal({ pagina, dato, elegido, onVer }: { pagina: number; dato: string; elegido: boolean; onVer?: () => void }) {
+  if (!onVer) return <span className="text-xs font-normal text-slate-600">pág. {pagina}</span>
+  return (
+    <button type="button" className="historia-origen" aria-pressed={elegido} aria-label={`Ver en el original: ${dato}, página ${pagina}`} onClick={onVer}>
+      <FileSearch aria-hidden="true" size={13} strokeWidth={1.9} /> pág. {pagina}
+    </button>
   )
 }
 
@@ -129,6 +147,26 @@ function HistoriaReviewDialog({
   const [busquedaServicios, setBusquedaServicios] = useState('')
   const [busquedaPagos, setBusquedaPagos] = useState('')
   const [empleadoresAbiertos, setEmpleadoresAbiertos] = useState<Record<string, boolean>>({})
+  const [visor, setVisor] = useState<{ pagina: number; id?: string; lugar?: LugarEnElDocumento }>()
+  const origenDelVisor = useRef<HTMLElement | null>(null)
+
+  /** Para cada dato con su página: abre el original ahí y resalta sus renglones. */
+  function verDato(id: string, titulo: string, fila: { page: number; lineas: number[] }) {
+    if (!review.paginas[fila.page - 1]) return undefined
+    return () => {
+      origenDelVisor.current = document.activeElement as HTMLElement | null
+      const renglones = fila.lineas.flatMap((i) => review.lineas[i] ?? [])
+      setVisor({ pagina: fila.page, id, lugar: { titulo, renglones } })
+    }
+  }
+  const cerrarVisor = () => setVisor(undefined)
+
+  // En el teléfono los datos están ocultos mientras se ve el original: el foco vuelve cuando ya se muestran.
+  useEffect(() => {
+    if (visor) return
+    origenDelVisor.current?.focus()
+    origenDelVisor.current = null
+  }, [visor])
 
   useEffect(() => {
     const element = dialog.current
@@ -233,6 +271,7 @@ function HistoriaReviewDialog({
       ref={dialog}
       className="historia-dialog"
       aria-labelledby={titleId}
+      data-visor={visor ? '' : undefined}
       data-closing={closing || undefined}
       onCancel={(event) => {
         event.preventDefault()
@@ -252,7 +291,7 @@ function HistoriaReviewDialog({
               <p className="m-0 text-sm text-slate-700">
                 {[
                   doc.emitido && `Emitida el ${formatIsoDate(doc.emitido)}`,
-                  review.paginas && `${review.paginas} ${review.paginas === 1 ? 'página' : 'páginas'}`,
+                  review.paginas.length > 0 && `${review.paginas.length} ${review.paginas.length === 1 ? 'página' : 'páginas'}`,
                   doc.ocr ? 'leída en parte con OCR' : 'texto digital',
                 ].filter(Boolean).join(' · ')}
               </p>
@@ -281,6 +320,16 @@ function HistoriaReviewDialog({
               ))}
             </div>
 
+            {review.paginas.length > 0 && (
+              <button type="button" className="historia-ver-original" aria-pressed={Boolean(visor)}
+                onClick={(event) => {
+                  if (visor) return cerrarVisor()
+                  origenDelVisor.current = event.currentTarget
+                  setVisor({ pagina: 1 })
+                }}>
+                <FileSearch aria-hidden="true" size={15} strokeWidth={1.9} /> {visor ? 'Ocultar el original' : 'Ver el original'}
+              </button>
+            )}
             {revisar > 0 && (
               <label className="historia-revisar-toggle">
                 <input type="checkbox" className={checkStyle} checked={soloRevisar} onChange={(event) => toggleSoloRevisar(event.target.checked)} />
@@ -291,6 +340,13 @@ function HistoriaReviewDialog({
           </div>
         </header>
 
+        <div className="historia-dialog-partes">
+        {visor && (
+          <Suspense fallback={<p role="status" className="visor-documento visor-aviso m-0">Abriendo el original…</p>}>
+            <VisorDeDocumento paginas={review.paginas} pagina={visor.pagina} lugar={visor.lugar}
+              onPagina={(pagina) => setVisor({ ...visor, pagina })} onCerrar={cerrarVisor} />
+          </Suspense>
+        )}
         <div className="historia-dialog-body">
           {tab === 'resumen' && (
             <div id={`${panelBaseId}-panel-resumen`} role="tabpanel" aria-labelledby={`${panelBaseId}-tab-resumen`} className="grid gap-4">
@@ -414,7 +470,11 @@ function HistoriaReviewDialog({
                         checked={seleccion.services.has(fila.id)} onChange={(event) => onSelect('services', [fila.id], event.target.checked)} /></td>
                       <th scope="row" className={cell + ' font-medium'}>
                         {fila.origen}
-                        <span className="block text-xs font-normal text-slate-600">{tipoLabels[fila.tipoEmpleo]} · pág. {fila.page}</span>
+                        <span className="flex flex-wrap items-center gap-x-1.5 text-xs font-normal text-slate-600">
+                          {tipoLabels[fila.tipoEmpleo]} ·{' '}
+                          <VerEnElOriginal pagina={fila.page} elegido={visor?.id === fila.id} dato={`servicio de ${fila.origen} desde ${formatIsoDate(fila.row.desde)}`}
+                            onVer={verDato(fila.id, `${fila.origen}, ${formatIsoDate(fila.row.desde)} a ${formatIsoDate(fila.row.hasta)}`, fila)} />
+                        </span>
                         {fila.nota && <span className="block text-xs font-normal text-slate-700">{fila.nota}</span>}
                       </th>
                       <td className={cell + ' whitespace-nowrap tabular-amount'}>{formatIsoDate(fila.row.desde)}</td>
@@ -533,7 +593,10 @@ function HistoriaReviewDialog({
                                   checked={seleccion.payments.has(fila.id)} onChange={(event) => onSelect('payments', [fila.id], event.target.checked)} /></td>
                                 <th scope="row" className={cell + ' whitespace-nowrap font-medium tabular-amount'}>
                                   {formatPeriodo(fila.row.periodo)}
-                                  <span className="block text-xs font-normal text-slate-600">pág. {fila.page}</span>
+                                  <span className="block">
+                                    <VerEnElOriginal pagina={fila.page} elegido={visor?.id === fila.id} dato={`${formatPeriodo(fila.row.periodo)} de ${fila.origen}`}
+                                      onVer={verDato(fila.id, `${formatPeriodo(fila.row.periodo)} de ${fila.origen}`, fila)} />
+                                  </span>
                                 </th>
                                 <td className={cell + ' whitespace-nowrap tabular-amount'}>{formatPesos(fila.row.monto)}</td>
                                 <td className={cell + ' whitespace-nowrap tabular-amount'}>{fila.row.sac ? formatPesos(fila.row.sac) : '—'}</td>
@@ -567,7 +630,13 @@ function HistoriaReviewDialog({
                   <thead className="bg-slate-50/80"><tr>{['Sección', 'Renglón', 'Motivo'].map((title) => <th scope="col" key={title} className={cell}>{title}</th>)}</tr></thead>
                   <tbody>{doc.omitidas.map((omitida, index) => (
                     <tr key={index}>
-                      <td className={cell}>{omitida.seccion}<span className="block text-xs text-slate-600">pág. {omitida.page}</span></td>
+                      <td className={cell}>
+                        {omitida.seccion}
+                        <span className="block">
+                          <VerEnElOriginal pagina={omitida.page} elegido={visor?.id === `o-${index}`} dato={`${omitida.seccion}, ${omitida.texto}`}
+                            onVer={verDato(`o-${index}`, omitida.texto, omitida)} />
+                        </span>
+                      </td>
                       <th scope="row" className={cell + ' font-normal'}>{omitida.texto}</th>
                       <td className={cell}>{omitida.motivo}</td>
                     </tr>
@@ -578,6 +647,8 @@ function HistoriaReviewDialog({
           )}
         </div>
 
+        </div>
+
         <footer className="historia-dialog-footer grid gap-2.5">
           <HistoryConfirmation id={confirmId} soloRemuneraciones={soloRemuneraciones} conNombre={Boolean(nombrePropuesto && usarNombre)} />
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -586,7 +657,7 @@ function HistoriaReviewDialog({
                 ? `${pagosElegidos.length} ${pagosElegidos.length === 1 ? 'remuneración elegida' : 'remuneraciones elegidas'}`
                 : `${serviciosElegidos.length} servicios · ${pagosElegidos.length} remuneraciones elegidas`}
             </p>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="historia-acciones">
               <button type="button" className={secondaryButton} onClick={onDiscard}>
                 Descartar la lectura
               </button>
@@ -626,6 +697,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
 }) {
   const [reading, setReading] = useState(false)
   const [message, setMessage] = useState('')
+  const [avance, setAvance] = useState<{ pagina: number; total: number }>()
   const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
   const [review, setReview] = useState<Revision>()
@@ -635,6 +707,8 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
   const [usarCese, setUsarCese] = useState(true)
   const [expandido, setExpandido] = useState(abierto)
   const reader = useRef<AbortController | null>(null)
+  /** Lo último que se eligió, para volver a intentar sin buscar el archivo otra vez. */
+  const ultimos = useRef<File[]>([])
   const dragDepth = useRef(0)
   const fileInput = useRef<HTMLInputElement>(null)
   // Al cerrar la revisión en modo compacto, el foco va al botón de la línea (el campo del archivo ya no está).
@@ -653,6 +727,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
 
   async function readFiles(files: File[]) {
     if (files.length === 0 || reader.current) return
+    ultimos.current = []
     setError('')
     setMessage('')
     setReview(undefined)
@@ -666,25 +741,29 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
 
     const controller = new AbortController()
     reader.current = controller
+    ultimos.current = files
     setReading(true)
+    setAvance(undefined)
     setMessage('Preparando la lectura…')
     try {
-      const [{ readHistoryDocument, ReadingError }, { parseDocumentHistory }] = await Promise.all([
-        import('./readHistoryDocument'),
+      const [{ leerDocumento, ReadingError }, { parseDocumentHistory }] = await Promise.all([
+        import('../../lib/documentos/leerDocumento'),
         import('./documentHistory'),
       ])
       const lines: DocumentLine[] = []
       const problemas: string[] = []
-      let paginas = 0
+      const paginas: PaginaDelDocumento[] = []
       for (const [index, file] of files.entries()) {
         controller.signal.throwIfAborted()
         const prefix = files.length > 1 ? `Archivo ${index + 1} de ${files.length}. ` : ''
         try {
-          const leido = await readHistoryDocument(file, (status) => setMessage(prefix + status), controller.signal)
-          const desplazamiento = paginas
-          const ultima = Math.max(0, ...leido.lines.map(({ page }) => page))
+          const leido = await leerDocumento(file, (status, pagina) => {
+            setMessage(prefix + status)
+            if (pagina) setAvance(pagina)
+          }, controller.signal)
+          const desplazamiento = paginas.length
           lines.push(...leido.lines.map((line) => ({ ...line, page: line.page + desplazamiento })))
-          paginas += ultima
+          paginas.push(...leido.paginas.map((pagina) => ({ ...pagina, archivo: file })))
           problemas.push(...leido.problems.map((problema) => (files.length > 1 ? `«${file.name}»: ` : '') + problema))
         } catch (cause) {
           // Con varios archivos, uno que falla no tira los demás.
@@ -702,7 +781,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
       // Un dato que el caso ya tiene distinto se propone sin marcar: no se pisa lo que la persona cargó.
       setUsarNombre(false)
       setUsarCese(!actual.cese)
-      setReview({ doc, seleccion: seleccionInicial(doc), paginas, problemas })
+      setReview({ doc, seleccion: seleccionInicial(doc), lineas: lines, paginas, problemas })
       setModalOpen(true)
       setMessage('Lectura terminada.')
     } catch (cause) {
@@ -718,7 +797,18 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
     } finally {
       reader.current = null
       setReading(false)
+      setAvance(undefined)
     }
+  }
+
+  /** Dejar la importación y cargar en los campos: nada de lo leído queda. */
+  function seguirAMano() {
+    ultimos.current = []
+    setError('')
+    setMessage('Podés cargar los datos a mano en los campos de esta pantalla.')
+    setExpandido(false)
+    focusCompact.current = true
+    fileInput.current?.focus()
   }
 
   function onDrag(event: DragEvent<HTMLDivElement>) {
@@ -759,6 +849,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
 
   function confirmReview() {
     if (!review) return
+    ultimos.current = []
     const datos: DatosImportados = {
       ...(usarNombre && nombrePropuesto ? { nombre: nombrePropuesto } : {}),
       ...(usarCese && cesePropuesto ? { cese: cesePropuesto } : {}),
@@ -777,6 +868,7 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
   }
 
   function discardReview() {
+    ultimos.current = []
     setReview(undefined)
     setModalOpen(false)
     setUsarNombre(false)
@@ -833,8 +925,21 @@ export function HistoryDocumentInput({ existing, onAdd, destacado = false, compa
           {reading && <button type="button" className={secondaryButton} onClick={() => reader.current?.abort()}>Cancelar la lectura</button>}
         </div>
       </div>
+      {reading && avance && avance.total > 1 && (
+        <progress className="historia-avance" max={avance.total} value={avance.pagina} aria-label="Páginas leídas">{avance.pagina} de {avance.total}</progress>
+      )}
       <p role="status" className="m-0 text-sm text-slate-700">{message}</p>
-      {error && <p role="alert" className="callout-banner is-danger m-0">{error}</p>}
+      {error && (
+        <div className="callout-banner is-danger m-0 grid gap-2.5">
+          <p role="alert" className="m-0">{error}</p>
+          <div className="flex flex-wrap gap-2">
+            {ultimos.current.length > 0 && (
+              <button type="button" className={secondaryButton} onClick={() => void readFiles([...ultimos.current])}>Volver a intentar</button>
+            )}
+            <button type="button" className={secondaryButton} onClick={seguirAMano}>Cargar los datos a mano</button>
+          </div>
+        </div>
+      )}
 
       {review && doc && !modalOpen && (
         <div className="historia-pendiente-bar">

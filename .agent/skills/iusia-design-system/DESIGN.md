@@ -1873,6 +1873,15 @@ Sobre el contrato T-139. El caso común, un régimen con una actividad, se carga
 - **Lo que no viaja se conserva:** las horas, la declaración y la actividad de un servicio quedan en el borrador aunque se elija otra actividad.
 - **El resultado** suma la tabla «Tiempo computado en cada actividad», con más de una o con horas o tiempo doble. «Meses bonificados» aparece solo si hay. Con varias actividades, el título dice cuántas son, porque no hay un régimen único. Los encabezados parten en dos renglones: en una tableta entran todas las columnas. El Excel lleva la tabla en su hoja.
 
+### 21.1ai El original al lado de lo leído (E2-01)
+
+- **Dónde:** en la revisión de un documento importado. «pág. N» y «Ver el original» abren `VisorDeDocumento`.
+- **Disposición:** desde 992 px, la página a la izquierda y los datos a la derecha, en un diálogo más ancho. Por debajo, la página ocupa la revisión entera y «Volver a los datos» devuelve el foco al botón que la abrió.
+- **Teléfono (menos de 768 px):** la revisión ocupa toda la pantalla, con las pestañas en una fila. Acostado (menos de 512 px de alto), se desplaza entera.
+- **Resaltado:** borde morado de 2 px y fondo al 14 % con `multiply`, así la cifra se sigue leyendo. Con colores forzados, solo el borde con `Highlight`. Nunca es la única señal: debajo va el texto leído.
+- **La hoja es blanca también en el tema oscuro:** es una imagen del documento, no parte de la interfaz.
+- **Nada del original se guarda ni viaja** (§17). Una pantalla nueva que lea documentos usa `leerDocumento` y este visor.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

@@ -1,4 +1,11 @@
-import type { DocumentLine } from '../../src/features/caso/documentHistory'
+import type { DocumentReading } from '../../src/lib/documentos/leerDocumento'
+import type { DocumentLine } from '../../src/lib/documentos/tipos'
+
+/** La lectura completa del documento ficticio: tres páginas derechas, cada renglón con su lugar. */
+export function lecturaFicticia(): DocumentReading {
+  const lines = historiaFicticia().map((line, i) => ({ ...line, caja: { izquierda: 0.1, arriba: (i % 40) / 50, ancho: 0.8, alto: 0.015 } }))
+  return { lines, paginas: [1, 2, 3].map((numero) => ({ numero, giro: 0 as const })), problems: [] }
+}
 
 /**
  * Una Historia Laboral de ANSES con la misma estructura que las de Mi ANSES (renglones como los compone el lector
