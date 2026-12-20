@@ -8,6 +8,7 @@ import { lazy } from 'react'
 const loaders = {
   '/': () => import('./features/landing/LandingPage'),
   '/derecho': () => import('./features/derecho/DerechoPage'),
+  '/encuadre': () => import('./features/encuadre/EncuadrePage'),
   '/caso': () => import('./features/caso/CasoPage'),
   '/haber-inicial': () => import('./features/haber-inicial/HaberInicialPage'),
   '/retiro-invalidez': () => import('./features/prestaciones/RetiroPage'),
@@ -28,6 +29,7 @@ const loaders = {
 // La landing exporta su pantalla por defecto: la carga diferida no necesita envoltorio y el paquete principal suma menos.
 export const LandingPage = lazy(loaders['/'])
 export const DerechoPage = lazy(() => loaders['/derecho']().then((m) => ({ default: m.DerechoPage })))
+export const EncuadrePage = lazy(() => loaders['/encuadre']().then((m) => ({ default: m.EncuadrePage })))
 export const CasoPage = lazy(() => loaders['/caso']().then((m) => ({ default: m.CasoPage })))
 export const HaberInicialPage = lazy(() => loaders['/haber-inicial']().then((m) => ({ default: m.HaberInicialPage })))
 export const RetiroPage = lazy(() => loaders['/retiro-invalidez']().then((m) => ({ default: m.RetiroPage })))

@@ -357,16 +357,9 @@ def validar_cargos(cargos: tuple[CargoEspecial, ...], cese: date) -> None:
         raise ErrorDeSolicitud("Ningún cargo llega al mes del cese.", "cargos")
 
 
-def _validar(s: SolicitudHaberInicial) -> DatosRegimenEspecial:
-    datos = s.regimen_especial
-    if s.regimen not in DEFINICIONES:
-        raise ErrorDeSolicitud(f"Régimen desconocido: {s.regimen}.", "regimen")
-    nombre = nombres.regimen(s.regimen)
-    if datos is None:
-        raise ErrorDeSolicitud(f"Faltan los datos del régimen {nombre}.", "regimen_especial")
-    if s.prestacion != "jubilacion_ordinaria":
-        raise ErrorDeSolicitud("Un régimen especial va con la jubilación ordinaria.", "prestacion")
-    definicion = DEFINICIONES[s.regimen]
+def verificar_vigencia(s: SolicitudHaberInicial) -> None:
+    """Las altas y los ceses que alcanza cada régimen."""
+    definicion, nombre = DEFINICIONES[s.regimen], nombres.regimen(s.regimen)
     if definicion.alta_desde is not None and s.periodo_alta < definicion.alta_desde:
         raise ErrorDeSolicitud(
             f"El régimen {nombre} rige para altas desde {definicion.alta_desde} "
@@ -379,6 +372,43 @@ def _validar(s: SolicitudHaberInicial) -> DatosRegimenEspecial:
             "con un cese anterior rige el régimen previo, que no se modela.",
             "fecha_cese",
         )
+
+
+def verificar_datos_docentes(s: SolicitudHaberInicial) -> None:
+    """Lo que los regímenes docentes necesitan para evaluar sus requisitos: los años y el cese, que
+    se declaran o salen de los servicios marcados."""
+    datos = s.regimen_especial
+    if s.regimen in DOCENTES and (
+        datos.anios_servicios_regimen is None or datos.anios_frente_a_alumnos is None
+    ):
+        raise ErrorDeSolicitud(
+            "Los regímenes docentes exigen los años de servicios en el régimen y los años frente a "
+            "alumnos.",
+            "regimen_especial.anios_servicios_regimen"
+            if datos.anios_servicios_regimen is None
+            else "regimen_especial.anios_frente_a_alumnos",
+        )
+    if (
+        s.regimen == "docente_universitario"
+        and datos.simultaneidad is None
+        and datos.ultimo_cese_en_regimen is None
+    ):
+        raise ErrorDeSolicitud(
+            "El régimen docente universitario exige indicar si el último cese fue en el régimen.",
+            "regimen_especial.ultimo_cese_en_regimen",
+        )
+
+
+def _validar(s: SolicitudHaberInicial) -> DatosRegimenEspecial:
+    datos = s.regimen_especial
+    if s.regimen not in DEFINICIONES:
+        raise ErrorDeSolicitud(f"Régimen desconocido: {s.regimen}.", "regimen")
+    nombre = nombres.regimen(s.regimen)
+    if datos is None:
+        raise ErrorDeSolicitud(f"Faltan los datos del régimen {nombre}.", "regimen_especial")
+    if s.prestacion != "jubilacion_ordinaria":
+        raise ErrorDeSolicitud("Un régimen especial va con la jubilación ordinaria.", "prestacion")
+    verificar_vigencia(s)
     formas = (datos.base is not None, bool(datos.cargos), datos.simultaneidad is not None)
     if sum(formas) != 1:
         raise ErrorDeSolicitud(
@@ -409,25 +439,7 @@ def _validar(s: SolicitudHaberInicial) -> DatosRegimenEspecial:
             "magistrados o del Servicio Exterior.",
             "regimen_especial.remuneracion_cargo",
         )
-    if s.regimen in DOCENTES and (
-        datos.anios_servicios_regimen is None or datos.anios_frente_a_alumnos is None
-    ):
-        raise ErrorDeSolicitud(
-            "Los regímenes docentes exigen los años de servicios en el régimen y los años frente a "
-            "alumnos.",
-            "regimen_especial.anios_servicios_regimen"
-            if datos.anios_servicios_regimen is None
-            else "regimen_especial.anios_frente_a_alumnos",
-        )
-    if (
-        s.regimen == "docente_universitario"
-        and datos.simultaneidad is None
-        and datos.ultimo_cese_en_regimen is None
-    ):
-        raise ErrorDeSolicitud(
-            "El régimen docente universitario exige indicar si el último cese fue en el régimen.",
-            "regimen_especial.ultimo_cese_en_regimen",
-        )
+    verificar_datos_docentes(s)
     if datos.ultimo_cese_en_regimen is not None and s.regimen in ("docente", "servicio_exterior"):
         raise ErrorDeSolicitud(
             f"En el régimen {nombre} no se informa si el último cese fue en el régimen.",
@@ -487,7 +499,7 @@ def _validar(s: SolicitudHaberInicial) -> DatosRegimenEspecial:
                 )
     if datos.titulo is not None:
         with dentro_de("regimen_especial"):
-            validar_titulo(datos.titulo, s.regimen, definicion)
+            validar_titulo(datos.titulo, s.regimen, DEFINICIONES[s.regimen])
     return datos
 
 

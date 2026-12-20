@@ -1929,6 +1929,17 @@ Sobre el contrato T-139. El caso común, un régimen con una actividad, se carga
 - **Cada lista muestra seis tramos** y cuenta el resto.
 - **Cuenta meses, no años ni importes.** Nunca dice si alcanza para jubilarse: eso lo responde la API.
 
+### 21.1ap En qué régimen encuadra (T-171)
+
+Sobre el contrato T-169. Pantalla `/encuadre`, «Comparar regímenes» en el menú, con la viñeta y el color de Derecho.
+
+- **La clase de un servicio es un solo campo:** «Régimen del servicio» reúne comunes, diferenciales y especiales en grupos (`ServiceClassField`). Un servicio docente suma «Frente a alumnos» y, si no es universitario, «Escuela muy desfavorable o de educación especial».
+- **Se llega desde la revisión de la carga,** con los mismos datos y sin elegir régimen. La pantalla pregunta solo la base de cada régimen marcado, y es opcional.
+- **Una tarjeta por vía,** en el orden de la API. «La que más paga» va como pastilla oficial: informa, no recomienda. Las que no se cumplen quedan en una línea con el primer requisito que falta, como en «Otras vías».
+- **«Falta un dato» no es «No cumple»:** si lo único pendiente es un dato sin cargar, la pastilla es de advertencia.
+- **«Ver el cálculo completo»** manda la solicitud que trae la vía y deja la carga en ese régimen, con los años que se contaron.
+- **La comparación no se guarda con el caso:** se rehace con un botón. Se guarda lo que se tipeó.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

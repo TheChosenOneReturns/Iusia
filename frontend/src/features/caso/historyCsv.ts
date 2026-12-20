@@ -16,7 +16,7 @@ const contribution = new Map([
 ])
 
 export function importServiceRows(text: string): ServiceInput[] {
-  return readCsvRows(text, ['desde', 'hasta', 'tipo', 'con_aportes'], ['regimen_diferencial', 'moratoria']).map((row, index) => {
+  return readCsvRows(text, ['desde', 'hasta', 'tipo', 'con_aportes'], ['regimen_diferencial', 'moratoria', 'regimen_especial', 'frente_a_alumnos']).map((row, index) => {
     const con_aportes = contribution.get(claveDePlanilla(row.con_aportes))
     if (con_aportes === undefined) {
       throw new Error('Fila de servicios ' + (index + 1) + ': con_aportes debe ser sí o no.')
@@ -25,11 +25,18 @@ export function importServiceRows(text: string): ServiceInput[] {
     if (moratoria === undefined) {
       throw new Error('Fila de servicios ' + (index + 1) + ': moratoria debe ser sí o no.')
     }
+    const frente_a_alumnos = row.frente_a_alumnos ? contribution.get(claveDePlanilla(row.frente_a_alumnos)) : false
+    if (frente_a_alumnos === undefined) {
+      throw new Error('Fila de servicios ' + (index + 1) + ': frente_a_alumnos debe ser sí o no.')
+    }
     const regimen_diferencial = row.regimen_diferencial ? claveDePlanilla(row.regimen_diferencial) : ''
+    const regimen_especial = row.regimen_especial ? claveDePlanilla(row.regimen_especial) : ''
     const result = serviceSchema.safeParse({
       desde: fechaDePlanilla(row.desde), hasta: fechaDePlanilla(row.hasta), tipo: tipoDePlanilla(row.tipo), con_aportes,
       ...(moratoria ? { moratoria: true } : {}),
       ...(regimen_diferencial ? { regimen_diferencial } : {}),
+      ...(regimen_especial ? { regimen_especial } : {}),
+      ...(frente_a_alumnos ? { frente_a_alumnos: true } : {}),
     })
     if (!result.success) {
       throw new Error('Fila de servicios ' + (index + 1) + ': ' + result.error.issues[0].message)

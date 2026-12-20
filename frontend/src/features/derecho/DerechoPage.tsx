@@ -50,10 +50,10 @@ import {
 } from '../caso/caseDraft'
 import { moratoriumRegimes } from '../caso/caseLabels'
 import { DifferentialSection } from '../caso/DifferentialSection'
-import { differentialLabels, type DifferentialRegime } from '../caso/differentialRegime'
 import { HistoryDocumentInput } from '../caso/HistoryDocumentInput'
 import { importServiceRows } from '../caso/historyCsv'
 import { differentialNote } from '../caso/differentialDraft'
+import { ServiceClassField } from '../caso/ServiceClassField'
 import { useDifferentialDraft } from '../caso/useDifferentialDraft'
 import { OtherBenefitsField } from '../garantias/OtherBenefitsField'
 import { HaberModulo } from '../haber-inicial/HaberModulo'
@@ -72,7 +72,6 @@ const emptyDetails: CaseDetails = {
 }
 
 const sexOptions = { mujer: 'Mujer', varon: 'Varón' }
-const serviceRegimeOptions = { '': 'Servicio común', ...differentialLabels }
 const viaLabels: Record<DerechoResultado['via_acceso'], string> = {
   aportes: 'Con aportes efectivos',
   computo_por_hijos: 'Con aportes + años por hijos',
@@ -832,15 +831,12 @@ export function DerechoPage() {
                             value={service.tipo}
                             onChange={(tipo) => setServices((rows) => rows.map((r, p) => (p === index ? { ...r, tipo } : r)))}
                           />
-                          <CaseSelect<DifferentialRegime | ''>
+                          <ServiceClassField
                             id={`derecho-srv-regimen-${service.id}`}
-                            label="Régimen del servicio"
-                            options={serviceRegimeOptions}
-                            value={service.regimen_diferencial ?? ''}
-                            error={errors[`servicios.${index}.regimen_diferencial`]}
-                            onChange={(value) => setServices((rows) => rows.map((r, p) => (p === index
-                              ? { ...r, regimen_diferencial: value || undefined }
-                              : r)))}
+                            service={service}
+                            errors={errors}
+                            path={`servicios.${index}`}
+                            onChange={(change) => setServices((rows) => rows.map((r, p) => (p === index ? { ...r, ...change } : r)))}
                           />
                           <label className="flex min-h-11 items-center gap-2 text-sm">
                             <input

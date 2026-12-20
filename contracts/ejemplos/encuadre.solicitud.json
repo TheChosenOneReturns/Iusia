@@ -1,0 +1,52 @@
+{
+  "summary": "Dorado (datos ficticios): mujer de 56 años con 8 años en un comercio, 10 en una mina subterránea y 12 docentes (10 frente a alumnos), sin elegir el régimen",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "criterio_actualizacion": "oficial",
+    "afiliado": {
+      "sexo": "mujer",
+      "fecha_nacimiento": "1970-03-10"
+    },
+    "servicios": [
+      {
+        "desde": "1996-11-01",
+        "hasta": "2004-10-31",
+        "tipo": "dependencia",
+        "con_aportes": true
+      },
+      {
+        "desde": "2004-11-01",
+        "hasta": "2014-10-31",
+        "tipo": "dependencia",
+        "con_aportes": true,
+        "regimen_diferencial": "tareas_penosas"
+      },
+      {
+        "desde": "2014-11-01",
+        "hasta": "2016-10-31",
+        "tipo": "dependencia",
+        "con_aportes": true,
+        "regimen_especial": "docente"
+      },
+      {
+        "desde": "2016-11-01",
+        "hasta": "2026-10-31",
+        "tipo": "dependencia",
+        "con_aportes": true,
+        "regimen_especial": "docente",
+        "frente_a_alumnos": true
+      }
+    ],
+    "promedio_actualizado": "1300000.00",
+    "actividad_diferencial": "decreto_4257_art2_b",
+    "regimenes": [
+      {
+        "regimen": "docente",
+        "datos": {
+          "remuneracion_cargo": "1600000.00"
+        }
+      }
+    ]
+  }
+}

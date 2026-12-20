@@ -109,6 +109,10 @@ export const serviceSchema = z.object({
   /** Solo en un caso con más de una actividad diferencial: si hay una sola, va en la solicitud (contrato T-139). */
   actividad_diferencial: differentialActivitySchema.optional(),
   horas_vuelo: flightHoursSchema.optional(),
+  /** El régimen especial en el que se prestó: de acá salen sus años al comparar regímenes (contrato T-169). */
+  regimen_especial: z.enum(['docente', 'docente_universitario', 'investigador', 'magistrado', 'servicio_exterior']).optional(),
+  frente_a_alumnos: z.literal(true).optional(),
+  escuela_desfavorable: z.literal(true).optional(),
 }).refine(
   ({ desde, hasta }) => desde <= hasta,
   { path: ['hasta'], message: 'El fin debe ser igual o posterior al inicio.' },
@@ -116,6 +120,12 @@ export const serviceSchema = z.object({
   // Los meses regularizados no acreditan tareas del régimen: la API responde 422 (contrato T-48).
   ({ moratoria, regimen_diferencial }) => !(moratoria && regimen_diferencial),
   { path: ['regimen_diferencial'], message: 'Un período por moratoria no acredita tareas del régimen diferencial.' },
+).refine(
+  ({ moratoria, regimen_especial }) => !(moratoria && regimen_especial),
+  { path: ['regimen_especial'], message: 'Un período por moratoria no acredita servicios en un régimen especial.' },
+).refine(
+  ({ tipo, regimen_especial }) => !regimen_especial || tipo === 'dependencia',
+  { path: ['regimen_especial'], message: 'Los servicios de un régimen especial son en relación de dependencia.' },
 )
 
 /** Repara borradores que guardaron el régimen después de desmarcar el período. */

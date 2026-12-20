@@ -23,6 +23,9 @@ TopeAplicado = Literal["ninguno", "minimo", "maximo"]
 Regimen = Literal[
     "general", "docente", "docente_universitario", "investigador", "magistrado", "servicio_exterior"
 ]
+RegimenEspecial = Literal[
+    "docente", "docente_universitario", "investigador", "magistrado", "servicio_exterior"
+]
 RegimenDiferencial = Literal["tareas_penosas", "construccion", "rural", "discapacidad", "ceguera"]
 MetodoDiferencial = Literal["prorrateo", "requisitos_propios", "prorrateo_subsidiario"]
 ModalidadDiferencial = Literal["dependencia", "autonomo", "cualquiera"]
@@ -164,6 +167,11 @@ class Servicio:
     si es del mismo régimen (T-140)."""
     horas_vuelo: tuple[HorasVuelo, ...] = ()
     """Solo en aeronavegantes (`decreto_4257_art3`): suman años para los requisitos."""
+    regimen_especial: RegimenEspecial | None = None
+    """El régimen especial en el que se prestó (T-169): de acá salen sus años."""
+    frente_a_alumnos: bool = False
+    escuela_desfavorable: bool = False
+    """Muy desfavorable o de educación especial: 4 años por cada 3, solo en el docente."""
 
 
 @dataclass(frozen=True)

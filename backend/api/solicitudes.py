@@ -30,6 +30,7 @@ from motor import (
 from motor.comparativo import Escenario, SolicitudComparativo
 from motor.criterios_interes import AdicionalDelTitulo
 from motor.derecho import SolicitudDerecho
+from motor.encuadre import Via, en_los_datos_del_regimen
 from motor.fechas_de_cese import SolicitudFechasDeCese
 from motor.herramientas import (
     MAXIMO_IMPORTES,
@@ -61,6 +62,7 @@ from motor.tipos import (
     Simultaneidad,
     TituloEjecucion,
     dentro_de,
+    ubicar,
 )
 from motor.varias_actividades import agrupar
 
@@ -127,6 +129,16 @@ class HorasVueloEntrada(_Estricto):
     horas: int = Field(ge=1, le=100_000)
 
 
+Regimen = Literal[
+    "general", "docente", "docente_universitario", "investigador", "magistrado", "servicio_exterior"
+]
+RegimenEspecial = Literal[
+    "docente", "docente_universitario", "investigador", "magistrado", "servicio_exterior"
+]
+REGIMENES_CON_CARGO = {"docente", "docente_universitario", "investigador"}
+REGIMENES_DOCENTES = {"docente", "docente_universitario"}
+
+
 class ServicioEntrada(_Estricto):
     desde: date
     hasta: date
@@ -141,6 +153,10 @@ class ServicioEntrada(_Estricto):
     """La actividad de este servicio, en un caso con más de una (T-139)."""
     horas_vuelo: list[HorasVueloEntrada] | None = Field(default=None, min_length=1)
     """Solo en aeronavegantes: suman años para los requisitos (T-139)."""
+    regimen_especial: RegimenEspecial | None = None
+    """El régimen especial en el que se prestó: de acá salen sus años (T-169)."""
+    frente_a_alumnos: bool = False
+    escuela_desfavorable: bool = False
 
     @model_validator(mode="after")
     def _regimen_con_moratoria(self):
@@ -163,6 +179,31 @@ class ServicioEntrada(_Estricto):
             raise incoherente(
                 "horas_vuelo", "Las horas de vuelo solo van en servicios de tareas penosas."
             )
+        if self.regimen_especial and self.regimen_diferencial:
+            raise incoherente(
+                "regimen_especial",
+                "Un servicio es de un régimen especial o de uno diferencial, no de los dos.",
+            )
+        if self.regimen_especial and self.moratoria:
+            raise incoherente(
+                "regimen_especial",
+                "Un período por moratoria no acredita servicios en un régimen especial.",
+            )
+        if self.regimen_especial and self.tipo != "dependencia":
+            raise incoherente(
+                "regimen_especial",
+                "Los servicios de un régimen especial son en relación de dependencia.",
+            )
+        if self.frente_a_alumnos and self.regimen_especial not in REGIMENES_DOCENTES:
+            raise incoherente(
+                "frente_a_alumnos", "Los años frente a alumnos solo van en servicios docentes."
+            )
+        if self.escuela_desfavorable and self.regimen_especial != "docente":
+            raise incoherente(
+                "escuela_desfavorable",
+                "La escuela muy desfavorable o de educación especial solo va en servicios docentes "
+                "no universitarios.",
+            )
         return self
 
     def a_motor(self) -> Servicio:
@@ -177,6 +218,9 @@ class ServicioEntrada(_Estricto):
             self.declaracion_insalubridad.a_motor() if self.declaracion_insalubridad else None,
             self.actividad_diferencial,
             tuple(HorasVuelo(h.categoria, h.horas) for h in self.horas_vuelo or ()),
+            self.regimen_especial,
+            self.frente_a_alumnos,
+            self.escuela_desfavorable,
         )
 
 
@@ -207,16 +251,6 @@ class RemuneracionEntrada(_Estricto):
 
     def a_motor(self) -> Remuneracion:
         return Remuneracion(self.periodo, Decimal(self.monto), self.tipo, Decimal(self.sac or 0))
-
-
-Regimen = Literal[
-    "general", "docente", "docente_universitario", "investigador", "magistrado", "servicio_exterior"
-]
-RegimenEspecial = Literal[
-    "docente", "docente_universitario", "investigador", "magistrado", "servicio_exterior"
-]
-REGIMENES_CON_CARGO = {"docente", "docente_universitario", "investigador"}
-REGIMENES_DOCENTES = {"docente", "docente_universitario"}
 
 
 class CargoEntrada(_Estricto):
@@ -459,8 +493,14 @@ class HaberInicialEntrada(_Estricto):
                 "remuneración del cargo al cese) o los cargos con sus períodos.",
                 None if hay_base else "regimen_especial.promedio_remuneraciones",
             )
-        if self.regimen in REGIMENES_DOCENTES and (
-            especial.anios_servicios_regimen is None or especial.anios_frente_a_alumnos is None
+        # Los años que no se declaran salen de los servicios marcados en el régimen (T-169).
+        marcados = any(s.regimen_especial == self.regimen and s.con_aportes for s in self.servicios)
+        if (
+            not marcados
+            and self.regimen in REGIMENES_DOCENTES
+            and (
+                especial.anios_servicios_regimen is None or especial.anios_frente_a_alumnos is None
+            )
         ):
             raise ErrorDeSolicitud(
                 "Los regímenes docentes exigen los años de servicios en el régimen y los años "
@@ -480,6 +520,7 @@ class HaberInicialEntrada(_Estricto):
             )
         if (
             self.regimen == "docente_universitario"
+            and not marcados
             and especial.simultaneidad is None
             and especial.ultimo_cese_en_regimen is None
         ):
@@ -552,6 +593,105 @@ class HaberInicialEntrada(_Estricto):
             ),
             titulo=titulo.a_motor() if titulo is not None else None,
         )
+
+
+class EncuadreRegimenEntrada(_Estricto):
+    regimen: RegimenEspecial
+    datos: RegimenEspecialEntrada
+
+
+class EncuadreEntrada(_Estricto):
+    """El caso sin elegir la prestación ni el régimen: las vías las arma el motor (T-169)."""
+
+    periodo_alta: Periodo
+    fecha_cese: date
+    criterio_actualizacion: Literal["oficial", "judicial_isbic"] = "oficial"
+    afiliado: AfiliadoEntrada
+    servicios: list[ServicioEntrada] = Field(min_length=1)
+    remuneraciones: list[RemuneracionEntrada] = []
+    promedio_actualizado: Monto | None = None
+    regimenes: list[EncuadreRegimenEntrada] = Field(default=[], max_length=5)
+    requisitos_diferenciales: RequisitosDiferencialesEntrada | None = None
+    actividad_diferencial: ActividadDiferencial | None = None
+    otras_prestaciones: MontoNoNegativo | None = None
+    zona_austral: ZonaAustral | None = None
+    fecha_solicitud: date | None = None
+    fecha_diagnostico: date | None = None
+    modo_promedio: ModoPromedio = "ultimas_120_remuneraciones"
+
+    @model_validator(mode="after")
+    def _un_dato_por_regimen(self):
+        vistos = set()
+        for i, pedido in enumerate(self.regimenes):
+            if pedido.regimen in vistos:
+                raise incoherente(
+                    f"regimenes.{i}.regimen", "Cada régimen especial va una sola vez."
+                )
+            vistos.add(pedido.regimen)
+        return self
+
+    def _comun(self) -> dict:
+        """Lo que todas las vías toman igual, con los nombres de HaberInicialSolicitud."""
+        datos = self.model_dump(mode="json", exclude_unset=True, exclude={"regimenes"})
+        return {"criterio_actualizacion": "oficial"} | datos
+
+    def solicitud_de(self, via: Via) -> dict | None:
+        """La solicitud que reproduce una vía en `/v1/haber-inicial`."""
+        if via.solicitud is None:
+            return None
+        datos = self._comun() | {"prestacion": via.prestacion}
+        if via.prestacion != "jubilacion_ley_27675":
+            datos.pop("fecha_diagnostico", None)
+        if via.regimen != "general":
+            propios = next((r.datos for r in self.regimenes if r.regimen == via.regimen), None)
+            declarados = propios.model_dump(mode="json", exclude_unset=True) if propios else {}
+            contados = {
+                campo: getattr(via.solicitud.regimen_especial, campo)
+                for campo in ANIOS_DEL_REGIMEN
+                if getattr(via.solicitud.regimen_especial, campo) is not None
+            }
+            datos |= {"regimen": via.regimen, "regimen_especial": contados | declarados}
+        return datos
+
+    def _haber_inicial(self, cambios: dict) -> "HaberInicialEntrada":
+        return HaberInicialEntrada.model_validate(
+            self._comun() | {"prestacion": "jubilacion_ordinaria"} | cambios
+        )
+
+    def al_motor(self) -> tuple[SolicitudHaberInicial, dict[str, DatosRegimenEspecial]]:
+        """El caso como jubilación ordinaria del régimen general y lo cargado de cada régimen."""
+        general = self._haber_inicial({})
+        general.verificar_diferencial()
+        datos = {}
+        for i, pedido in enumerate(self.regimenes):
+            especial = pedido.datos
+            propia = self._haber_inicial(
+                {
+                    "regimen": pedido.regimen,
+                    "regimen_especial": especial.model_dump(mode="json", exclude_unset=True),
+                    "fecha_diagnostico": None,
+                }
+            )
+            sin_base = not (
+                especial.remuneracion_cargo
+                or especial.promedio_remuneraciones
+                or especial.cargos
+                or especial.simultaneidad
+            )
+            if not sin_base:
+                with ubicar(en_los_datos_del_regimen(i)):
+                    propia.verificar_regimen()
+            datos[pedido.regimen] = propia.al_motor().regimen_especial
+        return general.al_motor(), datos
+
+
+ANIOS_DEL_REGIMEN = (
+    "anios_servicios_regimen",
+    "anios_frente_a_alumnos",
+    "anios_escuelas_desfavorables",
+    "anios_continuos_regimen",
+    "ultimo_cese_en_regimen",
+)
 
 
 Porcentaje = Annotated[str, Field(pattern=PATRON_PORCENTAJE)]

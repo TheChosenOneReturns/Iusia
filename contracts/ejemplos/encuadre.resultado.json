@@ -1,0 +1,316 @@
+{
+  "summary": "Dorado: se cumplen el régimen docente, con $1.312.000, y el general con los límites de la minería, con $788.182,22; cada vía trae su solicitud",
+  "value": {
+    "periodo_alta": "2026-11",
+    "meses_con_aportes": 360,
+    "clases": [
+      {
+        "clase": "especial",
+        "regimen": "docente",
+        "meses": 144
+      },
+      {
+        "clase": "diferencial",
+        "regimen": "tareas_penosas",
+        "meses": 120
+      },
+      {
+        "clase": "comun",
+        "meses": 96
+      }
+    ],
+    "vias": [
+      {
+        "codigo": "docente",
+        "prestacion": "jubilacion_ordinaria",
+        "regimen": "docente",
+        "disponible": true,
+        "haber": "1312000.00",
+        "total_mensual": "1312000.00",
+        "requisitos": [
+          {
+            "requisito": "Edad",
+            "cumple": true,
+            "detalle": "56 años y 7 meses al cese; se exigen 54 años y 6 meses por el prorrateo: 60 − (60 − 57) × 12 / 25 − (60 − 50) × 10 / 25, sin la fracción de mes."
+          },
+          {
+            "requisito": "Servicios docentes",
+            "cumple": true,
+            "detalle": "12 años, 10 frente a alumnos. No llegan a 25; para prorratear se exigen 10."
+          },
+          {
+            "requisito": "Prorrateo con los demás servicios",
+            "cumple": true,
+            "detalle": "8 comunes + 12 docentes × 30 / 25 + 10 diferenciales × 30 / 25 = 34 años y 4 meses equivalentes; se exigen 30."
+          }
+        ],
+        "a_confirmar": [],
+        "faltan": [],
+        "notas": [
+          "Paga el haber general más un suplemento hasta el 82 % del cargo.",
+          "Los años del régimen salen de los servicios marcados: 12 años, 10 frente a alumnos.",
+          "El suplemento es incompatible con el trabajo en relación de dependencia, salvo la docencia universitaria y la investigación (Res. SSS 33/2005 art. 11).",
+          "Los años docentes no alcanzan solos: se prorratean con los demás."
+        ],
+        "norma": "Ley 24.016 art. 4 · Res. SSS 33/2005 art. 7",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-415/texto",
+        "solicitud": {
+          "criterio_actualizacion": "oficial",
+          "periodo_alta": "2026-11",
+          "fecha_cese": "2026-10-31",
+          "afiliado": {
+            "sexo": "mujer",
+            "fecha_nacimiento": "1970-03-10"
+          },
+          "servicios": [
+            {
+              "desde": "1996-11-01",
+              "hasta": "2004-10-31",
+              "tipo": "dependencia",
+              "con_aportes": true
+            },
+            {
+              "desde": "2004-11-01",
+              "hasta": "2014-10-31",
+              "tipo": "dependencia",
+              "con_aportes": true,
+              "regimen_diferencial": "tareas_penosas"
+            },
+            {
+              "desde": "2014-11-01",
+              "hasta": "2016-10-31",
+              "tipo": "dependencia",
+              "con_aportes": true,
+              "regimen_especial": "docente"
+            },
+            {
+              "desde": "2016-11-01",
+              "hasta": "2026-10-31",
+              "tipo": "dependencia",
+              "con_aportes": true,
+              "regimen_especial": "docente",
+              "frente_a_alumnos": true
+            }
+          ],
+          "promedio_actualizado": "1300000.00",
+          "actividad_diferencial": "decreto_4257_art2_b",
+          "prestacion": "jubilacion_ordinaria",
+          "regimen": "docente",
+          "regimen_especial": {
+            "anios_servicios_regimen": 12,
+            "anios_frente_a_alumnos": 10,
+            "remuneracion_cargo": "1600000.00"
+          }
+        }
+      },
+      {
+        "codigo": "general",
+        "prestacion": "jubilacion_ordinaria",
+        "regimen": "general",
+        "disponible": true,
+        "haber": "788182.22",
+        "total_mensual": "788182.22",
+        "requisitos": [
+          {
+            "requisito": "Edad",
+            "cumple": true,
+            "detalle": "56 años y 7 meses al cese; se exigen 56,00 por el prorrateo: 60 − (60 − 50) × 10 / 25."
+          },
+          {
+            "requisito": "Servicios con aportes",
+            "cumple": true,
+            "detalle": "20 años comunes + 10 años en el régimen × 30 / 25 = 32,00 años equivalentes; se exigen 30."
+          }
+        ],
+        "a_confirmar": [],
+        "faltan": [],
+        "notas": [
+          "La edad y los años son los del régimen diferencial de los servicios cargados.",
+          "La PBU entra completa y el haber genera derecho a pensión."
+        ],
+        "norma": "Ley 24.241 arts. 17, 19 y 20",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion",
+        "solicitud": {
+          "criterio_actualizacion": "oficial",
+          "periodo_alta": "2026-11",
+          "fecha_cese": "2026-10-31",
+          "afiliado": {
+            "sexo": "mujer",
+            "fecha_nacimiento": "1970-03-10"
+          },
+          "servicios": [
+            {
+              "desde": "1996-11-01",
+              "hasta": "2004-10-31",
+              "tipo": "dependencia",
+              "con_aportes": true
+            },
+            {
+              "desde": "2004-11-01",
+              "hasta": "2014-10-31",
+              "tipo": "dependencia",
+              "con_aportes": true,
+              "regimen_diferencial": "tareas_penosas"
+            },
+            {
+              "desde": "2014-11-01",
+              "hasta": "2016-10-31",
+              "tipo": "dependencia",
+              "con_aportes": true,
+              "regimen_especial": "docente"
+            },
+            {
+              "desde": "2016-11-01",
+              "hasta": "2026-10-31",
+              "tipo": "dependencia",
+              "con_aportes": true,
+              "regimen_especial": "docente",
+              "frente_a_alumnos": true
+            }
+          ],
+          "promedio_actualizado": "1300000.00",
+          "actividad_diferencial": "decreto_4257_art2_b",
+          "prestacion": "jubilacion_ordinaria"
+        }
+      },
+      {
+        "codigo": "edad_avanzada",
+        "prestacion": "edad_avanzada",
+        "regimen": "general",
+        "disponible": false,
+        "haber": "727227.55",
+        "total_mensual": "727227.55",
+        "requisitos": [
+          {
+            "requisito": "Edad",
+            "cumple": false,
+            "detalle": "56 años al cese; se exigen 70 (edad avanzada)."
+          },
+          {
+            "requisito": "Servicios con aportes",
+            "cumple": true,
+            "detalle": "30 años; se exigen 10."
+          },
+          {
+            "requisito": "Aportes recientes",
+            "cumple": true,
+            "detalle": "8 años con aportes en los 8 años previos al cese; se exigen 5."
+          }
+        ],
+        "a_confirmar": [],
+        "faltan": [],
+        "notas": [
+          "La PBU entra al 70 % (art. 34 bis ap. 3); la PC y la PAP, completas.",
+          "Es incompatible con cualquier jubilación, pensión o retiro, salvo que opte por esta (art. 34 bis ap. 4)."
+        ],
+        "norma": "Ley 24.241 art. 34 bis",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion",
+        "solicitud": {
+          "criterio_actualizacion": "oficial",
+          "periodo_alta": "2026-11",
+          "fecha_cese": "2026-10-31",
+          "afiliado": {
+            "sexo": "mujer",
+            "fecha_nacimiento": "1970-03-10"
+          },
+          "servicios": [
+            {
+              "desde": "1996-11-01",
+              "hasta": "2004-10-31",
+              "tipo": "dependencia",
+              "con_aportes": true
+            },
+            {
+              "desde": "2004-11-01",
+              "hasta": "2014-10-31",
+              "tipo": "dependencia",
+              "con_aportes": true,
+              "regimen_diferencial": "tareas_penosas"
+            },
+            {
+              "desde": "2014-11-01",
+              "hasta": "2016-10-31",
+              "tipo": "dependencia",
+              "con_aportes": true,
+              "regimen_especial": "docente"
+            },
+            {
+              "desde": "2016-11-01",
+              "hasta": "2026-10-31",
+              "tipo": "dependencia",
+              "con_aportes": true,
+              "regimen_especial": "docente",
+              "frente_a_alumnos": true
+            }
+          ],
+          "promedio_actualizado": "1300000.00",
+          "actividad_diferencial": "decreto_4257_art2_b",
+          "prestacion": "edad_avanzada"
+        }
+      },
+      {
+        "codigo": "puam",
+        "prestacion": "puam",
+        "disponible": false,
+        "haber": "355326.77",
+        "requisitos": [
+          {
+            "requisito": "Edad",
+            "cumple": false,
+            "detalle": "56 años al 31/10/2026; se exigen 65 (Ley 27.260 art. 13)."
+          }
+        ],
+        "a_confirmar": [
+          "Residencia: sin plazo para quien es argentino nativo o por opción; 10 años de residencia legal antes de la solicitud si es naturalizado; 20 años si es extranjero, 10 de ellos inmediatamente anteriores (art. 13 inc. 1). Después hay que mantener la residencia en el país (inc. 5).",
+          "Otras prestaciones: falta saber si cobra una jubilación, una pensión o un retiro, o si tiene derecho a una aunque no la cobre. Cuentan las contributivas y las no contributivas, también las de cajas provinciales, municipales y profesionales (art. 13 inc. 2 y Decreto 110/2018, anexo II art. 1).",
+          "Desempleo: no cobrar la prestación por desempleo (art. 13 inc. 3).",
+          "Trabajo: no trabajar en relación de dependencia ni por cuenta propia. La excepción es el monotributo con inscripción en el Registro Nacional de Efectores de Desarrollo Local y Economía Social (art. 16, texto según la Ley 27.467).",
+          "Evaluación de ANSES: socioeconómica y patrimonial, antes del otorgamiento (art. 13, último párrafo, incorporado por la Ley 27.467)."
+        ],
+        "faltan": [],
+        "notas": [
+          "Es el 80 % del haber mínimo ($ 444.158,46) y se actualiza con la movilidad (art. 14): menos que cualquier jubilación, que garantiza el haber mínimo.",
+          "No genera derecho a pensión: es personalísima (art. 15 inc. a)."
+        ],
+        "norma": "Ley 27.260 arts. 13 a 16 (texto según la Ley 27.467) · Decreto 110/2018 anexo II",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27260-263691/actualizacion"
+      }
+    ],
+    "no_aplican": [],
+    "mayor_haber": "docente",
+    "resumen": "Se cumplen los requisitos de 2 vías. La que más paga es la jubilación del régimen docente, con $ 1.312.000,00.",
+    "advertencias": [
+      "La comparación es entre los haberes de cada vía en el mes de alta. Elegir es del profesional: ninguna norma leída obliga a ANSES a otorgar la que más paga.",
+      "Usa 3 criterios de interpretación que todavía no validó un previsionalista: «Prorrateo de servicios docentes y comunes», «Prorrateo de servicios docentes, diferenciales y comunes» y «Edad prorrateada en los regímenes diferenciales»."
+    ],
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "PRORRATEO_DOCENTE_MIXTO",
+        "nombre": "Prorrateo de servicios docentes y comunes",
+        "descripcion": "Si los años docentes no alcanzan y son 10 o más, se suman a los comunes como 30 / N años cada uno (N: 25 con 10 frente a alumnos, o 30) y la edad baja en la misma proporción. El exceso de edad compensa servicios (2 × 1) y el 82 % no se reduce.",
+        "norma": "Ley 24.016 arts. 3 y 4 · Res. SSS 33/2005 art. 4 (texto Res. SSS 98/2006) · Decreto 8525/68 art. 16 (t.o. 1975)",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-105932/actualizacion",
+        "issue": 88
+      },
+      {
+        "id": "PRORRATEO_DOCENTE_CON_DIFERENCIALES",
+        "nombre": "Prorrateo de servicios docentes, diferenciales y comunes",
+        "descripcion": "Si hay también servicios diferenciales, cada clase entra con los límites de edad y de años de su régimen, como manda la Res. SSS 98/2006. Los años de cada una se llevan a 30 y la edad baja por cada una; lo que pasa de 30 se descuenta del régimen que exige más años, como con varias actividades diferenciales. Ningún caso resuelto leído combina las tres clases.",
+        "norma": "Res. SSS 33/2005 art. 4 (texto Res. SSS 98/2006) · Decreto 8525/68 art. 16 (t.o. 1975)",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-105932/actualizacion",
+        "issue": 88
+      },
+      {
+        "id": "EDAD_PRORRATEADA",
+        "nombre": "Edad prorrateada en los regímenes diferenciales",
+        "descripcion": "Con servicios comunes y diferenciales, la edad exigida baja en proporción a los años diferenciales: E = E_gen − (E_gen − E_dif) × mín(1; años diferenciales / años del régimen), como el instructivo PREV-11-32 de ANSES.",
+        "norma": "Ley 24.241 art. 19 · instructivo ANSES PREV-11-32",
+        "estado": "pendiente",
+        "issue": 94
+      }
+    ]
+  }
+}

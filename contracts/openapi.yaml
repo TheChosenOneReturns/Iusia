@@ -473,6 +473,49 @@ paths:
         '422':
           $ref: '#/components/responses/SolicitudInvalida'
 
+  /v1/encuadre:
+    post:
+      operationId: encuadrarCaso
+      tags: [calculos]
+      summary: En qué régimen encuadra el caso
+      description: |
+        Recibe el caso sin elegir la prestación ni el régimen y calcula cada vía posible con las reglas de
+        `POST /v1/haber-inicial` (T-169):
+        - `general`: la jubilación ordinaria del régimen general y, con servicios diferenciales, los límites de su régimen;
+        - una por cada régimen especial con servicios marcados (`Servicio.regimen_especial`) o con datos en `regimenes`;
+        - `jubilacion_ley_27675`, si viene `fecha_diagnostico` (exige `fecha_solicitud`);
+        - `edad_avanzada` y `puam`.
+
+        Cada vía dice si se cumple, qué requisito falta, su haber y, en `solicitud`, el cuerpo que da el mismo resultado en
+        `POST /v1/haber-inicial`, con toda su trazabilidad. Sin la base de un régimen especial se evalúan sus requisitos y
+        `faltan` dice qué cargar.
+
+        Ninguna norma leída obliga a ANSES a otorgar la vía que más paga: `mayor_haber` informa cuál es, y elegir es del
+        profesional. Cada vía tiene a lo sumo un suplemento especial.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EncuadreSolicitud'
+            examples:
+              docente_y_mineria:
+                $ref: './ejemplos/encuadre.solicitud.json'
+      responses:
+        '200':
+          description: Las vías posibles, primero las que se cumplen y de mayor a menor haber.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EncuadreResultado'
+              examples:
+                docente_y_mineria:
+                  $ref: './ejemplos/encuadre.resultado.json'
+        '404':
+          $ref: '#/components/responses/SinDatos'
+        '422':
+          $ref: '#/components/responses/SolicitudInvalida'
+
   /v1/derecho:
     post:
       operationId: evaluarDerecho
@@ -3581,6 +3624,26 @@ components:
             tiene que ser de ese régimen (si no, 422). Sin el campo vale la de la solicitud, si es del mismo
             régimen; en construcción y rural, la propia; y si no, `requisitos_diferenciales`. Con dos o más
             actividades, la edad y los servicios se prorratean entre todas (ver `RegimenDiferencial`).
+        regimen_especial:
+          type: string
+          enum: [docente, docente_universitario, investigador, magistrado, servicio_exterior]
+          description: |
+            El régimen especial en el que se prestó el servicio (T-169). De los servicios marcados, con aportes y cada día una
+            sola vez, salen los datos que `RegimenEspecialSolicitud` no declare: años enteros en el régimen, años seguidos
+            (sin un día de interrupción), años frente a alumnos, años en escuelas muy desfavorables y si el último cese
+            fue en el régimen. Lo declarado tiene prioridad. `POST /v1/encuadre` evalúa una vía por cada régimen
+            marcado. En las demás, el servicio cuenta como cualquier otro con aportes.
+            Solo en relación de dependencia, y no va con `regimen_diferencial` ni con `moratoria` (422).
+        frente_a_alumnos:
+          type: boolean
+          default: false
+          description: Servicio frente a alumnos. Solo con `regimen_especial` docente o docente universitario (si no, 422).
+        escuela_desfavorable:
+          type: boolean
+          default: false
+          description: |
+            Escuela muy desfavorable o de educación especial, que cuenta 4 años por cada 3 (Ley 24.016 art. 3). Solo con
+            `regimen_especial: docente` (si no, 422).
         horas_vuelo:
           type: array
           minItems: 1
@@ -4132,6 +4195,213 @@ components:
       type: string
       enum: [aportes, computo_por_hijos, moratoria, sin_requisitos]
 
+    EncuadreSolicitud:
+      type: object
+      additionalProperties: false
+      required: [periodo_alta, fecha_cese, afiliado, servicios]
+      description: |
+        Los datos de `HaberInicialSolicitud` sin `prestacion`, `regimen` ni `regimen_especial`, con las mismas reglas. Lo
+        propio de cada régimen especial va en `regimenes`.
+      properties:
+        periodo_alta:
+          $ref: '#/components/schemas/Periodo'
+        fecha_cese:
+          $ref: '#/components/schemas/Fecha'
+        criterio_actualizacion:
+          type: string
+          enum: [oficial, judicial_isbic]
+          default: oficial
+        afiliado:
+          $ref: '#/components/schemas/Afiliado'
+        servicios:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Servicio'
+        remuneraciones:
+          type: array
+          default: []
+          items:
+            $ref: '#/components/schemas/Remuneracion'
+        promedio_actualizado:
+          $ref: '#/components/schemas/Monto'
+        regimenes:
+          type: array
+          default: []
+          maxItems: 5
+          description: Lo cargado de cada régimen especial, uno por régimen (si se repite, 422).
+          items:
+            type: object
+            additionalProperties: false
+            required: [regimen, datos]
+            properties:
+              regimen:
+                type: string
+                enum: [docente, docente_universitario, investigador, magistrado, servicio_exterior]
+              datos:
+                $ref: '#/components/schemas/RegimenEspecialSolicitud'
+                description: |
+                  La base es opcional: sin ella, la vía informa los requisitos y no el haber. Los años que no se declaren
+                  salen de los servicios marcados.
+        requisitos_diferenciales:
+          $ref: '#/components/schemas/RequisitosDiferencialesSolicitud'
+        actividad_diferencial:
+          $ref: '#/components/schemas/ActividadDiferencial'
+        otras_prestaciones:
+          $ref: '#/components/schemas/MontoNoNegativo'
+        zona_austral:
+          $ref: '#/components/schemas/ZonaAustral'
+        fecha_solicitud:
+          $ref: '#/components/schemas/Fecha'
+        fecha_diagnostico:
+          $ref: '#/components/schemas/Fecha'
+          description: Agrega la vía de la Ley 27.675. Solo la fecha, nunca cuál es la enfermedad.
+        modo_promedio:
+          type: string
+          enum: [ultimas_120_remuneraciones, ultimos_10_anios_calendario]
+          default: ultimas_120_remuneraciones
+
+    EncuadreResultado:
+      type: object
+      additionalProperties: false
+      required: [periodo_alta, meses_con_aportes, clases, vias, no_aplican, resumen, advertencias, version_datos, criterios]
+      properties:
+        periodo_alta:
+          $ref: '#/components/schemas/Periodo'
+        meses_con_aportes:
+          type: integer
+          minimum: 0
+          description: Cada mes una sola vez, aunque haya servicios simultáneos.
+        clases:
+          type: array
+          description: |
+            Los meses de cada clase de servicio. Un período en dos clases cuenta en las dos: la suma puede pasar de
+            `meses_con_aportes`.
+          items:
+            type: object
+            additionalProperties: false
+            required: [clase, meses]
+            properties:
+              clase:
+                type: string
+                enum: [comun, diferencial, especial]
+              regimen:
+                type: string
+                description: Falta en los comunes. Es un valor de `RegimenDiferencial` o de `Servicio.regimen_especial`.
+              meses:
+                type: integer
+                minimum: 0
+        vias:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ViaEncuadre'
+        no_aplican:
+          type: array
+          description: Los regímenes marcados que no rigen para el alta o el cese del caso, con el motivo.
+          items:
+            type: object
+            additionalProperties: false
+            required: [codigo, motivo]
+            properties:
+              codigo:
+                $ref: '#/components/schemas/CodigoDeVia'
+              motivo:
+                type: string
+        mayor_haber:
+          $ref: '#/components/schemas/CodigoDeVia'
+          description: |
+            La vía que se cumple, tiene su haber calculado, no tiene nada en `a_confirmar` y paga más. Falta si no hay
+            ninguna. No dice que corresponda.
+        resumen:
+          type: string
+          description: El resultado en palabras, para mostrar tal cual.
+        advertencias:
+          type: array
+          items:
+            type: string
+        version_datos:
+          $ref: '#/components/schemas/Periodo'
+        criterios:
+          $ref: '#/components/schemas/CriteriosAplicados'
+
+    CodigoDeVia:
+      type: string
+      enum:
+        - general
+        - docente
+        - docente_universitario
+        - investigador
+        - magistrado
+        - servicio_exterior
+        - jubilacion_ley_27675
+        - edad_avanzada
+        - puam
+
+    ViaEncuadre:
+      type: object
+      additionalProperties: false
+      required: [codigo, prestacion, disponible, requisitos, a_confirmar, faltan, notas, norma, fuente_url]
+      properties:
+        codigo:
+          $ref: '#/components/schemas/CodigoDeVia'
+        prestacion:
+          type: string
+          enum: [jubilacion_ordinaria, edad_avanzada, jubilacion_ley_27675, puam]
+        regimen:
+          $ref: '#/components/schemas/Regimen'
+          description: Falta en la PUAM.
+        disponible:
+          type: boolean
+          description: Se cumplen todos los `requisitos`. No incluye lo que va en `a_confirmar`.
+        haber:
+          $ref: '#/components/schemas/Monto'
+          description: |
+            El `haber_inicial` de la vía, también como referencia si no está disponible. Falta si no hay base del régimen
+            especial.
+        total_mensual:
+          $ref: '#/components/schemas/Monto'
+          description: El `total_mensual` del haber inicial. Falta en la PUAM y si falta `haber`.
+        requisitos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Requisito'
+        a_confirmar:
+          type: array
+          description: Lo que la API no puede comprobar (PUAM).
+          items:
+            type: string
+        faltan:
+          type: array
+          description: |
+            Datos del régimen especial sin cargar: su base o, en investigadores, si los últimos 5 años fueron en el país. Un
+            requisito del que falta el dato viene con `cumple: false`.
+          items:
+            type: object
+            additionalProperties: false
+            required: [campo, texto]
+            properties:
+              campo:
+                type: string
+                description: Su nombre en `RegimenEspecialSolicitud`.
+              texto:
+                type: string
+        notas:
+          type: array
+          description: Lo que pesa al elegir, por ejemplo con qué es incompatible.
+          items:
+            type: string
+        norma:
+          type: string
+        fuente_url:
+          type: string
+          format: uri
+        solicitud:
+          $ref: '#/components/schemas/HaberInicialSolicitud'
+          description: |
+            El cuerpo que da este mismo haber en `POST /v1/haber-inicial`. Falta en la PUAM y si no hay base del régimen
+            especial.
+
     DerechoSolicitud:
       type: object
       additionalProperties: false
@@ -4569,7 +4839,8 @@ components:
         - `magistrado`, `servicio_exterior`: `promedio_remuneraciones` (con `remuneracion_cargo` opcional, la del
           cargo al cese, para el límite) o `cargos`.
         `anios_servicios_regimen` y `anios_frente_a_alumnos` son obligatorios en los dos regímenes docentes, y
-        `ultimo_cese_en_regimen`, en el universitario sin `simultaneidad`. `anios_escuelas_desfavorables` va solo en
+        `ultimo_cese_en_regimen`, en el universitario sin `simultaneidad`, salvo que haya servicios marcados en el régimen
+        (`Servicio.regimen_especial`): entonces los que falten se cuentan. `anios_escuelas_desfavorables` va solo en
         `docente`.
       properties:
         remuneracion_cargo:
