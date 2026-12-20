@@ -8,7 +8,7 @@
 
 Los **20 recorridos pasan**. En 16 hay una cuenta hecha aparte, y los 73 valores que se controlaron coinciden al centavo. Los 16 casos que se abrieron en otra sesión mostraron los mismos importes, y sus 20 constancias se reprodujeron idénticas. Todo se hizo desde la pantalla, en Chrome, contra FastAPI local y con una cuenta creada para la prueba.
 
-El piloto encontró cuatro problemas. Tres se corrigieron acá y uno es del motor ([#404](https://github.com/TheChosenOneReturns/Iusia/issues/404)). La validación de un previsionalista sigue pendiente ([#15](https://github.com/TheChosenOneReturns/Iusia/issues/15)): que dos cuentas coincidan no dice que el criterio sea el correcto.
+El piloto encontró cuatro problemas, y los cuatro están corregidos: tres en el mismo PR y el del motor en [#404](https://github.com/TheChosenOneReturns/Iusia/issues/404). El registro es de la corrida posterior a esa corrección, con el motor 1.4.2. La validación de un previsionalista sigue pendiente ([#15](https://github.com/TheChosenOneReturns/Iusia/issues/15)): que dos cuentas coincidan no dice que el criterio sea el correcto.
 
 ## Cómo se hizo
 
@@ -24,7 +24,7 @@ El piloto encontró cuatro problemas. Tres se corrigieron acá y uno es del moto
 | 1 | Comparar escenarios estimaba lo cobrado aunque los haberes estuvieran en Liquidación. Decía «Ningún escenario da retroactivo» en un caso con $ 6.930.901,63 a cobrar. | M5 | Corregido |
 | 2 | Comparar escenarios volvía a pedir la fecha del reclamo y la de liquidación. | M5 | Corregido |
 | 3 | Comparar escenarios no tenía la barra del caso: no se podía guardar ahí ni ver si el borrador se había guardado. | M5 | Corregido |
-| 4 | La API responde que la persona «califica para» la PUAM sin haber confirmado las condiciones, y cita mal dos incisos. La pantalla ya dice «a confirmar». | I1 | Abierto, del motor (#404) |
+| 4 | La API respondía que la persona «califica para» la PUAM sin haber confirmado las condiciones, y citaba mal los incisos. La pantalla ya decía «a confirmar». | I1 | Corregido en #404 |
 
 **Qué hace ahora Comparar escenarios.** Mientras la persona no eligió nada, toma de Liquidación las fechas y los haberes, y dice «La misma que en Liquidación». Lo que se vacía o se cambia no se vuelve a completar. Si se compara con lo cobrado estimado y hay haberes cargados, avisa antes del resultado. Con los mismos datos, el cálculo legal da el mismo total que Liquidación.
 
@@ -56,7 +56,7 @@ La aplicación **no dice si el servidor es de prueba o de producción**: la API 
 | Haber inicial, edad avanzada y comparación de criterios | Sí | Criterios pendientes en cada resultado |
 | Movilidad y liquidación, con pagos a cuenta e INSSJP | Sí | Ídem. La tasa y los tramos los fija la sentencia |
 | Docente, minas subterráneas y pensión | Sí, en esos supuestos | Los demás regímenes no pasaron por el piloto |
-| Derecho y PUAM | En la pantalla | No usar el resumen de la API hasta cerrar #404 |
+| Derecho y PUAM | Sí | La PUAM queda siempre a confirmar ante ANSES |
 | Guardar, reabrir y recuperar | Sí | Probado con una cuenta y una base chica |
 | Entrega a un cliente | Con revisión profesional | Los 60 criterios siguen sin dictamen |
 

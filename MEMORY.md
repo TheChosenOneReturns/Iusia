@@ -26,6 +26,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-19 · humano/t147-frontend-puam-a-confirmar · la pantalla usa las condiciones de la API (T-147, #404)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-145 (#428) y T-146 (#429): es la que se mergea, con «Create a merge commit». [Relevo](docs/plan-maestro/relevos/2026-12-20-0006-E1-02.md).
+- **Decisión:** Derecho, las otras vías del haber inicial y el Excel muestran `a_confirmar` tal cual. `evaluacionVia.ts` corrige las citas y suma la condición de otras prestaciones solo en los casos guardados con un motor anterior al 1.4.2, que tienen los textos viejos.
+- **Decisión:** cada condición se lee con su tema resaltado («Residencia.», «Trabajo.»): `temaYDetalle` lo separa en los dos puntos. La planilla la deja como llega.
+- **Decisión:** que la persona no cobra otra prestación se muestra solo si lo declaró, y dice que es una declaración.
+- **Verificación:** 653 unitarias, 67 e2e con Prism, la de Derecho contra FastAPI y el piloto completo (20 de 20).
+- **Pendiente:** #15, qué constancia pide ANSES para cada condición.
+
 ### 2026-12-19 · claude/t146-backend-puam-a-confirmar · la PUAM como vía por confirmar (T-146, #404)
 
 - **Decisión:** `motor/puam.py` tiene los controles y los textos de la PUAM. Los usan Derecho y las otras vías del haber inicial, que antes tenían cada uno su copia. Los dos dicen lo mismo, y una prueba lo controla.
