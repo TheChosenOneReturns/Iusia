@@ -1,12 +1,12 @@
 """Actualización de remuneraciones y promedios (Ley 24.241 art. 24, Res. SSS 3/2021)."""
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Protocol
 
-from motor import criterios
+from motor import criterios, formato
 from motor.tipos import (
     CriterioActualizacion,
     ErrorDeSolicitud,
@@ -76,6 +76,55 @@ CESES_LEY_27426 = date(2018, 2, 28)
 CESES_LEY_27609 = date(2021, 2, 28)
 """Primer cese con el índice combinado de la Ley 27.609 (Res. SSS 3/2021)."""
 FIN_ISBIC = FIN_TRAMO_ISBIC
+
+FUENTE_URL_TOPE_AL_CESE = "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"
+
+
+def norma_tope_al_cese(fecha_cese: date) -> str:
+    """La norma del tope a la remuneración ya actualizada, según el cese.
+
+    La regla no cambió en 2021: la Res. SSS 3/2021 repite la de la Res. SSS 6/2009. Antes, el
+    Decreto 679/95 topea la suma de las remuneraciones actualizadas con el máximo del art. 9, sin
+    decir de qué fecha: se toma el del cese, como después (criterio).
+    """
+    if fecha_cese >= CESES_LEY_27609:
+        return "Res. SSS 3/2021 art. 4 (ap. 4 y 5)"
+    if fecha_cese >= CESES_DESDE:
+        return "Res. SSS 6/2009 art. 14 (ap. 2 y 3)"
+    return "Decreto 679/95 art. 24 (ap. 3)"
+
+
+def con_norma_del_tope(norma: str, fecha_cese: date) -> str:
+    """Suma a la cita del promedio la del tope al cese, sin repetir la resolución si ya está."""
+    tope = norma_tope_al_cese(fecha_cese)
+    resolucion = tope.split(" art.")[0]
+    if norma.endswith(resolucion):
+        return norma.removesuffix(resolucion) + tope
+    return f"{norma} · {tope}"
+
+
+def base_al_cese(fuente: "FuenteDeActualizacion", fecha_cese: date) -> Decimal:
+    """Base imponible máxima del mes en que se adquiere el derecho, el mismo del coeficiente: la
+    reglamentación entiende por cesación «la fecha en que se adquiere derecho al beneficio»."""
+    return fuente.base_imponible_maxima(periodo_de_cese(fecha_cese))
+
+
+def marcar_tope_al_cese(fecha_cese: date) -> None:
+    if fecha_cese < CESES_DESDE:
+        criterios.aplicar(criterios.TOPE_AL_CESE_ANTES_DE_2009)
+
+
+def texto_tope_al_cese(meses: int, base: Decimal | None) -> str:
+    """Parte de la fórmula que dice en cuántos meses rigió el tope a la remuneración actualizada."""
+    if not meses or base is None:
+        return ""
+    cuantos = "1 mes" if meses == 1 else f"{meses} meses"
+    return (
+        f"; en {cuantos} la remuneración actualizada se limitó a la base imponible máxima del "
+        f"cese ({formato.pesos(base)})"
+    )
+
+
 INICIO_MONTOS_MENSUALES = "2024-07"
 
 
@@ -235,6 +284,9 @@ class MesDelPromedio:
     sac: Decimal = Decimal(0)
     tope: Decimal | None = None
     coeficiente: Decimal | None = None
+    tope_al_cese: Decimal | None = None
+    """El de la remuneración ya actualizada: la base imponible máxima del cese. Sin tope antes de
+    02/1994."""
 
     @property
     def computa(self) -> bool:
@@ -253,8 +305,18 @@ class MesDelPromedio:
         return self.tope if self.topeada and self.tope is not None else self.computable
 
     @property
-    def actualizada(self) -> Decimal:
+    def actualizada_sin_tope(self) -> Decimal:
         return self.tomada * (self.coeficiente or Decimal(0))
+
+    @property
+    def topeada_al_cese(self) -> bool:
+        return self.tope_al_cese is not None and self.actualizada_sin_tope > self.tope_al_cese
+
+    @property
+    def actualizada(self) -> Decimal:
+        if self.topeada_al_cese and self.tope_al_cese is not None:
+            return self.tope_al_cese
+        return self.actualizada_sin_tope
 
     def a_contrato(self) -> dict:
         """Esquema MesDelPromedio de contracts/openapi.yaml."""
@@ -274,6 +336,8 @@ class MesDelPromedio:
         datos["tomada"] = texto_monto(self.tomada)
         coeficiente = (self.coeficiente or Decimal(0)).quantize(DOCE_DECIMALES, ROUND_HALF_UP)
         datos["coeficiente"] = format(coeficiente, "f")
+        if self.topeada_al_cese:
+            datos["actualizada_sin_tope"] = texto_monto(self.actualizada_sin_tope)
         datos["actualizada"] = texto_monto(self.actualizada)
         return datos
 
@@ -286,6 +350,7 @@ class DetallePromedio:
     desde: str
     hasta: str
     meses: tuple[MesDelPromedio, ...]
+    tope_al_cese: Decimal | None = None
 
     @property
     def computados(self) -> tuple[MesDelPromedio, ...]:
@@ -299,14 +364,30 @@ class DetallePromedio:
     def promedio(self) -> Decimal:
         return self.suma / len(self.computados)
 
+    @property
+    def meses_con_tope_al_cese(self) -> int:
+        return sum(m.topeada_al_cese for m in self.computados)
+
+    @property
+    def promedio_sin_tope_al_cese(self) -> Decimal:
+        computados = self.computados
+        return sum((m.actualizada_sin_tope for m in computados), Decimal(0)) / len(computados)
+
     def a_contrato(self) -> dict:
         computados = self.computados
+        al_cese = {}
+        if self.tope_al_cese is not None:
+            al_cese = {
+                "tope_al_cese": texto_monto(self.tope_al_cese),
+                "meses_con_tope_al_cese": self.meses_con_tope_al_cese,
+            }
         return {
             "desde": self.desde,
             "hasta": self.hasta,
             "meses_computados": len(computados),
             "meses_con_tope": sum(m.topeada for m in computados),
             "meses_con_sac": sum(bool(m.sac) for m in computados),
+            **al_cese,
             "suma_actualizada": texto_monto(self.suma),
             "promedio": texto_monto(self.promedio),
             "meses": [m.a_contrato() for m in self.meses],
@@ -322,6 +403,9 @@ class Promedio:
     meses_con_tope: int = 0
     meses_con_sac: int = 0
     detalle: DetallePromedio | None = None
+    meses_con_tope_al_cese: int = 0
+    sin_tope_al_cese: Decimal | None = None
+    """El promedio sin el tope a la remuneración actualizada, si rigió en algún mes."""
 
 
 def _sumar_por_periodo(remuneraciones: list[Remuneracion]) -> dict[str, Decimal]:
@@ -432,13 +516,29 @@ def _construir_detalle_promedio(
                     fuente.coeficiente(periodo, fecha_cese, criterio),
                 )
             )
-    detalle = DetallePromedio(desde, hasta, tuple(meses))
+    # La base del cese se pide solo si hay algún mes que topear: antes de 02/1994 no existe.
+    al_cese = base_al_cese(fuente, fecha_cese) if any(m.tope is not None for m in meses) else None
+    meses = [m if m.tope is None else replace(m, tope_al_cese=al_cese) for m in meses]
+    detalle = DetallePromedio(desde, hasta, tuple(meses), al_cese)
     computados = detalle.computados
     con_tope = sum(m.topeada for m in computados)
     con_sac = sum(bool(m.sac) for m in computados)
     if con_sac:
         criterios.aplicar(criterios.SAC_FUERA_DEL_PROMEDIO)
-    return Promedio(detalle.promedio, len(computados), desde, hasta, con_tope, con_sac, detalle)
+    limitados = detalle.meses_con_tope_al_cese
+    if limitados:
+        marcar_tope_al_cese(fecha_cese)
+    return Promedio(
+        detalle.promedio,
+        len(computados),
+        desde,
+        hasta,
+        con_tope,
+        con_sac,
+        detalle,
+        limitados,
+        detalle.promedio_sin_tope_al_cese if limitados else None,
+    )
 
 
 def promedio_dependencia(

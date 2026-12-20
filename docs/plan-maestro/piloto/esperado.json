@@ -1,11 +1,11 @@
 {
   "G1": {
-    "promedio_actualizado": "2643013.61",
+    "promedio_actualizado": "2601454.01",
     "pbu": "203182.22",
-    "pc": "158580.82",
-    "pap": "1268646.53",
-    "haber_sin_topes": "1630409.57",
-    "haber_inicial": "1630409.57",
+    "pc": "156087.24",
+    "pap": "1248697.93",
+    "haber_sin_topes": "1607967.39",
+    "haber_inicial": "1607967.39",
     "tope": "ninguno",
     "bono": "0.00"
   },
@@ -130,12 +130,12 @@
     ]
   },
   "I2": {
-    "promedio_actualizado": "2166128.60",
+    "promedio_actualizado": "2135614.25",
     "pbu": "159788.50",
-    "pc": "32491.93",
-    "pap": "1007249.80",
-    "haber_sin_topes": "1199530.23",
-    "haber_inicial": "1199530.23",
+    "pc": "32034.21",
+    "pap": "993060.63",
+    "haber_sin_topes": "1184883.34",
+    "haber_inicial": "1184883.34",
     "tope": "ninguno",
     "bono": "0.00"
   },

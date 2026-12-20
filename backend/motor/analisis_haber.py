@@ -61,6 +61,7 @@ FUENTE_URL_ARGENTO = (
     "https://aldiaargentina.microjuris.com/2013/06/18/el-art-26-de-la-ley-24241-es-inconstitucional-"
     "dado-que-produce-una-merma-en-el-haber-previsional-que-resulta-confiscatoria/"
 )
+FUENTE_URL_SCATAGLINI = "https://ar.vlex.com/vid/scataglini-pedro-antonio-c-931709968"
 FUENTE_URL_LOPEZ = "https://ar.vlex.com/vid/lopez-lorenzo-c-anses-904579967"
 FUENTE_URL_VON_DIEZELSKI = "https://portaldeabogados.com/foros/viewtopic.php?p=724493"
 EN_CONTRA_DE_LA_EQUIVALENCIA = (
@@ -344,6 +345,38 @@ def sin_tope_de_la_pc(
             "superaba el 70 %. Se plantea caso por caso."
         ),
         fuente_url=FUENTE_URL_ARGENTO,
+    )
+
+
+def sin_tope_al_cese(
+    haber: Decimal, haber_actual: Decimal, meses: int, base: Decimal, norma: str
+) -> CriterioJudicial:
+    """El haber sin el tope a la remuneración ya actualizada; queda el de cada mes (art. 25)."""
+    quita = porcentaje(haber - haber_actual, haber)
+    supera = quita > UMBRAL_RAPISARDA
+    cuantos = "1 mes" if meses == 1 else f"{meses} meses"
+    return CriterioJudicial(
+        criterio="sin_tope_remuneracion_actualizada",
+        precedente="CF La Plata, Sala I, «Scataglini, Pedro Antonio c/ ANSES» (16/05/2023)",
+        norma=norma,
+        haber=haber,
+        diferencia=haber - haber_actual,
+        quita=quita,
+        descripcion=(
+            f"En {cuantos}, la remuneración actualizada se limitó a la base imponible máxima del "
+            f"cese ({formato.pesos(base)}), y eso le quita el {_coma(quita)} % al haber. La Cámara "
+            "Federal de La Plata declaró inconstitucional ese tope porque lo agrega una resolución "
+            "y no está en la ley. Se plantea caso por caso."
+        ),
+        fuente_url=FUENTE_URL_SCATAGLINI,
+        alcanza_umbral=supera,
+        respaldo="camara_federal",
+        en_contra=(
+            "CFSS, Sala II, «Torre, Félix c/ ANSES» (23/06/2021): solo es inconstitucional si la "
+            f"quita sobre el haber supera el 15 %. Esta {'lo supera' if supera else 'no lo supera'}"
+            ". El tope de cada mes (Ley 24.241 art. 25) es otro, y la Corte lo sostuvo en "
+            "«Gualtieri» (Fallos 340:411)."
+        ),
     )
 
 

@@ -1587,7 +1587,7 @@ def test_pension_en_actividad_con_remuneraciones_usa_el_ib_del_retiro(cliente):
 
     assert cuerpo["ingreso_base"] == ejemplo("retiro-invalidez.resultado.json")["ingreso_base"]
     assert cuerpo["meses_computados"] == 60
-    assert cuerpo["haber_base"] == "1598774.02"
+    assert cuerpo["haber_base"] == "1585741.86"
     assert "actualizadas al fallecimiento" in cuerpo["trazabilidad"][0]["formula"]
 
 

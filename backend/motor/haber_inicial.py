@@ -12,9 +12,12 @@ from motor.actualizacion import (
     DetallePromedio,
     FuenteDeActualizacion,
     SinCoeficientesCargados,
+    con_norma_del_tope,
+    norma_tope_al_cese,
     promedio_autonomo,
     promedio_dependencia,
     texto_sin_sac,
+    texto_tope_al_cese,
 )
 from motor.analisis_haber import (
     Alternativa,
@@ -23,6 +26,7 @@ from motor.analisis_haber import (
     alternativa_puam,
     con_equivalencia_diferencial,
     neto_estimado,
+    sin_tope_al_cese,
     sin_tope_de_anios,
     sin_tope_de_la_pc,
     sin_tope_maximo,
@@ -102,6 +106,8 @@ class _Promedios:
     advertencias: tuple[str, ...]
     detalle: DetallePromedio | None = None
     """El promedio de dependencia mes por mes, cuando sale de remuneraciones (T-85)."""
+    sin_tope_al_cese: Decimal | None = None
+    """El de dependencia sin el tope a la remuneración actualizada, si rigió (T-151)."""
 
     @property
     def general(self) -> Decimal:
@@ -197,12 +203,14 @@ def _promedios(
     por_tipo: dict[TipoServicio, Decimal] = {}
     pasos = []
     detalle = None
+    sin_tope = None
     if "dependencia" in tipos:
         dep = promedio_dependencia(
             s.remuneraciones, s.fecha_cese, fuente, s.criterio_actualizacion, s.modo_promedio
         )
         por_tipo["dependencia"] = dep.valor
         detalle = dep.detalle
+        sin_tope = dep.sin_tope_al_cese
         topeados = (
             "1 mes topeado" if dep.meses_con_tope == 1 else f"{dep.meses_con_tope} meses topeados"
         )
@@ -210,6 +218,7 @@ def _promedios(
             f"Promedio de {dep.meses} remuneraciones de {dep.desde} a {dep.hasta}, con tope "
             f"mensual ({topeados} por la base imponible máxima) y actualizadas al cese"
             f"{texto_sin_sac(dep.meses_con_sac)}"
+            f"{texto_tope_al_cese(dep.meses_con_tope_al_cese, detalle and detalle.tope_al_cese)}"
         )
         if describir := getattr(fuente, "descripcion_coeficientes", None):
             formula += f"; {describir(s.fecha_cese, s.criterio_actualizacion)}"
@@ -218,6 +227,8 @@ def _promedios(
         norma = f"Ley 24.241 art. 24 inc. a) y art. 9 · {indice}"
         if s.criterio_actualizacion == "judicial_isbic" and "ISBIC" not in indice:
             norma += " · ISBIC hasta 02/2009 (CSJN, Elliff y Blanco)"
+        if dep.meses_con_tope_al_cese:
+            norma = con_norma_del_tope(norma, s.fecha_cese)
         cita = getattr(fuente, "cita_indice", None)
         texto_fuente, fuente_url = (
             cita(s.fecha_cese)
@@ -256,7 +267,7 @@ def _promedios(
         )
     if not por_tipo:
         raise ErrorDeSolicitud("No hay servicios con aportes para calcular el haber.", "servicios")
-    return _Promedios(por_tipo, tuple(pasos), (), detalle)
+    return _Promedios(por_tipo, tuple(pasos), (), detalle, sin_tope)
 
 
 def _aplicar_tope_de_anios(
@@ -434,6 +445,39 @@ def _criterios_judiciales(
     if tope == "maximo":
         criterios.append(sin_tope_maximo(sin_topes, montos.haber_maximo))
     return tuple(criterios)
+
+
+def _reclamo_por_el_tope_al_cese(
+    s: SolicitudHaberInicial,
+    promedios: _Promedios,
+    anios_pc: dict[TipoServicio, int],
+    anios_pap: dict[TipoServicio, int],
+    pbu: Decimal,
+    haber: Decimal,
+    montos: MontosMensuales | MontosHistoricos,
+) -> tuple[CriterioJudicial, ...]:
+    """El haber con el promedio sin el tope a la remuneración actualizada, si eso lo cambia.
+
+    Los demás topes siguen: el de cada mes, el de la PC y los del haber.
+    """
+    detalle = promedios.detalle
+    if promedios.sin_tope_al_cese is None or detalle is None or detalle.tope_al_cese is None:
+        return ()
+    otros = promedios.por_tipo | {"dependencia": promedios.sin_tope_al_cese}
+    pc = _prestacion_compensatoria(anios_pc, otros, montos.haber_minimo).valor
+    pap, _ = _componente(anios_pap, otros)
+    alternativo = aplicar_topes(pbu + pc + pap, montos, "").haber
+    if alternativo <= haber:
+        return ()
+    return (
+        sin_tope_al_cese(
+            alternativo,
+            haber,
+            detalle.meses_con_tope_al_cese,
+            detalle.tope_al_cese,
+            norma_tope_al_cese(s.fecha_cese),
+        ),
+    )
 
 
 def _reclamos_por_equivalencia(
@@ -761,6 +805,7 @@ def calcular_haber_inicial(
             tope,
             montos,
         )
+        + _reclamo_por_el_tope_al_cese(s, promedios, anios_pc, anios_pap, pbu, haber, montos)
         if especial is None
         else ()
     )

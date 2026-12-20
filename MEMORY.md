@@ -26,6 +26,15 @@ Reglas:
 
 ## Claude
 
+### 2026-12-20 · claude/t152-backend-tope-al-cese · el motor aplica el tope a la remuneración actualizada (T-152, #437)
+
+- **Decisión:** el tope va en `motor/actualizacion.py`, con la base del mes en que se adquiere el derecho, el mismo del coeficiente. También rige en el ingreso base del retiro y de la pensión en actividad (ap. 9), sobre la suma del mes con la renta de autónomo.
+- **Decisión:** `VERSION_MOTOR` pasa a 1.5.0. Cambian los importes de quien cobraba cerca de la base máxima: para alguien que siempre aportó por el máximo, el promedio baja un 26,7 % con cese en 11/2026.
+- **Contratos:** cambian los importes de los ejemplos del detalle del promedio, el retiro, su zona austral y la pensión en actividad. `criterios.json` pasa a 62: `TOPE_AL_CESE_ANTES_DE_2009`, porque el Decreto 679/95 no dice de qué fecha es el tope.
+- **Verificación:** 2.799 pruebas y ruff. De 6.000 casos al azar contra el motor anterior, los 2.749 donde el tope no rige salen idénticos, y en los 1.909 donde rige el haber nunca sube. La cuenta aparte del piloto, con el tope agregado sin mirar el motor, coincide al centavo.
+- **Para tener en cuenta:** un cese el último día del último mes con datos necesita la base del mes siguiente. Hasta cargarla, 404 `SIN_DATOS`.
+- **No verificado:** contra una liquidación real de ANSES.
+
 ### 2026-12-20 · claude/t151-contrato-tope-al-cese · el tope a la remuneración actualizada y las fuentes del registro (T-151, #437)
 
 - **Contexto:** sale de #410, puntos 1 y 3. Iusia topea cada remuneración con la base imponible máxima de su mes y después la actualiza. La Res. SSS 3/2021 art. 4 (ap. 4 y 5; antes, Res. SSS 6/2009 art. 14) agrega que la remuneración **ya actualizada** tampoco pasa la base máxima del cese. [Documento](docs/tope-remuneracion-actualizada.md).

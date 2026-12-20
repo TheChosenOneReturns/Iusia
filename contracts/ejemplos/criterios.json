@@ -1,5 +1,5 @@
 {
-  "summary": "Registro vigente: 61 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
+  "summary": "Registro vigente: 62 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
   "value": {
     "criterios": [
       {
@@ -45,6 +45,15 @@
         "norma": "Decretos de cada período · Res. ANSES 135/2009",
         "estado": "pendiente",
         "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-151401/texto",
+        "issue": 15
+      },
+      {
+        "id": "TOPE_AL_CESE_ANTES_DE_2009",
+        "nombre": "Tope a la remuneración actualizada en ceses anteriores a 2009",
+        "descripcion": "El Decreto 679/95 topea la suma de las remuneraciones actualizadas con el máximo del art. 9, sin decir de qué fecha. Se toma el vigente al cese, como fijan después la Res. SSS 6/2009 y la Res. SSS 3/2021.",
+        "norma": "Decreto 679/95 art. 24 (ap. 3)",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/decreto-679-1995-19348/texto",
         "issue": 15
       },
       {
