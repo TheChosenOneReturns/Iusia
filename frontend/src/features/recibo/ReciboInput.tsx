@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ARCHIVOS_ACEPTADOS, useLectura, type Lectura } from '../../lib/documentos/useLectura'
 import { formatPeriodo, formatPesos } from '../../lib/format'
 import { secondaryButton } from '../caso/CaseFields'
+import type { ProcedenciaCobro } from '../liquidacion/procedenciaCobros'
 import { ReciboDialog } from './ReciboDialog'
 import { borradorDe, reciboVacio, type HaberCobrado, type ReciboDraft } from './reciboDraft'
 
@@ -16,7 +17,7 @@ export function ReciboInput({ existentes, periodoAlta, destacado, disabled, onSu
   /** Se llega desde «Tengo un recibo». */
   destacado?: boolean
   disabled?: boolean
-  onSumar: (cobrado: HaberCobrado) => void
+  onSumar: (cobrado: HaberCobrado, origen: ProcedenciaCobro) => void
 }) {
   const [revision, setRevision] = useState<{ inicial: ReciboDraft; lectura?: Lectura; avisos: string[] }>()
   const archivo = useRef<HTMLInputElement>(null)
@@ -58,7 +59,8 @@ export function ReciboInput({ existentes, periodoAlta, destacado, disabled, onSu
       <div className="grid min-w-0 gap-0.5">
         <h3 id="recibo-titulo" className="m-0 text-sm font-semibold text-slate-900">Leer un recibo de ANSES</h3>
         <p id="recibo-ayuda" className="m-0 text-sm text-slate-700">
-          Un PDF o una foto, de un mes por vez. Se lee en tu navegador: el archivo no sale de tu equipo ni se guarda.
+          Un PDF o una foto, de un mes por vez. El archivo se lee en tu navegador y no se guarda.
+          Al guardar el caso quedan el cobro, su origen, las páginas y las categorías excluidas.
         </p>
       </div>
       <div className="recibo-botones">
@@ -92,8 +94,8 @@ export function ReciboInput({ existentes, periodoAlta, destacado, disabled, onSu
       {revision && (
         <ReciboDialog {...revision} existentes={existentes} periodoAlta={periodoAlta}
           onCerrar={() => cerrar('No se sumó nada.')}
-          onSumar={(cobrado) => {
-            onSumar(cobrado)
+          onSumar={(cobrado, origen) => {
+            onSumar(cobrado, origen)
             cerrar(`Se sumó ${formatPeriodo(cobrado.periodo)}: ${formatPesos(cobrado.monto)}.`)
           }} />
       )}

@@ -41,6 +41,7 @@ import { TasaInteresSelector } from '../intereses/TasaInteresSelector'
 import { TASA_POR_DEFECTO, tasasInteres } from '../intereses/tasasInteres'
 import { zonasAustrales } from '../caso/caseLabels'
 import { usePreviousResult } from '../../lib/useChangedCells'
+import { origenEditado, type ProcedenciaCobro } from './procedenciaCobros'
 import {
   importPayments, liquidacionVacia, liquidationExample, parseLiquidation, separateAmounts, sumarHaberes, ultimoMesPercibido,
   type LiquidationDraft, type LiquidationRequest, type LiquidationResult, type PaymentInput, type SeparateAmount,
@@ -211,8 +212,9 @@ export function LiquidacionPage() {
     if (firmaPropuesta) setDescartada(firmaPropuesta)
   }
 
-  function addPayments(payments: PaymentInput[]) {
-    const rows = payments.map((payment) => ({ ...payment, id: nextId.current++ }))
+  function addPayments(payments: PaymentInput[], fuente: 'manual' | 'movilidad' | 'planilla') {
+    const procedencia: ProcedenciaCobro = { version: 1, fuente }
+    const rows = payments.map((payment) => ({ ...payment, id: nextId.current++, procedencia }))
     // Un CSV con suplemento o subsidios abre su columna: lo importado queda a la vista y viaja.
     const imported = separateAmounts.filter((key) => rows.some((row) => row[key] !== undefined))
     edit({
@@ -223,8 +225,8 @@ export function LiquidacionPage() {
   }
 
   /** Un mes leído de su recibo: si ya estaba, la revisión avisó que se reemplaza. */
-  function sumarRecibo(cobrado: LiquidationRequest['cobrado'][number]) {
-    const { cobrado: filas, registrar: columnas } = sumarHaberes(draft, [cobrado])
+  function sumarRecibo(cobrado: LiquidationRequest['cobrado'][number], procedencia: ProcedenciaCobro) {
+    const { cobrado: filas, registrar: columnas } = sumarHaberes(draft, [cobrado], procedencia)
     // Un renglón que se agregó y quedó vacío no es un mes: no se mezcla con los que se van sumando.
     const cargadas = filas.filter(({ periodo, monto }) => periodo || monto)
     nextId.current = Math.max(nextId.current, ...cargadas.map(({ id }) => id + 1))
@@ -232,7 +234,8 @@ export function LiquidacionPage() {
   }
 
   function editPayment(id: number, change: Partial<PaymentInput>) {
-    edit({ cobrado: draft.cobrado.map((row) => row.id === id ? { ...row, ...change } : row) })
+    edit({ cobrado: draft.cobrado.map((row) => row.id === id
+      ? { ...row, ...change, procedencia: origenEditado(row.procedencia) } : row) })
   }
 
   /** Valida los pasos hasta `upTo` (incluido) y devuelve los errores; si hay, vuelve al primer paso con alguno. */
@@ -442,7 +445,7 @@ export function LiquidacionPage() {
           <CompletarConMovilidad periodoAlta={draft.periodo_alta} fechaLiquidacion={draft.fecha_liquidacion}
             existentes={new Set(draft.cobrado.map(({ periodo }) => periodo))} disabled={calculation.isPending}
             aviso={avisoDePago(especial.regimen)}
-            onAgregar={addPayments} />
+            onAgregar={(filas) => addPayments(filas, 'movilidad')} />
           <ReciboInput existentes={draft.cobrado} periodoAlta={draft.periodo_alta || undefined} destacado={desdeRecibo}
             disabled={calculation.isPending} onSumar={sumarRecibo} />
           <PaymentLedger
@@ -454,14 +457,14 @@ export function LiquidacionPage() {
             onRemoveAll={() => edit({ cobrado: [] })}
           />
           <button type="button" className={secondaryButton + ' inline-flex items-center gap-2 justify-self-start'}
-            onClick={() => addPayments([{ periodo: '', monto: '' }])}
+            onClick={() => addPayments([{ periodo: '', monto: '' }], 'manual')}
           >
             <Plus aria-hidden="true" size={16} /> Agregar haber percibido
           </button>
           <PlanillaInput id="liquidacion-csv" label="Elegir un archivo CSV de haberes"
             columns="Columnas: período, monto y, si los cobró aparte, suplemento y subsidios."
             example={'03/2024	168.476,58'}
-            onBusy={setReading} onImport={(text) => addPayments(importPayments(text))} />
+            onBusy={setReading} onImport={(text) => addPayments(importPayments(text), 'planilla')} />
           {ajustes.length > 0 && (
             <p className="m-0 text-sm text-slate-700">
               El caso tiene {enumerar(ajustes)}: se revisan en «Ajustes».

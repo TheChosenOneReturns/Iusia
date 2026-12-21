@@ -11,6 +11,7 @@ import type { Lectura } from '../../lib/documentos/useLectura'
 import { mensajeLegible } from '../../lib/erroresDelMotor'
 import { formatPeriodo, formatPesos } from '../../lib/format'
 import { useDialogExit } from '../../lib/useDialogExit'
+import { origenRecibo, type ProcedenciaCobro } from '../liquidacion/procedenciaCobros'
 import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
 import {
   choqueCon, destinos, filaVacia, parseRecibo,
@@ -51,7 +52,7 @@ export function ReciboDialog({ inicial, lectura, avisos, existentes, periodoAlta
   avisos: readonly string[]
   existentes: readonly { periodo: string; monto: string; suplemento?: string; subsidios?: string }[]
   periodoAlta?: string
-  onSumar: (cobrado: HaberCobrado) => void
+  onSumar: (cobrado: HaberCobrado, origen: ProcedenciaCobro) => void
   onCerrar: () => void
 }) {
   const [draft, setDraft] = useState(inicial)
@@ -304,7 +305,9 @@ export function ReciboDialog({ inicial, lectura, avisos, existentes, periodoAlta
                 {sinConexion ? 'Volver a intentar' : 'Clasificar los conceptos'}
               </button>
             ) : admiteCambio && (
-              <button type="button" className="inicio-primario" disabled={!puedeSumar} onClick={() => { if (cobrado && puedeSumar) onSumar(cobrado) }}>
+              <button type="button" className="inicio-primario" disabled={!puedeSumar} onClick={() => {
+                if (cobrado && resultado && puedeSumar) onSumar(cobrado, origenRecibo(draft, resultado, draft !== inicial, Boolean(choque)))
+              }}>
                 {choque ? `Reemplazar ${mes}` : 'Sumar a los haberes percibidos'}
               </button>
             )}

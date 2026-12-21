@@ -3188,6 +3188,12 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-21 · antigravity/e2-03-origen-y-huecos · #500, PR #501
+
+- **Decisión.** El origen acompaña a la fila en `Caso.borrador` y se valida al mostrarlo. Los borradores anteriores se abren sin atribuirles una fuente. Los huecos se deducen entre meses válidos, sin completar montos.
+- **Contrato.** [Formato de interfaz y límites](docs/plan-maestro/procedencia-cobros-e2-03.md). No cambia la API. El borrador conserva metadatos acotados, sin originales ni texto de los recibos. Los esquemas de cálculo excluyen la procedencia.
+- **Continuidad.** [Relevo de E2-03](docs/plan-maestro/relevos/2026-12-21-0700-E2-03.md). La siguiente entrega corresponde al lote de recibos de más de un mes.
+
 ### 2026-12-21 · antigravity/e2-03-conflictos-de-recibo · #498
 
 - **Decisión.** Antes de reemplazar un cobro se comparan los campos que cambiarían. Si hay varias filas del mes, la revisión del recibo conserva todas. Un borrador con el haber vacío se distingue de un haber de cero.

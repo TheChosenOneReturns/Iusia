@@ -128,7 +128,7 @@ export function ComparativoPage() {
   /** Lo que cobró va a Liquidación, que es donde vive: el comparativo lo usa desde ahí. */
   function sumarCobrado(text: string) {
     const pagos = importPayments(text)
-    setLiquidacion(sumarHaberes(liquidacion ?? liquidacionVacia, pagos))
+    setLiquidacion(sumarHaberes(liquidacion ?? liquidacionVacia, pagos, { version: 1, fuente: 'planilla' }))
     setLiquidado(undefined)
     editar({ cobrado: 'liquidacion' })
     return pagos.length
