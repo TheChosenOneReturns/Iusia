@@ -26,6 +26,11 @@ Reglas:
 
 ## Claude
 
+### 2026-12-21 · claude/encuadre-ejemplo-reclamo · #493
+
+- **Contrato v1.** Por autorización del titular, Codex corrige el ejemplo de T-187. Solo cambia una nota de `integracion` sin atribuir una circular vigente a ANSES. No se modifican el esquema ni las cifras.
+- **Dependencia.** Revisar junto con #494. La prueba dorada compara el texto completo del motor con el ejemplo.
+
 ### 2026-12-21 · humano/t189-frontend-simultaneidad-especial · pantalla del reclamo por dos regímenes especiales (T-189, #488)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-187 y T-188: es la que se mergea, con «Create a merge commit».
