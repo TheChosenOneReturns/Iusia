@@ -284,7 +284,7 @@ export function PensionPage() {
             </p>
           ) : (
             <NextStep to="/movilidad" label="Proyectar con movilidad"
-              state={{ haber: result.haber_base, periodo_base: result.periodo_alta, origen: 'haber base de la pensión' }}
+              state={{ versionDatos: result.version_datos, haber: result.haber_base, periodo_base: result.periodo_alta, origen: 'haber base de la pensión' }}
               hint="Siguiente paso: actualizar el haber base, del que salen las partes de cada beneficiario." />
           )} />
         </>

@@ -3,6 +3,8 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { useMutation } from '@tanstack/react-query'
 import { ArrowRight } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { ResumenDeDatos } from '../traspasos/ResumenDeDatos'
+import { paseDeBase, useTraspasos } from '../traspasos/registro'
 import { useCaseField, useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
 import {
   borradorMovilidadTieneDatos,
@@ -92,19 +94,19 @@ function aplicarPropuestaMovilidad(current: Draft, propuesta: PropuestaMovilidad
 export function MovilidadPage() {
   const { state, key: locationKey } = useLocation()
   const store = useCaseStore()
+  const { registrar: anotar, registros } = useTraspasos()
   const handoff = state as MovilidadHandoff | null
   const propuestaHandoff = propuestaMovilidadDesdeHandoff(handoff)
   // Borrador y resultado viven en el caso: volver a Movilidad los encuentra como quedaron (DESIGN.md §3.2).
   const [draft, setDraft] = useCaseField<Draft>('movilidad.borrador', () => ({
-    haber: handoff?.haber ?? '',
-    periodo_base: handoff?.periodo_base ?? '',
+    haber: '',
+    periodo_base: '',
     periodo_hasta: '',
     tramos_sentencia: [],
-    treinta_anios_efectivos: handoff?.treinta_anios_efectivos ?? false,
-    zona_austral: handoff?.zona_austral ?? '',
+    treinta_anios_efectivos: false,
+    zona_austral: '',
     minimo_garantizado: false,
-    especial: handoff?.regimen_especial ?? regimenMovilVacio,
-    origen: propuestaHandoff?.origen,
+    especial: regimenMovilVacio,
   }))
   const [serie, setSerie] = useSerieDelCargo()
   const [calculo] = useCaseField<InitialCalculation | undefined>('haber.calculo', undefined)
@@ -130,12 +132,10 @@ export function MovilidadPage() {
     if (!propuestaHandoff || appliedHandoff.current === locationKey) return
     appliedHandoff.current = locationKey
     setDescartada(undefined)
-    setDraft((current) => (
-      borradorMovilidadTieneDatos(current)
-        ? current
-        : aplicarPropuestaMovilidad(current, propuestaHandoff)
-    ))
-  }, [propuestaHandoff, locationKey, setDraft])
+    if (tieneDatos) return
+    setDraft((current) => aplicarPropuestaMovilidad(current, propuestaHandoff))
+    anotar(paseDeBase(propuestaHandoff))
+  }, [propuestaHandoff, locationKey, setDraft, tieneDatos, anotar])
   const [errors, setErrors] = useState<Record<string, string>>({})
   const validation = useRef<HTMLDivElement>(null)
   const calculation = useMutation({
@@ -181,6 +181,7 @@ export function MovilidadPage() {
   function aplicarPropuesta() {
     if (!propuesta) return
     setDraft((current) => aplicarPropuestaMovilidad(current, propuesta))
+    anotar(paseDeBase(propuesta))
     setErrors({})
     setDescartada(undefined)
     calculation.reset()
@@ -217,6 +218,8 @@ export function MovilidadPage() {
       </PageHeader>
 
       <AvisoResultadosDesactualizados items={desactualizados} rutaActual="/movilidad" />
+      <ResumenDeDatos registros={registros} destino="movilidad" origen={draft.origen}
+        haber={draft.haber} periodo={draft.periodo_base} />
 
       {mostrarPropuesta && propuesta && (
         <PropuestaDeBase
@@ -338,6 +341,7 @@ export function MovilidadPage() {
           next={(
             <NextStep to="/liquidacion" label="Liquidar la sentencia"
               state={{
+                versionDatos: base.version_datos,
                 haber_inicial_judicial: base.haber_base,
                 periodo_alta: base.periodo_base,
                 periodo_hasta: base.periodo_final,

@@ -182,6 +182,7 @@ describe('T-138 · retiro por invalidez', () => {
     fireEvent.click(screen.getByRole('link', { name: /Proyectar con movilidad/ }))
     expect(JSON.parse(screen.getByTestId('destino').textContent!)).toEqual({
       haber: '1312000.00', periodo_base: '2026-11', origen: 'haber del retiro',
+      versionDatos: retiroDocenteResultado.value.version_datos,
       regimen_especial: { regimen: 'docente', haber_general_inicial: '1120000.00', haber_regimen_inicial: '', sin_deduccion: false },
     })
   })

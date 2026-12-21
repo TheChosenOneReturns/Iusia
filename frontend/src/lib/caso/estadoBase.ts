@@ -59,6 +59,7 @@ export interface OrigenBase {
   modificado?: boolean
   /** Momento ISO del resultado origen cuando existía. */
   marca?: string
+  versionDatos?: string
 }
 
 export interface ResultadoDesactualizado {

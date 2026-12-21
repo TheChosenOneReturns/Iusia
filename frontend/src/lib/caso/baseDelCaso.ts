@@ -60,6 +60,7 @@ export interface PropuestaLiquidacion {
 }
 
 export type MovilidadHandoff = {
+  versionDatos?: string
   haber?: string
   periodo_base?: string
   treinta_anios_efectivos?: boolean
@@ -70,6 +71,7 @@ export type MovilidadHandoff = {
 }
 
 export type LiquidacionHandoff = {
+  versionDatos?: string
   haber_inicial_judicial?: string
   periodo_alta?: string
   periodo_hasta?: string
@@ -178,6 +180,7 @@ export function propuestaMovilidadDesdeHandoff(handoff: MovilidadHandoff | null 
     regimen_especial: handoff.regimen_especial,
     origen: {
       fuente: info.fuente,
+      versionDatos: handoff.versionDatos,
       etiqueta: info.etiqueta,
       ruta: info.ruta,
       haber: handoff.haber,
@@ -211,6 +214,7 @@ function propuestaDesdePrestacionInicial(store: CaseStore): PropuestaMovilidad |
         ruta: '/retiro-invalidez',
         haber: retiro.haber_inicial,
         periodo: retiro.periodo_alta,
+        versionDatos: retiro.version_datos,
         zonaAustral: retiro.bonificacion_zona_austral?.zona,
         regimen: regimen?.regimen || undefined,
         marca,
@@ -229,6 +233,7 @@ function propuestaDesdePrestacionInicial(store: CaseStore): PropuestaMovilidad |
         ruta: '/pension',
         haber: pension.haber_base,
         periodo: pension.periodo_alta,
+        versionDatos: pension.version_datos,
         marca,
       },
     }
@@ -257,6 +262,7 @@ function propuestaDesdePrestacionInicial(store: CaseStore): PropuestaMovilidad |
         ruta: '/haber-inicial',
         haber: result.haber_inicial,
         periodo: result.periodo_alta,
+        versionDatos: result.version_datos,
         treintaAnios: treintaAnios || undefined,
         zonaAustral: zona,
         regimen: regimen?.regimen || undefined,
@@ -290,6 +296,7 @@ export function propuestaLiquidacionDesdeHandoff(handoff: LiquidacionHandoff | n
     minimo_garantizado: handoff.minimo_garantizado,
     regimen_especial: handoff.regimen_especial,
     origen: {
+      versionDatos: handoff.versionDatos,
       fuente: desdeComparativo ? 'comparativo' : 'movilidad',
       etiqueta: desdeComparativo
         ? (handoff.escenario ? `el escenario «${handoff.escenario}» del comparativo` : 'el escenario del comparativo')
@@ -346,6 +353,7 @@ export function propuestaLiquidacionDesdeCaso(store: CaseStore | null, comparaci
         zonaAustral: zona,
         regimen: regimen?.regimen || undefined,
         marca: stages.movilidad?.at,
+        versionDatos: base.version_datos,
       },
     }
   }
@@ -375,6 +383,7 @@ export function propuestaLiquidacionDesdeCaso(store: CaseStore | null, comparaci
         conFechas: true,
         regimen: pase.regimen_especial?.regimen || undefined,
         marca: stages.comparacion?.at,
+        versionDatos: compRes.version_datos,
       },
     }
   }
@@ -422,6 +431,7 @@ export function propuestaLiquidacionDesdeCaso(store: CaseStore | null, comparaci
         zonaAustral: elegido.bonificacion_zona_austral?.zona,
         regimen: regimen?.regimen || undefined,
         marca: stages.haber?.at,
+        versionDatos: elegido.version_datos,
       },
     }
   }

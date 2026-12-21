@@ -28,7 +28,7 @@ export function CompletarConMovilidad({ periodoAlta, fechaLiquidacion, existente
   disabled?: boolean
   /** En un régimen especial, por qué lo cobrado no sale de la movilidad general (T-126). */
   aviso?: string
-  onAgregar: (rows: PaymentInput[]) => number
+  onAgregar: (rows: PaymentInput[], versionDatos: string) => number
 }) {
   const [calculado] = useCaseField<HaberCalculado>('haber.calculo', undefined)
   // Si el haber principal se calculó con ISBIC y existe la comparación oficial, lo que pagó ANSES es el oficial.
@@ -52,7 +52,7 @@ export function CompletarConMovilidad({ periodoAlta, fechaLiquidacion, existente
       }
       const meses = [{ periodo: data.periodo_base, monto: data.haber_base }, ...data.meses.map(({ periodo, haber: monto }) => ({ periodo, monto }))]
       const nuevos = meses.filter(({ periodo }) => !existentes.has(periodo))
-      const agregados = nuevos.length > 0 ? onAgregar(nuevos) : 0
+      const agregados = nuevos.length > 0 ? onAgregar(nuevos, data.version_datos) : 0
       setEstado(agregados === 0
         ? 'Los meses de ese período ya estaban cargados: no se agregó nada.'
         : `Se agregaron ${agregados} ${agregados === 1 ? 'haber' : 'haberes'}, de ${formatPeriodo(nuevos[0].periodo)} a ${formatPeriodo(nuevos[nuevos.length - 1].periodo)}, con la movilidad legal que informó la API. Revisalos si algún mes se cobró distinto.`)
