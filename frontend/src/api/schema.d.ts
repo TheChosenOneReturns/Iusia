@@ -293,6 +293,9 @@ export interface paths {
          *
          *     Ninguna norma leída obliga a ANSES a otorgar la vía que más paga: `mayor_haber` informa cuál es, y elegir es del
          *     profesional. Cada vía tiene a lo sumo un suplemento especial.
+         *
+         *     Con servicios marcados en la universidad y en otro régimen especial a la vez, `integracion` informa el reclamo por
+         *     los dos haberes (T-187, ejemplo `investigador_y_universitario`). No cambia ninguna vía ni `mayor_haber`.
          */
         post: operations["encuadrarCaso"];
         delete?: never;
@@ -2493,11 +2496,53 @@ export interface components {
              *     ninguna. No dice que corresponda.
              */
             mayor_haber?: components["schemas"]["CodigoDeVia"];
+            integracion?: components["schemas"]["IntegracionDeRegimenes"];
             /** @description El resultado en palabras, para mostrar tal cual. */
             resumen: string;
             advertencias: string[];
             version_datos: components["schemas"]["Periodo"];
             criterios: components["schemas"]["CriteriosAplicados"];
+        };
+        /**
+         * @description Reclamo posible por los haberes de dos regímenes especiales simultáneos (T-187). Viene si hay servicios marcados a
+         *     la vez en `docente_universitario` y en otro régimen especial, los dos cumplen sus requisitos (el último cese en la
+         *     universidad no lo impide: una nota lo dice), los dos tienen su base y sumarlos mejora la mejor de las dos vías.
+         *     Falta con `simultaneidad` o con la prorrata tempore del magistrado. Si hay más de un régimen simultáneo, es el que
+         *     más paga.
+         *
+         *     haber = haber del otro régimen + haber universitario − la deducción del art. 9 ap. 2 de la Ley 24.463 sobre la suma
+         *     (Res. SSS 33/2009 anexo art. 1 inc. b, párrafo tercero; CF Mendoza, Sala B, *Chambouleyron*, 05/12/2022). La Ley
+         *     26.508 art. 1 incs. b e i dice lo contrario, y por eso `en_contra` viene siempre. Es un criterio pendiente
+         *     (`INTEGRACION_DE_REGIMENES_ESPECIALES`).
+         */
+        IntegracionDeRegimenes: {
+            /** @description Primero el otro régimen y después `docente_universitario`. */
+            regimenes: {
+                /** @enum {string} */
+                regimen: "docente" | "docente_universitario" | "investigador" | "magistrado" | "servicio_exterior";
+                /** @description El de su vía, porcentaje × base con su límite. No tiene PBU, PC ni PAP. */
+                haber_regimen: components["schemas"]["Monto"];
+            }[];
+            /** @description Meses con aportes en los dos regímenes a la vez, de los servicios marcados. */
+            meses_simultaneos: number;
+            /** @description Los dos haberes, sin la deducción. */
+            suma: components["schemas"]["Monto"];
+            /** @description 15 % de lo que la suma pasa del haber máximo, o la escala anterior a 03/2009. "0.00" si no lo pasa. */
+            deduccion: components["schemas"]["Monto"];
+            /** @description suma − deduccion. */
+            haber: components["schemas"]["Monto"];
+            /** @description haber − el haber de la mejor de esas dos vías. Siempre positiva. */
+            diferencia: components["schemas"]["Monto"];
+            /** @enum {string} */
+            respaldo: "camara_federal";
+            a_favor: string;
+            en_contra: string;
+            /** @description Lo que cambia en este caso, para mostrar tal cual. */
+            notas: string[];
+            norma: string;
+            /** Format: uri */
+            fuente_url: string;
+            trazabilidad: components["schemas"]["Paso"][];
         };
         /** @enum {string} */
         CodigoDeVia: "general" | "docente" | "docente_universitario" | "investigador" | "magistrado" | "servicio_exterior" | "jubilacion_ley_27675" | "edad_avanzada" | "puam";

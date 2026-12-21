@@ -283,6 +283,8 @@ Sirve cuando no sabés qué régimen conviene, o cuando la persona trabajó en m
 3. Si hay servicios docentes, judiciales u otros especiales, Iusia pide la **remuneración del cargo** o el **promedio**. Es opcional: sin ese importe evalúa los requisitos, pero no el haber.
 4. Tocá **Comparar regímenes**.
 
+Si hubo servicios a la vez en la universidad y en otro régimen especial, y se cumplen los dos, debajo de las tarjetas aparece un **reclamo posible**: la suma de los dos haberes, con la deducción, lo que tiene a favor y lo que tiene en contra. No es el haber de ninguna vía. Hay fallos de cámara que lo reconocieron a investigadores, y la Ley 26.508 lo niega.
+
 Cada tarjeta es una vía: el régimen general (con los límites de los servicios diferenciales, si hay), cada régimen especial, la Ley 27.675 si cargaste un diagnóstico, la edad avanzada y la PUAM.
 
 - **La que más paga** es la de mayor haber entre las que se cumplen. Es un dato, no una recomendación: ninguna norma que leímos obliga a ANSES a otorgarla, y las notas dicen con qué es incompatible cada una.

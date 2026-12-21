@@ -26,6 +26,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-21 · humano/t189-frontend-simultaneidad-especial · pantalla del reclamo por dos regímenes especiales (T-189, #488)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-187 y T-188: es la que se mergea, con «Create a merge commit».
+- **Decisión:** el reclamo va debajo de las vías de «Comparar regímenes», en su propia tarjeta, con «A favor» y «En contra» al mismo peso (DESIGN.md §21.1av). Ninguna vía cambia.
+- **Documentos:** `docs/combinacion-de-regimenes.md` marca hecha la última combinación y suma la ley que la niega, que la primera versión no citaba.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio, y `sitio:revisar`. 795 tests unitarios.
+  - e2e en Chrome: con Prism, 80 de 82, y contra FastAPI, 63 de 64. Las tres que vencieron por tiempo con todo a la vez (Calculadoras, un petrolero y el comparativo) pasan solas. Desde la pantalla sale exacto el reclamo del ejemplo. Piloto: 20 de 20.
+  - Capturas a 1440 px en claro y oscuro, y a 390 px.
+- **No verificado:** contra un caso resuelto por ANSES.
+- **Pendiente para la otra parte:** revisar el PR.
 ### 2026-12-21 · claude/t188-motor-dos-regimenes · motor del reclamo por dos regímenes especiales (T-188, #488)
 
 - **Decisión:** `motor/integracion.py` toma los haberes de las dos vías ya calculadas (porcentaje × base, con su límite) y les aplica la deducción del art. 9. No suma PBU, PC ni PAP, como dice *Chambouleyron*.

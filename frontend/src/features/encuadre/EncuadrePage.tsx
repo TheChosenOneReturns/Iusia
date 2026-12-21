@@ -20,9 +20,10 @@ import { differentialLabels } from '../caso/differentialRegime'
 import { regimeLabels, type RegimeDraft, type SpecialRegime } from '../caso/specialRegime'
 import { calculateInitial, type InitialCalculation } from '../haber-inicial/initialCalculation'
 import {
-  armarEncuadre, nombreDeLaBase, regimenDeLaCarga, regimenDeLaVia, regimenesDelCaso, sinDatos,
+  armarEncuadre, dosRegimenesConLaUniversidad, nombreDeLaBase, regimenDeLaCarga, regimenDeLaVia, regimenesDelCaso, sinDatos,
   type Caso, type DatosCargados, type EncuadreBorrador, type EncuadreResultado, type EncuadreSolicitud, type Via,
 } from './encuadreDraft'
+import { ReclamoPorDosRegimenes } from './ReclamoPorDosRegimenes'
 import { ViaDelEncuadre } from './ViaDelEncuadre'
 
 const nombreDeClase = ({ clase, regimen }: EncuadreResultado['clases'][number]) =>
@@ -46,7 +47,11 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
   const aPreguntar = caso ? regimenes.filter((regimen) => regimen !== regimenDeLaCarga(caso)) : []
 
   const encuadre = useMutation({
-    mutationFn: (body: EncuadreSolicitud) => apiClient.POST('/v1/encuadre', { body }),
+    mutationFn: (body: EncuadreSolicitud) => apiClient.POST('/v1/encuadre', {
+      body,
+      // En la demostración, el ejemplo del contrato con el reclamo por los dos regímenes (T-187).
+      ...(apiEnv.mode === 'mock' && dosRegimenesConLaUniversidad(body) ? { headers: { Prefer: 'example=investigador_y_universitario' } } : {}),
+    }),
     gcTime: 0,
   })
   const eleccion = useMutation({ mutationFn: (solicitud: Caso) => calculateInitial(solicitud, false), gcTime: 0 })
@@ -189,6 +194,7 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
               )} />
             ))}
           </div>
+          {resultado.integracion && <ReclamoPorDosRegimenes reclamo={resultado.integracion} />}
           <CriteriosAplicados criterios={resultado.criterios} />
         </section>
       )}
