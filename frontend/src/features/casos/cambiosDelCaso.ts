@@ -73,7 +73,7 @@ const VALORES: Record<string, string> = {
 }
 
 /** Datos internos de la pantalla: cambian sin que cambie nada que la persona haya cargado. */
-const INTERNOS = new Set(['id', 'marca', 'ruta', 'etiqueta', 'propio'])
+const INTERNOS = new Set(['id', 'marca', 'ruta', 'etiqueta', 'propio', 'siguiente_id', 'base_referencia'])
 
 const esObjeto = (valor: unknown): valor is Record<string, unknown> => typeof valor === 'object' && valor !== null && !Array.isArray(valor)
 

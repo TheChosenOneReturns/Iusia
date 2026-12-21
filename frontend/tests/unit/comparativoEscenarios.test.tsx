@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
@@ -13,6 +13,7 @@ import {
   agregarEscenario,
   armarSolicitud,
   borradorVacio,
+  crearBaseReferencia,
   duplicarEscenario,
   escenariosDesdeResultado,
   escenariosDesactualizados,
@@ -20,7 +21,10 @@ import {
   fijarComoBase,
   moverEscenario,
   quitarEscenario,
+  serieCargoDesactualizada,
+  siguienteIdEscenario,
   sugerirNombreUnico,
+  tienePropuestaAutomaticaVigente,
   validarBorrador,
   type ComparativoBorrador,
   type ComparativoResultado,
@@ -29,6 +33,7 @@ import {
   type HaberInicialSolicitud,
 } from '../../src/features/comparativo/comparativoDraft'
 import { liquidacionVacia } from '../../src/features/liquidacion/liquidationDraft'
+import { courtIntervalSchema } from '../../src/lib/courtIntervals'
 import { CaseStore, CaseStoreContext } from '../../src/lib/caso/caseStore'
 import { separar, unir } from '../../src/lib/casos/resultados'
 
@@ -62,6 +67,12 @@ function crearEscenario(id: number, overrides: Partial<EscenarioBorrador> = {}):
     tramos_sentencia: [],
     ...overrides,
   }
+}
+
+async function quitarConfirmando(user: ReturnType<typeof userEvent.setup>, nombre: string) {
+  await user.click(screen.getByRole('button', { name: `Quitar escenario ${nombre}` }))
+  const panel = screen.getByRole('region', { name: `Confirmar eliminación de ${nombre}` })
+  await user.click(within(panel).getByRole('button', { name: 'Confirmar eliminación' }))
 }
 
 describe('Modelo de escenarios personalizados (E3-01)', () => {
@@ -118,7 +129,7 @@ describe('Modelo de escenarios personalizados (E3-01)', () => {
     expect(errores['escenarios.3.nombre']).toMatch(/80 caracteres/)
   })
 
-  it('valida tramos con courtIntervalSchema y restricciones del régimen especial', () => {
+  it('valida ambos extremos de Badaro fuera de 01/2002 a 12/2006 y restricciones del régimen especial', () => {
     const errores = validarBorrador(
       {
         ...borradorVacio,
@@ -136,10 +147,21 @@ describe('Modelo de escenarios personalizados (E3-01)', () => {
       },
       { permiteRegimenEspecial: true, tieneSerieCargo: false },
     )
+    expect(errores['escenarios.0.tramos_sentencia.0.desde']).toMatch(/Badaro rige solo/)
     expect(errores['escenarios.0.tramos_sentencia.0.hasta']).toMatch(/Badaro rige solo/)
     expect(errores['escenarios.1.movilidad_regimen_especial']).toMatch(/remuneración del cargo/)
     expect(errores['escenarios.1.tramos_sentencia']).toMatch(/No se puede combinar/)
     expect(errores['escenarios.1.tope_haber_maximo']).toMatch(/no lleva el tope/)
+
+    const paths = (desde: string, hasta: string) => {
+      const parsed = courtIntervalSchema.safeParse({ desde, hasta, formula: 'badaro' })
+      expect(parsed.success).toBe(false)
+      return parsed.error!.issues.map((issue) => issue.path.join('.'))
+    }
+    expect(paths('2010-01', '2011-12')).toEqual(['desde', 'hasta'])
+    expect(paths('2001-01', '2001-12')).toEqual(['desde', 'hasta'])
+    expect(paths('2001-06', '2004-12')).toEqual(['desde'])
+    expect(paths('2004-01', '2007-03')).toEqual(['hasta'])
   })
 
   it('acepta 1, 2 y 8 escenarios y rechaza el noveno', () => {
@@ -167,28 +189,88 @@ describe('Modelo de escenarios personalizados (E3-01)', () => {
     ])
   })
 
-  it('advierte el cambio de base solo cuando lo cobrado es estimado', () => {
-    const baseOriginal = {
+  it('usa identidad estable no reutilizable y distingue renombre, reemplazo y edición de contenido', () => {
+    const legal = crearEscenario(1, { nombre: 'Cálculo legal' })
+    const isbic = crearEscenario(2, { nombre: 'ISBIC', criterio_actualizacion: 'judicial_isbic' })
+    const baseRef = crearBaseReferencia(legal)
+    const borrador: ComparativoBorrador = {
       ...borradorVacio,
-      modoEscenarios: 'personalizado' as const,
-      base_inicial: 'Cálculo legal',
-      escenarios: [crearEscenario(1, { nombre: 'Cálculo legal' }), crearEscenario(2, { nombre: 'ISBIC', criterio_actualizacion: 'judicial_isbic' })],
+      modoEscenarios: 'personalizado',
+      base_referencia: baseRef,
+      siguiente_id: 2,
+      escenarios: [legal, isbic],
     }
-    expect(estadoBaseEstimada(baseOriginal).cambioDeBase).toBe(false)
 
-    const reordenado = { ...baseOriginal, escenarios: fijarComoBase(baseOriginal.escenarios, 2) }
-    const estadoEstimado = estadoBaseEstimada(reordenado)
-    expect(estadoEstimado.cambioDeBase).toBe(true)
-    expect(estadoEstimado.aviso).toMatch(/pasó de «Cálculo legal» a «ISBIC»/)
-    expect(estadoEstimado.aviso).toMatch(/ISBIC/)
+    // Renombrar la misma base sin cambiar su contenido NO dispara advertencia.
+    const renombrada = { ...borrador, escenarios: [{ ...legal, nombre: 'Base ANSES oficial' }, isbic] }
+    expect(estadoBaseEstimada(renombrada)).toMatchObject({ cambioDeBase: false, tipoCambio: 'ninguno' })
 
-    const estadoConRecibos = estadoBaseEstimada({ ...reordenado, cobrado: 'liquidacion' })
-    expect(estadoConRecibos.cambioDeBase).toBe(false)
-    expect(estadoConRecibos.nota).toMatch(/recibos/)
+    // Editar criterio/tope/tramo de la misma base SÍ advierte como contenido_editado.
+    const editada = { ...borrador, escenarios: [{ ...legal, criterio_actualizacion: 'judicial_isbic' as const }, isbic] }
+    const estadoEditada = estadoBaseEstimada(editada)
+    expect(estadoEditada).toMatchObject({ cambioDeBase: true, tipoCambio: 'contenido_editado' })
+    expect(estadoEditada.aviso).toMatch(/Se editó el contenido del escenario base/)
+    expect(estadoEditada.aviso).toMatch(/ISBIC/)
+
+    // Revertir el contenido vuelve a estado sin advertencia.
+    expect(estadoBaseEstimada({ ...editada, escenarios: [legal, isbic] })).toMatchObject({
+      cambioDeBase: false,
+      tipoCambio: 'ninguno',
+    })
+
+    // Reemplazar la base por otro escenario adoptando el nombre anterior SÍ se detecta como reemplazada.
+    const otraConMismoNombre = { ...isbic, nombre: 'Cálculo legal', criterio_actualizacion: 'oficial' as const }
+    const reemplazada = { ...borrador, escenarios: [otraConMismoNombre, legal] }
+    const estadoReemplazada = estadoBaseEstimada(reemplazada)
+    expect(estadoReemplazada).toMatchObject({ cambioDeBase: true, tipoCambio: 'reemplazada' })
+    expect(estadoReemplazada.aviso).toMatch(/aunque conserve el nombre «Cálculo legal»/)
+
+    // Eliminar la base y agregar un escenario nuevo nunca reutiliza id 1.
+    const sinBase = quitarEscenario(borrador.escenarios!, legal.id)
+    const idNuevo = siguienteIdEscenario(sinBase, borrador.siguiente_id, baseRef.id)
+    expect(idNuevo).toBeGreaterThan(baseRef.id)
+    const conNuevo = agregarEscenario(sinBase, idNuevo)
+    const nuevoConNombreOriginal = fijarComoBase(
+      conNuevo.map((e) => (e.id === idNuevo ? { ...e, nombre: 'Cálculo legal' } : e)),
+      idNuevo,
+    )
+    expect(estadoBaseEstimada({ ...borrador, escenarios: nuevoConNombreOriginal, siguiente_id: idNuevo })).toMatchObject({
+      cambioDeBase: true,
+      tipoCambio: 'reemplazada',
+    })
+
+    // Con cobrado informado no advierte cambio de base estimada.
+    expect(estadoBaseEstimada({ ...reemplazada, cobrado: 'liquidacion' })).toMatchObject({
+      cambioDeBase: false,
+      tipoCambio: 'ninguno',
+    })
+  })
+
+  it('conserva compatibilidad con borradores legados y detecta propuesta automática vigente', () => {
+    const legado: ComparativoBorrador = {
+      ...borradorVacio,
+      modoEscenarios: 'personalizado',
+      base_inicial: 'Cálculo legal',
+      escenarios: [crearEscenario(1, { nombre: 'Otro nombre' })],
+    }
+    expect(estadoBaseEstimada(legado)).toMatchObject({ cambioDeBase: true, tipoCambio: 'reemplazada' })
+
+    expect(tienePropuestaAutomaticaVigente({ resultado, solicitudGuardada: { haber_inicial: caso }, desactualizado: false })).toBe(true)
+    expect(tienePropuestaAutomaticaVigente({
+      resultado,
+      solicitudGuardada: { haber_inicial: caso, escenarios: [{ nombre: 'Custom' }] },
+      desactualizado: false,
+    })).toBe(false)
+    expect(tienePropuestaAutomaticaVigente({ resultado, solicitudGuardada: { haber_inicial: caso }, desactualizado: true })).toBe(false)
+    expect(serieCargoDesactualizada([{ periodo: '2026-01', monto: '1000,00' }], { haber_inicial: caso })).toBe(true)
+    expect(serieCargoDesactualizada(
+      [{ periodo: '2026-01', monto: '1000,00' }],
+      { haber_inicial: caso, remuneraciones_cargo: [{ periodo: '2026-01', monto: '1000.00' }] },
+    )).toBe(false)
   })
 })
 
-describe('Flujo de editor y reapertura en ComparativoPage (E3-01)', () => {
+describe('Flujo de editor, protecciones y reapertura en ComparativoPage (E3-01)', () => {
   it('parte de la propuesta, duplica, edita, cambia la base y envía el pedido exacto', async () => {
     const user = userEvent.setup()
     const respuestaCustom: ComparativoResultado = {
@@ -213,20 +295,22 @@ describe('Flujo de editor y reapertura en ComparativoPage (E3-01)', () => {
     await user.click(screen.getByRole('button', { name: 'Duplicar o editar estos escenarios' }))
     expect(screen.getByText('4 de 8 escenarios')).toBeInTheDocument()
 
-    // Duplica el primer escenario y quita los dos últimos para dejar una comparación clara de 2 alternativas.
+    // Duplica el primer escenario y quita con confirmación para dejar 2 alternativas.
     await user.click(screen.getByRole('button', { name: 'Duplicar escenario Cálculo legal' }))
     expect(screen.getByText('5 de 8 escenarios')).toBeInTheDocument()
 
-    // Cambiar la base al escenario con ISBIC dispara la advertencia explícita.
-    await user.click(screen.getByRole('button', { name: 'Quitar escenario ISBIC y Ley 27.426 hasta 06/2024' }))
-    await user.click(screen.getByRole('button', { name: 'Quitar escenario ISBIC y Ley 27.426 en 2020' }))
-    await user.click(screen.getByRole('button', { name: 'Quitar escenario Cálculo legal' }))
+    await quitarConfirmando(user, 'ISBIC y Ley 27.426 hasta 06/2024')
+    await quitarConfirmando(user, 'ISBIC y Ley 27.426 en 2020')
+    await quitarConfirmando(user, 'Cálculo legal')
     expect(screen.getByText('2 de 8 escenarios')).toBeInTheDocument()
+
+    // La base ya quedó reemplazada por la copia aunque se parezca al original.
+    expect(screen.getByText(/Reemplazaste el escenario base original|Reemplazaste la base estimada/)).toBeVisible()
 
     const lista = screen.getByRole('list', { name: 'Lista de escenarios personalizados' })
     const items = within(lista).getAllByRole('listitem')
     await user.click(within(items[1]).getByRole('button', { name: 'Usar como base' }))
-    expect(screen.getByText(/La base estimada pasó de «Cálculo legal» a «ISBIC hasta 02\/2009»/)).toBeVisible()
+    expect(screen.getByText(/ahora «ISBIC hasta 02\/2009»/)).toBeVisible()
 
     // Edita nombres antes de comparar.
     const inputsNombre = screen.getAllByLabelText(/^Nombre/)
@@ -262,8 +346,107 @@ describe('Flujo de editor y reapertura en ComparativoPage (E3-01)', () => {
     const borradorReabierto = reabierto.get<ComparativoBorrador>('comparativo.borrador')
     const solicitudReabierta = reabierto.get<ComparativoSolicitud>('comparativo.solicitud')
     expect(borradorReabierto.modoEscenarios).toBe('personalizado')
+    expect(borradorReabierto.base_referencia?.id).toBe(1)
+    expect(borradorReabierto.siguiente_id).toBeGreaterThanOrEqual(5)
     expect(borradorReabierto.escenarios?.map((e) => e.nombre)).toEqual(['Base ISBIC', 'Legal copia'])
     expect(escenariosDesactualizados(borradorReabierto, solicitudReabierta)).toBe(false)
+  })
+
+  it('protege con cancelar/confirmar y deshacer al quitar la base y al volver a propuesta automática', async () => {
+    const user = userEvent.setup()
+    const store = new CaseStore()
+    store.load({
+      'carga.solicitud': caso,
+      'comparativo.solicitud': { haber_inicial: caso },
+      'comparativo.resultado': resultado,
+    })
+    renderComparativo(store)
+
+    await user.click(screen.getByRole('button', { name: 'Editar a partir de esta propuesta' }))
+
+    // Cancelar eliminación de la base la conserva intacta.
+    await user.click(screen.getByRole('button', { name: 'Quitar escenario Cálculo legal' }))
+    const panelBase = screen.getByRole('region', { name: 'Confirmar eliminación de Cálculo legal' })
+    expect(panelBase).toHaveTextContent('«ISBIC hasta 02/2009» pasará a ser el 1.º escenario y la nueva base del cobrado estimado.')
+    await user.click(within(panelBase).getByRole('button', { name: 'Cancelar' }))
+    expect(screen.getByText('4 de 8 escenarios')).toBeInTheDocument()
+    expect(screen.queryByText(/Reemplazaste la base estimada/)).not.toBeInTheDocument()
+
+    // Confirmar eliminación de la base dispara advertencia y «Deshacer eliminación» restaura su identidad.
+    await quitarConfirmando(user, 'Cálculo legal')
+    expect(screen.getByText('3 de 8 escenarios')).toBeInTheDocument()
+    expect(screen.getByText(/Reemplazaste la base estimada/)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Deshacer eliminación' }))
+    expect(screen.getByText('4 de 8 escenarios')).toBeInTheDocument()
+    expect(screen.queryByText(/Reemplazaste la base estimada/)).not.toBeInTheDocument()
+
+    // Cancelar «Volver a la propuesta automática» no borra los escenarios.
+    await user.click(screen.getByRole('button', { name: 'Volver a la propuesta automática' }))
+    const panelAuto = screen.getByRole('region', { name: 'Confirmar vuelta a la propuesta automática' })
+    await user.click(within(panelAuto).getByRole('button', { name: 'Cancelar' }))
+    expect(screen.getByText('4 de 8 escenarios')).toBeInTheDocument()
+
+    // Confirmar vuelta a automático permite recuperar los escenarios descartados.
+    await user.click(screen.getByRole('button', { name: 'Volver a la propuesta automática' }))
+    await user.click(screen.getByRole('button', { name: 'Confirmar vuelta a automático' }))
+    expect(screen.getByText(/se descartaron 4 escenarios personalizados/)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Recuperar escenarios descartados' }))
+    expect(screen.getByText('4 de 8 escenarios')).toBeInTheDocument()
+  })
+
+  it('impide copiar como propuesta automática un resultado personalizado o desactualizado', async () => {
+    const user = userEvent.setup()
+    const storeCustom = new CaseStore()
+    const customSolicitud: ComparativoSolicitud = {
+      haber_inicial: caso,
+      escenarios: [
+        { nombre: 'Mi alternativo', criterio_actualizacion: 'judicial_isbic', tope_haber_maximo: true, tramos_sentencia: [] },
+      ],
+    }
+    const customResultado: ComparativoResultado = {
+      ...resultado,
+      escenarios: [{ ...resultado.escenarios[1], nombre: 'Mi alternativo' }],
+      mayor_total: 'Mi alternativo',
+    }
+    storeCustom.load({
+      'carga.solicitud': caso,
+      'comparativo.borrador': {
+        ...borradorVacio,
+        propio: true,
+        modoEscenarios: 'personalizado',
+        base_referencia: crearBaseReferencia(crearEscenario(10, { nombre: 'Mi alternativo', criterio_actualizacion: 'judicial_isbic' })),
+        siguiente_id: 10,
+        escenarios: [crearEscenario(10, { nombre: 'Mi alternativo', criterio_actualizacion: 'judicial_isbic' })],
+      },
+      'comparativo.solicitud': customSolicitud,
+      'comparativo.resultado': customResultado,
+    })
+
+    const { unmount } = renderComparativo(storeCustom)
+    await user.click(screen.getByRole('button', { name: 'Volver a la propuesta automática' }))
+    await user.click(screen.getByRole('button', { name: 'Confirmar vuelta a automático' }))
+
+    expect(screen.queryByRole('button', { name: 'Editar a partir de esta propuesta' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Duplicar o editar estos escenarios' })).not.toBeInTheDocument()
+    expect(screen.getByText(/El resultado visible proviene de escenarios personalizados/)).toBeVisible()
+    // Al personalizar desde cero no copia «Mi alternativo».
+    await user.click(screen.getByRole('button', { name: 'Personalizar escenarios' }))
+    expect(screen.getByLabelText(/^Nombre/)).toHaveValue('Cálculo legal')
+    unmount()
+
+    // Resultado automático que queda desactualizado tras cambiar fecha.
+    const storeAuto = new CaseStore()
+    storeAuto.load({
+      'carga.solicitud': caso,
+      'comparativo.solicitud': { haber_inicial: caso },
+      'comparativo.resultado': resultado,
+    })
+    renderComparativo(storeAuto)
+    expect(screen.getByRole('button', { name: 'Editar a partir de esta propuesta' })).toBeVisible()
+    fireEvent.change(screen.getByLabelText(/^Fecha de liquidación/), { target: { value: '2026-11-30' } })
+    expect(screen.queryByRole('button', { name: 'Editar a partir de esta propuesta' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Duplicar o editar estos escenarios' })).not.toBeInTheDocument()
+    expect(screen.getByText(/Cambiaron datos del cálculo respecto de la propuesta anterior/)).toBeVisible()
   })
 
   it('bloquea el envío con 9 escenarios cargados y deshabilita agregar/duplicar al llegar a 8', async () => {
@@ -318,7 +501,8 @@ describe('Flujo de editor y reapertura en ComparativoPage (E3-01)', () => {
         ...borradorVacio,
         propio: true,
         modoEscenarios: 'personalizado',
-        base_inicial: 'Legal',
+        base_referencia: crearBaseReferencia(escenarios[0]),
+        siguiente_id: 2,
         escenarios,
       },
       'comparativo.solicitud': solicitudGuardada,

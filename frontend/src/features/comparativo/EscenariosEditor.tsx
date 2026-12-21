@@ -13,10 +13,12 @@ import {
   fijarComoBase,
   moverEscenario,
   quitarEscenario,
+  siguienteIdEscenario,
   type EscenarioBorrador,
   type EstadoBaseEstimada,
   type FuenteCobrado,
   type ModoEscenarios,
+  type MotivoSinPropuesta,
 } from './comparativoDraft'
 
 type Props = {
@@ -26,13 +28,23 @@ type Props = {
   estadoBase: EstadoBaseEstimada
   regimen?: SpecialRegime
   tieneSerieCargo: boolean
-  tieneResultado: boolean
+  propuestaAutomaticaVigente: boolean
+  motivoSinPropuesta?: MotivoSinPropuesta
+  siguienteId: number
+  baseReferenciaId?: number
+  descarteAutomaticoDisponible?: number
   disabled: boolean
   errores: Record<string, string>
   onPersonalizarDesdePropuesta: () => void
   onPersonalizarNuevo: () => void
   onVolverAutomatico: () => void
-  onChange: (escenarios: EscenarioBorrador[]) => void
+  onRecuperarDescarteAutomatico?: () => void
+  onChange: (escenarios: EscenarioBorrador[], siguienteId?: number) => void
+}
+
+type UltimoQuitado = {
+  escenario: EscenarioBorrador
+  indice: number
 }
 
 function erroresDeTramos(errores: Record<string, string>, indice: number): Record<string, string> {
@@ -59,15 +71,23 @@ export function EscenariosEditor({
   estadoBase,
   regimen,
   tieneSerieCargo,
-  tieneResultado,
+  propuestaAutomaticaVigente,
+  motivoSinPropuesta,
+  siguienteId,
+  baseReferenciaId,
+  descarteAutomaticoDisponible = 0,
   disabled,
   errores,
   onPersonalizarDesdePropuesta,
   onPersonalizarNuevo,
   onVolverAutomatico,
+  onRecuperarDescarteAutomatico,
   onChange,
 }: Props) {
   const [tramosAbiertos, setTramosAbiertos] = useState<Record<number, boolean>>({})
+  const [confirmarQuitarId, setConfirmarQuitarId] = useState<number | null>(null)
+  const [confirmarAutomatico, setConfirmarAutomatico] = useState(false)
+  const [ultimoQuitado, setUltimoQuitado] = useState<UltimoQuitado | null>(null)
 
   if (modo === 'automatico') {
     return (
@@ -81,9 +101,19 @@ export function EscenariosEditor({
           <p className="m-0 text-xs text-slate-600">
             Sin escenarios personalizados, la API propone los que aplican al caso (hasta {MAX_ESCENARIOS}).
           </p>
+          {!propuestaAutomaticaVigente && motivoSinPropuesta === 'personalizada' && (
+            <p className="m-0 text-xs text-slate-700" role="note">
+              El resultado visible proviene de escenarios personalizados. Volvé a comparar para obtener la propuesta automática vigente antes de editarla, o personalizá desde cero.
+            </p>
+          )}
+          {!propuestaAutomaticaVigente && motivoSinPropuesta === 'desactualizada' && (
+            <p className="m-0 text-xs text-slate-700" role="note">
+              Cambiaron datos del cálculo respecto de la propuesta anterior. Volvé a comparar para actualizar la propuesta automática antes de editarla, o personalizá desde cero.
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
-          {tieneResultado ? (
+          {propuestaAutomaticaVigente ? (
             <button type="button" className={secondaryButton} disabled={disabled} onClick={onPersonalizarDesdePropuesta}>
               Editar a partir de esta propuesta
             </button>
@@ -93,15 +123,83 @@ export function EscenariosEditor({
             </button>
           )}
         </div>
+        {descarteAutomaticoDisponible > 0 && onRecuperarDescarteAutomatico && (
+          <div role="status" className="comparativo-recuperacion w-full">
+            <span>
+              Volviste a la propuesta automática y se descartaron {descarteAutomaticoDisponible}{' '}
+              {descarteAutomaticoDisponible === 1 ? 'escenario personalizado' : 'escenarios personalizados'}.
+            </span>
+            <button
+              type="button"
+              className="comparativo-escenario-btn"
+              disabled={disabled}
+              onClick={onRecuperarDescarteAutomatico}
+            >
+              Recuperar escenarios descartados
+            </button>
+          </div>
+        )}
       </section>
     )
   }
 
   const superaMaximo = escenarios.length > MAX_ESCENARIOS
   const enMaximo = escenarios.length >= MAX_ESCENARIOS
+  const quitarActivo = confirmarQuitarId !== null && escenarios.some((item) => item.id === confirmarQuitarId)
+    ? confirmarQuitarId
+    : null
+  const puedeDeshacer = Boolean(
+    ultimoQuitado
+    && !enMaximo
+    && !escenarios.some((item) => item.id === ultimoQuitado.escenario.id),
+  )
 
   function actualizar(id: number, cambio: Partial<EscenarioBorrador>) {
     onChange(escenarios.map((item) => (item.id === id ? { ...item, ...cambio } : item)))
+  }
+
+  function duplicar(id: number) {
+    const idNuevo = siguienteIdEscenario(escenarios, siguienteId, baseReferenciaId)
+    setConfirmarQuitarId(null)
+    setConfirmarAutomatico(false)
+    onChange(duplicarEscenario(escenarios, id, idNuevo), idNuevo)
+  }
+
+  function agregar() {
+    const idNuevo = siguienteIdEscenario(escenarios, siguienteId, baseReferenciaId)
+    setConfirmarQuitarId(null)
+    setConfirmarAutomatico(false)
+    onChange(agregarEscenario(escenarios, idNuevo), idNuevo)
+  }
+
+  function confirmarEliminacion(escenario: EscenarioBorrador, indice: number) {
+    setUltimoQuitado({ escenario, indice })
+    setConfirmarQuitarId(null)
+    setConfirmarAutomatico(false)
+    onChange(quitarEscenario(escenarios, escenario.id))
+  }
+
+  function deshacerEliminacion() {
+    if (!ultimoQuitado || enMaximo) return
+    if (escenarios.some((item) => item.id === ultimoQuitado.escenario.id)) {
+      setUltimoQuitado(null)
+      return
+    }
+    const posicion = Math.min(Math.max(0, ultimoQuitado.indice), escenarios.length)
+    const restaurada = [
+      ...escenarios.slice(0, posicion),
+      ultimoQuitado.escenario,
+      ...escenarios.slice(posicion),
+    ]
+    setUltimoQuitado(null)
+    onChange(restaurada)
+  }
+
+  function confirmarVueltaAutomatico() {
+    setConfirmarAutomatico(false)
+    setConfirmarQuitarId(null)
+    setUltimoQuitado(null)
+    onVolverAutomatico()
   }
 
   return (
@@ -123,11 +221,60 @@ export function EscenariosEditor({
           type="button"
           className={secondaryButton + ' inline-flex items-center gap-1.5'}
           disabled={disabled}
-          onClick={onVolverAutomatico}
+          aria-expanded={confirmarAutomatico}
+          onClick={() => {
+            setConfirmarQuitarId(null)
+            setConfirmarAutomatico((prev) => !prev)
+          }}
         >
           <RotateCcw aria-hidden="true" size={15} /> Volver a la propuesta automática
         </button>
       </div>
+
+      {confirmarAutomatico && (
+        <div
+          role="region"
+          aria-label="Confirmar vuelta a la propuesta automática"
+          className="comparativo-confirmacion"
+        >
+          <p className="m-0 text-sm text-slate-900">
+            ¿Volver a la propuesta automática? Se descartarán los {escenarios.length}{' '}
+            {escenarios.length === 1 ? 'escenario personalizado actual' : 'escenarios personalizados actuales'}.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="comparativo-escenario-btn is-danger"
+              disabled={disabled}
+              onClick={confirmarVueltaAutomatico}
+            >
+              Confirmar vuelta a automático
+            </button>
+            <button
+              type="button"
+              className="comparativo-escenario-btn"
+              disabled={disabled}
+              onClick={() => setConfirmarAutomatico(false)}
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {ultimoQuitado && (
+        <div role="status" className="comparativo-recuperacion">
+          <span>Se quitó «{ultimoQuitado.escenario.nombre.trim() || 'Escenario'}».</span>
+          <button
+            type="button"
+            className="comparativo-escenario-btn"
+            disabled={disabled || !puedeDeshacer}
+            onClick={deshacerEliminacion}
+          >
+            Deshacer eliminación
+          </button>
+        </div>
+      )}
 
       {errores.escenarios && (
         <p id="comparativo-escenarios-error" role="alert" className="callout-banner is-danger m-0 text-sm">
@@ -152,6 +299,8 @@ export function EscenariosEditor({
         {escenarios.map((escenario, index) => {
           const esPrimero = index === 0
           const nombreVisible = escenario.nombre.trim() || `Escenario ${index + 1}`
+          const siguienteNombre = escenarios[1]?.nombre.trim() || 'Escenario 2'
+          const enConfirmacion = quitarActivo === escenario.id
           const errorTramos = errores[`escenarios.${index}.tramos_sentencia`]
           const errorTope = errores[`escenarios.${index}.tope_haber_maximo`]
           const errorEspecial = errores[`escenarios.${index}.movilidad_regimen_especial`]
@@ -184,7 +333,10 @@ export function EscenariosEditor({
                       type="button"
                       className="comparativo-escenario-btn"
                       disabled={disabled}
-                      onClick={() => onChange(fijarComoBase(escenarios, escenario.id))}
+                      onClick={() => {
+                        setConfirmarQuitarId(null)
+                        onChange(fijarComoBase(escenarios, escenario.id))
+                      }}
                     >
                       <Star aria-hidden="true" size={14} />
                       {cobrado === 'estimado' ? 'Usar como base' : 'Mover primero'}
@@ -196,7 +348,10 @@ export function EscenariosEditor({
                     disabled={disabled || index === 0}
                     aria-label={`Subir escenario ${index + 1}`}
                     title="Subir"
-                    onClick={() => onChange(moverEscenario(escenarios, index, index - 1))}
+                    onClick={() => {
+                      setConfirmarQuitarId(null)
+                      onChange(moverEscenario(escenarios, index, index - 1))
+                    }}
                   >
                     <ArrowUp aria-hidden="true" size={14} />
                   </button>
@@ -206,7 +361,10 @@ export function EscenariosEditor({
                     disabled={disabled || index === escenarios.length - 1}
                     aria-label={`Bajar escenario ${index + 1}`}
                     title="Bajar"
-                    onClick={() => onChange(moverEscenario(escenarios, index, index + 1))}
+                    onClick={() => {
+                      setConfirmarQuitarId(null)
+                      onChange(moverEscenario(escenarios, index, index + 1))
+                    }}
                   >
                     <ArrowDown aria-hidden="true" size={14} />
                   </button>
@@ -215,7 +373,7 @@ export function EscenariosEditor({
                     className="comparativo-escenario-btn"
                     disabled={disabled || enMaximo}
                     aria-label={`Duplicar escenario ${nombreVisible}`}
-                    onClick={() => onChange(duplicarEscenario(escenarios, escenario.id))}
+                    onClick={() => duplicar(escenario.id)}
                   >
                     <Copy aria-hidden="true" size={14} /> Duplicar
                   </button>
@@ -224,12 +382,50 @@ export function EscenariosEditor({
                     className="comparativo-escenario-btn is-danger"
                     disabled={disabled || escenarios.length <= 1}
                     aria-label={`Quitar escenario ${nombreVisible}`}
-                    onClick={() => onChange(quitarEscenario(escenarios, escenario.id))}
+                    aria-expanded={enConfirmacion}
+                    onClick={() => {
+                      setConfirmarAutomatico(false)
+                      setConfirmarQuitarId((prev) => (prev === escenario.id ? null : escenario.id))
+                    }}
                   >
                     <Trash2 aria-hidden="true" size={14} /> Quitar
                   </button>
                 </div>
               </div>
+
+              {enConfirmacion && (
+                <div
+                  role="region"
+                  aria-label={`Confirmar eliminación de ${nombreVisible}`}
+                  className="comparativo-confirmacion"
+                >
+                  <p className="m-0 text-sm text-slate-900">
+                    {esPrimero && cobrado === 'estimado'
+                      ? `¿Quitar el escenario base «${nombreVisible}»? «${siguienteNombre}» pasará a ser el 1.º escenario y la nueva base del cobrado estimado.`
+                      : esPrimero
+                        ? `¿Quitar el escenario «${nombreVisible}»? «${siguienteNombre}» pasará al 1.º lugar del orden.`
+                        : `¿Quitar el escenario «${nombreVisible}»?`}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className="comparativo-escenario-btn is-danger"
+                      disabled={disabled}
+                      onClick={() => confirmarEliminacion(escenario, index)}
+                    >
+                      Confirmar eliminación
+                    </button>
+                    <button
+                      type="button"
+                      className="comparativo-escenario-btn"
+                      disabled={disabled}
+                      onClick={() => setConfirmarQuitarId(null)}
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <div className="grid min-w-0 gap-3 sm:grid-cols-2">
                 <CaseInput
@@ -344,7 +540,7 @@ export function EscenariosEditor({
           type="button"
           className={secondaryButton + ' inline-flex items-center gap-2'}
           disabled={disabled || enMaximo}
-          onClick={() => onChange(agregarEscenario(escenarios))}
+          onClick={agregar}
         >
           <Plus aria-hidden="true" size={16} /> Agregar escenario
         </button>

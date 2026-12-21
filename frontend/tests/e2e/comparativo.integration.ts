@@ -86,12 +86,16 @@ test('edita escenarios, cambia la base estimada y respeta el límite de 8 contra
   await page.getByRole('button', { name: 'Duplicar o editar estos escenarios' }).click()
   await expect(page.getByText('4 de 8 escenarios')).toBeVisible()
 
-  // Deja 2 escenarios y mueve ISBIC al 1.º lugar (cambia la base estimada).
+  // Deja 2 escenarios (con confirmación de eliminación) y mueve ISBIC al 1.º lugar (cambia la base estimada).
   await page.getByRole('button', { name: 'Quitar escenario ISBIC y Ley 27.426 hasta 06/2024' }).click()
+  await page.getByRole('region', { name: 'Confirmar eliminación de ISBIC y Ley 27.426 hasta 06/2024' })
+    .getByRole('button', { name: 'Confirmar eliminación' }).click()
   await page.getByRole('button', { name: 'Quitar escenario ISBIC y Ley 27.426 en 2020' }).click()
+  await page.getByRole('region', { name: 'Confirmar eliminación de ISBIC y Ley 27.426 en 2020' })
+    .getByRole('button', { name: 'Confirmar eliminación' }).click()
   const lista = page.getByRole('list', { name: 'Lista de escenarios personalizados' })
   await lista.getByRole('listitem').nth(1).getByRole('button', { name: 'Usar como base' }).click()
-  await expect(page.getByRole('status').filter({ hasText: /La base estimada pasó de/ })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: /Reemplazaste la base estimada/ })).toBeVisible()
 
   const respDos = page.waitForResponse((r) => r.url().endsWith('/v1/comparativo') && r.request().method() === 'POST')
   await page.getByRole('button', { name: 'Comparar escenarios' }).click()
@@ -105,6 +109,8 @@ test('edita escenarios, cambia la base estimada y respeta el límite de 8 contra
 
   // Lleva a 1 escenario y comprueba 200 OK.
   await page.getByRole('button', { name: 'Quitar escenario Cálculo legal' }).click()
+  await page.getByRole('region', { name: 'Confirmar eliminación de Cálculo legal' })
+    .getByRole('button', { name: 'Confirmar eliminación' }).click()
   await expect(page.getByText('1 de 8 escenarios')).toBeVisible()
   const respUno = page.waitForResponse((r) => r.url().endsWith('/v1/comparativo') && r.request().method() === 'POST')
   await page.getByRole('button', { name: 'Comparar escenarios' }).click()

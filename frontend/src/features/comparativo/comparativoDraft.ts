@@ -25,10 +25,22 @@ export type EscenarioBorrador = {
   movilidad_regimen_especial?: boolean
 }
 
+export type TipoCambioBase = 'ninguno' | 'reemplazada' | 'contenido_editado'
+
+export type BaseReferencia = {
+  id: number
+  nombre: string
+  criterio_actualizacion: CriterioEscenario
+  tope_haber_maximo: boolean
+  tramos_sentencia: CourtInterval[]
+  movilidad_regimen_especial?: boolean
+}
+
 export type EstadoBaseEstimada = {
   activa: boolean
   nombreBase: string
   cambioDeBase: boolean
+  tipoCambio: TipoCambioBase
   aviso?: string
   nota?: string
 }
@@ -46,7 +58,11 @@ export type ComparativoBorrador = {
   modoEscenarios?: ModoEscenarios
   /** Alternativas editables enviadas en `escenarios` cuando `modoEscenarios === 'personalizado'`. */
   escenarios?: EscenarioBorrador[]
-  /** Nombre del 1.º escenario al iniciar la edición, para advertir si cambia la base estimada. */
+  /** Referencia estable de la base original (por `id` no reutilizable y contenido funcional). */
+  base_referencia?: BaseReferencia
+  /** Contador monótono para no reutilizar `id` de escenarios eliminados. */
+  siguiente_id?: number
+  /** Campo legado de solo lectura para borradores anteriores a `base_referencia`. */
   base_inicial?: string
 }
 
@@ -58,8 +74,39 @@ export function normalizarNombreEscenario(nombre: string): string {
   return nombre.trim().toLocaleLowerCase('es-AR')
 }
 
-function siguienteId(items: readonly { id?: number }[]): number {
-  return Math.max(0, ...items.map(({ id }) => id ?? 0)) + 1
+export function siguienteIdEscenario(
+  items: readonly { id?: number }[],
+  ultimoId = 0,
+  baseId = 0,
+): number {
+  return Math.max(ultimoId, baseId, ...items.map(({ id }) => id ?? 0)) + 1
+}
+
+function clonarTramoSinId(tramo: CourtInterval | CourtIntervalRow | components['schemas']['TramoMovilidad']): CourtInterval {
+  const ajustes = tramo.ajustes?.map(({ periodo, porcentaje }) => ({
+    periodo,
+    porcentaje: porcentaje.trim().replace(',', '.'),
+  }))
+  return {
+    desde: tramo.desde,
+    hasta: tramo.hasta,
+    formula: tramo.formula,
+    ...(tramo.indice_badaro ? { indice_badaro: tramo.indice_badaro } : {}),
+    ...(tramo.norma !== undefined ? { norma: tramo.norma } : {}),
+    ...(tramo.fuente !== undefined ? { fuente: tramo.fuente } : {}),
+    ...(ajustes ? { ajustes } : {}),
+  }
+}
+
+export function crearBaseReferencia(escenario: EscenarioBorrador): BaseReferencia {
+  return {
+    id: escenario.id,
+    nombre: escenario.nombre.trim() || 'Escenario 1',
+    criterio_actualizacion: escenario.criterio_actualizacion,
+    tope_haber_maximo: escenario.tope_haber_maximo,
+    tramos_sentencia: escenario.tramos_sentencia.map(clonarTramoSinId),
+    ...(escenario.movilidad_regimen_especial ? { movilidad_regimen_especial: true } : {}),
+  }
 }
 
 function clonarTramo(tramo: CourtInterval | CourtIntervalRow, id: number): CourtIntervalRow {
@@ -81,9 +128,9 @@ function clonarTramo(tramo: CourtInterval | CourtIntervalRow, id: number): Court
 }
 
 /** Convierte los escenarios propuestos por la API en un borrador editable respetando su orden. */
-export function escenariosDesdeResultado(resultado: ComparativoResultado): EscenarioBorrador[] {
+export function escenariosDesdeResultado(resultado: ComparativoResultado, idInicial = 1): EscenarioBorrador[] {
   return resultado.escenarios.slice(0, MAX_ESCENARIOS).map((escenario, index) => ({
-    id: index + 1,
+    id: idInicial + index,
     nombre: escenario.nombre,
     criterio_actualizacion: escenario.criterio_actualizacion,
     tope_haber_maximo: escenario.tope_haber_maximo,
@@ -95,10 +142,10 @@ export function escenariosDesdeResultado(resultado: ComparativoResultado): Escen
 }
 
 /** Escenario inicial cuando se personaliza antes de ejecutar la propuesta automática. */
-export function escenariosIniciales(): EscenarioBorrador[] {
+export function escenariosIniciales(idInicial = 1): EscenarioBorrador[] {
   return [
     {
-      id: 1,
+      id: idInicial,
       nombre: 'Cálculo legal',
       criterio_actualizacion: 'oficial',
       tope_haber_maximo: true,
@@ -125,13 +172,17 @@ export function sugerirNombreUnico(
 }
 
 /** Duplica un escenario justo debajo del original sin desplazar la base ni superar 8. */
-export function duplicarEscenario(lista: readonly EscenarioBorrador[], id: number): EscenarioBorrador[] {
+export function duplicarEscenario(
+  lista: readonly EscenarioBorrador[],
+  id: number,
+  nuevoId?: number,
+): EscenarioBorrador[] {
   if (lista.length >= MAX_ESCENARIOS) return [...lista]
   const indice = lista.findIndex((item) => item.id === id)
   if (indice === -1) return [...lista]
   const origen = lista[indice]
   const copia: EscenarioBorrador = {
-    id: siguienteId(lista),
+    id: nuevoId ?? siguienteIdEscenario(lista),
     nombre: sugerirNombreUnico(origen.nombre, lista),
     criterio_actualizacion: origen.criterio_actualizacion,
     tope_haber_maximo: origen.tope_haber_maximo,
@@ -142,7 +193,10 @@ export function duplicarEscenario(lista: readonly EscenarioBorrador[], id: numbe
 }
 
 /** Agrega una nueva alternativa al final, sin superar 8. */
-export function agregarEscenario(lista: readonly EscenarioBorrador[]): EscenarioBorrador[] {
+export function agregarEscenario(
+  lista: readonly EscenarioBorrador[],
+  nuevoId?: number,
+): EscenarioBorrador[] {
   if (lista.length >= MAX_ESCENARIOS) return [...lista]
   const usados = new Set(lista.map((item) => normalizarNombreEscenario(item.nombre)))
   let numero = lista.length + 1
@@ -154,7 +208,7 @@ export function agregarEscenario(lista: readonly EscenarioBorrador[]): Escenario
   return [
     ...lista,
     {
-      id: siguienteId(lista),
+      id: nuevoId ?? siguienteIdEscenario(lista),
       nombre,
       criterio_actualizacion: 'oficial',
       tope_haber_maximo: true,
@@ -187,41 +241,115 @@ export function quitarEscenario(lista: readonly EscenarioBorrador[], id: number)
   return lista.filter((item) => item.id !== id)
 }
 
-/** Informa qué escenario define la referencia estimada y advierte cuando cambia. */
+function mismoContenidoEscenario(
+  actual: Pick<EscenarioBorrador, 'criterio_actualizacion' | 'tope_haber_maximo' | 'tramos_sentencia' | 'movilidad_regimen_especial'>,
+  referencia: Pick<BaseReferencia, 'criterio_actualizacion' | 'tope_haber_maximo' | 'tramos_sentencia' | 'movilidad_regimen_especial'>,
+): boolean {
+  if (actual.criterio_actualizacion !== referencia.criterio_actualizacion) return false
+  if (actual.tope_haber_maximo !== referencia.tope_haber_maximo) return false
+  if (Boolean(actual.movilidad_regimen_especial) !== Boolean(referencia.movilidad_regimen_especial)) return false
+  return JSON.stringify(actual.tramos_sentencia.map(normalizarTramoComparacion))
+    === JSON.stringify(referencia.tramos_sentencia.map(normalizarTramoComparacion))
+}
+
+/** Informa qué escenario define la referencia estimada, distinguiendo renombre, reemplazo y edición de contenido. */
 export function estadoBaseEstimada(borrador: ComparativoBorrador): EstadoBaseEstimada {
   if (borrador.modoEscenarios !== 'personalizado' || !borrador.escenarios?.length) {
-    return { activa: false, nombreBase: 'Cálculo legal', cambioDeBase: false }
+    return { activa: false, nombreBase: 'Cálculo legal', cambioDeBase: false, tipoCambio: 'ninguno' }
   }
   const primero = borrador.escenarios[0]
   const nombreBase = primero.nombre.trim() || 'Escenario 1'
-  const nombreOriginal = borrador.base_inicial?.trim() || 'Cálculo legal'
 
   if (borrador.cobrado === 'liquidacion') {
     return {
       activa: false,
       nombreBase,
       cambioDeBase: false,
+      tipoCambio: 'ninguno',
       nota: 'Con haberes cargados en Liquidación, todos los escenarios se comparan contra esos recibos; el orden solo define cómo aparecen en la tabla y el gráfico.',
     }
   }
 
-  const reemplazada = normalizarNombreEscenario(nombreBase) !== normalizarNombreEscenario(nombreOriginal)
+  const ref = borrador.base_referencia
   const usaIsbic = primero.criterio_actualizacion === 'judicial_isbic'
   const tieneAjustesJudiciales = !primero.tope_haber_maximo
     || primero.tramos_sentencia.length > 0
     || Boolean(primero.movilidad_regimen_especial)
 
-  if (reemplazada || usaIsbic || tieneAjustesJudiciales) {
-    const partes: string[] = []
+  if (ref) {
+    const reemplazada = primero.id !== ref.id
     if (reemplazada) {
-      partes.push(
-        `La base estimada pasó de «${nombreOriginal}» a «${nombreBase}»: todas las diferencias y retroactivos se recalcularán contra ese 1.º escenario.`,
-      )
-    } else {
-      partes.push(
-        `Se modificó el 1.º escenario («${nombreBase}»), que estima lo que pagó ANSES: todas las diferencias y retroactivos se recalcularán contra él.`,
-      )
+      const mismoNombre = normalizarNombreEscenario(nombreBase) === normalizarNombreEscenario(ref.nombre)
+      const partes = [
+        mismoNombre
+          ? `Reemplazaste el escenario base original por otra alternativa (aunque conserve el nombre «${nombreBase}»): todas las diferencias y retroactivos se recalcularán contra este nuevo 1.º escenario.`
+          : `Reemplazaste la base estimada: ahora «${nombreBase}» (en lugar de «${ref.nombre}») define lo que se estima que pagó ANSES. Todas las diferencias y retroactivos se recalcularán contra este nuevo 1.º escenario.`,
+      ]
+      if (usaIsbic) {
+        partes.push('Al usar el criterio judicial ISBIC en la base, el haber estimado como pagado por ANSES sube.')
+      }
+      if (tieneAjustesJudiciales) {
+        partes.push(
+          'Para estimar lo cobrado, el motor toma solo el haber inicial con topes del 1.º escenario movido con la movilidad legal (sin sus tramos de sentencia ni quitar el tope).',
+        )
+      }
+      return {
+        activa: true,
+        nombreBase,
+        cambioDeBase: true,
+        tipoCambio: 'reemplazada',
+        aviso: partes.join(' '),
+      }
     }
+
+    if (!mismoContenidoEscenario(primero, ref)) {
+      const partes = [
+        `Se editó el contenido del escenario base («${nombreBase}»), que estima lo que pagó ANSES: todas las diferencias y retroactivos se recalcularán contra este ajuste.`,
+      ]
+      if (primero.criterio_actualizacion !== ref.criterio_actualizacion) {
+        partes.push(
+          usaIsbic
+            ? 'Al cambiar a criterio judicial ISBIC en la base, el haber estimado como pagado por ANSES sube.'
+            : 'Al volver a coeficientes oficiales en la base, el haber estimado como pagado por ANSES baja.',
+        )
+      }
+      if (
+        primero.tope_haber_maximo !== ref.tope_haber_maximo
+        || Boolean(primero.movilidad_regimen_especial) !== Boolean(ref.movilidad_regimen_especial)
+        || JSON.stringify(primero.tramos_sentencia.map(normalizarTramoComparacion))
+          !== JSON.stringify(ref.tramos_sentencia.map(normalizarTramoComparacion))
+      ) {
+        partes.push(
+          'Para estimar lo cobrado, el motor toma solo el haber inicial con topes del 1.º escenario movido con la movilidad legal (sin sus tramos de sentencia ni quitar el tope).',
+        )
+      }
+      return {
+        activa: true,
+        nombreBase,
+        cambioDeBase: true,
+        tipoCambio: 'contenido_editado',
+        aviso: partes.join(' '),
+      }
+    }
+
+    return {
+      activa: true,
+      nombreBase,
+      cambioDeBase: false,
+      tipoCambio: 'ninguno',
+      nota: `Sin haberes cargados, el 1.º escenario («${nombreBase}») estima lo que pagó ANSES (haber inicial con topes y movilidad legal). Si movés otro escenario al primer lugar, cambiará la referencia.`,
+    }
+  }
+
+  // Compatibilidad con borradores legados guardados sin `base_referencia`.
+  const nombreOriginal = borrador.base_inicial?.trim() || 'Cálculo legal'
+  const reemplazadaLegada = normalizarNombreEscenario(nombreBase) !== normalizarNombreEscenario(nombreOriginal)
+  if (reemplazadaLegada || usaIsbic || tieneAjustesJudiciales) {
+    const partes = [
+      reemplazadaLegada
+        ? `La base estimada pasó de «${nombreOriginal}» a «${nombreBase}»: todas las diferencias y retroactivos se recalcularán contra ese 1.º escenario.`
+        : `Se editó el contenido del escenario base («${nombreBase}»), que estima lo que pagó ANSES: todas las diferencias y retroactivos se recalcularán contra este ajuste.`,
+    ]
     if (usaIsbic) {
       partes.push('Al usar el criterio judicial ISBIC en la base, el haber estimado como pagado por ANSES sube.')
     }
@@ -234,6 +362,7 @@ export function estadoBaseEstimada(borrador: ComparativoBorrador): EstadoBaseEst
       activa: true,
       nombreBase,
       cambioDeBase: true,
+      tipoCambio: reemplazadaLegada ? 'reemplazada' : 'contenido_editado',
       aviso: partes.join(' '),
     }
   }
@@ -242,6 +371,7 @@ export function estadoBaseEstimada(borrador: ComparativoBorrador): EstadoBaseEst
     activa: true,
     nombreBase,
     cambioDeBase: false,
+    tipoCambio: 'ninguno',
     nota: `Sin haberes cargados, el 1.º escenario («${nombreBase}») estima lo que pagó ANSES (haber inicial con topes y movilidad legal). Si movés otro escenario al primer lugar, cambiará la referencia.`,
   }
 }
@@ -410,6 +540,59 @@ export function escenariosDesactualizados(
     tramos_sentencia: (e.tramos_sentencia ?? []).map(normalizarTramoComparacion),
   })
   return JSON.stringify(actuales.map(normalizarActual)) !== JSON.stringify(enviados.map(normalizarEnviado))
+}
+
+const PERIODO_CARGO = /^\d{4}-(0[1-9]|1[0-2])$/
+const MONTO_CARGO = /^\d+(?:[.,]\d{1,2})?$/
+
+function normalizarMontoCargo(valor?: string): string {
+  const limpio = (valor ?? '').trim()
+  if (!MONTO_CARGO.test(limpio)) return limpio
+  const [entero, decimales = ''] = limpio.split(/[.,]/)
+  return `${entero}.${decimales.padEnd(2, '0')}`
+}
+
+/** Detecta si la serie del cargo cambió respecto de la última solicitud del comparativo. */
+export function serieCargoDesactualizada(
+  serieActual: readonly { periodo: string; monto: string }[],
+  solicitudGuardada?: ComparativoSolicitud,
+): boolean {
+  if (!solicitudGuardada) return false
+  const actuales = serieActual
+    .filter((fila) => fila.periodo.trim() !== '' || fila.monto.trim() !== '')
+    .map((fila) => ({
+      periodo: fila.periodo.trim(),
+      monto: PERIODO_CARGO.test(fila.periodo.trim()) ? normalizarMontoCargo(fila.monto) : fila.monto.trim(),
+    }))
+  const enviados = (solicitudGuardada.remuneraciones_cargo ?? []).map((fila) => ({
+    periodo: fila.periodo.trim(),
+    monto: normalizarMontoCargo(fila.monto),
+  }))
+  return JSON.stringify(actuales) !== JSON.stringify(enviados)
+}
+
+export type EstadoPropuestaInput = {
+  resultado?: ComparativoResultado
+  solicitudGuardada?: ComparativoSolicitud
+  desactualizado: boolean
+}
+
+export type MotivoSinPropuesta = 'personalizada' | 'desactualizada'
+
+export function motivoSinPropuestaVigente({
+  resultado,
+  solicitudGuardada,
+  desactualizado,
+}: EstadoPropuestaInput): MotivoSinPropuesta | undefined {
+  if (!resultado) return undefined
+  if (solicitudGuardada?.escenarios?.length) return 'personalizada'
+  if (desactualizado) return 'desactualizada'
+  return undefined
+}
+
+export function tienePropuestaAutomaticaVigente(input: EstadoPropuestaInput): boolean {
+  if (!input.resultado) return false
+  return motivoSinPropuestaVigente(input) === undefined
 }
 
 /**

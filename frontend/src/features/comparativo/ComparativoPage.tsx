@@ -29,10 +29,11 @@ import { SerieDelCargo } from '../movilidad/RegimenMovilFields'
 import { ComparativoResults } from './ComparativoResults'
 import { EscenariosEditor } from './EscenariosEditor'
 import {
-  armarSolicitud, borradorConLiquidacion, borradorVacio, escenariosDesdeResultado, escenariosDesactualizados,
-  escenariosIniciales, estadoBaseEstimada, regimenDelCaso, validarBorrador,
-  type ComparativoBorrador, type ComparativoResultado, type ComparativoSolicitud, type EscenarioBorrador,
-  type HaberInicialSolicitud,
+  armarSolicitud, borradorConLiquidacion, borradorVacio, crearBaseReferencia, escenariosDesdeResultado,
+  escenariosDesactualizados, escenariosIniciales, estadoBaseEstimada, motivoSinPropuestaVigente, regimenDelCaso,
+  serieCargoDesactualizada, siguienteIdEscenario, tienePropuestaAutomaticaVigente, validarBorrador,
+  type BaseReferencia, type ComparativoBorrador, type ComparativoResultado, type ComparativoSolicitud,
+  type EscenarioBorrador, type HaberInicialSolicitud,
 } from './comparativoDraft'
 
 import { ResumenDeDatos } from '../traspasos/ResumenDeDatos'
@@ -58,6 +59,12 @@ export function ComparativoPage() {
   const [solicitudGuardada, setSolicitud] = useCaseField<ComparativoSolicitud | undefined>('comparativo.solicitud', undefined)
   const markStage = useMarkStage()
   const [errores, setErrores] = useState<Record<string, string>>({})
+  const [descarteAutomatico, setDescarteAutomatico] = useState<{
+    escenarios: EscenarioBorrador[]
+    base_referencia?: BaseReferencia
+    base_inicial?: string
+    siguiente_id?: number
+  } | null>(null)
 
   // El caso tal como se calculó el haber; si todavía no se calculó, la solicitud que armó la carga.
   const casoCalculado = solicitudRevisable(calculo?.request)
@@ -74,9 +81,15 @@ export function ComparativoPage() {
   const modoEscenarios = borrador.modoEscenarios ?? 'automatico'
   const escenariosEditables = borrador.escenarios ?? []
   const estadoBase = estadoBaseEstimada(borrador)
-  const escenariosCambiaron = Boolean(guardado) && escenariosDesactualizados(borrador, solicitudGuardada)
-  const motivoDesactualizado = desactualizado?.motivo ?? (escenariosCambiaron ? 'Cambiaron los escenarios de la comparación.' : undefined)
   const { regimen, simultaneidad, prorrata } = regimenDelCaso(caso, calculo?.result)
+  const escenariosCambiaron = Boolean(guardado) && escenariosDesactualizados(borrador, solicitudGuardada)
+  const serieCambiada = Boolean(guardado && regimen) && serieCargoDesactualizada(serie, solicitudGuardada)
+  const motivoDesactualizado = desactualizado?.motivo
+    ?? (escenariosCambiaron
+      ? 'Cambiaron los escenarios de la comparación.'
+      : serieCambiada
+        ? 'Cambió la remuneración del cargo.'
+        : undefined)
   const pago = avisoDePago(caso?.regimen)
   // El último mes que se compara: el de lo cobrado o el de la liquidación. Sin ninguno de los dos, lo fija la API.
   const hasta = borrador.cobrado === 'liquidacion' && haberes.validos.length > 0
@@ -112,11 +125,22 @@ export function ComparativoPage() {
       })
       setGuardado(data)
       setSolicitud(body)
+      setDescarteAutomatico(null)
       markStage('comparacion', '/comparativo', data.version_datos)
     },
   })
   const errorApi = comparacion.data?.error
   const resultado = comparacion.data?.data ?? (comparacion.isIdle ? guardado : undefined)
+  const propuestaAutomaticaVigente = tienePropuestaAutomaticaVigente({
+    resultado,
+    solicitudGuardada,
+    desactualizado: Boolean(motivoDesactualizado),
+  })
+  const motivoSinPropuesta = motivoSinPropuestaVigente({
+    resultado,
+    solicitudGuardada,
+    desactualizado: Boolean(motivoDesactualizado),
+  })
 
   function editar(cambio: Partial<ComparativoBorrador>) {
     setBorrador({ ...borrador, ...cambio, propio: true })
@@ -128,35 +152,85 @@ export function ComparativoPage() {
   }
 
   function personalizarDesdePropuesta() {
-    if (!resultado) return
-    const lista = escenariosDesdeResultado(resultado)
+    if (!resultado || !propuestaAutomaticaVigente) return
+    const idInicial = siguienteIdEscenario(escenariosEditables, borrador.siguiente_id, borrador.base_referencia?.id)
+    const lista = escenariosDesdeResultado(resultado, idInicial)
+    const inicial = lista.length > 0 ? lista : escenariosIniciales(idInicial)
+    const baseRef = crearBaseReferencia(inicial[0])
+    setDescarteAutomatico(null)
     editar({
       modoEscenarios: 'personalizado',
-      escenarios: lista.length > 0 ? lista : escenariosIniciales(),
-      base_inicial: lista[0]?.nombre ?? 'Cálculo legal',
+      escenarios: inicial,
+      base_referencia: baseRef,
+      base_inicial: baseRef.nombre,
+      siguiente_id: Math.max(borrador.siguiente_id ?? 0, ...inicial.map((item) => item.id)),
     })
     enfocarEditor()
   }
 
   function personalizarNuevo() {
-    const lista = escenariosIniciales()
+    const idInicial = siguienteIdEscenario(escenariosEditables, borrador.siguiente_id, borrador.base_referencia?.id)
+    const lista = escenariosIniciales(idInicial)
+    const baseRef = crearBaseReferencia(lista[0])
+    setDescarteAutomatico(null)
     editar({
       modoEscenarios: 'personalizado',
       escenarios: lista,
-      base_inicial: lista[0]?.nombre ?? 'Cálculo legal',
+      base_referencia: baseRef,
+      base_inicial: baseRef.nombre,
+      siguiente_id: Math.max(borrador.siguiente_id ?? 0, ...lista.map((item) => item.id)),
     })
   }
 
   function volverAutomatico() {
+    const ultimoId = Math.max(
+      borrador.siguiente_id ?? 0,
+      borrador.base_referencia?.id ?? 0,
+      ...escenariosEditables.map((item) => item.id),
+    )
+    if (escenariosEditables.length > 0) {
+      setDescarteAutomatico({
+        escenarios: escenariosEditables,
+        base_referencia: borrador.base_referencia,
+        base_inicial: borrador.base_inicial,
+        siguiente_id: ultimoId,
+      })
+    }
     editar({
       modoEscenarios: 'automatico',
       escenarios: undefined,
+      base_referencia: undefined,
       base_inicial: undefined,
+      siguiente_id: ultimoId,
     })
   }
 
-  function actualizarEscenarios(escenarios: EscenarioBorrador[]) {
-    editar({ modoEscenarios: 'personalizado', escenarios })
+  function recuperarDescarteAutomatico() {
+    if (!descarteAutomatico) return
+    const ultimoId = Math.max(
+      borrador.siguiente_id ?? 0,
+      descarteAutomatico.siguiente_id ?? 0,
+      descarteAutomatico.base_referencia?.id ?? 0,
+      ...descarteAutomatico.escenarios.map((item) => item.id),
+    )
+    setDescarteAutomatico(null)
+    editar({
+      modoEscenarios: 'personalizado',
+      escenarios: descarteAutomatico.escenarios,
+      base_referencia: descarteAutomatico.base_referencia,
+      base_inicial: descarteAutomatico.base_inicial,
+      siguiente_id: ultimoId,
+    })
+  }
+
+  function actualizarEscenarios(escenarios: EscenarioBorrador[], siguienteId?: number) {
+    const ultimoId = Math.max(
+      borrador.siguiente_id ?? 0,
+      siguienteId ?? 0,
+      borrador.base_referencia?.id ?? 0,
+      ...escenarios.map((item) => item.id),
+    )
+    editar({ modoEscenarios: 'personalizado', escenarios, siguiente_id: ultimoId })
   }
 
   function enviar(event: FormEvent<HTMLFormElement>) {
@@ -324,12 +398,17 @@ export function ComparativoPage() {
             estadoBase={estadoBase}
             regimen={regimen}
             tieneSerieCargo={Boolean(regimen && serie.length > 0)}
-            tieneResultado={Boolean(resultado)}
+            propuestaAutomaticaVigente={propuestaAutomaticaVigente}
+            motivoSinPropuesta={motivoSinPropuesta}
+            siguienteId={borrador.siguiente_id ?? 0}
+            baseReferenciaId={borrador.base_referencia?.id}
+            descarteAutomaticoDisponible={descarteAutomatico?.escenarios.length ?? 0}
             disabled={comparacion.isPending}
             errores={errores}
             onPersonalizarDesdePropuesta={personalizarDesdePropuesta}
             onPersonalizarNuevo={personalizarNuevo}
             onVolverAutomatico={volverAutomatico}
+            onRecuperarDescarteAutomatico={recuperarDescarteAutomatico}
             onChange={actualizarEscenarios}
           />
           {errorApi && (isNoData(errorApi) ? (
@@ -380,7 +459,7 @@ export function ComparativoPage() {
             resultado={resultado}
             caso={{ regimen, calculo }}
             desactualizado={Boolean(motivoDesactualizado)}
-            onPersonalizarPropuesta={modoEscenarios === 'automatico' ? personalizarDesdePropuesta : undefined}
+            onPersonalizarPropuesta={modoEscenarios === 'automatico' && propuestaAutomaticaVigente ? personalizarDesdePropuesta : undefined}
           />
         </>
       )}
