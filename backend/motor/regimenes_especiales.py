@@ -20,7 +20,7 @@ orden del cálculo está en el contrato (esquema Regimen):
 """
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 
@@ -126,6 +126,8 @@ HORAS_SIMULTANEIDAD = 20
 MESES_MEJOR_CARGO = 60
 MESES_CARGO_UNIVERSITARIO = 60
 MESES_CARGO_INVESTIGADOR = 24
+MESES_CARGO_DOCENTE = 12
+"""Circular PREV-11-51 de ANSES, acápite d: meses continuos en el cargo al cese."""
 MESES_PROMEDIO = 120
 SIMULTANEIDAD_POR_ANIO = Decimal("2.7333")
 """Ley 26.508 art. 1 inc. b y Res. SSS 33/2009 anexo art. 1 inc. b: «el 2.7333% del 82% del mejor
@@ -743,6 +745,54 @@ def base_docente(
     return Base(valor, tuple(pasos), None)
 
 
+def aviso_12_meses(cargos: tuple[CargoEspecial, ...], cese: date) -> str | None:
+    """La base que tomaría ANSES si un cargo al cese no llega a 12 meses continuos (T-185).
+
+    La circular PREV-11-51 (acápite d) toma entonces «el cargo inmediato anterior desempeñado por
+    dicho tiempo», por el decreto reglamentario de la Ley 22.955. La Ley 24.016 art. 4 y la Res. SSS
+    33/2005 art. 7 toman los cargos al cese sin ese mínimo: el haber sigue la ley y esto se avisa.
+    """
+    corridas = _corridas(cargos)
+    al_cese = sorted((c for c in corridas if c.fin == _mes(cese)), key=lambda c: c.inicio)
+    cortos = [c for c in al_cese if c.meses < MESES_CARGO_DOCENTE]
+    if not cortos:
+        return None
+    criterios.aplicar(criterios.DOCENTE_12_MESES_EN_EL_CARGO)
+    anteriores = sorted(
+        (c for c in corridas if c not in al_cese and c.meses >= MESES_CARGO_DOCENTE),
+        key=lambda c: c.fin,
+        reverse=True,
+    )
+    reemplazos = []
+    for corto in cortos:
+        previo = next((c for c in anteriores if c.inicio < corto.inicio), None)
+        if previo is not None:
+            anteriores.remove(previo)
+            reemplazos.append(previo)
+    tienen = " y ".join(
+        f"{c.cargo} ({c.meses} {'mes' if c.meses == 1 else 'meses'})" for c in cortos
+    )
+    texto = (
+        f"No llega a 12 meses continuos al cese: {tienen}. La circular PREV-11-51 de ANSES toma en "
+        "ese caso el cargo inmediato anterior que los tenga"
+    )
+    if len(reemplazos) < len(cortos):
+        texto += ", y no hay uno cargado para cada cargo corto: cargalo para ver qué base tomaría. "
+    else:
+        base = sum((c.remuneracion for c in al_cese), Decimal(0))
+        suya = sum((c.remuneracion for c in [*al_cese, *reemplazos] if c not in cortos), Decimal(0))
+        p = DEFINICIONES["docente"].porcentaje / 100
+        texto += (
+            f" ({', '.join(c.cargo for c in reemplazos)}): la base sería {formato.pesos(suya)} y "
+            f"el 82 %, {formato.pesos(formato.redondear(suya * p))}, en lugar de "
+            f"{formato.pesos(base)} y {formato.pesos(formato.redondear(base * p))}. "
+        )
+    return texto + (
+        "Iusia toma el cargo al cese, porque la Ley 24.016 art. 4 y la Res. SSS 33/2005 art. 7 no "
+        "piden ese mínimo."
+    )
+
+
 def _base_universitario(cargos: tuple[CargoEspecial, ...], cese: date, norma: str) -> Base:
     """Res. SSS 33/2009 anexo art. 1 inc. b: los cargos al cese con 60 meses o, si ninguno los
     tiene, el promedio de los últimos 60 meses (Circular GP 11/11 de ANSES)."""
@@ -948,6 +998,8 @@ def _base(s: SolicitudHaberInicial, datos: DatosRegimenEspecial, definicion: Def
         )
     if s.regimen == "docente":
         base = base_docente(datos.cargos, s.fecha_cese, definicion.norma)
+        if (aviso := aviso_12_meses(datos.cargos, s.fecha_cese)) is not None:
+            base = replace(base, advertencias=(*base.advertencias, aviso))
     elif s.regimen == "docente_universitario":
         base = _base_universitario(datos.cargos, s.fecha_cese, definicion.norma)
     elif s.regimen == "investigador":

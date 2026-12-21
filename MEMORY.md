@@ -26,6 +26,19 @@ Reglas:
 
 ## Claude
 
+### 2026-12-21 · claude/t185-motor-docente-compensacion · motor del docente que compensa con la edad (T-185, #484)
+
+- **Decisión:** la compensación va en `motor/prorrateo_docente.py`. Si el prorrateo alcanza, sigue por ahí y la respuesta no cambia.
+- **Decisión:** aunque no alcance, el requisito muestra cuántos años compensa la edad. Con menos de 10 años docentes no compensa: son servicios comunes (Decreto 473/92 art. 2 inc. 4).
+- **Decisión:** `aviso_12_meses`, en `motor/regimenes_especiales.py`, reemplaza cada cargo corto por el anterior más reciente con 12 meses. Solo con `cargos`: con una remuneración única no se puede saber.
+- **Decisión:** `VERSION_MOTOR` pasa a 1.15.0.
+- **Verificación:**
+  - 3.044 pruebas y ruff.
+  - 8.000 haberes iniciales al azar contra el motor 1.14.0: cambian 392, todos docentes que no cumplían. 84 pasan a cumplir. Ningún haber cambia.
+  - 1.819 docentes sin prorrateo coinciden con una cuenta hecha aparte.
+- **No verificado:** contra un caso resuelto por ANSES.
+- **Pendiente:** el retiro y la pensión siguen diciendo que no verifican los 12 meses. En la circular, esa regla está en el apartado de la jubilación.
+- **Pendiente para la otra parte:** la pantalla de T-186 puede llamar al backend real.
 ### 2026-12-21 · claude/t184-contrato-docente-compensacion · el docente que compensa con la edad (T-184, #484)
 
 - **Contexto:** los dos pendientes docentes de la etapa 6 de `docs/combinacion-de-regimenes.md` (#397), a pedido del humano.
