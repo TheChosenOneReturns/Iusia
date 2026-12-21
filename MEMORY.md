@@ -3241,6 +3241,14 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-21 · antigravity/e3-01-escenarios · E3-01 (local, sin PR ni push)
+
+- **E3-01.** Con **E2-07** abierto y pendiente de dictamen profesional, se implementa en local el editor de escenarios de **Comparar escenarios** (base `926168b`), sin cambios en `backend/` ni `contracts/`.
+- **Cambios.** `comparativoDraft.ts` suma campos opcionales compatibles (`modoEscenarios`, `escenarios`, `base_inicial`), helpers puros (partir de propuesta, duplicar con nombres únicos hasta 80 caracteres, agregar, quitar, reordenar, fijar base), validación estricta (1–8 escenarios, nombres únicos sin distinguir mayúsculas/espacios, tramos con `courtIntervalSchema`, restricciones de régimen especial), serialización sin `id` internos y `escenariosDesactualizados`. `EscenariosEditor.tsx` vive dentro del chunk diferido `ComparativoPage` (**38,65 kB**); `dist/assets/index-FfwNGOVg.js` quedó en **499,94 kB** (< 500 kB).
+- **Claridad y neutralidad.** Con cobrado estimado señala `Base estimada`, advierte al reemplazar o editar el 1.º escenario y oculta los pases a Liquidación si cambiaron los escenarios; con cobrado informado aclara que el orden no cambia los importes. El veredicto separa mayor importe calculado de recomendación profesional.
+- **Verificación.** `typecheck`, `lint`, **868/868** unitarias (`comparativoEscenarios.test.tsx` 10/10), `build`, `sitio:build`, `sitio:revisar`, E2E en Edge contra Prism (**3/3**, `PLAYWRIGHT_PORT=5174`) e integración contra FastAPI real (**4/4**, incluyendo 1, 2, 8 `200 OK`, 9.º `422` y cobrado informado al reordenar), y control visual (1440 px claro/oscuro, 390 px móvil, `overflow: -15`, 0 errores de consola).
+- [Guía](docs/plan-maestro/comparativo-e3-01.md) · [relevo](docs/plan-maestro/relevos/2026-12-21-2007-E3-01.md). Sin push, PR ni comentarios en `#15` por indicación del usuario.
+
 ### 2026-12-21 · antigravity/e2-06-sicam · E2-06
 
 - **E2-06.** Tras el merge de #513 (`707b71c`), Carga del caso y Derecho suman lectura y conciliación local de **SICAM** (Situación de Revista + Detalle de Deuda/Pagos, F.558/A/B/C, PDF combinado, segundo archivo sumado en el diálogo o carga manual), con catálogo histórico reutilizable de categorías y vigencias (`catalogoAutonomos.ts`).

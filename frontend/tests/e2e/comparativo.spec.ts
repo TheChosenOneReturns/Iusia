@@ -48,3 +48,38 @@ test('al cambiar una fecha conserva el aviso al imprimir y retira los pases a Li
   await page.emulateMedia({ media: 'print' })
   await expect(aviso).toBeVisible()
 })
+
+// E3-01 contra Prism: partir de la propuesta automática, duplicar, editar nombre, cambiar base y verificar el payload.
+test('personaliza escenarios desde la propuesta, advierte cambio de base y envía escenarios sin id', async ({ page }) => {
+  await page.goto('/inicio')
+  await abrirEjemplo(page)
+  await page.getByRole('main').getByRole('link', { name: 'Comparar escenarios' }).click()
+  await page.getByRole('button', { name: 'Comparar escenarios' }).click()
+  await expect(page.getByRole('table', { name: 'Escenarios' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Duplicar o editar estos escenarios' }).click()
+  await expect(page.getByText('4 de 8 escenarios')).toBeVisible()
+  await page.getByRole('button', { name: 'Duplicar escenario Cálculo legal' }).click()
+  await expect(page.getByText('5 de 8 escenarios')).toBeVisible()
+
+  const lista = page.getByRole('list', { name: 'Lista de escenarios personalizados' })
+  const tercero = lista.getByRole('listitem').nth(2)
+  await tercero.getByRole('button', { name: 'Usar como base' }).click()
+  await expect(page.getByRole('status').filter({ hasText: /La base estimada pasó de/ })).toBeVisible()
+
+  const primero = lista.getByRole('listitem').first()
+  await primero.getByLabel(/^Nombre/).fill('Base ISBIC editada')
+
+  const pedido = page.waitForRequest((request) => request.url().endsWith('/v1/comparativo') && request.method() === 'POST')
+  await page.getByRole('button', { name: 'Comparar escenarios' }).click()
+  const cuerpo = (await pedido).postDataJSON()
+  expect(cuerpo.escenarios).toHaveLength(5)
+  expect(cuerpo.escenarios[0]).toMatchObject({
+    nombre: 'Base ISBIC editada',
+    criterio_actualizacion: 'judicial_isbic',
+    tope_haber_maximo: true,
+    tramos_sentencia: [],
+  })
+  expect(Object.keys(cuerpo.escenarios[0])).not.toContain('id')
+  await expect(page.getByText(/No constituye recomendación profesional/)).toBeVisible()
+})

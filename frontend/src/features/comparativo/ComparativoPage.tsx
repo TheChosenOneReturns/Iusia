@@ -27,9 +27,12 @@ import {
 import { avisoDePago, cargoDelCese, leerSerie, mesBaseSinRegla, useSerieDelCargo } from '../movilidad/regimenMovil'
 import { SerieDelCargo } from '../movilidad/RegimenMovilFields'
 import { ComparativoResults } from './ComparativoResults'
+import { EscenariosEditor } from './EscenariosEditor'
 import {
-  armarSolicitud, borradorConLiquidacion, borradorVacio, regimenDelCaso, validarBorrador,
-  type ComparativoBorrador, type ComparativoResultado, type ComparativoSolicitud, type HaberInicialSolicitud,
+  armarSolicitud, borradorConLiquidacion, borradorVacio, escenariosDesdeResultado, escenariosDesactualizados,
+  escenariosIniciales, estadoBaseEstimada, regimenDelCaso, validarBorrador,
+  type ComparativoBorrador, type ComparativoResultado, type ComparativoSolicitud, type EscenarioBorrador,
+  type HaberInicialSolicitud,
 } from './comparativoDraft'
 
 import { ResumenDeDatos } from '../traspasos/ResumenDeDatos'
@@ -52,7 +55,7 @@ export function ComparativoPage() {
   const [serie, setSerie] = useSerieDelCargo()
   const [elegido, setBorrador] = useCaseField<ComparativoBorrador>('comparativo.borrador', borradorVacio)
   const [guardado, setGuardado] = useCaseField<ComparativoResultado | undefined>('comparativo.resultado', undefined)
-  const [, setSolicitud] = useCaseField<ComparativoSolicitud | undefined>('comparativo.solicitud', undefined)
+  const [solicitudGuardada, setSolicitud] = useCaseField<ComparativoSolicitud | undefined>('comparativo.solicitud', undefined)
   const markStage = useMarkStage()
   const [errores, setErrores] = useState<Record<string, string>>({})
 
@@ -68,6 +71,11 @@ export function ComparativoPage() {
   const version = casoCalculado ? calculo?.result?.version_datos : undefined
   const haberes = useMemo(() => revisarCobros(liquidacion, true), [liquidacion])
   const borrador = borradorConLiquidacion(elegido, liquidacion, haberes)
+  const modoEscenarios = borrador.modoEscenarios ?? 'automatico'
+  const escenariosEditables = borrador.escenarios ?? []
+  const estadoBase = estadoBaseEstimada(borrador)
+  const escenariosCambiaron = Boolean(guardado) && escenariosDesactualizados(borrador, solicitudGuardada)
+  const motivoDesactualizado = desactualizado?.motivo ?? (escenariosCambiaron ? 'Cambiaron los escenarios de la comparación.' : undefined)
   const { regimen, simultaneidad, prorrata } = regimenDelCaso(caso, calculo?.result)
   const pago = avisoDePago(caso?.regimen)
   // El último mes que se compara: el de lo cobrado o el de la liquidación. Sin ninguno de los dos, lo fija la API.
@@ -88,7 +96,14 @@ export function ComparativoPage() {
         destino: 'comparativo', origen: body.cobrado ? fuente + ' y Liquidación' : fuente,
         detalle: [
           'Alta ' + formatPeriodo(body.haber_inicial.periodo_alta),
-          body.cobrado ? periodosDe(body.cobrado) : 'Cobros estimados por el motor',
+          body.cobrado
+            ? periodosDe(body.cobrado)
+            : body.escenarios?.length
+              ? `Cobros estimados con «${body.escenarios[0].nombre}»`
+              : 'Cobros estimados por el motor',
+          body.escenarios?.length
+            ? `${body.escenarios.length} ${body.escenarios.length === 1 ? 'escenario' : 'escenarios'} (base: ${body.escenarios[0].nombre})`
+            : undefined,
           body.fecha_reclamo && 'Reclamo ' + formatIsoDate(body.fecha_reclamo),
           body.fecha_liquidacion && 'Liquidación ' + formatIsoDate(body.fecha_liquidacion),
           body.remuneraciones_cargo && 'Serie del cargo',
@@ -108,18 +123,57 @@ export function ComparativoPage() {
     setErrores({})
   }
 
+  function enfocarEditor() {
+    document.getElementById('comparativo-editor-escenarios')?.scrollIntoView?.({ block: 'start' })
+  }
+
+  function personalizarDesdePropuesta() {
+    if (!resultado) return
+    const lista = escenariosDesdeResultado(resultado)
+    editar({
+      modoEscenarios: 'personalizado',
+      escenarios: lista.length > 0 ? lista : escenariosIniciales(),
+      base_inicial: lista[0]?.nombre ?? 'Cálculo legal',
+    })
+    enfocarEditor()
+  }
+
+  function personalizarNuevo() {
+    const lista = escenariosIniciales()
+    editar({
+      modoEscenarios: 'personalizado',
+      escenarios: lista,
+      base_inicial: lista[0]?.nombre ?? 'Cálculo legal',
+    })
+  }
+
+  function volverAutomatico() {
+    editar({
+      modoEscenarios: 'automatico',
+      escenarios: undefined,
+      base_inicial: undefined,
+    })
+  }
+
+  function actualizarEscenarios(escenarios: EscenarioBorrador[]) {
+    editar({ modoEscenarios: 'personalizado', escenarios })
+  }
+
   function enviar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!caso) return
-    const siguientes = validarBorrador(borrador)
+    // La serie del cargo es opcional: sin ella, la API compara los demás escenarios.
+    const conSerie = regimen && serie.length > 0
+    const siguientes = validarBorrador(borrador, {
+      permiteRegimenEspecial: Boolean(regimen),
+      tieneSerieCargo: Boolean(conSerie),
+    })
     if (borrador.cobrado === 'liquidacion' && !haberes.validos.length && !haberes.invalidos) {
       siguientes.cobrado = 'No hay haberes cargados en Liquidación. Cargalos o elegí estimar lo cobrado.'
     }
     if (borrador.cobrado === 'liquidacion' && haberes.invalidos > 0) {
       siguientes.cobrado = `Hay ${haberes.invalidos} ${haberes.invalidos === 1 ? 'haber incompleto' : 'haberes incompletos'} en Liquidación. Corregilos o estimá lo cobrado.`
     }
-    // La serie del cargo es opcional: sin ella, la API compara los demás escenarios.
-    const conSerie = regimen && serie.length > 0
     const cargo = conSerie ? leerSerie(serie, { base: caso.periodo_alta, hasta }) : undefined
     const sinRegla = conSerie ? mesBaseSinRegla(regimen, caso.periodo_alta) : undefined
     if (sinRegla) siguientes.remuneraciones_cargo = sinRegla
@@ -222,8 +276,16 @@ export function ComparativoPage() {
               <input type="radio" name="comparativo-cobrado" className="size-4 accent-accent" checked={borrador.cobrado === 'estimado'}
                 onChange={() => editar({ cobrado: 'estimado' })} />
               <span className="grid gap-0.5">
-                <span className="text-sm font-medium text-slate-900">Estimarlo con el cálculo legal</span>
-                <span className="text-xs text-slate-600">El haber inicial con el índice oficial y los topes, movido con la movilidad legal de cada mes.</span>
+                <span className="text-sm font-medium text-slate-900">
+                  {modoEscenarios === 'personalizado'
+                    ? `Estimarlo con el primer escenario («${estadoBase.nombreBase}»)`
+                    : 'Estimarlo con el cálculo legal'}
+                </span>
+                <span className="text-xs text-slate-600">
+                  {modoEscenarios === 'personalizado'
+                    ? 'El haber inicial con los topes del 1.º escenario, movido con la movilidad legal de cada mes. Cambiar el orden cambia esta referencia.'
+                    : 'El haber inicial con el índice oficial y los topes, movido con la movilidad legal de cada mes.'}
+                </span>
               </span>
             </label>
             <label className="comparativo-opcion" data-desactivada={haberes.validos.length === 0 || undefined}>
@@ -255,6 +317,21 @@ export function ComparativoPage() {
             )}
             {errores.cobrado && <p id="comparativo-cobrado-error" role="alert" className="m-0 text-sm text-danger">{errores.cobrado}</p>}
           </fieldset>
+          <EscenariosEditor
+            modo={modoEscenarios}
+            escenarios={escenariosEditables}
+            cobrado={borrador.cobrado}
+            estadoBase={estadoBase}
+            regimen={regimen}
+            tieneSerieCargo={Boolean(regimen && serie.length > 0)}
+            tieneResultado={Boolean(resultado)}
+            disabled={comparacion.isPending}
+            errores={errores}
+            onPersonalizarDesdePropuesta={personalizarDesdePropuesta}
+            onPersonalizarNuevo={personalizarNuevo}
+            onVolverAutomatico={volverAutomatico}
+            onChange={actualizarEscenarios}
+          />
           {errorApi && (isNoData(errorApi) ? (
             <NoDataNotice suggestion="Si el cese es anterior a 2009, cargá lo que cobró en Liquidación y elegí «Usar los haberes cargados en Liquidación».">
               <p className="m-0">{errorApi.mensaje}</p>
@@ -262,7 +339,7 @@ export function ComparativoPage() {
           ) : (
             <div role="alert" className="callout-banner is-danger m-0 grid gap-1">
               <p className="m-0">{mensajeLegible(errorApi.mensaje)}</p>
-              <DatosRechazados error={errorApi} puedeCorregir={['fecha_reclamo', 'fecha_liquidacion', 'remuneraciones_cargo']}
+              <DatosRechazados error={errorApi} puedeCorregir={['fecha_reclamo', 'fecha_liquidacion', 'remuneraciones_cargo', 'escenarios']}
                 onCorregir={(campo, problema) => setErrores({ [campo]: problema })} enOtraPantalla={dondeSeCorrige} />
               <CodigoSolicitud error={errorApi} />
             </div>
@@ -294,12 +371,17 @@ export function ComparativoPage() {
               lo que cobró: elegí «Usar los haberes cargados en Liquidación» para que el retroactivo sea el del caso.
             </p>
           )}
-          {desactualizado && (
+          {motivoDesactualizado && (
             <p className="callout-banner is-warning m-0" role="status">
-              {desactualizado.motivo} Estos resultados corresponden a la comparación anterior. Volvé a comparar antes de liquidar.
+              {motivoDesactualizado} Estos resultados corresponden a la comparación anterior. Volvé a comparar antes de liquidar.
             </p>
           )}
-          <ComparativoResults resultado={resultado} caso={{ regimen, calculo }} desactualizado={Boolean(desactualizado)} />
+          <ComparativoResults
+            resultado={resultado}
+            caso={{ regimen, calculo }}
+            desactualizado={Boolean(motivoDesactualizado)}
+            onPersonalizarPropuesta={modoEscenarios === 'automatico' ? personalizarDesdePropuesta : undefined}
+          />
         </>
       )}
     </div>

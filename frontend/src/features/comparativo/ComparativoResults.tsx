@@ -29,12 +29,30 @@ function anchoDeBarra(total: string, mayor: number) {
   return `${Math.max(2, Math.round((valor / mayor) * 100))}%`
 }
 
-function Fila({ escenario, mayor, esMayor, hasta }: { escenario: EscenarioComparado; mayor: number; esMayor: boolean; hasta: string }) {
+function Fila({
+  escenario,
+  mayor,
+  esMayor,
+  esBaseEstimada,
+  hasta,
+}: {
+  escenario: EscenarioComparado
+  mayor: number
+  esMayor: boolean
+  esBaseEstimada: boolean
+  hasta: string
+}) {
+  const pillBase = esBaseEstimada ? (
+    <StatusPill tone={escenario.criterio_actualizacion === 'oficial' ? 'official' : 'warning'}>Base estimada</StatusPill>
+  ) : null
   if (!escenario.disponible) {
     return (
       <tr className="comparativo-fila is-no-disponible">
         <th scope="row">
-          <span className="comparativo-nombre">{escenario.nombre}</span>
+          <span className="comparativo-nombre">
+            {escenario.nombre}
+            {pillBase}
+          </span>
         </th>
         <td colSpan={4} className="text-sm text-slate-700">
           <span className="inline-flex items-center gap-1.5"><XCircle aria-hidden="true" size={14} /> No se pudo calcular.</span>{' '}
@@ -45,10 +63,11 @@ function Fila({ escenario, mayor, esMayor, hasta }: { escenario: EscenarioCompar
   }
   const total = escenario.totales!.total
   return (
-    <tr className="comparativo-fila" data-mayor={esMayor || undefined}>
+    <tr className="comparativo-fila" data-mayor={esMayor || undefined} data-base={esBaseEstimada || undefined}>
       <th scope="row">
         <span className="comparativo-nombre">
           {escenario.nombre}
+          {pillBase}
           {esMayor && <StatusPill tone="positive" icon={Trophy}>Mayor retroactivo</StatusPill>}
         </span>
         <span className="comparativo-descripcion">{escenario.descripcion}</span>
@@ -131,8 +150,16 @@ function Detalle({ resultado, escenario, caso, desactualizado }: {
   )
 }
 
-export function ComparativoResults({ resultado, caso = {}, desactualizado = false }: {
-  resultado: ComparativoResultado; caso?: Caso; desactualizado?: boolean
+export function ComparativoResults({
+  resultado,
+  caso = {},
+  desactualizado = false,
+  onPersonalizarPropuesta,
+}: {
+  resultado: ComparativoResultado
+  caso?: Caso
+  desactualizado?: boolean
+  onPersonalizarPropuesta?: () => void
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => heading.current?.focus(), [resultado])
@@ -140,6 +167,10 @@ export function ComparativoResults({ resultado, caso = {}, desactualizado = fals
   const mayor = resultado.escenarios.find((e) => e.nombre === resultado.mayor_total)
   const mayorTotal = Math.max(0, ...disponibles.map((e) => Number(e.totales!.total)))
   const hasta = formatPeriodo(resultado.periodo_hasta)
+  const baseEstimada = resultado.cobrado === 'estimado' ? resultado.escenarios[0] : undefined
+  const textoBaseEstimada = baseEstimada && baseEstimada.nombre !== 'Cálculo legal'
+    ? `estimado con «${baseEstimada.nombre}» (1.º escenario).`
+    : 'estimado con el cálculo legal.'
 
   return (
     <div className="grid min-w-0 gap-5">
@@ -159,7 +190,11 @@ export function ComparativoResults({ resultado, caso = {}, desactualizado = fals
               <VerdictAmount amount={mayor.totales!.total} source={resultado} />
               <VerFundamento titulo={`Retroactivo · ${mayor.nombre}`} importe={mayor.totales!.total}
                 paso={pasoDelImporte(mayor.trazabilidad ?? [], mayor.totales!.total)}
-                nota={resultado.cobrado === 'estimado' ? 'Lo que pagó ANSES está estimado con el cálculo legal. Con los recibos, la diferencia puede cambiar.' : undefined}
+                nota={baseEstimada
+                  ? baseEstimada.nombre !== 'Cálculo legal'
+                    ? `Lo que pagó ANSES está estimado con «${baseEstimada.nombre}». Con los recibos, la diferencia puede cambiar.`
+                    : 'Lo que pagó ANSES está estimado con el cálculo legal. Con los recibos, la diferencia puede cambiar.'
+                  : undefined}
                 periodo={`Hasta ${hasta}, con intereses al ${formatIsoDate(resultado.fecha_liquidacion)}`} versionDatos={resultado.version_datos}
                 criterios={resultado.criterios} pasos={mayor.trazabilidad?.length}
                 onVerPasos={() => document.getElementById('comparativo-detalles')?.scrollIntoView?.({ block: 'start' })} />
@@ -168,6 +203,9 @@ export function ComparativoResults({ resultado, caso = {}, desactualizado = fals
                 {conSigno(mayor.diferencia_mensual!)} por mes en {hasta}
                 {mayor.diferencia_porcentual && ` (${porcentaje(mayor.diferencia_porcentual)})`}
                 {' · '}reclamo del {formatIsoDate(resultado.fecha_reclamo)}, intereses al {formatIsoDate(resultado.fecha_liquidacion)}
+              </p>
+              <p className="m-0 text-xs text-white/80">
+                Mayor importe calculado con los supuestos elegidos. No constituye recomendación profesional ni evalúa la viabilidad procesal del reclamo.
               </p>
             </>
           ) : (
@@ -179,12 +217,23 @@ export function ComparativoResults({ resultado, caso = {}, desactualizado = fals
       </section>
 
       <section aria-labelledby="comparativo-escenarios" className="surface grid min-w-0 gap-3 p-4 sm:p-6">
-        <div className="grid gap-1">
-          <h2 id="comparativo-escenarios" className="surface-heading m-0">Escenarios</h2>
-          <p className="m-0 text-sm text-slate-700">
-            Lo que pagó ANSES en {hasta}: <span className="font-semibold tabular-amount">{formatPesos(resultado.cobrado_final)}</span>
-            {resultado.cobrado === 'estimado' ? ', estimado con el cálculo legal.' : ', según los haberes informados.'}
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="grid gap-1">
+            <h2 id="comparativo-escenarios" className="surface-heading m-0">Escenarios</h2>
+            <p className="m-0 text-sm text-slate-700">
+              Lo que pagó ANSES en {hasta}: <span className="font-semibold tabular-amount">{formatPesos(resultado.cobrado_final)}</span>
+              {resultado.cobrado === 'estimado' ? `, ${textoBaseEstimada}` : ', según los haberes informados.'}
+            </p>
+          </div>
+          {onPersonalizarPropuesta && !desactualizado && (
+            <button
+              type="button"
+              className="no-print min-h-10 rounded-lg border border-slate-300 bg-paper px-3 py-2 text-sm font-semibold text-slate-800 hover:border-slate-500 hover:bg-slate-50"
+              onClick={onPersonalizarPropuesta}
+            >
+              Duplicar o editar estos escenarios
+            </button>
+          )}
         </div>
         <ComparativoChart resultado={resultado} />
         <div className="comparativo-tabla-wrap">
@@ -199,8 +248,15 @@ export function ComparativoResults({ resultado, caso = {}, desactualizado = fals
               </tr>
             </thead>
             <tbody>
-              {resultado.escenarios.map((escenario) => (
-                <Fila key={escenario.nombre} escenario={escenario} mayor={mayorTotal} esMayor={escenario.nombre === resultado.mayor_total} hasta={hasta} />
+              {resultado.escenarios.map((escenario, index) => (
+                <Fila
+                  key={escenario.nombre}
+                  escenario={escenario}
+                  mayor={mayorTotal}
+                  esMayor={escenario.nombre === resultado.mayor_total}
+                  esBaseEstimada={resultado.cobrado === 'estimado' && index === 0}
+                  hasta={hasta}
+                />
               ))}
             </tbody>
           </table>
