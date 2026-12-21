@@ -75,10 +75,17 @@ export function armarSolicitud(
   }
 }
 
-/** El régimen especial del caso que se puede mover con el cargo: la simultaneidad de la Ley 26.508 no tiene regla. */
-export function regimenDelCaso(caso: HaberInicialSolicitud | undefined): { regimen?: SpecialRegime; simultaneidad: boolean } {
+/**
+ * El régimen especial del caso que se puede mover con el cargo: la simultaneidad de la Ley 26.508 no tiene regla, y con
+ * la prorrata tempore del magistrado (T-181) rige la movilidad general. La prorrata la dice el haber ya calculado.
+ */
+export function regimenDelCaso(caso: HaberInicialSolicitud | undefined, resultado?: Pick<components['schemas']['HaberInicialResultado'], 'regimen_especial'>): {
+  regimen?: SpecialRegime; simultaneidad: boolean; prorrata: boolean
+} {
   const simultaneidad = Boolean(caso?.regimen_especial?.simultaneidad)
-  return { regimen: caso?.regimen && caso.regimen !== 'general' && !simultaneidad ? caso.regimen : undefined, simultaneidad }
+  const prorrata = resultado?.regimen_especial?.metodo === 'prorrata_tempore'
+  const seMueve = !simultaneidad && !prorrata
+  return { regimen: caso?.regimen && caso.regimen !== 'general' && seMueve ? caso.regimen : undefined, simultaneidad, prorrata }
 }
 
 /** Lo que Liquidación recibe del escenario elegido (DESIGN.md §3.6): la API ya calculó cada valor. */

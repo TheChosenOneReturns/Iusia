@@ -357,7 +357,7 @@ export function propuestaLiquidacionDesdeCaso(store: CaseStore | null, comparaci
     if (!escenario) return undefined
     const caso = solicitudRevisable(calculo?.request)
       ?? solicitudRevisable(store.get<HaberInicialSolicitud | undefined>('carga.solicitud'))
-    const { regimen } = regimenDelCaso(caso)
+    const { regimen } = regimenDelCaso(caso, calculo?.result)
     const pase = paseALiquidacion(compRes, escenario, { regimen, calculo })
     if (!pase) return undefined
     return {

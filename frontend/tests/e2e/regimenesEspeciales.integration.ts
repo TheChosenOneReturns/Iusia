@@ -1,11 +1,13 @@
 import { expect, test } from './fixtures'
 import {
   calculateBonus, calculateDeduction, calculateDifferential, calculateGeneral, calculateMagistrate, calculateProration, calculateSimultaneity, calculateTitle,
-  expectBonus, expectDeduction, expectDifferential, expectGeneral, expectMagistrate, expectProration, expectSimultaneity, expectTitle,
+  expectBonus, expectDeduction, expectDifferential, expectGeneral, expectMagistrate,
+  expectTempus, expectProration, expectSimultaneity, expectTitle, specialExamples,
 } from './regimenesEspeciales'
 import deductionResult from '../../../contracts/ejemplos/haber-inicial-docente-deduccion.resultado.json' with { type: 'json' }
 import titleResult from '../../../contracts/ejemplos/haber-inicial-docente-titulo.resultado.json' with { type: 'json' }
 import magistrateResult from '../../../contracts/ejemplos/haber-inicial-magistrado.resultado.json' with { type: 'json' }
+import tempusResult from '../../../contracts/ejemplos/haber-inicial-magistrado-prorrata.resultado.json' with { type: 'json' }
 import simultaneityResult from '../../../contracts/ejemplos/haber-inicial-universitaria-simultanea.resultado.json' with { type: 'json' }
 import prorationResult from '../../../contracts/ejemplos/haber-inicial-docente-prorrateo.resultado.json' with { type: 'json' }
 import generalResult from '../../../contracts/ejemplos/haber-inicial-docente-general.resultado.json' with { type: 'json' }
@@ -29,6 +31,12 @@ test('magistratura por cargos muestra el límite del cargo', async ({ page }) =>
   const response = await calculateMagistrate(page)
   expect(await response.json()).toEqual(magistrateResult.value)
   await expectMagistrate(page)
+})
+
+test('el magistrado sin los años en el cargo cobra el suplemento a prorrata tempore (T-183)', async ({ page }) => {
+  const response = await calculateMagistrate(page, specialExamples.tempus)
+  expect(await response.json()).toEqual(tempusResult.value)
+  await expectTempus(page)
 })
 
 test('la simultaneidad universitaria da el mismo resultado sin el último cese', async ({ page }) => {

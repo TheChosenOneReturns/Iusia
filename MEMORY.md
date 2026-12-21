@@ -26,6 +26,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-20 · humano/t183-frontend-art-10-bis · pantalla de la prorrata tempore del magistrado (T-183, #480)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-181 y T-182: es la que se mergea, con «Create a merge commit».
+- **Decisión:** el detalle del régimen suma los años en cada régimen, la parte del tiempo, la edad exigida y el suplemento con y sin la prorrata (DESIGN.md §21.1at). El Excel lleva las mismas filas.
+- **Decisión:** «Proyectar con movilidad» no pasa el régimen especial: con la prorrata, el régimen general siempre tiene más años y rige su movilidad (Res. SSS 10/2020 anexo I pt. 4 g).
+- **Decisión:** el comparativo no pide la serie del cargo con la prorrata, y dice por qué.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio, y `sitio:revisar`. 790 tests unitarios, con un archivo nuevo, `magistradoProrrata.test.tsx`.
+  - e2e en Chrome: 80 de 80 con Prism y 62 de 62 contra FastAPI. Desde la pantalla sale exacto el ejemplo de T-181. Piloto: 20 de 20.
+  - Capturas a 1440 px en claro y oscuro, y a 390 px.
+- **No verificado:** contra un caso resuelto por ANSES.
+- **Pendiente para la otra parte:** revisar el PR.
 ### 2026-12-20 · claude/t182-motor-art-10-bis · motor de la prorrata tempore del magistrado (T-182, #480)
 
 - **Decisión:** `motor/prorrata_tempore.py` cuenta el tiempo en cada régimen, la edad ponderada y el suplemento en proporción. `regimenes_especiales.py` lo usa en los requisitos y en el haber del magistrado.

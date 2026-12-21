@@ -1965,6 +1965,14 @@ Sobre el contrato T-178. La Res. SSS 42/2022 art. 3 permite cobrar el suplemento
 - **Los servicios diferenciales** siguen contando como cualquier otro: con la Ley 27.675 no bajan la edad ni los años (T-166).
 - **El resultado** no cambia de forma: el bloque «Régimen especial» (`RegimeSection`), los requisitos de la ley más los del régimen sin la edad, el aviso y el criterio pendiente vienen de la API. Si no se cumplen, la primera vía de «Otras vías de acceso» es la jubilación ordinaria del mismo régimen.
 
+### 21.1at La prorrata tempore del magistrado (T-183)
+
+Sobre el contrato T-181. Un magistrado sin los 10 años continuos o 15 discontinuos en el cargo cobra el suplemento en proporción (Ley 24.018 art. 10 bis).
+
+- **La carga no cambia:** los años en el régimen y los continuos deciden. La ayuda de «Años continuos en el régimen» avisa que con menos el suplemento va en proporción.
+- **El resultado** suma al detalle del régimen, en este orden: años en cargos del régimen, años en el régimen general, la parte del tiempo, la edad exigida promediada, el suplemento sin la prorrata y el suplemento a prorrata tempore. La píldora dice «Prorrata tempore». El Excel lleva las mismas filas (`regimeDetails`).
+- **«Proyectar con movilidad»** no pasa el régimen especial: con la prorrata, el régimen general siempre tiene más años, y rige su movilidad (Res. SSS 10/2020 anexo I pt. 4 g). El comparativo tampoco pide la serie del cargo, y un aviso dice por qué.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

@@ -47,6 +47,9 @@ export function initialExample(body: Request) {
   }
   if (special) {
     if (special.simultaneidad) return 'universitaria_simultanea'
+    if (body.regimen === 'magistrado' && (special.anios_servicios_regimen ?? 15) < 15 && (special.anios_continuos_regimen ?? 0) < 10) {
+      return 'magistrado_prorrata_tempore'
+    }
     if (body.regimen === 'magistrado' || body.regimen === 'servicio_exterior') return 'magistrado_por_cargos'
     if (special.titulo_ejecucion) return 'docente_con_titulo'
     if (special.cargos) return 'docente_con_deduccion'

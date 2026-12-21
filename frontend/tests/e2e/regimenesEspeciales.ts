@@ -2,6 +2,7 @@ import { expect, type Page } from './fixtures'
 import deductionRequest from '../../../contracts/ejemplos/haber-inicial-docente-deduccion.solicitud.json' with { type: 'json' }
 import titleRequest from '../../../contracts/ejemplos/haber-inicial-docente-titulo.solicitud.json' with { type: 'json' }
 import magistrateRequest from '../../../contracts/ejemplos/haber-inicial-magistrado.solicitud.json' with { type: 'json' }
+import tempusRequest from '../../../contracts/ejemplos/haber-inicial-magistrado-prorrata.solicitud.json' with { type: 'json' }
 import simultaneityRequest from '../../../contracts/ejemplos/haber-inicial-universitaria-simultanea.solicitud.json' with { type: 'json' }
 import prorationRequest from '../../../contracts/ejemplos/haber-inicial-docente-prorrateo.solicitud.json' with { type: 'json' }
 import generalRequest from '../../../contracts/ejemplos/haber-inicial-docente-general.solicitud.json' with { type: 'json' }
@@ -42,6 +43,8 @@ export const specialExamples = {
   deduction: deductionRequest.value as SpecialExample,
   title: titleRequest.value as SpecialExample,
   magistrate: magistrateRequest.value as SpecialExample,
+  /** El juez con 6 años de cámara: cobra el suplemento a prorrata tempore (T-181). */
+  tempus: tempusRequest.value as SpecialExample,
   proration: prorationRequest.value as SpecialExample,
   general: generalRequest.value as SpecialExample,
   differential: differentialRequest.value as SpecialExample,
@@ -148,8 +151,7 @@ export async function calculateTitle(page: Page) {
   return calculate(page, input)
 }
 
-export async function calculateMagistrate(page: Page) {
-  const input = specialExamples.magistrate
+export async function calculateMagistrate(page: Page, input = specialExamples.magistrate) {
   await loadCase(page, input, async () => {
     await expect(page.getByLabel(/^Años frente a alumnos/)).toHaveCount(0)
     await fillCargos(page, input.regimen_especial.cargos!)
@@ -271,6 +273,16 @@ export async function expectMagistrate(page: Page) {
   await expect(kpi(page, regime, 'Límite del cargo (remuneración al cese menos el 18 % de aporte)')).toHaveText('$ 9.020.000,00')
   await expect(kpi(page, regime, 'Haber del régimen especial')).toHaveText('$ 8.364.000,00')
   await expect(specialRegion(page, regime).getByText(/^Deducción/)).toHaveCount(0)
+}
+
+/** La prorrata tempore del juez con 6 de 36 años en cargos del régimen (Ley 24.018 art. 10 bis). */
+export async function expectTempus(page: Page) {
+  const regime = 'Magistratura y Ministerio Público'
+  await expect(kpi(page, regime, 'Parte del tiempo en cargos del régimen')).toHaveText('16,67 %')
+  await expect(kpi(page, regime, 'Suplemento sin la prorrata')).toHaveText('$ 7.196.817,78')
+  await expect(kpi(page, regime, 'Suplemento a prorrata tempore (Ley 24.018 art. 10 bis)')).toHaveText('$ 1.199.469,63')
+  await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toContainText('$ 3.022.651,85')
+  await expect(page.getByRole('region', { name: 'Requisitos', exact: true })).toContainText('Prorrata tempore')
 }
 
 export async function expectSimultaneity(page: Page) {

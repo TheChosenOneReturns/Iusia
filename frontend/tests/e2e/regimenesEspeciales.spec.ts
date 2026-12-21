@@ -1,7 +1,8 @@
 import { expect, test } from './fixtures'
 import {
   calculateBonus, calculateDeduction, calculateDifferential, calculateGeneral, calculateMagistrate, calculateProration, calculateSimultaneity, calculateTitle,
-  expectBonus, expectDeduction, expectDifferential, expectGeneral, expectMagistrate, expectProration, expectSimultaneity, expectTitle,
+  expectBonus, expectDeduction, expectDifferential, expectGeneral, expectMagistrate,
+  expectTempus, expectProration, expectSimultaneity, expectTitle, specialExamples,
 } from './regimenesEspeciales'
 
 // T-56 (#176) contra Prism: cada modalidad pide su ejemplo del contrato.
@@ -21,6 +22,12 @@ test('magistratura por cargos muestra el límite del cargo', async ({ page }) =>
   const response = await calculateMagistrate(page)
   expect(response.request().headers().prefer).toBe('example=magistrado_por_cargos')
   await expectMagistrate(page)
+})
+
+test('el magistrado sin los años en el cargo cobra el suplemento a prorrata tempore (T-183)', async ({ page }) => {
+  const response = await calculateMagistrate(page, specialExamples.tempus)
+  expect(response.request().headers().prefer).toBe('example=magistrado_prorrata_tempore')
+  await expectTempus(page)
 })
 
 test('la simultaneidad universitaria desglosa el adicional, también en un teléfono', async ({ page }) => {

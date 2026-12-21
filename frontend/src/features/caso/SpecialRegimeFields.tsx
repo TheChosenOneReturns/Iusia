@@ -257,7 +257,9 @@ function RegimeData({ regimen, draft, errors, onChange }: {
         )}
         {usesContinuousYears(regimen) && (
           <CaseInput id="anios_continuos_regimen" label="Años continuos en el régimen (opcional)" inputMode="numeric"
-            hint={`El tramo continuo más largo: decide entre ${regimen === 'magistrado' ? '10 años continuos o 15' : '15 años continuos o 20'} discontinuos.`}
+            hint={regimen === 'magistrado'
+              ? 'El tramo continuo más largo: decide entre 10 años continuos o 15 discontinuos. Con menos, el suplemento va en proporción a los años en el cargo (Ley 24.018 art. 10 bis).'
+              : 'El tramo continuo más largo: decide entre 15 años continuos o 20 discontinuos.'}
             value={draft.anios_continuos_regimen} error={errors.anios_continuos_regimen}
             onChange={(value) => onChange('anios_continuos_regimen', value)} />
         )}

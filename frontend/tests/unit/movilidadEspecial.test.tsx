@@ -163,7 +163,7 @@ describe('T-126 · lo que sale del haber inicial', () => {
       regimen_especial: { regimen: 'docente_universitario', metodo: 'simultaneidad', haber_general: '1', haber_regimen: '2' },
     } as unknown as InitialCalculation['result'])).toBeUndefined()
     expect(regimenDelCaso({ ...casoDocente, regimen: 'docente_universitario', regimen_especial: { simultaneidad: {} } } as unknown as HaberInicialSolicitud))
-      .toEqual({ regimen: undefined, simultaneidad: true })
+      .toEqual({ regimen: undefined, simultaneidad: true, prorrata: false })
   })
 
   it('propone la remuneración del cese, que rige desde antes del alta', () => {
