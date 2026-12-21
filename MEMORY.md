@@ -26,6 +26,16 @@ Reglas:
 
 ## Claude
 
+### 2026-12-21 · humano/t186-frontend-docente-compensacion · pantalla del docente que compensa con la edad (T-186, #484)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-181 a T-185: si se mergea esta con «Create a merge commit», entran las seis tareas.
+- **Decisión:** cambian las ayudas de los años y de los cargos docentes (DESIGN.md §21.1au). El resultado se muestra como viene de la API.
+- **Documentos:** la sección 7 de `docs/etapas-5-a-8-regimenes-especiales.md` marca hechos el art. 10 bis, la compensación docente y los 12 meses.
+- **Verificación:**
+  - Tipos, lint, build de la app y del sitio, y `sitio:revisar`. 793 tests unitarios: con los builds a la vez falló uno de Inicio por tiempo, que pasa solo.
+  - e2e en Chrome: 80 de 81 con Prism y 63 de 63 contra FastAPI. Falló por tiempo la carga en frío de Calculadoras, que pasa sola. Desde la pantalla sale exacto el ejemplo de T-184. Piloto: 20 de 20.
+- **No verificado:** contra un caso resuelto por ANSES.
+- **Pendiente para la otra parte:** revisar el PR.
 ### 2026-12-21 · claude/t185-motor-docente-compensacion · motor del docente que compensa con la edad (T-185, #484)
 
 - **Decisión:** la compensación va en `motor/prorrateo_docente.py`. Si el prorrateo alcanza, sigue por ahí y la respuesta no cambia.

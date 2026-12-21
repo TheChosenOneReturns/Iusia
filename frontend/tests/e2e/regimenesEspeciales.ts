@@ -5,6 +5,7 @@ import magistrateRequest from '../../../contracts/ejemplos/haber-inicial-magistr
 import tempusRequest from '../../../contracts/ejemplos/haber-inicial-magistrado-prorrata.solicitud.json' with { type: 'json' }
 import simultaneityRequest from '../../../contracts/ejemplos/haber-inicial-universitaria-simultanea.solicitud.json' with { type: 'json' }
 import prorationRequest from '../../../contracts/ejemplos/haber-inicial-docente-prorrateo.solicitud.json' with { type: 'json' }
+import compensationRequest from '../../../contracts/ejemplos/haber-inicial-docente-compensacion.solicitud.json' with { type: 'json' }
 import generalRequest from '../../../contracts/ejemplos/haber-inicial-docente-general.solicitud.json' with { type: 'json' }
 import differentialRequest from '../../../contracts/ejemplos/haber-inicial-docente-diferencial.solicitud.json' with { type: 'json' }
 import bonusRequest from '../../../contracts/ejemplos/haber-inicial-docente-bonificacion.solicitud.json' with { type: 'json' }
@@ -46,6 +47,8 @@ export const specialExamples = {
   /** El juez con 6 años de cámara: cobra el suplemento a prorrata tempore (T-181). */
   tempus: tempusRequest.value as SpecialExample,
   proration: prorationRequest.value as SpecialExample,
+  /** 24 años docentes, 62 de edad y vicedirector hace 8 meses (T-184). */
+  compensation: compensationRequest.value as SpecialExample,
   general: generalRequest.value as SpecialExample,
   differential: differentialRequest.value as SpecialExample,
   bonus: bonusRequest.value as SpecialExample,
@@ -185,6 +188,21 @@ export async function calculateProration(page: Page) {
     await page.getByLabel(/^Remuneración del cargo al cese/).fill(money(input.regimen_especial.remuneracion_cargo!))
   })
   return calculate(page, input)
+}
+
+/** Sin otros servicios: la edad compensa el año docente que falta (T-184). */
+export async function calculateCompensation(page: Page) {
+  const input = specialExamples.compensation
+  await loadCase(page, input, () => fillCargos(page, input.regimen_especial.cargos!))
+  return calculate(page, input)
+}
+
+export async function expectCompensation(page: Page) {
+  await expect(page.getByRole('region', { name: 'Haber inicial bruto informado' })).toContainText('$ 1.558.000,00')
+  const requirements = page.getByRole('region', { name: 'Requisitos', exact: true })
+  await expect(requirements).toContainText('24 años, 20 frente a alumnos, más 1 por exceso de edad')
+  await expect(requirements).not.toContainText('No cumple')
+  await expect(page.getByText(/Vicedirector \(8 meses\)/)).toHaveCount(1)
 }
 
 /** 36 años en total y solo 5 docentes: no cumple el régimen docente y sí el general (T-163). */

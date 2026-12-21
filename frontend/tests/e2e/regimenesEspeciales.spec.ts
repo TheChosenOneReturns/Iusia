@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures'
 import {
-  calculateBonus, calculateDeduction, calculateDifferential, calculateGeneral, calculateMagistrate, calculateProration, calculateSimultaneity, calculateTitle,
-  expectBonus, expectDeduction, expectDifferential, expectGeneral, expectMagistrate,
+  calculateBonus, calculateCompensation, calculateDeduction, calculateDifferential, calculateGeneral, calculateMagistrate, calculateProration, calculateSimultaneity, calculateTitle,
+  expectBonus, expectCompensation, expectDeduction, expectDifferential, expectGeneral, expectMagistrate,
   expectTempus, expectProration, expectSimultaneity, expectTitle, specialExamples,
 } from './regimenesEspeciales'
 
@@ -22,6 +22,12 @@ test('magistratura por cargos muestra el límite del cargo', async ({ page }) =>
   const response = await calculateMagistrate(page)
   expect(response.request().headers().prefer).toBe('example=magistrado_por_cargos')
   await expectMagistrate(page)
+})
+
+test('un docente sin otros servicios compensa con la edad el año que le falta (T-186)', async ({ page }) => {
+  const response = await calculateCompensation(page)
+  expect(response.request().headers().prefer).toBe('example=docente_con_compensacion')
+  await expectCompensation(page)
 })
 
 test('el magistrado sin los años en el cargo cobra el suplemento a prorrata tempore (T-183)', async ({ page }) => {

@@ -1973,6 +1973,14 @@ Sobre el contrato T-181. Un magistrado sin los 10 años continuos o 15 discontin
 - **El resultado** suma al detalle del régimen, en este orden: años en cargos del régimen, años en el régimen general, la parte del tiempo, la edad exigida promediada, el suplemento sin la prorrata y el suplemento a prorrata tempore. La píldora dice «Prorrata tempore». El Excel lleva las mismas filas (`regimeDetails`).
 - **«Proyectar con movilidad»** no pasa el régimen especial: con la prorrata, el régimen general siempre tiene más años, y rige su movilidad (Res. SSS 10/2020 anexo I pt. 4 g). El comparativo tampoco pide la serie del cargo, y un aviso dice por qué.
 
+### 21.1au El docente que compensa con la edad y los 12 meses en el cargo (T-186)
+
+Sobre el contrato T-184. Cambian las ayudas; el resultado se muestra como viene de la API.
+
+- **«Años de servicios en el régimen»** dice que, si los docentes no alcanzan, se prorratean o los compensa la edad.
+- **Los cargos del docente** piden también el anterior si el del cese tiene menos de 12 meses. La remuneración única sugiere cargarlos por cargos en ese caso.
+- **La otra base va en un aviso,** no en un reclamo ni en otra cifra del veredicto: el haber sigue la ley, y la circular es de menor rango.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

@@ -103,7 +103,7 @@ export const lastCessationLabels: Partial<Record<Regime, string>> = {
 
 /** La regla con que la API toma la base de los cargos (descripción de `cargos` en el contrato). */
 export const cargoRules: Record<SpecialRegime, string> = {
-  docente: 'Se suman los cargos y las horas que terminan en el mes del cese (Res. SSS 33/2005 art. 7).',
+  docente: 'Se suman los cargos y las horas que terminan en el mes del cese (Res. SSS 33/2005 art. 7). Si alguno tiene menos de 12 meses, cargá también el anterior: el resultado avisa qué base tomaría ANSES (circular PREV-11-51).',
   docente_universitario: 'Se suman los cargos al cese con 60 meses; si ninguno llega, se promedian los últimos 60 meses con cargo (Res. SSS 33/2009).',
   investigador: 'Cuenta el cargo al cese con 24 meses consecutivos o, si no llega, el anterior más reciente que los tenga (Ley 22.929 art. 5).',
   magistrado: 'Se promedian los últimos 120 meses con cargo, cada uno al salario vigente al cese (Ley 27.546 art. 17 inc. b).',

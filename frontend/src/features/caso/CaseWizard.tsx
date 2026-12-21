@@ -60,6 +60,7 @@ const mockExampleNotes = {
   caja_provincial: 'Con servicios en una caja provincial, muestra el ejemplo de 20 años en ANSES y 12 en la provincia.',
   caja_profesional: 'Con servicios en la caja de una profesión, muestra el ejemplo de 20 años en ANSES y 12 en esa caja.',
   regimen_docente: 'Con la remuneración del cargo al cese, muestra el ejemplo docente.',
+  docente_con_compensacion: 'Con menos años docentes de los que pide la ley y sin otros servicios, muestra el ejemplo de un docente de 62 años con 24 docentes: la edad compensa el que falta.',
   docente_con_prorrateo: 'Con menos años docentes de los que pide la ley, muestra el ejemplo de 15 años docentes y 14 en un comercio.',
   docente_con_diferenciales: 'Con años docentes y servicios diferenciales, muestra el ejemplo de 12 años docentes, 10 en una mina y 8 en un comercio.',
   docente_por_el_regimen_general: 'Con menos de 10 años docentes, muestra el ejemplo de quien se jubila por el régimen general.',

@@ -223,7 +223,9 @@ function RegimeData({ regimen, draft, errors, onChange }: {
       <div className={fieldGrid}>
         {base === 'manual' && (usesCargo(regimen) ? (
           <CaseInput id="remuneracion_cargo" label="Remuneración del cargo al cese" inputMode="decimal" required
-            hint="Importe sujeto a aportes, sin aguinaldo ni separador de miles."
+            hint={regimen === 'docente'
+              ? 'Importe sujeto a aportes, sin aguinaldo ni separador de miles. Si tiene menos de 12 meses en el cargo, cargalo por cargos: ANSES puede tomar el anterior.'
+              : 'Importe sujeto a aportes, sin aguinaldo ni separador de miles.'}
             value={draft.remuneracion_cargo} error={errors.remuneracion_cargo}
             onChange={(value) => onChange('remuneracion_cargo', value)} />
         ) : (
@@ -241,7 +243,7 @@ function RegimeData({ regimen, draft, errors, onChange }: {
         <CaseInput id="anios_servicios_regimen"
           label={teaching ? 'Años de servicios en el régimen' : 'Años de servicios en el régimen (opcional)'}
           inputMode="numeric" required={teaching}
-          hint={regimen === 'docente' ? 'Solo los docentes. Si no alcanzan, se prorratean con los demás servicios que cargues.' : undefined}
+          hint={regimen === 'docente' ? 'Solo los docentes. Si no alcanzan, se prorratean con los demás servicios que cargues o los compensa la edad: 1 año por cada 2 sobre los 60 o 57.' : undefined}
           value={draft.anios_servicios_regimen} error={errors.anios_servicios_regimen}
           onChange={(value) => onChange('anios_servicios_regimen', value)} />
         {teaching && (
