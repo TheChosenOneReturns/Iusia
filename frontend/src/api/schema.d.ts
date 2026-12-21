@@ -2505,8 +2505,10 @@ export interface components {
         };
         /**
          * @description Reclamo posible por los haberes de dos regímenes especiales simultáneos (T-187). Viene si hay servicios marcados a
-         *     la vez en `docente_universitario` y en otro régimen especial, los dos cumplen sus requisitos (el último cese en la
-         *     universidad no lo impide: una nota lo dice), los dos tienen su base y sumarlos mejora la mejor de las dos vías.
+         *     la vez en `docente_universitario` y en otro régimen especial, ambos tienen base, sumarlos mejora la mejor de las
+         *     dos vías y se cumplen los requisitos, con una excepción. Si el último cese fue fuera de la universidad, el
+         *     reclamo puede aparecer con una nota aunque la vía universitaria siga sin estar disponible. La integración
+         *     no modifica `vias` ni `mayor_haber`.
          *     Falta con `simultaneidad` o con la prorrata tempore del magistrado. Si hay más de un régimen simultáneo, es el que
          *     más paga.
          *
@@ -5985,6 +5987,8 @@ export interface operations {
             /** @description Las vías posibles, primero las que se cumplen y de mayor a menor haber. */
             200: {
                 headers: {
+                    "X-Iusia-Motor": components["headers"]["VersionMotor"];
+                    "X-Iusia-Datos": components["headers"]["HuellaDatosEncabezado"];
                     [name: string]: unknown;
                 };
                 content: {

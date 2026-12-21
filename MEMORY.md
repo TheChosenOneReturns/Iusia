@@ -3188,6 +3188,11 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-21 · antigravity/encuadre-reclamo-condicional · #492
+
+- **Decisión.** El reclamo permanece separado. La pantalla muestra la disponibilidad y los requisitos de la vía universitaria tal como llegan en `vias`. Los fallos sobre investigadores solo se presentan por analogía para otro régimen. Se conservan importes, fundamentos y trazabilidad.
+- **Dependencia.** Tipos regenerados con #495. Integrar primero #496, que incluye la corrección de la nota de ANSES. Pasaron 18 pruebas unitarias, tres recorridos con Prism y un control en navegador contra el motor 1.16.1. La revisión previsional sigue en [#15](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7903381031).
+
 ### 2026-12-20 · E2-05 · recuperar filas antiguas y revisar la etapa 2 (#454, PR #455)
 
 - Sobre #453 y #443 integrados, el control de servicios omite filas sin tipo reconocible y mantiene pendientes los importes incompletos. Se puede corregir el tipo en la carga sin perder lo ya guardado. Sin cambios de API ni fórmulas.

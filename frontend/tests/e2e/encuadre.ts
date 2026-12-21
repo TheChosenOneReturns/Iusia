@@ -74,6 +74,10 @@ export async function compareTwoRegimes(page: Page) {
   await page.getByRole('button', { name: 'Comparar regímenes' }).click()
   const response = await waiting
   const reclamo = page.getByRole('region', { name: /^Reclamo posible/ })
+  await expect(reclamo).toContainText('La vía universitaria no está disponible')
+  await expect(reclamo).toContainText('Último cese en la universidad')
+  await expect(reclamo).toContainText('Haber si prospera el reclamo')
+  await expect(reclamo).not.toContainText('se cumplen los dos')
   await expect(reclamo).toContainText('$ 3.452.214,87')
   await expect(reclamo).toContainText('En contra')
   await expect(page.getByRole('article', { name: /investigad/i })).toContainText('La que más paga')
