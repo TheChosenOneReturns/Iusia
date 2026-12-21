@@ -1,5 +1,5 @@
 {
-  "summary": "Registro vigente: 67 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
+  "summary": "Registro vigente: 68 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
   "value": {
     "criterios": [
       {
@@ -126,6 +126,15 @@
         "norma": "Res. SSS 42/2022 art. 3 · Ley 27.675 art. 25",
         "estado": "pendiente",
         "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-376498/texto",
+        "issue": 15
+      },
+      {
+        "id": "PRORRATA_TEMPORE_MAGISTRADOS",
+        "nombre": "La prorrata tempore del magistrado",
+        "descripcion": "Un magistrado sin los 10 años continuos o 15 discontinuos en el cargo cobra el suplemento en proporción al tiempo en cargos del régimen. La reglamentación da la proporción, la edad ponderada y el reparto por mitades de los servicios simultáneos. Iusia agrega: la edad exigida se redondea hacia arriba al mes, con los años declarados los del régimen general son los demás servicios con aportes, y el suplemento nunca resta del haber general. El haber máximo se aplica al haber general entero, antes de prorratear, y se sigue exigiendo el último cese en el cargo (art. 9).",
+        "norma": "Ley 24.018 art. 10 bis · Res. SSS 10/2020 anexo I pt. 4",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-10-2020-337512/actualizacion",
         "issue": 15
       },
       {
