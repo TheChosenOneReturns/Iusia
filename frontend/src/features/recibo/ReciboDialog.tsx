@@ -88,7 +88,8 @@ export function ReciboDialog({ inicial, lectura, avisos, existentes, periodoAlta
   const pendientes = resultado?.a_confirmar ?? []
   const choque = cobrado && choqueCon(existentes, cobrado)
   const mes = cobrado && formatPeriodo(cobrado.periodo)
-  const puedeSumar = Boolean(cobrado && !choque?.igual && (pendientes.length === 0 || comparado))
+  const admiteCambio = !choque || choque.tipo === 'distinto'
+  const puedeSumar = Boolean(cobrado && admiteCambio && (pendientes.length === 0 || comparado))
 
   useEffect(() => {
     const elemento = dialog.current
@@ -269,14 +270,25 @@ export function ReciboDialog({ inicial, lectura, avisos, existentes, periodoAlta
             {cobrado && periodoAlta && cobrado.periodo < periodoAlta && (
               <p className="m-0 text-sm text-slate-700">{mes} es anterior al alta del beneficio ({formatPeriodo(periodoAlta)}): la liquidación empieza en el alta.</p>
             )}
-            {choque && (
-              <p className="m-0 text-sm font-semibold text-slate-900">
-                {choque.igual
-                  ? `${mes} ya está cargado con los mismos importes.`
-                  : `${mes} ya está cargado con un haber de ${/\d/.test(choque.anterior.monto) ? formatoLibre(choque.anterior.monto) : 'importe vacío'}. Si lo sumás, se reemplaza.`}
+            {choque?.tipo === 'igual' && <p className="m-0 text-sm font-semibold">{mes} ya está cargado con los mismos importes.</p>}
+            {choque?.tipo === 'varios' && (
+              <p className="callout-banner is-warning m-0">
+                Hay {choque.cantidad} filas para {mes}. Revisalas en Haberes percibidos antes de importar este recibo. Se conservan todas.
               </p>
             )}
-            {cobrado && pendientes.length > 0 && !choque?.igual && (
+            {choque?.tipo === 'distinto' && (
+              <div className="grid gap-1 text-sm">
+                <p className="m-0 font-semibold">Si reemplazás {mes}, cambian estos importes</p>
+                <ul className="recibo-pendientes tabular-amount">
+                  {choque.cambios.map(({ campo, antes, ahora }) => (
+                    <li key={campo}>
+                      <strong>{nombresDeImporte[campo]}</strong> · Cargado {formatoLibre(antes)} · Recibo {formatoLibre(ahora)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {cobrado && pendientes.length > 0 && admiteCambio && (
               <label className="inline-flex min-h-9 items-center gap-2 text-sm font-semibold">
                 <input type="checkbox" className="size-4 accent-accent" checked={comparado} onChange={(event) => setComparado(event.target.checked)} />
                 Comparé los importes con el recibo
@@ -284,14 +296,16 @@ export function ReciboDialog({ inicial, lectura, avisos, existentes, periodoAlta
             )}
           </div>
           <div className="historia-acciones justify-end">
-            <button type="button" className={secondaryButton} onClick={requestClose}>{choque?.igual ? 'Cerrar' : 'Cancelar'}</button>
+            <button type="button" className={secondaryButton} onClick={requestClose}>
+              {choque?.tipo === 'distinto' ? 'Conservar lo cargado' : choque ? 'Cerrar' : 'Cancelar'}
+            </button>
             {!consultado || sinConexion ? (
               <button type="button" className="inicio-primario" onClick={() => (sinConexion ? void consulta.refetch() : clasificar())}>
                 {sinConexion ? 'Volver a intentar' : 'Clasificar los conceptos'}
               </button>
-            ) : (
+            ) : admiteCambio && (
               <button type="button" className="inicio-primario" disabled={!puedeSumar} onClick={() => { if (cobrado && puedeSumar) onSumar(cobrado) }}>
-                {choque && !choque.igual ? `Reemplazar ${mes}` : 'Sumar a los haberes percibidos'}
+                {choque ? `Reemplazar ${mes}` : 'Sumar a los haberes percibidos'}
               </button>
             )}
           </div>
@@ -301,5 +315,8 @@ export function ReciboDialog({ inicial, lectura, avisos, existentes, periodoAlta
   )
 }
 
-/** El importe que escribió la persona, con formato si ya es un monto del contrato. */
-const formatoLibre = (monto: string) => (/^\d+\.\d{2}$/.test(monto) ? formatPesos(monto) : `$ ${monto}`)
+const nombresDeImporte = { monto: 'Haber', suplemento: 'Suplemento', subsidios: 'Bono o subsidio' }
+function formatoLibre(monto?: string) {
+  if (!monto) return 'sin importe'
+  return /^-?\d+\.\d{2}$/.test(monto) ? formatPesos(monto) : 'importe inválido'
+}

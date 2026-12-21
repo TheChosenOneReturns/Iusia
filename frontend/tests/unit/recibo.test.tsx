@@ -42,7 +42,7 @@ beforeEach(() => {
   }))
 })
 
-function montar(existentes: { periodo: string; monto: string }[] = []) {
+function montar(existentes: Parameters<typeof choqueCon>[0] = []) {
   const onSumar = vi.fn()
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -148,16 +148,50 @@ describe('Leer un recibo (E2-02)', () => {
 
   it('un mes que ya está cargado avisa antes de reemplazarlo, y si es igual no hace falta sumarlo', async () => {
     const { user, onSumar } = montar([{ periodo: '2026-11', monto: '500000,00' }])
-    let dialogo = await leerRecibo(user)
+    const dialogo = await leerRecibo(user)
     await clasificar(user, dialogo)
-    expect(await within(dialogo).findByText(/11\/2026 ya está cargado con un haber de \$ 500000,00\. Si lo sumás, se reemplaza/)).toBeVisible()
+    expect(await within(dialogo).findByText('Si reemplazás 11/2026, cambian estos importes')).toBeVisible()
+    expect(dialogo).toHaveTextContent('Haber · Cargado $ 500.000,00 · Recibo $ 608.182,22')
     await user.click(within(dialogo).getByRole('button', { name: 'Reemplazar 11/2026' }))
     expect(onSumar).toHaveBeenCalledTimes(1)
 
-    expect(choqueCon([{ periodo: '2026-11', monto: '608182,22', subsidios: '' }], { periodo: '2026-11', monto: '608182.22' })?.igual).toBe(true)
-    expect(choqueCon([{ periodo: '2026-11', monto: '608182.22' }], { periodo: '2026-11', monto: '608182.22', subsidios: '70000.00' })?.igual).toBe(false)
-    dialogo = document.body
-    expect(within(dialogo).queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('un cobro idéntico no se duplica aunque cambie el formato o falte el bono en cero', async () => {
+    const { user, onSumar } = montar([{ periodo: '2026-11', monto: '0608182,22', subsidios: '0' }])
+    const dialogo = await leerRecibo(user)
+    await clasificar(user, dialogo)
+    expect(await within(dialogo).findByText(/ya está cargado con los mismos importes/)).toBeVisible()
+    expect(within(dialogo).queryByRole('button', { name: /Reemplazar|Sumar a los haberes/ })).toBeNull()
+    expect(onSumar).not.toHaveBeenCalled()
+  })
+
+  it('expone el suplemento y el bono que se perderían y permite conservarlos', async () => {
+    const { user, onSumar } = montar([{ periodo: '2026-11', monto: '608182.22', suplemento: '345,5', subsidios: '70000' }])
+    const dialogo = await leerRecibo(user)
+    await clasificar(user, dialogo)
+    await user.click(await within(dialogo).findByRole('button', { name: 'Conservar lo cargado' }))
+    expect(dialogo).toHaveTextContent('Suplemento · Cargado $ 345,50 · Recibo sin importe')
+    expect(dialogo).toHaveTextContent('Bono o subsidio · Cargado $ 70.000,00 · Recibo sin importe')
+    expect(await screen.findByText('No se sumó nada.')).toBeVisible()
+    expect(onSumar).not.toHaveBeenCalled()
+  })
+
+  it('con varias filas del mes impide que un reemplazo borre todas', async () => {
+    const { user, onSumar } = montar([{ periodo: '2026-11', monto: '608182.22' }, { periodo: '2026-11', monto: '300' }])
+    const dialogo = await leerRecibo(user)
+    await clasificar(user, dialogo)
+    expect(await within(dialogo).findByText(/Hay 2 filas para 11\/2026/)).toBeVisible()
+    expect(within(dialogo).queryByRole('button', { name: /Reemplazar|Sumar a los haberes/ })).toBeNull()
+    expect(onSumar).not.toHaveBeenCalled()
+  })
+
+  it('no equipara un haber sin completar con cero y distingue un bono nuevo', () => {
+    const periodo = '2026-11'
+    expect(choqueCon([{ periodo, monto: '' }], { periodo, monto: '0.00' })?.tipo).toBe('distinto')
+    expect(choqueCon([{ periodo, monto: '608182.22' }], { periodo, monto: '608182.22', subsidios: '70000.00' }))
+      .toEqual({ tipo: 'distinto', cambios: [{ campo: 'subsidios', antes: undefined, ahora: '70000.00' }] })
   })
 
   it('a mano: pide los datos que faltan y marca cuáles', async () => {
