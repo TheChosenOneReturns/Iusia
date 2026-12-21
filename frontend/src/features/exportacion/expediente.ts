@@ -3,7 +3,8 @@ import type { ResultadoDesactualizado } from '../../lib/caso/estadoBase'
 import type { CaseStore } from '../../lib/caso/caseStore'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import type { MovementResult } from '../movilidad/movementDraft'
-import type { LiquidationResult } from '../liquidacion/liquidationDraft'
+import type { LiquidationDraft, LiquidationResult } from '../liquidacion/liquidationDraft'
+import { clasificarSerieCobros, type ResumenSerieCobros } from '../liquidacion/serieCobros'
 import { initialReport, liquidationReport, movementReport, type WorkbookReport } from './reportData'
 
 type Retiro = components['schemas']['RetiroInvalidezResultado']
@@ -17,16 +18,27 @@ export interface CaseFile {
   /** Antes de abril 1995 solo hay escenario con sentencia (regla del título, T-46). */
   movilidad?: { legal?: MovementResult; judicial?: MovementResult }
   liquidacion?: LiquidationResult
+  /** Origen y completitud de los cobros que respaldan la liquidación del caso. */
+  serieCobros?: ResumenSerieCobros
 }
 
 export function readCaseFile(store: CaseStore | null): CaseFile {
   const get = <T,>(key: string) => (store?.has(key) ? store.get<T>(key) : undefined)
+  const liquidacion = get<LiquidationResult>('liquidacion.resultado')
+  const borradorLiquidacion = get<LiquidationDraft>('liquidacion.borrador')
+  const serieCobros = liquidacion && borradorLiquidacion
+    ? clasificarSerieCobros(borradorLiquidacion.cobrado, {
+        registrar: borradorLiquidacion.registrar,
+        periodosResultado: liquidacion.meses,
+      })
+    : undefined
   return {
     haber: get<InitialCalculation>('haber.calculo'),
     retiro: get<Retiro>('retiro.resultado'),
     pension: get<Pension>('pension.resultado'),
     movilidad: get<CaseFile['movilidad']>('movilidad.resultado'),
-    liquidacion: get<LiquidationResult>('liquidacion.resultado'),
+    liquidacion,
+    serieCobros,
   }
 }
 
@@ -76,7 +88,7 @@ export function caseFileWorkbook(
   const parts: [keyof typeof prefixes, WorkbookReport][] = []
   if (file.haber) parts.push(['haber', initialReport(file.haber, mock)])
   if (file.movilidad) parts.push(['movilidad', movementReport(file.movilidad.legal, file.movilidad.judicial, mock)])
-  if (file.liquidacion) parts.push(['liquidacion', liquidationReport(file.liquidacion, mock)])
+  if (file.liquidacion) parts.push(['liquidacion', liquidationReport(file.liquidacion, mock, file.serieCobros)])
   const used = new Set<string>()
   const sheets = parts.flatMap(([key, original]) => {
     const report = conVigencia(original, avisos.find((item) => item.etapa === key))

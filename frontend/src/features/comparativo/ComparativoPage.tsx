@@ -24,6 +24,7 @@ import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import {
   importPayments, liquidacionVacia, sumarHaberes, ultimoMesPercibido, type LiquidationDraft, type LiquidationResult,
 } from '../liquidacion/liquidationDraft'
+import { clasificarSerieCobros } from '../liquidacion/serieCobros'
 import { avisoDePago, cargoDelCese, leerSerie, mesBaseSinRegla, useSerieDelCargo } from '../movilidad/regimenMovil'
 import { SerieDelCargo } from '../movilidad/RegimenMovilFields'
 import { ComparativoResults } from './ComparativoResults'
@@ -77,6 +78,10 @@ export function ComparativoPage() {
   const fuente = casoCalculado ? 'Haber inicial' : 'Carga del caso'
   const version = casoCalculado ? calculo?.result?.version_datos : undefined
   const haberes = useMemo(() => revisarCobros(liquidacion, true), [liquidacion])
+  const serieLiquidacion = useMemo(
+    () => clasificarSerieCobros(liquidacion?.cobrado ?? [], { soloHaber: true }),
+    [liquidacion],
+  )
   const borrador = borradorConLiquidacion(elegido, liquidacion, haberes)
   const modoEscenarios = borrador.modoEscenarios ?? 'automatico'
   const escenariosEditables = borrador.escenarios ?? []
@@ -131,6 +136,19 @@ export function ComparativoPage() {
   })
   const errorApi = comparacion.data?.error
   const resultado = comparacion.data?.data ?? (comparacion.isIdle ? guardado : undefined)
+  const serieComparada = useMemo(() => {
+    if (resultado?.cobrado !== 'informado' || !liquidacion?.cobrado.length) return undefined
+    if (solicitudGuardada?.cobrado?.length) {
+      return clasificarSerieCobros(liquidacion.cobrado, {
+        soloHaber: true,
+        periodosResultado: solicitudGuardada.cobrado.map(({ periodo, monto }) => ({
+          periodo,
+          haber_cobrado: monto,
+        })),
+      })
+    }
+    return serieLiquidacion
+  }, [resultado, liquidacion, solicitudGuardada, serieLiquidacion])
   const propuestaAutomaticaVigente = tienePropuestaAutomaticaVigente({
     resultado,
     solicitudGuardada,
@@ -372,8 +390,18 @@ export function ComparativoPage() {
                     ? `${haberes.validos.length} ${haberes.validos.length === 1 ? 'mes' : 'meses'} con lo que cobró, de ${formatPeriodo(haberes.validos[0].periodo)} a ${formatPeriodo(haberes.validos.at(-1)!.periodo)}.`
                     : 'Liquidación todavía no tiene haberes percibidos.'}
                 </span>
+                {haberes.validos.length > 0 && (
+                  <span className="text-xs font-medium text-slate-700">
+                    {serieLiquidacion.etiqueta} · {serieLiquidacion.descripcion}
+                  </span>
+                )}
               </span>
             </label>
+            {borrador.cobrado === 'liquidacion' && haberes.validos.length > 0 && (serieLiquidacion.estado === 'mixta' || serieLiquidacion.estado === 'estimada' || serieLiquidacion.estado === 'incompleta') && (
+              <p role="note" className="callout-banner is-warning m-0 text-xs">
+                <strong>{serieLiquidacion.etiqueta}.</strong> {serieLiquidacion.descripcion}
+              </p>
+            )}
             {haberes.validos.length === 0 && (
               <p className="m-0 text-xs text-slate-700">
                 Para usar lo que cobró, <Link to="/liquidacion" className="font-semibold text-link underline">cargá los haberes en Liquidación</Link> y volvé: esta pantalla queda como está.
@@ -458,6 +486,7 @@ export function ComparativoPage() {
           <ComparativoResults
             resultado={resultado}
             caso={{ regimen, calculo }}
+            serieCobros={serieComparada}
             desactualizado={Boolean(motivoDesactualizado)}
             onPersonalizarPropuesta={modoEscenarios === 'automatico' && propuestaAutomaticaVigente ? personalizarDesdePropuesta : undefined}
           />

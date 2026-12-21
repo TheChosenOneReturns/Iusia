@@ -71,7 +71,7 @@ export function EntregaPage() {
     retiro: () => <RetiroResult result={file.retiro!} focusResult={false} />,
     pension: () => <PensionResult result={file.pension!} focusResult={false} />,
     movilidad: () => <MobilityResults legal={file.movilidad!.legal} judicial={file.movilidad!.judicial} focusResult={false} />,
-    liquidacion: () => <LiquidationResults result={file.liquidacion!} focusResult={false} />,
+    liquidacion: () => <LiquidationResults result={file.liquidacion!} serieCobros={file.serieCobros} focusResult={false} />,
   }
 
   return (

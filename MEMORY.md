@@ -3241,6 +3241,14 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-21 · antigravity/e3-03-cobros-diferencias · E3-03 (local, sin PR ni push)
+
+- **E3-03.** Apilada sobre `antigravity/e3-01-escenarios` (`0a4bfbf`), con **E2-07** aún abierto y pendiente de dictamen profesional. Sin cambios en `backend/` ni `contracts/`.
+- **Trazabilidad de cobros y descuentos.** Nuevo módulo puro `features/liquidacion/serieCobros.ts` (`clasificarSerieCobros`, `condicionCeroMes`, `analizarConceptosLiquidacion`, `advertenciasDuplicacionDescuentos`). Cualquier hueco, fila inválida, duplicado, estimación por movilidad, edición manual o desajuste con `result.meses` impide presentar la serie como `documentada`. `LiquidationResults`, `PaymentLedger`, `ComparativoPage`/`ComparativoResults`, `liquidationReport`, `expediente.ts` y `EntregaPage` muestran origen por período (columna condicional `Origen del cobro` para preservar compatibilidad total cuando `serieCobros` se omite), avisos de serie mixta/incompleta, sección **Control de conceptos y descuentos** (SAC, suplemento 125 bis, subsidios, pagos reconocidos, pagos a cuenta hasta 15 + excedente, piso `$ 0,00` e INSSJP) y advertencias no bloqueantes de posible duplicación.
+- **Impresión A4 y bundle.** Se ajustó `.data-table[data-wide]` en `@media print` (`index.css`) para que las tablas de hasta 14 columnas entren en A4 apaisado (`1047 px`). `dist/assets/index-DeXIY4df.js` quedó en **499,78 kB** (`488,06 KiB`, < 500 kB).
+- **Verificación.** `typecheck`, `lint`, `build`, `sitio:build`, `sitio:revisar`, unitarias (**99/99 archivos, 883/883 pruebas**), Prism E2E (`5174`, **13/13**, incluida impresión A4 apaisada de `Galleta`), integración real contra FastAPI (`8000`, **11/11**: serie mixta, SAC, suplemento, subsidios `false`/`true`, 15/16 pagos a cuenta, excedente, hueco `422`, piso `$ 0,00`, INSSJP, Excel `PK\x03\x04` y `/entrega`), y auditoría visual en Edge (`1440 px` claro/oscuro, `390 px` móvil, `overflow <= 0`, `0` errores de consola).
+- **Pendientes.** Dictamen profesional de `B09` (variantes de saldo/interés negativo), `B10` (obras sociales provinciales u otras retenciones fuera de INSSJP) y `E2-07`. [Guía](docs/plan-maestro/cobros-e3-03.md) · [relevo](docs/plan-maestro/relevos/2026-12-21-1803-E3-03.md).
+
 ### 2026-12-21 · antigravity/e3-01-escenarios · E3-01 (local, sin PR ni push)
 
 - **E3-01.** Con **E2-07** abierto y pendiente de dictamen profesional, se implementa y endurece en local el editor de escenarios de **Comparar escenarios** (base `926168b`), sin cambios en `backend/` ni `contracts/`.

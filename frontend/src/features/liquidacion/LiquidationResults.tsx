@@ -17,18 +17,24 @@ import { liquidationReport } from '../exportacion/reportData'
 import { MesesDelRegimen } from '../movilidad/MesesDelRegimen'
 import { detalleDelRegimen } from '../movilidad/regimenMovil'
 import { LiquidationChart } from './LiquidationChart'
-import type { LiquidationResult } from './liquidationDraft'
+import { MAX_PAGOS_A_CUENTA, type LiquidationResult } from './liquidationDraft'
+import {
+  analizarConceptosLiquidacion,
+  condicionCeroMes,
+  type OrigenPeriodoCobro,
+  type ResumenSerieCobros,
+} from './serieCobros'
 import { VerdictAmount } from '../../components/ui/VerdictAmount'
 import { VerFundamento } from '../../components/ui/VerFundamento'
 import { pasoDelImporte } from '../../lib/fundamento'
 import { StateIllustration } from '../../components/ui/StateIllustration'
 
-type LiquidationFilter = 'all' | 'active' | 'topped' | 'prescribed'
+type LiquidationFilter = 'all' | 'active' | 'topped' | 'prescribed' | 'estimated' | 'zero_diff'
 
 type Month = LiquidationResult['meses'][number]
 
 type ColumnKey =
-  | 'periodo' | 'haber_cobrado' | 'haber_judicial' | 'piso_legal' | 'haber_minimo' | 'haber_reajustado' | 'descuento_suplemento'
+  | 'periodo' | 'haber_cobrado' | 'origen_cobro' | 'haber_judicial' | 'piso_legal' | 'haber_minimo' | 'haber_reajustado' | 'descuento_suplemento'
   | 'descuento_subsidios' | 'pago_reconocido' | 'diferencia' | 'coeficiente_interes' | 'interes' | 'total' | 'aporte_inssjp'
   | 'bonificacion_zona_austral' | 'condicion'
 
@@ -47,6 +53,7 @@ type Column = {
 const columns: readonly Column[] = [
   { key: 'periodo', label: 'Período', priority: 'p1' },
   { key: 'haber_cobrado', label: 'Percibido', priority: 'p3' },
+  { key: 'origen_cobro', label: 'Origen del cobro', priority: 'p3' },
   { key: 'haber_judicial', label: 'Curva de la sentencia', priority: 'p3', present: (month) => month.haber_judicial !== undefined },
   { key: 'piso_legal', label: 'Piso legal', priority: 'p3', present: (month) => month.piso_legal !== undefined },
   { key: 'haber_minimo', label: 'Haber mínimo', priority: 'p3', present: (month) => month.haber_minimo !== undefined },
@@ -113,19 +120,177 @@ function Deduction({ discount, received }: { discount?: string; received?: strin
 const optionalAmount = (label: string, amount: string | undefined) =>
   amount === undefined ? [] : [{ label, value: <MoneyDisplay amount={amount} weight="normal" /> }]
 
+function origenTone(origen: OrigenPeriodoCobro): 'positive' | 'prescribed' | 'warning' {
+  if (origen.tipo === 'confirmado') return 'positive'
+  if (origen.tipo === 'informado') return 'prescribed'
+  return 'warning'
+}
+
 function MonthConditions({ month }: { month: Month }) {
+  const cero = condicionCeroMes(month)
   return (
     <div className="flex flex-wrap gap-1">
       {month.prescripto && (
         <StatusPill tone="prescribed" icon={Clock}>Prescripto</StatusPill>
       )}
+      {!month.prescripto && cero === 'cobrado_superior' && (
+        <StatusPill tone="warning" icon={AlertTriangle}>Cobrado superior (piso $ 0)</StatusPill>
+      )}
+      {!month.prescripto && cero === 'absorbido' && (
+        <StatusPill tone="prescribed">Absorbida ($ 0)</StatusPill>
+      )}
+      {!month.prescripto && cero === 'sin_diferencia' && (
+        <StatusPill tone="prescribed">Sin diferencia</StatusPill>
+      )}
       {month.tope_aplicado && (
         <StatusPill tone="warning" icon={AlertTriangle}>Tope aplicado</StatusPill>
       )}
-      {!month.prescripto && !month.tope_aplicado && (
+      {!month.prescripto && !month.tope_aplicado && !cero && (
         <StatusPill tone="positive" icon={CheckCircle2}>Vigente</StatusPill>
       )}
     </div>
+  )
+}
+
+function ConceptosYDescuentos({
+  result,
+  onFilterZeroDiff,
+}: {
+  result: LiquidationResult
+  onFilterZeroDiff: () => void
+}) {
+  const analisis = useMemo(() => analizarConceptosLiquidacion(result), [result])
+  const hayPisoCero = analisis.mesesCobradoSuperior > 0 || analisis.mesesAbsorbidos > 0
+  const tieneSuplementoOSubsidios = Boolean(analisis.pasoSuplemento || analisis.pasoSubsidios)
+  const tienePagos = Boolean(analisis.pasoPagosReconocidos || analisis.imputacionPagos)
+
+  return (
+    <section
+      id="liquidacion-conceptos"
+      aria-labelledby="liquidacion-conceptos-titulo"
+      className="report-print surface grid min-w-0 gap-3.5 p-4 sm:p-6 scroll-mt-16"
+    >
+      <div className="grid gap-1">
+        <h3 id="liquidacion-conceptos-titulo" className="surface-heading m-0">Control de conceptos y descuentos</h3>
+        <p className="m-0 text-sm text-slate-700 prose-measure">
+          Resumen de los conceptos liquidados y descontados por el motor sin duplicaciones, tomado directamente de la respuesta oficial.
+        </p>
+      </div>
+      <dl className="m-0 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 grid gap-1 content-start">
+          <dt className="text-xs font-semibold text-slate-700">Aguinaldo (SAC)</dt>
+          <dd className="m-0 text-sm font-semibold text-slate-900">
+            {analisis.pasoAguinaldo ? <MoneyDisplay amount={analisis.pasoAguinaldo.valor} weight="semibold" /> : 'Sin diferencias de SAC'}
+          </dd>
+          <dd className="m-0 text-xs text-slate-600">
+            {analisis.pasoAguinaldo
+              ? analisis.pasoAguinaldo.formula
+              : analisis.mesesSemestreSac === 0
+                ? 'Sin meses de junio o diciembre vigentes en el tramo liquidado.'
+                : 'No incluido en este cálculo.'}
+          </dd>
+        </div>
+
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 grid gap-1 content-start">
+          <dt className="text-xs font-semibold text-slate-700">Suplemento 125 bis y subsidios</dt>
+          {tieneSuplementoOSubsidios ? (
+            <dd className="m-0 grid gap-1 text-xs text-slate-700">
+              {analisis.pasoSuplemento && (
+                <span>
+                  <strong className="text-slate-900">Suplemento:</strong>{' '}
+                  <MoneyDisplay amount={analisis.pasoSuplemento.valor} weight="medium" />. Se descuenta de la diferencia del mes y no reduce el SAC.
+                </span>
+              )}
+              {analisis.pasoSubsidios && (
+                <span>
+                  <strong className="text-slate-900">Subsidios y bonos:</strong>{' '}
+                  <MoneyDisplay amount={analisis.pasoSubsidios.valor} weight="medium" />.{' '}
+                  {analisis.mesesConSubsidiosDescontados > 0
+                    ? `Descontados una sola vez en ${analisis.mesesConSubsidiosDescontados} ${analisis.mesesConSubsidiosDescontados === 1 ? 'mes' : 'meses'}.`
+                    : analisis.pasoSubsidios.formula}
+                </span>
+              )}
+            </dd>
+          ) : (
+            <dd className="m-0 text-xs text-slate-600">Sin suplemento ni subsidios aparte del haber ordinario.</dd>
+          )}
+        </div>
+
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 grid gap-1 content-start">
+          <dt className="text-xs font-semibold text-slate-700">Pagos reconocidos y a cuenta</dt>
+          {tienePagos ? (
+            <dd className="m-0 grid gap-1 text-xs text-slate-700">
+              {analisis.pasoPagosReconocidos && (
+                <span>
+                  <strong className="text-slate-900">Reconocidos:</strong>{' '}
+                  <MoneyDisplay amount={analisis.pasoPagosReconocidos.valor} weight="medium" /> ({analisis.mesesConPagoReconocido}{' '}
+                  {analisis.mesesConPagoReconocido === 1 ? 'mes' : 'meses'}, descontados una sola vez).
+                </span>
+              )}
+              {analisis.imputacionPagos && (
+                <span>
+                  <strong className="text-slate-900">A cuenta:</strong>{' '}
+                  {analisis.imputacionPagos.pagos.length} de {MAX_PAGOS_A_CUENTA}{' '}
+                  {analisis.totalPagosACuenta ? <>· <MoneyDisplay amount={analisis.totalPagosACuenta} weight="medium" /></> : null}
+                  {analisis.imputacionPagos.excedente && (
+                    <span className="block font-semibold text-warning">
+                      Excedente: {formatPesos(analisis.imputacionPagos.excedente)} (los pagos superan la deuda).
+                    </span>
+                  )}
+                </span>
+              )}
+            </dd>
+          ) : (
+            <dd className="m-0 text-xs text-slate-600">Sin pagos previos descontados.</dd>
+          )}
+        </div>
+
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 grid gap-1 content-start">
+          <dt className="text-xs font-semibold text-slate-700">Meses sin diferencia (piso $ 0,00)</dt>
+          <dd className="m-0 text-sm font-semibold text-slate-900">
+            {hayPisoCero
+              ? `${analisis.mesesCobradoSuperior + analisis.mesesAbsorbidos} ${analisis.mesesCobradoSuperior + analisis.mesesAbsorbidos === 1 ? 'mes' : 'meses'}`
+              : 'Ningún mes'}
+          </dd>
+          <dd className="m-0 grid gap-1.5 text-xs text-slate-600">
+            {hayPisoCero ? (
+              <>
+                <span>
+                  {analisis.mesesCobradoSuperior > 0 && `${analisis.mesesCobradoSuperior} con cobrado superior al reajustado`}
+                  {analisis.mesesCobradoSuperior > 0 && analisis.mesesAbsorbidos > 0 && ' · '}
+                  {analisis.mesesAbsorbidos > 0 && `${analisis.mesesAbsorbidos} absorbidos por descuentos`}
+                  . El motor aplica piso $ 0,00 sin generar saldo ni intereses negativos; eventuales variantes quedan sujetas a criterio profesional.
+                </span>
+                <button
+                  type="button"
+                  onClick={onFilterZeroDiff}
+                  className="no-print justify-self-start text-xs font-semibold text-link underline"
+                >
+                  Ver esos meses en la tabla
+                </button>
+              </>
+            ) : (
+              <span>Ningún mes vigente quedó con cobrado superior al reajustado ni absorbido en cero.</span>
+            )}
+          </dd>
+        </div>
+
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 grid gap-1 content-start sm:col-span-2 lg:col-span-2">
+          <dt className="text-xs font-semibold text-slate-700">Retenciones y aporte al INSSJP</dt>
+          <dd className="m-0 text-sm font-semibold text-slate-900">
+            {analisis.totalAporteInssjp
+              ? <MoneyDisplay amount={analisis.totalAporteInssjp} weight="semibold" />
+              : 'Liquidación bruta, sin descuento de INSSJP'}
+          </dd>
+          <dd className="m-0 text-xs text-slate-600">
+            {analisis.totalAporteInssjp
+              ? 'Se aplica una sola vez sobre las diferencias de haber y aguinaldo, nunca sobre intereses.'
+              : 'Sin retención de INSSJP informada en esta liquidación.'}{' '}
+            Otras obras sociales (como cajas provinciales) no se descuentan automáticamente en esta versión.
+          </dd>
+        </div>
+      </dl>
+    </section>
   )
 }
 
@@ -134,13 +299,18 @@ function MonthlyDifferences({
   previousMonths,
   cutoffPeriod,
   totals,
+  serieCobros,
+  filter,
+  onFilterChange,
 }: {
   months: LiquidationResult['meses']
   previousMonths?: LiquidationResult['meses']
   cutoffPeriod: string
   totals: LiquidationResult['totales']
+  serieCobros?: ResumenSerieCobros
+  filter: LiquidationFilter
+  onFilterChange: (filter: LiquidationFilter) => void
 }) {
-  const [filter, setFilter] = useState<LiquidationFilter>('all')
   const [periodQuery, setPeriodQuery] = useState('')
   const [density, setDensity] = usePersistentDensity()
   const [showAllColumns, setShowAllColumns] = useState(false)
@@ -148,24 +318,31 @@ function MonthlyDifferences({
   const changed = useChangedCells(months, previousMonths, (month) => month.periodo, comparedFields)
   const cellChange = (month: Month, field: (typeof comparedFields)[number]) =>
     changed.has(`${month.periodo}|${field}`) ? { className: ' is-changed', key: `${field}-cambio` } : { className: '', key: field }
+  const showOriginColumn = Boolean(serieCobros && Object.keys(serieCobros.porPeriodo).length > 0)
 
   const counts = useMemo(() => {
     let active = 0
     let topped = 0
     let prescribed = 0
+    let estimated = 0
+    let zeroDiff = 0
     for (const month of months) {
       if (month.prescripto) prescribed += 1
       else active += 1
       if (month.tope_aplicado) topped += 1
+      if (serieCobros?.porPeriodo[month.periodo]?.tipo === 'estimado') estimated += 1
+      if (condicionCeroMes(month) !== undefined) zeroDiff += 1
     }
-    return { active, topped, prescribed }
-  }, [months])
+    return { active, topped, prescribed, estimated, zeroDiff }
+  }, [months, serieCobros])
 
   const filterOptions = useMemo(() => {
     const base = [{ id: 'all', label: 'Todos', count: months.length }]
     if (counts.prescribed > 0) base.push({ id: 'active', label: 'Vigentes', count: counts.active })
     if (counts.topped > 0) base.push({ id: 'topped', label: 'Con tope', count: counts.topped })
     if (counts.prescribed > 0) base.push({ id: 'prescribed', label: 'Prescriptos', count: counts.prescribed })
+    if (counts.estimated > 0 && counts.estimated < months.length) base.push({ id: 'estimated', label: 'Estimados', count: counts.estimated })
+    if (counts.zeroDiff > 0) base.push({ id: 'zero_diff', label: 'Piso $ 0', count: counts.zeroDiff })
     return base
   }, [months.length, counts])
 
@@ -175,19 +352,27 @@ function MonthlyDifferences({
       if (filter === 'active' && month.prescripto) return false
       if (filter === 'topped' && !month.tope_aplicado) return false
       if (filter === 'prescribed' && !month.prescripto) return false
+      if (filter === 'estimated' && serieCobros?.porPeriodo[month.periodo]?.tipo !== 'estimado') return false
+      if (filter === 'zero_diff' && condicionCeroMes(month) === undefined) return false
       if (!cleanQuery) return true
       return (
         month.periodo.toLowerCase().includes(cleanQuery) ||
         formatPeriodo(month.periodo).toLowerCase().includes(cleanQuery)
       )
     })
-  }, [months, filter, periodQuery])
+  }, [months, filter, periodQuery, serieCobros])
 
   const visiblePeriods = new Set(visibleMonths.map(({ periodo }) => periodo))
   const showFooterTotals = filter === 'all' && periodQuery.trim() === ''
   const hasPrescribedBeforeCutoff = counts.prescribed > 0
-  const shownColumns = useMemo(() => columns.filter(({ present }) => !present || months.some(present)), [months])
-  const optionalColumns = shownColumns.filter(({ present }) => present).length
+  const shownColumns = useMemo(
+    () => columns.filter(({ key, present }) => {
+      if (key === 'origen_cobro') return showOriginColumn
+      return !present || months.some(present)
+    }),
+    [months, showOriginColumn],
+  )
+  const optionalColumns = shownColumns.filter(({ key, present }) => key === 'origen_cobro' || present).length
 
   function amountCell(month: Month, field: (typeof comparedFields)[number], className: string, weight: 'normal' | 'medium' | 'semibold') {
     const change = cellChange(month, field)
@@ -202,6 +387,16 @@ function MonthlyDifferences({
   function bodyCell(key: Exclude<ColumnKey, 'periodo'>, month: Month) {
     switch (key) {
       case 'haber_cobrado': return amountCell(month, key, 'col-p3', 'normal')
+      case 'origen_cobro': {
+        const origen = serieCobros?.porPeriodo[month.periodo]
+        return (
+          <td key="origen_cobro" className="col-p3 text-start">
+            {origen
+              ? <StatusPill tone={origenTone(origen)}>{origen.etiqueta}</StatusPill>
+              : <span className="text-slate-500">—</span>}
+          </td>
+        )
+      }
       case 'haber_judicial': return amountCell(month, key, 'col-p3', 'normal')
       case 'piso_legal': return amountCell(month, key, 'col-p3', 'normal')
       case 'haber_minimo': return amountCell(month, key, 'col-p3', 'normal')
@@ -255,6 +450,7 @@ function MonthlyDifferences({
             : key === 'bonificacion_zona_austral' ? totals.bonificacion_zona_austral
               : undefined
     if (key === 'condicion') return <td key={key} className="col-p2" />
+    if (key === 'origen_cobro') return <td key={key} className="col-p3" />
     if (amount === undefined) return <td key={key} className={`${priorityClass(priority)} text-end text-xs text-slate-500`.trim()}>—</td>
     return (
       <td key={key} className={`${key === 'total' ? 'col-total' : priorityClass(priority)} text-end whitespace-nowrap`.trim()}>
@@ -288,7 +484,7 @@ function MonthlyDifferences({
         }
         filters={filterOptions}
         activeFilter={filter}
-        onFilterChange={(id) => setFilter(id as LiquidationFilter)}
+        onFilterChange={(id) => onFilterChange(id as LiquidationFilter)}
         periodQuery={periodQuery}
         onPeriodQueryChange={setPeriodQuery}
         showPeriodSearch={months.length > 6}
@@ -302,12 +498,12 @@ function MonthlyDifferences({
           <caption className="sr-only">Importes de la liquidación por mes</caption>
           <thead>
             <tr>
-              {shownColumns.map(({ label, priority }, index) => (
+              {shownColumns.map(({ key, label, priority }, index) => (
                 <th
                   key={label}
                   scope="col"
                   className={`${
-                    index === 0 || index === shownColumns.length - 1
+                    index === 0 || key === 'origen_cobro' || index === shownColumns.length - 1
                       ? 'text-start'
                       : label === 'Total'
                         ? 'col-total text-end'
@@ -389,6 +585,21 @@ function MonthlyDifferences({
           onClose={() => setDetail(undefined)}
           items={[
             { label: 'Percibido', value: <MoneyDisplay amount={detail.haber_cobrado} weight="normal" /> },
+            ...(showOriginColumn ? [{
+              label: 'Origen del cobro',
+              value: (() => {
+                const origen = serieCobros?.porPeriodo[detail.periodo]
+                if (!origen) return <span className="text-slate-600">Sin origen registrado</span>
+                return (
+                  <>
+                    <StatusPill tone={origenTone(origen)}>{origen.etiqueta}</StatusPill>
+                    {origen.detalle && origen.detalle !== origen.etiqueta && (
+                      <span className="block text-xs text-slate-600 mt-1">{origen.detalle}</span>
+                    )}
+                  </>
+                )
+              })(),
+            }] : []),
             ...optionalAmount('Curva de la sentencia', detail.haber_judicial),
             ...optionalAmount('Piso legal', detail.piso_legal),
             ...detalleDelRegimen(detail.regimen_especial).flatMap(([label, amount]) => optionalAmount(label, amount)),
@@ -407,7 +618,27 @@ function MonthlyDifferences({
             ...optionalAmount('Subsidios y bonos cobrados', detail.subsidios),
             ...optionalAmount('Subsidios descontados', detail.descuento_subsidios),
             ...optionalAmount('Pago reconocido descontado', detail.pago_reconocido),
-            { label: 'Diferencia', value: <MoneyDisplay amount={detail.diferencia} weight="medium" /> },
+            {
+              label: 'Diferencia',
+              value: (() => {
+                const cero = condicionCeroMes(detail)
+                return (
+                  <>
+                    <MoneyDisplay amount={detail.diferencia} weight="medium" />
+                    {cero === 'cobrado_superior' && (
+                      <span className="block text-xs text-slate-600">
+                        Lo percibido supera al haber reajustado: se aplica piso $ 0,00 (sin saldo ni intereses negativos).
+                      </span>
+                    )}
+                    {cero === 'absorbido' && (
+                      <span className="block text-xs text-slate-600">
+                        Los descuentos del mes absorben la diferencia hasta $ 0,00 sin pasar a negativo.
+                      </span>
+                    )}
+                  </>
+                )
+              })(),
+            },
             {
               label: 'Coeficiente de interés',
               value: <span className="font-mono text-sm tabular-amount">{detail.coeficiente_interes.replace('.', ',')}</span>,
@@ -534,15 +765,22 @@ function NetChain({ totales }: { totales: LiquidationResult['totales'] }) {
 export function LiquidationResults({
   result,
   previous,
+  serieCobros,
   focusResult = true,
 }: {
   result: LiquidationResult
   /** Resultado mostrado antes de este, para marcar lo que cambió. */
   previous?: LiquidationResult
+  /** Origen y completitud de los cobros que respaldan los períodos liquidados. */
+  serieCobros?: ResumenSerieCobros
   /** Falso al volver a la pantalla con un resultado guardado: no se mueve el foco. */
   focusResult?: boolean
 }) {
   const title = useRef<HTMLHeadingElement>(null)
+  const [tableFilter, setTableFilter] = useState<LiquidationFilter>('all')
+  useEffect(() => {
+    setTableFilter('all')
+  }, [result])
   useEffect(() => {
     if (!focusResult) return
     title.current?.focus({ preventScroll: true })
@@ -570,6 +808,7 @@ export function LiquidationResults({
       ? [{ id: 'liquidacion-pagos', label: 'Pagos a cuenta', count: result.imputacion_pagos.pagos.length }]
       : []),
     ...(result.meses.length > 1 ? [{ id: 'liquidacion-grafico', label: 'Gráfico' }] : []),
+    { id: 'liquidacion-conceptos', label: 'Conceptos y descuentos' },
     { id: 'liquidacion-detalle', label: 'Detalle mensual', count: result.meses.length },
     ...(regimeMonths.length > 0 ? [{ id: 'liquidacion-regimen', label: 'Régimen', count: regimeMonths.length }] : []),
     { id: 'liquidacion-trazabilidad', label: 'Trazabilidad', count: result.trazabilidad.length },
@@ -581,7 +820,7 @@ export function LiquidationResults({
         <h2 id="liquidacion-resultado" ref={title} tabIndex={-1} className="surface-heading m-0 scroll-mt-6 text-xl">
           Resultado de liquidación
         </h2>
-        <ExportToolbar buildReport={() => liquidationReport(result, apiEnv.mode === 'mock')} etapas={['liquidacion']} />
+        <ExportToolbar buildReport={() => liquidationReport(result, apiEnv.mode === 'mock', serieCobros)} etapas={['liquidacion']} />
       </div>
 
       <ConstanciaImpresa etapas={['liquidacion']} />
@@ -606,6 +845,9 @@ export function LiquidationResults({
               <StatusPill tone="ink">
                 {result.tope.aplicado ? 'Tope máximo aplicado' : 'Sin quita por tope'}
               </StatusPill>
+              {serieCobros && (
+                <StatusPill tone="ink">{serieCobros.etiquetaCorta}</StatusPill>
+              )}
             </div>
           </div>
           <VerdictAmount amount={finalAmount} source={result} />
@@ -666,6 +908,22 @@ export function LiquidationResults({
 
       <SectionAnchorNav items={anchorItems} />
 
+      {serieCobros && serieCobros.estado !== 'documentada' && serieCobros.estado !== 'vacia' && (
+        serieCobros.estado === 'informada' ? (
+          <p role="note" className="report-print surface m-0 px-4 py-3 text-sm text-slate-700">
+            <strong className="text-slate-900">{serieCobros.etiqueta}.</strong> {serieCobros.descripcion}
+          </p>
+        ) : (
+          <section role="note" className="report-print callout-banner is-warning m-0 grid gap-1">
+            <div className="flex items-center gap-2">
+              <AlertTriangle aria-hidden="true" size={16} className="shrink-0" />
+              <h3 className="m-0 text-sm font-semibold">{serieCobros.etiqueta}</h3>
+            </div>
+            <p className="m-0 text-sm">{serieCobros.descripcion}</p>
+          </section>
+        )
+      )}
+
       {result.advertencias.length > 0 && (
         <section id="liquidacion-advertencias" className="callout-banner is-warning scroll-mt-16">
           <div className="flex items-center gap-2">
@@ -684,12 +942,23 @@ export function LiquidationResults({
 
       {result.meses.length > 1 && <LiquidationChart result={result} />}
 
+      <ConceptosYDescuentos
+        result={result}
+        onFilterZeroDiff={() => {
+          setTableFilter('zero_diff')
+          document.getElementById('liquidacion-detalle')?.scrollIntoView?.({ block: 'start' })
+        }}
+      />
+
       {/* Capa 2 · Tabla mensual inteligente */}
       <MonthlyDifferences
         months={result.meses}
         previousMonths={previous?.meses}
         cutoffPeriod={result.prescripcion.periodo_desde}
         totals={result.totales}
+        serieCobros={serieCobros}
+        filter={tableFilter}
+        onFilterChange={setTableFilter}
       />
 
       <MesesDelRegimen id="liquidacion-regimen" meses={regimeMonths}>

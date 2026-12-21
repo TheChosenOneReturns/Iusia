@@ -2,7 +2,7 @@ import { FileCheck2 } from 'lucide-react'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { useMutation } from '@tanstack/react-query'
 import { ArrowRight, Plus } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useLocation } from 'react-router'
 import { ShellLink } from '../../components/layout/ShellLink'
 import { ResumenDeDatos } from '../traspasos/ResumenDeDatos'
@@ -44,6 +44,7 @@ import { TASA_POR_DEFECTO, tasasInteres } from '../intereses/tasasInteres'
 import { zonasAustrales } from '../caso/caseLabels'
 import { usePreviousResult } from '../../lib/useChangedCells'
 import { origenEditado, type ProcedenciaCobro } from './procedenciaCobros'
+import { advertenciasDuplicacionDescuentos, clasificarSerieCobros } from './serieCobros'
 import type { CobroConfirmado } from '../recibo/loteRecibos'
 import {
   importPayments, liquidacionVacia, liquidationExample, parseLiquidation, separateAmounts, sumarHaberes, ultimoMesPercibido,
@@ -303,6 +304,11 @@ export function LiquidacionPage() {
   ]
   const separate = separateAmounts.filter((key) => registrar[key])
   const toggleSeparate = (key: SeparateAmount, checked: boolean) => edit({ registrar: { ...registrar, [key]: checked } })
+  const avisosDuplicacion = useMemo(() => advertenciasDuplicacionDescuentos(draft), [draft])
+  const serieResultado = useMemo(
+    () => (result ? clasificarSerieCobros(draft.cobrado, { registrar: draft.registrar, periodosResultado: result.meses }) : undefined),
+    [result, draft.cobrado, draft.registrar],
+  )
 
   return (
     <div className="report-print report-wide grid min-w-0 gap-6">
@@ -494,6 +500,15 @@ export function LiquidacionPage() {
           description="Agregá estos tramos si el fallo indica una fórmula de movilidad distinta para algún período."
           onChange={(tramos_sentencia) => edit({ tramos_sentencia })} />
 
+        {avisosDuplicacion.length > 0 && (
+          <div role="status" className="callout-banner is-warning m-0 grid gap-1 text-sm">
+            <strong>Revisá posibles descuentos duplicados</strong>
+            <ul className="m-0 grid gap-1 ps-5">
+              {avisosDuplicacion.map((aviso) => <li key={aviso}>{aviso}</li>)}
+            </ul>
+          </div>
+        )}
+
         <RecognizedPayments rows={draft.pagos_reconocidos ?? []} errors={errors} disabled={calculation.isPending}
           onChange={(pagos_reconocidos) => edit({ pagos_reconocidos })} />
 
@@ -549,7 +564,14 @@ export function LiquidacionPage() {
         </div>
       </form>
 
-      {result && <LiquidationResults result={result} previous={previousResult} focusResult={!calculation.isIdle} />}
+      {result && (
+        <LiquidationResults
+          result={result}
+          previous={previousResult}
+          serieCobros={serieResultado}
+          focusResult={!calculation.isIdle}
+        />
+      )}
     </div>
   )
 }

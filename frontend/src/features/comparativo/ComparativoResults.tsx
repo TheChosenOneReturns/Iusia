@@ -11,6 +11,7 @@ import { pasoDelImporte } from '../../lib/fundamento'
 import { formatIsoDate, formatPeriodo, formatPesos } from '../../lib/format'
 import type { SpecialRegime } from '../caso/specialRegime'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
+import type { ResumenSerieCobros } from '../liquidacion/serieCobros'
 import { ComparativoChart } from './ComparativoChart'
 import { paseALiquidacion, type ComparativoResultado, type EscenarioComparado } from './comparativoDraft'
 
@@ -153,11 +154,13 @@ function Detalle({ resultado, escenario, caso, desactualizado }: {
 export function ComparativoResults({
   resultado,
   caso = {},
+  serieCobros,
   desactualizado = false,
   onPersonalizarPropuesta,
 }: {
   resultado: ComparativoResultado
   caso?: Caso
+  serieCobros?: ResumenSerieCobros
   desactualizado?: boolean
   onPersonalizarPropuesta?: () => void
 }) {
@@ -171,6 +174,25 @@ export function ComparativoResults({
   const textoBaseEstimada = baseEstimada && baseEstimada.nombre !== 'Cálculo legal'
     ? `estimado con «${baseEstimada.nombre}» (1.º escenario).`
     : 'estimado con el cálculo legal.'
+  const pillCobrado = resultado.cobrado === 'estimado'
+    ? 'Cobrado estimado'
+    : serieCobros?.etiquetaCorta ?? 'Cobrado informado'
+  const descripcionCobrado = resultado.cobrado === 'estimado'
+    ? textoBaseEstimada
+    : serieCobros?.estado === 'documentada'
+      ? 'según recibos confirmados.'
+      : serieCobros?.estado === 'mixta'
+        ? 'según una serie mixta (incluye períodos estimados por movilidad).'
+        : serieCobros?.estado === 'estimada'
+          ? 'según cobros estimados por movilidad (sin recibos confirmados).'
+          : serieCobros?.estado === 'incompleta'
+            ? 'con una serie incompleta o modificada (no documentada).'
+            : 'según los haberes informados.'
+  const advertenciaSerie = resultado.cobrado === 'informado'
+    && serieCobros
+    && (serieCobros.estado === 'mixta' || serieCobros.estado === 'estimada' || serieCobros.estado === 'incompleta')
+    ? serieCobros
+    : undefined
 
   return (
     <div className="grid min-w-0 gap-5">
@@ -182,7 +204,7 @@ export function ComparativoResults({
             </h2>
             <div className="flex flex-wrap gap-1.5">
               <StatusPill tone="ink">Datos {formatPeriodo(resultado.version_datos)}</StatusPill>
-              <StatusPill tone="ink">{resultado.cobrado === 'estimado' ? 'Cobrado estimado' : 'Cobrado informado'}</StatusPill>
+              <StatusPill tone="ink">{pillCobrado}</StatusPill>
             </div>
           </div>
           {mayor ? (
@@ -216,13 +238,23 @@ export function ComparativoResults({
         </div>
       </section>
 
+      {advertenciaSerie && (
+        <section role="note" className="callout-banner is-warning m-0 grid gap-1">
+          <div className="flex items-center gap-2">
+            <AlertTriangle aria-hidden="true" size={16} className="shrink-0" />
+            <h3 className="m-0 text-sm font-semibold">{advertenciaSerie.etiqueta}</h3>
+          </div>
+          <p className="m-0 text-sm">{advertenciaSerie.descripcion}</p>
+        </section>
+      )}
+
       <section aria-labelledby="comparativo-escenarios" className="surface grid min-w-0 gap-3 p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="grid gap-1">
             <h2 id="comparativo-escenarios" className="surface-heading m-0">Escenarios</h2>
             <p className="m-0 text-sm text-slate-700">
               Lo que pagó ANSES en {hasta}: <span className="font-semibold tabular-amount">{formatPesos(resultado.cobrado_final)}</span>
-              {resultado.cobrado === 'estimado' ? `, ${textoBaseEstimada}` : ', según los haberes informados.'}
+              {`, ${descripcionCobrado}`}
             </p>
           </div>
           {onPersonalizarPropuesta && !desactualizado && (
@@ -287,6 +319,9 @@ export function ComparativoResults({
 
       <section aria-labelledby="comparativo-trazabilidad" className="surface grid gap-3 p-4 sm:p-6">
         <h2 id="comparativo-trazabilidad" className="surface-heading m-0">Lo que pagó ANSES</h2>
+        <p className="m-0 text-xs text-slate-600">
+          Esta comparación contrasta el haber ordinario mensual. El suplemento del art. 125 bis, subsidios o bonos, pagos reconocidos, pagos a cuenta y el aporte al INSSJP se liquidan sin duplicaciones en Liquidación.
+        </p>
         <StepTraceList steps={resultado.trazabilidad} />
       </section>
 
