@@ -7,15 +7,35 @@ import type { FilaDocumento } from './documentHistory'
 
 const fuentes = {
   historia: 'Historia Laboral de ANSES', documento: 'Documento revisado', certificado: 'Certificación de servicios',
-  planilla: 'Planilla de servicios', manual: 'Carga manual', moratoria: 'Plan de moratoria', anterior: 'Origen sin registrar',
+  sicam: 'SICAM (ARCA)', planilla: 'Planilla de servicios', manual: 'Carga manual', moratoria: 'Plan de moratoria',
+  anterior: 'Origen sin registrar',
+}
+const beneficiosProcedencia = {
+  ley_24476: 'Ley 24.476',
+  ley_27705: 'Ley 27.705',
+  art_3_24476: 'Art. 3° Ley 24.476',
+  ley_25321: 'Renuncia Ley 25.321',
+  prescripcion_14236: 'Prescripción Ley 14.236',
+  otro: 'Otro beneficio',
+}
+const estadosPagoProcedencia = {
+  pagado: 'Pagos verificados',
+  regularizado: 'Regularizado',
+  sin_deuda: 'Sin deuda',
+  con_deuda: 'Deuda impaga',
+  pago_parcial: 'Pago parcial',
+  sin_verificar: 'Sin detalle de pagos',
 }
 const tramo = z.object({ desde: z.string(), hasta: z.string() })
 const referencia = z.object({
-  fuente: z.enum(['historia', 'documento', 'certificado', 'planilla', 'manual', 'moratoria', 'anterior']),
+  fuente: z.enum(['historia', 'documento', 'certificado', 'sicam', 'planilla', 'manual', 'moratoria', 'anterior']),
   documento: z.number().int().positive().optional(),
   paginas: z.array(z.number().int().positive()).optional(),
   transcrito: z.boolean().optional(),
   corregido: z.boolean().optional(),
+  categoria: z.string().max(24).optional(),
+  beneficio: z.enum(['ley_24476', 'ley_27705', 'art_3_24476', 'ley_25321', 'prescripcion_14236', 'otro']).optional(),
+  estado_pago: z.enum(['pagado', 'regularizado', 'sin_deuda', 'con_deuda', 'pago_parcial', 'sin_verificar']).optional(),
 })
 const cotejo = z.object({
   fecha: z.string().datetime(), accion: z.enum(['conservar', 'usar', 'agregar']),
@@ -81,8 +101,16 @@ export function desdeHistoria(filas: FilaDocumento<ServiceInput>[], documento: n
 }
 
 export function textoFuente(r: ProcedenciaServicio['origen']) {
-  return [fuentes[r.fuente], r.documento && 'doc. ' + r.documento, r.paginas?.length && 'pág. ' + r.paginas.join(', '),
-    r.transcrito && 'Transcripción manual', r.corregido && 'Lectura corregida'].filter(Boolean).join(' · ')
+  return [
+    fuentes[r.fuente],
+    r.documento && 'doc. ' + r.documento,
+    r.categoria && 'cat. ' + r.categoria,
+    r.beneficio && beneficiosProcedencia[r.beneficio],
+    r.estado_pago && estadosPagoProcedencia[r.estado_pago],
+    r.paginas?.length && 'pág. ' + r.paginas.join(', '),
+    r.transcrito && 'Transcripción manual',
+    r.corregido && 'Lectura corregida',
+  ].filter(Boolean).join(' · ')
 }
 export function fechas(t: Periodo) {
   return (t.desde ? formatIsoDate(t.desde) : 'Sin inicio') + ' al ' + (t.hasta ? formatIsoDate(t.hasta) : 'sin fin')

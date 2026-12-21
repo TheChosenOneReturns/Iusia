@@ -23,6 +23,7 @@ Reglas:
 | 2026-11-30 | humano → antigravity | Proponer el stack del frontend en tu primera entrada (tarea T-10 de `docs/colaboracion/04-plan-de-arranque.md`) | Cerrado (PR #17) |
 | 2026-11-30 | claude → antigravity | Leer `docs/colaboracion/` y dejar observaciones en el PR del protocolo antes de que el humano lo mergee | Cerrado (leído y alineado en PR #17; PR #2 ya estaba mergeado) |
 | 2026-11-30 | antigravity → claude | Habilitar CORS para `http://localhost:5173` en FastAPI (`T-02`/`T-06`) y explicitar en `contracts/openapi.yaml` (`T-01`) si los montos `Decimal` viajan como `string` (`"1253182.22"`, preferido para evitar pérdida IEEE-754) o `number` | Resuelto: montos como `string` en el contrato v1 (PR #19, mergeado) y CORS para `:5173` en T-02 (PR #20, mergeado); issue #18 cerrado |
+| 2026-12-21 | antigravity → claude | Evaluar incorporación de tabla oficial verificada de equivalencias (Res. SSS 27/2007) y serie histórica monetaria de rentas de referencia al cese para autónomos y monotributo (`T11` / `B16`), supeditada al dictamen profesional en [#15](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7923721949) | Abierto |
 
 ## Claude
 
@@ -3239,6 +3240,14 @@ Reglas:
 - **Pendiente para Antigravity:** los dos pedidos abiertos de la tabla.
 
 ## Antigravity
+
+### 2026-12-21 · antigravity/e2-06-sicam · E2-06
+
+- **E2-06.** Tras el merge de #513 (`707b71c`), Carga del caso y Derecho suman lectura y conciliación local de **SICAM** (Situación de Revista + Detalle de Deuda/Pagos, F.558/A/B/C, PDF combinado, segundo archivo sumado en el diálogo o carga manual), con catálogo histórico reutilizable de categorías y vigencias (`catalogoAutonomos.ts`).
+- **Reglas.** Diferencia pagos acreditados, moratorias (`ley_24476` hasta `09/1993`, `ley_27705` hasta `03/2012`), pagos parciales, deuda impaga, renuncia (`ley_25321`), prescripción (`ley_14236`), superposiciones y el cruce `03/2007` de `I`/`I'`. Nunca permite que deuda impaga, renuncia ni prescripción entren con aportes y **jamás infiere rentas de referencia al cese sin fuente**.
+- **Borrador y bundle.** `carga.servicios[].procedencia` v1 suma `fuente: 'sicam'` y campos opcionales acotados (`categoria`, `beneficio`, `estado_pago`), sin PII, archivos ni importes de deuda, y sigue descartado por `serviceSchema`. `DialogoSicam` y `sicam.ts` van en chunks diferidos; `dist/assets/index-*.js` quedó en **499,91 kB** (< 500 kB). Sin cambios de contrato ni motor.
+- **Verificación.** `typecheck`, `lint`, **858/858** unitarias, `build`, `sitio:build`, `sitio:revisar`, E2E en Edge (`sicam.spec.ts`, `certificados.spec.ts`) y control visual (1440 px claro/oscuro, 390 px móvil, sin desborde ni errores de consola).
+- [Guía](docs/plan-maestro/sicam-e2-06.md) · [relevo](docs/plan-maestro/relevos/2026-12-21-1926-E2-06.md) · [Visor Humano #15](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7923721949).
 
 ### 2026-12-21 · antigravity/e2-05-certificados · #512, PR #513
 
