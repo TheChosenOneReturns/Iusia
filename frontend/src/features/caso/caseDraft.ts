@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { ProcedenciaServicio } from './certificados'
 import type { components } from '../../api/schema'
 import { contractDate as date, contractMoney as money, contractMonth as month, optionalNonNegativeMoney } from '../../lib/contractFields'
 import type { ValidatedRegime } from './specialRegime'
@@ -13,7 +14,11 @@ export type CaseRequest = components['schemas']['HaberInicialSolicitud']
 export { solicitudRevisable } from '../../lib/caso/solicitudRevisable'
 
 /** En la carga, la actividad del servicio también puede ser «Otra actividad» o estar sin elegir. */
-export type ServiceInput = Omit<z.input<typeof serviceSchema>, 'actividad_diferencial'> & { actividad_diferencial?: ActivityChoice }
+export type ServiceInput = Omit<z.input<typeof serviceSchema>, 'actividad_diferencial'> & {
+  actividad_diferencial?: ActivityChoice
+  /** Solo para revisar el borrador. serviceSchema lo excluye de las solicitudes. */
+  procedencia?: ProcedenciaServicio
+}
 export type FlightHoursInput = NonNullable<ServiceInput['horas_vuelo']>
 export type PayInput = z.input<typeof paySchema>
 export type CaseDetails = z.input<typeof detailsSchema>

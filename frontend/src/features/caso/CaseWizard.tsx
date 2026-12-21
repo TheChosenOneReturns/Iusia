@@ -21,6 +21,8 @@ import { differentialNote } from './differentialDraft'
 import { useDifferentialDraft } from './useDifferentialDraft'
 import { importPayRows, importServiceRows } from './historyCsv'
 import { HistoryDocumentInput } from './HistoryDocumentInput'
+import { CertificadoServicios, FuenteServicio, type CotejoServicios } from './CertificadoServicios'
+import { conOrigen, resolverCertificado, siguienteDocumento } from './certificados'
 import { moratoriumRegimes, zonasAustrales, type ZonaAustral } from './caseLabels'
 import { ControlDeServicios } from './ControlDeServicios'
 import { ServiceClassField } from './ServiceClassField'
@@ -659,6 +661,22 @@ export function CaseWizard({
     clearErrors('afiliado.' + key, 'fecha_cese')
   }
 
+  const cotejo: CotejoServicios = {
+    filas: services,
+    aplicar: (resolucion) => {
+      const id = nextId.current
+      setServices(resolverCertificado(services, resolucion, id))
+      if (resolucion.accion === 'agregar') nextId.current++
+      setServiceFilter('todos')
+      setServicesOpen(true)
+      if (resolucion.accion !== 'conservar') {
+        setRequest(undefined)
+        calculation.reset()
+        setErrors({})
+      }
+    },
+  }
+
   function addRows<T extends object>(rows: T[], setRows: (action: (previous: Row<T>[]) => Row<T>[]) => void) {
     const additions = rows.map((row) => ({ ...row, id: nextId.current++ }))
     setRows((previous) => [...previous, ...additions])
@@ -865,6 +883,7 @@ export function CaseWizard({
       {step !== 0.5 && step < 3 && (
         <HistoryDocumentInput
           existing={{ services, payments: payRows }}
+          cotejo={cotejo}
           destacado={step === 0 && emptyCase}
           compacto={!(step === 0 && emptyCase)}
           abierto={wantsImport}
@@ -975,6 +994,7 @@ export function CaseWizard({
 
       {step === 1 && (
         <>
+          <CertificadoServicios cotejo={cotejo} disabled={busy || calculation.isPending} />
           {services.length > 0 ? (
             <section className="wizard-collection-panel" data-open={showServicesList || undefined} aria-label="Servicios cargados">
               <div className="wizard-collection-head">
@@ -1012,7 +1032,7 @@ export function CaseWizard({
                     type="button"
                     className={secondaryButton + ' inline-flex items-center gap-1.5'}
                     onClick={() => {
-                      addRows([{ desde: '', hasta: '', tipo: 'dependencia', con_aportes: false }], setServices)
+                      addRows([conOrigen({ desde: '', hasta: '', tipo: 'dependencia', con_aportes: false }, { fuente: 'manual' })], setServices)
                       setServiceFilter('todos')
                       setServicesOpen(true)
                     }}
@@ -1060,6 +1080,7 @@ export function CaseWizard({
                     {visibleServices.map(({ service, index }) => (
                       <fieldset key={service.id} className={rowBox}>
                         <legend className="px-1 text-sm font-bold text-slate-700">Servicio {index + 1}</legend>
+                        <FuenteServicio servicio={service} />
                         <div className={fieldGrid}>
                           <CaseInput id={'servicio-desde-' + service.id} label="Servicio desde" type="date" required
                             value={service.desde} error={errors['servicios.' + index + '.desde']} onChange={(desde) => changeService(index, { desde })} />
@@ -1111,7 +1132,7 @@ export function CaseWizard({
           ) : (
             <button type="button" className={secondaryButton + ' inline-flex items-center gap-2 justify-self-start'}
               onClick={() => {
-                addRows([{ desde: '', hasta: '', tipo: 'dependencia', con_aportes: false }], setServices)
+                addRows([conOrigen({ desde: '', hasta: '', tipo: 'dependencia', con_aportes: false }, { fuente: 'manual' })], setServices)
                 setServicesOpen(true)
               }}
             >
@@ -1123,7 +1144,8 @@ export function CaseWizard({
             columns="Columnas: desde, hasta, tipo (dependencia o autónomo) y con aportes (sí o no); si hace falta, régimen diferencial y moratoria (sí o no)."
             example={'01/03/1990	31/12/1999	dependencia	sí'}
             onBusy={setBusy} onImport={(text) => {
-              const count = addRows(importServiceRows(text), setServices)
+              const documento = siguienteDocumento(services)
+              const count = addRows(importServiceRows(text).map((s) => conOrigen(s, { fuente: 'planilla', documento })), setServices)
               if (count > 0 && count <= 2) setServicesOpen(true)
               return count
             }} />

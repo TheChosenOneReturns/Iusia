@@ -46,6 +46,7 @@ describe('Planificador de moratoria', () => {
       'carga.datos': { ...haberSolicitudEjemplo.value, afiliado },
       'carga.servicios': servicios.map((servicio, id) => ({
         ...servicio, id,
+        procedencia: { version: 1, origen: { fuente: 'historia', documento: 1, paginas: [1] } },
         ...(id === 0 ? { regimen_moratoria: 'ley_24476' } : {}),
       })),
       'haber.calculo': { result: { haber_inicial: '206332.27' } },
