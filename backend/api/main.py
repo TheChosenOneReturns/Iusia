@@ -19,7 +19,6 @@ from api.esquemas import Salud
 from api.estudio import estudio
 from api.google import google
 from api.observabilidad import Observabilidad
-from api.pendientes import pendientes
 from api.registro import configurar_registro
 from api.rutas import rutas
 from api.sesion import Servicios
@@ -50,6 +49,7 @@ RUTAS_DE_CALCULO = frozenset(
     f"/v1/{ruta}"
     for ruta in (
         "haber-inicial",
+        "conciliacion",
         "encuadre",
         "retiro-invalidez",
         "pension",
@@ -134,7 +134,6 @@ def crear_app(
         correo=correo or correo_desde_entorno(config.entorno),
     )
     app.include_router(rutas)
-    app.include_router(pendientes)
     app.include_router(rutas_criterios)
     app.include_router(cuentas)
     app.include_router(google)

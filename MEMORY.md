@@ -26,6 +26,17 @@ Reglas:
 
 ## Claude
 
+### 2026-12-21 · claude/t191-backend-conciliacion · el motor de la conciliación con ANSES (T-191, #505)
+
+- **Decisión:** `motor/conciliacion.py` parte del haber del documento y lo convierte en el de Iusia cambiando un dato por vez: los meses, los años y la PBU. Lo que mueve cada cambio es el importe de esa causa, y depende del orden.
+- **Decisión:** la cuenta del haber sigue en un solo lugar. `modelo_del_haber` (`motor/haber_inicial.py`) la rehace con otros promedios y otros años, con las mismas funciones del cálculo.
+- **Decisión:** si los coeficientes del documento difieren todos en la misma proporción, la respuesta dice de qué mes es su índice. Suele ser una fecha de cese distinta.
+- **Decisión:** si los meses del documento no dan su promedio, no se reparte por mes: puede faltar una página.
+- **Decisión:** `VERSION_MOTOR` no cambia: ningún resultado que ya existía cambia.
+- **Verificación:** 3.125 pruebas y ruff, con 45 en `tests/test_conciliacion.py`. Doce documentos al azar, con varios cambios a la vez y rehechos con una cuenta aparte, cierran al centavo y con la causa de cada mes.
+- **No verificado:** contra un detalle del beneficio real.
+- **Pendiente para la otra parte:** la pantalla de T-192 puede llamar al backend real.
+
 ### 2026-12-21 · claude/t190-contrato-conciliacion · el detalle del beneficio de ANSES contra el haber del caso (T-190, #505)
 
 - **Contexto:** E2-04 del Plan maestro, pedido por el humano. Junta B-16 y B-20 de la guía del backend: `POST /v1/conciliacion` (`conciliarConAnses`).

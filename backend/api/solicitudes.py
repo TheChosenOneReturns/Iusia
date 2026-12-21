@@ -11,6 +11,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from api.problemas import (
+    PATRON_COEFICIENTE,
     PATRON_MONTO,
     PATRON_MONTO_NO_NEGATIVO,
     PATRON_PERIODO,
@@ -28,6 +29,13 @@ from motor import (
     nombres,
 )
 from motor.comparativo import Escenario, SolicitudComparativo
+from motor.conciliacion import (
+    MAXIMO_ANIOS,
+    MAXIMO_MESES,
+    DetalleBeneficio,
+    MesDelBeneficio,
+    SolicitudConciliacion,
+)
 from motor.criterios_interes import AdicionalDelTitulo
 from motor.derecho import SolicitudDerecho
 from motor.encuadre import Via, en_los_datos_del_regimen
@@ -71,6 +79,7 @@ Monto = Annotated[str, Field(pattern=PATRON_MONTO)]
 MontoNoNegativo = Annotated[str, Field(pattern=PATRON_MONTO_NO_NEGATIVO)]
 """Esquema MontoNoNegativo del contrato: cero o más."""
 Periodo = Annotated[str, Field(pattern=PATRON_PERIODO)]
+Coeficiente = Annotated[str, Field(pattern=PATRON_COEFICIENTE, max_length=40)]
 ZonaAustral = Literal[
     "rio_negro",
     "neuquen",
@@ -1324,4 +1333,76 @@ class ReciboEntrada(_Estricto):
                 for c in self.conceptos
             ),
             neto=None if self.neto is None else Decimal(self.neto),
+        )
+
+
+class MesDelBeneficioEntrada(_Estricto):
+    """Un renglón del detalle del beneficio, con lo que traiga."""
+
+    periodo: Periodo
+    tipo: Literal["dependencia", "autonomo"] = "dependencia"
+    remuneracion: MontoNoNegativo | None = None
+    coeficiente: Coeficiente | None = None
+    actualizada: MontoNoNegativo | None = None
+
+    @model_validator(mode="after")
+    def _con_algun_importe(self):
+        if self.remuneracion is None and self.actualizada is None:
+            raise incoherente(
+                "remuneracion", "Falta el importe del mes: la remuneración o la ya actualizada."
+            )
+        return self
+
+    def al_motor(self) -> MesDelBeneficio:
+        return MesDelBeneficio(
+            periodo=self.periodo,
+            tipo=self.tipo,
+            remuneracion=_declarado(self.remuneracion),
+            coeficiente=_declarado(self.coeficiente),
+            actualizada=_declarado(self.actualizada),
+        )
+
+
+class DetalleBeneficioEntrada(_Estricto):
+    """Lo que dice el detalle del beneficio de ANSES (E2-04). Se compara lo que traiga."""
+
+    periodo_alta: Periodo | None = None
+    fecha_cese: date | None = None
+    haber_inicial: MontoNoNegativo | None = None
+    pbu: MontoNoNegativo | None = None
+    pc: MontoNoNegativo | None = None
+    pap: MontoNoNegativo | None = None
+    anios_pc: int | None = Field(default=None, ge=0, le=MAXIMO_ANIOS)
+    anios_pap: int | None = Field(default=None, ge=0, le=MAXIMO_ANIOS)
+    promedio_dependencia: MontoNoNegativo | None = None
+    promedio_autonomo: MontoNoNegativo | None = None
+    meses: list[MesDelBeneficioEntrada] = Field(default=[], max_length=MAXIMO_MESES)
+
+    def al_motor(self) -> DetalleBeneficio:
+        return DetalleBeneficio(
+            periodo_alta=self.periodo_alta,
+            fecha_cese=self.fecha_cese,
+            haber_inicial=_declarado(self.haber_inicial),
+            pbu=_declarado(self.pbu),
+            pc=_declarado(self.pc),
+            pap=_declarado(self.pap),
+            anios_pc=self.anios_pc,
+            anios_pap=self.anios_pap,
+            promedio_dependencia=_declarado(self.promedio_dependencia),
+            promedio_autonomo=_declarado(self.promedio_autonomo),
+            meses=tuple(m.al_motor() for m in self.meses),
+        )
+
+
+class ConciliacionEntrada(_Estricto):
+    haber_inicial: HaberInicialEntrada
+    detalle_beneficio: DetalleBeneficioEntrada
+
+    def al_motor(self) -> SolicitudConciliacion:
+        with dentro_de("haber_inicial"):
+            self.haber_inicial.verificar_regimen()
+            self.haber_inicial.verificar_diferencial()
+        return SolicitudConciliacion(
+            haber_inicial=self.haber_inicial.al_motor(),
+            detalle=self.detalle_beneficio.al_motor(),
         )

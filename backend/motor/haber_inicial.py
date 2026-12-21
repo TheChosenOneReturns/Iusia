@@ -382,15 +382,23 @@ def _aplicar_tope_de_anios(
 
 
 def _componente(
-    tiempo: TiempoDelTramo, promedios: dict[TipoServicio, Decimal]
+    tiempo: TiempoDelTramo,
+    promedios: dict[TipoServicio, Decimal],
+    declarados: int | None = None,
 ) -> tuple[Decimal, str]:
     """1,5 % por cada año del tramo sobre el promedio de cada clase, según su tiempo.
 
     Con una sola clase, los años por su promedio. Con las dos, la fórmula del anexo III de la Res.
     SSS 3/2021 (anexo I del Decreto 679/95): 0,015 × N × [(n + p) × W + (m + p) × R] / (n + m + p).
     La PAP va "en igual forma y metodología" (Ley 24.241 art. 30).
+
+    Con `declarados`, la cuenta usa esos años en lugar de los del tramo: es la de otra liquidación
+    que se compara con esta (motor/conciliacion.py).
     """
-    anios, clases = tiempo.anios, tiempo.clases
+    anios, clases = tiempo.anios if declarados is None else declarados, tiempo.clases
+    if anios and not clases:
+        # El tramo no tiene tiempo en el caso, pero la otra liquidación le computa años.
+        clases = tuple(t for t in NOMBRE_CLASE if t in promedios)[:1]
     tasa = formato.decimal_coma(TASA_POR_ANIO)
     if not anios:
         return formato.redondear(Decimal(0)), "Sin años computables en este tramo"
@@ -437,17 +445,19 @@ def _prestacion_compensatoria(
     promedios: dict[TipoServicio, Decimal],
     haber_minimo: Decimal,
     fecha_cese: date,
+    declarados: int | None = None,
 ) -> _PrestacionCompensatoria:
     """La PC del tiempo ya recortado a 35 años, con el tope del art. 26."""
-    valor, formula = _componente(tiempo, promedios)
+    anios = tiempo.anios if declarados is None else declarados
+    valor, formula = _componente(tiempo, promedios, declarados)
     norma = _norma_pc(tiempo, fecha_cese)
-    tope = _tope_pc(haber_minimo, tiempo.anios)
+    tope = _tope_pc(haber_minimo, anios)
     if valor <= tope:
         return _PrestacionCompensatoria(valor, valor, formula, norma)
     return _PrestacionCompensatoria(
         tope,
         valor,
-        f"mín({formula}; 0,208 × {formato.pesos(haber_minimo)} × {tiempo.anios} años)",
+        f"mín({formula}; 0,208 × {formato.pesos(haber_minimo)} × {anios} años)",
         f"{norma} · Ley 24.241 art. 26 · Res. SSS 3/2021 ap. 8",
     )
 
@@ -1124,3 +1134,71 @@ def calcular_haber_inicial(
         any(sv.moratoria for sv in s.servicios),
     )
     return replace(resultado, neto_estimado=neto)
+
+
+@dataclass(frozen=True)
+class PartesDelHaber:
+    pc: Decimal
+    pap: Decimal
+    haber: Decimal
+
+
+@dataclass(frozen=True)
+class ModeloDelHaber:
+    """La cuenta del haber de un caso, para rehacerla con otros datos (motor/conciliacion.py).
+
+    Con los datos del caso, y si es `completo`, da el haber de `calcular_haber_inicial`.
+    """
+
+    solicitud: SolicitudHaberInicial
+    montos: MontosMensuales | MontosHistoricos
+    computo: Computo
+    promedios: dict[TipoServicio, Decimal]
+    detalle: DetallePromedio | None
+    rentas: dict[str, Decimal]
+    """La renta de autónomo de cada mes, tal como se cargó."""
+    computadas: dict[str, Decimal]
+    """La que entra en el promedio, sin su parte del excedente en los meses simultáneos."""
+    completo: bool
+    """Si el haber es PBU + PC + PAP con los topes. Con un régimen especial lo fija el cargo, y con
+    una caja profesional ANSES paga solo su parte (Res. SSS 363/81)."""
+
+    def con(
+        self,
+        promedios: dict[TipoServicio, Decimal],
+        pbu: Decimal,
+        anios_pc: int | None = None,
+        anios_pap: int | None = None,
+    ) -> PartesDelHaber:
+        """El haber con otros promedios, otra PBU y, si se informan, otros años."""
+        usados = self.promedios | promedios
+        tiempo_pc, _ = _aplicar_tope_de_anios(self.computo, usados)
+        pc = _prestacion_compensatoria(
+            tiempo_pc, usados, self.montos.haber_minimo, self.solicitud.fecha_cese, anios_pc
+        ).valor
+        pap, _ = _componente(self.computo.pap, usados, anios_pap)
+        return PartesDelHaber(pc, pap, aplicar_topes(pbu + pc + pap, self.montos, "").haber)
+
+
+def modelo_del_haber(
+    s: SolicitudHaberInicial,
+    montos: MontosMensuales | MontosHistoricos,
+    fuente: FuenteDeActualizacion | None = None,
+) -> ModeloDelHaber:
+    """Los datos con que se calcula el haber del caso: tiempos, promedios y meses."""
+    s, reciprocidad = repartir_entre_cajas(completar(s), reune_los_de_anses)
+    en_proporcion = reciprocidad is not None and reciprocidad.prorrata is not None
+    computo = computar(solo_de_anses(s.servicios) if en_proporcion else s.servicios)
+    promedios = _promedios(s, computo, fuente or SinCoeficientesCargados())
+    con_rentas = "autonomo" in promedios.por_tipo and s.promedio_actualizado is None
+    rentas = rentas_por_periodo(s.remuneraciones) if con_rentas else {}
+    return ModeloDelHaber(
+        solicitud=s,
+        montos=montos,
+        computo=computo.solo_con(promedios.por_tipo),
+        promedios=promedios.por_tipo,
+        detalle=promedios.detalle,
+        rentas=rentas,
+        computadas=rentas | _rentas(promedios.detalle, lambda m: m.renta_computada),
+        completo=s.regimen == "general" and not en_proporcion,
+    )
