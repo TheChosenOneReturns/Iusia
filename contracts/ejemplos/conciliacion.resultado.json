@@ -1,0 +1,844 @@
+{
+  "summary": "Dorado: la diferencia con ANSES repartida entre el mes que falta, el SAC y el año de la PAP",
+  "value": {
+    "periodo_alta": "2026-11",
+    "estado": "difiere",
+    "origen_promedio": "reconstruido",
+    "conceptos": [
+      {
+        "concepto": "haber_inicial",
+        "nombre": "Haber inicial",
+        "unidad": "pesos",
+        "informado": "1344079.61",
+        "calculado": "1387099.73",
+        "diferencia": "43020.12",
+        "estado": "difiere"
+      },
+      {
+        "concepto": "pbu",
+        "nombre": "PBU",
+        "unidad": "pesos",
+        "informado": "203182.22",
+        "calculado": "203182.22",
+        "diferencia": "0.00",
+        "estado": "coincide"
+      },
+      {
+        "concepto": "pc",
+        "nombre": "PC",
+        "unidad": "pesos",
+        "informado": "130388.27",
+        "calculado": "131546.39",
+        "diferencia": "1158.12",
+        "estado": "difiere"
+      },
+      {
+        "concepto": "pap",
+        "nombre": "PAP",
+        "unidad": "pesos",
+        "informado": "1010509.12",
+        "calculado": "1052371.12",
+        "diferencia": "41862.00",
+        "estado": "difiere"
+      },
+      {
+        "concepto": "anios_pc",
+        "nombre": "Años de la PC",
+        "unidad": "anios",
+        "informado": "4",
+        "calculado": "4",
+        "diferencia": "0",
+        "estado": "coincide"
+      },
+      {
+        "concepto": "anios_pap",
+        "nombre": "Años de la PAP",
+        "unidad": "anios",
+        "informado": "31",
+        "calculado": "32",
+        "diferencia": "1",
+        "estado": "difiere"
+      },
+      {
+        "concepto": "promedio_dependencia",
+        "nombre": "Promedio de remuneraciones",
+        "unidad": "pesos",
+        "informado": "2173137.89",
+        "calculado": "2192439.84",
+        "diferencia": "19301.95",
+        "estado": "difiere"
+      },
+      {
+        "concepto": "periodo_alta",
+        "nombre": "Mes de alta",
+        "unidad": "periodo",
+        "informado": "2026-11",
+        "calculado": "2026-11",
+        "estado": "coincide"
+      },
+      {
+        "concepto": "fecha_cese",
+        "nombre": "Fecha de cese",
+        "unidad": "fecha",
+        "informado": "2026-10-31",
+        "calculado": "2026-10-31",
+        "estado": "coincide"
+      }
+    ],
+    "explicacion": {
+      "haber_informado": "1344079.61",
+      "haber_calculado": "1387099.73",
+      "diferencia": "43020.12",
+      "causas": [
+        {
+          "causa": "falta_en_el_documento",
+          "nombre": "Meses que el documento no toma",
+          "tipo": "dependencia",
+          "importe": "20838.89",
+          "detalle": "Mayo 2024. El promedio pasa de $ 2.173.137,89 a $ 2.212.831,02.",
+          "periodos": [
+            "2024-05"
+          ]
+        },
+        {
+          "causa": "sac",
+          "nombre": "SAC sin restar",
+          "tipo": "dependencia",
+          "importe": "-10705.27",
+          "detalle": "Junio 2025. El promedio pasa de $ 2.212.831,02 a $ 2.192.440,02.",
+          "periodos": [
+            "2025-06"
+          ]
+        },
+        {
+          "causa": "anios_pap",
+          "nombre": "Años de la PAP",
+          "importe": "32886.60",
+          "detalle": "31 años en el documento y 32 años en Iusia, desde julio de 1994."
+        },
+        {
+          "causa": "redondeo",
+          "nombre": "Redondeo",
+          "importe": "-0.10",
+          "detalle": "Diferencias de hasta $ 1,00 o el 0,01 % de cada importe."
+        }
+      ],
+      "sin_explicar": "0.00",
+      "notas": []
+    },
+    "resumen_meses": {
+      "coinciden": 34,
+      "difieren": 1,
+      "solo_en_el_documento": 0,
+      "solo_en_el_caso": 1
+    },
+    "primera_diferencia": "2024-05",
+    "meses": [
+      {
+        "periodo": "2023-11",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "850000.00",
+          "coeficiente": "6.332171",
+          "actualizada": "4861685.38"
+        },
+        "calculado": {
+          "remuneracion": "850000.00",
+          "tomada": "850000.00",
+          "coeficiente": "6.332171227060",
+          "actualizada": "4861685.38"
+        },
+        "diferencia": "0.00"
+      },
+      {
+        "periodo": "2023-12",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "850000.00",
+          "coeficiente": "5.087381",
+          "actualizada": "4324273.85"
+        },
+        "calculado": {
+          "remuneracion": "1275000.00",
+          "sac": "425000.00",
+          "tomada": "850000.00",
+          "coeficiente": "5.087380924917",
+          "actualizada": "4324273.79"
+        },
+        "diferencia": "-0.06"
+      },
+      {
+        "periodo": "2024-01",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "850000.00",
+          "coeficiente": "5.087381",
+          "actualizada": "4324273.85"
+        },
+        "calculado": {
+          "remuneracion": "850000.00",
+          "tomada": "850000.00",
+          "coeficiente": "5.087380924917",
+          "actualizada": "4324273.79"
+        },
+        "diferencia": "-0.06"
+      },
+      {
+        "periodo": "2024-02",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "879750.00",
+          "coeficiente": "5.087381",
+          "actualizada": "4475623.43"
+        },
+        "calculado": {
+          "remuneracion": "879750.00",
+          "tomada": "879750.00",
+          "coeficiente": "5.087380924917",
+          "actualizada": "4475623.37"
+        },
+        "diferencia": "-0.06"
+      },
+      {
+        "periodo": "2024-03",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "879750.00",
+          "coeficiente": "3.955988",
+          "actualizada": "3480280.44"
+        },
+        "calculado": {
+          "remuneracion": "879750.00",
+          "tomada": "879750.00",
+          "coeficiente": "3.955988208922",
+          "actualizada": "3480280.63"
+        },
+        "diferencia": "0.19"
+      },
+      {
+        "periodo": "2024-04",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "879750.00",
+          "coeficiente": "3.955988",
+          "actualizada": "3480280.44"
+        },
+        "calculado": {
+          "remuneracion": "879750.00",
+          "tomada": "879750.00",
+          "coeficiente": "3.955988208922",
+          "actualizada": "3480280.63"
+        },
+        "diferencia": "0.19"
+      },
+      {
+        "periodo": "2024-05",
+        "tipo": "dependencia",
+        "estado": "solo_en_el_caso",
+        "causa": "falta_en_el_documento",
+        "detalle": "El documento no toma este mes.",
+        "calculado": {
+          "remuneracion": "910541.25",
+          "tomada": "910541.25",
+          "coeficiente": "3.955988208922",
+          "actualizada": "3602090.45"
+        }
+      },
+      {
+        "periodo": "2024-06",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "910541.25",
+          "coeficiente": "2.714353",
+          "actualizada": "2471530.37"
+        },
+        "calculado": {
+          "remuneracion": "1365811.88",
+          "sac": "455270.63",
+          "tomada": "910541.25",
+          "coeficiente": "2.714352970219",
+          "actualizada": "2471530.35"
+        },
+        "diferencia": "-0.02"
+      },
+      {
+        "periodo": "2024-07",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "910541.25",
+          "coeficiente": "2.714353",
+          "actualizada": "2471530.37"
+        },
+        "calculado": {
+          "remuneracion": "910541.25",
+          "tomada": "910541.25",
+          "coeficiente": "2.714352970219",
+          "actualizada": "2471530.35"
+        },
+        "diferencia": "-0.02"
+      },
+      {
+        "periodo": "2024-08",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "942410.19",
+          "coeficiente": "2.714353",
+          "actualizada": "2558033.93"
+        },
+        "calculado": {
+          "remuneracion": "942410.19",
+          "tomada": "942410.19",
+          "coeficiente": "2.714352970219",
+          "actualizada": "2558033.90"
+        },
+        "diferencia": "-0.03"
+      },
+      {
+        "periodo": "2024-09",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "942410.19",
+          "coeficiente": "2.053065",
+          "actualizada": "1934829.38"
+        },
+        "calculado": {
+          "remuneracion": "942410.19",
+          "tomada": "942410.19",
+          "coeficiente": "2.053064862041",
+          "actualizada": "1934829.25"
+        },
+        "diferencia": "-0.13"
+      },
+      {
+        "periodo": "2024-10",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "942410.19",
+          "coeficiente": "2.053065",
+          "actualizada": "1934829.38"
+        },
+        "calculado": {
+          "remuneracion": "942410.19",
+          "tomada": "942410.19",
+          "coeficiente": "2.053064862041",
+          "actualizada": "1934829.25"
+        },
+        "diferencia": "-0.13"
+      },
+      {
+        "periodo": "2024-11",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "975394.55",
+          "coeficiente": "2.053065",
+          "actualizada": "2002548.41"
+        },
+        "calculado": {
+          "remuneracion": "975394.55",
+          "tomada": "975394.55",
+          "coeficiente": "2.053064862041",
+          "actualizada": "2002548.28"
+        },
+        "diferencia": "-0.13"
+      },
+      {
+        "periodo": "2024-12",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "975394.55",
+          "coeficiente": "1.781972",
+          "actualizada": "1738125.78"
+        },
+        "calculado": {
+          "remuneracion": "1463091.83",
+          "sac": "487697.28",
+          "tomada": "975394.55",
+          "coeficiente": "1.781972308333",
+          "actualizada": "1738126.08"
+        },
+        "diferencia": "0.30"
+      },
+      {
+        "periodo": "2025-01",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "975394.55",
+          "coeficiente": "1.781972",
+          "actualizada": "1738125.78"
+        },
+        "calculado": {
+          "remuneracion": "975394.55",
+          "tomada": "975394.55",
+          "coeficiente": "1.781972308333",
+          "actualizada": "1738126.08"
+        },
+        "diferencia": "0.30"
+      },
+      {
+        "periodo": "2025-02",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "1009533.36",
+          "coeficiente": "1.781972",
+          "actualizada": "1798960.18"
+        },
+        "calculado": {
+          "remuneracion": "1009533.36",
+          "tomada": "1009533.36",
+          "coeficiente": "1.781972308333",
+          "actualizada": "1798960.49"
+        },
+        "diferencia": "0.31"
+      },
+      {
+        "periodo": "2025-03",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "1009533.36",
+          "coeficiente": "1.592680",
+          "actualizada": "1607863.59"
+        },
+        "calculado": {
+          "remuneracion": "1009533.36",
+          "tomada": "1009533.36",
+          "coeficiente": "1.592679641005",
+          "actualizada": "1607863.23"
+        },
+        "diferencia": "-0.36"
+      },
+      {
+        "periodo": "2025-04",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "1009533.36",
+          "coeficiente": "1.592680",
+          "actualizada": "1607863.59"
+        },
+        "calculado": {
+          "remuneracion": "1009533.36",
+          "tomada": "1009533.36",
+          "coeficiente": "1.592679641005",
+          "actualizada": "1607863.23"
+        },
+        "diferencia": "-0.36"
+      },
+      {
+        "periodo": "2025-05",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "1044867.03",
+          "coeficiente": "1.592680",
+          "actualizada": "1664138.82"
+        },
+        "calculado": {
+          "remuneracion": "1044867.03",
+          "tomada": "1044867.03",
+          "coeficiente": "1.592679641005",
+          "actualizada": "1664138.45"
+        },
+        "diferencia": "-0.37"
+      },
+      {
+        "periodo": "2025-06",
+        "tipo": "dependencia",
+        "estado": "difiere",
+        "causa": "sac",
+        "detalle": "El importe del documento sale sin restar el SAC de $ 522.433,52.",
+        "informado": {
+          "remuneracion": "1567300.55",
+          "coeficiente": "1.405108",
+          "actualizada": "2202226.54"
+        },
+        "calculado": {
+          "remuneracion": "1567300.55",
+          "sac": "522433.52",
+          "tomada": "1044867.03",
+          "coeficiente": "1.405107623937",
+          "actualizada": "1468150.63"
+        },
+        "diferencia": "-734075.91"
+      },
+      {
+        "periodo": "2025-07",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "1044867.03",
+          "coeficiente": "1.405108",
+          "actualizada": "1468151.02"
+        },
+        "calculado": {
+          "remuneracion": "1044867.03",
+          "tomada": "1044867.03",
+          "coeficiente": "1.405107623937",
+          "actualizada": "1468150.63"
+        },
+        "diferencia": "-0.39"
+      },
+      {
+        "periodo": "2025-08",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "1081437.37",
+          "coeficiente": "1.405108",
+          "actualizada": "1519536.30"
+        },
+        "calculado": {
+          "remuneracion": "1081437.37",
+          "tomada": "1081437.37",
+          "coeficiente": "1.405107623937",
+          "actualizada": "1519535.89"
+        },
+        "diferencia": "-0.41"
+      },
+      {
+        "periodo": "2025-09",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "1081437.37",
+          "coeficiente": "1.304974",
+          "actualizada": "1411247.65"
+        },
+        "calculado": {
+          "remuneracion": "1081437.37",
+          "tomada": "1081437.37",
+          "coeficiente": "1.304973848638",
+          "actualizada": "1411247.49"
+        },
+        "diferencia": "-0.16"
+      },
+      {
+        "periodo": "2025-10",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "1081437.37",
+          "coeficiente": "1.304974",
+          "actualizada": "1411247.65"
+        },
+        "calculado": {
+          "remuneracion": "1081437.37",
+          "tomada": "1081437.37",
+          "coeficiente": "1.304973848638",
+          "actualizada": "1411247.49"
+        },
+        "diferencia": "-0.16"
+      },
+      {
+        "periodo": "2025-11",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "1119287.68",
+          "coeficiente": "1.304974",
+          "actualizada": "1460641.32"
+        },
+        "calculado": {
+          "remuneracion": "1119287.68",
+          "tomada": "1119287.68",
+          "coeficiente": "1.304973848638",
+          "actualizada": "1460641.15"
+        },
+        "diferencia": "-0.17"
+      },
+      {
+        "periodo": "2025-12",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "1119287.68",
+          "coeficiente": "1.234592",
+          "actualizada": "1381863.62"
+        },
+        "calculado": {
+          "remuneracion": "1678931.52",
+          "sac": "559643.84",
+          "tomada": "1119287.68",
+          "coeficiente": "1.234591804169",
+          "actualizada": "1381863.40"
+        },
+        "diferencia": "-0.22"
+      },
+      {
+        "periodo": "2026-01",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "1119287.68",
+          "coeficiente": "1.234592",
+          "actualizada": "1381863.62"
+        },
+        "calculado": {
+          "remuneracion": "1119287.68",
+          "tomada": "1119287.68",
+          "coeficiente": "1.234591804169",
+          "actualizada": "1381863.40"
+        },
+        "diferencia": "-0.22"
+      },
+      {
+        "periodo": "2026-02",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "1158462.75",
+          "coeficiente": "1.234592",
+          "actualizada": "1430228.84"
+        },
+        "calculado": {
+          "remuneracion": "1158462.75",
+          "tomada": "1158462.75",
+          "coeficiente": "1.234591804169",
+          "actualizada": "1430228.62"
+        },
+        "diferencia": "-0.22"
+      },
+      {
+        "periodo": "2026-03",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "4045590.45",
+          "coeficiente": "1.172834",
+          "actualizada": "4744806.03"
+        },
+        "calculado": {
+          "remuneracion": "9500000.00",
+          "tomada": "4045590.45",
+          "coeficiente": "1.172833570139",
+          "actualizada": "4744804.29"
+        },
+        "diferencia": "-1.74"
+      },
+      {
+        "periodo": "2026-04",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "1158462.75",
+          "coeficiente": "1.172834",
+          "actualizada": "1358684.50"
+        },
+        "calculado": {
+          "remuneracion": "1158462.75",
+          "tomada": "1158462.75",
+          "coeficiente": "1.172833570139",
+          "actualizada": "1358684.00"
+        },
+        "diferencia": "-0.50"
+      },
+      {
+        "periodo": "2026-05",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "1199008.95",
+          "coeficiente": "1.172834",
+          "actualizada": "1406238.46"
+        },
+        "calculado": {
+          "remuneracion": "1199008.95",
+          "tomada": "1199008.95",
+          "coeficiente": "1.172833570139",
+          "actualizada": "1406237.95"
+        },
+        "diferencia": "-0.51"
+      },
+      {
+        "periodo": "2026-06",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "1199008.95",
+          "coeficiente": "1.078965",
+          "actualizada": "1293688.69"
+        },
+        "calculado": {
+          "remuneracion": "1798513.43",
+          "sac": "599504.48",
+          "tomada": "1199008.95",
+          "coeficiente": "1.078964618601",
+          "actualizada": "1293688.23"
+        },
+        "diferencia": "-0.46"
+      },
+      {
+        "periodo": "2026-07",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "1199008.95",
+          "coeficiente": "1.078965",
+          "actualizada": "1293688.69"
+        },
+        "calculado": {
+          "remuneracion": "1199008.95",
+          "tomada": "1199008.95",
+          "coeficiente": "1.078964618601",
+          "actualizada": "1293688.23"
+        },
+        "diferencia": "-0.46"
+      },
+      {
+        "periodo": "2026-08",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "1240974.26",
+          "coeficiente": "1.078965",
+          "actualizada": "1338967.79"
+        },
+        "calculado": {
+          "remuneracion": "1240974.26",
+          "tomada": "1240974.26",
+          "coeficiente": "1.078964618601",
+          "actualizada": "1338967.32"
+        },
+        "diferencia": "-0.47"
+      },
+      {
+        "periodo": "2026-09",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "1240974.26",
+          "coeficiente": "1.000000",
+          "actualizada": "1240974.26"
+        },
+        "calculado": {
+          "remuneracion": "1240974.26",
+          "tomada": "1240974.26",
+          "coeficiente": "1",
+          "actualizada": "1240974.26"
+        },
+        "diferencia": "0.00"
+      },
+      {
+        "periodo": "2026-10",
+        "tipo": "dependencia",
+        "estado": "coincide",
+        "informado": {
+          "remuneracion": "1240974.26",
+          "coeficiente": "1.000000",
+          "actualizada": "1240974.26"
+        },
+        "calculado": {
+          "remuneracion": "1240974.26",
+          "tomada": "1240974.26",
+          "coeficiente": "1",
+          "actualizada": "1240974.26"
+        },
+        "diferencia": "0.00"
+      }
+    ],
+    "controles_del_documento": [
+      {
+        "control": "haber",
+        "nombre": "La PBU, la PC y la PAP dan el haber",
+        "coincide": true,
+        "detalle": "Suman $ 1.344.079,61. El documento dice $ 1.344.079,61."
+      },
+      {
+        "control": "promedio",
+        "nombre": "Los meses en relación de dependencia dan el promedio",
+        "coincide": true,
+        "detalle": "35 meses con un promedio de $ 2.173.137,89. El documento dice $ 2.173.137,89."
+      },
+      {
+        "control": "meses",
+        "nombre": "La remuneración por el coeficiente da la actualizada",
+        "coincide": true,
+        "detalle": "Da en los 35 meses con los tres datos."
+      }
+    ],
+    "trazabilidad": [
+      {
+        "paso": "Haber del documento",
+        "valor": "1344079.61",
+        "unidad": "pesos",
+        "formula": "Informado en el detalle del beneficio",
+        "norma": "Comparación de dos cuentas del mismo haber; no aplica una norma propia",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Meses que el documento no toma",
+        "valor": "20838.89",
+        "unidad": "pesos",
+        "formula": "Mayo 2024. El promedio pasa de $ 2.173.137,89 a $ 2.212.831,02.",
+        "norma": "Comparación de dos cuentas del mismo haber; no aplica una norma propia"
+      },
+      {
+        "paso": "SAC sin restar",
+        "valor": "-10705.27",
+        "unidad": "pesos",
+        "formula": "Junio 2025. El promedio pasa de $ 2.212.831,02 a $ 2.192.440,02.",
+        "norma": "Comparación de dos cuentas del mismo haber; no aplica una norma propia"
+      },
+      {
+        "paso": "Años de la PAP",
+        "valor": "32886.60",
+        "unidad": "pesos",
+        "formula": "31 años en el documento y 32 años en Iusia, desde julio de 1994.",
+        "norma": "Comparación de dos cuentas del mismo haber; no aplica una norma propia"
+      },
+      {
+        "paso": "Redondeo",
+        "valor": "-0.10",
+        "unidad": "pesos",
+        "formula": "Diferencias de hasta $ 1,00 o el 0,01 % de cada importe.",
+        "norma": "Comparación de dos cuentas del mismo haber; no aplica una norma propia"
+      },
+      {
+        "paso": "Haber de Iusia",
+        "valor": "1387099.73",
+        "unidad": "pesos",
+        "formula": "Haber del documento + los pasos anteriores",
+        "norma": "Comparación de dos cuentas del mismo haber; no aplica una norma propia"
+      }
+    ],
+    "advertencias": [
+      "Usa 2 criterios de interpretación que todavía no validó un previsionalista: «Julio de 1994 entero va a la PAP» y «El SAC informado no entra en el promedio»."
+    ],
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "PAP_DESDE_JULIO_1994",
+        "nombre": "Julio de 1994 entero va a la PAP",
+        "descripcion": "Los servicios hasta el 30/06/1994 cuentan para la PC y desde el 01/07/1994 para la PAP, aunque el Libro I de la Ley 24.241 rige desde el 15/07/1994: los aportes son mensuales y el Decreto 679/95 cuenta la PAP desde el mes de julio de 1994 inclusive.",
+        "norma": "Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+        "estado": "pendiente",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222",
+        "issue": 15
+      },
+      {
+        "id": "SAC_FUERA_DEL_PROMEDIO",
+        "nombre": "El SAC informado no entra en el promedio",
+        "descripcion": "El aguinaldo informado aparte en cada remuneración se resta antes de topear, actualizar y promediar: la ley dice que para establecer el promedio no se considera el sueldo anual complementario. Si viene dentro del importe sin informarlo, Iusia no lo puede separar.",
+        "norma": "Ley 24.241 art. 25",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion",
+        "issue": 15
+      }
+    ]
+  }
+}

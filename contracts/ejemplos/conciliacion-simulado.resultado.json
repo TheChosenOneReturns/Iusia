@@ -1,0 +1,147 @@
+{
+  "summary": "Dorado: tres promedios distintos (el informado, el simulado y ninguno reconstruido) y lo que mueve el haber",
+  "value": {
+    "periodo_alta": "2026-11",
+    "estado": "difiere",
+    "origen_promedio": "simulado",
+    "conceptos": [
+      {
+        "concepto": "haber_inicial",
+        "nombre": "Haber inicial",
+        "unidad": "pesos",
+        "informado": "1226932.22",
+        "calculado": "1253182.22",
+        "diferencia": "26250.00",
+        "estado": "difiere"
+      },
+      {
+        "concepto": "pbu",
+        "nombre": "PBU",
+        "unidad": "pesos",
+        "informado": "203182.22",
+        "calculado": "203182.22",
+        "diferencia": "0.00",
+        "estado": "coincide"
+      },
+      {
+        "concepto": "pc",
+        "nombre": "PC",
+        "unidad": "pesos",
+        "informado": "292500.00",
+        "calculado": "300000.00",
+        "diferencia": "7500.00",
+        "estado": "difiere"
+      },
+      {
+        "concepto": "pap",
+        "nombre": "PAP",
+        "unidad": "pesos",
+        "informado": "731250.00",
+        "calculado": "750000.00",
+        "diferencia": "18750.00",
+        "estado": "difiere"
+      },
+      {
+        "concepto": "anios_pc",
+        "nombre": "Años de la PC",
+        "unidad": "anios",
+        "calculado": "10",
+        "estado": "sin_dato"
+      },
+      {
+        "concepto": "anios_pap",
+        "nombre": "Años de la PAP",
+        "unidad": "anios",
+        "calculado": "25",
+        "estado": "sin_dato"
+      },
+      {
+        "concepto": "promedio_dependencia",
+        "nombre": "Promedio de remuneraciones",
+        "unidad": "pesos",
+        "informado": "1950000.00",
+        "calculado": "2000000.00",
+        "diferencia": "50000.00",
+        "estado": "difiere"
+      },
+      {
+        "concepto": "periodo_alta",
+        "nombre": "Mes de alta",
+        "unidad": "periodo",
+        "calculado": "2026-11",
+        "estado": "sin_dato"
+      },
+      {
+        "concepto": "fecha_cese",
+        "nombre": "Fecha de cese",
+        "unidad": "fecha",
+        "calculado": "2026-10-31",
+        "estado": "sin_dato"
+      }
+    ],
+    "explicacion": {
+      "haber_informado": "1226932.22",
+      "haber_calculado": "1253182.22",
+      "diferencia": "26250.00",
+      "causas": [
+        {
+          "causa": "promedio",
+          "nombre": "Promedio distinto",
+          "tipo": "dependencia",
+          "importe": "26250.00",
+          "detalle": "El promedio en relación de dependencia es $ 1.950.000,00 en el documento y $ 2.000.000,00 en Iusia."
+        }
+      ],
+      "sin_explicar": "0.00",
+      "notas": []
+    },
+    "controles_del_documento": [
+      {
+        "control": "haber",
+        "nombre": "La PBU, la PC y la PAP dan el haber",
+        "coincide": true,
+        "detalle": "Suman $ 1.226.932,22. El documento dice $ 1.226.932,22."
+      }
+    ],
+    "trazabilidad": [
+      {
+        "paso": "Haber del documento",
+        "valor": "1226932.22",
+        "unidad": "pesos",
+        "formula": "Informado en el detalle del beneficio",
+        "norma": "Comparación de dos cuentas del mismo haber; no aplica una norma propia",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Promedio distinto",
+        "valor": "26250.00",
+        "unidad": "pesos",
+        "formula": "El promedio en relación de dependencia es $ 1.950.000,00 en el documento y $ 2.000.000,00 en Iusia.",
+        "norma": "Comparación de dos cuentas del mismo haber; no aplica una norma propia"
+      },
+      {
+        "paso": "Haber de Iusia",
+        "valor": "1253182.22",
+        "unidad": "pesos",
+        "formula": "Haber del documento + los pasos anteriores",
+        "norma": "Comparación de dos cuentas del mismo haber; no aplica una norma propia"
+      }
+    ],
+    "advertencias": [
+      "El caso usa un promedio informado a mano (modo simulación): se compara el promedio entero y no mes por mes. Para ver en qué mes cambia, cargá las remuneraciones.",
+      "Usa un criterio de interpretación que todavía no validó un previsionalista: «Julio de 1994 entero va a la PAP»."
+    ],
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "PAP_DESDE_JULIO_1994",
+        "nombre": "Julio de 1994 entero va a la PAP",
+        "descripcion": "Los servicios hasta el 30/06/1994 cuentan para la PC y desde el 01/07/1994 para la PAP, aunque el Libro I de la Ley 24.241 rige desde el 15/07/1994: los aportes son mensuales y el Decreto 679/95 cuenta la PAP desde el mes de julio de 1994 inclusive.",
+        "norma": "Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+        "estado": "pendiente",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222",
+        "issue": 15
+      }
+    ]
+  }
+}
