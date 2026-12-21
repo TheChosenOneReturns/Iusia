@@ -70,8 +70,8 @@ export function EntregaPage() {
     haber: () => <HaberInicialPage calculation={file.haber} embedded />,
     retiro: () => <RetiroResult result={file.retiro!} focusResult={false} />,
     pension: () => <PensionResult result={file.pension!} focusResult={false} />,
-    movilidad: () => <MobilityResults legal={file.movilidad!.legal} judicial={file.movilidad!.judicial} focusResult={false} />,
-    liquidacion: () => <LiquidationResults result={file.liquidacion!} serieCobros={file.serieCobros} focusResult={false} />,
+    movilidad: () => <MobilityResults legal={file.movilidad!.legal} judicial={file.movilidad!.judicial} excepciones={file.excepcionesMovilidad} focusResult={false} />,
+    liquidacion: () => <LiquidationResults result={file.liquidacion!} serieCobros={file.serieCobros} excepciones={file.excepcionesLiquidacion} focusResult={false} />,
   }
 
   return (

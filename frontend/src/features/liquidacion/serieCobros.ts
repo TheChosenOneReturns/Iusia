@@ -1,5 +1,6 @@
 import { contractMoney } from '../../lib/contractFields'
 import { formatPeriodo } from '../../lib/format'
+import { PASO_ADICIONAL } from '../intereses/adicionalTitulo'
 import { paymentSchema, type LiquidationDraft, type LiquidationResult, type PaymentRow } from './liquidationDraft'
 import { huecosDeCobros, textoProcedencia, type ProcedenciaCobro } from './procedenciaCobros'
 
@@ -38,6 +39,7 @@ export interface ConceptosLiquidacion {
   pasoSuplemento?: LiquidationResult['trazabilidad'][number]
   pasoSubsidios?: LiquidationResult['trazabilidad'][number]
   pasoPagosReconocidos?: LiquidationResult['trazabilidad'][number]
+  pasoAdicional?: LiquidationResult['trazabilidad'][number]
   mesesCobradoSuperior: number
   mesesAbsorbidos: number
   mesesSinDiferencia: number
@@ -313,6 +315,7 @@ export function analizarConceptosLiquidacion(result: LiquidationResult): Concept
     pasoSuplemento: paso('Suplemento del art. 125 bis cobrado'),
     pasoSubsidios: paso('Subsidios y bonos cobrados'),
     pasoPagosReconocidos: paso('Pagos ya reconocidos'),
+    pasoAdicional: paso(PASO_ADICIONAL),
     mesesCobradoSuperior,
     mesesAbsorbidos,
     mesesSinDiferencia,

@@ -3,12 +3,19 @@ import type { ResultadoDesactualizado } from '../../lib/caso/estadoBase'
 import type { CaseStore } from '../../lib/caso/caseStore'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import type { MovementResult } from '../movilidad/movementDraft'
+import {
+  resumenExcepcionesLiquidacion,
+  resumenExcepcionesMovilidad,
+  type ResumenDeExcepciones,
+} from '../movilidad/excepcionesCalculo'
+import type { VersionSupuestos } from '../movilidad/versionesSupuestos'
 import type { LiquidationDraft, LiquidationResult } from '../liquidacion/liquidationDraft'
 import { clasificarSerieCobros, type ResumenSerieCobros } from '../liquidacion/serieCobros'
 import { initialReport, liquidationReport, movementReport, type WorkbookReport } from './reportData'
 
 type Retiro = components['schemas']['RetiroInvalidezResultado']
 type Pension = components['schemas']['PensionResultado']
+type BorradorMovilidad = Parameters<typeof resumenExcepcionesMovilidad>[0]
 
 /** Lo que el caso tiene calculado, en el orden del expediente (DESIGN.md §16.2). */
 export interface CaseFile {
@@ -20,25 +27,40 @@ export interface CaseFile {
   liquidacion?: LiquidationResult
   /** Origen y completitud de los cobros que respaldan la liquidación del caso. */
   serieCobros?: ResumenSerieCobros
+  /** Excepciones activas aplicadas en movilidad y liquidación (E3-05). */
+  excepcionesMovilidad?: ResumenDeExcepciones
+  excepcionesLiquidacion?: ResumenDeExcepciones
 }
 
 export function readCaseFile(store: CaseStore | null): CaseFile {
   const get = <T,>(key: string) => (store?.has(key) ? store.get<T>(key) : undefined)
+  const movilidad = get<CaseFile['movilidad']>('movilidad.resultado')
+  const borradorMovilidad = get<BorradorMovilidad>('movilidad.borrador')
+  const versionesMovilidad = get<VersionSupuestos<unknown>[]>('movilidad.versiones')
   const liquidacion = get<LiquidationResult>('liquidacion.resultado')
   const borradorLiquidacion = get<LiquidationDraft>('liquidacion.borrador')
+  const versionesLiquidacion = get<VersionSupuestos<unknown>[]>('liquidacion.versiones')
   const serieCobros = liquidacion && borradorLiquidacion
     ? clasificarSerieCobros(borradorLiquidacion.cobrado, {
         registrar: borradorLiquidacion.registrar,
         periodosResultado: liquidacion.meses,
       })
     : undefined
+  const excepcionesMovilidad = movilidad && borradorMovilidad
+    ? resumenExcepcionesMovilidad(borradorMovilidad, { versiones: versionesMovilidad })
+    : undefined
+  const excepcionesLiquidacion = liquidacion && borradorLiquidacion
+    ? resumenExcepcionesLiquidacion(borradorLiquidacion, { versiones: versionesLiquidacion })
+    : undefined
   return {
     haber: get<InitialCalculation>('haber.calculo'),
     retiro: get<Retiro>('retiro.resultado'),
     pension: get<Pension>('pension.resultado'),
-    movilidad: get<CaseFile['movilidad']>('movilidad.resultado'),
+    movilidad,
     liquidacion,
     serieCobros,
+    excepcionesMovilidad,
+    excepcionesLiquidacion,
   }
 }
 

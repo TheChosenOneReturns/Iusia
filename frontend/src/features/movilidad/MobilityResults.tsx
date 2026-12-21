@@ -21,6 +21,8 @@ import { esDelRegimen, nombresDeEscenarios, type MovementResult } from './moveme
 import { detalleDelRegimen } from './regimenMovil'
 import { StateIllustration } from '../../components/ui/StateIllustration'
 import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
+import { ResumenExcepciones } from './ResumenExcepciones'
+import type { ResumenDeExcepciones } from './excepcionesCalculo'
 
 type MobilityFilter = 'all' | 'adjusted'
 
@@ -123,6 +125,7 @@ export function MobilityResults({
   previous,
   next,
   anchorPeriod,
+  excepciones,
 }: {
   /** Falta si el criterio legal no tiene datos para el período (antes de abril 1995) y sí los tiene la sentencia. */
   legal?: MovementResult
@@ -134,6 +137,8 @@ export function MobilityResults({
   anchorPeriod?: string
   /** Escenarios mostrados antes de estos, para marcar lo que cambió. */
   previous?: { legal?: MovementResult; judicial?: MovementResult }
+  /** Excepciones activas aplicadas en el cálculo (E3-05). */
+  excepciones?: ResumenDeExcepciones
 }) {
   // Siempre llega al menos un escenario: el de la sentencia cuando el legal no tiene datos.
   const base = (legal ?? judicial) as MovementResult
@@ -433,6 +438,9 @@ export function MobilityResults({
         <div className="surface grid min-w-0 gap-3 p-4 sm:p-6">
           <CriteriosAplicados escenarios={[[names.legal, legal], [names.judicial, judicial]]} />
         </div>
+      )}
+      {excepciones && excepciones.activos.length > 0 && (
+        <ResumenExcepciones titulo="Excepciones aplicadas en la movilidad" resumen={excepciones} soloLectura />
       )}
     </section>
   )

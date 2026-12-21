@@ -15,6 +15,8 @@ import { ExportToolbar } from '../exportacion/ExportToolbar'
 import { ConstanciaImpresa } from '../exportacion/ConstanciaImpresa'
 import { liquidationReport } from '../exportacion/reportData'
 import { MesesDelRegimen } from '../movilidad/MesesDelRegimen'
+import { ResumenExcepciones } from '../movilidad/ResumenExcepciones'
+import type { ResumenDeExcepciones } from '../movilidad/excepcionesCalculo'
 import { detalleDelRegimen } from '../movilidad/regimenMovil'
 import { LiquidationChart } from './LiquidationChart'
 import { MAX_PAGOS_A_CUENTA, type LiquidationResult } from './liquidationDraft'
@@ -289,6 +291,17 @@ function ConceptosYDescuentos({
             Otras obras sociales (como cajas provinciales) no se descuentan automáticamente en esta versión.
           </dd>
         </div>
+        {analisis.pasoAdicional && (
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 grid gap-1 content-start sm:col-span-2 lg:col-span-3">
+            <dt className="text-xs font-semibold text-slate-700">Adicional de la sentencia (tasa pasiva)</dt>
+            <dd className="m-0 text-sm font-semibold text-slate-900">{analisis.pasoAdicional.valor}</dd>
+            <dd className="m-0 grid gap-0.5 text-xs text-slate-600">
+              <span>{analisis.pasoAdicional.formula}</span>
+              <span className="font-medium text-slate-700">{analisis.pasoAdicional.norma}</span>
+              <span>No tiene fuente legal propia ni se afirma igualdad de redondeo con otras herramientas.</span>
+            </dd>
+          </div>
+        )}
       </dl>
     </section>
   )
@@ -766,6 +779,7 @@ export function LiquidationResults({
   result,
   previous,
   serieCobros,
+  excepciones,
   focusResult = true,
 }: {
   result: LiquidationResult
@@ -773,6 +787,8 @@ export function LiquidationResults({
   previous?: LiquidationResult
   /** Origen y completitud de los cobros que respaldan los períodos liquidados. */
   serieCobros?: ResumenSerieCobros
+  /** Excepciones activas aplicadas en el cálculo (E3-05). */
+  excepciones?: ResumenDeExcepciones
   /** Falso al volver a la pantalla con un resultado guardado: no se mueve el foco. */
   focusResult?: boolean
 }) {
@@ -941,6 +957,10 @@ export function LiquidationResults({
       )}
 
       {result.meses.length > 1 && <LiquidationChart result={result} />}
+
+      {excepciones && excepciones.activos.length > 0 && (
+        <ResumenExcepciones titulo="Excepciones y ajustes aplicados" resumen={excepciones} soloLectura />
+      )}
 
       <ConceptosYDescuentos
         result={result}

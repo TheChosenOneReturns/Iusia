@@ -5,6 +5,7 @@ import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
 import { criteria } from '../caso/caseLabels'
 import type { SpecialRegime } from '../caso/specialRegime'
 import { CourtIntervals } from '../movilidad/CourtIntervals'
+import type { VentanaTemporal } from '../movilidad/tramosTimeline'
 import {
   MAX_ESCENARIOS,
   MAX_NOMBRE_ESCENARIO,
@@ -33,6 +34,7 @@ type Props = {
   siguienteId: number
   baseReferenciaId?: number
   descarteAutomaticoDisponible?: number
+  ventanaTramos?: VentanaTemporal
   disabled: boolean
   errores: Record<string, string>
   onPersonalizarDesdePropuesta: () => void
@@ -76,6 +78,7 @@ export function EscenariosEditor({
   siguienteId,
   baseReferenciaId,
   descarteAutomaticoDisponible = 0,
+  ventanaTramos,
   disabled,
   errores,
   onPersonalizarDesdePropuesta,
@@ -525,6 +528,7 @@ export function EscenariosEditor({
                       errors={erroresDeTramos(errores, index)}
                       disabled={disabled}
                       description="Si no cargás tramos, el escenario aplica la movilidad legal de cada período."
+                      ventana={ventanaTramos}
                       onChange={(tramos_sentencia) => actualizar(escenario.id, { tramos_sentencia })}
                     />
                   </div>

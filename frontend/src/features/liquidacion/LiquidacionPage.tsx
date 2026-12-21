@@ -29,6 +29,11 @@ import { CompletarConMovilidad } from './CompletarConMovilidad'
 import { regimeLabels } from '../caso/specialRegime'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import { CourtIntervals } from '../movilidad/CourtIntervals'
+import { ResumenExcepciones } from '../movilidad/ResumenExcepciones'
+import { resumenExcepcionesLiquidacion } from '../movilidad/excepcionesCalculo'
+import { siguienteMes } from '../movilidad/tramosTimeline'
+import { registrarCambioSupuesto, restaurarVersionSupuesto, type VersionSupuestos } from '../movilidad/versionesSupuestos'
+import { useSession } from '../../lib/casos/session'
 import { avisoDePago, cargoDelCese, leerRegimenMovil, regimenMovilVacio, useSerieDelCargo } from '../movilidad/regimenMovil'
 import { RegimenMovilFields } from '../movilidad/RegimenMovilFields'
 import { LiquidationResults } from './LiquidationResults'
@@ -107,9 +112,68 @@ const camposPropios = [
 ]
 const nombresPropios = { periodo_alta: 'Período de alta', haber_inicial_judicial: 'Haber inicial judicial' }
 
+type SupuestosLiquidacion = Pick<
+  Draft,
+  | 'incluir_aguinaldo'
+  | 'tope_declarado_inconstitucional'
+  | 'minimo_garantizado'
+  | 'tramos_sentencia'
+  | 'registrar'
+  | 'fallo_abarca_subsidios'
+  | 'pagos_reconocidos'
+  | 'pagos_a_cuenta'
+  | 'aporte_inssjp'
+  | 'tasa'
+  | 'adicional'
+  | 'zona_austral'
+  | 'especial'
+>
+
+const CLAVES_SUPUESTOS_LIQUIDACION: readonly (keyof SupuestosLiquidacion)[] = [
+  'incluir_aguinaldo', 'tope_declarado_inconstitucional', 'minimo_garantizado', 'tramos_sentencia',
+  'registrar', 'fallo_abarca_subsidios', 'pagos_reconocidos', 'pagos_a_cuenta', 'aporte_inssjp',
+  'tasa', 'adicional', 'zona_austral', 'especial',
+]
+
+const ETIQUETAS_SUPUESTOS_LIQUIDACION: Record<keyof SupuestosLiquidacion, string> = {
+  incluir_aguinaldo: 'Aguinaldo (SAC)',
+  tope_declarado_inconstitucional: 'Tope del haber máximo',
+  minimo_garantizado: 'Haber mínimo garantizado',
+  tramos_sentencia: 'Tramos de sentencia',
+  registrar: 'Suplemento / subsidios',
+  fallo_abarca_subsidios: 'Cómputo de subsidios',
+  pagos_reconocidos: 'Pagos ya reconocidos',
+  pagos_a_cuenta: 'Pagos a cuenta',
+  aporte_inssjp: 'Aporte al INSSJP',
+  tasa: 'Tasa de interés',
+  adicional: 'Adicional de la sentencia',
+  zona_austral: 'Zona austral',
+  especial: 'Movilidad de régimen especial',
+}
+
+function supuestosDeLiquidacion(draft: Draft): SupuestosLiquidacion {
+  return {
+    incluir_aguinaldo: draft.incluir_aguinaldo ?? true,
+    tope_declarado_inconstitucional: draft.tope_declarado_inconstitucional ?? false,
+    minimo_garantizado: draft.minimo_garantizado ?? false,
+    tramos_sentencia: draft.tramos_sentencia ?? [],
+    registrar: draft.registrar ?? {},
+    fallo_abarca_subsidios: draft.fallo_abarca_subsidios ?? false,
+    pagos_reconocidos: draft.pagos_reconocidos ?? [],
+    pagos_a_cuenta: draft.pagos_a_cuenta ?? [],
+    aporte_inssjp: draft.aporte_inssjp ?? '',
+    tasa: draft.tasa ?? TASA_POR_DEFECTO,
+    adicional: draft.adicional ?? adicionalVacio,
+    zona_austral: draft.zona_austral ?? '',
+    especial: draft.especial ?? regimenMovilVacio,
+  }
+}
+
 export function LiquidacionPage() {
   const { state, key: locationKey } = useLocation()
   const store = useCaseStore()
+  const session = useSession()
+  const autor = session.sesion?.usuario.nombre ?? 'Sesión actual'
   const { registrar: anotar, registros } = useTraspasos()
   const handoff = state as LiquidacionHandoff | null
   const desactualizados = useResultadosDesactualizados().filter((item) => item.etapa === 'liquidacion' || item.etapa === 'comparacion')
@@ -119,6 +183,9 @@ export function LiquidacionPage() {
   const propuestaHandoff = comparacionVencida && pase?.origen.fuente === 'comparativo' ? undefined : pase
   // Borrador y resultado viven en el caso (DESIGN.md §3.2).
   const [draft, setDraft] = useCaseField<Draft>('liquidacion.borrador', liquidacionVacia)
+  const [versiones, setVersiones] = useCaseField<VersionSupuestos<SupuestosLiquidacion>[]>('liquidacion.versiones', () => [])
+  const [avisoRestauracion, setAvisoRestauracion] = useState('')
+  const rondaNueva = useRef(true)
   const [serie, setSerie] = useSerieDelCargo()
   const [calculo] = useCaseField<InitialCalculation | undefined>('haber.calculo', undefined)
   const [saved, setSaved] = useCaseField<LiquidationResult | undefined>('liquidacion.resultado', undefined)
@@ -147,6 +214,7 @@ export function LiquidacionPage() {
       if (!data) return
       setSaved(data)
       setSolicitud(body)
+      rondaNueva.current = true
       markStage('liquidacion', '/liquidacion', data.version_datos)
     },
   })
@@ -179,6 +247,24 @@ export function LiquidacionPage() {
   }, [errors])
 
   function edit(change: Partial<Draft>) {
+    const claveSupuesto = CLAVES_SUPUESTOS_LIQUIDACION.find((clave) => clave in change)
+    if (claveSupuesto) {
+      const anterior = supuestosDeLiquidacion(draft)
+      const actual = supuestosDeLiquidacion({ ...draft, ...change })
+      const siguientes = registrarCambioSupuesto(versiones, {
+        clave: claveSupuesto,
+        resumenCambio: `Antes de cambiar «${ETIQUETAS_SUPUESTOS_LIQUIDACION[claveSupuesto]}»`,
+        anterior,
+        actual,
+        autor,
+        nuevaRonda: rondaNueva.current,
+      })
+      if (siguientes !== versiones) {
+        setVersiones(siguientes)
+        rondaNueva.current = false
+        setAvisoRestauracion('')
+      }
+    }
     setDraft((previous) => {
       const next = { ...previous, ...change }
       if (previous.origen && ('haber_inicial_judicial' in change || 'periodo_alta' in change)) {
@@ -187,6 +273,18 @@ export function LiquidacionPage() {
       }
       return next
     })
+    setErrors({})
+    calculation.reset()
+    setSaved(undefined)
+  }
+
+  function restaurarVersion(id: number) {
+    const restaurada = restaurarVersionSupuesto(versiones, id, { actual: supuestosDeLiquidacion(draft), autor })
+    if (!restaurada) return
+    setVersiones(restaurada.historial)
+    setDraft((previous) => ({ ...previous, ...restaurada.datos }))
+    setAvisoRestauracion('Se restauró la versión previa de los supuestos. Los haberes percibidos y las fechas se conservaron.')
+    rondaNueva.current = true
     setErrors({})
     calculation.reset()
     setSaved(undefined)
@@ -308,6 +406,17 @@ export function LiquidacionPage() {
   const serieResultado = useMemo(
     () => (result ? clasificarSerieCobros(draft.cobrado, { registrar: draft.registrar, periodosResultado: result.meses }) : undefined),
     [result, draft.cobrado, draft.registrar],
+  )
+  const excepciones = useMemo(
+    () => resumenExcepcionesLiquidacion(draft, { serieCargoCount: serie.length, versiones }),
+    [draft, serie.length, versiones],
+  )
+  const ventanaTramos = useMemo(
+    () => ({
+      desde: draft.periodo_alta ? siguienteMes(draft.periodo_alta) : undefined,
+      hasta: ultimoMes ?? (draft.fecha_liquidacion ? draft.fecha_liquidacion.slice(0, 7) : undefined),
+    }),
+    [draft.periodo_alta, ultimoMes, draft.fecha_liquidacion],
   )
 
   return (
@@ -496,8 +605,16 @@ export function LiquidacionPage() {
         </fieldset>}
 
         {step === 2 && <div className="paso-panel grid min-w-0 gap-5">
+        <ResumenExcepciones
+          resumen={excepciones}
+          versiones={versiones}
+          onRestaurarVersion={restaurarVersion}
+          avisoRestauracion={avisoRestauracion}
+        />
+
         <CourtIntervals intervals={draft.tramos_sentencia} errors={errors} disabled={calculation.isPending}
           description="Agregá estos tramos si el fallo indica una fórmula de movilidad distinta para algún período."
+          ventana={ventanaTramos}
           onChange={(tramos_sentencia) => edit({ tramos_sentencia })} />
 
         {avisosDuplicacion.length > 0 && (
@@ -569,6 +686,7 @@ export function LiquidacionPage() {
           result={result}
           previous={previousResult}
           serieCobros={serieResultado}
+          excepciones={excepciones}
           focusResult={!calculation.isIdle}
         />
       )}

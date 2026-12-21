@@ -27,6 +27,11 @@ import {
 import { clasificarSerieCobros } from '../liquidacion/serieCobros'
 import { avisoDePago, cargoDelCese, leerSerie, mesBaseSinRegla, useSerieDelCargo } from '../movilidad/regimenMovil'
 import { SerieDelCargo } from '../movilidad/RegimenMovilFields'
+import { ResumenExcepciones } from '../movilidad/ResumenExcepciones'
+import { resumenExcepcionesComparativo } from '../movilidad/excepcionesCalculo'
+import { siguienteMes } from '../movilidad/tramosTimeline'
+import { registrarCambioSupuesto, restaurarVersionSupuesto, type VersionSupuestos } from '../movilidad/versionesSupuestos'
+import { useSession } from '../../lib/casos/session'
 import { ComparativoResults } from './ComparativoResults'
 import { EscenariosEditor } from './EscenariosEditor'
 import {
@@ -48,14 +53,45 @@ function dondeSeCorrige(campo: string): OtraPantalla | undefined {
   return delCaso && esDeLaCarga(delCaso) ? { to: '/caso', campo: delCaso, lugar: 'en la carga' } : undefined
 }
 
+type SupuestosComparativo = Pick<
+  ComparativoBorrador,
+  'modoEscenarios' | 'escenarios' | 'base_referencia' | 'base_inicial' | 'cobrado'
+>
+
+const CLAVES_SUPUESTOS_COMPARATIVO: readonly (keyof SupuestosComparativo)[] = [
+  'modoEscenarios', 'escenarios', 'base_referencia', 'base_inicial', 'cobrado',
+]
+
+const ETIQUETAS_SUPUESTOS_COMPARATIVO: Record<keyof SupuestosComparativo, string> = {
+  modoEscenarios: 'Modo de escenarios',
+  escenarios: 'Escenarios personalizados',
+  base_referencia: 'Base estimada',
+  base_inicial: 'Base inicial',
+  cobrado: 'Origen de lo cobrado',
+}
+
+function supuestosDeComparativo(borrador: ComparativoBorrador): SupuestosComparativo {
+  return {
+    modoEscenarios: borrador.modoEscenarios ?? 'automatico',
+    escenarios: borrador.escenarios,
+    base_referencia: borrador.base_referencia,
+    base_inicial: borrador.base_inicial,
+    cobrado: borrador.cobrado,
+  }
+}
+
 /** Comparativo de escenarios (contrato T-70): qué paga cada criterio y cada fallo para el caso cargado. */
 export function ComparativoPage() {
+  const session = useSession()
+  const autor = session.sesion?.usuario.nombre ?? 'Sesión actual'
   const [calculo] = useCaseField<InitialCalculation | undefined>('haber.calculo', undefined)
   const [solicitudCarga] = useCaseField<HaberInicialSolicitud | undefined>('carga.solicitud', undefined)
   const [liquidacion, setLiquidacion] = useCaseField<LiquidationDraft | undefined>('liquidacion.borrador', undefined)
   const [, setLiquidado] = useCaseField<LiquidationResult | undefined>('liquidacion.resultado', undefined)
   const [serie, setSerie] = useSerieDelCargo()
   const [elegido, setBorrador] = useCaseField<ComparativoBorrador>('comparativo.borrador', borradorVacio)
+  const [versiones, setVersiones] = useCaseField<VersionSupuestos<SupuestosComparativo>[]>('comparativo.versiones', () => [])
+  const [avisoRestauracion, setAvisoRestauracion] = useState('')
   const [guardado, setGuardado] = useCaseField<ComparativoResultado | undefined>('comparativo.resultado', undefined)
   const [solicitudGuardada, setSolicitud] = useCaseField<ComparativoSolicitud | undefined>('comparativo.solicitud', undefined)
   const markStage = useMarkStage()
@@ -161,9 +197,68 @@ export function ComparativoPage() {
   })
 
   function editar(cambio: Partial<ComparativoBorrador>) {
+    const claveSupuesto = CLAVES_SUPUESTOS_COMPARATIVO.find((clave) => clave in cambio)
+    if (claveSupuesto) {
+      const siguiente = { ...borrador, ...cambio }
+      const historial = registrarCambioSupuesto(versiones, {
+        clave: claveSupuesto,
+        resumenCambio: `Antes de cambiar «${ETIQUETAS_SUPUESTOS_COMPARATIVO[claveSupuesto]}»`,
+        anterior: supuestosDeComparativo(borrador),
+        actual: supuestosDeComparativo(siguiente),
+        autor,
+      })
+      if (historial !== versiones) {
+        setVersiones(historial)
+        setAvisoRestauracion('')
+      }
+    }
     setBorrador({ ...borrador, ...cambio, propio: true })
     setErrores({})
   }
+
+  function restaurarVersion(id: number) {
+    const restaurada = restaurarVersionSupuesto(versiones, id, {
+      actual: supuestosDeComparativo(borrador),
+      autor,
+    })
+    if (!restaurada) return
+    const ultimoId = Math.max(
+      borrador.siguiente_id ?? 0,
+      borrador.base_referencia?.id ?? 0,
+      restaurada.datos.base_referencia?.id ?? 0,
+      ...(borrador.escenarios ?? []).map((item) => item.id),
+      ...(restaurada.datos.escenarios ?? []).map((item) => item.id),
+    )
+    setVersiones(restaurada.historial)
+    setBorrador({
+      ...borrador,
+      modoEscenarios: restaurada.datos.modoEscenarios ?? 'automatico',
+      escenarios: restaurada.datos.escenarios,
+      base_referencia: restaurada.datos.base_referencia,
+      base_inicial: restaurada.datos.base_inicial,
+      cobrado: restaurada.datos.cobrado,
+      siguiente_id: ultimoId,
+      propio: true,
+    })
+    setAvisoRestauracion('Se restauró la versión previa de los supuestos. Las fechas del cálculo se conservaron.')
+    setErrores({})
+  }
+
+  const excepcionesComparativo = useMemo(
+    () => resumenExcepcionesComparativo(borrador, {
+      serieCargoCount: serie.length,
+      haberesCount: haberes.validos.length,
+      versiones,
+    }),
+    [borrador, serie.length, haberes.validos.length, versiones],
+  )
+  const ventanaTramos = useMemo(
+    () => ({
+      desde: caso?.periodo_alta ? siguienteMes(caso.periodo_alta) : undefined,
+      hasta,
+    }),
+    [caso?.periodo_alta, hasta],
+  )
 
   function enfocarEditor() {
     document.getElementById('comparativo-editor-escenarios')?.scrollIntoView?.({ block: 'start' })
@@ -431,6 +526,7 @@ export function ComparativoPage() {
             siguienteId={borrador.siguiente_id ?? 0}
             baseReferenciaId={borrador.base_referencia?.id}
             descarteAutomaticoDisponible={descarteAutomatico?.escenarios.length ?? 0}
+            ventanaTramos={ventanaTramos}
             disabled={comparacion.isPending}
             errores={errores}
             onPersonalizarDesdePropuesta={personalizarDesdePropuesta}
@@ -438,6 +534,12 @@ export function ComparativoPage() {
             onVolverAutomatico={volverAutomatico}
             onRecuperarDescarteAutomatico={recuperarDescarteAutomatico}
             onChange={actualizarEscenarios}
+          />
+          <ResumenExcepciones
+            resumen={excepcionesComparativo}
+            versiones={versiones}
+            onRestaurarVersion={restaurarVersion}
+            avisoRestauracion={avisoRestauracion}
           />
           {errorApi && (isNoData(errorApi) ? (
             <NoDataNotice suggestion="Si el cese es anterior a 2009, cargá lo que cobró en Liquidación y elegí «Usar los haberes cargados en Liquidación».">

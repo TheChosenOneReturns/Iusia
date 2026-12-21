@@ -3241,6 +3241,14 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-21 · antigravity/e3-05-tramos-excepciones · E3-05 (local, sin PR ni push)
+
+- **E3-05.** Apilada sobre `antigravity/e3-03-cobros-diferencias` (`0db166f`), sin cambios en `backend/`, `contracts/` ni `contenido.ts`.
+- **Línea temporal, excepciones y versiones.** Nuevos módulos puros en `features/movilidad/`: `tramosTimeline.ts` (sweep `O(N log N)` espejando `REGIMENES`/`RECALCULABLES` de `motor/movilidad.py`, detecta repeticiones `B24`, huecos automáticos y `< 04/1995`, solapamientos, fórmulas fuera de vigencia y tramos fuera de ventana), `versionesSupuestos.ts` (hasta 5 versiones previas sin duplicar `cobrado` ni `remuneraciones`, agrupación de ráfagas y restauración reversible) y `excepcionesCalculo.ts` (`activos` vs `restantes` `B40`, adicional de sentencia sobre tasa pasiva separado `B21`). Componentes `TramosTimelinePanel.tsx` (nombre distinto a `tramosTimeline.ts` por case-insensitivity de Windows) y `ResumenExcepciones.tsx` integrados en `CourtIntervals`, `MovilidadPage`, `MobilityResults`, `LiquidacionPage`, `LiquidationResults` (`PASO_ADICIONAL`), `EscenariosEditor`, `ComparativoPage`, `expediente.ts` y `EntregaPage`.
+- **Hallazgo resuelto.** `JSON.parse(JSON.stringify(...))` omitía claves `undefined` (`adicional`, etc.) al restaurar versiones previas; se normalizaron defaults concretos en `supuestosDeLiquidacion`, `supuestosDeMovilidad` y `supuestosDeComparativo`/`restaurarVersion`.
+- **Verificación.** `typecheck`, `lint`, `build` (`dist/assets/index-BaDbEZTh.js` = **499,83 kB** / `488,12 KiB`, < 500 kB), `sitio:build`, `sitio:revisar`, unitarias (**100/100 archivos, 892/892 pruebas**), Prism E2E (`5174`, **14/14**, incluido `movilidad.spec.ts` a `360 px`), integración real FastAPI (`8000`, **12/12**: tramos repetidos `200 OK`, solapados `422`, `ley_26417` fuera de vigencia `404 SIN_DATOS`, `adicional_titulo` `B21`) y visual en Edge (`1440 px` claro/oscuro, `360 px`, `390 px`, `overflow: -15`, `0` errores de consola).
+- **Pendientes.** `E3-02`, `E3-04`, `E3-06`, `E3-07`, `E3-08`, `E2-07`, `B09` y `B10`. [Guía](docs/plan-maestro/tramos-e3-05.md) · [relevo](docs/plan-maestro/relevos/2026-12-21-1841-E3-05.md).
+
 ### 2026-12-21 · antigravity/e3-03-cobros-diferencias · E3-03 (local, sin PR ni push)
 
 - **E3-03.** Apilada sobre `antigravity/e3-01-escenarios` (`0a4bfbf`), con **E2-07** aún abierto y pendiente de dictamen profesional. Sin cambios en `backend/` ni `contracts/`.
