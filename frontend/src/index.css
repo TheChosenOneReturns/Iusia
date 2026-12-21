@@ -14359,6 +14359,84 @@ body:has(.case-bar) {
   .control-carril { grid-template-columns: minmax(0, 1fr); gap: 0.1875rem; }
 }
 
+/* ── SICAM (E2-06): cotejo de Situación de Revista y Detalle de Deuda/Pagos. */
+.sicam-lista {
+  list-style: none;
+}
+
+.sicam-fila {
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  background: var(--surface-paper);
+}
+
+.sicam-fila[data-estado="listo_aportes"] {
+  border-color: var(--tone-positive-border, var(--border-subtle));
+}
+
+.sicam-fila[data-estado="bloqueado_deuda"] {
+  border-color: var(--tone-danger-border, var(--border-subtle));
+}
+
+.sicam-fila[data-estado="revisar"] {
+  border-color: var(--tone-warning-border, var(--border-subtle));
+}
+
+.sicam-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.sicam-faltantes {
+  min-inline-size: 0;
+}
+
+.sicam-faltante-linea {
+  color: var(--tone-warning-text);
+  font-weight: 500;
+}
+
+@media (max-width: 40rem) {
+  .sicam-tabs {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}
+
+.sicam-catalogo-tabla-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  background: var(--surface-paper);
+}
+
+.sicam-catalogo-tabla {
+  inline-size: 100%;
+  border-collapse: collapse;
+  min-inline-size: 36rem;
+}
+
+.sicam-catalogo-tabla th,
+.sicam-catalogo-tabla td {
+  padding: 0.625rem 0.75rem;
+  border-block-end: 1px solid var(--border-subtle);
+  text-align: start;
+  vertical-align: top;
+}
+
+.sicam-catalogo-tabla th {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.sicam-catalogo-tabla tbody tr:last-child td {
+  border-block-end: 0;
+}
+
 .wizard-radio-grid {
   display: grid;
   gap: 0.5rem;

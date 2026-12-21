@@ -18,6 +18,7 @@ import type { PayInput, ServiceInput } from './caseDraft'
 import { secondaryButton } from './CaseFields'
 import { desdeHistoria, pareceCertificado, siguienteDocumento } from './certificados'
 import { DialogoCertificado, type CotejoServicios } from './CertificadoServicios'
+import { DialogoSicamLazy } from './SicamServicios'
 import { HistoryConfirmation, HistoryPrivacyHelp } from './HistoryPrivacy'
 import type { Estado, FilaDocumento, HistoryDocument, TipoEmpleo } from './documentHistory'
 
@@ -641,8 +642,9 @@ function HistoriaReviewDialog({
  * Importar la Historia Laboral: se arrastra o se elige el PDF (o fotos), se lee y se abre una revisión guiada en modal
  * por pestañas para elegir qué entra al caso sin saturar la pantalla de carga (T-65).
  */
-export function HistoryDocumentInput({ existing, onAdd, cotejo, destacado = false, compacto = false, abierto = false, resumen, actual = {}, soloRemuneraciones = false }: {
+export function HistoryDocumentInput({ existing, onAdd, cotejo, onSicam, destacado = false, compacto = false, abierto = false, resumen, actual = {}, soloRemuneraciones = false }: {
   cotejo?: CotejoServicios
+  onSicam?: (filas: ServiceInput[], resumen: string) => void
   existing: { services: readonly ServiceInput[]; payments: readonly PayInput[] }
   /** Con el caso vacío, la importación es la primera opción y ocupa el lugar principal (DESIGN.md §11.5). */
   destacado?: boolean
@@ -664,6 +666,7 @@ export function HistoryDocumentInput({ existing, onAdd, cotejo, destacado = fals
   const [dragging, setDragging] = useState(false)
   const [review, setReview] = useState<Revision>()
   const [certificado, setCertificado] = useState<Lectura>()
+  const [sicam, setSicam] = useState<Lectura>()
   const [modalOpen, setModalOpen] = useState(false)
   const [soloRevisar, setSoloRevisar] = useState(false)
   const [usarNombre, setUsarNombre] = useState(false)
@@ -692,6 +695,13 @@ export function HistoryDocumentInput({ existing, onAdd, cotejo, destacado = fals
     if (cotejo && !soloRemuneraciones && doc.formato !== 'anses' && pareceCertificado(lineas)) {
       setCertificado({ lineas, paginas, problemas })
       return
+    }
+    if (onSicam && !soloRemuneraciones && doc.formato !== 'anses') {
+      const { pareceSicam } = await import('./sicam')
+      if (pareceSicam(lineas)) {
+        setSicam({ lineas, paginas, problemas })
+        return
+      }
     }
     marcarRepetidas(doc, existing)
     setSoloRevisar(false)
@@ -794,6 +804,22 @@ export function HistoryDocumentInput({ existing, onAdd, cotejo, destacado = fals
       focusCompact.current = true
       setMessage(mensaje)
     }} />
+  )
+
+  if (sicam && onSicam) return (
+    <DialogoSicamLazy
+      lectura={sicam}
+      servicios={existing.services}
+      remuneraciones={existing.payments}
+      onAgregar={onSicam}
+      cerrar={(mensaje) => {
+        olvidar()
+        setSicam(undefined)
+        setExpandido(false)
+        focusCompact.current = true
+        setMessage(mensaje)
+      }}
+    />
   )
 
   if (compacto && !expandido && !review && !reading && !error) {

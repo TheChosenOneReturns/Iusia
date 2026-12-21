@@ -22,6 +22,7 @@ import { useDifferentialDraft } from './useDifferentialDraft'
 import { importPayRows, importServiceRows } from './historyCsv'
 import { HistoryDocumentInput } from './HistoryDocumentInput'
 import { CertificadoServicios, FuenteServicio, type CotejoServicios } from './CertificadoServicios'
+import { SicamServicios } from './SicamServicios'
 import { conOrigen, resolverCertificado, siguienteDocumento } from './certificados'
 import { moratoriumRegimes, zonasAustrales, type ZonaAustral } from './caseLabels'
 import { ControlDeServicios } from './ControlDeServicios'
@@ -677,6 +678,17 @@ export function CaseWizard({
     },
   }
 
+  function agregarSicam(filas: ServiceInput[], resumen: string) {
+    if (filas.length === 0) return
+    addRows(filas, setServices)
+    setServiceFilter('todos')
+    setServicesOpen(true)
+    setLastImport(resumen)
+    setRequest(undefined)
+    calculation.reset()
+    setErrors({})
+  }
+
   function addRows<T extends object>(rows: T[], setRows: (action: (previous: Row<T>[]) => Row<T>[]) => void) {
     const additions = rows.map((row) => ({ ...row, id: nextId.current++ }))
     setRows((previous) => [...previous, ...additions])
@@ -884,6 +896,7 @@ export function CaseWizard({
         <HistoryDocumentInput
           existing={{ services, payments: payRows }}
           cotejo={cotejo}
+          onSicam={agregarSicam}
           destacado={step === 0 && emptyCase}
           compacto={!(step === 0 && emptyCase)}
           abierto={wantsImport}
@@ -995,6 +1008,7 @@ export function CaseWizard({
       {step === 1 && (
         <>
           <CertificadoServicios cotejo={cotejo} disabled={busy || calculation.isPending} />
+          <SicamServicios servicios={services} remuneraciones={payRows} disabled={busy || calculation.isPending} onAgregar={agregarSicam} />
           {services.length > 0 ? (
             <section className="wizard-collection-panel" data-open={showServicesList || undefined} aria-label="Servicios cargados">
               <div className="wizard-collection-head">

@@ -52,6 +52,7 @@ import { moratoriumRegimes } from '../caso/caseLabels'
 import { DifferentialSection } from '../caso/DifferentialSection'
 import { HistoryDocumentInput } from '../caso/HistoryDocumentInput'
 import { CertificadoServicios, FuenteServicio, type CotejoServicios } from '../caso/CertificadoServicios'
+import { SicamServicios } from '../caso/SicamServicios'
 import { conOrigen, resolverCertificado, siguienteDocumento } from '../caso/certificados'
 import { importServiceRows } from '../caso/historyCsv'
 import { differentialNote } from '../caso/differentialDraft'
@@ -461,6 +462,19 @@ export function DerechoPage() {
     },
   }
 
+  function agregarSicam(filas: ServiceInput[], resumen: string) {
+    if (filas.length === 0) return
+    addServiceRows(filas, setServices)
+    setServicesOpen(true)
+    setLastImport(resumen)
+    setSavedRequest(undefined)
+    setWizardStep(1)
+    mutation.reset()
+    setResultado(undefined)
+    setSolicitud(undefined)
+    setErrors({})
+  }
+
   function addServiceRows<T>(added: T[], set: (update: (rows: Row<T>[]) => Row<T>[]) => void) {
     set((rows) => {
       let next = Math.max(-1, ...rows.map(({ id }) => id)) + 1
@@ -625,6 +639,7 @@ export function DerechoPage() {
       <HistoryDocumentInput
         existing={{ services, payments: payRows }}
         cotejo={cotejo}
+        onSicam={agregarSicam}
         compacto={services.length > 0}
         resumen={lastImport}
         actual={{ nombre: caseName, cese: fechaEval || undefined }}
@@ -781,6 +796,7 @@ export function DerechoPage() {
 
         <div className="grid min-w-0 gap-3">
           <CertificadoServicios cotejo={cotejo} disabled={busyImport || mutation.isPending} />
+          <SicamServicios servicios={services} remuneraciones={payRows} disabled={busyImport || mutation.isPending} onAgregar={agregarSicam} />
           {services.length > 0 ? (
             <section className="wizard-collection-panel" data-open={showServicesList || undefined} aria-label="Servicios para evaluar el derecho">
               <div className="wizard-collection-head">
