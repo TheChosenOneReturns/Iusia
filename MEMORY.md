@@ -26,6 +26,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-21 · claude/encuadre-nota-anses · #494
+
+- **Motor 1.16.1.** Codex, con autorización del titular, retira la atribución de una instrucción sin verificar. Se conserva el cálculo de 1.16.0. La excepción de cese se limita al reclamo y no habilita la vía universitaria.
+- **Trazabilidad.** El encuadre ya informa `X-Iusia-Motor` y `X-Iusia-Datos` mediante el middleware existente. Pasaron 96 pruebas enfocadas, incluida la reproducción de constancias, y los controles de Ruff.
+- **Contrato y revisión.** Depende del ejemplo de #495. Se comprueban la disponibilidad con cada fecha de cese, las notas y la vía de mayor haber. [Pendiente de dictamen en #15](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7903381031).
+
+### 2026-12-21 · claude/encuadre-ejemplo-reclamo · #493
+
+- **Contrato v1.** Por autorización del titular, Codex corrige el ejemplo de T-187 y aclara la excepción de cese. Se retira la referencia sin respaldo a una circular de ANSES. La respuesta 200 de `POST /v1/encuadre` identifica la versión del motor y la huella de datos mediante las mismas cabeceras que el haber inicial. Sin cambios en el cuerpo JSON ni en las cifras, salvo la nota.
+- **Ejemplos de versión.** Actualizados a 1.16.1, con el sello ficticio y la huella del PDF regenerados para mantener verificables los ejemplos.
+- **Dependencia.** Revisar junto con #494. La prueba dorada compara el texto completo del motor con el ejemplo.
+
 ### 2026-12-21 · humano/t189-frontend-simultaneidad-especial · pantalla del reclamo por dos regímenes especiales (T-189, #488)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-187 y T-188: es la que se mergea, con «Create a merge commit».

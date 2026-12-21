@@ -49,6 +49,7 @@ RUTAS_DE_CALCULO = frozenset(
     f"/v1/{ruta}"
     for ruta in (
         "haber-inicial",
+        "encuadre",
         "retiro-invalidez",
         "pension",
         "movilidad",
