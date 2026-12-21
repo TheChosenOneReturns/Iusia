@@ -26,6 +26,13 @@ Reglas:
 
 ## Claude
 
+### 2026-12-21 · claude/criterios-revisables · los 71 criterios como preguntas de sí o no (#15)
+
+- **Contexto:** el humano pidió la lista de criterios pendientes para mostrársela a un previsionalista y para analizarla con otra IA.
+- **Documento:** `docs/criterios-para-revisar.md`. Cada criterio va como una pregunta donde «sí» deja a Iusia como está, con lo que cambia si la respuesta es no, la regla entera del registro, su norma y su código. Los importes son de casos ficticios con el motor 1.16.0.
+- **Decisión:** la opinión de una IA sirve para encontrar fuentes y contradicciones. Un criterio se valida solo con el dictamen de un profesional en #15.
+- **Verificación:** los 71 códigos coinciden con `backend/data/criterios.csv`, sin repetidos ni faltantes. El orden de importancia es una estimación de claude.
+- **Pendiente para la otra parte:** nada. Si cambia la regla de un criterio, hay que actualizar su pregunta.
 ### 2026-12-21 · humano/t192-frontend-conciliacion · pantalla para comparar con ANSES (T-192, #505, pedido por el humano)
 
 - **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-190 (#506) y T-191 (#507): es la que se mergea, con «Create a merge commit». [Qué hace](docs/plan-maestro/conciliacion-e2-04.md) y [relevo](docs/plan-maestro/relevos/2026-12-21-0830-E2-04.md).
