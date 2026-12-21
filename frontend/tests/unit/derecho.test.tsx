@@ -173,6 +173,33 @@ describe('Derecho a jubilarse (/derecho)', () => {
     })
   })
 
+  it('contrasta un servicio desde Derecho y envía solo los campos del cálculo', async () => {
+    const user = userEvent.setup()
+    post.mockReset().mockResolvedValueOnce({ data: ejemploCumple })
+    const store = new CaseStore()
+    store.load({
+      'derecho.fecha': '2026-10-31',
+      'carga.datos': {
+        periodo_alta: '', fecha_cese: '', prestacion: 'jubilacion_ordinaria', criterio_actualizacion: 'oficial',
+        afiliado: { sexo: 'varon', fecha_nacimiento: '1961-05-20' },
+      },
+      'carga.servicios': [{ id: 0, desde: '1988-01-01', hasta: '1994-06-30', tipo: 'dependencia', con_aportes: true }],
+    })
+    renderDerecho(store)
+    await user.click(screen.getByRole('button', { name: 'Transcribir tramo' }))
+    await user.type(screen.getByLabelText('Certificado desde'), '1988-01-01')
+    await user.type(screen.getByLabelText('Certificado hasta'), '1994-05-31')
+    await user.selectOptions(screen.getByLabelText('Servicio a contrastar'), '0')
+    await user.click(screen.getByLabelText('Usar las fechas del certificado'))
+    await user.click(screen.getByLabelText(/Revisé la persona/))
+    await user.click(screen.getByRole('button', { name: 'Confirmar cotejo' }))
+    expect(store.get('carga.servicios')).toMatchObject([{ procedencia: { origen: { fuente: 'certificado' } } }])
+    await user.click(screen.getByRole('button', { name: 'Evaluar derecho' }))
+    expect(post.mock.calls[0][1].body.servicios).toEqual([
+      { desde: '1988-01-01', hasta: '1994-05-31', tipo: 'dependencia', con_aportes: true },
+    ])
+  })
+
   it('cuando no tiene derecho informa fecha de edad y ofrece ir directo a Moratoria', async () => {
     const user = userEvent.setup()
     post.mockReset()

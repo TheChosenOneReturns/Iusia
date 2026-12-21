@@ -51,6 +51,8 @@ import {
 import { moratoriumRegimes } from '../caso/caseLabels'
 import { DifferentialSection } from '../caso/DifferentialSection'
 import { HistoryDocumentInput } from '../caso/HistoryDocumentInput'
+import { CertificadoServicios, FuenteServicio, type CotejoServicios } from '../caso/CertificadoServicios'
+import { conOrigen, resolverCertificado, siguienteDocumento } from '../caso/certificados'
 import { importServiceRows } from '../caso/historyCsv'
 import { differentialNote } from '../caso/differentialDraft'
 import { ServiceClassField } from '../caso/ServiceClassField'
@@ -442,6 +444,23 @@ export function DerechoPage() {
   const showServicesList = servicesOpen ?? (services.length <= 2 || hasServiceErrors)
   const hasDifferential = services.some((row) => row.regimen_diferencial)
 
+  const cotejo: CotejoServicios = {
+    filas: services,
+    aplicar: (resolucion) => {
+      const id = Math.max(-1, ...services.map((s) => s.id)) + 1
+      setServices(resolverCertificado(services, resolucion, id))
+      setServicesOpen(true)
+      if (resolucion.accion !== 'conservar') {
+        setSavedRequest(undefined)
+        setWizardStep(1)
+        mutation.reset()
+        setResultado(undefined)
+        setSolicitud(undefined)
+        setErrors({})
+      }
+    },
+  }
+
   function addServiceRows<T>(added: T[], set: (update: (rows: Row<T>[]) => Row<T>[]) => void) {
     set((rows) => {
       let next = Math.max(-1, ...rows.map(({ id }) => id)) + 1
@@ -605,6 +624,7 @@ export function DerechoPage() {
       <div className="no-print grid min-w-0 gap-6">
       <HistoryDocumentInput
         existing={{ services, payments: payRows }}
+        cotejo={cotejo}
         compacto={services.length > 0}
         resumen={lastImport}
         actual={{ nombre: caseName, cese: fechaEval || undefined }}
@@ -760,6 +780,7 @@ export function DerechoPage() {
         />
 
         <div className="grid min-w-0 gap-3">
+          <CertificadoServicios cotejo={cotejo} disabled={busyImport || mutation.isPending} />
           {services.length > 0 ? (
             <section className="wizard-collection-panel" data-open={showServicesList || undefined} aria-label="Servicios para evaluar el derecho">
               <div className="wizard-collection-head">
@@ -782,7 +803,7 @@ export function DerechoPage() {
                     type="button"
                     className={secondaryButton + ' inline-flex items-center gap-1.5'}
                     onClick={() => {
-                      addServiceRows([{ desde: '', hasta: '', tipo: 'dependencia', con_aportes: true }], setServices)
+                      addServiceRows([conOrigen({ desde: '', hasta: '', tipo: 'dependencia', con_aportes: true }, { fuente: 'manual' })], setServices)
                       setServicesOpen(true)
                     }}
                   >
@@ -805,6 +826,7 @@ export function DerechoPage() {
                     {services.map((service, index) => (
                       <fieldset key={service.id} className="grid min-w-0 gap-3 rounded-lg border border-slate-200 bg-slate-50/45 p-3 sm:p-4">
                         <legend className="px-1 text-sm font-bold text-slate-700">Servicio {index + 1}</legend>
+                        <FuenteServicio servicio={service} />
                         <div className="grid min-w-0 gap-3 sm:grid-cols-2">
                           <CaseInput
                             id={`derecho-srv-desde-${service.id}`}
@@ -908,7 +930,7 @@ export function DerechoPage() {
                 type="button"
                 className={secondaryButton + ' inline-flex items-center gap-1.5'}
                 onClick={() => {
-                  addServiceRows([{ desde: '', hasta: '', tipo: 'dependencia', con_aportes: true }], setServices)
+                  addServiceRows([conOrigen({ desde: '', hasta: '', tipo: 'dependencia', con_aportes: true }, { fuente: 'manual' })], setServices)
                   setServicesOpen(true)
                 }}
               >
@@ -924,7 +946,8 @@ export function DerechoPage() {
             example={'01/03/1990\t31/12/1999\tdependencia\tsí'}
             onBusy={setBusyImport}
             onImport={(text) => {
-              const count = addServiceRows(importServiceRows(text), setServices)
+              const documento = siguienteDocumento(services)
+              const count = addServiceRows(importServiceRows(text).map((s) => conOrigen(s, { fuente: 'planilla', documento })), setServices)
               if (count > 0 && count <= 2) setServicesOpen(true)
               return count
             }}

@@ -3240,6 +3240,12 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-21 · antigravity/e2-05-certificados · #512, PR #513
+
+- **E2-05.** Tras el merge de #511, Carga del caso y Derecho permiten comparar un tramo certificado con la fila elegida. Se puede conservar, adoptar solo sus fechas o agregar otro servicio con tipo y aportes explícitos. Se advierten los solapamientos y se conserva el control de cobertura existente.
+- **Borrador.** `carga.servicios[].procedencia` v1 es opcional. Guarda origen, páginas, datos de referencia y hasta seis cotejos por fila. Sin adjuntos ni texto del documento. Se excluye de las solicitudes de Haber, Derecho y Moratoria. Sin cambios de contrato ni motor.
+- [Guía de cotejo](docs/plan-maestro/certificados-e2-05.md) · [Visor Humano](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7921164559). Queda abierta la validación profesional de discrepancias. No se jerarquizan fuentes automáticamente.
+
 ### 2026-12-21 · antigravity/e2-08-traspasos · #510, PR #511
 
 - **Interfaz.** «Datos del cálculo» en Movilidad, Liquidación y Comparar escenarios. El estado de la conciliación se toma de E2-04. Los cobros se clasifican por su procedencia y por lo admitido en destino. Comparativo solo toma período y haber ordinario.

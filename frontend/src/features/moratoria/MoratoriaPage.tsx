@@ -9,6 +9,7 @@ import { StatusPill } from '../../components/ui/StatusPill'
 import { CriteriosAplicados } from '../../components/ui/CriteriosAplicados'
 import { StepTraceList } from '../../components/ui/TraceabilityPrimitives'
 import { useCaseField } from '../../lib/caso/caseStore'
+import { conOrigen } from '../caso/certificados'
 import { formatPeriodo, formatPesos } from '../../lib/format'
 import { showToast } from '../../lib/toast'
 import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
@@ -211,6 +212,7 @@ export function MoratoriaPage() {
     .map((row): ServiceInput => {
       const servicio: ServiceInput & { id?: number } = { ...row, con_aportes: row.con_aportes ?? true }
       delete servicio.id
+      delete servicio.procedencia
       // Los datos de la actividad diferencial acá no hacen falta, y a medio cargar darían 422.
       return withDifferentialData(normalizeServiceMoratoria(servicio))
     })
@@ -245,9 +247,7 @@ export function MoratoriaPage() {
     if (!resultado) return
     let siguiente = Math.max(-1, ...services.map(({ id }) => id)) + 1
     const nuevos = resultado.servicios_propuestos.map((servicio) => ({
-      ...servicio,
-      con_aportes: true,
-      moratoria: true as const,
+      ...conOrigen({ ...servicio, con_aportes: true, moratoria: true }, { fuente: 'moratoria' }),
       id: siguiente++,
     })) as Row<ServiceInput>[]
     setServices((rows) => [...rows, ...nuevos])
