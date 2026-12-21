@@ -26,6 +26,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-21 · claude/t188-motor-dos-regimenes · motor del reclamo por dos regímenes especiales (T-188, #488)
+
+- **Decisión:** `motor/integracion.py` toma los haberes de las dos vías ya calculadas (porcentaje × base, con su límite) y les aplica la deducción del art. 9. No suma PBU, PC ni PAP, como dice *Chambouleyron*.
+- **Decisión:** la simultaneidad sale de los servicios marcados. Sin meses a la vez, sin la base de los dos o si no mejora la mejor vía, no viene. Tampoco con `simultaneidad` ni con la prorrata tempore del magistrado.
+- **Decisión:** el último cese fuera de la universidad no lo impide: una nota lo avisa.
+- **Arreglo:** la nota del pase al régimen general de los magistrados decía que Iusia no calculaba el art. 10 bis. Se calcula desde T-182.
+- **Decisión:** el aviso de `simultaneidad` manda al encuadre cuando el otro trabajo es de un régimen especial. `VERSION_MOTOR` pasa a 1.16.0.
+- **Verificación:**
+  - 3.062 pruebas y ruff.
+  - 1.400 encuadres al azar contra el motor 1.15.0: todas las vías son iguales. Los 230 reclamos coinciden con una cuenta hecha aparte.
+- **No verificado:** contra un caso resuelto por ANSES.
+- **Pendiente para la otra parte:** la pantalla de T-189 puede llamar al backend real.
 ### 2026-12-21 · claude/t187-contrato-dos-regimenes · reclamo por dos regímenes especiales simultáneos (T-187, #488)
 
 - **Contexto:** la última combinación de `docs/combinacion-de-regimenes.md`, a pedido del humano: el docente universitario que trabajó a la vez en otro régimen especial.

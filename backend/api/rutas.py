@@ -253,7 +253,7 @@ def encuadrar_caso(request: Request, solicitud: EncuadreEntrada):
 
     caso, datos = solicitud.al_motor()
     with registrar() as usados:
-        resultado = encuadrar(caso, datos, montos.haber_minimo, calcular)
+        resultado = encuadrar(caso, datos, montos.haber_minimo, montos.haber_maximo, calcular)
     respuesta = resultado.a_contrato()
     for via, contrato in zip(resultado.vias, respuesta["vias"], strict=True):
         if (propia := solicitud.solicitud_de(via)) is not None:
