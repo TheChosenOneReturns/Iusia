@@ -42,6 +42,7 @@ import { TASA_POR_DEFECTO, tasasInteres } from '../intereses/tasasInteres'
 import { zonasAustrales } from '../caso/caseLabels'
 import { usePreviousResult } from '../../lib/useChangedCells'
 import { origenEditado, type ProcedenciaCobro } from './procedenciaCobros'
+import type { CobroConfirmado } from '../recibo/loteRecibos'
 import {
   importPayments, liquidacionVacia, liquidationExample, parseLiquidation, separateAmounts, sumarHaberes, ultimoMesPercibido,
   type LiquidationDraft, type LiquidationRequest, type LiquidationResult, type PaymentInput, type SeparateAmount,
@@ -224,9 +225,11 @@ export function LiquidacionPage() {
     return rows.length
   }
 
-  /** Un mes leído de su recibo: si ya estaba, la revisión avisó que se reemplaza. */
-  function sumarRecibo(cobrado: LiquidationRequest['cobrado'][number], procedencia: ProcedenciaCobro) {
-    const { cobrado: filas, registrar: columnas } = sumarHaberes(draft, [cobrado], procedencia)
+  /** La revisión ya resolvió los conflictos. Un solo cambio de borrador para todo el lote. */
+  function sumarRecibos(confirmados: CobroConfirmado[]) {
+    const { cobrado: filas, registrar: columnas } = confirmados.reduce(
+      (actual, { cobrado, origen }) => sumarHaberes(actual, [cobrado], origen), draft,
+    )
     // Un renglón que se agregó y quedó vacío no es un mes: no se mezcla con los que se van sumando.
     const cargadas = filas.filter(({ periodo, monto }) => periodo || monto)
     nextId.current = Math.max(nextId.current, ...cargadas.map(({ id }) => id + 1))
@@ -447,7 +450,8 @@ export function LiquidacionPage() {
             aviso={avisoDePago(especial.regimen)}
             onAgregar={(filas) => addPayments(filas, 'movilidad')} />
           <ReciboInput existentes={draft.cobrado} periodoAlta={draft.periodo_alta || undefined} destacado={desdeRecibo}
-            disabled={calculation.isPending} onSumar={sumarRecibo} />
+            disabled={calculation.isPending} onSumar={(cobrado, origen) => sumarRecibos([{ cobrado, origen }])}
+            onAplicarLote={sumarRecibos} />
           <PaymentLedger
             rows={draft.cobrado}
             errors={errors}

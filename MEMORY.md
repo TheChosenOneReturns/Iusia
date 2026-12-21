@@ -3240,6 +3240,11 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-21 · antigravity/e2-03-lote-de-recibos · #502, PR #503
+
+- **Decisión.** Lectura local por archivo, separación por encabezados y clasificación opcional con el motor individual. Cada recibo se confirma u omite. La incorporación modifica el borrador una sola vez, con un máximo de un cobro elegido por mes. Ver [guía y límites](docs/plan-maestro/lote-de-recibos-e2-03.md).
+- **Compatibilidad.** La procedencia del borrador admite `lote` y `documento` opcionales. Sin cambios de API ni de contrato. No se persisten originales, nombres ni renglones leídos. [Consulta previsional](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7904946053) y [relevo](docs/plan-maestro/relevos/2026-12-21-0733-E2-03.md).
+
 ### 2026-12-21 · antigravity/e2-03-origen-y-huecos · #500, PR #501
 
 - **Decisión.** El origen acompaña a la fila en `Caso.borrador` y se valida al mostrarlo. Los borradores anteriores se abren sin atribuirles una fuente. Los huecos se deducen entre meses válidos, sin completar montos.
