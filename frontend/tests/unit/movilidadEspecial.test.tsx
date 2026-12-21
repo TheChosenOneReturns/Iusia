@@ -270,7 +270,10 @@ describe('T-126 · Liquidación', () => {
   })
 
   it('sumar haberes desde otra pantalla reemplaza el mes repetido y los ordena', () => {
-    const sumado = sumarHaberes({ ...borrador, cobrado: borrador.cobrado.slice(0, 2) }, [{ periodo: '2025-06', monto: '1.00' }, { periodo: '2025-05', monto: '2.00', suplemento: '3.00' }])
+    const sumado = sumarHaberes({ ...borrador, cobrado: borrador.cobrado.slice(0, 2) },
+      [{ periodo: '2025-06', monto: '1.00' }, { periodo: '2025-05', monto: '2.00', suplemento: '3.00' }],
+      { version: 1, fuente: 'planilla' })
+    expect(sumado.cobrado.map(({ procedencia }) => procedencia?.fuente)).toEqual(['planilla', 'planilla', undefined])
     expect(sumado.cobrado.map(({ periodo, monto }) => [periodo, monto])).toEqual([['2025-05', '2.00'], ['2025-06', '1.00'], ['2025-07', '1165220.00']])
     expect(new Set(sumado.cobrado.map(({ id }) => id)).size).toBe(3)
     expect(sumado.registrar).toEqual({ suplemento: true })

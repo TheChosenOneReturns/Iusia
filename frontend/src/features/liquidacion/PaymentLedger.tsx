@@ -1,5 +1,6 @@
 import { MonthlyLedger, type LedgerAmountColumn, type LedgerText } from '../../components/ui/MonthlyLedger'
 import type { PaymentInput, PaymentRow, SeparateAmount } from './liquidationDraft'
+import { huecosDeCobros, textoProcedencia } from './procedenciaCobros'
 
 const paymentText: LedgerText = {
   group: 'Haber percibido',
@@ -36,9 +37,17 @@ export function PaymentLedger({
   onRemove: (id: number) => void
   onRemoveAll: () => void
 }) {
-  return (
+  const huecos = huecosDeCobros(rows)
+  return <>
+    {huecos.length > 0 && (
+      <p role="status" className="callout-banner is-warning m-0 text-sm">
+        <strong>Períodos sin cargar entre los cobros</strong>
+        {huecos.join(' · ')}
+      </p>
+    )}
     <MonthlyLedger
       rows={rows}
+      rowNote={(index) => textoProcedencia(rows[index].procedencia)}
       errors={errors}
       errorPath="cobrado"
       idPrefix="liquidacion"
@@ -51,5 +60,5 @@ export function PaymentLedger({
       onRemove={onRemove}
       onRemoveAll={onRemoveAll}
     />
-  )
+  </>
 }

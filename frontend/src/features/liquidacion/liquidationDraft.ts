@@ -9,6 +9,7 @@ import { optionalZonaAustral } from '../garantias/zonaAustral'
 import { adicionalParaValidar, adicionalSchema, type AdicionalDraft } from '../intereses/adicionalTitulo'
 import { TASAS_INTERES, TASA_POR_DEFECTO, type TasaInteres } from '../intereses/tasasInteres'
 import { regimenMovilVacio, type RegimenMovilDraft } from '../movilidad/regimenMovil'
+import type { ProcedenciaCobro } from './procedenciaCobros'
 
 export const paymentSchema = z.object({
   periodo: contractMonth,
@@ -52,7 +53,7 @@ export type AporteInssjp = keyof typeof aportesInssjp
 
 export type PaymentInput = z.input<typeof paymentSchema>
 export type RecognizedPaymentInput = z.input<typeof recognizedPaymentSchema>
-export type PaymentRow = PaymentInput & { id: number }
+export type PaymentRow = PaymentInput & { id: number; procedencia?: ProcedenciaCobro }
 export type RecognizedPaymentRow = RecognizedPaymentInput & { id: number }
 export type PaymentOnAccountInput = z.input<typeof paymentOnAccountSchema>
 export type PaymentOnAccountRow = PaymentOnAccountInput & { id: number }
@@ -233,10 +234,10 @@ export function liquidationExample(request: LiquidationRequest) {
  * Suma haberes percibidos al borrador desde otra pantalla (el comparativo, T-126): un mes que ya estaba toma el importe
  * nuevo y se ordenan por período, porque Liquidación los pide consecutivos. Las columnas que traen quedan encendidas.
  */
-export function sumarHaberes(draft: LiquidationDraft, payments: readonly PaymentInput[]): LiquidationDraft {
+export function sumarHaberes(draft: LiquidationDraft, payments: readonly PaymentInput[], procedencia: ProcedenciaCobro): LiquidationDraft {
   const nuevos = new Set(payments.map(({ periodo }) => periodo))
   let id = Math.max(-1, ...draft.cobrado.map((row) => row.id))
-  const cobrado = [...draft.cobrado.filter(({ periodo }) => !nuevos.has(periodo)), ...payments.map((payment) => ({ ...payment, id: ++id }))]
+  const cobrado = [...draft.cobrado.filter(({ periodo }) => !nuevos.has(periodo)), ...payments.map((payment) => ({ ...payment, id: ++id, procedencia }))]
     .sort((a, b) => a.periodo.localeCompare(b.periodo))
   const columnas = separateAmounts.filter((key) => payments.some((payment) => payment[key] !== undefined))
   return { ...draft, cobrado, registrar: { ...draft.registrar, ...Object.fromEntries(columnas.map((key) => [key, true])) } }

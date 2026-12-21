@@ -54,6 +54,7 @@ export function MonthlyLedger({
   hint,
   typeOptions,
   amountColumns = [],
+  rowNote,
   onEdit,
   onRemove,
   onRemoveAll,
@@ -68,6 +69,7 @@ export function MonthlyLedger({
   typeOptions?: Record<string, string>
   /** Importes opcionales de cada mes, aparte de `monto`: vacíos significan que no se cobró nada aparte. */
   amountColumns?: readonly LedgerAmountColumn[]
+  rowNote?: (index: number) => string
   onEdit: (id: number, change: Partial<Omit<LedgerRow, 'id'>>) => void
   onRemove: (id: number) => void
   onRemoveAll: () => void
@@ -205,6 +207,7 @@ export function MonthlyLedger({
                     </button>
                   </p>
                 )}
+                {rowNote && <p className="payment-ledger-note">{rowNote(index)}</p>}
                 {message && <p id={errorId} className="payment-ledger-error">{message}</p>}
               </div>
             </li>

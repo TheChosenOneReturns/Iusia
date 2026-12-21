@@ -8,6 +8,9 @@ import resultado from '../../../contracts/ejemplos/recibo.resultado.json'
 import solicitudPendiente from '../../../contracts/ejemplos/recibo-para-revisar.solicitud.json'
 import resultadoPendiente from '../../../contracts/ejemplos/recibo-para-revisar.resultado.json'
 import { LiquidacionPage } from '../../src/features/liquidacion/LiquidacionPage'
+import { liquidacionVacia, parseLiquidation, type LiquidationDraft } from '../../src/features/liquidacion/liquidationDraft'
+import { huecosDeCobros, textoProcedencia } from '../../src/features/liquidacion/procedenciaCobros'
+import { borradorParaAutoguardar, separar, unir } from '../../src/lib/casos/resultados'
 import { ReciboInput } from '../../src/features/recibo/ReciboInput'
 import { choqueCon, parseRecibo, type ReciboSolicitud } from '../../src/features/recibo/reciboDraft'
 import { CaseStore, CaseStoreContext } from '../../src/lib/caso/caseStore'
@@ -75,7 +78,8 @@ describe('Leer un recibo (E2-02)', () => {
     expect(within(dialogo).getByText(/Prestación Compensatoria: integra el haber/)).toBeVisible()
 
     await user.click(within(dialogo).getByRole('button', { name: 'Sumar a los haberes percibidos' }))
-    expect(onSumar).toHaveBeenCalledWith({ periodo: '2026-11', monto: '608182.22' })
+    expect(onSumar).toHaveBeenCalledWith({ periodo: '2026-11', monto: '608182.22' },
+      { version: 1, fuente: 'recibo', paginas: [1], corregido: false, excluidos: ['descuentos'] })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByText('Se sumó 11/2026: $ 608.182,22.')).toBeVisible()
   })
@@ -118,7 +122,8 @@ describe('Leer un recibo (E2-02)', () => {
     expect(sumar).toBeDisabled()
     await user.click(within(dialogo).getByRole('checkbox', { name: 'Comparé los importes con el recibo' }))
     await user.click(sumar)
-    expect(onSumar).toHaveBeenCalledWith({ periodo: '2026-06', monto: '2790000.00' })
+    expect(onSumar).toHaveBeenCalledWith({ periodo: '2026-06', monto: '2790000.00' },
+      expect.objectContaining({ fuente: 'recibo', corregido: true }))
   })
 
   it('corregir un dígito vuelve a consultar, y mientras tanto no se puede sumar lo anterior', async () => {
@@ -154,6 +159,7 @@ describe('Leer un recibo (E2-02)', () => {
     expect(dialogo).toHaveTextContent('Haber · Cargado $ 500.000,00 · Recibo $ 608.182,22')
     await user.click(within(dialogo).getByRole('button', { name: 'Reemplazar 11/2026' }))
     expect(onSumar).toHaveBeenCalledTimes(1)
+    expect(onSumar.mock.calls[0][1]).toMatchObject({ fuente: 'recibo', reemplazo: true })
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
@@ -228,6 +234,70 @@ describe('Leer un recibo (E2-02)', () => {
 })
 
 describe('El recibo en la liquidación', () => {
+  it('conserva la fuente al reabrir, distingue cambios y no envía el origen al cálculo', async () => {
+    const guardar = (store: CaseStore) => {
+      const snapshot = store.snapshot()
+      const { borrador } = separar(snapshot)
+      expect(borradorParaAutoguardar(snapshot, new Set())).toEqual(borrador)
+      const json = JSON.stringify(borrador)
+      expect(json).not.toMatch(/PERSONA|27-00000000|BENEFICIO|BANCO|recibo-de-persona|lineas|descripcion|\.pdf|OBRA SOCIAL/i)
+      const abierto = new CaseStore()
+      abierto.restore(unir(JSON.parse(json), {}))
+      return abierto
+    }
+    const clave = 'liquidacion.borrador'
+    const mostrar = (store: CaseStore) => render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/liquidacion']}>
+          <CaseStoreContext.Provider value={store}><LiquidacionPage /></CaseStoreContext.Provider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    const store = new CaseStore()
+    store.load({ 'liquidacion.paso': 1, [clave]: {
+      ...liquidacionVacia, periodo_alta: '2026-10', fecha_reclamo: '2026-12-01', fecha_liquidacion: '2026-12-10',
+      haber_inicial_judicial: '700000', cobrado: [
+        { id: 1, periodo: '2026-10', monto: '100' },
+        { id: 2, periodo: '2026-12', monto: '200', procedencia: { version: 1, fuente: 'movilidad' } },
+      ],
+    } })
+    const user = userEvent.setup()
+    const vista = mostrar(store)
+    expect(screen.getByText('Origen sin registrar')).toBeVisible()
+    expect(screen.getByText('Estimación por movilidad')).toBeVisible()
+    expect(screen.getByText('Períodos sin cargar entre los cobros').parentElement).toHaveTextContent('11/2026')
+    const dialogo = await leerRecibo(user)
+    await clasificar(user, dialogo)
+    await user.click(await within(dialogo).findByRole('button', { name: 'Sumar a los haberes percibidos' }))
+    expect(screen.queryByText('Períodos sin cargar entre los cobros')).toBeNull()
+    vista.unmount()
+    const reabierto = guardar(store)
+    const segunda = mostrar(reabierto)
+    const fila = screen.getByRole('group', { name: 'Haber percibido 2' })
+    expect(fila).toHaveTextContent('Recibo confirmado · pág. 1 · Fuera del cobro · Descuento')
+    const calculo = parseLiquidation(reabierto.get<LiquidationDraft>(clave))
+    expect(calculo.data?.cobrado[1]).toEqual({ periodo: '2026-11', monto: '608182.22' })
+    expect(JSON.stringify(calculo.data)).not.toContain('procedencia')
+    const importe = within(fila).getByLabelText('Importe percibido 2')
+    await user.clear(importe)
+    await user.type(importe, '123')
+    expect(fila).toHaveTextContent('Edición manual · Origen anterior · Recibo confirmado')
+    segunda.unmount()
+    mostrar(guardar(reabierto))
+    expect(screen.getByDisplayValue('123')).toBeVisible()
+    expect(screen.getByText(/Edición manual · Origen anterior/)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Quitar haber percibido 2' }))
+    expect(screen.getByRole('group', { name: 'Haber percibido 2' })).toHaveTextContent('Estimación por movilidad')
+    expect(screen.getByText('Períodos sin cargar entre los cobros').parentElement).toHaveTextContent('11/2026')
+  })
+
+  it('agrupa huecos al cambiar de año sin inventar extremos ni contar duplicados', () => {
+    const filas = ['2026-04', '', '2025-11', '2025-13', '2026-02', '2026-04'].map((periodo) => ({ periodo }))
+    expect(huecosDeCobros(filas)).toEqual(['12/2025 a 01/2026', '03/2026'])
+    expect(huecosDeCobros([{ periodo: '2026-03' }])).toEqual([])
+    expect(textoProcedencia(JSON.parse('{"version":2,"fuente":"recibo"}'))).toBe('Origen sin registrar')
+  })
+
   it('«Tengo un recibo» abre el paso de los haberes y el mes entra al libro', async () => {
     const conBono = { ...resultado.value, cobrado: { periodo: '2026-11', monto: '608182.22', subsidios: '70000.00' } }
     post.mockImplementation(async () => ({ data: conBono }))
@@ -249,6 +319,7 @@ describe('El recibo en la liquidación', () => {
     expect(screen.getByRole('checkbox', { name: /Subsidios o bonos/ })).toBeChecked()
     expect(screen.getByDisplayValue('608182.22')).toBeInTheDocument()
     expect(screen.getByDisplayValue('70000.00')).toBeInTheDocument()
+    expect(screen.getByText(/Recibo confirmado · pág. 1 · Fuera del cobro · Descuento/)).toBeVisible()
     await waitFor(() => expect(screen.getByText('Se sumó 11/2026: $ 608.182,22.')).toBeVisible())
   })
 })

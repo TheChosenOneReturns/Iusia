@@ -26,6 +26,7 @@ test('un recibo en PDF llega hasta la liquidación calculada', async ({ page, br
   expect(await recibo.json()).toEqual(resultado.value)
   await sumar(page).click()
   await expect(page.getByText('Se sumó 11/2026: $ 608.182,22.')).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Haber percibido 1', exact: true })).toContainText('Recibo confirmado · pág. 1 · Fuera del cobro · Descuento')
 
   await page.getByRole('button', { name: 'Atrás' }).click()
   await page.getByLabel(/^Período de alta/).fill('2026-11')
@@ -81,4 +82,5 @@ test('a mano: lo dudoso queda pendiente, se decide y se puede corregir el mes ya
   await sumar(page).click()
   await expect(page.getByLabel(/^Importe percibido/)).toHaveCount(1)
   await expect(page.getByLabel(/^Importe percibido/)).toHaveValue('260000.00')
+  await expect(page.getByText('Recibo cargado a mano · Reemplazó el cobro anterior')).toBeVisible()
 })
