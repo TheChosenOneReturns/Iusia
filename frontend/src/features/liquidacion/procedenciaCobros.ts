@@ -8,6 +8,8 @@ const esquema = z.object({
   version: z.literal(1),
   fuente: z.enum(['recibo', 'recibo_manual', 'manual', 'planilla', 'movilidad']),
   paginas: z.array(z.number().int().positive()).optional(),
+  documento: z.number().int().positive().optional(),
+  lote: z.number().int().positive().optional(),
   excluidos: z.array(excluidos).optional(),
   corregido: z.boolean().optional(),
   reemplazo: z.boolean().optional(),
@@ -49,10 +51,11 @@ export function origenEditado(anterior?: ProcedenciaCobro): ProcedenciaCobro {
 export function textoProcedencia(valor?: ProcedenciaCobro): string {
   const origen = esquema.safeParse(valor)
   if (!origen.success) return 'Origen sin registrar'
-  const { fuente, paginas, excluidos, corregido, reemplazo, editado } = origen.data
+  const { fuente, paginas, excluidos, corregido, reemplazo, editado, documento, lote } = origen.data
   return [
     editado ? 'Edición manual' : undefined,
     editado ? `Origen anterior · ${fuentes[fuente]}` : fuentes[fuente],
+    lote && documento ? `Lote ${lote}, archivo ${documento}` : undefined,
     paginas?.length ? `pág. ${paginas.join(', ')}` : undefined,
     corregido ? 'Lectura corregida' : undefined,
     reemplazo ? 'Reemplazó el cobro anterior' : undefined,

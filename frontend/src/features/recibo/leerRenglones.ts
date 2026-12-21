@@ -66,6 +66,14 @@ function periodosDe(texto: string): string[] {
   return encontrados
 }
 
+const ROTULO_PERIODO = /\b(mensual|periodo|mes|liquidacion|haberes de)\b/
+
+/** Para separar recibos no alcanza una fecha suelta ni el período de un concepto retroactivo. */
+export function encabezadoDeMes(texto: string) {
+  if (!ROTULO_PERIODO.test(simplificar(texto)) || pares(texto).length) return undefined
+  return periodosDe(texto)[0]
+}
+
 interface Par { rotulo: string; importes: { valor: string; menos: boolean }[] }
 
 /** Separa un renglón en pares de texto e importes: un recibo a dos columnas trae dos conceptos por renglón. */
@@ -109,7 +117,7 @@ export function leerRenglones(lineas: readonly DocumentLine[]): ReciboLeido {
       const [periodo] = periodosDe(text)
       if (periodo) {
         const dato = { valor: periodo, ...lugar }
-        if (/\b(mensual|periodo|mes|liquidacion|haberes de)\b/.test(plano)) {
+        if (ROTULO_PERIODO.test(plano)) {
           if (!rotulados.has(periodo)) rotulados.set(periodo, dato)
         } else suelto ??= dato
       }

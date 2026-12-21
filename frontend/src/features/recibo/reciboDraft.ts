@@ -83,7 +83,7 @@ export function parseRecibo({ periodo, neto, filas }: ReciboDraft): { body?: Rec
   return { body: sinVacios({ ...parsed.data, conceptos: parsed.data.conceptos.map(sinVacios) }) as ReciboSolicitud, errores: {} }
 }
 
-type MesCargado = { periodo: string; monto: string; suplemento?: string; subsidios?: string }
+export type MesCargado = { periodo: string; monto: string; suplemento?: string; subsidios?: string }
 const campos = ['monto', 'suplemento', 'subsidios'] as const
 
 function valorDelMes(mes: MesCargado, campo: typeof campos[number]) {

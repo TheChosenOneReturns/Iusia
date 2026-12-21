@@ -10,6 +10,64 @@ const dialogo = (page: Page) => page.getByRole('dialog', { name: 'Revisar el rec
 const respuesta = (page: Page, ruta: string) => page.waitForResponse((r) => r.url() === API + ruta && r.request().method() === 'POST')
 const sumar = (page: Page) => dialogo(page).getByRole('button', { name: /^(Sumar a los haberes percibidos|Reemplazar 11\/2026)$/ })
 
+test('E2-03 · lote con PDF de dos meses, duplicado, reemplazo y un archivo ilegible', async ({ page, browser }) => {
+  test.setTimeout(120_000)
+  const original = await browser.newPage()
+  const recibo = (mes: string, monto: string) => `<section style="break-after:page">
+    <h1>RECIBO DE HABERES · EJEMPLO FICTICIO</h1><p>APELLIDO Y NOMBRE: PERSONA FICTICIA</p>
+    <p>CUIL: 27-00000000-1</p><p>MENSUAL ${mes}/2026</p>
+    <p>001001 PRESTACIÓN BÁSICA UNIVERSAL   ${monto},00</p><p>NETO A COBRAR   ${monto},00</p>
+  </section>`
+  async function pdf(name: string, html: string) {
+    await original.setContent(html)
+    return { name, mimeType: 'application/pdf', buffer: await original.pdf() }
+  }
+  const octubre = recibo('10', '200.000')
+  const archivos = [
+    await pdf('persona-dos-meses.pdf', octubre + recibo('12', '220.000')),
+    await pdf('persona-copia.pdf', octubre),
+    await pdf('persona-otro.pdf', recibo('12', '230.000')),
+    { name: 'persona-ilegible.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF truncado') },
+  ]
+  await original.close()
+  const pedidos: string[] = []
+  page.on('request', (r) => {
+    if (r.url().endsWith('/v1/recibo') && r.method() === 'POST') pedidos.push(r.postData() ?? '')
+  })
+  await page.goto('/inicio')
+  await page.getByRole('link', { name: /Tengo un recibo/ }).click()
+  await page.getByLabel('Importar lote').setInputFiles(archivos)
+  const lote = page.getByRole('dialog', { name: 'Revisar lote de recibos' })
+  const accion = (name: string) => lote.getByRole('button', { name, exact: true })
+  await expect(lote).toBeVisible({ timeout: 45000 })
+  await expect(lote).toContainText('Posible duplicado del recibo 1')
+  await expect(lote).toContainText('Sin lectura útil')
+  await expect(lote).toContainText('11/2026')
+  expect(pedidos).toHaveLength(0)
+  await accion('Clasificar lote').click()
+  await expect(lote).toContainText('Haber del mes · $ 230.000,00')
+  expect(pedidos).toHaveLength(3)
+  expect(pedidos.join('')).not.toMatch(/PERSONA|CUIL|27-00000000|\.pdf|archivo|lineas|page/i)
+  for (const i of [1, 2]) {
+    await accion(`Revisar recibo ${i}`).click()
+    await dialogo(page).getByRole('button', { name: 'Confirmar para el lote' }).click()
+  }
+  await expect(accion('Aplicar lote')).toBeDisabled()
+  await accion('Omitir recibo 3').click()
+  await accion('Revisar recibo 4').click()
+  await expect(dialogo(page)).toContainText('Haber · Cargado $ 220.000,00 · Recibo $ 230.000,00')
+  await dialogo(page).getByRole('button', { name: 'Reemplazar 12/2026' }).click()
+  await accion('Omitir recibo 5').click()
+  await expect(lote).toContainText('Confirmados · 2')
+  await accion('Aplicar lote').click()
+  await expect(page.getByLabel(/^Importe percibido/)).toHaveCount(2)
+  await expect(page.getByLabel('Importe percibido 1')).toHaveValue('200000.00')
+  await expect(page.getByLabel('Importe percibido 2')).toHaveValue('230000.00')
+  await expect(page.getByText(/Lote 1, archivo 3/)).toContainText('Reemplazó el cobro anterior')
+  await expect(page.getByRole('status').filter({ hasText: 'Períodos sin cargar' })).toContainText('11/2026')
+  expect(pedidos).toHaveLength(3)
+})
+
 test('un recibo en PDF llega hasta la liquidación calculada', async ({ page, browser }) => {
   test.setTimeout(90_000)
   const { pdf } = await generarRecibo(browser)

@@ -15,7 +15,7 @@ import { origenRecibo, type ProcedenciaCobro } from '../liquidacion/procedenciaC
 import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
 import {
   choqueCon, destinos, filaVacia, parseRecibo,
-  type DestinoElegible, type FilaRecibo, type HaberCobrado, type ReciboDraft, type ReciboSolicitud,
+  type DestinoElegible, type FilaRecibo, type HaberCobrado, type ReciboDraft, type ReciboResultado, type ReciboSolicitud,
 } from './reciboDraft'
 
 const VisorDeDocumento = lazy(() => import('../../components/documentos/VisorDeDocumento').then((m) => ({ default: m.VisorDeDocumento })))
@@ -45,7 +45,7 @@ async function consultar(body: ReciboSolicitud) {
  * consulta a la API la pide la persona, después de mirar qué renglones se leyeron; desde ahí, cada corrección se
  * vuelve a controlar sola. Nada entra a los haberes percibidos hasta confirmar.
  */
-export function ReciboDialog({ inicial, lectura, avisos, existentes, periodoAlta, onSumar, onCerrar }: {
+export function ReciboDialog({ inicial, lectura, avisos, existentes, periodoAlta, onSumar, onCerrar, enLote }: {
   inicial: ReciboDraft
   /** Sin lectura, es la carga a mano. */
   lectura?: Lectura
@@ -54,9 +54,10 @@ export function ReciboDialog({ inicial, lectura, avisos, existentes, periodoAlta
   periodoAlta?: string
   onSumar: (cobrado: HaberCobrado, origen: ProcedenciaCobro) => void
   onCerrar: () => void
+  enLote?: { referencia: string; omitir: () => void; resultado?: ReciboResultado | null }
 }) {
   const [draft, setDraft] = useState(inicial)
-  const [consultado, setConsultado] = useState(false)
+  const [consultado, setConsultado] = useState(Boolean(enLote?.resultado))
   const [intentado, setIntentado] = useState(false)
   const [comparado, setComparado] = useState(false)
   const siguienteId = useRef(Math.max(-1, ...inicial.filas.map(({ id }) => id)) + 1)
@@ -74,6 +75,7 @@ export function ReciboDialog({ inicial, lectura, avisos, existentes, periodoAlta
   const consulta = useQuery({
     queryKey: ['recibo', quieto],
     queryFn: () => consultar(quieto!),
+    initialData: enLote?.resultado && draft === inicial ? { data: enLote.resultado, error: undefined } : undefined,
     enabled: consultado && quieto !== undefined,
     placeholderData: keepPreviousData,
     staleTime: Infinity,
@@ -90,7 +92,12 @@ export function ReciboDialog({ inicial, lectura, avisos, existentes, periodoAlta
   const choque = cobrado && choqueCon(existentes, cobrado)
   const mes = cobrado && formatPeriodo(cobrado.periodo)
   const admiteCambio = !choque || choque.tipo === 'distinto'
-  const puedeSumar = Boolean(cobrado && admiteCambio && (pendientes.length === 0 || comparado))
+  const otroPeriodo = alDia && resultado && (resultado.periodo !== body?.periodo || (cobrado && cobrado.periodo !== body?.periodo))
+  const omitir = enLote && choque && !otroPeriodo ? enLote.omitir : undefined
+  const volver = enLote ? 'Volver al lote' : 'Cancelar'
+  const accionSecundaria = !choque || otroPeriodo ? volver
+    : choque.tipo === 'distinto' ? 'Conservar lo cargado' : omitir ? 'Omitir recibo' : 'Cerrar'
+  const puedeSumar = Boolean(!closing && cobrado && !otroPeriodo && admiteCambio && (pendientes.length === 0 || comparado))
 
   useEffect(() => {
     const elemento = dialog.current
@@ -132,6 +139,7 @@ export function ReciboDialog({ inicial, lectura, avisos, existentes, periodoAlta
           <div className="flex items-start justify-between gap-3">
             <div className="grid gap-0.5">
               <h4 id={id + '-titulo'} ref={titulo} tabIndex={-1} className="m-0 text-lg font-bold text-slate-950">Revisar el recibo</h4>
+              {enLote && <p className="m-0 text-sm font-semibold text-slate-900">{enLote.referencia}</p>}
               <p className="m-0 text-sm text-slate-700">
                 {lectura ? 'Compará cada renglón con el original y corregí lo que esté mal leído.' : 'Cargá los renglones como figuran en el recibo, sin los totales.'}
               </p>
@@ -238,6 +246,9 @@ export function ReciboDialog({ inicial, lectura, avisos, existentes, periodoAlta
 
         <footer className="historia-dialog-footer grid gap-2.5">
           <div role="status" className="recibo-estado" data-ocupado={(consultado && Boolean(body) && !alDia && !sinConexion) || undefined}>
+            {otroPeriodo && <p role="alert" className="callout-banner is-danger m-0">
+              El resultado corresponde a otro período. Revisá el mes antes de continuar.
+            </p>}
             {!consultado && (
               <p className="m-0 text-sm text-slate-700">
                 Para clasificarlos, Iusia envía a su servidor solo los conceptos, el mes y el neto. El archivo, el nombre y el CUIL no salen del navegador.
@@ -271,6 +282,9 @@ export function ReciboDialog({ inicial, lectura, avisos, existentes, periodoAlta
             {cobrado && periodoAlta && cobrado.periodo < periodoAlta && (
               <p className="m-0 text-sm text-slate-700">{mes} es anterior al alta del beneficio ({formatPeriodo(periodoAlta)}): la liquidación empieza en el alta.</p>
             )}
+            {enLote && choque && !otroPeriodo && <p className="m-0 text-sm">
+              Si son pagos complementarios, omití los recibos de ese mes y revisá cómo corresponde cargarlos.
+            </p>}
             {choque?.tipo === 'igual' && <p className="m-0 text-sm font-semibold">{mes} ya está cargado con los mismos importes.</p>}
             {choque?.tipo === 'varios' && (
               <p className="callout-banner is-warning m-0">
@@ -297,8 +311,8 @@ export function ReciboDialog({ inicial, lectura, avisos, existentes, periodoAlta
             )}
           </div>
           <div className="historia-acciones justify-end">
-            <button type="button" className={secondaryButton} onClick={requestClose}>
-              {choque?.tipo === 'distinto' ? 'Conservar lo cargado' : choque ? 'Cerrar' : 'Cancelar'}
+            <button type="button" className={secondaryButton} onClick={omitir ?? requestClose}>
+              {accionSecundaria}
             </button>
             {!consultado || sinConexion ? (
               <button type="button" className="inicio-primario" onClick={() => (sinConexion ? void consulta.refetch() : clasificar())}>
@@ -308,7 +322,7 @@ export function ReciboDialog({ inicial, lectura, avisos, existentes, periodoAlta
               <button type="button" className="inicio-primario" disabled={!puedeSumar} onClick={() => {
                 if (cobrado && resultado && puedeSumar) onSumar(cobrado, origenRecibo(draft, resultado, draft !== inicial, Boolean(choque)))
               }}>
-                {choque ? `Reemplazar ${mes}` : 'Sumar a los haberes percibidos'}
+                {choque ? `Reemplazar ${mes}` : enLote ? 'Confirmar para el lote' : 'Sumar a los haberes percibidos'}
               </button>
             )}
           </div>

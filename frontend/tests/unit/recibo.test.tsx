@@ -12,6 +12,7 @@ import { liquidacionVacia, parseLiquidation, type LiquidationDraft } from '../..
 import { huecosDeCobros, textoProcedencia } from '../../src/features/liquidacion/procedenciaCobros'
 import { borradorParaAutoguardar, separar, unir } from '../../src/lib/casos/resultados'
 import { ReciboInput } from '../../src/features/recibo/ReciboInput'
+import { prepararLote } from '../../src/features/recibo/loteRecibos'
 import { choqueCon, parseRecibo, type ReciboSolicitud } from '../../src/features/recibo/reciboDraft'
 import { CaseStore, CaseStoreContext } from '../../src/lib/caso/caseStore'
 import { reciboDosColumnas } from './reciboFicticio'
@@ -47,12 +48,13 @@ beforeEach(() => {
 
 function montar(existentes: Parameters<typeof choqueCon>[0] = []) {
   const onSumar = vi.fn()
+  const onAplicarLote = vi.fn()
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <ReciboInput existentes={existentes} periodoAlta="2020-01" onSumar={onSumar} />
+      <ReciboInput existentes={existentes} periodoAlta="2020-01" onSumar={onSumar} onAplicarLote={onAplicarLote} />
     </QueryClientProvider>,
   )
-  return { user: userEvent.setup(), onSumar }
+  return { user: userEvent.setup(), onSumar, onAplicarLote }
 }
 const archivo = () => new File(['%PDF'], 'recibo-de-persona.pdf', { type: 'application/pdf' })
 async function leerRecibo(user: ReturnType<typeof userEvent.setup>) {
@@ -230,6 +232,167 @@ describe('Leer un recibo (E2-02)', () => {
     expect(parseRecibo({ periodo: '11/2026', neto: '', filas: [fila] }).body).toEqual({
       periodo: '2026-11', conceptos: [{ descripcion: 'PBU', monto: '1500000.50', signo: 'suma' }],
     })
+  })
+})
+
+describe('Lote de recibos (E2-03)', () => {
+  const boton = (nombre: string) => screen.getByRole('button', { name: nombre })
+  const recibos = (n: number) => Array.from({ length: n }, (_, i) => new File(['%PDF'], `persona-${i}.pdf`, { type: 'application/pdf' }))
+  const elegir = (user: ReturnType<typeof userEvent.setup>, n: number) =>
+    user.upload(screen.getByLabelText('Importar lote'), recibos(n))
+
+  it('conserva continuaciones, separa períodos y conserva los números originales del PDF', () => {
+    const file = archivo()
+    const docs = prepararLote([{
+      paginas: [1, 2, 3].map((numero) => ({ numero, archivo: file, giro: 0 as const })), problemas: [],
+      lineas: [
+        { page: 1, text: 'Mensual 10/2026' }, { page: 1, text: 'PBU 100,00' },
+        { page: 2, text: 'Mensual 10/2026' }, { page: 2, text: 'PAP 50,00' }, { page: 2, text: 'NETO 150,00' },
+        { page: 3, text: 'Mensual 12/2026' }, { page: 3, text: 'PBU 200,00' }, { page: 3, text: 'NETO 200,00' },
+      ],
+    }])
+    expect(docs.map((d) => [d.inicial.periodo, d.inicial.filas.length, d.pagina])).toEqual([['2026-10', 2, 1], ['2026-12', 1, 3]])
+    expect(docs[1].inicial.filas[0].page).toBe(1)
+    expect(docs[1].lectura?.paginas[0].numero).toBe(3)
+  })
+
+  it('separa dos talones cerrados en una sola hoja, incluso si el período coincide', () => {
+    const docs = prepararLote([{
+      paginas: [{ numero: 1, archivo: archivo(), giro: 0 }], problemas: [],
+      lineas: ['Mensual 10/2026', 'PBU 100,00', 'NETO 100,00', 'Mensual 10/2026', 'PBU 200,00', 'NETO 200,00']
+        .map((text) => ({ page: 1, text })),
+    }])
+    expect(docs.map((d) => [d.pagina, d.inicial.filas.length])).toEqual([[1, 1], [1, 1]])
+  })
+
+  it('leer no envía documentos, clasifica una sola vez un duplicado y aplica solo después de decidir', async () => {
+    const { user, onSumar, onAplicarLote } = montar()
+    lectura.mockResolvedValueOnce(pagina).mockResolvedValueOnce(pagina).mockRejectedValueOnce(new Error('detalle interno'))
+    await elegir(user, 3)
+    expect(await screen.findByText('Posible duplicado del recibo 1.')).toBeVisible()
+    expect(screen.getByText(/Sin lectura útil/)).toBeVisible()
+    expect(screen.queryByText(/detalle interno/)).toBeNull()
+    expect(post).not.toHaveBeenCalled()
+    await user.click(boton('Clasificar lote'))
+    await waitFor(() => expect(screen.getAllByText(/Haber del mes ·/)).toHaveLength(2))
+    expect(post).toHaveBeenCalledTimes(1)
+    expect(enviados()[0]).toEqual(solicitud.value)
+    await user.click(boton('Revisar recibo 1'))
+    await user.click(boton('Confirmar para el lote'))
+    expect(boton('Aplicar lote')).toBeDisabled()
+    await user.click(boton('Revisar recibo 2'))
+    expect(screen.getByText(/ya está cargado con los mismos importes/)).toBeVisible()
+    await user.click(boton('Omitir recibo'))
+    await user.click(boton('Omitir recibo 3'))
+    expect(onAplicarLote).not.toHaveBeenCalled()
+    await user.click(boton('Aplicar lote'))
+    expect(onAplicarLote).toHaveBeenCalledExactlyOnceWith([{
+      cobrado: resultado.value.cobrado,
+      origen: { version: 1, fuente: 'recibo', paginas: [1], corregido: false, excluidos: ['descuentos'], documento: 1, lote: 1 },
+    }])
+    expect(onSumar).not.toHaveBeenCalled()
+    expect(post).toHaveBeenCalledTimes(1)
+    expect(screen.getByLabelText('Importar lote')).toHaveFocus()
+  })
+
+  it('deshacer y cancelar después de confirmar no toca el cobro previo', async () => {
+    const { user, onSumar, onAplicarLote } = montar([{ periodo: '2026-11', monto: '100.00' }])
+    await elegir(user, 1)
+    await user.click(await screen.findByRole('button', { name: 'Revisar recibo 1' }))
+    await user.click(boton('Clasificar los conceptos'))
+    await user.click(await screen.findByRole('button', { name: 'Reemplazar 11/2026' }))
+    expect(boton('Aplicar lote')).toBeEnabled()
+    await user.click(boton('Deshacer decisión del recibo 1'))
+    expect(boton('Aplicar lote')).toBeDisabled()
+    await user.click(boton('Cancelar lote'))
+    expect(await screen.findByText(/Lote cancelado/)).toBeVisible()
+    expect(onSumar).not.toHaveBeenCalled()
+    expect(onAplicarLote).not.toHaveBeenCalled()
+  })
+
+  it('permite reintentar un error del motor y bloquea respuestas de otro mes', async () => {
+    const { user } = montar()
+    post.mockRejectedValueOnce(new Error('sin conexión')).mockResolvedValueOnce({ data: {
+      ...resultado.value, cobrado: { periodo: '2026-01', monto: '100.00' },
+    } })
+    await elegir(user, 1)
+    await user.click(await screen.findByRole('button', { name: 'Clasificar lote' }))
+    expect(await screen.findByText(/Falló la clasificación/)).toBeVisible()
+    await user.click(boton('Revisar recibo 1'))
+    await user.click(boton('Clasificar los conceptos'))
+    expect(await screen.findByText(/resultado corresponde a otro período/)).toBeVisible()
+    expect(boton('Confirmar para el lote')).toBeDisabled()
+  })
+
+  it('cancela una clasificación en curso sin iniciar la siguiente', async () => {
+    const { user, onAplicarLote } = montar()
+    let signal: AbortSignal | undefined
+    post.mockImplementationOnce((_ruta, opciones) => {
+      signal = opciones.signal
+      return new Promise((_, reject) => signal?.addEventListener('abort', () => reject(new Error('cancelado'))))
+    })
+    await elegir(user, 2)
+    await user.click(await screen.findByRole('button', { name: 'Clasificar lote' }))
+    await user.click(boton('Cancelar lote'))
+    await screen.findByText(/Lote cancelado/)
+    expect(signal?.aborted).toBe(true)
+    expect(post).toHaveBeenCalledTimes(1)
+    expect(onAplicarLote).not.toHaveBeenCalled()
+  })
+
+  it('aplica el lote de una vez y al reabrir conserva sus referencias sin duplicar una reimportación', async () => {
+    const clave = 'liquidacion.borrador'
+    const store = new CaseStore()
+    store.load({ 'liquidacion.paso': 1, [clave]: { ...liquidacionVacia, periodo_alta: '2026-10', cobrado: [] } })
+    const mostrar = (caso: CaseStore) => render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/liquidacion']}>
+          <CaseStoreContext.Provider value={caso}><LiquidacionPage /></CaseStoreContext.Provider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    const vista = mostrar(store)
+    const user = userEvent.setup()
+    const abrir = async () => {
+      for (const mes of ['10', '12']) {
+        lectura.mockResolvedValueOnce({ ...pagina, lines: pagina.lines.map((line) => ({
+          ...line, text: line.text.replace('MENSUAL 11', 'MENSUAL ' + mes),
+        })) })
+      }
+      await elegir(user, 2)
+      await user.click(await screen.findByRole('button', { name: 'Clasificar lote' }))
+      await waitFor(() => expect(screen.getAllByText(/Haber del mes ·/)).toHaveLength(2))
+    }
+    post.mockImplementation(async (_, { body }: { body: ReciboSolicitud }) => ({ data: {
+      ...resultado.value, periodo: body.periodo, cobrado: { ...resultado.value.cobrado, periodo: body.periodo },
+    } }))
+    await abrir()
+    for (const i of [1, 2]) {
+      await user.click(boton('Revisar recibo ' + i))
+      await user.click(boton('Confirmar para el lote'))
+      expect(store.get<LiquidationDraft>(clave).cobrado).toHaveLength(0)
+    }
+    await user.click(boton('Aplicar lote'))
+    vista.unmount()
+    const json = JSON.stringify(separar(store.snapshot()).borrador)
+    expect(json).not.toMatch(/PERSONA|27-00000000|BENEFICIO|BANCO|lineas|descripcion|\.pdf|OBRA SOCIAL/i)
+    const reabierto = new CaseStore()
+    reabierto.restore(unir(JSON.parse(json), {}))
+    mostrar(reabierto)
+    const cobros = reabierto.get<LiquidationDraft>(clave).cobrado
+    expect(cobros).toMatchObject([
+      { periodo: '2026-10', procedencia: { lote: 1, documento: 1, paginas: [1] } },
+      { periodo: '2026-12', procedencia: { lote: 1, documento: 2, paginas: [1] } },
+    ])
+    expect(screen.getByText('Períodos sin cargar entre los cobros').parentElement).toHaveTextContent('11/2026')
+    await abrir()
+    for (const i of [1, 2]) {
+      await user.click(boton('Revisar recibo ' + i))
+      expect(screen.getByText(/ya está cargado con los mismos importes/)).toBeVisible()
+      await user.click(boton('Omitir recibo'))
+    }
+    expect(boton('Aplicar lote')).toBeDisabled()
+    expect(reabierto.get<LiquidationDraft>(clave).cobrado).toEqual(cobros)
   })
 })
 
