@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from motor import criterios, formato, nombres
+from motor import criterios, formato, nombres, prorrata_tempore
 from motor.prorrateo_docente import (
     ANIOS_FRENTE_A_ALUMNOS,
     URL_RES_33_2005,
@@ -40,6 +40,7 @@ from motor.tipos import (
     Paso,
     Requisito,
     RequisitosPropios,
+    ResultadoProrrataTempore,
     ResultadoRegimenEspecial,
     ResultadoSimultaneidad,
     SolicitudHaberInicial,
@@ -646,19 +647,26 @@ def _requisitos(s: SolicitudHaberInicial, computo: Computo) -> tuple[list[Requis
 
     if s.regimen == "magistrado":
         exigida, aclaracion = edad_magistrado(s.afiliado.sexo, s.fecha_cese)
+        en_el_cargo = _anios_regimen("Servicios en cargos del régimen", datos, 10, 15)
+        ultimo = _dato_si_no(
+            "Último cese en los cargos del régimen",
+            datos.ultimo_cese_en_regimen,
+            "el último cese fue en un cargo del régimen",
+            "El último cese fue en un cargo del Anexo I.",
+            "la Ley 24.018 art. 9 y la Res. SSS 10/2020 (anexo I pt. 2) lo exigen.",
+        )
+        prorrata = prorrata_tempore.prorrata(s, computo, en_el_cargo, exigida)
+        if prorrata is not None:
+            return prorrata_tempore.requisitos(s, prorrata, servicios, en_el_cargo, ultimo), [
+                prorrata_tempore.AVISO
+            ]
         return [
             Requisito(
                 "Edad", edad >= exigida, f"{edad} años al cese; se exigen {exigida} ({aclaracion})."
             ),
             servicios,
-            _anios_regimen("Servicios en cargos del régimen", datos, 10, 15),
-            _dato_si_no(
-                "Último cese en los cargos del régimen",
-                datos.ultimo_cese_en_regimen,
-                "el último cese fue en un cargo del régimen",
-                "El último cese fue en un cargo del Anexo I.",
-                "la Ley 24.018 art. 9 y la Res. SSS 10/2020 (anexo I pt. 2) lo exigen.",
-            ),
+            en_el_cargo,
+            ultimo,
         ], []
 
     requisitos = [
@@ -1106,6 +1114,7 @@ def aplicar_regimen_especial(
 
     limite = None
     simultaneidad = None
+    proporcional = None
     if datos.simultaneidad is not None:
         simultaneidad, pasos_simultaneidad, aviso_literal = _simultaneidad(datos, definicion)
         pasos.extend(pasos_simultaneidad)
@@ -1170,6 +1179,28 @@ def aplicar_regimen_especial(
                 definicion.norma_suplemento,
             )
         )
+        prorrata = _prorrata(s, computo)
+        if prorrata is not None:
+            pleno = suplemento
+            suplemento = prorrata.suplemento(pleno)
+            proporcional = ResultadoProrrataTempore(
+                anios_regimen=prorrata.anios_regimen,
+                anios_general=prorrata.anios_general,
+                porcentaje=prorrata.porcentaje,
+                suplemento_pleno=pleno,
+                edad_exigida=prorrata.edad_exigida,
+            )
+            pasos.append(
+                Paso(
+                    "Suplemento a prorrata tempore",
+                    str(suplemento),
+                    "pesos",
+                    f"{formato.pesos(pleno)} × {prorrata.formula()} "
+                    f"({formato.decimal_coma(prorrata.porcentaje)} %)",
+                    prorrata_tempore.NORMA,
+                    fuente_url=URL_RES_10_2020,
+                )
+            )
 
     total = otorgado + suplemento
     pasos.append(
@@ -1215,9 +1246,16 @@ def aplicar_regimen_especial(
             limite=limite,
             deduccion=deduccion,
             escala_deduccion=escala,
-            metodo="simultaneidad" if simultaneidad is not None else "suplemento",
+            metodo=(
+                "simultaneidad"
+                if simultaneidad is not None
+                else "prorrata_tempore"
+                if proporcional is not None
+                else "suplemento"
+            ),
             simultaneidad=simultaneidad,
             titulo_ejecucion=alcance,
+            prorrata_tempore=proporcional,
         ),
         requisitos=propios.requisitos,
         pasos=tuple(pasos),
@@ -1226,6 +1264,15 @@ def aplicar_regimen_especial(
         tope="ninguno" if suplemento > 0 else tope_general,
         advertencias=tuple(avisos),
     )
+
+
+def _prorrata(s: SolicitudHaberInicial, computo: Computo) -> prorrata_tempore.Prorrata | None:
+    """La prorrata tempore del magistrado, con los mismos años que sus requisitos."""
+    if s.regimen != "magistrado":
+        return None
+    en_el_cargo = _anios_regimen("Servicios en cargos del régimen", s.regimen_especial, 10, 15)
+    exigida, _ = edad_magistrado(s.afiliado.sexo, s.fecha_cese)
+    return prorrata_tempore.prorrata(s, computo, en_el_cargo, exigida)
 
 
 def _simultaneidad(

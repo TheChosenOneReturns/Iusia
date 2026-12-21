@@ -54,6 +54,10 @@ SIN_MOVILIDAD_DEL_REGIMEN = (
     "El haber sale de la simultaneidad de la Ley 26.508: el adicional depende de los años y no hay "
     "una regla leída para moverlo con la remuneración del cargo."
 )
+SIN_MOVILIDAD_CON_PRORRATA = (
+    "El haber sale de la prorrata tempore de la Ley 24.018 art. 10 bis: con más años en el régimen "
+    "general, rige una sola movilidad, la general (Res. SSS 10/2020 anexo I pt. 4 g)."
+)
 PAGO_DE_ANSES = {
     "docente": (
         "ANSES mueve el haber docente con el RIPDOC, un índice promedio del sector (Res. SSS "
@@ -260,6 +264,18 @@ def _del_regimen(s: SolicitudHaberInicial) -> Escenario:
 
 def _es_simultaneidad(s: SolicitudHaberInicial) -> bool:
     return s.regimen_especial is not None and s.regimen_especial.simultaneidad is not None
+
+
+def _sin_movilidad_del_regimen(
+    s: SolicitudHaberInicial, resultado: ResultadoHaberInicial
+) -> str | None:
+    """Por qué el haber de ese cálculo no se mueve con el cargo; None si se mueve."""
+    if _es_simultaneidad(s):
+        return SIN_MOVILIDAD_DEL_REGIMEN
+    especial = resultado.regimen_especial
+    if especial is not None and especial.prorrata_tempore is not None:
+        return SIN_MOVILIDAD_CON_PRORRATA
+    return None
 
 
 def proponer_escenarios(
@@ -581,8 +597,10 @@ def _comparar(
     resultado = haberes[e.criterio_actualizacion]
     if isinstance(resultado, str):
         return EscenarioComparado(e, disponible=False, motivo=resultado)
-    if e.movilidad_regimen_especial and _es_simultaneidad(s.haber_inicial):
-        return EscenarioComparado(e, disponible=False, motivo=SIN_MOVILIDAD_DEL_REGIMEN)
+    if e.movilidad_regimen_especial:
+        motivo = _sin_movilidad_del_regimen(s.haber_inicial, resultado)
+        if motivo is not None:
+            return EscenarioComparado(e, disponible=False, motivo=motivo)
     inicial = _inicial(resultado, e.tope_haber_maximo)
     fecha_reclamo, fecha_liquidacion = fechas
     solicitud = SolicitudLiquidacion(
@@ -642,6 +660,27 @@ def _sin_tope(mejor: EscenarioComparado) -> Escenario:
     )
 
 
+def _sin_los_que_no_se_mueven(
+    s: SolicitudHaberInicial,
+    escenarios: list[Escenario],
+    no_aplican: list[NoAplica],
+    haberes: dict,
+) -> tuple[list[Escenario], list[NoAplica]]:
+    """Saca de la propuesta la movilidad del régimen si el haber calculado no se mueve con el cargo:
+    solo el cálculo dice si el magistrado va a prorrata (T-182)."""
+    quedan, salen = [], []
+    for e in escenarios:
+        resultado = haberes[e.criterio_actualizacion]
+        motivo = None
+        if e.movilidad_regimen_especial and not isinstance(resultado, str):
+            motivo = _sin_movilidad_del_regimen(s, resultado)
+        if motivo is None:
+            quedan.append(e)
+        else:
+            salen.append(NoAplica(e.nombre, motivo))
+    return quedan, [*salen, *no_aplican]
+
+
 def comparar_escenarios(s: SolicitudComparativo, calc: Calculadora) -> ResultadoComparativo:
     _validar(s, calc)
     alta = s.haber_inicial.periodo_alta
@@ -675,6 +714,11 @@ def comparar_escenarios(s: SolicitudComparativo, calc: Calculadora) -> Resultado
     haberes, aplicados = _haberes(
         s.haber_inicial, calc, {e.criterio_actualizacion for e in escenarios}
     )
+
+    if propuestos:
+        escenarios, no_aplican = _sin_los_que_no_se_mueven(
+            s.haber_inicial, escenarios, no_aplican, haberes
+        )
 
     if s.cobrado:
         cobrado = dict(sorted(s.cobrado))

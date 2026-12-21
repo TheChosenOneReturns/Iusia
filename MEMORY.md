@@ -26,6 +26,18 @@ Reglas:
 
 ## Claude
 
+### 2026-12-20 · claude/t182-motor-art-10-bis · motor de la prorrata tempore del magistrado (T-182, #480)
+
+- **Decisión:** `motor/prorrata_tempore.py` cuenta el tiempo en cada régimen, la edad ponderada y el suplemento en proporción. `regimenes_especiales.py` lo usa en los requisitos y en el haber del magistrado.
+- **Decisión:** con los años declarados, los del régimen general son los demás servicios con aportes. Con servicios marcados se cuentan días, y los simultáneos van por mitades.
+- **Decisión:** el comparativo saca la movilidad del cargo si el haber va a prorrata. Sin eso, movía el haber del régimen entero y no su parte.
+- **Decisión:** `VERSION_MOTOR` pasa a 1.14.0, porque cambia la respuesta de los magistrados sin los años en el cargo.
+- **Verificación:**
+  - 3.023 pruebas y ruff.
+  - 8.000 haberes iniciales al azar contra el motor 1.13.0: cambian 176, todos magistrados con la prorrata. En cada uno, el haber general y el suplemento pleno son los de antes. 3.000 retiros y pensiones no cambian.
+  - 2.500 magistrados al azar coinciden con una cuenta hecha aparte: porcentaje, suplemento y edad exigida.
+- **No verificado:** contra un caso resuelto por ANSES.
+- **Pendiente para la otra parte:** la pantalla de T-183 puede llamar al backend real.
 ### 2026-12-20 · claude/t181-contrato-art-10-bis · prorrata tempore del magistrado (T-181, #480)
 
 - **Contexto:** etapa 6 de `docs/combinacion-de-regimenes.md` (#397), a pedido del humano. Un magistrado sin los años en el cargo «no cumplía».

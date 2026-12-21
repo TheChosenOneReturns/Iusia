@@ -1050,7 +1050,6 @@ def test_requisitos_investigador(noviembre, sexo, nacimiento, edad):
         ),
         ("magistrado", "Servicios en cargos del régimen", 15, None, True, "15 años"),
         ("magistrado", "Servicios en cargos del régimen", 14, 10, True, "14 años, 10 continuos"),
-        ("magistrado", "Servicios en cargos del régimen", 14, 9, False, "14 años, 9 continuos"),
         ("servicio_exterior", "Servicios en el Servicio Exterior", 20, None, True, "20 años"),
         (
             "servicio_exterior",
