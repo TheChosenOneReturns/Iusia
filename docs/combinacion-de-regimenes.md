@@ -235,12 +235,12 @@ De los que se propusieron, tres no se registraron porque no cambian una cuenta: 
 
 ## 8. Lo que no se verificó
 
-- Si ANSES tiene que otorgar la vía que más paga. No se encontró una norma; Iusia solo lo informa.
+- En el supuesto de dos regímenes especiales del [art. 1 inc. i de la Ley 26.508](https://www.argentina.gob.ar/normativa/nacional/ley-26508-157398/texto) hay una regla de encuadre más beneficioso. Falta verificar el alcance de esa regla en cada caso. La marca de mayor haber compara importes y por sí sola no acredita un derecho.
 - La edad prorrateada con tres clases (ejemplo C). La fórmula sale del Decreto 8525/68 art. 16, que se leyó en su texto original y no en el ordenado de 1975.
 - Si quien dejó la docencia y terminó en otra actividad cobra el suplemento sobre el cargo docente de cuando la dejó. La Res. SSS 98/2006 (inc. 3) pide el cese en el cargo docente, no que sea el último trabajo. La Res. SSS 33/2005 art. 7 habla del cargo «al cese».
 - Cómo combina ANSES los requisitos de la Ley 27.675 con los de un régimen especial para pagar el suplemento. La Res. SSS 42/2022 art. 3 dice «cuando ello sea procedente» y nada más.
 - Los convenios con cajas no adheridas. La reglamentación de la reciprocidad sí se leyó después: la Res. MTEySS 833/2006 mantiene el Decreto-Ley 9316/46 y la Res. SSS 363/81 hasta que opere el Convenio 49/05. La primera versión de este documento la citaba como 883/2006.
-- La Circular DP 54/15 de ANSES, que liquida la simultaneidad de investigadores y docentes universitarios: la nombra *Menegotto* y no se encontró publicada. De *Chambouleyron* se leyó la parte abierta en vLex, y de *Menegotto*, el resumen de un estudio jurídico.
+- Qué instrucción aplica ANSES a la simultaneidad de investigadores y docentes universitarios. Falta una fuente oficial que acredite la vigencia y el alcance de la Circular DP 54/15 para estos casos. También faltan los fallos completos. De *Chambouleyron* se leyó la parte abierta en vLex y de *Menegotto*, el resumen de un estudio jurídico.
 - Si al magistrado a prorrata se le exige el último cese en el cargo, y si el haber máximo va antes de prorratear. Iusia hace las dos cosas y lo registra en su criterio.
 - Si un período docente y universitario simultáneo cuenta en los dos regímenes.
 - Todo se probó con casos ficticios. Hace falta compararlo con expedientes reales y que un previsionalista valide los criterios de la sección 7.

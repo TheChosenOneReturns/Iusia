@@ -117,13 +117,18 @@ def test_sin_la_base_de_un_regimen_no_viene(cliente):
     assert "integracion" not in _encuadrar(cliente, caso)
 
 
-def test_con_el_ultimo_cese_en_la_universidad_no_lleva_la_nota(cliente):
-    hasta_el_final = ("2000-03-01", "2026-10-31", "docente_universitario")
-    con_nota = _encuadrar(cliente, _caso(INVESTIGADOR, UNIVERSITARIO))["integracion"]
-    sin_nota = _encuadrar(cliente, _caso(INVESTIGADOR, hasta_el_final))["integracion"]
+@pytest.mark.parametrize("hasta, disponible", [("2026-02-28", False), ("2026-10-31", True)])
+def test_el_reclamo_no_dispensa_el_cese_en_la_via_universitaria(cliente, hasta, disponible):
+    servicio = ("2000-03-01", hasta, "docente_universitario")
+    resultado = _encuadrar(cliente, _caso(INVESTIGADOR, servicio))
+    via = next(v for v in resultado["vias"] if v["codigo"] == "docente_universitario")
+    notas = resultado["integracion"]["notas"]
 
-    assert NOTA_ULTIMO_CESE in con_nota["notas"]
-    assert NOTA_ULTIMO_CESE not in sin_nota["notas"]
+    assert via["disponible"] is disponible
+    assert (NOTA_ULTIMO_CESE in notas) is not disponible
+    assert resultado["mayor_haber"] == "investigador"
+    assert any("Falta verificar qué criterio aplica ANSES" in n for n in notas)
+    assert all("DP 54/15" not in n for n in notas)
 
 
 def test_con_un_docente_avisa_que_no_hay_fallos_de_ese_regimen(cliente):

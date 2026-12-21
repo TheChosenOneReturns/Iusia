@@ -26,6 +26,11 @@ Reglas:
 
 ## Claude
 
+### 2026-12-21 · claude/encuadre-nota-anses · #494
+
+- **Motor 1.16.1.** Codex, con autorización del titular, retira la atribución de una instrucción sin verificar. Se conserva el cálculo de 1.16.0. La excepción de cese se limita al reclamo y no habilita la vía universitaria.
+- **Contrato y revisión.** Depende del ejemplo de #495. Se comprueban la disponibilidad con cada fecha de cese, las notas y la vía de mayor haber. [Pendiente de dictamen en #15](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7903381031).
+
 ### 2026-12-21 · claude/encuadre-ejemplo-reclamo · #493
 
 - **Contrato v1.** Por autorización del titular, Codex corrige el ejemplo de T-187. Solo cambia una nota de `integracion` sin atribuir una circular vigente a ANSES. No se modifican el esquema ni las cifras.

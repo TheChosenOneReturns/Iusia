@@ -56,8 +56,8 @@ NOTA_LEY_24016 = (
     "de no sumar alcanza también a los docentes de los demás niveles."
 )
 NOTA_ANSES = (
-    "ANSES aplica en estos casos su Circular DP 54/15, que no se encontró publicada: el importe "
-    "que liquida puede ser otro."
+    "Este cálculo estima el haber si prospera el reclamo. Falta verificar qué criterio aplica "
+    "ANSES en este caso."
 )
 
 
@@ -119,7 +119,7 @@ class Candidato:
 
 
 def _cumple(c: Candidato) -> bool:
-    """El último cese en la universidad no la excluye: lo discute Chambouleyron."""
+    """Solo para el reclamo se admite que el último cese haya sido fuera de la universidad."""
     return all(r.cumple or r.requisito == REQUISITO_ULTIMO_CESE for r in c.requisitos)
 
 
