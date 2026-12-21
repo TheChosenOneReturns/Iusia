@@ -269,6 +269,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/conciliacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compara el haber del caso con el detalle del beneficio de ANSES
+         * @description Recibe el caso y lo que dice el detalle del beneficio de ANSES, y devuelve en qué se diferencian (T-190, E2-04).
+         *     Las diferencias son siempre el valor de Iusia menos el del documento: una positiva es lo que ANSES dejó de pagar.
+         *
+         *     - `conceptos`: el haber, la PBU, la PC, la PAP, los años y los promedios, cada uno con el valor informado por el
+         *       documento y el calculado. Lo que el documento no trae queda en `sin_dato`, a la vista.
+         *     - `origen_promedio`: el promedio calculado es `reconstruido` con las `remuneraciones` del caso o `simulado`, si la
+         *       solicitud trae `promedio_actualizado`. El informado es el del documento. Son tres datos distintos y no se
+         *       reemplazan entre sí.
+         *     - `meses`: cada mes en las dos cuentas. Si difiere, `causa` dice por qué. La API prueba qué regla distinta da el
+         *       importe del documento (sin restar el SAC, sin uno de los topes, con una fila repetida) y la informa solo si la
+         *       cuenta da ese importe. Si ninguna lo da, dice qué dato cambia: la remuneración o el coeficiente.
+         *     - `explicacion`: la diferencia del haber repartida por causa. Parte de la fórmula de la ley con los datos del
+         *       documento y los cambia por los del caso de a uno; lo que mueve el haber cada cambio es el importe de su causa.
+         *       `sin_explicar` es lo que el haber del documento se aparta de esa fórmula con sus propios datos. Las causas más
+         *       `sin_explicar` suman exactamente `diferencia`. El importe de cada causa depende del orden, que es el de la lista.
+         *     - `controles_del_documento`: si los datos del documento cierran entre sí. Uno que no cierra suele ser un error de
+         *       carga o una página que falta.
+         *
+         *     Una diferencia de hasta $ 1,00 o el 0,01 % del importe es redondeo y cuenta como coincidencia: el documento puede
+         *     traer el coeficiente con menos decimales.
+         *
+         *     `explicacion` falta si el documento no informa el haber, con un régimen especial (el haber lo fija el cargo) y con
+         *     una caja profesional (ANSES paga solo su parte). Con `promedio_actualizado` no hay `meses`, porque el caso no tiene
+         *     remuneraciones para comparar. Si los meses del documento no dan su promedio, la diferencia va entera en la causa
+         *     `promedio`, con un aviso.
+         *
+         *     No lee archivos ni guarda nada: el documento se lee en el navegador y acá llegan solo los valores. ANSES no publica
+         *     el formato del detalle, así que cada dato es opcional.
+         */
+        post: operations["conciliarConAnses"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/encuadre": {
         parameters: {
             query?: never;
@@ -5381,6 +5428,197 @@ export interface components {
             importes: components["schemas"]["ImporteFechado"][];
             adicional_titulo?: components["schemas"]["AdicionalTitulo"];
         };
+        ConciliacionSolicitud: {
+            /**
+             * @description El caso, como en `/v1/haber-inicial`. Para controlar la cuenta de ANSES va con `criterio_actualizacion: oficial`:
+             *     con `judicial_isbic` la diferencia incluye ese reclamo y la respuesta lo advierte.
+             */
+            haber_inicial: components["schemas"]["HaberInicialSolicitud"];
+            detalle_beneficio: components["schemas"]["DetalleBeneficio"];
+        };
+        /** @description Lo que dice el detalle del beneficio de ANSES. Todo es opcional y se compara lo que venga; sin ningún dato, 422. */
+        DetalleBeneficio: {
+            periodo_alta?: components["schemas"]["Periodo"];
+            fecha_cese?: components["schemas"]["Fecha"];
+            /** @description El haber del alta, ya con los topes. Hace falta para `explicacion`. */
+            haber_inicial?: components["schemas"]["MontoNoNegativo"];
+            pbu?: components["schemas"]["MontoNoNegativo"];
+            pc?: components["schemas"]["MontoNoNegativo"];
+            pap?: components["schemas"]["MontoNoNegativo"];
+            /** @description Años computados en la PC. */
+            anios_pc?: number;
+            /** @description Años computados en la PAP. */
+            anios_pap?: number;
+            /** @description Promedio actualizado de las remuneraciones en relación de dependencia. */
+            promedio_dependencia?: components["schemas"]["MontoNoNegativo"];
+            /** @description Promedio de las rentas de referencia como autónomo. */
+            promedio_autonomo?: components["schemas"]["MontoNoNegativo"];
+            /**
+             * @description Los meses que tomó ANSES. Dos filas del mismo mes y tipo se suman, porque puede haber una por empleo. Una clase
+             *     de servicio sin ninguna fila no se compara mes por mes.
+             */
+            meses?: components["schemas"]["MesDelBeneficio"][];
+        };
+        /** @description Un renglón del detalle. Hace falta `remuneracion` o `actualizada` (si no hay ninguna, 422). */
+        MesDelBeneficio: {
+            periodo: components["schemas"]["Periodo"];
+            /**
+             * @default dependencia
+             * @enum {string}
+             */
+            tipo?: "dependencia" | "autonomo";
+            /** @description La remuneración del mes en su valor de origen o, como autónomo, la renta de referencia. */
+            remuneracion?: components["schemas"]["MontoNoNegativo"];
+            /**
+             * @description Coeficiente de actualización, con los decimales que traiga el documento.
+             * @example 1.019300
+             */
+            coeficiente?: string;
+            /**
+             * @description Lo que el documento suma en el promedio por ese mes. Sin este dato, la API lo calcula con las reglas de Iusia
+             *     desde `remuneracion` y `coeficiente`.
+             */
+            actualizada?: components["schemas"]["MontoNoNegativo"];
+        };
+        ConciliacionResultado: {
+            periodo_alta: components["schemas"]["Periodo"];
+            /**
+             * @description `coincide` si no difiere ningún concepto ni ningún mes de los que trae el documento. Lo que quedó en `sin_dato` no
+             *     se comparó.
+             * @enum {string}
+             */
+            estado: "coincide" | "difiere";
+            /**
+             * @description De dónde sale el promedio de Iusia. El que dice el documento va en `conceptos`, como `informado`.
+             * @enum {string}
+             */
+            origen_promedio: "reconstruido" | "simulado";
+            conceptos: components["schemas"]["ConceptoConciliado"][];
+            explicacion?: components["schemas"]["ExplicacionDeLaDiferencia"];
+            /** @description Cuántos meses hay en cada estado. Viene con `meses`. */
+            resumen_meses?: {
+                coinciden: number;
+                difieren: number;
+                solo_en_el_documento: number;
+                solo_en_el_caso: number;
+            };
+            /** @description El mes más antiguo que no coincide. Falta si coinciden todos. */
+            primera_diferencia?: components["schemas"]["Periodo"];
+            /**
+             * @description Los meses de las dos cuentas, primero en relación de dependencia y después como autónomo, del más antiguo al más
+             *     reciente. Falta si el documento no trae meses o si el caso usa un promedio simulado.
+             */
+            meses?: components["schemas"]["MesConciliado"][];
+            controles_del_documento: components["schemas"]["ControlDelDocumento"][];
+            /** @description Del haber del documento al de Iusia, un paso por causa. Vacía si no hay `explicacion`. */
+            trazabilidad: components["schemas"]["Paso"][];
+            advertencias: string[];
+            criterios?: components["schemas"]["CriteriosAplicados"];
+            version_datos: components["schemas"]["Periodo"];
+        };
+        ConceptoConciliado: {
+            /** @enum {string} */
+            concepto: "haber_inicial" | "pbu" | "pc" | "pap" | "anios_pc" | "anios_pap" | "promedio_dependencia" | "promedio_autonomo" | "periodo_alta" | "fecha_cese";
+            nombre: string;
+            /**
+             * @description Cómo leer `informado`, `calculado` y `diferencia`, que son texto.
+             * @enum {string}
+             */
+            unidad: "pesos" | "anios" | "periodo" | "fecha";
+            /** @description Lo que dice el documento. Falta si no lo trae. */
+            informado?: string;
+            /** @description Lo que da Iusia. Falta si el caso no tiene ese dato. */
+            calculado?: string;
+            /** @description calculado − informado. Solo en pesos y años, si están los dos. */
+            diferencia?: string;
+            /**
+             * @description `sin_dato`: falta en el documento o en el caso, y no se comparó.
+             * @enum {string}
+             */
+            estado: "coincide" | "difiere" | "sin_dato";
+        };
+        /**
+         * @description En un mes:
+         *     - `falta_en_el_documento`: el caso lo tiene y el documento no lo toma.
+         *     - `fuera_del_promedio`: el documento lo toma y en el caso está cargado, pero no entra en los meses del promedio.
+         *     - `falta_en_la_carga`: el documento lo toma y el caso no tiene un importe de ese mes.
+         *     - `fila_repetida`: con una sola de las filas iguales, las dos cuentas coinciden.
+         *     - `sac`, `tope_mensual`, `tope_al_cese`, `servicios_simultaneos`: el importe del documento sale sin esa regla.
+         *     - `remuneracion`: el importe de origen es otro.
+         *     - `coeficiente`: la remuneración es la misma y cambia el coeficiente.
+         *     - `sin_identificar`: el documento trae solo el importe actualizado y ninguna regla lo explica.
+         *
+         *     En el haber, además: `promedio` (difiere y no se puede repartir por mes), `anios_pc`, `anios_pap`, `pbu` y `redondeo`.
+         * @enum {string}
+         */
+        CausaDeDiferencia: "falta_en_el_documento" | "fuera_del_promedio" | "falta_en_la_carga" | "fila_repetida" | "sac" | "tope_mensual" | "tope_al_cese" | "servicios_simultaneos" | "remuneracion" | "coeficiente" | "sin_identificar" | "promedio" | "anios_pc" | "anios_pap" | "pbu" | "redondeo";
+        ExplicacionDeLaDiferencia: {
+            haber_informado: components["schemas"]["Monto"];
+            haber_calculado: components["schemas"]["Monto"];
+            /** @description haber_calculado − haber_informado. */
+            diferencia: components["schemas"]["Monto"];
+            /** @description En el orden en que se cambió cada dato. Vacía si no hay ninguna. */
+            causas: {
+                causa: components["schemas"]["CausaDeDiferencia"];
+                nombre: string;
+                /**
+                 * @description Viene en las causas que cambian un promedio.
+                 * @enum {string}
+                 */
+                tipo?: "dependencia" | "autonomo";
+                /** @description Cuánto mueve el haber. Puede ser cero si rige el haber mínimo o el máximo, y negativo si favorece al documento. */
+                importe: components["schemas"]["Monto"];
+                detalle: string;
+                periodos?: components["schemas"]["Periodo"][];
+            }[];
+            /** @description Lo que el haber del documento se aparta de la fórmula de la ley con sus propios datos. */
+            sin_explicar: components["schemas"]["Monto"];
+            /** @description En qué parte del documento está lo que quedó sin explicar. */
+            notas: string[];
+        };
+        MesConciliado: {
+            periodo: components["schemas"]["Periodo"];
+            /** @enum {string} */
+            tipo: "dependencia" | "autonomo";
+            /** @enum {string} */
+            estado: "coincide" | "difiere" | "solo_en_el_documento" | "solo_en_el_caso";
+            causa?: components["schemas"]["CausaDeDiferencia"];
+            /** @description La causa en una frase. Viene con `causa`. */
+            detalle?: string;
+            /** @description Lo que trae el documento, con las filas del mes sumadas. */
+            informado?: {
+                remuneracion?: components["schemas"]["Monto"];
+                coeficiente?: components["schemas"]["Decimal"];
+                actualizada?: components["schemas"]["Monto"];
+            };
+            /** @description Los valores de Iusia, los mismos de `MesDelPromedio`. */
+            calculado?: {
+                /** @description Como está cargada o, como autónomo, la renta de referencia. */
+                remuneracion: components["schemas"]["Monto"];
+                sac?: components["schemas"]["Monto"];
+                /** @description Sin el SAC y con la base imponible máxima del mes. Solo en relación de dependencia. */
+                tomada?: components["schemas"]["Monto"];
+                coeficiente?: components["schemas"]["Decimal"];
+                /** @description Lo que entra en el promedio. */
+                actualizada: components["schemas"]["Monto"];
+            };
+            /** @description Lo que el mes suma en el promedio de Iusia menos lo que suma en el del documento. Falta si está en una sola cuenta. */
+            diferencia?: components["schemas"]["Monto"];
+        };
+        ControlDelDocumento: {
+            /**
+             * @description - `haber`: la PBU más la PC más la PAP, con el mínimo y el máximo del alta, dan el haber.
+             *     - `promedio`: los meses de una clase de servicio dan su promedio. Puede venir uno por clase.
+             *     - `meses`: en cada mes, la remuneración por el coeficiente da la actualizada, con los topes o sin ellos.
+             * @enum {string}
+             */
+            control: "haber" | "promedio" | "meses";
+            nombre: string;
+            coincide: boolean;
+            detalle: string;
+            /** @description Los meses que no cierran. */
+            periodos?: components["schemas"]["Periodo"][];
+        };
         ReciboSolicitud: {
             /** @description Mes que paga el recibo. */
             periodo: components["schemas"]["Periodo"];
@@ -5965,6 +6203,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FechasDeCeseResultado"];
+                };
+            };
+            404: components["responses"]["SinDatos"];
+            422: components["responses"]["SolicitudInvalida"];
+        };
+    };
+    conciliarConAnses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConciliacionSolicitud"];
+            };
+        };
+        responses: {
+            /** @description Las dos cuentas comparadas y la diferencia repartida por causa. */
+            200: {
+                headers: {
+                    "X-Iusia-Motor": components["headers"]["VersionMotor"];
+                    "X-Iusia-Datos": components["headers"]["HuellaDatosEncabezado"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConciliacionResultado"];
                 };
             };
             404: components["responses"]["SinDatos"];

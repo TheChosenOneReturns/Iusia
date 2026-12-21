@@ -615,6 +615,7 @@ No se usan fotos en la aplicación, ni de banco de imágenes ni del dominio. El 
 | `/casos`, `/casos/:id` | Casos guardados y portada | `casos` | §11.4 |
 | `/caso` | Carga del caso | `carga` | §11.5 |
 | `/haber-inicial` | Haber inicial | `haber` | §11.6 |
+| `/conciliacion` | Comparar con ANSES | `haber` | §21.1aw |
 | `/retiro-invalidez`, `/pension` | Retiro y pensión | `retiro`, `pension` | §11.7 |
 | `/moratoria` | Moratoria | `moratoria` | §11.8 |
 | `/movilidad` | Movilidad | `movilidad` | §11.9 |
@@ -1988,6 +1989,19 @@ Sobre el contrato T-187. Quien fue docente universitario y a la vez trabajó en 
 - **Va en «Comparar regímenes», debajo de las vías** y no como una vía más: ninguna tarjeta cambia ni pierde «La que más paga». El título empieza con «Reclamo posible» y la primera frase dice que hay una ley en contra.
 - **«A favor» y «En contra» pesan igual,** como en los años equivalentes (§21.1ad), con el tono judicial en la píldora «Fallos de cámara».
 - **Las cifras** son los dos haberes, la deducción, el resultado y la diferencia, todas de la API. Las notas del caso y los pasos van al final.
+
+### 21.1aw Comparar con ANSES (E2-04, T-192)
+
+Sobre el contrato T-190. Pantalla `/conciliacion`, «Comparar con ANSES» en el menú, después de Haber inicial, con su color y la viñeta de la balanza. También se llega desde el veredicto del haber.
+
+- **El formulario acepta lo que haya:** nada es obligatorio salvo tener algún dato. Los campos leídos dicen de qué página salieron; si se corrigen, «corregido a mano». Los que se cargaron a mano lo dicen recién en el resultado.
+- **Leer el documento** usa el diálogo, el lector y el visor de §21.1ai. Como el formato no es público, cada columna tiene un desplegable con un ejemplo de su valor, y la tabla de abajo tacha la que no se usa. El texto dice si la cuenta comprobó las columnas o no.
+- **El veredicto es la diferencia** y su frase no acusa: «Iusia calcula más que lo que otorgó ANSES». Debajo, los dos haberes y lo que queda sin explicar.
+- **Las causas** van en el orden de la API, con el importe con signo y una barra que solo lo ubica. A favor del documento, la barra es rayada: el signo ya lo dice, el color no hace falta. «Sin explicar» va último, en tono de advertencia.
+- **«Mes por mes» empieza por los que difieren.** El motivo y la diferencia van en las primeras columnas, y los importes de las dos cuentas después: a 1280 px se entiende sin desplazar la tabla. En el teléfono, una ficha por mes sin desplazamiento interno.
+- **Desactualizada:** aviso arriba, pastilla en el veredicto, sin «Entregar» y sin poder decidir.
+- **La decisión** es del profesional. Para aceptar una diferencia pide el motivo.
+- **En papel** van todos los meses, con cualquier filtro, en A4 apaisado (`iusia-wide`). La decisión sale escrita y, si no hay, no aparece. Una fila que solo va en el papel lleva `conciliacion-solo-papel`: el atributo `hidden` no se puede deshacer al imprimir, porque Tailwind lo fuerza.
 
 ### 21.2 Pendiente
 

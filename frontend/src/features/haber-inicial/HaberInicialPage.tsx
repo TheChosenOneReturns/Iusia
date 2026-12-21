@@ -9,6 +9,7 @@ import {
   CloudUpload,
   FileSpreadsheet,
   Gavel,
+  GitCompareArrows,
   Building2,
   Landmark,
   ListChecks,
@@ -718,6 +719,9 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                 <span className="text-xs text-white/75">Siguiente paso: actualizar este haber hasta hoy o hasta la fecha de una sentencia.</span>
                 <ShellLink to="/comparativo" className="verdict-next-link">
                   <Scale aria-hidden="true" size={15} /> Comparar escenarios
+                </ShellLink>
+                <ShellLink to="/conciliacion" className="verdict-next-link">
+                  <GitCompareArrows aria-hidden="true" size={15} /> Comparar con lo que otorgó ANSES
                 </ShellLink>
                 {canCompare && (
                   <button type="button" className="verdict-next-link" onClick={() => void compare()} aria-disabled={comparing}>

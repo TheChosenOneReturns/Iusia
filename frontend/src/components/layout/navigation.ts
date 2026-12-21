@@ -1,4 +1,4 @@
-import { Calculator, CalendarClock, ChartNoAxesCombined, ClipboardList, FileCheck2, HeartPulse, FolderOpen, House, Scale, ShieldCheck, Signpost, TrendingUp, Users, WalletCards } from 'lucide-react'
+import { Calculator, CalendarClock, ChartNoAxesCombined, ClipboardList, FileCheck2, GitCompareArrows, HeartPulse, FolderOpen, House, Scale, ShieldCheck, Signpost, TrendingUp, Users, WalletCards } from 'lucide-react'
 
 /**
  * Módulos de Iusia. Cada uno tiene su denominación de color (DESIGN.md §5.6): solo en íconos,
@@ -27,6 +27,7 @@ export const navGroups = [
       { to: '/derecho', modulo: 'derecho', label: 'Derecho a jubilarse', short: 'Derecho', pageTitle: 'Derecho a jubilarse', icon: ShieldCheck },
       { to: '/encuadre', modulo: 'derecho', label: 'Comparar regímenes', short: 'Regímenes', pageTitle: 'En qué régimen encuadra', icon: Signpost },
       { to: '/haber-inicial', modulo: 'haber', label: 'Haber inicial', short: 'Haber', pageTitle: 'Haber inicial', icon: WalletCards },
+      { to: '/conciliacion', modulo: 'haber', label: 'Comparar con ANSES', short: 'ANSES', pageTitle: 'Comparar con ANSES', icon: GitCompareArrows },
       { to: '/retiro-invalidez', modulo: 'retiro', label: 'Retiro por invalidez', short: 'Retiro', pageTitle: 'Retiro por invalidez', icon: HeartPulse },
       { to: '/pension', modulo: 'pension', label: 'Pensión por fallecimiento', short: 'Pensión', pageTitle: 'Pensión por fallecimiento', icon: Users },
       { to: '/moratoria', modulo: 'moratoria', label: 'Moratoria', short: 'Moratoria', pageTitle: 'Planificador de moratoria', icon: CalendarClock },

@@ -26,6 +26,25 @@ Reglas:
 
 ## Claude
 
+### 2026-12-21 · humano/t192-frontend-conciliacion · pantalla para comparar con ANSES (T-192, #505, pedido por el humano)
+
+- **Contexto:** lo hizo claude a pedido del humano, en una rama `humano/` porque toca `frontend/`. Lleva T-190 (#506) y T-191 (#507): es la que se mergea, con «Create a merge commit». [Qué hace](docs/plan-maestro/conciliacion-e2-04.md) y [relevo](docs/plan-maestro/relevos/2026-12-21-0830-E2-04.md).
+- **Decisión:** `/conciliacion`, «Comparar con ANSES», en `features/conciliacion/` (DESIGN.md §21.1aw). Se llega desde el veredicto del haber y desde el menú.
+- **Decisión:** `leerDetalle.ts` no supone columnas fijas. Junta los renglones con un mes y números, propone qué es cada columna si dos multiplicadas dan una tercera, y la persona lo confirma mirando el original.
+- **Decisión:** se compara siempre con los coeficientes oficiales, aunque el caso use el ISBIC. Si no, la diferencia sería el reclamo.
+- **Decisión:** con el caso se guarda el resultado y dos huellas, una del caso y otra del documento. Con ellas se sabe si la comparación quedó desactualizada sin repetir las remuneraciones en el borrador, que admite 512 KiB.
+- **Decisión:** la procedencia de cada dato va en `conciliacion.borrador`: documento con su página, planilla o a mano, y si se corrigió. Es el mismo criterio de E2-03.
+- **Cambio en un componente común:** `MonthlyLedger` suma las columnas `coeficiente` y `actualizada` y el importe opcional. Liquidación no cambia.
+- **Verificación:**
+  - Tipos, lint y build. 826 unitarias, 23 nuevas. 83 recorridos con Prism, 65 con FastAPI y 13 con el lector real: los tres que fallaron en la primera corrida, con Vite compilando en frío, pasan con el servidor caliente.
+  - Desde la pantalla sale exacto el ejemplo de T-190. Un PDF inventado de dos páginas da la misma solicitud; una foto da 13 de sus 14 meses y avisa cuál no tomó.
+  - 1.800 casos al azar dan el mismo haber que el motor de `main`, y en 4.158 comparaciones las causas suman la diferencia al centavo.
+  - En Chrome a 1440, 1280, 768 y 390 px, en claro y oscuro, sin desborde ni errores en la consola. En A4 salen todos los meses, con la tabla en hoja apaisada.
+- **No verificado:** contra un detalle del beneficio real, ni el ahorro de tiempo frente a la carga manual.
+- **Hallazgo (anterior a este cambio):** un importe de 29 dígitos o más da 500 en lugar de 422 en todos los cálculos.
+- **Aviso:** el paquete principal quedó en 499,8 kB, a 0,2 kB del aviso de Vite. Lo próximo que entre en el marco tiene que sacar algo.
+- **Pendiente para la otra parte:** revisar el PR. Lo que sigue es E2-08, el resumen de lo que pasa a cada pantalla.
+
 ### 2026-12-21 · claude/t191-backend-conciliacion · el motor de la conciliación con ANSES (T-191, #505)
 
 - **Decisión:** `motor/conciliacion.py` parte del haber del documento y lo convierte en el de Iusia cambiando un dato por vez: los meses, los años y la PBU. Lo que mueve cada cambio es el importe de esa causa, y depende del orden.
