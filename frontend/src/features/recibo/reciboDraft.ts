@@ -83,14 +83,27 @@ export function parseRecibo({ periodo, neto, filas }: ReciboDraft): { body?: Rec
   return { body: sinVacios({ ...parsed.data, conceptos: parsed.data.conceptos.map(sinVacios) }) as ReciboSolicitud, errores: {} }
 }
 
-/** Qué pasa al sumar el mes a los haberes que ya están cargados. */
-export function choqueCon(existentes: readonly { periodo: string; monto: string; suplemento?: string; subsidios?: string }[], cobrado: HaberCobrado) {
-  const anterior = existentes.find(({ periodo }) => periodo === cobrado.periodo)
+type MesCargado = { periodo: string; monto: string; suplemento?: string; subsidios?: string }
+const campos = ['monto', 'suplemento', 'subsidios'] as const
+
+function valorDelMes(mes: MesCargado, campo: typeof campos[number]) {
+  const texto = mes[campo]?.trim()
+  if (!texto) return undefined
+  const valor = contractMoney.safeParse(texto)
+  return valor.success ? valor.data.replace(/^0+(?=\d)/, '') : texto
+}
+
+/** El reemplazo quita todas las filas del período. Solo se ofrece si hay una única fila identificable. */
+export function choqueCon(existentes: readonly MesCargado[], cobrado: HaberCobrado) {
+  const filas = existentes.filter(({ periodo }) => periodo === cobrado.periodo)
+  if (filas.length > 1) return { tipo: 'varios' as const, cantidad: filas.length }
+  const [anterior] = filas
   if (!anterior) return undefined
-  const valor = (monto?: string) => {
-    const leido = contractMoney.safeParse(monto?.trim() || '0')
-    return leido.success ? leido.data : monto
-  }
-  const igual = (['monto', 'suplemento', 'subsidios'] as const).every((campo) => valor(anterior[campo]) === valor(cobrado[campo]))
-  return { anterior, igual }
+  const cambios = campos.flatMap((campo) => {
+    const antes = valorDelMes(anterior, campo)
+    const ahora = valorDelMes(cobrado, campo)
+    const iguales = campo === 'monto' ? antes === ahora : (antes ?? '0.00') === (ahora ?? '0.00')
+    return iguales ? [] : [{ campo, antes, ahora }]
+  })
+  return cambios.length ? { tipo: 'distinto' as const, cambios } : { tipo: 'igual' as const }
 }

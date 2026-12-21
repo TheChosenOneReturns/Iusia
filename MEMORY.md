@@ -3176,6 +3176,11 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-21 · antigravity/e2-03-conflictos-de-recibo · #498
+
+- **Decisión.** Antes de reemplazar un cobro se comparan los campos que cambiarían. Si hay varias filas del mes, la revisión del recibo conserva todas. Un borrador con el haber vacío se distingue de un haber de cero.
+- **Alcance.** Sin cambios de contrato ni persistencia. [Relevo de encuadre y propuesta de procedencia para E2-03 y E2-05](docs/plan-maestro/relevos/2026-12-21-0622-E2-03.md).
+
 ### 2026-12-21 · antigravity/encuadre-reclamo-condicional · #492
 
 - **Decisión.** El reclamo permanece separado. La pantalla muestra la disponibilidad y los requisitos de la vía universitaria tal como llegan en `vias`. Los fallos sobre investigadores solo se presentan por analogía para otro régimen. Se conservan importes, fundamentos y trazabilidad.
