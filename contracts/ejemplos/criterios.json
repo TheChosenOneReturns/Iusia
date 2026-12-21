@@ -1,5 +1,5 @@
 {
-  "summary": "Registro vigente: 68 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
+  "summary": "Registro vigente: 70 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
   "value": {
     "criterios": [
       {
@@ -135,6 +135,24 @@
         "norma": "Ley 24.018 art. 10 bis · Res. SSS 10/2020 anexo I pt. 4",
         "estado": "pendiente",
         "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-10-2020-337512/actualizacion",
+        "issue": 15
+      },
+      {
+        "id": "COMPENSACION_DOCENTE_POR_EDAD",
+        "nombre": "La edad compensa años docentes",
+        "descripcion": "Si a un docente le faltan años y no tiene otros servicios que alcancen para el prorrateo, el exceso sobre los 60 o 57 años de edad compensa 1 año de servicios por cada 2. La Ley 24.016 no lo dice: remite al régimen general, y los considerandos de la Res. SSS 98/2006 afirman que la ley lo permite. No compensa los 10 años frente a alumnos.",
+        "norma": "Ley 24.016 art. 2 · Ley 24.241 art. 19 · Res. SSS 98/2006",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-120052/texto",
+        "issue": 15
+      },
+      {
+        "id": "DOCENTE_12_MESES_EN_EL_CARGO",
+        "nombre": "El cargo docente al cese vale sin un mínimo de meses",
+        "descripcion": "El 82 % se toma sobre los cargos y horas al cese, aunque tengan menos de 12 meses. La circular PREV-11-51 de ANSES pide 12 continuos y, si no, toma el cargo inmediato anterior que los tenga: el resultado avisa qué base saldría.",
+        "norma": "Ley 24.016 art. 4 · Res. SSS 33/2005 art. 7",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-105932/actualizacion",
         "issue": 15
       },
       {

@@ -1,0 +1,41 @@
+{
+  "summary": "Dorado (datos ficticios): docente de 62 años con 24 docentes, sin otros servicios y vicedirector desde hace 8 meses",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "prestacion": "jubilacion_ordinaria",
+    "criterio_actualizacion": "oficial",
+    "afiliado": {
+      "sexo": "varon",
+      "fecha_nacimiento": "1964-05-20"
+    },
+    "servicios": [
+      {
+        "desde": "2002-11-01",
+        "hasta": "2026-10-31",
+        "tipo": "dependencia",
+        "con_aportes": true
+      }
+    ],
+    "promedio_actualizado": "1200000.00",
+    "regimen": "docente",
+    "regimen_especial": {
+      "cargos": [
+        {
+          "cargo": "Maestro de grado",
+          "desde": "2002-11-01",
+          "hasta": "2026-02-28",
+          "remuneracion": "1500000.00"
+        },
+        {
+          "cargo": "Vicedirector",
+          "desde": "2026-03-01",
+          "hasta": "2026-10-31",
+          "remuneracion": "1900000.00"
+        }
+      ],
+      "anios_servicios_regimen": 24,
+      "anios_frente_a_alumnos": 20
+    }
+  }
+}
