@@ -145,6 +145,11 @@ describe('La pantalla', () => {
     await user.click(screen.getByRole('button', { name: 'Comparar regímenes' }))
 
     const reclamo = await screen.findByRole('region', { name: /^Reclamo posible/ })
+    expect(reclamo).not.toHaveTextContent(/se cumplen los dos/i)
+    expect(reclamo).toHaveTextContent('Haber si prospera el reclamo')
+    expect(reclamo).toHaveTextContent('La vía universitaria no está disponible')
+    expect(reclamo).toHaveTextContent('Último cese en la universidad')
+    expect(reclamo).toHaveTextContent('Fallos de cámara')
     for (const importe of ['$ 2.550.000,00', '$ 984.000,00', '$ 81.785,13', '$ 3.452.214,87', '+ $ 902.214,87']) {
       expect(within(reclamo).getAllByText(importe).length).toBeGreaterThan(0)
     }
@@ -152,6 +157,32 @@ describe('La pantalla', () => {
     expect(within(reclamo).getByText(/El último cese no fue en la universidad/)).toBeInTheDocument()
     // No es una vía: la que más paga sigue siendo la del investigador.
     expect(within(screen.getByRole('article', { name: /investigad/i })).getByText('La que más paga')).toBeInTheDocument()
+  })
+
+  it('con el cese cumplido mantiene la hipótesis sin advertir que falta el cese', async () => {
+    const data = structuredClone(dosRegimenes)
+    const via = data.vias.find(({ codigo }) => codigo === 'docente_universitario')!
+    via.disponible = true
+    via.requisitos = via.requisitos.map((r) => r.cumple ? r : { ...r, cumple: true, detalle: 'Cese universitario.' })
+    data.integracion!.notas = ['El último cese fue en la universidad.']
+    responder({ data })
+    const { user } = mostrar(conCaso())
+    await user.click(screen.getByRole('button', { name: 'Comparar regímenes' }))
+    const reclamo = await screen.findByRole('region', { name: /^Reclamo posible/ })
+    expect(reclamo).toHaveTextContent('Haber si prospera el reclamo')
+    expect(reclamo).not.toHaveTextContent('La vía universitaria no está disponible')
+    expect(reclamo).not.toHaveTextContent(/se cumplen los dos/i)
+  })
+
+  it('distingue la analogía cuando el otro régimen es docente', async () => {
+    const data = structuredClone(dosRegimenes)
+    data.integracion!.regimenes[0].regimen = 'docente'
+    responder({ data })
+    const { user } = mostrar(conCaso())
+    await user.click(screen.getByRole('button', { name: 'Comparar regímenes' }))
+    const reclamo = await screen.findByRole('region', { name: /^Reclamo posible/ })
+    expect(reclamo).toHaveTextContent('Analogía con fallos de investigadores')
+    expect(reclamo).not.toHaveTextContent('Fallos de cámara')
   })
 
   it('sin dos regímenes simultáneos no hay reclamo', async () => {

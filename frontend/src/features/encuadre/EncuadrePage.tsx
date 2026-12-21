@@ -194,7 +194,7 @@ export function EncuadrePage({ onCalculated }: { onCalculated: (calculation: Ini
               )} />
             ))}
           </div>
-          {resultado.integracion && <ReclamoPorDosRegimenes reclamo={resultado.integracion} />}
+          {resultado.integracion && <ReclamoPorDosRegimenes reclamo={resultado.integracion} vias={resultado.vias} />}
           <CriteriosAplicados criterios={resultado.criterios} />
         </section>
       )}
