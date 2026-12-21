@@ -70,7 +70,7 @@ export function ComparativoPage() {
   const desactualizado = useResultadosDesactualizados().find(item => item.etapa === 'comparacion')
   const haberes = haberesDeLiquidacion(liquidacion)
   const borrador = borradorConLiquidacion(elegido, liquidacion, haberes)
-  const { regimen, simultaneidad } = regimenDelCaso(caso)
+  const { regimen, simultaneidad, prorrata } = regimenDelCaso(caso, calculo?.result)
   const pago = avisoDePago(caso?.regimen)
   // El último mes que se compara: el de lo cobrado o el de la liquidación. Sin ninguno de los dos, lo fija la API.
   const hasta = borrador.cobrado === 'liquidacion' && haberes.validos.length > 0
@@ -193,6 +193,12 @@ export function ComparativoPage() {
             <p className="callout-banner is-warning m-0">
               El haber sale de la simultaneidad de la Ley 26.508: no hay una regla leída para moverlo con la remuneración del cargo, así que
               se compara solo con la movilidad general.
+            </p>
+          )}
+          {prorrata && (
+            <p className="callout-banner is-warning m-0">
+              El haber sale de la prorrata tempore de la Ley 24.018 art. 10 bis: con más años en el régimen general, rige la movilidad
+              general, así que no se compara con la del cargo.
             </p>
           )}
           <fieldset className="grid min-w-0 gap-2" aria-describedby={errores.cobrado ? 'comparativo-cobrado-error' : undefined}>

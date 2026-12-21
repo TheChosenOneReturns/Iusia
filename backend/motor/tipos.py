@@ -89,7 +89,7 @@ RequisitosAplicados = Literal["regimen_diferencial", "regimen_general"]
 AlcanceTitulo = Literal["sin_deduccion", "sin_tope_maximo"]
 """Efectos de un título de ejecución sobre el haber de un régimen especial (#88)."""
 EscalaDeduccion = Literal["res_sss_6_2009", "ley_25239"]
-MetodoEspecial = Literal["suplemento", "simultaneidad"]
+MetodoEspecial = Literal["suplemento", "simultaneidad", "prorrata_tempore"]
 
 CENTAVO = Decimal("0.01")
 
@@ -401,6 +401,7 @@ class ResultadoRegimenEspecial:
     metodo: MetodoEspecial = "suplemento"
     simultaneidad: "ResultadoSimultaneidad | None" = None
     titulo_ejecucion: tuple[AlcanceTitulo, ...] = ()
+    prorrata_tempore: "ResultadoProrrataTempore | None" = None
 
     def a_contrato(self) -> dict:
         datos = {
@@ -423,9 +424,31 @@ class ResultadoRegimenEspecial:
             datos["escala_deduccion"] = self.escala_deduccion
         if self.simultaneidad is not None:
             datos["simultaneidad"] = self.simultaneidad.a_contrato()
+        if self.prorrata_tempore is not None:
+            datos["prorrata_tempore"] = self.prorrata_tempore.a_contrato()
         if self.titulo_ejecucion:
             datos["titulo_ejecucion"] = list(self.titulo_ejecucion)
         return datos
+
+
+@dataclass(frozen=True)
+class ResultadoProrrataTempore:
+    """El magistrado sin los años en el cargo (esquema ProrrataTempore, T-182)."""
+
+    anios_regimen: Decimal
+    anios_general: Decimal
+    porcentaje: Decimal
+    suplemento_pleno: Decimal
+    edad_exigida: Decimal
+
+    def a_contrato(self) -> dict:
+        return {
+            "anios_regimen": format(self.anios_regimen, "f"),
+            "anios_general": format(self.anios_general, "f"),
+            "porcentaje": format(self.porcentaje, "f"),
+            "suplemento_pleno": texto_monto(self.suplemento_pleno),
+            "edad_exigida": format(self.edad_exigida, "f"),
+        }
 
 
 @dataclass(frozen=True)

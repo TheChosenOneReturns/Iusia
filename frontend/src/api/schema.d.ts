@@ -627,6 +627,8 @@ export interface paths {
          *       con `tope_haber_maximo: false` (422).
          *     - Con `simultaneidad` (Ley 26.508), el escenario no aplica: el adicional depende de los años y no hay una regla
          *       leída para moverlo con el cargo.
+         *     - Con la prorrata tempore del magistrado (T-181), tampoco: el régimen general tiene más años y rige una sola
+         *       movilidad, la general (Res. SSS 10/2020 anexo I pt. 4 g).
          *     - Sin `cobrado`, la diferencia es contra la movilidad general. ANSES mueve el haber docente con el RIPDOC, así
          *       que la respuesta avisa que hace falta lo cobrado para el retroactivo.
          */
@@ -2751,7 +2753,8 @@ export interface components {
          *        SSS 10/2020 anexo I pt. 3.c). Ese aporte es el 11 % del art. 11 de la Ley 24.241 más 7 puntos (Ley
          *        24.018 art. 31, Ley 22.731 art. 7 bis): el límite es el 82 % de la remuneración del cargo.
          *     3. Suplemento: máx(0, haber del régimen − haber general otorgado). Con `simultaneidad`, el adicional se
-         *        suma entero.
+         *        suma entero. Un magistrado sin los años en el cargo lo cobra en proporción (`prorrata_tempore`, ver
+         *        abajo).
          *     4. Deducción del art. 9 ap. 2 de la Ley 24.463 sobre el haber total (general otorgado + suplemento), solo
          *        con suplemento, en docente (Res. SSS 33/2005 art. 8), docente universitario (Res. SSS 33/2009 art. 3)
          *        e investigador (Res. SSS 41/2005 art. 5):
@@ -2768,7 +2771,11 @@ export interface components {
          *     régimen y cese, de `regimen_especial`):
          *     - `docente` (Ley 24.016 art. 3, Res. SSS 33/2005 art. 4): edad 60 (varón) o 57 (mujer); 30 años
          *       docentes, o 25 con al menos 10 frente a alumnos. Si los años docentes no alcanzan, son 10 o más y hay al
-         *       menos 12 meses de otros servicios, se prorratean con los servicios comunes (ver abajo).
+         *       menos 12 meses de otros servicios, se prorratean con los servicios comunes (ver abajo). Si no hay otros
+         *       servicios, o el prorrateo no alcanza, el exceso sobre los 60 o 57 años compensa los años docentes que
+         *       faltan, 1 por cada 2 (T-184; Ley 24.016 art. 2, Ley 24.241 art. 19 y considerandos de la Res. SSS
+         *       98/2006): el requisito es "Servicios docentes" y `trazabilidad` trae "Compensación por exceso de edad".
+         *       No suple los 10 frente a alumnos. Es un criterio pendiente (`COMPENSACION_DOCENTE_POR_EDAD`).
          *     - `docente_universitario` (Res. SSS 33/2009 anexo art. 1 inc. a): edad 65 (varón) o 60 (mujer); 25
          *       años docentes universitarios; 10 frente a alumnos; último cese en la universidad. Con
          *       `simultaneidad`, el adicional va con la jubilación ordinaria del régimen general (anexo art. 1 inc. b,
@@ -2783,7 +2790,18 @@ export interface components {
          *     - `magistrado` (Ley 24.018 art. 9, Res. SSS 10/2020 anexo I pt. 2): edad 60 (mujer) o 65 (varón), con la
          *       escala de la Ley 27.546 art. 15 para los varones según el año del cese (60 en 2020, 61 en 2021, 62 en
          *       2022, 63 en 2023 y 64 en 2024); 30 años de servicios con aportes; 10 años continuos o 15 discontinuos
-         *       en cargos del Anexo I; último cese en esos cargos.
+         *       en cargos del Anexo I; último cese en esos cargos. Con menos años en esos cargos, pero alguno, rige la
+         *       prorrata tempore de la Ley 24.018 art. 10 bis y la Res. SSS 10/2020 anexo I pt. 4 (T-181):
+         *       - el suplemento del paso 3 se multiplica por la parte del tiempo en cargos del régimen (inc. a);
+         *       - la edad exigida es el promedio de la del régimen y la del general (65 o 60), ponderado por los años
+         *         en cada uno (inc. b). Se compara en meses, con la edad exigida redondeada hacia arriba al mes;
+         *       - con servicios marcados (`Servicio.regimen_especial`), un período en un cargo del régimen y en otro
+         *         trabajo a la vez cuenta la mitad para cada uno (inc. c). Con los años declarados, los del régimen
+         *         general son los demás servicios con aportes;
+         *       - los requisitos son "Edad" (la ponderada), "Servicios con aportes" (30), "Prorrata tempore" en lugar
+         *         de los años en el cargo, y el último cese.
+         *       La movilidad es una sola, la del régimen con más años (inc. g): una advertencia lo dice. Es un criterio
+         *       pendiente (`PRORRATA_TEMPORE_MAGISTRADOS`).
          *     - `servicio_exterior` (Ley 22.731 art. 3): edad 65 sin distinción de sexo; 30 años de servicios con
          *       aportes; 15 años continuos o 20 discontinuos como funcionario del Servicio Exterior. Con `cargos`,
          *       además, designación anterior al 07/04/2020 (Ley 27.546 art. 13); sin ellos se supone y se avisa.
@@ -2859,6 +2877,9 @@ export interface components {
              *     de la regla del régimen, y cada cargo usado queda en la trazabilidad:
              *     - `docente`: suma de los cargos y horas asignados al cese, es decir, de las filas cuyo `hasta` cae en el
              *       mes de `fecha_cese` (Res. SSS 33/2005 art. 7).
+             *       Si un cargo al cese no llega a 12 meses continuos, la base no cambia, y una advertencia dice cuál tomaría
+             *       ANSES por la circular PREV-11-51: el cargo inmediato anterior que los tenga (T-184, criterio
+             *       `DOCENTE_12_MESES_EN_EL_CARGO`).
              *     - `docente_universitario`: suma de los cargos al cese que suman 60 meses, continuos o discontinuos, entre
              *       todas sus filas. Un cargo al cese con menos meses no entra en la base, aunque otro sí llegue (Circular GP
              *       11/11 de ANSES, leída en una copia pública), y la respuesta lo advierte. Si ninguno llega, promedio de
@@ -3511,15 +3532,18 @@ export interface components {
             haber_general_otorgado?: components["schemas"]["Monto"];
             /**
              * @description máx(0, haber_regimen − haber general otorgado). "0.00" si el haber general otorgado ya alcanza el del
-             *     régimen. Con `simultaneidad`, el adicional entero.
+             *     régimen. Con `simultaneidad`, el adicional entero. Con `prorrata_tempore`, la parte proporcional de
+             *     `prorrata_tempore.suplemento_pleno`.
              */
             suplemento: components["schemas"]["Monto"];
             /**
-             * @description Solo viene con `simultaneidad`. Si falta, el suplemento es el del paso 3 de `Regimen`.
+             * @description Solo viene con `simultaneidad` o con la prorrata tempore del magistrado (T-181). Si falta, el suplemento
+             *     es el del paso 3 de `Regimen`.
              * @default suplemento
              * @enum {string}
              */
-            metodo?: "suplemento" | "simultaneidad";
+            metodo?: "suplemento" | "simultaneidad" | "prorrata_tempore";
+            prorrata_tempore?: components["schemas"]["ProrrataTempore"];
             /**
              * @description Magistrado y servicio exterior, si se conoce la remuneración del cargo al cese: esa remuneración menos el
              *     18 % de aporte personal (paso 2 de `Regimen`). Falta si no se conoce; `advertencias` lo avisa.
@@ -3540,6 +3564,29 @@ export interface components {
             simultaneidad?: components["schemas"]["SimultaneidadResultado"];
             /** @description Solo con `titulo_ejecucion` en la solicitud: el alcance aplicado. */
             titulo_ejecucion?: ("sin_deduccion" | "sin_tope_maximo")[];
+        };
+        /**
+         * @description Solo con `metodo: prorrata_tempore` (T-181): un magistrado sin los 10 años continuos o 15 discontinuos en
+         *     cargos del Anexo I cobra el suplemento en proporción al tiempo en esos cargos (Ley 24.018 art. 10 bis,
+         *     Res. SSS 10/2020 anexo I pt. 4).
+         */
+        ProrrataTempore: {
+            /**
+             * @description Años en cargos del régimen, con dos decimales. Con servicios marcados, un período simultáneo con otro
+             *     trabajo cuenta la mitad (inc. c).
+             */
+            anios_regimen: components["schemas"]["Decimal"];
+            /** @description Años de los demás servicios con aportes, con dos decimales. */
+            anios_general: components["schemas"]["Decimal"];
+            /** @description anios_regimen / (anios_regimen + anios_general) × 100, con dos decimales. */
+            porcentaje: components["schemas"]["Porcentaje"];
+            /** @description El suplemento sin la proporción, máx(0, haber_regimen − haber general otorgado). */
+            suplemento_pleno: components["schemas"]["Monto"];
+            /**
+             * @description Promedio de la edad del régimen y la del régimen general, ponderado por los años en cada uno (inc.
+             *     b), en años con dos decimales.
+             */
+            edad_exigida: components["schemas"]["Decimal"];
         };
         /** @description Solo con `simultaneidad` en la solicitud (Res. SSS 33/2009 anexo art. 1 inc. b). */
         SimultaneidadResultado: {
@@ -4594,7 +4641,7 @@ export interface components {
             disponible: boolean;
             /**
              * @description Por qué no se pudo calcular (faltan datos para ese criterio o ese tramo, o el haber sale de la
-             *     simultaneidad de la Ley 26.508).
+             *     simultaneidad de la Ley 26.508 o de la prorrata tempore de la Ley 24.018).
              */
             motivo?: string;
             /** @description Haber inicial del escenario; sin el tope del haber máximo si `tope_haber_maximo` es false. */

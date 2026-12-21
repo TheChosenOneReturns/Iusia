@@ -918,7 +918,9 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                 title="Régimen especial"
                 summary={result.regimen_especial.metodo === 'simultaneidad'
                   ? 'Adicional por simultaneidad'
-                  : `${regimeText(result.regimen_especial.porcentaje, 'percent')} móvil · Suplemento ${formatPesos(result.regimen_especial.suplemento)}`}
+                  : result.regimen_especial.metodo === 'prorrata_tempore'
+                    ? `${regimeText(result.regimen_especial.porcentaje, 'percent')} a prorrata tempore · Suplemento ${formatPesos(result.regimen_especial.suplemento)}`
+                    : `${regimeText(result.regimen_especial.porcentaje, 'percent')} móvil · Suplemento ${formatPesos(result.regimen_especial.suplemento)}`}
                 icon={Scale}
                 open={isModuleOpen('haber-regime-sec')}
                 onToggle={() => toggleModule('haber-regime-sec')}
@@ -927,7 +929,9 @@ export function HaberInicialPage({ calculation, onCalculated, embedded = false }
                 <RegimeSection id="haber-regime" regimen={result.regimen_especial.regimen}
                   pill={result.regimen_especial.metodo === 'simultaneidad'
                     ? 'Adicional por simultaneidad'
-                    : regimeText(result.regimen_especial.porcentaje, 'percent') + ' móvil'}
+                    : result.regimen_especial.metodo === 'prorrata_tempore'
+                      ? 'Prorrata tempore'
+                      : regimeText(result.regimen_especial.porcentaje, 'percent') + ' móvil'}
                   titulo={result.regimen_especial.titulo_ejecucion} details={regimeDetails(result.regimen_especial)}
                   nota={result.regimen_especial.metodo !== 'simultaneidad' && result.regimen_especial.suplemento === '0.00'
                     ? 'El haber general ya alcanza el importe del régimen especial.' : undefined} />

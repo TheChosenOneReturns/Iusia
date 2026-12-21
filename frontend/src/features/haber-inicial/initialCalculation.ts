@@ -26,6 +26,12 @@ function proratesTeaching({ anios_servicios_regimen: years = 0, anios_frente_a_a
   return years >= 10 && years < (teaching >= 10 ? 25 : 30)
 }
 
+/** Todos los servicios son docentes: no hay con qué prorratear y la edad puede compensar (T-184). Solo elige el ejemplo. */
+function onlyTeaching(body: Request) {
+  const days = body.servicios.reduce((total, { desde, hasta }) => total + (Date.parse(hasta) - Date.parse(desde)) / 86_400_000 + 1, 0)
+  return days / 365.25 < (body.regimen_especial?.anios_servicios_regimen ?? 0) + 1
+}
+
 /**
  * Ejemplo del contrato que se le pide a Prism: el mock devuelve uno fijo para cualquier solicitud válida.
  * Regímenes especiales (T-50): simultaneidad, magistrado con cargos y límite, título de ejecución, docente con cargos y
@@ -47,8 +53,12 @@ export function initialExample(body: Request) {
   }
   if (special) {
     if (special.simultaneidad) return 'universitaria_simultanea'
+    if (body.regimen === 'magistrado' && (special.anios_servicios_regimen ?? 15) < 15 && (special.anios_continuos_regimen ?? 0) < 10) {
+      return 'magistrado_prorrata_tempore'
+    }
     if (body.regimen === 'magistrado' || body.regimen === 'servicio_exterior') return 'magistrado_por_cargos'
     if (special.titulo_ejecucion) return 'docente_con_titulo'
+    if (body.regimen === 'docente' && !special.anios_escuelas_desfavorables && proratesTeaching(special) && onlyTeaching(body)) return 'docente_con_compensacion'
     if (special.cargos) return 'docente_con_deduccion'
     if (body.regimen === 'docente' && proratesTeaching(special) && regimes.size > 0) return 'docente_con_diferenciales'
     if (special.anios_escuelas_desfavorables) return 'docente_con_bonificacion'

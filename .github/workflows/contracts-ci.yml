@@ -91,6 +91,8 @@ jobs:
           jq -c .value contracts/ejemplos/retiro-invalidez-caja-profesional.solicitud.json | curl -sf -X POST "$base/v1/retiro-invalidez" -H 'Content-Type: application/json' -H 'Prefer: example=caja_profesional' --data @- | jq -e '.reciprocidad.prorrata.porcentaje == "62.50" and .haber_inicial == "991088.66"'
           jq -c .value contracts/ejemplos/pension-jubilado-en-proporcion.solicitud.json | curl -sf -X POST "$base/v1/pension" -H 'Content-Type: application/json' -H 'Prefer: example=jubilado_en_proporcion' --data @- | jq -e '.parte_de_anses == "62.50" and .total_pensiones == "420000.00"'
           jq -c .value contracts/ejemplos/haber-inicial-ley-27675-docente.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=jubilacion_ley_27675_docente' --data @- | jq -e '.haber_inicial == "1312000.00" and any(.criterios[]; .id == "LEY_27675_CON_SUPLEMENTO_ESPECIAL")'
+          jq -c .value contracts/ejemplos/haber-inicial-magistrado-prorrata.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=magistrado_prorrata_tempore' --data @- | jq -e '.regimen_especial.metodo == "prorrata_tempore" and .regimen_especial.prorrata_tempore.porcentaje == "16.67" and .haber_inicial == "3022651.85"'
+          jq -c .value contracts/ejemplos/haber-inicial-docente-compensacion.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=docente_con_compensacion' --data @- | jq -e '.haber_inicial == "1558000.00" and any(.criterios[]; .id == "COMPENSACION_DOCENTE_POR_EDAD") and any(.advertencias[]; contains("PREV-11-51 de ANSES toma"))'
           # T-85: el promedio mes por mes.
           jq -c .value contracts/ejemplos/haber-inicial-detalle.solicitud.json | curl -sf -X POST "$base/v1/haber-inicial" -H 'Content-Type: application/json' -H 'Prefer: example=detalle_promedio' --data @- | jq -e '(.detalle_promedio.meses | length) == 36 and .detalle_promedio.meses_computados == 36 and .detalle_promedio.meses_con_tope == 1 and .detalle_promedio.promedio == .promedio_actualizado'
           # T-154: dependencia y autónomo a la vez, con el excedente descontado y el reclamo de «Lohle».
@@ -165,7 +167,7 @@ jobs:
           # La versión sale del motor: si sube y no se rehacen los ejemplos, este control falla.
           version=$(sed -n 's/^VERSION_MOTOR = "\(.*\)"/\1/p' backend/motor/__init__.py)
           curl -sf "$base/v1/salud" | jq -e --arg v "$version" '$v != "" and .version_motor == $v and (.huella_datos | startswith("sha256:"))'
-          curl -sf "$base/v1/criterios" | jq -e '(.criterios | length) == 67 and all(.criterios[]; .estado == "pendiente" and .issue > 0)'
+          curl -sf "$base/v1/criterios" | jq -e '(.criterios | length) == 70 and all(.criterios[]; .estado == "pendiente" and .issue > 0)'
           post /v1/haber-inicial haber-inicial.solicitud.json | jq -e '[.criterios[].id] == ["PAP_DESDE_JULIO_1994"] and (.advertencias[-1] | contains("todavía no validó un previsionalista"))'
           curl -sf "$base/v1/datos/manifiesto" | jq -e '(.tablas | length) > 0 and (.huella_datos | test("^sha256:[0-9a-f]{64}$"))'
           sesion POST /v1/casos/caso_7f3a9c2e41/constancias constancia.solicitud.json | jq -e '.resultado.haber_inicial == "1253182.22" and (.firma | startswith("ed25519:"))'
