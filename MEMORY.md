@@ -33,7 +33,7 @@ Reglas:
 
 ### 2026-12-21 · claude/encuadre-ejemplo-reclamo · #493
 
-- **Contrato v1.** Por autorización del titular, Codex corrige el ejemplo de T-187. Solo cambia una nota de `integracion` sin atribuir una circular vigente a ANSES. No se modifican el esquema ni las cifras.
+- **Contrato v1.** Por autorización del titular, Codex corrige el ejemplo de T-187 y aclara la excepción de cese. Se retira la referencia sin respaldo a una circular de ANSES. La respuesta 200 de `POST /v1/encuadre` identifica la versión del motor y la huella de datos mediante las mismas cabeceras que el haber inicial. Sin cambios en el cuerpo JSON ni en las cifras, salvo la nota.
 - **Ejemplos de versión.** Actualizados a 1.16.1, con el sello ficticio y la huella del PDF regenerados para mantener verificables los ejemplos.
 - **Dependencia.** Revisar junto con #494. La prueba dorada compara el texto completo del motor con el ejemplo.
 
