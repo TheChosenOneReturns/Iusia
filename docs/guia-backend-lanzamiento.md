@@ -330,6 +330,8 @@ Es la pieza que diferencia a Iusia. Hoy el resultado explica cada paso. Después
     - redondeo.
   - **Devuelve una cascada:** cuánto explica cada causa y el residuo sin explicar.
 - **Terminado cuando:** con un caso ficticio donde ANSES omitió un período, la conciliación atribuye la diferencia a ese período.
+- **Hecho (T-190 a T-192, #505):** `POST /v1/conciliacion` y la pantalla `/conciliacion`. Reparte la diferencia por mes, SAC, topes, coeficiente, años y PBU, con lo que queda sin explicar. Ver [E2-04](plan-maestro/conciliacion-e2-04.md).
+- **Falta:** contrastarla con un detalle del beneficio real y sellar la comparación en una constancia.
 
 ## 6. Fase 2: paridad del motor
 
@@ -382,6 +384,7 @@ Es la pieza que diferencia a Iusia. Hoy el resultado explica cada paso. Después
     - de los recibos: período, haber, bono y suplemento.
   - **Lo valida** (coherencia de componentes y períodos) y lo usa en B-16 y B-19.
 - **Terminado cuando:** el contrato tiene los esquemas `DetalleBeneficio` y `Recibo` con ejemplos ficticios, y la conciliación los acepta.
+- **Hecho:** el recibo, en T-148 a T-150; el detalle del beneficio, en T-190 a T-192. ANSES no publica ninguno de los dos formatos: la lectura se confirma a mano.
 
 ### B-21 · Autónomos por categoría
 

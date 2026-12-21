@@ -16,6 +16,7 @@ import {
   CrearCuentaPage,
   CuentaPage,
   DerechoPage,
+  ConciliacionPage,
   EncuadrePage,
   EntregaPage,
   IngresarPage,
@@ -120,6 +121,7 @@ function CaseRoutes({ store }: { store: CaseStore }) {
           <Route path="/encuadre" element={<EncuadrePage onCalculated={onCalculated} />} />
           <Route path="/caso" element={<CasoPage onCalculated={onCalculated} />} />
           <Route path="/haber-inicial" element={<HaberInicialPage calculation={haberInicial} onCalculated={onCalculated} />} />
+          <Route path="/conciliacion" element={<ConciliacionPage />} />
           <Route path="/retiro-invalidez" element={<RetiroPage />} />
           <Route path="/pension" element={<PensionPage />} />
           <Route path="/movilidad" element={<MovilidadPage />} />

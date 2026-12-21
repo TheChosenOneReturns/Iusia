@@ -39,6 +39,7 @@ Tres reglas valen en todas las pantallas:
 | `/casos/:id` | Portada del caso | Ver en qué etapa está un caso y seguir | Azul acero |
 | `/caso` | Carga del caso | Cargar afiliado, servicios y remuneraciones | Cian |
 | `/haber-inicial` | Haber inicial | Ver el haber calculado, su cobro del mes, los requisitos y la trazabilidad | Jade |
+| `/conciliacion` | Comparar con ANSES | Ver en qué difiere lo que otorgó ANSES de lo que calcula Iusia, y por qué | Jade |
 | `/retiro-invalidez` | Retiro por invalidez | Calcular el retiro con el ingreso base de 60 meses | Naranja |
 | `/pension` | Pensión por fallecimiento | Calcular la pensión y su reparto entre beneficiarios | Magenta |
 | `/moratoria` | Moratoria | Ver qué meses faltan y cómo regularizarlos | Oliva |
@@ -349,6 +350,31 @@ Si cargaste remuneraciones mes a mes en relación de dependencia, podés compara
 - **Entregar el expediente:** abre el panel de entrega (ver más abajo).
 
 ---
+
+## Comparar con ANSES (`/conciliacion`)
+
+**Para qué:** saber si la cuenta de ANSES está bien y, si no, dónde se aparta. Compara el detalle del beneficio (PRPA) con el caso.
+
+1. Cargá el caso con las remuneraciones y llegá hasta la revisión. Con el promedio cargado a mano también se puede, pero no mes por mes.
+2. En el resultado del haber tocá **Comparar con lo que otorgó ANSES**. También está en el menú.
+3. Completá lo que diga el documento. Tenés tres maneras:
+   - **Leer el detalle del beneficio:** elegí el PDF o una foto. A la izquierda ves el original y a la derecha lo que se leyó. Decí qué es cada columna y tocá **Usar estos datos**.
+   - **Los meses, desde una planilla:** pegá las filas de Excel o Google Sheets.
+   - **A mano.** No hace falta cargar todo.
+4. Tocá **Comparar con ANSES**.
+
+**Cómo leer el resultado**
+
+- **La diferencia** es lo que calcula Iusia menos lo que dice el documento.
+- **De dónde sale la diferencia** reparte ese importe por causa: un mes que falta, el SAC sin restar, un tope, otro índice, un año de menos. Suman la diferencia.
+- **Sin explicar** es lo que el haber del documento no saca de sus propios datos. Si es grande, revisá la carga o buscá qué falta.
+- **Dato por dato** muestra también lo que el documento no informa: eso no se comparó.
+- **Mes por mes** empieza por los que difieren. Podés filtrar por faltantes, repetidos, SAC, topes, importes o índice.
+- **Los datos del documento, entre sí** avisa si algo no cierra. Suele ser un dígito mal leído o una página que falta.
+
+**Cómo queda esta base** la decidís vos: conciliada, diferencia pendiente o excepción justificada. Si aceptás una diferencia, escribí el motivo. Si después cambiás un dato del caso o del documento, la comparación queda **desactualizada** y hay que repetirla.
+
+El archivo no sale de tu navegador. Con el caso se guardan los valores y la página de la que salieron.
 
 ## Retiro por invalidez (`/retiro-invalidez`)
 

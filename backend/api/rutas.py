@@ -10,6 +10,7 @@ from api.montos import montos_a_contrato
 from api.solicitudes import (
     ActualizacionEntrada,
     ComparativoEntrada,
+    ConciliacionEntrada,
     DerechoEntrada,
     EncuadreEntrada,
     FechasDeCeseEntrada,
@@ -25,11 +26,13 @@ from api.solicitudes import (
 from motor import VERSION_MOTOR, DatosFaltantes, ErrorDeSolicitud, calcular_haber_inicial
 from motor.actualizacion import CESES_DESDE
 from motor.comparativo import Calculadora, comparar_escenarios
+from motor.conciliacion import conciliar
 from motor.criterios import registrar
 from motor.derecho import evaluar_derecho
 from motor.encuadre import encuadrar
 from motor.fechas_de_cese import Calculadora as CalculadoraFechas
 from motor.fechas_de_cese import IndiceDelCese, comparar_fechas_de_cese
+from motor.haber_inicial import modelo_del_haber
 from motor.herramientas import actualizar_importes, calcular_intereses
 from motor.liquidacion import liquidar_sentencia
 from motor.moratoria import planificar_moratoria
@@ -38,7 +41,7 @@ from motor.pension import calcular_pension
 from motor.recibo import leer_recibo
 from motor.regimenes_diferenciales import CATALOGO
 from motor.retiro_invalidez import calcular_retiro_invalidez
-from motor.tipos import texto_decimal
+from motor.tipos import dentro_de, texto_decimal
 from tablas import SinDatos, TablaMontos
 from tablas.montos_historicos import montos_del_mes
 from tablas.periodos import sumar_meses
@@ -219,6 +222,30 @@ def comparar_fechas(request: Request, solicitud: FechasDeCeseEntrada):
     )
     with registrar() as usados:
         resultado = comparar_fechas_de_cese(solicitud.al_motor(), calculadora)
+    return con_criterios(request, resultado.a_contrato(), usados)
+
+
+@rutas.post("/conciliacion", tags=["calculos"], operation_id="conciliarConAnses")
+def conciliar_con_anses(request: Request, solicitud: ConciliacionEntrada):
+    """El detalle del beneficio de ANSES contra el haber del caso, por concepto y mes (E2-04)."""
+    estado = request.app.state
+    pedido = solicitud.al_motor()
+    s = pedido.haber_inicial
+    montos = montos_del_mes(
+        s.periodo_alta, _tabla(request), estado.montos_historicos, estado.montos_anteriores
+    )
+    with registrar() as usados:
+        with dentro_de("haber_inicial"):
+            calculado = calcular_haber_inicial(
+                s,
+                montos,
+                fuente=estado.fuente_actualizacion,
+                version_datos=_version_datos(request),
+                con_alternativas=False,
+                con_equivalencia=False,
+            )
+            modelo = modelo_del_haber(s, montos, estado.fuente_actualizacion)
+        resultado = conciliar(pedido, calculado, modelo, estado.fuente_actualizacion)
     return con_criterios(request, resultado.a_contrato(), usados)
 
 

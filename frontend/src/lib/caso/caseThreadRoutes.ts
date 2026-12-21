@@ -3,7 +3,7 @@ import type { CaseStage } from './caseStore'
 /** Etapas del hilo del caso, con su pantalla (DESIGN.md §3.5). */
 export const stageInfo: Record<CaseStage, { label: string; path?: string; routes: readonly string[] }> = {
   carga: { label: 'Carga', path: '/caso', routes: ['/caso'] },
-  haber: { label: 'Haber inicial', path: '/haber-inicial', routes: ['/haber-inicial', '/retiro-invalidez', '/pension'] },
+  haber: { label: 'Haber inicial', path: '/haber-inicial', routes: ['/haber-inicial', '/conciliacion', '/retiro-invalidez', '/pension'] },
   comparacion: { label: 'Comparación', routes: ['/comparativo'] },
   movilidad: { label: 'Movilidad', path: '/movilidad', routes: ['/movilidad'] },
   liquidacion: { label: 'Liquidación', path: '/liquidacion', routes: ['/liquidacion'] },

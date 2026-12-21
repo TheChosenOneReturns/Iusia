@@ -25,6 +25,7 @@ RUTAS = {
     "fechas-de-cese": "/v1/haber-inicial/fechas-de-cese",
     "derecho": "/v1/derecho",
     "encuadre": "/v1/encuadre",
+    "conciliacion": "/v1/conciliacion",
     "retiro-invalidez": "/v1/retiro-invalidez",
     "pension": "/v1/pension",
     "movilidad": "/v1/movilidad",
@@ -39,6 +40,7 @@ RUTAS = {
 
 CERO = "0.00"
 ESPECIAL = "regimen_especial"
+DETALLE = "detalle_beneficio"
 TRAMO = "tramos_sentencia.0"
 SIMULTANEA = f"{ESPECIAL}.simultaneidad"
 CARGO = {"cargo": "Cargo", "desde": "2016-03-01", "hasta": "2026-10-31", "remuneracion": "1.00"}
@@ -92,6 +94,16 @@ CASOS: dict[str, list[tuple[dict, str | None]]] = {
         ({"servicios.0.tipo": "autonomo"}, "remuneraciones"),
         ({"remuneraciones.1.tipo": "autonomo"}, "remuneraciones.1.sac"),
         ({"remuneraciones.1.sac": "9999999.00"}, IGUAL),
+    ],
+    "conciliacion": [
+        ({DETALLE: {}}, IGUAL),
+        ({f"{DETALLE}.meses.3": {"periodo": "2024-03"}}, f"{DETALLE}.meses.3.remuneracion"),
+        ({f"{DETALLE}.meses.3.coeficiente": "-1.5"}, IGUAL),
+        ({f"{DETALLE}.pbu": "-1.00"}, IGUAL),
+        ({f"{DETALLE}.anios_pap": 71}, IGUAL),
+        ({"haber_inicial.fecha_cese": "2020-10-31"}, IGUAL),
+        ({"haber_inicial.regimen": "docente"}, f"haber_inicial.{ESPECIAL}"),
+        ({"haber_inicial.actividad_diferencial": "ley_20888"}, IGUAL),
     ],
     "encuadre": [
         ({"fecha_diagnostico": "2010-01-01"}, "fecha_solicitud"),

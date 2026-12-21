@@ -13,6 +13,7 @@ from api.esquemas import PATRON_CORREO, PATRON_PERIODO
 PATRON_MONTO = r"^-?\d+\.\d{2}$"
 PATRON_MONTO_NO_NEGATIVO = r"^\d+\.\d{2}$"
 PATRON_PORCENTAJE = r"^-?\d+(\.\d+)?$"
+PATRON_COEFICIENTE = r"^\d+(\.\d+)?$"
 PATRON_PORCENTAJE_MENSUAL = r"^\d{1,2}(\.\d{1,4})?$"
 
 INCOHERENTE = "dato_incoherente"
@@ -25,6 +26,9 @@ FORMATOS = {
     ),
     PATRON_PERIODO: "Debe tener el formato AAAA-MM.",
     PATRON_PORCENTAJE: "Debe ser un porcentaje, con punto para los decimales, por ejemplo 3.45.",
+    PATRON_COEFICIENTE: (
+        "Debe ser un coeficiente, con punto para los decimales, por ejemplo 1.0193."
+    ),
     PATRON_PORCENTAJE_MENSUAL: (
         "Debe ser un porcentaje de hasta cuatro decimales, con punto, por ejemplo 1.5."
     ),

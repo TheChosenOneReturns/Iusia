@@ -11,6 +11,7 @@ const loaders = {
   '/encuadre': () => import('./features/encuadre/EncuadrePage'),
   '/caso': () => import('./features/caso/CasoPage'),
   '/haber-inicial': () => import('./features/haber-inicial/HaberInicialPage'),
+  '/conciliacion': () => import('./features/conciliacion/ConciliacionPage'),
   '/retiro-invalidez': () => import('./features/prestaciones/RetiroPage'),
   '/pension': () => import('./features/prestaciones/PensionPage'),
   '/movilidad': () => import('./features/movilidad/MovilidadPage'),
@@ -32,6 +33,7 @@ export const DerechoPage = lazy(() => loaders['/derecho']().then((m) => ({ defau
 export const EncuadrePage = lazy(() => loaders['/encuadre']().then((m) => ({ default: m.EncuadrePage })))
 export const CasoPage = lazy(() => loaders['/caso']().then((m) => ({ default: m.CasoPage })))
 export const HaberInicialPage = lazy(() => loaders['/haber-inicial']().then((m) => ({ default: m.HaberInicialPage })))
+export const ConciliacionPage = lazy(() => loaders['/conciliacion']().then((m) => ({ default: m.ConciliacionPage })))
 export const RetiroPage = lazy(() => loaders['/retiro-invalidez']().then((m) => ({ default: m.RetiroPage })))
 export const PensionPage = lazy(() => loaders['/pension']().then((m) => ({ default: m.PensionPage })))
 export const MovilidadPage = lazy(() => loaders['/movilidad']().then((m) => ({ default: m.MovilidadPage })))
