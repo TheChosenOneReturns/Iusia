@@ -29,6 +29,7 @@ Reglas:
 ### 2026-12-21 · claude/encuadre-nota-anses · #494
 
 - **Motor 1.16.1.** Codex, con autorización del titular, retira la atribución de una instrucción sin verificar. Se conserva el cálculo de 1.16.0. La excepción de cese se limita al reclamo y no habilita la vía universitaria.
+- **Trazabilidad.** El encuadre ya informa `X-Iusia-Motor` y `X-Iusia-Datos` mediante el middleware existente. Pasaron 96 pruebas enfocadas, incluida la reproducción de constancias, y los controles de Ruff.
 - **Contrato y revisión.** Depende del ejemplo de #495. Se comprueban la disponibilidad con cada fecha de cese, las notas y la vía de mayor haber. [Pendiente de dictamen en #15](https://github.com/TheChosenOneReturns/Iusia/issues/15#issuecomment-7903381031).
 
 ### 2026-12-21 · claude/encuadre-ejemplo-reclamo · #493
