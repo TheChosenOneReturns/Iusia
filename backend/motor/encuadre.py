@@ -22,6 +22,7 @@ from motor import formato, ley_27675, nombres
 from motor.analisis_haber import Alternativa, alternativa_calculada, alternativa_puam
 from motor.clases_especiales import REGIMENES, completar, en_el_regimen, marcados, periodos_de
 from motor.haber_inicial import reune_los_de_anses
+from motor.integracion import UNIVERSITARIO, Candidato, Integracion, integrar
 from motor.prorrateo_docente import REQUISITO_PRORRATEO, REQUISITO_PRORRATEO_CON_DIFERENCIALES
 from motor.reciprocidad import (
     REQUISITO_CAJA,
@@ -48,6 +49,7 @@ from motor.tipos import (
     RegimenEspecial,
     Requisito,
     ResultadoHaberInicial,
+    ResultadoRegimenEspecial,
     Servicio,
     SolicitudHaberInicial,
     texto_monto,
@@ -128,6 +130,8 @@ class Via:
     faltan: tuple[DatoQueFalta, ...] = ()
     solicitud: SolicitudHaberInicial | None = None
     """La que reproduce la vía en el haber inicial. Sin ella no se puede calcular entera."""
+    especial: ResultadoRegimenEspecial | None = None
+    """El desglose del régimen especial, para integrar dos regímenes. No sale en el contrato."""
 
     @property
     def disponible(self) -> bool:
@@ -199,6 +203,8 @@ class ResultadoEncuadre:
     resumen: str
     advertencias: tuple[str, ...]
     version_datos: str
+    integracion: Integracion | None = None
+    """El reclamo por los haberes de dos regímenes especiales simultáneos (T-188)."""
 
     @property
     def mayor_haber(self) -> Via | None:
@@ -219,6 +225,8 @@ class ResultadoEncuadre:
         }
         if (mayor := self.mayor_haber) is not None:
             datos["mayor_haber"] = mayor.codigo
+        if self.integracion is not None:
+            datos["integracion"] = self.integracion.a_contrato()
         return datos | {
             "resumen": self.resumen,
             "advertencias": list(self.advertencias),
@@ -349,6 +357,7 @@ def _especial(
         contados, reciprocidad = repartir_entre_cajas(propia, reune_los_de_anses)
         propios = requisitos_regimen_especial(contados, computar(contados.servicios)).requisitos
         requisitos, haber, total = con_la_caja(propios, reciprocidad), None, None
+        desglose = None
     else:
         resultado = calcular(propia)
         requisitos, haber, total = (
@@ -357,6 +366,7 @@ def _especial(
             resultado.total_mensual,
         )
         reciprocidad = resultado.reciprocidad
+        desglose = resultado.regimen_especial
     porcentaje = formato.decimal_coma(definicion.porcentaje).rstrip("0").rstrip(",")
     que_base = "promedio de las 120 remuneraciones" if regimen in CON_LIMITE else "cargo"
     notas = [f"Paga el haber general más un suplemento hasta el {porcentaje} % del {que_base}."]
@@ -385,7 +395,29 @@ def _especial(
         fuente_url=definicion.fuente_url,
         faltan=tuple(DatoQueFalta(campo, DATOS_QUE_FALTAN[campo]) for campo in faltan),
         solicitud=None if sin_base else propia,
+        especial=desglose,
     )
+
+
+def _integracion(
+    vias: list[Via], servicios: tuple[Servicio, ...], periodo_alta: str, haber_maximo: Decimal
+) -> Integracion | None:
+    """El reclamo por los dos regímenes, si uno es el universitario (T-188)."""
+    if not en_el_regimen(servicios, UNIVERSITARIO):
+        return None
+    candidatos = [
+        Candidato(
+            v.codigo,
+            v.requisitos,
+            v.especial,
+            v.haber,
+            v.norma,
+            periodos_de(en_el_regimen(servicios, v.codigo)),
+        )
+        for v in vias
+        if v.especial is not None and v.haber is not None
+    ]
+    return integrar(candidatos, periodo_alta, haber_maximo)
 
 
 def _ley_27675(s: SolicitudHaberInicial, calcular) -> Via:
@@ -419,6 +451,7 @@ def encuadrar(
     s: SolicitudHaberInicial,
     datos: Mapping[RegimenEspecial, DatosRegimenEspecial],
     haber_minimo: Decimal,
+    haber_maximo: Decimal,
     calcular: Callable[[SolicitudHaberInicial], ResultadoHaberInicial],
 ) -> ResultadoEncuadre:
     """Las vías posibles de `s`, que llega como jubilación ordinaria del régimen general.
@@ -470,6 +503,7 @@ def encuadrar(
         resumen="",
         advertencias=tuple(advertencias),
         version_datos=general.version_datos,
+        integracion=_integracion(vias, s.servicios, s.periodo_alta, haber_maximo),
     )
     return replace(resultado, resumen=_resumen(resultado))
 

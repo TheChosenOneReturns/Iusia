@@ -1981,6 +1981,14 @@ Sobre el contrato T-184. Cambian las ayudas; el resultado se muestra como viene 
 - **Los cargos del docente** piden también el anterior si el del cese tiene menos de 12 meses. La remuneración única sugiere cargarlos por cargos en ese caso.
 - **La otra base va en un aviso,** no en un reclamo ni en otra cifra del veredicto: el haber sigue la ley, y la circular es de menor rango.
 
+### 21.1av El reclamo por dos regímenes especiales (T-189)
+
+Sobre el contrato T-187. Quien fue docente universitario y a la vez trabajó en otro régimen especial.
+
+- **Va en «Comparar regímenes», debajo de las vías** y no como una vía más: ninguna tarjeta cambia ni pierde «La que más paga». El título empieza con «Reclamo posible» y la primera frase dice que hay una ley en contra.
+- **«A favor» y «En contra» pesan igual,** como en los años equivalentes (§21.1ad), con el tono judicial en la píldora «Fallos de cámara».
+- **Las cifras** son los dos haberes, la deducción, el resultado y la diferencia, todas de la API. Las notas del caso y los pasos van al final.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

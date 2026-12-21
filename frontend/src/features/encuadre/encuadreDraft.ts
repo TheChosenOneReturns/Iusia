@@ -26,6 +26,12 @@ export function regimenesDelCaso(caso: Caso): SpecialRegime[] {
   return ORDEN.filter((regimen) => presentes.has(regimen))
 }
 
+/** Servicios en la universidad y en otro régimen especial, con la base de los dos: solo elige el ejemplo de la demostración. */
+export function dosRegimenesConLaUniversidad({ servicios, regimenes }: EncuadreSolicitud) {
+  const marcados = new Set(servicios.flatMap(({ regimen_especial }) => regimen_especial ?? []))
+  return marcados.has('docente_universitario') && marcados.size > 1 && (regimenes?.length ?? 0) > 1
+}
+
 export const nombreDeLaBase = (regimen: SpecialRegime) =>
   usesLimit(regimen) ? 'Promedio de las últimas 120 remuneraciones' : 'Remuneración del cargo al cese'
 

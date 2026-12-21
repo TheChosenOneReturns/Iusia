@@ -1,5 +1,6 @@
 import { expect, type Page } from './fixtures'
 import request from '../../../contracts/ejemplos/encuadre.solicitud.json' with { type: 'json' }
+import twoRegimesRequest from '../../../contracts/ejemplos/encuadre-dos-regimenes.solicitud.json' with { type: 'json' }
 import { archivoDePlanilla } from './planilla'
 import { pickActivity } from './regimenesDiferenciales'
 
@@ -41,6 +42,41 @@ export async function compareRegimes(page: Page) {
   await expect(page.getByText(/^Se cumplen los requisitos de 2 vías\. La que más paga es la jubilación del régimen docente, con \$ 1\.312\.000,00\.$/)).toBeVisible()
   await expect(page.getByRole('article', { name: 'Régimen docente' })).toContainText('La que más paga')
   await expect(page.getByRole('article', { name: 'Jubilación ordinaria del régimen general' })).toContainText('$ 788.182,22')
+  return response
+}
+
+/** T-189: investigador y docente universitario a la vez. Las vías no cambian y el reclamo va aparte. Datos ficticios. */
+export async function compareTwoRegimes(page: Page) {
+  const input = twoRegimesRequest.value
+  await page.goto('/caso')
+  await page.getByLabel(/^Período de alta/).fill(input.periodo_alta)
+  await page.getByLabel(/^Fecha de cese/).fill(input.fecha_cese)
+  await page.getByLabel(/^Sexo a efectos/).selectOption(input.afiliado.sexo)
+  await page.getByLabel(/^Fecha de nacimiento/).fill(input.afiliado.fecha_nacimiento)
+  await page.getByRole('button', { name: 'Continuar' }).click()
+  await (await archivoDePlanilla(page, 'servicios')).setInputFiles({
+    name: 'servicios-ficticios.csv', mimeType: 'text/csv',
+    buffer: Buffer.from(['desde;hasta;tipo;con_aportes;regimen_especial;frente_a_alumnos',
+      ...input.servicios.map((s) => [s.desde, s.hasta, s.tipo, 'sí', s.regimen_especial, s.frente_a_alumnos ? 'sí' : ''].join(';'))].join('\n')),
+  })
+  await expect(page.getByRole('group', { name: 'Servicio 2', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Continuar' }).click()
+  await page.getByLabel('Simular con promedio ya actualizado').check()
+  await page.getByLabel(/^Promedio actualizado/).fill('2500000')
+  await page.getByRole('button', { name: 'Revisar solicitud' }).click()
+  await page.getByRole('link', { name: /^Compará todas las vías/ }).click()
+
+  const investigador = page.getByRole('group', { name: 'Investigador', exact: true })
+  await investigador.getByLabel(/^Remuneración del cargo al cese/).fill('3000000')
+  await investigador.getByLabel(/^¿Los 5 años previos/).selectOption('si')
+  await page.getByRole('group', { name: 'Docente universitario', exact: true }).getByLabel(/^Remuneración del cargo al cese/).fill('1200000')
+  const waiting = page.waitForResponse((response) => response.url().endsWith('/v1/encuadre') && response.request().method() === 'POST')
+  await page.getByRole('button', { name: 'Comparar regímenes' }).click()
+  const response = await waiting
+  const reclamo = page.getByRole('region', { name: /^Reclamo posible/ })
+  await expect(reclamo).toContainText('$ 3.452.214,87')
+  await expect(reclamo).toContainText('En contra')
+  await expect(page.getByRole('article', { name: /investigad/i })).toContainText('La que más paga')
   return response
 }
 

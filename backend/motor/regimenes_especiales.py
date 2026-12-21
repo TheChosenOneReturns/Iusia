@@ -88,7 +88,8 @@ AVISO_SIMULTANEIDAD = (
     "Servicios simultáneos: la PC y la PAP no incluyen la remuneración del cargo simultáneo (Res. "
     "SSS 33/2009 anexo art. 1 inc. b); se calcularon con las remuneraciones o el promedio "
     "informados. La API no verifica que los servicios simultáneos no sean de otro régimen "
-    "especial: en ese caso no hay adicional (Ley 26.508 art. 1 inc. b)."
+    "especial: en ese caso la ley no da el adicional (Ley 26.508 art. 1 inc. b), y el encuadre "
+    "muestra el reclamo por los dos haberes."
 )
 AVISO_CARGOS_SIN_60 = (
     "Hay cargos al cese con menos de 60 meses: la base suma solo los que los tienen, como indica "

@@ -2,7 +2,7 @@
 
 Investigación del 18/12/2026, pedida por el humano: ver cómo se afectan entre sí todos los regímenes y mejorar el primer haber para que Iusia encuadre el caso según los servicios y muestre el cálculo de cada vía.
 
-**Estado al 21/12/2026.** Las seis etapas del plan están en `main` (`8d4f84a`, motor 1.15.0), salvo una combinación: la simultaneidad universitaria con otro régimen especial (sección 4). Los casos del documento se volvieron a probar ese día contra `main`. Faltan también la validación de un previsionalista ([#15](https://github.com/TheChosenOneReturns/Iusia/issues/15)) y la comparación con casos reales.
+**Estado al 21/12/2026.** Las seis etapas del plan están en `main`. La última combinación, la simultaneidad universitaria con otro régimen especial, se resolvió como reclamo posible (T-187 a T-189): la ley la niega y hay fallos que la reconocen. Los casos del documento se volvieron a probar ese día contra `main` (`8d4f84a`, motor 1.15.0). Faltan la validación de un previsionalista ([#15](https://github.com/TheChosenOneReturns/Iusia/issues/15)) y la comparación con casos reales.
 
 Complementa [regimenes-especiales.md](regimenes-especiales.md), que estudia cada régimen por separado, y [etapas-5-a-8-regimenes-especiales.md](etapas-5-a-8-regimenes-especiales.md). Las fórmulas del prorrateo están en la sección 3.2 del primero y no se repiten acá.
 
@@ -61,7 +61,7 @@ Un caso es una lista de servicios. Cada uno pertenece a una clase, y la clase de
 
 ## 4. Cómo se combina cada par
 
-«Al empezar» es lo que respondía `POST /v1/haber-inicial` el 18/12/2026, y «Ahora», lo que hace `main` al 21/12/2026. Las filas en negrita eran errores, o siguen pendientes.
+«Al empezar» es lo que respondía `POST /v1/haber-inicial` el 18/12/2026, y «Ahora», lo que hace `main` al 21/12/2026. Las filas en negrita eran errores o combinaciones que no se podían calcular.
 
 | Combinación | Qué dice la norma | Al empezar | Ahora |
 | --- | --- | --- | --- |
@@ -74,7 +74,7 @@ Un caso es una lista de servicios. Cada uno pertenece a una clase, y la clase de
 | **Docente + diferencial (con o sin comunes)** | Prorrateo con «los límites de edad y servicios» de cada régimen diferencial (Res. SSS 98/2006, art. 4 inc. 2 de la Res. SSS 33/2005) | **422** | Hecho: prorrateo de tres clases (T-166 a T-168, criterio `PRORRATEO_DOCENTE_CON_DIFERENCIALES`) |
 | **Común + universitario que no cumple** | Los servicios universitarios incompletos «serán considerados servicios comunes» y rige el régimen general (Res. SSS 33/2009, art. 1 inc. a ap. 1) | **«No cumple», el 82 % como referencia y solo la PUAM** | Hecho: la vía general en `alternativas` (T-163 a T-165) |
 | Universitario simultáneo con otro trabajo | Adicional de 2,7333 % del 82 % del mejor cargo por año simultáneo, con hasta 20 horas; la PC y la PAP excluyen esas remuneraciones (Res. SSS 33/2009, art. 1 inc. b párr. 2) | Lo calculaba sobre el régimen general (`simultaneidad`) | Igual |
-| **Universitario simultáneo con otro régimen especial** | Se liquida «conforme los requisitos y pautas de cada régimen», con la deducción sobre el haber integrado y la movilidad del régimen de mayor haber (Res. SSS 33/2009, art. 1 inc. b párr. 3) | No se podía: un régimen por solicitud | **Pendiente.** El encuadre calcula una vía por régimen y avisa que no suma los suplementos. Falta el suplemento del otro régimen más el adicional, con la deducción sobre el total |
+| **Universitario simultáneo con otro régimen especial** | Se liquida «conforme los requisitos y pautas de cada régimen», con la deducción sobre el haber integrado y la movilidad del régimen de mayor haber (Res. SSS 33/2009, art. 1 inc. b párr. 3) | No se podía: un régimen por solicitud | Hecho como reclamo (T-187 a T-189, criterio `INTEGRACION_DE_REGIMENES_ESPECIALES`). La Ley 26.508 art. 1 inc. b dice lo contrario: con servicios simultáneos en otro régimen especial la prestación «no corresponderá». El encuadre calcula una vía por régimen y, aparte, informa la suma de los dos haberes con la deducción, a favor y en contra |
 | Común + investigador, magistrado o Servicio Exterior | 30 años en cualquier régimen de la reciprocidad, con un mínimo en el cargo (Ley 22.929 arts. 3 y 4; Ley 24.018 art. 9; Ley 22.731 art. 3) | Lo calculaba, con los años en el cargo declarados | Hecho: los años salen de los servicios marcados, y lo declarado tiene prioridad (T-169 a T-171) |
 | Magistrado sin los años en el cargo | La diferencia entre el haber del art. 10 y el de la Ley 24.241, a prorrata del tiempo en el cargo (Ley 24.018 art. 10 bis) | No lo calculaba | Hecho: el suplemento va en proporción, con la edad ponderada (T-181 a T-183, criterio `PRORRATA_TEMPORE_MAGISTRADOS`) |
 | **Investigador, magistrado o Servicio Exterior + diferencial** | Los diferenciales cuentan para los 30 años de cualquier régimen. Aparte, puede convenir la vía diferencial | **422** | Hecho: cuentan para los 30 años (T-166 a T-168). El encuadre lo compara con la vía general, que usa los límites diferenciales |
@@ -111,7 +111,7 @@ El usuario carga los servicios como en la Historia Laboral y marca la clase de c
 
 ### 5.2 Pasos del cálculo
 
-1. **Cómputo por clase.** Meses con aportes de cada clase, cada día una sola vez. Un período simultáneo cuenta en la clase con requisitos propios, como ya hace el motor con los diferenciales. Entre cajas distintas, el tiempo no se suma (Decreto-Ley 9316/46 art. 2). Docente y universitario a la vez: cada uno en su régimen [criterio], y una vía por cada uno (falta sumarlos, sección 4).
+1. **Cómputo por clase.** Meses con aportes de cada clase, cada día una sola vez. Un período simultáneo cuenta en la clase con requisitos propios, como ya hace el motor con los diferenciales. Entre cajas distintas, el tiempo no se suma (Decreto-Ley 9316/46 art. 2). Docente y universitario a la vez: cada uno en su régimen [criterio], y una vía por cada uno. La suma va aparte, como reclamo (sección 4).
 2. **Caja otorgante.** La que tiene más años con aportes; con empate, la que elija la persona (Ley 24.241 art. 168). Si no es ANSES, Iusia lo avisa y sigue con el cálculo como referencia.
 3. **Vías posibles.** Iusia arma las que los servicios hacen posibles:
    - jubilación ordinaria del régimen general, con todos los servicios como comunes y la compensación de 2 años de edad por 1 de servicio (art. 19);
@@ -206,7 +206,7 @@ Cada etapa lleva sus tres PR, como las anteriores: contrato, backend y pantalla.
 | 1 | La vía general como alternativa cuando no se cumple el régimen especial o diferencial. La edad avanzada y la Ley 27.675 aceptan servicios diferenciales como comunes | Errores 1 y parte del 4 | Hecha: T-163 a T-165 (#459) y T-166 a T-168 (#463) |
 | 2 | La clase de cada servicio y los años del régimen contados desde los servicios. En la pantalla, una columna «Clase» en Servicios | Prepara el 3 | Hecha: T-169 a T-171 (#467) |
 | 3 | `POST /v1/encuadre` y la pantalla «En qué régimen encuadra», con la tabla de vías y el detalle de cada una | El pedido del humano | Hecha: T-169 a T-171 (#467) |
-| 4 | Las combinaciones que daban 422: docente con diferenciales (Res. SSS 98/2006), especiales con diferenciales, Ley 27.675 con suplemento especial, simultaneidad universitaria con otro especial | Errores 2, 3 y 4 | Hecha en T-166 a T-168 (#463) y T-178 a T-180 (#479). **Falta la simultaneidad universitaria con otro especial** |
+| 4 | Las combinaciones que daban 422: docente con diferenciales (Res. SSS 98/2006), especiales con diferenciales, Ley 27.675 con suplemento especial, simultaneidad universitaria con otro especial | Errores 2, 3 y 4 | Hecha: T-166 a T-168 (#463), T-178 a T-180 (#479) y T-187 a T-189 |
 | 5 | Reciprocidad: la caja de cada servicio, la caja otorgante y el aviso cuando no es ANSES | Filas de otras cajas | Hecha: T-172 a T-174 (#471), y en el retiro y la pensión, T-175 a T-177 (#475) |
 | 6 | Pendientes de los regímenes: art. 10 bis de los magistrados, el docente sin comunes que compensa con la edad (Res. SSS 98/2006), los 12 meses en el cargo docente | Sección 7 de las etapas | Hecha: T-181 a T-186 (#487) |
 
@@ -225,11 +225,11 @@ Cada etapa lleva sus tres PR, como las anteriores: contrato, backend y pantalla.
 - `PRORRATA_TEMPORE_MAGISTRADOS` (Ley 24.018 art. 10 bis);
 - `COMPENSACION_DOCENTE_POR_EDAD` y `DOCENTE_12_MESES_EN_EL_CARGO` (Ley 24.016 arts. 2 y 4).
 
-De los que se propusieron, tres no se registraron porque no cambian una cuenta: la vía general sale de una norma expresa (Decreto 473/92 art. 2 inc. 3), y el suplemento único y que la vía que más paga no es obligatoria van como avisos del encuadre. `SIMULTANEIDAD_DOCENTE_Y_UNIVERSITARIA` espera la combinación que falta.
+De los que se propusieron, tres no se registraron porque no cambian una cuenta: la vía general sale de una norma expresa (Decreto 473/92 art. 2 inc. 3), y el suplemento único y que la vía que más paga no es obligatoria van como avisos del encuadre. `SIMULTANEIDAD_DOCENTE_Y_UNIVERSITARIA` quedó en `INTEGRACION_DE_REGIMENES_ESPECIALES`, que alcanza a cualquier par con la universidad.
 
 **Lo que queda por hacer**
 
-- [ ] La simultaneidad universitaria con otro régimen especial (Res. SSS 33/2009, art. 1 inc. b párr. 3).
+- [x] La simultaneidad universitaria con otro régimen especial (Res. SSS 33/2009, art. 1 inc. b párr. 3): T-187 a T-189, como reclamo.
 - [ ] Que un previsionalista valide los criterios (#15).
 - [ ] Comparar con expedientes y liquidaciones reales, sin datos personales.
 
@@ -240,6 +240,7 @@ De los que se propusieron, tres no se registraron porque no cambian una cuenta: 
 - Si quien dejó la docencia y terminó en otra actividad cobra el suplemento sobre el cargo docente de cuando la dejó. La Res. SSS 98/2006 (inc. 3) pide el cese en el cargo docente, no que sea el último trabajo. La Res. SSS 33/2005 art. 7 habla del cargo «al cese».
 - Cómo combina ANSES los requisitos de la Ley 27.675 con los de un régimen especial para pagar el suplemento. La Res. SSS 42/2022 art. 3 dice «cuando ello sea procedente» y nada más.
 - Los convenios con cajas no adheridas. La reglamentación de la reciprocidad sí se leyó después: la Res. MTEySS 833/2006 mantiene el Decreto-Ley 9316/46 y la Res. SSS 363/81 hasta que opere el Convenio 49/05. La primera versión de este documento la citaba como 883/2006.
+- La Circular DP 54/15 de ANSES, que liquida la simultaneidad de investigadores y docentes universitarios: la nombra *Menegotto* y no se encontró publicada. De *Chambouleyron* se leyó la parte abierta en vLex, y de *Menegotto*, el resumen de un estudio jurídico.
 - Si al magistrado a prorrata se le exige el último cese en el cargo, y si el haber máximo va antes de prorratear. Iusia hace las dos cosas y lo registra en su criterio.
 - Si un período docente y universitario simultáneo cuenta en los dos regímenes.
 - Todo se probó con casos ficticios. Hace falta compararlo con expedientes reales y que un previsionalista valide los criterios de la sección 7.
@@ -252,6 +253,8 @@ Leídas el 20 y el 21/12/2026, para las etapas 4 a 6:
 - [Res. SSS 42/2022](https://www.argentina.gob.ar/normativa/nacional/norma-376498/texto): arts. 1 a 4.
 - [Res. SSS 10/2020](https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-10-2020-337512/actualizacion): anexo I pt. 4, la prorrata tempore.
 - [Ley 24.016](https://www.argentina.gob.ar/normativa/nacional/norma-415/texto): arts. 2 a 4.
+- [Ley 26.508](https://www.argentina.gob.ar/normativa/nacional/ley-26508-157398/texto) art. 1 incs. b e i, y el Decreto 1175/2009, que no observó esas frases.
+- CF Mendoza, Sala B, [*Chambouleyron, Jorge Luis c/ ANSES*](https://ar.vlex.com/vid/chambouleyron-jorge-luis-c-916020559), FMZ 6142/2020, 05/12/2022; CF Mar del Plata, [*Menegotto, Andrea Cecilia c/ ANSeS*](https://www.estudioalvarezg.com/2026/07/Juris-2026-Menegotto-Andrea-Cecilia.html), 19670/2023, 03/03/2026. Copias no oficiales.
 - Circular PREV-11-51/16 de ANSES, en una [copia archivada](https://web.archive.org/web/2024id_/http://www.unterseccionalroca.org.ar/imagenes/documentos/leg/Circular%20%20prev%2011-51-16%20%28ANSES%20-%20DECRETO%20137-05%29.pdf) del sindicato UNTER, que ya no tiene el original en línea.
 
 Leídas el 18/12/2026:

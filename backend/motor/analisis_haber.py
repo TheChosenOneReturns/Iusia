@@ -71,8 +71,8 @@ NOTA_DIFERENCIALES_COMUNES = (
 )
 NOTA_ART_10_BIS = (
     "A quien no reúne los años en el cargo, la Ley 24.018 art. 10 bis le reconoce la diferencia "
-    "con el haber del régimen, en proporción a ese tiempo. Este importe no la incluye: Iusia "
-    "todavía no la calcula."
+    "con el haber del régimen, en proporción a ese tiempo. Iusia la calcula si se cumplen los "
+    "demás requisitos del régimen; este importe no la incluye."
 )
 NOTA_REMUNERACIONES_SIMULTANEAS = (
     "El promedio sale de las remuneraciones o del importe cargados. Si no incluyen las del cargo "

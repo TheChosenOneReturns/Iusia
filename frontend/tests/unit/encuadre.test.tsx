@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ejemploResultado from '../../../contracts/ejemplos/encuadre.resultado.json'
 import ejemploSolicitud from '../../../contracts/ejemplos/encuadre.solicitud.json'
+import ejemploDosRegimenes from '../../../contracts/ejemplos/encuadre-dos-regimenes.resultado.json'
 import { apiClient } from '../../src/api/client'
 import { serviceSchema } from '../../src/features/caso/caseDraft'
 import { importServiceRows } from '../../src/features/caso/historyCsv'
@@ -33,6 +34,7 @@ const { regimenes, ...comun } = ejemploSolicitud.value
 const caso = { ...comun, prestacion: 'jubilacion_ordinaria' } as Caso
 const resultado = ejemploResultado.value as unknown as EncuadreResultado
 const [docente, general] = resultado.vias
+const dosRegimenes = ejemploDosRegimenes.value as unknown as EncuadreResultado
 const responder = (value: unknown) => vi.mocked(apiClient.POST).mockResolvedValue(value as never)
 
 beforeEach(() => { vi.mocked(apiClient.POST).mockReset(); calculateInitial.mockReset() })
@@ -135,6 +137,29 @@ describe('La pantalla', () => {
     expect(within(screen.getByRole('article', { name: 'Jubilación ordinaria del régimen general' })).queryByText('La que más paga')).not.toBeInTheDocument()
     expect(within(screen.getByRole('list', { name: 'Servicios por clase' })).getAllByRole('listitem').map((x) => x.textContent))
       .toEqual(['Docente · 12 años', 'Tareas penosas o insalubres · 10 años', 'Comunes · 8 años'])
+  })
+
+  it('informa aparte el reclamo por dos regímenes, con lo que hay en contra (T-189)', async () => {
+    responder({ data: dosRegimenes })
+    const { user } = mostrar(conCaso())
+    await user.click(screen.getByRole('button', { name: 'Comparar regímenes' }))
+
+    const reclamo = await screen.findByRole('region', { name: /^Reclamo posible/ })
+    for (const importe of ['$ 2.550.000,00', '$ 984.000,00', '$ 81.785,13', '$ 3.452.214,87', '+ $ 902.214,87']) {
+      expect(within(reclamo).getAllByText(importe).length).toBeGreaterThan(0)
+    }
+    expect(within(reclamo).getByText('En contra').nextElementSibling).toHaveTextContent('Ley 26.508 art. 1 inc. b')
+    expect(within(reclamo).getByText(/El último cese no fue en la universidad/)).toBeInTheDocument()
+    // No es una vía: la que más paga sigue siendo la del investigador.
+    expect(within(screen.getByRole('article', { name: /investigad/i })).getByText('La que más paga')).toBeInTheDocument()
+  })
+
+  it('sin dos regímenes simultáneos no hay reclamo', async () => {
+    responder({ data: resultado })
+    const { user } = mostrar(conCaso())
+    await user.click(screen.getByRole('button', { name: 'Comparar regímenes' }))
+    await screen.findByText(resultado.resumen)
+    expect(screen.queryByText(/^Reclamo posible/)).not.toBeInTheDocument()
   })
 
   it('elegir una vía calcula su solicitud y la deja como el caso en curso', async () => {
