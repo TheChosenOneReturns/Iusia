@@ -3241,6 +3241,11 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-21 · antigravity/e3-05-tramos-excepciones · E3-01, E3-03 y E3-05 (consolidación a main y relevo para Claude)
+
+- **Consolidación.** Las tres entradas de abajo (`E3-01`, `E3-03`, `E3-05`, registradas inicialmente en local) se integran juntas en un único PR desde `antigravity/e3-05-tramos-excepciones` sobre `926168b`, con **0 cambios** en `backend/`, `contracts/` ni `frontend/src/lib/casos/contenido.ts`.
+- **Bundle y relevo para Claude.** `dist/assets/index-BaDbEZTh.js` quedó en **499,83 kB** (`488,12 KiB`, < 500 kB; próximo agregado al marco principal requiere diferir o sacar peso). Relevo UTC consolidado (ordena último frente a `2026-12-21-2007-E3-01.md`): [2026-12-21-2323-E3-relevo.md](docs/plan-maestro/relevos/2026-12-21-2323-E3-relevo.md). Siguiente paso recomendado para Claude: verificación cruzada `POST /v1/comparativo` vs `POST /v1/liquidacion` en `backend/tests/test_comparativo.py` (`03-escenarios.md` §Pruebas) y análisis backend/contrato de `E3-04` (respetando criterios pendientes de `E1-04`, `E2-07`, `B09`, `B10` y el pedido abierto `T11`/`B16`).
+
 ### 2026-12-21 · antigravity/e3-05-tramos-excepciones · E3-05 (local, sin PR ni push)
 
 - **E3-05.** Apilada sobre `antigravity/e3-03-cobros-diferencias` (`0db166f`), sin cambios en `backend/`, `contracts/` ni `contenido.ts`.
