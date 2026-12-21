@@ -1,5 +1,5 @@
 {
-  "summary": "Registro vigente: 70 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
+  "summary": "Registro vigente: 71 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
   "value": {
     "criterios": [
       {
@@ -153,6 +153,15 @@
         "norma": "Ley 24.016 art. 4 · Res. SSS 33/2005 art. 7",
         "estado": "pendiente",
         "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-105932/actualizacion",
+        "issue": 15
+      },
+      {
+        "id": "INTEGRACION_DE_REGIMENES_ESPECIALES",
+        "nombre": "Los haberes de dos regímenes especiales simultáneos",
+        "descripcion": "Si el docente universitario trabajó a la vez en otro régimen especial y cumple los dos, el encuadre informa aparte el reclamo por la suma de los dos haberes, con la deducción del art. 9 de la Ley 24.463. No cambia ninguna vía: la Ley 26.508 lo niega, la Res. SSS 33/2009 lo admite y dos cámaras federales lo reconocieron a investigadores.",
+        "norma": "Res. SSS 33/2009 anexo art. 1 inc. b · Ley 26.508 art. 1 incs. b e i",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-33-2009-160604/actualizacion",
         "issue": 15
       },
       {

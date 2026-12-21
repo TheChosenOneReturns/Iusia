@@ -1,0 +1,412 @@
+{
+  "summary": "Dorado: cada régimen por separado y, aparte, el reclamo por los dos haberes con la deducción",
+  "value": {
+    "periodo_alta": "2026-11",
+    "meses_con_aportes": 432,
+    "clases": [
+      {
+        "clase": "especial",
+        "regimen": "docente_universitario",
+        "meses": 312
+      },
+      {
+        "clase": "especial",
+        "regimen": "investigador",
+        "meses": 432
+      }
+    ],
+    "vias": [
+      {
+        "codigo": "investigador",
+        "prestacion": "jubilacion_ordinaria",
+        "regimen": "investigador",
+        "disponible": true,
+        "haber": "2550000.00",
+        "total_mensual": "2550000.00",
+        "requisitos": [
+          {
+            "requisito": "Edad",
+            "cumple": true,
+            "detalle": "66 años al cese; se exigen 65 (varón)."
+          },
+          {
+            "requisito": "Servicios con aportes",
+            "cumple": true,
+            "detalle": "36 años; se exigen 30."
+          },
+          {
+            "requisito": "Servicios en investigación",
+            "cumple": true,
+            "detalle": "36 años, 36 continuos; se exigen 15 continuos o 20 discontinuos."
+          },
+          {
+            "requisito": "Últimos 5 años en el país",
+            "cumple": true,
+            "detalle": "Los 5 años previos al cese fueron en el país."
+          },
+          {
+            "requisito": "Cese en la investigación",
+            "cumple": true,
+            "detalle": "Cesó en la actividad de investigación."
+          }
+        ],
+        "a_confirmar": [],
+        "faltan": [],
+        "notas": [
+          "Paga el haber general más un suplemento hasta el 85 % del cargo.",
+          "Los años del régimen salen de los servicios marcados: 36 años, 36 seguidos."
+        ],
+        "norma": "Ley 22.929 art. 5",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-47999/actualizacion",
+        "solicitud": {
+          "criterio_actualizacion": "oficial",
+          "periodo_alta": "2026-11",
+          "fecha_cese": "2026-10-31",
+          "afiliado": {
+            "sexo": "varon",
+            "fecha_nacimiento": "1960-03-10"
+          },
+          "servicios": [
+            {
+              "desde": "1990-11-01",
+              "hasta": "2026-10-31",
+              "tipo": "dependencia",
+              "con_aportes": true,
+              "regimen_especial": "investigador"
+            },
+            {
+              "desde": "2000-03-01",
+              "hasta": "2026-02-28",
+              "tipo": "dependencia",
+              "con_aportes": true,
+              "regimen_especial": "docente_universitario",
+              "frente_a_alumnos": true
+            }
+          ],
+          "promedio_actualizado": "2500000.00",
+          "prestacion": "jubilacion_ordinaria",
+          "regimen": "investigador",
+          "regimen_especial": {
+            "anios_servicios_regimen": 36,
+            "anios_continuos_regimen": 36,
+            "ultimo_cese_en_regimen": true,
+            "remuneracion_cargo": "3000000.00",
+            "ultimos_cinco_anios_en_el_pais": true
+          }
+        }
+      },
+      {
+        "codigo": "general",
+        "prestacion": "jubilacion_ordinaria",
+        "regimen": "general",
+        "disponible": true,
+        "haber": "1553182.22",
+        "total_mensual": "1553182.22",
+        "requisitos": [
+          {
+            "requisito": "Edad",
+            "cumple": true,
+            "detalle": "66 años al cese; se exigen 65 (varón)."
+          },
+          {
+            "requisito": "Servicios con aportes",
+            "cumple": true,
+            "detalle": "36 años; se exigen 30."
+          }
+        ],
+        "a_confirmar": [],
+        "faltan": [],
+        "notas": [
+          "La PBU entra completa y el haber genera derecho a pensión."
+        ],
+        "norma": "Ley 24.241 arts. 17, 19 y 20",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion",
+        "solicitud": {
+          "criterio_actualizacion": "oficial",
+          "periodo_alta": "2026-11",
+          "fecha_cese": "2026-10-31",
+          "afiliado": {
+            "sexo": "varon",
+            "fecha_nacimiento": "1960-03-10"
+          },
+          "servicios": [
+            {
+              "desde": "1990-11-01",
+              "hasta": "2026-10-31",
+              "tipo": "dependencia",
+              "con_aportes": true,
+              "regimen_especial": "investigador"
+            },
+            {
+              "desde": "2000-03-01",
+              "hasta": "2026-02-28",
+              "tipo": "dependencia",
+              "con_aportes": true,
+              "regimen_especial": "docente_universitario",
+              "frente_a_alumnos": true
+            }
+          ],
+          "promedio_actualizado": "2500000.00",
+          "prestacion": "jubilacion_ordinaria"
+        }
+      },
+      {
+        "codigo": "docente_universitario",
+        "prestacion": "jubilacion_ordinaria",
+        "regimen": "docente_universitario",
+        "disponible": false,
+        "haber": "1553182.22",
+        "total_mensual": "1553182.22",
+        "requisitos": [
+          {
+            "requisito": "Edad",
+            "cumple": true,
+            "detalle": "66 años al cese; se exigen 65 (varón)."
+          },
+          {
+            "requisito": "Servicios docentes universitarios",
+            "cumple": true,
+            "detalle": "26 años; se exigen 25."
+          },
+          {
+            "requisito": "Servicios frente a alumnos",
+            "cumple": true,
+            "detalle": "26 años; se exigen 10."
+          },
+          {
+            "requisito": "Último cese en la universidad",
+            "cumple": false,
+            "detalle": "El último cese no fue en la universidad; la Ley 26.508 lo exige."
+          }
+        ],
+        "a_confirmar": [],
+        "faltan": [],
+        "notas": [
+          "Paga el haber general más un suplemento hasta el 82 % del cargo.",
+          "Los años del régimen salen de los servicios marcados: 26 años, 26 frente a alumnos."
+        ],
+        "norma": "Ley 26.508 art. 1 · Res. SSS 33/2009 anexo art. 1 inc. b",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-33-2009-160604/actualizacion",
+        "solicitud": {
+          "criterio_actualizacion": "oficial",
+          "periodo_alta": "2026-11",
+          "fecha_cese": "2026-10-31",
+          "afiliado": {
+            "sexo": "varon",
+            "fecha_nacimiento": "1960-03-10"
+          },
+          "servicios": [
+            {
+              "desde": "1990-11-01",
+              "hasta": "2026-10-31",
+              "tipo": "dependencia",
+              "con_aportes": true,
+              "regimen_especial": "investigador"
+            },
+            {
+              "desde": "2000-03-01",
+              "hasta": "2026-02-28",
+              "tipo": "dependencia",
+              "con_aportes": true,
+              "regimen_especial": "docente_universitario",
+              "frente_a_alumnos": true
+            }
+          ],
+          "promedio_actualizado": "2500000.00",
+          "prestacion": "jubilacion_ordinaria",
+          "regimen": "docente_universitario",
+          "regimen_especial": {
+            "anios_servicios_regimen": 26,
+            "anios_frente_a_alumnos": 26,
+            "ultimo_cese_en_regimen": false,
+            "remuneracion_cargo": "1200000.00"
+          }
+        }
+      },
+      {
+        "codigo": "edad_avanzada",
+        "prestacion": "edad_avanzada",
+        "regimen": "general",
+        "disponible": false,
+        "haber": "1492227.55",
+        "total_mensual": "1492227.55",
+        "requisitos": [
+          {
+            "requisito": "Edad",
+            "cumple": false,
+            "detalle": "66 años al cese; se exigen 70 (edad avanzada)."
+          },
+          {
+            "requisito": "Servicios con aportes",
+            "cumple": true,
+            "detalle": "36 años; se exigen 10."
+          },
+          {
+            "requisito": "Aportes recientes",
+            "cumple": true,
+            "detalle": "8 años con aportes en los 8 años previos al cese; se exigen 5."
+          }
+        ],
+        "a_confirmar": [],
+        "faltan": [],
+        "notas": [
+          "La PBU entra al 70 % (art. 34 bis ap. 3); la PC y la PAP, completas.",
+          "Es incompatible con cualquier jubilación, pensión o retiro, salvo que opte por esta (art. 34 bis ap. 4)."
+        ],
+        "norma": "Ley 24.241 art. 34 bis",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-24241-639/actualizacion",
+        "solicitud": {
+          "criterio_actualizacion": "oficial",
+          "periodo_alta": "2026-11",
+          "fecha_cese": "2026-10-31",
+          "afiliado": {
+            "sexo": "varon",
+            "fecha_nacimiento": "1960-03-10"
+          },
+          "servicios": [
+            {
+              "desde": "1990-11-01",
+              "hasta": "2026-10-31",
+              "tipo": "dependencia",
+              "con_aportes": true,
+              "regimen_especial": "investigador"
+            },
+            {
+              "desde": "2000-03-01",
+              "hasta": "2026-02-28",
+              "tipo": "dependencia",
+              "con_aportes": true,
+              "regimen_especial": "docente_universitario",
+              "frente_a_alumnos": true
+            }
+          ],
+          "promedio_actualizado": "2500000.00",
+          "prestacion": "edad_avanzada"
+        }
+      },
+      {
+        "codigo": "puam",
+        "prestacion": "puam",
+        "disponible": true,
+        "haber": "355326.77",
+        "requisitos": [
+          {
+            "requisito": "Edad",
+            "cumple": true,
+            "detalle": "66 años al 31/10/2026; se exigen 65 (Ley 27.260 art. 13)."
+          }
+        ],
+        "a_confirmar": [
+          "Residencia: sin plazo para quien es argentino nativo o por opción; 10 años de residencia legal antes de la solicitud si es naturalizado; 20 años si es extranjero, 10 de ellos inmediatamente anteriores (art. 13 inc. 1). Después hay que mantener la residencia en el país (inc. 5).",
+          "Otras prestaciones: falta saber si cobra una jubilación, una pensión o un retiro, o si tiene derecho a una aunque no la cobre. Cuentan las contributivas y las no contributivas, también las de cajas provinciales, municipales y profesionales (art. 13 inc. 2 y Decreto 110/2018, anexo II art. 1).",
+          "Desempleo: no cobrar la prestación por desempleo (art. 13 inc. 3).",
+          "Trabajo: no trabajar en relación de dependencia ni por cuenta propia. La excepción es el monotributo con inscripción en el Registro Nacional de Efectores de Desarrollo Local y Economía Social (art. 16, texto según la Ley 27.467).",
+          "Evaluación de ANSES: socioeconómica y patrimonial, antes del otorgamiento (art. 13, último párrafo, incorporado por la Ley 27.467)."
+        ],
+        "faltan": [],
+        "notas": [
+          "Es el 80 % del haber mínimo ($ 444.158,46) y se actualiza con la movilidad (art. 14): menos que cualquier jubilación, que garantiza el haber mínimo.",
+          "No genera derecho a pensión: es personalísima (art. 15 inc. a)."
+        ],
+        "norma": "Ley 27.260 arts. 13 a 16 (texto según la Ley 27.467) · Decreto 110/2018 anexo II",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/ley-27260-263691/actualizacion"
+      }
+    ],
+    "no_aplican": [],
+    "mayor_haber": "investigador",
+    "integracion": {
+      "regimenes": [
+        {
+          "regimen": "investigador",
+          "haber_regimen": "2550000.00"
+        },
+        {
+          "regimen": "docente_universitario",
+          "haber_regimen": "984000.00"
+        }
+      ],
+      "meses_simultaneos": 312,
+      "suma": "3534000.00",
+      "deduccion": "81785.13",
+      "haber": "3452214.87",
+      "diferencia": "902214.87",
+      "respaldo": "camara_federal",
+      "a_favor": "La Res. SSS 33/2009 (anexo art. 1 inc. b, párrafo tercero) liquida cada régimen con sus requisitos y pautas, y aplica la deducción al haber integrado. Chambouleyron (Cámara Federal de Mendoza, Sala B, 05/12/2022) mandó calcular por separado los haberes de investigador y de docente universitario, y sumarlos. Menegotto (Cámara Federal de Mar del Plata, 03/03/2026) reconoció los dos regímenes con la movilidad de cada uno.",
+      "en_contra": "La Ley 26.508 art. 1 inc. b dice que la prestación por simultaneidad no corresponde si los servicios fueron simultáneos con otros de regímenes especiales, y el inc. i encuadra en el más beneficioso, sin sumar las remuneraciones de los dos. Está por encima de la resolución.",
+      "notas": [
+        "El último cese no fue en la universidad, y la Ley 26.508 lo exige. Chambouleyron no lo exigió a quien tuvo que dejar la docencia por la edad y siguió como investigador.",
+        "Menegotto descartó la deducción: sin ella serían $ 3.534.000,00.",
+        "Hay 26 años de servicios en los dos regímenes a la vez.",
+        "ANSES aplica en estos casos su Circular DP 54/15, que no se encontró publicada: el importe que liquida puede ser otro."
+      ],
+      "norma": "Res. SSS 33/2009 anexo art. 1 inc. b, párrafo tercero",
+      "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-33-2009-160604/actualizacion",
+      "trazabilidad": [
+        {
+          "paso": "Haber del régimen de investigadores",
+          "valor": "2550000.00",
+          "unidad": "pesos",
+          "formula": "85 % × $ 3.000.000,00",
+          "norma": "Ley 22.929 art. 5"
+        },
+        {
+          "paso": "Haber del régimen docente universitario",
+          "valor": "984000.00",
+          "unidad": "pesos",
+          "formula": "82 % × $ 1.200.000,00",
+          "norma": "Ley 26.508 art. 1 · Res. SSS 33/2009 anexo art. 1 inc. b"
+        },
+        {
+          "paso": "Haber integrado",
+          "valor": "3534000.00",
+          "unidad": "pesos",
+          "formula": "$ 2.550.000,00 + $ 984.000,00",
+          "norma": "Res. SSS 33/2009 anexo art. 1 inc. b, párrafo tercero",
+          "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-33-2009-160604/actualizacion"
+        },
+        {
+          "paso": "Deducción del art. 9 ap. 2 de la Ley 24.463",
+          "valor": "81785.13",
+          "unidad": "pesos",
+          "formula": "15 % × máx(0; $ 3.534.000,00 − $ 2.988.765,82)",
+          "norma": "Ley 24.463 art. 9 ap. 2 · Res. SSS 6/2009 art. 9 · Res. SSS 33/2009 anexo art. 1 inc. b, párrafo tercero"
+        },
+        {
+          "paso": "Haber con los dos regímenes",
+          "valor": "3452214.87",
+          "unidad": "pesos",
+          "formula": "$ 3.534.000,00 − $ 81.785,13",
+          "norma": "Res. SSS 33/2009 anexo art. 1 inc. b, párrafo tercero",
+          "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-33-2009-160604/actualizacion"
+        }
+      ]
+    },
+    "resumen": "Se cumplen los requisitos de 2 vías. La que más paga es la jubilación del régimen de investigadores, con $ 2.550.000,00.",
+    "advertencias": [
+      "La comparación es entre los haberes de cada vía en el mes de alta. Elegir es del profesional: ninguna norma leída obliga a ANSES a otorgar la que más paga.",
+      "Hay servicios en el régimen docente universitario y el régimen de investigadores. Se calcula una vía por régimen, sin sumar los suplementos: en cada una, los servicios de los otros cuentan como cualquier otro con aportes.",
+      "Usa 2 criterios de interpretación que todavía no validó un previsionalista: «Julio de 1994 entero va a la PAP» y «Los haberes de dos regímenes especiales simultáneos»."
+    ],
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "PAP_DESDE_JULIO_1994",
+        "nombre": "Julio de 1994 entero va a la PAP",
+        "descripcion": "Los servicios hasta el 30/06/1994 cuentan para la PC y desde el 01/07/1994 para la PAP, aunque el Libro I de la Ley 24.241 rige desde el 15/07/1994: los aportes son mensuales y el Decreto 679/95 cuenta la PAP desde el mes de julio de 1994 inclusive.",
+        "norma": "Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+        "estado": "pendiente",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222",
+        "issue": 15
+      },
+      {
+        "id": "INTEGRACION_DE_REGIMENES_ESPECIALES",
+        "nombre": "Los haberes de dos regímenes especiales simultáneos",
+        "descripcion": "Si el docente universitario trabajó a la vez en otro régimen especial y cumple los dos, el encuadre informa aparte el reclamo por la suma de los dos haberes, con la deducción del art. 9 de la Ley 24.463. No cambia ninguna vía: la Ley 26.508 lo niega, la Res. SSS 33/2009 lo admite y dos cámaras federales lo reconocieron a investigadores.",
+        "norma": "Res. SSS 33/2009 anexo art. 1 inc. b · Ley 26.508 art. 1 incs. b e i",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-33-2009-160604/actualizacion",
+        "issue": 15
+      }
+    ]
+  }
+}

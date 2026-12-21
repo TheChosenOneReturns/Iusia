@@ -513,6 +513,9 @@ paths:
 
         Ninguna norma leída obliga a ANSES a otorgar la vía que más paga: `mayor_haber` informa cuál es, y elegir es del
         profesional. Cada vía tiene a lo sumo un suplemento especial.
+
+        Con servicios marcados en la universidad y en otro régimen especial a la vez, `integracion` informa el reclamo por
+        los dos haberes (T-187, ejemplo `investigador_y_universitario`). No cambia ninguna vía ni `mayor_haber`.
       requestBody:
         required: true
         content:
@@ -522,6 +525,8 @@ paths:
             examples:
               docente_y_mineria:
                 $ref: './ejemplos/encuadre.solicitud.json'
+              investigador_y_universitario:
+                $ref: './ejemplos/encuadre-dos-regimenes.solicitud.json'
       responses:
         '200':
           description: Las vías posibles, primero las que se cumplen y de mayor a menor haber.
@@ -532,6 +537,8 @@ paths:
               examples:
                 docente_y_mineria:
                   $ref: './ejemplos/encuadre.resultado.json'
+                investigador_y_universitario:
+                  $ref: './ejemplos/encuadre-dos-regimenes.resultado.json'
         '404':
           $ref: '#/components/responses/SinDatos'
         '422':
@@ -4408,6 +4415,8 @@ components:
           description: |
             La vía que se cumple, tiene su haber calculado, no tiene nada en `a_confirmar` y paga más. Falta si no hay
             ninguna. No dice que corresponda.
+        integracion:
+          $ref: '#/components/schemas/IntegracionDeRegimenes'
         resumen:
           type: string
           description: El resultado en palabras, para mostrar tal cual.
@@ -4419,6 +4428,76 @@ components:
           $ref: '#/components/schemas/Periodo'
         criterios:
           $ref: '#/components/schemas/CriteriosAplicados'
+
+    IntegracionDeRegimenes:
+      type: object
+      additionalProperties: false
+      description: |
+        Reclamo posible por los haberes de dos regímenes especiales simultáneos (T-187). Viene si hay servicios marcados a
+        la vez en `docente_universitario` y en otro régimen especial, los dos cumplen sus requisitos (el último cese en la
+        universidad no lo impide: una nota lo dice), los dos tienen su base y sumarlos mejora la mejor de las dos vías.
+        Falta con `simultaneidad` o con la prorrata tempore del magistrado. Si hay más de un régimen simultáneo, es el que
+        más paga.
+
+        haber = haber del otro régimen + haber universitario − la deducción del art. 9 ap. 2 de la Ley 24.463 sobre la suma
+        (Res. SSS 33/2009 anexo art. 1 inc. b, párrafo tercero; CF Mendoza, Sala B, *Chambouleyron*, 05/12/2022). La Ley
+        26.508 art. 1 incs. b e i dice lo contrario, y por eso `en_contra` viene siempre. Es un criterio pendiente
+        (`INTEGRACION_DE_REGIMENES_ESPECIALES`).
+      required: [regimenes, meses_simultaneos, suma, deduccion, haber, diferencia, respaldo, a_favor, en_contra, notas, norma, fuente_url, trazabilidad]
+      properties:
+        regimenes:
+          type: array
+          minItems: 2
+          maxItems: 2
+          description: Primero el otro régimen y después `docente_universitario`.
+          items:
+            type: object
+            additionalProperties: false
+            required: [regimen, haber_regimen]
+            properties:
+              regimen:
+                type: string
+                enum: [docente, docente_universitario, investigador, magistrado, servicio_exterior]
+              haber_regimen:
+                $ref: '#/components/schemas/Monto'
+                description: El de su vía, porcentaje × base con su límite. No tiene PBU, PC ni PAP.
+        meses_simultaneos:
+          type: integer
+          minimum: 1
+          description: Meses con aportes en los dos regímenes a la vez, de los servicios marcados.
+        suma:
+          $ref: '#/components/schemas/Monto'
+          description: Los dos haberes, sin la deducción.
+        deduccion:
+          $ref: '#/components/schemas/Monto'
+          description: 15 % de lo que la suma pasa del haber máximo, o la escala anterior a 03/2009. "0.00" si no lo pasa.
+        haber:
+          $ref: '#/components/schemas/Monto'
+          description: suma − deduccion.
+        diferencia:
+          $ref: '#/components/schemas/Monto'
+          description: haber − el haber de la mejor de esas dos vías. Siempre positiva.
+        respaldo:
+          type: string
+          enum: [camara_federal]
+        a_favor:
+          type: string
+        en_contra:
+          type: string
+        notas:
+          type: array
+          items:
+            type: string
+          description: Lo que cambia en este caso, para mostrar tal cual.
+        norma:
+          type: string
+        fuente_url:
+          type: string
+          format: uri
+        trazabilidad:
+          type: array
+          items:
+            $ref: '#/components/schemas/Paso'
 
     CodigoDeVia:
       type: string

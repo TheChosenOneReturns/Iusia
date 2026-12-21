@@ -1,0 +1,45 @@
+{
+  "summary": "Dorado (datos ficticios): investigador de 66 años que fue a la vez docente universitario 26 años y cesó último en la investigación",
+  "value": {
+    "periodo_alta": "2026-11",
+    "fecha_cese": "2026-10-31",
+    "criterio_actualizacion": "oficial",
+    "afiliado": {
+      "sexo": "varon",
+      "fecha_nacimiento": "1960-03-10"
+    },
+    "servicios": [
+      {
+        "desde": "1990-11-01",
+        "hasta": "2026-10-31",
+        "tipo": "dependencia",
+        "con_aportes": true,
+        "regimen_especial": "investigador"
+      },
+      {
+        "desde": "2000-03-01",
+        "hasta": "2026-02-28",
+        "tipo": "dependencia",
+        "con_aportes": true,
+        "regimen_especial": "docente_universitario",
+        "frente_a_alumnos": true
+      }
+    ],
+    "promedio_actualizado": "2500000.00",
+    "regimenes": [
+      {
+        "regimen": "investigador",
+        "datos": {
+          "remuneracion_cargo": "3000000.00",
+          "ultimos_cinco_anios_en_el_pais": true
+        }
+      },
+      {
+        "regimen": "docente_universitario",
+        "datos": {
+          "remuneracion_cargo": "1200000.00"
+        }
+      }
+    ]
+  }
+}
