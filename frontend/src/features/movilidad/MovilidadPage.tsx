@@ -31,6 +31,11 @@ import { zonasAustrales, type ZonaAustral } from '../caso/caseLabels'
 import { regimeLabels } from '../caso/specialRegime'
 import { CourtIntervals } from './CourtIntervals'
 import { MobilityResults } from './MobilityResults'
+import { ResumenExcepciones } from './ResumenExcepciones'
+import { resumenExcepcionesMovilidad } from './excepcionesCalculo'
+import { siguienteMes } from './tramosTimeline'
+import { registrarCambioSupuesto, restaurarVersionSupuesto, type VersionSupuestos } from './versionesSupuestos'
+import { useSession } from '../../lib/casos/session'
 import { cargoDelCese, leerRegimenMovil, regimenMovilVacio, useSerieDelCargo, type RegimenMovilDraft } from './regimenMovil'
 import { RegimenMovilFields } from './RegimenMovilFields'
 import { usePreviousResult } from '../../lib/useChangedCells'
@@ -91,9 +96,35 @@ function aplicarPropuestaMovilidad(current: Draft, propuesta: PropuestaMovilidad
   }
 }
 
+type SupuestosMovilidad = Pick<Draft, 'tramos_sentencia' | 'treinta_anios_efectivos' | 'minimo_garantizado' | 'zona_austral' | 'especial'>
+
+const CLAVES_SUPUESTOS_MOVILIDAD: readonly (keyof SupuestosMovilidad)[] = [
+  'tramos_sentencia', 'treinta_anios_efectivos', 'minimo_garantizado', 'zona_austral', 'especial',
+]
+
+function supuestosDeMovilidad(draft: Draft): SupuestosMovilidad {
+  return {
+    tramos_sentencia: draft.tramos_sentencia ?? [],
+    treinta_anios_efectivos: draft.treinta_anios_efectivos ?? false,
+    minimo_garantizado: draft.minimo_garantizado ?? false,
+    zona_austral: draft.zona_austral ?? '',
+    especial: draft.especial ?? regimenMovilVacio,
+  }
+}
+
+const ETIQUETAS_SUPUESTOS_MOVILIDAD: Record<keyof SupuestosMovilidad, string> = {
+  tramos_sentencia: 'Tramos de sentencia',
+  treinta_anios_efectivos: 'Suplemento 82 % SMVM',
+  minimo_garantizado: 'Haber mínimo garantizado',
+  zona_austral: 'Zona austral',
+  especial: 'Movilidad de régimen especial',
+}
+
 export function MovilidadPage() {
   const { state, key: locationKey } = useLocation()
   const store = useCaseStore()
+  const session = useSession()
+  const autor = session.sesion?.usuario.nombre ?? 'Sesión actual'
   const { registrar: anotar, registros } = useTraspasos()
   const handoff = state as MovilidadHandoff | null
   const propuestaHandoff = propuestaMovilidadDesdeHandoff(handoff)
@@ -108,6 +139,9 @@ export function MovilidadPage() {
     minimo_garantizado: false,
     especial: regimenMovilVacio,
   }))
+  const [versiones, setVersiones] = useCaseField<VersionSupuestos<SupuestosMovilidad>[]>('movilidad.versiones', () => [])
+  const [avisoRestauracion, setAvisoRestauracion] = useState('')
+  const rondaNueva = useRef(true)
   const [serie, setSerie] = useSerieDelCargo()
   const [calculo] = useCaseField<InitialCalculation | undefined>('haber.calculo', undefined)
   const [saved, setSaved] = useCaseField<SavedMovement | undefined>('movilidad.resultado', undefined)
@@ -146,6 +180,7 @@ export function MovilidadPage() {
       if (!shown) return
       setSaved({ legal: legal.data, judicial: judicial?.data })
       setSolicitud(body)
+      rondaNueva.current = true
       markStage('movilidad', '/movilidad', shown.version_datos)
     },
   })
@@ -159,12 +194,41 @@ export function MovilidadPage() {
   const especial = draft.especial ?? regimenMovilVacio
   const errorLegal = especial.regimen ? 'Con la movilidad general' : 'Criterio legal'
   const errorJudicial = especial.regimen ? 'Con la movilidad del régimen' : 'Con tramos de sentencia'
+  const excepciones = useMemo(
+    () => resumenExcepcionesMovilidad(draft, { serieCargoCount: serie.length, versiones }),
+    [draft, serie.length, versiones],
+  )
+  const ventanaTramos = useMemo(
+    () => ({
+      desde: draft.periodo_base ? siguienteMes(draft.periodo_base) : undefined,
+      hasta: draft.periodo_hasta || undefined,
+    }),
+    [draft.periodo_base, draft.periodo_hasta],
+  )
 
   useEffect(() => {
     if (Object.keys(errors).length > 0) validation.current?.focus()
   }, [errors])
 
   function edit(change: Partial<Draft>) {
+    const claveSupuesto = CLAVES_SUPUESTOS_MOVILIDAD.find((clave) => clave in change)
+    if (claveSupuesto) {
+      const anterior = supuestosDeMovilidad(draft)
+      const actual = supuestosDeMovilidad({ ...draft, ...change })
+      const siguientes = registrarCambioSupuesto(versiones, {
+        clave: claveSupuesto,
+        resumenCambio: `Antes de cambiar «${ETIQUETAS_SUPUESTOS_MOVILIDAD[claveSupuesto]}»`,
+        anterior,
+        actual,
+        autor,
+        nuevaRonda: rondaNueva.current,
+      })
+      if (siguientes !== versiones) {
+        setVersiones(siguientes)
+        rondaNueva.current = false
+        setAvisoRestauracion('')
+      }
+    }
     setDraft((previous) => {
       const next = { ...previous, ...change }
       if (previous.origen && ('haber' in change || 'periodo_base' in change)) {
@@ -173,6 +237,18 @@ export function MovilidadPage() {
       }
       return next
     })
+    setErrors({})
+    calculation.reset()
+    setSaved(undefined)
+  }
+
+  function restaurarVersion(id: number) {
+    const restaurada = restaurarVersionSupuesto(versiones, id, { actual: supuestosDeMovilidad(draft), autor })
+    if (!restaurada) return
+    setVersiones(restaurada.historial)
+    setDraft((previous) => ({ ...previous, ...restaurada.datos }))
+    setAvisoRestauracion('Se restauró la versión previa de los supuestos. El haber de partida y los períodos se conservaron.')
+    rondaNueva.current = true
     setErrors({})
     calculation.reset()
     setSaved(undefined)
@@ -312,7 +388,15 @@ export function MovilidadPage() {
 
         <CourtIntervals intervals={draft.tramos_sentencia} errors={errors} disabled={calculation.isPending}
           description="Si tenés una sentencia, agregá los períodos y fórmulas que indica para compararlos con el criterio legal."
+          ventana={ventanaTramos}
           onChange={(tramos_sentencia) => edit({ tramos_sentencia })} />
+
+        <ResumenExcepciones
+          resumen={excepciones}
+          versiones={versiones}
+          onRestaurarVersion={restaurarVersion}
+          avisoRestauracion={avisoRestauracion}
+        />
 
         <div role="status" className={!(legalError || courtError) ? 'sr-only' : isNoData(legalError, courtError) ? 'no-data-region' : 'callout-banner is-danger'}>
           {isNoData(legalError, courtError) ? (
@@ -337,6 +421,7 @@ export function MovilidadPage() {
 
       {base && (
         <MobilityResults legal={legal} judicial={judicial} focusResult={!courtError && !calculation.isIdle} previous={previousScenarios}
+          excepciones={excepciones}
           anchorPeriod={handoff?.anclar}
           next={(
             <NextStep to="/liquidacion" label="Liquidar la sentencia"

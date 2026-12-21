@@ -82,8 +82,8 @@ export const courtIntervalSchema = z.object({
 }).superRefine(({ desde, hasta, formula, norma, fuente, ajustes }, context) => {
   if (formula === 'badaro') {
     const message = 'Badaro rige solo entre 01/2002 y 12/2006.'
-    if (desde < badaroRange.desde) context.addIssue({ code: z.ZodIssueCode.custom, path: ['desde'], message })
-    if (hasta > badaroRange.hasta) context.addIssue({ code: z.ZodIssueCode.custom, path: ['hasta'], message })
+    if (desde < badaroRange.desde || desde > badaroRange.hasta) context.addIssue({ code: z.ZodIssueCode.custom, path: ['desde'], message })
+    if (hasta < badaroRange.desde || hasta > badaroRange.hasta) context.addIssue({ code: z.ZodIssueCode.custom, path: ['hasta'], message })
   }
   if (formula !== 'titulo') return
   const rule = titleRuleSchema.safeParse({ norma: norma ?? '', fuente: fuente ?? '', ajustes: ajustes ?? [] })

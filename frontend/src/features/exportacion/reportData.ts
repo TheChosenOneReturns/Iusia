@@ -11,6 +11,7 @@ import { tasasInteres } from '../intereses/tasasInteres'
 import { nombresDeEscenarios } from '../movilidad/movementDraft'
 import { criteriosDeEscenarios, revisionDe, sinRegistro, type Escenario } from '../../lib/criterios'
 import { comparisonAmounts, type InitialCalculation } from '../haber-inicial/initialCalculation'
+import type { ResumenSerieCobros } from '../liquidacion/serieCobros'
 
 type DecimalCell = { decimal: string; format: string }
 type Cell = string | number | DecimalCell
@@ -351,25 +352,32 @@ const optionalLiquidationColumns = [
   ['pago_reconocido', 'Pago reconocido descontado'],
 ] as const satisfies readonly (readonly [keyof LiquidationMonth, string])[]
 
-function liquidationMonths(months: LiquidationMonth[]): ReportSheet {
+function liquidationMonths(months: LiquidationMonth[], serieCobros?: ResumenSerieCobros): ReportSheet {
   const optional = optionalLiquidationColumns.filter(([key]) => months.some((month) => month[key] !== undefined))
   // T-73: el aporte al INSSJP va después del total, solo si se pidió descontarlo.
   const aporte = months.some((month) => month.aporte_inssjp !== undefined)
+  const conOrigen = Boolean(serieCobros)
   return {
     name: 'Detalle mensual',
     headers: [
-      'Período', 'Percibido', ...optional.map(([, header]) => header), 'Reajustado', 'Diferencia', 'Coeficiente de interés',
+      'Período', 'Percibido', ...(conOrigen ? ['Origen del cobro'] : []), ...optional.map(([, header]) => header), 'Reajustado', 'Diferencia', 'Coeficiente de interés',
       'Intereses', 'Total', ...(aporte ? ['Aporte al INSSJP'] : []), 'Prescripto', 'Tope aplicado',
     ],
-    widths: [15, 21, ...optional.map(() => 24), 21, 20, 23, 20, 22, ...(aporte ? [20] : []), 15, 17],
-    rows: months.map((month) => [
-      month.periodo, money(month.haber_cobrado),
-      ...optional.map(([key]) => month[key] === undefined ? '' : money(month[key])),
-      money(month.haber_reajustado), money(month.diferencia),
-      decimalCell(month.coeficiente_interes), money(month.interes), money(month.total),
-      ...(aporte ? [month.aporte_inssjp === undefined ? '' : money(month.aporte_inssjp)] : []),
-      yes(month.prescripto), yes(month.tope_aplicado),
-    ]),
+    widths: [15, 21, ...(conOrigen ? [28] : []), ...optional.map(() => 24), 21, 20, 23, 20, 22, ...(aporte ? [20] : []), 15, 17],
+    rows: months.map((month) => {
+      const origen = serieCobros?.porPeriodo[month.periodo]
+      const textoOrigen = origen
+        ? (origen.detalle && origen.detalle !== origen.etiqueta ? `${origen.etiqueta} · ${origen.detalle}` : origen.etiqueta)
+        : 'Sin origen registrado'
+      return [
+        month.periodo, money(month.haber_cobrado), ...(conOrigen ? [textoOrigen] : []),
+        ...optional.map(([key]) => month[key] === undefined ? '' : money(month[key])),
+        money(month.haber_reajustado), money(month.diferencia),
+        decimalCell(month.coeficiente_interes), money(month.interes), money(month.total),
+        ...(aporte ? [month.aporte_inssjp === undefined ? '' : money(month.aporte_inssjp)] : []),
+        yes(month.prescripto), yes(month.tope_aplicado),
+      ]
+    }),
   }
 }
 
@@ -392,7 +400,11 @@ function paymentsOnAccountSheet(imputacion: NonNullable<LiquidationResult['imput
   }
 }
 
-export function liquidationReport(result: LiquidationResult, mock: boolean): WorkbookReport {
+export function liquidationReport(
+  result: LiquidationResult,
+  mock: boolean,
+  serieCobros?: ResumenSerieCobros,
+): WorkbookReport {
   return {
     filename: 'iusia-liquidacion.xlsx',
     sheets: [
@@ -407,13 +419,19 @@ export function liquidationReport(result: LiquidationResult, mock: boolean): Wor
         ...(result.totales.saldo ? [['Saldo a cobrar', money(result.totales.saldo)]] : []),
         ...(result.totales.aporte_inssjp ? [['Aporte al INSSJP', money(result.totales.aporte_inssjp)]] : []),
         ...(result.totales.neto ? [['Neto a cobrar', money(result.totales.neto)]] : []),
+        ...(serieCobros
+          ? [['Origen de la serie de cobros', `${serieCobros.etiqueta} (${serieCobros.descripcion})`]]
+          : []),
+        ...(serieCobros && serieCobros.huecos.length > 0
+          ? [['Períodos faltantes en cobros', serieCobros.huecos.join(' · ')]]
+          : []),
         ['Primer período vigente', result.prescripcion.periodo_desde],
         ['Criterio de prescripción', result.prescripcion.criterio],
         ['Tope aplicado', yes(result.tope.aplicado)],
         ['Quita máxima', percentage(result.tope.quita_maxima)],
         ['La quita alcanza el umbral', yes(result.tope.supera_umbral)],
       ], mock),
-      liquidationMonths(result.meses),
+      liquidationMonths(result.meses, serieCobros),
       ...regimeSheets(result.meses.map((month) => ({ ...month, haber: month.haber_reajustado }))),
       ...(result.imputacion_pagos ? [paymentsOnAccountSheet(result.imputacion_pagos)] : []),
       traceSheet(result.trazabilidad),

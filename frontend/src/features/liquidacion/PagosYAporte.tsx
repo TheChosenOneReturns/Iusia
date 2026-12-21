@@ -97,6 +97,9 @@ export function AporteInssjpSelector({ value, disabled, onChange }: {
           </span>
         </label>
       ))}
+      <p className="m-0 text-xs text-slate-600">
+        Otras obras sociales (como cajas provinciales) no se descuentan automáticamente en esta versión; si corresponden, revisalas por separado.
+      </p>
     </fieldset>
   )
 }

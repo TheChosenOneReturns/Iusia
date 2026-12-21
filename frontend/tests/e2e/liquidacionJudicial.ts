@@ -163,7 +163,7 @@ const trace = (page: Page) => page.getByRole('region', { name: 'Trazabilidad de 
 export async function expectLegalFloor(page: Page) {
   const table = liquidationTable(page)
   expect(await table.locator('thead th').allTextContents()).toEqual([
-    'Período', 'Percibido', 'Curva de la sentencia', 'Piso legal', 'Reajustado', 'Suplemento descontado', 'Subsidios descontados',
+    'Período', 'Percibido', 'Origen del cobro', 'Curva de la sentencia', 'Piso legal', 'Reajustado', 'Suplemento descontado', 'Subsidios descontados',
     'Diferencia', 'Coeficiente de interés', 'Intereses', 'Total', 'Condición',
   ])
   const march = table.getByRole('row', { name: /03\/2024/ })

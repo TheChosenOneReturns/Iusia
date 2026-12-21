@@ -5,6 +5,8 @@ import {
   type CourtInterval, type CourtIntervalRow, type TitleAdjustment,
 } from '../../lib/courtIntervals'
 import { CaseInput, CaseSelect, secondaryButton } from '../caso/CaseFields'
+import { TramosTimeline } from './TramosTimelinePanel'
+import type { VentanaTemporal } from './tramosTimeline'
 
 const removeButton = 'inline-flex min-h-9 items-center gap-2 justify-self-start rounded-md px-2 text-sm font-semibold text-slate-700 hover:bg-slate-100'
 
@@ -59,11 +61,12 @@ function TitleAdjustments({ prefix, tramo, adjustments, errors, onChange }: {
  * del título se cargan la regla, su fuente y los ajustes (contrato T-46). Los demás campos quedan guardados en la
  * fila si se cambia de fórmula, pero solo viajan los de la fórmula elegida.
  */
-export function CourtIntervals({ intervals, errors, disabled, description, onChange }: {
+export function CourtIntervals({ intervals, errors, disabled, description, ventana, onChange }: {
   intervals: CourtIntervalRow[]
   errors: Record<string, string>
   disabled: boolean
   description: string
+  ventana?: VentanaTemporal
   onChange: (intervals: CourtIntervalRow[]) => void
 }) {
   const prefix = useId()
@@ -132,6 +135,7 @@ export function CourtIntervals({ intervals, errors, disabled, description, onCha
       >
         <Plus aria-hidden="true" size={16} /> Agregar tramo
       </button>
+      <TramosTimeline intervals={intervals} ventana={ventana} />
     </fieldset>
   )
 }
