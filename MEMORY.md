@@ -54,7 +54,8 @@ Reglas:
   - la Ley 27.675 y la edad avanzada rechazan los regímenes especiales y los servicios diferenciales.
 - **Decisión propuesta:** `POST /v1/encuadre`, aparte de `/v1/haber-inicial`, para que los dorados no cambien y cada vía traiga su solicitud lista. Antes, la etapa 1 suma la vía general a `alternativas`.
 - **No verificado:** si ANSES tiene que otorgar la vía que más paga, la edad prorrateada con tres clases y la reglamentación vigente de la reciprocidad.
-- **Pendiente para la otra parte:** leer el documento. La pantalla de la etapa 3 es nueva («En qué régimen encuadra»).
+- **Actualización (2026-12-21):** el documento dice qué se hizo en cada etapa, con sus tareas y PR, y repite las pruebas contra `main` (`8d4f84a`). Las seis etapas están hechas salvo una combinación: la simultaneidad universitaria con otro régimen especial (Res. SSS 33/2009, art. 1 inc. b párr. 3). El encuadre calcula una vía por régimen y no suma el adicional.
+- **Pendiente para la otra parte:** leer el documento.
 
 ### 2026-12-16 · claude/t140-backend-varias-actividades · backend de aeronavegantes, Antártida y varias actividades (T-140, #392)
 
