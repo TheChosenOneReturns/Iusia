@@ -17,6 +17,12 @@ del Decreto 8525/68 (t.o. 1975; art. 18 en el Boletín Oficial del 10/01/1969):
 El prorrateo es «a los fines del otorgamiento del beneficio»: no reduce el 82 % del art. 4. La
 investigación está en `docs/regimenes-especiales.md`, sección 6.1.
 
+Si no hay con qué prorratear, o el prorrateo no alcanza, el exceso de edad compensa los años
+docentes que faltan, 2 por 1 (T-185). La Ley 24.016 art. 2 remite al régimen general en lo que no
+modifica, y ahí está el art. 19 de la Ley 24.241; los considerandos de la Res. SSS 98/2006 dicen
+que la ley lo permite. Ejemplo: 24 años docentes con 10 frente a alumnos y 62 de edad, un varón: 2
+años sobre los 60 compensan el que falta para 25.
+
 Si hay también servicios diferenciales (T-167), la Res. SSS 98/2006 manda tener en cuenta «los
 límites de edad y servicios» de cada régimen: cada actividad entra como una clase más, con su edad y
 sus años. Ejemplo: 8 años comunes, 12 docentes y 10 en una mina (50 años de edad y 25 de servicios)
@@ -60,6 +66,8 @@ NORMA_PRORRATEO = (
     "Ley 24.016 art. 3 · Res. SSS 33/2005 art. 4 (texto Res. SSS 98/2006) · Decreto 8525/68 "
     "art. 16 (t.o. 1975)"
 )
+NORMA_COMPENSACION = "Ley 24.016 art. 2 · Ley 24.241 art. 19 · Res. SSS 98/2006, considerandos"
+URL_RES_98_2006 = "https://www.argentina.gob.ar/normativa/nacional/norma-120052/texto"
 NORMA_BONIFICACION = (
     "Ley 24.016 art. 3, último párrafo · Res. SSS 33/2005 art. 4 (texto Res. SSS 98/2006)"
 )
@@ -86,6 +94,12 @@ AVISO_COMPENSACION = (
     "Prorrateo docente: el exceso de edad compensa {anios} de servicios (2 × 1). La Res. SSS "
     "98/2006 lo admite. El texto original de la Res. SSS 33/2005 lo negaba, y la circular "
     "PREV-11-51 de ANSES, hasta enero de 2016."
+)
+AVISO_COMPENSACION_DIRECTA = (
+    "El exceso de edad compensa {anios} de servicios docentes (2 × 1). La Ley 24.016 art. 2 remite "
+    "al régimen general, que lo admite (Ley 24.241 art. 19), y los considerandos de la Res. SSS "
+    "98/2006 lo confirman. El texto original de la Res. SSS 33/2005 lo negaba, y la circular "
+    "PREV-11-51 de ANSES, hasta enero de 2016: es un criterio pendiente de revisión (issue #15)."
 )
 AVISO_MORATORIA = (
     "Prorrateo docente: los meses de moratoria se contaron como servicios comunes. Ninguna norma "
@@ -189,6 +203,7 @@ def requisitos_docente(s: SolicitudHaberInicial) -> RequisitosPropios:
         )
 
     alcanzan = docentes.meses >= docentes.exigidos * 12
+    faltan, compensados = _compensacion(s, docentes)
     con_aportes = sumar_periodos(
         unir_periodos([(x.desde, x.hasta) for x in s.servicios if x.con_aportes])
     )
@@ -201,12 +216,32 @@ def requisitos_docente(s: SolicitudHaberInicial) -> RequisitosPropios:
             if tiene_diferenciales(s.servicios):
                 clases = clases_diferenciales(s)
                 comunes = _comunes_con_diferenciales(clases, docentes)
-            return _prorrateo(s, docentes, comunes, clases, pasos, avisos)
-        avisos.append(AVISO_MENOS_DE_10)
+            if compensados < faltan or _alcanza_el_prorrateo(s, docentes, comunes, clases):
+                return _prorrateo(s, docentes, comunes, clases, pasos, avisos)
+        else:
+            avisos.append(AVISO_MENOS_DE_10)
 
     edad = edad_cumplida(s.afiliado.fecha_nacimiento, s.fecha_cese)
     exigida = EDAD_DOCENTE[s.afiliado.sexo]
     genero = "mujer" if s.afiliado.sexo == "mujer" else "varón"
+    detalle = docentes.detalle
+    if compensados:
+        criterios.aplicar(criterios.COMPENSACION_DOCENTE_POR_EDAD)
+        avisos.append(AVISO_COMPENSACION_DIRECTA.format(anios=texto_tiempo(compensados * 12)))
+        detalle += f", más {compensados} por exceso de edad"
+        exceso = edad_en_meses(s.afiliado.fecha_nacimiento, s.fecha_cese) - exigida * 12
+        pasos.append(
+            Paso(
+                PASO_COMPENSACION,
+                str(compensados),
+                "anios",
+                f"{texto_tiempo(exceso)} de edad sobre los {exigida}: 1 año de servicios por cada "
+                "2 de edad, hasta "
+                + ("el año que falta" if faltan == 1 else f"los {faltan} que faltan"),
+                NORMA_COMPENSACION,
+                fuente_url=URL_RES_98_2006,
+            )
+        )
     return RequisitosPropios(
         (
             Requisito(
@@ -217,14 +252,39 @@ def requisitos_docente(s: SolicitudHaberInicial) -> RequisitosPropios:
             ),
             Requisito(
                 "Servicios docentes",
-                alcanzan,
-                f"{docentes.detalle}; se exigen {ANIOS_DOCENTE}, o {ANIOS_DOCENTE_CON_ALUMNOS} con "
+                alcanzan or compensados == faltan,
+                f"{detalle}; se exigen {ANIOS_DOCENTE}, o {ANIOS_DOCENTE_CON_ALUMNOS} con "
                 f"al menos {ANIOS_FRENTE_A_ALUMNOS} frente a alumnos.",
             ),
         ),
         tuple(pasos),
         tuple(avisos),
     )
+
+
+def _compensacion(s: SolicitudHaberInicial, docentes: _Servicios) -> tuple[int, int]:
+    """Los años docentes que faltan y los que compensa el exceso sobre la edad docente (T-185). Con
+    menos de 10 no compensa: son servicios comunes (Decreto 473/92 art. 2 inc. 4)."""
+    faltan = max(0, -(-(docentes.exigidos * 12 - docentes.meses) // 12))
+    if docentes.meses < MINIMO_PARA_PRORRATEAR * 12:
+        return faltan, 0
+    exceso = (
+        edad_en_meses(s.afiliado.fecha_nacimiento, s.fecha_cese)
+        - EDAD_DOCENTE[s.afiliado.sexo] * 12
+    )
+    return faltan, min(faltan, max(0, exceso) // 24)
+
+
+def _alcanza_el_prorrateo(
+    s: SolicitudHaberInicial,
+    docentes: _Servicios,
+    comunes: int,
+    clases: ClasesDiferenciales | None,
+) -> bool:
+    """Si el prorrateo cumple solo. Se prueba aparte: no marca criterios ni deja pasos."""
+    with criterios.registrar(aislado=True):
+        prueba = _prorrateo(s, docentes, comunes, clases, [], [])
+    return all(r.cumple for r in prueba.requisitos)
 
 
 def _comunes_con_diferenciales(clases: ClasesDiferenciales, docentes: _Servicios) -> int:

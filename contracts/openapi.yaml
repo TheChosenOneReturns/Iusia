@@ -324,6 +324,8 @@ paths:
                 $ref: './ejemplos/haber-inicial-magistrado.solicitud.json'
               magistrado_prorrata_tempore:
                 $ref: './ejemplos/haber-inicial-magistrado-prorrata.solicitud.json'
+              docente_con_compensacion:
+                $ref: './ejemplos/haber-inicial-docente-compensacion.solicitud.json'
               universitaria_simultanea:
                 $ref: './ejemplos/haber-inicial-universitaria-simultanea.solicitud.json'
               zona_austral:
@@ -401,6 +403,8 @@ paths:
                   $ref: './ejemplos/haber-inicial-magistrado.resultado.json'
                 magistrado_prorrata_tempore:
                   $ref: './ejemplos/haber-inicial-magistrado-prorrata.resultado.json'
+                docente_con_compensacion:
+                  $ref: './ejemplos/haber-inicial-docente-compensacion.resultado.json'
                 universitaria_simultanea:
                   $ref: './ejemplos/haber-inicial-universitaria-simultanea.resultado.json'
                 zona_austral:
@@ -4865,7 +4869,11 @@ components:
         régimen y cese, de `regimen_especial`):
         - `docente` (Ley 24.016 art. 3, Res. SSS 33/2005 art. 4): edad 60 (varón) o 57 (mujer); 30 años
           docentes, o 25 con al menos 10 frente a alumnos. Si los años docentes no alcanzan, son 10 o más y hay al
-          menos 12 meses de otros servicios, se prorratean con los servicios comunes (ver abajo).
+          menos 12 meses de otros servicios, se prorratean con los servicios comunes (ver abajo). Si no hay otros
+          servicios, o el prorrateo no alcanza, el exceso sobre los 60 o 57 años compensa los años docentes que
+          faltan, 1 por cada 2 (T-184; Ley 24.016 art. 2, Ley 24.241 art. 19 y considerandos de la Res. SSS
+          98/2006): el requisito es "Servicios docentes" y `trazabilidad` trae "Compensación por exceso de edad".
+          No suple los 10 frente a alumnos. Es un criterio pendiente (`COMPENSACION_DOCENTE_POR_EDAD`).
         - `docente_universitario` (Res. SSS 33/2009 anexo art. 1 inc. a): edad 65 (varón) o 60 (mujer); 25
           años docentes universitarios; 10 frente a alumnos; último cese en la universidad. Con
           `simultaneidad`, el adicional va con la jubilación ordinaria del régimen general (anexo art. 1 inc. b,
@@ -4971,6 +4979,9 @@ components:
             de la regla del régimen, y cada cargo usado queda en la trazabilidad:
             - `docente`: suma de los cargos y horas asignados al cese, es decir, de las filas cuyo `hasta` cae en el
               mes de `fecha_cese` (Res. SSS 33/2005 art. 7).
+              Si un cargo al cese no llega a 12 meses continuos, la base no cambia, y una advertencia dice cuál tomaría
+              ANSES por la circular PREV-11-51: el cargo inmediato anterior que los tenga (T-184, criterio
+              `DOCENTE_12_MESES_EN_EL_CARGO`).
             - `docente_universitario`: suma de los cargos al cese que suman 60 meses, continuos o discontinuos, entre
               todas sus filas. Un cargo al cese con menos meses no entra en la base, aunque otro sí llegue (Circular GP
               11/11 de ANSES, leída en una copia pública), y la respuesta lo advierte. Si ninguno llega, promedio de

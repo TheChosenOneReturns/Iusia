@@ -1,0 +1,214 @@
+{
+  "summary": "Dorado: 2 años de edad sobre los 60 compensan el año docente que falta. El aviso dice qué base tomaría ANSES por los 12 meses en el cargo",
+  "value": {
+    "periodo_alta": "2026-11",
+    "haber_inicial": "1558000.00",
+    "haber_sin_topes": "1558000.00",
+    "tope_aplicado": "ninguno",
+    "regimen_especial": {
+      "regimen": "docente",
+      "porcentaje": "82",
+      "base": "1900000.00",
+      "haber_regimen": "1558000.00",
+      "haber_general": "635182.22",
+      "suplemento": "922817.78",
+      "deduccion": "0.00",
+      "escala_deduccion": "res_sss_6_2009"
+    },
+    "componentes": {
+      "pbu": "203182.22",
+      "pc": "0.00",
+      "pap": "432000.00"
+    },
+    "anios_computados": {
+      "pc": 0,
+      "pap": 24,
+      "total": 24
+    },
+    "promedio_actualizado": "1200000.00",
+    "haber_minimo": "444158.46",
+    "haber_maximo": "2988765.82",
+    "suplemento_smvm": {
+      "aplica": true,
+      "via_acceso": "aportes",
+      "meses_aportes_efectivos": 288,
+      "smvm": "398800.00",
+      "piso": "327016.00",
+      "monto": "0.00",
+      "formula": "máx(0; 82 % × $ 398.800,00 − $ 1.558.000,00) = $ 0,00",
+      "norma": "Ley 24.241 art. 125 bis · Res. SSS 25-E/2017 · Res. CNEPYSMVM 4/2026 art. 1 inc. c",
+      "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/0-4999/639/texact.htm"
+    },
+    "bono_previsional": {
+      "monto": "0.00",
+      "haber_considerado": "1558000.00",
+      "maximo": "70000.00",
+      "formula": "máx(0; mín($ 70.000,00; $ 444.158,46 + $ 70.000,00 − $ 1.558.000,00)) = $ 0,00",
+      "norma": "Decreto 1296/2026 arts. 1, 3 y 4",
+      "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/349760/20261029"
+    },
+    "total_mensual": "1558000.00",
+    "tasa_sustitucion": "129.83",
+    "neto_estimado": {
+      "total_mensual": "1558000.00",
+      "base_aporte": "1558000.00",
+      "aporte_inssjp": "80155.25",
+      "neto": "1477844.75",
+      "formula": "$ 1.558.000,00 − aporte al INSSJP sobre el haber inicial: 3 % × $ 444.158,46 + 6 % × $ 1.113.841,54 = $ 80.155,25",
+      "norma": "Ley 19.032 art. 8 inc. a y art. 9 (texto según la Ley 25.615 art. 6)",
+      "fuente_url": "https://biblioteca.afip.gob.ar/dcp/LEY_C_019032_1971_05_13",
+      "advertencias": []
+    },
+    "requisitos": [
+      {
+        "requisito": "Edad",
+        "cumple": true,
+        "detalle": "62 años al cese; se exigen 60 (varón), sin compensar con servicios."
+      },
+      {
+        "requisito": "Servicios docentes",
+        "cumple": true,
+        "detalle": "24 años, 20 frente a alumnos, más 1 por exceso de edad; se exigen 30, o 25 con al menos 10 frente a alumnos."
+      }
+    ],
+    "trazabilidad": [
+      {
+        "paso": "Promedio de remuneraciones actualizado",
+        "valor": "1200000.00",
+        "unidad": "pesos",
+        "formula": "Informado por el usuario (modo simulación)",
+        "norma": "Ley 24.241 art. 24 inc. a)",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Años computados",
+        "valor": "24",
+        "unidad": "anios",
+        "formula": "0 años antes del 01/07/1994 (PC, hasta 35) + 24 años desde esa fecha (PAP, sin tope)",
+        "norma": "Ley 24.241 arts. 24 y 30 · Decreto 679/95 art. 30 · Res. SSS 3/2021 anexo III",
+        "fuente": "Res. SSS 3/2021, anexo III (IF-2021-13792765-APN-DNCRSS#MT)",
+        "fuente_url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/241052/20210222"
+      },
+      {
+        "paso": "Prestación Básica Universal (PBU)",
+        "valor": "203182.22",
+        "unidad": "pesos",
+        "formula": "Valor fijo mensual vigente en 2026-11",
+        "norma": "Ley 24.241 art. 20 · Res. ANSES 304/2026 art. 4",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-431696/texto"
+      },
+      {
+        "paso": "Prestación Compensatoria (PC)",
+        "valor": "0.00",
+        "unidad": "pesos",
+        "formula": "Sin años computables en este tramo",
+        "norma": "Ley 24.241 art. 24 inc. a)"
+      },
+      {
+        "paso": "Prestación Adicional por Permanencia (PAP)",
+        "valor": "432000.00",
+        "unidad": "pesos",
+        "formula": "0,015 × 24 años × $ 1.200.000,00",
+        "norma": "Ley 24.241 art. 30"
+      },
+      {
+        "paso": "Haber del régimen general",
+        "valor": "635182.22",
+        "unidad": "pesos",
+        "formula": "PBU + PC + PAP",
+        "norma": "Ley 24.241 art. 17"
+      },
+      {
+        "paso": "Compensación por exceso de edad",
+        "valor": "1",
+        "unidad": "anios",
+        "formula": "2 años y 5 meses de edad sobre los 60: 1 año de servicios por cada 2 de edad, hasta el año que falta",
+        "norma": "Ley 24.016 art. 2 · Ley 24.241 art. 19 · Res. SSS 98/2006, considerandos",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-120052/texto"
+      },
+      {
+        "paso": "Cargo: Vicedirector",
+        "valor": "1900000.00",
+        "unidad": "pesos",
+        "formula": "Asignado al cese desde el 01/03/2026",
+        "norma": "Ley 24.016 art. 4 · Res. SSS 33/2005 art. 7",
+        "fuente": "Dato de entrada"
+      },
+      {
+        "paso": "Remuneración del cargo al cese",
+        "valor": "1900000.00",
+        "unidad": "pesos",
+        "formula": "$ 1.900.000,00",
+        "norma": "Ley 24.016 art. 4 · Res. SSS 33/2005 art. 7",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-105932/actualizacion"
+      },
+      {
+        "paso": "Haber del régimen especial",
+        "valor": "1558000.00",
+        "unidad": "pesos",
+        "formula": "82 % × $ 1.900.000,00",
+        "norma": "Ley 24.016 art. 4 · Res. SSS 33/2005 art. 7",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-415/texto"
+      },
+      {
+        "paso": "Suplemento del régimen especial",
+        "valor": "922817.78",
+        "unidad": "pesos",
+        "formula": "máx(0; $ 1.558.000,00 − $ 635.182,22)",
+        "norma": "Decreto 137/05 art. 2"
+      },
+      {
+        "paso": "Haber total",
+        "valor": "1558000.00",
+        "unidad": "pesos",
+        "formula": "Haber del régimen general + suplemento",
+        "norma": "Decreto 137/05 art. 2"
+      },
+      {
+        "paso": "Deducción del art. 9 ap. 2 de la Ley 24.463",
+        "valor": "0.00",
+        "unidad": "pesos",
+        "formula": "15 % × máx(0; $ 1.558.000,00 − $ 2.988.765,82)",
+        "norma": "Ley 24.463 art. 9 ap. 2 · Res. SSS 6/2009 art. 9 · Res. SSS 33/2005 art. 8",
+        "fuente": "Boletín Oficial",
+        "fuente_url": "https://servicios.infoleg.gob.ar/infolegInternet/anexos/150000-154999/150950/texact.htm"
+      },
+      {
+        "paso": "Haber inicial",
+        "valor": "1558000.00",
+        "unidad": "pesos",
+        "formula": "$ 1.558.000,00 − $ 0,00",
+        "norma": "Ley 24.463 art. 9 ap. 2 · Res. SSS 33/2005 art. 8"
+      }
+    ],
+    "advertencias": [
+      "Modo simulación: el promedio de remuneraciones fue informado por el usuario y no se recalculó desde la historia laboral.",
+      "El exceso de edad compensa 1 año de servicios docentes (2 × 1). La Ley 24.016 art. 2 remite al régimen general, que lo admite (Ley 24.241 art. 19), y los considerandos de la Res. SSS 98/2006 lo confirman. El texto original de la Res. SSS 33/2005 lo negaba, y la circular PREV-11-51 de ANSES, hasta enero de 2016: es un criterio pendiente de revisión (issue #15).",
+      "Régimen especial: las remuneraciones de los cargos fueron informadas por el usuario, al valor vigente al cese.",
+      "No llega a 12 meses continuos al cese: Vicedirector (8 meses). La circular PREV-11-51 de ANSES toma en ese caso el cargo inmediato anterior que los tenga (Maestro de grado): la base sería $ 1.500.000,00 y el 82 %, $ 1.230.000,00, en lugar de $ 1.900.000,00 y $ 1.558.000,00. Iusia toma el cargo al cese, porque la Ley 24.016 art. 4 y la Res. SSS 33/2005 art. 7 no piden ese mínimo.",
+      "Usa 2 criterios de interpretación que todavía no validó un previsionalista: «La edad compensa años docentes» y «El cargo docente al cese vale sin un mínimo de meses»."
+    ],
+    "version_datos": "2026-12",
+    "criterios": [
+      {
+        "id": "COMPENSACION_DOCENTE_POR_EDAD",
+        "nombre": "La edad compensa años docentes",
+        "descripcion": "Si a un docente le faltan años y no tiene otros servicios que alcancen para el prorrateo, el exceso sobre los 60 o 57 años de edad compensa 1 año de servicios por cada 2. La Ley 24.016 no lo dice: remite al régimen general, y los considerandos de la Res. SSS 98/2006 afirman que la ley lo permite. No compensa los 10 años frente a alumnos.",
+        "norma": "Ley 24.016 art. 2 · Ley 24.241 art. 19 · Res. SSS 98/2006",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-120052/texto",
+        "issue": 15
+      },
+      {
+        "id": "DOCENTE_12_MESES_EN_EL_CARGO",
+        "nombre": "El cargo docente al cese vale sin un mínimo de meses",
+        "descripcion": "El 82 % se toma sobre los cargos y horas al cese, aunque tengan menos de 12 meses. La circular PREV-11-51 de ANSES pide 12 continuos y, si no, toma el cargo inmediato anterior que los tenga: el resultado avisa qué base saldría.",
+        "norma": "Ley 24.016 art. 4 · Res. SSS 33/2005 art. 7",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-105932/actualizacion",
+        "issue": 15
+      }
+    ]
+  }
+}
