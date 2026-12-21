@@ -29,6 +29,7 @@ Reglas:
 ### 2026-12-21 · claude/encuadre-ejemplo-reclamo · #493
 
 - **Contrato v1.** Por autorización del titular, Codex corrige el ejemplo de T-187. Solo cambia una nota de `integracion` sin atribuir una circular vigente a ANSES. No se modifican el esquema ni las cifras.
+- **Ejemplos de versión.** Actualizados a 1.16.1, con el sello ficticio y la huella del PDF regenerados para mantener verificables los ejemplos.
 - **Dependencia.** Revisar junto con #494. La prueba dorada compara el texto completo del motor con el ejemplo.
 
 ### 2026-12-21 · humano/t189-frontend-simultaneidad-especial · pantalla del reclamo por dos regímenes especiales (T-189, #488)
