@@ -17,6 +17,7 @@ import { conciliacionReport } from '../../src/features/conciliacion/conciliacion
 import { DetalleDialog } from '../../src/features/conciliacion/DetalleDialog'
 import { leerDetalle, reconocerColumnas } from '../../src/features/conciliacion/leerDetalle'
 import { CaseStore, CaseStoreContext } from '../../src/lib/caso/caseStore'
+import { estadoDelCotejo } from '../../src/features/traspasos/datos'
 import type { DocumentLine } from '../../src/lib/documentos/tipos'
 
 /** T-192: el detalle del beneficio de ANSES contra el caso. Los documentos son inventados: ANSES no publica el formato. */
@@ -47,6 +48,20 @@ function borradorDelEjemplo(): DetalleBorrador {
     })),
   })
 }
+
+it('E2-08 · una excepción sin justificar o desactualizada sigue pendiente en los traspasos', () => {
+  const store = new CaseStore()
+  const base = baseDe(solicitud)
+  const documento = borradorDelEjemplo()
+  const decision = { base, estado: 'excepcion', motivo: '' }
+  store.load({ 'carga.solicitud': caso, 'conciliacion.borrador': documento, 'conciliacion.base': base,
+    'conciliacion.resultado': resultado, 'conciliacion.decision': decision })
+  expect(estadoDelCotejo(store)?.pendiente).toBe(true)
+  store.set('conciliacion.decision', { ...decision, motivo: 'Comparación controlada con documento ficticio' })
+  expect(estadoDelCotejo(store)).toEqual({ pendiente: false, texto: 'Excepción justificada' })
+  store.set('conciliacion.borrador', { ...documento, meses: [] })
+  expect(estadoDelCotejo(store)).toEqual({ pendiente: true, texto: 'Comparación desactualizada' })
+})
 
 describe('Leer el detalle del beneficio', () => {
   const encabezado = ['DETALLE DEL BENEFICIO', 'Fecha de cese: 31/10/2026', 'Fecha de alta: 01/11/2026']

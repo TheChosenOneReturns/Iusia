@@ -6,6 +6,7 @@ import { destinos, type ReciboDraft, type ReciboResultado } from '../recibo/reci
 const excluidos = z.enum(['descuentos', 'aguinaldo', 'zona_austral', 'asignaciones', 'retroactivos', 'otros'])
 const esquema = z.object({
   version: z.literal(1),
+  versionDatos: contractMonth.optional(),
   fuente: z.enum(['recibo', 'recibo_manual', 'manual', 'planilla', 'movilidad']),
   paginas: z.array(z.number().int().positive()).optional(),
   documento: z.number().int().positive().optional(),
@@ -26,6 +27,7 @@ export function origenRecibo(draft: ReciboDraft, resultado: ReciboResultado, cor
   })
   return {
     version: 1,
+    versionDatos: resultado.version_datos,
     fuente: paginas.length ? 'recibo' : 'recibo_manual',
     ...(paginas.length ? { paginas, corregido } : {}),
     ...(fuera.length ? { excluidos: [...new Set(fuera)] } : {}),

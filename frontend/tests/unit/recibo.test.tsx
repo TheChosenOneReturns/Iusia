@@ -81,7 +81,7 @@ describe('Leer un recibo (E2-02)', () => {
 
     await user.click(within(dialogo).getByRole('button', { name: 'Sumar a los haberes percibidos' }))
     expect(onSumar).toHaveBeenCalledWith({ periodo: '2026-11', monto: '608182.22' },
-      { version: 1, fuente: 'recibo', paginas: [1], corregido: false, excluidos: ['descuentos'] })
+      { version: 1, versionDatos: resultado.value.version_datos, fuente: 'recibo', paginas: [1], corregido: false, excluidos: ['descuentos'] })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByText('Se sumó 11/2026: $ 608.182,22.')).toBeVisible()
   })
@@ -288,7 +288,7 @@ describe('Lote de recibos (E2-03)', () => {
     await user.click(boton('Aplicar lote'))
     expect(onAplicarLote).toHaveBeenCalledExactlyOnceWith([{
       cobrado: resultado.value.cobrado,
-      origen: { version: 1, fuente: 'recibo', paginas: [1], corregido: false, excluidos: ['descuentos'], documento: 1, lote: 1 },
+      origen: { version: 1, versionDatos: resultado.value.version_datos, fuente: 'recibo', paginas: [1], corregido: false, excluidos: ['descuentos'], documento: 1, lote: 1 },
     }])
     expect(onSumar).not.toHaveBeenCalled()
     expect(post).toHaveBeenCalledTimes(1)

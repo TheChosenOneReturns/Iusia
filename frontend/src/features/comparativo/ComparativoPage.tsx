@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { Scale } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { apiClient, apiEnv } from '../../api/client'
 import { CodigoSolicitud } from '../../components/ui/CodigoSolicitud'
@@ -14,7 +14,7 @@ import { useResultadosDesactualizados } from '../../lib/caso/estadoBase'
 import { useCaseField, useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
 import type { OtraPantalla } from '../../lib/corregir'
 import { mensajeLegible } from '../../lib/erroresDelMotor'
-import { formatPeriodo } from '../../lib/format'
+import { formatIsoDate, formatPeriodo } from '../../lib/format'
 import { esDeLaCarga } from '../caso/camposDeLaCarga'
 import { datoPorRecuperar, solicitudRevisable } from '../../lib/caso/solicitudRevisable'
 import { CaseInput, PlanillaInput } from '../caso/CaseFields'
@@ -22,7 +22,7 @@ import { regimeLabels } from '../caso/specialRegime'
 import { ayudas } from '../caso/ayudas'
 import type { InitialCalculation } from '../haber-inicial/initialCalculation'
 import {
-  importPayments, liquidacionVacia, paymentSchema, sumarHaberes, ultimoMesPercibido, type LiquidationDraft, type LiquidationResult,
+  importPayments, liquidacionVacia, sumarHaberes, ultimoMesPercibido, type LiquidationDraft, type LiquidationResult,
 } from '../liquidacion/liquidationDraft'
 import { avisoDePago, cargoDelCese, leerSerie, mesBaseSinRegla, useSerieDelCargo } from '../movilidad/regimenMovil'
 import { SerieDelCargo } from '../movilidad/RegimenMovilFields'
@@ -32,15 +32,9 @@ import {
   type ComparativoBorrador, type ComparativoResultado, type ComparativoSolicitud, type HaberInicialSolicitud,
 } from './comparativoDraft'
 
-/** Los haberes de Liquidación que ya están completos, con los importes como los pide el contrato. */
-function haberesDeLiquidacion(borrador: LiquidationDraft | undefined) {
-  const filas = borrador?.cobrado ?? []
-  const validos = filas.flatMap((fila) => {
-    const leido = paymentSchema.safeParse(fila)
-    return leido.success ? [{ periodo: leido.data.periodo, monto: leido.data.monto }] : []
-  })
-  return { validos, invalidos: filas.length - validos.length }
-}
+import { ResumenDeDatos } from '../traspasos/ResumenDeDatos'
+import { revisarCobros } from '../traspasos/datos'
+import { periodosDe, useTraspasos } from '../traspasos/registro'
 
 /** Lo cobrado se carga en Liquidación y el caso, en la carga: un rechazo de esos datos lleva ahí. */
 function dondeSeCorrige(campo: string): OtraPantalla | undefined {
@@ -63,12 +57,16 @@ export function ComparativoPage() {
   const [errores, setErrores] = useState<Record<string, string>>({})
 
   // El caso tal como se calculó el haber; si todavía no se calculó, la solicitud que armó la carga.
-  const caso = solicitudRevisable(calculo?.request) ?? solicitudRevisable(solicitudCarga)
+  const casoCalculado = solicitudRevisable(calculo?.request)
+  const caso = casoCalculado ?? solicitudRevisable(solicitudCarga)
   const store = useCaseStore()
   const incompleto = Boolean(calculo?.result || solicitudCarga)
   const faltante = !caso && incompleto ? datoPorRecuperar(store, solicitudCarga ?? calculo?.request) : undefined
   const desactualizado = useResultadosDesactualizados().find(item => item.etapa === 'comparacion')
-  const haberes = haberesDeLiquidacion(liquidacion)
+  const { registros, registrar } = useTraspasos()
+  const fuente = casoCalculado ? 'Haber inicial' : 'Carga del caso'
+  const version = casoCalculado ? calculo?.result?.version_datos : undefined
+  const haberes = useMemo(() => revisarCobros(liquidacion, true), [liquidacion])
   const borrador = borradorConLiquidacion(elegido, liquidacion, haberes)
   const { regimen, simultaneidad, prorrata } = regimenDelCaso(caso, calculo?.result)
   const pago = avisoDePago(caso?.regimen)
@@ -78,14 +76,25 @@ export function ComparativoPage() {
     : borrador.fecha_liquidacion.slice(0, 7) || undefined
 
   const comparacion = useMutation({
-    mutationFn: (body: ComparativoSolicitud) => apiClient.POST('/v1/comparativo', {
+    mutationFn: ({ body }: { body: ComparativoSolicitud; fuente: string }) => apiClient.POST('/v1/comparativo', {
       body,
       // En la demostración, el ejemplo del contrato con la movilidad del régimen (T-124).
       ...(apiEnv.mode === 'mock' && body.remuneraciones_cargo ? { headers: { Prefer: 'example=docente' } } : {}),
     }),
     gcTime: 0,
-    onSuccess: ({ data }, body) => {
+    onSuccess: ({ data }, { body, fuente }) => {
       if (!data) return
+      registrar({
+        destino: 'comparativo', origen: body.cobrado ? fuente + ' y Liquidación' : fuente,
+        detalle: [
+          'Alta ' + formatPeriodo(body.haber_inicial.periodo_alta),
+          body.cobrado ? periodosDe(body.cobrado) : 'Cobros estimados por el motor',
+          body.fecha_reclamo && 'Reclamo ' + formatIsoDate(body.fecha_reclamo),
+          body.fecha_liquidacion && 'Liquidación ' + formatIsoDate(body.fecha_liquidacion),
+          body.remuneraciones_cargo && 'Serie del cargo',
+        ].filter(Boolean).join(' · '),
+        versionDatos: data.version_datos,
+      })
       setGuardado(data)
       setSolicitud(body)
       markStage('comparacion', '/comparativo', data.version_datos)
@@ -119,7 +128,10 @@ export function ComparativoPage() {
     if (Object.keys(siguientes).length) return
     // Con lo que se comparó queda fijo: si Liquidación cambia después, se avisa que la comparación quedó vieja.
     setBorrador({ ...borrador, propio: true })
-    comparacion.mutate(armarSolicitud(caso, borrador, haberes.validos, cargo?.data))
+    comparacion.mutate({
+      body: armarSolicitud(caso, borrador, haberes.validos, cargo?.data),
+      fuente: version ? fuente + ' (datos ' + version + ')' : fuente,
+    })
   }
 
   const igualQueEnLiquidacion = (campo: 'fecha_reclamo' | 'fecha_liquidacion') =>
@@ -130,6 +142,7 @@ export function ComparativoPage() {
     const pagos = importPayments(text)
     setLiquidacion(sumarHaberes(liquidacion ?? liquidacionVacia, pagos, { version: 1, fuente: 'planilla' }))
     setLiquidado(undefined)
+    if (pagos.length) registrar({ destino: 'liquidacion', origen: 'Planilla de Comparar escenarios', detalle: periodosDe(pagos) })
     editar({ cobrado: 'liquidacion' })
     return pagos.length
   }
@@ -140,6 +153,8 @@ export function ComparativoPage() {
         Qué paga cada criterio y cada fallo para el mismo caso: el haber de hoy, la diferencia con lo que paga ANSES y el
         retroactivo con intereses de cada escenario.
       </PageHeader>
+      <ResumenDeDatos destino="comparativo" registros={registros} periodo={caso?.periodo_alta}
+        comparacion={{ fuente, version, estimar: borrador.cobrado === 'estimado', haberes, simulado: Boolean(caso?.promedio_actualizado) }} />
 
       {!caso ? (
         <div className="surface grid gap-3 p-4 sm:p-6">

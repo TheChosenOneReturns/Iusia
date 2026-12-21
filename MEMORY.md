@@ -3240,6 +3240,11 @@ Reglas:
 
 ## Antigravity
 
+### 2026-12-21 · antigravity/e2-08-traspasos · #510, PR #511
+
+- **Interfaz.** «Datos del cálculo» en Movilidad, Liquidación y Comparar escenarios. El estado de la conciliación se toma de E2-04. Los cobros se clasifican por su procedencia y por lo admitido en destino. Comparativo solo toma período y haber ordinario.
+- **Persistencia.** El borrador conserva `traspasos.historial` con hasta 12 entradas por destino, y `versionDatos` opcional en la procedencia de bases y cobros. No se modifica la API. [Guía y límites](docs/plan-maestro/traspasos-e2-08.md) · [relevo](docs/plan-maestro/relevos/2026-12-21-1659-E2-08.md).
+
 ### 2026-12-21 · antigravity/e2-03-lote-de-recibos · #502, PR #503
 
 - **Decisión.** Lectura local por archivo, separación por encabezados y clasificación opcional con el motor individual. Cada recibo se confirma u omite. La incorporación modifica el borrador una sola vez, con un máximo de un cobro elegido por mes. Ver [guía y límites](docs/plan-maestro/lote-de-recibos-e2-03.md).

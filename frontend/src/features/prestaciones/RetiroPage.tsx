@@ -359,7 +359,7 @@ export function RetiroPage() {
           <AvisoResultadosDesactualizados items={desactualizados} rutaActual="/retiro-invalidez" />
           <RetiroResult result={result} focusResult={!calculation.isIdle} siguiente={
             <NextStep to="/movilidad" label="Proyectar con movilidad"
-              state={{ haber: result.haber_inicial, periodo_base: result.periodo_alta, origen: 'haber del retiro', ...(result.bonificacion_zona_austral?.zona ? { zona_austral: result.bonificacion_zona_austral.zona } : {}), regimen_especial: regimenDelResultado(result) }}
+              state={{ versionDatos: result.version_datos, haber: result.haber_inicial, periodo_base: result.periodo_alta, origen: 'haber del retiro', ...(result.bonificacion_zona_austral?.zona ? { zona_austral: result.bonificacion_zona_austral.zona } : {}), regimen_especial: regimenDelResultado(result) }}
               hint={result.regimen_especial
                 ? 'Siguiente paso: actualizar este haber con la movilidad de su régimen, que pide la remuneración del cargo de cada mes.'
                 : 'Siguiente paso: actualizar este haber hasta hoy o hasta la fecha de una sentencia.'} />

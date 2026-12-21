@@ -116,7 +116,7 @@ function Detalle({ resultado, escenario, caso, desactualizado }: {
         <StepTraceList steps={escenario.trazabilidad ?? []} />
         {!desactualizado && (
           <div className="no-print flex flex-wrap items-center gap-3">
-            <ShellLink to="/liquidacion" state={{ ...pase, escenario: escenario.nombre }} className="inicio-primario">
+            <ShellLink to="/liquidacion" state={{ ...pase, versionDatos: resultado.version_datos, escenario: escenario.nombre }} className="inicio-primario">
               Liquidar este escenario <ArrowRight aria-hidden="true" size={16} />
             </ShellLink>
             <span className="text-xs text-slate-600">

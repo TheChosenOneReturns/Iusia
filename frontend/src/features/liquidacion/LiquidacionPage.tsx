@@ -5,6 +5,8 @@ import { ArrowRight, Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation } from 'react-router'
 import { ShellLink } from '../../components/layout/ShellLink'
+import { ResumenDeDatos } from '../traspasos/ResumenDeDatos'
+import { paseDeBase, periodosDe, useTraspasos } from '../traspasos/registro'
 import { useCaseField, useCaseStore, useMarkStage } from '../../lib/caso/caseStore'
 import {
   borradorLiquidacionTieneDatos,
@@ -107,6 +109,7 @@ const nombresPropios = { periodo_alta: 'Período de alta', haber_inicial_judicia
 export function LiquidacionPage() {
   const { state, key: locationKey } = useLocation()
   const store = useCaseStore()
+  const { registrar: anotar, registros } = useTraspasos()
   const handoff = state as LiquidacionHandoff | null
   const desactualizados = useResultadosDesactualizados().filter((item) => item.etapa === 'liquidacion' || item.etapa === 'comparacion')
   const comparacionVencida = desactualizados.some((item) => item.etapa === 'comparacion')
@@ -114,9 +117,7 @@ export function LiquidacionPage() {
   const pase = propuestaLiquidacionDesdeHandoff(handoff)
   const propuestaHandoff = comparacionVencida && pase?.origen.fuente === 'comparativo' ? undefined : pase
   // Borrador y resultado viven en el caso (DESIGN.md §3.2).
-  const [draft, setDraft] = useCaseField<Draft>('liquidacion.borrador', () => (
-    propuestaHandoff ? aplicarPropuestaLiquidacion(liquidacionVacia, propuestaHandoff) : liquidacionVacia
-  ))
+  const [draft, setDraft] = useCaseField<Draft>('liquidacion.borrador', liquidacionVacia)
   const [serie, setSerie] = useSerieDelCargo()
   const [calculo] = useCaseField<InitialCalculation | undefined>('haber.calculo', undefined)
   const [saved, setSaved] = useCaseField<LiquidationResult | undefined>('liquidacion.resultado', undefined)
@@ -158,12 +159,10 @@ export function LiquidacionPage() {
     if (!propuestaHandoff || appliedHandoff.current === locationKey) return
     appliedHandoff.current = locationKey
     setDescartada(undefined)
-    setDraft((current) => (
-      borradorLiquidacionTieneDatos(current)
-        ? current
-        : aplicarPropuestaLiquidacion(current, propuestaHandoff)
-    ))
-  }, [propuestaHandoff, locationKey, setDraft])
+    if (tieneDatos) return
+    setDraft((current) => aplicarPropuestaLiquidacion(current, propuestaHandoff))
+    anotar(paseDeBase(propuestaHandoff))
+  }, [propuestaHandoff, locationKey, setDraft, tieneDatos, anotar])
   // «Tengo un recibo» llega al paso de los haberes: la sentencia se puede completar después.
   const desdeRecibo = Boolean(handoff?.recibo)
   useEffect(() => {
@@ -202,6 +201,7 @@ export function LiquidacionPage() {
   function aplicarPropuesta() {
     if (!propuesta) return
     setDraft((current) => aplicarPropuestaLiquidacion(current, propuesta))
+    anotar(paseDeBase(propuesta))
     setErrors({})
     setDescartada(undefined)
     calculation.reset()
@@ -213,8 +213,12 @@ export function LiquidacionPage() {
     if (firmaPropuesta) setDescartada(firmaPropuesta)
   }
 
-  function addPayments(payments: PaymentInput[], fuente: 'manual' | 'movilidad' | 'planilla') {
-    const procedencia: ProcedenciaCobro = { version: 1, fuente }
+  function addPayments(payments: PaymentInput[], fuente: 'manual' | 'movilidad' | 'planilla', versionDatos?: string) {
+    const procedencia: ProcedenciaCobro = { version: 1, fuente, versionDatos }
+    if (fuente !== 'manual' && payments.length) anotar({
+      destino: 'liquidacion', origen: fuente === 'movilidad' ? 'Estimación por movilidad legal' : 'Planilla',
+      detalle: periodosDe(payments), versionDatos,
+    })
     const rows = payments.map((payment) => ({ ...payment, id: nextId.current++, procedencia }))
     // Un CSV con suplemento o subsidios abre su columna: lo importado queda a la vista y viaja.
     const imported = separateAmounts.filter((key) => rows.some((row) => row[key] !== undefined))
@@ -234,6 +238,13 @@ export function LiquidacionPage() {
     const cargadas = filas.filter(({ periodo, monto }) => periodo || monto)
     nextId.current = Math.max(nextId.current, ...cargadas.map(({ id }) => id + 1))
     edit({ cobrado: cargadas, registrar: columnas })
+    const lote = confirmados[0].origen.lote
+    anotar({
+      destino: 'liquidacion',
+      origen: lote ? 'Lote de recibos ' + lote : 'Recibo individual',
+      detalle: periodosDe(confirmados.map((c) => c.cobrado)),
+      versionDatos: [...new Set(confirmados.map((c) => c.origen.versionDatos))].join(', ') || undefined,
+    })
   }
 
   function editPayment(id: number, change: Partial<PaymentInput>) {
@@ -300,6 +311,8 @@ export function LiquidacionPage() {
       </PageHeader>
 
       <AvisoResultadosDesactualizados items={desactualizados} rutaActual="/liquidacion" />
+      <ResumenDeDatos registros={registros} destino="liquidacion" origen={draft.origen}
+        haber={draft.haber_inicial_judicial} periodo={draft.periodo_alta} liquidacion={draft} />
 
       {mostrarPropuesta && propuesta && (
         <PropuestaDeBase
@@ -448,7 +461,7 @@ export function LiquidacionPage() {
           <CompletarConMovilidad periodoAlta={draft.periodo_alta} fechaLiquidacion={draft.fecha_liquidacion}
             existentes={new Set(draft.cobrado.map(({ periodo }) => periodo))} disabled={calculation.isPending}
             aviso={avisoDePago(especial.regimen)}
-            onAgregar={(filas) => addPayments(filas, 'movilidad')} />
+            onAgregar={(filas, version) => addPayments(filas, 'movilidad', version)} />
           <ReciboInput existentes={draft.cobrado} periodoAlta={draft.periodo_alta || undefined} destacado={desdeRecibo}
             disabled={calculation.isPending} onSumar={(cobrado, origen) => sumarRecibos([{ cobrado, origen }])}
             onAplicarLote={sumarRecibos} />
