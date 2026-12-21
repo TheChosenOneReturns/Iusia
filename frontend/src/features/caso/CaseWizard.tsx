@@ -56,6 +56,7 @@ const sexOptions = { mujer: 'Mujer', varon: 'Varón' }
 const mockExampleNotes = {
   jubilacion_ley_27675: 'Con la jubilación de la Ley 27.675, muestra el ejemplo de un varón de 52 años con 22 de servicios.',
   jubilacion_ley_27675_con_hijos: 'Con la jubilación de la Ley 27.675 y tareas de cuidado, muestra el ejemplo de una mujer con 18 años de servicios y dos hijos.',
+  jubilacion_ley_27675_docente: 'Con la jubilación de la Ley 27.675 y un régimen especial, muestra el ejemplo de un docente de 52 años con 26 frente a alumnos.',
   caja_provincial: 'Con servicios en una caja provincial, muestra el ejemplo de 20 años en ANSES y 12 en la provincia.',
   caja_profesional: 'Con servicios en la caja de una profesión, muestra el ejemplo de 20 años en ANSES y 12 en esa caja.',
   regimen_docente: 'Con la remuneración del cargo al cese, muestra el ejemplo docente.',
@@ -402,8 +403,9 @@ export function CaseWizard({
   const focusOnUpdate = useRef<'step' | 'errors' | null>(null)
   const pendingFieldFocus = useRef<string | undefined>(undefined)
   const lastNavSeq = useRef(0)
-  const showRegime = caseDetails.prestacion === 'jubilacion_ordinaria'
   const isLey27675 = caseDetails.prestacion === 'jubilacion_ley_27675'
+  // La Ley 27.675 también admite el suplemento de un régimen especial (Res. SSS 42/2022 art. 3, contrato T-178).
+  const showRegime = caseDetails.prestacion === 'jubilacion_ordinaria' || isLey27675
   const hasRegimeStep = showRegime && regime.regimen !== 'general'
   const order = hasRegimeStep ? [0, 0.5, 1, 2, 3] : [0, 1, 2, 3]
   // Si el régimen volvió al general estando en su paso, la carga sigue en los datos del caso.
@@ -421,7 +423,7 @@ export function CaseWizard({
   const [maxVisitedStep, setMaxVisitedStep] = useState(() => Math.max(step, inferredMaxStep))
   const effectiveMaxStep = Math.max(maxVisitedStep, step, inferredMaxStep)
   // Solo ahí un régimen diferencial baja la edad y los años; en las demás, sus servicios cuentan como comunes (T-166).
-  const appliesDifferential = showRegime && regime.regimen === 'general'
+  const appliesDifferential = caseDetails.prestacion === 'jubilacion_ordinaria' && regime.regimen === 'general'
   const differential = useDifferentialDraft({ services, changeService, proratesAll: appliesDifferential })
   const hasDifferential = differential.regimes.length > 0
   const differentialKey = differential.regimes.join()
@@ -889,7 +891,7 @@ export function CaseWizard({
             <legend className="mb-3 text-sm font-bold text-slate-700">Prestación y fechas</legend>
             <div className={fieldGrid}>
               <CaseSelect id="prestacion" label="Prestación" options={benefits} required ayuda={ayudas.prestacion}
-                hint={isLey27675 ? 'Pide 50 años de edad, 20 de servicios y 10 desde el diagnóstico. El haber es el general.' : undefined}
+                hint={isLey27675 ? 'Pide 50 años de edad, 20 de servicios y 10 desde el diagnóstico. El haber es el general; con un régimen especial suma su suplemento.' : undefined}
                 value={caseDetails.prestacion} onChange={changeBenefit} />
               <CaseSelect id="criterio_actualizacion" label="Criterio de actualización" options={criteria} required ayuda={ayudas.criterio}
                 value={caseDetails.criterio_actualizacion} onChange={(value) => changeDetails('criterio_actualizacion', value)} />

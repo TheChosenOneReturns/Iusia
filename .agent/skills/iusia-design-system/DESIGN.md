@@ -1957,6 +1957,14 @@ Sobre el contrato T-175. El retiro y la pensión no reciben servicios, así que 
 - **La pensión de un jubilado** pide «Parte que pagaba ANSES (%, opcional)», con la resolución de su beneficio como fuente.
 - **El resultado** reusa `CajasSection` y la nota «Es la parte de ANSES» debajo de la cifra, como el haber inicial (§21.1aq).
 
+### 21.1as La Ley 27.675 con un régimen especial (T-180)
+
+Sobre el contrato T-178. La Res. SSS 42/2022 art. 3 permite cobrar el suplemento del régimen especial con esta jubilación.
+
+- **«Régimen de jubilación»** aparece también con la Ley 27.675, con el mismo paso «Régimen» y los mismos campos que en la ordinaria. La ayuda de la prestación dice que, con un régimen especial, suma su suplemento.
+- **Los servicios diferenciales** siguen contando como cualquier otro: con la Ley 27.675 no bajan la edad ni los años (T-166).
+- **El resultado** no cambia de forma: el bloque «Régimen especial» (`RegimeSection`), los requisitos de la ley más los del régimen sin la edad, el aviso y el criterio pendiente vienen de la API. Si no se cumplen, la primera vía de «Otras vías de acceso» es la jubilación ordinaria del mismo régimen.
+
 ### 21.2 Pendiente
 
 | Prioridad | Pantalla | Mejora |

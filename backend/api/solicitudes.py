@@ -493,9 +493,10 @@ class HaberInicialEntrada(_Estricto):
         nombre = nombres.regimen(self.regimen)
         if especial is None:
             raise ErrorDeSolicitud(f"Faltan los datos del régimen {nombre}.", "regimen_especial")
-        if self.prestacion != "jubilacion_ordinaria":
+        if self.prestacion not in ("jubilacion_ordinaria", "jubilacion_ley_27675"):
             raise ErrorDeSolicitud(
-                "Un régimen especial va con la jubilación ordinaria.", "prestacion"
+                "Un régimen especial va con la jubilación ordinaria o la de la Ley 27.675.",
+                "prestacion",
             )
         cargos, simultaneidad = especial.cargos is not None, especial.simultaneidad is not None
         if self.regimen in REGIMENES_CON_CARGO:

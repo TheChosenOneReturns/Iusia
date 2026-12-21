@@ -10,7 +10,8 @@ Cambian los requisitos, que se miden al pedir el beneficio y no al cese:
 
 Res. SSS 42/2022 art. 1: los planes de regularización valen (inc. c), los servicios por declaración
 jurada no (inc. b) y el exceso de edad compensa servicios solo si se pasó la edad de la jubilación
-ordinaria (inc. a).
+ordinaria (inc. a). Con otra caja rige la reciprocidad (art. 2). Es compatible con el suplemento de
+un régimen especial «cuando ello sea procedente» (art. 3): ver `con_regimen_especial` (T-179).
 
 El diagnóstico es un dato de salud: la solicitud trae la fecha y nunca cuál es la enfermedad, y el
 resultado informa solo los años cumplidos.
@@ -63,10 +64,6 @@ def verificar(s: SolicitudHaberInicial) -> None:
                 "fecha_diagnostico",
             )
         return
-    if s.regimen != "general":
-        raise ErrorDeSolicitud(
-            "La jubilación de la Ley 27.675 no se combina con un régimen especial.", "prestacion"
-        )
     if s.fecha_solicitud is None:
         raise ErrorDeSolicitud(
             "La jubilación de la Ley 27.675 exige la fecha de la solicitud.", "fecha_solicitud"
@@ -133,6 +130,23 @@ def requisitos(s: SolicitudHaberInicial, computo: Computo) -> list[Requisito]:
             )
         )
     return propios
+
+
+AVISO_SUPLEMENTO = (
+    "La Res. SSS 42/2022 art. 3 hace compatible esta jubilación con el suplemento del régimen "
+    "especial «cuando ello sea procedente», sin decir con qué requisitos. Iusia exige los del "
+    "régimen salvo la edad, que reemplaza la de la Ley 27.675."
+)
+
+
+def con_regimen_especial(
+    s: SolicitudHaberInicial, computo: Computo, propios: list[Requisito] | tuple[Requisito, ...]
+) -> list[Requisito]:
+    """Los requisitos de la ley y los del régimen especial salvo la edad (criterio
+    LEY_27675_CON_SUPLEMENTO_ESPECIAL). Exigir también la edad del régimen dejaría sin efecto el
+    art. 3 de la Res. SSS 42/2022: quien la tiene se jubila por el régimen."""
+    criterios.aplicar(criterios.LEY_27675_CON_SUPLEMENTO_ESPECIAL)
+    return [*requisitos(s, computo), *(r for r in propios if r.requisito != "Edad")]
 
 
 def avisos(s: SolicitudHaberInicial, computo: Computo) -> list[str]:

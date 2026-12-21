@@ -457,8 +457,10 @@ def _con_generales(
 ) -> list[Requisito]:
     """Con simultaneidad universitaria, el adicional va con la jubilación ordinaria del régimen
     general (Res. SSS 33/2009 anexo art. 1 inc. b): primero sus requisitos (art. 19), después los
-    propios."""
+    propios. Con la Ley 27.675, los de la ley y los del régimen salvo la edad (T-179)."""
     datos = s.regimen_especial
+    if s.prestacion == ley_27675.PRESTACION:
+        return ley_27675.con_regimen_especial(s, computo, propios)
     if datos is not None and datos.simultaneidad is not None:
         return [*_requisitos(s, computo), *propios]
     return list(propios)
@@ -743,7 +745,22 @@ def _alternativas(
     """
     cumple = all(r.cumple for r in requisitos)
     if s.regimen != "general":
-        return () if cumple else _alternativas_al_especial(s, montos, calcular)
+        if cumple:
+            return ()
+        propia = ()
+        if s.prestacion == ley_27675.PRESTACION:
+            # Con la Ley 27.675 y un régimen especial, primero el mismo régimen por su vía (T-179).
+            try:
+                resultado = calcular(
+                    replace(s, prestacion="jubilacion_ordinaria", fecha_diagnostico=None)
+                )
+            except ErrorDeSolicitud:
+                resultado = None
+            if resultado is not None:
+                propia = (alternativa_calculada("jubilacion_ordinaria", resultado),)
+                if propia[0].disponible:
+                    return (*propia, alternativa_puam(s, montos.haber_minimo))
+        return (*propia, *_alternativas_al_especial(s, montos, calcular))
     alternativas = []
     otras = {
         "edad_avanzada": ("jubilacion_ordinaria",),
@@ -768,7 +785,13 @@ def _alternativas_al_especial(
     for otra in ("jubilacion_ordinaria", "edad_avanzada"):
         try:
             resultado = calcular(
-                replace(s, prestacion=otra, regimen="general", regimen_especial=None)
+                replace(
+                    s,
+                    prestacion=otra,
+                    regimen="general",
+                    regimen_especial=None,
+                    fecha_diagnostico=None,
+                )
             )
         except ErrorDeSolicitud:
             # Los límites diferenciales pueden rechazar un dato que el régimen pedido no mira.
@@ -981,6 +1004,8 @@ def calcular_haber_inicial(
         advertencias.append(AVISO_DIFERENCIALES_COMUNES)
     if s.prestacion == ley_27675.PRESTACION:
         advertencias.extend(ley_27675.avisos(s, computo))
+        if especial is not None:
+            advertencias.append(ley_27675.AVISO_SUPLEMENTO)
     if reciprocidad is not None:
         advertencias.extend(reciprocidad.advertencias)
     if not all(r.cumple for r in requisitos):

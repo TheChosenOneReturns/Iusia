@@ -6,6 +6,8 @@ import plainRequest from '../../../contracts/ejemplos/haber-inicial-ley-27675.so
 import plainResult from '../../../contracts/ejemplos/haber-inicial-ley-27675.resultado.json'
 import childrenRequest from '../../../contracts/ejemplos/haber-inicial-ley-27675-hijos.solicitud.json'
 import childrenResult from '../../../contracts/ejemplos/haber-inicial-ley-27675-hijos.resultado.json'
+import teacherRequest from '../../../contracts/ejemplos/haber-inicial-ley-27675-docente.solicitud.json'
+import teacherResult from '../../../contracts/ejemplos/haber-inicial-ley-27675-docente.resultado.json'
 import { apiClient } from '../../src/api/client'
 import type { components } from '../../src/api/schema'
 import { detailsSchema, payDetailsSchema, prepareCase, servicesSchema, type CaseRequest } from '../../src/features/caso/caseDraft'
@@ -29,6 +31,7 @@ beforeEach(() => vi.mocked(apiClient.POST).mockClear())
 
 const plain = plainRequest.value as CaseRequest
 const children = childrenRequest.value as CaseRequest
+const teacher = teacherRequest.value as CaseRequest
 const inputDetails = (request: CaseRequest) => ({
   ...request,
   afiliado: {
@@ -52,6 +55,7 @@ describe('T-135 · solicitud de la jubilación de la Ley 27.675', () => {
     expect(build(children)).toEqual(children)
     expect(initialExample(plain)).toBe('jubilacion_ley_27675')
     expect(initialExample(children)).toBe('jubilacion_ley_27675_con_hijos')
+    expect(initialExample(teacher)).toBe('jubilacion_ley_27675_docente')
   })
 
   it('marca antes de enviar lo que la API rechaza con 422', () => {
@@ -98,7 +102,7 @@ describe('T-168 · años por hijos con un servicio diferencial', () => {
 })
 
 describe('T-135 · carga de la jubilación de la Ley 27.675', () => {
-  it('pide las dos fechas solo con esa prestación y esconde los regímenes que la API no combina', () => {
+  it('pide las dos fechas solo con esa prestación y deja elegir un régimen especial (T-178)', () => {
     renderWizard({ 'carga.datos': caseData(plain, 'jubilacion_ordinaria') })
     expect(screen.queryByLabelText(/^Fecha del diagnóstico/)).not.toBeInTheDocument()
     expect(screen.getByText('Régimen de jubilación')).toBeInTheDocument()
@@ -107,7 +111,8 @@ describe('T-135 · carga de la jubilación de la Ley 27.675', () => {
     expect(benefit()).toHaveAccessibleDescription(/50 años de edad, 20 de servicios y 10 desde el diagnóstico/)
     expect(screen.getByLabelText(/^Fecha de la solicitud/)).toHaveAccessibleDescription(/no al cese/)
     expect(screen.getByLabelText(/^Fecha del diagnóstico/)).toHaveAccessibleDescription(/no hace falta decir cuál es la enfermedad/)
-    expect(screen.queryByText('Régimen de jubilación')).not.toBeInTheDocument()
+    expect(benefit()).toHaveAccessibleDescription(/con un régimen especial suma su suplemento/)
+    expect(screen.getByText('Régimen de jubilación')).toBeInTheDocument()
 
     next()
     expect(screen.getByLabelText(/^Fecha de la solicitud/)).toHaveAttribute('aria-invalid', 'true')
@@ -182,5 +187,16 @@ describe('T-135 · resultado de la jubilación de la Ley 27.675', () => {
     expect(screen.getByRole('region', { name: 'Requisitos' })).toHaveTextContent('18 años + 2 por hijos; se exigen 20')
     expect(screen.getByText(/confirmalo antes de iniciar el trámite/)).toBeInTheDocument()
     expect(screen.getAllByText('Años por hijos en la jubilación de la Ley 27.675').length).toBeGreaterThan(0)
+  })
+
+  it('con un régimen especial suma su suplemento sin la edad del régimen y muestra el criterio pendiente (T-178)', () => {
+    render(<MemoryRouter><HaberInicialPage calculation={{ result: teacherResult.value as Result, request: teacher }} /></MemoryRouter>)
+    const requirements = screen.getByRole('region', { name: 'Requisitos' })
+    expect(requirements).toHaveTextContent('Antigüedad del diagnóstico')
+    expect(requirements).toHaveTextContent('Servicios docentes')
+    expect(requirements).not.toHaveTextContent('No cumple')
+    expect(screen.getAllByText(/1\.312\.000,00/).length).toBeGreaterThan(0)
+    expect(screen.getByText(/Iusia exige los del régimen salvo la edad/)).toBeInTheDocument()
+    expect(screen.getAllByText('La Ley 27.675 con el suplemento de un régimen especial').length).toBeGreaterThan(0)
   })
 })

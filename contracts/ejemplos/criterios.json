@@ -1,5 +1,5 @@
 {
-  "summary": "Registro vigente: 66 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
+  "summary": "Registro vigente: 67 criterios, todos pendientes hasta que un previsionalista los valide (#15)",
   "value": {
     "criterios": [
       {
@@ -117,6 +117,15 @@
         "norma": "Res. SSS 363/81 arts. 1 y 7",
         "estado": "pendiente",
         "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-61660/texto",
+        "issue": 15
+      },
+      {
+        "id": "LEY_27675_CON_SUPLEMENTO_ESPECIAL",
+        "nombre": "La Ley 27.675 con el suplemento de un régimen especial",
+        "descripcion": "Con la jubilación de la Ley 27.675 y un régimen especial, el suplemento del régimen es procedente con los requisitos de la ley y los del régimen salvo la edad. La norma lo hace compatible «cuando ello sea procedente», sin decir con qué requisitos: exigir también la edad del régimen lo dejaría sin efecto, porque quien la tiene se jubila por el régimen.",
+        "norma": "Res. SSS 42/2022 art. 3 · Ley 27.675 art. 25",
+        "estado": "pendiente",
+        "fuente_url": "https://www.argentina.gob.ar/normativa/nacional/norma-376498/texto",
         "issue": 15
       },
       {

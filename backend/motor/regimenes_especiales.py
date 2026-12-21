@@ -406,8 +406,11 @@ def _validar(s: SolicitudHaberInicial) -> DatosRegimenEspecial:
     nombre = nombres.regimen(s.regimen)
     if datos is None:
         raise ErrorDeSolicitud(f"Faltan los datos del régimen {nombre}.", "regimen_especial")
-    if s.prestacion != "jubilacion_ordinaria":
-        raise ErrorDeSolicitud("Un régimen especial va con la jubilación ordinaria.", "prestacion")
+    if s.prestacion not in ("jubilacion_ordinaria", "jubilacion_ley_27675"):
+        raise ErrorDeSolicitud(
+            "Un régimen especial va con la jubilación ordinaria o la de la Ley 27.675.",
+            "prestacion",
+        )
     verificar_vigencia(s)
     formas = (datos.base is not None, bool(datos.cargos), datos.simultaneidad is not None)
     if sum(formas) != 1:
